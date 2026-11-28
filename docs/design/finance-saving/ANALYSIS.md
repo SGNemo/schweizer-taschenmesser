@@ -14,7 +14,7 @@ Run: `cd web && E2E_SEED=0 npx playwright test e2e/usecases/geld-im-blick.spec.t
 | d. Read in the bank's export | **7** | Finanzen → "Weitere Aktionen" → "Importieren" → "Kontoauszug importieren" → "Datei wählen …" → the file → "6 Einträge importieren" | 2 |
 | d. Duplicates among the 6 rows | **0 of 2 recognised** | both are stored twice: the check compares the bank's purpose text, a booking typed by hand has none | 2 of 2 |
 
-Target b counts from the overview "Ausführlich"; "Ruhig" keeps its one card, there the number is one tap away ([README](README.md), "Decided here").
+The targets count from the overview "Ausführlich"; "Ruhig" keeps its one card, from there every path is one tap more ("Mehr anzeigen"; [README](README.md), "Decided here"). The script measures both.
 
 ## 2. What "Frei bis Monatsende" counts (pinned as `FREE_INCLUDES` in the script)
 
