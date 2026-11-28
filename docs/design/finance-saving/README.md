@@ -9,7 +9,7 @@ Brief (maintainer, 2026-11-28): "Bei Finanzen und Kontostand brauche ich eine M�
 | [ANALYSIS](ANALYSIS.md) | measured grips today, what "Frei bis Monatsende" counts, critique of the money cards, what the money modules know of each other, the import today |
 | [PROPOSAL](PROPOSAL.md) | what the stop shows: the number "Noch frei" with three examples, the card in two directions, "Geht das?", Bedenkzeit, saving |
 | [DECISION-INTAKE](DECISION-INTAKE.md) | five ways to get bookings without typing, with sources |
-| `mockups/` | pages `p2-*`, `render.mjs` (pictures go to `web/.screens/finance-saving/`, never into the repo) |
+| `mockups/` | pages `p2-*` (card, check, wait, save, formula, intake), `render.mjs` (pictures go to `web/.screens/finance-saving/`, never into the repo) |
 
 Measuring script: `web/e2e/usecases/geld-im-blick.spec.ts` (run command in [ANALYSIS §1](ANALYSIS.md)).
 
@@ -34,6 +34,6 @@ Recommendation first; "ok" takes all three.
 
 ## Decided here (say so if you want it otherwise)
 
-- **The overview "Ruhig" stays one card.** The money card shows in "Ausführlich"; from "Ruhig" the number is one tap away ("Mehr anzeigen"). A money line inside the one calm card would break the rule that made it calm.
+- **The overview "Ruhig" stays one card.** The money card shows in "Ausführlich"; from "Ruhig" the number is one tap away ("Mehr anzeigen" – and that stays open, so whoever uses the full overview sees the card at once). A money line inside the one calm card would break the rule that made it calm.
 - **"Kontostand" stays, smaller and second.** The largest money figure on the overview is "Noch frei".
 - **No running totals** – not of days over the day rate, not of things not bought.
