@@ -14,7 +14,7 @@ Behaviour only; no critique of the look (a separate design chat owns it). Paths 
 | Screens and dialogs passed | 8 | 4 | the page with the offer, three steps |
 | Handles to the first thing done | 2 | 3 | **named price:** ticking is bulk; all seven are done at handle 10 instead of 14 |
 | Due routines visible on first open, 1920 / 412 | 4 / 1 | 4 / 4 | the routines group ([CONCEPT §3](CONCEPT.md)) |
-| Rows in the DOM on first open, 1920 / 412 | 33 / 32 | today's own rows only | the day room holds nothing of another day ([CONCEPT §1](CONCEPT.md)) |
+| Rows in the DOM on first open, 1920 / 412 | 33 / 32 | 6 / 5 (today’s own rows) | the day room holds nothing of another day ([CONCEPT §1](CONCEPT.md)) |
 | Rows wholly in view on first open, 1920 / 412 | 6 / 3 | set by the design chat | layout |
 
 What the shortest honest path runs into today:
