@@ -203,7 +203,7 @@
 
   /* ---- the pass ---- */
   function cRow(r) {
-    return '<label class="cRow' + (r.on ? ' on' : '') + '"><span class="box"><input type="checkbox" class="sr"' + (r.on ? ' checked' : '') + '><i></i>' + (r.on ? ic('check', 16) : '') + '</span><span class="t">' + r.t + '</span><span class="w">' + r.w + '</span></label>';
+    return '<label class="cRow' + (r.on ? ' on' : '') + '"><span class="box"><input type="checkbox" class="sr"' + (r.on ? ' checked' : '') + '><i></i>' + (r.on ? ic('check', 16) : '') + '</span><span class="tx"><span class="t">' + r.t + '</span><span class="w">' + r.w + '</span></span></label>';
   }
   function group(legend, rows, extra) { return '<fieldset><legend class="caps">' + legend + '</legend><div class="card list">' + rows.map(cRow).join('') + (extra || '') + '</div></fieldset>'; }
   function passHead(step) {
