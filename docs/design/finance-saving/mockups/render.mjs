@@ -15,7 +15,7 @@ const { chromium } = createRequire(path.join(here, '../../../../web/package.json
 const out = path.join(here, '../../../../web/.screens/finance-saving');
 mkdirSync(out, { recursive: true });
 const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
-const PAGES = { card: 'p2-card.html', check: 'p2-check.html', wait: 'p2-wait.html', save: 'p2-save.html', formula: 'p2-formula.html' };
+const PAGES = { card: 'p2-card.html', check: 'p2-check.html', wait: 'p2-wait.html', save: 'p2-save.html', formula: 'p2-formula.html', intake: 'p2-intake.html' };
 const VIEWS = [[1920, 'light'], [1920, 'dark'], [412, 'light'], [412, 'dark']];
 
 const browser = await chromium.launch();
@@ -59,26 +59,29 @@ async function compose(name, rows) { // rows: [[label, png buffer], …][]
       for (const r of R) { let x = gap;
         for (const [l, i] of r) { g.fillStyle = '#171f24'; g.font = '600 ' + Math.round(22 * k) + 'px Inter, sans-serif'; g.fillText(l, x * k, (y + 28) * k); g.drawImage(i, x * k, (y + lab) * k, i.width * k, i.height * k); x += i.width + gap; }
         y += Math.max(...r.map(([, i]) => i.height)) + lab + gap; }
-      const url = c.toDataURL('image/jpeg', q);
-      if (url.length * 0.75 <= 400 * 1024 || k < 0.3) return { b64: url.slice(url.indexOf(',') + 1), k, w: c.width, h: c.height };
+      for (const qq of [q, 0.7, 0.6]) { // lower the quality a little before shrinking the picture
+        const url = c.toDataURL('image/jpeg', qq);
+        if (url.length * 0.75 <= 400 * 1024 || k < 0.3) return { b64: url.slice(url.indexOf(',') + 1), k, q: qq, w: c.width, h: c.height };
+      }
     }
   }, rows.map((r) => r.map(([l, b]) => [l, b.toString('base64')])));
   await page.close();
   const file = path.join(out, 'pr', name + '.jpg'), buf = Buffer.from(data.b64, 'base64');
   writeFileSync(file, buf);
-  console.log(path.relative(process.cwd(), file), Math.round(buf.length / 1024) + ' KB', data.w + '×' + data.h, 'scale ' + data.k.toFixed(2));
+  console.log(path.relative(process.cwd(), file), Math.round(buf.length / 1024) + ' KB', data.w + '×' + data.h, 'scale ' + data.k.toFixed(2), 'q ' + data.q);
 }
 if (process.env.PR) {
   mkdirSync(path.join(out, 'pr'), { recursive: true });
   const C = 'p2-card.html';
-  const A = [['normal', 'normal'], ['erfasst', 'nach dem Erfassen'], ['ohneWort', 'erfasst ohne Wort'], ['aus', 'Werte ausgeblendet'], ['leer', 'leer'], ['alles', 'heute alles ausgegeben']];
+  const A = [['normal', 'normal'], ['erfasst', 'nach dem Erfassen'], ['ohneWort', 'erfasst ohne Wort'], ['aus', 'Werte ausgeblendet'], ['leer', 'leer'], ['alles', 'heute alles ausgegeben'], ['gehalt', 'Gehalt noch nicht gebucht']];
   const B = [['normal', 'normal'], ['erfasst', 'nach dem Erfassen'], ['aus', 'Werte ausgeblendet']];
   for (const [d, st] of [['A', A], ['B', B]]) {
     const ids = st.map(([s]) => `${d}-${s}`), lab = (sch) => st.map(([, l]) => `${d} · ${l} · 412 ${sch}`);
-    const wl = await shots(C, 1920, 'light', d === 'A' ? [ids[0], ids[1], 'A-reihenfolge'] : [ids[0], ids[1]]), wd = await shots(C, 1920, 'dark', [ids[0]]);
+    const wl = await shots(C, 1920, 'light', d === 'A' ? [ids[0], ids[1], 'A-reihenfolge', 'A-gehalt'] : [ids[0], ids[1]]), wd = await shots(C, 1920, 'dark', [ids[0]]);
     const pl = await shots(C, 412, 'light', ids), pd = await shots(C, 412, 'dark', ids);
     const zip = (labels, bufs) => bufs.map((b, i) => [labels[i], b]);
-    await compose(`card-${d}`, [[[`${d} · normal · 1920 hell`, wl[0]]], [[`${d} · nach dem Erfassen · 1920 hell`, wl[1]]], [[`${d} · normal · 1920 dunkel`, wd[0]]], ...(wl[2] ? [[[`${d} · Reihenfolge · 1920 hell`, wl[2]]]] : []), zip(lab('hell'), pl), zip(lab('dunkel'), pd)]);
+    const rows4 = (r) => r.length > 6 ? [r.slice(0, 4), r.slice(4)] : [r]; // 7 phone shots in one row would shrink the sheet
+    await compose(`card-${d}`, [[[`${d} · normal · 1920 hell`, wl[0]]], [[`${d} · nach dem Erfassen · 1920 hell`, wl[1]]], [[`${d} · normal · 1920 dunkel`, wd[0]]], ...(wl[2] ? [[[`${d} · Reihenfolge · 1920 hell`, wl[2]]], [[`${d} · Gehalt noch nicht gebucht · 1920 hell`, wl[3]]]] : []), ...rows4(zip(lab('hell'), pl)), ...rows4(zip(lab('dunkel'), pd))]);
   }
   const [a] = await shots(C, 412, 'light', ['A-normal']), [b] = await shots(C, 412, 'light', ['B-normal']);
   await compose('card-AB-412', [[['A · Eine Zahl, ein Feld', a], ['B · Umschläge', b]]]);
@@ -89,7 +92,7 @@ if (process.env.PR) {
     [...ml.map((b, i) => [VL[i] + ' · 412 hell', b]), ...md.map((b, i) => [VL[i] + ' · 412 dunkel', b])]]);
   const one = async (file, id) => Promise.all(VIEWS.map(([w, s]) => shots(file, w, s, [id]).then((x) => x[0])));
   const L = ['1920 hell', '1920 dunkel', '412 hell', '412 dunkel'];
-  for (const [name, file, id] of [['wait', 'p2-wait.html', 'page'], ['save', 'p2-save.html', 'page'], ['formula', 'p2-formula.html', 'sheet']]) {
+  for (const [name, file, id] of [['wait', 'p2-wait.html', 'page'], ['save', 'p2-save.html', 'page'], ['formula', 'p2-formula.html', 'sheet'], ['intake', 'p2-intake.html', 'page']]) {
     const s = await one(file, id);
     await compose(name, name === 'formula' ? [s.map((b, i) => [L[i], b])] : [[[L[0], s[0]], [L[1], s[1]]], [[L[2], s[2]], [L[3], s[3]]]]);
   }

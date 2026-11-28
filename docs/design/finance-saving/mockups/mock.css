@@ -151,6 +151,11 @@ svg { flex: none; }
 }
 .done.pick { padding-top: var(--space-1); }
 .done.pick .chip { background: var(--surface); box-shadow: inset 0 0 0 1px var(--border-strong); color: var(--text); }
+/* salary day, not booked yet: one quiet line with an info icon and two small buttons */
+.payNote { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--text-sm); color: var(--text-muted); }
+.payNote > svg { color: var(--text-muted); }
+.payNote > span:not(.acts) { flex: 1 1 12rem; }
+.payNote .acts { display: inline-flex; gap: var(--space-2); }
 .quiet { display: flex; flex-direction: column; gap: var(--space-3); }
 .qrow { display: flex; flex-direction: column; gap: 6px; }
 .qrow > div:first-child { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; font-size: var(--text-sm); }
@@ -226,6 +231,12 @@ svg { flex: none; }
 .irow > svg { color: var(--module-color); }
 .irow .main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; min-height: var(--touch); justify-content: center; }
 .irow .ttl { font-weight: 500; }
+.irow > p { flex: 1; min-height: var(--touch); }
+/* rows with actions (intake): buttons on the right, below the text on the phone, aligned with it */
+.irow.wrap { flex-wrap: wrap; row-gap: 0; }
+.irow.wrap .main { flex: 1 1 14rem; }
+.irow .acts { display: inline-flex; gap: var(--space-1); margin-left: auto; }
+@media (max-width: 899px) { .irow.wrap .acts { margin-left: calc(20px + var(--space-3)); padding-bottom: var(--space-2); flex: 1 1 100%; } }
 .item[data-expanded] { background: var(--surface-2); border-radius: var(--radius-md); }
 .item[data-expanded] + .item { border-top-color: transparent; }
 .expand { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: 0 var(--space-2) var(--space-3) calc(var(--space-2) + 20px + var(--space-3)); }

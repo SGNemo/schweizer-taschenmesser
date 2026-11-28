@@ -1,6 +1,6 @@
 /* Finance & saving – builders for the mock pieces (card A, card B, "Geht das?", Bedenkzeit, Sparen, the formula).
    Every amount comes from the fixed sample data below (today Do., 12. Nov. 2026); every UI text is the briefed copy.
-   window.M = { cardA(state), cardB(state), neighbour(title, icon), check(variant), wait(), save*(), formula() } */
+   window.M = { cardA(state), cardB(state), neighbour(title, icon), check(variant), wait(), save*(), formula(), intake*() } */
 (function () {
   var I = window.Icons.icon;
   var DOTS = '<span class="dots" aria-hidden="true">••••</span>';
@@ -115,8 +115,8 @@
       (c.chip ? '<div class="chips"><button type="button" class="chip" aria-pressed="true">' + c.chip + I('chevronDown', 16) + '</button></div>' : '') +
       '<p class="verdict">' + c.verdict + '</p><div class="res">' +
       (c.rows[0] ? r('Heute frei danach', c.rows[0]) : '') + (c.rows[1] ? r('Diese Woche frei danach', c.rows[1]) : '') + r('Bis 30. Nov. frei danach', c.rows[2]) + (c.budget ? r(c.budget[0], c.budget[1]) : '') + '</div>' +
-      '<div class="dfoot">' + (c.wait ? btn('Auf die Bedenkzeit-Liste', 'primary full') + btn('Ausgeben und buchen', 'secondary full')
-        : btn('Ausgeben und buchen', 'primary full') + btn('Auf die Bedenkzeit-Liste', 'secondary full')) + btn('Schließen', 'ghost full') +
+      // the same order and emphasis in every variant
+      '<div class="dfoot">' + btn('Ausgeben und buchen', 'primary full') + btn('Auf die Bedenkzeit-Liste', 'secondary full') + btn('Schließen', 'ghost full') +
       (c.wait ? '<a class="or" href="#">Oder als Sparziel anlegen</a>' : '') + '</div></div></div>';
   }
 
@@ -157,11 +157,30 @@
       goal('Neues Rad', '80 von 750 €', 11, 'ohne festen Betrag', 'Liegt auf: Girokonto (zählt nicht als frei)') + '</div>';
   }
   function saveLeft() {
-    return '<section class="card" data-hue="lime"><div class="ask"><span class="plate">' + I('piggy', 16) + '</span><div><p>Vom Oktober sind <span class="num">38,00 €</span> übrig. In ein Ziel legen?</p>' +
+    return '<section class="card" data-hue="lime"><div class="ask"><span class="plate">' + I('piggy', 16) + '</span><div><p>Vom letzten Gehalt sind <span class="num">38,00 €</span> übrig. In ein Ziel legen?</p>' +
       '<div class="actions">' + btn('Zu Urlaub') + btn('Zu Neues Rad') + btn('Lassen', 'ghost') + '</div></div></div></section>';
   }
   function saveEmpty() {
     return '<section class="card" data-hue="lime"><div class="head"><span class="plate">' + I('target', 16) + '</span><h3 class="title">Sparziele</h3></div><p>Noch kein Sparziel. Ein Ziel reicht.</p><div>' + btn('Ziel anlegen', 'primary') + '</div></section>';
+  }
+
+  /* Intake: suggestions from payment notifications (a GroupedList group) and the import result row */
+  function intakeSuggest() {
+    var row = function (t, v, when) {
+      return '<li class="item"><div class="irow wrap">' + I('receipt', 20) + '<div class="main"><span class="ttl">' + t + '</span><span class="meta"><span class="num">' + v + ' €</span> · ' + when + '</span></div>' +
+        '<span class="acts">' + btn('Buchen', 'primary sm') + btn('Verwerfen', 'ghost sm') + '</span></div></li>';
+    };
+    return '<div><div class="ghead">Vorschläge <span class="count">2</span></div><ul class="surface" style="list-style:none;margin:0">' +
+      row('Bäckerei Beispiel', '12,90', 'heute') + row('Buchladen Seitenweise', '16,99', 'gestern') + '</ul>' +
+      '<p class="meta" style="margin-top:var(--space-2)">Aus Benachrichtigungen von Wallet und PayPal. Nichts wird von selbst gebucht.</p></div>';
+  }
+  function intakeImport(doneState) {
+    if (doneState)
+      return '<div class="surface"><div class="irow">' + I('check', 20).replace('<svg', '<svg class="okIcon"') +
+        '<p style="display:flex;flex-wrap:wrap;align-items:center;gap:0 8px"><span>14 Buchungen übernommen.</span><span class="muted">·</span>' + btn('Rückgängig', 'ghost sm') + '</p></div></div>';
+    return '<div class="surface"><div class="irow wrap">' + I('file', 20) + '<div class="main"><span class="ttl">Sparkasse-Export erkannt</span>' +
+      '<span class="meta">14 neue Buchungen · 3 kannte ich schon · 2 mit eigenen Einträgen zusammengeführt</span></div>' +
+      '<span class="acts">' + btn('Übernehmen', 'primary sm') + btn('Ansehen', 'ghost sm') + '</span></div></div>';
   }
 
   /* "So entsteht die Zahl" */
@@ -182,5 +201,5 @@
       '<p class="meta">Das Gehalt am 1. Dez. zählt erst, wenn es da ist.</p></div></div>';
   }
 
-  window.M = { cardA: cardA, cardB: cardB, neighbour: neighbour, balance: balance, check: check, wait: wait, saveAsk: saveAsk, saveGoals: saveGoals, saveLeft: saveLeft, saveEmpty: saveEmpty, formula: formula };
+  window.M = { cardA: cardA, cardB: cardB, neighbour: neighbour, balance: balance, check: check, wait: wait, saveAsk: saveAsk, saveGoals: saveGoals, saveLeft: saveLeft, saveEmpty: saveEmpty, formula: formula, intakeSuggest: intakeSuggest, intakeImport: intakeImport };
 })();

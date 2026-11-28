@@ -4,7 +4,7 @@
 <script>
 /* The overview card "Geld": A "Eine Zahl, ein Feld" and B "Umschläge", each state as a slice of the overview row
    (1920: our card plus two neutral neighbours) or the card at full width (412). */
-var A = [['normal', 'normal'], ['erfasst', 'direkt nach dem Erfassen'], ['ohneWort', 'erfasst ohne Wort'], ['aus', 'Werte ausgeblendet'], ['leer', 'leer'], ['alles', 'heute alles ausgegeben']];
+var A = [['normal', 'normal'], ['erfasst', 'direkt nach dem Erfassen'], ['ohneWort', 'erfasst ohne Wort'], ['aus', 'Werte ausgeblendet'], ['leer', 'leer'], ['alles', 'heute alles ausgegeben'], ['gehalt', 'Gehalt noch nicht gebucht']];
 var B = [['normal', 'normal'], ['erfasst', 'direkt nach dem Erfassen'], ['aus', 'Werte ausgeblendet']];
 function slice(card) { return '<div class="slice">' + card + M.neighbour('Heute', 'calendar') + M.neighbour('Wetter', 'cloudSun') + '</div>'; }
 var o = '<h1>Geld – die Karte auf der Übersicht</h1>';
