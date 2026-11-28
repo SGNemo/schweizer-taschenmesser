@@ -30,6 +30,7 @@ The round's words (Erledigt, Pause, Weiter, +5, Runde beenden, Verlassen) stay a
 | --- | --- | --- |
 | G1 | Routinen | Routines |
 | G2 | {n} offen · {m} erledigt | {n} open · {m} done |
+| G2b | Routinen · {n} offen (the next-step place when only routines are open) | Routines · {n} open |
 | G3 | Alle erledigt | All done |
 | G4 | Diese Woche | This week |
 | G5 | {m} von {n} | {m} of {n} |
@@ -46,7 +47,7 @@ The round's words (Erledigt, Pause, Weiter, +5, Runde beenden, Verlassen) stay a
 | Id | German | English |
 | --- | --- | --- |
 | P1 | Einmal durchgehen | Go through once |
-| P2 | Es ist einiges dazugekommen. | Quite a few things have come in. |
+| P2 | Einiges wartet. | A few things are waiting. |
 | P3 | Schritt {n} von 3 | Step {n} of 3 |
 | P4 | Was davon ist schon erledigt? | Which of these are already done? |
 | P5 | Neu dazugekommen | New |
@@ -65,6 +66,7 @@ The round's words (Erledigt, Pause, Weiter, +5, Runde beenden, Verlassen) stay a
 | P17 | {n} passen nicht in die nächsten Tage und bleiben ohne Tag. | {n} do not fit the coming days and stay without a day. |
 | P18 | {n} erledigt. (toast, with „Rückgängig“) | {n} done. |
 | P18b | {n} erledigt, Rechnungen als heute bezahlt. (toast when the batch held an invoice) | {n} done, invoices paid as of today. |
+| P18c | Erledigt, als heute bezahlt. (toast of a single tick on an invoice – row, round, steps) | Done, paid as of today. |
 | P19 | Durchgang anbieten | Offer the pass |
 | P20 | Erledigt (selection bar) | Done |
 
@@ -72,16 +74,18 @@ Rejected: „Liegen geblieben“ ([FOCUS-WORDING](../FOCUS-WORDING.md) rejects i
 
 ## Done and closing (package 5)
 
-„Tag abschließen“ (D3) is the existing label of the „Heute“ card's button; it stays.
+„Tag abschließen“ exists as the section title of the „Heute“ card (`t.focus.progress.wrapTitle`). These existing strings change to match: the card's button `t.focus.progress.wrapRest` „Rest verteilen“ → D3; its line `wrapRestLine` → D4b; the evening notification `t.planner.rest.notifyTitle` „Rest verteilen?“ → D3b, `notifyBody` → D4b. `t.planner.rest.link` (week widget) and every „Rest verteilen“ in the overview stay.
 
 | Id | German | English |
 | --- | --- | --- |
 | D1 | Geschafft | Done |
 | D2 | Wieder öffnen | Reopen |
 | D3 | Tag abschließen | Close the day |
+| D3b | Tag abschließen? | Close the day? |
+| D4b | Ansehen, was geschafft ist, und das Offene ablegen. | See what is done and put away what is open. |
 | D4 | Das ist heute geschafft. | This is done today. |
 | D5 | Und das Offene? | And what is open? |
-| D6 | Auf morgen legen · Ohne Tag · Liegen lassen | Put on tomorrow · Without a day · Leave it |
+| D6 | Auf die nächsten Tage verteilen · Ohne Tag · Liegen lassen | Spread over the coming days · Without a day · Leave it |
 | D7 | Tag abgeschlossen. | Day closed. |
 | D8 | Wieder aufmachen | Open again |
 | D9 | Geschafft im Tag zeigen (setting) | Show what is done in the day |

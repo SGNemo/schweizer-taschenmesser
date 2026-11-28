@@ -8,8 +8,8 @@ Concept: [CONCEPT §1, §2](../CONCEPT.md). Words: COPY R1–R13. Branch `feat/p
 | --- | --- |
 | `/planner` | replaced by `?day=<today>` (setting „Planer öffnet mit: Woche“: by `?week=<this monday>`) |
 | `?day=<d>`, d ≥ today | room of d; the word stays in the URL |
-| `?day=<d>`, d < today, in this week | replaced by `?week=<this monday>&at=<d>` |
-| `?day=<d>` in an earlier week | replaced by `?week=<this monday>&tab=open` (the band never shows a passed week, `PlannerPage.tsx:176`; such things are „Noch offen“) |
+| `?day=<d>`, d < today, inside the band's current week | replaced by `?week=<thisWeek>&at=<d>` – `thisWeek` is the band's own start (`PlannerPage.tsx:171`: Monday, or today on Saturday and Sunday) |
+| `?day=<d>` before the band's current week | replaced by `?week=<thisWeek>&tab=open` (the band never shows it, `PlannerPage.tsx:176`; such things are „Noch offen“) |
 | `?week=<m>[&span=4][&at=<d>]` | overview; `span=4` replaces the device toggle of the 28-day grid; `at` is the day whose rows show below the band (default: today if in range, else the first day) |
 | `&item=<key>` with `day` or `week` | reveals and focuses the row in that mode, then is removed (as today) |
 | `?item=<key>` alone | overview of this week (`ShareTarget.tsx:54`, pile rows `planner/plannable.ts:34` and the no-day mark `planMarkRead.ts:405` point at rows the room does not render); the group „Noch ohne Tag“ unfolds as built |
@@ -21,7 +21,8 @@ Existing deep links keep working: the plan mark's `?day=<d>&item=<k>` now opens 
 
 ## Room – what is rendered, in DOM order
 
-1. Head: date, previous / next day, „Zur Woche“ (→ `?week=<monday of d>&at=<d>`).
+1. Head: date, next day, previous day (not rendered on today – yesterday has no room), „Zur Woche“ (→ `?week=<start of d's week>&at=<d>`).
+   The selection („Auswählen“) of today's sheet stays in the room with its moves.
 2. At most one hint, by rank (CONCEPT §1): a slot component `RoomHint` that takes ranked candidates – the pass offer (package 3) will rank first, closing the day (package 5) fourth.
    Empty state by what the day holds: nothing at all → COPY R10; only fixed times or routines → R10b; a later day → R10c.
 3. Next step: the first open non-fixed row, with everything the row has today (tick, fan, ⋯, „Fokus starten“ / „Los“ – the round still opens the focus page in this package).
@@ -41,7 +42,7 @@ Not rendered in the room: `WeekBand`, `WeekGrid`, tabs, week-check line, „Fris
 - Rows that have no room keep what they have today: rows **on a day before today**, rows of the tab „Noch offen“ (tick, fan) and rows under „Noch ohne Tag“ (⋯ „Erledigt“). No dead tap: nothing links to a day that redirects back.
 - The day's goal line and the start-point button leave the overview.
 - A day's tile and the day header get „Tag öffnen“.
-- Everything else stays: field, selection bar and its moves, previews, drag.
+- Everything else stays: field, selection bar and its moves, previews, drag. (Package 3 adds bulk „Erledigt“ to the selection bar: in the room, and in the overview only for rows that keep a tick.)
 
 ## Setting
 

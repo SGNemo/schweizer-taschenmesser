@@ -8,7 +8,7 @@ Behaviour only; no critique of the look (a separate design chat owns it). Paths 
 
 | Figure | Now (`IST`) | Target | Why |
 | --- | --- | --- | --- |
-| Handles in all | 36 | ≤ 16 | the pass: open 1 · step 1 widen 1, tick 7, confirm 1 · step 2 pick 3–5, confirm 1 · step 3 confirm 1 ([CONCEPT §4](CONCEPT.md)) |
+| Handles in all | 36 | ≤ 16 | the pass: open 1 · step 1 widen 1, tick 7, confirm 1 · step 2 pick, confirm 1 · step 3 confirm 1 ([CONCEPT §4](CONCEPT.md)). The scene needs three picks (an invoice that is due, the mail pile, one ToDo – the four routines are on the day anyway) = 15; four picks = 16; five would be 17 and is not what the script walks |
 | Single handles for one thing, most | 3 | 1 | no thing is moved by its own ⋯ → „Verschieben …“ → day |
 | Module switches | 0 | 0 | already none; stays |
 | Screens and dialogs passed | 8 | 4 | the page with the offer, three steps |

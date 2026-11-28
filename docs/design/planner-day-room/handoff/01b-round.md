@@ -10,5 +10,6 @@ Concept: [CONCEPT §1](../CONCEPT.md) „The focus page goes into the room“. W
 - Leaving the room or the app: the round keeps running (`core/focus`); returning shows it on its row. The global round indicator links to the room, not to the old route.
 - Esc collapses the round view to its row and keeps the round running ([A11Y](../A11Y.md)).
 - A later day: no start.
+- Members of the routines group that are habits never get a round (package 2b); the component takes a `noRound` flag from the row.
 
 Tests: the redirect with and without `step` · „Erledigt“ in place ticks through the source and moves the next step · measured minutes recorded as before · round survives leaving and returning · no planner write when a round starts or is collapsed (write spy) · the focus e2e cases walk the new path.

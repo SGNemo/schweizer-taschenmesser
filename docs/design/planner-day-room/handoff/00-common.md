@@ -11,7 +11,7 @@ Read first. Then your own hand-off, the cited section of [CONCEPT](../CONCEPT.md
 ## Every package proves (answer point by point in the PR, „Abnahme“)
 
 1. **The four rules** ([CONCEPT-MIGRATION §7](../../planner-rethink/CONCEPT-MIGRATION.md)): `planner/__tests__/staysPut.test.ts` green and unchanged in meaning; every new action is in the planner's action list that the snapshot test walks; every new writing action is one undo entry; a closed preview wrote nothing.
-2. **Write spy, by key:** the planner writes only its own tables, `_links`, its settings and the device-local keys of the table below. Today's spies allow the whole `_meta` table (`planner/__tests__/kindAction.test.ts:92`); package 1a adds a helper that spies **per key** (`planner/__tests__/metaSpy.ts`), and every package uses it and adds its keys to it. Another module's data changes only through that module's `PlannableSource` step.
+2. **Write spy, by key:** the planner writes only its own tables, `_links`, its settings and the device-local keys of the table below. Today's spies allow the whole `_meta` table (`planner/__tests__/kindAction.test.ts:92`); package 1a adds a helper that spies **per key** (`planner/__tests__/metaSpy.ts`), and every package uses it and adds its keys to it. Its base allow-list is what exists today – the planner's own keys (`planner.lastRun`, `planner.start`, the day pick `DAY_KEY`, `planner.overload.toastWeek`, `planner.topic.*`, …: collect every `*_KEY` the module writes) and, for a round, core's `FOCUS_SESSION_KEY` (`core/focus/state.ts:22`; a core key, it may hold a title as today). Another module's data changes only through that module's `PlannableSource` step.
 3. **No new read path:** planner stays `dataApi: false`, no `aiSchema`, no search entry. `accounts` appears nowhere (`modules/accounts/__tests__/exclusion.test.ts` green; add a case when you add a contribution kind or a source member).
 4. **No guilt:** no number of days away, no backlog counter, no streak in any string or test fixture ([FOCUS-WORDING](../../FOCUS-WORDING.md)).
 5. **The script:** `web/e2e/usecases/wiedereinstieg.spec.ts` re-measured; `IST` updated to the new figures, never loosened; a figure that got worse is either fixed or a named `PRICE` this folder already lists. Sibling scripts that walk the planner (`tag-kippt`, `wochenende`, `kopf-leer`, `planner-rethink`, `planner-hub`, `planner-hub-2`, `planner-counter`) stay green: where the path changed, walk the new path and re-measure; the only allowed price is the one tap „open the day“ before a tick that used to happen in the week view.
@@ -28,12 +28,12 @@ Read first. Then your own hand-off, the cited section of [CONCEPT](../CONCEPT.md
 | `planner.roomFold` | date whose „n weitere“ is unfolded | his tap | 1a |
 | `planner.routinesFold` | date on which the group is unfolded | his tap | 2a |
 | `planner.routinesOffer` | the offer line was closed | ✕ | 2a |
-| `planner.passKnown` | set of listed keys (entity prefix for occurrence keys) | end of a pass · ✕ of the offer · once when missing | 3 |
+| `planner.passKnown` | set of listed keys (entity prefix for occurrence keys) | end of a pass · ✕ of the offer · leaving the planner page while no offer stands and no draft exists | 3 |
 | `planner.passDraft` | step and ticked keys | his taps in the pass; cleared at its end | 3 |
-| `planner.passDismissed` | count of things on passed days at ✕ | ✕ | 3 |
+| `planner.passDismissed` | the keys that counted for the offer at ✕ | ✕; cleared at the end of a pass | 3 |
 | `planner.closedDay` | date of the closed day | „Tag abschließen“ / „Wieder aufmachen“ | 5 |
 
-A stored date that is not today is read as stale; nothing rewrites or clears these at midnight, start or focus.
+A stored date that is not today is read as stale; nothing writes or clears these at midnight, at app start or on tab focus. The only write without a tap on a control is `planner.passKnown` on leaving the page, under the condition in its row.
 
 ## Names used across packages
 

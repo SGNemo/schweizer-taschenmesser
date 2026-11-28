@@ -9,5 +9,5 @@ Part of [plan](plan.md). Index of areas: [DECISIONS](../DECISIONS.md). Design: [
 - 2026-11-28 (design): the re-entry pass stores nothing synced and shows no number of days; its offer is read from synced rows only (things on days before today), so devices agree; „new“ is a device-local label.
 - 2026-11-28 (design): habits join the plan more narrowly than routines – off until switched on, ticked only on today, never moved or locked, no calendar block or notification of their own.
 - 2026-11-28 (design): the „Heute“ card reads the plan through a contribution kind of its own (`planToday`), not through `calendarItems`, so no plan title reaches the agenda, the tray or the assistant.
-- 2026-11-28 (design): „Tag abschließen“ keeps its name and callers and becomes one sheet in today's room; „Rest verteilen“ stays the spreading of an overbooked day.
+- 2026-11-28 (design): „Tag abschließen“ becomes one sheet in today's room; the „Heute“ card's button and the evening notification, which read „Rest verteilen“, are renamed to it; „Rest verteilen“ stays the name of spreading an overbooked day (week widget, overview).
 - 2026-11-28 (maintainer): this round decides behaviour only; look and final wording come from a separate design chat. The way picture stays living scenes' package and follows this round's package 5.

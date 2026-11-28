@@ -1,6 +1,6 @@
 # Hand-off 3 – the pass „Einmal durchgehen“ and „schon erledigt“ for several
 
-Concept: [CONCEPT §4](../CONCEPT.md), [CONCEPT-LINKS L1, L3](../CONCEPT-LINKS.md). Words: COPY P1–P20. Branch `feat/plan-pass`. Another module's write, the four rules → `council`.
+Concept: [CONCEPT §4](../CONCEPT.md), [CONCEPT-LINKS L1, L3](../CONCEPT-LINKS.md). Words: COPY P1–P20. Branch `feat/plan-pass`. Another module's write, the four rules, one optional contract member (`doneNote`, heads-up row for `core/modules/types.ts`) → `council`.
 
 ## `doneMany` (`planner/actions.ts`)
 
@@ -14,9 +14,9 @@ No planner table is written (done rows hide, `board.ts:255-258`). Offered: pass 
 
 - `onDone(key)` = `markPaid(id)` (`invoices/actions.ts:68`; default `paidAt = today()`), called inside the planner's `act`. **Not** `payWithUndo` (`invoices/quickActions.ts:7`: its own toast and its own undo through `markOpen`).
 - What `markPaid` sets off: finance books the open rest on its primary account (`finance/services.ts:56-66`, may create defaults first), a series gets its next invoice. The planner's undo is a replay of recorded writes and does **not** emit `invoice.unpaid`; it is complete only because `markPaid` awaits the finance handler. Test (required): after undo the invoice is open again, the booking `inv-<id>` is gone, the series' next invoice is gone, earlier part payments are untouched, finance defaults that existed before survive. If that test cannot be made green with the recorder alone, `onDone` is left out for invoices and the PR says so – never a half undo.
-- A part-paid invoice: `markPaid` pays the rest. The row's `action` „Bezahlt …“ and the pay form in the fan stay for a part payment or **another date**.
+- A part-paid invoice: `markPaid` pays the rest. The row's `action` „Bezahlt …“ and the pay form in the fan stay for a part payment or **another date** – today `ThingRow.tsx:254` (`const action = onDone ? undefined : entry?.action`) drops the action of any row that has a tick: change it so a source that gives both keeps both, with a test.
 - Supersedes two earlier decisions ([CONCEPT-LINKS L1](../CONCEPT-LINKS.md)); update the header of `invoices/plannable.ts:5-7` and the comment at `planner/actions.ts:795`; one bullet in `docs/decisions/plan-day-room.md` that names both.
-- The toast says what happened to money: P18b when the batch held an invoice.
+- Every toast says what happened to money: P18b when a batch held an invoice; P18c for a single tick on an invoice – `markDone` and `finishSteps` (`actions.ts:795, 850-853`: row tick, „Noch offen“, ⋯ „Erledigt“, the round's „Erledigt“) take the toast text from the source (new optional `PlannableSource.doneNote?: () => string`, the one string invoices provide), never from a module check in the planner.
 
 ## Pure parts (`planner/pass.ts`)
 
@@ -27,22 +27,22 @@ offered(board, today, settings, dismissed): boolean
 ```
 
 - `left` („Von vorher“) = open things with a planner row on a day before today, plus the „Frist vorbei“ rows. `fresh` („Neu dazugekommen“) = listed keys not in `known` and not in `left`. `onDay` / `noDay` = every other open thing (shown only after „Alle offenen zeigen“). Members of the routines group are in none.
-- `offered` = setting on **and** the number of open things with a row on a day before today ≥ 5 **and** that number > `planner.passDismissed`. Synced rows only – no `known`, no `fresh` – so two devices agree.
-- `known` = `_meta` `planner.passKnown` ([00-common](00-common.md)): written at the end of a pass, on ✕ of the offer, and once when missing. Missing → `fresh` is empty. Never written on a plain leaving.
+- `offered` = setting on **and** at least 5 keys of `left` (rows on days before today plus „Frist vorbei“) that are not in `planner.passDismissed`. Synced data only – no `known`, no `fresh` – so two devices agree; a dismissal never blocks a later, different pile.
+- `known` = `_meta` `planner.passKnown` ([00-common](00-common.md)): written at the end of a pass, on ✕ of the offer, and on leaving the planner page while `offered` is false and no draft exists. Missing → `fresh` is empty. Never written while an offer stands or a pass is under way, never at start.
 
 ## The view (`/planner?pass=1`, the word stays in the URL)
 
 A mode of the planner page (neither band nor room rendered). `_meta` `planner.passDraft` = step and ticked keys (keys only); a reload resumes there; cleared at the end. Each step has „Überspringen“ and „Zurück“.
 
 1. P4: checkboxes over `tickable(left)`, then `tickable(fresh)`, each group by day then title. P7 adds `tickable(onDay)` (by day) and `tickable(noDay)` (newest first) below; ticks are kept. Confirm P8 → `doneMany`. Skipped by itself when nothing is tickable.
-2. P10: what remains – things with a date first, then `left`, then `fresh`; the mail pile as one line when it exists; today's fixed times above, not selectable; things already on today are ticked and say so. Confirm P11 → lay the ticked things that are not on today onto today in one `act` (built on `moveMany`, `actions.ts:1045`, for things with a row and on the placing of `placeMany`, `:252`, for things without – one journal entry, one toast, `excluded` not lifted). When the ticked minutes exceed today's free minutes: line P12, no block.
-3. P13: the rest = `left` and `fresh` still open and not on today. Preview through the existing spread preview `previewUser([], [], { loose: keys, notBefore: tomorrow })` (`run.ts:474, 513`; the path „Rest verteilen“ uses, `actions.ts:1035, 1091`) – **not** `proposeDays`, which drops every key that already has a row (`run.ts:693-700`), and not the `replan` of „Woche vorschlagen“, which fills today. P16 writes exactly the previewed rows in one `act` through a variant of `spreadOpen` (`actions.ts:1067`) that takes `notBefore` and also things without a row; what does not fit is named (P17) and stays where it is. P15: things with a row on a passed day are taken off it (`takeOff`, `actions.ts:1101`, for all of them in one `act`); things without a row are untouched. Closing the step writes nothing (rule 4, test).
+2. P10: what remains – things with a date first, then `left`, then `fresh`; the mail pile as one line when it exists; today's fixed times above, not selectable; things already on today are ticked and say so. Confirm P11 → `moveMany(entries, today())` (`actions.ts:1045`) for the ticked things that are not on today – its `layOn` already creates the row of a thing that has none (`actions.ts:402-420`); one journal entry, one toast. Not `placeMany` (it lifts `excluded` and drops refs). When the ticked minutes exceed today's free minutes: line P12, no block.
+3. P13: the rest = `left` and `fresh` still open and not on today. Preview through the existing spread preview `previewUser([], [], { loose: keys, notBefore: tomorrow })` (`services.ts:209` → `previewPlanner`, `run.ts:630-659`; the path „Rest verteilen“ uses, `actions.ts:1035, 1091`) – **not** `proposeDays`, which drops every key that already has a row (`run.ts:693-700`), and not the `replan` of „Woche vorschlagen“, which fills today. P16 writes exactly the previewed rows in one `act` through a variant of `spreadOpen` (`actions.ts:1067`) that takes `notBefore` and also things without a row; what does not fit is named (P17) and stays where it is. P15: things with a row on a passed day are taken off it (`takeOff`, `actions.ts:1101`, for all of them in one `act`); things without a row are untouched. Closing the step writes nothing (rule 4, test).
 
 End: `known` refreshed, draft cleared, navigate to `?day=<today>`.
 
 ## The offer
 
-First-ranked `RoomHint` candidate in today's room and one line above the band in the overview: P2 + P1, ✕. ✕ writes `planner.passDismissed` (the current count) and refreshes `known`. Planner ⋯: P1 always. Setting P19: flat synced `passOffer?: boolean` (undefined = on); convergence test.
+First-ranked `RoomHint` candidate in today's room and one line above the band in the overview: P2 + P1, ✕. ✕ writes `planner.passDismissed` (the keys that counted) and refreshes `known`; the end of a pass clears `passDismissed`. Planner ⋯: P1 always. Setting P19: flat synced `passOffer?: boolean` (undefined = on); convergence test.
 
 ## Edge cases
 
@@ -50,4 +50,4 @@ Nothing tickable · nothing left after step 1 (ends at once, lands in the room) 
 
 ## Tests
 
-`pass.test.ts` tables for the three functions · `doneMany`: one journal entry, the throw case, no planner write · invoices: the undo test above, part-paid · staysPut: every pass action in the action list; closing each step writes nothing · key-level spy: exactly `planner.passKnown`, `passDraft`, `passDismissed`, and no write on leaving the page · convergence: pass on A (rows synced) → `offered` false on B; `passOffer` · e2e: the script walks the pass and asserts `TARGET` for `taps` (≤ 16), `perThingMax` (1), `screens` (4), `tapsToFirstDone` (10, PRICE).
+`pass.test.ts` tables for the three functions · `doneMany`: one journal entry, the throw case, no planner write · invoices: the undo test above, part-paid, the row keeps tick and action, P18c on a single tick · staysPut: every pass action in the action list; closing each step writes nothing · key-level spy: exactly `planner.passKnown`, `passDraft`, `passDismissed`; leaving the page writes `passKnown` only when no offer stands and no draft exists · convergence: pass on A (rows synced) → `offered` false on B; `passOffer` · e2e: the script walks the pass and asserts `TARGET` for `taps` (≤ 16), `perThingMax` (1), `screens` (4), `tapsToFirstDone` (10, PRICE).

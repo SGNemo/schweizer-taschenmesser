@@ -13,9 +13,11 @@ Concept: [CONCEPT-LINKS L6–L10](../CONCEPT-LINKS.md). Branch `feat/plan-links-
 ## `planToday` (L7)
 
 ```ts
-// core/modules/types.ts
-contributions.planToday?: () => Promise<{ next?: { key: string; title: string }; rows: number; routinesOpen: number; done?: number }>
-// core/modules/contributions.ts: usePlanToday() – live, null when no module provides it
+// core/modules/types.ts – a lazy loader like every kind (types.ts:878-905)
+type PlanToday = { next?: { key: string; title: string }; rows: number; routinesOpen: number; done?: number };
+contributions.planToday?: () => Promise<{ default: () => Promise<PlanToday> }>
+// core/modules/contributions.ts: 'planToday' joins `preload` (:25-36); usePlanToday() = useLiveQuery over a collector
+// that takes the first provider that is not `accounts`; null when none
 ```
 
 - Provided by the planner only (from `BoardDay` of today: `next` = the room's next step, `rows` = open rows, `routinesOpen` = open members; `done` arrives with package 5). Read only by the „Heute“ card; the way picture (living scenes) may read the numbers, never the title.

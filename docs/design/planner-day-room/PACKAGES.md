@@ -36,7 +36,7 @@ Gemeinsame Regeln: docs/design/planner-day-room/PACKAGES.md#common und handoff/0
 - **Behaviour is decided – build it, do not redesign it.** Words from [COPY](COPY.md) literally, German and English, unless the design chat's copy names the same id.
 - **Look:** the design chat's documents if they exist for your surface; otherwise existing planner building blocks only ([handoff/00-common](handoff/00-common.md)).
 - **Never loosen a figure.** `IST` is re-measured and written down; a worse figure is fixed or is a `PRICE` this folder names.
-- **Heads-up first** in the notes repo for the hotspot `core/modules/types.ts` (packages 2a, 4, 5).
+- **Heads-up first** in the notes repo for the hotspot `core/modules/types.ts` (packages 2a, 3, 4, 5).
 - **Done:** `npm run check`, `test`, `e2e`, `check:i18n`, `check:stimulus` green; change note (de, en); bullets in `docs/decisions/plan-day-room.md`; your „as built“ paragraph below.
 
 ## Prompts
@@ -100,7 +100,7 @@ Gewohnheiten (2b) · bestehende Routinen beim Start umschreiben · Serien, Zähl
 Branch `feat/plan-habits` von frischem `develop`, nach 2a. Konzept: CONCEPT.md §3 „Habits join“, CONCEPT-LINKS.md L4. Übergabe: handoff/00-common.md, handoff/02b-habits.md. Wörter: COPY.md G4, G5, G8.
 
 ## Pflicht
-1. `habits.planner?` (aus, bis eingeschaltet) mit `manifest.version` + Migration und Schalter im Editor. 2. `list()`: Zug je geplantem Tag, Wochenziel auf heute. 3. `onDone` nur für heute (Zählziel = Tagesziel, Wochenziel einmal je Tag), Undo. 4. `onShowInPlan`, `planSwitches`, `fallbackDay`. 5. Block und Zug nie doppelt: Zeit bleibt frei, Anzeige in der Routinen-Gruppe. 6. Datenschutz-Fälle der Übergabe.
+1. `habits.planner?` (aus, bis eingeschaltet) mit `manifest.version` + Migration und Schalter im Editor. 2. `list()`: Zug je geplantem Tag, Wochenziel auf heute. 3. `onDone` nur für heute (Zählziel auf Tagesziel heben, Wochenziel einmal je Tag), Undo stellt den Stand davor her; keine Fokus-Runde für Gewohnheiten. 4. `onShowInPlan`, `planSwitches`, `fallbackDay`. 5. Block und Zug nie doppelt: Zeit bleibt frei, Anzeige in der Routinen-Gruppe. 6. Datenschutz-Fälle der Übergabe.
 
 ## Nicht in diesem Paket
 Verschieben oder Festmachen von Gewohnheiten · ein eigener Kalender-Block oder eine Planer-Benachrichtigung je Gewohnheit · Serien · Änderungen am `aiSchema` der Gewohnheiten.
@@ -114,16 +114,16 @@ Gewohnheit standardmäßig nicht im Plan · `onDone` verweigert ein anderes Datu
 ```
 # Planer-Arbeitsraum, Paket 3: Wiedereinstieg „Einmal durchgehen“ – drei Schritte, je eine Entscheidung: schon erledigt (mehrere, ein Undo, gilt im Quellmodul), heute, der Rest (Vorschau ab morgen). Rechnungen bekommen den Haken im Plan. Unbeaufsichtigt.
 
-Branch `feat/plan-pass` von frischem `develop`, nach 2b. Konzept: CONCEPT.md §4, CONCEPT-LINKS.md L1, L3. Übergabe: handoff/00-common.md, handoff/03-pass.md. Wörter: COPY.md P1–P20.
+Branch `feat/plan-pass` von frischem `develop`, nach 2b. Konzept: CONCEPT.md §4, CONCEPT-LINKS.md L1, L3. Übergabe: handoff/00-common.md, handoff/03-pass.md. Wörter: COPY.md P1–P20. Vorab: Hinweis-Zeile im Notiz-Repo für `core/modules/types.ts` (`doneNote`).
 
 ## Pflicht
-1. `doneMany` (alles oder nichts, ein Journal-Eintrag, eigener Fehlerfall), „Erledigt“ in der Auswahlleiste. 2. `invoices` `onDone` = `markPaid` (nicht `payWithUndo`), mit dem Undo-Test der Übergabe; die zwei überholten Entscheidungen benennen. 3. `planner/pass.ts` (`passLists`, `tickable`, `offered` nur aus synchronisierten Zeilen). 4. Ansicht `?pass=1` mit drei Schritten, Entwurf gerätelokal, Vorschau über `previewUser(…, { loose, notBefore: morgen })`. 5. Angebot als erster Hinweis im Raum und Zeile in der Übersicht, ✕, Eintrag im ⋯, Einstellung „Durchgang anbieten“.
+1. `doneMany` (alles oder nichts, ein Journal-Eintrag, eigener Fehlerfall), „Erledigt“ in der Auswahlleiste. 2. `invoices` `onDone` = `markPaid` (nicht `payWithUndo`), mit dem Undo-Test der Übergabe; Zeile behält Haken und Aktion (`ThingRow.tsx:254`); jeder Toast nennt „als heute bezahlt“ (`doneNote`); die zwei überholten Entscheidungen benennen. 3. `planner/pass.ts` (`passLists`, `tickable`, `offered` nur aus synchronisierten Daten: vergangene Tage und „Frist vorbei“). 4. Ansicht `?pass=1` mit drei Schritten, Entwurf gerätelokal, Vorschau über `previewUser(…, { loose, notBefore: morgen })`. 5. Angebot als erster Hinweis im Raum und Zeile in der Übersicht, ✕, Eintrag im ⋯, Einstellung „Durchgang anbieten“.
 
 ## Nicht in diesem Paket
-Ein Dialog, eine Benachrichtigung oder ein Zähler für den Durchgang · eine Zahl der Tage seit dem letzten Besuch · Haken für Abos, Unterlagen, Personen, Listen · Routinen in den Listen · `planner.passKnown` beim bloßen Verlassen schreiben.
+Ein Dialog, eine Benachrichtigung oder ein Zähler für den Durchgang · eine Zahl der Tage seit dem letzten Besuch · Haken für Abos, Unterlagen, Personen, Listen · Routinen in den Listen · `planner.passKnown` schreiben, solange ein Angebot steht oder ein Durchgang läuft.
 
 ## Abnahme
-Jeder Schritt: Schließen schreibt nichts; Bestätigen ist ein Journal-Eintrag (Aktionsliste in `staysPut.test.ts`) · `doneMany`: Quelle 3 von 7 wirft → alle Tabellen wie vorher, kein Journal-Eintrag · Rechnung: Undo nimmt Zahlung, Finanz-Buchung und Folgerechnung zurück – sonst kein `onDone` für Rechnungen · Schreib-Spion kennt genau `planner.passKnown`, `passDraft`, `passDismissed`; Verlassen der Seite schreibt nichts · Durchgang auf Gerät A → `offered` auf B falsch · `wiedereinstieg.spec.ts` geht den Durchgang und prüft TARGET für `taps` (≤ 16), `perThingMax` (1), `screens` (4), `tapsToFirstDone` (10, PRICE).
+Jeder Schritt: Schließen schreibt nichts; Bestätigen ist ein Journal-Eintrag (Aktionsliste in `staysPut.test.ts`) · `doneMany`: Quelle 3 von 7 wirft → alle Tabellen wie vorher, kein Journal-Eintrag · Rechnung: Undo nimmt Zahlung, Finanz-Buchung und Folgerechnung zurück – sonst kein `onDone` für Rechnungen · Schreib-Spion kennt genau `planner.passKnown`, `passDraft`, `passDismissed`; Verlassen schreibt `passKnown` nur ohne Angebot und ohne Entwurf · Durchgang auf Gerät A → `offered` auf B falsch · `wiedereinstieg.spec.ts` geht den Durchgang und prüft TARGET für `taps` (≤ 16), `perThingMax` (1), `screens` (4), `tapsToFirstDone` (10, PRICE).
 ```
 
 ### Paket 4
@@ -151,13 +151,13 @@ Etwas an `calendarItems` anhängen · Marken oder Fächer für Fitness und Perso
 Branch `feat/plan-done-close` von frischem `develop`, nach 4. Konzept: CONCEPT.md §5, CONCEPT-LINKS.md L2. Übergabe: handoff/00-common.md, handoff/05-done.md. Wörter: COPY.md D1–D10. Vorab: Hinweis-Zeile im Notiz-Repo für `core/modules/types.ts`.
 
 ## Pflicht
-1. Vertrag `listDone`, `onReopen` in todos, routines, invoices, bookmarks, fitness, habits. 2. `BoardDay.done`, Gruppe „Geschafft“, Einstellung „Geschafft im Tag zeigen“. 3. `planToday.done`. 4. `REST_PATH` → Blatt im Raum (`?day=<heute>&close=1`); Karte, Abend-Benachrichtigung und Wochen-Widget landen dort; drei Wege; `planner.closedDay`; Einstellung „Tag abschließen anbieten“.
+1. Vertrag `listDone` in todos, routines, invoices, bookmarks, fitness, habits; `onReopen` in denselben ohne routines. 2. `BoardDay.done`, Gruppe „Geschafft“, Einstellung „Geschafft im Tag zeigen“. 3. `planToday.done`. 4. `CLOSE_PATH = /planner?close=1` (ohne Datum) → Blatt im Raum von heute; Knopf der „Heute“-Karte und Abend-Benachrichtigung landen dort und heißen „Tag abschließen“, das Wochen-Widget bleibt bei „Rest verteilen“; drei Wege (verteilen ab morgen · ohne Tag · liegen lassen); `planner.closedDay`; Einstellung „Tag abschließen anbieten“.
 
 ## Nicht in diesem Paket
 Das Weg-Bild (Lebendige Bilder, Paket 3 – kommt danach) · Summen über Tage, Vergleich mit gestern, Lob-Texte · eine neue Erinnerung · „Rest verteilen“ der Übersicht ändern.
 
 ## Abnahme
-`listDone` je Quelle samt Tagesgrenze · Abschließen: drei Wege, je ein Journal-Eintrag, Schließen schreibt nichts, Routinen werden nie verschoben · alle `REST_PATH`-Aufrufer landen im Blatt · kein String zählt über Tage (Test) · `vaultPlanPrivacy.test.ts` um `listDone` erweitert.
+`listDone` je Quelle samt Tagesgrenze · Abschließen: drei Wege, je ein Journal-Eintrag, Schließen schreibt nichts, Routinen werden nie verschoben · Karte und Benachrichtigung landen im Blatt, auch am nächsten Morgen im neuen Heute · kein String zählt über Tage (Test) · `vaultPlanPrivacy.test.ts` um `listDone` erweitert.
 ```
 
 ### Paket M
