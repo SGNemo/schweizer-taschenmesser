@@ -170,7 +170,9 @@ a { color: inherit; text-decoration: none; }
 /* rows (ThingRow on ItemRow): lead slot 44, title 16/500, meta 13, right: minutes, lock, ⋯ */
 .list { padding: 4px 8px; }
 .row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 0 0 8px; }
-.row + .row, .row + .fold { border-top: 1px solid var(--border); }
+.row + .row, .row + .foldLi { border-top: 1px solid var(--border); }
+.phoneOnly { display: none !important; }
+.heroAct.under { display: none; }
 .lead { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-left: -8px; }
 .lead .tick { margin: 0; }
 .glyph { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); color: var(--text-muted); }
@@ -397,6 +399,9 @@ a { color: inherit; text-decoration: none; }
   .bottomBar .new { color: var(--text); font-weight: 600; font-size: 12px; }
   .bottomBar .new i { width: 40px; height: 40px; border-radius: 12px; background: var(--accent); color: var(--accent-contrast); display: grid; place-items: center; margin-top: -18px; }
 
+  .deskOnly { display: none !important; }
+  .phoneOnly { display: inline-grid !important; }
+  .heroAct.under { display: flex; }
   .roomBar { gap: 0; margin: 0 -8px 0 -12px; }
   .roomBar h2 { font-size: var(--text-lg); margin: 0 6px 0 12px; }
   .roomBar.withPrev h2 { margin-left: 0; }
@@ -407,8 +412,8 @@ a { color: inherit; text-decoration: none; }
   .heroRow { align-items: flex-start; }
   .heroTitle { font-size: var(--text-lg); line-height: 26px; }
   .heroRow .tick { margin-top: -6px; }
-  .heroAct.below { margin: 12px 0 0 46px; }
-  .heroAct.side { display: none; }
+  .heroAct.under { margin: 12px 0 0 46px; }
+  .heroAct.atRow { display: none; }
   .round, .fan { margin-left: 0; }
   .list { padding: 2px 4px; }
   .row { min-height: 64px; gap: 8px; }
