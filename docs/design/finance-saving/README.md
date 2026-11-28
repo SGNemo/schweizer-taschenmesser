@@ -21,7 +21,7 @@ Measuring script: `web/e2e/usecases/geld-im-blick.spec.ts` (run command in [ANAL
 4. **Saving is visible and easy:** goals, one proposal when the month starts, calm progress.
 5. **No guilt, no drama:** no red except overdue; nothing counts slips.
 6. **As little typing as possible:** file import almost by itself, payment notifications as suggestions, a bank connection only as a decision paper.
-7. **Safety and privacy:** money data stays on the device and in the own sync; nothing to an AI cloud; no new network destination without the maintainer's yes; no bank credentials stored in this round; amounts on the overview can be hidden.
+7. **Safety and privacy:** money data stays on the device and in the own sync; nothing to an AI cloud; no new network destination without the maintainer's yes; no bank credentials stored in this round; a picture or card tells no more than the text beside it; amounts on the overview can be hidden; notifications only from chosen apps, and nothing of them stored except amount and merchant.
 8. **Cents, `createRepo`, the rules of `CLAUDE.md`;** only invented amounts, firms and accounts in the repo.
 
 ## Waits on the maintainer (the stop of phase 2)
@@ -30,7 +30,7 @@ Recommendation first; "ok" takes all three.
 
 1. **The card: direction A or B?** – **A** ("Eine Zahl, ein Feld": the number of today in front, the amount typed straight into the card). B ("Umschläge") shows more and asks more. [PROPOSAL §2](PROPOSAL.md)
 2. **Is the number "Noch frei" right like this?** – **yes**, with its two deliberate changes against today: the salary counts only once it is there (so a repeating salary no longer books itself – one tap "Ist da", or the import brings it), and the number reaches to the next salary instead of the calendar month's end. [PROPOSAL §1](PROPOSAL.md)
-3. **Which ways of reading in get built?** – **the file import made effortless (incl. PayPal export), then payment notifications on Android as suggestions; no bank connection now.** Not now: FinTS (Nemo fetches from the bank directly – needs a registration and your banking PIN; worth a second look later), an aggregator (a service in between that sees every booking), the PayPal interface (business accounts only). What "ok" asks of you: export files as today; for the notifications allow a strong Android right once – it can technically see every notification, Nemo's code keeps only amount, merchant and day of the apps you tick – and send a few notification texts with invented values. That package you merge yourself. [DECISION-INTAKE](DECISION-INTAKE.md)
+3. **Which ways of reading in get built?** – **the file import made effortless (incl. PayPal export), then payment notifications on Android as suggestions; no bank connection now.** Not now: FinTS (Nemo fetches from the bank directly – needs a registration and your banking PIN; worth a second look later), an aggregator (a service in between that sees every booking), the PayPal interface (business accounts only). What "ok" asks of you: export files as today; for the notifications allow a strong Android right once – it can technically see every notification, Nemo's code keeps only amount, merchant and the day of the apps you tick (the brief says amount and merchant; the day is added because a booking needs one – say no, and the day is set when you accept a suggestion) – and send a few notification texts with invented values. That package you merge yourself. [DECISION-INTAKE](DECISION-INTAKE.md)
 
 ## Decided here (say so if you want it otherwise)
 
