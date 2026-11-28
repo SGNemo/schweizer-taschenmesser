@@ -30,7 +30,7 @@ Read first. Then your own hand-off, the cited section of [CONCEPT](../CONCEPT.md
 | `planner.routinesOffer` | the offer line was closed | ✕ | 2a |
 | `planner.passKnown` | set of listed keys (entity prefix for occurrence keys) | end of a pass · ✕ of the offer · leaving the planner page while no offer stands and no draft exists | 3 |
 | `planner.passDraft` | step and ticked keys | his taps in the pass; cleared at its end | 3 |
-| `planner.passDismissed` | the keys that counted for the offer at ✕ | ✕; cleared at the end of a pass | 3 |
+| `planner.passDismissed` | keys he has seen and left: those that counted at ✕, those still lying at the end of a pass, those left by „Liegen lassen“ | ✕ · end of a pass · „Liegen lassen“ (package 5) | 3 |
 | `planner.closedDay` | date of the closed day | „Tag abschließen“ / „Wieder aufmachen“ | 5 |
 
 A stored date that is not today is read as stale; nothing writes or clears these at midnight, at app start or on tab focus. The only write without a tap on a control is `planner.passKnown` on leaving the page, under the condition in its row.

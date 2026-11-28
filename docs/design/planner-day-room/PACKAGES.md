@@ -15,7 +15,7 @@ Strictly one after another: every package edits `web/src/modules/planner/**`. Be
 
 Changed against the brief's proposal, with reasons:
 - **Package 1 is two.** URL and modes (1a) and moving the focus page into the room (1b) both rewrite large parts of `PlannerPage.tsx` (2498 lines); apart, each can be paused and judged alone.
-- **Package 5 is „done and closing“, without the picture.** The way picture is living scenes' package 3 (`feat/planner-way`, [handoff there](../living-scenes/handoff/03-planner.md)). It stays its own package and **comes after this round's package 5**: its strip belongs in today's room (1a), its flags need the done count (5, `doneToday` in the plan contribution), and it must not run beside any package here (same files). If the maintainer wants the picture earlier: after 1b, without flags – its module page allows that.
+- **Package 5 is „done and closing“, without the picture.** The way picture is living scenes' package 3 (`feat/planner-way`, [handoff there](../living-scenes/handoff/03-planner.md)). It stays its own package and **comes after this round's package 5**: its strip belongs in today's room (1a), its flags need the done count (5, `planToday.done`), and it must not run beside any package here (same files). If the maintainer wants the picture earlier: after 1b, without flags – its module page allows that.
 - **Package 2 is two.** The group, the contract and `asThing` (2a) stand without habits; habits bring a schema change and privacy cases of their own (2b).
 - **Council also for 4 and 5.** 4 adds a contribution kind (`planToday`), 5 two members to the plan contract.
 
@@ -117,7 +117,7 @@ Gewohnheit standardmäßig nicht im Plan · `onDone` verweigert ein anderes Datu
 Branch `feat/plan-pass` von frischem `develop`, nach 2b. Konzept: CONCEPT.md §4, CONCEPT-LINKS.md L1, L3. Übergabe: handoff/00-common.md, handoff/03-pass.md. Wörter: COPY.md P1–P20. Vorab: Hinweis-Zeile im Notiz-Repo für `core/modules/types.ts` (`doneNote`).
 
 ## Pflicht
-1. `doneMany` (alles oder nichts, ein Journal-Eintrag, eigener Fehlerfall), „Erledigt“ in der Auswahlleiste. 2. `invoices` `onDone` = `markPaid` (nicht `payWithUndo`), mit dem Undo-Test der Übergabe; Zeile behält Haken und Aktion (`ThingRow.tsx:254`); jeder Toast nennt „als heute bezahlt“ (`doneNote`); die zwei überholten Entscheidungen benennen. 3. `planner/pass.ts` (`passLists`, `tickable`, `offered` nur aus synchronisierten Daten: vergangene Tage und „Frist vorbei“). 4. Ansicht `?pass=1` mit drei Schritten, Entwurf gerätelokal, Vorschau über `previewUser(…, { loose, notBefore: morgen })`. 5. Angebot als erster Hinweis im Raum und Zeile in der Übersicht, ✕, Eintrag im ⋯, Einstellung „Durchgang anbieten“.
+1. `doneMany` (alles oder nichts, ein Journal-Eintrag, eigener Fehlerfall), „Erledigt“ in der Auswahlleiste. 2. `invoices` `onDone` = `markPaid` (nicht `payWithUndo`), mit dem Undo-Test der Übergabe; Zeile behält Haken und Aktion (`ThingRow.tsx:254`); jeder Toast nennt „als heute bezahlt“ (`doneNote`); die zwei überholten Entscheidungen benennen. 3. `planner/pass.ts` (`passLists`, `tickable`, `offered` nur aus synchronisierten Daten: vergangene Tage und „Frist vorbei“). 4. Ansicht `?pass=1` mit drei Schritten, Entwurf gerätelokal, Vorschau über `previewUser(…, { loose, notBefore: morgen })`, `takeOffMany`; feste und geteilte Zeilen bleiben. 5. Angebot als erster Hinweis im Raum und Zeile in der Übersicht, ✕, Eintrag im ⋯, Einstellung „Durchgang anbieten“.
 
 ## Nicht in diesem Paket
 Ein Dialog, eine Benachrichtigung oder ein Zähler für den Durchgang · eine Zahl der Tage seit dem letzten Besuch · Haken für Abos, Unterlagen, Personen, Listen · Routinen in den Listen · `planner.passKnown` schreiben, solange ein Angebot steht oder ein Durchgang läuft.
@@ -151,13 +151,13 @@ Etwas an `calendarItems` anhängen · Marken oder Fächer für Fitness und Perso
 Branch `feat/plan-done-close` von frischem `develop`, nach 4. Konzept: CONCEPT.md §5, CONCEPT-LINKS.md L2. Übergabe: handoff/00-common.md, handoff/05-done.md. Wörter: COPY.md D1–D10. Vorab: Hinweis-Zeile im Notiz-Repo für `core/modules/types.ts`.
 
 ## Pflicht
-1. Vertrag `listDone` in todos, routines, invoices, bookmarks, fitness, habits; `onReopen` in denselben ohne routines. 2. `BoardDay.done`, Gruppe „Geschafft“, Einstellung „Geschafft im Tag zeigen“. 3. `planToday.done`. 4. `CLOSE_PATH = /planner?close=1` (ohne Datum) → Blatt im Raum von heute; Knopf der „Heute“-Karte und Abend-Benachrichtigung landen dort und heißen „Tag abschließen“, das Wochen-Widget bleibt bei „Rest verteilen“; drei Wege (verteilen ab morgen · ohne Tag · liegen lassen); `planner.closedDay`; Einstellung „Tag abschließen anbieten“.
+1. Vertrag `listDone` in todos, routines, invoices, bookmarks, fitness, habits; `onReopen` nur für todos, bookmarks und Rechnungen ohne Teilzahlung (genaue Umkehr des Hakens). 2. `BoardDay.done`, Gruppe „Geschafft“, Einstellung „Geschafft im Tag zeigen“. 3. `planToday.done`. 4. `CLOSE_PATH = /planner?close=1` (ohne Datum) → Blatt im Raum von heute; Knopf der „Heute“-Karte und Abend-Benachrichtigung landen dort und heißen „Tag abschließen“, das Wochen-Widget bleibt bei „Rest verteilen“; drei Wege (verteilen ab morgen · ohne Tag · liegen lassen), feste Zeilen bleiben und werden genannt; `planner.closedDay`; Einstellung „Tag abschließen anbieten“.
 
 ## Nicht in diesem Paket
 Das Weg-Bild (Lebendige Bilder, Paket 3 – kommt danach) · Summen über Tage, Vergleich mit gestern, Lob-Texte · eine neue Erinnerung · „Rest verteilen“ der Übersicht ändern.
 
 ## Abnahme
-`listDone` je Quelle samt Tagesgrenze · Abschließen: drei Wege, je ein Journal-Eintrag, Schließen schreibt nichts, Routinen werden nie verschoben · Karte und Benachrichtigung landen im Blatt, auch am nächsten Morgen im neuen Heute · kein String zählt über Tage (Test) · `vaultPlanPrivacy.test.ts` um `listDone` erweitert.
+`listDone` je Quelle samt Tagesgrenze · Abschließen: drei Wege, Schließen schreibt nichts, Routinen, feste und geteilte Zeilen werden nie verschoben · „Wieder öffnen“ lässt selbst Eingetragenes stehen (Test je Quelle) · Karte und Benachrichtigung landen im Blatt, auch am nächsten Morgen im neuen Heute · kein String zählt über Tage (Test) · `vaultPlanPrivacy.test.ts` um `listDone` erweitert.
 ```
 
 ### Paket M

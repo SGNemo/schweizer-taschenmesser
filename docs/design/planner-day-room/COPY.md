@@ -63,18 +63,21 @@ The round's words (Erledigt, Pause, Weiter, +5, Runde beenden, Verlassen) stay a
 | P14 | Auf die nächsten Tage verteilen | Spread over the coming days |
 | P15 | Ohne Tag lassen | Leave without a day |
 | P16 | Übernehmen | Apply |
-| P17 | {n} passen nicht in die nächsten Tage und bleiben ohne Tag. | {n} do not fit the coming days and stay without a day. |
+| P17 | {n} passen nicht in die nächsten Tage und bleiben, wo sie sind. | {n} do not fit the coming days and stay where they are. |
+| P17b | {n} sind fest und bleiben auf ihrem Tag. | {n} are fixed and stay on their day. |
+| P21 | {n} stehen unter „Frist vorbei“. | {n} are under “Deadline passed”. |
+| P22 | Schon auf heute | Already on today |
 | P18 | {n} erledigt. (toast, with „Rückgängig“) | {n} done. |
 | P18b | {n} erledigt, Rechnungen als heute bezahlt. (toast when the batch held an invoice) | {n} done, invoices paid as of today. |
 | P18c | Erledigt, als heute bezahlt. (toast of a single tick on an invoice – row, round, steps) | Done, paid as of today. |
 | P19 | Durchgang anbieten | Offer the pass |
-| P20 | Erledigt (selection bar) | Done |
+| P20 | {n} erledigt (selection bar; the count is the tickable part) | {n} done |
 
 Rejected: „Liegen geblieben“ ([FOCUS-WORDING](../FOCUS-WORDING.md) rejects it; the brief's own word, kept out of the UI), „Aufholen“, „Rückstand“, „Seit {n} Tagen“, „Du hast … verpasst“, „Aufräumen“ (it reads as a chore), any fixed number of things „for a day“.
 
 ## Done and closing (package 5)
 
-„Tag abschließen“ exists as the section title of the „Heute“ card (`t.focus.progress.wrapTitle`). These existing strings change to match: the card's button `t.focus.progress.wrapRest` „Rest verteilen“ → D3; its line `wrapRestLine` → D4b; the evening notification `t.planner.rest.notifyTitle` „Rest verteilen?“ → D3b, `notifyBody` → D4b. `t.planner.rest.link` (week widget) and every „Rest verteilen“ in the overview stay.
+„Tag abschließen“ exists as the section title of the „Heute“ card (`t.focus.progress.wrapTitle`). These existing strings change to match: the card's button `t.focus.progress.wrapRest` „Rest verteilen“ → D3; its line `wrapRestLine` → D4b; the evening notification `t.planner.rest.notifyTitle` „Rest verteilen?“ → D3b, `notifyBody` → D4b; its setting `restReminder` → D11 and the hint → D11b. `t.planner.rest.link` (week widget) and every „Rest verteilen“ in the overview stay.
 
 | Id | German | English |
 | --- | --- | --- |
@@ -90,5 +93,7 @@ Rejected: „Liegen geblieben“ ([FOCUS-WORDING](../FOCUS-WORDING.md) rejects i
 | D8 | Wieder aufmachen | Open again |
 | D9 | Geschafft im Tag zeigen (setting) | Show what is done in the day |
 | D10 | Tag abschließen anbieten (setting) | Offer to close the day |
+| D11 | „Tag abschließen?“ am Abend (setting of the evening notification) | “Close the day?” in the evening |
+| D11b | Eine ruhige Erinnerung am Abend. Abgelegt wird erst nach deinem Tipp. | A calm reminder in the evening. Nothing is put away before your tap. |
 
 Rejected: any count across days („diese Woche 12 geschafft“), praise that grades („Stark!“, „Nur 2?“).

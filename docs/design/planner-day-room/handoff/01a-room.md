@@ -15,7 +15,7 @@ Concept: [CONCEPT §1, §2](../CONCEPT.md). Words: COPY R1–R13. Branch `feat/p
 | `?item=<key>` alone | overview of this week (`ShareTarget.tsx:54`, pile rows `planner/plannable.ts:34` and the no-day mark `planMarkRead.ts:405` point at rows the room does not render); the group „Noch ohne Tag“ unfolds as built |
 | `?new=1` | today's room with the field open (quick add keeps laying on today) |
 | `?pass=1` | the pass (package 3); the word stays |
-| `?tab=open`, `check`, `start`, `rest`, `topic` | belong to the overview; with `day` present they first switch to the overview of that day's week (`rest` moves to the room in package 5) |
+| `?tab=open`, `check`, `start`, `rest`, `topic` | belong to the overview; with `day` present they first switch to the overview of that day's week (`rest` stays the overview's spread preview; package 5 adds the word `close` = today's room with the close sheet) |
 
 Existing deep links keep working: the plan mark's `?day=<d>&item=<k>` now opens the room (wanted); `?tab=open&item=` the overview.
 
@@ -31,6 +31,8 @@ Existing deep links keep working: the plan mark's `?day=<d>&item=<k>` now opens 
 6. Slot for the routines group (package 2) – until then routine turns stay ordinary rows.
 7. Slot for „Geschafft“ (package 5).
 8. The field; it lays on this day.
+
+The sheet-foot link „Rest verteilen“ (`DayPage.tsx:422-428`) shows in the room only while the day is overbooked; otherwise it lives in the overview's day section.
 
 Not rendered in the room: `WeekBand`, `WeekGrid`, tabs, week-check line, „Frist vorbei“, „Noch ohne Tag“ (the card's foot), pile offers, the context aside's parts about other days (appointments of this day stay). `PassedTrainings` stays on today.
 
