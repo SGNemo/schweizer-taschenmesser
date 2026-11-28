@@ -7,7 +7,7 @@ import type { ComponentType } from 'react';
 import type { PlatformKind } from '@/core/platform/types';
 
 /** Bump when a release adds steps; steps with `since` above the stored version show up as new. */
-export const SETUP_VERSION = 1;
+export const SETUP_VERSION = 2;
 
 export interface SetupCtx {
   /**

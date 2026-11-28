@@ -239,6 +239,8 @@ test('a profile shows its diff and needs a confirmation before it switches modul
   const dialog = wizard(page);
   await later(page).click(); // basics
   // Wait for the next step: the old step's skip button is clickable until the wizard moved on.
+  await expect(dialog.getByRole('heading', { name: 'Aussehen' })).toBeVisible();
+  await later(page).click(); // look
   await expect(dialog.getByRole('heading', { name: 'Sync und Wiederherstellung' })).toBeVisible();
   await later(page).click(); // sync
   await expect(dialog.getByRole('heading', { name: 'Profil und Module' })).toBeVisible();
@@ -344,6 +346,8 @@ test('"Weiter" without a change is not "erledigt"; the sync default is', async (
   await startFull(page);
   const dialog = wizard(page);
   await dialog.getByRole('button', { name: 'Weiter' }).click(); // basics: always writes
+  await expect(dialog.getByRole('heading', { name: 'Aussehen' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Weiter' }).click(); // look: the current value is the answer
   await expect(dialog.getByRole('heading', { name: 'Sync und Wiederherstellung' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Weiter' }).click(); // sync default is the answer
   await expect(dialog.getByRole('heading', { name: 'Profil und Module' })).toBeVisible();
@@ -353,7 +357,7 @@ test('"Weiter" without a change is not "erledigt"; the sync default is', async (
   await expect(dialog.getByRole('heading', { name: 'Werkzeugkasten' })).toBeVisible();
   await expect
     .poll(async () => (await setupState(page))?.doneSteps)
-    .toEqual(['core.basics', 'core.sync']);
+    .toEqual(['core.basics', 'core.look', 'core.sync']);
   expect((await setupState(page))?.skippedSteps).toEqual(['core.profiles', 'core.focus']);
 });
 

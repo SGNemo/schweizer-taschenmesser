@@ -15,6 +15,7 @@ import { ready } from '../helpers';
  *   SCREENS_SCHEME=dark             default light and dark
  *   SCREENS_DIR=.screens/weather    output directory
  *   WEATHER_SCENARIO='{"id":"x","utc":"…","local":"…"}'  one extra scenario as JSON (same fields as below)
+ *   WEATHER_PICTURES=tidy           the "Bilder" choice (tidy | subtle | playful; default: the app's default)
  * Then lay them out: `node e2e/screenshots/montage.mjs .screens/weather head-1920-light 1920 1 out.png`.
  */
 
@@ -411,6 +412,9 @@ async function open(
     locale: 'de-DE',
     serviceWorkers: 'block',
   });
+  const pictures = process.env.WEATHER_PICTURES;
+  if (pictures)
+    await context.addInitScript((p) => localStorage.setItem('tm-pictures', p), pictures);
   const page = await context.newPage();
   await page.clock.setFixedTime(new Date(s.utc));
   await mock(page, s);

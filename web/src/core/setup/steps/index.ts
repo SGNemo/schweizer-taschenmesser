@@ -28,6 +28,22 @@ export const CORE_STEPS: SetupStepDef[] = [
     component: () => import('@/layout/setup/steps/BasicsStep'),
   },
   {
+    // Living scenes, package 0: "Bilder" right after the basics. since 2: an installation that went through the
+    // assistant before sees it as a new item of the checklist, never as an assistant that opens by itself.
+    id: 'core.look',
+    get title() {
+      return s.look.title;
+    },
+    get description() {
+      return s.look.description;
+    },
+    order: 15,
+    since: 2,
+    // The current value is the answer: the step is done once it was shown.
+    settledByContinue: true,
+    component: () => import('@/layout/setup/steps/LookStep'),
+  },
+  {
     id: 'core.sync',
     get title() {
       return s.sync.title;

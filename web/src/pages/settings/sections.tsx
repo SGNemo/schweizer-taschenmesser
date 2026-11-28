@@ -166,6 +166,15 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     },
     fields: [
       {
+        key: 'pictures',
+        get label() {
+          return s.pictures.title;
+        },
+        get description() {
+          return s.pictures.hint;
+        },
+      },
+      {
         key: 'theme',
         get label() {
           return s.theme;

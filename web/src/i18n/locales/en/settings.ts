@@ -98,6 +98,20 @@ export const settings: Strings['settings'] = {
     homeViewHint:
       'The calm overview shows only “Up next”, “Next” and “Today & tomorrow”. Everything else is one tap away.',
   },
+  pictures: {
+    title: 'Pictures',
+    hint: 'Nemo can also show the state of your modules as a picture – or stay without pictures altogether. Texts and numbers are always there.',
+    tidy: 'Tidy',
+    tidyHint: 'No pictures, no scenes, no coloured sky. Just text, numbers and plain cards.',
+    subtle: 'Subtle',
+    subtleHint: "The time of day's sky behind the cards and small signs. No scenes.",
+    playful: 'Playful',
+    playfulHint:
+      'Plus the big picture “My day” and scenes like the garden, the lake and the way – six at most on the overview.',
+    module: 'Show picture',
+    moduleHint: "Shows this module's picture on its card, its page and in the big picture.",
+    weatherNote: '“Tidy” is on: the weather shows the plain sky only.',
+  },
   appearanceGroups: {
     change: 'Change',
     done: 'Done',

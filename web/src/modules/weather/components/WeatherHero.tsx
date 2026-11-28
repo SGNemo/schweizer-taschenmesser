@@ -26,16 +26,21 @@ import { dayChips, dayRest, hourChips } from '../dayView';
 import { Icon, PHONE_QUERY, useMediaQuery, type IconName } from '@/ui';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
 import { EventGlyph, MoonGlyph, useSceneEnv, WeatherScene } from '@/ui/weather-scene';
+import { usePictures } from '@/stores/ui';
 import styles from '../routes/weather.module.css';
 import { dec } from './parts';
 import { lineBuilders } from './lines';
 import { OfficialNotice, SafetyNotice, WarningNotice } from './WarningNotice';
 import type { WeatherWarning } from '../warnings';
 
-/** The scene's mode from the setting "Bild im Wetter-Kopf" (`motion`, `still`, `plain`). */
+/**
+ * The scene's mode from the setting "Bild im Wetter-Kopf" (`motion`, `still`, `plain`); "Bilder: Aufgeräumt" draws
+ * the head at "Schlicht" whatever that setting says.
+ */
 function useSceneMode() {
   const [settings] = useWeatherSettings();
-  const mode = sceneModeOf(settings);
+  const tidy = usePictures() === 'tidy';
+  const mode = tidy ? 'plain' : sceneModeOf(settings);
   return {
     level: mode === 'plain' ? ('plain' as const) : ('full' as const),
     motion: mode === 'motion',

@@ -57,6 +57,17 @@ export const tComfort = defineBundle(
     },
     synonyms: {
       'appearance--theme': ['dunkel', 'hell', 'Nachtmodus', 'Dark Mode'],
+      'appearance--pictures': [
+        'Bilder',
+        'Grafik',
+        'Grafiken',
+        'Szenen',
+        'aufgeräumt',
+        'schlicht',
+        'verspielt',
+        'Panorama',
+        'Himmel',
+      ],
       'appearance--density': ['kompakt', 'enger', 'Abstand', 'Platz'],
       'appearance--textSize': ['Schrift größer', 'Schriftgröße', 'Zoom', 'besser lesen'],
       'appearance--clock': ['Uhr', 'Uhrzeit', 'Zeit', 'Clock'],
@@ -157,6 +168,7 @@ export const tComfort = defineBundle(
       },
       synonyms: {
         'appearance--theme': ['dark', 'light', 'night mode', 'dark mode'],
+        'appearance--pictures': ['pictures', 'graphics', 'scenes', 'tidy', 'plain', 'playful'],
         'appearance--density': ['compact', 'tighter', 'spacing', 'room'],
         'appearance--textSize': ['bigger text', 'font size', 'zoom', 'easier to read'],
         'appearance--clock': ['clock', 'time', 'Uhr', 'Uhrzeit'],

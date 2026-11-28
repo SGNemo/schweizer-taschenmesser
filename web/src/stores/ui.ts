@@ -58,6 +58,15 @@ export type ColorMode = (typeof COLOR_MODES)[number];
 export const MODULE_COLOR_MODES = ['on', 'off'] as const;
 export type ModuleColorMode = (typeof MODULE_COLOR_MODES)[number];
 const MODULE_COLORS_KEY = 'tm-module-colors';
+/**
+ * "Bilder" (living scenes, package 0): `tidy` draws no picture from data, `subtle` and `playful` look the same until
+ * the kit lands. Device-local, like the colour mode; applied as `<html data-pictures>`; default `playful`.
+ */
+export const PICTURES = ['playful', 'subtle', 'tidy'] as const;
+export type PicturesChoice = (typeof PICTURES)[number];
+const PICTURES_KEY = 'tm-pictures';
+/** Module ids whose picture is switched off ("Bild zeigen", device-local JSON list). */
+const PICTURES_OFF_KEY = 'tm-pictures-off';
 const READ_AID_KEY = 'tm-read-aid';
 /** Toasts stay until closed by hand (focus aid, setup step "Fokus-Hilfen"). */
 const TOAST_STAY_KEY = 'tm-toast-stay';
@@ -171,6 +180,15 @@ export function applyModuleColors(mode: ModuleColorMode): void {
   else el.dataset.moduleColors = mode;
 }
 
+export function applyPictures(pictures: PicturesChoice): void {
+  document.documentElement.dataset.pictures = pictures;
+}
+
+/** True when the user switched off the picture of this module ("Bild zeigen", `tm-pictures-off`). */
+export function picturesOff(moduleId: string): boolean {
+  return readClosedAreas(PICTURES_OFF_KEY).includes(moduleId);
+}
+
 export function applyColorMode(mode: ColorMode): void {
   const el = document.documentElement;
   if (mode === 'full') delete el.dataset.color;
@@ -244,6 +262,10 @@ interface UiState {
   readHintSeen: boolean;
   markReadHintSeen(): void;
   colorMode: ColorMode;
+  pictures: PicturesChoice;
+  setPictures(pictures: PicturesChoice): void;
+  /** The last value other than `tidy` (the palette's toggle returns to it); device-local, session only. */
+  lastPictures: Exclude<PicturesChoice, 'tidy'>;
   moduleColors: ModuleColorMode;
   setModuleColors(mode: ModuleColorMode): void;
   setColorMode(mode: ColorMode): void;
@@ -394,6 +416,16 @@ export const useUiStore = create<UiState>((set) => ({
     applyColorMode(colorMode);
     set({ colorMode });
   },
+  pictures: readChoice(PICTURES_KEY, PICTURES),
+  lastPictures: (() => {
+    const p = readChoice(PICTURES_KEY, PICTURES);
+    return p === 'tidy' ? 'playful' : p;
+  })(),
+  setPictures(pictures) {
+    storeChoice(PICTURES_KEY, pictures, pictures === 'playful');
+    applyPictures(pictures);
+    set(pictures === 'tidy' ? { pictures } : { pictures, lastPictures: pictures });
+  },
   motion: readChoice(MOTION_KEY, MOTIONS),
   setMotion(motion) {
     storeChoice(MOTION_KEY, motion, motion === 'system');
@@ -480,3 +512,6 @@ export const useUiStore = create<UiState>((set) => ({
   },
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) })),
 }));
+
+/** The "Bilder" choice of this device (`tidy | subtle | playful`). */
+export const usePictures = (): PicturesChoice => useUiStore((s) => s.pictures);

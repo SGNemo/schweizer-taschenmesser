@@ -450,6 +450,22 @@ export const de = {
       homeViewHint:
         'Die ruhige Übersicht zeigt nur „Jetzt dran“, „Als Nächstes“ und „Heute & Morgen“. Alles andere ist ein Tipp entfernt.',
     },
+    /** "Bilder" (living scenes, package 0; COPY §1). */
+    pictures: {
+      title: 'Bilder',
+      hint: 'Nemo kann den Stand deiner Module auch als Bild zeigen – oder ganz ohne Bilder bleiben. Texte und Zahlen sind immer da.',
+      tidy: 'Aufgeräumt',
+      tidyHint:
+        'Keine Bilder, keine Szenen, kein Farbhimmel. Nur Text, Zahlen und schlichte Karten.',
+      subtle: 'Dezent',
+      subtleHint: 'Der Himmel der Tageszeit hinter den Karten und kleine Zeichen. Keine Szenen.',
+      playful: 'Verspielt',
+      playfulHint:
+        'Dazu das große Bild „Mein Tag“ und Szenen wie Garten, See und Weg – höchstens sechs auf der Übersicht.',
+      module: 'Bild zeigen',
+      moduleHint: 'Zeigt das Bild dieses Moduls auf seiner Karte, seiner Seite und im großen Bild.',
+      weatherNote: '„Aufgeräumt“ ist an: Das Wetter zeigt nur den schlichten Himmel.',
+    },
     appearanceGroups: {
       change: 'Ändern',
       done: 'Fertig',
@@ -703,6 +719,11 @@ export const de = {
       },
     },
     steps: {
+      look: {
+        title: 'Aussehen',
+        description:
+          'Mit Bildern oder aufgeräumt? Du kannst das jederzeit unter Einstellungen → Darstellung ändern.',
+      },
       basics: {
         title: 'Grundlagen',
         description: 'Sprache, Name, Farbschema und Wochenstart. Alles lässt sich später ändern.',
@@ -1021,6 +1042,8 @@ export const de = {
     /** Free text that is no question: Enter hands it to quick capture. */
     capture: 'Neu eintragen',
     questionHint: 'Mit „?“ am Anfang oder Ende fragst du stattdessen.',
+    /** The toggle between "Aufgeräumt" and the last other value; `next` = the value it switches to. */
+    pictures: (next: string) => `Bilder: ${next}`,
   },
   share: {
     title: 'Teilen',
@@ -1332,6 +1355,8 @@ export const de = {
   },
   focus: {
     settings: {
+      /** Link to Settings → Darstellung → "Bilder" (the off switch for pictures). */
+      picturesLink: 'Bilder ein- oder ausschalten',
       title: 'Fokus & Aufmerksamkeit',
       description:
         'Hilfen für Überblick, Anfangen und Dranbleiben. Jede lässt sich einzeln ausschalten.',

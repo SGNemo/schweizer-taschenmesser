@@ -168,6 +168,8 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
     (m) => pathname === `/${m.id}` || pathname.startsWith(`/${m.id}/`),
   )?.id;
   const cockpit = useUiStore((s) => s.cockpit);
+  const pictures = useUiStore((s) => s.pictures);
+  const lastPictures = useUiStore((s) => s.lastPictures);
   const [query, setQuery] = useState('');
   // "=…" is evaluated by the calculator engine, which loads on first use; the answer belongs to one query.
   const [exprAnswer, setExprAnswer] = useState<{
@@ -306,6 +308,14 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
           useUiStore.getState().setHomeEditing(true);
         },
       },
+      {
+        // "Bilder: Aufgeräumt" / "Bilder: Verspielt": toggles between tidy and the last other value.
+        id: 'pictures',
+        label: t.palette.pictures(t.settings.pictures[pictures === 'tidy' ? lastPictures : 'tidy']),
+        icon: 'image' as IconName,
+        keywords: tComfort.get().synonyms['appearance--pictures'] ?? [],
+        run: () => useUiStore.getState().setPictures(pictures === 'tidy' ? lastPictures : 'tidy'),
+      },
       { id: 'library', label: t.nav.library, icon: 'grid', run: go('/library') },
       { id: 'settings', label: t.nav.settings, icon: 'settings', run: go('/settings') },
       {
@@ -411,6 +421,8 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
     states,
     showPreview,
     keyHints,
+    pictures,
+    lastPictures,
   ]);
 
   const hits = useSearchHits(query);
