@@ -8,7 +8,7 @@ Run: `cd web && E2E_SEED=0 npx playwright test e2e/usecases/geld-im-blick.spec.t
 
 | Path | `IST` | How today | `TARGET` |
 | --- | --- | --- | --- |
-| a. Record 12,90 € from the overview | **4** | "Neu" → type "Bäckerei 12,90" → "Speichern" → "Buchen". A bare "12,90" is refused ("Der Eintrag ist unvollständig"); the booking has no category | 3 |
+| a. Record 12,90 € from the overview | **4** | "Neu" → type "Bäckerei 12,90" → "Speichern" → "Buchen". A bare "12,90" is refused ("Der Eintrag ist unvollständig"); the booking has no category | 2 (the amount into the card, Enter) |
 | b. See what is free today | **not there** | no figure for a day of free money exists (the Budgets page has "Noch je Tag", for budgeted categories only). Nearest: "Frei bis Monatsende", 1 grip ("Mehr anzeigen" – the default overview "Ruhig" hides the money cards) | 0 |
 | c. Check whether 60 € go | **not there** | nearest: 2 grips and a change of page – "Mehr anzeigen", then the budgets page for "Freizeit … noch 40,31 €" (the overview's budget card shows per cent only) | 2, no page change |
 | d. Read in the bank's export | **7** | Finanzen → "Weitere Aktionen" → "Importieren" → "Kontoauszug importieren" → "Datei wählen …" → the file → "6 Einträge importieren" | 2 |
@@ -21,7 +21,7 @@ Target b counts from the overview "Ausführlich"; "Ruhig" keeps its one card, th
 `modules/finance/forecast.ts`, shown by `widgets/MonthWidget.tsx`: today's balance of **all** accounts in the main currency (savings, cash and card alike; the account kind is cosmetic) + every repeating booking still due this month, **income included** − subscription charges to the month's end − open invoices due by then (past deadlines count today). Not counted: budgets, savings goals, anything guessed.
 
 - **Two numbers that disagree stand side by side.** The month card says 1.268,64 €; "davon … verfügbar" on the Kontostand card and the finance page's head say 1.324,14 € (`logic.ts`: balance − *all* open invoices − subscriptions, no repeating bookings, no dedupe). The first ignores the settings `includeOpenInvoices` / `includeSubscriptions`, the second obeys them.
-- **A salary that is not there is spent in advance.** A repeating salary due before the month's end is added. Without it the card shows −1.131,36 €; with a salary on the 15th the number promises on the 10th what the account does not hold.
+- **A salary that is not there is spent in advance.** A repeating salary due before the month's end is added. Measured: with the salary due on the 15th and not yet there, the card shows 3.668,64 € on the 12th – 2.400,00 € the account does not hold.
 - **A subscription can count twice**: it is skipped only when a repeating expense has exactly the same payee and amount ("Streamly" vs "STREAMLY.EXAMPLE 8812" does not match), and "verfügbar" has no such check at all.
 - **Savings count as spendable**: a Sparkonto raises the number; a goal's deposits (module Budgets) are not linked to any account or transfer.
 

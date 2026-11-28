@@ -8,11 +8,12 @@ import { dismissNotices } from '../helpers';
  * bookings on a giro and a cash account, a weekly vegetable box as the one repeating booking still due this month.
  * Thursday 2026-11-12 is „today“; every row goes straight into IndexedDB. Measured on the phone (pixel-7, 412 px) and
  * the desktop (desktop-chrome at 1920 × 1080), each from the overview (home) in the view a fresh install gets („Ruhig“):
- *  - A „Ausgabe 12,90 € eintragen“: the shortest way that stores the expense,
- *  - B „Was ist heute frei?“: no such figure today – the word „nicht möglich“; measured is the nearest one,
- *    „Frei bis Monatsende“ (the month card),
- *  - C „Kann ich mir 60 € leisten?“: no such question today – „nicht möglich“; measured is the nearest way, reading
- *    „Frei bis Monatsende“ and the rest of the Freizeit budget in euros,
+ *  - A „Ausgabe 12,90 € eintragen“: the shortest way that stores the expense – the amount field of the overview's card
+ *    „Geld“ plus Enter once that card exists (the design), else today's global „Neu“,
+ *  - B „Was ist heute frei?“: the designed card „Geld“ (label „Noch frei“, switch on „Heute“) counts as „ja“; without it
+ *    the word „nicht möglich“, and measured is the nearest figure, „Frei bis Monatsende“ (the month card),
+ *  - C „Kann ich mir 60 € leisten?“: the designed entry „Geht das?“ counts as „ja“; without it „nicht möglich“, and
+ *    measured is the nearest way, reading „Frei bis Monatsende“ and the rest of the Freizeit budget in euros,
  *  - D „Kontoauszug einlesen“: a CSV of six rows (two of them bookings already stored) through today's import up to
  *    the bookings being saved; `duplicates` = rows the preview names as already there,
  *  - E „Was zählt Frei bis Monatsende?“: the figure the card shows, held against candidate formulas built from the
@@ -59,13 +60,14 @@ const IST: Record<string, Figures> = {
 };
 
 /**
- * The designed path: A tap „Ausgabe“, type the amount, confirm; B the figure on the overview without a handle; C open
- * „Kann ich …?“, type the amount; D share or drop the file, confirm – both stored bookings recognised.
+ * The designed path: A type the amount into the field of the overview's card „Geld“, press Enter (two handles, no
+ * dialog, no module); B the card „Geld“ shows „Noch frei“ with „Heute“ chosen, no handle; C open „Geht das?“, type the
+ * amount; D share or drop the file, confirm – both stored bookings recognised.
  */
 // prettier-ignore
 const TARGET: Record<string, Figures> = {
-  'A Ausgabe eintragen · desktop-chrome': { taps: 3, amountOnly: 'ja' },
-  'A Ausgabe eintragen · pixel-7': { taps: 3, amountOnly: 'ja' },
+  'A Ausgabe eintragen · desktop-chrome': { taps: 2, amountOnly: 'ja' },
+  'A Ausgabe eintragen · pixel-7': { taps: 2, amountOnly: 'ja' },
   'B Heute frei · desktop-chrome': { freeToday: 'ja', taps: 0 },
   'B Heute frei · pixel-7': { freeToday: 'ja', taps: 0 },
   'C 60 € leistbar · desktop-chrome': { canIAfford: 'ja', taps: 2, moduleSwitches: 0 },
@@ -77,9 +79,10 @@ const TARGET: Record<string, Figures> = {
 /**
  * What „Frei bis Monatsende“ (the overview's month card „Diesen Monat“) contains today, read against the seed (path E):
  * today's balance of every account in the currency, minus the subscription charges and the open invoices (overdue ones
- * too) due until the month's end, minus the repeating bookings still due this month. Not in it: the budgets' rest and a
- * salary that has not arrived (no booking = nothing expected). The balance card's „davon … verfügbar“ (and the finance
- * page's head) is another figure: balance − subscriptions − invoices, without the repeating bookings.
+ * too) due until the month's end, plus/minus the repeating bookings still due this month – a repeating income included:
+ * a salary series last booked 15 October counts its unbooked 15 November occurrence (measured 2026-11-28: 3.668,64 €
+ * instead of 1.268,64 €, i.e. + 2.400,00 €). Not in it: the budgets' rest. The balance card's „davon … verfügbar“ (and
+ * the finance page's head) is another figure: balance − subscriptions − invoices, without the repeating bookings.
  */
 const FREE_INCLUDES: Record<string, 'ja' | 'nein'> = {
   giroBalance: 'ja',
@@ -89,7 +92,7 @@ const FREE_INCLUDES: Record<string, 'ja' | 'nein'> = {
   overdueInvoices: 'ja',
   repeatingBookings: 'ja',
   budgetRest: 'nein',
-  pendingSalary: 'nein',
+  pendingSalary: 'ja',
   sameAsAvailable: 'nein',
 };
 
@@ -156,6 +159,8 @@ const TXS = TX.map(([date, payee, categoryId, amountMinor, accountId, kind, repe
   ...(repeat ? { repeat } : {}),
 }));
 const SALARY_ID = 'tx01';
+/** The late-salary variant (path E): the salary series' last booked occurrence; the next is due 2026-11-15. */
+const LATE_SALARY_DATE = '2026-10-15';
 
 /** Monthly; Streamly was charged on the 3rd, the other three are still due this month. */
 const SUBS = (
@@ -243,10 +248,11 @@ async function rows<T>(page: Page, store: string): Promise<T[]> {
 
 /**
  * An install in use for a while (the setup card put away) with the money modules on and the month seeded; the desktop
- * at 1920 × 1080. The overview keeps the view a fresh install gets („Ruhig“). `salary: false` leaves out the salary
- * booking (it has not arrived).
+ * at 1920 × 1080. The overview keeps the view a fresh install gets („Ruhig“). `lateSalary` moves the salary series to
+ * the 15th: its last booked occurrence is 2026-10-15, so the next one (2026-11-15) is after today, not yet due and not
+ * booked – nothing of the salary is booked in November.
  */
-async function prepare(page: Page, isMobile: boolean, opts: { salary?: boolean } = {}) {
+async function prepare(page: Page, isMobile: boolean, opts: { lateSalary?: boolean } = {}) {
   if (!isMobile) await page.setViewportSize({ width: 1920, height: 1080 });
   await page.clock.setFixedTime(new Date(`${TODAY}T09:00:00`));
   await dismissNotices(page);
@@ -260,19 +266,20 @@ async function prepare(page: Page, isMobile: boolean, opts: { salary?: boolean }
     })),
     finance_account: ACCOUNTS,
     finance_category: CATEGORIES.map(([id, name, kind]) => ({ id, name, kind })),
-    finance_transaction: TXS.filter((x) => opts.salary !== false || x.id !== SALARY_ID),
+    finance_transaction: TXS.map((x) =>
+      opts.lateSalary && x.id === SALARY_ID ? { ...x, date: LATE_SALARY_DATE } : x,
+    ),
     subscriptions_subscription: SUBS,
     invoices_invoice: INVOICES,
     budgets_budget: BUDGETS,
   });
   await page.evaluate(
-    ({ salary, salaryId }) =>
+    () =>
       new Promise<void>((resolve, reject) => {
         const open = indexedDB.open('taschenmesser');
         open.onerror = () => reject(open.error);
         open.onsuccess = () => {
-          const tx = open.result.transaction(['_meta', 'finance_transaction'], 'readwrite');
-          if (!salary) tx.objectStore('finance_transaction').delete(salaryId);
+          const tx = open.result.transaction(['_meta'], 'readwrite');
           tx.objectStore('_meta').put({
             key: 'setup.state',
             value: {
@@ -290,7 +297,6 @@ async function prepare(page: Page, isMobile: boolean, opts: { salary?: boolean }
           tx.onerror = () => reject(tx.error);
         };
       }),
-    { salary: opts.salary !== false, salaryId: SALARY_ID },
   );
   await page.reload();
   await expect(page.locator('main h1')).toBeVisible();
@@ -330,6 +336,12 @@ class Hand {
     this.path.push(what);
     await target.fill(text);
   }
+  /** A key pressed in a control (Enter to submit): one handle. */
+  async press(target: Locator, key: string, what: string) {
+    this.taps += 1;
+    this.path.push(what);
+    await target.press(key);
+  }
   /** The control that opens the system's file picker, then the file chosen there: one handle each. */
   async file(opener: Locator, what: string, name: string, body: string) {
     const chooser = this.page.waitForEvent('filechooser');
@@ -360,6 +372,33 @@ const appears = (target: Locator, timeout = 2500) =>
 const newButton = (page: Page) =>
   page.getByRole('button', { name: /^Neu(: etwas eintragen| eintragen)$/ }).first();
 
+/** The overview's designed money card: a card titled „Geld“ (the innermost one, should several wrap it). */
+const moneyCard = (page: Page) =>
+  page
+    .locator('main')
+    .locator('section, article, [role="region"]')
+    .filter({ has: page.getByRole('heading', { name: 'Geld', exact: true }) })
+    .last();
+
+/** Whether the designed card is there: „Geld“ with the label „Noch frei“ and the switch on „Heute“. */
+async function designedFreeToday(page: Page): Promise<boolean> {
+  const card = moneyCard(page);
+  const today = card
+    .getByRole('button', { name: 'Heute', exact: true, pressed: true })
+    .or(card.getByRole('radio', { name: 'Heute', exact: true, checked: true }))
+    .or(card.getByRole('tab', { name: 'Heute', exact: true, selected: true }));
+  return (
+    (await appears(today.first(), 1500)) &&
+    (await card.getByText('Noch frei', { exact: true }).count()) > 0
+  );
+}
+
+/** The designed entry „Geht das?“ (a button or a link). */
+const canIAffordEntry = (page: Page) =>
+  page
+    .getByRole('button', { name: 'Geht das?', exact: true })
+    .or(page.getByRole('link', { name: 'Geht das?', exact: true }));
+
 /** The calm overview's fold: one tap shows the other cards (the money cards among them). */
 async function unfoldHome(hand: Hand, page: Page) {
   const more = page.getByRole('button', { name: /^Mehr anzeigen/ });
@@ -377,10 +416,11 @@ async function toFinance(hand: Hand, page: Page, isMobile: boolean) {
     const before = page.url();
     await hand.tap(nav.last().locator('a[href="/geld"]'), 'Leiste Geld');
     await expect.poll(() => page.url()).not.toBe(before);
-    // The area opens the module used last there, else its page of tiles.
-    await page.waitForTimeout(600);
-    if (!new URL(page.url()).pathname.startsWith('/finance'))
-      await hand.tap(page.locator('main a[href="/finance"]:visible').first(), 'Kachel Finanzen');
+    // The area opens the module used last there, else its page of tiles: wait for either.
+    const tile = page.locator('main a[href="/finance"]:visible').first();
+    const atFinance = () => new URL(page.url()).pathname.startsWith('/finance');
+    await expect.poll(async () => atFinance() || (await tile.isVisible())).toBe(true);
+    if (!atFinance()) await hand.tap(tile, 'Kachel Finanzen');
   }
   await expect(page).toHaveURL(/\/finance(\?|$)/);
   await expect(page.locator('main h1')).toBeVisible();
@@ -474,18 +514,27 @@ test('A Ausgabe eintragen', async ({ page, isMobile }, info) => {
   const before = (await rows<{ id: string }>(page, 'finance_transaction')).length;
   const hand = new Hand(page, isMobile);
   hand.start();
-  await hand.tap(newButton(page), 'Neu');
-  const dialog = page.getByRole('dialog', { name: 'Neu eintragen' });
-  const field = dialog.getByRole('textbox', { name: 'Was möchtest du festhalten?' });
-  await hand.fill(field, 'Bäckerei 12,90', 'Zeile „Bäckerei 12,90“');
-  // The field reads the line as an expense by itself; the choice is tapped only when it did not.
-  await expect(dialog.getByText(/Ausgabe 12,90\s€/).first()).toBeVisible();
-  const expense = dialog.getByRole('radio', { name: 'Ausgabe' });
-  if (!(await expense.isChecked())) await hand.tap(expense, 'Ausgabe');
-  await hand.tap(dialog.getByRole('button', { name: 'Speichern', exact: true }), 'Speichern');
-  const confirm = dialog.getByRole('button', { name: 'Buchen', exact: true });
-  if (await appears(confirm)) await hand.tap(confirm, 'Buchen');
-  await expect(dialog).toHaveCount(0);
+  // The designed way: the amount field of the overview's card „Geld“, then Enter. Until that card exists, today's
+  // shortest way: the global „Neu“.
+  const cardField = moneyCard(page).getByRole('textbox', { name: 'Betrag' });
+  const fromCard = await appears(cardField, 1500);
+  if (fromCard) {
+    await hand.fill(cardField, '12,90', 'Karte Geld: Betrag „12,90“');
+    await hand.press(cardField, 'Enter', 'Enter');
+  } else {
+    await hand.tap(newButton(page), 'Neu');
+    const dialog = page.getByRole('dialog', { name: 'Neu eintragen' });
+    const field = dialog.getByRole('textbox', { name: 'Was möchtest du festhalten?' });
+    await hand.fill(field, 'Bäckerei 12,90', 'Zeile „Bäckerei 12,90“');
+    // The field reads the line as an expense by itself; the choice is tapped only when it did not.
+    await expect(dialog.getByText(/Ausgabe 12,90\s€/).first()).toBeVisible();
+    const expense = dialog.getByRole('radio', { name: 'Ausgabe' });
+    if (!(await expense.isChecked())) await hand.tap(expense, 'Ausgabe');
+    await hand.tap(dialog.getByRole('button', { name: 'Speichern', exact: true }), 'Speichern');
+    const confirm = dialog.getByRole('button', { name: 'Buchen', exact: true });
+    if (await appears(confirm)) await hand.tap(confirm, 'Buchen');
+    await expect(dialog).toHaveCount(0);
+  }
   type Booking = { id: string; amountMinor: number; kind: string; categoryId?: string };
   let stored: Booking[] = [];
   await expect
@@ -498,24 +547,27 @@ test('A Ausgabe eintragen', async ({ page, isMobile }, info) => {
     .toBe(1);
   expect(stored[0]!.kind).toBe('expense');
   expect((await rows(page, 'finance_transaction')).length).toBe(before + 1);
-  // Not counted, after the path (the dialog keeps the last choice): does the field take the bare amount once
-  // „Ausgabe“ is chosen (the TARGET's way)?
-  await newButton(page).click();
-  const probe = page.getByRole('dialog', { name: 'Neu eintragen' });
-  await probe.getByRole('radio', { name: 'Ausgabe' }).click();
-  await probe.getByRole('textbox', { name: 'Was möchtest du festhalten?' }).fill('12,90');
-  await probe.getByRole('button', { name: 'Speichern', exact: true }).click();
-  const refused = await appears(probe.getByRole('alert'), 1500);
-  const takes = !refused && (await appears(probe.getByRole('button', { name: 'Buchen' }), 1500));
-  const amountOnly = takes ? 'ja' : 'nein';
-  await probe.getByRole('button', { name: 'Abbrechen', exact: true }).click();
-  await expect(probe).toHaveCount(0);
+  // The card takes the bare amount by design. Else – not counted, after the path (the dialog keeps the last choice):
+  // does the „Neu“ field take the bare amount once „Ausgabe“ is chosen?
+  let amountOnly: 'ja' | 'nein' = 'ja';
+  if (!fromCard) {
+    await newButton(page).click();
+    const probe = page.getByRole('dialog', { name: 'Neu eintragen' });
+    await probe.getByRole('radio', { name: 'Ausgabe' }).click();
+    await probe.getByRole('textbox', { name: 'Was möchtest du festhalten?' }).fill('12,90');
+    await probe.getByRole('button', { name: 'Speichern', exact: true }).click();
+    const refused = await appears(probe.getByRole('alert'), 1500);
+    const takes = !refused && (await appears(probe.getByRole('button', { name: 'Buchen' }), 1500));
+    amountOnly = takes ? 'ja' : 'nein';
+    await probe.getByRole('button', { name: 'Abbrechen', exact: true }).click();
+    await expect(probe).toHaveCount(0);
+  }
 
   record(
     info,
     name,
     { taps: hand.taps, amountOnly, categorised: stored[0]!.categoryId ? 'ja' : 'nein' },
-    { path: hand.path, places: hand.places, stored: stored[0] },
+    { path: hand.path, places: hand.places, fromCard, stored: stored[0] },
   );
 });
 
@@ -524,14 +576,29 @@ test('B Heute frei', async ({ page, isMobile }, info) => {
   await prepare(page, isMobile);
   const hand = new Hand(page, isMobile);
   hand.start();
+  // The designed card: „Geld“ on the overview, „Noch frei“ with „Heute“ chosen – the figure without a handle.
+  if (await designedFreeToday(page)) {
+    record(
+      info,
+      name,
+      { freeToday: 'ja', taps: hand.taps },
+      { path: hand.path, designedCard: true },
+    );
+    return;
+  }
   const first = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
   if (!/Frei bis Monatsende/.test(first)) await unfoldHome(hand, page);
   const free = await freeShown(page);
-  // A money figure for today („heute frei“, „je Tag“) on the overview: there is none (the Budgets page's „Noch je Tag“
-  // covers the budget categories only and is not on the overview).
+  // Else a money figure for today („heute frei“, „je Tag“) on the overview: there is none (the Budgets page's „Noch je
+  // Tag“ covers the budget categories only and is not on the overview).
   const home = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
   const freeToday = /heute frei|frei heute|je Tag|pro Tag/i.test(home) ? 'ja' : 'nicht möglich';
-  record(info, name, { freeToday, taps: hand.taps }, { path: hand.path, freeUntilMonthEnd: free });
+  record(
+    info,
+    name,
+    { freeToday, taps: hand.taps },
+    { path: hand.path, designedCard: false, freeUntilMonthEnd: free },
+  );
 });
 
 test('C 60 € leistbar', async ({ page, isMobile }, info) => {
@@ -539,11 +606,13 @@ test('C 60 € leistbar', async ({ page, isMobile }, info) => {
   await prepare(page, isMobile);
   const hand = new Hand(page, isMobile);
   hand.start();
-  const canIAfford =
-    (await page.getByRole('button', { name: /^Kann ich/ }).count()) > 0 ? 'ja' : 'nicht möglich';
+  // The designed entry „Geht das?“, on the overview as it opens (or behind the fold, checked below).
+  let entry = (await canIAffordEntry(page).count()) > 0;
   // The nearest way: „Frei bis Monatsende“ on the month card, then the Freizeit budget's rest in euros (the overview's
   // budget card shows percent only; the rest in euros is on the Budgets page).
   await unfoldHome(hand, page);
+  entry ||= (await canIAffordEntry(page).count()) > 0;
+  const canIAfford = entry ? 'ja' : 'nicht möglich';
   const free = await freeShown(page);
   const restLine = /Freizeit [\d.,]+ € von [\d.,]+ € · noch ([\d.,]+) €/;
   const home = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
@@ -628,11 +697,10 @@ test('E Was zählt Frei bis Monatsende', async ({ page, isMobile }, info) => {
   // What the seed gives, in cents, as of today.
   const signed = (x: (typeof TXS)[number]) =>
     x.kind === 'income' ? x.amountMinor : -x.amountMinor;
-  const balanceOf = (acc: string, salary: boolean) =>
+  // The same in both variants: the salary is booked once before today (1 November, or 15 October when late).
+  const balanceOf = (acc: string) =>
     ACCOUNTS.find((a) => a.id === acc)!.openingBalanceMinor +
-    TXS.filter((x) => x.accountId === acc && x.date <= TODAY)
-      .filter((x) => salary || x.id !== SALARY_ID)
-      .reduce((n, x) => n + signed(x), 0);
+    TXS.filter((x) => x.accountId === acc && x.date <= TODAY).reduce((n, x) => n + signed(x), 0);
   const subs = SUBS.filter((s) => `2026-11-${s.startDate.slice(8)}` > TODAY).reduce(
     (n, s) => n + s.amountMinor,
     0,
@@ -650,9 +718,9 @@ test('E Was zählt Frei bis Monatsende', async ({ page, isMobile }, info) => {
     (n, b) => n + Math.max(0, b.monthlyLimitMinor - spent(b.categoryId)),
     0,
   );
-  const candidates = (salary: boolean): Record<string, number> => {
-    const giro = balanceOf('acc-main', salary);
-    const all = giro + balanceOf('acc-cash', salary);
+  const candidates = (): Record<string, number> => {
+    const giro = balanceOf('acc-main');
+    const all = giro + balanceOf('acc-cash');
     return {
       Kontostand: all,
       'Kontostand − Abos': all - subs,
@@ -665,12 +733,13 @@ test('E Was zählt Frei bis Monatsende', async ({ page, isMobile }, info) => {
       'Girokonto − Abos − Rechnungen − wiederkehrend': giro - subs - invoices - repeating,
       'Kontostand − Abos − Rechnungen − wiederkehrend − Budgetrest':
         all - subs - invoices - repeating - budgetRest,
+      // The late variant's salary due on 15 November, not yet booked.
       'Kontostand + erwartetes Gehalt − Abos − Rechnungen − wiederkehrend':
         all + 240000 - subs - invoices - repeating,
     };
   };
-  const match = (shown: number, salary: boolean) =>
-    Object.entries(candidates(salary))
+  const match = (shown: number) =>
+    Object.entries(candidates())
       .filter(([, v]) => v === shown)
       .map(([k]) => k);
 
@@ -681,15 +750,25 @@ test('E Was zählt Frei bis Monatsende', async ({ page, isMobile }, info) => {
     (await page.locator('main').innerText()).replace(/\s+/g, ' '),
   );
   const available = said ? cents(said[1]!) : NaN;
-  const matched = match(shown, true);
+  const matched = match(shown);
 
-  // The variant: the salary has not arrived (no booking; the same browser context, so its row is removed).
+  // The variant: a salary that comes later in the month. The series' last booking is 15 October, so the 15 November
+  // one is due after today and stays unbooked (the module start books only what is due); nothing of it is booked in
+  // November. The same browser context, so the salary row is overwritten.
   const late = await page.context().newPage();
-  await prepare(late, isMobile, { salary: false });
+  await prepare(late, isMobile, { lateSalary: true });
   await unfoldHome(new Hand(late, isMobile), late);
   const shownLate = await freeShown(late);
-  const matchedLate = match(shownLate, false);
+  const matchedLate = match(shownLate);
+  type Booking = { id: string; date: string; payee?: string; repeat?: string };
+  const salaries = (await rows<Booking>(late, 'finance_transaction')).filter(
+    (x) => x.payee === 'Musterfirma GmbH',
+  );
   await late.close();
+  expect(
+    salaries.map((x) => [x.date, x.repeat]),
+    'the late salary: only the October booking, still the series head',
+  ).toEqual([[LATE_SALARY_DATE, 'monthly']]);
 
   const has = (part: string) => (matched.some((m) => m.includes(part)) ? 'ja' : 'nein');
   const includes: Record<string, 'ja' | 'nein'> = {
@@ -709,13 +788,15 @@ test('E Was zählt Frei bis Monatsende', async ({ page, isMobile }, info) => {
   writeFileSync(
     `${OUT}/E-${info.project.name}-facts.json`,
     JSON.stringify(
-      { shown, shownLate, available, matched, matchedLate, candidates: candidates(true) },
+      { shown, shownLate, available, matched, matchedLate, candidates: candidates() },
       null,
       1,
     ),
   );
   console.log('E', info.project.name, JSON.stringify({ shown, shownLate, available, includes }));
   expect(matched, 'one formula explains the figure').toHaveLength(1);
-  expect(matchedLate, 'one formula explains the figure without the salary').toHaveLength(1);
+  expect(matchedLate, 'one formula explains the figure with the salary still to come').toHaveLength(
+    1,
+  );
   expect(includes).toEqual(FREE_INCLUDES);
 });
