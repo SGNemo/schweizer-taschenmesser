@@ -133,7 +133,7 @@ export function checkPictures(id: string, block: string): string[] {
     const at = widget.search(/\bpicture:\s*\{/);
     if (at < 0) continue;
     const pic = objectsOf(widget.slice(at))[0] ?? '';
-    const wid = /^\{\s*id:\s*['"]([^'"]+)['"]/.exec(widget)?.[1] ?? '?';
+    const wid = /\bid:\s*['"]([^'"]+)['"]/.exec(widget.replace(pic, ''))?.[1] ?? '?';
     const key = `${id}:${wid}`;
     const fail = (msg: string) => errors.push(`${id}: widget "${wid}" picture ${msg}`);
     if (id === 'accounts') {

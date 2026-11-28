@@ -6,7 +6,7 @@ import type { Spot, SpotId, SpotVars } from './types';
 import { way } from './way';
 import { wire } from './wire';
 
-export type { Spot, SpotEnum, SpotId, SpotVars } from './types';
+export type { Spot, SpotId, SpotVars } from './types';
 
 /** Every spot of the round (package 1 creates all of them as stubs; each module package fills its own file only). */
 export const SPOTS: { readonly [K in SpotId]: Spot<never> } = {

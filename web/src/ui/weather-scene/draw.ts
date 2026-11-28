@@ -3113,6 +3113,5 @@ export function portholeSvg(s: SceneState, px: number, idPrefix = 'pt'): Porthol
   return { viewBox: d.viewBox, vars: d.vars, inner: d.inner, ink: d.ink };
 }
 
-/** Elements of a scene's markup (A11Y §4 counts `svg.querySelectorAll('*')`; the `<svg>` itself is the component's). */
-
+/** Moved to the scene kit (`ui/scene/svg.ts`); kept here under their old names. */
 export { compactPath, countElements, tok };

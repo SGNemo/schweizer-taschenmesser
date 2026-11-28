@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { allManifests } from '@/core/modules/registry';
 import type { ModuleManifest } from '@/core/modules/types';
 import { picturesOff, useUiStore } from '@/stores/ui';
+import { hasModulePage } from './hasModulePage';
 import { hasKitPicture } from './ModuleSettingsPage';
 
 afterEach(() => useUiStore.getState().setPictureShown('habits', true));
@@ -16,8 +17,10 @@ describe('"Bild zeigen" (living scenes, COPY §1)', () => {
       widgets: [{ picture: { step: 2, spot: 'garden' } }],
     } as unknown as ModuleManifest;
     expect(hasKitPicture(demo)).toBe(true);
-    // package 1 gives no module a kit picture yet: no settings page changes
-    expect(allManifests.filter(hasKitPicture)).toEqual([]);
+    // a module with a kit picture always has a settings page, so its switch is reachable
+    expect(hasModulePage({ ...demo, settings: { fields: [] } } as unknown as ModuleManifest)).toBe(
+      true,
+    );
   });
   it('is stored device-locally in tm-pictures-off and read by picturesOff', () => {
     const { setPictureShown } = useUiStore.getState();

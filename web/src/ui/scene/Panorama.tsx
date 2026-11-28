@@ -64,7 +64,11 @@ export function Panorama({ phone = false, className, children }: PanoramaProps) 
     }
     return m;
   }, [asked, got]);
-  const { prev, celebrating, end, settle } = useArrival(current, on && near && box.w > 0);
+  const { prev, celebrating, end, settle } = useArrival(
+    current,
+    on && near && box.w > 0,
+    asked.map((pw) => pw.manifest.id),
+  );
   const drawn = useMemo(() => {
     if (!on || box.w === 0) return null;
     const parts: PanoramaPart[] = asked.flatMap((pw) => {

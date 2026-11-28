@@ -46,6 +46,7 @@ export function CardPicture({ widgetKey, kind, className }: CardPictureProps) {
   const { prev, celebrating, end, settle } = useArrival(
     vars as SpotVars | null | undefined,
     visible,
+    [pw?.manifest.id ?? ''],
   );
   const idPrefix = `cp${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const drawn = useMemo(() => {
@@ -67,7 +68,8 @@ export function CardPicture({ widgetKey, kind, className }: CardPictureProps) {
   if (drawn && drawn !== kept) setKept(drawn);
   const shownDrawing = on ? (drawn ?? (near ? null : kept)) : null;
   settle(shownDrawing?.inner);
-  if (!on) return null;
+  // nothing to show (null, or the hook failed): no picture at all, never a hole; loading keeps the empty slot
+  if (!on || vars === null) return <>{on ? probe : null}</>;
   return (
     <div
       ref={ref}

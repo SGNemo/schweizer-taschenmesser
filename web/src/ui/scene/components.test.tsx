@@ -9,6 +9,7 @@ import { CardSign } from './CardSign';
 import { kindFor, pictureGate } from './gate';
 import { Panorama } from './Panorama';
 import { SkyTile } from './SkyTile';
+import { markAct, resetActs } from './act';
 import { useArrival } from './useArrival';
 import { resetPictureVars } from './usePictureVars';
 
@@ -65,6 +66,7 @@ beforeEach(() => {
   live.vars = { n: 4, done: 1 };
   live.throws = false;
   resetPictureVars();
+  resetActs();
   vi.stubGlobal('ResizeObserver', RO);
   // jsdom has no layout: every box is 336 × 269
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
@@ -142,6 +144,8 @@ describe('CardPicture', () => {
     const pic = await screen.findByTestId('card-picture');
     await waitFor(() => expect(pic.querySelectorAll('[data-part="flag"]')).toHaveLength(1));
     expect(pic.querySelector('[data-new]')).toBeNull();
+    // the user ticks (the module marks its act), and the vars change
+    markAct('demo');
     live.vars = { n: 4, done: 2 };
     r.rerender(<CardPicture widgetKey="demo:a" kind="scene" />);
     await waitFor(() => expect(pic.querySelectorAll('[data-part="flag"]')).toHaveLength(2));
@@ -149,12 +153,17 @@ describe('CardPicture', () => {
     expect(pic.querySelectorAll('[data-new]')).toHaveLength(1);
     expect(pic.className).toMatch(/celebrate/);
     r.unmount();
-    const { result, rerender } = renderHook(({ v }) => useArrival(v, true), {
+    const { result, rerender } = renderHook(({ v }) => useArrival(v, true, ['demo']), {
       initialProps: { v: { done: 1 } },
     });
     expect(result.current.prev).toBeUndefined();
+    // a change without an act (midnight, a sync): nothing plays
+    resetActs();
+    rerender({ v: { done: 0 } });
+    expect(result.current.celebrating).toBe(false);
+    markAct('demo');
     rerender({ v: { done: 2 } });
-    expect(result.current.prev).toEqual({ done: 1 });
+    expect(result.current.prev).toEqual({ done: 0 });
     // a second act while one runs: the picture jumps
     rerender({ v: { done: 3 } });
     expect(result.current.prev).toBeUndefined();
@@ -164,9 +173,10 @@ describe('CardPicture', () => {
     expect(result.current.celebrating).toBe(false);
   });
   it('does not celebrate what changed while the picture was away', () => {
-    const { result, rerender } = renderHook(({ v, vis }) => useArrival(v, vis), {
+    const { result, rerender } = renderHook(({ v, vis }) => useArrival(v, vis, ['demo']), {
       initialProps: { v: { done: 1 }, vis: true },
     });
+    markAct('demo');
     rerender({ v: { done: 1 }, vis: false });
     rerender({ v: { done: 2 }, vis: false });
     rerender({ v: { done: 2 }, vis: true });
@@ -179,9 +189,26 @@ describe('CardPicture', () => {
     await waitFor(() =>
       expect(err.mock.calls.some((c) => String(c[0]).includes('[scene]'))).toBe(true),
     );
-    const pic = screen.getByTestId('card-picture');
-    expect(pic.querySelector('svg')).toBeNull();
+    expect(screen.queryByTestId('card-picture')).toBeNull();
     expect(err.mock.calls.filter((c) => String(c[0]).includes('[scene]'))).toHaveLength(1);
+  });
+});
+
+describe('the vars contract', () => {
+  it('shows nothing at all for vars that hold text, or for null ("nothing to show")', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    live.vars = { n: 4, done: 1, title: 'Einkauf' as unknown as number };
+    const r = render(<CardPicture widgetKey="demo:a" kind="scene" />);
+    await waitFor(() =>
+      expect(err.mock.calls.some((c) => String(c[1]).includes('text'))).toBe(true),
+    );
+    expect(screen.queryByTestId('card-picture')).toBeNull();
+    r.unmount();
+    resetPictureVars();
+    live.vars = null;
+    const n = render(<CardPicture widgetKey="demo:a" kind="scene" />);
+    await waitFor(() => expect(screen.queryByTestId('card-picture')).toBeNull());
+    expect(n.container.querySelector('svg')).toBeNull();
   });
 });
 
@@ -223,7 +250,7 @@ describe('SkyTile', () => {
       mode: 'clear' as const,
     };
     const r = render(
-      <SkyTile sky={sky} bodyZone={[0.6, 1]}>
+      <SkyTile moduleId="demo" sky={sky} bodyZone={[0.6, 1]}>
         <p>12:30</p>
       </SkyTile>,
     );
@@ -231,6 +258,10 @@ describe('SkyTile', () => {
       screen.getByTestId('sky-tile').querySelector('[data-part="horizon-far"]'),
     ).not.toBeNull();
     expect(screen.getByText('12:30')).toBeInTheDocument();
+    act(() => useUiStore.getState().setPictureShown('demo', false));
+    expect(screen.queryByTestId('sky-tile')).toBeNull();
+    act(() => useUiStore.getState().setPictureShown('demo', true));
+    expect(screen.getByTestId('sky-tile')).toBeInTheDocument();
     setPictures('tidy');
     await waitFor(() => expect(screen.queryByTestId('sky-tile')).toBeNull());
     expect(r.container.querySelector('svg')).toBeNull();

@@ -32,3 +32,4 @@ export {
 export { SPOTS, SPOT_ORDER, spotOf, type Spot, type SpotId, type SpotVars } from './spots';
 export { SIGNS, signOf, type Sign, type SignId, type SignValue } from './signs';
 export { PictureKindContext, usePictureKind } from './kindContext';
+export { markAct, ACT_WINDOW_MS } from './act';

@@ -36,6 +36,13 @@ export function scenePictures(manifests: readonly ModuleManifest[]): PictureWidg
   );
 }
 
+/** True when a value holds a string anywhere (a title, a name, an amount as text): such vars never reach a picture. */
+export function holdsText(v: unknown, depth = 0): boolean {
+  if (typeof v === 'string') return true;
+  if (v === null || typeof v !== 'object' || depth > 4) return false;
+  return Object.values(v as Record<string, unknown>).some((x) => holdsText(x, depth + 1));
+}
+
 type VarsHook = () => unknown;
 /** Hooks loaded once per widget for the whole window. */
 const loaded = new Map<string, VarsHook>();
@@ -68,8 +75,10 @@ class Guard extends Component<{ id: string; onError: () => void; children: React
   }
 }
 
-function Probe({ hook, onVars }: { hook: VarsHook; onVars: (v: unknown) => void }) {
-  const v = hook();
+function Probe({ id, hook, onVars }: { id: string; hook: VarsHook; onVars: (v: unknown) => void }) {
+  const raw = hook();
+  // "no string in a picture" is enforced, not only typed: vars with text show nothing (logged once)
+  const v = holdsText(raw) ? (fail(id, new Error('the vars hold text')), null) : raw;
   // before the paint: the picture is drawn with its vars in the same frame
   useLayoutEffect(() => onVars(v ?? null), [v, onVars]);
   return null;
@@ -90,7 +99,12 @@ export interface PictureVars {
 export function usePictureVars(widgetKey: string, active = true): PictureVars {
   const pw = pictureWidget(widgetKey);
   const load = pw?.picture.vars;
-  const [hook, setHook] = useState<VarsHook | undefined>(() => loaded.get(widgetKey));
+  const [held, setHeld] = useState<{ key: string; hook: VarsHook } | undefined>(() => {
+    const h = loaded.get(widgetKey);
+    return h ? { key: widgetKey, hook: h } : undefined;
+  });
+  // a hook loaded for another widget (the key changed on the same instance) is not this one's
+  const hook = held?.key === widgetKey ? held.hook : loaded.get(widgetKey);
   const [state, setState] = useState<{ key: string; vars: unknown }>({
     key: widgetKey,
     vars: undefined,
@@ -101,7 +115,7 @@ export function usePictureVars(widgetKey: string, active = true): PictureVars {
     load().then(
       (m) => {
         loaded.set(widgetKey, m.default);
-        if (live) setHook(() => m.default);
+        if (live) setHeld({ key: widgetKey, hook: m.default });
       },
       (e: unknown) => {
         fail(widgetKey, e);
@@ -117,8 +131,12 @@ export function usePictureVars(widgetKey: string, active = true): PictureVars {
   const vars = !pw || broken ? null : state.key === widgetKey ? state.vars : undefined;
   const probe =
     hook && active && !broken ? (
-      <Guard id={widgetKey} onError={() => setState({ key: widgetKey, vars: null })}>
-        <Probe hook={hook} onVars={onVars} />
+      <Guard
+        key={widgetKey}
+        id={widgetKey}
+        onError={() => setState({ key: widgetKey, vars: null })}
+      >
+        <Probe id={widgetKey} hook={hook} onVars={onVars} />
       </Guard>
     ) : null;
   return { vars, probe };

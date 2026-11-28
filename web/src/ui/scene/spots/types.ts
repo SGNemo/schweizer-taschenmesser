@@ -21,7 +21,9 @@ export interface Spot<V extends SpotVars = SpotVars> {
   /**
    * The spot's things as markup (`ctx` = the scene's light and shapes). `prev` is the last drawn vars while the picture
    * was visible – the spot marks the one part that is new against it with `data-new` (the kit animates it once);
-   * absent on the first drawing. A stub draws nothing.
+   * absent on the first drawing. Only a thing the user's own act adds may be marked (a tick, a done item) – never
+   * one that comes by time alone (midnight, a new day) or from loading: the spot compares the fields that only an act
+   * raises, and the module's vars never grow by time (CONCEPT-KIT §6, rule 3). A stub draws nothing.
    */
   layer(vars: V, ctx: LayerCtx, prev?: V): string;
 }

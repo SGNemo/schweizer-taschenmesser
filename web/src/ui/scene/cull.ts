@@ -146,7 +146,7 @@ interface Frame {
 export function cullMarkup(markup: string, view: ViewBox, margin = CULL_MARGIN): string {
   const root: Frame = { open: '', name: '', body: '', keep: false };
   const stack: Frame[] = [root];
-  const re = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:\s+[a-zA-Z:-]+="[^"]*")*)\s*(\/?)>/g;
+  const re = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:\s+[a-zA-Z_:][-a-zA-Z0-9_:.]*="[^"]*")*)\s*(\/?)>/g;
   let last = 0;
   let m: RegExpExecArray | null;
   while ((m = re.exec(markup))) {
@@ -155,6 +155,8 @@ export function cullMarkup(markup: string, view: ViewBox, margin = CULL_MARGIN):
     last = re.lastIndex;
     const [tag, closing, name, attrs, selfClose] = m;
     if (closing) {
+      // a closing tag without its opening one (never written by the kit): give the markup back as it came
+      if (stack.length < 2) return markup;
       const done = stack.pop()!;
       const parent = stack[stack.length - 1]!;
       // an empty group (everything in it culled) goes, unless something may point at it
@@ -182,7 +184,7 @@ export function cullMarkup(markup: string, view: ViewBox, margin = CULL_MARGIN):
 /** The top-level elements of a markup string (balanced tags), in order. */
 function topLevel(markup: string): string[] {
   const out: string[] = [];
-  const re = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)(?:\s+[a-zA-Z:-]+="[^"]*")*\s*(\/?)>/g;
+  const re = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)(?:\s+[a-zA-Z_:][-a-zA-Z0-9_:.]*="[^"]*")*\s*(\/?)>/g;
   let depth = 0;
   let start = 0;
   let m: RegExpExecArray | null;

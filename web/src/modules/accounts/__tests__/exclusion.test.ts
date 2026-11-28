@@ -270,10 +270,6 @@ it('the vault is never a pile part (planner hub 2, package 2)', () => {
 });
 
 it('the vault never shows a picture: no scene, sign, sky tile or place in the panorama (living scenes)', () => {
+  // the panorama asks only widgets with a picture, so none here means none there
   for (const w of manifest.widgets) expect(w).not.toHaveProperty('picture');
-  // the panorama asks every step-2 picture of the enabled modules: the vault is never among them
-  const asked = allManifests.flatMap((m) =>
-    m.widgets.filter((w) => w.picture?.step === 2).map(() => m.id),
-  );
-  expect(asked).not.toContain('accounts');
 });

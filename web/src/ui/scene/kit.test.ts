@@ -11,7 +11,7 @@ import {
   TILE_CEILING,
   withinCeiling,
 } from './budget';
-import { cullMarkup, pathBounds } from './cull';
+import { cullMarkup, pathBounds, pruneDefs } from './cull';
 import { panoramaScene, panoramaView, spotScene, tileScene } from './pictures';
 import { SPOTS, SPOT_ORDER, type SpotId } from './spots';
 import { testSpot, type TestVars } from './spots/testSpot';
@@ -163,7 +163,36 @@ describe('a crop (CONCEPT-KIT §2: culling, the module layer, rain in the pictur
   });
 });
 
+describe('the defs of a crop', () => {
+  it('define every gradient, clip and tile the crop points at (pruneDefs keeps what is used)', () => {
+    for (const sky of GRID.filter((_, i) => i % 6 === 0)) {
+      for (const p of [
+        spotScene(sky, 'test', testSpot, { n: 3, done: 1 }, BOX),
+        panoramaScene(sky, [], [1240, 240], false),
+      ]) {
+        const defs = p.inner.slice(0, p.inner.indexOf('</defs>'));
+        const ids = new Set([...defs.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+        for (const m of p.inner.matchAll(/(?:url\(#|href="#)([^)"]+)/g))
+          expect(ids.has(m[1]!), `${sky.phase} ${sky.cond}: #${m[1]}`).toBe(true);
+      }
+    }
+  });
+  it('keeps a gradient whose attributes hold digits (x1, y1)', () => {
+    expect(
+      pruneDefs(
+        '<linearGradient id="g" x1="0" y1="0"><stop offset="0"/></linearGradient>',
+        '<path fill="url(#g)"/>',
+      ),
+    ).toBe('<linearGradient id="g" x1="0" y1="0"><stop offset="0"/></linearGradient>');
+  });
+});
+
 describe('cullMarkup', () => {
+  it('gives unbalanced markup back unchanged instead of failing', () => {
+    expect(cullMarkup('<path d="M0,0h1"/></g></g>', [0, 0, 10, 10])).toBe(
+      '<path d="M0,0h1"/></g></g>',
+    );
+  });
   it("reads a path's box from absolute and relative commands and arcs", () => {
     expect(pathBounds('M10,20l5,5h10v-30z')).toEqual([10, -5, 25, 25]);
     expect(pathBounds('M0,0a5 5 0 1110 0')).toEqual([-5, -5, 15, 5]);
@@ -258,6 +287,15 @@ describe('a sky tile (mockup `tile`, A11Y §2 and §4)', () => {
         night.inner.indexOf('data-layer="body"'),
       );
     }
+  });
+  it('draws aurora only for a token or a hex tone', () => {
+    const night = { ...sky, phase: 'night' as const };
+    expect(tileScene(night, [220, 120], { aurora: '#a98be0' }).inner).toContain(
+      'data-part="aurora"',
+    );
+    expect(tileScene(night, [220, 120], { aurora: 'red;background:url(x)' }).inner).not.toContain(
+      'data-part="aurora"',
+    );
   });
   it('keeps the body in its zone and out of the text box, else leaves it out', () => {
     const t = tileScene(sky, [220, 120], { bodyZone: [0.6, 1] });

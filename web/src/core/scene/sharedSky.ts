@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useModuleStates } from '@/core/modules/activation';
 import { moonPhase } from '@/core/sky/core';
 import { moonNow } from '@/core/sky/moonDay';
-import { now } from '@/core/time/now';
+import { useMinuteNow } from '@/core/time/useMinuteNow';
 import { cacheKey, readCache } from '@/core/weather/cache';
 import {
   defaultScene,
@@ -92,30 +92,24 @@ export const asShared = (s: SceneState): SceneState => ({
   eventAmount: 0,
 });
 
-/** The current minute (epoch ms at its start), re-rendering when the next one begins. */
-function useMinute(): number {
-  const [minute, setMinute] = useState(() => Math.floor(now() / 60_000) * 60_000);
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    const tick = () => {
-      const m = Math.floor(now() / 60_000) * 60_000;
-      setMinute(m);
-      timer = setTimeout(tick, Math.max(1000, m + 60_000 - now()));
-    };
-    timer = setTimeout(tick, Math.max(1000, minute + 60_000 - now()));
-    return () => clearTimeout(timer);
-    // the first timer is set once; each tick sets the next
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  return minute;
+/** The last shared sky handed out: an equal value keeps the same object, so pictures redraw only on a real change. */
+let last: { key: string; state: SceneState } | undefined;
+function stable(state: SceneState): SceneState {
+  const key = JSON.stringify(state);
+  if (last?.key === key) return last.state;
+  last = { key, state };
+  return state;
 }
 
-/** The shared sky for the whole app window, refreshed once a minute (CONCEPT-KIT §3). */
+/**
+ * The shared sky for the whole app window, refreshed once a minute (CONCEPT-KIT §3); every caller gets the same
+ * object while the sky is unchanged.
+ */
 export function useSharedSky(): SceneState {
   const env = useSceneEnv();
   const [settings] = useWeatherSettings();
   const states = useModuleStates();
-  const minute = useMinute();
+  const minute = Math.floor(useMinuteNow() / 60_000) * 60_000;
   const moonOn = skyOn(settings);
   const weatherOn = states?.weather !== false && !!settings && isWeatherActive(settings);
   const lat = settings?.lat ?? 0;
@@ -124,20 +118,22 @@ export function useSharedSky(): SceneState {
     const cached = weatherOn ? readCache() : undefined;
     if (cached && cached.key === cacheKey(lat, lon)) {
       const moon = moonOn ? moonNow(minute, lat, lon, cached.forecast.tz) : undefined;
-      return asShared(
-        sceneOf({
-          forecast: cached.forecast,
-          at: cached.at,
-          nowMs: minute,
-          lat,
-          theme: env.theme,
-          calm: env.calm,
-          level: 'full',
-          motion: false,
-          moon: moon ? moonInputOf(moon) : undefined,
-        }),
+      return stable(
+        asShared(
+          sceneOf({
+            forecast: cached.forecast,
+            at: cached.at,
+            nowMs: minute,
+            lat,
+            theme: env.theme,
+            calm: env.calm,
+            level: 'full',
+            motion: false,
+            moon: moon ? moonInputOf(moon) : undefined,
+          }),
+        ),
       );
     }
-    return asShared(clockSky(minute, env.theme, env.calm, moonOn));
+    return stable(asShared(clockSky(minute, env.theme, env.calm, moonOn)));
   }, [weatherOn, lat, lon, minute, moonOn, env.theme, env.calm]);
 }

@@ -213,4 +213,5 @@ export class Book {
   }
 }
 
+/** Elements of a scene's markup (A11Y §4 counts `svg.querySelectorAll('*')`; the `<svg>` itself is the component's). */
 export const countElements = (inner: string): number => (inner.match(/<[a-zA-Z]/g) ?? []).length;

@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { motionReduced } from '@/core/shell/topbarCollapse';
+import { actedRecently } from './act';
 
 /** The celebration lasts less than this (CONCEPT-KIT §6); the kit's animation is 600 ms. */
 export const ARRIVAL_MS = 700;
@@ -13,15 +14,17 @@ interface Seen<V> {
 }
 
 /**
- * The kit's one celebration (CONCEPT-KIT §6): when the vars change while the picture is visible, the drawing gets
+ * The kit's one celebration (CONCEPT-KIT §6): when the vars change while the picture is visible and right after the
+ * user's own act on one of `moduleIds` (`markAct`), the drawing gets
  * `prev` (the vars drawn before), the spot marks the one new part with `data-new`, and the kit plays its arrival once.
- * Never on the first drawing, never after coming back into view, never with less motion asked for; a second change
+ * Never by time alone or from a sync (no act), never on the first drawing, never after coming back into view, never with less motion asked for; a second change
  * while one runs plays nothing (the picture jumps to the true state). Call `end` when the animation ends; a drawing
  * that marked nothing ends it at once (`settle`).
  */
 export function useArrival<V>(
   vars: V | null | undefined,
   visible: boolean,
+  moduleIds: readonly string[],
 ): {
   prev: V | undefined;
   celebrating: boolean;
@@ -45,7 +48,7 @@ export function useArrival<V>(
       const before = seen.visible ? seen.last : undefined;
       let run: Seen<V>['run'] = null;
       // one thing per act: a change while one runs jumps to the true state
-      if (before && before.key !== key && !motionReduced() && !seen.run)
+      if (before && before.key !== key && !seen.run && !motionReduced() && actedRecently(moduleIds))
         run = { to: key, from: before.vars };
       next = { key, visible, last: { key, vars }, run };
     }

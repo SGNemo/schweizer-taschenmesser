@@ -6,6 +6,15 @@ import { SPOT_ORDER, type Spot, type SpotId, type SpotVars } from './spots';
 import { el, f, tok } from './svg';
 import { LAND, viewFor } from './view';
 
+/**
+ * The crop's width in px as `xMaxYMax slice` shows it: the larger of the two scales (a box taller than the crop's
+ * shape scales by its height), so rain and wind keep their px size. No box: the default.
+ */
+export function slicePx(crop: ViewBox, box: readonly [number, number]): number | undefined {
+  if (!(box[0] > 0 && box[1] > 0)) return undefined;
+  return Math.max(box[0] / crop[2], box[1] / crop[3]) * crop[2];
+}
+
 /** One spot's things, wrapped for the module layer (`data-spot`). */
 export function spotLayer<V extends SpotVars>(
   id: SpotId | 'test',
@@ -35,7 +44,7 @@ export function spotScene<V extends SpotVars>(
     { ...sky, motion: false },
     {
       crop,
-      cropPx: box[0] || undefined,
+      cropPx: slicePx(crop, box),
       quietX: -2000,
       idPrefix: o.idPrefix ?? `sp${id}`,
       layer: (ctx) => spotLayer(id, spot, vars, ctx, o.prev),
@@ -80,7 +89,7 @@ export function panoramaScene(
     { ...sky, motion: false },
     {
       crop: view,
-      cropPx: box[0] || undefined,
+      cropPx: slicePx(view, box),
       quietX: phone ? -2000 : Math.round(view[0] + view[2] * PANORAMA.quietShare),
       idPrefix,
       layer: ordered.length
@@ -102,6 +111,9 @@ export interface TileOptions {
   aurora?: string;
   idPrefix?: string;
 }
+
+/** What an aurora tone may be. */
+export const AURORA_TONE = /^(var\(--[a-z0-9-]+\)|#[0-9a-f]{6})$/i;
 
 /** The sky tile's crop height and body radius (mockup `tile`). */
 export const TILE = { vh: 120, minW: 96, x: 1300, y: 30, r: 24, glow: 2 } as const;
@@ -199,7 +211,8 @@ export function tileScene(
       d: `M${f(x0)},${f(y0)}v${f(-h * 0.07)}q${f(w * 0.25)},${f(-h * 0.06)} ${f(w * 0.5)},${f(-h * 0.01)}t${f(w * 0.5)},${f(-h * 0.02)}v${f(h * 0.12)}Z`,
     });
   let inner = drawn.inner;
-  if (o.aurora) {
+  // the tone goes into a style var: only a token or a plain hex colour, never an expression from elsewhere
+  if (o.aurora && AURORA_TONE.test(o.aurora)) {
     const behind = auroraRibbons(o.aurora, v, dark, o.idPrefix ?? 'tile', vars);
     // the ribbons hang behind sun and moon
     const bi = inner.indexOf('data-layer="body"');
