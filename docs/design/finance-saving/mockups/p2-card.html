@@ -1,0 +1,16 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Geld-Karte – zwei Richtungen</title><link rel="stylesheet" href="mock.css"><script src="icons.js"></script><script src="cards.js"></script></head>
+<body><div class="gal" id="gal"></div>
+<script>
+/* The overview card "Geld": A "Eine Zahl, ein Feld" and B "Umschläge", each state as a slice of the overview row
+   (1920: our card plus two neutral neighbours) or the card at full width (412). */
+var A = [['normal', 'normal'], ['erfasst', 'direkt nach dem Erfassen'], ['ohneWort', 'erfasst ohne Wort'], ['aus', 'Werte ausgeblendet'], ['leer', 'leer'], ['ueber', 'über dem Tagesmaß']];
+var B = [['normal', 'normal'], ['erfasst', 'direkt nach dem Erfassen'], ['aus', 'Werte ausgeblendet']];
+function slice(card) { return '<div class="slice">' + card + M.neighbour('Heute', 'calendar') + M.neighbour('Wetter', 'cloudSun') + '</div>'; }
+var o = '<h1>Geld – die Karte auf der Übersicht</h1>';
+[['A', 'A · Eine Zahl, ein Feld', A, M.cardA], ['B', 'B · Umschläge', B, M.cardB]].forEach(function (d) {
+  o += '<h2 class="dir">' + d[1] + '</h2>';
+  d[2].forEach(function (s) { o += '<section class="state"><p class="lbl">' + d[0] + ' · ' + s[1] + '</p><div class="shot" data-shot="' + d[0] + '-' + s[0] + '">' + slice(d[3](s[0])) + '</div></section>'; });
+});
+document.getElementById('gal').innerHTML = o;
+</script></body></html>
