@@ -75,6 +75,11 @@ export const setup: Strings['setup'] = {
     },
   },
   steps: {
+    look: {
+      title: 'Look',
+      description:
+        'With pictures or tidy? You can change this any time under Settings → Appearance.',
+    },
     basics: {
       title: 'Basics',
       description: 'Language, name, colour scheme and week start. You can change all of it later.',

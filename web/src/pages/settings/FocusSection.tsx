@@ -150,6 +150,14 @@ export function FocusSection() {
       <SettingRow id="focus--colors" label={s.colors} description={s.colorsHint}>
         <Link to={settingsPath('darstellung', 'appearance', 'moduleColors')}>{s.colorsLink}</Link>
       </SettingRow>
+      {/* The off switch for pictures (living scenes, package 0) lives under "Darstellung" too. */}
+      <SettingRow
+        id="focus--pictures"
+        label={t.settings.pictures.title}
+        description={t.settings.pictures.hint}
+      >
+        <Link to={settingsPath('darstellung', 'appearance', 'pictures')}>{s.picturesLink}</Link>
+      </SettingRow>
     </SettingsGroup>
   );
 }

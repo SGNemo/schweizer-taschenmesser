@@ -30,6 +30,7 @@ import { Segmented, SelectField, SettingRow, SettingsGroup, Switch } from '@/ui'
 import { FoldedGroup } from './FoldedGroup';
 import { LookPreview } from './SettingExtras';
 import { PaletteRows } from './PaletteRows';
+import { PicturesChoice } from './PicturesChoice';
 
 const THEMES = [
   {
@@ -76,6 +77,7 @@ export function AppearanceSection() {
   const setHomeView = useUiStore((s) => s.setHomeView);
   const sidebar = useUiStore((s) => s.sidebar);
   const setSidebar = useUiStore((s) => s.setSidebar);
+  const pictures = useUiStore((s) => s.pictures);
   const colorMode = useUiStore((s) => s.colorMode);
   const setColorMode = useUiStore((s) => s.setColorMode);
   const moduleColors = useUiStore((s) => s.moduleColors);
@@ -97,6 +99,21 @@ export function AppearanceSection() {
   const paletteOn = (previewPalette ?? (tier !== 'none' ? chosenPalette : null)) !== null;
   return (
     <SettingsGroup id="appearance" title={t.settings.appearance}>
+      {/* First (living scenes, package 0): the one switch that turns every picture off. */}
+      <FoldedGroup
+        id="pictures"
+        title={t.settings.pictures.title}
+        current={[t.settings.pictures[pictures]]}
+      >
+        <SettingRow
+          id="appearance--pictures"
+          label={t.settings.pictures.title}
+          description={t.settings.pictures.hint}
+          stacked
+        >
+          <PicturesChoice />
+        </SettingRow>
+      </FoldedGroup>
       <FoldedGroup id="theme" title={g.theme} current={[THEME_LABELS[theme]()]}>
         <LookPreview />
         <SettingRow id="appearance--theme" label={t.settings.theme} description={r.themeHint}>

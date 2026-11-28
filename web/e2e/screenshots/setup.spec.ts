@@ -41,6 +41,11 @@ for (const vp of VIEWPORTS) {
     await wizard(page).getByLabel('Dein Name (optional)').fill('Erika Erfunden');
     await shot('2-basics');
     await wizard(page).getByRole('button', { name: 'Weiter' }).click();
+    await expect(wizard(page).getByRole('heading', { name: 'Aussehen' })).toBeVisible();
+    await wizard(page).getByRole('button', { name: 'Später', exact: true }).click(); // look
+    await expect(
+      wizard(page).getByRole('heading', { name: 'Sync und Wiederherstellung' }),
+    ).toBeVisible();
     await wizard(page).getByRole('button', { name: 'Später', exact: true }).click(); // sync
     await expect(wizard(page).getByRole('heading', { name: 'Profil und Module' })).toBeVisible();
     await wizard(page).getByTestId('profile-minimal').click();

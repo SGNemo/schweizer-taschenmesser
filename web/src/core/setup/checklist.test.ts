@@ -2,12 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import { buildChecklist, showChecklist } from './checklist';
 import { initialState } from './state';
+import { SETUP_VERSION } from './types';
 
 const steps = [
   { id: 'a', title: 'A', since: 1 },
   { id: 'b', title: 'B', since: 1 },
   { id: 'c', title: 'C', since: 1 },
-  { id: 'n', title: 'N', since: 2 },
+  { id: 'n', title: 'N', since: SETUP_VERSION + 1 },
 ];
 
 describe('checklist', () => {
@@ -41,7 +42,11 @@ describe('checklist', () => {
   });
 
   it('offers steps of a newer release even after the setup was completed', () => {
-    const state = { ...initialState('completed'), doneSteps: ['a', 'b', 'c'], version: 1 };
+    const state = {
+      ...initialState('completed'),
+      doneSteps: ['a', 'b', 'c'],
+      version: SETUP_VERSION,
+    };
     const list = buildChecklist(steps, state);
     expect(showChecklist(state, list)).toBe(true);
     expect(list.open.map((i) => i.id)).toEqual(['n']);

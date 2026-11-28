@@ -33,8 +33,11 @@ import styles from './SetupWizard.module.css';
 
 type View = 'start' | 'step' | 'summary' | 'confirm' | 'quick';
 
-/** The four first-run questions, in order; a step the app does not offer right now is left out. */
-const QUICK_IDS = ['core.basics', 'core.profiles', 'core.focus', 'core.ai'] as const;
+/**
+ * The first-run questions, in order; a step the app does not offer right now is left out. "Aussehen" (living scenes,
+ * package 0) is one of them so a fresh installation sees the "Bilder" choice; it is preselected, so one tap.
+ */
+const QUICK_IDS = ['core.basics', 'core.look', 'core.profiles', 'core.focus', 'core.ai'] as const;
 
 /** The short question title of a first-run step, else its normal title. */
 function quickTitle(step: SetupStepDef): string {
@@ -209,7 +212,7 @@ export function SetupWizard({ onClose, stepId, steps = allSetupSteps }: Props) {
   // A pause on the very first question (nothing answered yet) counts as progress too (council F2).
   const hasProgress =
     !!state && (state.doneSteps.length + state.skippedSteps.length > 0 || !!state.pausedAt);
-  // A really empty installation gets the four questions; everyone else (or a checklist link) the full list.
+  // A really empty installation gets the questions; everyone else (or a checklist link) the full list.
   const quickSteps = (list ?? []).filter((s) => (QUICK_IDS as readonly string[]).includes(s.id));
   const firstRun =
     quickSteps.length > 0 &&

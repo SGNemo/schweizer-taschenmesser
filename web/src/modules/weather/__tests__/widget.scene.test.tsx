@@ -13,7 +13,10 @@ import {
   setWeatherScene,
   setWeatherSky,
 } from '@/core/weather/settings';
+import { useUiStore } from '@/stores/ui';
+import { WeatherSceneDefault } from '../components/WeatherHero';
 import WeatherWidget from '../widgets/WeatherWidget';
+import { AreaFrame } from '@/layout/AreaFrame';
 
 /**
  * Weather scenes 4 (handoff 04): the widget carries the scene as the card's background (variant B); "Ruhig" and
@@ -34,6 +37,7 @@ afterEach(() => {
   setNow();
   delete root.dataset.color;
   delete root.dataset.moduleColors;
+  useUiStore.getState().setPictures('playful');
 });
 
 async function cached(forecast: Record<string, unknown> = {}) {
@@ -64,6 +68,15 @@ async function cached(forecast: Record<string, unknown> = {}) {
     },
   });
 }
+/** The head's scene sits in the module frame's backdrop slot, like in the app. */
+const renderHead = () =>
+  render(
+    <MemoryRouter initialEntries={['/weather']}>
+      <AreaFrame>
+        <WeatherSceneDefault />
+      </AreaFrame>
+    </MemoryRouter>,
+  );
 const renderWidget = () =>
   render(
     <MemoryRouter>
@@ -139,6 +152,39 @@ describe('weather widget: scene as the background (variant B) or the porthole (v
     // the card is unchanged: the rain hint stays in the context line
     expect(w).toHaveTextContent('-4°');
     expect(w).toHaveTextContent('klar · ab 15 Uhr Regen');
+  });
+
+  it('"Bilder: Aufgeräumt": the plain card with the porthole, in colour; "Verspielt" keeps the scene', async () => {
+    await cached();
+    useUiStore.getState().setPictures('tidy');
+    renderWidget();
+    const w = await screen.findByTestId('weather-widget');
+    await waitFor(() => expect(w).toHaveAttribute('data-variant', 'porthole'));
+    const p = within(w).getByTestId('scene-porthole');
+    expect(p).toHaveAttribute('data-size', '64');
+    // in colour: not the greys of "Ruhig"
+    expect(p.querySelector('svg')?.getAttribute('class') ?? '').not.toMatch(/calm/);
+    expect(within(w).queryByTestId('weather-scene')).toBeNull();
+    expect(w).toHaveTextContent('klar · ab 15 Uhr Regen');
+    cleanup();
+    useUiStore.getState().setPictures('subtle');
+    renderWidget();
+    const again = await screen.findByTestId('weather-widget');
+    await waitFor(() => expect(again).toHaveAttribute('data-variant', 'scene'));
+  });
+
+  it('"Bilder: Aufgeräumt" draws the head at "Schlicht" whatever "Bild im Wetter-Kopf" says', async () => {
+    await setWeatherScene('motion');
+    useUiStore.getState().setPictures('tidy');
+    renderHead();
+    const scene = await screen.findByTestId('weather-scene');
+    await waitFor(() => expect(scene).toHaveAttribute('data-level', 'plain'));
+    expect(scene).not.toHaveAttribute('data-motion');
+    cleanup();
+    useUiStore.getState().setPictures('playful');
+    renderHead();
+    const full = await screen.findByTestId('weather-scene');
+    await waitFor(() => expect(full).toHaveAttribute('data-level', 'full'));
   });
 
   it('"Schlicht" draws sky and body only; "Mond und Himmelsereignisse" off draws no moon', async () => {

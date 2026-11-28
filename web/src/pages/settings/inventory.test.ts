@@ -25,6 +25,8 @@ const CORE_KEYS = {
     'tm-read-cover': '25',
     'tm-read-hint': 'unset',
     'tm-color': 'full',
+    'tm-pictures': 'playful (Bilder: tidy | subtle | playful; living scenes package 0)',
+    'tm-pictures-off': '[] (module ids whose picture is off, "Bild zeigen")',
     'tm-home-view': 'all',
     'tm-show-preview': 'off',
     'tm-sidebar': 'wide',

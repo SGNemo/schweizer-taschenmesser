@@ -186,11 +186,11 @@ test('cancelling keeps finished steps, drops the current one and resumes after a
 test('the Android back gesture asks before leaving the assistant', async ({ page }) => {
   await ready(page, '/settings/einrichtung');
   await page.getByRole('button', { name: 'Einrichtung starten' }).click();
-  await expect(wizard(page).getByText('Frage 1 von 4')).toBeVisible();
+  await expect(wizard(page).getByText('Frage 1 von 5')).toBeVisible();
   await page.goBack();
   await expect(wizard(page).getByTestId('setup-confirm')).toBeVisible();
   await wizard(page).getByRole('button', { name: 'Weiter einrichten' }).click();
-  await expect(wizard(page).getByText('Frage 1 von 4')).toBeVisible();
+  await expect(wizard(page).getByText('Frage 1 von 5')).toBeVisible();
 });
 
 test('starts from the command palette; ending leaves a checklist on the dashboard', async ({
@@ -239,6 +239,8 @@ test('a profile shows its diff and needs a confirmation before it switches modul
   const dialog = wizard(page);
   await later(page).click(); // basics
   // Wait for the next step: the old step's skip button is clickable until the wizard moved on.
+  await expect(dialog.getByRole('heading', { name: 'Aussehen' })).toBeVisible();
+  await later(page).click(); // look
   await expect(dialog.getByRole('heading', { name: 'Sync und Wiederherstellung' })).toBeVisible();
   await later(page).click(); // sync
   await expect(dialog.getByRole('heading', { name: 'Profil und Module' })).toBeVisible();
@@ -275,7 +277,7 @@ function watchNetwork(page: Page) {
   return external;
 }
 
-test('first run: four questions, six taps, nothing leaves the page, the rest waits in the checklist', async ({
+test('first run: five questions, seven taps, nothing leaves the page, the rest waits in the checklist', async ({
   page,
 }) => {
   const external = watchNetwork(page);
@@ -287,11 +289,16 @@ test('first run: four questions, six taps, nothing leaves the page, the rest wai
   };
   await tap(page.getByTestId('setup-welcome').getByRole('button', { name: 'Einrichtung starten' }));
   const dialog = wizard(page);
-  await expect(dialog.getByText('Frage 1 von 4')).toBeVisible();
+  await expect(dialog.getByText('Frage 1 von 5')).toBeVisible();
   await dialog.getByLabel('Dein Name (optional)').fill('Erika Erfunden');
   await tap(dialog.getByRole('button', { name: 'Weiter' }));
 
-  await expect(dialog.getByText('Frage 2 von 4')).toBeVisible();
+  // Living scenes, package 0: "Aussehen", the current value preselected, one tap.
+  await expect(dialog.getByText('Frage 2 von 5')).toBeVisible();
+  await expect(dialog.getByRole('radio', { name: 'Verspielt' })).toBeChecked();
+  await tap(dialog.getByRole('button', { name: 'Weiter' }));
+
+  await expect(dialog.getByText('Frage 3 von 5')).toBeVisible();
   // Each card says what it switches off; the choice is shown as chosen.
   await expect(dialog.getByTestId('profile-everyday').locator('xpath=ancestor::li')).toContainText(
     'Schaltet ab:',
@@ -302,23 +309,30 @@ test('first run: four questions, six taps, nothing leaves the page, the rest wai
   await tap(dialog.getByRole('button', { name: 'Weiter' }));
 
   // Round 5: "Fokus-Hilfen", preselected "Ruhig", one tap.
-  await expect(dialog.getByText('Frage 3 von 4')).toBeVisible();
+  await expect(dialog.getByText('Frage 4 von 5')).toBeVisible();
   await expect(dialog.getByRole('switch', { name: 'Bewegung reduzieren' })).toBeChecked();
   await tap(dialog.getByRole('button', { name: 'Weiter' }));
 
-  await expect(dialog.getByText('Frage 4 von 4')).toBeVisible();
+  await expect(dialog.getByText('Frage 5 von 5')).toBeVisible();
   await expect(dialog.getByTestId('ai-choice-local')).toBeChecked();
   await tap(dialog.getByRole('button', { name: 'Fragen abschließen' }));
   await expect(wizard(page)).toHaveCount(0);
 
-  expect(taps).toBeLessThanOrEqual(7); // one more question since round 5 (Fokus-Hilfen)
+  // one more question since round 5 (Fokus-Hilfen) and living scenes package 0 (Aussehen, one tap)
+  expect(taps).toBeLessThanOrEqual(7);
   await expect.poll(async () => (await setupState(page))?.status).toBe('completed');
   const state = await setupState(page);
-  expect(state?.doneSteps).toEqual(['core.basics', 'core.profiles', 'core.focus', 'core.ai']);
+  expect(state?.doneSteps).toEqual([
+    'core.basics',
+    'core.look',
+    'core.profiles',
+    'core.focus',
+    'core.ai',
+  ]);
   // One number, and the open steps wait on the dashboard.
   const checklist = page.getByTestId('setup-checklist');
   await expect(checklist).toBeVisible();
-  await expect(checklist.getByText(/^3 von \d+ Schritten erledigt$/)).toBeVisible();
+  await expect(checklist.getByText(/^4 von \d+ Schritten erledigt$/)).toBeVisible();
   expect(external).toEqual([]);
 });
 
@@ -344,6 +358,8 @@ test('"Weiter" without a change is not "erledigt"; the sync default is', async (
   await startFull(page);
   const dialog = wizard(page);
   await dialog.getByRole('button', { name: 'Weiter' }).click(); // basics: always writes
+  await expect(dialog.getByRole('heading', { name: 'Aussehen' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Weiter' }).click(); // look: the current value is the answer
   await expect(dialog.getByRole('heading', { name: 'Sync und Wiederherstellung' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Weiter' }).click(); // sync default is the answer
   await expect(dialog.getByRole('heading', { name: 'Profil und Module' })).toBeVisible();
@@ -353,7 +369,7 @@ test('"Weiter" without a change is not "erledigt"; the sync default is', async (
   await expect(dialog.getByRole('heading', { name: 'Werkzeugkasten' })).toBeVisible();
   await expect
     .poll(async () => (await setupState(page))?.doneSteps)
-    .toEqual(['core.basics', 'core.sync']);
+    .toEqual(['core.basics', 'core.look', 'core.sync']);
   expect((await setupState(page))?.skippedSteps).toEqual(['core.profiles', 'core.focus']);
 });
 
@@ -512,13 +528,13 @@ for (const viewport of [
       await page.getByRole('button', { name: 'Einrichtung starten' }).click();
       const dialog = wizard(page);
       // The questions first (question 3 is the long one that used to push the bar below the fold).
-      for (let q = 1; q <= 3; q++) {
-        await expect(dialog.getByText(`Frage ${q} von 4`)).toBeVisible();
-        if (q === 2) await dialog.getByTestId('profile-everyday').click();
+      for (let q = 1; q <= 4; q++) {
+        await expect(dialog.getByText(`Frage ${q} von 5`)).toBeVisible();
+        if (q === 3) await dialog.getByTestId('profile-everyday').click();
         await nextOnScreen(page);
         await dialog.getByTestId('setup-next').click();
       }
-      await expect(dialog.getByText('Frage 4 von 4')).toBeVisible();
+      await expect(dialog.getByText('Frage 5 von 5')).toBeVisible();
       await nextOnScreen(page);
       // Then the full list, step by step.
       await dialog.getByRole('button', { name: 'Alle Schritte ansehen' }).click();

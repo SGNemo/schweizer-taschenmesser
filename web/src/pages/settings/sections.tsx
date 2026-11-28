@@ -166,6 +166,15 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     },
     fields: [
       {
+        key: 'pictures',
+        get label() {
+          return s.pictures.title;
+        },
+        get description() {
+          return s.pictures.hint;
+        },
+      },
+      {
         key: 'theme',
         get label() {
           return s.theme;
@@ -474,6 +483,15 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
         },
         get description() {
           return t.focus.settings.colorsHint;
+        },
+      },
+      {
+        key: 'pictures',
+        get label() {
+          return t.focus.settings.picturesLink;
+        },
+        get description() {
+          return t.settings.pictures.hint;
         },
       },
     ],

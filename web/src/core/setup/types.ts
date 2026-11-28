@@ -7,7 +7,7 @@ import type { ComponentType } from 'react';
 import type { PlatformKind } from '@/core/platform/types';
 
 /** Bump when a release adds steps; steps with `since` above the stored version show up as new. */
-export const SETUP_VERSION = 1;
+export const SETUP_VERSION = 2;
 
 export interface SetupCtx {
   /**
@@ -32,7 +32,7 @@ export interface SetupStepProps {
   setCanContinue(ok: boolean): void;
   /** Why "Weiter" is disabled; shown next to the button. `null` clears it. */
   setBlockedReason?(reason: string | null): void;
-  /** `quick` = one of the four first-run questions (short form of the step); default `full`. */
+  /** `quick` = one of the first-run questions (short form of the step); default `full`. */
   mode?: 'quick' | 'full';
 }
 

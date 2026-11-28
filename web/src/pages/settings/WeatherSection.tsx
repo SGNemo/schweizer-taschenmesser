@@ -17,6 +17,8 @@ import {
 import { tWeather } from '@/strings.weather';
 import { tWeatherPage } from '@/strings.weatherPage';
 import { Button, SelectField, Switch, TextField, SettingRow } from '@/ui';
+import { usePictures } from '@/stores/ui';
+import { t } from '@/strings';
 import styles from './settings.module.css';
 
 /** Weather line: the switch, the chosen place and a place search (one request per search, on a click). */
@@ -24,6 +26,7 @@ export function WeatherSection() {
   const tx = tWeather.use();
   const tp = tWeatherPage.use();
   const [settings] = useWeatherSettings();
+  const tidy = usePictures() === 'tidy';
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Place[] | undefined>();
   const [status, setStatus] = useState<'idle' | 'busy' | 'none' | 'down'>('idle');
@@ -101,7 +104,14 @@ export function WeatherSection() {
           {tx.creditWarnings} · {tx.creditAurora}
         </p>
       </SettingRow>
-      <SettingRow id="weather--scene" label={tp.sceneSetting} description={tp.sceneSettingHelp}>
+      <SettingRow
+        id="weather--scene"
+        label={tp.sceneSetting}
+        // "Bilder: Aufgeräumt" draws the head at "Schlicht" whatever this says: the row says so.
+        description={
+          tidy ? `${tp.sceneSettingHelp} ${t.settings.pictures.weatherNote}` : tp.sceneSettingHelp
+        }
+      >
         <SelectField
           label={tp.sceneSetting}
           labelHidden

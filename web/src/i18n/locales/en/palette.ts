@@ -14,4 +14,5 @@ export const palette: Strings['palette'] = {
   randomReminder: 'Show a reminder',
   capture: 'New entry',
   questionHint: 'Put “?” at the start or the end to ask instead.',
+  pictures: (next: string) => `Pictures: ${next}`,
 };

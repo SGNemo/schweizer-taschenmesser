@@ -2,6 +2,7 @@ import type { Strings } from '@/strings';
 
 export const focus: Strings['focus'] = {
   settings: {
+    picturesLink: 'Turn pictures on or off',
     title: 'Focus & attention',
     description:
       'Aids for keeping track, getting started and staying with it. Each can be turned off on its own.',

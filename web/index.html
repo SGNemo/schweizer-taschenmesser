@@ -78,11 +78,17 @@
           document.documentElement.dataset.color = 'calm';
         if (localStorage.getItem('tm-module-colors') === 'off')
           document.documentElement.dataset.moduleColors = 'off';
+        var pic = localStorage.getItem('tm-pictures');
+        document.documentElement.dataset.pictures =
+          pic === 'tidy' || pic === 'subtle' ? pic : 'playful';
         if (localStorage.getItem('tm-motion') === 'reduce')
           document.documentElement.dataset.motion = 'reduce';
         if (localStorage.getItem('tm-density') === 'compact')
           document.documentElement.dataset.density = 'compact';
       } catch (e) {}
+      // "Bilder": a blocked storage reads as the default.
+      if (!document.documentElement.dataset.pictures)
+        document.documentElement.dataset.pictures = 'playful';
     </script>
   </head>
   <!-- data-nemo-ignore: the Nemo browser extension never offers or saves anything on Nemo's own pages. -->

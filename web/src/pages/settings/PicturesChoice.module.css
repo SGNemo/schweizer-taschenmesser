@@ -1,0 +1,131 @@
+.group {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+/* The section's row already names the group; the legend stays for assistive tech. */
+.legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.list {
+  display: grid;
+  gap: 0;
+  background: var(--surface-raised);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.group[data-variant='cards'] .list {
+  gap: var(--space-3);
+  background: none;
+  border-radius: 0;
+  overflow: visible;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+}
+
+.choice + .choice {
+  border-top: 1px solid var(--border);
+}
+
+.group[data-variant='cards'] .choice {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.group[data-variant='cards'] .choice + .choice {
+  border-top: 1px solid var(--border);
+}
+
+.group[data-variant='cards'] .choice:has(.input:checked) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.choice:has(.input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.title {
+  font-weight: var(--weight-semibold);
+}
+
+.hint {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.preview {
+  flex: none;
+  border-radius: var(--radius-sm);
+}
+
+.pageGrey {
+  fill: var(--surface-sunken);
+}
+
+/* The page tone of handoff/00-common: 22 % of the day's sky on the page background. */
+.pageTone {
+  fill: color-mix(in srgb, var(--scene-sky-day-1) 22%, var(--bg));
+}
+
+.card {
+  fill: var(--surface);
+  stroke: var(--border);
+  stroke-width: 0.75;
+}
+
+.line {
+  fill: var(--border-strong);
+}
+
+.sign {
+  fill: var(--mod-fern);
+}
+
+.sky {
+  fill: var(--scene-sky-day-1);
+}
+
+.summit {
+  fill: var(--scene-land-spring-rock);
+}
+
+.snow {
+  fill: var(--scene-snow);
+}
+
+.foot {
+  fill: var(--scene-leaf-green);
+}
