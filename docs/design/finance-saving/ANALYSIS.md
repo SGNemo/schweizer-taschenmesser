@@ -9,7 +9,7 @@ Run: `cd web && E2E_SEED=0 npx playwright test e2e/usecases/geld-im-blick.spec.t
 | Path | `IST` | How today | `TARGET` |
 | --- | --- | --- | --- |
 | a. Record 12,90 € from the overview | **4** | "Neu" → type "Bäckerei 12,90" → "Speichern" → "Buchen". A bare "12,90" is refused ("Der Eintrag ist unvollständig"); the booking has no category | 3 |
-| b. See what is free today | **not there** | no figure for a day exists. Nearest: "Frei bis Monatsende", 1 grip ("Mehr anzeigen" – the default overview "Ruhig" hides the money cards) | 0 |
+| b. See what is free today | **not there** | no figure for a day of free money exists (the Budgets page has "Noch je Tag", for budgeted categories only). Nearest: "Frei bis Monatsende", 1 grip ("Mehr anzeigen" – the default overview "Ruhig" hides the money cards) | 0 |
 | c. Check whether 60 € go | **not there** | nearest: 2 grips and a change of page – "Mehr anzeigen", then the budgets page for "Freizeit … noch 40,31 €" (the overview's budget card shows per cent only) | 2, no page change |
 | d. Read in the bank's export | **7** | Finanzen → "Weitere Aktionen" → "Importieren" → "Kontoauszug importieren" → "Datei wählen …" → the file → "6 Einträge importieren" | 2 |
 | d. Duplicates among the 6 rows | **0 of 2 recognised** | both are stored twice: the check compares the bank's purpose text, a booking typed by hand has none | 2 of 2 |

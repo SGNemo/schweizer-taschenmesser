@@ -10,7 +10,7 @@ For the maintainer's decision at the stop of phase 2 ([README](README.md)). Five
 
 | | |
 | --- | --- |
-| Today | 6–7 steps through Einstellungen → Finanzen → Importieren; CSV, CAMT XML, OFX, QIF; presets Volksbank/GLS, DKB (2), ING, comdirect, N26 (2), Sparkasse CSV-CAMT and CSV-MT940; no PayPal preset; duplicates by date, amount, payee and purpose ([ANALYSIS §4](ANALYSIS.md)) |
+| Today | 7 grips through Finanzen → "Weitere Aktionen" → "Importieren"; CSV, CAMT XML, OFX, QIF; presets Volksbank/GLS, DKB (2), ING, comdirect, N26 (2), Sparkasse CSV-CAMT and CSV-MT940; no PayPal preset; duplicates by date, amount, payee and purpose ([ANALYSIS §5](ANALYSIS.md)) |
 | To build | PayPal CSV preset · drop a file on the finance page · Android: "Teilen" / "Öffnen mit" for files · installed PWA: share target for files · desktop: one watched folder, opt-in · the account remembered per bank layout · a stable bank reference where the file has one (OFX `FITID`, CAMT reference) so an overlapping export never books twice |
 | Effort | S–M, four small parts |
 | New rights | Android: one exported intent filter for files (any app can then hand Nemo a file). Installed PWA: a share target for files. Desktop folder: the `watch` feature of the file-system plugin, a capability for it and a stored scope for **one folder you pick, made for this** (never Downloads or the home folder – a watcher there would see every file that lands); only files that look like a known export are opened |
