@@ -132,7 +132,7 @@
     return '<div class="pageCol" data-hue="indigo"><h2 class="pageTitle"><span class="plate">' + I('bookmark', 20) + '</span>Merkliste</h2>' +
       '<form class="addForm" onsubmit="return false"><div class="field"><label>Was?</label><div class="control"><input></div></div>' +
       '<div class="field"><label>Preis (optional)</label><label class="control"><input inputmode="decimal"><span class="suffix">€</span></label></div>' +
-      '<div class="field"><label>Bedenkzeit</label><label class="control"><select><option>1 Tag</option><option selected>1 Woche</option><option>1 Monat</option></select>' + I('chevronDown', 16) + '</label></div>' +
+      '<div class="field"><label>Bedenkzeit</label><label class="control"><select><option>1 Tag</option><option selected>1 Woche</option><option>1 Monat</option><option>keine</option></select>' + I('chevronDown', 16) + '</label></div>' +
       btn('Merken', 'primary') + '</form>' +
       '<div><div class="ghead">Bedenkzeit <span class="count">3</span></div><ul class="surface" style="list-style:none;margin:0">' +
       row('Kopfhörer', '<span class="num">60,00 €</span> · Bedenkzeit bis Do., 19. Nov.') +
@@ -160,7 +160,7 @@
   }
   function saveLeft() {
     return '<section class="card" data-hue="lime"><div class="ask"><span class="plate">' + I('piggy', 16) + '</span><div><p>Vom letzten Gehalt sind <span class="num">38,00 €</span> übrig. In ein Ziel legen?</p>' +
-      '<div class="actions">' + btn('Zu Urlaub') + btn('Zu Neues Rad') + btn('Lassen', 'ghost') + '</div></div></div></section>';
+      '<div class="actions">' + btn('Für Urlaub') + btn('Für Neues Rad') + btn('Lassen', 'ghost') + '</div></div></div></section>';
   }
   function saveEmpty() {
     return '<section class="card" data-hue="lime"><div class="head"><span class="plate">' + I('target', 16) + '</span><h3 class="title">Sparziele</h3></div><p>Noch kein Sparziel. Ein Ziel reicht.</p><div>' + btn('Ziel anlegen', 'primary') + '</div></section>';
@@ -170,7 +170,7 @@
   function intakeSuggest() {
     var row = function (t, v, when) {
       return '<li class="item"><div class="irow wrap">' + I('receipt', 20) + '<div class="main"><span class="ttl">' + t + '</span><span class="meta"><span class="num">' + v + ' €</span> · ' + when + '</span></div>' +
-        '<span class="acts">' + btn('Buchen', 'primary sm') + btn('Verwerfen', 'ghost sm') + '</span></div></li>';
+        '<span class="acts">' + btn('Buchen', 'secondary sm') + btn('Verwerfen', 'ghost sm') + '</span></div></li>';
     };
     return '<div><div class="ghead">Vorschläge <span class="count">2</span></div><ul class="surface" style="list-style:none;margin:0">' +
       row('Bäckerei Beispiel', '12,90', 'heute') + row('Buchladen Seitenweise', '16,99', 'gestern') + '</ul>' +

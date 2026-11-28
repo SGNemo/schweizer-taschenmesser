@@ -22,8 +22,9 @@ Tage           = today … horizon, both included
 Spent today    = today's expenses on an account that counts, without transfers and without planned items
 Tagesrate      = max(0, floor((Noch frei + Spent today) ÷ Tage))
 Heute          = Tagesrate − Spent today
-Diese Woche    = Heute + Tagesrate × days after today up to Sunday, never past the horizon
+Diese Woche    = Heute + Tagesrate × days after today up to the week's last day, never past the horizon
 Shown          = Heute and Diese Woche never below 0,00 €; Noch frei may show a minus
+Period rest    = max(0, Noch frei) just before the main income is settled; computed then and stored device-local (`_meta`)
 ```
 
 ### 1.2 Definitions
@@ -32,13 +33,14 @@ Shown          = Heute and Diese Woche never below 0,00 €; Noch frei may show 
 | --- | --- |
 | Account that counts | `account.counts`; unset: every kind but `savings` counts; an account without a kind counts. One switch per account ("Zählt zum Ausgeben") in the Konten tab and in the sheet |
 | Open invoice | the rest after part payments; due by the horizon; a passed deadline counts today. Invoices and subscriptions name no account and always count (known limit) |
-| A charge counts once | a subscription charge or open invoice is not deducted when a booking already stands for it: an own link (`sourceRef`), or same amount, date within three days, and the name contained in the payee (subscription) or the invoice's reference in the purpose. One predicate, used for "Geht sicher ab" and for "planned item" |
+| A charge counts once | a subscription charge or open invoice is not deducted when a booking already stands for it: an own link (`sourceRef`); for a subscription same amount, date within three days and the name contained in the payee; for an invoice "paid by a booking" (next row). One predicate, used for "Geht sicher ab" and for "planned item" |
+| Invoice paid by a booking | the one definition, cited everywhere (import case 7, the predicate above): amount equals the rest; the invoice's reference in the purpose **or** the payee word in the bank's text; booking date between the invoice's date and its deadline + 14 days |
 | Planned item | an occurrence of a repeating booking (`repeatOf`), a booking with `sourceRef` to an invoice or subscription, or a booking the predicate above matches |
 | Main income | among the repeating incomes on an account that counts that repeat monthly or more often: the largest amount per month (weekly × 52 ÷ 12). Ties: the earlier next date. Yearly and quarterly incomes never set the horizon |
 | Its name | the texts say "Gehalt"; shown is the main income's category name ("Rente"), without one "Einkommen" ([COPY](COPY.md) head) |
-| Arrived | an occurrence is settled by "Ist da" or by an import join ([CONCEPT-INTAKE §2](CONCEPT-INTAKE.md)), also when it came early. **Repeating incomes no longer book themselves** (finance's repeat service skips kind income); repeating expenses do as today |
+| Arrived | an occurrence of the main income is settled by "Ist da" or by an import join ([CONCEPT-INTAKE §2](CONCEPT-INTAKE.md)), also when it came early. **Only the main income no longer books itself** (finance's repeat service skips the main income's series); every other repeating income and every repeating expense books itself as today, and the import joins it (CONCEPT-INTAKE §2 case 4). Known limit: an app version from before package 1 on another device still self-books the main income (or doubles an early-settled one) until every device is updated |
 | Zurückgelegt | from the contribution `reserves` (§7): per goal, its balance if `goal.accountId` names an account that counts; no account or a deleted one: nothing |
-| Week | Monday to Sunday (the app's week start setting if one exists) |
+| Week | from the app's week-start setting (`core/settings/core.ts` `weekStart`): `mon` → Monday to Sunday, `sun` → Sunday to Saturday; "the week's last day" is Sunday or Saturday accordingly |
 
 ### 1.3 States of the number
 
@@ -47,17 +49,18 @@ Shown          = Heute and Diese Woche never below 0,00 €; Noch frei may show 
 | normal | main income in the future | Heute / Woche / bis ‹horizon›; line "Gehalt kommt am 1. Dez. · 692,02 € für 19 Tage" |
 | no income entered | no repeating income | horizon = month's end; line "692,02 € für 19 Tage" |
 | today used up | Heute ≤ 0, Noch frei > 0 | Heute 0,00 €; line "Heute ist nichts mehr frei · diese Woche noch 85,68 €" |
-| below zero | Noch frei ≤ 0 | Heute and Woche 0,00 €; the third tab shows the minus in normal ink; line "Bis zum 30. Nov. ist 57,98 € mehr verplant, als da ist." This line wins over "today used up" |
+| exactly zero | Noch frei = 0 | Heute and Woche 0,00 €; its own line (COPY §1) |
+| below zero | Noch frei < 0 | Heute and Woche 0,00 €; the third tab shows the minus in normal ink; line "Bis zum 30. Nov. ist 57,98 € mehr verplant, als da ist." This line wins over "today used up" |
 | waiting | the main income's next occurrence is due today or earlier and has not arrived | one figure "Noch da" = max(0, Zum Ausgeben − what is due up to today − Zurückgelegt); no switch; line "Bis das Gehalt gebucht ist, zählt nur, was da ist."; above it "Gehalt von heute ist noch nicht gebucht." (after the day: "Gehalt vom 1. Dez. …") with "Ist da" · "Kommt noch". This state wins over every other |
 | last day | horizon is today | Tage = 1; Heute = Noch frei |
 | no account | no account that counts | empty state, one action "Konto anlegen" |
 | values hidden | "Werte ausblenden" | every amount, bar width and budget word masked (§8) |
 
-"Ist da" books the occurrence (id from its due date, booking date today; the series' next date follows the due date, not the booking's) with the planned amount (editable in the toast: "Gehalt gebucht · 2.400,00 € · Ändern · Rückgängig"). "Kommt noch" folds the two buttons away for three days; the sentence stays.
+"Ist da" books the occurrence (id from its due date, booking date today; the series' next date follows the due date, not the booking's) with the planned amount (editable in the toast: "Gehalt gebucht · 2.400,00 € · Ändern · Rückgängig"). "Kommt noch" folds the two buttons away for three days; the sentence stays. At the settle ("Ist da" or import) `free.ts` also yields the **period rest** (§1.1), stored on that device; Budgets reads it for "the rest" (§6), which therefore shows on the device that settled the income.
 
 ### 1.4 Table test (package 1 writes it from this table and the three examples of PROPOSAL §1)
 
-Rows at least: the three examples · after 12,90 € · 60 € over the day rate · below zero · waiting (due today, due three days ago) · early salary · several incomes (monthly 2.400, weekly 120, yearly 2.500) · planned charge booked today · transfer today · account without kind · savings account off · goal on a counting account, goal without account, goal with deleted account · subscription with repeating twin · subscription imported under another name · invoice paid by import · horizon today · week ends at the horizon · other currency ignored.
+Rows at least: the three examples · after 12,90 € · 60 € over the day rate · below zero · waiting (due today, due three days ago) · early salary · exactly zero · several incomes (monthly 2.400 main; weekly 120 and yearly 2.500 book themselves) · planned charge booked today · transfer today · account without kind · savings account off · goal on a counting account, goal without account, goal with deleted account · subscription with repeating twin · subscription imported under another name · invoice paid by import · invoice paid early (before its deadline) · invoice paid two weeks late (deadline + 14 days counts, + 15 does not) · period rest stored at the settle · horizon today · week ends at the horizon · other currency ignored.
 
 ## 2. The card "Geld" on the overview (direction A)
 
@@ -111,7 +114,7 @@ A Merkliste item of the kind "Kaufen" gets `priceCents?` and `thinkUntil?`.
 | --- | --- |
 | From "Geht das?" | event `bookmark.requested` with title, price and date (the link becomes optional); toast "Auf der Bedenkzeit-Liste bis Do., 19. Nov. · Ansehen · Rückgängig" (shown by the Merkliste, which created the item). Default a week; the last length chosen is kept per device |
 | In the Merkliste | group "Bedenkzeit" above the others; row "Kopfhörer · 60,00 € · Bedenkzeit bis Do., 19. Nov."; the add form gets "Preis (optional)" and "Bedenkzeit" (1 Tag · 1 Woche · 1 Monat · keine) in its advanced fields |
-| Time over | the row opens: "Noch wichtig?" – "Geht das?" (the link of §4) · "Doch nicht" (marks it done as "nicht gekauft", with undo) · "Länger überlegen" (a week from today). Nothing happens by itself; no reminder unless the quiet one is switched on |
+| Time over | the row opens: "Noch wichtig?" – "Geht das?" (the link of §4) · "Doch nicht" (marks it done as "nicht gekauft", with undo) · "Länger überlegen" (a week from today). Nothing happens by itself; no reminder unless the quiet one is switched on – then once per item, no follow-up, through `collectDue` with quiet hours and the per-hour limit (several at once: one summary), listed under "Ruhige Erinnerungen", "Später" with the standard snooze options |
 | Line | under the group, only after a "Doch nicht" of the last 30 days: "Zuletzt nicht gekauft: Regenjacke · 89,00 € behalten" + "In ein Sparziel legen" (opens the deposit in Budgets with the amount, the goal nearest to its target preselected; hidden when Budgets is off). Never a total, never a count |
 | Hidden values | price and amount masked |
 
@@ -121,10 +124,10 @@ Goals, deposits and the monthly rate stay in Budgets.
 
 | Part | Behaviour |
 | --- | --- |
-| Where the money lies | a goal gets `accountId?`: "Liegt auf: ‹account›". On an account that counts the goal's balance is "Zurückgelegt"; on another it is out of the number already. A goal from before asks once on its card: "Wo liegt das Geld?" (the accounts, or "Woanders" – money outside Nemo, which reserves nothing) and reserves nothing until answered |
+| Where the money lies | a goal gets `accountId?`: "Liegt auf: ‹account›". On an account that counts the goal's balance is "Zurückgelegt"; on another it is out of the number already. A goal from before asks once on its card: "Wo liegt das Geld?" (up to two accounts as buttons, more as a radio list, and always "Woanders" – money outside Nemo, which reserves nothing) and reserves nothing until answered |
 | Deposit | "Etwas dazulegen": amount, date. If the goal's account differs from the main spending account, a ticked line "Auch als Umbuchung buchen (Girokonto → Sparkonto)" books the transfer in finance (event, as invoices do); undoing the deposit takes the transfer back |
-| Proposal | once per arrived main income, for the goal with a monthly rate nearest to its target (several: one after the other, never a list): "Gehalt ist da. 150,00 € für Urlaub zurücklegen?" – "Zurücklegen" · "Anderer Betrag" · "Diesen Monat nicht". Stands as one line with the three buttons on the card "Geld"; "Jetzt wichtig" carries a plain item without an amount ("Gehalt ist da. Etwas für Urlaub zurücklegen?") that leads there. Gone after any answer on every device (the answer syncs), never asked again for that income |
-| The rest | off by default; when on: with the next arrived income, if the period before it ended above zero: "Vom letzten Gehalt sind 38,00 € übrig. In ein Ziel legen?" – one button per goal (the two nearest to their target) · "Lassen" |
+| Proposal | once per arrived main income and at most once per calendar month (so "Diesen Monat nicht" holds with a weekly main income too), for the goal with a monthly rate nearest to its target (several: one after the other, never a list): "Gehalt ist da. 150,00 € für Urlaub zurücklegen?" – "Zurücklegen" · "Anderer Betrag" · "Diesen Monat nicht". Stands as one line with the three buttons on the card "Geld" (secondary/ghost: the card keeps one primary, "Erfassen"); "Jetzt wichtig" carries a plain item without an amount ("Gehalt ist da. Etwas für Urlaub zurücklegen?") that leads there. Gone after any answer on every device (the answer syncs), never asked again for that income |
+| The rest | off by default; when on: with the next arrived income, if the stored period rest (§1.3) is above zero – on the device that settled the income: "Vom letzten Gehalt sind 38,00 € übrig. In ein Ziel legen?" – one button per goal (the two nearest to their target) · "Lassen" |
 | Progress | bar, "790 von 1.200 €", "150 € im Monat · im Februar erreicht" (rate ÷ rest), or "ohne festen Betrag". A withdrawal is "Aus dem Topf genommen"; the forecast simply moves. Reached: "Geschafft. 1.200 € für Urlaub." once, then the goal folds under "Erreicht" |
 | Empty | "Noch kein Sparziel. Ein Ziel reicht." + "Ziel anlegen" |
 
@@ -146,7 +149,7 @@ Tabs stay as they are (Monat or Jahr · Buchungen · Verlauf · Konten · Katego
 
 ## 8. Hidden values, privacy, off switches
 
-- **"Werte ausblenden"** masks every amount on the card, in both sheets, in the proposal, the Bedenkzeit rows and line, the suggestions and the import line; bars are drawn as empty tracks, "fast aufgebraucht" and "darüber" are not shown. A bar never tells more than the masked text beside it.
+- **"Werte ausblenden"** masks every amount on the card, in both sheets, in the proposal, the Bedenkzeit rows and line, the suggestions, the import line and every toast ("Gehalt gebucht · …", deposit confirmations, "… gebucht" from a suggestion); "Geht das?" shows its hidden answer (COPY §4) instead of the verdict; bars are drawn as empty tracks, "fast aufgebraucht" and "darüber" are not shown. A bar never tells more than the masked text beside it.
 - **Assistant:** no new `aiSchema` field, collection or computed name. `privacy.test.ts` and `exclusion.test.ts` unchanged; package 5 adds the suggestion store to the exclusions.
 - **Nothing leaves the device** that does not today; no new network destination; no credential.
 - **Switches**, each in its own module's settings and linked from Einstellungen → Finanzen and "Fokus & Aufmerksamkeit": Finanzen – "Geht das?" on the card (on); Merkliste – line "Zuletzt nicht gekauft" (on), Bedenkzeit reminder (off, a soft notification through `collectDue`); Budgets – proposal when the income is there (on), the rest of the period (off). The existing settings `includeOpenInvoices` / `includeSubscriptions` go: the number always counts both (one formula); their stored values are ignored.
@@ -156,14 +159,15 @@ Tabs stay as they are (Monat or Jahr · Buchungen · Verlauf · Konten · Katego
 | Change | Where | Note |
 | --- | --- | --- |
 | `account.counts?: boolean` | finance | version bump, no-op migration |
-| `transaction.bankRef?: string` | finance | internal; not in `aiSchema`, not in the editor |
-| repeat service skips incomes | finance | pending occurrences are computed, not stored; "Ist da" books with id `rep-<root>-<date>` as today |
+| `transaction.bankRef?: string` | finance | internal; not in `aiSchema`, not in the editor; set on every imported or joined booking: the bank's reference where the file has one, else `'key:' + hash(today's dedupe key)`. Imported bookings keep ordinary random ids (CONCEPT-INTAKE §2) |
+| repeat service skips the main income | finance | its pending occurrence is computed, not stored; "Ist da" books with id `rep-<root>-<due>` (booking date today; the next due date follows the id) |
+| account `counts` and transaction `bankRef` | finance | one version bump with one no-op migration, in package 1 |
 | `goal.accountId?: string` | budgets | version bump, no-op migration |
 | item `priceCents?`, `thinkUntil?`, `letGoAt?` | bookmarks | version bump, no-op migration |
 | `bookmark.requested`: `url?`, `priceCents?`, `thinkUntil?` | core events | an item without a link is stored by title and kind "Kaufen" |
 | contributions `reserves` and `moneyRows` (rows and `notices`: a text with up to three actions), a head-action slot for widgets | `core/modules/types.ts` (hotspot) | Budgets provides both; providers may read finance's spending exports, never the free number |
-| `finance/public.ts`: `freeToSpend()`, `listAccounts()`, `lastArrivedIncome()`, `periodRest()` | finance | for Budgets |
-| events `transfer.requested` (with `undo`), `invoice.settleRequested` | core events | Budgets → finance for a deposit's transfer, idempotent by the deposit id; finance → invoices to mark an imported payment paid without a second booking |
+| `finance/public.ts`: `freeToSpend()`, `listAccounts()`, `lastArrivedIncome()`, `periodRest()` | finance | for Budgets. Exception, exactly: Budgets' code may read `lastArrivedIncome()` and `periodRest()`; the two providers (`reserves`, `moneyRows`) never read anything that calls them back (`freeToSpend()`) |
+| events `transfer.requested` (with `undo`), `invoice.settleRequested` (with `undo`), `invoice.paid.bookedBy` | core events | Budgets → finance for a deposit's transfer, idempotent by the deposit id; finance → invoices to mark an imported payment paid without a second booking (`undo: true` reopens it without touching other bookings) |
 | `goal.accountId` may be `'elsewhere'`; setting `answeredIncomeId` (synced) | budgets | |
 
 No Dexie collection or index changes in packages 1–4 and 6 (fields only). Money in cents; writes only through `createRepo`.

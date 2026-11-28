@@ -1,6 +1,6 @@
 # Finance – bookings without typing: decision paper
 
-For the maintainer's decision at the stop of phase 2 ([README](README.md)). Five ways, each with what you get, effort, risk, running cost, what leaves the device and what you would have to do yourself. Sources were read on **2026-11-28**; "(unverified)" means the primary page could not be opened from the build sandbox or only a third party says it – re-check before a package relies on it. Legal points are listed as **to be clarified**; nothing here is legal advice.
+For the maintainer's decision at the stop of phase 2 ([README](README.md)); the record of what was shown. Binding now: [CONCEPT-INTAKE](CONCEPT-INTAKE.md) – it dropped the keyed id of imported bookings and discloses that a waiting suggestion also remembers its app. Five ways, each with what you get, effort, risk, running cost, what leaves the device and what you would have to do yourself. Sources were read on **2026-11-28**; "(unverified)" means the primary page could not be opened from the build sandbox or only a third party says it – re-check before a package relies on it. Legal points are listed as **to be clarified**; nothing here is legal advice.
 
 **Recommendation:** build way 1 (file import that needs no typing) first and way 2 (payment notifications on Android, as suggestions) after it, behind a switch and merged by the maintainer. Do not build ways 3–5 now. Reasons in §6.
 

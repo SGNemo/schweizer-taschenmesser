@@ -125,13 +125,13 @@ if (process.env.PR) {
   const SV = [['ask', 'Wo liegt das Geld?'], ['deposit', 'Etwas dazulegen'], ['taken', 'nach Entnahme'], ['reached', 'erreicht'], ['many', 'viele Ziele'], ['hidden', 'ausgeblendet']];
   await sheet('save-states', 'p3-save-states.html', SV, [[1920, 'light', ['ask', 'taken', 'reached'], 3], [1920, 'light', ['deposit', 'hidden'], 2], [1920, 'light', ['many'], 1], [1920, 'dark', ['many'], 1],
     [412, 'light', ['ask', 'deposit', 'taken', 'reached', 'hidden'], 5], [412, 'dark', ['ask', 'deposit', 'taken', 'reached', 'hidden'], 5]]);
-  const IM = [['konto', 'Auf welches Konto?'], ['normal', 'erkannt'], ['gehalt', 'Gehalt gefunden'], ['fremd', 'unbekannt'], ['doppelt', 'schon eingelesen'], ['fertig', 'übernommen'],
+  const IM = [['konto', 'Auf welches Konto?'], ['konto4', 'vier Konten'], ['normal', 'erkannt'], ['geloescht', 'mit gelöschter'], ['gehalt', 'Gehalt gefunden'], ['fremd', 'unbekannt'], ['gross', 'zu groß'], ['zeilen', 'zu viele Zeilen'], ['doppelt', 'schon eingelesen'], ['fertig', 'übernommen'],
     ['preview', 'Ansehen'], ['drop', 'Datei ablegen'], ['folder', 'Ordner']];
-  const im1 = ['normal', 'gehalt', 'fremd', 'doppelt', 'fertig', 'folder'], imP = ['konto', 'normal', 'gehalt', 'fremd', 'doppelt', 'fertig', 'preview', 'folder'];
+  const im1 = ['konto4', 'normal', 'geloescht', 'gehalt', 'fremd', 'gross', 'zeilen', 'doppelt', 'fertig', 'folder'], imP = ['konto', 'konto4', 'normal', 'geloescht', 'gehalt', 'fremd', 'gross', 'zeilen', 'doppelt', 'fertig', 'preview', 'folder'];
   await sheet('import-states', 'p3-import-states.html', IM, [[1920, 'light', ['konto', 'preview'], 2], [1920, 'light', im1, 3], [1920, 'light', ['drop'], 1], [1920, 'dark', ['drop'], 1],
     [412, 'light', imP, 4], [412, 'dark', imP, 4]]);
-  const NO = [['step1', '1'], ['step2', '2'], ['step3', '3'], ['step4', '4'], ['suggest', 'Vorschläge'], ['hidden', 'ausgeblendet'], ['rows', 'Einstellung']];
-  await sheet('notes-states', 'p3-notes-states.html', NO, [[1920, 'light', ['step1', 'step2', 'step3', 'step4'], 4], [1920, 'light', ['suggest', 'rows'], 2],
+  const NO = [['step1', '1'], ['step2', '2'], ['step3', '3'], ['step4', '4'], ['suggest', 'Vorschläge'], ['hidden', 'ausgeblendet'], ['rows', 'Einstellung'], ['switchedOff', 'ausgeschaltet']];
+  await sheet('notes-states', 'p3-notes-states.html', NO, [[1920, 'light', ['step1', 'step2', 'step3', 'step4'], 4], [1920, 'light', ['suggest', 'rows', 'switchedOff'], 3],
     [412, 'light', 'all', 7], [412, 'dark', 'all', 7]]);
   const FP = [['normal', 'Monat · normal'], ['leer', 'Monat · leer'], ['wenig', 'Monat · wenig'], ['viel', 'Monat · viel'], ['ueber', 'Monat · über Budget'],
     ['buchungen', 'Buchungen'], ['konten', 'Konten'], ['editor', 'Konto bearbeiten']];

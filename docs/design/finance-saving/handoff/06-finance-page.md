@@ -49,6 +49,13 @@ Year view: block 1 on top (it is about now), then the year as today. Hidden valu
 
 Block 1: `Card`, figure `--text-3xl` 700, gap `--space-3`. Block 2: `Card`, head button min `--touch`, chevron 16 px, rows as `mockups` `.fx` (sub-rows `--text-sm`, total with 2 px `--text` rule). Block 3: `ItemList` rows, amount right nowrap tabular. Blocks separated by the page's block gap (`styles.block`).
 
+| A11Y open finding | Fix here |
+| --- | --- |
+| 3 masked amounts in sentences (block 1, "Was noch kommt", toasts) | "Betrag ausgeblendet" for screen readers; toasts masked too |
+| 6 switch in the head at 320 px | fits the content width; the phone scroll never hides the third option |
+| 9 "Konten wählen" in the folded block | 44 px touch strip |
+| 10 "→", "·", hand-set "−" | `aria-hidden`, words for screen readers |
+
 ## Interactions
 
 | Element | Behaviour |

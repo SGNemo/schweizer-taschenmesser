@@ -6,9 +6,9 @@
 
 | File | Change |
 | --- | --- |
-| `modules/finance/free.ts` **new** | `computeFree(input: FreeInput): FreeResult` (below); `mainIncomeOf()`, `horizonOf()`, `chargeCovered()`, `isPlannedItem()` (the one "counts once" predicate, CONCEPT §1.2; built on `chargeAlreadyBooked` `subscriptionLink.ts:86` + `sourceRef` + invoice `reference`) |
+| `modules/finance/free.ts` **new** | `computeFree(input: FreeInput): FreeResult` (below); `mainIncomeOf()`, `horizonOf()`, `chargeCovered()`, `isPlannedItem()` (the one "counts once" predicate, CONCEPT §1.2; built on `chargeAlreadyBooked` `subscriptionLink.ts:86` + `sourceRef`) and `paidByBooking(invoice, booking)` – the one "paid by a booking" rule of CONCEPT §1.2 (amount = rest; reference in the purpose or payee word in the text; date from the invoice's date to deadline + 14 days), reused by 4a; `periodRestAt(input)` (CONCEPT §1.1: max(0, the figure just before the settle – Noch frei, or Noch da while waiting)) |
 | `modules/finance/capture.ts` **new** | `readCapture(text)` → `{ amountMinor, payee? }` via `parseCapture('$ ' + text, …)` (`quickCapture/parser/index.ts:181`, prefix `$` :45, bare amount allowed); `guessCategory(payee, …)`: `findRule` (`rules.ts:29`, `rulesStore.loadRules`) → `lastUsedFor` (`logic.ts:192`) → `keywordCategory` (`categoryHints.ts:98`); `topCategories(txs, today, 3)` (expenses of the last 30 days; ties: most recently used, then name); an amount in another currency is refused like the quick capture refuses it today, with the same sentence |
-| `modules/finance/income.ts` **new** | `pendingOccurrence(series, today)`, `settleIncome(root, due)` ("Ist da"), uses `occurrenceDue` (logic.ts) |
+| `modules/finance/income.ts` **new** | `mainIncomeRoot(txs)`, `pendingOccurrence(series, today)`, `settleIncome(root, due, { amountMinor, date, bankRef? })` ("Ist da" and 4a's case 3) and `unsettleIncome(root, due)` (its undo, also used by 4a's import undo); the settle stores `periodRestAt(...)` in `_meta` `finance.periodRest` (with the income id); uses `occurrenceDue` (logic.ts) |
 | `modules/finance/summary.ts` | `useFree()` (inputs: `useFinanceData`, `listSubscriptionCharges`, `listOpenInvoices`, `collectReserves`, `weekStart`); delete `useAvailability` (:34); `useOpenUntilMonthEnd` (:78) stops reading the two settings |
 | `modules/finance/logic.ts` | delete `availability`/`Availability` (:135–154); new `occurrenceDue(tx)` (due date from the id `rep-<root>-<due>`, else `tx.date`); `planRepeats` (:267 `let { date } = head`) and `seriesAnchors` (:225) step from `occurrenceDue(head)`, never from the booking's date |
 | `modules/finance/forecast.ts` | the series loop (:66–68) starts at `occurrenceDue(head)`; `buildForecast` (:60) drops income series (an expected salary never raises a figure, [PROPOSAL §1](../PROPOSAL.md) choice 1); stays only for the ForecastCard curve until package 6 |
@@ -17,17 +17,18 @@
 | `modules/finance/components/CaptureRow.tsx` **new** | field + "Erfassen" (+ "Geht das?" slot for package 2); reused by package 6 |
 | `modules/finance/components/FormulaSheet.tsx` **new** | "So entsteht die Zahl"; when the newest booking on a counting account is older than 14 days, the stale line of COPY §2 ("Stand: ‹account› · letzte Buchung am ‹date›") + "Kontostand anpassen" (opens that account's `AccountEditor`) |
 | `modules/finance/components/IncomeNote.tsx` **new** | waiting line with "Ist da" · "Kommt noch" |
-| `modules/finance/services.ts` | `bookDueRepeats` (:100): `heads = all.filter((x) => x.repeat && x.kind !== 'income')` |
-| `modules/finance/schema.ts` | `accountSchema.counts: z.boolean().optional()` |
+| `modules/finance/services.ts` | `bookDueRepeats` (:100): `heads = all.filter((x) => x.repeat && (x.repeatOf ?? x.id) !== mainIncomeRoot(all))` – only the main income stops booking itself; every other income and expense as today |
+| `modules/finance/schema.ts` | `accountSchema.counts: z.boolean().optional()`; `transactionSchema.bankRef: z.string().max(200).optional().meta({ internal: true })` (used from 4a; declared here so finance bumps once) |
 | `modules/finance/manifest.ts` | version 5; widgets: `free` **first** (`defaultSize: 'm'`, `ALL_WIDGET_SIZES`), `balance`; `month` removed |
-| `modules/finance/migrations.ts` | `5: () => Promise.resolve()` ("optional `counts` on accounts; absent = by kind") |
-| `modules/finance/settings.ts` | drop `includeOpenInvoices`, `includeSubscriptions` (schema + fields; stored values ignored); `strings.settingsHelp.ts` entries go |
+| `modules/finance/migrations.ts` | `5: () => Promise.resolve()` ("optional `counts` on accounts (absent = by kind) and `bankRef` on bookings") |
+| `modules/finance/settings.ts` | drop `includeOpenInvoices`, `includeSubscriptions` (schema + fields; stored values ignored); `strings.settingsHelp.ts` entries go; declare every finance key the later packages read: `checkOnCard` (default `true`, shown from package 2) |
+| `modules/finance/flags.ts` **new** | `CHECK_READY = false` (package 2 sets `true`); `manifest.ts` `contributions.quickAdd` gains `{ id: 'check', label: COPY §4, to: '/finance?check=' }` only when `CHECK_READY` |
 | `modules/finance/components/Editors.tsx` | `AccountForm` (:417): `Switch` "Zählt zum Ausgeben", default from kind |
 | `modules/finance/widgets/BalanceWidget.tsx` | drop "Ausgabe +" (:97–105) and "davon … verfügbar" (:58–66); figure in the secondary size (new `KpiWidget` prop `figure?: 'secondary'` → `--text-xl` 600) |
 | `modules/finance/routes/FinancePage.tsx` | head `HeroFigure` (:80–87) = `todayMinor` ("Noch frei" today; the switch comes with 6), never `tone: 'danger'`; `components/OverviewTab.tsx` breakdown line (:105–118) goes |
 | `modules/finance/aiComputed.ts` | lines from `freeToSpend()`; name stays `balance` |
 | `modules/finance/public.ts` | `freeToSpend()`, `listAccounts()`, `lastArrivedIncome()`, `periodRest()` (00-common) |
-| `modules/invoices/public.ts` | `OpenInvoice.reference?` (from `schema.ts:36`) for the predicate |
+| `modules/invoices/public.ts` | `OpenInvoice.reference?` (`schema.ts:36`) and `OpenInvoice.date` (`schema.ts:11`) for the predicate |
 | `modules/budgets/reserves.ts`, `moneyRows.ts` **new**; `budgets/manifest.ts` | contributions; `reserves` returns `[]`, `moneyRows` returns budget/goal rows and `notices: []` in this package |
 | `modules/budgets/widgets/OverviewWidget.tsx` | drop "Ausgabe +" (:83–91) |
 | `modules/budgets/components/BudgetCharts.tsx` | drop "Noch je Tag" (:150–170) |
@@ -42,7 +43,7 @@
 ```ts
 interface FreeInput { today: string; weekStart: 1 | 7; accounts: Stored<Account>[]; txs: Stored<Transaction>[];
   charges: SubscriptionCharge[]; invoices: OpenInvoice[]; reserves: Reserve[]; currency: string }
-interface FreeResult { state: 'normal' | 'todayUsedUp' | 'belowZero' | 'waiting' | 'noAccount';
+interface FreeResult { state: 'normal' | 'todayUsedUp' | 'zero' | 'belowZero' | 'waiting' | 'noAccount';
   lastDay: boolean; noIncome: boolean; freeMinor: number; todayMinor: number; weekMinor: number;
   stillThereMinor?: number; horizon: string; days: number; dayRateMinor: number; spentTodayMinor: number;
   mainIncome?: { root: string; due: string; amountMinor: number };
@@ -50,7 +51,7 @@ interface FreeResult { state: 'normal' | 'todayUsedUp' | 'belowZero' | 'waiting'
     going: { date: string; minor: number; label: string; source: 'repeat' | 'subscription' | 'invoice'; ref: string }[];
     reserved: { goalId: string; minor: number }[] } }
 ```
-Precedence of `state`: noAccount > waiting > belowZero > todayUsedUp > normal (CONCEPT §1.3). `todayMinor`/`weekMinor` are clamped at 0; `freeMinor` is not.
+Precedence of `state`: noAccount > waiting > belowZero (`freeMinor < 0`) > zero (`= 0`, own line COPY §1) > todayUsedUp > normal (CONCEPT §1.3). The week ends on the last day of the app's week (`weekStart` 1 → Sunday, 7 → Saturday). `todayMinor`/`weekMinor` are clamped at 0; `freeMinor` is not.
 
 ## Migration `finance:month` → `finance:free`
 
@@ -69,7 +70,7 @@ Stored order, hidden, sizes and pins map through `LEGACY_WIDGET_KEYS` (`mapLegac
 | --- | --- |
 | Repeat service | skips `kind === 'income'`; expenses as today (`planRepeats` `logic.ts:256` unchanged) |
 | Pending | computed: next date after the head's `occurrenceDue`, never stored |
-| "Ist da" | `transactionRepo.create({...head, date: today(), amountMinor: planned, repeat, repeatOf: root, sourceRef: undefined }, { id: \`rep-${root}-${due}\` })` and `update(head.id, { repeat: undefined })`, in one undoable action; an existing live record → nothing; a tombstone → `restore` + update. Toast per COPY §1 with "Ändern" (opens `TransactionEditor`) · "Rückgängig" |
+| "Ist da" | `transactionRepo.create({...head, date: today(), amountMinor: planned, repeat, repeatOf: root, sourceRef: undefined }, { id: \`rep-${root}-${due}\` })` and `update(head.id, { repeat: undefined })`, in one undoable action (`settleIncome`; undo = `unsettleIncome`, which also drops the stored period rest); an existing live record → nothing; a tombstone → `restore` + update. Toast per COPY §1 with "Ändern" (opens `TransactionEditor`) · "Rückgängig"; its amount masked with hidden values |
 | Series position | every caller that steps an income series uses `occurrenceDue(head)`, not `head.date` (a salary booked on the 30th for the 1st must not move the series) |
 | "Kommt noch" | `_meta` `finance.incomeLater` = `{ root, due, until: due+3 }`; buttons hidden until `until`, sentence stays |
 
@@ -79,7 +80,8 @@ Stored order, hidden, sizes and pins map through `LEGACY_WIDGET_KEYS` (`mapLegac
 | --- | --- |
 | normal / noIncome / lastDay | label, `Segmented` Heute · Woche · bis ‹horizon›, figure, line, link, hair, capture row, rows |
 | todayUsedUp / belowZero | figure 0,00 € (Heute/Woche) or the minus (bis …), line of COPY §1; below zero wins |
-| waiting | `IncomeNote` above, label "Noch da", one figure, no switch |
+| waiting | `IncomeNote` above (plain text, not a live region – A11Y open finding 2), label "Noch da", one figure, no switch |
+| zero | figure 0,00 €, the zero line of COPY §1 |
 | noAccount | sentence + one primary "Konto anlegen" → `/finance?tab=accounts` |
 | hidden values | mask for figure and line amounts; rows with empty bars (00-common) |
 | after recording | `.done` row replaces the capture row 8 s or until the next entry |
@@ -88,7 +90,18 @@ Rows: s none · m 2 budgets + 1 goal · l 4 + 2, from `useMoneyRows()`; each a l
 
 ## Layout
 
-Card padding `--card-pad`; gaps `--space-3`; figure `--text-3xl` 700, line `--text-sm` muted; rows `--text-sm`, bar 4 px (`Progress thin`), gap 6 px; confirmation `--surface-2`, `--radius-md`, min-height `--touch`. `container: card / inline-size`; ≤ 26 rem: field 100 %, buttons wrap below; `.done` text alone on the first line. Balance card figure `--text-xl`.
+Card padding `--card-pad`; gaps `--space-3`; figure `--text-3xl` 700, line `--text-sm` muted; rows `--text-sm`, bar 4 px (`Progress thin`), gap 6 px; confirmation `--surface-2`, `--radius-md`, min-height `--touch`. `container: card / inline-size`; ≤ 26 rem: field 100 %, buttons wrap below; `.done` text alone on the first line. Balance card figure `--text-xl`. The card has one primary ("Erfassen"); Budgets' notices render secondary/ghost.
+
+| A11Y open finding (overrides the mockup) | Fix here |
+| --- | --- |
+| 1 confirmation row inserted with `role="status"` | live region present before the message, one message per entry |
+| 2 waiting sentence `role="status"` | plain text |
+| 3 dots in sentences with nothing in their place | "Betrag ausgeblendet" for screen readers (card line, sheet, toasts) |
+| 4 bare bar `div`s | card-row bars `aria-hidden` |
+| 5 hit strips overlap ("Rückgängig" / chips at 412 and 320 px) | row gap ≥ `--space-3` between wrapped `sm` controls |
+| 6 switch overflows at 320 px | fits the 288 px content width (e.g. `--space-3` side padding in a narrow card); the phone scroll never hides the third option |
+| 9 "Konten wählen" in the sheet 17 px high | 44 px touch strip |
+| 10 "→", "·", "− 297,28 €" read aloud | symbols `aria-hidden`, words for screen readers |
 
 ## Interactions
 
@@ -96,7 +109,7 @@ Card padding `--card-pad`; gaps `--space-3`; figure `--text-3xl` 700, line `--te
 | --- | --- |
 | Field | phone `inputMode="decimal"`, desktop `inputMode="text"` (COPY §3 placeholders); Enter = "Erfassen"; "Erfassen" disabled until `readCapture` reads an amount; unreadable on send → error under the field (`aria-describedby`), text kept |
 | Booking | kind expense, date `today()`, account `_meta` `finance.cardAccount` else the first counting account (`sortAccounts`); category by `guessCategory` only with a word |
-| Confirmation | `role="status"`; chips set `categoryId` in one tap; "Rückgängig" = `transactionRepo.remove` (soft) and clears the row; focus back to the field |
+| Confirmation | its text goes into the card's live region, which exists before (00-common "Shared UI rules"); chips set `categoryId` in one tap; "Rückgängig" = `transactionRepo.remove` (soft) and clears the row; focus back to the field |
 | Draft | `_meta` `finance.cardDraft`, written on input (debounced 300 ms), cleared on send |
 | Switch | `_meta` `finance.freeView` (package 6 shares it with the finance head) |
 
@@ -106,7 +119,7 @@ Card padding `--card-pad`; gaps `--space-3`; figure `--text-3xl` 700, line `--te
 
 ## Edge cases
 
-An older app on another device still self-books an income: same id `rep-<root>-<due>`, sync converges, the waiting state ends · several pending occurrences: the oldest is "the" occurrence · a foreign-currency account or charge never enters · a series head deleted → no pending.
+**Known limit:** an app version from before this package on another device can still self-book the main income, or double one settled early (its id uses the due date, the old app's booking the same – an early settle on a new device and a self-booking on an old one land on one id; a late "Ist da" with another amount is overwritten by LWW); it ends when every device is updated · several pending occurrences: the oldest is "the" occurrence · a foreign-currency account or charge never enters · a series head deleted → no pending.
 
 ## Tests
 
@@ -123,8 +136,8 @@ An older app on another device still self-books an income: same id `rep-<root>-<
 | 7 | E2 on Sun 11-15, salary not arrived | `stillThere` 126,00 | – | – | – | waiting |
 | 8 | E2 on Wed 11-18, salary not arrived | `stillThere` 126,00 | – | – | – | waiting (due 11-15) |
 | 9 | early salary: Mon 11-30, Girokonto 100,00 + salary of 12-01 booked today (2.400,00), nothing else | 2.500,00 | 32 | 78,12 | 546,84 | 12-31 · normal |
-| 10 | E1 + weekly 120,00 (Fri, 11-06 arrived) + yearly 2.500,00 due 11-20 not arrived | 692,02 | 19 | 36,42 | 145,68 | 11-30 · normal |
-| 11 | E1 but the weekly is 600,00 (2.600/month = main) | 944,30 | 1 | 944,30 | 944,30 | 11-12 · lastDay |
+| 10 | E1 + weekly 120,00 (Fri, books itself; 11-06 booked) + yearly 2.500,00 due 11-20 (books itself then) | 692,02 | 19 | 36,42 | 145,68 | 11-30 · normal |
+| 11 | E1 but the weekly is 600,00 (2.600/month = main, so it waits; the monthly 2.400 books itself) | 944,30 | 1 | 944,30 | 944,30 | 11-12 · lastDay |
 | 12 | E1, salary replaced by two monthly 1.200,00 (1st: Nov arrived; 15th: Oct arrived) – tie → earlier next date | 944,30 | 3 | 314,76 | 944,28 | 11-14 |
 | 13 | E1, Stadtwerke paid today (`inv-…` booking, invoice paid) | 692,02 | 19 | 36,42 | 145,68 | planned, not spent |
 | 14 | E1 + transfer Girokonto → Bargeld 50,00 | 692,02 | 19 | 36,42 | 145,68 | |
@@ -139,8 +152,11 @@ An older app on another device still self-books an income: same id `rep-<root>-<
 | 23 | E1 + USD account 500,00 + USD subscription 9,99 | 692,02 | 19 | 36,42 | 145,68 | other currency ignored |
 | 24 | E1 without salary | 692,02 | 19 | 36,42 | 145,68 | 11-30 · noIncome |
 | 25 | no account | – | – | – | – | noAccount |
+| 26 | E1 + expense 692,02 today | 0,00 | 19 | 0,00 | 0,00 | zero |
+| 27 | E1 + booking today "ZAHNARZT DR BEISPIEL" 120,00 (invoice of 11-05, deadline 11-24, still open) | 692,02 | 19 | 36,42 | 145,68 | paid early |
+| 28 | row 7, then "Ist da" 2.400,00 | 2.526,00 | 30 | 84,20 | 84,20 | 12-14 · `periodRest` stored 126,00 |
 
-Also: `occurrenceDue` (an income booked on 11-30 for 12-01 → next due 2027-01-01), stale line after 15 days without a booking, foreign amount refused, chip ties, "Ist da" twice and from two `deviceId`s (two `TaschenmesserDB`, as `metaKv.ts` allows) → one record `rep-<root>-<due>`; `bookDueRepeats` books rent, not salary; `readCapture` table ("12,90", "12.90", "12,90 Bäcker", "Bäcker" → none, "1.234,56"); `guessCategory` order; layout mapping test in `home/layout.test.ts`; hidden-values render test of the card. e2e `web/e2e/finance-free.spec.ts`: amount + Enter books, figure falls, "Rückgängig" restores; "Ist da" books once. `geld-im-blick.spec.ts`: path A `IST` taps 2 (`amountOnly` ja), B taps 0 (`freeToday` ja), E reads the card "Geld"; `FREE_INCLUDES`: `pendingSalary` nein, `sameAsAvailable` ja, `repeatingBookings` ja (expenses only), rest unchanged. Green: `finance.test.ts`, `public.test.ts`, `logic.test.ts` (availability cases removed), `e2e/money.spec.ts`, `core.spec.ts`, `first-contact-b.spec.ts`, seed specs (update `widget-add-expense` / "Frei bis Monatsende" selectors).
+Also: `paidByBooking` (Radladen, invoice 11-01, deadline 11-10: booking 11-24 → paid (two weeks late); 11-25 → not; 10-31 → not; wrong amount → not); `bookDueRepeats` books the weekly 120 and the rent, not the main salary; `occurrenceDue` (an income booked on 11-30 for 12-01 → next due 2027-01-01), stale line after 15 days without a booking, foreign amount refused, chip ties, "Ist da" twice and from two `deviceId`s (two `TaschenmesserDB`, as `metaKv.ts` allows) → one record `rep-<root>-<due>`; `bookDueRepeats` books rent, not salary; `readCapture` table ("12,90", "12.90", "12,90 Bäcker", "Bäcker" → none, "1.234,56"); `guessCategory` order; layout mapping test in `home/layout.test.ts`; hidden-values render test of the card. e2e `web/e2e/finance-free.spec.ts`: amount + Enter books, figure falls, "Rückgängig" restores; "Ist da" books once. `geld-im-blick.spec.ts`: path A `IST` taps 2 (`amountOnly` ja), B taps 0 (`freeToday` ja), E reads the card "Geld"; `FREE_INCLUDES`: `pendingSalary` nein, `sameAsAvailable` ja, `repeatingBookings` ja (expenses only), rest unchanged. Green: `finance.test.ts`, `public.test.ts`, `logic.test.ts` (availability cases removed), `e2e/money.spec.ts`, `core.spec.ts`, `first-contact-b.spec.ts`, seed specs (update `widget-add-expense` / "Frei bis Monatsende" selectors).
 
 ## Not in this package
 

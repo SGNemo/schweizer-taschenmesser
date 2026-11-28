@@ -1,31 +1,30 @@
 # Handoff 4a – File import: the line, matching, PayPal, drop
 
-**Scope:** one way from a bank file to "Übernehmen" with nothing written before, matching that never books twice, a stable bank reference, the PayPal preset, drop on the finance page and "Datei einlesen". Concept [CONCEPT-INTAKE §1–§3, §5](../CONCEPT-INTAKE.md); words COPY §7; A11Y §7; mockups `p2-intake` (b), `p3-import-states`. Needs package 1. No new right.
+**Scope:** one way from a bank file to "Übernehmen" with nothing written before, matching on values that never books twice, the PayPal preset, drop on the finance page and "Datei einlesen". Concept [CONCEPT-INTAKE §1–§3, §5](../CONCEPT-INTAKE.md), "paid by a booking" [CONCEPT §1.2](../CONCEPT.md); words COPY §7; A11Y §7; mockups `p2-intake` (b), `p3-import-states`. Needs package 1 (it declared `bankRef`, the settle functions and `invoice.settleRequested`). No new right, no version bump.
 
 ## Files to touch
 
 | File | Change |
 | --- | --- |
-| `core/io/bank.ts` | `BankTransaction.bankRef?: string` replaces `fitId` (:25; OFX `FITID` in `ofx.ts:80`); `parseCamt` (:347) reads `Ntry/AcctSvcrRef`, else `TxDtls/Refs/AcctSvcrRef`, else `TxDtls/Refs/EndToEndId` unless `NOTPROVIDED`; before `DOMParser` refuse text containing `<!DOCTYPE` or `<!ENTITY` (`BankFormatError('unknown-format')`) |
-| `core/io/bankPresets.ts` | PayPal preset (`BANK_PRESETS` :24) from the maintainer's anonymised header row; balance moves ("Bankgutschrift auf PayPal-Konto") → skipped as transfer; PayPal's transaction code column → `bankRef` |
-| `modules/finance/intake/checkFile.ts` **new** | `checkBankFile({ name, size })`: extension `.csv .xml .ofx .qif`, size ≤ 5 MB → `ok` \| `refused` (nothing read) |
-| `modules/finance/intake/match.ts` **new** | pure `matchRows(rows, { txs, accountId, incomes, charges, invoices, today })` → per row `{ case: 1…7, joinId?, sourceRef?, askIncome?, markPaid? }` (table below) |
-| `modules/finance/intake/bankId.ts` **new** | `importedId(accountId, bankRef, key?)` (below) |
-| `modules/finance/intake/lineStore.ts` **new** | zustand, in memory: held files `{ id, name, hash, text, signature, accountId?, parsed, rows, batchId }`, oldest first; nothing persisted but the remembered account and hashes |
-| `modules/finance/intake/ImportLine.tsx` **new** | the line (`ListSurface` + `ItemRow` wrap, icon file): head, counts, "Übernehmen" (primary sm), "Ansehen" (ghost sm); "Auf welches Konto?" with the accounts as buttons the first time; after: "N Buchungen übernommen. · Rückgängig" |
-| `modules/finance/importer.ts` | `parseBank` (:45) calls `matchRows`; candidates carry `id` (hash), `dedupeKey` (`ref:<accountId>:<bankRef>` when a reference exists, else today's key + `#n` :92), `data.bankRef`; joins become updates of the own booking; `existingKeys` (:255) adds `ref:` keys |
-| `core/importer/plan.ts`, `types.ts` | optional per-row default `ImportCandidate.preselected?: boolean`; `buildPreview` (:50) uses it when set (`selected: preselected && !invalid`), else today's rule – only finance's join rows set it, every other importer's updates stay unticked |
-| `core/importer/ImportPreview.tsx` | a join row reads COPY §7 ("mit Eintrag vom … zusammengeführt"), untickable; the income question for case 3 |
-| `modules/finance/bankMemory.ts` | `finance.bankAccounts`: key → account id (max 30, as the mappings); key = CSV header signature (`bankHeaderSignature`); OFX/CAMT/QIF: SHA-256 of the file's own account id (OFX `ACCTID`, CAMT IBAN), else the format name |
-| `modules/finance/settings.ts` | `importIdKey?: string` (base64 of 32 random bytes, created on the first import; a synced, end-to-end-encrypted setting value, not shown in the UI) |
-| `modules/finance/schema.ts`, `manifest.ts`, `migrations.ts` | `transaction.bankRef: z.string().max(200).optional().meta({ internal: true })`; version 6; `6: () => Promise.resolve()` |
+| `core/io/bank.ts` | `BankTransaction.bankRef?: string` replaces `fitId` (:25; OFX `FITID` in `ofx.ts:80`); `parseCamt` (:347) reads `Ntry/AcctSvcrRef`, else `TxDtls/Refs/AcctSvcrRef`, else `TxDtls/Refs/EndToEndId` unless `NOTPROVIDED`; before `DOMParser` refuse text containing `<!DOCTYPE` or `<!ENTITY` |
+| `core/io/bankPresets.ts` | PayPal preset (`BANK_PRESETS` :24) from the maintainer's anonymised header row; "Bankgutschrift auf PayPal-Konto" → skipped as transfer; the transaction code column → `bankRef` |
+| `modules/finance/intake/checkFile.ts` **new** | `checkBankFile({ name, size })`: extension `.csv .xml .ofx .qif`, else `unknown`; > 5 MB → `tooLarge`; nothing read. After reading: > 2 000 rows → `tooMany` – refused with its own sentence (COPY §7), never truncated (today's truncation `importer.ts:85` goes) |
+| `modules/finance/intake/match.ts` **new** | pure `matchRows(rows, { txs, deleted, lastUndone, accountId, mainIncome, charges, invoices, today })` → per row `{ case: 1…8, joinId?, restoreId?, sourceRef?, askIncome?, markPaid? }` (table below); reuses 01's `paidByBooking` and subscription predicate |
+| `modules/finance/intake/bankRef.ts` **new** | `refOf(tx, n)`: the bank's reference, else `'key:' + sha256hex(bankDedupeKey(tx) + '#' + n).slice(0, 32)` |
+| `modules/finance/intake/lineStore.ts` **new** | zustand, in memory: held files `{ id, name, hash, text, signature, accountId?, parsed, rows, batchId }`, oldest first |
+| `modules/finance/intake/ImportLine.tsx` **new** | the line (`ListSurface` + `ItemRow` wrap, icon file): head, counts incl. "· ‹n› hattest du gelöscht", "Übernehmen" (primary sm), "Ansehen" (ghost sm); "Auf welches Konto?": up to two accounts as buttons, more as a radio list; after: "‹written› Buchungen übernommen. · Rückgängig" |
+| `modules/finance/importer.ts` | `parseBank` (:45) calls `matchRows`; every new or joined row carries `data.bankRef = refOf(...)`; ids stay `imp-<batch>-<n>` (random batch, as today); joins become updates of the existing booking; `existingKeys` (:255) unchanged (case 2 runs for every row) |
+| `core/importer/plan.ts`, `types.ts` | `ImportCandidate.preselected?: boolean`; `buildPreview` (:50): `selected = candidate.preselected ?? today's rule`, never when invalid – only finance's join rows set it; deleted rows of case 1 come as unticked candidates with `restore: true` |
+| `core/importer/batches.ts` | `commitImport` (:23) returns what it really wrote (`{ created, updated, restored, skipped }`); the line shows `created + updated + restored`, never a skipped row |
+| `core/importer/ImportPreview.tsx` | join rows read COPY §7 ("mit Eintrag vom … zusammengeführt"), untickable; the income question of case 3; deleted rows ("hattest du gelöscht") unticked, ticking restores |
+| `modules/finance/bankMemory.ts` | `finance.bankAccounts`: key → account id (max 30); key = CSV header signature (`bankHeaderSignature`); OFX/CAMT/QIF: SHA-256 of the file's own account id (OFX `ACCTID`, CAMT IBAN), else the format name; `finance.lastImportUndo` = `{ batchId, ids }` of the last import undone on this device |
 | `modules/finance/components/Tabs.tsx` | `TransactionsTab`: the lines on top; quiet `Button variant="ghost"` "Datei einlesen" beside the search (`FileField`, `accept=".csv,.xml,.ofx,.qif"`) |
-| `modules/finance/routes/FinancePage.tsx` | desktop: `dragover`/`drop` on the page root → `checkBankFile` → line (overlay outline only while dragging, `--border-strong` 2 px dashed) |
+| `modules/finance/routes/FinancePage.tsx` | **HTML5 drop only** (`dragover`/`drop` on the page root) → `checkBankFile` → line; outline only while dragging (`--border-strong` 2 px dashed). Desktop exe: `dragDropEnabled: false` on the main window in `web/src-tauri/tauri.conf.json` (`windows` :13), after checking the in-page drag and drop of todos (`BoardView.tsx`), planner (`dragMove.ts`) and notes still works. **No fs capability in 4a**; if the drop cannot work without one, the desktop drop moves to 4b and the PR says so |
 | `modules/finance/attention.ts` | one item per waiting line (`finance:import:<hash>`, tone `accent`, `to: /finance?tab=transactions`) |
 | `modules/finance/services.ts` | `invoice.paid` handler (:196): returns when `bookedBy` is set |
-| `modules/finance/importer.ts` `onCommitted` | for each case-6 row with "Als bezahlt markieren" ticked: `bus.emit('invoice.settleRequested', { invoiceId, date, bookingId })` |
-| `modules/invoices/services` (start function of the module's `services` contribution) | handles `invoice.settleRequested`: marks the invoice paid on `date` (as `actions.ts:11`) and emits `invoice.paid` with `bookedBy: bookingId`; already paid → nothing |
-| `docs/decisions/modules-money.md` | bullet superseding "Dedupe key unchanged" (2026-10-31) |
+| `modules/finance/importer.ts` `onCommitted` / undo | ticked "Als bezahlt markieren" → `invoice.settleRequested { invoiceId, date, bookingId }`; on undo the same with `undo: true` |
+| `modules/invoices` services (its `services` contribution) | `invoice.settleRequested`: marks paid on `date` (as `actions.ts:11`), emits `invoice.paid` with `bookedBy`; already paid → nothing; `undo: true` → reopens it without touching any booking |
+| `docs/decisions/modules-money.md` | bullet superseding "Dedupe key unchanged" (2026-10-31): never-twice on values (`bankRef` + today's key), random ids |
 | `docs/security/` | review of the bank importers (new report) |
 | `docs/user/modules.md` + `.de.md` | the file import in a few lines |
 
@@ -33,73 +32,67 @@
 
 | Step | State | What shows (COPY §7) |
 | --- | --- | --- |
-| file arrives | `checkBankFile` refused | only the sentence "Diese Datei kenne ich nicht …"; nothing read |
+| file arrives | `unknown` | "Diese Datei kenne ich nicht …"; nothing read |
+| | `tooLarge` / `tooMany` | its own sentence; nothing written |
 | same content hash (SHA-256 of the bytes, `_meta` `finance.importHashes`, last 100) | known | "Diese Datei ist schon eingelesen." |
 | read | `readBank` (`bankRead.ts:42`), UTF-8 then Windows-1252 | – |
-| needs mapping | unknown layout | the line with "Ansehen" → the existing column dialog (`ColumnMapping`) |
-| account | no remembered account for the signature | "Auf welches Konto?" + one button per account |
-| ready | parsed and matched | "‹Bank›-Export erkannt · N neue · M kannte ich schon · K … zusammengeführt" + "Übernehmen" · "Ansehen" |
+| needs mapping | unknown layout | the line with "Ansehen" → the existing `ColumnMapping` |
+| account | none remembered for the key | "Auf welches Konto?" |
+| ready | parsed and matched | head + counts + "Übernehmen" · "Ansehen" |
 | foreign currency rows | skipped | named in the line |
-| "Übernehmen" | `commitImport` (`core/importer/batches.ts:23`) | "N Buchungen übernommen. · Rückgängig" |
-| "Rückgängig" | `undoImport` (:199): removes the new rows, restores joined bookings | – |
-| app closed with a held file | dropped | next start: nothing (held in memory only); while open but navigated away: "Noch nicht übernommen." |
+| "Übernehmen" | `commitImport` | "‹written› Buchungen übernommen. · Rückgängig" |
+| "Rückgängig" | `undoImport` (:199) + finance's undo | removes new rows, restores joined bookings, `invoice.settleRequested { undo: true }` per settled invoice, `unsettleIncome` (01) for a case-3 settle, removes the file's hash; records `finance.lastImportUndo`. The remembered account stays (harmless: it only preselects) |
+| app closed with a held file | dropped | while open but navigated away: "Noch nicht übernommen." |
 
-**Nothing is written before "Übernehmen"** – also the remembered account is written only then.
+**Nothing is written before "Übernehmen"** – also the remembered account and the hash are written only then.
 
 ## Matching (CONCEPT-INTAKE §2) – first that fits wins
 
-Example data invented; own bookings on Girokonto.
+Example data invented; bookings on Girokonto.
 
 | # | Rule | Example bank row → stored | Result |
 | --- | --- | --- | --- |
-| 1 | same `bankRef` on the same account | OFX `FITID 20261112-0042` −12,90; stored booking with `bankRef 20261112-0042` | skipped "kannte ich schon" |
-| 2 | today's key (date, amount, payee, purpose[0..40] + `#n`) | CSV 2026-11-03 −12,99 "STREAMLY" "Abo 11/26"; stored with the same four | skipped |
-| 3 | waiting main income: kind income, a payee word of the series in the bank text, date within ±5 days of the due date | CAMT +2.398,50 on 11-30 "ARBEITGEBER BEISPIEL GMBH LOHN 11/26"; series "Arbeitgeber Beispiel" due 12-01 | joined: occurrence `rep-<root>-2026-12-01` booked with 2.398,50 on 11-30 + `bankRef`; > 10 % off (e.g. 1.900,00) → the preview asks "Ist das das Gehalt vom 1. Dez.?" |
-| 4 | typed/accepted: same amount, same account, date ±3 days, the own payee (if any) contained in the bank text; several: nearest date, then without `bankRef`; each own booking joins once | own 12,90 "Bäckerei" 11-12; bank 11-13 −12,90 "BÄCKEREI BEISPIEL KARTE 1234" | joined: own id, category, note kept; takes date 11-13, payee text, `bankRef` |
-| 5 | subscription charge (CONCEPT §1.2 predicate) | bank 11-20 −29,90 "FITWERK STUDIO"; subscription Fitwerk 29,90 on the 20th | new booking, `sourceRef subscription:<id>` |
-| 6 | open invoice: amount = rest, payee or invoice reference in the text, date ±3 days of the due date | bank 11-16 −86,40 "STADTWERKE MUSTERSTADT" "RE-2026-0815"; invoice rest 86,40 due 11-17 | new booking `sourceRef invoice:<id>`; preview "Als bezahlt markieren" ticked |
-| 7 | none | bank 11-14 −23,40 "TANKSTELLE SÜD" | new; category rule → last → keyword (`importer.ts:111`) |
+| 1 | same `bankRef` on the same account, live **or deleted** | OFX `FITID 20261112-0042` −12,90; booking with that `bankRef` | live → skipped "kannte ich schon"; deleted by `finance.lastImportUndo` → not there (re-import restores it); deleted otherwise → skipped, counted "hattest du gelöscht", unticked in "Ansehen" |
+| 2 | today's key (date, amount, payee, purpose[0..40] + `#n`), **every row** | CSV 2026-11-03 −12,99 "STREAMLY" "Abo 11/26"; old booking from before 4a with the same four | skipped |
+| 3 | waiting main income (series payee word in the text, date ±5 days of the due date; amount may differ) | CAMT +2.398,50 on 11-30 "ARBEITGEBER BEISPIEL GMBH LOHN 11/26"; due 12-01, not settled | `settleIncome` (01): `rep-<root>-2026-12-01`, 2.398,50 on 11-30, `bankRef`; > 10 % off (1.900,00) → the preview asks "Ist das das Gehalt vom 1. Dez.?" |
+| 4 | planned booking without `bankRef`: `rep-…` (also settled by "Ist da"), `sub-…`, `inv-…` of the same series / subscription / invoice (payee word contained), date ±5 days of its due date; incomes: amount may differ, expenses: equal | (a) +2.398,50 on 11-30 vs `rep-<salary>-2026-12-01` 2.400,00 settled by "Ist da"; (b) −780,00 on 11-02 "HAUSVERWALTUNG BEISPIEL MIETE" vs self-booked `rep-<rent>-2026-11-01` 780,00; (c) −12,99 on 11-16 "STREAMLY EXAMPLE" vs `sub-<Streamly>-2026-11-15` | joined: takes the bank's amount (a: 2.398,50), date and `bankRef` |
+| 5 | own booking: same amount, same account, date ±3 days, own payee (if any) in the text; nearest date, then without `bankRef`; each joins once | own 12,90 "Bäckerei" 11-12; bank 11-13 −12,90 "BÄCKEREI BEISPIEL KARTE 1234" | joined: own id, category, note kept; takes date, payee text, `bankRef` |
+| 6 | subscription charge (CONCEPT §1.2) | −29,90 on 11-20 "FITWERK STUDIO"; Fitwerk 29,90 on the 20th, nothing booked | new, `sourceRef subscription:<id>` |
+| 7 | open invoice, "paid by a booking" (CONCEPT §1.2) | −86,40 on 11-16 "STADTWERKE MUSTERSTADT" "RE-2026-0815"; rest 86,40, deadline 11-17 | new, `sourceRef invoice:<id>`; "Als bezahlt markieren" ticked → `invoice.settleRequested` |
+| 8 | none | −23,40 on 11-14 "TANKSTELLE SÜD" | new; category rule → last → keyword (`importer.ts:111`) |
 
-## Id derivation
-
-| Case | Id |
-| --- | --- |
-| row with `bankRef` | `bk-` + base64url(HMAC-SHA-256(`importIdKey`, accountId + "\u0000" + bankRef)), first 22 chars; the key is created on the first import if absent (not derived from the sync key) |
-| row without `bankRef` | `imp-<batch>-<n>` |
-| join (case 4) | the own booking's id |
-| income join (case 3) | `rep-<root>-<due>` (converges with "Ist da" on another device) |
-
-No reference appears in an id; `bankRef` is a value (end-to-end encrypted in sync). **Correctness never depends on ids converging:** case 1 compares `bankRef` by value. Converging ids only let two devices that imported the same file before syncing merge by LWW. Two devices creating a key before the first sync: LWW keeps one; rows made with the other key are still caught by case 1.
+**Known limit:** the same file imported on two devices before they sync is booked twice, as today (ids are random; never-twice rests on values).
 
 ## Layout
 
-Line: `ListSurface` (`--radius-lg`, `--space-1 --space-2`), `ItemRow` min 2.75 rem, icon 20 px module hue, title 500, meta `--text-sm` muted; actions right on desktop, under the text on the phone (indented 20 px + `--space-3`). Several lines: a stack with `--space-2`.
+Line: `ListSurface` (`--radius-lg`, `--space-1 --space-2`), `ItemRow` min 2.75 rem, icon 20 px module hue, title 500, meta `--text-sm` muted; actions right on desktop, under the text on the phone (indented 20 px + `--space-3`); wrapped `sm` buttons with a row gap ≥ `--space-3`. Several lines: a stack with `--space-2`.
 
 ## Interactions
 
-Drop only on desktop; "Übernehmen" is the line's one primary; Enter on a focused line button activates it; after "Übernehmen" focus moves to "Rückgängig"; the result line stays until the next import or dismissal; `role="status"` on the result.
+Drop on the page (desktop); "Übernehmen" is the line's one primary; after "Übernehmen" focus moves to "Rückgängig"; the result text goes into a live region that exists before (not `role="status"` on the inserted row); "·" separators `aria-hidden`; hidden values mask amounts in the line and its toasts.
 
 ## Data
 
-Finance v6 (`bankRef`); setting `importIdKey` (synced); `_meta` `finance.bankAccounts`, `finance.importHashes`; no index; old rows keep the old key.
+No schema change (`bankRef` from 1); `_meta` `finance.bankAccounts`, `finance.importHashes`, `finance.lastImportUndo`; no index; old rows keep today's key and gain no `bankRef`.
 
 ## Edge cases
 
-Two equal coffees (3,20 on 11-10 and 11-12, one own booking on 11-10) → only the 11-10 row joins · a file with 2 001 rows → truncated note (`MAX_BANK_ROWS` :30) · XML with a DTD → refused · a row whose account currency differs → skipped and named · the same file on two synced devices → same `bk-` ids; before the first sync with two keys → different ids, the later import skips by case 1 · a joined own booking edited before "Übernehmen" → the update counts as conflict (existing rule in `commitImport`).
+Two equal coffees (3,20 on 11-10 and 11-12, one own booking on 11-10) → only the 11-10 row joins · a CSV re-imported after a join changed the note → case 1 by `key:` · 2 001 rows → refused · XML with a DTD → refused · a joined booking edited before "Übernehmen" → conflict (existing rule).
 
 ## Tests
 
 | Test | Rows |
 | --- | --- |
-| `intake/__tests__/match.test.ts` | each row of the table above; two coffees; salary 1.900,00 → `askIncome`; a booking with `bankRef` loses to one without (case 4 tie) |
-| `bankId.test.ts` | same input + key → same id on two "devices"; different account → different id; no `bankRef` in the id; key absent → created once and stored; two keys → the second device's rows still skipped by case 1 |
-| `settle.test.ts` | ticked "Als bezahlt markieren" → one `invoice.settleRequested`; invoices emits `invoice.paid` with `bookedBy` → finance books nothing; exactly one booking for the invoice |
-| `plan.test.ts` | `preselected: true` update row starts ticked; an update without it stays unticked |
-| `core/io/bank.test.ts`, `ofx.test.ts` | CAMT refs read; `NOTPROVIDED` ignored; DTD refused |
-| `checkFile.test.ts` | `.pdf` refused; 5 MB + 1 byte refused; `.CSV` ok |
-| `bankImport.test.ts` (extend) | the same file twice → second run 0 new; joins undone by `undoImport` |
-| e2e `web/e2e/finance-import.spec.ts` | drop a CSV with 6 rows (2 already typed) → line "4 neue · 2 … zusammengeführt" → "Übernehmen" → 6 bookings, no duplicates → "Rückgängig" restores |
-| `geld-im-blick.spec.ts` path D | `IST` taps 2, `duplicates` 2, `doubled` 0 |
+| `intake/__tests__/match.test.ts` | each table row incl. 4a–c; two coffees; salary 1.900,00 → `askIncome`; case 5 tie; rent 779,00 vs 780,00 → no join (expense must be equal) |
+| `bankRef.test.ts` | reference wins; without one `key:` is stable for the same row and differs for `#2` |
+| `tombstone.test.ts` | undo then re-import → the rows come back; delete one then re-import → skipped, counted, unticked, ticking restores; a tombstone synced from another device → skipped like a deleted one |
+| `undo.test.ts` | undo reopens the settled invoice (`undo: true`, other bookings untouched); undo of a case-3 import → back to waiting (`unsettleIncome`); the same file can be read again; the remembered account stays |
+| `settle.test.ts` | ticked → one `invoice.settleRequested`; `invoice.paid` with `bookedBy` → finance books nothing |
+| `plan.test.ts`, `batches.test.ts` | `preselected` join starts ticked, other updates unticked; `commitImport` counts exactly what it wrote |
+| `core/io/bank.test.ts`, `ofx.test.ts` | CAMT refs; `NOTPROVIDED` ignored; DTD refused |
+| `checkFile.test.ts` | `.pdf` → unknown; 5 MB + 1 byte → tooLarge; 2 001 rows → tooMany |
+| e2e `web/e2e/finance-import.spec.ts` | desktop: drop a CSV with 6 rows (2 typed) → "4 neue · 2 … zusammengeführt" → "Übernehmen" → 6 bookings → "Rückgängig" restores; phone: "Datei einlesen" → file → "Übernehmen" |
+| `geld-im-blick.spec.ts` path D | `IST` desktop 2 (drop + "Übernehmen"), phone 3 ("Datei einlesen", the file, "Übernehmen"; 2 only with 4b's share – a hand test); the remembered account seeded; `duplicates` 2, `doubled` 0 |
 
 Green: `core/importer/*.test.ts`, `privacy.test.ts` unchanged.
 

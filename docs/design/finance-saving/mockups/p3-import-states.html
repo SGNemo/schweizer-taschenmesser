@@ -9,9 +9,13 @@ var wide = window.innerWidth >= 900, F = P3.folderRows();
 var col = function (h) { return '<div class="pageCol" data-hue="teal" style="gap:var(--space-3)">' + h + '</div>'; };
 document.getElementById('gal').innerHTML = '<h1>Datei einlesen – Zustände</h1>' +
   s('konto', '1 · erstes Mal: auf welches Konto?', col(P3.bookings(P3.importLine('konto')))) +
+  s('konto4', '1b · erstes Mal, vier Konten', col(P3.importLine('konto4'))) +
   s('normal', '2 · erkannt', col(P3.importLine('normal'))) +
+  s('geloescht', '2b · erkannt, eine hattest du gelöscht', col(P3.importLine('geloescht'))) +
   s('gehalt', '3 · Gehalt gefunden (Zeile der Vorschau)', col(P3.importLine('gehalt'))) +
   s('fremd', '4 · unbekannte Datei', col(P3.importLine('fremd'))) +
+  s('gross', '4b · zu groß', col(P3.importLine('gross'))) +
+  s('zeilen', '4c · zu viele Zeilen', col(P3.importLine('zeilen'))) +
   s('doppelt', '5 · dieselbe Datei noch einmal', col(P3.importLine('doppelt'))) +
   s('fertig', '6 · übernommen, mit Rückgängig', col(P3.importLine('fertig'))) +
   s('preview', '7 · Ansehen', P3.previewDialog()) +

@@ -1,6 +1,6 @@
 # Handoff – common to every package
 
-Read first: [CONCEPT](../CONCEPT.md), [CONCEPT-INTAKE](../CONCEPT-INTAKE.md), [PACKAGES](../PACKAGES.md) (prompt, "Common", "As built"), [COPY](../COPY.md), [A11Y](../A11Y.md). Words come from COPY by section (§1 number and states · §2 card and sheet · §3 recording · §4 "Geht das?" · §5 Bedenkzeit · §6 Sparen · §7 file import · §8 payment notifications · §9 finance page · §10 settings), German in `web/src/strings.ts`, English in `web/src/i18n/locales/en/`, same keys; each package appends to its own module block. The mockups are the specification: `docs/design/finance-saving/mockups/` (`p2-*` stop pages, `p3-*` remaining states), pictures with `PR=1 node docs/design/finance-saving/mockups/render.mjs` → `web/.screens/finance-saving/`. **Port, do not redesign.**
+Read first: [CONCEPT](../CONCEPT.md), [CONCEPT-INTAKE](../CONCEPT-INTAKE.md), [PACKAGES](../PACKAGES.md) (prompt, "Common", "As built"), [COPY](../COPY.md), [A11Y](../A11Y.md). Words come from COPY by section (§1 number and states · §2 card and sheet · §3 recording · §4 "Geht das?" · §5 Bedenkzeit · §6 Sparen · §7 file import · §8 payment notifications · §9 finance page · §10 settings), German in `web/src/strings.ts`, English in `web/src/i18n/locales/en/`, same keys; each package appends to its own module block. The mockups are the specification: `docs/design/finance-saving/mockups/` (`p2-*` stop pages, `p3-*` remaining states), pictures with `PR=1 node docs/design/finance-saving/mockups/render.mjs` → `web/.screens/finance-saving/`. **Port, do not redesign.** **A11Y's "Open findings in the mockups" override the mockups** – each finding has a row in the hand-off it belongs to.
 
 ## One formula
 
@@ -42,26 +42,27 @@ headAction?: LazyComponent;   // finance:free, finance:balance: the eye button (
 'transfer.requested': { /** the deposit id; both halves derive from it */ id: string;
   fromAccountId: string; toAccountId: string; amountMinor: number; /** 'YYYY-MM-DD' */ date: string; note?: string;
   /** true: remove the two bookings of this id (deposit undone) */ undo?: boolean };
-'invoice.settleRequested': { invoiceId: string; /** 'YYYY-MM-DD' */ date: string; bookingId: string };
+'invoice.settleRequested': { invoiceId: string; /** 'YYYY-MM-DD' */ date: string; bookingId: string;
+  /** true: reopen it (import undone), other bookings untouched */ undo?: boolean };
 'invoice.paid': { /* today's fields + */ bookedBy?: string };   // set: a booking already pays it
 
 // web/src/modules/finance/public.ts:
 export async function freeToSpend(today?: string): Promise<FreeResult>;   // the free.ts result, main currency
 export async function listAccounts(): Promise<{ id: string; name: string; counts: boolean }[]>;   // all accounts, main currency
 export async function lastArrivedIncome(): Promise<{ id: string; date: string } | null>;          // main income's last settled occurrence
-export async function periodRest(): Promise<number>;   // cents the period before that income ended with, never below 0
+export async function periodRest(): Promise<number>;   // max(0, Noch frei) just before the main income was settled; computed by free.ts at the settle, stored device-local (_meta `finance.periodRest`)
 ```
 
 | Contract | Provider | Consumer | Collector |
 | --- | --- | --- | --- |
 | `reserves` | budgets (`modules/budgets/reserves.ts`; package 1 returns `[]`, package 3 the goals) | finance `useFree()` | `collectReserves()` in `core/modules/contributions.ts`, pattern `collectPlannable` (:80): per-module try/catch, add `'reserves' \| 'moneyRows'` to `preload` (:26) |
-| `moneyRows` | budgets (`modules/budgets/moneyRows.ts`, from `loadBudgetRows` `data.ts:89` and `goalProgress` `compute.ts:99`) | finance card, finance page (6) | `useMoneyRows()` (live, `useSharedLiveQuery`) |
+| `moneyRows` | budgets (`modules/budgets/moneyRows.ts`, from `loadBudgetRows` `data.ts:89` and `goalProgress` `compute.ts:99`) | finance card, finance page (6) | `useMoneyRows()` in `core/modules/contributions.ts` (live, `useSharedLiveQuery`) |
 | `bookmark.requested` | finance "Geht das?" (2) | bookmarks `services.ts` `addRequested` (:8) | bus |
 | `transfer.requested` | budgets deposit (3) | finance `services.ts` `start()` (:194) | bus |
-| `invoice.settleRequested` | finance import (4a) | invoices: marks paid, emits `invoice.paid` with `bookedBy` | bus |
+| `invoice.settleRequested` | finance import (4a; `undo` on import undo) | invoices: marks paid and emits `invoice.paid` with `bookedBy`, or reopens | bus |
 | `freeToSpend`, `listAccounts`, `lastArrivedIncome`, `periodRest` | finance | budgets | import |
 
-**No circle:** a provider may read `finance/public.ts` spending exports (`expensesByCategory`, `plannedExpensesByCategory`, `listAccounts`, `lastArrivedIncome`, `periodRest`) but never `freeToSpend()`. Test: `modules/budgets/__tests__/noCircle.test.ts` reads the source of `reserves.ts` and `moneyRows.ts` and fails on `freeToSpend`.
+**No circle (CONCEPT §9, exactly):** Budgets' code may read `lastArrivedIncome()` and `periodRest()` (a stored value) besides the spending exports (`expensesByCategory`, `plannedExpensesByCategory`, `listAccounts`); the two providers never read anything that calls them back, i.e. never `freeToSpend()`. Test: `modules/budgets/__tests__/noCircle.test.ts` reads the source of `reserves.ts` and `moneyRows.ts` and fails on `freeToSpend`.
 
 ## Data rules
 
@@ -70,7 +71,7 @@ export async function periodRest(): Promise<number>;   // cents the period befor
 | Money | integer cents, `core/money.ts` (`sumMinor`, `formatMoney`, `parseMoney`); main currency only (`currenciesOf(...)[0]`, `logic.ts:291`) |
 | Writes | only `createRepo` repos (`finance/repo.ts`, `budgets/repo.ts`, `bookmarks/repo.ts`); no non-Dexie await inside a transaction |
 | New optional field | field in `schema.ts` (`.meta({ internal: true })` when it is not for the user/AI/data API) → `manifest.version` +1 → no-op entry in `migrations.ts` with a comment (pattern finance `migrations.ts:4`) → `seed` unchanged unless the seed uses the field |
-| Versions now | finance 4 → 5 (package 1 `counts`) → 6 (4a `bankRef`); budgets 4 → 5 (3 `accountId`); bookmarks 4 → 5 (2). Two packages in parallel: the later one rebases its number on merge |
+| Versions now | finance 4 → 5 in package 1 (`counts` **and** `bankRef`, one no-op migration); budgets 4 → 5 (3); bookmarks 4 → 5 (2). No two packages bump the same module |
 | Indexes | none change in 1–4 and 6; no `db:bump` |
 | Device-local | `_meta` through `core/db/metaKv.ts` (`getMeta`/`setMeta`, key `<module>.<name>`): never synced, never in a backup, not in diagnostics (`core/diagnostics/export.ts:112` reads only `moduleVersion.*`) |
 | Dates | `YYYY-MM-DD` local; week start from `core/settings/core.ts:11` (`weekStart` `mon` \| `sun`) |
@@ -94,7 +95,7 @@ export async function periodRest(): Promise<number>;   // cents the period befor
 | `.hair` | 1 px `--border` | |
 | `.dialog`, `.stage`, `.handle` | `Dialog` (`ui/Dialog.tsx:60`), phone = sheet | "Geht das?" uses the smallest size, `default` 34 rem (:20) |
 | `.surface`, `.irow`, `.ghead` | `ListSurface`, `ItemRow` (`Patterns.tsx:296`), `GroupedList` head | |
-| `.done` | new local class in the card's CSS Module; `role="status"` | |
+| `.done` | new local class in the card's CSS Module; its text goes into a live region that exists before the text changes (one message per entry) – not `role="status"` on the inserted row (A11Y open finding 1) | |
 | spacing `--space-1…6`, `--radius-*`, `--card-pad` (1.5 rem, phone 1 rem) | `ui/tokens.css` | no hex anywhere |
 
 ## "Werte ausblenden"
@@ -105,7 +106,9 @@ export async function periodRest(): Promise<number>;   // cents the period befor
 | Amounts | each amount block in `SensitiveValue` (`note` for a context line without amounts) |
 | Bars | with hidden values `Progress` gets `value={0}` and no `aria-valuetext` with a number; "fast aufgebraucht" / "darüber" not rendered (CONCEPT §8) |
 | Typing | the capture field works; the confirmation shows the masked amount; the kept draft is masked |
-| Test | every package: one render test per surface with hidden values asserts no `€` digit in `textContent` and empty bar fills |
+| Toasts | every toast with an amount masks it ("Gehalt gebucht · …", deposit confirmations, "… gebucht" from a suggestion) |
+| Words | a masked amount inside a sentence reads "Betrag ausgeblendet" to screen readers, never nothing (A11Y open finding 3) |
+| Test | every package: one render test per surface **and toast** with hidden values asserts no `€` digit in `textContent` and empty bar fills |
 
 ## Every package proves
 
@@ -119,6 +122,18 @@ export async function periodRest(): Promise<number>;   // cents the period befor
 | 6 | Pictures beside the mockup states the hand-off names: 1920 and 412, light and dark, invented data, PR text only (never in the repo) |
 | 7 | FOCUS checklist ([FOCUS-GUIDELINES](../../FOCUS-GUIDELINES.md) 1–9) answered in the PR; item 9 names what went |
 | 8 | Change note in `.changes/` (de + en); "As built" paragraph in [PACKAGES](../PACKAGES.md) |
+
+## Shared UI rules
+
+| Rule | Where it bites |
+| --- | --- |
+| At most **one primary button per surface** | card: "Erfassen"; card notices (proposal, rest) and suggestion rows ("Buchen") are secondary/ghost |
+| Account choices | up to two accounts as buttons, more as a radio list ("Wo liegt das Geld?" always adds "Woanders"; "Auf welches Konto?") |
+| Live regions | a status region exists in the DOM before its text changes; text present on load (waiting sentence, proposal line) is plain text, not live |
+| Bars | in card rows `aria-hidden`; on goal cards `Progress outline` with `valueText` (A11Y open finding 4) |
+| Wrapped `sm` controls | row gap ≥ `--space-3` (A11Y open finding 5) |
+| Repeated names | "Mehr", "Buchen", "Verwerfen" carry the item's name in their accessible name (A11Y open finding 8) |
+| Symbols | "→", "·", a hand-set "−" are `aria-hidden` with a word for screen readers (A11Y open finding 10) |
 
 ## Breakpoints
 

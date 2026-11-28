@@ -19,17 +19,17 @@ New right – merged by the maintainer
 
 | File | Change |
 | --- | --- |
-| `plugins/share-intent/android/…/ShareIntentPlugin.kt` | `remember()` (:42): for `SEND`/`VIEW` with a stream URI: size from `OpenableColumns.SIZE` first (> 5 MB → drop, keep only the refusal flag), name from `DISPLAY_NAME`; extension must be `.csv/.xml/.ofx/.qif` (also for `octet-stream`), else drop; copy (counting bytes, abort at 5 MB) to `filesDir/intake/<random>`; `takePendingFile`, `releaseFile` (deletes; only paths inside `filesDir/intake/`) |
+| `plugins/share-intent/android/…/ShareIntentPlugin.kt` | `remember()` (:42): for `SEND`/`VIEW` only a `content://` stream URI whose authority is not Nemo's own (`file://` and own-authority URIs dropped); size from `OpenableColumns.SIZE` first (> 5 MB → drop, keep only the refusal flag), name from `DISPLAY_NAME`; extension must be `.csv/.xml/.ofx/.qif` (also for `octet-stream`), else drop; copy (counting bytes, abort at 5 MB) to `filesDir/intake/<random>`; `takePendingFile`, `releaseFile` (deletes; only paths inside `filesDir/intake/`) |
 | `plugins/share-intent/src/{commands,mobile,desktop}.rs`, `permissions/` | the two commands |
 | `core/platform/tauri/share.ts` | binds them; `core/platform/web.ts` leaves them out |
 | `quickCapture/nativeShare.ts` | a share that brought a file navigates to `/finance?tab=transactions` (no text capture) |
-| `web/src/sw.ts` | `POST /share`: `file` part → checked (extension, size) → kept in the worker's memory under a random token → `303` to `/finance?tab=transactions&intake=<token>`; text parts → `303` to today's `GET /share?title&text&url` |
+| `web/src/sw.ts` | `POST /share`: `file` part → checked (extension, size) → kept in the worker's memory under a random token → `303` to `/finance?tab=transactions&intake=<token>`; the page fetches it once with `GET /share-file/<token>`, which the worker serves and then forgets (a second GET → 404); text parts → `303` to today's `GET /share?title&text&url` |
 | `modules/finance/intake/lineStore.ts` | sources `drop`, `pick`, `share`, `pwa`, `folder`; `share`: `releaseFile` after "Übernehmen", dismissal or "Rückgängig"-window end |
-| `src-tauri/crates/bank-folder/` **new** (no Tauri, testable on Linux; add to the `-p` lists in `.github/workflows/ci.yml`) | `check_folder(path, known) -> Result<(), Refusal>`; `list_new(dir, seen)`; `read_child(dir, name)` (no separator, no `..`, a regular file directly inside, ≤ 5 MB, fitting extension) |
+| `src-tauri/crates/bank-folder/` **new** (no Tauri, testable on Linux; add to the `-p` lists in `.github/workflows/ci.yml`) | `check_folder(path, known) -> Result<(), Refusal>` (refuses home, Downloads, Desktop, Documents, drive roots, the app's own data/config/cache folders, > 200 entries); `list_new(dir, seen)`; `read_child(dir, name)` (no separator, no `..`, a regular file directly inside, ≤ 5 MB, fitting extension) |
 | `src-tauri/src/bank_folder.rs` **new** | commands; the chosen folder in the app config dir, never sent in by the webview |
 | `modules/finance/settings` UI | "Ordner wählen" row (desktop only, off = no folder) per COPY §10 |
-| `modules/finance/intake/folderWatch.ts` **new** | while the app runs: `listNew()` on start, on window focus and every 60 s; each new file → a line (4a); seen names device-local `_meta` `finance.folderSeen` |
-| docs | [DATA-FLOWS](../../../legal/DATA-FLOWS.md) rows "nur lokal" with the in-app text (share, folder); `docs/security/` threat-model section; [MANUAL-TESTS](../../../MANUAL-TESTS.md) (real phone, real PC; one case: a PWA-shared file the service worker lost shows no line – sharing again is the way) |
+| `modules/finance/intake/folderWatch.ts` **new** | while the app runs: `listNew()` on start, on window focus and every 60 s; each new file → a line (4a); seen files keyed by name + size + modified time, device-local `_meta` `finance.folderSeen` (a file rewritten in place counts as new) |
+| docs | [DATA-FLOWS](../../../legal/DATA-FLOWS.md) rows "nur lokal" with the in-app text (share, folder); `docs/security/` threat-model section; [MANUAL-TESTS](../../../MANUAL-TESTS.md) (real phone, real PC; path D by share = 2 grips, share + "Übernehmen"; one case: a PWA-shared file the service worker lost shows no line – sharing again is the way) |
 
 ## Behaviour
 
@@ -44,6 +44,8 @@ New right – merged by the maintainer
 | files already there when chosen | not read: `choose()` records them all in `seen` |
 | app closed with a held share | the copy is deleted on next start; nothing written |
 
+Desktop drop: if 4a found that the HTML5 drop needs an fs capability (see 04a), it moves here and the capability diff above gains that one entry.
+
 ## Rules – checklist with proof
 
 | Rule | Proof |
@@ -51,9 +53,11 @@ New right – merged by the maintainer
 | Nothing is written before "Übernehmen", for every way in | e2e `finance-import-ways.spec.ts`: a PWA-shared file and a fake folder file → no `finance_transaction` row until "Übernehmen" |
 | Check before reading: extension, ≤ 5 MB, ≤ 2 000 rows | Kotlin unit test (size header 6 MB → no copy; `.pdf` as octet-stream → dropped); SW test; Rust test `read_child` |
 | No network; no new destination | the plugin and the crate have no network code (source test: no `java.net`, `okhttp`, `reqwest`, `std::net`) |
-| Folder: refused for home, Downloads, Desktop, Documents, > 200 entries | Rust test `check_folder` with `known = { home, download, desktop, document }` and a temp dir of 201 files |
+| Folder: refused for home, Downloads, Desktop, Documents, drive roots, the app's own folders, > 200 entries | Rust test `check_folder` with `known = { home, download, desktop, document, app_data, app_config, app_cache }`, `/` and `C:\`, and a temp dir of 201 files |
 | Scope = that one folder, read-only, never move/delete | Rust test: `read_child("../x")`, `"a/b"`, a symlink → refused; the crate has no `remove`/`rename` (source test) |
-| Only new files with a fitting extension | `list_new` test with `seen` and a `.pdf` |
+| Only new files with a fitting extension | `list_new` test with `seen` (name + size + mtime: same name, other size → new) and a `.pdf` |
+| Only foreign `content://` URIs | Kotlin tests: `file:///sdcard/x.csv` → dropped; `content://io.github.sgnemo.taschenmesser…/x.csv` → dropped; a foreign provider → copied |
+| PWA hand-over is one-shot | SW test: `GET /share-file/<token>` twice → second 404 |
 | Watch only while the app runs, off by default | unit test of `folderWatch` (no timer without a folder); settings default |
 | Folder path never comes from the webview | `tests/commands.rs`: commands take no path argument |
 | Shared copy lives only in the private folder and is deleted | Kotlin test `releaseFile` refuses paths outside `filesDir/intake/`; hand test |
@@ -71,7 +75,7 @@ Settings row as `SettingRow`; refusal text `--text-sm` under it; the line exactl
 
 ## Data
 
-No schema change; `_meta` `finance.folderSeen`; Rust config file for the folder; no index.
+No schema change; `_meta` `finance.folderSeen` (name + size + mtime); Rust config file for the folder; no index.
 
 ## Edge cases
 
@@ -79,7 +83,7 @@ The PWA's text share must keep working after the switch to POST (test: shared li
 
 ## Tests
 
-The checklist above, plus: `share.test.ts` (fake plugin), `nativeShare.test.tsx` (file → navigation), Rust `cargo test -p taschenmesser-bank-folder`, `cargo clippy`. Green: all 4a tests, `privacy.test.ts`, `androidManifest.test.ts`.
+The checklist above, plus: `share.test.ts` (fake plugin), `nativeShare.test.tsx` (file → navigation), Rust `cargo test -p taschenmesser-bank-folder`, `cargo clippy`. Green: all 4a tests, `privacy.test.ts`, `web/scripts/lib/androidManifest.test.ts`, `web/scripts/lib/apkManifest.test.ts`.
 
 ## Not in this package
 

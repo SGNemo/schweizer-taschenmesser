@@ -1,6 +1,6 @@
 # Finance and saving – what is shown at the stop (phase 2)
 
-> The record of the stop. After the maintainer's answer the concept files hold ([README](README.md)); where they differ from this page, they win.
+> The record of the stop. Decided differently afterwards: imported bookings keep ordinary ids (no keyed hash), only the main income stops booking itself. After the maintainer's answer the concept files hold ([README](README.md)); where they differ from this page, they win.
 
 Pictures: PR text. Rebuild: `PR=1 node docs/design/finance-saving/mockups/render.mjs` (writes to `web/.screens/finance-saving/`, never into the repo). Sample data is invented; today is Thursday 2026-11-12, the salary comes on the 1st.
 

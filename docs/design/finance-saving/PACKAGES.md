@@ -11,11 +11,21 @@ Concept: [CONCEPT](CONCEPT.md), [CONCEPT-INTAKE](CONCEPT-INTAKE.md). Words: [COP
 | 3 | Savings goals: where the money lies, proposal, the rest | `feat/budgets-saving` | 1 | review loop | – |
 | 4a | File import: the line, matching, PayPal, drop | `feat/finance-import-line` | 1 | council | – |
 | 4b | Ways in: Android file share, PWA share target, watched folder | `feat/finance-import-ways` | 4a | council | **mergt Sven selbst** (new Android entry point, new desktop capability) |
-| 5 | Payment notifications (Android) | `feat/finance-payment-notes` | 4a | council | **mergt Sven selbst** (new Android right) |
+| 5 | Payment notifications (Android) | `feat/finance-payment-notes` | 4b | council | **mergt Sven selbst** (new Android right) |
 | 6 | Finance page reordered | `feat/finance-page-order` | 2, 4a | review loop | – |
 | M | Measure again, close the round | `docs/finance-saving-close` | all built | – | – |
 
-**Side by side:** 1 runs alone (it touches the manifest contract, a hotspot, and adds every contract the others use: both contributions, both event shapes, the public exports). After 1 is merged, **2, 3 and 4a may run in parallel** (finance sheet + Merkliste · Budgets · importer; no shared file but `strings.ts`, where each appends in its own module block). **4b and 5 may run in parallel** after 4a (different plugins; both touch `core/platform/types.ts` – a hotspot: the second to open its draft PR waits for the first to merge). 6 comes after 2 and 4a because it places their entries on the page. M last.
+**Side by side:** 1 runs alone and carries every shared one-time edit: all finance settings keys the later packages read, the finance version bump for `counts` **and** `bankRef` with one no-op migration, the quick-add link "Geht das?" (hidden behind package 2's flag), all events (`bookmark.requested` fields, `transfer.requested` with `undo`, `invoice.settleRequested` with `undo`, `invoice.paid.bookedBy`), all `finance/public.ts` exports, both contributions and the widget head-action slot.
+
+After 1, **2, 3 and 4a may run side by side**; files they still share, honestly:
+
+| Pair | Shared files |
+| --- | --- |
+| 2 · 3 | `strings.ts`, `i18n/locales/en/budgets.ts` (2's goal link reads nothing; 3 reads its params) |
+| 2 · 4a | `modules/finance/routes/FinancePage.tsx`, `modules/finance/services.ts`, `i18n/locales/en/finance.ts`, `strings.ts` |
+| 3 · 4a | `modules/finance/services.ts` (`transfer.requested` handler), `i18n/locales/en/finance.ts`, `strings.ts` |
+
+Merge order **2 → 4a → 3**; each later one merges `develop` once before its PR. **4b and 5 are not parallel** (shared `web/src-tauri/Cargo.toml` and lock, `src-tauri/src/lib.rs`, `web/scripts/lib/apkManifest.ts`, `core/platform/types.ts`): 4b first, then 5. 6 comes after 2 and 4a because it places their entries on the page. M last.
 
 Changed against the brief's proposal, with reason: package 4 is split into 4a and 4b so that everything with a new right sits in one small PR the maintainer merges himself, and the matching (which 5 and 6 need) is not held up by it.
 
@@ -50,19 +60,19 @@ Branch `feat/finance-free` von frischem `develop`. Braucht kein anderes Paket. K
 ## Pflicht
 1. `modules/finance/free.ts`: eine reine Funktion nach CONCEPT §1.1/§1.2 mit allen Zuständen aus §1.3; Tabellen-Test mit jeder Zeile aus §1.4 und den drei Rechenbeispielen aus PROPOSAL §1, auf den Cent.
 2. Eine Formel an einer Stelle: `forecast.ts`-Zahl „Frei bis Monatsende“ und `logic.ts` „Verfügbar“ entfallen bzw. rufen `free.ts`; die Einstellungen `includeOpenInvoices`/`includeSubscriptions` werden nicht mehr gelesen. `aiComputed` nimmt dasselbe Ergebnis, ohne neuen Namen.
-3. Wiederkehrende Einnahmen buchen sich nicht mehr von selbst; Zustand „wartet“ mit „Ist da“ · „Kommt noch“ (CONCEPT §1.3). Wiederkehrende Ausgaben unverändert.
-4. `account.counts?` mit Schalter „Zählt zum Ausgeben“ (Konten-Editor), Version + Migration.
+3. Nur das Hauptgehalt bucht sich nicht mehr von selbst; Zustand „wartet“ mit „Ist da“ · „Kommt noch“ (CONCEPT §1.3); die nächste Fälligkeit folgt dem Fälligkeitsdatum in der Id; beim Verbuchen berechnet und speichert `free.ts` den Periodenrest (`periodRest`, gerätelokal). Andere wiederkehrende Einnahmen und alle Ausgaben unverändert.
+4. `account.counts?` mit Schalter „Zählt zum Ausgeben“ (Konten-Editor) und `transaction.bankRef?` (intern, für 4a) – eine Version, eine leere Migration; alle Finanzen-Einstellungsschlüssel der Folgepakete.
 5. Widget `finance:free` (Karte „Geld“, Richtung A) in s/m/l mit allen Zuständen der Mockups `p2-card`, `p3-card-states`; `finance:month` wird darauf umgezogen; „Kontostand“ zweite Stelle, kleinere Zahl, ohne „Ausgabe +“ und ohne „davon … verfügbar“; „Ausgabe +“ der Budgets-Karte und „Noch je Tag“ im Kopf der Budgets-Seite entfallen.
 6. Erfassen in der Karte nach CONCEPT §3 (Parser der Schnellerfassung, Kategorie-Reihenfolge des Imports, Bestätigungszeile mit Chips, Entwurf gerätelokal).
 7. Blatt „So entsteht die Zahl“ (Mockup `p2-formula`).
-8. Verträge für alle: Beiträge `reserves` und `moneyRows` in `core/modules/types.ts` (Hotspot: erste Zeile des Draft-PR), Budgets liefert beide (reserviert vorerst 0, Zeilen für Budgets und Ziel); Ereignisse `bookmark.requested` (Link optional, Preis, Datum) und `transfer.requested` als Typen; `finance/public.ts`: `freeToSpend()`, `listCountingAccounts()`.
-9. „Werte ausblenden“ nach CONCEPT §8 (auch Balken).
+8. Verträge für alle, genau wie in handoff/00-common.md: `finance/public.ts` `freeToSpend()`, `listAccounts()`, `lastArrivedIncome()`, `periodRest()`; Ereignisse `invoice.settleRequested` (mit `undo`) + `invoice.paid.bookedBy`, `transfer.requested` mit `undo`, `bookmark.requested` mit optionalem Link, Preis, Datum; Beiträge `reserves` und `moneyRows` (mit `notices`) in `core/modules/types.ts` samt `useMoneyRows()` in `core/modules/contributions.ts` (Hotspot: erste Zeile des Draft-PR), Budgets liefert beide (reserviert vorerst 0); `WidgetDef.headAction`; Quick-Add-Link „Geht das?“ hinter dem Schalter von Paket 2.
+9. „Werte ausblenden“ nach CONCEPT §8 (auch Balken und Toasts).
 
 ## Nicht in diesem Paket
 „Geht das?“ (Knopf erscheint erst mit Paket 2) · Bedenkzeit · Sparziel-Konto, Vorschlag, Rest (3) · Import (4a/4b) · Benachrichtigungen (5) · Umbau der Finanzen-Seite über Kopfzahl und Konten-Schalter hinaus (6).
 
 ## Abnahme
-Formel als Tabelle grün · Cent-Rechnung ohne Gleitkomma · `privacy.test.ts`, `exclusion.test.ts` unverändert grün · e2e: Betrag tippen + Enter bucht, Zahl sinkt, „Rückgängig“ stellt her; „Ist da“ bucht einmal (idempotent über zwei Geräte-Ids) · Mess-Skript: Pfad A `IST` 2, Pfad B `IST` 0 (aus „Ausführlich“), `FREE_INCLUDES` neu · `check:stimulus` im Rahmen oder Treffer im PR benannt · Bilder aller Zustände neben den Mockups.
+Formel als Tabelle grün · Cent-Rechnung ohne Gleitkomma · `privacy.test.ts`, `exclusion.test.ts` unverändert grün · e2e: Betrag tippen + Enter bucht, Zahl sinkt, „Rückgängig“ stellt her; „Ist da“ bucht einmal (idempotent über zwei Geräte-Ids), „Rückgängig“ nimmt es samt Periodenrest zurück · Mess-Skript: Pfad A `IST` 2, Pfad B `IST` 0 (aus „Ausführlich“), `FREE_INCLUDES` neu · `check:stimulus` im Rahmen oder Treffer im PR benannt · Bilder aller Zustände neben den Mockups.
 ```
 
 ### Paket 2 – „Geht das?“ und Bedenkzeit (review loop)
@@ -70,13 +80,13 @@ Formel als Tabelle grün · Cent-Rechnung ohne Gleitkomma · `privacy.test.ts`, 
 ```
 # Finanzen und Sparen, Paket 2: vor dem Kauf fragen „Geht das?“ – ein Blatt zeigt, was danach frei bleibt – und Wünsche mit Bedenkzeit in der Merkliste. Hilfe zum Nachdenken, nie eine Sperre. Unbeaufsichtigt.
 
-Branch `feat/finance-check-wait` von frischem `develop`, nach Paket 1. Konzept: CONCEPT.md §4, §5, §8. Übergabe: handoff/00-common.md, handoff/02-check-wait.md. Wörter: COPY.md §4, §5 – wörtlich. A11Y.md §4, §5.
+Branch `feat/finance-check-wait` von frischem `develop`, nach Paket 1. Konzept: CONCEPT.md §4, §5, §8. Übergabe: handoff/00-common.md, handoff/02-check-wait.md. Wörter: COPY.md §4, §5, §10 – wörtlich. A11Y.md §4, §5.
 
 ## Pflicht
 1. Blatt/Dialog „Geht das?“ nach CONCEPT §4, rechnet nur über `free.ts`; Einstiege: Karte „Geld“, Befehlspalette, Link `/finance?check=<cent>&title=<text>`.
 2. Drei Antworten, Zeilen nie unter 0,00 €, Knöpfe immer in derselben Reihenfolge und Gewichtung; Zustand „wartet“.
 3. Merkliste: `priceCents?`, `thinkUntil?`, `letGoAt?` (Version + Migration), Gruppe „Bedenkzeit“, Zeile „Noch wichtig?“ mit drei Knöpfen, Zeile „Zuletzt nicht gekauft“; `bookmark.requested` ohne Link speichern (Titel + Art „Kaufen“).
-4. Knöpfe, deren Zielmodul aus ist, erscheinen nicht. Schalter nach CONCEPT §8; Erinnerung „Bedenkzeit vorbei“ als weiche Benachrichtigung über `collectDue`, Standard aus.
+4. Knöpfe, deren Zielmodul aus ist, erscheinen nicht. Schalter nach CONCEPT §8: die Gruppe „Hilfen vor dem Ausgeben“ in Einstellungen → Finanzen und die Verweiszeile in „Fokus & Aufmerksamkeit“ baut dieses Paket (handoff/02); Erinnerung „Bedenkzeit vorbei“ einmal je Eintrag als weiche Benachrichtigung über `collectDue` (Ruhezeiten, Stundenlimit, Sammelmeldung), Standard aus.
 
 ## Nicht in diesem Paket
 Sparziel anlegen aus dem Blatt über den Link hinaus (3) · die Finanzen-Seite (6) · jede Formeländerung.
@@ -90,19 +100,19 @@ Tabellen-Test der drei Antworten samt Grenzwerten (genau Tagesrate, genau Horizo
 ```
 # Finanzen und Sparen, Paket 3: Sparziele wissen, wo ihr Geld liegt; ein Vorschlag, wenn das Gehalt da ist; ruhiger Fortschritt. Unbeaufsichtigt.
 
-Branch `feat/budgets-saving` von frischem `develop`, nach Paket 1. Konzept: CONCEPT.md §6, §8. Übergabe: handoff/00-common.md, handoff/03-saving.md. Wörter: COPY.md §6 – wörtlich. A11Y.md §6.
+Branch `feat/budgets-saving` von frischem `develop`, nach Paket 1. Konzept: CONCEPT.md §6, §8. Übergabe: handoff/00-common.md, handoff/03-saving.md. Wörter: COPY.md §6, §10 – wörtlich. A11Y.md §6.
 
 ## Pflicht
 1. `goal.accountId?` (Version + Migration), „Liegt auf: …“ im Ziel-Editor und auf der Karte; einmalige Frage „Wo liegt das Geld?“ bei alten Zielen; `reserves` liefert jetzt den Betrag der Ziele auf zählenden Konten.
 2. „Etwas dazulegen“ mit „Auch als Umbuchung buchen“ über `transfer.requested` (Finanzen bucht idempotent).
-3. Vorschlag einmal je angekommenem Hauptgehalt (CONCEPT §6), in „Jetzt wichtig“ und als Zeile der Karte „Geld“; „Diesen Monat nicht“ fragt nie wieder für dieses Gehalt.
-4. „Der Rest“ (Standard aus), Fortschrittszeile mit Monat des Erreichens, „Aus dem Topf genommen“, „Geschafft.“ einmal.
+3. Vorschlag einmal je angekommenem Hauptgehalt und höchstens einmal je Kalendermonat (CONCEPT §6), als Zeile der Karte „Geld“ (über `notices`) und als schlichter Eintrag ohne Betrag in „Jetzt wichtig“; „Diesen Monat nicht“ fragt nie wieder für dieses Gehalt.
+4. „Der Rest“ (Standard aus; aus `periodRest()`, also auf dem Gerät, das das Gehalt verbucht hat), die zwei Schalter als Zeilen in der Gruppe von Paket 2, Fortschrittszeile mit Monat des Erreichens, „Aus dem Topf genommen“, „Geschafft.“ einmal.
 
 ## Nicht in diesem Paket
 Neue Diagramme · Budgets-Logik · die Formel selbst.
 
 ## Abnahme
-Tabellen-Test: Ziel auf zählendem Konto senkt „Noch frei“, auf Sparkonto nicht, ohne Konto nicht · Vorschlag erscheint genau einmal (Test über zwei Starts) · kein Schuld-Wording (COPY-Abgleich) · Bilder neben `p2-save`, `p3-save-states`.
+Tabellen-Test: Ziel auf zählendem Konto senkt „Noch frei“, auf Sparkonto nicht, ohne Konto nicht · Vorschlag erscheint genau einmal (Test über zwei Starts) und höchstens einmal im Kalendermonat (wöchentliches Hauptgehalt) · kein Schuld-Wording (COPY-Abgleich) · Bilder neben `p2-save`, `p3-save-states`.
 ```
 
 ### Paket 4a – Datei-Import: die Zeile, der Abgleich, PayPal (council)
@@ -113,18 +123,18 @@ Tabellen-Test: Ziel auf zählendem Konto senkt „Noch frei“, auf Sparkonto ni
 Branch `feat/finance-import-line` von frischem `develop`, nach Paket 1. Konzept: CONCEPT-INTAKE.md §1–§3, §5. Übergabe: handoff/00-common.md, handoff/04a-import.md. Wörter: COPY.md §7 – wörtlich. A11Y.md §7.
 
 ## Pflicht
-1. Der eine Weg aus CONCEPT-INTAKE §1 für „Datei einlesen“ und Ablegen auf der Finanzen-Seite; nichts wird vor „Übernehmen“ geschrieben; „Rückgängig“ nimmt den ganzen Import samt Zusammenführungen zurück.
-2. Abgleich nach §2, Fälle 1–7, in dieser Reihenfolge; `transaction.bankRef?` (Version + Migration, nicht in `aiSchema`); Id als Schlüssel-Hash wie beschrieben; alte Zeilen behalten den alten Schlüssel.
+1. Der eine Weg aus CONCEPT-INTAKE §1 für „Datei einlesen“ und Ablegen auf der Finanzen-Seite (nur HTML5-Ablegen, keine neue fs-Berechtigung; geht es am PC nicht ohne, wandert das Ablegen am PC nach 4b); nichts wird vor „Übernehmen“ geschrieben; „Rückgängig“ nimmt den ganzen Import zurück: neue Buchungen, Zusammenführungen, als bezahlt markierte Rechnungen, verbuchtes Gehalt, den Inhalts-Hash.
+2. Abgleich nach §2, Fälle 1–8, in dieser Reihenfolge; `bankRef` an jeder importierten oder zusammengeführten Buchung (Referenz der Bank, sonst `'key:'` + Hash des heutigen Schlüssels; Feld kommt aus Paket 1); gewöhnliche Zufalls-Ids; Fall 2 für jede Zeile; gelöschte Buchungen nach §2.
 3. Konto je Bank-Layout merken (gerätelokal), beim ersten Mal fragen.
 4. PayPal-CSV-Vorlage (Kopfzeile aus Svens Beispiel mit erfundenen Werten; ohne Beispiel: Paket ohne PayPal abschließen und im PR nennen).
-5. Prüfungen vor dem Lesen (Endung, Größe), XML ohne externe Entitäten; Sicherheits-Durchsicht der Bank-Importer (Abschnitt in docs/security/).
+5. Prüfungen vor dem Lesen (Endung, ≤ 5 MB, ≤ 2 000 Zeilen – sonst abgelehnt mit eigenem Satz, nie gekürzt), XML ohne externe Entitäten; Sicherheits-Durchsicht der Bank-Importer (Abschnitt in docs/security/).
 6. Neuer Bullet in docs/decisions/modules-money.md (löst „dedupe key unchanged“ vom 31.10. ab).
 
 ## Nicht in diesem Paket
 Teilen am Handy, Share-Target, beobachteter Ordner (4b) · Benachrichtigungen (5) · neue Banken über PayPal hinaus.
 
 ## Abnahme
-Tabellen-Test je Abgleich-Fall, dazu: zwei gleiche Kaffees in einer Woche werden nicht fälschlich zusammengeführt; Gehalt mit abweichendem Betrag wird erkannt; dieselbe Datei zweimal bucht nichts doppelt; zwei Geräte mit derselben Datei kommen auf dieselben Ids · Cent-Rechnung · `privacy.test.ts` unverändert · Mess-Skript: Pfad D `IST` 2 (Ablegen + „Übernehmen“), Dubletten 2 von 2 · Bilder neben `p2-intake`, `p3-import-states`.
+Tabellen-Test je Abgleich-Fall, dazu: zwei gleiche Kaffees in einer Woche werden nicht fälschlich zusammengeführt; Gehalt mit abweichendem Betrag wird erkannt; dieselbe Datei zweimal bucht nichts doppelt, auch nach einer Zusammenführung; Rückgängig und erneut einlesen; gelöscht und erneut einlesen; Grabstein von einem anderen Gerät; Rückgängig öffnet bezahlte Rechnungen wieder · Cent-Rechnung · `privacy.test.ts` unverändert · Mess-Skript: Pfad D `IST` am PC 2 (Ablegen + „Übernehmen“), am Handy 3 („Datei einlesen“, die Datei, „Übernehmen“; gemerktes Konto im Seed), Dubletten 2 von 2 · Bilder neben `p2-intake`, `p3-import-states`.
 ```
 
 ### Paket 4b – Wege hinein: Teilen, Share-Target, beobachteter Ordner (council · mergt Sven selbst)
@@ -135,16 +145,16 @@ Tabellen-Test je Abgleich-Fall, dazu: zwei gleiche Kaffees in einer Woche werden
 Branch `feat/finance-import-ways` von frischem `develop`, nach Paket 4a. Konzept: CONCEPT-INTAKE.md §1, §3, §5. Übergabe: handoff/00-common.md, handoff/04b-ways-in.md. Wörter: COPY.md §7 – wörtlich. Regeln: docs/RULES.md (Plattform, Tauri-Capabilities), docs/rules/core-privacy.md.
 
 ## Pflicht
-1. Android: Intent-Filter für Dateien im bestehenden Share-Plugin (Typen laut §3), Kopie in den privaten App-Ordner nach Größenprüfung, Übergabe als Pfad, Löschen nach Antwort; zusammengeführtes Manifest geprüft (`web/scripts/lib/androidManifest.ts`).
-2. Installierte PWA: `share_target` mit Dateien über den Service Worker, gleiche Grenzen.
-3. PC: ein beobachteter Ordner, aus (Standard); Ordnerwahl per Systemdialog; abgelehnte Ordner laut §3; Scope nur dieser Ordner, nur lesen; nichts wird verschoben oder gelöscht; Plattform-Naht `getPlatform()` (Hotspot: erste Zeile des Draft-PR).
+1. Android: Intent-Filter für Dateien im bestehenden Share-Plugin (Typen laut §3), Kopie in den privaten App-Ordner nach Größenprüfung, Übergabe als Pfad, Löschen nach Antwort; nur `content://`-URIs fremder Authority; zusammengeführtes Manifest geprüft (`web/scripts/lib/apkManifest.ts`).
+2. Installierte PWA: `share_target` mit Dateien über den Service Worker, gleiche Grenzen; die Seite holt die Datei mit einem einmaligen GET, den der Service Worker bedient.
+3. PC: ein beobachteter Ordner, aus (Standard); Ordnerwahl per Systemdialog; abgelehnte Ordner laut §3, dazu Laufwerkswurzeln und die eigenen Datenordner der App; gesehene Dateien nach Name + Größe + Änderungszeit; Scope nur dieser Ordner, nur lesen; nichts wird verschoben oder gelöscht; Plattform-Naht `getPlatform()` (Hotspot: erste Zeile des Draft-PR).
 4. DATA-FLOWS-Zeilen („nur lokal“) samt In-App-Text; Bedrohungsmodell-Abschnitt; Handtests in MANUAL-TESTS (echtes Handy, echter PC).
 
 ## Nicht in diesem Paket
 Jede Änderung am Abgleich · Benachrichtigungen (5) · weitere Ordner, Unterordner, Verschieben nach dem Einlesen.
 
 ## Abnahme
-Eine geteilte Datei schreibt nichts ohne „Übernehmen“ (e2e) · zu große oder fremde Datei: nur der Satz, kein Lesen · Ordnerwahl lehnt Home, Downloads, Desktop, Dokumente ab (Rust-Test) · Capability-Diff im PR-Text ausgeschrieben · erste Zeile des PR: „Neue Rechte – mergt Sven selbst“.
+Eine geteilte Datei schreibt nichts ohne „Übernehmen“ (e2e) · `file://` und eigene Authority abgelehnt (Kotlin-Test) · Teilen per Handy = 2 Griffe (Handtest) · zu große oder fremde Datei: nur der Satz, kein Lesen · Ordnerwahl lehnt Home, Downloads, Desktop, Dokumente ab (Rust-Test) · Capability-Diff im PR-Text ausgeschrieben · erste Zeile des PR: „Neue Rechte – mergt Sven selbst“.
 ```
 
 ### Paket 5 – Zahlungs-Benachrichtigungen (council · mergt Sven selbst)
@@ -152,11 +162,11 @@ Eine geteilte Datei schreibt nichts ohne „Übernehmen“ (e2e) · zu große od
 ```
 # Finanzen und Sparen, Paket 5: Zahlungen vom Handy als Vorschlag – aus den Benachrichtigungen von Wallet und PayPal wird „Bäckerei Beispiel · 12,90 € · heute“ mit „Buchen“ und „Verwerfen“. Nichts wird von selbst gebucht. Neues Android-Recht. Unbeaufsichtigt bis zum fertigen PR; **mergt Sven selbst**.
 
-Branch `feat/finance-payment-notes` von frischem `develop`, nach Paket 4a. Konzept: CONCEPT-INTAKE.md §4 (ganz – §4.3 sind harte Regeln), §5. Übergabe: handoff/00-common.md, handoff/05-payment-notes.md. Wörter: COPY.md §8 – wörtlich. Vorab nötig: je App drei Benachrichtigungs-Texte von Sven mit erfundenen Werten (§4.5); ohne sie kommt die App nicht auf die Liste.
+Branch `feat/finance-payment-notes` von frischem `develop`, nach Paket 4b. Konzept: CONCEPT-INTAKE.md §4 (ganz – §4.3 sind harte Regeln), §5. Übergabe: handoff/00-common.md, handoff/05-payment-notes.md. Wörter: COPY.md §8 – wörtlich. Vorab nötig: je App drei Benachrichtigungs-Texte von Sven mit erfundenen Werten (§4.5); ohne sie kommt die App nicht auf die Liste.
 
 ## Pflicht
 1. Tauri-Plugin `payment-notes` (Kotlin) nach §4.4: Listener, Erlaubnisliste zuerst, Parser je App, private Warteschlange, `takePending()`; Plattform-Naht `getPlatform().paymentNotes` (Hotspot).
-2. Regeln §4.3 Nr. 1–8 wörtlich umsetzen; Regeldatei docs/rules/payment-notifications.md und eine Zeile in docs/RULES.md (eigener kleiner Abschnitt im selben PR, den Sven mergt).
+2. Regeln §4.3 Nr. 1–8 wörtlich umsetzen; die Regeldatei docs/rules/payment-notifications.md gehört in den Paket-PR; die eine Zeile in docs/RULES.md und im Root-`CLAUDE.md` (Hotspot) kommt als eigener kleiner PR desselben Chats, den Sven mergt.
 3. Vorschläge gerätelokal (`_meta`), höchstens 50, 14 Tage; UI nach Mockup `p2-intake`, `p3-notes-states`; Zeile auf der Karte „Geld“; „Buchen“ bucht wie das Erfassen der Karte.
 4. Einschalten nach §4.2 mit dem erklärenden Blatt und den Schritten für „Eingeschränkte Einstellungen“; nur im Android-APK sichtbar.
 5. DATA-FLOWS-Zeile, Bedrohungsmodell-Abschnitt, Nutzer-Doku (de/en), Handtests.
@@ -165,7 +175,7 @@ Branch `feat/finance-payment-notes` von frischem `develop`, nach Paket 4a. Konze
 Bank-Apps ohne Beispieltexte · SMS · automatisches Buchen · iOS, Desktop, PWA.
 
 ## Abnahme
-Kotlin-Tests je Regel 1–4 mit erfundenen Texten (fremdes Paket → nichts; unpassender Text → nichts; nie `cancel`/`snooze`/Aktion) · zusammengeführtes Manifest zeigt Dienst und `BIND_NOTIFICATION_LISTENER_SERVICE`, sonst nichts Neues · `exclusion.test.ts`, `privacy.test.ts` um den Vorschlags-Speicher erweitert · Vorschlag verschwindet, wenn Import oder eigener Eintrag ihn deckt (Test) · kein Log enthält Text, Händler oder Betrag (Test) · erste Zeile des PR: „Neues Android-Recht – mergt Sven selbst“.
+Kotlin-Tests für Regel 1–3 mit erfundenen Texten (fremdes Paket → nichts, auch `getActiveNotifications`/`getSnoozedNotifications`/`onNotificationRemoved`/`onListenerConnected`; unpassender Text → nichts; Bidi-Zeichen entfernt; nie `cancel`/`snooze`/Aktion), ein Web-Test für Regel 4 · „nicht synchronisiert“ und „keine Local API“ brauchen keinen Test (`_meta` wird nie synchronisiert noch ausgeliefert) – im PR so begründen · zusammengeführtes Manifest (`web/scripts/lib/apkManifest.ts`) zeigt Dienst, `BIND_NOTIFICATION_LISTENER_SERVICE` und die `<queries>`-Pakete, sonst nichts Neues · `exclusion.test.ts`, `privacy.test.ts` um den Vorschlags-Speicher erweitert · Vorschlag verschwindet, wenn Import oder eigener Eintrag ihn deckt (Test) · kein Log enthält Text, Händler oder Betrag (Test) · erste Zeile des PR: „Neues Android-Recht – mergt Sven selbst“.
 ```
 
 ### Paket 6 – Finanzen-Seite neu geordnet (review loop)
@@ -196,8 +206,8 @@ Seite zeigt dieselbe Zahl wie die Karte (ein Test, eine Quelle) · Klick bis Inh
 Branch `docs/finance-saving-close` von frischem `develop`, wenn alle gewählten Pakete gemergt sind. Lies PACKAGES.md „As built“.
 
 ## Pflicht
-1. `geld-im-blick.spec.ts` gegen `develop`: jedes `IST` gleich seinem `TARGET` oder die Abweichung im PR begründet; `FREE_INCLUDES` stimmt mit CONCEPT §1.
-2. README der Runde auf „built“, „As built“ zusammengefasst; Bullets in docs/decisions/modules-money.md geprüft (eine Formel, Einnahmen buchen sich nicht selbst, Abgleich, Bedenkzeit, Benachrichtigungen).
+1. `geld-im-blick.spec.ts` gegen `develop`: jedes `IST` gleich seinem `TARGET` (Pfad D: PC 2, Handy 3) oder die Abweichung im PR begründet; `FREE_INCLUDES` stimmt mit CONCEPT §1.
+2. README der Runde auf „built“, „As built“ zusammengefasst; Bullets in docs/decisions/modules-money.md geprüft (eine Formel, das Hauptgehalt bucht sich nicht selbst, Abgleich nach Werten ohne Schlüssel-Ids, Bedenkzeit, Benachrichtigungen).
 3. `design:design-critique` der gebauten Karte und Seite gegen die Mockups (1920 und 412); Abweichungen als Liste, nichts stillschweigend.
 4. CHATS-Zeile entfernen; STATUS-Zeile als eigener `docs(status)`-PR.
 

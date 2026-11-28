@@ -16,7 +16,7 @@ E2E_SEED=0 MEASURE=1 npx playwright test e2e/usecases/geld-im-blick.spec.ts --tr
 | A Ausgabe eintragen | `taps` 2, `tapsFromCalm` 3, `amountOnly` ja (= `TARGET`) | 1 |
 | B Heute frei | `freeToday` ja, `taps` 0, `tapsFromCalm` 1 | 1 |
 | C 60 € leistbar | `canIAfford` ja, `taps` 2, `tapsFromCalm` 3, `moduleSwitches` 0 | 2 |
-| D Kontoauszug einlesen | `taps` 2, `duplicates` 2, `doubled` 0 | 4a |
+| D Kontoauszug einlesen | desktop `taps` 2 (drop + "Übernehmen"), phone `taps` 3 ("Datei einlesen", the file, "Übernehmen"); the remembered account seeded; `duplicates` 2, `doubled` 0. The phone's 2 grips by share (4b) are a hand test in MANUAL-TESTS, not measured | 4a (4b) |
 | E Was zählt | `FREE_INCLUDES` = CONCEPT §1: `giroBalance` ja, `cashAccount` ja, `subscriptionsDue` ja, `openInvoices` ja, `overdueInvoices` ja, `repeatingBookings` ja (expenses only), `budgetRest` nein, `pendingSalary` nein, `sameAsAvailable` ja | 1 |
 
 Every `IST` equals its `TARGET`, or the PR names the gap and why. A path not built (a package not chosen) keeps its `IST` and says so. Rename path E's title and comments from "Frei bis Monatsende" to the new term (COPY §1) if package 1 did not.
@@ -52,7 +52,7 @@ Output in the PR: one list per surface – each deviation (spacing, type size, o
 | --- | --- |
 | `docs/design/finance-saving/README.md` | state → "built"; table row per package with its PR |
 | [PACKAGES](../PACKAGES.md) "As built" | one summary paragraph above the packages' paragraphs |
-| `docs/decisions/modules-money.md` | check one bullet each exists: one formula (`free.ts`), incomes no longer book themselves, matching + `bankRef` (supersedes 2026-10-31), Bedenkzeit, payment notifications; add only what is missing |
+| `docs/decisions/modules-money.md` | check one bullet each exists: one formula (`free.ts`), only the main income no longer books itself, never-twice on values (`bankRef` + today's key, random ids; supersedes 2026-10-31), Bedenkzeit, payment notifications; add only what is missing |
 | `docs/STATUS.md` | its own `docs(status)` PR, one line |
 | `docs/CHATS.md` | remove the round's row |
 | this folder | the hand-offs stay as the record; no edits besides a link to the closing PR |

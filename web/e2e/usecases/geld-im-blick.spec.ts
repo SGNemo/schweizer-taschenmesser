@@ -72,7 +72,9 @@ const IST: Record<string, Figures> = {
  * The designed path, counted from „Ausführlich“ (`taps`); from „Ruhig“ (`tapsFromCalm`) the tap on „Mehr anzeigen“
  * comes first, since the calm view keeps one card: A type the amount into the field of the overview's card „Geld“,
  * press Enter (two handles, no dialog, no module); B the card „Geld“ shows „Noch frei“ with „Heute“ chosen, no handle;
- * C open „Geht das?“, type the amount; D share or drop the file, confirm – both stored bookings recognised.
+ * C open „Geht das?“, type the amount; D both stored bookings recognised, counted per project: the desktop drops the
+ * file on the finance page and confirms „Übernehmen“ (two handles), the phone taps „Datei einlesen“, picks the file and
+ * confirms „Übernehmen“ (three handles; sharing from the banking app would be two, but the measured path is the picker).
  */
 // prettier-ignore
 const TARGET: Record<string, Figures> = {
@@ -83,7 +85,7 @@ const TARGET: Record<string, Figures> = {
   'C 60 € leistbar · desktop-chrome': { canIAfford: 'ja', taps: 2, tapsFromCalm: 3, moduleSwitches: 0 },
   'C 60 € leistbar · pixel-7': { canIAfford: 'ja', taps: 2, tapsFromCalm: 3, moduleSwitches: 0 },
   'D Kontoauszug einlesen · desktop-chrome': { taps: 2, duplicates: 2, doubled: 0 },
-  'D Kontoauszug einlesen · pixel-7': { taps: 2, duplicates: 2, doubled: 0 },
+  'D Kontoauszug einlesen · pixel-7': { taps: 3, duplicates: 2, doubled: 0 },
 };
 
 /**

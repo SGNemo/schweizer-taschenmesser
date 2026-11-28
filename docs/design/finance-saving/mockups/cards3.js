@@ -23,6 +23,9 @@
     }).join('') + '</div>';
   }
   function check(label, on, neutral) { return '<label class="check' + (neutral ? ' neutral' : '') + '"><input type="checkbox"' + (on ? ' checked' : '') + '><span>' + label + '</span></label>'; }
+  function radios(name, list, sel) {
+    return '<div class="radioList">' + list.map(function (l, i) { return '<label class="radio"><input type="radio" name="' + name + '"' + (i === sel ? ' checked' : '') + '><span>' + l + '</span></label>'; }).join('') + '</div>';
+  }
   function sw(on, label) { return '<button type="button" class="track" role="switch" aria-checked="' + !!on + '" aria-label="' + label + '"></button>'; }
 
   /* ---- card rows: a budget (name truncates, amount never) and a goal ---- */
@@ -64,7 +67,7 @@
     },
     s: function () { return card({ size: 's', fig: '36,42', line: LINE }); },
     vorschlag: function () {
-      var note = '<div class="payNote ask3" role="status">' + I('piggy', 16) + '<span>Gehalt ist da. <span class="num">150,00 €</span> für Urlaub zurücklegen?</span>' +
+      var note = '<div class="payNote ask3">' + I('piggy', 16) + '<span>Gehalt ist da. <span class="num">150,00 €</span> für Urlaub zurücklegen?</span>' +
         '<span class="acts">' + btn('Zurücklegen', 'secondary sm') + btn('Anderer Betrag', 'ghost sm') + btn('Diesen Monat nicht', 'ghost sm') + '</span></div>';
       return card({ fig: '36,42', line: LINE, note: note, rows: _.quietRows(['201,80', 42], false, false) });
     },
@@ -74,7 +77,7 @@
     fehler: function () {
       var cap = '<div class="capture"><label class="control"><input inputmode="text" value="abc" aria-invalid="true" aria-label="Betrag"><span class="suffix">€</span></label>' +
         btn('Erfassen', 'primary', ' disabled') + btn('Geht das?', 'ghost') + '</div>' +
-        '<p class="fieldNote" role="status">' + I('info', 16) + 'Das habe ich nicht als Betrag gelesen.</p>';
+        '<p class="fieldNote" role="status">' + I('info', 16) + 'Das habe ich nicht als Betrag gelesen. Ein Betrag wie 12,90 reicht.</p>';
       return card({ fig: '36,42', line: LINE, capture: cap, rows: _.quietRows(['201,80', 42], false, false) });
     },
   };
@@ -94,7 +97,7 @@
     traegt: { amount: '200,00', what: 'Winterstiefel', verdict: 'Mehr als heute frei ist. Bis zum 30. Nov. bleiben danach <span class="num">492,02 €</span>.',
       rows: [['Heute frei danach', '0,00 €'], ['Diese Woche frei danach', '0,00 €'], ['Bis 30. Nov. frei danach', '492,02 €']] },
     wartet: { amount: '12,90', what: '', verdict: 'Das Gehalt ist noch nicht gebucht – gerechnet ist mit dem, was da ist.', rows: [['Danach noch da', '7,10 €']] },
-    aus: { amount: '12,90', what: '', chip: 'Lebensmittel', verdict: 'Geht.', hide: true,
+    aus: { amount: '12,90', what: '', chip: 'Lebensmittel', verdict: 'Die Antwort enthält Beträge. Zum Einblenden tippen', hide: true,
       rows: [['Heute frei danach'], ['Diese Woche frei danach'], ['Bis 30. Nov. frei danach'], ['Budget Lebensmittel danach']] },
     ohneListe: { amount: '12,90', what: '', chip: 'Lebensmittel', list: false, verdict: 'Geht. Danach sind heute noch <span class="num">23,52 €</span> frei.',
       rows: [['Heute frei danach', '23,52 €'], ['Diese Woche frei danach', '132,78 €'], ['Bis 30. Nov. frei danach', '679,12 €'], ['Budget Lebensmittel danach', '188,90 €']] },
@@ -117,7 +120,8 @@
     return '<section class="card" data-hue="lime">' + h +
       (hide ? _.mask() : '<p class="figure m num">' + o.cur + ' von ' + o.target + ' €</p>') + _.bar(o.used, 'goal', true, hide) +
       '<p class="meta">' + o.plan + '</p>' +
-      (o.ask ? '<div class="askBox"><p>Wo liegt das Geld?</p><div class="actions">' + btn('Girokonto', 'secondary') + btn('Sparkonto', 'secondary') + btn('Bargeld', 'secondary') + '</div></div>'
+      (o.ask ? '<div class="askBox" role="radiogroup" aria-labelledby="whereQ"><p id="whereQ">Wo liegt das Geld?</p><p class="muted">Bis dahin hält Nemo nichts dafür zurück.</p>' +
+        radios('where', ['Girokonto', 'Sparkonto', 'Bargeld', 'Woanders'], -1) + '<div>' + btn('Speichern', 'secondary') + '</div></div>'
         : '<p class="meta">' + (o.where || 'Liegt auf: Sparkonto') + '</p>') +
       (o.hist ? '<p class="hist">' + I('undo', 16) + '<span>Aus dem Topf genommen · ' + eur('100,00', hide) + ' · 3. Nov.</span></p>' : '') +
       '<div>' + btn('Etwas dazulegen') + '</div></section>';
@@ -142,13 +146,18 @@
   }
   function importLine(k) {
     if (k === 'konto') return line('file', 'Sparkasse-Export erkannt', 'Auf welches Konto?', btn('Girokonto', 'secondary sm') + btn('Bargeld', 'secondary sm'));
+    if (k === 'konto4') return '<div class="surface"><div class="irow wrap top">' + icon('file', 20) + '<div class="main"><span class="ttl">Sparkasse-Export erkannt</span><span class="meta" id="accQ">Auf welches Konto?</span>' +
+      '<div role="radiogroup" aria-labelledby="accQ">' + radios('acc', ['Girokonto', 'Gemeinschaftskonto', 'Tagesgeld', 'Bargeld'], 0) + '</div><div>' + btn('Weiter', 'secondary sm') + '</div></div></div></div>';
     if (k === 'normal') return window.M.intakeImport();
-    if (k === 'fremd') return line('file', 'Diese Datei kenne ich nicht als Bank-Export.', '', btn('Schließen', 'ghost sm'));
+    if (k === 'geloescht') return line('file', 'Sparkasse-Export erkannt', '14 neue Buchungen · 3 kannte ich schon · 1 hattest du gelöscht · 2 mit eigenen Einträgen zusammengeführt', btn('Übernehmen', 'primary sm') + btn('Ansehen', 'ghost sm'));
+    if (k === 'fremd') return line('file', 'Diese Datei kenne ich nicht als Bank-Export.', 'Es gehen CSV, CAMT-XML, OFX und QIF.', btn('Schließen', 'ghost sm'));
+    if (k === 'gross') return line('file', 'Die Datei ist größer als 5 MB.', 'Ein kürzerer Zeitraum geht.', btn('Schließen', 'ghost sm'));
+    if (k === 'zeilen') return line('file', 'Die Datei hat mehr als 2.000 Zeilen.', 'Ein kürzerer Zeitraum geht.', btn('Schließen', 'ghost sm'));
     if (k === 'doppelt') return line('file', 'Diese Datei ist schon eingelesen.', '', btn('Schließen', 'ghost sm'));
     if (k === 'fertig') return window.M.intakeImport(true);
     if (k === 'gehalt') // one row of the preview
       return '<div class="surface" style="padding:var(--space-2) var(--space-4)"><div class="prev"><div class="prow"><span class="d">2. Dez.</span><span class="p">Musterfirma GmbH · Gehalt</span><span class="a num">+2.180,00 €</span>' +
-        '<div class="ask2"><span>Ist das das Gehalt vom 1. Dez.?</span>' + btn('Ja', 'secondary sm') + btn('Nein', 'ghost sm') + '</div></div></div></div>';
+        '<div class="ask2"><span>Ist das das Gehalt vom 1. Dez.?</span>' + btn('Ja, das Gehalt', 'secondary sm') + btn('Nein, eigene Buchung', 'ghost sm') + '</div></div></div></div>';
   }
   function bookings(withTop) {
     var row = function (t, meta, a) { return '<div class="brow">' + I('receipt', 20) + '<div class="main"><span class="ttl">' + t + '</span><span class="meta">' + meta + '</span></div><span class="a num">' + a + '</span></div>'; };
@@ -162,12 +171,13 @@
     };
     return '<div class="stage"><div class="dialog wide" role="dialog" aria-label="Sparkasse-Export"><span class="handle"></span>' +
       '<div class="dhead"><h3>Sparkasse-Export</h3><button type="button" class="btn ghost icon" aria-label="Schließen">' + I('close', 20) + '</button></div>' +
-      '<p class="dlgNote">14 neue Buchungen · 3 kannte ich schon · 2 mit eigenen Einträgen zusammengeführt</p><div class="prev">' +
+      '<p class="dlgNote">14 neue Buchungen · 3 kannte ich schon · 1 hattest du gelöscht · 2 mit eigenen Einträgen zusammengeführt</p><div class="prev">' +
       p('12. Nov.', 'Bäckerei Beispiel', '−12,90 €', check('mit Eintrag vom 12. Nov. zusammengeführt', true, true)) +
       p('11. Nov.', 'Buchladen Seitenweise', '−16,99 €', check('mit Eintrag vom 12. Nov. zusammengeführt', true, true)) +
       p('10. Nov.', 'Stadtwerke Musterstadt', '−86,40 €', check('Als bezahlt markieren', true, true)) +
       p('9. Nov.', 'Bäckerei Beispiel', '−4,20 €') +
       p('6. Nov.', 'Buchladen Seitenweise', '−23,00 €') +
+      p('4. Nov.', 'Kiosk am Markt', '−3,50 €', check('<span class="mark">hattest du gelöscht</span>', false, true), true) +
       p('3. Nov.', 'Wolkenplatz', '−2,99 €', '<span class="mark">kannte ich schon</span>', true) + '</div>' +
       '<div class="dfoot">' + btn('Übernehmen', 'primary full') + btn('Schließen', 'ghost full') + '</div></div></div>';
   }
@@ -175,10 +185,12 @@
     var r = function (desc, ctl, note) {
       return '<div class="srow"><div class="text"><span class="label">Ordner für Bank-Exporte</span>' + (desc ? '<span class="desc">' + desc + '</span>' : '') + '</div><div class="ctl">' + ctl + '</div>' + (note || '') + '</div>';
     };
+    var HINT = 'Neue Dateien darin erscheinen als Import-Zeile. Nemo liest nur und nur, solange die App läuft.';
     return {
-      off: '<div class="setCard">' + r('', '<span class="muted">Aus</span>' + btn(icon('folder', 20) + 'Ordner wählen', 'secondary sm')) + '</div>',
-      on: '<div class="setCard">' + r('…/Bank-Exporte', btn('Ändern', 'secondary sm') + btn('Ausschalten', 'ghost sm')) + '</div>',
-      refused: '<div class="setCard">' + r('', '<span class="muted">Aus</span>' + btn(icon('folder', 20) + 'Ordner wählen', 'secondary sm'),
+      off: '<div class="setCard">' + r(HINT, '<span class="muted">Aus</span>' + btn(icon('folder', 20) + 'Ordner wählen', 'secondary sm')) + '</div>',
+      on: '<div class="setCard">' + r('…/Bank-Exporte', btn(icon('folder', 20) + 'Ordner wählen', 'secondary sm') + btn('Ordner nicht mehr beobachten', 'ghost sm'),
+        '<p class="note">' + I('info', 16) + 'Dateien, die schon im Ordner liegen, lese ich nicht von selbst ein.</p>') + '</div>',
+      refused: '<div class="setCard">' + r(HINT, '<span class="muted">Aus</span>' + btn(icon('folder', 20) + 'Ordner wählen', 'secondary sm'),
         '<p class="note" role="status">' + I('info', 16) + 'Bitte einen eigenen Ordner nur für Bank-Exporte wählen.</p>') + '</div>',
     };
   }
@@ -186,16 +198,16 @@
   /* ---- Payment notifications ---- */
   function notesStep(n) {
     var body;
-    if (n === 1) body = '<div class="blocks2"><div><strong>Was Android damit erlaubt:</strong>jede Benachrichtigung jeder App.</div>' +
-      '<div><strong>Was Nemo behält:</strong>Betrag, Händler und Tag – nur von den Apps, die du ankreuzt.</div></div>' +
-      '<div class="dfoot">' + btn('Weiter', 'primary full') + btn('Abbrechen', 'ghost full') + '</div>';
-    if (n === 2) body = '<div class="field"><span class="flabel">Welche Apps?</span><div class="appList">' + check('Google Wallet', true) + check('PayPal', true) +
+    if (n === 1) body = '<div class="stepText"><p>Android gibt Nemo dafür Zugriff auf alle Benachrichtigungen aller Apps – auch darauf, sie wegzuwischen oder darauf zu antworten. Nemo tut das nie.</p>' +
+      '<p>Nemo behält nur Betrag, Händler und Tag – und nur von den Apps, die du unten wählst; solange ein Vorschlag wartet, auch, von welcher App er kam. Nichts davon verlässt das Gerät.</p></div>' +
+      '<div class="dfoot">' + btn('Weiter', 'primary full') + btn('Nicht jetzt', 'ghost full') + '</div>';
+    if (n === 2) body = '<div class="field"><span class="flabel">Von welchen Apps?</span><div class="appList">' + check('Google Wallet', true) + check('PayPal', true) +
       '<p class="muted">Deine Bank-App fehlt? Sie kommt dazu, sobald ihre Texte bekannt sind.</p></div></div>' +
-      '<div class="dfoot">' + btn('Weiter', 'primary full') + btn('Abbrechen', 'ghost full') + '</div>';
+      '<div class="dfoot">' + btn('Weiter', 'primary full') + btn('Nicht jetzt', 'ghost full') + '</div>';
     if (n === 3) body = '<div class="dfoot">' + btn('Zugriff erlauben', 'primary full') + '</div>' +
-      '<div class="fold"><button type="button" aria-expanded="true">' + I('chevronDown', 16) + 'Android blockiert das zuerst?</button>' +
-      '<ol><li>App-Info öffnen</li><li><strong>⋮</strong> antippen</li><li>„Eingeschränkte Einstellungen zulassen“</li></ol></div>' +
-      '<div class="dfoot">' + btn('Abbrechen', 'ghost full') + '</div>';
+      '<div class="fold"><p>Android blockiert das zuerst bei Apps, die nicht aus dem Play Store kommen. So geht es:</p>' +
+      '<ol><li>Einstellungen → Apps → Nemo öffnen.</li><li>Oben rechts das Menü (drei Punkte) → „Eingeschränkte Einstellungen zulassen“.</li><li>Zurück zu Nemo, noch einmal „Zugriff erlauben“.</li></ol></div>' +
+      '<div class="dfoot">' + btn('Nicht jetzt', 'ghost full') + '</div>';
     if (n === 4) body = '<p class="doneLine">' + I('check', 20) + '<span>Eingeschaltet. Vorschläge erscheinen bei den Buchungen.</span></p>' +
       '<div class="dfoot">' + btn('Fertig', 'primary full') + '</div>';
     return '<div class="stage"><div class="dialog" role="dialog" aria-label="Zahlungen aus Benachrichtigungen"><span class="handle"></span>' +
@@ -206,18 +218,21 @@
     var row = function (t, v, when, maybe) {
       return '<li class="item"><div class="irow wrap">' + I('receipt', 20) + '<div class="main"><span class="ttl">' + t + '</span><span class="meta">' + eur(v, hide) + ' · ' + when +
         (maybe ? ' · vielleicht dieselbe Zahlung' : '') + '</span></div>' +
-        '<span class="acts">' + btn('Buchen', 'primary sm') + btn('Verwerfen', 'ghost sm') + '</span></div></li>';
+        '<span class="acts">' + btn('Buchen', 'secondary sm') + btn('Verwerfen', 'ghost sm') + '</span></div></li>';
     };
     return '<div data-hue="teal"><div class="ghead">Vorschläge <span class="count">3</span></div><ul class="surface" style="list-style:none;margin:0">' +
       row('Bäckerei Beispiel', '12,90', 'heute') + row('Bäckerei Beispiel', '12,90', 'heute', true) + row('Buchladen Seitenweise', '16,99', 'gestern') + '</ul>' +
       '<p class="meta" style="margin-top:var(--space-2)">Aus Benachrichtigungen von Wallet und PayPal. Nichts wird von selbst gebucht.</p></div>';
   }
   function notesRows() {
-    var r = function (on) {
+    var r = function (on, note) {
       return '<div class="setCard"><div class="srow"><div class="text"><span class="label">Zahlungen aus Benachrichtigungen</span><span class="desc">' +
-        (on ? 'Google Wallet, PayPal' : 'Aus') + '</span></div><div class="ctl">' + sw(on, 'Zahlungen aus Benachrichtigungen') + '</div></div></div>';
+        (on ? 'Google Wallet, PayPal' : 'Aus') + '</span></div><div class="ctl">' + sw(on, 'Zahlungen aus Benachrichtigungen') + '</div>' + (note || '') + '</div></div>';
     };
-    return { off: r(false), on: r(true) };
+    // just switched off while Android still grants the access
+    var offNote = '<div class="note offNote">' + I('info', 16) + '<div><p>Ausgeschaltet. Wartende Vorschläge sind gelöscht. Nemo liest keine Benachrichtigungen mehr.</p>' +
+      '<p>Den Zugriff selbst nimmst du in den Android-Einstellungen zurück.</p>' + btn('Android-Einstellungen öffnen', 'secondary sm') + '</div></div>';
+    return { off: r(false), on: r(true), switchedOff: r(false, offNote) };
   }
 
   /* ---- the finance page in the app's frame. o: { tab: 'monat'|'buchungen'|'konten', st, drop } ---- */
@@ -281,7 +296,7 @@
   }
   function drop() {
     return '<div class="dropWrap">' + frame('buchungen', window.M.intakeSuggest() + bookings()) +
-      '<div class="dropLayer"><div class="dropZone">' + icon('upload', 32) + '<span>Bank-Datei hier ablegen</span></div></div></div>';
+      '<div class="dropLayer"><div class="dropZone">' + icon('upload', 32) + '<span>Zum Einlesen loslassen</span></div></div></div>';
   }
 
   window.P3 = { card: function (st) { return CARD[st](); }, check: function (k) { return checkDlg(CHECK[k]); }, toast: toast, goal: goal, deposit: deposit, reachedFold: reachedFold,
