@@ -16,6 +16,8 @@ export function pictureWidget(
   manifests: readonly ModuleManifest[] = availableManifests(),
 ): PictureWidget | undefined {
   const [moduleId, widgetId] = widgetKey.split(':');
+  // the vault never shows a picture, whatever a manifest says (root rule; exclusion.test.ts)
+  if (moduleId === 'accounts') return undefined;
   const manifest = manifests.find((m) => m.id === moduleId);
   const widget = manifest?.widgets.find((w) => w.id === widgetId);
   if (!manifest || !widget?.picture) return undefined;
@@ -25,21 +27,27 @@ export function pictureWidget(
 /** Every step-2 picture of these modules that draws in the landscape (not the weather's own scene). */
 export function scenePictures(manifests: readonly ModuleManifest[]): PictureWidget[] {
   return manifests.flatMap((manifest) =>
-    manifest.widgets
-      .filter((w) => w.picture?.step === 2 && !w.picture.own && w.picture.spot)
-      .map((widget) => ({
-        key: `${manifest.id}:${widget.id}`,
-        manifest,
-        widget,
-        picture: widget.picture!,
-      })),
+    manifest.id === 'accounts'
+      ? []
+      : manifest.widgets
+          .filter((w) => w.picture?.step === 2 && !w.picture.own && w.picture.spot)
+          .map((widget) => ({
+            key: `${manifest.id}:${widget.id}`,
+            manifest,
+            widget,
+            picture: widget.picture!,
+          })),
   );
 }
 
 /** True when a value holds a string anywhere (a title, a name, an amount as text): such vars never reach a picture. */
 export function holdsText(v: unknown, depth = 0): boolean {
   if (typeof v === 'string') return true;
-  if (v === null || typeof v !== 'object' || depth > 4) return false;
+  if (v === null || typeof v !== 'object') return false;
+  // fails closed: too deep, or anything but a plain object or array (a Map, a Set, a Date …), counts as text
+  if (depth > 4) return true;
+  const proto = Object.getPrototypeOf(v) as unknown;
+  if (!Array.isArray(v) && proto !== Object.prototype && proto !== null) return true;
   return Object.values(v as Record<string, unknown>).some((x) => holdsText(x, depth + 1));
 }
 
@@ -78,9 +86,13 @@ class Guard extends Component<{ id: string; onError: () => void; children: React
 function Probe({ id, hook, onVars }: { id: string; hook: VarsHook; onVars: (v: unknown) => void }) {
   const raw = hook();
   // "no string in a picture" is enforced, not only typed: vars with text show nothing (logged once)
-  const v = holdsText(raw) ? (fail(id, new Error('the vars hold text')), null) : raw;
+  const text = holdsText(raw);
+  const v = text ? null : raw;
   // before the paint: the picture is drawn with its vars in the same frame
-  useLayoutEffect(() => onVars(v ?? null), [v, onVars]);
+  useLayoutEffect(() => {
+    if (text) fail(id, new Error('the vars hold text'));
+    onVars(v ?? null);
+  }, [text, id, v, onVars]);
   return null;
 }
 

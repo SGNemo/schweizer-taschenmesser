@@ -3,8 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { allManifests } from '@/core/modules/registry';
 import type { ModuleManifest } from '@/core/modules/types';
 import { picturesOff, useUiStore } from '@/stores/ui';
-import { hasModulePage } from './hasModulePage';
-import { hasKitPicture } from './ModuleSettingsPage';
+import { hasKitPicture, hasModulePage } from './hasModulePage';
 
 afterEach(() => useUiStore.getState().setPictureShown('habits', true));
 

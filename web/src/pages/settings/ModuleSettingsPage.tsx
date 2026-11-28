@@ -30,7 +30,7 @@ import {
 } from '@/ui';
 import { FieldRow } from './ModuleSection';
 import { STATUS_LOOK } from './categoryLook';
-import { hasModulePage } from './hasModulePage';
+import { hasKitPicture, hasModulePage } from './hasModulePage';
 import { WIDE_QUERY } from './wide';
 import { SettingsTitle } from './components/SettingsTitle';
 import styles from './ModuleSettingsPage.module.css';
@@ -231,10 +231,6 @@ function ModuleSettingsBody({ manifest }: { manifest: ModuleManifest }) {
     </section>
   );
 }
-
-/** True when a widget of the module draws a picture the kit owns (not the weather's own scene). */
-export const hasKitPicture = (m: ModuleManifest): boolean =>
-  m.widgets.some((w) => w.picture && !w.picture.own);
 
 /**
  * "Bild zeigen" (living scenes, COPY §1): on the settings page of every module with a picture; off, that module's

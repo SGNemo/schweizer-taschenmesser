@@ -39,7 +39,11 @@ export function CardPicture({ widgetKey, kind, className }: CardPictureProps) {
   const spot = own ? undefined : spotOf(pw?.picture.spot);
   const on = !!pw && !!spot && kindFor(asked, pictureGate(env.pictures, shown)) === 'scene';
   const near = useNear(ref, on);
-  const { vars, probe } = usePictureVars(widgetKey, on && near);
+  // once the module said "nothing to show" (null), its hook keeps running while the slot is hidden, so the picture
+  // comes back as soon as there is something (the slot is out of view then, `near` alone would stop the hook)
+  const [quiet, setQuiet] = useState(false);
+  const { vars, probe } = usePictureVars(widgetKey, on && (near || quiet));
+  if ((vars === null) !== quiet) setQuiet(vars === null);
   const box = useBox(ref, on);
   const sky = useSharedSky();
   const visible = on && near && box.w > 0;
@@ -68,12 +72,14 @@ export function CardPicture({ widgetKey, kind, className }: CardPictureProps) {
   if (drawn && drawn !== kept) setKept(drawn);
   const shownDrawing = on ? (drawn ?? (near ? null : kept)) : null;
   settle(shownDrawing?.inner);
-  // nothing to show (null, or the hook failed): no picture at all, never a hole; loading keeps the empty slot
-  if (!on || vars === null) return <>{on ? probe : null}</>;
+  if (!on) return null;
+  // nothing to show (null, or the hook failed): the slot stays mounted but hidden – no hole in the card, and its
+  // observers keep watching the same element; loading keeps the empty slot (its size is the card's)
   return (
     <div
       ref={ref}
       className={`${styles.picture} ${sky.calm ? styles.calm : ''} ${celebrating ? styles.celebrate : ''} ${className ?? ''}`}
+      hidden={vars === null}
       aria-hidden="true"
       data-testid="card-picture"
       data-spot={pw?.picture.spot}

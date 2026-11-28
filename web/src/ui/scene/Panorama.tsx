@@ -7,6 +7,7 @@ import { pictureGate } from './gate';
 import { panoramaScene, type PanoramaPart } from './pictures';
 import { SceneSvg } from './SceneSvg';
 import { spotOf, type SpotId, type SpotVars } from './spots';
+import { actedRecently } from './act';
 import { useArrival } from './useArrival';
 import { useBox } from './useBox';
 import { useNear } from './useNear';
@@ -75,7 +76,15 @@ export function Panorama({ phone = false, className, children }: PanoramaProps) 
       const spot = spotOf(pw.picture.spot);
       const vars = current[pw.key];
       return spot && vars
-        ? [{ id: pw.picture.spot as SpotId, spot, vars, prev: prev?.[pw.key] }]
+        ? [
+            {
+              id: pw.picture.spot as SpotId,
+              spot,
+              vars,
+              // one thing per act: only the part of the module acted on arrives, never one changed by a sync
+              prev: actedRecently([pw.manifest.id]) ? prev?.[pw.key] : undefined,
+            },
+          ]
         : [];
     });
     return panoramaScene(sky, parts, [box.w, box.h], phone);

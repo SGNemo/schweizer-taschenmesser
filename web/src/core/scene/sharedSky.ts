@@ -94,6 +94,10 @@ export const asShared = (s: SceneState): SceneState => ({
 
 /** The last shared sky handed out: an equal value keeps the same object, so pictures redraw only on a real change. */
 let last: { key: string; state: SceneState } | undefined;
+/** For tests: forget the last sky. */
+export function resetSharedSky(): void {
+  last = undefined;
+}
 function stable(state: SceneState): SceneState {
   const key = JSON.stringify(state);
   if (last?.key === key) return last.state;

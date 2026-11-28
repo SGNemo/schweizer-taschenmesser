@@ -12,6 +12,7 @@ import { clearAll, CORE_IDS, ctxFor, seed, TODAY, useFixedClock } from '@/core/a
 import { db } from '@/core/db/db';
 import { allManifests, visibleManifests } from '@/core/modules/registry';
 import { setNow } from '@/core/time/now';
+import { pictureWidget, scenePictures } from '@/ui/scene/usePictureVars';
 import manifest from '../manifest';
 import { resetAttempts, createVault, lockVault, saveEntry } from '../vault';
 
@@ -270,6 +271,15 @@ it('the vault is never a pile part (planner hub 2, package 2)', () => {
 });
 
 it('the vault never shows a picture: no scene, sign, sky tile or place in the panorama (living scenes)', () => {
-  // the panorama asks only widgets with a picture, so none here means none there
   for (const w of manifest.widgets) expect(w).not.toHaveProperty('picture');
+  // and the kit refuses it at runtime, even if a manifest said otherwise
+  const pictured = {
+    ...manifest,
+    widgets: manifest.widgets.map((w) => ({
+      ...w,
+      picture: { step: 2 as const, spot: 'lake' as const },
+    })),
+  };
+  expect(scenePictures([pictured])).toEqual([]);
+  expect(pictureWidget(`accounts:${manifest.widgets[0]!.id}`, [pictured])).toBeUndefined();
 });

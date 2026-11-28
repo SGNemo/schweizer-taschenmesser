@@ -189,26 +189,37 @@ describe('CardPicture', () => {
     await waitFor(() =>
       expect(err.mock.calls.some((c) => String(c[0]).includes('[scene]'))).toBe(true),
     );
-    expect(screen.queryByTestId('card-picture')).toBeNull();
+    await waitFor(() => expect(screen.getByTestId('card-picture')).not.toBeVisible());
+    expect(screen.getByTestId('card-picture').querySelector('svg')).toBeNull();
     expect(err.mock.calls.filter((c) => String(c[0]).includes('[scene]'))).toHaveLength(1);
   });
 });
 
 describe('the vars contract', () => {
-  it('shows nothing at all for vars that hold text, or for null ("nothing to show")', async () => {
+  it('shows nothing for vars that hold text, or for null ("nothing to show"), and comes back with vars', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     live.vars = { n: 4, done: 1, title: 'Einkauf' as unknown as number };
     const r = render(<CardPicture widgetKey="demo:a" kind="scene" />);
     await waitFor(() =>
       expect(err.mock.calls.some((c) => String(c[1]).includes('text'))).toBe(true),
     );
-    expect(screen.queryByTestId('card-picture')).toBeNull();
+    expect(screen.getByTestId('card-picture')).not.toBeVisible();
+    expect(screen.getByTestId('card-picture').querySelector('svg')).toBeNull();
     r.unmount();
     resetPictureVars();
     live.vars = null;
     const n = render(<CardPicture widgetKey="demo:a" kind="scene" />);
-    await waitFor(() => expect(screen.queryByTestId('card-picture')).toBeNull());
+    await waitFor(() => expect(screen.getByTestId('card-picture')).not.toBeVisible());
     expect(n.container.querySelector('svg')).toBeNull();
+    // the module gets something to show: the same slot shows the picture again, without a remount
+    live.vars = { n: 1, done: 0 };
+    n.rerender(<CardPicture widgetKey="demo:a" kind="scene" />);
+    await waitFor(() => expect(screen.getByTestId('card-picture')).toBeVisible());
+    await waitFor(() =>
+      expect(
+        screen.getByTestId('card-picture').querySelectorAll('[data-part="post"]'),
+      ).toHaveLength(1),
+    );
   });
 });
 

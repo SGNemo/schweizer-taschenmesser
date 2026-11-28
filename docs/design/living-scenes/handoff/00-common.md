@@ -31,6 +31,7 @@ Package 1 adds all of them at once; the names are binding (the mockup's own name
 3. **Contrast** per state as [A11Y](../A11Y.md) names it (signs ≥ 3:1 on every tone; clock text on every band).
 4. **Cost:** elements and bytes per picture under the ceilings ([A11Y §4](../A11Y.md)), counted in a test.
 5. **Off:** "Bilder: Aufgeräumt" renders the card exactly as before the package (snapshot of the old DOM for the card); colour mode "Ruhig" → greys; `prefers-reduced-motion` → no celebration.
+4a. **Celebration:** the module calls `markAct(moduleId)` (`ui/scene/act.ts`) right after the user's tick, add or complete is written; without it nothing arrives (a test: act → `data-new`, no act → none).
 5a. **Panorama:** the module's things appear in the panorama from the same vars (a test: vars → the spot's `data-part` counts inside the panorama), and leave it with "Bild zeigen" off.
 6. **No string in a picture:** the spot's `Vars` type has no string field; `accounts` has no `picture` (`exclusion.test.ts`).
 7. `npm run check`, `npm test`, `npm run e2e`, `npm run check:stimulus` inside the frame the maintainer released (every hit is named in the PR and waits for the maintainer's approval).
