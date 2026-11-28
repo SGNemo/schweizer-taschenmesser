@@ -30,4 +30,10 @@ Recommendation first; "ok" takes all three.
 
 1. **The card: direction A or B?** – **A** ("Eine Zahl, ein Feld": the number of today in front, the amount typed straight into the card). B ("Umschläge") shows more and asks more. [PROPOSAL §2](PROPOSAL.md)
 2. **Is the number "Noch frei" right like this?** – **yes**, with its two deliberate changes against today: the salary counts only once it is there, and the number reaches to the next income instead of the calendar month's end. [PROPOSAL §1](PROPOSAL.md)
-3. **Which ways of reading in get built?** – **the file import made effortless (incl. PayPal export), then payment notifications on Android as suggestions; no bank connection now** (FinTS worth a second look later, aggregators and the PayPal interface not). [DECISION-INTAKE](DECISION-INTAKE.md)
+3. **Which ways of reading in get built?** – **the file import made effortless (incl. PayPal export), then payment notifications on Android as suggestions; no bank connection now.** Not now: FinTS (Nemo fetches from the bank directly – needs a registration and your banking PIN; worth a second look later), an aggregator (a service in between that sees every booking), the PayPal interface (business accounts only). What "ok" asks of you: export files as today; for the notifications allow a strong Android right once – it can technically see every notification, Nemo's code keeps only amount, merchant and day of the apps you tick – and send a few notification texts with invented values. That package you merge yourself. [DECISION-INTAKE](DECISION-INTAKE.md)
+
+## Decided here (say so if you want it otherwise)
+
+- **The overview "Ruhig" stays one card.** The money card shows in "Ausführlich"; from "Ruhig" the number is one tap away ("Mehr anzeigen"). A money line inside the one calm card would break the rule that made it calm.
+- **"Kontostand" stays, smaller and second.** The largest money figure on the overview is "Noch frei".
+- **No running totals** – not of days over the day rate, not of things not bought.

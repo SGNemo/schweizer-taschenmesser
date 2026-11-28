@@ -12,14 +12,15 @@ For the maintainer's decision at the stop of phase 2 ([README](README.md)). Five
 | --- | --- |
 | Today | 6–7 steps through Einstellungen → Finanzen → Importieren; CSV, CAMT XML, OFX, QIF; presets Volksbank/GLS, DKB (2), ING, comdirect, N26 (2), Sparkasse CSV-CAMT and CSV-MT940; no PayPal preset; duplicates by date, amount, payee and purpose ([ANALYSIS §4](ANALYSIS.md)) |
 | To build | PayPal CSV preset · drop a file on the finance page · Android: "Teilen" / "Öffnen mit" for files · installed PWA: share target for files · desktop: one watched folder, opt-in · the account remembered per bank layout · a stable bank reference where the file has one (OFX `FITID`, CAMT reference) so an overlapping export never books twice |
-| Effort | S–M, four small parts; no new permission on desktop or PWA, one new intent filter on Android |
+| Effort | S–M, four small parts |
+| New rights | Android: one exported intent filter for files (any app can then hand Nemo a file). Installed PWA: a share target for files. Desktop folder: the `watch` feature of the file-system plugin, a capability for it and a stored scope for **one folder you pick, made for this** (never Downloads or the home folder – a watcher there would see every file that lands); only files that look like a known export are opened |
 | Running cost | none |
 | Leaves the device | nothing |
-| Risks | banks change a layout without notice (a preset is data, so a fix is small); a pending row that later posts with another text can pass the duplicate check – the import therefore stays a preview with undo, never silent |
+| Risks | banks change a layout without notice (a preset is data, so a fix is small); a pending row that later posts with another text can pass the duplicate check; **a shared or dropped file is untrusted input** (any app can send one; CSV, CAMT XML, OFX and QIF are parsed) – so a file only ever opens the preview and nothing is written before you confirm, with a size limit and no external XML entities; the launch review notes the bank importers were not read in full ([LAUNCH-REVIEW](../../security/LAUNCH-REVIEW-2026-11.md)), the package must close that |
 | You do | export by hand; PayPal prepares long reports for up to 5 working days |
 
 Facts behind it:
-- **PayPal** private accounts: Aktivitäten → Download; CSV, TAB, PDF, QIF, IIF; up to 12 months per request, 7 years back; a report can take up to 5 working days ([PayPal help145](https://www.paypal.com/de/cshelp/article/help145)). The exact column list for private accounts: unverified – the preset is built from a real export of the maintainer with the values replaced.
+- **PayPal** private accounts: Aktivitäten → Download; CSV, TAB, PDF, QIF, IIF; up to 12 months per request, 7 years back; a report can take up to 5 working days ([PayPal help145](https://www.paypal.com/de/cshelp/article/help145)). The exact column list for private accounts: unverified – the preset is built from the header row of a real export of the maintainer; every identifying field (names, e-mail addresses, transaction ids, addresses, amounts) is replaced by invented data before anything enters a repository, the notes repo included.
 - **Sparkasse** private online banking offers "CSV-CAMT V2" and "CSV-MT940", history about 90 days (third party, unverified: [imagetotable.ai](https://imagetotable.ai/de/blog/extract-sparkasse-kontoauszug-excel)); the business side moves to camt V08 (Sparkasse Nürnberg, "FAQ EBICS camt Umstellung", PDF; unverified). Expect the CSV-CAMT layout to change.
 - **N26**: CSV by date range ([N26 support](https://support.n26.com/de-de/konto-und-personliche-informationen/kontoauszuge-und-kontobestatigungen/kontoauszug-herunterladen)). **DKB**: official help names PDF only; CSV attested by [dkb2homebank](https://github.com/hamvocke/dkb2homebank). **ING**, **comdirect**: no official page found (unverified).
 - **Share target for files** in an installed PWA: Chrome on Android 76+ and desktop 89+, POST multipart; no Safari/iOS ([Chrome docs](https://developer.chrome.com/docs/capabilities/web-apis/web-share-target), [MDN](https://developer.mozilla.org/en-US/docs/Web/Manifest/Reference/share_target)).
@@ -33,12 +34,16 @@ Facts behind it:
 | | |
 | --- | --- |
 | How | Android `NotificationListenerService`; you grant "Benachrichtigungszugriff" in the system settings ([Android reference](https://developer.android.com/reference/android/service/notification/NotificationListenerService)) |
-| What is read | only notifications of the apps you tick (e.g. Google Wallet, PayPal, your bank app); from each only **amount, merchant, time and the app**; everything else and every other app's notification is dropped in memory, never stored, never logged; a text without an amount is ignored |
+| What the right can reach | **every notification of every app** on the phone – messages, mail previews, and before Android 15 also one-time codes and pushTAN texts; a listener may also dismiss notifications and trigger their buttons. Android offers no narrower right. What narrows it is only Nemo's own code: a list of the app packages you ticked, checked first; that code is the security boundary and must be reviewed line by line |
+| What Nemo keeps | from a ticked app's notification only **amount, merchant and the day** – the booking itself; no app name, no text, no time of day. Everything else and every other app's notification is dropped in memory, never stored, never logged; Nemo never dismisses a notification and never triggers a button; a text without an amount is ignored |
+| Suggestions | wait on the phone only (device-local, not synced, not in the backup, not in diagnostics, not searchable, closed to the assistant, the data API and the Local API) and expire after 14 days; only a booking you accepted syncs, end-to-end encrypted to your own server |
 | Effort | M–L: a small Kotlin plugin, one parser per app, matching against imports; Android APK only |
 | Running cost | none |
-| Leaves the device | nothing (suggestions sync like bookings, end-to-end encrypted, once accepted) |
-| Risks | (a) notification texts are no stable interface – a parser can break with an app update; (b) Wallet and bank may both notify one payment → matched by amount and time, shown once; (c) Android 13+ blocks this access for a sideloaded APK until "Eingeschränkte Einstellungen zulassen" is tapped once in the app info ([Google help](https://support.google.com/android/answer/12623953)); (d) Android 15 hides "sensitive" notifications (one-time codes) from ordinary listeners – whether payment texts are ever caught is unverified ([Android Authority](https://www.androidauthority.com/android-15-sensitive-notifications-3416414)); (e) phone makers' battery savers can stop the listener; (f) a notification listener is a strong right: the security review must see it, and Play's fraud protection blocks such sideloads in some countries (not seen for Germany; [TechCrunch 2024-02-07](https://techcrunch.com/2024/02/07/google-starts-blocking-users-from-sideloading-certain-apps-in-singapore/)) |
-| You do | switch it on, allow the restricted setting and the access once, tick the apps, turn on push for card payments in the bank app (Sparkasse: "Kontowecker", [sparkasse.de](https://www.sparkasse.de/pk/produkte/konten-und-karten/banking/online-services/kontowecker.html)); send three real notification texts per app with the values replaced, because the wording of Wallet, PayPal, Sparkasse, DKB, ING and N26 could not be verified from documents |
+| Leaves the device | nothing new; an accepted booking goes into your own sync like any other |
+| Risks | (a) notification texts are no stable interface – a parser can break with an app update; (b) Wallet and bank may both notify one payment → matched by amount and time, shown once; (c) Android 13+ blocks this access for a sideloaded APK until "Eingeschränkte Einstellungen zulassen" is tapped once in the app info ([Google help](https://support.google.com/android/answer/12623953)); (d) Android 15 hides "sensitive" notifications (one-time codes) from ordinary listeners – whether payment texts are ever caught is unverified ([Android Authority](https://www.androidauthority.com/android-15-sensitive-notifications-3416414)); (e) phone makers' battery savers can stop the listener; (f) **text someone else wrote can arrive through a ticked app** (the note of a PayPal request, a sender's name) – it can only ever become a suggestion you see, with amount and merchant shown as plain text, never a booking; (g) Play's fraud protection blocks sideloads that ask for this right in some countries (not seen for Germany; [TechCrunch 2024-02-07](https://techcrunch.com/2024/02/07/google-starts-blocking-users-from-sideloading-certain-apps-in-singapore/)); (h) Google's developer verification for sideloaded apps (regional from 2026-09-30, worldwide from 2027, with a limited account for hobby developers; [Android Developers Blog 2026-03](https://android-developers.googleblog.com/2026/03/android-developer-verification-rolling-out-to-all-developers.html), unverified) concerns every APK, with or without this way |
+| You do | switch it on, allow the restricted setting and the access once, tick the apps, turn on push for card payments in the bank app (Sparkasse: "Kontowecker", [sparkasse.de](https://www.sparkasse.de/pk/produkte/konten-und-karten/banking/online-services/kontowecker.html)); send three notification texts per app with merchant, amount, card digits and every name replaced by invented ones (the originals never enter a repository), because the wording of Wallet, PayPal, Sparkasse, DKB, ING and N26 could not be verified from documents |
+
+**Must come with it** (ways 1 and 2, in the packages' hand-offs): a hard rule for the notification listener as its own file under `docs/rules/` (as for the remote control) and a line in `RULES.md`; rows in [DATA-FLOWS](../../legal/DATA-FLOWS.md) ("nur lokal") for notification reading, the file share and the watched folder, with the in-app text; a threat-model section in `docs/security/`; the merged-manifest assertion (`web/scripts/lib/androidManifest.ts`) extended by the new service, `BIND_NOTIFICATION_LISTENER_SERVICE` and the file intent filters; the suggestion store pinned by `exclusion.test.ts` / `privacy.test.ts`; a security review of the bank importers.
 
 A new Android right: the package carries "mergt Sven selbst". If Nemo ever goes to the Play Store, a prominent disclosure and declarations are due ([Play policy](https://support.google.com/googleplay/android-developer/answer/11150561)) – to be clarified then.
 
@@ -51,16 +56,16 @@ A new Android right: the package carries "mergt Sven selbst". If Nemo ever goes 
 | Works with | ING ([ing.de](https://www.ing.de/hilfe/log-in/fints/), 90 days), DKB ([dkb.de](https://www.dkb.de/geschaeftskunden/elektronicbanking)), comdirect ([comdirect.de](https://www.comdirect.de/cms/sicherheit-software-banking-fints.html)), Sparkasse (generally yes; no current official page found, unverified). Not N26, not PayPal |
 | Conditions | the software must be registered with Die Deutsche Kreditwirtschaft; free, by form ([python-fints quickstart](https://python-fints.readthedocs.io/en/stable/quickstart.html)); every app needs its own number ([python-fints 3→4](https://python-fints.readthedocs.io/en/stable/upgrading_3_4.html)) |
 | TAN | strong authentication at least every 180 days ([EBA Q&A 2023_6820](https://www.eba.europa.eu/single-rule-book-qa/qna/view/publicId/2023_6820)); banks may ask more often – DKB asks at every retrieval since 2024-11-25 ([Lexware help](https://help.lexware.de/de-form/articles/548915-lexware-office-dkb-anbinden)) |
-| Platforms | desktop and Android only; the PWA cannot (no CORS on bank servers) |
+| Platforms | desktop and Android only; the PWA cannot (bank servers send no CORS headers; third party: [open_fints_js_client](https://github.com/jschyma/open_fints_js_client)) |
 | Effort | L: protocol, TAN dialogs (pushTAN, chipTAN, photoTAN), bank quirks, a library choice (hbci4j is Java/LGPL; the Rust crate is young) |
 | Running cost | none |
 | Leaves the device | requests to your bank: a **new network destination per bank** |
-| Stored | banking PIN and user id – this round stores no bank credentials (sentence 7 of the brief) |
+| Stored | the PIN could be asked every time and never stored, or kept in `secrets` (a later decision); the user id and bank address are stored either way. This round stores no bank credentials (sentence 7 of the brief) |
 | To be clarified | may an individual / an open-source project register, may the number sit in a public repository, terms of use ([fints.org](https://www.fints.org/de/hersteller/produktregistrierung), not reachable from the sandbox) |
 
 ## 4. An aggregator service (PSD2)
 
-**What you get.** One connection for many banks, possibly PayPal.
+**What you get.** One connection for many banks; PayPal only with some providers (listed for Plaid and Salt Edge by [openbankingtracker.com](https://openbankingtracker.com/provider/paypal-europe-sa-rl-et-cie-sca), unverified).
 
 | | |
 | --- | --- |
@@ -74,7 +79,7 @@ A new Android right: the package carries "mergt Sven selbst". If Nemo ever goes 
 
 ## 5. PayPal by interface
 
-The Transaction Search API needs live credentials of a **Business or Premier** account ([developer.paypal.com](https://developer.paypal.com/api/rest/production/), unverified); a private account would have to be upgraded and can mostly not go back ([PayPal help339](https://www.paypal.com/ke/cshelp/article/how-do-i-upgrade-or-downgrade-my-paypal-account-help339)). Windows of 31 days, up to 3 hours delay. A new network destination and a client secret on the device. **The export (way 1) gives the same data without any of it**; PayPal payments also post a notification (way 2).
+The Transaction Search API needs live credentials of a **Business or Premier** account ([developer.paypal.com](https://developer.paypal.com/api/rest/production/), unverified); a private account would have to be upgraded and can mostly not go back ([PayPal help339](https://www.paypal.com/ke/cshelp/article/how-do-i-upgrade-or-downgrade-my-paypal-account-help339)). Windows of 31 days, up to 3 hours until a payment appears ([Transaction Search](https://developer.paypal.com/docs/integration/direct/transaction-search/), unverified). A new network destination and a client secret on the device. **The export (way 1) gives the same data without any of it**; PayPal payments also post a notification (way 2).
 
 ## 6. Side by side
 
@@ -82,7 +87,7 @@ The Transaction Search API needs live credentials of a **Business or Premier** a
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 File import | everything booked, a few taps per export | S–M | 0 | no | no | everywhere |
 | 2 Notifications | card and PayPal payments the moment they happen, as suggestions | M–L | 0 | no | no | Android APK |
-| 3 FinTS | booked entries by themselves | L | 0 | yes, the bank | yes, PIN | desktop, Android |
+| 3 FinTS | booked entries by themselves | L | 0 | yes, the bank | user id; PIN asked each time or stored | desktop, Android |
 | 4 Aggregator | the same, more banks | M | 0 to contract | yes, a third party | yes, key | everywhere |
 | 5 PayPal API | PayPal by itself | M | 0 | yes | yes, secret | business accounts only |
 

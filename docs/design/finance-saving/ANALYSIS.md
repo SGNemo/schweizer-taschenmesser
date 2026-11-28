@@ -14,7 +14,7 @@ Run: `cd web && E2E_SEED=0 npx playwright test e2e/usecases/geld-im-blick.spec.t
 | d. Read in the bank's export | **7** | Finanzen → "Weitere Aktionen" → "Importieren" → "Kontoauszug importieren" → "Datei wählen …" → the file → "6 Einträge importieren" | 2 |
 | d. Duplicates among the 6 rows | **0 of 2 recognised** | both are stored twice: the check compares the bank's purpose text, a booking typed by hand has none | 2 of 2 |
 
-Target b counts from the overview "Ausführlich"; whether one line of the number belongs into the one card of "Ruhig" is left open ([README](README.md)).
+Target b counts from the overview "Ausführlich"; "Ruhig" keeps its one card, there the number is one tap away ([README](README.md), "Decided here").
 
 ## 2. What "Frei bis Monatsende" counts (pinned as `FREE_INCLUDES` in the script)
 
@@ -22,7 +22,7 @@ Target b counts from the overview "Ausführlich"; whether one line of the number
 
 - **Two numbers that disagree stand side by side.** The month card says 1.268,64 €; "davon … verfügbar" on the Kontostand card and the finance page's head say 1.324,14 € (`logic.ts`: balance − *all* open invoices − subscriptions, no repeating bookings, no dedupe). The first ignores the settings `includeOpenInvoices` / `includeSubscriptions`, the second obeys them.
 - **A salary that is not there is spent in advance.** A repeating salary due before the month's end is added. Without it the card shows −1.131,36 €; with a salary on the 15th the number promises on the 10th what the account does not hold.
-- **A subscription can count twice**: it is skipped only when a repeating expense has exactly the same payee and amount ("Netflix" vs "NETFLIX.COM 8812" does not match), and "verfügbar" has no such check at all.
+- **A subscription can count twice**: it is skipped only when a repeating expense has exactly the same payee and amount ("Streamly" vs "STREAMLY.EXAMPLE 8812" does not match), and "verfügbar" has no such check at all.
 - **Savings count as spendable**: a Sparkonto raises the number; a goal's deposits (module Budgets) are not linked to any account or transfer.
 
 ## 3. Critique of the money cards and the finance page (1920 and 412)
