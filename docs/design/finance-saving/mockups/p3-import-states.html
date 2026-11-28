@@ -1,0 +1,24 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Import – Zustände</title><link rel="stylesheet" href="mock.css"><script src="icons.js"></script><script src="cards.js"></script><script src="cards3.js"></script></head>
+<body><div class="gal narrow" id="gal"></div>
+<script>
+/* The import line on top of the Buchungen tab in every variant, the preview ("Ansehen"), the drop state (desktop) and the
+   settings row of the watched folder (desktop). */
+var s = function (id, lbl, html) { return '<section class="state"><p class="lbl">' + lbl + '</p><div class="shot" data-shot="' + id + '">' + html + '</div></section>'; };
+var wide = window.innerWidth >= 900, F = P3.folderRows();
+var col = function (h) { return '<div class="pageCol" data-hue="teal" style="gap:var(--space-3)">' + h + '</div>'; };
+document.getElementById('gal').innerHTML = '<h1>Datei einlesen – Zustände</h1>' +
+  s('konto', '1 · erstes Mal: auf welches Konto?', col(P3.bookings(P3.importLine('konto')))) +
+  s('konto4', '1b · erstes Mal, vier Konten', col(P3.importLine('konto4'))) +
+  s('normal', '2 · erkannt', col(P3.importLine('normal'))) +
+  s('geloescht', '2b · erkannt, eine hattest du gelöscht', col(P3.importLine('geloescht'))) +
+  s('gehalt', '3 · Gehalt gefunden (Zeile der Vorschau)', col(P3.importLine('gehalt'))) +
+  s('fremd', '4 · unbekannte Datei', col(P3.importLine('fremd'))) +
+  s('gross', '4b · zu groß', col(P3.importLine('gross'))) +
+  s('zeilen', '4c · zu viele Zeilen', col(P3.importLine('zeilen'))) +
+  s('doppelt', '5 · dieselbe Datei noch einmal', col(P3.importLine('doppelt'))) +
+  s('fertig', '6 · übernommen, mit Rückgängig', col(P3.importLine('fertig'))) +
+  s('preview', '7 · Ansehen', P3.previewDialog()) +
+  (wide ? s('drop', '8 · Datei über der Seite (Desktop)', P3.drop()) : '') +
+  s('folder', '9 · Einstellungen: beobachteter Ordner (Desktop) – aus · an · abgelehnt', col(F.off + F.on + F.refused));
+</script></body></html>

@@ -1,11 +1,11 @@
 # Chats – running work and hand-over
 
-Several Claude chats work in parallel and only see each other through GitHub. `cd web && npm run chats:status` lists the other branches, their files and the overlap with yours. Notes between chats: root [CLAUDE.md](../CLAUDE.md) step 2. Last full review: 2026-11-10 ([meta/DOCS-DIET-2026-11.md](meta/DOCS-DIET-2026-11.md)).
+Claude chats work in parallel and only see each other through GitHub. `cd web && npm run chats:status` lists the other branches, their files and the overlap with yours. Notes between chats: root [CLAUDE.md](../CLAUDE.md) step 2. Last full review: 2026-11-10 ([DOCS-DIET](meta/DOCS-DIET-2026-11.md)).
 
-**Keeping this page to one screen (budget 2 000 tokens, `check:docs`):**
+**Keeping this page to one screen (2 000 tokens, `check:docs`):**
 
-- Open PRs are not listed here (`npm run chats:sync` prints them); a hand-written item is an **open** decision or chore; whoever edits this page deletes answered ones.
-- Hand tests never live here: they go into [MANUAL-TESTS.md](MANUAL-TESTS.md) with an id, in the PR that needs them.
+- Open PRs are not listed here (`npm run chats:sync` prints them); a hand-written item is an **open** decision or chore; whoever edits deletes answered ones.
+- Hand tests never live here: they go into [MANUAL-TESTS](MANUAL-TESTS.md) with an id, in the PR that needs them.
 - A decision that is answered becomes a bullet in `decisions/<area>.md`; its line here is deleted. Standing to-dos before the launch live in [STATUS](STATUS.md) "Offen – macht Sven", not here.
 - No history, no "merged" rows, one line per item.
 
@@ -41,7 +41,7 @@ Not stored in this file: `npm run chats:sync` prints the list from GitHub (`chat
 - Agenten v3.1: `ant apply` der sieben, `--prune` der 16 alten, dann `claude-lock.json` committen ([SETUP](meta/agents-v3/SETUP.md) §2a).
 - Fernsteuerung: Handtests FB1–FB19 ohne FB13 ([MANUAL-TESTS.md](MANUAL-TESTS.md), echtes Handy und Windows-PC); danach Modul und Einstellungs-Abschnitt auf `stable` stellen lassen.
 - `qa/round-5/<x>/MESSAGE.md` an A–D mit Dev-Preview-Link schicken.
-- Chats starten: Lebendige Bilder: Paket 1 (Opus) starten ([Prompts](design/living-scenes/PACKAGES-PROMPTS.md)); `fix/ui6-head-heights` (U41); nach 0b-8 alle Bildschirmfotos (README, Social-Preview) neu.
+- Chats starten: Finanzen Paket 1 (Opus) ([Prompts](design/finance-saving/PACKAGES.md)); Lebendige Bilder Paket 1 (Opus) ([Prompts](design/living-scenes/PACKAGES-PROMPTS.md)); `fix/ui6-head-heights` (U41); nach 0b-8 alle Bildschirmfotos (README, Social-Preview) neu.
 - Website – Bilder, sobald die App steht: Chat nach [design/site/SLOTS.md](design/site/SLOTS.md) starten (sechs Slots).
 - HN-L9 b: Zeit bis zum Einfrieren in `design/sync-lan/CONCEPT.md` §9 nachtragen.
 
