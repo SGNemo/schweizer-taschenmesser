@@ -1,19 +1,20 @@
 # Living scenes – Planer: the day as a way (step 2, built last)
 
-Drawing: `mockups/world.js` `way` (spot `way`: the meadow west of the lake); a first sketch – the package is built only after planner hub 2 is finished, because the card and the page are that round's files. Before building, the package reads hub 2's "as built" and maps the variables below onto the then-current data.
+Drawing: `mockups/world.js` `way` (spot `way`: the meadow west of the lake). Planner hub 2 is built ([planner-hub-2](../../planner-hub-2/README.md)); the sources below are its board (`modules/planner/board.ts`).
 
-## Variables (`modules/planner/picture.ts` `wayVars(board, now)`)
+## Variables (`modules/planner/picture.ts` `wayVars(day, doneToday, now)`)
 
-| Datum | Source (today; re-check after hub 2) | In the picture |
+The planner's rows have minutes and an order, not clock times – so the way is **the day's work laid end to end**, not a clock.
+
+| Datum | Source | In the picture |
 | --- | --- | --- |
-| the day's span | the planner's day begin and day end (settings), today | the way from the picture's left (begin) to its right (end) |
-| today's placed things with a start time | today's `BoardDay` rows that have a time, at most 8 (earliest first) | a post on the way at `(start − begin) / (end − begin)` |
-| a thing is done | the row's done state | its flag is up (colour by position) |
-| now | `now()` inside the day's span | the walker stands there; before the day begins and after it ends there is no walker |
+| today's rows, in the board's order | `BoardDay.rows` of the day with `isToday` (at most 8 posts; the text names the rest) | a post per row; its place on the way = the minutes before it / the day's `usable` minutes (capped at the way's end) |
+| things of today's plan already done | the count of today's plan items whose source entry is done (`entry.done`; done rows leave `rows`) | that many flagged posts at the start of the way, before the open ones (colour by position) |
+| now, inside the day's window | `BoardDay.window { from, to }` and `now()` | the walker at `(now − from) / (to − from)`; no window, before `from` or after `to`: no walker |
 | golden hour, dusk, night | shared sky | the walker carries a lantern |
-| nothing placed today | empty | the plain way through the meadow – "Heute ist frei." as a view |
+| a day off (`off`) or nothing planned | – | the plain way through the meadow |
 
-`WayVars = { stations: { at: number; done: boolean }[]; now: number | null }`.
+`WayVars = { stations: { at: number; done: boolean }[]; now: number | null }`. If the done count cannot be derived without a new query at build time, flags are left out (posts and walker only) and the package says so – the picture stays true either way.
 
 ## Card and page
 
@@ -23,8 +24,8 @@ Drawing: `mockups/world.js` `way` (spot `way`: the meadow west of the lake); a f
 
 ## Deliberately not shown
 
-Things without a time ("Noch ohne Tag"), how much is too much ("mehr als planbar" stays text), late things: a post that was passed without a flag is a post – no fallen flag, no red, no gap marker. Things beyond eight: the text names them. No titles on posts.
+Things without a day ("Noch ohne Tag"), how much is too much ("mehr als planbar" stays text), late things: a post that was passed without a flag is a post – no fallen flag, no red, no gap marker. Things beyond eight: the text names them. No titles on posts.
 
-## Open for its package
+## Sizes
 
-Whether the planner's own settings name the day's begin and end after hub 2; whether "done" exists on a placed row or only on its source (then the planner's contribution gives it). The drawing's sizes (post 19 units, walker 17) are tuned for the 44 % panel of an l card.
+Post 19 units, walker 17 (the spot's `k` 1.7) – tuned for the 44 % panel of an l card.

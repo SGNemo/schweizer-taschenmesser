@@ -1,9 +1,9 @@
 # Handoff 6 and 7 – signs
 
-Page: [modules/signs](../modules/signs.md). Mockup: `mockups/signs.js` (the drawings) and the overview page.
+Page: [modules/signs](../modules/signs.md). Drawings: `mockups/signs.js` (`planner`, `timetrack`, `pantry`, `routines`; `todos` and `habits` are the fallback signs of packages 5 and 3; `budgets` and `lists` in that file are not built).
 
-**Package 6 (group A, feeds existing blocks):** Wochenlast (`WeekBars fill`), Budgets (`Envelope fill`), Downloads (`ArrowBand value`). Each: a pure function datum → 0…1 beside the module's logic, `picture: { step: 1 }`, `<CardSign>`. The planner file touched is only the widget of "Wochenlast" – announce it to planner hub 2 on the board and wait for its yes, or leave Wochenlast for package 8.
+**Package 6 (group A, feeds existing blocks):** Wochenlast (`WeekBars fill`), Downloads (`ArrowBand value`).
 
-**Package 7 (group B, new drawings in `ui/scene/signs/`):** Zeiterfassung (dial), Vorräte (shelf), Routinen (house), Einkauf (basket), Personen (ring with candle), Fitness (hill with flags), Kalender (leaf on the widget).
+**Package 7 (group B, new drawings):** Zeiterfassung (dial), Vorräte (shelf), Routinen (house).
 
-For every sign: the table row is the test; one hue; ≥ 3:1 on every tone (lowest today: Vorräte's fern, [A11Y §3](../A11Y.md)); ≤ 24 elements; the old mark under "Bilder: Aus"; nothing red; nothing that reads as "missing" (an empty board is an outline, not a gap marker).
+For each: a pure function datum → value beside the module's logic (the table row is the test), `picture: { step: 1, sign: '<id>' }`, the value through `useCardPicture({ sign })`; the kit's stub file `ui/scene/signs/<id>.tsx` is filled – no registry or token file is touched. One hue; ≥ 3:1 on every tone (lowest: Vorräte's fern, [A11Y §3](../A11Y.md)); ≤ 24 elements; the old mark under "Bilder: Aus"; nothing red; an empty board or window is an outline, never a gap marker.

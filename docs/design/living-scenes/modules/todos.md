@@ -6,9 +6,9 @@ Mockup: `mockups/p3-todos.html`; drawing: `mockups/world.js` `lake` (spot `lake`
 
 | Datum | Source | In the picture |
 | --- | --- | --- |
-| things ticked today | `doneToday` of `modules/todos/next.ts` (ToDos with `completedAt` today) | one sailing boat per thing, at fixed places on the lake, at most 7 (the text names the full number) |
+| things ticked today | `doneToday` of `dayPlan()` in `modules/todos/next.ts` (top-level ToDos with `completedAt` today) | one sailing boat per thing, at fixed places on the lake, at most 7 (the text names the full number) |
 | the same number, at golden hour, dusk, night | shared sky phase | every boat carries a lantern, mirrored in the water |
-| the same number, under a night sky that shows stars (cover < 3, nothing falling, no fog) | shared sky | as many stars over the lake, joined star by star to one figure; seven complete it |
+| the same number, under a night sky that shows stars (cover < 3, nothing falling, no fog) and in a picture tall enough to show sky | shared sky | as many stars over the lake, joined star by star to one figure; seven complete it. The strip shows no sky: there the lanterns alone carry the number |
 | nothing ticked yet | 0 | the still lake with the rowing boat at the jetty (the weather's own picture) |
 
 `LakeVars = { done: 0…7 }`. A new day starts with the still lake – nothing is taken away while one looks: the count changes at midnight with the date.

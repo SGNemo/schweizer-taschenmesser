@@ -8,7 +8,7 @@ Mockup: `mockups/p2-clock.html`; drawing: `Living.tile` (the weather's level "Sc
 | --- | --- | --- |
 | the place's hour | `placeTime(at, zone, here)` (`modules/clock/logic.ts`) | the band: 21–6 night · 6–8 morning (day sky, sun low left) · 8–18 day (sun on its arc by the hour) · 18–21 evening (golden sky, sun low right) |
 | the band | derived | sky key `night` / `day` / `golden`; body sun or moon; the body stands in the right 40 % of the tile so the text's side is plain sky |
-| the moon's phase today | `core/sky/phases` (one value, the same for all places) | the moon's shape in night tiles |
+| the moon's phase now | `moonPhase(ms)` (`core/sky/core.ts`; one value, the same for all places) | the moon's shape in night tiles; none when the weather's switch "Mond und Himmelsereignisse" is off |
 | theme, colour mode | kit env | palette; greys in "Ruhig" |
 
 `night` here is the app's own rule (hour ≥ 21 or < 6) – the word and the sky can never disagree.

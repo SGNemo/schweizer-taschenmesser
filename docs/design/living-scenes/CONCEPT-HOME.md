@@ -11,7 +11,7 @@ The head (greeting, date, tools), "Jetzt wichtig", the agenda, every text and nu
 Decided at the stop: a static tint per area says nothing; colour on the overview changes **with the time of day**.
 
 - Every widget card's surface is `color-mix(in srgb, var(--tone) 12 %, var(--surface-raised))`. One colour for all cards; it is the shared sky's tone ([CONCEPT-KIT §3](CONCEPT-KIT.md)).
-- Tone keys and colours (tokens `--tone-<key>`, values = the weather palette's sky tones): `day` (also the morning) sky blue · `golden` warm sand · `dusk` (and dawn) violet · `night` deep blue · `overcast` grey blue · `rain` slate · `snow` pale grey blue. The key follows the shared sky: weather wins over the clock (an overcast noon is `overcast`, not `day`).
+- Tone keys and colours (tokens `--tone-<key>`, values = the weather palette's sky tones): `day` (also the morning) sky blue · `golden` warm sand · `dusk` (and dawn) violet · `night` deep blue · `overcast` grey blue · `rain` slate · `snow` pale grey blue. The key is `skyToneOf` of the shared sky ([CONCEPT-KIT §3](CONCEPT-KIT.md): a total table; the phase wins, so a rainy night is `night` and an overcast noon is `overcast`). Binding names: `data-sky-tone` on the grid, `--tone-<key>`, `--tone` = the chosen colour (the mockup's `--sky-tone` / `[data-sky]` are its own).
 - The change between two keys is a 600 ms colour transition on the card surface (off with reduced motion); it happens at most a few times a day.
 - Text inks on the tone: `--text` and `--text-muted` as they are; the meta ink is `--text-3-on-tone` (one value per theme, [A11Y §1](A11Y.md)). The "Werte ausblenden" placeholder takes the muted ink.
 - Dark theme: the step that keeps AA ([A11Y §1](A11Y.md)).
@@ -22,12 +22,12 @@ Decided at the stop: a static tint per area says nothing; colour on the overview
 
 | Layer | Cap | Who |
 | --- | --- | --- |
-| Scene cards | **4** on the page, the weather card included, in the grid's reading order; a fifth and later scene card shows its sign. Phone (one column): two scene cards never follow each other directly – the second shows its sign | weather, habits (garden), ToDos (lake), planner "Heute" (way, later), music (later) |
+| Scene cards | **4** on the page, the weather card included (it always keeps its scene and takes its place whenever visible), in the grid's reading order; a further scene card shows its sign. Phone (one column): two scene cards never follow each other directly – the second shows its sign | weather, habits (garden), ToDos (lake), planner "Heute" (way, later), music (later) |
 | Sky tiles | no cap (they are the tiles of one card) | clock |
-| Signs | no cap, one per card, 32 px | see [modules/signs](modules/signs.md) |
+| Signs | no cap, one per card, 32 px, in the card head | Wochenlast, Downloads, Zeiterfassung, Vorräte, Routinen ([modules/signs](modules/signs.md)) |
 | Tone | every card | – |
 
-- A scene card never grows in height on the desktop: the picture takes the right 44 % of a card of two columns or more. On a one-column card and on the phone it is a strip of 112 px at the card's foot.
+- A scene card of two columns or more never grows in height: the picture takes its right 44 %. On a one-column card (any window) and on the phone it is a strip at the card's foot, 112 px or as high as the spot's things need ([handoff/00-common](handoff/00-common.md)).
 - The home view "Ruhig" shows no scene and no tone change beyond the one card's tone; its weather line keeps the 28 px porthole.
 - The cockpit view follows the same rule with a cap of 2 (it is the dense view).
 - The user's choice wins: "Bild zeigen" off for a module frees its place in the cap.

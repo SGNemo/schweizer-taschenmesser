@@ -1,10 +1,9 @@
-# Handoff 8 – Planer: the way (after planner hub 2)
+# Handoff 8 – Planer: the way
 
-Module page: [modules/planner](../modules/planner.md). Drawing: `mockups/world.js` `way` (a sketch: sizes are final, the data mapping is not).
+Module page: [modules/planner](../modules/planner.md). Drawing: `mockups/world.js` `way`.
 
-Start only when planner hub 2's last package is merged. First step of the package: read hub 2's "as built" (`docs/design/planner-hub-2/`, `docs/decisions/plan-hub-2.md`), fill the "Source" column of the variables table with the then-current functions, and write the result into this file's "as built" before coding.
-
-- `ui/scene/spots/way.ts` (span `[846, 1010]`, the way, posts, flags, walker, lantern) + tokens.
-- `modules/planner/picture.ts` `wayVars()`.
-- Card `todos:next` "Heute": the planner contributes the picture through the widget contract; if the card stays owned by ToDos, the variables come over the existing plan contribution, never an import.
-- Edge cases: no thing with a time; more than eight; a thing before the day begins or after it ends (clamped to the way's ends); now outside the day (no walker); day end before day begin (night shift: the way runs across midnight – `at` is computed on the span, not on the clock).
+- The kit's stub `ui/scene/spots/way.ts` is filled (span `[846, 1010]`, the way, posts, flags, walker, lantern).
+- `modules/planner/picture.ts` `wayVars()` from `BoardDay` (`rows`, `usable`, `window`, `isToday`, `off`).
+- Card `todos:next` "Heute" is ToDos' widget: its manifest gets `picture: { step: 2, spot: 'way' }` **without a sign** (the card keeps its mark as fallback – the one allowed case, name it in `check:modules`), and the variables reach it through the planner's existing plan contribution (the card already reads the plan for "in 3 Std · 13:00 Friseur"), never through an import of the planner.
+- Planner page: a strip (120 px) above today's column on the tab that shows today.
+- Edge cases: no rows; more than eight; planned beyond `usable` (posts stop at the way's end); now outside the window (no walker); a window that crosses midnight (`at` on the span, not on the clock); a day off.

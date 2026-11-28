@@ -105,4 +105,6 @@ So the design as drawn stays inside today's budget on the overview (bands: icons
 2. **The stimulus budget may rise: tone 12 %.** The meta ink is darkened on toned cards so AA holds ([A11Y §1](A11Y.md)).
 3. **Order: habits and clock first**, then as recommended ([PACKAGES](PACKAGES.md)).
 
-Changed by these answers against §1–§4: tone by day instead of by area, at 12 %; clock tiles are full skies with the text on them; ToDos moved from a sign to a scene; the scene cap is 4.
+Decided by the designer on these answers (named in the PR): the setting "Bilder" defaults to **Verspielt** – the maintainer asked for more playfulness and released the budget; the default home view "Ruhig" shows no scene either way, and the cap of four keeps "Ausführlich" from being maximal.
+
+Changed by these answers against §1–§4: tone by day instead of by area, at 12 %; clock tiles are full skies with the text on them; ToDos moved from a sign to a scene; the scene cap is 4; Budgets and Einkauf get no sign (review: one shows a number the card does not say, the other a backlog).

@@ -24,7 +24,7 @@ The middle value is **"Dezent"**, not "Ruhig": the app already has "Ruhig" twice
 
 | Where | de | en | Rule |
 | --- | --- | --- | --- |
-| ToDos summary, third part (`todos.widget.doneToday(n)`) | {n} heute erledigt | {n} done today | only when n ≥ 1; joined with " · " |
+| ToDos summary, third part (`widgets.todosDoneToday(n)`, in the shared `widgets` block of `strings.ts` beside `todosSummary` – package 5 appends there) | {n} heute erledigt | {n} done today | only when n ≥ 1; joined with " · " |
 | Habits summary (unchanged) | {k} von {n} geschafft | {k} of {n} done | names all scheduled goals, also beyond the 12 plants |
 
 No new empty-state text: the empty bed and the still lake stand beside the texts that exist ("Noch keine Gewohnheiten.").

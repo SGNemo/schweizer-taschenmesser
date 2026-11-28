@@ -25,7 +25,7 @@ New folder `web/src/ui/scene/` (the kit). `ui/weather-scene` keeps its public na
 | `draw.ts` utilities `tok`, colour book, `el`, `prng`, `compactPath`, `countElements` | `ui/scene/svg.ts` | moved, re-exported |
 | `draw.ts` landscape layers | stay in `ui/weather-scene/draw.ts`; new `sceneSvg` option `layer?: (ctx) => string` (drawn where the mockup's `front` hook is, before `precip` and `wind`) and `crop?: ViewBox` | additive |
 | `core/weather/scene.ts` `sceneOf`, `defaultScene`, `phaseOf` | stay; new `core/scene/sharedSky.ts` (§3) calls them | additive |
-| `--scene-*` tokens | stay; new tokens for module things (`--scene-garden-*`, `--scene-boat-*`, `--scene-lamp`) and the day tones (`--tone-*`) | hotspot `tokens.css`: announce |
+| `--scene-*` tokens | stay; **package 1 adds every new token of the round at once**: module things `--scene-thing-<name>` (the block `P` of `mockups/world.js`), blooms `--scene-bloom-1…6` (`FLOWERS`), each with its `--scene-grey-*` twin, the day tones `--tone-<key>` and `--text-3-on-tone` | hotspot `tokens.css`: one chat – later packages do not touch it |
 
 **Cropping costs nothing extra only if the kit skips what a crop does not show.** `sceneSvg` with `crop` draws a layer part only when its box meets the crop (each drawn part declares its x-range; a part outside is not emitted). Mockup numbers: the garden is 175–246 elements as drawn and 60–160 for what its crop shows ([A11Y §4](A11Y.md)). Precipitation and wind marks are drawn in the crop's own scale (count by the crop's area, stroke width in picture pixels), not scaled up with the landscape.
 
@@ -35,11 +35,25 @@ New folder `web/src/ui/scene/` (the kit). `ui/weather-scene` keeps its public na
 
 | Situation | Sky |
 | --- | --- |
-| weather module on, a place chosen, cache present | the weather's current scene state (`sceneOf`, as `useSmallScene` builds it), `motion: false` |
-| no place, weather off, or no cache | `defaultScene(theme, month, calm)` with the phase from the device clock: night 21–6, day 8–18, golden 6–8 and 18–21; clear sky; the moon's phase from `core/sky/phases` |
+| weather module on, a place chosen, cache present | the weather's current scene state (`sceneOf`, as `useSmallScene` builds it) |
+| no place, weather off, or no cache | `defaultScene(theme, month, calm)` with the phase from the device clock in the clock's four bands: night 21–6 · day 6–18 (6–8 the sun low) · golden 18–21; clear sky; the moon from `moonPhase(ms)` (`core/sky/core.ts`) |
 | colour mode "Ruhig" or "Modulfarben: Aus" | `calm: true` (greys), as the weather |
 
-Never a request: the shared sky only reads what the weather already cached. The sky's **tone key** (`day`, `golden`, `dusk`, `night`, `overcast`, `rain`, `snow`) is derived from the same state and set as `data-sky-tone` on the overview ([CONCEPT-HOME §2](CONCEPT-HOME.md)).
+Always, whatever the weather's own settings say: `level: 'full'` (a crop needs its land even when the weather head is set to "Schlicht"), `motion: false`, **no sky event** (rainbow, meteors, eclipses stay the weather's). The weather's switch "Mond und Himmelsereignisse" applies: off → no moon in scenes and in the clock's night tiles (stars only).
+
+Never a request: the shared sky only reads what the weather already cached.
+
+**Tone key** `skyToneOf(state)` – total over the weather's `SkyKey` (the phase wins over the weather, as in the mockup):
+
+| `SkyKey` | Tone |
+| --- | --- |
+| `night`, `night-full`, `night-overcast`, `night-rain`, `night-snow`, `night-fog` | `night` |
+| `dawn`, `dusk`, `eclipse-sky` | `dusk` |
+| `golden` | `golden` |
+| `day`, `heat` | `day` |
+| `overcast`, `drizzle`, `fog`, `dust` | `overcast` |
+| `rain`, `storm` | `rain` |
+| `snow` | `snow` |
 
 ## 4. The contract: how a module registers a picture
 
@@ -49,24 +63,27 @@ Modules never import each other and never hold drawing code. A module gives **va
 // core/modules/types.ts (hotspot: one chat at a time)
 interface WidgetDef {
   picture?: {
-    step: 1 | 2;                       // 2 = scene (counts toward the overview's cap), 1 = sign or sky tiles
-    spot?: SpotId;                     // step 2: 'garden' | 'lake' | 'way' … (ui/scene/spots)
+    step: 1 | 2;      // 2 = scene (counts toward the overview's cap), 1 = sign or sky tiles
+    spot?: SpotId;    // step 2: 'garden' | 'lake' | 'way' (ui/scene/spots)
+    sign?: SignId;    // step 1: the card's sign; step 2: the fallback sign. Absent = the card keeps its grey mark
+    own?: true;       // the weather card only: it draws its own scene (as built)
   };
 }
 ```
 
-- **Spots and signs live in the kit:** `ui/scene/spots/<spot>.ts` exports `layer(vars, ctx): string` and `span` (the x-range its things need); `ui/scene/signs/<id>.tsx` exports the sign. They take plain numbers and enums – never a title, name or amount (type-checked: a spot's `Vars` has no `string` field).
-- **The module computes its variables** in a pure function beside its logic, e.g. `modules/habits/picture.ts` `gardenVars(goals, entries, day): GardenVars`. This is the function the table tests cover (datum → picture).
-- **The widget places the picture** with kit components: `<CardPicture spot="garden" vars={vars} />` (scene: wide beside the content, strip under it; decides the form from the card's width), `<SkyTile sky={…} />`, `<CardSign id="weekBars" value={…} />`. The widget body does not change otherwise.
-- **The overview decides loudness.** `home` reads `picture.step` from the registry and hands each card `data-picture="scene" | "sign" | "none"` by the rule in [CONCEPT-HOME §3](CONCEPT-HOME.md); `CardPicture` renders the spot only for `scene`, else the module's sign (every step-2 widget names a fallback sign).
-- **The module page** uses the same `CardPicture` / `SkyTile` in its own first block; no head variant changes (`standard` stays; one stage per area is the weather's or the music's).
+- **Spots and signs live in the kit:** `ui/scene/spots/<spot>.ts` exports `layer(vars, ctx): string` and `span`; `ui/scene/signs/<id>.tsx` exports the sign. They take plain numbers and enums – never a title, name or amount (a spot's `Vars` type has no `string` field). Package 1 creates both registries with **every id of this round as a stub** (no picture), so the module packages only fill their own file.
+- **The module computes its variables** in a pure function beside its logic, e.g. `modules/habits/picture.ts` `gardenVars(goals, entries, day): GardenVars` – the function the table tests cover.
+- **Who draws where.** The card's head (icon, title, the 22 px grey `SignatureMark`) is drawn by `home/Home.tsx`, not by the widget. So the kit gives a per-card context (`ui/scene/cardPicture.tsx`): the widget calls `useCardPicture({ sign: value, vars })` with its current values; `Home` reads the context and draws `<CardSign id={picture.sign} value={…}>` (32 px) in the head **in place of the mark**, and tells the widget the card's kind. In its body the widget places `<CardPicture />` (scene: beside the content when the card is wide, a strip under it when narrow; renders nothing unless the kind is `scene`) or `<SkyTile sky={…}>`. Nothing else in the widget body changes.
+- **The overview decides loudness.** `home` reads `picture.step` from the registry and gives each card the kind `scene | sign | none` by the rule in [CONCEPT-HOME §3](CONCEPT-HOME.md) (`data-picture` on the card wrapper). Kind `sign` on a step-2 card: the fallback sign in the head, no scene.
+- **The weather card** (`weather:today`, `picture: { step: 2, own: true }`) is the built exception: it is always a scene, takes a place in the cap whenever it is visible, and is not changed by "Bilder", "Dezent" or "Bild zeigen" – only by its own switches and the colour modes, as today. `check:modules`: step 2 needs `spot` and `sign` unless `own`.
+- **The module page** uses the same `CardPicture` / `SkyTile` in its own first block (kind `scene` unless switched off); no head variant changes.
 - `accounts` never sets `picture` (`exclusion.test.ts` gets the case).
 
 ## 5. Settings
 
 | Setting | Values | Stored | Effect |
 | --- | --- | --- | --- |
-| "Bilder" (Einstellungen → Darstellung, linked from "Fokus & Aufmerksamkeit") | Aus · Dezent · Verspielt (default Verspielt) | device-local `tm-pictures` → `<html data-pictures>` like `tm-color` | Aus: the app as today – no tone, grey marks, no sky tiles, no scenes. Dezent: tone, signs, sky tiles; scenes show their sign. Verspielt: everything |
+| "Bilder" (Einstellungen → Darstellung, linked from "Fokus & Aufmerksamkeit") | Aus · Dezent · Verspielt (default Verspielt – [PILOTS §8](PILOTS.md); the default home view "Ruhig" shows no scene either way) | device-local `tm-pictures` → `<html data-pictures>` like `tm-color` | Aus: the app as today – no tone, grey marks, no sky tiles, no scenes. Dezent: tone, signs, sky tiles; scenes show their sign. Verspielt: everything |
 | per module: "Bild zeigen" (the module's settings page) | on · off | device-local `tm-pictures-off` (module ids) | off: that module's cards behave as under "Aus"; the tone stays |
 | existing: colour mode "Ruhig", "Modulfarben: Aus" | – | – | pictures in greys, tone off (as the weather today) |
 | existing: motion (`data-motion`, `prefers-reduced-motion`) | – | – | the appearing fade (§6) is off |

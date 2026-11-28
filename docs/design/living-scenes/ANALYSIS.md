@@ -20,18 +20,18 @@ Read from the code on 2026-11-27 (`web/src/modules/*`, `web/src/home/*`, `web/e2
 | --- | --- | --- | --- | --- | --- |
 | Wetter `weather` | everything | – (built) | `sky` | 2 | the reference; unchanged |
 | Gewohnheiten `habits` | done today k of n, fill per goal, rest day | plants: one per goal, bloom = today's state, size = days ever done | `ring` | **2** | yes – **pilot**: daily, personal, the hardest test of "never punish" |
-| Planer `planner` (Heute) | the day's things, now, free time | the way through the meadow: stations = today's things, the sun = now | `weekBars` | **2** | yes, but after planner hub 2 (its files) |
+| Planer `planner` (Heute) | the day's things, now, free time | the way through the meadow: a post per thing of today, a walker for now | `weekBars` | **2** | yes |
 | Planer (Wochenlast) | load per day (`BoardDay.planned / usable`) | `WeekBars fill` – the block waits for exactly this | `weekBars` | 1 | yes, cheap |
-| Fitness `fitness` | sessions this week k of goal, minutes | the trail up the hill with a flag per session | – | 1 → 2 later | yes as a sign; a scene only after the garden proves itself |
+| Fitness `fitness` | sessions this week k of goal, minutes | flags for the week's sessions | – | 1, later | yes, once it has a drawing |
 | Musik `music` | playing, cover tone, progress | the stage in the cover's tone (head exists) | `coverTone` | 2 (own stage) | later: needs a connected account to show anything |
 | Uhr `clock` | the hour at each place | a sky per place: night, dawn, day, golden hour, dusk; where the sun stands | `dial` | **1** | yes – **pilot**: the picture is the data |
 | Kalender `calendar` | appointments today, minutes to next | the leaf with today's date and hour strip (built) | `calendarLeaf` | 1 | built; only moves onto the widget |
-| ToDos `todos` | done today, open, due | ticks for what was **done today** – never what is open | `todayCard` | 1 | yes, small |
+| ToDos `todos` | done today, open, due | boats on the lake for what was **done today** (a star figure by night) – never what is open | `todayCard` | **2** (since the stop) | yes |
 | Zeiterfassung `timetrack` | timer running, minutes today | the dial: arc = today, a hand while it runs | `stopwatch` | 1 | yes, the dial exists on the page |
 | Routinen `routines` | due today, done today, per room | a house: a window lit per room that is done for today | – | 1 | yes |
-| Personen `people` | days to the next birthday, birthday today | the ring with a candle on the day | `avatarRing` | 1 | yes: a rare, warm "special" state |
-| Budgets `budgets` | spent share per envelope (ratio, not amount) | `Envelope fill` – the block waits for it | `envelope` | 1 | yes, cheap; red only when exceeded, as today |
-| Listen `lists` | open items, packing progress, days to a trip | a basket: empty, some, many | `receipt` | 1 | yes, small |
+| Personen `people` | days to the next birthday, birthday today | the ring with a candle on the day | `avatarRing` | 1, later | yes: a rare, warm "special" state; needs its drawing |
+| Budgets `budgets` | spent share per envelope | nothing new: the card's bars already are its picture | `envelope` | 0 | no sign: a total fill would show a number the card does not say |
+| Listen `lists` | open items, packing progress, days to a trip | nothing: a basket that fills with what is still to buy is a backlog picture | `receipt` | 0 | no (rule 3) |
 | Vorräte `pantry` | stocked, low, expiring | the shelf with jars by stocked share; expiry stays text | `shelf` | 1 | yes |
 | Downloads `downloads` | running, percent | `ArrowBand value` – waits for it | `arrowProgress` | 1 | yes, cheap (desktop) |
 | Dieser PC `disk` | load, memory, free space | the gauges (rings are built) | `gauges` | 1 | built; no engine room – an info module |
@@ -49,10 +49,10 @@ Read from the code on 2026-11-27 (`web/src/modules/*`, `web/src/home/*`, `web/e2
 | Idea | Verdict |
 | --- | --- |
 | Clock with the real sky of each city | **kept**, as a sign: the sky follows the place's hour (the same rule as the word "Nacht" beside it). The clock stores a zone, no position – so no real sunrise, no weather, no claim where the moon stands |
-| Planner: the day as a way, the sun's place | **kept** as a scene, built last (planner hub 2 owns the files) |
-| Budgets and balance as levels | **split:** budgets yes (a ratio the bars already show); the balance no – a lake that sinks is drama and shows money to anyone who glances at the screen |
+| Planner: the day as a way, the sun's place | **kept** as a scene: posts for today's things, a walker for now (the sun is the shared sky's) |
+| Budgets and balance as levels | **dropped:** the budgets' bars already are levels; a balance as a level is drama and shows money to anyone who glances at the screen |
 | Pantry as a shelf with its real fill | **kept** as a sign |
-| Lists as a basket | **kept** as a sign |
+| Lists as a basket | **dropped:** it would fill with what is still to do |
 | Routines and habits as a garden that grows and never wilts | **habits kept** (the garden); **routines changed** to the house with lit windows – two gardens on one page would be one picture twice |
 | Music with the cover's colour as the stage | **kept**, later (the head already does it) |
 | This PC as an engine room | **dropped:** an info module; the rings already read load and space |

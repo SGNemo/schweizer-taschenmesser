@@ -8,16 +8,15 @@ Mockup: `mockups/p2-habits.html`; drawing: `mockups/world.js` `garden` (spot `ga
 | --- | --- | --- |
 | goals scheduled today, not archived | `goalRepo.active()` + `isScheduled(g, day)`, order `order` – exactly the list of the page's tab "Heute" | one plant per goal, in that order; at most 12 (from 7 in two rows); the summary line names the full number |
 | place in the list (index mod 6) | the order above | the bloom's colour |
-| `dayState(g, entry, day)` = `open` | `modules/habits/logic.ts` | closed bud with a tip of its colour |
-| `partial` | same | half open |
-| `done` | same | open bloom |
-| rest day (`entry.skipped`) | entry | closed bud, as `open` |
-| days the goal was ever done | count of entries with `dayState === 'done'` (one indexed count per goal, cached per day) | growth 0–3 at 0 · 3 · 10 · 30 days: sprout, young plant, grown plant, bush. Only rises; archiving and un-archiving keeps it |
+| `dayState(g, entry, day)` = `open`, `rest` or `off` | `modules/habits/logic.ts` | `bud`: closed bud with a tip of its colour (a rest day is no state of its own) |
+| `partial` | same | `half`: half open |
+| `done` | same | `open`: the open bloom |
+| days the goal was ever touched | count of the goal's entries with `count ≥ 1` (index `goalId`; one count per goal, cached per day) → step 0–3 at 0 · 3 · 10 · 30 days; the picture uses **the highest step ever seen** for the goal (device-local `tm-garden-growth`, goal id → step) | sprout, young plant, grown plant, bush. It cannot step back: raising a target, un-ticking or deleting a day lowers the count but not the stored step |
 | every scheduled goal done (and at least one goal) | derived | the lantern on the fence post is lit at golden hour, dusk and night; by day two butterflies sit over the bed |
 | no goal scheduled today but goals exist | derived | the bed with the plants of all active goals as closed buds (a free day is a quiet garden) |
 | no goal at all | derived | the turned bed, a watering can, a name stick |
 
-`GardenVars = { plants: { state: 'bud' | 'half' | 'open'; growth: 0 | 1 | 2 | 3 }[]; allDone: boolean; empty: boolean }` – no string, no number a person typed.
+`GardenVars = { plants: { state: 'bud' | 'half' | 'open'; growth: 0 | 1 | 2 | 3 }[]; allDone: boolean; empty: boolean }` – no string, no number a person typed. Mind the mockup's names when porting: `world.js` calls the states `open` / `rest` (= `bud`), `part` (= `half`) and `done` (= `open`), and takes `doneDays` where the product passes `growth`.
 
 ## Card on the overview ("Heute geschafft")
 

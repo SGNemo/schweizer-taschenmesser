@@ -16,19 +16,19 @@ Not in force. The last package moves this text into [MODULE-IDENTITY](../MODULE-
 - no red in any picture; overdue stays text;
 - the empty state is a picture as pleasant as the full one.
 
-**Text.** Everything a picture shows also stands as text in the card. Text stands on a picture only on a plain sky (weather head and card, clock tiles) in the sky's ink; scenes stand beside or under the content.
+**Text.** Every *state* a picture shows (done, open, how many, how far) also stands as text in the same card. Ambient things need no text: the sky, the moon, the season, how tall a plant has grown. Text stands on a picture only on a plain sky (weather head and card, clock tiles) in the sky's ink; scenes stand beside or under the content.
 
 **One world.** Scenes are crops of the weather landscape and use the shared sky; module things take their colours through the scene's light. No second landscape, no other style, own drawings only. Drawings and signs live in `ui/scene`; modules pass numbers and enums, never a string a person wrote.
 
 **Privacy.** A picture tells no more at a glance than the text beside it; no amount, name, title or subject is ever encoded (no level of a balance). Pictures make no request.
 
-**Loudness.** Overview: at most 4 scene cards, the weather included (cockpit 2); on the phone no two in a row; the rest show their sign. The home view "Ruhig" shows none.
+**Loudness.** Overview: at most 4 scene cards, the weather card included and always one of them (cockpit 2); on the phone no two in a row; the rest show their sign. The home view "Ruhig" shows none.
 
 **Off switches.** "Bilder: Aus · Dezent · Verspielt" (device), "Bild zeigen" per module; colour mode "Ruhig" and "Modulfarben: Aus" turn pictures grey and the tone off; reduced motion removes the appearing fade.
 
 **Motion.** Nothing moves by itself. A thing that appears because of a tick fades in once (300 ms, opacity).
 
-**Budgets.** Per scene picture ≤ 220 elements and ≤ 64 KB of markup for what its crop shows (the weather's ceilings); a sign ≤ 24 elements; a sky tile ≤ 24. Overview: pictures add no border and no shadow; first paint of the overview with pictures ≤ 1.25 × without, at 4× CPU. `check:stimulus` values rise only in a package's PR with the maintainer's label.
+**Budgets.** Per scene picture ≤ 220 elements and ≤ 64 KB of markup for what its crop shows (the weather's ceilings); a sign ≤ 24 elements; a sky tile ≤ 24. Overview: pictures add no border and no shadow; first paint of the overview with pictures ≤ 1.25 × without, at 4× CPU. `check:stimulus` values rise only in a package's PR with the maintainer's approval.
 
 **Checklist for a new picture.**
 1. Which datum changes daily or weekly? Write the variables table first.

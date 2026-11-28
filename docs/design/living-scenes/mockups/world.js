@@ -20,11 +20,11 @@
   var SPOTS = {
     /* the meadow in front of the fence, the cabin behind it. Bed: baseline y, first x, step */
     /* the meadow west of the lake (planner): the day as a way from the left (morning) to the right (evening) */
-    way: { span: [846, 1010], k: 1.7, line: [[850, 315], [874, 309], [900, 313], [926, 305], [952, 309], [978, 302], [1006, 304]] },
+    way: { span: [846, 1010], minH: 40, k: 1.7, line: [[850, 315], [874, 309], [900, 313], [926, 305], [952, 309], [978, 302], [1006, 304]] },
     /* the lake below the massif (ToDos): boats on the water, stars over it */
-    lake: { span: [1000, 1346], slots: [[1066, 285], [1112, 276], [1158, 291], [1204, 275], [1244, 287], [1100, 297], [1186, 283]],
+    lake: { span: [1000, 1346], minH: 44, slots: [[1066, 285], [1112, 276], [1158, 291], [1204, 275], [1244, 287], [1100, 297], [1186, 283]],
       stars: [[1046, 56], [1090, 34], [1134, 50], [1180, 26], [1224, 46], [1264, 22], [1306, 42]] },
-    garden: { span: [1470, 1596], bedY: 313, x0: 1486, x1: 1580, rowDy: -9, k: 1.7, max: 12 },
+    garden: { span: [1470, 1596], minH: 46, bedY: 313, x0: 1486, x1: 1580, rowDy: -9, k: 1.7, max: 12 },
   };
   /* growth step from the number of days a goal was ever done: it only rises, a pause changes nothing */
   function growth(doneDays) { return doneDays >= 30 ? 3 : doneDays >= 10 ? 2 : doneDays >= 3 ? 1 : 0; }
@@ -103,7 +103,7 @@
       p(d, X.PAL.c.star, 'done-stars');
     }
     for (i = 0; i < n; i++) {
-      var b = S.slots[i], x = b[0], y = b[1], k = 0.8 + (y - 274) / 60, col = FLOWERS[i % FLOWERS.length];
+      var b = S.slots[i], x = b[0], y = b[1], k = 1.5 * (0.8 + (y - 274) / 60), col = FLOWERS[i % FLOWERS.length];
       p('M' + f(x - 7 * k) + ',' + f(y) + 'h' + f(14 * k) + 'l' + f(-2.6 * k) + ',' + f(3.4 * k) + 'h' + f(-8.8 * k) + 'Z', L(P.hull), 'hull');
       p('M' + f(x + 0.6 * k) + ',' + f(y - 1) + 'v' + f(-12 * k) + 'l' + f(7 * k) + ',' + f(11 * k) + 'Z', L(P.wing, 0.5), 'sail');
       p('M' + f(x - 0.6 * k) + ',' + f(y - 1) + 'v' + f(-9 * k) + 'l' + f(-5 * k) + ',' + f(8.4 * k) + 'Z', L(col, 0.4), 'jib');
@@ -146,8 +146,9 @@
      width), the height follows the box, the foot of the picture is the foot of the landscape. A tall box shows more forest,
      summit and sky above the same bed; a low strip shows the bed and the fence. One rule for both forms. */
   function viewFor(spot, box) {
-    var S = SPOTS[spot], w = S.span[1] - S.span[0], h = Math.min(320, w * (box ? box[1] / box[0] : 0.9));
-    return [S.span[0], Math.round(320 - h), w, Math.round(h)];
+    var S = SPOTS[spot], w = S.span[1] - S.span[0], r = box ? box[1] / box[0] : 0.9, h = Math.min(320, w * r);
+    if (S.minH && h < S.minH) { h = S.minH; w = h / r; } // a low strip widens to the left rather than cut the spot's things
+    return [Math.round(S.span[1] - w), Math.round(320 - h), Math.round(w), Math.round(h)];
   }
   function scene(spot, sky, data, opts) {
     var s = {}, k, H = window.Scene.hooks, ev = sky.event && H[sky.event];
