@@ -129,6 +129,7 @@ svg { flex: none; }
 .overdue { color: var(--danger); font-weight: 600; }
 .figure { font-size: var(--text-3xl); font-weight: 700; line-height: 1.1; }
 .figure.m { font-size: var(--text-2xl); font-weight: 600; }
+.figure.s { font-size: var(--text-xl); font-weight: 600; line-height: 1.3; } /* secondary KPI (Kontostand) */
 .kpiLabel { color: var(--text-muted); font-size: var(--text-sm); }
 .hair { border: 0; border-top: 1px solid var(--border); margin: var(--space-1) 0; width: 100%; }
 .okIcon { color: var(--success); }
@@ -142,6 +143,12 @@ svg { flex: none; }
 .done > strong { font-weight: 500; flex: 1 1 auto; display: inline-flex; align-items: center; gap: var(--space-2); }
 .done .acts { display: inline-flex; margin-left: auto; }
 .done .chips { flex: 1 1 100%; padding-bottom: var(--space-2); }
+/* phone: text on the first line, "Ändern" · "Rückgängig" together below it, their labels aligned with the text */
+@container card (max-width: 26rem) {
+  .done:not(.pick) { padding-block: var(--space-2) var(--space-1); }
+  .done:not(.pick) > strong { flex: 1 1 100%; }
+  .done:not(.pick) .acts { margin-left: calc(16px + var(--space-2) - var(--space-3)); }
+}
 .done.pick { padding-top: var(--space-1); }
 .done.pick .chip { background: var(--surface); box-shadow: inset 0 0 0 1px var(--border-strong); color: var(--text); }
 .quiet { display: flex; flex-direction: column; gap: var(--space-3); }
@@ -158,12 +165,18 @@ svg { flex: none; }
 .stack > i { display: block; height: 100%; border-radius: var(--radius-xs); }
 .stack > i:first-child { border-radius: var(--radius-full) 3px 3px var(--radius-full); }
 .stack > i:last-child { border-radius: 3px var(--radius-full) var(--radius-full) 3px; }
+.stack > i.track { flex: 1; border-radius: var(--radius-full); background: var(--surface-2); } /* values hidden: no segments */
 .sw-going { background: var(--going); } .sw-goal { background: var(--goal); } .sw-free { background: var(--money); }
 .legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: var(--text-sm); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { width: 10px; height: 10px; border-radius: 3px; }
-.tiles { display: grid; grid-template-columns: repeat(4, minmax(5.5rem, 1fr)); gap: var(--space-2); }
-@container card (max-width: 30rem) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(5.5rem, 1fr)); gap: var(--space-2); }
+/* phone: three tiles of ~110 px do not hold "noch 201,80 €" – stacked full-width rows instead */
+@container card (max-width: 26rem) {
+  .tiles { grid-template-columns: minmax(0, 1fr); }
+  .tile { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-3); min-height: var(--touch); }
+  .tile .s { flex: 1 1 100%; }
+}
 .tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 72px; padding: var(--space-2) 10px; border: 0; border-radius: var(--radius-md); background: var(--surface-2); text-align: left; cursor: pointer; }
 .tile .t { font-size: var(--text-sm); font-weight: 500; display: inline-flex; align-items: center; gap: var(--space-1); }
 .tile .t svg { color: var(--goal); }

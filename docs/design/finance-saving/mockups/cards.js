@@ -14,48 +14,50 @@
   function mask() {
     return '<button type="button" class="mask" aria-label="Ausgeblendet. Zum Einblenden tippen">' + I('eyeOff', 16) + '<span aria-hidden="true">••••</span><span class="hint">Zum Einblenden tippen</span></button>';
   }
-  function bar(used, tone, thick) { return '<div class="bar' + (thick ? ' thick' : '') + '"><i class="' + (tone || '') + '" style="width:' + used + '%"></i></div>'; }
+  // with `hide` the bar is an empty neutral track: a picture must not tell more than the masked text
+  function bar(used, tone, thick, hide) { return '<div class="bar' + (thick ? ' thick' : '') + '">' + (hide ? '' : '<i class="' + (tone || '') + '" style="width:' + used + '%"></i>') + '</div>'; }
+  var PHONE = window.innerWidth < 900; // the phone gets the number pad, the desktop the free-text line
   function money(v) { return '<input inputmode="decimal" value="' + v + '" aria-label="Betrag"><span class="suffix">€</span>'; }
   // the input row of A (also the inline form of B)
   function capture(value, withCheck) {
     return '<div class="capture"><label class="control">' +
-      (value ? money(value) : '<input inputmode="decimal" placeholder="Betrag, z. B. 12,90 Bäcker" aria-label="Betrag"><span class="suffix">€</span>') +
+      (value ? money(value) : (PHONE ? '<input inputmode="decimal" placeholder="Betrag"' : '<input inputmode="text" placeholder="Betrag, z. B. 12,90 Bäcker"') + ' aria-label="Betrag"><span class="suffix">€</span>') +
       '</label>' + btn('Erfassen', 'primary') + (withCheck ? btn('Geht das?', 'ghost') : '') + '</div>';
   }
   // the confirmation row after recording: with a word (category known) or without (pick one in one tap)
   function done(kind, hide) {
     var ok = I('check', 16).replace('<svg', '<svg class="okIcon"');
     if (kind === 'pick')
-      return '<div class="done pick" role="status"><strong>' + ok + '<span><span class="num">12,90 €</span> erfasst</span></strong>' + btn('Rückgängig', 'ghost sm') +
+      return '<div class="done pick" role="status"><strong>' + ok + '<span>' + eur('12,90', hide) + ' erfasst</span></strong>' + btn('Rückgängig', 'ghost sm') +
         '<div class="chips" role="group">' + ['Lebensmittel', 'Freizeit', 'Unterwegs'].map(function (c) { return '<button type="button" class="chip">' + c + '</button>'; }).join('') + '</div></div>';
-    return '<div class="done" role="status"><strong>' + ok + '<span>' + (hide ? 'Erfasst' : '<span class="num">12,90 €</span> erfasst') + ' · Lebensmittel</span></strong>' +
+    return '<div class="done" role="status"><strong>' + ok + '<span>' + eur('12,90', hide) + ' erfasst · Lebensmittel</span></strong>' +
       '<span class="acts">' + btn('Ändern', 'ghost sm') + btn('Rückgängig', 'ghost sm') + '</span></div>';
   }
   function quietRows(food, hide) {
     var row = function (name, right, b) { return '<div class="qrow"><div><span class="name">' + name + '</span><span class="meta">· ' + right + '</span></div>' + b + '</div>'; };
     return '<div class="quiet">' +
-      row('Lebensmittel', 'noch ' + eur(food[0], hide), bar(food[1])) +
-      row('Freizeit', 'noch ' + eur('23,50', hide) + ' · <span class="warnText">fast aufgebraucht</span>', bar(80, 'warn')) +
-      row(I('target', 16) + 'Urlaub', hide ? DOTS : '<span class="num">790 von 1.200 €</span>', bar(66, 'goal')) + '</div>';
+      row('Lebensmittel', 'noch ' + eur(food[0], hide), bar(food[1], '', false, hide)) +
+      row('Freizeit', 'noch ' + eur('23,50', hide) + (hide ? '' : ' · <span class="warnText">fast aufgebraucht</span>'), bar(80, 'warn', false, hide)) +
+      row(I('target', 16) + 'Urlaub', hide ? DOTS : '<span class="num">790 von 1.200 €</span>', bar(66, 'goal', false, hide)) + '</div>';
   }
 
-  /* Direction A – "Eine Zahl, ein Feld". states: normal | erfasst | ohneWort | aus | leer | ueber */
+  /* Direction A – "Eine Zahl, ein Feld". states: normal | erfasst | ohneWort | aus | leer | alles */
   function cardA(st) {
     var hide = st === 'aus';
     if (st === 'leer')
       return '<section class="card" data-hue="teal">' + head() + '<p>Noch kein Konto. Ein Kontostand reicht für die erste Zahl.</p><div>' + btn('Konto anlegen', 'primary') + '</div></section>';
-    var after = st === 'erfasst' || st === 'ohneWort' || st === 'aus';
-    var fig = st === 'ueber' ? '0,00' : after ? '23,52' : '36,42';
-    var line = st === 'ueber'
-      ? 'Heute <span class="num">23,58 €</span> über dem Tagesmaß · die Woche trägt es: <span class="num">85,68 €</span> frei'
-      : 'bis zum Gehalt am 1. Dez. · ' + eur(after ? '679,12' : '692,02', hide) + ' für 19 Tage';
-    var foodAfter = st === 'erfasst' || st === 'aus';
+    var after = st === 'erfasst' || st === 'ohneWort'; // "aus" shows the normal layout (with the input row)
+    var fig = st === 'alles' ? '0,00' : after ? '23,52' : '36,42';
+    var line = st === 'alles'
+      ? 'Für heute ist alles ausgegeben · diese Woche sind noch ' + eur('85,68') + ' frei'
+      : 'Gehalt kommt am 1. Dez. · ' + eur(after ? '679,12' : '692,02', hide) + ' für 19 Tage';
+    var foodAfter = st === 'erfasst';
     return '<section class="card" data-hue="teal">' + head(hide) +
       '<div class="freeHead"><span class="kpiLabel">Noch frei</span><div class="seg" role="group" aria-label="Noch frei"><button aria-pressed="true">Heute</button><button aria-pressed="false">Woche</button><button aria-pressed="false">bis 30. Nov.</button></div></div>' +
       (hide ? mask() : '<p class="figure num">' + fig + ' €</p>') +
       '<p class="meta">' + line + '</p>' +
       '<p><a href="#">So entsteht die Zahl</a></p><hr class="hair">' +
-      (st === 'erfasst' ? done('word') : st === 'ohneWort' ? done('pick') : st === 'aus' ? done('word', true) : capture(null, true)) +
+      (st === 'erfasst' ? done('word') : st === 'ohneWort' ? done('pick') : capture(null, true)) +
       quietRows(foodAfter ? ['188,90', 46] : ['201,80', 42], hide) + '</section>';
   }
 
@@ -70,10 +72,11 @@
     return '<section class="card" data-hue="teal">' + head(hide) +
       '<div class="bline"><span class="lab">Noch frei bis 30. Nov.</span>' + (hide ? mask() : '<span class="figure m num">' + free + ' €</span>') +
       '<span class="meta right">heute ' + eur(after ? '23,52' : '36,42', hide) + '</span></div>' +
-      '<div class="stack" aria-hidden="true"><i class="sw-going" style="width:' + pct(297.28) + '"></i><i class="sw-goal" style="width:' + pct(80) + '"></i><i class="sw-free" style="width:' + pct(fv) + '"></i></div>' +
+      (hide ? '<div class="stack" aria-hidden="true"><i class="track"></i></div>'
+        : '<div class="stack" aria-hidden="true"><i class="sw-going" style="width:' + pct(297.28) + '"></i><i class="sw-goal" style="width:' + pct(80) + '"></i><i class="sw-free" style="width:' + pct(fv) + '"></i></div>') +
       '<div class="legend"><span><i class="sw-going"></i>Geht noch ab ' + eur('297,28', hide) + '</span><span><i class="sw-goal"></i>Zurückgelegt ' + eur('80,00', hide) + '</span><span><i class="sw-free"></i>Frei ' + eur(free, hide) + '</span></div>' +
-      '<div class="tiles">' + tile('Frei', eur(free, hide)) + tile('Lebensmittel', 'noch ' + eur(after ? '188,90' : '201,80', hide), '', after) +
-      tile('Freizeit', 'noch ' + eur('23,50', hide), '<span class="warnText">fast aufgebraucht</span>') +
+      '<div class="tiles">' + tile('Lebensmittel', 'noch ' + eur(after ? '188,90' : '201,80', hide), '', after) +
+      tile('Freizeit', 'noch ' + eur('23,50', hide), hide ? '' : '<span class="warnText">fast aufgebraucht</span>') +
       tile(I('target', 16) + 'Urlaub', hide ? DOTS : '<span class="num">790 / 1.200 €</span>') + '</div>' +
       (after ? '<div class="inlineForm">' + capture('12,90') + done('word') + '</div>' : '<p class="meta">Umschlag antippen, Betrag eingeben.</p>') +
       '<div class="bfoot"><span></span>' + btn('Geht das?', 'ghost') + '</div></section>';
@@ -85,11 +88,17 @@
       ph(70) + ph(90) + ph(55) + ph(80) + ph(40) + '</section>';
   }
 
+  // the order picture: Kontostand next to Geld, its figure in the smaller secondary KPI size
+  function balance() {
+    return '<section class="card" data-hue="teal"><div class="head"><span class="plate">' + I('wallet', 16) + '</span><h3 class="title">Kontostand</h3></div>' +
+      '<p class="figure s num">3.819,30 €</p><p class="meta">Vermögen · 3 Konten</p></section>';
+  }
+
   /* "Geht das?" – variants geht | woche | mehr */
   var CHECK = {
     geht: { amount: '12,90', what: '', chip: 'Lebensmittel', verdict: 'Geht. Danach sind heute noch <span class="num">23,52 €</span> frei.', rows: ['23,52 €', '132,78 €', '679,12 €'], budget: ['Budget Lebensmittel danach', '188,90 €'] },
     woche: { amount: '60,00', what: 'Kopfhörer', chip: 'Freizeit', verdict: 'Mehr als heute frei ist. Die Woche trägt es: danach bleiben <span class="num">85,68 €</span>.', rows: ['−23,58 €', '85,68 €', '632,02 €'], budget: ['Budget Freizeit danach', '<span class="warnText">36,50 € darüber</span>'] },
-    mehr: { amount: '750,00', what: 'Fahrrad', chip: '', verdict: 'Das ist mehr, als bis zum 30. Nov. frei ist. Es fehlen <span class="num">57,98 €</span>.', rows: ['−713,58 €', '−604,32 €', '−57,98 €'], wait: true },
+    mehr: { amount: '750,00', what: 'Fahrrad', chip: '', verdict: 'Das ist mehr, als bis zum 30. Nov. frei ist. Es fehlen <span class="num">57,98 €</span>.', rows: [null, null, '−57,98 €'], wait: true },
   };
   function check(k) {
     var c = CHECK[k], r = function (l, v) { return '<div><span>' + l + '</span><span class="v num">' + v + '</span></div>'; };
@@ -99,7 +108,7 @@
       '<div class="field"><label>Wofür? (optional)</label><div class="control"><input value="' + c.what + '"></div></div>' +
       (c.chip ? '<div class="chips"><button type="button" class="chip" aria-pressed="true">' + c.chip + I('chevronDown', 16) + '</button></div>' : '') +
       '<p class="verdict">' + c.verdict + '</p><div class="res">' +
-      r('Heute frei danach', c.rows[0]) + r('Diese Woche frei danach', c.rows[1]) + r('Bis 30. Nov. frei danach', c.rows[2]) + (c.budget ? r(c.budget[0], c.budget[1]) : '') + '</div>' +
+      (c.rows[0] ? r('Heute frei danach', c.rows[0]) : '') + (c.rows[1] ? r('Diese Woche frei danach', c.rows[1]) : '') + r('Bis 30. Nov. frei danach', c.rows[2]) + (c.budget ? r(c.budget[0], c.budget[1]) : '') + '</div>' +
       '<div class="dfoot">' + (c.wait ? btn('Auf die Bedenkzeit-Liste', 'primary full') + btn('Ausgeben und buchen', 'secondary full')
         : btn('Ausgeben und buchen', 'primary full') + btn('Auf die Bedenkzeit-Liste', 'secondary full')) + btn('Schließen', 'ghost full') +
       (c.wait ? '<a class="or" href="#">Oder als Sparziel anlegen</a>' : '') + '</div></div></div>';
@@ -120,8 +129,8 @@
       '<div><div class="ghead">Bedenkzeit <span class="count">3</span></div><ul class="surface" style="list-style:none;margin:0">' +
       row('Kopfhörer', '<span class="num">60,00 €</span> · Bedenkzeit bis Do., 19. Nov.') +
       row('Fahrrad', '<span class="num">750,00 €</span> · Bedenkzeit bis Sa., 12. Dez.') +
-      row('Regenjacke', '<span class="num">89,00 €</span> · Bedenkzeit vorbei', true) + '</ul></div>' +
-      '<p class="quietLine"><span class="muted">Nicht gekauft seit September: 3 Dinge · <span class="num">214,00 €</span> behalten</span><a href="#">In ein Sparziel legen</a></p></div>';
+      row('Winterstiefel', '<span class="num">120,00 €</span> · Bedenkzeit vorbei', true) + '</ul></div>' +
+      '<p class="quietLine"><span class="muted">Zuletzt nicht gekauft: Regenjacke · <span class="num">89,00 €</span> behalten</span><a href="#">In ein Sparziel legen</a></p></div>';
   }
 
   /* Sparen */
@@ -167,5 +176,5 @@
       '<p class="meta">Das Gehalt am 1. Dez. zählt erst, wenn es da ist.</p></div></div>';
   }
 
-  window.M = { cardA: cardA, cardB: cardB, neighbour: neighbour, check: check, wait: wait, saveAsk: saveAsk, saveGoals: saveGoals, saveLeft: saveLeft, saveEmpty: saveEmpty, formula: formula };
+  window.M = { cardA: cardA, cardB: cardB, neighbour: neighbour, balance: balance, check: check, wait: wait, saveAsk: saveAsk, saveGoals: saveGoals, saveLeft: saveLeft, saveEmpty: saveEmpty, formula: formula };
 })();

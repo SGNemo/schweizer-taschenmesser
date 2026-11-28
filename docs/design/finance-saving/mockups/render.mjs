@@ -71,14 +71,14 @@ async function compose(name, rows) { // rows: [[label, png buffer], …][]
 if (process.env.PR) {
   mkdirSync(path.join(out, 'pr'), { recursive: true });
   const C = 'p2-card.html';
-  const A = [['normal', 'normal'], ['erfasst', 'nach dem Erfassen'], ['ohneWort', 'erfasst ohne Wort'], ['aus', 'Werte ausgeblendet'], ['leer', 'leer'], ['ueber', 'über dem Tagesmaß']];
+  const A = [['normal', 'normal'], ['erfasst', 'nach dem Erfassen'], ['ohneWort', 'erfasst ohne Wort'], ['aus', 'Werte ausgeblendet'], ['leer', 'leer'], ['alles', 'heute alles ausgegeben']];
   const B = [['normal', 'normal'], ['erfasst', 'nach dem Erfassen'], ['aus', 'Werte ausgeblendet']];
   for (const [d, st] of [['A', A], ['B', B]]) {
     const ids = st.map(([s]) => `${d}-${s}`), lab = (sch) => st.map(([, l]) => `${d} · ${l} · 412 ${sch}`);
-    const wl = await shots(C, 1920, 'light', [ids[0], ids[1]]), wd = await shots(C, 1920, 'dark', [ids[0]]);
+    const wl = await shots(C, 1920, 'light', d === 'A' ? [ids[0], ids[1], 'A-reihenfolge'] : [ids[0], ids[1]]), wd = await shots(C, 1920, 'dark', [ids[0]]);
     const pl = await shots(C, 412, 'light', ids), pd = await shots(C, 412, 'dark', ids);
     const zip = (labels, bufs) => bufs.map((b, i) => [labels[i], b]);
-    await compose(`card-${d}`, [[[`${d} · normal · 1920 hell`, wl[0]]], [[`${d} · nach dem Erfassen · 1920 hell`, wl[1]]], [[`${d} · normal · 1920 dunkel`, wd[0]]], zip(lab('hell'), pl), zip(lab('dunkel'), pd)]);
+    await compose(`card-${d}`, [[[`${d} · normal · 1920 hell`, wl[0]]], [[`${d} · nach dem Erfassen · 1920 hell`, wl[1]]], [[`${d} · normal · 1920 dunkel`, wd[0]]], ...(wl[2] ? [[[`${d} · Reihenfolge · 1920 hell`, wl[2]]]] : []), zip(lab('hell'), pl), zip(lab('dunkel'), pd)]);
   }
   const [a] = await shots(C, 412, 'light', ['A-normal']), [b] = await shots(C, 412, 'light', ['B-normal']);
   await compose('card-AB-412', [[['A · Eine Zahl, ein Feld', a], ['B · Umschläge', b]]]);
