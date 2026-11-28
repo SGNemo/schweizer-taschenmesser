@@ -23,11 +23,10 @@ const OV = 'p2-overview.html';
 // [name, file + query, width, scheme, also the first viewport]
 const JOBS = [];
 for (const sky of ['day', 'golden', 'dusk', 'night', 'overcast', 'rain']) JOBS.push([`overview-${sky}`, `${OV}?sky=${sky}`, 1920, 'light', 1]);
-JOBS.push(['overview-day-aus', `${OV}?bilder=aus`, 1920, 'light', 1], ['overview-day-ruhig', `${OV}?bilder=ruhig`, 1920, 'light', 1], ['overview-day-cardtone', `${OV}?tone=card`, 1920, 'light', 1],
-  ['overview-day-frame', `${OV}?frame=1`, 1920, 'light', 1], ['overview-day-n22', `${OV}?n=22`, 1920, 'light', 1], ['overview-night-n22', `${OV}?sky=night&n=22`, 1920, 'light', 1], ['overview-day-frame', `${OV}?frame=1`, 412, 'light', 1],
-  ['overview-day', OV, 1920, 'dark', 1], ['overview-night', `${OV}?sky=night`, 1920, 'dark', 1], ['overview-day', OV, 412, 'light', 1], ['overview-day', OV, 412, 'dark', 1],
-  ['overview-golden', `${OV}?sky=golden`, 412, 'light', 1], ['overview-night', `${OV}?sky=night`, 412, 'light', 1]);
-for (const [g, f] of [['planner', 'p3-planner.html'], ['habits', 'p2-habits.html'], ['todos', 'p3-todos.html'], ['clock', 'p2-clock.html'], ['finance', 'p2-finance.html']])
+JOBS.push(['overview-day-aus', `${OV}?bilder=aus`, 1920, 'light', 1], ['overview-day-ruhig', `${OV}?bilder=ruhig`, 1920, 'light', 1],
+  ['overview-day', OV, 1920, 'dark', 1], ['overview-night', `${OV}?sky=night`, 1920, 'dark', 1], ['overview-golden', `${OV}?sky=golden`, 1920, 'dark', 1], ['overview-day', OV, 412, 'light', 1], ['overview-day', OV, 412, 'dark', 1],
+  ['overview-golden', `${OV}?sky=golden`, 412, 'light', 1], ['overview-night', `${OV}?sky=night`, 412, 'light', 1], ['overview-day-aus', `${OV}?bilder=aus`, 412, 'light', 1]);
+for (const [g, f] of [['panorama', 'p3-panorama.html'], ['planner', 'p3-planner.html'], ['habits', 'p2-habits.html'], ['todos', 'p3-todos.html'], ['clock', 'p2-clock.html'], ['extras', 'p3-extras.html'], ['finance', 'p2-finance.html']])
   for (const [w, s] of [[1920, 'light'], [1920, 'dark'], [412, 'light']]) JOBS.push([g, f, w, s, 0]);
 
 const browser = await chromium.launch();
@@ -86,19 +85,25 @@ async function compose(name, rows, labels) { // labels: one text per picture, ro
 }
 if (process.env.PR || (only && only.includes('pr'))) {
   mkdirSync(path.join(out, 'pr'), { recursive: true });
-  const D = '[data-card="today"]', T = '[data-card="todos"]', H = '[data-card="habits"]', B = '[data-card="balance"]', K = '[data-card="clock"]', G = { frame: '.grid' };
-  const top = (q) => grab(q, 1920, 'light', D, H, G), low = (q) => grab(q, 1920, 'light', B, K, G), SK = ['', '?sky=golden', '?sky=dusk', '?sky=night'];
+  const HD = '.ovHead', D = '[data-card="today"]', C2 = '[data-card="calToday"]', T = '[data-card="todos"]', H = '[data-card="habits"]', K = '[data-card="clock"]', G = { frame: '.grid' };
+  const SK = ['', '?sky=golden', '?sky=dusk', '?sky=night'], NAMES = ['Tag', 'Goldene Stunde', 'Dämmerung', 'Nacht'];
+  const head = (q) => grab(q, 1920, 'light', HD, D, G), rows = (q) => grab(q, 1920, 'light', C2, H, G);
+  const chunk = (a, n) => { const r = []; for (let i = 0; i < a.length; i += n) r.push(a.slice(i, i + n)); return r; };
+  const grabEls = async (q, selector) => { const page = await open(q, 1920, 'light'), list = []; for (const e of await page.$$(selector)) list.push(await e.screenshot()); await page.close(); return list; };
   await compose('overview-1920', [[await grab(OV, 1920, 'light')]]);
   await compose('overview-1920-top', [[await grab(OV, 1920, 'light', null, null, { height: 1400 })]]);
-  // "Heute" … "Uhrzeit anderswo" four times is too tall for 400 KB: the rows "Heute" … "Heute geschafft", then the rows below
-  await compose('tageszeiten', [[await top(OV), await top(OV + SK[1])], [await top(OV + SK[2]), await top(OV + SK[3])]], ['Tag', 'Goldene Stunde', 'Dämmerung', 'Nacht']);
-  await compose('tageszeiten-2', [[await low(OV), await low(OV + SK[1])], [await low(OV + SK[2]), await low(OV + SK[3])]], ['Tag', 'Goldene Stunde', 'Dämmerung', 'Nacht']);
-  await compose('trennung', [[await top(OV + '?tone=card'), await top(OV)], [await top(OV + '?frame=1'), await top(OV + '?n=22')]],
-    ['A  vorher: Ton in der Karte (12 %)', 'B  neu: Ton hinter den Karten (5 %)', 'C  wie B + Haarlinie um jede Karte', 'D  wie B mit 22 % (Datum und Überschriften unter 4,5:1)']);
-  await compose('aus-vs-verspielt', [[await grab(OV + '?bilder=aus', 1920, 'light', D, K, G), await grab(OV, 1920, 'light', D, K, G)]], ['Bilder: Aus (die App heute)', 'Verspielt']);
-  await compose('phone-hell-dunkel-1', [[await grab(OV, 412, 'light', D, H), await grab(OV, 412, 'dark', D, H)]]);
-  await compose('phone-hell-dunkel-2', [[await grab(OV, 412, 'light', B, K), await grab(OV, 412, 'dark', B, K)]]);
-  await compose('phone-nacht', [[await grab(OV + '?sky=night', 412, 'light', D, H), await grab(OV + '?sky=night', 412, 'light', B, K)]]);
+  // the panorama head down to the first card row, then the next rows down to "Heute geschafft" (too tall for one file)
+  await compose('tageszeiten', [[await head(OV), await head(OV + SK[1])], [await head(OV + SK[2]), await head(OV + SK[3])]], NAMES);
+  await compose('tageszeiten-2', [[await rows(OV), await rows(OV + SK[1])], [await rows(OV + SK[2]), await rows(OV + SK[3])]], NAMES);
+  await compose('dunkel', [[await grab(OV, 1920, 'dark', null, null, { height: 1400 }), await grab(OV + '?sky=night', 1920, 'dark', null, null, { height: 1400 })]], ['Dunkles Thema · Tag', 'Dunkles Thema · Nacht']);
+  await compose('aus-vs-verspielt', [[await grab(OV + '?bilder=aus', 1920, 'light', HD, H, G), await grab(OV, 1920, 'light', HD, H, G)]], ['Bilder: Aus (die App heute)', 'Verspielt']);
+  await compose('phone-hell-dunkel-1', [[await grab(OV, 412, 'light', null, T), await grab(OV, 412, 'dark', null, T)]]);
+  await compose('phone-hell-dunkel-2', [[await grab(OV, 412, 'light', H, K), await grab(OV, 412, 'dark', H, K)]]);
+  await compose('phone-nacht', [[await grab(OV + '?sky=night', 412, 'light', null, T), await grab(OV + '?sky=night', 412, 'light', H, K)]]);
+  // the new gallery is about 14 000 px tall: its cells as sheets – the strip cards (the form these one-column cards take), then the wide ones
+  await compose('extras', chunk(await grabEls('p3-extras.html', '.cell.w380'), 8));
+  await compose('extras-breit', chunk(await grabEls('p3-extras.html', '.cell.w780'), 4));
+  await compose('panorama', [[await grab('p3-panorama.html', 1920, 'light', null, null, { frame: '.gal' })]]);
   await compose('planner-zustaende', [[await grab('p3-planner.html', 1920, 'light', null, '.cells:nth-of-type(6)', { frame: '.gal' })]]);
   await compose('habits-zustaende', [[await grab('p2-habits.html', 1920, 'light', null, '.cells:nth-of-type(6)', { frame: '.gal' })]]);
   await compose('todos-zustaende', [[await grab('p3-todos.html', 1920, 'light', null, '.cells:nth-of-type(5)', { frame: '.gal' })]]);

@@ -76,10 +76,14 @@
     return { view: [Math.round(f.x0), Math.round(f.y0), Math.round(W / f.k), Math.round(f.h)], quietX: f.quietX,
       bodyAt: [Math.round(f.x0 + (W * 0.8) / f.k), Math.round(Math.max(f.y0 + 30, Math.min(f.y0 + (H * 0.5) / f.k, 110)))] };
   }
+  var auId = 0;
   var SPOTS = { garden: 1, lake: 1, way: 1, camp: 1, party: 1, wire: 1 };
   function draw(p, w, h) {
     if (SPOTS[p.kind]) return window.Living.scene(p.kind, p.sky, p.data, { box: [w, h] });
-    if (p.kind === 'tile') return window.Living.tile(p.sky, p.zone ? { box: [w, h], bodyZone: [1 - p.zone, 1], aurora: p.aurora } : { box: [w, h], aurora: p.aurora });
+    if (p.kind === 'tile') { // world.js names the aurora's gradients by position only: made unique per picture here, or every tile on a page takes the first one's colour
+      var t = window.Living.tile(p.sky, p.zone ? { box: [w, h], bodyZone: [1 - p.zone, 1], aurora: p.aurora } : { box: [w, h], aurora: p.aurora });
+      return p.aurora ? t.replace(/(id="|url\(#)au/g, '$1au' + ++auId + '_') : t;
+    }
     if (p.kind === 'weather') return window.Scene.svg(p.sky, cardFit(w, h, p.text));
     if (p.kind === 'pano') { // desktop: the whole landscape, cut at the top to the head's shape; phone: the right part at k = 0.52
       var k = 0.52, view = w < 700 ? [Math.round(1600 - w / k), Math.round(320 - h / k), Math.round(w / k), Math.round(h / k)] : [0, Math.round(320 - 1600 * h / w), 1600, Math.round(1600 * h / w)];
