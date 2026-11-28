@@ -665,10 +665,13 @@ export function Progress({
   scale,
   outline,
   valueText,
+  thin,
 }: {
   value: number;
   max: number;
   label: string;
+  /** 4 px instead of 8 px: a quiet bar in a list row (the card "Geld"). */
+  thin?: boolean;
   /**
    * The value exceeds the maximum. `true` paints the bar in the danger colour; `'hatch'` keeps the bar's own hue and
    * draws it hatched (an overrun that is a fact, not an alarm – the text beside the bar says it in words).
@@ -686,7 +689,13 @@ export function Progress({
   const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
   return (
     <div
-      className={outline ? `${styles.progress} ${styles.progressOutline}` : styles.progress}
+      className={[
+        styles.progress,
+        outline ? styles.progressOutline : '',
+        thin ? styles.progressThin : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
       style={
         scale === undefined
           ? undefined

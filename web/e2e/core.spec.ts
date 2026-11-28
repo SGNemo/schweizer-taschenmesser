@@ -297,8 +297,8 @@ test.describe('Dashboard', () => {
     expect(before).toEqual([
       'widget-todos:next',
       'widget-todos:open',
+      'widget-finance:free',
       'widget-finance:balance',
-      'widget-finance:month',
       'widget-weather:today',
       'widget-invoices:due',
       'widget-subscriptions:next',

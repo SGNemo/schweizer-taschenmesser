@@ -11,6 +11,7 @@ import { chargeAlreadyBooked } from './subscriptionLink';
 import { settings } from './settings';
 import { accountRepo } from './repo';
 import { planRepeats, seriesAnchors } from './logic';
+import { mainIncomeRoot } from './income';
 import { normalizePayee } from './rules';
 import {
   categoryRepo,
@@ -94,12 +95,14 @@ export async function removeInvoiceExpense(invoiceId: string): Promise<void> {
 }
 
 /**
- * Books the next entries of repeating bookings (rent, salary) whose date has come. Runs when the
+ * Books the next entries of repeating bookings (rent, a weekly income) whose date has come; not the main income. Runs when the
  * module starts; a toast says how many were added and offers "Rückgängig".
  */
 export async function bookDueRepeats(): Promise<number> {
   const all = await transactionRepo.active().toArray();
-  const heads = all.filter((x) => x.repeat);
+  // Only the main income waits for "Ist da" (CONCEPT §1.3); every other income and every expense books itself.
+  const main = mainIncomeRoot(await accountRepo.active().toArray(), all);
+  const heads = all.filter((x) => x.repeat && (x.repeatOf ?? x.id) !== main);
   const { create, clear } = planRepeats(heads, today(), seriesAnchors(all));
   const fresh: typeof create = [];
   for (const p of create) if (!(await transactionRepo.table.get(p.id))) fresh.push(p);

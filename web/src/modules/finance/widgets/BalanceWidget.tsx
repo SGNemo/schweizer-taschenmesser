@@ -1,11 +1,10 @@
 import { currencyOf, DEFAULT_CURRENCY, formatMoney, sumMinor } from '@/core/money';
 import { endOfMonthStr, monthOf, today } from '@/core/time/dates';
 import { t } from '@/strings';
-import { useNavigate } from 'react-router';
-import { Button, KpiWidget, SensitiveValue, useWidgetSize } from '@/ui';
+import { KpiWidget, SensitiveValue, useWidgetSize } from '@/ui';
 import { BankCard } from '@/ui/identity';
 import { balances, currenciesOf, filterByCurrency, monthlyTrend, sortAccounts } from '../logic';
-import { totalBalance, useAvailability, useFinanceData } from '../summary';
+import { totalBalance, useFinanceData } from '../summary';
 
 export default function BalanceWidget() {
   const all = useFinanceData();
@@ -20,8 +19,7 @@ export default function BalanceWidget() {
         .join(' · ')
     : '';
   const balance = totalBalance(data);
-  const a = useAvailability(balance, currency);
-  const loading = !data || balance === undefined || !a;
+  const loading = !data || balance === undefined;
   const noAccounts = Boolean(data && data.accounts.length === 0);
 
   const day = today();
@@ -34,7 +32,6 @@ export default function BalanceWidget() {
       })
     : [];
   const size = useWidgetSize();
-  const navigate = useNavigate();
   const first = data
     ? sortAccounts(data.accounts).find((a) => currencyOf(a) === currency)
     : undefined;
@@ -54,18 +51,13 @@ export default function BalanceWidget() {
         empty={t.finance.noAccounts}
         emptyAction={{ label: t.finance.title, to: '/finance?tab=accounts' }}
         // The figure is the net worth ("Vermögen", what the accounts hold; tab "Verlauf"): the context line names it
-        // first instead of showing it as a second number. What is free until the month's end is the other widget.
+        // first instead of showing it as a second number. The second money card (after "Geld"): the net worth in the smaller figure; free money is the card "Geld".
+        figure="secondary"
         context={[
-          // "davon" needs a part of a whole: with an amount below zero the two are named side by side.
-          a?.deducting && a.available >= 0
-            ? t.finance.netWorth.widgetAvailable(formatMoney(a.available, currency))
-            : t.finance.netWorth.widget,
-          a?.deducting && a.available < 0
-            ? t.widgets.kpiAvailable(formatMoney(a.available, currency))
-            : '',
+          t.finance.netWorth.widget,
           others,
           // No comparison of the month's spending here: mid-month it set a part month against a whole one (the page's
-          // cards and "Diesen Monat" carry the month). What the figure is, then how many accounts it covers.
+          // cards and the card "Geld" carry the month). What the figure is, then how many accounts it covers.
           accountsLabel,
         ]
           .filter(Boolean)
@@ -93,16 +85,6 @@ export default function BalanceWidget() {
           {body}
         </SensitiveValue>
       )}
-      {/* The one thing done most often: an expense, one click away (opens the booking dialog). */}
-      {size !== 's' && !noAccounts ? (
-        <Button
-          size="sm"
-          onClick={() => void navigate('/finance?tab=transactions&new=1')}
-          data-testid="widget-add-expense"
-        >
-          {t.finance.ext.widget.addExpense}
-        </Button>
-      ) : null}
     </>
   );
 }

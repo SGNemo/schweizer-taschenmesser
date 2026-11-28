@@ -16,6 +16,7 @@ export function KpiWidget({
   trend,
   series,
   seriesLabel,
+  figure,
   ...emptyProps
 }: WidgetEmpty & {
   loading: boolean;
@@ -32,6 +33,8 @@ export function KpiWidget({
   trend?: KpiTrend;
   series?: readonly number[];
   seriesLabel?: string;
+  /** `secondary`: the smaller figure (`--text-xl` 600), for a card that stands second to another. */
+  figure?: 'secondary';
 }) {
   return (
     <WidgetBody loading={loading} isEmpty={value === undefined} {...emptyProps}>
@@ -44,6 +47,7 @@ export function KpiWidget({
           trend={trend}
           series={series}
           seriesLabel={seriesLabel}
+          figure={figure}
         />
       ) : null}
     </WidgetBody>

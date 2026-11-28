@@ -18,6 +18,8 @@ export const accountSchema = z.object({
   order: z.number().default(0),
   /** What the account is (since version 4); only changes the card and the order of the pickers. */
   kind: z.enum(ACCOUNT_KINDS).optional(),
+  /** "Zählt zum Ausgeben" (since version 5); absent = by kind (every kind but savings counts). */
+  counts: z.boolean().optional(),
 });
 
 export const categorySchema = z.object({
@@ -55,6 +57,8 @@ export const transactionSchema = z.object({
   transferId: z.string().optional().meta({ internal: true }),
   /** Parts of the amount per category; their sum is `amountMinor` (checked by `splitsValid`). */
   splits: z.array(splitSchema).max(20).optional().meta({ internal: true }),
+  /** The bank's reference of an imported or joined booking (since version 5; set by the file import). */
+  bankRef: z.string().max(200).optional().meta({ internal: true }),
 });
 
 export type Split = z.output<typeof splitSchema>;

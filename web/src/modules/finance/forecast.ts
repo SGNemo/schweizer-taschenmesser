@@ -4,7 +4,7 @@
  * from the past, so the line only contains things the user entered.
  */
 import { addDaysStr, endOfMonthStr } from '@/core/time/dates';
-import { nextRepeatDate } from './logic';
+import { nextRepeatDate, occurrenceDue } from './logic';
 import type { Transaction } from './schema';
 
 export type ForecastSource = 'repeat' | 'subscription' | 'invoice';
@@ -48,6 +48,7 @@ export interface ForecastInput {
   to: string;
   /** Newest booking of each repeating series (`repeat` set); `anchor` = the series' first date. */
   repeatHeads: readonly (Pick<Transaction, 'kind' | 'amountMinor' | 'date' | 'payee' | 'repeat'> & {
+    id?: string;
     anchor?: string;
   })[];
   subscriptionCharges: readonly { date: string; amountMinor: number; name: string }[];
@@ -62,8 +63,9 @@ export function buildForecast(input: ForecastInput): Forecast {
   const events: ForecastEvent[] = [];
 
   for (const head of input.repeatHeads) {
-    if (!head.repeat) continue;
-    let date = head.date;
+    // An expected income never raises a figure (PROPOSAL §1, choice 1): only what goes out is drawn ahead.
+    if (!head.repeat || head.kind === 'income') continue;
+    let date = occurrenceDue(head);
     for (let i = 0; i < MAX_PER_SERIES; i++) {
       date = nextRepeatDate(date, head.repeat, head.anchor ?? head.date);
       if (date > to) break;

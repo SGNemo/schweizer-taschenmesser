@@ -137,6 +137,25 @@ describe('home layout: migration of the old dashboard settings', () => {
     ).toEqual(['mail:inbox', 'a:x']);
   });
 
+  it('moves "Diesen Monat" onto the card "Geld": order, hidden, size s and pin kept', () => {
+    expect(
+      resolveLayout(
+        {
+          order: ['finance:month', 'finance:balance'],
+          hidden: ['finance:month'],
+          sizes: { 'finance:month': 's' },
+          pinned: ['finance:month'],
+        },
+        undefined,
+      ),
+    ).toEqual({
+      order: ['finance:free', 'finance:balance'],
+      hidden: ['finance:free'],
+      sizes: { 'finance:free': 's' },
+      pinned: ['finance:free'],
+    });
+  });
+
   it('falls back to the defaults on an invalid home record', () => {
     expect(resolveLayout({ sizes: { 'a:x': 'xl' } }, undefined)).toEqual(DEFAULT_LAYOUT);
   });

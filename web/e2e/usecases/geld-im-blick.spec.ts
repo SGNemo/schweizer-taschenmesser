@@ -104,8 +104,8 @@ const FREE_INCLUDES: Record<string, 'ja' | 'nein'> = {
   overdueInvoices: 'ja',
   repeatingBookings: 'ja',
   budgetRest: 'nein',
-  pendingSalary: 'ja',
-  sameAsAvailable: 'nein',
+  pendingSalary: 'nein',
+  sameAsAvailable: 'ja',
 };
 
 /**
@@ -470,12 +470,24 @@ async function freeShown(page: Page): Promise<number> {
   await expect
     .poll(async () => {
       const text = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
-      const m = /Frei bis Monatsende ([-−]?[\d.]+,\d\d) €/.exec(text);
+      // The card "Geld" (package 1): "Gehalt kommt am 1. Dez. · 692,02 € für 19 Tage" – "Noch frei" to the horizon.
+      // Before it: "Frei bis Monatsende 692,02 €" on the month card "Diesen Monat".
+      const m =
+        /· ([-−]?[\d.]+,\d\d) € für \d+ Tag/.exec(text) ??
+        /(?:^|\s)([-−]?[\d.]+,\d\d) € für \d+ Tag/.exec(text) ??
+        /Frei bis Monatsende ([-−]?[\d.]+,\d\d) €/.exec(text);
       value = m ? cents(m[1]!) : NaN;
       return Number.isFinite(value);
     })
     .toBe(true);
   return value;
+}
+
+/** The card's figure with "Heute" chosen (its default), in cents. */
+async function cardToday(page: Page): Promise<number> {
+  const text = (await moneyCard(page).innerText()).replace(/\s+/g, ' ');
+  const m = /Noch frei heute: ([-−]?[\d.]+,\d\d) €/.exec(text) ?? /Heute.*?([-−]?[\d.]+,\d\d) €/.exec(text);
+  return m ? cents(m[1]!) : NaN;
 }
 
 function record(info: TestInfo, name: string, figures: Figures, facts: unknown) {
@@ -821,26 +833,35 @@ test('E Was zählt Frei bis Monatsende', async ({ page, isMobile }, info) => {
   const balanceOf = (acc: string) =>
     ACCOUNTS.find((a) => a.id === acc)!.openingBalanceMinor +
     TXS.filter((x) => x.accountId === acc && x.date <= TODAY).reduce((n, x) => n + signed(x), 0);
-  const subs = SUBS.filter((s) => `2026-11-${s.startDate.slice(8)}` > TODAY).reduce(
-    (n, s) => n + s.amountMinor,
-    0,
-  );
-  const invoices = INVOICES.reduce((n, i) => n + i.amountMinor, 0);
-  const notOverdue = INVOICES.filter((i) => i.dueDate >= TODAY).reduce(
-    (n, i) => n + i.amountMinor,
-    0,
-  );
+  // What is due from today to `to` ('YYYY-MM-DD'): the card counts up to the day before the next salary (its horizon).
+  const subsTo = (to: string) =>
+    SUBS.filter((s) => {
+      const d = `2026-11-${s.startDate.slice(8)}`;
+      return d > TODAY && d <= to;
+    }).reduce((n, s) => n + s.amountMinor, 0);
+  const invoicesTo = (to: string) =>
+    INVOICES.filter((i) => i.dueDate <= to).reduce((n, i) => n + i.amountMinor, 0);
+  const notOverdueTo = (to: string) =>
+    INVOICES.filter((i) => i.dueDate >= TODAY && i.dueDate <= to).reduce(
+      (n, i) => n + i.amountMinor,
+      0,
+    );
   // The weekly box: 16., 23. and 30. November.
-  const repeating = 3 * 1850;
+  const repeatingTo = (to: string) =>
+    ['2026-11-16', '2026-11-23', '2026-11-30'].filter((d) => d <= to).length * 1850;
   const spent = (cat: string) =>
     TXS.filter((x) => x.categoryId === cat).reduce((n, x) => n + x.amountMinor, 0);
   const budgetRest = BUDGETS.reduce(
     (n, b) => n + Math.max(0, b.monthlyLimitMinor - spent(b.categoryId)),
     0,
   );
-  const candidates = (): Record<string, number> => {
+  const candidates = (to = '2026-11-30'): Record<string, number> => {
     const giro = balanceOf('acc-main');
     const all = giro + balanceOf('acc-cash');
+    const subs = subsTo(to);
+    const invoices = invoicesTo(to);
+    const notOverdue = notOverdueTo(to);
+    const repeating = repeatingTo(to);
     return {
       Kontostand: all,
       'Kontostand − Abos': all - subs,
@@ -858,18 +879,22 @@ test('E Was zählt Frei bis Monatsende', async ({ page, isMobile }, info) => {
         all + 240000 - subs - invoices - repeating,
     };
   };
-  const match = (shown: number) =>
-    Object.entries(candidates())
+  const match = (shown: number, to?: string) =>
+    Object.entries(candidates(to))
       .filter(([, v]) => v === shown)
       .map(([k]) => k);
 
   await prepare(page, isMobile);
   await unfoldHome(new Hand(page, isMobile), page);
   const shown = await freeShown(page);
-  const said = /davon ([-−]?[\d.]+,\d\d) € verfügbar/.exec(
-    (await page.locator('main').innerText()).replace(/\s+/g, ' '),
-  );
-  const available = said ? cents(said[1]!) : NaN;
+  // "the same as available": the finance page's head is the card's "Heute" (one formula, package 1).
+  const cardFigure = await cardToday(page);
+  await page.goto('/finance');
+  const hero = page.getByTestId('hero');
+  await expect(hero).toBeVisible();
+  const heroText = (await hero.innerText()).replace(/\s+/g, ' ');
+  const heroMatch = /([-−]?[\d.]+,\d\d) €/.exec(heroText);
+  const available = heroMatch ? cents(heroMatch[1]!) : NaN;
   const matched = match(shown);
 
   // The variant: a salary that comes later in the month. The series' last booking is 15 October, so the 15 November
@@ -879,7 +904,8 @@ test('E Was zählt Frei bis Monatsende', async ({ page, isMobile }, info) => {
   await prepare(late, isMobile, { lateSalary: true });
   await unfoldHome(new Hand(late, isMobile), late);
   const shownLate = await freeShown(late);
-  const matchedLate = match(shownLate);
+  // The late salary is due on 15 November: the card counts up to the 14th (its horizon), and never the salary.
+  const matchedLate = match(shownLate, '2026-11-14');
   type Booking = { id: string; date: string; payee?: string; repeat?: string };
   const salaries = (await rows<Booking>(late, 'finance_transaction')).filter(
     (x) => x.payee === 'Musterfirma GmbH',
@@ -902,21 +928,32 @@ test('E Was zählt Frei bis Monatsende', async ({ page, isMobile }, info) => {
     repeatingBookings: has('wiederkehrend'),
     budgetRest: has('Budgetrest'),
     pendingSalary: matchedLate.some((m) => m.includes('erwartetes Gehalt')) ? 'ja' : 'nein',
-    sameAsAvailable: available === shown ? 'ja' : 'nein',
+    sameAsAvailable: available === cardFigure ? 'ja' : 'nein',
   };
   mkdirSync(OUT, { recursive: true });
   writeFileSync(
     `${OUT}/E-${info.project.name}-facts.json`,
     JSON.stringify(
-      { shown, shownLate, available, matched, matchedLate, candidates: candidates() },
+      {
+        shown,
+        shownLate,
+        available,
+        cardFigure,
+        matched,
+        matchedLate,
+        candidates: candidates(),
+        candidatesLate: candidates('2026-11-14'),
+      },
       null,
       1,
     ),
   );
   console.log('E', info.project.name, JSON.stringify({ shown, shownLate, available, includes }));
   expect(matched, 'one formula explains the figure').toHaveLength(1);
-  expect(matchedLate, 'one formula explains the figure with the salary still to come').toHaveLength(
-    1,
+  // Up to the 14th nothing but the overdue invoice is due, so several candidates give the same sum: the formula is
+  // among them, the expected salary is not.
+  expect(matchedLate, 'the formula explains the figure with the salary still to come').toContain(
+    'Kontostand − Abos − Rechnungen − wiederkehrend',
   );
   expect(includes).toEqual(FREE_INCLUDES);
 });

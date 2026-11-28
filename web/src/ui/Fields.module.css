@@ -207,3 +207,23 @@
   transform: translateY(-50%);
   pointer-events: none;
 }
+
+/* `TextField suffix` ("€"): the unit sits inside the field's end; the input keeps its room for it. */
+.suffixWrap {
+  position: relative;
+  display: block;
+}
+.withSuffix {
+  padding-inline-end: calc(var(--space-3) + 1.5em);
+}
+.suffix {
+  position: absolute;
+  inset-inline-end: var(--space-3);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.suffixWrap > .control {
+  width: 100%;
+}

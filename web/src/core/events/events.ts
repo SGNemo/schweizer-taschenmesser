@@ -24,6 +24,33 @@ export interface EventMap {
     note?: string;
     /** ISO 4217 code; none means euro. */
     currency?: string;
+    /** Set: a booking already pays it (finance's import, via `invoice.settleRequested`); finance books nothing more. */
+    bookedBy?: string;
+  };
+  /**
+   * Finance's import found the payment of an open invoice: the invoices module marks it paid and emits `invoice.paid`
+   * with `bookedBy` = `bookingId`. `undo: true` reopens it (import undone); other bookings stay untouched.
+   */
+  'invoice.settleRequested': {
+    invoiceId: string;
+    /** 'YYYY-MM-DD' */
+    date: string;
+    bookingId: string;
+    undo?: boolean;
+  };
+  /**
+   * Budgets books a goal deposit as a transfer in finance (idempotent by `id`, the deposit id; both halves derive from
+   * it). `undo: true` removes the two bookings of this id (deposit undone).
+   */
+  'transfer.requested': {
+    id: string;
+    fromAccountId: string;
+    toAccountId: string;
+    amountMinor: number;
+    /** 'YYYY-MM-DD' */
+    date: string;
+    note?: string;
+    undo?: boolean;
   };
   /** A paid invoice was reopened. Finance removes the expense it booked. */
   'invoice.unpaid': { invoiceId: string };
@@ -44,11 +71,16 @@ export interface EventMap {
   /** Something wants to be remembered (a news article, a shared link). The bookmarks module stores it. */
   'bookmark.requested': {
     title: string;
-    url: string;
+    /** Optional since finance's "Geht das?" (an item without a link is stored by title, kind "Kaufen"). */
+    url?: string;
     note?: string;
     /** What it is (the bookmarks module ignores a value it does not know); none means "read later". */
     kind?: 'link' | 'read' | 'watch' | 'book' | 'place' | 'buy' | 'try' | 'idea' | 'other';
     tags?: string[];
+    /** Price in cents ("Geht das?"). */
+    priceCents?: number;
+    /** End of the thinking time, 'YYYY-MM-DD'. */
+    thinkUntil?: string;
   };
   /** Something is running low (pantry). The shopping list adds the item unless it is already open there. */
   'shopping.requested': {

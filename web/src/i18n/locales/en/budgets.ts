@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
 
 export const budgets: Strings['budgets'] = {
+  almostUsed: 'almost used up',
   ext: {
     period: {
       label: 'Period',
@@ -48,7 +49,6 @@ export const budgets: Strings['budgets'] = {
           ? 'That is 1 month after the target date.'
           : `That is ${months} months after the target date.`,
     },
-    widget: { addExpense: 'Expense +' },
     settings: {
       warnAtPercent: 'Warn from (percent of the limit)',
       warnAtPercentHelp:
@@ -63,13 +63,6 @@ export const budgets: Strings['budgets'] = {
       bars: 'Spent and limit per category',
       barsContext: 'Each limit in its own period; the line is the limit.',
       target: 'Limit',
-      perDay: {
-        label: 'Left per day',
-        context: (free: string, days: number, end: string) =>
-          `${free} free in the monthly limits · ${days === 1 ? 'today only' : `${days} days left`} until ${end}`,
-        none: 'The monthly limits are used up.',
-        noneContext: (end: string) => `New month from ${end}.`,
-      },
       forecast: {
         label: 'Forecast for month end',
         context: (limit: string) => `of ${limit} monthly limit, at the pace so far`,
