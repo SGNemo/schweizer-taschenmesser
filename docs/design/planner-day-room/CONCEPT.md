@@ -60,7 +60,7 @@ A view of the planner page (`/planner?pass=1`), never a dialog. Three steps, one
 | --- | --- | --- | --- |
 | 1 | „Was davon ist schon erledigt?“ | open things on passed days, things whose date passed, new things – only those whose source has `onDone`; „Alle offenen zeigen“ widens it | „n abhaken“ → `doneMany`: each source's `onDone`, **one** undo entry; nothing in the planner's tables (done rows hide, as built) |
 | 2 | „Was ist heute dran?“ | what is left, things with a date first; fixed times of today shown above, not selectable; routines are not listed (they are on the day anyway); the mail pile is one line | „Auf heute legen“ → `placeMany(keys, today)`, one undo entry. Above five chosen: a calm line, no block |
-| 3 | „Wohin mit dem Rest?“ | a preview of the rest spread over the coming days (the proposer of „Woche vorschlagen“ / `spreadOpen`, capacity respected); the alternative „Ohne Tag lassen“ | „Übernehmen“ → the previewed rows, one undo entry; or „Ohne Tag lassen“ → things on passed days are taken off them, one undo entry. Closing writes nothing |
+| 3 | „Wohin mit dem Rest?“ | a preview of the rest spread over the days **from tomorrow on** (the proposer of „Woche vorschlagen“ / `spreadOpen`, capacity respected; today stays exactly as step 2 left it – today's „Woche vorschlagen“ fills today first and has no such option, [ANALYSIS §1](ANALYSIS.md)); the alternative „Ohne Tag lassen“ | „Übernehmen“ → the previewed rows, one undo entry; or „Ohne Tag lassen“ → things on passed days are taken off them, one undo entry. Closing writes nothing |
 
 Ends in today's room. Leaving in the middle keeps what was confirmed; the step reached is a device-local draft (as `daySetup` drafts).
 
@@ -79,4 +79,4 @@ Ends in today's room. Leaving in the middle keeps what was confirmed; the step r
 
 ## 6. Targets
 
-Derived in [ANALYSIS §2](ANALYSIS.md) from the script `web/e2e/usecases/wiedereinstieg.spec.ts`.
+Derived in [ANALYSIS §1](ANALYSIS.md) from the script `web/e2e/usecases/wiedereinstieg.spec.ts`.
