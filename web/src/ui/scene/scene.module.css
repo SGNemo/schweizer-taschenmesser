@@ -6,6 +6,10 @@
   /* card radius − 8 px (≥ 8): the cards' 16 px less the inset */
   border-radius: var(--radius-sm);
 }
+/* "nothing to show": hidden whatever display a caller's class sets (never an empty framed slot) */
+.picture[hidden] {
+  display: none;
+}
 .svg {
   position: absolute;
   inset: 0;

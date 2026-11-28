@@ -1,7 +1,7 @@
 /**
- * The user's own act (CONCEPT-KIT §6): a module calls `markAct(moduleId)` right after the user's tick, add or
- * complete has been written (after the repo write resolves, never before a confirmation, never from a timer, a sync or
- * a load). Only a change of the vars that follows such a mark within
+ * The user's own act (CONCEPT-KIT §6): a module calls `markAct(moduleId)` when the user ticks, adds or completes
+ * something – after any confirmation and before the write starts, so the window covers the write and the redraw
+ * (never from a timer, a sync or a load). Only a change of the vars that follows such a mark within
  * `ACT_WINDOW_MS` may celebrate; a change by time alone (midnight, a new day) or from another device does not.
  */
 export const ACT_WINDOW_MS = 3000;
