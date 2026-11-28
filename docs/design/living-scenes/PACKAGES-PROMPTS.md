@@ -83,10 +83,10 @@ Tabellen-Tests von `pictureKinds` · Kontrast der Seiten-Schriften auf jedem Ton
 ```
 # Lebendige Bilder, Paket 3: Planer – der Tag als Weg: Pfosten je Sache, Fahne für Geschafftes, Wanderer bei „jetzt“, am Ende das Feuer, wenn alles geschafft ist. Unbeaufsichtigt.
 
-Branch `feat/planner-way` von frischem `develop`, nach Paket 2; darf neben 4–8 laufen (fasst wie Paket 6 das ToDos-Manifest und wie Paket 8 das Planer-Modul an: wer später fertig ist, holt `develop` zuerst). Konzept: modules/planner.md. Übergabe: handoff/00-common.md, handoff/03-planner.md. Zeichnung: mockups/world.js (`way`), Galerie mockups/p3-planner.html.
+Branch `feat/planner-way` von frischem `develop`, nach Paket 2 **und nach Paket 5 der Runde „Planner day room“** (docs/design/planner-day-room/PACKAGES.md; es liefert den Tag von heute als Ort des Streifens und `planToday.done` für die Fahnen); darf neben 4–8 laufen (fasst wie Paket 6 das ToDos-Manifest und wie Paket 8 das Planer-Modul an: wer später fertig ist, holt `develop` zuerst). Konzept: modules/planner.md. Übergabe: handoff/00-common.md, handoff/03-planner.md. Zeichnung: mockups/world.js (`way`), Galerie mockups/p3-planner.html.
 
 ## Pflicht
-1. Platzhalter `way` füllen, `wayVars()` aus `BoardDay`. 2. Bild auf der Karte „Heute“ (`todos:next`, ohne Ersatz-Zeichen) über den vorhandenen Plan-Beitrag, nie über einen Import. 3. Streifen über dem heutigen Tag der Planer-Seite. 4. Feier: die Fahne geht hoch, beim letzten fängt das Feuer.
+1. Platzhalter `way` füllen, `wayVars()` aus `BoardDay` und `planToday.done`. 2. Bild auf der Karte „Heute“ (`todos:next`, ohne Ersatz-Zeichen) über den vorhandenen Plan-Beitrag, nie über einen Import. 3. Streifen im Kopf des Tagesraums von heute (Platz und Größe: docs/design/planner-day-look/); keiner in „Woche“ / „4 Wochen“ und an späteren Tagen. 4. Feier: die Fahne geht hoch, beim letzten fängt das Feuer.
 
 ## Nicht in diesem Paket
 Dinge ohne Tag, Überlast, Verspätetes im Bild · Wochenansichten · Uhrzeiten oder Titel an Pfosten.

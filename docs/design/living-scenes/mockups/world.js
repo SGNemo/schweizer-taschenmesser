@@ -128,9 +128,9 @@
     return o;
   }
 
-  /* way: data = { stations: [{ at: 0..1, done }], now: 0..1 | null, allDone } – the day as a way. `at` is the thing's start between the day's
+  /* way: data = { stations: [{ at: 0..1, done }], now: 0..1 | null, allDone, closed } – the day as a way. `at` is the thing's start between the day's
      begin and end; a done thing has its flag up, a coming one is a plain post; the walker stands at `now` (null outside the day:
-     no walker; at night the walker's lantern shows). At the way's end lies a fireplace; it burns when all of today is done. Posts never fall, nothing turns red, a passed post without a flag is just a post. */
+     no walker; at night the walker's lantern shows). At the way's end lies a fireplace; it burns when all of today is done; when the day was closed the walker sits beside it with the lantern. Posts never fall, nothing turns red, a passed post without a flag is just a post. */
   function way(X, data) {
     var S = SPOTS.way, f = X.f, L = X.C.lit, o = '', P0 = S.line, dark = X.s.dark;
     function p(d, fill, part, extra) { var a = { d: d, fill: fill, 'data-part': part }; for (var k in extra || {}) a[k] = extra[k]; o += X.el('path', a); }
@@ -154,7 +154,12 @@
       var w = at(st.at);
       thing(w[0], w[1] - 2, q('M-0.7,0v-11h1.4v11Z', L(P.lampPost), 'post') + (st.done ? q('M0.7,-11l8,2.6l-8,2.8Z', L(FLOWERS[i % FLOWERS.length], 0.4), 'flag') : q(X.circ(0, -11.4, 1.3), L(P.sign), 'knob')));
     });
-    if (data.now != null) {
+    if (data.closed) { // the day was closed: the walker sits by the fireplace, the lantern beside – whatever is still open
+      var lit3 = dark || X.s.phase === 'golden', sx = fx - 14, sy = fy + 1;
+      thing(sx, sy, (lit3 ? X.el('circle', { cx: 6, cy: -3, r: 9, fill: X.radial(P.lamp, 0.5, 0), 'data-part': 'lantern-glow' }) : '') +
+        q('M-3.4,0q0,-6.4 3.4,-6.4q3.4,0 3.4,6.4Z', L(P.walker), 'walker-sitting') + q(X.circ(0, -8, 2), L(P.wing, 0.5), 'head') + q('M-4.4,-5.6h2.2v4.4h-2.2Z', L(X.PAL.c.flag, 0.5), 'pack') +
+        q('M5.2,0v-4.4h1.6v4.4Z', L(P.lampPost), 'lantern-post') + q(X.circ(6, -4.6, 1.4), lit3 ? P.lamp : L(P.sign), 'lantern'));
+    } else if (data.now != null) {
       var w = at(data.now), lit = dark || X.s.phase === 'golden';
       thing(w[0], w[1] - 2, (lit ? X.el('circle', { cx: 4, cy: -5, r: 9, fill: X.radial(P.lamp, 0.5, 0), 'data-part': 'lantern-glow' }) : '') +
         q('M-2.6,0l2.6,-8.4l2.6,8.4Z', L(P.walker), 'walker') + q(X.circ(0, -10, 2), L(P.wing, 0.5), 'head') + q('M-3.6,-7.6h2.2v4.4h-2.2Z', L(X.PAL.c.flag, 0.5), 'pack') + (lit ? q(X.circ(4, -5, 1.4), P.lamp, 'lantern') : ''));
