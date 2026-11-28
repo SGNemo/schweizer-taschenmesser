@@ -1,0 +1,293 @@
+import type { SceneState } from '@/core/weather/scene';
+import { skyKey } from '@/core/weather/scene';
+import { sceneSvg, skyOffsets, type LayerCtx, type SceneSvg } from '@/ui/weather-scene/draw';
+import type { ViewBox } from './cull';
+import { SPOT_ORDER, type Spot, type SpotId, type SpotVars } from './spots';
+import { el, f, tok } from './svg';
+import { LAND, viewFor } from './view';
+
+/** One spot's things, wrapped for the module layer (`data-spot`). */
+export function spotLayer<V extends SpotVars>(
+  id: SpotId | 'test',
+  spot: Spot<V>,
+  vars: V,
+  ctx: LayerCtx,
+  prev?: V,
+): string {
+  return `<g data-spot="${id}">${spot.layer(vars, ctx, prev)}</g>`;
+}
+
+/**
+ * A spot's scene for a picture box `[w, h]` px (CONCEPT-KIT §4): the crop `viewFor` of the landscape under the shared
+ * sky, the spot's things in the module layer, everything outside the crop culled, rain and wind in the picture's
+ * scale, no text side (`quietX` far left), never moving.
+ */
+export function spotScene<V extends SpotVars>(
+  sky: SceneState,
+  id: SpotId | 'test',
+  spot: Spot<V>,
+  vars: V,
+  box: readonly [number, number],
+  o: { prev?: V; idPrefix?: string } = {},
+): SceneSvg {
+  const crop = viewFor(spot, box);
+  return sceneSvg(
+    { ...sky, motion: false },
+    {
+      crop,
+      cropPx: box[0] || undefined,
+      quietX: -2000,
+      idPrefix: o.idPrefix ?? `sp${id}`,
+      layer: (ctx) => spotLayer(id, spot, vars, ctx, o.prev),
+    },
+  );
+}
+
+/** The panorama's view (00-common "Panorama"): desktop the right 1240 units; phone the right part at scale 0.52. */
+export const PANORAMA = { desktopUnits: 1240, phoneK: 0.52, quietShare: 1 / 3 } as const;
+
+export function panoramaView(box: readonly [number, number], phone: boolean): ViewBox {
+  const [w, h] = box[0] > 0 && box[1] > 0 ? box : phone ? [412, 168] : [1240, 240];
+  const vw = phone ? Math.max(w / PANORAMA.phoneK, 0) : PANORAMA.desktopUnits;
+  const k = w / vw;
+  const vh = Math.min(LAND.H + 200, h / k);
+  return [Math.round(LAND.W - vw), Math.round(LAND.H - vh), Math.round(vw), Math.round(vh)];
+}
+
+/** What the panorama draws for one spot: the spot and the vars of every module picture placed there. */
+export interface PanoramaPart {
+  id: SpotId;
+  spot: Spot<SpotVars>;
+  vars: SpotVars;
+  prev?: SpotVars;
+}
+
+/**
+ * The panorama "Mein Tag" (CONCEPT-HOME §3): the landscape in one `<svg>` with every module's things at their spot,
+ * back to front in the mockup's order. With the stubs of package 1 it is the plain landscape. Desktop: the quiet
+ * third at the left keeps the head's text; phone: no text on it.
+ */
+export function panoramaScene(
+  sky: SceneState,
+  parts: readonly PanoramaPart[],
+  box: readonly [number, number],
+  phone: boolean,
+  idPrefix = 'pano',
+): SceneSvg {
+  const view = panoramaView(box, phone);
+  const ordered = [...parts].sort((a, b) => SPOT_ORDER.indexOf(a.id) - SPOT_ORDER.indexOf(b.id));
+  return sceneSvg(
+    { ...sky, motion: false },
+    {
+      crop: view,
+      cropPx: box[0] || undefined,
+      quietX: phone ? -2000 : Math.round(view[0] + view[2] * PANORAMA.quietShare),
+      idPrefix,
+      layer: ordered.length
+        ? (ctx) => ordered.map((p) => spotLayer(p.id, p.spot, p.vars, ctx, p.prev)).join('')
+        : undefined,
+    },
+  );
+}
+
+/** A box in px inside a picture: `[x, y, w, h]`. */
+export type PxBox = readonly [number, number, number, number];
+
+export interface TileOptions {
+  /** The body keeps to this share of the tile's width (clock: the right 40 %, `[0.6, 1]`). */
+  bodyZone?: readonly [number, number];
+  /** The text's box in px inside the tile: the body's disc and glow stay out of it, or the body is left out. */
+  textBox?: PxBox;
+  /** A colour expression (the cover's tone, music): three ribbons of aurora behind the body. */
+  aurora?: string;
+  idPrefix?: string;
+}
+
+/** The sky tile's crop height and body radius (mockup `tile`). */
+export const TILE = { vh: 120, minW: 96, x: 1300, y: 30, r: 24, glow: 2 } as const;
+
+interface TileSvg extends SceneSvg {
+  /** Where the body stands in px inside the tile (centre and radius with its glow), or null. */
+  bodyPx: { x: number; y: number; r: number } | null;
+}
+
+const meets = (c: { x: number; y: number; r: number }, b: PxBox): boolean => {
+  const nx = Math.max(b[0], Math.min(c.x, b[0] + b[2]));
+  const ny = Math.max(b[1], Math.min(c.y, b[1] + b[3]));
+  return (c.x - nx) ** 2 + (c.y - ny) ** 2 < c.r ** 2;
+};
+
+/**
+ * A sky tile (mockup `tile`, clock and music): the weather's level "Schlicht" (sky and body) over a two-tone ridge
+ * along the foot. The body stands whole inside the tile within `bodyZone`; its disc and glow never touch the text's
+ * box (A11Y §2) – where they would, the body is left out. Aurora: three ribbons in the given tone behind the body.
+ */
+export function tileScene(
+  sky: SceneState,
+  box: readonly [number, number],
+  o: TileOptions = {},
+): TileSvg {
+  const [bw, bh] = box[0] > 0 && box[1] > 0 ? box : [72, 80];
+  const h = TILE.vh;
+  const w = Math.max(TILE.minW, (h * bw) / bh);
+  const v: ViewBox = [TILE.x - w / 2, TILE.y, w, h];
+  const s: SceneState = {
+    ...sky,
+    level: 'plain',
+    motion: false,
+    cond: 'clear',
+    cover: 0,
+    thunder: 0,
+    fog: 0,
+    veil: false,
+  };
+  const t = s.body.t ?? 0.5;
+  const r = TILE.r;
+  const z = o.bodyZone ?? [0, 1];
+  const zx = v[0] + w * z[0];
+  const zw = w * (z[1] - z[0]);
+  const at: readonly [number, number] = [
+    zx + r + (zw - 2 * r) * t,
+    v[1] + h * 0.8 - r - (h * 0.8 - 2 * r - 6) * Math.sin(Math.PI * t),
+  ];
+  // xMidYMid slice: the scale that fills the box, the overflow split evenly
+  const k = Math.max(bw / w, bh / h);
+  const ox = (w * k - bw) / 2;
+  const oy = (h * k - bh) / 2;
+  let bodyPx: TileSvg['bodyPx'] =
+    s.body.kind === 'none'
+      ? null
+      : { x: (at[0] - v[0]) * k - ox, y: (at[1] - v[1]) * k - oy, r: r * TILE.glow * k };
+  const drawState: SceneState =
+    bodyPx && o.textBox && meets(bodyPx, o.textBox)
+      ? { ...s, body: { kind: 'none', t }, mode: '', dayMoon: false }
+      : s;
+  if (drawState !== s) bodyPx = null;
+  const drawn = sceneSvg(drawState, {
+    view: v,
+    quietX: -2000,
+    bodyAt: at,
+    idPrefix: o.idPrefix ?? 'tile',
+  });
+  const key = skyKey(drawState);
+  const stops = skyOffsets(key, drawState.theme);
+  const low = tok(`sky-${key}-${stops.length - 1}`);
+  const dark = !(drawState.phase === 'day' || drawState.phase === 'golden');
+  const vars: Record<string, string> = { ...drawn.vars };
+  const mix = (name: string, a: string, b: string, p: number): string => {
+    vars[name] = `color-mix(in srgb, ${a}, ${b} ${f(p * 100)}%)`;
+    return `var(${name})`;
+  };
+  const far = mix('--hz0', low, tok(dark ? 'horizon-far-night' : 'horizon-far'), dark ? 0.5 : 0.42);
+  const near = mix(
+    '--hz1',
+    low,
+    tok(dark ? 'horizon-near-night' : 'horizon-near'),
+    dark ? 0.66 : 0.6,
+  );
+  const x0 = v[0];
+  const y0 = v[1] + h;
+  const ridge =
+    el('path', {
+      'data-part': 'horizon-far',
+      fill: far,
+      d: `M${f(x0)},${f(y0)}v${f(-h * 0.16)}l${f(w * 0.12)},${f(-h * 0.07)}l${f(w * 0.1)},${f(h * 0.05)}l${f(w * 0.14)},${f(-h * 0.12)}l${f(w * 0.1)},${f(h * 0.08)}l${f(w * 0.12)},${f(-h * 0.05)}l${f(w * 0.16)},${f(h * 0.06)}l${f(w * 0.12)},${f(-h * 0.09)}l${f(w * 0.14)},${f(h * 0.1)}v${f(h * 0.2)}Z`,
+    }) +
+    el('path', {
+      'data-part': 'horizon-near',
+      fill: near,
+      d: `M${f(x0)},${f(y0)}v${f(-h * 0.07)}q${f(w * 0.25)},${f(-h * 0.06)} ${f(w * 0.5)},${f(-h * 0.01)}t${f(w * 0.5)},${f(-h * 0.02)}v${f(h * 0.12)}Z`,
+    });
+  let inner = drawn.inner;
+  if (o.aurora) {
+    const behind = auroraRibbons(o.aurora, v, dark, o.idPrefix ?? 'tile', vars);
+    // the ribbons hang behind sun and moon
+    const bi = inner.indexOf('data-layer="body"');
+    const gi = bi < 0 ? -1 : inner.lastIndexOf('<g', bi);
+    inner =
+      gi < 0
+        ? inner.replace(/<\/g>$/, `${behind}</g>`)
+        : inner.slice(0, gi) + behind + inner.slice(gi);
+  }
+  inner = inner.replace(/<\/g>$/, `${ridge}</g>`);
+  return { ...drawn, vars, inner, bodyPx };
+}
+
+/** Aurora for a tile (mockup `tile` opts.aurora): three waving ribbons, bright at their lower edge, rays upward. */
+function auroraRibbons(
+  tone: string,
+  v: ViewBox,
+  dark: boolean,
+  idp: string,
+  vars: Record<string, string>,
+): string {
+  const [x0, y, w, h] = v;
+  vars['--au0'] = `color-mix(in srgb, ${tone}, ${tok('aurora-1')} 38%)`;
+  vars['--au1'] = tone;
+  vars['--au2'] = `color-mix(in srgb, ${tone}, white 40%)`;
+  const strong = dark ? 1 : 0.55;
+  const fid = `${idp}-aub`;
+  let defs = el(
+    'filter',
+    { id: fid, x: '-10%', y: '-10%', width: '120%', height: '120%' },
+    el('feGaussianBlur', { stdDeviation: 1.6 }),
+  );
+  let out = '';
+  const bands: readonly (readonly [number, number, number, number, number])[] = [
+    [0.34, 0.1, 0.9, 0.34, 0],
+    [0.5, 0.075, 1.5, 0.3, 2.1],
+    [0.62, 0.06, 2.3, 0.24, 4],
+  ];
+  bands.forEach((c, i) => {
+    const n = 28;
+    const lo: [number, number][] = [];
+    const hi: [number, number][] = [];
+    let rays = '';
+    for (let j = 0; j <= n; j++) {
+      const x = x0 - w * 0.04 + (w * 1.08 * j) / n;
+      const yb =
+        y +
+        h * c[0] +
+        h * c[1] * Math.sin((c[2] * 6.283 * j) / n + c[4]) +
+        h * 0.03 * Math.sin(5.1 * j + i);
+      const hh = h * c[3] * (0.62 + 0.38 * Math.sin(1.7 * j + c[4] * 2 + i));
+      lo.push([x, yb]);
+      hi.push([x, yb - hh]);
+      if (j % 2 === 0)
+        rays += `M${f(x)},${f(yb)}v${f(-hh * (0.9 + 0.5 * (((j * 7 + i * 3) % 5) / 5)))}`;
+    }
+    const d = `M${lo.map((q) => `${f(q[0])},${f(q[1])}`).join('L')}L${hi
+      .reverse()
+      .map((q) => `${f(q[0])},${f(q[1])}`)
+      .join('L')}Z`;
+    const gid = `${idp}-aug${i}`;
+    const col = `var(--au${i})`;
+    defs += el(
+      'linearGradient',
+      {
+        id: gid,
+        gradientUnits: 'userSpaceOnUse',
+        x1: 0,
+        y1: f(y + h * (c[0] + c[1])),
+        x2: 0,
+        y2: f(y + h * (c[0] - c[1] - c[3])),
+      },
+      el('stop', { offset: 0, 'stop-color': col, 'stop-opacity': 0.78 * strong }) +
+        el('stop', { offset: 0.35, 'stop-color': col, 'stop-opacity': 0.4 * strong }) +
+        el('stop', { offset: 1, 'stop-color': col, 'stop-opacity': 0 }),
+    );
+    out += el(
+      'g',
+      { 'data-part': 'aurora', filter: `url(#${fid})` },
+      el('path', { d, fill: `url(#${gid})` }) +
+        el('path', {
+          d: rays,
+          fill: 'none',
+          stroke: `url(#${gid})`,
+          'stroke-width': f(w * 0.012),
+          'stroke-linecap': 'round',
+        }),
+    );
+  });
+  return `<defs>${defs}</defs>${out}`;
+}

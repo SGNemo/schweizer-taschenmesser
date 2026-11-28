@@ -15,7 +15,7 @@ import { getSettings, useSettings } from '@/core/settings/settings';
 import { t } from '@/strings';
 import { tSettings2 } from '@/strings.settings2';
 import { tSettingsV3 } from '@/strings.settingsV3';
-import { useUiStore } from '@/stores/ui';
+import { usePictureShown, useUiStore } from '@/stores/ui';
 import { tComfort } from '@/strings.comfort';
 import {
   Badge,
@@ -25,6 +25,7 @@ import {
   ListSurface,
   SettingRow,
   SettingsGroup,
+  Switch,
   useMediaQuery,
 } from '@/ui';
 import { FieldRow } from './ModuleSection';
@@ -225,8 +226,35 @@ function ModuleSettingsBody({ manifest }: { manifest: ModuleManifest }) {
           </SettingsGroup>
         );
       })}
+      {hasKitPicture(manifest) ? <PictureRow manifest={manifest} /> : null}
       {wide ? null : <LibraryLink manifest={manifest} />}
     </section>
+  );
+}
+
+/** True when a widget of the module draws a picture the kit owns (not the weather's own scene). */
+export const hasKitPicture = (m: ModuleManifest): boolean =>
+  m.widgets.some((w) => w.picture && !w.picture.own);
+
+/**
+ * "Bild zeigen" (living scenes, COPY §1): on the settings page of every module with a picture; off, that module's
+ * cards behave as under "Aufgeräumt" and its things leave the panorama. Device-local (`tm-pictures-off`).
+ */
+function PictureRow({ manifest }: { manifest: ModuleManifest }) {
+  const p = t.settings.pictures;
+  const shown = usePictureShown(manifest.id);
+  const set = useUiStore((s) => s.setPictureShown);
+  return (
+    <SettingsGroup id={`module-${manifest.id}-pictures`} title={p.title}>
+      <SettingRow id={`module-${manifest.id}--picture`} label={p.module} description={p.moduleHint}>
+        <Switch
+          label={p.module}
+          labelHidden
+          checked={shown}
+          onChange={(on) => set(manifest.id, on)}
+        />
+      </SettingRow>
+    </SettingsGroup>
   );
 }
 
