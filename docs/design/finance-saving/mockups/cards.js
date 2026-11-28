@@ -33,32 +33,38 @@
     return '<div class="done" role="status"><strong>' + ok + '<span>' + eur('12,90', hide) + ' erfasst · Lebensmittel</span></strong>' +
       '<span class="acts">' + btn('Ändern', 'ghost sm') + btn('Rückgängig', 'ghost sm') + '</span></div>';
   }
-  function quietRows(food, hide) {
+  // `over`: the 60 € of "heute alles ausgegeben" went to Freizeit – calm warning ink, bar full, no red
+  function quietRows(food, hide, over) {
     var row = function (name, right, b) { return '<div class="qrow"><div><span class="name">' + name + '</span><span class="meta">· ' + right + '</span></div>' + b + '</div>'; };
     return '<div class="quiet">' +
       row('Lebensmittel', 'noch ' + eur(food[0], hide), bar(food[1], '', false, hide)) +
-      row('Freizeit', 'noch ' + eur('23,50', hide) + (hide ? '' : ' · <span class="warnText">fast aufgebraucht</span>'), bar(80, 'warn', false, hide)) +
+      (over ? row('Freizeit', '<span class="warnText"><span class="num">36,50 €</span> über dem Budget</span>', bar(100, 'warn', false, hide))
+        : row('Freizeit', 'noch ' + eur('23,50', hide) + (hide ? '' : ' · <span class="warnText">fast aufgebraucht</span>'), bar(80, 'warn', false, hide))) +
       row(I('target', 16) + 'Urlaub', hide ? DOTS : '<span class="num">790 von 1.200 €</span>', bar(66, 'goal', false, hide)) + '</div>';
   }
 
-  /* Direction A – "Eine Zahl, ein Feld". states: normal | erfasst | ohneWort | aus | leer | alles */
+  /* Direction A – "Eine Zahl, ein Feld". states: normal | erfasst | ohneWort | aus | leer | alles | gehalt */
   function cardA(st) {
-    var hide = st === 'aus';
+    var hide = st === 'aus', pay = st === 'gehalt';
     if (st === 'leer')
       return '<section class="card" data-hue="teal">' + head() + '<p>Noch kein Konto. Ein Kontostand reicht für die erste Zahl.</p><div>' + btn('Konto anlegen', 'primary') + '</div></section>';
     var after = st === 'erfasst' || st === 'ohneWort'; // "aus" shows the normal layout (with the input row)
-    var fig = st === 'alles' ? '0,00' : after ? '23,52' : '36,42';
+    var fig = st === 'alles' || pay ? '0,00' : after ? '23,52' : '36,42';
     var line = st === 'alles'
-      ? 'Für heute ist alles ausgegeben · diese Woche sind noch ' + eur('85,68') + ' frei'
+      ? 'Heute ist nichts mehr frei · diese Woche noch ' + eur('85,68')
+      : pay ? 'Bis das Gehalt gebucht ist, zählt nur, was da ist.'
       : 'Gehalt kommt am 1. Dez. · ' + eur(after ? '679,12' : '692,02', hide) + ' für 19 Tage';
     var foodAfter = st === 'erfasst';
-    return '<section class="card" data-hue="teal">' + head(hide) +
-      '<div class="freeHead"><span class="kpiLabel">Noch frei</span><div class="seg" role="group" aria-label="Noch frei"><button aria-pressed="true">Heute</button><button aria-pressed="false">Woche</button><button aria-pressed="false">bis 30. Nov.</button></div></div>' +
+    // salary day, salary not booked yet: one quiet line above the figure block
+    var payLine = pay ? '<div class="payNote" role="status">' + I('info', 16) + '<span>Gehalt von heute ist noch nicht gebucht.</span>' +
+      '<span class="acts">' + btn('Ist da', 'secondary sm') + btn('Kommt noch', 'ghost sm') + '</span></div>' : '';
+    return '<section class="card" data-hue="teal">' + head(hide) + payLine +
+      '<div class="freeHead"><span class="kpiLabel">Noch frei</span><div class="seg" role="group" aria-label="Noch frei"><button aria-pressed="true">Heute</button><button aria-pressed="false">Woche</button><button aria-pressed="false">' + (pay ? 'bis 31. Dez.' : 'bis 30. Nov.') + '</button></div></div>' +
       (hide ? mask() : '<p class="figure num">' + fig + ' €</p>') +
       '<p class="meta">' + line + '</p>' +
       '<p><a href="#">So entsteht die Zahl</a></p><hr class="hair">' +
       (st === 'erfasst' ? done('word') : st === 'ohneWort' ? done('pick') : capture(null, true)) +
-      quietRows(foodAfter ? ['188,90', 46] : ['201,80', 42], hide) + '</section>';
+      quietRows(foodAfter ? ['188,90', 46] : ['201,80', 42], hide, st === 'alles') + '</section>';
   }
 
   /* Direction B – "Umschläge". states: normal | erfasst | aus */
@@ -97,7 +103,7 @@
   /* "Geht das?" – variants geht | woche | mehr */
   var CHECK = {
     geht: { amount: '12,90', what: '', chip: 'Lebensmittel', verdict: 'Geht. Danach sind heute noch <span class="num">23,52 €</span> frei.', rows: ['23,52 €', '132,78 €', '679,12 €'], budget: ['Budget Lebensmittel danach', '188,90 €'] },
-    woche: { amount: '60,00', what: 'Kopfhörer', chip: 'Freizeit', verdict: 'Mehr als heute frei ist. Die Woche trägt es: danach bleiben <span class="num">85,68 €</span>.', rows: ['−23,58 €', '85,68 €', '632,02 €'], budget: ['Budget Freizeit danach', '<span class="warnText">36,50 € darüber</span>'] },
+    woche: { amount: '60,00', what: 'Kopfhörer', chip: 'Freizeit', verdict: 'Mehr als heute frei ist. Die Woche trägt es: danach bleiben <span class="num">85,68 €</span>.', rows: ['0,00 €', '85,68 €', '632,02 €'], budget: ['Budget Freizeit danach', '<span class="warnText">36,50 € darüber</span>'] },
     mehr: { amount: '750,00', what: 'Fahrrad', chip: '', verdict: 'Das ist mehr, als bis zum 30. Nov. frei ist. Es fehlen <span class="num">57,98 €</span>.', rows: [null, null, '−57,98 €'], wait: true },
   };
   function check(k) {
