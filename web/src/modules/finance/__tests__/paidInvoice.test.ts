@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/core/db/db';
 import { bus } from '@/core/events';
 import { setSettings } from '@/core/settings/settings';
+import { setNow } from '@/core/time/now';
 import { accountRepo, transactionRepo } from '../repo';
 import start, { bookDueRepeats, coveredByRepeatingBooking } from '../services';
 
@@ -13,11 +14,15 @@ const paid = {
 };
 
 beforeEach(async () => {
+  // Shortly after the payment: later, the monthly rent below has more entries due than these cases expect.
+  setNow(() => new Date(2026, 9, 5, 10, 0).getTime());
   bus.clear();
   for (const t of ['finance_account', 'finance_category', 'finance_transaction', '_settings']) {
     await db.table(t).clear();
   }
 });
+
+afterEach(() => setNow());
 
 describe('a paid invoice becomes a booking', () => {
   it('books once, even when paid twice (the id belongs to the invoice)', async () => {

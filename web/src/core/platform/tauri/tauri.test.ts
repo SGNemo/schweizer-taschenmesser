@@ -176,25 +176,31 @@ describe('tauri platform', () => {
   // Android, so `pending()` stays empty: Nemo must remember its own alarm ids.
   it('cancels alarms it scheduled earlier even when the plugin lists none as pending', async () => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 14)');
-    const p = await createTauriPlatform();
-    await p.notifications.scheduleUpcoming!([
-      { key: 'rem:1', at: 1_800_000_000_000, title: 'Miete' },
-      { key: 'rem:2', at: 1_800_000_100_000, title: 'Strom' },
-    ]);
-    expect(mocks.cancel).not.toHaveBeenCalled();
+    // The alarms must still lie ahead: a passed one counts as fired and is never cancelled.
+    setNow(() => 1_700_000_000_000);
+    try {
+      const p = await createTauriPlatform();
+      await p.notifications.scheduleUpcoming!([
+        { key: 'rem:1', at: 1_800_000_000_000, title: 'Miete' },
+        { key: 'rem:2', at: 1_800_000_100_000, title: 'Strom' },
+      ]);
+      expect(mocks.cancel).not.toHaveBeenCalled();
 
-    // "rem:2" was deleted in Nemo; the plugin still reports nothing pending.
-    await p.notifications.scheduleUpcoming!([
-      { key: 'rem:1', at: 1_800_000_000_000, title: 'Miete' },
-    ]);
-    expect(mocks.cancel).toHaveBeenCalledWith([notificationId('rem:2')]);
+      // "rem:2" was deleted in Nemo; the plugin still reports nothing pending.
+      await p.notifications.scheduleUpcoming!([
+        { key: 'rem:1', at: 1_800_000_000_000, title: 'Miete' },
+      ]);
+      expect(mocks.cancel).toHaveBeenCalledWith([notificationId('rem:2')]);
 
-    // An app restart reads the same device-local list.
-    mocks.cancel.mockClear();
-    await (
-      await createTauriPlatform()
-    ).notifications.scheduleUpcoming!([]);
-    expect(mocks.cancel).toHaveBeenCalledWith([notificationId('rem:1')]);
+      // An app restart reads the same device-local list.
+      mocks.cancel.mockClear();
+      await (
+        await createTauriPlatform()
+      ).notifications.scheduleUpcoming!([]);
+      expect(mocks.cancel).toHaveBeenCalledWith([notificationId('rem:1')]);
+    } finally {
+      setNow();
+    }
   });
 
   it('never cancels a reminder that already fired: that would take it out of the shade unread', async () => {
