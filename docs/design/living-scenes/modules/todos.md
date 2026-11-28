@@ -1,6 +1,6 @@
 # Living scenes – ToDos: the lake (step 2)
 
-Mockup: `mockups/p3-todos.html`; drawing: `mockups/world.js` `lake` (spot `lake`: the lake below the massif). From the stop: "Sternbilder … bei ToDo mit Abhaken".
+Mockup: `mockups/p3-todos.html`; drawing: `mockups/world.js` `lake` (spot `lake`: the lake below the massif, cropped close so the boats are large). From the stop: "Sternbilder … bei ToDo mit Abhaken".
 
 ## Variables (`modules/todos/picture.ts` `lakeVars(todos, day)`)
 
@@ -8,14 +8,14 @@ Mockup: `mockups/p3-todos.html`; drawing: `mockups/world.js` `lake` (spot `lake`
 | --- | --- | --- |
 | things ticked today | `doneToday` of `dayPlan()` in `modules/todos/next.ts` (top-level ToDos with `completedAt` today) | one sailing boat per thing, at fixed places on the lake, at most 7 (the text names the full number) |
 | the same number, at golden hour, dusk, night | shared sky phase | every boat carries a lantern, mirrored in the water |
-| the same number, under a night sky that shows stars (cover < 3, nothing falling, no fog) and in a picture tall enough to show sky | shared sky | as many stars over the lake, joined star by star to one figure; seven complete it. The strip shows no sky: there the lanterns alone carry the number |
+| the same number, under a night sky that shows stars (cover < 3, nothing falling, no fog) | shared sky | as many bright stars low over the lake, joined star by star to one figure, and the figure once more mirrored on the water – so the strip and the phone show it too; seven complete it (the maintainer: "Sternbild stärker") |
 | nothing ticked yet | 0 | the still lake with the rowing boat at the jetty (the weather's own picture) |
 
 `LakeVars = { done: 0…7 }`. A new day starts with the still lake – nothing is taken away while one looks: the count changes at midnight with the date.
 
 ## Card on the overview ("Offene ToDos")
 
-The list stays. The summary gains its third part when something was ticked: "43 offen · 8 warten · 2 heute erledigt" (no third part at 0). Picture: right 44 % / strip 112 px. Fallback sign: the today card with up to three ticks. Ticking a row lets a boat (and at night its star) fade in.
+The list stays. The summary gains its third part when something was ticked: "43 offen · 8 warten · 2 heute erledigt" (no third part at 0). Picture: right 44 % / strip 112 px. Fallback sign: the today card with up to three ticks. Ticking a row lets a boat sail in from the lake's left edge to its place (at night its star lights at the same time) – under 0.7 s ([CONCEPT-KIT §6](../CONCEPT-KIT.md)).
 
 The card "Heute" (`todos:next`) keeps no picture: it is the one next thing, and the planner's way will stand there ([planner](planner.md)).
 

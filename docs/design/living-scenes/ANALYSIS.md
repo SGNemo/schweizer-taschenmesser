@@ -22,16 +22,16 @@ Read from the code on 2026-11-27 (`web/src/modules/*`, `web/src/home/*`, `web/e2
 | Gewohnheiten `habits` | done today k of n, fill per goal, rest day | plants: one per goal, bloom = today's state, size = days ever done | `ring` | **2** | yes – **pilot**: daily, personal, the hardest test of "never punish" |
 | Planer `planner` (Heute) | the day's things, now, free time | the way through the meadow: a post per thing of today, a walker for now | `weekBars` | **2** | yes |
 | Planer (Wochenlast) | load per day (`BoardDay.planned / usable`) | `WeekBars fill` – the block waits for exactly this | `weekBars` | 1 | yes, cheap |
-| Fitness `fitness` | sessions this week k of goal, minutes | flags for the week's sessions | – | 1, later | yes, once it has a drawing |
-| Musik `music` | playing, cover tone, progress | the stage in the cover's tone (head exists) | `coverTone` | 2 (own stage) | later: needs a connected account to show anything |
+| Fitness `fitness` | sessions this week k of goal, minutes | – | – | 0 for now | no design for now (2026-11-28) |
+| Musik `music` | playing, cover tone, progress | aurora in the cover's tone while music plays | `coverTone` | **2** (sky tile, 2026-11-28) | yes; needs a connected account to show anything |
 | Uhr `clock` | the hour at each place | a sky per place: night, dawn, day, golden hour, dusk; where the sun stands | `dial` | **1** | yes – **pilot**: the picture is the data |
-| Kalender `calendar` | appointments today, minutes to next | the leaf with today's date and hour strip (built) | `calendarLeaf` | 1 | built; only moves onto the widget |
+| Kalender `calendar` | appointments today, minutes to next | a bird on the wire per appointment still to come | `calendarLeaf` | **2** (2026-11-28) | yes |
 | ToDos `todos` | done today, open, due | boats on the lake for what was **done today** (a star figure by night) – never what is open | `todayCard` | **2** (since the stop) | yes |
-| Zeiterfassung `timetrack` | timer running, minutes today | the dial: arc = today, a hand while it runs | `stopwatch` | 1 | yes, the dial exists on the page |
-| Routinen `routines` | due today, done today, per room | a house: a window lit per room that is done for today | – | 1 | yes |
-| Personen `people` | days to the next birthday, birthday today | the ring with a candle on the day | `avatarRing` | 1, later | yes: a rare, warm "special" state; needs its drawing |
+| Zeiterfassung `timetrack` | timer running, minutes today | – | `stopwatch` | 0 for now | no design for now (the maintainer, 2026-11-28) |
+| Routinen `routines` | due today, done today, per room | – | – | 0 for now | no design for now (2026-11-28) |
+| Personen `people` | days to the next birthday, birthday today | lampions at the cabin's fence in the week before, glowing on the day | `avatarRing` | **2** (2026-11-28) | yes: a rare, warm "special" state |
 | Budgets `budgets` | spent share per envelope | nothing new: the card's bars already are its picture | `envelope` | 0 | no sign: a total fill would show a number the card does not say |
-| Listen `lists` | open items, packing progress, days to a trip | nothing: a basket that fills with what is still to buy is a backlog picture | `receipt` | 0 | no (rule 3) |
+| Listen `lists` | open items, packing progress, days to a trip | packing progress builds a camp on the shore; the shopping list stays without (a basket that fills is a backlog) | `receipt` | **2** for packing lists (2026-11-28) | yes |
 | Vorräte `pantry` | stocked, low, expiring | the shelf with jars by stocked share; expiry stays text | `shelf` | 1 | yes |
 | Downloads `downloads` | running, percent | `ArrowBand value` – waits for it | `arrowProgress` | 1 | yes, cheap (desktop) |
 | Dieser PC `disk` | load, memory, free space | the gauges (rings are built) | `gauges` | 1 | built; no engine room – an info module |

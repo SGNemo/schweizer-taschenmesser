@@ -1,16 +1,18 @@
-# Handoff 2 – the overview: tone, cap, slots
+# Handoff 2 – the overview: the sky behind the cards, the panorama, cap, slots
 
-Concept: [CONCEPT-HOME](../CONCEPT-HOME.md). Mockup: `mockups/p2-overview.html`.
+Concept: [CONCEPT-HOME](../CONCEPT-HOME.md). Mockup: `mockups/p2-overview.html`. Built first after the kit (the maintainer's order).
 
 | Part | Do |
 | --- | --- |
-| Tone | `data-sky-tone` on the overview's grid from `skyToneOf(useSharedSky())`; card surface per [00-common](00-common.md); `--text-3-on-tone` (tokens exist since package 1); not on "Jetzt wichtig", agenda, head, weather card; off with "Bilder: Aus", colour mode "Ruhig", "Modulfarben: Aus" |
-| Cap | pure `pictureKinds(cards, { columns, view, pictures, off })` in `home/` → per card `scene | sign | none`: reading order, cap 4 (cockpit 2, home view "Ruhig" 0), the weather card always `scene` and counted when visible, phone adjacency rule, per-module off; the head draws `CardSign` in place of the mark for kind `sign` and for step-1 cards; set as `data-picture` on the card wrapper |
-| Slots | `Home.module.css`: the card gives `CardPicture` its wide or strip slot (measures in 00-common) without changing the card's height on ≥ 2 columns |
-| Tests | table tests of `pictureKinds` (order, cap, adjacency, off, views); contrast of every ink on every tone (the existing tokens test pattern); e2e: "Bilder: Aus" → no `data-sky-tone`, cards as before |
+| Page tone | `data-sky-tone` on the overview's page container from `skyToneOf(useSharedSky())`; page background per [00-common](00-common.md) and [A11Y §1](../A11Y.md) (light 22 %; dark: the tone's hue at the page's darkness); the date and the small caps headings take the page inks; cards untouched; only in "Ausführlich" and the cockpit; off with "Bilder: Aus", colour mode "Ruhig", "Modulfarben: Aus" |
+| Panorama | `OverviewHead` in "Ausführlich": greeting, date (and the weather line when no weather card is on the page) on `<Panorama>` in the sky's ink; the tools on their chips at its top right; sizes in 00-common; not in the home view "Ruhig", not under "Aus" / "Dezent". With the stubs of package 1 it shows the plain landscape – each module package then appears in it by itself |
+| Cap | pure `pictureKinds(cards, { view, pictures, off })` in `home/` → per card `scene | sign | none`: reading order, cap 6 (cockpit 2, home view "Ruhig" 0), the weather card always `scene` and counted when visible, per-module off; set as `data-picture` on the card wrapper. No adjacency rule |
+| Head swap | `Home` draws `CardSign` in place of the grey mark for kind `sign` and for step-1 cards |
+| Slots | `Home.module.css`: the picture place of a card (measures in 00-common) without changing the card's height on ≥ 2 columns |
+| Tests | table tests of `pictureKinds`; contrast of the page inks on every tone, both themes (the tokens test pattern); greeting and date on the panorama for every sky key; e2e: "Bilder: Aus" → no `data-sky-tone`, no panorama, cards as before |
 
-States: every sky tone × light / dark; the tone change (600 ms); edit mode (cards being dragged keep their kind until dropped).
+States: every sky tone × light / dark; the tone change (600 ms); edit mode (cards being dragged keep their kind until dropped); a narrow desktop window (the panorama keeps 240 px, the crop narrows from the left).
 
-Stimulus: the tone at 12 % makes cards count as coloured above the fold ([A11Y §5](../A11Y.md)) – take the CI job's numbers into `e2e/stimulus-budget.json`, name the hit and wait for the maintainer's approval (`docs/howto/ci-ratchet.md`); released in principle at the stop.
+Stimulus: expect hits on the overview – the page tone as one coloured surface, the head's height (+ the panorama) and one `<svg>`; borders and shadows stay 0. Take the CI job's numbers into `e2e/stimulus-budget.json`, name every hit and wait for the maintainer's approval (`docs/howto/ci-ratchet.md`); released in principle on 2026-11-27 and 2026-11-28.
 
-Not here: any module's picture (no card shows a scene or a new sign after this package; the cap rule is proven with the test spot).
+Not here: any module's drawing (after this package no card shows a scene or a new sign, and the panorama is the plain landscape; the cap rule is proven with the test spot).

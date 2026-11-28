@@ -9,135 +9,154 @@ Routing: Claude Code · Lebendige Bilder, Paket <n>: <Titel> · Opus
 
 and ends with: `Gemeinsame Regeln: docs/design/living-scenes/PACKAGES.md#common; lies zuerst „as built“ der Vorgänger und trage deinen Absatz nach. Skills: design:accessibility-review, design:design-critique gegen die Mockups, review loop, file-pr, babysit-pr, leaving-pr-comments. Full stop.` (Paket 1: `council` statt `review loop`.)
 
+In every prompt: „Zeichnung Form für Form portieren, nicht neu gestalten; Wörter aus COPY.md wörtlich.“ and the acceptance of handoff/00-common.md „Every package proves“ (Variablen als Tabellen-Tests Datum → Bild · Leitsatz 3 als Test · Kontrast · Obergrenzen · „Bilder: Aus“ = heutiger Stand · `prefers-reduced-motion` · Panorama zeigt dieselben Dinge · `check:stimulus` im freigegebenen Rahmen · Bilder nur im PR-Text, 1920 und 412, hell und dunkel, neben den Mockups).
+
 ## Paket 1 – Baukasten
 
 ```
-# Lebendige Bilder, Paket 1: Szenen-Baukasten aus dem Wetter herauslösen, Einstellung „Bilder“, Budgets und Messung. Das Wetter sieht danach gleich aus. Unbeaufsichtigt.
+# Lebendige Bilder, Paket 1: Szenen-Baukasten aus dem Wetter herauslösen, Einstellung „Bilder“, alle Tokens und Platzhalter, Budgets und Messung. Das Wetter sieht danach gleich aus. Unbeaufsichtigt.
 
-Branch `feat/scene-kit` von frischem `develop`. Konzept: docs/design/living-scenes/CONCEPT-KIT.md (ganz), A11Y.md §4. Übergabe: handoff/00-common.md, handoff/01-kit.md. Wörter: COPY.md §1 – wörtlich übernehmen.
+Branch `feat/scene-kit` von frischem `develop`. Konzept: docs/design/living-scenes/CONCEPT-KIT.md (ganz), A11Y.md §1, §2, §4. Übergabe: handoff/00-common.md, handoff/01-kit.md. Wörter: COPY.md §1.
 
 ## Pflicht
 1. `web/src/ui/scene/`: useSceneEnv, useSceneMotion, SceneSvg, useBox, svg.ts aus `ui/weather-scene` verschieben; dort unter den alten Namen weiter exportieren.
 2. `sceneSvg`: Optionen `layer` (Modul-Ebene vor Niederschlag und Wind) und `crop` mit Auslassen aller Teile außerhalb des Ausschnitts; Niederschlag und Wind im Maßstab des Ausschnitts.
-3. `ui/scene/spots` und `ui/scene/signs`: Typen, `viewFor`, **alle Orte und Zeichen der Runde als leere Platzhalter** (handoff/01-kit.md), Karten-Kontext `useCardPicture`, `CardPicture`, `SkyTile` (mit der Textfeld-Regel aus A11Y §2), `CardSign`.
-3a. **Alle Tokens der Runde** auf einmal (handoff/00-common.md „Tokens“): Tagestöne, `--text-3-on-tone`, Dinge und Blüten samt Grau-Zwillingen.
-4. `core/scene/sharedSky.ts`: `useSharedSky()` (immer volle Ebene, kein Himmelsereignis, Mond-Schalter des Wetters gilt), `skyToneOf()` als vollständige Tabelle – nie eine Abfrage.
-5. Manifest-Vertrag `WidgetDef.picture { step, spot?, sign?, own? }` (Hotspot: in der ersten Zeile des Draft-PR nennen); `weather:today` bekommt `{ step: 2, own: true }`; `check:modules`-Regel; `exclusion.test.ts` für `accounts`.
-6. Einstellung „Bilder: Aus · Dezent · Verspielt“ (gerätelokal, Standard Verspielt), „Bild zeigen“ je Modul, Verweis in „Fokus & Aufmerksamkeit“.
-7. Messhelfer `pictureCost` und die Obergrenzen als Konstanten.
+3. Orte und Zeichen: Typen, `viewFor` (Bild höchstens 0,8 hoch zu 1 breit, Mindesthöhe je Ort), **alle Orte (`way`, `lake`, `garden`, `camp`, `party`, `wire`) und Zeichen (`weekBars`, `arrowBand`, `shelf`, `ring`, `ticks`) als leere Platzhalter**.
+4. Bausteine: `usePictureVars`, `CardPicture`, `CardSign`, `SkyTile` (Horizont, Gestirn-Zone, Textfeld-Regel, Nordlicht), `Panorama` (fragt alle Module ab; mit Platzhaltern die leere Landschaft), die eine Feier-Mechanik (das Neue kommt in unter 0,7 s an; nie beim ersten Zeichnen).
+5. `core/scene/sharedSky.ts`: `useSharedSky()` (immer volle Ebene, kein Himmelsereignis, Mond-Schalter des Wetters gilt), `skyToneOf()` als vollständige Tabelle – nie eine Abfrage.
+6. Manifest-Vertrag `WidgetDef.picture { step, spot?, sign?, vars?, own? }` (Hotspot: in der ersten Zeile des Draft-PR nennen); `weather:today` bekommt `{ step: 2, own: true }`; `check:modules`-Regel; `exclusion.test.ts` für `accounts`.
+7. **Alle Tokens der Runde** auf einmal: Tagestöne hell und dunkel, Seiten-Schriften `--text-muted-on-sky` und `--text-3-on-sky`, Dinge und Blüten samt Grau-Zwillingen.
+8. Einstellung „Bilder: Aus · Dezent · Verspielt“ (gerätelokal, Standard Verspielt), „Bild zeigen“ je Modul, Verweis in „Fokus & Aufmerksamkeit“; Messhelfer `pictureCost` und Obergrenzen als Konstanten.
 
 ## Nicht in diesem Paket
-Tageston auf Karten, Obergrenzen-Regel, Zeichen im Kartenkopf (2) · jede Zeichnung, jede Kartenänderung (3–8).
+Himmel hinter den Karten, Panorama auf der Seite, Obergrenzen-Regel, Zeichen im Kartenkopf (2) · jede Zeichnung, jede Kartenänderung (3–8).
 
 ## Abnahme
-Wetter-Seite, -Karte und -Guckloch pixelgleich vorher/nachher (Wetter-Bildschirmfoto-Werkzeug, 1920 und 412, hell und dunkel) · Ausschnitt-Test: Elemente außerhalb fehlen, Zahl unter der Obergrenze · `useSharedSky` ohne Ort = Uhr und Jahreszeit · Einstellung „Aus“ = heutiger Stand · `check:stimulus` ohne Treffer · keine neue Bewegung.
+Wetter-Seite, -Karte und -Guckloch pixelgleich vorher/nachher (Wetter-Bildschirmfoto-Werkzeug) · Ausschnitt-Test: Teile außerhalb fehlen, Zahl unter der Obergrenze · `useSharedSky` ohne Ort = Uhr und Jahreszeit · Einstellung „Aus“ = heutiger Stand · `check:stimulus` ohne Treffer · keine sichtbare Änderung.
 ```
 
-## Paket 2 – Übersicht
+## Paket 2 – Übersicht mit Panorama
 
 ```
-# Lebendige Bilder, Paket 2: Übersicht – Tageston, Regel für laute und leise Karten, Bildplätze. Unbeaufsichtigt.
+# Lebendige Bilder, Paket 2: Übersicht – der Himmel der Tageszeit hinter weißen Karten, das Panorama „Mein Tag“ im Kopf, Regel für Bild-Karten, Bildplätze, Zeichen im Kartenkopf. Unbeaufsichtigt.
 
-Branch `feat/home-pictures` von frischem `develop`, nach Paket 1. Konzept: CONCEPT-HOME.md (ganz), A11Y.md §1 und §5. Übergabe: handoff/00-common.md, handoff/02-home.md. Mockup: mockups/p2-overview.html.
+Branch `feat/home-pictures` von frischem `develop`, nach Paket 1. Konzept: CONCEPT-HOME.md (ganz), A11Y.md §1, §2, §5. Übergabe: handoff/00-common.md, handoff/02-home.md. Mockup: mockups/p2-overview.html.
 
 ## Pflicht
-1. Tageston: `data-sky-tone`, Kartenfläche 12 % in srgb, hell und dunkel, `--text-3-on-tone` (Tokens gibt es seit Paket 1); nicht auf „Jetzt wichtig“, Agenda, Kopf, Wetter-Karte.
-2. `pictureKinds()`: Reihenfolge, Obergrenze 4 (Cockpit 2, Ansicht „Ruhig“ 0), Wetter-Karte immer Szene und mitgezählt, am Handy nie zwei Szenen hintereinander, Modul-Schalter.
-2a. `Home` zeichnet im Kartenkopf `CardSign` anstelle des grauen Zeichens (Wert aus dem Karten-Kontext).
-3. Bildplätze der Karte: rechts 44 % ab zwei Spalten, Streifen 112 px sonst – ohne Höhenänderung am Desktop.
-4. Übergang zwischen Tönen 600 ms, aus bei weniger Bewegung.
+1. Himmel hinter den Karten: `data-sky-tone` am Seiten-Container, Seitengrund hell 22 % in srgb, dunkel nach A11Y §1; Datum und kleine Überschriften in den Seiten-Schriften; Karten bleiben unverändert weiß.
+2. Panorama im Kopf von „Ausführlich“: 240 px (Handy 168 px), Begrüßung und Datum in der Tinte des Himmels auf der ruhigen Seite, Werkzeuge auf eigenen Chips; nicht in der Ansicht „Ruhig“, nicht bei „Aus“ / „Dezent“.
+3. `pictureKinds()`: Reihenfolge, Obergrenze 6 (Cockpit 2, Ansicht „Ruhig“ 0), Wetter-Karte immer Szene und mitgezählt, Modul-Schalter; keine Nachbar-Regel am Handy.
+4. Bildplatz der Karte: rechts 44 %, 8 px vom Rand, eigener Radius, höchstens 0,8 hoch zu 1 breit; Streifen auf 1-spaltigen Karten und am Handy – ohne Höhenänderung ab zwei Spalten.
+5. `Home` zeichnet `CardSign` anstelle des grauen Zeichens.
+6. Übergang zwischen Tönen 600 ms, aus bei weniger Bewegung.
 
 ## Nicht in diesem Paket
-Zeichnungen einzelner Module (3–8; alle Orte und Zeichen sind noch leere Platzhalter) · Bereichsfarben · Umordnen von Karten.
+Zeichnungen einzelner Module (3–8; alle Orte sind noch Platzhalter, das Panorama zeigt die leere Landschaft) · Ton, Rahmen oder Schatten auf Karten · Umordnen von Karten.
 
 ## Abnahme
-Tabellen-Tests von `pictureKinds` · Kontrast jeder Schrift auf jedem Ton, hell und dunkel ≥ 4,5 : 1 · „Bilder: Aus“, Farbmodus „Ruhig“, „Modulfarben: Aus“ = kein Ton · `check:stimulus`: genau der am Stopp freigegebene Treffer „farbige Elemente im ersten Bildschirm“ der Übersicht, mit CI-Zahlen benannt, wartet auf Svens Freigabe; Rahmen und Schatten 0 · Bilder 1920 und 412, hell und dunkel, je Tageszeit.
+Tabellen-Tests von `pictureKinds` · Kontrast der Seiten-Schriften auf jedem Ton und von Begrüßung und Datum auf jedem Himmel, hell und dunkel ≥ 4,5 : 1 · Karten heben sich im dunklen Thema mindestens so ab wie heute · „Bilder: Aus“, Farbmodus „Ruhig“, „Modulfarben: Aus“ = heutige Übersicht · `check:stimulus`: die benannten Treffer der Übersicht mit CI-Zahlen, warten auf Svens Freigabe; Rahmen und Schatten 0.
 ```
 
-## Paket 3 – Gewohnheiten
+## Paket 3 – Planer
 
 ```
-# Lebendige Bilder, Paket 3: Gewohnheiten – der Garten vor der Hütte. Unbeaufsichtigt.
+# Lebendige Bilder, Paket 3: Planer – der Tag als Weg: Pfosten je Sache, Fahne für Geschafftes, Wanderer bei „jetzt“, am Ende das Feuer, wenn alles geschafft ist. Unbeaufsichtigt.
 
-Branch `feat/habits-garden` von frischem `develop`, nach Paket 2; darf neben 4–7 laufen (Zaun: PACKAGES.md „Side by side“). Konzept: modules/habits.md. Übergabe: handoff/00-common.md, handoff/03-habits.md. Zeichnung: mockups/world.js (`garden`, `plant`), Galerie mockups/p2-habits.html – Form für Form portieren, nicht neu gestalten.
+Branch `feat/planner-way` von frischem `develop`, nach Paket 2; darf neben 4–8 laufen (fasst wie Paket 6 das ToDos-Manifest und wie Paket 8 das Planer-Modul an: wer später fertig ist, holt `develop` zuerst). Konzept: modules/planner.md. Übergabe: handoff/00-common.md, handoff/03-planner.md. Zeichnung: mockups/world.js (`way`), Galerie mockups/p3-planner.html.
 
 ## Pflicht
-1. Platzhalter `garden` im Baukasten füllen (Tokens gibt es schon; `tokens.css` und Register nicht anfassen). 2. `gardenVars()` rein; Wachstum aus dem Zähler der Tage mit Eintrag, höchste Stufe je Ziel gemerkt. 3. Karte „Heute geschafft“ mit Bild und Ersatz-Zeichen (Ring). 4. Bild auf der Seite, Tab „Heute“. 5. Einblenden einer Blüte beim Abhaken.
+1. Platzhalter `way` füllen, `wayVars()` aus `BoardDay`. 2. Bild auf der Karte „Heute“ (`todos:next`, ohne Ersatz-Zeichen) über den vorhandenen Plan-Beitrag, nie über einen Import. 3. Streifen über dem heutigen Tag der Planer-Seite. 4. Feier: die Fahne geht hoch, beim letzten fängt das Feuer.
 
 ## Nicht in diesem Paket
-Serien, Verlauf, Archiv · andere Module · Änderungen am Baukasten (Wunsch ins Notiz-Repo).
+Dinge ohne Tag, Überlast, Verspätetes im Bild · Wochenansichten · Uhrzeiten oder Titel an Pfosten.
 
 ## Abnahme
-Variablen als Tabellen-Tests Datum → Bild (jede Zeile aus modules/habits.md) · Leitsatz 3: nichts schrumpft oder verschwindet durch Zeit oder Nichtstun (Test über Zustandsraum) · sieben Zustände × Tag, Dämmerung, Nacht, Regen als Bilder neben dem Mockup · Elemente und Bytes je Zustand unter der Obergrenze · `prefers-reduced-motion`: kein Einblenden · „Bilder: Aus“ = heutige Karte · `check:stimulus` im freigegebenen Rahmen.
+Leitsatz 3: ein Pfosten ohne Fahne bleibt ein Pfosten, nichts wird rot, die Feuerstelle liegt in jedem Zustand da · leerer Tag, freier Tag, acht und mehr Dinge, Fenster über Mitternacht.
 ```
 
-## Paket 4 – Uhr
+## Paket 4 – Gewohnheiten
 
 ```
-# Lebendige Bilder, Paket 4: Uhr – jede Ortskachel trägt den Himmel ihrer Stunde. Unbeaufsichtigt.
+# Lebendige Bilder, Paket 4: Gewohnheiten – der Garten vor der Hütte. Unbeaufsichtigt.
 
-Branch `feat/clock-sky` von frischem `develop`, nach Paket 2; darf neben 3, 5–7 laufen. Konzept: modules/clock.md. Übergabe: handoff/00-common.md, handoff/04-clock.md. Mockup: mockups/p2-clock.html. Wörter: COPY.md §3 – wörtlich.
+Branch `feat/habits-garden` von frischem `develop`, nach Paket 2; darf neben 3, 5–8 laufen. Konzept: modules/habits.md. Übergabe: handoff/00-common.md, handoff/04-habits.md. Zeichnung: mockups/world.js (`garden`, `plant`), Galerie mockups/p2-habits.html.
 
 ## Pflicht
-1. `skyOfPlace()` (vier Bänder nach der Stunde des Orts, Mond aus `moonPhase`). 2. Kacheln der Karte und Zeilen der Seite mit `SkyTile`; Schrift in der Tinte des Himmels; unter dem Text nie Stern, Gestirn oder Schein. 3. Vier Tageswörter statt zwei, de und en.
+1. Platzhalter `garden` und Zeichen `ring` füllen. 2. `gardenVars()` rein; Wachstum aus den Tagen mit Eintrag, höchste Stufe je Ziel gemerkt. 3. Karte „Heute geschafft“ mit Bild. 4. Bild auf der Seite, Tab „Heute“. 5. Feier: die Blüte geht auf, beim letzten leuchtet die Laterne.
 
 ## Nicht in diesem Paket
-Sonnenaufgang, Wetter oder Mondstand am Ort (die Uhr kennt nur die Zone) · Landschaft in Kacheln.
+Serien, Verlauf, Archiv · Token- und Register-Dateien.
 
 ## Abnahme
-Tabellen-Test für jede Stunde 0–23 und Halbstunden-Zonen · Kontrast der drei Zeilen je Band, hell und dunkel, bei 162, 220 und 363 px Kachelbreite ≥ 4,5 : 1 (gemessen an den Bildpunkten unter dem Text) · Wort und Himmel stimmen immer überein · „Bilder: Aus“ = heutige Kacheln · `check:stimulus` im Rahmen.
+Leitsatz 3: nichts schrumpft oder verschwindet durch Zeit, Nichtstun, höheres Ziel oder gelöschten Tag · sieben Zustände × Tag, Dämmerung, Nacht, Regen.
 ```
 
-## Paket 5 – ToDos
+## Paket 5 – Uhr
 
 ```
-# Lebendige Bilder, Paket 5: ToDos – der See: ein Boot je heute Abgehaktem, nachts Laternen und ein Sternbild. Unbeaufsichtigt.
+# Lebendige Bilder, Paket 5: Uhr – jede Ortskachel ist der Himmel ihrer Stunde über einem Horizont. Unbeaufsichtigt.
 
-Branch `feat/todos-lake` von frischem `develop`, nach Paket 2; darf neben 3, 4, 6, 7 laufen. Konzept: modules/todos.md. Übergabe: handoff/00-common.md, handoff/05-todos.md. Zeichnung: mockups/world.js (`lake`), Galerie mockups/p3-todos.html. Wörter: COPY.md §2 – wörtlich.
+Branch `feat/clock-sky` von frischem `develop`, nach Paket 2; darf neben 3, 4, 6–8 laufen. Konzept: modules/clock.md. Übergabe: handoff/00-common.md, handoff/05-clock.md. Mockup: mockups/p2-clock.html. Wörter: COPY.md §3.
 
 ## Pflicht
-1. Platzhalter `lake` und Zeichen `ticks` füllen (keine Token- oder Register-Datei anfassen). 2. `lakeVars()` aus `doneToday`, höchstens 7. 3. Karte „Offene ToDos“: Bild, dritter Teil der Zusammenfassung, Ersatz-Zeichen. 4. Sterne nur bei sichtbarem Sternhimmel, Laternen ab goldener Stunde.
+1. `skyOfPlace()` (vier Bänder nach der Stunde des Orts, Mond aus `moonPhase`). 2. Kacheln der Karte und Zeilen der Seite mit `SkyTile` (Gestirn in den rechten 40 %, Horizont); Schrift in der Tinte des Himmels; unter dem Text nie Stern, Gestirn oder Schein. 3. Vier Tageswörter statt zwei, de und en.
 
 ## Nicht in diesem Paket
-Bild für die Karte „Heute“ (Paket 8) · Offenes, Wartendes, Überfälliges im Bild.
+Sonnenaufgang, Wetter oder Mondstand am Ort · Hütte, See oder Wald in Kacheln.
 
 ## Abnahme
-Tabellen-Tests Datum → Bild · Leitsatz 3: kein Teil für Offenes, keine vorgezeichnete Figur · Zustände 0, 1, 2, 7, 12 × Tag, goldene Stunde, klare und bedeckte Nacht, Regen · Obergrenzen · `prefers-reduced-motion` · „Bilder: Aus“ = heutige Karte.
+Tabellen-Test für jede Stunde 0–23 und Halbstunden-Zonen · Kontrast der drei Zeilen je Band bei 162, 220 und 363 px Kachelbreite ≥ 4,5 : 1, gemessen an den Bildpunkten unter dem Text · Wort und Himmel stimmen überein.
 ```
 
-## Pakete 6 und 7 – Zeichen
+## Paket 6 – ToDos
 
 ```
-# Lebendige Bilder, Paket 6: Zeichen, die vorhandene Bausteine füttern – Wochenlast, Downloads. Unbeaufsichtigt.
-(Paket 7: neue Zeichen – Zeiterfassung, Vorräte, Routinen.)
+# Lebendige Bilder, Paket 6: ToDos – der See: ein Boot je heute Abgehaktem, abends Laternen, nachts ein kräftiges Sternbild, das sich im See spiegelt. Unbeaufsichtigt.
 
-Branch `feat/signs-blocks` (7: `feat/signs-new`) von frischem `develop`, nach Paket 2; 6 und 7 dürfen nebeneinander und neben 3–5 und 8 laufen. Konzept: modules/signs.md. Übergabe: handoff/00-common.md, handoff/06-signs.md. Zeichnungen: mockups/signs.js – Form für Form portieren.
+Branch `feat/todos-lake` von frischem `develop`, nach Paket 2; darf neben 3–5, 7, 8 laufen. Konzept: modules/todos.md. Übergabe: handoff/00-common.md, handoff/06-todos.md. Zeichnung: mockups/world.js (`lake`), Galerie mockups/p3-todos.html. Wörter: COPY.md §2.
 
 ## Pflicht
-Je Karte: reine Funktion Datum → Wert neben der Modul-Logik, `picture: { step: 1, sign: '<id>' }`, Wert über `useCardPicture`, den Platzhalter des Zeichens im Baukasten füllen.
+1. Platzhalter `lake` und Zeichen `ticks` füllen. 2. `lakeVars()` aus `doneToday`, höchstens 7. 3. Karte „Offene ToDos“: Bild, dritter Teil der Zusammenfassung. 4. Sterne nur bei sichtbarem Sternhimmel, gespiegelt, auch im Streifen; Laternen ab goldener Stunde. 5. Feier: das Boot fährt herein, nachts geht sein Stern an.
 
 ## Nicht in diesem Paket
-Szenen · Rot im Zeichen · Budgets, Einkauf, Kalender, „Dieser PC“ (bewusst ohne Zeichen) · Personen, Fitness (später) · Token- und Register-Dateien.
+Bild für die Karte „Heute“ (Paket 3) · Offenes, Wartendes, Überfälliges im Bild.
 
 ## Abnahme
-Jede Tabellenzeile ein Test · ein Farbton je Zeichen, ≥ 3 : 1 auf jedem Tageston · ≤ 24 Elemente · „Bilder: Aus“ = altes Zeichen · nichts liest sich als „fehlt“.
+Leitsatz 3: kein Teil für Offenes, keine vorgezeichnete Figur · Zustände 0, 1, 2, 7, 12 × Tag, goldene Stunde, klare und bedeckte Nacht, Regen.
 ```
 
-## Paket 8 – Planer
+## Paket 7 – kleine Szenen
 
 ```
-# Lebendige Bilder, Paket 8: Planer – der Tag als Weg mit Pfosten, Fahnen und dem Wanderer. Unbeaufsichtigt.
+# Lebendige Bilder, Paket 7: vier kleine Szenen – Packlisten (Zeltplatz am Ufer), Geburtstage (Lampions am Zaun), Termine (Vögel auf der Leitung), Musik (Nordlicht in der Farbe des Covers). Unbeaufsichtigt.
 
-Branch `feat/planner-way` von frischem `develop`, nach Paket 2; darf neben 3–7 laufen (fasst wie Paket 5 das ToDos-Manifest an: wer später fertig ist, holt `develop` zuerst). Konzept: modules/planner.md. Übergabe: handoff/00-common.md, handoff/08-planner.md. Zeichnung: mockups/world.js (`way`).
+Branch `feat/small-scenes` von frischem `develop`, nach Paket 2; darf neben 3–6, 8 laufen. Konzept: modules/extras.md. Übergabe: handoff/00-common.md, handoff/07-extras.md. Zeichnungen: mockups/world.js (`camp`, `party`, `wire`, `tile` mit `aurora`), Galerie mockups/p3-extras.html.
 
 ## Pflicht
-1. Platzhalter `way` füllen, `wayVars()` aus `BoardDay`. 2. Bild auf der Karte „Heute“ (`todos:next`, ohne Ersatz-Zeichen – die benannte Ausnahme) über den vorhandenen Plan-Beitrag, nie über einen Import. 3. Streifen über dem heutigen Tag der Planer-Seite.
+Je Modul: Platzhalter füllen, reine `…Vars()`-Funktion, `picture` am Widget, `CardPicture` bzw. `SkyTile aurora`. Kein Ersatz-Zeichen (das graue Zeichen bleibt jenseits der Obergrenze).
 
 ## Nicht in diesem Paket
-Dinge ohne Tag, Überlast, Verspätetes im Bild · Wochenansichten · Uhrzeiten an Pfosten.
+Einkaufsliste als Bild · Namen, Alter, Titel, Ziel, Lied im Bild · Fitness, Zeiterfassung, Routinen (bewusst ohne Gestaltung).
 
 ## Abnahme
-Tabellen-Tests · Leitsatz 3: ein Pfosten ohne Fahne bleibt ein Pfosten, nichts wird rot · leerer Tag, freier Tag, acht und mehr Dinge, Fenster über Mitternacht · Obergrenzen · „Bilder: Aus“ = heutige Karte.
+Typ-Test: keine Zeichenkette in den Variablen · Zustände aus modules/extras.md × Tag und Nacht · Vögel und Lampions wechseln ohne Bewegung (Zeit, keine Handlung); Zelt, Feuer, Wimpel kommen mit der Feier an.
+```
+
+## Paket 8 – Zeichen
+
+```
+# Lebendige Bilder, Paket 8: kleine Zeichen im Kartenkopf – Wochenlast, Downloads, Vorräte. Unbeaufsichtigt.
+
+Branch `feat/signs` von frischem `develop`, nach Paket 2; darf neben 3–7 laufen. Konzept: modules/signs.md. Übergabe: handoff/00-common.md, handoff/08-signs.md. Zeichnungen: mockups/signs.js.
+
+## Pflicht
+Je Karte: reine Funktion Datum → Wert, `picture: { step: 1, sign, vars }`, den Platzhalter des Zeichens füllen.
+
+## Nicht in diesem Paket
+Zeiterfassung, Routinen, Fitness, Budgets, Einkauf, „Dieser PC“ (bewusst ohne Zeichen) · Rot im Zeichen.
+
+## Abnahme
+Jede Tabellenzeile ein Test · ein Farbton, ≥ 3 : 1 auf der Karte · ≤ 24 Elemente · nichts liest sich als „fehlt“.
 ```
 
 ## Paket 9 – Abschluss

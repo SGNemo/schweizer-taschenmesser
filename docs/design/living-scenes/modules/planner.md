@@ -21,7 +21,7 @@ The planner's rows have minutes and an order, not clock times – so the way is 
 
 ## Card and page
 
-- Overview card "Heute" (`todos:next`, size l) is the planner's doorway: picture in the right 44 %, strip on the phone. Its texts ("in 3 Std · 13:00 Friseur", the next thing, "Anfangen") stay as they are. Fallback sign: none new (the card keeps its mark).
+- Overview card "Heute" (`todos:next`, size l) is the planner's doorway: the picture in the card's picture place ([CONCEPT-HOME §4](../CONCEPT-HOME.md)), cropped close ("näher ran", 2026-11-28) – posts, flags and walker are the picture, the forest only its rim. Its texts ("in 3 Std · 13:00 Friseur", the next thing, "Anfangen") stay as they are. Fallback sign: none new (the card keeps its mark).
 - "Wochenlast" gets its sign independently and earlier ([signs](signs.md)).
 - Planner page: a strip of 120 px above the day's column of today, only on the tab that shows today; nothing on the week views.
 
@@ -29,6 +29,10 @@ The planner's rows have minutes and an order, not clock times – so the way is 
 
 Things without a day ("Noch ohne Tag"), how much is too much ("mehr als planbar" stays text), late things: a post that was passed without a flag is a post – no fallen flag, no red, no gap marker. Things beyond eight: the text names them. No titles on posts.
 
+## Motion
+
+Ticking a thing of today's plan raises its flag on the post (under 0.7 s); the last one lets the fire catch ([CONCEPT-KIT §6](../CONCEPT-KIT.md)). The walker moves with the minute tick, without animation.
+
 ## Sizes
 
-Post 19 units, walker 17 (the spot's `k` 1.7) – tuned for the 44 % panel of an l card.
+Post 19 units, walker 17 (the spot's `k` 1.7).

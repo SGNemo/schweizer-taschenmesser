@@ -22,6 +22,7 @@
     routines: ['Heute dran', 'repeat', 'cobalt', 'household', 'cycle'], pantry: ['Vorräte', 'package', 'fern', 'household', 'shelf'],
     budgets: ['Budgets & Sparziele', 'piggy', 'lime', 'money', 'envelope'], vault: ['Passwort-Tresor', 'lock', 'slate', 'vault', 'vaultDoor'],
     music: ['Musik', 'music', 'orchid', 'knowledge', 'coverTone'],
+    calToday: ['Heute', 'calendar', 'sky', 'plan', 'calendarLeaf'], people: ['Nächste Geburtstage', 'users', 'orchid', 'plan', 'avatarRing'],
   };
   /* ---- the shared sky (the weather card's state): an invented Bern-like place, late September ---- */
   var SKIES = {
@@ -75,30 +76,37 @@
     return { view: [Math.round(f.x0), Math.round(f.y0), Math.round(W / f.k), Math.round(f.h)], quietX: f.quietX,
       bodyAt: [Math.round(f.x0 + (W * 0.8) / f.k), Math.round(Math.max(f.y0 + 30, Math.min(f.y0 + (H * 0.5) / f.k, 110)))] };
   }
+  var SPOTS = { garden: 1, lake: 1, way: 1, camp: 1, party: 1, wire: 1 };
   function draw(p, w, h) {
-    if (p.kind === 'garden' || p.kind === 'lake' || p.kind === 'way') return window.Living.scene(p.kind, p.sky, p.data, { box: [w, h] });
-    if (p.kind === 'tile') {
-      // the sky is the whole tile, the body stands in its right share (zone 0.4, on a low wide tile less: the body's own box is
-      // at most 2.2 × the height wide, so it stays whole): the tile is drawn for that share and its view is widened to the
-      // left by the rest (world.js offers no body zone yet)
-      var z = Math.min(p.zone || 1, 2.2 * h / w);
-      if (z >= 1) return window.Living.tile(p.sky, { box: [w, h] });
-      return window.Living.tile(p.sky, { box: [w * z, h] }).replace(/viewBox="([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+)"/, function (m, x, y, vw, vh) {
-        return 'viewBox="' + (+x - vw * (1 / z - 1)) + ' ' + y + ' ' + vw / z + ' ' + vh + '"'; });
-    }
+    if (SPOTS[p.kind]) return window.Living.scene(p.kind, p.sky, p.data, { box: [w, h] });
+    if (p.kind === 'tile') return window.Living.tile(p.sky, p.zone ? { box: [w, h], bodyZone: [1 - p.zone, 1], aurora: p.aurora } : { box: [w, h], aurora: p.aurora });
     if (p.kind === 'weather') return window.Scene.svg(p.sky, cardFit(w, h, p.text));
+    if (p.kind === 'pano') { // desktop: the whole landscape, cut at the top to the head's shape; phone: the right part at k = 0.52
+      var k = 0.52, view = w < 700 ? [Math.round(1600 - w / k), Math.round(320 - h / k), Math.round(w / k), Math.round(h / k)] : [0, Math.round(320 - 1600 * h / w), 1600, Math.round(1600 * h / w)];
+      return window.Living.panorama(p.sky, p.data, { view: view, quietX: Math.round(view[0] + view[2] * 0.4) });
+    }
     return '';
   }
-  /* the phone rule: in the one-column layout two scene cards must not follow each other directly – the second shows no picture
-     and falls back to its sign / mark */
-  function phoneRule(root) {
-    if (!window.matchMedia('(max-width: 899px)').matches) return;
-    var prev = false;
+  /* the cap: at most `max` scene cards on a page (the weather card included), in reading order; a card beyond it shows its mark */
+  function capScenes(root, max) {
+    var n = 0;
     (root || document).querySelectorAll('.grid > .card').forEach(function (c) {
-      var has = !!c.querySelector(':scope > .pic');
-      if (has && prev) { c.classList.add('nopic'); c.classList.remove('wide', 'strip'); has = false; }
-      prev = has;
+      if (!c.querySelector(':scope > .pic')) return;
+      if (++n > (max || 6)) { c.classList.add('nopic'); c.classList.remove('wide', 'strip'); }
     });
+  }
+  /* the text-box rule of a sky tile: no star and no glow under the text block – the sky is drawn once more without its stars and
+     its body, clipped to the text block (a soft edge to the right) */
+  function quiet(tile, svg) {
+    var old = tile.querySelector('.skyQuiet'); if (old) old.remove();
+    var spans = tile.querySelectorAll(':scope > span'); if (!spans.length) return;
+    var t = tile.getBoundingClientRect(), x1 = 0;
+    spans.forEach(function (sp) { var r = document.createRange(); r.selectNodeContents(sp); x1 = Math.max(x1, r.getBoundingClientRect().right - t.left); });
+    var d = document.createElement('div'); d.className = 'skyQuiet'; d.setAttribute('aria-hidden', 'true'); d.innerHTML = svg;
+    d.querySelectorAll('[data-layer="stars"], [data-layer="body"]').forEach(function (e) { e.remove(); });
+    d.style.clipPath = 'inset(0 ' + Math.max(0, t.width - x1 - 14) + 'px 0 0)';
+    d.style.webkitMaskImage = d.style.maskImage = 'linear-gradient(to right, #000 ' + Math.max(0, x1 - 2) + 'px, transparent ' + (x1 + 14) + 'px)';
+    tile.insertBefore(d, tile.querySelector('.skyBg').nextSibling);
   }
   function paint(root) {
     (root || document).querySelectorAll('[data-pic]').forEach(function (el) {
@@ -112,14 +120,15 @@
       el.innerHTML = svg;
       el.setAttribute('data-els', window.Scene.count(svg));
       el.setAttribute('data-kb', (svg.length / 1024).toFixed(1));
+      if (el.classList.contains('skyBg') && el.parentNode.classList.contains('kachel')) quiet(el.parentNode, svg);
     });
   }
 
   /* ---- the frame (Home.tsx: icon plate, title link with chevron, signature mark / sign at the end) ---- */
   function frame(id, o) {
     var m = MODS[id], mark = '<span class="mark">' + I.mark(m[4], 22) + '</span>', end = o.noMark ? '' : o.sign ? o.sign : mark;
-    // a scene card keeps its sign / mark ready (.alt): shown when the phone rule takes its picture away
-    if (o.pic && o.noMark) end = '<span class="alt">' + (o.alt || mark) + '</span>';
+    // a scene card keeps its mark ready (.alt): shown when the page's cap takes its picture away
+    if (o.pic && o.noMark) end = '<span class="alt">' + mark + '</span>';
     var pic = o.pic ? slot('pic', o.pic) : '';
     var cls = 'card ' + (o.size || 's') + (o.pic && o.pic.form ? ' ' + o.pic.form : '') + (o.cls ? ' ' + o.cls : '');
     return '<section class="' + cls + '" data-card="' + id + '" data-hue="' + m[2] + '" data-area="' + m[3] + '"' + (o.attrs || '') + '>' +
@@ -208,7 +217,7 @@
     return frame('month', { size: 's', body: body });
   }
   function timetrack(v) {
-    return frame('timetrack', { size: 'm', sign: signs(v) ? S.timetrack(120, false) : null,
+    return frame('timetrack', { size: 'm',
       body: '<div class="kpi"><span class="kpiValue">2:00</span><span class="sub">heute · nichts läuft</span><span class="btn small">Website Relaunch starten</span></div>' });
   }
   function weather(v) {
@@ -251,14 +260,37 @@
       return '<li class="row"><span class="rowTitle muted">' + r[0] + '</span><span class="rowAmount">' + r[1] + '&nbsp; ' + r[2] + '</span></li>'; }).join('') + '</ul><p class="sub" style="margin-top:4px">+ 3 weitere</p>' });
   }
   function lists(v) {
-    return frame('lists', { size: 's', sign: signs(v) ? S.lists(10) : null, body: '<p class="summary">10 Artikel offen</p>' + check('Milch (2)') + check('Brot') + check('Eier') });
+    return frame('lists', { size: 's', body: '<p class="summary">10 Artikel offen</p>' + check('Milch (2)') + check('Brot') + check('Eier') });
   }
-  function packing() {
+  function scenePic(v, kind, data, o) { return v && v.bilder === 'verspielt' ? { kind: kind, form: (o && o.form) || 'strip', sky: v.sky, data: data } : null; }
+  /* Packlisten: the camp grows with the packed share (o.packed 0..1 | null; seed 4 of 12) */
+  function packing(v, o) {
+    o = o || {};
     var r = function (n) { return '<div class="prog"><div class="ph"><span class="rowTitle">' + n + '</span><span class="rowAmount">2/6</span></div><div class="bar"><i style="width:33%"></i></div></div>'; };
-    return frame('packing', { size: 's', body: '<p class="summary">4 von 12 gepackt</p>' + r('Wochenendtrip') + r('Camping') });
+    var q = o.packed === undefined ? 4 / 12 : o.packed, pic = scenePic(v, 'camp', { packed: q }, o);
+    var body = q == null ? '<p class="muted">Keine Packliste mit Reise.</p>' : '<p class="summary">' + Math.round(q * 12) + ' von 12 gepackt</p>' + r('Wochenendtrip') + r('Camping');
+    return frame('packing', { size: o.size || 's', body: body, noMark: !!pic, pic: pic });
+  }
+  /* Nächste Geburtstage: lampions from a week before, glowing on the day (o.days: days to the next birthday | null) */
+  function people(v, o) {
+    o = o || {};
+    var d = o.days === undefined ? 0 : o.days, pic = scenePic(v, 'party', { days: d }, o);
+    var when = d === 0 ? '<span class="state" style="color:var(--accent);font-weight:600">' + I.icon('target', 14) + 'Heute</span>' : '<span class="rowAmount">' + (d == null ? 'in 23 Tagen' : d === 1 ? 'morgen' : 'in ' + d + ' Tagen') + '</span>';
+    var row = function (n, w) { return '<li class="row"><span class="rowTitle">' + n + '</span>' + w + '</li>'; };
+    return frame('people', { size: o.size || 's', noMark: !!pic, pic: pic, body: '<p class="summary">10 Geschenke offen</p><ul class="rows">' + row('Anna Beispiel', when) +
+      row('Lukas Musterfrau', '<span class="rowAmount">' + (d == null ? 'in 30 Tagen' : 'in ' + ((d || 0) + 2) + ' Tagen') + '</span>') + row('Theo Fichtner', '<span class="rowAmount">' + (d == null ? 'in 41 Tagen' : 'in ' + ((d || 0) + 4) + ' Tagen') + '</span>') + '</ul><p class="sub" style="margin-top:6px">+ 25 weitere</p>' });
+  }
+  /* Kalender „Heute“: birds on the wire – one sitting per appointment still to come, up to three in the air for those that are over */
+  function calToday(v, o) {
+    o = o || {};
+    var sit = o.sitting == null ? 3 : o.sitting, fl = o.flown == null ? 2 : o.flown, pic = scenePic(v, 'wire', { sitting: sit, flown: fl }, o);
+    var all = [['13:00', 'Friseur'], ['15:30', 'Zahnarzt Dr. Beispiel'], ['17:30', 'Paket abholen']].slice(0, Math.min(3, sit));
+    var body = !sit && !fl ? '<p class="muted">Heute ist frei.</p>' : !sit ? '<p class="muted">Für heute ist alles vorbei.</p>'
+      : '<p class="summary">' + sit + ' noch heute' + (fl ? ' · ' + fl + ' vorbei' : '') + '</p><ul class="rows">' + all.map(function (r) { return '<li class="row"><span class="rowAmount" style="width:44px">' + r[0] + '</span><span class="rowTitle">' + r[1] + '</span></li>'; }).join('') + '</ul>';
+    return frame('calToday', { size: o.size || 's', body: body, noMark: !!pic, pic: pic });
   }
   function routines(v) {
-    return frame('routines', { size: 's', sign: signs(v) ? S.routines([false, true, false, false]) : null,
+    return frame('routines', { size: 's',
       body: '<p class="summary">3 dran · 12 Routinen</p>' + check('Bad putzen · Mia') + check('Müll rausbringen · Ben') + check('Staubsaugen · Mia') });
   }
   function pantry(v) {
@@ -269,19 +301,34 @@
   }
   function budgets(v) {
     var r = function (n, pct, end, red) { return '<div class="prog"><div class="ph"><span class="rowTitle">' + n + '</span>' + end + '</div><div class="bar' + (red ? ' red' : '') + '"><i style="width:' + pct + '%"></i></div></div>'; };
-    return frame('budgets', { size: 'm', sign: signs(v) ? S.budgets(0.82) : null, body: '<p class="summary">1 Budget überschritten</p>' +
+    return frame('budgets', { size: 'm', body: '<p class="summary">1 Budget überschritten</p>' +
       r('Freizeit', 100, '<span class="over">' + I.icon('alert', 14) + '35,11 € drüber</span>', true) + r('Wohnen', 96, '<span class="rowAmount">96 %</span>') +
       r('Urlaub Italien', 63, '<span class="rowAmount">63 %</span>') + r('Neues Fahrrad', 78, '<span class="rowAmount">78 %</span>') +
       '<div class="spark"><svg width="96" height="28" viewBox="0 0 96 28" aria-hidden="true"><path d="M2,26H20L38,4L56,8H76L94,6" fill="none" stroke="var(--module-color)" stroke-width="1.6"/></svg>Ausgaben mit Limit, letzte 6 Monate</div><p><span class="btn small">Ausgabe +</span></p>' });
   }
   function vault() { return frame('vault', { size: 's', body: '<p style="display:flex;gap:8px;align-items:center;font-weight:600">' + I.icon('lock', 18) + 'Gesperrt</p><p style="margin-top:4px"><span class="link">Entsperren</span></p>' }); }
-  function music() { return frame('music', { size: 's', body: '<p class="sub">Spotify ist nicht verbunden. &nbsp;<span class="link">Spotify verbinden</span></p>' }); }
+  /* Musik, connected (invented): the cover's tone hangs as an aurora in a sky tile while music plays; paused: the plain sky tile.
+     o.playing (default true), o.cover (a colour), o.form */
+  function music(v, o) {
+    o = o || {};
+    var playing = o.playing !== false, cover = o.cover || '#b04fd6', on = v && v.bilder === 'verspielt';
+    var sk = on ? Object.assign({}, v.sky, { body: { kind: v.sky.phase === 'night' ? 'moon' : 'sun', t: 0.62 } }) : null;
+    return frame('music', { size: o.size || 's', noMark: on, pic: on ? { kind: 'tile', form: o.form || 'strip', sky: sk, aurora: playing ? cover : null } : null,
+      body: '<div style="display:flex;gap:12px;align-items:center"><span style="width:56px;height:56px;border-radius:8px;flex:none;background:' + cover + '"></span><div style="min-width:0"><p style="font-weight:600">Beispiel-Lied</p><p class="sub">Beispiel-Band</p></div></div>' +
+        '<p style="display:flex;gap:8px;margin-top:12px"><span class="btn square">' + I.icon('skipBack', 16) + '</span><span class="btn square">' + I.icon(playing ? 'pause' : 'play', 16) + '</span><span class="btn square">' + I.icon('skipForward', 16) + '</span></p>' });
+  }
+  function musicOff() { return frame('music', { size: 's', body: '<p class="sub">Spotify ist nicht verbunden. &nbsp;<span class="link">Spotify verbinden</span></p>' }); }
+  /* the panorama's data for the seed page: every module's things at their spot */
+  function panoData() {
+    return { garden: { goals: SEED_GOALS.map(function (g) { return { state: g.state, doneDays: g.doneDays }; }), allDone: false }, lake: { done: 2 }, way: SEED_WAY,
+      camp: { packed: 0.33 }, party: { days: 0 }, wire: { sitting: 3, flown: 2 } };
+  }
 
   function overview(v) {
-    return [todayCard(v), planner(v), todos(v), habits(v), balance(v), month(v), timetrack(v), weather(v), clock(v), bookmarks(v), invoices(v), subs(v),
-      lists(v), packing(v), routines(v), pantry(v), budgets(v), vault(v), music(v)].join('');
+    return [todayCard(v), planner(v), calToday(v), todos(v), habits(v), balance(v), month(v), timetrack(v), weather(v), clock(v), bookmarks(v), invoices(v), subs(v),
+      lists(v), packing(v), routines(v), pantry(v), budgets(v), people(v), vault(v), v.bilder === 'aus' ? musicOff() : music(v)].join('');
   }
-  window.Cards = { MODS: MODS, sky: sky, toneOf: toneOf, tileHtml: tile, phoneRule: phoneRule, SEED_WAY: SEED_WAY, hourSky: hourSky, frame: frame, ring: ring, paint: paint, slot: slot, theme: theme, SEED_GOALS: SEED_GOALS, SEED_PLACES: SEED_PLACES,
+  window.Cards = { MODS: MODS, sky: sky, toneOf: toneOf, tileHtml: tile, capScenes: capScenes, panoData: panoData, people: people, calToday: calToday, musicOff: musicOff, SEED_WAY: SEED_WAY, hourSky: hourSky, frame: frame, ring: ring, paint: paint, slot: slot, theme: theme, SEED_GOALS: SEED_GOALS, SEED_PLACES: SEED_PLACES,
     todayCard: todayCard, planner: planner, todos: todos, habits: habits, balance: balance, month: month, timetrack: timetrack, weather: weather, clock: clock,
     bookmarks: bookmarks, invoices: invoices, subs: subs, lists: lists, packing: packing, routines: routines, pantry: pantry, budgets: budgets, vault: vault, music: music, overview: overview };
 })();

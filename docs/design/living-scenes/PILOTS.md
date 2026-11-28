@@ -108,3 +108,28 @@ So the design as drawn stays inside today's budget on the overview (bands: icons
 Decided by the designer on these answers (named in the PR): the setting "Bilder" defaults to **Verspielt** – the maintainer asked for more playfulness and released the budget; the default home view "Ruhig" shows no scene either way, and the cap of four keeps "Ausführlich" from being maximal.
 
 Changed by these answers against §1–§4: tone by day instead of by area, at 12 %; clock tiles are full skies with the text on them; ToDos moved from a sign to a scene; the scene cap is 4; Budgets and Einkauf get no sign (review: one shows a number the card does not say, the other a backlog).
+
+## 9. The maintainer's second round (2026-11-28, on the pictures of §8's design)
+
+His words: "der blaue Hintergrund + Bild lässt die Module nicht mehr klar abgrenzen (vielleicht Rahmen adden oder Redesign). Der Planner verdient auch so eine grafische Spielerei für mehr Motivation." Then twelve answers:
+
+| Question | Answer |
+| --- | --- |
+| Separation of cards (A tone on cards · B white cards, faint sky · C hairline · D strong sky behind) | **D:** white cards, a strong sky behind, darker inks for date and headings |
+| Planner's way | yes, **closer** |
+| Crop in wide cards | **the motif large**, less landscape |
+| Clock | the sky as the tile, **plus a horizon** |
+| ToDos' lake | yes, **the star figure stronger** |
+| Motion | **a little more on ticking** (the bloom opens, the boat sails in, the flag rises); nothing by itself |
+| More scenes (cabin for routines, summit path for fitness, workshop for time tracking, cellar for the pantry) | **none of these** – new ideas |
+| New ideas, set 1 (clothesline, kites, mill, camp) | **the camp for packing lists**; fitness, time tracking and routines need no design for now |
+| New ideas, set 2 (aurora, lampions, orchard, birds) | **aurora for music, lampions for birthdays, birds for appointments** |
+| A panorama in the overview's head | **yes, as "Mein Tag"** – and the cards keep their pictures |
+| Where the small ideas show | **in the panorama and on their card** |
+| How many scene cards | **six** |
+| The weather card | **stays as it is** |
+| Phone: two scene cards in a row | **allowed** (the rule is dropped) |
+| Signs | **keep, where a card has no scene** |
+| Order of packages | **the overview with the panorama first** |
+
+All of it is worked into the concept files; §1–§4 above show the first design, not this one.

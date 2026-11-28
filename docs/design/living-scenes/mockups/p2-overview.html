@@ -5,7 +5,7 @@
 <body>
 <!-- The overview with the seeded cards of the app. Parameters: ?sky=day|golden|dusk(=evening)|night|overcast|rain (the shared
      sky: weather card, garden, lake and the Tageston of every card), ?tone=page|card|0 (default page = the sky's colour behind the cards; card = the
-     previous card tone, for comparison), ?n=<step> another page-tone step in %, ?frame=1 a hairline around every card, ?bilder=aus|ruhig|verspielt (default verspielt; aus = the app today).
+     previous card tone, for comparison), ?n=<step> another page-tone step in %, ?frame=1 a hairline around every card, ?pano=0 without the panorama head, ?bilder=aus|ruhig|verspielt (default verspielt; aus = the app today).
      Dark theme: prefers-color-scheme. -->
 <script>
 var P = Shell.params(), SKY = Cards.sky(P.sky);
@@ -15,8 +15,10 @@ if (P.frame) document.body.setAttribute('data-frame', '1');
 if (P.n) document.documentElement.style.setProperty('--page-tone', P.n + '%');
 var late = P.greet !== 'Guten Morgen';
 var note = late ? '<p class="caption" style="margin-top:32px">Nur für den Eindruck: Gruß und Uhrzeit passen zum ' + (P.sky === 'night' ? 'Nachthimmel' : 'Abendhimmel') + '; die Daten der Beispiel-Seed (10:00) bleiben.</p>' : '';
-document.body.innerHTML = Shell.page(Shell.head(P.greet) + '<div class="grid">' + Cards.overview({ bilder: P.bilder, sky: SKY }) + '</div>' + note, P.time);
+// „Ausführlich“ + „Verspielt“: the head stands on the panorama „Mein Tag“ (the whole landscape with every module's things)
+var pano = P.bilder === 'verspielt' && P.pano !== '0' ? { slot: Cards.slot('pano', { kind: 'pano', sky: SKY, data: Cards.panoData() }), ink: Scene.ink(SKY) } : null;
+document.body.innerHTML = Shell.page(Shell.head(P.greet, pano) + '<div class="grid">' + Cards.overview({ bilder: P.bilder, sky: SKY }) + '</div>' + note, P.time);
 document.body.setAttribute('data-bilder', P.bilder);
-Cards.phoneRule();
+Cards.capScenes(document, 6);
 Cards.paint();
 </script></body></html>

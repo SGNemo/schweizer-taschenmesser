@@ -4,7 +4,7 @@ Not in force. The last package moves this text into [MODULE-IDENTITY](../MODULE-
 
 ## Pictures
 
-**Steps.** Every module has a step (`WidgetDef.picture.step`, none = 0): **0** the day's tone only · **1** a sign or sky tiles that read one datum · **2** a scene: a spot of the weather landscape with the module's things. Info modules (money, mail, documents, system) stay at 0 or 1. `accounts` is 0 for ever and nothing of its data reaches a picture.
+**Steps.** Every module has a step (`WidgetDef.picture.step`, none = 0): **0** no picture · **1** a sign or sky tiles that read one datum · **2** a scene: a spot of the weather landscape with the module's things. Info modules (money, mail, documents, system) stay at 0 or 1. `accounts` is 0 for ever and nothing of its data reaches a picture.
 
 **A picture reads data.** Each picture has a variables table (datum → what changes) and a pure function `…Vars()` in its module with a table test per row. A drawing with no variable is decoration and is not built.
 
@@ -16,19 +16,21 @@ Not in force. The last package moves this text into [MODULE-IDENTITY](../MODULE-
 - no red in any picture; overdue stays text;
 - the empty state is a picture as pleasant as the full one.
 
-**Text.** Every *state* a picture shows (done, open, how many, how far) also stands as text in the same card. Ambient things need no text: the sky, the moon, the season, how tall a plant has grown. Text stands on a picture only on a plain sky (weather head and card, clock tiles) in the sky's ink; scenes stand beside or under the content.
+**Text.** Every *state* a picture shows (done, open, how many, how far) also stands as text in the same card. Ambient things need no text: the sky, the moon, the season, how tall a plant has grown. Text stands on a picture only on plain sky (weather head and card, clock tiles, greeting and date on the panorama's quiet side) in the sky's ink, never over a star, the body or its glow; scenes stand beside or under the content.
+
+**Cards stay plain.** Colour by the time of day lies behind the cards (the page's sky tone), never on them; no card gets a tone, a frame or a shadow for a picture. A picture sits inside its card with an 8 px inset and is at most 0.8 high to 1 wide, so its motif is large.
 
 **One world.** Scenes are crops of the weather landscape and use the shared sky; module things take their colours through the scene's light. No second landscape, no other style, own drawings only. Drawings and signs live in `ui/scene`; modules pass numbers and enums, never a string a person wrote.
 
 **Privacy.** A picture tells no more at a glance than the text beside it; no amount, name, title or subject is ever encoded (no level of a balance). Pictures make no request.
 
-**Loudness.** Overview: at most 4 scene cards, the weather card included and always one of them (cockpit 2); on the phone no two in a row; the rest show their sign. The home view "Ruhig" shows none.
+**Loudness.** Overview: one panorama in the head; at most 6 scene cards, the weather card included and always one of them (cockpit 2); the rest show their sign or mark. The home view "Ruhig" shows no panorama, no tone and no scene.
 
-**Off switches.** "Bilder: Aus · Dezent · Verspielt" (device), "Bild zeigen" per module; colour mode "Ruhig" and "Modulfarben: Aus" turn pictures grey and the tone off; reduced motion removes the appearing fade.
+**Off switches.** "Bilder: Aus · Dezent · Verspielt" (device), "Bild zeigen" per module (also takes the module's things out of the panorama); colour mode "Ruhig" and "Modulfarben: Aus" turn pictures grey and the tone off; reduced motion removes the celebration.
 
-**Motion.** Nothing moves by itself. A thing that appears because of a tick fades in once (300 ms, opacity).
+**Motion.** Nothing moves by itself. The user's own act is celebrated once: the one new thing arrives in under 0.7 s (the bloom opens, the boat sails in, the flag rises), transform and opacity only, never by time alone, never on load; off with reduced motion.
 
-**Budgets.** Per scene picture ≤ 220 elements and ≤ 64 KB of markup for what its crop shows (the weather's ceilings); a sign ≤ 24 elements; a sky tile ≤ 24. Overview: pictures add no border and no shadow; first paint of the overview with pictures ≤ 1.25 × without, at 4× CPU. `check:stimulus` values rise only in a package's PR with the maintainer's approval.
+**Budgets.** Per scene picture ≤ 220 elements and ≤ 64 KB of markup for what its crop shows (the weather's ceilings); the panorama ≤ 300 elements and ≤ 80 KB; a sign ≤ 24 elements; a sky tile ≤ 30. Overview: pictures add no border and no shadow; first paint of the overview with pictures ≤ 1.25 × without, at 4× CPU. `check:stimulus` values rise only in a package's PR with the maintainer's approval.
 
 **Checklist for a new picture.**
 1. Which datum changes daily or weekly? Write the variables table first.

@@ -20,7 +20,7 @@ Mockup: `mockups/p2-habits.html`; drawing: `mockups/world.js` `garden` (spot `ga
 
 ## Card on the overview ("Heute geschafft")
 
-All of today's content stays (summary, rings with names and details, the one-tap button). The picture: right 44 % on a card of two columns or more, a strip of 112 px on a one-column card and the phone. Fallback sign (scene cap reached, "Bilder: Dezent"): a ring whose arc is done / scheduled. A tick in the card makes the bloom open with the 300 ms fade.
+All of today's content stays (summary, rings with names and details, the one-tap button). The picture: the card's picture place ([CONCEPT-HOME §4](../CONCEPT-HOME.md)) – right 44 % on a card of two columns or more, a strip on a one-column card and the phone. Fallback sign (scene cap reached, "Bilder: Dezent"): a ring whose arc is done / scheduled. A tick in the card makes that bloom open (bud → open, scaling from the bud, under 0.7 s – [CONCEPT-KIT §6](../CONCEPT-KIT.md)); the last one lights the lantern.
 
 ## Module page
 

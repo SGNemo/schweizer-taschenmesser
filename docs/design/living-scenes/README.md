@@ -2,20 +2,20 @@
 
 Brief (maintainer, 2026-11-27): "Wetter gefällt mir mittlerweile sehr gut … Ich will mehr davon in der App: mehr Variablen, die sich aufgrund des Standes aus dem Modul verändern. Mehr Verspieltheit wie beim Wetter, ohne Daten und Infos zu verlieren. Gerade im Überblick fehlt mir Farbe und Abwechslung. Nicht zu viel bei Info-Modulen, aber andere können verspielter sein." Design round only – **nothing here is product code.** The drawing language is the weather's ([weather-scenes-2](../weather-scenes-2/README.md), direction B "Facetten").
 
-**State: designed; ready for package 1** ([PACKAGES](PACKAGES.md)). The stop was answered on 2026-11-27 ([PILOTS §8](PILOTS.md)).
+**State: designed; ready for package 1** ([PACKAGES](PACKAGES.md)). The maintainer answered the stop on 2026-11-27 and a second round on the pictures on 2026-11-28 ([PILOTS §8, §9](PILOTS.md)).
 
 | File | What |
 | --- | --- |
 | [ANALYSIS](ANALYSIS.md) | critique of the overview, every module with its changing data, its step and why, what became of the brief's ideas |
 | [PILOTS](PILOTS.md) | the record of the stop: overview and three pilots as shown, the questions, the maintainer's answers |
 | [CONCEPT-KIT](CONCEPT-KIT.md) | the scene kit: what leaves the weather, the shared sky, the contract for a module's picture, settings, behaviour |
-| [CONCEPT-HOME](CONCEPT-HOME.md) | the overview: the day's tone, the rule for loud and quiet cards, phone |
-| `modules/` | one page per picture: [habits](modules/habits.md) (garden), [clock](modules/clock.md) (sky tiles), [todos](modules/todos.md) (lake), [planner](modules/planner.md) (way), [signs](modules/signs.md) |
+| [CONCEPT-HOME](CONCEPT-HOME.md) | the overview: the sky behind the cards, the panorama "Mein Tag", the rule for loud and quiet cards |
+| `modules/` | one page per picture: [planner](modules/planner.md) (way), [habits](modules/habits.md) (garden), [clock](modules/clock.md) (sky tiles), [todos](modules/todos.md) (lake), [extras](modules/extras.md) (camp, lampions, birds, aurora), [signs](modules/signs.md) |
 | [RULES-DRAFT](RULES-DRAFT.md) | the section "Pictures" for MODULE-IDENTITY (steps, the nevers, budgets, checklist) – not yet in force |
 | [COPY](COPY.md), [A11Y](A11Y.md) | every word (de, en); contrast, motion, ceilings, stimulus numbers |
 | `handoff/` | `00-common` first, then one per package |
 | [PACKAGES](PACKAGES.md), [PACKAGES-PROMPTS](PACKAGES-PROMPTS.md) | order, what may run side by side, the common block, the prompts, "as built" |
-| `mockups/` | `world.js` (the drawing: spots `garden`, `lake`, `way`, sky tiles), `signs.js`, `cards.js`, `shell.js`, `icons.js`, `mock.css`, pages `p2-*`, `p3-*`, `render.mjs`, `measure.mjs` (pictures and numbers go to `web/.screens/living-scenes/`, never into the repo) |
+| `mockups/` | `world.js` (the drawing: the panorama, spots `way`, `lake`, `garden`, `camp`, `party`, `wire`, sky tiles), `signs.js`, `cards.js`, `shell.js`, `icons.js`, `mock.css`, pages `p2-*`, `p3-*`, `render.mjs`, `measure.mjs` (pictures and numbers go to `web/.screens/living-scenes/`, never into the repo) |
 
 The mockups load the weather round's drawing (`../weather-scenes-2/mockups/scene.js`, `palette.js`) – one world means one drawing. Those two files must stay until this round closes.
 
@@ -35,8 +35,10 @@ The mockups load the weather round's drawing (`../weather-scenes-2/mockups/scene
 ## What this round adds to them
 
 - **One world, many spots.** A module's scene is a crop of the weather landscape – the garden in front of the cabin's fence, the lake below the massif, the way through the meadow – with the module's things drawn into it and lit by the same sky. Evening on the overview is evening in every picture; so is rain.
-- **Colour follows the day.** The cards' tone is the sky's tone of the hour, not a colour per area (decided at the stop).
-- **Text stands on a picture only where the picture is a plain sky** (the weather, the clock's tiles). Scenes stand beside the content (wide cards) or under it (narrow cards, phone).
+- **Colour follows the day, behind the cards.** The page takes the sky's tone of the hour; cards stay plain so they stand apart.
+- **One picture holds the whole day.** The overview's head is a panorama of the landscape in which every module's things appear at their spot ("Mein Tag").
+- **Text stands on a picture only where the picture is plain sky** (the weather, the clock's tiles, the panorama's quiet side). Scenes stand beside the content (wide cards) or under it (narrow cards, phone), inside their card.
+- **What the user does is celebrated, once and small:** the bloom opens, the boat sails in, the flag rises. Nothing moves by itself.
 - **A picture shows what is there and what was done – never what is missing.** Boats for ticked things, blooms for today's habits, flags on passed posts; an open thing is a bud or a plain post, not a gap.
 - **Growth only rises.** What grows is driven by totals (days a habit was ever done), never by streaks; a pause changes nothing.
 

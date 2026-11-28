@@ -9,11 +9,11 @@ To be taken verbatim. Keys are proposals; German lives in `web/src/strings.ts`, 
 | `settings.pictures.title` | Bilder | Pictures |
 | `settings.pictures.hint` | Karten und Module zeigen ihren Stand auch als Bild: ein Garten für Gewohnheiten, der Himmel je Ort. Texte und Zahlen bleiben immer da. | Cards and modules also show their state as a picture: a garden for habits, the sky for each place. Texts and numbers always stay. |
 | `settings.pictures.off` | Aus | Off |
-| `settings.pictures.off.hint` | Karten wie bisher, ohne Bilder und Farbton. | Cards as before, without pictures or tone. |
+| `settings.pictures.off.hint` | Übersicht und Karten wie bisher, ohne Bilder und Himmel. | Overview and cards as before, without pictures or sky. |
 | `settings.pictures.calm` | Dezent | Subtle |
-| `settings.pictures.calm.hint` | Farbton der Tageszeit und kleine Zeichen. Keine Szenen. | The time of day's tone and small signs. No scenes. |
+| `settings.pictures.calm.hint` | Der Himmel der Tageszeit hinter den Karten und kleine Zeichen. Keine Szenen. | The time of day's sky behind the cards and small signs. No scenes. |
 | `settings.pictures.playful` | Verspielt | Playful |
-| `settings.pictures.playful.hint` | Dazu Szenen wie der Garten – höchstens vier auf der Übersicht. | Plus scenes like the garden – four at most on the overview. |
+| `settings.pictures.playful.hint` | Dazu das große Bild „Mein Tag“ und Szenen wie der Garten – höchstens sechs auf der Übersicht. | Plus the big picture "My day" and scenes like the garden – six at most on the overview. |
 | `settings.pictures.module` | Bild zeigen | Show picture |
 | `settings.pictures.module.hint` | Zeigt das Bild dieses Moduls auf seiner Karte und Seite. | Shows this module's picture on its card and page. |
 | `settings.focus.picturesLink` | Bilder und Farbton einstellen | Set pictures and tone |
