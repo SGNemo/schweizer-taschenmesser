@@ -1,14 +1,101 @@
-import { mkdirSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { dismissNotices } from '../helpers';
 
-const TODAY = '2026-11-12';
-const SHOTS = process.env.SHOTS ?? '';
+/**
+ * Use case „Geld im Blick“: one invented month of one person – salary 2.400,00 € on the 1st, rent 780,00 €, four
+ * subscriptions, three open invoices (one two days overdue), two budgets (Lebensmittel 350 €, Freizeit 120 €), 25
+ * bookings on a giro and a cash account, a weekly vegetable box as the one repeating booking still due this month.
+ * Thursday 2026-11-12 is „today“; every row goes straight into IndexedDB. Measured on the phone (pixel-7, 412 px) and
+ * the desktop (desktop-chrome at 1920 × 1080), each from the overview (home) in the view a fresh install gets („Ruhig“):
+ *  - A „Ausgabe 12,90 € eintragen“: the shortest way that stores the expense,
+ *  - B „Was ist heute frei?“: no such figure today – the word „nicht möglich“; measured is the nearest one,
+ *    „Frei bis Monatsende“ (the month card),
+ *  - C „Kann ich mir 60 € leisten?“: no such question today – „nicht möglich“; measured is the nearest way, reading
+ *    „Frei bis Monatsende“ and the rest of the Freizeit budget in euros,
+ *  - D „Kontoauszug einlesen“: a CSV of six rows (two of them bookings already stored) through today's import up to
+ *    the bookings being saved; `duplicates` = rows the preview names as already there,
+ *  - E „Was zählt Frei bis Monatsende?“: the figure the card shows, held against candidate formulas built from the
+ *    seed; `FREE_INCLUDES` names what it contains, asserted (a package that changes the formula updates it).
+ * Per path the script counts `taps`: handles (a tap, a typed line, a chosen file each count one; a scroll is not
+ * counted), and `moduleSwitches` (module routes passed after the overview). A thing that cannot be done today is the
+ * word „nicht möglich“.
+ *
+ * `IST` is the measured state per path and project; `TARGET` is the designed path (declared, binding only once a build
+ * PR moves `IST` there). A figure is asserted against the better of its `IST` and – once reached – its `TARGET` (lower
+ * is better, except `HIGHER`); a word equals its `IST`. `MEASURE=1` only measures. Facts (the click path) land beside
+ * the table in `test-results/usecase-geld-im-blick/`.
+ *
+ *   E2E_SEED=0 npx playwright test e2e/usecases/geld-im-blick.spec.ts --trace off
+ */
+
+const OUT = 'test-results/usecase-geld-im-blick';
+const TODAY = '2026-11-12'; // Thursday
+
+type Figures = Record<string, number | string>;
+
+/** Higher is better for these; every other count is better lower. */
+const HIGHER = ['duplicates'];
+
+/**
+ * The measured state, 2026-11-28 on `develop` (8d1eb56fb). A: the global „Neu“, one typed line „Bäckerei 12,90“ (the
+ * field reads it as an expense by itself), „Speichern“, then „Buchen“ (finance entries only after a confirmation); a
+ * bare „12,90“ is refused („Der Eintrag ist unvollständig“), and the booking gets no category. B and C: the money cards
+ * wait behind „Mehr anzeigen“ in the calm view; the budget card shows percent only, the euros left are on the Budgets
+ * page. D: Finanzen · „Weitere Aktionen“ · „Importieren“ · „Kontoauszug importieren“ · „Datei wählen …“ · the file ·
+ * „6 Einträge importieren“; the two bookings already stored are not recognised (the key holds the purpose, a booking
+ * typed by hand has none), so they are stored twice.
+ */
+// prettier-ignore
+const IST: Record<string, Figures> = {
+  'A Ausgabe eintragen · desktop-chrome': { taps: 4, amountOnly: 'nein', categorised: 'nein' },
+  'A Ausgabe eintragen · pixel-7': { taps: 4, amountOnly: 'nein', categorised: 'nein' },
+  'B Heute frei · desktop-chrome': { freeToday: 'nicht möglich', taps: 1 },
+  'B Heute frei · pixel-7': { freeToday: 'nicht möglich', taps: 1 },
+  'C 60 € leistbar · desktop-chrome': { canIAfford: 'nicht möglich', taps: 2, moduleSwitches: 1 },
+  'C 60 € leistbar · pixel-7': { canIAfford: 'nicht möglich', taps: 2, moduleSwitches: 1 },
+  'D Kontoauszug einlesen · desktop-chrome': { taps: 7, duplicates: 0, doubled: 2 },
+  'D Kontoauszug einlesen · pixel-7': { taps: 7, duplicates: 0, doubled: 2 },
+};
+
+/**
+ * The designed path: A tap „Ausgabe“, type the amount, confirm; B the figure on the overview without a handle; C open
+ * „Kann ich …?“, type the amount; D share or drop the file, confirm – both stored bookings recognised.
+ */
+// prettier-ignore
+const TARGET: Record<string, Figures> = {
+  'A Ausgabe eintragen · desktop-chrome': { taps: 3, amountOnly: 'ja' },
+  'A Ausgabe eintragen · pixel-7': { taps: 3, amountOnly: 'ja' },
+  'B Heute frei · desktop-chrome': { freeToday: 'ja', taps: 0 },
+  'B Heute frei · pixel-7': { freeToday: 'ja', taps: 0 },
+  'C 60 € leistbar · desktop-chrome': { canIAfford: 'ja', taps: 2, moduleSwitches: 0 },
+  'C 60 € leistbar · pixel-7': { canIAfford: 'ja', taps: 2, moduleSwitches: 0 },
+  'D Kontoauszug einlesen · desktop-chrome': { taps: 2, duplicates: 2, doubled: 0 },
+  'D Kontoauszug einlesen · pixel-7': { taps: 2, duplicates: 2, doubled: 0 },
+};
+
+/**
+ * What „Frei bis Monatsende“ (the overview's month card „Diesen Monat“) contains today, read against the seed (path E):
+ * today's balance of every account in the currency, minus the subscription charges and the open invoices (overdue ones
+ * too) due until the month's end, minus the repeating bookings still due this month. Not in it: the budgets' rest and a
+ * salary that has not arrived (no booking = nothing expected). The balance card's „davon … verfügbar“ (and the finance
+ * page's head) is another figure: balance − subscriptions − invoices, without the repeating bookings.
+ */
+const FREE_INCLUDES: Record<string, 'ja' | 'nein'> = {
+  giroBalance: 'ja',
+  cashAccount: 'ja',
+  subscriptionsDue: 'ja',
+  openInvoices: 'ja',
+  overdueInvoices: 'ja',
+  repeatingBookings: 'ja',
+  budgetRest: 'nein',
+  pendingSalary: 'nein',
+  sameAsAvailable: 'nein',
+};
 
 const base = { createdAt: 1, updatedAt: 1, deviceId: 'e2e', deletedAt: null, _f: {} };
 
-const MODULES = ['finance', 'subscriptions', 'invoices', 'budgets'];
-
+/** The default categories with their fixed ids (`modules/finance/repo.ts`), so the page adds none. */
 const CATEGORIES = [
   ['cat-food', 'Lebensmittel', 'expense'],
   ['cat-home', 'Wohnen', 'expense'],
@@ -24,8 +111,13 @@ const CATEGORIES = [
   ['cat-income-other', 'Sonstige Einnahmen', 'income'],
 ] as const;
 
+const ACCOUNTS = [
+  { id: 'acc-main', name: 'Girokonto', openingBalanceMinor: 41235, order: 0, kind: 'checking' },
+  { id: 'acc-cash', name: 'Bargeld', openingBalanceMinor: 8000, order: 1, kind: 'cash' },
+];
+
+/** The month's 25 bookings (invented): date, payee, category, cents, account, kind, repeat. */
 const TX: [string, string, string, number, string, string?, string?][] = [
-  // date, payee, category, cents, account, kind, repeat
   ['2026-11-01', 'Musterfirma GmbH', 'cat-salary', 240000, 'acc-main', 'income', 'monthly'],
   ['2026-11-01', 'Hausverwaltung Beispiel', 'cat-home', 78000, 'acc-main', 'expense', 'monthly'],
   ['2026-11-02', 'Frischmarkt Nord', 'cat-food', 3470, 'acc-main'],
@@ -41,6 +133,7 @@ const TX: [string, string, string, number, string, string?, string?][] = [
   ['2026-11-07', 'Café Milchschaum', 'cat-leisure', 720, 'acc-cash'],
   ['2026-11-08', 'Buchladen Seitenweise', 'cat-leisure', 1699, 'acc-main'],
   ['2026-11-08', 'Frischmarkt Nord', 'cat-food', 2215, 'acc-main'],
+  // The one repeating booking still due this month: 16., 23. and 30. November.
   ['2026-11-09', 'Gemüsekiste Hofgut', 'cat-food', 1850, 'acc-main', 'expense', 'weekly'],
   ['2026-11-09', 'Kletterhalle Griffig', 'cat-leisure', 1400, 'acc-main'],
   ['2026-11-10', 'Bäckerei Kornfeld', 'cat-food', 560, 'acc-cash'],
@@ -62,12 +155,17 @@ const TXS = TX.map(([date, payee, categoryId, amountMinor, accountId, kind, repe
   kind: kind ?? 'expense',
   ...(repeat ? { repeat } : {}),
 }));
-const SUBS = [
-  ['s1', 'Streamly', 1299, '2026-01-03'],
-  ['s2', 'Tonwerk', 999, '2026-01-15'],
-  ['s3', 'Wolkenplatz', 299, '2026-01-20'],
-  ['s4', 'Fitwerk', 2990, '2026-01-28'],
-].map(([id, name, amountMinor, startDate]) => ({
+const SALARY_ID = 'tx01';
+
+/** Monthly; Streamly was charged on the 3rd, the other three are still due this month. */
+const SUBS = (
+  [
+    ['s1', 'Streamly', 1299, '2026-01-03'],
+    ['s2', 'Tonwerk', 999, '2026-01-15'],
+    ['s3', 'Wolkenplatz', 299, '2026-01-20'],
+    ['s4', 'Fitwerk', 2990, '2026-01-28'],
+  ] as const
+).map(([id, name, amountMinor, startDate]) => ({
   id,
   name,
   amountMinor,
@@ -84,6 +182,21 @@ const BUDGETS = [
   { id: 'b1', categoryId: 'cat-food', monthlyLimitMinor: 35000 },
   { id: 'b2', categoryId: 'cat-leisure', monthlyLimitMinor: 12000 },
 ];
+
+/**
+ * The bank export (invented; the generic German column set the import reads without asking): six rows, two of them
+ * the bookings „Tankstelle Am Ring“ (4.11.) and „Frischmarkt Nord“ (12.11.) that are already stored.
+ */
+const BANK_CSV = [
+  'Buchungstag;Verwendungszweck;Beguenstigter/Zahlungspflichtiger;Betrag;Waehrung',
+  '04.11.2026;Kartenzahlung girocard;Tankstelle Am Ring;-52,30;EUR',
+  '12.11.2026;Kartenzahlung girocard;Frischmarkt Nord;-26,75;EUR',
+  '11.11.2026;Kartenzahlung girocard;Kiosk Ecke Lindenweg;-4,20;EUR',
+  '11.11.2026;Lastschrift Ticket;Bergbahn Beispieltal;-19,00;EUR',
+  '12.11.2026;Kartenzahlung girocard;Eisdiele Polarstern;-6,50;EUR',
+  '12.11.2026;Gutschrift Rueckzahlung;Versandhaus Musterpost;24,99;EUR',
+].join('\n');
+const BANK_DUPLICATES = 2;
 
 async function put(page: Page, rowsByStore: Record<string, Record<string, unknown>[]>) {
   await page.evaluate(
@@ -107,32 +220,68 @@ async function put(page: Page, rowsByStore: Record<string, Record<string, unknow
   );
 }
 
-async function prepare(page: Page) {
+async function rows<T>(page: Page, store: string): Promise<T[]> {
+  return page.evaluate(
+    (store) =>
+      new Promise<T[]>((resolve, reject) => {
+        const open = indexedDB.open('taschenmesser');
+        open.onerror = () => reject(new Error('IndexedDB taschenmesser'));
+        open.onsuccess = () => {
+          const req = open.result.transaction(store).objectStore(store).getAll();
+          req.onerror = () => reject(new Error(store));
+          req.onsuccess = () => {
+            open.result.close();
+            resolve(
+              (req.result as (T & { deletedAt?: number | null })[]).filter((r) => !r.deletedAt),
+            );
+          };
+        };
+      }),
+    store,
+  );
+}
+
+/**
+ * An install in use for a while (the setup card put away) with the money modules on and the month seeded; the desktop
+ * at 1920 × 1080. The overview keeps the view a fresh install gets („Ruhig“). `salary: false` leaves out the salary
+ * booking (it has not arrived).
+ */
+async function prepare(page: Page, isMobile: boolean, opts: { salary?: boolean } = {}) {
+  if (!isMobile) await page.setViewportSize({ width: 1920, height: 1080 });
   await page.clock.setFixedTime(new Date(`${TODAY}T09:00:00`));
   await dismissNotices(page);
   await page.goto('/');
   await expect(page.locator('main h1')).toBeVisible();
   await put(page, {
-    _modules: MODULES.map((id) => ({ id, enabled: true, dataPolicy: null })),
-    finance_account: [
-      { id: 'acc-main', name: 'Girokonto', openingBalanceMinor: 41235, order: 0, kind: 'checking' },
-      { id: 'acc-cash', name: 'Bargeld', openingBalanceMinor: 8000, order: 1, kind: 'cash' },
-    ],
+    _modules: ['finance', 'subscriptions', 'invoices', 'budgets'].map((id) => ({
+      id,
+      enabled: true,
+      dataPolicy: null,
+    })),
+    finance_account: ACCOUNTS,
     finance_category: CATEGORIES.map(([id, name, kind]) => ({ id, name, kind })),
-    finance_transaction: TXS,
+    finance_transaction: TXS.filter((x) => opts.salary !== false || x.id !== SALARY_ID),
     subscriptions_subscription: SUBS,
     invoices_invoice: INVOICES,
     budgets_budget: BUDGETS,
   });
   await page.evaluate(
-    () =>
+    ({ salary, salaryId }) =>
       new Promise<void>((resolve, reject) => {
         const open = indexedDB.open('taschenmesser');
+        open.onerror = () => reject(open.error);
         open.onsuccess = () => {
-          const tx = open.result.transaction('_meta', 'readwrite');
+          const tx = open.result.transaction(['_meta', 'finance_transaction'], 'readwrite');
+          if (!salary) tx.objectStore('finance_transaction').delete(salaryId);
           tx.objectStore('_meta').put({
             key: 'setup.state',
-            value: { status: 'dismissed', doneSteps: [], skippedSteps: [], version: 1, checklistHidden: true },
+            value: {
+              status: 'dismissed',
+              doneSteps: [],
+              skippedSteps: [],
+              version: 1,
+              checklistHidden: true,
+            },
           });
           tx.oncomplete = () => {
             open.result.close();
@@ -141,35 +290,432 @@ async function prepare(page: Page) {
           tx.onerror = () => reject(tx.error);
         };
       }),
+    { salary: opts.salary !== false, salaryId: SALARY_ID },
   );
   await page.reload();
   await expect(page.locator('main h1')).toBeVisible();
 }
 
-test('explore', async ({ page, isMobile }) => {
-  test.setTimeout(120_000);
-  if (!isMobile) await page.setViewportSize({ width: 1920, height: 1080 });
-  await prepare(page);
-  await page.goto('/');
+class Hand {
+  taps = 0;
+  /** The module routes in the order the person passed them (`home` = the overview; area pages are passed). */
+  places: string[] = [];
+  /** The click path as words, for the facts. */
+  path: string[] = [];
+  constructor(
+    private page: Page,
+    private mobile: boolean,
+  ) {
+    page.on('framenavigated', (frame) => {
+      if (frame !== page.mainFrame()) return;
+      const place = placeOf(frame.url());
+      if (place && this.places.at(-1) !== place) this.places.push(place);
+    });
+  }
+  start() {
+    this.places = [placeOf(this.page.url()) ?? 'home'];
+  }
+  get moduleSwitches() {
+    return Math.max(0, this.places.length - 1);
+  }
+  async tap(target: Locator, what: string) {
+    this.taps += 1;
+    this.path.push(what);
+    if (this.mobile) await target.tap();
+    else await target.click();
+  }
+  /** A typed line: one handle. */
+  async fill(target: Locator, text: string, what: string) {
+    this.taps += 1;
+    this.path.push(what);
+    await target.fill(text);
+  }
+  /** The control that opens the system's file picker, then the file chosen there: one handle each. */
+  async file(opener: Locator, what: string, name: string, body: string) {
+    const chooser = this.page.waitForEvent('filechooser');
+    await this.tap(opener, what);
+    this.taps += 1;
+    this.path.push(`Datei ${name}`);
+    await (await chooser).setFiles({ name, mimeType: 'text/csv', buffer: Buffer.from(body) });
+  }
+}
+
+const AREA_PAGES = ['planen', 'geld', 'haushalt', 'wissen'];
+
+/** The module route of a URL (`home` for the overview); undefined for an area page passed on the way. */
+function placeOf(url: string): string | undefined {
+  const seg = new URL(url).pathname.split('/')[1] ?? '';
+  if (AREA_PAGES.includes(seg)) return undefined;
+  return seg === '' ? 'home' : seg;
+}
+
+/** Whether a control shows up within a short while. */
+const appears = (target: Locator, timeout = 2500) =>
+  target
+    .waitFor({ state: 'visible', timeout })
+    .then(() => true)
+    .catch(() => false);
+
+/** The global „Neu“: the top bar on the desktop, the middle of the bottom bar on the phone. */
+const newButton = (page: Page) =>
+  page.getByRole('button', { name: /^Neu(: etwas eintragen| eintragen)$/ }).first();
+
+/** The calm overview's fold: one tap shows the other cards (the money cards among them). */
+async function unfoldHome(hand: Hand, page: Page) {
+  const more = page.getByRole('button', { name: /^Mehr anzeigen/ });
+  if (await appears(more)) await hand.tap(more, 'Übersicht: Mehr anzeigen');
+}
+
+/** Finanzen through the navigation: the sidebar's link on the desktop, „Geld“ in the bottom bar on the phone. */
+async function toFinance(hand: Hand, page: Page, isMobile: boolean) {
+  const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
+  if (!isMobile) {
+    if (!(await nav.locator('a[href="/finance"]:visible').count()))
+      await hand.tap(nav.getByRole('button', { name: 'Geld auf- oder zuklappen' }), 'Bereich Geld');
+    await hand.tap(nav.locator('a[href="/finance"]:visible').first(), 'Navigation Finanzen');
+  } else {
+    const before = page.url();
+    await hand.tap(nav.last().locator('a[href="/geld"]'), 'Leiste Geld');
+    await expect.poll(() => page.url()).not.toBe(before);
+    // The area opens the module used last there, else its page of tiles.
+    await page.waitForTimeout(600);
+    if (!new URL(page.url()).pathname.startsWith('/finance'))
+      await hand.tap(page.locator('main a[href="/finance"]:visible').first(), 'Kachel Finanzen');
+  }
+  await expect(page).toHaveURL(/\/finance(\?|$)/);
   await expect(page.locator('main h1')).toBeVisible();
-  await page.waitForTimeout(1000);
-  const neu = page.getByRole('button', { name: /^Neu(: etwas eintragen| eintragen)$/ }).first();
-  await neu.click();
-  const dlg = page.getByRole('dialog', { name: 'Neu eintragen' });
-  await dlg.getByRole('textbox').fill('Bäckerei 12,90');
-  await dlg.getByRole('button', { name: 'Speichern' }).click();
-  await dlg.getByRole('button', { name: 'Buchen' }).click();
-  await page.waitForTimeout(1500);
-  console.log('TXS', JSON.stringify(await page.evaluate(() => new Promise((res) => { const o = indexedDB.open('taschenmesser'); o.onsuccess = () => { const r = o.result.transaction('finance_transaction').objectStore('finance_transaction').getAll(); r.onsuccess = () => res((r.result as {id:string}[]).filter((x) => !x.id.startsWith('tx'))); }; }))));
-  await page.goto('/finance');
-  await page.waitForTimeout(1500);
-  console.log('FINANCE', await page.locator('main').innerText());
-  await page.goto('/budgets');
-  await page.waitForTimeout(1500);
-  console.log('BUDGETS', await page.locator('main').innerText());
-  await page.goto('/finance');
-  await page.getByRole('button', { name: /Weitere Optionen|Mehr/ }).first().click().catch(() => {});
-  await page.waitForTimeout(500);
-  console.log('MENU', await page.getByRole('menu').innerText().catch(() => 'nomenu'));
-  console.log('ARIA', await page.locator('main').ariaSnapshot());
+}
+
+const cents = (text: string) =>
+  Math.round(Number(text.replace(/\./g, '').replace(',', '.').replace('−', '-')) * 100);
+
+/** „Frei bis Monatsende“ as the month card shows it, in cents. */
+async function freeShown(page: Page): Promise<number> {
+  let value = NaN;
+  await expect
+    .poll(async () => {
+      const text = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
+      const m = /Frei bis Monatsende ([-−]?[\d.]+,\d\d) €/.exec(text);
+      value = m ? cents(m[1]!) : NaN;
+      return Number.isFinite(value);
+    })
+    .toBe(true);
+  return value;
+}
+
+function record(info: TestInfo, name: string, figures: Figures, facts: unknown) {
+  mkdirSync(OUT, { recursive: true });
+  const project = info.project.name;
+  const key = `${name.split(' ')[0]}-${project}`;
+  writeFileSync(`${OUT}/${key}.json`, JSON.stringify({ name, project, figures }));
+  writeFileSync(`${OUT}/${key}-facts.json`, JSON.stringify(facts, null, 1));
+  const lines = readdirSync(OUT)
+    .filter((f) => /^[A-E]-.+\.json$/.test(f) && !f.endsWith('-facts.json'))
+    .sort()
+    .flatMap((f) => {
+      const row = JSON.parse(readFileSync(`${OUT}/${f}`, 'utf8')) as {
+        name: string;
+        project: string;
+        figures: Figures;
+      };
+      const id = `${row.name} · ${row.project}`;
+      return Object.entries(row.figures).map(
+        ([k, v]) =>
+          `| ${row.name} | ${row.project} | ${k} | ${v} | ${IST[id]?.[k] ?? '–'} | ${TARGET[id]?.[k] ?? '–'} |`,
+      );
+    });
+  writeFileSync(
+    `${OUT}.md`,
+    [
+      '| Pfad | Projekt | Messgröße | gemessen | IST | Ziel |',
+      '| --- | --- | --- | --- | --- | --- |',
+      ...lines,
+      '',
+    ].join('\n'),
+  );
+  info.annotations.push({ type: 'usecase', description: `${name}: ${JSON.stringify(figures)}` });
+  console.log(name, project, JSON.stringify(figures));
+  if (process.env.MEASURE !== '1') reached(`${name} · ${project}`, figures);
+}
+
+/**
+ * A count may not get worse than the better of its `IST` and its `TARGET` – the target only binds once it is reached
+ * (a build PR moves `IST` there); lower is better except for `HIGHER`. A word equals its `IST`.
+ */
+function reached(id: string, figures: Figures) {
+  const ist = IST[id];
+  expect(ist, `no IST for „${id}“`).toBeTruthy();
+  const target = TARGET[id] ?? {};
+  for (const k of Object.keys(ist!)) {
+    const was = ist![k]!;
+    const want = target[k];
+    const got = figures[k];
+    if (typeof was === 'string') {
+      expect(got, `${id}: ${k}`).toBe(was);
+      continue;
+    }
+    if (HIGHER.includes(k)) {
+      const bound = typeof want === 'number' && want <= was ? want : was;
+      expect(got, `${id}: ${k} ≥ ${bound}`).toBeGreaterThanOrEqual(bound);
+    } else {
+      const bound = typeof want === 'number' && was <= want ? want : was;
+      expect(got, `${id}: ${k} ≤ ${bound}`).toBeLessThanOrEqual(bound);
+    }
+  }
+}
+
+test.beforeEach(() => {
+  test.setTimeout(180_000);
+});
+
+test('A Ausgabe eintragen', async ({ page, isMobile }, info) => {
+  const name = 'A Ausgabe eintragen';
+  await prepare(page, isMobile);
+  const before = (await rows<{ id: string }>(page, 'finance_transaction')).length;
+  const hand = new Hand(page, isMobile);
+  hand.start();
+  await hand.tap(newButton(page), 'Neu');
+  const dialog = page.getByRole('dialog', { name: 'Neu eintragen' });
+  const field = dialog.getByRole('textbox', { name: 'Was möchtest du festhalten?' });
+  await hand.fill(field, 'Bäckerei 12,90', 'Zeile „Bäckerei 12,90“');
+  // The field reads the line as an expense by itself; the choice is tapped only when it did not.
+  await expect(dialog.getByText(/Ausgabe 12,90\s€/).first()).toBeVisible();
+  const expense = dialog.getByRole('radio', { name: 'Ausgabe' });
+  if (!(await expense.isChecked())) await hand.tap(expense, 'Ausgabe');
+  await hand.tap(dialog.getByRole('button', { name: 'Speichern', exact: true }), 'Speichern');
+  const confirm = dialog.getByRole('button', { name: 'Buchen', exact: true });
+  if (await appears(confirm)) await hand.tap(confirm, 'Buchen');
+  await expect(dialog).toHaveCount(0);
+  type Booking = { id: string; amountMinor: number; kind: string; categoryId?: string };
+  let stored: Booking[] = [];
+  await expect
+    .poll(async () => {
+      stored = (await rows<Booking & { date: string }>(page, 'finance_transaction')).filter(
+        (x) => !x.id.startsWith('tx') && x.amountMinor === 1290 && x.date === TODAY,
+      );
+      return stored.length;
+    })
+    .toBe(1);
+  expect(stored[0]!.kind).toBe('expense');
+  expect((await rows(page, 'finance_transaction')).length).toBe(before + 1);
+  // Not counted, after the path (the dialog keeps the last choice): does the field take the bare amount once
+  // „Ausgabe“ is chosen (the TARGET's way)?
+  await newButton(page).click();
+  const probe = page.getByRole('dialog', { name: 'Neu eintragen' });
+  await probe.getByRole('radio', { name: 'Ausgabe' }).click();
+  await probe.getByRole('textbox', { name: 'Was möchtest du festhalten?' }).fill('12,90');
+  await probe.getByRole('button', { name: 'Speichern', exact: true }).click();
+  const refused = await appears(probe.getByRole('alert'), 1500);
+  const takes = !refused && (await appears(probe.getByRole('button', { name: 'Buchen' }), 1500));
+  const amountOnly = takes ? 'ja' : 'nein';
+  await probe.getByRole('button', { name: 'Abbrechen', exact: true }).click();
+  await expect(probe).toHaveCount(0);
+
+  record(
+    info,
+    name,
+    { taps: hand.taps, amountOnly, categorised: stored[0]!.categoryId ? 'ja' : 'nein' },
+    { path: hand.path, places: hand.places, stored: stored[0] },
+  );
+});
+
+test('B Heute frei', async ({ page, isMobile }, info) => {
+  const name = 'B Heute frei';
+  await prepare(page, isMobile);
+  const hand = new Hand(page, isMobile);
+  hand.start();
+  const first = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
+  if (!/Frei bis Monatsende/.test(first)) await unfoldHome(hand, page);
+  const free = await freeShown(page);
+  // A money figure for today („heute frei“, „je Tag“) on the overview: there is none (the Budgets page's „Noch je Tag“
+  // covers the budget categories only and is not on the overview).
+  const home = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
+  const freeToday = /heute frei|frei heute|je Tag|pro Tag/i.test(home) ? 'ja' : 'nicht möglich';
+  record(info, name, { freeToday, taps: hand.taps }, { path: hand.path, freeUntilMonthEnd: free });
+});
+
+test('C 60 € leistbar', async ({ page, isMobile }, info) => {
+  const name = 'C 60 € leistbar';
+  await prepare(page, isMobile);
+  const hand = new Hand(page, isMobile);
+  hand.start();
+  const canIAfford =
+    (await page.getByRole('button', { name: /^Kann ich/ }).count()) > 0 ? 'ja' : 'nicht möglich';
+  // The nearest way: „Frei bis Monatsende“ on the month card, then the Freizeit budget's rest in euros (the overview's
+  // budget card shows percent only; the rest in euros is on the Budgets page).
+  await unfoldHome(hand, page);
+  const free = await freeShown(page);
+  const restLine = /Freizeit [\d.,]+ € von [\d.,]+ € · noch ([\d.,]+) €/;
+  const home = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
+  if (!restLine.test(home)) {
+    await hand.tap(
+      page.getByRole('link', { name: /^Budgets( & Sparziele)?$/ }).first(),
+      'Karte Budgets & Sparziele',
+    );
+    await expect(page).toHaveURL(/\/budgets/);
+  }
+  let rest = NaN;
+  await expect
+    .poll(async () => {
+      const m = restLine.exec((await page.locator('main').innerText()).replace(/\s+/g, ' '));
+      rest = m ? cents(m[1]!) : NaN;
+      return Number.isFinite(rest);
+    })
+    .toBe(true);
+  expect(rest).toBe(12000 - (1800 + 720 + 1699 + 1400 + 2350));
+  record(
+    info,
+    name,
+    { canIAfford, taps: hand.taps, moduleSwitches: hand.moduleSwitches },
+    { path: hand.path, places: hand.places, freeUntilMonthEnd: free, leisureRest: rest },
+  );
+});
+
+test('D Kontoauszug einlesen', async ({ page, isMobile }, info) => {
+  const name = 'D Kontoauszug einlesen';
+  await prepare(page, isMobile);
+  const before = (await rows(page, 'finance_transaction')).length;
+  const hand = new Hand(page, isMobile);
+  hand.start();
+  await toFinance(hand, page, isMobile);
+  await hand.tap(
+    page.locator('main').getByRole('button', { name: 'Weitere Aktionen', exact: true }).first(),
+    'Finanzen: Weitere Aktionen',
+  );
+  await hand.tap(page.getByRole('menuitem', { name: 'Importieren' }), 'Importieren');
+  const dialog = page.getByRole('dialog', { name: /Importieren/ });
+  await hand.tap(
+    dialog.getByRole('button', { name: /Kontoauszug importieren/ }),
+    'Kontoauszug importieren',
+  );
+  await expect(dialog.getByLabel('Buchen auf Konto')).toBeVisible();
+  await hand.file(
+    dialog.getByRole('button', { name: 'Datei wählen …' }),
+    'Datei wählen …',
+    'umsaetze.csv',
+    BANK_CSV,
+  );
+  await expect(dialog.getByText(/\d+ Einträge? erkannt/)).toBeVisible({ timeout: 15_000 });
+  const duplicates = await dialog.getByText('Schon vorhanden').count();
+  const go = dialog.getByRole('button', { name: /^\d+ Einträge? importieren$/ });
+  const label = (await go.innerText()).trim();
+  await hand.tap(go, label);
+  await expect(dialog.getByRole('status')).toHaveText(/importiert/);
+  type Booking = { payee?: string; date: string };
+  let after: Booking[] = [];
+  await expect
+    .poll(async () => {
+      after = await rows<Booking>(page, 'finance_transaction');
+      return after.length - before;
+    })
+    .toBe(6 - duplicates);
+  const twice = (payee: string, date: string) =>
+    after.filter((x) => x.payee === payee && x.date === date).length > 1;
+  const doubled = [
+    twice('Tankstelle Am Ring', '2026-11-04'),
+    twice('Frischmarkt Nord', '2026-11-12'),
+  ].filter(Boolean).length;
+  expect(doubled).toBe(BANK_DUPLICATES - duplicates);
+  record(
+    info,
+    name,
+    { taps: hand.taps, duplicates, doubled },
+    { path: hand.path, places: hand.places, saved: after.length - before },
+  );
+});
+
+test('E Was zählt Frei bis Monatsende', async ({ page, isMobile }, info) => {
+  // What the seed gives, in cents, as of today.
+  const signed = (x: (typeof TXS)[number]) =>
+    x.kind === 'income' ? x.amountMinor : -x.amountMinor;
+  const balanceOf = (acc: string, salary: boolean) =>
+    ACCOUNTS.find((a) => a.id === acc)!.openingBalanceMinor +
+    TXS.filter((x) => x.accountId === acc && x.date <= TODAY)
+      .filter((x) => salary || x.id !== SALARY_ID)
+      .reduce((n, x) => n + signed(x), 0);
+  const subs = SUBS.filter((s) => `2026-11-${s.startDate.slice(8)}` > TODAY).reduce(
+    (n, s) => n + s.amountMinor,
+    0,
+  );
+  const invoices = INVOICES.reduce((n, i) => n + i.amountMinor, 0);
+  const notOverdue = INVOICES.filter((i) => i.dueDate >= TODAY).reduce(
+    (n, i) => n + i.amountMinor,
+    0,
+  );
+  // The weekly box: 16., 23. and 30. November.
+  const repeating = 3 * 1850;
+  const spent = (cat: string) =>
+    TXS.filter((x) => x.categoryId === cat).reduce((n, x) => n + x.amountMinor, 0);
+  const budgetRest = BUDGETS.reduce(
+    (n, b) => n + Math.max(0, b.monthlyLimitMinor - spent(b.categoryId)),
+    0,
+  );
+  const candidates = (salary: boolean): Record<string, number> => {
+    const giro = balanceOf('acc-main', salary);
+    const all = giro + balanceOf('acc-cash', salary);
+    return {
+      Kontostand: all,
+      'Kontostand − Abos': all - subs,
+      'Kontostand − Rechnungen': all - invoices,
+      'Kontostand − wiederkehrend': all - repeating,
+      'Kontostand − Abos − Rechnungen': all - subs - invoices,
+      'Kontostand − Abos − Rechnungen − wiederkehrend': all - subs - invoices - repeating,
+      'Kontostand − Abos − nicht überfällige Rechnungen − wiederkehrend':
+        all - subs - notOverdue - repeating,
+      'Girokonto − Abos − Rechnungen − wiederkehrend': giro - subs - invoices - repeating,
+      'Kontostand − Abos − Rechnungen − wiederkehrend − Budgetrest':
+        all - subs - invoices - repeating - budgetRest,
+      'Kontostand + erwartetes Gehalt − Abos − Rechnungen − wiederkehrend':
+        all + 240000 - subs - invoices - repeating,
+    };
+  };
+  const match = (shown: number, salary: boolean) =>
+    Object.entries(candidates(salary))
+      .filter(([, v]) => v === shown)
+      .map(([k]) => k);
+
+  await prepare(page, isMobile);
+  await unfoldHome(new Hand(page, isMobile), page);
+  const shown = await freeShown(page);
+  const said = /davon ([-−]?[\d.]+,\d\d) € verfügbar/.exec(
+    (await page.locator('main').innerText()).replace(/\s+/g, ' '),
+  );
+  const available = said ? cents(said[1]!) : NaN;
+  const matched = match(shown, true);
+
+  // The variant: the salary has not arrived (no booking; the same browser context, so its row is removed).
+  const late = await page.context().newPage();
+  await prepare(late, isMobile, { salary: false });
+  await unfoldHome(new Hand(late, isMobile), late);
+  const shownLate = await freeShown(late);
+  const matchedLate = match(shownLate, false);
+  await late.close();
+
+  const has = (part: string) => (matched.some((m) => m.includes(part)) ? 'ja' : 'nein');
+  const includes: Record<string, 'ja' | 'nein'> = {
+    giroBalance: matched.length > 0 ? 'ja' : 'nein',
+    cashAccount: has('Kontostand'),
+    subscriptionsDue: has('Abos'),
+    openInvoices: has('Rechnungen'),
+    overdueInvoices: matched.some((m) => m.includes('Rechnungen') && !m.includes('überfällige'))
+      ? 'ja'
+      : 'nein',
+    repeatingBookings: has('wiederkehrend'),
+    budgetRest: has('Budgetrest'),
+    pendingSalary: matchedLate.some((m) => m.includes('erwartetes Gehalt')) ? 'ja' : 'nein',
+    sameAsAvailable: available === shown ? 'ja' : 'nein',
+  };
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(
+    `${OUT}/E-${info.project.name}-facts.json`,
+    JSON.stringify(
+      { shown, shownLate, available, matched, matchedLate, candidates: candidates(true) },
+      null,
+      1,
+    ),
+  );
+  console.log('E', info.project.name, JSON.stringify({ shown, shownLate, available, includes }));
+  expect(matched, 'one formula explains the figure').toHaveLength(1);
+  expect(matchedLate, 'one formula explains the figure without the salary').toHaveLength(1);
+  expect(includes).toEqual(FREE_INCLUDES);
 });
