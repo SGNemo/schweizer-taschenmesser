@@ -106,7 +106,7 @@ export async function periodRest(): Promise<number>;   // max(0, Noch frei) just
 | Amounts | each amount block in `SensitiveValue` (`note` for a context line without amounts) |
 | Bars | with hidden values `Progress` gets `value={0}` and no `aria-valuetext` with a number; "fast aufgebraucht" / "darüber" not rendered (CONCEPT §8) |
 | Typing | the capture field works; the confirmation shows the masked amount; the kept draft is masked |
-| Toasts | every toast with an amount masks it ("Gehalt gebucht · …", deposit confirmations, "… gebucht" from a suggestion) |
+| Toasts | every toast with an amount masks it ("{income} gebucht · …", deposit confirmations, "… gebucht" from a suggestion) |
 | Words | a masked amount inside a sentence reads "Betrag ausgeblendet" to screen readers, never nothing (A11Y open finding 3) |
 | Test | every package: one render test per surface **and toast** with hidden values asserts no `€` digit in `textContent` and empty bar fills |
 
@@ -115,7 +115,7 @@ export async function periodRest(): Promise<number>;   // max(0, Noch frei) just
 | # | Proof |
 | --- | --- |
 | 1 | Unit tables named in its hand-off, money as integers (no `/ 100` in logic) |
-| 2 | `web/src/core/ai/privacy.test.ts` and `web/src/modules/accounts/__tests__/exclusion.test.ts` green and unchanged (package 5 extends the privacy test, see its hand-off); no new `aiSchema` field, collection or computed name |
+| 2 | `web/src/core/ai/privacy.test.ts` and `web/src/modules/accounts/__tests__/exclusion.test.ts` green; the vault's `exclusion.test.ts` stays unchanged, `privacy.test.ts` changes only by package 5's extension, which also adds `modules/finance/__tests__/paymentNotes.exclusion.test.ts`; no new `aiSchema` field, collection or computed name |
 | 3 | `npm run check`, `npm test`, `npm run e2e`, `npm run check:modules`, `npm run check:i18n` |
 | 4 | `npm run check:stimulus` (`web/e2e/stimulus-budget.json`: `d1920--home-all`, `p412--home-all`, `--home-calm`, `--finance`, `--budgets`, `--bookmarks`) inside the budget, or every hit named in the PR; a raise is a ratchet hit that waits for Sven |
 | 5 | `web/e2e/usecases/geld-im-blick.spec.ts`: move `IST` (and `FREE_INCLUDES` in 1) to what was measured; table "Numbers" in the PR |
@@ -128,7 +128,8 @@ export async function periodRest(): Promise<number>;   // max(0, Noch frei) just
 | Rule | Where it bites |
 | --- | --- |
 | At most **one primary button per surface** | card: "Erfassen"; card notices (proposal, rest) and suggestion rows ("Buchen") are secondary/ghost |
-| Account choices | up to two accounts as buttons, more as a radio list ("Wo liegt das Geld?" always adds "Woanders"; "Auf welches Konto?") |
+| Account choices | up to two accounts as buttons, more as a radio list with one confirming button ("Auf welches Konto?" + `finance.import.next`; "Wo liegt das Geld?" + `actions.save`, always with "Woanders") |
+| `{income}` | the COPY head helper (01): only article-free strings carry the main income's category name |
 | Live regions | a status region exists in the DOM before its text changes; text present on load (waiting sentence, proposal line) is plain text, not live |
 | Bars | in card rows `aria-hidden`; on goal cards `Progress outline` with `valueText` (A11Y open finding 4) |
 | Wrapped `sm` controls | row gap ≥ `--space-3` (A11Y open finding 5) |

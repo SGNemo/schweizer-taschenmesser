@@ -23,24 +23,24 @@ New right – merged by the maintainer
 | `plugins/share-intent/src/{commands,mobile,desktop}.rs`, `permissions/` | the two commands |
 | `core/platform/tauri/share.ts` | binds them; `core/platform/web.ts` leaves them out |
 | `quickCapture/nativeShare.ts` | a share that brought a file navigates to `/finance?tab=transactions` (no text capture) |
-| `web/src/sw.ts` | `POST /share`: `file` part → checked (extension, size) → kept in the worker's memory under a random token → `303` to `/finance?tab=transactions&intake=<token>`; the page fetches it once with `GET /share-file/<token>`, which the worker serves and then forgets (a second GET → 404); text parts → `303` to today's `GET /share?title&text&url` |
+| `web/src/sw.ts` | `POST /share`: refused (`403`, nothing kept) when `Sec-Fetch-Site` is `cross-site` (a web page forging the POST); otherwise `file` part → checked (extension, size) → kept in the worker's memory under a random token → `303` to `/finance?tab=transactions&intake=<token>`; the page fetches it once with `GET /share-file/<token>`, which the worker serves and then forgets (a second GET → 404); text parts → `303` to today's `GET /share?title&text&url` |
 | `modules/finance/intake/lineStore.ts` | sources `drop`, `pick`, `share`, `pwa`, `folder`; `share`: `releaseFile` after "Übernehmen", dismissal or "Rückgängig"-window end |
-| `src-tauri/crates/bank-folder/` **new** (no Tauri, testable on Linux; add to the `-p` lists in `.github/workflows/ci.yml`) | `check_folder(path, known) -> Result<(), Refusal>` (refuses home, Downloads, Desktop, Documents, drive roots, the app's own data/config/cache folders, > 200 entries); `list_new(dir, seen)`; `read_child(dir, name)` (no separator, no `..`, a regular file directly inside, ≤ 5 MB, fitting extension) |
+| `src-tauri/crates/bank-folder/` **new** (no Tauri, testable on Linux; add to the `-p` lists in `.github/workflows/ci.yml`) | `check_folder(path, known) -> Result<(), Refusal>` (canonicalises the chosen path first – symlinks, junctions – then compares) (refuses home, Downloads, Desktop, Documents, drive roots, the app's own data/config/cache folders, > 200 entries); `list_new(dir, seen)`; `read_child(dir, name)` (no separator, no `..`, a regular file directly inside, ≤ 5 MB, fitting extension) |
 | `src-tauri/src/bank_folder.rs` **new** | commands; the chosen folder in the app config dir, never sent in by the webview |
 | `modules/finance/settings` UI | "Ordner wählen" row (desktop only, off = no folder) per COPY §10 |
 | `modules/finance/intake/folderWatch.ts` **new** | while the app runs: `listNew()` on start, on window focus and every 60 s; each new file → a line (4a); seen files keyed by name + size + modified time, device-local `_meta` `finance.folderSeen` (a file rewritten in place counts as new) |
-| docs | [DATA-FLOWS](../../../legal/DATA-FLOWS.md) rows "nur lokal" with the in-app text (share, folder); `docs/security/` threat-model section; [MANUAL-TESTS](../../../MANUAL-TESTS.md) (real phone, real PC; path D by share = 2 grips, share + "Übernehmen"; one case: a PWA-shared file the service worker lost shows no line – sharing again is the way) |
+| docs | [DATA-FLOWS](../../../legal/DATA-FLOWS.md) rows "nur lokal" with the in-app text (share, folder); `docs/security/` threat-model section (rows: a forged cross-site POST to the share target; a symlinked folder pointing at home); [MANUAL-TESTS](../../../MANUAL-TESTS.md) (real phone, real PC; path D by share = 2 grips, share + "Übernehmen"; one case: a PWA-shared file the service worker lost shows no line – sharing again is the way) |
 
 ## Behaviour
 
 | State | What shows |
 | --- | --- |
-| Android share/open of a fitting file | the app opens on Buchungen with the line (4a) |
+| Android share/open of a fitting file | the app opens on Buchungen with the line (4a), marked „geteilt“ (COPY §7) |
 | too large / wrong extension | only COPY §7's sentence; the file was not copied (or the copy is deleted at once) |
 | PWA share (Chrome Android/desktop, installed) | same line; other browsers: the entry does not exist |
 | folder off (default) | the settings row "Ordner wählen" |
 | folder refused | COPY §7 refusal sentence; nothing stored |
-| folder set | the row names the folder + "Nicht mehr beobachten" and the sentence of COPY §7 "Dateien, die schon im Ordner liegen, lese ich nicht von selbst ein."; a new file → a line |
+| folder set | the row names the folder + "Nicht mehr beobachten" and the sentence of COPY §7 `finance.import.folderExisting` ("Dateien, die schon im Ordner liegen, liest Nemo nicht von selbst ein."); a new file → a line |
 | files already there when chosen | not read: `choose()` records them all in `seen` |
 | app closed with a held share | the copy is deleted on next start; nothing written |
 
@@ -53,6 +53,8 @@ Desktop drop: if 4a found that the HTML5 drop needs an fs capability (see 04a), 
 | Nothing is written before "Übernehmen", for every way in | e2e `finance-import-ways.spec.ts`: a PWA-shared file and a fake folder file → no `finance_transaction` row until "Übernehmen" |
 | Check before reading: extension, ≤ 5 MB, ≤ 2 000 rows | Kotlin unit test (size header 6 MB → no copy; `.pdf` as octet-stream → dropped); SW test; Rust test `read_child` |
 | No network; no new destination | the plugin and the crate have no network code (source test: no `java.net`, `okhttp`, `reqwest`, `std::net`) |
+| Folder path canonicalised before the check | Rust test: a symlink (Windows: junction) to home → refused |
+| Share target refuses a cross-site POST; shared lines are marked | SW test: `Sec-Fetch-Site: cross-site` → 403, no line; `same-origin`/`none` → line with COPY §7 `finance.import.shared` („geteilt“), also on Android shares |
 | Folder: refused for home, Downloads, Desktop, Documents, drive roots, the app's own folders, > 200 entries | Rust test `check_folder` with `known = { home, download, desktop, document, app_data, app_config, app_cache }`, `/` and `C:\`, and a temp dir of 201 files |
 | Scope = that one folder, read-only, never move/delete | Rust test: `read_child("../x")`, `"a/b"`, a symlink → refused; the crate has no `remove`/`rename` (source test) |
 | Only new files with a fitting extension | `list_new` test with `seen` (name + size + mtime: same name, other size → new) and a `.pdf` |

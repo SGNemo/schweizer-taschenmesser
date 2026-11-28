@@ -27,7 +27,7 @@ Also, numbers only, into the PR table:
 | --- | --- | --- |
 | Stimulus | `npm run check:stimulus` | inside `web/e2e/stimulus-budget.json` for `*--home-all`, `*--home-calm`, `*--finance`, `*--budgets`, `*--bookmarks`; any raise approved by Sven |
 | Click to content | `CLICK_ONLY=finance RUNS=5 npm run measure:click` | inside the ceiling of `web/e2e/seed/click-content.seed.spec.ts` ([FINANCE-MAIL](../../../perf/FINANCE-MAIL-2026-11.md)) |
-| Privacy | `npx vitest run src/core/ai/privacy.test.ts src/modules/accounts/__tests__/exclusion.test.ts` | green; diff since the round's start only package 5's extension |
+| Privacy | `npx vitest run src/core/ai/privacy.test.ts src/modules/accounts/__tests__/exclusion.test.ts src/modules/finance/__tests__/paymentNotes.exclusion.test.ts` | green; the vault's `exclusion.test.ts` unchanged since the round's start, `privacy.test.ts` changed only by package 5 |
 | One formula | `npx vitest run src/modules/finance/__tests__/oneFormula.test.ts` | green |
 
 ## Critique against the mockups

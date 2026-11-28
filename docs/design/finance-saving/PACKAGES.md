@@ -67,6 +67,7 @@ Branch `feat/finance-free` von frischem `develop`. Braucht kein anderes Paket. K
 7. Blatt „So entsteht die Zahl“ (Mockup `p2-formula`).
 8. Verträge für alle, genau wie in handoff/00-common.md: `finance/public.ts` `freeToSpend()`, `listAccounts()`, `lastArrivedIncome()`, `periodRest()`; Ereignisse `invoice.settleRequested` (mit `undo`) + `invoice.paid.bookedBy`, `transfer.requested` mit `undo`, `bookmark.requested` mit optionalem Link, Preis, Datum; Beiträge `reserves` und `moneyRows` (mit `notices`) in `core/modules/types.ts` samt `useMoneyRows()` in `core/modules/contributions.ts` (Hotspot: erste Zeile des Draft-PR), Budgets liefert beide (reserviert vorerst 0); `WidgetDef.headAction`; Quick-Add-Link „Geht das?“ hinter dem Schalter von Paket 2.
 9. „Werte ausblenden“ nach CONCEPT §8 (auch Balken und Toasts).
+10. Helfer `{income}` nach dem COPY-Kopf (Kategoriename des Hauptgehalts, Standard „Gehalt“; nur artikelfreie Texte), Test mit „Rente“.
 
 ## Nicht in diesem Paket
 „Geht das?“ (Knopf erscheint erst mit Paket 2) · Bedenkzeit · Sparziel-Konto, Vorschlag, Rest (3) · Import (4a/4b) · Benachrichtigungen (5) · Umbau der Finanzen-Seite über Kopfzahl und Konten-Schalter hinaus (6).
@@ -84,7 +85,7 @@ Branch `feat/finance-check-wait` von frischem `develop`, nach Paket 1. Konzept: 
 
 ## Pflicht
 1. Blatt/Dialog „Geht das?“ nach CONCEPT §4, rechnet nur über `free.ts`; Einstiege: Karte „Geld“, Befehlspalette, Link `/finance?check=<cent>&title=<text>`.
-2. Drei Antworten, Zeilen nie unter 0,00 €, Knöpfe immer in derselben Reihenfolge und Gewichtung; Zustand „wartet“.
+2. Drei Antworten, Zeilen nie unter 0,00 €, Knöpfe immer in derselben Reihenfolge; „Ausgeben und buchen“ ist nur bei „geht heute“ der Hauptknopf, sonst gibt es keinen; Zustand „wartet“.
 3. Merkliste: `priceCents?`, `thinkUntil?`, `letGoAt?` (Version + Migration), Gruppe „Bedenkzeit“, Zeile „Noch wichtig?“ mit drei Knöpfen, Zeile „Zuletzt nicht gekauft“; `bookmark.requested` ohne Link speichern (Titel + Art „Kaufen“).
 4. Knöpfe, deren Zielmodul aus ist, erscheinen nicht. Schalter nach CONCEPT §8: die Gruppe „Hilfen vor dem Ausgeben“ in Einstellungen → Finanzen und die Verweiszeile in „Fokus & Aufmerksamkeit“ baut dieses Paket (handoff/02); Erinnerung „Bedenkzeit vorbei“ einmal je Eintrag als weiche Benachrichtigung über `collectDue` (Ruhezeiten, Stundenlimit, Sammelmeldung), Standard aus.
 
@@ -124,7 +125,7 @@ Branch `feat/finance-import-line` von frischem `develop`, nach Paket 1. Konzept:
 
 ## Pflicht
 1. Der eine Weg aus CONCEPT-INTAKE §1 für „Datei einlesen“ und Ablegen auf der Finanzen-Seite (nur HTML5-Ablegen, keine neue fs-Berechtigung; geht es am PC nicht ohne, wandert das Ablegen am PC nach 4b); nichts wird vor „Übernehmen“ geschrieben; „Rückgängig“ nimmt den ganzen Import zurück: neue Buchungen, Zusammenführungen, als bezahlt markierte Rechnungen, verbuchtes Gehalt, den Inhalts-Hash.
-2. Abgleich nach §2, Fälle 1–8, in dieser Reihenfolge; `bankRef` an jeder importierten oder zusammengeführten Buchung (Referenz der Bank, sonst `'key:'` + Hash des heutigen Schlüssels; Feld kommt aus Paket 1); gewöhnliche Zufalls-Ids; Fall 2 für jede Zeile; gelöschte Buchungen nach §2.
+2. Abgleich nach §2, Fälle 1–8, in dieser Reihenfolge; `bankRef` an jeder importierten oder zusammengeführten Buchung (Referenz der Bank, sonst `'key:'` + Hash des heutigen Schlüssels; Feld kommt aus Paket 1); gewöhnliche Zufalls-Ids; Fall 2 für jede Zeile; Fälle 4 und 5 nur mit Kandidaten ohne `bankRef` (Ausnahme `key:`); gelöschte Buchungen nach §2 (Grabsteine aus dem letzten Rückgängig werden wiederhergestellt).
 3. Konto je Bank-Layout merken (gerätelokal), beim ersten Mal fragen.
 4. PayPal-CSV-Vorlage (Kopfzeile aus Svens Beispiel mit erfundenen Werten; ohne Beispiel: Paket ohne PayPal abschließen und im PR nennen).
 5. Prüfungen vor dem Lesen (Endung, ≤ 5 MB, ≤ 2 000 Zeilen – sonst abgelehnt mit eigenem Satz, nie gekürzt), XML ohne externe Entitäten; Sicherheits-Durchsicht der Bank-Importer (Abschnitt in docs/security/).
@@ -146,8 +147,8 @@ Branch `feat/finance-import-ways` von frischem `develop`, nach Paket 4a. Konzept
 
 ## Pflicht
 1. Android: Intent-Filter für Dateien im bestehenden Share-Plugin (Typen laut §3), Kopie in den privaten App-Ordner nach Größenprüfung, Übergabe als Pfad, Löschen nach Antwort; nur `content://`-URIs fremder Authority; zusammengeführtes Manifest geprüft (`web/scripts/lib/apkManifest.ts`).
-2. Installierte PWA: `share_target` mit Dateien über den Service Worker, gleiche Grenzen; die Seite holt die Datei mit einem einmaligen GET, den der Service Worker bedient.
-3. PC: ein beobachteter Ordner, aus (Standard); Ordnerwahl per Systemdialog; abgelehnte Ordner laut §3, dazu Laufwerkswurzeln und die eigenen Datenordner der App; gesehene Dateien nach Name + Größe + Änderungszeit; Scope nur dieser Ordner, nur lesen; nichts wird verschoben oder gelöscht; Plattform-Naht `getPlatform()` (Hotspot: erste Zeile des Draft-PR).
+2. Installierte PWA: `share_target` mit Dateien über den Service Worker, gleiche Grenzen; die Seite holt die Datei mit einem einmaligen GET, den der Service Worker bedient; ein POST mit `Sec-Fetch-Site: cross-site` wird abgelehnt; geteilte Zeilen tragen „geteilt“.
+3. PC: ein beobachteter Ordner, aus (Standard); Ordnerwahl per Systemdialog; Pfad vor der Prüfung aufgelöst (Symlinks, Junctions); abgelehnte Ordner laut §3, dazu Laufwerkswurzeln und die eigenen Datenordner der App; gesehene Dateien nach Name + Größe + Änderungszeit; Scope nur dieser Ordner, nur lesen; nichts wird verschoben oder gelöscht; Plattform-Naht `getPlatform()` (Hotspot: erste Zeile des Draft-PR).
 4. DATA-FLOWS-Zeilen („nur lokal“) samt In-App-Text; Bedrohungsmodell-Abschnitt; Handtests in MANUAL-TESTS (echtes Handy, echter PC).
 
 ## Nicht in diesem Paket
@@ -162,7 +163,7 @@ Eine geteilte Datei schreibt nichts ohne „Übernehmen“ (e2e) · `file://` un
 ```
 # Finanzen und Sparen, Paket 5: Zahlungen vom Handy als Vorschlag – aus den Benachrichtigungen von Wallet und PayPal wird „Bäckerei Beispiel · 12,90 € · heute“ mit „Buchen“ und „Verwerfen“. Nichts wird von selbst gebucht. Neues Android-Recht. Unbeaufsichtigt bis zum fertigen PR; **mergt Sven selbst**.
 
-Branch `feat/finance-payment-notes` von frischem `develop`, nach Paket 4b. Konzept: CONCEPT-INTAKE.md §4 (ganz – §4.3 sind harte Regeln), §5. Übergabe: handoff/00-common.md, handoff/05-payment-notes.md. Wörter: COPY.md §8 – wörtlich. Vorab nötig: je App drei Benachrichtigungs-Texte von Sven mit erfundenen Werten (§4.5); ohne sie kommt die App nicht auf die Liste.
+Branch `feat/finance-payment-notes` von frischem `develop`, nach Paket 4b. Konzept: CONCEPT-INTAKE.md §4 (ganz – §4.3 sind harte Regeln), §5. Übergabe: handoff/00-common.md, handoff/05-payment-notes.md. Wörter: COPY.md §8 – wörtlich. Vorab nötig: je App drei Benachrichtigungs-Texte von Sven mit erfundenen Werten und dem Namen des Pakets, das sie postet (§4.5); ohne sie kommt die App nicht auf die Liste; ein geteiltes System-Paket (z. B. Google Play-Dienste) kommt nie auf die Erlaubnisliste.
 
 ## Pflicht
 1. Tauri-Plugin `payment-notes` (Kotlin) nach §4.4: Listener, Erlaubnisliste zuerst, Parser je App, private Warteschlange, `takePending()`; Plattform-Naht `getPlatform().paymentNotes` (Hotspot).
@@ -175,7 +176,7 @@ Branch `feat/finance-payment-notes` von frischem `develop`, nach Paket 4b. Konze
 Bank-Apps ohne Beispieltexte · SMS · automatisches Buchen · iOS, Desktop, PWA.
 
 ## Abnahme
-Kotlin-Tests für Regel 1–3 mit erfundenen Texten (fremdes Paket → nichts, auch `getActiveNotifications`/`getSnoozedNotifications`/`onNotificationRemoved`/`onListenerConnected`; unpassender Text → nichts; Bidi-Zeichen entfernt; nie `cancel`/`snooze`/Aktion), ein Web-Test für Regel 4 · „nicht synchronisiert“ und „keine Local API“ brauchen keinen Test (`_meta` wird nie synchronisiert noch ausgeliefert) – im PR so begründen · zusammengeführtes Manifest (`web/scripts/lib/apkManifest.ts`) zeigt Dienst, `BIND_NOTIFICATION_LISTENER_SERVICE` und die `<queries>`-Pakete, sonst nichts Neues · `exclusion.test.ts`, `privacy.test.ts` um den Vorschlags-Speicher erweitert · Vorschlag verschwindet, wenn Import oder eigener Eintrag ihn deckt (Test) · kein Log enthält Text, Händler oder Betrag (Test) · erste Zeile des PR: „Neues Android-Recht – mergt Sven selbst“.
+Kotlin-Tests für Regel 1–3 mit erfundenen Texten (fremdes Paket → nichts, auch `getActiveNotifications`/`getSnoozedNotifications`/`onNotificationRemoved`/`onListenerConnected`; unpassender Text → nichts; Bidi-Zeichen entfernt; nie `cancel`/`snooze`/Aktion), ein Web-Test für Regel 4 · „nicht synchronisiert“ und „keine Local API“ brauchen keinen Test (`_meta` wird nie synchronisiert noch ausgeliefert) – im PR so begründen · zusammengeführtes Manifest (`web/scripts/lib/apkManifest.ts`) zeigt Dienst, `BIND_NOTIFICATION_LISTENER_SERVICE` und die `<queries>`-Pakete, sonst nichts Neues · neuer `modules/finance/__tests__/paymentNotes.exclusion.test.ts`, `privacy.test.ts` um den Vorschlags-Speicher erweitert, das `exclusion.test.ts` des Tresors unverändert · Vorschlag verschwindet, wenn Import oder eigener Eintrag ihn deckt (Test) · kein Log enthält Text, Händler oder Betrag (Test) · erste Zeile des PR: „Neues Android-Recht – mergt Sven selbst“.
 ```
 
 ### Paket 6 – Finanzen-Seite neu geordnet (review loop)

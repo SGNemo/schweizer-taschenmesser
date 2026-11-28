@@ -25,7 +25,7 @@ Measuring script: `web/e2e/usecases/geld-im-blick.spec.ts` (run command in [ANAL
 4. **Saving is visible and easy:** goals, one proposal when the month starts, calm progress.
 5. **No guilt, no drama:** no red except overdue; nothing counts slips.
 6. **As little typing as possible:** file import almost by itself, payment notifications as suggestions, a bank connection only as a decision paper.
-7. **Safety and privacy:** money data stays on the device and in the own sync; nothing to an AI cloud; no new network destination without the maintainer's yes; no bank credentials stored in this round; a picture or card tells no more than the text beside it; amounts on the overview can be hidden; notifications only from chosen apps, and nothing of them stored except amount and merchant.
+7. **Safety and privacy:** money data stays on the device and in the own sync; nothing to an AI cloud; no new network destination without the maintainer's yes; no bank credentials stored in this round; a picture or card tells no more than the text beside it; amounts on the overview can be hidden; notifications only from chosen apps, and nothing of them stored except amount, merchant and the day (and, while a suggestion waits, which app it came from).
 8. **Cents, `createRepo`, the rules of `CLAUDE.md`;** only invented amounts, firms and accounts in the repo.
 
 ## The stop of phase 2 – asked and answered

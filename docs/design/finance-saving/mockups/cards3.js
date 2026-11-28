@@ -91,15 +91,15 @@
       '<div class="field"><label>Wofür? (optional)</label><div class="control"><input value="' + (o.what || '') + '"></div></div>' +
       (o.chip ? '<div class="chips"><button type="button" class="chip" aria-pressed="true">' + o.chip + I('chevronDown', 16) + '</button></div>' : '') +
       '<p class="verdict">' + o.verdict + '</p><div class="res">' + o.rows.map(function (x) { return r(x[0], x[1]); }).join('') + '</div>' +
-      '<div class="dfoot">' + btn('Ausgeben und buchen', 'primary full') + (o.list === false ? '' : btn('Auf die Bedenkzeit-Liste', 'secondary full')) + btn('Schließen', 'ghost full') + '</div></div></div>';
+      '<div class="dfoot">' + btn('Ausgeben und buchen', (o.fits ? 'primary' : 'secondary') + ' full') /* primary only when it fits today */ + (o.list === false ? '' : btn('Auf die Bedenkzeit-Liste', 'secondary full')) + btn('Schließen', 'ghost full') + '</div></div></div>';
   }
   var CHECK = {
     traegt: { amount: '200,00', what: 'Winterstiefel', verdict: 'Mehr als heute frei ist. Bis zum 30. Nov. bleiben danach <span class="num">492,02 €</span>.',
       rows: [['Heute frei danach', '0,00 €'], ['Diese Woche frei danach', '0,00 €'], ['Bis 30. Nov. frei danach', '492,02 €']] },
-    wartet: { amount: '12,90', what: '', verdict: 'Das Gehalt ist noch nicht gebucht – gerechnet ist mit dem, was da ist.', rows: [['Danach noch da', '7,10 €']] },
+    wartet: { amount: '12,90', what: '', verdict: 'Gehalt ist noch nicht gebucht – gerechnet ist mit dem, was da ist.', rows: [['Danach noch da', '7,10 €']] },
     aus: { amount: '12,90', what: '', chip: 'Lebensmittel', verdict: 'Die Antwort enthält Beträge. Zum Einblenden tippen', hide: true,
       rows: [['Heute frei danach'], ['Diese Woche frei danach'], ['Bis 30. Nov. frei danach'], ['Budget Lebensmittel danach']] },
-    ohneListe: { amount: '12,90', what: '', chip: 'Lebensmittel', list: false, verdict: 'Geht. Danach sind heute noch <span class="num">23,52 €</span> frei.',
+    ohneListe: { amount: '12,90', what: '', chip: 'Lebensmittel', list: false, fits: true, verdict: 'Geht. Danach sind heute noch <span class="num">23,52 €</span> frei.',
       rows: [['Heute frei danach', '23,52 €'], ['Diese Woche frei danach', '132,78 €'], ['Bis 30. Nov. frei danach', '679,12 €'], ['Budget Lebensmittel danach', '188,90 €']] },
   };
   function toast() {
@@ -157,7 +157,7 @@
     if (k === 'fertig') return window.M.intakeImport(true);
     if (k === 'gehalt') // one row of the preview
       return '<div class="surface" style="padding:var(--space-2) var(--space-4)"><div class="prev"><div class="prow"><span class="d">2. Dez.</span><span class="p">Musterfirma GmbH · Gehalt</span><span class="a num">+2.180,00 €</span>' +
-        '<div class="ask2"><span>Ist das das Gehalt vom 1. Dez.?</span>' + btn('Ja, das Gehalt', 'secondary sm') + btn('Nein, eigene Buchung', 'ghost sm') + '</div></div></div></div>';
+        '<div class="ask2"><span>Ist das „Gehalt“ vom 1. Dez.?</span>' + btn('Ja', 'secondary sm') + btn('Nein, eigene Buchung', 'ghost sm') + '</div></div></div></div>';
   }
   function bookings(withTop) {
     var row = function (t, meta, a) { return '<div class="brow">' + I('receipt', 20) + '<div class="main"><span class="ttl">' + t + '</span><span class="meta">' + meta + '</span></div><span class="a num">' + a + '</span></div>'; };
@@ -189,7 +189,7 @@
     return {
       off: '<div class="setCard">' + r(HINT, '<span class="muted">Aus</span>' + btn(icon('folder', 20) + 'Ordner wählen', 'secondary sm')) + '</div>',
       on: '<div class="setCard">' + r('…/Bank-Exporte', btn(icon('folder', 20) + 'Ordner wählen', 'secondary sm') + btn('Ordner nicht mehr beobachten', 'ghost sm'),
-        '<p class="note">' + I('info', 16) + 'Dateien, die schon im Ordner liegen, lese ich nicht von selbst ein.</p>') + '</div>',
+        '<p class="note">' + I('info', 16) + 'Dateien, die schon im Ordner liegen, liest Nemo nicht von selbst ein.</p>') + '</div>',
       refused: '<div class="setCard">' + r(HINT, '<span class="muted">Aus</span>' + btn(icon('folder', 20) + 'Ordner wählen', 'secondary sm'),
         '<p class="note" role="status">' + I('info', 16) + 'Bitte einen eigenen Ordner nur für Bank-Exporte wählen.</p>') + '</div>',
     };
@@ -222,7 +222,7 @@
     };
     return '<div data-hue="teal"><div class="ghead">Vorschläge <span class="count">3</span></div><ul class="surface" style="list-style:none;margin:0">' +
       row('Bäckerei Beispiel', '12,90', 'heute') + row('Bäckerei Beispiel', '12,90', 'heute', true) + row('Buchladen Seitenweise', '16,99', 'gestern') + '</ul>' +
-      '<p class="meta" style="margin-top:var(--space-2)">Aus Benachrichtigungen von Wallet und PayPal. Nichts wird von selbst gebucht.</p></div>';
+      '<p class="meta" style="margin-top:var(--space-2)">Aus Benachrichtigungen von Google Wallet und PayPal. Nichts wird von selbst gebucht.</p></div>';
   }
   function notesRows() {
     var r = function (on, note) {

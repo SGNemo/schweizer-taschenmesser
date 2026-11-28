@@ -11,7 +11,7 @@
 | `modules/budgets/reserves.ts` | now returns one `Reserve` per goal with `accountId` set and not `'elsewhere'`: `amountMinor = max(0, saved)` (`goalProgress` `compute.ts:99`), `currency = currencyOf(goal)`; finance's `free.ts` drops those whose account does not count or is gone (01 rows 18, 19) |
 | `modules/budgets/proposal.ts` **new** | pure: `proposalFor({ income: lastArrivedIncome(), goals, deposits, answered, today })` → `{ goalId, amountMinor } \| undefined` – at most one proposal per calendar month (`answeredMonth`), so "Diesen Monat nicht" holds with a weekly main income; `restFor({ rest: periodRest(), goals })` → the two goals nearest to their target. `periodRest()` is stored on the device that settled the income (01), so "the rest" shows on that device only |
 | `modules/budgets/settings.ts` (synced) | `answeredIncomeId` (the income booking id once every goal with a rate was answered) + `answeredGoalIds` (for that income) + `answeredMonth` (`YYYY-MM` of the last proposal shown) – no other device asks again; `reachedShown` stays device-local `_meta` `budgets.reachedShown` |
-| `modules/budgets/attention.ts` | one plain item for the proposal, **no amount, no buttons**: COPY §6 "Gehalt ist da. Etwas für ‹goal› zurücklegen?", `id: budgets:proposal:<incomeId>:<goalId>`, tone `accent`, `to: '/'` (the card "Geld", where the buttons stand) |
+| `modules/budgets/attention.ts` | one plain item for the proposal, **no amount, no buttons**: COPY §6 `budgets.propose.attention` ("{income} ist da. Etwas für ‹goal› zurücklegen?"), `id: budgets:proposal:<incomeId>:<goalId>`, tone `accent`, `to: '/'` (the card "Geld", where the buttons stand) |
 | `modules/budgets/moneyRows.ts` | also returns `notices` (00-common `MoneyNotice`): the proposal (sentence with the rate + "Zurücklegen" · "Anderer Betrag" · "Diesen Monat nicht") and the rest (one button per goal, two at most, + "Lassen"); the card "Geld" renders them as one line above the rows |
 | `modules/budgets/components/Editors.tsx` | `GoalEditor` (:267): `SelectField` "Liegt auf" (all accounts from `listAccounts()` + "Woanders" = `'elsewhere'`); `DepositDialog` (:392): the ticked transfer line; prefill amount from `?amount=` |
 | `modules/budgets/components/SaveAsk.tsx` **new** | the proposal as `p2-save` draws it (plate piggy, sentence, three buttons; after: one line + "Rückgängig"), rendered through the card's `notices`; plain text, not a live region |
@@ -19,7 +19,7 @@
 | `modules/budgets/settings.ts` | also `proposeOnIncome` (on), `proposeRest` (off) – only these two rows; the group "Hilfen vor dem Ausgeben" and its link rows come from package 2 (COPY §10) |
 | `modules/finance/services.ts` | `bus.on('transfer.requested', bookRequestedTransfer)` |
 | `modules/finance/transfer.ts` | `bookRequestedTransfer(p)`: `buildTransfer` (:16) with `transferId = p.id`, ids `trf-<id>-out` / `trf-<id>-in`; both exist → nothing; a tombstone → stays deleted (as `bookDueSubscriptionCharges`); `undo: true` → removes both |
-| `modules/finance/public.ts` | `listAccounts()`, `lastArrivedIncome()`, `periodRest()` filled (typed in 1) |
+| `modules/finance/public.ts` | uses `listAccounts()`, `lastArrivedIncome()`, `periodRest()` (built in 1) – no change there |
 | `strings.ts`, `i18n/locales/en/budgets.ts` | COPY §6, §10 |
 
 ## Behaviour
@@ -27,7 +27,7 @@
 | State | What shows (COPY §6) |
 | --- | --- |
 | goal with account | card meta "Liegt auf: ‹account›"; on a non-counting account the money is out of the number already, nothing reserved |
-| goal without account (from before) | card box "Wo liegt das Geld?" with up to two accounts as secondary buttons, more as a radio list (all accounts), and always "Woanders" (`'elsewhere'`: reserves nothing, no transfer tick) – `p3-save-states`; reserves nothing until answered |
+| goal without account (from before) | card box "Wo liegt das Geld?" with up to two accounts as secondary buttons, more as a radio list with one confirming button (all accounts), and always "Woanders" (`'elsewhere'`: reserves nothing, no transfer tick) – `p3-save-states`; reserves nothing until answered |
 | deposit, goal account ≠ main spending account (the first counting account of `listAccounts()`) | `Checkbox` ticked: "Auch als Umbuchung buchen (‹main› → ‹goal account›)"; on save: deposit + `bus.emit('transfer.requested', { id: deposit.id, … })` |
 | deposit, same account, no account or `'elsewhere'` | no line |
 | proposal | on the card "Geld" as a notice line, plus the plain "Jetzt wichtig" item; after the main income arrived (`lastArrivedIncome()` changed; "Ist da" or import join): for the goal with a `monthlyRateMinor` nearest to its target (smallest `remaining`; tie: name); sentence with the rate; "Zurücklegen" (secondary – the card's one primary stays "Erfassen") · "Anderer Betrag" (secondary, opens `DepositDialog` with the rate) · "Diesen Monat nicht" (ghost) |

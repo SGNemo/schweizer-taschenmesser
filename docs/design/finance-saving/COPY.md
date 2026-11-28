@@ -4,9 +4,9 @@ Binding words for [CONCEPT](CONCEPT.md) and [CONCEPT-INTAKE](CONCEPT-INTAKE.md);
 
 - **Placeholders:** `{amount}` = `formatMoney` output ("12,90 €" / "€12.90"); `{date}` = short date ("1. Dez." / "1 Dec"); `{day}` = weekday date ("Do., 19. Nov." / "Thu 19 Nov"); `{month}` = month name; `{weekEnd}` = the weekday name the week ends on ("Sonntag" / "Sunday"); `{name}`, `{goal}`, `{account}`, `{category}`, `{bank}`, `{app}` = user or preset names; `{n}` always has a 1-variant, written "1: … · n: …".
 - **Hidden values:** every `{amount}` is rendered through `SensitiveValue`; where a whole sentence would only say a number, the masked form is listed.
-- **Words kept apart:** "Noch frei" (the number) · "Noch da" (waiting state) · "Zum Ausgeben" (balances that count) · "Zurückgelegt" (goal money on a counting account). en: "Left to spend" · "On hand" · "To spend" · "Set aside". The main income is called "Gehalt" / "salary" everywhere (see the note at the end).
+- **Words kept apart:** "Noch frei" (the number) · "Noch da" (waiting state) · "Zum Ausgeben" (balances that count) · "Zurückgelegt" (goal money on a counting account). en: "Left to spend" · "On hand" · "To spend" · "Set aside". The main income is `{income}` (next rule).
 
-- **"Gehalt":** every string below says "Gehalt" / "salary"; the build puts the main income's own category name in its place when the booking has one ("Rente kommt am 1. Dez.", "Rente ist da. …"), and "Einkommen" / "income" when it has none. One helper, used by every string with the word.
+- **`{income}` (changed):** only strings that need no article take `{income}` = the main income's category name ("Rente kommt am 1. Dez.", "Rente ist da. …"), default „Gehalt“ / en "salary"; one helper fills it and capitalises it at the start of an English sentence ("Salary on 1 Dec …"). Every string that would need an article is worded without the income's name ("Bis es gebucht ist, …", "Seit dem letzten Geldeingang …"). Test: a feminine category name ("Rente") reads right in every string.
 
 ## 1. The number and its states
 
@@ -16,24 +16,24 @@ Binding words for [CONCEPT](CONCEPT.md) and [CONCEPT-INTAKE](CONCEPT-INTAKE.md);
 | `finance.free.today` | Heute | Today | switch |
 | `finance.free.week` | Woche | Week | switch |
 | `finance.free.until(date)` | bis {date} | until {date} | switch, third tab |
-| `finance.free.lineIncome(date, amount, n)` | Gehalt kommt am {date} · {amount} für {n} Tage | Salary on {date} · {amount} for {n} days | normal; 1: "für 1 Tag" / "for 1 day" |
+| `finance.free.lineIncome(date, amount, n)` | {income} kommt am {date} · {amount} für {n} Tage | {income} on {date} · {amount} for {n} days | (changed) normal; 1: "für 1 Tag" / "for 1 day" |
 | `finance.free.lineNoIncome(amount, n)` | {amount} für {n} Tage | {amount} for {n} days | no income entered; 1: "für 1 Tag" / "for 1 day" |
-| `finance.free.lineLastDay(amount)` | Gehalt kommt morgen · {amount} für heute | Salary tomorrow · {amount} for today | (new) last day, horizon today |
+| `finance.free.lineLastDay(amount)` | {income} kommt morgen · {amount} für heute | {income} tomorrow · {amount} for today | (new, changed) last day, horizon today |
 | `finance.free.lineLastDayNoIncome(amount)` | Letzter Tag des Monats · {amount} für heute | Last day of the month · {amount} for today | (new) last day, no income |
 | `finance.free.lineUsedUp(amount)` | Heute ist nichts mehr frei · diese Woche noch {amount} | Nothing left for today · {amount} left this week | today used up |
 | `finance.free.lineUsedUpWeekEnd(day)` | Heute ist nichts mehr frei · ab {day} geht es weiter | Nothing left for today · more from {day} | (new) today used up and the week's rest is 0,00 € (the week's last day, or the week ends at the horizon) |
 | `finance.free.lineZero(date)` | Bis zum {date} ist alles verplant. | Everything until {date} is already planned. | (new) exactly 0,00 € up to the horizon |
 | `finance.free.lineBelow(date, amount)` | Bis zum {date} ist {amount} mehr verplant, als da ist. | Until {date}, {amount} more is planned than you have. | only below zero (exactly zero: `lineZero`); wins over "used up" |
 | `finance.free.waitingLabel` | Noch da | On hand | waiting state, the one figure |
-| `finance.free.lineWaiting` | Bis das Gehalt gebucht ist, zählt nur, was da ist. | Until the salary is booked, only what you have now counts. | waiting state |
-| `finance.free.payToday` | Gehalt von heute ist noch nicht gebucht. | Today's salary isn't booked yet. | line above the figure |
-| `finance.free.payLate(date)` | Gehalt vom {date} ist noch nicht gebucht. | The salary due on {date} isn't booked yet. | after the day |
+| `finance.free.lineWaiting` | Bis es gebucht ist, zählt nur, was da ist. | Until it's booked, only what you have now counts. | (changed) waiting state |
+| `finance.free.payToday` | {income} von heute ist noch nicht gebucht. | Today's {income} isn't booked yet. | (changed) line above the figure |
+| `finance.free.payLate(date)` | {income} vom {date} ist noch nicht gebucht. | {income} due on {date} isn't booked yet. | (changed) after the day |
 | `finance.free.arrived` | Ist da | It's in | button |
 | `finance.free.notYet` | Kommt noch | Still coming | button; folds for three days |
-| `finance.free.bookedToast(amount)` | Gehalt gebucht · {amount} | Salary booked · {amount} | toast, + `finance.capture.change` · `ui.undo` |
-| `finance.free.bookedToastHidden` | Gehalt gebucht | Salary booked | (new) toast while values are hidden |
+| `finance.free.bookedToast(amount)` | {income} gebucht · {amount} | {income} booked · {amount} | (changed) toast, + `finance.capture.change` · `ui.undo` |
+| `finance.free.bookedToastHidden` | {income} gebucht | {income} booked | (new, changed) toast while values are hidden |
 | `finance.free.srFigure(period, amount)` | Noch frei {period}: {amount} | Left to spend {period}: {amount} | (new) screen reader; period = "heute" · "diese Woche" · "bis zum {date}" / "today" · "this week" · "until {date}" |
-| `finance.free.srWaiting(amount)` | Noch da: {amount}. Das Gehalt ist noch nicht gebucht. | On hand: {amount}. The salary isn't booked yet. | (new) screen reader, waiting |
+| `finance.free.srWaiting(amount)` | Noch da: {amount}. {income} ist noch nicht gebucht. | On hand: {amount}. {income} isn't booked yet. | (new, changed) screen reader, waiting |
 | `finance.free.srHidden` | Ausgeblendet. Zum Einblenden tippen | Hidden. Tap to show | mask (mockup); en (new) |
 | `finance.free.maskHint` | Zum Einblenden tippen | Tap to show | mask, visible hint |
 
@@ -72,8 +72,8 @@ Binding words for [CONCEPT](CONCEPT.md) and [CONCEPT-INTAKE](CONCEPT-INTAKE.md);
 | `finance.sheet.perDay(n)` | geteilt durch {n} Tage → heute | divided by {n} days → today | 1: "geteilt durch 1 Tag" / "divided by 1 day" |
 | `finance.sheet.perWeek(weekEnd, n)` | bis {weekEnd} ({n} Tage) → diese Woche | to {weekEnd} ({n} days) → this week | 1: "(1 Tag)" / "(1 day)" |
 | `finance.sheet.waitingTotal` | Noch da | On hand | (new) total row in the waiting state |
-| `finance.sheet.footIncome(date)` | Das Gehalt am {date} zählt erst, wenn es da ist. | The salary on {date} only counts once it's in. | footer |
-| `finance.sheet.footNoIncome` | Kein Gehalt eingetragen: gerechnet wird bis Monatsende. | No salary entered: worked out to the end of the month. | (new) footer, no income |
+| `finance.sheet.footIncome(date)` | {income} am {date} zählt erst, wenn es da ist. | {income} on {date} only counts once it's in. | (changed) footer |
+| `finance.sheet.footNoIncome` | Kein regelmäßiger Geldeingang eingetragen: gerechnet wird bis Monatsende. | No regular income entered: worked out to the end of the month. | (new, changed) footer, no income |
 | `finance.free.sheet.stale(account, date)` | Stand: {account} · letzte Buchung am {date} | As of: {account} · last transaction on {date} | (new) stale balance; the only stale key |
 | `finance.sheet.adjustBalance` | Kontostand anpassen | Adjust balance | link beside "Stand" |
 | `finance.sheet.srOpen` / `srClosed` | aufgeklappt · zugeklappt | expanded · collapsed | (new) only if the group button lacks `aria-expanded` text |
@@ -91,7 +91,8 @@ Binding words for [CONCEPT](CONCEPT.md) and [CONCEPT-INTAKE](CONCEPT-INTAKE.md);
 | `finance.capture.doneHidden(category)` | Erfasst · {category} | Added · {category} | (new) values hidden; without a category "Erfasst" / "Added" |
 | `finance.capture.chips` | Kategorie wählen | Choose a category | (new) aria-label of the chip group |
 | `finance.capture.change` · `ui.undo` · `ui.undone` | Ändern · Rückgängig · Rückgängig gemacht. | Change · Undo · Undone. | "Ändern" opens the booking editor (key new, word from the concept); the other two exist |
-| `finance.capture.srDone(amount, category)` | {amount} erfasst als {category}. Noch frei heute: {free} | {amount} added as {category}. Left to spend today: {free} | (new) live region after recording |
+| `finance.capture.srDone(amount, category, free)` | {amount} erfasst als {category}. Noch frei heute: {free} | {amount} added as {category}. Left to spend today: {free} | (new, changed) live region after recording |
+| `finance.capture.srDoneBare(amount, free)` | {amount} erfasst. Noch frei heute: {free} | {amount} added. Left to spend today: {free} | (new) live region, without a category; values hidden: both forms with `finance.sr.hiddenAmount` for `{amount}` and `{free}` |
 
 ## 4. "Geht das?"
 
@@ -106,7 +107,7 @@ Binding words for [CONCEPT](CONCEPT.md) and [CONCEPT-INTAKE](CONCEPT-INTAKE.md);
 | `finance.check.week(amount)` | Mehr als heute frei ist. Die Woche trägt es: danach bleiben {amount}. | That's more than today's share. The week covers it: {amount} left. | answer 2 |
 | `finance.check.horizon(date, amount)` | Mehr als heute frei ist. Bis zum {date} bleiben danach {amount}. | That's more than today's share. {amount} left until {date}. | answer 2, week does not carry it ("…" of the concept read as the same first sentence) |
 | `finance.check.over(date, amount)` | Das ist mehr, als bis zum {date} frei ist. Es fehlen {amount}. | That's more than you have free until {date}. You're {amount} short. | answer 3, only the horizon row |
-| `finance.check.waiting` | Das Gehalt ist noch nicht gebucht – gerechnet ist mit dem, was da ist. | The salary isn't booked yet – this only counts what you have now. | waiting state |
+| `finance.check.waiting` | {income} ist noch nicht gebucht – gerechnet ist mit dem, was da ist. | {income} isn't booked yet – this only counts what you have now. | (changed) waiting state |
 | `finance.check.waitingOver(amount)` | Das ist mehr, als gerade da ist. Es fehlen {amount}. | That's more than you have right now. You're {amount} short. | (new) waiting state, amount above "Noch da" |
 | `finance.check.hiddenAnswer` | Die Antwort enthält Beträge. Zum Einblenden tippen | The answer has amounts in it. Tap to show | (new) values hidden |
 | `finance.check.rowToday` | Heute frei danach | Left today afterwards | row |
@@ -115,7 +116,7 @@ Binding words for [CONCEPT](CONCEPT.md) and [CONCEPT-INTAKE](CONCEPT-INTAKE.md);
 | `finance.check.rowBudget(name)` | Budget {name} danach | {name} budget afterwards | row, only with a budgeted category |
 | `finance.check.rowBudgetOver(amount)` | {amount} darüber | {amount} over | value of the budget row (warning ink) |
 | `finance.check.rowWaiting` | Danach noch da | On hand afterwards | the one row, waiting state |
-| `finance.check.spend` | Ausgeben und buchen | Spend and record | button 1 |
+| `finance.check.spend` | Ausgeben und buchen | Spend and record | (changed) button 1; primary only in the answer "fits today" – in every other answer (week, horizon, over, waiting, values hidden) all three buttons are secondary/ghost; order never changes |
 | `finance.check.think` | Auf die Bedenkzeit-Liste | Add to thinking list | button 2; hidden when the Merkliste is off |
 | `actions.close` | Schließen | Close | button 3 |
 | `finance.check.asGoal` | Oder als Sparziel anlegen | Or make it a savings goal | link, answer 3 only; hidden when Budgets is off |
@@ -140,8 +141,8 @@ Binding words for [CONCEPT](CONCEPT.md) and [CONCEPT-INTAKE](CONCEPT-INTAKE.md);
 | `bookmarks.think.time` | Bedenkzeit | Thinking time | add form, advanced |
 | `bookmarks.think.options` | 1 Tag · 1 Woche · 1 Monat · keine | 1 day · 1 week · 1 month · none | select options, "keine" included; last choice kept |
 | `bookmarks.add.save` | Merken | Save | add form button (mockup) |
-| `bookmarks.think.kept(name, amount)` | Zuletzt nicht gekauft: {name} · {amount} behalten | Recently skipped: {name} · {amount} kept | line under the group; never a total |
-| `bookmarks.think.keptNoPrice(name)` | Zuletzt nicht gekauft: {name} | Recently skipped: {name} | (new) same line, item without a price |
+| `bookmarks.think.kept(name, amount)` | Zuletzt nicht gekauft: {name} · {amount} behalten | Recently not bought: {name} · {amount} still yours | line under the group; never a total |
+| `bookmarks.think.keptNoPrice(name)` | Zuletzt nicht gekauft: {name} | Recently not bought: {name} | (new) same line, item without a price |
 | `bookmarks.think.toGoal` | In ein Sparziel legen | Put it in a savings goal | link; hidden when Budgets is off |
 | `bookmarks.think.notifyTitle(name)` | Bedenkzeit vorbei: {name} | Thinking time is over: {name} | (new) optional reminder, soft; once per item, no follow-up |
 | `bookmarks.think.notifyTitleMany(n)` | Bedenkzeit vorbei: {n} Dinge | Thinking time is over: {n} items | (new) one summary when several end together; 1: `notifyTitle(name)` |
@@ -154,7 +155,7 @@ Binding words for [CONCEPT](CONCEPT.md) and [CONCEPT-INTAKE](CONCEPT-INTAKE.md);
 | --- | --- | --- | --- |
 | `budgets.goal.lies(account)` | Liegt auf: {account} | Kept in: {account} | goal card |
 | `budgets.goal.liesCounting(account)` | Liegt auf: {account} (zählt nicht als frei) | Kept in: {account} (not counted as left to spend) | goal on an account that counts (mockup) |
-| `budgets.goal.whereAsk` | Wo liegt das Geld? | Where is the money? | once on an old goal; the accounts and "Woanders" as a radio list, + `actions.save` |
+| `budgets.goal.whereAsk` | Wo liegt das Geld? | Where is the money? | (changed) once on an old goal; up to two accounts as buttons, more as a radio list with one confirming button (`actions.save`); "Woanders" always offered |
 | `budgets.goal.whereHint` | Bis dahin hält Nemo nichts dafür zurück. | Until then, Nemo sets nothing aside for it. | (new) under the question |
 | `budgets.goal.whereElsewhere` | Woanders | Somewhere else | (new) answer: not on a Nemo account |
 | `budgets.goal.whereField` | Wo liegt das Geld? | Where is the money? | (new) field in the goal editor, same words |
@@ -163,14 +164,14 @@ Binding words for [CONCEPT](CONCEPT.md) and [CONCEPT-INTAKE](CONCEPT-INTAKE.md);
 | `budgets.deposit.transfer(from, to)` | Auch als Umbuchung buchen ({from} → {to}) | Also record as a transfer ({from} → {to}) | tick, on by default |
 | `budgets.deposit.save` | Dazulegen | Put in | (new) dialog button |
 | `budgets.deposit.toast(amount, goal)` | {amount} zu {goal} gelegt | {amount} added to {goal} | (new) toast, + "Rückgängig" |
-| `budgets.propose.ask(amount, goal)` | Gehalt ist da. {amount} für {goal} zurücklegen? | Salary's in. Set aside {amount} for {goal}? | proposal, the line on the card "Geld"; at most once per calendar month; plain text, no live region; "Zurücklegen" is a secondary button (the card's one primary stays "Erfassen") |
-| `budgets.propose.attention(goal)` | Gehalt ist da. Etwas für {goal} zurücklegen? | Salary's in. Set something aside for {goal}? | (new) item in "Jetzt wichtig", no amount, leads to the card |
-| `budgets.propose.askHidden(goal)` | Gehalt ist da. Etwas für {goal} zurücklegen? | Salary's in. Set something aside for {goal}? | (new) values hidden |
+| `budgets.propose.ask(amount, goal)` | {income} ist da. {amount} für {goal} zurücklegen? | {income} is in. Set aside {amount} for {goal}? | (changed) proposal, the line on the card "Geld"; at most once per calendar month; plain text, no live region; "Zurücklegen" is a secondary button (the card's one primary stays "Erfassen") |
+| `budgets.propose.attention(goal)` | {income} ist da. Etwas für {goal} zurücklegen? | {income} is in. Set something aside for {goal}? | (new, changed) item in "Jetzt wichtig", no amount, leads to the card |
+| `budgets.propose.askHidden(goal)` | {income} ist da. Etwas für {goal} zurücklegen? | {income} is in. Set something aside for {goal}? | (new, changed) values hidden |
 | `budgets.propose.yes` | Zurücklegen | Set aside | answer |
 | `budgets.propose.other` | Anderer Betrag | Different amount | answer, opens the deposit |
 | `budgets.propose.no` | Diesen Monat nicht | Not this month | answer; nothing follows |
 | `budgets.propose.done(amount, goal)` | {amount} für {goal} zurückgelegt. | {amount} set aside for {goal}. | after "Zurücklegen", + "Rückgängig" |
-| `budgets.rest.ask(amount)` | Vom letzten Gehalt sind {amount} übrig. In ein Ziel legen? | {amount} is left from the last salary. Put it in a goal? | the rest |
+| `budgets.rest.ask(amount)` | Seit dem letzten Geldeingang sind {amount} übrig. In ein Ziel legen? | {amount} left since the last money came in. Put it in a goal? | (changed) the rest |
 | `budgets.rest.to(goal)` | Für {goal} | For {goal} | one button per goal, two at most |
 | `budgets.rest.leave` | Lassen | Leave it | answer |
 | `budgets.goal.progress(saved, target)` | {saved} von {target} | {saved} of {target} | goal figure |
@@ -200,7 +201,7 @@ Binding words for [CONCEPT](CONCEPT.md) and [CONCEPT-INTAKE](CONCEPT-INTAKE.md);
 | `finance.import.foreign(n)` | {n} in anderer Währung übersprungen | {n} in another currency skipped | (new) PayPal rows; same for 1 |
 | `finance.import.nothingNew` | Nichts Neues darin. | Nothing new in it. | (new) all rows known; + "Schließen" |
 | `finance.import.columns` | Spalten noch nicht zugeordnet | Columns not assigned yet | (new) unknown layout; "Ansehen" opens the column dialog |
-| `finance.import.whichAccount` | Auf welches Konto? | Which account? | first time per layout; two or three accounts as buttons, four or more as a radio list + `finance.import.next` |
+| `finance.import.whichAccount` | Auf welches Konto? | Which account? | (changed) first time per layout; up to two accounts as buttons, more as a radio list + `finance.import.next` |
 | `finance.import.next` | Weiter | Next | (new) after the radio list |
 | `finance.import.take` | Übernehmen | Add them | button |
 | `finance.import.view` | Ansehen | View | button |
@@ -215,14 +216,17 @@ Binding words for [CONCEPT](CONCEPT.md) and [CONCEPT-INTAKE](CONCEPT-INTAKE.md);
 | `finance.import.undone` | Import zurückgenommen. | Import undone. | (new) after undo |
 | `finance.import.attention(n)` | Bank-Export wartet · {n} neue Buchungen | Bank export waiting · {n} new transactions | (new) item in "Jetzt wichtig"; 1: "1 neue Buchung" |
 | `finance.import.joinedMark(date)` | mit Eintrag vom {date} zusammengeführt | merged with your entry from {date} | preview row, can be unticked |
-| `finance.import.isSalary(date)` | Ist das das Gehalt vom {date}? | Is this the salary due on {date}? | preview, amount differs > 10 % |
-| `finance.import.isSalaryYes` · `No` | Ja, das Gehalt · Nein, eigene Buchung | Yes, the salary · No, a separate booking | (new) answers |
+| `finance.import.isSalary(date)` | Ist das „{income}“ vom {date}? | Is this “{income}” due on {date}? | (changed) preview, amount differs > 10 % |
+| `finance.import.isSalaryYes` · `No` | Ja · Nein, eigene Buchung | Yes · No, a separate booking | (new, changed) answers |
+| `finance.import.amountDiffers(name, date, amount)` | Ist das {name} vom {date}? Der Betrag ist anders: {amount}. | Is this {name} from {date}? The amount is different: {amount}. | (new) preview, a planned expense (rent, subscription) with another amount; the row starts unticked |
+| `finance.import.amountDiffersYes` · `No` | Ja, zusammenführen · Nein, eigene Buchung | Yes, merge · No, a separate booking | (new) answers |
+| `finance.import.shared` | geteilt | shared | (new) mark on a line that came by share (Android or PWA) |
 | `finance.import.markPaid` | Als bezahlt markieren | Mark as paid | preview tick, on by default |
 | `finance.import.folder` | Ordner für Bank-Exporte | Folder for bank exports | (new) setting, desktop, off |
 | `finance.import.folderHint` | Neue Dateien darin erscheinen als Import-Zeile. Nemo liest nur und nur, solange die App läuft. | New files there show up as an import line. Nemo only reads them, and only while the app is running. | (new) |
 | `finance.import.folderChoose` | Ordner wählen | Choose folder | button, system dialog; also to change a chosen folder |
-| `finance.import.folderExisting` | Dateien, die schon im Ordner liegen, lese ich nicht von selbst ein. | Nemo won't read files already in the folder. | (new) hint once a folder is chosen |
-| `finance.import.folderRefused` | Bitte einen eigenen Ordner nur für Bank-Exporte wählen. | Please choose a folder just for bank exports. | home, Downloads, Desktop, Documents, > 200 entries |
+| `finance.import.folderExisting` | Dateien, die schon im Ordner liegen, liest Nemo nicht von selbst ein. | Nemo won't import files already in the folder on its own. | (changed) (new) hint once a folder is chosen |
+| `finance.import.folderRefused` | Bitte einen eigenen Ordner nur für Bank-Exporte wählen. | Please choose a folder just for bank exports. | (changed) home, Downloads, Desktop, Documents, drive roots, Nemo's own data/config/cache folders, > 200 entries; the chosen path is resolved (links) first |
 | `finance.import.folderOff` | Ordner nicht mehr beobachten | Stop watching the folder | (new) second action of the chosen folder's row |
 | `finance.import.shareAndroid` | Auch aus der Banking-App: Teilen → Nemo. | From your banking app too: Share → Nemo. | (new) hint on the import page, APK only |
 | `finance.import.sharePwa` | In der installierten App: Datei teilen → Nemo. | In the installed app: share the file → Nemo. | (new) hint, only where `share_target` exists |
@@ -249,7 +253,7 @@ Binding words for [CONCEPT](CONCEPT.md) and [CONCEPT-INTAKE](CONCEPT-INTAKE.md);
 | `finance.notes.group` | Vorschläge | Suggestions | group on top of Buchungen |
 | `finance.notes.row(merchant, amount, day)` | {merchant} · {amount} · {day} | {merchant} · {amount} · {day} | day = "heute" · "gestern" · `{date}` / "today" · "yesterday" |
 | `finance.notes.book` · `dismiss` | Buchen · Verwerfen | Record · Dismiss | row buttons |
-| `finance.notes.from(apps)` | Aus Benachrichtigungen von {apps}. Nichts wird von selbst gebucht. | From {apps} notifications. Nothing is recorded on its own. | under the group; apps joined "Wallet und PayPal" |
+| `finance.notes.from(apps)` | Aus Benachrichtigungen von {apps}. Nichts wird von selbst gebucht. | From {apps} notifications. Nothing is recorded on its own. | (changed) under the group; `{apps}` joined from `finance.notes.apps`: „Google Wallet und PayPal“ / "Google Wallet and PayPal" |
 | `finance.notes.maybeSame` | vielleicht dieselbe Zahlung | maybe the same payment | row meta |
 | `finance.notes.booked(amount, category)` | {amount} gebucht · {category} | {amount} recorded · {category} | (new) toast, + "Ändern" · "Rückgängig" |
 | `finance.notes.dismissed` | Verworfen. | Dismissed. | (new) toast, + "Rückgängig" |
@@ -288,14 +292,14 @@ Added after the hand-offs (new): `finance.page.outlookBlock` (§9) – "Ausblick
 | `finance.settings.focusLink` | Geld: „Geht das?“, Bedenkzeit und Sparvorschlag | Money: "Can I afford it?", thinking list and saving prompt | (new) link row in Fokus & Aufmerksamkeit |
 | `finance.settings.check` | „Geht das?“ auf der Karte | "Can I afford it?" on the card | (new) on |
 | `finance.settings.checkHint` | Ein Knopf neben „Erfassen“, um vor einem Kauf kurz nachzurechnen. | A button beside "Add" to check quickly before buying. | (new) |
-| `finance.settings.kept` | Zeile „Zuletzt nicht gekauft“ | Line "Recently skipped" | (new) on |
+| `finance.settings.kept` | Zeile „Zuletzt nicht gekauft“ | Line "Recently not bought" | (new) on |
 | `finance.settings.keptHint` | Zeigt in der Merkliste das zuletzt Behaltene. Nie eine Summe. | Shows what you recently kept in Saved. Never a total. | (new) |
 | `finance.settings.thinkReminder` | Erinnern, wenn die Bedenkzeit vorbei ist | Remind me when thinking time is over | (new) off; also listed under "Ruhige Erinnerungen" |
 | `finance.settings.thinkReminderHint` | Eine leise Benachrichtigung, einmal. Sonst wartet die Liste einfach. | One quiet notification, once. Otherwise the list just waits. | (new) |
-| `finance.settings.propose` | Sparvorschlag, wenn das Gehalt da ist | Saving prompt when the salary is in | (new) on |
-| `finance.settings.proposeHint` | Einmal pro Gehalt ein Vorschlag für ein Ziel. „Diesen Monat nicht“ reicht als Antwort. | One suggestion for a goal per salary. "Not this month" is answer enough. | (new) |
-| `finance.settings.rest` | Rest vom letzten Gehalt anbieten | Offer what's left from the last salary | (new) off |
-| `finance.settings.restHint` | Fragt mit dem nächsten Gehalt, ob übrig gebliebenes Geld in ein Ziel soll. | With the next salary, asks whether money left over should go into a goal. | (new) |
+| `finance.settings.propose` | Sparvorschlag, wenn {income} da ist | Saving prompt when {income} is in | (new, changed) on |
+| `finance.settings.proposeHint` | Höchstens einmal im Monat, wenn {income} da ist, ein Vorschlag für ein Ziel. „Diesen Monat nicht“ reicht als Antwort. | At most once a month, when {income} is in, a suggestion for a goal. "Not this month" is answer enough. | (new, changed) |
+| `finance.settings.rest` | Rest seit dem letzten Geldeingang anbieten | Offer what's left since the last money came in | (new, changed) off |
+| `finance.settings.restHint` | Fragt beim nächsten Geldeingang, ob übrig gebliebenes Geld in ein Ziel soll. Nur auf dem Gerät, das ihn verbucht hat. | When the next money comes in, asks whether what's left should go into a goal. Only on the device that recorded it. | (new, changed) |
 
 The keys `meta.settings.includeOpenInvoices` / `includeSubscriptions(Help)`, `ext.widget.addExpense`, `ext.month.*` (except `open`) and `kpiAvailable` go with what they labelled ([CONCEPT §2, §8](CONCEPT.md)).
 
@@ -311,5 +315,3 @@ The keys `meta.settings.includeOpenInvoices` / `includeSubscriptions(Help)`, `ex
 | "Gehalt von heute ist noch nicht gebucht." | "Gehalt fehlt!" · "Buchung überfällig" |
 | "Diesen Monat nicht" | "Sparen überspringen" · "Leider nicht gespart" |
 | "Nichts wird von selbst gebucht." | "Automatisch erkannt und gebucht" · "Nemo liest deine Benachrichtigungen" without saying what it keeps |
-
-Open wording: the main income is always "Gehalt"; for a pension or a grant that reads oddly – a later neutral word would be "Einkommen" ("Einkommen kommt am 1. Dez.").

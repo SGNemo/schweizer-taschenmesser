@@ -27,7 +27,8 @@
 | `modules/finance/widgets/BalanceWidget.tsx` | drop "Ausgabe +" (:97–105) and "davon … verfügbar" (:58–66); figure in the secondary size (new `KpiWidget` prop `figure?: 'secondary'` → `--text-xl` 600) |
 | `modules/finance/routes/FinancePage.tsx` | head `HeroFigure` (:80–87) = `todayMinor` ("Noch frei" today; the switch comes with 6), never `tone: 'danger'`; `components/OverviewTab.tsx` breakdown line (:105–118) goes |
 | `modules/finance/aiComputed.ts` | lines from `freeToSpend()`; name stays `balance` |
-| `modules/finance/public.ts` | `freeToSpend()`, `listAccounts()`, `lastArrivedIncome()`, `periodRest()` (00-common) |
+| `modules/finance/public.ts` | **implements** `freeToSpend()`, `listAccounts()`, `lastArrivedIncome()`, `periodRest()` (00-common); package 3 only uses them |
+| `modules/finance/incomeName.ts` **new** | the `{income}` helper of the COPY head: the main income's category name, default „Gehalt“ / en "salary" (capitalised at an English sentence start); used by every `{income}` string; test with a feminine category name ("Rente kommt am 1. Dez.", "Rente ist da. …") and no category (default) |
 | `modules/invoices/public.ts` | `OpenInvoice.reference?` (`schema.ts:36`) and `OpenInvoice.date` (`schema.ts:11`) for the predicate |
 | `modules/budgets/reserves.ts`, `moneyRows.ts` **new**; `budgets/manifest.ts` | contributions; `reserves` returns `[]`, `moneyRows` returns budget/goal rows and `notices: []` in this package |
 | `modules/budgets/widgets/OverviewWidget.tsx` | drop "Ausgabe +" (:83–91) |
@@ -68,7 +69,7 @@ Stored order, hidden, sizes and pins map through `LEGACY_WIDGET_KEYS` (`mapLegac
 
 | Step | Rule |
 | --- | --- |
-| Repeat service | skips `kind === 'income'`; expenses as today (`planRepeats` `logic.ts:256` unchanged) |
+| Repeat service | skips the main income's series only (`mainIncomeRoot`); every other income and every expense as today; `planRepeats`/`seriesAnchors` step from the occurrence's due date (`occurrenceDue`) |
 | Pending | computed: next date after the head's `occurrenceDue`, never stored |
 | "Ist da" | `transactionRepo.create({...head, date: today(), amountMinor: planned, repeat, repeatOf: root, sourceRef: undefined }, { id: \`rep-${root}-${due}\` })` and `update(head.id, { repeat: undefined })`, in one undoable action (`settleIncome`; undo = `unsettleIncome`, which also drops the stored period rest); an existing live record → nothing; a tombstone → `restore` + update. Toast per COPY §1 with "Ändern" (opens `TransactionEditor`) · "Rückgängig"; its amount masked with hidden values |
 | Series position | every caller that steps an income series uses `occurrenceDue(head)`, not `head.date` (a salary booked on the 30th for the 1st must not move the series) |

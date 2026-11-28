@@ -52,7 +52,7 @@
     var fig = st === 'alles' ? '0,00' : pay ? '20,00' : after ? '23,52' : '36,42';
     var line = st === 'alles'
       ? 'Heute ist nichts mehr frei · diese Woche noch ' + eur('85,68')
-      : pay ? 'Bis das Gehalt gebucht ist, zählt nur, was da ist.'
+      : pay ? 'Bis es gebucht ist, zählt nur, was da ist.'
       : 'Gehalt kommt am 1. Dez. · ' + eur(after ? '679,12' : '692,02', hide) + ' für 19 Tage';
     var foodAfter = st === 'erfasst';
     // salary day, salary not booked yet: one quiet line above the figure block
@@ -118,7 +118,7 @@
       '<p class="verdict">' + c.verdict + '</p><div class="res">' +
       (c.rows[0] ? r('Heute frei danach', c.rows[0]) : '') + (c.rows[1] ? r('Diese Woche frei danach', c.rows[1]) : '') + r('Bis 30. Nov. frei danach', c.rows[2]) + (c.budget ? r(c.budget[0], c.budget[1]) : '') + '</div>' +
       // the same order and emphasis in every variant
-      '<div class="dfoot">' + btn('Ausgeben und buchen', 'primary full') + btn('Auf die Bedenkzeit-Liste', 'secondary full') + btn('Schließen', 'ghost full') +
+      '<div class="dfoot">' + btn('Ausgeben und buchen', (k === 'geht' ? 'primary' : 'secondary') + ' full') /* primary only when it fits today */ + btn('Auf die Bedenkzeit-Liste', 'secondary full') + btn('Schließen', 'ghost full') +
       (c.wait ? '<a class="or" href="#">Oder als Sparziel anlegen</a>' : '') + '</div></div></div>';
   }
 
@@ -145,7 +145,7 @@
   function saveAsk(doneState) {
     return '<section class="card" data-hue="lime"><div class="ask"><span class="plate">' + I('piggy', 16) + '</span><div>' +
       (doneState ? '<p style="display:flex;flex-wrap:wrap;align-items:center;gap:0 8px"><span><span class="num">150,00 €</span> für Urlaub zurückgelegt.</span><span class="muted">·</span>' + btn('Rückgängig', 'ghost sm') + '</p>'
-        : '<p>Gehalt ist da. <span class="num">150,00 €</span> für Urlaub zurücklegen?</p><div class="actions">' + btn('Zurücklegen', 'primary') + btn('Anderer Betrag') + btn('Diesen Monat nicht', 'ghost') + '</div>') +
+        : '<p>Gehalt ist da. <span class="num">150,00 €</span> für Urlaub zurücklegen?</p><div class="actions">' + btn('Zurücklegen', 'secondary') + btn('Anderer Betrag') + btn('Diesen Monat nicht', 'ghost') + '</div>') +
       '</div></div></section>';
   }
   function goal(name, fig, used, plan, where) {
@@ -159,7 +159,7 @@
       goal('Neues Rad', '80 von 750 €', 11, 'ohne festen Betrag', 'Liegt auf: Girokonto (zählt nicht als frei)') + '</div>';
   }
   function saveLeft() {
-    return '<section class="card" data-hue="lime"><div class="ask"><span class="plate">' + I('piggy', 16) + '</span><div><p>Vom letzten Gehalt sind <span class="num">38,00 €</span> übrig. In ein Ziel legen?</p>' +
+    return '<section class="card" data-hue="lime"><div class="ask"><span class="plate">' + I('piggy', 16) + '</span><div><p>Seit dem letzten Geldeingang sind <span class="num">38,00 €</span> übrig. In ein Ziel legen?</p>' +
       '<div class="actions">' + btn('Für Urlaub') + btn('Für Neues Rad') + btn('Lassen', 'ghost') + '</div></div></div></section>';
   }
   function saveEmpty() {
@@ -174,7 +174,7 @@
     };
     return '<div><div class="ghead">Vorschläge <span class="count">2</span></div><ul class="surface" style="list-style:none;margin:0">' +
       row('Bäckerei Beispiel', '12,90', 'heute') + row('Buchladen Seitenweise', '16,99', 'gestern') + '</ul>' +
-      '<p class="meta" style="margin-top:var(--space-2)">Aus Benachrichtigungen von Wallet und PayPal. Nichts wird von selbst gebucht.</p></div>';
+      '<p class="meta" style="margin-top:var(--space-2)">Aus Benachrichtigungen von Google Wallet und PayPal. Nichts wird von selbst gebucht.</p></div>';
   }
   function intakeImport(doneState) {
     if (doneState)
@@ -200,7 +200,7 @@
       '<div class="total"><div class="r tot"><span class="l" style="font-weight:600">Noch frei bis 30. Nov.</span><span class="v num">692,02 €</span></div>' +
       '<div class="r sub"><span class="l">geteilt durch 19 Tage → heute</span><span class="v num">36,42 €</span></div>' +
       '<div class="r sub"><span class="l">bis Sonntag (4 Tage) → diese Woche</span><span class="v num">145,68 €</span></div></div></div>' +
-      '<p class="meta">Das Gehalt am 1. Dez. zählt erst, wenn es da ist.</p></div></div>';
+      '<p class="meta">Gehalt am 1. Dez. zählt erst, wenn es da ist.</p></div></div>';
   }
 
   // phase-3 pages (cards3.js) build on the same pieces

@@ -37,7 +37,7 @@
 | budget over | row value "‹x› darüber" in `--warning-ink`; never red |
 | hidden values | every row value masked; instead of the verdict the sheet shows COPY §4 `hiddenAnswer`, never the verdict; the Merkliste toast masks its amount |
 
-Live: recomputed on every input change (no button). Buttons always in this order and weight: "Ausgeben und buchen" (primary, full width) · "Auf die Bedenkzeit-Liste" (secondary; hidden when the Merkliste is off – `useModuleStates`) · "Schließen" (ghost). Disabled until an amount reads.
+Live: recomputed on every input change (no button). Buttons always in this order, full width: "Ausgeben und buchen" · "Auf die Bedenkzeit-Liste" (hidden when the Merkliste is off – `useModuleStates`) · "Schließen". Weight: "Ausgeben und buchen" is primary **only** in the answer `today`; in `week`, `horizon`, `over`, `waiting` and with hidden values it is secondary – no primary on the sheet; "Auf die Bedenkzeit-Liste" secondary, "Schließen" ghost. Disabled until an amount reads. Test: `checkButtons(answer, hidden)` table – primary only for (`today`, not hidden).
 
 ## Behaviour – Bedenkzeit
 

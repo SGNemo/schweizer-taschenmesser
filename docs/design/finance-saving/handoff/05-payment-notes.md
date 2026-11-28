@@ -2,7 +2,7 @@ New right – merged by the maintainer
 
 # Handoff 5 – Payment notifications (Android) as suggestions
 
-**Scope:** a notification listener for the apps the user ticks turns a card or PayPal payment into a suggestion "‹merchant› · ‹amount› · ‹day›" with "Buchen" / "Verwerfen"; nothing books itself. Concept [CONCEPT-INTAKE §4 (all – §4.3 are hard rules), §5](../CONCEPT-INTAKE.md); words COPY §8, §10; A11Y §8; mockups `p2-intake` (a), `p3-notes-states`. Needs 4b ([04b](04b-ways-in.md); not parallel: shared `Cargo.toml`/lock, `src/lib.rs`, `apkManifest.ts`, `core/platform/types.ts`) and 4a's matching. **Before the build:** three sample texts per app from the maintainer with invented values (§4.5); an app without samples is not on the list. Draft PR first line: "Neues Android-Recht – mergt Sven selbst" + hotspot `core/platform/types.ts`.
+**Scope:** a notification listener for the apps the user ticks turns a card or PayPal payment into a suggestion "‹merchant› · ‹amount› · ‹day›" with "Buchen" / "Verwerfen"; nothing books itself. Concept [CONCEPT-INTAKE §4 (all – §4.3 are hard rules), §5](../CONCEPT-INTAKE.md); words COPY §8, §10; A11Y §8; mockups `p2-intake` (a), `p3-notes-states`. Needs 4b ([04b](04b-ways-in.md); not parallel: shared `Cargo.toml`/lock, `src/lib.rs`, `apkManifest.ts`, `core/platform/types.ts`) and 4a's matching. **Before the build:** three sample texts per app from the maintainer with invented values **and the posting package name** (§4.5); an app without samples is not on the list, and a shared system package (e.g. Google Play services) is never put on the allow-list – that app then stays off the list (test: `Parsers.kt` has no entry for `com.google.android.gms`). Draft PR first line: "Neues Android-Recht – mergt Sven selbst" + hotspot `core/platform/types.ts`.
 
 ## Manifest and capability diff (written out in the PR)
 
@@ -33,7 +33,7 @@ export interface PaymentNotesService {
 | `web/src-tauri/plugins/payment-notes/` **new** (pattern `plugins/share-intent`) | Rust shell (`commands.rs`, `mobile.rs`, `desktop.rs` = unsupported, `permissions/`); Kotlin `PaymentNotesPlugin.kt`, `PaymentNoteListener.kt`, `AllowList.kt`, `Queue.kt` (≤ 50, plugin-private, drops entries older than 14 days, emptied on switch-off), `parsers/Parsers.kt` (table of `{ app, package, parse(title, text): Parsed? }`), `parsers/<App>Parser.kt` + fixtures of invented texts |
 | `core/platform/tauri/paymentNotes.ts` **new**, `core/platform/tauri/index.ts` | the seam; `web.ts` leaves `paymentNotes` undefined |
 | `modules/finance/notes/suggestions.ts` **new** | `_meta` `finance.paymentSuggestions`: drain `takePending()` on start and on resume, keep ≤ 50, drop older than 14 days, drop those covered (4a case-5 predicate from `intake/match.ts`) |
-| `modules/finance/notes/SuggestionGroup.tsx` **new** | group "Vorschläge" (`GroupedList` head + count, `ItemRow` wrap, icon receipt, "Buchen" **secondary** sm · "Verwerfen" ghost sm – the tab keeps one primary; both accessible names carry the merchant, A11Y open finding 8) + footnote |
+| `modules/finance/notes/SuggestionGroup.tsx` **new** | group "Vorschläge" (`GroupedList` head + count, `ItemRow` wrap, icon receipt, "Buchen" **secondary** sm (footnote COPY §8 `finance.notes.from` with `{apps}` joined from `finance.notes.apps`: „Google Wallet und PayPal“) · "Verwerfen" ghost sm – the tab keeps one primary; both accessible names carry the merchant, A11Y open finding 8) + footnote |
 | `modules/finance/notes/NotesSetup.tsx` **new** | the explaining sheet (CONCEPT-INTAKE §4.2 steps 1–4, incl. the "Eingeschränkte Einstellungen" steps) |
 | `modules/finance/components/Tabs.tsx` | the group on top of Buchungen (above 4a's lines) |
 | `modules/finance/widgets/FreeWidget.tsx` | one line "‹n› Vorschläge aus Zahlungen" → `/finance?tab=transactions` |
@@ -86,11 +86,11 @@ No schema change, no collection; `_meta` `finance.paymentSuggestions`; plugin-pr
 
 ## Edge cases
 
-Phone restarts → the queue survives in plugin storage, drained on next start · the app uninstalled → unticked on next status · a PayPal request's note as merchant → shown as text only, never interpreted · foreign currency in a notification → no suggestion (main currency only) · two phones → each its own suggestions; a booked one converges via 4a matching.
+Phone restarts → the queue survives in plugin storage, drained on next start · the app uninstalled → unticked on next status · a PayPal request's note as merchant → shown as text only, never interpreted · foreign currency in a notification → no suggestion (main currency only) · two phones → each its own suggestions. **Known limit:** two phones both tap "Buchen" before they sync → two own bookings; the next import joins one (case 5), the other stays – no convergence is claimed.
 
 ## Tests
 
-The checklist, plus `suggestions.test.ts` (drain, cap, age, cover), Acceptance wording: Kotlin tests for rules 1–3, a web test for rule 4. Also: render test with hidden values (rows, card line, the "… gebucht" toast), `setApps(['wallet'])` calls `requestRebind`, e2e with a fake `paymentNotes` (suggestion → "Buchen" → booking, card line count). Green: all 4a tests, `apkManifest.test.ts`, `exclusion.test.ts`, `privacy.test.ts`.
+The checklist, plus `suggestions.test.ts` (drain, cap, age, cover), Acceptance wording: Kotlin tests for rules 1–3, a web test for rule 4. Also: render test with hidden values (rows, card line, the "… gebucht" toast), `setApps(['wallet'])` calls `requestRebind`, e2e with a fake `paymentNotes` (suggestion → "Buchen" → booking, card line count). Green: all 4a tests, `web/scripts/lib/apkManifest.test.ts`, the vault's `exclusion.test.ts` (unchanged), the extended `privacy.test.ts`, the new `paymentNotes.exclusion.test.ts`.
 
 ## Not in this package
 
