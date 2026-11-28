@@ -18,12 +18,15 @@ Zurückgelegt      = money of savings goals that lies on an account that counts
                     (a goal that names no account, or one that is gone, reserves nothing)
 Noch frei         = Zum Ausgeben − Geht sicher ab − Zurückgelegt
 
-Horizon           = the day before the next main income after today
+Horizon           = the day before the next occurrence of the main income that has not arrived yet
                     (main income = among the incomes that repeat monthly or more often on an account that counts,
-                    the one with the largest amount per month; none entered: the month's end)
+                    the one with the largest amount per month; none entered: the month's end).
+                    An occurrence has arrived once "Ist da" or an import settled it – also when it came early.
+                    If that occurrence is due today or earlier, the card is in the waiting state (edge cases)
 Tage              = today … horizon, both included
-Spent today       = today's expenses that are not a planned item (not an occurrence of a repeating booking,
-                    not a paid invoice, not a subscription charge): the rent booked today is not "spent today"
+Spent today       = today's expenses on an account that counts, without transfers, that are not a planned item
+                    (an occurrence of a repeating booking, a paid invoice, a subscription charge – by its link or by
+                    the same match as choice 3): the rent booked today and a cash withdrawal are not "spent today"
 Tagesrate         = floor((Noch frei + Spent today) ÷ Tage), never below 0
 Heute             = Tagesrate − Spent today
 Diese Woche       = Heute + Tagesrate × the days after today up to Sunday (never past the horizon); Heute may be negative here
@@ -57,7 +60,8 @@ After an expense of 12,90 € in example 1: Heute 23,52 € · Woche 132,78 € 
 
 | Case | Behaviour |
 | --- | --- |
-| The main income is due today or late, and not booked | the number never adds it. The horizon moves on to the day before the *following* income, so everything that is due until then is already deducted – the card shows what the money that is there can carry, often 0,00 €, never "all of it today". One line stays until it is settled: "Gehalt von heute ist noch nicht gebucht." (later "Gehalt vom 1. Dez. …") with "Ist da" (books it) and "Kommt noch" (folds the buttons away for three days; the sentence stays). An import that brings the salary settles it: for incomes the join goes by the payee word and the date (five days either side), the amount may differ, and the preview asks "Ist das das Gehalt vom 1. Dez.?"; "Ist da" is not offered for an income the import already brought |
+| The main income is due today or late, and not booked | the number never adds it, and it does not plan the new period on money that is not there. While the income waits the card shows **one figure, "Noch da"** (Zum Ausgeben − what is due up to today − Zurückgelegt, never below 0,00 €) with "Bis das Gehalt gebucht ist, zählt nur, was da ist." – no switch Heute · Woche · bis …, so nothing says "all of it today", and no minus for a month whose salary is simply not posted yet. "Geht das?" answers with one row "Danach noch da". One line stays until it is settled: "Gehalt von heute ist noch nicht gebucht." (later "Gehalt vom 1. Dez. …") with "Ist da" (books it; the number is back at once) and "Kommt noch" (folds the buttons away for three days; the sentence stays). An import that brings the salary settles it: for incomes the join goes by the payee word and the date (five days either side), the amount may differ, and the preview asks "Ist das das Gehalt vom 1. Dez.?"; "Ist da" is not offered for an income the import already brought |
+| The salary comes early (due on the 1st, there on the 30th) | that occurrence has arrived, so the horizon moves on to the day before the next one; the number never says "all of it today" |
 | Money comes in today (salary, a refund) | it counts at once: the day rate is computed from what is free now plus what was spent today, no morning snapshot |
 | More spent today than the day rate | Heute shows 0,00 € and the line "Heute ist nichts mehr frei · diese Woche noch 85,68 €" – it says what is left, not by how much a mark was passed; tomorrow's rate is simply a little lower. No red, no count of such days. When Noch frei is at or below zero, the line of the next row wins |
 | Noch frei below zero | the figure is the minus in normal ink; line "Bis zum 30. Nov. ist 57,98 € mehr verplant, als da ist." and the link to the sheet, which shows what goes out and when |
@@ -71,7 +75,7 @@ After an expense of 12,90 € in example 1: Heute 23,52 € · Woche 132,78 € 
 | A goal from before the update | names no account, so it reserves nothing and the number does not drop by itself; the goal asks once "Wo liegt das Geld?" |
 | A repeating booking or income on an account that does not count | ignored by the number and by the horizon |
 | "Werte ausblenden" on | every amount, every bar and segment width and every budget word ("fast aufgebraucht") is masked – on the card, in "Geht das?", in "So entsteht die Zahl", in the savings proposal in "Jetzt wichtig" and in the Bedenkzeit line (`SensitiveValue`, as the charts do today; the mockups show it for the card, the other surfaces follow in phase 3). A bar never tells more than the masked text beside it. Typing an expense still works and confirms without a figure; a kept, unsent amount is masked too |
-| Horizon is today | Tage = 1; Heute = Noch frei |
+| The horizon is today (the day before the salary is due) | Tage = 1; Heute = Noch frei – the last day of the period, before the money has come |
 
 ## 2. The card on the overview – two directions
 
@@ -113,7 +117,7 @@ Goals stay where they are (module Budgets: goal, deposits, monthly rate). New:
 ## 6. Checked for feasibility (details go to the hand-offs)
 
 - **One formula:** `modules/finance/free.ts`, one pure function with a table test; `finance/public.ts` exports the result for Budgets; the assistant's existing local computation takes the same result. No second formula anywhere.
-- **No module imports another for this.** Finance reads subscriptions and invoices as today. Goals reach finance through a new manifest contribution `reserves` (pattern: `plannable`; a new key in the core's contributions) that Budgets provides for what is reserved, and a second one for the card's budget and goal rows; neither provider may read `finance/public.ts` (no circle).
+- **No module imports another for this.** Finance reads subscriptions and invoices as today. Goals reach finance through a new manifest contribution `reserves` (pattern: `plannable`; a new key in the core's contributions) that Budgets provides for what is reserved, and a second one for the card's budget and goal rows; the providers may read finance's spending exports (as Budgets does today) but never the free number or anything that calls them back (no circle).
 - **Data:** `account.counts?`, `goal.accountId?`, Merkliste item `priceCents?`, `thinkUntil?`, the booking's bank reference in an own internal field `bankRef?` (`sourceRef` keeps meaning "linked to an invoice or subscription"); each optional, with a version bump and a no-op migration. Bank rules stay device-local.
 - **Import:** the stable bank reference and the join with a typed booking **supersede** the decision of 2026-10-31 ("dedupe key unchanged", [modules-money](../../decisions/modules-money.md)); a new bullet goes there with the build. Old rows keep the old key; an imported booking's id is a keyed hash of the bank reference (ids travel unencrypted in the sync; the reference itself stays an encrypted value), so two devices that import the same file converge.
 - **Finance's repeat service** changes for income only (see choice 1).

@@ -49,7 +49,7 @@
     if (st === 'leer')
       return '<section class="card" data-hue="teal">' + head() + '<p>Noch kein Konto. Ein Kontostand reicht für die erste Zahl.</p><div>' + btn('Konto anlegen', 'primary') + '</div></section>';
     var after = st === 'erfasst' || st === 'ohneWort'; // "aus" shows the normal layout (with the input row)
-    var fig = st === 'alles' || pay ? '0,00' : after ? '23,52' : '36,42';
+    var fig = st === 'alles' ? '0,00' : pay ? '20,00' : after ? '23,52' : '36,42';
     var line = st === 'alles'
       ? 'Heute ist nichts mehr frei · diese Woche noch ' + eur('85,68')
       : pay ? 'Bis das Gehalt gebucht ist, zählt nur, was da ist.'
@@ -59,7 +59,9 @@
     var payLine = pay ? '<div class="payNote" role="status">' + I('info', 16) + '<span>Gehalt von heute ist noch nicht gebucht.</span>' +
       '<span class="acts">' + btn('Ist da', 'secondary sm') + btn('Kommt noch', 'ghost sm') + '</span></div>' : '';
     return '<section class="card" data-hue="teal">' + head(hide) + payLine +
-      '<div class="freeHead"><span class="kpiLabel">Noch frei</span><div class="seg" role="group" aria-label="Noch frei"><button aria-pressed="true">Heute</button><button aria-pressed="false">Woche</button><button aria-pressed="false">' + (pay ? 'bis 31. Dez.' : 'bis 30. Nov.') + '</button></div></div>' +
+      // while the salary waits there is no split into today / week / horizon: one figure, "Noch da"
+      (pay ? '<div class="freeHead"><span class="kpiLabel">Noch da</span></div>'
+        : '<div class="freeHead"><span class="kpiLabel">Noch frei</span><div class="seg" role="group" aria-label="Noch frei"><button aria-pressed="true">Heute</button><button aria-pressed="false">Woche</button><button aria-pressed="false">bis 30. Nov.</button></div></div>') +
       (hide ? mask() : '<p class="figure num">' + fig + ' €</p>') +
       '<p class="meta">' + line + '</p>' +
       '<p><a href="#">So entsteht die Zahl</a></p><hr class="hair">' +
