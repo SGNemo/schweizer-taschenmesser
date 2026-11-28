@@ -76,7 +76,7 @@
       bodyAt: [Math.round(f.x0 + (W * 0.8) / f.k), Math.round(Math.max(f.y0 + 30, Math.min(f.y0 + (H * 0.5) / f.k, 110)))] };
   }
   function draw(p, w, h) {
-    if (p.kind === 'garden' || p.kind === 'lake') return window.Living.scene(p.kind, p.sky, p.data, { box: [w, h] });
+    if (p.kind === 'garden' || p.kind === 'lake' || p.kind === 'way') return window.Living.scene(p.kind, p.sky, p.data, { box: [w, h] });
     if (p.kind === 'tile') {
       // the sky is the whole tile, the body stands in its right share (zone 0.4, on a low wide tile less: the body's own box is
       // at most 2.2 × the height wide, so it stays whole): the tile is drawn for that share and its view is widened to the
@@ -88,6 +88,17 @@
     }
     if (p.kind === 'weather') return window.Scene.svg(p.sky, cardFit(w, h, p.text));
     return '';
+  }
+  /* the phone rule: in the one-column layout two scene cards must not follow each other directly – the second shows no picture
+     and falls back to its sign / mark */
+  function phoneRule(root) {
+    if (!window.matchMedia('(max-width: 899px)').matches) return;
+    var prev = false;
+    (root || document).querySelectorAll('.grid > .card').forEach(function (c) {
+      var has = !!c.querySelector(':scope > .pic');
+      if (has && prev) { c.classList.add('nopic'); c.classList.remove('wide', 'strip'); has = false; }
+      prev = has;
+    });
   }
   function paint(root) {
     (root || document).querySelectorAll('[data-pic]').forEach(function (el) {
@@ -106,7 +117,9 @@
 
   /* ---- the frame (Home.tsx: icon plate, title link with chevron, signature mark / sign at the end) ---- */
   function frame(id, o) {
-    var m = MODS[id], end = o.noMark ? '' : o.sign ? o.sign : '<span class="mark">' + I.mark(m[4], 22) + '</span>';
+    var m = MODS[id], mark = '<span class="mark">' + I.mark(m[4], 22) + '</span>', end = o.noMark ? '' : o.sign ? o.sign : mark;
+    // a scene card keeps its sign / mark ready (.alt): shown when the phone rule takes its picture away
+    if (o.pic && o.noMark) end = '<span class="alt">' + (o.alt || mark) + '</span>';
     var pic = o.pic ? slot('pic', o.pic) : '';
     var cls = 'card ' + (o.size || 's') + (o.pic && o.pic.form ? ' ' + o.pic.form : '') + (o.cls ? ' ' + o.cls : '');
     return '<section class="' + cls + '" data-card="' + id + '" data-hue="' + m[2] + '" data-area="' + m[3] + '"' + (o.attrs || '') + '>' +
@@ -124,10 +137,18 @@
   }
 
   /* ---- the cards ---- */
-  function todayCard() {
-    return frame('today', { size: 'l', body: '<div class="todayTask"><p><b>in 3 Std</b> <span class="muted">· 13:00 Friseur</span></p><h4>Recherche 13</h4><p class="sub">Arbeit</p>' +
+  /* "Heute" (planner pilot, step 2): the day as a way. o.state 'leer' | 'frei' | undefined (the seed's texts), o.way = the scene's data */
+  var SEED_WAY = { stations: [{ at: 0.05, done: true }, { at: 0.22 }, { at: 0.4 }, { at: 0.58 }, { at: 0.76 }], now: 0.3, allDone: false };
+  function todayCard(v, o) {
+    o = o || {};
+    var verspielt = v && v.bilder === 'verspielt', way = o.way || SEED_WAY;
+    var body = o.state === 'leer' ? '<p class="muted">Noch nichts geplant. Eine Sache reicht.</p><p style="margin-top:8px"><span class="link">Aus den offenen wählen</span></p>'
+      : o.state === 'frei' ? '<p class="muted">Heute ist frei.</p>'
+      : o.state === 'fertig' ? '<p class="summary">Alles erledigt. Zeit für etwas Schönes.</p><p class="sub">5 von 5 heute</p>'
+      : '<div class="todayTask"><p><b>in 3 Std</b> <span class="muted">· 13:00 Friseur</span></p><h4>Recherche 13</h4><p class="sub">Arbeit</p>' +
       '<div class="todayAct"><span class="btn filled">Anfangen · 25 Min</span><span class="btn quiet">Später</span><span class="btn square">' + I.icon('more', 16) + '</span></div>' +
-      '<p class="sub" style="margin-top:22px">Noch Platz für 3. <span class="link">Aus den offenen wählen</span></p></div>' });
+      '<p class="sub" style="margin-top:22px">Noch Platz für 3. <span class="link">Aus den offenen wählen</span></p></div>';
+    return frame('today', { size: o.size || 'l', body: body, noMark: verspielt, pic: verspielt ? { kind: 'way', form: o.form || 'wide', sky: v.sky, data: way } : null });
   }
   var LOAD = [0.55, 1, 1, 1, 0.9, 0.15, 0]; // Mo–So, today = Di
   function planner(v) {
@@ -140,7 +161,7 @@
     o = o || {};
     var rows = [['Recherche 16', 'Mo., 21. Sep.'], ['Bücher aussortieren 18', 'Mo., 21. Sep.'], ['Formular ausfüllen 8', 'Mo., 21. Sep.'], ['Termin vereinbaren 9', 'Mi., 23. Sep.'], ['Vorräte prüfen 2', 'Do., 24. Sep.']];
     var done = o.done == null ? (v.todosDone == null ? 2 : v.todosDone) : o.done, verspielt = v.bilder === 'verspielt', size = o.size || 'm';
-    return frame('todos', { size: size, cls: o.cls, noMark: verspielt, sign: v.bilder === 'ruhig' ? S.todos(done) : null,
+    return frame('todos', { size: size, cls: o.cls, noMark: verspielt, alt: S.todos(done), sign: v.bilder === 'ruhig' ? S.todos(done) : null,
       pic: verspielt ? { kind: 'lake', form: o.form || 'wide', sky: v.sky, data: { done: done } } : null,
       body: '<p class="summary">43 offen · 8 warten' + (verspielt && done ? ' · ' + done + ' heute erledigt' : '') + '</p>' + rows.slice(0, size === 's' ? 3 : 5).map(function (r) { return check(r[0], r[1]); }).join('') });
   }
@@ -163,7 +184,7 @@
     var verspielt = v.bilder === 'verspielt', form = o.form || 'wide';
     var data = { goals: goals.map(function (g) { return { state: g.state, doneDays: g.doneDays }; }), allDone: o.allDone != null ? o.allDone : !!goals.length && done === goals.length };
     return frame('habits', { size: o.size || 'm', body: body, cls: o.cls,
-      noMark: verspielt, sign: v.bilder === 'ruhig' ? S.habits(done, goals.length) : null,
+      noMark: verspielt, alt: S.habits(done, goals.length), sign: v.bilder === 'ruhig' ? S.habits(done, goals.length) : null,
       pic: verspielt ? { kind: 'garden', form: form, sky: v.sky, data: data } : null });
   }
   /* finance: state = 'leer' | 'wenig' | 'normal' | 'viel' | 'besonders' (masked) */
@@ -260,7 +281,7 @@
     return [todayCard(v), planner(v), todos(v), habits(v), balance(v), month(v), timetrack(v), weather(v), clock(v), bookmarks(v), invoices(v), subs(v),
       lists(v), packing(v), routines(v), pantry(v), budgets(v), vault(v), music(v)].join('');
   }
-  window.Cards = { MODS: MODS, sky: sky, toneOf: toneOf, tileHtml: tile, hourSky: hourSky, frame: frame, ring: ring, paint: paint, slot: slot, theme: theme, SEED_GOALS: SEED_GOALS, SEED_PLACES: SEED_PLACES,
+  window.Cards = { MODS: MODS, sky: sky, toneOf: toneOf, tileHtml: tile, phoneRule: phoneRule, SEED_WAY: SEED_WAY, hourSky: hourSky, frame: frame, ring: ring, paint: paint, slot: slot, theme: theme, SEED_GOALS: SEED_GOALS, SEED_PLACES: SEED_PLACES,
     todayCard: todayCard, planner: planner, todos: todos, habits: habits, balance: balance, month: month, timetrack: timetrack, weather: weather, clock: clock,
     bookmarks: bookmarks, invoices: invoices, subs: subs, lists: lists, packing: packing, routines: routines, pantry: pantry, budgets: budgets, vault: vault, music: music, overview: overview };
 })();

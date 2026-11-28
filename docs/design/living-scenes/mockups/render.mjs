@@ -23,10 +23,11 @@ const OV = 'p2-overview.html';
 // [name, file + query, width, scheme, also the first viewport]
 const JOBS = [];
 for (const sky of ['day', 'golden', 'dusk', 'night', 'overcast', 'rain']) JOBS.push([`overview-${sky}`, `${OV}?sky=${sky}`, 1920, 'light', 1]);
-JOBS.push(['overview-day-aus', `${OV}?bilder=aus`, 1920, 'light', 1], ['overview-day-ruhig', `${OV}?bilder=ruhig`, 1920, 'light', 1], ['overview-day-areatone', `${OV}?tone=area`, 1920, 'light', 1],
+JOBS.push(['overview-day-aus', `${OV}?bilder=aus`, 1920, 'light', 1], ['overview-day-ruhig', `${OV}?bilder=ruhig`, 1920, 'light', 1], ['overview-day-cardtone', `${OV}?tone=card`, 1920, 'light', 1],
+  ['overview-day-frame', `${OV}?frame=1`, 1920, 'light', 1], ['overview-day-n22', `${OV}?n=22`, 1920, 'light', 1], ['overview-night-n22', `${OV}?sky=night&n=22`, 1920, 'light', 1], ['overview-day-frame', `${OV}?frame=1`, 412, 'light', 1],
   ['overview-day', OV, 1920, 'dark', 1], ['overview-night', `${OV}?sky=night`, 1920, 'dark', 1], ['overview-day', OV, 412, 'light', 1], ['overview-day', OV, 412, 'dark', 1],
   ['overview-golden', `${OV}?sky=golden`, 412, 'light', 1], ['overview-night', `${OV}?sky=night`, 412, 'light', 1]);
-for (const [g, f] of [['habits', 'p2-habits.html'], ['todos', 'p3-todos.html'], ['clock', 'p2-clock.html'], ['finance', 'p2-finance.html']])
+for (const [g, f] of [['planner', 'p3-planner.html'], ['habits', 'p2-habits.html'], ['todos', 'p3-todos.html'], ['clock', 'p2-clock.html'], ['finance', 'p2-finance.html']])
   for (const [w, s] of [[1920, 'light'], [1920, 'dark'], [412, 'light']]) JOBS.push([g, f, w, s, 0]);
 
 const browser = await chromium.launch();
@@ -59,21 +60,25 @@ async function grab(q, width, scheme, from, to, opt = {}) {
   await page.close();
   return buf;
 }
-async function compose(name, rows) {
+async function compose(name, rows, labels) { // labels: one text per picture, row by row (drawn above it)
   const page = await browser.newPage();
-  const data = await page.evaluate(async (rows) => {
+  await page.goto(href('p2-finance.html')); // a page of the mockups: the labels use its font
+  const data = await page.evaluate(async ({ rows, labels }) => {
+    await document.fonts.ready;
     const load = (b) => { const i = new Image(); i.src = 'data:image/png;base64,' + b; return i.decode().then(() => i); };
-    const R = await Promise.all(rows.map((r) => Promise.all(r.map(load)))), gap = 24;
-    const W = Math.max(...R.map((r) => r.reduce((s, i) => s + i.width, 0) + gap * (r.length - 1))), H = R.reduce((s, r) => s + Math.max(...r.map((i) => i.height)), 0) + gap * (R.length - 1);
+    const R = await Promise.all(rows.map((r) => Promise.all(r.map(load)))), gap = 24, lab = labels ? 44 : 0;
+    const W = Math.max(...R.map((r) => r.reduce((s, i) => s + i.width, 0) + gap * (r.length - 1))), H = R.reduce((s, r) => s + Math.max(...r.map((i) => i.height)) + lab, 0) + gap * (R.length - 1);
     for (let k = Math.min(1, 2400 / W); ; k *= 0.9) {
       const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
       const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height);
-      let y = 0;
-      for (const r of R) { let x = 0; for (const i of r) { g.drawImage(i, x * k, y * k, i.width * k, i.height * k); x += i.width + gap; } y += Math.max(...r.map((i) => i.height)) + gap; }
+      let y = 0, n = 0;
+      for (const r of R) { let x = 0;
+        for (const i of r) { if (labels) { g.fillStyle = '#171f24'; g.font = '600 ' + Math.round(26 * k) + 'px Inter, sans-serif'; g.fillText(labels[n++], (x + 16) * k, (y + 30) * k); } g.drawImage(i, x * k, (y + lab) * k, i.width * k, i.height * k); x += i.width + gap; }
+        y += Math.max(...r.map((i) => i.height)) + gap + lab; }
       const url = c.toDataURL('image/jpeg', 0.82);
       if (url.length * 0.75 <= 400 * 1024 || k < 0.2) return { b64: url.slice(url.indexOf(',') + 1), k, w: c.width, h: c.height };
     }
-  }, rows.map((r) => r.map((b) => b.toString('base64'))));
+  }, { rows: rows.map((r) => r.map((b) => b.toString('base64'))), labels: labels || null });
   await page.close();
   const file = path.join(out, 'pr', name + '.jpg'), buf = Buffer.from(data.b64, 'base64');
   writeFileSync(file, buf);
@@ -81,16 +86,20 @@ async function compose(name, rows) {
 }
 if (process.env.PR || (only && only.includes('pr'))) {
   mkdirSync(path.join(out, 'pr'), { recursive: true });
-  const T = '[data-card="todos"]', H = '[data-card="habits"]', B = '[data-card="balance"]', K = '[data-card="clock"]', G = { frame: '.grid' };
-  const rows = (q) => grab(q, 1920, 'light', T, K, G);
+  const D = '[data-card="today"]', T = '[data-card="todos"]', H = '[data-card="habits"]', B = '[data-card="balance"]', K = '[data-card="clock"]', G = { frame: '.grid' };
+  const top = (q) => grab(q, 1920, 'light', D, H, G), low = (q) => grab(q, 1920, 'light', B, K, G), SK = ['', '?sky=golden', '?sky=dusk', '?sky=night'];
   await compose('overview-1920', [[await grab(OV, 1920, 'light')]]);
   await compose('overview-1920-top', [[await grab(OV, 1920, 'light', null, null, { height: 1400 })]]);
-  await compose('tageszeiten', [[await rows(OV), await rows(OV + '?sky=golden')], [await rows(OV + '?sky=dusk'), await rows(OV + '?sky=night')]]);
-  await compose('aus-vs-verspielt', [[await rows(OV + '?bilder=aus'), await rows(OV)]]);
-  // the phone rows from "Offene ToDos" to "Uhrzeit anderswo" are about 3300 px tall: two files (ToDos + habits, then the rest)
-  await compose('phone-hell-dunkel-1', [[await grab(OV, 412, 'light', T, H), await grab(OV, 412, 'dark', T, H)]]);
+  // "Heute" … "Uhrzeit anderswo" four times is too tall for 400 KB: the rows "Heute" … "Heute geschafft", then the rows below
+  await compose('tageszeiten', [[await top(OV), await top(OV + SK[1])], [await top(OV + SK[2]), await top(OV + SK[3])]], ['Tag', 'Goldene Stunde', 'Dämmerung', 'Nacht']);
+  await compose('tageszeiten-2', [[await low(OV), await low(OV + SK[1])], [await low(OV + SK[2]), await low(OV + SK[3])]], ['Tag', 'Goldene Stunde', 'Dämmerung', 'Nacht']);
+  await compose('trennung', [[await top(OV + '?tone=card'), await top(OV)], [await top(OV + '?frame=1'), await top(OV + '?n=22')]],
+    ['A  vorher: Ton in der Karte (12 %)', 'B  neu: Ton hinter den Karten (5 %)', 'C  wie B + Haarlinie um jede Karte', 'D  wie B mit 22 % (Datum und Überschriften unter 4,5:1)']);
+  await compose('aus-vs-verspielt', [[await grab(OV + '?bilder=aus', 1920, 'light', D, K, G), await grab(OV, 1920, 'light', D, K, G)]], ['Bilder: Aus (die App heute)', 'Verspielt']);
+  await compose('phone-hell-dunkel-1', [[await grab(OV, 412, 'light', D, H), await grab(OV, 412, 'dark', D, H)]]);
   await compose('phone-hell-dunkel-2', [[await grab(OV, 412, 'light', B, K), await grab(OV, 412, 'dark', B, K)]]);
-  await compose('phone-nacht', [[await grab(OV + '?sky=night', 412, 'light', T, H), await grab(OV + '?sky=night', 412, 'light', B, K)]]);
+  await compose('phone-nacht', [[await grab(OV + '?sky=night', 412, 'light', D, H), await grab(OV + '?sky=night', 412, 'light', B, K)]]);
+  await compose('planner-zustaende', [[await grab('p3-planner.html', 1920, 'light', null, '.cells:nth-of-type(6)', { frame: '.gal' })]]);
   await compose('habits-zustaende', [[await grab('p2-habits.html', 1920, 'light', null, '.cells:nth-of-type(6)', { frame: '.gal' })]]);
   await compose('todos-zustaende', [[await grab('p3-todos.html', 1920, 'light', null, '.cells:nth-of-type(5)', { frame: '.gal' })]]);
   await compose('clock', [[await grab('p2-clock.html', 1920, 'light', null, null, { frame: '.gal' })]]);
