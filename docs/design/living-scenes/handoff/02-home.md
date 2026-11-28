@@ -4,12 +4,12 @@ Concept: [CONCEPT-HOME](../CONCEPT-HOME.md). Mockup: `mockups/p2-overview.html`.
 
 | Part | Do |
 | --- | --- |
-| Page tone | `data-sky-tone` on the overview's page container from `skyToneOf(useSharedSky())`; page background per [00-common](00-common.md) and [A11Y §1](../A11Y.md) (light 22 %; dark: the tone's hue at the page's darkness); the date and the small caps headings take the page inks; cards untouched; only in "Ausführlich" and the cockpit; off with "Bilder: Aus", colour mode "Ruhig", "Modulfarben: Aus" |
-| Panorama | `OverviewHead` in "Ausführlich": greeting, date (and the weather line when no weather card is on the page) on `<Panorama>` in the sky's ink; the tools on their chips at its top right; sizes in 00-common; not in the home view "Ruhig", not under "Aus" / "Dezent". With the stubs of package 1 it shows the plain landscape – each module package then appears in it by itself |
+| Page tone | `data-sky-tone` on the overview's page container from `skyToneOf(useSharedSky())`; page background per [00-common](00-common.md) and [A11Y §1](../A11Y.md) (light 22 %; dark: the tone's hue at the page's darkness); the date and the small caps headings take the page inks; cards untouched; only in "Ausführlich" and the cockpit; off with "Bilder: Aufgeräumt", colour mode "Ruhig", "Modulfarben: Aus" |
+| Panorama | `OverviewHead` in "Ausführlich": greeting, date (and the weather line when no weather card is on the page) on `<Panorama>` in the sky's ink; the tools on their chips at its top right; sizes in 00-common; not in the home view "Ruhig", not under "Aufgeräumt" / "Dezent". With the stubs of package 1 it shows the plain landscape – each module package then appears in it by itself |
 | Cap | pure `pictureKinds(cards, { view, pictures, off })` in `home/` → per card `scene | sign | none`: reading order, cap 6 (cockpit 2, home view "Ruhig" 0), the weather card always `scene` and counted when visible, per-module off; set as `data-picture` on the card wrapper. No adjacency rule |
 | Head swap | `Home` draws `CardSign` in place of the grey mark for kind `sign` and for step-1 cards |
 | Slots | `Home.module.css`: the picture place of a card (measures in 00-common) without changing the card's height on ≥ 2 columns |
-| Tests | table tests of `pictureKinds`; contrast of the page inks on every tone, both themes (the tokens test pattern); greeting and date on the panorama for every sky key; e2e: "Bilder: Aus" → no `data-sky-tone`, no panorama, cards as before |
+| Tests | table tests of `pictureKinds`; contrast of the page inks on every tone, both themes (the tokens test pattern); greeting and date on the panorama for every sky key; e2e: "Bilder: Aufgeräumt" → no `data-sky-tone`, no panorama, cards as before |
 
 States: every sky tone × light / dark; the tone change (600 ms); edit mode (cards being dragged keep their kind until dropped); a narrow desktop window (the panorama keeps 240 px, the crop narrows from the left).
 

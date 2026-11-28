@@ -84,14 +84,14 @@ interface WidgetDef {
 
 ## 5. Settings
 
+One setting, built first of all (package 0, [handoff/00-look](handoff/00-look.md)); words in [COPY §1](COPY.md).
+
 | Setting | Values | Stored | Effect |
 | --- | --- | --- | --- |
-| "Bilder" (Einstellungen → Darstellung, linked from "Fokus & Aufmerksamkeit") | Aus · Dezent · Verspielt (default Verspielt – [PILOTS §8](PILOTS.md); the default home view "Ruhig" shows no scene either way) | device-local `tm-pictures` → `<html data-pictures>` like `tm-color` | Aus: the app as today – no tone, no panorama, grey marks, no sky tiles, no scenes. Dezent: the sky behind the cards, signs, sky tiles; no panorama, scenes show their sign. Verspielt: everything |
-| per module: "Bild zeigen" (the module's settings page) | on · off | device-local `tm-pictures-off` (module ids) | off: that module's cards behave as under "Aus" and its things leave the panorama |
-| existing: colour mode "Ruhig", "Modulfarben: Aus" | – | – | pictures in greys, tone off (as the weather today) |
-| existing: motion (`data-motion`, `prefers-reduced-motion`) | – | – | the appearing fade (§6) is off |
-
-The weather keeps its own switches ("Bild im Wetter-Kopf", "Mond und Himmelsereignisse"); "Bilder: Aus" does not touch the weather page or card.
+| "Bilder" (Einstellungen → Darstellung, first group; a step of the setup assistant; linked from "Fokus & Aufmerksamkeit"; command palette) | **Aufgeräumt** · Dezent · Verspielt (default Verspielt; the default home view "Ruhig" shows no scene either way) | device-local `tm-pictures` (`tidy | subtle | playful`) → `<html data-pictures>` | **Aufgeräumt:** no picture anywhere – no sky behind the cards, no panorama, no scene, no sky tile, no sign; the weather card plain and the weather head at "Schlicht". Dezent: the sky behind the cards, signs, sky tiles; no panorama, scenes show their sign. Verspielt: everything |
+| per module: "Bild zeigen" (the module's settings page) | on · off | device-local `tm-pictures-off` (module ids) | off: that module's cards behave as under "Aufgeräumt" and its things leave the panorama |
+| existing: colour mode "Ruhig", "Modulfarben: Aus" | – | – | pictures in greys, the sky tone off (as the weather today) |
+| existing: motion (`data-motion`, `prefers-reduced-motion`) | – | – | no celebration (§6) |
 
 ## 6. Behaviour
 

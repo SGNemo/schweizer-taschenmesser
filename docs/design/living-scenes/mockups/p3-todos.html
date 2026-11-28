@@ -23,6 +23,10 @@ var SK = [['Tag', DAY], ['Goldene Stunde', C.sky('golden')], ['Dämmerung', C.sk
 function sk(k, form, size, w) { return cell(k[0] + (form === 'wide' ? ' · breit' : ' · Streifen'), '<div class="ground" data-sky="' + C.toneOf(k[1]) + '">' + C.todos({ bilder: 'verspielt', sky: k[1] }, { done: 4, form: form, size: size }) + '</div>', w); }
 o += '<h2>Gleiche Daten (4 abgehakt), anderer Himmel</h2><p class="intro">Der Tageston dieses Himmels steht hinter der Karte (Seitenfläche), die Karte bleibt weiß.</p><div class="cells">' + SK.map(function (k) { return sk(k, 'wide', 'm', 'w780'); }).join('') +
   '</div><div class="cells" style="margin-top:24px">' + SK.map(function (k) { return sk(k, 'strip', 's', 'w380'); }).join('') + '</div>';
+/* "Beim Abhaken": the third thing is ticked – its boat sails in from the left edge of the lake to its place */
+function tick(t) { return '<div data-still="boat:' + t + '">' + C.todos({ bilder: 'verspielt', sky: DAY }, { done: 3, form: 'strip', size: 's' }) + '</div>'; }
+o += '<h2>Beim Abhaken</h2><p class="intro">Eine kleine Feier beim Abhaken, nichts von selbst: die dritte Sache wird abgehakt, ihr Boot segelt vom linken Rand an seinen Platz.</p><div class="cells">' +
+  cell('0 ms', tick(0), 'w380') + cell('etwa 300 ms', tick(0.55), 'w380') + cell('etwa 700 ms', tick(1), 'w380') + '</div><p class="caption" style="margin-top:8px">unter 0,7 s, nur Transform und Deckkraft, aus bei weniger Bewegung</p>';
 o += '<h2>Ausweichen</h2><p class="intro">„Bilder: Aus“ = die Karte von heute (kein Ton, graues Zeichen, zwei Teile in der Zeile). „Bilder: Ruhig“ = Tageston + Zeichen (Karte mit bis zu 3 Haken) statt Bild. Farbmodus „Ruhig“: Bild in Graustufen, Ton 0. Weniger Bewegung: identisch, es bewegt sich nichts.</p><div class="cells">' +
   cell('Bilder: Aus', '<div class="tone0 ground">' + C.todos({ bilder: 'aus', sky: DAY }) + '</div>', 'w780') +
   cell('Bilder: Ruhig', C.todos({ bilder: 'ruhig', sky: DAY }), 'w780') +
@@ -30,4 +34,5 @@ o += '<h2>Ausweichen</h2><p class="intro">„Bilder: Aus“ = die Karte von heut
   cell('Weniger Bewegung', C.todos({ bilder: 'verspielt', sky: DAY }), 'w780', 'identisch: nichts bewegt sich') + '</div>';
 document.getElementById('gal').innerHTML = o;
 Cards.paint();
+Cards.stills();
 </script></body></html>

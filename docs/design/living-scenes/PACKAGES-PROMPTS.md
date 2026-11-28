@@ -9,14 +9,35 @@ Routing: Claude Code · Lebendige Bilder, Paket <n>: <Titel> · Opus
 
 and ends with: `Gemeinsame Regeln: docs/design/living-scenes/PACKAGES.md#common; lies zuerst „as built“ der Vorgänger und trage deinen Absatz nach. Skills: design:accessibility-review, design:design-critique gegen die Mockups, review loop, file-pr, babysit-pr, leaving-pr-comments. Full stop.` (Paket 1: `council` statt `review loop`.)
 
-In every prompt: „Zeichnung Form für Form portieren, nicht neu gestalten; Wörter aus COPY.md wörtlich.“ and the acceptance of handoff/00-common.md „Every package proves“ (Variablen als Tabellen-Tests Datum → Bild · Leitsatz 3 als Test · Kontrast · Obergrenzen · „Bilder: Aus“ = heutiger Stand · `prefers-reduced-motion` · Panorama zeigt dieselben Dinge · `check:stimulus` im freigegebenen Rahmen · Bilder nur im PR-Text, 1920 und 412, hell und dunkel, neben den Mockups).
+In every prompt: „Zeichnung Form für Form portieren, nicht neu gestalten; Wörter aus COPY.md wörtlich.“ and the acceptance of handoff/00-common.md „Every package proves“ (Variablen als Tabellen-Tests Datum → Bild · Leitsatz 3 als Test · Kontrast · Obergrenzen · „Bilder: Aufgeräumt“ = heutiger Stand · `prefers-reduced-motion` · Panorama zeigt dieselben Dinge · `check:stimulus` im freigegebenen Rahmen · Bilder nur im PR-Text, 1920 und 412, hell und dunkel, neben den Mockups).
+
+## Paket 0 – Einstellung „Bilder“ mit „Aufgeräumt“ (kann sofort starten)
+
+```
+# Lebendige Bilder, Paket 0: eine Einstellung „Bilder: Aufgeräumt · Dezent · Verspielt“ – „Aufgeräumt“ schaltet alle Bilder aus. Auffindbar in Einstellungen → Darstellung, als eigener Schritt in der Einrichtung, verlinkt aus „Fokus & Aufmerksamkeit“, in der Befehlspalette und der Einstellungs-Suche. Unbeaufsichtigt.
+
+Branch `feat/pictures-setting` von frischem `develop`. Braucht kein anderes Paket. Übergabe: docs/design/living-scenes/handoff/00-look.md (ganz – sie ist die Spezifikation). Wörter: COPY.md §1 – wörtlich, de und en. Regeln: docs/rules/core-privacy.md (Einrichtung: nur Schritt-Ids, erscheint nie von selbst auf einer Installation mit Daten), docs/design/FOCUS-GUIDELINES.md.
+
+## Pflicht
+1. `stores/ui.ts`: `tm-pictures` (`tidy | subtle | playful`, Standard `playful`), `<html data-pictures>`, `usePictures()`; `tm-pictures-off` mit `picturesOff(moduleId)`.
+2. Wirkung von „Aufgeräumt“ heute: Wetter-Karte der Übersicht in ihrer schlichten Fassung (in Farbe), Wetter-Kopf auf Stufe „Schlicht“ mit Hinweiszeile an der Wetter-Einstellung. „Dezent“ und „Verspielt“ = heutiger Stand.
+3. Einstellungen → Darstellung: Gruppe „Bilder“ als erste, drei Wahlzeilen mit Titel, einer Zeile Erklärung und kleiner Vorschau (drei Inline-SVGs aus Tokens).
+4. Einrichtung: neuer Kernschritt `core.look` „Aussehen“ direkt nach den Grundlagen, dieselben drei Wahlkarten mit Vorschau; Wahl gilt sofort.
+5. Verweis in „Fokus & Aufmerksamkeit“, Eintrag in der Befehlspalette, Suchwörter der Einstellungs-Suche.
+
+## Nicht in diesem Paket
+Baukasten, Himmel hinter den Karten, Szenen, Zeichen (Pakete 1–8) · Farbmodus „Ruhig“ oder Startansicht „Ruhig“ ändern · Synchronisieren der Wahl.
+
+## Abnahme
+handoff/00-look.md „Tests“, Punkt für Punkt · „Verspielt“ = pixelgleich zu heute (Wetter-Bildschirmfoto-Werkzeug vorher/nachher) · „Aufgeräumt“ überlebt Neuladen · Schritt speichert nur seine Id · `check:i18n`, `check:stimulus` ohne Treffer · Bilder der drei Wahlmöglichkeiten in Einstellungen und Einrichtung, 1920 und 412, hell und dunkel, im PR-Text.
+```
 
 ## Paket 1 – Baukasten
 
 ```
-# Lebendige Bilder, Paket 1: Szenen-Baukasten aus dem Wetter herauslösen, Einstellung „Bilder“, alle Tokens und Platzhalter, Budgets und Messung. Das Wetter sieht danach gleich aus. Unbeaufsichtigt.
+# Lebendige Bilder, Paket 1: Szenen-Baukasten aus dem Wetter herauslösen, alle Tokens und Platzhalter, Budgets und Messung. Das Wetter sieht danach gleich aus. Unbeaufsichtigt.
 
-Branch `feat/scene-kit` von frischem `develop`. Konzept: docs/design/living-scenes/CONCEPT-KIT.md (ganz), A11Y.md §1, §2, §4. Übergabe: handoff/00-common.md, handoff/01-kit.md. Wörter: COPY.md §1.
+Branch `feat/scene-kit` von frischem `develop`, nach Paket 0. Konzept: docs/design/living-scenes/CONCEPT-KIT.md (ganz), A11Y.md §1, §2, §4. Übergabe: handoff/00-common.md, handoff/01-kit.md.
 
 ## Pflicht
 1. `web/src/ui/scene/`: useSceneEnv, useSceneMotion, SceneSvg, useBox, svg.ts aus `ui/weather-scene` verschieben; dort unter den alten Namen weiter exportieren.
@@ -26,13 +47,13 @@ Branch `feat/scene-kit` von frischem `develop`. Konzept: docs/design/living-scen
 5. `core/scene/sharedSky.ts`: `useSharedSky()` (immer volle Ebene, kein Himmelsereignis, Mond-Schalter des Wetters gilt), `skyToneOf()` als vollständige Tabelle – nie eine Abfrage.
 6. Manifest-Vertrag `WidgetDef.picture { step, spot?, sign?, vars?, own? }` (Hotspot: in der ersten Zeile des Draft-PR nennen); `weather:today` bekommt `{ step: 2, own: true }`; `check:modules`-Regel; `exclusion.test.ts` für `accounts`.
 7. **Alle Tokens der Runde** auf einmal: Tagestöne hell und dunkel, Seiten-Schriften `--text-muted-on-sky` und `--text-3-on-sky`, Dinge und Blüten samt Grau-Zwillingen.
-8. Einstellung „Bilder: Aus · Dezent · Verspielt“ (gerätelokal, Standard Verspielt), „Bild zeigen“ je Modul, Verweis in „Fokus & Aufmerksamkeit“; Messhelfer `pictureCost` und Obergrenzen als Konstanten.
+8. Die Einstellung aus Paket 0 im Baukasten lesen (`useSceneEnv`), Schalter „Bild zeigen“ auf der Einstellungsseite jedes Moduls mit `picture`; Messhelfer `pictureCost` und Obergrenzen als Konstanten.
 
 ## Nicht in diesem Paket
 Himmel hinter den Karten, Panorama auf der Seite, Obergrenzen-Regel, Zeichen im Kartenkopf (2) · jede Zeichnung, jede Kartenänderung (3–8).
 
 ## Abnahme
-Wetter-Seite, -Karte und -Guckloch pixelgleich vorher/nachher (Wetter-Bildschirmfoto-Werkzeug) · Ausschnitt-Test: Teile außerhalb fehlen, Zahl unter der Obergrenze · `useSharedSky` ohne Ort = Uhr und Jahreszeit · Einstellung „Aus“ = heutiger Stand · `check:stimulus` ohne Treffer · keine sichtbare Änderung.
+Wetter-Seite, -Karte und -Guckloch pixelgleich vorher/nachher (Wetter-Bildschirmfoto-Werkzeug) · Ausschnitt-Test: Teile außerhalb fehlen, Zahl unter der Obergrenze · `useSharedSky` ohne Ort = Uhr und Jahreszeit · `check:stimulus` ohne Treffer · keine sichtbare Änderung.
 ```
 
 ## Paket 2 – Übersicht mit Panorama
@@ -44,7 +65,7 @@ Branch `feat/home-pictures` von frischem `develop`, nach Paket 1. Konzept: CONCE
 
 ## Pflicht
 1. Himmel hinter den Karten: `data-sky-tone` am Seiten-Container, Seitengrund hell 22 % in srgb, dunkel nach A11Y §1; Datum und kleine Überschriften in den Seiten-Schriften; Karten bleiben unverändert weiß.
-2. Panorama im Kopf von „Ausführlich“: 240 px (Handy 168 px), Begrüßung und Datum in der Tinte des Himmels auf der ruhigen Seite, Werkzeuge auf eigenen Chips; nicht in der Ansicht „Ruhig“, nicht bei „Aus“ / „Dezent“.
+2. Panorama im Kopf von „Ausführlich“: 240 px (Handy 168 px), Begrüßung und Datum in der Tinte des Himmels auf der ruhigen Seite, Werkzeuge auf eigenen Chips; nicht in der Ansicht „Ruhig“, nicht bei „Aufgeräumt“ / „Dezent“.
 3. `pictureKinds()`: Reihenfolge, Obergrenze 6 (Cockpit 2, Ansicht „Ruhig“ 0), Wetter-Karte immer Szene und mitgezählt, Modul-Schalter; keine Nachbar-Regel am Handy.
 4. Bildplatz der Karte: rechts 44 %, 8 px vom Rand, eigener Radius, höchstens 0,8 hoch zu 1 breit; Streifen auf 1-spaltigen Karten und am Handy – ohne Höhenänderung ab zwei Spalten.
 5. `Home` zeichnet `CardSign` anstelle des grauen Zeichens.
@@ -54,7 +75,7 @@ Branch `feat/home-pictures` von frischem `develop`, nach Paket 1. Konzept: CONCE
 Zeichnungen einzelner Module (3–8; alle Orte sind noch Platzhalter, das Panorama zeigt die leere Landschaft) · Ton, Rahmen oder Schatten auf Karten · Umordnen von Karten.
 
 ## Abnahme
-Tabellen-Tests von `pictureKinds` · Kontrast der Seiten-Schriften auf jedem Ton und von Begrüßung und Datum auf jedem Himmel, hell und dunkel ≥ 4,5 : 1 · Karten heben sich im dunklen Thema mindestens so ab wie heute · „Bilder: Aus“, Farbmodus „Ruhig“, „Modulfarben: Aus“ = heutige Übersicht · `check:stimulus`: die benannten Treffer der Übersicht mit CI-Zahlen, warten auf Svens Freigabe; Rahmen und Schatten 0.
+Tabellen-Tests von `pictureKinds` · Kontrast der Seiten-Schriften auf jedem Ton und von Begrüßung und Datum auf jedem Himmel, hell und dunkel ≥ 4,5 : 1 · Karten heben sich im dunklen Thema mindestens so ab wie heute · „Bilder: Aufgeräumt“, Farbmodus „Ruhig“, „Modulfarben: Aus“ = heutige Übersicht · `check:stimulus`: die benannten Treffer der Übersicht mit CI-Zahlen, warten auf Svens Freigabe; Rahmen und Schatten 0.
 ```
 
 ## Paket 3 – Planer

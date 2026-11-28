@@ -1,4 +1,4 @@
-# Handoff 1 – the kit, the setting, tokens, stubs (no visible change)
+# Handoff 1 – the kit, tokens, stubs (no visible change)
 
 Concept: [CONCEPT-KIT](../CONCEPT-KIT.md). After this package the weather page, card and porthole look the same pixel for pixel (the weather screenshot tool before/after), and nothing else shows a picture yet.
 
@@ -12,9 +12,9 @@ Concept: [CONCEPT-KIT](../CONCEPT-KIT.md). After this package the weather page, 
 | `core/scene/sharedSky.ts` | `useSharedSky()` (level full, no event, the moon switch), `skyToneOf(state)` as the total table |
 | `core/modules/types.ts` | `WidgetDef.picture { step, spot?, sign?, vars?, own? }` (hotspot: say so in the draft PR's first line); `weather:today` gets `{ step: 2, own: true }`; `checkModules` rule per [CONCEPT-KIT §4](../CONCEPT-KIT.md) |
 | Tokens | all of the round ([00-common](00-common.md)) |
-| Setting | `tm-pictures` (`off | calm | playful`, default `playful`), `tm-pictures-off`; `<html data-pictures>`; Einstellungen → Darstellung "Bilder" + per-module "Bild zeigen" + the link in "Fokus & Aufmerksamkeit"; words: [COPY §1](../COPY.md) |
+| Setting | exists since package 0 (`usePictures()`, `picturesOff()`); here: `useSceneEnv` reads it, and the switch "Bild zeigen" appears on the settings page of every module whose manifest has a `picture` |
 | Budgets | a unit test helper `pictureCost(svg)` (elements, bytes) and the ceilings as constants; `docs/howto` one line |
 
-Edge cases: no weather place → `defaultScene` by the clock; storage blocked → default `playful`; a spot id unknown to the kit → no picture, a dev warning; a `vars` hook that throws → no picture, logged once.
+Edge cases: no weather place → `defaultScene` by the clock; a spot id unknown to the kit → no picture, a dev warning; a `vars` hook that throws → no picture, logged once.
 
 Not here: the page tone, the panorama on the page, the cap rule, the head swap, any drawing, any card change.

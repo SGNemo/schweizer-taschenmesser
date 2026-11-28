@@ -83,9 +83,27 @@
     if (p.kind === 'weather') return window.Scene.svg(p.sky, cardFit(w, h, p.text));
     if (p.kind === 'pano') { // desktop: the whole landscape, cut at the top to the head's shape; phone: the right part at k = 0.52
       var k = 0.52, view = w < 700 ? [Math.round(1600 - w / k), Math.round(320 - h / k), Math.round(w / k), Math.round(h / k)] : [0, Math.round(320 - 1600 * h / w), 1600, Math.round(1600 * h / w)];
-      return window.Living.panorama(p.sky, p.data, { view: view, quietX: Math.round(view[0] + view[2] * 0.4) });
+      // the body stands whole inside the cut: right of the quiet side on the desktop, at the top right on the phone (away from the greeting)
+      return window.Living.panorama(p.sky, p.data, { view: view, quietX: Math.round(view[0] + view[2] * 0.4), bodyAt: [Math.round(view[0] + view[2] * (w < 700 ? 0.8 : 0.62)), view[1] + (w < 700 ? 44 : 46)] });
     }
     return '';
+  }
+  /* "Beim Abhaken": stills of the one new thing arriving (galleries only). An element marked data-still="kind:t[:n]" gets, after
+     paint(), a transform and an opacity on the new thing's shapes – exactly what the product would animate (under 0.7 s, transform
+     and opacity only, off with reduced motion). kind: boat (sails in from the left), flag (rises on its post, n = which flag),
+     fire (lights up) */
+  function stills(root) {
+    (root || document).querySelectorAll('[data-still]').forEach(function (el) {
+      var a = el.getAttribute('data-still').split(':'), kind = a[0], t = +a[1], n = +a[2] || 0, g = el.querySelector('svg [data-layer="module"]');
+      if (!g) return;
+      var parts = Array.prototype.slice.call(g.querySelectorAll('[data-part]')), set = [];
+      if (kind === 'boat') { var last = -1; parts.forEach(function (e, i) { if (e.getAttribute('data-part') === 'hull') last = i; }); set = parts.slice(last);
+        set.forEach(function (e) { e.style.transform = 'translate(' + -(1 - t) * 70 + 'px, 0)'; e.style.opacity = 0.3 + 0.7 * t; }); }
+      if (kind === 'flag') { set = parts.filter(function (e) { return e.getAttribute('data-part') === 'flag'; }).slice(n, n + 1);
+        set.forEach(function (e) { e.style.transform = 'translate(0, ' + (1 - t) * 7 + 'px)'; e.style.opacity = 0.25 + 0.75 * t; }); }
+      if (kind === 'fire') { set = parts.filter(function (e) { return /^(flame|flame-core|fire-glow|fire-smoke)$/.test(e.getAttribute('data-part')); });
+        set.forEach(function (e) { e.style.transform = 'translate(0, ' + (1 - t) * 3 + 'px)'; e.style.opacity = t; }); }
+    });
   }
   /* the cap: at most `max` scene cards on a page (the weather card included), in reading order; a card beyond it shows its mark */
   function capScenes(root, max) {
@@ -328,7 +346,7 @@
     return [todayCard(v), planner(v), calToday(v), todos(v), habits(v), balance(v), month(v), timetrack(v), weather(v), clock(v), bookmarks(v), invoices(v), subs(v),
       lists(v), packing(v), routines(v), pantry(v), budgets(v), people(v), vault(v), v.bilder === 'aus' ? musicOff() : music(v)].join('');
   }
-  window.Cards = { MODS: MODS, sky: sky, toneOf: toneOf, tileHtml: tile, capScenes: capScenes, panoData: panoData, people: people, calToday: calToday, musicOff: musicOff, SEED_WAY: SEED_WAY, hourSky: hourSky, frame: frame, ring: ring, paint: paint, slot: slot, theme: theme, SEED_GOALS: SEED_GOALS, SEED_PLACES: SEED_PLACES,
+  window.Cards = { MODS: MODS, sky: sky, toneOf: toneOf, tileHtml: tile, capScenes: capScenes, stills: stills, panoData: panoData, people: people, calToday: calToday, musicOff: musicOff, SEED_WAY: SEED_WAY, hourSky: hourSky, frame: frame, ring: ring, paint: paint, slot: slot, theme: theme, SEED_GOALS: SEED_GOALS, SEED_PLACES: SEED_PLACES,
     todayCard: todayCard, planner: planner, todos: todos, habits: habits, balance: balance, month: month, timetrack: timetrack, weather: weather, clock: clock,
     bookmarks: bookmarks, invoices: invoices, subs: subs, lists: lists, packing: packing, routines: routines, pantry: pantry, budgets: budgets, vault: vault, music: music, overview: overview };
 })();

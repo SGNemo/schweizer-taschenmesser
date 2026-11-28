@@ -30,7 +30,7 @@ Package 1 adds all of them at once; the names are binding (the mockup's own name
 2. **Rule 3:** a test walks the state space (nothing done … all done, old data, a long pause) and asserts that no part count falls when only time passes, and that no part exists for an open thing beyond its quiet form.
 3. **Contrast** per state as [A11Y](../A11Y.md) names it (signs ≥ 3:1 on every tone; clock text on every band).
 4. **Cost:** elements and bytes per picture under the ceilings ([A11Y §4](../A11Y.md)), counted in a test.
-5. **Off:** "Bilder: Aus" renders the card exactly as before the package (snapshot of the old DOM for the card); colour mode "Ruhig" → greys; `prefers-reduced-motion` → no celebration.
+5. **Off:** "Bilder: Aufgeräumt" renders the card exactly as before the package (snapshot of the old DOM for the card); colour mode "Ruhig" → greys; `prefers-reduced-motion` → no celebration.
 5a. **Panorama:** the module's things appear in the panorama from the same vars (a test: vars → the spot's `data-part` counts inside the panorama), and leave it with "Bild zeigen" off.
 6. **No string in a picture:** the spot's `Vars` type has no string field; `accounts` has no `picture` (`exclusion.test.ts`).
 7. `npm run check`, `npm test`, `npm run e2e`, `npm run check:stimulus` inside the frame the maintainer released (every hit is named in the PR and waits for the maintainer's approval).

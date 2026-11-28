@@ -1,6 +1,6 @@
 # Living scenes – signs (step 1)
 
-A sign replaces the grey 22 px mark at the end of a card's head with a 32 px drawing in the module's hue that reads **one** datum. Kept where a card has no scene (decided 2026-11-28). Mockup: `mockups/signs.js`. Rules for all: one hue (`--module-color`) – what is there is filled, what is not is the card surface or a 1.5 px outline in the hue; ≥ 3:1 against the card; `aria-hidden` (the datum stands as text in the card); grey in colour mode "Ruhig"; with "Bilder: Aus" the old mark. A sign never shows a backlog, never turns red, never empties because something was not done.
+A sign replaces the grey 22 px mark at the end of a card's head with a 32 px drawing in the module's hue that reads **one** datum. Kept where a card has no scene (decided 2026-11-28). Mockup: `mockups/signs.js`. Rules for all: one hue (`--module-color`) – what is there is filled, what is not is the card surface or a 1.5 px outline in the hue; ≥ 3:1 against the card; `aria-hidden` (the datum stands as text in the card); grey in colour mode "Ruhig"; with "Bilder: Aufgeräumt" the old mark. A sign never shows a backlog, never turns red, never empties because something was not done.
 
 | Card | Sign | Datum → picture | Source |
 | --- | --- | --- | --- |

@@ -14,7 +14,7 @@ Colour on the overview follows the time of day, and it lies **behind** the cards
 - Tone keys: `day` · `golden` · `dusk` · `night` · `overcast` · `rain` · `snow`, from `skyToneOf` of the shared sky ([CONCEPT-KIT §3](CONCEPT-KIT.md)). Binding names: `data-sky-tone` on the page container, `--tone-<key>`, `--tone`.
 - Texts that stand directly on the page take page inks: the greeting and links `--text`; the date `--text-muted-on-sky`; the small caps headings ("JETZT WICHTIG" …) `--text-3-on-sky` ([A11Y §1](A11Y.md)). Cards keep today's inks – nothing on a card changes colour.
 - The change between two keys is a 600 ms colour transition (off with reduced motion).
-- "Bilder: Aus", colour mode "Ruhig", "Modulfarben: Aus": no tone – the page as today.
+- "Bilder: Aufgeräumt", colour mode "Ruhig", "Modulfarben: Aus": no tone – the page as today.
 
 ## 3. The panorama "Mein Tag" (the overview's head)
 
@@ -30,7 +30,7 @@ In "Ausführlich" the head stands on a wide picture of the whole landscape under
 - It shows a module's things only when that module is on and its picture is not switched off; a spot without data is the plain landscape. It needs no card of that module on the page.
 - It is not a control: no part of it is a link or a button except the chips that stand on it. `aria-hidden`; greeting and date are ordinary text over it.
 - The weather card stays as it is; the panorama repeats no temperature.
-- Home view "Ruhig": no panorama (the head as today, with the 28 px porthole line). "Bilder: Aus" / "Dezent": no panorama.
+- Home view "Ruhig": no panorama (the head as today, with the 28 px porthole line). "Bilder: Aufgeräumt" / "Dezent": no panorama.
 
 ## 4. Loud and quiet: the rule
 

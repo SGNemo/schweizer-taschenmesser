@@ -26,7 +26,7 @@ Not in force. The last package moves this text into [MODULE-IDENTITY](../MODULE-
 
 **Loudness.** Overview: one panorama in the head; at most 6 scene cards, the weather card included and always one of them (cockpit 2); the rest show their sign or mark. The home view "Ruhig" shows no panorama, no tone and no scene.
 
-**Off switches.** "Bilder: Aus · Dezent · Verspielt" (device), "Bild zeigen" per module (also takes the module's things out of the panorama); colour mode "Ruhig" and "Modulfarben: Aus" turn pictures grey and the tone off; reduced motion removes the celebration.
+**Off switches.** "Bilder: Aufgeräumt · Dezent · Verspielt" (device), "Bild zeigen" per module (also takes the module's things out of the panorama); colour mode "Ruhig" and "Modulfarben: Aus" turn pictures grey and the tone off; reduced motion removes the celebration.
 
 **Motion.** Nothing moves by itself. The user's own act is celebrated once: the one new thing arrives in under 0.7 s (the bloom opens, the boat sails in, the flag rises), transform and opacity only, never by time alone, never on load; off with reduced motion.
 
@@ -40,5 +40,5 @@ Not in force. The last package moves this text into [MODULE-IDENTITY](../MODULE-
 5. `…Vars()` with table tests; no string in the spot's vars.
 6. Contrast of signs ≥ 3:1 on every tone; text never on a scene.
 7. Count elements per state; measure first paint.
-8. "Bilder: Aus" shows the card as before; grey in "Ruhig"; nothing moves with reduced motion.
+8. "Bilder: Aufgeräumt" shows the card as before; grey in "Ruhig"; nothing moves with reduced motion.
 9. FOCUS checklist ([FOCUS-GUIDELINES](../FOCUS-GUIDELINES.md)): what could go instead? (the grey mark goes.)

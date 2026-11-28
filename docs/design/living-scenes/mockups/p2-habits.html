@@ -28,6 +28,10 @@ var SK = [['Tag', C.sky('day')], ['Goldene Stunde', C.sky('day', { phase: 'golde
 o += '<h2>Gleiche Daten, anderer Himmel</h2><p class="intro">Die 4 Ziele der Beispieldaten unter dem Himmel der Wetterkarte; der Tageston dieses Himmels steht hinter der Karte (Seitenfläche), die Karte bleibt weiß.</p><div class="cells">' +
   SK.map(function (k) { return cell(k[0] + ' · breit', '<div class="ground" data-sky="' + C.toneOf(k[1]) + '">' + C.habits({ bilder: 'verspielt', sky: k[1] }, { form: 'wide' }) + '</div>', 'w780'); }).join('') + '</div><div class="cells" style="margin-top:24px">' +
   SK.map(function (k) { return cell(k[0] + ' · Streifen', '<div class="ground" data-sky="' + C.toneOf(k[1]) + '">' + C.habits({ bilder: 'verspielt', sky: k[1] }, { form: 'strip', size: 's' }) + '</div>', 'w380'); }).join('') + '</div>';
+/* "Beim Abhaken": the one new thing arrives – here „Dehnen“ is ticked: bud → half open → open (three stills, drawn from the data) */
+function tick(state, pct) { var gs = C.SEED_GOALS.map(function (x) { return Object.assign({}, x); }); gs[2].state = state; gs[2].pct = pct; gs[2].detail = state === 'done' ? 'Geschafft' : ''; return C.habits(V, { goals: gs, form: 'strip', size: 's' }); }
+o += '<h2>Beim Abhaken</h2><p class="intro">Eine kleine Feier beim Abhaken, nichts von selbst: „Dehnen“ wird abgehakt, seine Blüte öffnet sich (dritte Pflanze).</p><div class="cells">' +
+  cell('0 ms', tick('open', 0), 'w380') + cell('etwa 300 ms', tick('part', 0), 'w380') + cell('etwa 700 ms', tick('done', 100), 'w380') + '</div><p class="caption" style="margin-top:8px">unter 0,7 s, nur Transform und Deckkraft, aus bei weniger Bewegung</p>';
 o += '<h2>Ausweichen</h2><p class="intro">„Bilder: Aus“ = die Karte von heute (Ton 0, graues Zeichen). „Bilder: Ruhig“ = Ton + Zeichen (Ring k von n) statt Bild. Farbmodus „Ruhig“: Bild in Graustufen, Ton 0. Weniger Bewegung: identisch, es bewegt sich nichts.</p><div class="cells">' +
   cell('Bilder: Aus', '<div class="tone0 ground">' + C.habits({ bilder: 'aus', sky: V.sky }) + '</div>', 'w780') +
   cell('Bilder: Ruhig', C.habits({ bilder: 'ruhig', sky: V.sky }), 'w780') +

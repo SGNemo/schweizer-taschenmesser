@@ -2,23 +2,31 @@
 
 To be taken verbatim. Keys are proposals; German lives in `web/src/strings.ts`, English in `web/src/i18n/locales/en/`. Pictures are `aria-hidden`: every datum a picture shows is text in the card, so there are no long text alternatives – only the lines below.
 
-## 1. Settings (package 1)
+## 1. The setting "Bilder" – settings and setup (package 0)
+
+Asked for by the maintainer on 2026-11-28: one switch that turns every picture off, a tidy mode, easy to find and shown in the setup. The off value is called **"Aufgeräumt"** (his word), not "Aus".
 
 | Key | de | en |
 | --- | --- | --- |
 | `settings.pictures.title` | Bilder | Pictures |
-| `settings.pictures.hint` | Karten und Module zeigen ihren Stand auch als Bild: ein Garten für Gewohnheiten, der Himmel je Ort. Texte und Zahlen bleiben immer da. | Cards and modules also show their state as a picture: a garden for habits, the sky for each place. Texts and numbers always stay. |
-| `settings.pictures.off` | Aus | Off |
-| `settings.pictures.off.hint` | Übersicht und Karten wie bisher, ohne Bilder und Himmel. | Overview and cards as before, without pictures or sky. |
-| `settings.pictures.calm` | Dezent | Subtle |
-| `settings.pictures.calm.hint` | Der Himmel der Tageszeit hinter den Karten und kleine Zeichen. Keine Szenen. | The time of day's sky behind the cards and small signs. No scenes. |
+| `settings.pictures.hint` | Nemo kann den Stand deiner Module auch als Bild zeigen – oder ganz ohne Bilder bleiben. Texte und Zahlen sind immer da. | Nemo can also show the state of your modules as a picture – or stay without pictures altogether. Texts and numbers are always there. |
+| `settings.pictures.tidy` | Aufgeräumt | Tidy |
+| `settings.pictures.tidy.hint` | Keine Bilder, keine Szenen, kein Farbhimmel. Nur Text, Zahlen und schlichte Karten. | No pictures, no scenes, no coloured sky. Just text, numbers and plain cards. |
+| `settings.pictures.subtle` | Dezent | Subtle |
+| `settings.pictures.subtle.hint` | Der Himmel der Tageszeit hinter den Karten und kleine Zeichen. Keine Szenen. | The time of day's sky behind the cards and small signs. No scenes. |
 | `settings.pictures.playful` | Verspielt | Playful |
-| `settings.pictures.playful.hint` | Dazu das große Bild „Mein Tag“ und Szenen wie der Garten – höchstens sechs auf der Übersicht. | Plus the big picture "My day" and scenes like the garden – six at most on the overview. |
+| `settings.pictures.playful.hint` | Dazu das große Bild „Mein Tag“ und Szenen wie Garten, See und Weg – höchstens sechs auf der Übersicht. | Plus the big picture "My day" and scenes like the garden, the lake and the way – six at most on the overview. |
 | `settings.pictures.module` | Bild zeigen | Show picture |
-| `settings.pictures.module.hint` | Zeigt das Bild dieses Moduls auf seiner Karte und Seite. | Shows this module's picture on its card and page. |
-| `settings.focus.picturesLink` | Bilder und Farbton einstellen | Set pictures and tone |
+| `settings.pictures.module.hint` | Zeigt das Bild dieses Moduls auf seiner Karte, seiner Seite und im großen Bild. | Shows this module's picture on its card, its page and in the big picture. |
+| `settings.pictures.weatherNote` | „Aufgeräumt“ ist an: Das Wetter zeigt nur den schlichten Himmel. | "Tidy" is on: the weather shows the plain sky only. |
+| `settings.focus.picturesLink` | Bilder ein- oder ausschalten | Turn pictures on or off |
+| `setup.steps.look.title` | Aussehen | Look |
+| `setup.steps.look.description` | Mit Bildern oder aufgeräumt? Du kannst das jederzeit unter Einstellungen → Darstellung ändern. | With pictures or tidy? You can change this any time under Settings → Appearance. |
+| `palette.pictures(next)` | Bilder: {next} | Pictures: {next} |
 
-The middle value is **"Dezent"**, not "Ruhig": the app already has "Ruhig" twice (home view, colour mode); a third one would name three different things alike. The brief's wording "aus · ruhig · verspielt" stays as the idea.
+Search words for the settings search: Bilder, Grafik, Grafiken, Szenen, aufgeräumt, schlicht, verspielt, Panorama, Himmel · pictures, graphics, scenes, tidy, plain, playful.
+
+The middle value is "Dezent", not "Ruhig": the app already has "Ruhig" twice (home view, colour mode).
 
 ## 2. Cards
 

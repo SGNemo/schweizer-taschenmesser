@@ -24,10 +24,17 @@ STATES.forEach(function (s) { o += '<div class="cells" style="margin-top:20px">'
 var SK = [['Tag', DAY], ['Goldene Stunde', C.sky('golden')], ['Dämmerung', C.sky('dusk')], ['Nacht', C.sky('night')], ['Regen', C.sky('rain')]];
 o += '<h2>Gleiche Daten, anderer Himmel</h2><p class="intro">Die Beispieldaten; der Tageston dieses Himmels steht hinter der Karte.</p><div class="cells">' + SK.map(function (k) { return cell(k[0] + ' · breit', card(k[1], { way: C.SEED_WAY }, 'wide'), 'w780'); }).join('') +
   '</div><div class="cells" style="margin-top:24px">' + SK.map(function (k) { return cell(k[0] + ' · Streifen', card(k[1], { way: C.SEED_WAY }, 'strip'), 'w380'); }).join('') + '</div>';
+/* "Beim Abhaken": the second thing is done – its flag rises on its post; and the last one – the fire lights up */
+function way2(done, all) { return { stations: st([0.05, 0.22, 0.4, 0.58, 0.76], done), now: all ? 0.92 : 0.3, allDone: !!all }; }
+function tick(kind, t, data, state) { return '<div data-still="' + kind + ':' + t + ':1">' + card(DAY, { way: data, state: state }, 'strip') + '</div>'; }
+o += '<h2>Beim Abhaken</h2><p class="intro">Eine kleine Feier beim Abhaken, nichts von selbst. Oben: die zweite Sache wird geschafft, ihre Fahne steigt am Pfosten. Unten: die letzte Sache ist geschafft, das Feuer geht an.</p><div class="cells">' +
+  cell('Fahne · 0 ms', card(DAY, { way: way2(1) }, 'strip'), 'w380') + cell('Fahne · etwa 300 ms', tick('flag', 0.5, way2(2)), 'w380') + cell('Fahne · etwa 700 ms', tick('flag', 1, way2(2)), 'w380') + '</div><div class="cells" style="margin-top:20px">' +
+  cell('Feuer · 0 ms', card(DAY, { way: Object.assign(way2(5), { allDone: false, now: 0.92 }), state: 'fertig' }, 'strip'), 'w380') + cell('Feuer · etwa 300 ms', tick('fire', 0.5, way2(5, 1), 'fertig'), 'w380') + cell('Feuer · etwa 700 ms', tick('fire', 1, way2(5, 1), 'fertig'), 'w380') + '</div><p class="caption" style="margin-top:8px">unter 0,7 s, nur Transform und Deckkraft, aus bei weniger Bewegung</p>';
 o += '<h2>Ausweichen</h2><p class="intro">„Bilder: Aus“ = die Karte von heute (graues Zeichen, kein Ton). Farbmodus „Ruhig“: Bild in Graustufen, kein Ton. Weniger Bewegung: identisch, es bewegt sich nichts.</p><div class="cells">' +
   cell('Bilder: Aus', '<div class="tone0 ground">' + C.todayCard({ bilder: 'aus', sky: DAY }) + '</div>', 'w780') +
   cell('Farbmodus „Ruhig“', '<div class="tone0 calm ground">' + C.todayCard({ bilder: 'verspielt', sky: DAY }) + '</div>', 'w780') +
   cell('Weniger Bewegung', card(DAY, { way: C.SEED_WAY }, 'wide'), 'w780', 'identisch: nichts bewegt sich') + '</div>';
 document.getElementById('gal').innerHTML = o;
 Cards.paint();
+Cards.stills();
 </script></body></html>
