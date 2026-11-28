@@ -35,6 +35,7 @@ Shown          = Heute and Diese Woche never below 0,00 €; Noch frei may show 
 | A charge counts once | a subscription charge or open invoice is not deducted when a booking already stands for it: an own link (`sourceRef`), or same amount, date within three days, and the name contained in the payee (subscription) or the invoice's reference in the purpose. One predicate, used for "Geht sicher ab" and for "planned item" |
 | Planned item | an occurrence of a repeating booking (`repeatOf`), a booking with `sourceRef` to an invoice or subscription, or a booking the predicate above matches |
 | Main income | among the repeating incomes on an account that counts that repeat monthly or more often: the largest amount per month (weekly × 52 ÷ 12). Ties: the earlier next date. Yearly and quarterly incomes never set the horizon |
+| Its name | the texts say "Gehalt"; shown is the main income's category name ("Rente"), without one "Einkommen" ([COPY](COPY.md) head) |
 | Arrived | an occurrence is settled by "Ist da" or by an import join ([CONCEPT-INTAKE §2](CONCEPT-INTAKE.md)), also when it came early. **Repeating incomes no longer book themselves** (finance's repeat service skips kind income); repeating expenses do as today |
 | Zurückgelegt | from the contribution `reserves` (§7): per goal, its balance if `goal.accountId` names an account that counts; no account or a deleted one: nothing |
 | Week | Monday to Sunday (the app's week start setting if one exists) |

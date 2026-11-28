@@ -203,5 +203,6 @@
       '<p class="meta">Das Gehalt am 1. Dez. zählt erst, wenn es da ist.</p></div></div>';
   }
 
-  window.M = { cardA: cardA, cardB: cardB, neighbour: neighbour, balance: balance, check: check, wait: wait, saveAsk: saveAsk, saveGoals: saveGoals, saveLeft: saveLeft, saveEmpty: saveEmpty, formula: formula, intakeSuggest: intakeSuggest, intakeImport: intakeImport };
+  // phase-3 pages (cards3.js) build on the same pieces
+  window.M = { _: { I: I, DOTS: DOTS, eur: eur, btn: btn, head: head, mask: mask, bar: bar, money: money, capture: capture, done: done, quietRows: quietRows, PHONE: PHONE }, cardA: cardA, cardB: cardB, neighbour: neighbour, balance: balance, check: check, wait: wait, saveAsk: saveAsk, saveGoals: saveGoals, saveLeft: saveLeft, saveEmpty: saveEmpty, formula: formula, intakeSuggest: intakeSuggest, intakeImport: intakeImport };
 })();
