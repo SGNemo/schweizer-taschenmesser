@@ -158,7 +158,8 @@ Binding words for [CONCEPT](CONCEPT.md) and [CONCEPT-INTAKE](CONCEPT-INTAKE.md);
 | `budgets.deposit.transfer(from, to)` | Auch als Umbuchung buchen ({from} → {to}) | Also record as a transfer ({from} → {to}) | tick, on by default |
 | `budgets.deposit.save` | Dazulegen | Put in | (new) dialog button |
 | `budgets.deposit.toast(amount, goal)` | {amount} zu {goal} gelegt | {amount} put into {goal} | (new) toast, + "Rückgängig" |
-| `budgets.propose.ask(amount, goal)` | Gehalt ist da. {amount} für {goal} zurücklegen? | Salary's in. Set aside {amount} for {goal}? | proposal, "Jetzt wichtig" and card line |
+| `budgets.propose.ask(amount, goal)` | Gehalt ist da. {amount} für {goal} zurücklegen? | Salary's in. Set aside {amount} for {goal}? | proposal, the line on the card "Geld" |
+| `budgets.propose.attention(goal)` | Gehalt ist da. Etwas für {goal} zurücklegen? | Salary's in. Set something aside for {goal}? | (new) item in "Jetzt wichtig", no amount, leads to the card |
 | `budgets.propose.askHidden(goal)` | Gehalt ist da. Etwas für {goal} zurücklegen? | Salary's in. Set something aside for {goal}? | (new) values hidden |
 | `budgets.propose.yes` | Zurücklegen | Set aside | answer |
 | `budgets.propose.other` | Anderer Betrag | Different amount | answer, opens the deposit |
@@ -243,6 +244,8 @@ Binding words for [CONCEPT](CONCEPT.md) and [CONCEPT-INTAKE](CONCEPT-INTAKE.md);
 | `finance.notes.off` | Ausgeschaltet. Wartende Vorschläge sind gelöscht, der Zugriff ist zurückgegeben. | Off. Waiting suggestions are deleted and the access is handed back. | (new) |
 | `finance.notes.appOff(app)` | {app} abgewählt. Seine wartenden Vorschläge sind gelöscht. | {app} removed. Its waiting suggestions are deleted. | (new) |
 
+Added after the hand-offs (all new): `finance.notes.offGrant` – "Nemo liest keine Benachrichtigungen mehr. Den Zugriff selbst nimmst du in den Android-Einstellungen zurück." / "Nemo no longer reads notifications. You take the access itself back in Android's settings." · `finance.notes.openAndroid` – "Android-Einstellungen öffnen" / "Open Android settings" · `finance.import.folderExisting` (§7) – "Dateien, die schon im Ordner liegen, lese ich nicht von selbst ein." / "Files already in the folder are not read by themselves." · `finance.page.outlookBlock` (§9) – "Ausblick" / "Outlook" (the folded 30/90-day curve; existing word) · `finance.free.sheet.stale(account, date)` (§2) – "Stand: {account} · letzte Buchung am {date}" / "As of: {account} · last transaction on {date}".
+
 ## 9. Finance page
 
 | Key (suggested) | Deutsch | English | Where / note |
@@ -254,6 +257,8 @@ Binding words for [CONCEPT](CONCEPT.md) and [CONCEPT-INTAKE](CONCEPT-INTAKE.md);
 | `finance.page.comingRow(date, name, amount)` | {date} · {name} · {amount} | {date} · {name} · {amount} | row; source word from `forecast.sources` (Wiederkehrend · Abo · Rechnung) |
 | `finance.page.comingOverdue(name, date)` | {name} · Frist war am {date} | {name} · deadline was {date} | (new) passed invoice, counted today |
 | `finance.page.comingEmpty(date)` | Bis zum {date} ist nichts Geplantes eingetragen. | Nothing planned is entered until {date}. | (new) empty, after `forecast.nothing` |
+| `finance.page.comingSum(amount)` | Zusammen {amount} | Together {amount} | (new) sum line under the rows |
+| `finance.page.comingAll(n)` | Alle {n} anzeigen | Show all {n} | (new) after six rows |
 | `finance.page.notCounted` | zählt nicht mit | not counted | quiet mark on an account row |
 | `finance.page.counts` | Zählt zum Ausgeben | Counts as spending money | switch in the account editor and the sheet |
 | `finance.page.countsHint` | Der Stand dieses Kontos fließt in „Noch frei“ ein. Sparkonten sind anfangs aus. | This account's balance goes into "Left to spend". Savings accounts start off. | (new) |

@@ -47,7 +47,7 @@
   }
   var LINE = 'Gehalt kommt am 1. Dez. · ' + eur('692,02') + ' für 19 Tage';
   var CARD = {
-    leer: function () { return _.leer || window.M.cardA('leer'); },
+    leer: function () { return window.M.cardA('leer'); },
     wenig: function () { return card({ fig: '36,42', line: eur('692,02') + ' für 19 Tage', rows: '' }); },
     viel: function () {
       var b = [brow('Freizeit', budgetNoch('23,50') + ' · <span class="warnText">fast aufgebraucht</span>', 80, 'warn'),
@@ -91,8 +91,8 @@
       '<div class="dfoot">' + btn('Ausgeben und buchen', 'primary full') + (o.list === false ? '' : btn('Auf die Bedenkzeit-Liste', 'secondary full')) + btn('Schließen', 'ghost full') + '</div></div></div>';
   }
   var CHECK = {
-    traegt: { amount: '120,00', what: 'Winterstiefel', verdict: 'Mehr als heute frei ist. Bis zum 30. Nov. bleiben danach <span class="num">572,02 €</span>.',
-      rows: [['Heute frei danach', '0,00 €'], ['Diese Woche frei danach', '25,68 €'], ['Bis 30. Nov. frei danach', '572,02 €']] },
+    traegt: { amount: '200,00', what: 'Winterstiefel', verdict: 'Mehr als heute frei ist. Bis zum 30. Nov. bleiben danach <span class="num">492,02 €</span>.',
+      rows: [['Heute frei danach', '0,00 €'], ['Diese Woche frei danach', '0,00 €'], ['Bis 30. Nov. frei danach', '492,02 €']] },
     wartet: { amount: '12,90', what: '', verdict: 'Das Gehalt ist noch nicht gebucht – gerechnet ist mit dem, was da ist.', rows: [['Danach noch da', '7,10 €']] },
     aus: { amount: '12,90', what: '', chip: 'Lebensmittel', verdict: 'Geht.', hide: true,
       rows: [['Heute frei danach'], ['Diese Woche frei danach'], ['Bis 30. Nov. frei danach'], ['Budget Lebensmittel danach']] },
@@ -102,8 +102,8 @@
   function toast() {
     var neighbours = window.innerWidth >= 900 ? window.M.neighbour('Heute', 'calendar') + window.M.neighbour('Wetter', 'cloudSun') : '';
     return '<div class="toastStage"><div class="slice">' + window.M.cardA('normal') + neighbours + '</div>' +
-      '<div class="toast" role="status"><span class="toastText">Auf der Bedenkzeit-Liste bis Do., 19. Nov.</span>' +
-      '<button type="button" class="toastAction">Ansehen</button><button type="button" class="toastAction">Rückgängig</button></div></div>';
+      '<div class="toast" role="status"><span class="toastText">Auf der Bedenkzeit-Liste bis <span class="num">Do., 19. Nov.</span></span>' +
+      '<span class="toastActs"><button type="button" class="toastAction">Ansehen</button><button type="button" class="toastAction">Rückgängig</button></span></div></div>';
   }
 
   /* ---- Sparen. o: { name, cur, target, used, plan, where, hide, ask, hist, reached } ---- */
@@ -152,7 +152,7 @@
   }
   function bookings(withTop) {
     var row = function (t, meta, a) { return '<div class="brow">' + I('receipt', 20) + '<div class="main"><span class="ttl">' + t + '</span><span class="meta">' + meta + '</span></div><span class="a num">' + a + '</span></div>'; };
-    return (withTop || '') + '<div class="toolRow"><label class="control">' + icon('search', 20) + '<input placeholder="Buchungen durchsuchen"></label>' + btn(icon('upload', 20) + 'Datei einlesen', 'ghost quiet') + '</div>' +
+    return (withTop || '') + '<div class="toolRow"><label class="control">' + icon('search', 20) + '<input placeholder="Buchungen durchsuchen"></label>' + btn(icon('upload', 20) + 'Datei einlesen', 'ghost muteText') + '</div>' +
       '<div><div class="ghead">Heute</div><div class="surface">' + row('Bäckerei Beispiel', 'Lebensmittel · Girokonto', '−12,90 €') + row('Buchladen Seitenweise', 'Freizeit · Girokonto', '−16,99 €') + '</div></div>' +
       '<div><div class="ghead">Mi., 11. Nov.</div><div class="surface">' + row('Stadtwerke Musterstadt', 'Wohnen · Girokonto', '−86,40 €') + '</div></div>';
   }
@@ -258,7 +258,7 @@
       return frame('buchungen', window.M.intakeSuggest() + window.M.intakeImport() + bookings());
     if (o.tab === 'konten') {
       var acc = function (t, kind, v, off) {
-        return '<div class="brow">' + I('wallet', 20) + '<div class="main"><span class="ttl">' + t + (off ? '<span class="notCount">zählt nicht mit</span>' : '') + '</span><span class="meta">' + kind + '</span></div><span class="a num">' + v + ' €</span>' +
+        return '<div class="brow">' + I('wallet', 20) + '<div class="main"><span class="ttl">' + t + '</span><span class="meta">' + kind + (off ? '<span class="notCount">zählt nicht mit</span>' : '') + '</span></div><span class="a num">' + v + ' €</span>' +
           '<button type="button" class="btn ghost icon" aria-label="Mehr">' + I('more', 20) + '</button></div>';
       };
       return frame('konten', '<div class="surface">' + acc('Girokonto', 'Girokonto', '1.034,30') + acc('Bargeld', 'Bargeld', '35,00') + acc('Sparkonto', 'Sparkonto', '2.750,00', true) + '</div>');

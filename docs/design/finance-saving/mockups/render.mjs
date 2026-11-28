@@ -15,7 +15,9 @@ const { chromium } = createRequire(path.join(here, '../../../../web/package.json
 const out = path.join(here, '../../../../web/.screens/finance-saving');
 mkdirSync(out, { recursive: true });
 const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
-const PAGES = { card: 'p2-card.html', check: 'p2-check.html', wait: 'p2-wait.html', save: 'p2-save.html', formula: 'p2-formula.html', intake: 'p2-intake.html' };
+const PAGES = { card: 'p2-card.html', check: 'p2-check.html', wait: 'p2-wait.html', save: 'p2-save.html', formula: 'p2-formula.html', intake: 'p2-intake.html',
+  'card-states': 'p3-card-states.html', 'check-states': 'p3-check-states.html', 'save-states': 'p3-save-states.html', 'import-states': 'p3-import-states.html',
+  'notes-states': 'p3-notes-states.html', 'finance-page': 'p3-finance-page.html' };
 const VIEWS = [[1920, 'light'], [1920, 'dark'], [412, 'light'], [412, 'dark']];
 
 const browser = await chromium.launch();
@@ -70,7 +72,7 @@ async function compose(name, rows) { // rows: [[label, png buffer], …][]
   writeFileSync(file, buf);
   console.log(path.relative(process.cwd(), file), Math.round(buf.length / 1024) + ' KB', data.w + '×' + data.h, 'scale ' + data.k.toFixed(2), 'q ' + data.q);
 }
-if (process.env.PR) {
+if (process.env.PR && (!only || only.some((n) => !n.includes('-')))) {
   mkdirSync(path.join(out, 'pr'), { recursive: true });
   const C = 'p2-card.html';
   const A = [['normal', 'normal'], ['erfasst', 'nach dem Erfassen'], ['ohneWort', 'erfasst ohne Wort'], ['aus', 'Werte ausgeblendet'], ['leer', 'leer'], ['alles', 'heute alles ausgegeben'], ['gehalt', 'Gehalt noch nicht gebucht']];
@@ -96,5 +98,44 @@ if (process.env.PR) {
     const s = await one(file, id);
     await compose(name, name === 'formula' ? [s.map((b, i) => [L[i], b])] : [[[L[0], s[0]], [L[1], s[1]]], [[L[2], s[2]], [L[3], s[3]]]]);
   }
+}
+/* ---- phase-3 sheets: every page at 1920 and 412, light and dark ---- */
+if (process.env.PR) {
+  mkdirSync(path.join(out, 'pr'), { recursive: true });
+  const L = { light: 'hell', dark: 'dunkel' };
+  const want = (n) => !only || only.includes(n);
+  // ids: [[id, label]]; per view: which ids, how many shots per row
+  async function sheet(name, file, ids, plan) {
+    if (!want(name)) return;
+    const rows = [];
+    for (const [w, sch, pick, per] of plan) {
+      const use = ids.filter(([id]) => pick === 'all' || pick.includes(id));
+      const bufs = await shots(file, w, sch, use.map(([id]) => id));
+      const cells = bufs.map((b, i) => [`${use[i][1]} · ${w} ${L[sch]}`, b]);
+      for (let k = 0; k < cells.length; k += per) rows.push(cells.slice(k, k + per));
+    }
+    await compose(name, rows);
+  }
+  const CS = [['C-leer', 'leer'], ['C-wenig', 'wenig'], ['C-viel', 'viel (l)'], ['C-ueber', 'über Budget'], ['C-null', 'unter null'], ['C-s', 'Größe s'],
+    ['C-vorschlag', 'mit Vorschlag'], ['C-zahlungen', 'mit Zahlungs-Vorschlägen'], ['C-fehler', 'Fehleingabe']];
+  await sheet('card-states', 'p3-card-states.html', CS, [[1920, 'light', ['C-viel'], 1], [1920, 'dark', ['C-viel'], 1], [412, 'light', 'all', 5], [412, 'dark', 'all', 5]]);
+  const CK = [['traegt', 'Woche trägt es nicht'], ['wartet', 'wartet'], ['aus', 'Werte ausgeblendet'], ['ohneListe', 'ohne Merkliste'], ['toast', 'Toast']];
+  const ck4 = ['traegt', 'wartet', 'aus', 'ohneListe'];
+  await sheet('check-states', 'p3-check-states.html', CK, [[1920, 'light', ck4, 4], [1920, 'light', ['toast'], 1], [412, 'light', 'all', 5], [412, 'dark', 'all', 5]]);
+  const SV = [['ask', 'Wo liegt das Geld?'], ['deposit', 'Etwas dazulegen'], ['taken', 'nach Entnahme'], ['reached', 'erreicht'], ['many', 'viele Ziele'], ['hidden', 'ausgeblendet']];
+  await sheet('save-states', 'p3-save-states.html', SV, [[1920, 'light', ['ask', 'taken', 'reached'], 3], [1920, 'light', ['deposit', 'hidden'], 2], [1920, 'light', ['many'], 1], [1920, 'dark', ['many'], 1],
+    [412, 'light', ['ask', 'deposit', 'taken', 'reached', 'hidden'], 5], [412, 'dark', ['ask', 'deposit', 'taken', 'reached', 'hidden'], 5]]);
+  const IM = [['konto', 'Auf welches Konto?'], ['normal', 'erkannt'], ['gehalt', 'Gehalt gefunden'], ['fremd', 'unbekannt'], ['doppelt', 'schon eingelesen'], ['fertig', 'übernommen'],
+    ['preview', 'Ansehen'], ['drop', 'Datei ablegen'], ['folder', 'Ordner']];
+  const im1 = ['normal', 'gehalt', 'fremd', 'doppelt', 'fertig', 'folder'], imP = ['konto', 'normal', 'gehalt', 'fremd', 'doppelt', 'fertig', 'preview', 'folder'];
+  await sheet('import-states', 'p3-import-states.html', IM, [[1920, 'light', ['konto', 'preview'], 2], [1920, 'light', im1, 3], [1920, 'light', ['drop'], 1], [1920, 'dark', ['drop'], 1],
+    [412, 'light', imP, 4], [412, 'dark', imP, 4]]);
+  const NO = [['step1', '1'], ['step2', '2'], ['step3', '3'], ['step4', '4'], ['suggest', 'Vorschläge'], ['hidden', 'ausgeblendet'], ['rows', 'Einstellung']];
+  await sheet('notes-states', 'p3-notes-states.html', NO, [[1920, 'light', ['step1', 'step2', 'step3', 'step4'], 4], [1920, 'light', ['suggest', 'rows'], 2],
+    [412, 'light', 'all', 7], [412, 'dark', 'all', 7]]);
+  const FP = [['normal', 'Monat · normal'], ['leer', 'Monat · leer'], ['wenig', 'Monat · wenig'], ['viel', 'Monat · viel'], ['ueber', 'Monat · über Budget'],
+    ['buchungen', 'Buchungen'], ['konten', 'Konten'], ['editor', 'Konto bearbeiten']];
+  await sheet('finance-page', 'p3-finance-page.html', FP, [[1920, 'light', ['normal'], 1], [1920, 'dark', ['normal'], 1], [1920, 'light', ['buchungen', 'konten'], 2]]);
+  await sheet('finance-page-412', 'p3-finance-page.html', FP, [[412, 'light', 'all', 8], [412, 'dark', 'all', 8]]);
 }
 await browser.close();

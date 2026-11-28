@@ -1,0 +1,10 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Geht das? – Zustände</title><link rel="stylesheet" href="mock.css"><script src="icons.js"></script><script src="cards.js"></script><script src="cards3.js"></script></head>
+<body><div class="gal" id="gal"></div>
+<script>
+/* "Geht das?" in the remaining states (dialog on the desktop, sheet on the phone) and the toast after "Auf die Bedenkzeit-Liste". */
+var V = [['traegt', '4 · die Woche trägt es nicht (120,00 €)'], ['wartet', '5 · Gehalt wartet'], ['aus', '6 · Werte ausgeblendet'], ['ohneListe', '7 · ohne Merkliste']];
+document.getElementById('gal').innerHTML = '<h1>Geht das? – weitere Zustände</h1><div class="row4">' +
+  V.map(function (v) { return '<section class="state"><p class="lbl">' + v[1] + '</p><div data-shot="' + v[0] + '">' + P3.check(v[0]) + '</div></section>'; }).join('') + '</div>' +
+  '<section class="state"><p class="lbl">8 · nach „Auf die Bedenkzeit-Liste“</p><div class="shot" data-shot="toast">' + P3.toast() + '</div></section>';
+</script></body></html>

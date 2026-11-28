@@ -53,7 +53,7 @@ Shown          = Heute and Diese Woche never below 0,00 €; Noch frei may show 
 | no account | no account that counts | empty state, one action "Konto anlegen" |
 | values hidden | "Werte ausblenden" | every amount, bar width and budget word masked (§8) |
 
-"Ist da" books the occurrence with today's date and the planned amount (editable in the toast: "Gehalt gebucht · 2.400,00 € · Ändern · Rückgängig"). "Kommt noch" folds the two buttons away for three days; the sentence stays.
+"Ist da" books the occurrence (id from its due date, booking date today; the series' next date follows the due date, not the booking's) with the planned amount (editable in the toast: "Gehalt gebucht · 2.400,00 € · Ändern · Rückgängig"). "Kommt noch" folds the two buttons away for three days; the sentence stays.
 
 ### 1.4 Table test (package 1 writes it from this table and the three examples of PROPOSAL §1)
 
@@ -65,7 +65,7 @@ Widget `finance:free`, sizes s/m/l, default m; replaces `finance:month` (kept as
 
 | Part | Behaviour |
 | --- | --- |
-| Head | plate, "Geld" (links to the finance page), eye button "Werte ausblenden" / "Werte einblenden" (the existing device setting) |
+| Head | plate, "Geld" (links to the finance page), eye button "Werte ausblenden" / "Werte einblenden" (the existing device setting) in a new optional head-action slot of the widget frame |
 | Figure block | label "Noch frei", switch `Heute · Woche · bis 30. Nov.` (choice kept per device), big figure, one line (§1.3), link "So entsteht die Zahl" |
 | Capture row | one field + "Erfassen" + "Geht das?" (§3, §4) |
 | Rows | at most two budgets (those with the least left in per cent, then by name) and one goal (nearest to its target); each a thin bar and "noch 201,80 €" / "790 von 1.200 €"; a row links to its item in Budgets. Size s: no rows; size l: up to four budgets and two goals |
@@ -90,7 +90,7 @@ Two grips (type, send). No confirmation dialog, no account or category question.
 
 ## 4. "Geht das?"
 
-A sheet (phone) / dialog ≤ 480 px (desktop), opened from the card, the finance page, the command palette ("Geht das?"), and a Merkliste row; a link `/finance?check=<cents>&title=<text>` opens it prefilled.
+A sheet (phone) / dialog ≤ 480 px (desktop), opened from the card, the finance page, the command palette (a quick-add link of finance), and a Merkliste row; the smallest dialog size on the desktop; a link `/finance?check=<cents>&title=<text>` opens it prefilled.
 
 | Part | Behaviour |
 | --- | --- |
@@ -109,10 +109,10 @@ A Merkliste item of the kind "Kaufen" gets `priceCents?` and `thinkUntil?`.
 
 | Part | Behaviour |
 | --- | --- |
-| From "Geht das?" | event `bookmark.requested` with title, price and date (the link becomes optional); toast "Auf der Bedenkzeit-Liste bis Do., 19. Nov. · Ansehen · Rückgängig". Default a week; the last choice is kept |
+| From "Geht das?" | event `bookmark.requested` with title, price and date (the link becomes optional); toast "Auf der Bedenkzeit-Liste bis Do., 19. Nov. · Ansehen · Rückgängig" (shown by the Merkliste, which created the item). Default a week; the last length chosen is kept per device |
 | In the Merkliste | group "Bedenkzeit" above the others; row "Kopfhörer · 60,00 € · Bedenkzeit bis Do., 19. Nov."; the add form gets "Preis (optional)" and "Bedenkzeit" (1 Tag · 1 Woche · 1 Monat · keine) in its advanced fields |
-| Time over | the row opens: "Noch wichtig?" – "Geht das?" (the link of §4) · "Doch nicht" (marks it done as "nicht gekauft", with undo) · "Länger überlegen" (another week). Nothing happens by itself; no reminder unless the quiet one is switched on |
-| Line | under the group, only after a "Doch nicht" of the last 30 days: "Zuletzt nicht gekauft: Regenjacke · 89,00 € behalten" + "In ein Sparziel legen" (opens the deposit in Budgets with the amount; hidden when Budgets is off). Never a total, never a count |
+| Time over | the row opens: "Noch wichtig?" – "Geht das?" (the link of §4) · "Doch nicht" (marks it done as "nicht gekauft", with undo) · "Länger überlegen" (a week from today). Nothing happens by itself; no reminder unless the quiet one is switched on |
+| Line | under the group, only after a "Doch nicht" of the last 30 days: "Zuletzt nicht gekauft: Regenjacke · 89,00 € behalten" + "In ein Sparziel legen" (opens the deposit in Budgets with the amount, the goal nearest to its target preselected; hidden when Budgets is off). Never a total, never a count |
 | Hidden values | price and amount masked |
 
 ## 6. Saving
@@ -121,22 +121,22 @@ Goals, deposits and the monthly rate stay in Budgets.
 
 | Part | Behaviour |
 | --- | --- |
-| Where the money lies | a goal gets `accountId?`: "Liegt auf: ‹account›". On an account that counts the goal's balance is "Zurückgelegt"; on another it is out of the number already. A goal from before asks once on its card: "Wo liegt das Geld?" and reserves nothing until answered |
-| Deposit | "Etwas dazulegen": amount, date. If the goal's account differs from the main spending account, a ticked line "Auch als Umbuchung buchen (Girokonto → Sparkonto)" books the transfer in finance (event, as invoices do) |
-| Proposal | once per arrived main income, for the goal with a monthly rate nearest to its target (several: one after the other, never a list): "Gehalt ist da. 150,00 € für Urlaub zurücklegen?" – "Zurücklegen" · "Anderer Betrag" · "Diesen Monat nicht". Stands in "Jetzt wichtig" and as one line on the card; gone after any answer, never asked again for that income |
-| The rest | off by default; when on: with the next arrived income, if the period before it ended above zero: "Vom letzten Gehalt sind 38,00 € übrig. In ein Ziel legen?" – one button per goal (two at most) · "Lassen" |
+| Where the money lies | a goal gets `accountId?`: "Liegt auf: ‹account›". On an account that counts the goal's balance is "Zurückgelegt"; on another it is out of the number already. A goal from before asks once on its card: "Wo liegt das Geld?" (the accounts, or "Woanders" – money outside Nemo, which reserves nothing) and reserves nothing until answered |
+| Deposit | "Etwas dazulegen": amount, date. If the goal's account differs from the main spending account, a ticked line "Auch als Umbuchung buchen (Girokonto → Sparkonto)" books the transfer in finance (event, as invoices do); undoing the deposit takes the transfer back |
+| Proposal | once per arrived main income, for the goal with a monthly rate nearest to its target (several: one after the other, never a list): "Gehalt ist da. 150,00 € für Urlaub zurücklegen?" – "Zurücklegen" · "Anderer Betrag" · "Diesen Monat nicht". Stands as one line with the three buttons on the card "Geld"; "Jetzt wichtig" carries a plain item without an amount ("Gehalt ist da. Etwas für Urlaub zurücklegen?") that leads there. Gone after any answer on every device (the answer syncs), never asked again for that income |
+| The rest | off by default; when on: with the next arrived income, if the period before it ended above zero: "Vom letzten Gehalt sind 38,00 € übrig. In ein Ziel legen?" – one button per goal (the two nearest to their target) · "Lassen" |
 | Progress | bar, "790 von 1.200 €", "150 € im Monat · im Februar erreicht" (rate ÷ rest), or "ohne festen Betrag". A withdrawal is "Aus dem Topf genommen"; the forecast simply moves. Reached: "Geschafft. 1.200 € für Urlaub." once, then the goal folds under "Erreicht" |
 | Empty | "Noch kein Sparziel. Ein Ziel reicht." + "Ziel anlegen" |
 
 ## 7. The finance page, reordered
 
-Tabs stay: Monat (or Jahr) · Buchungen · Verlauf · Konten.
+Tabs stay as they are (Monat or Jahr · Buchungen · Verlauf · Konten · Kategorien); the mockups draw the four that change.
 
 | Place | New |
 | --- | --- |
 | Head figure | "Noch frei" (today's value, the same switch as the card) instead of "Verfügbar" |
-| Tab "Monat", top | block "Noch frei": figure, line, the capture row, "Geht das?"; then "So entsteht die Zahl" as a folded block (the sheet's content, open by one tap, state kept) |
-| then | "Was noch kommt" – what "Geht sicher ab" counts, by date up to the horizon, each row linking to its invoice, subscription or repeating booking; replaces the sentence block "Ausblick" |
+| Tab "Monat", top | block "Noch frei": figure, line, the capture row, "Geht das?"; then "So entsteht die Zahl" as a folded block (the sheet's content, open by one tap, state kept). If the newest booking on a counting account is older than 14 days the sheet adds "Stand: Girokonto · letzte Buchung am 9. Nov." with "Kontostand anpassen" |
+| then | "Was noch kommt" – what "Geht sicher ab" counts, by date up to the horizon, each row linking to its invoice, subscription or repeating booking, a sum line "Zusammen"; more than six rows: the first six and "Alle 12 anzeigen"; none: one line "Bis zum 30. Nov. ist nichts Geplantes eingetragen."; replaces the sentence block "Ausblick"; the 30/90-day curve and its setting stay as a folded block "Ausblick" below |
 | then | budget rows and one goal (as on the card, all budgets), linking to Budgets |
 | below | unchanged: income / spending / result, the month's curve, "Wohin das Geld ging", the six months |
 | Tab "Buchungen" | on top, when there are any: "Vorschläge" (payment suggestions) and the import line ([CONCEPT-INTAKE](CONCEPT-INTAKE.md)); a quiet button "Datei einlesen" beside the search |
@@ -149,7 +149,7 @@ Tabs stay: Monat (or Jahr) · Buchungen · Verlauf · Konten.
 - **"Werte ausblenden"** masks every amount on the card, in both sheets, in the proposal, the Bedenkzeit rows and line, the suggestions and the import line; bars are drawn as empty tracks, "fast aufgebraucht" and "darüber" are not shown. A bar never tells more than the masked text beside it.
 - **Assistant:** no new `aiSchema` field, collection or computed name. `privacy.test.ts` and `exclusion.test.ts` unchanged; package 5 adds the suggestion store to the exclusions.
 - **Nothing leaves the device** that does not today; no new network destination; no credential.
-- **Switches** (Einstellungen → Finanzen, linked from "Fokus & Aufmerksamkeit"): "Geht das?" on the card (on) · line "Zuletzt nicht gekauft" (on) · Bedenkzeit reminder (off, a soft notification through `collectDue`) · proposal when the income is there (on) · the rest of the period (off). The existing settings `includeOpenInvoices` / `includeSubscriptions` go: the number always counts both (one formula); their stored values are ignored.
+- **Switches**, each in its own module's settings and linked from Einstellungen → Finanzen and "Fokus & Aufmerksamkeit": Finanzen – "Geht das?" on the card (on); Merkliste – line "Zuletzt nicht gekauft" (on), Bedenkzeit reminder (off, a soft notification through `collectDue`); Budgets – proposal when the income is there (on), the rest of the period (off). The existing settings `includeOpenInvoices` / `includeSubscriptions` go: the number always counts both (one formula); their stored values are ignored.
 
 ## 9. Data and contracts
 
@@ -161,8 +161,9 @@ Tabs stay: Monat (or Jahr) · Buchungen · Verlauf · Konten.
 | `goal.accountId?: string` | budgets | version bump, no-op migration |
 | item `priceCents?`, `thinkUntil?`, `letGoAt?` | bookmarks | version bump, no-op migration |
 | `bookmark.requested`: `url?`, `priceCents?`, `thinkUntil?` | core events | an item without a link is stored by title and kind "Kaufen" |
-| contributions `reserves` and `moneyRows` | `core/modules/types.ts` (hotspot) | Budgets provides both; providers may read finance's spending exports, never the free number |
-| `finance/public.ts`: `freeToSpend()`, `listCountingAccounts()` | finance | for Budgets |
-| event `transfer.requested` | core events | Budgets → finance for a deposit's transfer; idempotent by id |
+| contributions `reserves` and `moneyRows` (rows and `notices`: a text with up to three actions), a head-action slot for widgets | `core/modules/types.ts` (hotspot) | Budgets provides both; providers may read finance's spending exports, never the free number |
+| `finance/public.ts`: `freeToSpend()`, `listAccounts()`, `lastArrivedIncome()`, `periodRest()` | finance | for Budgets |
+| events `transfer.requested` (with `undo`), `invoice.settleRequested` | core events | Budgets → finance for a deposit's transfer, idempotent by the deposit id; finance → invoices to mark an imported payment paid without a second booking |
+| `goal.accountId` may be `'elsewhere'`; setting `answeredIncomeId` (synced) | budgets | |
 
 No Dexie collection or index changes in packages 1–4 and 6 (fields only). Money in cents; writes only through `createRepo`.

@@ -275,7 +275,7 @@ svg { flex: none; }
 @media (min-width: 900px) { .slice > .sizeL { grid-column: span 2; } }
 /* a disabled button (AE1): neutral surface, no accent, no opacity */
 .btn[disabled] { background: var(--surface-sunken); color: var(--text-3); border-color: transparent; cursor: not-allowed; }
-.btn.quiet { color: var(--text-muted); }
+.btn.muteText { color: var(--text-muted); }
 /* the small switch (head figure) */
 .seg.sm button { min-height: 28px; padding: 0 var(--space-3); font-size: var(--text-sm); }
 .seg.sm button::after { inset: -8px 0; }
@@ -296,6 +296,7 @@ svg { flex: none; }
 /* toast (ui/Misc .toast) */
 .toast { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--space-1); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4); border-radius: var(--radius-md); background: var(--text); color: var(--bg); box-shadow: var(--shadow-2); }
 .toast .toastText { flex: 1 1 14rem; padding: var(--space-2) 0; }
+.toast .toastActs { display: inline-flex; margin-left: auto; }
 .toastAction { background: none; border: 0; color: inherit; font-weight: 700; text-decoration: underline; min-height: var(--touch); padding: 0 var(--space-2); }
 .toastStage { position: relative; padding: 24px 24px 120px; background: var(--bg); }
 .toastStage > .toast { position: absolute; left: 50%; bottom: 32px; transform: translateX(-50%); width: min(calc(100% - 32px), 34rem); }
@@ -363,6 +364,7 @@ svg { flex: none; }
 @media (max-width: 899px) { .prow .d { width: 3.75rem; } .prow .check, .prow .mark { padding-left: calc(3.75rem + var(--space-3)); } }
 .ask2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); flex: 1 1 100%; padding-left: calc(4.5rem + var(--space-3)); font-size: var(--text-sm); }
 .ask2 > span { font-weight: 500; margin-right: var(--space-2); }
+@media (max-width: 899px) { .ask2 > span { flex: 1 1 100%; } }
 @media (max-width: 899px) { .ask2 { padding-left: calc(3.75rem + var(--space-3)); } }
 /* the drop state (desktop): the page dimmed, one dashed area */
 .dropWrap { position: relative; }
@@ -421,3 +423,6 @@ svg { flex: none; }
 .switchRow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: var(--touch); }
 .switchRow .text { display: flex; flex-direction: column; }
 .switchRow .desc { font-size: var(--text-meta); color: var(--text-3); }
+
+/* 1920: a shot of a content-column page is the column, not the whole window */
+@media (min-width: 900px) { .gal.narrow .shot { width: 100%; max-width: calc(var(--page-content) + 32px); margin-inline: auto; } .gal.narrow > .state > .lbl { width: 100%; max-width: calc(var(--page-content) + 32px); margin-inline: auto; } }
