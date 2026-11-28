@@ -150,6 +150,7 @@ a { color: inherit; text-decoration: none; }
 .heroEmpty + .heroSub { margin-top: 4px; }
 .heroSub { font-size: var(--text-sm); color: var(--text-muted); }
 .heroLine { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.heroLine .heroEmpty { white-space: nowrap; }
 .heroLine .btn { margin-left: auto; }
 .groupLink { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; font-size: var(--text-xl); font-weight: 600; text-align: left; }
 .groupLink .n { font-weight: 400; color: var(--text-muted); font-size: var(--text-md); }

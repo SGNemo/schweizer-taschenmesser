@@ -117,7 +117,7 @@
     if (h.kind === 'group') return o + '<div class="card hero"><button class="groupLink" type="button" aria-controls="routinesList" aria-expanded="false">Routinen <span class="n">· 3 offen</span>' + ic('chevronRight', 20) + '</button><p class="heroSub">Heute stehen nur Termine und Routinen.</p></div></section>';
     var round = h.kind === 'round';
     o += '<div class="card hero"><div class="heroRow">' + tick(r.t, { lg: 1 }) + '<div class="heroText"><p class="heroTitle">' + r.t + '</p><p class="heroMeta">' + ic(r.icon, 14) + r.meta + '</p></div>' +
-      (round ? '<div class="heroAct atRow">' + more(r.t) + '</div>' : heroActs(s, r, 'atRow')) + '</div>' + (round ? '' : heroActs(s, r, 'under'));
+      (round ? '<div class="heroAct">' + more(r.t) + '</div>' : heroActs(s, r, 'atRow')) + '</div>' + (round ? '' : heroActs(s, r, 'under'));
     if (round) o += '<div class="round" role="group" aria-label="Runde"><p class="clock" aria-label="noch 12 Minuten 40">12:40</p><div class="progress" role="progressbar" aria-valuenow="58" aria-valuemin="0" aria-valuemax="100" aria-label="Runde"><i style="width:58%"></i></div>' +
       '<div class="roundAct"><button class="btn primary" type="button">Fertig</button><button class="btn" type="button">Pause</button><button class="btn" type="button" aria-label="5 Minuten mehr">+5</button><button class="btn ghost" type="button">Runde beenden</button></div></div>';
     if (s.fan) o += '<div class="fan"><p class="steps">3 Schritte · Folien durchgehen, Zeit stoppen, Fragen notieren</p><div class="fanLine"><a class="linkChip" href="#">' + ic('fileText', 14) + 'Folien Quartal 3</a><a class="linkChip" href="#">' + ic('checklist', 14) + 'Notiz: Ablauf</a><a class="btn ghost open" href="#">Ganz öffnen</a></div></div>';
@@ -267,7 +267,7 @@
     var body = c.done ? '<p class="summary">Alles erledigt. Zeit für etwas Schönes.</p>' :
       '<p class="when"><b>' + c.when[0] + '</b> · ' + c.when[1] + '</p><h4>' + c.t + '</h4><p class="cmeta">' + c.meta + '</p>' +
       '<div class="cact"><button class="btn primary" type="button" aria-label="' + c.t + ' anfangen, 5 Minuten">Anfangen · 5 Min</button><button class="btn ghost" type="button">Später</button><button class="iconBtn sq" type="button" aria-label="Mehr zu ' + c.t + '">' + ic('more', 16) + '</button></div>';
-    return '<section class="hcard ' + (form || 'wide') + '" data-hue="moss" aria-labelledby="hc-' + v + '"><div class="chead"><span class="plate">' + ic('checklist', 16) + '</span><a class="ctitle" id="hc-' + v + '" href="#">Heute' + ic('chevronRight', 16) + '</a></div>' + body +
+    return '<section class="hcard ' + (form || 'wide') + '" data-hue="moss" aria-labelledby="hc-' + v + (form || 'wide') + '"><div class="chead"><span class="plate">' + ic('checklist', 16) + '</span><a class="ctitle" id="hc-' + v + (form || 'wide') + '" href="#">Heute' + ic('chevronRight', 16) + '</a></div>' + body +
       '<div class="cfoot"><span>' + c.foot + '</span>' + (c.close ? '<button class="btn ghost" type="button">Tag abschließen</button>' : '') + '</div>' + pic(c.way, c.phase) + '</section>';
   }
 
