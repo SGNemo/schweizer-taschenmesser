@@ -1,13 +1,20 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { dismissNotices } from '../helpers';
+import { backSettled, dismissNotices } from '../helpers';
 
 /**
  * Use case „Geld im Blick“: one invented month of one person – salary 2.400,00 € on the 1st, rent 780,00 €, four
  * subscriptions, three open invoices (one two days overdue), two budgets (Lebensmittel 350 €, Freizeit 120 €), 25
  * bookings on a giro and a cash account, a weekly vegetable box as the one repeating booking still due this month.
  * Thursday 2026-11-12 is „today“; every row goes straight into IndexedDB. Measured on the phone (pixel-7, 412 px) and
- * the desktop (desktop-chrome at 1920 × 1080), each from the overview (home) in the view a fresh install gets („Ruhig“):
+ * the desktop (desktop-chrome at 1920 × 1080), each from the overview (home). The overview has two views (the switch
+ * in its head; `tm-home-view` in localStorage, `'all'` = „Ausführlich“, absent = „Ruhig“, the view of a fresh install).
+ * The design counts its paths from „Ausführlich“ and keeps „Ruhig“ at one card, the money card one tap away behind
+ * „Mehr anzeigen“. So A, B and C are measured twice: `taps` from „Ausführlich“ (seeded in localStorage, nothing
+ * tapped to get there) and `tapsFromCalm`, the same path from „Ruhig“ with the tap on „Mehr anzeigen“ counted where the
+ * path needs it (A today goes through „Neu“, which needs no fold opened). „Mehr anzeigen“ switches the view to
+ * „Ausführlich“ and stores it; whether it stays open after a reload is measured in B (`moreStaysOpen`,
+ * `MORE_STAYS_OPEN`). D and E start from „Ruhig“:
  *  - A „Ausgabe 12,90 € eintragen“: the shortest way that stores the expense – the amount field of the overview's card
  *    „Geld“ plus Enter once that card exists (the design), else today's global „Neu“,
  *  - B „Was ist heute frei?“: the designed card „Geld“ (label „Noch frei“, switch on „Heute“) counts as „ja“; without it
@@ -18,9 +25,9 @@ import { dismissNotices } from '../helpers';
  *    the bookings being saved; `duplicates` = rows the preview names as already there,
  *  - E „Was zählt Frei bis Monatsende?“: the figure the card shows, held against candidate formulas built from the
  *    seed; `FREE_INCLUDES` names what it contains, asserted (a package that changes the formula updates it).
- * Per path the script counts `taps`: handles (a tap, a typed line, a chosen file each count one; a scroll is not
- * counted), and `moduleSwitches` (module routes passed after the overview). A thing that cannot be done today is the
- * word „nicht möglich“.
+ * Per path the script counts `taps` (and for A–C `tapsFromCalm`): handles (a tap, a typed line, a chosen file each
+ * count one; a scroll is not counted), and `moduleSwitches` (module routes passed after the overview, from
+ * „Ausführlich“). A thing that cannot be done today is the word „nicht möglich“.
  *
  * `IST` is the measured state per path and project; `TARGET` is the designed path (declared, binding only once a build
  * PR moves `IST` there). A figure is asserted against the better of its `IST` and – once reached – its `TARGET` (lower
@@ -41,37 +48,40 @@ const HIGHER = ['duplicates'];
 /**
  * The measured state, 2026-11-28 on `develop` (8d1eb56fb). A: the global „Neu“, one typed line „Bäckerei 12,90“ (the
  * field reads it as an expense by itself), „Speichern“, then „Buchen“ (finance entries only after a confirmation); a
- * bare „12,90“ is refused („Der Eintrag ist unvollständig“), and the booking gets no category. B and C: the money cards
- * wait behind „Mehr anzeigen“ in the calm view; the budget card shows percent only, the euros left are on the Budgets
- * page. D: Finanzen · „Weitere Aktionen“ · „Importieren“ · „Kontoauszug importieren“ · „Datei wählen …“ · the file ·
- * „6 Einträge importieren“; the two bookings already stored are not recognised (the key holds the purpose, a booking
- * typed by hand has none), so they are stored twice.
+ * bare „12,90“ is refused („Der Eintrag ist unvollständig“), and the booking gets no category; „Neu“ is the same from
+ * both views. B and C: in „Ausführlich“ the month card shows „Frei bis Monatsende“ at once; in „Ruhig“ the money cards
+ * wait behind „Mehr anzeigen“ (one tap more); the budget card shows percent only, the euros left are on the Budgets
+ * page (one tap, one module switch). „Mehr anzeigen“ stays open after a reload (`MORE_STAYS_OPEN`). D: Finanzen ·
+ * „Weitere Aktionen“ · „Importieren“ · „Kontoauszug importieren“ · „Datei wählen …“ · the file · „6 Einträge
+ * importieren“; the two bookings already stored are not recognised (the key holds the purpose, a booking typed by hand
+ * has none), so they are stored twice.
  */
 // prettier-ignore
 const IST: Record<string, Figures> = {
-  'A Ausgabe eintragen · desktop-chrome': { taps: 4, amountOnly: 'nein', categorised: 'nein' },
-  'A Ausgabe eintragen · pixel-7': { taps: 4, amountOnly: 'nein', categorised: 'nein' },
-  'B Heute frei · desktop-chrome': { freeToday: 'nicht möglich', taps: 1 },
-  'B Heute frei · pixel-7': { freeToday: 'nicht möglich', taps: 1 },
-  'C 60 € leistbar · desktop-chrome': { canIAfford: 'nicht möglich', taps: 2, moduleSwitches: 1 },
-  'C 60 € leistbar · pixel-7': { canIAfford: 'nicht möglich', taps: 2, moduleSwitches: 1 },
+  'A Ausgabe eintragen · desktop-chrome': { taps: 4, tapsFromCalm: 4, amountOnly: 'nein', categorised: 'nein' },
+  'A Ausgabe eintragen · pixel-7': { taps: 4, tapsFromCalm: 4, amountOnly: 'nein', categorised: 'nein' },
+  'B Heute frei · desktop-chrome': { freeToday: 'nicht möglich', taps: 0, tapsFromCalm: 1, moreStaysOpen: 'ja' },
+  'B Heute frei · pixel-7': { freeToday: 'nicht möglich', taps: 0, tapsFromCalm: 1, moreStaysOpen: 'ja' },
+  'C 60 € leistbar · desktop-chrome': { canIAfford: 'nicht möglich', taps: 1, tapsFromCalm: 2, moduleSwitches: 1 },
+  'C 60 € leistbar · pixel-7': { canIAfford: 'nicht möglich', taps: 1, tapsFromCalm: 2, moduleSwitches: 1 },
   'D Kontoauszug einlesen · desktop-chrome': { taps: 7, duplicates: 0, doubled: 2 },
   'D Kontoauszug einlesen · pixel-7': { taps: 7, duplicates: 0, doubled: 2 },
 };
 
 /**
- * The designed path: A type the amount into the field of the overview's card „Geld“, press Enter (two handles, no
- * dialog, no module); B the card „Geld“ shows „Noch frei“ with „Heute“ chosen, no handle; C open „Geht das?“, type the
- * amount; D share or drop the file, confirm – both stored bookings recognised.
+ * The designed path, counted from „Ausführlich“ (`taps`); from „Ruhig“ (`tapsFromCalm`) the tap on „Mehr anzeigen“
+ * comes first, since the calm view keeps one card: A type the amount into the field of the overview's card „Geld“,
+ * press Enter (two handles, no dialog, no module); B the card „Geld“ shows „Noch frei“ with „Heute“ chosen, no handle;
+ * C open „Geht das?“, type the amount; D share or drop the file, confirm – both stored bookings recognised.
  */
 // prettier-ignore
 const TARGET: Record<string, Figures> = {
-  'A Ausgabe eintragen · desktop-chrome': { taps: 2, amountOnly: 'ja' },
-  'A Ausgabe eintragen · pixel-7': { taps: 2, amountOnly: 'ja' },
-  'B Heute frei · desktop-chrome': { freeToday: 'ja', taps: 0 },
-  'B Heute frei · pixel-7': { freeToday: 'ja', taps: 0 },
-  'C 60 € leistbar · desktop-chrome': { canIAfford: 'ja', taps: 2, moduleSwitches: 0 },
-  'C 60 € leistbar · pixel-7': { canIAfford: 'ja', taps: 2, moduleSwitches: 0 },
+  'A Ausgabe eintragen · desktop-chrome': { taps: 2, tapsFromCalm: 3, amountOnly: 'ja' },
+  'A Ausgabe eintragen · pixel-7': { taps: 2, tapsFromCalm: 3, amountOnly: 'ja' },
+  'B Heute frei · desktop-chrome': { freeToday: 'ja', taps: 0, tapsFromCalm: 1 },
+  'B Heute frei · pixel-7': { freeToday: 'ja', taps: 0, tapsFromCalm: 1 },
+  'C 60 € leistbar · desktop-chrome': { canIAfford: 'ja', taps: 2, tapsFromCalm: 3, moduleSwitches: 0 },
+  'C 60 € leistbar · pixel-7': { canIAfford: 'ja', taps: 2, tapsFromCalm: 3, moduleSwitches: 0 },
   'D Kontoauszug einlesen · desktop-chrome': { taps: 2, duplicates: 2, doubled: 0 },
   'D Kontoauszug einlesen · pixel-7': { taps: 2, duplicates: 2, doubled: 0 },
 };
@@ -95,6 +105,16 @@ const FREE_INCLUDES: Record<string, 'ja' | 'nein'> = {
   pendingSalary: 'ja',
   sameAsAvailable: 'nein',
 };
+
+/**
+ * Whether „Mehr anzeigen“ stays open after a reload, measured 2026-11-28 (path B): it does – the button sets the view
+ * to „Ausführlich“ and stores that (`tm-home-view`), so the calm view comes back only through the switch.
+ */
+const MORE_STAYS_OPEN: 'ja' | 'nein' = 'ja';
+
+/** The overview's two views: `all` = „Ausführlich“, `calm` = „Ruhig“ (`stores/ui.ts`, localStorage `tm-home-view`). */
+type View = 'all' | 'calm';
+const HOME_VIEW_KEY = 'tm-home-view';
 
 const base = { createdAt: 1, updatedAt: 1, deviceId: 'e2e', deletedAt: null, _f: {} };
 
@@ -248,11 +268,16 @@ async function rows<T>(page: Page, store: string): Promise<T[]> {
 
 /**
  * An install in use for a while (the setup card put away) with the money modules on and the month seeded; the desktop
- * at 1920 × 1080. The overview keeps the view a fresh install gets („Ruhig“). `lateSalary` moves the salary series to
- * the 15th: its last booked occurrence is 2026-10-15, so the next one (2026-11-15) is after today, not yet due and not
- * booked – nothing of the salary is booked in November.
+ * at 1920 × 1080. `view` sets the overview's view before the reload (default „Ruhig“, the view a fresh install gets;
+ * `all` = „Ausführlich“, stored as the switch stores it). `lateSalary` moves the salary series to the 15th: its last
+ * booked occurrence is 2026-10-15, so the next one (2026-11-15) is after today, not yet due and not booked – nothing
+ * of the salary is booked in November.
  */
-async function prepare(page: Page, isMobile: boolean, opts: { lateSalary?: boolean } = {}) {
+async function prepare(
+  page: Page,
+  isMobile: boolean,
+  opts: { lateSalary?: boolean; view?: View } = {},
+) {
   if (!isMobile) await page.setViewportSize({ width: 1920, height: 1080 });
   await page.clock.setFixedTime(new Date(`${TODAY}T09:00:00`));
   await dismissNotices(page);
@@ -298,8 +323,16 @@ async function prepare(page: Page, isMobile: boolean, opts: { lateSalary?: boole
         };
       }),
   );
+  await page.evaluate(
+    ([key, view]) => {
+      if (view === 'all') localStorage.setItem(key, 'all');
+      else localStorage.removeItem(key);
+    },
+    [HOME_VIEW_KEY, opts.view ?? 'calm'] as const,
+  );
   await page.reload();
   await expect(page.locator('main h1')).toBeVisible();
+  await expect(page.locator(`[data-view="${opts.view ?? 'calm'}"]`)).toHaveCount(1);
 }
 
 class Hand {
@@ -508,16 +541,26 @@ test.beforeEach(() => {
   test.setTimeout(180_000);
 });
 
-test('A Ausgabe eintragen', async ({ page, isMobile }, info) => {
-  const name = 'A Ausgabe eintragen';
-  await prepare(page, isMobile);
-  const before = (await rows<{ id: string }>(page, 'finance_transaction')).length;
+/** Path A once, from the given view; `stored` = the new booking. */
+async function expensePath(page: Page, isMobile: boolean, view: View) {
+  const known = new Set((await rows<{ id: string }>(page, 'finance_transaction')).map((x) => x.id));
   const hand = new Hand(page, isMobile);
   hand.start();
-  // The designed way: the amount field of the overview's card „Geld“, then Enter. Until that card exists, today's
-  // shortest way: the global „Neu“.
+  // The designed way: the amount field of the overview's card „Geld“, then Enter. From „Ruhig“ the card waits behind
+  // „Mehr anzeigen“: opened uncounted to look, counted only when the card is behind it (the global „Neu“ needs no fold).
   const cardField = moneyCard(page).getByRole('textbox', { name: 'Betrag' });
-  const fromCard = await appears(cardField, 1500);
+  let fromCard = await appears(cardField, 1500);
+  if (!fromCard && view === 'calm') {
+    const more = page.getByRole('button', { name: /^Mehr anzeigen/ });
+    if (await appears(more)) {
+      await more.click();
+      fromCard = await appears(cardField, 1500);
+      if (fromCard) {
+        hand.taps += 1;
+        hand.path.push('Übersicht: Mehr anzeigen');
+      }
+    }
+  }
   if (fromCard) {
     await hand.fill(cardField, '12,90', 'Karte Geld: Betrag „12,90“');
     await hand.press(cardField, 'Enter', 'Enter');
@@ -540,17 +583,24 @@ test('A Ausgabe eintragen', async ({ page, isMobile }, info) => {
   await expect
     .poll(async () => {
       stored = (await rows<Booking & { date: string }>(page, 'finance_transaction')).filter(
-        (x) => !x.id.startsWith('tx') && x.amountMinor === 1290 && x.date === TODAY,
+        (x) => !known.has(x.id) && x.amountMinor === 1290 && x.date === TODAY,
       );
       return stored.length;
     })
     .toBe(1);
   expect(stored[0]!.kind).toBe('expense');
-  expect((await rows(page, 'finance_transaction')).length).toBe(before + 1);
+  expect((await rows(page, 'finance_transaction')).length).toBe(known.size + 1);
+  return { hand, fromCard, stored: stored[0]!, places: [...hand.places] };
+}
+
+test('A Ausgabe eintragen', async ({ page, isMobile }, info) => {
+  const name = 'A Ausgabe eintragen';
+  await prepare(page, isMobile, { view: 'all' });
+  const full = await expensePath(page, isMobile, 'all');
   // The card takes the bare amount by design. Else – not counted, after the path (the dialog keeps the last choice):
   // does the „Neu“ field take the bare amount once „Ausgabe“ is chosen?
   let amountOnly: 'ja' | 'nein' = 'ja';
-  if (!fromCard) {
+  if (!full.fromCard) {
     await newButton(page).click();
     const probe = page.getByRole('dialog', { name: 'Neu eintragen' });
     await probe.getByRole('radio', { name: 'Ausgabe' }).click();
@@ -562,30 +612,41 @@ test('A Ausgabe eintragen', async ({ page, isMobile }, info) => {
     await probe.getByRole('button', { name: 'Abbrechen', exact: true }).click();
     await expect(probe).toHaveCount(0);
   }
+  await backSettled(page);
+  await prepare(page, isMobile, { view: 'calm' });
+  const calm = await expensePath(page, isMobile, 'calm');
 
   record(
     info,
     name,
-    { taps: hand.taps, amountOnly, categorised: stored[0]!.categoryId ? 'ja' : 'nein' },
-    { path: hand.path, places: hand.places, fromCard, stored: stored[0] },
+    {
+      taps: full.hand.taps,
+      tapsFromCalm: calm.hand.taps,
+      amountOnly,
+      categorised: full.stored.categoryId ? 'ja' : 'nein',
+    },
+    {
+      path: full.hand.path,
+      pathFromCalm: calm.hand.path,
+      places: full.places,
+      fromCard: full.fromCard,
+      stored: full.stored,
+    },
   );
 });
 
-test('B Heute frei', async ({ page, isMobile }, info) => {
-  const name = 'B Heute frei';
-  await prepare(page, isMobile);
+/** Path B once, from the given view. */
+async function freeTodayPath(page: Page, isMobile: boolean) {
   const hand = new Hand(page, isMobile);
   hand.start();
-  // The designed card: „Geld“ on the overview, „Noch frei“ with „Heute“ chosen – the figure without a handle.
-  if (await designedFreeToday(page)) {
-    record(
-      info,
-      name,
-      { freeToday: 'ja', taps: hand.taps },
-      { path: hand.path, designedCard: true },
-    );
-    return;
+  // The designed card: „Geld“ on the overview, „Noch frei“ with „Heute“ chosen – the figure without a handle (from
+  // „Ruhig“ behind „Mehr anzeigen“).
+  let designed = await designedFreeToday(page);
+  if (!designed) {
+    await unfoldHome(hand, page);
+    designed = hand.taps > 0 && (await designedFreeToday(page));
   }
+  if (designed) return { hand, freeToday: 'ja', free: NaN };
   const first = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
   if (!/Frei bis Monatsende/.test(first)) await unfoldHome(hand, page);
   const free = await freeShown(page);
@@ -593,24 +654,51 @@ test('B Heute frei', async ({ page, isMobile }, info) => {
   // Tag“ covers the budget categories only and is not on the overview).
   const home = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
   const freeToday = /heute frei|frei heute|je Tag|pro Tag/i.test(home) ? 'ja' : 'nicht möglich';
+  return { hand, freeToday, free };
+}
+
+test('B Heute frei', async ({ page, isMobile }, info) => {
+  const name = 'B Heute frei';
+  await prepare(page, isMobile, { view: 'all' });
+  const full = await freeTodayPath(page, isMobile);
+  await prepare(page, isMobile, { view: 'calm' });
+  const calm = await freeTodayPath(page, isMobile);
+  expect(calm.freeToday).toBe(full.freeToday);
+  // Not counted: does „Mehr anzeigen“ stay open after a reload?
+  const opened = calm.hand.path.includes('Übersicht: Mehr anzeigen');
+  await page.reload();
+  await expect(page.locator('main h1')).toBeVisible();
+  const viewAfter = await page.locator('[data-view]').first().getAttribute('data-view');
+  const foldBack = await appears(page.getByRole('button', { name: /^Mehr anzeigen/ }));
+  const moreStaysOpen = opened && viewAfter === 'all' && !foldBack ? 'ja' : 'nein';
+  expect(moreStaysOpen, '„Mehr anzeigen“ after a reload').toBe(MORE_STAYS_OPEN);
   record(
     info,
     name,
-    { freeToday, taps: hand.taps },
-    { path: hand.path, designedCard: false, freeUntilMonthEnd: free },
+    {
+      freeToday: full.freeToday,
+      taps: full.hand.taps,
+      tapsFromCalm: calm.hand.taps,
+      moreStaysOpen,
+    },
+    {
+      path: full.hand.path,
+      pathFromCalm: calm.hand.path,
+      freeUntilMonthEnd: full.free,
+      viewAfterReload: viewAfter,
+    },
   );
 });
 
-test('C 60 € leistbar', async ({ page, isMobile }, info) => {
-  const name = 'C 60 € leistbar';
-  await prepare(page, isMobile);
+/** Path C once, from the given view. */
+async function affordPath(page: Page, isMobile: boolean) {
   const hand = new Hand(page, isMobile);
   hand.start();
   // The designed entry „Geht das?“, on the overview as it opens (or behind the fold, checked below).
   let entry = (await canIAffordEntry(page).count()) > 0;
   // The nearest way: „Frei bis Monatsende“ on the month card, then the Freizeit budget's rest in euros (the overview's
   // budget card shows percent only; the rest in euros is on the Budgets page).
-  await unfoldHome(hand, page);
+  if (!entry) await unfoldHome(hand, page);
   entry ||= (await canIAffordEntry(page).count()) > 0;
   const canIAfford = entry ? 'ja' : 'nicht möglich';
   const free = await freeShown(page);
@@ -632,11 +720,41 @@ test('C 60 € leistbar', async ({ page, isMobile }, info) => {
     })
     .toBe(true);
   expect(rest).toBe(12000 - (1800 + 720 + 1699 + 1400 + 2350));
+  // Read now: the hand keeps listening while the next run prepares the page.
+  return {
+    hand,
+    canIAfford,
+    free,
+    rest,
+    moduleSwitches: hand.moduleSwitches,
+    places: [...hand.places],
+  };
+}
+
+test('C 60 € leistbar', async ({ page, isMobile }, info) => {
+  const name = 'C 60 € leistbar';
+  await prepare(page, isMobile, { view: 'all' });
+  const full = await affordPath(page, isMobile);
+  await prepare(page, isMobile, { view: 'calm' });
+  const calm = await affordPath(page, isMobile);
+  expect(calm.canIAfford).toBe(full.canIAfford);
   record(
     info,
     name,
-    { canIAfford, taps: hand.taps, moduleSwitches: hand.moduleSwitches },
-    { path: hand.path, places: hand.places, freeUntilMonthEnd: free, leisureRest: rest },
+    {
+      canIAfford: full.canIAfford,
+      taps: full.hand.taps,
+      tapsFromCalm: calm.hand.taps,
+      moduleSwitches: full.moduleSwitches,
+    },
+    {
+      path: full.hand.path,
+      pathFromCalm: calm.hand.path,
+      places: full.places,
+      placesFromCalm: calm.places,
+      freeUntilMonthEnd: full.free,
+      leisureRest: full.rest,
+    },
   );
 });
 
