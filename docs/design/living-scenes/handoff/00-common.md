@@ -10,7 +10,7 @@ Read first: [README](../README.md) (the ten sentences), [RULES-DRAFT](../RULES-D
 | Scene on a one-column card, phone | a strip under the content, inset 8 px left, right and below, same radius: 112 px, or higher when the spot's things need it at that width (`spot.minHeight` in scene units × the picture's scale) |
 | Scene on a module page | a panel of 340 px width beside the first block at ≥ 1100 px content width (shape as above); a strip of 120 px, full width, above it below that |
 | Crop | `viewFor(span, box)` (mockup: `viewFor(spot, box)` in `world.js`): width = the spot's `span`, height = span × min(0.8, box h / box w), foot at the landscape's foot; a strip lower than `minHeight` widens to the left; `preserveAspectRatio="xMaxYMax slice"` |
-| Panorama | desktop: the content's width × 240 px, card radius, the whole landscape, quiet side left; phone: full width × 168 px, the landscape's right part at scale ≈ 0.52 |
+| Panorama | desktop: the content's width × 240 px, card radius, the right 1240 units of the landscape, quiet third at the left with the head's text; phone: full width × 168 px, card radius, the landscape's right part at scale ≈ 0.52, no text on it |
 | Sign | 32 × 32 px at the end of the card head, drawn by `Home` in place of the 22 px `SignatureMark`, one hue |
 | Sky tile | the tile's whole background: sky, body in the right 40 % (`bodyZone`), a two-tone ridge along the foot; text in the sky's ink on plain sky only ([A11Y §2](../A11Y.md)) |
 | Page tone | light `color-mix(in srgb, var(--tone) 22 %, var(--bg))`; dark and the page inks: [A11Y §1](../A11Y.md). Cards are never toned |

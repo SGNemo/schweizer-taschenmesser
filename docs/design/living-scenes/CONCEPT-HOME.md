@@ -10,7 +10,7 @@ Mockup: `mockups/p2-overview.html` (`?sky=day|golden|dusk|night|overcast|rain`, 
 
 Colour on the overview follows the time of day, and it lies **behind** the cards, not on them (a tone on the cards blurred where one module ends – the maintainer's feedback of 2026-11-28).
 
-- The overview's page background (the area behind the cards in "Ausführlich" and the cockpit; not the sidebar, not the top bar) is the day's tone: light `color-mix(in srgb, var(--tone) 22 %, var(--bg))`; dark: the tone's hue at the page's own darkness, so cards never sink into the page ([A11Y §1](A11Y.md) has both formulas and values).
+- The overview's page background (the area behind the cards in "Ausführlich" and the cockpit; not the sidebar, not the top bar) is the day's tone. Light: `color-mix(in srgb, var(--tone) 22 %, var(--bg))` – cards then stand off 1.22 … 1.55 : 1 (today 1.10). Dark: the tone's hue at the page's own darkness (`--tone-<key>` has a dark value scaled to the page's luminance, mixed 60 %), so cards stand off exactly as today (1.15); the tint is faint there – in the dark the day shows in the panorama and the scenes, not in the page ([A11Y §1](A11Y.md)).
 - Tone keys: `day` · `golden` · `dusk` · `night` · `overcast` · `rain` · `snow`, from `skyToneOf` of the shared sky ([CONCEPT-KIT §3](CONCEPT-KIT.md)). Binding names: `data-sky-tone` on the page container, `--tone-<key>`, `--tone`.
 - Texts that stand directly on the page take page inks: the greeting and links `--text`; the date `--text-muted-on-sky`; the small caps headings ("JETZT WICHTIG" …) `--text-3-on-sky` ([A11Y §1](A11Y.md)). Cards keep today's inks – nothing on a card changes colour.
 - The change between two keys is a 600 ms colour transition (off with reduced motion).
@@ -22,9 +22,9 @@ In "Ausführlich" the head stands on a wide picture of the whole landscape under
 
 | | Desktop | Phone |
 | --- | --- | --- |
-| Size | the content's width × 240 px, card radius | full width × 168 px |
-| Crop | the whole landscape (1600 units), the quiet side left | the right part of the landscape (scale ≈ 0.52) |
-| On it | greeting and date at the left in the sky's ink; the weather line under the date when the weather card is not on the page; the tools (Cockpit, Ruhig / Ausführlich, edit) at the top right on their own chips | greeting and date; the tools on their chips |
+| Size | the content's width × 240 px, card radius | full width × 168 px, card radius |
+| Crop | the right 1240 units of the landscape (the busy part and a quiet third at the left), so the module things are about a quarter larger than in the full view | the right part of the landscape (scale ≈ 0.52) |
+| On it | greeting and date at the left in the sky's ink, on plain sky (the text-box rule: no star, cloud edge or summit under them – [A11Y §2](A11Y.md)); the weather line under the date when the weather card is not on the page; the tools (Cockpit, Ruhig / Ausführlich, edit) at the top right on their own chips | **nothing:** greeting and date stand above the picture on the page (page inks), the tools in their row under it – the phone's crop has no quiet side, and the tools would cover the cabin and the garden |
 | Below it | "Jetzt wichtig", agenda, cards – as today | the same |
 
 - It shows a module's things only when that module is on and its picture is not switched off; a spot without data is the plain landscape. It needs no card of that module on the page.

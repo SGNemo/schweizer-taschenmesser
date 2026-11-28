@@ -26,7 +26,7 @@
     /* the fence in front of the cabin (people): lampions on a line */
     party: { span: [1436, 1596], minH: 60 },
     /* two poles over the meadow west of the lake (calendar): birds on the wire */
-    wire: { span: [856, 1004], minH: 70 },
+    wire: { span: [856, 1004], minH: 88 }, // the strip must reach up to the wire (y 246) and the birds on it
     /* the lake below the massif (ToDos): boats on the water, stars over it */
     lake: { span: [1036, 1300], minH: 44, slots: [[1070, 286], [1112, 277], [1156, 292], [1200, 276], [1242, 288], [1100, 298], [1184, 284]],
       stars: [[1060, 56], [1096, 34], [1132, 50], [1170, 26], [1206, 46], [1242, 22], [1278, 42]] },
@@ -251,7 +251,8 @@
   }
   /* a sky tile (clock, music): sky and body – the weather's own "Schlicht" level – over a low far ridge that gives the body a horizon.
      sky.body.t 0..1 is where the body stands on its way; it always stands whole inside the tile (opts.box [w, h] in px shapes the crop;
-     opts.bodyZone [from, to] keeps it to a share of the width). opts.aurora: a colour (the cover's tone, music) – three soft curtains of it hang in the sky while music plays. */
+     opts.bodyZone [from, to] keeps it to a share of the width). opts.aurora: a colour (the cover's tone, music) – three waving ribbons of it, bright at their lower edge and running out upward in rays, while music plays. */
+  var auId = 0;
   function tile(sky, opts) {
     var s = { level: 'plain', cond: 'clear' }, k; for (k in sky) s[k] = sky[k];
     var box = (opts && opts.box) || [72, 80], h = 120, w = Math.max(96, h * box[0] / box[1]), v = [1300 - w / 2, 30, w, h], t = s.body && s.body.t != null ? s.body.t : 0.5, r = 24;
@@ -259,14 +260,30 @@
     var at = [zx + r + (zw - 2 * r) * t, v[1] + h * 0.8 - r - (h * 0.8 - 2 * r - 6) * Math.sin(Math.PI * t)];
     var svg = crop(window.Scene.svg(s, { view: v, quietX: -2000, bodyAt: at }), v, 'xMidYMid slice');
     var st = window.Scene.state(s), PAL = window.ScenePalette, stops = PAL.sky[window.Scene.skyKey(st)][st.theme === 'dark' ? 'dark' : 'light'], low = stops[stops.length - 1][1], mix = window.Scene.util.mix;
-    var y0 = v[1] + h, x0 = v[0], far = mix(low, st.dark ? '#0a1022' : '#3f5468', st.dark ? 0.5 : 0.42), near = mix(low, st.dark ? '#070b18' : '#2c4034', st.dark ? 0.66 : 0.6), extra = '';
-    if (opts && opts.aurora) [[0.14, 0.2, 0.5], [0.36, 0.14, 0.62], [0.58, 0.22, 0.46], [0.82, 0.16, 0.56]].forEach(function (c, i) {
-      var id = 'au' + i + Math.round(x0);
-      extra += '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + opts.aurora + '" stop-opacity="0"/><stop offset="0.5" stop-color="' + opts.aurora + '" stop-opacity="' + (st.dark ? 0.55 : 0.32) + '"/><stop offset="1" stop-color="' + opts.aurora + '" stop-opacity="0"/></linearGradient></defs>';
-      extra += '<ellipse data-part="aurora" fill="url(#' + id + ')" cx="' + (x0 + w * c[0]) + '" cy="' + (v[1] + h * 0.42) + '" rx="' + w * c[1] * 0.5 + '" ry="' + h * c[2] + '" transform="rotate(' + (i % 2 ? 8 : -6) + ' ' + (x0 + w * c[0]) + ' ' + (v[1] + h * 0.42) + ')"/>';
-    });
+    var y0 = v[1] + h, x0 = v[0], behind = '', far = mix(low, st.dark ? '#0a1022' : '#3f5468', st.dark ? 0.5 : 0.42), near = mix(low, st.dark ? '#070b18' : '#2c4034', st.dark ? 0.66 : 0.6), extra = '';
+    if (opts && opts.aurora) {
+      // aurora: three ribbons that wave across the sky; each is bright along its lower edge and runs out upward in rays.
+      // Colours: the cover's tone, the same lightened, and the same turned a little toward the green of real aurora.
+      var tone = opts.aurora, cols = [mix(tone, '#7fe0a8', 0.38), tone, mix(tone, '#ffffff', 0.4)], uid2 = 'au' + (auId++), strong = st.dark ? 1 : 0.55;
+      behind += '<defs><filter id="' + uid2 + 'b" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.6"/></filter></defs>';
+      [[0.34, 0.1, 0.9, 0.34, 0.0], [0.5, 0.075, 1.5, 0.3, 2.1], [0.62, 0.06, 2.3, 0.24, 4.0]].forEach(function (c, i) {
+        // c = [baseline y share, wave height share, waves across the tile, ribbon height share, phase]
+        var n = 28, lo = [], hi = [], rays = '', gid = uid2 + 'g' + i, j, x, yb, hh;
+        for (j = 0; j <= n; j++) {
+          x = x0 - w * 0.04 + (w * 1.08) * j / n;
+          yb = v[1] + h * c[0] + h * c[1] * Math.sin(c[2] * 6.283 * j / n + c[4]) + h * 0.03 * Math.sin(5.1 * j + i);
+          hh = h * c[3] * (0.62 + 0.38 * Math.sin(1.7 * j + c[4] * 2 + i));
+          lo.push([x, yb]); hi.push([x, yb - hh]);
+          if (j % 2 === 0) rays += 'M' + x.toFixed(1) + ',' + yb.toFixed(1) + 'v' + (-hh * (0.9 + 0.5 * ((j * 7 + i * 3) % 5) / 5)).toFixed(1);
+        }
+        var d = 'M' + lo.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join('L') + 'L' + hi.reverse().map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join('L') + 'Z';
+        behind += '<defs><linearGradient id="' + gid + '" gradientUnits="userSpaceOnUse" x1="0" y1="' + (v[1] + h * (c[0] + c[1])) + '" x2="0" y2="' + (v[1] + h * (c[0] - c[1] - c[3])) + '"><stop offset="0" stop-color="' + cols[i] + '" stop-opacity="' + (0.78 * strong).toFixed(2) + '"/><stop offset="0.35" stop-color="' + cols[i] + '" stop-opacity="' + (0.4 * strong).toFixed(2) + '"/><stop offset="1" stop-color="' + cols[i] + '" stop-opacity="0"/></linearGradient></defs>';
+        behind += '<g data-part="aurora" filter="url(#' + uid2 + 'b)"><path d="' + d + '" fill="url(#' + gid + ')"/><path d="' + rays + '" fill="none" stroke="url(#' + gid + ')" stroke-width="' + (w * 0.012).toFixed(1) + '" stroke-linecap="round"/></g>';
+      });
+    }
     extra += '<path data-part="horizon-far" fill="' + far + '" d="M' + x0 + ',' + y0 + 'v-' + h * 0.16 + 'l' + w * 0.12 + ',-' + h * 0.07 + 'l' + w * 0.1 + ',' + h * 0.05 + 'l' + w * 0.14 + ',-' + h * 0.12 + 'l' + w * 0.1 + ',' + h * 0.08 + 'l' + w * 0.12 + ',-' + h * 0.05 + 'l' + w * 0.16 + ',' + h * 0.06 + 'l' + w * 0.12 + ',-' + h * 0.09 + 'l' + w * 0.14 + ',' + h * 0.1 + 'v' + h * 0.2 + 'Z"/>';
     extra += '<path data-part="horizon-near" fill="' + near + '" d="M' + x0 + ',' + y0 + 'v-' + h * 0.07 + 'q' + w * 0.25 + ',-' + h * 0.06 + ' ' + w * 0.5 + ',-' + h * 0.01 + 't' + w * 0.5 + ',-' + h * 0.02 + 'v' + h * 0.12 + 'Z"/>';
+    if (behind) { var bi = svg.indexOf('data-layer="body"'), gi = bi < 0 ? -1 : svg.lastIndexOf('<g', bi); svg = gi < 0 ? svg.replace(/<\/svg>\s*$/, behind + '</svg>') : svg.slice(0, gi) + behind + svg.slice(gi); } // the ribbons hang behind sun and moon
     return svg.replace(/<\/svg>\s*$/, extra + '</svg>');
   }
   function crop(svg, v, par) { return svg.replace(/viewBox="[^"]*"/, 'viewBox="' + v.join(' ') + '"').replace(/preserveAspectRatio="[^"]*"/, 'preserveAspectRatio="' + par + '"'); }

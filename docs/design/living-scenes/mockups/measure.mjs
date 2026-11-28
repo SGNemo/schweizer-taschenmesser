@@ -52,24 +52,29 @@ const COST = `(el) => {
 // ---- 1. pictures ----
 {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
-  for (const [f, what] of [['p3-planner.html', 'way'], ['p2-habits.html', 'garden'], ['p3-todos.html', 'lake']]) {
+  for (const [f, what, re] of [['p3-planner.html', 'way', /^(leer|wenig|normal|viel|besonders) · (breit|Streifen)$/], ['p2-habits.html', 'garden', /^(leer|normal|viel|besonders) · (breit|Streifen)$/],
+    ['p3-todos.html', 'lake', /^(leer|normal|viel|besonders) · (breit|Streifen)$/], ['p3-extras.html', '', /^(alles gepackt|heute|3 kommen, 2 vorbei \(3 \/ 2\)|läuft, Cover violett) · (Tag|Nacht) · (breit|Streifen)$/]]) {
     await page.goto(url(f));
-    for (const c of (await page.$$('.cell')).slice(0, 12)) {
+    const seen = new Set();
+    for (const c of await page.$$('.cell')) {
       const label = await c.$eval('.label', (l) => l.childNodes[0].textContent).catch(() => '');
       const pic = await c.$('.card .pic');
-      if (!pic || !/^(leer|wenig|normal|viel|besonders|Pausentag|freier Tag) · (breit|Streifen)$/.test(label)) continue;
-      result.pictures.push({ what: what + ' · ' + label, ...(await pic.evaluate(eval(COST))) });
+      if (!pic || !re.test(label) || seen.has(label)) continue;
+      seen.add(label);
+      const card = await c.$eval('.card', (e) => e.dataset.card);
+      result.pictures.push({ what: (what || { packing: 'camp', people: 'party', calToday: 'wire', music: 'music tile' }[card]) + ' · ' + label, ...(await pic.evaluate(eval(COST))) });
     }
   }
-  await page.goto(url('p2-overview.html'));
-  for (const sel of ['[data-card="today"] .pic', '[data-card="habits"] .pic', '[data-card="todos"] .pic', '[data-card="weather"] .pic', '[data-card="clock"] .skyBg']) result.pictures.push({ what: 'overview · ' + sel.split('"')[1] + (sel.includes('sky') ? ' tile' : ''), ...(await (await page.$(sel)).evaluate(eval(COST))) });
-  await page.setViewportSize({ width: 412, height: 915 });
-  await page.goto(url('p2-overview.html'));
-  for (const sel of ['[data-card="today"] .pic', '[data-card="todos"] .pic', '[data-card="clock"] .skyBg']) result.pictures.push({ what: 'overview 412 · ' + sel.split('"')[1] + (sel.includes('sky') ? ' tile' : ' strip'), ...(await (await page.$(sel)).evaluate(eval(COST))) });
+  for (const [w, h, name] of [[1920, 1080, 'overview'], [412, 915, 'overview 412']]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(url('p2-overview.html'));
+    for (const [sel, n] of [['.ovHead .pano', 'panorama'], ['[data-card="today"] .pic', 'way'], ['[data-card="calToday"] .pic', 'wire'], ['[data-card="todos"] .pic', 'lake'], ['[data-card="habits"] .pic', 'garden'], ['[data-card="weather"] .pic', 'weather card'], ['[data-card="packing"] .pic', 'camp'], ['[data-card="clock"] .skyBg', 'clock tile']])
+      result.pictures.push({ what: name + ' · ' + n, ...(await (await page.$(sel)).evaluate(eval(COST))) });
+  }
   await page.close();
 }
 // ---- 2. first paint, 4× CPU ----
-for (const [name, f, q] of [['overview · bilder=aus', 'p2-overview.html', '?bilder=aus'], ['overview · verspielt (day)', 'p2-overview.html', ''], ['overview · verspielt (night)', 'p2-overview.html', '?sky=night'], ['habits gallery', 'p2-habits.html', ''], ['todos gallery', 'p3-todos.html', ''], ['clock gallery', 'p2-clock.html', ''], ['finance gallery', 'p2-finance.html', '']])
+for (const [name, f, q] of [['overview · bilder=aus', 'p2-overview.html', '?bilder=aus'], ['overview · verspielt (day)', 'p2-overview.html', ''], ['overview · verspielt (night)', 'p2-overview.html', '?sky=night'], ['habits gallery', 'p2-habits.html', ''], ['todos gallery', 'p3-todos.html', ''], ['planner gallery', 'p3-planner.html', ''], ['clock gallery', 'p2-clock.html', ''], ['extras gallery', 'p3-extras.html', ''], ['overview · verspielt, no panorama', 'p2-overview.html', '?pano=0']])
   for (const [w, h] of [[1920, 1080], [412, 915]]) {
     const times = [];
     for (let i = 0; i < RUNS + 1; i++) {
@@ -101,38 +106,54 @@ const HELPERS = `
     w.innerHTML = '<section class="card"></section>'; document.body.appendChild(w);
     const bg = rgb(getComputedStyle(w.firstChild).backgroundColor); w.remove(); return bg;
   };`;
-result.clock = [];
+result.clock = []; result.pano = [];
 for (const scheme of ['light', 'dark']) {
   const page = await browser.newPage({ colorScheme: scheme, viewport: { width: 1920, height: 1080 } });
-  // the page tone: every text that stands directly on the overview's page background, per sky tone, for a list of steps
-  await page.goto(url('p2-overview.html'));
-  await page.evaluate((v) => { window.__TONES = v.tones; window.__STEPS = v.steps; }, { tones: TONES, steps: scheme === 'light' ? [5, 12, 14, 16, 20, 22, 24] : [12, 14, 16, 20, 24] });
+  // the page tone (D): the strong sky behind white cards. Per step and sky tone: the page, today's inks and the two page inks on it,
+  // card against page; the two page inks computed here (today's ink moved towards --text until 4.5:1 on the worst tone)
+  await page.goto(url('p2-overview.html', '?pano=0'));
+  await page.evaluate((v) => { window.__TONES = v.tones; window.__STEPS = v.steps; }, { tones: TONES, steps: scheme === 'light' ? [22] : [30, 45, 60, 100] });
   const r = await page.evaluate(`(() => { ${HELPERS}
     const pageEl = document.querySelector('.page'), def = parseFloat(root.getPropertyValue('--page-tone'));
-    // the elements whose nearest painted background is the page: greeting, date, caps headings, the link, the tools at the top right
-    const painted = (e) => { for (let p = e; p; p = p.parentElement) { const b = getComputedStyle(p).backgroundColor; if (b !== 'rgba(0, 0, 0, 0)' && b !== 'transparent') return p; } return null; };
-    const KINDS = [['greeting (h1)', '.ovHead h1'], ['date', '.ovHead .date'], ['caps headings', '.eyebrow.secLabel'], ['link „Alle Termine“', '.allLink'], ['Cockpit (label + icon)', '.ovTools .btn.quiet'], ['Ruhig / Ausführlich labels', '.seg span'], ['pencil', '.ovTools .edit'], ['caption under the grid', '.page > .caption']];
-    const els = [];
-    KINDS.forEach(([name, sel]) => document.querySelectorAll(sel).forEach((e) => { const on = painted(e); els.push({ name, e, onPage: on === pageEl, on: on ? on.className.split(' ')[0] : '' }); }));
-    const ink = (c) => { const h = hex(c); return h === hex(INKS.text) ? '--text' : h === hex(INKS.muted) ? '--text-muted' : h === hex(INKS.metaBase) ? '--text-3' : h; };
     const set = (tone, n) => { document.body.dataset.sky = tone; document.documentElement.style.setProperty('--page-tone', n + '%'); return rgb(getComputedStyle(pageEl).backgroundColor); };
-    const card = document.querySelector('.card[data-card="planner"]'), plain = V('--surface-raised');
-    const steps = [], elements = {}, perTone = [];
+    const plain = V('--surface-raised'), mutedSky = V('--text-muted-on-sky'), metaSky = V('--text-3-on-sky'), steps = [];
     for (const n of window.__STEPS) for (const t of window.__TONES) { const bg = set(t, n);
-      steps.push({ n, tone: t, bg: hex(bg), chroma: +chroma(bg).toFixed(3), text: +cr(INKS.text, bg).toFixed(2), muted: +cr(INKS.muted, bg).toFixed(2), meta: +cr(INKS.metaBase, bg).toFixed(2), cardVsPage: +cr(plain, bg).toFixed(2) });
-      if (n === def) els.forEach((x) => { const c = rgb(getComputedStyle(x.e).color), b = rgb(getComputedStyle(painted(x.e)).backgroundColor), v = +cr(c, b).toFixed(2), o = elements[x.name] || (elements[x.name] = { name: x.name, ink: ink(c), onPage: x.onPage, on: x.on, min: 99, at: '' }); if (v < o.min) { o.min = v; o.at = t; } }); }
-    // the largest whole step at which all three page inks pass, per tone and over all tones
-    const ok = (t, n) => { const bg = set(t, n); return cr(INKS.text, bg) >= 4.5 && cr(INKS.muted, bg) >= 4.5 && cr(INKS.metaBase, bg) >= 4.5; };
-    const okNoMeta = (t, n) => { const bg = set(t, n); return cr(INKS.text, bg) >= 4.5 && cr(INKS.muted, bg) >= 4.5; };
-    const largest = (f, t) => { let best = 0; for (let n = 1; n <= 40; n++) { if (f(t, n)) best = n; else break; } return best; };
-    for (const t of window.__TONES) perTone.push({ tone: t, all: largest(ok, t), withoutMeta: largest(okNoMeta, t) });
-    // the cards: plain – the same surface and the same inks as with no tone at all
-    const tn = (v) => { document.body.dataset.tone = v; const bg = rgb(getComputedStyle(card).backgroundColor); return { bg: hex(bg), text: +cr(INKS.text, bg).toFixed(2), muted: +cr(INKS.muted, bg).toFixed(2), meta: +cr(rgb(getComputedStyle(card).getPropertyValue('--text-3').trim()), bg).toFixed(2), metaInk: hex(rgb(getComputedStyle(card).getPropertyValue('--text-3').trim())), accent: +cr(INKS.accent, bg).toFixed(2), danger: +cr(INKS.danger, bg).toFixed(2) }; };
+      steps.push({ n, tone: t, toneColour: hex(rgb(getComputedStyle(document.body).getPropertyValue('--sky-tone').trim())), bg: hex(bg), chroma: +chroma(bg).toFixed(3), text: +cr(INKS.text, bg).toFixed(2), mutedToday: +cr(INKS.muted, bg).toFixed(2), metaToday: +cr(INKS.metaBase, bg).toFixed(2),
+        mutedSky: +cr(mutedSky, bg).toFixed(2), metaSky: +cr(metaSky, bg).toFixed(2), cardVsPage: +cr(plain, bg).toFixed(3) }); }
+    const bgs = window.__TONES.map((t) => set(t, def));
+    const find = (base) => { for (let i = 0; i <= 100; i++) { const m = base.map((x, j) => Math.round(x * (1 - i / 100) + INKS.text[j] * i / 100)); const worst = Math.min(...bgs.map((b) => cr(m, b))); if (worst >= 4.5) return { percent: i, value: hex(m), worst: +worst.toFixed(2) }; } };
+    const inks = { muted: { today: hex(INKS.muted), css: hex(mutedSky), computed: find(INKS.muted) }, meta: { today: hex(INKS.metaBase), css: hex(metaSky), computed: find(INKS.metaBase) } };
+    // the elements on the page background, at the default step, worst tone
+    const painted = (e) => { for (let p = e; p; p = p.parentElement) { const b = getComputedStyle(p).backgroundColor; if (b !== 'rgba(0, 0, 0, 0)' && b !== 'transparent') return p; } return null; };
+    const KINDS = [['greeting (h1; without the panorama)', '.ovHead h1'], ['date (without the panorama)', '.ovHead .date'], ['caps headings', '.eyebrow.secLabel'], ['link „Alle Termine“', '.allLink'], ['Cockpit (without the panorama)', '.ovTools .btn.quiet']];
+    const elements = {};
+    for (const t of window.__TONES) { set(t, def); KINDS.forEach(([name, sel]) => document.querySelectorAll(sel).forEach((e) => { const c = rgb(getComputedStyle(e).color), b = rgb(getComputedStyle(painted(e)).backgroundColor), v = +cr(c, b).toFixed(2), o = elements[name] || (elements[name] = { name, ink: hex(c), min: 99, at: '' }); if (v < o.min) { o.min = v; o.at = t; } })); }
+    const card = document.querySelector('.card[data-card="planner"]');
+    const tn = (v) => { document.body.dataset.tone = v; const bg = rgb(getComputedStyle(card).backgroundColor); return { bg: hex(bg), text: +cr(INKS.text, bg).toFixed(2), muted: +cr(INKS.muted, bg).toFixed(2), meta: +cr(rgb(getComputedStyle(card).getPropertyValue('--text-3').trim()), bg).toFixed(2) }; };
     set('day', def); const cards = { page: tn('page'), none: tn('0') }; document.body.dataset.tone = 'page';
     document.documentElement.style.removeProperty('--page-tone'); document.body.dataset.sky = 'day';
-    return { steps, elements: Object.values(elements), perTone, cards, def, base: { bg: hex(V('--bg')), text: +cr(INKS.text, V('--bg')).toFixed(2), muted: +cr(INKS.muted, V('--bg')).toFixed(2), meta: +cr(INKS.metaBase, V('--bg')).toFixed(2), cardVsPage: +cr(plain, V('--bg')).toFixed(2) } };
+    return { steps, inks, elements: Object.values(elements), cards, def, base: { bg: hex(V('--bg')), text: +cr(INKS.text, V('--bg')).toFixed(2), muted: +cr(INKS.muted, V('--bg')).toFixed(2), meta: +cr(INKS.metaBase, V('--bg')).toFixed(2), cardVsPage: +cr(plain, V('--bg')).toFixed(3) } };
   })()`);
   result.pageTone = result.pageTone || {}; result.pageTone[scheme] = r;
+  // greeting and date on the panorama: text hidden, the pixels under each text sampled, per sky (desktop 1600 × 240 and the phone crop)
+  await page.goto(url('p3-panorama.html'));
+  const heads = await page.evaluate(() => {
+    document.documentElement.insertAdjacentHTML('beforeend', '<style>.ovHead.onPano h1, .ovHead.onPano .date { color: transparent !important; }</style>');
+    return Array.from(document.querySelectorAll('.ovHead.onPano')).map((h) => {
+      const box = (e) => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return { x: Math.floor(b.left), y: Math.floor(b.top + scrollY), w: Math.ceil(b.width), h: Math.ceil(b.height) }; };
+      return { sky: h.closest('.cell').querySelector('.label').textContent, phone: !!h.closest('.phonePano'), ink: h.dataset.ink, h1: box(h.querySelector('h1')), date: box(h.querySelector('.date')) };
+    });
+  });
+  const png0 = (await page.screenshot({ fullPage: true })).toString('base64');
+  await page.evaluate((v) => { window.__HEADS = v.heads; window.__PNG = v.png; }, { heads, png: png0 });
+  const hd = await page.evaluate(`(async () => { ${HELPERS}
+    const img = new Image(); img.src = 'data:image/png;base64,' + window.__PNG; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
+    const INK = { dark: [23, 31, 36], light: [236, 239, 241] };
+    const sample = (b, ink) => { const d = x.getImageData(b.x, b.y, b.w, b.h).data, all = []; for (let i = 0; i < d.length; i += 4) all.push(cr(INK[ink], [d[i], d[i + 1], d[i + 2]])); all.sort((a, b) => a - b); return { min: +all[0].toFixed(2), p5: +all[Math.floor(all.length * 0.05)].toFixed(2) }; };
+    return window.__HEADS.map((h) => ({ sky: h.sky, phone: h.phone, ink: h.ink, h1: sample(h.h1, h.ink), date: sample(h.date, h.ink) }));
+  })()`);
+  hd.forEach((x) => result.pano.push({ scheme, ...x }));
   // clock: the text on the sky. Text hidden, one screenshot, the pixels under each tile's text block sampled
   await page.goto(url('p2-clock.html'));
   const tiles = await page.evaluate(() => {
@@ -177,15 +198,15 @@ for (const scheme of ['light', 'dark']) {
 }
 // ---- 4. stimulus ----
 for (const [w, h] of [[1920, 1080], [412, 915]])
-  for (const [variant, q] of [['aus', '?bilder=aus'], ['verspielt · day', ''], ['verspielt · night', '?sky=night'], ['verspielt + frame · day', '?frame=1'], ['verspielt · day · page tone 22 %', '?n=22'], ['previous card tone · day', '?tone=card']]) {
+  for (const [variant, q] of [['aus', '?bilder=aus'], ['verspielt · day', ''], ['verspielt · night', '?sky=night'], ['verspielt · day, no panorama', '?pano=0'], ['ruhig · day', '?bilder=ruhig']]) {
     const page = await browser.newPage({ viewport: { width: w, height: h } });
     await page.goto(url('p2-overview.html', q));
     const app = await page.evaluate(`(${measurePageJs})()`);
     const extra = await page.evaluate(() => {
       const vpA = innerWidth * innerHeight; let pic = 0;
-      document.querySelectorAll('.pic, .skyBg').forEach((el) => { const r = el.getBoundingClientRect(); const x = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)), y = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)); pic += x * y; });
-      let all = 0; document.querySelectorAll('.pic, .skyBg').forEach((el) => { const r = el.getBoundingClientRect(); all += r.width * r.height; });
-      return { svgRoots: document.querySelectorAll('svg').length, svgElements: document.querySelectorAll('svg, svg *').length, picShare: pic / vpA, picPage: all / (innerWidth * document.documentElement.scrollHeight) };
+      document.querySelectorAll('.pic, .skyBg, .pano').forEach((el) => { const r = el.getBoundingClientRect(); const x = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)), y = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)); pic += x * y; });
+      let all = 0; document.querySelectorAll('.pic, .skyBg, .pano').forEach((el) => { const r = el.getBoundingClientRect(); all += r.width * r.height; });
+      return { height: document.documentElement.scrollHeight, svgRoots: document.querySelectorAll('svg').length, svgElements: document.querySelectorAll('svg, svg *').length, picShare: pic / vpA, picPage: all / (innerWidth * document.documentElement.scrollHeight) };
     });
     result.stimulus.push({ vp: w + '×' + h, variant, ...extra, colouredText: app.colouredText, colouredSurfaces: app.colouredSurfaces, colouredAboveFold: app.colouredText + app.colouredSurfaces, borders: app.borders, shadows: app.shadows });
     await page.close();
@@ -199,27 +220,28 @@ md += '## 1. Pictures\n\nCeilings (weather-scenes-2/A11Y.md §4): **≤ 220 elem
 for (const p of result.pictures) md += `| ${p.what} | ${p.px} | ${p.els} | ${f1(p.kb)} | ${p.inEls} | ${f1(p.inKb)} |\n`;
 md += '\n## 2. First contentful paint (4× CPU)\n\n| Page | Viewport | FCP ms |\n| --- | --- | --- |\n';
 for (const p of result.paint) md += `| ${p.name} | ${p.vp} | ${f1(p.fcp)} |\n`;
-md += '\n## 3. The page tone (the sky\'s colour behind the cards, srgb; bold = under 4.5:1)\n\nInks that stand directly on the page background: --text (greeting, link, Cockpit), --text-muted (date, caption), --text-3 (caps headings). Card vs page = contrast of the plain card surface against the toned page (how well a card stands off).\n';
+md += '\n## 3. The page tone (D: the strong sky behind white cards, srgb; bold = under 4.5:1)\n\nOn the page stand --text (link „Alle Termine“; greeting and Cockpit when there is no panorama), the date in the new --text-muted-on-sky and the caps headings in the new --text-3-on-sky. Card vs page = the plain card surface against the page.\n';
 for (const k of ['light', 'dark']) { const P = result.pageTone[k];
-  md += `\n### ${k}: chosen step ${P.def} % · without tone: page ${P.base.bg}, text ${f2(P.base.text)}, muted ${f2(P.base.muted)}, meta ${f2(P.base.meta)}, card vs page ${f2(P.base.cardVsPage)}\n\n| Step | Worst text | Worst muted (tone) | Worst meta (tone) | Card vs page (lowest … highest) | All pass |\n| --- | --- | --- | --- | --- | --- |\n`;
-  for (const n of [...new Set(P.steps.map((x) => x.n))]) { const r = P.steps.filter((x) => x.n === n), w = (f) => r.reduce((a, b) => (b[f] < a[f] ? b : a));
-    md += `| ${n} % | ${f2(w('text').text)} | ${flag(w('muted').muted, 4.5)} (${w('muted').tone}) | ${flag(w('meta').meta, 4.5)} (${w('meta').tone}) | ${f2(Math.min(...r.map((x) => x.cardVsPage)))} … ${f2(Math.max(...r.map((x) => x.cardVsPage)))} | ${r.every((x) => x.text >= 4.5 && x.muted >= 4.5 && x.meta >= 4.5) ? '**yes**' : 'no'} |\n`; }
-  md += `\n| Sky tone | Page at ${P.def} % | Chroma | text | muted | meta | Card vs page | Largest step, all three inks | Largest step without the caps headings |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n`;
-  for (const x of P.steps.filter((x) => x.n === P.def)) { const t = P.perTone.find((y) => y.tone === x.tone); md += `| ${x.tone} | ${x.bg} | ${x.chroma.toFixed(3)} | ${f2(x.text)} | ${flag(x.muted, 4.5)} | ${flag(x.meta, 4.5)} | ${f2(x.cardVsPage)} | ${t.all} % | ${t.withoutMeta} % |\n`; }
-  md += `\nLargest step that passes on every tone: **${Math.min(...P.perTone.map((x) => x.all))} %** (all three inks), ${Math.min(...P.perTone.map((x) => x.withoutMeta))} % if the caps headings took another ink.\n`;
-  md += `\n| Element on the overview (at ${P.def} %) | Ink | Stands on | Lowest contrast | On tone |\n| --- | --- | --- | --- | --- |\n`;
-  for (const e of P.elements) md += `| ${e.name} | ${e.ink} | ${e.onPage ? 'the page' : 'its own chip (.' + e.on + ')'} | ${flag(e.min, 4.5)} | ${e.at} |\n`;
-  md += `\nCards (plain): surface ${P.cards.page.bg} with the page tone, ${P.cards.none.bg} without – text ${f2(P.cards.page.text)} / ${f2(P.cards.none.text)}, muted ${f2(P.cards.page.muted)} / ${f2(P.cards.none.muted)}, meta ${P.cards.page.metaInk} ${f2(P.cards.page.meta)} / ${P.cards.none.metaInk} ${f2(P.cards.none.meta)}, accent ${f2(P.cards.page.accent)} / ${f2(P.cards.none.accent)}, danger ${f2(P.cards.page.danger)} / ${f2(P.cards.none.danger)}: ${JSON.stringify(P.cards.page) === JSON.stringify(P.cards.none) ? '**identical to today**' : '**DIFFERENT**'}.\n`;
+  md += `\n### ${k}: step ${P.def} % · without tone: page ${P.base.bg}, text ${f2(P.base.text)}, muted ${f2(P.base.muted)}, meta ${f2(P.base.meta)}, card vs page ${P.base.cardVsPage.toFixed(3)}\n\n| Step | Sky tone | Tone colour mixed in | Page | Chroma | text | date: today's ink | date: on-sky ink | caps: today's ink | caps: on-sky ink | Card vs page |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n`;
+  for (const x of P.steps) md += `| ${x.n} % | ${x.tone} | ${x.toneColour} | ${x.bg} | ${x.chroma.toFixed(3)} | ${flag(x.text, 4.5)} | ${flag(x.mutedToday, 4.5)} | ${flag(x.mutedSky, 4.5)} | ${flag(x.metaToday, 4.5)} | ${flag(x.metaSky, 4.5)} | ${x.cardVsPage.toFixed(3)} |\n`;
+  md += `\n| Page ink | Today | In mock.css | Computed here at ${P.def} % (percent towards --text, worst contrast) |\n| --- | --- | --- | --- |\n| --text-muted-on-sky (date) | ${P.inks.muted.today} | ${P.inks.muted.css} | ${P.inks.muted.computed.value} (${P.inks.muted.computed.percent} %, ${f2(P.inks.muted.computed.worst)}:1) |\n| --text-3-on-sky (caps headings) | ${P.inks.meta.today} | ${P.inks.meta.css} | ${P.inks.meta.computed.value} (${P.inks.meta.computed.percent} %, ${f2(P.inks.meta.computed.worst)}:1) |\n`;
+  md += `\n| Element on the page (at ${P.def} %) | Ink | Lowest contrast | On tone |\n| --- | --- | --- | --- |\n`;
+  for (const e of P.elements) md += `| ${e.name} | ${e.ink} | ${flag(e.min, 4.5)} | ${e.at} |\n`;
+  md += `\nCards (plain): ${JSON.stringify(P.cards.page) === JSON.stringify(P.cards.none) ? 'identical to today' : 'DIFFERENT from today'} (surface ${P.cards.page.bg}, text ${f2(P.cards.page.text)}, muted ${f2(P.cards.page.muted)}, meta ${f2(P.cards.page.meta)}).\n`;
 }
+md += '\n### Greeting and date on the panorama (pixels under the text, text hidden; the scene ink; bold = under 4.5:1)\n\n| Scheme | Sky | Size | Ink | Greeting: worst pixel | Greeting: 5 % under | Date: worst pixel | Date: 5 % under |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n';
+for (const h of result.pano) md += `| ${h.scheme} | ${h.sky.replace(' · 1600 × 240', '')} | ${h.phone ? 'phone crop' : '1600 × 240'} | ${h.ink} | ${flag(h.h1.min, 4.5)} | ${flag(h.h1.p5, 4.5)} | ${flag(h.date.min, 4.5)} | ${flag(h.date.p5, 4.5)} |\n`;
 md += '\n### Clock: the text on the sky (pixels under the text block, text hidden; lowest contrast of the scene ink; bold = under 4.5:1)\n\n| Scheme | Band | Tiles | Ink | Worst pixel | 5 % of pixels under | At | Darkest / lightest pixel there |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n';
 for (const c of result.clock) md += `| ${c.scheme} | ${c.band} · ${c.kind} | ${c.tiles} | ${c.ink} | ${flag(c.min, 4.5)} | ${flag(c.p5, 4.5)} | ${c.at} | ${c.darkest} / ${c.lightest} |\n`;
 md += '\n### Signs: the drawn colour on the plain card (≥ 3:1; bold = under)\n\n| Scheme | Sign | Hue | Lowest | On tone |\n| --- | --- | --- | --- | --- |\n';
 for (const s of result.signs) md += `| ${s.scheme} | ${s.sign} | ${s.hue} | ${flag(s.min, 3)} | ${s.at} |\n`;
-md += '\n## 4. Stimulus (first viewport of the overview, light; the app\'s measurePage as is, Δ against `aus`)\n\n| Viewport | Variant | svg roots | coloured text | coloured surfaces | coloured above fold | Δ | borders (framed elements, whole page) | shadows | pictures: share of first viewport | of the whole page |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n';
+md += '\n## 4. Stimulus (first viewport of the overview, light; the app\'s measurePage as is, Δ against `aus`)\n\n| Viewport | Variant | Page height px | svg roots | coloured text | coloured surfaces | coloured above fold | Δ | borders | shadows | pictures: share of first viewport | of the whole page |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n';
 for (const s of result.stimulus) {
   const b = result.stimulus.find((x) => x.vp === s.vp && x.variant === 'aus');
-  md += `| ${s.vp} | ${s.variant} | ${s.svgRoots} (${sg(s.svgRoots - b.svgRoots)}) | ${s.colouredText} | ${s.colouredSurfaces} | ${s.colouredAboveFold} | ${sg(s.colouredAboveFold - b.colouredAboveFold)} | ${s.borders} (${sg(s.borders - b.borders)}) | ${s.shadows} | ${(s.picShare * 100).toFixed(1)} % | ${(s.picPage * 100).toFixed(1)} % |\n`;
+  md += `| ${s.vp} | ${s.variant} | ${s.height} (${sg(s.height - b.height)}) | ${s.svgRoots} (${sg(s.svgRoots - b.svgRoots)}) | ${s.colouredText} | ${s.colouredSurfaces} | ${s.colouredAboveFold} | ${sg(s.colouredAboveFold - b.colouredAboveFold)} | ${s.borders} (${sg(s.borders - b.borders)}) | ${s.shadows} | ${(s.picShare * 100).toFixed(1)} % | ${(s.picPage * 100).toFixed(1)} % |\n`;
 }
+md += '\nThe page tone itself is not in these numbers: in the mock it sits on `main`, the element the app\'s check takes as its scope and does not count. On an element inside `main` it would add +1 coloured surface wherever its chroma is over 0.06 – in light at 22 %: ' +
+  result.pageTone.light.steps.filter((x) => x.n === result.pageTone.light.def).map((x) => `${x.tone} ${x.chroma.toFixed(3)}${x.chroma > 0.06 ? ' (counts)' : ''}`).join(', ') + '.\n';
 writeFileSync(path.join(outDir, 'measure.json'), JSON.stringify(result, null, 2));
 writeFileSync(path.join(outDir, 'measure.md'), md);
 console.log(md);
