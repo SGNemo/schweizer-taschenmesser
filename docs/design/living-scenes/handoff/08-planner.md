@@ -2,7 +2,7 @@
 
 Module page: [modules/planner](../modules/planner.md). Drawing: `mockups/world.js` `way`.
 
-- The kit's stub `ui/scene/spots/way.ts` is filled (span `[846, 1010]`, the way, posts, flags, walker, lantern).
+- The kit's stub `ui/scene/spots/way.ts` is filled (span `[846, 1010]`, the way, posts, flags, walker, lantern, the fireplace and its fire).
 - `modules/planner/picture.ts` `wayVars()` from `BoardDay` (`rows`, `usable`, `window`, `isToday`, `off`).
 - Card `todos:next` "Heute" is ToDos' widget: its manifest gets `picture: { step: 2, spot: 'way' }` **without a sign** (the card keeps its mark as fallback – the one allowed case, name it in `check:modules`), and the variables reach it through the planner's existing plan contribution (the card already reads the plan for "in 3 Std · 13:00 Friseur"), never through an import of the planner.
 - Planner page: a strip (120 px) above today's column on the tab that shows today.

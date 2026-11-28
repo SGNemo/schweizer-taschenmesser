@@ -1,4 +1,6 @@
-# Living scenes – Planer: the day as a way (step 2, built last)
+# Living scenes – Planer: the day as a way (step 2)
+
+Asked for by the maintainer on 2026-11-28 ("der Planer verdient auch so eine grafische Spielerei für mehr Motivation"): the way is a pilot like the garden and the lake. Gallery: `mockups/p3-planner.html`. What motivates is what was done: flags behind the walker, a fire at the day's end – never a count of what is left.
 
 Drawing: `mockups/world.js` `way` (spot `way`: the meadow west of the lake). Planner hub 2 is built ([planner-hub-2](../../planner-hub-2/README.md)); the sources below are its board (`modules/planner/board.ts`).
 
@@ -12,9 +14,10 @@ The planner's rows have minutes and an order, not clock times – so the way is 
 | things of today's plan already done | the count of today's plan items whose source entry is done (`entry.done`; done rows leave `rows`) | that many flagged posts at the start of the way, before the open ones (colour by position) |
 | now, inside the day's window | `BoardDay.window { from, to }` and `now()` | the walker at `(now − from) / (to − from)`; no window, before `from` or after `to`: no walker |
 | golden hour, dusk, night | shared sky | the walker carries a lantern |
+| everything planned for today is done (at least one thing, no open row left) | derived | the fireplace at the way's end burns (smoke by day, a glow from golden hour on); otherwise the fireplace lies ready – it is there in every state |
 | a day off (`off`) or nothing planned | – | the plain way through the meadow |
 
-`WayVars = { stations: { at: number; done: boolean }[]; now: number | null }`. If the done count cannot be derived without a new query at build time, flags are left out (posts and walker only) and the package says so – the picture stays true either way.
+`WayVars = { stations: { at: number; done: boolean }[]; now: number | null; allDone: boolean }`. If the done count cannot be derived without a new query at build time, flags and the fire are left out (posts, walker and the cold fireplace only) and the package says so – the picture stays true either way.
 
 ## Card and page
 

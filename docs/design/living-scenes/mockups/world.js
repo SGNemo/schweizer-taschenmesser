@@ -13,7 +13,7 @@
 (function () {
   var P = {
     soil: '#5b4334', soilLit: '#75573f', stone: '#a9a39a', stem: '#3f7a45', leaf: '#5fa052', leafLit: '#86bf62', bud: '#6f9a55',
-    core: '#f6d569', hull: '#6b4a38', path: '#d9c9a3', walker: '#3d4a63', lamp: '#ffd98a', lampPost: '#3a2e28', can: '#7d98ad', canLit: '#a5bccb', wing: '#f4efe2', sign: '#c9b08a',
+    core: '#f6d569', hull: '#6b4a38', path: '#d9c9a3', walker: '#3d4a63', flame: '#f29a4a', lamp: '#ffd98a', lampPost: '#3a2e28', can: '#7d98ad', canLit: '#a5bccb', wing: '#f4efe2', sign: '#c9b08a',
   };
   /* bloom colours by the goal's place in the list (1st, 2nd, …): a plant keeps its colour as long as the order stays */
   var FLOWERS = ['#e8807a', '#f2b56b', '#b79be8', '#f3e9a8', '#7fb2e6', '#f29ac0'];
@@ -117,15 +117,25 @@
     return o;
   }
 
-  /* way: data = { stations: [{ at: 0..1, done }], now: 0..1 | null } – the day as a way. `at` is the thing's start between the day's
+  /* way: data = { stations: [{ at: 0..1, done }], now: 0..1 | null, allDone } – the day as a way. `at` is the thing's start between the day's
      begin and end; a done thing has its flag up, a coming one is a plain post; the walker stands at `now` (null outside the day:
-     no walker; at night the walker's lantern shows). Posts never fall, nothing turns red, a passed post without a flag is just a post. */
+     no walker; at night the walker's lantern shows). At the way's end lies a fireplace; it burns when all of today is done. Posts never fall, nothing turns red, a passed post without a flag is just a post. */
   function way(X, data) {
     var S = SPOTS.way, f = X.f, L = X.C.lit, o = '', P0 = S.line, dark = X.s.dark;
     function p(d, fill, part, extra) { var a = { d: d, fill: fill, 'data-part': part }; for (var k in extra || {}) a[k] = extra[k]; o += X.el('path', a); }
     function at(t) { var u = Math.max(0, Math.min(1, t)) * (P0.length - 1), i = Math.min(P0.length - 2, Math.floor(u)), r = u - i; return [P0[i][0] + (P0[i + 1][0] - P0[i][0]) * r, P0[i][1] + (P0[i + 1][1] - P0[i][1]) * r]; }
     var up = P0.map(function (q) { return [q[0], q[1] - 2.2]; }), down = P0.slice().reverse().map(function (q) { return [q[0], q[1] + 2.2]; });
     p(X.pts(up.concat(down), true), X.mix(X.C.meadow, L(P.path), 0.6), 'way');
+    // the fireplace at the way's end: always there; it burns when everything planned for today is done
+    var e = P0[P0.length - 1], fx = e[0] - 9, fy = e[1] - 3, lit2 = dark || X.s.phase === 'golden';
+    if (data.allDone && lit2) o += X.el('circle', { cx: f(fx), cy: f(fy - 5), r: 22, fill: X.radial(P.lamp, 0.55, 0), 'data-part': 'fire-glow' });
+    p(X.circ(fx - 6, fy + 1, 2.2) + X.circ(fx + 6, fy + 1, 2.2) + X.circ(fx - 2.4, fy + 2.4, 2.2) + X.circ(fx + 2.6, fy + 2.4, 2.2), L(P.stone), 'fire-stones');
+    p('M' + f(fx - 6) + ',' + f(fy - 0.6) + 'l11,-3.4l0.8,2l-11,3.4ZM' + f(fx + 6) + ',' + f(fy - 0.6) + 'l-11,-3.4l-0.8,2l11,3.4Z', L(P.hull), 'fire-logs');
+    if (data.allDone) {
+      p('M' + f(fx) + ',' + f(fy - 14) + 'q5.4,5.6 3.2,11.4q-1.4,3 -3.2,3q-2.6,0 -3.6,-3q-1.6,-5 3.6,-11.4Z', P.flame, 'flame');
+      p('M' + f(fx) + ',' + f(fy - 8) + 'q2.4,3 1.2,5.6q-0.6,1.4 -1.2,1.4q-1.2,0 -1.6,-1.6q-0.6,-2.6 1.6,-5.4Z', P.lamp, 'flame-core');
+      if (!lit2) p(X.circ(fx + 2, fy - 20, 2.6) + X.circ(fx + 5, fy - 26, 3.4) + X.circ(fx + 3, fy - 33, 4.2), X.C.smoke, 'fire-smoke', { opacity: 0.7 });
+    }
     var K = S.k;
     function thing(x, y, inner) { o += '<g transform="translate(' + f(x) + ',' + f(y) + ') scale(' + K + ')">' + inner + '</g>'; }
     function q(d, fill, part) { return X.el('path', { d: d, fill: fill, 'data-part': part }); }
