@@ -1,0 +1,82 @@
+# Planner day room – words (working copy)
+
+German is the source (`web/src/strings.ts`, section `planner`), English the catalog (`web/src/i18n/locales/en/`). **Final wording belongs to the design chat:** where its copy names one of these ids, its words win; until then a package takes these literally. No word may name days away, a backlog or a streak ([FOCUS-WORDING](../FOCUS-WORDING.md)). `{n}`, `{name}` are parameters; plural forms through the existing plural helper.
+
+## Room and overview (package 1a, 1b)
+
+| Id | German | English |
+| --- | --- | --- |
+| R1 | Woche | Week |
+| R2 | Zur Woche | To the week |
+| R3 | Tag öffnen | Open day |
+| R4 | Voriger Tag / Nächster Tag | Previous day / Next day |
+| R5 | Als Nächstes | Next |
+| R6 | Heute noch | Later today |
+| R7 | {n} weitere (existing `planner.sheet.more`) | {n} more |
+| R8 | Das zuerst | This first |
+| R9 | Anfangen · 5 Min | Start · 5 min |
+| R10 | Noch nichts auf diesem Tag. Schreib ins Feld, was heute dran ist. | Nothing on this day yet. Write in the field what is on today. |
+| R11 | Planer öffnet mit | Planner opens with |
+| R12 | Heute · Woche | Today · Week |
+| R13 | {name}. Öffnet den Tag. (accessible name of an overview row) | {name}. Opens the day. |
+
+The round's words (Erledigt, Pause, Weiter, +5, Runde beenden, Verlassen) stay as built.
+
+## Routines (package 2)
+
+| Id | German | English |
+| --- | --- | --- |
+| G1 | Routinen | Routines |
+| G2 | {n} offen · {m} erledigt | {n} open · {m} done |
+| G3 | Alle erledigt | All done |
+| G4 | Diese Woche | This week |
+| G5 | {m} von {n} | {m} of {n} |
+| G6 | Nicht im Plan zeigen | Do not show in the plan |
+| G7 | Im Plan zeigen … | Show in the plan … |
+| G8 | Im Plan zeigen (switch in the routine and habit editor; routines keep „Im Planer zeigen“ until the design chat aligns the two) | Show in the plan |
+| G9 | {n} tägliche Routinen stehen nicht im Plan | {n} daily routines are not in the plan |
+| G10 | Zeigen | Show |
+| G11 | {n} Routinen (overview, per day) | {n} routines |
+| G12 | „{name}“ steht nicht mehr im Plan. (toast, with „Rückgängig“) | “{name}” is no longer in the plan. |
+
+## The pass (package 3)
+
+| Id | German | English |
+| --- | --- | --- |
+| P1 | Einmal durchgehen | Go through once |
+| P2 | Es ist einiges dazugekommen. | Quite a few things have come in. |
+| P3 | Schritt {n} von 3 | Step {n} of 3 |
+| P4 | Was davon ist schon erledigt? | Which of these are already done? |
+| P5 | Neu dazugekommen | New |
+| P6 | Liegen geblieben | Left over |
+| P7 | Alle offenen zeigen | Show everything open |
+| P8 | {n} abhaken | Tick {n} |
+| P9 | Überspringen | Skip |
+| P10 | Was ist heute dran? | What is on today? |
+| P11 | Auf heute legen | Put on today |
+| P12 | Das sind mehr als fünf. Der Rest kann auf morgen. | That is more than five. The rest can go to tomorrow. |
+| P13 | Wohin mit dem Rest? | Where does the rest go? |
+| P14 | Auf die nächsten Tage verteilen | Spread over the coming days |
+| P15 | Ohne Tag lassen | Leave without a day |
+| P16 | Übernehmen | Apply |
+| P17 | {n} passen nicht in die nächsten Tage und bleiben ohne Tag. | {n} do not fit the coming days and stay without a day. |
+| P18 | {n} erledigt. (toast, with „Rückgängig“) | {n} done. |
+| P19 | Durchgang anbieten | Offer the pass |
+| P20 | Erledigt (selection bar) | Done |
+
+Rejected: „Aufholen“, „Rückstand“, „Seit {n} Tagen“, „Du hast … verpasst“, „Aufräumen“ (it reads as a chore).
+
+## Done and closing (package 5)
+
+| Id | German | English |
+| --- | --- | --- |
+| D1 | Geschafft | Done |
+| D2 | Wieder öffnen | Reopen |
+| D3 | Tag abschließen | Close the day |
+| D4 | Das ist heute geschafft. | This is done today. |
+| D5 | Und das Offene? | And what is open? |
+| D6 | Auf morgen legen · Ohne Tag · Liegen lassen | Put on tomorrow · Without a day · Leave it |
+| D7 | Tag abgeschlossen. | Day closed. |
+| D8 | Wieder aufmachen | Open again |
+
+Rejected: any count across days („diese Woche 12 geschafft“), praise that grades („Stark!“, „Nur 2?“).
