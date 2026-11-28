@@ -17,15 +17,17 @@ test('"Aufgeräumt" in the setup: the weather card is plain, and a reload keeps 
   await expect(page.locator('main h1')).toBeVisible();
   await page.getByRole('button', { name: 'Einrichtung starten' }).click();
   const dialog = page.getByRole('dialog', { name: 'Einrichtung' });
-  await dialog.getByRole('button', { name: 'Alle Schritte ansehen' }).click();
+  // A fresh installation sees it among the first questions, right after the basics.
+  await expect(dialog.getByText('Frage 1 von 5')).toBeVisible();
   await dialog.getByRole('button', { name: 'Weiter' }).click(); // basics
+  await expect(dialog.getByText('Frage 2 von 5')).toBeVisible();
   await expect(dialog.getByRole('heading', { name: 'Aussehen' })).toBeVisible();
   // The current value is preselected; a choice applies at once.
   await expect(dialog.getByRole('radio', { name: 'Verspielt' })).toBeChecked();
   await dialog.getByRole('radio', { name: 'Aufgeräumt' }).check();
   await expect(page.locator('html')).toHaveAttribute('data-pictures', 'tidy');
   await dialog.getByRole('button', { name: 'Weiter' }).click();
-  await expect(dialog.getByRole('heading', { name: 'Sync und Wiederherstellung' })).toBeVisible();
+  await expect(dialog.getByText('Frage 3 von 5')).toBeVisible();
   await page.keyboard.press('Escape');
   await dialog.getByRole('button', { name: 'Später fortsetzen' }).click();
   await expect(dialog).toHaveCount(0);

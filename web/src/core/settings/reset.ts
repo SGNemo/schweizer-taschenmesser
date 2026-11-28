@@ -18,6 +18,7 @@ import {
   READ_STYLES,
   SIDEBARS,
   TEXT_SIZES,
+  PICTURES,
   DENSITIES,
   useUiStore,
 } from '@/stores/ui';
@@ -44,6 +45,7 @@ const APPEARANCE_KEYS = [
   'motion',
   'colorMode',
   'homeView',
+  'pictures',
 ] as const;
 
 const APPEARANCE_DEFAULTS = {
@@ -56,6 +58,7 @@ const APPEARANCE_DEFAULTS = {
   motion: MOTIONS[0],
   colorMode: COLOR_MODES[0],
   homeView: HOME_VIEWS[0],
+  pictures: PICTURES[0],
 } as const;
 
 type Choices = Record<(typeof APPEARANCE_KEYS)[number], string>;
@@ -71,6 +74,7 @@ function writeAppearance(values: Choices): void {
   s.setMotion(values.motion as never);
   s.setColorMode(values.colorMode as never);
   s.setHomeView(values.homeView as never);
+  s.setPictures(values.pictures as never);
 }
 
 export const appearanceReset: ResetPlan = {

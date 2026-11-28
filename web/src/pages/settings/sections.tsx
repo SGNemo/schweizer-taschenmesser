@@ -485,6 +485,15 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
           return t.focus.settings.colorsHint;
         },
       },
+      {
+        key: 'pictures',
+        get label() {
+          return t.focus.settings.picturesLink;
+        },
+        get description() {
+          return t.settings.pictures.hint;
+        },
+      },
     ],
     reset: focusReset(FOCUS_RESET_KEYS),
     render: () => <FocusSection />,
