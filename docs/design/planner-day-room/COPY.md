@@ -15,7 +15,9 @@ German is the source (`web/src/strings.ts`, section `planner`), English the cata
 | R7 | {n} weitere (existing `planner.sheet.more`) | {n} more |
 | R8 | Das zuerst | This first |
 | R9 | Anfangen · 5 Min | Start · 5 min |
-| R10 | Noch nichts auf diesem Tag. Schreib ins Feld, was heute dran ist. | Nothing on this day yet. Write in the field what is on today. |
+| R10 | Noch nichts auf heute. Schreib ins Feld, was dran ist. | Nothing on today yet. Write in the field what is on. |
+| R10b | Heute stehen nur Termine und Routinen. | Only appointments and routines today. |
+| R10c | Noch nichts auf diesem Tag. | Nothing on this day yet. |
 | R11 | Planer öffnet mit | Planner opens with |
 | R12 | Heute · Woche | Today · Week |
 | R13 | {name}. Öffnet den Tag. (accessible name of an overview row) | {name}. Opens the day. |
@@ -48,25 +50,29 @@ The round's words (Erledigt, Pause, Weiter, +5, Runde beenden, Verlassen) stay a
 | P3 | Schritt {n} von 3 | Step {n} of 3 |
 | P4 | Was davon ist schon erledigt? | Which of these are already done? |
 | P5 | Neu dazugekommen | New |
-| P6 | Liegen geblieben | Left over |
+| P6 | Von vorher | From before |
 | P7 | Alle offenen zeigen | Show everything open |
+| P7b | Auf einem Tag · Noch ohne Tag (groups after P7) | On a day · Without a day |
 | P8 | {n} abhaken | Tick {n} |
 | P9 | Überspringen | Skip |
 | P10 | Was ist heute dran? | What is on today? |
 | P11 | Auf heute legen | Put on today |
-| P12 | Das sind mehr als fünf. Der Rest kann auf morgen. | That is more than five. The rest can go to tomorrow. |
+| P12 | Das ist mehr, als heute Zeit ist. Der Rest kann auf morgen. | That is more than today has time for. The rest can go to tomorrow. |
 | P13 | Wohin mit dem Rest? | Where does the rest go? |
 | P14 | Auf die nächsten Tage verteilen | Spread over the coming days |
 | P15 | Ohne Tag lassen | Leave without a day |
 | P16 | Übernehmen | Apply |
 | P17 | {n} passen nicht in die nächsten Tage und bleiben ohne Tag. | {n} do not fit the coming days and stay without a day. |
 | P18 | {n} erledigt. (toast, with „Rückgängig“) | {n} done. |
+| P18b | {n} erledigt, Rechnungen als heute bezahlt. (toast when the batch held an invoice) | {n} done, invoices paid as of today. |
 | P19 | Durchgang anbieten | Offer the pass |
 | P20 | Erledigt (selection bar) | Done |
 
-Rejected: „Aufholen“, „Rückstand“, „Seit {n} Tagen“, „Du hast … verpasst“, „Aufräumen“ (it reads as a chore).
+Rejected: „Liegen geblieben“ ([FOCUS-WORDING](../FOCUS-WORDING.md) rejects it; the brief's own word, kept out of the UI), „Aufholen“, „Rückstand“, „Seit {n} Tagen“, „Du hast … verpasst“, „Aufräumen“ (it reads as a chore), any fixed number of things „for a day“.
 
 ## Done and closing (package 5)
+
+„Tag abschließen“ (D3) is the existing label of the „Heute“ card's button; it stays.
 
 | Id | German | English |
 | --- | --- | --- |
@@ -78,5 +84,7 @@ Rejected: „Aufholen“, „Rückstand“, „Seit {n} Tagen“, „Du hast …
 | D6 | Auf morgen legen · Ohne Tag · Liegen lassen | Put on tomorrow · Without a day · Leave it |
 | D7 | Tag abgeschlossen. | Day closed. |
 | D8 | Wieder aufmachen | Open again |
+| D9 | Geschafft im Tag zeigen (setting) | Show what is done in the day |
+| D10 | Tag abschließen anbieten (setting) | Offer to close the day |
 
 Rejected: any count across days („diese Woche 12 geschafft“), praise that grades („Stark!“, „Nur 2?“).

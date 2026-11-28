@@ -104,11 +104,12 @@ const TARGET: Record<string, number | string | null> = {
   rowsDom412: 5,
   // A reference figure of today itself; not set by the design round.
   rowsDomToday412: null,
-  // §4: open the pass, tick, confirm – a named PRICE (IST 2, see `PRICE`).
-  tapsToFirstDone: 3,
-  // §1/§3: the routines group stands in the first viewport and is open until the first tick.
-  routinesVisible1920: 4,
-  routinesVisible412: 4,
+  // §4: open the pass 1, „Alle offenen zeigen“ 1, seven ticks 7, „abhaken“ 1 – the first write is the confirm. A named
+  // PRICE (IST 2, see `PRICE`).
+  tapsToFirstDone: 10,
+  // Layout: set by the design chat; behaviour: one folded group line names all of today's routines (CONCEPT §3).
+  routinesVisible1920: null,
+  routinesVisible412: null,
   // §4: the page with the offer and the pass's three steps.
   screens: 4,
   // The goal: at most five things today (≤).
@@ -130,9 +131,9 @@ type Price = { figure: string; max: number; until: [string, number | string]; wh
 const PRICE: Price[] = [
   {
     figure: 'tapsToFirstDone',
-    max: 3,
+    max: 10,
     until: ['tapsToFirstDone', 2],
-    why: 'the first done costs one tap more because ticking is bulk; all seven are done at tap 10',
+    why: 'ticking is bulk: nothing is done before the confirm at handle 10 (today the first thing is done at 2, the seventh at 14)',
   },
 ];
 
@@ -581,9 +582,10 @@ function record(info: TestInfo, figures: Figures, facts: unknown) {
 }
 
 /**
- * A count may not get worse than the better of its `IST` and its `TARGET` – the target only binds once it is reached
- * (a build PR moves `IST` there); lower is better except for `HIGHER`; a named price lifts the bound to its `PRICE`
- * while it holds. A word equals its `IST`.
+ * A count may not get worse than the better of its `IST` and its `TARGET` – the target only counts once it is reached
+ * (a build PR moves `IST` there), and never loosens the bound: lower is better (the minimum binds) except for `HIGHER`
+ * (the maximum binds). A named price is the only thing that lifts the bound, to its `max`, while it holds. A word
+ * equals its `IST`.
  */
 function reached(figures: Figures) {
   for (const k of Object.keys(IST)) {
@@ -595,12 +597,14 @@ function reached(figures: Figures) {
       continue;
     }
     if (HIGHER.includes(k)) {
-      const bound = typeof want === 'number' && want <= was ? want : was;
+      // Reached = `IST` is at least the target: the better of the two (the higher) binds.
+      const bound = typeof want === 'number' && was >= want ? Math.max(was, want) : was;
       expect(got, `Wiedereinstieg: ${k} ≥ ${bound}`).toBeGreaterThanOrEqual(bound);
     } else {
       const price = PRICE.find((p) => p.figure === k && IST[p.until[0]] === p.until[1]);
+      // Reached = `IST` is at most the target: the better of the two (the lower) binds; only a price lifts it.
       const bound = Math.max(
-        typeof want === 'number' && was <= want ? want : was,
+        typeof want === 'number' && was <= want ? Math.min(was, want) : was,
         price?.max ?? -Infinity,
       );
       expect(got, `Wiedereinstieg: ${k} ≤ ${bound}`).toBeLessThanOrEqual(bound);

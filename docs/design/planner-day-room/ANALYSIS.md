@@ -12,8 +12,8 @@ Behaviour only; no critique of the look (a separate design chat owns it). Paths 
 | Single handles for one thing, most | 3 | 1 | no thing is moved by its own ⋯ → „Verschieben …“ → day |
 | Module switches | 0 | 0 | already none; stays |
 | Screens and dialogs passed | 8 | 4 | the page with the offer, three steps |
-| Handles to the first thing done | 2 | 3 | **named price:** ticking is bulk; all seven are done at handle 10 instead of 14 |
-| Due routines visible on first open, 1920 / 412 | 4 / 1 | 4 / 4 | the routines group ([CONCEPT §3](CONCEPT.md)) |
+| Handles to the first thing done | 2 | 10 | **named price:** ticking is bulk – nothing is done before the confirm at handle 10 (today the first is done at 2, the seventh at 14) |
+| Due routines visible on first open, 1920 / 412 | 4 / 1 | set by the design chat | behaviour: one folded group line names all of today's routines ([CONCEPT §3](CONCEPT.md)); where it stands is layout |
 | Rows in the DOM on first open, 1920 / 412 | 33 / 32 | 6 / 5 (today’s own rows) | the day room holds nothing of another day ([CONCEPT §1](CONCEPT.md)) |
 | Rows wholly in view on first open, 1920 / 412 | 6 / 3 | set by the design chat | layout |
 
@@ -54,7 +54,7 @@ What stands between him and working on the day:
 | Unterlagen | by itself; pile | – | default | detail only | – | left |
 | Kalender | blocker; ToDos „Vorbereiten“ / „Danach“ | not a thing | ✓ | editor | – | – |
 | Routinen | by itself on the due day (`routines/plannable.ts:43-74`), switch per routine | ✓ `donePatch` | ✓ steps, „Los“ | only once moved or locked | – | L5, [CONCEPT §3](CONCEPT.md) |
-| Gewohnheiten | time blocks only (`habits/plannable.ts:105-137`) | **–** | – | – | – | L4 |
+| Gewohnheiten | time blocks only (`habits/plannable.ts:40-48`) | **–** | – | – | – | L4 |
 | Listen | P; packing list by itself | – (entries as steps) | ✓ | ✓ | – | left |
 | Merkliste | P (own field) | ✓ | ✓ | ✓ | – | – |
 | Notizen | P → a ToDo | on its ToDo | – | ✓ | – | – |
@@ -70,5 +70,5 @@ Across all: every „Ganz öffnen“ except invoices returns by the browser's ba
 
 - A routine's turn is listed per due day (`<id>:<dueDate>`, `day = max(dueDate, today)`), shown on that day **without a stored row** (`planner/days.ts:116-123`, `board.ts:311-345`); the run counts it and never writes it (`run.ts:225-230, 356-366`; pinned `planner/__tests__/staysPut.test.ts:833, 912`). An overdue turn shows once, on today. The tick sets the next due day (`routines/logic.ts:41-49`).
 - **Why he does not see them:** turns are appended after everything laid, so they fall behind the three-row cap and the fold (§3.2) – on the phone 1 of 4 is in view; the two daily starter routines are saved with „Im Planer zeigen“ off (`routines/starts.ts:22-23`); the „Heute“ card never lists them (§2).
-- Habits: `list()` is empty; goals with `period: 'day'` and minutes only block time on their weekdays, with no tick, no fan, no mark; weekly goals never show (`habits/plannable.ts:120`).
+- Habits: `list()` is empty; goals with `period: 'day'` and minutes only block time on their weekdays, with no tick, no fan, no mark; weekly goals never show (`habits/plannable.ts:41-48`).
 - „Nothing moves by itself“ holds today: the background run (live query, midnight, visibility; `services.ts:299-323`) writes no rows; it removes only „Nicht planen“ and late money (`run.ts:336-395`).

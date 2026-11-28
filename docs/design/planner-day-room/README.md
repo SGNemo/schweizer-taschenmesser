@@ -25,7 +25,7 @@ Set during the round: this round decides behaviour; layout, picture and final wo
 
 | The brief | Answer |
 | --- | --- |
-| „schwer, die Tasks alle einzuteilen … neue E-Mails, Rechnungen, Tasks … schon abgeschlossen“ | the pass „Einmal durchgehen“ (CONCEPT §4): 36 → ≤ 16 handles |
+| „schwer, die Tasks alle einzuteilen … neue E-Mails, Rechnungen, Tasks … schon abgeschlossen“ | the pass „Einmal durchgehen“ (CONCEPT §4): 36 → ≤ 16 handles, 8 → 4 screens |
 | „Power-/Fokus-Modus für diesen einen Tag; Woche und Wochen nur Übersicht“ | day room and overview, the round in the room (§1, §2) |
 | „Routinen im Plan … übersichtlich“ | one folding group per day, habits tickable (§3) |
 | „mehr Verbindung … in beide Richtungen“ | ten gaps ([CONCEPT-LINKS](CONCEPT-LINKS.md)); six left on purpose, with reasons |
