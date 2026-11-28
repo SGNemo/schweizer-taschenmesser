@@ -1,7 +1,7 @@
 import { getISOWeek } from 'date-fns';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router';
-import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { getMeta, setMeta } from '@/core/db/metaKv';
 import { getLang } from '@/core/i18n/lang';
@@ -113,6 +113,22 @@ import { fieldKind } from '../fieldKind';
 import { instructionItems, opLines, planLines, restIsEmpty } from '../say';
 import { PlannerOffError, previewUser, proposeUser } from '../services';
 import { useBoard } from '../useBoard';
+import { useSettings } from '@/core/settings/settings';
+import { DEFAULT_PLANNER_SETTINGS, PLANNER_SCOPE, plannerSettingsSchema } from '../settings';
+import {
+  bandStart,
+  HINT_RANK,
+  modeOf,
+  overviewSearch,
+  ROOM_FOLD_KEY,
+  roomParts,
+  roomSearch,
+  weekOf as bandWeekOf,
+  type HintCandidate,
+  type Mode,
+} from '../room';
+import { DayRoom, RoomHint } from '../components/DayRoom';
+import { capacityState, compact } from '../components/capacity';
 import { useUiStore } from '@/stores/ui';
 import { getPlatform } from '@/core/platform';
 import styles from './planner.module.css';
@@ -123,14 +139,8 @@ const TAKE_OFF_AFTER = 14;
 /** Days on the board: a rolling week from today (the widget starts there too). */
 const SPAN = BOARD_DAYS;
 
-/** Device-local (`_meta`): the Monday of the week whose „Woche prüfen“ line was clicked away. */
-export const WEEK_CHECK_KEY = 'planner.weekCheck.dismissed';
-
-/** Device-local (`_meta`): the day the sheet shows, `{ date, on }` – read only on the calendar day `on` it was picked. */
-export const DAY_KEY = 'planner.hub.day';
-/** Device-local (`_meta`): „Danach“ open or folded, per form of the page (desktop / phone). */
-export const THEN_WIDE_KEY = 'planner.hub.then.wide';
-export const THEN_NARROW_KEY = 'planner.hub.then.narrow';
+import { THEN_NARROW_KEY, THEN_WIDE_KEY, WEEK_CHECK_KEY } from '../pageKeys';
+export { DAY_KEY, THEN_NARROW_KEY, THEN_WIDE_KEY, WEEK_CHECK_KEY } from '../pageKeys';
 
 /** A sentence waiting for „Übernehmen“: its ops and what the engine would do with them. */
 interface Pending {
@@ -165,27 +175,42 @@ export default function PlannerPage() {
   const [searchParams] = useSearchParams();
   const now = today();
   // The band's week (direction A): Monday to Sunday – this week (its passed days say „offen“), or a later one paged
-  // to (`?week=` from the calendar's „Plan“, the week of `?day=`, a calendar chip of a later week).
+  // to (`?week=` from the calendar's „Plan“, „Zur Woche“ of a room, a calendar chip of a later week).
   // On the weekend the band starts with today (the eve of the coming week: five or six passed days would leave one
   // or two ahead) – Saturday or Sunday to the coming Friday or Saturday.
-  const thisWeek = isoWeekday(now) >= 6 ? now : mondayOf(now);
+  const thisWeek = bandStart(now);
   /** The band's week that holds `date`: weeks counted from this week's first day. */
-  const weekOf = (date: string) =>
-    addDaysStr(thisWeek, Math.floor(daysBetween(thisWeek, date) / SPAN) * SPAN);
-  const [weekStart, setWeekStart] = useState<string>(() => {
-    const iso = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) && v > now ? v : null);
-    const asked = iso(searchParams.get('week')) ?? iso(searchParams.get('day'));
-    return asked ? weekOf(asked) : thisWeek;
-  });
-  const [grid, setGrid] = useState(false);
-  // A new week (the page stayed open over Sunday night) never leaves the band on a passed week.
-  const start = weekStart < thisWeek ? thisWeek : weekStart;
-  const viewFrom = grid ? mondayOf(start) : start;
-  const viewSpan = grid ? GRID_DAYS : SPAN;
+  const weekOf = (date: string) => bandWeekOf(date, now);
+  // Planner day room (package 1a): the mode is the URL – `?day=` the room, `?week=` the overview (`room.ts`). Bare
+  // `/planner` follows „Planer öffnet mit“, so a redirect waits for the settings; it replaces the history entry and
+  // writes nothing.
+  const [prefs] = useSettings(PLANNER_SCOPE, plannerSettingsSchema, DEFAULT_PLANNER_SETTINGS);
+  const asked = modeOf(searchParams, now, prefs?.openWith);
+  // Midnight passes while a room is open: it stays on its date (no jump, no write); its head offers the new today.
+  const [roomSeen, setRoomSeen] = useState<string | undefined>();
+  const dayParam = searchParams.get('day');
+  const mode: Mode =
+    asked.kind === 'redirect' && dayParam && dayParam === roomSeen
+      ? { kind: 'room', date: dayParam }
+      : asked;
+  if (mode.kind === 'room' && roomSeen !== mode.date) setRoomSeen(mode.date);
+  const room = mode.kind === 'room' ? mode.date : undefined;
+  const overview = mode.kind === 'overview' ? mode : undefined;
+  // The overview's week and form: `?week=` (lined up from the band's start, never before it) and `&span=4`.
+  const start = overview?.week ?? (room ? weekOf(room) : thisWeek);
+  const grid = overview?.span4 ?? false;
+  const viewFrom = room ?? (grid ? mondayOf(start) : start);
+  const viewSpan = room ? 1 : grid ? GRID_DAYS : SPAN;
   const viewEnd = addDaysStr(viewFrom, viewSpan - 1);
   const read = useBoard(
     Math.max(READ_DAYS, daysBetween(now, viewEnd) + 1),
-    viewFrom === now && !grid ? undefined : { from: viewFrom, span: viewSpan },
+    room
+      ? room < now
+        ? { from: room, span: 1 }
+        : undefined
+      : viewFrom === now && !grid
+        ? undefined
+        : { from: viewFrom, span: viewSpan },
     { offer: true },
   );
   // A topic shown (package 11): every view below reads only its members (display only, device state).
@@ -247,20 +272,20 @@ export default function PlannerPage() {
   usePageAction({ short: t.planner.add.short, onClick: () => setCapturing(true) }, phone);
   // The entry was not stored (the planner was switched off meanwhile): the field says so, the text is still there.
   const [addError, setAddError] = useState(false);
-  // The day the sheet shows once the user (or `?day=`, the calendar's plan chip) picked one.
-  const [pickedDay, setPickedDay] = useState<string | undefined>(
-    () => params.get('day') ?? undefined,
-  );
+  // The overview's day below the band: `&at=` (a tile, a swipe, „Zur Woche“ of a room).
+  const pickedDay = overview?.at;
   const lookFor = useRef(params.get('item') ?? undefined);
   const lookSince = useRef<number | undefined>(undefined);
   const holdFocus = useRef<{ key: string; until: number } | undefined>(undefined);
   // `?item=` of a row in the folded „Danach“ of the shown day (the phone folds it): open for this visit, his own
   // toggle ends it (package 10b).
   const [revealThen, setRevealThen] = useState(() => params.get('item') ?? undefined);
-  const storedPick = useLiveQuery(
-    async () => (await getMeta<{ date: string; on: string }>(DAY_KEY)) ?? null,
-    [],
-  );
+  // A row of the overview links into its day's room with `&item=` while the page stays: that row is revealed too
+  // (adjusting state during render).
+  const itemParam = params.get('item');
+  if (itemParam && itemParam !== revealThen) setRevealThen(itemParam);
+  // „n weitere“ of the room: the date he unfolded it on (device-local; a stale date reads as folded).
+  const roomFold = useLiveQuery(async () => (await getMeta<string>(ROOM_FOLD_KEY)) ?? null, []);
   // „Nur das hier“ (use case „Tag kippt“): the day's starting point, and the things kept for „Nächste Wochen“.
   const startPoints = useLiveQuery(async () => (await getMeta<StartPoints>(START_KEY)) ?? null, []);
   const laterList = useLater();
@@ -334,13 +359,14 @@ export default function PlannerPage() {
     [kindsOn],
   );
   const kindItems = useMemo(() => (board ? instructionItems(board) : undefined), [board]);
+  const horizonDays = data?.settings.horizonDays;
   const kindReading = useMemo(() => {
     const day = data?.today ?? today();
     if (!kindsOn || !states || text === plainFor) return undefined;
     return fieldKind(text, {
       now: new Date(nowMs()),
       today: day,
-      until: addDaysStr(day, Number(data?.settings.horizonDays ?? 14) - 1),
+      until: addDaysStr(day, Number(horizonDays ?? 14) - 1),
       on: (id) => !!states[id],
       ...(knownNames ? { known: knownNames } : {}),
       ...(knownListNames ? { lists: knownListNames } : {}),
@@ -355,7 +381,7 @@ export default function PlannerPage() {
     knownListNames,
     kindItems,
     data?.today,
-    data?.settings.horizonDays,
+    horizonDays,
   ]);
   const todayDay = board?.days[0];
 
@@ -512,32 +538,42 @@ export default function PlannerPage() {
     }
   }
 
-  // `?new=1` (quick add) focuses the one field; `?day=` (the calendar's plan chip) shows that day (read into
-  // `pickedDay` above); `?week=` (the calendar's „Plan“ entry) lands on the page as it is.
+  // A redirect of the mode (`room.ts`): replaces the history entry, writes nothing. Bare `/planner` waits for the
+  // setting „Planer öffnet mit“.
+  const redirectTo = mode.kind === 'redirect' ? mode.search : undefined;
   useEffect(() => {
+    if (redirectTo === undefined || !prefs) return;
+    setParams(new URLSearchParams(redirectTo), { replace: true });
+  }, [redirectTo, prefs, setParams]);
+
+  // The words that are read once and then go (the mode's own words – `day`, `week`, `span`, `at` – stay):
+  // `?new=1` (quick add) focuses the one field; `?rest=1` opens the preview of „Rest verteilen“; `?check=1`,
+  // `?start=1` were read into their sheets; `?item=` is looked for once (also when the page is already there – a row
+  // of the overview links into its day's room).
+  useEffect(() => {
+    if (mode.kind === 'redirect') return;
+    const next = new URLSearchParams(params);
+    const item = params.get('item');
+    if (item) {
+      lookFor.current = item;
+      lookSince.current = undefined;
+    }
     if (params.get('new')) {
       // Desktop: the field in the page. Phone: the sheet (opened above) focuses its own field when it opens.
       if (!phone) addRef.current?.querySelector('input')?.focus();
-      setParams({}, { replace: true });
-      return;
-    }
-    if (params.get('day')) {
-      setParams({}, { replace: true });
+      next.delete('new');
     } else if (params.get('rest')) {
       // `?rest=1` (the widgets, „Tag abschließen“ over the bus): the preview of „Rest verteilen“, once the board is there.
       if (!board) return;
-      setParams({}, { replace: true });
+      next.delete('rest');
       void showRest();
-    } else if (params.get('week') || params.get('check') || params.get('start'))
-      setParams({}, { replace: true });
-    else if (params.get('item')) {
-      // `?tab=open&item=…` (a ToDo's „im Plan: war Mo“): the tab stays, the row was read once above.
-      const next = new URLSearchParams(params);
-      next.delete('item');
-      setParams(next, { replace: true });
     }
+    next.delete('check');
+    next.delete('start');
+    next.delete('item');
+    if (next.toString() !== params.toString()) setParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `showRest` reads the board this effect waits for
-  }, [params, setParams, board]);
+  }, [params, setParams, board, mode.kind]);
 
   async function apply() {
     if (!pending) return;
@@ -889,7 +925,12 @@ export default function PlannerPage() {
     const ok = await markDone(row.entry!, titles);
     if (!ok) return false;
     setStatus(t.planner.row.doneName(row.title));
-    if (at >= 0) (ticks[at + 1] ?? ticks[at - 1])?.focus({ preventScroll: true });
+    const to = at >= 0 ? (ticks[at + 1] ?? ticks[at - 1]) : undefined;
+    to?.focus({ preventScroll: true });
+    // In the room the next row may move into the place of the next step (a new element): the focus follows it there
+    // while it would otherwise fall to the page (A11Y „Focus after an action“).
+    const key = to?.closest('[data-row-key]')?.getAttribute('data-row-key');
+    if (room && key) holdFocus.current = { key, until: performance.now() + 2000 };
     return true;
   }
 
@@ -917,43 +958,59 @@ export default function PlannerPage() {
 
   // „Frist So 18:00“ turns into „Frist war So 18:00“ once the hour has passed (package 5b); read once a minute.
   const dueClock = useNow(60_000);
-  // Package 5: the rows that can be dragged onto a day (or moved with `M`), filled while they render; the page's
-  // column listens once. A drop is the same move as „Verschieben …“: that thing on that day, nothing else.
-  const movers = new Map<string, DragRow>();
+  // Package 5: the rows that can be dragged onto a day (or moved with `M`); the page's column listens once and looks the
+  // row up when a gesture starts. A drop is the same move as „Verschieben …“: that thing on that day, nothing else.
   /** All minutes of a thing on the board's days (a thing in parts moves whole). */
   const wholeMinutes = (itemKey: string) =>
     (board?.days ?? [])
       .flatMap((d) => d.rows)
       .filter((r) => r.itemKey === itemKey)
       .reduce((n, r) => n + r.minutes, 0);
+  /** A row the page marks as movable (its `data-drag-unit`): one that offers „Verschieben …“ (or a move button). */
   const mover = (
-    row: {
-      unitId: string;
-      itemKey: string;
-      title: string;
-      minutes: number;
-      entry?: PlannableEntry;
-    },
+    row: { entry?: PlannableEntry },
     menu: readonly RowMenuItem[] | undefined,
-    from?: string,
-    drag = true,
-  ) => {
-    const e = row.entry;
-    // As the menu: a row that offers „Verschieben …“ (or the open tab's move button) can be dragged.
-    if (!e || (menu && !menu.some((m) => m.id === 'move'))) return false;
-    movers.set(row.unitId, {
-      unitId: row.unitId,
-      title: row.title,
-      // A thing in parts moves whole: the target shows all of it.
-      minutes: wholeMinutes(row.itemKey) || row.minutes,
-      ...(from ? { from } : {}),
-      drag,
-      onDrop: (date) => void moveTo(e, date, titles),
-      onMoveKey: () => setChoice({ kind: 'move', entry: e, ...(from ? { on: from } : {}) }),
-    });
-    return true;
+  ): boolean => !!row.entry && (!menu || menu.some((m) => m.id === 'move'));
+  /** The drag twin of a marked row, read when a gesture or `M` starts (never during render). */
+  const dragRowOf = (unitId: string): DragRow | undefined => {
+    const as = (
+      row: {
+        unitId: string;
+        itemKey: string;
+        title: string;
+        minutes: number;
+        entry?: PlannableEntry;
+      },
+      from: string | undefined,
+      drag: boolean,
+    ): DragRow | undefined => {
+      const e = row.entry;
+      if (!e) return undefined;
+      return {
+        unitId: row.unitId,
+        title: row.title,
+        // A thing in parts moves whole: the target shows all of it.
+        minutes: wholeMinutes(row.itemKey) || row.minutes,
+        ...(from ? { from } : {}),
+        drag,
+        onDrop: (date) => void moveTo(e, date, titles),
+        onMoveKey: () => setChoice({ kind: 'move', entry: e, ...(from ? { on: from } : {}) }),
+      };
+    };
+    for (const d of [...(data?.view ?? []), ...(board?.days ?? [])]) {
+      const r = d.rows.find((x) => x.unitId === unitId);
+      // The room has no band to drop on: `M` and „Verschieben …“ move its rows.
+      if (r) return as(r, d.date, !room);
+    }
+    const open = board?.open.find((x) => x.unitId === unitId);
+    // No day is in sight on the tab „Noch offen“: `M` and the move button, no drag.
+    if (open) return as(open, open.date, false);
+    const other = [...(board?.late ?? []), ...(board?.waiting ?? [])].find(
+      (x) => x.unitId === unitId,
+    );
+    return other ? as(other, undefined, true) : undefined;
   };
-  const dragHost = useDragMove((unitId) => movers.get(unitId));
+  const dragHost = useDragMove(dragRowOf);
 
   // „Zeilen aufklappen“ (planner hub 2, package 4a): one row open at a time, page state only (a reload closes it).
   const openRow = useOpenRow();
@@ -1039,17 +1096,26 @@ export default function PlannerPage() {
       },
     );
     const tick = !!row.entry && canDone(row.entry.moduleId);
-    const menu = rowMenu(row, day.date, reason, {
-      tick,
+    // The overview's form (package 1a): a row on today or a later day is a link into its day's room – no tick, no
+    // start; its ⋯ keeps moving, the lock, „Vom Tag nehmen“, „Nicht planen“ and the topic. A passed day keeps its tick.
+    const inOverview = !room && day.date >= now;
+    const full = rowMenu(row, day.date, reason, {
+      // In the overview „Erledigt“ is no entry of ⋯ either: the tick belongs to the room.
+      tick: tick || inOverview,
       // The same rule as the toggle: no one-day lock on a part of a thing.
       lockInMenu: lockHidden(row) && row.of === 1 && !row.derived,
     });
+    const menu = inOverview ? full.filter((m) => m.id !== 'go' && m.id !== 'focus') : full;
     return (
       <ThingRow
         key={row.unitId}
         row={row}
         next={next}
-        draggable={!row.fixed && mover(row, menu, day.date)}
+        {...(inOverview
+          ? { overview: { to: `/planner${roomSearch(day.date, row.itemKey)}` } }
+          : {})}
+        // The room has no band to drop on: `M` and „Verschieben …“ move its rows.
+        draggable={!row.fixed && mover(row, menu)}
         expand={expandOf(row.unitId, row.entry)}
         select={
           dayPicking === day.date && canMove(row)
@@ -1104,7 +1170,7 @@ export default function PlannerPage() {
         // Package 3: tick, title, „war Mo“, lock and a move button – no ⋯; two taps to a day, also on the phone.
         menu={[]}
         // No day is in sight on this tab: `M` and the move button, no drag.
-        draggable={mover(row, undefined, row.date, false)}
+        draggable={mover(row, undefined)}
         expand={expandOf(row.unitId, row.entry)}
         lock={lockOf(row, row.date)}
         onMove={
@@ -1337,14 +1403,20 @@ export default function PlannerPage() {
       : bandDays;
   /** The week in view from today on („Zeiten dieser Woche“, the context column). */
   const viewWeek = bandDays?.filter((d) => d.date >= (data?.today ?? now)).slice(0, SPAN);
-  const storedDate = storedPick && storedPick.on === data?.today ? storedPick.date : undefined;
+  // The room shows its date (a room left open over midnight: its day, read as a view). The overview shows `&at=` –
+  // a passed day of the band's week with its rows as built – else today when it is in view, else the view's first day.
+  const inView = (date: string) => !!bandDays?.some((d) => d.date === date);
   const shownDay =
-    !days || storedPick === undefined || thenStored === undefined
+    !days || thenStored === undefined
       ? undefined
-      : (days.find((d) => d.date === pickedDay) ??
-        days.find((d) => d.date === storedDate) ??
-        firstDayWithRows(week ?? []) ??
-        days[0]);
+      : room
+        ? (days.find((d) => d.date === room) ?? data?.view?.find((d) => d.date === room))
+        : (days.find((d) => d.date === pickedDay) ??
+          (pickedDay && pickedDay < now
+            ? bandDays?.find((d) => d.date === pickedDay)
+            : undefined) ??
+          days.find((d) => d.date === (inView(now) ? now : bandDays?.[0]?.date)) ??
+          days[0]);
 
   // `?item=<rowKey>` (the mark „Im Plan · Mi“ of any module, `core/entitylinks/PlanMark.tsx`): that row is brought into
   // view and gets the focus once the board shows it – on the day of `?day=`, in „Noch offen“ with `?tab=open`, or under
@@ -1585,14 +1657,19 @@ export default function PlannerPage() {
   };
   const pageMenu: RowMenuItem[] = [
     // The phone in this week's week view (no band row): „4 Wochen zeigen“ lives here.
-    ...(phone && !grid && start === thisWeek
+    ...(!room && phone && !grid && start === thisWeek
       ? [{ id: 'grid', label: t.planner.board.gridViewMenu, onSelect: toggleGrid }]
       : []),
-    {
-      id: 'replan',
-      label: t.planner.head.replan,
-      onSelect: () => void showPreview([{ op: 'replan', reshuffle: false }]),
-    },
+    // „Woche vorschlagen“ lays things on other days: the overview's.
+    ...(room
+      ? []
+      : [
+          {
+            id: 'replan',
+            label: t.planner.head.replan,
+            onSelect: () => void showPreview([{ op: 'replan', reshuffle: false }]),
+          },
+        ]),
     // „Auswählen“ (package 5): several things of the shown day onto one day – where something can move.
     ...(tab === 'plan' && shownDay && shownDay.rows.some(canMove)
       ? [
@@ -1632,8 +1709,13 @@ export default function PlannerPage() {
     { id: 'paste', label: t.planner.paste.menu, onSelect: () => setPasting('') },
     // „Plan als Text kopieren“ (P3): only on his tap, only to the clipboard, only titles, days, minutes and the goal.
     { id: 'copy', label: t.planner.copy.menu, onSelect: () => void copyPlan() },
-    { id: 'check', label: t.planner.check.title, onSelect: () => setChecking(true) },
-    { id: 'days', label: t.planner.daySetup.open, onSelect: () => setSettingUp(true) },
+    // „Woche prüfen“ and „Tage einteilen“ belong to the overview (its words `check`, `start`).
+    ...(room
+      ? []
+      : [
+          { id: 'check', label: t.planner.check.title, onSelect: () => setChecking(true) },
+          { id: 'days', label: t.planner.daySetup.open, onSelect: () => setSettingUp(true) },
+        ]),
   ];
   // The page's ⋯: in the head's title row on the desktop; on the phone (no action in the module head) beside the
   // sheet's day title.
@@ -1646,39 +1728,76 @@ export default function PlannerPage() {
     />
   );
   const shownDate = shownDay?.date;
-  // Adjusting state during render: the day the page opened on becomes the pick – once the plan holds things (the
-  // board of a fresh page fills a moment after its days are there; an empty board keeps following).
-  if (shownDate && pickedDay === undefined && (storedDate || !nothingPlanned))
-    setPickedDay(shownDate);
 
-  /** A tile (or a swipe) picks the day: stored for today on this device, said in the status line. */
-  function pick(date: string) {
+  /** The overview's view in the URL (`week`, `span`, `at`): replaced in place, nothing is written. */
+  function setView(next: { week?: string; span4?: boolean; at?: string | null }) {
+    setParams(
+      (p) => {
+        const q = new URLSearchParams(p);
+        if (next.week) q.set('week', next.week);
+        if (next.span4 === true) q.set('span', '4');
+        if (next.span4 === false) q.delete('span');
+        if (next.at) q.set('at', next.at);
+        if (next.at === null) q.delete('at');
+        return q;
+      },
+      { replace: true },
+    );
+  }
+  const setWeekStart = (week: string) => setView({ week });
+
+  /** The room of a day (`Tag öffnen`, a row of the overview): a new history entry, so „back“ returns to the week. */
+  const openDay = (date: string, item?: string) =>
+    void navigate(`/planner${roomSearch(date, item)}`);
+  /** A day of the room's head (previous / next, „Heute“): in place – the history keeps the way in. */
+  const goDay = (date: string) => void navigate(`/planner${roomSearch(date)}`, { replace: true });
+
+  /**
+   * A tile (or a swipe) picks the day: `&at=` in the URL, said in the status line. A tap on the tile that is picked
+   * already opens its room („Tag öffnen“, A11Y: Enter on a day opens the room).
+   */
+  function pick(date: string, fromTile = false) {
     if (!data) return;
     // A passed day (the grid shows this week's Monday on): what is open there is in the tab „Noch offen“.
     if (date < data.today) {
-      setParams({ tab: 'open' }, { replace: true });
+      setParams(
+        (p) => {
+          const q = new URLSearchParams(p);
+          q.set('tab', 'open');
+          return q;
+        },
+        { replace: true },
+      );
       return;
     }
     const day = days?.find((d) => d.date === date);
     if (!day) return;
-    setPickedDay(date);
+    if (fromTile && shownDay?.date === date) {
+      openDay(date);
+      return;
+    }
     // The band follows the picked day past its end (a swipe): the week it lies in, lined up from the band's start.
     // The grid stays put – a day does not move under the hand; the band lines up when the week view returns.
-    if (!grid && (date < start || date > addDaysStr(start, SPAN - 1))) setWeekStart(weekOf(date));
-    void setMeta(DAY_KEY, { date, on: data.today });
+    setView({
+      at: date,
+      ...(!grid && (date < start || date > addDaysStr(start, SPAN - 1))
+        ? { week: weekOf(date) }
+        : {}),
+    });
     setStatus(tileName(day, days?.[1]?.date === date));
   }
 
   /** „4 Wochen“ on and off; back in the week view the band shows the week of the day picked in the grid. */
   function toggleGrid() {
-    if (
-      grid &&
+    setView({
+      span4: !grid,
+      ...(grid &&
       pickedDay &&
       pickedDay >= now &&
       (pickedDay < start || pickedDay > addDaysStr(start, SPAN - 1))
-    )
-      setWeekStart(weekOf(pickedDay));
-    setGrid((g) => !g);
+        ? { week: weekOf(pickedDay) }
+        : {}),
+    });
   }
 
   /** ‹ › of the band (a week) or of the grid (four weeks); never before today's week. */
@@ -2177,17 +2296,225 @@ export default function PlannerPage() {
   // above the day's sheet.
   // „Nächste Fristen“ (R2): a card of the column beside the sheet only – the phone's context is the waiting group
   // (CONCEPT-DESIGN §4).
-  const deadlines = wide && viewWeek ? nextDeadlinesOf(viewWeek, waiting) : [];
-  const context = viewWeek ? (
+  // The room keeps only what is about its day: that day's appointments (no deadlines, no „Frist vorbei“).
+  const contextDays = room ? (shownDay ? [shownDay] : undefined) : viewWeek;
+  const deadlines = wide && viewWeek && !room ? nextDeadlinesOf(viewWeek, waiting) : [];
+  const context = contextDays ? (
     <Context
-      days={viewWeek}
-      before={wide ? <LateGroup rows={late} renderRow={renderLate} /> : undefined}
+      days={contextDays}
+      before={wide && !room ? <LateGroup rows={late} renderRow={renderLate} /> : undefined}
       deadlines={deadlines}
     />
   ) : null;
   // Direction A: „Noch ohne Tag“ lies in the day's sheet; beside it stand appointments and deadlines.
-  const hasBeside = !!viewWeek && (appointmentsOf(viewWeek).length > 0 || deadlines.length > 0);
-  const hasContext = hasBeside || (wide && late.length > 0);
+  const hasBeside =
+    !!contextDays && (appointmentsOf(contextDays).length > 0 || deadlines.length > 0);
+  const hasContext = hasBeside || (wide && !room && late.length > 0);
+
+  /** The muted rows „In ToDos: Do · Hierher legen“ of a day (never counted). */
+  const dayHints = (day: BoardDay) =>
+    day.hints?.length ? (
+      <ItemList label={t.planner.chips.todoList}>
+        {day.hints.map((h) => (
+          <TodoHintRow
+            key={h.itemKey}
+            title={h.title}
+            date={h.date}
+            onPlace={() => void layHere(h.entry, h.date, titles)}
+          />
+        ))}
+      </ItemList>
+    ) : undefined;
+
+  /** „Tag öffnen“ in the overview's day head (a day of today or later; a passed day has no room). */
+  const openDayButton = (day: BoardDay) => (
+    <span className={styles.roomNav}>
+      <button
+        type="button"
+        className={styles.textLink}
+        data-testid="open-day"
+        onClick={() => openDay(day.date)}
+      >
+        {t.planner.room.openDay}
+      </button>
+    </span>
+  );
+
+  // The room's head: previous day (not on today – a day before today has no room), next day, „Zur Woche“; a room
+  // left open over midnight offers the new today (no jump).
+  const roomNav =
+    room && shownDay ? (
+      <span className={styles.roomNav} data-testid="room-nav">
+        {room > now ? (
+          <IconButton label={t.planner.room.prevDay} onClick={() => goDay(addDaysStr(room, -1))}>
+            <Icon name="chevronLeft" size={16} />
+          </IconButton>
+        ) : null}
+        <IconButton label={t.planner.room.nextDay} onClick={() => goDay(addDaysStr(room, 1))}>
+          <Icon name="chevronRight" size={16} />
+        </IconButton>
+        {room < now ? (
+          <button type="button" className={styles.textLink} onClick={() => goDay(now)}>
+            {t.planner.board.today}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className={styles.textLink}
+          data-testid="to-week"
+          onClick={() => void navigate(`/planner${overviewSearch(room, now)}`)}
+        >
+          {t.planner.room.toWeek}
+        </button>
+      </span>
+    ) : null;
+
+  // At most one hint in the room, by rank (CONCEPT §1): overload of this day („Rest verteilen“ beside it – the foot's
+  // link shows in the room only while the day is overbooked), day end near, passed trainings (today only).
+  // A mode change (room ⇄ overview, another day of the room) moves the focus to the day's heading and says the mode
+  // once – never on arrival (the field keeps its first focus), never to the top of the app (A11Y „Structure“).
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const modeKey =
+    mode.kind === 'room' ? `room:${mode.date}` : mode.kind === 'overview' ? 'overview' : undefined;
+  const lastMode = useRef<string | undefined>(undefined);
+  const focusTitle = useRef(false);
+  useEffect(() => {
+    if (!modeKey) return;
+    const was = lastMode.current;
+    lastMode.current = modeKey;
+    if (was === undefined || was === modeKey) return;
+    focusTitle.current = true;
+    const range = bandDays?.[0]?.date ?? start;
+    setStatus(
+      room
+        ? t.planner.room.saidDay(formatDay(room, 'EEEE, d. MMMM'))
+        : t.planner.room.saidWeek(formatDay(range, 'd. MMMM')),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- said once per change of the mode, not per render
+  }, [modeKey]);
+  useEffect(() => {
+    if (!focusTitle.current || !titleRef.current) return;
+    focusTitle.current = false;
+    titleRef.current.focus({ preventScroll: false });
+  });
+
+  // The room's keys (A11Y „Keyboard“): `]` next day, `[` previous day (not on today), Esc back to the overview once
+  // nothing else is open (a menu, a dialog, an open row close first). Never while the focus is in a text field.
+  useEffect(() => {
+    if (!room) return;
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      const at = e.target instanceof HTMLElement ? e.target : null;
+      if (at?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (document.querySelector('[role="dialog"], [role="menu"], [role="alertdialog"]')) return;
+      if (e.key === ']') {
+        e.preventDefault();
+        goDay(addDaysStr(room, 1));
+      } else if (e.key === '[' && room > now) {
+        e.preventDefault();
+        goDay(addDaysStr(room, -1));
+      } else if (e.key === 'Escape') {
+        if (openRow.open) {
+          openRow.close();
+          return;
+        }
+        e.preventDefault();
+        void navigate(`/planner${overviewSearch(room, now)}`);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  });
+
+  const roomHints: (HintCandidate<ReactNode> | false | undefined)[] =
+    room && shownDay
+      ? [
+          capacityState(shownDay) === 'over' && {
+            rank: HINT_RANK.overload,
+            id: 'overload',
+            value: (
+              <p className={styles.overLine} data-testid="planner-over-line">
+                <span>{t.planner.head.over(compact(shownDay.over))}</span>
+                {shownDay.rows.some(movable) ? (
+                  <button
+                    type="button"
+                    className={styles.textLink}
+                    onClick={() => void showSpread(shownDay)}
+                  >
+                    {t.planner.rest.link}
+                  </button>
+                ) : null}
+              </p>
+            ),
+          },
+          shownDay.isToday &&
+            !!dayEndNotice && { rank: HINT_RANK.dayEnd, id: 'dayEnd', value: dayEndNotice },
+          shownDay.isToday &&
+            !!data && {
+              rank: HINT_RANK.trainings,
+              id: 'trainings',
+              value: <PassedTrainings today={data.today} titles={titles} />,
+            },
+        ]
+      : [];
+  // The room's empty states: COPY R10 (today, nothing at all), R10b (only fixed times), R10c (a later day); the
+  // first-start state and an empty topic as built.
+  const roomEmpty = (day: BoardDay) => {
+    if ((topics.filter && topicCount === 0) || boardEmpty) return emptySheet;
+    const kind = roomParts(day).empty ?? 'later';
+    return (
+      <p className={styles.emptyDay} data-testid="planner-empty-day">
+        {kind === 'today'
+          ? t.planner.room.empty
+          : kind === 'onlyFixed'
+            ? t.planner.room.emptyFixed
+            : t.planner.room.emptyLater}
+      </p>
+    );
+  };
+  // `?item=` of a row behind „n weitere“: unfolded for this visit (his own tap stores it).
+  const roomUnfolded = (day: BoardDay) =>
+    roomFold === day.date || (!!revealThen && day.rows.some((r) => r.itemKey === revealThen));
+  const roomBody =
+    shownDay && days ? (
+      <DayRoom
+        key={shownDay.date}
+        day={shownDay}
+        tomorrow={days[1]?.date === shownDay.date}
+        renderRow={(row, next) => renderRow(row, shownDay, next)}
+        renderBlocker={(b) => renderBlocker(b, shownDay)}
+        onEditDay={() => setSheetDate(shownDay.date)}
+        titleRef={titleRef}
+        nav={roomNav}
+        headEnd={phone ? pageMenuButton : undefined}
+        top={
+          <>
+            {goalLine(shownDay)}
+            {/* A later day: no start-point button. */}
+            {shownDay.isToday ? startLine(shownDay) : null}
+          </>
+        }
+        selection={dayPicking === shownDay.date ? daySelection(shownDay) : undefined}
+        hint={<RoomHint candidates={roomHints} />}
+        empty={roomEmpty(shownDay)}
+        hints={dayHints(shownDay)}
+        unfolded={roomUnfolded(shownDay)}
+        onUnfold={() => void setMeta(ROOM_FOLD_KEY, shownDay.date)}
+        {...(data && dayEndOf(data.settings)
+          ? { dayEnd: dayEndLabel(dayEndOf(data.settings)!) }
+          : {})}
+        {...(phone
+          ? {
+              onSwipe: (dir: 1 | -1) => {
+                const to = addDaysStr(shownDay.date, dir);
+                if (to >= now) goDay(to);
+              },
+            }
+          : {})}
+      />
+    ) : (
+      <DayPageLoading />
+    );
 
   return (
     <PileContext.Provider value={pileData}>
@@ -2235,7 +2562,7 @@ export default function PlannerPage() {
             )}
           </HeroSlot>
           {/* Outside the app frame (tests, a dialog) there is no notice slot: the sentence then stands in the page. */}
-          {dayEndNotice ? (
+          {dayEndNotice && !room ? (
             inFrame ? (
               <HeroSlot area="notice">{dayEndNotice}</HeroSlot>
             ) : (
@@ -2263,8 +2590,8 @@ export default function PlannerPage() {
               >
                 {/* Reading order = DOM order: field → band → sheet → context. The field is there from the first paint
               and never moves under the typing hand (U01). */}
-                {phone ? null : capture(false)}
-                {phone ? null : answer}
+                {phone || room ? null : capture(false)}
+                {phone || room ? null : answer}
                 {/* T4's „Alles zeigen“ on the phone: its own line right under the head, first in the column. */}
                 {phone && topics.filter ? (
                   <div className={styles.topicShowAll}>{showAll}</div>
@@ -2272,9 +2599,10 @@ export default function PlannerPage() {
 
                 {/* The tabs are there while something is open from earlier (or that tab is shown): an empty „Noch
               offen“ is no control worth a row – on the phone it would push the field under the bottom bar. */}
-                {openRows.length > 0 || tab === 'open' ? tabs : null}
+                {room ? roomBody : null}
+                {!room && (openRows.length > 0 || tab === 'open') ? tabs : null}
 
-                {showWeekLink && tab !== 'open' ? (
+                {!room && showWeekLink && tab !== 'open' ? (
                   <p className={styles.weekLink} data-testid="week-check-link">
                     <button
                       type="button"
@@ -2292,7 +2620,7 @@ export default function PlannerPage() {
                   </p>
                 ) : null}
 
-                {tab === 'open' ? (
+                {room ? null : tab === 'open' ? (
                   openBlock
                 ) : (
                   <>
@@ -2333,13 +2661,8 @@ export default function PlannerPage() {
                     {shownDay && days ? (
                       <DayPage
                         key={shownDay.date}
-                        top={
-                          <>
-                            {goalLine(shownDay)}
-                            {startLine(shownDay)}
-                            {openLineNode}
-                          </>
-                        }
+                        // The goal line and the start point live in the room (CONCEPT §2).
+                        top={openLineNode}
                         foot={waitingBlock}
                         day={shownDay}
                         tomorrow={days[1]?.date === shownDay.date}
@@ -2368,20 +2691,10 @@ export default function PlannerPage() {
                         onSpread={
                           shownDay.rows.some(movable) ? () => void showSpread(shownDay) : undefined
                         }
-                        hints={
-                          shownDay.hints?.length ? (
-                            <ItemList label={t.planner.chips.todoList}>
-                              {shownDay.hints.map((h) => (
-                                <TodoHintRow
-                                  key={h.itemKey}
-                                  title={h.title}
-                                  date={h.date}
-                                  onPlace={() => void layHere(h.entry, h.date, titles)}
-                                />
-                              ))}
-                            </ItemList>
-                          ) : undefined
-                        }
+                        hints={dayHints(shownDay)}
+                        {...(shownDay.date >= now
+                          ? { nav: openDayButton(shownDay), titleRef }
+                          : {})}
                         // On the phone the page's ⋯ stands in the sheet's head and holds „Tage einteilen“: said once.
                         onSetup={phone ? undefined : () => setSettingUp(true)}
                         headEnd={phone ? pageMenuButton : undefined}
@@ -2410,6 +2723,10 @@ export default function PlannerPage() {
                     ) : null}
                   </>
                 )}
+
+                {/* The room: the field lays on its day and follows the day in reading order (A11Y „Structure“). */}
+                {room && !phone ? capture(false) : null}
+                {room && !phone ? answer : null}
 
                 {/* Not wide: the context follows the sheet in the one column. */}
                 {!wide && hasContext && tab !== 'open' ? (

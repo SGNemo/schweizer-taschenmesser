@@ -213,6 +213,7 @@ export function ThingRow({
   select,
   draggable,
   expand,
+  overview,
 }: {
   row: BoardRow;
   /** The first row of „Zuerst“: its title is strong. */
@@ -245,6 +246,11 @@ export function ThingRow({
   draggable?: boolean;
   /** „Zeilen aufklappen“ (package 4a): the title opens the compartment; not in a selection. */
   expand?: RowExpand;
+  /**
+   * The overview's form of a row on today or a later day (planner day room, package 1a): no tick, no compartment, no
+   * start, no swipe – the row is a link into that day's room (`to`); ⋯ and the lock stay.
+   */
+  overview?: { to: string };
 }) {
   const navigate = useNavigate();
   // Ticked: the row fades while the source stores it, then leaves with the board's next reading.
@@ -261,7 +267,7 @@ export function ThingRow({
     useRoutineMenu(expand?.open ? entry : undefined),
   );
   const opens = expandParts(
-    select ? undefined : expand,
+    select || overview ? undefined : expand,
     entry,
     row.unitId,
     row.title,
@@ -275,7 +281,7 @@ export function ThingRow({
   // „Noch offen“: the row's steps are on the row itself – no ⋯.
   const fullMenu = onMove ? [] : linkedMenu;
   const done =
-    onDone && !select
+    onDone && !select && !overview
       ? () => {
           if (leaving) return;
           setLeaving(true);
@@ -358,7 +364,7 @@ export function ThingRow({
               onChange={done}
             />
           </span>
-        ) : action ? (
+        ) : action && !overview ? (
           <ActionLead action={action} title={row.title} />
         ) : (
           <span className={styles.lead} aria-hidden="true">
@@ -385,6 +391,7 @@ export function ThingRow({
         </span>
       }
       onOpen={opens ? opens.onOpen : entry ? () => void navigate(entry.to) : undefined}
+      {...(overview && !select ? { link: { to: overview.to, hint: t.planner.room.rowHint } } : {})}
       {...(opens ? { disclosure: opens.disclosure } : {})}
       meta={
         facts.length === 0 && !whyOpen ? (
@@ -488,7 +495,7 @@ export function ThingRow({
       menuLabel={t.planner.row.menu(row.title)}
       onSwipeRight={done}
       swipeRightLabel={t.planner.row.done}
-      onSwipeLeft={row.fixed ? undefined : onLater}
+      onSwipeLeft={row.fixed || overview ? undefined : onLater}
       swipeLeftLabel={t.planner.row.later}
     >
       {opens?.compartment}

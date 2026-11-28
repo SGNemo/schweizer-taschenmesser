@@ -1285,3 +1285,12 @@ section.sheet .headEnd button[aria-expanded='true'] {
 .pileOffer > span {
   margin-right: auto;
 }
+/* Planner day room (package 1a): the room's own controls under its head – previous / next day, „Zur Woche“. Existing
+   parts only (icon buttons, a text link); no new visual idea until the design chat's look. */
+.sheetHead .roomNav {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}

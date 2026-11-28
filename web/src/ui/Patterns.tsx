@@ -1,6 +1,7 @@
 /** Small layout building blocks shared by the module pages (headers, filters, lists, forms). */
 import { Children, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { Link } from 'react-router';
 import { t } from '@/strings';
 import { useSubmitOnce } from '@/core/forms/submitOnce';
 import { useHeroControls, useHeroTargets } from '@/core/shell/heroContext';
@@ -299,6 +300,7 @@ export function ItemRow({
   meta,
   onOpen,
   href,
+  link,
   lead,
   end,
   actions,
@@ -341,6 +343,11 @@ export function ItemRow({
   onOpen?: () => void;
   /** An external address: the main element is a link (new tab, `noreferrer noopener`) instead of a button; `onOpen` is then unused. */
   href?: string;
+  /**
+   * An address inside the app (planner day room, COPY R13): the main element is a router link instead of a button; its
+   * name is what it shows followed by `hint` for the screen reader only. `onOpen` and `href` are then unused.
+   */
+  link?: { to: string; hint: string };
   lead?: ReactNode;
   end?: ReactNode;
   /** Row actions (icon buttons); shown on hover/focus, always on devices without hover. */
@@ -420,7 +427,12 @@ export function ItemRow({
   );
   const swipe = useSwipeRow({ onSwipeRight, onSwipeLeft });
   const [menuOpen, setMenuOpen] = useState(false);
-  const main = href ? (
+  const main = link ? (
+    <Link className={styles.main} data-row to={link.to}>
+      {body}
+      <span className="sr-only">{link.hint}</span>
+    </Link>
+  ) : href ? (
     <a className={styles.main} data-row href={href} target="_blank" rel="noreferrer noopener">
       {body}
     </a>
