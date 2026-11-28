@@ -5,13 +5,12 @@ export type SpotId = 'way' | 'lake' | 'garden' | 'camp' | 'party' | 'wire';
 
 /**
  * A spot's variables never carry text: no title, name or amount ever reaches a picture (00-common "Every package
- * proves" 6). The type forbids a `string` field; enums are numbers or literal unions of the spot's own.
+ * proves" 6). The type has no `string` at all – a state is a number (e.g. 0 bud, 1 half, 2 open) – and
+ * `usePictureVars` drops vars that hold a string at runtime (`holdsText`).
  */
 export type SpotVars = {
-  readonly [field: string]: number | boolean | null | readonly number[] | SpotEnum;
+  readonly [field: string]: number | boolean | null | readonly number[];
 };
-/** A closed set of words a spot defines for itself (e.g. `'bud' | 'open'`), never free text. */
-export type SpotEnum = `~${string}`;
 
 export interface Spot<V extends SpotVars = SpotVars> {
   /** The things' x-range in scene units: the crop's width is this span (`viewFor`). */

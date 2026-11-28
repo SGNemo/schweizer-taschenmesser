@@ -40,7 +40,8 @@ export function CardPicture({ widgetKey, kind, className }: CardPictureProps) {
   const on = !!pw && !!spot && kindFor(asked, pictureGate(env.pictures, shown)) === 'scene';
   const near = useNear(ref, on);
   // once the module said "nothing to show" (null), its hook keeps running while the slot is hidden, so the picture
-  // comes back as soon as there is something (the slot is out of view then, `near` alone would stop the hook)
+  // comes back as soon as there is something (the slot is out of view then, `near` alone would stop the hook); the
+  // vars stay in memory and are never drawn while null
   const [quiet, setQuiet] = useState(false);
   const { vars, probe } = usePictureVars(widgetKey, on && (near || quiet));
   if ((vars === null) !== quiet) setQuiet(vars === null);
@@ -70,7 +71,8 @@ export function CardPicture({ widgetKey, kind, className }: CardPictureProps) {
   // away from the viewport the last drawing stays (no redraw while hidden)
   const [kept, setKept] = useState<SceneSvg | null>(null);
   if (drawn && drawn !== kept) setKept(drawn);
-  const shownDrawing = on ? (drawn ?? (near ? null : kept)) : null;
+  // the kept drawing only while the vars still stand (never a picture of data that no longer applies)
+  const shownDrawing = on && vars != null ? (drawn ?? (near ? null : kept)) : null;
   settle(shownDrawing?.inner);
   if (!on) return null;
   // nothing to show (null, or the hook failed): the slot stays mounted but hidden – no hole in the card, and its

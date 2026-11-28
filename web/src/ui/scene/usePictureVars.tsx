@@ -42,7 +42,7 @@ export function scenePictures(manifests: readonly ModuleManifest[]): PictureWidg
 
 /** True when a value holds a string anywhere (a title, a name, an amount as text): such vars never reach a picture. */
 export function holdsText(v: unknown, depth = 0): boolean {
-  if (typeof v === 'string') return true;
+  if (typeof v === 'string' || typeof v === 'function' || typeof v === 'symbol') return true;
   if (v === null || typeof v !== 'object') return false;
   // fails closed: too deep, or anything but a plain object or array (a Map, a Set, a Date …), counts as text
   if (depth > 4) return true;
@@ -91,7 +91,8 @@ function Probe({ id, hook, onVars }: { id: string; hook: VarsHook; onVars: (v: u
   // before the paint: the picture is drawn with its vars in the same frame
   useLayoutEffect(() => {
     if (text) fail(id, new Error('the vars hold text'));
-    onVars(v ?? null);
+    // `undefined` is the module still loading (the slot stays), `null` is nothing to show
+    onVars(v);
   }, [text, id, v, onVars]);
   return null;
 }

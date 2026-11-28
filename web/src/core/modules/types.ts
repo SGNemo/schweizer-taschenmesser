@@ -302,8 +302,8 @@ export interface WidgetPicture {
   /** Step 1: the card's sign; step 2: the fallback sign. Absent: the card keeps its grey mark. */
   sign?: SignId;
   /**
-   * The lazy hook that reads the module's own data and returns the spot's vars (and the sign's value), or null for
-   * nothing to show. Loaded only when a picture is shown (`usePictureVars`).
+   * The lazy hook that reads the module's own data and returns the spot's vars (and the sign's value), `null` for
+   * nothing to show, `undefined` while it still loads. Loaded only when a picture is shown (`usePictureVars`).
    */
   vars?: () => Promise<{ default: () => unknown }>;
   /** The weather card only: it draws its own scene (as built) and is untouched by "Bilder". */

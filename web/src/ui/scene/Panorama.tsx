@@ -7,7 +7,6 @@ import { pictureGate } from './gate';
 import { panoramaScene, type PanoramaPart } from './pictures';
 import { SceneSvg } from './SceneSvg';
 import { spotOf, type SpotId, type SpotVars } from './spots';
-import { actedRecently } from './act';
 import { useArrival } from './useArrival';
 import { useBox } from './useBox';
 import { useNear } from './useNear';
@@ -65,7 +64,7 @@ export function Panorama({ phone = false, className, children }: PanoramaProps) 
     }
     return m;
   }, [asked, got]);
-  const { prev, celebrating, end, settle } = useArrival(
+  const { prev, celebrating, end, settle, acted } = useArrival(
     current,
     on && near && box.w > 0,
     asked.map((pw) => pw.manifest.id),
@@ -82,13 +81,13 @@ export function Panorama({ phone = false, className, children }: PanoramaProps) 
               spot,
               vars,
               // one thing per act: only the part of the module acted on arrives, never one changed by a sync
-              prev: actedRecently([pw.manifest.id]) ? prev?.[pw.key] : undefined,
+              prev: acted.includes(pw.manifest.id) ? prev?.[pw.key] : undefined,
             },
           ]
         : [];
     });
     return panoramaScene(sky, parts, [box.w, box.h], phone);
-  }, [on, asked, current, prev, sky, box.w, box.h, phone]);
+  }, [on, asked, current, prev, acted, sky, box.w, box.h, phone]);
   settle(drawn?.inner);
   if (!on) return null;
   return (

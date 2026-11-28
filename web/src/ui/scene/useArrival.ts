@@ -5,12 +5,14 @@ import { actedRecently } from './act';
 /** The celebration lasts less than this (CONCEPT-KIT §6); the kit's animation is 600 ms. */
 export const ARRIVAL_MS = 700;
 
+const NONE: readonly string[] = [];
+
 interface Seen<V> {
   key: string | undefined;
   visible: boolean;
   /** The vars last drawn while visible. */
   last: { key: string; vars: V } | undefined;
-  run: { to: string; from: V } | null;
+  run: { to: string; from: V; acted: readonly string[] } | null;
 }
 
 /**
@@ -28,6 +30,8 @@ export function useArrival<V>(
 ): {
   prev: V | undefined;
   celebrating: boolean;
+  /** The modules acted on when the run started (the panorama gives `prev` to their parts only). */
+  acted: readonly string[];
   end: () => void;
   /** Call with the drawn markup: a celebration that marked nothing new ends at once. */
   settle: (markup: string | undefined) => void;
@@ -49,7 +53,11 @@ export function useArrival<V>(
       let run: Seen<V>['run'] = null;
       // one thing per act: a change while one runs jumps to the true state
       if (before && before.key !== key && !seen.run && !motionReduced() && actedRecently(moduleIds))
-        run = { to: key, from: before.vars };
+        run = {
+          to: key,
+          from: before.vars,
+          acted: moduleIds.filter((id) => actedRecently([id])),
+        };
       next = { key, visible, last: { key, vars }, run };
     }
     setSeen(next);
@@ -60,5 +68,5 @@ export function useArrival<V>(
   const settle = (markup: string | undefined) => {
     if (celebrating && markup !== undefined && !markup.includes('data-new')) end();
   };
-  return { prev, celebrating, end, settle };
+  return { prev, celebrating, end, settle, acted: prev !== undefined ? seen.run!.acted : NONE };
 }
