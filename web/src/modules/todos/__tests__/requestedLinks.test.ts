@@ -74,10 +74,13 @@ describe('a requested ToDo’s link, read from its other end', () => {
 });
 
 describe('the two-way link on a second device', () => {
-  let clock = 1_800_000_000_000;
+  // Far ahead of the real date: a few helpers in the sync path stamp with the wall clock, and the case
+  // below needs the pinned clock to stay in front of it (2027-01-15 stopped doing that on that day).
+  const START = 4_000_000_000_000;
+  let clock = START;
   const dbs: TaschenmesserDB[] = [];
   beforeEach(() => {
-    clock = 1_800_000_000_000;
+    clock = START;
     setNow(() => (clock += 10));
   });
   afterEach(async () => {
