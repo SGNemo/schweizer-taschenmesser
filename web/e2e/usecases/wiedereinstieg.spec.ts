@@ -34,9 +34,11 @@ import { dismissNotices } from '../helpers';
  *
  * `IST` is the measured state. `TARGET` is the figure of the designed pass (CONCEPT.md §4) and room (§1, §3), derived
  * handle by handle with this script's counting; `null` = not set yet. Every build PR re-measures `IST` (never loosened:
- * write into `IST` only figures that improved); a figure is asserted against the better of its `IST` and – once
- * reached – its `TARGET` (lower is better, except `HIGHER`); a word equals its `IST`. A named `PRICE` is a figure whose
- * TARGET lies above its IST on purpose: reaching it is no regression, more fails. `MEASURE=1` only measures. Facts (the click path, the views) land in
+ * write into `IST` only figures that improved). A count is asserted against its `IST` (lower is better, except
+ * `HIGHER`); a word equals its `IST`. `TARGET` is recorded beside it and not asserted: a reached target is enforced by
+ * the build PR moving `IST` to it (the last package asserts `TARGET` itself). A named `PRICE` is a figure whose TARGET
+ * lies above its IST on purpose: it is the only thing that lifts the bound – reaching it is no regression, more fails.
+ * `MEASURE=1` only measures. Facts (the click path, the views) land in
  * `test-results/usecase-wiedereinstieg/`.
  *
  * Screenshots for the design critique (not part of the measure): `USECASE_SHOTS=<dir>` writes the planner on its first
@@ -582,31 +584,23 @@ function record(info: TestInfo, figures: Figures, facts: unknown) {
 }
 
 /**
- * A count may not get worse than the better of its `IST` and its `TARGET` – the target only counts once it is reached
- * (a build PR moves `IST` there), and never loosens the bound: lower is better (the minimum binds) except for `HIGHER`
- * (the maximum binds). A named price is the only thing that lifts the bound, to its `max`, while it holds. A word
- * equals its `IST`.
+ * The bound of a count is its `IST`: it may not get worse (lower is better, except `HIGHER`). A named price is the only
+ * thing that lifts the bound, to its `max`, while it holds. `TARGET` is not asserted here: a reached target is enforced
+ * by the build PR moving `IST` to it (the last package asserts `TARGET` itself). A word equals its `IST`.
  */
 function reached(figures: Figures) {
   for (const k of Object.keys(IST)) {
     const was = IST[k]!;
-    const want = TARGET[k];
     const got = figures[k];
     if (typeof was === 'string') {
       expect(got, `Wiedereinstieg: ${k}`).toBe(was);
       continue;
     }
     if (HIGHER.includes(k)) {
-      // Reached = `IST` is at least the target: the better of the two (the higher) binds.
-      const bound = typeof want === 'number' && was >= want ? Math.max(was, want) : was;
-      expect(got, `Wiedereinstieg: ${k} ≥ ${bound}`).toBeGreaterThanOrEqual(bound);
+      expect(got, `Wiedereinstieg: ${k} ≥ ${was}`).toBeGreaterThanOrEqual(was);
     } else {
       const price = PRICE.find((p) => p.figure === k && IST[p.until[0]] === p.until[1]);
-      // Reached = `IST` is at most the target: the better of the two (the lower) binds; only a price lifts it.
-      const bound = Math.max(
-        typeof want === 'number' && was <= want ? Math.min(was, want) : was,
-        price?.max ?? -Infinity,
-      );
+      const bound = Math.max(was, price?.max ?? -Infinity);
       expect(got, `Wiedereinstieg: ${k} ≤ ${bound}`).toBeLessThanOrEqual(bound);
     }
   }
