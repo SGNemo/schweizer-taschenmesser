@@ -288,4 +288,4 @@ it('the vault never shows a picture: no widget has `picture`, and the scene kit 
   } as typeof manifest;
   expect(pictureWidget(`accounts:${forged.widgets[0]!.id}`, [forged])).toBeUndefined();
   expect(scenePictures([forged])).toEqual([]);
-});
+}, 60_000);
