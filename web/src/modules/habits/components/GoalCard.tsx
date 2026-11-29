@@ -4,6 +4,7 @@ import { undoable } from '@/core/undo';
 import { changeWithUndo } from '@/core/undo/withToast';
 import { t } from '@/strings';
 import { Button, Ring, RowMenu, type RowMenuItem } from '@/ui';
+import { markAct } from '@/ui/scene/act';
 import { dailyTarget, dayProgress, weekDone } from '../logic';
 import { archiveGoal, bump, setEntry } from '../repo';
 import type { Entry, Goal } from '../schema';
@@ -144,6 +145,7 @@ export function GoalCard({
             aria-label={t.habits.today.plusFor(goal.name)}
             onClick={() => {
               pop();
+              markAct('habits');
               silent(goal.name, () => bump(goal.id, day, 1));
             }}
           >
@@ -156,7 +158,10 @@ export function GoalCard({
             aria-pressed={count >= 1}
             aria-label={`${goal.name}: ${count >= 1 ? t.habits.today.undo : t.habits.today.markDone}`}
             onClick={() => {
-              if (count < 1) pop();
+              if (count < 1) {
+                pop();
+                markAct('habits');
+              }
               silent(goal.name, () =>
                 setEntry(goal.id, day, { count: count >= 1 ? 0 : 1, skipped: undefined }).then(
                   () => undefined,
