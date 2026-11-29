@@ -3,6 +3,7 @@ import { skyKey } from '@/core/weather/scene';
 import { sceneSvg, skyOffsets, type LayerCtx, type SceneSvg } from '@/ui/weather-scene/draw';
 import type { ViewBox } from './cull';
 import { SPOT_ORDER, type Spot, type SpotId, type SpotVars } from './spots';
+import { spotCtx } from './spotCtx';
 import { el, f, tok } from './svg';
 import { LAND, viewFor } from './view';
 
@@ -23,7 +24,7 @@ export function spotLayer<V extends SpotVars>(
   ctx: LayerCtx,
   prev?: V,
 ): string {
-  return `<g data-spot="${id}">${spot.layer(vars, ctx, prev)}</g>`;
+  return `<g data-spot="${id}">${spot.layer(vars, spotCtx(ctx), prev)}</g>`;
 }
 
 /**

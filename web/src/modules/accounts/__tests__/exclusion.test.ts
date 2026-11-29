@@ -268,3 +268,24 @@ it('the vault is never a pile part (planner hub 2, package 2)', () => {
   expect(manifest.contributions ?? {}).not.toHaveProperty('pile');
   expect(manifest.contributions ?? {}).not.toHaveProperty('pileAreas');
 });
+
+it('the vault never shows a picture: no widget has `picture`, and the scene kit refuses one even if a manifest set it (living scenes)', async () => {
+  expect(manifest.widgets.some((w) => 'picture' in w)).toBe(false);
+  const { pictureWidget, scenePictures } = await import('@/ui/scene/usePictureVars');
+  const forged = {
+    ...manifest,
+    widgets: [
+      {
+        ...(manifest.widgets[0] ?? { id: 'status' }),
+        picture: {
+          step: 2,
+          spot: 'lake',
+          sign: 'ticks',
+          vars: () => Promise.reject(new Error('never')),
+        },
+      },
+    ],
+  } as typeof manifest;
+  expect(pictureWidget(`accounts:${forged.widgets[0]!.id}`, [forged])).toBeUndefined();
+  expect(scenePictures([forged])).toEqual([]);
+}, 60_000);
