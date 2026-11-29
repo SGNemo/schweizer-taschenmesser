@@ -59,14 +59,30 @@ test('after the first load: overview and a tool opened before work offline; a to
   await expect(note).toContainText('lädt beim ersten Öffnen aus dem Netz');
   await expect(page.getByRole('alert')).toHaveCount(0);
 
-  // Back online: Chromium remembers the failed import for this page, so "Erneut versuchen" reloads it;
-  // then the tool loads (and is kept for offline use from now on).
+  // Back online: the `online` event retries the import in place (core/net/OnlineChunk). Where the browser
+  // remembers the failed import for this page, the note stays and "Erneut versuchen" reloads the page.
   await context.setOffline(false);
-  await qr.getByRole('button', { name: 'Erneut versuchen' }).click();
+  // The offline note already shows the button: wait until the page saw `online` and retried.
+  await page.waitForFunction(() => navigator.onLine);
+  const tool = qr.getByRole('textbox').first();
+  const retry = qr.getByRole('button', { name: 'Erneut versuchen' });
+  await expect(tool.or(retry)).toBeVisible();
+  if (await retry.isVisible()) {
+    await retry.click();
+    await expect(page.locator('main h1')).toBeVisible();
+    await page.goto('/tools/qr');
+  }
+  await expect(tool).toBeVisible();
+  await expect(qr.getByTestId('online-chunk')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  // Loaded once: kept for offline use from now on.
+  await context.setOffline(true);
+  await page.reload();
   await expect(page.locator('main h1')).toBeVisible();
   await page.goto('/tools/qr');
+  await expect(tool).toBeVisible();
   await expect(qr.getByTestId('online-chunk')).toHaveCount(0);
-  await expect(qr.getByRole('textbox').first()).toBeVisible();
 });
 
 test('vault offline before the strength dictionaries ever loaded: a calm note instead of an error', async ({

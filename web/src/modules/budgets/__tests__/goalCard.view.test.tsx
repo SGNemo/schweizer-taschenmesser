@@ -26,7 +26,11 @@ const dep = (amountMinor: number, date: string): Stored<Deposit> =>
     _f: {},
   }) as Stored<Deposit>;
 
-async function show(over: Partial<Goal> = {}, deposits = [dep(79000, '2026-10-01')]) {
+async function show(
+  over: Partial<Goal> = {},
+  deposits = [dep(79000, '2026-10-01')],
+  allAccounts?: typeof ACCOUNTS,
+) {
   const goal = await goalRepo.create(
     { name: 'Urlaub', targetMinor: 120000, monthlyRateMinor: 15000, ...over },
     { id: 'g' },
@@ -38,6 +42,7 @@ async function show(over: Partial<Goal> = {}, deposits = [dep(79000, '2026-10-01
         goal={goal}
         deposits={deposits}
         accounts={ACCOUNTS}
+        allAccounts={allAccounts}
         today="2026-11-12"
         reachedNow={false}
         onEdit={noop}
@@ -84,6 +89,15 @@ describe('goal card', () => {
     expect(screen.getByTestId('goal-where').textContent).toContain('Wo liegt das Geld?');
     fireEvent.click(screen.getByRole('button', { name: 'Sparkonto' }));
     await waitFor(async () => expect((await goalRepo.get('g'))?.accountId).toBe('save'));
+  });
+
+  it('an account of another currency still says where the money lies, no question', async () => {
+    await show({ accountId: 'chf' }, undefined, [
+      ...ACCOUNTS,
+      { id: 'chf', name: 'Franken', counts: false, currency: 'CHF' },
+    ]);
+    expect(screen.getByTestId('goal-lies').textContent).toBe('Liegt auf: Franken');
+    expect(screen.queryByTestId('goal-where')).toBeNull();
   });
 
   it('a withdrawal reads "Aus dem Topf genommen"', async () => {

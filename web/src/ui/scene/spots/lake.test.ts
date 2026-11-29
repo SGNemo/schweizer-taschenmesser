@@ -243,9 +243,9 @@ describe('the sail arrival (scene.module.css)', () => {
   });
 });
 
-describe('the picture slot on the phone (home/Pictures.module.css)', () => {
+describe('the picture slot on the phone (home/Pictures.css)', () => {
   it('keeps the slot a positioned box, so the drawing stays inside the strip and never covers the card', () => {
-    const css = readFileSync(resolve(__dirname, '../../../home/Pictures.module.css'), 'utf8');
+    const css = readFileSync(resolve(__dirname, '../../../home/Pictures.css'), 'utf8');
     const slotRules = [...css.matchAll(/\[data-card-picture\][^{]*\{([^}]*)\}/g)].map((m) => m[1]!);
     expect(slotRules.length).toBeGreaterThan(0);
     for (const body of slotRules) expect(body).not.toMatch(/position:\s*static/);

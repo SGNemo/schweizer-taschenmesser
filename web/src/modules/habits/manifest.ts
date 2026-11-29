@@ -6,6 +6,9 @@ import { migrations } from './migrations';
 import { entrySchema, goalSchema } from './schema';
 import { settings } from './settings';
 
+/** The garden's vars hook (living scenes, package 4), loaded only when a picture shows. */
+const gardenVars = () => import('./picture');
+
 /**
  * Habits: goals with rings (a tick or a number), rest days that never count against you, a year grid
  * and calm reminders. New in the Planen group; the retired module of 0.4 left its tables behind
@@ -55,6 +58,8 @@ const manifest: ModuleManifest = {
       defaultSize: 'm',
       sizes: ALL_WIDGET_SIZES,
       component: () => import('./widgets/HabitsWidget'),
+      // living scenes, package 4: the garden in front of the cabin; the ring when no scene may show
+      picture: { step: 2, spot: 'garden', sign: 'ring', vars: gardenVars },
     },
   ],
   aiSchema,
