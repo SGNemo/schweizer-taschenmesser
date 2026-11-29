@@ -139,6 +139,10 @@ describe('camp – the packing list builds a camp on the shore', () => {
       last = n;
     }
     expect([0, 0.33, 0.34, 0.66, 0.67, 0.99, 1].map(campStep)).toEqual([0, 0, 1, 1, 2, 2, 3]);
+    // exact thirds, also as the shares a list gives (1 of 3, 4 of 12, 2 of 3, 8 of 12)
+    expect([1 / 3, 4 / 12, 2 / 3, 8 / 12, 3 / 12, 7 / 12].map(campStep)).toEqual([
+      1, 1, 2, 2, 0, 1,
+    ]);
   });
 });
 

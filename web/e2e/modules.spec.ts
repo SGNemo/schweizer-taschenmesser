@@ -124,6 +124,8 @@ test.describe('entries (local-first data)', () => {
     const card = page.getByTestId('module-example');
     await moduleSwitch(card).click();
     await page.getByRole('button', { name: 'Daten behalten (ausgeblendet)' }).click();
+    // The switch flips only once the live query has caught up; clicking before that switches it off again.
+    await expect(moduleSwitch(card)).not.toBeChecked();
     await moduleSwitch(card).click();
     // Let the write reach IndexedDB before navigating away.
     await expect(card.getByText('Aktiv', { exact: true })).toBeVisible();
@@ -133,6 +135,8 @@ test.describe('entries (local-first data)', () => {
     await page.goto('/library');
     await moduleSwitch(card).click();
     await page.getByRole('button', { name: 'Daten löschen' }).click();
+    // The switch flips only once the live query has caught up; clicking before that switches it off again.
+    await expect(moduleSwitch(card)).not.toBeChecked();
     await moduleSwitch(card).click();
     // Let the write reach IndexedDB before navigating away.
     await expect(card.getByText('Aktiv', { exact: true })).toBeVisible();

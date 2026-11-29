@@ -10,12 +10,24 @@ import type { Spot } from './types';
  */
 export type CampVars = { readonly packed: number | null };
 
-/** The steps of the camp (the mockup's thresholds). */
-export const CAMP_STEPS = { tent: 0.34, fire: 0.67, done: 1 } as const;
+/**
+ * The steps of the camp: exact thirds (maintainer, 2026-11-29; the mockup's 0.34 / 0.67 left 1 of 3 packed without a
+ * tent and 2 of 3 without the fire ring).
+ */
+export const CAMP_STEPS = { tent: 1 / 3, fire: 2 / 3, done: 1 } as const;
+
+/** Packed shares like 4 / 12 land a hair under 1 / 3 in floating point: they count as the third. */
+const EPS = 1e-9;
 
 /** 0 rucksack, 1 tent, 2 fire ring and chair, 3 pennant and fire. */
 export const campStep = (q: number): number =>
-  q >= CAMP_STEPS.done ? 3 : q >= CAMP_STEPS.fire ? 2 : q >= CAMP_STEPS.tent ? 1 : 0;
+  q >= CAMP_STEPS.done - EPS
+    ? 3
+    : q >= CAMP_STEPS.fire - EPS
+      ? 2
+      : q >= CAMP_STEPS.tent - EPS
+        ? 1
+        : 0;
 
 export const camp: Spot<CampVars> = {
   span: [1088, 1214],
