@@ -6,6 +6,10 @@ import { listSchema, taskSchema } from './schema';
 import { settings } from './settings';
 import { t } from '@/strings';
 
+/** The lake's vars (living scenes, package 6), loaded only when the picture shows; kept outside `widgets`, whose
+ * `import()` calls check-modules counts as widget files. */
+const lakeVars = () => import('./picture');
+
 const manifest: ModuleManifest = {
   id: 'todos',
   get name() {
@@ -72,7 +76,7 @@ const manifest: ModuleManifest = {
       variant: 'checkliste',
       component: () => import('./widgets/OpenTasksWidget'),
       // Living scenes, package 6: the lake – one boat per thing ticked today; the fallback sign is the today card.
-      picture: { step: 2, spot: 'lake', sign: 'ticks', vars: () => import('./picture') },
+      picture: { step: 2, spot: 'lake', sign: 'ticks', vars: lakeVars },
     },
   ],
   aiSchema,

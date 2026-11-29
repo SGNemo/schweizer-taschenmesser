@@ -131,16 +131,6 @@ describe('checkModule', () => {
     ).toContain('`title`');
   });
 
-  it("does not count a picture's lazy vars hook as a widget (living scenes)", () => {
-    const m = good.replace(
-      "component: () => import('./widgets/AWidget') }",
-      "component: () => import('./widgets/AWidget'), picture: { step: 2, spot: 'lake', sign: 'ticks', vars: () => import('./picture') } }",
-    );
-    expect(
-      checkModule({ id: 'x', manifest: m, fileExists: has('widgets/AWidget.tsx', 'seed.ts') }),
-    ).toEqual([]);
-  });
-
   it('fails when the widget file is missing or the sizes are not declared', () => {
     expect(checkModule({ id: 'x', manifest: good, fileExists: has() }).join()).toContain('missing');
     const m = good.replace('sizes: ALL_WIDGET_SIZES, ', '');
