@@ -170,7 +170,7 @@ describe('the routines group', () => {
     );
   });
 
-  it('„Nicht im Plan zeigen“ writes the routine’s own switch in one undo; the offer shows daily ones and ✕ ends it', async () => {
+  it('„Nicht im Plan zeigen“ writes the routine’s own switch in one undo and never brings the offer back', async () => {
     await db.table('_meta').put({ key: ROUTINES_FOLD_KEY, value: TODAY });
     draw();
     const group = await screen.findByTestId('room-routines');
@@ -184,15 +184,45 @@ describe('the routines group', () => {
       await settle();
     });
     expect(plannerTables(w.tables)).toEqual([]);
-    // The offer (G9): one daily routine is not in the plan.
+    // His own „no“ also ends the one-time offer: it never asks back what he just chose (FOCUS).
+    expect(w.meta.filter((k) => k !== LAST_RUN_KEY)).toEqual([ROUTINES_OFFER_KEY]);
+    await settle();
+    expect(screen.queryByTestId('routines-offer')).toBeNull();
+  });
+
+  it('a daily routine switched off before: the offer once – „Zeigen“ shows it, ✕ ends it on this device', async () => {
+    await routineRepo.update(ids['Lüften']!, { planner: false });
+    const first = draw();
     const offer = await screen.findByTestId('routines-offer');
     expect(offer).toHaveTextContent('1 tägliche Routine steht nicht im Plan');
-    const w2 = await written(async () => {
-      fireEvent.click(within(offer).getByRole('button', { name: 'Hinweis schließen' }));
+    fireEvent.click(within(offer).getByRole('button', { name: 'Zeigen' }));
+    await waitFor(async () => expect((await routineRepo.get(ids['Lüften']!))?.planner).toBe(true));
+    await waitFor(() => expect(screen.queryByTestId('routines-offer')).toBeNull());
+    // „Zeigen“ ends the offer too.
+    await waitFor(async () => expect(await getMeta(ROUTINES_OFFER_KEY)).toBe(true));
+    first.unmount();
+    // Closed with ✕ instead: only its key is written.
+    await db.table('_meta').delete(ROUTINES_OFFER_KEY);
+    await routineRepo.update(ids['Lüften']!, { planner: false });
+    draw();
+    const again = await screen.findByTestId('routines-offer');
+    const w = await written(async () => {
+      fireEvent.click(within(again).getByRole('button', { name: 'Hinweis schließen' }));
       await waitFor(() => expect(screen.queryByTestId('routines-offer')).toBeNull());
     });
-    expect(w2.meta).toEqual([ROUTINES_OFFER_KEY]);
-    expect(w2.tables.filter((x) => x !== '_outbox')).toEqual([]);
+    expect(w.meta).toEqual([ROUTINES_OFFER_KEY]);
+    expect(w.tables.filter((x) => x !== '_outbox')).toEqual([]);
+  });
+
+  it('a folded group opened by a link to a member folds again on its button', async () => {
+    const key = `routines:${ids['Zähne putzen']}:${TODAY}`;
+    draw(`/planner?day=${TODAY}&item=${encodeURIComponent(key)}`);
+    const toggle = await screen.findByTestId('routines-toggle');
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'true'));
+    // The name carries the state (A11Y).
+    expect(toggle).toHaveAccessibleName('Routinen, 2 offen, 0 erledigt');
+    fireEvent.click(toggle);
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'false'));
   });
 
   it('only routines open: the next step’s place names them and one tap unfolds the group', async () => {

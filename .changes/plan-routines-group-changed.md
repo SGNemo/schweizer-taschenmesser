@@ -3,6 +3,6 @@ type: changed
 area: planner
 breaking: false
 highlight: true
-de: Routinen stehen im Plan als eine eingeklappte Gruppe je Tag – nie als nächster Schritt; „Als Nächstes“ holt eine für den Tag nach vorn, „Im Plan zeigen …“ schaltet sie im Planer.
-en: Routines stand in the plan as one folded group per day, never the next step; “Next” brings one forward for the day, “Show in the plan …” switches them in the planner.
+de: Routinen stehen im Plan eingeklappt als eine Gruppe pro Tag und drängen sich nie als nächster Schritt vor. „Als Nächstes“ stellt eine an diesem Tag nach vorn.
+en: Routines sit in the plan as one folded group per day and never become the next step on their own. “Next” puts one first for that day.
 ---

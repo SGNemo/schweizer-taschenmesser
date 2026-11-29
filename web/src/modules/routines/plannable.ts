@@ -61,7 +61,14 @@ const source: PlannableSource = {
     // Turns done today (planner day room 2a): listed `done` on today, only for the routines group's count.
     const doneToday = (
       await routineRepo.table
-        .filter((r) => notDeleted(r) && r.planner !== false && r.lastDoneOn === ctx.today)
+        // Its open turn moved on past today: the key `<id>:<today>` cannot be the open turn's own.
+        .filter(
+          (r) =>
+            notDeleted(r) &&
+            r.planner !== false &&
+            r.lastDoneOn === ctx.today &&
+            r.dueDate > ctx.today,
+        )
         .toArray()
     ).map((r): PlannableItem => ({
       id: `${r.id}:${ctx.today}`,

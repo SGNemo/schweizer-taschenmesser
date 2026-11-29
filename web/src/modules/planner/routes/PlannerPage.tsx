@@ -2758,10 +2758,9 @@ export default function PlannerPage() {
                   action={{
                     label: t.planner.routines.offerShow,
                     onClick: () =>
-                      void showInPlan(
+                      void switchRoutines(
                         switches.filter((x) => x.daily && !x.shown),
                         true,
-                        titles,
                       ),
                   }}
                   close={{
@@ -2794,6 +2793,7 @@ export default function PlannerPage() {
           }}
         >
           {t.planner.routines.nextPlace(day.routines.length)}
+          <Icon name="chevronRight" size={18} />
         </button>
       );
     if (boardEmpty) return emptySheet;
@@ -2817,6 +2817,18 @@ export default function PlannerPage() {
     label: t.planner.routines.choose,
     onSelect: () => setChoosingRoutines(true),
   };
+  /**
+   * Every switch from the plan (G6, the chooser, the offer's „Zeigen“) also ends the one-time offer on this device: it
+   * stands only for routines switched off before, never to ask back what he just chose (FOCUS: no re-asking).
+   */
+  const switchRoutines = (
+    things: Parameters<typeof showInPlan>[0],
+    show: boolean,
+  ): Promise<boolean> =>
+    showInPlan(things, show, titles).then(async (ok) => {
+      if (ok && routinesOfferClosed !== true) await setMeta(ROUTINES_OFFER_KEY, true);
+      return ok;
+    });
   /** A member's row: its tick, and in ⋯ „Los“, „Als Nächstes“, „Verschieben …“, „Nicht im Plan zeigen“. */
   const renderMember = (row: BoardRow, day: BoardDay) => {
     const e = row.entry;
@@ -2835,10 +2847,9 @@ export default function PlannerPage() {
             id: 'hideInPlan',
             label: t.planner.routines.hide,
             onSelect: () =>
-              void showInPlan(
+              void switchRoutines(
                 [{ moduleId: e.moduleId, entityId: e.entityId ?? e.id, title: e.title }],
                 false,
-                titles,
               ),
           },
         ]
@@ -2861,11 +2872,13 @@ export default function PlannerPage() {
         members={day.routines}
         done={day.routinesDone ?? 0}
         open={routinesOpen(day)}
-        onToggle={() =>
-          void (routinesOpen(day)
-            ? deleteMeta(ROUTINES_FOLD_KEY)
-            : setMeta(ROUTINES_FOLD_KEY, day.date))
-        }
+        onToggle={() => {
+          if (!routinesOpen(day)) return void setMeta(ROUTINES_FOLD_KEY, day.date);
+          // Opened by a link to a member (`?item=`): folding ends that visit's reveal too.
+          if (revealThen && day.routines.some((r) => r.itemKey === revealThen))
+            setRevealThen(undefined);
+          void deleteMeta(ROUTINES_FOLD_KEY);
+        }}
         renderMember={(row) => renderMember(row, day)}
         menu={switches && switches.length > 0 ? [routinesChoose] : []}
       />
@@ -3165,7 +3178,7 @@ export default function PlannerPage() {
           <RoutinesChooser
             open={choosingRoutines}
             onClose={() => setChoosingRoutines(false)}
-            titles={titles}
+            onSwitch={switchRoutines}
           />
           {phone ? (
             <CaptureDialog open={capturing} onClose={() => setCapturing(false)}>

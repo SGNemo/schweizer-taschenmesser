@@ -62,6 +62,12 @@ describe('routines in the plan’s routines group', () => {
     ).toEqual(['Lüften', 'Zähne putzen']);
   });
 
+  it('no done entry when the open turn is today’s own (its due date put back to today after a tick)', async () => {
+    await add('Lüften', { lastDoneOn: TODAY });
+    const items = await source.list({ today: TODAY, until: TODAY });
+    expect(items.map((i) => [i.id.endsWith(`:${TODAY}`), !!i.done])).toEqual([[true, false]]);
+  });
+
   it('planSwitches lists every routine with its switch; onShowInPlan writes it and reads back', async () => {
     const a = await add('Lüften');
     await add('Bad putzen', { repeat: weekly, planner: false });

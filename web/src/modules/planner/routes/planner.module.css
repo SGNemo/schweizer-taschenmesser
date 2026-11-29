@@ -1534,6 +1534,7 @@ section.sheet .headEnd button[aria-expanded='true'] {
    the state 14 px muted, ⋯ at its end. Open: the member rows in a card under it. */
 .routinesHead {
   display: flex;
+  width: 100%;
   align-items: center;
   gap: var(--space-1);
   min-height: 48px;

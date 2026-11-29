@@ -327,7 +327,8 @@ export const planner: Strings['planner'] = {
     nextPlace: (open: number) => `Routines · ${open} open`,
     count: (n: number) => (n === 1 ? '1 routine' : `${n} routines`),
     asNext: 'Next',
-    asNextDone: (title: string) => `“${title}” is next today.`,
+    asNextDone: (title: string, day?: string) =>
+      day ? `“${title}” is next on ${day}.` : `“${title}” is next today.`,
     hide: 'Do not show in the plan',
     hidden: (name: string) => `“${name}” is no longer in the plan.`,
     choose: 'Show in the plan …',

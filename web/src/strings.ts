@@ -10132,7 +10132,8 @@ export const de = {
       nextPlace: (open: number) => `Routinen · ${open} offen`,
       count: (n: number) => (n === 1 ? '1 Routine' : `${n} Routinen`),
       asNext: 'Als Nächstes',
-      asNextDone: (title: string) => `„${title}“ steht heute als Nächstes.`,
+      asNextDone: (title: string, day?: string) =>
+        day ? `„${title}“ steht ${day} als Nächstes.` : `„${title}“ steht heute als Nächstes.`,
       hide: 'Nicht im Plan zeigen',
       hidden: (name: string) => `„${name}“ steht nicht mehr im Plan.`,
       choose: 'Im Plan zeigen …',

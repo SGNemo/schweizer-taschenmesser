@@ -55,4 +55,28 @@ describe('fallbackDay', () => {
   it('a fallback day before today says nothing', async () => {
     expect(await planMarkOf('routines', { id: 'r1', fallbackDay: '2026-11-29' })).toBeNull();
   });
+  it('no day mark for a turn whose occurrence is „Nicht planen“, nor when it has a passed row', async () => {
+    await db.table('planner_item').put({
+      id: 'routines:r1:2026-11-30',
+      source: { module: 'routines', id: 'r1:2026-11-30' },
+      excluded: true,
+      order: 0,
+      ...stamp,
+    });
+    const thing = { id: 'r1', fallbackDay: '2026-11-30', fallbackKey: 'routines:r1:2026-11-30' };
+    expect(await planMarkOf('routines', thing)).toBeNull();
+    await db.table('planner_item').clear();
+    await db.table('planner_assignment').put({
+      id: 'routines:r1:2026-11-30#0',
+      itemKey: 'routines:r1:2026-11-30',
+      k: 0,
+      of: 1,
+      date: '2026-11-27',
+      minutes: 10,
+      order: 0,
+      reason: 'new',
+      ...stamp,
+    });
+    expect(await planMarkOf('routines', thing)).not.toMatchObject({ kind: 'day' });
+  });
 });

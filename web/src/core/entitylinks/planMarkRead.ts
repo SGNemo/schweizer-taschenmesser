@@ -265,6 +265,8 @@ export async function planMarks(
   if (open.length === 0) return out;
   const ids = new Set(open.map((x) => x.id));
   const keys = open.map((x) => refKey({ module, id: x.id }));
+  // A turn named by its own rule (`fallbackDay`): its occurrence row may say „Nicht planen“.
+  const turnKeys = open.flatMap((x) => (x.fallbackDay && x.fallbackKey ? [x.fallbackKey] : []));
   const from = today();
 
   const { own, carriersOf, carrierRows, doneCarriers } = await gather(module, ids, database);
@@ -276,6 +278,11 @@ export async function planMarks(
   const items = createCollectionRepo(planner, 'item', database).table;
   const excluded = new Set<string>();
   const asked = new Map<string, string>();
+  const excludedTurns = new Set(
+    (await items.bulkGet(turnKeys))
+      .filter((row) => row && row.deletedAt === null && row.excluded === true)
+      .map((row) => row!.id),
+  );
   for (const row of await items.bulkGet(keys)) {
     if (!row || row.deletedAt !== null) continue;
     const id = ownerOf(module, row.id, ids);
@@ -299,7 +306,13 @@ export async function planMarks(
       continue;
     }
     // The module's own rule names the day (a routine's turn, never stored): the day mark, leading to its row key.
-    if (thing.fallbackDay && thing.fallbackDay >= from) {
+    // Not when the turn has a row of its own (a passed one speaks below) or its occurrence is „Nicht planen“.
+    if (
+      thing.fallbackDay &&
+      thing.fallbackDay >= from &&
+      mine.length === 0 &&
+      !(thing.fallbackKey && excludedTurns.has(thing.fallbackKey))
+    ) {
       out.set(id, {
         kind: 'day',
         date: thing.fallbackDay,

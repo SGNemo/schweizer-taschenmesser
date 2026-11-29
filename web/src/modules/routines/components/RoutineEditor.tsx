@@ -201,6 +201,8 @@ function Fields({
     onClose();
   }
 
+  // „Im Plan · Di“ from the routine's own rule while it is shown in the plan (planner day room 2a, L5).
+  const turnOn = existing ? turnDayOf(existing, today()) : undefined;
   return (
     <Form onSubmit={() => void save()}>
       {/* „Im Plan · Mi“ (planner hub 2, 10b): its own line under the dialog's title; the dialog closes on the tap. */}
@@ -210,11 +212,8 @@ function Fields({
           id={existing.id}
           variant="detail"
           onGo={onClose}
-          {...(turnDayOf(existing, today())
-            ? {
-                fallbackDay: turnDayOf(existing, today())!,
-                fallbackKey: `routines:${existing.id}:${existing.dueDate}`,
-              }
+          {...(turnOn
+            ? { fallbackDay: turnOn, fallbackKey: `routines:${existing.id}:${existing.dueDate}` }
             : {})}
         />
       ) : null}

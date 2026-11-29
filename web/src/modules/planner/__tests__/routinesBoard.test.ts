@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PlannableEntry } from '@/core/modules/contributions';
 import { buildBoard } from '../board';
+import { filterBoard } from '../components/topicView';
 import { looseAll, withFold, type RunDeps, type RunInputs } from '../run';
 import { DEFAULT_PLANNER_SETTINGS } from '../settings';
 
@@ -91,5 +92,14 @@ describe('BoardDay.routines', () => {
     } as unknown as RunInputs;
     await withFold({ settings: DEFAULT_PLANNER_SETTINGS } as RunDeps, inputs);
     expect(looseAll(inputs)).toEqual(['todos:t1']);
+  });
+  it('a topic shows only its members of the group, and no done count of the whole day', () => {
+    const b = board([turn('lüften', MON), turn('bad', MON), turn('zähne', MON, { done: true })]);
+    const data = { board: b } as unknown as Parameters<typeof filterBoard>[0];
+    const mon = filterBoard(data, new Set([`routines:bad`])).board.days.find(
+      (d) => d.date === MON,
+    )!;
+    expect(mon.routines.map((r) => r.itemKey)).toEqual([`routines:bad:${MON}`]);
+    expect(mon.routinesDone).toBeUndefined();
   });
 });

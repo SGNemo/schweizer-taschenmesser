@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { t } from '@/strings';
 import { Dialog, Switch } from '@/ui';
-import { planSwitches, showInPlan, type PlanSwitch } from '../actions';
+import { planSwitches, type PlanSwitch } from '../actions';
 import styles from '../routes/planner.module.css';
 
 /**
@@ -11,11 +11,12 @@ import styles from '../routes/planner.module.css';
 export function RoutinesChooser({
   open,
   onClose,
-  titles,
+  onSwitch,
 }: {
   open: boolean;
   onClose: () => void;
-  titles: Record<string, string>;
+  /** One switch, one undoable action (`showInPlan` through the page, which also ends the offer). */
+  onSwitch: (things: PlanSwitch[], show: boolean) => Promise<boolean>;
 }) {
   const [list, setList] = useState<PlanSwitch[] | undefined>();
   const [version, setVersion] = useState(0);
@@ -37,9 +38,7 @@ export function RoutinesChooser({
               label={x.title}
               tone="neutral"
               checked={x.shown}
-              onChange={(show) =>
-                void showInPlan([x], show, titles).then(() => setVersion((v) => v + 1))
-              }
+              onChange={(show) => void onSwitch([x], show).then(() => setVersion((v) => v + 1))}
             />
           </li>
         ))}

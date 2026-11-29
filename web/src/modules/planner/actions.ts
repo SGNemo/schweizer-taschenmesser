@@ -1414,7 +1414,7 @@ export async function setLocked(
 export const setAsThing = (e: PlannableEntry, date: string, titles: Record<string, string>) =>
   act(
     t.planner.routines.asNext,
-    t.planner.routines.asNextDone(short(e.title)),
+    t.planner.routines.asNextDone(short(e.title), date === today() ? undefined : dayName(date)),
     titles,
     () => itemPatch(e, { asThing: date }),
     { leadOnly: true },
