@@ -276,8 +276,19 @@
   display: grid;
   gap: var(--space-2);
   padding-top: var(--space-3);
-  border-top: 1px solid var(--border);
+  /* The sheet's answer: a strong rule above it, as in the mockup (p2-formula). */
+  border-top: 2px solid var(--text);
   font-size: var(--text-sm);
+}
+/* "Noch frei bis …" (or "Noch da"): the figure the sheet explains reads as one line, label and value alike. */
+.fxTotalRow {
+  font-size: var(--text-lg);
+}
+.fxTotalRow .fxValue {
+  font-weight: var(--weight-semibold);
+}
+.fxTotalRow .fxStrong {
+  font-size: inherit;
 }
 .fxStrong {
   font-weight: var(--weight-semibold);
