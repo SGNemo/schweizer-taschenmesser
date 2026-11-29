@@ -11,7 +11,7 @@ Set with the maintainer on 2026-11-28: the kit, then the overview with the panor
 | 0 | The setting "Bilder" with the tidy mode "Aufgeräumt", in settings and in the setup – **can start now** | `feat/pictures-setting` | – | `stores/ui.ts`, `pages/settings/AppearanceSection.tsx`, `core/setup/steps`, `strings.ts` |
 | 1 | Kit, **all tokens and all registry stubs**, budgets – the weather looks the same | `feat/scene-kit` | 0 | `core/modules/types.ts`, `ui/tokens.css` |
 | 2 | Overview: the sky behind the cards, the panorama "Mein Tag", cap rule, picture places, the sign in the card head | `feat/home-pictures` | 1 | `home/Home.tsx`, `home/OverviewHead.tsx`, `home/Home.module.css`, stimulus budget |
-| 3 | Planer: the way | `feat/planner-way` | 1, 2 | – |
+| 3 | Planer: the way – **after package 5 of the planner day room** ([planner-day-room](../planner-day-room/PACKAGES.md)) | `feat/planner-way` | 1, 2, day room 5 | – |
 | 4 | Gewohnheiten: the garden | `feat/habits-garden` | 1, 2 | – |
 | 5 | Uhr: a sky per place | `feat/clock-sky` | 1, 2 | `strings.ts` (clock block) |
 | 6 | ToDos: the lake | `feat/todos-lake` | 1, 2 | `strings.ts` (`widgets` block) |
@@ -19,7 +19,7 @@ Set with the maintainer on 2026-11-28: the kit, then the overview with the panor
 | 8 | Signs: Wochenlast, Downloads, Vorräte | `feat/signs` | 1, 2 | – |
 | 9 | Close the round: rules into MODULE-IDENTITY, decisions bullet, delete working documents | `docs/living-scenes-close` | all | `docs/design/MODULE-IDENTITY.md` |
 
-**Side by side:** 0 first (it is small and stands alone), then 1 alone, then 2 alone. After 2: **3, 4, 5, 6, 7 and 8 may all run at the same time.** The fence that makes this safe: package 1 has added every token and every spot and sign id as a stub, so a module package edits only (a) its own stub files under `ui/scene/spots/` or `ui/scene/signs/`, (b) its own module's files (manifest `picture`, `picture.ts`, widget, page), (c) its own block in `strings.ts`. Nobody edits `tokens.css`, the registries, `CardPicture`, `SkyTile`, `Panorama`, `pictureKinds`, `Home` or `OverviewHead`; a wish for the kit goes to the notes repo and into a small follow-up PR of its own. 3 (the way, on `todos:next`) and 6 (the lake, on `todos:open`) both touch the ToDos manifest, 3 and 8 (Wochenlast) both the planner module: the later of each pair merges `develop` first. 9 last.
+**Side by side:** 0 first (it is small and stands alone), then 1 alone, then 2 alone. After 2: **4, 5, 6, 7 and 8 may all run at the same time; 3 joins them once the planner day room's package 5 is merged** (it gives the day of today as the strip's place and `planToday.done` for the flags). The fence that makes this safe: package 1 has added every token and every spot and sign id as a stub, so a module package edits only (a) its own stub files under `ui/scene/spots/` or `ui/scene/signs/`, (b) its own module's files (manifest `picture`, `picture.ts`, widget, page), (c) its own block in `strings.ts`. Nobody edits `tokens.css`, the registries, `CardPicture`, `SkyTile`, `Panorama`, `pictureKinds`, `Home` or `OverviewHead`; a wish for the kit goes to the notes repo and into a small follow-up PR of its own. 3 (the way, on `todos:next`) and 6 (the lake, on `todos:open`) both touch the ToDos manifest, 3 and 8 (Wochenlast) both the planner module: the later of each pair merges `develop` first. 9 last.
 
 ## common
 

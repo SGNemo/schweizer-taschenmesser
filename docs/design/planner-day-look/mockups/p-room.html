@@ -1,0 +1,11 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planer – Tagesraum</title><link rel="stylesheet" href="mock.css">
+<script src="../../weather-scenes-2/mockups/palette.js"></script><script src="../../weather-scenes-2/mockups/scene.js"></script><script src="../../living-scenes/mockups/world.js"></script><script src="icons.js"></script><script src="shell.js"></script><script src="room.js"></script></head>
+<body>
+<!-- The day room (planner day look). ?state=viele (default) | elf | leer | termine | eins | fertig | frei | runde | andere | spaeter | spaeterleer | zu | routinen | geschafft | fan | angebot.
+     Dark theme: prefers-color-scheme. -->
+<script>
+var P = Shell.params(), R = Room.room(P.state || 'viele');
+document.body.innerHTML = Shell.page(R.html, { figure: R.figure });
+Room.paint();
+</script></body></html>

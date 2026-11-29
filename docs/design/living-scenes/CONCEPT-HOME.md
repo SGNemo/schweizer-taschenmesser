@@ -18,7 +18,7 @@ Colour on the overview follows the time of day, and it lies **behind** the cards
 
 ## 3. The panorama "Mein Tag" (the overview's head)
 
-In "Ausführlich" the head stands on a wide picture of the whole landscape under the shared sky, and **everything of the day appears in it at its spot**: boats on the lake (ToDos), blooms in the garden (habits), posts, flags and the walker on the way (planner), the camp on the shore (packing), lampions at the fence (a birthday), birds on the wire (appointments). Drawing: `Living.panorama` in `mockups/world.js`.
+In "Ausführlich" the head stands on a wide picture of the whole landscape under the shared sky, and **everything of the day appears in it at its spot**: boats on the lake (ToDos), blooms in the garden (habits), the walker and the cairns along the way (planner), the camp on the shore (packing), lampions at the fence (a birthday), birds on the wire (appointments). Drawing: `Living.panorama` in `mockups/world.js`.
 
 | | Desktop | Phone |
 | --- | --- | --- |

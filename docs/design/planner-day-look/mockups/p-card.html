@@ -1,0 +1,13 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Übersicht – Karte „Heute“</title><link rel="stylesheet" href="mock.css">
+<script src="../../weather-scenes-2/mockups/palette.js"></script><script src="../../weather-scenes-2/mockups/scene.js"></script><script src="../../living-scenes/mockups/world.js"></script><script src="icons.js"></script><script src="shell.js"></script><script src="room.js"></script></head>
+<body><div class="gal" id="gal"></div>
+<!-- The „Heute“ card of the overview page reading the plan (L7): wide (2 columns, picture in the right 44 %, inset 8 px,
+     at most 0.8 high to 1 wide) and the strip (one column, phone). Variants: plan, routine, invoice, evening, all done. -->
+<script>
+var V = [['plan', 'der nächste Schritt aus dem Plan'], ['routine', 'eine Routine als nächster Schritt'], ['invoice', 'eine Rechnung als nächster Schritt'], ['abend', 'Abend: „Tag abschließen“'], ['fertig', 'alles erledigt']];
+var o = '<h1>Übersicht – Karte „Heute“ liest den Plan</h1><p class="intro">Zwei Spalten breit (hier 780 px) mit dem Weg rechts; schmal (380 px, Telefon) mit dem Weg als Streifen darunter.</p>';
+V.forEach(function (v) { o += '<h2 class="gh">' + v[1] + '</h2><div class="cells"><div class="cell" style="width:780px;max-width:100%"><p class="label">breit</p>' + Room.card(v[0], 'wide') + '</div><div class="cell" style="width:380px;max-width:100%"><p class="label">Streifen</p>' + Room.card(v[0], 'strip') + '</div></div>'; });
+document.getElementById('gal').innerHTML = o;
+Room.paint();
+</script></body></html>
