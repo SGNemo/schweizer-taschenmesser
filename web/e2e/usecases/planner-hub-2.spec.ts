@@ -262,10 +262,23 @@ async function prepare(
   });
 }
 
-/** The planner, the place every flow starts and ends. */
+/**
+ * The planner, the place every flow starts and ends. Planner day room (package 1a): it opens in today's room – only
+ * today; the band, „Noch ohne Tag“ and „Frist vorbei“ are the overview's, one control away (`toWeek`).
+ */
 async function planner(page: Page) {
   await page.goto('/planner');
   await expect(page.locator('main h1')).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`[?&]day=${TODAY}`));
+  await expect(page.getByTestId(`day-${TODAY}`)).toBeVisible();
+}
+
+/** This week's overview, for the script's own reading (not counted: the person sees it, nothing is tapped). */
+async function overview(page: Page) {
+  if (!(await page.getByTestId(`week-${TODAY}`).isVisible().catch(() => false))) {
+    await page.goto(`/planner?week=${TODAY}`);
+    await expect(page.locator('main h1')).toBeVisible();
+  }
   await expect(page.getByTestId(`week-${TODAY}`)).toBeVisible();
 }
 
@@ -409,6 +422,15 @@ async function go(hand: Hand, page: Page, isMobile: boolean, to: Place, thing?: 
   await expect(page.locator('main h1')).toBeVisible();
 }
 
+/**
+ * „Zur Woche“ from today's room (package 1a): one handle – the named price of CONCEPT §1 („the overview is one
+ * control away“), counted where a flow needs the band, „Noch ohne Tag“ or „Frist vorbei“.
+ */
+async function toWeek(hand: Hand, page: Page) {
+  await hand.tap(page.getByTestId('to-week'), 'Zur Woche');
+  await expect(page.getByTestId(`week-${TODAY}`)).toBeVisible();
+}
+
 /** Whether a control shows up within a short while (a page that is still rendering decides nothing). */
 const appears = (target: Locator, timeout = 2500) =>
   target
@@ -470,7 +492,7 @@ async function late(page: Page): Promise<number> {
 
 /** The planner's thing rows for a flow: today's sheet, „Noch ohne Tag“ and „Frist vorbei“. */
 async function plannerRows(page: Page) {
-  await expect(page.getByTestId(`week-${TODAY}`)).toBeVisible();
+  await overview(page);
   const today = await settled(() => onDay(page, TODAY));
   const waiting = await settled(() => noDay(page));
   const overdue = await settled(() => late(page));
@@ -634,7 +656,7 @@ async function kinds(page: Page) {
       'bookmarks_item',
     ),
   ]);
-  await planner(page);
+  await overview(page);
   const text = await plannerText(page);
   const shows = (line: string) => text.split('\n').some((l) => l.trim() === line);
   const open = tasks.filter((x) => !x.done && !x.someday);
