@@ -123,6 +123,10 @@ describe('a tick on an invoice in the plan', () => {
     await undoLast();
     await doneMany([entry('invoices', a.id, 'a'), entry('invoices', b.id, 'b')], {});
     expect(toasts().at(-1)).toBe('2 erledigt, Rechnungen als heute bezahlt.');
+    // A batch of one invoice is a single tick (P18c).
+    await undoLast();
+    await doneMany([entry('invoices', b.id, 'b')], {});
+    expect(toasts().at(-1)).toBe('Erledigt, als heute bezahlt.');
   });
 
   it('a batch that fails after paying one invoice takes the payment back: open, no booking, no next invoice', async () => {

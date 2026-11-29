@@ -190,7 +190,11 @@ export function PassView() {
     } finally {
       setBusy(false);
     }
-    if (ok) await next();
+    // The action went through: a failing end (its `_meta`) is logged, never called „nothing changed“.
+    if (ok)
+      await Promise.resolve(next()).catch((err: unknown) =>
+        console.error('[planner] pass end failed', err instanceof Error ? err.name : 'error'),
+      );
   }
   function confirm1() {
     const entries = entriesOf(shown1.filter((r) => ticked.has(r.itemKey)));
@@ -271,7 +275,8 @@ export function PassView() {
   }, [step, looseKey, tomorrow]);
 
   const shownPreview = preview?.key === looseKey ? preview : undefined;
-  const spreadDown = !!looseKey && previewFailed === looseKey;
+  // A later preview for the same keys that succeeds lifts it again.
+  const spreadDown = !!looseKey && !shownPreview && previewFailed === looseKey;
   const fixedCount = restRows.filter((r) => !movable(r, today)).length;
   const counts = {
     1: shown1.filter((r) => ticked.has(r.itemKey)).length,
@@ -446,12 +451,11 @@ export function PassView() {
             </label>
           ))}
         </div>
-        {spreadDown ? (
-          <p id={`${headId}-down`} role="status" className={styles.line}>
-            {t.planner.pass.spreadDown}
-          </p>
-        ) : null}
-        {rest === 'spread' ? (
+        {/* Mounted empty, filled when spreading fails, so a screen reader announces it. */}
+        <p id={`${headId}-down`} role="status" className={styles.line}>
+          {spreadDown ? t.planner.pass.spreadDown : null}
+        </p>
+        {spreadDown && rest === 'spread' ? null : rest === 'spread' ? (
           <div className={styles.days} data-testid="pass-preview">
             {days.map((d) => {
               const day = board?.days.find((x) => x.date === d);
@@ -562,7 +566,9 @@ export function PassView() {
           <Button
             variant="primary"
             disabled={busy || confirm.disabled}
-            aria-describedby={confirm.disabled ? `${headId}-why` : undefined}
+            aria-describedby={
+              confirm.disabled ? (step === 3 ? `${headId}-down` : `${headId}-why`) : undefined
+            }
             onClick={confirm.onClick}
             data-testid="pass-confirm"
           >

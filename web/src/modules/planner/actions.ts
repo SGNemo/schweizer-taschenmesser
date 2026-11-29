@@ -832,9 +832,13 @@ export async function doneMany(
   // A batch with an invoice says P18b („…, Rechnungen als heute bezahlt.“) – never the single tick's words, which
   // would read as if every thing in it was paid.
   const notes = [...new Set(able.flatMap(({ s }) => (s!.doneNote ? [s!.doneNote().many] : [])))];
-  const lead = notes.length
-    ? t.planner.toast.doneManyNotes(able.length, notes.join(', '))
-    : t.planner.toast.doneMany(able.length);
+  // A batch of one is a single tick: its words (P18c „Erledigt, als heute bezahlt.“).
+  const lead =
+    able.length === 1
+      ? doneLine(able[0]!.s!)
+      : notes.length
+        ? t.planner.toast.doneManyNotes(able.length, notes.join(', '))
+        : t.planner.toast.doneMany(able.length);
   try {
     return await act(lead, lead, titles, async () => {
       for (const { e, s } of able) await s!.onDone!(e.id);

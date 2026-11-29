@@ -87,6 +87,7 @@ describe('doneMany', () => {
       true,
     );
     expect(await doneIds()).toEqual(['Ding 1']);
-    expect(toasts().at(-1)).toBe('1 erledigt.');
+    // A batch of one speaks as a single tick.
+    expect(toasts().at(-1)).toBe('Erledigt');
   });
 });
