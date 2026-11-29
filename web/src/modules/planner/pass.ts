@@ -36,10 +36,15 @@ export interface PassLists {
   noDay: PassRow[];
 }
 
-/** The draft of a pass under way (`planner.passDraft`): the step and the ticked keys – keys only, never a title. */
+/**
+ * The draft of a pass under way (`planner.passDraft`): the step, the ticked keys and whether „Alle offenen zeigen“
+ * widened the lists – keys only, never a title.
+ */
 export interface PassDraft {
   step: 1 | 2 | 3;
   ticked: string[];
+  /** „Alle offenen zeigen“: steps 2 and 3 work on every open thing, not only „Von vorher“ and „Neu dazugekommen“. */
+  wide?: true;
 }
 
 const member = (r: Pick<BoardRow, 'entry'>) => !r.entry || !!r.entry.recurring || isDayBound(r.entry);
@@ -133,10 +138,10 @@ export function offered(
 /** A stored draft, checked (a `_meta` value is untrusted): the step and keys, else nothing. */
 export function readDraft(v: unknown): PassDraft | undefined {
   if (!v || typeof v !== 'object') return undefined;
-  const { step, ticked } = v as { step?: unknown; ticked?: unknown };
+  const { step, ticked, wide } = v as { step?: unknown; ticked?: unknown; wide?: unknown };
   if (step !== 1 && step !== 2 && step !== 3) return undefined;
   const keys = Array.isArray(ticked) ? ticked.filter((k): k is string => typeof k === 'string') : [];
-  return { step, ticked: keys };
+  return { step, ticked: keys, ...(wide === true ? { wide: true as const } : {}) };
 }
 
 /** A stored key list (`passKnown`, `passDismissed`), checked. */

@@ -85,7 +85,6 @@ export function PassView() {
   // `known` as it was when the pass began: it is never rewritten under way, so „Neu dazugekommen“ stays put.
   const [known, setKnown] = useState<readonly string[] | null>();
   if (stored && known === undefined) setKnown(stored.known ?? null);
-  const [showAll, setShowAll] = useState(false);
   const [toToday, setToToday] = useState<ReadonlySet<string>>(() => new Set());
   const [rest, setRest] = useState<'spread' | 'none'>('spread');
   const [preview, setPreview] = useState<Preview>();
@@ -99,6 +98,8 @@ export function PassView() {
     [board, known, today],
   );
   const ticked = new Set(draft?.ticked ?? []);
+  const showAll = draft?.wide === true;
+  const wide = showAll ? { wide: true as const } : {};
   const keep = (next: PassDraft) => {
     setDraft(next);
     void setMeta(PASS_DRAFT_KEY, next);
@@ -134,8 +135,15 @@ export function PassView() {
   const skip1 = ready && !showAll && shown1.length === 0;
   const step = draft?.step === 1 && skip1 ? 2 : (draft?.step ?? 1);
   const late = lists?.left.filter((r) => r.late) ?? [];
-  // Step 2 and 3 work on what is still open from before and new – late money only gets its line (P21).
-  const pile = lists ? [...lists.left.filter((r) => !r.late), ...lists.fresh] : [];
+  // Step 2 and 3 work on what is still open of the lists step 1 showed (all of them after „Alle offenen zeigen“) –
+  // late money only gets its line (P21).
+  const pile = lists
+    ? [
+        ...lists.left.filter((r) => !r.late),
+        ...lists.fresh,
+        ...(showAll ? [...lists.onDay, ...lists.noDay] : []),
+      ]
+    : [];
   const notToday = pile.filter((r) => r.date !== today);
   const todayDay = board?.days.find((d) => d.date === today);
   const restRows = pile.filter((r) => !r.date || r.date < today);
@@ -168,7 +176,7 @@ export function PassView() {
     setBusy(false);
     if (!ok) return;
     if (entries.length) setSaid(t.planner.toast.doneMany(entries.length));
-    keep({ step: 2, ticked: [] });
+    keep({ step: 2, ticked: [], ...wide });
   }
   async function confirm2() {
     const entries = entriesOf(notToday.filter((r) => toToday.has(r.itemKey)));
@@ -177,7 +185,7 @@ export function PassView() {
     setBusy(false);
     if (!ok) return;
     setToToday(new Set());
-    keep({ step: 3, ticked: [] });
+    keep({ step: 3, ticked: [], ...wide });
   }
   async function confirm3() {
     setBusy(true);
@@ -268,7 +276,7 @@ export function PassView() {
     const next = new Set(ticked);
     if (on) next.add(key);
     else next.delete(key);
-    keep({ step: 1, ticked: [...next] });
+    keep({ step: 1, ticked: [...next], ...wide });
   };
   const tick2 = (key: string, on: boolean) =>
     setToToday((cur) => {
@@ -291,7 +299,7 @@ export function PassView() {
             {group(t.planner.pass.noDay, open1!.noDay, ticked, tick1)}
           </>
         ) : (
-          <Button variant="ghost" onClick={() => setShowAll(true)}>
+          <Button variant="ghost" onClick={() => keep({ step: 1, ticked: [...ticked], wide: true })}>
             {t.planner.pass.showAll}
           </Button>
         )}
@@ -330,6 +338,8 @@ export function PassView() {
         ) : null}
         {group(t.planner.pass.left, notToday.filter((r) => lists!.left.includes(r)), toToday, tick2)}
         {group(t.planner.pass.fresh, notToday.filter((r) => lists!.fresh.includes(r)), toToday, tick2)}
+        {group(t.planner.pass.onDay, notToday.filter((r) => lists!.onDay.includes(r)), toToday, tick2)}
+        {group(t.planner.pass.noDay, notToday.filter((r) => lists!.noDay.includes(r)), toToday, tick2)}
         {late.length > 0 ? <p className={styles.line}>{t.planner.pass.late(late.length)}</p> : null}
         {tooMuch ? (
           <p className={styles.line} data-testid="pass-too-much">
@@ -442,13 +452,15 @@ export function PassView() {
         <Button
           variant="ghost"
           disabled={step === 1 || (step === 2 && skip1)}
-          onClick={() => keep({ step: (step - 1) as 1 | 2, ticked: draft?.ticked ?? [] })}
+          onClick={() => keep({ step: (step - 1) as 1 | 2, ticked: draft?.ticked ?? [], ...wide })}
         >
           {t.planner.pass.back}
         </Button>
         <Button
           variant="secondary"
-          onClick={() => (step === 3 ? void finish() : keep({ step: (step + 1) as 2 | 3, ticked: [] }))}
+          onClick={() =>
+            step === 3 ? void finish() : keep({ step: (step + 1) as 2 | 3, ticked: [], ...wide })
+          }
         >
           {t.planner.pass.skip}
         </Button>
