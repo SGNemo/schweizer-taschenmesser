@@ -103,6 +103,64 @@ function widgetsBlock(src: string): string | undefined {
   return undefined;
 }
 
+/** Keep in step with `ui/scene/spots/types.ts` and `ui/scene/signs/types.ts` (pinned by `checkModules.test.ts`). */
+export const SPOT_IDS = ['way', 'lake', 'garden', 'camp', 'party', 'wire'];
+export const SIGN_IDS = ['weekBars', 'arrowBand', 'shelf', 'ring', 'ticks'];
+/** Step-2 widgets that keep their grey mark instead of a fallback sign (CONCEPT-KIT §4; package 7 adds its own). */
+export const NO_FALLBACK_SIGN = ['todos:next'];
+
+/** The top-level `{ … }` objects of an array's text. */
+function objectsOf(block: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let start = -1;
+  for (let i = 0; i < block.length; i++) {
+    const c = block[i];
+    if (c === '{' && depth++ === 0) start = i;
+    else if (c === '}' && --depth === 0 && start >= 0) out.push(block.slice(start, i + 1));
+  }
+  return out;
+}
+
+/**
+ * The picture contract (living scenes, CONCEPT-KIT §4): `picture: { step, spot?, sign?, vars?, own? }`. Step 2 needs a
+ * spot, a fallback sign and the vars hook unless it is the weather's own scene; ids come from the kit's registries;
+ * `own` is the weather card's alone; `accounts` never has a picture.
+ */
+export function checkPictures(id: string, block: string): string[] {
+  const errors: string[] = [];
+  for (const widget of objectsOf(block)) {
+    const at = widget.search(/\bpicture:\s*\{/);
+    if (at < 0) continue;
+    const pic = objectsOf(widget.slice(at))[0] ?? '';
+    const wid = /\bid:\s*['"]([^'"]+)['"]/.exec(widget.replace(pic, ''))?.[1] ?? '?';
+    const key = `${id}:${wid}`;
+    const fail = (msg: string) => errors.push(`${id}: widget "${wid}" picture ${msg}`);
+    if (id === 'accounts') {
+      fail('is not allowed (the vault never shows a picture)');
+      continue;
+    }
+    const step = /\bstep:\s*(\d)/.exec(pic)?.[1];
+    const spot = /\bspot:\s*['"]([^'"]+)['"]/.exec(pic)?.[1];
+    const sign = /\bsign:\s*['"]([^'"]+)['"]/.exec(pic)?.[1];
+    const vars = /\bvars:/.test(pic);
+    const own = /\bown:\s*true/.test(pic);
+    if (step !== '1' && step !== '2') fail('needs `step: 1 | 2`');
+    if (spot !== undefined && !SPOT_IDS.includes(spot))
+      fail(`spot "${spot}" is not one of ${SPOT_IDS.join(', ')}`);
+    if (sign !== undefined && !SIGN_IDS.includes(sign))
+      fail(`sign "${sign}" is not one of ${SIGN_IDS.join(', ')}`);
+    if (own && key !== 'weather:today') fail("`own` is the weather card's alone");
+    if (step === '2' && !own) {
+      if (!spot) fail('step 2 needs a `spot`');
+      if (!vars) fail('step 2 needs `vars`');
+      if (!sign && !NO_FALLBACK_SIGN.includes(key)) fail('step 2 needs a fallback `sign`');
+    }
+    if (step === '1' && sign && !vars) fail('a sign needs `vars` (its value)');
+  }
+  return errors;
+}
+
 const MATURITIES = ['stable', 'preview'];
 
 /**
@@ -146,6 +204,7 @@ export function checkModule({ id, manifest, fileExists }: ModuleSource): string[
       if (count(new RegExp(`\\b${key}:|\\bget\\s+${key}\\s*\\(`, 'g')) < components.length)
         fail(`every widget needs \`${key}\``);
     }
+    errors.push(...checkPictures(id, block));
   }
 
   const devOnly = /\bdevOnly:\s*true/.test(manifest);

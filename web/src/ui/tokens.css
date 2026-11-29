@@ -448,6 +448,82 @@
   --scene-grey-flower: #e5e5e5;
   --scene-grey-leaf: #949494;
   --scene-grey-leaf-green: #999999;
+  /* Living scenes (package 1 adds every token of the round at once; later packages do not touch this block).
+     Module things: the block `P` of docs/design/living-scenes/mockups/world.js; blooms: its `FLOWERS` (by the
+     goal's place in the list); the sky tile's horizon (mockup `tile`). Each passes through the scene's light and
+     has its grey twin (the mockup's greyOf: 0.3 R + 0.59 G + 0.11 B) for "Ruhig" and "Modulfarben: Aus". */
+  --scene-thing-soil: #5b4334;
+  --scene-thing-soil-lit: #75573f;
+  --scene-thing-stone: #a9a39a;
+  --scene-thing-stem: #3f7a45;
+  --scene-thing-leaf: #5fa052;
+  --scene-thing-leaf-lit: #86bf62;
+  --scene-thing-bud: #6f9a55;
+  --scene-thing-core: #f6d569;
+  --scene-thing-hull: #6b4a38;
+  --scene-thing-path: #d9c9a3;
+  --scene-thing-walker: #3d4a63;
+  --scene-thing-flame: #f29a4a;
+  --scene-thing-tent: #c96f4a;
+  --scene-thing-tent-lit: #e08f62;
+  --scene-thing-lamp: #ffd98a;
+  --scene-thing-lamp-post: #3a2e28;
+  --scene-thing-can: #7d98ad;
+  --scene-thing-can-lit: #a5bccb;
+  --scene-thing-wing: #f4efe2;
+  --scene-thing-sign: #c9b08a;
+  --scene-bloom-1: #e8807a;
+  --scene-bloom-2: #f2b56b;
+  --scene-bloom-3: #b79be8;
+  --scene-bloom-4: #f3e9a8;
+  --scene-bloom-5: #7fb2e6;
+  --scene-bloom-6: #f29ac0;
+  --scene-horizon-far: #3f5468;
+  --scene-horizon-far-night: #0a1022;
+  --scene-horizon-near: #2c4034;
+  --scene-horizon-near-night: #070b18;
+  --scene-grey-thing-soil: #494949;
+  --scene-grey-thing-soil-lit: #5d5d5d;
+  --scene-grey-thing-stone: #a4a4a4;
+  --scene-grey-thing-stem: #626262;
+  --scene-grey-thing-leaf: #848484;
+  --scene-grey-thing-leaf-lit: #a4a4a4;
+  --scene-grey-thing-bud: #868686;
+  --scene-grey-thing-core: #d3d3d3;
+  --scene-grey-thing-hull: #525252;
+  --scene-grey-thing-path: #cacaca;
+  --scene-grey-thing-walker: #494949;
+  --scene-grey-thing-flame: #acacac;
+  --scene-grey-thing-tent: #868686;
+  --scene-grey-thing-tent-lit: #a2a2a2;
+  --scene-grey-thing-lamp: #dcdcdc;
+  --scene-grey-thing-lamp-post: #313131;
+  --scene-grey-thing-can: #929292;
+  --scene-grey-thing-can-lit: #b7b7b7;
+  --scene-grey-thing-wing: #efefef;
+  --scene-grey-thing-sign: #b3b3b3;
+  --scene-grey-bloom-1: #9f9f9f;
+  --scene-grey-bloom-2: #bfbfbf;
+  --scene-grey-bloom-3: #acacac;
+  --scene-grey-bloom-4: #e5e5e5;
+  --scene-grey-bloom-5: #a8a8a8;
+  --scene-grey-bloom-6: #b9b9b9;
+  --scene-grey-horizon-far: #505050;
+  --scene-grey-horizon-far-night: #101010;
+  --scene-grey-horizon-near: #393939;
+  --scene-grey-horizon-near-night: #0b0b0b;
+  /* The day tones behind the overview's cards (A11Y §1, CONCEPT-HOME §2): light = the sky's colour, mixed 22 % into
+     --bg in srgb; dark = the tone scaled to the dark page's luminance, mixed 60 %. Inks on the toned page. */
+  --tone-day: #4696dd;
+  --tone-golden: #f2b877;
+  --tone-dusk: #7d6390;
+  --tone-night: #34508c;
+  --tone-overcast: #8fa1b3;
+  --tone-rain: #56687d;
+  --tone-snow: #aebccb;
+  --tone-mix: 22%;
+  --text-muted-on-sky: #4e5b62; /* the date on the page tone: ≥ 4.52:1 on every tone (A11Y §1) */
+  --text-3-on-sky: #4f5b63; /* the small caps headings on the page tone: ≥ 4.50:1 */
   /* The two inks of text on the scene, and the theme's own ink for opaque parts on it (chips, pill, module row). */
   --ink-light: #eceff1;
   --ink-dark: #171f24;
@@ -498,6 +574,17 @@
   --warning: #e8b85a;
   --info: #7cc7e8;
   --focus: #ffb07a;
+  /* Living scenes: the day tones in the dark (A11Y §1) and the page inks (today's). */
+  --tone-day: #041322;
+  --tone-golden: #1a1107;
+  --tone-dusk: #17101c;
+  --tone-night: #081226;
+  --tone-overcast: #0f1316;
+  --tone-rain: #0e1319;
+  --tone-snow: #101315;
+  --tone-mix: 60%;
+  --text-muted-on-sky: #aab4bb;
+  --text-3-on-sky: #88939b;
   --viz-1: #4fb3ad;
   --viz-2: #ff9a57;
   /* Categories: six fixed hues for chips/stripes (always with the category name, never colour alone). */
@@ -593,6 +680,16 @@
     --warning: #e8b85a;
     --info: #7cc7e8;
     --focus: #ffb07a;
+    --tone-day: #041322;
+    --tone-golden: #1a1107;
+    --tone-dusk: #17101c;
+    --tone-night: #081226;
+    --tone-overcast: #0f1316;
+    --tone-rain: #0e1319;
+    --tone-snow: #101315;
+    --tone-mix: 60%;
+    --text-muted-on-sky: #aab4bb;
+    --text-3-on-sky: #88939b;
     --viz-1: #4fb3ad;
     --viz-2: #ff9a57;
     /* Categories: six fixed hues for chips/stripes (always with the category name, never colour alone). */
@@ -965,4 +1062,27 @@
       72%
   );
   --head-flat: color-mix(in srgb, var(--module-color) 14%, var(--surface));
+}
+
+/* Living scenes: the day's tone on the page container (`skyToneOf` of the shared sky; package 2 sets it). */
+[data-sky-tone='day'] {
+  --tone: var(--tone-day);
+}
+[data-sky-tone='golden'] {
+  --tone: var(--tone-golden);
+}
+[data-sky-tone='dusk'] {
+  --tone: var(--tone-dusk);
+}
+[data-sky-tone='night'] {
+  --tone: var(--tone-night);
+}
+[data-sky-tone='overcast'] {
+  --tone: var(--tone-overcast);
+}
+[data-sky-tone='rain'] {
+  --tone: var(--tone-rain);
+}
+[data-sky-tone='snow'] {
+  --tone: var(--tone-snow);
 }

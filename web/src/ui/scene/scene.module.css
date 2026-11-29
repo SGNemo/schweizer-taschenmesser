@@ -1,0 +1,65 @@
+/* The scene kit's pictures (living scenes, package 1). Nothing moves by itself; the one arrival is transform and
+   opacity only, under 0.7 s, and never with less motion asked for (A11Y §6). */
+.picture {
+  position: relative;
+  overflow: hidden;
+  /* card radius − 8 px (≥ 8): the cards' 16 px less the inset */
+  border-radius: var(--radius-sm);
+}
+/* "nothing to show": hidden whatever display a caller's class sets (never an empty framed slot) */
+.picture[hidden] {
+  display: none;
+}
+.svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+/* "Ruhig" / "Modulfarben: Aus": the same shapes in greys, as the weather draws them */
+.calm .svg {
+  filter: grayscale(1);
+}
+.celebrate :global([data-new]) {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: arrive 600ms ease-out both;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .celebrate :global([data-new]) {
+    animation: none;
+  }
+}
+:global(:root[data-motion='reduce']) .celebrate :global([data-new]) {
+  animation: none;
+}
+.sign {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  color: var(--hue, currentColor);
+}
+.tile {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.tileSky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
