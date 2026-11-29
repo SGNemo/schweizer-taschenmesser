@@ -3,7 +3,7 @@
  * shows (the same `_meta` key as the card), the line of COPY §1, recording in one grip and "Geht das?". It has no switch
  * of its own: one switch per page (A11Y §9). Every figure comes from the one `useFree()` result, as on the card.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useHideValues } from '@/core/focus/hideValues';
 import { formatMoney } from '@/core/money';
 import { useSettings } from '@/core/settings/settings';
@@ -37,9 +37,12 @@ export function freeViewLabel(free: FreeResult, view: FreeView): string {
 export function FreeBlock({
   res,
   data,
+  viewSwitch,
 }: {
   res: { input: FreeInput; free: FreeResult };
   data: FinanceData;
+  /** The page's one switch, when it stands in this block (phone) instead of the head. */
+  viewSwitch?: ReactNode;
 }) {
   const hide = useHideValues();
   const view = useFreeView();
@@ -103,7 +106,9 @@ export function FreeBlock({
           <h2 className={styles.blockH} id="free-block-title" ref={title} tabIndex={-1}>
             {waiting ? t.finance.free.waitingLabel : t.finance.page.freeBlock}
           </h2>
-          {waiting ? null : (
+          {waiting ? null : viewSwitch ? (
+            <div className={cardStyles.seg}>{viewSwitch}</div>
+          ) : (
             <span className={cardStyles.kpiLabel} aria-hidden="true" data-testid="free-block-view">
               {freeViewLabel(free, view)}
             </span>

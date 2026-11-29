@@ -393,13 +393,6 @@ export default function FinancePage() {
               />
             </div>
           </HeroSlot>
-          {phone && switchBox ? (
-            <HeroSlot area="extra">
-              <div className={blocks.headSwitch} data-testid="head-switch">
-                {switchBox}
-              </div>
-            </HeroSlot>
-          ) : null}
         </>
       ) : balance !== undefined && accountCount > 0 && freeData ? (
         <HeroSlot area="figure">
@@ -524,13 +517,15 @@ export default function FinancePage() {
                   narrow={wideScreen}
                   free={freeData}
                   rows={moneyRows}
+                  // Phone: the switch stands in the block, so the page starts right under the head (y ≤ 220).
+                  viewSwitch={phone ? switchBox : undefined}
                 />
               )
             ) : null}
             {/* The year view keeps "Noch frei" on top: it is about now, not about the year. */}
             {tab === 'overview' && period === 'year' && freeData && free ? (
               <div className={blocks.ahead}>
-                <FreeBlock res={freeData} data={view} />
+                <FreeBlock res={freeData} data={view} viewSwitch={phone ? switchBox : undefined} />
               </div>
             ) : null}
             {tab === 'overview' && period === 'year' ? <YearView data={view} year={year} /> : null}

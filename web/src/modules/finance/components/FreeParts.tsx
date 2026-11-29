@@ -69,10 +69,13 @@ export function MoneyRowItem({
   row,
   hide,
   money,
+  bar = true,
 }: {
   row: MoneyRow;
   hide: boolean;
   money: (m: number, c: string) => string;
+  /** The thin bar under the row; the finance page leaves it out (its words say it, Budgets draws the bars). */
+  bar?: boolean;
 }) {
   if (row.kind === 'goal')
     return (
@@ -96,7 +99,7 @@ export function MoneyRowItem({
               )}
             </span>
           </span>
-          <RowBar value={row.savedMinor} max={row.targetMinor} hide={hide} />
+          {bar ? <RowBar value={row.savedMinor} max={row.targetMinor} hide={hide} /> : null}
         </Link>
       </li>
     );
@@ -141,12 +144,14 @@ export function MoneyRowItem({
             )}
           </span>
         </span>
-        <RowBar
-          value={Math.min(row.spentMinor, row.limitMinor)}
-          max={row.limitMinor}
-          hide={hide}
-          tone={row.tone === 'ok' ? undefined : 'warning'}
-        />
+        {bar ? (
+          <RowBar
+            value={Math.min(row.spentMinor, row.limitMinor)}
+            max={row.limitMinor}
+            hide={hide}
+            tone={row.tone === 'ok' ? undefined : 'warning'}
+          />
+        ) : null}
       </Link>
     </li>
   );

@@ -104,13 +104,18 @@ describe('budgets and one goal', () => {
     expect(screen.queryByTestId('money-rows')).toBeNull();
   });
 
-  it('masks amounts and draws empty bars while values are hidden', () => {
+  it('masks amounts while values are hidden', () => {
     wrap(<MoneyRowsBlock rows={rows.rows} currency="EUR" hide />);
     const block = screen.getByTestId('money-rows');
     expect(block.textContent).not.toMatch(/\d\s?€/);
     expect(block.textContent).not.toContain('über dem Budget');
-    for (const bar of block.querySelectorAll<HTMLElement>('[role="progressbar"] > div'))
-      expect(bar.style.transform).toBe('scaleX(0)');
+  });
+
+  it('draws no bars on the page (the words say it; ten coloured things above the fold at most)', () => {
+    wrap(<MoneyRowsBlock rows={rows.rows} currency="EUR" hide={false} />);
+    expect(screen.getByTestId('money-rows').querySelectorAll('[role="progressbar"]')).toHaveLength(
+      0,
+    );
   });
 });
 

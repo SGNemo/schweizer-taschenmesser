@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { formatMoney } from '@/core/money';
 import { useCurrency } from '../currency';
 import { t } from '@/strings';
@@ -68,6 +68,7 @@ export function LookAhead({
   data,
   currency,
   withForecast = false,
+  viewSwitch,
 }: {
   res: { input: FreeInput; free: FreeResult } | undefined;
   /** `useMoneyRows()`, read by the page on its first render (it can take over the overview's running query). */
@@ -75,6 +76,8 @@ export function LookAhead({
   data: FinanceData;
   currency: string;
   withForecast?: boolean;
+  /** The page's switch when it stands in the block "Noch frei" (phone). */
+  viewSwitch?: ReactNode;
 }) {
   const hide = useHideValues();
   if (!res) return null;
@@ -95,7 +98,7 @@ export function LookAhead({
   const income = incomeName(incomeCategoryName(free.mainIncome?.categoryId, data.categories), true);
   return (
     <div className={blocks.ahead}>
-      <FreeBlock res={res} data={data} />
+      <FreeBlock res={res} data={data} viewSwitch={viewSwitch} />
       <FormulaBlock
         title={t.finance.page.howBlock}
         free={free}
@@ -120,6 +123,7 @@ export function OverviewTab({
   narrow = false,
   free,
   rows,
+  viewSwitch,
 }: {
   data: FinanceData;
   month: string;
@@ -128,6 +132,8 @@ export function OverviewTab({
   free?: { input: FreeInput; free: FreeResult };
   /** The page's `useMoneyRows()` result. */
   rows?: { rows: MoneyRow[]; notices: MoneyNotice[] };
+  /** The page's switch for the block "Noch frei" (phone). */
+  viewSwitch?: ReactNode;
 }) {
   const currency = useCurrency();
   const money = (minor: number) => formatMoney(minor, currency);
@@ -145,7 +151,16 @@ export function OverviewTab({
     }),
     [data, month, day],
   );
-  const ahead = <LookAhead res={free} rows={rows} data={data} currency={currency} withForecast />;
+  const ahead = (
+    <LookAhead
+      res={free}
+      rows={rows}
+      data={data}
+      currency={currency}
+      withForecast
+      viewSwitch={viewSwitch}
+    />
+  );
   // No account yet: the first block's empty state only, no row of zeros below it.
   if (data.accounts.length === 0) return ahead;
   return (

@@ -107,11 +107,6 @@
   color: var(--text-muted);
 }
 
-/* The head's switch on the phone: its own row under the head, at the content width (A11Y finding 6). */
-.headSwitch {
-  display: flex;
-  min-width: 0;
-}
 .headFigure {
   display: flex;
   align-items: center;

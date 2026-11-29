@@ -35,7 +35,8 @@ export function MoneyRowsBlock({
       <Card>
         <ul className={`${cardStyles.rows} ${styles.moneyRows}`}>
           {shown.map((r) => (
-            <MoneyRowItem key={r.key} row={r} hide={hide} money={formatMoney} />
+            // No bars here: at most ten coloured things above the fold (Identity 4.0); the rows' words say it.
+            <MoneyRowItem key={r.key} row={r} hide={hide} money={formatMoney} bar={false} />
           ))}
         </ul>
       </Card>

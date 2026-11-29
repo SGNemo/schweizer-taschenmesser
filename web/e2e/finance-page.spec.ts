@@ -90,13 +90,13 @@ test('"Monat" opens with the look ahead; the rows of "Was noch kommt" link to th
   await expect(main.getByTestId('coming-sum')).toContainText(/850,00\s€/);
 });
 
-test('the head switch is the card switch', async ({ page }) => {
+test('the page switch is the card switch', async ({ page }) => {
   await ready(page, '/');
   await putFinance(page, [GIRO], [SALARY]);
   await ready(page, '/finance');
   const head = page.getByRole('group', { name: 'Zeitraum für Noch frei' });
   await head.getByRole('button', { name: 'Woche' }).click();
-  await expect(page.getByTestId('free-block-view')).toHaveText('Woche');
+  await expect(head.getByRole('button', { name: 'Woche' })).toHaveAttribute('aria-pressed', 'true');
   await ready(page, '/');
   const card = page.getByTestId('widget-finance:free');
   await expect(card.getByRole('button', { name: 'Woche' })).toHaveAttribute('aria-pressed', 'true');
