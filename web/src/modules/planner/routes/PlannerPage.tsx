@@ -291,12 +291,11 @@ export default function PlannerPage() {
   // The round in the room (package 1b): the round of `core/focus`, whether its view is open at its row, „Los“ shown at a
   // row, the replace-or-keep choice at a row, and a `run` that waits for its row to be drawn. Page state only.
   const session = useFocusSession();
-  // Folded with Esc for this visit; returning to the room shows the round on its row again (hand-off 01b).
   /** After the stage goes: the row the focus returns to (never `body`); `done` – its row leaves, the next one takes it. */
   const refocus = useRef<{ itemKey: string; done: boolean } | undefined>(undefined);
   // The room the round was folded in (Esc): another room or the overview, then back, shows it on its row again.
   const [foldedIn, setFoldedIn] = useState<string | undefined>();
-  const setRoundOpen = (open: boolean) => setFoldedIn(open ? undefined : (room ?? undefined));
+  const setRoundOpen = (open: boolean) => setFoldedIn(open ? undefined : room);
   const [foldRoom, setFoldRoom] = useState(room);
   if (foldRoom !== room) {
     setFoldRoom(room);
