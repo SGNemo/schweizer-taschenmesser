@@ -1194,7 +1194,8 @@ export function sceneSvg(state: SceneState, o: SceneOptions = {}): SceneSvg {
         if (Math.hypot(x - body[0], y - body[1]) < 44 * bodyK) continue;
       }
       const tb = o.textBox;
-      if (tb && x > tb[0] - 4 && x < tb[0] + tb[2] + 4 && y > tb[1] - 4 && y < tb[1] + tb[3] + 4) continue;
+      if (tb && x > tb[0] - 4 && x < tb[0] + tb[2] + 4 && y > tb[1] - 4 && y < tb[1] + tb[3] + 4)
+        continue;
       d[i % 3] += circ(x, y, pt ? r * 3 : r);
     }
     [0.5, 0.75, 1].forEach((op, j) => {
