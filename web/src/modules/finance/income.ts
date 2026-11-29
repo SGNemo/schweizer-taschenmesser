@@ -9,7 +9,7 @@ import type { Stored } from '@/core/db/types';
 import { addDaysStr, today as todayStr } from '@/core/time/dates';
 import { mainIncomeOf, periodRestAt } from './free';
 import { loadFreeInput } from './freeData';
-import { nextRepeatDate, occurrenceDue, seriesAnchor, seriesAnchors } from './logic';
+import { currenciesOf, nextRepeatDate, occurrenceDue, seriesAnchor, seriesAnchors } from './logic';
 import { accountRepo, transactionRepo } from './repo';
 import type { Account, Transaction } from './schema';
 
@@ -43,8 +43,10 @@ export function pendingOccurrence(
 export function mainIncomeRoot(
   accounts: readonly Stored<Account>[],
   txs: readonly Stored<Transaction>[],
+  day: string = todayStr(),
 ): string | undefined {
-  return mainIncomeOf(accounts, txs)?.root;
+  // The main currency only, as free.ts: cents of two currencies are never compared.
+  return mainIncomeOf(accounts, txs, currenciesOf([...accounts])[0], day)?.root;
 }
 
 /** The database `metaKv` writes to (tests run two devices side by side). */
@@ -164,7 +166,7 @@ export async function lastArrivedIncomeOf(): Promise<{ id: string; date: string 
     accountRepo.active().toArray(),
     transactionRepo.active().toArray(),
   ]);
-  const main = mainIncomeOf(accounts, txs);
+  const main = mainIncomeOf(accounts, txs, currenciesOf(accounts)[0]);
   if (!main) return null;
   const head = main.head;
   return { id: head.id, date: head.date };

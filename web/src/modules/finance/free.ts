@@ -127,6 +127,7 @@ export function mainIncomeOf(
   accounts: readonly Acc[],
   txs: readonly Tx[],
   currency?: string,
+  today?: string,
 ): MainIncome | undefined {
   const counting = new Set(
     accounts
@@ -139,7 +140,12 @@ export function mainIncomeOf(
     if (head.kind !== 'income' || isTransfer(head) || !counting.has(head.accountId)) continue;
     if (head.repeat !== 'monthly' && head.repeat !== 'weekly') continue;
     const root = head.repeatOf ?? head.id;
-    const due = nextRepeatDate(occurrenceDue(head), head.repeat, seriesAnchor(head, anchors));
+    // A booking dated after today has not arrived: it is the next occurrence itself.
+    const own = occurrenceDue(head);
+    const due =
+      today !== undefined && head.date > today
+        ? own
+        : nextRepeatDate(own, head.repeat, seriesAnchor(head, anchors));
     const cand = { head, root, due };
     if (!best) {
       best = cand;
@@ -151,10 +157,6 @@ export function mainIncomeOf(
   }
   return best;
 }
-
-/** Root id of the main income's series (the repeat service skips it), or undefined. */
-export const mainIncomeRoot = (accounts: readonly Acc[], txs: readonly Tx[]): string | undefined =>
-  mainIncomeOf(accounts, txs)?.root;
 
 /** The horizon: the day before the main income's next occurrence; no income: the month's end. */
 export function horizonOf(today: string, main: MainIncome | undefined): string {
@@ -184,8 +186,9 @@ export function paidByBooking(
   booking: BookingLike,
 ): boolean {
   if (booking.kind !== 'expense' || booking.transferId) return false;
-  if (booking.sourceRef === `invoice:${invoice.id}`) return true;
+  // Always the rest: a part payment's booking carries the invoice's link too, and pays only its part.
   if (booking.amountMinor !== invoice.amountMinor) return false;
+  if (booking.sourceRef === `invoice:${invoice.id}`) return true;
   if (booking.date < invoice.date || booking.date > addDaysStr(invoice.dueDate, 14)) return false;
   const ref = fold(invoice.reference ?? '');
   const text = `${booking.payee ?? ''} ${booking.note ?? ''}`;
@@ -260,13 +263,15 @@ export function computeFree(input: FreeInput): FreeResult {
   const spendable = counting.map((a) => ({ accountId: a.id, minor: perAccount.get(a.id) ?? 0 }));
   const spendableMinor = spendable.reduce((s, p) => s + p.minor, 0);
 
-  const main = mainIncomeOf(inCurrency, txs, currency);
+  const main = mainIncomeOf(inCurrency, txs, currency, today);
   const waiting = main !== undefined && main.due <= today;
   const horizon = waiting ? today : horizonOf(today, main);
 
   // Bookings the "counts once" rule looks at: what is booked from three days back, plus the planned occurrences.
   const recent: BookingLike[] = txs.filter((x) => x.date >= addDaysStr(today, -3));
   const going: FreeGoing[] = [];
+  /** The repeating expenses' occurrences counted in "going". */
+  const planned: BookingLike[] = [];
   const anchors = seriesAnchors(txs);
   for (const head of txs) {
     if (!head.repeat || head.kind !== 'expense' || isTransfer(head)) continue;
@@ -274,6 +279,18 @@ export function computeFree(input: FreeInput): FreeResult {
     const root = head.repeatOf ?? head.id;
     const anchor = seriesAnchor(head, anchors);
     let date = occurrenceDue(head);
+    // A first booking dated after today is not in the balance yet: it goes out on its own date.
+    if (head.date > today && date <= horizon) {
+      going.push({
+        date,
+        minor: head.amountMinor,
+        label: head.payee ?? '',
+        source: 'repeat',
+        ref: root,
+      });
+      recent.push({ ...head, date });
+      planned.push({ ...head, date });
+    }
     for (let i = 0; i < MAX_PER_SERIES; i++) {
       date = nextRepeatDate(date, head.repeat, anchor);
       if (date > horizon) break;
@@ -287,6 +304,7 @@ export function computeFree(input: FreeInput): FreeResult {
         ref: root,
       });
       recent.push({ ...head, date });
+      planned.push({ ...head, date });
     }
   }
   for (const c of charges) {
@@ -303,6 +321,15 @@ export function computeFree(input: FreeInput): FreeResult {
   for (const inv of invoices) {
     if (inv.dueDate > horizon) continue;
     if (txs.some((b) => paidByBooking(inv, b))) continue;
+    // A repeating expense that stands for this invoice (same payee and amount, its occurrence in "going") counts once.
+    const payee = normalizePayee(inv.payee);
+    if (
+      payee !== '' &&
+      planned.some(
+        (b) => b.amountMinor === inv.amountMinor && normalizePayee(b.payee ?? '') === payee,
+      )
+    )
+      continue;
     going.push({
       date: inv.dueDate < today ? today : inv.dueDate,
       minor: inv.amountMinor,

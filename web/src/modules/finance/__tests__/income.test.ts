@@ -75,6 +75,31 @@ describe('the main income waits', () => {
   });
 });
 
+describe('main income in the main currency only', () => {
+  it('a larger income in another currency never becomes the main income', async () => {
+    await accountRepo.create(
+      { name: 'Franken', openingBalanceMinor: 0, order: 1, kind: 'checking', currency: 'CHF' },
+      { id: 'chf' },
+    );
+    await transactionRepo.create(
+      {
+        accountId: 'chf',
+        kind: 'income',
+        amountMinor: 300000,
+        date: '2026-10-20',
+        repeat: 'monthly',
+        payee: 'Kunde',
+      },
+      { id: 'chfsal' },
+    );
+    at('2026-11-21');
+    await bookDueRepeats();
+    // The CHF series books itself; the euro salary waits.
+    expect(await transactionRepo.get('rep-chfsal-2026-11-20')).toBeDefined();
+    expect(await transactionRepo.get('rep-sal-2026-11-15')).toBeUndefined();
+  });
+});
+
 describe('"Ist da"', () => {
   it('books once with the due date in the id, stores the period rest, and undo takes both back', async () => {
     const id = await settleIncome('sal', '2026-11-15', { amountMinor: 240000 });

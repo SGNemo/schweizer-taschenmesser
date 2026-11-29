@@ -452,6 +452,67 @@ describe('computeFree – CONCEPT §1.4', () => {
   });
 });
 
+describe('review cases', () => {
+  it('a part payment leaves the rest of the invoice in "Geht sicher ab"', () => {
+    const r = computeFree(
+      e1({
+        invoices: [invoice('stw', 'Stadtwerke Musterstadt', 60, '2026-11-17', '2026-11-03')],
+        extra: [spend(40, { id: 'inv-stw-p1', sourceRef: 'invoice:stw', date: '2026-11-05' })],
+      }),
+    );
+    expect(r.parts.going.some((g) => g.ref === 'stw' && g.minor === 6000)).toBe(true);
+  });
+
+  it('a first booking dated after today counts on its date (expense) and sets the horizon (income)', () => {
+    const rent = scenario({
+      today: '2026-11-29',
+      accounts: [{ id: 'giro', name: 'Girokonto', kind: 'checking', balance: eur(1000) }],
+      extra: [
+        {
+          id: 'rent',
+          accountId: 'giro',
+          amountMinor: eur(800),
+          date: '2026-11-30',
+          repeat: 'monthly',
+          payee: 'Miete',
+        },
+      ],
+    });
+    expect(computeFree(rent).goingMinor).toBe(eur(800));
+    const sal = scenario({
+      today: '2026-11-29',
+      accounts: [{ id: 'giro', name: 'Girokonto', kind: 'checking', balance: eur(100) }],
+      extra: [{ ...salary('2026-12-01'), id: 'first', repeatOf: undefined }],
+    });
+    const r = computeFree(sal);
+    expect(r.horizon).toBe('2026-11-30');
+    expect(r.days).toBe(2);
+  });
+
+  it('an invoice its repeating twin already stands for counts once', () => {
+    const r = computeFree(
+      e1({
+        base: [
+          salary('2026-11-01'),
+          {
+            id: 'rent',
+            accountId: 'giro',
+            amountMinor: eur(800),
+            date: '2026-10-25',
+            repeat: 'monthly',
+            payee: 'Hausverwaltung',
+          },
+        ],
+        invoices: [
+          ...E1_INVOICES,
+          invoice('hv', 'Hausverwaltung', 800, '2026-11-25', '2026-11-01'),
+        ],
+      }),
+    );
+    expect(r.goingMinor).toBe(29728 + 80000);
+  });
+});
+
 describe('paidByBooking', () => {
   const rad = invoice('rad', 'Radladen Kette & Co', 45, '2026-11-10', '2026-11-01', 'RE-0815');
   const b = (date: string, amount = 45) => ({

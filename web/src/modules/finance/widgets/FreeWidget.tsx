@@ -26,8 +26,6 @@ import {
 import type { FreeResult } from '../free';
 import { incomeCategoryName, incomeName } from '../incomeName';
 import { useFinanceData, useFree } from '../summary';
-import type { Stored } from '@/core/db/types';
-import type { Transaction } from '../schema';
 import { TransactionEditor } from '../components/Editors';
 import { CaptureRow } from '../components/CaptureRow';
 import { FormulaSheet } from '../components/FormulaSheet';
@@ -188,7 +186,8 @@ export default function FreeWidget() {
   const stored = useLiveQuery(() => getMeta<View>(FREE_VIEW_KEY), []);
   const view: View = stored ?? 'today';
   const [sheet, setSheet] = useState(false);
-  const [editing, setEditing] = useState<Stored<Transaction> | null>(null);
+  // By id: the booking may not be in this render's data yet ("Ändern" right after "Ist da" or recording).
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const switchBox = useRef<HTMLDivElement>(null);
   const [focusSwitch, setFocusSwitch] = useState(false);
@@ -276,10 +275,7 @@ export default function FreeWidget() {
           currency={currency}
           income={income}
           onSettled={() => setFocusSwitch(true)}
-          onEdit={(id) => {
-            const tx = data.txs.find((x) => x.id === id);
-            if (tx) setEditing(tx);
-          }}
+          onEdit={setEditingId}
         />
       ) : null}
       <div className={styles.freeHead}>
@@ -336,10 +332,7 @@ export default function FreeWidget() {
         currency={currency}
         hide={hide}
         announce={setMessage}
-        onEdit={(id) => {
-          const tx = data.txs.find((x) => x.id === id);
-          if (tx) setEditing(tx);
-        }}
+        onEdit={setEditingId}
       />
       {(rows?.notices ?? []).map((n) => (
         <div key={n.id} className={styles.payNote}>
@@ -382,7 +375,11 @@ export default function FreeWidget() {
           today={day}
         />
       ) : null}
-      <TransactionEditor target={editing} data={data} onClose={() => setEditing(null)} />
+      <TransactionEditor
+        target={editingId ? (data.txs.find((x) => x.id === editingId) ?? null) : null}
+        data={data}
+        onClose={() => setEditingId(null)}
+      />
     </div>
   );
 }
