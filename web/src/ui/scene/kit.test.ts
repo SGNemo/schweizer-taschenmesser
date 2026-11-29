@@ -290,6 +290,24 @@ describe('a sky tile (mockup `tile`, A11Y §2 and §4)', () => {
       );
     }
   });
+  it('keeps a wide tile inside the landscape (no undrawn strip at its right edge)', () => {
+    for (const box of [
+      [162, 80],
+      [386, 89],
+      [455, 85],
+      [918, 85],
+      [2400, 60],
+    ] as const) {
+      const [x, , w] = tileScene(sky, box).viewBox.split(' ').map(Number) as [
+        number,
+        number,
+        number,
+      ];
+      expect(x).toBeGreaterThanOrEqual(0);
+      // ends where the sky ends: nothing of the scene reaches past the tile's right edge
+      expect(x + w).toBeCloseTo(1600, 1);
+    }
+  });
   it('draws aurora only for a token or a hex tone', () => {
     const night = { ...sky, phase: 'night' as const };
     expect(tileScene(night, [220, 120], { aurora: '#a98be0' }).inner).toContain(

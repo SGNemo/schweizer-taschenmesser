@@ -93,7 +93,7 @@
       "height": 1080,
       "buttons": 33,
       "links": 19,
-      "icons": 56,
+      "icons": 63,
       "firstScreenActions": 51,
       "borders": 0,
       "shadows": 0,
@@ -174,15 +174,15 @@
       "signatureBlocks": 0
     },
     "d1920--finance": {
-      "height": 1551,
-      "buttons": 66,
-      "links": 14,
-      "icons": 76,
-      "firstScreenActions": 52,
+      "height": 2242,
+      "buttons": 71,
+      "links": 23,
+      "icons": 81,
+      "firstScreenActions": 70,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 3,
+      "colouredAboveFold": 8,
       "signatureBlocks": 0
     },
     "d1920--fitness": {
@@ -726,10 +726,10 @@
       "signatureBlocks": 0
     },
     "p412--clock": {
-      "height": 1048,
+      "height": 1168,
       "buttons": 17,
       "links": 14,
-      "icons": 28,
+      "icons": 35,
       "firstScreenActions": 30,
       "borders": 0,
       "shadows": 0,
@@ -762,15 +762,15 @@
       "signatureBlocks": 0
     },
     "p412--finance": {
-      "height": 1787,
-      "buttons": 15,
-      "links": 9,
-      "icons": 22,
-      "firstScreenActions": 21,
+      "height": 2775,
+      "buttons": 21,
+      "links": 18,
+      "icons": 27,
+      "firstScreenActions": 29,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 1,
+      "colouredAboveFold": 3,
       "signatureBlocks": 0
     },
     "p412--fitness": {
@@ -801,7 +801,7 @@
       "height": 10598,
       "buttons": 40,
       "links": 86,
-      "icons": 143,
+      "icons": 160,
       "firstScreenActions": 21,
       "borders": 0,
       "shadows": 0,

@@ -40,6 +40,7 @@ export function CaptureRow({
   announce,
   onEdit,
   extra,
+  submitVariant = 'primary',
 }: {
   data: FinanceData;
   currency: string;
@@ -50,6 +51,8 @@ export function CaptureRow({
   onEdit: (id: string) => void;
   /** The slot after "Erfassen" ("Geht das?", package 2). */
   extra?: ReactNode;
+  /** `secondary` on the finance page, whose head holds the one filled action ("Buchung eintragen"). */
+  submitVariant?: 'primary' | 'secondary';
 }) {
   const phone = useMediaQuery(PHONE_QUERY);
   const [text, setText] = useState('');
@@ -282,7 +285,12 @@ export function CaptureRow({
         {hide && text && !draftShown ? <SensitiveValue>{fieldEl}</SensitiveValue> : fieldEl}
       </div>
       <span className={styles.captureActs}>
-        <Button type="submit" variant="primary" disabled={!parsed.ok} data-testid="capture-submit">
+        <Button
+          type="submit"
+          variant={submitVariant}
+          disabled={!parsed.ok}
+          data-testid="capture-submit"
+        >
           {t.finance.capture.submit}
         </Button>
         {extra}

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { formatMoney } from '@/core/money';
 import { useCurrency } from '../currency';
 import { t } from '@/strings';
@@ -17,7 +17,16 @@ import {
   MonthTable,
 } from './MoneyCharts';
 import { today } from '@/core/time/dates';
+import { useHideValues } from '@/core/focus/hideValues';
+import type { MoneyNotice, MoneyRow } from '@/core/modules/types';
+import type { FreeInput, FreeResult } from '../free';
+import { incomeCategoryName, incomeName } from '../incomeName';
+import { FreeBlock } from './FreeBlock';
+import { FormulaBlock } from './FormulaBlock';
+import { ComingList } from './ComingList';
+import { MoneyRowsBlock } from './MoneyRowsBlock';
 import styles from '../routes/finance.module.css';
+import blocks from './pageBlocks.module.css';
 
 /**
  * "▲ +120,00 € (+8 %) zum Vormonat": arrow and sign as text, no colour of its own (more spending is not "bad" by
@@ -48,15 +57,83 @@ function DeltaLine({ d, money }: { d: Delta; money: (m: number) => string }) {
   );
 }
 
+/**
+ * The look ahead on top of "Monat" (hand-off 06): "Noch frei", "So entsteht die Zahl", "Was noch kommt" with the folded
+ * "Ausblick", budgets and one goal. Main currency only: another currency (`?cur=`) has no free money. Without an account
+ * only the first block's empty state.
+ */
+export function LookAhead({
+  res,
+  rows,
+  data,
+  currency,
+  withForecast = false,
+  viewSwitch,
+}: {
+  res: { input: FreeInput; free: FreeResult } | undefined;
+  /** `useMoneyRows()`, read by the page on its first render (it can take over the overview's running query). */
+  rows: { rows: MoneyRow[]; notices: MoneyNotice[] } | undefined;
+  data: FinanceData;
+  currency: string;
+  withForecast?: boolean;
+  /** The page's switch when it stands in the block "Noch frei" (phone). */
+  viewSwitch?: ReactNode;
+}) {
+  const hide = useHideValues();
+  if (!res) return null;
+  // Another currency: no free money, the curve of that currency stays.
+  if (res.input.currency !== currency)
+    return withForecast ? (
+      <div className={blocks.ahead}>
+        <ForecastCard data={data} />
+      </div>
+    ) : null;
+  const { free } = res;
+  if (free.state === 'noAccount')
+    return (
+      <div className={blocks.ahead}>
+        <FreeBlock res={res} data={data} />
+      </div>
+    );
+  const income = incomeName(incomeCategoryName(free.mainIncome?.categoryId, data.categories), true);
+  return (
+    <div className={blocks.ahead}>
+      <FreeBlock res={res} data={data} viewSwitch={viewSwitch} />
+      <FormulaBlock
+        title={t.finance.page.howBlock}
+        free={free}
+        data={data}
+        currency={currency}
+        hide={hide}
+        income={income}
+        goals={(rows?.rows ?? []).filter((r) => r.currency === currency)}
+        today={res.input.today}
+      />
+      <ComingList free={free} currency={currency} hide={hide} />
+      {withForecast ? <ForecastCard data={data} /> : null}
+      <MoneyRowsBlock rows={rows?.rows ?? []} currency={currency} hide={hide} />
+    </div>
+  );
+}
+
 /** `narrow`: the overview shares the row with a side panel, so the charts stay in one column. */
 export function OverviewTab({
   data,
   month,
   narrow = false,
+  free,
+  rows,
+  viewSwitch,
 }: {
   data: FinanceData;
   month: string;
   narrow?: boolean;
+  /** The one `useFree()` result of the page. */
+  free?: { input: FreeInput; free: FreeResult };
+  /** The page's `useMoneyRows()` result. */
+  rows?: { rows: MoneyRow[]; notices: MoneyNotice[] };
+  /** The page's switch for the block "Noch frei" (phone). */
+  viewSwitch?: ReactNode;
 }) {
   const currency = useCurrency();
   const money = (minor: number) => formatMoney(minor, currency);
@@ -74,8 +151,24 @@ export function OverviewTab({
     }),
     [data, month, day],
   );
+  const ahead = (
+    <LookAhead
+      res={free}
+      rows={rows}
+      data={data}
+      currency={currency}
+      withForecast
+      viewSwitch={viewSwitch}
+    />
+  );
+  // No account yet: the first block's empty state only, no row of zeros below it.
+  // The look ahead comes from two reads of its own (free money, Budgets' rows): the tab waits for both and paints
+  // once, so the look back below never jumps down when they arrive (finance-cls.seed.spec.ts, CLS ≤ 0.05).
+  if (!free || !rows) return null;
+  if (data.accounts.length === 0) return ahead;
   return (
     <>
+      {ahead}
       <div className={styles.kpis}>
         {/* The label says which figure it is; green stays with the "+" amounts in the list (one colour, one job). */}
         <Card className={styles.kpi}>
@@ -127,8 +220,6 @@ export function OverviewTab({
           <CategoryDonut rows={byCategory} title={t.finance.ringTitle} />
         </Card>
       </div>
-
-      <ForecastCard data={data} />
 
       <ChartCard
         title={t.finance.trend}

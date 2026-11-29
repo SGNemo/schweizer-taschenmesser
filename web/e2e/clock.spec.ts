@@ -31,7 +31,7 @@ test('a place added by search shows on the page and on the overview with its off
   const row = page.getByTestId('clock-place').filter({ hasText: 'Tokio' });
   await expect(row).toContainText('06:30');
   await expect(row).toContainText('morgen · +8 h');
-  await expect(row).toContainText('Tag');
+  await expect(row).toContainText('Früh');
   await expect(row).toContainText('Asia/Tokyo');
   await expect(page.getByTestId('clock-here')).toHaveText('22:30');
 
@@ -39,7 +39,7 @@ test('a place added by search shows on the page and on the overview with its off
   const tile = page.getByTestId('widget-clock:places');
   await expect(tile).toContainText('Tokio');
   await expect(tile).toContainText('06:30');
-  await expect(tile).toContainText('Tag · morgen · +8 h');
+  await expect(tile).toContainText('Früh · morgen · +8 h');
 });
 
 test('a place gets its own name; removing it can be undone', async ({ page }) => {
