@@ -249,10 +249,8 @@ ${packages.map((p) => `    <package android:name="${p}" />`).join('\n')}
 
     it("the plugin's own <queries> and Parsers.kt name exactly these packages", () => {
       const plugin = 'src-tauri/plugins/payment-notes/android/src/main';
-      const xml = readFileSync(`${plugin}/AndroidManifest.xml`, 'utf8').replace(
-        /<!--[\s\S]*?-->/g,
-        '',
-      );
+      // The manifest's comment names no element, so every `<package` found is a real one.
+      const xml = readFileSync(`${plugin}/AndroidManifest.xml`, 'utf8');
       const declared = [...xml.matchAll(/<package android:name="([^"]+)"/g)].map((m) => m[1]);
       expect(declared).toEqual([...PAYMENT_NOTE_PACKAGES]);
       const parsers = readFileSync(

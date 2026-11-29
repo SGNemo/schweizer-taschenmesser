@@ -6,7 +6,7 @@
       can bind it, and only after the user granted the access on Android's own page. Off by default:
       the allow-list is empty, so the listener's first statement returns for every notification.
 
-      <queries>: only the posting packages of apps with known notification texts (parsers/Parsers.kt),
+      The queries element: only the posting packages of apps with known notification texts (parsers/Parsers.kt),
       so "installed" can be shown in the sheet. None yet: an app joins with its sample texts
       (CONCEPT-INTAKE §4.5), and a shared system package (Google Play services) never does.
     -->
