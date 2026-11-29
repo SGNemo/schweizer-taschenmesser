@@ -26,7 +26,7 @@ UI-Audit 4.0 ist abgenommen: Identity 4.0 gilt seit 0b-8 (2026-11-14, [REPORT �
 ## Abgeschlossene Runden (je eine Zeile, auf `develop`)
 
 - Planer neu gedacht (Pakete 1–7, #1034–#1055): nichts wandert von selbst; „Tag kippt“ #1070–#1072; gemessen gegen `TARGET` ([plan-rethink](decisions/plan-rethink.md)).
-- Planer-Zentrale 2 gebaut (#1132); Lebendige Bilder #1137/#1154/#1155/#1156/#1160/#1163/#1169 (offen: Paket 3 Planer, 9 Abschluss), Finanzen #1141.
+- Planer-Zentrale 2 gebaut (#1132); Lebendige Bilder #1137/#1154–#1169 (offen: P3, P9), Finanzen #1141.
 - Rechnungen „Tiefe“: Überblick mit Torte, Suche, mehrere bezahlen (#999, #1000).
 - Gerätestatus „Tiefe“ (#927–#929) und Dieser PC „Tiefe“ (#933–#968); offen: Handtests GS-10–14, PC-A, DO-A, DO3, PC-E.
 - Use case „Wochenende retten“ (`docs/design/usecases/wochenende/`, nachgemessen in #940): Samstagmorgen A–G 29 statt 56 Taps, ≈ 176 statt 240 s (ANALYSIS §5, TARGET §4); nicht gebaut W08, W15, W16, neue Reibung W23–W25; offen für Sven: Handtest FU-W1 ([MANUAL-TESTS](MANUAL-TESTS.md)).
