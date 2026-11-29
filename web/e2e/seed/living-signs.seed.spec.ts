@@ -58,8 +58,18 @@ for (const [name, size] of [
         if (process.env.SHOTS)
           await card.screenshot({ path: `.screens/signs/${name}-${key.replace(':', '-')}.png` });
       }
-      if (process.env.SHOTS)
+      if (process.env.SHOTS) {
         await page.screenshot({ path: `.screens/signs/${name}-overview.png`, fullPage: true });
+        await page.emulateMedia({ colorScheme: 'dark' });
+        for (const [key] of CARDS) {
+          const card = page.getByTestId(`widget-${key}`);
+          if (await card.count())
+            await card.screenshot({
+              path: `.screens/signs/${name}-dark-${key.replace(':', '-')}.png`,
+            });
+        }
+        await page.emulateMedia({ colorScheme: 'light' });
+      }
       await page.evaluate(() => localStorage.setItem('tm-pictures', 'tidy'));
       await page.reload();
       await expect(page.getByTestId('overview-head')).toBeVisible();
