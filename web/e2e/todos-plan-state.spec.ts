@@ -71,7 +71,8 @@ async function importTwenty(page: Page) {
 
 /** Five things laid in the planner: „Noch ohne Tag“ → ⋯ → „Verschieben …“ → Mi 30. */
 async function layFiveInPlanner(page: Page) {
-  await ready(page, '/planner');
+  // „Noch ohne Tag“ is the overview's (planner day room, package 1a): this week.
+  await ready(page, '/planner?week=2026-09-28');
   const waiting = page.locator('[data-group="wait"]');
   const toggle = waiting.locator('h2').getByRole('button');
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
