@@ -11,6 +11,9 @@ import { settings } from './settings';
  * docs/decisions/plan.md (local-only replanning; the plan never reaches the assistant), `dataApi: false`
  * for the whole module (the plan, blocker labels and day notes describe the user's days).
  */
+/** The vars of the card's sign (living scenes, package 8), loaded only while the sign shows. */
+const signVars = () => import('./picture');
+
 const manifest: ModuleManifest = {
   id: 'planner',
   get name() {
@@ -71,7 +74,7 @@ const manifest: ModuleManifest = {
       sizes: ALL_WIDGET_SIZES,
       component: () => import('./widgets/WeekWidget'),
       // The sign at the end of the card head (living scenes, package 8); the kit draws it.
-      picture: { step: 1, sign: 'weekBars', vars: () => import('./picture') },
+      picture: { step: 1, sign: 'weekBars', vars: signVars },
     },
   ],
   settings,

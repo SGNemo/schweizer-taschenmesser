@@ -8,6 +8,9 @@ import { settings } from './settings';
  * restart), so the module has no collections, no `aiSchema` and `dataApi: false`: what you download
  * is nobody else's business. Nothing starts without a click and nothing downloaded is ever opened.
  */
+/** The vars of the card's sign (living scenes, package 8), loaded only while the sign shows. */
+const signVars = () => import('./picture');
+
 const manifest: ModuleManifest = {
   id: 'downloads',
   get name() {
@@ -51,7 +54,7 @@ const manifest: ModuleManifest = {
       sizes: ALL_WIDGET_SIZES,
       component: () => import('./widgets/RunningWidget'),
       // The sign at the end of the card head (living scenes, package 8); the kit draws it.
-      picture: { step: 1, sign: 'arrowBand', vars: () => import('./picture') },
+      picture: { step: 1, sign: 'arrowBand', vars: signVars },
     },
   ],
   settings,

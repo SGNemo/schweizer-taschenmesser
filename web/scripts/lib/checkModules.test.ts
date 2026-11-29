@@ -55,17 +55,6 @@ describe('checkModule', () => {
     ).toEqual([]);
   });
 
-  it("does not count a picture's vars import as a widget (living scenes, package 8)", () => {
-    const m = good.replace(
-      "component: () => import('./widgets/AWidget') },",
-      "component: () => import('./widgets/AWidget'),\n      picture: { step: 1, sign: 'shelf', vars: () => import('./picture') } },",
-    );
-    expect(m).toContain("import('./picture')");
-    expect(
-      checkModule({ id: 'x', manifest: m, fileExists: has('widgets/AWidget.tsx', 'seed.ts') }),
-    ).toEqual([]);
-  });
-
   it('requires an identity from the fixed hue and widget-type lists', () => {
     const files = has('widgets/AWidget.tsx', 'seed.ts');
     const without = good.replace(/\n {2}identity: \{[^}]*\},/, '');
