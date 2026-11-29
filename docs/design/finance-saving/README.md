@@ -2,7 +2,7 @@
 
 Brief (maintainer, 2026-11-28): "Bei Finanzen und Kontostand brauche ich eine Möglichkeit, in der Übersicht Ausgaben hinzuzufügen und das Budget, das noch offen ist, direkt zu sehen … Finanzen soll mir besser beim Sparen helfen … Ich gebe sehr oft Geld aus, das ich nicht habe, weil ich nicht genug nachdenke. Kann man PayPal, Sparkasse oder was auch immer anbinden, damit ich es nicht selbst eintragen muss?" Design round only – **nothing here is product code.**
 
-**State: built** (closed 2026-11-29 by package M, `docs/finance-saving-close`). Every chosen package is merged; the measuring script reads every `TARGET` on both projects ([PACKAGES](PACKAGES.md) "As built", first paragraph). Built without its sample data, as follow-ups: the PayPal preset (4a) and the first app on the payment-notification list (5).
+**State: built** (closed 2026-11-29 by package M, `docs/finance-saving-close`). Every chosen package is merged; the measuring script reads every `TARGET` on both projects ([PACKAGES](PACKAGES.md) "As built", first paragraph). Built without its sample data, as a follow-up: the first app on the payment-notification list (5). The PayPal preset (4a) followed after the close.
 
 | # | Package | PR |
 | --- | --- | --- |

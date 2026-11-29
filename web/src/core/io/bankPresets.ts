@@ -156,6 +156,39 @@ export const BANK_PRESETS: readonly BankPreset[] = [
     },
   },
   {
+    // PayPal's activity download (private account, German): every payment the bank funds comes with a row
+    // "Bankgutschrift auf PayPal-Konto" – a transfer, left out like the other moves of PayPal's own balance.
+    // Built from the header of a real export; the rows in the fixture are invented.
+    id: 'paypal',
+    name: 'PayPal',
+    encoding: 'utf-8',
+    signature: ['transaktionscode', 'auswirkung auf guthaben', 'brutto', 'netto'],
+    layout: {
+      delimiter: ',',
+      decimal: ',',
+      transferValues: [
+        'bankgutschrift auf paypal konto',
+        'von nutzer eingeleitete abbuchung',
+        'ruckbuchung von ach gutschrift',
+        'einbehaltung fur offene autorisierung',
+        'ruckbuchung allgemeiner einbehaltung',
+      ],
+      payeeFromBookingText: true,
+      columns: {
+        date: ['datum'],
+        // Netto = what the row did to the balance (Brutto less PayPal's fee).
+        amount: ['netto'],
+        currency: WAEHRUNG,
+        payee: ['name'],
+        purpose: ['artikelbezeichnung'],
+        bookingText: ['typ'],
+        status: ['status'],
+        balance: ['guthaben'],
+        reference: ['transaktionscode'],
+      },
+    },
+  },
+  {
     id: 'sparkasse-camt',
     name: 'Sparkasse (CSV-CAMT)',
     encoding: 'windows-1252',
