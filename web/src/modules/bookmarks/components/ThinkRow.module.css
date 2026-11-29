@@ -22,7 +22,7 @@
 .askTitle {
   margin: 0 0 var(--space-2);
   font-size: var(--text-md);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 /* Wrapped small buttons keep their 44 px hit strips apart (A11Y open finding 5). */
 .askActs {

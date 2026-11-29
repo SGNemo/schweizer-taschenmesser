@@ -7,7 +7,7 @@
 
 .amount input {
   font-size: var(--text-xl);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -30,7 +30,7 @@
   color: var(--text);
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 .chip::after {
@@ -79,13 +79,13 @@
   outline: none;
 }
 .menuItem[aria-checked='true'] {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .sentence {
   margin: 0;
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   line-height: 1.4;
 }
 .prompt {
@@ -127,7 +127,7 @@
 }
 .row dd {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }

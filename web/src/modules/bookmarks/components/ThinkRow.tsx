@@ -64,11 +64,13 @@ export function ThinkRow({
   const day = today();
   const over = thinkOver(item, day);
   const price = item.priceCents;
-  const money = price
-    ? hide
-      ? <Masked />
-      : <span className={styles.num}>{formatMoney(price)}</span>
-    : null;
+  const money = price ? (
+    hide ? (
+      <Masked />
+    ) : (
+      <span className={styles.num}>{formatMoney(price)}</span>
+    )
+  ) : null;
   const when = over ? (
     t.bookmarks.think.over
   ) : (
@@ -90,10 +92,8 @@ export function ThinkRow({
   );
 
   async function letGo() {
-    await undoableWithToast(
-      t.bookmarks.think.letGo,
-      t.bookmarks.think.letGoToast(item.title),
-      () => itemRepo.update(item.id, { done: true, started: false, letGoAt: today() }),
+    await undoableWithToast(t.bookmarks.think.letGo, t.bookmarks.think.letGoToast(item.title), () =>
+      itemRepo.update(item.id, { done: true, started: false, letGoAt: today() }),
     );
     onLetGo?.(item.id);
   }
@@ -119,9 +119,7 @@ export function ThinkRow({
             size="sm"
             variant="secondary"
             onClick={() =>
-              void navigate(
-                `/finance?check=${price}&title=${encodeURIComponent(item.title)}`,
-              )
+              void navigate(`/finance?check=${price}&title=${encodeURIComponent(item.title)}`)
             }
           >
             {t.finance.check.title}

@@ -79,7 +79,9 @@ function CategoryMenu({
     button.current?.focus();
   };
   const onKey = (e: KeyboardEvent<HTMLUListElement>) => {
-    const items = [...(list.current?.querySelectorAll<HTMLElement>('[role="menuitemradio"]') ?? [])];
+    const items = [
+      ...(list.current?.querySelectorAll<HTMLElement>('[role="menuitemradio"]') ?? []),
+    ];
     const at = items.indexOf(document.activeElement as HTMLElement);
     if (e.key === 'Escape') {
       // Closes the menu only, never the dialog around it.
@@ -202,7 +204,6 @@ function CheckBody({
   const [rules, setRules] = useState<BankRule[]>([]);
   const [busy, setBusy] = useState(false);
   const [announced, setAnnounced] = useState('');
-  const amountId = useId();
 
   useEffect(() => {
     void loadRules().then(setRules);
@@ -247,7 +248,12 @@ function CheckBody({
   );
   const line = result ? answerText(result, money, income) : undefined;
   // The live text: what a screen reader hears once typing pauses (A11Y §4); masked amounts read "Betrag ausgeblendet".
-  const spoken = !result || !line ? '' : masked ? t.finance.check.hiddenAnswer : plain(line.text, line.amounts, false);
+  const spoken =
+    !result || !line
+      ? ''
+      : masked
+        ? t.finance.check.hiddenAnswer
+        : plain(line.text, line.amounts, false);
   useEffect(() => {
     const id = setTimeout(() => setAnnounced(spoken), ANNOUNCE_MS);
     return () => clearTimeout(id);
@@ -316,7 +322,6 @@ function CheckBody({
     <div className={styles.body} data-testid="check-sheet" data-answer={result?.answer ?? ''}>
       <div className={styles.amount}>
         <TextField
-          id={amountId}
           label={t.finance.check.amount}
           inputMode="decimal"
           autoComplete="off"
@@ -435,7 +440,12 @@ function CheckBody({
             {t.finance.check.think}
           </Button>
         ) : null}
-        <Button className={styles.full} variant={weights.close} onClick={onClose}>
+        <Button
+          className={styles.full}
+          variant={weights.close}
+          onClick={onClose}
+          data-testid="check-close"
+        >
           {t.actions.close}
         </Button>
       </div>

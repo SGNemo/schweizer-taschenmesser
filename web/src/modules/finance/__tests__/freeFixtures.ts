@@ -93,7 +93,12 @@ export const invoice = (
   reference,
 });
 
-export const GIRO = { id: 'giro', name: 'Girokonto', kind: 'checking' as const, balance: eur(1034.3) };
+export const GIRO = {
+  id: 'giro',
+  name: 'Girokonto',
+  kind: 'checking' as const,
+  balance: eur(1034.3),
+};
 export const CASH = { id: 'cash', name: 'Bargeld', kind: 'cash' as const, balance: eur(35) };
 export const SAVE = { id: 'save', name: 'Sparkonto', kind: 'savings' as const, balance: eur(2750) };
 export const salary = (
@@ -149,4 +154,3 @@ export function e2(today: string, extra: TxSpec[] = []) {
     invoices: [invoice('stw', 'Stadtwerke Musterstadt', 86.4, '2026-11-12', '2026-11-01')],
   });
 }
-

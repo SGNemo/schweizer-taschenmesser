@@ -388,14 +388,12 @@ export const finance: Strings['finance'] = {
     categoryMenu: 'Category',
     prompt: 'An amount is enough for an answer.',
     fits: (amount: string) => `Yes. That leaves ${amount} for today.`,
-    week: (amount: string) =>
-      `That's more than today's share. The week covers it: ${amount} left.`,
+    week: (amount: string) => `That's more than today's share. The week covers it: ${amount} left.`,
     horizon: (date: string, amount: string) =>
       `That's more than today's share. ${amount} left until ${date}.`,
     over: (date: string, amount: string) =>
       `That's more than you have free until ${date}. You're ${amount} short.`,
-    waiting: (income: string) =>
-      `${income} isn't booked yet – this only counts what you have now.`,
+    waiting: (income: string) => `${income} isn't booked yet – this only counts what you have now.`,
     waitingOver: (amount: string) => `That's more than you have right now. You're ${amount} short.`,
     hiddenAnswer: 'The answer has amounts in it. Tap to show',
     rowToday: 'Left today afterwards',

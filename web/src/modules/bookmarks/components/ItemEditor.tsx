@@ -90,7 +90,9 @@ function Fields({
   const [error, setError] = useState('');
   // Bedenkzeit (finance & saving package 2): a price and a length for things to buy. An item that has a Bedenkzeit
   // keeps its day ('keep') until another length is chosen; a new one starts from the last chosen length.
-  const [price, setPrice] = useState(existing?.priceCents ? formatMoneyInput(existing.priceCents) : '');
+  const [price, setPrice] = useState(
+    existing?.priceCents ? formatMoneyInput(existing.priceCents) : '',
+  );
   const [priceError, setPriceError] = useState('');
   const [length, setLength] = useState<ThinkLength | 'keep' | undefined>(
     existing?.thinkUntil ? 'keep' : existing ? 'none' : undefined,
@@ -121,8 +123,7 @@ function Fields({
         ? {}
         : {
             priceCents: priceCents && priceCents > 0 ? priceCents : undefined,
-            thinkUntil:
-              chosen === 'keep' ? existing?.thinkUntil : thinkUntilFrom(today(), chosen),
+            thinkUntil: chosen === 'keep' ? existing?.thinkUntil : thinkUntilFrom(today(), chosen),
           };
     // The length chosen here is the one "Geht das?" uses next time (device-local).
     if (kind === 'buy' && chosen !== 'keep') await setThinkLength(chosen);
@@ -231,7 +232,9 @@ function Fields({
               data-testid="bookmark-think"
             >
               {existing?.thinkUntil ? (
-                <option value="keep">{t.bookmarks.think.until(thinkDay(existing.thinkUntil))}</option>
+                <option value="keep">
+                  {t.bookmarks.think.until(thinkDay(existing.thinkUntil))}
+                </option>
               ) : null}
               {THINK_LENGTHS.map((l) => (
                 <option key={l} value={l}>

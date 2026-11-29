@@ -404,7 +404,8 @@ export default function FinancePage() {
         </CurrencyContext.Provider>
       ) : null}
       <CheckSheet
-        open={checkFrom !== null}
+        // Only once the params are gone: the dialog's own history entry (Back closes it) must not lead back to them.
+        open={checkFrom !== null && !wantsCheck}
         onClose={() => setCheckFrom(null)}
         initialCents={checkFrom?.cents}
         initialTitle={checkFrom?.title}

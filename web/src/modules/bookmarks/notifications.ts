@@ -36,7 +36,9 @@ const source: NotificationSource = async ({ from, to }) => {
     const one = list.length === 1 ? list[0]! : undefined;
     out.push({
       // Stable per item and Bedenkzeit: the same item never reminds twice for one Bedenkzeit.
-      key: one ? `bookmarks:think:${one.id}:${at}` : `bookmarks:think:${at}:${list.map((x) => x.id).join(',')}`,
+      key: one
+        ? `bookmarks:think:${one.id}:${at}`
+        : `bookmarks:think:${at}:${list.map((x) => x.id).join(',')}`,
       at,
       title: one
         ? hide

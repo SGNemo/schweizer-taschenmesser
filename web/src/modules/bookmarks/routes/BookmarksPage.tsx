@@ -155,7 +155,9 @@ export default function BookmarksPage() {
       const row = next
         ? document.querySelector<HTMLElement>(`[data-row-key="${next.id}"] [data-row]`)
         : null;
-      (row ?? document.querySelector<HTMLElement>('[data-testid="bookmarks-think"] button'))?.focus();
+      (
+        row ?? document.querySelector<HTMLElement>('[data-testid="bookmarks-think"] button')
+      )?.focus();
     }, 0);
   };
   const thinkGroupEntry = useMemo(

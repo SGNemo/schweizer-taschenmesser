@@ -30,7 +30,12 @@ type Row = [
 ];
 
 const rows: Row[] = [
-  [12.9, 'today', [23.52, 132.78, 679.12], { budget: budget('Lebensmittel', 201.8), budgetAfter: 188.9 }],
+  [
+    12.9,
+    'today',
+    [23.52, 132.78, 679.12],
+    { budget: budget('Lebensmittel', 201.8), budgetAfter: 188.9 },
+  ],
   [36.42, 'today', [0, 109.26, 655.6]],
   [36.43, 'week', [0, 109.25, 655.59]],
   [60, 'week', [0, 85.68, 632.02], { budget: budget('Freizeit', 23.5), budgetAfter: -36.5 }],
@@ -94,7 +99,14 @@ describe('checkAfford while the main income waits (01 row 7: still there 126,00)
 });
 
 describe('checkButtons', () => {
-  const answers: (CheckAnswer | undefined)[] = [undefined, 'today', 'week', 'horizon', 'over', 'waiting'];
+  const answers: (CheckAnswer | undefined)[] = [
+    undefined,
+    'today',
+    'week',
+    'horizon',
+    'over',
+    'waiting',
+  ];
   it.each(answers.flatMap((a) => [false, true].map((h) => [a, h] as const)))(
     '%s, hidden %s',
     (answer, hidden) => {

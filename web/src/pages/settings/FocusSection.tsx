@@ -163,7 +163,9 @@ export function FocusSection() {
       </SettingRow>
       {financeOn ? (
         <SettingRow id="focus--money" label={t.finance.settings.focusLink}>
-          <Link to="/settings/module/finance#module-finance-display">{t.finance.settings.group}</Link>
+          <Link to="/settings/module/finance#module-finance-display">
+            {t.finance.settings.group}
+          </Link>
         </SettingRow>
       ) : null}
     </SettingsGroup>
