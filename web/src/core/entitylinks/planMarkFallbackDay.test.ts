@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
  * `fallbackDay` (planner day room 2a, CONCEPT-LINKS L5): a turn that stands in the plan by its module's own rule reads
- * „Im Plan · Di“ without a row; a stored row from today on still wins; a passed fallback day says nothing.
+ * „Im Plan · Di“ without a row; a stored row from today on still wins; a passed fallback day says nothing; a passed row
+ * of this turn says „war …“.
  */
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -55,7 +56,7 @@ describe('fallbackDay', () => {
   it('a fallback day before today says nothing', async () => {
     expect(await planMarkOf('routines', { id: 'r1', fallbackDay: '2026-11-29' })).toBeNull();
   });
-  it('no day mark for a turn whose occurrence is „Nicht planen“, nor when it has a passed row', async () => {
+  it('no day mark for a turn whose occurrence is „Nicht planen“; a passed row of this turn says „war …“', async () => {
     await db.table('planner_item').put({
       id: 'routines:r1:2026-11-30',
       source: { module: 'routines', id: 'r1:2026-11-30' },
