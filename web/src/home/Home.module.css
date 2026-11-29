@@ -296,3 +296,89 @@
     white-space: nowrap;
   }
 }
+
+/* ---- Living scenes (package 2, CONCEPT-HOME §2 and §4) ---- */
+/* The day's tone behind the cards: the content area (not the sidebar, not the top bar) takes it while the overview sets
+   `data-sky-tone`. Light 22 %, dark 60 % of a tone already scaled to the dark page (`--tone-mix`), mixed in srgb. Cards
+   stay as they are. The change between two tones is a 600 ms colour transition, none with less motion. */
+:global(#main):has([data-sky-tone='day']) {
+  --tone: var(--tone-day);
+}
+:global(#main):has([data-sky-tone='golden']) {
+  --tone: var(--tone-golden);
+}
+:global(#main):has([data-sky-tone='dusk']) {
+  --tone: var(--tone-dusk);
+}
+:global(#main):has([data-sky-tone='night']) {
+  --tone: var(--tone-night);
+}
+:global(#main):has([data-sky-tone='overcast']) {
+  --tone: var(--tone-overcast);
+}
+:global(#main):has([data-sky-tone='rain']) {
+  --tone: var(--tone-rain);
+}
+:global(#main):has([data-sky-tone='snow']) {
+  --tone: var(--tone-snow);
+}
+:global(#main):has([data-sky-tone]) {
+  background-color: color-mix(in srgb, var(--tone) var(--tone-mix), var(--bg));
+  transition: background-color 600ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  :global(#main):has([data-sky-tone]) {
+    transition: none;
+  }
+}
+:global(:root[data-motion='reduce']) :global(#main):has([data-sky-tone]) {
+  transition: none;
+}
+/* Texts that stand on the toned page take the page inks (A11Y §1); nothing on a card changes colour. */
+.frame[data-sky-tone] {
+  --page-ink-muted: var(--text-muted-on-sky);
+  --page-ink-caps: var(--text-3-on-sky);
+}
+.frame[data-sky-tone] .widget {
+  --page-ink-muted: initial;
+  --page-ink-caps: initial;
+}
+
+/* The picture place of a scene card (00-common "Measures"). Two columns or more: the right 44 %, 8 px from the top
+   and right edge, its own radius, at most 0.8 high to 1 wide – the card never gets taller, its content keeps the left
+   56 %. One column and the phone: a 112 px strip at the card's foot, inset 8 px left, right and below. */
+.widget[data-picture='scene'] [data-card-picture] {
+  height: 112px;
+  margin: var(--space-3) calc(8px - var(--card-pad)) calc(8px - var(--card-pad));
+}
+@container page (min-width: 44rem) {
+  .widget.m[data-picture='scene'] > section,
+  .widget.l[data-picture='scene'] > section {
+    padding-inline-end: calc(44% + 8px + var(--card-pad));
+  }
+  .widget.m[data-picture='scene'] [data-card-picture],
+  .widget.l[data-picture='scene'] [data-card-picture] {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 44%;
+    height: auto;
+    aspect-ratio: 5 / 4;
+    max-height: calc(100% - 16px);
+    margin: 0;
+  }
+}
+@media (max-width: 899px) {
+  .widget.m[data-picture='scene'] > section,
+  .widget.l[data-picture='scene'] > section {
+    padding-inline-end: var(--card-pad);
+  }
+  .widget.m[data-picture='scene'] [data-card-picture],
+  .widget.l[data-picture='scene'] [data-card-picture] {
+    position: static;
+    width: auto;
+    height: 112px;
+    aspect-ratio: auto;
+    margin: var(--space-3) calc(8px - var(--card-pad)) calc(8px - var(--card-pad));
+  }
+}

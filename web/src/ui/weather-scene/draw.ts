@@ -839,6 +839,11 @@ export interface SceneOptions {
   crop?: ViewBox;
   /** The crop's width in px (precipitation and wind marks keep their size in px); default `CROP_PX`. */
   cropPx?: number;
+  /**
+   * The box of the text on the picture (`[x, y, w, h]`, scene units; the panorama's head): no star is drawn inside it,
+   * so the text stands on plain sky (living scenes A11Y §2). Absent: nothing changes.
+   */
+  textBox?: ViewBox;
 }
 
 /** A crop's width in px when none is given: the scene on an overview card (A11Y §4, 336 × 269). */
@@ -1188,6 +1193,8 @@ export function sceneSvg(state: SceneState, o: SceneOptions = {}): SceneSvg {
         y = top + q() * (200 - top);
         if (Math.hypot(x - body[0], y - body[1]) < 44 * bodyK) continue;
       }
+      const tb = o.textBox;
+      if (tb && x > tb[0] - 4 && x < tb[0] + tb[2] + 4 && y > tb[1] - 4 && y < tb[1] + tb[3] + 4) continue;
       d[i % 3] += circ(x, y, pt ? r * 3 : r);
     }
     [0.5, 0.75, 1].forEach((op, j) => {

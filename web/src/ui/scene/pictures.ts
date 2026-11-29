@@ -53,7 +53,18 @@ export function spotScene<V extends SpotVars>(
 }
 
 /** The panorama's view (00-common "Panorama"): desktop the right 1240 units; phone the right part at scale 0.52. */
-export const PANORAMA = { desktopUnits: 1240, phoneK: 0.52, quietShare: 1 / 3 } as const;
+export const PANORAMA = {
+  desktopUnits: 1240,
+  phoneK: 0.52,
+  quietShare: 1 / 3,
+  /** The head's text (greeting, date, weather line) on the desktop: the left third, the upper 62 % of the picture. */
+  textHeight: 0.62,
+} as const;
+
+/** The text's box on the desktop panorama, scene units: no star in it (A11Y §2). The phone carries no text. */
+export function panoramaTextBox(view: ViewBox): ViewBox {
+  return [view[0], view[1], view[2] * PANORAMA.quietShare, view[3] * PANORAMA.textHeight];
+}
 
 export function panoramaView(box: readonly [number, number], phone: boolean): ViewBox {
   const [w, h] = box[0] > 0 && box[1] > 0 ? box : phone ? [412, 168] : [1240, 240];
@@ -91,6 +102,7 @@ export function panoramaScene(
       crop: view,
       cropPx: slicePx(view, box),
       quietX: phone ? -2000 : Math.round(view[0] + view[2] * PANORAMA.quietShare),
+      textBox: phone ? undefined : panoramaTextBox(view),
       idPrefix,
       layer: ordered.length
         ? (ctx) => ordered.map((p) => spotLayer(p.id, p.spot, p.vars, ctx, p.prev)).join('')
