@@ -67,9 +67,13 @@ const today = (page: Page) => page.getByTestId('day-2026-11-09');
  * its tile first.
  */
 async function day(page: Page, date: string) {
+  // In a day's room (package 1a) the tiles are one control away: „Zur Woche“.
+  const toWeek = page.getByTestId('to-week');
+  if (await toWeek.isVisible()) await toWeek.click();
   const tile = page.getByTestId(`week-${date}`);
   await expect(tile).toBeVisible();
-  await tile.click();
+  // A tap on the tile that is picked already opens its room (package 1a): only another day is tapped.
+  if ((await tile.getAttribute('aria-pressed')) !== 'true') await tile.click();
   return page.getByTestId(`day-${date}`);
 }
 
@@ -163,6 +167,12 @@ async function openWaiting(page: Page) {
 const waiting = (page: Page) => page.locator('[data-group="wait"]');
 const overload = (page: Page) => page.getByTestId('planner-overload');
 
+/**
+ * This week's overview (planner day room, package 1a): bare `/planner` opens today's room, which has no band, no
+ * „Noch ohne Tag“ and no tabs. A later „today“ (a fixed clock below) is lined up to its own band week.
+ */
+const OVERVIEW = '/planner?week=2026-11-09';
+
 test.describe('Planer (week board, package 1)', () => {
   // These tests read the page at desktop width; the phone has its own test below.
   test.beforeEach(({ isMobile }, info) => {
@@ -173,7 +183,7 @@ test.describe('Planer (week board, package 1)', () => {
     page,
   }) => {
     await enablePlanner(page);
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     // Nothing planned yet: the head has no figure (planner hub R1, head rule 4), the sheet says what to do.
     await expect(page.getByTestId('planner-empty')).toBeVisible();
     await expect(page.getByTestId('planner-head')).toHaveCount(0);
@@ -223,7 +233,7 @@ test.describe('Planer (week board, package 1)', () => {
   }) => {
     await enablePlanner(page);
     await page.setViewportSize({ width: 1920, height: 1080 });
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     for (const text of [
       'Steuererklärung vorbereiten 30min',
       'Urlaubsantrag einreichen 20min',
@@ -269,7 +279,7 @@ test.describe('Planer (week board, package 1)', () => {
   }) => {
     await enablePlanner(page);
     await page.setViewportSize({ width: 1920, height: 1080 });
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     const field = page.getByLabel('Eintragen oder sagen', { exact: true });
     await expect(field).toBeVisible();
     // Field first (planner hub R1, D3): it is the first control of the page, focused on arrival, above the week.
@@ -318,7 +328,7 @@ test.describe('Planer (week board, package 1)', () => {
       };
       requestAnimationFrame(frame);
     });
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     // Nothing is planned: the board arrives with its empty state, the head stays without a figure.
     await expect(page.getByTestId('planner-empty')).toBeVisible();
     // the frame gives the figure's room back one second after the page arrived (`FIGURE_HOLD_MS`)
@@ -333,7 +343,7 @@ test.describe('Planer (week board, package 1)', () => {
     page,
   }) => {
     await enablePlanner(page);
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     await enter(page, 'Blogpost 90min');
     await expect(today(page)).toContainText('Blogpost');
     // R2: the capacity opens „Warum?“; „Zeit ändern“ in it opens the day's settings.
@@ -398,7 +408,7 @@ test.describe('Planer (week board, package 1)', () => {
     await expect(page.getByTestId('today-count')).toHaveText('1');
     // The planner places nothing by itself (planner rethink, package 1): the thing dated in ToDos sits under
     // „Noch ohne Tag“, on no day. The person lays it on Tuesday: ⋯ → „Verschieben …“ → „Di 10.“.
-    await page.goto('/planner');
+    await page.goto(OVERVIEW);
     await expect(waitingHead(page)).toContainText('Noch ohne Tag');
     await expect(page.getByTestId('planner-head')).toHaveCount(0);
     await expect(page.locator('[data-testid^="day-"]')).not.toContainText('Alte Sache');
@@ -507,7 +517,7 @@ test.describe('Planer (week board, package 1)', () => {
     page,
   }) => {
     await enablePlanner(page);
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     await enter(page, 'Keller 60min');
     await expect(toast(page)).toContainText('Liegt auf Mo');
     await expect(today(page)).toContainText('Keller');
@@ -529,7 +539,7 @@ test.describe('Planer (week board, package 1)', () => {
 
     // Two days later (Wednesday): nothing carried the thing forward at midnight.
     await page.clock.setFixedTime(new Date('2026-11-11T10:00:00'));
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     await expect(await day(page, '2026-11-11')).toContainText(
       'Der nächste Tag mit Dingen ist Donnerstag.',
     );
@@ -559,7 +569,7 @@ test.describe('Planer (week board, package 1)', () => {
     // Nothing open any more: the tab has its plain name again.
     await expect(tabs.getByRole('button', { name: 'Noch offen', exact: true })).toBeVisible();
     expect(await laid()).toEqual({ '60 min': '2026-11-13', '45 min': '2026-11-12' });
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     await expect(await day(page, '2026-11-13')).toContainText('Keller');
     await expect((await day(page, '2026-11-12')).locator('li')).toHaveCount(1);
     await expect(await day(page, '2026-11-12')).toContainText('Angebot');
@@ -570,7 +580,7 @@ test.describe('Planer (week board, package 1)', () => {
   }) => {
     await page.setViewportSize({ width: 412, height: 915 });
     await enablePlanner(page);
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     // The first screen is band and sheet; the plus of the bottom bar („Ding“) opens the field as a sheet that
     // takes the focus and stays open for the next entry.
     const plus = page.getByTestId('bottom-plus');
@@ -621,7 +631,7 @@ test.describe('Planer (week board, package 1)', () => {
     page,
   }) => {
     await enablePlanner(page);
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     // The page's ⋯ sits in the head's title row (planner hub R1), not beside the field or in a row of its own.
     await expect(
       page.getByTestId('module-actions').getByRole('button', { name: 'Weitere Optionen' }),
@@ -647,7 +657,7 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
 
   test('one plan chip per day in the calendar; the switch turns them off', async ({ page }) => {
     await enablePlanner(page);
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     await enter(page, 'Steuer 2 Std bis Do');
     await enter(page, 'Keller 30min');
     // Both lie on today; a third thing goes onto Tuesday (the day on the sheet takes what is typed).
@@ -708,7 +718,7 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
     page,
   }) => {
     await enablePlanner(page);
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     await enter(page, 'Blogpost 90min');
     const thursday = await day(page, '2026-11-12');
     await expect(thursday).toContainText('frei von');
@@ -744,7 +754,7 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
     await page.getByTestId('ai-off').click();
     await page.getByTestId('ai-off-confirm').click();
     await expect(page.getByTestId('ai-on')).toBeVisible();
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     await enter(page, 'Blogpost 90min');
     const friday = await day(page, '2026-11-13');
     await expect(friday).toContainText('frei von');
@@ -777,7 +787,7 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
     page,
   }) => {
     await enablePlanner(page);
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     await expect(page.getByLabel('Eintragen oder sagen', { exact: true })).toBeVisible();
     await expect(page.getByTestId('week-check-link')).toHaveCount(0);
     await ready(page, '/settings/barrierefreiheit');
@@ -785,7 +795,7 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
     const sw = page.getByRole('switch', { name: '„Zeiten dieser Woche“ am Montag' });
     await sw.click();
     await expect(sw).toHaveAttribute('aria-checked', 'true');
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     const line = page.getByTestId('week-check-link');
     await expect(line).toContainText('Zeiten dieser Woche · 2 Schritte');
     await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -802,7 +812,7 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
     await ready(page, '/settings/barrierefreiheit');
     await openMoreFocus(page);
     await page.getByRole('switch', { name: '„Zeiten dieser Woche“ am Montag' }).click();
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     await page.getByRole('button', { name: 'Weitere Optionen' }).click();
     await expect(page.getByRole('menuitem', { name: 'Zeiten dieser Woche' })).toBeVisible();
     await expect(page.getByTestId('week-check-link')).toHaveCount(0);
@@ -846,7 +856,7 @@ test.describe('Planer (more sources, overload – package 3)', () => {
       priority: 3,
       links: [{ kind: 'note', id: 'n-vermieter', label: 'Vermieter antworten' }],
     });
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     await expect(today(page)).toContainText('Vermieter antworten');
     // K1b: the link is a chip under the row's title (the old ⋯ „Zur Notiz“ is gone; ⋯ lists it under „Verknüpft“).
     await today(page).getByRole('button', { name: 'Zur Notiz: Vermieter antworten' }).click();
@@ -864,7 +874,7 @@ test.describe('Planer (more sources, overload – package 3)', () => {
       dueDate: '2026-11-12',
       status: 'open',
     });
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     // Nothing places it by itself (planner rethink, package 1): it is on no day, the head has no figure; its
     // deadline stands under „Nächste Fristen“ and the thing itself under „Noch ohne Tag“.
     await expect(waitingHead(page)).toContainText('Noch ohne Tag');
@@ -899,7 +909,7 @@ test.describe('Planer (more sources, overload – package 3)', () => {
     await expect(sw).toHaveAttribute('aria-checked', 'true');
     await sw.click();
     await expect(sw).toHaveAttribute('aria-checked', 'false');
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     await expect(page.getByLabel('Eintragen oder sagen', { exact: true })).toBeVisible();
     await expect(page.getByText('Stadtwerke bezahlen')).toHaveCount(0);
   });
@@ -911,7 +921,7 @@ test.describe('Planer (more sources, overload – package 3)', () => {
     // A ToDo from the ToDo page: it has no day, so the group „Noch ohne Tag“ is there from the start.
     await putTask(page, 'Fotos sortieren', 20);
     await smallWeek(page);
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     await expect(waitingHead(page)).toContainText('Noch ohne Tag');
     await enter(page, 'Kurz 15min');
     await expect(toast(page)).toContainText('Liegt auf Mo');
@@ -946,7 +956,7 @@ test.describe('Planer (more sources, overload – package 3)', () => {
     const sw = page.getByRole('switch', { name: 'Überlast im Hinweis nennen' });
     await sw.click();
     await expect(sw).toHaveAttribute('aria-checked', 'false');
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     await enter(page, 'Umzug planen 5 Std');
     await expect(toast(page)).toContainText('Liegt auf Mo');
     await expect(toast(page)).not.toContainText('mehr zu tun');
@@ -964,7 +974,7 @@ test.describe('Planer (time windows, templates – package 5)', () => {
     page,
   }) => {
     await enablePlanner(page);
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     await enter(page, 'Blogpost 90min');
     await enter(page, 'Keller 30min');
     await expect(today(page)).toContainText('Keller');
@@ -1003,7 +1013,7 @@ test.describe('Planer (time windows, templates – package 5)', () => {
     page,
   }) => {
     await enablePlanner(page);
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     await enter(page, 'Blogpost 90min');
     await page.getByRole('button', { name: 'Weitere Optionen' }).click();
     await page.getByRole('menuitem', { name: 'Zeiten dieser Woche' }).click();
@@ -1037,7 +1047,7 @@ test.describe('Planer (package 3 of „Wochenende retten“: „Rest verteilen�
   }) => {
     await page.clock.setFixedTime(new Date('2026-11-09T21:00:00'));
     await enablePlanner(page);
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     await enter(page, 'Keller 30min');
     await enter(page, 'Blogpost 30min');
     // Both things fit today (Monday 4 h); the board shows them once the runs have settled.
@@ -1079,7 +1089,7 @@ test.describe('Planer (package 3 of „Wochenende retten“: „Rest verteilen�
       exercises: [],
       planned: true,
     });
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     const passed = page.getByTestId('planner-passed');
     await expect(passed).toContainText(/Training vom Sa.* – eintragen\?/);
     await expect(passed.getByRole('listitem')).toHaveCount(1);
@@ -1124,7 +1134,7 @@ test.describe('Planer (planner rethink, package 2: lock words, overbooking, chip
       estimateMin: 15,
       plannedFor: '2026-11-11',
     });
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
 
     // The deadline: no day yet, a proposal from one dry run; one tap lays it, nothing else.
     await openWaiting(page);
@@ -1199,7 +1209,7 @@ test.describe('Planer (planner rethink, package 3: „Noch offen“ in one move)
   /** Three things on Monday and one on Tuesday, then Thursday morning. */
   async function missedWeek(page: Page) {
     await enablePlanner(page);
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     for (const line of ['Keller 30min', 'Angebot 30min', 'Steuer 30min']) await enter(page, line);
     await day(page, '2026-11-10');
     await enter(page, 'Blogpost 30min');
@@ -1273,12 +1283,12 @@ test.describe('Planer (planner rethink, package 4: more than a week)', () => {
     page,
   }) => {
     await enablePlanner(page);
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     await enter(page, 'Keller 30min');
     await expect(toast(page)).toContainText('Liegt auf Mo');
     // Thursday: Monday's thing is open.
     await page.clock.setFixedTime(new Date('2026-11-12T10:00:00'));
-    await ready(page, '/planner');
+    await ready(page, OVERVIEW);
     const row = page.getByTestId('band-row');
     // Direction A: the calendar week from Monday – its passed days say „offen“; no week before this one.
     await expect(row).toContainText('KW 46');

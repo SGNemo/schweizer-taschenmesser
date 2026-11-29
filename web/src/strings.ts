@@ -9619,6 +9619,11 @@ export const de = {
         allDayBlocks: 'Ganztägige Termine blocken Zeit',
         allDayBlocksHelp: 'Aus: ein ganztägiger Termin kostet keine planbare Zeit.',
         // Planner hub 2, package 4a (COPY X15).
+        // Planner day room, package 1a (COPY R11, R12).
+        openWith: 'Planer öffnet mit',
+        openWithDay: 'Heute',
+        openWithWeek: 'Woche',
+        openWithHelp: 'Was ein Tipp auf „Planer“ zeigt: den Tag von heute oder die ganze Woche.',
         expandRows: 'Zeilen aufklappen',
         expandRowsHelp:
           'Ein Tipp auf den Titel zeigt das Ding im Planer. Aus: der Titel öffnet es in seinem Modul.',
@@ -9920,6 +9925,30 @@ export const de = {
       onlyLateThings: 'Die Woche ist leer. Offen ist nur, was unter „Frist vorbei“ steht.',
       onlyOpen: 'Diese Woche ist leer. Was von früher offen ist, steht unter „Noch offen“.',
       noDayNext: 'Unter „Noch ohne Tag“ legst du ein Ding mit „Verschieben …“ auf einen Tag.',
+    },
+    // Planner day room, package 1a (COPY R1–R13).
+    room: {
+      week: 'Woche',
+      toWeek: 'Zur Woche',
+      openDay: 'Tag öffnen',
+      openDayName: (day: string) => `${day}: Tag öffnen`,
+      prevDay: 'Voriger Tag',
+      nextDay: 'Nächster Tag',
+      next: 'Als Nächstes',
+      laterToday: 'Heute noch',
+      // planner-day-look COPY: R10 final, L1, L6 and the room's own words.
+      empty: 'Noch nichts geplant. Eine Sache reicht.',
+      today: 'Heute',
+      fixedTimes: 'Feste Zeiten',
+      overload: 'Heute ist mehr geplant, als Zeit ist.',
+      dayOff: 'Heute ist frei.',
+      setWindow: 'Zeitfenster setzen',
+      emptyFixed: 'Heute stehen nur Termine und Routinen.',
+      emptyLater: 'Noch nichts auf diesem Tag.',
+      // R13: the row's accessible name is what it shows and then this (the row's title leads it).
+      rowHint: '. Öffnet den Tag.',
+      saidDay: (day: string) => `Tag: ${day}`,
+      saidWeek: (day: string) => `Woche vom ${day}`,
     },
     src: {
       task: 'ToDo',

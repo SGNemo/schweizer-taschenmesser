@@ -1,0 +1,212 @@
+// @vitest-environment jsdom
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, useLocation } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { db } from '@/core/db/db';
+import { getMeta } from '@/core/db/metaKv';
+import { createCollectionRepo } from '@/core/db/repo';
+import { getManifest } from '@/core/modules/registry';
+import { setSettings } from '@/core/settings/settings';
+import { setNow } from '@/core/time/now';
+import { assignmentRepo } from '../repo';
+import { modeOf, rememberRoom, ROOM_FOLD_KEY } from '../room';
+import PlannerPage from '../routes/PlannerPage';
+import { PLANNER_SCOPE } from '../settings';
+import { foreignMeta, written } from './metaSpy';
+
+// Planner day room, package 1a: the room holds only its day; the overview's rows on today and later are links into it.
+// Monday 2026-11-09, invented data.
+const NOW = new Date(2026, 10, 9, 10, 0).getTime();
+const TODAY = '2026-11-09';
+const taskRepo = createCollectionRepo(getManifest('todos')!, 'task');
+
+function Where() {
+  const l = useLocation();
+  return <output data-testid="where">{`${l.pathname}${l.search}`}</output>;
+}
+const at = () => screen.getByTestId('where').textContent;
+const draw = (url: string) =>
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <Where />
+      <PlannerPage />
+    </MemoryRouter>,
+  );
+
+const keys: Record<string, string> = {};
+async function thing(title: string, date: string | undefined, order = 0) {
+  const task = await taskRepo.create({
+    listId: 'inbox',
+    title,
+    done: false,
+    priority: 0,
+    order,
+    estimateMin: 10,
+  });
+  keys[title] = `todos:${task.id}`;
+  if (date)
+    await assignmentRepo.upsert(`todos:${task.id}#0`, {
+      itemKey: `todos:${task.id}`,
+      k: 0,
+      of: 1,
+      date,
+      minutes: 10,
+      order,
+      reason: 'new',
+    });
+}
+
+beforeEach(async () => {
+  setNow(() => NOW);
+  // The room remembered by an earlier test of this file (memory of the run) is forgotten.
+  rememberRoom(TODAY, '');
+  for (const t of db.tables) await t.clear();
+  await db.table('_modules').put({
+    id: 'todos',
+    enabled: true,
+    dataPolicy: null,
+    createdAt: 1,
+    updatedAt: 1,
+    deviceId: 't',
+    deletedAt: null,
+    _f: {},
+  });
+  await thing('Heute A', TODAY, 0);
+  await thing('Heute B', TODAY, 1);
+  await thing('Morgen C', '2026-11-10');
+  await thing('Ohne Tag D', undefined);
+  await thing('Vorher E', '2026-11-04');
+});
+afterEach(() => setNow());
+
+describe('the day room', () => {
+  it('holds only its day: no row of another day, no band, tabs, „Noch ohne Tag“, „Frist vorbei“', async () => {
+    draw(`/planner?day=${TODAY}`);
+    const room = await screen.findByTestId(`day-${TODAY}`);
+    await within(room).findByText('Heute B');
+    // Next step, then „Heute noch“, each a labelled region in DOM order.
+    const next = within(room).getByRole('region', { name: 'Als Nächstes' });
+    const later = within(room).getByRole('region', { name: /^Heute noch/ });
+    expect(within(next).getByText('Heute A')).toBeInTheDocument();
+    expect(within(later).getByText('Heute B')).toBeInTheDocument();
+    expect(next.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Nothing of another day in the whole page.
+    const rowKeys = [...document.querySelectorAll('[data-row-key]')].map((r) =>
+      r.getAttribute('data-row-key'),
+    );
+    expect(rowKeys.sort()).toEqual([keys['Heute A'], keys['Heute B']].sort());
+    expect(screen.queryByRole('group', { name: 'Woche' })).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Ansicht' })).toBeNull();
+    expect(screen.queryByText('Noch ohne Tag')).toBeNull();
+    expect(screen.queryByTestId('planner-late')).toBeNull();
+    expect(screen.queryByTestId('open-line')).toBeNull();
+    // The room keeps the tick; previous day is not offered on today.
+    expect(within(room).getByRole('checkbox', { name: 'Erledigt: Heute A' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Voriger Tag' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Nächster Tag' })).toBeInTheDocument();
+    // At most one hint.
+    expect(screen.queryAllByTestId('room-hint').length).toBeLessThanOrEqual(1);
+  });
+
+  it('bare /planner opens today’s room; later the same day it returns to the room shown last', async () => {
+    const view = draw('/planner');
+    await screen.findByTestId(`day-${TODAY}`);
+    await waitFor(() => expect(at()).toBe(`/planner?day=${TODAY}`));
+    fireEvent.click(screen.getByRole('button', { name: 'Nächster Tag' }));
+    await screen.findByTestId('day-2026-11-10');
+    view.unmount();
+    // Back through the navigation (a module in between): the room of Tuesday, nothing written for it.
+    draw('/planner');
+    await screen.findByTestId('day-2026-11-10');
+    await waitFor(() => expect(at()).toBe('/planner?day=2026-11-10'));
+    expect(await db.table('_meta').count()).toBe(0);
+  });
+
+  it('with „Planer öffnet mit: Woche“ bare /planner opens this week’s overview', async () => {
+    await setSettings(PLANNER_SCOPE, { openWith: 'week' });
+    draw('/planner');
+    await screen.findByRole('group', { name: 'Woche' });
+    await waitFor(() => expect(at()).toBe(`/planner?week=${TODAY}`));
+  });
+
+  it('folds after seven rows; „n weitere“ stores only its date', async () => {
+    for (let i = 0; i < 7; i++) await thing(`Mehr ${i}`, TODAY, 10 + i);
+    draw(`/planner?day=${TODAY}`);
+    const room = await screen.findByTestId(`day-${TODAY}`);
+    await within(room).findByText('Mehr 4');
+    expect(within(room).getAllByRole('checkbox')).toHaveLength(7);
+    const more = within(room).getByRole('button', { name: '2 weitere' });
+    const w = await written(async () => {
+      fireEvent.click(more);
+      await waitFor(() => expect(within(room).getAllByRole('checkbox')).toHaveLength(9));
+    });
+    expect(w.tables).toEqual([]);
+    expect(w.meta).toEqual([ROOM_FOLD_KEY]);
+    expect(await getMeta(ROOM_FOLD_KEY)).toBe(TODAY);
+  });
+
+  it('a later day has a previous day, R10c when empty, and no start-point', async () => {
+    draw('/planner?day=2026-11-12');
+    const room = await screen.findByTestId('day-2026-11-12');
+    expect(within(room).getByTestId('planner-empty-day')).toHaveTextContent(
+      'Noch nichts auf diesem Tag.',
+    );
+    expect(screen.getByRole('button', { name: 'Voriger Tag' })).toBeInTheDocument();
+    expect(screen.queryByTestId('start-point')).toBeNull();
+  });
+});
+
+describe('the overview', () => {
+  it('rows on today and later have no checkbox; every row link opens a room that does not redirect', async () => {
+    draw(`/planner?week=${TODAY}`);
+    const sheet = await screen.findByTestId(`day-${TODAY}`);
+    await within(sheet).findByText('Heute B');
+    expect(within(sheet).queryAllByRole('checkbox')).toHaveLength(0);
+    fireEvent.click(screen.getByTestId('week-2026-11-10'));
+    const tomorrow = await screen.findByTestId('day-2026-11-10');
+    expect(within(tomorrow).queryAllByRole('checkbox')).toHaveLength(0);
+    // No dead tap: every link into a day is a room, never a redirect back.
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('a[href^="/planner?"]')];
+    expect(links.length).toBeGreaterThan(0);
+    for (const a of links) {
+      const search = new URL(a.getAttribute('href')!, 'http://x').searchParams;
+      expect(modeOf(search, TODAY).kind).toBe('room');
+    }
+    // „Noch offen“ keeps its tick (a passed day has no room).
+    fireEvent.click(screen.getByRole('button', { name: /Noch offen/ }));
+    expect(await screen.findByRole('checkbox', { name: 'Erledigt: Vorher E' })).toBeInTheDocument();
+  });
+
+  it('switching modes writes nothing: „Tag öffnen“, the row link, „Zur Woche“, next day', async () => {
+    draw(`/planner?week=${TODAY}`);
+    const sheet = await screen.findByTestId(`day-${TODAY}`);
+    await within(sheet).findByText('Heute B');
+    const w = await written(async () => {
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Tag öffnen' }));
+      await waitFor(() => expect(at()).toBe(`/planner?day=${TODAY}`));
+      await screen.findByRole('region', { name: 'Als Nächstes' });
+      // The mode heading takes the focus.
+      await waitFor(() => expect(document.activeElement).toHaveTextContent('Montag, 9. November'));
+      fireEvent.click(screen.getByRole('button', { name: 'Nächster Tag' }));
+      await screen.findByTestId('day-2026-11-10');
+      fireEvent.click(screen.getByRole('button', { name: 'Zur Woche' }));
+      await waitFor(() => expect(at()).toBe(`/planner?week=${TODAY}&at=2026-11-10`));
+      const day = await screen.findByTestId('day-2026-11-10');
+      fireEvent.click(within(day).getByRole('link', { name: /^Morgen C.*Öffnet den Tag\.$/ }));
+      await waitFor(() => expect(at()).toBe(`/planner?day=2026-11-10`));
+      // The row opened from the overview has the focus in the room – not the day's heading (A11Y).
+      await waitFor(() =>
+        expect(document.activeElement?.closest('[data-row-key]')).toHaveAttribute(
+          'data-row-key',
+          keys['Morgen C'],
+        ),
+      );
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 50));
+      });
+    });
+    expect(w.tables.filter((x) => x !== '_outbox')).toEqual([]);
+    expect(foreignMeta(w)).toEqual([]);
+    expect(w.meta).toEqual([]);
+  });
+});

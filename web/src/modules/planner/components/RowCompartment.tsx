@@ -40,14 +40,22 @@ export function RowCompartment({
   const ref = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   // The rows beside this one: where the focus goes when this row leaves while the focus is in it (done, taken out) –
-  // the next row's title, else the one before.
-  const beside = useRef<(Element | null)[]>([]);
+  // the next row's title, else the one before. Kept by their key: in the day room the next row moves into the place of
+  // the next step (another list), so its element is a new one (planner day room, A11Y „Focus after an action“).
+  const beside = useRef<(string | null)[]>([]);
   // The focus is in this row (title or compartment); a tap that focuses nothing (Safari) never sets it.
   const inside = useRef(false);
   useLayoutEffect(() => {
     close.current = onClose;
     const li = ref.current?.closest('li');
-    beside.current = [li?.nextElementSibling ?? null, li?.previousElementSibling ?? null];
+    const scope = li?.closest('[role="group"]') ?? li?.parentElement;
+    const rows = scope ? [...scope.querySelectorAll<HTMLElement>('li[data-row-key]')] : [];
+    const at = li ? rows.indexOf(li) : -1;
+    const keyOf = (r: Element | null | undefined) => r?.getAttribute('data-row-key') ?? null;
+    beside.current =
+      at >= 0
+        ? [keyOf(rows[at + 1]), keyOf(rows[at - 1])]
+        : [keyOf(li?.nextElementSibling), keyOf(li?.previousElementSibling)];
   });
   useEffect(
     () => () => {
@@ -57,12 +65,14 @@ export function RowCompartment({
       setTimeout(() => {
         const lost = !document.activeElement || document.activeElement === document.body;
         if (!lost) return;
-        for (const r of rows)
-          if (r?.isConnected) {
-            const title = r.querySelector<HTMLElement>('[data-row]');
-            // Never a scroll the person did not ask for.
-            if (title) return title.focus({ preventScroll: true });
-          }
+        for (const key of rows) {
+          if (!key) continue;
+          const title = document.querySelector<HTMLElement>(
+            `[data-row-key="${CSS.escape(key)}"] [data-row]`,
+          );
+          // Never a scroll the person did not ask for.
+          if (title) return title.focus({ preventScroll: true });
+        }
       });
     },
     [],

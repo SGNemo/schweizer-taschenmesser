@@ -65,9 +65,9 @@ async function prepare(page: Page) {
 
 const field = (page: Page) => page.getByRole('textbox', { name: 'Eintragen oder sagen' });
 
+/** The appointment's row opens in its day's room (planner day room, package 1a: the overview's rows are links only). */
 async function openAppointment(page: Page, date: string, title: string) {
-  const tile = page.getByTestId(`week-${date}`);
-  if ((await tile.getAttribute('aria-pressed')) !== 'true') await tile.click();
+  if (!page.url().includes(`day=${date}`)) await page.goto(`/planner?day=${date}`);
   const sheet = page.getByTestId(`day-${date}`);
   await sheet
     .getByRole('button', { name: new RegExp(`^${title}`) })
@@ -107,7 +107,8 @@ for (const [name, viewport, mobile] of [
       await field(page).fill('Föhn zurückgeben');
       await field(page).press('Enter');
       await expect(page.getByText('Liegt auf Do, nach Friseur.')).toBeVisible();
-      // The row says A4 and stands right before the blocker on Wednesday.
+      // The row says A4. It is Wednesday's only thing, so the room shows it as the next step (hand-off 01a: the first
+      // open row that is no fixed block), before the day's fixed times with the blocker.
       const titles = await sheet
         .locator('li')
         .evaluateAll((lis) =>
@@ -116,7 +117,10 @@ for (const [name, viewport, mobile] of [
       const prep = titles.findIndex((x) => x.includes('Bargeld holen'));
       const appt = titles.findIndex((x) => x === 'Friseur');
       expect(prep).toBeGreaterThanOrEqual(0);
-      expect(prep).toBe(appt - 1);
+      expect(prep).toBeLessThan(appt);
+      await expect(sheet.getByRole('region', { name: 'Als Nächstes' })).toContainText(
+        'Bargeld holen',
+      );
       await expect(sheet.getByText('vor Friseur', { exact: true })).toBeVisible();
       // The panel lists it under „Vorbereitung“ and ticks it.
       await expect(panel.getByText('Vorbereitung', { exact: true })).toBeVisible();

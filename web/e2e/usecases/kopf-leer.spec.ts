@@ -570,8 +570,9 @@ test('D Planer öffnen bei Überlast', async ({ page, isMobile }, info) => {
   await prepare(page);
   // The scene is a week that was laid out and holds more than fits. Nothing is spread unasked any more (planner
   // rethink, package 1), so the person took the page's proposal once: ⋯ → „Woche vorschlagen“ → „Übernehmen“ (not
-  // counted, it only sets the scene – the path is the look at the page afterwards).
-  await ready(page, '/planner');
+  // counted, it only sets the scene – the path is the look at the page afterwards). „Noch ohne Tag“ and „Woche
+  // vorschlagen“ are the overview's (planner day room, package 1a).
+  await ready(page, '/planner?week=2026-09-28');
   await expect(page.getByRole('heading', { name: /Noch ohne Tag/ })).toBeVisible({
     timeout: 15_000,
   });
@@ -583,15 +584,15 @@ test('D Planer öffnen bei Überlast', async ({ page, isMobile }, info) => {
   await expect(page.getByTestId('plan-preview')).toHaveCount(0);
   await expect(onDays).not.toHaveCount(0);
   const m = new Meter(page, isMobile);
+  // The planner opens in today's room (package 1a): only today – „Noch ohne Tag“ and its overload figure are the
+  // overview's, one control away.
   await m.go('/planner');
   // The head figure is the free time of the day that asks for something (planner hub R1: the context line names
   // the day, the figure lost its „heute“).
   const head = page.getByTestId('planner-head');
   await expect(head).toContainText('frei');
-  // What found no day waits in the folded group „Noch ohne Tag“ with its calming half (F4); the overload figure
-  // stands inside it.
-  const waiting = page.getByText(/Noch ohne Tag/);
-  await expect(waiting).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId(`day-${TODAY}`)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('to-week')).toBeVisible();
   // Settled: the run may still add rows after the heading appears.
   const rowCount = () => page.locator('main li').count();
   let last = await rowCount();
@@ -602,7 +603,7 @@ test('D Planer öffnen bei Überlast', async ({ page, isMobile }, info) => {
     last = now;
   }
   const s = await stimulus(page);
-  await expect(page.getByText(/Nichts davon muss heute sein/).first()).toBeVisible();
+  await expect(page.getByText(/Noch ohne Tag/)).toHaveCount(0);
   // Rows outside the day columns = the waiting group (folded since package 1: only its head is a row).
   const waitingCount = await page.evaluate(() => {
     const all = document.querySelectorAll('main li').length;
@@ -637,6 +638,8 @@ test('D Planer öffnen bei Überlast', async ({ page, isMobile }, info) => {
   // cut into parts any more, so today holds a fourth, small thing where develop had three rows (one of them
   // „Teil 1/2“) – the sheet's existing fold „Danach · 1 Ding“ is the one control more. No new control was added
   // (compared element by element against a develop build); named in the PR for the maintainer's veto.
+  // Planner day room package 1a (2026-11-29): the planner opens in today's room – PC 23 · 78 · 4 · 31 px, phone 22 ·
+  // 71 · 4 · 0 px; the bounds stay (a later package may add the routines group and „Geschafft“ under them).
   const bound = isMobile
     ? { interactive: 28, words: 200, rows: 5, scroll: 800 }
     : { interactive: 40, words: 280, rows: 13, scroll: 700 };

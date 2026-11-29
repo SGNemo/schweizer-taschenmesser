@@ -11,6 +11,8 @@ export const PLANNER_SCOPE = 'module.planner';
 export const BUFFER_SHARES = ['0', '10', '20', '30'] as const;
 export const HORIZONS = ['7', '14', '28'] as const;
 export const MAX_SESSIONS = ['45', '60', '90', '120'] as const;
+/** „Planer öffnet mit“: today's room (default) or this week's overview. */
+export const OPEN_WITH = ['day', 'week'] as const;
 
 /** A window setting: '9-17' reads back as '09:00–17:00'; anything else stays as typed (and is no window). */
 const windowField = () =>
@@ -100,6 +102,11 @@ export const plannerSettingsSchema = z.object({
    * line is a ToDo, as before.
    */
   kindsInField: z.boolean(),
+  /**
+   * „Planer öffnet mit: Heute · Woche“ (planner day room, package 1a; COPY R11, R12): what bare `/planner` opens – today's
+   * room or this week's overview (`room.ts` `modeOf`). Flat and optional: `undefined` = today's room.
+   */
+  openWith: z.enum(OPEN_WITH).optional(),
 });
 export type PlannerSettings = z.output<typeof plannerSettingsSchema>;
 
@@ -124,6 +131,7 @@ export const DEFAULT_PLANNER_SETTINGS: PlannerSettings = {
   expandRows: true,
   measurePropose: true,
   kindsInField: true,
+  openWith: 'day',
 };
 
 /** The day end of the settings as 'HH:mm'; `undefined` = none (empty or not readable). */
@@ -297,6 +305,22 @@ export const settings: ModuleSettings = {
       },
       get help() {
         return s().minSessionMinHelp;
+      },
+    },
+    {
+      key: 'openWith',
+      type: 'select',
+      get label() {
+        return s().openWith;
+      },
+      get help() {
+        return s().openWithHelp;
+      },
+      get options() {
+        return [
+          { value: 'day', label: s().openWithDay },
+          { value: 'week', label: s().openWithWeek },
+        ];
       },
     },
     {
