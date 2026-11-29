@@ -200,19 +200,20 @@ async function take(id: string): Promise<void> {
   // Written: from here the line never waits again (a second commit of the same batch could not be undone). A failing
   // follow-up is logged; what it did is recorded step by step (effects.ts), so "Rückgängig" still takes it back.
   // Each follow-up on its own: one failing never skips the others.
-  const step = async <T>(job: () => Promise<T>, fallback: T): Promise<T> => {
+  const step = async (job: () => Promise<unknown>): Promise<void> => {
     try {
-      return await job();
+      await job();
     } catch (e) {
       console.error('[finance] import follow-up failed', e instanceof Error ? e.name : 'error');
-      return fallback;
     }
   };
-  await step(() => rememberHash(file.hash, batch.id), undefined);
-  if (file.accountKey) await step(() => saveBankAccount(file.accountKey!, accountId), undefined);
-  const settled = await step(() => afterBankCommit(batch, rows), 0);
-  if (slot?.placement === 'preview')
-    await step(() => Promise.resolve(slot.onCommitted?.(rows)), undefined);
+  let settled = 0;
+  await step(() => rememberHash(file.hash, batch.id));
+  if (file.accountKey) await step(() => saveBankAccount(file.accountKey!, accountId));
+  await step(async () => {
+    settled = await afterBankCommit(batch, rows);
+  });
+  if (slot?.placement === 'preview') await step(async () => slot.onCommitted?.(rows));
   const w = batch.written;
   const written = (w ? w.created + w.updated + w.restored : 0) + settled;
   to(id, { state: { kind: 'done', batch, written } });
