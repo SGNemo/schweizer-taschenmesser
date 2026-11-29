@@ -4,6 +4,7 @@ import { usePictureShown } from '@/stores/ui';
 import { pictureGate } from './gate';
 import { tileScene, type PxBox } from './pictures';
 import { SceneSvg } from './SceneSvg';
+import { usePicturesHeld } from './hold';
 import { useBox } from './useBox';
 import { useSceneEnv } from './useSceneEnv';
 import styles from './scene.module.css';
@@ -45,11 +46,12 @@ export function SkyTile({
   const idPrefix = `st${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   // boxes given inline are compared by value: the tile redraws only when they really change
   const shape = JSON.stringify([textBox, bodyZone]);
+  const held = usePicturesHeld();
   const drawn = useMemo(() => {
-    if (!on || box.w === 0) return null;
+    if (!on || held || box.w === 0) return null;
     const [tb, bz] = JSON.parse(shape) as [SkyTileProps['textBox'], SkyTileProps['bodyZone']];
     return tileScene(sky, [box.w, box.h], { textBox: tb, aurora, bodyZone: bz, idPrefix });
-  }, [on, sky, box.w, box.h, shape, aurora, idPrefix]);
+  }, [on, held, sky, box.w, box.h, shape, aurora, idPrefix]);
   if (!on) return <div className={className}>{children}</div>;
   return (
     <div
