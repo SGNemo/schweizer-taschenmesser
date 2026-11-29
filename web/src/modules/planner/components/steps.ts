@@ -11,8 +11,8 @@ import type { RowMenuItem } from '@/ui';
 import { planFocusPath } from '../focus';
 import { canSaveAsRoutine, saveAsRoutine } from '../routineSave';
 
-/** „Los“: the focus page in step mode. */
-export const stepsPath = (unitId: string): string => `${planFocusPath(unitId)}?step=1`;
+/** „Los“: the steps at the row in today's day room (package 1b). */
+export const stepsPath = (unitId: string): string => `${planFocusPath(unitId)}&step=1`;
 
 /**
  * The router state of an explicit „Los“ (foot, ⋯, start line): the round starts fresh – no skips, no pause. Only a
@@ -43,6 +43,8 @@ export function useStepsFoot(
   entry: PlannableEntry | undefined,
   unitId: string,
   menu: RowMenuItem[],
+  /** The overview and a later day's room start nothing (hand-off 01b): the foot keeps its ⋯ without „Los“. */
+  noStart = false,
 ): StepsFoot | undefined {
   const navigate = useNavigate();
   const open = hasOpenSteps(entry);
@@ -58,7 +60,7 @@ export function useStepsFoot(
     () =>
       open
         ? {
-            go: () => void navigate(stepsPath(unitId), STEPS_FRESH),
+            ...(noStart ? {} : { go: () => void navigate(stepsPath(unitId), STEPS_FRESH) }),
             title,
             menu: menu.map((m) => ({
               ...m,
@@ -67,12 +69,12 @@ export function useStepsFoot(
           }
         : undefined,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [open, unitId, navigate, menuKey, title],
+    [open, unitId, navigate, menuKey, title, noStart],
   );
 }
 
 /** What the panel's foot carries for a thing with steps (`PlanPanelHost` `steps`). */
-export type StepsFoot = { go: () => void; title: string; menu: RowMenuItem[] };
+export type StepsFoot = { go?: () => void; title: string; menu: RowMenuItem[] };
 
 /** The foot's ⋯ (package 5a): „Als Routine speichern“ while it may be offered (`canSaveAsRoutine`). */
 export function useRoutineMenu(entry: PlannableEntry | undefined): RowMenuItem[] {

@@ -1485,3 +1485,47 @@ section.sheet .headEnd button[aria-expanded='true'] {
   min-width: var(--touch);
   min-height: var(--touch);
 }
+/* The round at the hero's place (package 1b; planner-day-look LOOK §1): the time 32 / 600 in tabular figures, a 4 px
+   bar in the planner's hue (transform only), „Fertig“ filled, the rest ghost or plain. */
+.round {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2) var(--space-1);
+}
+.roundClock {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: var(--weight-semibold);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.roundBar {
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.roundBar > i {
+  display: block;
+  height: 100%;
+  background: var(--module-color, var(--accent));
+  transform-origin: left center;
+}
+.roundCaption {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.roundActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+/* „Anfangen · 5 Min“ / „Los“ under the next step's row (the hero's actions, LOOK §1). */
+.roomStart {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-1);
+}

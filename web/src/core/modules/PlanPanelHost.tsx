@@ -60,7 +60,7 @@ interface PanelContext {
    * A thing with steps (package 5a): the planner's B3 „Los“ and its ⋯ („Als Routine speichern“) in the foot, after the
    * module's own actions and before „Ganz öffnen“. The planner's, never the module's: the host only places them.
    */
-  steps?: { go: () => void; title: string; menu: RowMenuItem[] };
+  steps?: { go?: () => void; title: string; menu: RowMenuItem[] };
   /**
    * The planner's own actions for this row (package 9: „Vorbereiten …“ / „Danach …“ on an appointment): first in the
    * foot, before the module's. The planner's, never the module's: the host only places them.
@@ -94,9 +94,11 @@ export function PlanPanelFoot({ children }: { children?: ReactNode }) {
             {children}
             {steps ? (
               <>
-                <Button variant="secondary" onClick={steps.go}>
-                  {t.planner.steps.go}
-                </Button>
+                {steps.go ? (
+                  <Button variant="secondary" onClick={steps.go}>
+                    {t.planner.steps.go}
+                  </Button>
+                ) : null}
                 {steps.menu.length > 0 ? (
                   <RowMenu
                     label={t.planner.row.menu(steps.title)}
@@ -278,7 +280,7 @@ export interface PlanPanelHostProps {
    */
   carrier?: { moduleId: string; id: string };
   /** A thing with steps (package 5a): „Los“ and the ⋯ the foot carries (`PanelContext.steps`). */
-  steps?: { go: () => void; title: string; menu: RowMenuItem[] };
+  steps?: { go?: () => void; title: string; menu: RowMenuItem[] };
   /** The planner's own actions first in the foot (`PanelContext.actions`). */
   actions?: ReactNode;
 }

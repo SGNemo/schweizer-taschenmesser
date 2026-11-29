@@ -10112,6 +10112,10 @@ export const de = {
       overload: 'Heute ist mehr geplant, als Zeit ist.',
       dayOff: 'Heute ist frei.',
       setWindow: 'Zeitfenster setzen',
+      // Package 1b (planner-day-look COPY L4; A11Y „Anfangen · 5 Min“).
+      running: (title: string, time: string) => `Läuft: ${title} · ${time}`,
+      toRound: 'Zur Runde',
+      startName: (title: string) => `Anfangen · 5 Min: ${title}`,
       emptyFixed: 'Heute stehen nur Termine und Routinen.',
       emptyLater: 'Noch nichts auf diesem Tag.',
       // R13: the row's accessible name is what it shows and then this (the row's title leads it).
