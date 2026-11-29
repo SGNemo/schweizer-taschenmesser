@@ -342,15 +342,15 @@
       "signatureBlocks": 0
     },
     "d1920--planner": {
-      "height": 1093,
-      "buttons": 66,
+      "height": 1080,
+      "buttons": 36,
       "links": 19,
-      "icons": 75,
-      "firstScreenActions": 79,
+      "icons": 53,
+      "firstScreenActions": 54,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 6,
+      "colouredAboveFold": 1,
       "signatureBlocks": 0
     },
     "d1920--remote": {
@@ -918,15 +918,15 @@
       "signatureBlocks": 0
     },
     "p412--planner": {
-      "height": 2088,
-      "buttons": 29,
+      "height": 1100,
+      "buttons": 21,
       "links": 14,
-      "icons": 36,
-      "firstScreenActions": 38,
+      "icons": 26,
+      "firstScreenActions": 34,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 6,
+      "colouredAboveFold": 1,
       "signatureBlocks": 0
     },
     "p412--reminders": {
