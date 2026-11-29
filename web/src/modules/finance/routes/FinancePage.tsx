@@ -1,4 +1,5 @@
 import { NowStrip } from '@/core/modules/NowStrip';
+import { useMoneyRows } from '@/core/modules/contributions';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useAdvanced } from '@/core/settings/comfort';
@@ -165,6 +166,9 @@ export default function FinancePage() {
   // currency only.
   const balance = totalBalance(view);
   const freeData = useFree();
+  // Read on the first render, before the finance data: coming from the overview, the card's running query is taken
+  // over instead of started again (shared queries linger only briefly).
+  const moneyRows = useMoneyRows();
   const free = freeData && freeData.input.currency === currency ? freeData.free : undefined;
   const freeView = useFreeView();
   const hide = useHideValues();
@@ -494,7 +498,13 @@ export default function FinancePage() {
                 // B6: nothing booked yet: no row of zeros and no flat curve, one sentence and one verb.
                 <TransactionsTab data={view} month={month} onOpen={setTarget} onAdd={addBooking} />
               ) : (
-                <OverviewTab data={view} month={month} narrow={wideScreen} free={freeData} />
+                <OverviewTab
+                  data={view}
+                  month={month}
+                  narrow={wideScreen}
+                  free={freeData}
+                  rows={moneyRows}
+                />
               )
             ) : null}
             {/* The year view keeps "Noch frei" on top: it is about now, not about the year. */}

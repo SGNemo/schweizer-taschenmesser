@@ -76,7 +76,7 @@ export function FreeBlock({
             {t.finance.card.emptyAction}
           </Button>
         </div>
-        <AccountEditor target={account} onClose={() => setAccount(null)} />
+        {account ? <AccountEditor target={account} onClose={() => setAccount(null)} /> : null}
       </Card>
     );
 
@@ -129,6 +129,8 @@ export function FreeBlock({
           hide={hide}
           announce={setMessage}
           onEdit={setEditingId}
+          // One filled action per screen: the page's is "Buchung eintragen" in the head.
+          submitVariant="secondary"
           extra={
             checkOn ? (
               <Button variant="ghost" onClick={() => setCheck(true)} data-testid="free-check">
@@ -142,12 +144,15 @@ export function FreeBlock({
           {message}
         </p>
       </div>
-      <CheckSheet open={check} onClose={() => setCheck(false)} />
-      <TransactionEditor
-        target={editingId ? (data.txs.find((x) => x.id === editingId) ?? null) : null}
-        data={data}
-        onClose={() => setEditingId(null)}
-      />
+      {/* Mounted only while open: the page renders this block on every visit. */}
+      {check ? <CheckSheet open onClose={() => setCheck(false)} /> : null}
+      {editingId ? (
+        <TransactionEditor
+          target={data.txs.find((x) => x.id === editingId) ?? null}
+          data={data}
+          onClose={() => setEditingId(null)}
+        />
+      ) : null}
     </Card>
   );
 }

@@ -18,7 +18,7 @@ import {
 } from './MoneyCharts';
 import { today } from '@/core/time/dates';
 import { useHideValues } from '@/core/focus/hideValues';
-import { useMoneyRows } from '@/core/modules/contributions';
+import type { MoneyNotice, MoneyRow } from '@/core/modules/types';
 import type { FreeInput, FreeResult } from '../free';
 import { incomeCategoryName, incomeName } from '../incomeName';
 import { FreeBlock } from './FreeBlock';
@@ -64,17 +64,19 @@ function DeltaLine({ d, money }: { d: Delta; money: (m: number) => string }) {
  */
 export function LookAhead({
   res,
+  rows,
   data,
   currency,
   withForecast = false,
 }: {
   res: { input: FreeInput; free: FreeResult } | undefined;
+  /** `useMoneyRows()`, read by the page on its first render (it can take over the overview's running query). */
+  rows: { rows: MoneyRow[]; notices: MoneyNotice[] } | undefined;
   data: FinanceData;
   currency: string;
   withForecast?: boolean;
 }) {
   const hide = useHideValues();
-  const rows = useMoneyRows();
   if (!res) return null;
   // Another currency: no free money, the curve of that currency stays.
   if (res.input.currency !== currency)
@@ -117,12 +119,15 @@ export function OverviewTab({
   month,
   narrow = false,
   free,
+  rows,
 }: {
   data: FinanceData;
   month: string;
   narrow?: boolean;
   /** The one `useFree()` result of the page. */
   free?: { input: FreeInput; free: FreeResult };
+  /** The page's `useMoneyRows()` result. */
+  rows?: { rows: MoneyRow[]; notices: MoneyNotice[] };
 }) {
   const currency = useCurrency();
   const money = (minor: number) => formatMoney(minor, currency);
@@ -140,7 +145,7 @@ export function OverviewTab({
     }),
     [data, month, day],
   );
-  const ahead = <LookAhead res={free} data={data} currency={currency} withForecast />;
+  const ahead = <LookAhead res={free} rows={rows} data={data} currency={currency} withForecast />;
   // No account yet: the first block's empty state only, no row of zeros below it.
   if (data.accounts.length === 0) return ahead;
   return (
