@@ -8,7 +8,7 @@ What each surface of the planner day room looks like. Behaviour: [planner-day-ro
 2. **Tone steps, nothing else:** page `--bg`, white cards, the sunken grey of fixed times and hints. No border, no shadow (the budget holds both at 0; the closing sheet is a sheet and exempt as dialogs are).
 3. **The next step is the page.** It is the only large thing: its title is 20 px, everything else 16 px or smaller.
 4. **Folded means one line:** routines and "Geschafft" cost one row each until opened.
-5. **One picture:** the way (posts, flags, walker, fireplace) stands in the room of today and nowhere else on the planner page. It shows what was done, never what is left ([living-scenes](../living-scenes/modules/planner.md)).
+5. **One picture:** the way (the walker, a flag for every thing done, the fire in the evening) stands in the room of today and nowhere else on the planner page. It knows nothing of what is planned or open, so no day can fall short in it ([living-scenes](../living-scenes/modules/planner.md)).
 6. Colour with meaning only: the accent for the one action, the planner's hue for the round's bar and the pass's step dot, the app's warning ink for "more than time", never red.
 
 ## 1. Day room
@@ -44,7 +44,7 @@ Room bar (date 18 / 600, "Zur Woche" as an icon button with its name) · on toda
 
 ### States
 
-leer · only fixed times and routines (the hero's place reads "Routinen · 3 offen" as a disclosure link) · one thing · many (fold) · everything done (sentence + the hint offers "Tag abschließen"; the fire burns) · day off · round running · round of another thing · later day (no picture, no start) · day closed ("Tag abgeschlossen." + "Wieder aufmachen"; the walker sits by the fireplace) · routines open · "Geschafft" open · fan open · the one-time routines offer.
+leer · only fixed times and routines (the hero's place reads "Routinen · 3 offen" as a disclosure link) · one thing · many (fold) · everything done (sentence + the hint offers "Tag abschließen"; the picture is the same as on any day with that many flags) · day off · round running · round of another thing · later day (no picture, no start) · day closed ("Tag abgeschlossen." + "Wieder aufmachen"; the walker sits by the burning fire, as every evening) · routines open · "Geschafft" open · fan open · the one-time routines offer.
 
 ## 2. Overview ("Woche", "4 Wochen")
 
@@ -56,7 +56,7 @@ A view of the page: `h2` "Einmal durchgehen", at its right "Schritt {n} von 3" w
 
 ## 4. "Tag abschließen"
 
-A sheet (desktop 560 px, centred; phone from the foot): the way with today's flags across the top (120 px) · title · "Das ist heute geschafft." with up to five rows and "{n} weitere" · "Und das Offene?" with three radio rows of 48 px (default the third) and a one-line preview under the chosen one · "Abbrechen" ghost, "Tag abschließen" filled. With nothing open the question is absent.
+A sheet (desktop 560 px, centred; phone from the foot): the way with today's flags and the evening fire across the top (120 px) · title · "Das ist heute geschafft." with up to five rows and "{n} weitere" · "Und das Offene?" with three radio rows of 48 px (default the third) and a one-line preview under the chosen one · "Abbrechen" ghost, "Tag abschließen" filled. With nothing open the question is absent.
 
 ## 5. The "Heute" card (overview page)
 

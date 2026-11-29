@@ -245,7 +245,7 @@
   function close(v) {
     var none = v === 'nichts', pick = v === 'verteilen' ? 0 : 2;
     var opts = [['Auf die nächsten Tage verteilen', '3 Dinge: Fr 2 · Mo 5 · Mo 5'], ['Ohne Tag', '3 Dinge kommen unter „Noch ohne Tag“.'], ['So lassen', '3 Dinge bleiben auf heute stehen.']];
-    var way = { stations: st([0.04, 0.1, 0.2, 0.3, 0.36, 0.42, 0.5, 0.6], none ? 8 : 5), now: 0.85, allDone: none, closed: false };
+    var way = { stations: st([0.04, 0.1, 0.2, 0.3, 0.36, 0.42, 0.5, 0.6], none ? 8 : 5), now: 0.85, evening: true }; // the closing sheet opens in the evening: he sits by the fire
     var o = '<div class="scrim"><div class="sheetDlg" role="dialog" aria-modal="true" aria-labelledby="closeT">' + pic(way, 'golden') + '<div class="sheetIn"><h2 id="closeT">Tag abschließen</h2>' +
       '<h3>Das ist heute geschafft.</h3><ul class="doneList">' + (none ? CLOSE_DONE.concat([]) : CLOSE_DONE).map(function (t) { return '<li>' + ic('check', 16) + t + '</li>'; }).join('') + '<li class="more">' + (none ? '4 weitere' : '2 weitere') + '</li></ul>';
     if (!none) o += '<fieldset><legend><h3>Und das Offene?</h3></legend>' + opts.map(function (r, i) {
@@ -259,8 +259,8 @@
     plan: { when: ['in 3 Std', '16:00 Steuerberatung'], t: 'Präsentation proben', meta: 'Arbeit · fest · ~30 Min', foot: '6 Dinge heute · 3 geschafft', way: WAY, phase: 'day' },
     routine: { when: ['in 3 Std', '16:00 Steuerberatung'], t: 'Küche aufräumen', meta: 'Routine', foot: '6 Dinge heute · 3 geschafft', way: WAY, phase: 'day' },
     invoice: { when: ['in 3 Std', '16:00 Steuerberatung'], t: 'Stadtwerke Musterstadt bezahlen', meta: 'Rechnung · Frist Do', foot: '6 Dinge heute · 3 geschafft', way: WAY, phase: 'day' },
-    abend: { when: ['in 25 Min', '19:00 Elternabend Grundschule'], t: 'Bücher aussortieren', meta: 'ToDo · 25 Min', foot: '6 Dinge heute · 5 geschafft', close: 1, way: { stations: st([0.04, 0.1, 0.2, 0.3, 0.36, 0.42, 0.5, 0.6], 7), now: 0.82, allDone: false }, phase: 'golden' },
-    fertig: { done: 1, foot: '6 Dinge heute · 6 geschafft', close: 1, way: allDoneWay, phase: 'golden' },
+    abend: { when: ['in 25 Min', '19:00 Elternabend Grundschule'], t: 'Bücher aussortieren', meta: 'ToDo · 25 Min', foot: '6 Dinge heute · 5 geschafft', close: 1, way: { stations: st([0.04, 0.1, 0.2, 0.3, 0.36, 0.42, 0.5, 0.6], 7), now: 0.82, allDone: false , evening: true }, phase: 'golden' },
+    fertig: { done: 1, foot: '6 Dinge heute · 6 geschafft', close: 1, way: Object.assign({}, allDoneWay, { evening: true }), phase: 'golden' },
   };
   function card(v, form) {
     var c = CARD[v] || CARD.plan;
