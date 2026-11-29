@@ -300,11 +300,12 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   const picturesOff = useUiStore((s) => s.picturesOffList);
   const sceneEnv = useSceneEnv();
   const sky = useSharedSky();
-  const skyTone = !calm && pictures !== 'tidy' && !sceneEnv.calm ? skyToneOf(sky) : undefined;
+  // the home view "Ruhig" never takes the tone, also not while its cards are being edited
+  const skyTone = !calmView && pictures !== 'tidy' && !sceneEnv.calm ? skyToneOf(sky) : undefined;
   // a few cards and a short loop: computed on each render, like `shown` itself
   const kinds = pictureKinds(
     shown.filter((e) => !layout.hidden.includes(e.key)),
-    { view: cockpit ? 'cockpit' : calm ? 'calm' : 'all', pictures, off: picturesOff },
+    { view: cockpit ? 'cockpit' : calmView ? 'calm' : 'all', pictures, off: picturesOff },
   );
 
   const editTools =
@@ -339,7 +340,7 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
       ) : (
         <OverviewHead
           weather={layoutRead && !!states?.weather && !weatherCard}
-          panorama={!calm && !editing && pictures === 'playful'}
+          panorama={!calmView && !editing && pictures === 'playful'}
           compactTools={!editing}
           tools={
             entries.length > 0 ? (

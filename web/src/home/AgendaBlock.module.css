@@ -85,7 +85,8 @@
 }
 .empty,
 .more {
-  color: var(--text-muted);
+  /* on the page, outside the day cards: the page ink on the day's tone */
+  color: var(--page-ink-muted, var(--text-muted));
   margin: 0;
 }
 /* The one next step is a real touch target (it was a 20 px text link). */

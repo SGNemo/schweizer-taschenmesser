@@ -70,7 +70,9 @@ export function panoramaView(box: readonly [number, number], phone: boolean): Vi
   const [w, h] = box[0] > 0 && box[1] > 0 ? box : phone ? [412, 168] : [1240, 240];
   // desktop: the right 1240 units, and on wider content one unit per px (up to the whole landscape), so the picture
   // always keeps 240 units of height – sky above the summits, as in the mockup
-  const vw = phone ? w / PANORAMA.phoneK : Math.min(LAND.W, Math.max(PANORAMA.desktopUnits, w));
+  const vw = phone
+    ? Math.min(LAND.W, w / PANORAMA.phoneK)
+    : Math.min(LAND.W, Math.max(PANORAMA.desktopUnits, w));
   const k = w / vw;
   const vh = Math.min(LAND.H + 200, h / k);
   return [Math.round(LAND.W - vw), Math.round(LAND.H - vh), Math.round(vw), Math.round(vh)];

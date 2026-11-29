@@ -174,7 +174,7 @@
   cursor: grab;
 }
 .hint {
-  color: var(--text-muted);
+  color: var(--page-ink-muted, var(--text-muted));
   font-size: var(--text-sm);
   margin-bottom: var(--space-3);
 }
@@ -236,7 +236,7 @@
 }
 .pinnedTag {
   font-size: var(--text-sm);
-  color: var(--text-muted);
+  color: var(--page-ink-muted, var(--text-muted));
 }
 
 /* The weather line: one muted sentence with an icon, no card, no colour, no motion. */
@@ -347,13 +347,14 @@
 /* The picture place of a scene card (00-common "Measures"). Two columns or more: the right 44 %, 8 px from the top
    and right edge, its own radius, at most 0.8 high to 1 wide – the card never gets taller, its content keeps the left
    56 %. One column and the phone: a 112 px strip at the card's foot, inset 8 px left, right and below. */
-.widget[data-picture='scene'] [data-card-picture] {
+.widget[data-picture='scene'] [data-card-picture]:not([hidden]) {
   height: 112px;
   margin: var(--space-3) calc(8px - var(--card-pad)) calc(8px - var(--card-pad));
 }
 @container page (min-width: 44rem) {
-  .widget.m[data-picture='scene'] > section,
-  .widget.l[data-picture='scene'] > section {
+  /* only while a picture is there: the weather's own scene and a hidden slot ("nothing to show") leave the card as is */
+  .widget.m[data-picture='scene']:has([data-card-picture]:not([hidden])) > section,
+  .widget.l[data-picture='scene']:has([data-card-picture]:not([hidden])) > section {
     padding-inline-end: calc(44% + 8px + var(--card-pad));
   }
   .widget.m[data-picture='scene'] [data-card-picture],
@@ -369,8 +370,8 @@
   }
 }
 @media (max-width: 899px) {
-  .widget.m[data-picture='scene'] > section,
-  .widget.l[data-picture='scene'] > section {
+  .widget.m[data-picture='scene']:has([data-card-picture]:not([hidden])) > section,
+  .widget.l[data-picture='scene']:has([data-card-picture]:not([hidden])) > section {
     padding-inline-end: var(--card-pad);
   }
   .widget.m[data-picture='scene'] [data-card-picture],
