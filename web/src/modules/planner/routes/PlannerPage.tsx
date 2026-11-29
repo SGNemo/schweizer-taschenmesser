@@ -119,6 +119,7 @@ import {
   bandStart,
   HINT_RANK,
   modeOf,
+  OVERVIEW_WORDS,
   overviewSearch,
   ROOM_FOLD_KEY,
   roomParts,
@@ -165,6 +166,8 @@ const GRID_DAYS = 28;
 /** The board always reads four weeks from today (the move dialog's days, a later week's sheet). */
 const READ_DAYS = 28;
 
+/** How long a moved row keeps taking the focus back while it falls to the page (UI timing only). */
+const holdUntil = () => performance.now() + 2000;
 const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 const mondayOf = (date: string) => addDaysStr(date, 1 - isoWeekday(date));
@@ -190,7 +193,11 @@ export default function PlannerPage() {
   const [roomSeen, setRoomSeen] = useState<string | undefined>();
   const dayParam = searchParams.get('day');
   const mode: Mode =
-    asked.kind === 'redirect' && dayParam && dayParam === roomSeen
+    asked.kind === 'redirect' &&
+    dayParam &&
+    dayParam === roomSeen &&
+    dayParam < now &&
+    !OVERVIEW_WORDS.some((w) => searchParams.has(w))
       ? { kind: 'room', date: dayParam }
       : asked;
   if (mode.kind === 'room' && roomSeen !== mode.date) setRoomSeen(mode.date);
@@ -393,13 +400,18 @@ export default function PlannerPage() {
 
   // Arrival on a desktop with a keyboard: the field has the focus, so typing is the first thing that works. Never
   // on the phone or a touch screen (no keyboard sliding in), never over a sheet that opens with the page.
+  // Once, on the first frame after a redirect of the mode (the field is drawn in its place only then).
+  const arrived = mode.kind !== 'redirect';
+  const focusedOnArrival = useRef(false);
   useEffect(() => {
+    if (!arrived || focusedOnArrival.current) return;
+    focusedOnArrival.current = true;
     const keyboard = window.matchMedia?.('(hover: hover) and (pointer: fine)').matches === true;
     if (!keyboard || window.matchMedia(PHONE_QUERY).matches) return;
     const query = new URLSearchParams(window.location.search);
-    if (query.get('check') || query.get('start')) return;
+    if (query.get('check') || query.get('start') || query.get('item')) return;
     addRef.current?.querySelector('input')?.focus({ preventScroll: true });
-  }, []);
+  }, [arrived]);
 
   /** „Rest verteilen“: the ops of `moveAll(today, tomorrow)` as a preview; nothing moves before „Übernehmen“. */
   function showRest() {
@@ -911,12 +923,12 @@ export default function PlannerPage() {
   // A link to a topic (`/planner?topic=…`, its `linkTarget`): the planner shows that topic; the parameter goes.
   useEffect(() => {
     const id = params.get('topic');
-    if (!id) return;
+    if (!id || mode.kind === 'redirect') return;
     if (TOPIC_ID.test(id)) void setTopicFilter(id);
     const next = new URLSearchParams(params);
     next.delete('topic');
     setParams(next, { replace: true });
-  }, [params, setParams]);
+  }, [params, setParams, mode.kind]);
 
   /** The tick: one tap. The status line says it, the focus moves on to the next tick of the sheet. */
   async function done(row: BoardRow): Promise<boolean> {
@@ -930,7 +942,7 @@ export default function PlannerPage() {
     // In the room the next row may move into the place of the next step (a new element): the focus follows it there
     // while it would otherwise fall to the page (A11Y „Focus after an action“).
     const key = to?.closest('[data-row-key]')?.getAttribute('data-row-key');
-    if (room && key) holdFocus.current = { key, until: performance.now() + 2000 };
+    if (room && key) holdFocus.current = { key, until: holdUntil() };
     return true;
   }
 
@@ -997,14 +1009,15 @@ export default function PlannerPage() {
         onMoveKey: () => setChoice({ kind: 'move', entry: e, ...(from ? { on: from } : {}) }),
       };
     };
+    // No day is in sight on the tab „Noch offen“: `M` and the move button, no drag. (A passed day of the band's week
+    // holds the same rows: on the tab they are the tab's.)
+    const open = tab === 'open' ? board?.open.find((x) => x.unitId === unitId) : undefined;
+    if (open) return as(open, open.date, false);
     for (const d of [...(data?.view ?? []), ...(board?.days ?? [])]) {
       const r = d.rows.find((x) => x.unitId === unitId);
       // The room has no band to drop on: `M` and „Verschieben …“ move its rows.
       if (r) return as(r, d.date, !room);
     }
-    const open = board?.open.find((x) => x.unitId === unitId);
-    // No day is in sight on the tab „Noch offen“: `M` and the move button, no drag.
-    if (open) return as(open, open.date, false);
     const other = [...(board?.late ?? []), ...(board?.waiting ?? [])].find(
       (x) => x.unitId === unitId,
     );
@@ -2391,7 +2404,8 @@ export default function PlannerPage() {
     const was = lastMode.current;
     lastMode.current = modeKey;
     if (was === undefined || was === modeKey) return;
-    focusTitle.current = true;
+    // A row to reveal (`?item=`, a row of the overview) takes the focus itself (A11Y „Focus after an action“).
+    focusTitle.current = !params.get('item') && !lookFor.current;
     const range = bandDays?.[0]?.date ?? start;
     setStatus(
       room
@@ -2401,9 +2415,10 @@ export default function PlannerPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- said once per change of the mode, not per render
   }, [modeKey]);
   useEffect(() => {
-    if (!focusTitle.current || !titleRef.current) return;
+    if (!focusTitle.current || !shownDay) return;
+    // Once the day is drawn: its heading (a passed day of the overview has none to take it – the focus stays).
     focusTitle.current = false;
-    titleRef.current.focus({ preventScroll: false });
+    titleRef.current?.focus({ preventScroll: false });
   });
 
   // The room's keys (A11Y „Keyboard“): `]` next day, `[` previous day (not on today), Esc back to the overview once
@@ -2426,6 +2441,8 @@ export default function PlannerPage() {
           openRow.close();
           return;
         }
+        // A preview or a selection in the room closes first (its own controls say „Verwerfen“, „Abbrechen“).
+        if (pending || dayPicking) return;
         e.preventDefault();
         void navigate(`/planner${overviewSearch(room, now)}`);
       }
@@ -2522,6 +2539,16 @@ export default function PlannerPage() {
       />
     ) : (
       <DayPageLoading />
+    );
+
+  // A redirect of the mode (bare `/planner` waits for its setting): the page's head and a quiet sheet only, so the
+  // field is first drawn in its place (no flash of the week, the arrival focus lands).
+  if (mode.kind === 'redirect')
+    return (
+      <>
+        <PageHeader title={t.planner.title} />
+        <DayPageLoading />
+      </>
     );
 
   return (
@@ -2640,14 +2667,14 @@ export default function PlannerPage() {
                             days={bandDays}
                             picked={shownDate}
                             today={data.today}
-                            onPick={pick}
+                            onPick={(d) => pick(d, true)}
                             drop
                           />
                         ) : (
                           <WeekBand
                             days={bandTiles}
                             picked={shownDate}
-                            onPick={pick}
+                            onPick={(d) => pick(d, true)}
                             today={data.today}
                             drop
                             {...(phone

@@ -141,8 +141,6 @@ export interface RoomParts {
   next?: BoardRow;
   /** „Heute noch“: every further row that is no fixed block, in board order. */
   later: BoardRow[];
-  /** Of `later`, how many lie behind „n weitere“ while folded. */
-  hidden: number;
   /** Fixed blocks (S4) of the day, in time order. */
   fixed: BoardRow[];
   /** COPY R10 / R10b / R10c: which empty state the day shows, when it shows one. */
@@ -156,8 +154,6 @@ export function roomParts(day: Pick<BoardDay, 'rows' | 'blockers' | 'isToday'>):
     .filter((r) => r.fixed)
     .sort((a, b) => (a.fixed!.from < b.fixed!.from ? -1 : a.fixed!.from > b.fixed!.from ? 1 : 0));
   const [next, ...later] = things;
-  // The cap counts the next step too: seven things are in sight, the eighth folds.
-  const hidden = Math.max(0, things.length - ROOM_ROWS);
   const empty =
     things.length > 0
       ? undefined
@@ -166,7 +162,7 @@ export function roomParts(day: Pick<BoardDay, 'rows' | 'blockers' | 'isToday'>):
         : fixed.length > 0 || day.blockers.length > 0
           ? 'onlyFixed'
           : 'today';
-  return { ...(next ? { next } : {}), later, hidden, fixed, ...(empty ? { empty } : {}) };
+  return { ...(next ? { next } : {}), later, fixed, ...(empty ? { empty } : {}) };
 }
 
 /**

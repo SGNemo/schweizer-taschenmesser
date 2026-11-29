@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BoardRow } from '../board';
-import {
-  bandStart,
-  HINT_RANK,
-  modeOf,
-  overviewSearch,
-  pickHint,
-  ROOM_ROWS,
-  roomParts,
-  weekOf,
-} from '../room';
+import { bandStart, HINT_RANK, modeOf, overviewSearch, pickHint, roomParts, weekOf } from '../room';
 
 const MON = '2026-12-07'; // Monday
 const WED = '2026-12-09';
@@ -123,12 +114,6 @@ describe('roomParts', () => {
     expect(p.later.map((r) => r.itemKey)).toEqual(['todos:3']);
     expect(p.fixed.map((r) => r.itemKey)).toEqual(['todos:4', 'todos:1']);
     expect(p.empty).toBeUndefined();
-  });
-
-  it('folds at seven, counting the next step', () => {
-    const rows = Array.from({ length: 10 }, (_, i) => row(i));
-    expect(roomParts({ isToday: true, blockers: [], rows }).hidden).toBe(10 - ROOM_ROWS);
-    expect(roomParts({ isToday: true, blockers: [], rows: rows.slice(0, 7) }).hidden).toBe(0);
   });
 
   it('empty states R10, R10b, R10c', () => {

@@ -20,12 +20,11 @@ const NOW = new Date(2026, 10, 9, 10, 0).getTime();
 const TODAY = '2026-11-09';
 const taskRepo = createCollectionRepo(getManifest('todos')!, 'task');
 
-let at = '';
 function Where() {
   const l = useLocation();
-  at = `${l.pathname}${l.search}`;
-  return null;
+  return <output data-testid="where">{`${l.pathname}${l.search}`}</output>;
 }
+const at = () => screen.getByTestId('where').textContent;
 const draw = (url: string) =>
   render(
     <MemoryRouter initialEntries={[url]}>
@@ -110,14 +109,14 @@ describe('the day room', () => {
   it('bare /planner opens today’s room', async () => {
     draw('/planner');
     await screen.findByTestId(`day-${TODAY}`);
-    await waitFor(() => expect(at).toBe(`/planner?day=${TODAY}`));
+    await waitFor(() => expect(at()).toBe(`/planner?day=${TODAY}`));
   });
 
   it('with „Planer öffnet mit: Woche“ bare /planner opens this week’s overview', async () => {
     await setSettings(PLANNER_SCOPE, { openWith: 'week' });
     draw('/planner');
     await screen.findByRole('group', { name: 'Woche' });
-    await waitFor(() => expect(at).toBe(`/planner?week=${TODAY}`));
+    await waitFor(() => expect(at()).toBe(`/planner?week=${TODAY}`));
   });
 
   it('folds after seven rows; „n weitere“ stores only its date', async () => {
@@ -174,7 +173,7 @@ describe('the overview', () => {
     await within(sheet).findByText('Heute B');
     const w = await written(async () => {
       fireEvent.click(within(sheet).getByRole('button', { name: 'Tag öffnen' }));
-      await waitFor(() => expect(at).toBe(`/planner?day=${TODAY}`));
+      await waitFor(() => expect(at()).toBe(`/planner?day=${TODAY}`));
       await screen.findByRole('region', { name: 'Als Nächstes' });
       // The mode heading takes the focus.
       await waitFor(() =>
@@ -183,10 +182,17 @@ describe('the overview', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Nächster Tag' }));
       await screen.findByTestId('day-2026-11-10');
       fireEvent.click(screen.getByRole('button', { name: 'Zur Woche' }));
-      await waitFor(() => expect(at).toBe(`/planner?week=${TODAY}&at=2026-11-10`));
+      await waitFor(() => expect(at()).toBe(`/planner?week=${TODAY}&at=2026-11-10`));
       const day = await screen.findByTestId('day-2026-11-10');
       fireEvent.click(within(day).getByRole('link', { name: /^Morgen C.*Öffnet den Tag\.$/ }));
-      await waitFor(() => expect(at).toBe(`/planner?day=2026-11-10`));
+      await waitFor(() => expect(at()).toBe(`/planner?day=2026-11-10`));
+      // The row opened from the overview has the focus in the room – not the day's heading (A11Y).
+      await waitFor(() =>
+        expect(document.activeElement?.closest('[data-row-key]')).toHaveAttribute(
+          'data-row-key',
+          keys['Morgen C'],
+        ),
+      );
       await act(async () => {
         await new Promise((r) => setTimeout(r, 50));
       });

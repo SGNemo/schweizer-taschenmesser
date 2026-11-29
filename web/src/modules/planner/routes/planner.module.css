@@ -1289,6 +1289,8 @@ section.sheet .headEnd button[aria-expanded='true'] {
    parts only (icon buttons, a text link); no new visual idea until the design chat's look. */
 .sheetHead .roomNav {
   grid-column: 1 / -1;
+  /* Its own row under the capacity: the 44 px target above it is never overlapped. */
+  margin-top: var(--space-1);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
