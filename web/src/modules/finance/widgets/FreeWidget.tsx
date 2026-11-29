@@ -4,11 +4,12 @@
  * rows Budgets contributes. Every figure comes from `free.ts` through `useFree()`.
  */
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { getMeta, setMeta } from '@/core/db/metaKv';
 import { useHideValues } from '@/core/focus/hideValues';
 import { useMoneyRows } from '@/core/modules/contributions';
+import { getPlatform } from '@/core/platform';
 import { useSettings } from '@/core/settings/settings';
 import type { MoneyNotice, MoneyRow } from '@/core/modules/types';
 import { formatMoney } from '@/core/money';
@@ -34,9 +35,11 @@ import { CHECK_READY } from '../flags';
 import { settings as moduleSettings, settingsSchema, type FinanceSettings } from '../settings';
 import { FormulaSheet } from '../components/FormulaSheet';
 import { IncomeNote } from '../components/IncomeNote';
-import { useSuggestions, visible } from '../notes/suggestions';
 import { Masked, Num, plain, sentence, shortDate, slot, weekdayDate } from '../components/Amounts';
 import styles from './FreeWidget.module.css';
+
+/** Package 5: the line to the waiting payment suggestions, in its own chunk (Android APK only). */
+const SuggestionLine = lazy(() => import('../notes/CardLine'));
 
 export const FREE_VIEW_KEY = 'finance.freeView';
 type View = 'today' | 'week' | 'until';
@@ -240,7 +243,6 @@ export default function FreeWidget() {
   const res = useFree();
   const data = useFinanceData();
   const rows = useMoneyRows();
-  const suggestions = useSuggestions();
   const hide = useHideValues();
   const size = useWidgetSize();
   const day = today();
@@ -311,7 +313,6 @@ export default function FreeWidget() {
         ? t.finance.free.srPeriodWeek
         : t.finance.free.srPeriodUntil(until);
   const line = freeLine(free, income, money);
-  const nSuggestions = visible(suggestions ?? [], data.txs, currency).length;
   const allRows = (rows?.rows ?? []).filter((r) => r.currency === currency);
   const nBudgets = size === 's' ? 0 : size === 'l' ? 4 : 2;
   const nGoals = size === 's' ? 0 : size === 'l' ? 2 : 1;
@@ -413,13 +414,11 @@ export default function FreeWidget() {
       {(rows?.notices ?? []).map((n) => (
         <NoticeLine key={n.id} notice={n} hide={hide} announce={setMessage} />
       ))}
-      {nSuggestions > 0 ? (
-        // Package 5: one line to the waiting payment suggestions; a link with the count as text, not live (A11Y §8).
-        <p className={styles.meta}>
-          <Link to="/finance?tab=transactions" data-testid="free-suggestions">
-            {t.finance.notes.cardLine(nSuggestions)}
-          </Link>
-        </p>
+      {/* Package 5: one line to the waiting payment suggestions; loaded on its own, nothing while none waits. */}
+      {getPlatform().paymentNotes?.supported ? (
+        <Suspense fallback={null}>
+          <SuggestionLine txs={data.txs} currency={currency} className={styles.meta} />
+        </Suspense>
       ) : null}
       {shown.length > 0 ? (
         <ul
