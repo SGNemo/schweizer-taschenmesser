@@ -15,6 +15,18 @@ export interface PlaceTime {
   diffMinutes: number;
   /** 21:00–05:59 there. */
   night: boolean;
+  /** The day part there (COPY §3): the word and the tile's sky follow it. */
+  band: ClockBand;
+}
+
+/** The clock's four bands by the place's hour: 21–6 night, 6–8 morning, 8–18 day, 18–21 evening. */
+export type ClockBand = 'night' | 'morning' | 'day' | 'evening';
+
+/** The band of a wall-clock hour (0–23, fractions allowed). `night` is the app's own rule: hour ≥ 21 or < 6. */
+export function bandOf(hour: number): ClockBand {
+  if (hour >= 21 || hour < 6) return 'night';
+  if (hour < 8) return 'morning';
+  return hour < 18 ? 'day' : 'evening';
 }
 
 export function placeTime(at: number, zone: string, hereZone: string): PlaceTime {
@@ -25,7 +37,8 @@ export function placeTime(at: number, zone: string, hereZone: string): PlaceTime
     date: shown.date,
     dayDiff: shown.dayDiff,
     diffMinutes: offsetMinutes(at, zone) - offsetMinutes(at, hereZone),
-    night: hour >= 21 || hour < 6,
+    night: bandOf(hour) === 'night',
+    band: bandOf(hour),
   };
 }
 

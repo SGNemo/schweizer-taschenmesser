@@ -163,8 +163,10 @@ export function tileScene(
 ): TileSvg {
   const [bw, bh] = box[0] > 0 && box[1] > 0 ? box : [72, 80];
   const h = TILE.vh;
-  const w = Math.max(TILE.minW, (h * bw) / bh);
-  const v: ViewBox = [TILE.x - w / 2, TILE.y, w, h];
+  const w = Math.min(LAND.W, Math.max(TILE.minW, (h * bw) / bh));
+  // a wide tile (a card's whole row at 1920) keeps inside the landscape: its sky ends at x 1600, and a crop past it
+  // left an undrawn strip at the tile's right edge
+  const v: ViewBox = [Math.min(TILE.x, LAND.W - w / 2) - w / 2, TILE.y, w, h];
   const s: SceneState = {
     ...sky,
     level: 'plain',

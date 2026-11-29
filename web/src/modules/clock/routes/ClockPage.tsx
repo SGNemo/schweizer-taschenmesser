@@ -15,6 +15,7 @@ import { HeroFigure, HeroSlot, SignatureMark } from '@/ui/identity';
 import { AddPlaceDialog } from '../components/AddPlaceDialog';
 import { RemindDialog } from '../components/RemindDialog';
 import { RenameDialog } from '../components/RenameDialog';
+import { SkyPanel, useClockSkies, usePlaceScene } from '../components/PlaceSky';
 import { MAX_PLACES, listPlaces, placeRepo, reorderPlaces, type StoredPlace } from '../repo';
 import { settings, type ClockPrefs } from '../settings';
 import { formatZoneTime, placeLine } from '../view';
@@ -40,6 +41,8 @@ export default function ClockPage() {
   // The Timer stays a tool (decision 2026-11-15): the page only opens it, there is no second timer here.
   const timer = useTools()?.active.find((tool) => tool.id === 'timer');
   useOpenParam((id) => placeRepo.get(id), setRenaming);
+  const skies = useClockSkies();
+  const sceneOf = usePlaceScene();
 
   // `?new=1` (Quick-Add, widget, palette) opens the search; closing drops the parameter.
   const addOpen = adding || !!params.get('new');
@@ -124,7 +127,12 @@ export default function ClockPage() {
               renderItem={(p, index, handle) => {
                 const line = placeLine(at, p.zone, here);
                 return (
-                  <div className={styles.row} role="listitem" data-testid="clock-place">
+                  <div
+                    className={`${styles.row} ${skies ? styles.skyRow : ''}`}
+                    role="listitem"
+                    data-testid="clock-place"
+                    data-band={line.band}
+                  >
                     {handle}
                     <div
                       className={styles.body}
@@ -145,6 +153,8 @@ export default function ClockPage() {
                     <time className={styles.time} dateTime={`${line.date}T${line.time}`}>
                       {line.shown}
                     </time>
+                    {/* before the menu: the phone's grid places the row's first and last child by name */}
+                    {skies ? <SkyPanel sky={sceneOf(at, p.zone)} /> : null}
                     <RowMenu
                       label={t.clock.menu.label(p.label)}
                       open={menu === p.id}

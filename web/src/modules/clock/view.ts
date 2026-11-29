@@ -8,7 +8,7 @@ export interface PlaceLine extends PlaceTime {
   shown: string;
   /** "morgen · +8 h", "gleiche Zeit". */
   context: string;
-  /** "Nacht" / "Tag". */
+  /** "Nacht" / "Früh" / "Tag" / "Abend" (COPY §3). */
   dayPart: string;
 }
 
@@ -27,6 +27,6 @@ export function placeLine(at: number, zone: string, hereZone: string): PlaceLine
     ...p,
     shown: formatZoneTime(at, zone),
     context,
-    dayPart: p.night ? c.night : c.day,
+    dayPart: c[p.band],
   };
 }
