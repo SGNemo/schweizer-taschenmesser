@@ -63,6 +63,9 @@ export function readStoredNow(): StoredNow | undefined {
   });
 }
 
+/** Fired on `window` after every stored reading (same tab): readers that do not poll follow at once. */
+export const NOW_EVENT = 'tm-spotify-now-stored';
+
 export function writeStoredNow(value: NowPlaying | undefined, at: number): void {
   try {
     if (value) localStorage.setItem(NOW_KEY, JSON.stringify({ at, value }));
@@ -70,6 +73,7 @@ export function writeStoredNow(value: NowPlaying | undefined, at: number): void 
   } catch {
     // Storage blocked: the line just waits for the next reading.
   }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(NOW_EVENT));
 }
 
 export function noPremiumSince(): number | undefined {
