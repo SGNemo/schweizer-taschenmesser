@@ -10,7 +10,8 @@ import { accountRepo, categoryRepo, transactionRepo } from './repo';
 import { today as todayStr } from '@/core/time/dates';
 import { getMeta } from '@/core/db/metaKv';
 import type { FreeResult } from './free';
-import { accountCounts } from './free';
+import { accountCounts, mainIncomeOf } from './free';
+import { incomeCategoryName, incomeName } from './incomeName';
 import { loadFree } from './freeData';
 import { lastArrivedIncomeOf, PERIOD_REST_KEY, type StoredPeriodRest } from './income';
 import {
@@ -31,22 +32,41 @@ export async function freeToSpend(today?: string): Promise<FreeResult> {
   return (await loadFree(today ?? todayStr())).free;
 }
 
-/** All accounts of the main currency with whether they count towards spending. */
-export async function listAccounts(): Promise<{ id: string; name: string; counts: boolean }[]> {
+/** All accounts of the main currency with whether they count towards spending (and that currency). */
+export async function listAccounts(): Promise<
+  { id: string; name: string; counts: boolean; currency: string }[]
+> {
   const accounts = sortAccounts(await accountRepo.active().toArray());
   const main = currenciesOf(accounts)[0];
   return accounts
     .filter((a) => currencyOf(a) === main)
-    .map((a) => ({ id: a.id, name: a.name, counts: accountCounts(a) }));
+    .map((a) => ({ id: a.id, name: a.name, counts: accountCounts(a), currency: currencyOf(a) }));
 }
 
 /** The main income's last settled occurrence, or null. */
 export const lastArrivedIncome = (): Promise<{ id: string; date: string } | null> =>
   lastArrivedIncomeOf();
 
-/** max(0, Noch frei) just before the main income was last settled on this device (device-local); 0 when none. */
+/**
+ * max(0, Noch frei) just before the main income was last settled on this device (device-local); 0 when none, and 0
+ * when the last arrived income was settled elsewhere (an older stored rest belongs to an earlier income).
+ */
 export async function periodRest(): Promise<number> {
-  return (await getMeta<StoredPeriodRest>(PERIOD_REST_KEY))?.minor ?? 0;
+  const stored = await getMeta<StoredPeriodRest>(PERIOD_REST_KEY);
+  if (!stored) return 0;
+  const last = await lastArrivedIncomeOf();
+  return last && last.id === stored.incomeId ? stored.minor : 0;
+}
+
+/** `{income}` (COPY head) for a sentence start: the main income's category name, default „Gehalt“. */
+export async function mainIncomeName(): Promise<string> {
+  const [accounts, txs, categories] = await Promise.all([
+    accountRepo.active().toArray(),
+    transactionRepo.active().toArray(),
+    categoryRepo.active().toArray(),
+  ]);
+  const main = mainIncomeOf(accounts, txs, currenciesOf(accounts)[0]);
+  return incomeName(incomeCategoryName(main?.head.categoryId, categories), true);
 }
 
 export interface ExpenseCategory {
