@@ -10523,7 +10523,6 @@ export const de = {
       title: 'Einmal durchgehen',
       offer: 'Einiges wartet.',
       step: (n: number) => `Schritt ${n} von 3`,
-      stepName: (n: number) => `Schritt ${n} von 3`,
       askDone: 'Was davon ist schon erledigt?',
       fresh: 'Neu dazugekommen',
       left: 'Von vorher',
@@ -10552,6 +10551,9 @@ export const de = {
         n === 1 ? '1 steht unter „Frist vorbei“.' : `${n} stehen unter „Frist vorbei“.`,
       onToday: 'Schon auf heute',
       doneSelected: (n: number) => `${n} erledigt`,
+      pickFirst: 'Erst etwas auswählen.',
+      laidToday: (n: number) =>
+        n === 1 ? '1 Ding liegt auf heute' : `${n} Dinge liegen auf heute`,
       free: (time: string) => `${time} frei`,
       tookOff: (n: number) =>
         n === 1 ? '1 Ding ist jetzt ohne Tag' : `${n} Dinge sind jetzt ohne Tag`,

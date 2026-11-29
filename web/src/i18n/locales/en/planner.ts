@@ -628,7 +628,6 @@ export const planner: Strings['planner'] = {
     title: 'Go through once',
     offer: 'A few things are waiting.',
     step: (n: number) => `Step ${n} of 3`,
-    stepName: (n: number) => `Step ${n} of 3`,
     askDone: 'Which of these are already done?',
     fresh: 'New',
     left: 'From before',
@@ -655,6 +654,8 @@ export const planner: Strings['planner'] = {
       n === 1 ? '1 is under “Deadline passed”.' : `${n} are under “Deadline passed”.`,
     onToday: 'Already on today',
     doneSelected: (n: number) => `${n} done`,
+    pickFirst: 'Choose something first.',
+    laidToday: (n: number) => (n === 1 ? '1 thing is on today' : `${n} things are on today`),
     free: (time: string) => `${time} free`,
     tookOff: (n: number) =>
       n === 1 ? '1 thing is now without a day' : `${n} things are now without a day`,

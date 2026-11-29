@@ -108,7 +108,7 @@ describe('passLists', () => {
     expect(passLists(b, undefined, TODAY).fresh).toEqual([]);
   });
 
-  it('`listedKeys` is every open thing the board lists; `leftKeys` only the ones from before', () => {
+  it('`listedKeys` is every open thing the pass could list („Nicht planen“ is not); `leftKeys` only the ones from before', () => {
     expect(listedKeys(b).sort()).toEqual(
       [
         'todos:a-alt',
@@ -116,7 +116,6 @@ describe('passLists', () => {
         'todos:heute',
         'todos:morgen',
         'todos:neu-morgen',
-        'todos:nicht-planen',
         'todos:ohne-tag-1',
         'todos:ohne-tag-2',
         'todos:rechnung',

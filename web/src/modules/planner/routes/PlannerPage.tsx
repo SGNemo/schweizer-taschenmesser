@@ -388,7 +388,7 @@ function PlannerBoard() {
   // Read again with every new board (a switch changes what the sources list): the read crosses a lazy import, so
   // Dexie cannot follow it by itself.
   const switches = useLiveQuery(() => planSwitches(), [data]);
-  // The pass (planner day room 3): what was dismissed (synced keys) and whether a pass is under way on this device.
+  // The pass (planner day room 3): what was dismissed here and whether a pass is under way on this device (`_meta`).
   const passDismissed = useLiveQuery(
     async () => readKeys(await getMeta<unknown>(PASS_DISMISSED_KEY)) ?? [],
     [],
@@ -487,7 +487,10 @@ function PlannerBoard() {
   useEffect(
     () => () => {
       const { board: last, quiet } = leaving.current;
-      if (!toPass.current && quiet && last) void setMeta(PASS_KNOWN_KEY, listedKeys(last));
+      // Into the pass by any way (⋯, the offer, back/forward): never at its start.
+      const intoPass = new URLSearchParams(window.location.search).get('pass') === '1';
+      if (!toPass.current && !intoPass && quiet && last)
+        void setMeta(PASS_KNOWN_KEY, listedKeys(last));
     },
     [],
   );
@@ -1115,8 +1118,9 @@ function PlannerBoard() {
    * „{n} erledigt“ of a selection bar (planner day room 3, COPY P20): the tickable part of the selection in one action –
    * all or nothing, one undo. With nothing tickable the button is not offered.
    */
+  // Only once the sources answered: the count on the button is what is written.
   const tickableOf = (entries: readonly PlannableEntry[]) =>
-    entries.filter((e) => canDone(e.moduleId) && !isDayBound(e));
+    abilities.ready ? entries.filter((e) => canDone(e.moduleId) && !isDayBound(e)) : [];
   const doneButton = (entries: readonly PlannableEntry[], end: () => void) => {
     const ticks = tickableOf(entries);
     return ticks.length > 0 ? (

@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { deleteMeta, getMeta, setMeta } from '@/core/db/metaKv';
 import { formatMinutes } from '@/core/i18n/format';
@@ -7,8 +7,10 @@ import type { PlannableEntry } from '@/core/modules/contributions';
 import { dayName } from '@/core/plan/explain';
 import { addDaysStr, formatDay } from '@/core/time/dates';
 import { today as todayNow } from '@/core/time/now';
+import { UndoReplayError } from '@/core/undo';
 import { t } from '@/strings';
-import { Button, Card, Checkbox, Icon, IconButton } from '@/ui';
+import { useUiStore } from '@/stores/ui';
+import { Button, Card, Checkbox, Icon, IconButton, PageHeader } from '@/ui';
 import { doneMany, moveMany, spreadRest, takeOffMany } from '../actions';
 import { useAbilities } from '../components/rowMenu';
 import {
@@ -54,7 +56,8 @@ interface Preview {
   loose: string[];
   /** Day → the titles that would land there. */
   landing: Map<string, string[]>;
-  heldBack: number;
+  /** Keys the engine found no room for: they stay where they are (P17) and are seen and left, like the rest. */
+  heldBack: string[];
 }
 
 /**
@@ -85,18 +88,15 @@ export function PassView() {
   // `known` as it was when the pass began: it is never rewritten under way, so „Neu dazugekommen“ stays put.
   const [known, setKnown] = useState<readonly string[] | null>();
   if (stored && known === undefined) setKnown(stored.known ?? null);
-  const [toToday, setToToday] = useState<ReadonlySet<string>>(() => new Set());
   const [rest, setRest] = useState<'spread' | 'none'>('spread');
   const [preview, setPreview] = useState<Preview>();
   const [busy, setBusy] = useState(false);
-  const [said, setSaid] = useState('');
 
   const board = data?.board;
   const titles = data?.titles ?? {};
-  const lists = useMemo(
-    () => (board && known !== undefined ? passLists(board, known ?? undefined, today) : undefined),
-    [board, known, today],
-  );
+  const lists =
+    board && known !== undefined ? passLists(board, known ?? undefined, today) : undefined;
+  // The ticked keys of the step under way (step 1: done, step 2: on today) – kept in the draft, so a reload resumes.
   const ticked = new Set(draft?.ticked ?? []);
   const showAll = draft?.wide === true;
   const wide = showAll ? { wide: true as const } : {};
@@ -117,9 +117,11 @@ export function PassView() {
     return () => window.removeEventListener('keydown', onKey);
   }, [navigate, location.state]);
   // Each step's heading takes the focus (A11Y „Focus after an action“).
+  // Only a change of step moves it – never a tick (the checkbox keeps its focus).
+  const stepNow = draft?.step;
   useEffect(() => {
-    if (draft) headRef.current?.focus({ preventScroll: false });
-  }, [draft?.step, draft]);
+    if (stepNow) headRef.current?.focus();
+  }, [stepNow]);
 
   const ready = !!lists && !!draft && abilities.ready;
   const canDone = abilities.canDone;
@@ -176,29 +178,36 @@ export function PassView() {
     const ok = entries.length ? await doneMany(entries, titles) : true;
     setBusy(false);
     if (!ok) return;
-    if (entries.length) setSaid(t.planner.toast.doneMany(entries.length));
     keep({ step: 2, ticked: [], ...wide });
   }
   async function confirm2() {
-    const entries = entriesOf(notToday.filter((r) => toToday.has(r.itemKey)));
+    const entries = entriesOf(notToday.filter((r) => ticked.has(r.itemKey)));
     setBusy(true);
-    const ok = entries.length ? await moveMany(entries, today, titles) : true;
+    const ok = entries.length
+      ? await moveMany(entries, today, titles, t.planner.pass.laidToday(entries.length))
+      : true;
     setBusy(false);
     if (!ok) return;
-    setToToday(new Set());
     keep({ step: 3, ticked: [], ...wide });
   }
   async function confirm3() {
+    // The end is written only when the step's action went through (switched off meanwhile: nothing moved, nothing
+    // is dismissed); what the engine held back stays „seen and left“.
     setBusy(true);
     try {
       if (rest === 'spread' && shownPreview?.loose.length) {
-        await spreadRest(shownPreview.loose, tomorrow, titles);
-        await finish(shownPreview.loose);
+        const held = new Set(shownPreview.heldBack);
+        if (await spreadRest(shownPreview.loose, tomorrow, titles))
+          await finish(shownPreview.loose.filter((k) => !held.has(k)));
       } else if (rest === 'none') {
         const keys = restRows.filter((r) => r.date && movable(r, today)).map((r) => r.itemKey);
-        if (keys.length) await takeOffMany(keys, titles);
-        await finish(keys);
+        if (!keys.length || (await takeOffMany(keys, titles))) await finish(keys);
       } else await finish();
+    } catch (err) {
+      useUiStore
+        .getState()
+        .toast(err instanceof UndoReplayError ? t.ui.undoFailed : t.planner.toast.off);
+      console.error('[planner] pass step 3 failed', err instanceof Error ? err.name : 'error');
     } finally {
       setBusy(false);
     }
@@ -227,10 +236,12 @@ export function PassView() {
           if (!list.includes(title)) list.push(title);
           landing.set(x.to, list);
         }
-        setPreview({ key: looseKey, loose, landing, heldBack: out.result.heldBack?.length ?? 0 });
+        setPreview({ key: looseKey, loose, landing, heldBack: out.result.heldBack ?? [] });
       })
       .catch((e: unknown) => {
-        if (!(e instanceof PlannerOffError)) throw e;
+        // No preview (the planner switched off, a source failed): „Ohne Tag lassen“ stays, nothing is spread blind.
+        if (!(e instanceof PlannerOffError)) console.error('[planner] pass preview failed');
+        if (live) setRest('none');
       });
     return () => {
       live = false;
@@ -242,10 +253,10 @@ export function PassView() {
   const fixedCount = restRows.filter((r) => !movable(r, today)).length;
   const counts = {
     1: shown1.filter((r) => ticked.has(r.itemKey)).length,
-    2: notToday.filter((r) => toToday.has(r.itemKey)).length,
+    2: notToday.filter((r) => ticked.has(r.itemKey)).length,
   };
   const pickedMin = notToday
-    .filter((r) => toToday.has(r.itemKey))
+    .filter((r) => ticked.has(r.itemKey))
     .reduce((n, r) => n + r.row.minutes, 0);
   const tooMuch = !!todayDay && pickedMin > todayDay.free;
 
@@ -294,17 +305,15 @@ export function PassView() {
     else next.delete(key);
     keep({ step: 1, ticked: [...next], ...wide });
   };
-  const tick2 = (key: string, on: boolean) =>
-    setToToday((cur) => {
-      const next = new Set(cur);
-      if (on) next.add(key);
-      else next.delete(key);
-      return next;
-    });
+  const tick2 = (key: string, on: boolean) => {
+    const next = new Set(ticked);
+    if (on) next.add(key);
+    else next.delete(key);
+    keep({ step: 2, ticked: [...next], ...wide });
+  };
 
   let body: ReactNode = null;
-  let confirm:
-    { label: string; onClick: () => void; disabled: boolean; reason?: string } | undefined;
+  let confirm: { label: string; onClick: () => void; disabled: boolean } | undefined;
   if (ready && step === 1) {
     body = (
       <>
@@ -329,7 +338,6 @@ export function PassView() {
       label: t.planner.pass.tick(counts[1]),
       onClick: () => void confirm1(),
       disabled: counts[1] === 0,
-      reason: t.planner.pass.askDone,
     };
   } else if (ready && step === 2) {
     const onToday = todayDay?.rows.filter((r) => r.entry && !r.entry.recurring && !r.derived) ?? [];
@@ -363,25 +371,25 @@ export function PassView() {
         {group(
           t.planner.pass.left,
           notToday.filter((r) => lists!.left.includes(r)),
-          toToday,
+          ticked,
           tick2,
         )}
         {group(
           t.planner.pass.fresh,
           notToday.filter((r) => lists!.fresh.includes(r)),
-          toToday,
+          ticked,
           tick2,
         )}
         {group(
           t.planner.pass.onDay,
           notToday.filter((r) => lists!.onDay.includes(r)),
-          toToday,
+          ticked,
           tick2,
         )}
         {group(
           t.planner.pass.noDay,
           notToday.filter((r) => lists!.noDay.includes(r)),
-          toToday,
+          ticked,
           tick2,
         )}
         {late.length > 0 ? <p className={styles.line}>{t.planner.pass.late(late.length)}</p> : null}
@@ -396,7 +404,6 @@ export function PassView() {
       label: t.planner.pass.layToday,
       onClick: () => void confirm2(),
       disabled: counts[2] === 0,
-      reason: t.planner.pass.askToday,
     };
   } else if (ready) {
     const days = Array.from({ length: PREVIEW_DAYS }, (_, i) => addDaysStr(tomorrow, i));
@@ -452,14 +459,16 @@ export function PassView() {
         ) : (
           <Card className={styles.group}>
             <ul className={styles.plain}>
-              {restRows.map((r) => (
-                <li key={r.itemKey}>{r.title}</li>
-              ))}
+              {restRows
+                .filter((r) => r.date && movable(r, today))
+                .map((r) => (
+                  <li key={r.itemKey}>{r.title}</li>
+                ))}
             </ul>
           </Card>
         )}
-        {rest === 'spread' && shownPreview && shownPreview.heldBack > 0 ? (
-          <p className={styles.line}>{t.planner.pass.noFit(shownPreview.heldBack)}</p>
+        {rest === 'spread' && shownPreview && shownPreview.heldBack.length > 0 ? (
+          <p className={styles.line}>{t.planner.pass.noFit(shownPreview.heldBack.length)}</p>
         ) : null}
         {fixedCount > 0 ? <p className={styles.line}>{t.planner.pass.fixed(fixedCount)}</p> : null}
         {late.length > 0 ? <p className={styles.line}>{t.planner.pass.late(late.length)}</p> : null}
@@ -474,10 +483,12 @@ export function PassView() {
 
   return (
     <div className={styles.pass} data-testid="planner-pass">
+      <PageHeader title={t.planner.title} />
       <div className={styles.head}>
         <h2 className={styles.title}>{t.planner.pass.title}</h2>
         <span className={styles.steps}>
-          <span>{t.planner.pass.step(step)}</span>
+          {/* The question's heading names the step for a screen reader; this is its picture. */}
+          <span aria-hidden="true">{t.planner.pass.step(step)}</span>
           <span className={styles.dots} aria-hidden="true">
             {[1, 2, 3].map((n) => (
               <span
@@ -493,18 +504,19 @@ export function PassView() {
         </IconButton>
       </div>
       <h3 ref={headRef} id={headId} tabIndex={-1} className={styles.question}>
-        <span className="sr-only">{t.planner.pass.stepName(step)} – </span>
+        <span className="sr-only">{t.planner.pass.step(step)} – </span>
         {question}
       </h3>
       {ready ? body : null}
-      <p role="status" className="sr-only">
-        {said}
+      {/* A11Y: a confirm at 0 is disabled with its reason as description. */}
+      <p id={`${headId}-why`} className="sr-only">
+        {t.planner.pass.pickFirst}
       </p>
       <div className={styles.foot} data-pass-foot>
         <Button
           variant="ghost"
           disabled={step === 1 || (step === 2 && skip1)}
-          onClick={() => keep({ step: (step - 1) as 1 | 2, ticked: draft?.ticked ?? [], ...wide })}
+          onClick={() => keep({ step: (step - 1) as 1 | 2, ticked: [], ...wide })}
         >
           {t.planner.pass.back}
         </Button>
@@ -520,6 +532,7 @@ export function PassView() {
           <Button
             variant="primary"
             disabled={busy || confirm.disabled}
+            aria-describedby={confirm.disabled ? `${headId}-why` : undefined}
             onClick={confirm.onClick}
             data-testid="pass-confirm"
           >

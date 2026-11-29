@@ -152,8 +152,12 @@ describe('the pass', () => {
     // Step 1: tick two of „Von vorher“.
     const w1 = await written(async () => {
       fireEvent.click(await screen.findByRole('checkbox', { name: 'Steuer sortieren' }));
-      fireEvent.click(screen.getByRole('checkbox', { name: 'Keller' }));
+      const keller = screen.getByRole('checkbox', { name: 'Keller' });
+      keller.focus();
+      fireEvent.click(keller);
       await settle();
+      // A tick never takes the focus to the heading (A11Y: Tab / Space on the checkboxes).
+      expect(keller).toHaveFocus();
     });
     // A tick only keeps the draft (keys).
     expect(metaOf(w1.meta)).toEqual([PASS_DRAFT_KEY]);

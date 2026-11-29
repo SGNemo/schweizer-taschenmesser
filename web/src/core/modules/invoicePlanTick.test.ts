@@ -5,7 +5,7 @@
  * the invoice is open again, the booking `inv-<id>` is gone, the series' next invoice is gone, earlier part payments
  * are untouched and finance defaults that existed before survive. Cross-module on purpose, so it lives in core.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
 import { bus } from '@/core/events';
 import type { PlannableEntry } from '@/core/modules/contributions';
@@ -16,6 +16,7 @@ import startFinance, { invoiceTransactionId } from '@/modules/finance/services';
 import { addPayment, markPaid, saveInvoice } from '@/modules/invoices/actions';
 import { invoiceRepo } from '@/modules/invoices/repo';
 import { invoiceSchema } from '@/modules/invoices/schema';
+import { getManifest } from '@/core/modules/registry';
 import { doneMany, markDone } from '@/modules/planner/actions';
 
 const TODAY = '2026-11-09';
@@ -64,6 +65,7 @@ beforeEach(async () => {
   stopFinance = startFinance();
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   stopFinance();
   setNow();
 });
@@ -121,5 +123,26 @@ describe('a tick on an invoice in the plan', () => {
     await undoLast();
     await doneMany([entry('invoices', a.id, 'a'), entry('invoices', b.id, 'b')], {});
     expect(toasts().at(-1)).toBe('2 erledigt, Rechnungen als heute bezahlt.');
+  });
+
+  it('a batch that fails after paying one invoice takes the payment back: open, no booking, no next invoice', async () => {
+    const a = await invoice('Stadtwerke', { repeat: 'monthly' });
+    const b = await invoice('Telefon');
+    const before = await snapshot();
+    const src = (await getManifest('invoices')!.contributions!.plannable!()).default;
+    const real = src.onDone!.bind(src);
+    let n = 0;
+    vi.spyOn(src, 'onDone').mockImplementation(async (id: string) => {
+      n += 1;
+      if (n === 2) throw new Error('source failed');
+      return real(id);
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await doneMany([entry('invoices', a.id, 'a'), entry('invoices', b.id, 'b')], {})).toBe(
+      false,
+    );
+    expect(await snapshot()).toEqual(before);
+    expect((await invoiceRepo.get(a.id))?.status).toBe('open');
+    expect(undoDepth()).toBe(0);
   });
 });

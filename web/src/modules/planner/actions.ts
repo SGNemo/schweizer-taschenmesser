@@ -815,7 +815,8 @@ export async function markDone(
 
 /**
  * „Schon erledigt“ for several (planner day room 3, the pass's step 1 and the selection bar's „{n} erledigt“): each
- * entry's source `onDone`, in the given (the board's) order, inside **one** undoable action – all or nothing. A throw
+ * entry's source `onDone`, in the given (the board's) order, inside **one** undoable action – all or nothing for the
+ * recorded writes (a bus subscriber that fails on its own is logged by the bus and not rolled back, as for every tick). A throw
  * stops at that entry; `undoable` takes back every write recorded before it, so every table is as before and no journal
  * entry stays. Events already emitted on the way (`todos.task.completed`, `invoice.paid`) are not retracted – which is
  * why the order is fixed and the action stops at the first throw. Entries whose source has no `onDone` are skipped
@@ -828,7 +829,13 @@ export async function doneMany(
   const steps = await Promise.all(entries.map(async (e) => ({ e, s: await source(e.moduleId) })));
   const able = steps.filter(({ s }) => !!s?.onDone);
   if (able.length === 0) return false;
-  const notes = [...new Set(able.flatMap(({ s }) => (s!.doneNote ? [s!.doneNote().many] : [])))];
+  // One noted entry speaks of it alone (P18c's words); several of their kind (P18b).
+  const noted = able.filter(({ s }) => !!s!.doneNote);
+  const notes = [
+    ...new Set(
+      noted.map(({ s }) => (noted.length === 1 ? s!.doneNote!().one : s!.doneNote!().many)),
+    ),
+  ];
   const lead = notes.length
     ? t.planner.toast.doneManyNotes(able.length, notes.join(', '))
     : t.planner.toast.doneMany(able.length);

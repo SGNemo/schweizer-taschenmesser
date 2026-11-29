@@ -6,6 +6,7 @@
  *   („Frist vorbei“, on no day). Synced data only, so two devices agree on the offer.
  * - „Neu dazugekommen“ (`fresh`) = things the board lists that were not listed at the end of the last pass (`known`,
  *   device-local `_meta`) and are not `left`. No `known` yet → nothing is new.
+ * The offer's pile is read from synced rows; its dismissal (`planner.passDismissed`) is device-local.
  * - `onDay` / `noDay` = every other open thing, shown only after „Alle offenen zeigen“.
  * Members of the routines group (recurring turns, a habit's day-bound turn) are in none: they are no pile.
  */
@@ -59,7 +60,7 @@ export function listedKeys(board: Board): string[] {
     if (!member(r)) keys.add(r.itemKey);
   for (const d of board.days)
     for (const r of d.rows) if (!member(r) && !r.fixed && !r.derived) keys.add(r.itemKey);
-  for (const w of board.waiting) if (w.entry && !w.entry.recurring) keys.add(w.itemKey);
+  for (const w of board.waiting) if (!member(w) && w.reason !== 'excluded') keys.add(w.itemKey);
   return [...keys];
 }
 
@@ -129,8 +130,8 @@ export const tickable = (rows: readonly PassRow[], canDone: (moduleId: string) =
 
 /**
  * The offer (P2 + P1): the setting is on and at least five keys of „Von vorher“ are not in `planner.passDismissed`
- * (what he saw and left at the end of a pass, or ✕). Synced data only, so a dismissal never blocks a later, different
- * pile and two devices agree.
+ * (what he saw and left at the end of a pass, or ✕). The pile is synced data, so a pass done on one device ends the
+ * offer on the other; the dismissal is this device's. A dismissal never blocks a later, different pile.
  */
 export function offered(
   board: Board,
