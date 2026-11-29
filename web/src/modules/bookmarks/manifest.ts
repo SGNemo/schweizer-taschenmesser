@@ -20,7 +20,7 @@ const manifest: ModuleManifest = {
     tabs: true,
     signature: 'pinboard',
   },
-  version: 4,
+  version: 5,
   get description() {
     return t.bookmarks.meta.description;
   },
@@ -89,6 +89,8 @@ const manifest: ModuleManifest = {
       },
     ],
     services: () => import('./services'),
+    // "Bedenkzeit vorbei": a soft reminder, once per item, only with the switch on (off by default).
+    notifications: () => import('./notifications'),
     plannable: () => import('./plannable'),
     // Its panel under an expanded plan row (planner hub 2, package 4a); mounted by `core/modules/PlanPanelHost` only.
     planPanel: () => import('./components/PlanPanel'),

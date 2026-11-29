@@ -686,7 +686,8 @@ describe('days and hours to choose (round 2, package C)', () => {
       'Stundenwerte für diesen Tag kommen mit der nächsten Aktualisierung.',
     );
     expect(screen.queryByTestId('weather-chart-card')).toBeNull();
-    expect(screen.getByTestId('weather-now')).toHaveTextContent('Freitag, 23. Oktober');
-    expect(screen.getByTestId('weather-step-label')).toHaveTextContent('Freitag, 23. Okt.');
+    // The head comes through its slot (a portal) after the page: wait for it, do not read it at once.
+    expect(await screen.findByTestId('weather-now')).toHaveTextContent('Freitag, 23. Oktober');
+    expect(await screen.findByTestId('weather-step-label')).toHaveTextContent('Freitag, 23. Okt.');
   });
 });

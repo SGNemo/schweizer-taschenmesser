@@ -11,6 +11,8 @@ export const settingsSchema = z.object({
   checkOnCard: z.boolean(),
 });
 
+export type FinanceSettings = z.output<typeof settingsSchema>;
+
 /*
  * `includeOpenInvoices` / `includeSubscriptions` are gone: "Noch frei" always counts both (one formula, CONCEPT §8).
  * Stored values are ignored (the schema drops unknown keys).
@@ -22,6 +24,13 @@ export const settings: ModuleSettings = {
     bookSubscriptions: false,
     checkOnCard: true,
   },
+  blockTitles: {
+    get display() {
+      return t.finance.settings.group;
+    },
+  },
+  // The link rows to the Merkliste's switches (and, from package 3, Budgets') right after "Geht das?".
+  extra: { after: 'checkOnCard', component: () => import('./components/SpendHelpLinks') },
   fields: [
     {
       key: 'bookSubscriptions',
@@ -58,6 +67,8 @@ export const settings: ModuleSettings = {
               return t.finance.settings.checkHint;
             },
             type: 'boolean' as const,
+            // Its own block "Hilfen vor dem Ausgeben" (COPY §10), linked from "Fokus & Aufmerksamkeit".
+            group: 'display' as const,
           },
         ]
       : []),

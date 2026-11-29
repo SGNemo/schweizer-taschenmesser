@@ -7,22 +7,20 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { deleteMeta, getMeta, setMeta } from '@/core/db/metaKv';
 import { formatMoney } from '@/core/money';
 import { today } from '@/core/time/dates';
-import { undoable, undoEntry } from '@/core/undo';
+import { undoEntry } from '@/core/undo';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { Button, Chip, Chips, Icon, SensitiveValue, TextField, useMediaQuery } from '@/ui';
 import { PHONE_QUERY } from '@/ui/Patterns';
 import { guessCategory, readCapture, topCategories } from '../capture';
-import { accountCounts } from '../free';
 import { loadFree } from '../freeData';
-import { sortAccounts } from '../logic';
+import { recordExpense, useCardConfirmation } from '../record';
 import { transactionRepo } from '../repo';
 import { loadRules } from '../rulesStore';
 import type { FinanceData } from '../types';
 import { sentence, slot } from './Amounts';
 import styles from '../widgets/FreeWidget.module.css';
 
-export const CARD_ACCOUNT_KEY = 'finance.cardAccount';
 export const CARD_DRAFT_KEY = 'finance.cardDraft';
 const CONFIRM_MS = 8000;
 
@@ -121,37 +119,31 @@ export function CaptureRow({
       field.current?.focus();
       return;
     }
-    const accounts = sortAccounts(data.accounts).filter(
-      (a) => accountCounts(a) && (a.currency ?? 'EUR') === currency,
-    );
-    const remembered = await getMeta<string>(CARD_ACCOUNT_KEY);
-    const accountId =
-      accounts.find((a) => a.id === remembered)?.id ?? accounts[0]?.id ?? data.accounts[0]?.id;
-    if (!accountId) return;
     const categoryId = guessCategory(r.payee, {
       rules: await loadRules(),
       txs: data.txs,
       categoryIds: new Set(data.categories.filter((c) => c.kind === 'expense').map((c) => c.id)),
     });
-    // One undoable action: "Rückgängig" in the row and Ctrl+Z take the same booking back (A11Y §3).
-    const { result: created, entry } = await undoable(t.finance.capture.submit, () =>
-      transactionRepo.create({
-        accountId,
-        kind: 'expense',
-        amountMinor: r.amountMinor,
-        date: today(),
-        ...(r.payee ? { payee: r.payee } : {}),
-        ...(categoryId ? { categoryId } : {}),
-      }),
-    );
-    await setMeta(CARD_ACCOUNT_KEY, accountId);
+    const created = await recordExpense({
+      accounts: data.accounts,
+      currency,
+      amountMinor: r.amountMinor,
+      payee: r.payee,
+      categoryId,
+    });
+    if (!created) return;
     await deleteMeta(CARD_DRAFT_KEY);
-    setDone({ id: created.id, undoId: entry?.id, amountMinor: r.amountMinor, categoryId, text });
+    setDone({ ...created, text });
     setText('');
     setError('');
-    const amount = hide ? t.finance.sr.hiddenAmount : money(r.amountMinor);
+    await confirmed(created);
+  }
+
+  /** Says the booking in the live region and moves focus into the confirmation row that replaced the field. */
+  async function confirmed(created: { amountMinor: number; categoryId?: string }) {
+    const amount = hide ? t.finance.sr.hiddenAmount : money(created.amountMinor);
     const free = await freeTodayText();
-    const cat = categoryName(categoryId);
+    const cat = categoryName(created.categoryId);
     announce(
       cat
         ? t.finance.capture.srDone(amount, cat, free)
@@ -160,6 +152,26 @@ export function CaptureRow({
     // The row is replaced: focus goes to its first control (A11Y §3), never to <body>.
     setTimeout(() => row.current?.querySelector<HTMLElement>('button')?.focus(), 0);
   }
+
+  // A booking from "Geht das?" ("Ausgeben und buchen"): the card shows it as its own confirmation (A11Y §4).
+  const confirmedRef = useRef(confirmed);
+  useEffect(() => {
+    confirmedRef.current = confirmed;
+  });
+  useEffect(() => {
+    const takeHanded = () => {
+      const h = useCardConfirmation.getState().take();
+      if (!h) return;
+      setDone(h);
+      setText('');
+      setError('');
+      void confirmedRef.current(h);
+    };
+    void Promise.resolve().then(takeHanded);
+    return useCardConfirmation.subscribe((st) => {
+      if (st.pending) takeHanded();
+    });
+  }, []);
 
   async function undo() {
     if (!done) return;

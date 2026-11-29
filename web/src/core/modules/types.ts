@@ -536,6 +536,11 @@ export interface ModuleSettings {
   /** Extra search terms (German). */
   keywords?: string[];
   /**
+   * A module's own title for one of the fixed blocks (finance: its `display` block is "Hilfen vor dem Ausgeben",
+   * finance & saving package 2). The blocks and their order stay the same for every module.
+   */
+  blockTitles?: Partial<Record<ModuleFieldGroup, string>>;
+  /**
    * One quiet row a module adds right after one of its fields (`after`, a field key) on its settings page: a button with
    * its own confirm and undo (the planner's „Gemessene Zeiten löschen“ beside its switch, package 8). Never a setting of
    * its own – those are `fields`.
