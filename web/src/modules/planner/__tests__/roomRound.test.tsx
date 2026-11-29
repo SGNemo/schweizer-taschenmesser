@@ -204,4 +204,18 @@ describe('the round in the room', () => {
     expect(await within(again).findByRole('timer')).toBeInTheDocument();
     expect(within(again).getByText('Erst A')).toBeInTheDocument();
   });
+  it('folded with Esc, to the overview and back: the round shows on its row again', async () => {
+    draw(`/planner?day=${TODAY}`);
+    const next = await screen.findByRole('region', { name: 'Als Nächstes' });
+    await within(next).findByText('Erst A');
+    fireEvent.click(screen.getByRole('button', { name: 'Anfangen · 5 Min: Erst A' }));
+    await within(next).findByRole('timer');
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    await waitFor(() => expect(within(next).queryByRole('timer')).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Zur Woche' }));
+    const sheet = await screen.findByTestId(`day-${TODAY}`);
+    fireEvent.click(await within(sheet).findByRole('button', { name: 'Tag öffnen' }));
+    const again = await screen.findByRole('region', { name: 'Als Nächstes' });
+    expect(await within(again).findByRole('timer')).toBeInTheDocument();
+  });
 });

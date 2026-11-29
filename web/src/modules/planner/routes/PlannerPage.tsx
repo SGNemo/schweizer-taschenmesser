@@ -292,14 +292,25 @@ export default function PlannerPage() {
   // row, the replace-or-keep choice at a row, and a `run` that waits for its row to be drawn. Page state only.
   const session = useFocusSession();
   // Folded with Esc for this visit; returning to the room shows the round on its row again (hand-off 01b).
-  const [roundFolded, setRoundFolded] = useState(false);
-  const setRoundOpen = (open: boolean) => setRoundFolded(!open);
+  /** After the stage goes: the row the focus returns to (never `body`); `done` – its row leaves, the next one takes it. */
+  const refocus = useRef<{ itemKey: string; done: boolean } | undefined>(undefined);
+  // The room the round was folded in (Esc): another room or the overview, then back, shows it on its row again.
+  const [foldedIn, setFoldedIn] = useState<string | undefined>();
+  const setRoundOpen = (open: boolean) => setFoldedIn(open ? undefined : (room ?? undefined));
+  const [foldRoom, setFoldRoom] = useState(room);
+  if (foldRoom !== room) {
+    setFoldRoom(room);
+    setFoldedIn(undefined);
+  }
+  // Another room or the overview: a pending refocus is dropped.
+  useEffect(() => {
+    refocus.current = undefined;
+  }, [room]);
   const [stepUnit, setStepUnit] = useState<string | undefined>();
   const [askUnit, setAskUnit] = useState<string | undefined>();
   /** The minutes the asked start takes when it replaces the running round („Anfangen · 5 Min“: 5). */
   const [askMinutes, setAskMinutes] = useState<number | undefined>();
-  /** After the stage goes: the row the focus returns to (never `body`); `done` – its row leaves, the next one takes it. */
-  const refocus = useRef<{ itemKey: string; done: boolean } | undefined>(undefined);
+
   const pendingRun = useRef<{ unitId: string; step: boolean; fresh: boolean } | undefined>(
     undefined,
   );
@@ -2432,7 +2443,7 @@ export default function PlannerPage() {
   const roundRow = session
     ? [roomOpenRows?.next, ...(roomOpenRows?.later ?? [])].find((r) => r?.unitId === session.taskId)
     : undefined;
-  const roundShown = !!roundRow && !roundFolded;
+  const roundShown = !!roundRow && foldedIn !== room;
   /** The round's title: a thing in parts names its part. */
   const roundTitle = (row: BoardRow) =>
     row.of > 1 ? `${row.title} · ${t.planner.row.part(row.k + 1, row.of)}` : row.title;
@@ -2526,6 +2537,8 @@ export default function PlannerPage() {
                 onKeep={() => {
                   // S1: keep the running round – the choice goes; a round of this day shows on its row.
                   closeStage();
+                  // The kept round's view takes the focus itself (its first button).
+                  refocus.current = undefined;
                   if (roundRow) setRoundOpen(true);
                   else if (session) void navigate(session.path ?? '/planner');
                 }}

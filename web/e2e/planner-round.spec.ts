@@ -67,7 +67,9 @@ for (const scheme of ['light', 'dark'] as const)
     await enter(page, 'Blumen gießen');
     const next = page.getByRole('region', { name: 'Als Nächstes' });
     const later = page.getByRole('region', { name: /^Heute noch/ });
-    // Both stored (the field takes the focus back once its thing is in – before the round is started).
+    await expect(later.getByRole('checkbox')).toHaveCount(1);
+    // A fresh page: the field's own refocus after storing a thing cannot race the round's focus.
+    await page.reload();
     await expect(later.getByRole('checkbox')).toHaveCount(1);
     const things = ['Steuer sortieren', 'Blumen gießen'];
     const first = (await next.textContent())?.includes(things[0]!) ? things[0]! : things[1]!;
