@@ -8,4 +8,7 @@ export const migrations: ModuleManifest['migrations'] = {
   3: async () => {},
   // 4: optional `inPlan` and `planMinutes` ("In den Plan"). Old records stay valid as they are.
   4: async () => {},
+  // 5: optional `priceCents`, `thinkUntil`, `letGoAt` (Bedenkzeit, finance & saving package 2). Old records stay
+  // valid as they are.
+  5: async () => {},
 };

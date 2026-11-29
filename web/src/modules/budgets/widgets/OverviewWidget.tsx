@@ -9,7 +9,7 @@ import { useBudgetData, useBudgetInsights } from '../data';
 import styles from './OverviewWidget.module.css';
 import { goalProgress } from '../compute';
 import { trendValues } from '../insights';
-import { settings, settingsSchema } from '../settings';
+import { DEFAULTS, settingsSchema } from '../settings';
 import { depositRepo, goalRepo } from '../repo';
 
 /** The two budgets that need the most attention (healthy ones too: "75 %" is information), and the goals; recording an expense is the card "Geld". */
@@ -18,11 +18,7 @@ export default function OverviewWidget() {
   const month = monthOf(day);
   const { data } = useBudgetData(month);
   const size = useWidgetSize();
-  const [prefs] = useSettings(
-    'module.budgets',
-    settingsSchema,
-    settings.defaults as { warnAtPercent: number; showForecast: boolean; showCharts: boolean },
-  );
+  const [prefs] = useSettings('module.budgets', settingsSchema, DEFAULTS);
   // The curve only from size m on and while the charts are on (the module setting switches it off too).
   const showTrend = size !== 's' && Boolean(prefs?.showCharts);
   const insights = useBudgetInsights(month, data, showTrend);
