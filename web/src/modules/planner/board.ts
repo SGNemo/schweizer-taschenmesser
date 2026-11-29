@@ -90,6 +90,8 @@ export interface BoardDay {
    * Out of `rows`, so never the next step, never spread or proposed; its minutes still count in `planned`.
    */
   routines: BoardRow[];
+  /** Turns of the routines group done on this day (today only: a source lists them `done`, package 2a). */
+  routinesDone?: number;
   /**
    * The week band's bar while a topic is shown (package 11): the topic's planned minutes. Only the bar's fill reads
    * it; `planned`, `free` and `over` stay the whole day's.
@@ -334,6 +336,10 @@ export function buildBoard(input: BoardInput): Board {
       derived: true,
     };
   };
+  // A source's turns done today (routines, package 2a): only counted in the day's routines group.
+  const doneTurns = new Map<string, number>();
+  for (const e of entries.values())
+    if (e.recurring && e.done && e.day) doneTurns.set(e.day, (doneTurns.get(e.day) ?? 0) + 1);
   const built = planDays({
     today: input.from ?? input.today,
     span: input.span,
@@ -363,7 +369,12 @@ export function buildBoard(input: BoardInput): Board {
         (a, b) => (a.entry.createdAt ?? 0) - (b.entry.createdAt ?? 0) || cmp(a.itemKey, b.itemKey),
       );
     const planned = plannedOf(rows, blockers);
-    const ordered = routines.length ? rows.filter((r) => !member(r)) : rows;
+    // „Als Nächstes“ (`asThing` of this day) leads the day's rows: it is the next step, for this day only.
+    const chosen = (r: BoardRow) => r.entry?.recurring === true && r.item?.asThing === date;
+    const ordered = [
+      ...rows.filter(chosen),
+      ...rows.filter((r) => !member(r) && !chosen(r)),
+    ];
     return {
       date,
       isToday: date === input.today,
@@ -381,6 +392,7 @@ export function buildBoard(input: BoardInput): Board {
       blockers,
       rows: ordered,
       routines,
+      ...(doneTurns.get(date) ? { routinesDone: doneTurns.get(date) } : {}),
       hints,
     };
   });

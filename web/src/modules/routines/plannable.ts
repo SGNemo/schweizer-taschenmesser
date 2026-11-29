@@ -58,7 +58,24 @@ const source: PlannableSource = {
         (a.remindAt ?? '99:99').localeCompare(b.remindAt ?? '99:99') ||
         a.name.localeCompare(b.name),
     );
-    return due.map((r): PlannableItem => ({
+    // Turns done today (planner day room 2a): listed `done` on today, only for the routines group's count.
+    const doneToday = (
+      await routineRepo.table
+        .filter((r) => notDeleted(r) && r.planner !== false && r.lastDoneOn === ctx.today)
+        .toArray()
+    ).map(
+      (r): PlannableItem => ({
+        id: `${r.id}:${ctx.today}`,
+        entityId: r.id,
+        kind: 'routine',
+        title: r.name,
+        to: `/routines?open=${encodeURIComponent(r.id)}`,
+        day: ctx.today,
+        done: true,
+        recurring: true,
+      }),
+    );
+    const open = due.map((r): PlannableItem => ({
       // One item per turn (`<id>:<due day>`): a pin or "Nicht planen" of this turn never carries over to the next.
       id: `${r.id}:${r.dueDate}`,
       // The row is one turn of the routine: a link from or to it stores the routine.
@@ -84,6 +101,7 @@ const source: PlannableSource = {
       createdAt: r.createdAt,
       recurring: true,
     }));
+    return [...open, ...doneToday];
   },
   async onDone(key) {
     const { id, due } = split(key);

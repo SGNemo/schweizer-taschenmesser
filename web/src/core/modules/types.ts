@@ -812,7 +812,8 @@ export interface PlanBlock {
 /** The planner's view of a module's open things plus the write-back of the same contract (typed, no module import). */
 export interface PlannableSource {
   /**
-   * Open, plannable things only (no done, no „Irgendwann“, no subtasks). `requested`: the ids of this module the
+   * Open, plannable things only (no done, no „Irgendwann“, no subtasks) – except a `recurring` turn done today, listed
+   * with `done: true` and `day` today so the routines group can say „{m} erledigt“ (planner day room 2a; never planned). `requested`: the ids of this module the
    * person asked into the plan („In den Plan“ on a thing without a date, CONCEPT-SOURCES §3.3); the flag stays the
    * planner's item row. No collector passes it yet: first writer and reader planner hub K2 / S3 (lists).
    */

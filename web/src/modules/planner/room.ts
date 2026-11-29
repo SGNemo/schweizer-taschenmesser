@@ -209,7 +209,15 @@ export interface HintCandidate<T> {
   id: string;
   value: T;
 }
-export const HINT_RANK = { pass: 1, dayOff: 2, overload: 3, dayEnd: 4, trainings: 5 } as const;
+export const HINT_RANK = {
+  pass: 1,
+  dayOff: 2,
+  overload: 3,
+  dayEnd: 4,
+  trainings: 5,
+  // Package 2a: the one-time offer of daily routines not in the plan.
+  routinesOffer: 6,
+} as const;
 
 export function pickHint<T>(candidates: readonly (HintCandidate<T> | undefined | false)[]) {
   return candidates.filter((c): c is HintCandidate<T> => !!c).sort((a, b) => a.rank - b.rank)[0];
