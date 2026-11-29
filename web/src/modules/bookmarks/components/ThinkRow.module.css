@@ -15,9 +15,9 @@
   white-space: nowrap;
 }
 
-/* The answers sit indented to the text (20 px icon + --space-3). */
+/* The answers sit under the text (the row's `below` is already indented to it). */
 .ask {
-  padding: 0 var(--space-3) var(--space-3) calc(20px + var(--space-3));
+  padding: var(--space-2) 0 var(--space-2);
 }
 .askTitle {
   margin: 0 0 var(--space-2);
