@@ -8,7 +8,6 @@ UI-Audit 4.0 ist abgenommen: Identity 4.0 gilt seit 0b-8 (2026-11-14, [REPORT �
 
 ## Laufende Runden
 
-- **Lebendige Bilder** ([PACKAGES](design/living-scenes/PACKAGES.md)): Pakete 0–2 auf `develop`; Paket 4 Garten (Gewohnheiten) in #1155, mit Fix für Paket 2s Bild-CSS im Build; 3, 5–8 offen.
 - **Modul-Runde „Tiefe & Politur“** (Scribble `rounds/2026-11-tiefe/`): Diagramm-Bausteine `@/ui/charts` auf `develop` (#934, [Rezept](howto/charts.md)); Budgets, Abos, Rechnungen, Finanzen (#998–#1003) bauen darauf.
 - **Mail „Tiefe & Politur“** ([decisions/features-mail.md](decisions/features-mail.md)): #926 (Stapel-Aktionen, Labels), #959 (Suchfilter, Tastenkürzel), #965 (Weiterleiten, Textbausteine, Abbestellen) auf `develop`. Offen: Modul-Kürzel in der `?`-Übersicht, PDF-Vorschau (CSP).
 - **UI-Audit 4.0** ([design/ui-audit-2026-11/](design/ui-audit-2026-11/REPORT.md), Entscheidungen [decisions/ui-shell.md](decisions/ui-shell.md)): Paket 0a (Wächter, Ratsche, Lade-Robustheit, Hauptthread), V-1, AE1, AE4 und 0b-1 Fundament und 0b-2 (Kopf, Navigation) sind auf `develop`; 0b-3 (Geld, #714) und G-b (Vermögen, #736) sind auf `develop`; 0b-4 (Planen) in drei Teilen: 0b-4a (Kalender, ToDos, #746) ist auf `develop`; 0b-4b Teil 1 (Personen, Gewohnheiten, Zeiterfassung, Uhr, #753) ist auf `develop`; Teil 2 (Planer, Karten, Wetter) folgt. Offen daraus: „Monatszeilen auf Touch-Desktops und Tablets“ erledigt in #1028; für 0b-8 aus der Design-Durchsicht von G-b: Lesemaß für Reiter mit Betragsspalte (Verlauf, Konten), ein Minuszeichen in allen Geldbeträgen, Monatskurve der Übersicht mit Fläche ohne Nullpunkt (Tooltip-Escape erledigt in #800); technische Reste im [LEDGER](design/ui-audit-2026-11/LEDGER.md). 0b-6 (Wissen + System) ist geteilt: 0b-6a (Merkliste, Notizen, Chat, Feeds, Mail, Musik, Bibliothek, #759) ist auf `develop`, 0b-6b (Browser, Dieser PC, Downloads, Status-Zeile der Einstellungen) folgt.
@@ -27,7 +26,7 @@ UI-Audit 4.0 ist abgenommen: Identity 4.0 gilt seit 0b-8 (2026-11-14, [REPORT �
 ## Abgeschlossene Runden (je eine Zeile, auf `develop`)
 
 - Planer neu gedacht (Pakete 1–7, #1034–#1055): nichts wandert von selbst; „Tag kippt“ #1070–#1072; gemessen gegen `TARGET` ([plan-rethink](decisions/plan-rethink.md)).
-- Planer-Zentrale 2 gebaut (#1132); Entwurf Lebendige Bilder #1137, Finanzen #1141.
+- Planer-Zentrale 2 gebaut (#1132); Lebendige Bilder #1137/#1155, Finanzen #1141.
 - Rechnungen „Tiefe“: Überblick mit Torte, Suche, mehrere bezahlen (#999, #1000).
 - Gerätestatus „Tiefe“ (#927–#929) und Dieser PC „Tiefe“ (#933–#968); offen: Handtests GS-10–14, PC-A, DO-A, DO3, PC-E.
 - Use case „Wochenende retten“ (`docs/design/usecases/wochenende/`, nachgemessen in #940): Samstagmorgen A–G 29 statt 56 Taps, ≈ 176 statt 240 s (ANALYSIS §5, TARGET §4); nicht gebaut W08, W15, W16, neue Reibung W23–W25; offen für Sven: Handtest FU-W1 ([MANUAL-TESTS](MANUAL-TESTS.md)).
