@@ -1,17 +1,30 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+}
+
 .acts {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+  align-items: center;
   justify-content: flex-end;
 }
 
-.why {
-  display: block;
+.muted {
   font-size: var(--text-sm);
   color: var(--text-muted);
-  text-align: end;
 }
 
-.why:empty {
+.note {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.note:empty {
   display: none;
 }

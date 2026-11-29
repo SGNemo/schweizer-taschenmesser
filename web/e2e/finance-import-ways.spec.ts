@@ -180,7 +180,7 @@ test('desktop: a new file in the watched folder is a line; nothing is written be
   await expect(row).toContainText('Ordner für Bank-Exporte');
   await expect(row).toContainText('Neue Dateien darin erscheinen als Import-Zeile.');
   await row.getByRole('button', { name: 'Ordner wählen' }).click();
-  await expect(row).toContainText(
+  await expect(page.getByTestId('bank-folder-note')).toHaveText(
     'Dateien, die schon im Ordner liegen, liest Nemo nicht von selbst ein.',
   );
   await expect(row.getByRole('button', { name: 'Ordner nicht mehr beobachten' })).toBeVisible();
