@@ -133,3 +133,95 @@
 .calmBars {
   --viz-1: var(--calm-ink);
 }
+
+/* ---- Savings goals (finance & saving, mockups p2-save, p3-save-states) ---- */
+.goalCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.goalHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.goalName {
+  flex: 1;
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.goalFigure {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.goalReached {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+/* The goal's bar in the second budgets hue (moss), as on the card "Geld". */
+.goalBar {
+  --module-color: var(--mod-moss);
+}
+.goalActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}
+.whereBox {
+  margin: 0;
+  padding: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.whereTitle {
+  padding: 0;
+  font-weight: var(--weight-semibold);
+}
+.whereButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.whereRadios {
+  display: flex;
+  flex-direction: column;
+}
+.whereRadio {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  cursor: pointer;
+}
+.reachedGroup {
+  margin-top: var(--space-4);
+}
+.reachedToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+.reachedToggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

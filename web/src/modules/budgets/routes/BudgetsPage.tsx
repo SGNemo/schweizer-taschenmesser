@@ -1,5 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { getMeta, setMeta } from '@/core/db/metaKv';
+import { loadModuleStates } from '@/core/modules/activation';
+// Sanctioned cross-module read access (see CLAUDE.md): finance/public only.
+import { listAccounts } from '@/modules/finance/public';
 import { useSearchParams } from 'react-router';
 import type { Stored } from '@/core/db/types';
 import { currencyOf, formatMoney } from '@/core/money';
@@ -8,6 +12,7 @@ import { useSettings } from '@/core/settings/settings';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { t } from '@/strings';
 import {
+  Badge,
   Button,
   Card,
   EmptyState,
@@ -18,7 +23,6 @@ import {
   PageHeader,
   patternStyles,
   Progress,
-  Stat,
   Tabs,
   useAdvancedMenuItem,
   useOpenParam,
@@ -27,7 +31,7 @@ import {
 import { mainCurrencyOf, useBudgetData, useBudgetInsights } from '../data';
 import { BudgetCharts, ExampleBars } from '../components/BudgetCharts';
 import { dailyRate } from '../insights';
-import { settings, settingsSchema } from '../settings';
+import { DEFAULTS, settingsSchema } from '../settings';
 import { HeroFigure, HeroSlot, SignatureMark } from '@/ui/identity';
 import styles from './budgets.module.css';
 import {
@@ -36,9 +40,11 @@ import {
   GoalEditor,
   HistoryDialog,
   type BudgetTarget,
+  type DepositTarget,
   type GoalTarget,
 } from '../components/Editors';
-import { goalPace, goalPlan, goalProgress, paceReachedOn } from '../compute';
+import { GoalCard } from '../components/GoalCard';
+import { REACHED_SHOWN_KEY } from '../saving';
 import { budgetRepo, depositRepo, goalRepo } from '../repo';
 import type { Goal } from '../schema';
 
@@ -61,13 +67,82 @@ export default function BudgetsPage() {
   useOpenParam((id) => budgetRepo.get(id), setBudgetTarget);
   const [goalTarget, setGoalTarget] = useState<GoalTarget>(null);
   useOpenParam((id) => goalRepo.get(id), setGoalTarget);
-  const [depositFor, setDepositFor] = useState<Stored<Goal> | null>(null);
+  const [depositTarget, setDepositTarget] = useState<DepositTarget>(null);
+  const [showReached, setShowReached] = useState(false);
+  const accounts = useLiveQuery(async () => {
+    const states = await loadModuleStates();
+    return states.finance ? listAccounts() : undefined;
+  }, []);
+  const shownReached = useLiveQuery(() => getMeta<string[]>(REACHED_SHOWN_KEY), []);
+  // Goals that said "Geschafft." in this view: they stay among the open ones until the page is left.
+  const [reachedHere, setReachedHere] = useState<string[]>([]);
+  const savedOf = (goalId: string) =>
+    (deposits ?? []).filter((d) => d.goalId === goalId).reduce((s, d) => s + d.amountMinor, 0);
   const [historyFor, setHistoryFor] = useState<Stored<Goal> | null>(null);
   const day = today();
+  const reachedIds = (goals ?? []).filter((g) => savedOf(g.id) >= g.targetMinor).map((g) => g.id);
+  const freshReached =
+    shownReached === undefined || !deposits
+      ? []
+      : reachedIds.filter((id) => !(shownReached ?? []).includes(id) || reachedHere.includes(id));
+  const openGoals = (goals ?? []).filter(
+    (g) => !reachedIds.includes(g.id) || freshReached.includes(g.id),
+  );
+  const reachedGoals = (goals ?? []).filter(
+    (g) => reachedIds.includes(g.id) && !freshReached.includes(g.id),
+  );
+  // "Geschafft." once per goal and device: remembered as soon as it is shown (`budgets.reachedShown`).
+  useEffect(() => {
+    const fresh = freshReached.filter((id) => !(shownReached ?? []).includes(id));
+    if (fresh.length === 0) return;
+    // State first, then the stored list: the card keeps its place while the live list catches up.
+    void Promise.resolve()
+      .then(() => setReachedHere((r) => [...r, ...fresh]))
+      .then(() => setMeta(REACHED_SHOWN_KEY, [...(shownReached ?? []), ...fresh]));
+  }, [freshReached.join(','), shownReached]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // `?deposit=<goalId>&amount=<cents>` (the proposal's "Anderer Betrag"): the deposit dialog with that amount.
+  const depositParam = params.get('deposit');
+  const amountParam = Number(params.get('amount'));
+  const paramGoal = depositParam ? goals?.find((g) => g.id === depositParam) : undefined;
+  const openDeposit: DepositTarget =
+    depositTarget ??
+    (paramGoal
+      ? {
+          goal: paramGoal,
+          mode: 'in',
+          amount: Number.isInteger(amountParam) && amountParam > 0 ? amountParam : undefined,
+        }
+      : null);
+
+  const goalCard = (g: Stored<Goal>) => (
+    <GoalCard
+      key={g.id}
+      goal={g}
+      deposits={(deposits ?? []).filter((d) => d.goalId === g.id)}
+      accounts={accounts}
+      today={day}
+      reachedNow={freshReached.includes(g.id)}
+      onEdit={() => setGoalTarget(g)}
+      onDeposit={() => setDepositTarget({ goal: g, mode: 'in' })}
+      onWithdraw={() => setDepositTarget({ goal: g, mode: 'out' })}
+      onHistory={() => setHistoryFor(g)}
+    />
+  );
 
   // `?new=1` (Quick-Add) opens the create dialog of the current tab.
   const wantsNew = params.get('new');
-  const openGoal = goalTarget ?? (wantsNew && tab === 'goals' ? { draft: true as const } : null);
+  // Package 2's link may name the goal and its target: `?tab=goals&new=1&name=<text>&target=<cents>`.
+  const targetParam = Number(params.get('target'));
+  const openGoal =
+    goalTarget ??
+    (wantsNew && tab === 'goals'
+      ? {
+          draft: true as const,
+          name: params.get('name')?.slice(0, 200) || undefined,
+          targetMinor: Number.isInteger(targetParam) && targetParam > 0 ? targetParam : undefined,
+        }
+      : null);
   const openBudget =
     budgetTarget ?? (wantsNew && tab === 'budgets' ? { draft: true as const } : null);
   const clearNew = () => wantsNew && setParams({}, { replace: true });
@@ -82,11 +157,7 @@ export default function BudgetsPage() {
   const budgets = rows.map((r) => r.budget);
   // The head: what is still free in the main currency and where the spending went (decoration; the cards carry every number).
   const mainCurrency = mainCurrencyOf(budgets);
-  const [prefs] = useSettings(
-    'module.budgets',
-    settingsSchema,
-    settings.defaults as { warnAtPercent: number; showForecast: boolean; showCharts: boolean },
-  );
+  const [prefs] = useSettings('module.budgets', settingsSchema, DEFAULTS);
   const inMain = rows.filter((r) => currencyOf(r.budget) === mainCurrency);
   const free = inMain.reduce((sum, r) => sum + Math.max(0, r.limit - r.spent), 0);
   const overCount = inMain.filter((r) => r.status.tone === 'over').length;
@@ -307,86 +378,37 @@ export default function BudgetsPage() {
         <>
           {goals && goals.length === 0 ? (
             <EmptyState
-              title={t.budgets.emptyGoals}
+              title={t.budgets.saving.goal.empty}
               motif={<SignatureMark id="envelope" size={64} />}
             >
               <Button variant="primary" onClick={() => setGoalTarget({ draft: true })}>
-                {t.budgets.emptyGoalAction}
+                {t.budgets.saving.goal.emptyAction}
               </Button>
             </EmptyState>
           ) : null}
           <ItemList layout="grid" label={t.budgets.tabGoals}>
-            {(goals ?? []).map((g) => {
-              const own = (deposits ?? []).filter((d) => d.goalId === g.id);
-              const p = goalProgress(g, own, day);
-              return (
-                <Card as="li" key={g.id}>
-                  <div className={patternStyles.row}>
-                    <button
-                      type="button"
-                      className={patternStyles.main}
-                      onClick={() => setGoalTarget(g)}
-                    >
-                      <span className={patternStyles.title}>{g.name}</span>
-                      <span className={patternStyles.muted}>
-                        {formatMoney(p.saved, currencyOf(g))} /{' '}
-                        {formatMoney(g.targetMinor, currencyOf(g))}
-                        {g.deadline
-                          ? ` · ${t.budgets.until(formatDay(g.deadline, 'd. MMM yyyy'))}`
-                          : ''}
-                      </span>
-                    </button>
-                    <Stat
-                      label={p.reached ? t.budgets.reached : t.budgets.remaining}
-                      value={p.reached ? '✓' : formatMoney(p.remaining, currencyOf(g))}
-                    />
-                  </div>
-                  <Progress value={p.saved} max={g.targetMinor} label={g.name} />
-                  {p.perMonth !== undefined ? (
-                    <p className={patternStyles.muted}>
-                      {t.budgets.perMonth(formatMoney(p.perMonth, currencyOf(g)))}
-                    </p>
-                  ) : null}
-                  {(() => {
-                    const plan = goalPlan(g, p.saved, day);
-                    if (!plan || !g.monthlyRateMinor) return null;
-                    return (
-                      <p className={patternStyles.muted} data-testid="goal-plan">
-                        {t.budgets.ext.goal.plan(
-                          formatMoney(g.monthlyRateMinor, currencyOf(g)),
-                          formatDay(plan.reachedOn, 'LLLL yyyy'),
-                        )}{' '}
-                        {g.deadline
-                          ? plan.monthsLate > 0
-                            ? t.budgets.ext.goal.late(plan.monthsLate)
-                            : t.budgets.ext.goal.inTime
-                          : ''}
-                      </p>
-                    );
-                  })()}
-                  {(() => {
-                    const pace = goalPace(g, p.saved, day);
-                    if (pace === undefined) return null;
-                    const reach = g.monthlyRateMinor
-                      ? undefined
-                      : paceReachedOn(g, p.saved, pace, day);
-                    return (
-                      <p className={patternStyles.muted} data-testid="goal-pace">
-                        {t.budgets.ext.goal.pace(formatMoney(pace, currencyOf(g)))}{' '}
-                        {reach ? t.budgets.ext.goal.paceReach(formatDay(reach, 'LLLL yyyy')) : ''}
-                      </p>
-                    );
-                  })()}
-                  <div className={`${patternStyles.row} ${styles.goalActions}`}>
-                    <Button onClick={() => setDepositFor(g)}>{t.budgets.deposit}</Button>
-                    <Button variant="ghost" onClick={() => setHistoryFor(g)}>
-                      {t.budgets.history}
-                    </Button>
-                  </div>
-                </Card>
-              );
-            })}
+            {openGoals.map((g) => goalCard(g))}
           </ItemList>
+          {reachedGoals.length > 0 ? (
+            <div className={styles.reachedGroup}>
+              <button
+                type="button"
+                className={styles.reachedToggle}
+                aria-expanded={showReached}
+                onClick={() => setShowReached((v) => !v)}
+                data-testid="goals-reached-toggle"
+              >
+                <Icon name={showReached ? 'chevronDown' : 'chevronRight'} size={16} />
+                {t.budgets.saving.goal.reachedGroup}
+                <Badge>{reachedGoals.length}</Badge>
+              </button>
+              {showReached ? (
+                <ItemList layout="grid" label={t.budgets.saving.goal.reachedGroup}>
+                  {reachedGoals.map((g) => goalCard(g))}
+                </ItemList>
+              ) : null}
+            </div>
+          ) : null}
         </>
       )}
 
@@ -407,7 +429,14 @@ export default function BudgetsPage() {
           clearNew();
         }}
       />
-      <DepositDialog goal={depositFor} onClose={() => setDepositFor(null)} />
+      <DepositDialog
+        target={openDeposit}
+        savedMinor={openDeposit ? savedOf(openDeposit.goal.id) : 0}
+        onClose={() => {
+          setDepositTarget(null);
+          if (params.get('deposit')) setParams({ tab: 'goals' }, { replace: true });
+        }}
+      />
       <HistoryDialog
         goal={historyFor}
         deposits={(deposits ?? [])

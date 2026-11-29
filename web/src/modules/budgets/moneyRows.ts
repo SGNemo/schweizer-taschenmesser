@@ -5,13 +5,96 @@
  */
 import { compareText } from '@/core/i18n/format';
 import { loadModuleStates } from '@/core/modules/activation';
-import type { MoneyRow, MoneyRowsSource } from '@/core/modules/types';
-import { currencyOf } from '@/core/money';
+import type { MoneyNotice, MoneyRow, MoneyRowsSource } from '@/core/modules/types';
+import { currencyOf, formatMoney } from '@/core/money';
 import { monthOf } from '@/core/time/dates';
 import { t } from '@/strings';
 import { goalProgress } from './compute';
 import { loadBudgetRows } from './data';
 import { depositRepo, goalRepo } from './repo';
+import {
+  acceptProposal,
+  declineProposal,
+  leaveRest,
+  loadSaving,
+  otherAmount,
+  recentAnswer,
+  restInto,
+  undoRecent,
+} from './saving';
+
+/** An amount slot in a notice's text (`MoneyNotice.text`): the card swaps it for the amount or the mask. */
+const slot = (i: number): string => `\u2063${i}\u2063`;
+
+/**
+ * Budgets' lines on the card "Geld" (hand-off 03): the line after an answer, else the proposal, and the rest. Buttons
+ * are secondary or ghost: the card's one primary stays "Erfassen".
+ */
+export async function savingNotices(today: string): Promise<MoneyNotice[]> {
+  const notices: MoneyNotice[] = [];
+  const recent = recentAnswer();
+  const state = await loadSaving(today);
+  if (!state) return notices;
+  if (recent && (await depositRepo.get(recent.depositId))) {
+    notices.push({
+      id: `budgets:done:${recent.depositId}`,
+      text: t.budgets.saving.propose.done(slot(0), recent.goalName),
+      amounts: [formatMoney(recent.amountMinor, recent.currency)],
+      done: true,
+      actions: [{ label: t.ui.undo, variant: 'ghost', run: undoRecent }],
+    });
+  }
+  const name = (id: string) => state.goals.find((g) => g.id === id)?.name ?? '';
+  const p = state.proposal;
+  if (p && recent?.kind !== 'propose') {
+    const goal = name(p.goalId);
+    notices.push({
+      id: `budgets:proposal:${p.incomeId}:${p.goalId}`,
+      text: t.budgets.saving.propose.ask(state.incomeName, slot(0), goal),
+      amounts: [formatMoney(p.amountMinor, state.currency)],
+      hiddenText: t.budgets.saving.propose.askHidden(state.incomeName, goal),
+      actions: [
+        {
+          label: t.budgets.saving.propose.yes,
+          variant: 'secondary',
+          run: () => acceptProposal(state, today),
+        },
+        {
+          label: t.budgets.saving.propose.other,
+          variant: 'secondary',
+          run: () => otherAmount(state, today),
+          to: `/budgets?tab=goals&deposit=${encodeURIComponent(p.goalId)}&amount=${p.amountMinor}`,
+        },
+        {
+          label: t.budgets.saving.propose.no,
+          variant: 'ghost',
+          run: () => declineProposal(state, today),
+        },
+      ],
+    });
+  }
+  const r = state.rest;
+  if (r && recent?.kind !== 'rest') {
+    notices.push({
+      id: `budgets:rest:${r.incomeId}`,
+      text: t.budgets.saving.rest.ask(slot(0)),
+      amounts: [formatMoney(r.amountMinor, state.currency)],
+      actions: [
+        ...r.goalIds.map((id) => ({
+          label: t.budgets.saving.rest.to(name(id)),
+          variant: 'secondary' as const,
+          run: () => restInto(state, id, today),
+        })),
+        {
+          label: t.budgets.saving.rest.leave,
+          variant: 'ghost' as const,
+          run: () => leaveRest(state),
+        },
+      ],
+    });
+  }
+  return notices;
+}
 
 /** Pure sort of CONCEPT §2. */
 export function sortMoneyRows(rows: MoneyRow[]): MoneyRow[] {
@@ -67,7 +150,7 @@ const source: MoneyRowsSource = {
         targetMinor: g.targetMinor,
       });
     }
-    return { rows: sortMoneyRows(rows), notices: [] };
+    return { rows: sortMoneyRows(rows), notices: await savingNotices(today) };
   },
 };
 

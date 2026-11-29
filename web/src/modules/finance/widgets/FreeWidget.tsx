@@ -5,11 +5,11 @@
  */
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { getMeta, setMeta } from '@/core/db/metaKv';
 import { useHideValues } from '@/core/focus/hideValues';
 import { useMoneyRows } from '@/core/modules/contributions';
-import type { MoneyRow } from '@/core/modules/types';
+import type { MoneyNotice, MoneyRow } from '@/core/modules/types';
 import { formatMoney } from '@/core/money';
 import { addDaysStr, today } from '@/core/time/dates';
 import { t } from '@/strings';
@@ -30,7 +30,7 @@ import { TransactionEditor } from '../components/Editors';
 import { CaptureRow } from '../components/CaptureRow';
 import { FormulaSheet } from '../components/FormulaSheet';
 import { IncomeNote } from '../components/IncomeNote';
-import { Masked, Num, sentence, shortDate, slot, weekdayDate } from '../components/Amounts';
+import { Masked, Num, plain, sentence, shortDate, slot, weekdayDate } from '../components/Amounts';
 import styles from './FreeWidget.module.css';
 
 export const FREE_VIEW_KEY = 'finance.freeView';
@@ -173,6 +173,56 @@ function MoneyRowItem({
         />
       </Link>
     </li>
+  );
+}
+
+/**
+ * A module's line on the card (Budgets' proposal and rest, hand-off 03): plain text on load, its buttons a group named
+ * by the sentence. A confirmation (`done`) is spoken once in the card's region and takes the focus to its first button.
+ */
+export function NoticeLine({
+  notice,
+  hide,
+  announce,
+}: {
+  notice: MoneyNotice;
+  hide: boolean;
+  announce: (text: string) => void;
+}) {
+  const navigate = useNavigate();
+  const acts = useRef<HTMLSpanElement>(null);
+  const amounts = notice.amounts ?? [];
+  const masked = hide && notice.hiddenText !== undefined;
+  const words = masked ? notice.hiddenText! : plain(notice.text, amounts, hide);
+  useEffect(() => {
+    if (!notice.done) return;
+    announce(words);
+    acts.current?.querySelector('button')?.focus();
+    // Once per confirmation (its id), not on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [notice.id]);
+  return (
+    <div className={styles.payNote} data-testid="free-notice" data-notice={notice.id}>
+      <span className={styles.payText}>
+        {masked ? notice.hiddenText : sentence(notice.text, amounts, hide)}
+      </span>
+      <span ref={acts} className={styles.payActs} role="group" aria-label={words}>
+        {notice.actions.slice(0, 3).map((a) => (
+          <Button
+            key={a.label}
+            size="sm"
+            variant={a.variant === 'primary' ? 'secondary' : a.variant}
+            onClick={() =>
+              void a.run().then(() => {
+                if (a.to) void navigate(a.to);
+              })
+            }
+          >
+            {a.label}
+          </Button>
+        ))}
+      </span>
+    </div>
   );
 }
 
@@ -335,21 +385,7 @@ export default function FreeWidget() {
         onEdit={setEditingId}
       />
       {(rows?.notices ?? []).map((n) => (
-        <div key={n.id} className={styles.payNote}>
-          <span className={styles.payText}>{n.text}</span>
-          <span className={styles.payActs}>
-            {n.actions.slice(0, 3).map((a) => (
-              <Button
-                key={a.label}
-                size="sm"
-                variant={a.variant === 'primary' ? 'secondary' : a.variant}
-                onClick={() => void a.run()}
-              >
-                {a.label}
-              </Button>
-            ))}
-          </span>
-        </div>
+        <NoticeLine key={n.id} notice={n} hide={hide} announce={setMessage} />
       ))}
       {shown.length > 0 ? (
         <ul
