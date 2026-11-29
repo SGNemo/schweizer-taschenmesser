@@ -3,7 +3,7 @@
  * shows (the same `_meta` key as the card), the line of COPY §1, recording in one grip and "Geht das?". It has no switch
  * of its own: one switch per page (A11Y §9). Every figure comes from the one `useFree()` result, as on the card.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useHideValues } from '@/core/focus/hideValues';
 import { formatMoney } from '@/core/money';
 import { useSettings } from '@/core/settings/settings';
@@ -47,12 +47,22 @@ export function FreeBlock({
   const [check, setCheck] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [account, setAccount] = useState<AccountTarget>(null);
+  // After "Ist da" the note and its button go: the focus moves to the page's switch, else to the block's title.
+  const [settled, setSettled] = useState(0);
+  const handled = useRef(0);
+  const title = useRef<HTMLHeadingElement>(null);
   const [prefs] = useSettings(
     'module.finance',
     settingsSchema,
     moduleSettings.defaults as FinanceSettings,
   );
   const { free, input } = res;
+  useEffect(() => {
+    if (settled === handled.current || free.state === 'waiting') return;
+    handled.current = settled;
+    const pressed = document.querySelector<HTMLElement>('[data-free-switch] [aria-pressed="true"]');
+    (pressed ?? title.current)?.focus();
+  }, [settled, free.state]);
   const currency = input.currency;
   const money = (m: number) => formatMoney(m, currency);
 
@@ -85,12 +95,12 @@ export function FreeBlock({
             amountMinor={free.mainIncome.amountMinor}
             currency={currency}
             income={income}
-            onSettled={() => {}}
+            onSettled={() => setSettled((n) => n + 1)}
             onEdit={setEditingId}
           />
         ) : null}
         <div className={cardStyles.freeHead}>
-          <h2 className={styles.blockH} id="free-block-title">
+          <h2 className={styles.blockH} id="free-block-title" ref={title} tabIndex={-1}>
             {waiting ? t.finance.free.waitingLabel : t.finance.page.freeBlock}
           </h2>
           {waiting ? null : (

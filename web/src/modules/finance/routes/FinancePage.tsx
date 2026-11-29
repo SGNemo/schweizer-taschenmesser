@@ -193,6 +193,8 @@ export default function FinancePage() {
         onChange={chooseView}
       />
     ) : null;
+  // The block "Noch frei" finds the switch by this mark (focus after "Ist da").
+  const switchBox = headSwitch ? <span data-free-switch="">{headSwitch}</span> : null;
   const accountCount = view?.accounts.length ?? 0;
 
   const period = params.get('period') === 'year' ? 'year' : 'month';
@@ -355,7 +357,7 @@ export default function FinancePage() {
           <HeroSlot area="figure">
             <div className={blocks.headFigure}>
               {/* Desktop: the switch beside the figure; the phone puts it in its own row under the head. */}
-              {phone ? null : headSwitch}
+              {phone ? null : switchBox}
               {/* Never red: a minus is not a judgement (CONCEPT §1.3); Heute is never below 0,00 €. */}
               <HeroFigure
                 value={formatMoney(freeFigure(free, freeView), currency)}
@@ -367,10 +369,10 @@ export default function FinancePage() {
               />
             </div>
           </HeroSlot>
-          {phone && headSwitch ? (
+          {phone && switchBox ? (
             <HeroSlot area="extra">
               <div className={blocks.headSwitch} data-testid="head-switch">
-                {headSwitch}
+                {switchBox}
               </div>
             </HeroSlot>
           ) : null}

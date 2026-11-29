@@ -7,10 +7,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import 'fake-indexeddb/auto';
 import { MemoryRouter } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/core/db/db';
 import { getMeta } from '@/core/db/metaKv';
-import type * as Contributions from '@/core/modules/contributions';
 import type { MoneyRow } from '@/core/modules/types';
 import { AccountsTab } from '../components/Tabs';
 import { FORMULA_OPEN_KEY, FormulaBlock } from '../components/FormulaBlock';
@@ -65,11 +64,7 @@ const ROWS: MoneyRow[] = [
     targetMinor: eur(1200),
   },
 ];
-let rows: { rows: MoneyRow[]; notices: [] } | undefined = { rows: ROWS, notices: [] };
-vi.mock('@/core/modules/contributions', async (orig) => ({
-  ...(await orig<typeof Contributions>()),
-  useMoneyRows: () => rows,
-}));
+let rows: { rows: MoneyRow[]; notices: [] } = { rows: ROWS, notices: [] };
 
 const input = e1();
 const data: FinanceData = { accounts: [...input.accounts], txs: [...input.txs], categories: [] };
@@ -92,7 +87,7 @@ describe('Konten', () => {
 
 describe('budgets and one goal', () => {
   it('shows every budget and only the first goal, each linking to Budgets', () => {
-    wrap(<MoneyRowsBlock currency="EUR" hide={false} />);
+    wrap(<MoneyRowsBlock rows={rows.rows} currency="EUR" hide={false} />);
     const block = screen.getByTestId('money-rows');
     const links = Array.from(block.querySelectorAll('a'));
     expect(links.map((a) => a.textContent)).toEqual([
@@ -105,12 +100,12 @@ describe('budgets and one goal', () => {
 
   it('is absent without rows (Budgets off)', () => {
     rows = { rows: [], notices: [] };
-    wrap(<MoneyRowsBlock currency="EUR" hide={false} />);
+    wrap(<MoneyRowsBlock rows={rows.rows} currency="EUR" hide={false} />);
     expect(screen.queryByTestId('money-rows')).toBeNull();
   });
 
   it('masks amounts and draws empty bars while values are hidden', () => {
-    wrap(<MoneyRowsBlock currency="EUR" hide />);
+    wrap(<MoneyRowsBlock rows={rows.rows} currency="EUR" hide />);
     const block = screen.getByTestId('money-rows');
     expect(block.textContent).not.toMatch(/\d\s?€/);
     expect(block.textContent).not.toContain('über dem Budget');

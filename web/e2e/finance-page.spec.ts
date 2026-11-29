@@ -102,6 +102,23 @@ test('the head switch is the card switch', async ({ page }) => {
   await expect(card.getByRole('button', { name: 'Woche' })).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('after "Ist da" in the block the focus goes to the head switch, not to the page body', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-01T10:00:00'));
+  await ready(page, '/');
+  await putFinance(page, [GIRO], [SALARY]);
+  await ready(page, '/finance');
+  const block = page.getByTestId('free-block');
+  await expect(block).toHaveAttribute('data-state', 'waiting');
+  await block.getByRole('button', { name: 'Ist da' }).click();
+  await expect(block).not.toHaveAttribute('data-state', 'waiting');
+  const pressed = page
+    .getByRole('group', { name: 'Zeitraum für Noch frei' })
+    .locator('[aria-pressed="true"]');
+  await expect(pressed).toBeFocused();
+});
+
 test.describe('wide layout', () => {
   test.use({ viewport: { width: 1920, height: 1080 } });
 

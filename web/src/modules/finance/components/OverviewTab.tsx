@@ -106,7 +106,7 @@ export function LookAhead({
       />
       <ComingList free={free} currency={currency} hide={hide} />
       {withForecast ? <ForecastCard data={data} /> : null}
-      <MoneyRowsBlock currency={currency} hide={hide} />
+      <MoneyRowsBlock rows={rows?.rows ?? []} currency={currency} hide={hide} />
     </div>
   );
 }

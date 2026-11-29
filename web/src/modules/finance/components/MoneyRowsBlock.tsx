@@ -3,7 +3,7 @@
  * through `moneyRows` (the same rows and row component as the card "Geld"), each linking to Budgets. Absent while
  * Budgets is off or has nothing to show.
  */
-import { useMoneyRows } from '@/core/modules/contributions';
+import type { MoneyRow } from '@/core/modules/types';
 import { formatMoney } from '@/core/money';
 import { t } from '@/strings';
 import { Card } from '@/ui';
@@ -11,9 +11,17 @@ import { MoneyRowItem } from './FreeParts';
 import cardStyles from '../widgets/FreeWidget.module.css';
 import styles from './pageBlocks.module.css';
 
-export function MoneyRowsBlock({ currency, hide }: { currency: string; hide: boolean }) {
-  const res = useMoneyRows();
-  const rows = (res?.rows ?? []).filter((r) => r.currency === currency);
+export function MoneyRowsBlock({
+  rows: all,
+  currency,
+  hide,
+}: {
+  /** `useMoneyRows()` rows, read once by the caller. */
+  rows: readonly MoneyRow[];
+  currency: string;
+  hide: boolean;
+}) {
+  const rows = all.filter((r) => r.currency === currency);
   const shown = [
     ...rows.filter((r) => r.kind === 'budget'),
     ...rows.filter((r) => r.kind === 'goal').slice(0, 1),
