@@ -5,6 +5,8 @@ breaking: false
 de: „Geschafft.“ erscheint nur noch für ein Ziel, das auf diesem Gerät erreicht wird, nicht für Ziele, die schon vorher erreicht waren.
 en: "Made it." now only shows for a goal reached on this device, not for goals that were reached before.
 ---
+
+---
 type: fixed
 area: budgets
 breaking: false
