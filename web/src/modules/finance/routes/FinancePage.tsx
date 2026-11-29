@@ -28,6 +28,8 @@ import { DEFAULT_CATEGORY_IDS, ensureDefaults, transactionRepo } from '../repo';
 import { totalBalance, useFree, useFinanceData } from '../summary';
 import { formatMoney } from '@/core/money';
 import { TransactionDetail } from '../components/TransactionDetail';
+import { CheckSheet } from '../components/CheckSheet';
+import { CHECK_READY } from '../flags';
 import type { Stored } from '@/core/db/types';
 import type { Transaction } from '../schema';
 import { CurrencyContext } from '../currency';
@@ -194,6 +196,26 @@ export default function FinancePage() {
       setParams(p, { replace: true });
     }
   };
+
+  // `/finance?check=<cents>&title=<text>` (Merkliste row, palette): opens "Geht das?" prefilled, then the params go.
+  // A `check` that is not a positive whole number of cents opens the empty sheet.
+  const [checkFrom, setCheckFrom] = useState<{ cents?: number; title?: string } | null>(null);
+  const wantsCheck = CHECK_READY && params.has('check');
+  if (wantsCheck && checkFrom === null) {
+    const raw = params.get('check') ?? '';
+    const n = Number(raw);
+    setCheckFrom({
+      cents: /^\d{1,12}$/.test(raw) && n > 0 ? n : undefined,
+      title: params.get('title')?.trim().slice(0, 200) || undefined,
+    });
+  }
+  useEffect(() => {
+    if (!wantsCheck) return;
+    const p = new URLSearchParams(params);
+    p.delete('check');
+    p.delete('title');
+    setParams(p, { replace: true });
+  }, [wantsCheck, params, setParams]);
 
   const canAdd = !!data && data.accounts.length > 0;
   const addBooking = () => setTarget({ draft: true });
@@ -458,6 +480,14 @@ export default function FinancePage() {
           />
         </CurrencyContext.Provider>
       ) : null}
+      <CheckSheet
+        // Only once the params are gone: the dialog's own history entry (Back closes it) must not lead back to them.
+        open={checkFrom !== null && !wantsCheck}
+        onClose={() => setCheckFrom(null)}
+        initialCents={checkFrom?.cents}
+        initialTitle={checkFrom?.title}
+        confirmIn="toast"
+      />
     </>
   );
 }

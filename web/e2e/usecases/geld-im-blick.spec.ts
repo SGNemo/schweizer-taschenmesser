@@ -19,8 +19,8 @@ import { backSettled, dismissNotices } from '../helpers';
  *    „Geld“ plus Enter once that card exists (the design), else today's global „Neu“,
  *  - B „Was ist heute frei?“: the designed card „Geld“ (label „Noch frei“, switch on „Heute“) counts as „ja“; without it
  *    the word „nicht möglich“, and measured is the nearest figure, „Frei bis Monatsende“ (the month card),
- *  - C „Kann ich mir 60 € leisten?“: the designed entry „Geht das?“ counts as „ja“; without it „nicht möglich“, and
- *    measured is the nearest way, reading „Frei bis Monatsende“ and the rest of the Freizeit budget in euros,
+ *  - C „Kann ich mir 60 € leisten?“: the entry „Geht das?“ on the card „Geld“ (package 2) counts as „ja“; measured is
+ *    opening it and typing 60 up to the answer; „Wofür?“ then brings the Freizeit budget row (checked, not counted),
  *  - D „Kontoauszug einlesen“: a CSV of six rows (two of them bookings already stored) through today's import up to
  *    the bookings being saved; `duplicates` = rows the preview names as already there,
  *  - E „Was zählt Frei bis Monatsende?“: the figure the card shows, held against candidate formulas built from the
@@ -65,8 +65,8 @@ const IST: Record<string, Figures> = {
   'A Ausgabe eintragen · pixel-7': { taps: 2, tapsFromCalm: 3, amountOnly: 'ja', categorised: 'nein' },
   'B Heute frei · desktop-chrome': { freeToday: 'ja', taps: 0, tapsFromCalm: 1, moreStaysOpen: 'ja' },
   'B Heute frei · pixel-7': { freeToday: 'ja', taps: 0, tapsFromCalm: 1, moreStaysOpen: 'ja' },
-  'C 60 € leistbar · desktop-chrome': { canIAfford: 'nicht möglich', taps: 1, tapsFromCalm: 2, moduleSwitches: 1 },
-  'C 60 € leistbar · pixel-7': { canIAfford: 'nicht möglich', taps: 1, tapsFromCalm: 2, moduleSwitches: 1 },
+  'C 60 € leistbar · desktop-chrome': { canIAfford: 'ja', taps: 2, tapsFromCalm: 3, moduleSwitches: 0 },
+  'C 60 € leistbar · pixel-7': { canIAfford: 'ja', taps: 2, tapsFromCalm: 3, moduleSwitches: 0 },
   'D Kontoauszug einlesen · desktop-chrome': { taps: 2, duplicates: 2, doubled: 0 },
   'D Kontoauszug einlesen · pixel-7': { taps: 3, duplicates: 2, doubled: 0 },
 };
@@ -725,36 +725,34 @@ test('B Heute frei', async ({ page, isMobile }, info) => {
   );
 });
 
-/** Path C once, from the given view. */
+/** Path C once, from the given view: "Geht das?" on the card, 60 €, what for – the answer in the sheet (package 2). */
 async function affordPath(page: Page, isMobile: boolean) {
   const hand = new Hand(page, isMobile);
   hand.start();
-  // The designed entry „Geht das?“, on the overview as it opens (or behind the fold, checked below).
+  // The designed entry „Geht das?“, on the overview as it opens (or behind the fold).
   let entry = (await canIAffordEntry(page).count()) > 0;
-  // The nearest way: „Frei bis Monatsende“ on the month card, then the Freizeit budget's rest in euros (the overview's
-  // budget card shows percent only; the rest in euros is on the Budgets page).
   if (!entry) await unfoldHome(hand, page);
-  entry ||= (await canIAffordEntry(page).count()) > 0;
+  entry ||= await appears(canIAffordEntry(page).first());
   const canIAfford = entry ? 'ja' : 'nicht möglich';
   const free = await freeShown(page);
-  const restLine = /Freizeit [\d.,]+ € von [\d.,]+ € · noch ([\d.,]+) €/;
-  const home = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
-  if (!restLine.test(home)) {
-    await hand.tap(
-      page.getByRole('link', { name: /^Budgets( & Sparziele)?$/ }).first(),
-      'Karte Budgets & Sparziele',
-    );
-    await expect(page).toHaveURL(/\/budgets/);
-  }
-  let rest = NaN;
-  await expect
-    .poll(async () => {
-      const m = restLine.exec((await page.locator('main').innerText()).replace(/\s+/g, ' '));
-      rest = m ? cents(m[1]!) : NaN;
-      return Number.isFinite(rest);
-    })
-    .toBe(true);
+  await hand.tap(canIAffordEntry(page).first(), 'Karte Geld: Geht das?');
+  const dialog = page.getByRole('dialog', { name: 'Geht das?' });
+  // The amount field has the focus; the typed amount is one handle. The answer stands at once: no page change.
+  const amount = dialog.getByLabel('Betrag', { exact: true });
+  await expect(amount).toBeFocused();
+  await hand.fill(amount, '60', 'Betrag 60');
+  await expect(dialog.getByTestId('check-sentence')).toContainText(
+    'Mehr als heute frei ist. Die Woche trägt es',
+  );
+  // Beyond the path (not counted): what for brings the Freizeit budget row, the payee's last category.
+  await dialog.getByLabel('Wofür? (optional)').fill('Kino Lichtspiel');
+  const budgetRow = dialog.locator('dl > div').filter({ hasText: 'Budget Freizeit danach' });
+  await expect(budgetRow).toBeVisible();
+  const over = /([\d.,]+)\s€ darüber/.exec((await budgetRow.innerText()).replace(/\s+/g, ' '));
+  // The budget's rest before, from the row after 60 € (40,31 € − 60,00 € = 19,69 € darüber).
+  const rest = over ? 6000 - cents(over[1]!) : NaN;
   expect(rest).toBe(12000 - (1800 + 720 + 1699 + 1400 + 2350));
+  await dialog.getByTestId('check-close').click();
   // Read now: the hand keeps listening while the next run prepares the page.
   return {
     hand,

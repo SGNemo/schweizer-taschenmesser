@@ -12,6 +12,7 @@
  * write-back (`onDone`, `onAssign` absent): done is the list's own entries; the row's action is „Zur Liste“.
  * Durations are constants the person can override in the plan. Switch: `showInPlan`.
  */
+import { markAct } from '@/ui/scene/act';
 import { addDays } from '@/core/plan/dates';
 import type { PlannableItem, PlannableSource } from '@/core/modules/types';
 import { getSettings } from '@/core/settings/settings';
@@ -68,6 +69,7 @@ const source: PlannableSource = {
   async onStepDone(listId, itemId, done) {
     const item = await itemRepo.get(itemId);
     if (!item || item.listId !== listId || !!item.done === done) return;
+    markAct('lists');
     await itemRepo.update(itemId, { done });
   },
 };

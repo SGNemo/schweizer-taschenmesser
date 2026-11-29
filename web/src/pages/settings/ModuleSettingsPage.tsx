@@ -1,4 +1,4 @@
-import { createElement, Fragment, Suspense } from 'react';
+import { createElement, Fragment, Suspense, useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useParams } from 'react-router';
 import { CopySchemaButton } from '@/core/dataapi/CopySchemaButton';
@@ -6,7 +6,7 @@ import { JSON_IMPORTER_ID } from '@/core/dataapi/importer';
 import { hasStartData, importersOf } from '@/core/dataapi/onboarding';
 import { StartDataButton } from '@/core/importer/StartDataButton';
 import { useModuleStates } from '@/core/modules/activation';
-import { lazyComponent } from '@/core/modules/lazy';
+import { lazyComponent, preloadComponent } from '@/core/modules/lazy';
 import { availableManifests } from '@/core/modules/available';
 import type { ModuleManifest } from '@/core/modules/types';
 import { changedKeys, fieldBlocks } from '@/core/settings/moduleBlocks';
@@ -142,7 +142,13 @@ function ModuleSettingsBody({ manifest }: { manifest: ModuleManifest }) {
   const [values, patch] = useSettings(`module.${manifest.id}`, schema, defaults);
   const toast = useUiStore((st) => st.toast);
   const wide = useMediaQuery(WIDE_QUERY);
-  if (!values) return null;
+  // The module's own rows (`extra`) load with the page, not after it: a row that pops in later shifts what is below.
+  const extraLoader = manifest.settings.extra?.component;
+  const [extraReady, setExtraReady] = useState(!extraLoader);
+  useEffect(() => {
+    if (extraLoader) void preloadComponent(extraLoader).then(() => setExtraReady(true));
+  }, [extraLoader]);
+  if (!values || !extraReady) return null;
   const v = values as Record<string, unknown>;
   const sectionId = `module-${manifest.id}`;
   const startData = hasStartData(manifest);
@@ -195,7 +201,7 @@ function ModuleSettingsBody({ manifest }: { manifest: ModuleManifest }) {
         </div>
       ) : null}
       {blocks.map((b) => {
-        const title = o.blocks[b.group];
+        const title = manifest.settings.blockTitles?.[b.group] ?? o.blocks[b.group];
         const body = (
           <>
             {rows(b.fields)}

@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
+import { useModuleStates } from '@/core/modules/activation';
 import { getPlatform } from '@/core/platform';
 import { useAdvanced } from '@/core/settings/comfort';
 import { useSettings } from '@/core/settings/settings';
@@ -25,6 +26,7 @@ import {
 import { usePlanMarks } from '@/core/entitylinks/PlanMark';
 import { BookmarkCard } from '../components/BookmarkCard';
 import { BookmarkRow, bookmarkMenu } from '../components/BookmarkRow';
+import { LetGoLine, ThinkRow } from '../components/ThinkRow';
 import { ItemEditor, type ItemTarget } from '../components/ItemEditor';
 import {
   filterItems,
@@ -32,9 +34,11 @@ import {
   groupLinks,
   GROUPINGS,
   hostOf,
+  lastLetGo,
   linkOf,
   normalizeUrl,
   tagCounts,
+  thinkGroup,
   type Filter,
   type Grouping,
 } from '../logic';
@@ -69,6 +73,8 @@ function sharedDraft(params: URLSearchParams): {
     shared: params.get('shared') === '1',
   };
 }
+
+const useModuleStatesOn = (id: string): boolean => useModuleStates()?.[id] === true;
 
 export default function BookmarksPage() {
   const items = useLiveQuery(() => itemRepo.active().toArray(), []);
@@ -134,9 +140,69 @@ export default function BookmarksPage() {
       ),
     [items, filter.query],
   );
+  // Bedenkzeit (finance & saving package 2): open things to buy with a Bedenkzeit, as their own group above the others.
+  const thinking = useMemo(() => thinkGroup(shown), [shown]);
+  const kept = useMemo(
+    () => (prefs.letGoLine ? lastLetGo(items ?? [], today()) : undefined),
+    [items, prefs.letGoLine],
+  );
+  const planner = useModuleStatesOn('planner');
+  // After "Doch nicht" focus goes to the next row's title, else to the group head (A11Y §5).
+  const focusAfterLetGo = (id: string) => {
+    const at = thinking.findIndex((i) => i.id === id);
+    const next = thinking[at + 1] ?? thinking[at - 1];
+    setTimeout(() => {
+      const row = next
+        ? document.querySelector<HTMLElement>(`[data-row-key="${next.id}"] [data-row]`)
+        : null;
+      (
+        row ?? document.querySelector<HTMLElement>('[data-testid="bookmarks-think"] button')
+      )?.focus();
+    }, 0);
+  };
+  const thinkGroupEntry = useMemo(
+    () =>
+      thinking.length > 0
+        ? [
+            {
+              id: 'think',
+              label: t.bookmarks.think.group,
+              count: thinking.length,
+              children: (
+                <div data-testid="bookmarks-think">
+                  <ItemList>
+                    {thinking.map((i) => (
+                      <ThinkRow
+                        key={i.id}
+                        item={i}
+                        onEdit={setTarget}
+                        onLetGo={focusAfterLetGo}
+                        menu={bookmarkMenu(i, {
+                          edit: setTarget,
+                          filterTag,
+                          preview: false,
+                          plan: planner,
+                        })}
+                      />
+                    ))}
+                  </ItemList>
+                  {kept ? <LetGoLine item={kept} /> : null}
+                </div>
+              ),
+            },
+          ]
+        : [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [thinking, kept, planner],
+  );
   const groups = useMemo(
     () =>
-      groupItems(shown, grouping, today(), prefs.sort).map((g) => ({
+      groupItems(
+        shown.filter((i) => !thinking.includes(i)),
+        grouping,
+        today(),
+        prefs.sort,
+      ).map((g) => ({
         id: g.id,
         label:
           grouping === 'recent'
@@ -175,7 +241,7 @@ export default function BookmarksPage() {
           ),
       })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [shown, grouping, prefs.view, prefs.sort, marks],
+    [shown, thinking, grouping, prefs.view, prefs.sort, marks],
   );
   const sameTag = (a?: string, b?: string) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
   function filterTag(tag: string) {
@@ -373,8 +439,15 @@ export default function BookmarksPage() {
           ) : null}
         </EmptyState>
       ) : null}
+      {/* The line stands under its group; with no Bedenkzeit left it stands alone – also when nothing is open any more
+          (the last "Doch nicht" leaves an empty list). */}
+      {!linksView && kept && thinking.length === 0 ? <LetGoLine item={kept} /> : null}
       {linksView || shown.length === 0 ? null : (
-        <GroupedList listId={`bookmarks-${grouping}`} groups={groups} label={t.bookmarks.title} />
+        <GroupedList
+          listId={`bookmarks-${grouping}`}
+          groups={[...thinkGroupEntry, ...groups]}
+          label={t.bookmarks.title}
+        />
       )}
 
       <ItemEditor
