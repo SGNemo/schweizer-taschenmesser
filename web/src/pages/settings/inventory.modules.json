@@ -136,6 +136,16 @@
         "type": "boolean",
         "label": "Diagramme über den Limits zeigen",
         "default": true
+      },
+      "proposeOnIncome": {
+        "type": "boolean",
+        "label": "Sparvorschlag, wenn Gehalt da ist",
+        "default": true
+      },
+      "proposeRest": {
+        "type": "boolean",
+        "label": "Rest seit dem letzten Geldeingang anbieten",
+        "default": false
       }
     }
   },

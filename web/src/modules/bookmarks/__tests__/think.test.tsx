@@ -86,7 +86,10 @@ describe('line "Zuletzt nicht gekauft"', () => {
         <LetGoLine item={regen} />
       </MemoryRouter>,
     );
-    const text = ((await screen.findByTestId('think-kept')).textContent ?? '').replace(/\s/g, ' ');
+    const line = await screen.findByTestId('think-kept');
+    // The values switch reads "hidden" until it has loaded: wait for the amount, then look at the whole line.
+    await waitFor(() => expect(line.textContent).toMatch(/89,00/));
+    const text = (line.textContent ?? '').replace(/\s/g, ' ');
     expect(text).toContain('Zuletzt nicht gekauft: Regenjacke');
     expect(text.match(/\d+,\d{2}\s€/g)).toEqual(['89,00 €']);
     expect(text.replace('89,00 €', '')).not.toMatch(/\d/);

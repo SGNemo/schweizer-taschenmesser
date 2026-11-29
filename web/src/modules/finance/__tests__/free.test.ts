@@ -200,6 +200,17 @@ const rows: Row[] = [
     { free: 772.02, today: 40.63, week: 162.52 },
   ],
   [
+    // Package 3 (hand-off 03 "Tests"): the same goal on the savings account sets nothing aside (it is out already).
+    '19c goal on the savings account',
+    e1({
+      reserves: [
+        { goalId: 'rad', accountId: 'save', amountMinor: eur(80), currency: 'EUR' },
+        E1_RESERVES[1]!,
+      ],
+    }),
+    { free: 772.02, today: 40.63, week: 162.52 },
+  ],
+  [
     '20 subscription with repeating twin',
     e1({
       base: [

@@ -25,7 +25,8 @@
   align-items: center;
   gap: 0 var(--space-4);
   margin-top: var(--space-1);
-  color: var(--text-muted);
+  /* on the overview's day tone the date takes the page ink (living scenes, A11Y §1) */
+  color: var(--page-ink-muted, var(--text-muted));
   font-size: var(--text-md);
 }
 .date {
@@ -54,6 +55,58 @@
   justify-content: flex-end;
   gap: var(--space-2);
 }
+/* The panorama "Mein Tag" (living scenes, CONCEPT-HOME §3). Wide: 240 px, card radius, the head's text on its quiet
+   third in the sky's ink, the tools on their own chips at its top right; the box is reserved before the picture paints. */
+.head[data-panorama='wide'] {
+  display: block;
+}
+.panorama {
+  height: 240px;
+  border-radius: var(--radius-lg);
+}
+.onPicture {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  height: 100%;
+  padding: var(--space-5) var(--space-5) 0;
+}
+.onPicture .lead {
+  /* the quiet third: the text box the picture keeps plain (no star under it) */
+  flex: 0 1 33%;
+}
+.panorama[data-ink='light'] .onPicture .lead {
+  color: var(--ink-light);
+}
+.panorama[data-ink='dark'] .onPicture .lead {
+  color: var(--ink-dark);
+}
+.onPicture .meta,
+.onPicture .weather {
+  color: inherit;
+}
+.tools[data-on-picture] > * {
+  /* each tool on its own chip: the surface behind it, no border, no shadow */
+  background: var(--surface-raised);
+  border-radius: var(--radius-md);
+}
+/* Phone: greeting and date above the picture on the page, nothing on it, the tools under it. */
+.head[data-panorama='phone'] {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+/* in a column the lead's row basis (18 rem) would become a height */
+.head[data-panorama='phone'] > * {
+  flex: none;
+}
+.panoramaPhone {
+  height: 168px;
+  border-radius: var(--radius-lg);
+}
+
 /* Phone: the tools stay one row (the "Cockpit" button shows its icon only), and the date is plain text again, so the
    head is three short lines. */
 @media (max-width: 40rem) {

@@ -35,7 +35,14 @@ import { t } from '@/strings';
 import { tComfort } from '@/strings.comfort';
 import { tCockpit } from '@/strings.cockpit';
 import { enterCockpit } from '@/layout/useCockpit';
-import { HOME_VIEWS, useUiStore } from '@/stores/ui';
+import { HOME_VIEWS, usePictures, useUiStore } from '@/stores/ui';
+import { skyToneOf, useSharedSky } from '@/core/scene/sharedSky';
+import type { PictureKind } from '@/ui/scene/gate';
+import { PictureKindContext } from '@/ui/scene/kindContext';
+import { useSceneEnv } from '@/ui/scene/useSceneEnv';
+import { headMark } from './headMark';
+import { pictureKinds } from './pictureKinds';
+import './Pictures.module.css';
 import { SignatureMark } from '@/ui/identity';
 import { ChecklistCard } from '@/layout/setup/ChecklistCard';
 import { WelcomeCard } from '@/layout/setup/WelcomeCard';
@@ -291,6 +298,20 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     onDragCancel: () => t.homeEdit.cancelled,
   };
 
+  // Living scenes (CONCEPT-HOME §2, §4): the day's tone behind the cards, and which card shows a scene, its sign or
+  // neither – in reading order, over the cards on the page (a card being dragged keeps its kind until it is dropped).
+  const pictures = usePictures();
+  const picturesOff = useUiStore((s) => s.picturesOffList);
+  const sceneEnv = useSceneEnv();
+  const sky = useSharedSky();
+  // the home view "Ruhig" never takes the tone, also not while its cards are being edited
+  const skyTone = !calmView && pictures !== 'tidy' && !sceneEnv.calm ? skyToneOf(sky) : undefined;
+  // a few cards and a short loop: computed on each render, like `shown` itself
+  const kinds = pictureKinds(
+    shown.filter((e) => !layout.hidden.includes(e.key)),
+    { view: cockpit ? 'cockpit' : calmView ? 'calm' : 'all', pictures, off: picturesOff },
+  );
+
   const editTools =
     entries.length > 0 && editing ? (
       <>
@@ -305,7 +326,11 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     ) : null;
 
   return (
-    <div className={[styles.frame, calm ? styles.calm : ''].join(' ')} data-view={view}>
+    <div
+      className={[styles.frame, calm ? styles.calm : ''].join(' ')}
+      data-view={view}
+      data-sky-tone={skyTone}
+    >
       {cockpit ? (
         editing ? (
           <div className={styles.cockpitTools} data-testid="cockpit-edit-tools">
@@ -319,6 +344,7 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
       ) : (
         <OverviewHead
           weather={layoutRead && !!states?.weather && !weatherCard}
+          panorama={!calmView && !editing && pictures === 'playful'}
           compactTools={!editing}
           tools={
             entries.length > 0 ? (
@@ -421,6 +447,7 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
                     editing={editing}
                     size={effectiveSize(e, e.key, layout)}
                     hidden={layout.hidden.includes(e.key)}
+                    kind={kinds[e.key] ?? 'none'}
                     pinned={layout.pinned.includes(e.key)}
                     onTogglePinned={() => void updateLayout(togglePinned(layout, e.key), scope)}
                     onToggleHidden={() =>
@@ -569,6 +596,8 @@ interface WidgetProps {
   editing: boolean;
   size: WidgetSize;
   hidden: boolean;
+  /** Scene, sign or neither (`pictureKinds`): `data-picture` on the wrapper, `PictureKindContext` for the widget. */
+  kind: PictureKind;
   pinned: boolean;
   onTogglePinned: () => void;
   onToggleHidden: () => void;
@@ -580,6 +609,7 @@ function SortableWidget({
   editing,
   size,
   hidden,
+  kind,
   pinned,
   onTogglePinned,
   onToggleHidden,
@@ -614,6 +644,8 @@ function SortableWidget({
       data-hue={manifest?.identity.hue}
       data-widget={manifest ? entry.variant : undefined}
       data-area={manifest?.area}
+      data-size={size}
+      data-picture={kind === 'none' ? undefined : kind}
     >
       <Card>
         <div className={[styles.head, !editing && settingsTo ? styles.withGear : ''].join(' ')}>
@@ -642,11 +674,15 @@ function SortableWidget({
           ) : null}
           {/* N05: the head signature as a small line mark, same place in every widget variant – the widget is
               told apart by form, not only by colour or title. Decoration only. */}
-          {manifest && manifest.identity.signature !== 'none' ? (
-            <span className={styles.mark} aria-hidden="true" data-testid="signature-mark">
-              <SignatureMark id={manifest.identity.signature} size={22} />
-            </span>
-          ) : null}
+          {headMark(
+            kind,
+            entry.key,
+            manifest && manifest.identity.signature !== 'none' ? (
+              <span className={styles.mark} aria-hidden="true" data-testid="signature-mark">
+                <SignatureMark id={manifest.identity.signature} size={22} />
+              </span>
+            ) : null,
+          )}
           {!editing && settingsTo ? (
             <span className={styles.gear}>
               <SettingsLink to={settingsTo} label={tComfort.get().gear.module} />
@@ -697,7 +733,9 @@ function SortableWidget({
           <WidgetErrorBoundary id={entry.key}>
             <Suspense fallback={<WidgetFallback />}>
               <WidgetSizeContext.Provider value={size}>
-                <Widget />
+                <PictureKindContext.Provider value={kind}>
+                  <Widget />
+                </PictureKindContext.Provider>
               </WidgetSizeContext.Provider>
             </Suspense>
           </WidgetErrorBoundary>

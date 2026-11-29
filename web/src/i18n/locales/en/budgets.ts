@@ -97,6 +97,61 @@ export const budgets: Strings['budgets'] = {
       },
     },
   },
+  saving: {
+    goal: {
+      lies: (account: string) => `Kept in: ${account}`,
+      liesCounting: (account: string) => `Kept in: ${account} (not counted as left to spend)`,
+      whereAsk: 'Where is the money?',
+      whereHint: 'Until then, Nemo sets nothing aside for it.',
+      whereElsewhere: 'Somewhere else',
+      whereField: 'Where is the money?',
+      progress: (saved: string, target: string) => `${saved} of ${target}`,
+      plan: (rate: string, month: string) => `${rate} a month · reached in ${month}`,
+      planYear: (rate: string, month: string, year: string) =>
+        `${rate} a month · reached in ${month} ${year}`,
+      planThisMonth: (rate: string) => `${rate} a month · reached this month`,
+      noRate: 'no fixed amount',
+      withdraw: 'Take some out',
+      withdrawn: 'Taken out of the pot',
+      reached: (target: string, goal: string) => `Made it. ${target} for ${goal}.`,
+      reachedGroup: 'Reached',
+      empty: 'No savings goal yet. One is enough.',
+      emptyAction: 'Add goal',
+      more: (goal: string) => `${goal}: more actions`,
+    },
+    deposit: {
+      open: 'Put some in',
+      transfer: (from: string, to: string) => `Also record as a transfer (${from} → ${to})`,
+      transferSr: (from: string, to: string) => `Also record as a transfer, from ${from} to ${to}`,
+      save: 'Put in',
+      toast: (amount: string, goal: string) => `${amount} added to ${goal}`,
+    },
+    propose: {
+      ask: (income: string, amount: string, goal: string) =>
+        `${income} is in. Set aside ${amount} for ${goal}?`,
+      attention: (income: string, goal: string) =>
+        `${income} is in. Set something aside for ${goal}?`,
+      askHidden: (income: string, goal: string) =>
+        `${income} is in. Set something aside for ${goal}?`,
+      yes: 'Set aside',
+      other: 'Different amount',
+      no: 'Not this month',
+      done: (amount: string, goal: string) => `${amount} set aside for ${goal}.`,
+    },
+    rest: {
+      ask: (amount: string) => `${amount} left since the last money came in. Put it in a goal?`,
+      to: (goal: string) => `For ${goal}`,
+      leave: 'Leave it',
+    },
+    settings: {
+      propose: (income: string) => `Saving prompt when ${income} is in`,
+      proposeHint: (income: string) =>
+        `At most once a month, when ${income} is in, a suggestion for a goal. "Not this month" is answer enough.`,
+      rest: "Offer what's left since the last money came in",
+      restHint:
+        "When the next money comes in, asks whether what's left should go into a goal. Only on the device that recorded it.",
+    },
+  },
   meta: {
     name: 'Budgets & savings goals',
     description:

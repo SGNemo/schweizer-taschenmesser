@@ -424,6 +424,7 @@ export const finance: Strings['finance'] = {
     thinkReminder: 'Remind me when thinking time is over',
     thinkReminderHint: 'One quiet notification, once. Otherwise the list just waits.',
     inBookmarks: 'In the settings of Saved',
+    inBudgets: 'In the settings of Budgets',
   },
   check: {
     title: 'Can I afford it?',

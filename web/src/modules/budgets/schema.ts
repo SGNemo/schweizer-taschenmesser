@@ -39,8 +39,16 @@ export const goalSchema = z.object({
   monthlyRateMinor: z.number().int().min(1).optional(),
   /** When the saving started (since version 4); with it the goal shows the average put aside so far. */
   startDate: z.string().regex(DATE_RE).optional(),
+  /**
+   * Where the money lies (since version 5): a finance account id, or `'elsewhere'` (outside Nemo). Absent = asks once
+   * on the goal card and reserves nothing. Internal: not for the assistant or the data API.
+   */
+  accountId: z.string().min(1).optional().meta({ internal: true }),
   note: z.string().optional(),
 });
+
+/** `goal.accountId` for money outside Nemo: reserves nothing, no transfer line. */
+export const ELSEWHERE = 'elsewhere';
 
 /** Money put aside (positive) or taken out (negative). The saved amount is the sum of deposits. */
 export const depositSchema = z.object({
