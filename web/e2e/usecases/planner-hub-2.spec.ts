@@ -150,8 +150,26 @@ const TARGET: Record<string, Figures> = {
  * moves `nextStepOnly`), and from then on the usual bound holds again.
  */
 type Price = { figure: string; max: number; until: [string, number | string] };
-// No price holds at the moment (B ended with package 2, C1 with 5a).
-const PRICE: Record<string, Price[]> = {};
+// Planner day room, package 1a (B ended with package 2, C1 with 5a): the planner opens in today's room – the band,
+// „Noch ohne Tag“ and „Frist vorbei“ are the overview's, one control away („Zur Woche“, CONCEPT §1: B, D3, D4 +1);
+// the overview's rows on today and later are links into their day's room, where a row opens (CONCEPT §2) – D1 reaches
+// Wednesday's room from today's with two „Nächster Tag“ for each of its five things (before, the picked Wednesday
+// stayed picked on this device; the pick is `&at=` in the URL now, and the way back through the navigation opens
+// today's room). The prices end when a later package re-measures the named IST (package 3's pass, package 4's way
+// back into the plan from a module).
+const PRICE: Record<string, Price[]> = {
+  'B Finanzen und Mails abarbeiten · desktop-chrome': [
+    { figure: 'taps', max: 18, until: ['taps', 17] },
+  ],
+  'B Finanzen und Mails abarbeiten · pixel-7': [{ figure: 'taps', max: 11, until: ['taps', 10] }],
+  'D1 Steht es im Plan, und wann · desktop-chrome': [
+    { figure: 'taps', max: 25, until: ['taps', 11] },
+  ],
+  'D1 Steht es im Plan, und wann · pixel-7': [{ figure: 'taps', max: 24, until: ['taps', 11] }],
+  'D3 Vor einem Termin · desktop-chrome': [{ figure: 'taps', max: 5, until: ['taps', 4] }],
+  'D3 Vor einem Termin · pixel-7': [{ figure: 'taps', max: 5, until: ['taps', 4] }],
+  'D4 Ein Thema · desktop-chrome': [{ figure: 'taps', max: 23, until: ['taps', 22] }],
+};
 
 const base = { createdAt: 1, updatedAt: 1, deviceId: 'e2e', deletedAt: null, _f: {} };
 
@@ -273,9 +291,52 @@ async function planner(page: Page) {
   await expect(page.getByTestId(`day-${TODAY}`)).toBeVisible();
 }
 
+/**
+ * A reading of the overview from wherever the page is (the script's own, not counted): from a day's room it opens this
+ * week's overview, reads, and returns to the room as it was. The person's handles are never part of it.
+ */
+async function readOverview<T>(page: Page, read: () => Promise<T>): Promise<T> {
+  await expect(
+    page
+      .getByTestId('to-week')
+      .or(page.getByTestId(`week-${TODAY}`))
+      .first(),
+  ).toBeVisible();
+  if (await page.getByTestId(`week-${TODAY}`).isVisible()) return read();
+  // Never leave the page while an action still writes (a move of several things writes them one by one).
+  let last = '';
+  await expect
+    .poll(
+      async () => {
+        const now = JSON.stringify(
+          await Promise.all(
+            ['planner_assignment', 'todos_task', 'lists_item'].map((t) => rows(page, t)),
+          ),
+        );
+        const same = now === last;
+        last = now;
+        return same;
+      },
+      { intervals: [400], timeout: 20_000 },
+    )
+    .toBe(true);
+  const back = page.url();
+  await overview(page);
+  const out = await read();
+  await page.goto(back);
+  await expect(page.locator('main h1')).toBeVisible();
+  await expect(page.getByTestId('to-week')).toBeVisible();
+  return out;
+}
+
 /** This week's overview, for the script's own reading (not counted: the person sees it, nothing is tapped). */
 async function overview(page: Page) {
-  if (!(await page.getByTestId(`week-${TODAY}`).isVisible().catch(() => false))) {
+  if (
+    !(await page
+      .getByTestId(`week-${TODAY}`)
+      .isVisible()
+      .catch(() => false))
+  ) {
     await page.goto(`/planner?week=${TODAY}`);
     await expect(page.locator('main h1')).toBeVisible();
   }
@@ -455,8 +516,15 @@ async function settled(read: () => Promise<number>): Promise<number> {
   return last;
 }
 
-/** Things on a day's sheet, as its week tile names them („… · 11 Dinge“). */
+/** Things on a day's sheet, as its week tile names them („… · 11 Dinge“); read from a room through `readOverview`. */
 async function onDay(page: Page, date: string): Promise<number> {
+  if (
+    !(await page
+      .getByTestId(`week-${date}`)
+      .isVisible()
+      .catch(() => false))
+  )
+    return readOverview(page, () => onDay(page, date));
   const tile = page.getByTestId(`week-${date}`);
   const label = (await tile.getAttribute('aria-label')) ?? (await tile.innerText());
   const m = /· (\d+) Dinge?/.exec(label.replace(/\s+/g, ' '));
@@ -492,11 +560,12 @@ async function late(page: Page): Promise<number> {
 
 /** The planner's thing rows for a flow: today's sheet, „Noch ohne Tag“ and „Frist vorbei“. */
 async function plannerRows(page: Page) {
-  await overview(page);
-  const today = await settled(() => onDay(page, TODAY));
-  const waiting = await settled(() => noDay(page));
-  const overdue = await settled(() => late(page));
-  return { today, noDay: waiting, late: overdue, all: today + waiting + overdue };
+  return readOverview(page, async () => {
+    const today = await settled(() => onDay(page, TODAY));
+    const waiting = await settled(() => noDay(page));
+    const overdue = await settled(() => late(page));
+    return { today, noDay: waiting, late: overdue, all: today + waiting + overdue };
+  });
 }
 
 /** Every row of the planner in reach of the text (not counted: the script reads what the person sees). */
@@ -1198,8 +1267,9 @@ test('C1 Bündel Haushalt', async ({ page, isMobile }, info) => {
       'Haushalt',
     );
   }
-  await expect(page).toHaveURL(/\/planner$/);
-  await expect.poll(() => onDay(page, TODAY)).toBe(0);
+  // „Fertig“ returns to the plan: today's room since package 1a.
+  await expect(page).toHaveURL(new RegExp(`/planner(\\?day=${TODAY})?$`));
+  await expect.poll(() => onDay(page, TODAY), { timeout: 20_000 }).toBe(0);
   await page.clock.setFixedTime(new Date(`${TODAY}T09:00:00`));
   const workTaps = hand.taps - createTaps;
   // The duration the planner proposes for a new thing, and whether one round with „Fokus starten“ (12 minutes,
@@ -1216,7 +1286,7 @@ test('C1 Bündel Haushalt', async ({ page, isMobile }, info) => {
   await expect(page.getByRole('timer')).toBeVisible();
   await page.clock.setFixedTime(new Date(`${TODAY}T09:12:00`));
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
-  await expect(page).toHaveURL(/\/planner$/);
+  await expect(page).toHaveURL(new RegExp(`/planner(\\?day=${TODAY})?$`));
   await expect
     .poll(
       async () =>
@@ -1336,7 +1406,7 @@ test('C2 Besorgung', async ({ page, isMobile }, info) => {
       `Erledigt: ${title}`,
       title,
     );
-  await expect.poll(() => onDay(page, TODAY)).toBe(0);
+  await expect.poll(() => onDay(page, TODAY), { timeout: 20_000 }).toBe(0);
   record(
     info,
     name,
@@ -1382,6 +1452,14 @@ const task = (id: string, title: string, order: number, extra: Record<string, un
 
 /** „Noch ohne Tag“ unfolded by the person (one tap while it is folded); waits for the board first. */
 async function openNoDay(hand: Hand, page: Page) {
+  // From today's room „Noch ohne Tag“ is one control away (package 1a, CONCEPT §1): „Zur Woche“, counted.
+  await expect(
+    page
+      .getByTestId('to-week')
+      .or(page.getByTestId(`week-${TODAY}`))
+      .first(),
+  ).toBeVisible();
+  if (await page.getByTestId('to-week').isVisible()) await toWeek(hand, page);
   await settled(() => noDay(page));
   const head = page.getByRole('button', { name: /^Noch ohne Tag (aus|ein)klappen$/ });
   if (!(await head.count())) return;
@@ -1392,9 +1470,32 @@ async function openNoDay(hand: Hand, page: Page) {
 
 /** The planner on a picked day of the week band (one tap when it is not the shown day). */
 async function showDay(hand: Hand, page: Page, date: string) {
+  // From today's room the band is one control away (package 1a, CONCEPT §1): „Zur Woche“, counted.
+  await expect(
+    page
+      .getByTestId('to-week')
+      .or(page.getByTestId(`week-${TODAY}`))
+      .first(),
+  ).toBeVisible();
+  if (await page.getByTestId('to-week').isVisible()) await toWeek(hand, page);
   const tile = page.getByTestId(`week-${date}`);
   if ((await tile.getAttribute('aria-pressed')) !== 'true') await hand.tap(tile, `Tag ${date}`);
   await expect(page.getByTestId(`day-${date}`)).toBeVisible();
+}
+
+/**
+ * A later day's room from today's room (package 1a): its row opens there (the overview's rows are links into the room).
+ * The shortest way to a day this close is „Nächster Tag“ in the room's head, one handle per day.
+ */
+async function roomDay(hand: Hand, page: Page, date: string) {
+  const room = page.getByTestId(`day-${date}`);
+  for (let i = 0; i < 7 && !(await room.isVisible().catch(() => false)); i++) {
+    await expect(page.getByTestId('room-nav')).toBeVisible();
+    await hand.tap(page.getByRole('button', { name: 'Nächster Tag', exact: true }), 'Nächster Tag');
+    await page.waitForTimeout(200);
+  }
+  await expect(room).toBeVisible();
+  await expect(page.getByTestId('room-nav')).toBeVisible();
 }
 
 /** What the open page (and its dialogs) says about the plan: every „im Plan“ with a little of its context. */
@@ -1487,7 +1588,8 @@ test('D1 Steht es im Plan, und wann', async ({ page, isMobile }, info) => {
   let markVisible = 0;
   let markAgrees = 0;
   for (const thing of D1_THINGS) {
-    await showDay(hand, page, WEDNESDAY);
+    // The row's way into its module opens in its day's room (package 1a): Wednesday is two „Nächster Tag“ away.
+    await roomDay(hand, page, WEDNESDAY);
     const row = page
       .getByTestId(`day-${WEDNESDAY}`)
       .locator('li')
@@ -1862,12 +1964,13 @@ test('D5 Warte auf Antwort', async ({ page, isMobile }, info) => {
   const dialog = page.getByRole('dialog', { name: /^Verschieben: \d+ Dinge?$/ });
   await hand.tap(dialog.getByRole('button', { name: 'Mo 7.', exact: true }), 'Mo 7.');
   await expect(dialog).toHaveCount(0);
-  await expect.poll(() => onDay(page, TODAY)).toBe(before - WAITING.length);
+  await expect.poll(() => onDay(page, TODAY), { timeout: 20_000 }).toBe(before - WAITING.length);
   const after = await settled(() => onDay(page, TODAY));
   // Monday 7 December: are they on today's sheet by themselves?
   await page.clock.setFixedTime(new Date(`${NEXT_MONDAY}T09:00:00`));
+  // The planner opens in that Monday's room (package 1a): only that day, the whole of it.
   await page.goto('/planner');
-  await expect(page.getByTestId(`week-${NEXT_MONDAY}`)).toBeVisible();
+  await expect(page.getByTestId(`day-${NEXT_MONDAY}`)).toBeVisible();
   await unfold(page);
   const back = (
     await Promise.all(

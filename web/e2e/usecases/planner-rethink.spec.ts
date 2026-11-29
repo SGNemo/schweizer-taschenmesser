@@ -234,7 +234,12 @@ class Hand {
   async overview() {
     const toWeek = this.page.getByTestId('to-week');
     // The page decides first: a room (its „Zur Woche“) or the overview (its band).
-    await expect(toWeek.or(this.page.locator('[data-testid^="week-"]').first())).toBeVisible();
+    await expect(
+      toWeek
+        .or(this.page.locator('[data-testid^="week-"]').first())
+        .or(this.page.getByRole('navigation', { name: 'Ansicht' }))
+        .first(),
+    ).toBeVisible();
     if (!(await toWeek.isVisible())) return;
     await this.tap(toWeek);
     await expect(this.page).toHaveURL(/[?&]week=/);
@@ -726,7 +731,14 @@ test('U5 Ding auf einen Tag in drei Wochen', async ({ page }, info) => {
     await page.getByRole('button', { name: 'Weitere Optionen', exact: true }).first().click();
     await page.getByRole('menuitem', { name: '4 Wochen zeigen' }).click();
   }
-  const weekTile = await page.getByTestId(`week-${IN_THREE_WEEKS}`).count();
+  // The grid is a word in the URL since package 1a (`&span=4`): it is drawn a moment after the tap.
+  const weekTile = await page
+    .getByTestId(`week-${IN_THREE_WEEKS}`)
+    .waitFor({ timeout: 5000 })
+    .then(
+      () => 1,
+      () => 0,
+    );
   record(
     info,
     'U5 Ding auf einen Tag in drei Wochen',
