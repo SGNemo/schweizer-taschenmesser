@@ -1,0 +1,14 @@
+[package]
+name = "taschenmesser-bank-folder"
+version = "0.1.0"
+authors = ["SGNemo"]
+description = "The one watched folder for bank exports (finance, package 4b): which folder may be chosen, which files in it are bank files, and reading one of them. Read-only, no network, no Tauri, so it is unit-tested on any machine."
+edition = "2021"
+rust-version = "1.77"
+publish = false
+
+[lib]
+name = "bank_folder"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }

@@ -272,6 +272,7 @@ describe('„Warum?“ beside the day’s capacity', () => {
       { id: 'c', label: 'Teamrunde', min: 60, from: '09:30', to: '10:30', calendar: true },
     ],
     rows: [],
+    routines: [],
   };
   const draw = (day: BoardDay, dayEnd?: string) =>
     render(
@@ -369,6 +370,7 @@ describe('„Nächste Fristen“', () => {
     defaultMin: 240,
     blockers: [],
     rows,
+    routines: [],
   });
 
   it('the next three hard deadlines inside the days, not late, one row per thing, nearest first', () => {

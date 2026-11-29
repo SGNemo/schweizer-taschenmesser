@@ -72,7 +72,10 @@ export function usePlanMarks(
   things: readonly PlanMarkInput[],
 ): Map<string, PlanMarkState> | undefined {
   const sig = things
-    .map((x) => `${x.id}${x.done ? '!' : ''}${x.fallback ? `+${x.fallbackKey ?? ''}` : ''}`)
+    .map(
+      (x) =>
+        `${x.id}${x.done ? '!' : ''}${x.fallback ? `+${x.fallbackKey ?? ''}` : ''}${x.fallbackDay ? `@${x.fallbackDay}${x.fallbackKey ?? ''}` : ''}`,
+    )
     .sort()
     .join(',');
   return useSharedLiveQuery(`planMarks|${module}|${sig}`, () => planMarks(module, things));
@@ -85,6 +88,7 @@ export function PlanMark({
   variant = 'meta',
   fallback,
   fallbackKey,
+  fallbackDay,
   done,
   onGo,
 }: {
@@ -95,15 +99,19 @@ export function PlanMark({
   fallback?: boolean;
   /** The occurrence row the fallback stands for (`<module>:<id>:<date>`). */
   fallbackKey?: string;
+  /** The day the module's own rule puts the thing on (a routine's turn): „Im Plan · Di“ without a row. */
+  fallbackDay?: string;
   done?: boolean;
   onGo?: () => void;
 }) {
   const state = useSharedLiveQuery(
-    `planMark|${module}:${id}|${done ? 1 : 0}${fallback ? `1${fallbackKey ?? ''}` : 0}`,
+    `planMark|${module}:${id}|${done ? 1 : 0}${fallback ? `1${fallbackKey ?? ''}` : 0}|${fallbackDay ?? ''}${fallbackDay ? (fallbackKey ?? '') : ''}`,
     () =>
       planMarkOf(module, {
         id,
-        ...(fallback ? { fallback, ...(fallbackKey ? { fallbackKey } : {}) } : {}),
+        ...(fallback || fallbackDay ? (fallbackKey ? { fallbackKey } : {}) : {}),
+        ...(fallback ? { fallback } : {}),
+        ...(fallbackDay ? { fallbackDay } : {}),
         ...(done ? { done } : {}),
       }),
   );

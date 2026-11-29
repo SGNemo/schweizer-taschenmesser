@@ -25,6 +25,8 @@ import {
   primaryAccountId,
   transactionRepo,
 } from './repo';
+import { startFolderWatch } from './intake/folderWatch';
+import { startSharedIntake } from './intake/shared';
 
 /** Transaction ids derived from invoice ids make bookings idempotent and convergent across devices. */
 export const invoiceTransactionId = (invoiceId: string, paymentId?: string): string =>
@@ -259,7 +261,12 @@ export default function start(): () => void {
     if (await transactionRepo.get(id)) await transactionRepo.remove(id);
   });
   const offTransfer = bus.on('transfer.requested', (p) => bookRequestedTransfer(p));
+  // Package 4b, while the app runs: bank files shared from another app, and the watched folder (desktop, off).
+  const offShared = startSharedIntake();
+  const offFolder = startFolderWatch();
   return () => {
+    offShared();
+    offFolder();
     offTransfer();
     offPaid();
     offUnpaid();

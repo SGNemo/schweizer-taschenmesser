@@ -1,7 +1,11 @@
 //! Android "Share" target. Other apps hand text or a link to the app through `ACTION_SEND`; the
 //! Kotlin side (`ShareIntentPlugin`) keeps the latest share until the web app asks for it with
 //! `take_pending`, which returns it once. Everything else (what to suggest, where to save) is
-//! the web app's job (`web/src/quickCapture`). On other platforms the plugin reports nothing.
+//! the web app's job (`web/src/quickCapture`). Bank files (finance, package 4b) are copied by the
+//! Kotlin side into the app's private `filesDir/intake/` after its checks; `take_pending_file`
+//! hands over the oldest one (path, name, size – no path when it was refused), `read_file` its
+//! bytes and `release_file` deletes it; both refuse any path outside that folder. On other
+//! platforms the plugin reports nothing.
 
 use tauri::{
     plugin::{Builder, TauriPlugin},
@@ -38,7 +42,12 @@ impl<R: Runtime, T: Manager<R>> ShareIntentExt<R> for T {
 
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("share-intent")
-        .invoke_handler(tauri::generate_handler![commands::take_pending])
+        .invoke_handler(tauri::generate_handler![
+            commands::take_pending,
+            commands::take_pending_file,
+            commands::read_file,
+            commands::release_file
+        ])
         .setup(|app, api| {
             #[cfg(target_os = "android")]
             let plugin = mobile::init(app, api)?;

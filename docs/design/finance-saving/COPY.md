@@ -216,7 +216,7 @@ Binding words for [CONCEPT](CONCEPT.md) and [CONCEPT-INTAKE](CONCEPT-INTAKE.md);
 | `finance.import.undone` | Import zurückgenommen. | Import undone. | (new) after undo |
 | `finance.import.attention(n)` | Bank-Export wartet · {n} neue Buchungen | Bank export waiting · {n} new transactions | (new) item in "Jetzt wichtig"; 1: "1 neue Buchung" |
 | `finance.import.waiting` | Bank-Export wartet | Bank export waiting | (new, 4a build) item in "Jetzt wichtig" while the file is not matched yet, or nothing new is ticked |
-| `finance.import.failed` | Das hat nicht geklappt. Probier es noch einmal. | That didn't work. Please try again. | (new, 4a build) in the line when "Übernehmen" or "Rückgängig" failed; nothing half written stays |
+| `finance.import.failed` | Das hat nicht geklappt. Probier es noch einmal. | That didn't work. Please try again. | (new, 4a build) in the line when "Übernehmen" or "Rückgängig" failed; nothing half written stays. (4b build) also the line of a share whose copy failed and of a folder file unreadable three times |
 | `finance.import.joinedMark(date)` | mit Eintrag vom {date} zusammengeführt | merged with your entry from {date} | preview row, can be unticked |
 | `finance.import.isSalary(date)` | Ist das „{income}“ vom {date}? | Is this “{income}” due on {date}? | (changed) preview, amount differs > 10 % |
 | `finance.import.isSalaryYes` · `No` | Ja · Nein, eigene Buchung | Yes · No, a separate booking | (new, changed) answers |
@@ -230,6 +230,8 @@ Binding words for [CONCEPT](CONCEPT.md) and [CONCEPT-INTAKE](CONCEPT-INTAKE.md);
 | `finance.import.folderExisting` | Dateien, die schon im Ordner liegen, liest Nemo nicht von selbst ein. | Nemo won't import files already in the folder on its own. | (changed) (new) hint once a folder is chosen |
 | `finance.import.folderRefused` | Bitte einen eigenen Ordner nur für Bank-Exporte wählen. | Please choose a folder just for bank exports. | (changed) home, Downloads, Desktop, Documents, drive roots, Nemo's own data/config/cache folders, > 200 entries; the chosen path is resolved (links) first |
 | `finance.import.folderOff` | Ordner nicht mehr beobachten | Stop watching the folder | (new) second action of the chosen folder's row |
+| `finance.import.folderNone` | Aus | Off | (4b build) state beside "Ordner wählen" while no folder is chosen, as the mockup |
+| `finance.import.folderGone` | Den Ordner gibt es nicht mehr. | The folder no longer exists. | (4b build) note under the row when the chosen folder is gone (deleted, drive unplugged); the watch stopped |
 | `finance.import.shareAndroid` | Auch aus der Banking-App: Teilen → Nemo. | From your banking app too: Share → Nemo. | (new) hint on the import page, APK only |
 | `finance.import.sharePwa` | In der installierten App: Datei teilen → Nemo. | In the installed app: share the file → Nemo. | (new) hint, only where `share_target` exists |
 

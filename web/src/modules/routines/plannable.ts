@@ -2,7 +2,8 @@
  * Routines as a source of the planner (`contributions.plannable`): what is due until the planner's horizon,
  * offered from its day on. The date is soft (a routine waits, it is never "missed"); ticked off in the plan is
  * "Erledigt" on the page: next day, next name. An edited estimate is kept as the routine's minutes. A routine
- * switched off for the planner („Im Planer zeigen“) is not offered.
+ * switched off for the planner („Im Planer zeigen“) is not offered. Every turn is `recurring` (planner day room 2a): it
+ * stands in the day's routines group.
  */
 import { notDeleted } from '@/core/db/repo';
 import { recordAs } from '@/core/db/recorder';
@@ -13,11 +14,14 @@ import {
   DEFAULT_MINUTES,
   donePatch,
   doneSteps,
+  isDaily,
+  type StoredRoutine,
   stepsOf,
   toggleStepPatch,
   whoseTurn,
 } from './logic';
 import { routineRepo } from './repo';
+import { DAYPARTS } from './schema';
 
 /** `<id>:<due day>` → its parts, split at the last colon. */
 export const split = (key: string): { id: string; due: string } => {
@@ -46,7 +50,37 @@ const source: PlannableSource = {
       .belowOrEqual(ctx.until)
       .filter((r) => notDeleted(r) && r.planner !== false)
       .toArray();
-    return due.map((r): PlannableItem => ({
+    // The planner's routines group keeps this order (CONCEPT §3): by daypart, then the reminder's time, then name.
+    const rank = (r: StoredRoutine) => (r.daypart ? DAYPARTS.indexOf(r.daypart) : DAYPARTS.length);
+    due.sort(
+      (a, b) =>
+        rank(a) - rank(b) ||
+        (a.remindAt ?? '99:99').localeCompare(b.remindAt ?? '99:99') ||
+        a.name.localeCompare(b.name),
+    );
+    // Turns done today (planner day room 2a): listed `done` on today, only for the routines group's count.
+    const doneToday = (
+      await routineRepo.table
+        // Its open turn moved on past today: the key `<id>:<today>` cannot be the open turn's own.
+        .filter(
+          (r) =>
+            notDeleted(r) &&
+            r.planner !== false &&
+            r.lastDoneOn === ctx.today &&
+            r.dueDate > ctx.today,
+        )
+        .toArray()
+    ).map((r): PlannableItem => ({
+      id: `${r.id}:${ctx.today}`,
+      entityId: r.id,
+      kind: 'routine',
+      title: r.name,
+      to: `/routines?open=${encodeURIComponent(r.id)}`,
+      day: ctx.today,
+      done: true,
+      recurring: true,
+    }));
+    const open = due.map((r): PlannableItem => ({
       // One item per turn (`<id>:<due day>`): a pin or "Nicht planen" of this turn never carries over to the next.
       id: `${r.id}:${r.dueDate}`,
       // The row is one turn of the routine: a link from or to it stores the routine.
@@ -70,7 +104,9 @@ const source: PlannableSource = {
           }
         : {}),
       createdAt: r.createdAt,
+      recurring: true,
     }));
+    return [...open, ...doneToday];
   },
   async onDone(key) {
     const { id, due } = split(key);
@@ -79,6 +115,23 @@ const source: PlannableSource = {
     if (r && r.dueDate === due) await routineRepo.update(id, donePatch(r, today()));
   },
   onStepDone: setTurnStep,
+  // „Nicht im Plan zeigen“ / „Im Plan zeigen …“ (planner day room 2a): the routine's own switch, one truth.
+  async onShowInPlan(id, show) {
+    const r = await routineRepo.get(id);
+    if (r && notDeleted(r) && (r.planner !== false) !== show)
+      await routineRepo.update(id, { planner: show });
+  },
+  async planSwitches() {
+    const all = await routineRepo.table.filter(notDeleted).toArray();
+    return all
+      .map((r) => ({
+        entityId: r.id,
+        title: r.name,
+        shown: r.planner !== false,
+        daily: isDaily(r),
+      }))
+      .sort((a, b) => a.title.localeCompare(b.title));
+  },
   async onEstimate(key, minutes) {
     await routineRepo.update(split(key).id, {
       minutes: Math.max(1, Math.min(1440, Math.round(minutes))),

@@ -18,4 +18,16 @@ impl<R: Runtime> ShareIntent<R> {
     pub fn take_pending(&self) -> Result<Option<SharedContent>> {
         Ok(None)
     }
+
+    pub fn take_pending_file(&self) -> Result<PendingFile> {
+        Ok(PendingFile::default())
+    }
+
+    pub fn read_file(&self, _path: String) -> Result<FileData> {
+        Err(crate::Error::Unsupported)
+    }
+
+    pub fn release_file(&self, _path: String) -> Result<()> {
+        Ok(())
+    }
 }

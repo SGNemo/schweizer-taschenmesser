@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { getPlatform } from '@/core/platform';
-import type { ShortcutTarget } from '@/core/platform/types';
+import type { ShareService, ShortcutTarget } from '@/core/platform/types';
+import { offerSharedBankFile } from '@/core/handoff/bankFile';
+import { useModuleStates } from '@/core/modules/activation';
 import { useUiStore } from '@/stores/ui';
 
 /** What a launcher shortcut or the quick-settings tile opens (same as the PWA shortcuts). */
@@ -10,6 +12,53 @@ function openShortcut(target: ShortcutTarget, navigate: (to: string) => unknown)
   if (target === 'capture') ui.setQuickAddOpen(true);
   else if (target === 'search') ui.setPaletteOpen(true);
   else void navigate('/');
+}
+
+/** Where a shared bank file is answered: the finance page's "Buchungen" (finance & saving package 4b). */
+export const BANK_FILE_ROUTE = '/finance?tab=transactions';
+
+/** How often and how long a running copy (a large file from a slow provider) is waited for. */
+const WAIT_MS = 400;
+const WAIT_TRIES = 25;
+
+/**
+ * Takes every bank file the plugin holds, oldest first, and offers it to the finance module (core hand-off): its
+ * name and size go first, the bytes are read only after finance's checks. `true` when at least one came.
+ */
+export async function takeSharedFiles(
+  share: ShareService,
+  wait: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+): Promise<boolean> {
+  if (!share.takePendingFile) return false;
+  let any = false;
+  for (let tries = 0; tries < WAIT_TRIES;) {
+    const next = await share.takePendingFile();
+    if (next === undefined) break;
+    if (next === 'waiting') {
+      tries++;
+      await wait(WAIT_MS);
+      continue;
+    }
+    any = true;
+    const path = next.path;
+    offerSharedBankFile({
+      name: next.name,
+      size: next.size,
+      read: async () => {
+        // No path: refused on the phone before reading; finance's own check refuses it the same way.
+        if (!path || !share.readFile) throw new Error('refused');
+        const bytes = await share.readFile(path);
+        return bytes.buffer.slice(
+          bytes.byteOffset,
+          bytes.byteOffset + bytes.byteLength,
+        ) as ArrayBuffer;
+      },
+      release: () => {
+        if (path) void share.releaseFile?.(path).catch(() => undefined);
+      },
+    });
+  }
+  return any;
 }
 
 /**
@@ -49,4 +98,29 @@ export function useNativeShare(): void {
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [navigate]);
+
+  // A bank file (Teilen / Öffnen mit) opens "Buchungen", where its line waits; no text capture. Only while the finance
+  // module is on: otherwise the file stays with the plugin, whose next start deletes the copy.
+  const financeOn = useModuleStates()?.finance === true;
+  useEffect(() => {
+    const share = getPlatform().share;
+    if (!share.supported || !financeOn) return;
+    let alive = true;
+    const check = () =>
+      void takeSharedFiles(share).then(
+        (came) => {
+          if (alive && came) void navigate(BANK_FILE_ROUTE);
+        },
+        () => undefined,
+      );
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') check();
+    };
+    check();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      alive = false;
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [navigate, financeOn]);
 }

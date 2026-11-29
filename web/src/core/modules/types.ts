@@ -543,10 +543,21 @@ export interface ModuleSettings {
   /**
    * One quiet row a module adds right after one of its fields (`after`, a field key) on its settings page: a button with
    * its own confirm and undo (the planner's „Gemessene Zeiten löschen“ beside its switch, package 8). Never a setting of
-   * its own – those are `fields`.
+   * its own – those are `fields`. Several rows, each after its own field: a list (finance: the link rows after "Geht
+   * das?" and the bank folder after the forecast range, package 4b).
    */
-  extra?: { after: string; component: LazyComponent };
+  extra?: SettingsExtra | readonly SettingsExtra[];
 }
+
+/** One module-owned row on its settings page, right after the field `after`. */
+export interface SettingsExtra {
+  after: string;
+  component: LazyComponent;
+}
+
+/** `ModuleSettings.extra` as a list. */
+export const settingsExtras = (s: Pick<ModuleSettings, 'extra'>): readonly SettingsExtra[] =>
+  s.extra === undefined ? [] : 'after' in s.extra ? [s.extra] : s.extra;
 
 /* ---- Contributions (registry-mediated, so modules never import each other) ---- */
 export interface QuickAddAction {
@@ -777,6 +788,11 @@ export interface PlannableItem {
    * widget or a run's titles. Checked with `core/net/webAddress` where it is handed over, drawn and opened.
    */
   url?: string;
+  /**
+   * A turn of something that repeats (a routine, later a habit; planner day room, package 2a, CONCEPT §3): the planner
+   * shows it in the day's routines group, never as the next step by itself, and offers it to no automatic placing.
+   */
+  recurring?: true;
 }
 
 /** At most this many steps of one thing (CONCEPT-ROWS idea 5); a longer list is dropped by `collectPlannable`. */
@@ -807,7 +823,8 @@ export interface PlanBlock {
 /** The planner's view of a module's open things plus the write-back of the same contract (typed, no module import). */
 export interface PlannableSource {
   /**
-   * Open, plannable things only (no done, no „Irgendwann“, no subtasks). `requested`: the ids of this module the
+   * Open, plannable things only (no done, no „Irgendwann“, no subtasks) – except a `recurring` turn done today, listed
+   * with `done: true` and `day` today so the routines group can say „{m} erledigt“ (planner day room 2a; never planned). `requested`: the ids of this module the
    * person asked into the plan („In den Plan“ on a thing without a date, CONCEPT-SOURCES §3.3); the flag stays the
    * planner's item row. No collector passes it yet: first writer and reader planner hub K2 / S3 (lists).
    */
@@ -863,6 +880,16 @@ export interface PlannableSource {
    * thing, its row and the plan.
    */
   onRemove?(id: string): Promise<(() => Promise<void>) | undefined>;
+  /**
+   * „Nicht im Plan zeigen“ / „Im Plan zeigen …“ (planner day room, package 2a): the module writes its own switch for
+   * the thing behind a turn (`entityId`). Called inside the planner's undoable action only; one truth, the module's.
+   */
+  onShowInPlan?(entityId: string, show: boolean): Promise<void>;
+  /**
+   * The chooser „Im Plan zeigen …“ (package 2a): every thing of the module with its switch, `daily` when it comes round
+   * every day. Read by the planner's own surfaces only – never an export, data-API or AI path.
+   */
+  planSwitches?(): Promise<{ entityId: string; title: string; shown: boolean; daily: boolean }[]>;
 }
 
 /**

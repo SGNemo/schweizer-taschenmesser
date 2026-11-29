@@ -111,6 +111,11 @@ pub(crate) mod desktop {
 
     fn files(app: &AppHandle, models: bool, report: &mut WipeReport) {
         report.step("downloads", crate::downloads::wipe(app));
+        // The watched bank folder (finance): forgotten, so a fresh start reads nothing already there.
+        report.step(
+            "bank-folder",
+            crate::bank_folder::bank_folder_forget(app.clone()),
+        );
         report.step("browser", browser(app));
         match app.state::<crate::optimize::PcCare>().wipe(app) {
             Ok(crate::optimize::JournalWipe::Removed) => {}

@@ -8,7 +8,7 @@ import { StartDataButton } from '@/core/importer/StartDataButton';
 import { useModuleStates } from '@/core/modules/activation';
 import { lazyComponent, preloadComponent } from '@/core/modules/lazy';
 import { availableManifests } from '@/core/modules/available';
-import type { ModuleManifest } from '@/core/modules/types';
+import { settingsExtras, type ModuleManifest } from '@/core/modules/types';
 import { changedKeys, fieldBlocks } from '@/core/settings/moduleBlocks';
 import { settingsPath } from '@/core/settings/registry/paths';
 import { getSettings, useSettings } from '@/core/settings/settings';
@@ -143,11 +143,15 @@ function ModuleSettingsBody({ manifest }: { manifest: ModuleManifest }) {
   const toast = useUiStore((st) => st.toast);
   const wide = useMediaQuery(WIDE_QUERY);
   // The module's own rows (`extra`) load with the page, not after it: a row that pops in later shifts what is below.
-  const extraLoader = manifest.settings.extra?.component;
-  const [extraReady, setExtraReady] = useState(!extraLoader);
+  const extras = settingsExtras(manifest.settings);
+  const [extraReady, setExtraReady] = useState(extras.length === 0);
   useEffect(() => {
-    if (extraLoader) void preloadComponent(extraLoader).then(() => setExtraReady(true));
-  }, [extraLoader]);
+    const list = settingsExtras(manifest.settings);
+    if (list.length > 0)
+      void Promise.all(list.map((x) => preloadComponent(x.component))).then(() =>
+        setExtraReady(true),
+      );
+  }, [manifest.settings]);
   if (!values || !extraReady) return null;
   const v = values as Record<string, unknown>;
   const sectionId = `module-${manifest.id}`;
@@ -163,14 +167,13 @@ function ModuleSettingsBody({ manifest }: { manifest: ModuleManifest }) {
       run: () => void patch(before),
     });
   };
-  // A module's own quiet row right after one of its fields (`ModuleSettings.extra`); `lazyComponent` keeps one per loader.
-  const extra = manifest.settings.extra;
-  const Extra = extra ? lazyComponent(extra.component) : undefined;
-  // A key that names no field (renamed, mistyped) still shows the row: after the last field the page draws.
-  const extraAfter =
-    extra && fields.some((f) => f.key === extra.after)
-      ? extra.after
-      : blocks.at(-1)?.fields.at(-1)?.key;
+  // A module's own quiet rows, each right after one of its fields (`ModuleSettings.extra`); `lazyComponent` keeps one
+  // per loader. A key that names no field (renamed, mistyped) still shows the row: after the last field the page draws.
+  const lastKey = blocks.at(-1)?.fields.at(-1)?.key;
+  const extraRows = extras.map((x) => ({
+    after: fields.some((f) => f.key === x.after) ? x.after : lastKey,
+    Extra: lazyComponent(x.component),
+  }));
   const rows = (list: typeof fields) =>
     list.map((f) => (
       <Fragment key={f.key}>
@@ -181,9 +184,13 @@ function ModuleSettingsBody({ manifest }: { manifest: ModuleManifest }) {
           defaultValue={defaults[f.key]}
           onChange={(value) => void patch({ [f.key]: value })}
         />
-        {Extra && f.key === extraAfter ? (
-          <Suspense fallback={null}>{createElement(Extra)}</Suspense>
-        ) : null}
+        {extraRows
+          .filter((x) => x.after === f.key)
+          .map(({ Extra }, n) => (
+            <Suspense key={n} fallback={null}>
+              {createElement(Extra)}
+            </Suspense>
+          ))}
       </Fragment>
     ));
   return (

@@ -5779,6 +5779,7 @@ dependencies = [
  "rfd",
  "serde",
  "serde_json",
+ "taschenmesser-bank-folder",
  "taschenmesser-browser-filter",
  "taschenmesser-disk-scan",
  "taschenmesser-downloader",
@@ -5814,6 +5815,13 @@ dependencies = [
  "windows 0.61.3",
  "windows 0.62.2",
  "zeroize",
+]
+
+[[package]]
+name = "taschenmesser-bank-folder"
+version = "0.1.0"
+dependencies = [
+ "serde",
 ]
 
 [[package]]
@@ -6294,6 +6302,7 @@ name = "tauri-plugin-share-intent"
 version = "0.1.0"
 dependencies = [
  "serde",
+ "serde_json",
  "tauri",
  "tauri-plugin",
  "thiserror 2.0.21",

@@ -63,7 +63,8 @@
   width: 32px;
   height: 32px;
   flex: none;
-  color: var(--hue, currentColor);
+  /* the module hue of the card ([data-hue]); grey in "Ruhig" through the tokens */
+  color: var(--module-color, currentColor);
 }
 .tile {
   position: relative;

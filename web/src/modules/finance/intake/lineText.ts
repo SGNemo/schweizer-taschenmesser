@@ -38,7 +38,9 @@ export function announcement(file: HeldFile): string {
   return '';
 }
 
-export function refusalText(reason: 'unknown' | 'tooLarge' | 'tooMany' | 'twice'): string {
+export function refusalText(
+  reason: 'unknown' | 'tooLarge' | 'tooMany' | 'twice' | 'failed',
+): string {
   const i = t.finance.import;
   return reason === 'unknown'
     ? i.unknown
@@ -46,7 +48,9 @@ export function refusalText(reason: 'unknown' | 'tooLarge' | 'tooMany' | 'twice'
       ? i.tooBig
       : reason === 'tooMany'
         ? i.tooManyRows
-        : i.twice;
+        : reason === 'twice'
+          ? i.twice
+          : i.failed;
 }
 
 /** New and joined rows that are ticked right now (the line follows what "Ansehen" changed). */

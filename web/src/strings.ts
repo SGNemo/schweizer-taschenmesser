@@ -105,6 +105,7 @@ export const de = {
         'Daten des eingebauten Browsers',
         'Fehlerprotokoll',
         'Anmeldung der Browser-Erweiterung',
+        'Welcher Ordner für Bank-Exporte beobachtet wird (der Ordner und seine Dateien bleiben)',
       ],
       pcCare:
         'Was „Dieser PC“ noch rückgängig machen kann, bleibt gespeichert. Willst du etwas zurücknehmen, tu es vorher unter Dieser PC → Verlauf.',
@@ -3800,6 +3801,21 @@ export const de = {
       fieldPayee: 'Empfänger',
       /** Screen readers: the line's region names the file it stands for. */
       lineLabel: (file: string) => `Import: ${file}`,
+      /* Package 4b: the ways in (COPY §7). */
+      shared: 'geteilt',
+      folder: 'Ordner für Bank-Exporte',
+      folderHint:
+        'Neue Dateien darin erscheinen als Import-Zeile. Nemo liest nur und nur, solange die App läuft.',
+      folderChoose: 'Ordner wählen',
+      folderExisting: 'Dateien, die schon im Ordner liegen, liest Nemo nicht von selbst ein.',
+      folderRefused: 'Bitte einen eigenen Ordner nur für Bank-Exporte wählen.',
+      folderOff: 'Ordner nicht mehr beobachten',
+      /** (4b build) State beside "Ordner wählen" while no folder is chosen (mockup p3-import-states §9). */
+      folderNone: 'Aus',
+      /** (4b build) The chosen folder is gone (deleted, drive unplugged): the watch stopped. */
+      folderGone: 'Den Ordner gibt es nicht mehr.',
+      shareAndroid: 'Auch aus der Banking-App: Teilen → Nemo.',
+      sharePwa: 'In der installierten App: Datei teilen → Nemo.',
     },
     /* Finance & saving package 1 (docs/design/finance-saving/COPY.md §1–§3, §9, §10). `income` is the main income's
        name from `incomeName.ts` (only article-free sentences carry it). */
@@ -10125,6 +10141,33 @@ export const de = {
       rowHint: '. Öffnet den Tag.',
       saidDay: (day: string) => `Tag: ${day}`,
       saidWeek: (day: string) => `Woche vom ${day}`,
+    },
+    // Planner day room 2a: the routines group (COPY G1–G12).
+    routines: {
+      title: 'Routinen',
+      state: (open: number, done: number) => `${open} offen · ${done} erledigt`,
+      stateName: (open: number, done: number) => `Routinen, ${open} offen, ${done} erledigt`,
+      stateNameAllDone: 'Routinen, alle erledigt',
+      allDone: 'Alle erledigt',
+      nextPlace: (open: number) => `Routinen · ${open} offen`,
+      count: (n: number) => (n === 1 ? '1 Routine' : `${n} Routinen`),
+      asNext: 'Als Nächstes',
+      asNextDone: (title: string, day?: string) =>
+        day ? `„${title}“ steht am ${day} als Nächstes.` : `„${title}“ steht heute als Nächstes.`,
+      hide: 'Nicht im Plan zeigen',
+      hidden: (name: string) => `„${name}“ steht nicht mehr im Plan.`,
+      choose: 'Im Plan zeigen …',
+      chooser: 'Im Plan zeigen',
+      shown: (name: string) => `„${name}“ steht im Plan.`,
+      offer: (n: number) =>
+        n === 1
+          ? '1 tägliche Routine steht nicht im Plan'
+          : `${n} tägliche Routinen stehen nicht im Plan`,
+      offerShow: 'Zeigen',
+      offerShown: (n: number) =>
+        n === 1 ? '1 Routine steht im Plan.' : `${n} Routinen stehen im Plan.`,
+      offerClose: 'Hinweis schließen',
+      menu: (title: string) => `Aktionen für ${title}`,
     },
     src: {
       task: 'ToDo',

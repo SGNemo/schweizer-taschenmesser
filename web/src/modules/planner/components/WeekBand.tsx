@@ -144,6 +144,9 @@ export function WeekBand({
                     so the tile is not read twice). */}
                   <span className="sr-only">
                     {tileName(d, today ? d.date === addDaysStr(today, 1) : i === 1, today)}
+                    {!passed && d.routines?.length
+                      ? `, ${t.planner.routines.count(d.routines.length)}`
+                      : ''}
                   </span>
                   {/* Direction A: the day and one fact – the free time, „+ 2 h 10 mehr“, „frei“, „offen“ for a passed day. */}
                   <span className={styles.face} aria-hidden="true">
@@ -153,6 +156,12 @@ export function WeekBand({
                     <span className={styles.state}>
                       {passed ? passedWord : capacityShort(shown)}
                     </span>
+                    {/* G11 (package 2a, LOOK §2): the day's open routines, the count only – no rows here. */}
+                    {!passed && d.routines?.length ? (
+                      <span className={styles.routines}>
+                        {t.planner.routines.count(d.routines.length)}
+                      </span>
+                    ) : null}
                   </span>
                 </button>
                 {/* The button's name says the load in words; the bar is its picture (none for a passed day). */}
