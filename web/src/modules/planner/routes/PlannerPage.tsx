@@ -68,19 +68,14 @@ import {
 import { beginPlanFocus, planFocusPath, splitUnit } from '../focus';
 import { useFocusSession } from '@/core/focus/state';
 import { RoundStage } from '../components/RoundStage';
+import { isDayBound } from '../days';
 import { RoutinesChooser } from '../components/RoutinesChooser';
 import { RoutinesGroup } from '../components/RoutinesGroup';
 import { StepStage } from '../components/StepStage';
 import { useLater } from '../useLater';
 import { readKeepSentence } from '../keepSentence';
 import type { PlannableEntry } from '@/core/modules/contributions';
-import {
-  isDayBound,
-  type BoardBlocker,
-  type BoardDay,
-  type BoardRow,
-  type OpenRow,
-} from '../board';
+import { type BoardBlocker, type BoardDay, type BoardRow, type OpenRow } from '../board';
 import { Capture } from '../components/Capture';
 import { CaptureDialog } from '../components/CaptureDialog';
 import { useAbilities, useRowMenu } from '../components/rowMenu';

@@ -47,6 +47,8 @@ export function planLines(board: Board): PlanLine[] {
     for (const row of [...day.rows, ...(day.routines ?? [])])
       if (!isDayBound(row.entry)) add(row, day.date);
   for (const w of board.waiting) {
+    // Never a habit (2b), wherever it lands – the predicate, not the board's span, keeps its name out.
+    if (isDayBound(w.entry)) continue;
     add(w);
     if (w.reason === 'excluded') out.get(w.itemKey)!.excluded = true;
   }

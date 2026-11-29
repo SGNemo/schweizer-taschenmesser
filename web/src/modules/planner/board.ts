@@ -17,8 +17,6 @@ import { addDaysStr as addDaysIso, isoWeekday, toEpoch } from '@/core/time/dates
 
 export type BoardBlocker = DayBlocker;
 
-export { isDayBound } from './days';
-
 export interface BoardRow {
   unitId: string;
   itemKey: string;

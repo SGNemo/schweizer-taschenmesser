@@ -227,7 +227,8 @@ export function goalTurns(
 
 /**
  * The next open turn of a goal in the plan (the mark „Im Plan · Di“, L5): the first turn `goalTurns` lists from `day` on
- * that is not done – none when the goal is off, archived, done for the week or resting.
+ * that is not done – none when the goal is off, archived, done for the week or resting, and none after today's tick of
+ * a weekly goal until tomorrow (its turn stands on today only).
  */
 export function nextTurn(
   g: TurnGoal,
