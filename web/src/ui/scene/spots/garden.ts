@@ -33,7 +33,9 @@ export type GardenVars = {
 /** The mockup's `SPOTS.garden`: bed baseline, first and last x, the back row's offset and scale, the most plants. */
 export const GARDEN = {
   span: [1470, 1596] as const,
-  minH: 46,
+  // the mockup's 46 cut the lantern off a 112 px strip (its cap starts at y 263, the foot is 320); 60 keeps it in view
+  // (maintainer, 2026-11-29) – a strip widens to the left instead
+  minH: 60,
   bedY: 313,
   x0: 1486,
   x1: 1580,
