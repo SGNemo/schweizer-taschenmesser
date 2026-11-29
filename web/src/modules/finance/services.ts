@@ -238,6 +238,8 @@ export async function bookRequestedTransfer(
 export default function start(): () => void {
   void bookDueRepeats().then(() => bookDueSubscriptionCharges());
   const offPaid = bus.on('invoice.paid', async (p) => {
+    // An imported booking already pays it (finance's own import asked invoices to mark it paid): nothing more to book.
+    if (p.bookedBy) return;
     // Only while Finances is on (this service runs only then) and the user keeps the invoice
     // setting on; an existing booking of this invoice is left to `bookInvoiceExpense` (idempotent).
     if (!(await paidInvoiceBookingOn())) return;

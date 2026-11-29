@@ -455,3 +455,40 @@
   display: block;
   line-height: 0;
 }
+
+/* Buchungen tab: the search and the quiet "Datei einlesen" beside it (package 4a); the button wraps under it when narrow. */
+.searchRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-3);
+}
+
+.searchRow > :first-child {
+  flex: 1 1 10rem;
+}
+
+/* The drop on the finance page (desktop): an outline only while a file is dragged over it. */
+.dropLayer {
+  position: fixed;
+  inset: var(--space-2);
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: var(--space-6);
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  pointer-events: none;
+}
+
+.dropZone {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  font-weight: var(--weight-medium);
+}

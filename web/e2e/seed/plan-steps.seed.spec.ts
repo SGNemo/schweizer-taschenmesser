@@ -132,7 +132,8 @@ for (const [name, viewport, mobile] of [
       await page.getByRole('button', { name: 'Fertig · weiter' }).click();
       await expect(page.getByRole('heading', { level: 1, name: STEPS[2] })).toBeVisible();
       await page.getByRole('button', { name: 'Fertig', exact: true }).click();
-      await expect(page).toHaveURL(/\/planner$/);
+      // Back to the planner: bare `/planner` lands in today's room (planner day room, package 1a).
+      await expect(page).toHaveURL(new RegExp(`/planner(\\?day=${TODAY})?$`));
       await expect.poll(() => ticked(page)).toEqual({ done: true, steps: [true, true, true] });
     });
   });

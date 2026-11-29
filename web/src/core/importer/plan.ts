@@ -34,9 +34,14 @@ export async function buildPreview(
   const rows = candidates.map((candidate, index) => {
     const key = `${candidate.collection}\u0000${candidate.dedupeKey}`;
     // A change without any difference counts as "already there"; changes are never pre-ticked.
-    const duplicate = candidate.update
-      ? Object.keys(candidate.update.after).length === 0 || seen.has(key)
-      : (existing.get(candidate.collection)?.has(candidate.dedupeKey) ?? false) || seen.has(key);
+    const duplicate =
+      candidate.known === true ||
+      (candidate.update
+        ? Object.keys(candidate.update.after).length === 0 || seen.has(key)
+        : candidate.restore
+          ? seen.has(key)
+          : (existing.get(candidate.collection)?.has(candidate.dedupeKey) ?? false) ||
+            seen.has(key));
     seen.add(key);
     const schema = manifest.dataSchema.collections[candidate.collection]?.schema;
     const parsed = schema?.safeParse(candidate.data);
@@ -47,7 +52,11 @@ export async function buildPreview(
       candidate,
       duplicate,
       invalid,
-      selected: !duplicate && !invalid && !candidate.update,
+      // `preselected` (finance's joins and questions) overrides the rule, never for an invalid or known row.
+      selected:
+        !invalid &&
+        !candidate.known &&
+        (candidate.preselected ?? (!duplicate && !candidate.update)),
     };
   });
   // A row whose partner (`dependsOn`) is out starts unticked too: on its own it would point at nothing.

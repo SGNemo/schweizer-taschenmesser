@@ -1,6 +1,7 @@
 import {
   Fragment,
   type ReactNode,
+  type Ref,
   type TouchEvent,
   useContext,
   useId,
@@ -107,6 +108,100 @@ export function BlockRow({
   );
 }
 
+/**
+ * The day's head (sheet and room): its name, and its capacity as the one control – „Warum?“ (R2, P80): one line and
+ * „Zeit ändern“; a day off opens the day's settings. `titleRef` / `titleFocusable`: the room moves focus to it on a mode
+ * change (A11Y „Structure“).
+ */
+export function DayHead({
+  day,
+  tomorrow,
+  titleId,
+  onEditDay,
+  dayEnd,
+  headEnd,
+  titleRef,
+  nav,
+}: {
+  day: BoardDay;
+  tomorrow: boolean;
+  titleId: string;
+  onEditDay: () => void;
+  dayEnd?: string;
+  headEnd?: ReactNode;
+  titleRef?: Ref<HTMLHeadingElement>;
+  /** The room's own controls (previous / next day, „Zur Woche“), after the capacity line. */
+  nav?: ReactNode;
+}) {
+  const id = titleId;
+  // „Warum?“: the one line that says what the day's time goes to; closed until asked.
+  const [whyOpen, setWhyOpen] = useState(false);
+  const editName = t.planner.board.editDay(formatDay(day.date, 'EEEE'));
+  return (
+    <div className={styles.sheetHead}>
+      <h2
+        id={`${id}-title`}
+        className={styles.sheetTitle}
+        ref={titleRef}
+        tabIndex={titleRef ? -1 : undefined}
+      >
+        {dayTitle(day, tomorrow)}
+      </h2>
+      {headEnd ? <span className={styles.headEnd}>{headEnd}</span> : null}
+      <span className={styles.capacityLine}>
+        {day.off ? (
+          // A day off has no question to answer: its capacity opens the day's settings.
+          <button
+            type="button"
+            className={styles.capacityButton}
+            aria-label={`${capacityLabel(day)} – ${editName}`}
+            onClick={onEditDay}
+          >
+            {capacityLabel(day)}
+          </button>
+        ) : (
+          // „Warum?“ (R2, P80): the capacity itself is the one control – no second link beside it.
+          <button
+            type="button"
+            className={styles.capacityButton}
+            data-testid="planner-why"
+            aria-label={t.planner.board.whyName(capacityLabel(day))}
+            aria-expanded={whyOpen}
+            aria-controls={`${id}-why`}
+            onClick={() => setWhyOpen((open) => !open)}
+          >
+            {capacityLabel(day)}
+          </button>
+        )}
+      </span>
+      {/* Direction A: no bar on the sheet – the band's tile carries the day's load as a bar. */}
+      {!day.off ? (
+        <p
+          id={`${id}-why`}
+          className={styles.whyLine}
+          hidden={!whyOpen}
+          data-testid="planner-why-line"
+        >
+          {whyOpen ? (
+            <>
+              <span>{capacityWhy(day, dayEnd)}</span>{' '}
+              <button
+                type="button"
+                className={styles.textLink}
+                aria-label={editName}
+                onClick={onEditDay}
+              >
+                {t.planner.board.editTime}
+              </button>
+            </>
+          ) : null}
+        </p>
+      ) : null}
+      {nav}
+    </div>
+  );
+}
+
 /** The sheet while the board is read: the same card, three quiet rows. */
 export function DayPageLoading() {
   return (
@@ -141,6 +236,8 @@ export function DayPage({
   hints,
   top,
   foot,
+  nav,
+  titleRef,
 }: {
   day: BoardDay;
   /** The day after today: its title says „Morgen“. */
@@ -173,11 +270,13 @@ export function DayPage({
   top?: ReactNode;
   /** Inside the card, under the day's rows (direction A: „Noch ohne Tag“ and its things). */
   foot?: ReactNode;
+  /** In the day's head, after its capacity (the overview: „Tag öffnen“, package 1a). */
+  nav?: ReactNode;
+  /** The day's title takes the focus on a mode change (A11Y „Structure“). */
+  titleRef?: Ref<HTMLHeadingElement>;
 }) {
   const id = useId();
   const [all, setAll] = useState(false);
-  // „Warum?“: the one line that says what the day's time goes to; closed until asked.
-  const [whyOpen, setWhyOpen] = useState(false);
   const thenRef = useRef<HTMLDivElement>(null);
   const start = useRef<{ x: number; y: number } | undefined>(undefined);
   // Fixed blocks (S4, a training at 18:00) lie with the day's blocks, in time order; „Zuerst“ / „Danach“ hold the rest.
@@ -244,7 +343,6 @@ export function DayPage({
   const hasRows = things.length > 0;
   // The day's steps („Rest verteilen“, „Tage einteilen“) count the things beside a blocker too.
   const anyThing = hasRows || beside.size > 0;
-  const editName = t.planner.board.editDay(formatDay(day.date, 'EEEE'));
 
   const onTouchStart = (e: TouchEvent) => {
     const touch = e.touches[0];
@@ -280,61 +378,16 @@ export function DayPage({
         data-today={day.isToday}
         data-off={day.off}
       >
-        <div className={styles.sheetHead}>
-          <h2 id={`${id}-title`} className={styles.sheetTitle}>
-            {dayTitle(day, tomorrow)}
-          </h2>
-          {headEnd ? <span className={styles.headEnd}>{headEnd}</span> : null}
-          <span className={styles.capacityLine}>
-            {day.off ? (
-              // A day off has no question to answer: its capacity opens the day's settings.
-              <button
-                type="button"
-                className={styles.capacityButton}
-                aria-label={`${capacityLabel(day)} – ${editName}`}
-                onClick={onEditDay}
-              >
-                {capacityLabel(day)}
-              </button>
-            ) : (
-              // „Warum?“ (R2, P80): the capacity itself is the one control – no second link beside it.
-              <button
-                type="button"
-                className={styles.capacityButton}
-                data-testid="planner-why"
-                aria-label={t.planner.board.whyName(capacityLabel(day))}
-                aria-expanded={whyOpen}
-                aria-controls={`${id}-why`}
-                onClick={() => setWhyOpen((open) => !open)}
-              >
-                {capacityLabel(day)}
-              </button>
-            )}
-          </span>
-          {/* Direction A: no bar on the sheet – the band's tile carries the day's load as a bar. */}
-          {!day.off ? (
-            <p
-              id={`${id}-why`}
-              className={styles.whyLine}
-              hidden={!whyOpen}
-              data-testid="planner-why-line"
-            >
-              {whyOpen ? (
-                <>
-                  <span>{capacityWhy(day, dayEnd)}</span>{' '}
-                  <button
-                    type="button"
-                    className={styles.textLink}
-                    aria-label={editName}
-                    onClick={onEditDay}
-                  >
-                    {t.planner.board.editTime}
-                  </button>
-                </>
-              ) : null}
-            </p>
-          ) : null}
-        </div>
+        <DayHead
+          day={day}
+          tomorrow={tomorrow}
+          titleId={id}
+          onEditDay={onEditDay}
+          {...(dayEnd ? { dayEnd } : {})}
+          {...(headEnd ? { headEnd } : {})}
+          {...(nav ? { nav } : {})}
+          {...(titleRef ? { titleRef } : {})}
+        />
 
         {/* A day may hold more than its time and says so in one calm line: a fact, no symbol, no tone (CONCEPT §2). */}
         {state === 'over' ? (

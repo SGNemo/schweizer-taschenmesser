@@ -42,8 +42,8 @@ import { dismissNotices } from '../helpers';
  * `test-results/usecase-wiedereinstieg/`.
  *
  * Screenshots for the design critique (not part of the measure): `USECASE_SHOTS=<dir>` writes the planner on its first
- * open with this seed – `day` (the page as it opens: week band and today's sheet), `week` (the same page, full length),
- * `weeks` („4 Wochen“) – and the focus screen, at 1920×1080 and 412×915 in light; day and focus in dark too. Without
+ * open with this seed – `day` (the page as it opens: today's room; `day-full` at full length), `week` (the overview,
+ * full length), `weeks` („4 Wochen“) – and the focus screen, at 1920×1080 and 412×915 in light; day and focus in dark too. Without
  * the variable the test is skipped and nothing is written.
  *
  *   E2E_SEED=0 npx playwright test e2e/usecases/wiedereinstieg.spec.ts --project=desktop-chrome --trace off
@@ -55,7 +55,12 @@ const TODAY = '2026-12-07'; // Monday
 
 type Figures = Record<string, number | string>;
 
-/** The measured state, 2026-11-28 on `develop` (design/planner-day-room); `rowsDomToday…` added the same day. */
+/**
+ * The measured state, 2026-11-28 on `develop` (design/planner-day-room); `rowsDomToday…` added the same day. Package 1a
+ * (feat/plan-day-room, the planner opens in today's room) re-measured: `rowsDom1920` 33 → 6, `rowsDom412` 32 → 6,
+ * `routinesVisible412` 1 → 4; `taps` 38, `screens` 10, `tapsToFirstDone` 3, `rowsViewport412` 6, `rowsDomToday412` 6
+ * stand under their `PRICE` (their `IST` stays the old figure, so the price ends when a later package beats it).
+ */
 // prettier-ignore
 const IST: Figures = {
   taps: 36,
@@ -63,14 +68,14 @@ const IST: Figures = {
   perThingMedian: 0,
   moduleSwitches: 0,
   rowsViewport1920: 6,
-  rowsDom1920: 33,
+  rowsDom1920: 6,
   rowsDomToday1920: 6,
   rowsViewport412: 3,
-  rowsDom412: 32,
+  rowsDom412: 6,
   rowsDomToday412: 5,
   tapsToFirstDone: 2,
   routinesVisible1920: 4,
-  routinesVisible412: 1,
+  routinesVisible412: 4,
   screens: 8,
   todayThings: 5,
   noDayLeft: 0,
@@ -102,8 +107,10 @@ const TARGET: Record<string, number | string | null> = {
   rowsDomToday1920: null,
   // Layout: set by the design chat.
   rowsViewport412: null,
-  // §1/§3: the day room holds only its day (rowsDomToday412 as measured).
-  rowsDom412: 5,
+  // §1/§3: the day room holds only its day – today's own rows. The design round counted 5: one of today's six rows lay
+  // behind the phone's folded „Danach“, a fold hand-off 01a removes (the room is the same on every width). Package 1a
+  // set it to today's own rows as the room draws them (rowsDom412 = rowsDomToday412 = 6).
+  rowsDom412: 6,
   // A reference figure of today itself; not set by the design round.
   rowsDomToday412: null,
   // §4: open the pass 1, „Alle offenen zeigen“ 1, seven ticks 7, „abhaken“ 1 – the first write is the confirm. A named
@@ -136,6 +143,35 @@ const PRICE: Price[] = [
     max: 10,
     until: ['tapsToFirstDone', 2],
     why: 'ticking is bulk: nothing is done before the confirm at handle 10 (today the first thing is done at 2, the seventh at 14)',
+  },
+  // Package 1a (CONCEPT §1, §2): the planner opens in today's room; „Frist vorbei“, „Noch ohne Tag“ and „Noch offen“
+  // are the overview's, one control away („Zur Woche“, +1 handle, +1 view), and a tick seen in the week costs the tap
+  // that opens the day (+1 handle, +1 view). Package 3's pass replaces this path (TARGET taps 16, screens 4).
+  {
+    figure: 'taps',
+    max: 38,
+    until: ['taps', 36],
+    why: '„Zur Woche“ from today’s room (CONCEPT §1) and „open the day“ before the tick on Tuesday (CONCEPT §2)',
+  },
+  {
+    figure: 'screens',
+    max: 10,
+    until: ['screens', 8],
+    why: 'the overview after the room, and Tuesday’s room before its tick (CONCEPT §1, §2)',
+  },
+  // The room draws every row of today on every width (hand-off 01a: `FIRST_ROWS` and the phone's folded „Danach“ go):
+  // all six of today's rows are in the DOM and in sight on the phone, the four routines among them.
+  {
+    figure: 'rowsViewport412',
+    max: 6,
+    until: ['rowsViewport412', 3],
+    why: 'the room has no phone fold: today’s six rows (routinesVisible412 1 → 4) instead of three',
+  },
+  {
+    figure: 'rowsDomToday412',
+    max: 6,
+    until: ['rowsDomToday412', 5],
+    why: 'the room has no phone fold: all six of today’s rows are drawn',
   },
 ];
 
@@ -403,15 +439,28 @@ async function prepare(page: Page, size: { width: number; height: number }) {
   await put(page, scene());
 }
 
+/** The planner as it opens (planner day room, package 1a: today's room). */
 async function planner(page: Page) {
   await page.goto('/planner');
   await expect(page.locator('main h1')).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`[?&]day=${TODAY}`));
   await expect(page.getByTestId(`day-${TODAY}`)).toBeVisible();
-  // The board is read in steps: the sheet is complete once the routines and the waiting group are drawn.
+  // The board is read in steps: the room is complete once the routines and the appointments are drawn.
   await expect(page.getByText(ROUTINES[0]!.name, { exact: true }).first()).toBeAttached();
-  await expect(
-    page.getByRole('button', { name: /^Noch ohne Tag (aus|ein)klappen$/ }),
-  ).toBeVisible();
+  await expect(page.getByTestId(`day-${TODAY}`).locator('[data-row]')).toHaveCount(
+    ROUTINES.length + 2,
+  );
+}
+
+/** The overview of this week, as „Zur Woche“ of today's room opens it (complete once „Noch ohne Tag“ is drawn). */
+async function overviewReady(page: Page, waiting = true) {
+  await expect(page).toHaveURL(/[?&]week=/);
+  await expect(page.getByTestId(`day-${TODAY}`)).toBeVisible();
+  await expect(page.getByTestId(`week-${TODAY}`)).toBeVisible();
+  if (waiting)
+    await expect(
+      page.getByRole('button', { name: /^Noch ohne Tag (aus|ein)klappen$/ }),
+    ).toBeVisible();
 }
 
 class Hand {
@@ -629,6 +678,11 @@ test.describe('Wiedereinstieg – zehn Tage nicht geöffnet', () => {
 
     const hand = new Hand(page);
     hand.start();
+    // 0 The planner opens in today's room (package 1a); „Frist vorbei“, „Noch ohne Tag“ and „Noch offen“ are the
+    // overview's – one control away (CONCEPT §1, a named PRICE).
+    await hand.tap(page.getByTestId('to-week'), 'Zur Woche');
+    hand.view('Woche');
+    await overviewReady(page);
     const late = page.getByTestId('planner-late');
     // 1 The two invoices paid during the break: the late row opens, „Bezahlt“ (today, the whole sum).
     for (const payee of PAID_OUTSIDE) {
@@ -746,9 +800,19 @@ test.describe('Wiedereinstieg – zehn Tage nicht geöffnet', () => {
       );
       await expect(dialog).toHaveCount(0);
     }
-    // 7 The ToDo done outside that lies on Tuesday: its tile, its tick.
+    // 7 The ToDo done outside that lies on Tuesday: its tile, its row (a link into Tuesday's room – the overview has
+    // no tick, CONCEPT §2's named price), its tick.
     const tuesday = addDays(TODAY, 1);
     await hand.tap(page.getByTestId(`week-${tuesday}`), `Tag ${chipLabel(tuesday)}`);
+    await hand.tap(
+      page
+        .getByTestId(`day-${tuesday}`)
+        .getByRole('link', { name: new RegExp(`^${DONE_AHEAD}.*Öffnet den Tag\\.$`) }),
+      `Tag öffnen: ${DONE_AHEAD}`,
+      DONE_AHEAD,
+    );
+    hand.view(`Tag ${chipLabel(tuesday)}`);
+    await expect(page).toHaveURL(new RegExp(`[?&]day=${tuesday}`));
     await hand.tap(
       page
         .getByTestId(`day-${tuesday}`)
@@ -763,9 +827,9 @@ test.describe('Wiedereinstieg – zehn Tage nicht geöffnet', () => {
       )
       .toBe(true);
 
-    // The state reached (the page as it opens again; the sheet stays on the picked Tuesday).
-    await page.goto('/planner');
-    await expect(page.getByTestId(`day-${tuesday}`)).toBeVisible();
+    // The state reached, read in this week's overview (its tiles name what lies on each day).
+    await page.goto(`/planner?week=${TODAY}`);
+    await overviewReady(page, false);
     const todayThings = await settled(() => onDay(page, TODAY));
     const noDayLeft = await settled(() => noDay(page));
     const [tasks, invoices] = await Promise.all([
@@ -830,6 +894,10 @@ test.describe('Wiedereinstieg – zehn Tage nicht geöffnet', () => {
         const at = `${dir}/wiedereinstieg-${size.name}-${scheme}`;
         await page.screenshot({ path: `${at}-planner-day.png` });
         if (scheme === 'light') {
+          await page.screenshot({ path: `${at}-planner-day-full.png`, fullPage: true });
+          await page.getByTestId('to-week').click();
+          await overviewReady(page);
+          await page.waitForTimeout(500);
           await page.screenshot({ path: `${at}-planner-week.png`, fullPage: true });
           const phone = size.width < 900;
           if (phone) {

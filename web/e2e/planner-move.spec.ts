@@ -86,10 +86,10 @@ async function rowDays(page: Page): Promise<Record<string, string>> {
   );
 }
 
-/** Three things on today (Monday). */
+/** Three things on today (Monday), in this week's overview – moving onto a day is the overview's (package 1a). */
 async function threeToday(page: Page) {
   await enablePlanner(page);
-  await ready(page, '/planner');
+  await ready(page, '/planner?week=2026-11-09');
   for (const line of ['Keller 30min', 'Steuer 30min', 'Fenster 30min']) await enter(page, line);
   await expect.poll(async () => Object.keys(await rowDays(page)).length).toBe(3);
 }

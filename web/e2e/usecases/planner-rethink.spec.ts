@@ -98,6 +98,18 @@ const TARGET: Record<string, Figures> = {
  *    `e2e/planner-move.spec.ts`; a touch gesture through the emulator is no steady measure).
  */
 const PHONE_TARGET: Record<string, Figures> = { 'U6 Ding fest machen': { taps: 2 } };
+
+/**
+ * Named prices (planner day room, package 1a): a count may reach its price, never more. The planner opens in today's
+ * room; the band, „Noch ohne Tag“ and the tabs are the overview's, one control away („Zur Woche“, CONCEPT §1). U1
+ * lays the week from arrival, so its count carries that one tap (desktop 11 → 12, phone 31 → 32).
+ */
+const PRICE: Record<string, Figures> = {
+  'U1 Woche legen, zwei Tage verpassen, zurücklegen': { layTaps: 12 },
+};
+const PHONE_PRICE: Record<string, Figures> = {
+  'U1 Woche legen, zwei Tage verpassen, zurücklegen': { layTaps: 32 },
+};
 const PHONE_IST: Record<string, Figures> = {
   'U1 Woche legen, zwei Tage verpassen, zurücklegen': { layTaps: 31 },
 };
@@ -215,8 +227,26 @@ class Hand {
   /** The day the fixed clock shows: a thing on an earlier day is found in the tab „Noch offen“. */
   today = MONDAY;
   constructor(private page: Page) {}
+  /**
+   * The overview (planner day room, package 1a): from a day's room one tap on „Zur Woche“ – the band, its tabs and
+   * „Noch ohne Tag“ are the overview's.
+   */
+  async overview() {
+    const toWeek = this.page.getByTestId('to-week');
+    // The page decides first: a room (its „Zur Woche“) or the overview (its band).
+    await expect(
+      toWeek
+        .or(this.page.locator('[data-testid^="week-"]').first())
+        .or(this.page.getByRole('navigation', { name: 'Ansicht' }))
+        .first(),
+    ).toBeVisible();
+    if (!(await toWeek.isVisible())) return;
+    await this.tap(toWeek);
+    await expect(this.page).toHaveURL(/[?&]week=/);
+  }
   /** The tab „Plan“ or „Noch offen“ (one tap when the other one is shown). */
   async tab(open: boolean) {
+    await this.overview();
     const shown = await this.page.getByTestId('planner-open').count();
     if (!!shown === open) return;
     await this.tap(
@@ -285,9 +315,21 @@ class Hand {
     await this.page.mouse.move(a.x + 10, a.y + a.height / 2);
     await this.page.mouse.down();
     await this.page.mouse.move(a.x + 30, a.y + a.height / 2, { steps: 3 });
-    for (let i = 0; i < 100; i++) {
+    // In the window and not under the page's sticky head: the tile's middle is the tile itself.
+    const reachable = async () => {
       const b = await tile.boundingBox();
-      if (b && b.y >= 0 && b.y + b.height <= height) break;
+      if (!b || b.y < 0 || b.y + b.height > height) return false;
+      return this.page.evaluate(
+        ([x, y, day]) =>
+          document
+            .elementFromPoint(x!, y!)
+            ?.closest('[data-drop-date]')
+            ?.getAttribute('data-drop-date') === day,
+        [b.x + b.width / 2, b.y + b.height / 2, to] as [number, number, string],
+      );
+    };
+    for (let i = 0; i < 100; i++) {
+      if (await reachable()) break;
       await this.page.mouse.move(a.x + 30, 10);
       await this.page.waitForTimeout(50);
     }
@@ -416,10 +458,13 @@ function reached(name: string, figures: Figures, phone: boolean) {
       // A count may not grow beyond the better of its target and its last measured value – a named phone deviation
       // (PHONE_TARGET) is its own bound.
       const deviation = phone ? PHONE_TARGET[name]?.[k] : undefined;
+      const price = (phone ? PHONE_PRICE : PRICE)[name]?.[k];
       const bound =
-        typeof deviation === 'number'
-          ? deviation
-          : Math.min(...[want, was].filter((v): v is number => typeof v === 'number'));
+        typeof price === 'number'
+          ? price
+          : typeof deviation === 'number'
+            ? deviation
+            : Math.min(...[want, was].filter((v): v is number => typeof v === 'number'));
       if (Number.isFinite(bound))
         expect(got, `${name}: ${k} ≤ ${bound}`).toBeLessThanOrEqual(bound);
     }
@@ -598,6 +643,11 @@ const SIX = ['Angebot', 'Steuer', 'Keller', 'Blogpost', 'Fahrrad', 'Geschenk'];
  * through the page's „Woche vorschlagen“ – a proposal he takes; not counted, it only sets the scene.
  */
 async function spread(page: Page) {
+  // „Woche vorschlagen“ is the overview's (package 1a): „Zur Woche“ first, not counted either.
+  const toWeek = page.getByTestId('to-week');
+  await expect(toWeek.or(page.locator('[data-testid^="week-"]').first())).toBeVisible();
+  if (await toWeek.isVisible()) await toWeek.click();
+  await expect(page).toHaveURL(/[?&]week=/);
   await page.getByRole('button', { name: 'Weitere Optionen', exact: true }).first().click();
   await page.getByRole('menuitem', { name: 'Woche vorschlagen' }).click();
   await page.getByRole('button', { name: 'Übernehmen' }).click();
@@ -693,7 +743,14 @@ test('U5 Ding auf einen Tag in drei Wochen', async ({ page }, info) => {
     await page.getByRole('button', { name: 'Weitere Optionen', exact: true }).first().click();
     await page.getByRole('menuitem', { name: '4 Wochen zeigen' }).click();
   }
-  const weekTile = await page.getByTestId(`week-${IN_THREE_WEEKS}`).count();
+  // The grid is a word in the URL since package 1a (`&span=4`): it is drawn a moment after the tap.
+  const weekTile = await page
+    .getByTestId(`week-${IN_THREE_WEEKS}`)
+    .waitFor({ timeout: 5000 })
+    .then(
+      () => 1,
+      () => 0,
+    );
   record(
     info,
     'U5 Ding auf einen Tag in drei Wochen',

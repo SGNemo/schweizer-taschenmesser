@@ -212,7 +212,8 @@ test.describe('Plan and widget (round 2026-11, package 3)', () => {
     await (await rowMenu(page, 'Dune')).getByRole('menuitem', { name: 'In den Plan' }).click();
     await expect(page.getByText('Steht jetzt im Plan.')).toBeVisible();
     await expect(rowOf(page, 'Dune')).toContainText('Im Plan · noch ohne Tag');
-    await ready(page, '/planner');
+    // „Noch ohne Tag“ is the overview's (planner day room, package 1a): this week.
+    await ready(page, '/planner?week=2026-09-28');
     // A wish has no day: nothing is spread unasked (planner rethink, package 1), so it sits in the folded group
     // „Noch ohne Tag“ until the person lays it on a day or applies „Neu verteilen“.
     const noDay = page.locator('[data-group="wait"]');

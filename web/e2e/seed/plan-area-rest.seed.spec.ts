@@ -33,15 +33,21 @@ test.describe('plan area, Planer and Karten on tone steps (package 0b-4b, part 2
       page,
     }) => {
       await startSeeded(page);
-      await openPage(page, '/planner');
+      // The overview of this week (planner day room, package 1a: bare `/planner` is today's room). A week before the seed's
+      // today is lined up to this week (`room.ts` `modeOf`).
+      await openPage(page, '/planner?week=2000-01-03');
       const band = page.locator('main [role="group"][aria-label="Woche"]');
       const days = band.locator('[data-testid^="week-"]');
       await expect(days).toHaveCount(7);
       await expect(band.locator('[aria-pressed="true"]')).toHaveCount(1);
       const sheets = page.locator('main [data-testid^="day-"][aria-labelledby]');
       await expect(sheets).toHaveCount(1);
-      // Another day is one click; the sheet follows.
-      const second = days.nth(1);
+      // Another day is one click; the sheet follows. (The picked tile opens its room on a second tap – package 1a – so
+      // the click goes to the day after the picked one.)
+      const picked = await days.evaluateAll((els) =>
+        els.findIndex((e) => e.getAttribute('aria-pressed') === 'true'),
+      );
+      const second = days.nth(picked + 1);
       const id = (await second.getAttribute('data-testid'))!.replace('week-', 'day-');
       await second.click();
       await expect(page.locator('main').getByTestId(id)).toBeVisible();

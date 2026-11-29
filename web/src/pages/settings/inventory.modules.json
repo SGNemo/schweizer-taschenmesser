@@ -572,6 +572,11 @@
         "label": "Kürzeste Sitzung (Minuten)",
         "default": 25
       },
+      "openWith": {
+        "type": "select",
+        "label": "Planer öffnet mit",
+        "default": "day"
+      },
       "expandRows": {
         "type": "boolean",
         "label": "Zeilen aufklappen",

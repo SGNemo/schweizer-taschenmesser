@@ -3752,6 +3752,53 @@ export const de = {
     expenseCategories: 'Ausgabenkategorien',
     incomeCategories: 'Einnahmenkategorien',
     deleteCategoryHint: 'Buchungen bleiben erhalten und zeigen „Ohne Kategorie“.',
+    /* Finance & saving package 4a: the file import line (docs/design/finance-saving/COPY.md §7). */
+    import: {
+      button: 'Datei einlesen',
+      drop: 'Zum Einlesen loslassen',
+      recognised: (bank: string) => `${bank}-Export erkannt`,
+      generic: 'Bank-Export gelesen',
+      new: (n: number) => (n === 1 ? '1 neue Buchung' : `${n} neue Buchungen`),
+      known: (n: number) => `${n} kannte ich schon`,
+      deleted: (n: number) => `${n} hattest du gelöscht`,
+      deletedMark: 'hattest du gelöscht',
+      joined: (n: number) => `${n} mit eigenen Einträgen zusammengeführt`,
+      foreign: (n: number) => `${n} in anderer Währung übersprungen`,
+      nothingNew: 'Nichts Neues darin.',
+      close: 'Schließen',
+      columns: 'Spalten noch nicht zugeordnet',
+      whichAccount: 'Auf welches Konto?',
+      next: 'Weiter',
+      take: 'Übernehmen',
+      view: 'Ansehen',
+      dismiss: 'Nicht übernehmen',
+      unknown: 'Diese Datei kenne ich nicht als Bank-Export. Es gehen CSV, CAMT-XML, OFX und QIF.',
+      tooBig: 'Die Datei ist größer als 5 MB. Ein kürzerer Zeitraum geht.',
+      tooManyRows: 'Die Datei hat mehr als 2.000 Zeilen. Ein kürzerer Zeitraum geht.',
+      twice: 'Diese Datei ist schon eingelesen.',
+      dropped: 'Noch nicht übernommen.',
+      done: (n: number) => (n === 1 ? '1 Buchung übernommen.' : `${n} Buchungen übernommen.`),
+      undo: 'Rückgängig',
+      undone: 'Import zurückgenommen.',
+      waiting: 'Bank-Export wartet',
+      failed: 'Das hat nicht geklappt. Probier es noch einmal.',
+      attention: (n: number) =>
+        `Bank-Export wartet · ${n === 1 ? '1 neue Buchung' : `${n} neue Buchungen`}`,
+      joinedMark: (date: string) => `mit Eintrag vom ${date} zusammengeführt`,
+      isSalary: (income: string, date: string) => `Ist das „${income}“ vom ${date}?`,
+      isSalaryYes: 'Ja',
+      isSalaryNo: 'Nein, eigene Buchung',
+      amountDiffers: (name: string, date: string, amount: string) =>
+        `Ist das ${name} vom ${date}? Der Betrag ist anders: ${amount}.`,
+      amountDiffersYes: 'Ja, zusammenführen',
+      amountDiffersNo: 'Nein, eigene Buchung',
+      markPaid: 'Als bezahlt markieren',
+      fieldAmount: 'Betrag',
+      fieldDate: 'Datum',
+      fieldPayee: 'Empfänger',
+      /** Screen readers: the line's region names the file it stands for. */
+      lineLabel: (file: string) => `Import: ${file}`,
+    },
     /* Finance & saving package 1 (docs/design/finance-saving/COPY.md §1–§3, §9, §10). `income` is the main income's
        name from `incomeName.ts` (only article-free sentences carry it). */
     free: {
@@ -9679,6 +9726,11 @@ export const de = {
         allDayBlocks: 'Ganztägige Termine blocken Zeit',
         allDayBlocksHelp: 'Aus: ein ganztägiger Termin kostet keine planbare Zeit.',
         // Planner hub 2, package 4a (COPY X15).
+        // Planner day room, package 1a (COPY R11, R12).
+        openWith: 'Planer öffnet mit',
+        openWithDay: 'Heute',
+        openWithWeek: 'Woche',
+        openWithHelp: 'Was ein Tipp auf „Planer“ zeigt: den Tag von heute oder die ganze Woche.',
         expandRows: 'Zeilen aufklappen',
         expandRowsHelp:
           'Ein Tipp auf den Titel zeigt das Ding im Planer. Aus: der Titel öffnet es in seinem Modul.',
@@ -9980,6 +10032,30 @@ export const de = {
       onlyLateThings: 'Die Woche ist leer. Offen ist nur, was unter „Frist vorbei“ steht.',
       onlyOpen: 'Diese Woche ist leer. Was von früher offen ist, steht unter „Noch offen“.',
       noDayNext: 'Unter „Noch ohne Tag“ legst du ein Ding mit „Verschieben …“ auf einen Tag.',
+    },
+    // Planner day room, package 1a (COPY R1–R13).
+    room: {
+      week: 'Woche',
+      toWeek: 'Zur Woche',
+      openDay: 'Tag öffnen',
+      openDayName: (day: string) => `${day}: Tag öffnen`,
+      prevDay: 'Voriger Tag',
+      nextDay: 'Nächster Tag',
+      next: 'Als Nächstes',
+      laterToday: 'Heute noch',
+      // planner-day-look COPY: R10 final, L1, L6 and the room's own words.
+      empty: 'Noch nichts geplant. Eine Sache reicht.',
+      today: 'Heute',
+      fixedTimes: 'Feste Zeiten',
+      overload: 'Heute ist mehr geplant, als Zeit ist.',
+      dayOff: 'Heute ist frei.',
+      setWindow: 'Zeitfenster setzen',
+      emptyFixed: 'Heute stehen nur Termine und Routinen.',
+      emptyLater: 'Noch nichts auf diesem Tag.',
+      // R13: the row's accessible name is what it shows and then this (the row's title leads it).
+      rowHint: '. Öffnet den Tag.',
+      saidDay: (day: string) => `Tag: ${day}`,
+      saidWeek: (day: string) => `Woche vom ${day}`,
     },
     src: {
       task: 'ToDo',

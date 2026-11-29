@@ -136,6 +136,14 @@ const TARGET: Record<string, Figures> = {
   },
 };
 
+/**
+ * Named prices (planner day room, package 1a): added to a count's bound while it holds. T3: „Noch offen“ is the
+ * overview's – the planner opens in today's room, the tab is one control away („Zur Woche“, CONCEPT §1).
+ */
+const PRICE: Record<string, Record<string, number>> = {
+  'T3 Montag – letzter Stand, neu legen': { taps: 1 },
+};
+
 const base = { createdAt: 1, updatedAt: 1, deviceId: 'e2e', deletedAt: null, _f: {} };
 
 /** The weekend as it was laid on Friday: ten things on Saturday, ten on Sunday (invented, neutral). */
@@ -372,10 +380,22 @@ async function visibleOn(page: Page, date: string): Promise<number> {
 const startPoint = async (page: Page) =>
   (await page.getByTestId('start-point').count()) > 0 ? 'ja' : 'nein';
 
-/** The planner on today, the tab „Plan“. */
+/** The planner as it opens: today's room (planner day room, package 1a). */
 async function planner(page: Page) {
   await page.goto('/planner');
   await expect(page.locator('main h1')).toBeVisible();
+  await expect(page).toHaveURL(/[?&]day=/);
+}
+
+/**
+ * Package 1a: „Noch offen“, the band and „Nächste Wochen“ are the overview's, one control away („Zur Woche“ – the named
+ * price of CONCEPT §1, `PRICE` above). Counted when a hand is given.
+ */
+async function toWeek(page: Page, hand?: Hand) {
+  const control = page.getByTestId('to-week');
+  if (hand) await hand.tap(control);
+  else await control.click();
+  await expect(page).toHaveURL(/[?&]week=/);
 }
 
 /**
@@ -392,6 +412,8 @@ async function keepOnly(
   const sheet = page.getByTestId(`day-${date}`);
   const start = page.getByRole('button', { name: 'Nur das hier', exact: true });
   const menu = page.getByRole('button', { name: 'Weitere Optionen', exact: true }).first();
+  // The page's ⋯ offers „Nur das hier …“ once the day's rows are drawn (not counted: the person sees them first).
+  await expect(sheet.getByRole('button', { name: /^Aktionen für / }).first()).toBeVisible();
   await hand.tap(menu);
   if (!(await page.getByRole('menuitem', { name: 'Nur das hier …' }).count())) {
     hand.taps -= 1;
@@ -511,8 +533,9 @@ function reached(name: string, figures: Figures) {
     const got = figures[k];
     if (typeof was === 'string') expect(got, `${name}: ${k}`).toBe(was);
     else {
-      const bound = typeof want === 'number' && typeof was === 'number' && was <= want ? want : was;
-      expect(got, `${name}: ${k} ≤ ${bound}`).toBeLessThanOrEqual(bound as number);
+      const best = typeof want === 'number' && typeof was === 'number' && was <= want ? want : was;
+      const bound = (best as number) + (PRICE[name]?.[k] ?? 0);
+      expect(got, `${name}: ${k} ≤ ${bound}`).toBeLessThanOrEqual(bound);
     }
   }
 }
@@ -589,10 +612,11 @@ test('T2 Samstagabend – 5 / 6 / 9', async ({ page }, info) => {
   // its six (two of them came from Saturday), the rest goes to the next weeks in one move. No grip per thing.
   if (await keepOnly(hand, page, KEEP_SA, 'next', SA)) {
     laterInPlanner = 'ja';
-    await hand.tap(page.getByTestId(`week-${SO}`));
+    // The room's head steps a day (package 1a): one handle each way, as the band's tile was.
+    await hand.tap(page.getByRole('button', { name: 'Nächster Tag', exact: true }));
     await expect(page.getByTestId(`day-${SO}`)).toBeVisible();
     await keepOnly(hand, page, KEEP_SO, 'later', SO);
-    await hand.tap(page.getByTestId(`week-${SA}`));
+    await hand.tap(page.getByRole('button', { name: 'Voriger Tag', exact: true }));
   } else {
     await moveRestOld(hand, page, KEEP_SA, SA, SO);
     await laterInTodos(hand, page, [...saLater, ...soLater]);
@@ -619,7 +643,9 @@ test('T2 Samstagabend – 5 / 6 / 9', async ({ page }, info) => {
   for (const title of KEEP_SA) expect(after[title], title).toBe(SA);
   for (const title of KEEP_SO) expect(after[title], title).toBe(SO);
   if (laterInPlanner === 'ja') {
-    // Findable where he shrank: the folded group „Nächste Wochen“ lists the nine; „Diese Woche“ takes one back.
+    // Findable where he shrank: the folded group „Nächste Wochen“ lists the nine; „Diese Woche“ takes one back. The
+    // group is the overview's (package 1a; not counted).
+    await toWeek(page);
     await page.getByRole('button', { name: /^Nächste Wochen ausklappen/ }).click();
     const group = page.getByTestId('planner-later');
     await expect(group.getByRole('listitem')).toHaveCount(LATER.length);
@@ -661,6 +687,7 @@ test('T3 Montag – letzter Stand, neu legen', async ({ page }, info) => {
   );
   await planner(page);
   const hand = new Hand(page);
+  await toWeek(page, hand);
   await hand.tap(page.getByRole('navigation', { name: 'Ansicht' }).getByText(/^Noch offen/));
   const tab = page.getByTestId('planner-open');
   await expect(tab).toBeVisible();

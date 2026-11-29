@@ -48,6 +48,18 @@ type Row = { name: string; project: string } & Record<Metric, number> & {
  *   without being counted.
  * - D, E, H: as the target says.
  */
+/**
+ * Planner day room, package 1a: the planner opens in today's room; „Tage einteilen“ and the evening „Rest verteilen“ of
+ * a day that is not overbooked are the overview's, one control away („Zur Woche“, CONCEPT §1) – the named price of
+ * one tap (≈ 1 s) on paths C and F. `MAX` keeps the figures before; `ROOM_PRICE` is added to their bound only.
+ */
+const ROOM_PRICE: Record<string, Partial<Record<Metric | 'seconds', number>>> = {
+  'C Wochenende einteilen · desktop-chrome': { taps: 1, seconds: 1 },
+  'C Wochenende einteilen · pixel-7': { taps: 1, seconds: 1 },
+  'F Abend: Rest auf andere Tage · desktop-chrome': { taps: 1, seconds: 1 },
+  'F Abend: Rest auf andere Tage · pixel-7': { taps: 1, seconds: 1 },
+};
+
 const MAX: Record<string, Record<Metric | 'seconds', number>> = {
   // prettier-ignore
   'A Erster Start bis Planer · desktop-chrome': { taps: 1, keys: 0, screens: 2, dialogs: 1, detours: 0, seconds: 8 },
@@ -142,6 +154,14 @@ class Meter {
   }
 }
 
+/** „Zur Woche“ of today's room (package 1a): counted when a meter is given. */
+async function toWeek(page: Page, m?: Meter) {
+  const control = page.getByTestId('to-week');
+  if (m) await m.tap(control);
+  else await control.click();
+  await expect(page).toHaveURL(/[?&]week=/);
+}
+
 function writeTable() {
   const rows: Row[] = readdirSync(OUT)
     .filter((f) => f.endsWith('.json') && !f.includes('facts'))
@@ -178,8 +198,11 @@ async function record(info: TestInfo, meter: Meter, name: string) {
   await info.attach('usecase-wochenende', { path: 'test-results/usecase-wochenende.md' });
   const max = MAX[`${name} · ${project}`];
   expect(max, `no baseline for „${name}“ on ${project}`).toBeTruthy();
-  for (const k of ['taps', 'keys', 'screens', 'dialogs', 'detours', 'seconds'] as const)
-    expect(row[k], `${name}: ${k} (bound ${max![k]})`).toBeLessThanOrEqual(max![k]);
+  const price = ROOM_PRICE[`${name} · ${project}`] ?? {};
+  for (const k of ['taps', 'keys', 'screens', 'dialogs', 'detours', 'seconds'] as const) {
+    const bound = max![k] + (price[k] ?? 0);
+    expect(row[k], `${name}: ${k} (bound ${bound})`).toBeLessThanOrEqual(bound);
+  }
   info.annotations.push({
     type: 'usecase',
     description: `${name}: ${row.taps} taps · ${row.keys} keys · ${row.screens} screens · ${row.dialogs} dialogs · ${row.detours} detours · ≈ ${row.seconds} s`,
@@ -480,8 +503,8 @@ test('B Kopf leeren: zwölf Dinge auf einmal', async ({ page, isMobile }, info) 
   // The Sunday-evening line: a reminder is what was meant.
   const sundayKind = kindOf(/kurz schauen/i);
   // What the plan makes of it: nothing by itself (planner rethink, package 1) – the captured things are on no
-  // day, they sit under „Noch ohne Tag“ and the head has no figure.
-  await ready(page, '/planner');
+  // day, they sit under „Noch ohne Tag“ (the overview's, package 1a) and the head has no figure.
+  await ready(page, `/planner?week=${SATURDAY}`);
   await expect(page.locator('[data-group="wait"] h2')).toContainText('Noch ohne Tag');
   await expect(page.getByTestId('planner-head')).toHaveCount(0);
   await page.waitForTimeout(1500);
@@ -580,6 +603,8 @@ test('C Wochenende einteilen', async ({ page, isMobile }, info) => {
   );
   const m = new Meter(page, isMobile);
   await m.go('/planner');
+  // Today's room first (package 1a); „Tage einteilen“ is the overview's (`ROOM_PRICE`).
+  await toWeek(page, m);
   // The eight open ToDos are on no day yet (nothing is spread unasked): they wait under „Noch ohne Tag“.
   await expect(page.locator('[data-group="wait"] h2')).toContainText('Noch ohne Tag');
   await expect(page.getByTestId('planner-head')).toHaveCount(0);
@@ -840,6 +865,10 @@ test('F Abend: Rest auf andere Tage', async ({ page, isMobile }, info) => {
   const before = await planOf(page);
   // Package 3 (TARGET F3): after 17:00 the head offers one quiet link „Rest verteilen“ – the ops of „alles von heute
   // auf morgen“; the preview shows the moves, „Übernehmen“ takes them, nothing moved before.
+  // Today's room shows „Rest verteilen“ only while the day is overbooked (package 1a); the evening's link at the foot
+  // of the day is the overview's (`ROOM_PRICE`).
+  await expect(page.getByTestId('rest-link')).toHaveCount(0);
+  await toWeek(page, m);
   await m.tap(page.getByTestId('rest-link').getByRole('button', { name: 'Rest verteilen' }));
   const apply = page.getByRole('button', { name: 'Übernehmen' });
   await expect(page.getByTestId('plan-preview')).toContainText(
@@ -943,6 +972,8 @@ test('H Schlaf: Abendgrenze für den Plan', async ({ page, isMobile }, info) => 
   const m = new Meter(page, false);
   await page.goto('/planner');
   await expect(page.getByTestId('planner-head')).toBeVisible();
+  // „Tage einteilen“ is the overview's (package 1a; not counted, as the sheet's opening is path C's).
+  await toWeek(page);
   // Package 6 (TARGET F6, REVIEW-FABLE R4): the day end rides on path C's sheet – „Tage einteilen“ is open anyway in
   // the morning, so only what the day end adds is counted: „Tagesende festlegen“ and the chip. Opening the sheet,
   // „Weiter“ and „Übernehmen“ are path C's taps.

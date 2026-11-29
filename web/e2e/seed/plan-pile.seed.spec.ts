@@ -82,7 +82,8 @@ async function prepare(page: Page) {
       },
     ],
   });
-  await page.goto('/planner');
+  // „Noch ohne Tag“ and its piles are the overview's (planner day room, package 1a).
+  await page.goto(`/planner?week=${TODAY}`);
   await expect(page.locator('main h1')).toBeVisible();
 }
 
