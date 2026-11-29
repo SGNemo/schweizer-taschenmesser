@@ -124,6 +124,7 @@ export function OverviewTab({
   free,
   rows,
   viewSwitch,
+  monthNav,
 }: {
   data: FinanceData;
   month: string;
@@ -134,6 +135,11 @@ export function OverviewTab({
   rows?: { rows: MoneyRow[]; notices: MoneyNotice[] };
   /** The page's switch for the block "Noch frei" (phone). */
   viewSwitch?: ReactNode;
+  /**
+   * The page's month navigation. It stands above the look back (handoff 06, block 5), not above "Noch frei":
+   * the blocks on top are about now, only the look back belongs to the chosen month.
+   */
+  monthNav?: ReactNode;
 }) {
   const currency = useCurrency();
   const money = (minor: number) => formatMoney(minor, currency);
@@ -169,6 +175,7 @@ export function OverviewTab({
   return (
     <>
       {ahead}
+      {monthNav}
       <div className={styles.kpis}>
         {/* The label says which figure it is; green stays with the "+" amounts in the list (one colour, one job). */}
         <Card className={styles.kpi}>

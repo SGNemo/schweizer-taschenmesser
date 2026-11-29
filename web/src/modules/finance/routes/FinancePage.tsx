@@ -298,6 +298,32 @@ export default function FinancePage() {
   const openBooking = (tx: Stored<Transaction>) =>
     wideScreen ? setPicked({ id: tx.id }) : setTarget(tx);
 
+  // The month's navigation: at the top of "Buchungen"; on "Monat" above the look back (OverviewTab), on the phone on top.
+  const monthNav = (
+    <div className={styles.filter} role="group" aria-label={t.finance.month}>
+      <IconButton
+        label={t.finance.prevMonth}
+        onClick={() => go({ month: addMonthsToMonth(month, -1) })}
+      >
+        <span aria-hidden="true">‹</span>
+      </IconButton>
+      <span className={styles.monthLabel} aria-live="polite" data-testid="month-label">
+        {formatMonth(month)}
+      </span>
+      <IconButton
+        label={t.finance.nextMonth}
+        onClick={() => go({ month: addMonthsToMonth(month, 1) })}
+      >
+        <span aria-hidden="true">›</span>
+      </IconButton>
+      {month !== monthOf(today()) ? (
+        <Button variant="ghost" onClick={() => go({ month: monthOf(today()) })}>
+          {t.finance.currentMonth}
+        </Button>
+      ) : null}
+    </div>
+  );
+
   return (
     <>
       {dragging ? (
@@ -451,30 +477,11 @@ export default function FinancePage() {
         </div>
       ) : null}
 
-      {!firstUse && (tab === 'transactions' || (tab === 'overview' && period === 'month')) ? (
-        <div className={styles.filter} role="group" aria-label={t.finance.month}>
-          <IconButton
-            label={t.finance.prevMonth}
-            onClick={() => go({ month: addMonthsToMonth(month, -1) })}
-          >
-            <span aria-hidden="true">‹</span>
-          </IconButton>
-          <span className={styles.monthLabel} aria-live="polite" data-testid="month-label">
-            {formatMonth(month)}
-          </span>
-          <IconButton
-            label={t.finance.nextMonth}
-            onClick={() => go({ month: addMonthsToMonth(month, 1) })}
-          >
-            <span aria-hidden="true">›</span>
-          </IconButton>
-          {month !== monthOf(today()) ? (
-            <Button variant="ghost" onClick={() => go({ month: monthOf(today()) })}>
-              {t.finance.currentMonth}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
+      {/* On the desktop "Monat" shows the month switch above the look back (OverviewTab); on the phone it stays the
+          first row, which also carries the head's "⋯" (besideContent) and keeps the page's start at y ≤ 220. */}
+      {!firstUse && (tab === 'transactions' || (tab === 'overview' && period === 'month' && phone))
+        ? monthNav
+        : null}
 
       {data && view ? (
         <CurrencyContext.Provider value={currency}>
@@ -520,6 +527,7 @@ export default function FinancePage() {
                   rows={moneyRows}
                   // Phone: the switch stands in the block, so the page starts right under the head (y ≤ 220).
                   viewSwitch={phone ? switchBox : undefined}
+                  monthNav={phone ? undefined : monthNav}
                 />
               )
             ) : null}
