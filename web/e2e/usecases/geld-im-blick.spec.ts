@@ -23,7 +23,7 @@ import { backSettled, dismissNotices } from '../helpers';
  *    opening it and typing 60 up to the answer; „Wofür?“ then brings the Freizeit budget row (checked, not counted),
  *  - D „Kontoauszug einlesen“: a CSV of six rows (two of them bookings already stored) through today's import up to
  *    the bookings being saved; `duplicates` = rows the preview names as already there,
- *  - E „Was zählt Frei bis Monatsende?“: the figure the card shows, held against candidate formulas built from the
+ *  - E „Was zählt Noch frei?“: the figure the card „Geld“ shows, held against candidate formulas built from the
  *    seed; `FREE_INCLUDES` names what it contains, asserted (a package that changes the formula updates it).
  * Per path the script counts `taps` (and for A–C `tapsFromCalm`): handles (a tap, a typed line, a chosen file each
  * count one; a scroll is not counted), and `moduleSwitches` (module routes passed after the overview, from
@@ -484,7 +484,7 @@ async function unfoldHome(hand: Hand, page: Page) {
 const cents = (text: string) =>
   Math.round(Number(text.replace(/\./g, '').replace(',', '.').replace('−', '-')) * 100);
 
-/** „Frei bis Monatsende“ as the month card shows it, in cents. */
+/** „Noch frei“ to the horizon as the card „Geld“ shows it (before package 1: „Frei bis Monatsende“ on the month card), in cents. */
 async function freeShown(page: Page): Promise<number> {
   let value = NaN;
   await expect
@@ -840,7 +840,7 @@ test('D Kontoauszug einlesen', async ({ page, isMobile }, info) => {
   );
 });
 
-test('E Was zählt Frei bis Monatsende', async ({ page, isMobile }, info) => {
+test('E Was zählt Noch frei', async ({ page, isMobile }, info) => {
   // What the seed gives, in cents, as of today.
   const signed = (x: (typeof TXS)[number]) =>
     x.kind === 'income' ? x.amountMinor : -x.amountMinor;
