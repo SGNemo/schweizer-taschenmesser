@@ -70,12 +70,16 @@ export default function BudgetsPage() {
   useOpenParam((id) => goalRepo.get(id), setGoalTarget);
   const [depositTarget, setDepositTarget] = useState<DepositTarget>(null);
   const [showReached, setShowReached] = useState(false);
-  const accounts = useLiveQuery(async () => {
+  // Main-currency accounts answer "Wo liegt das Geld?"; every account names where a goal's money lies.
+  const accountLists = useLiveQuery(async () => {
     const states = await loadModuleStates();
-    return states.finance ? listAccounts() : undefined;
+    if (!states.finance) return undefined;
+    const [main, all] = await Promise.all([listAccounts(), listAccounts({ allCurrencies: true })]);
+    return { main, all };
   }, []);
+  // `null`: this device never stored the list (first visit after the update, or a new device).
   const shownReached = useLiveQuery(
-    async () => (await getMeta<string[]>(REACHED_SHOWN_KEY)) ?? [],
+    async () => (await getMeta<string[]>(REACHED_SHOWN_KEY)) ?? null,
     [],
   );
   // Goals that said "Geschafft." in this view: they stay among the open ones until the page is left.
@@ -86,7 +90,7 @@ export default function BudgetsPage() {
   const day = today();
   const reachedIds = (goals ?? []).filter((g) => savedOf(g.id) >= g.targetMinor).map((g) => g.id);
   const freshReached =
-    shownReached === undefined || !deposits
+    shownReached === undefined || shownReached === null || !goals || !deposits
       ? []
       : reachedIds.filter((id) => !(shownReached ?? []).includes(id) || reachedHere.includes(id));
   const openGoals = (goals ?? []).filter(
@@ -95,15 +99,20 @@ export default function BudgetsPage() {
   const reachedGoals = (goals ?? []).filter(
     (g) => reachedIds.includes(g.id) && !freshReached.includes(g.id),
   );
-  // "Geschafft." once per goal and device: remembered as soon as it is shown (`budgets.reachedShown`).
+  // "Geschafft." once per goal and device: remembered as soon as it is shown (`budgets.reachedShown`). The first time
+  // a device keeps the list, goals reached before are stored as seen: only a reach this device sees says it.
   useEffect(() => {
+    if (shownReached === null && goals && deposits) {
+      void setMeta(REACHED_SHOWN_KEY, reachedIds);
+      return;
+    }
     const fresh = freshReached.filter((id) => !(shownReached ?? []).includes(id));
     if (fresh.length === 0) return;
     // State first, then the stored list: the card keeps its place while the live list catches up.
     void Promise.resolve()
       .then(() => setReachedHere((r) => [...r, ...fresh]))
       .then(() => setMeta(REACHED_SHOWN_KEY, [...(shownReached ?? []), ...fresh]));
-  }, [freshReached.join(','), shownReached]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [freshReached.join(','), shownReached, goals === undefined, deposits === undefined]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // `?deposit=<goalId>&amount=<cents>` (the proposal's "Anderer Betrag"): the deposit dialog with that amount. A
   // `deposit` that names no goal (the Merkliste's line, `deposit=1`) offers the open goals, the nearest preselected.
@@ -128,7 +137,8 @@ export default function BudgetsPage() {
       key={g.id}
       goal={g}
       deposits={(deposits ?? []).filter((d) => d.goalId === g.id)}
-      accounts={accounts}
+      accounts={accountLists?.main}
+      allAccounts={accountLists?.all}
       today={day}
       reachedNow={freshReached.includes(g.id)}
       onEdit={() => setGoalTarget(g)}
