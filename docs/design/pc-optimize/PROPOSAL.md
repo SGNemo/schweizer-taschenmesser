@@ -17,7 +17,7 @@ Measurably faster, by one click in Nemo: fewer autostart programs (A1), free spa
 3. **Seit deiner ersten Änderung** – before/now from the journal (M1, M2); free space stays on the drive card. No button, nothing stored extra.
 4. **Alle Maßnahmen** – groups Start · Spielen · Energie · Ruhiger und privater · Macht Windows selbst · Nur zum Ansehen. The autostart list moves here (collapsible); the tabs "Autostart" and "Windows-Einstellungen" go (six tabs → five).
 
-Preview (`p2-preview`): what Nemo changes (from → to, each can be deselected; "gilt für alle Konten" for the power plan), what the user does in Windows (jump, state "laut Windows" or "Nemo kann das nicht nachsehen"), what already fits; a fallback when the PC has no "Höchstleistung" plan (the step becomes P2 in Windows). Journal (`p2-journal`): a profile = its ordinary entries sharing a group id, shown as one line with "Profil zurücknehmen". Guided card (`p2-guided`): steps, "In Windows öffnen", "Nachsehen".
+Preview (`p2-preview`): what Nemo changes (from → to, each can be deselected; "gilt für alle Konten" for the power plan), what the user does in Windows (jump, state "laut Windows" or "Nemo kann das nicht nachsehen"), what already fits; a fallback when the PC has no "Höchstleistung" plan (the step becomes P2 in Windows). Journal (`p2-journal`): a profile = one ordinary entry labelled with the profile, with "Profil zurücknehmen" on its line. Guided card (`p2-guided`): steps, "In Windows öffnen", "Nachsehen".
 
 ## Profiles
 

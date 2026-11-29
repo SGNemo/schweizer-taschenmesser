@@ -43,7 +43,7 @@ Before/after comes from what is already there; nothing new is stored, nothing le
 | --- | --- |
 | Autostart entries on, before/now | "before" from the journal's values from before; "now" from the list |
 | Power plan before/now | journal `originals` |
-| Free space on the system drive | the drive card; "before" only while the app runs (session memory) |
+| Free space on the system drive | the drive card (no before/after) |
 | Time to a usable desktop | needs admin (event 100) – not shown under way a, said in one line |
 
 Memory in use and process counts are deliberately not shown: they are noisy (Nemo's own web view, standby cache, updates), and "lower" does not mean "faster" – the reading RAM boosters sell.
