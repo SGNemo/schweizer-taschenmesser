@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useState, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { wallTime } from '@/core/time/zones';
 import { skyOn, useWeatherSettings } from '@/core/weather/settings';
 import type { SceneState } from '@/core/weather/scene';
@@ -13,10 +13,7 @@ export function useClockSkies(): boolean {
   return pictureGate(env.pictures, usePictureShown('clock')).tile;
 }
 
-/**
- * A place's sky at an instant, for the kit's tile (theme, colour mode and the moon switch as the app has them). The
- * widget and the page render once a minute, so each tile draws at most once a minute.
- */
+/** A place's sky at an instant, for the kit's tile (theme, colour mode and the moon switch as the app has them). */
 export function usePlaceScene(): (at: number, zone: string) => SceneState {
   const env = useSceneEnv();
   const [settings] = useWeatherSettings();
@@ -26,6 +23,15 @@ export function usePlaceScene(): (at: number, zone: string) => SceneState {
       placeScene(skyOfPlace(at, zone, moon), env.theme, env.calm, wallTime(at, zone).mo),
     [moon, env.theme, env.calm],
   );
+}
+
+/**
+ * An equal sky keeps its object (`SkyTile` compares it by identity): a re-render of the page (a menu, a dialog, a
+ * drag) does not redraw the tile, only a new minute or a switch does.
+ */
+function useStableSky(sky: SceneState): SceneState {
+  const key = JSON.stringify(sky);
+  return useMemo(() => JSON.parse(key) as SceneState, [key]);
 }
 
 /** The union of the text's boxes inside `root` in px relative to it (the ink, not the block's full width). */
@@ -102,10 +108,11 @@ export function SkyKachel({
 }) {
   const [content, setContent] = useState<HTMLElement | null>(null);
   const textBox = useTextBox(content, textKey);
+  const stable = useStableSky(sky);
   return (
     <SkyTile
       moduleId="clock"
-      sky={sky}
+      sky={stable}
       textBox={textBox}
       bodyZone={BODY_ZONE}
       className={styles.skyTile}
@@ -126,9 +133,15 @@ const PANEL_ZONE = [0.12, 0.88] as const;
 
 /** The page's row: the sky as a flush panel in the row's right 40 %, no text on it. */
 export function SkyPanel({ sky }: { sky: SceneState }) {
+  const stable = useStableSky(sky);
   return (
     <div className={styles.skyPanel} aria-hidden="true" data-testid="clock-sky-panel">
-      <SkyTile moduleId="clock" sky={sky} bodyZone={PANEL_ZONE} className={styles.skyPanelTile} />
+      <SkyTile
+        moduleId="clock"
+        sky={stable}
+        bodyZone={PANEL_ZONE}
+        className={styles.skyPanelTile}
+      />
     </div>
   );
 }
