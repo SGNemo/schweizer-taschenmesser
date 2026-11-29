@@ -191,9 +191,10 @@ export function checkModule({ id, manifest, fileExists }: ModuleSource): string[
   const block = widgetsBlock(manifest);
   if (block === undefined) fail('manifest has no `widgets` array');
   else {
-    const components = [...block.matchAll(/import\(\s*['"]\.\/([^'"]+)['"]\s*\)/g)].map(
-      (m) => m[1]!,
-    );
+    // a picture's lazy vars hook (`picture: { vars: () => import('./picture') }`, living scenes) is no widget
+    const components = [
+      ...block.matchAll(/(?<!vars:\s*\(\)\s*=>\s*)import\(\s*['"]\.\/([^'"]+)['"]\s*\)/g),
+    ].map((m) => m[1]!);
     if (components.length === 0) fail('no widget declared (every module needs at least one)');
     for (const c of components) {
       if (!fileExists(`${c}.tsx`) && !fileExists(`${c}.ts`)) fail(`widget file "${c}" is missing`);
