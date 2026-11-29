@@ -53,6 +53,8 @@ const manifest: ModuleManifest = {
       defaultSize: 's',
       sizes: ALL_WIDGET_SIZES,
       component: () => import('./widgets/ExpiringWidget'),
+      // The sign at the end of the card head (living scenes, package 8); the kit draws it.
+      picture: { step: 1, sign: 'shelf', vars: () => import('./picture') },
     },
   ],
   aiSchema,

@@ -70,6 +70,8 @@ const manifest: ModuleManifest = {
       defaultSize: 'm',
       sizes: ALL_WIDGET_SIZES,
       component: () => import('./widgets/WeekWidget'),
+      // The sign at the end of the card head (living scenes, package 8); the kit draws it.
+      picture: { step: 1, sign: 'weekBars', vars: () => import('./picture') },
     },
   ],
   settings,
