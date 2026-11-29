@@ -41,6 +41,13 @@ describe('a paid invoice becomes a booking', () => {
     expect(await transactionRepo.active().count()).toBe(0);
   });
 
+  it('books nothing when an imported booking already pays it (`bookedBy`, package 4a)', async () => {
+    const stop = start();
+    await bus.emit('invoice.paid', { ...paid, bookedBy: 'imp-batch-0' });
+    stop();
+    expect(await transactionRepo.active().count()).toBe(0);
+  });
+
   it('books nothing when the Finance module is off (its service is not running)', async () => {
     await bus.emit('invoice.paid', paid);
     expect(await transactionRepo.active().count()).toBe(0);

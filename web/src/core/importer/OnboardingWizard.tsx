@@ -25,6 +25,7 @@ import {
   countRecords,
   markOnboardingHandled,
   newBatchId,
+  listBatches,
   undoImport,
   useImportBatches,
 } from './batches';
@@ -471,6 +472,7 @@ function Wizard({
       // that the import itself succeeded.
       if (slot?.placement === 'preview')
         await Promise.resolve(slot.onCommitted?.(rows)).catch(() => {});
+      await runtime?.afterCommit?.(batch, rows).catch(() => 0);
       if (!alive.current) return;
       setDone(batch);
       setStep('done');
@@ -483,6 +485,12 @@ function Wizard({
 
   async function undo(batchToUndo: string) {
     const { removed, kept } = await undoImport(manifest, batchToUndo);
+    // The importer's own follow-up goes back too (finance: settles, invoices marked paid), for older batches as well.
+    const undone = (await listBatches(manifest.id)).find((b) => b.id === batchToUndo);
+    if (undone)
+      await runtimeFor(manifest, undone.importerId)
+        .then((rt) => rt.afterUndo?.(undone))
+        .catch(() => {});
     toast(t.onboarding.undone(removed, kept));
     if (done?.id === batchToUndo) onClose();
   }

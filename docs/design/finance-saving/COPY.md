@@ -211,10 +211,12 @@ Binding words for [CONCEPT](CONCEPT.md) and [CONCEPT-INTAKE](CONCEPT-INTAKE.md);
 | `finance.import.tooManyRows` | Die Datei hat mehr als 2.000 Zeilen. Ein kürzerer Zeitraum geht. | The file has more than 2,000 rows. Try a shorter period. | (new) |
 | `finance.import.twice` | Diese Datei ist schon eingelesen. | This file has already been imported. | same content hash |
 | `finance.import.dropped` | Noch nicht übernommen. | Not added yet. | the app closed with a held file |
-| `finance.import.droppedHint` | Zum Übernehmen die Datei noch einmal einlesen. | Import the file again to add it. | (new) after "Noch nicht übernommen." |
+| `finance.import.droppedHint` | Zum Übernehmen die Datei noch einmal einlesen. | Import the file again to add it. | (new) after "Noch nicht übernommen." – not built in 4a: a held file is gone after a restart and nothing records it |
 | `finance.import.done(n)` | {n} Buchungen übernommen. | {n} transactions added. | + "Rückgängig"; 1: "1 Buchung übernommen." / "1 transaction added." |
 | `finance.import.undone` | Import zurückgenommen. | Import undone. | (new) after undo |
 | `finance.import.attention(n)` | Bank-Export wartet · {n} neue Buchungen | Bank export waiting · {n} new transactions | (new) item in "Jetzt wichtig"; 1: "1 neue Buchung" |
+| `finance.import.waiting` | Bank-Export wartet | Bank export waiting | (new, 4a build) item in "Jetzt wichtig" while the file is not matched yet, or nothing new is ticked |
+| `finance.import.failed` | Das hat nicht geklappt. Probier es noch einmal. | That didn't work. Please try again. | (new, 4a build) in the line when "Übernehmen" or "Rückgängig" failed; nothing half written stays |
 | `finance.import.joinedMark(date)` | mit Eintrag vom {date} zusammengeführt | merged with your entry from {date} | preview row, can be unticked |
 | `finance.import.isSalary(date)` | Ist das „{income}“ vom {date}? | Is this “{income}” due on {date}? | (changed) preview, amount differs > 10 % |
 | `finance.import.isSalaryYes` · `No` | Ja · Nein, eigene Buchung | Yes · No, a separate booking | (new, changed) answers |

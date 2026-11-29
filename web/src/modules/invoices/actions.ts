@@ -1,4 +1,5 @@
 import { changedFields } from '@/core/db/patch';
+import { untouchedSinceCreated } from '@/core/db/repo';
 import type { Stored } from '@/core/db/types';
 import { bus } from '@/core/events';
 import { today } from '@/core/time/dates';
@@ -7,8 +8,9 @@ import { fullyCovered, nextDueDate, remainingMinor } from './logic';
 import { invoiceRepo } from './repo';
 import type { Invoice } from './schema';
 
-async function announcePaid(invoice: Stored<Invoice>): Promise<void> {
+async function announcePaid(invoice: Stored<Invoice>, bookedBy?: string): Promise<void> {
   await bus.emit('invoice.paid', {
+    ...(bookedBy ? { bookedBy } : {}),
     invoiceId: invoice.id,
     payee: invoice.payee,
     // Part payments were announced (and booked) on their own: this carries what was still open.
@@ -69,6 +71,32 @@ export async function markPaid(id: string, paidAt: string = today()): Promise<vo
   const invoice = await invoiceRepo.update(id, { status: 'paid', paidAt });
   await announcePaid(invoice);
   await createNext(invoice);
+}
+
+/**
+ * Finance's import found the booking that paid an open invoice (`invoice.settleRequested`): marked paid on that day,
+ * announced with `bookedBy` so finance books nothing more. Already paid: nothing happens.
+ */
+export async function settleByBooking(id: string, date: string, bookingId: string): Promise<void> {
+  const current = await invoiceRepo.get(id);
+  if (!current || current.status !== 'open') return;
+  const invoice = await invoiceRepo.update(id, { status: 'paid', paidAt: date });
+  await announcePaid(invoice, bookingId);
+  await createNext(invoice);
+}
+
+/**
+ * The import that settled it was undone: open again, and the next invoice it brought goes (while still open).
+ * No `invoice.unpaid`: the import's own undo takes its booking back, every other booking stays untouched.
+ */
+export async function unsettleByBooking(id: string, date: string): Promise<void> {
+  const current = await invoiceRepo.get(id);
+  // Only the settle of that import: paid on another day (by hand, meanwhile) stays paid.
+  if (!current || current.status !== 'paid' || current.paidAt !== date) return;
+  await invoiceRepo.update(id, { status: 'open', paidAt: undefined });
+  // The next invoice it brought goes only while nobody touched it.
+  for (const next of await openSuccessors(id))
+    if (untouchedSinceCreated(next)) await invoiceRepo.remove(next.id);
 }
 
 /** Reopens a paid invoice; finance removes the expense it booked, and so does the next invoice it brought (while still open). */

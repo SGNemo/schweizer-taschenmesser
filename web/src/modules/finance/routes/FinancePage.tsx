@@ -34,6 +34,9 @@ import { CurrencyContext } from '../currency';
 import { currenciesOf, filterByCurrency } from '../logic';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
+import { addBankFile } from '../intake/line';
+import { ImportLines } from '../intake/ImportLine';
+import { useImportLines } from '../intake/lineStore';
 import styles from './finance.module.css';
 
 const TABS = ['overview', 'transactions', 'trend', 'accounts', 'categories'] as const;
@@ -61,6 +64,61 @@ export default function FinancePage() {
 
   useEffect(() => {
     void ensureDefaults();
+  }, []);
+
+  // Leaving the finance page with a file waiting: its line says "Noch nicht übernommen." when it is seen again.
+  useEffect(() => () => useImportLines.getState().leave(), []);
+
+  // A bank file dropped anywhere on the page (HTML5 only, no file-system right) becomes an import line on "Buchungen".
+  const [dragging, setDragging] = useState(false);
+  const toTransactions = useRef<() => void>(() => {});
+  useEffect(() => {
+    const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes('Files');
+    let depth = 0;
+    const enter = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      depth++;
+      setDragging(true);
+    };
+    const over = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    };
+    const leave = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) setDragging(false);
+    };
+    const drop = (e: DragEvent) => {
+      // A file field on the page (an attachment) takes its own drop.
+      if (!hasFiles(e) || (e.target as Element | null)?.closest?.('input[type=file]')) {
+        depth = 0;
+        setDragging(false);
+        return;
+      }
+      e.preventDefault();
+      depth = 0;
+      setDragging(false);
+      // A dialog is open (a booking being edited): the drop is not meant for the import.
+      if (document.querySelector('dialog[open]')) return;
+      const files = Array.from(e.dataTransfer?.files ?? []);
+      if (files.length === 0) return;
+      toTransactions.current();
+      void (async () => {
+        for (const file of files) await addBankFile(file, { refuseAsLine: true });
+      })();
+    };
+    window.addEventListener('dragenter', enter);
+    window.addEventListener('dragover', over);
+    window.addEventListener('dragleave', leave);
+    window.addEventListener('drop', drop);
+    return () => {
+      window.removeEventListener('dragenter', enter);
+      window.removeEventListener('dragover', over);
+      window.removeEventListener('dragleave', leave);
+      window.removeEventListener('drop', drop);
+    };
   }, []);
 
   const rawTab = params.get('tab');
@@ -117,6 +175,13 @@ export default function FinancePage() {
     setParams(p, { replace: true });
   }
 
+  // A drop lands on "Buchungen", where its line stands.
+  useEffect(() => {
+    toTransactions.current = () => {
+      if (tab !== 'transactions') go({ tab: 'transactions' });
+    };
+  });
+
   // `?new=1` (Quick-Add) opens the booking dialog; derived from the URL.
   const openTarget =
     target ??
@@ -151,6 +216,15 @@ export default function FinancePage() {
 
   return (
     <>
+      {dragging ? (
+        // A visible text while a file hovers; hidden from screen readers (the button is the accessible way, A11Y §7).
+        <div className={styles.dropLayer} aria-hidden="true" data-testid="finance-drop">
+          <span className={styles.dropZone}>
+            <Icon name="upload" size={32} />
+            {t.finance.import.drop}
+          </span>
+        </div>
+      ) : null}
       <PageHeader
         title={t.finance.title}
         // The month switch is a short first row, and so is the context line of "Verlauf"; the other tabs start with
@@ -349,6 +423,8 @@ export default function FinancePage() {
               )
             ) : null}
             {tab === 'overview' && period === 'year' ? <YearView data={view} year={year} /> : null}
+            {/* Mounted once above the list: the list's empty and full states never remount the lines. */}
+            {tab === 'transactions' ? <ImportLines /> : null}
             {tab === 'transactions' ? (
               <TransactionsTab
                 data={view}
@@ -358,6 +434,7 @@ export default function FinancePage() {
                 onAdd={canAdd ? addBooking : undefined}
                 selectedId={wideScreen ? detail?.id : undefined}
                 onExport={takeExport}
+                intake
               />
             ) : null}
             {/* Tabs with an amount column keep a reading measure: the amount stays near its name (G-b). */}

@@ -39,6 +39,64 @@ beforeEach(async () => {
 });
 afterEach(() => setNow());
 
+describe('buildPreview: preselected, known, restore (finance package 4a)', () => {
+  it('`preselected` overrides the rule (a ticked change, an unticked new row), never for an invalid or known row', async () => {
+    const stored = await taskRepo.create({
+      listId: INBOX_ID,
+      title: 'Da',
+      done: false,
+      priority: 0,
+      order: 0,
+    });
+    const change: ImportCandidate = {
+      ...task('Da'),
+      id: stored.id,
+      dedupeKey: 'change',
+      update: { before: { title: 'Da' }, after: { title: 'Da!' }, lines: [] },
+    };
+    const rows = await buildPreview(todos, runtime, [
+      { ...change, preselected: true },
+      change,
+      { ...task('Neu'), preselected: false },
+      { ...task('Kaputt'), data: { listId: INBOX_ID, title: '' }, preselected: true },
+      { ...task('Bekannt'), known: true, preselected: true },
+    ]);
+    expect(rows.map((r) => r.selected)).toEqual([true, false, false, false, false]);
+    expect(rows[4]!.duplicate).toBe(true);
+  });
+});
+
+describe('commitImport: what it really wrote', () => {
+  it('counts created, updated, restored and skipped; undo deletes a restored record again', async () => {
+    const gone = await taskRepo.create({
+      listId: INBOX_ID,
+      title: 'Weg',
+      done: false,
+      priority: 0,
+      order: 0,
+    });
+    await taskRepo.remove(gone.id);
+    const rows = await buildPreview(todos, runtime, [
+      task('Eins'),
+      {
+        ...task('Weg'),
+        id: gone.id,
+        restore: true,
+        preselected: true,
+        data: { listId: INBOX_ID, title: 'Weg 2' },
+      },
+      { ...task('Später'), deferred: true },
+    ]);
+    const batch = await commitImport(todos, { batchId: 'w1', importerId: 'x', source: 's', rows });
+    expect(batch.written).toEqual({ created: 1, updated: 0, restored: 1, skipped: 1 });
+    expect(await taskRepo.get(gone.id)).toMatchObject({ title: 'Weg 2' });
+    expect(countRecords(batch)).toBe(2);
+    await undoImport(todos, 'w1');
+    expect(await taskRepo.get(gone.id)).toBeUndefined();
+    expect(await taskRepo.active().count()).toBe(0);
+  });
+});
+
 describe('buildPreview', () => {
   it('ticks new rows and unticks duplicates (stored and repeated) and invalid rows', async () => {
     await taskRepo.create({
