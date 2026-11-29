@@ -2956,6 +2956,8 @@ export const de = {
       (open === 1 ? '1 offen' : `${open} offen`) + (waiting > 0 ? ` · ${waiting} warten` : ''),
     todosSummary: (open: number, overdue: number) =>
       (open === 1 ? '1 offen' : `${open} offen`) + (overdue > 0 ? ` · ${overdue} überfällig` : ''),
+    /** The third part of the ToDos summary while its picture shows (living scenes, COPY §2); only for n ≥ 1. */
+    todosDoneToday: (n: number) => `${n} heute erledigt`,
     shoppingSummary: (open: number) => (open === 1 ? '1 Artikel offen' : `${open} Artikel offen`),
     budgetsSummary: (over: number) =>
       over === 0
