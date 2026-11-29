@@ -72,7 +72,8 @@ async function day(page: Page, date: string) {
   if (await toWeek.isVisible()) await toWeek.click();
   const tile = page.getByTestId(`week-${date}`);
   await expect(tile).toBeVisible();
-  await tile.click();
+  // A tap on the tile that is picked already opens its room (package 1a): only another day is tapped.
+  if ((await tile.getAttribute('aria-pressed')) !== 'true') await tile.click();
   return page.getByTestId(`day-${date}`);
 }
 

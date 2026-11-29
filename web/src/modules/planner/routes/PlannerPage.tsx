@@ -1017,7 +1017,7 @@ export default function PlannerPage() {
     };
     // No day is in sight on the tab „Noch offen“: `M` and the move button, no drag. (A passed day of the band's week
     // holds the same rows: on the tab they are the tab's.)
-    const open = tab === 'open' ? board?.open.find((x) => x.unitId === unitId) : undefined;
+    const open = params.get('tab') === 'open' ? board?.open.find((x) => x.unitId === unitId) : undefined;
     if (open) return as(open, open.date, false);
     for (const d of [...(data?.view ?? []), ...(board?.days ?? [])]) {
       const r = d.rows.find((x) => x.unitId === unitId);

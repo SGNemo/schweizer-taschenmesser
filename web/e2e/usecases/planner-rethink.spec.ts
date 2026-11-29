@@ -315,9 +315,21 @@ class Hand {
     await this.page.mouse.move(a.x + 10, a.y + a.height / 2);
     await this.page.mouse.down();
     await this.page.mouse.move(a.x + 30, a.y + a.height / 2, { steps: 3 });
-    for (let i = 0; i < 100; i++) {
+    // In the window and not under the page's sticky head: the tile's middle is the tile itself.
+    const reachable = async () => {
       const b = await tile.boundingBox();
-      if (b && b.y >= 0 && b.y + b.height <= height) break;
+      if (!b || b.y < 0 || b.y + b.height > height) return false;
+      return this.page.evaluate(
+        ([x, y, day]) =>
+          document
+            .elementFromPoint(x!, y!)
+            ?.closest('[data-drop-date]')
+            ?.getAttribute('data-drop-date') === day,
+        [b.x + b.width / 2, b.y + b.height / 2, to] as [number, number, string],
+      );
+    };
+    for (let i = 0; i < 100; i++) {
+      if (await reachable()) break;
       await this.page.mouse.move(a.x + 30, 10);
       await this.page.waitForTimeout(50);
     }
