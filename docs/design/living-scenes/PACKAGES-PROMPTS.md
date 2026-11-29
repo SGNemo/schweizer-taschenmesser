@@ -81,18 +81,18 @@ Tabellen-Tests von `pictureKinds` · Kontrast der Seiten-Schriften auf jedem Ton
 ## Paket 3 – Planer
 
 ```
-# Lebendige Bilder, Paket 3: Planer – der Tag als Weg: Pfosten je Sache, Fahne für Geschafftes, Wanderer bei „jetzt“, am Ende das Feuer, wenn alles geschafft ist. Unbeaufsichtigt.
+# Lebendige Bilder, Paket 3: Planer – der Tag als Weg ohne Ziel: der Wanderer geht mit der Tageszeit, jede erledigte Sache lässt ein Steinmännchen am Wegrand stehen (höher bei längeren Aufgaben), abends sitzt er am Feuer – immer, egal wie viel geschafft ist. Nichts im Bild hängt an Geplantem oder Offenem. Unbeaufsichtigt.
 
-Branch `feat/planner-way` von frischem `develop`, nach Paket 2; darf neben 4–8 laufen (fasst wie Paket 6 das ToDos-Manifest und wie Paket 8 das Planer-Modul an: wer später fertig ist, holt `develop` zuerst). Konzept: modules/planner.md. Übergabe: handoff/00-common.md, handoff/03-planner.md. Zeichnung: mockups/world.js (`way`), Galerie mockups/p3-planner.html.
+Branch `feat/planner-way` von frischem `develop`, nach Paket 2 **und nach Paket 5 der Runde „Planner day room“** (docs/design/planner-day-room/PACKAGES.md; es liefert den Tag von heute als Ort des Streifens und `planToday.done` für die Fahnen); darf neben 4–8 laufen (fasst wie Paket 6 das ToDos-Manifest und wie Paket 8 das Planer-Modul an: wer später fertig ist, holt `develop` zuerst). Konzept: modules/planner.md. Übergabe: handoff/00-common.md, handoff/03-planner.md. Zeichnung: mockups/world.js (`way`), Galerie mockups/p3-planner.html.
 
 ## Pflicht
-1. Platzhalter `way` füllen, `wayVars()` aus `BoardDay`. 2. Bild auf der Karte „Heute“ (`todos:next`, ohne Ersatz-Zeichen) über den vorhandenen Plan-Beitrag, nie über einen Import. 3. Streifen über dem heutigen Tag der Planer-Seite. 4. Feier: die Fahne geht hoch, beim letzten fängt das Feuer.
+1. Platzhalter `way` füllen, `wayVars()` aus `planToday.done`, dem Zeitfenster von heute, `now()` und dem Zustand „Tag abgeschlossen“ – nie aus den geplanten Zeilen. 2. Bild auf der Karte „Heute“ (`todos:next`, ohne Ersatz-Zeichen) über den vorhandenen Plan-Beitrag, nie über einen Import. 3. Streifen im Kopf des Tagesraums von heute (Platz und Größe: docs/design/planner-day-look/); keiner in „Woche“ / „4 Wochen“ und an späteren Tagen. 4. Feier: das neue Steinmännchen baut sich einmal auf; seine Höhe folgt den Minuten der Sache in vier Stufen. Das Feuer gehört dem Abend und dem abgeschlossenen Tag, nie „alles geschafft“.
 
 ## Nicht in diesem Paket
-Dinge ohne Tag, Überlast, Verspätetes im Bild · Wochenansichten · Uhrzeiten oder Titel an Pfosten.
+Geplantes, Offenes, Überlast, Verspätetes im Bild · ein Zustand „alles geschafft“ · Wochenansichten · Titel im Bild.
 
 ## Abnahme
-Leitsatz 3: ein Pfosten ohne Fahne bleibt ein Pfosten, nichts wird rot, die Feuerstelle liegt in jedem Zustand da · leerer Tag, freier Tag, acht und mehr Dinge, Fenster über Mitternacht.
+Leitsatz 3 als Test: die Zahl der geplanten oder offenen Dinge ändert kein Teil des Bildes; das Feuer brennt abends auch bei null Erledigtem · nichts erledigt, eines, zwölf und mehr, kurze und lange Aufgaben (vier Höhen), kein Zeitfenster, Fenster über Mitternacht, Tag abgeschlossen.
 ```
 
 ## Paket 4 – Gewohnheiten

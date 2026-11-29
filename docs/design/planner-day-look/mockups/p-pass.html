@@ -1,0 +1,9 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planer – Einmal durchgehen</title><link rel="stylesheet" href="mock.css">
+<script src="../../weather-scenes-2/mockups/palette.js"></script><script src="../../weather-scenes-2/mockups/scene.js"></script><script src="../../living-scenes/mockups/world.js"></script><script src="icons.js"></script><script src="shell.js"></script><script src="room.js"></script></head>
+<body>
+<!-- The pass „Einmal durchgehen“, a view of the planner page (not a dialog). ?step=1 | 2 | 3 -->
+<script>
+var P = Shell.params();
+document.body.innerHTML = Shell.page(Room.pass(+(P.step || 1)), { figure: ['13 Min mehr als planbar', 'heute · 6 Dinge'], cls: 'passPage' });
+</script></body></html>
