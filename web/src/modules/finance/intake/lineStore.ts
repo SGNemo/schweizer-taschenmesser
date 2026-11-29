@@ -30,9 +30,14 @@ export type LineState =
   | { kind: 'done'; batch: ImportBatch; written: number }
   | { kind: 'undone' };
 
+/** How the file arrived (CONCEPT-INTAKE §1): picked, dropped, shared on Android, shared to the PWA, the watched folder. */
+export type LineSource = 'pick' | 'drop' | 'share' | 'pwa' | 'folder';
+
 export interface HeldFile {
   id: string;
   name: string;
+  /** How it arrived; a shared line says „geteilt“ (COPY §7). Missing = picked or dropped (4a). */
+  source?: LineSource;
   /** SHA-256 of the bytes ("Diese Datei ist schon eingelesen."). */
   hash: string;
   text: string;
@@ -56,7 +61,8 @@ interface LineStore {
   focus?: string;
   /** What the status region says (once per step of a line the user started here). */
   say: string;
-  add(file: HeldFile): void;
+  /** `quiet`: a line that arrived by itself (share, folder) neither takes the focus nor speaks. */
+  add(file: HeldFile, quiet?: boolean): void;
   patch(id: string, patch: Partial<HeldFile>): void;
   remove(id: string): void;
   /** The finance page was left: every waiting line says so when it is seen again. */
@@ -66,7 +72,8 @@ interface LineStore {
 export const useImportLines = create<LineStore>((set) => ({
   files: [],
   say: '',
-  add: (file) => set((s) => ({ files: [...s.files, file], focus: file.id })),
+  add: (file, quiet) =>
+    set((s) => ({ files: [...s.files, file], focus: quiet ? s.focus : file.id })),
   patch: (id, patch) =>
     set((s) => ({ files: s.files.map((f) => (f.id === id ? { ...f, ...patch } : f)) })),
   remove: (id) => set((s) => ({ files: s.files.filter((f) => f.id !== id) })),

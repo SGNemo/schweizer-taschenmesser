@@ -1,0 +1,17 @@
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+.why {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  text-align: end;
+}
+
+.why:empty {
+  display: none;
+}

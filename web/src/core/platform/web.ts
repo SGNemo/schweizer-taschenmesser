@@ -16,6 +16,7 @@ import { createFakeLocalModel } from './fakeLocalModel';
 import { createFakeCustomTabs } from './fakeCustomTabs';
 import { createFakeLaunch } from './fakeLaunch';
 import { createFakeDownloads } from './fakeDownloads';
+import { createFakeBankFolder } from './fakeBankFolder';
 import { createFakeTorrent } from './fakeTorrent';
 import { createFakeSystem } from './fakeSystem';
 import { noOptimize } from './optimize';
@@ -398,6 +399,8 @@ export function createWebPlatform(): PlatformService {
     localModel: isE2eBuild() && e2eKind() === 'desktop' ? e2eLocalModel() : noLocalModel,
     desktop: webDesktop,
     share: webShare,
+    // E2E desktop builds only: the watched bank folder without a file system.
+    ...(isE2eBuild() && e2eKind() === 'desktop' ? { bankFolder: createFakeBankFolder() } : {}),
     lifecycle: { onBackground: onPageHidden },
   };
 }

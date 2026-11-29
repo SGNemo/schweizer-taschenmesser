@@ -1,3 +1,3 @@
 [default]
-description = "Read (and clear) the text or link another app shared with this one."
-permissions = ["allow-take-pending"]
+description = "Read (and clear) the text, link or bank file another app shared with this one; read and delete the app's own private copy of a shared bank file."
+permissions = ["allow-take-pending", "allow-take-pending-file", "allow-read-file", "allow-release-file"]

@@ -160,12 +160,34 @@ export default defineConfig({
         categories: ['productivity', 'utilities'],
         background_color: '#f3f4f4',
         theme_color: '#f3f4f4',
-        // Android "Teilen" → neutral page where the destination is chosen (Merkliste, Notiz, ToDo).
+        // Android "Teilen" → neutral page where the destination is chosen (Merkliste, Notiz, ToDo), or a bank file.
         // `/bookmarks?title&text&url` keeps working for old bookmarks/links.
+        // POST since finance package 4b: a bank file can be shared too; the service worker (src/pwa/shareTarget.ts)
+        // sends text on to `GET /share?title&text&url` as before.
         share_target: {
           action: '/share',
-          method: 'GET',
-          params: { title: 'title', text: 'text', url: 'url' },
+          method: 'POST',
+          enctype: 'multipart/form-data',
+          params: {
+            title: 'title',
+            text: 'text',
+            url: 'url',
+            files: [
+              {
+                name: 'file',
+                accept: [
+                  '.csv',
+                  '.xml',
+                  '.ofx',
+                  '.qif',
+                  'text/csv',
+                  'application/xml',
+                  'text/xml',
+                  'application/x-ofx',
+                ],
+              },
+            ],
+          },
         },
         shortcuts: [
           { name: 'Quick capture', url: '/?capture=1' },

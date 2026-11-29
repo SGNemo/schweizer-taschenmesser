@@ -3798,6 +3798,21 @@ export const de = {
       fieldPayee: 'Empfänger',
       /** Screen readers: the line's region names the file it stands for. */
       lineLabel: (file: string) => `Import: ${file}`,
+      /* Package 4b: the ways in (COPY §7). */
+      shared: 'geteilt',
+      folder: 'Ordner für Bank-Exporte',
+      folderHint:
+        'Neue Dateien darin erscheinen als Import-Zeile. Nemo liest nur und nur, solange die App läuft.',
+      folderChoose: 'Ordner wählen',
+      folderExisting: 'Dateien, die schon im Ordner liegen, liest Nemo nicht von selbst ein.',
+      folderRefused: 'Bitte einen eigenen Ordner nur für Bank-Exporte wählen.',
+      folderOff: 'Ordner nicht mehr beobachten',
+      /** (4b build) The chosen folder is gone (deleted, drive unplugged): the watch stopped. */
+      folderGone: 'Den Ordner gibt es nicht mehr.',
+      /** (4b build) Toast after "Ordner nicht mehr beobachten", with "Rückgängig". */
+      folderStopped: 'Der Ordner wird nicht mehr beobachtet.',
+      shareAndroid: 'Auch aus der Banking-App: Teilen → Nemo.',
+      sharePwa: 'In der installierten App: Datei teilen → Nemo.',
     },
     /* Finance & saving package 1 (docs/design/finance-saving/COPY.md §1–§3, §9, §10). `income` is the main income's
        name from `incomeName.ts` (only article-free sentences carry it). */

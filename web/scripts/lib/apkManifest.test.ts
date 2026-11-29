@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkMergedManifest, parseManifest } from './apkManifest';
+import { APK_ALLOW_LIST, checkMergedManifest, parseManifest } from './apkManifest';
 
 const NS = 'xmlns:android="http://schemas.android.com/apk/res/android"';
 
@@ -120,5 +120,66 @@ describe('merged APK manifest (NS4)', () => {
     expect(checkMergedManifest('not xml', allow).map((f) => f.rule)).toEqual([
       'manifest-unreadable',
     ]);
+  });
+  describe('typed intent filters (finance package 4b: bank files)', () => {
+    const TYPES = [
+      'text/csv',
+      'text/comma-separated-values',
+      'application/xml',
+      'text/xml',
+      'application/x-ofx',
+      'application/octet-stream',
+    ];
+    const data = (types: string[], scheme?: string) =>
+      [
+        ...(scheme ? [`<data android:scheme="${scheme}" />`] : []),
+        ...types.map((t) => `<data android:mimeType="${t}" />`),
+      ].join('');
+    /** MainActivity as the share-intent plugin merges it: text, then the two bank-file filters. */
+    const main = (extra = '') => `<?xml version="1.0" encoding="utf-8"?>
+<manifest ${NS} package="io.github.sgnemo.taschenmesser">
+  <uses-permission android:name="android.permission.INTERNET" />
+  <application android:allowBackup="false">
+    <activity android:name="io.github.sgnemo.taschenmesser.MainActivity" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+      <intent-filter><action android:name="android.intent.action.VIEW" /><data android:scheme="nemo" /></intent-filter>
+      <intent-filter><action android:name="android.intent.action.SEND" /><category android:name="android.intent.category.DEFAULT" />${data(['text/plain'])}</intent-filter>
+      <intent-filter><action android:name="android.intent.action.SEND" /><category android:name="android.intent.category.DEFAULT" />${data(TYPES)}</intent-filter>
+      <intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" />${data(TYPES, 'content')}</intent-filter>
+      ${extra}
+    </activity>
+  </application>
+</manifest>`;
+
+    it('lists one entry per action, scheme and type; untyped filters are left out', () => {
+      const m = parseManifest(main());
+      expect(m.filters).toHaveLength(13);
+      expect(m.filters).toContain('MainActivity SEND * text/plain');
+      expect(m.filters).toContain('MainActivity SEND * application/x-ofx');
+      expect(m.filters).toContain('MainActivity VIEW content text/csv');
+      expect(m.filters.some((f) => f.includes('nemo'))).toBe(false);
+    });
+
+    it("the app's own list passes exactly the text share and the bank files", () => {
+      expect(
+        checkMergedManifest(main(), APK_ALLOW_LIST).filter((f) => f.rule === 'filter-not-allowed'),
+      ).toEqual([]);
+    });
+
+    it('fails on any other type, and on VIEW for file://', () => {
+      const other = `<intent-filter><action android:name="android.intent.action.SEND" />${data(['image/*', 'application/pdf'])}</intent-filter>
+      <intent-filter><action android:name="android.intent.action.VIEW" />${data(['text/csv'], 'file')}</intent-filter>
+      <intent-filter><action android:name="android.intent.action.SEND_MULTIPLE" />${data(['text/csv'])}</intent-filter>`;
+      expect(
+        checkMergedManifest(main(other), APK_ALLOW_LIST)
+          .filter((f) => f.rule === 'filter-not-allowed')
+          .map((f) => f.detail),
+      ).toEqual([
+        'MainActivity SEND * image/*',
+        'MainActivity SEND * application/pdf',
+        'MainActivity VIEW file text/csv',
+        'MainActivity SEND_MULTIPLE * text/csv',
+      ]);
+    });
   });
 });

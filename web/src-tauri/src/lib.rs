@@ -5,6 +5,8 @@
 #[cfg(desktop)]
 mod association;
 #[cfg(desktop)]
+mod bank_folder;
+#[cfg(desktop)]
 mod browser;
 #[cfg(windows)]
 mod browser_win;
@@ -197,6 +199,10 @@ pub fn run() {
             downloads::downloads_default_dir,
             downloads::downloads_add,
             downloads::downloads_pick_dir,
+            bank_folder::bank_folder_choose,
+            bank_folder::bank_folder_forget,
+            bank_folder::bank_folder_list,
+            bank_folder::bank_folder_read,
             downloads::downloads_pause,
             downloads::downloads_resume,
             downloads::downloads_remove,

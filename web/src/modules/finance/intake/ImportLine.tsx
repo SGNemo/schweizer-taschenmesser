@@ -6,6 +6,7 @@
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ImportPreview } from '@/core/importer/ImportPreview';
+import { getPlatform } from '@/core/platform';
 import { t } from '@/strings';
 import { Button, Dialog, Icon, ListSurface } from '@/ui';
 import { BANK_ACCEPT } from './checkFile';
@@ -23,6 +24,19 @@ import { countParts, refusalText, selectedCounts, splitSentence, titleOf } from 
 import styles from './ImportLine.module.css';
 
 /**
+ * Package 4b: the other ways in, named once under "Datei einlesen" (COPY §7): "Teilen → Nemo" in the Android app, and
+ * in the installed PWA where its share target exists (Chromium, `display-mode: standalone`); elsewhere nothing.
+ */
+export function shareHint(): string {
+  const i = t.finance.import;
+  if (getPlatform().share.takePendingFile) return i.shareAndroid;
+  if (getPlatform().kind !== 'web' || typeof window === 'undefined') return '';
+  const standalone = window.matchMedia?.('(display-mode: standalone)').matches === true;
+  const chromium = 'userAgentData' in navigator;
+  return standalone && chromium ? i.sharePwa : '';
+}
+
+/**
  * "Datei einlesen" beside the search: a quiet button that opens the file picker. A refused pick says why right there
  * (bound to the button, polite) and the focus stays on the button (A11Y §7).
  */
@@ -30,6 +44,7 @@ export function PickBankFile() {
   const i = t.finance.import;
   const input = useRef<HTMLInputElement>(null);
   const [refused, setRefused] = useState('');
+  const [hint] = useState(shareHint);
   const id = useId();
   return (
     <span className={styles.pick} data-import-pick="">
@@ -58,6 +73,7 @@ export function PickBankFile() {
       <span id={`${id}-why`} className={styles.why} aria-live="polite">
         {refused}
       </span>
+      {refused ? null : hint ? <span className={styles.why}>{hint}</span> : null}
     </span>
   );
 }
@@ -359,6 +375,12 @@ function ImportLine({
           <span ref={titleRef} tabIndex={-1} className={styles.title}>
             {title}
             {several ? <span className={styles.meta}> · {file.name}</span> : null}
+            {file.source === 'share' || file.source === 'pwa' ? (
+              <span className={styles.meta} data-testid="import-line-shared">
+                {' '}
+                · {i.shared}
+              </span>
+            ) : null}
           </span>
           {meta ? <span className={styles.meta}>{meta}</span> : null}
           {failed ? <span className={styles.meta}>{i.failed}</span> : null}

@@ -16,7 +16,7 @@ import { sortAccounts } from '../logic';
 import { accountRepo, ensureDefaults } from '../repo';
 import { checkBankFile, checkBankRows } from './checkFile';
 import { afterBankCommit, afterBankUndo, knownHash, rememberHash } from './effects';
-import { useImportLines, type HeldFile } from './lineStore';
+import { useImportLines, type HeldFile, type LineSource } from './lineStore';
 import { announcement } from './lineText';
 
 const store = () => useImportLines.getState();
@@ -41,6 +41,8 @@ async function exclusive(id: string, step: () => Promise<void>): Promise<void> {
  */
 function to(id: string, patch: Partial<HeldFile>): void {
   store().patch(id, patch);
+  // A refused file is answered: its source (a share's copy) is not needed any more.
+  if (patch.state?.kind === 'refused') release(id);
   const file = store().files.find((f) => f.id === id);
   if (!file || file.state.kind === 'busy') return;
   const mine = store().focus === id || file.state.kind === 'done' || file.state.kind === 'undone';
@@ -52,39 +54,79 @@ const hexOf = async (bytes: ArrayBuffer): Promise<string> => {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 };
 
+/** What a line needs of a file: its name and size (checked first) and, only then, its bytes. A `File` is one. */
+export interface BankFileInput {
+  name: string;
+  size: number;
+  arrayBuffer(): Promise<ArrayBuffer>;
+}
+
+/**
+ * Package 4b: what to do with the source once the line is answered (the Android share's private copy is deleted).
+ * Called once: after "Übernehmen", "Nicht übernehmen", a refusal, or when the line closes.
+ */
+const releases = new Map<string, () => void>();
+function release(id: string): void {
+  const run = releases.get(id);
+  releases.delete(id);
+  try {
+    run?.();
+  } catch {
+    // The copy stays until the next start, which deletes it.
+  }
+}
+
 /**
  * A file picked or dropped. A wrong extension or size is refused before anything is read: as a line for a drop, as
  * the returned reason for a pick (its sentence then stands at the button). The same content twice is named.
+ * Package 4b: `source` share / pwa / folder – a line that came by itself: refused as a line, quiet (no focus, no
+ * announcement), marked „geteilt“ for a share; `release` runs once the line is answered.
  */
 export async function addBankFile(
-  file: File,
-  opts: { refuseAsLine?: boolean } = {},
+  file: BankFileInput,
+  opts: { refuseAsLine?: boolean; source?: LineSource; release?: () => void } = {},
 ): Promise<{ refused?: 'unknown' | 'tooLarge' }> {
   const check = checkBankFile(file);
-  if (check !== 'ok' && !opts.refuseAsLine) return { refused: check };
+  const quiet = opts.source === 'share' || opts.source === 'pwa' || opts.source === 'folder';
+  if (check !== 'ok' && !opts.refuseAsLine && !quiet) {
+    opts.release?.();
+    return { refused: check };
+  }
   closeFinished();
   const id = newBatchId();
+  if (opts.release) releases.set(id, opts.release);
   const base: HeldFile = {
     id,
     name: file.name,
+    ...(opts.source ? { source: opts.source } : {}),
     hash: '',
     text: '',
     batchId: newBatchId(),
     state: { kind: 'busy' },
   };
   if (check !== 'ok') {
-    store().add(base);
+    store().add(base, quiet);
     to(id, { state: { kind: 'refused', reason: check } });
+    release(id);
     return {};
   }
-  store().add(base);
-  const bytes = await file.arrayBuffer();
+  store().add(base, quiet);
+  let bytes: ArrayBuffer;
+  try {
+    bytes = await file.arrayBuffer();
+  } catch (e) {
+    // The source went away (a share's copy, a folder file) before it was read: no line.
+    store().remove(id);
+    release(id);
+    throw e;
+  }
   const hash = await hexOf(bytes);
   const twice =
     (await knownHash(hash)) ||
     store().files.some((f) => f.id !== id && f.hash === hash && f.state.kind !== 'undone');
   if (twice) {
     to(id, { hash, state: { kind: 'refused', reason: 'twice' } });
+    release(id);
     return {};
   }
   store().patch(id, { hash, text: decodeTextBytes(bytes) });
@@ -217,6 +259,7 @@ async function take(id: string): Promise<void> {
   const w = batch.written;
   const written = (w ? w.created + w.updated + w.restored : 0) + settled;
   to(id, { state: { kind: 'done', batch, written } });
+  release(id);
 }
 
 /** "Rückgängig": the whole import goes back – new rows, joins, restores, settles, invoices, the hash. */
@@ -233,7 +276,10 @@ async function undo(id: string): Promise<void> {
   to(id, { state: { kind: 'undone' } });
 }
 
-export const dismissLine = (id: string): void => store().remove(id);
+export const dismissLine = (id: string): void => {
+  store().remove(id);
+  release(id);
+};
 
 /** A new file closes finished lines: "Rückgängig" stays until the next import. */
 function closeFinished(): void {
@@ -241,6 +287,8 @@ function closeFinished(): void {
     if (
       !f.working &&
       (f.state.kind === 'done' || f.state.kind === 'undone' || f.state.kind === 'refused')
-    )
+    ) {
       store().remove(f.id);
+      release(f.id);
+    }
 }
