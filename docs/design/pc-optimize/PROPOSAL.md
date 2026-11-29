@@ -13,7 +13,7 @@ Measurably faster, by one click in Nemo: fewer autostart programs (A1), free spa
 ## Page (1920, `p2-optimize`)
 
 1. **Befund** – up to 5 lines, read once when the tab opens and on "Nachsehen" (never in the background): autostart count, system drive fill, refresh rate, background recording (only if its read is hand-tested), active power plan. Each line has one action (W or J); a calm closing line names what is fine. No ranking, no score (dropped in disk-deep p4).
-2. **Profile** – "Spielen"; "Akku" only on a PC with a battery and a power-saving plan. Applied once, after a preview; not a mode; never switches by itself (no detection of a game start). Back to everyday use = "Profil zurücknehmen" on the profile's line.
+2. **Profile** – "Spielen"; "Akku" only on a PC with a battery and a power-saving plan (not shown at all on a desktop, as in the mockup). Applied once, after a preview; not a mode; never switches by itself (no detection of a game start). Back to everyday use = "Profil zurücknehmen" on the profile's line.
 3. **Seit deiner ersten Änderung** – before/now from the journal (M1, M2); free space stays on the drive card. No button, nothing stored extra.
 4. **Alle Maßnahmen** – groups Start · Spielen · Energie · Ruhiger und privater · Macht Windows selbst · Nur zum Ansehen. The autostart list moves here (collapsible); the tabs "Autostart" and "Windows-Einstellungen" go (six tabs → five).
 

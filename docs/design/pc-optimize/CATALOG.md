@@ -1,6 +1,6 @@
 # PC optimieren – the catalogue
 
-Every row has a source or a figure the app reads itself. Sources are keyed `[Q…]` at the end. Inventory: [ANALYSIS](ANALYSIS.md); rights: [DECISION-RIGHTS](DECISION-RIGHTS.md).
+Every row has a source or a figure the app reads itself. Sources are keyed `[Q…]` at the end (Q4 dropped in review). Inventory: [ANALYSIS](ANALYSIS.md); rights: [DECISION-RIGHTS](DECISION-RIGHTS.md).
 
 **Source check (honest):** the research chat could search but not open `learn.microsoft.com`, `support.microsoft.com` or `tomshardware.com` (not on the session's network allowlist). Every claim rests on the search-result text of the named page, except Q23/Q24 (own knowledge, marked). "Sure" says who names the mechanism: `MS` (a Microsoft page), `3rd` (third parties only) or `K` (own knowledge, to be checked on a real PC). Effects without any measurement are marked `K` too.
 
@@ -27,7 +27,7 @@ Every row has a source or a figure the app reads itself. Sources are keyed `[Q�
 | # | Measure | Effect (source) | Für | Risk | Undo | Admin | Today | Action |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | D1 | Monitor below its highest refresh rate (60 instead of 144 Hz) | smoother motion in games and scrolling [K]; read via `EnumDisplaySettingsW` modes, `MS` [Q23] | wer einen schnellen Bildschirm hat | none (a little more power) | Windows' setting | no | Hz shown in "System" | R + Befund line + J (advanced display, `ms-settings:display-advanced`; exact id checked in package) |
-| D2 | Memory below its rated speed (XMP/EXPO off) | real in CPU-bound games [K]; SMBIOS configured vs rated speed, already read in `system-info/src/smbios.rs` (folded into one value today) [Q24]; **detection `K`**: rated speed is often the base speed, so XMP off can look equal | Desktop-PCs mit schnellem RAM | changing it is BIOS work | – | – | no | R + E only if a hand test shows the read can tell; equal speeds = "unbekannt", never "volle Geschwindigkeit"; not in Befund |
+| D2 | Memory below its rated speed (XMP/EXPO off) | real in CPU-bound games [K]; SMBIOS configured vs rated speed, already read in `system-info/src/smbios.rs` (folded into one value today; SMBIOS type 17, DMTF DSP0134) [Q24]; **detection `K`**: rated speed is often the base speed, so XMP off can look equal | Desktop-PCs mit schnellem RAM | changing it is BIOS work | – | – | no | R + E only if a hand test shows the read can tell; equal speeds = "unbekannt", never "volle Geschwindigkeit"; not in Befund |
 | P1 | Power plan among existing plans | more boost and power on mains; on desktops small [K – no measurement found] | alle; am Laptop mit Bedacht | low (more power and heat; on a laptop less battery [K]) | previous GUID (today) | no | yes | W (today) |
 | P2 | Windows 11 power mode | the setting Windows 11 shows; overlay API undocumented [Q5] | alle unter Windows 11 | low | Windows' setting | K | no | J (`ms-settings:powersleep`, tool exists) |
 | P3 | "Ultimate Performance" plan | no benchmark beats High Performance [Q6] | – | medium | – | yes | no | – (never) |
@@ -59,7 +59,7 @@ Every row has a source or a figure the app reads itself. Sources are keyed `[Q�
 | C3 | Tips, suggestions, Start recommendations | attention; ids undocumented on Windows 11 [Q16, K] | wer Ruhe will | none | – | no | no | J (`ms-settings:privacy-general`) |
 | C4 | Diagnostic data level | privacy; policy, Home not below "Required" [K] | – | – | – | yes | no | J (`ms-settings:privacy-feedback`) |
 | C5 | Fewer notifications | attention | wer Ruhe will | none | – | no | no | J (`ms-settings:notifications`) |
-| C6 | Animations, window dragging | no speed effect expected on current GPUs [K, no measurement found]; a calm setting | wer es ruhiger mag | none | today | no | yes | W (today), group "Ruhiger" – never in a profile; listed under "Ruhiger" |
+| C6 | Animations, window dragging | no speed effect expected on current GPUs [K, no measurement found]; a calm setting | wer es ruhiger mag | none | today | no | yes | W (today), group "Ruhiger" – never in a profile |
 | C7 | Preinstalled apps | memory/disk only if they autostart | – | low | Store | no | no | J (`ms-settings:appsfeatures`) |
 
 ## Read only
@@ -114,6 +114,6 @@ Not measured: memory in use and process counts (noisy: Nemo's own web view, stan
 | Q21 | <https://www.windowslatest.com/2026/10/26/everyone-says-disabling-sysmain-speeds-up-windows-11-so-i-benchmarked-it-on-two-pcs-k4l9/> | unverified URL |
 | Q22 | <https://learn.microsoft.com/en-us/archive/technet-wiki/11559.event-id-100-windows-diagnostics-performance> | Microsoft wiki |
 | Q23 | <https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-enumdisplaysettingsw> | Microsoft API, `K` (not searched) |
-| Q24 | <https://learn.microsoft.com/windows/win32/cimwin32prov/win32-physicalmemory> | Microsoft WMI class, `K` (not searched) |
+| Q24 | <https://www.dmtf.org/standards/smbios> (DSP0134, type 17 memory device) | standard, `K` (not searched) |
 
 **Before any package writes or reads a new value:** open its Microsoft page, quote the line in the PR, and hand-test on Windows 10 and 11 as a standard user (MANUAL-TESTS id per row).

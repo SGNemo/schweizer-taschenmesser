@@ -26,10 +26,9 @@
   /* ---------- Optimieren ---------- */
   function befund() {
     var rows = [
-      ['rocket', '13 Programme starten mit Windows.', 'Weniger Programme beim Start heißt: schneller bereit, mehr Speicher frei.', btn('Ansehen', 'secondary sm')],
+      ['rocket', '9 Programme starten mit Windows.', 'Weniger Programme beim Start heißt: schneller bereit, mehr Speicher frei.', btn('Ansehen', 'primary sm')],
       ['hardDrive', 'Laufwerk C ist zu 91 % voll.', 'Ab etwa 85 % wird eine SSD spürbar langsamer.', btn('Aufräumen öffnen', 'secondary sm')],
       ['gamepad', 'Die Hintergrundaufnahme ist an.', 'Laut Windows-Einstellung an. Sie zeichnet beim Spielen ständig auf, damit du die letzten Minuten speichern kannst. Das kostet etwas Leistung.', ext('In Windows öffnen')],
-      ['power', 'Aktiver Energiesparplan: Energiesparmodus.', 'Er spart Strom und bremst dafür den Prozessor.', btn('Ausbalanciert wählen', 'secondary sm')],
       ['monitor', 'Dein Bildschirm läuft mit 60 Hz, kann aber 144 Hz.', 'Mit 144 Hz wirken Bewegungen in Spielen und beim Scrollen flüssiger.', ext('In Windows öffnen')],
     ];
     return '<section class="sect" data-shot="befund">' +
@@ -49,10 +48,9 @@
     var applied = '<p class="quiet">' + I('check', 16) + '<span>Zuletzt übernommen: heute, <span class="num">18:06</span></span><span aria-hidden="true">·</span>' + link('Profil zurücknehmen') + '</p>';
     return '<section class="sect" data-shot="profile">' +
       sHead('Profile', 'Mit einem Klick vorbereiten') +
-      '<p class="sNote" style="margin-top:calc(-1 * var(--space-2))">Ein Profil stellt mehrere Dinge auf einmal um und lässt sich mit einem Klick zurücknehmen. Nichts wechselt von selbst.</p>' +
+      '<p class="sNote" style="margin-top:calc(-1 * var(--space-2))">Ein Profil zeigt vorher, was es ändert, und lässt sich mit einem Klick zurücknehmen. Nichts wechselt von selbst.</p>' +
       '<div class="cards two">' +
-      profileCard('gamepad', 'Spielen', 'Volle Leistung, Aufnahme und Störungen aus, Spiele im Fenster flüssiger.', '1 Änderung · 3 Hinweise', o.noApplied ? '' : applied) +
-      '<article class="card off" aria-disabled="true"><div class="head"><span class="plate">' + I('leaf', 20) + '</span><h3>Akku</h3></div><p class="desc">Nur an Laptops. Dieser PC hat keinen Akku.</p></article>' +
+      profileCard('gamepad', 'Spielen', 'Mehr Leistung am Netzteil, dazu drei Schritte in Windows: Aufnahme aus, Nicht stören, Spiele im Fenster.', '1 Änderung · 3 Hinweise', o.noApplied ? '' : applied) +
       '</div></section>';
   }
 
@@ -84,23 +82,23 @@
     var openWin = ext('In Windows öffnen');
     return '<section class="sect" data-shot="liste">' + sHead('', 'Alle Maßnahmen') + '<div class="groups">' +
       grp('Start', '', [mrow({ name: 'Autostart-Programme', gain: 'Schneller bereit nach dem Anmelden, mehr Speicher frei.', cost: 'Ausgeschaltete Programme starten erst, wenn du sie öffnest.', for: 'alle',
-        ctl: '<button type="button" class="btn secondary sm" aria-expanded="false">13 Programme ansehen' + I('chevronDown', 16) + '</button>' })]) +
+        ctl: '<button type="button" class="btn secondary sm" aria-expanded="false">9 Programme ansehen' + I('chevronDown', 16) + '</button>' })]) +
       grp('Spielen', '', [
-        mrow({ name: 'Hintergrundaufnahme', gain: 'Mehr Leistung beim Spielen, vor allem mit Grafik im Prozessor.', cost: 'Du kannst die letzten Minuten nicht mehr nachträglich speichern.', for: 'wer spielt, vor allem mit Grafik im Prozessor', ctl: state('Laut Windows: an') + openWin }),
-        mrow({ name: 'Spielmodus', for: 'wer spielt', ctl: state('An · gut so', true) + link('In Windows ansehen', 'external') }),
-        mrow({ name: 'Optimierungen für Spiele im Fenster', gain: 'Weniger Verzögerung bei älteren Spielen im randlosen Fenster.', cost: 'Selten Probleme mit einzelnen Spielen.', for: 'ältere Spiele im randlosen Fenster', ctl: state('Aus') + openWin }),
+        mrow({ name: 'Hintergrundaufnahme', gain: 'Etwas mehr Leistung beim Spielen, vor allem mit Grafik im Prozessor.', cost: 'Du kannst die letzten Minuten nicht mehr nachträglich speichern.', for: 'wer spielt, vor allem mit Grafik im Prozessor', ctl: state('Laut Windows: an') + openWin }),
+        mrow({ name: 'Spielmodus', for: 'wer spielt', ctl: state('Laut Windows: an', true) + link('In Windows ansehen', 'external') }),
+        mrow({ name: 'Optimierungen für Spiele im Fenster', gain: 'Weniger Verzögerung bei älteren Spielen im randlosen Fenster.', cost: 'Selten Probleme mit einzelnen Spielen.', for: 'ältere Spiele im randlosen Fenster', ctl: state('Laut Windows: aus') + openWin }),
         mrow({ name: 'Bildwiederholrate', gain: 'Flüssigere Bewegung.', cost: 'Etwas mehr Strom.', for: 'wer spielt oder viel scrollt', ctl: state('60 Hz von 144 Hz') + openWin }),
+        mrow({ name: 'Nicht stören beim Spielen', plain: 'Nemo kann das nicht nachsehen.', for: 'wer spielt', ctl: openWin }),
       ]) +
       grp('Energie', '', [mrow({ name: 'Energiesparplan', gain: 'Mehr Leistung am Netzteil; am Laptop mehr Akku mit dem sparsamen Plan.', cost: 'Mehr Leistung heißt mehr Strom und Wärme.', for: 'alle; am Laptop mit Bedacht',
-        ctl: '<label class="control2"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Energiesparplan</span><select><option>Ausbalanciert</option><option>Höchstleistung</option><option selected>Energiesparmodus</option></select>' + I('chevronDown', 16) + '</label>' })]) +
+        ctl: '<label class="control2"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Energiesparplan</span><select><option>Ausbalanciert</option><option selected>Höchstleistung</option><option>Energiesparmodus</option></select>' + I('chevronDown', 16) + '</label>' })]) +
       grp('Ruhiger und privater', 'Macht den PC nicht schneller, aber ruhiger.', [
-        mrow({ name: 'Mausbeschleunigung', gain: 'Gleiche Handbewegung, gleicher Weg des Zeigers.', cost: 'Ungewohnt, wenn du sie lange benutzt hast.', for: 'Geschmackssache – kein Tempo', ctl: sw(true) }),
+        mrow({ name: 'Mausbeschleunigung', gain: 'Ausgeschaltet: gleiche Handbewegung, gleicher Weg des Zeigers.', cost: 'Ungewohnt, wenn du sie lange benutzt hast.', for: 'Geschmackssache – kein Tempo', ctl: sw(true) }),
         mrow({ name: 'Animationen in Fenstern', for: 'wer es ruhiger mag', ctl: sw(true) }),
         mrow({ name: 'Werbe-ID für Apps', tag: 'von Nemo geändert', ctl: sw(false) }),
       ]) +
       grp('Macht Windows selbst', 'Diese Dinge ändert nur Windows. Nemo öffnet die richtige Stelle und sieht danach nach.', [
-        mrow({ name: 'Speicheroptimierung', ctl: state('Aus') + openWin }),
-        mrow({ name: 'Nicht stören beim Spielen', ctl: state('Unbekannt') + openWin }),
+        mrow({ name: 'Speicheroptimierung', ctl: state('Laut Windows: aus') + openWin }),
         mrow({ name: 'Autostart für alle Konten (4 Programme)', plain: '<span style="display:inline-flex;align-items:center;gap:var(--space-2)">' + I('users', 16) + 'Braucht ein Administratorkonto.</span>', ctl: openWin }),
       ]) +
       grp('Nur zum Ansehen', '', [
@@ -112,7 +110,7 @@
   }
 
   function optimize() {
-    return frame(2, '<p class="lead">Was auf diesem PC nachweislich hilft. Jede Änderung siehst du vorher und kannst sie zurücknehmen.</p>' + befund() + profiles() + vergleich() + liste());
+    return frame(2, '<p class="lead">Was auf diesem PC etwas bringt – und was es kostet. Jede Änderung siehst du vorher und kannst sie zurücknehmen.</p>' + befund() + profiles() + vergleich() + liste());
   }
 
   /* ---------- preview dialog ---------- */
@@ -146,7 +144,6 @@
   }
   var undo = function (l) { return btn(l || 'Rückgängig', 'secondary sm', 'undo'); };
   function journal() {
-    var kid = function (t) { return '<div class="jrow"><div class="main"><span class="ttl">' + t + '</span></div><span class="acts">' + undo() + '</span></div>'; };
     var today = '<section class="day"><h2>Heute</h2><ul class="surface">' +
       '<li class="jitem">' + jrow('18:06', 'Profil „Spielen“ übernommen', 'Energiesparplan: Energiesparmodus → Höchstleistung', undo('Profil zurücknehmen')) + '</li>' +
       '<li class="jitem">' + jrow('18:01', 'Discord startet nicht mehr mit Windows', '', undo()) + '</li>' +
