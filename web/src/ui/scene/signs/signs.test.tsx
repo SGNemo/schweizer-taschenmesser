@@ -127,7 +127,6 @@ describe('every sign of the package', () => {
           if (c) expect(['currentColor', 'none'], `${a}=${c}`).toContain(c);
         }
       }
-      expect(host.querySelector('svg')!.getAttribute('style')).toContain('var(--module-color');
       expect(host.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true');
       expect(markup).not.toMatch(/<text|dasharray/);
     }
@@ -142,6 +141,15 @@ describe('every sign of the package', () => {
       const d = draw(shelf.render, v);
       expect(d.count('board') + d.count('board-empty')).toBe(3);
     }
+  });
+});
+
+describe("the kit's .sign draws every sign in the card's module hue", () => {
+  it('colours .sign from --module-color (not an unset --hue, which fell back to the text ink)', () => {
+    const css = readFileSync(resolve(__dirname, '../scene.module.css'), 'utf8');
+    const rule = /\.sign\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(rule).toMatch(/color:\s*var\(--module-color/);
+    expect(rule).not.toMatch(/--hue\b/);
   });
 });
 
