@@ -54,6 +54,8 @@ export const planner: Strings['planner'] = {
       openWithDay: 'Today',
       openWithWeek: 'Week',
       openWithHelp: 'What a tap on “Planner” shows: today’s day or the whole week.',
+      passOffer: 'Offer the pass',
+      passOfferHelp: 'When a few things from before are waiting, the planner offers once to go through them.',
       expandRows: 'Expand rows',
       expandRowsHelp:
         'A tap on the title shows the thing in the planner. Off: the title opens it in its module.',
@@ -652,13 +654,12 @@ export const planner: Strings['planner'] = {
       n === 1 ? '1 is under “Deadline passed”.' : `${n} are under “Deadline passed”.`,
     onToday: 'Already on today',
     doneSelected: (n: number) => `${n} done`,
+    free: (time: string) => `${time} free`,
     tookOff: (n: number) => (n === 1 ? '1 thing is now without a day' : `${n} things are now without a day`),
     close: 'Close the pass',
     mailPile: (n: number) => (n === 1 ? '1 email is waiting' : `${n} emails are waiting`),
     newMark: 'new',
     nothingLeft: 'Nothing left from before.',
-    setting: 'Offer the pass',
-    settingHint: 'When a few things from before are waiting, the planner offers once to go through them.',
   },
   toast: {
     planned: (days: string) => `Planned: ${days}`,

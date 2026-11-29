@@ -33,7 +33,7 @@ const TABLES = [
   '_meta',
 ];
 const entry = (moduleId: string, id: string, title: string): PlannableEntry =>
-  ({ moduleId, id, title, minutes: 10 }) as PlannableEntry;
+  ({ moduleId, id, title, kind: 'invoice', to: '/invoices', durationMin: 10 }) as PlannableEntry;
 const snapshot = async () =>
   Object.fromEntries(
     await Promise.all(

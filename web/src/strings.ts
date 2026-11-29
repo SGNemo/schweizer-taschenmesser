@@ -9879,6 +9879,9 @@ export const de = {
         openWithDay: 'Heute',
         openWithWeek: 'Woche',
         openWithHelp: 'Was ein Tipp auf „Planer“ zeigt: den Tag von heute oder die ganze Woche.',
+        passOffer: 'Durchgang anbieten',
+        passOfferHelp:
+          'Wenn einiges von vorher wartet, bietet der Planer einmal an, es durchzugehen.',
         expandRows: 'Zeilen aufklappen',
         expandRowsHelp:
           'Ein Tipp auf den Titel zeigt das Ding im Planer. Aus: der Titel öffnet es in seinem Modul.',
@@ -10547,14 +10550,13 @@ export const de = {
         n === 1 ? '1 steht unter „Frist vorbei“.' : `${n} stehen unter „Frist vorbei“.`,
       onToday: 'Schon auf heute',
       doneSelected: (n: number) => `${n} erledigt`,
+      free: (time: string) => `${time} frei`,
       tookOff: (n: number) =>
         n === 1 ? '1 Ding ist jetzt ohne Tag' : `${n} Dinge sind jetzt ohne Tag`,
       close: 'Durchgang schließen',
       mailPile: (n: number) => (n === 1 ? '1 Mail wartet' : `${n} Mails warten`),
       newMark: 'neu',
       nothingLeft: 'Nichts mehr offen von vorher.',
-      setting: 'Durchgang anbieten',
-      settingHint: 'Wenn einiges von vorher wartet, bietet der Planer einmal an, es durchzugehen.',
     },
     toast: {
       planned: (days: string) => `Eingeplant: ${days}`,

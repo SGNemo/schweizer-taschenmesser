@@ -107,6 +107,11 @@ export const plannerSettingsSchema = z.object({
    * room or this week's overview (`room.ts` `modeOf`). Flat and optional: `undefined` = today's room.
    */
   openWith: z.enum(OPEN_WITH).optional(),
+  /**
+   * „Durchgang anbieten“ (planner day room 3; COPY P19): when five or more things from before wait, the room and the
+   * overview offer the pass once. Flat and optional: `undefined` = on.
+   */
+  passOffer: z.boolean().optional(),
 });
 export type PlannerSettings = z.output<typeof plannerSettingsSchema>;
 
@@ -321,6 +326,16 @@ export const settings: ModuleSettings = {
           { value: 'day', label: s().openWithDay },
           { value: 'week', label: s().openWithWeek },
         ];
+      },
+    },
+    {
+      key: 'passOffer',
+      type: 'boolean',
+      get label() {
+        return s().passOffer;
+      },
+      get help() {
+        return s().passOfferHelp;
       },
     },
     {

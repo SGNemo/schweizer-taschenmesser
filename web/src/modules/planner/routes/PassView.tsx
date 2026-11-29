@@ -1,0 +1,468 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router';
+import { deleteMeta, getMeta, setMeta } from '@/core/db/metaKv';
+import { formatMinutes } from '@/core/i18n/format';
+import type { PlannableEntry } from '@/core/modules/contributions';
+import { dayName } from '@/core/plan/explain';
+import { addDaysStr, formatDay } from '@/core/time/dates';
+import { today as todayNow } from '@/core/time/now';
+import { t } from '@/strings';
+import { Button, Card, Checkbox } from '@/ui';
+import { doneMany, moveMany, spreadRest, takeOffMany } from '../actions';
+import { useAbilities } from '../components/rowMenu';
+import {
+  leftKeys,
+  listedKeys,
+  passLists,
+  readDraft,
+  readKeys,
+  tickable,
+  PASS_DISMISSED_KEY,
+  PASS_DRAFT_KEY,
+  PASS_KNOWN_KEY,
+  type PassDraft,
+  type PassRow,
+} from '../pass';
+import { PlannerOffError, previewUser } from '../services';
+import { useBoard } from '../useBoard';
+import styles from './pass.module.css';
+
+const READ_DAYS = 28;
+/** Step 3's preview shows the coming days as cards (LOOK §3: five side by side, stacked on a phone). */
+const PREVIEW_DAYS = 5;
+
+/** Where Esc and ✕ return: the surface the pass was opened from (`state.passFrom`), else today's room. */
+export const passReturn = (state: unknown, today: string): string => {
+  const from = (state as { passFrom?: unknown } | null)?.passFrom;
+  return typeof from === 'string' && from.startsWith('?') && !from.includes('pass=')
+    ? `/planner${from}`
+    : `/planner?day=${today}`;
+};
+
+const entryOf = (r: PassRow): PlannableEntry | undefined => r.row.entry;
+const entriesOf = (rows: readonly PassRow[]) =>
+  rows.flatMap((r) => (entryOf(r) ? [entryOf(r)!] : []));
+/** A thing step 3 may move or take off: no row, or its one whole row unlocked on a passed day (staysPut). */
+const movable = (r: PassRow, today: string) =>
+  !r.date || (r.date < today && r.row.of === 1 && !('pinned' in r.row && r.row.pinned));
+
+interface Preview {
+  /** The keys it was made for: a preview of another set (the board moved meanwhile) is not offered. */
+  key: string;
+  /** Item keys handed over (the spread's `loose`). */
+  loose: string[];
+  /** Day → the titles that would land there. */
+  landing: Map<string, string[]>;
+  heldBack: number;
+}
+
+/**
+ * „Einmal durchgehen“ (planner day room 3, CONCEPT §4, LOOK §3, A11Y): a view of the planner page in three steps –
+ * tick what is done, lay what is on today, put the rest on the coming days or leave it without a day. Each confirm is
+ * one action with one undo; closing a step writes nothing. The draft (`planner.passDraft`: step and ticked keys) lets
+ * a reload resume; the end refreshes `planner.passKnown`, sets `planner.passDismissed` and lands in today's room.
+ */
+export function PassView() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const today = todayNow();
+  const tomorrow = addDaysStr(today, 1);
+  const data = useBoard(READ_DAYS);
+  const abilities = useAbilities();
+  const stored = useLiveQuery(
+    async () => ({
+      known: readKeys(await getMeta<unknown>(PASS_KNOWN_KEY)),
+      draft: readDraft(await getMeta<unknown>(PASS_DRAFT_KEY)),
+    }),
+    [],
+  );
+  const headId = useId();
+  const headRef = useRef<HTMLHeadingElement>(null);
+  const [draft, setDraft] = useState<PassDraft>();
+  // The draft as stored, once: a reload resumes there (React's „previous value“ pattern, no effect).
+  if (stored && !draft) setDraft(stored.draft ?? { step: 1, ticked: [] });
+  // `known` as it was when the pass began: it is never rewritten under way, so „Neu dazugekommen“ stays put.
+  const [known, setKnown] = useState<readonly string[] | null>();
+  if (stored && known === undefined) setKnown(stored.known ?? null);
+  const [showAll, setShowAll] = useState(false);
+  const [toToday, setToToday] = useState<ReadonlySet<string>>(() => new Set());
+  const [rest, setRest] = useState<'spread' | 'none'>('spread');
+  const [preview, setPreview] = useState<Preview>();
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState('');
+
+  const board = data?.board;
+  const titles = data?.titles ?? {};
+  const lists = useMemo(
+    () => (board && known !== undefined ? passLists(board, known ?? undefined, today) : undefined),
+    [board, known, today],
+  );
+  const ticked = new Set(draft?.ticked ?? []);
+  const keep = (next: PassDraft) => {
+    setDraft(next);
+    void setMeta(PASS_DRAFT_KEY, next);
+  };
+  const leave = () => navigate(passReturn(location.state, today));
+
+  // Esc leaves the pass for where it was opened from; what was confirmed stays (A11Y). A native dialog closes first.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]')) return;
+      navigate(passReturn(location.state, todayNow()));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [navigate, location.state]);
+  // Each step's heading takes the focus (A11Y „Focus after an action“).
+  useEffect(() => {
+    if (draft) headRef.current?.focus({ preventScroll: false });
+  }, [draft?.step, draft]);
+
+  const ready = !!lists && !!draft && abilities.ready;
+  const canDone = abilities.canDone;
+  const open1 = lists
+    ? {
+        left: tickable(lists.left, canDone),
+        fresh: tickable(lists.fresh, canDone),
+        onDay: showAll ? tickable(lists.onDay, canDone) : [],
+        noDay: showAll ? tickable(lists.noDay, canDone) : [],
+      }
+    : undefined;
+  const shown1 = open1 ? [...open1.left, ...open1.fresh, ...open1.onDay, ...open1.noDay] : [];
+  // Nothing tickable: step 1 skips itself (derived, nothing written; „Zurück“ then has nowhere to go).
+  const skip1 = ready && !showAll && shown1.length === 0;
+  const step = draft?.step === 1 && skip1 ? 2 : (draft?.step ?? 1);
+  const late = lists?.left.filter((r) => r.late) ?? [];
+  // Step 2 and 3 work on what is still open from before and new – late money only gets its line (P21).
+  const pile = lists ? [...lists.left.filter((r) => !r.late), ...lists.fresh] : [];
+  const notToday = pile.filter((r) => r.date !== today);
+  const todayDay = board?.days.find((d) => d.date === today);
+  const restRows = pile.filter((r) => !r.date || r.date < today);
+
+  // What the end writes (hand-off „End“): `known` refreshed, the draft cleared, what he saw and left not offered again.
+  async function finish(handled: readonly string[] = []) {
+    if (board) {
+      const gone = new Set(handled);
+      await setMeta(PASS_KNOWN_KEY, listedKeys(board));
+      await setMeta(
+        PASS_DISMISSED_KEY,
+        leftKeys(board).filter((k) => !gone.has(k)),
+      );
+    }
+    await deleteMeta(PASS_DRAFT_KEY);
+    navigate(`/planner?day=${today}`);
+  }
+
+  // Nothing left at all after step 1: the pass ends at once and lands in the room.
+  const autoEnd = ready && step > 1 && pile.length === 0 && late.length === 0;
+  useEffect(() => {
+    if (autoEnd) void finish();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the condition turns true
+  }, [autoEnd]);
+
+  async function confirm1() {
+    const entries = entriesOf(shown1.filter((r) => ticked.has(r.itemKey)));
+    setBusy(true);
+    const ok = entries.length ? await doneMany(entries, titles) : true;
+    setBusy(false);
+    if (!ok) return;
+    if (entries.length) setSaid(t.planner.toast.doneMany(entries.length));
+    keep({ step: 2, ticked: [] });
+  }
+  async function confirm2() {
+    const entries = entriesOf(notToday.filter((r) => toToday.has(r.itemKey)));
+    setBusy(true);
+    const ok = entries.length ? await moveMany(entries, today, titles) : true;
+    setBusy(false);
+    if (!ok) return;
+    setToToday(new Set());
+    keep({ step: 3, ticked: [] });
+  }
+  async function confirm3() {
+    setBusy(true);
+    try {
+      if (rest === 'spread' && shownPreview?.loose.length) {
+        await spreadRest(shownPreview.loose, tomorrow, titles);
+        await finish(shownPreview.loose);
+      } else if (rest === 'none') {
+        const keys = restRows.filter((r) => r.date && movable(r, today)).map((r) => r.itemKey);
+        if (keys.length) await takeOffMany(keys, titles);
+        await finish(keys);
+      } else await finish();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Step 3's preview (the spread „Rest verteilen“ uses, not before tomorrow): dry, queued, writes nothing.
+  const looseKey = restRows
+    .filter((r) => movable(r, today))
+    .map((r) => r.itemKey)
+    .join('|');
+  useEffect(() => {
+    if (step !== 3 || !looseKey) return;
+    let live = true;
+    const loose = looseKey.split('|');
+    previewUser([], [], { loose, notBefore: tomorrow })
+      .then((out) => {
+        if (!live) return;
+        const handed = new Set(loose);
+        const names = out.titles;
+        const landing = new Map<string, string[]>();
+        for (const x of [...out.result.diff.added, ...out.result.diff.moved]) {
+          const key = x.id.slice(0, x.id.lastIndexOf('#'));
+          if (!handed.has(key)) continue;
+          const list = landing.get(x.to) ?? [];
+          const title = names[key] ?? titles[key] ?? '';
+          if (!list.includes(title)) list.push(title);
+          landing.set(x.to, list);
+        }
+        setPreview({ key: looseKey, loose, landing, heldBack: out.result.heldBack?.length ?? 0 });
+      })
+      .catch((e: unknown) => {
+        if (!(e instanceof PlannerOffError)) throw e;
+      });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the keys and the step drive the preview, not the titles
+  }, [step, looseKey, tomorrow]);
+
+  const shownPreview = preview?.key === looseKey ? preview : undefined;
+  const fixedCount = restRows.filter((r) => !movable(r, today)).length;
+  const counts = {
+    1: shown1.filter((r) => ticked.has(r.itemKey)).length,
+    2: notToday.filter((r) => toToday.has(r.itemKey)).length,
+  };
+  const pickedMin = notToday
+    .filter((r) => toToday.has(r.itemKey))
+    .reduce((n, r) => n + r.row.minutes, 0);
+  const tooMuch = !!todayDay && pickedMin > todayDay.free;
+
+  const question = step === 1 ? t.planner.pass.askDone : step === 2 ? t.planner.pass.askToday : t.planner.pass.askRest;
+
+  const group = (legend: string, rows: readonly PassRow[], checked: ReadonlySet<string>, onTick: (key: string, on: boolean) => void, mark?: ReactNode) =>
+    rows.length > 0 ? (
+      <Card className={styles.group}>
+        <fieldset className={styles.fieldset}>
+          <legend className={styles.legend}>{legend}</legend>
+          {rows.map((r) => (
+            <div className={styles.row} key={r.itemKey} data-pass-row={r.itemKey}>
+              <Checkbox
+                tone="neutral"
+                label={r.title}
+                checked={checked.has(r.itemKey)}
+                onChange={(e) => onTick(r.itemKey, e.currentTarget.checked)}
+              />
+              <span className={styles.meta}>
+                {r.late ? t.planner.late.title : r.date ? `${dayName(r.date)} ${formatDay(r.date, 'd.')}` : null}
+                {mark}
+              </span>
+            </div>
+          ))}
+        </fieldset>
+      </Card>
+    ) : null;
+  const tick1 = (key: string, on: boolean) => {
+    const next = new Set(ticked);
+    if (on) next.add(key);
+    else next.delete(key);
+    keep({ step: 1, ticked: [...next] });
+  };
+  const tick2 = (key: string, on: boolean) =>
+    setToToday((cur) => {
+      const next = new Set(cur);
+      if (on) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+
+  let body: ReactNode = null;
+  let confirm: { label: string; onClick: () => void; disabled: boolean; reason?: string } | undefined;
+  if (ready && step === 1) {
+    body = (
+      <>
+        {group(t.planner.pass.left, open1!.left, ticked, tick1)}
+        {group(t.planner.pass.fresh, open1!.fresh, ticked, tick1)}
+        {showAll ? (
+          <>
+            {group(t.planner.pass.onDay, open1!.onDay, ticked, tick1)}
+            {group(t.planner.pass.noDay, open1!.noDay, ticked, tick1)}
+          </>
+        ) : (
+          <Button variant="ghost" onClick={() => setShowAll(true)}>
+            {t.planner.pass.showAll}
+          </Button>
+        )}
+      </>
+    );
+    confirm = {
+      label: t.planner.pass.tick(counts[1]),
+      onClick: () => void confirm1(),
+      disabled: counts[1] === 0,
+      reason: t.planner.pass.askDone,
+    };
+  } else if (ready && step === 2) {
+    const onToday = todayDay?.rows.filter((r) => r.entry && !r.entry.recurring && !r.derived) ?? [];
+    const fixed = todayDay?.blockers.filter((b) => b.from && b.to) ?? [];
+    body = (
+      <>
+        {onToday.length > 0 || fixed.length > 0 ? (
+          <section className={styles.sunken} aria-labelledby={`${headId}-today`} data-testid="pass-on-today">
+            <h3 id={`${headId}-today`} className={styles.legend}>
+              {t.planner.pass.onToday}
+            </h3>
+            <ul className={styles.plain}>
+              {fixed.map((b) => (
+                <li key={b.id}>
+                  <span className={styles.meta}>
+                    {b.from}–{b.to}
+                  </span>{' '}
+                  {b.label}
+                </li>
+              ))}
+              {onToday.map((r) => (
+                <li key={r.unitId}>{r.title}</li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        {group(t.planner.pass.left, notToday.filter((r) => lists!.left.includes(r)), toToday, tick2)}
+        {group(t.planner.pass.fresh, notToday.filter((r) => lists!.fresh.includes(r)), toToday, tick2)}
+        {late.length > 0 ? <p className={styles.line}>{t.planner.pass.late(late.length)}</p> : null}
+        {tooMuch ? (
+          <p className={styles.line} data-testid="pass-too-much">
+            {t.planner.pass.tooMuch}
+          </p>
+        ) : null}
+      </>
+    );
+    confirm = {
+      label: t.planner.pass.layToday,
+      onClick: () => void confirm2(),
+      disabled: counts[2] === 0,
+      reason: t.planner.pass.askToday,
+    };
+  } else if (ready) {
+    const days = Array.from({ length: PREVIEW_DAYS }, (_, i) => addDaysStr(tomorrow, i));
+    body = (
+      <>
+        <div className={styles.choices} role="radiogroup" aria-label={t.planner.pass.askRest}>
+          {(['spread', 'none'] as const).map((c) => (
+            <label key={c} className={styles.choice}>
+              <input
+                type="radio"
+                name={`${headId}-rest`}
+                checked={rest === c}
+                onChange={() => setRest(c)}
+              />
+              {c === 'spread' ? t.planner.pass.spread : t.planner.pass.leaveNoDay}
+            </label>
+          ))}
+        </div>
+        {rest === 'spread' ? (
+          <div className={styles.days} data-testid="pass-preview">
+            {days.map((d) => {
+              const day = board?.days.find((x) => x.date === d);
+              const landing = shownPreview?.landing.get(d) ?? [];
+              return (
+                <Card key={d} className={styles.day}>
+                  <h3 className={styles.dayHead}>
+                    {dayName(d)} {formatDay(d, 'd.')}
+                    {day ? <span className={styles.meta}>{t.planner.pass.free(formatMinutes(day.free))}</span> : null}
+                  </h3>
+                  <ul className={styles.plain}>
+                    {(day?.rows ?? [])
+                      .filter((r) => r.entry && !r.entry.recurring)
+                      .map((r) => (
+                        <li key={r.unitId} className={styles.quiet}>
+                          {r.title}
+                        </li>
+                      ))}
+                    {landing.map((title) => (
+                      <li key={title} className={styles.fresh}>
+                        <span className={styles.dot} aria-hidden="true" />
+                        {title} <span className={styles.newMark}>{t.planner.pass.newMark}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              );
+            })}
+          </div>
+        ) : (
+          <Card className={styles.group}>
+            <ul className={styles.plain}>
+              {restRows.map((r) => (
+                <li key={r.itemKey}>{r.title}</li>
+              ))}
+            </ul>
+          </Card>
+        )}
+        {rest === 'spread' && shownPreview && shownPreview.heldBack > 0 ? (
+          <p className={styles.line}>{t.planner.pass.noFit(shownPreview.heldBack)}</p>
+        ) : null}
+        {fixedCount > 0 ? <p className={styles.line}>{t.planner.pass.fixed(fixedCount)}</p> : null}
+        {late.length > 0 ? <p className={styles.line}>{t.planner.pass.late(late.length)}</p> : null}
+      </>
+    );
+    confirm = {
+      label: t.planner.pass.apply,
+      onClick: () => void confirm3(),
+      disabled: rest === 'spread' && !shownPreview && !!looseKey,
+    };
+  }
+
+  return (
+    <div className={styles.pass} data-testid="planner-pass">
+      <div className={styles.head}>
+        <h2 className={styles.title}>{t.planner.pass.title}</h2>
+        <span className={styles.steps}>
+          <span>{t.planner.pass.step(step)}</span>
+          <span className={styles.dots} aria-hidden="true">
+            {[1, 2, 3].map((n) => (
+              <span key={n} className={styles.stepDot} data-state={n === step ? 'now' : n < step ? 'done' : 'next'} />
+            ))}
+          </span>
+        </span>
+        <Button variant="ghost" onClick={leave} aria-label={t.planner.pass.close}>
+          {t.actions.close}
+        </Button>
+      </div>
+      <h3 ref={headRef} id={headId} tabIndex={-1} className={styles.question}>
+        <span className="sr-only">{t.planner.pass.stepName(step)} – </span>
+        {question}
+      </h3>
+      {ready ? body : null}
+      <p role="status" className="sr-only">
+        {said}
+      </p>
+      <div className={styles.foot}>
+        <Button
+          variant="ghost"
+          disabled={step === 1 || (step === 2 && skip1)}
+          onClick={() => keep({ step: (step - 1) as 1 | 2, ticked: draft?.ticked ?? [] })}
+        >
+          {t.planner.pass.back}
+        </Button>
+        <Button
+          variant="secondary"
+          onClick={() => (step === 3 ? void finish() : keep({ step: (step + 1) as 2 | 3, ticked: [] }))}
+        >
+          {t.planner.pass.skip}
+        </Button>
+        {confirm ? (
+          <Button
+            variant="primary"
+            disabled={busy || confirm.disabled}
+            onClick={confirm.onClick}
+            data-testid="pass-confirm"
+          >
+            {confirm.label}
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}

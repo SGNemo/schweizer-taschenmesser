@@ -1,0 +1,180 @@
+/* The pass „Einmal durchgehen“ (planner day room 3, LOOK §3): a view of the page – head with step dots, the question,
+   one list card per group, a footer bar that sticks to the viewport's foot. Tokens only. */
+.pass {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  /* Room for the sticky foot so the last row is never under it. */
+  padding-bottom: var(--space-7);
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  flex: 1 1 auto;
+}
+.steps {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+}
+.dots {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+.stepDot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-strong);
+}
+.stepDot[data-state='now'] {
+  background: var(--module-color, var(--accent));
+  border-color: var(--module-color, var(--accent));
+}
+.stepDot[data-state='done'] {
+  background: var(--text-3);
+  border-color: var(--text-3);
+}
+.question {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+}
+.question:focus {
+  outline: none;
+}
+.question:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.group {
+  padding: var(--space-3) var(--space-4);
+}
+.fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.legend {
+  padding: 0;
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-caps);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 48px;
+}
+.row + .row {
+  border-top: 1px solid var(--border);
+}
+.meta {
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+  white-space: nowrap;
+}
+.sunken {
+  background: var(--surface-sunken);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+}
+.plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.line {
+  margin: 0;
+  color: var(--text-muted);
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+@media (max-width: 720px) {
+  .days {
+    grid-template-columns: 1fr;
+  }
+}
+.day {
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.dayHead {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.quiet {
+  color: var(--text-muted);
+}
+.fresh {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--module-color, var(--accent));
+}
+.newMark {
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+}
+.foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 64px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}

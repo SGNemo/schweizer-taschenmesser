@@ -34,7 +34,9 @@ import {
   setLocked,
   spreadDay,
   spreadOpen,
+  spreadRest,
   takeOff,
+  takeOffMany,
 } from '../actions';
 import { buildBoard } from '../board';
 import manifest from '../manifest';
@@ -480,6 +482,34 @@ const cases: Case[] = [
     did: async () => {
       expect(await assignmentRepo.get(`${key('p2')}#0`)).toMatchObject({ date: MON, locked: true });
       expect(lastToast()).toBe('Verteilt.\n1 bleibt: fest');
+    },
+  },
+  {
+    name: 'the pass, step 3 „Auf die nächsten Tage verteilen“: from tomorrow on; the fixed one stays and is named',
+    prep: async () => {
+      await onWednesday();
+      await lockRow('p2');
+    },
+    run: () => spreadRest([key('p1'), key('p2'), key('p3')], THU, {}),
+    named: ['p1', 'p3'],
+    toAtLeast: THU,
+    did: async () => {
+      expect(await assignmentRepo.get(`${key('p2')}#0`)).toMatchObject({ date: MON, locked: true });
+      expect(lastToast()).toBe('Verteilt.\n1 ist fest und bleibt auf seinem Tag.');
+    },
+  },
+  {
+    name: 'the pass, step 3 „Ohne Tag lassen“: passed rows go; the fixed one stays on its day',
+    prep: async () => {
+      await onWednesday();
+      await lockRow('p2');
+    },
+    run: () => takeOffMany([key('p1'), key('p2')], {}),
+    named: ['p1'],
+    to: null,
+    did: async () => {
+      expect(await assignmentRepo.get(`${key('p2')}#0`)).toMatchObject({ date: MON, locked: true });
+      expect(lastToast()).toBe('1 Ding ist jetzt ohne Tag');
     },
   },
   {

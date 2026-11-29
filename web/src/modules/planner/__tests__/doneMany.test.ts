@@ -19,7 +19,7 @@ const todos = getManifest('todos')!;
 const taskRepo = createCollectionRepo(todos, 'task');
 const toasts = () => useUiStore.getState().toasts.map((x) => x.message);
 const entry = (id: string, title: string): PlannableEntry =>
-  ({ moduleId: 'todos', id, title, minutes: 15 }) as PlannableEntry;
+  ({ moduleId: 'todos', id, title, kind: 'task', to: '/todos', durationMin: 15 }) as PlannableEntry;
 
 let entries: PlannableEntry[] = [];
 beforeEach(async () => {
