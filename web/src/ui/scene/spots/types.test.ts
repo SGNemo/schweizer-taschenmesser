@@ -20,4 +20,19 @@ it('the runtime guard fails closed: text deep down, in a Map or a Set counts as 
   expect(holdsText({ s: new Set(['x']) })).toBe(true);
   expect(holdsText([{ t: 'x' }])).toBe(true);
   expect(holdsText({ f: () => 1 })).toBe(true);
+  // the import loads every manifest: seconds on a busy runner
+}, 60_000);
+
+it("lists of records of numbers and flags fit (the way's cairns, the garden's plants), still no text (package 1b)", () => {
+  expectTypeOf<{
+    cairns: { at: number; size: number }[];
+    plants: { state: number; growth: number; today: boolean; rest: null }[];
+    now: number | null;
+  }>().toExtend<SpotVars>();
+  // @ts-expect-error – a word inside a record is text all the same
+  const inRecord: SpotVars = { cairns: [{ at: 0.2, label: 'Einkauf' }] };
+  // @ts-expect-error – a list of words
+  const words: SpotVars = { names: ['Anna'] };
+  void inRecord;
+  void words;
 });

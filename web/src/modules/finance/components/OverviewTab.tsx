@@ -1,13 +1,12 @@
-import { Fragment, useMemo } from 'react';
+import { useMemo } from 'react';
 import { formatMoney } from '@/core/money';
 import { useCurrency } from '../currency';
 import { t } from '@/strings';
-import { Card, SensitiveValue } from '@/ui';
+import { Card } from '@/ui';
 import { monthSummary, monthlyTrend } from '../logic';
 import { compareMonths, topCategoryTotals, type Delta } from '../analysis';
 import { ForecastCard } from './ForecastCard';
 import type { FinanceData } from '../types';
-import { totalBalance, useAvailability } from '../summary';
 import { monthBalanceSeries } from '../balanceSeries';
 // The shared chart blocks (`@/ui/charts`): loaded with the overview, so the cards never wait on a chunk.
 import {
@@ -49,27 +48,6 @@ function DeltaLine({ d, money }: { d: Delta; money: (m: number) => string }) {
   );
 }
 
-/** The separator `t.finance.breakdown` joins its parts with (de and en): keep both in step. */
-const SEP = ' · ';
-
-/**
- * A line of parts ("Kontostand 12.616,33 € · offene Rechnungen −1.017,84 €") that breaks between its parts, never
- * inside one: on the phone an amount used to land alone on the next line. The text stays the same for screen readers.
- */
-export function PartsLine({ text }: { text: string }) {
-  const parts = text.split(SEP);
-  return (
-    <>
-      {parts.map((part, i) => (
-        <Fragment key={i}>
-          <span className={styles.nowrap}>{i < parts.length - 1 ? `${part} ·` : part}</span>
-          {i < parts.length - 1 ? ' ' : null}
-        </Fragment>
-      ))}
-    </>
-  );
-}
-
 /** `narrow`: the overview shares the row with a side panel, so the charts stay in one column. */
 export function OverviewTab({
   data,
@@ -82,8 +60,6 @@ export function OverviewTab({
 }) {
   const currency = useCurrency();
   const money = (minor: number) => formatMoney(minor, currency);
-  const balance = totalBalance(data);
-  const a = useAvailability(balance, currency);
   // Every figure below walks all bookings: once per data read and month, not on every render.
   const day = today();
   const { sum, byCategory, cmp, hasPrevious, trend, curve } = useMemo(
@@ -98,28 +74,8 @@ export function OverviewTab({
     }),
     [data, month, day],
   );
-  // The breakdown line above the figures depends on "Verfügbar" (open invoices, subscriptions): the page waits for it
-  // (a few reads) instead of pushing the figures and charts down when it arrives (layout shift).
-  if (a === undefined) return null;
-
   return (
     <>
-      {/* The head carries the one large figure ("Verfügbar"); this line says what it is made of, once. */}
-      {a?.deducting ? (
-        <p className={styles.breakdown} data-testid="hero-breakdown">
-          {/* Its amounts add up to the head's figure, so the line hides with it ("Werte ausblenden"). */}
-          <SensitiveValue>
-            <PartsLine
-              text={t.finance.breakdown(
-                money(a.balance),
-                a.useInvoices && a.openInvoices ? money(a.openInvoices) : '',
-                a.useSubs && a.subscriptions ? money(a.subscriptions) : '',
-              )}
-            />
-          </SensitiveValue>
-        </p>
-      ) : null}
-
       <div className={styles.kpis}>
         {/* The label says which figure it is; green stays with the "+" amounts in the list (one colour, one job). */}
         <Card className={styles.kpi}>

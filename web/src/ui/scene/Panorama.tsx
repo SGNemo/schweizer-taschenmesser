@@ -76,8 +76,10 @@ export function Panorama({ phone = false, className, children }: PanoramaProps) 
     on && near && box.w > 0,
     asked.map((pw) => pw.manifest.id),
   );
-  const drawn = useMemo(() => {
-    if (!on || !painted || box.w === 0) return null;
+  // drawn one frame after the head's text (`painted`), and only near the viewport
+  const visible = on && painted && near && box.w > 0;
+  const fresh = useMemo(() => {
+    if (!visible) return null;
     const parts: PanoramaPart[] = asked.flatMap((pw) => {
       const spot = spotOf(pw.picture.spot);
       const vars = current[pw.key];
@@ -94,7 +96,18 @@ export function Panorama({ phone = false, className, children }: PanoramaProps) 
         : [];
     });
     return panoramaScene(sky, parts, [box.w, box.h], phone);
-  }, [on, painted, asked, current, prev, acted, sky, box.w, box.h, phone]);
+  }, [visible, asked, current, prev, acted, sky, box.w, box.h, phone]);
+  // away from the viewport the last drawing stays: no redraw while hidden (CONCEPT-KIT §6, package 1b)
+  const [kept, setKept] = useState<ReturnType<typeof panoramaScene> | null>(null);
+  // compared by content: the same picture drawn again keeps the kept object (no state change, no loop)
+  if (
+    fresh &&
+    (fresh.inner !== kept?.inner ||
+      fresh.viewBox !== kept.viewBox ||
+      JSON.stringify(fresh.vars) !== JSON.stringify(kept.vars))
+  )
+    setKept(fresh);
+  const drawn = on ? (fresh ?? (near ? null : kept)) : null;
   settle(drawn?.inner);
   // off ("Dezent", "Aufgeräumt"): the head's text alone, never lost with the picture
   if (!on) return children ? <>{children}</> : null;

@@ -64,6 +64,8 @@ const manifest: ModuleManifest = {
   area: 'money',
   contributions: {
     attention: () => import('./attention'),
+    reserves: () => import('./reserves'),
+    moneyRows: () => import('./moneyRows'),
     pile: () => import('./pile'),
     pileAreas: ['money'],
     planPanel: () => import('./components/PlanPanel'),

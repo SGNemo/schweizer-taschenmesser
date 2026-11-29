@@ -1,10 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useNavigate } from 'react-router';
 import { currencyOf, formatMoney } from '@/core/money';
 import { useSettings } from '@/core/settings/settings';
 import { monthOf, today } from '@/core/time/dates';
 import { t } from '@/strings';
-import { Button, FortschrittBody, Skeleton, useWidgetSize, WidgetBody } from '@/ui';
+import { FortschrittBody, Skeleton, useWidgetSize, WidgetBody } from '@/ui';
 import { Spark } from '@/ui/charts';
 import { useBudgetData, useBudgetInsights } from '../data';
 import styles from './OverviewWidget.module.css';
@@ -13,7 +12,7 @@ import { trendValues } from '../insights';
 import { settings, settingsSchema } from '../settings';
 import { depositRepo, goalRepo } from '../repo';
 
-/** The two budgets that need the most attention (healthy ones too: "75 %" is information), the goals, and "Ausgabe +". */
+/** The two budgets that need the most attention (healthy ones too: "75 %" is information), and the goals; recording an expense is the card "Geld". */
 export default function OverviewWidget() {
   const day = today();
   const month = monthOf(day);
@@ -29,7 +28,6 @@ export default function OverviewWidget() {
   const insights = useBudgetInsights(month, data, showTrend);
   const goals = useLiveQuery(() => goalRepo.active().toArray(), []);
   const deposits = useLiveQuery(() => depositRepo.active().toArray(), []);
-  const navigate = useNavigate();
   const trend =
     insights && trendValues(insights.months, insights.spentPerMonth, insights.hasSpending, month);
   if (!data || !goals || !deposits) return <Skeleton width="60%" height="1.25rem" />;
@@ -78,16 +76,6 @@ export default function OverviewWidget() {
           <Spark values={trend} />
           <span>{t.budgets.ext.charts.widgetTrend}</span>
         </p>
-      ) : null}
-      {/* The one thing done most often next to a budget: an expense (opens finance's booking dialog). */}
-      {size !== 's' && budgetEntries.length > 0 ? (
-        <Button
-          size="sm"
-          onClick={() => void navigate('/finance?tab=transactions&new=1')}
-          data-testid="widget-add-expense"
-        >
-          {t.budgets.ext.widget.addExpense}
-        </Button>
       ) : null}
     </>
   );

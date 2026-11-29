@@ -370,14 +370,14 @@ describe('forecast', () => {
         { dueDate: '2026-04-02', amountMinor: 5, payee: 'Later' },
       ],
     });
-    // Rent 2026-04-01 and salary 2026-03-25 → salary only inside March; rent is in April (out of range).
+    // Rent 2026-04-01 is out of range; an expected salary is never drawn ahead (finance & saving: income counts once
+    // it is there).
     expect(f.events.map((e) => [e.date, e.amountMinor])).toEqual([
       ['2026-03-12', -1299],
       ['2026-03-15', -150000],
-      ['2026-03-25', 200000],
     ]);
     expect(f.lowest).toEqual({ date: '2026-03-15', balanceMinor: 100000 - 1299 - 150000 });
-    expect(f.end.balanceMinor).toBe(100000 - 1299 - 150000 + 200000);
+    expect(f.end.balanceMinor).toBe(100000 - 1299 - 150000);
   });
 
   it('puts overdue items on today and never counts a subscription that is also a repeating booking', () => {

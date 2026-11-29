@@ -132,27 +132,6 @@ export function monthlyTrend(txs: Tx[], endMonth: string, count = 6): MonthPoint
   });
 }
 
-export interface Availability {
-  balance: number;
-  openInvoices: number;
-  subscriptions: number;
-  /** Balance minus everything that is still going to be paid. */
-  available: number;
-}
-
-export function availability(
-  balance: number,
-  openInvoices: number,
-  subscriptions: number,
-): Availability {
-  return {
-    balance,
-    openInvoices,
-    subscriptions,
-    available: balance - openInvoices - subscriptions,
-  };
-}
-
 export function sortAccounts<T extends { order: number; name: string }>(list: T[]): T[] {
   return [...list].sort((a, b) => a.order - b.order || compareText(a.name, b.name));
 }
@@ -221,6 +200,15 @@ export const nextRepeatDate = (
     ? addDaysStr(date, 7)
     : addMonthsInSeries(date, REPEAT_MONTHS[repeat], anchor);
 
+/**
+ * The due date of a series occurrence: from its id `rep-<root>-<due>` (an income settled early or late keeps its
+ * place in the series), else its booking date.
+ */
+export function occurrenceDue(tx: { id?: string; date: string }): string {
+  const m = tx.id?.startsWith('rep-') ? /-(\d{4}-\d{2}-\d{2})$/.exec(tx.id) : null;
+  return m ? m[1]! : tx.date;
+}
+
 /** First date of each repeating series, by series root (`repeatOf`, or the first booking's id). */
 export function seriesAnchors(
   txs: readonly Pick<Transaction & { id: string }, 'id' | 'date' | 'repeat' | 'repeatOf'>[],
@@ -231,8 +219,9 @@ export function seriesAnchors(
   for (const x of txs) {
     if (!x.repeat && !x.repeatOf && !roots.has(x.id)) continue;
     const root = x.repeatOf ?? x.id;
+    const due = occurrenceDue(x);
     const first = out.get(root);
-    if (!first || x.date < first) out.set(root, x.date);
+    if (!first || due < first) out.set(root, due);
   }
   return out;
 }
@@ -264,7 +253,7 @@ export function planRepeats(
     if (!head.repeat) continue;
     const root = head.repeatOf ?? head.id;
     const anchor = seriesAnchor(head, anchors);
-    let { date } = head;
+    let date = occurrenceDue(head);
     let made = 0;
     while (made < MAX_CATCH_UP) {
       const next = nextRepeatDate(date, head.repeat, anchor);

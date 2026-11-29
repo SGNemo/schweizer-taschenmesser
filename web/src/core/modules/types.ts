@@ -286,6 +286,11 @@ export interface WidgetDef {
    * (hidden from the home catalogue until "In Arbeit anzeigen" is on, see `home/maturity.ts`).
    */
   maturity?: 'preview';
+  /**
+   * An optional control at the end of the widget head, drawn by `home/Home.tsx` outside edit mode (finance's
+   * "Werte ausblenden" eye on `finance:free` and `finance:balance`). One small button; never a second primary.
+   */
+  headAction?: LazyComponent;
   /** The widget's picture (living scenes, CONCEPT-KIT §4); absent = no picture, the card stays as it is. */
   picture?: WidgetPicture;
 }
@@ -308,6 +313,53 @@ export interface WidgetPicture {
   vars?: () => Promise<{ default: () => unknown }>;
   /** The weather card only: it draws its own scene (as built) and is untouched by "Bilder". */
   own?: true;
+}
+
+/* ---- Money contributions (finance & saving, docs/design/finance-saving/handoff/00-common.md) ---- */
+
+/** Goal money a module keeps aside; it lowers "Noch frei" only when `accountId` names an account that counts. */
+export interface Reserve {
+  goalId: string;
+  accountId?: string;
+  amountMinor: number;
+  currency: string;
+}
+export interface ReservesSource {
+  list(ctx: { today: string }): Promise<Reserve[]>;
+}
+
+/** A module's own line on the card "Geld" (Budgets: proposal, rest) with at most three actions. */
+export interface MoneyNotice {
+  id: string;
+  text: string;
+  actions: { label: string; variant: 'primary' | 'secondary' | 'ghost'; run(): Promise<void> }[];
+}
+export type MoneyRow =
+  | {
+      kind: 'budget';
+      key: string;
+      title: string;
+      to: string;
+      categoryId: string;
+      currency: string;
+      limitMinor: number;
+      spentMinor: number;
+      remainingMinor: number;
+      pct: number;
+      tone: 'ok' | 'warn' | 'over';
+    }
+  | {
+      kind: 'goal';
+      key: string;
+      title: string;
+      to: string;
+      currency: string;
+      savedMinor: number;
+      targetMinor: number;
+    };
+/** Sorted as CONCEPT §2: budgets by least left in per cent, then name; goals by nearest to target. */
+export interface MoneyRowsSource {
+  list(ctx: { today: string }): Promise<{ rows: MoneyRow[]; notices: MoneyNotice[] }>;
 }
 
 /* ---- AI schema (compact, sent to the LLM in stage 2; never contains user data) ---- */
@@ -927,6 +979,13 @@ export interface ModuleContributions {
   pile?: () => Promise<{ default: PileSource }>;
   /** The areas of its `pile` parts, known without loading them: the planner lists a pile row from these alone. */
   pileAreas?: readonly PileArea[];
+  /**
+   * Goal money kept aside (budgets). Read by finance's `useFree()`; a provider never reads anything that calls back
+   * into the free number (`finance/public.ts` `freeToSpend()`), see `budgets/__tests__/noCircle.test.ts`.
+   */
+  reserves?: () => Promise<{ default: ReservesSource }>;
+  /** Budget and goal rows plus notices for the card "Geld" and the finance page (budgets). Same rule as `reserves`. */
+  moneyRows?: () => Promise<{ default: MoneyRowsSource }>;
   /** Tracked minutes per thing (time tracking only). Types only for now: first reader package TT2. */
   actuals?: () => Promise<{ default: ActualsSource }>;
   /** One large figure for the cockpit's "Großanzeige" (balance, …); the module formats it. */

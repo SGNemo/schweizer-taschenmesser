@@ -197,6 +197,11 @@
 }
 /* N05: the signature mark at the right end of the head, in every variant; ink, not hue (readable without colour). It
    ends where the card's content ends (flush with the amounts and dates below), in a box of a token's size. */
+/* A widget's own head control (`WidgetDef.headAction`), before the signature mark. */
+.headAction {
+  display: inline-flex;
+  flex: none;
+}
 .mark {
   display: inline-flex;
   flex: none;

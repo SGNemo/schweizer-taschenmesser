@@ -17,7 +17,10 @@ import type {
   ModuleHue,
   ModuleManifest,
   PlanBlock,
+  MoneyNotice,
+  MoneyRow,
   PlannableItem,
+  Reserve,
   ResolvedState,
 } from './types';
 
@@ -31,7 +34,9 @@ const preload =
       | 'headline'
       | 'plannable'
       | 'linkTarget'
-      | 'pile',
+      | 'pile'
+      | 'reserves'
+      | 'moneyRows',
     manifests: readonly ModuleManifest[],
   ) =>
   () =>
@@ -330,6 +335,60 @@ export async function collectNotifications(
 
 export function activeManifests(states: Record<string, boolean> | undefined): ModuleManifest[] {
   return states ? availableManifests().filter((m) => states[m.id]) : [];
+}
+
+/** Goal money of all given (active) modules (`contributions.reserves`); a failing source never breaks the others. */
+export async function collectReserves(
+  ctx: { today: string },
+  manifests: readonly ModuleManifest[],
+): Promise<Reserve[]> {
+  const lists = await Promise.all(
+    manifests.map(async (m) => {
+      const load = m.contributions?.reserves;
+      if (!load) return [];
+      try {
+        return await (await load()).default.list(ctx);
+      } catch (e) {
+        console.error(`[reserves] source "${m.id}" failed`, e);
+        return [];
+      }
+    }),
+  );
+  return lists.flat();
+}
+
+/** Budget and goal rows plus notices of all given (active) modules (`contributions.moneyRows`), in manifest order. */
+export async function collectMoneyRows(
+  ctx: { today: string },
+  manifests: readonly ModuleManifest[],
+): Promise<{ rows: MoneyRow[]; notices: MoneyNotice[] }> {
+  const parts = await Promise.all(
+    manifests.map(async (m) => {
+      const load = m.contributions?.moneyRows;
+      if (!load) return { rows: [], notices: [] };
+      try {
+        return await (await load()).default.list(ctx);
+      } catch (e) {
+        console.error(`[moneyRows] source "${m.id}" failed`, e);
+        return { rows: [], notices: [] };
+      }
+    }),
+  );
+  return { rows: parts.flatMap((p) => p.rows), notices: parts.flatMap((p) => p.notices) };
+}
+
+/** Live money rows of all active modules; `undefined` while loading. */
+export function useMoneyRows(): { rows: MoneyRow[]; notices: MoneyNotice[] } | undefined {
+  const states = useModuleStates();
+  const day = today();
+  const ids = activeManifests(states)
+    .map((m) => m.id)
+    .join(',');
+  return useSharedLiveQuery(
+    `moneyRows|${day}|${ids}|${states === undefined}`,
+    async () => (states ? collectMoneyRows({ today: day }, activeManifests(states)) : undefined),
+    preload('moneyRows', activeManifests(states)),
+  );
 }
 
 /** Live calendar items of all active modules for a date range; `undefined` while loading. */

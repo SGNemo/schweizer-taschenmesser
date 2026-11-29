@@ -28,6 +28,7 @@ import {
   Icon,
   Segmented,
   SelectField,
+  Switch,
   TextArea,
   TextField,
 } from '@/ui';
@@ -437,6 +438,9 @@ function AccountForm({
   const [balanceToday, setBalanceToday] = useState('');
   const [todayError, setTodayError] = useState('');
   const [accountKind, setAccountKind] = useState<AccountKind | ''>(existing?.kind ?? '');
+  // "Zählt zum Ausgeben": unset follows the kind (every kind but savings counts) until the switch is touched.
+  const [counts, setCounts] = useState<boolean | undefined>(existing?.counts);
+  const countsShown = counts ?? accountKind !== 'savings';
   const [error, setError] = useState('');
 
   async function save(e: FormEvent) {
@@ -475,6 +479,7 @@ function AccountForm({
           openingBalanceMinor,
           currency: stored,
           kind: accountKind || undefined,
+          counts,
         }),
       );
     else
@@ -483,6 +488,7 @@ function AccountForm({
         openingBalanceMinor,
         currency: stored,
         kind: accountKind || undefined,
+        counts,
         order: 'draft' in target ? target.order : 0,
       });
     onClose();
@@ -538,6 +544,13 @@ function AccountForm({
           </option>
         ))}
       </SelectField>
+      <Switch
+        label={t.finance.page.counts}
+        hint={t.finance.page.countsHint}
+        checked={countsShown}
+        onChange={setCounts}
+        tone="neutral"
+      />
       <CurrencyField label={t.money.currency} value={currency} onChange={setCurrency} />
       {existing ? <p className={styles.muted}>{t.finance.deleteAccountHint}</p> : null}
       <Actions

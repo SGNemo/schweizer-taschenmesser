@@ -5,6 +5,10 @@ import { migrations } from './migrations';
 import { accountSchema, categorySchema, transactionSchema } from './schema';
 import { settings } from './settings';
 import { t } from '@/strings';
+import { CHECK_READY } from './flags';
+
+/** The eye "Werte ausblenden" in the head of both money cards (`WidgetDef.headAction`). */
+const hideValuesButton = () => import('./components/HideValuesButton');
 
 const manifest: ModuleManifest = {
   id: 'finance',
@@ -20,7 +24,7 @@ const manifest: ModuleManifest = {
     tabs: true,
     signature: 'bankCard',
   },
-  version: 4,
+  version: 5,
   get description() {
     return t.finance.meta.description;
   },
@@ -44,6 +48,18 @@ const manifest: ModuleManifest = {
   migrations,
   widgets: [
     {
+      // "Geld" (finance & saving, direction A): "Noch frei", recording in one grip, budget and goal rows. It took
+      // the place of "Diesen Monat" (`finance:month` → `finance:free` in `home/layout.ts`).
+      id: 'free',
+      get title() {
+        return t.finance.card.title;
+      },
+      defaultSize: 'm',
+      sizes: ALL_WIDGET_SIZES,
+      component: () => import('./widgets/FreeWidget'),
+      headAction: hideValuesButton,
+    },
+    {
       id: 'balance',
       get title() {
         return t.finance.meta.widget;
@@ -51,15 +67,7 @@ const manifest: ModuleManifest = {
       defaultSize: 's',
       sizes: ALL_WIDGET_SIZES,
       component: () => import('./widgets/BalanceWidget'),
-    },
-    {
-      id: 'month',
-      get title() {
-        return t.finance.ext.month.title;
-      },
-      defaultSize: 's',
-      sizes: ALL_WIDGET_SIZES,
-      component: () => import('./widgets/MonthWidget'),
+      headAction: hideValuesButton,
     },
   ],
   aiSchema,
@@ -80,6 +88,18 @@ const manifest: ModuleManifest = {
         },
         to: '/finance?tab=transactions&new=1',
       },
+      // "Geht das?" comes with package 2 (`flags.ts`).
+      ...(CHECK_READY
+        ? [
+            {
+              id: 'check',
+              get label() {
+                return t.finance.check.title;
+              },
+              to: '/finance?check=',
+            },
+          ]
+        : []),
     ],
     attention: () => import('./attention'),
     services: () => import('./services'),

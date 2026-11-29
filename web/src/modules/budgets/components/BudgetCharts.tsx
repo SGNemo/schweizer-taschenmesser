@@ -1,11 +1,10 @@
 import { currencyOf, formatMoney, formatMoneyAxis } from '@/core/money';
-import { addMonthsToMonth, formatDay, monthOf, today } from '@/core/time/dates';
+import { formatDay, monthOf, today } from '@/core/time/dates';
 import { t } from '@/strings';
 import { Card, SensitiveValue } from '@/ui';
 import { Bars, Donut, Trend } from '@/ui/charts';
 import { mainCurrencyOf, type BudgetData, type BudgetInsights, type BudgetRow } from '../data';
-import { dailyRate, headTotals, trendValues } from '../insights';
-import { periodOf } from '../period';
+import { headTotals, trendValues } from '../insights';
 import styles from '../routes/budgets.module.css';
 
 /** A figure of the overview: label, amount, and the line that says what the amount means. */
@@ -72,11 +71,7 @@ export function BudgetCharts({
   if (own.length === 0) return null;
   const money = (cents: number) => formatMoney(cents, currency);
   const day = today();
-  const info = periodOf(month, 'month');
-  const endText = formatDay(info.to, 'd. MMM');
   const head = headTotals(own);
-  const rate = head.count > 0 ? dailyRate(head.free, info.from, info.to, day) : undefined;
-  const nextMonthText = formatDay(`${addMonthsToMonth(month, 1)}-01`, 'd. MMM');
   const thisMonth = monthOf(day);
 
   if (part === 'more') {
@@ -140,7 +135,8 @@ export function BudgetCharts({
     );
   }
 
-  const figures = Boolean(rate) || head.projected !== undefined;
+  // "Noch je Tag" went to the card "Geld" (finance's "Noch frei", one formula): the head keeps the forecast only.
+  const figures = head.projected !== undefined;
   return (
     <section
       // Two columns (figures beside the bars) only when the figures are there: a past month has the bars alone.
@@ -150,24 +146,6 @@ export function BudgetCharts({
     >
       {figures ? (
         <Card className={styles.figures}>
-          {rate ? (
-            head.free > 0 ? (
-              <Figure
-                label={c.perDay.label}
-                value={money(rate.perDay)}
-                context={c.perDay.context(money(head.free), rate.daysLeft, endText)}
-                testId="budget-per-day"
-              />
-            ) : (
-              <Figure
-                label={c.perDay.label}
-                value={money(0)}
-                context={c.perDay.none}
-                testId="budget-per-day"
-                note={c.perDay.noneContext(nextMonthText)}
-              />
-            )
-          ) : null}
           {head.projected !== undefined ? (
             <Figure
               label={c.forecast.label}

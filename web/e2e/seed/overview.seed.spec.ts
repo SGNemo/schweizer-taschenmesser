@@ -227,7 +227,7 @@ for (const [device, viewport] of [
       await page.reload();
       await expect(page.getByTestId('widget-finance:balance')).toBeVisible();
       await expect(page.getByTestId('widget-finance:balance')).not.toContainText(amount);
-      await expect(page.getByTestId('widget-finance:month')).not.toContainText(amount);
+      await expect(page.getByTestId('widget-finance:free')).not.toContainText(amount);
       // Amounts inside a line (a card's context, an invoice's entry "Stadtwerke · 87,40 €") become dots too.
       for (const block of ['attention', 'agenda'])
         await expect(page.getByTestId(block)).not.toContainText(amount);
