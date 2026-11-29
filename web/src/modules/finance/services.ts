@@ -27,6 +27,7 @@ import {
 } from './repo';
 import { startFolderWatch } from './intake/folderWatch';
 import { startSharedIntake } from './intake/shared';
+import { startPaymentNotes } from './notes/suggestions';
 
 /** Transaction ids derived from invoice ids make bookings idempotent and convergent across devices. */
 export const invoiceTransactionId = (invoiceId: string, paymentId?: string): string =>
@@ -264,7 +265,10 @@ export default function start(): () => void {
   // Package 4b, while the app runs: bank files shared from another app, and the watched folder (desktop, off).
   const offShared = startSharedIntake();
   const offFolder = startFolderWatch();
+  // Package 5 (Android APK): payment suggestions are drained from the plugin on start and on every return to the app.
+  const offNotes = startPaymentNotes();
   return () => {
+    offNotes();
     offShared();
     offFolder();
     offTransfer();

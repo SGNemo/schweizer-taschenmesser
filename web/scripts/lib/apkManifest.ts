@@ -27,6 +27,8 @@ export interface MergedManifest {
    * type (launcher, `nemo://` links) are not listed.
    */
   filters: string[];
+  /** The packages the app may see (`<queries><package android:name="…"/>`); `<intent>` queries are not listed. */
+  queries: string[];
 }
 
 export interface ManifestAllowList {
@@ -34,7 +36,17 @@ export interface ManifestAllowList {
   exported: readonly string[];
   /** Every typed filter an exported component may have (see `MergedManifest.filters`). */
   filters?: readonly string[];
+  /** Exactly these `<queries>` packages, no more and no fewer (see `MergedManifest.queries`). */
+  queries?: readonly string[];
 }
+
+/**
+ * The posting packages of the apps whose payment notifications can become suggestions (finance package 5,
+ * `plugins/payment-notes`: `parsers/Parsers.kt` and the plugin's `<queries>`). An app joins only with the
+ * maintainer's sample texts (CONCEPT-INTAKE §4.5); a shared system package (Google Play services) never does.
+ * None yet.
+ */
+export const PAYMENT_NOTE_PACKAGES: readonly string[] = [];
 
 /** The file types a bank export can come as (finance package 4b, CONCEPT-INTAKE §3). */
 const BANK_TYPES = [
@@ -72,6 +84,9 @@ export const APK_ALLOW_LIST: ManifestAllowList = {
     'io.github.sgnemo.taschenmesser.shareintent.CaptureTileService (android.permission.BIND_QUICK_SETTINGS_TILE)',
     // androidx.profileinstaller; only shell/adb (DUMP) can send to it
     'androidx.profileinstaller.ProfileInstallReceiver (android.permission.DUMP)',
+    // Payment notifications as suggestions (finance package 5); only the system binds it, after the user's own
+    // grant on Android's page; its first statement drops every app that is not ticked (empty by default)
+    'io.github.sgnemo.taschenmesser.paymentnotes.PaymentNoteListener (android.permission.BIND_NOTIFICATION_LISTENER_SERVICE)',
   ],
   filters: [
     'MainActivity SEND * text/plain', // shared text and links (quick capture)
@@ -79,6 +94,7 @@ export const APK_ALLOW_LIST: ManifestAllowList = {
     ...BANK_TYPES.map((type) => `MainActivity SEND * ${type}`),
     ...BANK_TYPES.map((type) => `MainActivity VIEW content ${type}`),
   ],
+  queries: PAYMENT_NOTE_PACKAGES,
 };
 
 /** Never acceptable, whatever the list says: home-network sync must not read the Wi-Fi name. */
@@ -105,6 +121,7 @@ export function parseManifest(xml: string): MergedManifest {
     application: {},
     exported: [],
     filters: [],
+    queries: [],
   };
   interface El {
     tag: string;
@@ -182,6 +199,14 @@ export function parseManifest(xml: string): MergedManifest {
     if (tag === 'permission-tree' && stack.at(-1)?.tag === 'manifest') {
       result.declared.push({ name: attrs['android:name'] ?? '(tree)', protectionLevel: 'tree' });
     }
+    if (
+      tag === 'package' &&
+      stack.at(-1)?.tag === 'queries' &&
+      stack.at(-2)?.tag === 'manifest' &&
+      attrs['android:name']
+    ) {
+      result.queries.push(attrs['android:name']);
+    }
     if (tag === 'intent-filter') {
       const owner = stack.at(-1);
       if (owner) owner.filter = true;
@@ -222,6 +247,14 @@ export function checkMergedManifest(
       if (!allow.filters.includes(f))
         findings.push({ file: FILE, rule: 'filter-not-allowed', detail: f });
     }
+  }
+  if (allow.queries) {
+    const seen = new Set(m.queries);
+    for (const q of seen)
+      if (!allow.queries.includes(q))
+        findings.push({ file: FILE, rule: 'query-not-allowed', detail: q });
+    for (const q of allow.queries)
+      if (!seen.has(q)) findings.push({ file: FILE, rule: 'query-missing', detail: q });
   }
   // Another app must not be able to hold a permission the app declares for itself.
   for (const p of m.declared) {

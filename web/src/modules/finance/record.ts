@@ -44,6 +44,8 @@ export async function recordExpense(o: {
   amountMinor: number;
   payee?: string;
   categoryId?: string;
+  /** The day of the payment (a suggestion from a notification); the card books today. */
+  date?: string;
 }): Promise<Recorded | undefined> {
   const accountId = await cardAccountId(o.accounts, o.currency);
   if (!accountId) return undefined;
@@ -53,7 +55,7 @@ export async function recordExpense(o: {
       accountId,
       kind: 'expense',
       amountMinor: o.amountMinor,
-      date: today(),
+      date: o.date ?? today(),
       ...(o.payee ? { payee: o.payee } : {}),
       ...(o.categoryId ? { categoryId: o.categoryId } : {}),
     }),

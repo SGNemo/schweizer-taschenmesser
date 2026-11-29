@@ -31,6 +31,7 @@ export const DATA_FLOW_IDS = [
   'torrent',
   'bank-share',
   'bank-folder',
+  'payment-notes',
   'ip',
   'links',
 ] as const;

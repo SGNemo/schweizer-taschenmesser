@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!--
+      Payment notifications as suggestions (finance, package 5; docs/rules/payment-notifications.md).
+      No permission is added: BIND_NOTIFICATION_LISTENER_SERVICE guards the service, so only the system
+      can bind it, and only after the user granted the access on Android's own page. Off by default:
+      the allow-list is empty, so the listener's first statement returns for every notification.
+
+      <queries>: only the posting packages of apps with known notification texts (parsers/Parsers.kt),
+      so "installed" can be shown in the sheet. None yet: an app joins with its sample texts
+      (CONCEPT-INTAKE §4.5), and a shared system package (Google Play services) never does.
+    -->
+    <application>
+        <service
+            android:name="io.github.sgnemo.taschenmesser.paymentnotes.PaymentNoteListener"
+            android:exported="true"
+            android:label="@string/nemo_payment_notes"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

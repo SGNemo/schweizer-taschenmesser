@@ -731,6 +731,47 @@ export interface BankFolderService {
   read(name: string): Promise<Uint8Array>;
 }
 
+/**
+ * A payment notification turned into three values (finance, package 5): amount, merchant and day, plus its
+ * currency and the app it came from. Never the notification's text. `app` is kept only while the suggestion
+ * waits, never on the booking.
+ */
+export interface PaymentNote {
+  app: string;
+  amountMinor: number;
+  /** ISO code the app's parser reads (`EUR`); another than the main currency is no suggestion. */
+  currency: string;
+  merchant: string;
+  /** 'YYYY-MM-DD' */
+  day: string;
+  /** The same amount on the same day from another app, more than ten minutes apart. */
+  maybeSame?: boolean;
+}
+
+/**
+ * Payment notifications of the apps the user ticks, as suggestions (Android APK only, off by default;
+ * `docs/rules/payment-notifications.md`). The allow-list and the queue live in the plugin's private storage,
+ * never in synced settings.
+ */
+export interface PaymentNotesService {
+  /** True only in the Android APK. */
+  supported: boolean;
+  status(): Promise<{
+    granted: boolean;
+    apps: { id: string; installed: boolean; ticked: boolean }[];
+  }>;
+  /** The allow-list (only installed apps of Nemo's list are kept); non-empty → the listener is rebound. */
+  setApps(ids: string[]): Promise<void>;
+  /** Android's page for notification access. */
+  openAccessSettings(): Promise<void>;
+  /** Drains the private queue: each note is returned once. */
+  takePending(): Promise<PaymentNote[]>;
+  /** Drops one app's queued notes. */
+  clearApp(id: string): Promise<void>;
+  /** Empty list (the listener then returns at once), queue emptied, the listener unbound. */
+  switchOff(): Promise<void>;
+}
+
 /** Why a global hotkey could not be set: unparsable, owned by another program, or refused by the OS. */
 export type HotkeyError = 'invalid' | 'taken' | 'failed';
 
@@ -867,6 +908,8 @@ export interface PlatformService {
   share: ShareService;
   /** The watched folder for bank exports (desktop only; optional so existing fakes keep compiling). */
   bankFolder?: BankFolderService;
+  /** Payment notifications as suggestions (Android APK only; finance package 5). */
+  paymentNotes?: PaymentNotesService;
   /** Offers a file to the user: browser download, or a "save as" dialog in the native shell. */
   saveFile(req: SaveFileRequest): Promise<'saved' | 'cancelled'>;
   clipboard: {

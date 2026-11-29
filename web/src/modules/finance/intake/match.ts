@@ -55,7 +55,7 @@ export type MatchResult =
 const JOIN_DAYS_PLANNED = 5;
 const JOIN_DAYS_OWN = 3;
 
-const kindOf = (tx: BankTransaction): Transaction['kind'] =>
+const kindOf = (tx: Pick<BankTransaction, 'amountMinor'>): Transaction['kind'] =>
   tx.amountMinor < 0 ? 'expense' : 'income';
 
 /** The first word (3+ letters) of a payee, folded like the bank rules ("Bäckerei" → "backerei"). */
@@ -66,11 +66,29 @@ function payeeWord(payee: string | undefined): string | undefined {
 }
 
 /** Is the word of `payee` contained, as a whole word, in the bank's payee and purpose? */
-function wordIn(row: BankTransaction, payee: string | undefined): boolean {
+function wordIn(
+  row: Pick<BankTransaction, 'payee' | 'purpose'>,
+  payee: string | undefined,
+): boolean {
   const word = payeeWord(payee);
   return (
     word !== undefined && ` ${normalizePayee(`${row.payee} ${row.purpose}`)} `.includes(` ${word} `)
   );
+}
+
+/**
+ * Case 5's predicate: an own booking `b` stands for the bank row – same kind and amount, its payee (if any) in the
+ * row's text, at most three days apart. The days apart, or `undefined`. Package 5 uses it too: a payment suggestion
+ * (as the row) is covered by an imported or typed booking.
+ */
+export function ownFits(
+  b: Pick<Transaction, 'kind' | 'amountMinor' | 'date' | 'payee'>,
+  row: Pick<BankTransaction, 'amountMinor' | 'date' | 'payee' | 'purpose'>,
+): number | undefined {
+  if (b.kind !== kindOf(row) || b.amountMinor !== Math.abs(row.amountMinor)) return undefined;
+  if (b.payee?.trim() && !wordIn(row, b.payee)) return undefined;
+  const d = Math.abs(daysBetween(b.date, row.date));
+  return d <= JOIN_DAYS_OWN ? d : undefined;
 }
 
 /** Cases 4 and 5 take only bookings without a reference – or with a `key:` one, when the row has a real one. */
@@ -198,11 +216,7 @@ export function matchRows(input: MatchInput): MatchResult[] {
     own,
     (i, b) => {
       const row = rows[i]!;
-      if (b.kind !== kindOf(row.tx) || b.amountMinor !== Math.abs(row.tx.amountMinor))
-        return undefined;
-      if (!joinable(b, row) || (b.payee?.trim() && !wordIn(row.tx, b.payee))) return undefined;
-      const d = Math.abs(daysBetween(b.date, row.tx.date));
-      return d <= JOIN_DAYS_OWN ? d : undefined;
+      return joinable(b, row) ? ownFits(b, row.tx) : undefined;
     },
   );
   for (const [i, b] of joined5) results[i] = { case: 5, joinId: b.id };

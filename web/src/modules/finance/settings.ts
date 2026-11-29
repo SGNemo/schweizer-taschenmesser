@@ -34,6 +34,8 @@ export const settings: ModuleSettings = {
     { after: 'checkOnCard', component: () => import('./components/SpendHelpLinks') },
     // "Ordner für Bank-Exporte" (package 4b, desktop only; the row draws nothing elsewhere).
     { after: 'forecastHorizon', component: () => import('./components/BankFolderRow') },
+    // "Zahlungen aus Benachrichtigungen" (package 5, Android APK only; the row draws nothing elsewhere).
+    { after: 'forecastHorizon', component: () => import('./notes/NotesRow') },
   ],
   fields: [
     {

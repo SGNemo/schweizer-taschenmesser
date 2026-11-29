@@ -34,6 +34,7 @@ import { CHECK_READY } from '../flags';
 import { settings as moduleSettings, settingsSchema, type FinanceSettings } from '../settings';
 import { FormulaSheet } from '../components/FormulaSheet';
 import { IncomeNote } from '../components/IncomeNote';
+import { useSuggestions, visible } from '../notes/suggestions';
 import { Masked, Num, plain, sentence, shortDate, slot, weekdayDate } from '../components/Amounts';
 import styles from './FreeWidget.module.css';
 
@@ -239,6 +240,7 @@ export default function FreeWidget() {
   const res = useFree();
   const data = useFinanceData();
   const rows = useMoneyRows();
+  const suggestions = useSuggestions();
   const hide = useHideValues();
   const size = useWidgetSize();
   const day = today();
@@ -309,6 +311,7 @@ export default function FreeWidget() {
         ? t.finance.free.srPeriodWeek
         : t.finance.free.srPeriodUntil(until);
   const line = freeLine(free, income, money);
+  const nSuggestions = visible(suggestions ?? [], data.txs, currency).length;
   const allRows = (rows?.rows ?? []).filter((r) => r.currency === currency);
   const nBudgets = size === 's' ? 0 : size === 'l' ? 4 : 2;
   const nGoals = size === 's' ? 0 : size === 'l' ? 2 : 1;
@@ -410,6 +413,14 @@ export default function FreeWidget() {
       {(rows?.notices ?? []).map((n) => (
         <NoticeLine key={n.id} notice={n} hide={hide} announce={setMessage} />
       ))}
+      {nSuggestions > 0 ? (
+        // Package 5: one line to the waiting payment suggestions; a link with the count as text, not live (A11Y §8).
+        <p className={styles.meta}>
+          <Link to="/finance?tab=transactions" data-testid="free-suggestions">
+            {t.finance.notes.cardLine(nSuggestions)}
+          </Link>
+        </p>
+      ) : null}
       {shown.length > 0 ? (
         <ul
           className={`${styles.rows} ${size === 'l' ? styles.rowsWide : ''}`}

@@ -3817,6 +3817,59 @@ export const de = {
       shareAndroid: 'Auch aus der Banking-App: Teilen → Nemo.',
       sharePwa: 'In der installierten App: Datei teilen → Nemo.',
     },
+    /* Finance & saving package 5: payment notifications as suggestions (docs/design/finance-saving/COPY.md §8). */
+    notes: {
+      setting: 'Zahlungen aus Benachrichtigungen',
+      settingHint:
+        'Macht aus Zahlungs-Benachrichtigungen gewählter Apps Vorschläge. Gebucht wird nur, was du annimmst.',
+      sheetTitle: 'Zahlungen aus Benachrichtigungen',
+      step1a:
+        'Android gibt Nemo dafür Zugriff auf alle Benachrichtigungen aller Apps – auch darauf, sie wegzuwischen oder darauf zu antworten. Nemo tut das nie.',
+      step1b:
+        'Nemo behält nur Betrag, Händler und Tag – und nur von den Apps, die du unten wählst; solange ein Vorschlag wartet, auch, von welcher App er kam. Nichts davon verlässt das Gerät.',
+      next: 'Weiter',
+      step2: 'Von welchen Apps?',
+      bankMissing: 'Deine Bank-App fehlt? Sie kommt dazu, sobald ihre Texte bekannt sind.',
+      noApps: 'Keine passende App auf diesem Gerät gefunden.',
+      allow: 'Zugriff erlauben',
+      /** (5 build) A11Y §8: "Zugriff erlauben" says it leaves the app. */
+      allowHint: 'Öffnet die Android-Einstellungen',
+      later: 'Nicht jetzt',
+      restricted:
+        'Android blockiert das zuerst bei Apps, die nicht aus dem Play Store kommen. So geht es:',
+      restrictedSteps: [
+        'Einstellungen → Apps → Nemo öffnen.',
+        'Oben rechts das Menü (drei Punkte) → „Eingeschränkte Einstellungen zulassen“.',
+        'Zurück zu Nemo, noch einmal „Zugriff erlauben“.',
+      ],
+      on: 'Eingeschaltet. Vorschläge erscheinen bei den Buchungen.',
+      done: 'Fertig',
+      group: 'Vorschläge',
+      row: (merchant: string, amount: string, day: string) => `${merchant} · ${amount} · ${day}`,
+      today: 'heute',
+      yesterday: 'gestern',
+      book: 'Buchen',
+      dismiss: 'Verwerfen',
+      /** (5 build) A11Y open finding 8: the buttons carry the merchant. */
+      bookLabel: (merchant: string) => `${merchant} buchen`,
+      dismissLabel: (merchant: string) => `${merchant} verwerfen`,
+      from: (apps: string) => `Aus Benachrichtigungen von ${apps}. Nichts wird von selbst gebucht.`,
+      /** (5 build) Joins the app names: „Google Wallet und PayPal“. */
+      and: 'und',
+      maybeSame: 'vielleicht dieselbe Zahlung',
+      booked: (amount: string, category: string) => `${amount} gebucht · ${category}`,
+      /** (5 build) The toast without a guessed category. */
+      bookedPlain: (amount: string) => `${amount} gebucht`,
+      dismissed: 'Verworfen.',
+      cardLine: (n: number) =>
+        n === 1 ? '1 Vorschlag aus Zahlungen' : `${n} Vorschläge aus Zahlungen`,
+      off: 'Ausgeschaltet. Wartende Vorschläge sind gelöscht. Nemo liest keine Benachrichtigungen mehr.',
+      offGrant: 'Den Zugriff selbst nimmst du in den Android-Einstellungen zurück.',
+      openAndroid: 'Android-Einstellungen öffnen',
+      stateOff: 'Aus',
+      stateOn: (apps: string) => apps,
+      appOff: (app: string) => `${app} abgewählt. Seine wartenden Vorschläge sind gelöscht.`,
+    },
     /* Finance & saving package 1 (docs/design/finance-saving/COPY.md §1–§3, §9, §10). `income` is the main income's
        name from `incomeName.ts` (only article-free sentences carry it). */
     free: {

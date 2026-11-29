@@ -37,6 +37,8 @@ tauri-plugin-apk-installer = { path = "plugins/apk-installer" }
 tauri-plugin-secure-store = { path = "plugins/secure-store" }
 # Android "Share" target (text and links from other apps); a stub elsewhere.
 tauri-plugin-share-intent = { path = "plugins/share-intent" }
+# Finance: payment notifications of ticked apps as suggestions (Android only; registered in lib.rs for Android).
+tauri-plugin-payment-notes = { path = "plugins/payment-notes" }
 # Android browser: opens http(s) addresses in a Custom Tab (a stub on desktop).
 tauri-plugin-custom-tabs = { path = "plugins/custom-tabs" }
 # Android: immersive mode and keep-awake for the cockpit; a stub elsewhere.
