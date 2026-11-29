@@ -51,6 +51,13 @@ export function holdsText(v: unknown, depth = 0): boolean {
   return Object.values(v as Record<string, unknown>).some((x) => holdsText(x, depth + 1));
 }
 
+/** Equal vars (plain numbers, flags and lists by value; `undefined` = loading only equals itself). */
+function sameVars(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (a === undefined || b === undefined || a === null || b === null) return false;
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
 type VarsHook = () => unknown;
 /** Hooks loaded once per widget for the whole window. */
 const loaded = new Map<string, VarsHook>();
@@ -139,7 +146,11 @@ export function usePictureVars(widgetKey: string, active = true): PictureVars {
       live = false;
     };
   }, [active, load, hook, widgetKey]);
-  const [onVars] = useState(() => (vars: unknown) => setState((s) => ({ ...s, vars })));
+  // the same vars keep the same object: a hook that builds a new object on every call (no memo) would otherwise set
+  // the state on every render, and the probe would run again – an endless render (package 1b)
+  const [onVars] = useState(
+    () => (vars: unknown) => setState((s) => (sameVars(s.vars, vars) ? s : { ...s, vars })),
+  );
   const broken = failed.has(widgetKey);
   const vars = !pw || broken ? null : state.key === widgetKey ? state.vars : undefined;
   const probe =
