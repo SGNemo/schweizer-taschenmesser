@@ -60,24 +60,28 @@ type Figures = Record<string, number | string>;
  * (feat/plan-day-room, the planner opens in today's room) re-measured: `rowsDom1920` 33 → 6, `rowsDom412` 32 → 6,
  * `routinesVisible412` 1 → 4; `taps` 38, `screens` 10, `tapsToFirstDone` 3, `rowsViewport412` 6, `rowsDomToday412` 6
  * stand under their `PRICE` (their `IST` stays the old figure, so the price ends when a later package beats it).
+ * Package 2a (feat/plan-routines-group, the routines group) re-measured: the four routines stand in one folded line –
+ * `rowsDom…`, `rowsViewport…`, `rowsDomToday…` 6 / 3 / 5 → 2 at both sizes, `routinesVisible…` stays 4 (the line names
+ * them); „Nur das hier …“ needs no pick for them (they are never moved), so `taps` 38 → 34 (the taps price ends);
+ * `todayThings` 5 → 1 counts things only (the four kept routines stand in the group).
  */
 // prettier-ignore
 const IST: Figures = {
-  taps: 36,
+  taps: 34,
   perThingMax: 3,
   perThingMedian: 0,
   moduleSwitches: 0,
-  rowsViewport1920: 6,
-  rowsDom1920: 6,
-  rowsDomToday1920: 6,
-  rowsViewport412: 3,
-  rowsDom412: 6,
-  rowsDomToday412: 5,
+  rowsViewport1920: 2,
+  rowsDom1920: 2,
+  rowsDomToday1920: 2,
+  rowsViewport412: 2,
+  rowsDom412: 2,
+  rowsDomToday412: 2,
   tapsToFirstDone: 2,
   routinesVisible1920: 4,
   routinesVisible412: 4,
   screens: 8,
-  todayThings: 5,
+  todayThings: 1,
   noDayLeft: 0,
   parked: 10,
   doneInSource: 7,
@@ -445,11 +449,10 @@ async function planner(page: Page) {
   await expect(page.locator('main h1')).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`[?&]day=${TODAY}`));
   await expect(page.getByTestId(`day-${TODAY}`)).toBeVisible();
-  // The board is read in steps: the room is complete once the routines and the appointments are drawn.
-  await expect(page.getByText(ROUTINES[0]!.name, { exact: true }).first()).toBeAttached();
-  await expect(page.getByTestId(`day-${TODAY}`).locator('[data-row]')).toHaveCount(
-    ROUTINES.length + 2,
-  );
+  // The board is read in steps: the room is complete once the routines group (package 2a: one folded line naming
+  // today's routines) and the appointments are drawn.
+  await expect(page.getByTestId('routines-toggle')).toContainText(`${ROUTINES.length} offen`);
+  await expect(page.getByTestId(`day-${TODAY}`).locator('[data-row]')).toHaveCount(2);
 }
 
 /** The overview of this week, as „Zur Woche“ of today's room opens it (complete once „Noch ohne Tag“ is drawn). */
@@ -537,11 +540,26 @@ async function dayViewRows(page: Page) {
   );
 }
 
-/** Of the due routines, the rows of today's sheet wholly inside the viewport. */
+/**
+ * Of the due routines, those shown wholly inside the viewport: a row of its own, or (planner day room 2a) the folded
+ * group's line, which names them with its count („4 offen · 0 erledigt“).
+ */
 async function routinesInView(page: Page) {
   const bottom = await viewBottom(page);
   const sheet = page.getByTestId(`day-${TODAY}`);
   let n = 0;
+  const line = sheet.getByTestId('routines-toggle');
+  if (
+    (await line.count()) &&
+    (await line.getAttribute('aria-expanded')) === 'false' &&
+    (await line.evaluate((el, bottom) => {
+      const b = el.getBoundingClientRect();
+      return b.height > 0 && b.top >= 0 && b.bottom <= bottom;
+    }, bottom))
+  ) {
+    const open = Number(/(\d+) offen/.exec((await line.textContent()) ?? '')?.[1] ?? 0);
+    return Math.min(open, ROUTINES.length);
+  }
   for (const r of ROUTINES) {
     const row = sheet.locator('[data-row-key]').filter({ hasText: r.name }).first();
     if (!(await row.count())) continue;
@@ -759,7 +777,9 @@ test.describe('Wiedereinstieg – zehn Tage nicht geöffnet', () => {
       'Seite ⋯',
     );
     await hand.tap(page.getByRole('menuitem', { name: 'Nur das hier …' }), 'Nur das hier …');
-    for (const title of KEEP)
+    // The routines stand in the day's routines group (package 2a): never rows of the selection, never moved by the
+    // rest – they stay on their day without a pick.
+    for (const title of KEEP.filter((k) => !ROUTINES.some((r) => r.name === k)))
       await hand.tap(
         sheet.getByRole('checkbox', { name: `„${title}“ auswählen`, exact: true }),
         `Bleibt: ${title}`,

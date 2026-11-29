@@ -15,6 +15,12 @@ export const ROOM_ROWS = 7;
 /** Device-local (`_meta`): the date whose „n weitere“ the user unfolded in the room (a stale date reads as folded). */
 export const ROOM_FOLD_KEY = 'planner.roomFold';
 
+/** Device-local (`_meta`, package 2a): the date on which the routines group was unfolded (another date reads as folded). */
+export const ROUTINES_FOLD_KEY = 'planner.routinesFold';
+
+/** Device-local (`_meta`, package 2a): the offer „{n} tägliche Routinen stehen nicht im Plan“ was closed (✕). */
+export const ROUTINES_OFFER_KEY = 'planner.routinesOffer';
+
 /** The overview's words: with `day` present they first switch to the overview of that day's week. */
 export const OVERVIEW_WORDS = ['tab', 'check', 'start', 'rest', 'topic'] as const;
 
@@ -203,7 +209,16 @@ export interface HintCandidate<T> {
   id: string;
   value: T;
 }
-export const HINT_RANK = { pass: 1, dayOff: 2, overload: 3, dayEnd: 4, trainings: 5 } as const;
+export const HINT_RANK = {
+  pass: 1,
+  dayOff: 2,
+  overload: 3,
+  dayEnd: 4,
+  // Package 2a: the one-time offer of daily routines not in the plan – before the passed trainings, whose candidate
+  // stands on every today (it draws nothing when none passed) and would hide it.
+  routinesOffer: 5,
+  trainings: 6,
+} as const;
 
 export function pickHint<T>(candidates: readonly (HintCandidate<T> | undefined | false)[]) {
   return candidates.filter((c): c is HintCandidate<T> => !!c).sort((a, b) => a.rank - b.rank)[0];

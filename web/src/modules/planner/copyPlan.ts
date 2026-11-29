@@ -25,7 +25,8 @@ export interface CopyInput {
  * - the goal only when every day with things carries the same one (pasted back, a goal goes onto every named day).
  */
 export function copyInput(
-  days: readonly Pick<BoardDay, 'date' | 'rows' | 'row' | 'hints'>[],
+  days: readonly (Pick<BoardDay, 'date' | 'rows' | 'row' | 'hints'> &
+    Partial<Pick<BoardDay, 'routines'>>)[],
   waiting: readonly Pick<
     WaitingRow,
     'itemKey' | 'title' | 'minutes' | 'reason' | 'entry' | 'item'
@@ -37,7 +38,8 @@ export function copyInput(
   const total = new Map<string, number>();
   const guessed = new Set<string>();
   for (const d of inRange)
-    for (const r of d.rows)
+    // The routines group (package 2a) is copied with the day's things, as its turns were before.
+    for (const r of [...d.rows, ...(d.routines ?? [])])
       if (r.entry && !r.fixed) {
         total.set(r.itemKey, (total.get(r.itemKey) ?? 0) + r.minutes);
         if (r.approx) guessed.add(r.itemKey);
@@ -54,7 +56,7 @@ export function copyInput(
       fixed: d.rows.flatMap((r) =>
         r.fixed ? [{ title: r.title, from: r.fixed.from, to: r.fixed.to }] : [],
       ),
-      things: d.rows
+      things: [...d.rows, ...(d.routines ?? [])]
         .filter((r) => r.entry && !r.fixed)
         .flatMap((r) => thing(r.itemKey, r.title, total.get(r.itemKey))),
     })),

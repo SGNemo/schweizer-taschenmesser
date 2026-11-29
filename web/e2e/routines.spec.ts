@@ -89,7 +89,7 @@ test('one way: a start fills the routine; „Los“ ticks it off step by step', 
   await expect(page.getByTestId('routines-nothing-due')).toBeVisible();
 });
 
-test('reminder and planner: optional, in the same form; a daily start stays out of the plan', async ({
+test('reminder and planner: optional, in the same form; a daily start stands in the plan (its routines group)', async ({
   page,
 }) => {
   await enable(page, 'planner');
@@ -97,12 +97,16 @@ test('reminder and planner: optional, in the same form; a daily start stays out 
   await ready(page, '/routines?new=morning');
   const dialog = page.getByRole('dialog', { name: 'Routine eintragen' });
   await expect(dialog.getByLabel('Name', { exact: true })).toHaveValue('Morgenroutine');
-  // A routine of every day would fill each plan with the same row: the start leaves it out.
+  // Planner day room 2a: a routine of every day stands folded in the plan's routines group, so every start is shown.
   const planner = dialog.getByRole('checkbox', { name: 'Im Planer zeigen' });
-  await expect(planner).not.toBeChecked();
+  await expect(planner).toBeChecked();
   await dialog.getByRole('button', { name: 'Wochenputz' }).click();
   await expect(planner).toBeChecked();
   await dialog.getByRole('button', { name: 'Morgen', exact: true }).click();
+  await expect(planner).toBeChecked();
+  // His own choice is kept: switched off here, it stays off.
+  await planner.click();
+  await expect(planner).not.toBeChecked();
   await dialog.getByLabel('Erinnerung (optional)').fill('07:30');
   await dialog.getByRole('button', { name: 'Routine eintragen' }).click();
   await expect(dialog).toHaveCount(0);

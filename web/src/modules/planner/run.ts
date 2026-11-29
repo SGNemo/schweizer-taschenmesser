@@ -738,8 +738,15 @@ export interface PreviewOutcome {
  * (`foldRows`); never part of the hash.
  */
 export async function withFold(deps: RunDeps, inputs: RunInputs): Promise<RunInputs> {
+  // A turn of something that repeats (planner day room 2a) is never proposed: it stands on its day by its own rule.
+  const recurring = inputs.entries
+    .filter((e) => e.recurring === true)
+    .map((e) => itemKeyOf(e.moduleId, e.id));
   const areas = pileAreas(deps.settings);
-  if (areas.size === 0) return inputs;
+  if (areas.size === 0) {
+    if (recurring.length) inputs.foldedKeys = new Set(recurring);
+    return inputs;
+  }
   const { folded, idle } = foldRows(
     await loadPileParts(
       { today: deps.today, until: inputs.horizon.at(-1) ?? deps.today },
@@ -751,7 +758,7 @@ export async function withFold(deps: RunDeps, inputs: RunInputs): Promise<RunInp
     [...inputs.itemRows].map(([id, r]) => ({ id, ...r })),
     [...inputs.prevRows.values()].map((r) => r.itemKey),
   );
-  inputs.foldedKeys = new Set([...folded, ...idle]);
+  inputs.foldedKeys = new Set([...folded, ...idle, ...recurring]);
   return inputs;
 }
 

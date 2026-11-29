@@ -7,7 +7,8 @@
  *  - **Carriers.** A thing that is no plan row (a note, a mail thread, an event) has the day of a ToDo linking to it
  *    with `origin` or `about` – never `before`, `after` or `topic`: a preparation the day before must not move the
  *    appointment's mark.
- *  - **Order.** The earliest live day from today on (own rows first, then carriers) → M1 / M2; else the latest live
+ *  - **Order.** The earliest live day from today on (own rows first, then carriers) → M1 / M2; else the module's
+ *    `fallbackDay` (a routine's turn by its own rule) when this turn has no row and is not „Nicht planen“ → M1; else the latest live
  *    day before today of the exact key, of the occurrence the module names (`fallbackKey`) or of an open carrier → M4
  *    (other occurrences keep their rows when done, so their passed days say nothing); else the planner's own item
  *    row `<module>:<id>` asked in and not excluded → M3; else the module's `fallback` (bookmarks `inPlan`,
@@ -53,6 +54,12 @@ export interface PlanMarkInput {
   fallback?: boolean;
   /** The plan row the fallback stands for when it is an occurrence (`<module>:<id>:<date>`); else `<module>:<id>`. */
   fallbackKey?: string;
+  /**
+   * The day a turn stands on by the module's own rule (a routine's next turn, planner day room 2a, CONCEPT-LINKS L5):
+   * „Im Plan · Di“ from it when no row of the thing lies on a day from today on (a stored row still wins), this turn
+   * (`fallbackKey`) has no row of its own and is not „Nicht planen“.
+   */
+  fallbackDay?: string;
   /** A done thing has no mark. */
   done?: boolean;
 }
@@ -260,6 +267,8 @@ export async function planMarks(
   if (open.length === 0) return out;
   const ids = new Set(open.map((x) => x.id));
   const keys = open.map((x) => refKey({ module, id: x.id }));
+  // A turn named by its own rule (`fallbackDay`): its occurrence row may say „Nicht planen“.
+  const turnKeys = open.flatMap((x) => (x.fallbackDay && x.fallbackKey ? [x.fallbackKey] : []));
   const from = today();
 
   const { own, carriersOf, carrierRows, doneCarriers } = await gather(module, ids, database);
@@ -271,6 +280,11 @@ export async function planMarks(
   const items = createCollectionRepo(planner, 'item', database).table;
   const excluded = new Set<string>();
   const asked = new Map<string, string>();
+  const excludedTurns = new Set(
+    (await items.bulkGet(turnKeys))
+      .filter((row) => row && row.deletedAt === null && row.excluded === true)
+      .map((row) => row!.id),
+  );
   for (const row of await items.bulkGet(keys)) {
     if (!row || row.deletedAt !== null) continue;
     const id = ownerOf(module, row.id, ids);
@@ -291,6 +305,23 @@ export async function planMarks(
     const day = earliestFrom(mine, from) ?? earliestFrom(carried, from);
     if (day) {
       out.set(id, { kind: 'day', date: day.date, locked: day.locked, rowKey: day.key });
+      continue;
+    }
+    // The module's own rule names the day (a routine's turn, never stored): the day mark, leading to its row key.
+    // Not when this turn has a row of its own (a passed one says „war …“ below; rows of earlier turns stay and say
+    // nothing) or its occurrence is „Nicht planen“.
+    if (
+      thing.fallbackDay &&
+      thing.fallbackDay >= from &&
+      !mine.some((p) => p.key === thing.fallbackKey) &&
+      !(thing.fallbackKey && excludedTurns.has(thing.fallbackKey))
+    ) {
+      out.set(id, {
+        kind: 'day',
+        date: thing.fallbackDay,
+        locked: false,
+        rowKey: thing.fallbackKey ?? key,
+      });
       continue;
     }
     // Folded into a pile (package 2): nothing of its own lies anywhere and its row key – or its open carrier's –
@@ -325,7 +356,10 @@ export async function planMarks(
     // nothing tidies them), so their passed days say nothing.
     const passed =
       latestBefore(
-        mine.filter((p) => p.key === key || (thing.fallback && p.key === thing.fallbackKey)),
+        mine.filter(
+          (p) =>
+            p.key === key || ((thing.fallback || thing.fallbackDay) && p.key === thing.fallbackKey),
+        ),
         from,
       ) ?? latestBefore(carried, from);
     if (passed) {

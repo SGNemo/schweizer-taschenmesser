@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useLocation, useNavigate } from 'react-router';
 import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { getMeta, setMeta } from '@/core/db/metaKv';
+import { deleteMeta, getMeta, setMeta } from '@/core/db/metaKv';
 import { getLang } from '@/core/i18n/lang';
 import { useModuleStates } from '@/core/modules/activation';
 import { knownLists, knownShoppingNames } from '@/quickCapture/targets/lookup';
@@ -61,10 +61,15 @@ import {
   setStartPoint,
   START_KEY,
   type StartPoints,
+  planSwitches,
+  setAsThing,
+  showInPlan,
 } from '../actions';
 import { beginPlanFocus, planFocusPath, splitUnit } from '../focus';
 import { useFocusSession } from '@/core/focus/state';
 import { RoundStage } from '../components/RoundStage';
+import { RoutinesChooser } from '../components/RoutinesChooser';
+import { RoutinesGroup } from '../components/RoutinesGroup';
 import { StepStage } from '../components/StepStage';
 import { useLater } from '../useLater';
 import { readKeepSentence } from '../keepSentence';
@@ -127,6 +132,8 @@ import {
   rememberRoom,
   overviewSearch,
   ROOM_FOLD_KEY,
+  ROUTINES_FOLD_KEY,
+  ROUTINES_OFFER_KEY,
   roomParts,
   roomSearch,
   weekOf as bandWeekOf,
@@ -348,6 +355,19 @@ export default function PlannerPage() {
   if (itemParam && itemParam !== revealThen) setRevealThen(itemParam);
   // „n weitere“ of the room: the date he unfolded it on (device-local; a stale date reads as folded).
   const roomFold = useLiveQuery(async () => (await getMeta<string>(ROOM_FOLD_KEY)) ?? null, []);
+  // The routines group (package 2a): the date it was unfolded on, the offer closed, the chooser, the switches.
+  const routinesFold = useLiveQuery(
+    async () => (await getMeta<string>(ROUTINES_FOLD_KEY)) ?? null,
+    [],
+  );
+  const routinesOfferClosed = useLiveQuery(
+    async () => (await getMeta<boolean>(ROUTINES_OFFER_KEY)) === true,
+    [],
+  );
+  // Read again with every new board (a switch changes what the sources list): the read crosses a lazy import, so
+  // Dexie cannot follow it by itself.
+  const switches = useLiveQuery(() => planSwitches(), [data]);
+  const [choosingRoutines, setChoosingRoutines] = useState(false);
   // „Nur das hier“ (use case „Tag kippt“): the day's starting point, and the things kept for „Nächste Wochen“.
   const startPoints = useLiveQuery(async () => (await getMeta<StartPoints>(START_KEY)) ?? null, []);
   const laterList = useLater();
@@ -1021,6 +1041,21 @@ export default function PlannerPage() {
     // while it would otherwise fall to the page (A11Y „Focus after an action“).
     const key = to?.closest('[data-row-key]')?.getAttribute('data-row-key');
     if (room && key) holdFocus.current = { key, until: holdUntil() };
+    return true;
+  }
+
+  /** A tick in the routines group (A11Y): the focus stays on the next member; after the last, on the group's button. */
+  async function doneMember(row: BoardRow): Promise<boolean> {
+    const group = document.querySelector('[data-testid="room-routines"]');
+    const ticks = [...(group?.querySelectorAll<HTMLElement>('[data-row-tick]') ?? [])];
+    const at = ticks.indexOf(document.activeElement as HTMLElement);
+    const ok = await markDone(row.entry!, titles);
+    if (!ok) return false;
+    setStatus(t.planner.row.doneName(row.title));
+    const to = at >= 0 ? (ticks[at + 1] ?? ticks[at - 1]) : undefined;
+    (to ?? group?.querySelector<HTMLElement>('[data-testid="routines-toggle"]'))?.focus({
+      preventScroll: true,
+    });
     return true;
   }
 
@@ -1798,6 +1833,16 @@ export default function PlannerPage() {
             id: 'topicFilter',
             label: t.planner.topic.filterMenu,
             onSelect: () => setChooser({ mode: 'filter' }),
+          },
+        ]
+      : []),
+    // „Im Plan zeigen …“ (package 2a, COPY G7): in the room's ⋯ too, so it is reachable when no routine shows yet.
+    ...(room && switches && switches.length > 0
+      ? [
+          {
+            id: 'routinesChoose',
+            label: t.planner.routines.choose,
+            onSelect: () => setChoosingRoutines(true),
           },
         ]
       : []),
@@ -2579,7 +2624,11 @@ export default function PlannerPage() {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
       const at = e.target instanceof HTMLElement ? e.target : null;
       if (at?.closest('input, textarea, select, [contenteditable="true"]')) return;
-      if (document.querySelector('[role="dialog"], [role="menu"], [role="alertdialog"]')) return;
+      // A native `<dialog>` (the chooser, a sheet) has no role attribute: it counts as open too.
+      if (
+        document.querySelector('dialog[open], [role="dialog"], [role="menu"], [role="alertdialog"]')
+      )
+        return;
       if (e.key === ']') {
         e.preventDefault();
         goDay(addDaysStr(room, 1));
@@ -2692,12 +2741,62 @@ export default function PlannerPage() {
               id: 'trainings',
               value: <PassedTrainings today={data.today} titles={titles} />,
             },
+          // G9 + G10 (package 2a): daily routines switched off – once, on today; ✕ ends it on this device.
+          shownDay.isToday &&
+            routinesOfferClosed === false &&
+            !!switches &&
+            switches.some((x) => x.daily && !x.shown) && {
+              rank: HINT_RANK.routinesOffer,
+              id: 'routinesOffer',
+              value: (
+                <HintLine
+                  icon="repeat"
+                  testId="routines-offer"
+                  text={t.planner.routines.offer(
+                    switches.filter((x) => x.daily && !x.shown).length,
+                  )}
+                  action={{
+                    label: t.planner.routines.offerShow,
+                    onClick: () =>
+                      void switchRoutines(
+                        switches.filter((x) => x.daily && !x.shown),
+                        true,
+                      ),
+                  }}
+                  close={{
+                    label: t.planner.routines.offerClose,
+                    onClick: () => void setMeta(ROUTINES_OFFER_KEY, true),
+                  }}
+                />
+              ),
+            },
         ]
       : [];
   // The room's empty states: COPY R10 (today, nothing at all), R10b (only fixed times), R10c (a later day); the
   // first-start state and an empty topic as built.
   const roomEmpty = (day: BoardDay) => {
-    if ((topics.filter && topicCount === 0) || boardEmpty) return emptySheet;
+    if (topics.filter && topicCount === 0) return emptySheet;
+    // G2b: only routines are open – the next step's place names them; one tap unfolds the group.
+    if (day.routines.length > 0 && !topics.filter)
+      return (
+        <button
+          type="button"
+          className={styles.routinesNextPlace}
+          data-testid="routines-next-place"
+          onClick={() => {
+            void setMeta(ROUTINES_FOLD_KEY, day.date);
+            requestAnimationFrame(() =>
+              document
+                .querySelector<HTMLElement>('[data-testid="room-routines"] [data-row]')
+                ?.focus({ preventScroll: true }),
+            );
+          }}
+        >
+          {t.planner.routines.nextPlace(day.routines.length)}
+          <Icon name="chevronRight" size={18} />
+        </button>
+      );
+    if (boardEmpty) return emptySheet;
     const kind = roomParts(day).empty ?? 'later';
     return (
       <p className={styles.emptyDay} data-testid="planner-empty-day">
@@ -2709,6 +2808,81 @@ export default function PlannerPage() {
       </p>
     );
   };
+  // The routines group: unfolded on the date he opened it; `?item=` of a member opens it for this visit, unwritten.
+  const routinesOpen = (day: BoardDay) =>
+    routinesFold === day.date ||
+    (!!revealThen && day.routines.some((r) => r.itemKey === revealThen));
+  const routinesChoose: RowMenuItem = {
+    id: 'routinesChoose',
+    label: t.planner.routines.choose,
+    onSelect: () => setChoosingRoutines(true),
+  };
+  /**
+   * Every switch from the plan (G6, the chooser, the offer's „Zeigen“) also ends the one-time offer on this device: it
+   * stands only for routines switched off before, never to ask back what he just chose (FOCUS: no re-asking).
+   */
+  const switchRoutines = (
+    things: Parameters<typeof showInPlan>[0],
+    show: boolean,
+  ): Promise<boolean> =>
+    showInPlan(things, show, titles).then(async (ok) => {
+      if (ok && routinesOfferClosed !== true) await setMeta(ROUTINES_OFFER_KEY, true);
+      return ok;
+    });
+  /** A member's row: its tick, and in ⋯ „Los“, „Als Nächstes“, „Verschieben …“, „Nicht im Plan zeigen“. */
+  const renderMember = (row: BoardRow, day: BoardDay) => {
+    const e = row.entry;
+    const full = rowMenu(row, day.date, '', { tick: true, lockInMenu: false });
+    const keep = full.filter((m) => (m.id === 'go' && day.isToday) || m.id === 'move');
+    const menu: RowMenuItem[] = e
+      ? [
+          ...keep.filter((m) => m.id === 'go'),
+          {
+            id: 'asNext',
+            label: t.planner.routines.asNext,
+            onSelect: () => void setAsThing(e, day.date, titles),
+          },
+          ...keep.filter((m) => m.id === 'move'),
+          {
+            id: 'hideInPlan',
+            label: t.planner.routines.hide,
+            onSelect: () =>
+              void switchRoutines(
+                [{ moduleId: e.moduleId, entityId: e.entityId ?? e.id, title: e.title }],
+                false,
+              ),
+          },
+        ]
+      : [];
+    return (
+      <ThingRow
+        key={row.unitId}
+        row={row}
+        reason=""
+        whyOpen={false}
+        dueClock={dueClock}
+        menu={menu}
+        onDone={e && canDone(e.moduleId) ? () => doneMember(row) : undefined}
+      />
+    );
+  };
+  const routinesGroup = (day: BoardDay) =>
+    day.routines.length + (day.routinesDone ?? 0) > 0 ? (
+      <RoutinesGroup
+        members={day.routines}
+        done={day.routinesDone ?? 0}
+        open={routinesOpen(day)}
+        onToggle={() => {
+          if (!routinesOpen(day)) return void setMeta(ROUTINES_FOLD_KEY, day.date);
+          // Opened by a link to a member (`?item=`): folding ends that visit's reveal too.
+          if (revealThen && day.routines.some((r) => r.itemKey === revealThen))
+            setRevealThen(undefined);
+          void deleteMeta(ROUTINES_FOLD_KEY);
+        }}
+        renderMember={(row) => renderMember(row, day)}
+        menu={switches && switches.length > 0 ? [routinesChoose] : []}
+      />
+    ) : undefined;
   // `?item=` of a row behind „n weitere“: unfolded for this visit (his own tap stores it).
   const roomUnfolded = (day: BoardDay) =>
     roomFold === day.date || (!!revealThen && day.rows.some((r) => r.itemKey === revealThen));
@@ -2741,6 +2915,7 @@ export default function PlannerPage() {
         hints={dayHints(shownDay)}
         unfolded={roomUnfolded(shownDay)}
         onUnfold={() => void setMeta(ROOM_FOLD_KEY, shownDay.date)}
+        routines={routinesGroup(shownDay)}
         {...(roomStage ? { stage: roomStage } : {})}
         {...(roomStart ? { startActions: roomStart } : {})}
         {...(phone
@@ -3000,6 +3175,11 @@ export default function PlannerPage() {
             </SplitView>
           </div>
 
+          <RoutinesChooser
+            open={choosingRoutines}
+            onClose={() => setChoosingRoutines(false)}
+            onSwitch={switchRoutines}
+          />
           {phone ? (
             <CaptureDialog open={capturing} onClose={() => setCapturing(false)}>
               {capture(true)}

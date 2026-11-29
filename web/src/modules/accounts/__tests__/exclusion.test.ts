@@ -264,6 +264,11 @@ it('the vault offers no panel under a plan row and no strip at the planner’s f
   expect(c).not.toHaveProperty('planPageFoot');
 });
 
+it('the vault is no plan source, so it has no routines-group turn, switch or chooser entry (planner day room 2a)', () => {
+  // `recurring`, `onShowInPlan` and `planSwitches` live only on a plannable source; the vault has none.
+  expect(manifest.contributions ?? {}).not.toHaveProperty('plannable');
+});
+
 it('the vault is never a pile part (planner hub 2, package 2)', () => {
   expect(manifest.contributions ?? {}).not.toHaveProperty('pile');
   expect(manifest.contributions ?? {}).not.toHaveProperty('pileAreas');

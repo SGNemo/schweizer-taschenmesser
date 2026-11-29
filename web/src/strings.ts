@@ -10142,6 +10142,33 @@ export const de = {
       saidDay: (day: string) => `Tag: ${day}`,
       saidWeek: (day: string) => `Woche vom ${day}`,
     },
+    // Planner day room 2a: the routines group (COPY G1–G12).
+    routines: {
+      title: 'Routinen',
+      state: (open: number, done: number) => `${open} offen · ${done} erledigt`,
+      stateName: (open: number, done: number) => `Routinen, ${open} offen, ${done} erledigt`,
+      stateNameAllDone: 'Routinen, alle erledigt',
+      allDone: 'Alle erledigt',
+      nextPlace: (open: number) => `Routinen · ${open} offen`,
+      count: (n: number) => (n === 1 ? '1 Routine' : `${n} Routinen`),
+      asNext: 'Als Nächstes',
+      asNextDone: (title: string, day?: string) =>
+        day ? `„${title}“ steht am ${day} als Nächstes.` : `„${title}“ steht heute als Nächstes.`,
+      hide: 'Nicht im Plan zeigen',
+      hidden: (name: string) => `„${name}“ steht nicht mehr im Plan.`,
+      choose: 'Im Plan zeigen …',
+      chooser: 'Im Plan zeigen',
+      shown: (name: string) => `„${name}“ steht im Plan.`,
+      offer: (n: number) =>
+        n === 1
+          ? '1 tägliche Routine steht nicht im Plan'
+          : `${n} tägliche Routinen stehen nicht im Plan`,
+      offerShow: 'Zeigen',
+      offerShown: (n: number) =>
+        n === 1 ? '1 Routine steht im Plan.' : `${n} Routinen stehen im Plan.`,
+      offerClose: 'Hinweis schließen',
+      menu: (title: string) => `Aktionen für ${title}`,
+    },
     src: {
       task: 'ToDo',
       invoice: 'Rechnung',
