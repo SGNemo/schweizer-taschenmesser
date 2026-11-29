@@ -233,7 +233,9 @@ class Hand {
    */
   async overview() {
     const toWeek = this.page.getByTestId('to-week');
-    if (!(await toWeek.isVisible().catch(() => false))) return;
+    // The page decides first: a room (its „Zur Woche“) or the overview (its band).
+    await expect(toWeek.or(this.page.locator('[data-testid^="week-"]').first())).toBeVisible();
+    if (!(await toWeek.isVisible())) return;
     await this.tap(toWeek);
     await expect(this.page).toHaveURL(/[?&]week=/);
   }
@@ -626,7 +628,8 @@ const SIX = ['Angebot', 'Steuer', 'Keller', 'Blogpost', 'Fahrrad', 'Geschenk'];
 async function spread(page: Page) {
   // „Woche vorschlagen“ is the overview's (package 1a): „Zur Woche“ first, not counted either.
   const toWeek = page.getByTestId('to-week');
-  if (await toWeek.isVisible().catch(() => false)) await toWeek.click();
+  await expect(toWeek.or(page.locator('[data-testid^="week-"]').first())).toBeVisible();
+  if (await toWeek.isVisible()) await toWeek.click();
   await expect(page).toHaveURL(/[?&]week=/);
   await page.getByRole('button', { name: 'Weitere Optionen', exact: true }).first().click();
   await page.getByRole('menuitem', { name: 'Woche vorschlagen' }).click();
