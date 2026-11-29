@@ -11,7 +11,7 @@ import { currencyOf, formatMoney } from '@/core/money';
 import { formatDay } from '@/core/time/dates';
 import { t } from '@/strings';
 import { Button, Card, HuePlate, Icon, Progress, RowMenu, SensitiveValue } from '@/ui';
-import { goalPlan, goalProgress } from '../compute';
+import { goalPace, goalPlan, goalProgress, paceReachedOn } from '../compute';
 import { planWhen } from '../proposal';
 import { goalRepo } from '../repo';
 import { ELSEWHERE, type Deposit, type Goal } from '../schema';
@@ -79,6 +79,11 @@ export function GoalCard({
     formatMoney(p.saved, cur),
     formatMoney(goal.targetMinor, cur),
   );
+  const pace = goalPace(goal, p.saved, today);
+  const paceReach =
+    pace !== undefined && !goal.monthlyRateMinor
+      ? paceReachedOn(goal, p.saved, pace, today)
+      : undefined;
   const lies = accounts ? liesLine(goal, allAccounts ?? accounts) : undefined;
   // A reached goal no longer asks: it is done, the question would only be noise.
   const ask = accounts !== undefined && accounts.length > 0 && lies === undefined && !p.reached;
@@ -134,9 +139,21 @@ export function GoalCard({
       </div>
       {p.reached ? null : (
         <p className={styles.note} data-testid="goal-plan">
-          {mask(planLine(goal, p.saved, today))}
+          {mask(
+            // A deadline without a planned rate: what it takes per month to make it (as before package 3).
+            !goal.monthlyRateMinor && p.perMonth !== undefined
+              ? t.budgets.perMonth(formatMoney(p.perMonth, cur))
+              : planLine(goal, p.saved, today),
+          )}
         </p>
       )}
+      {pace !== undefined && !p.reached ? (
+        // With "Gespart seit": what goes in on average, and – without a planned rate – when that pace reaches the goal.
+        <p className={styles.note} data-testid="goal-pace">
+          {mask(t.budgets.ext.goal.pace(formatMoney(pace, cur)))}
+          {paceReach ? ` ${t.budgets.ext.goal.paceReach(formatDay(paceReach, 'LLLL yyyy'))}` : ''}
+        </p>
+      ) : null}
       {lies ? (
         <p className={styles.note} data-testid="goal-lies">
           {lies}

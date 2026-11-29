@@ -233,16 +233,16 @@ test.describe('Budgets & Sparziele', () => {
     await dialog.getByLabel('Bis (optional)').fill('2026-12-29');
     await save(page);
 
-    await page.getByRole('button', { name: 'Einzahlen' }).click();
+    await page.getByRole('button', { name: 'Etwas dazulegen' }).click();
     await page.getByRole('dialog').getByLabel('Betrag').fill('250');
-    await save(page);
+    await page.getByRole('dialog').getByRole('button', { name: 'Dazulegen', exact: true }).click();
     const card = page.getByRole('listitem').filter({ hasText: 'Urlaub' });
-    await expect(card).toContainText('250,00');
-    await expect(card).toContainText('750,00'); // still missing
+    await expect(card).toContainText(/250,00\s€ von 1\.000,00\s€/);
     await expect(card).toContainText('250,00 € pro Monat');
     await expect(card.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25');
 
-    await page.getByRole('button', { name: 'Verlauf' }).click();
+    await card.getByRole('button', { name: 'Urlaub: weitere Aktionen' }).click();
+    await page.getByRole('menuitem', { name: 'Verlauf' }).click();
     await page
       .getByRole('dialog')
       .getByRole('button', { name: /Löschen/ })
