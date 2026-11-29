@@ -11084,8 +11084,11 @@ export const de = {
     removed: (name: string) => `${name} entfernt.`,
     renamed: 'Name geändert.',
     moved: 'Reihenfolge geändert.',
-    day: 'Tag',
+    /** The four day parts (COPY §3, the bands of the tile's sky): "Früh", not "Morgen" – the line carries "morgen". */
     night: 'Nacht',
+    morning: 'Früh',
+    day: 'Tag',
+    evening: 'Abend',
     tomorrow: 'morgen',
     yesterday: 'gestern',
     sameTime: 'gleiche Zeit',
