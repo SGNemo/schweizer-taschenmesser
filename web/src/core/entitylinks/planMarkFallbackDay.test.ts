@@ -77,6 +77,30 @@ describe('fallbackDay', () => {
       reason: 'new',
       ...stamp,
     });
-    expect(await planMarkOf('routines', thing)).not.toMatchObject({ kind: 'day' });
+    expect(await planMarkOf('routines', thing)).toMatchObject({
+      kind: 'passed',
+      date: '2026-11-27',
+    });
+  });
+
+  it('rows of earlier turns (never tidied) do not hide the current turn’s day mark', async () => {
+    await db.table('planner_assignment').put({
+      id: 'routines:r1:2026-11-20#0',
+      itemKey: 'routines:r1:2026-11-20',
+      k: 0,
+      of: 1,
+      date: '2026-11-21',
+      minutes: 10,
+      order: 0,
+      reason: 'new',
+      ...stamp,
+    });
+    expect(
+      await planMarkOf('routines', {
+        id: 'r1',
+        fallbackDay: '2026-12-01',
+        fallbackKey: 'routines:r1:2026-12-01',
+      }),
+    ).toMatchObject({ kind: 'day', date: '2026-12-01' });
   });
 });

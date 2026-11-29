@@ -306,11 +306,12 @@ export async function planMarks(
       continue;
     }
     // The module's own rule names the day (a routine's turn, never stored): the day mark, leading to its row key.
-    // Not when the turn has a row of its own (a passed one speaks below) or its occurrence is „Nicht planen“.
+    // Not when this turn has a row of its own (a passed one says „war …“ below; rows of earlier turns stay and say
+    // nothing) or its occurrence is „Nicht planen“.
     if (
       thing.fallbackDay &&
       thing.fallbackDay >= from &&
-      mine.length === 0 &&
+      !mine.some((p) => p.key === thing.fallbackKey) &&
       !(thing.fallbackKey && excludedTurns.has(thing.fallbackKey))
     ) {
       out.set(id, {
@@ -353,7 +354,10 @@ export async function planMarks(
     // nothing tidies them), so their passed days say nothing.
     const passed =
       latestBefore(
-        mine.filter((p) => p.key === key || (thing.fallback && p.key === thing.fallbackKey)),
+        mine.filter(
+          (p) =>
+            p.key === key || ((thing.fallback || thing.fallbackDay) && p.key === thing.fallbackKey),
+        ),
         from,
       ) ?? latestBefore(carried, from);
     if (passed) {

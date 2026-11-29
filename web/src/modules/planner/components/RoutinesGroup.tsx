@@ -51,7 +51,7 @@ export function RoutinesGroup({
           {/* A11Y: the name carries the state („Routinen, 3 offen, 1 erledigt“); the visible parts are its picture. */}
           <span className="sr-only">
             {members.length === 0
-              ? `${t.planner.routines.title}, ${t.planner.routines.allDone}`
+              ? t.planner.routines.stateNameAllDone
               : t.planner.routines.stateName(members.length, done)}
           </span>
           <span className={styles.routinesTitle} aria-hidden="true">

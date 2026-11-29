@@ -323,6 +323,7 @@ export const planner: Strings['planner'] = {
     title: 'Routines',
     state: (open: number, done: number) => `${open} open · ${done} done`,
     stateName: (open: number, done: number) => `Routines, ${open} open, ${done} done`,
+    stateNameAllDone: 'Routines, all done',
     allDone: 'All done',
     nextPlace: (open: number) => `Routines · ${open} open`,
     count: (n: number) => (n === 1 ? '1 routine' : `${n} routines`),
