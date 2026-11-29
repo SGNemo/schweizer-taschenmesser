@@ -586,11 +586,17 @@ export function SplitView({
   aside,
   asideLabel,
   enabled,
+  flow = false,
 }: {
   children: ReactNode;
   aside: ReactNode;
   asideLabel: string;
   enabled: boolean;
+  /**
+   * The panel is a list read together with the page (finance "Monat"): it takes its own height and scrolls with the
+   * page instead of in its own box cut at the main column's height.
+   */
+  flow?: boolean;
 }) {
   const mainRef = useRef<HTMLDivElement>(null);
   const lastInMain = useRef<HTMLElement | null>(null);
@@ -635,8 +641,8 @@ export function SplitView({
             inAside.current = true;
           }}
         >
-          {/* Absolutely positioned so the panel never makes the row taller than the main content. */}
-          <div className={styles.splitAsideInner}>{aside}</div>
+          {/* Absolutely positioned so the panel never makes the row taller than the main content (unless `flow`). */}
+          <div className={flow ? undefined : styles.splitAsideInner}>{aside}</div>
         </aside>
       ) : null}
     </div>

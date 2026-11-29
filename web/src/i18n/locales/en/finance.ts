@@ -109,7 +109,7 @@ export const finance: Strings['finance'] = {
       file: 'transactions',
     },
     month: {
-      open: "What's still to pay",
+      open: 'Still to come',
     },
     settings: {
       bookSubscriptions: 'Book subscription charges as expenses',
@@ -413,6 +413,13 @@ export const finance: Strings['finance'] = {
   page: {
     counts: 'Counts as spending money',
     countsHint: 'This account\'s balance goes into "Left to spend". Savings accounts start off.',
+    freeBlock: 'Left to spend',
+    howBlock: 'How this is worked out',
+    comingEmpty: (date: string) => `Nothing planned until ${date}.`,
+    comingSum: (amount: string) => `Total ${amount}`,
+    comingAll: (n: number) => `Show all ${n}`,
+    notCounted: 'not counted',
+    srComing: (name: string, date: string, amount: string) => `${name}, ${date}, ${amount}`,
   },
   settings: {
     check: '"Can I afford it?" on the card',

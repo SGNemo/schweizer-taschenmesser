@@ -492,3 +492,10 @@
   background: var(--surface-raised);
   font-weight: var(--weight-medium);
 }
+
+/* "Ausblick" open: switch, curve, list and note stacked (hand-off 06). */
+.forecastBody {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}

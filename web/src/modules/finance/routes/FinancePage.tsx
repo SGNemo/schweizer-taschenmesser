@@ -9,6 +9,7 @@ import { t } from '@/strings';
 import {
   Button,
   Icon,
+  useMediaQuery,
   IconButton,
   PageAction,
   PageHeader,
@@ -37,6 +38,12 @@ import { currenciesOf, filterByCurrency } from '../logic';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { addBankFile } from '../intake/line';
+import { useHideValues } from '@/core/focus/hideValues';
+import { PHONE_QUERY } from '@/ui/Patterns';
+import { freeFigure, setFreeView, useFreeView, type FreeView } from '../freeView';
+import { FreeBlock, freeViewLabel } from '../components/FreeBlock';
+import { shortDate } from '../components/Amounts';
+import blocks from '../components/pageBlocks.module.css';
 import { ImportLines } from '../intake/ImportLine';
 import { useImportLines } from '../intake/lineStore';
 import styles from './finance.module.css';
@@ -153,11 +160,39 @@ export default function FinancePage() {
   const rawMonth = params.get('month');
   const month = rawMonth && MONTH_RE.test(rawMonth) ? rawMonth : monthOf(today());
 
-  // The head's one figure: "Noch frei" today (free.ts, main currency; the switch comes with package 6). Another
-  // currency shows its balance: free money exists in the main currency only.
+  // The head's one figure: "Noch frei" (free.ts, main currency) with the page's one switch Heute · Woche · bis ‹horizon›,
+  // the same device-local view as the card. Another currency shows its balance: free money exists in the main
+  // currency only.
   const balance = totalBalance(view);
   const freeData = useFree();
   const free = freeData && freeData.input.currency === currency ? freeData.free : undefined;
+  const freeView = useFreeView();
+  const hide = useHideValues();
+  const phone = useMediaQuery(PHONE_QUERY);
+  const [switchMessage, setSwitchMessage] = useState('');
+  const chooseView = (next: FreeView) => {
+    if (!free) return;
+    void setFreeView(next);
+    setSwitchMessage(
+      t.finance.free.srSwitched(
+        freeViewLabel(free, next),
+        hide ? t.finance.sr.hiddenAmount : formatMoney(freeFigure(free, next), currency),
+      ),
+    );
+  };
+  const headSwitch =
+    free && free.state !== 'noAccount' && free.state !== 'waiting' ? (
+      <Segmented
+        label={t.finance.free.periodGroup}
+        value={freeView}
+        options={[
+          { value: 'today' as const, label: t.finance.free.today },
+          { value: 'week' as const, label: t.finance.free.week },
+          { value: 'until' as const, label: t.finance.free.until(shortDate(free.horizon)) },
+        ]}
+        onChange={chooseView}
+      />
+    ) : null;
   const accountCount = view?.accounts.length ?? 0;
 
   const period = params.get('period') === 'year' ? 'year' : 'month';
@@ -272,7 +307,10 @@ export default function FinancePage() {
         <PageAction
           short={t.finance.addTransactionShort}
           variant={
-            (firstUse && (tab === 'overview' || tab === 'transactions')) || trendEmpty
+            (firstUse && (tab === 'overview' || tab === 'transactions')) ||
+            trendEmpty ||
+            // No account: "Konto anlegen" in the block "Noch frei" is the one filled step.
+            (!canAdd && tab === 'overview')
               ? 'secondary'
               : 'primary'
           }
@@ -313,22 +351,30 @@ export default function FinancePage() {
           </HeroSlot>
         ) : null
       ) : free && free.state !== 'noAccount' ? (
-        <HeroSlot area="figure">
-          {/* Never red: a minus is not a judgement (CONCEPT §1.3); Heute is never below 0,00 €. */}
-          <HeroFigure
-            value={formatMoney(
-              free.state === 'waiting' ? (free.stillThereMinor ?? 0) : free.todayMinor,
-              currency,
-            )}
-            detail={
-              free.state === 'waiting'
-                ? t.finance.free.waitingLabel
-                : `${t.finance.free.label} · ${t.finance.free.today}`
-            }
-            sensitive
-            testId="hero"
-          />
-        </HeroSlot>
+        <>
+          <HeroSlot area="figure">
+            <div className={blocks.headFigure}>
+              {/* Desktop: the switch beside the figure; the phone puts it in its own row under the head. */}
+              {phone ? null : headSwitch}
+              {/* Never red: a minus is not a judgement (CONCEPT §1.3); Heute is never below 0,00 €. */}
+              <HeroFigure
+                value={formatMoney(freeFigure(free, freeView), currency)}
+                detail={
+                  free.state === 'waiting' ? t.finance.free.waitingLabel : t.finance.free.label
+                }
+                sensitive
+                testId="hero"
+              />
+            </div>
+          </HeroSlot>
+          {phone && headSwitch ? (
+            <HeroSlot area="extra">
+              <div className={blocks.headSwitch} data-testid="head-switch">
+                {headSwitch}
+              </div>
+            </HeroSlot>
+          ) : null}
+        </>
       ) : balance !== undefined && accountCount > 0 && freeData ? (
         <HeroSlot area="figure">
           <HeroFigure
@@ -340,6 +386,9 @@ export default function FinancePage() {
         </HeroSlot>
       ) : null}
 
+      <p className="sr-only" aria-live="polite" data-testid="head-region">
+        {switchMessage}
+      </p>
       <NowStrip modules={['finance', 'invoices', 'budgets']} />
       {currencies.length > 1 &&
       (tab === 'overview' || tab === 'transactions' || tab === 'trend') ? (
@@ -420,6 +469,8 @@ export default function FinancePage() {
             asideLabel={
               tab === 'transactions' ? t.finance.ext.detail.label : t.finance.tabs.transactions
             }
+            // Beside "Monat" the month's bookings scroll with the page; the last one is never cut (ANALYSIS §3).
+            flow={tab === 'overview'}
             aside={
               tab === 'transactions' && detail ? (
                 <TransactionDetail
@@ -441,8 +492,14 @@ export default function FinancePage() {
                 // B6: nothing booked yet: no row of zeros and no flat curve, one sentence and one verb.
                 <TransactionsTab data={view} month={month} onOpen={setTarget} onAdd={addBooking} />
               ) : (
-                <OverviewTab data={view} month={month} narrow={wideScreen} />
+                <OverviewTab data={view} month={month} narrow={wideScreen} free={freeData} />
               )
+            ) : null}
+            {/* The year view keeps "Noch frei" on top: it is about now, not about the year. */}
+            {tab === 'overview' && period === 'year' && freeData && free ? (
+              <div className={blocks.ahead}>
+                <FreeBlock res={freeData} data={view} />
+              </div>
             ) : null}
             {tab === 'overview' && period === 'year' ? <YearView data={view} year={year} /> : null}
             {/* Mounted once above the list: the list's empty and full states never remount the lines. */}

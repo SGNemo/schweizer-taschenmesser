@@ -1,0 +1,143 @@
+/**
+ * The block "Noch frei" on top of the tab "Monat" (hand-off 06, CONCEPT §7): the figure of the view the head's switch
+ * shows (the same `_meta` key as the card), the line of COPY §1, recording in one grip and "Geht das?". It has no switch
+ * of its own: one switch per page (A11Y §9). Every figure comes from the one `useFree()` result, as on the card.
+ */
+import { useState } from 'react';
+import { useHideValues } from '@/core/focus/hideValues';
+import { formatMoney } from '@/core/money';
+import { useSettings } from '@/core/settings/settings';
+import { t } from '@/strings';
+import { Button, Card } from '@/ui';
+import { CHECK_READY } from '../flags';
+import type { FreeInput, FreeResult } from '../free';
+import { freeFigure, useFreeView, type FreeView } from '../freeView';
+import { incomeCategoryName, incomeName } from '../incomeName';
+import { settings as moduleSettings, settingsSchema, type FinanceSettings } from '../settings';
+import type { FinanceData } from '../types';
+import { sentence, shortDate } from './Amounts';
+import { CaptureRow } from './CaptureRow';
+import { CheckSheet } from './CheckSheet';
+import { AccountEditor, TransactionEditor, type AccountTarget } from './Editors';
+import { FreeFigure, freeLine } from './FreeParts';
+import { IncomeNote } from './IncomeNote';
+import cardStyles from '../widgets/FreeWidget.module.css';
+import styles from './pageBlocks.module.css';
+
+/** The visible name of a view ("Heute", "Woche", "bis 1. Dez."). */
+export function freeViewLabel(free: FreeResult, view: FreeView): string {
+  if (free.state === 'waiting') return t.finance.free.waitingLabel;
+  return view === 'today'
+    ? t.finance.free.today
+    : view === 'week'
+      ? t.finance.free.week
+      : t.finance.free.until(shortDate(free.horizon));
+}
+
+export function FreeBlock({
+  res,
+  data,
+}: {
+  res: { input: FreeInput; free: FreeResult };
+  data: FinanceData;
+}) {
+  const hide = useHideValues();
+  const view = useFreeView();
+  const [message, setMessage] = useState('');
+  const [check, setCheck] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [account, setAccount] = useState<AccountTarget>(null);
+  const [prefs] = useSettings(
+    'module.finance',
+    settingsSchema,
+    moduleSettings.defaults as FinanceSettings,
+  );
+  const { free, input } = res;
+  const currency = input.currency;
+  const money = (m: number) => formatMoney(m, currency);
+
+  if (free.state === 'noAccount')
+    return (
+      <Card data-testid="free-block" data-state={free.state}>
+        <h2 className={styles.blockH}>{t.finance.page.freeBlock}</h2>
+        <p className={cardStyles.meta}>{t.finance.card.empty}</p>
+        <div>
+          <Button variant="primary" onClick={() => setAccount({ draft: true, order: 0 })}>
+            {t.finance.card.emptyAction}
+          </Button>
+        </div>
+        <AccountEditor target={account} onClose={() => setAccount(null)} />
+      </Card>
+    );
+
+  const income = incomeName(incomeCategoryName(free.mainIncome?.categoryId, data.categories), true);
+  const waiting = free.state === 'waiting';
+  const line = freeLine(free, income, money);
+  const checkOn = CHECK_READY && prefs?.checkOnCard !== false;
+
+  return (
+    <Card data-testid="free-block" data-state={free.state}>
+      <div className={cardStyles.card}>
+        {waiting && free.mainIncome ? (
+          <IncomeNote
+            root={free.mainIncome.root}
+            due={free.mainIncome.due}
+            amountMinor={free.mainIncome.amountMinor}
+            currency={currency}
+            income={income}
+            onSettled={() => {}}
+            onEdit={setEditingId}
+          />
+        ) : null}
+        <div className={cardStyles.freeHead}>
+          <h2 className={styles.blockH} id="free-block-title">
+            {waiting ? t.finance.free.waitingLabel : t.finance.page.freeBlock}
+          </h2>
+          {waiting ? null : (
+            <span className={cardStyles.kpiLabel} aria-hidden="true" data-testid="free-block-view">
+              {freeViewLabel(free, view)}
+            </span>
+          )}
+        </div>
+        <div role="group" aria-labelledby="free-block-title" className={cardStyles.figureBox}>
+          <FreeFigure
+            free={free}
+            view={view}
+            figureMinor={freeFigure(free, view)}
+            income={income}
+            hide={hide}
+            money={money}
+          />
+        </div>
+        <p className={cardStyles.meta} data-testid="free-line">
+          {sentence(line.text, line.amounts, hide)}
+        </p>
+        <hr className={cardStyles.hair} />
+        <CaptureRow
+          data={data}
+          currency={currency}
+          hide={hide}
+          announce={setMessage}
+          onEdit={setEditingId}
+          extra={
+            checkOn ? (
+              <Button variant="ghost" onClick={() => setCheck(true)} data-testid="free-check">
+                {t.finance.check.title}
+              </Button>
+            ) : undefined
+          }
+        />
+        {/* The block's live region, in the DOM before its first message (A11Y "Applies everywhere"). */}
+        <p className="sr-only" aria-live="polite" data-testid="free-region">
+          {message}
+        </p>
+      </div>
+      <CheckSheet open={check} onClose={() => setCheck(false)} />
+      <TransactionEditor
+        target={editingId ? (data.txs.find((x) => x.id === editingId) ?? null) : null}
+        data={data}
+        onClose={() => setEditingId(null)}
+      />
+    </Card>
+  );
+}

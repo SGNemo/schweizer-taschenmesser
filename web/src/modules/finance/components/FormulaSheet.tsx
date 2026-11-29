@@ -86,19 +86,7 @@ function Line({ label, value }: { label: ReactNode; value?: ReactNode }) {
   );
 }
 
-export function FormulaSheet({
-  open,
-  onClose,
-  free,
-  data,
-  currency,
-  hide,
-  income,
-  goals,
-  today,
-}: {
-  open: boolean;
-  onClose: () => void;
+export interface FormulaProps {
   free: FreeResult;
   data: FinanceData;
   currency: string;
@@ -107,6 +95,34 @@ export function FormulaSheet({
   income: string;
   goals: readonly MoneyRow[];
   today: string;
+}
+
+/** The sheet on the card: the content in a dialog. */
+export function FormulaSheet({
+  open,
+  onClose,
+  ...props
+}: FormulaProps & { open: boolean; onClose: () => void }) {
+  return (
+    <Dialog open={open} onClose={onClose} title={t.finance.sheet.title} size="default">
+      <FormulaBody {...props} onLeave={onClose} />
+    </Dialog>
+  );
+}
+
+/** What goes into "Noch frei", group by group: the sheet's content and the page's folded block (hand-off 06). */
+export function FormulaBody({
+  onLeave,
+  free,
+  data,
+  currency,
+  hide,
+  income,
+  goals,
+  today,
+}: FormulaProps & {
+  /** A link inside leads away (the sheet closes). */
+  onLeave?: () => void;
 }) {
   const [openGroups, setOpenGroups] = useState({ spend: true, going: true, reserved: false });
   const [editAccount, setEditAccount] = useState<Stored<Account> | null>(null);
@@ -152,134 +168,130 @@ export function FormulaSheet({
 
   return (
     <>
-      <Dialog open={open} onClose={onClose} title={t.finance.sheet.title} size="default">
-        <div className={styles.fx} data-testid="formula-sheet">
-          <Group
-            title={t.finance.sheet.toSpend}
-            value={amount(free.spendableMinor)}
-            srValue={srAmount(free.spendableMinor)}
-            open={openGroups.spend}
-            onToggle={() => toggle('spend')}
-          >
-            {free.parts.spendable.map((s) => (
-              <Line key={s.accountId} label={name(s.accountId)} value={amount(s.minor)} />
-            ))}
-            {free.parts.leftOut.length > 0 ? (
-              <li className={styles.fxSub}>
-                <span>
-                  <span className={styles.muted}>
-                    {free.parts.leftOut
-                      .map((id) => t.finance.sheet.notCounted(name(id)))
-                      .join(', ')}
-                  </span>{' '}
-                  <span aria-hidden="true">· </span>
-                  <Link to="/finance?tab=accounts" className={styles.touchLink} onClick={onClose}>
-                    {t.finance.sheet.chooseAccounts}
-                  </Link>
-                </span>
-              </li>
-            ) : null}
-          </Group>
-          <Group
-            title={t.finance.sheet.goingOut(horizonText)}
-            value={minus(free.goingMinor)}
-            srValue={`${t.finance.sheet.srMinus} ${srAmount(free.goingMinor)}`}
-            open={openGroups.going}
-            onToggle={() => toggle('going')}
-          >
-            {subs.length > 0 ? (
-              <Line
-                label={
-                  <>
-                    {t.finance.sheet.subscriptions('')}
-                    {listText(subs)}
-                  </>
-                }
-                value={amount(sum(subs))}
-              />
-            ) : null}
-            {invoices.length > 0 ? (
-              <Line
-                label={
-                  <>
-                    {t.finance.sheet.invoices('')}
-                    {listText(invoices)}
-                  </>
-                }
-                value={amount(sum(invoices))}
-              />
-            ) : null}
-            {repeats.length > 0 ? (
-              <Line
-                label={
-                  <>
-                    {t.finance.sheet.repeating('')}
-                    {listText(repeats)}
-                  </>
-                }
-                value={amount(sum(repeats))}
-              />
-            ) : null}
-          </Group>
-          <Group
-            title={t.finance.sheet.setAside}
-            value={minus(free.reservedMinor)}
-            srValue={`${t.finance.sheet.srMinus} ${srAmount(free.reservedMinor)}`}
-            open={openGroups.reserved}
-            onToggle={() => toggle('reserved')}
-          >
-            {free.parts.reserved.map((r) => (
-              <Line
-                key={r.goalId}
-                label={t.finance.sheet.goalOn(goalName(r.goalId), name(r.accountId))}
-                value={amount(r.minor)}
-              />
-            ))}
-          </Group>
-          <div className={styles.fxTotal}>
-            {waiting ? (
-              <div className={styles.fxRow}>
-                <span className={styles.fxStrong}>{t.finance.sheet.waitingTotal}</span>
-                <span className={styles.fxValue}>{amount(free.stillThereMinor ?? 0)}</span>
-              </div>
-            ) : (
-              <>
-                <div className={styles.fxRow}>
-                  <span className={styles.fxStrong}>{t.finance.sheet.total(horizonText)}</span>
-                  <span className={styles.fxValue}>{amount(free.freeMinor)}</span>
-                </div>
-                <div className={styles.fxRow}>
-                  <span>{arrowLine(t.finance.sheet.perDay(free.days))}</span>
-                  <span className={styles.fxValue}>{amount(free.todayMinor)}</span>
-                </div>
-                <div className={styles.fxRow}>
-                  <span>
-                    {arrowLine(t.finance.sheet.perWeek(weekdayName(lastWeekDay), free.weekDays))}
-                  </span>
-                  <span className={styles.fxValue}>{amount(free.weekMinor)}</span>
-                </div>
-              </>
-            )}
-          </div>
-          {stale ? (
-            <p className={styles.meta} data-testid="formula-stale">
-              {sentence(
-                t.finance.free.sheet.stale(stale.account.name, shortDate(stale.date)),
-                [],
-                hide,
-              )}{' '}
-              <Button size="sm" variant="ghost" onClick={() => setEditAccount(stale.account)}>
-                {t.finance.sheet.adjustBalance}
-              </Button>
-            </p>
+      <div className={styles.fx} data-testid="formula-sheet">
+        <Group
+          title={t.finance.sheet.toSpend}
+          value={amount(free.spendableMinor)}
+          srValue={srAmount(free.spendableMinor)}
+          open={openGroups.spend}
+          onToggle={() => toggle('spend')}
+        >
+          {free.parts.spendable.map((s) => (
+            <Line key={s.accountId} label={name(s.accountId)} value={amount(s.minor)} />
+          ))}
+          {free.parts.leftOut.length > 0 ? (
+            <li className={styles.fxSub}>
+              <span>
+                <span className={styles.muted}>
+                  {free.parts.leftOut.map((id) => t.finance.sheet.notCounted(name(id))).join(', ')}
+                </span>{' '}
+                <span aria-hidden="true">· </span>
+                <Link to="/finance?tab=accounts" className={styles.touchLink} onClick={onLeave}>
+                  {t.finance.sheet.chooseAccounts}
+                </Link>
+              </span>
+            </li>
           ) : null}
-          <p className={styles.meta}>
-            {free.mainIncome
-              ? t.finance.sheet.footIncome(income, shortDate(free.mainIncome.due))
-              : t.finance.sheet.footNoIncome}
-          </p>
+        </Group>
+        <Group
+          title={t.finance.sheet.goingOut(horizonText)}
+          value={minus(free.goingMinor)}
+          srValue={`${t.finance.sheet.srMinus} ${srAmount(free.goingMinor)}`}
+          open={openGroups.going}
+          onToggle={() => toggle('going')}
+        >
+          {subs.length > 0 ? (
+            <Line
+              label={
+                <>
+                  {t.finance.sheet.subscriptions('')}
+                  {listText(subs)}
+                </>
+              }
+              value={amount(sum(subs))}
+            />
+          ) : null}
+          {invoices.length > 0 ? (
+            <Line
+              label={
+                <>
+                  {t.finance.sheet.invoices('')}
+                  {listText(invoices)}
+                </>
+              }
+              value={amount(sum(invoices))}
+            />
+          ) : null}
+          {repeats.length > 0 ? (
+            <Line
+              label={
+                <>
+                  {t.finance.sheet.repeating('')}
+                  {listText(repeats)}
+                </>
+              }
+              value={amount(sum(repeats))}
+            />
+          ) : null}
+        </Group>
+        <Group
+          title={t.finance.sheet.setAside}
+          value={minus(free.reservedMinor)}
+          srValue={`${t.finance.sheet.srMinus} ${srAmount(free.reservedMinor)}`}
+          open={openGroups.reserved}
+          onToggle={() => toggle('reserved')}
+        >
+          {free.parts.reserved.map((r) => (
+            <Line
+              key={r.goalId}
+              label={t.finance.sheet.goalOn(goalName(r.goalId), name(r.accountId))}
+              value={amount(r.minor)}
+            />
+          ))}
+        </Group>
+        <div className={styles.fxTotal}>
+          {waiting ? (
+            <div className={styles.fxRow}>
+              <span className={styles.fxStrong}>{t.finance.sheet.waitingTotal}</span>
+              <span className={styles.fxValue}>{amount(free.stillThereMinor ?? 0)}</span>
+            </div>
+          ) : (
+            <>
+              <div className={styles.fxRow}>
+                <span className={styles.fxStrong}>{t.finance.sheet.total(horizonText)}</span>
+                <span className={styles.fxValue}>{amount(free.freeMinor)}</span>
+              </div>
+              <div className={styles.fxRow}>
+                <span>{arrowLine(t.finance.sheet.perDay(free.days))}</span>
+                <span className={styles.fxValue}>{amount(free.todayMinor)}</span>
+              </div>
+              <div className={styles.fxRow}>
+                <span>
+                  {arrowLine(t.finance.sheet.perWeek(weekdayName(lastWeekDay), free.weekDays))}
+                </span>
+                <span className={styles.fxValue}>{amount(free.weekMinor)}</span>
+              </div>
+            </>
+          )}
         </div>
-      </Dialog>
+        {stale ? (
+          <p className={styles.meta} data-testid="formula-stale">
+            {sentence(
+              t.finance.free.sheet.stale(stale.account.name, shortDate(stale.date)),
+              [],
+              hide,
+            )}{' '}
+            <Button size="sm" variant="ghost" onClick={() => setEditAccount(stale.account)}>
+              {t.finance.sheet.adjustBalance}
+            </Button>
+          </p>
+        ) : null}
+        <p className={styles.meta}>
+          {free.mainIncome
+            ? t.finance.sheet.footIncome(income, shortDate(free.mainIncome.due))
+            : t.finance.sheet.footNoIncome}
+        </p>
+      </div>
       <AccountEditor target={editAccount} onClose={() => setEditAccount(null)} />
     </>
   );
