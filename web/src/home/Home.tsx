@@ -42,6 +42,7 @@ import { PictureKindContext } from '@/ui/scene/kindContext';
 import { useSceneEnv } from '@/ui/scene/useSceneEnv';
 import { headMark } from './headMark';
 import { pictureKinds } from './pictureKinds';
+import './Pictures.module.css';
 import { SignatureMark } from '@/ui/identity';
 import { ChecklistCard } from '@/layout/setup/ChecklistCard';
 import { WelcomeCard } from '@/layout/setup/WelcomeCard';
@@ -640,6 +641,7 @@ function SortableWidget({
       data-hue={manifest?.identity.hue}
       data-widget={manifest ? entry.variant : undefined}
       data-area={manifest?.area}
+      data-size={size}
       data-picture={kind === 'none' ? undefined : kind}
     >
       <Card>
