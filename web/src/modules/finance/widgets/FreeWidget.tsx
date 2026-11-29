@@ -3,10 +3,11 @@
  * week or until the next income, one line that says what it means, recording in one grip, and the budget and goal
  * rows Budgets contributes. Every figure comes from `free.ts` through `useFree()`.
  */
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useHideValues } from '@/core/focus/hideValues';
 import { useMoneyRows } from '@/core/modules/contributions';
+import { getPlatform } from '@/core/platform';
 import { useSettings } from '@/core/settings/settings';
 import type { MoneyNotice } from '@/core/modules/types';
 import { formatMoney } from '@/core/money';
@@ -26,6 +27,9 @@ import { plain, sentence, shortDate } from '../components/Amounts';
 import { FreeFigure, freeLine, MoneyRowItem } from '../components/FreeParts';
 import { freeFigure, setFreeView, useFreeView, type FreeView } from '../freeView';
 import styles from './FreeWidget.module.css';
+
+/** Package 5: the line to the waiting payment suggestions, in its own chunk (Android APK only). */
+const SuggestionLine = lazy(() => import('../notes/CardLine'));
 
 export { FREE_VIEW_KEY } from '../freeView';
 
@@ -239,6 +243,12 @@ export default function FreeWidget() {
       {(rows?.notices ?? []).map((n) => (
         <NoticeLine key={n.id} notice={n} hide={hide} announce={setMessage} />
       ))}
+      {/* Package 5: one line to the waiting payment suggestions; loaded on its own, nothing while none waits. */}
+      {getPlatform().paymentNotes?.supported ? (
+        <Suspense fallback={null}>
+          <SuggestionLine txs={data.txs} currency={currency} className={styles.meta} />
+        </Suspense>
+      ) : null}
       {shown.length > 0 ? (
         <ul
           className={`${styles.rows} ${size === 'l' ? styles.rowsWide : ''}`}

@@ -16,6 +16,7 @@ import { createFakeLocalModel } from './fakeLocalModel';
 import { createFakeCustomTabs } from './fakeCustomTabs';
 import { createFakeLaunch } from './fakeLaunch';
 import { createFakeDownloads } from './fakeDownloads';
+import { createFakePaymentNotes } from './fakePaymentNotes';
 import { createFakeBankFolder } from './fakeBankFolder';
 import { createFakeTorrent } from './fakeTorrent';
 import { createFakeSystem } from './fakeSystem';
@@ -401,6 +402,8 @@ export function createWebPlatform(): PlatformService {
     share: webShare,
     // E2E desktop builds only: the watched bank folder without a file system.
     ...(isE2eBuild() && e2eKind() === 'desktop' ? { bankFolder: createFakeBankFolder() } : {}),
+    // E2E Android builds only: payment notifications without a listener (finance package 5).
+    ...(isE2eBuild() && e2eKind() === 'android' ? { paymentNotes: createFakePaymentNotes() } : {}),
     lifecycle: { onBackground: onPageHidden },
   };
 }

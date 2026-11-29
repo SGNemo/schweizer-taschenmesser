@@ -1,5 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { APK_ALLOW_LIST, checkMergedManifest, parseManifest } from './apkManifest';
+import {
+  APK_ALLOW_LIST,
+  PAYMENT_NOTE_PACKAGES,
+  checkMergedManifest,
+  parseManifest,
+} from './apkManifest';
 
 const NS = 'xmlns:android="http://schemas.android.com/apk/res/android"';
 
@@ -180,6 +186,83 @@ describe('merged APK manifest (NS4)', () => {
         'MainActivity VIEW file text/csv',
         'MainActivity SEND_MULTIPLE * text/csv',
       ]);
+    });
+  });
+
+  describe('payment notifications (finance package 5)', () => {
+    const LISTENER = 'io.github.sgnemo.taschenmesser.paymentnotes.PaymentNoteListener';
+    const GUARD = 'android.permission.BIND_NOTIFICATION_LISTENER_SERVICE';
+    /** The app's merged manifest with the plugin's service and its `<queries>` (as the plugin declares them). */
+    const merged = (
+      packages: readonly string[],
+      extra = '',
+    ) => `<?xml version="1.0" encoding="utf-8"?>
+<manifest ${NS} package="io.github.sgnemo.taschenmesser">
+  <uses-permission android:name="android.permission.INTERNET" />
+  <queries>
+    <intent><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="https" /></intent>
+${packages.map((p) => `    <package android:name="${p}" />`).join('\n')}
+  </queries>
+  <application android:allowBackup="false">
+    <activity android:name="io.github.sgnemo.taschenmesser.MainActivity" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+    </activity>
+    <service android:name="${LISTENER}" android:exported="true" android:label="@string/nemo_payment_notes" android:permission="${GUARD}">
+      <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
+    </service>
+    ${extra}
+  </application>
+</manifest>`;
+
+    it('lists the service with its guard and the <queries> packages; nothing else new', () => {
+      const m = parseManifest(merged(['com.example.wallet']));
+      expect(m.exported).toContain(`${LISTENER} (${GUARD})`);
+      expect(m.queries).toEqual(['com.example.wallet']);
+      // No new permission: the guard is the service's, not one the app uses.
+      expect(m.permissions).toEqual(['android.permission.INTERNET']);
+      expect(m.filters).toEqual([]);
+      expect(checkMergedManifest(merged(PAYMENT_NOTE_PACKAGES), APK_ALLOW_LIST)).toEqual([]);
+    });
+
+    it('the allow-list has the service only with the system guard', () => {
+      expect(APK_ALLOW_LIST.exported).toContain(`${LISTENER} (${GUARD})`);
+      expect(APK_ALLOW_LIST.exported).not.toContain(LISTENER);
+      expect(APK_ALLOW_LIST.permissions).not.toContain(GUARD);
+      const unguarded = merged(PAYMENT_NOTE_PACKAGES).replace(` android:permission="${GUARD}"`, '');
+      expect(checkMergedManifest(unguarded, APK_ALLOW_LIST).map((f) => f.detail)).toEqual([
+        LISTENER,
+      ]);
+    });
+
+    it('the <queries> packages are exactly the list: an extra one fails, a missing one too', () => {
+      expect(
+        checkMergedManifest(merged([...PAYMENT_NOTE_PACKAGES, 'com.example.chat']), APK_ALLOW_LIST),
+      ).toEqual([
+        { file: 'AndroidManifest.xml', rule: 'query-not-allowed', detail: 'com.example.chat' },
+      ]);
+      expect(
+        checkMergedManifest(merged([]), { ...APK_ALLOW_LIST, queries: ['com.example.wallet'] }),
+      ).toEqual([
+        { file: 'AndroidManifest.xml', rule: 'query-missing', detail: 'com.example.wallet' },
+      ]);
+    });
+
+    it("the plugin's own <queries> and Parsers.kt name exactly these packages", () => {
+      const plugin = 'src-tauri/plugins/payment-notes/android/src/main';
+      // The manifest's comment names no element, so every `<package` found is a real one.
+      const xml = readFileSync(`${plugin}/AndroidManifest.xml`, 'utf8');
+      const declared = [...xml.matchAll(/<package android:name="([^"]+)"/g)].map((m) => m[1]);
+      expect(declared).toEqual([...PAYMENT_NOTE_PACKAGES]);
+      const parsers = readFileSync(
+        `${plugin}/java/io/github/sgnemo/taschenmesser/paymentnotes/parsers/Parsers.kt`,
+        'utf8',
+      );
+      const list = parsers.split('val ALL: List<AppParser> = listOf(')[1]!.split(')')[0]!;
+      expect(list.trim() === '').toBe(PAYMENT_NOTE_PACKAGES.length === 0);
+    });
+
+    it('a shared system package is never on the list', () => {
+      expect(PAYMENT_NOTE_PACKAGES).not.toContain('com.google.android.gms');
     });
   });
 });

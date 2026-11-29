@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-clear-app"
+description = "Enables the clear_app command without any pre-configured scope."
+commands.allow = ["clear_app"]
+
+[[permission]]
+identifier = "deny-clear-app"
+description = "Denies the clear_app command without any pre-configured scope."
+commands.deny = ["clear_app"]

@@ -566,3 +566,33 @@ it('mail search (round „Mail finden“): the index on this device and its hits
     globalThis.fetch = realFetch;
   }
 });
+
+it("payment suggestions (finance package 5): a stored suggestion's merchant and amount never reach a provider, the prompt or the palette search", async () => {
+  const { setMeta } = await import('@/core/db/metaKv');
+  const { SUGGESTIONS_KEY } = await import('@/modules/finance/notes/suggestions');
+  const { searchEntries } = await import('./search/fulltext');
+  // Invented values: a merchant no seed uses.
+  await setMeta(SUGGESTIONS_KEY, [
+    {
+      id: 'sugg-1',
+      app: 'wallet',
+      amountMinor: 4321,
+      currency: 'EUR',
+      merchant: 'Zuckerbäckerei Schlehdorn',
+      day: '2026-09-28',
+    },
+  ]);
+  const ollama = CASES.find((c) => c.preset === 'ollama')!;
+  const { sent, fetchFn } = recording(ollama.answer);
+  const { manifests, known } = ctxFor();
+  expect(await searchEntries('Schlehdorn', { manifests, database: db }, 5, false)).toEqual([]);
+  expect(buildSystemPrompt(visibleManifests)).not.toMatch(/Schlehdorn|paymentSuggestions/);
+  const e: ProviderEntry = { ...entryFromPreset('ollama'), keySet: true };
+  const provider = createRouter({
+    members: [{ entry: e, provider: createProviderFor(e, '', fetchFn) }],
+  });
+  await ask(QUESTION, { manifests, known, today: TODAY, provider, database: db });
+  expect(sent).toHaveLength(1);
+  for (const word of ['Schlehdorn', 'Zuckerbäckerei', '43,21', '4321', 'wallet'])
+    expect(sent[0]!.body, word).not.toContain(word);
+});

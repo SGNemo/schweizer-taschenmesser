@@ -165,6 +165,12 @@ export const tLegal = defineBundle(
         to: 'Niemand. Die Dateien bleiben in ihrem Ordner.',
         when: 'Nur wenn du in den Finanzen-Einstellungen einen Ordner wählst (aus) und nur, solange die App läuft: beim Start, wenn das Fenster in den Vordergrund kommt, und jede Minute. Dateien, die beim Wählen schon im Ordner liegen, liest Nemo nicht von selbst ein.',
       },
+      'payment-notes': {
+        title: 'Zahlungen aus Benachrichtigungen (nur lokal, Android)',
+        what: 'Nichts verlässt das Gerät. Android gibt Nemo dafür Zugriff auf alle Benachrichtigungen aller Apps; Nemo liest nur die der Apps, die du wählst, und behält daraus nur Betrag, Händler und Tag – solange ein Vorschlag wartet, auch, von welcher App er kam. Der Text der Benachrichtigung wird nie gespeichert. Vorschläge bleiben auf dem Gerät (höchstens 50, 14 Tage), werden nie abgeglichen, nie gesichert und gehen nie an die KI. Gebucht wird nur, was du mit „Buchen“ annimmst. Nemo wischt nie eine Benachrichtigung weg und antwortet nie darauf.',
+        to: 'Niemand. Die Werte bleiben auf dem Gerät.',
+        when: 'Nur wenn du es in den Finanzen-Einstellungen einschaltest (aus) und Android den Zugriff selbst erlaubst; nur für die gewählten Apps. Ausschalten löscht die wartenden Vorschläge; den Zugriff selbst nimmst du in den Android-Einstellungen zurück.',
+      },
       torrent: {
         title: 'BitTorrent (optional)',
         what: 'Beim Herunterladen und Teilen: deine IP-Adresse und die Kennung (Info-Hash) des Torrents gegenüber anderen Teilnehmern und den Trackern aus dem Magnet-Link oder der Torrent-Datei; mit eingeschaltetem DHT außerdem Anfragen nach Teilnehmern im DHT-Netz. Was du lädst, bietest du anderen zugleich an. Die Liste deiner Torrents bleibt auf dem Gerät und geht nie an die KI.',
@@ -456,6 +462,12 @@ export const tLegal = defineBundle(
           what: 'Nothing leaves the device. Nemo looks into the one folder you chose, reads new bank files in it (read only, at most 5 MB) and shows them as an import line; nothing is booked before “Add them”. Nemo never moves or deletes a file there. Which files it has already seen (name, size, modified time) stays on the device and is never synced.',
           to: 'No one. The files stay in their folder.',
           when: 'Only when you choose a folder in the finance settings (off) and only while the app is running: at start, when the window comes to the front, and every minute. Files already in the folder when you choose it are not imported on their own.',
+        },
+        'payment-notes': {
+          title: 'Payments from notifications (local only, Android)',
+          what: 'Nothing leaves the device. For this, Android gives Nemo access to every notification from every app; Nemo reads only those of the apps you choose and keeps only the amount, the merchant and the day – while a suggestion waits, also which app it came from. The notification’s text is never stored. Suggestions stay on the device (at most 50, 14 days), are never synced, never backed up and never go to the AI. Only what you accept with “Record” is recorded. Nemo never dismisses a notification or replies to it.',
+          to: 'No one. The values stay on the device.',
+          when: 'Only when you switch it on in the finance settings (off) and allow the access in Android yourself; only for the apps you chose. Switching off deletes the waiting suggestions; to withdraw the access itself, use Android’s settings.',
         },
         torrent: {
           title: 'BitTorrent (optional)',

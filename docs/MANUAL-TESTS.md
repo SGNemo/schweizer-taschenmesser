@@ -754,6 +754,17 @@ Erfundene Daten (eine CSV mit zwei Zeilen reicht). Nichts darf vor „Übernehme
 - **FW-D2 Ordner beobachten:** eigener Ordner `C:\Users\…\Bank` mit einer alten CSV → gewählt, die alte wird nicht eingelesen; eine neue CSV hineinkopieren → binnen einer Minute (oder beim Zurückholen des Fensters) die Zeile; nichts gebucht bis „Übernehmen“; die Datei liegt danach unverändert im Ordner. Dieselbe Datei mit neuem Inhalt überschreiben → neue Zeile. Ein Name mit Umlauten (`Umsätze_März.csv`) geht. ☐
 - **FW-D3 Ordner weg / aus:** Ordner löschen → die Zeile sagt „Den Ordner gibt es nicht mehr.“, keine Fehlermeldungen; „Ordner nicht mehr beobachten“ → sofort aus, neue Dateien erscheinen nicht mehr. ☐
 
+#### Zahlungen aus Benachrichtigungen (Finanzen und Sparen, Paket 5 – echtes Handy)
+
+Erst prüfbar, wenn mindestens eine App einen Parser hat (Beispieltexte von Sven, CONCEPT-INTAKE §4.5). Erfundene Zahlungen genügen nicht: eine echte kleine Kartenzahlung bzw. PayPal-Zahlung. Nichts darf ohne „Buchen“ gebucht sein.
+
+- **PN-1 Aus und unsichtbar:** Web/PWA und Windows: keine Zeile „Zahlungen aus Benachrichtigungen“. Android-APK frisch: Zeile steht auf „Aus“; eine Zahlung erzeugt keinen Vorschlag. ☐
+- **PN-2 Einschalten:** Schalter → Blatt Schritt 1 (was Android gewährt, was Nemo behält) → Schritt 2 nur installierte Apps der Liste → „Zugriff erlauben“ öffnet Androids Seite. Sideload-APK: Android blockiert zuerst; die drei Schritte „Eingeschränkte Einstellungen zulassen“ führen zum Ziel. Zurück ohne Erlaubnis: nichts ändert sich, kein Hinweis. Mit Erlaubnis: „Eingeschaltet. …“ wird vorgelesen (TalkBack) und hat den Fokus. ☐
+- **PN-3 Vorschlag:** Zahlung mit einer angehakten App → zurück in Nemo: Gruppe „Vorschläge“ auf „Buchungen“ und „1 Vorschlag aus Zahlungen“ auf der Karte; gebucht ist nichts. „Buchen“ → Buchung mit Tag, Händler, geratener Kategorie, Toast mit „Ändern“ · „Rückgängig“; „Verwerfen“ → weg, Rückgängig holt ihn zurück. Eine Nachricht einer nicht angehakten App (Chat, Mail) → nichts. ☐
+- **PN-4 Nur lesen:** die Zahlungs-Benachrichtigung bleibt in der Leiste stehen (nicht weggewischt, nicht geschlummert); `adb logcat | grep -i <Händler>` leer. ☐
+- **PN-5 Ausschalten:** Schalter aus → „Ausgeschaltet. …“, wartende Vorschläge weg, „Android-Einstellungen öffnen“ solange Android den Zugriff noch gewährt; nächste Zahlung → kein Vorschlag. Eine App abwählen → nur ihre Vorschläge weg. ☐
+- **PN-6 Neustart und Import:** Zahlung bei geschlossener App, Handy neu starten, Nemo öffnen → der Vorschlag ist da (Warteschlange überlebt). Danach den Kontoauszug mit dieser Zahlung einlesen → der Vorschlag verschwindet bzw. die mit „Buchen“ angelegte Buchung wird zusammengeführt (Fall 5). Release-Testlauf: der Merged-Manifest-Schritt zeigt den Dienst mit `BIND_NOTIFICATION_LISTENER_SERVICE` und genau die `<queries>`-Pakete. ☐
+
 ### Rechnungen
 
 #### Geld-Gruppe: Rechnungen (Paket 2)

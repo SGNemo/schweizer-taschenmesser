@@ -47,6 +47,7 @@ import { shortDate } from '../components/Amounts';
 import blocks from '../components/pageBlocks.module.css';
 import { showPwaRefusal, takePwaShare } from '../intake/shared';
 import { ImportLines } from '../intake/ImportLine';
+import { SuggestionGroup } from '../notes/SuggestionGroup';
 import { useImportLines } from '../intake/lineStore';
 import styles from './finance.module.css';
 
@@ -533,6 +534,8 @@ export default function FinancePage() {
               <YearView data={view} year={year} />
             ) : null}
             {/* Mounted once above the list: the list's empty and full states never remount the lines. */}
+            {/* Package 5: payment suggestions on top, above the import lines (Android APK only fills it). */}
+            {tab === 'transactions' ? <SuggestionGroup data={view} /> : null}
             {tab === 'transactions' ? <ImportLines /> : null}
             {tab === 'transactions' ? (
               <TransactionsTab
