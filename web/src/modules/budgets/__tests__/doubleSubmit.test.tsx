@@ -23,7 +23,11 @@ it('a double click on "Speichern" books the deposit once', async () => {
   const goal = await goalRepo.create({ name: 'Urlaub', targetMinor: 100000 });
   let open = true;
   render(
-    <DepositDialog target={{ goal, mode: 'in' }} savedMinor={0} onClose={() => (open = false)} />,
+    <DepositDialog
+      target={{ goal, mode: 'in' }}
+      savedOf={() => 0}
+      onClose={() => (open = false)}
+    />,
   );
   await userEvent.type(screen.getByLabelText('Betrag'), '50');
   const save = screen.getByRole('button', { name: /^(Speichern|Dazulegen|.+ eintragen)$/ });

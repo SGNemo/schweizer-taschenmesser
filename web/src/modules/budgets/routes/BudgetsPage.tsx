@@ -28,6 +28,7 @@ import {
   useOpenParam,
   useViewParam,
 } from '@/ui';
+import { openGoalsByNearest } from '../compute';
 import { mainCurrencyOf, useBudgetData, useBudgetInsights } from '../data';
 import { BudgetCharts, ExampleBars } from '../components/BudgetCharts';
 import { dailyRate } from '../insights';
@@ -104,17 +105,21 @@ export default function BudgetsPage() {
       .then(() => setMeta(REACHED_SHOWN_KEY, [...(shownReached ?? []), ...fresh]));
   }, [freshReached.join(','), shownReached]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // `?deposit=<goalId>&amount=<cents>` (the proposal's "Anderer Betrag"): the deposit dialog with that amount.
+  // `?deposit=<goalId>&amount=<cents>` (the proposal's "Anderer Betrag"): the deposit dialog with that amount. A
+  // `deposit` that names no goal (the Merkliste's line, `deposit=1`) offers the open goals, the nearest preselected.
   const depositParam = params.get('deposit');
   const amountParam = Number(params.get('amount'));
   const paramGoal = depositParam ? goals?.find((g) => g.id === depositParam) : undefined;
+  const choices = depositParam && !paramGoal ? openGoalsByNearest(goals ?? [], savedOf) : undefined;
+  const pickedGoal = paramGoal ?? choices?.[0];
   const openDeposit: DepositTarget =
     depositTarget ??
-    (paramGoal
+    (pickedGoal
       ? {
-          goal: paramGoal,
+          goal: pickedGoal,
           mode: 'in',
           amount: Number.isInteger(amountParam) && amountParam > 0 ? amountParam : undefined,
+          ...(choices && choices.length > 1 ? { choices } : {}),
         }
       : null);
 
@@ -435,7 +440,7 @@ export default function BudgetsPage() {
       />
       <DepositDialog
         target={openDeposit}
-        savedMinor={openDeposit ? savedOf(openDeposit.goal.id) : 0}
+        savedOf={savedOf}
         onClose={() => {
           setDepositTarget(null);
           if (params.get('deposit')) setParams({ tab: 'goals' }, { replace: true });
