@@ -244,4 +244,20 @@ describe('Habits page: the garden', () => {
     expect(await screen.findByTestId('habit-card')).toBeVisible();
     expect(screen.queryByTestId('card-picture')).toBeNull();
   });
+
+  it('a free day shows the quiet garden (a new goal is a sprout)', async () => {
+    await goalRepo.create({
+      name: 'Dehnen',
+      kind: 'yesno',
+      target: 1,
+      period: 'day',
+      weeklyTimes: 3,
+      weekdays: [1],
+      order: 0,
+    });
+    draw();
+    expect(await screen.findByText('Heute ist nichts geplant.')).toBeVisible();
+    const pic = await screen.findByTestId('card-picture');
+    await waitFor(() => expect(pic.querySelector('[data-part="stem"]')).not.toBeNull());
+  });
 });

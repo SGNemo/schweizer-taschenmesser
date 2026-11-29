@@ -142,7 +142,11 @@ export default function HabitsPage() {
 
       {view === 'today' && goals && goals.length > 0 ? (
         planned.length === 0 ? (
-          <p>{t.habits.today.nothing}</p>
+          // a free day: the quiet garden (every goal a closed bud) beside the line
+          <div className={styles.today}>
+            <CardPicture widgetKey="habits:today" kind="scene" className={styles.garden} />
+            <p>{t.habits.today.nothing}</p>
+          </div>
         ) : (
           <SplitView
             enabled={detail !== undefined}
