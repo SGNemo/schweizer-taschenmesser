@@ -246,3 +246,12 @@
     height: 250px;
   }
 }
+/* A goal's detail is open (wide page): the garden stands above it in the same column, 250 px high. */
+.asideStack {
+  display: grid;
+  gap: var(--space-4);
+}
+.asideStack .asideGarden {
+  height: 250px;
+  border-radius: var(--radius-lg);
+}

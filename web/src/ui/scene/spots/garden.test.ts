@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { PANORAMA_CEILING, pictureCost, SCENE_CEILING, withinCeiling } from '../budget';
 import { panoramaScene, spotScene } from '../pictures';
+import { viewFor } from '../view';
 import { ring } from '../signs/ring';
 import { skyGrid } from '../testing';
 import {
@@ -276,5 +277,16 @@ describe('ring: the fallback sign', () => {
         ratio(val(header, '--mod-violet'), val(header, '--surface-raised')),
         header,
       ).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('garden: the lantern in a phone strip (follow-up, 2026-11-29)', () => {
+  it('shows the lantern on its post in every strip and card crop', () => {
+    for (const box of [STRIP, [364, 112], [412, 112], [380, 120], BOX, [340, 250]] as const) {
+      const v = viewFor(garden, box);
+      // the lantern's cap top (y 263) and its post (x 1482 … 1488) lie inside the crop
+      expect(v[1], box.join('×')).toBeLessThanOrEqual(263);
+      expect(v[0], box.join('×')).toBeLessThanOrEqual(1482);
+    }
   });
 });
