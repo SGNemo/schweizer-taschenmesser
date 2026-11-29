@@ -214,9 +214,10 @@ export const HINT_RANK = {
   dayOff: 2,
   overload: 3,
   dayEnd: 4,
-  trainings: 5,
-  // Package 2a: the one-time offer of daily routines not in the plan.
-  routinesOffer: 6,
+  // Package 2a: the one-time offer of daily routines not in the plan – before the passed trainings, whose candidate
+  // stands on every today (it draws nothing when none passed) and would hide it.
+  routinesOffer: 5,
+  trainings: 6,
 } as const;
 
 export function pickHint<T>(candidates: readonly (HintCandidate<T> | undefined | false)[]) {

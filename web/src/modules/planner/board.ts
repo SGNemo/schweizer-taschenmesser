@@ -371,10 +371,7 @@ export function buildBoard(input: BoardInput): Board {
     const planned = plannedOf(rows, blockers);
     // „Als Nächstes“ (`asThing` of this day) leads the day's rows: it is the next step, for this day only.
     const chosen = (r: BoardRow) => r.entry?.recurring === true && r.item?.asThing === date;
-    const ordered = [
-      ...rows.filter(chosen),
-      ...rows.filter((r) => !member(r) && !chosen(r)),
-    ];
+    const ordered = [...rows.filter(chosen), ...rows.filter((r) => !member(r) && !chosen(r))];
     return {
       date,
       isToday: date === input.today,

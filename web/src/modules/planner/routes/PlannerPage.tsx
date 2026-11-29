@@ -364,7 +364,9 @@ export default function PlannerPage() {
     async () => (await getMeta<boolean>(ROUTINES_OFFER_KEY)) === true,
     [],
   );
-  const switches = useLiveQuery(() => planSwitches(), []);
+  // Read again with every new board (a switch changes what the sources list): the read crosses a lazy import, so
+  // Dexie cannot follow it by itself.
+  const switches = useLiveQuery(() => planSwitches(), [data]);
   const [choosingRoutines, setChoosingRoutines] = useState(false);
   // „Nur das hier“ (use case „Tag kippt“): the day's starting point, and the things kept for „Nächste Wochen“.
   const startPoints = useLiveQuery(async () => (await getMeta<StartPoints>(START_KEY)) ?? null, []);
@@ -2770,9 +2772,9 @@ export default function PlannerPage() {
   // The room's empty states: COPY R10 (today, nothing at all), R10b (only fixed times), R10c (a later day); the
   // first-start state and an empty topic as built.
   const roomEmpty = (day: BoardDay) => {
-    if ((topics.filter && topicCount === 0) || boardEmpty) return emptySheet;
+    if (topics.filter && topicCount === 0) return emptySheet;
     // G2b: only routines are open – the next step's place names them; one tap unfolds the group.
-    if (day.routines.length > 0)
+    if (day.routines.length > 0 && !topics.filter)
       return (
         <button
           type="button"
@@ -2790,6 +2792,7 @@ export default function PlannerPage() {
           {t.planner.routines.nextPlace(day.routines.length)}
         </button>
       );
+    if (boardEmpty) return emptySheet;
     const kind = roomParts(day).empty ?? 'later';
     return (
       <p className={styles.emptyDay} data-testid="planner-empty-day">
