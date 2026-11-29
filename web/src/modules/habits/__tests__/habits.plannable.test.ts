@@ -66,7 +66,7 @@ describe('the source', () => {
   });
 
   it('the field is additive: version 2 with an empty step, old goals parse unchanged', async () => {
-    expect(manifest.version).toBe(2);
+    expect(manifest.version).toBeGreaterThanOrEqual(2);
     expect(migrations?.[2]).toBeTypeOf('function');
     expect(goalSchema.parse({ name: 'Alt' }).minutes).toBeUndefined();
     expect(goalSchema.safeParse({ name: 'x', minutes: 4 }).success).toBe(false);

@@ -29,6 +29,9 @@ export function RoutinesGroup({
   menu: RowMenuItem[];
 }) {
   const id = useId();
+  // A weekly turn (`PlannableItem.week`, habits 2b) stands under „Diese Woche“ (COPY G4).
+  const weekly = members.filter((r) => !!r.entry?.week);
+  const daily = members.filter((r) => !r.entry?.week);
   const [menuOpen, setMenuOpen] = useState(false);
   const listId = `${id}-list`;
   const state =
@@ -73,7 +76,18 @@ export function RoutinesGroup({
       <div id={listId} hidden={!open}>
         {open && members.length > 0 ? (
           <Card className={styles.roomList}>
-            <ItemList label={t.planner.routines.title}>{members.map(renderMember)}</ItemList>
+            {daily.length > 0 ? (
+              <ItemList label={t.planner.routines.title}>{daily.map(renderMember)}</ItemList>
+            ) : null}
+            {weekly.length > 0 ? (
+              <>
+                {/* The list below carries the name; this is its picture (no heading in the room's outline). */}
+                <p className={styles.caps} aria-hidden="true">
+                  {t.planner.routines.thisWeek}
+                </p>
+                <ItemList label={t.planner.routines.thisWeek}>{weekly.map(renderMember)}</ItemList>
+              </>
+            ) : null}
           </Card>
         ) : null}
       </div>

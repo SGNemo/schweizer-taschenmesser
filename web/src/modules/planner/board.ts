@@ -46,6 +46,11 @@ export interface BoardRow {
    * stored row (planner rethink, CONCEPT-MIGRATION §6). Moving or locking it writes the row.
    */
   derived?: true;
+  /**
+   * The minutes a module keeps free for this turn on its day (a habit with „Zeit im Plan freihalten“, 2b): the block
+   * counts them once; the row shows them and carries none of its own.
+   */
+  kept?: number;
 }
 
 /**
@@ -319,7 +324,8 @@ export function buildBoard(input: BoardInput): Board {
       : undefined;
   const turnRow = (key: string, e: PlannableEntry): BoardRow => {
     const item = items.get(key);
-    const minutes = planLength(item, e.durationMin) ?? DEFAULT_MIN;
+    // A turn of something that repeats without minutes of its own (a habit) takes no time: never the default guess.
+    const minutes = planLength(item, e.durationMin) ?? (e.recurring ? 0 : DEFAULT_MIN);
     return {
       unitId: `${key}#0`,
       itemKey: key,
@@ -328,7 +334,7 @@ export function buildBoard(input: BoardInput): Board {
       k: 0,
       of: 1,
       reason: 'kept',
-      approx: item?.durationMin === undefined && e.durationMin === undefined,
+      approx: item?.durationMin === undefined && e.durationMin === undefined && !e.recurring,
       pinned: false,
       ...(item?.due?.hard ? dueOf(item.due, e.due) : e.due?.hard ? dueOf(e.due) : {}),
       entry: e,
@@ -369,6 +375,19 @@ export function buildBoard(input: BoardInput): Board {
         (a, b) => (a.entry.createdAt ?? 0) - (b.entry.createdAt ?? 0) || cmp(a.itemKey, b.itemKey),
       );
     const planned = plannedOf(rows, blockers);
+    // A habit's kept-free block and its turn are one thing (2b): the block keeps counting toward the day's capacity, the
+    // member shows its minutes, the blocker row goes.
+    const turnKeys = new Set(rows.map((r) => r.itemKey));
+    // A turn ticked today is no row any more, but its block is still listed: it stays hidden (never twice).
+    for (const [key, e] of entries) if (e.recurring && e.day === date) turnKeys.add(key);
+    const shownBlockers = blockers.filter((b) => !b.id || !turnKeys.has(b.id)) as typeof blockers;
+    if (shownBlockers.length < blockers.length) {
+      const keptMin = new Map(blockers.map((b) => [b.id, b.min]));
+      for (const r of rows) {
+        const min = keptMin.get(r.itemKey);
+        if (min !== undefined) r.kept = min;
+      }
+    }
     // „Als Nächstes“ (`asThing` of this day) leads the day's rows: it is the next step, for this day only.
     const chosen = (r: BoardRow) => r.entry?.recurring === true && r.item?.asThing === date;
     const ordered = [...rows.filter(chosen), ...rows.filter((r) => !member(r) && !chosen(r))];
@@ -386,7 +405,7 @@ export function buildBoard(input: BoardInput): Board {
       defaultMin: defaultAvailable(input.settings, isoWeekday(date)),
       ...(window ? { window } : {}),
       ...(ownWindow ? { ownWindow: true } : {}),
-      blockers,
+      blockers: shownBlockers,
       rows: ordered,
       routines,
       ...(doneTurns.get(date) ? { routinesDone: doneTurns.get(date) } : {}),

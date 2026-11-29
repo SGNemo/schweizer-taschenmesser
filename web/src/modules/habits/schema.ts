@@ -43,6 +43,11 @@ export const goalSchema = z.object({
    */
   minutes: z.number().int().min(5).max(240).optional(),
   order: z.number().default(0),
+  /**
+   * „Im Plan zeigen“ (manifest v3, planner day room 2b): the goal's turns stand in the plan's routines group and can be
+   * ticked there on today. Missing = off – a habit shows in the plan only once switched on.
+   */
+  planner: z.boolean().optional(),
   /** Out of sight but kept (and exportable) – nothing is deleted by archiving. */
   archived: z.boolean().optional(),
 });

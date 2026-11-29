@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PlannableEntry } from '@/core/modules/contributions';
 import { buildBoard } from '../board';
+import { instructionItems, planLines } from '../say';
 import { filterBoard } from '../components/topicView';
 import { looseAll, withFold, type RunDeps, type RunInputs } from '../run';
 import { DEFAULT_PLANNER_SETTINGS } from '../settings';
@@ -101,5 +102,69 @@ describe('BoardDay.routines', () => {
     )!;
     expect(mon.routines.map((r) => r.itemKey)).toEqual([`routines:bad:${MON}`]);
     expect(mon.routinesDone).toBeUndefined();
+  });
+  it('a habit with a kept-free block: the member shows the minutes, the blocker row never – also after its tick', () => {
+    const habit = (done?: boolean): PlannableEntry => ({
+      moduleId: 'habits',
+      id: `h1:${MON}`,
+      entityId: 'h1',
+      kind: 'habit',
+      title: 'Lesen',
+      to: '/habits',
+      day: MON,
+      recurring: true,
+      ...(done ? { done: true } : {}),
+    });
+    const withBlock = (e: PlannableEntry) =>
+      buildBoard({
+        today: MON,
+        span: 1,
+        settings: DEFAULT_PLANNER_SETTINGS,
+        dayRows: [],
+        itemRows: [],
+        assignments: [],
+        entries: [e],
+        calendar: [],
+        blocks: [{ moduleId: 'habits', date: MON, id: `h1:${MON}`, label: 'Lesen', min: 15 }],
+        unplaced: [],
+      }).days[0]!;
+    const open = withBlock(habit());
+    expect(open.routines.map((r) => [r.minutes, r.kept])).toEqual([[0, 15]]);
+    expect(open.blockers).toEqual([]);
+    const done = withBlock(habit(true));
+    expect(done.routines).toEqual([]);
+    expect(done.routinesDone).toBe(1);
+    expect(done.blockers).toEqual([]);
+    // The block still takes the day's time.
+    const free = buildBoard({
+      today: MON,
+      span: 1,
+      settings: DEFAULT_PLANNER_SETTINGS,
+      dayRows: [],
+      itemRows: [],
+      assignments: [],
+      entries: [habit(true)],
+      calendar: [],
+      unplaced: [],
+    }).days[0]!;
+    expect(done.usable).toBeLessThan(free.usable);
+  });
+
+  it('a habit is never in a sentence line nor an item „Rest verteilen“ could move – also when promoted', () => {
+    const habit: PlannableEntry = {
+      moduleId: 'habits',
+      id: `h1:${MON}`,
+      kind: 'habit',
+      title: 'Lesen',
+      to: '/habits',
+      day: MON,
+      recurring: true,
+    };
+    const b = board([habit], [{ id: `habits:h1:${MON}`, asThing: MON }]);
+    expect(b.days.find((d) => d.date === MON)!.rows.map((r) => r.itemKey)).toContain(
+      `habits:h1:${MON}`,
+    );
+    expect(planLines(b).some((l) => l.title === 'Lesen')).toBe(false);
+    expect(instructionItems(b).find((i) => i.key === `habits:h1:${MON}`)).toBeUndefined();
   });
 });
