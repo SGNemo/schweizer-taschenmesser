@@ -475,7 +475,7 @@ function PlannerBoard() {
   const dismissPass = () => {
     if (!board) return;
     void setMeta(PASS_DISMISSED_KEY, leftKeys(board)).then(() =>
-      setMeta(PASS_KNOWN_KEY, listedKeys(board)),
+      setMeta(PASS_KNOWN_KEY, listedKeys(board, today())),
     );
   };
   // Leaving the planner page while no offer stands and no pass is under way: what he saw is „known“ (the base of
@@ -490,7 +490,7 @@ function PlannerBoard() {
       // Into the pass by any way (⋯, the offer, back/forward): never at its start.
       const intoPass = new URLSearchParams(window.location.search).get('pass') === '1';
       if (!toPass.current && !intoPass && quiet && last)
-        void setMeta(PASS_KNOWN_KEY, listedKeys(last));
+        void setMeta(PASS_KNOWN_KEY, listedKeys(last, today()));
     },
     [],
   );

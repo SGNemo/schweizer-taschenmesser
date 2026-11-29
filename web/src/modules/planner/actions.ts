@@ -829,13 +829,9 @@ export async function doneMany(
   const steps = await Promise.all(entries.map(async (e) => ({ e, s: await source(e.moduleId) })));
   const able = steps.filter(({ s }) => !!s?.onDone);
   if (able.length === 0) return false;
-  // One noted entry speaks of it alone (P18c's words); several of their kind (P18b).
-  const noted = able.filter(({ s }) => !!s!.doneNote);
-  const notes = [
-    ...new Set(
-      noted.map(({ s }) => (noted.length === 1 ? s!.doneNote!().one : s!.doneNote!().many)),
-    ),
-  ];
+  // A batch with an invoice says P18b („…, Rechnungen als heute bezahlt.“) – never the single tick's words, which
+  // would read as if every thing in it was paid.
+  const notes = [...new Set(able.flatMap(({ s }) => (s!.doneNote ? [s!.doneNote().many] : [])))];
   const lead = notes.length
     ? t.planner.toast.doneManyNotes(able.length, notes.join(', '))
     : t.planner.toast.doneMany(able.length);

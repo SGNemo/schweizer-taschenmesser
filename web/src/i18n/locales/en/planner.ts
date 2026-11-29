@@ -655,6 +655,8 @@ export const planner: Strings['planner'] = {
     onToday: 'Already on today',
     doneSelected: (n: number) => `${n} done`,
     pickFirst: 'Choose something first.',
+    failed: 'That did not work. Nothing was changed.',
+    spreadDown: 'Spreading does not work right now.',
     laidToday: (n: number) => (n === 1 ? '1 thing is on today' : `${n} things are on today`),
     free: (time: string) => `${time} free`,
     tookOff: (n: number) =>

@@ -128,7 +128,7 @@ for (const scheme of ['light', 'dark'] as const)
     await axe(page);
     await pass.getByRole('button', { name: '2 abhaken' }).click();
     // The tick on an invoice pays it as of today (L1) – the toast says so.
-    await expect(page.getByText('2 erledigt, als heute bezahlt.')).toBeVisible();
+    await expect(page.getByText('2 erledigt, Rechnungen als heute bezahlt.')).toBeVisible();
     await expect(pass.getByRole('heading', { name: /Was ist heute dran\?/ })).toBeFocused();
     await pass.getByRole('checkbox', { name: 'Steuer sortieren', exact: true }).click();
     await shot(page, `pass-step2-${scheme}`);

@@ -10552,6 +10552,8 @@ export const de = {
       onToday: 'Schon auf heute',
       doneSelected: (n: number) => `${n} erledigt`,
       pickFirst: 'Erst etwas auswählen.',
+      failed: 'Das hat nicht geklappt. Nichts wurde geändert.',
+      spreadDown: 'Verteilen geht gerade nicht.',
       laidToday: (n: number) =>
         n === 1 ? '1 Ding liegt auf heute' : `${n} Dinge liegen auf heute`,
       free: (time: string) => `${time} frei`,

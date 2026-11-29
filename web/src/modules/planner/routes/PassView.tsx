@@ -90,6 +90,8 @@ export function PassView() {
   if (stored && known === undefined) setKnown(stored.known ?? null);
   const [rest, setRest] = useState<'spread' | 'none'>('spread');
   const [preview, setPreview] = useState<Preview>();
+  /** The keys whose preview failed: „Verteilen“ cannot run for them now. */
+  const [previewFailed, setPreviewFailed] = useState<string>();
   const [busy, setBusy] = useState(false);
 
   const board = data?.board;
@@ -155,7 +157,7 @@ export function PassView() {
   async function finish(handled: readonly string[] = []) {
     if (board) {
       const gone = new Set(handled);
-      await setMeta(PASS_KNOWN_KEY, listedKeys(board));
+      await setMeta(PASS_KNOWN_KEY, listedKeys(board, today));
       await setMeta(
         PASS_DISMISSED_KEY,
         leftKeys(board).filter((k) => !gone.has(k)),
@@ -172,45 +174,63 @@ export function PassView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the condition turns true
   }, [autoEnd]);
 
-  async function confirm1() {
-    const entries = entriesOf(shown1.filter((r) => ticked.has(r.itemKey)));
+  // A confirm that throws was rolled back by its action: one calm line, the step stays, the button is free again.
+  // `next` (the next step or the end) runs outside the catch: the action went through, its failure is not „nothing
+  // changed“.
+  async function guarded(run: () => Promise<boolean>, next: () => void | Promise<void>) {
     setBusy(true);
-    const ok = entries.length ? await doneMany(entries, titles) : true;
-    setBusy(false);
-    if (!ok) return;
-    keep({ step: 2, ticked: [], ...wide });
-  }
-  async function confirm2() {
-    const entries = entriesOf(notToday.filter((r) => ticked.has(r.itemKey)));
-    setBusy(true);
-    const ok = entries.length
-      ? await moveMany(entries, today, titles, t.planner.pass.laidToday(entries.length))
-      : true;
-    setBusy(false);
-    if (!ok) return;
-    keep({ step: 3, ticked: [], ...wide });
-  }
-  async function confirm3() {
-    // The end is written only when the step's action went through (switched off meanwhile: nothing moved, nothing
-    // is dismissed); what the engine held back stays „seen and left“.
-    setBusy(true);
+    let ok = false;
     try {
-      if (rest === 'spread' && shownPreview?.loose.length) {
-        const held = new Set(shownPreview.heldBack);
-        if (await spreadRest(shownPreview.loose, tomorrow, titles))
-          await finish(shownPreview.loose.filter((k) => !held.has(k)));
-      } else if (rest === 'none') {
-        const keys = restRows.filter((r) => r.date && movable(r, today)).map((r) => r.itemKey);
-        if (!keys.length || (await takeOffMany(keys, titles))) await finish(keys);
-      } else await finish();
+      ok = await run();
     } catch (err) {
       useUiStore
         .getState()
-        .toast(err instanceof UndoReplayError ? t.ui.undoFailed : t.planner.toast.off);
-      console.error('[planner] pass step 3 failed', err instanceof Error ? err.name : 'error');
+        .toast(err instanceof UndoReplayError ? t.ui.undoFailed : t.planner.pass.failed);
+      console.error('[planner] pass step failed', err instanceof Error ? err.name : 'error');
     } finally {
       setBusy(false);
     }
+    if (ok) await next();
+  }
+  function confirm1() {
+    const entries = entriesOf(shown1.filter((r) => ticked.has(r.itemKey)));
+    return guarded(
+      async () => (entries.length ? doneMany(entries, titles) : true),
+      () => keep({ step: 2, ticked: [], ...wide }),
+    );
+  }
+  function confirm2() {
+    const entries = entriesOf(notToday.filter((r) => ticked.has(r.itemKey)));
+    return guarded(
+      async () =>
+        entries.length
+          ? moveMany(entries, today, titles, t.planner.pass.laidToday(entries.length))
+          : true,
+      () => keep({ step: 3, ticked: [], ...wide }),
+    );
+  }
+  // The end is written only when the step's action went through (switched off meanwhile: nothing moved, nothing is
+  // dismissed); what the engine held back stays „seen and left“.
+  function confirm3() {
+    if (rest === 'spread' && shownPreview?.loose.length) {
+      const held = new Set(shownPreview.heldBack);
+      const loose = shownPreview.loose;
+      return guarded(
+        () => spreadRest(loose, tomorrow, titles),
+        () => finish(loose.filter((k) => !held.has(k))),
+      );
+    }
+    if (rest === 'none') {
+      const keys = restRows.filter((r) => r.date && movable(r, today)).map((r) => r.itemKey);
+      return guarded(
+        async () => (keys.length ? takeOffMany(keys, titles) : true),
+        () => finish(keys),
+      );
+    }
+    return guarded(
+      async () => true,
+      () => finish(),
+    );
   }
 
   // Step 3's preview (the spread „Rest verteilen“ uses, not before tomorrow): dry, queued, writes nothing.
@@ -239,9 +259,10 @@ export function PassView() {
         setPreview({ key: looseKey, loose, landing, heldBack: out.result.heldBack ?? [] });
       })
       .catch((e: unknown) => {
-        // No preview (the planner switched off, a source failed): „Ohne Tag lassen“ stays, nothing is spread blind.
+        // No preview (the planner switched off, a source failed): nothing is spread blind. The choice is not changed
+        // for him – „Verteilen“ says it cannot run now; „Ohne Tag lassen“ and „Überspringen“ stay.
         if (!(e instanceof PlannerOffError)) console.error('[planner] pass preview failed');
-        if (live) setRest('none');
+        if (live) setPreviewFailed(looseKey);
       });
     return () => {
       live = false;
@@ -250,6 +271,7 @@ export function PassView() {
   }, [step, looseKey, tomorrow]);
 
   const shownPreview = preview?.key === looseKey ? preview : undefined;
+  const spreadDown = !!looseKey && previewFailed === looseKey;
   const fixedCount = restRows.filter((r) => !movable(r, today)).length;
   const counts = {
     1: shown1.filter((r) => ticked.has(r.itemKey)).length,
@@ -416,12 +438,19 @@ export function PassView() {
                 type="radio"
                 name={`${headId}-rest`}
                 checked={rest === c}
+                disabled={c === 'spread' && spreadDown}
+                aria-describedby={c === 'spread' && spreadDown ? `${headId}-down` : undefined}
                 onChange={() => setRest(c)}
               />
               {c === 'spread' ? t.planner.pass.spread : t.planner.pass.leaveNoDay}
             </label>
           ))}
         </div>
+        {spreadDown ? (
+          <p id={`${headId}-down`} role="status" className={styles.line}>
+            {t.planner.pass.spreadDown}
+          </p>
+        ) : null}
         {rest === 'spread' ? (
           <div className={styles.days} data-testid="pass-preview">
             {days.map((d) => {
@@ -509,13 +538,14 @@ export function PassView() {
       </h3>
       {ready ? body : null}
       {/* A11Y: a confirm at 0 is disabled with its reason as description. */}
-      <p id={`${headId}-why`} className="sr-only">
+      <p id={`${headId}-why`} hidden>
         {t.planner.pass.pickFirst}
       </p>
       <div className={styles.foot} data-pass-foot>
         <Button
           variant="ghost"
           disabled={step === 1 || (step === 2 && skip1)}
+          // Back starts the earlier step fresh: what it confirmed is written already (one undo each).
           onClick={() => keep({ step: (step - 1) as 1 | 2, ticked: [], ...wide })}
         >
           {t.planner.pass.back}

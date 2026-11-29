@@ -109,7 +109,7 @@ describe('passLists', () => {
   });
 
   it('`listedKeys` is every open thing the pass could list („Nicht planen“ is not); `leftKeys` only the ones from before', () => {
-    expect(listedKeys(b).sort()).toEqual(
+    expect(listedKeys(b, TODAY).sort()).toEqual(
       [
         'todos:a-alt',
         'todos:b-alt',
