@@ -317,6 +317,7 @@ export const finance: Strings['finance'] = {
     folderExisting: "Nemo won't import files already in the folder on its own.",
     folderRefused: 'Please choose a folder just for bank exports.',
     folderOff: 'Stop watching the folder',
+    folderNone: 'Off',
     folderGone: 'The folder no longer exists.',
     shareAndroid: 'From your banking app too: Share → Nemo.',
     sharePwa: 'In the installed app: share the file → Nemo.',

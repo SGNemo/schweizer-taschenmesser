@@ -3808,6 +3808,8 @@ export const de = {
       folderExisting: 'Dateien, die schon im Ordner liegen, liest Nemo nicht von selbst ein.',
       folderRefused: 'Bitte einen eigenen Ordner nur für Bank-Exporte wählen.',
       folderOff: 'Ordner nicht mehr beobachten',
+      /** (4b build) State beside "Ordner wählen" while no folder is chosen (mockup p3-import-states §9). */
+      folderNone: 'Aus',
       /** (4b build) The chosen folder is gone (deleted, drive unplugged): the watch stopped. */
       folderGone: 'Den Ordner gibt es nicht mehr.',
       shareAndroid: 'Auch aus der Banking-App: Teilen → Nemo.',

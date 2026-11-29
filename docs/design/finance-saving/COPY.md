@@ -230,6 +230,7 @@ Binding words for [CONCEPT](CONCEPT.md) and [CONCEPT-INTAKE](CONCEPT-INTAKE.md);
 | `finance.import.folderExisting` | Dateien, die schon im Ordner liegen, liest Nemo nicht von selbst ein. | Nemo won't import files already in the folder on its own. | (changed) (new) hint once a folder is chosen |
 | `finance.import.folderRefused` | Bitte einen eigenen Ordner nur für Bank-Exporte wählen. | Please choose a folder just for bank exports. | (changed) home, Downloads, Desktop, Documents, drive roots, Nemo's own data/config/cache folders, > 200 entries; the chosen path is resolved (links) first |
 | `finance.import.folderOff` | Ordner nicht mehr beobachten | Stop watching the folder | (new) second action of the chosen folder's row |
+| `finance.import.folderNone` | Aus | Off | (4b build) state beside "Ordner wählen" while no folder is chosen, as the mockup |
 | `finance.import.folderGone` | Den Ordner gibt es nicht mehr. | The folder no longer exists. | (4b build) note under the row when the chosen folder is gone (deleted, drive unplugged); the watch stopped |
 | `finance.import.shareAndroid` | Auch aus der Banking-App: Teilen → Nemo. | From your banking app too: Share → Nemo. | (new) hint on the import page, APK only |
 | `finance.import.sharePwa` | In der installierten App: Datei teilen → Nemo. | In the installed app: share the file → Nemo. | (new) hint, only where `share_target` exists |

@@ -18,7 +18,8 @@ export default function BankFolderRow() {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [stopping, setStopping] = useState(false);
-  const chooseRef = useRef<HTMLButtonElement>(null);
+  // The first button of the row is "Ordner wählen" (the shared Button takes no ref).
+  const actsRef = useRef<HTMLSpanElement>(null);
   const noteId = useId();
   if (!getPlatform().bankFolder?.supported) return null;
 
@@ -38,16 +39,18 @@ export default function BankFolderRow() {
     setFailed(false);
     // Only this button waits: "Ordner wählen" stays enabled, so it can take the focus below.
     setStopping(true);
+    let ok = true;
     try {
       await forgetFolder();
     } catch {
+      ok = false;
       setFailed(true);
     } finally {
       setStopping(false);
     }
     // The row itself shows it is off again; no toast (Rust cannot take the folder back without the dialog). The
     // pressed button is gone: the focus goes to "Ordner wählen", never to <body>.
-    chooseRef.current?.focus();
+    if (ok) actsRef.current?.querySelector('button')?.focus();
   };
   const note = failed
     ? i.failed
@@ -67,10 +70,9 @@ export default function BankFolderRow() {
         // A long path may break after each separator (no overflow at 320 px; the buttons keep their words).
         description={folder ? folder.replace(/([\\/])/g, '$1\u200b') : i.folderHint}
       >
-        <span className={styles.acts}>
-          {folder ? null : <span className={styles.muted}>{t.ui.off}</span>}
+        <span ref={actsRef} className={styles.acts}>
+          {folder ? null : <span className={styles.muted}>{i.folderNone}</span>}
           <Button
-            ref={chooseRef}
             variant="secondary"
             size="sm"
             onClick={() => void choose()}
