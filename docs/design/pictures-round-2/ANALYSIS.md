@@ -32,7 +32,7 @@ Does it read the state recognisably · does it waste space · does it disturb th
 | 7 | Clock: a sky per place | yes (day, night, where the body stands) | no – the picture is the tile | no (the body is left out where it would touch the text) | stays – the model for "carries content" |
 | 8 | Packing lists: the camp | yes, in four clear steps | no (a strip under two lines of content) | no | stays |
 | 9 | Birthdays: lampions | **weak**: nothing but the fence unless a birthday is within 7 days; then six lampions of 6 px | the strip shows a fence most of the month | no | **change** – one lampion per birthday of the next 30 days, larger |
-| 10 | Calendar "Heute & Morgen": birds on the wire | yes (sitting, flown) | **yes**, the worst case of the corner (§1) | squeezes a 12-row list to 357 px | **change** – upright |
+| 10 | Calendar "Heute & Morgen": birds on the wire | yes (sitting, flown) | **yes**, the worst case of the corner (§1) | squeezes a 12-row list to 357 px | **change** – no scene on a wide card; the strip stays on one column |
 | 11 | Music: aurora | by day a plain sky with a sun (224 × 68 on the wide card) | – | – | stays here; with `fix/pictures-followup` |
 | 12–16 | Signs: ring, ticks, week bars, arrow band, shelf | one number each | none (32 px in the head) | no | stay |
 
@@ -50,7 +50,7 @@ Neither page has a picture; the earlier round left the ToDos page out on purpose
 
 ## 4. What follows
 
-1. **A second form for scene cards of two columns or more: upright.** A band at the card's side over its whole height instead of a corner of fixed shape. It gives the list back its width (direction A: 381 → about 590 px) and grows with the card. Not every spot is better upright: the garden needs width for its bed and stays as it is; the lake and the wire take the new form. Two directions for the band: [CONCEPT §1](CONCEPT.md).
+1. **A second form for scene cards of two columns or more: upright.** A band at the card's side over its whole height instead of a corner of fixed shape. It gives the list back its width (direction A: 381 → 540 px) and grows with the card. Not every spot is better upright: the garden needs width for its bed and stays as it is; the wire is three quarters sky when upright and three quarters mist as a strip under a wide list, so the calendar card shows its picture on one column only; the lake takes the new form. Two directions for the band: [CONCEPT §1](CONCEPT.md).
 2. **One ToDo card.** "Jetzt dran", today's plan and what comes after it are one list in three steps; the second card goes. [CONCEPT §2](CONCEPT.md).
 3. **The lent birds go**; the one card has the ToDos' own picture. The planner's way (living scenes, package 3, not built) needs another place – a consequence for that package, named in [README](README.md).
 4. **Pages:** the picture panel of the habits page becomes the rule for both pages, with a caption line that says in words what the picture shows. [CONCEPT §3, §4](CONCEPT.md).

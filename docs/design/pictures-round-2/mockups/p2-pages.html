@@ -1,0 +1,80 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bilder Runde 2 – Modulseiten</title><link rel="stylesheet" href="../../living-scenes/mockups/mock.css"><link rel="stylesheet" href="round2.css">
+<script src="../../weather-scenes-2/mockups/palette.js"></script><script src="../../weather-scenes-2/mockups/scene.js"></script><script src="../../living-scenes/mockups/world.js"></script>
+<script src="../../living-scenes/mockups/icons.js"></script><script src="../../living-scenes/mockups/signs.js"></script><script src="../../living-scenes/mockups/cards.js"></script><script src="../../living-scenes/mockups/shell.js"></script>
+<script src="upright.js"></script><script src="cards2.js"></script></head>
+<body>
+<!-- The two module pages as they are today (ist/1920-page-todos.png, ist/1920-page-people.png) plus the picture panel.
+     ?page=todos | people. Desktop (content ≥ 1100 px): the aside (476 px) starts with the picture panel 476 × 250, its caption line,
+     then the detail panel. Phone: a strip 120 px high with the same caption (ToDos: after „Als Nächstes“; People: under the tabs).
+     Under the page, outside the app frame: #states, the panel alone in its states. -->
+<script>
+var C = Cards, R = R2, ic = R.I, DAY = C.sky('day'), NIGHT = C.sky('night');
+var PAGE = new URLSearchParams(location.search).get('page') === 'people' ? 'people' : 'todos';
+function panel(spec, cap, link, cls) {
+  return R.pic(cls || 'picPanel', spec) + '<p class="picCap"><span>' + cap + '</span>' + (link ? '<span class="link">' + link + '</span>' : '') + '</p>';
+}
+function head(o) {
+  return '<div class="pHead" data-hue="' + o.hue + '"><span class="plate">' + ic(o.icon, 18) + '</span><div><p class="eyebrow">Planen</p><h1>' + o.title + '</h1></div><span class="sp"></span>' + o.fig +
+    '<span class="btn filled">' + ic('plus', 16) + '<span class="lbl">' + o.add + '</span></span><span class="btn square">' + ic('more', 16) + '</span><span class="btn square">' + ic('settings', 16) + '</span></div>' +
+    '<div class="pTabs">' + o.tabs.map(function (t, i) { return '<span' + (i ? '' : ' class="on"') + '>' + t + '</span>'; }).join('') + '</div>';
+}
+/* ---- ToDos ---- */
+function todosPage() {
+  var row = function (t, meta, o) { o = o || {}; return '<div class="tRow' + (o.cls ? ' ' + o.cls : '') + '"><span class="circ"></span><div class="t"><b>' + t + '</b><small>' + meta + '</small></div>' + (o.act ? '<span class="rowAct">' + o.act + '</span>' : '') + '</div>'; };
+  var grp = function (n, rows) { return '<div class="grp"><p class="grpHead">' + ic('chevronDown', 14) + '<span>' + n + '</span><i class="cnt">' + rows.length + '</i></p><div class="grpBox">' + rows.join('') + '</div></div>'; };
+  var list = grp('Wartet noch', [row('Zahnarzttermin vereinbaren', 'Privat &nbsp;<b>▲ Hoch</b>&nbsp; Do., 24. Sep.', { cls: 'sel', act: 'Auf heute' }), row('Steuerunterlagen sortieren', 'Privat &nbsp;<b>Mittel</b>&nbsp; So., 27. Sep.', { act: 'Auf heute' })]) +
+    grp('Heute', [row('Geschenk für Lio besorgen', 'Privat &nbsp;<em class="acc">Heute</em>', { cls: 'today' }), row('Bibliotheksbuch zurückgeben', 'Privat &nbsp;<em class="acc">Heute</em>', { cls: 'today' })]) +
+    grp('Morgen', [row('Winterreifen-Termin buchen', 'Privat &nbsp;Morgen')]) + grp('Diese Woche', [row('Fotos vom Urlaub sichern', 'Privat &nbsp;Fr., 2. Okt.')]);
+  var spec = function (box) { return { spot: 'lake', sky: DAY, data: { done: 8 }, label: 'lake · Seite ' + box + ' · Tag · 8' }; };
+  var detail = '<div class="detail"><span class="btn square close">' + ic('x', 18) + '</span><p class="lab">Privat</p><h3>Zahnarzttermin vereinbaren</h3>' +
+    '<dl><div><dt>Fällig am</dt><dd>Donnerstag, 24. September 2026</dd></div><div><dt>Priorität</dt><dd>Hoch</dd></div></dl><p class="btns"><span class="btn">Bearbeiten</span><span class="btn quiet">Fokus</span></p></div>';
+  return head({ hue: 'moss', icon: 'checklist', title: 'ToDos', add: 'Aufgabe eintragen', fig: '<div class="pFig"><b>5</b><span>heute</span></div>', tabs: ['Alle', 'Heute', 'Demnächst', 'Irgendwann', 'Erledigt', 'Board'] }) +
+    '<div class="nextRow"><span class="lab">Als Nächstes:</span><b>Geschenk für Lio besorgen</b><span class="sp"></span><span class="btn small">Anfangen · 25 Min</span><span class="btn small quiet">Später</span></div>' +
+    '<div class="phoneOnly">' + panel(spec('Streifen'), '8 heute erledigt', 'Erledigt ansehen', 'picStrip') + '</div>' +
+    '<div class="filters"><span class="on">Alle</span><span>Noch nicht im Plan · 14</span><span>Im Plan</span><span class="b">Auswählen</span></div>' +
+    '<div class="pGrid"><div>' + list + '</div><aside class="pAside">' + panel(spec('476×250'), '8 heute erledigt', 'Erledigt ansehen') + detail + '</aside></div>';
+}
+/* ---- People ---- */
+var PEOPLE = [['Mara Feldkamp', 'MF', 'Di., 29. September · wird 36 · Heute', 0], ['Jonte Brask', 'JB', 'Do., 1. Oktober · wird 41 · in 2 Tagen', 2], ['Ilvy Sandner', 'IS', 'Fr., 2. Oktober · in 3 Tagen', 3],
+  ['Tamo Reuschel', 'TR', 'Mi., 14. Oktober · wird 25 · in 15 Tagen', 15], ['Wenke Ostrau', 'WO', 'Di., 3. November · wird 48 · in 35 Tagen', 35], ['Bodo Lanzinger', 'BL', 'Do., 24. Dezember · wird 64 · in 86 Tagen', 86]];
+function avatar(ini, days) { // the ring of today's page: the closer the birthday, the fuller the ring
+  var r = 17, c = 2 * Math.PI * r, a = Math.max(0.08, 1 - days / 120);
+  return '<span class="av"><svg viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="' + r + '" fill="none" stroke="color-mix(in srgb, var(--mod-orchid) 22%, var(--surface))" stroke-width="3"/>' +
+    '<circle cx="19" cy="19" r="' + r + '" fill="none" stroke="var(--mod-orchid)" stroke-width="3" stroke-dasharray="' + (c * a).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 19 19)"/></svg>' + ini + '</span>';
+}
+function peoplePage() {
+  var list = '<div class="pList2">' + PEOPLE.map(function (p, i) {
+    return '<div class="pRow' + (i ? '' : ' sel') + '">' + avatar(p[1], p[3]) + '<div class="t"><b>' + p[0] + '</b><small>' + p[2] + '</small></div><span class="btn square">' + ic('ext', 16) + '</span></div>';
+  }).join('') + '</div>';
+  var spec = function (box) { return { spot: 'party', sky: DAY, data: { soon: 4, days: 0 }, label: 'party · Seite ' + box + ' · Tag · soon 4 days 0' }; };
+  var detail = '<div class="detail"><span class="btn square close">' + ic('x', 18) + '</span><p class="lab">Person</p><h3 style="margin-bottom:6px">Mara Feldkamp</h3><p class="line">Di., 29. September · wird 36 · Heute</p>' +
+    '<p><span class="btn">WhatsApp</span></p><h4>Geschenke</h4><p><span class="btn wide">' + ic('plus', 16) + 'Geschenkidee hinzufügen</span></p><p class="line" style="margin-top:20px">Noch keine Geschenkideen für diese Person.</p><p style="margin-top:28px"><span class="btn">Person bearbeiten</span></p></div>';
+  return head({ hue: 'orchid', icon: 'users', title: 'Personen', add: 'Person eintragen', fig: '<div class="pFig name"><b>Mara Feldkamp</b><span>Heute · wird 36</span></div>', tabs: ['Geburtstage', 'Offene Geschenke'] }) +
+    '<div class="phoneOnly" style="margin:0 0 16px">' + panel(spec('Streifen'), '4 Geburtstage in den nächsten 30 Tagen', null, 'picStrip') + '</div>' +
+    '<div class="pSearch">Personen durchsuchen</div>' +
+    '<div class="pGrid"><div>' + list + '</div><aside class="pAside">' + panel(spec('476×250'), '4 Geburtstage in den nächsten 30 Tagen') + detail + '</aside></div>';
+}
+/* ---- the states row (outside the app frame) ---- */
+function states() {
+  var cellP = function (label, spec, cap, link) { return R.cell(label, panel(spec, cap, link), 'w476'); };
+  var cells = PAGE === 'todos' ? [
+    cellP('0 erledigt', { spot: 'lake', sky: DAY, data: { done: 0 }, label: 'lake · Seite 476×250 · Tag · 0' }, 'Heute noch nichts abgehakt.'),
+    cellP('1 erledigt', { spot: 'lake', sky: DAY, data: { done: 1 }, label: 'lake · Seite 476×250 · Tag · 1' }, '1 heute erledigt', 'Erledigt ansehen'),
+    cellP('12 erledigt', { spot: 'lake', sky: DAY, data: { done: 12 }, label: 'lake · Seite 476×250 · Tag · 12' }, '12 heute erledigt', 'Erledigt ansehen'),
+    cellP('Nacht, 7', { spot: 'lake', sky: NIGHT, data: { done: 7 }, label: 'lake · Seite 476×250 · Nacht · 7' }, '7 heute erledigt', 'Erledigt ansehen')] : [
+    cellP('niemand', { spot: 'party', sky: DAY, data: { soon: 0, days: null }, label: 'party · Seite 476×250 · Tag · soon 0' }, 'In den nächsten 30 Tagen hat niemand Geburtstag.'),
+    cellP('1, in 19 Tagen', { spot: 'party', sky: DAY, data: { soon: 1, days: 19 }, label: 'party · Seite 476×250 · Tag · soon 1 days 19' }, '1 Geburtstag in den nächsten 30 Tagen'),
+    cellP('3, in 5 Tagen', { spot: 'party', sky: DAY, data: { soon: 3, days: 5 }, label: 'party · Seite 476×250 · Tag · soon 3 days 5' }, '3 Geburtstage in den nächsten 30 Tagen'),
+    cellP('8 (Bild: 6), heute', { spot: 'party', sky: DAY, data: { soon: 6, days: 0 }, label: 'party · Seite 476×250 · Tag · soon 6 days 0' }, '8 Geburtstage in den nächsten 30 Tagen'),
+    cellP('8 (Bild: 6), heute · Nacht', { spot: 'party', sky: NIGHT, data: { soon: 6, days: 0 }, label: 'party · Seite 476×250 · Nacht · soon 6 days 0' }, '8 Geburtstage in den nächsten 30 Tagen')];
+  return '<section class="gal statesGal" id="states"><h2 style="margin-top:0">Zustände</h2><p class="intro">Das Bildfeld allein (476 × 250) mit seiner Zeile.</p><div class="cells">' + cells.join('') + '</div></section>';
+}
+document.body.innerHTML = Shell.page(PAGE === 'todos' ? todosPage() : peoplePage(), '12:00') + states();
+var side = document.querySelector('.side'); side.outerHTML = R.side(PAGE === 'todos' ? 'ToDos' : 'Personen', '12:00');
+// the phone's bottom bar sticks inside the app frame (so a full-page shot shows it at the frame's foot, not over the list)
+var bar = document.querySelector('.bottomBar'); document.querySelector('.app').appendChild(bar); bar.style.position = 'sticky';
+document.querySelectorAll('.bottomBar span').forEach(function (s, i) { s.classList.toggle('on', i === 1); });
+document.title = 'Bilder Runde 2 – ' + (PAGE === 'todos' ? 'ToDos' : 'Personen');
+R.layout();
+</script></body></html>

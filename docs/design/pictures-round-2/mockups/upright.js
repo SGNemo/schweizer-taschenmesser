@@ -3,10 +3,9 @@
    window.Upright = { scene(spot, sky, data, opts), viewUp(spot, box), UP, count }
      spot  'lake' (ToDos) | 'party' (people) – drawn here; 'wire' (calendar) and the other spots of world.js – their built drawing, upright crop only
      opts  { box: [w, h] px, body: 0..1 (where the body stands across the picture's width, default 0.5), text: 'right' | null }
-   The rule (viewUp): a picture box higher than 0.8 × its width shows the landscape's whole height (sky, summit, forest, shore),
+   The rule (viewUp): a picture box at least 1.6 times as high as wide shows the landscape's whole height (sky, summit, forest, shore),
    anchored at the spot's right edge UP[spot].x1; the things use the spot's upright places (UP[spot].slots), which all lie inside
-   UP[spot].w units from that edge. A box so tall that less than UP[spot].w would show is the slot's business (its max-height),
-   not the drawing's. A box at most 0.8 high to 1 wide is the wide form of the living-scenes round, unchanged (Living.scene).
+   UP[spot].w units from that edge. A box so tall that less than UP[spot].w would show keeps that width and shows more sky above. A lower box is the wide form of the living-scenes round, unchanged (Living.scene; it caps the crop at 0.8 high to 1 wide and slices).
    Nothing here moves; the same data is the same picture. Colours: world.js P (copied values, no new hex). */
 (function () {
   var L = window.Living, FLOWERS = L.FLOWERS;
@@ -54,7 +53,8 @@
     return o;
   }
   /* party, round 2: data = { soon: 0..6, days: number | null } – one lampion per birthday of the next 30 days (at most six, hung from
-     the left; none: the plain cabin). `days` to the nearest: > 7 the lampions hang unlit · 1..7 the first one glows · 0 all glow.
+     the left; none: the plain cabin). `days` to the nearest: > 7 the lampions hang alone · 1..7 pennants join them on the line and
+     the first lampion glows (the pennants carry the nearness by day, the glow by night) · 0 pennants, and every lampion glows.
      Whose, how old and which day never reach the picture; the page's line says the same number. */
   function partyUp(X, data) {
     var f = X.f, Lt = X.C.lit, o = '', dd = data.days, n = Math.max(0, Math.min(6, data.soon == null ? (dd == null || dd > 7 ? 0 : 6) : data.soon));
@@ -62,6 +62,12 @@
     if (!n) return o;
     p('M1456,286v-30h1.6v30ZM1566,286v-30h1.6v30Z', Lt(P.lampPost), 'poles');
     o += X.el('path', { d: 'M1457,257q55,16 110,0', fill: 'none', stroke: Lt(P.lampPost), 'stroke-width': 0.8, 'data-part': 'line' });
+    if (dd != null && dd <= 7) { // five pennants between the six places, on the same line
+      for (var j = 1; j < 6; j++) {
+        var u = j / 6, px = 1457 + 110 * u, py = 257 + 32 * u * (1 - u);
+        p('M' + f(px - 3) + ',' + f(py) + 'h6l-3,7.5Z', Lt(FLOWERS[(j + 2) % FLOWERS.length], 0.4), 'pennant');
+      }
+    }
     for (var i = 0; i < n; i++) {
       var t = (i + 0.5) / 6, x = 1457 + 110 * t, y = 257 + 32 * t * (1 - t) + 4.4, col = FLOWERS[i % FLOWERS.length];
       var lit = dd === 0 || (i === 0 && dd != null && dd <= 7);
@@ -72,19 +78,24 @@
   }
   var DRAW = { lake: lakeUp, party: partyUp };
   var MAX_R = L.MAX_R;
-  /* the upright crop for a box [w, h] px: scale = h / 320 (the whole height), never less wide than UP[spot].w */
+  /* a box is upright from 1.6 high to 1 wide on; a lower box (a short card: the empty state) takes the wide form, sliced to its shape */
+  var UP_R = 1.6;
+  /* round 2: the party strip reaches higher, so the lampions do not hang at its top edge (product: party.minHeight 76, was 60) */
+  L.SPOTS.party.minH = 76;
+  /* the upright crop for a box [w, h] px: scale = h / 320 (the whole height), never less wide than UP[spot].w – a box
+     taller than that shows more sky above the landscape (the view's top is then above y = 0; the sky fills it) */
   function viewUp(spot, box) {
-    var S = UP[spot], k = Math.min(box[1] / 320, box[0] / S.w), vw = box[0] / k, vh = Math.min(320, box[1] / k);
+    var S = UP[spot], k = Math.min(box[1] / 320, box[0] / S.w), vw = box[0] / k, vh = box[1] / k;
     return [Math.round(S.x1 - vw), Math.round(320 - vh), Math.round(vw), Math.round(vh)];
   }
   function scene(spot, sky, data, opts) {
     opts = opts || {};
     var box = opts.box || [128, 400];
     // the round-2 party drawing also serves the wide form (same poles, `soon` lampions); the lake's wide form is the built one
-    if (box[1] <= MAX_R * box[0] && spot === 'lake') return L.scene(spot, sky, data, { box: box });
-    var view = box[1] <= MAX_R * box[0] ? L.viewFor(spot, box) : viewUp(spot, box);
+    if (box[1] < UP_R * box[0] && spot === 'lake') return L.scene(spot, sky, data, { box: box });
+    var wide = box[1] < UP_R * box[0], view = wide ? L.viewFor(spot, box) : viewUp(spot, box);
     var at = opts.body == null ? 0.5 : opts.body, bodyAt = [Math.round(view[0] + view[2] * at), view[1] + Math.round(Math.min(58, view[3] * 0.17))];
-    if (!DRAW[spot]) return L.scene(spot, sky, data, box[1] <= MAX_R * box[0] ? { box: box } : { view: view, bodyAt: bodyAt });
+    if (!DRAW[spot]) return L.scene(spot, sky, data, wide ? { box: box } : { view: view, bodyAt: bodyAt });
     var s = {}, k, H = window.Scene.hooks; for (k in sky) s[k] = sky[k];
     H.living = { front: function (X) { return '<g data-layer="module" data-spot="' + spot + '" data-form="upright">' + DRAW[spot](X, data || {}) + '</g>'; } };
     s.event = 'living';
