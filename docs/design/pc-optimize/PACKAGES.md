@@ -32,7 +32,7 @@ Pflicht: Reiter Laufwerke · Aufräumen · Optimieren · System · Verlauf; alte
 
 Nicht in diesem Paket: Profil, Spiele-Zeilen, Mausbeschleunigung, geführte Schritte, „Nur zum Ansehen“, jedes 3rd-Lesen.
 
-Abnahme: je Schreib-Maßnahme ein Test „ändern → Journal → zurück = Ausgangswert“ (bestehende bleiben grün); kein Befehl nimmt Pfad, Schlüssel oder URI (Rust-Test über die Argumenttypen der optimize.rs-Befehle); guard.rs unverändert laut git diff; npm run check, npm test, npm run e2e, cargo test -p pc-tune -p system-info grün; Bilder im PR-Text; Handtests PO-1-* in MANUAL-TESTS.
+Abnahme: je Schreib-Maßnahme ein Test „ändern → Journal → zurück = Ausgangswert“ (bestehende bleiben grün); kein Befehl nimmt Pfad, Schlüssel oder URI (Rust-Test über die Argumenttypen der optimize.rs-Befehle); Faltzustände in _meta nur boolesch (Test); guard.rs unverändert laut git diff; npm run check, npm test, npm run e2e, cargo test -p pc-tune -p system-info grün; Bilder im PR-Text; Handtests PO-1-* in MANUAL-TESTS.
 Skills: council (höchstens 2 Runden), file-pr, babysit-pr, leaving-pr-comments. Full stop.
 ```
 
