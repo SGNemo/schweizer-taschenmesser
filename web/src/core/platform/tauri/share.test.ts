@@ -31,4 +31,36 @@ describe('share service', () => {
     invoke.mockResolvedValueOnce({ title: '', text: '', open: '/settings/vault' });
     expect(await s.takePending()).toEqual({ title: '', text: '' });
   });
+
+  it('hands over a shared bank file once, its bytes and its release', async () => {
+    const s = createShare(true);
+    invoke.mockResolvedValueOnce({
+      file: { name: 'umsaetze.csv', size: 12, path: '/data/x/files/intake/a' },
+    });
+    expect(await s.takePendingFile?.()).toEqual({
+      name: 'umsaetze.csv',
+      size: 12,
+      path: '/data/x/files/intake/a',
+    });
+    expect(invoke).toHaveBeenLastCalledWith('plugin:share-intent|take_pending_file');
+    invoke.mockResolvedValueOnce({ waiting: true });
+    expect(await s.takePendingFile?.()).toBe('waiting');
+    invoke.mockResolvedValueOnce({});
+    expect(await s.takePendingFile?.()).toBeUndefined();
+    // Refused on the phone: no path.
+    invoke.mockResolvedValueOnce({ file: { name: 'auszug.pdf', size: 3 } });
+    expect(await s.takePendingFile?.()).toEqual({ name: 'auszug.pdf', size: 3 });
+    invoke.mockResolvedValueOnce({ data: btoa('Datum;Betrag') });
+    expect(new TextDecoder().decode(await s.readFile!('/data/x/files/intake/a'))).toBe(
+      'Datum;Betrag',
+    );
+    expect(invoke).toHaveBeenLastCalledWith('plugin:share-intent|read_file', {
+      path: '/data/x/files/intake/a',
+    });
+    invoke.mockResolvedValueOnce(null);
+    await s.releaseFile!('/data/x/files/intake/a');
+    expect(invoke).toHaveBeenLastCalledWith('plugin:share-intent|release_file', {
+      path: '/data/x/files/intake/a',
+    });
+  });
 });

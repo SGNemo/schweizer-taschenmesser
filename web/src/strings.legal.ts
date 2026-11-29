@@ -153,6 +153,18 @@ export const tLegal = defineBundle(
         to: 'Der Server, von dem du herunterlädst. Er sieht deine IP-Adresse.',
         when: 'Nur wenn du das Modul „Downloads“ einschaltest und auf „Herunterladen“ klickst oder einen pausierten Download fortsetzt. Nichts startet von selbst, auch nicht nach einem Neustart.',
       },
+      'bank-share': {
+        title: 'Bank-Datei teilen (nur lokal)',
+        what: 'Nichts verlässt das Gerät. Teilst du eine Bank-Datei (CSV, CAMT-XML, OFX, QIF) aus einer anderen App mit Nemo, prüft Nemo zuerst Endung und Größe (höchstens 5 MB) und liest sie erst dann. Auf Android liegt bis zu deiner Antwort eine Kopie im privaten App-Ordner, danach wird sie gelöscht; in der installierten Web-App hält sie der Service Worker kurz im Arbeitsspeicher. Gebucht wird erst mit „Übernehmen“.',
+        to: 'Niemand. Die Datei bleibt auf dem Gerät.',
+        when: 'Nur wenn du selbst „Teilen → Nemo“ oder „Öffnen mit → Nemo“ wählst.',
+      },
+      'bank-folder': {
+        title: 'Ordner für Bank-Exporte (nur lokal, PC)',
+        what: 'Nichts verlässt das Gerät. Nemo schaut in den einen Ordner, den du gewählt hast, liest neue Bank-Dateien darin (nur lesen, höchstens 5 MB) und zeigt sie als Import-Zeile; gebucht wird erst mit „Übernehmen“. Nemo verschiebt oder löscht dort nie eine Datei. Welche Dateien es schon gesehen hat (Name, Größe, Änderungszeit), bleibt auf dem Gerät und wird nie abgeglichen.',
+        to: 'Niemand. Die Dateien bleiben in ihrem Ordner.',
+        when: 'Nur wenn du in den Finanzen-Einstellungen einen Ordner wählst (aus) und nur, solange die App läuft: beim Start, wenn das Fenster in den Vordergrund kommt, und jede Minute. Dateien, die beim Wählen schon im Ordner liegen, liest Nemo nicht von selbst ein.',
+      },
       torrent: {
         title: 'BitTorrent (optional)',
         what: 'Beim Herunterladen und Teilen: deine IP-Adresse und die Kennung (Info-Hash) des Torrents gegenüber anderen Teilnehmern und den Trackern aus dem Magnet-Link oder der Torrent-Datei; mit eingeschaltetem DHT außerdem Anfragen nach Teilnehmern im DHT-Netz. Was du lädst, bietest du anderen zugleich an. Die Liste deiner Torrents bleibt auf dem Gerät und geht nie an die KI.',
@@ -432,6 +444,18 @@ export const tLegal = defineBundle(
           what: 'The address of every download you add, and the usual connection data. The file is only saved in the chosen folder; Nemo never opens or starts it. The list of downloads stays on the device and never goes to the AI.',
           to: 'The server you download from. It sees your IP address.',
           when: 'Only when you switch on the “Downloads” module and click “Download” or resume a paused download. Nothing starts by itself, not even after a restart.',
+        },
+        'bank-share': {
+          title: 'Sharing a bank file (local only)',
+          what: 'Nothing leaves the device. When you share a bank file (CSV, CAMT XML, OFX, QIF) from another app with Nemo, Nemo first checks its extension and size (at most 5 MB) and only then reads it. On Android a copy waits in the app’s private folder until you answer, then it is deleted; in the installed web app the service worker holds it briefly in memory. Nothing is booked before “Add them”.',
+          to: 'No one. The file stays on the device.',
+          when: 'Only when you choose “Share → Nemo” or “Open with → Nemo” yourself.',
+        },
+        'bank-folder': {
+          title: 'Folder for bank exports (local only, PC)',
+          what: 'Nothing leaves the device. Nemo looks into the one folder you chose, reads new bank files in it (read only, at most 5 MB) and shows them as an import line; nothing is booked before “Add them”. Nemo never moves or deletes a file there. Which files it has already seen (name, size, modified time) stays on the device and is never synced.',
+          to: 'No one. The files stay in their folder.',
+          when: 'Only when you choose a folder in the finance settings (off) and only while the app is running: at start, when the window comes to the front, and every minute. Files already in the folder when you choose it are not imported on their own.',
         },
         torrent: {
           title: 'BitTorrent (optional)',

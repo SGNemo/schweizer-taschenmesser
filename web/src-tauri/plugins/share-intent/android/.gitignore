@@ -1,2 +1,5 @@
 /build
 /.tauri
+/rules-test/build
+/rules-test/.gradle
+/rules-test/.kotlin

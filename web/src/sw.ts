@@ -14,6 +14,7 @@ import {
 } from '@/core/notifications/pushPayload';
 import { decryptValue, isEncrypted } from '@/core/sync/crypto';
 import { cacheFirst, isLazyAsset } from '@/pwa/lazyCache';
+import { SHARE_FILE_PATH, SHARE_PATH, createShareTarget } from '@/pwa/shareTarget';
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -21,6 +22,18 @@ declare const self: ServiceWorkerGlobalScope;
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
 registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html')));
+// "Teilen → Nemo" in the installed app (web manifest `share_target`, POST): text goes on to `/share`, a bank file is
+// checked and held in memory for one `GET /share-file/<token>` by the finance page (src/pwa/shareTarget.ts).
+const shareTarget = createShareTarget();
+registerRoute(
+  ({ url }) => url.origin === self.location.origin && url.pathname === SHARE_PATH,
+  ({ request }) => shareTarget.post(request),
+  'POST',
+);
+registerRoute(
+  ({ url }) => url.origin === self.location.origin && url.pathname.startsWith(SHARE_FILE_PATH),
+  async ({ url }) => shareTarget.take(url.pathname.slice(SHARE_FILE_PATH.length)),
+);
 // Build files outside the precache (tools, chat, password dictionaries) load on first use and are kept
 // here afterwards, so they work offline too (src/pwa/lazyCache.ts).
 registerRoute(

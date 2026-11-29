@@ -28,4 +28,6 @@ kotlin {
 
 dependencies {
     implementation(project(":tauri-android"))
+    // IntakeRulesTest (also run on a plain JVM by rules-test/, which CI uses).
+    testImplementation("junit:junit:4.13.2")
 }

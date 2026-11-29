@@ -543,10 +543,21 @@ export interface ModuleSettings {
   /**
    * One quiet row a module adds right after one of its fields (`after`, a field key) on its settings page: a button with
    * its own confirm and undo (the planner's „Gemessene Zeiten löschen“ beside its switch, package 8). Never a setting of
-   * its own – those are `fields`.
+   * its own – those are `fields`. Several rows, each after its own field: a list (finance: the link rows after "Geht
+   * das?" and the bank folder after the forecast range, package 4b).
    */
-  extra?: { after: string; component: LazyComponent };
+  extra?: SettingsExtra | readonly SettingsExtra[];
 }
+
+/** One module-owned row on its settings page, right after the field `after`. */
+export interface SettingsExtra {
+  after: string;
+  component: LazyComponent;
+}
+
+/** `ModuleSettings.extra` as a list. */
+export const settingsExtras = (s: Pick<ModuleSettings, 'extra'>): readonly SettingsExtra[] =>
+  s.extra === undefined ? [] : 'after' in s.extra ? [s.extra] : s.extra;
 
 /* ---- Contributions (registry-mediated, so modules never import each other) ---- */
 export interface QuickAddAction {
