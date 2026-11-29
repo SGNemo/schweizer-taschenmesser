@@ -13,6 +13,7 @@ import { useMoneyRows } from '@/core/modules/contributions';
 import { whenServicesSettled } from '@/core/modules/servicesReady';
 import type { MoneyRow } from '@/core/modules/types';
 import { formatMoney, formatMoneyInput, parseMoney } from '@/core/money';
+import { undoEntry } from '@/core/undo';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { Button, Dialog, TextField } from '@/ui';
@@ -282,14 +283,21 @@ function CheckBody({
         category
           ? plain(t.finance.capture.done(slot(0), category.name), [money(amount)], hide)
           : plain(t.finance.capture.doneBare(slot(0)), [money(amount)], hide),
-        undefined,
+        created.undoId !== undefined
+          ? {
+              label: t.ui.undo,
+              run: () =>
+                void undoEntry(created.undoId!).then((ok) => !ok && toast(t.ui.undoFailed)),
+            }
+          : undefined,
         'check',
       );
     onClose();
   }
 
   async function think() {
-    if (amount === undefined) return;
+    if (amount === undefined || busy) return;
+    setBusy(true);
     // Bookmarks stores the item, sets its Bedenkzeit and shows the toast itself (it created the item).
     await whenServicesSettled();
     await bus.emit('bookmark.requested', {
@@ -433,7 +441,7 @@ function CheckBody({
           <Button
             className={styles.full}
             variant={weights.think}
-            disabled={amount === undefined}
+            disabled={amount === undefined || busy}
             onClick={() => void think()}
             data-testid="check-think"
           >

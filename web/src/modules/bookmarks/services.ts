@@ -43,7 +43,18 @@ export async function addRequested(req: {
   if (!req.url) {
     const title = req.title.trim();
     if (!title) return;
-    if (findDuplicate(existing, { title })) return;
+    const same = findDuplicate(existing, { title });
+    if (same) {
+      // Already on the list: say where, change nothing.
+      if (same.thinkUntil && !same.done)
+        useUiStore
+          .getState()
+          .toast(t.bookmarks.think.toast(thinkDay(same.thinkUntil)), undefined, 'check', {
+            label: t.bookmarks.think.view,
+            run: () => openRoute('/bookmarks'),
+          });
+      return;
+    }
     const price =
       Number.isInteger(req.priceCents) && (req.priceCents ?? 0) >= 1 ? req.priceCents : undefined;
     const thinkUntil = req.thinkUntil ?? thinkUntilFrom(today(), await getThinkLength());

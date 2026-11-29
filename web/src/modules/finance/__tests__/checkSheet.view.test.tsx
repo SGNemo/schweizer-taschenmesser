@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/core/db/db';
 import { setHideValues } from '@/core/focus/hideValues';
 import { setNow } from '@/core/time/now';
+import { useUiStore } from '@/stores/ui';
 import { CheckSheet } from '../components/CheckSheet';
 import { accountRepo, transactionRepo } from '../repo';
 
@@ -113,5 +114,22 @@ describe('"Geht das?"', () => {
     expect(body.textContent).not.toMatch(/\d\s?€/);
     expect(body.textContent).toContain('Betrag ausgeblendet');
     expect(primaries()).toHaveLength(0);
+  });
+
+  it('from a link ("toast"): "Ausgeben und buchen" books, and the toast takes it back', async () => {
+    await setHideValues(false);
+    useUiStore.setState({ toasts: [] });
+    render(
+      <MemoryRouter>
+        <CheckSheet open onClose={() => {}} initialCents={1290} confirmIn="toast" />
+      </MemoryRouter>,
+    );
+    await screen.findByTestId('check-sentence');
+    fireEvent.click(screen.getByTestId('check-spend'));
+    await waitFor(async () => expect(await transactionRepo.active().count()).toBe(2));
+    const toast = useUiStore.getState().toasts.at(-1)!;
+    expect(toast.message.replace(/\s/g, ' ')).toBe('12,90 € erfasst');
+    toast.action!.run();
+    await waitFor(async () => expect(await transactionRepo.active().count()).toBe(1));
   });
 });

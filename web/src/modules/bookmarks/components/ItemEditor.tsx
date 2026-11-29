@@ -97,6 +97,7 @@ function Fields({
   const [length, setLength] = useState<ThinkLength | 'keep' | undefined>(
     existing?.thinkUntil ? 'keep' : existing ? 'none' : undefined,
   );
+  const [lengthChosen, setLengthChosen] = useState(false);
   useEffect(() => {
     if (length === undefined) void getThinkLength().then(setLength);
   }, [length]);
@@ -125,8 +126,8 @@ function Fields({
             priceCents: priceCents && priceCents > 0 ? priceCents : undefined,
             thinkUntil: chosen === 'keep' ? existing?.thinkUntil : thinkUntilFrom(today(), chosen),
           };
-    // The length chosen here is the one "Geht das?" uses next time (device-local).
-    if (kind === 'buy' && chosen !== 'keep') await setThinkLength(chosen);
+    // The length chosen here is the one "Geht das?" uses next time (device-local) – only when it was chosen.
+    if (kind === 'buy' && lengthChosen && chosen !== 'keep') await setThinkLength(chosen);
     const data = {
       title: title.trim() || (address ? new URL(address).host : ''),
       url: address,
@@ -228,7 +229,10 @@ function Fields({
             <SelectField
               label={t.bookmarks.think.time}
               value={length ?? 'week'}
-              onChange={(e) => setLength(e.target.value as ThinkLength | 'keep')}
+              onChange={(e) => {
+                setLength(e.target.value as ThinkLength | 'keep');
+                setLengthChosen(true);
+              }}
               data-testid="bookmark-think"
             >
               {existing?.thinkUntil ? (
