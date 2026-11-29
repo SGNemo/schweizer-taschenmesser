@@ -303,6 +303,15 @@ describe('salary and invoices', () => {
     });
   });
 
+  it('an imported salary deleted by hand: undo still makes the series wait again', async () => {
+    const head = await salary();
+    const f = await drop(csv('30.11.2026;2398,50;ARBEITGEBER BEISPIEL GMBH;LOHN 11/26'));
+    await takeLine(f.id);
+    await transactionRepo.remove(`rep-${head.id}-2026-12-01`);
+    await undoLine(f.id);
+    expect((await transactionRepo.get(head.id))!.repeat).toBe('monthly');
+  });
+
   it('an imported salary edited after the import stays on undo', async () => {
     const head = await salary();
     const f = await drop(csv('30.11.2026;2398,50;ARBEITGEBER BEISPIEL GMBH;LOHN 11/26'));

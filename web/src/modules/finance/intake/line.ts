@@ -237,6 +237,9 @@ export const dismissLine = (id: string): void => store().remove(id);
 /** A new file closes finished lines: "Rückgängig" stays until the next import. */
 function closeFinished(): void {
   for (const f of store().files)
-    if (f.state.kind === 'done' || f.state.kind === 'undone' || f.state.kind === 'refused')
+    if (
+      !f.working &&
+      (f.state.kind === 'done' || f.state.kind === 'undone' || f.state.kind === 'refused')
+    )
       store().remove(f.id);
 }

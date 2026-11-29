@@ -63,6 +63,19 @@ describe('<ImportLines>', () => {
     await setHideValues(false);
   });
 
+  it('three accounts: a radio list with the first chosen, "Weiter" ready at once', async () => {
+    await accountRepo.create({ name: 'Tagesgeld', openingBalanceMinor: 0, order: 2 });
+    render(<ImportLines />);
+    await act(() => addBankFile(new File([CSV], 'umsaetze.csv'), { refuseAsLine: true }));
+    const group = await screen.findByRole('radiogroup', { name: 'Auf welches Konto?' });
+    expect(
+      (group.querySelector('input:checked') as HTMLInputElement | null)?.parentElement?.textContent,
+    ).toBe('Girokonto');
+    expect((screen.getByRole('button', { name: 'Weiter' }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
+  });
+
   it('a refused drop is a line with its two sentences and "Schließen"', async () => {
     render(<ImportLines />);
     await act(() => addBankFile(new File(['x'], 'auszug.pdf'), { refuseAsLine: true }));

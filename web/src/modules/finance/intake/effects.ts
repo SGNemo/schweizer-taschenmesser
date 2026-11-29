@@ -109,12 +109,11 @@ export async function afterBankUndo(batch: ImportBatch, database?: Database): Pr
   const settledBack: string[] = [];
   for (const s of effects?.settles ?? []) {
     const now = await transactionRepo.get(s.id);
-    // Edited since the import (amount, date or reference changed): kept, like every edited record.
+    // Edited since the import (amount, date or reference changed): kept, like every edited record. Deleted by hand:
+    // the series still goes back to waiting.
     if (
-      !now ||
-      now.amountMinor !== s.amountMinor ||
-      now.date !== s.date ||
-      now.bankRef !== s.bankRef
+      now &&
+      (now.amountMinor !== s.amountMinor || now.date !== s.date || now.bankRef !== s.bankRef)
     )
       continue;
     await unsettleIncome(s.root, s.due, database ? { database } : {});

@@ -123,11 +123,13 @@ function ImportLine({
   // In flight also when this component was remounted meanwhile (the guard lives in line.ts).
   const busy = running || Boolean(file.working);
   // Three or more accounts: the first is chosen, as in the mockup ("Weiter" is never a dead button).
-  const [pick, setPick] = useState(s.kind === 'account' ? (s.choices[0]?.id ?? '') : '');
+  const [pick, setPick] = useState('');
+  const chosen = pick || (s.kind === 'account' ? (s.choices[0]?.id ?? '') : '');
   const [failed, setFailed] = useState(false);
   // The focus moves only on a step the user just took here (a change of state while mounted) – never when the
   // tab is shown again.
-  const shown = useRef(s.kind);
+  // A line the user just started takes the focus on its first state, even one reached at once (a refused drop).
+  const shown = useRef<string | null>(focusTitle ? null : s.kind);
   useEffect(() => {
     const before = shown.current;
     shown.current = s.kind;
@@ -141,7 +143,11 @@ function ImportLine({
   /** The line goes: the focus moves to "Datei einlesen" (never to <body>). */
   const dismiss = () => {
     dismissLine(file.id);
-    document.querySelector<HTMLButtonElement>('[data-import-pick] button')?.focus();
+    // After a dialog has closed (its focus return runs first), so the button is no longer inert.
+    setTimeout(
+      () => document.querySelector<HTMLButtonElement>('[data-import-pick] button')?.focus(),
+      0,
+    );
   };
 
   const run = async (job: () => Promise<void>) => {
@@ -153,7 +159,11 @@ function ImportLine({
       // Nothing half written stays (line.ts); the line says so calmly and its buttons stay.
       console.error('[finance] import step failed', e instanceof Error ? e.name : 'error');
       setFailed(true);
-      useImportLines.setState({ say: t.finance.import.failed });
+      // Said again on a second failure in a row (a region speaks only when its text changes).
+      useImportLines.setState({ say: '' });
+      setTimeout(() => useImportLines.setState({ say: t.finance.import.failed }), 50);
+      // The pressed button was disabled while it ran: the focus goes to the line's title, never to <body>.
+      titleRef.current?.focus();
     } finally {
       setRunning(false);
     }
@@ -170,6 +180,7 @@ function ImportLine({
           </span>
           <p className={styles.doneText}>
             <span>{s.kind === 'done' ? i.done(s.written) : i.undone}</span>
+            {failed ? <span>{i.failed}</span> : null}
             {s.kind === 'done' ? (
               <>
                 <span aria-hidden="true" className={styles.muted}>
@@ -273,7 +284,7 @@ function ImportLine({
                 <input
                   type="radio"
                   name={qId}
-                  checked={pick === a.id}
+                  checked={chosen === a.id}
                   onChange={() => setPick(a.id)}
                 />
                 {a.name}
@@ -283,8 +294,8 @@ function ImportLine({
           <div>
             <Button
               size="sm"
-              disabled={!pick || busy}
-              onClick={() => void run(() => advance(file.id, pick))}
+              disabled={!chosen || busy}
+              onClick={() => void run(() => advance(file.id, chosen))}
             >
               {i.next}
             </Button>
@@ -324,7 +335,7 @@ function ImportLine({
         >
           {i.take}
         </Button>
-        <Button variant="ghost" size="sm" onClick={() => setViewing(true)}>
+        <Button variant="ghost" size="sm" disabled={busy} onClick={() => setViewing(true)}>
           {i.view}
         </Button>
       </>

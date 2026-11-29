@@ -28,8 +28,6 @@ describe('file drop guard', () => {
     const input = document.createElement('input');
     input.type = 'file';
     document.body.append(input);
-    const e = dragEvent('drop', ['Files']);
-    Object.defineProperty(e, 'bubbles', { value: true });
     const bubbling = new Event('drop', { cancelable: true, bubbles: true });
     Object.defineProperty(bubbling, 'dataTransfer', { value: { types: ['Files'] } });
     input.dispatchEvent(bubbling);

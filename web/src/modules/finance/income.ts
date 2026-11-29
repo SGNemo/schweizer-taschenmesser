@@ -123,16 +123,19 @@ export async function settleIncome(
 
 /**
  * Takes a settle back ("Rückgängig", and 4a's import undo): the occurrence goes (soft), the previous booking of the
- * series carries `repeat` again, and the stored period rest of this income is dropped.
+ * series carries `repeat` again, and the stored period rest of this income is dropped. Already deleted by hand: only
+ * the series is handed back (when nothing else of it repeats).
  */
 export async function unsettleIncome(root: string, due: string, deps: Deps = {}): Promise<void> {
   const repo = deps.repo ?? transactionRepo;
   const id = occurrenceId(root, due);
-  const record = await repo.get(id);
+  // Also a tombstone (the user deleted the settled booking by hand): the series must still wait again.
+  const record = await repo.table.get(id);
   if (!record) return;
   const repeat = record.repeat;
-  await repo.remove(id);
+  if (record.deletedAt === null) await repo.remove(id);
   const rest = await repo.active().toArray();
+  if (rest.some((x) => (x.repeatOf ?? x.id) === root && x.repeat)) return;
   const previous = rest
     .filter((x) => (x.repeatOf ?? x.id) === root)
     .sort((a, b) => occurrenceDue(b).localeCompare(occurrenceDue(a)))[0];
