@@ -13,7 +13,7 @@ import { setHideValues } from '@/core/focus/hideValues';
 import { setNow } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
 import { CheckSheet } from '../components/CheckSheet';
-import { accountRepo, transactionRepo } from '../repo';
+import { accountRepo, categoryRepo, transactionRepo } from '../repo';
 
 const sheet = (cents?: number, title?: string) =>
   render(
@@ -131,5 +131,31 @@ describe('"Geht das?"', () => {
     expect(toast.message.replace(/\s/g, ' ')).toBe('12,90 € erfasst');
     toast.action!.run();
     await waitFor(async () => expect(await transactionRepo.active().count()).toBe(1));
+  });
+
+  it('the guessed category is a menu button ("Lebensmittel, ändern") with arrow keys and Esc', async () => {
+    await setHideValues(false);
+    await categoryRepo.create({ name: 'Lebensmittel', kind: 'expense' }, { id: 'food' });
+    await categoryRepo.create({ name: 'Freizeit', kind: 'expense' }, { id: 'fun' });
+    await transactionRepo.create({
+      accountId: 'giro',
+      kind: 'expense',
+      amountMinor: 450,
+      date: '2026-11-10',
+      payee: 'Bäckerei Beispiel',
+      categoryId: 'food',
+    });
+    sheet(1290, 'Bäckerei Beispiel');
+    const chip = await screen.findByRole('button', { name: 'Lebensmittel, ändern' });
+    expect(chip.getAttribute('aria-haspopup')).toBe('menu');
+    expect(chip.getAttribute('aria-pressed')).toBeNull();
+    fireEvent.click(chip);
+    const menu = await screen.findByRole('menu', { name: 'Kategorie' });
+    const checked = screen.getByRole('menuitemradio', { name: 'Lebensmittel' });
+    await waitFor(() => expect(document.activeElement).toBe(checked));
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    fireEvent.click(document.activeElement as HTMLElement);
+    await screen.findByRole('button', { name: 'Freizeit, ändern' });
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 });
