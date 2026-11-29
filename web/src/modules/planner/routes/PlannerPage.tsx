@@ -287,7 +287,7 @@ export default function PlannerPage() {
   const [addError, setAddError] = useState(false);
   // The overview's day below the band: `&at=` (a tile, a swipe, „Zur Woche“ of a room).
   const pickedDay = overview?.at;
-  const lookFor = useRef(params.get('item') ?? undefined);
+  const lookFor = useRef(params.get('run') ? undefined : (params.get('item') ?? undefined));
   // The round in the room (package 1b): the round of `core/focus`, whether its view is open at its row, „Los“ shown at a
   // row, the replace-or-keep choice at a row, and a `run` that waits for its row to be drawn. Page state only.
   const session = useFocusSession();
@@ -310,15 +310,33 @@ export default function PlannerPage() {
   /** The minutes the asked start takes when it replaces the running round („Anfangen · 5 Min“: 5). */
   const [askMinutes, setAskMinutes] = useState<number | undefined>();
 
-  const pendingRun = useRef<{ unitId: string; step: boolean; fresh: boolean } | undefined>(
-    undefined,
-  );
+  const pendingRun = useRef<
+    { unitId: string; step: boolean; fresh: boolean; reopen?: boolean } | undefined
+  >(undefined);
   /** „Los“ asked explicitly (the row's „Los“, `STEPS_FRESH`): the step round starts fresh, a reload keeps it. */
   const [stepFresh, setStepFresh] = useState(false);
+  // „Los“ open in the room: the address carries `steps=<unit>` while it is shown, so a reload keeps it at its place.
   const openSteps = (unitId: string, fresh: boolean) => {
     setStepFresh(fresh);
     setStepUnit(unitId);
+    setParams(
+      (cur) => {
+        const q = new URLSearchParams(cur);
+        q.set('steps', unitId);
+        return q;
+      },
+      { replace: true },
+    );
   };
+  const dropSteps = () =>
+    setParams(
+      (cur) => {
+        const q = new URLSearchParams(cur);
+        q.delete('steps');
+        return q;
+      },
+      { replace: true },
+    );
   const lookSince = useRef<number | undefined>(undefined);
   const holdFocus = useRef<{ key: string; until: number } | undefined>(undefined);
   // `?item=` of a row in the folded „Danach“ of the shown day (the phone folds it): open for this visit, his own
@@ -609,7 +627,8 @@ export default function PlannerPage() {
     if (mode.kind === 'redirect') return;
     const next = new URLSearchParams(params);
     const item = params.get('item');
-    if (item) {
+    // With `run` the stage at the row is what shows (and takes the focus): no reveal of the row.
+    if (item && !params.get('run')) {
       lookFor.current = item;
       lookSince.current = undefined;
     }
@@ -622,6 +641,10 @@ export default function PlannerPage() {
         fresh: (location.state as { stepsFresh?: boolean } | null)?.stepsFresh === true,
       };
     }
+    // `steps` (a reload while „Los“ was open): the stage again, where it was – never fresh, never a round.
+    const steps = params.get('steps');
+    if (steps && !params.get('run') && steps !== stepUnit)
+      pendingRun.current = { unitId: steps, step: true, fresh: false, reopen: true };
     next.delete('run');
     next.delete('part');
     next.delete('step');
@@ -2457,6 +2480,8 @@ export default function PlannerPage() {
     pendingRun.current = undefined;
     const { key } = splitUnit(want.unitId);
     const row = rowOf(want.unitId) ?? dayRows.find((r) => r.itemKey === key && !r.fixed);
+    const reopenable = !!row?.entry && hasOpenSteps(row.entry) && shownDay.isToday;
+    if (want.reopen && !reopenable) return dropSteps();
     if (!row?.entry) return;
     if (want.step && hasOpenSteps(row.entry)) {
       if (shownDay.isToday) openSteps(row.unitId, want.fresh);
@@ -2485,6 +2510,7 @@ export default function PlannerPage() {
     setRoundOpen(false);
     setStepUnit(undefined);
     setAskUnit(undefined);
+    if (stepUnit) dropSteps();
   };
   useEffect(() => {
     const want = refocus.current;

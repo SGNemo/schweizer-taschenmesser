@@ -117,7 +117,12 @@ export function Capture({
             data-autofocus={focusOnOpen || undefined}
           />
         </div>
-        <Button type="submit" variant="primary" disabled={!value.trim() || reading}>
+        {/* Filled only with text to enter: at rest the room's start is the one filled button (planner-day-look LOOK §1.1). */}
+        <Button
+          type="submit"
+          variant={value.trim() ? 'primary' : 'secondary'}
+          disabled={!value.trim() || reading}
+        >
           {t.planner.add.submit}
         </Button>
       </form>

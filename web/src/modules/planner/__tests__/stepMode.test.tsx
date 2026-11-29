@@ -240,6 +240,25 @@ describe('„Los“ – step mode', () => {
     ).toBeInTheDocument();
   });
 
+  it('a reload while „Los“ is open keeps the stage at its place (`steps` in the address)', async () => {
+    const id = await place('Haushalt', 0, { checklist: CHECK });
+    const first = page(id);
+    await screen.findByRole('heading', { level: 3, name: 'Wäsche anstellen' });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Fertig · weiter' }), { key: 's' });
+    await screen.findByRole('heading', { level: 3, name: 'Bad wischen' });
+    first.unmount();
+    render(
+      <MemoryRouter
+        initialEntries={[`/planner?day=${DAY}&steps=${encodeURIComponent(`todos:${id}#0`)}`]}
+      >
+        <PlannerPage />
+      </MemoryRouter>,
+    );
+    expect(
+      await screen.findByRole('heading', { level: 3, name: 'Bad wischen' }),
+    ).toBeInTheDocument();
+  });
+
   it("a step's undo takes back only that step (one ticked elsewhere since stays)", async () => {
     const id = await place('Haushalt', 0, { checklist: CHECK });
     page(id);
