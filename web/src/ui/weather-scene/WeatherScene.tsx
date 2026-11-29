@@ -1,9 +1,10 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motionReduced } from '@/core/shell/topbarCollapse';
 import type { SceneState } from '@/core/weather/scene';
 import { sceneSvg } from './draw';
 import { useSceneFit } from './useSceneFit';
-import { useSceneMotion } from './useSceneMotion';
+import { SceneSvg } from '../scene/SceneSvg';
+import { useSceneMotion } from '../scene/useSceneMotion';
 import styles from './WeatherScene.module.css';
 
 export interface WeatherSceneProps {
@@ -68,14 +69,11 @@ export function WeatherScene({
       data-testid="sky"
       aria-hidden="true"
     >
-      <svg
+      <SceneSvg
         // A new round (back after a long absence) is a new element: its animations start again.
         key={round}
         className={styles.svg}
-        viewBox={drawn.viewBox}
-        preserveAspectRatio="xMaxYMax slice"
-        aria-hidden="true"
-        focusable="false"
+        drawn={drawn}
         data-testid="weather-scene"
         data-phase={state.phase}
         data-cond={state.cond}
@@ -84,23 +82,14 @@ export function WeatherScene({
         data-mode={state.mode || undefined}
         data-motion={motion}
         data-paused={paused && motion === 'run' ? 'true' : undefined}
-        style={drawn.vars as CSSProperties}
-        // Generated from numbers and tokens only (draw.ts), never from data a person typed.
-        dangerouslySetInnerHTML={{ __html: drawn.inner }}
       />
       {ghost ? (
-        <svg
+        <SceneSvg
           key={`fade${ghost.n}`}
           className={`${styles.svg} ${styles.fadeOut}`}
-          viewBox={ghost.drawn.viewBox}
-          preserveAspectRatio="xMaxYMax slice"
-          aria-hidden="true"
-          focusable="false"
+          drawn={ghost.drawn}
           data-testid="weather-scene-fade"
-          style={ghost.drawn.vars as CSSProperties}
           onAnimationEnd={() => setGhost(null)}
-          // The previous picture, drawn by draw.ts from numbers and tokens only.
-          dangerouslySetInnerHTML={{ __html: ghost.drawn.inner }}
         />
       ) : null}
     </div>

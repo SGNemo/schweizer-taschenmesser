@@ -11,7 +11,8 @@ Not in force. The last package moves this text into [MODULE-IDENTITY](../MODULE-
 **Never (rule 3 of the round):**
 - nothing wilts, shrinks, empties, fades or falls because something was not done or time passed;
 - no streaks, no counters of days missed, no outline of something "still to fill";
-- an open thing is a quiet form of its own (a bud, a plain post), never a gap;
+- an open thing is a quiet form of its own (a bud) or is not drawn at all, never a gap;
+- no picture has a goal that depends on how much was planned: there is no state "everything done" that a full day cannot reach;
 - growth follows totals and only rises;
 - no red in any picture; overdue stays text;
 - the empty state is a picture as pleasant as the full one.

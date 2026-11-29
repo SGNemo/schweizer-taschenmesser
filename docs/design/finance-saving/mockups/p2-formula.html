@@ -1,0 +1,7 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>So entsteht die Zahl</title><link rel="stylesheet" href="mock.css"><script src="icons.js"></script><script src="cards.js"></script></head>
+<body><div class="gal" id="gal"></div>
+<script>
+/* "So entsteht die Zahl": one tap from the card; the first two groups open. */
+document.getElementById('gal').innerHTML = '<div class="shot" data-shot="sheet">' + M.formula() + '</div>';
+</script></body></html>

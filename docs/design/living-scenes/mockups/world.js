@@ -12,7 +12,7 @@
    Nothing here moves. Randomness: none – the same data is the same picture. */
 (function () {
   var P = {
-    soil: '#5b4334', soilLit: '#75573f', stone: '#a9a39a', stem: '#3f7a45', leaf: '#5fa052', leafLit: '#86bf62', bud: '#6f9a55',
+    stoneLit: '#c9c3b8', soil: '#5b4334', soilLit: '#75573f', stone: '#a9a39a', stem: '#3f7a45', leaf: '#5fa052', leafLit: '#86bf62', bud: '#6f9a55',
     core: '#f6d569', hull: '#6b4a38', path: '#d9c9a3', walker: '#3d4a63', flame: '#f29a4a', tent: '#c96f4a', tentLit: '#e08f62', lamp: '#ffd98a', lampPost: '#3a2e28', can: '#7d98ad', canLit: '#a5bccb', wing: '#f4efe2', sign: '#c9b08a',
   };
   /* bloom colours by the goal's place in the list (1st, 2nd, …): a plant keeps its colour as long as the order stays */
@@ -128,40 +128,58 @@
     return o;
   }
 
-  /* way: data = { stations: [{ at: 0..1, done }], now: 0..1 | null, allDone } – the day as a way. `at` is the thing's start between the day's
-     begin and end; a done thing has its flag up, a coming one is a plain post; the walker stands at `now` (null outside the day:
-     no walker; at night the walker's lantern shows). At the way's end lies a fireplace; it burns when all of today is done. Posts never fall, nothing turns red, a passed post without a flag is just a post. */
+  /* way: data = { cairns: [{ at: 0..1, size: 1..4 }], now: 0..1 | null, evening, closed } – the day as a way WITHOUT a goal (the maintainer, 2026-11-29:
+     posts for every planned thing and a fire only for "all done" showed a target he often misses).
+     The walker goes along the way with the time of day (`now` = where the day stands between its begin and end; null: no walker).
+     Every thing done today leaves a cairn beside the way where he stood when it was done (`cairns: [{ at, size }]`, at most twelve;
+     the maintainer, 2026-11-29: stones at the wayside, taller for longer tasks - size 1..4 by the thing's minutes).
+     Nothing stands for what is open: no post, no gap, no end mark. In the evening (`evening`: the day's window is over, or it is
+     golden hour or later) and when the day was closed (`closed`) he sits by the fire, and the fire burns – always, with nothing
+     done too; it is a little larger the more cairns stand, with no step that is named or needed.
+     Old callers that pass `stations` are read as flags for the done ones (kept so earlier mock pages still draw). */
   function way(X, data) {
-    var S = SPOTS.way, f = X.f, L = X.C.lit, o = '', P0 = S.line, dark = X.s.dark;
+    var S = SPOTS.way, f = X.f, L = X.C.lit, o = '', P0 = S.line, dark = X.s.dark, K = S.k;
     function p(d, fill, part, extra) { var a = { d: d, fill: fill, 'data-part': part }; for (var k in extra || {}) a[k] = extra[k]; o += X.el('path', a); }
     function at(t) { var u = Math.max(0, Math.min(1, t)) * (P0.length - 1), i = Math.min(P0.length - 2, Math.floor(u)), r = u - i; return [P0[i][0] + (P0[i + 1][0] - P0[i][0]) * r, P0[i][1] + (P0[i + 1][1] - P0[i][1]) * r]; }
-    var up = P0.map(function (q) { return [q[0], q[1] - 2.2]; }), down = P0.slice().reverse().map(function (q) { return [q[0], q[1] + 2.2]; });
-    p(X.pts(up.concat(down), true), X.mix(X.C.meadow, L(P.path), 0.6), 'way');
-    // the fireplace at the way's end: always there; it burns when everything planned for today is done
-    var e = P0[P0.length - 1], fx = e[0] - 9, fy = e[1] - 3, lit2 = dark || X.s.phase === 'golden';
-    if (data.allDone && lit2) o += X.el('circle', { cx: f(fx), cy: f(fy - 5), r: 22, fill: X.radial(P.lamp, 0.55, 0), 'data-part': 'fire-glow' });
-    p(X.circ(fx - 6, fy + 1, 2.2) + X.circ(fx + 6, fy + 1, 2.2) + X.circ(fx - 2.4, fy + 2.4, 2.2) + X.circ(fx + 2.6, fy + 2.4, 2.2), L(P.stone), 'fire-stones');
-    p('M' + f(fx - 6) + ',' + f(fy - 0.6) + 'l11,-3.4l0.8,2l-11,3.4ZM' + f(fx + 6) + ',' + f(fy - 0.6) + 'l-11,-3.4l-0.8,2l11,3.4Z', L(P.hull), 'fire-logs');
-    if (data.allDone) {
-      p('M' + f(fx) + ',' + f(fy - 14) + 'q5.4,5.6 3.2,11.4q-1.4,3 -3.2,3q-2.6,0 -3.6,-3q-1.6,-5 3.6,-11.4Z', P.flame, 'flame');
-      p('M' + f(fx) + ',' + f(fy - 8) + 'q2.4,3 1.2,5.6q-0.6,1.4 -1.2,1.4q-1.2,0 -1.6,-1.6q-0.6,-2.6 1.6,-5.4Z', P.lamp, 'flame-core');
-      if (!lit2) p(X.circ(fx + 2, fy - 20, 2.6) + X.circ(fx + 5, fy - 26, 3.4) + X.circ(fx + 3, fy - 33, 4.2), X.C.smoke, 'fire-smoke', { opacity: 0.7 });
-    }
-    var K = S.k;
     function thing(x, y, inner) { o += '<g transform="translate(' + f(x) + ',' + f(y) + ') scale(' + K + ')">' + inner + '</g>'; }
     function q(d, fill, part) { return X.el('path', { d: d, fill: fill, 'data-part': part }); }
-    (data.stations || []).slice(0, 8).forEach(function (st, i) {
-      var w = at(st.at);
-      thing(w[0], w[1] - 2, q('M-0.7,0v-11h1.4v11Z', L(P.lampPost), 'post') + (st.done ? q('M0.7,-11l8,2.6l-8,2.8Z', L(FLOWERS[i % FLOWERS.length], 0.4), 'flag') : q(X.circ(0, -11.4, 1.3), L(P.sign), 'knob')));
+    // cairns: one little pile of stones beside the way for each thing done; `size` 1..4 = how long the thing was
+    // (up to 15 min · up to 30 · up to 60 · longer). Old callers: `flags` (places) and `stations` are read as cairns.
+    var cairns = data.cairns || (data.flags || (data.stations || []).filter(function (st) { return st.done; }).map(function (st) { return st.at; })).map(function (t, i) { return { at: t, size: 1 + (i * 3 + 1) % 4 }; });
+    cairns = cairns.slice(0, 12).map(function (c) { return { at: Math.min(0.9, c.at), size: Math.max(1, Math.min(4, c.size || 1)) }; });
+    var flags = cairns;
+    var lit = dark || X.s.phase === 'golden', rest = !!(data.evening || data.closed || (data.allDone && data.now != null && data.now > 0.85)), n = flags.length;
+    var up = P0.map(function (w) { return [w[0], w[1] - 2.2]; }), down = P0.slice().reverse().map(function (w) { return [w[0], w[1] + 2.2]; });
+    p(X.pts(up.concat(down), true), X.mix(X.C.meadow, L(P.path), 0.6), 'way');
+    // the fireplace at the way's end: cold by day, burning when he rests there
+    var e = P0[P0.length - 1], fx = e[0] - 9, fy = e[1] - 3, big = 0.8 + 0.14 * Math.min(6, n);
+    if (rest && lit) o += X.el('circle', { cx: f(fx), cy: f(fy - 5), r: f(16 + 3 * Math.min(6, n)), fill: X.radial(P.lamp, 0.55, 0), 'data-part': 'fire-glow' });
+    p(X.circ(fx - 6, fy + 1, 2.2) + X.circ(fx + 6, fy + 1, 2.2) + X.circ(fx - 2.4, fy + 2.4, 2.2) + X.circ(fx + 2.6, fy + 2.4, 2.2), L(P.stone), 'fire-stones');
+    p('M' + f(fx - 6) + ',' + f(fy - 0.6) + 'l11,-3.4l0.8,2l-11,3.4ZM' + f(fx + 6) + ',' + f(fy - 0.6) + 'l-11,-3.4l-0.8,2l11,3.4Z', L(P.hull), 'fire-logs');
+    if (rest) {
+      o += '<g data-part="fire" transform="translate(' + f(fx) + ',' + f(fy) + ') scale(' + f(big) + ')">' + q('M0,-14q5.4,5.6 3.2,11.4q-1.4,3 -3.2,3q-2.6,0 -3.6,-3q-1.6,-5 3.6,-11.4Z', P.flame, 'flame') + q('M0,-8q2.4,3 1.2,5.6q-0.6,1.4 -1.2,1.4q-1.2,0 -1.6,-1.6q-0.6,-2.6 1.6,-5.4Z', P.lamp, 'flame-core') + '</g>';
+      if (!lit) p(X.circ(fx + 2, fy - 20, 2.6) + X.circ(fx + 5, fy - 26, 3.4) + X.circ(fx + 3, fy - 33, 4.2), X.C.smoke, 'fire-smoke', { opacity: 0.7 });
+    }
+    cairns.forEach(function (c, i) {
+      var w = at(c.at), inner = '', y = 0, j, rx;
+      for (j = 0; j < c.size; j++) { // stones from the ground up, each a little smaller, lit side and shade
+        rx = 3.6 - j * 0.6; var ry = 2 - j * 0.2, cx = (j % 2 ? 0.5 : -0.4) * (i % 2 ? 1 : -1);
+        inner += q('M' + f(cx - rx) + ',' + f(y - ry) + 'a' + f(rx) + ',' + f(ry) + ' 0 1,1 ' + f(2 * rx) + ',0a' + f(rx) + ',' + f(ry) + ' 0 1,1 ' + f(-2 * rx) + ',0Z', L(j % 2 ? P.stoneLit : P.stone), 'stone');
+        y -= ry * 1.7;
+      }
+      thing(w[0] + (i % 2 ? 3 : -3), w[1] - 5.2, inner); // beside the way, alternating a step to either side of the line
     });
-    if (data.now != null) {
-      var w = at(data.now), lit = dark || X.s.phase === 'golden';
+    if (rest) { // he sits by the fire, the lantern beside him
+      thing(fx - 14, fy + 1, (lit ? X.el('circle', { cx: 6, cy: -3, r: 9, fill: X.radial(P.lamp, 0.5, 0), 'data-part': 'lantern-glow' }) : '') +
+        q('M-3.4,0q0,-6.4 3.4,-6.4q3.4,0 3.4,6.4Z', L(P.walker), 'walker-sitting') + q(X.circ(0, -8, 2), L(P.wing, 0.5), 'head') + q('M-4.4,-5.6h2.2v4.4h-2.2Z', L(X.PAL.c.flag, 0.5), 'pack') +
+        q('M5.2,0v-4.4h1.6v4.4Z', L(P.lampPost), 'lantern-post') + q(X.circ(6, -4.6, 1.4), lit ? P.lamp : L(P.sign), 'lantern'));
+    } else if (data.now != null) {
+      var w = at(Math.min(0.9, data.now));
       thing(w[0], w[1] - 2, (lit ? X.el('circle', { cx: 4, cy: -5, r: 9, fill: X.radial(P.lamp, 0.5, 0), 'data-part': 'lantern-glow' }) : '') +
         q('M-2.6,0l2.6,-8.4l2.6,8.4Z', L(P.walker), 'walker') + q(X.circ(0, -10, 2), L(P.wing, 0.5), 'head') + q('M-3.6,-7.6h2.2v4.4h-2.2Z', L(X.PAL.c.flag, 0.5), 'pack') + (lit ? q(X.circ(4, -5, 1.4), P.lamp, 'lantern') : ''));
     }
     return o;
   }
-
   /* camp: data = { packed: 0..1 | null } – the packing list's progress builds a camp on the near shore: a rucksack from the
      start, the tent from a third, a chair and the fire ring from two thirds, and with everything packed the pennant is up and
      the fire burns. null (no list with a trip): nothing. Things appear, none is taken down while the list is open. */

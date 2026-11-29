@@ -1,3 +1,5 @@
+import type { SignId } from '@/ui/scene/signs/types';
+import type { SpotId } from '@/ui/scene/spots/types';
 import type { ModuleAutomation } from '@/core/automation/module';
 import type { ComponentType } from 'react';
 import type { z } from 'zod';
@@ -284,6 +286,28 @@ export interface WidgetDef {
    * (hidden from the home catalogue until "In Arbeit anzeigen" is on, see `home/maturity.ts`).
    */
   maturity?: 'preview';
+  /** The widget's picture (living scenes, CONCEPT-KIT §4); absent = no picture, the card stays as it is. */
+  picture?: WidgetPicture;
+}
+
+/**
+ * How a widget shows a picture. Modules never hold drawing code: they give variables, the kit (`ui/scene`) owns
+ * every drawing and decides where it shows. `accounts` never sets it (`exclusion.test.ts`).
+ */
+export interface WidgetPicture {
+  /** 2 = a scene (counts toward the overview's cap), 1 = a sign or sky tiles. */
+  step: 1 | 2;
+  /** Step 2: the crop of the landscape with the module's things (`ui/scene/spots`). */
+  spot?: SpotId;
+  /** Step 1: the card's sign; step 2: the fallback sign. Absent: the card keeps its grey mark. */
+  sign?: SignId;
+  /**
+   * The lazy hook that reads the module's own data and returns the spot's vars (and the sign's value), `null` for
+   * nothing to show, `undefined` while it still loads. Loaded only when a picture is shown (`usePictureVars`).
+   */
+  vars?: () => Promise<{ default: () => unknown }>;
+  /** The weather card only: it draws its own scene (as built) and is untouched by "Bilder". */
+  own?: true;
 }
 
 /* ---- AI schema (compact, sent to the LLM in stage 2; never contains user data) ---- */

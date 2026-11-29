@@ -1,0 +1,107 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useModuleStates } from '@/core/modules/activation';
+import { availableManifests } from '@/core/modules/available';
+import { useSharedSky } from '@/core/scene/sharedSky';
+import { useUiStore } from '@/stores/ui';
+import { pictureGate } from './gate';
+import { panoramaScene, type PanoramaPart } from './pictures';
+import { SceneSvg } from './SceneSvg';
+import { spotOf, type SpotId, type SpotVars } from './spots';
+import { useArrival } from './useArrival';
+import { useBox } from './useBox';
+import { useNear } from './useNear';
+import { scenePictures, usePictureVars, type PictureWidget } from './usePictureVars';
+import { useSceneEnv } from './useSceneEnv';
+import styles from './scene.module.css';
+
+/** Runs one module picture's vars hook and hands the result up. */
+function Asker({ pw, onVars }: { pw: PictureWidget; onVars: (key: string, v: unknown) => void }) {
+  const { vars, probe } = usePictureVars(pw.key, true);
+  useEffect(() => onVars(pw.key, vars), [onVars, pw.key, vars]);
+  return <>{probe}</>;
+}
+
+export interface PanoramaProps {
+  /** The phone's form: the landscape's right part at scale 0.52, no text on it. */
+  phone?: boolean;
+  className?: string;
+  /** The head's text (desktop only): it stands on the quiet third at the left. */
+  children?: ReactNode;
+}
+
+/**
+ * The panorama "Mein Tag" (CONCEPT-HOME §3): the landscape under the shared sky in one `<svg>`, with every enabled
+ * module's things at their spot – asked of every step-2 picture whether or not its card is on the page; a module with
+ * "Bild zeigen" off leaves it. Only under "Verspielt". With package 1's stubs it is the plain landscape. A change
+ * of a module's vars arrives here as in its card (the same `useArrival`).
+ */
+export function Panorama({ phone = false, className, children }: PanoramaProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const env = useSceneEnv();
+  const on = pictureGate(env.pictures).panorama;
+  const states = useModuleStates();
+  const off = useUiStore((s) => s.picturesOffList);
+  const asked = useMemo(
+    () =>
+      on
+        ? scenePictures(availableManifests().filter((m) => states?.[m.id] && !off.includes(m.id)))
+        : [],
+    [on, states, off],
+  );
+  const [got, setGot] = useState<Record<string, unknown>>({});
+  const onVars = useCallback(
+    (key: string, v: unknown) => setGot((g) => (g[key] === v ? g : { ...g, [key]: v })),
+    [],
+  );
+  const box = useBox(ref, on);
+  const near = useNear(ref, on);
+  const sky = useSharedSky();
+  const current = useMemo(() => {
+    const m: Record<string, SpotVars> = {};
+    for (const pw of asked) {
+      const v = got[pw.key];
+      if (v != null && typeof v === 'object') m[pw.key] = v as SpotVars;
+    }
+    return m;
+  }, [asked, got]);
+  const { prev, celebrating, end, settle, acted } = useArrival(
+    current,
+    on && near && box.w > 0,
+    asked.map((pw) => pw.manifest.id),
+  );
+  const drawn = useMemo(() => {
+    if (!on || box.w === 0) return null;
+    const parts: PanoramaPart[] = asked.flatMap((pw) => {
+      const spot = spotOf(pw.picture.spot);
+      const vars = current[pw.key];
+      return spot && vars
+        ? [
+            {
+              id: pw.picture.spot as SpotId,
+              spot,
+              vars,
+              // one thing per act: only the part of the module acted on arrives, never one changed by a sync
+              prev: acted.includes(pw.manifest.id) ? prev?.[pw.key] : undefined,
+            },
+          ]
+        : [];
+    });
+    return panoramaScene(sky, parts, [box.w, box.h], phone);
+  }, [on, asked, current, prev, acted, sky, box.w, box.h, phone]);
+  settle(drawn?.inner);
+  if (!on) return null;
+  return (
+    <div
+      ref={ref}
+      className={`${styles.picture} ${sky.calm ? styles.calm : ''} ${celebrating ? styles.celebrate : ''} ${className ?? ''}`}
+      data-testid="panorama"
+      data-ink={drawn?.ink}
+    >
+      {asked.map((pw) => (
+        <Asker key={pw.key} pw={pw} onVars={onVars} />
+      ))}
+      {drawn ? <SceneSvg className={styles.svg} drawn={drawn} onAnimationEnd={end} /> : null}
+      {phone ? null : children}
+    </div>
+  );
+}
