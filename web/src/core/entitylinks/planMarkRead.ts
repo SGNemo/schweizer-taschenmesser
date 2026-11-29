@@ -7,7 +7,8 @@
  *  - **Carriers.** A thing that is no plan row (a note, a mail thread, an event) has the day of a ToDo linking to it
  *    with `origin` or `about` – never `before`, `after` or `topic`: a preparation the day before must not move the
  *    appointment's mark.
- *  - **Order.** The earliest live day from today on (own rows first, then carriers) → M1 / M2; else the latest live
+ *  - **Order.** The earliest live day from today on (own rows first, then carriers) → M1 / M2; else the module's
+ *    `fallbackDay` (a routine's turn by its own rule) when this turn has no row and is not „Nicht planen“ → M1; else the latest live
  *    day before today of the exact key, of the occurrence the module names (`fallbackKey`) or of an open carrier → M4
  *    (other occurrences keep their rows when done, so their passed days say nothing); else the planner's own item
  *    row `<module>:<id>` asked in and not excluded → M3; else the module's `fallback` (bookmarks `inPlan`,
@@ -55,7 +56,8 @@ export interface PlanMarkInput {
   fallbackKey?: string;
   /**
    * The day a turn stands on by the module's own rule (a routine's next turn, planner day room 2a, CONCEPT-LINKS L5):
-   * „Im Plan · Di“ from it when no row of the thing lies on a day from today on (a stored row still wins).
+   * „Im Plan · Di“ from it when no row of the thing lies on a day from today on (a stored row still wins), this turn
+   * (`fallbackKey`) has no row of its own and is not „Nicht planen“.
    */
   fallbackDay?: string;
   /** A done thing has no mark. */
