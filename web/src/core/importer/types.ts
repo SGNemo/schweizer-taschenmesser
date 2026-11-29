@@ -161,6 +161,42 @@ export interface ImportCandidate {
    * that were shown in the preview; the delete is skipped when the record changed meanwhile.
    */
   remove?: { before: Record<string, unknown> };
+  /**
+   * Overrides the preview's tick rule (never for an invalid row): finance's joins with own entries start ticked,
+   * a row it asks about starts unticked.
+   */
+  preselected?: boolean;
+  /** Brings the deleted record `id` back with `data` instead of creating one (a re-import after an undo). */
+  restore?: boolean;
+  /** The importer already knows the entry is stored (finance: the same bank reference); shown as a duplicate. */
+  known?: boolean;
+  /**
+   * Written by the importer's own `afterCommit` (finance: the salary settle), not by the commit itself; the commit
+   * only records that it was chosen.
+   */
+  deferred?: boolean;
+  /** A question in the preview with two answers; "no" swaps the row to `other`. */
+  ask?: CandidateAsk;
+  /** A second tick of the row (finance: "Als bezahlt markieren"), on by default when `on`. */
+  tick?: { label: string; on: boolean };
+}
+
+export interface CandidateAsk {
+  question: string;
+  yes: string;
+  no: string;
+  answer?: 'yes' | 'no';
+  /** The row as it reads after "no" (a separate booking). */
+  other: ImportCandidate;
+}
+
+/** What `commitImport` really wrote. */
+export interface WriteCounts {
+  created: number;
+  updated: number;
+  restored: number;
+  /** Chosen rows that were not written: an id that existed, a record edited meanwhile, a `deferred` row. */
+  skipped: number;
 }
 
 export interface CandidateUpdate {
@@ -221,6 +257,13 @@ export interface ImporterRuntime {
   existingKeys(collection: string): Promise<Set<string>>;
   /** Choices for options with `dynamicChoices`. */
   optionChoices?(key: string): Promise<Choice[]>;
+  /**
+   * The importer's follow-up once the batch was written (finance: settles and invoices paid); returns how many
+   * records it wrote itself. Called by every caller of `commitImport` that has the runtime.
+   */
+  afterCommit?(batch: ImportBatch, rows: PreviewRow[]): Promise<number>;
+  /** Takes `afterCommit` back once the batch was undone. */
+  afterUndo?(batch: ImportBatch): Promise<void>;
 }
 
 /** A candidate after the checks of the preview step. */
@@ -257,6 +300,8 @@ export interface ImportBatch {
   /** Per collection the ids written by this batch. */
   records: { collection: string; ids: string[] }[];
   undoneAt?: number;
+  /** Created or restored records the undo really deleted (finance: restored again by a re-import). */
+  undoneIds?: string[];
   /** Records skipped by the undo because they had been edited since. */
   keptOnUndo?: number;
   /** Absent on rows written before the local API existed: then committed (or undone). */
@@ -265,6 +310,10 @@ export interface ImportBatch {
   origin?: 'wizard' | 'api' | 'assistant' | 'automation';
   /** Changes of existing records made by this batch. */
   updates?: BatchUpdate[];
+  /** Deleted records the batch brought back (`restore` candidates) with the values it wrote; undo deletes them again. */
+  restores?: { collection: string; id: string; after: Record<string, unknown> }[];
+  /** What the commit really wrote. */
+  written?: WriteCounts;
   /** Records the batch soft-deleted (assistant batches); undo restores them. */
   deletes?: { collection: string; id: string }[];
   /** Assistant batches of one confirmation (one per module) share this id; undo takes all. */

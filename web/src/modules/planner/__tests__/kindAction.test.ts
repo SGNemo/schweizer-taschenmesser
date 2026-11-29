@@ -11,6 +11,7 @@ import { addKindFromField } from '../actions';
 import { assignmentRepo, itemRepo } from '../repo';
 import { setManifestsForTests } from '../services';
 import { PLANNER_SCOPE } from '../settings';
+import { foreignMeta, written } from './metaSpy';
 
 // Planner hub 2, package 3: Enter on a sure kind is one undoable action of the planner. Monday 30 Nov 2026, invented data.
 const NOW = new Date(2026, 10, 30, 10, 0).getTime();
@@ -32,22 +33,6 @@ const modulesRow = (id: string, enabled: boolean) =>
     deletedAt: null,
     _f: {},
   });
-
-/** Every table whose rows changed while `fn` ran. */
-async function written(fn: () => Promise<unknown>): Promise<string[]> {
-  const snap = async () =>
-    Object.fromEntries(
-      await Promise.all(
-        db.tables.map(async (t) => [t.name, JSON.stringify(await t.toArray())] as const),
-      ),
-    );
-  const before = await snap();
-  await fn();
-  const after = await snap();
-  return Object.keys(after)
-    .filter((k) => after[k] !== before[k])
-    .sort();
-}
 
 beforeEach(async () => {
   setNow(() => NOW);
@@ -77,9 +62,7 @@ const invoice = {
 describe('addKindFromField', () => {
   it('an invoice: stored, its own item row without a day, one undo entry takes both back', async () => {
     const depth = undoDepth();
-    const tables = await written(async () =>
-      expect(await addKindFromField(invoice, {})).toBe(true),
-    );
+    const w = await written(async () => expect(await addKindFromField(invoice, {})).toBe(true));
     const [inv] = await live('invoices_invoice');
     expect(inv).toMatchObject({ payee: 'Stadtwerke', amountMinor: 8000, dueDate: '2026-12-04' });
     const row = await itemRepo.get(`invoices:${inv.id}`);
@@ -89,12 +72,11 @@ describe('addKindFromField', () => {
     expect(messages()).toEqual(['Rechnung angelegt, liegt unter „Noch ohne Tag“.']);
     expect(messages().join(' ')).not.toMatch(/80|€/);
     expect(undoDepth()).toBe(depth + 1);
-    // The write spy: the planner's own tables, its _meta keys, the outbox, and exactly the target's collection.
+    // The write spy: the planner's own tables, its _meta keys (per key), the outbox, and exactly the target's collection.
     expect(
-      tables.filter(
-        (x) => !x.startsWith('planner_') && !['_meta', '_outbox', '_links'].includes(x),
-      ),
+      w.tables.filter((x) => !x.startsWith('planner_') && !['_outbox', '_links'].includes(x)),
     ).toEqual(['invoices_invoice']);
+    expect(foreignMeta(w)).toEqual([]);
     await undoLast();
     expect(await live('invoices_invoice')).toHaveLength(0);
     expect(await itemRepo.get(`invoices:${inv.id}`)).toBeUndefined();

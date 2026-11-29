@@ -8,9 +8,36 @@ export type SpotId = 'way' | 'lake' | 'garden' | 'camp' | 'party' | 'wire';
  * proves" 6). The type has no `string` at all – a state is a number (e.g. 0 bud, 1 half, 2 open) – and
  * `usePictureVars` drops vars that hold a string at runtime (`holdsText`).
  */
+export type SpotValue = number | boolean | null;
+
+/** One thing of a list (a cairn `{ at, size }`, a plant `{ state, growth }`): numbers and flags only. */
+export type SpotRecord = { readonly [field: string]: SpotValue };
+
 export type SpotVars = {
-  readonly [field: string]: number | boolean | null | readonly number[];
+  readonly [field: string]: SpotValue | readonly number[] | readonly SpotRecord[];
 };
+
+/** The scene's own colours a spot draws with (the mockup's `X.C`), the same expressions the landscape uses. */
+export interface SpotColours {
+  /** The meadow, dry in heat. */
+  readonly meadow: string;
+  /** The lake's water and its bright edge. */
+  readonly water: string;
+  readonly waterHi: string;
+  /** Chimney smoke (dark at night and in rain). */
+  readonly smoke: string;
+}
+
+/**
+ * What a spot draws with: the weather's layer context (light, shapes, state) plus the mockup's `X.C` (`C`), whether
+ * rain or snow falls (`falling`, the mockup's `X.s.falling`) and an unlit palette colour (`tok`, the mockup's `X.PAL.c`).
+ */
+export interface SpotCtx extends LayerCtx {
+  readonly C: SpotColours;
+  readonly falling: '' | 'rain' | 'snow';
+  /** A palette colour as it is, without the scene's light (`tok('star')` → `var(--scene-star)`). */
+  readonly tok: (name: string) => string;
+}
 
 export interface Spot<V extends SpotVars = SpotVars> {
   /** The things' x-range in scene units: the crop's width is this span (`viewFor`). */
@@ -24,5 +51,5 @@ export interface Spot<V extends SpotVars = SpotVars> {
    * one that comes by time alone (midnight, a new day) or from loading: the spot compares the fields that only an act
    * raises, and the module's vars never grow by time (CONCEPT-KIT §6, rule 3). A stub draws nothing.
    */
-  layer(vars: V, ctx: LayerCtx, prev?: V): string;
+  layer(vars: V, ctx: SpotCtx, prev?: V): string;
 }

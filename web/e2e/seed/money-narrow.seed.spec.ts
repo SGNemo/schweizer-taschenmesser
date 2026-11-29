@@ -225,7 +225,9 @@ test.describe('Planer: the week band above its day sheet', () => {
     test(`the band keeps seven tiles and their text at ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: HEIGHT });
       await startSeeded(page);
-      await openPage(page, '/planner');
+      // The overview of this week (planner day room, package 1a: bare `/planner` is today's room). A week before the seed's
+      // today is lined up to this week (`room.ts` `modeOf`).
+      await openPage(page, '/planner?week=2000-01-03');
       const notice = page.getByRole('button', { name: 'Schließen', exact: true });
       if (await notice.count()) await notice.first().click();
       await expect(page.locator('main [data-testid^="day-"][aria-labelledby]')).toBeVisible();

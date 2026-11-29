@@ -1,3 +1,4 @@
+import { PickBankFile } from '../intake/ImportLine';
 import { compareText } from '@/core/i18n/format';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -46,6 +47,7 @@ export function TransactionsTab({
   onAdd,
   selectedId,
   onExport,
+  intake,
 }: {
   data: FinanceData;
   month: string;
@@ -61,6 +63,8 @@ export function TransactionsTab({
    * the export of its current rows, or `null` while there is nothing to export.
    */
   onExport?: (run: (() => Promise<void>) | null) => void;
+  /** The Buchungen tab itself: the import lines on top and "Datei einlesen" beside the search (package 4a). */
+  intake?: boolean;
 }) {
   const currency = useCurrency();
   const [params] = useSearchParams();
@@ -128,6 +132,12 @@ export function TransactionsTab({
   if (data.txs.length === 0 || (inMonth.length === 0 && !filtering))
     return (
       <>
+        {/* The empty list keeps "Datei einlesen": a first bank import is the likeliest start (A11Y §7). */}
+        {intake ? (
+          <div className={styles.toolbarRow}>
+            <PickBankFile />
+          </div>
+        ) : null}
         {/* C23: one verb – the head's "Buchung eintragen"; import and setup sit in the page's ⋯ menu, transfers on "Konten". */}
         <EmptyState
           title={t.finance.noTransactions}
@@ -150,12 +160,15 @@ export function TransactionsTab({
   const dayFormat = searching ? 'EEEE, d. MMMM yyyy' : 'EEEE, d. MMMM';
   return (
     <div>
-      <TextField
-        label={t.finance.searchBookings}
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
+      <div className={intake ? styles.searchRow : undefined}>
+        <TextField
+          label={t.finance.searchBookings}
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        {intake ? <PickBankFile /> : null}
+      </div>
       {/* The filters stay in the "Erweitert" layer; the export of what the list shows is in the page's "⋯" menu (G7). */}
       {advanced || narrowed || more ? (
         <div className={styles.toolbarRow}>

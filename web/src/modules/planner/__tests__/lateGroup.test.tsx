@@ -142,7 +142,7 @@ describe('„Frist vorbei“ as one row above the day (phone)', () => {
 describe('the page with late invoices', () => {
   const draw = () =>
     render(
-      <MemoryRouter initialEntries={['/planner']}>
+      <MemoryRouter initialEntries={['/planner?week=2026-11-15&at=2026-11-16']}>
         <PlannerPage />
       </MemoryRouter>,
     );

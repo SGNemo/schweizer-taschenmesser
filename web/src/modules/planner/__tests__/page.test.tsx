@@ -24,7 +24,7 @@ const taskRepo = createCollectionRepo(todos, 'task');
 
 const draw = () =>
   render(
-    <MemoryRouter initialEntries={['/planner']}>
+    <MemoryRouter initialEntries={['/planner?week=2026-11-09']}>
       <PlannerPage />
     </MemoryRouter>,
   );
@@ -131,21 +131,22 @@ describe('planner page', () => {
       'Morgen · Dienstag, 10. November',
     );
     expect(screen.getByText('Zahnarzt')).toBeInTheDocument();
-    // The pick is said for screen readers and kept for today on this device.
+    // The pick is said for screen readers; it lives in the URL (`&at=`, package 1a) – nothing is stored for it.
     expect(screen.getByTestId('planner-status')).toHaveTextContent(
       'Morgen, Dienstag, 10. November: 1 h 24 frei von 2 h 24 · 1 Ding',
     );
-    await waitFor(async () =>
-      expect(await getMeta(DAY_KEY)).toEqual({ date: '2026-11-10', on: '2026-11-09' }),
-    );
+    expect(await getMeta(DAY_KEY)).toBeUndefined();
     fireEvent.click(chips[0]!);
     // „Nicht planen“ things sit in the waiting group with a way back.
     expect(screen.getByText('Noch ohne Tag')).toBeInTheDocument();
     expect(screen.getByText('Keller')).toBeInTheDocument();
-    // Erledigt is one tap: a tick in the row's lead slot, named „Erledigt: <thing>“; „Warum hier?“ sits in the ⋯ menu,
-    // no reason text at rest.
-    expect(screen.getByRole('checkbox', { name: 'Erledigt: Steuer' })).toBeInTheDocument();
-    expect(screen.queryByRole('checkbox', { name: 'Erledigt' })).toBeNull();
+    // The overview (package 1a): a row on today is a link into the day's room – no tick; „Warum hier?“ sits in the ⋯
+    // menu, no reason text at rest.
+    expect(screen.queryByRole('checkbox', { name: 'Erledigt: Steuer' })).toBeNull();
+    expect(screen.getByRole('link', { name: /^Steuer.*\. Öffnet den Tag\.$/ })).toHaveAttribute(
+      'href',
+      `/planner?day=2026-11-09&item=todos%3A${a.id}`,
+    );
     expect(screen.queryByText('neu, nach Priorität')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Warum hier?' })).toBeNull();
     fireEvent.click(screen.getAllByRole('button', { name: 'Aktionen für Steuer' })[0]!);
@@ -469,20 +470,22 @@ describe('planner page', () => {
     }
   };
 
-  it('opens on the first day that holds things; today, picked, says where they are', async () => {
+  it('the overview opens on today when it is in view; today says where the things are', async () => {
     await plan('2026-11-11', 2);
     draw();
-    // Monday is today and empty: the sheet shows Wednesday, the band marks it.
+    // Monday is today and empty (hand-off 01a: `at` defaults to today): the sheet says where things are.
+    const tiles = within(await screen.findByRole('group', { name: 'Woche' })).getAllByRole(
+      'button',
+    );
+    await waitFor(() => expect(tiles[0]).toHaveAttribute('aria-pressed', 'true'));
+    expect(await screen.findByTestId('planner-empty-day')).toHaveTextContent(
+      'Heute ist frei. Der nächste Tag mit Dingen ist Mittwoch.',
+    );
+    expect(screen.queryByTestId('planner-empty')).toBeNull();
+    fireEvent.click(tiles[2]!);
     const sheet = await screen.findByTestId('day-2026-11-11');
     expect(within(sheet).getByRole('heading', { level: 2 })).toHaveTextContent(
       'Mittwoch, 11. November',
-    );
-    const tiles = within(screen.getByRole('group', { name: 'Woche' })).getAllByRole('button');
-    expect(tiles[2]).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.queryByTestId('planner-empty')).toBeNull();
-    fireEvent.click(tiles[0]!);
-    expect(await screen.findByTestId('planner-empty-day')).toHaveTextContent(
-      'Heute ist frei. Der nächste Tag mit Dingen ist Mittwoch.',
     );
     fireEvent.click(tiles[1]!);
     expect(screen.getByTestId('planner-empty-day')).toHaveTextContent(
@@ -500,21 +503,24 @@ describe('planner page', () => {
     ).toHaveLength(3);
     const then = within(sheet).getByRole('button', { name: /Danach · 9/ });
     expect(then).toHaveAttribute('aria-expanded', 'true');
-    expect(within(sheet).getAllByRole('checkbox')).toHaveLength(8);
+    // The overview's rows are links into the room (package 1a): counted as links, never as ticks.
+    const rows = () => within(sheet).queryAllByRole('link', { name: /Öffnet den Tag/ });
+    expect(rows()).toHaveLength(8);
+    expect(within(sheet).queryAllByRole('checkbox')).toHaveLength(0);
     const more = within(sheet).getByRole('button', { name: '4 weitere' });
     expect(more).not.toHaveAttribute('aria-expanded');
     fireEvent.click(more);
-    expect(within(sheet).getAllByRole('checkbox')).toHaveLength(12);
+    expect(rows()).toHaveLength(12);
     expect(within(sheet).queryByRole('button', { name: /weitere/ })).toBeNull();
     // The fold of „Danach“ is kept on this device.
     fireEvent.click(then);
     await waitFor(() => expect(then).toHaveAttribute('aria-expanded', 'false'));
-    expect(within(sheet).getAllByRole('checkbox')).toHaveLength(3);
+    expect(rows()).toHaveLength(3);
     expect(await getMeta(THEN_WIDE_KEY)).toBe(false);
-    // The foot offers the two steps of a day (the tick itself – one tap – is measured in e2e, path A).
+    // The foot offers the two steps of a day; the day head opens the room.
     expect(within(sheet).getByRole('button', { name: 'Rest verteilen' })).toBeInTheDocument();
     expect(within(sheet).getByRole('button', { name: 'Tage einteilen' })).toBeInTheDocument();
-    expect(within(sheet).getByRole('checkbox', { name: 'Erledigt: Ding 1' })).not.toBeChecked();
+    expect(within(sheet).getByRole('button', { name: 'Tag öffnen' })).toBeInTheDocument();
   });
 
   it('nine rows show in full: three first, six after (hiding one would hide fewer than two)', async () => {
@@ -522,7 +528,7 @@ describe('planner page', () => {
     draw();
     const sheet = await screen.findByTestId('day-2026-11-09');
     await within(sheet).findByText('Ding 9');
-    expect(within(sheet).getAllByRole('checkbox')).toHaveLength(9);
+    expect(within(sheet).getAllByRole('link', { name: /Öffnet den Tag/ })).toHaveLength(9);
     expect(within(sheet).queryByRole('button', { name: /weitere/ })).toBeNull();
   });
 
@@ -602,7 +608,7 @@ describe('planner page', () => {
       view.unmount();
 
       render(
-        <MemoryRouter initialEntries={['/planner']}>
+        <MemoryRouter initialEntries={['/planner?week=2026-11-09']}>
           <Link to="/planner?new=1">quick add</Link>
           <PlannerPage />
         </MemoryRouter>,
@@ -629,7 +635,7 @@ describe('planner page', () => {
       // „Danach“ is folded on the phone until the user opens it.
       const then = within(sheet).getByRole('button', { name: /Danach · 2 Dinge/ });
       expect(then).toHaveAttribute('aria-expanded', 'false');
-      expect(within(sheet).getAllByRole('checkbox')).toHaveLength(3);
+      expect(within(sheet).getAllByRole('link', { name: /Öffnet den Tag/ })).toHaveLength(3);
     });
   });
 

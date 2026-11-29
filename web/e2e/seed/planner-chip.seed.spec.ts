@@ -95,7 +95,8 @@ test.describe('planner: proposal chip on the reminded invoice', () => {
     // Nothing laid it by itself (package 1).
     await expect(detail.getByTestId('invoice-planned')).toHaveCount(0);
 
-    await page.goto('/planner');
+    // „Noch ohne Tag“ is the overview's (planner day room, package 1a): this week (a past week is lined up to it).
+    await page.goto('/planner?week=2000-01-03');
     const waiting = page.locator('[data-group="wait"] h2').getByRole('button');
     if ((await waiting.getAttribute('aria-expanded')) !== 'true') await waiting.click();
     const chip = page

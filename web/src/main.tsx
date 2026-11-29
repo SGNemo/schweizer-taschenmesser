@@ -23,10 +23,12 @@ import { FatalErrorScreen, RootErrorBoundary } from '@/layout/FatalErrorScreen';
 import { RecoveryScreen } from '@/layout/RecoveryScreen';
 import { initLang } from '@/core/i18n/lang';
 import { DB_NAME } from '@/core/db/db';
+import { installFileDropGuard } from '@/core/shell/fileDropGuard';
 import { App } from './App';
 import './ui/global.css';
 
 installErrorLog();
+installFileDropGuard();
 
 /** An installation from before the language choice already has its database. */
 async function hasExistingData(): Promise<boolean> {

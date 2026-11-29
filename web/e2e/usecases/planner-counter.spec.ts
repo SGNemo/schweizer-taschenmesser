@@ -101,6 +101,19 @@ class Taps {
   }
 }
 
+/**
+ * Planner day room, package 1a: the planner opens in today's room; „Noch ohne Tag“, „Woche vorschlagen“ and „Tage
+ * einteilen“ are the overview's, one control away („Zur Woche“). Where a count starts on arrival it counts that tap –
+ * the named price of CONCEPT §1 (`wiedereinstieg.spec.ts` `PRICE`); the counts below carry it as `+ ROOM`.
+ */
+const ROOM = 1;
+async function toWeek(page: Page, taps?: Taps) {
+  const control = page.getByTestId('to-week');
+  if (taps) await taps.tap(control);
+  else await control.click();
+  await expect(page).toHaveURL(/[?&]week=/);
+}
+
 test.describe('planner rethink, counter-scenarios (CONCEPT §7)', () => {
   test.beforeEach(({ isMobile }) => {
     test.skip(
@@ -115,6 +128,7 @@ test.describe('planner rethink, counter-scenarios (CONCEPT §7)', () => {
     await prepare(page, [['Steuer', 60]]);
     await ready(page, '/planner');
     const taps = new Taps(page);
+    await toWeek(page, taps);
     await taps.tap(page.getByRole('button', { name: 'Weitere Optionen', exact: true }).first());
     await taps.tap(page.getByRole('menuitem', { name: 'Tage einteilen' }));
     const sheet = page.getByRole('dialog', { name: 'Tage einteilen' });
@@ -130,7 +144,7 @@ test.describe('planner rethink, counter-scenarios (CONCEPT §7)', () => {
     await taps.tap(preview.getByRole('button', { name: 'Übernehmen' }));
     await expect(sheet).toHaveCount(0);
     await expect.poll(async () => Object.keys(await rowDays(page)).length).toBe(3);
-    expect(taps.n).toBeLessThanOrEqual(7);
+    expect(taps.n).toBeLessThanOrEqual(7 + ROOM);
   });
 
   test('„Kopf leer“: the pile waits without a day – „Woche vorschlagen“, „Übernehmen“: two taps', async ({
@@ -145,18 +159,19 @@ test.describe('planner rethink, counter-scenarios (CONCEPT §7)', () => {
     ] as const;
     await prepare(page, pile);
     await ready(page, '/planner');
-    await expect(page.getByRole('heading', { name: /Noch ohne Tag/ })).toBeVisible();
     // Nothing was spread unasked.
     await page.waitForTimeout(800);
     expect(await rowDays(page)).toEqual({});
     const taps = new Taps(page);
+    await toWeek(page, taps);
+    await expect(page.getByRole('heading', { name: /Noch ohne Tag/ })).toBeVisible();
     await taps.tap(page.getByTestId('suggest-week'));
     const preview = page.getByTestId('plan-preview');
     await expect(preview).toContainText('Vorschlag – noch ist nichts verschoben.');
     expect(await rowDays(page)).toEqual({});
     await taps.tap(preview.getByRole('button', { name: 'Übernehmen' }));
     await expect.poll(async () => Object.keys(await rowDays(page)).length).toBe(pile.length);
-    expect(taps.n).toBe(2);
+    expect(taps.n).toBe(2 + ROOM);
     // The toast says what was done – never the preview's „noch ist nichts verschoben“.
     const toast = page.getByRole('status').filter({ hasText: 'Vorschlag übernommen' });
     await expect(toast).toBeVisible();
@@ -168,6 +183,7 @@ test.describe('planner rethink, counter-scenarios (CONCEPT §7)', () => {
   }) => {
     await prepare(page, [['Keller ausräumen', 420]]);
     await ready(page, '/planner');
+    await toWeek(page);
     await page.getByTestId('suggest-week').click();
     const preview = page.getByTestId('plan-preview');
     await expect(preview).toContainText('passt an keinen Tag am Stück');
@@ -192,6 +208,8 @@ test.describe('planner rethink, counter-scenarios (CONCEPT §7)', () => {
       status: 'open',
     });
     await ready(page, '/planner');
+    // As the opening of the group, not counted: the count is the chip's one tap.
+    await toWeek(page);
     const wait = page.locator('[data-group="wait"] h2').getByRole('button');
     if ((await wait.getAttribute('aria-expanded')) !== 'true') await wait.click();
     const chip = page.getByTestId('proposal-chip');
@@ -208,6 +226,7 @@ test.describe('planner rethink, counter-scenarios (CONCEPT §7)', () => {
   }) => {
     await prepare(page, [['Bude aufräumen', 60]]);
     await ready(page, '/planner');
+    await toWeek(page);
     const wait = page.locator('[data-group="wait"] h2').getByRole('button');
     if ((await wait.getAttribute('aria-expanded')) !== 'true') await wait.click();
     await expect(page.getByText('Bude aufräumen')).toBeVisible();
@@ -215,6 +234,7 @@ test.describe('planner rethink, counter-scenarios (CONCEPT §7)', () => {
     await ready(page, '/settings/module/planner');
     await page.getByRole('switch', { name: 'Neues automatisch vorschlagen' }).click();
     await ready(page, '/planner');
+    await toWeek(page);
     const wait2 = page.locator('[data-group="wait"] h2').getByRole('button');
     if ((await wait2.getAttribute('aria-expanded')) !== 'true') await wait2.click();
     // The chip is computed after the board has settled (one dry run, queued behind the planner's own run).
@@ -242,6 +262,7 @@ test.describe('planner rethink, counter-scenarios on the phone', () => {
     ]);
     await ready(page, '/planner');
     const taps = new Taps(page);
+    await toWeek(page, taps);
     const wait = page.locator('[data-group="wait"] h2').getByRole('button');
     // Folded by default (Q4 a): opening it is the first tap.
     await expect(wait).toHaveAttribute('aria-expanded', 'false');
@@ -249,6 +270,6 @@ test.describe('planner rethink, counter-scenarios on the phone', () => {
     await taps.tap(page.getByTestId('suggest-week'));
     await taps.tap(page.getByTestId('plan-preview').getByRole('button', { name: 'Übernehmen' }));
     await expect.poll(async () => Object.keys(await rowDays(page)).length).toBe(2);
-    expect(taps.n).toBe(3);
+    expect(taps.n).toBe(3 + ROOM);
   });
 });
