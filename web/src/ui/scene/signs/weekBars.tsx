@@ -2,7 +2,7 @@ import { f, O1, S1, SignSvg, unit } from './draw';
 import type { Sign, SignValue } from './types';
 
 /**
- * Sign `weekBars` – Wochenlast (`mockups/signs.js` `planner`): seven bars Monday first in the main tone, height = the
+ * Sign `weekBars` – Wochenlast (`mockups/signs.js` `planner`): seven bars of the planner band’s week in the main tone, height = the
  * day's load 0…1; a day without load keeps a 1.5 px outline stub so the week still reads as seven; today is a dot
  * under its bar (never red). Value: seven loads, then today's index (`planner/weekLoad.ts`); `null` = the empty week.
  */
