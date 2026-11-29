@@ -14,7 +14,7 @@ export function SignSvg({ name, children }: { name: string; children: ReactNode 
       focusable="false"
       aria-hidden="true"
       data-sign-drawing={name}
-      style={{ display: 'block', overflow: 'visible', color: 'var(--module-color, currentColor)' }}
+      style={{ display: 'block', overflow: 'visible' }}
     >
       {children}
     </svg>
