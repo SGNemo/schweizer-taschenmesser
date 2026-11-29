@@ -68,7 +68,9 @@ export function panoramaTextBox(view: ViewBox): ViewBox {
 
 export function panoramaView(box: readonly [number, number], phone: boolean): ViewBox {
   const [w, h] = box[0] > 0 && box[1] > 0 ? box : phone ? [412, 168] : [1240, 240];
-  const vw = phone ? Math.max(w / PANORAMA.phoneK, 0) : PANORAMA.desktopUnits;
+  // desktop: the right 1240 units, and on wider content one unit per px (up to the whole landscape), so the picture
+  // always keeps 240 units of height – sky above the summits, as in the mockup
+  const vw = phone ? w / PANORAMA.phoneK : Math.min(LAND.W, Math.max(PANORAMA.desktopUnits, w));
   const k = w / vw;
   const vh = Math.min(LAND.H + 200, h / k);
   return [Math.round(LAND.W - vw), Math.round(LAND.H - vh), Math.round(vw), Math.round(vh)];
@@ -95,6 +97,10 @@ export function panoramaScene(
   idPrefix = 'pano',
 ): SceneSvg {
   const view = panoramaView(box, phone);
+  // the body at the mockup's fixed spot (cards.js `panorama`): right of the text, left of the tools, in the sky
+  const bodyAt: readonly [number, number] = phone
+    ? [Math.round(view[0] + view[2] * 0.8), view[1] + 44]
+    : [Math.round(view[0] + view[2] * 0.62), view[1] + 46];
   const ordered = [...parts].sort((a, b) => SPOT_ORDER.indexOf(a.id) - SPOT_ORDER.indexOf(b.id));
   return sceneSvg(
     { ...sky, motion: false },
@@ -103,6 +109,7 @@ export function panoramaScene(
       cropPx: slicePx(view, box),
       quietX: phone ? -2000 : Math.round(view[0] + view[2] * PANORAMA.quietShare),
       textBox: phone ? undefined : panoramaTextBox(view),
+      bodyAt,
       idPrefix,
       layer: ordered.length
         ? (ctx) => ordered.map((p) => spotLayer(p.id, p.spot, p.vars, ctx, p.prev)).join('')
