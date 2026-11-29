@@ -118,7 +118,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await audit(page, `spread preview (${scheme})`);
   });
 
-  test(`contrast: „… mehr als planbar“ reads at AA in its warm box, no symbol (${scheme})`, async ({
+  test(`contrast: „… mehr als planbar“ reads at AA in the room’s hint line, with its icon (${scheme})`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme: scheme });
@@ -127,8 +127,12 @@ for (const scheme of ['light', 'dark'] as const) {
     await ready(page, '/planner');
     await enter(page, 'Umzug 5 Std');
     const line = page.getByTestId('planner-over-line');
-    await expect(line).toHaveText(/^1 h 48 mehr als planbarRest verteilen$/);
-    await expect(line.locator('svg')).toHaveCount(0);
+    // The room's hint line (planner-day-look LOOK §1 „Hint“, COPY L6): the sentence, the amount, one action; the
+    // warning ink keeps its icon, so the state is never colour alone.
+    await expect(line).toHaveText(
+      /^Heute ist mehr geplant, als Zeit ist\. \(1 h 48 mehr als planbar\) · Rest verteilen$/,
+    );
+    await expect(line.locator('svg')).toHaveCount(1);
     // Direction A: the warm box (a semi-transparent tint) – axe weighs the text against the blended background.
     const results = await new AxeBuilder({ page })
       .include('[data-testid="planner-over-line"]')

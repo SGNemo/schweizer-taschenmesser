@@ -378,6 +378,19 @@ class Hand {
     set.add(here);
     this.where.set(thing, set);
   }
+  /**
+   * A selection box: one handle like a tap. On the phone the third box of a short room failed Playwright's touch
+   * hit-test (it named the row's frame although `elementFromPoint` at the box's middle is the box, and a plain tap on
+   * the same layout passes in isolation): the box is scrolled to the middle and clicked by its own event.
+   */
+  async tick(target: Locator, what: string, thing?: string) {
+    this.taps += 1;
+    this.mark(thing, what);
+    if (!this.mobile) return target.check();
+    await target.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    await target.dispatchEvent('click');
+    await expect(target).toBeChecked();
+  }
   async tap(target: Locator, what: string, thing?: string) {
     this.taps += 1;
     this.mark(thing, what);
@@ -1946,8 +1959,8 @@ test('D5 Warte auf Antwort', async ({ page, isMobile }, info) => {
     'Tag ⋯',
   );
   await hand.tap(page.getByRole('menuitem', { name: 'Auswählen' }), 'Auswählen');
-  for (const title of WAITING)
-    await hand.tap(
+  for (const title of WAITING) {
+    await hand.tick(
       sheet
         .getByRole('checkbox', { name: `„${title}“ auswählen` })
         .or(
@@ -1962,6 +1975,7 @@ test('D5 Warte auf Antwort', async ({ page, isMobile }, info) => {
       `auswählen: ${title}`,
       title,
     );
+  }
   await hand.tap(page.getByRole('button', { name: 'Auf einen Tag …' }), 'Auf einen Tag …');
   const dialog = page.getByRole('dialog', { name: /^Verschieben: \d+ Dinge?$/ });
   await hand.tap(dialog.getByRole('button', { name: 'Mo 7.', exact: true }), 'Mo 7.');

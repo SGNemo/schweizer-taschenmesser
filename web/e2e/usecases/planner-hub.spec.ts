@@ -1073,7 +1073,7 @@ test('A Ding abhaken', async ({ page, isMobile }, info) => {
   await expect(page.getByTestId('planner-head')).toBeVisible();
   // The page opens in today's room (package 1a): Sunday, free – R10, no row. Monday is „Nächster Tag“ (counted, a
   // named price); its room lists the day's things, seven in sight, the late invoices not among them (R2).
-  await expect(day(page, SUNDAY)).toContainText('Noch nichts auf heute.');
+  await expect(day(page, SUNDAY)).toContainText('Noch nichts geplant. Eine Sache reicht.');
   const onLanding = await settledCount(page.locator('main [data-testid^="day-"] li'));
   expect(onLanding).toBe(0);
   await toMonday(page, m);
@@ -1495,7 +1495,7 @@ test('M Designmaße: die Woche des Sonntags, wie sie öffnet, und heute', async 
   // nothing of another day (recorded; its look is the design chat's).
   await prepare(page, 'week');
   await ready(page, '/planner');
-  await expect(day(page, SUNDAY)).toContainText('Noch nichts auf heute.');
+  await expect(day(page, SUNDAY)).toContainText('Noch nichts geplant. Eine Sache reicht.');
   await page.waitForTimeout(1000);
   const room = await design(page, info, 'M0 Sonntag, wie der Planer öffnet (Raum)', 'dark');
   await design(page, info, 'M0 Sonntag, wie der Planer öffnet (Raum)', 'light');

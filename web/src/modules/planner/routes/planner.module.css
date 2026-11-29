@@ -1467,3 +1467,8 @@ section.sheet .headEnd button[aria-expanded='true'] {
   align-items: center;
   gap: var(--space-1);
 }
+/* The page's ⋯ at the room bar's end (phone): a 44 px target like the bar's other controls. */
+.roomBar > :last-child button {
+  min-width: var(--touch);
+  min-height: var(--touch);
+}
