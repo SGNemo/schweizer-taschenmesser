@@ -201,6 +201,7 @@ describe('the plan row of a dunned invoice (step 3)', () => {
         on: '2026-10-20',
       },
     ]);
-    expect(source.onDone).toBeUndefined();
+    // Planner day room 3 (L1): a tick pays as of today besides – the action stays for a part or another date.
+    expect(typeof source.onDone).toBe('function');
   });
 });

@@ -891,6 +891,11 @@ export interface PlannableSource {
    */
   onShowInPlan?(entityId: string, show: boolean): Promise<void>;
   /**
+   * What a tick from the plan (`onDone`) did beyond „done“, for the planner's toast (planner day room 3, COPY P18b/c):
+   * `one` for a single tick („als heute bezahlt“), `many` for a batch („Rechnungen als heute bezahlt“). Invoices only.
+   */
+  doneNote?(): { one: string; many: string };
+  /**
    * The chooser „Im Plan zeigen …“ (package 2a): every thing of the module with its switch, `daily` when it comes round
    * every day. Read by the planner's own surfaces only – never an export, data-API or AI path.
    */

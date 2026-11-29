@@ -51,6 +51,7 @@ import {
   layHere,
   moveTo,
   later,
+  doneMany,
   markDone,
   setLocked,
   spreadDay,
@@ -1051,6 +1052,29 @@ export default function PlannerPage() {
     return true;
   }
 
+  /**
+   * „{n} erledigt“ of a selection bar (planner day room 3, COPY P20): the tickable part of the selection in one action –
+   * all or nothing, one undo. With nothing tickable the button is not offered.
+   */
+  const tickableOf = (entries: readonly PlannableEntry[]) =>
+    entries.filter((e) => canDone(e.moduleId) && !isDayBound(e));
+  const doneButton = (entries: readonly PlannableEntry[], end: () => void) => {
+    const ticks = tickableOf(entries);
+    return ticks.length > 0 ? (
+      <Button
+        variant="secondary"
+        data-testid="selection-done"
+        onClick={() =>
+          void doneMany(ticks, titles).then((ok) => {
+            if (ok) end();
+          })
+        }
+      >
+        {t.planner.pass.doneSelected(ticks.length)}
+      </Button>
+    ) : null;
+  };
+
   /** A tick in the routines group (A11Y): the focus stays on the next member; after the last, on the group's button. */
   async function doneMember(row: BoardRow): Promise<boolean> {
     const group = document.querySelector('[data-testid="room-routines"]');
@@ -1429,6 +1453,7 @@ export default function PlannerPage() {
           >
             {t.planner.open.moveSelected}
           </Button>
+          {doneButton(openEntries(chosen), endSelection)}
           {(() => {
             const refs = openEntries(chosen)
               .map(topicRefOf)
@@ -1699,6 +1724,7 @@ export default function PlannerPage() {
         <Button onClick={() => setChoice({ kind: 'moveMany', entries, onDone: endDayPick })}>
           {t.planner.open.moveSelected}
         </Button>
+        {doneButton(entries, endDayPick)}
         {(() => {
           const refs = entries.map(topicRefOf).filter((r): r is EntityRef => !!r);
           return refs.length ? (

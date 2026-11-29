@@ -3244,6 +3244,9 @@ export const de = {
     planDunnedBy: (until: string) => `bis ${until}`,
     /** The plan row's main action: opens this module's pay step, never pays by itself. */
     planAction: 'Bezahlt …',
+    /** A tick in the plan (planner day room 3, COPY P18c / P18b): what happened to the money. */
+    planDoneNote: 'als heute bezahlt',
+    planDoneNoteMany: 'Rechnungen als heute bezahlt',
     links: {
       origin: 'Aus Mail',
       dunning: (day?: string) => (day ? `Mahnung aus Mail vom ${day}` : 'Mahnung aus Mail'),
@@ -10512,12 +10515,58 @@ export const de = {
         n === 1 ? `Liegt auf ${day}` : `${n} Dinge liegen auf ${day}`,
       takenOff: (title: string) => `${title} ist jetzt ohne Tag`,
     },
+    // Planner day room 3: the pass „Einmal durchgehen“ (COPY P1–P22).
+    pass: {
+      title: 'Einmal durchgehen',
+      offer: 'Einiges wartet.',
+      step: (n: number) => `Schritt ${n} von 3`,
+      stepName: (n: number) => `Schritt ${n} von 3`,
+      askDone: 'Was davon ist schon erledigt?',
+      fresh: 'Neu dazugekommen',
+      left: 'Von vorher',
+      showAll: 'Alle offenen zeigen',
+      onDay: 'Auf einem Tag',
+      noDay: 'Noch ohne Tag',
+      tick: (n: number) => `${n} abhaken`,
+      skip: 'Überspringen',
+      back: 'Zurück',
+      askToday: 'Was ist heute dran?',
+      layToday: 'Auf heute legen',
+      tooMuch: 'Das ist mehr, als heute Zeit ist. Der Rest kann auf morgen.',
+      askRest: 'Wohin mit dem Rest?',
+      spread: 'Auf die nächsten Tage verteilen',
+      leaveNoDay: 'Ohne Tag lassen',
+      apply: 'Übernehmen',
+      noFit: (n: number) =>
+        n === 1
+          ? '1 passt nicht in die nächsten Tage und bleibt, wo es ist.'
+          : `${n} passen nicht in die nächsten Tage und bleiben, wo sie sind.`,
+      fixed: (n: number) =>
+        n === 1 ? '1 ist fest und bleibt auf seinem Tag.' : `${n} sind fest und bleiben auf ihrem Tag.`,
+      late: (n: number) =>
+        n === 1 ? '1 steht unter „Frist vorbei“.' : `${n} stehen unter „Frist vorbei“.`,
+      onToday: 'Schon auf heute',
+      doneSelected: (n: number) => `${n} erledigt`,
+      tookOff: (n: number) =>
+        n === 1 ? '1 Ding ist jetzt ohne Tag' : `${n} Dinge sind jetzt ohne Tag`,
+      close: 'Durchgang schließen',
+      mailPile: (n: number) => (n === 1 ? '1 Mail wartet' : `${n} Mails warten`),
+      newMark: 'neu',
+      nothingLeft: 'Nichts mehr offen von vorher.',
+      setting: 'Durchgang anbieten',
+      settingHint: 'Wenn einiges von vorher wartet, bietet der Planer einmal an, es durchzugehen.',
+    },
     toast: {
       planned: (days: string) => `Eingeplant: ${days}`,
       moved: (title: string, day: string) => `${title} jetzt ${day}`,
       waits: (title: string) => `${title} wartet`,
       more: (n: number) => `${n} mehr`,
       done: 'Erledigt',
+      // Planner day room 3 (COPY P18, P18b, P18c): what happened, and what happened to money.
+      doneNote: (note: string) => `Erledigt, ${note}.`,
+      doneMany: (n: number) => `${n} erledigt.`,
+      doneManyNotes: (n: number, notes: string) => `${n} erledigt, ${notes}.`,
+      doneManyFailed: 'Das hat nicht geklappt. Nichts wurde abgehakt.',
       later: 'Später',
       pinned: (day: string) => `Fest am ${day}`,
       unpinned: 'Nicht mehr fest',

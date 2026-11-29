@@ -791,7 +791,14 @@ async function dayNote(
   return keep ? `${keep}\n${t.planner.toast.overNow}` : t.planner.toast.laidOver(dayName(date));
 }
 
-/** „Erledigt“: only for a source that takes it back (an invoice or a cancellation does not: false, nothing happens). */
+/** The toast of one tick: „Erledigt“, or what the source says happened beyond it (an invoice: P18c). */
+const doneLine = (s: { doneNote?: () => { one: string } }): string =>
+  s.doneNote ? t.planner.toast.doneNote(s.doneNote().one) : t.planner.toast.done;
+
+/**
+ * „Erledigt“: only for a source with `onDone` (a ToDo, a routine, an invoice – paid as of today since planner day room
+ * 3, CONCEPT-LINKS L1; a cancellation has none: false, nothing happens).
+ */
 export async function markDone(
   e: PlannableEntry,
   titles: Record<string, string>,
@@ -800,10 +807,41 @@ export async function markDone(
 ): Promise<boolean> {
   const s = await source(e.moduleId);
   if (!s?.onDone) return false;
-  return act(t.planner.toast.done, t.planner.toast.done, titles, async () => {
+  return act(t.planner.toast.done, doneLine(s), titles, async () => {
     await s.onDone!(e.id);
     if (ran !== undefined) await recordMeasure(measureKey(e), ran);
   });
+}
+
+/**
+ * „Schon erledigt“ for several (planner day room 3, the pass's step 1 and the selection bar's „{n} erledigt“): each
+ * entry's source `onDone`, in the given (the board's) order, inside **one** undoable action – all or nothing. A throw
+ * stops at that entry; `undoable` takes back every write recorded before it, so every table is as before and no journal
+ * entry stays. Events already emitted on the way (`todos.task.completed`, `invoice.paid`) are not retracted – which is
+ * why the order is fixed and the action stops at the first throw. Entries whose source has no `onDone` are skipped
+ * (the caller offers only `tickable` ones). No planner table is written: done rows hide.
+ */
+export async function doneMany(
+  entries: readonly PlannableEntry[],
+  titles: Record<string, string>,
+): Promise<boolean> {
+  const steps = await Promise.all(entries.map(async (e) => ({ e, s: await source(e.moduleId) })));
+  const able = steps.filter(({ s }) => !!s?.onDone);
+  if (able.length === 0) return false;
+  const notes = [...new Set(able.flatMap(({ s }) => (s!.doneNote ? [s!.doneNote().many] : [])))];
+  const lead = notes.length
+    ? t.planner.toast.doneManyNotes(able.length, notes.join(', '))
+    : t.planner.toast.doneMany(able.length);
+  try {
+    return await act(lead, lead, titles, async () => {
+      for (const { e, s } of able) await s!.onDone!(e.id);
+    });
+  } catch (err) {
+    // The rollback of `undoable` took the recorded writes back; should taking one back fail, the toast says so.
+    toast(err instanceof UndoReplayError ? t.ui.undoFailed : t.planner.toast.doneManyFailed);
+    console.error('[planner] doneMany failed', err instanceof Error ? err.name : 'error');
+    return false;
+  }
 }
 
 /** What a „Los“ step ran (package 8): the step's key and minutes, recorded inside the act that ticks it. */
@@ -848,7 +886,7 @@ export async function finishSteps(
   const s = await source(e.moduleId);
   if (!s?.onStepDone) return false;
   const label = s.onDone ? t.planner.toast.done : t.planner.steps.stepDone;
-  return act(label, label, titles, async () => {
+  return act(label, s.onDone ? doneLine(s) : label, titles, async () => {
     await s.onStepDone!(e.id, stepId, true);
     if (s.onDone) await s.onDone(e.id);
     if (ran) await recordMeasure(ran.key, ran.minutes);
@@ -1104,6 +1142,78 @@ export const takeOff = (e: PlannableEntry, titles: Record<string, string>) =>
     for (const r of await rowsOf(key)) await assignmentRepo.remove(r.id);
     return { touched: [key] };
   });
+
+/** A row the pass may move or take off: the thing's one whole row, not „fest“, on a day before `before`. */
+const passable = (rows: readonly AssignmentRow[], before: string) =>
+  rows.length === 1 && rows[0]!.of === 1 && rows[0]!.locked !== true && rows[0]!.date < before;
+
+/**
+ * „Ohne Tag lassen“ of the pass's step 3 (planner day room 3): the things lying on a passed day are taken off it – one
+ * journal entry, one toast. A row that is „fest“ and the parts of a split thing stay (staysPut); a thing without a
+ * row is untouched. The source hears it as with `takeOff`.
+ */
+export function takeOffMany(keys: readonly string[], titles: Record<string, string>) {
+  const day = today();
+  let gone = 0;
+  return act(
+    t.planner.pass.leaveNoDay,
+    t.planner.pass.tookOff(keys.length),
+    titles,
+    async () => {
+      gone = 0;
+      const touched: string[] = [];
+      for (const key of keys) {
+        const rows = await rowsOf(key);
+        if (!passable(rows, day)) continue;
+        await assignmentRepo.remove(rows[0]!.id);
+        touched.push(key);
+        gone += 1;
+      }
+      return { touched };
+    },
+    { leadOnly: true, leadAfter: async () => t.planner.pass.tookOff(gone) },
+  );
+}
+
+/**
+ * „Übernehmen“ of the pass's step 3 („Auf die nächsten Tage verteilen“): the spread of `spreadOpen`, but from
+ * `notBefore` (tomorrow: today was step 2) and for things without a row as well. Exactly the previewed keys are handed
+ * over, as they are now: a thing laid on today or a later day meanwhile, „fest“ or split stays out (named as fixed).
+ * What finds no room stays where it is (the run's held-back things). One journal entry.
+ */
+export function spreadRest(
+  keys: readonly string[],
+  notBefore: string,
+  titles: Record<string, string>,
+) {
+  const day = today();
+  let still: string[] = [];
+  let fixedNow = 0;
+  const lineOf = () =>
+    still.length === 0
+      ? fixedNow > 0
+        ? t.planner.pass.fixed(fixedNow)
+        : t.planner.preview.nothing
+      : fixedNow > 0
+        ? `${t.planner.spread.done}\n${t.planner.pass.fixed(fixedNow)}`
+        : t.planner.spread.done;
+  return act(
+    t.planner.pass.spread,
+    t.planner.spread.done,
+    titles,
+    async () => {
+      still = [];
+      fixedNow = 0;
+      for (const key of keys) {
+        const rows = await rowsOf(key);
+        if (rows.length === 0 || passable(rows, day)) still.push(key);
+        else if (rows.some((r) => r.date < day)) fixedNow += 1;
+      }
+      return { loose: still, notBefore };
+    },
+    { leadOnly: true, proposes: true, leadAfter: async () => lineOf() },
+  );
+}
 
 /**
  * What „Plan einfügen“ recognises (TARGET §3): every open thing of the active sources with its place (its first row,
