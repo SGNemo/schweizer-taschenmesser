@@ -33,7 +33,7 @@ Not stored in this file: `npm run chats:sync` prints the list from GitHub (`chat
 10. Austausch Handy ↔ PC ([CONCEPT §11](design/device-exchange/CONCEPT.md)): Handy holt erst beim Öffnen? (ja, v1) · nur Heimnetz? (ja) · Name „Austausch“? (ja) · Regelzeile (Paket R) mergen.
 11. „Werte ausblenden“ (DESIGN-CHECK K2): nur Kopfzahl + Zeile darunter (so gebaut, #752) oder alle Beträge der Geld-Seiten und Karten? (alle Geld-Karten, Wunsch aus Budgets; eigener kleiner PR)
 12. PC optimieren – Rechte und Umfang: Weg a/b/c, Gruppen, Profile? ([PROPOSAL](design/pc-optimize/PROPOSAL.md); a, 1–3, nur „Spielen“)
-13. Bilder Runde 2: drei Fragen im PR `design/pictures-round-2` (A, ja, ja); Paket 3 unten erst danach
+13. Bilder Runde 2: PR-Fragen (A/ja/ja)
 
 **Handgriffe:**
 
