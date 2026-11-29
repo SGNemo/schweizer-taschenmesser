@@ -319,6 +319,30 @@ export const planner: Strings['planner'] = {
     saidDay: (day: string) => `Day: ${day}`,
     saidWeek: (day: string) => `Week of ${day}`,
   },
+  routines: {
+    title: 'Routines',
+    state: (open: number, done: number) => `${open} open · ${done} done`,
+    stateName: (open: number, done: number) => `Routines, ${open} open, ${done} done`,
+    stateNameAllDone: 'Routines, all done',
+    allDone: 'All done',
+    nextPlace: (open: number) => `Routines · ${open} open`,
+    count: (n: number) => (n === 1 ? '1 routine' : `${n} routines`),
+    asNext: 'Next',
+    asNextDone: (title: string, day?: string) =>
+      day ? `“${title}” is next on ${day}.` : `“${title}” is next today.`,
+    hide: 'Do not show in the plan',
+    hidden: (name: string) => `“${name}” is no longer in the plan.`,
+    choose: 'Show in the plan …',
+    chooser: 'Show in the plan',
+    shown: (name: string) => `“${name}” is in the plan.`,
+    offer: (n: number) =>
+      n === 1 ? '1 daily routine is not in the plan' : `${n} daily routines are not in the plan`,
+    offerShow: 'Show',
+    offerShown: (n: number) =>
+      n === 1 ? '1 routine is in the plan.' : `${n} routines are in the plan.`,
+    offerClose: 'Close the hint',
+    menu: (title: string) => `Actions for ${title}`,
+  },
 
   src: {
     task: 'To-do',

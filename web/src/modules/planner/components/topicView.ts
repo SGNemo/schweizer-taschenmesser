@@ -38,6 +38,9 @@ export function filterBoard(data: BoardData, members: ReadonlySet<string>): Boar
     list.map((d) => ({
       ...d,
       rows: d.rows.filter((r) => is(r.itemKey)),
+      // A topic shows only its members – of the routines group too; the done count is the whole day's, so it goes.
+      routines: (d.routines ?? []).filter((r) => is(r.itemKey)),
+      routinesDone: undefined,
       blockers: d.blockers.filter((b) => !!b.ref && members.has(refKey(b.ref))),
       hints: [],
     }));

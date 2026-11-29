@@ -23,6 +23,7 @@ const DAYS: BoardDay[] = Array.from({ length: 7 }, (_, i) => {
     defaultMin: 240,
     blockers: [],
     rows: [] as BoardRow[],
+    routines: [] as BoardRow[],
   };
   if (i === 1) return { ...base, planned: 155, free: 37, rows: [row('a'), row('b'), row('a')] };
   if (i === 3) return { ...base, planned: 232, free: 0, over: 40, rows: [row('c')] };

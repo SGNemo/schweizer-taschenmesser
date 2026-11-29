@@ -166,8 +166,9 @@ test.describe('Budgets: periods, carry-over, forecast, history, goal plan', () =
     await moreFields(page);
     await dialog.getByLabel('Geplante Rate pro Monat').fill('100');
     await save(page);
+    // The plan line of finance & saving (COPY §6): rate and the month it is reached.
     await expect(page.getByTestId('goal-plan')).toContainText(
-      /Mit 100,00\s€ im Monat bist du im September 2027 am Ziel/,
+      /100,00\s€ im Monat · im September 2027 erreicht/,
     );
   });
 
@@ -184,10 +185,10 @@ test.describe('Budgets: periods, carry-over, forecast, history, goal plan', () =
     await save(page);
     await expect(page.getByTestId('goal-pace')).toHaveCount(0); // nothing saved yet
 
-    await page.getByRole('button', { name: 'Einzahlen' }).click();
+    await page.getByRole('button', { name: 'Etwas dazulegen' }).click();
     const deposit = page.getByRole('dialog');
     await deposit.getByLabel('Betrag').fill('300');
-    await save(page);
+    await deposit.getByRole('button', { name: 'Dazulegen', exact: true }).click();
     // 3 months since the start: 300 / 3 = 100 a month; at that pace 900 more takes 9 months.
     await expect(page.getByTestId('goal-pace')).toContainText(
       /Bisher legst du im Schnitt 100,00\s€ pro Monat zurück/,

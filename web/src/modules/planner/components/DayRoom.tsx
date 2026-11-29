@@ -335,12 +335,15 @@ export function HintLine({
   icon,
   text,
   action,
+  close,
   warn,
   testId,
 }: {
   icon: IconName;
   text: string;
   action?: { label: string; onClick: () => void };
+  /** ✕ at the line's end (the routines offer, package 2a): ends the hint on this device. */
+  close?: { label: string; onClick: () => void };
   warn?: boolean;
   testId?: string;
 }) {
@@ -361,6 +364,16 @@ export function HintLine({
           </>
         ) : null}
       </span>
+      {close ? (
+        <button
+          type="button"
+          className={styles.hintClose}
+          aria-label={close.label}
+          onClick={close.onClick}
+        >
+          <Icon name="close" size={16} />
+        </button>
+      ) : null}
     </p>
   );
 }

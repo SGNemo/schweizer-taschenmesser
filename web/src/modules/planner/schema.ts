@@ -75,6 +75,12 @@ export const itemSchema = z.object({
    * records. The row says Z1 „20 Min · wie zuletzt“ until its minutes are set by hand („Dauer …“ clears both).
    */
   measured: z.boolean().optional(),
+  /**
+   * „Als Nächstes“ on a member of the routines group (v9, planner day room 2a): the day of the room it was chosen in.
+   * The turn stands among that day's rows only while this equals the day shown – a date, not a flag, because a
+   * routine's turn keeps its key for days. Never read by the run; nothing clears it.
+   */
+  asThing: z.string().regex(DATE_RE).optional(),
   order: z.number().default(0),
 });
 

@@ -3979,6 +3979,15 @@ export const de = {
     page: {
       counts: 'Zählt zum Ausgeben',
       countsHint: 'Der Stand dieses Kontos fließt in „Noch frei“ ein. Sparkonten sind anfangs aus.',
+      /* Package 6: the finance page (COPY §9). */
+      freeBlock: 'Noch frei',
+      howBlock: 'So entsteht die Zahl',
+      comingEmpty: (date: string) => `Bis zum ${date} ist nichts Geplantes eingetragen.`,
+      comingSum: (amount: string) => `Zusammen ${amount}`,
+      comingAll: (n: number) => `Alle ${n} anzeigen`,
+      notCounted: 'zählt nicht mit',
+      /** A row of "Was noch kommt" for screen readers: name, long date, amount (A11Y §9). */
+      srComing: (name: string, date: string, amount: string) => `${name}, ${date}, ${amount}`,
     },
     settings: {
       check: '„Geht das?“ auf der Karte',
@@ -10194,6 +10203,33 @@ export const de = {
       rowHint: '. Öffnet den Tag.',
       saidDay: (day: string) => `Tag: ${day}`,
       saidWeek: (day: string) => `Woche vom ${day}`,
+    },
+    // Planner day room 2a: the routines group (COPY G1–G12).
+    routines: {
+      title: 'Routinen',
+      state: (open: number, done: number) => `${open} offen · ${done} erledigt`,
+      stateName: (open: number, done: number) => `Routinen, ${open} offen, ${done} erledigt`,
+      stateNameAllDone: 'Routinen, alle erledigt',
+      allDone: 'Alle erledigt',
+      nextPlace: (open: number) => `Routinen · ${open} offen`,
+      count: (n: number) => (n === 1 ? '1 Routine' : `${n} Routinen`),
+      asNext: 'Als Nächstes',
+      asNextDone: (title: string, day?: string) =>
+        day ? `„${title}“ steht am ${day} als Nächstes.` : `„${title}“ steht heute als Nächstes.`,
+      hide: 'Nicht im Plan zeigen',
+      hidden: (name: string) => `„${name}“ steht nicht mehr im Plan.`,
+      choose: 'Im Plan zeigen …',
+      chooser: 'Im Plan zeigen',
+      shown: (name: string) => `„${name}“ steht im Plan.`,
+      offer: (n: number) =>
+        n === 1
+          ? '1 tägliche Routine steht nicht im Plan'
+          : `${n} tägliche Routinen stehen nicht im Plan`,
+      offerShow: 'Zeigen',
+      offerShown: (n: number) =>
+        n === 1 ? '1 Routine steht im Plan.' : `${n} Routinen stehen im Plan.`,
+      offerClose: 'Hinweis schließen',
+      menu: (title: string) => `Aktionen für ${title}`,
     },
     src: {
       task: 'ToDo',
