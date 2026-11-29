@@ -148,6 +148,14 @@ export function FocusSection() {
           </Button>
         </SettingRow>
         <FocusMusicRow />
+        {/* Inside the fold, not at rest (stimulus budget): money aids live in finance's own group. */}
+        {financeOn ? (
+          <SettingRow id="focus--money" label={t.finance.settings.focusLink}>
+            <Link to="/settings/module/finance#module-finance-display">
+              {t.finance.settings.group}
+            </Link>
+          </SettingRow>
+        ) : null}
       </FoldedGroup>
       {/* Colour and pattern are stimuli too: the switch lives under "Darstellung" (identity v3.1, C30). */}
       <SettingRow id="focus--colors" label={s.colors} description={s.colorsHint}>
@@ -161,13 +169,6 @@ export function FocusSection() {
       >
         <Link to={settingsPath('darstellung', 'appearance', 'pictures')}>{s.picturesLink}</Link>
       </SettingRow>
-      {financeOn ? (
-        <SettingRow id="focus--money" label={t.finance.settings.focusLink}>
-          <Link to="/settings/module/finance#module-finance-display">
-            {t.finance.settings.group}
-          </Link>
-        </SettingRow>
-      ) : null}
     </SettingsGroup>
   );
 }
