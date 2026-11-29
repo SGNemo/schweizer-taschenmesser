@@ -12,7 +12,7 @@
    Nothing here moves. Randomness: none – the same data is the same picture. */
 (function () {
   var P = {
-    soil: '#5b4334', soilLit: '#75573f', stone: '#a9a39a', stem: '#3f7a45', leaf: '#5fa052', leafLit: '#86bf62', bud: '#6f9a55',
+    stoneLit: '#c9c3b8', soil: '#5b4334', soilLit: '#75573f', stone: '#a9a39a', stem: '#3f7a45', leaf: '#5fa052', leafLit: '#86bf62', bud: '#6f9a55',
     core: '#f6d569', hull: '#6b4a38', path: '#d9c9a3', walker: '#3d4a63', flame: '#f29a4a', tent: '#c96f4a', tentLit: '#e08f62', lamp: '#ffd98a', lampPost: '#3a2e28', can: '#7d98ad', canLit: '#a5bccb', wing: '#f4efe2', sign: '#c9b08a',
   };
   /* bloom colours by the goal's place in the list (1st, 2nd, …): a plant keeps its colour as long as the order stays */
@@ -128,13 +128,14 @@
     return o;
   }
 
-  /* way: data = { flags: [0..1 …], now: 0..1 | null, evening, closed } – the day as a way WITHOUT a goal (the maintainer, 2026-11-29:
+  /* way: data = { cairns: [{ at: 0..1, size: 1..4 }], now: 0..1 | null, evening, closed } – the day as a way WITHOUT a goal (the maintainer, 2026-11-29:
      posts for every planned thing and a fire only for "all done" showed a target he often misses).
      The walker goes along the way with the time of day (`now` = where the day stands between its begin and end; null: no walker).
-     Every thing done today leaves a flag where he stood when it was done (`flags` = those places; at most twelve are drawn).
+     Every thing done today leaves a cairn beside the way where he stood when it was done (`cairns: [{ at, size }]`, at most twelve;
+     the maintainer, 2026-11-29: stones at the wayside, taller for longer tasks - size 1..4 by the thing's minutes).
      Nothing stands for what is open: no post, no gap, no end mark. In the evening (`evening`: the day's window is over, or it is
      golden hour or later) and when the day was closed (`closed`) he sits by the fire, and the fire burns – always, with nothing
-     done too; it is a little larger the more flags stand, with no step that is named or needed.
+     done too; it is a little larger the more cairns stand, with no step that is named or needed.
      Old callers that pass `stations` are read as flags for the done ones (kept so earlier mock pages still draw). */
   function way(X, data) {
     var S = SPOTS.way, f = X.f, L = X.C.lit, o = '', P0 = S.line, dark = X.s.dark, K = S.k;
@@ -142,8 +143,11 @@
     function at(t) { var u = Math.max(0, Math.min(1, t)) * (P0.length - 1), i = Math.min(P0.length - 2, Math.floor(u)), r = u - i; return [P0[i][0] + (P0[i + 1][0] - P0[i][0]) * r, P0[i][1] + (P0[i + 1][1] - P0[i][1]) * r]; }
     function thing(x, y, inner) { o += '<g transform="translate(' + f(x) + ',' + f(y) + ') scale(' + K + ')">' + inner + '</g>'; }
     function q(d, fill, part) { return X.el('path', { d: d, fill: fill, 'data-part': part }); }
-    var flags = data.flags || (data.stations || []).filter(function (st) { return st.done; }).map(function (st) { return st.at; });
-    flags = flags.slice(0, 12).map(function (t) { return Math.min(0.9, t); });
+    // cairns: one little pile of stones beside the way for each thing done; `size` 1..4 = how long the thing was
+    // (up to 15 min · up to 30 · up to 60 · longer). Old callers: `flags` (places) and `stations` are read as cairns.
+    var cairns = data.cairns || (data.flags || (data.stations || []).filter(function (st) { return st.done; }).map(function (st) { return st.at; })).map(function (t, i) { return { at: t, size: 1 + (i * 3 + 1) % 4 }; });
+    cairns = cairns.slice(0, 12).map(function (c) { return { at: Math.min(0.9, c.at), size: Math.max(1, Math.min(4, c.size || 1)) }; });
+    var flags = cairns;
     var lit = dark || X.s.phase === 'golden', rest = !!(data.evening || data.closed || (data.allDone && data.now != null && data.now > 0.85)), n = flags.length;
     var up = P0.map(function (w) { return [w[0], w[1] - 2.2]; }), down = P0.slice().reverse().map(function (w) { return [w[0], w[1] + 2.2]; });
     p(X.pts(up.concat(down), true), X.mix(X.C.meadow, L(P.path), 0.6), 'way');
@@ -156,9 +160,14 @@
       o += '<g data-part="fire" transform="translate(' + f(fx) + ',' + f(fy) + ') scale(' + f(big) + ')">' + q('M0,-14q5.4,5.6 3.2,11.4q-1.4,3 -3.2,3q-2.6,0 -3.6,-3q-1.6,-5 3.6,-11.4Z', P.flame, 'flame') + q('M0,-8q2.4,3 1.2,5.6q-0.6,1.4 -1.2,1.4q-1.2,0 -1.6,-1.6q-0.6,-2.6 1.6,-5.4Z', P.lamp, 'flame-core') + '</g>';
       if (!lit) p(X.circ(fx + 2, fy - 20, 2.6) + X.circ(fx + 5, fy - 26, 3.4) + X.circ(fx + 3, fy - 33, 4.2), X.C.smoke, 'fire-smoke', { opacity: 0.7 });
     }
-    flags.forEach(function (t, i) {
-      var w = at(t);
-      thing(w[0], w[1] - 2, q('M-0.7,0v-11h1.4v11Z', L(P.lampPost), 'post') + q('M0.7,-11l8,2.6l-8,2.8Z', L(FLOWERS[i % FLOWERS.length], 0.4), 'flag'));
+    cairns.forEach(function (c, i) {
+      var w = at(c.at), inner = '', y = 0, j, rx;
+      for (j = 0; j < c.size; j++) { // stones from the ground up, each a little smaller, lit side and shade
+        rx = 3.6 - j * 0.6; var ry = 2 - j * 0.2, cx = (j % 2 ? 0.5 : -0.4) * (i % 2 ? 1 : -1);
+        inner += q('M' + f(cx - rx) + ',' + f(y - ry) + 'a' + f(rx) + ',' + f(ry) + ' 0 1,1 ' + f(2 * rx) + ',0a' + f(rx) + ',' + f(ry) + ' 0 1,1 ' + f(-2 * rx) + ',0Z', L(j % 2 ? P.stoneLit : P.stone), 'stone');
+        y -= ry * 1.7;
+      }
+      thing(w[0] + (i % 2 ? 3 : -3), w[1] - 5.2, inner); // beside the way, alternating a step to either side of the line
     });
     if (rest) { // he sits by the fire, the lantern beside him
       thing(fx - 14, fy + 1, (lit ? X.el('circle', { cx: 6, cy: -3, r: 9, fill: X.radial(P.lamp, 0.5, 0), 'data-part': 'lantern-glow' }) : '') +

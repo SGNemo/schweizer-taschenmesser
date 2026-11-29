@@ -134,4 +134,4 @@ His words: "der blaue Hintergrund + Bild lässt die Module nicht mehr klar abgre
 
 All of it is worked into the concept files; §1–§4 above show the first design, not this one.
 
-**2026-11-29, on the planner's way:** "Planner und Flaggen passt nicht so ganz, können mal mehr Tasks sein und erreich ich oft nicht." → the way has no goal: no posts for planned things, flags only for what was done, the fire burns every evening ([modules/planner](modules/planner.md)).
+**2026-11-29, on the planner's way:** "Planner und Flaggen passt nicht so ganz, können mal mehr Tasks sein und erreich ich oft nicht." → the way has no goal: no posts for planned things, a cairn at the wayside for each thing done (taller for longer tasks – his second remark the same day), the fire burns every evening ([modules/planner](modules/planner.md)).
