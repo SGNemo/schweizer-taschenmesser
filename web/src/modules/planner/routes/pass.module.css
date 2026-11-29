@@ -178,3 +178,16 @@
   background: var(--surface);
   border-top: 1px solid var(--border);
 }
+/* While the pass is shown, toasts (its undo) stand above its foot, never over the confirm. */
+:global(body:has([data-pass-foot])) {
+  --toast-lift: 64px;
+}
+/* The phone's bottom bar lies over the page's foot: the pass's foot sticks above it. */
+@media (max-width: 899px) {
+  .foot {
+    bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
+  }
+  .pass {
+    padding-bottom: var(--space-4);
+  }
+}

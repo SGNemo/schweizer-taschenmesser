@@ -47,14 +47,16 @@ export interface PassDraft {
   wide?: true;
 }
 
-const member = (r: Pick<BoardRow, 'entry'>) => !r.entry || !!r.entry.recurring || isDayBound(r.entry);
+const member = (r: Pick<BoardRow, 'entry'>) =>
+  !r.entry || !!r.entry.recurring || isDayBound(r.entry);
 const byDayTitle = (a: PassRow, b: PassRow) =>
   (a.date ?? '').localeCompare(b.date ?? '') || a.title.localeCompare(b.title);
 
 /** Every key the board lists as an open thing (`known` at the end of a pass): days, „Noch offen“, late, waiting. */
 export function listedKeys(board: Board): string[] {
   const keys = new Set<string>();
-  for (const r of [...board.open, ...board.late, ...board.lateFolded]) if (!member(r)) keys.add(r.itemKey);
+  for (const r of [...board.open, ...board.late, ...board.lateFolded])
+    if (!member(r)) keys.add(r.itemKey);
   for (const d of board.days)
     for (const r of d.rows) if (!member(r) && !r.fixed && !r.derived) keys.add(r.itemKey);
   for (const w of board.waiting) if (w.entry && !w.entry.recurring) keys.add(w.itemKey);
@@ -64,11 +66,16 @@ export function listedKeys(board: Board): string[] {
 /** The keys that count for the offer: „Von vorher“ (rows on a passed day plus late money). */
 export function leftKeys(board: Board): string[] {
   const keys = new Set<string>();
-  for (const r of [...board.open, ...board.late, ...board.lateFolded]) if (!member(r)) keys.add(r.itemKey);
+  for (const r of [...board.open, ...board.late, ...board.lateFolded])
+    if (!member(r)) keys.add(r.itemKey);
   return [...keys];
 }
 
-export function passLists(board: Board, known: readonly string[] | undefined, today: string): PassLists {
+export function passLists(
+  board: Board,
+  known: readonly string[] | undefined,
+  today: string,
+): PassLists {
   const seen = new Set<string>();
   const once = (row: BoardRow | WaitingRow, extra: Partial<PassRow> = {}): PassRow | undefined => {
     if (member(row) || seen.has(row.itemKey)) return undefined;
@@ -140,7 +147,9 @@ export function readDraft(v: unknown): PassDraft | undefined {
   if (!v || typeof v !== 'object') return undefined;
   const { step, ticked, wide } = v as { step?: unknown; ticked?: unknown; wide?: unknown };
   if (step !== 1 && step !== 2 && step !== 3) return undefined;
-  const keys = Array.isArray(ticked) ? ticked.filter((k): k is string => typeof k === 'string') : [];
+  const keys = Array.isArray(ticked)
+    ? ticked.filter((k): k is string => typeof k === 'string')
+    : [];
   return { step, ticked: keys, ...(wide === true ? { wide: true as const } : {}) };
 }
 

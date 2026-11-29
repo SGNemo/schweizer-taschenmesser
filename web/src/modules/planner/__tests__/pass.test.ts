@@ -19,7 +19,11 @@ import {
 const TODAY = '2026-11-09';
 const entry = (id: string, over: Partial<PlannableEntry> = {}): PlannableEntry =>
   ({ moduleId: 'todos', id, title: id, kind: 'task', to: '/todos', ...over }) as PlannableEntry;
-const row = (id: string, over: Partial<BoardRow> = {}, e: Partial<PlannableEntry> = {}): BoardRow => ({
+const row = (
+  id: string,
+  over: Partial<BoardRow> = {},
+  e: Partial<PlannableEntry> = {},
+): BoardRow => ({
   unitId: `todos:${id}#0`,
   itemKey: `todos:${id}`,
   title: id,
@@ -62,17 +66,33 @@ const keys = (rows: { itemKey: string }[]) => rows.map((r) => r.itemKey);
 
 describe('passLists', () => {
   const b = board({
-    open: [open('b-alt', '2026-11-04'), open('a-alt', '2026-11-05'), open('b-alt', '2026-11-06', { k: 1, of: 2 })],
+    open: [
+      open('b-alt', '2026-11-04'),
+      open('a-alt', '2026-11-05'),
+      open('b-alt', '2026-11-06', { k: 1, of: 2 }),
+    ],
     late: [row('rechnung', { late: true }, { moduleId: 'invoices', kind: 'invoice' })],
     days: [
       day(TODAY, [row('heute'), row('routine', {}, { recurring: true })]),
-      day('2026-11-10', [row('morgen'), row('neu-morgen'), row('block', { fixed: { from: '09:00', to: '10:00' } })]),
+      day('2026-11-10', [
+        row('morgen'),
+        row('neu-morgen'),
+        row('block', { fixed: { from: '09:00', to: '10:00' } }),
+      ]),
     ],
-    waiting: [waiting('ohne-tag-1'), waiting('ohne-tag-2'), waiting('nicht-planen', { reason: 'excluded' })],
+    waiting: [
+      waiting('ohne-tag-1'),
+      waiting('ohne-tag-2'),
+      waiting('nicht-planen', { reason: 'excluded' }),
+    ],
   });
 
   it('„Von vorher“: rows on passed days once each, by day, then late money; routines in no list', () => {
-    const l = passLists(b, ['todos:heute', 'todos:morgen', 'todos:ohne-tag-1', 'todos:ohne-tag-2'], TODAY);
+    const l = passLists(
+      b,
+      ['todos:heute', 'todos:morgen', 'todos:ohne-tag-1', 'todos:ohne-tag-2'],
+      TODAY,
+    );
     expect(keys(l.left)).toEqual(['todos:b-alt', 'todos:a-alt', 'todos:rechnung']);
     expect(l.left[2]?.late).toBe(true);
     expect(keys(l.fresh)).toEqual(['todos:neu-morgen']);
@@ -138,7 +158,16 @@ describe('offered', () => {
     ],
     [
       'a dismissal never blocks a later, different pile',
-      board({ open: [...five.open, open('n1', '2026-11-08'), open('n2', '2026-11-08'), open('n3', '2026-11-08'), open('n4', '2026-11-08'), open('n5', '2026-11-08')] }),
+      board({
+        open: [
+          ...five.open,
+          open('n1', '2026-11-08'),
+          open('n2', '2026-11-08'),
+          open('n3', '2026-11-08'),
+          open('n4', '2026-11-08'),
+          open('n5', '2026-11-08'),
+        ],
+      }),
       {},
       five.open.map((r) => r.itemKey),
       true,

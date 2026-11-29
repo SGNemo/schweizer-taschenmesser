@@ -10545,7 +10545,9 @@ export const de = {
           ? '1 passt nicht in die nächsten Tage und bleibt, wo es ist.'
           : `${n} passen nicht in die nächsten Tage und bleiben, wo sie sind.`,
       fixed: (n: number) =>
-        n === 1 ? '1 ist fest und bleibt auf seinem Tag.' : `${n} sind fest und bleiben auf ihrem Tag.`,
+        n === 1
+          ? '1 ist fest und bleibt auf seinem Tag.'
+          : `${n} sind fest und bleiben auf ihrem Tag.`,
       late: (n: number) =>
         n === 1 ? '1 steht unter „Frist vorbei“.' : `${n} stehen unter „Frist vorbei“.`,
       onToday: 'Schon auf heute',

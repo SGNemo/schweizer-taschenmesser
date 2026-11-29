@@ -688,7 +688,10 @@ test.describe('Wiedereinstieg – zehn Tage nicht geöffnet', () => {
     hand.view('Durchgang: Schritt 1');
     // 1 „Was davon ist schon erledigt?“ – „Alle offenen zeigen“ adds the things on a day and without one; the seven
     // done outside are ticked (the two late invoices are paid as of today by their tick), one confirm.
-    await hand.tap(pass.getByRole('button', { name: 'Alle offenen zeigen' }), 'Alle offenen zeigen');
+    await hand.tap(
+      pass.getByRole('button', { name: 'Alle offenen zeigen' }),
+      'Alle offenen zeigen',
+    );
     const doneOutside = [
       ...DONE_PAST,
       ...PAID_OUTSIDE.map((p) => `${p} bezahlen`),
@@ -719,8 +722,15 @@ test.describe('Wiedereinstieg – zehn Tage nicht geöffnet', () => {
     // and one ToDo from before go on today (the routines stand on today anyway, in their group); one confirm.
     const picks = TODAY_PICKS;
     for (const title of picks)
-      await hand.tap(pass.getByRole('checkbox', { name: title, exact: true }), `Heute: ${title}`, title);
-    await hand.tap(pass.getByRole('button', { name: 'Auf heute legen', exact: true }), 'Auf heute legen');
+      await hand.tap(
+        pass.getByRole('checkbox', { name: title, exact: true }),
+        `Heute: ${title}`,
+        title,
+      );
+    await hand.tap(
+      pass.getByRole('button', { name: 'Auf heute legen', exact: true }),
+      'Auf heute legen',
+    );
     await expect(pass.getByRole('heading', { name: /Wohin mit dem Rest\?/ })).toBeVisible();
     hand.view('Durchgang: Schritt 3');
     // 3 „Wohin mit dem Rest?“ – the preview spreads the rest from tomorrow on; „Übernehmen“ ends in today's room.

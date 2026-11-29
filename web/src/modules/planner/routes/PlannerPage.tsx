@@ -462,7 +462,10 @@ function PlannerBoard() {
   const board = data?.board;
   // The offer P2 + P1 (hand-off 03 „The offer“): five or more things from before not dismissed, the setting on.
   const passOn =
-    !!board && !!data && passDismissed !== undefined && offered(board, data.settings, passDismissed);
+    !!board &&
+    !!data &&
+    passDismissed !== undefined &&
+    offered(board, data.settings, passDismissed);
   const toPass = useRef(false);
   const openPass = () => {
     toPass.current = true;

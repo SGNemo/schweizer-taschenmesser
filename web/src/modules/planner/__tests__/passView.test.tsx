@@ -181,7 +181,9 @@ describe('the pass', () => {
     await screen.findByTestId('pass-preview');
     await waitFor(() => expect(screen.getByTestId('pass-confirm')).not.toBeDisabled());
     fireEvent.click(screen.getByTestId('pass-confirm'));
-    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(`/planner?day=${TODAY}`));
+    await waitFor(() =>
+      expect(screen.getByTestId('where')).toHaveTextContent(`/planner?day=${TODAY}`),
+    );
     // The spread's journal entry lands with its run (queued): wait for it rather than for the navigation.
     await waitFor(() => expect(undoDepth()).toBe(3));
     for (const name of ['Arzt anrufen', 'Paket']) {
@@ -191,7 +193,9 @@ describe('the pass', () => {
       expect(r?.date && r.date > TODAY).toBe(true);
     }
     expect(await getMeta(PASS_DRAFT_KEY)).toBeUndefined();
-    expect(await getMeta(PASS_KNOWN_KEY)).toEqual(expect.arrayContaining([`todos:${ids['Heute schon']}`]));
+    expect(await getMeta(PASS_KNOWN_KEY)).toEqual(
+      expect.arrayContaining([`todos:${ids['Heute schon']}`]),
+    );
     expect(await getMeta(PASS_DISMISSED_KEY)).toEqual([]);
   });
 
@@ -224,7 +228,9 @@ describe('the pass', () => {
     fireEvent.click(await screen.findByRole('radio', { name: 'Ohne Tag lassen' }));
     expect(screen.getByText('1 ist fest und bleibt auf seinem Tag.')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('pass-confirm'));
-    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(`/planner?day=${TODAY}`));
+    await waitFor(() =>
+      expect(screen.getByTestId('where')).toHaveTextContent(`/planner?day=${TODAY}`),
+    );
     const rows = await assignmentRepo.active().toArray();
     expect(rows.find((r) => r.itemKey === `todos:${ids['Keller']}`)).toBeUndefined();
     expect(rows.find((r) => r.itemKey === `todos:${ids['Paket']}`)?.date).toBe('2026-11-06');

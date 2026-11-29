@@ -73,7 +73,9 @@ describe('doneMany', () => {
     expect(await doneMany(entries, {})).toBe(false);
     expect(n).toBe(3);
     expect(await doneIds()).toEqual([]);
-    expect((await taskRepo.active().toArray()).map((x) => x.done)).toEqual(before.map((x) => x.done));
+    expect((await taskRepo.active().toArray()).map((x) => x.done)).toEqual(
+      before.map((x) => x.done),
+    );
     expect(undoDepth()).toBe(0);
     expect(toasts().at(-1)).toBe('Das hat nicht geklappt. Nichts wurde abgehakt.');
   });
@@ -81,7 +83,9 @@ describe('doneMany', () => {
   it('a source without `onDone` is skipped; nothing tickable → nothing happens', async () => {
     expect(await doneMany([{ ...entries[0]!, moduleId: 'subscriptions' }], {})).toBe(false);
     expect(undoDepth()).toBe(0);
-    expect(await doneMany([entries[0]!, { ...entries[1]!, moduleId: 'subscriptions' }], {})).toBe(true);
+    expect(await doneMany([entries[0]!, { ...entries[1]!, moduleId: 'subscriptions' }], {})).toBe(
+      true,
+    );
     expect(await doneIds()).toEqual(['Ding 1']);
     expect(toasts().at(-1)).toBe('1 erledigt.');
   });

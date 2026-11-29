@@ -8,7 +8,7 @@ import { dayName } from '@/core/plan/explain';
 import { addDaysStr, formatDay } from '@/core/time/dates';
 import { today as todayNow } from '@/core/time/now';
 import { t } from '@/strings';
-import { Button, Card, Checkbox } from '@/ui';
+import { Button, Card, Checkbox, Icon, IconButton } from '@/ui';
 import { doneMany, moveMany, spreadRest, takeOffMany } from '../actions';
 import { useAbilities } from '../components/rowMenu';
 import {
@@ -109,7 +109,8 @@ export function PassView() {
   // Esc leaves the pass for where it was opened from; what was confirmed stays (A11Y). A native dialog closes first.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]')) return;
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]'))
+        return;
       navigate(passReturn(location.state, todayNow()));
     };
     window.addEventListener('keydown', onKey);
@@ -248,9 +249,20 @@ export function PassView() {
     .reduce((n, r) => n + r.row.minutes, 0);
   const tooMuch = !!todayDay && pickedMin > todayDay.free;
 
-  const question = step === 1 ? t.planner.pass.askDone : step === 2 ? t.planner.pass.askToday : t.planner.pass.askRest;
+  const question =
+    step === 1
+      ? t.planner.pass.askDone
+      : step === 2
+        ? t.planner.pass.askToday
+        : t.planner.pass.askRest;
 
-  const group = (legend: string, rows: readonly PassRow[], checked: ReadonlySet<string>, onTick: (key: string, on: boolean) => void, mark?: ReactNode) =>
+  const group = (
+    legend: string,
+    rows: readonly PassRow[],
+    checked: ReadonlySet<string>,
+    onTick: (key: string, on: boolean) => void,
+    mark?: ReactNode,
+  ) =>
     rows.length > 0 ? (
       <Card className={styles.group}>
         <fieldset className={styles.fieldset}>
@@ -264,7 +276,11 @@ export function PassView() {
                 onChange={(e) => onTick(r.itemKey, e.currentTarget.checked)}
               />
               <span className={styles.meta}>
-                {r.late ? t.planner.late.title : r.date ? `${dayName(r.date)} ${formatDay(r.date, 'd.')}` : null}
+                {r.late
+                  ? t.planner.late.title
+                  : r.date
+                    ? `${dayName(r.date)} ${formatDay(r.date, 'd.')}`
+                    : null}
                 {mark}
               </span>
             </div>
@@ -287,7 +303,8 @@ export function PassView() {
     });
 
   let body: ReactNode = null;
-  let confirm: { label: string; onClick: () => void; disabled: boolean; reason?: string } | undefined;
+  let confirm:
+    { label: string; onClick: () => void; disabled: boolean; reason?: string } | undefined;
   if (ready && step === 1) {
     body = (
       <>
@@ -299,7 +316,10 @@ export function PassView() {
             {group(t.planner.pass.noDay, open1!.noDay, ticked, tick1)}
           </>
         ) : (
-          <Button variant="ghost" onClick={() => keep({ step: 1, ticked: [...ticked], wide: true })}>
+          <Button
+            variant="ghost"
+            onClick={() => keep({ step: 1, ticked: [...ticked], wide: true })}
+          >
             {t.planner.pass.showAll}
           </Button>
         )}
@@ -317,7 +337,11 @@ export function PassView() {
     body = (
       <>
         {onToday.length > 0 || fixed.length > 0 ? (
-          <section className={styles.sunken} aria-labelledby={`${headId}-today`} data-testid="pass-on-today">
+          <section
+            className={styles.sunken}
+            aria-labelledby={`${headId}-today`}
+            data-testid="pass-on-today"
+          >
             <h3 id={`${headId}-today`} className={styles.legend}>
               {t.planner.pass.onToday}
             </h3>
@@ -336,10 +360,30 @@ export function PassView() {
             </ul>
           </section>
         ) : null}
-        {group(t.planner.pass.left, notToday.filter((r) => lists!.left.includes(r)), toToday, tick2)}
-        {group(t.planner.pass.fresh, notToday.filter((r) => lists!.fresh.includes(r)), toToday, tick2)}
-        {group(t.planner.pass.onDay, notToday.filter((r) => lists!.onDay.includes(r)), toToday, tick2)}
-        {group(t.planner.pass.noDay, notToday.filter((r) => lists!.noDay.includes(r)), toToday, tick2)}
+        {group(
+          t.planner.pass.left,
+          notToday.filter((r) => lists!.left.includes(r)),
+          toToday,
+          tick2,
+        )}
+        {group(
+          t.planner.pass.fresh,
+          notToday.filter((r) => lists!.fresh.includes(r)),
+          toToday,
+          tick2,
+        )}
+        {group(
+          t.planner.pass.onDay,
+          notToday.filter((r) => lists!.onDay.includes(r)),
+          toToday,
+          tick2,
+        )}
+        {group(
+          t.planner.pass.noDay,
+          notToday.filter((r) => lists!.noDay.includes(r)),
+          toToday,
+          tick2,
+        )}
         {late.length > 0 ? <p className={styles.line}>{t.planner.pass.late(late.length)}</p> : null}
         {tooMuch ? (
           <p className={styles.line} data-testid="pass-too-much">
@@ -380,7 +424,11 @@ export function PassView() {
                 <Card key={d} className={styles.day}>
                   <h3 className={styles.dayHead}>
                     {dayName(d)} {formatDay(d, 'd.')}
-                    {day ? <span className={styles.meta}>{t.planner.pass.free(formatMinutes(day.free))}</span> : null}
+                    {day ? (
+                      <span className={styles.meta}>
+                        {t.planner.pass.free(formatMinutes(day.free))}
+                      </span>
+                    ) : null}
                   </h3>
                   <ul className={styles.plain}>
                     {(day?.rows ?? [])
@@ -432,13 +480,17 @@ export function PassView() {
           <span>{t.planner.pass.step(step)}</span>
           <span className={styles.dots} aria-hidden="true">
             {[1, 2, 3].map((n) => (
-              <span key={n} className={styles.stepDot} data-state={n === step ? 'now' : n < step ? 'done' : 'next'} />
+              <span
+                key={n}
+                className={styles.stepDot}
+                data-state={n === step ? 'now' : n < step ? 'done' : 'next'}
+              />
             ))}
           </span>
         </span>
-        <Button variant="ghost" onClick={leave} aria-label={t.planner.pass.close}>
-          {t.actions.close}
-        </Button>
+        <IconButton label={t.planner.pass.close} onClick={leave}>
+          <Icon name="close" size={20} />
+        </IconButton>
       </div>
       <h3 ref={headRef} id={headId} tabIndex={-1} className={styles.question}>
         <span className="sr-only">{t.planner.pass.stepName(step)} – </span>
@@ -448,7 +500,7 @@ export function PassView() {
       <p role="status" className="sr-only">
         {said}
       </p>
-      <div className={styles.foot}>
+      <div className={styles.foot} data-pass-foot>
         <Button
           variant="ghost"
           disabled={step === 1 || (step === 2 && skip1)}

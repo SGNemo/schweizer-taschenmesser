@@ -92,7 +92,9 @@ describe('a tick on an invoice in the plan', () => {
     expect(paid?.paidAt).toBe(TODAY);
     expect(await db.table('finance_transaction').get(invoiceTransactionId(inv.id))).toBeTruthy();
     expect(
-      (await invoiceRepo.active().toArray()).some((i) => i.repeatOf === inv.id && i.status === 'open'),
+      (await invoiceRepo.active().toArray()).some(
+        (i) => i.repeatOf === inv.id && i.status === 'open',
+      ),
     ).toBe(true);
     expect(undoDepth()).toBe(1);
 
@@ -102,7 +104,9 @@ describe('a tick on an invoice in the plan', () => {
     const booking = await db.table('finance_transaction').get(invoiceTransactionId(inv.id));
     expect(booking == null || booking.deletedAt != null).toBe(true);
     expect(
-      await db.table('finance_transaction').get(invoiceTransactionId(inv.id, paid!.payments![0]!.id)),
+      await db
+        .table('finance_transaction')
+        .get(invoiceTransactionId(inv.id, paid!.payments![0]!.id)),
     ).toMatchObject({ amountMinor: 4000, deletedAt: null });
     expect((await db.table('finance_account').toArray()).map((a) => a.id)).toEqual(accounts);
   });
