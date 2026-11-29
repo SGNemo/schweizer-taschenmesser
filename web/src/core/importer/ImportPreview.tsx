@@ -71,7 +71,12 @@ function AskRow({ row, onAnswer }: { row: PreviewRow; onAnswer: (row: PreviewRow
         <Button size="sm" aria-pressed={ask.answer === 'yes'} onClick={() => answer('yes')}>
           {ask.yes}
         </Button>
-        <Button size="sm" aria-pressed={ask.answer === 'no'} onClick={() => answer('no')}>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-pressed={ask.answer === 'no'}
+          onClick={() => answer('no')}
+        >
           {ask.no}
         </Button>
       </span>

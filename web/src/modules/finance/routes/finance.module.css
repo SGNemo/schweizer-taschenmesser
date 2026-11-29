@@ -465,7 +465,7 @@
 }
 
 .searchRow > :first-child {
-  flex: 1 1 16rem;
+  flex: 1 1 10rem;
 }
 
 /* The drop on the finance page (desktop): an outline only while a file is dragged over it. */
