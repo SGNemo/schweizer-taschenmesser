@@ -7,6 +7,7 @@ import { pictureGate } from './gate';
 import { panoramaScene, type PanoramaPart } from './pictures';
 import { SceneSvg } from './SceneSvg';
 import { spotOf, type SpotId, type SpotVars } from './spots';
+import { usePicturesHeld } from './hold';
 import { useArrival } from './useArrival';
 import { useBox } from './useBox';
 import { useNear } from './useNear';
@@ -77,7 +78,9 @@ export function Panorama({ phone = false, className, children }: PanoramaProps) 
     asked.map((pw) => pw.manifest.id),
   );
   // drawn one frame after the head's text (`painted`), and only near the viewport
-  const visible = on && painted && near && box.w > 0;
+  // and not while the overview builds up (`hold.ts`): its box is reserved, it follows once the page stands
+  const held = usePicturesHeld();
+  const visible = on && painted && !held && near && box.w > 0;
   const fresh = useMemo(() => {
     if (!visible) return null;
     const parts: PanoramaPart[] = asked.flatMap((pw) => {
@@ -118,7 +121,7 @@ export function Panorama({ phone = false, className, children }: PanoramaProps) 
       data-testid="panorama"
       data-ink={drawn?.ink}
     >
-      {asked.map((pw) => (
+      {(held ? [] : asked).map((pw) => (
         <Asker key={pw.key} pw={pw} onVars={onVars} />
       ))}
       {drawn ? <SceneSvg className={styles.svg} drawn={drawn} onAnimationEnd={end} /> : null}
