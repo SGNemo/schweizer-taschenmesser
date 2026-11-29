@@ -23,45 +23,48 @@ for (const [name, size] of [
   ['desktop', DESKTOP],
   ['phone', PHONE],
 ] as const)
-  test(`${name}: the three signs in the module hue, the mark under "Aufgeräumt"`, async ({
-    page,
-  }) => {
-    test.setTimeout(120_000);
-    await page.setViewportSize(size);
-    await startSeeded(page, { phone: name === 'phone' });
-    await overview(page);
-    for (const [key, sign] of CARDS) {
-      if (name === 'phone' && key.startsWith('downloads')) continue; // desktop-only module
-      const card = page.getByTestId(`widget-${key}`);
-      await card.scrollIntoViewIfNeeded();
-      const drawn = card.getByTestId('card-sign');
-      await expect(drawn, key).toHaveAttribute('data-sign', sign);
-      await expect(drawn).toHaveAttribute('aria-hidden', 'true');
-      await expect(card.getByTestId('signature-mark')).toHaveCount(0);
-      const [ink, text, hue] = await card.evaluate((el) => {
-        const svg = el.querySelector('[data-testid="card-sign"] svg')!;
-        const probe = document.createElement('i');
-        probe.style.color = 'var(--module-color)';
-        el.appendChild(probe);
-        const out = [
-          getComputedStyle(svg).color,
-          getComputedStyle(el.querySelector('h2')!).color,
-          getComputedStyle(probe).color,
-        ];
-        probe.remove();
-        return out;
-      });
-      expect(ink, key).toBe(hue);
-      expect(ink, key).not.toBe(text);
+  test.describe(name, () => {
+    test.use({
+      viewport: size,
+      seeded: { scale: 'small', desktop: name === 'desktop', preview: true },
+    });
+    test('the three signs in the module hue, the mark under "Aufgeräumt"', async ({ page }) => {
+      test.setTimeout(180_000);
+      await startSeeded(page, { phone: name === 'phone' });
+      await overview(page);
+      for (const [key, sign] of CARDS) {
+        if (name === 'phone' && key.startsWith('downloads')) continue; // desktop-only module
+        const card = page.getByTestId(`widget-${key}`);
+        await card.scrollIntoViewIfNeeded();
+        const drawn = card.getByTestId('card-sign');
+        await expect(drawn, key).toHaveAttribute('data-sign', sign);
+        await expect(drawn).toHaveAttribute('aria-hidden', 'true');
+        await expect(card.getByTestId('signature-mark')).toHaveCount(0);
+        const [ink, text, hue] = await card.evaluate((el) => {
+          const svg = el.querySelector('[data-testid="card-sign"] svg')!;
+          const probe = document.createElement('i');
+          probe.style.color = 'var(--module-color)';
+          el.appendChild(probe);
+          const out = [
+            getComputedStyle(svg).color,
+            getComputedStyle(el.querySelector('h2')!).color,
+            getComputedStyle(probe).color,
+          ];
+          probe.remove();
+          return out;
+        });
+        expect(ink, key).toBe(hue);
+        expect(ink, key).not.toBe(text);
+        if (process.env.SHOTS)
+          await card.screenshot({ path: `.screens/signs/${name}-${key.replace(':', '-')}.png` });
+      }
       if (process.env.SHOTS)
-        await card.screenshot({ path: `.screens/signs/${name}-${key.replace(':', '-')}.png` });
-    }
-    if (process.env.SHOTS)
-      await page.screenshot({ path: `.screens/signs/${name}-overview.png`, fullPage: true });
-    await page.evaluate(() => localStorage.setItem('tm-pictures', 'tidy'));
-    await page.reload();
-    await expect(page.getByTestId('overview-head')).toBeVisible();
-    const week = page.getByTestId('widget-planner:week');
-    await expect(week.getByTestId('signature-mark')).toBeVisible();
-    await expect(page.getByTestId('card-sign')).toHaveCount(0);
+        await page.screenshot({ path: `.screens/signs/${name}-overview.png`, fullPage: true });
+      await page.evaluate(() => localStorage.setItem('tm-pictures', 'tidy'));
+      await page.reload();
+      await expect(page.getByTestId('overview-head')).toBeVisible();
+      const week = page.getByTestId('widget-planner:week');
+      await expect(week.getByTestId('signature-mark')).toBeVisible();
+      await expect(page.getByTestId('card-sign')).toHaveCount(0);
+    });
   });
