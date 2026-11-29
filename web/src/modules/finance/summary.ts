@@ -9,9 +9,9 @@ import { endOfMonthStr, today } from '@/core/time/dates';
 import { listOpenInvoices } from '@/modules/invoices/public';
 import { listSubscriptionCharges } from '@/modules/subscriptions/public';
 import { accountRepo, categoryRepo, transactionRepo } from './repo';
-import { balances, seriesAnchor, seriesAnchors, sortAccounts } from './logic';
+import { balances, currenciesOf, seriesAnchor, seriesAnchors, sortAccounts } from './logic';
 import type { FreeInput, FreeResult } from './free';
-import { loadFree } from './freeData';
+import { freeInputOf, freeOf, loadFreeExtras } from './freeData';
 import { buildForecast, horizonEnd, type Forecast, type ForecastHorizon } from './forecast';
 import type { FinanceData } from './types';
 
@@ -34,7 +34,20 @@ export function useFinanceData(): FinanceData | undefined {
  */
 export function useFree(): { input: FreeInput; free: FreeResult } | undefined {
   const day = today();
-  return useSharedLiveQuery(`finance|free|${day}`, () => loadFree(day), preloadReserves);
+  // The bookings come from the shared finance query (read once for every finance view); only the small extras
+  // (charges, open invoices, reserves, week start) have their own live query.
+  const data = useFinanceData();
+  const currency = data ? (currenciesOf(data.accounts)[0] ?? DEFAULT_CURRENCY) : undefined;
+  const extras = useSharedLiveQuery(
+    `finance|free-extras|${day}|${currency ?? ''}`,
+    async () => (currency ? loadFreeExtras(day, currency) : undefined),
+    preloadReserves,
+  );
+  return useMemo(() => {
+    if (!data || !extras) return undefined;
+    const input = freeInputOf(day, data, extras);
+    return { input, free: freeOf(input) };
+  }, [data, extras, day]);
 }
 
 /** The lazy `reserves` sources load before the live query starts, so it runs with them cached. */
