@@ -191,7 +191,14 @@ describe('garden: cost (A11Y §4)', () => {
         false,
       );
       for (const v of [...Object.values(STATES), twelve])
-        for (const box of [BOX, STRIP, [340, 250] as const, [380, 120] as const])
+        for (const box of [
+          BOX,
+          STRIP,
+          [340, 250] as const,
+          [380, 120] as const,
+          [768, 120] as const,
+          [1099, 120] as const,
+        ])
           for (const sky of GRID.filter((_, i) => i % 7 === 0 || i % 12 === 11)) {
             const c = pictureCost(spotScene(sky, 'garden', garden, v, box));
             worst = {
