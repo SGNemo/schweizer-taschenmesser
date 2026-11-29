@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useUiStore } from '@/stores/ui';
 import { DEFAULT_FOCUS, getFocusSettings, patchFocusSettings } from './focus';
 import { readHistory, clearHistory } from './history';
@@ -93,10 +93,12 @@ describe('import', () => {
     expect((await loadCustomProfiles()).map((p) => p.id)).toEqual([saved!.id]);
     expect(readHistory()).toHaveLength(1); // one entry for the whole file
     useUiStore.getState().toasts.at(-1)!.action!.run();
-    await new Promise((r) => setTimeout(r, 20));
-    expect(useUiStore.getState().theme).toBe('system');
-    expect((await getFocusSettings()).maxPerHour).toBe(2);
-    expect(await loadCustomProfiles()).toEqual([]);
+    // the undo writes asynchronously: wait for its result, not a fixed 20 ms (too short on a busy CI runner)
+    await vi.waitFor(async () => {
+      expect(useUiStore.getState().theme).toBe('system');
+      expect((await getFocusSettings()).maxPerHour).toBe(2);
+      expect(await loadCustomProfiles()).toEqual([]);
+    });
   });
 
   it('ignores unknown keys and scopes, invalid values and addresses; a file equal to now changes nothing', async () => {
