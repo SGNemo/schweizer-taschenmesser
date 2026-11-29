@@ -145,6 +145,9 @@ const SIZE_CLASS: Record<WidgetSize, string> = { s: '', m: styles.m!, l: styles.
  * The overview. With `cockpit` it is the cockpit's widget wall: own layout scope, no greeting,
  * cards or weather line, optional dense grid and large figures (`CockpitStats`).
  */
+/** How long the overview waits for its blocks ("Jetzt wichtig", the agenda) before it paints without them. */
+export const BLOCKS_CAP_MS = 2 * SETTLE_CAP_MS;
+
 export function Home({ cockpit = false }: { cockpit?: boolean }) {
   const scope = cockpit ? COCKPIT_SCOPE : HOME_SCOPE;
   const states = useModuleStates();
@@ -203,10 +206,12 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // "Werte ausblenden" is read before the first paint: amounts are dots until it is known (fail closed), and
   // nobody should see them turn into figures a moment later.
   const hideValuesRead = useHideValuesSetting() !== undefined;
-  // Capped like the cards' first paint: a source that never answers must not keep the whole page empty.
+  // Capped: a source that never answers must not keep the whole page empty. Longer than the cards' cap: the blocks lie
+  // above everything, so one that comes after the cap (a strip that was drawn short) moves the whole page, and on a
+  // slow device "Jetzt wichtig" took longer than `SETTLE_CAP_MS` (overview build-up spec, CLS 0.29 from the strip).
   const [waited, setWaited] = useState(false);
   useEffect(() => {
-    const id = window.setTimeout(() => setWaited(true), SETTLE_CAP_MS);
+    const id = window.setTimeout(() => setWaited(true), BLOCKS_CAP_MS);
     return () => window.clearTimeout(id);
   }, []);
   const blocksReady =
