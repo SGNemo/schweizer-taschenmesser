@@ -2624,7 +2624,11 @@ export default function PlannerPage() {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
       const at = e.target instanceof HTMLElement ? e.target : null;
       if (at?.closest('input, textarea, select, [contenteditable="true"]')) return;
-      if (document.querySelector('[role="dialog"], [role="menu"], [role="alertdialog"]')) return;
+      // A native `<dialog>` (the chooser, a sheet) has no role attribute: it counts as open too.
+      if (
+        document.querySelector('dialog[open], [role="dialog"], [role="menu"], [role="alertdialog"]')
+      )
+        return;
       if (e.key === ']') {
         e.preventDefault();
         goDay(addDaysStr(room, 1));

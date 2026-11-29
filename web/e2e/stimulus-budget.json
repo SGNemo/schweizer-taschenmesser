@@ -380,7 +380,7 @@
     "d1920--routines": {
       "height": 1080,
       "buttons": 26,
-      "links": 14,
+      "links": 17,
       "icons": 30,
       "firstScreenActions": 39,
       "borders": 0,
@@ -918,8 +918,8 @@
       "signatureBlocks": 0
     },
     "p412--planner": {
-      "height": 1100,
-      "buttons": 21,
+      "height": 915,
+      "buttons": 18,
       "links": 14,
       "icons": 26,
       "firstScreenActions": 34,
@@ -944,9 +944,9 @@
     "p412--routines": {
       "height": 915,
       "buttons": 15,
-      "links": 9,
-      "icons": 12,
-      "firstScreenActions": 23,
+      "links": 12,
+      "icons": 15,
+      "firstScreenActions": 26,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,

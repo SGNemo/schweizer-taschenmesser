@@ -63,18 +63,16 @@ const source: PlannableSource = {
       await routineRepo.table
         .filter((r) => notDeleted(r) && r.planner !== false && r.lastDoneOn === ctx.today)
         .toArray()
-    ).map(
-      (r): PlannableItem => ({
-        id: `${r.id}:${ctx.today}`,
-        entityId: r.id,
-        kind: 'routine',
-        title: r.name,
-        to: `/routines?open=${encodeURIComponent(r.id)}`,
-        day: ctx.today,
-        done: true,
-        recurring: true,
-      }),
-    );
+    ).map((r): PlannableItem => ({
+      id: `${r.id}:${ctx.today}`,
+      entityId: r.id,
+      kind: 'routine',
+      title: r.name,
+      to: `/routines?open=${encodeURIComponent(r.id)}`,
+      day: ctx.today,
+      done: true,
+      recurring: true,
+    }));
     const open = due.map((r): PlannableItem => ({
       // One item per turn (`<id>:<due day>`): a pin or "Nicht planen" of this turn never carries over to the next.
       id: `${r.id}:${r.dueDate}`,
