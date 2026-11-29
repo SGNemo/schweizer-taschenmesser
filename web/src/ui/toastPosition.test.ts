@@ -23,7 +23,11 @@ describe('toast position', () => {
     expect(block('.toasts')).toContain('var(--bottom-nav-h)');
     expect(
       block('.toasts', css.indexOf('@media (min-width: 900px)', css.indexOf('.toasts {'))),
-    ).toContain('bottom: var(--space-5)');
+    ).toContain('bottom: calc(var(--space-5) + var(--toast-lift, 0px))');
+  });
+
+  it('a page with a sticky action foot lifts them (`--toast-lift`, 0 unless a page sets it)', () => {
+    expect(block('.toasts')).toContain('var(--toast-lift, 0px)');
   });
 
   it('shows one at a time, above the page layers', () => {
