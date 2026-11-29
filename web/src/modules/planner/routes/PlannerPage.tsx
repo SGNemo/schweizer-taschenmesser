@@ -130,7 +130,7 @@ import {
   type HintCandidate,
   type Mode,
 } from '../room';
-import { DayRoom, RoomHint } from '../components/DayRoom';
+import { DayRoom, HintLine, RoomHint } from '../components/DayRoom';
 import { capacityState, compact } from '../components/capacity';
 import { useUiStore } from '@/stores/ui';
 import { getPlatform } from '@/core/platform';
@@ -1017,7 +1017,8 @@ export default function PlannerPage() {
     };
     // No day is in sight on the tab „Noch offen“: `M` and the move button, no drag. (A passed day of the band's week
     // holds the same rows: on the tab they are the tab's.)
-    const open = params.get('tab') === 'open' ? board?.open.find((x) => x.unitId === unitId) : undefined;
+    const open =
+      params.get('tab') === 'open' ? board?.open.find((x) => x.unitId === unitId) : undefined;
     if (open) return as(open, open.date, false);
     for (const d of [...(data?.view ?? []), ...(board?.days ?? [])]) {
       const r = d.rows.find((x) => x.unitId === unitId);
@@ -2315,8 +2316,8 @@ export default function PlannerPage() {
   // above the day's sheet.
   // „Nächste Fristen“ (R2): a card of the column beside the sheet only – the phone's context is the waiting group
   // (CONCEPT-DESIGN §4).
-  // The room keeps only what is about its day: that day's appointments (no deadlines, no „Frist vorbei“).
-  const contextDays = room ? (shownDay ? [shownDay] : undefined) : viewWeek;
+  // The room's own column holds its day's appointments (LOOK §1 „Feste Zeiten“): no context column beside it.
+  const contextDays = room ? undefined : viewWeek;
   const deadlines = wide && viewWeek && !room ? nextDeadlinesOf(viewWeek, waiting) : [];
   const context = contextDays ? (
     <Context
@@ -2347,57 +2348,11 @@ export default function PlannerPage() {
 
   /** „Tag öffnen“ in the overview's day head (a day of today or later; a passed day has no room). */
   const openDayButton = (day: BoardDay) => (
-    <span className={styles.roomNav}>
-      <button
-        type="button"
-        className={styles.textLink}
-        data-testid="open-day"
-        onClick={() => openDay(day.date)}
-      >
-        {t.planner.room.openDay}
-      </button>
-    </span>
+    <Button variant="ghost" data-testid="open-day" onClick={() => openDay(day.date)}>
+      {t.planner.room.openDay}
+    </Button>
   );
 
-  // The room's head: previous day (not on today – a day before today has no room), next day, „Zur Woche“; a room
-  // left open over midnight offers the new today (no jump).
-  const roomNav =
-    room && shownDay ? (
-      <span className={styles.roomNav} data-testid="room-nav">
-        {room > now ? (
-          <IconButton
-            className={styles.bandControl}
-            label={t.planner.room.prevDay}
-            onClick={() => goDay(addDaysStr(room, -1))}
-          >
-            <Icon name="chevronLeft" size={16} />
-          </IconButton>
-        ) : null}
-        <IconButton
-          className={styles.bandControl}
-          label={t.planner.room.nextDay}
-          onClick={() => goDay(addDaysStr(room, 1))}
-        >
-          <Icon name="chevronRight" size={16} />
-        </IconButton>
-        {room < now ? (
-          <button type="button" className={styles.textLink} onClick={() => goDay(now)}>
-            {t.planner.board.today}
-          </button>
-        ) : null}
-        <button
-          type="button"
-          className={styles.textLink}
-          data-testid="to-week"
-          onClick={() => void navigate(`/planner${overviewSearch(room, now)}`)}
-        >
-          {t.planner.room.toWeek}
-        </button>
-      </span>
-    ) : null;
-
-  // At most one hint in the room, by rank (CONCEPT §1): overload of this day („Rest verteilen“ beside it – the foot's
-  // link shows in the room only while the day is overbooked), day end near, passed trainings (today only).
   // A mode change (room ⇄ overview, another day of the room) moves the focus to the day's heading and says the mode
   // once – never on arrival (the field keeps its first focus), never to the top of the app (A11Y „Structure“).
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -2460,26 +2415,46 @@ export default function PlannerPage() {
   const roomHints: (HintCandidate<ReactNode> | false | undefined)[] =
     room && shownDay
       ? [
+          shownDay.off && {
+            rank: HINT_RANK.dayOff,
+            id: 'dayOff',
+            value: (
+              <HintLine
+                icon="sun"
+                text={t.planner.room.dayOff}
+                action={{
+                  label: t.planner.room.setWindow,
+                  onClick: () => setSheetDate(shownDay.date),
+                }}
+              />
+            ),
+          },
           capacityState(shownDay) === 'over' && {
             rank: HINT_RANK.overload,
             id: 'overload',
             value: (
-              <p className={styles.overLine} data-testid="planner-over-line">
-                <span>{t.planner.head.over(compact(shownDay.over))}</span>
-                {shownDay.rows.some(movable) ? (
-                  <button
-                    type="button"
-                    className={styles.textLink}
-                    onClick={() => void showSpread(shownDay)}
-                  >
-                    {t.planner.rest.link}
-                  </button>
-                ) : null}
-              </p>
+              <HintLine
+                warn
+                icon="alert"
+                testId="planner-over-line"
+                text={`${t.planner.room.overload} (${t.planner.head.over(compact(shownDay.over))})`}
+                {...(shownDay.rows.some(movable)
+                  ? {
+                      action: {
+                        label: t.planner.rest.link,
+                        onClick: () => void showSpread(shownDay),
+                      },
+                    }
+                  : {})}
+              />
             ),
           },
           shownDay.isToday &&
-            !!dayEndNotice && { rank: HINT_RANK.dayEnd, id: 'dayEnd', value: dayEndNotice },
+            !!dayEndNotice && {
+              rank: HINT_RANK.dayEnd,
+              id: 'dayEnd',
+              value: <HintLine icon="sunset" text={t.planner.rest.dayEnd} testId="day-end-line" />,
+            },
           shownDay.isToday &&
             !!data && {
               rank: HINT_RANK.trainings,
@@ -2511,12 +2486,16 @@ export default function PlannerPage() {
       <DayRoom
         key={shownDay.date}
         day={shownDay}
-        tomorrow={days[1]?.date === shownDay.date}
         renderRow={(row, next) => renderRow(row, shownDay, next)}
         renderBlocker={(b) => renderBlocker(b, shownDay)}
-        onEditDay={() => setSheetDate(shownDay.date)}
         titleRef={titleRef}
-        nav={roomNav}
+        bar={{
+          ...(shownDay.date > now ? { onPrev: () => goDay(addDaysStr(shownDay.date, -1)) } : {}),
+          onNext: () => goDay(addDaysStr(shownDay.date, 1)),
+          onToWeek: () => void navigate(`/planner${overviewSearch(shownDay.date, now)}`),
+          // A room left open over midnight offers the new today (no jump).
+          ...(shownDay.date < now ? { onToday: () => goDay(now) } : {}),
+        }}
         headEnd={phone ? pageMenuButton : undefined}
         top={
           <>
@@ -2531,9 +2510,6 @@ export default function PlannerPage() {
         hints={dayHints(shownDay)}
         unfolded={roomUnfolded(shownDay)}
         onUnfold={() => void setMeta(ROOM_FOLD_KEY, shownDay.date)}
-        {...(data && dayEndOf(data.settings)
-          ? { dayEnd: dayEndLabel(dayEndOf(data.settings)!) }
-          : {})}
         {...(phone
           ? {
               onSwipe: (dir: 1 | -1) => {
@@ -2627,7 +2603,9 @@ export default function PlannerPage() {
               {/* Wide and nothing beside it (no appointment, nothing waits): the main column keeps the width it has
             beside the context column, left-aligned with the head's title – rows do not stretch over the page. */}
               <div
-                className={wide && !hasContext ? `${styles.main} ${styles.mainAlone}` : styles.main}
+                className={
+                  wide && !hasContext && !room ? `${styles.main} ${styles.mainAlone}` : styles.main
+                }
               >
                 {/* Reading order = DOM order: field → band → sheet → context. The field is there from the first paint
               and never moves under the typing hand (U01). */}
@@ -2733,12 +2711,18 @@ export default function PlannerPage() {
                           shownDay.rows.some(movable) ? () => void showSpread(shownDay) : undefined
                         }
                         hints={dayHints(shownDay)}
-                        {...(shownDay.date >= now
-                          ? { nav: openDayButton(shownDay), titleRef }
-                          : {})}
+                        {...(shownDay.date >= now ? { titleRef } : {})}
                         // On the phone the page's ⋯ stands in the sheet's head and holds „Tage einteilen“: said once.
                         onSetup={phone ? undefined : () => setSettingUp(true)}
-                        headEnd={phone ? pageMenuButton : undefined}
+                        // „Tag öffnen“ in the day's head (LOOK §2), the phone's page ⋯ beside it.
+                        headEnd={
+                          shownDay.date >= now || phone ? (
+                            <>
+                              {shownDay.date >= now ? openDayButton(shownDay) : null}
+                              {phone ? pageMenuButton : null}
+                            </>
+                          ) : undefined
+                        }
                         dayEnd={
                           data && dayEndOf(data.settings)
                             ? dayEndLabel(dayEndOf(data.settings)!)
@@ -2766,8 +2750,8 @@ export default function PlannerPage() {
                 )}
 
                 {/* The room: the field lays on its day and follows the day in reading order (A11Y „Structure“). */}
-                {room && !phone ? capture(false) : null}
                 {room && !phone ? answer : null}
+                {room && !phone ? <div className={styles.roomField}>{capture(false)}</div> : null}
 
                 {/* Not wide: the context follows the sheet in the one column. */}
                 {!wide && hasContext && tab !== 'open' ? (

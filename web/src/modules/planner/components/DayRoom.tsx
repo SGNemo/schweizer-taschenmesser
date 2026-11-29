@@ -8,11 +8,12 @@ import {
   useRef,
 } from 'react';
 import { t } from '@/strings';
-import { Card, Icon, ItemList } from '@/ui';
+import { formatDay } from '@/core/time/dates';
+import { Button, Card, Icon, IconButton, type IconName, ItemList } from '@/ui';
 import type { BoardBlocker, BoardDay, BoardRow } from '../board';
 import { pickHint, roomParts, ROOM_ROWS, type HintCandidate } from '../room';
 import { AppointmentLinks } from './appointmentLinks';
-import { BlockRow, DayHead } from './DayPage';
+import { BlockRow } from './DayPage';
 import styles from '../routes/planner.module.css';
 
 /** A sideways swipe on the room (phone) changes the day from this distance – the twin of the head's buttons. */
@@ -26,14 +27,11 @@ const SWIPE_PX = 60;
  */
 export function DayRoom({
   day,
-  tomorrow,
   renderRow,
   renderBlocker,
-  onEditDay,
-  dayEnd,
+  bar,
   headEnd,
   titleRef,
-  nav,
   top,
   selection,
   hint,
@@ -46,15 +44,13 @@ export function DayRoom({
   onSwipe,
 }: {
   day: BoardDay;
-  tomorrow: boolean;
   renderRow: (row: BoardRow, next: boolean) => ReactNode;
   renderBlocker?: (blocker: BoardBlocker) => ReactNode;
-  onEditDay: () => void;
-  dayEnd?: string;
+  /** The room bar's controls: previous day (not on today), next day, „Zur Woche“; „Heute“ for a room left over midnight. */
+  bar: { onPrev?: () => void; onNext: () => void; onToWeek: () => void; onToday?: () => void };
+  /** At the bar's end (the page's ⋯ on the phone). */
   headEnd?: ReactNode;
   titleRef?: Ref<HTMLHeadingElement>;
-  /** Previous / next day, „Zur Woche“. */
-  nav: ReactNode;
   /** The goal line and the start point of the day (P2, „Nur das hier“), above the hint. */
   top?: ReactNode;
   /** „Auswählen“ / „Nur das hier …“ of this day: the bar while a selection is open. */
@@ -155,89 +151,141 @@ export function DayRoom({
   // „Heute noch“ on today; a later day keeps the sheet's „Danach“ (COPY names no word for it).
   const laterWord = day.isToday
     ? t.planner.room.laterToday
-    : t.planner.sheet.thenFold(later.length);
+    : t.planner.sheet.thenFold(later.length).split(' · ')[0]!;
   const nextLabel = `${id}-next`;
   const laterLabel = `${id}-later`;
+  const fixedLabel = `${id}-fixed`;
+  // The look (planner-day-look LOOK §1): the room bar; on the desktop two visual columns in DOM order – the hint, the
+  // next step and „Heute noch“ on the left, the fixed times, routines and „Geschafft“ on the right; one column on the
+  // phone. Tone steps only: white cards, sunken fixed times and hints.
   return (
-    <Card
-      className={styles.sheet}
+    <div
+      role="group"
       aria-labelledby={`${id}-title`}
+      className={styles.room}
+      data-testid={`day-${day.date}`}
+      data-room=""
+      data-today={day.isToday}
+      data-off={day.off}
       onTouchStart={onSwipe ? onTouchStart : undefined}
       onTouchEnd={onSwipe ? onTouchEnd : undefined}
     >
-      <div
-        role="group"
-        aria-labelledby={`${id}-title`}
-        data-testid={`day-${day.date}`}
-        data-room=""
-        data-today={day.isToday}
-        data-off={day.off}
-      >
-        <DayHead
-          day={day}
-          tomorrow={tomorrow}
-          titleId={id}
-          onEditDay={onEditDay}
-          nav={nav}
-          {...(dayEnd ? { dayEnd } : {})}
-          {...(headEnd ? { headEnd } : {})}
-          {...(titleRef ? { titleRef } : {})}
-        />
-        {selection}
-        {top}
-        {hint}
-        {parts.next ? (
+      <div className={styles.roomBar} data-testid="room-nav">
+        {bar.onPrev ? (
+          <IconButton
+            className={styles.bandControl}
+            label={t.planner.room.prevDay}
+            onClick={bar.onPrev}
+          >
+            <Icon name="chevronLeft" size={20} />
+          </IconButton>
+        ) : null}
+        <h2
+          id={`${id}-title`}
+          className={styles.roomDate}
+          ref={titleRef}
+          tabIndex={titleRef ? -1 : undefined}
+        >
+          {formatDay(day.date, 'EEEE, d. MMMM')}
+        </h2>
+        {day.isToday ? <span className={styles.roomChip}>{t.planner.room.today}</span> : null}
+        <IconButton
+          className={styles.bandControl}
+          label={t.planner.room.nextDay}
+          onClick={bar.onNext}
+        >
+          <Icon name="chevronRight" size={20} />
+        </IconButton>
+        {bar.onToday ? (
+          <button type="button" className={styles.textLink} onClick={bar.onToday}>
+            {t.planner.board.today}
+          </button>
+        ) : null}
+        <span className={styles.roomSpacer} />
+        <Button
+          variant="ghost"
+          className={styles.roomToWeek}
+          aria-label={t.planner.room.toWeek}
+          data-testid="to-week"
+          onClick={bar.onToWeek}
+        >
+          <Icon name="grid" size={18} />
+          <span className={styles.roomToWeekWord}>{t.planner.room.toWeek}</span>
+        </Button>
+        {headEnd}
+      </div>
+      {selection}
+      <div className={styles.roomCols}>
+        <div className={styles.roomCol}>
+          {top}
+          {hint}
           <section aria-labelledby={nextLabel} data-testid="room-next">
-            <h3 id={nextLabel} className={styles.groupHead}>
+            <h3 id={nextLabel} className={styles.caps}>
               {t.planner.room.next}
             </h3>
-            <ItemList label={t.planner.room.next}>{renderRow(parts.next, true)}</ItemList>
+            {parts.next ? (
+              <Card className={styles.roomHero}>
+                <ItemList label={t.planner.room.next}>{renderRow(parts.next, true)}</ItemList>
+              </Card>
+            ) : (
+              <div className={styles.roomEmpty}>{empty}</div>
+            )}
           </section>
-        ) : (
-          empty
-        )}
-        {shownLater.length > 0 ? (
-          <section aria-labelledby={laterLabel} data-testid="room-later">
-            <h3 id={laterLabel} className={styles.groupHead}>
-              {laterWord}
-            </h3>
-            <div ref={laterRef}>
-              <ItemList label={laterWord}>
-                {shownLater.map((row) => renderRow(row, false))}
-              </ItemList>
-            </div>
-            {folded ? (
-              <button
-                type="button"
-                className={`${styles.fold} ${styles.more}`}
-                data-testid="room-more"
-                onClick={() => {
-                  onUnfold();
-                  // The button goes: the focus moves on to the first row it brought.
-                  requestAnimationFrame(() => {
-                    const rows = laterRef.current?.querySelectorAll<HTMLElement>('[data-row]');
-                    rows?.item(room)?.focus();
-                  });
-                }}
-              >
-                <Icon name="chevronDown" size={16} />
-                {t.planner.sheet.more(later.length - room)}
-              </button>
-            ) : null}
-          </section>
-        ) : null}
-        {hints}
-        {blocks.length > 0 ? (
-          <ItemList label={t.planner.day.blockers}>
-            {blocks.map((b) => (
-              <Fragment key={b.key}>{b.node}</Fragment>
-            ))}
-          </ItemList>
-        ) : null}
-        {routines}
-        {done}
+          {shownLater.length > 0 ? (
+            <section aria-labelledby={laterLabel} data-testid="room-later">
+              <h3 id={laterLabel} className={styles.caps}>
+                {laterWord}
+                <span className={styles.capsCount}>{` · ${later.length}`}</span>
+              </h3>
+              <Card className={styles.roomList}>
+                <div ref={laterRef}>
+                  <ItemList label={laterWord}>
+                    {shownLater.map((row) => renderRow(row, false))}
+                  </ItemList>
+                </div>
+                {folded ? (
+                  <button
+                    type="button"
+                    className={`${styles.fold} ${styles.more}`}
+                    data-testid="room-more"
+                    onClick={() => {
+                      onUnfold();
+                      // The button goes: the focus moves on to the first row it brought.
+                      requestAnimationFrame(() => {
+                        const rows = laterRef.current?.querySelectorAll<HTMLElement>('[data-row]');
+                        rows?.item(room)?.focus();
+                      });
+                    }}
+                  >
+                    <Icon name="chevronDown" size={16} />
+                    {t.planner.sheet.more(later.length - room)}
+                  </button>
+                ) : null}
+              </Card>
+            </section>
+          ) : null}
+          {hints}
+        </div>
+        <div className={styles.roomCol}>
+          {/* The picture's place (living scenes, after package 5): absent until then. */}
+          {blocks.length > 0 ? (
+            <section aria-labelledby={fixedLabel} data-testid="room-fixed">
+              <h3 id={fixedLabel} className={styles.caps}>
+                {t.planner.room.fixedTimes}
+              </h3>
+              {/* Sunken rows on the page's ground (LOOK §1 „Feste Zeiten“): no card around them. */}
+              <ul className={styles.roomFixed} aria-label={t.planner.room.fixedTimes}>
+                {blocks.map((b) => (
+                  <Fragment key={b.key}>{b.node}</Fragment>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {routines}
+          {done}
+        </div>
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -256,4 +304,42 @@ export function RoomHint({
       {hint.value}
     </div>
   ) : null;
+}
+
+/**
+ * One hint line of the room (planner-day-look LOOK §1 „Hint“): 44 px, sunken; an icon, the sentence, at most one text
+ * action. Overload keeps the warning ink with its icon – never colour alone.
+ */
+export function HintLine({
+  icon,
+  text,
+  action,
+  warn,
+  testId,
+}: {
+  icon: IconName;
+  text: string;
+  action?: { label: string; onClick: () => void };
+  warn?: boolean;
+  testId?: string;
+}) {
+  return (
+    <p
+      className={warn ? `${styles.roomHint} ${styles.roomHintWarn}` : styles.roomHint}
+      data-testid={testId}
+    >
+      <Icon name={icon} size={18} />
+      <span>
+        {text}
+        {action ? (
+          <>
+            <span aria-hidden="true"> · </span>
+            <button type="button" className={styles.textLink} onClick={action.onClick}>
+              {action.label}
+            </button>
+          </>
+        ) : null}
+      </span>
+    </p>
+  );
 }

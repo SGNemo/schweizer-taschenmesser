@@ -441,6 +441,12 @@ export function ThingRow({
               <span className={styles.chipFest}>{t.planner.row.fixed}</span>
             ) : null}
             <span className={styles.duration}>{duration}</span>
+            {/* The overview's row is a link into its day (planner-day-look LOOK §2): a chevron at its end. */}
+            {overview && !select ? (
+              <span className={styles.rowChevron} aria-hidden="true">
+                <Icon name="chevronRight" size={18} />
+              </span>
+            ) : null}
           </span>
         )
       }

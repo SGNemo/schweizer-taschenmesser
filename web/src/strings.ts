@@ -9849,7 +9849,13 @@ export const de = {
       nextDay: 'Nächster Tag',
       next: 'Als Nächstes',
       laterToday: 'Heute noch',
-      empty: 'Noch nichts auf heute. Schreib ins Feld, was dran ist.',
+      // planner-day-look COPY: R10 final, L1, L6 and the room's own words.
+      empty: 'Noch nichts geplant. Eine Sache reicht.',
+      today: 'Heute',
+      fixedTimes: 'Feste Zeiten',
+      overload: 'Heute ist mehr geplant, als Zeit ist.',
+      dayOff: 'Heute ist frei.',
+      setWindow: 'Zeitfenster setzen',
       emptyFixed: 'Heute stehen nur Termine und Routinen.',
       emptyLater: 'Noch nichts auf diesem Tag.',
       // R13: the row's accessible name is what it shows and then this (the row's title leads it).

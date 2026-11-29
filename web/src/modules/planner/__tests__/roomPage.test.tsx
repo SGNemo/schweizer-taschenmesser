@@ -86,7 +86,7 @@ describe('the day room', () => {
     await within(room).findByText('Heute B');
     // Next step, then „Heute noch“, each a labelled region in DOM order.
     const next = within(room).getByRole('region', { name: 'Als Nächstes' });
-    const later = within(room).getByRole('region', { name: 'Heute noch' });
+    const later = within(room).getByRole('region', { name: /^Heute noch/ });
     expect(within(next).getByText('Heute A')).toBeInTheDocument();
     expect(within(later).getByText('Heute B')).toBeInTheDocument();
     expect(next.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -186,9 +186,7 @@ describe('the overview', () => {
       await waitFor(() => expect(at()).toBe(`/planner?day=${TODAY}`));
       await screen.findByRole('region', { name: 'Als Nächstes' });
       // The mode heading takes the focus.
-      await waitFor(() =>
-        expect(document.activeElement).toHaveTextContent('Heute · Montag, 9. November'),
-      );
+      await waitFor(() => expect(document.activeElement).toHaveTextContent('Montag, 9. November'));
       fireEvent.click(screen.getByRole('button', { name: 'Nächster Tag' }));
       await screen.findByTestId('day-2026-11-10');
       fireEvent.click(screen.getByRole('button', { name: 'Zur Woche' }));
