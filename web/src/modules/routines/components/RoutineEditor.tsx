@@ -35,6 +35,7 @@ import {
   WORKDAYS,
   type Rhythm,
   type StoredRoutine,
+  turnDayOf,
 } from '../logic';
 import { routineRepo } from '../repo';
 import { DAYPARTS, type Daypart } from '../schema';
@@ -204,7 +205,18 @@ function Fields({
     <Form onSubmit={() => void save()}>
       {/* „Im Plan · Mi“ (planner hub 2, 10b): its own line under the dialog's title; the dialog closes on the tap. */}
       {existing ? (
-        <PlanMark module="routines" id={existing.id} variant="detail" onGo={onClose} />
+        <PlanMark
+          module="routines"
+          id={existing.id}
+          variant="detail"
+          onGo={onClose}
+          {...(turnDayOf(existing, today())
+            ? {
+                fallbackDay: turnDayOf(existing, today())!,
+                fallbackKey: `routines:${existing.id}:${existing.dueDate}`,
+              }
+            : {})}
+        />
       ) : null}
       {existing ? null : (
         <fieldset className={styles.fieldset}>

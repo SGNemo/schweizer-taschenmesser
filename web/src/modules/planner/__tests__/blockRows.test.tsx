@@ -72,6 +72,7 @@ const DAY: BoardDay = {
     },
   ],
   rows: [row({}), gym],
+  routines: [],
 };
 
 const draw = (day: BoardDay = DAY) =>

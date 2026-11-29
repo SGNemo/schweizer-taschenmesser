@@ -777,6 +777,11 @@ export interface PlannableItem {
    * widget or a run's titles. Checked with `core/net/webAddress` where it is handed over, drawn and opened.
    */
   url?: string;
+  /**
+   * A turn of something that repeats (a routine, later a habit; planner day room, package 2a, CONCEPT §3): the planner
+   * shows it in the day's routines group, never as the next step by itself, and offers it to no automatic placing.
+   */
+  recurring?: true;
 }
 
 /** At most this many steps of one thing (CONCEPT-ROWS idea 5); a longer list is dropped by `collectPlannable`. */
@@ -863,6 +868,16 @@ export interface PlannableSource {
    * thing, its row and the plan.
    */
   onRemove?(id: string): Promise<(() => Promise<void>) | undefined>;
+  /**
+   * „Nicht im Plan zeigen“ / „Im Plan zeigen …“ (planner day room, package 2a): the module writes its own switch for
+   * the thing behind a turn (`entityId`). Called inside the planner's undoable action only; one truth, the module's.
+   */
+  onShowInPlan?(entityId: string, show: boolean): Promise<void>;
+  /**
+   * The chooser „Im Plan zeigen …“ (package 2a): every thing of the module with its switch, `daily` when it comes round
+   * every day. Read by the planner's own surfaces only – never an export, data-API or AI path.
+   */
+  planSwitches?(): Promise<{ entityId: string; title: string; shown: boolean; daily: boolean }[]>;
 }
 
 /**

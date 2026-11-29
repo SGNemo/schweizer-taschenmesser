@@ -53,6 +53,11 @@ export interface PlanMarkInput {
   fallback?: boolean;
   /** The plan row the fallback stands for when it is an occurrence (`<module>:<id>:<date>`); else `<module>:<id>`. */
   fallbackKey?: string;
+  /**
+   * The day a turn stands on by the module's own rule (a routine's next turn, planner day room 2a, CONCEPT-LINKS L5):
+   * „Im Plan · Di“ from it when no row of the thing lies on a day from today on (a stored row still wins).
+   */
+  fallbackDay?: string;
   /** A done thing has no mark. */
   done?: boolean;
 }
@@ -291,6 +296,16 @@ export async function planMarks(
     const day = earliestFrom(mine, from) ?? earliestFrom(carried, from);
     if (day) {
       out.set(id, { kind: 'day', date: day.date, locked: day.locked, rowKey: day.key });
+      continue;
+    }
+    // The module's own rule names the day (a routine's turn, never stored): the day mark, leading to its row key.
+    if (thing.fallbackDay && thing.fallbackDay >= from) {
+      out.set(id, {
+        kind: 'day',
+        date: thing.fallbackDay,
+        locked: false,
+        rowKey: thing.fallbackKey ?? key,
+      });
       continue;
     }
     // Folded into a pile (package 2): nothing of its own lies anywhere and its row key – or its open carrier's –

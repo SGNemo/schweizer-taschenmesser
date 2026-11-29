@@ -2,7 +2,8 @@
  * Routines as a source of the planner (`contributions.plannable`): what is due until the planner's horizon,
  * offered from its day on. The date is soft (a routine waits, it is never "missed"); ticked off in the plan is
  * "Erledigt" on the page: next day, next name. An edited estimate is kept as the routine's minutes. A routine
- * switched off for the planner („Im Planer zeigen“) is not offered.
+ * switched off for the planner („Im Planer zeigen“) is not offered. Every turn is `recurring` (planner day room 2a): it
+ * stands in the day's routines group.
  */
 import { notDeleted } from '@/core/db/repo';
 import { recordAs } from '@/core/db/recorder';
@@ -13,6 +14,7 @@ import {
   DEFAULT_MINUTES,
   donePatch,
   doneSteps,
+  isDaily,
   stepsOf,
   toggleStepPatch,
   whoseTurn,
@@ -70,6 +72,7 @@ const source: PlannableSource = {
           }
         : {}),
       createdAt: r.createdAt,
+      recurring: true,
     }));
   },
   async onDone(key) {
@@ -79,6 +82,23 @@ const source: PlannableSource = {
     if (r && r.dueDate === due) await routineRepo.update(id, donePatch(r, today()));
   },
   onStepDone: setTurnStep,
+  // „Nicht im Plan zeigen“ / „Im Plan zeigen …“ (planner day room 2a): the routine's own switch, one truth.
+  async onShowInPlan(id, show) {
+    const r = await routineRepo.get(id);
+    if (r && notDeleted(r) && (r.planner !== false) !== show)
+      await routineRepo.update(id, { planner: show });
+  },
+  async planSwitches() {
+    const all = await routineRepo.table.filter(notDeleted).toArray();
+    return all
+      .map((r) => ({
+        entityId: r.id,
+        title: r.name,
+        shown: r.planner !== false,
+        daily: isDaily(r),
+      }))
+      .sort((a, b) => a.title.localeCompare(b.title));
+  },
   async onEstimate(key, minutes) {
     await routineRepo.update(split(key).id, {
       minutes: Math.max(1, Math.min(1440, Math.round(minutes))),

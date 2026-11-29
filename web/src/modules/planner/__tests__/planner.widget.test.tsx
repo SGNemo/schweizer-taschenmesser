@@ -35,6 +35,7 @@ const day = (over: Partial<BoardDay>): BoardDay => ({
   off: false,
   blockers: [],
   rows: [],
+  routines: [],
   ...over,
 });
 
