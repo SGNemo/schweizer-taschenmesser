@@ -213,7 +213,7 @@
       "height": 5127,
       "buttons": 50,
       "links": 99,
-      "icons": 174,
+      "icons": 192,
       "firstScreenActions": 52,
       "borders": 0,
       "shadows": 0,
@@ -798,7 +798,7 @@
       "signatureBlocks": 0
     },
     "p412--home-all": {
-      "height": 9407,
+      "height": 10598,
       "buttons": 40,
       "links": 86,
       "icons": 143,

@@ -42,7 +42,7 @@ import { PictureKindContext } from '@/ui/scene/kindContext';
 import { useSceneEnv } from '@/ui/scene/useSceneEnv';
 import { headMark } from './headMark';
 import { pictureKinds, withFoldedPicture } from './pictureKinds';
-import './Pictures.module.css';
+import './Pictures.css';
 import { SignatureMark } from '@/ui/identity';
 import { ChecklistCard } from '@/layout/setup/ChecklistCard';
 import { WelcomeCard } from '@/layout/setup/WelcomeCard';

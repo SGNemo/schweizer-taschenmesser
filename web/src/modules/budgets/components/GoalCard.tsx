@@ -48,6 +48,7 @@ export function GoalCard({
   goal,
   deposits,
   accounts,
+  allAccounts,
   today,
   reachedNow,
   onEdit,
@@ -57,8 +58,10 @@ export function GoalCard({
 }: {
   goal: Stored<Goal>;
   deposits: readonly Stored<Deposit>[];
-  /** Finance's accounts; undefined while loading or with Finanzen off (no question then). */
+  /** Finance's accounts of the main currency; undefined while loading or with Finanzen off (no question then). */
   accounts: readonly Account[] | undefined;
+  /** Every account, any currency: a goal on an account of another currency still says where it lies. */
+  allAccounts?: readonly Account[];
   today: string;
   /** Show "Geschafft." (the first time this device sees the goal reached). */
   reachedNow: boolean;
@@ -76,7 +79,7 @@ export function GoalCard({
     formatMoney(p.saved, cur),
     formatMoney(goal.targetMinor, cur),
   );
-  const lies = accounts ? liesLine(goal, accounts) : undefined;
+  const lies = accounts ? liesLine(goal, allAccounts ?? accounts) : undefined;
   // A reached goal no longer asks: it is done, the question would only be noise.
   const ask = accounts !== undefined && accounts.length > 0 && lies === undefined && !p.reached;
   const last = [...deposits].sort(
