@@ -15,6 +15,12 @@ export const ROOM_ROWS = 7;
 /** Device-local (`_meta`): the date whose „n weitere“ the user unfolded in the room (a stale date reads as folded). */
 export const ROOM_FOLD_KEY = 'planner.roomFold';
 
+/** Device-local (`_meta`, package 2a): the date on which the routines group was unfolded (another date reads as folded). */
+export const ROUTINES_FOLD_KEY = 'planner.routinesFold';
+
+/** Device-local (`_meta`, package 2a): the offer „{n} tägliche Routinen stehen nicht im Plan“ was closed (✕). */
+export const ROUTINES_OFFER_KEY = 'planner.routinesOffer';
+
 /** The overview's words: with `day` present they first switch to the overview of that day's week. */
 export const OVERVIEW_WORDS = ['tab', 'check', 'start', 'rest', 'topic'] as const;
 

@@ -15,11 +15,13 @@ import {
   donePatch,
   doneSteps,
   isDaily,
+  type StoredRoutine,
   stepsOf,
   toggleStepPatch,
   whoseTurn,
 } from './logic';
 import { routineRepo } from './repo';
+import { DAYPARTS } from './schema';
 
 /** `<id>:<due day>` → its parts, split at the last colon. */
 export const split = (key: string): { id: string; due: string } => {
@@ -48,6 +50,14 @@ const source: PlannableSource = {
       .belowOrEqual(ctx.until)
       .filter((r) => notDeleted(r) && r.planner !== false)
       .toArray();
+    // The planner's routines group keeps this order (CONCEPT §3): by daypart, then the reminder's time, then name.
+    const rank = (r: StoredRoutine) => (r.daypart ? DAYPARTS.indexOf(r.daypart) : DAYPARTS.length);
+    due.sort(
+      (a, b) =>
+        rank(a) - rank(b) ||
+        (a.remindAt ?? '99:99').localeCompare(b.remindAt ?? '99:99') ||
+        a.name.localeCompare(b.name),
+    );
     return due.map((r): PlannableItem => ({
       // One item per turn (`<id>:<due day>`): a pin or "Nicht planen" of this turn never carries over to the next.
       id: `${r.id}:${r.dueDate}`,

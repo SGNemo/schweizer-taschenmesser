@@ -78,7 +78,8 @@ const enqueue = <T>(fn: () => Promise<T>): Promise<T> => {
 /** Every run waits for the runs queued before it (tests). */
 export const runsSettled = (): Promise<unknown> => chain;
 
-async function activeSources(): Promise<readonly ModuleManifest[]> {
+/** The modules switched on (or the test's fixed sources). */
+export async function activeSources(): Promise<readonly ModuleManifest[]> {
   if (manifestsFor) return manifestsFor();
   return activeManifests(await loadModuleStates());
 }

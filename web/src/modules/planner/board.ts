@@ -213,6 +213,7 @@ export function dueWas(
 
 export function buildBoard(input: BoardInput): Board {
   const entries = new Map(input.entries.map((e) => [itemKeyOf(e.moduleId, e.id), e]));
+  const entryIndex = new Map([...entries.keys()].map((k, i) => [k, i]));
   const items = new Map(input.itemRows.map((r) => [r.id, r]));
   const titles: Record<string, string> = { ...input.titles };
   for (const [key, e] of entries) titles[key] = e.title;
@@ -351,7 +352,10 @@ export function buildBoard(input: BoardInput): Board {
     for (const [key, e] of entries) if (turnDay(key, e) === date) rows.push(turnRow(key, e));
     // A turn of something that repeats goes into the day's routines group – unless chosen „Als Nächstes“ for this day.
     const member = (r: BoardRow) => r.entry?.recurring === true && r.item?.asThing !== date;
-    const routines = rows.filter(member);
+    // Members in their source's order (a routine's daypart, time, name – `routines/plannable.ts`).
+    const routines = rows
+      .filter(member)
+      .sort((a, b) => (entryIndex.get(a.itemKey) ?? 0) - (entryIndex.get(b.itemKey) ?? 0));
     const hints: TodoHint[] = [...entries]
       .filter(([key, e]) => todoDay(key, e) === date)
       .map(([key, e]) => ({ itemKey: key, title: e.title, date, entry: e }))
