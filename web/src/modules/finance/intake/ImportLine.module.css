@@ -41,7 +41,11 @@
 
 .title {
   font-weight: var(--weight-medium);
-  outline-offset: 2px;
+}
+
+/* The title takes the focus only so a screen reader starts there; it is no control and shows no ring. */
+.title:focus {
+  outline: none;
 }
 
 .meta,
@@ -63,6 +67,8 @@
 }
 
 .doneText {
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
