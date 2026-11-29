@@ -138,7 +138,7 @@ export interface TileOptions {
 export const AURORA_TONE = /^(var\(--[a-z0-9-]+\)|#[0-9a-f]{6})$/i;
 
 /** The sky tile's crop height and body radius (mockup `tile`). */
-export const TILE = { vh: 120, minW: 96, x: 1300, y: 30, r: 24, glow: 2 } as const;
+export const TILE = { vh: 120, minW: 96, y: 30, r: 24, glow: 2 } as const;
 
 interface TileSvg extends SceneSvg {
   /** Where the body stands in px inside the tile (centre and radius with its glow), or null. */
@@ -164,9 +164,10 @@ export function tileScene(
   const [bw, bh] = box[0] > 0 && box[1] > 0 ? box : [72, 80];
   const h = TILE.vh;
   const w = Math.min(LAND.W, Math.max(TILE.minW, (h * bw) / bh));
-  // a wide tile (a card's whole row at 1920) keeps inside the landscape: its sky ends at x 1600, and a crop past it
-  // left an undrawn strip at the tile's right edge
-  const v: ViewBox = [Math.min(TILE.x, LAND.W - w / 2) - w / 2, TILE.y, w, h];
+  // the crop ends at the landscape's right edge (x 1600), where its sky ends: a crop past it left an undrawn strip at a
+  // wide tile's right edge, a crop short of it let the sky's shapes reach past the tile (layout boxes beyond a page
+  // edge). "Schlicht" draws sky and body only, placed by the tile, so the crop's place shows nowhere
+  const v: ViewBox = [LAND.W - w, TILE.y, w, h];
   const s: SceneState = {
     ...sky,
     level: 'plain',
