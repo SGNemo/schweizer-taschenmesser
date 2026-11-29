@@ -22,8 +22,11 @@ export interface BankTransaction {
   purpose: string;
   /** IBAN of the account the statement belongs to, when the file says so. */
   accountIban?: string;
-  /** Transaction id of the bank (OFX `FITID`); only used to drop repeats inside one file. */
-  fitId?: string;
+  /**
+   * The bank's own reference of the booking (OFX `FITID`, CAMT `AcctSvcrRef` or end-to-end id, PayPal's transaction
+   * code): stored as the booking's `bankRef`, so a re-import never books it twice.
+   */
+  bankRef?: string;
 }
 
 export type BankFormat = 'csv' | 'camt' | 'ofx' | 'qif';
@@ -227,7 +230,8 @@ export function parseBankCsvWith(text: string, layout: BankCsvLayout): BankParse
     let payee = pick(rec, amountMinor < 0 ? layout.payeeOut : layout.payeeIn) || pick(rec, c.payee);
     let purpose = pick(rec, c.purpose) || pick(rec, c.bookingText);
     if (layout.textSplit === 'comdirect') {
-      const split = splitComdirect(pick(rec, c.bookingText));
+      // Whitespace collapsed first: the split's lazy patterns are quadratic on a long run of spaces (bank-import review).
+      const split = splitComdirect(oneLine(pick(rec, c.bookingText)));
       payee = payee || split.payee;
       purpose = split.purpose || purpose;
     }
@@ -344,7 +348,30 @@ function parseIsoAmount(text: string): number | undefined {
   return Number.isSafeInteger(minor) ? minor : undefined;
 }
 
+/** A reference the file carries for an entry, never the placeholder `NOTPROVIDED`. */
+function camtRef(ntry: Element, details: Element | undefined): string | undefined {
+  const candidates = [
+    child(ntry, 'AcctSvcrRef')?.textContent,
+    path(details, 'Refs', 'AcctSvcrRef')?.textContent,
+    path(details, 'Refs', 'EndToEndId')?.textContent,
+  ];
+  for (const raw of candidates) {
+    const ref = raw?.trim();
+    if (ref && ref.toUpperCase() !== 'NOTPROVIDED') return ref.slice(0, 200);
+  }
+  return undefined;
+}
+
+/**
+ * A document type declaration can define entities (internal or external, "billion laughs"): bank files never need
+ * one, so XML that carries `<!DOCTYPE` or `<!ENTITY` is refused before any parser sees it.
+ */
+export function hasXmlDeclarations(text: string): boolean {
+  return /<!(?:DOCTYPE|ENTITY)/i.test(text);
+}
+
 export function parseCamt(xml: string): BankParseResult {
+  if (hasXmlDeclarations(xml)) throw new BankFormatError('unknown-format');
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   if (doc.getElementsByTagName('parsererror').length > 0 || !doc.documentElement)
     throw new BankFormatError('unknown-format');
@@ -377,6 +404,7 @@ export function parseCamt(xml: string): BankParseResult {
           .map((e) => e.textContent ?? '')
           .join(' ')
       : '';
+    const bankRef = camtRef(ntry, details);
     transactions.push({
       date,
       amountMinor: debit ? -value : value,
@@ -384,6 +412,7 @@ export function parseCamt(xml: string): BankParseResult {
       payee: oneLine(name),
       purpose: oneLine(remittance || child(ntry, 'AddtlNtryInf')?.textContent || ''),
       ...(iban ? { accountIban: iban } : {}),
+      ...(bankRef ? { bankRef } : {}),
     });
   }
   return { transactions, skipped, format: 'camt' };

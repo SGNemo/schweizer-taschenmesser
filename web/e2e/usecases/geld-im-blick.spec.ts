@@ -54,7 +54,10 @@ const HIGHER = ['duplicates'];
  * page (one tap, one module switch). „Mehr anzeigen“ stays open after a reload (`MORE_STAYS_OPEN`). D: Finanzen ·
  * „Weitere Aktionen“ · „Importieren“ · „Kontoauszug importieren“ · „Datei wählen …“ · the file · „6 Einträge
  * importieren“; the two bookings already stored are not recognised (the key holds the purpose, a booking typed by hand
- * has none), so they are stored twice.
+ * has none), so they are stored twice. D since finance & saving package 4a (2026-11-29), counted from the Buchungen
+ * tab with the account remembered: the desktop drops the file on the page and taps „Übernehmen“ (2), the phone taps
+ * „Datei einlesen“, picks the file and taps „Übernehmen“ (3); both stored bookings are joined with their bank rows,
+ * none is stored twice.
  */
 // prettier-ignore
 const IST: Record<string, Figures> = {
@@ -64,8 +67,8 @@ const IST: Record<string, Figures> = {
   'B Heute frei · pixel-7': { freeToday: 'ja', taps: 0, tapsFromCalm: 1, moreStaysOpen: 'ja' },
   'C 60 € leistbar · desktop-chrome': { canIAfford: 'nicht möglich', taps: 1, tapsFromCalm: 2, moduleSwitches: 1 },
   'C 60 € leistbar · pixel-7': { canIAfford: 'nicht möglich', taps: 1, tapsFromCalm: 2, moduleSwitches: 1 },
-  'D Kontoauszug einlesen · desktop-chrome': { taps: 7, duplicates: 0, doubled: 2 },
-  'D Kontoauszug einlesen · pixel-7': { taps: 7, duplicates: 0, doubled: 2 },
+  'D Kontoauszug einlesen · desktop-chrome': { taps: 2, duplicates: 2, doubled: 0 },
+  'D Kontoauszug einlesen · pixel-7': { taps: 3, duplicates: 2, doubled: 0 },
 };
 
 /**
@@ -224,6 +227,29 @@ const BANK_CSV = [
   '12.11.2026;Gutschrift Rueckzahlung;Versandhaus Musterpost;24,99;EUR',
 ].join('\n');
 const BANK_DUPLICATES = 2;
+/** `_meta` key of the remembered account per bank layout, and this CSV's layout key (`bankMemory.ts` `accountKeyOf`). */
+const BANK_ACCOUNTS_KEY = 'finance.bankAccounts';
+const BANK_LAYOUT_KEY = 'csv:5-kk78xd';
+
+async function putMeta(page: Page, key: string, value: unknown) {
+  await page.evaluate(
+    ([key, value]) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('taschenmesser');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction(['_meta'], 'readwrite');
+          tx.objectStore('_meta').put({ key, value });
+          tx.oncomplete = () => {
+            open.result.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+    [key, value] as const,
+  );
+}
 
 async function put(page: Page, rowsByStore: Record<string, Record<string, unknown>[]>) {
   await page.evaluate(
@@ -377,6 +403,21 @@ class Hand {
     this.path.push(what);
     await target.press(key);
   }
+  /** A file dropped on the page (desktop): one handle – the drag and the release are one gesture. */
+  async drop(name: string, body: string) {
+    this.taps += 1;
+    this.path.push(`Datei ${name} ablegen`);
+    const transfer = await this.page.evaluateHandle(
+      ([name, body]) => {
+        const dt = new DataTransfer();
+        dt.items.add(new File([body], name, { type: 'text/csv' }));
+        return dt;
+      },
+      [name, body] as const,
+    );
+    for (const type of ['dragenter', 'dragover', 'drop'])
+      await this.page.dispatchEvent('main', type, { dataTransfer: transfer });
+  }
   /** The control that opens the system's file picker, then the file chosen there: one handle each. */
   async file(opener: Locator, what: string, name: string, body: string) {
     const chooser = this.page.waitForEvent('filechooser');
@@ -438,27 +479,6 @@ const canIAffordEntry = (page: Page) =>
 async function unfoldHome(hand: Hand, page: Page) {
   const more = page.getByRole('button', { name: /^Mehr anzeigen/ });
   if (await appears(more)) await hand.tap(more, 'Übersicht: Mehr anzeigen');
-}
-
-/** Finanzen through the navigation: the sidebar's link on the desktop, „Geld“ in the bottom bar on the phone. */
-async function toFinance(hand: Hand, page: Page, isMobile: boolean) {
-  const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
-  if (!isMobile) {
-    if (!(await nav.locator('a[href="/finance"]:visible').count()))
-      await hand.tap(nav.getByRole('button', { name: 'Geld auf- oder zuklappen' }), 'Bereich Geld');
-    await hand.tap(nav.locator('a[href="/finance"]:visible').first(), 'Navigation Finanzen');
-  } else {
-    const before = page.url();
-    await hand.tap(nav.last().locator('a[href="/geld"]'), 'Leiste Geld');
-    await expect.poll(() => page.url()).not.toBe(before);
-    // The area opens the module used last there, else its page of tiles: wait for either.
-    const tile = page.locator('main a[href="/finance"]:visible').first();
-    const atFinance = () => new URL(page.url()).pathname.startsWith('/finance');
-    await expect.poll(async () => atFinance() || (await tile.isVisible())).toBe(true);
-    if (!atFinance()) await hand.tap(tile, 'Kachel Finanzen');
-  }
-  await expect(page).toHaveURL(/\/finance(\?|$)/);
-  await expect(page.locator('main h1')).toBeVisible();
 }
 
 const cents = (text: string) =>
@@ -776,33 +796,29 @@ test('C 60 € leistbar', async ({ page, isMobile }, info) => {
 test('D Kontoauszug einlesen', async ({ page, isMobile }, info) => {
   const name = 'D Kontoauszug einlesen';
   await prepare(page, isMobile);
+  // The account this bank layout goes to was remembered by an earlier import (device-local, package 4a).
+  await putMeta(page, BANK_ACCOUNTS_KEY, { [BANK_LAYOUT_KEY]: 'acc-main' });
   const before = (await rows(page, 'finance_transaction')).length;
+  // Counted from the finance page's Buchungen: the desktop drops the file, the phone picks it.
+  await page.goto('/finance?tab=transactions');
+  await expect(page.locator('main h1')).toBeVisible();
   const hand = new Hand(page, isMobile);
   hand.start();
-  await toFinance(hand, page, isMobile);
-  await hand.tap(
-    page.locator('main').getByRole('button', { name: 'Weitere Aktionen', exact: true }).first(),
-    'Finanzen: Weitere Aktionen',
-  );
-  await hand.tap(page.getByRole('menuitem', { name: 'Importieren' }), 'Importieren');
-  const dialog = page.getByRole('dialog', { name: /Importieren/ });
-  await hand.tap(
-    dialog.getByRole('button', { name: /Kontoauszug importieren/ }),
-    'Kontoauszug importieren',
-  );
-  await expect(dialog.getByLabel('Buchen auf Konto')).toBeVisible();
-  await hand.file(
-    dialog.getByRole('button', { name: 'Datei wählen …' }),
-    'Datei wählen …',
-    'umsaetze.csv',
-    BANK_CSV,
-  );
-  await expect(dialog.getByText(/\d+ Einträge? erkannt/)).toBeVisible({ timeout: 15_000 });
-  const duplicates = await dialog.getByText('Schon vorhanden').count();
-  const go = dialog.getByRole('button', { name: /^\d+ Einträge? importieren$/ });
-  const label = (await go.innerText()).trim();
-  await hand.tap(go, label);
-  await expect(dialog.getByRole('status')).toHaveText(/importiert/);
+  if (isMobile)
+    await hand.file(
+      page.getByRole('button', { name: 'Datei einlesen' }),
+      'Datei einlesen',
+      'umsaetze.csv',
+      BANK_CSV,
+    );
+  else await hand.drop('umsaetze.csv', BANK_CSV);
+  const line = page.getByTestId('import-line');
+  await expect(line).toHaveAttribute('data-state', 'ready', { timeout: 15_000 });
+  const joined = /(\d+) mit eigenen Einträgen zusammengeführt/.exec(await line.innerText());
+  const duplicates = joined ? Number(joined[1]) : 0;
+  await hand.tap(line.getByRole('button', { name: 'Übernehmen', exact: true }), 'Übernehmen');
+  await expect(line).toHaveAttribute('data-state', 'done');
+  await expect(line).toContainText('6 Buchungen übernommen.');
   type Booking = { payee?: string; date: string };
   let after: Booking[] = [];
   await expect
@@ -811,12 +827,12 @@ test('D Kontoauszug einlesen', async ({ page, isMobile }, info) => {
       return after.length - before;
     })
     .toBe(6 - duplicates);
-  const twice = (payee: string, date: string) =>
-    after.filter((x) => x.payee === payee && x.date === date).length > 1;
+  const stored = (payee: string, date: string) =>
+    after.filter((x) => x.payee?.startsWith(payee) && x.date === date).length;
   const doubled = [
-    twice('Tankstelle Am Ring', '2026-11-04'),
-    twice('Frischmarkt Nord', '2026-11-12'),
-  ].filter(Boolean).length;
+    stored('Tankstelle Am Ring', '2026-11-04'),
+    stored('Frischmarkt Nord', '2026-11-12'),
+  ].filter((n) => n > 1).length;
   expect(doubled).toBe(BANK_DUPLICATES - duplicates);
   record(
     info,

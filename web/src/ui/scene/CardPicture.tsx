@@ -84,6 +84,7 @@ export function CardPicture({ widgetKey, kind, className }: CardPictureProps) {
       hidden={vars === null}
       aria-hidden="true"
       data-testid="card-picture"
+      data-card-picture=""
       data-spot={pw?.picture.spot}
     >
       {probe}

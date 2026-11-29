@@ -76,7 +76,8 @@ describe('findScriptMotion (what counts as a hit)', () => {
 });
 
 describe('script motion in src/', () => {
-  it('no .animate( and no startViewTransition outside a motion helper', () => {
+  // It reads every source file of `src/`: about 4 s on a busy CI runner, so it gets more than the default 5 s.
+  it('no .animate( and no startViewTransition outside a motion helper', { timeout: 15_000 }, () => {
     const files = sources();
     expect(files.length).toBeGreaterThan(500);
     const hits = files

@@ -93,7 +93,7 @@ export function parseOfx(text: string): BankParseResult {
         payee: name,
         purpose: memo,
         ...(accountId ? { accountIban: accountId } : {}),
-        ...(fitId ? { fitId } : {}),
+        ...(fitId ? { bankRef: fitId.slice(0, 200) } : {}),
       });
     }
   }

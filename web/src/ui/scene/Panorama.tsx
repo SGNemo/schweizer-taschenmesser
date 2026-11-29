@@ -55,6 +55,13 @@ export function Panorama({ phone = false, className, children }: PanoramaProps) 
   );
   const box = useBox(ref, on);
   const near = useNear(ref, on);
+  // decoration: the head's text paints first, the picture follows in the next frame into its reserved box (A11Y §4)
+  const [painted, setPainted] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    const id = requestAnimationFrame(() => setPainted(true));
+    return () => cancelAnimationFrame(id);
+  }, [on]);
   const sky = useSharedSky();
   const current = useMemo(() => {
     const m: Record<string, SpotVars> = {};
@@ -69,7 +76,8 @@ export function Panorama({ phone = false, className, children }: PanoramaProps) 
     on && near && box.w > 0,
     asked.map((pw) => pw.manifest.id),
   );
-  const visible = on && near && box.w > 0;
+  // drawn one frame after the head's text (`painted`), and only near the viewport
+  const visible = on && painted && near && box.w > 0;
   const fresh = useMemo(() => {
     if (!visible) return null;
     const parts: PanoramaPart[] = asked.flatMap((pw) => {
@@ -101,7 +109,8 @@ export function Panorama({ phone = false, className, children }: PanoramaProps) 
     setKept(fresh);
   const drawn = on ? (fresh ?? (near ? null : kept)) : null;
   settle(drawn?.inner);
-  if (!on) return null;
+  // off ("Dezent", "Aufgeräumt"): the head's text alone, never lost with the picture
+  if (!on) return children ? <>{children}</> : null;
   return (
     <div
       ref={ref}

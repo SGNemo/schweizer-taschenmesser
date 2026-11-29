@@ -331,8 +331,26 @@ export interface ReservesSource {
 /** A module's own line on the card "Geld" (Budgets: proposal, rest) with at most three actions. */
 export interface MoneyNotice {
   id: string;
+  /**
+   * The sentence. An amount in it stands as a slot `\u2063<i>\u2063` (index into `amounts`), so the card can mask it
+   * with "Werte ausblenden" and read "Betrag ausgeblendet".
+   */
   text: string;
-  actions: { label: string; variant: 'primary' | 'secondary' | 'ghost'; run(): Promise<void> }[];
+  amounts?: string[];
+  /** The sentence while values are hidden, when the masked one would read wrong (COPY "askHidden"). */
+  hiddenText?: string;
+  /**
+   * A confirmation that took the question's place ("150,00 € für Urlaub zurückgelegt." + "Rückgängig"): the card
+   * speaks it once in its live region and moves the focus to its first action.
+   */
+  done?: boolean;
+  actions: {
+    label: string;
+    variant: 'primary' | 'secondary' | 'ghost';
+    run(): Promise<void>;
+    /** After `run`, open this route (an action that continues on the module's page). */
+    to?: string;
+  }[];
 }
 export type MoneyRow =
   | {

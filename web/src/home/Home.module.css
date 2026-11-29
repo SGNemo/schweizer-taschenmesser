@@ -174,7 +174,7 @@
   cursor: grab;
 }
 .hint {
-  color: var(--text-muted);
+  color: var(--page-ink-muted, var(--text-muted));
   font-size: var(--text-sm);
   margin-bottom: var(--space-3);
 }
@@ -241,7 +241,7 @@
 }
 .pinnedTag {
   font-size: var(--text-sm);
-  color: var(--text-muted);
+  color: var(--page-ink-muted, var(--text-muted));
 }
 
 /* The weather line: one muted sentence with an icon, no card, no colour, no motion. */

@@ -12,7 +12,7 @@ Commands run in `web/` unless stated. Background: [ARCHITECTURE-MAP](ARCHITECTUR
 | Licence check (lock files) | every code change | yes | every code change | yes | yes | – |
 | Unit tests (3 shards) | if `web/` or `.changes/` changed | yes | if `web/` or `.changes/` changed | yes | yes | – |
 | E2E app, smoke (35 spec files, desktop, 3 shards: critical paths plus the standing promises a11y, calm, hide-values, touch, layout, readability, identity) | if `web/` (not only `web/src-tauri/`) changed | yes | no | yes (**Dev-Preview gate**) | yes | – |
-| Seed project (4 jobs: the page walks and the other tests, 2 shards each) and **Stimulus budget** with its ratchet step (both blocking, parts of the check `Web`) | if `web/` (not only `web/src-tauri/`) or a shared input changed | yes | no | yes, rest run (ratchet step: PR runs only) | yes | – |
+| Seed project (5 jobs: the page walks in 2 shards, the other tests in 3) and **Stimulus budget** with its ratchet step (both blocking, parts of the check `Web`) | if `web/` (not only `web/src-tauri/`) or a shared input changed | yes | no | yes, rest run (ratchet step: PR runs only) | yes | – |
 | E2E app, rest (everything else: Pixel 7, the other specs on desktop; 8 shards) | no | yes | no | yes, rest run | yes | – |
 | Sync E2E | if `web/` (not only `src-tauri/`) or `server/` changed | yes | no | yes, rest run | yes | – |
 | Browser extension (its own E2E runs against the web app) | if `extension/` or `web/` (not only `src-tauri/`) changed | yes | no | yes, rest run | yes | – |

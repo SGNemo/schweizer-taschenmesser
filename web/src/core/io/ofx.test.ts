@@ -42,7 +42,7 @@ describe('parseOfx (SGML)', () => {
       payee: 'Filmfreund GmbH',
       purpose: 'Streaming Monatsbeitrag Oktober',
       accountIban: 'DE00100000000000000001',
-      fitId: '2026100301',
+      bankRef: '2026100301',
     });
     expect(r.transactions[1]).toMatchObject({
       date: '2026-10-01',

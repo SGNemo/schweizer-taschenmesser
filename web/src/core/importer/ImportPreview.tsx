@@ -42,6 +42,48 @@ export function toggleRow(rows: PreviewRow[], index: number, selected: boolean):
   return rows.map((x) => (change.has(x.index) ? { ...x, selected } : x));
 }
 
+/**
+ * The two answers of a row's question ("Ist das „Gehalt“ vom 1. Dez.?" · "Ja" · "Nein, eigene Buchung"). Either answer
+ * ticks the row; "no" swaps it to its other reading, and "yes" swaps it back.
+ */
+function AskRow({ row, onAnswer }: { row: PreviewRow; onAnswer: (row: PreviewRow) => void }) {
+  const ask = row.candidate.ask!;
+  const answer = (a: 'yes' | 'no') => {
+    // The row holds the reading of its current answer ("yes" until "no" is chosen); a change of answer swaps it.
+    const showsNo = ask.answer === 'no';
+    if (showsNo === (a === 'no'))
+      return onAnswer({
+        ...row,
+        selected: true,
+        candidate: { ...row.candidate, ask: { ...ask, answer: a } },
+      });
+    const { ask: _ask, ...self } = row.candidate;
+    onAnswer({
+      ...row,
+      selected: true,
+      candidate: { ...ask.other, ask: { ...ask, answer: a, other: self } },
+    });
+  };
+  return (
+    <div className={styles.rowExtra} role="group" aria-label={ask.question}>
+      <span className={styles.muted}>{ask.question}</span>
+      <span className={styles.askButtons}>
+        <Button size="sm" aria-pressed={ask.answer === 'yes'} onClick={() => answer('yes')}>
+          {ask.yes}
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-pressed={ask.answer === 'no'}
+          onClick={() => answer('no')}
+        >
+          {ask.no}
+        </Button>
+      </span>
+    </div>
+  );
+}
+
 export function ImportPreview({
   rows,
   onChange,
@@ -109,6 +151,35 @@ export function ImportPreview({
                   </span>
                 }
               />
+              {r.candidate.ask && !r.invalid ? (
+                <AskRow
+                  row={r}
+                  onAnswer={(next) => onChange(rows.map((x) => (x.index === r.index ? next : x)))}
+                />
+              ) : null}
+              {r.candidate.tick && r.selected && !r.invalid ? (
+                <div className={styles.rowExtra}>
+                  <Checkbox
+                    checked={r.candidate.tick.on}
+                    onChange={(e) =>
+                      onChange(
+                        rows.map((x) =>
+                          x.index === r.index
+                            ? {
+                                ...x,
+                                candidate: {
+                                  ...x.candidate,
+                                  tick: { ...x.candidate.tick!, on: e.target.checked },
+                                },
+                              }
+                            : x,
+                        ),
+                      )
+                    }
+                    label={r.candidate.tick.label}
+                  />
+                </div>
+              ) : null}
             </li>
           );
         })}

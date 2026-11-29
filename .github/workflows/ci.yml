@@ -698,8 +698,9 @@ jobs:
   # The Dev-Preview flavour (seed project, playwright.config.ts `seed-dev`) whenever the app E2E runs (output
   # `seed`: every pull request that can change the web app, and every full run); the app shards skip it. Part of
   # the aggregate check `web`. Its own job: it took 6.5 min behind the sync E2E in the same job.
-  # Four jobs: the "every page fits the window" tests (one walk over all pages per window size and theme,
-  # about a minute each; 12 in Nov 2026) and the other tests, each half in two shards. `--grep` and `--grep-invert` with the
+  # Five jobs: the "every page fits the window" tests (one walk over all pages per window size and theme,
+  # about a minute each; 12 in Nov 2026) in two shards, and the other tests in three (in two they reached 16–19 of
+  # their 20 minutes in Nov 2026 and timed out on busy runners). `--grep` and `--grep-invert` with the
   # same pattern split the project in two without a list to maintain: every test runs exactly once. Plain
   # shards put all walks into one job, the slowest of every web pull request (9.6 min of tests against 4.8
   # in the other shard, docs/perf/CI-2026-11.md).
@@ -712,8 +713,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [page walks, other]
-        shard: [1, 2]
+        include:
+          - { part: page walks, shard: 1, of: 2 }
+          - { part: page walks, shard: 2, of: 2 }
+          - { part: other, shard: 1, of: 3 }
+          - { part: other, shard: 2, of: 3 }
+          - { part: other, shard: 3, of: 3 }
     defaults:
       run:
         working-directory: web
@@ -724,10 +729,11 @@ jobs:
           node-version: 26
       - uses: ./.github/actions/web-install
       - uses: ./.github/actions/playwright-chromium
-      - name: E2E (seed project, ${{ matrix.part }}), shard ${{ matrix.shard }} of 2
+      - name: E2E (seed project, ${{ matrix.part }}), shard ${{ matrix.shard }} of ${{ matrix.of }}
         env:
           SEED_PART: ${{ matrix.part }}
           SEED_SHARD: ${{ matrix.shard }}
+          SEED_OF: ${{ matrix.of }}
         run: |
           pick=--grep-invert
           if [ "$SEED_PART" = "page walks" ]; then pick=--grep; fi
@@ -735,7 +741,7 @@ jobs:
           # (still run once) and this part must say so instead of passing empty.
           npx playwright test --project=seed-dev "$pick" 'every page fits the window' --list | grep 'Total: [1-9]' > /dev/null \
             || { echo "::error::No test matches 'every page fits the window' ($SEED_PART): update the pattern of the e2e-seed job."; exit 1; }
-          npx playwright test --project=seed-dev "$pick" 'every page fits the window' --shard="$SEED_SHARD/2"
+          npx playwright test --project=seed-dev "$pick" 'every page fits the window' --shard="$SEED_SHARD/$SEED_OF"
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

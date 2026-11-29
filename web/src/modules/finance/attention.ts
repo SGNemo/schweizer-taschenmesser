@@ -15,7 +15,9 @@ import { detectPriceChanges } from './subscriptionLink';
  */
 const PRICE_WINDOW_DAYS = 120;
 
-const source: AttentionSource = async ({ today }) => {
+const source: AttentionSource = async (ctx) => priceItems(ctx);
+
+const priceItems: AttentionSource = async ({ today }) => {
   if (!(await priceHintOn())) return [];
   const subscriptions = await listSubscriptionPrices();
   if (subscriptions.length === 0) return [];

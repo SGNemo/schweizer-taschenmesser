@@ -139,3 +139,18 @@
   text-decoration: none;
   font-weight: var(--weight-semibold);
 }
+
+/* A row's question and its second tick (finance: "Ist das …?", "Als bezahlt markieren"), under the row's text. */
+.rowExtra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 0 calc(20px + var(--space-3));
+}
+
+.askButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
