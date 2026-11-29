@@ -7,11 +7,13 @@ import { KINDS, type Kind } from './schema';
 /** Stores a requested link once (same address = same entry). */
 export async function addRequested(req: {
   title: string;
-  url: string;
+  url?: string;
   note?: string;
   kind?: string;
   tags?: string[];
 }): Promise<void> {
+  // An item without a link ("Geht das?" → Bedenkzeit) is stored from finance package 2 on.
+  if (!req.url) return;
   const url = normalizeUrl(req.url);
   if (!url) return;
   const existing = await itemRepo.active().toArray();

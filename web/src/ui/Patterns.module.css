@@ -473,6 +473,9 @@ button.chip[aria-pressed='true'] {
   background: var(--surface-2);
   overflow: hidden;
 }
+.progressThin {
+  height: 4px;
+}
 .progressBar {
   height: 100%;
   width: 100%;

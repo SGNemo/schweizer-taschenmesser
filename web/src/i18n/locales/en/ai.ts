@@ -98,7 +98,6 @@ export const ai: Strings['ai'] = {
   searchHeading: (text: string) => `Results for “${text}”`,
   computed: {
     openInvoices: 'Open invoices',
-    subsUntilMonthEnd: 'Subscriptions until month end',
     activeSubs: 'Active subscriptions',
     perMonth: 'Per month',
     perYear: 'Per year',

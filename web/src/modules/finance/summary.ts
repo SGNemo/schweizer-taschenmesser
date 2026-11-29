@@ -2,17 +2,18 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import { useModuleStates } from '@/core/modules/activation';
 import { useSharedLiveQuery } from '@/core/modules/sharedQuery';
+import { availableManifests } from '@/core/modules/available';
 import { DEFAULT_CURRENCY, sumMinor } from '@/core/money';
-import { useSettings } from '@/core/settings/settings';
 import { endOfMonthStr, today } from '@/core/time/dates';
 // Sanctioned cross-module read access (see CLAUDE.md): only the public.ts of these two modules.
-import { listOpenInvoices, sumOpenInvoices } from '@/modules/invoices/public';
+import { listOpenInvoices } from '@/modules/invoices/public';
 import { listSubscriptionCharges } from '@/modules/subscriptions/public';
 import { accountRepo, categoryRepo, transactionRepo } from './repo';
-import { availability, balances, seriesAnchor, seriesAnchors, sortAccounts } from './logic';
+import { balances, currenciesOf, seriesAnchor, seriesAnchors, sortAccounts } from './logic';
+import type { FreeInput, FreeResult } from './free';
+import { freeInputOf, freeOf, loadFreeExtras } from './freeData';
 import { buildForecast, horizonEnd, type Forecast, type ForecastHorizon } from './forecast';
 import type { FinanceData } from './types';
-import { settings } from './settings';
 
 /** All finance data in one live query; personal-scale data volumes make this cheap. */
 export function useFinanceData(): FinanceData | undefined {
@@ -28,62 +29,43 @@ export function useFinanceData(): FinanceData | undefined {
 }
 
 /**
- * What is really available: balance minus open invoices and subscription charges until the end
- * of the month. Parts of disabled modules (and of switched-off settings) are left out.
+ * "Noch frei" for components: gathers the inputs (`freeData.ts`) and calls `free.ts`, live. `undefined` while loading.
+ * The card, the sheet, the finance head and (from package 2) "Geht das?" all read this one result.
  */
-export function useAvailability(
-  totalBalance: number | undefined,
-  currency: string = DEFAULT_CURRENCY,
-) {
-  const states = useModuleStates();
-  const [prefs] = useSettings('module.finance', settings.schema, settings.defaults);
-  const useInvoices = Boolean(
-    states?.invoices &&
-    (prefs as { includeOpenInvoices?: boolean } | undefined)?.includeOpenInvoices,
+export function useFree(): { input: FreeInput; free: FreeResult } | undefined {
+  const day = today();
+  // The bookings come from the shared finance query (read once for every finance view); only the small extras
+  // (charges, open invoices, reserves, week start) have their own live query.
+  const data = useFinanceData();
+  const currency = data ? (currenciesOf(data.accounts)[0] ?? DEFAULT_CURRENCY) : undefined;
+  const extras = useSharedLiveQuery(
+    `finance|free-extras|${day}|${currency ?? ''}`,
+    async () => (currency ? loadFreeExtras(day, currency) : undefined),
+    preloadReserves,
   );
-  // Subscriptions count against the accounts of their own currency.
-  const useSubs = Boolean(
-    states?.subscriptions &&
-    (prefs as { includeSubscriptions?: boolean } | undefined)?.includeSubscriptions,
-  );
-
-  const openInvoices = useLiveQuery(
-    async () => (useInvoices ? sumOpenInvoices(currency) : 0),
-    [useInvoices, currency],
-  );
-  const subscriptions = useLiveQuery(async () => {
-    if (!useSubs) return 0;
-    const day = today();
-    return sumMinor(
-      (await listSubscriptionCharges(day, endOfMonthStr(day), currency)).map((c) => c.amountMinor),
-    );
-  }, [useSubs, currency]);
-
-  if (totalBalance === undefined || openInvoices === undefined || subscriptions === undefined)
-    return undefined;
-  return {
-    ...availability(totalBalance, openInvoices, subscriptions),
-    useInvoices,
-    useSubs,
-    /** True when something is actually deducted, i.e. "available" differs from the balance. */
-    deducting: (useInvoices && openInvoices > 0) || (useSubs && subscriptions > 0),
-  };
+  return useMemo(() => {
+    if (!data || !extras) return undefined;
+    const input = freeInputOf(day, data, extras);
+    return { input, free: freeOf(input) };
+  }, [data, extras, day]);
 }
+
+/** The lazy `reserves` sources load before the live query starts, so it runs with them cached. */
+const preloadReserves = () =>
+  Promise.all(availableManifests().map((m) => m.contributions?.reserves?.()));
 
 /**
  * What still goes out until the end of the month, as counts for the context line of the net worth ("Vermögen"): open
  * invoices and subscriptions with a charge from today on, both in `currency`. Counts only: the line carries no amount.
- * Every open invoice counts, whatever its due date (as in "Verfügbar"); a module that is switched off counts nothing.
+ * Every open invoice counts, whatever its due date; a module that is switched off counts nothing.
  */
 export function useOpenUntilMonthEnd(
   currency: string = DEFAULT_CURRENCY,
 ): { invoices: number; subscriptions: number; invoicesOn: boolean; subsOn: boolean } | undefined {
-  // The same switches as "Verfügbar" (`useAvailability`): what is not deducted there is not named here either.
+  // A module that is switched off counts nothing; the number always counts both (one formula, CONCEPT §8).
   const states = useModuleStates();
-  const [prefs] = useSettings('module.finance', settings.schema, settings.defaults);
-  const p = prefs as { includeOpenInvoices?: boolean; includeSubscriptions?: boolean } | undefined;
-  const invoicesOn = Boolean(states?.invoices && p?.includeOpenInvoices);
-  const subsOn = Boolean(states?.subscriptions && p?.includeSubscriptions);
+  const invoicesOn = Boolean(states?.invoices);
+  const subsOn = Boolean(states?.subscriptions);
   const day = today();
   return useLiveQuery(async () => {
     const [invoices, charges] = await Promise.all([

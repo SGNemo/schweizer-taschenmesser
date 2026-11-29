@@ -99,6 +99,8 @@ interface Entry extends WidgetDef {
   /** Frame shape: the widget's own variant, else the module's identity (`identity.widget`). */
   variant: WidgetVariant;
   Component: ReturnType<typeof lazyComponent>;
+  /** The optional head control (`WidgetDef.headAction`), lazy like the widget. */
+  HeadAction?: ReturnType<typeof lazyComponent>;
 }
 
 /** Lazy components are created once per widget, not per render. */
@@ -122,6 +124,7 @@ const allEntries = (): Entry[] =>
         variant: w.variant ?? m.identity.widget,
         key,
         Component: componentFor(key, w.component),
+        ...(w.headAction ? { HeadAction: componentFor(`${key}|head`, w.headAction) } : {}),
       };
     }),
   );
@@ -629,6 +632,14 @@ function SortableWidget({
               entry.title
             )}
           </h2>
+          {/* The widget's own head control (WidgetDef.headAction): finance's eye "Werte ausblenden". */}
+          {!editing && entry.HeadAction ? (
+            <span className={styles.headAction}>
+              <Suspense fallback={null}>
+                <entry.HeadAction />
+              </Suspense>
+            </span>
+          ) : null}
           {/* N05: the head signature as a small line mark, same place in every widget variant – the widget is
               told apart by form, not only by colour or title. Decoration only. */}
           {manifest && manifest.identity.signature !== 'none' ? (

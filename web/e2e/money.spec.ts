@@ -246,9 +246,8 @@ test.describe('Finance', () => {
     await expect(page.getByTestId('kpi-income')).toHaveText(/2\.500,00\s€/);
     await expect(page.getByTestId('kpi-expense')).toHaveText(/65,50\s€/);
     await expect(page.getByTestId('kpi-net')).toHaveText(/2\.434,50\s€/);
-    // Nothing is deducted → the hero is simply the balance
-    await expect(page.getByTestId('hero')).toHaveText(/2\.434,50\s€/);
-    await expect(page.getByTestId('hero-breakdown')).toHaveCount(0);
+    // The head is "Noch frei" today: (2.434,50 + 65,50 spent today) ÷ 2 days − 65,50 (one formula, free.ts).
+    await expect(page.getByTestId('hero')).toHaveText(/1\.184,50\s€/);
 
     // One donut for the categories: its legend names every category with its amount, largest first.
     const donut = page.getByTestId('chart-categories');
@@ -343,7 +342,8 @@ test.describe('Finance', () => {
     await expect(page.getByTestId('balance-Girokonto')).toHaveText(/100,00\s€/);
 
     await page.getByRole('button', { name: 'Monat', exact: true }).click();
-    await expect(page.getByTestId('hero')).toHaveText(/1\.100,00\s€/);
+    // "Noch frei" today: both accounts count (no kind set), 1.100,00 € for two days.
+    await expect(page.getByTestId('hero')).toHaveText(/550,00\s€/);
 
     await page.getByRole('button', { name: 'Kategorien', exact: true }).click();
     await page
@@ -365,11 +365,11 @@ test.describe('Finance', () => {
     await expect(page.getByTestId('balance-Sparkonto')).toBeVisible();
   });
 
-  test('"available" deducts open invoices and subscription charges until month end', async ({
+  test('"Noch frei" deducts subscription charges and invoices due by the horizon, always', async ({
     page,
   }) => {
     await addTransaction(page, { kind: 'Einnahme', amount: '2.500,00', category: 'Gehalt' });
-    await addInvoice(page, 'Zahnarzt', '320,00', '2026-10-10');
+    await addInvoice(page, 'Zahnarzt', '320,00', '2026-09-30');
     await ready(page, '/subscriptions?new=1');
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Name').fill('Handyvertrag');
@@ -377,28 +377,23 @@ test.describe('Finance', () => {
     await dialog.getByLabel('Abbuchung am').fill('2026-09-30'); // charged tomorrow, still this month
     await save(page);
 
+    // 2.500,00 − 320,00 − 45,99 = 2.134,01 € until 30 Sep., two days: 1.067,00 € today.
     await ready(page, '/finance');
-    await expect(page.getByTestId('hero')).toHaveText(/2\.134,01\s€/);
-    const breakdown = page.getByTestId('hero-breakdown');
-    await expect(breakdown).toContainText(/Kontostand 2\.500,00\s€/);
-    await expect(breakdown).toContainText(/offene Rechnungen −320,00\s€/);
-    await expect(breakdown).toContainText(/Abos bis Monatsende −45,99\s€/);
+    await expect(page.getByTestId('hero')).toHaveText(/1\.067,00\s€/);
+    await expect(page.getByTestId('module-title-row')).toContainText('Noch frei');
 
-    // Dashboard widget shows the same numbers
+    // The card "Geld" shows the same number; the balance card shows only the net worth.
     await ready(page, '/');
+    const card = page.getByTestId('widget-finance:free');
+    await expect(card.getByTestId('free-figure')).toContainText(/1\.067,00\s€/);
+    await expect(card.getByTestId('free-line')).toContainText(/2\.134,01\s€ für 2 Tage/);
     await expect(page.getByTestId('widget-finance:balance')).toContainText(/2\.500,00\s€/);
-    await expect(page.getByTestId('widget-finance:balance')).toContainText(/2\.134,01\s€/);
-
-    // Switch the deduction off in the settings
+    await expect(page.getByTestId('widget-finance:balance')).not.toContainText('verfügbar');
+    // The old switches are gone: the number always counts both.
     await ready(page, '/settings/module/finance');
-    await page
-      .getByRole('switch', { name: 'Offene Rechnungen vom verfügbaren Betrag abziehen' })
-      .click();
     await expect(
       page.getByRole('switch', { name: 'Offene Rechnungen vom verfügbaren Betrag abziehen' }),
-    ).toHaveAttribute('aria-checked', 'false');
-    await ready(page, '/finance');
-    await expect(page.getByTestId('hero')).toHaveText(/2\.454,01\s€/);
+    ).toHaveCount(0);
   });
 });
 
@@ -519,15 +514,15 @@ test.describe('Finance: net worth on the tab "Verlauf"', () => {
       'Noch nicht abgezogen: 1 offene Rechnung · 1 Abo bis Monatsende',
     );
     await expect(page.getByTestId('hero')).toHaveText(/5\.850,00\s€/);
-    // The overview keeps the liquidity figure.
+    // The overview's head is "Noch frei" (the card's number, free.ts).
     await ready(page, '/finance');
-    await expect(page.getByTestId('hero')).toHaveText(/5\.484,01\s€/);
-    await expect(page.getByTestId('module-title-row')).toContainText('Verfügbar');
+    await expect(page.getByTestId('module-title-row')).toContainText('Noch frei');
 
     // The widget names its figure as the net worth in the context line: no second large number.
     await ready(page, '/');
     const widget = page.getByTestId('widget-finance:balance');
-    await expect(widget).toContainText(/Vermögen, davon 5\.484,01\s€ verfügbar/);
+    await expect(widget).toContainText('Vermögen');
+    await expect(widget).not.toContainText('verfügbar');
     // One sentence names the figure: no mid-month comparison of a part month with a whole one (polish p1).
     await expect(widget).not.toContainText('zum Vormonat');
     await expect(widget.getByText(/5\.850,00\s€/)).toHaveCount(1);

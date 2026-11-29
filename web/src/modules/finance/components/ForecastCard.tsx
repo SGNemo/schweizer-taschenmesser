@@ -63,9 +63,7 @@ export function ForecastCard({ data }: { data: FinanceData }) {
             <p className={styles.muted}>{e.nothing}</p>
           ) : (
             <>
-              <p data-testid="forecast-end">
-                {e.end(money(forecast.end.balanceMinor), date(forecast.end.date))}
-              </p>
+              {/* No end figure: free money is "Noch frei" (free.ts, one formula); this card is the curve. */}
               <p className={styles.muted} data-testid="forecast-lowest">
                 {e.lowest(money(forecast.lowest.balanceMinor), date(forecast.lowest.date))}
               </p>

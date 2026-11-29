@@ -1,0 +1,285 @@
+/* The card "Geld" (finance & saving, direction A). Port of docs/design/finance-saving/mockups/mock.css; tokens only. */
+.card {
+  container: card / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.num {
+  white-space: nowrap;
+  font-variant-numeric: var(--font-num);
+}
+.freeHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+.kpiLabel {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.seg {
+  min-width: 0;
+}
+.figureBox {
+  margin: 0;
+}
+.figure {
+  margin: 0;
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: var(--font-num);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.meta {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.muted {
+  color: var(--text-muted);
+}
+.howRow {
+  margin: 0;
+}
+.linkButton,
+.touchLink {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-decoration-line: var(--link-line);
+  text-decoration-color: var(--link-line-color);
+  text-underline-offset: var(--link-line-offset);
+  cursor: pointer;
+}
+/* A 44 px hit strip for text links (A11Y open finding 9). */
+.linkButton::after,
+.touchLink::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: var(--touch);
+  transform: translateY(-50%);
+}
+.hair {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+.capture {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.captureField {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.captureActs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.done {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  animation: fadeIn 160ms ease-out;
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+.doneText {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  flex: 1 1 auto;
+  font-weight: var(--weight-semibold);
+}
+.doneText svg {
+  color: var(--success-ink);
+}
+.doneActs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.doneChips {
+  flex-basis: 100%;
+}
+.payNote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  font-size: var(--text-sm);
+}
+.payText {
+  flex: 1 1 12rem;
+  margin: 0;
+}
+.payText:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.payActs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.rows {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rowsWide {
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  column-gap: var(--space-5);
+}
+.row {
+  display: grid;
+  gap: 6px;
+  min-height: var(--touch);
+  align-content: center;
+  color: inherit;
+  text-decoration: none;
+  font-size: var(--text-sm);
+}
+.row:hover .nm {
+  text-decoration: underline;
+}
+.goalRow {
+  --module-color: var(--mod-moss);
+}
+.rowText {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.rowName {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  font-weight: var(--weight-medium);
+}
+.nm {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rowMeta {
+  flex: none;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.rowBar {
+  display: block;
+}
+.warnText {
+  color: var(--warning-ink);
+  font-weight: var(--weight-medium);
+}
+.overdue {
+  color: var(--danger);
+  font-weight: var(--weight-semibold);
+}
+
+/* Narrow card (< 26 rem): the field takes the row, the buttons stand below; the switch fits 288 px (finding 6). */
+@container card (max-width: 26rem) {
+  .captureField {
+    flex-basis: 100%;
+  }
+  .freeHead {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .doneText {
+    flex-basis: 100%;
+  }
+}
+
+/* "So entsteht die Zahl" */
+.fx {
+  display: grid;
+  gap: var(--space-3);
+}
+.grp {
+  display: grid;
+  gap: var(--space-1);
+}
+.fxRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.grpHead {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  text-align: start;
+  cursor: pointer;
+}
+.fxValue {
+  flex: none;
+  font-variant-numeric: var(--font-num);
+  white-space: nowrap;
+}
+.fxList {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 0 0 var(--space-5);
+  list-style: none;
+}
+.fxSub {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+.fxTotal {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-sm);
+}
+.fxStrong {
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-md);
+}

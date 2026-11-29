@@ -232,16 +232,6 @@
   "finance": {
     "scope": "module.finance",
     "fields": {
-      "includeOpenInvoices": {
-        "type": "boolean",
-        "label": "Offene Rechnungen vom verfügbaren Betrag abziehen",
-        "default": true
-      },
-      "includeSubscriptions": {
-        "type": "boolean",
-        "label": "Abo-Abbuchungen bis Monatsende abziehen",
-        "default": true
-      },
       "bookSubscriptions": {
         "type": "boolean",
         "label": "Abo-Abbuchungen als Ausgabe buchen",

@@ -63,8 +63,9 @@ test.describe('Werte ausblenden', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
     await ready(page, '/finance');
+    // The head is "Noch frei" today: 1.234,56 € for two days (29 and 30 Sep.).
     const row = page.getByTestId('module-title-row');
-    await expect(row).toContainText(/1\.234,56\s€/);
+    await expect(row).toContainText(/617,28\s€/);
     await expect(row.getByTestId('sensitive-value')).toHaveCount(0);
 
     await ready(page, '/settings/barrierefreiheit');
@@ -75,13 +76,13 @@ test.describe('Werte ausblenden', () => {
 
     await ready(page, '/finance');
     await expect(row.getByTestId('sensitive-value')).toBeVisible();
-    await expect(row).not.toContainText(/1\.234,56/);
-    expect(await page.getByTestId('module-frame').ariaSnapshot()).not.toMatch(/1\.234,56/);
+    await expect(row).not.toContainText(/617,28/);
+    expect(await page.getByTestId('module-frame').ariaSnapshot()).not.toMatch(/617,28/);
     // The context line stays and names no amount.
-    await expect(row).toContainText('Konten');
+    await expect(row).toContainText('Noch frei');
     // One tap shows it, until the view is left.
     await row.getByTestId('sensitive-value').click();
-    await expect(row).toContainText(/1\.234,56\s€/);
+    await expect(row).toContainText(/617,28\s€/);
     await ready(page, '/todos');
     await ready(page, '/finance');
     await expect(row.getByTestId('sensitive-value')).toBeVisible();

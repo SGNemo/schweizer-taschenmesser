@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   accountBalance,
   openingForBalance,
-  availability,
+  nextRepeatDate,
+  occurrenceDue,
   balances,
   currenciesOf,
   expensesByCategory,
@@ -103,18 +104,13 @@ describe('month views', () => {
   });
 });
 
-describe('availability', () => {
-  it('subtracts open invoices and expected subscription charges', () => {
-    expect(availability(200000, 32000, 4599)).toEqual({
-      balance: 200000,
-      openInvoices: 32000,
-      subscriptions: 4599,
-      available: 163401,
-    });
-  });
-
-  it('can be negative', () => {
-    expect(availability(1000, 5000, 0).available).toBe(-4000);
+describe('occurrenceDue', () => {
+  it('reads the due date from the id, so an early income keeps its place in the series', () => {
+    // Booked on 11-30 for 12-01: the next due date is 2027-01-01, not 12-30.
+    const early = { id: 'rep-sal-2026-12-01', date: '2026-11-30' };
+    expect(occurrenceDue(early)).toBe('2026-12-01');
+    expect(nextRepeatDate(occurrenceDue(early), 'monthly', '2026-01-01')).toBe('2027-01-01');
+    expect(occurrenceDue({ id: 'abc', date: '2026-11-30' })).toBe('2026-11-30');
   });
 });
 

@@ -1,41 +1,28 @@
 import { z } from 'zod';
 import type { ModuleSettings } from '@/core/modules/types';
 import { t } from '@/strings';
+import { CHECK_READY } from './flags';
 
 export const settingsSchema = z.object({
-  includeOpenInvoices: z.boolean(),
-  includeSubscriptions: z.boolean(),
   forecastHorizon: z.enum(['month', '30', '90']),
   /** Book the due charges of subscriptions as expenses (off by default: bank imports usually bring them). */
   bookSubscriptions: z.boolean(),
+  /** "Geht das?" on the card "Geld" (finance & saving package 2 shows the switch and the button). */
+  checkOnCard: z.boolean(),
 });
 
+/*
+ * `includeOpenInvoices` / `includeSubscriptions` are gone: "Noch frei" always counts both (one formula, CONCEPT §8).
+ * Stored values are ignored (the schema drops unknown keys).
+ */
 export const settings: ModuleSettings = {
   schema: settingsSchema,
   defaults: {
-    includeOpenInvoices: true,
-    includeSubscriptions: true,
     forecastHorizon: 'month',
     bookSubscriptions: false,
+    checkOnCard: true,
   },
   fields: [
-    {
-      key: 'includeOpenInvoices',
-      get label() {
-        return t.finance.meta.settings.includeOpenInvoices;
-      },
-      type: 'boolean',
-    },
-    {
-      key: 'includeSubscriptions',
-      get label() {
-        return t.finance.meta.settings.includeSubscriptions;
-      },
-      type: 'boolean',
-      get help() {
-        return t.finance.meta.settings.includeSubscriptionsHelp;
-      },
-    },
     {
       key: 'bookSubscriptions',
       get label() {
@@ -60,5 +47,19 @@ export const settings: ModuleSettings = {
         ];
       },
     },
+    ...(CHECK_READY
+      ? [
+          {
+            key: 'checkOnCard',
+            get label() {
+              return t.finance.settings.check;
+            },
+            get help() {
+              return t.finance.settings.checkHint;
+            },
+            type: 'boolean' as const,
+          },
+        ]
+      : []),
   ],
 };
