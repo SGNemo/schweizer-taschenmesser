@@ -439,16 +439,15 @@ export default function BookmarksPage() {
           ) : null}
         </EmptyState>
       ) : null}
+      {/* The line stands under its group; with no Bedenkzeit left it stands alone – also when nothing is open any more
+          (the last "Doch nicht" leaves an empty list). */}
+      {!linksView && kept && thinking.length === 0 ? <LetGoLine item={kept} /> : null}
       {linksView || shown.length === 0 ? null : (
-        <>
-          {/* The line stands under its group; with no Bedenkzeit left it stands alone above the list. */}
-          {kept && thinking.length === 0 ? <LetGoLine item={kept} /> : null}
-          <GroupedList
-            listId={`bookmarks-${grouping}`}
-            groups={[...thinkGroupEntry, ...groups]}
-            label={t.bookmarks.title}
-          />
-        </>
+        <GroupedList
+          listId={`bookmarks-${grouping}`}
+          groups={[...thinkGroupEntry, ...groups]}
+          label={t.bookmarks.title}
+        />
       )}
 
       <ItemEditor
