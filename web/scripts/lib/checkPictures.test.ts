@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkPictures, SIGN_IDS, SPOT_IDS } from './checkModules';
+import { checkModule, checkPictures, SIGN_IDS, SPOT_IDS } from './checkModules';
 
 describe('checkPictures (living scenes, CONCEPT-KIT §4)', () => {
   const w = (pic: string, id = 'a') =>
@@ -36,6 +36,33 @@ describe('checkPictures (living scenes, CONCEPT-KIT §4)', () => {
     expect(
       checkPictures('todos', w("{ step: 2, spot: 'lake', vars: () => import('./p') }", 'next')),
     ).toEqual([]);
+  });
+  it("package 7: the four small scenes keep their mark; music's sky tile has no spot and no vars", () => {
+    for (const [mod, wid, spot] of [
+      ['lists', 'packing', 'camp'],
+      ['people', 'next', 'party'],
+      ['calendar', 'today', 'wire'],
+    ] as const)
+      expect(
+        checkPictures(mod, w(`{ step: 2, spot: '${spot}', vars: () => import('./picture') }`, wid)),
+      ).toEqual([]);
+    expect(checkPictures('music', w('{ step: 2 }', 'player'))).toEqual([]);
+    expect(
+      checkPictures('music', w("{ step: 2, spot: 'lake', vars: () => import('./p') }", 'player')),
+    ).toEqual([
+      'music: widget "player" picture a sky scene has no `spot` and no `vars` (the widget places its tile)',
+    ]);
+  });
+  it("counts a picture's vars import as no widget", () => {
+    const manifest = `export const m = { maturity: 'stable', widgets: [ { id: 'a', title: 'A', defaultSize: 's', sizes: [], component: () => import('./widgets/A'), picture: { step: 2, spot: 'camp', vars: () => import('./picture') } } ] };`;
+    const errs = checkModule({ id: 'lists', manifest, fileExists: () => true });
+    expect(errs.filter((e) => /every widget needs/.test(e))).toEqual([]);
+    const missing = checkModule({
+      id: 'lists',
+      manifest,
+      fileExists: (f) => !f.startsWith('picture'),
+    });
+    expect(missing.join('\n')).toMatch(/"picture" is missing/);
   });
   it('refuses unknown ids, a step outside 1 | 2, `own` elsewhere and any picture in accounts', () => {
     expect(

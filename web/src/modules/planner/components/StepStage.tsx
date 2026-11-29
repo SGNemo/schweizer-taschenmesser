@@ -64,6 +64,9 @@ export function StepStage({
   title,
   titles,
   header,
+  onClose,
+  inline = false,
+  fresh: freshProp,
 }: {
   entry: PlannableEntry;
   unitId: string;
@@ -71,10 +74,20 @@ export function StepStage({
   titles: Record<string, string>;
   /** The page's corner („Verlassen“, as built). */
   header: ReactNode;
+  /** In the day room (package 1b): back to the row instead of to `/planner`. */
+  onClose?: () => void;
+  /** In the day room: the stage stands in the next step's card – its own heading level, no page of its own. */
+  inline?: boolean;
+  /** In the day room: an explicit „Los“ (the room reads `STEPS_FRESH` itself; the history entry keeps no mark). */
+  fresh?: boolean;
 }) {
   const navigate = useNavigate();
+  const close = () => (onClose ? onClose() : void navigate('/planner'));
+  const H = inline ? 'h3' : 'h1';
+  const pageClass = inline ? styles.inlineStage : styles.page;
   const location = useLocation();
-  const isFresh = (location.state as { stepsFresh?: boolean } | null)?.stepsFresh === true;
+  const marked = (location.state as { stepsFresh?: boolean } | null)?.stepsFresh === true;
+  const isFresh = freshProp ?? marked;
   const [kept, setKeptState] = useState<Kept>(() => {
     if (!isFresh) {
       // A reload or a return keeps skips and pause, never the time away: the step's clock starts again here.
@@ -87,9 +100,9 @@ export function StepStage({
   });
   // The fresh mark is read once: dropped from the history entry, so a reload keeps the round.
   useEffect(() => {
-    if (isFresh)
+    if (marked && freshProp === undefined)
       void navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
-  }, [isFresh, navigate, location.pathname, location.search]);
+  }, [marked, freshProp, navigate, location.pathname, location.search]);
   const [busy, setBusy] = useState(false);
   // The step a tick is running for: a held Enter never ticks the same step twice before the next one shows. `busy`
   // covers the tick in flight; this covers the moment after it, until new step data arrives (any re-read frees it –
@@ -114,8 +127,9 @@ export function StepStage({
   useEffect(() => {
     if (!allDone) return;
     writeKept(unitId, undefined);
-    void navigate('/planner');
-  }, [allDone, navigate, unitId]);
+    close();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `close` follows the props; this runs once all is done
+  }, [allDone, unitId]);
 
   // The step change, said politely (B24); the first step is the page's heading anyway.
   const [said, setSaid] = useState('');
@@ -149,7 +163,7 @@ export function StepStage({
         if (!(await finishSteps(entry, current.id, titles, ran))) ticked.current = undefined;
         else {
           writeKept(unitId, undefined);
-          void navigate('/planner');
+          close();
         }
         return;
       }
@@ -206,13 +220,13 @@ export function StepStage({
   if (!current)
     return (
       // Only skipped steps are left (B10): walk them now, or keep them open for later.
-      <section className={styles.page} aria-labelledby="step-eyebrow">
+      <section className={pageClass} aria-labelledby="step-eyebrow" data-testid="step-stage">
         {header}
         {status}
         <p id="step-eyebrow" className={styles.eyebrow}>
           {title}
         </p>
-        <h1 className={styles.title}>{t.planner.steps.skipped(open.length)}</h1>
+        <H className={styles.title}>{t.planner.steps.skipped(open.length)}</H>
         <div ref={actions} className={`${styles.actions} ${styles.stepActions}`}>
           <Button variant="primary" onClick={() => setKept({ ...kept, skipped: [], since: now() })}>
             {t.planner.steps.now}
@@ -222,7 +236,7 @@ export function StepStage({
             onClick={() => {
               // „Später“ keeps them open – not skipped: the next „Los“ walks them again.
               writeKept(unitId, undefined);
-              void navigate('/planner');
+              close();
             }}
           >
             {t.planner.steps.later}
@@ -232,15 +246,15 @@ export function StepStage({
     );
 
   return (
-    <section className={styles.page} aria-labelledby="step-eyebrow">
+    <section className={pageClass} aria-labelledby="step-eyebrow" data-testid="step-stage">
       {header}
       {status}
       <p id="step-eyebrow" className={styles.eyebrow}>
         {t.planner.steps.eyebrow(title, k, steps.length)}
       </p>
-      <h1 key={current.id} className={`${styles.title} ${styles.stepTitle} ${styles.fadeIn}`}>
+      <H key={current.id} className={`${styles.title} ${styles.stepTitle} ${styles.fadeIn}`}>
         {current.title}
-      </h1>
+      </H>
       <div ref={actions} className={`${styles.actions} ${styles.stepActions}`} onKeyDown={onKeys}>
         <Button
           variant="primary"
