@@ -3,6 +3,8 @@ import { today } from '@/core/time/dates';
 import { undoable } from '@/core/undo';
 import { t } from '@/strings';
 import { Button, FortschrittBody, WidgetBody } from '@/ui';
+import { CardPicture } from '@/ui/scene';
+import { markAct } from '@/ui/scene/act';
 import { dailyTarget, dayState, isScheduled } from '../logic';
 import { entryRepo, goalRepo, bump, entryId, setEntry } from '../repo';
 
@@ -55,19 +57,23 @@ export default function HabitsWidget() {
       {next ? (
         <Button
           size="sm"
-          onClick={() =>
+          onClick={() => {
+            // the user's own tick: the garden may open this bloom (CONCEPT-KIT §6)
+            markAct('habits');
             void undoable(next.name, () =>
               next.kind === 'count'
                 ? bump(next.id, day, 1)
                 : setEntry(next.id, day, { count: 1, skipped: undefined }).then(() => undefined),
-            )
-          }
+            );
+          }}
         >
           {next.kind === 'count'
             ? t.habits.widget.plusFor(next.name)
             : `${next.name}: ${t.habits.today.markDone}`}
         </Button>
       ) : null}
+      {/* the garden: the right 44 % of a wide card, a strip at the foot of a narrow one (home places the slot) */}
+      <CardPicture widgetKey="habits:today" />
     </>
   );
 }
