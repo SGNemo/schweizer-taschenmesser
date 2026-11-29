@@ -24,13 +24,25 @@ import {
   Icon,
   IconButton,
   patternStyles,
+  Checkbox,
   SelectField,
+  SensitiveValue,
   Split,
   Switch,
   TextField,
 } from '@/ui';
-import { budgetRepo, deleteGoal, depositRepo, goalRepo } from '../repo';
-import { BUDGET_PERIODS, type Budget, type BudgetPeriod, type Deposit, type Goal } from '../schema';
+// Sanctioned cross-module read access (see CLAUDE.md): finance/public only.
+import { listAccounts } from '@/modules/finance/public';
+import { depositWithToast, removeDeposit, transferFor } from '../saving';
+import { budgetRepo, deleteGoal, goalRepo } from '../repo';
+import {
+  BUDGET_PERIODS,
+  ELSEWHERE,
+  type Budget,
+  type BudgetPeriod,
+  type Deposit,
+  type Goal,
+} from '../schema';
 import { deleteWithUndo } from '@/core/undo/withToast';
 
 function DeleteButton({ onDelete }: { onDelete: () => Promise<void> }) {
@@ -262,7 +274,8 @@ function BudgetHistory({
 
 /* ---------- Goal ---------- */
 
-export type GoalTarget = Stored<Goal> | { draft: true } | null;
+/** A new goal may come prefilled (package 2's link `?tab=goals&new=1&name=…&target=<cents>`). */
+export type GoalTarget = Stored<Goal> | { draft: true; name?: string; targetMinor?: number } | null;
 
 export function GoalEditor({ target, onClose }: { target: GoalTarget; onClose: () => void }) {
   const existing = target && 'id' in target ? target : null;
@@ -274,18 +287,39 @@ export function GoalEditor({ target, onClose }: { target: GoalTarget; onClose: (
       title={existing ? t.budgets.editGoal : t.budgets.addGoal}
     >
       {target ? (
-        <GoalFields key={existing?.id ?? 'new'} existing={existing} onClose={onClose} />
+        <GoalFields
+          key={existing?.id ?? 'new'}
+          existing={existing}
+          prefill={existing ? undefined : (target as { name?: string; targetMinor?: number })}
+          onClose={onClose}
+        />
       ) : null}
     </Dialog>
   );
 }
 
-function GoalFields({ existing, onClose }: { existing: Stored<Goal> | null; onClose: () => void }) {
+function GoalFields({
+  existing,
+  prefill,
+  onClose,
+}: {
+  existing: Stored<Goal> | null;
+  prefill?: { name?: string; targetMinor?: number };
+  onClose: () => void;
+}) {
   // The record as the editor opened it: only fields that differ from it are saved (QA X01).
   const [opened] = useState(existing);
-  const [name, setName] = useState(existing?.name ?? '');
+  const [name, setName] = useState(existing?.name ?? prefill?.name ?? '');
   const [currency, setCurrency] = useState(currencyOf(existing));
-  const [target, setTarget] = useState(existing ? formatMoneyInput(existing.targetMinor) : '');
+  const [target, setTarget] = useState(
+    existing
+      ? formatMoneyInput(existing.targetMinor)
+      : prefill?.targetMinor
+        ? formatMoneyInput(prefill.targetMinor)
+        : '',
+  );
+  const accounts = useLiveQuery(() => listAccounts(), []);
+  const [accountId, setAccountId] = useState(existing?.accountId ?? '');
   const [deadline, setDeadline] = useState(existing?.deadline ?? '');
   const [rate, setRate] = useState(
     existing?.monthlyRateMinor ? formatMoneyInput(existing.monthlyRateMinor) : '',
@@ -308,6 +342,7 @@ function GoalFields({ existing, onClose }: { existing: Stored<Goal> | null; onCl
       deadline: deadline || undefined,
       monthlyRateMinor: parseMoney(rate) || undefined,
       startDate: startDate || undefined,
+      accountId: accountId || undefined,
       note: note.trim() || undefined,
     };
     if (existing) await goalRepo.update(existing.id, changedFields(opened ?? existing, data));
@@ -344,6 +379,20 @@ function GoalFields({ existing, onClose }: { existing: Stored<Goal> | null; onCl
           onChange={(e) => setDeadline(e.target.value)}
         />
       </Split>
+      {/* Where the money lies (hand-off 03): on a counting account the goal's money is set aside from "Noch frei". */}
+      <SelectField
+        label={t.budgets.saving.goal.whereField}
+        value={accountId}
+        onChange={(e) => setAccountId(e.target.value)}
+      >
+        <option value="">–</option>
+        {(accounts ?? []).map((a) => (
+          <option key={a.id} value={a.id}>
+            {a.name}
+          </option>
+        ))}
+        <option value={ELSEWHERE}>{t.budgets.saving.goal.whereElsewhere}</option>
+      </SelectField>
       <AdvancedFields
         moduleId="budgets"
         hasData={rate !== '' || startDate !== '' || currencyOf(existing) !== 'EUR'}
@@ -389,44 +438,90 @@ function GoalFields({ existing, onClose }: { existing: Stored<Goal> | null; onCl
 
 /* ---------- Deposit ---------- */
 
+/** "Etwas dazulegen" (`in`) or "Etwas herausnehmen" (`out`) for a goal; `amount` prefills (the proposal's rate). */
+export type DepositTarget = { goal: Stored<Goal>; mode: 'in' | 'out'; amount?: number } | null;
+
 export function DepositDialog({
-  goal,
+  target,
+  savedMinor,
   onClose,
 }: {
-  goal: Stored<Goal> | null;
+  target: DepositTarget;
+  /** What the goal holds now (the line under the title). */
+  savedMinor: number;
   onClose: () => void;
 }) {
+  const goal = target?.goal;
   return (
     <Dialog
       askAfterTyping
-      open={goal !== null}
+      open={target !== null}
       onClose={onClose}
-      title={goal ? t.budgets.depositTitle(goal.name) : ''}
+      title={
+        target?.mode === 'out' ? t.budgets.saving.goal.withdraw : t.budgets.saving.deposit.open
+      }
     >
-      {goal ? <DepositFields key={goal.id} goal={goal} onClose={onClose} /> : null}
+      {target && goal ? (
+        <DepositFields
+          key={`${goal.id}-${target.mode}`}
+          goal={goal}
+          mode={target.mode}
+          amount={target.amount}
+          savedMinor={savedMinor}
+          onClose={onClose}
+        />
+      ) : null}
     </Dialog>
   );
 }
 
-function DepositFields({ goal, onClose }: { goal: Stored<Goal>; onClose: () => void }) {
-  const [amount, setAmount] = useState('');
-  const [withdraw, setWithdraw] = useState(false);
+function DepositFields({
+  goal,
+  mode,
+  amount: prefill,
+  savedMinor,
+  onClose,
+}: {
+  goal: Stored<Goal>;
+  mode: 'in' | 'out';
+  amount?: number;
+  savedMinor: number;
+  onClose: () => void;
+}) {
+  const [amount, setAmount] = useState(prefill ? formatMoneyInput(prefill) : '');
   const [date, setDate] = useState(today());
   const [error, setError] = useState('');
+  const [move, setMove] = useState(true);
+  const accounts = useLiveQuery(() => listAccounts(), []);
+  const transfer = mode === 'in' && accounts ? transferFor(goal, accounts) : undefined;
+  const cur = currencyOf(goal);
 
   async function save() {
     const cents = parseMoney(amount);
     if (!cents || cents < 1) return setError(t.money.invalidAmount(formatMoneyInput(1250)));
-    await depositRepo.create({
-      goalId: goal.id,
-      amountMinor: withdraw ? -cents : cents,
+    await depositWithToast({
+      goal,
+      amountMinor: mode === 'out' ? -cents : cents,
       date,
+      transfer: Boolean(transfer) && move,
+      accounts: accounts ?? [],
     });
     onClose();
   }
 
   return (
     <Form onSubmit={save}>
+      <p className={patternStyles.muted}>
+        {goal.name}
+        <span aria-hidden="true"> · </span>
+        <span className="sr-only">, </span>
+        <SensitiveValue>
+          {t.budgets.saving.goal.progress(
+            formatMoney(savedMinor, cur),
+            formatMoney(goal.targetMinor, cur),
+          )}
+        </SensitiveValue>
+      </p>
       <Split>
         <TextField
           label={t.money.amount}
@@ -448,18 +543,18 @@ function DepositFields({ goal, onClose }: { goal: Stored<Goal>; onClose: () => v
           onChange={(e) => setDate(e.target.value)}
         />
       </Split>
-      <SelectField
-        label={t.budgets.kind}
-        value={withdraw ? 'out' : 'in'}
-        onChange={(e) => setWithdraw(e.target.value === 'out')}
-      >
-        <option value="in">{t.budgets.depositIn}</option>
-        <option value="out">{t.budgets.depositOut}</option>
-      </SelectField>
+      {transfer ? (
+        <Checkbox
+          checked={move}
+          onChange={(e) => setMove(e.target.checked)}
+          aria-label={t.budgets.saving.deposit.transferSr(transfer.from.name, transfer.to.name)}
+          label={t.budgets.saving.deposit.transfer(transfer.from.name, transfer.to.name)}
+        />
+      ) : null}
       <FormActions>
         <Button onClick={onClose}>{t.actions.cancel}</Button>
         <Button type="submit" variant="primary">
-          {t.actions.save}
+          {mode === 'in' ? t.budgets.saving.deposit.save : t.actions.save}
         </Button>
       </FormActions>
     </Form>
@@ -491,13 +586,16 @@ export function HistoryDialog({
           <ul className={patternStyles.plainList}>
             {deposits.map((d) => (
               <li key={d.id} className={styles.depositRow}>
-                <span className={patternStyles.grow}>{formatDay(d.date, 'P')}</span>
+                <span className={patternStyles.grow}>
+                  {formatDay(d.date, 'P')}
+                  {d.amountMinor < 0 ? ` · ${t.budgets.saving.goal.withdrawn}` : ''}
+                </span>
                 <span className={styles.depositAmount}>
                   {formatMoney(d.amountMinor, currencyOf(goal))}
                 </span>
                 <IconButton
                   label={`${t.actions.delete}: ${d.date}`}
-                  onClick={() => void deleteWithUndo(() => depositRepo.remove(d.id))}
+                  onClick={() => void deleteWithUndo(() => removeDeposit(d.id))}
                 >
                   <Icon name="trash" />
                 </IconButton>

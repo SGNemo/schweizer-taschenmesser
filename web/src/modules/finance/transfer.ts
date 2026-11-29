@@ -29,3 +29,9 @@ export const transferValid = (d: TransferDraft): boolean =>
   d.fromAccountId !== '' &&
   d.toAccountId !== '' &&
   d.fromAccountId !== d.toAccountId;
+
+/** Ids of the two halves of a transfer requested from outside (a Budgets deposit): derived from the deposit id. */
+export const requestedTransferIds = (id: string) => ({
+  out: `trf-${id}-out`,
+  in: `trf-${id}-in`,
+});
