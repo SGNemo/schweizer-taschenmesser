@@ -17,6 +17,19 @@ import {
   type SceneState,
   type SkyKey,
 } from '@/core/weather/scene';
+import { cullMarkup, pruneDefs, type ViewBox } from '../scene/cull';
+import {
+  Book,
+  compactPath,
+  countElements,
+  el,
+  f,
+  pathLimit,
+  setPathLimit,
+  prng,
+  tok,
+  type Attr,
+} from '../scene/svg';
 type Pt = readonly [number, number];
 type Tree = readonly [
   kind: 'spruce' | 'fir' | 'pine' | 'birch' | 'leaf' | 'bush',
@@ -711,166 +724,6 @@ export const skyOffsets = (key: SkyKey, theme: 'light' | 'dark'): readonly numbe
   key === 'golden' && theme === 'dark' ? [0, 0.6, 1] : SKY_OFFSETS[key];
 
 /* ============================== utilities (mockup scene.js) ============================== */
-function prng(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-const f = (n: number): number => Math.round(n * 10) / 10;
-type Attr = string | number | null | undefined;
-const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '"': '&quot;' };
-function el(tag: string, o: Record<string, Attr>, inner?: string): string {
-  let s = `<${tag}`;
-  for (const k of Object.keys(o)) {
-    const v = o[k];
-    if (v == null || v === '') continue;
-    // Values are numbers, closed enums of the state and token names only – nothing a person typed; escaped all the same.
-    const val =
-      k === 'd' && typeof v === 'string'
-        ? compactPath(v)
-        : typeof v === 'number'
-          ? String(Math.round(v * 100) / 100).replace(/^(-?)0\./, '$1.')
-          : String(v).replace(/[&<"]/g, (c) => ESC[c]!);
-    s += ` ${k}="${val}"`;
-  }
-  return s + (inner == null ? '/>' : `>${inner}</${tag}>`);
-}
-/** One decimal, without a leading zero (`.5`, `-.5`). */
-const num = (v: number): string => {
-  const r = Math.round(v * 10) / 10;
-  const t = String(Object.is(r, -0) ? 0 : r);
-  return t.replace(/^(-?)0\./, '$1.');
-};
-/**
- * The right edge every shape is cut at (scene units). The picture's right edge is x 1600 – nothing right of it is ever
- * seen, but a shape that reaches past it still counts as wider than the window (`e2e/seed/layout-overflow`). Inside the
- * body's translated group it is `W − body x` (see `drawBody`).
- */
-let LIM = 1600;
-const ARGS: Record<string, number> = { m: 2, l: 2, h: 1, v: 1, q: 4, t: 2, c: 6, s: 4, a: 7, z: 0 };
-/**
- * The same path, written short (A11Y §4 markup ceiling): every command relative, one decimal, no leading zeros. The
- * relative steps are taken between the rounded absolute points, so the shape does not drift.
- */
-export function compactPath(d: string): string {
-  const tokens = d.match(/[a-zA-Z]|-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?/g) ?? [];
-  let out = '';
-  // `ux, uy`: where the pen is in the drawing; `x, y`: where the written path is (cut at the right edge `LIM`).
-  let ux = 0;
-  let uy = 0;
-  let x = 0;
-  let y = 0;
-  let usx = 0;
-  let usy = 0;
-  let sx = 0;
-  let sy = 0;
-  let i = 0;
-  let cmd = '';
-  let last = '';
-  const put = (c: string, vals: number[]): void => {
-    let body = '';
-    for (const v of vals) {
-      const t = num(v);
-      body +=
-        body && !t.startsWith('-') && !(t.startsWith('.') && /\.\d*$/.test(body)) ? ` ${t}` : t;
-    }
-    // the same command repeats implicitly (an `m` continues as `l`)
-    if (c === last && c !== 'm') out += body.startsWith('-') ? body : ` ${body}`;
-    else out += c + body;
-    last = c === 'm' ? 'l' : c;
-  };
-  const r = (v: number): number => Math.round(v * 10) / 10;
-  const cx = (v: number): number => Math.min(LIM, v);
-  /** A straight piece to the drawing's (tx, ty): where it crosses the edge, the crossing comes first. */
-  const lineTo = (tx: number, ty: number): void => {
-    if (ux <= LIM !== tx <= LIM && tx !== ux) {
-      const yi = r(uy + ((ty - uy) * (LIM - ux)) / (tx - ux));
-      put('l', [r(LIM - x), r(yi - y)]);
-      x = LIM;
-      y = yi;
-    }
-    const nx = cx(tx);
-    const dx = r(nx - x);
-    const dy = r(ty - y);
-    if (dy === 0) put('h', [dx]);
-    else if (dx === 0) put('v', [dy]);
-    else put('l', [dx, dy]);
-    x = nx;
-    y = ty;
-    ux = tx;
-    uy = ty;
-  };
-  while (i < tokens.length) {
-    const tk = tokens[i]!;
-    if (/[a-zA-Z]/.test(tk)) {
-      cmd = tk;
-      i++;
-      if (cmd === 'z' || cmd === 'Z') {
-        // the closing piece may cross the edge too
-        if (ux <= LIM !== usx <= LIM && usx !== ux) {
-          const yi = r(uy + ((usy - uy) * (LIM - ux)) / (usx - ux));
-          put('l', [r(LIM - x), r(yi - y)]);
-        }
-        out += 'z';
-        last = 'z';
-        ux = usx;
-        uy = usy;
-        x = sx;
-        y = sy;
-        continue;
-      }
-    }
-    const lower = cmd.toLowerCase();
-    const n = ARGS[lower]!;
-    const a = tokens.slice(i, i + n).map(Number);
-    i += n;
-    const rel = cmd === lower;
-    const px = (k: number): number => r(rel ? ux + a[k]! : a[k]!);
-    const py = (k: number): number => r(rel ? uy + a[k]! : a[k]!);
-    if (lower === 'h') lineTo(px(0), uy);
-    else if (lower === 'v') lineTo(ux, r(rel ? uy + a[0]! : a[0]!));
-    else if (lower === 'l') lineTo(px(0), py(1));
-    else if (lower === 'm') {
-      const tx = px(0);
-      const ty = py(1);
-      put('m', [r(cx(tx) - x), r(ty - y)]);
-      ux = usx = tx;
-      uy = usy = ty;
-      x = sx = cx(tx);
-      y = sy = ty;
-      cmd = rel ? 'l' : 'L';
-    } else if (lower === 'a') {
-      const tx = px(5);
-      const ty = py(6);
-      const nx = cx(tx);
-      // the two flags need no separator (SVG path grammar): `a5 5 0 1110 0`
-      put('a', [a[0]!, a[1]!, a[2]!]);
-      const dy = num(ty - y);
-      out += ` ${a[3] ? 1 : 0}${a[4] ? 1 : 0}${num(nx - x)}${dy.startsWith('-') ? '' : ' '}${dy}`;
-      last = 'a+';
-      x = nx;
-      y = ty;
-      ux = tx;
-      uy = ty;
-    } else {
-      // curves: control and end points held at the edge (only ever the last units of a crown or a billow)
-      const vals: number[] = [];
-      for (let k = 0; k < n; k += 2) vals.push(r(cx(px(k)) - x), r(py(k + 1) - y));
-      put(lower, vals);
-      const tx = px(n - 2);
-      const ty = py(n - 1);
-      x = cx(tx);
-      y = ty;
-      ux = tx;
-      uy = ty;
-    }
-  }
-  return out;
-}
 const pts = (a: readonly Pt[], close?: boolean): string =>
   `M${a.map((p) => `${f(p[0])},${f(p[1])}`).join('L')}${close ? 'Z' : ''}`;
 function yAt(line: readonly Pt[], x: number): number {
@@ -908,10 +761,11 @@ function ellCut(cx: number, cy: number, rx: number, ry: number, lim: number): st
   // circle (`a … 0 1,1`), so cut and whole lobes in one path never cancel each other out (non-zero fill).
   return `M${f(lim)},${f(cy + dy)}A${f(rx)},${f(ry)} 0 ${cx < lim ? 1 : 0},1 ${f(lim)},${f(cy - dy)}Z`;
 }
-const circ = (x: number, y: number, r: number, lim = LIM): string => ellCut(x, y, r, r, lim);
+const circ = (x: number, y: number, r: number, lim = pathLimit()): string =>
+  ellCut(x, y, r, r, lim);
 const rrect = (x: number, y: number, w: number, h: number, r: number): string =>
   `M${f(x + r)},${f(y)}h${f(w - 2 * r)}a${f(r)},${f(r)} 0 0,1 0,${f(h)}h${f(-(w - 2 * r))}a${f(r)},${f(r)} 0 0,1 0,${f(-h)}Z`;
-const ell = (cx: number, cy: number, rx: number, ry: number, lim = LIM): string =>
+const ell = (cx: number, cy: number, rx: number, ry: number, lim = pathLimit()): string =>
   ellCut(cx, cy, rx, ry, lim);
 function smooth(p: readonly Pt[], closeTo?: number): string {
   let d = `M${f(p[0]![0])},${f(p[0]![1])}`;
@@ -956,47 +810,6 @@ export const MARIA: readonly (readonly [number, number, number, number, number])
 /** SVG rotation that turns the lit-right shape so its lit side points `tilt` degrees left of up. */
 export const tiltRotation = (tilt: number): number => -(tilt + 90) || 0;
 
-/* ============================== colours as CSS ============================== */
-/**
- * A colour: a palette key becomes its token; an expression (`var(…)`, a keyword) stays. Only ever called with literals
- * and expressions built in this file, never with outside data.
- */
-export function tok(h: string): string {
-  return /^(var\(|color-mix\(|url\(|white$|black$|none$|currentColor$)/.test(h)
-    ? h
-    : `var(--scene-${h})`;
-}
-/** The colour expressions of one scene, each declared once (`--c0` …) on the `<svg>`. */
-class Book {
-  vars: Record<string, string> = {};
-  private memo = new Map<string, string>();
-  ref(expr: string): string {
-    let v = this.memo.get(expr);
-    if (!v) {
-      const name = `--c${this.memo.size}`;
-      this.vars[name] = expr;
-      v = `var(${name})`;
-      this.memo.set(expr, v);
-    }
-    return v;
-  }
-  /** `a` blended toward `b` by `t` (0 = a, 1 = b): the mockup's `mix`. */
-  mix(a: string, b: string, t: number): string {
-    if (t <= 0) return tok(a);
-    if (t >= 1) return tok(b);
-    return this.ref(`color-mix(in srgb, ${tok(a)}, ${tok(b)} ${f(t * 100)}%)`);
-  }
-  /**
-   * The mockup's `greyOf` (0.3 R + 0.59 G + 0.11 B): a precomputed `--scene-grey-<token>` – no relative colour
-   * syntax, which older Safari and WebViews lack. Only palette tokens are greyed (`lit` is affine, so a mix is lit
-   * part by part).
-   */
-  grey(c: string): string {
-    if (!/^[a-z0-9-]+$/.test(c)) throw new Error(`grey of a token only: ${c}`);
-    return tok(`grey-${c}`);
-  }
-}
-
 /* ============================== the scene ============================== */
 export interface SceneOptions {
   /** The right edge of the text column in scene units (desktop: measured; phone: `G.phone.quietX`). */
@@ -1014,6 +827,44 @@ export interface SceneOptions {
    * cloud and a few marks – nothing of the foreground, no sky event, never moving (`portholeSvg`).
    */
   porthole?: number;
+  /**
+   * The scene kit's module layer (living scenes, package 1): the things of one spot (or, in the panorama, of every
+   * spot), drawn before precipitation and wind with the scene's own light (`LayerCtx`). Absent: nothing changes.
+   */
+  layer?: (ctx: LayerCtx) => string;
+  /**
+   * A crop of the landscape (`[x, y, w, h]`, scene units): the view, without every part that lies wholly outside it
+   * (`cullMarkup`), never moving; precipitation and wind are drawn in the picture's own scale (`cropPx`).
+   */
+  crop?: ViewBox;
+  /** The crop's width in px (precipitation and wind marks keep their size in px); default `CROP_PX`. */
+  cropPx?: number;
+}
+
+/** A crop's width in px when none is given: the scene on an overview card (A11Y §4, 336 × 269). */
+export const CROP_PX = 336;
+
+/**
+ * What a module layer draws with (the mockup's `X`): the scene's light (`lit` – a palette or `thing-*` token through
+ * the sky's light by `k`), `mix`, the attribute writer, a few shapes, a radial gradient and ids unique in this scene.
+ */
+export interface LayerCtx {
+  state: SceneState;
+  sky: SkyKey;
+  /** Night, dawn or dusk: the land is dark. */
+  dark: boolean;
+  lit: (token: string, k?: number) => string;
+  mix: (a: string, b: string, t: number) => string;
+  el: typeof el;
+  f: typeof f;
+  circ: (x: number, y: number, r: number) => string;
+  pts: (a: readonly (readonly [number, number])[], close?: boolean) => string;
+  radial: (colour: string, a0: number, a1: number, at?: number) => string;
+  id: (prefix: string) => string;
+  /** Adds markup to `<defs>`. */
+  def: (markup: string) => void;
+  /** The part of the landscape shown (the crop, or the whole view). */
+  view: readonly [number, number, number, number];
 }
 
 export interface SceneSvg {
@@ -1076,7 +927,7 @@ export function sceneSvg(state: SceneState, o: SceneOptions = {}): SceneSvg {
   // a partial solar eclipse beyond 60 %: the sky one step dimmer (events.js, as an overlay rect)
   const idp = `${o.idPrefix ?? 'sc'}-`;
   let n = 0;
-  const view = o.view ?? ([0, 0, W, H] as const);
+  const view = o.crop ?? o.view ?? ([0, 0, W, H] as const);
   const top = Math.min(0, view[1]) - 4;
   const falling: '' | 'rain' | 'snow' = WET_CONDS.has(s.cond)
     ? 'rain'
@@ -1097,7 +948,8 @@ export function sceneSvg(state: SceneState, o: SceneOptions = {}): SceneSvg {
   const frozen = s.frost >= 2 || (s.snowCover >= 2 && !s.wet);
   const q0 = o.quietX ?? 640;
   const q1 = q0 + 330;
-  const motion = s.motion && !plain && !s.calm;
+  // a crop never moves (CONCEPT-KIT §6: no weather motion in crops)
+  const motion = s.motion && !plain && !s.calm && !o.crop;
   const moonIllum = s.moon?.illum ?? 0;
   const moonSize = s.moon?.size ?? 1;
   const darkInk = inkForSky(key, 'light') === 'dark';
@@ -1214,7 +1066,7 @@ export function sceneSvg(state: SceneState, o: SceneOptions = {}): SceneSvg {
     );
   type GlowStop = readonly [number, string, number];
   /**
-   * A radial glow (circle or ellipse, optionally turned): a rect cut at the right edge (`LIM`), filled with the same
+   * A radial glow (circle or ellipse, optionally turned): a rect cut at the right edge (`pathLimit()`), filled with the same
    * radial gradient in user space – the same pixels inside the picture, nothing reaching past its edge.
    */
   const glow = (
@@ -1230,7 +1082,7 @@ export function sceneSvg(state: SceneState, o: SceneOptions = {}): SceneSvg {
     const hw = rot ? Math.hypot(rx * Math.cos(a), ry * Math.sin(a)) : rx;
     const hh = rot ? Math.hypot(rx * Math.sin(a), ry * Math.cos(a)) : ry;
     const x0 = cx - hw;
-    const x1 = Math.min(cx + hw, LIM);
+    const x1 = Math.min(cx + hw, pathLimit());
     if (x1 <= x0) return '';
     const shape =
       ry !== rx || rot
@@ -1363,12 +1215,12 @@ export function sceneSvg(state: SceneState, o: SceneOptions = {}): SceneSvg {
   let bodyDrawn = false;
   // The body is drawn in its own translated group: there the right edge is `W − body x`.
   const drawBody = (pale: boolean): void => {
-    const prev = LIM;
-    LIM = (W - body[0]) / bodyK;
+    const prev = pathLimit();
+    setPathLimit((W - body[0]) / bodyK);
     try {
       drawBodyAt(pale);
     } finally {
-      LIM = prev;
+      setPathLimit(prev);
     }
   };
   const drawBodyAt = (pale: boolean): void => {
@@ -1634,12 +1486,12 @@ export function sceneSvg(state: SceneState, o: SceneOptions = {}): SceneSvg {
   }
   const cumulus = (x: number, y: number, sc: number, shape: number): string => {
     // drawn in its own translated, scaled (and sheared) group: the right edge in its units, less the shear's reach
-    const prev = LIM;
-    LIM = (W - x) / sc - (lean ? Math.abs(Math.tan((lean * 55 * Math.PI) / 180)) * 60 : 0);
+    const prev = pathLimit();
+    setPathLimit((W - x) / sc - (lean ? Math.abs(Math.tan((lean * 55 * Math.PI) / 180)) * 60 : 0));
     try {
       return cumulusAt(x, y, sc, shape);
     } finally {
-      LIM = prev;
+      setPathLimit(prev);
     }
   };
   const cumulusAt = (x: number, y: number, sc: number, shape: number): string => {
@@ -2519,6 +2371,32 @@ export function sceneSvg(state: SceneState, o: SceneOptions = {}): SceneSvg {
     close();
   }
 
+  /* ---- the module's things (scene kit): before precipitation and wind ---- */
+  if (o.layer) {
+    const mine = o.layer({
+      state: s,
+      sky: key,
+      dark,
+      lit,
+      mix: (a, b, t) => B.mix(a, b, t),
+      el,
+      f,
+      circ: (x, y, r) => circ(x, y, r),
+      pts,
+      radial,
+      id,
+      def: (markup) => {
+        defs += markup;
+      },
+      view,
+    });
+    if (mine) out += `<g data-layer="module">${mine}</g>`;
+  }
+  if (o.crop) {
+    cropAir(o.crop, (o.cropPx ?? CROP_PX) / o.crop[2]);
+    return finish();
+  }
+
   /* ---- precipitation ---- */
   const showers = /howers/.test(s.cond) || s.thunder === 1;
   const px0 = showers ? 1060 : -120;
@@ -2669,6 +2547,130 @@ export function sceneSvg(state: SceneState, o: SceneOptions = {}): SceneSvg {
     close();
   }
   return finish();
+
+  /**
+   * Precipitation and wind in a crop (scene kit, CONCEPT-KIT §2): the marks keep their size in px – lengths, radii and
+   * strokes divided by the picture's scale `k` (px per unit) – and their number follows the crop's area in px, so a
+   * close crop is not filled with giant strokes. Same seeds, same opacities and parts as the head; never moving.
+   */
+  function cropAir(c: ViewBox, k: number): void {
+    const [cx0, cy0, cw, ch] = c;
+    const showers = /howers/.test(s.cond) || s.thunder === 1;
+    const slant = G.slant[s.wind]! * dir;
+    // the head's density: its marks over its own area (px = units there)
+    const share = (headCount: number, headArea: number): number =>
+      Math.min(headCount, Math.round((headCount * cw * ch * k * k) / headArea));
+    const at = (r: () => number): Pt => [cx0 + r() * cw, cy0 + r() * ch];
+    if (falling === 'rain') {
+      const drizzle = /rizzle/.test(s.cond);
+      const lvl = s.thunder >= 3 ? 3 : s.intensity;
+      const head = Math.round((drizzle ? 60 : G.rain[lvl]!) * (showers ? 0.45 : 1));
+      const cnt = share(head, (showers ? 440 : W + 120) * 190);
+      const rq = prng(101);
+      let back = '';
+      let front = '';
+      const l0 = (drizzle ? 6 : [0, 9, 13, 15][lvl]!) / k;
+      const l1 = (drizzle ? 4 : [0, 5, 8, 13][lvl]!) / k;
+      for (let i = 0; i < cnt; i++) {
+        const [rx2, ry] = at(rq);
+        const len = l0 + rq() * l1;
+        const seg = `M${f(rx2)},${f(ry)}l${f(len * slant)},${f(len)}`;
+        if (i % 3) front += seg;
+        else back += seg;
+      }
+      let spl = '';
+      const nSpl = drizzle ? 0 : share([0, 0, 10, 26][lvl]!, 690 * 50);
+      for (let i = 0; i < nSpl; i++) {
+        const px2 = cx0 + rq() * cw;
+        const py2 = Math.min(cy0 + ch - 2 / k, yAt(G.ground, px2) + 2 + rq() * 20);
+        spl += `M${f(px2 - 3.5 / k)},${f(py2 - 3 / k)}l${f(3.5 / k)},${f(3 / k)}l${f(4 / k)},${f(-3.6 / k)}`;
+      }
+      out += `<g data-layer="precip" fill="none" stroke="${tok('rain')}" stroke-linecap="round" data-level="${drizzle ? 'drizzle' : lvl}">${
+        (back
+          ? el('path', { d: back, 'stroke-width': (drizzle ? 0.9 : 1.1) / k, opacity: 0.4 })
+          : '') +
+        (front
+          ? el('path', {
+              d: front,
+              'stroke-width': (drizzle ? 1.1 : [0, 1.3, 1.6, 1.9][lvl]!) / k,
+              opacity: [0, 0.55, 0.65, 0.7][lvl]!,
+              'data-part': 'rain',
+            })
+          : '') +
+        (spl
+          ? el('path', { d: spl, 'stroke-width': 1.2 / k, opacity: 0.75, 'data-part': 'splash' })
+          : '')
+      }</g>`;
+      if (/reezing/.test(s.cond))
+        line(pts(G.ground), C.iceHi, 2.2 / k, { opacity: 0.8, 'data-part': 'glaze' });
+      if (s.cond === 'thunderHail') {
+        let hd2 = '';
+        let hl = '';
+        const hq2 = prng(105);
+        for (let i = 0, n2 = share(40, 690 * 180); i < n2; i++) {
+          const [hx3, hy3] = at(hq2);
+          hd2 += circ(hx3, hy3, (1.2 + hq2() * 0.8) / k);
+          hl += `M${f(hx3 - (slant * 7) / k)},${f(hy3 - 7 / k)}L${f(hx3)},${f(hy3)}`;
+        }
+        if (hd2)
+          out += `<g data-layer="precip" data-part="hail">${el('path', { d: hl, fill: 'none', stroke: tok('hail'), 'stroke-width': 0.9 / k, 'stroke-linecap': 'round', opacity: 0.6 })}${el('path', { d: hd2, fill: tok('hail'), stroke: tok('hail-edge'), 'stroke-width': 0.5 / k })}</g>`;
+      }
+    }
+    if (falling === 'snow') {
+      const head = Math.round(G.snow[s.intensity]! * (showers ? 0.45 : 1));
+      const cs = share(head, (showers ? 440 : W + 120) * (H - top));
+      const nq = prng(103);
+      let a1 = '';
+      let a2 = '';
+      for (let i = 0; i < cs; i++) {
+        const [nx, ny] = at(nq);
+        const r3 = (1 + nq() * (s.intensity >= 3 ? 2.2 : 1.4)) / k;
+        if (i % 3) a1 += circ(nx, ny, r3);
+        else a2 += circ(nx, ny, r3 * 0.7);
+      }
+      out += `<g data-layer="precip" fill="${C.snow}" data-level="${s.intensity}">${
+        (a2 ? el('path', { d: a2, opacity: 0.6 }) : '') +
+        (a1 ? el('path', { d: a1, opacity: 0.95, 'data-part': 'flakes' }) : '')
+      }</g>`;
+    }
+    if (s.wind >= 2) {
+      const lq2 = prng(111);
+      const cntL = share(s.wind === 3 ? 16 : 8, 560 * 110);
+      open('wind');
+      if (cover2) {
+        let dd = '';
+        for (let i = 0; i < Math.ceil(cntL / 2); i++) {
+          const dx2 = cx0 + lq2() * cw;
+          const dy2 = cy0 + ch * (0.6 + lq2() * 0.35);
+          dd += `M${f(dx2)},${f(dy2)}q${f((dir * 30) / k)},${f(-7 / k)} ${f((dir * 64) / k)},${f(-2 / k)}q${f((-dir * 30) / k)},0 ${f((-dir * 64) / k)},${f(2 / k)}Z`;
+        }
+        if (dd) path(dd, C.snow, { opacity: 0.7, 'data-part': 'dust' });
+      } else if (cntL) {
+        const leaf = id('l');
+        defs += el('path', { id: leaf, d: 'M-4,0q4,-3.5 8,0q-4,3.5 -8,0Z' });
+        let lf = '';
+        for (let i = 0; i < cntL; i++) {
+          const [lx, ly] = at(lq2);
+          lf += `<use href="#${leaf}" transform="translate(${f(lx)} ${f(ly)}) rotate(${f(lq2() * 60 - 30)}) scale(${f(1 / k)})"/>`;
+        }
+        out += `<g fill="${lit(s.season === 'autumn' ? 'leaf' : 'leaf-green')}" opacity="0.9" data-part="leaves" data-count="${cntL}">${lf}</g>`;
+      }
+      // three streaks across the crop, each 70 px long
+      let sd = '';
+      [
+        [0.2, 0.45],
+        [0.55, 0.6],
+        [0.35, 0.75],
+      ].forEach(([sx, sy]) => {
+        const x = cx0 + cw * sx!;
+        const y = cy0 + ch * sy!;
+        const len = 70 / k;
+        sd += `M${f(dir > 0 ? x : x + len)},${f(y)}q${f((dir * len) / 2)},${f(-8 / k)} ${f(dir * len)},${f(-2 / k)}`;
+      });
+      line(sd, 'rain', 1.3 / k, { opacity: 0.35, 'data-part': 'streaks' });
+      close();
+    }
+  }
 
   /** The porthole after its summit: the main bolt (wider, so it reads at 28 px) and a few marks of rain or snow. */
   function portholeRest(): SceneSvg {
@@ -3049,6 +3051,18 @@ export function sceneSvg(state: SceneState, o: SceneOptions = {}): SceneSvg {
   }
 
   function finish(): SceneSvg {
+    if (o.crop) {
+      // a crop: only the parts that meet it, and only the defs they still use (scene kit)
+      const shown = cullMarkup(out, o.crop);
+      return {
+        viewBox: view.map((v) => Math.round(v)).join(' '),
+        vars: B.vars,
+        inner: `<defs>${pruneDefs(defs, shown)}</defs><g stroke-linecap="round" stroke-linejoin="round">${shown}</g>`,
+        ink: inkOf(s),
+        sky: key,
+        body: hasBody ? { x: body[0], y: body[1], r: bodyR } : null,
+      };
+    }
     return {
       viewBox: view.map((v) => Math.round(v)).join(' '),
       vars: B.vars,
@@ -3099,5 +3113,5 @@ export function portholeSvg(s: SceneState, px: number, idPrefix = 'pt'): Porthol
   return { viewBox: d.viewBox, vars: d.vars, inner: d.inner, ink: d.ink };
 }
 
-/** Elements of a scene's markup (A11Y §4 counts `svg.querySelectorAll('*')`; the `<svg>` itself is the component's). */
-export const countElements = (inner: string): number => (inner.match(/<[a-zA-Z]/g) ?? []).length;
+/** Moved to the scene kit (`ui/scene/svg.ts`); kept here under their old names. */
+export { compactPath, countElements, tok };

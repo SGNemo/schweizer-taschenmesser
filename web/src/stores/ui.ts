@@ -266,6 +266,9 @@ interface UiState {
   setPictures(pictures: PicturesChoice): void;
   /** The last value other than `tidy` (the palette's toggle returns to it); device-local, session only. */
   lastPictures: Exclude<PicturesChoice, 'tidy'>;
+  /** Modules whose picture is switched off ("Bild zeigen", `tm-pictures-off`; device-local). */
+  picturesOffList: string[];
+  setPictureShown(moduleId: string, shown: boolean): void;
   moduleColors: ModuleColorMode;
   setModuleColors(mode: ModuleColorMode): void;
   setColorMode(mode: ColorMode): void;
@@ -426,6 +429,16 @@ export const useUiStore = create<UiState>((set) => ({
     applyPictures(pictures);
     set(pictures === 'tidy' ? { pictures } : { pictures, lastPictures: pictures });
   },
+  picturesOffList: readClosedAreas(PICTURES_OFF_KEY),
+  setPictureShown(moduleId, shown) {
+    set((s) => {
+      const picturesOffList = shown
+        ? s.picturesOffList.filter((m) => m !== moduleId)
+        : [...s.picturesOffList.filter((m) => m !== moduleId), moduleId];
+      storeChoice(PICTURES_OFF_KEY, JSON.stringify(picturesOffList), picturesOffList.length === 0);
+      return { picturesOffList };
+    });
+  },
   motion: readChoice(MOTION_KEY, MOTIONS),
   setMotion(motion) {
     storeChoice(MOTION_KEY, motion, motion === 'system');
@@ -515,3 +528,7 @@ export const useUiStore = create<UiState>((set) => ({
 
 /** The "Bilder" choice of this device (`tidy | subtle | playful`). */
 export const usePictures = (): PicturesChoice => useUiStore((s) => s.pictures);
+
+/** False while the user switched off this module's picture ("Bild zeigen"). */
+export const usePictureShown = (moduleId: string): boolean =>
+  useUiStore((s) => !s.picturesOffList.includes(moduleId));
