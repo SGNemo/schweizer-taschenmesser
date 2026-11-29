@@ -6,6 +6,7 @@
  * entries – a list with nothing open leaves the plan at once, so „once nothing is open“ alone would never be seen –
  * and „Ganz öffnen“.
  */
+import { markAct } from '@/ui/scene/act';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PanelGone, PanelHead, PanelLoading, PlanPanelFoot } from '@/core/modules/PlanPanelHost';
@@ -40,6 +41,7 @@ export function capped<T>(
 /** One entry ticked from the plan: the same write and toast as on the list's own page. */
 function tick(id: string, name: string, done: boolean) {
   const message = done ? t.lists.tickedItem(name) : t.lists.reopenedItem(name);
+  markAct('lists');
   void undoableWithToast(message, message, () => itemRepo.update(id, { done }));
 }
 

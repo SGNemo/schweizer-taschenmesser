@@ -2956,6 +2956,8 @@ export const de = {
       (open === 1 ? '1 offen' : `${open} offen`) + (waiting > 0 ? ` · ${waiting} warten` : ''),
     todosSummary: (open: number, overdue: number) =>
       (open === 1 ? '1 offen' : `${open} offen`) + (overdue > 0 ? ` · ${overdue} überfällig` : ''),
+    /** The third part of the ToDos summary while its picture shows (living scenes, COPY §2); only for n ≥ 1. */
+    todosDoneToday: (n: number) => `${n} heute erledigt`,
     shoppingSummary: (open: number) => (open === 1 ? '1 Artikel offen' : `${open} Artikel offen`),
     budgetsSummary: (over: number) =>
       over === 0
@@ -6091,6 +6093,7 @@ export const de = {
       },
       deposit: {
         open: 'Etwas dazulegen',
+        goal: 'Ziel',
         transfer: (from: string, to: string) => `Auch als Umbuchung buchen (${from} → ${to})`,
         /** The transfer line for screen readers: the arrow is hidden (A11Y open finding 10). */
         transferSr: (from: string, to: string) =>

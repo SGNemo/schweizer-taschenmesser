@@ -461,3 +461,10 @@
     width: 5.5rem;
   }
 }
+/* Living scenes, package 7: the widget's sky tile (aurora while it plays) as a strip at the card's foot, inset 8 px left,
+   right and below, like a scene's strip (00-common "Measures"); decoration only, the player's text stays above it. */
+.miniSky {
+  height: 112px;
+  margin: var(--space-3) calc(8px - var(--card-pad)) calc(8px - var(--card-pad));
+  border-radius: var(--radius-sm);
+}

@@ -1,3 +1,4 @@
+import { markAct } from '@/ui/scene/act';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -78,6 +79,8 @@ import styles from './lists.module.css';
 const HOLD_MS = 4000;
 
 function toggle(item: Stored<Item>, done: boolean) {
+  // the user's own act: a tick that crosses a step of the camp may celebrate (living scenes)
+  markAct('lists');
   const message = done ? t.lists.tickedItem(item.name) : t.lists.reopenedItem(item.name);
   void undoableWithToast(message, message, () => itemRepo.update(item.id, { done }));
 }

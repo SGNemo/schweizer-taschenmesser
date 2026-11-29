@@ -71,6 +71,8 @@ const manifest: ModuleManifest = {
       // The module's main shape is "fokus" (the Heute card); the open list is the checklist next to it.
       variant: 'checkliste',
       component: () => import('./widgets/OpenTasksWidget'),
+      // Living scenes, package 6: the lake – one boat per thing ticked today; the fallback sign is the today card.
+      picture: { step: 2, spot: 'lake', sign: 'ticks', vars: () => import('./picture') },
     },
   ],
   aiSchema,

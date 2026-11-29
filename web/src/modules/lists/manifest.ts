@@ -61,6 +61,8 @@ const manifest: ModuleManifest = {
       // Progress bars of the trips under way: the frame follows the body, not the module default (checklist).
       variant: 'fortschritt',
       component: () => import('./widgets/PackingWidget'),
+      // living scenes, package 7: the camp on the near shore (modules/extras.md)
+      picture: { step: 2, spot: 'camp', vars: () => import('./picture') },
     },
   ],
   aiSchema,

@@ -1,40 +1,42 @@
 /* Living scenes, package 2 (CONCEPT-HOME §2 and §4): the overview's day tone and the picture places of its cards.
+   A plain global sheet, not a CSS module: a module imported only for its side effects is dropped from the
+   production build (package 4 found the slots and the tone missing there).
    Kept apart from Home.module.css (the overview's own frame, which carries no picture CSS) and keyed on the card
    wrapper's data attributes (`data-size`, `data-picture`) and the frame's `data-sky-tone`. */
 /* The day's tone behind the cards: the content area (not the sidebar, not the top bar) takes it while the overview sets
    `data-sky-tone`. Light 22 %, dark 60 % of a tone already scaled to the dark page (`--tone-mix`), mixed in srgb. Cards
    stay as they are. The change between two tones is a 600 ms colour transition, none with less motion. */
-:global(#main):has([data-sky-tone='day']) {
+#main:has([data-sky-tone='day']) {
   --tone: var(--tone-day);
 }
-:global(#main):has([data-sky-tone='golden']) {
+#main:has([data-sky-tone='golden']) {
   --tone: var(--tone-golden);
 }
-:global(#main):has([data-sky-tone='dusk']) {
+#main:has([data-sky-tone='dusk']) {
   --tone: var(--tone-dusk);
 }
-:global(#main):has([data-sky-tone='night']) {
+#main:has([data-sky-tone='night']) {
   --tone: var(--tone-night);
 }
-:global(#main):has([data-sky-tone='overcast']) {
+#main:has([data-sky-tone='overcast']) {
   --tone: var(--tone-overcast);
 }
-:global(#main):has([data-sky-tone='rain']) {
+#main:has([data-sky-tone='rain']) {
   --tone: var(--tone-rain);
 }
-:global(#main):has([data-sky-tone='snow']) {
+#main:has([data-sky-tone='snow']) {
   --tone: var(--tone-snow);
 }
-:global(#main):has([data-sky-tone]) {
+#main:has([data-sky-tone]) {
   background-color: color-mix(in srgb, var(--tone) var(--tone-mix), var(--bg));
   transition: background-color 600ms ease;
 }
 @media (prefers-reduced-motion: reduce) {
-  :global(#main):has([data-sky-tone]) {
+  #main:has([data-sky-tone]) {
     transition: none;
   }
 }
-:global(:root[data-motion='reduce']) :global(#main):has([data-sky-tone]) {
+:root[data-motion='reduce'] #main:has([data-sky-tone]) {
   transition: none;
 }
 /* Texts that stand on the toned page take the page inks (A11Y §1); nothing on a card changes colour. */
@@ -60,8 +62,10 @@
   [data-size='l'][data-picture='scene']:has([data-card-picture]:not([hidden])) > section {
     padding-inline-end: calc(44% + 8px + var(--card-pad));
   }
-  [data-size='m'][data-picture='scene'] [data-card-picture],
-  [data-size='l'][data-picture='scene'] [data-card-picture] {
+  /* `:not([hidden])` as in the strip rule above, so this rule outweighs it (package 7: the wide card kept the strip's
+     112 px and its negative margin, and its picture stood out past the card's right edge) */
+  [data-size='m'][data-picture='scene'] [data-card-picture]:not([hidden]),
+  [data-size='l'][data-picture='scene'] [data-card-picture]:not([hidden]) {
     position: absolute;
     top: 8px;
     right: 8px;
@@ -77,9 +81,10 @@
   [data-size='l'][data-picture='scene']:has([data-card-picture]:not([hidden])) > section {
     padding-inline-end: var(--card-pad);
   }
-  [data-size='m'][data-picture='scene'] [data-card-picture],
-  [data-size='l'][data-picture='scene'] [data-card-picture] {
-    position: static;
+  /* relative, not static: the drawing is absolutely placed inside the slot (static let it cover the whole card) */
+  [data-size='m'][data-picture='scene'] [data-card-picture]:not([hidden]),
+  [data-size='l'][data-picture='scene'] [data-card-picture]:not([hidden]) {
+    position: relative;
     width: auto;
     height: 112px;
     aspect-ratio: auto;
