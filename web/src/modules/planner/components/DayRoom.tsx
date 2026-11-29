@@ -7,6 +7,8 @@ import {
   useId,
   useRef,
 } from 'react';
+import { clock, isOver, timeLeft, type FocusSession } from '@/core/focus/session';
+import { useNow } from '@/core/focus/useNow';
 import { t } from '@/strings';
 import { formatDay } from '@/core/time/dates';
 import { Button, Card, Icon, IconButton, type IconName, ItemList } from '@/ui';
@@ -42,6 +44,8 @@ export function DayRoom({
   routines,
   done,
   onSwipe,
+  stage,
+  startActions,
 }: {
   day: BoardDay;
   renderRow: (row: BoardRow, next: boolean) => ReactNode;
@@ -70,11 +74,27 @@ export function DayRoom({
   /** Slot of „Geschafft“ (package 5); empty until then. */
   done?: ReactNode;
   onSwipe?: (dir: 1 | -1) => void;
+  /**
+   * The round, „Los“ or the round's choice at a row (package 1b): that row stands as the next step while it is shown – a
+   * view only, nothing is reordered – and the stage stands under it in the card, in place of its actions.
+   */
+  stage?: { unitId: string; node: ReactNode };
+  /** „Anfangen · 5 Min“ / „Los“ under the next step (today only; package 1b). */
+  startActions?: ReactNode;
 }) {
   const id = useId();
   const laterRef = useRef<HTMLDivElement>(null);
   const start = useRef<{ x: number; y: number } | undefined>(undefined);
-  const parts = roomParts(day);
+  const base = roomParts(day);
+  // The row of a round shown is the next step for the round's duration (view only).
+  const staged = stage ? base.later.find((r) => r.unitId === stage.unitId) : undefined;
+  const parts = staged
+    ? {
+        ...base,
+        next: staged,
+        later: [...(base.next ? [base.next] : []), ...base.later.filter((r) => r !== staged)],
+      }
+    : base;
   // A thing made „vor“ / „nach“ an appointment of this day stands beside its blocker (package 9) – the next step stays
   // in its own place.
   const links = useContext(AppointmentLinks);
@@ -226,6 +246,7 @@ export function DayRoom({
             {parts.next ? (
               <Card className={styles.roomHero}>
                 <ItemList label={t.planner.room.next}>{renderRow(parts.next, true)}</ItemList>
+                {stage && stage.unitId === parts.next.unitId ? stage.node : startActions}
               </Card>
             ) : (
               <div className={styles.roomEmpty}>{empty}</div>
@@ -341,5 +362,22 @@ export function HintLine({
         ) : null}
       </span>
     </p>
+  );
+}
+
+/**
+ * „Läuft: {title} · 12:40 · Zur Runde“ (planner-day-look COPY L4): a round that is not shown here – of another thing,
+ * or folded away with Esc. Its own clock, so the page does not draw itself anew every second.
+ */
+export function RoundLine({ session, onOpen }: { session: FocusSession; onOpen: () => void }) {
+  const tick = useNow(1000, true);
+  const time = isOver(session, tick) ? t.focus.mode.indicatorOver : clock(timeLeft(session, tick));
+  return (
+    <HintLine
+      icon="clock"
+      testId="room-round-line"
+      text={t.planner.room.running(session.title, time)}
+      action={{ label: t.planner.room.toRound, onClick: onOpen }}
+    />
   );
 }

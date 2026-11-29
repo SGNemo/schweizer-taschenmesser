@@ -918,19 +918,24 @@ test.describe('Wiedereinstieg – zehn Tage nicht geöffnet', () => {
         }
       }
     }
-    // The focus screen of the first routine, after every planner shot (a running round shows in the app's head):
+    // The round of the first routine in its room, after every planner shot (a running round shows in the app's head):
     // ⋯ · „Fokus starten“ once; the round keeps running for the other sizes and the dark scheme.
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
       for (const size of sizes) {
         await page.setViewportSize(size);
-        if (!page.url().includes('/planner/focus/')) {
+        // Since package 1b the round runs in the day room, at its row; a round already running is one tap away.
+        if (!(await page.getByRole('timer').isVisible())) {
           await planner(page);
-          await page
-            .getByRole('button', { name: `Aktionen für ${ROUTINES[0]!.name}`, exact: true })
-            .first()
-            .click();
-          await page.getByRole('menuitem', { name: 'Fokus starten' }).click();
+          const back = page.getByRole('button', { name: 'Zur Runde', exact: true });
+          if (await back.isVisible()) await back.click();
+          else {
+            await page
+              .getByRole('button', { name: `Aktionen für ${ROUTINES[0]!.name}`, exact: true })
+              .first()
+              .click();
+            await page.getByRole('menuitem', { name: 'Fokus starten' }).click();
+          }
         }
         await expect(page.getByRole('timer')).toBeVisible();
         await page.waitForTimeout(300);

@@ -15,6 +15,7 @@ import { setPlatform, type PlatformService } from '@/core/platform';
 import { createWebPlatform } from '@/core/platform/web';
 import { AreaFrame } from '@/layout/AreaFrame';
 import { useUiStore } from '@/stores/ui';
+import { PictureKindContext, type PictureKind } from '@/ui/scene';
 import MusicPage from '../routes/MusicPage';
 import NowPlayingWidget from '../widgets/NowPlayingWidget';
 import type * as Settled from '@/core/status/settled';
@@ -182,6 +183,90 @@ afterEach(() => {
   clearCovers();
   forgetRecent();
   vi.unstubAllGlobals();
+});
+
+describe('music widget – the sky tile and its aurora (living scenes, package 7)', () => {
+  const scened = (kind: PictureKind = 'scene') =>
+    render(
+      <MemoryRouter>
+        <PictureKindContext.Provider value={kind}>
+          <NowPlayingWidget />
+        </PictureKindContext.Provider>
+      </MemoryRouter>,
+    );
+  let box: ReturnType<typeof vi.spyOn> | undefined;
+  beforeEach(() => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private cb: () => void) {}
+        observe() {
+          this.cb();
+        }
+        disconnect() {}
+      },
+    );
+    useUiStore.getState().setPictures('playful');
+    useUiStore.getState().setPictureShown('music', true);
+    box = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      width: 336,
+      height: 112,
+      top: 0,
+      left: 0,
+      right: 336,
+      bottom: 112,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+  });
+  afterEach(() => {
+    box?.mockRestore();
+    useUiStore.getState().setPictures('playful');
+  });
+
+  it('not connected: no picture, the card as today', async () => {
+    scened();
+    await screen.findByText('Spotify ist nicht verbunden.');
+    expect(screen.queryByTestId('sky-tile')).toBeNull();
+  });
+
+  it('connected: the plain sky tile under the player, without a tone no curtains; no text on it', async () => {
+    await connect();
+    scened();
+    await waitFor(() => expect(screen.getByTestId('music-widget')).toHaveTextContent('Jetztlied'));
+    const tile = await screen.findByTestId('sky-tile');
+    expect(tile.querySelector('[data-part="aurora"]')).toBeNull();
+    expect(tile.textContent).toBe('');
+    expect(tile.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('a card the overview gives no scene (cap, "Ruhig", outside the overview) shows no tile', async () => {
+    await connect();
+    scened('none');
+    await waitFor(() => expect(screen.getByTestId('music-widget')).toHaveTextContent('Jetztlied'));
+    expect(screen.queryByTestId('sky-tile')).toBeNull();
+  });
+
+  it('"Aufgeräumt", "Dezent" and "Bild zeigen" off show no tile', async () => {
+    await connect();
+    for (const off of [
+      () => useUiStore.getState().setPictures('tidy'),
+      () => useUiStore.getState().setPictures('subtle'),
+      () => {
+        useUiStore.getState().setPictures('playful');
+        useUiStore.getState().setPictureShown('music', false);
+      },
+    ]) {
+      off();
+      const r = scened();
+      await waitFor(() =>
+        expect(screen.getByTestId('music-widget')).toHaveTextContent('Jetztlied'),
+      );
+      expect(screen.queryByTestId('sky-tile')).toBeNull();
+      r.unmount();
+    }
+  });
 });
 
 describe('music widget (overview)', () => {
