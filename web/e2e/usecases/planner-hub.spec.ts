@@ -136,6 +136,61 @@ const MAX: Record<string, Record<Metric | 'seconds', number>> = {
   'F Überfällige Rechnung begleichen · pixel-7': { taps: 3, keys: 0, screens: 3, dialogs: 1, detours: 0, seconds: 12 },
 };
 
+/**
+ * Named prices of the planner day room (package 1a; docs/design/planner-day-room): a path may exceed its `MAX` by
+ * these, never more. Bare `/planner` opens today's room (CONCEPT §1, the maintainer's answer of 2026-11-28) – the scene's
+ * Sunday holds nothing, so a thing on Monday is one tap away („Nächster Tag“; R1 opened on the first day with things).
+ * „Frist vorbei“ and „Rest verteilen“ of a day that is not overbooked are the overview's, one control away („Zur
+ * Woche“, CONCEPT §1). Each tap costs a second in the seconds model.
+ */
+const ROOM_PRICE: Record<string, { taps: number; seconds: number; why: string }> = {
+  'A Ding abhaken · desktop-chrome': {
+    taps: 1,
+    seconds: 1,
+    why: '„Nächster Tag“: Monday from Sunday’s room',
+  },
+  'A Ding abhaken · pixel-7': {
+    taps: 1,
+    seconds: 1,
+    why: '„Nächster Tag“: Monday from Sunday’s room',
+  },
+  'B Ding auf einen anderen Tag · desktop-chrome': { taps: 1, seconds: 1, why: '„Nächster Tag“' },
+  'B Ding auf einen anderen Tag · pixel-7': { taps: 1, seconds: 1, why: '„Nächster Tag“' },
+  'C1 Quelle öffnen: ToDo · desktop-chrome': { taps: 1, seconds: 1, why: '„Nächster Tag“' },
+  'C1 Quelle öffnen: ToDo · pixel-7': { taps: 1, seconds: 1, why: '„Nächster Tag“' },
+  'C2 Quelle öffnen: Rechnung · desktop-chrome': {
+    taps: 1,
+    seconds: 1,
+    why: '„Zur Woche“: „Frist vorbei“ is the overview’s',
+  },
+  'C2 Quelle öffnen: Rechnung · pixel-7': {
+    taps: 1,
+    seconds: 1,
+    why: '„Zur Woche“: „Frist vorbei“ is the overview’s',
+  },
+  'C3 Quelle öffnen: Mail · desktop-chrome': { taps: 1, seconds: 1, why: '„Nächster Tag“' },
+  'D Rest verteilen · desktop-chrome': {
+    taps: 1,
+    seconds: 1,
+    why: '„Zur Woche“: the room shows „Rest verteilen“ only on an overbooked day',
+  },
+  'D Rest verteilen · pixel-7': {
+    taps: 1,
+    seconds: 1,
+    why: '„Zur Woche“: the room shows „Rest verteilen“ only on an overbooked day',
+  },
+  'F Überfällige Rechnung begleichen · desktop-chrome': {
+    taps: 1,
+    seconds: 1,
+    why: '„Zur Woche“: „Frist vorbei“ is the overview’s',
+  },
+  'F Überfällige Rechnung begleichen · pixel-7': {
+    taps: 1,
+    seconds: 1,
+    why: '„Zur Woche“: „Frist vorbei“ is the overview’s',
+  },
+};
+
 /** The targets of R1 (HANDOFF §9) on the screen the page opens on, per window. */
 const TARGET = {
   /**
@@ -321,8 +376,11 @@ async function record(info: TestInfo, meter: Meter, name: string) {
   });
   const max = MAX[`${name} · ${project}`];
   expect(max, `no baseline for „${name}“ on ${project}`).toBeTruthy();
-  for (const k of ['taps', 'keys', 'screens', 'dialogs', 'detours', 'seconds'] as const)
-    expect(row[k], `${name}: ${k} (bound ${max![k]})`).toBeLessThanOrEqual(max![k]);
+  const price = ROOM_PRICE[`${name} · ${project}`];
+  for (const k of ['taps', 'keys', 'screens', 'dialogs', 'detours', 'seconds'] as const) {
+    const bound = max![k] + (k === 'taps' || k === 'seconds' ? (price?.[k] ?? 0) : 0);
+    expect(row[k], `${name}: ${k} (bound ${bound})`).toBeLessThanOrEqual(bound);
+  }
 }
 
 const meta = (id: string) => ({
@@ -548,6 +606,27 @@ async function lateGroup(page: Page, m?: Meter) {
   const group = page.getByTestId('planner-late');
   await expect(group.locator('li')).not.toHaveCount(0);
   return group;
+}
+
+/** The overview of the scene's week with Monday below the band (as R1's landing, reached by „Zur Woche“ + a tile). */
+const WEEK_MONDAY = `/planner?week=${SUNDAY}&at=${MONDAY}`;
+
+/** Sunday's room (the planner as it opens, package 1a) → „Nächster Tag“ → Monday's room. */
+async function toMonday(page: Page, m?: Meter) {
+  const next = page.getByRole('button', { name: 'Nächster Tag', exact: true });
+  if (m) await m.tap(next);
+  else await next.click();
+  await expect(page).toHaveURL(new RegExp(`[?&]day=${MONDAY}`));
+  await expect(things(page, MONDAY)).not.toHaveCount(0);
+}
+
+/** A room → „Zur Woche“ → the overview of its week. */
+async function toWeek(page: Page, m?: Meter) {
+  const control = page.getByTestId('to-week');
+  if (m) await m.tap(control);
+  else await control.click();
+  await expect(page).toHaveURL(/[?&]week=/);
+  await expect(page.getByRole('group', { name: 'Woche' })).toBeVisible();
 }
 
 /** The control that shows another day: its tile in the week band (at every width). */
@@ -953,8 +1032,9 @@ async function measure(page: Page) {
 /** Measures the open page under `scheme`, stores the row and (with `PLANNER_HUB_SHOTS`) a picture. */
 async function design(page: Page, info: TestInfo, screen: string, scheme: 'dark' | 'light') {
   await page.emulateMedia({ colorScheme: scheme });
-  // The board is there (a page without things has no head figure: the band is what always comes with it).
-  await expect(page.getByRole('group', { name: 'Woche' })).toBeVisible();
+  // The board is there (a page without things has no head figure: the day's card is what always comes with it – the
+  // overview's band, or the room's day alone).
+  await expect(page.locator('main [role="group"][data-testid^="day-"]').first()).toBeVisible();
   await page.mouse.move(0, 0); // no hover state in the numbers
   const m = await measure(page);
   const project = info.project.name;
@@ -991,14 +1071,14 @@ test('A Ding abhaken', async ({ page, isMobile }, info) => {
   const m = new Meter(page, isMobile);
   await m.go('/planner');
   await expect(page.getByTestId('planner-head')).toBeVisible();
-  // The page opens on the first day that holds things (Monday; today, Sunday, is free): its nine things are there
-  // without a tap, and the tile says so. The six late invoices are not among them (R2).
-  await expect(things(page, MONDAY)).not.toHaveCount(0);
-  await expect(dayPick(page, MONDAY)).toHaveAttribute('aria-pressed', 'true');
-  await expect(dayPick(page, SUNDAY)).toHaveAttribute('aria-current', 'date');
+  // The page opens in today's room (package 1a): Sunday, free – R10, no row. Monday is „Nächster Tag“ (counted, a
+  // named price); its room lists the day's things, seven in sight, the late invoices not among them (R2).
+  await expect(day(page, SUNDAY)).toContainText('Noch nichts auf heute.');
   const onLanding = await settledCount(page.locator('main [data-testid^="day-"] li'));
-  expect(onLanding).toBe(isMobile ? 3 : 9);
-  const before = onLanding;
+  expect(onLanding).toBe(0);
+  await toMonday(page, m);
+  const before = await settledCount(things(page, MONDAY));
+  expect(before).toBe(7);
   // „Danach“ is folded on the phone: its rows are one tap away there (counted).
   const tick = day(page, MONDAY).getByRole('checkbox', {
     name: 'Erledigt: Wohnung saugen',
@@ -1024,7 +1104,7 @@ test('B Ding auf einen anderen Tag', async ({ page, isMobile }, info) => {
   await prepare(page, 'week');
   const m = new Meter(page, isMobile);
   await m.go('/planner');
-  await expect(things(page, MONDAY)).not.toHaveCount(0);
+  await toMonday(page, m);
   await settledCount(things(page, MONDAY));
   // (Were the thing folded into „Danach“ on the phone, that tap would count; since R2 it is one of „Zuerst“.)
   const actions = day(page, MONDAY).getByRole('button', {
@@ -1056,7 +1136,7 @@ test('B Ding auf einen anderen Tag', async ({ page, isMobile }, info) => {
   await page.waitForTimeout(1500);
   await settledCount(things(page, MONDAY));
   const stillMonday = await day(page, MONDAY).getByText('Wohnung saugen').count();
-  await dayPick(page, WEDNESDAY).click();
+  await page.goto(`/planner?day=${WEDNESDAY}`);
   await expect(day(page, WEDNESDAY)).toBeVisible();
   await settledCount(things(page, WEDNESDAY));
   const onWednesday = await day(page, WEDNESDAY).getByText('Wohnung saugen').count();
@@ -1074,7 +1154,7 @@ test('B Ding auf einen anderen Tag', async ({ page, isMobile }, info) => {
   );
   expect(others.map((r) => r.date)).toEqual(TODOS.slice(1).map(() => MONDAY));
   // „Später“ on a thing of tomorrow (the taps are not counted): a thing that stays is a detour.
-  await dayPick(page, MONDAY).click();
+  await page.goto(`/planner?day=${MONDAY}`);
   await settledCount(things(page, MONDAY));
   let laterMoved: boolean | null = null;
   const other = day(page, MONDAY).getByRole('button', {
@@ -1117,7 +1197,7 @@ async function openSource(
   h1: RegExp,
 ) {
   await m.go('/planner');
-  await expect(things(page, MONDAY)).not.toHaveCount(0);
+  await toMonday(page, m);
   await settledCount(things(page, MONDAY));
   const row = things(page, MONDAY).filter({ hasText: title });
   const actions = row.getByRole('button', { name: `Aktionen für ${title}`, exact: true });
@@ -1177,6 +1257,8 @@ test('C2 Quelle öffnen: Rechnung', async ({ page, isMobile }, info) => {
   await prepare(page, 'week');
   const m = new Meter(page, isMobile);
   await m.go('/planner');
+  await toWeek(page, m);
+  await dayPick(page, MONDAY).click();
   await expect(things(page, MONDAY)).not.toHaveCount(0);
   await settledCount(things(page, MONDAY));
   // Since R2 a late invoice is no row of a day: it stands in „Frist vorbei“ (desktop: beside the day; phone: one
@@ -1220,7 +1302,7 @@ test('C3 Quelle öffnen: Mail', async ({ page, isMobile }, info) => {
   const m = new Meter(page, false);
   // K1b: the link is a chip under the row's title – one tap, no menu (before K1b: ⋯ → „Zur Mail“, 2 taps).
   await m.go('/planner');
-  await expect(things(page, MONDAY)).not.toHaveCount(0);
+  await toMonday(page, m);
   await settledCount(things(page, MONDAY));
   const row = things(page, MONDAY).filter({ hasText: 'Angebot Fahrradladen prüfen' });
   const chip = row.getByRole('button', { name: /^Aus Mail: Angebot$/ });
@@ -1253,7 +1335,8 @@ test('D Rest verteilen', async ({ page, isMobile }, info) => {
   // Monday morning: today holds the nine ToDos (the six late invoices are „Frist vorbei“, on no day); since R1
   // the link stands at the sheet's foot at any hour (recorded, not counted).
   await page.clock.setFixedTime(new Date(`${MONDAY}T10:00:00`));
-  await ready(page, '/planner');
+  // Read in the overview (the room shows „Rest verteilen“ only while the day is overbooked, package 1a).
+  await ready(page, `/planner?week=${MONDAY}`);
   await expect(things(page, MONDAY)).not.toHaveCount(0);
   await settledCount(things(page, MONDAY));
   const morning = await boardOf(page);
@@ -1262,7 +1345,10 @@ test('D Rest verteilen', async ({ page, isMobile }, info) => {
   await page.clock.setFixedTime(new Date(`${MONDAY}T18:00:00`));
   const m = new Meter(page, isMobile);
   await m.go('/planner');
+  // Today's room, not overbooked: no „Rest verteilen“ in it; the overview's day section has it (counted, a price).
   await expect(things(page, MONDAY)).not.toHaveCount(0);
+  await expect(page.getByTestId('rest-link')).toHaveCount(0);
+  await toWeek(page, m);
   await settledCount(things(page, MONDAY));
   const before = await boardOf(page);
   await m.tap(page.getByTestId('rest-link').getByRole('button', { name: 'Rest verteilen' }));
@@ -1313,10 +1399,11 @@ test('E Ding über das Planer-Feld', async ({ page, isMobile }, info) => {
   const focused = await field.evaluate((el) => el === document.activeElement);
   await m.type(field, 'Paket abholen');
   await m.enter(field);
-  // The thing lies on the day on the sheet (Monday; today, Sunday, is not shown) and the toast says so.
+  // The field lays on the room's day (package 1a: the planner opens in today's room – Sunday; R1's sheet showed
+  // Monday, the first day with things) and the toast says so – Sunday is a day off, the thing lies there anyway.
   const toast = page
     .getByRole('status')
-    .filter({ hasText: /^Liegt auf Mo/ })
+    .filter({ hasText: /^So ist frei gehalten\. Liegt trotzdem dort\./ })
     .last();
   await expect(toast).toBeVisible();
   const said = await toast.innerText();
@@ -1324,13 +1411,12 @@ test('E Ding über das Planer-Feld', async ({ page, isMobile }, info) => {
     (t) => t.title === 'Paket abholen',
   );
   if (!saved) m.detour();
-  // … and it does lie there (its stored row; on the sheet it may stand behind „Danach“ / „… weitere“), while the
-  // nine others stayed on Monday.
+  // … and it does lie there (its stored row, shown in the room), while the nine others stayed on Monday.
   const laid = (await rows<{ itemKey: string; date: string }>(page, 'planner_assignment')).filter(
     (r) => r.itemKey.startsWith('todos:'),
   );
-  expect(laid.map((r) => r.date)).toEqual([...TODOS.map(() => MONDAY), MONDAY]);
-  await expect(dayPick(page, MONDAY)).toHaveAccessibleName(/· 10 Dinge$/);
+  expect(laid.map((r) => r.date).sort()).toEqual([...TODOS.map(() => MONDAY), SUNDAY].sort());
+  await expect(day(page, SUNDAY)).toContainText('Paket abholen');
   facts(info, 'E', {
     emptyStateOnArrival: emptyAtFirst > 0,
     fieldYOnArrival: firstBox?.y,
@@ -1349,8 +1435,7 @@ test('F Überfällige Rechnung begleichen', async ({ page, isMobile }, info) => 
   await prepare(page, 'week');
   const m = new Meter(page, isMobile);
   await m.go('/planner');
-  await expect(things(page, MONDAY)).not.toHaveCount(0);
-  await settledCount(things(page, MONDAY));
+  await toWeek(page, m);
   // Since R2 the late invoice stands in „Frist vorbei“, not among Monday's things (phone: the group's row is one
   // tap to unfold – counted).
   const group = await lateGroup(page, m);
@@ -1378,12 +1463,18 @@ test('F Überfällige Rechnung begleichen', async ({ page, isMobile }, info) => 
   m.dialog();
   await m.tap(dialog.getByRole('button', { name: 'Bezahlt', exact: true }));
   await expect(dialog).toHaveCount(0);
-  // M-1: „Bezahlt“ hands the person back to the plan by itself (`&from=plan`); the toast with the undo stays.
+  // M-1: „Bezahlt“ hands the person back to the plan by itself (`&from=plan`); the toast with the undo stays. The way
+  // back is bare `/planner`, so it lands in today's room (package 1a), not in the overview it left (recorded).
   await m.arrive(/Planer/);
   await expect(page.getByText('Als bezahlt markiert.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Rückgängig' })).toBeVisible();
-  await expect(things(page, MONDAY)).not.toHaveCount(0);
-  // Five are left in the group; the paid one is gone from it.
+  const backTo = new URL(page.url()).search;
+  // Five are left in the group; the paid one is gone from it (read in the overview, not counted).
+  if (
+    !(await page.getByTestId('planner-late').count()) &&
+    !(await page.getByTestId('planner-late-row').count())
+  )
+    await toWeek(page);
   const left = await lateGroup(page);
   await expect(left.locator('li')).toHaveCount(5);
   await expect(left.getByText('Stadtwerke Musterstadt bezahlen')).toHaveCount(0);
@@ -1391,7 +1482,7 @@ test('F Überfällige Rechnung begleichen', async ({ page, isMobile }, info) => 
     (i) => i.payee === 'Stadtwerke Musterstadt',
   )?.status;
   expect(paid).toBe('paid');
-  facts(info, 'F', { tickOnInvoiceRow: tick, menu, payInMenu, paid });
+  facts(info, 'F', { tickOnInvoiceRow: tick, menu, payInMenu, paid, backTo });
   await record(info, m, name);
 });
 
@@ -1400,10 +1491,21 @@ test('M Designmaße: die Woche des Sonntags, wie sie öffnet, und heute', async 
   isMobile,
 }, info) => {
   test.setTimeout(120_000);
-  // (1) Sunday as the page opens: on Monday, the first day that holds things – its nine things are on the screen,
-  // the six late invoices in „Frist vorbei“ (R2: beside the day at 1920, one folded row on the phone).
+  // (0) Since the planner day room (package 1a) the planner opens in today's room: Sunday, free – R10 and the field,
+  // nothing of another day (recorded; its look is the design chat's).
   await prepare(page, 'week');
   await ready(page, '/planner');
+  await expect(day(page, SUNDAY)).toContainText('Noch nichts auf heute.');
+  await page.waitForTimeout(1000);
+  const room = await design(page, info, 'M0 Sonntag, wie der Planer öffnet (Raum)', 'dark');
+  await design(page, info, 'M0 Sonntag, wie der Planer öffnet (Raum)', 'light');
+  expect(room.rows.all, 'the room holds only its day').toBe(0);
+  expect(room.targets.unnamed, 'controls without a name').toEqual([]);
+  expect(room.targets.small, 'targets under 44 px in the room').toHaveLength(TARGET.smallTargets);
+  // (1) Sunday's week as R1 opened it – the overview with Monday, the first day that holds things, below the band
+  // („Zur Woche“ and its tile): its nine things are on the screen, the six late invoices in „Frist vorbei“ (R2:
+  // beside the day at 1920, one folded row on the phone). R1's targets hold for this screen.
+  await ready(page, WEEK_MONDAY);
   await expect(things(page, MONDAY)).not.toHaveCount(0);
   await expect(dayPick(page, MONDAY)).toHaveAttribute('aria-pressed', 'true');
   await settledCount(things(page, MONDAY));

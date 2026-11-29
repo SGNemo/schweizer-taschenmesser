@@ -2346,11 +2346,19 @@ export default function PlannerPage() {
     room && shownDay ? (
       <span className={styles.roomNav} data-testid="room-nav">
         {room > now ? (
-          <IconButton label={t.planner.room.prevDay} onClick={() => goDay(addDaysStr(room, -1))}>
+          <IconButton
+            className={styles.bandControl}
+            label={t.planner.room.prevDay}
+            onClick={() => goDay(addDaysStr(room, -1))}
+          >
             <Icon name="chevronLeft" size={16} />
           </IconButton>
         ) : null}
-        <IconButton label={t.planner.room.nextDay} onClick={() => goDay(addDaysStr(room, 1))}>
+        <IconButton
+          className={styles.bandControl}
+          label={t.planner.room.nextDay}
+          onClick={() => goDay(addDaysStr(room, 1))}
+        >
           <Icon name="chevronRight" size={16} />
         </IconButton>
         {room < now ? (
