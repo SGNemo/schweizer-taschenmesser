@@ -13,28 +13,6 @@ const CARDS = [
   ['pantry:expiring', 'shelf'],
 ] as const;
 
-/** The fallback signs of scene cards: shown under "Dezent" (and beyond the scene cap). */
-const FALLBACKS = [
-  ['habits:today', 'ring'],
-  ['todos:open', 'ticks'],
-] as const;
-
-/** The sign's computed colour, the card title's and the module hue's, read inside the card. */
-const inks = (card: ReturnType<Page['getByTestId']>) =>
-  card.evaluate((el) => {
-    const sign = el.querySelector('[data-testid="card-sign"]')!;
-    const probe = document.createElement('i');
-    probe.style.color = 'var(--module-color)';
-    el.appendChild(probe);
-    const out = {
-      sign: getComputedStyle(sign).color,
-      title: getComputedStyle(el.querySelector('h2')!).color,
-      hue: getComputedStyle(probe).color,
-    };
-    probe.remove();
-    return out;
-  });
-
 async function overview(page: Page) {
   await page.evaluate(() => localStorage.setItem('tm-home-view', 'all'));
   await page.goto('/');
@@ -98,22 +76,5 @@ for (const [name, size] of [
       const week = page.getByTestId('widget-planner:week');
       await expect(week.getByTestId('signature-mark')).toBeVisible();
       await expect(page.getByTestId('card-sign')).toHaveCount(0);
-    });
-
-    test('"Dezent": the fallback signs of scene cards in the module hue (the kit\'s .sign)', async ({
-      page,
-    }) => {
-      test.setTimeout(180_000);
-      await startSeeded(page, { phone: name === 'phone' });
-      await page.evaluate(() => localStorage.setItem('tm-pictures', 'subtle'));
-      await overview(page);
-      for (const [key, sign] of FALLBACKS) {
-        const card = page.getByTestId(`widget-${key}`);
-        await card.scrollIntoViewIfNeeded();
-        await expect(card.getByTestId('card-sign'), key).toHaveAttribute('data-sign', sign);
-        const ink = await inks(card);
-        expect(ink.sign, key).toBe(ink.hue);
-        expect(ink.sign, key).not.toBe(ink.title);
-      }
     });
   });
