@@ -1,0 +1,150 @@
+/* The finance page's blocks on top of "Monat" (hand-off 06, mockup p3-finance-page). Tokens only. */
+.blk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.blockH {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+/* A folded block: the head is the disclosure button ("So entsteht die Zahl", "Ausblick"). */
+.foldHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  text-align: start;
+  cursor: pointer;
+}
+.foldHead svg {
+  flex: none;
+  color: var(--text-muted);
+}
+.foldBody {
+  padding-top: var(--space-3);
+}
+
+/* "Was noch kommt" */
+.coming {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  list-style: none;
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.coming > li + li {
+  border-top: 1px solid var(--border);
+}
+.urow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3.25rem;
+  padding: var(--space-1) var(--space-2);
+  color: var(--text);
+  text-decoration: none;
+}
+.urow:hover .ttl {
+  text-decoration: underline;
+}
+.urow > svg {
+  flex: none;
+  color: var(--text-muted);
+}
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ttl {
+  overflow: hidden;
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.meta {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.amount {
+  flex: none;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: var(--font-num);
+  white-space: nowrap;
+}
+.overdue {
+  color: var(--danger);
+  font-weight: var(--weight-semibold);
+}
+.more {
+  padding: 0 var(--space-2);
+}
+.sumLine {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-1) var(--space-4) 0;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: var(--font-num);
+}
+.empty {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.headFigure {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Tab "Konten": the quiet mark of an account that does not count. */
+.notCounted {
+  display: inline-block;
+  margin-inline-start: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  vertical-align: middle;
+}
+
+/* The blocks of the look ahead, separated by the page's block gap. */
+.ahead {
+  display: grid;
+  gap: var(--space-5);
+  margin-bottom: var(--space-5);
+  min-width: 0;
+}
+
+/* A folded block reads as one quiet bar until it opens (mockup `.foldBlock`); doubled for weight over `Card`. */
+.fold.fold {
+  padding-block: var(--space-1);
+}
+.fold.fold:has([aria-expanded='true']) {
+  padding-bottom: var(--card-pad);
+}
+
+/* Budgets and the goal: names stay readable – two columns from about 40 rem, one on narrow widths. */
+.moneyRows {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  column-gap: var(--space-5);
+}

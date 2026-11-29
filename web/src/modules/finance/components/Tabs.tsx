@@ -1,4 +1,6 @@
 import { PickBankFile } from '../intake/ImportLine';
+import { accountCounts } from '../free';
+import blocks from './pageBlocks.module.css';
 import { compareText } from '@/core/i18n/format';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -399,7 +401,19 @@ export function AccountsTab({ data }: { data: FinanceData }) {
           <ItemRow
             key={a.id}
             title={a.name}
-            meta={kindMeta(a)}
+            meta={
+              accountCounts(a) ? (
+                kindMeta(a)
+              ) : (
+                // The quiet mark of an account outside "Noch frei" (COPY §9): text, no colour of its own.
+                <>
+                  {kindMeta(a)}
+                  <span className={blocks.notCounted} data-testid={`not-counted-${a.name}`}>
+                    {t.finance.page.notCounted}
+                  </span>
+                </>
+              )
+            }
             onOpen={() => setTarget(a)}
             below={
               (shapes.get(a.id)?.length ?? 0) > 1 ? (

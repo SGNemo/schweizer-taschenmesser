@@ -3926,6 +3926,15 @@ export const de = {
     page: {
       counts: 'Zählt zum Ausgeben',
       countsHint: 'Der Stand dieses Kontos fließt in „Noch frei“ ein. Sparkonten sind anfangs aus.',
+      /* Package 6: the finance page (COPY §9). */
+      freeBlock: 'Noch frei',
+      howBlock: 'So entsteht die Zahl',
+      comingEmpty: (date: string) => `Bis zum ${date} ist nichts Geplantes eingetragen.`,
+      comingSum: (amount: string) => `Zusammen ${amount}`,
+      comingAll: (n: number) => `Alle ${n} anzeigen`,
+      notCounted: 'zählt nicht mit',
+      /** A row of "Was noch kommt" for screen readers: name, long date, amount (A11Y §9). */
+      srComing: (name: string, date: string, amount: string) => `${name}, ${date}, ${amount}`,
     },
     settings: {
       check: '„Geht das?“ auf der Karte',

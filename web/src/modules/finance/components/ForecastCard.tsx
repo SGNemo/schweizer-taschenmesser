@@ -1,103 +1,102 @@
 import { useState } from 'react';
+import { useHideValues } from '@/core/focus/hideValues';
 import { formatMoney } from '@/core/money';
-import { useAdvanced } from '@/core/settings/comfort';
 import { useSettings } from '@/core/settings/settings';
 import { formatDay } from '@/core/time/dates';
 import { t } from '@/strings';
-import { Button, Card, Segmented } from '@/ui';
+import { Segmented } from '@/ui';
 import { useCurrency } from '../currency';
 import { dailySeries, type ForecastHorizon } from '../forecast';
 import { settings } from '../settings';
 import { useForecast } from '../summary';
 import type { FinanceData } from '../types';
 import { today } from '@/core/time/dates';
+import { Masked } from './Amounts';
+import { FoldCard } from './FormulaBlock';
 import { DayBalanceChart } from './MoneyCharts';
 import styles from '../routes/finance.module.css';
 
-/** "What is coming": the balance line until month end / 30 / 90 days, the lowest point and the end value as text, the list of what it is made of. */
+/**
+ * "Ausblick" (hand-off 06): a folded block under "Was noch kommt". No sentences of its own any more ("Was noch kommt"
+ * says what goes out, "Noch frei" what is left); open, it holds the balance line until month end / 30 / 90 days, the
+ * horizon switch and the list of what the line is made of.
+ */
 export function ForecastCard({ data }: { data: FinanceData }) {
+  const [open, setOpen] = useState(false);
+  // The body (and its reads) mounts only while open.
+  return (
+    <FoldCard
+      title={t.finance.ext.forecast.title}
+      open={open}
+      onToggle={() => setOpen(!open)}
+      testId="forecast"
+    >
+      <ForecastBody data={data} />
+    </FoldCard>
+  );
+}
+
+function ForecastBody({ data }: { data: FinanceData }) {
   const currency = useCurrency();
+  const hide = useHideValues();
   const [prefs] = useSettings('module.finance', settings.schema, settings.defaults);
   const preferred = ((prefs as { forecastHorizon?: ForecastHorizon } | undefined)
     ?.forecastHorizon ?? 'month') as ForecastHorizon;
   const [chosen, setChosen] = useState<ForecastHorizon | undefined>();
-  // Calm by default: the two sentences; the line, the horizon switch and the list wait behind "Details".
-  const [open, setOpen] = useState(false);
-  const [advanced] = useAdvanced('finance');
   const horizon = chosen ?? preferred;
   const forecast = useForecast(data, currency, horizon);
   const e = t.finance.ext.forecast;
   const money = (m: number) => formatMoney(m, currency);
   const date = (d: string) => formatDay(d, 'P');
   return (
-    <Card className={styles.block}>
-      <div className={styles.chartHead}>
-        <h2 className={styles.chartTitle}>{e.title}</h2>
-        {advanced ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-expanded={open}
-            onClick={() => setOpen(!open)}
-            data-testid="forecast-toggle"
-          >
-            {open ? e.hideDetails : e.showDetails}
-          </Button>
-        ) : null}
-      </div>
-      {open && advanced ? (
-        <Segmented
-          label={e.horizon}
-          value={horizon}
-          options={[
-            { value: 'month' as const, label: e.month },
-            { value: '30' as const, label: e.d30 },
-            { value: '90' as const, label: e.d90 },
-          ]}
-          onChange={setChosen}
-        />
-      ) : null}
+    <div className={styles.forecastBody}>
+      <Segmented
+        label={e.horizon}
+        value={horizon}
+        options={[
+          { value: 'month' as const, label: e.month },
+          { value: '30' as const, label: e.d30 },
+          { value: '90' as const, label: e.d90 },
+        ]}
+        onChange={setChosen}
+      />
       {forecast ? (
-        <>
-          {forecast.events.length === 0 ? (
-            <p className={styles.muted}>{e.nothing}</p>
-          ) : (
-            <>
-              {/* No end figure: free money is "Noch frei" (free.ts, one formula); this card is the curve. */}
-              <p className={styles.muted} data-testid="forecast-lowest">
-                {e.lowest(money(forecast.lowest.balanceMinor), date(forecast.lowest.date))}
-              </p>
-              {open ? (
-                <>
-                  <DayBalanceChart
-                    points={dailySeries(forecast, today())}
-                    title={e.chartLabel}
-                    testId="forecast-curve"
-                  />
-                  <ul className={styles.forecastList}>
-                    {forecast.events.map((ev, i) => (
-                      <li key={i}>
-                        <span>{date(ev.date)}</span>
-                        <span>
-                          {ev.label ? `${ev.label} · ` : ''}
-                          {e.sources[ev.source]}
-                        </span>
-                        <b className={ev.amountMinor > 0 ? styles.income : undefined}>
-                          {ev.amountMinor > 0 ? '+' : '−'}
-                          {money(Math.abs(ev.amountMinor))}
-                        </b>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              ) : null}
-            </>
-          )}
-          {open && advanced ? <p className={styles.muted}>{e.note}</p> : null}
-        </>
+        forecast.events.length === 0 ? (
+          <p className={styles.muted}>{e.nothing}</p>
+        ) : (
+          <>
+            <DayBalanceChart
+              points={dailySeries(forecast, today())}
+              title={e.chartLabel}
+              testId="forecast-curve"
+            />
+            <ul className={styles.forecastList}>
+              {forecast.events.map((ev, i) => (
+                <li key={i}>
+                  <span>{date(ev.date)}</span>
+                  <span>
+                    {ev.label ? `${ev.label} · ` : ''}
+                    {e.sources[ev.source]}
+                  </span>
+                  <b className={ev.amountMinor > 0 ? styles.income : undefined}>
+                    {hide ? (
+                      <Masked />
+                    ) : (
+                      <>
+                        {ev.amountMinor > 0 ? '+' : '−'}
+                        {money(Math.abs(ev.amountMinor))}
+                      </>
+                    )}
+                  </b>
+                </li>
+              ))}
+            </ul>
+            <p className={styles.muted}>{e.note}</p>
+          </>
+        )
       ) : (
         <p role="status">…</p>
       )}
-    </Card>
+    </div>
   );
 }
