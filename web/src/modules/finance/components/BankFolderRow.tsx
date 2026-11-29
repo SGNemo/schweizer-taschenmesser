@@ -17,6 +17,7 @@ export default function BankFolderRow() {
   const [refused, setRefused] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [stopping, setStopping] = useState(false);
   const chooseRef = useRef<HTMLButtonElement>(null);
   const noteId = useId();
   if (!getPlatform().bankFolder?.supported) return null;
@@ -26,6 +27,8 @@ export default function BankFolderRow() {
     setBusy(true);
     try {
       setRefused((await chooseFolder()) === 'refused');
+    } catch {
+      setFailed(true);
     } finally {
       setBusy(false);
     }
@@ -33,13 +36,14 @@ export default function BankFolderRow() {
   const stop = async () => {
     setRefused(false);
     setFailed(false);
-    setBusy(true);
+    // Only this button waits: "Ordner wählen" stays enabled, so it can take the focus below.
+    setStopping(true);
     try {
       await forgetFolder();
     } catch {
       setFailed(true);
     } finally {
-      setBusy(false);
+      setStopping(false);
     }
     // The row itself shows it is off again; no toast (Rust cannot take the folder back without the dialog). The
     // pressed button is gone: the focus goes to "Ordner wählen", never to <body>.
@@ -77,7 +81,7 @@ export default function BankFolderRow() {
             {i.folderChoose}
           </Button>
           {folder ? (
-            <Button variant="ghost" size="sm" onClick={() => void stop()} disabled={busy}>
+            <Button variant="ghost" size="sm" onClick={() => void stop()} disabled={stopping}>
               {i.folderOff}
             </Button>
           ) : null}

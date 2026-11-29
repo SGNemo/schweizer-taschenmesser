@@ -120,7 +120,8 @@ export async function addBankFile(
     bytes = await file.arrayBuffer();
   } catch (e) {
     // A folder file that could not be read just now is tried again at the next look (no line). Otherwise the line
-    // says why: over 5 MB by now, or "Das hat nicht geklappt. Probier es noch einmal." (sharing again is the way).
+    // says why: over 5 MB by now, or "Das hat nicht geklappt. Probier es noch einmal." (a share: share again; a folder
+    // file read three times in vain: the next start tries again, it is not recorded as seen).
     if (e instanceof RetryLater) {
       store().remove(id);
       release(id);

@@ -184,6 +184,12 @@ test('desktop: a new file in the watched folder is a line; nothing is written be
     'Dateien, die schon im Ordner liegen, liest Nemo nicht von selbst ein.',
   );
   await expect(row.getByRole('button', { name: 'Ordner nicht mehr beobachten' })).toBeVisible();
+  // Stopping is at once; the focus goes to "Ordner wählen", not to the page. Then chosen again.
+  await row.getByRole('button', { name: 'Ordner nicht mehr beobachten' }).click();
+  await expect(row.getByRole('button', { name: 'Ordner wählen' })).toBeFocused();
+  await expect(row).toContainText('Neue Dateien darin erscheinen als Import-Zeile.');
+  await row.getByRole('button', { name: 'Ordner wählen' }).click();
+  await expect(row.getByRole('button', { name: 'Ordner nicht mehr beobachten' })).toBeVisible();
 
   // A new export lands in the folder; the next look (window focus) shows its line on Buchungen.
   await page.evaluate((csv) => {

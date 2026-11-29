@@ -7,8 +7,11 @@
  * "Seen" is keyed by name + size + modified time (a file rewritten in place counts as new), device-local in `_meta`
  * `finance.folderSeen`, never synced. Files lying in the folder when it is chosen are recorded as seen, not read. A
  * new file is recorded once its line is answered ("Übernehmen", "Nicht übernehmen", a refusal); until then it is only
- * held in memory, so a line the app closed before it was answered comes back at the next start, and a read that
- * failed (the bank app still writing) is tried again at the next look.
+ * held in memory, so a line the app closed before it was answered comes back at the next start. A read that fails
+ * ends by Rust's word: `io` (the bank app still writing) is tried at the next look, the third time it is a line
+ * "Das hat nicht geklappt." that is not recorded as seen; `gone`/`none` (folder away or forgotten) make no line and
+ * are tried again; `notAllowed` (the file vanished) makes no line and is left until the next start; `tooLarge` is its
+ * sentence.
  */
 import { create } from 'zustand';
 import { getMeta, setMeta } from '@/core/db/metaKv';
