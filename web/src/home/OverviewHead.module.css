@@ -95,7 +95,12 @@
 /* Phone: greeting and date above the picture on the page, nothing on it, the tools under it. */
 .head[data-panorama='phone'] {
   flex-direction: column;
+  flex-wrap: nowrap;
   align-items: stretch;
+}
+/* in a column the lead's row basis (18 rem) would become a height */
+.head[data-panorama='phone'] > * {
+  flex: none;
 }
 .panoramaPhone {
   height: 168px;
