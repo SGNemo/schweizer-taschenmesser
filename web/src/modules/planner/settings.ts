@@ -137,6 +137,7 @@ export const DEFAULT_PLANNER_SETTINGS: PlannerSettings = {
   measurePropose: true,
   kindsInField: true,
   openWith: 'day',
+  passOffer: true,
 };
 
 /** The day end of the settings as 'HH:mm'; `undefined` = none (empty or not readable). */

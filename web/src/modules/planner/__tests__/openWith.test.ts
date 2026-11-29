@@ -57,6 +57,6 @@ describe('passOffer converges on two devices', () => {
     for (const o of [ops, [...ops].reverse()])
       expect((mergeOps(undefined, PLANNER_SCOPE, o).row as SyncRow).passOffer).toBe(false);
     await db.table('_settings').clear();
-    expect((await getPlannerSettings()).passOffer).toBeUndefined();
+    expect((await getPlannerSettings()).passOffer).toBe(true);
   });
 });
