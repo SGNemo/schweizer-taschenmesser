@@ -312,7 +312,7 @@ export const planner: Strings['planner'] = {
     setWindow: 'Set a time window',
     running: (title: string, time: string) => `Running: ${title} · ${time}`,
     toRound: 'To the round',
-    startName: (title: string) => `Start ${title}, 5 minutes`,
+    startName: (title: string) => `Start · 5 min: ${title}`,
     emptyFixed: 'Only appointments and routines today.',
     emptyLater: 'Nothing on this day yet.',
     rowHint: '. Opens the day.',

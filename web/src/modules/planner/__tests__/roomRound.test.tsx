@@ -102,7 +102,7 @@ describe('the round in the room', () => {
     const next = await screen.findByRole('region', { name: 'Als Nächstes' });
     await within(next).findByText('Erst A');
     const w = await written(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Erst A anfangen, 5 Minuten' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Anfangen · 5 Min: Erst A' }));
       const round = await within(next).findByRole('group', { name: /Fokus/ });
       expect(within(round).getByRole('timer')).toHaveTextContent('05:00');
       // The filled button has the focus; Esc folds the view and never ends the round.
@@ -127,7 +127,7 @@ describe('the round in the room', () => {
     draw(`/planner?day=${TODAY}`);
     const next = await screen.findByRole('region', { name: 'Als Nächstes' });
     await within(next).findByText('Erst A');
-    fireEvent.click(screen.getByRole('button', { name: 'Erst A anfangen, 5 Minuten' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Anfangen · 5 Min: Erst A' }));
     await within(next).findByRole('timer');
     clockAt += 12 * 60_000;
     fireEvent.click(within(next).getByRole('button', { name: 'Fertig' }));
@@ -152,7 +152,7 @@ describe('the round in the room', () => {
     await screen.findByTestId('day-2026-11-10');
     await settle();
     expect(screen.queryByTestId('room-start')).toBeNull();
-    expect(screen.queryByRole('button', { name: /anfangen, 5 Minuten/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Anfangen · 5 Min/ })).toBeNull();
   });
 
   it('another round running: starting here asks to replace or keep, in place', async () => {
@@ -160,7 +160,7 @@ describe('the round in the room', () => {
     await screen.findByRole('timer');
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('timer')).toBeNull());
-    fireEvent.click(await screen.findByRole('button', { name: 'Erst A anfangen, 5 Minuten' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Anfangen · 5 Min: Erst A' }));
     const next = screen.getByRole('region', { name: 'Als Nächstes' });
     expect(await within(next).findByText(/Dann B/)).toBeInTheDocument();
     // Cancel: nothing changes, the other round runs on.
