@@ -13,7 +13,7 @@ Brief (maintainer, 2026-11-28): "Bei Finanzen und Kontostand brauche ich eine MÃ
 | 4b | Ways in: share, share target, watched folder | [#1165](https://github.com/SGNemo/schweizer-taschenmesser/pull/1165) |
 | 5 | Payment notifications (no app on the list yet) | [#1172](https://github.com/SGNemo/schweizer-taschenmesser/pull/1172) |
 | 6 | Finance page reordered | [#1170](https://github.com/SGNemo/schweizer-taschenmesser/pull/1170) |
-| M | Measure again, close the round | this PR |
+| M | Measure again, close the round | [#1179](https://github.com/SGNemo/schweizer-taschenmesser/pull/1179) |
 
 Designed 2026-11-28; the maintainer answered the stop the same day with "ok": card A, the number as proposed, file import and payment notifications; no bank connection.
 
