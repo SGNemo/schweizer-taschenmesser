@@ -2,7 +2,20 @@
 
 Brief (maintainer, 2026-11-28): "Bei Finanzen und Kontostand brauche ich eine Möglichkeit, in der Übersicht Ausgaben hinzuzufügen und das Budget, das noch offen ist, direkt zu sehen … Finanzen soll mir besser beim Sparen helfen … Ich gebe sehr oft Geld aus, das ich nicht habe, weil ich nicht genug nachdenke. Kann man PayPal, Sparkasse oder was auch immer anbinden, damit ich es nicht selbst eintragen muss?" Design round only – **nothing here is product code.**
 
-**State: designed; ready for package 1** ([PACKAGES](PACKAGES.md)). The maintainer answered the stop on 2026-11-28 with "ok": card A, the number as proposed, file import and payment notifications; no bank connection.
+**State: built** (closed 2026-11-29 by package M, `docs/finance-saving-close`). Every chosen package is merged; the measuring script reads every `TARGET` on both projects ([PACKAGES](PACKAGES.md) "As built", first paragraph). Built without its sample data, as follow-ups: the PayPal preset (4a) and the first app on the payment-notification list (5).
+
+| # | Package | PR |
+| --- | --- | --- |
+| 1 | The number "Noch frei", the card "Geld", recording | [#1146](https://github.com/SGNemo/schweizer-taschenmesser/pull/1146) |
+| 2 | "Geht das?" and Bedenkzeit | [#1151](https://github.com/SGNemo/schweizer-taschenmesser/pull/1151) |
+| 3 | Saving | [#1150](https://github.com/SGNemo/schweizer-taschenmesser/pull/1150), fix [#1161](https://github.com/SGNemo/schweizer-taschenmesser/pull/1161) |
+| 4a | File import: the line, matching (no PayPal preset) | [#1152](https://github.com/SGNemo/schweizer-taschenmesser/pull/1152) |
+| 4b | Ways in: share, share target, watched folder | [#1165](https://github.com/SGNemo/schweizer-taschenmesser/pull/1165) |
+| 5 | Payment notifications (no app on the list yet) | [#1172](https://github.com/SGNemo/schweizer-taschenmesser/pull/1172) |
+| 6 | Finance page reordered | [#1170](https://github.com/SGNemo/schweizer-taschenmesser/pull/1170) |
+| M | Measure again, close the round | this PR |
+
+Designed 2026-11-28; the maintainer answered the stop the same day with "ok": card A, the number as proposed, file import and payment notifications; no bank connection.
 
 | File | What |
 | --- | --- |
