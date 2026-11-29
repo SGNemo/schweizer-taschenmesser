@@ -49,7 +49,7 @@ import { overloadLine } from './overload';
 import { GOAL_MAX, type Known, type PasteLine, type Place } from './pastePlan';
 import { requestedIds } from './run';
 import { getPlannerSettings } from './prefs';
-import { PlannerOffError, runUser, type RunScope, type UserRun } from './services';
+import { activeSources, PlannerOffError, runUser, type RunScope, type UserRun } from './services';
 import { dayEndLabel, DEFAULT_PLANNER_SETTINGS, PLANNER_SCOPE } from './settings';
 import { runToast } from './toast';
 import { measureKey, proposedMinutes, recordMeasure } from './measure';
@@ -1404,6 +1404,71 @@ export async function setLocked(
         await putRow(assignmentRepo, r.id, locked ? { ...rest, locked: true } : rest);
       }
     },
+  );
+}
+
+/**
+ * „Als Nächstes“ on a member of the routines group (planner day room 2a): the turn stands among `date`'s rows – for that
+ * day only (`asThing` is a date: a turn keeps its key for days). One undo; nothing else is stored.
+ */
+export const setAsThing = (e: PlannableEntry, date: string, titles: Record<string, string>) =>
+  act(
+    t.planner.routines.asNext,
+    t.planner.routines.asNextDone(short(e.title), date === today() ? undefined : dayName(date)),
+    titles,
+    () => itemPatch(e, { asThing: date }),
+    { leadOnly: true },
+  );
+
+/** One switch of the chooser „Im Plan zeigen …“ (package 2a): a thing of a module, its title and whether it shows. */
+export interface PlanSwitch {
+  moduleId: string;
+  entityId: string;
+  title: string;
+  shown: boolean;
+  daily: boolean;
+}
+
+/** Every switch of the active modules that have one (`planSwitches`), by module, then as each module orders them. */
+export async function planSwitches(): Promise<PlanSwitch[]> {
+  const lists = await Promise.all(
+    (await activeSources()).map(async (m) => {
+      const s = await plannableSource(m).catch(() => undefined);
+      if (!s?.planSwitches) return [];
+      return (await s.planSwitches()).map((x) => ({ ...x, moduleId: m.id }));
+    }),
+  );
+  return lists.flat();
+}
+
+/**
+ * „Nicht im Plan zeigen“ (G6), a switch of the chooser, or the offer's „Zeigen“ (G10): each module writes its own switch
+ * (`onShowInPlan`) inside one undoable action. False when no source takes it.
+ */
+export async function showInPlan(
+  things: readonly Pick<PlanSwitch, 'moduleId' | 'entityId' | 'title'>[],
+  show: boolean,
+  titles: Record<string, string>,
+): Promise<boolean> {
+  const steps = await Promise.all(
+    things.map(async (x) => ({ x, s: await source(x.moduleId).catch(() => undefined) })),
+  );
+  const able = steps.filter(({ s }) => !!s?.onShowInPlan);
+  if (able.length === 0) return false;
+  const lead =
+    able.length > 1
+      ? t.planner.routines.offerShown(able.length)
+      : show
+        ? t.planner.routines.shown(short(able[0]!.x.title))
+        : t.planner.routines.hidden(short(able[0]!.x.title));
+  return act(
+    show ? t.planner.routines.chooser : t.planner.routines.hide,
+    lead,
+    titles,
+    async () => {
+      for (const { x, s } of able) await s!.onShowInPlan!(x.entityId, show);
+    },
+    { leadOnly: true },
   );
 }
 

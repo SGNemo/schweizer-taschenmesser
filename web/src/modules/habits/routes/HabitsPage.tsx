@@ -153,24 +153,32 @@ export default function HabitsPage() {
             asideLabel={t.habits.detail.label}
             aside={
               detail ? (
-                <DetailPanel
-                  testId="habit-detail"
-                  eyebrow={t.habits.meta.quickAdd}
-                  title={detail.name}
-                  onClose={() => setPicked('closed')}
-                  actions={
-                    <Button onClick={() => setTarget(detail)} data-row-edit>
-                      {t.actions.edit}
-                    </Button>
-                  }
-                >
-                  <GoalHistory
-                    goal={detail}
-                    entries={entries ?? []}
-                    weekStart={weekStart}
-                    compact
+                // the garden stays in view while a goal is open: above its detail, in the same column
+                <div className={styles.asideStack}>
+                  <CardPicture
+                    widgetKey="habits:today"
+                    kind="scene"
+                    className={styles.asideGarden}
                   />
-                </DetailPanel>
+                  <DetailPanel
+                    testId="habit-detail"
+                    eyebrow={t.habits.meta.quickAdd}
+                    title={detail.name}
+                    onClose={() => setPicked('closed')}
+                    actions={
+                      <Button onClick={() => setTarget(detail)} data-row-edit>
+                        {t.actions.edit}
+                      </Button>
+                    }
+                  >
+                    <GoalHistory
+                      goal={detail}
+                      entries={entries ?? []}
+                      weekStart={weekStart}
+                      compact
+                    />
+                  </DetailPanel>
+                </div>
               ) : null
             }
           >
@@ -178,7 +186,7 @@ export default function HabitsPage() {
             <p className={styles.dayLine}>{formatDay(day, 'EEEE, d. MMMM')}</p>
             <div className={styles.today}>
               {/* the garden (living scenes, package 4): a panel beside the list, a strip above it on a narrow page;
-                  it gives way while a goal's detail is open */}
+                  while a goal's detail is open it stands above the detail instead */}
               {detail === undefined ? (
                 <CardPicture widgetKey="habits:today" kind="scene" className={styles.garden} />
               ) : null}

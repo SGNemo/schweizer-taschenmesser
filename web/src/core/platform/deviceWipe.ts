@@ -11,6 +11,7 @@ export type DeviceWipeStep =
   | 'local-api'
   | 'browser'
   | 'downloads'
+  | 'bank-folder'
   | 'torrent'
   | 'pc-care'
   | 'panic-log'

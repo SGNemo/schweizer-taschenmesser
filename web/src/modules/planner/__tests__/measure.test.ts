@@ -18,6 +18,7 @@ import { getManifest, validateManifest } from '@/core/modules/registry';
 import { setSettings } from '@/core/settings/settings';
 import { shareableTables } from '@/core/share/share';
 import { setNow } from '@/core/time/now';
+import type { SettingsExtra } from '@/core/modules/types';
 import { resetUndoJournal, undoable, undoDepth, undoLast } from '@/core/undo';
 import { startSession, pause } from '@/core/focus/session';
 import { addFromField, markDone, setEstimate } from '../actions';
@@ -288,7 +289,7 @@ describe('council round 1', () => {
   });
 
   it('the manifest checks: extra.after names a field; a personal collection never gets an aiSchema', () => {
-    const extra = manifest.settings.extra!;
+    const extra = manifest.settings.extra as SettingsExtra;
     expect(validateManifest(manifest)).toEqual([]);
     expect(
       validateManifest({

@@ -10,6 +10,7 @@ import {
   CARD_SHAPES,
   PAGE_LAYOUTS,
   WIDGET_VARIANTS,
+  settingsExtras,
   type ModuleManifest,
 } from './types';
 
@@ -156,9 +157,9 @@ export function validateManifest(m: ModuleManifest): string[] {
     if (m.dataSchema.collections[name]?.personal)
       errors.push(`aiSchema collection "${name}" is personal: never offered to an assistant`);
   }
-  const extraAfter = m.settings.extra?.after;
-  if (extraAfter !== undefined && !m.settings.fields.some((f) => f.key === extraAfter))
-    errors.push(`settings.extra.after "${extraAfter}" is not a settings field`);
+  for (const { after } of settingsExtras(m.settings))
+    if (!m.settings.fields.some((f) => f.key === after))
+      errors.push(`settings.extra.after "${after}" is not a settings field`);
   errors.push(...validateAiActions(m.aiSchema));
   const onboarding = m.contributions?.onboarding;
   if (m.retired) return errors;

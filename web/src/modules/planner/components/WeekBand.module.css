@@ -67,6 +67,15 @@
   font-size: var(--text-meta);
   font-variant-numeric: var(--font-num);
 }
+/* G11: „{n} Routinen“, 13 px muted (LOOK §2). */
+.routines {
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+  font-variant-numeric: var(--font-num);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .bar {
   position: absolute;
   left: var(--tile-pad);

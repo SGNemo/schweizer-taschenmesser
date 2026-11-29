@@ -1339,3 +1339,37 @@ fn exchange_off_pause_and_answers_hold() {
                 .unwrap()
     );
 }
+
+/// The bank folder (finance, package 4b): the webview never names a path. Choose, forget and list
+/// take only the app; read takes one file name, which the crate checks (plain name, directly
+/// inside). Rust opens the folder dialog itself, and the module never writes into the folder.
+#[test]
+fn bank_folder_commands_take_no_path() {
+    let src = source("bank_folder.rs");
+    for name in [
+        "bank_folder_choose",
+        "bank_folder_forget",
+        "bank_folder_list",
+    ] {
+        assert!(
+            src.contains(&format!(
+                "#[tauri::command(async)]\npub fn {name}(app: AppHandle) ->"
+            )),
+            "{name}"
+        );
+    }
+    assert!(src.contains(
+        "#[tauri::command(async)]\npub fn bank_folder_read(app: AppHandle, name: String) ->"
+    ));
+    assert_eq!(src.matches("#[tauri::command").count(), 4);
+    assert!(src.contains(".blocking_pick_folder()"));
+    // The only file it writes or removes is its own config file.
+    assert_eq!(src.matches("std::fs::write(").count(), 1);
+    assert_eq!(src.matches("std::fs::remove_file(").count(), 1);
+    assert!(src.contains("std::fs::remove_file(config_file(&app)?)"));
+    assert!(!src.contains("rename(") && !src.contains("remove_dir"));
+    // Desktop only: Android gets none of them.
+    let mobile = read("capabilities/mobile.json");
+    let default = read("capabilities/default.json");
+    assert!(!mobile.contains("bank-folder") && !default.contains("bank-folder"));
+}

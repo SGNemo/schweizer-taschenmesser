@@ -41,7 +41,9 @@ export function planLines(board: Board): PlanLine[] {
       ...(day ? { day } : {}),
     });
   };
-  for (const day of board.days) for (const row of day.rows) add(row, day.date);
+  // A sentence may name a routine of the group (package 2a: „schieb Lüften auf Mi“), as it named its row before.
+  for (const day of board.days)
+    for (const row of [...day.rows, ...(day.routines ?? [])]) add(row, day.date);
   for (const w of board.waiting) {
     add(w);
     if (w.reason === 'excluded') out.get(w.itemKey)!.excluded = true;

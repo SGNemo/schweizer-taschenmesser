@@ -354,3 +354,16 @@ export function reminderDays(
   if (r.dueDate >= from && r.dueDate <= to) days.add(r.dueDate);
   return [...days].sort();
 }
+
+/** Comes round every day (the offer „{n} tägliche Routinen stehen nicht im Plan“, G9). */
+export const isDaily = (r: Pick<Routine, 'repeat'>): boolean =>
+  r.repeat.freq === 'daily' && (r.repeat.interval ?? 1) === 1;
+
+/**
+ * The day a routine's turn stands on in the plan by its own rule (`list`'s `day`), while it is shown there: the mark
+ * „Im Plan · Di“ in its module reads it when no row exists (CONCEPT-LINKS L5).
+ */
+export const turnDayOf = (
+  r: Pick<Routine, 'dueDate' | 'planner'>,
+  day: string,
+): string | undefined => (r.planner === false ? undefined : r.dueDate > day ? r.dueDate : day);

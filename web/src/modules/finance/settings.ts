@@ -29,8 +29,12 @@ export const settings: ModuleSettings = {
       return t.finance.settings.group;
     },
   },
-  // The link rows to the Merkliste's switches (and, from package 3, Budgets') right after "Geht das?".
-  extra: { after: 'checkOnCard', component: () => import('./components/SpendHelpLinks') },
+  extra: [
+    // The link rows to the Merkliste's switches (and Budgets') right after "Geht das?".
+    { after: 'checkOnCard', component: () => import('./components/SpendHelpLinks') },
+    // "Ordner für Bank-Exporte" (package 4b, desktop only; the row draws nothing elsewhere).
+    { after: 'forecastHorizon', component: () => import('./components/BankFolderRow') },
+  ],
   fields: [
     {
       key: 'bookSubscriptions',

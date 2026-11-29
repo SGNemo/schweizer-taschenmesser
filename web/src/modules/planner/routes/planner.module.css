@@ -1529,3 +1529,68 @@ section.sheet .headEnd button[aria-expanded='true'] {
   gap: var(--space-2);
   padding: var(--space-2) var(--space-2) var(--space-1);
 }
+
+/* The routines group (planner day room 2a, LOOK §1 „Routinen“): one disclosure line of 48 px – chevron, name 16 / 600,
+   the state 14 px muted, ⋯ at its end. Open: the member rows in a card under it. */
+.routinesHead {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 48px;
+}
+.routinesToggle {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  min-width: 0;
+  padding: 0 var(--space-2) 0 var(--space-1);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.routinesTitle {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+.routinesState {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+  font-variant-numeric: var(--font-num);
+}
+/* G2b: the next step's place names the open routines; one tap unfolds the group. */
+.routinesNextPlace {
+  composes: routinesToggle;
+  flex: none;
+  padding: var(--space-2) var(--space-1);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+.routinesChooser {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* ✕ at a hint line's end (the routines offer): 44 px target, the line's ink. */
+.hintClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--touch);
+  height: var(--touch);
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) calc(-1 * var(--space-2)) auto;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}

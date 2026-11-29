@@ -2,15 +2,25 @@ package io.github.sgnemo.taschenmesser.shareintent
 
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.OpenableColumns
+import android.util.Base64
 import android.webkit.WebView
 import app.tauri.annotation.Command
+import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
+import java.io.File
+import java.util.UUID
 
 /** Longest shared text we hand to the web view; anything beyond is cut off. */
 private const val MAX_CHARS = 20_000
+
+/** Bank files waiting for the web app at most (two shared at once give two lines). */
+private const val MAX_FILES = 5
 
 /**
  * Extra of the launcher shortcuts (res/xml/shortcuts.xml) and the quick-settings tile: which screen
@@ -20,18 +30,39 @@ internal const val EXTRA_OPEN = "io.github.sgnemo.taschenmesser.shareintent.OPEN
 internal const val OPEN_CAPTURE = "capture"
 private val OPEN_TARGETS = setOf(OPEN_CAPTURE, "search", "today")
 
+@InvokeArg
+class PathArgs {
+    lateinit var path: String
+}
+
 /**
  * Keeps the latest text or link another app shared (ACTION_SEND, text/plain) until the web app
  * fetches it with `takePending`. The launching intent is read in `load`, later shares (the
  * activity is singleTask) arrive in `onNewIntent`. A launcher shortcut or the quick-settings tile
- * leaves only a screen name (`open`) the same way. Nothing is logged.
+ * leaves only a screen name (`open`) the same way.
+ *
+ * Bank files (finance, package 4b) come by "Teilen" (ACTION_SEND with a stream) or "Öffnen mit"
+ * (ACTION_VIEW). Before anything is read: only a `content://` URI of another app's provider, a
+ * fitting extension (also for `application/octet-stream`) and at most 5 MB by the provider's size
+ * column ([IntakeRules]). Only then the file is copied – counting, stopped at 5 MB – into the
+ * private `filesDir/intake/` under a random name; the web app takes the path with
+ * `takePendingFile`, reads it with `readFile` and deletes it with `releaseFile` once the line is
+ * answered. A refused file is handed over without a path (the line says why). Copies left from an
+ * earlier run are deleted at start. Nothing is logged; no network.
  */
 @TauriPlugin
 class ShareIntentPlugin(private val activity: Activity) : Plugin(activity) {
     private var pending: JSObject? = null
     private var pendingOpen: String? = null
+    private val files = ArrayDeque<JSObject>()
+    private val lock = Any()
+    @Volatile private var copying = 0
+
+    private val intake: File get() = File(activity.filesDir, "intake")
 
     override fun load(webView: WebView) {
+        // A held share from an earlier run: the app was closed before the line was answered.
+        intake.listFiles()?.forEach { it.delete() }
         remember(activity.intent)
     }
 
@@ -48,6 +79,7 @@ class ShareIntentPlugin(private val activity: Activity) : Plugin(activity) {
             if (open in OPEN_TARGETS) pendingOpen = open
             return
         }
+        if (rememberFile(intent)) return
         if (intent.action != Intent.ACTION_SEND) return
         if (intent.type?.startsWith("text/") != true) return
         val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.take(MAX_CHARS) ?: ""
@@ -64,6 +96,133 @@ class ShareIntentPlugin(private val activity: Activity) : Plugin(activity) {
         }
     }
 
+    @Suppress("DEPRECATION")
+    private fun streamOf(intent: Intent): Uri? =
+        if (Build.VERSION.SDK_INT >= 33) {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
+        }
+
+    /** A shared or opened file; `true` when the intent was a file (handled or dropped). */
+    private fun rememberFile(intent: Intent): Boolean {
+        val uri = when (intent.action) {
+            Intent.ACTION_SEND -> streamOf(intent)
+            Intent.ACTION_VIEW -> intent.data?.takeIf { intent.type != null || it.scheme == "content" }
+            else -> null
+        } ?: return false
+        if (intent.action == Intent.ACTION_VIEW && uri.scheme != "content") return false
+        // A text/plain share (the old filter) is a bank file only by a fitting name; otherwise it stays
+        // a text share, as before 4b.
+        val textType = intent.type == "text/plain"
+        val foreign = IntakeRules.acceptUri(uri.scheme, uri.authority, activity.packageName)
+        if (textType && !foreign) return false
+        // Consume it, so recreating the activity does not take the same file twice.
+        intent.removeExtra(Intent.EXTRA_STREAM)
+        if (intent.action == Intent.ACTION_VIEW) intent.data = null
+        if (!foreign) return true
+        // A text/plain stream needs its name now (text share or bank file); every other one is described in the
+        // copy thread, so a slow provider (a cloud drive) never holds the app's main thread.
+        val early = if (textType) describe(uri) else null
+        if (early != null && !IntakeRules.fittingName(early.first)) return false
+        synchronized(lock) { copying++ }
+        Thread {
+            try {
+                offer(take(uri, early ?: describe(uri)))
+            } finally {
+                synchronized(lock) { copying-- }
+            }
+        }.start()
+        return true
+    }
+
+    /** Checks name and size first; copies only a fitting file. A refusal carries no path, nothing was read. */
+    private fun take(uri: Uri, described: Pair<String, Long?>): JSObject {
+        val (name, size) = described
+        if (!IntakeRules.fittingName(name)) {
+            // "kenne ich nicht": the size does not matter.
+            return JSObject().apply {
+                put("name", name)
+                put("size", 0)
+            }
+        }
+        if (!IntakeRules.sizeAllowed(size)) {
+            return JSObject().apply {
+                put("name", name)
+                put("size", IntakeRules.MAX_BYTES + 1)
+            }
+        }
+        return copy(uri, name, size ?: 0)
+    }
+
+    /** Name and size from the provider (OpenableColumns); nothing of the content is read. */
+    private fun describe(uri: Uri): Pair<String, Long?> {
+        var name: String? = null
+        var size: Long? = null
+        try {
+            activity.contentResolver.query(
+                uri,
+                arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+                null,
+                null,
+                null,
+            )?.use { c ->
+                if (c.moveToFirst()) {
+                    val n = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    val s = c.getColumnIndex(OpenableColumns.SIZE)
+                    if (n >= 0 && !c.isNull(n)) name = c.getString(n)
+                    if (s >= 0 && !c.isNull(s)) size = c.getLong(s)
+                }
+            }
+        } catch (_: Exception) {
+            // A provider that refuses the query: the name is unknown, the file is refused as "unknown".
+        }
+        return IntakeRules.cleanName(name ?: uri.lastPathSegment) to size
+    }
+
+    /**
+     * Copies into the private intake folder; a file over 5 MB leaves only its refusal, a failed copy (access revoked,
+     * I/O) a line without a path ("Das hat nicht geklappt.").
+     */
+    private fun copy(uri: Uri, name: String, size: Long): JSObject {
+        intake.mkdirs()
+        val target = File(intake, UUID.randomUUID().toString())
+        val ok = try {
+            activity.contentResolver.openInputStream(uri)?.use { input ->
+                target.outputStream().use { out -> IntakeRules.copyLimited(input, out) }
+            }
+        } catch (_: Exception) {
+            null
+        }
+        if (ok != true) {
+            target.delete()
+            return JSObject().apply {
+                put("name", name)
+                put("size", if (ok == false) IntakeRules.MAX_BYTES + 1 else size)
+            }
+        }
+        return JSObject().apply {
+            put("name", name)
+            put("size", target.length())
+            put("path", target.absolutePath)
+        }
+    }
+
+    private fun offer(file: JSObject) {
+        synchronized(lock) {
+            if (files.size >= MAX_FILES) {
+                files.removeFirst().optString("path").takeIf { it.isNotEmpty() }?.let { release(it) }
+            }
+            files.addLast(file)
+        }
+    }
+
+    private fun release(path: String): Boolean {
+        if (!IntakeRules.insideDir(path, intake)) return false
+        File(path).delete()
+        return true
+    }
+
     @Command
     fun takePending(invoke: Invoke) {
         val shared = pending ?: JSObject()
@@ -71,5 +230,42 @@ class ShareIntentPlugin(private val activity: Activity) : Plugin(activity) {
         pending = null
         pendingOpen = null
         invoke.resolve(shared)
+    }
+
+    /** The oldest waiting bank file (`file`), or `waiting` while a copy still runs. */
+    @Command
+    fun takePendingFile(invoke: Invoke) {
+        val out = JSObject()
+        synchronized(lock) {
+            val next = files.removeFirstOrNull()
+            if (next != null) out.put("file", next)
+            else if (copying > 0) out.put("waiting", true)
+        }
+        invoke.resolve(out)
+    }
+
+    /** The bytes of a held copy, base64; only a file directly in `filesDir/intake/`. */
+    @Command
+    fun readFile(invoke: Invoke) {
+        val args = invoke.parseArgs(PathArgs::class.java)
+        val file = File(args.path)
+        if (!IntakeRules.insideDir(args.path, intake) || !file.isFile || file.length() > IntakeRules.MAX_BYTES) {
+            invoke.reject("path")
+            return
+        }
+        val data = try {
+            Base64.encodeToString(file.readBytes(), Base64.NO_WRAP)
+        } catch (_: Exception) {
+            invoke.reject("io")
+            return
+        }
+        invoke.resolve(JSObject().apply { put("data", data) })
+    }
+
+    /** Deletes a held copy; refuses any path outside `filesDir/intake/`. */
+    @Command
+    fun releaseFile(invoke: Invoke) {
+        val args = invoke.parseArgs(PathArgs::class.java)
+        if (release(args.path)) invoke.resolve() else invoke.reject("path")
     }
 }

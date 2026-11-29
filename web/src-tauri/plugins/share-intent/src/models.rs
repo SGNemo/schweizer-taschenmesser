@@ -13,6 +13,38 @@ pub struct SharedContent {
     pub open: Option<String>,
 }
 
+/// A bank file another app shared (finance, package 4b). `path` is the app's private copy; it is
+/// missing when the Kotlin side refused the file before reading it (extension or size).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SharedFile {
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub size: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+}
+
+/// Answer of `take_pending_file`: the oldest waiting file, or `waiting` while a copy still runs.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PendingFile {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<SharedFile>,
+    #[serde(default)]
+    pub waiting: bool,
+}
+
+/// The bytes of a held copy, base64.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FileData {
+    pub data: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct PathArgs {
+    pub path: String,
+}
+
 impl SharedContent {
     pub fn is_empty(&self) -> bool {
         self.title.trim().is_empty() && self.text.trim().is_empty() && self.open.is_none()

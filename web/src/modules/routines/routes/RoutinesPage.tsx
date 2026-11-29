@@ -31,6 +31,7 @@ import {
   stepsOf,
   whoseTurn,
   type StoredRoutine,
+  turnDayOf,
 } from '../logic';
 import { routineRepo } from '../repo';
 import { isStartId } from '../starts';
@@ -68,9 +69,16 @@ export default function RoutinesPage() {
   );
   const none = !!routines && routines.length === 0;
   // „Im Plan · Mi“ (planner hub 2, 10b): one read for every routine (its turns are planned as `<id>:<due>`).
+  // Planner day room 2a (CONCEPT-LINKS L5): a turn stands in the plan by the routine's rule – no row needed for the
+  // day mark; it leads to the turn's row key.
   const marks = usePlanMarks(
     'routines',
-    sorted.map((r) => ({ id: r.id })),
+    sorted.map((r) => {
+      const on = turnDayOf(r, day);
+      return on
+        ? { id: r.id, fallbackDay: on, fallbackKey: `routines:${r.id}:${r.dueDate}` }
+        : { id: r.id };
+    }),
   );
 
   const row = (r: StoredRoutine) => {

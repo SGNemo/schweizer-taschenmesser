@@ -39,6 +39,7 @@ import { HOME_VIEWS, usePictures, useUiStore } from '@/stores/ui';
 import { skyToneOf, useSharedSky } from '@/core/scene/sharedSky';
 import type { PictureKind } from '@/ui/scene/gate';
 import { PictureKindContext } from '@/ui/scene/kindContext';
+import { useHoldPictures } from '@/ui/scene/hold';
 import { useSceneEnv } from '@/ui/scene/useSceneEnv';
 import { headMark } from './headMark';
 import { pictureKinds, withFoldedPicture } from './pictureKinds';
@@ -245,6 +246,8 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // Mounting only the first ones first gives them the main thread (mounted beside the rest they came a second later).
   const [firstStep, setFirstStep] = useState(0);
   const [built, setBuilt] = useState(false);
+  // pictures wait until the page stands (A11Y §4): the strip, the agenda and the cards get the main thread first
+  useHoldPictures(!built);
   // The edit mode shows every card at once; afterwards the page does not build up again.
   if (editing && !built) setBuilt(true);
   // A second step only pays when it holds more than one more row: with few cards ("Ruhig", one column) waiting for

@@ -78,6 +78,8 @@ taschenmesser-disk-scan = { path = "crates/disk-scan" }
 taschenmesser-system-info = { path = "crates/system-info" }
 # PC care of the disk module: history with undo values, registry seam (HKCU only), Windows tools (src/optimize.rs).
 taschenmesser-pc-tune = { path = "crates/pc-tune" }
+# The one watched folder for bank exports (finance, package 4b; src/bank_folder.rs): read-only.
+taschenmesser-bank-folder = { path = "crates/bank-folder" }
 # Built-in browser: URL policy and ad/tracker blocker decisions (src/browser.rs).
 taschenmesser-browser-filter = { path = "crates/browser-filter" }
 # HTTP(S) download manager for the Downloads module (src/downloads.rs).

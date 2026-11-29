@@ -7,6 +7,7 @@ import { kindFor, pictureGate, type PictureKind } from './gate';
 import { spotScene } from './pictures';
 import { SceneSvg as Svg } from './SceneSvg';
 import { spotOf, type SpotId, type SpotVars } from './spots';
+import { usePicturesHeld } from './hold';
 import { useArrival } from './useArrival';
 import { useBox } from './useBox';
 import { useNear } from './useNear';
@@ -43,7 +44,9 @@ export function CardPicture({ widgetKey, kind, className }: CardPictureProps) {
   // comes back as soon as there is something (the slot is out of view then, `near` alone would stop the hook); the
   // vars stay in memory and are never drawn while null
   const [quiet, setQuiet] = useState(false);
-  const { vars, probe } = usePictureVars(widgetKey, on && (near || quiet));
+  // while the overview builds up the slot keeps its place and loads nothing (`hold.ts`)
+  const held = usePicturesHeld();
+  const { vars, probe } = usePictureVars(widgetKey, on && !held && (near || quiet));
   if ((vars === null) !== quiet) setQuiet(vars === null);
   const box = useBox(ref, on);
   const sky = useSharedSky();

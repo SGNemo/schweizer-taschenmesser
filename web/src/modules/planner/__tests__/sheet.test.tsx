@@ -20,6 +20,7 @@ const DAY: BoardDay = {
   defaultMin: 240,
   blockers: [],
   rows: [row('a'), row('b')],
+  routines: [],
 };
 
 const draw = (onSwipe?: (dir: 1 | -1) => void, day: BoardDay = DAY) => {

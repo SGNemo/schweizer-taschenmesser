@@ -295,6 +295,30 @@
       "type": "string",
       "oneOf": [
         {
+          "description": "Enables the read_file command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-read-file",
+          "markdownDescription": "Enables the read_file command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the read_file command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-read-file",
+          "markdownDescription": "Denies the read_file command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the release_file command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-release-file",
+          "markdownDescription": "Enables the release_file command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the release_file command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-release-file",
+          "markdownDescription": "Denies the release_file command without any pre-configured scope."
+        },
+        {
           "description": "Enables the take_pending command without any pre-configured scope.",
           "type": "string",
           "const": "allow-take-pending",
@@ -307,10 +331,22 @@
           "markdownDescription": "Denies the take_pending command without any pre-configured scope."
         },
         {
-          "description": "Read (and clear) the text or link another app shared with this one.\n#### This default permission set includes:\n\n- `allow-take-pending`",
+          "description": "Enables the take_pending_file command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-take-pending-file",
+          "markdownDescription": "Enables the take_pending_file command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the take_pending_file command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-take-pending-file",
+          "markdownDescription": "Denies the take_pending_file command without any pre-configured scope."
+        },
+        {
+          "description": "Read (and clear) the text, link or bank file another app shared with this one; read and delete the app's own private copy of a shared bank file.\n#### This default permission set includes:\n\n- `allow-take-pending`\n- `allow-take-pending-file`\n- `allow-read-file`\n- `allow-release-file`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Read (and clear) the text or link another app shared with this one.\n#### This default permission set includes:\n\n- `allow-take-pending`"
+          "markdownDescription": "Read (and clear) the text, link or bank file another app shared with this one; read and delete the app's own private copy of a shared bank file.\n#### This default permission set includes:\n\n- `allow-take-pending`\n- `allow-take-pending-file`\n- `allow-read-file`\n- `allow-release-file`"
         }
       ]
     }
