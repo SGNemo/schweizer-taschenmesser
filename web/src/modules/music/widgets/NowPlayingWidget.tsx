@@ -1,5 +1,10 @@
 import { clock, useProgress } from '../nowPlayingTime';
-import { COVER_PX } from '../useCover';
+import { COVER_PX, coverFor, useCover } from '../useCover';
+import { auroraOf } from '../picture';
+import { useSharedSky } from '@/core/scene/sharedSky';
+import { usePictureShown } from '@/stores/ui';
+import { pictureGate, SkyTile, useSceneEnv } from '@/ui/scene';
+import { useCoverTone } from '@/ui/identity';
 import { Cover } from '../components/Cover';
 import { useNowPlaying } from '../useNowPlaying';
 import { useSleep, useSleepWatcher } from '../sleepTimer';
@@ -28,6 +33,14 @@ export default function NowPlayingWidget() {
     current?.playing ?? false,
     np?.readAt ?? 0,
   );
+  // living scenes, package 7: a sky tile in the picture place while connected – the cover's tone as an aurora while it
+  // plays, the plain sky when paused or idle; only under "Bilder: Verspielt" with "Bild zeigen" on (a step-2 picture)
+  const sky = useSharedSky();
+  const pictured = pictureGate(useSceneEnv().pictures, usePictureShown('music')).scene && !!np;
+  // the same picture the mini cover shows (one fetch, shared by `coverLoader`), asked for only while it plays
+  const toneUrl = pictured && current?.playing ? coverFor(current, COVER_PX.widget) : undefined;
+  const tone = useCoverTone(useCover(np?.ctx, toneUrl), toneUrl);
+  const aurora = auroraOf(current, tone);
   const progress =
     position !== undefined && current?.durationMs ? position / current.durationMs : undefined;
   return (
@@ -107,6 +120,9 @@ export default function NowPlayingWidget() {
             </div>
           ) : null}
         </div>
+      ) : null}
+      {pictured ? (
+        <SkyTile moduleId="music" sky={sky} aurora={aurora} className={styles.miniSky} />
       ) : null}
     </WidgetBody>
   );

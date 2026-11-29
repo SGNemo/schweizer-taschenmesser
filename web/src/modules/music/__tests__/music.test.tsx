@@ -184,6 +184,75 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe('music widget – the sky tile and its aurora (living scenes, package 7)', () => {
+  let box: ReturnType<typeof vi.spyOn> | undefined;
+  beforeEach(() => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private cb: () => void) {}
+        observe() {
+          this.cb();
+        }
+        disconnect() {}
+      },
+    );
+    useUiStore.getState().setPictures('playful');
+    useUiStore.getState().setPictureShown('music', true);
+    box = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      width: 336,
+      height: 112,
+      top: 0,
+      left: 0,
+      right: 336,
+      bottom: 112,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+  });
+  afterEach(() => {
+    box?.mockRestore();
+    useUiStore.getState().setPictures('playful');
+  });
+
+  it('not connected: no picture, the card as today', async () => {
+    renderWidget();
+    await screen.findByText('Spotify ist nicht verbunden.');
+    expect(screen.queryByTestId('sky-tile')).toBeNull();
+  });
+
+  it('connected: the plain sky tile under the player, without a tone no curtains; no text on it', async () => {
+    await connect();
+    renderWidget();
+    await waitFor(() => expect(screen.getByTestId('music-widget')).toHaveTextContent('Jetztlied'));
+    const tile = await screen.findByTestId('sky-tile');
+    expect(tile.querySelector('[data-part="aurora"]')).toBeNull();
+    expect(tile.textContent).toBe('');
+    expect(tile.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('"Aufgeräumt", "Dezent" and "Bild zeigen" off show no tile', async () => {
+    await connect();
+    for (const off of [
+      () => useUiStore.getState().setPictures('tidy'),
+      () => useUiStore.getState().setPictures('subtle'),
+      () => {
+        useUiStore.getState().setPictures('playful');
+        useUiStore.getState().setPictureShown('music', false);
+      },
+    ]) {
+      off();
+      const r = renderWidget();
+      await waitFor(() =>
+        expect(screen.getByTestId('music-widget')).toHaveTextContent('Jetztlied'),
+      );
+      expect(screen.queryByTestId('sky-tile')).toBeNull();
+      r.unmount();
+    }
+  });
+});
+
 describe('music widget (overview)', () => {
   it('not connected: one calm next step, nothing is asked', async () => {
     renderWidget();

@@ -107,7 +107,18 @@ function widgetsBlock(src: string): string | undefined {
 export const SPOT_IDS = ['way', 'lake', 'garden', 'camp', 'party', 'wire'];
 export const SIGN_IDS = ['weekBars', 'arrowBand', 'shelf', 'ring', 'ticks'];
 /** Step-2 widgets that keep their grey mark instead of a fallback sign (CONCEPT-KIT §4; package 7 adds its own). */
-export const NO_FALLBACK_SIGN = ['todos:next'];
+export const NO_FALLBACK_SIGN = [
+  'todos:next',
+  'lists:packing',
+  'people:next',
+  'calendar:today',
+  'music:player',
+];
+/**
+ * Step-2 sky scenes: the widget places a sky tile itself (music's aurora, handoff 07), so it has no spot and no vars
+ * hook – the tile reads the player in the widget.
+ */
+export const SKY_SCENES = ['music:player'];
 
 /** The top-level `{ … }` objects of an array's text. */
 function objectsOf(block: string): string[] {
@@ -151,7 +162,10 @@ export function checkPictures(id: string, block: string): string[] {
     if (sign !== undefined && !SIGN_IDS.includes(sign))
       fail(`sign "${sign}" is not one of ${SIGN_IDS.join(', ')}`);
     if (own && key !== 'weather:today') fail("`own` is the weather card's alone");
-    if (step === '2' && !own) {
+    if (step === '2' && !own && SKY_SCENES.includes(key)) {
+      if (spot || vars)
+        fail('a sky scene has no `spot` and no `vars` (the widget places its tile)');
+    } else if (step === '2' && !own) {
       if (!spot) fail('step 2 needs a `spot`');
       if (!vars) fail('step 2 needs `vars`');
       if (!sign && !NO_FALLBACK_SIGN.includes(key)) fail('step 2 needs a fallback `sign`');
@@ -191,11 +205,13 @@ export function checkModule({ id, manifest, fileExists }: ModuleSource): string[
   const block = widgetsBlock(manifest);
   if (block === undefined) fail('manifest has no `widgets` array');
   else {
-    const components = [...block.matchAll(/import\(\s*['"]\.\/([^'"]+)['"]\s*\)/g)].map(
-      (m) => m[1]!,
-    );
+    // a widget's own file (`component: () => import(…)`); a picture's `vars` hook is imported too but is no widget
+    const imports = [...block.matchAll(/import\(\s*['"]\.\/([^'"]+)['"]\s*\)/g)].map((m) => m[1]!);
+    const components = [
+      ...block.matchAll(/\bcomponent:\s*\(\)\s*=>\s*import\(\s*['"]\.\/([^'"]+)['"]\s*\)/g),
+    ].map((m) => m[1]!);
     if (components.length === 0) fail('no widget declared (every module needs at least one)');
-    for (const c of components) {
+    for (const c of imports) {
       if (!fileExists(`${c}.tsx`) && !fileExists(`${c}.ts`)) fail(`widget file "${c}" is missing`);
     }
     const count = (re: RegExp) => [...block.matchAll(re)].length;
