@@ -34,7 +34,6 @@ import { CurrencyContext } from '../currency';
 import { currenciesOf, filterByCurrency } from '../logic';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
-import { onFileInput } from '@/core/shell/fileDropGuard';
 import { addBankFile } from '../intake/line';
 import { ImportLines } from '../intake/ImportLine';
 import { useImportLines } from '../intake/lineStore';
@@ -93,7 +92,7 @@ export default function FinancePage() {
     };
     const drop = (e: DragEvent) => {
       // A file field on the page (an attachment) takes its own drop.
-      if (!hasFiles(e) || onFileInput(e)) {
+      if (!hasFiles(e) || (e.target as Element | null)?.closest?.('input[type=file]')) {
         depth = 0;
         setDragging(false);
         return;

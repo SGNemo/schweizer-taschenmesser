@@ -481,27 +481,6 @@ async function unfoldHome(hand: Hand, page: Page) {
   if (await appears(more)) await hand.tap(more, 'Übersicht: Mehr anzeigen');
 }
 
-/** Finanzen through the navigation: the sidebar's link on the desktop, „Geld“ in the bottom bar on the phone. */
-async function toFinance(hand: Hand, page: Page, isMobile: boolean) {
-  const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
-  if (!isMobile) {
-    if (!(await nav.locator('a[href="/finance"]:visible').count()))
-      await hand.tap(nav.getByRole('button', { name: 'Geld auf- oder zuklappen' }), 'Bereich Geld');
-    await hand.tap(nav.locator('a[href="/finance"]:visible').first(), 'Navigation Finanzen');
-  } else {
-    const before = page.url();
-    await hand.tap(nav.last().locator('a[href="/geld"]'), 'Leiste Geld');
-    await expect.poll(() => page.url()).not.toBe(before);
-    // The area opens the module used last there, else its page of tiles: wait for either.
-    const tile = page.locator('main a[href="/finance"]:visible').first();
-    const atFinance = () => new URL(page.url()).pathname.startsWith('/finance');
-    await expect.poll(async () => atFinance() || (await tile.isVisible())).toBe(true);
-    if (!atFinance()) await hand.tap(tile, 'Kachel Finanzen');
-  }
-  await expect(page).toHaveURL(/\/finance(\?|$)/);
-  await expect(page.locator('main h1')).toBeVisible();
-}
-
 const cents = (text: string) =>
   Math.round(Number(text.replace(/\./g, '').replace(',', '.').replace('−', '-')) * 100);
 
