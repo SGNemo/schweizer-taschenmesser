@@ -32,8 +32,7 @@ Not stored in this file: `npm run chats:sync` prints the list from GitHub (`chat
 9. Planer-Zentrale ([planner-hub](design/planner-hub/README.md) „Waits on the maintainer“): D2/D3, Reiz-Budget R1. (so lassen)
 10. Austausch Handy ↔ PC ([CONCEPT §11](design/device-exchange/CONCEPT.md)): Handy holt erst beim Öffnen? (ja, v1) · nur Heimnetz? (ja) · Name „Austausch“? (ja) · Regelzeile (Paket R) mergen.
 11. „Werte ausblenden“ (DESIGN-CHECK K2): nur Kopfzahl + Zeile darunter (so gebaut, #752) oder alle Beträge der Geld-Seiten und Karten? (alle Geld-Karten, Wunsch aus Budgets; eigener kleiner PR)
-12. PC optimieren – Rechte und Umfang: Weg a/b/c, Gruppen, Profile? ([PROPOSAL](design/pc-optimize/PROPOSAL.md); a, 1–3, nur „Spielen“)
-13. Bilder Runde 2: PR-Fragen (A/ja/ja)
+12. Bilder Runde 2 ([CONCEPT §7](design/pictures-round-2/CONCEPT.md), Bilder in #1189): Karte A oder B? eine ToDo-Karte? Bogen? (A, ja, ja)
 
 **Handgriffe:**
 
