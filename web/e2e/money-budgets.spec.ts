@@ -216,10 +216,8 @@ test.describe('Budgets: charts', () => {
     await editor.getByLabel('Limit pro Monat').fill('400');
     await save(page);
     await expect(page.getByTestId('budgets-example')).toHaveCount(0);
-    // 300 € free on the 29th of 30 days: two days left, 150 € a day.
-    const perDay = page.getByTestId('budget-per-day');
-    await expect(perDay).toContainText(/150,00\s€/);
-    await expect(perDay).toContainText('noch 2 Tage bis 30. Sep.');
+    // "Noch je Tag" left the head: free money per day is the card "Geld" (one formula).
+    await expect(page.getByTestId('budget-per-day')).toHaveCount(0);
     // Run rate 100 € / 29 days × 30 days.
     const forecast = page.getByTestId('budget-forecast');
     await expect(forecast).toContainText(/103,45\s€/);
@@ -234,7 +232,6 @@ test.describe('Budgets: charts', () => {
     // A past month has no daily rate and no forecast; the bars stay.
     await page.getByRole('button', { name: 'Vorheriger Monat' }).click();
     await expect(page.getByTestId('budget-bars')).toBeVisible();
-    await expect(page.getByTestId('budget-per-day')).toHaveCount(0);
     await expect(page.getByTestId('budget-forecast')).toHaveCount(0);
   });
 

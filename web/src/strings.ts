@@ -2974,7 +2974,6 @@ export const de = {
       ]
         .filter(Boolean)
         .join(' · '),
-    kpiAvailable: (amount: string) => `${amount} verfügbar`,
     kpiMonthNet: (amount: string) => `${amount} in diesem Monat`,
     kpiSeries: 'Kontostand am Monatsende, letzte 6 Monate',
     valueHidden: 'Ausgeblendet',
@@ -3569,7 +3568,6 @@ export const de = {
         month: 'Bis Monatsende',
         d30: '30 Tage',
         d90: '90 Tage',
-        end: (amount: string, date: string) => `Am ${date} voraussichtlich ${amount}`,
         lowest: (amount: string, date: string) => `Tiefster Stand: ${amount} am ${date}`,
         nothing: 'Im Zeitraum ist nichts Geplantes eingetragen.',
         note: 'Nur was eingetragen ist: wiederkehrende Buchungen, Abos und offene Rechnungen.',
@@ -3585,14 +3583,7 @@ export const de = {
         done: 'Export gespeichert.',
         file: 'buchungen',
       },
-      widget: { addExpense: 'Ausgabe +' },
       month: {
-        title: 'Diesen Monat',
-        free: 'Frei bis Monatsende',
-        coming: (amount: string) => `Noch fällig ${amount}`,
-        nothingComing: 'Nichts mehr fällig',
-        spent: (amount: string) => `Ausgegeben ${amount}`,
-        spentNone: 'Noch nichts ausgegeben',
         open: 'Was noch kommt',
       },
       settings: {
@@ -3612,11 +3603,7 @@ export const de = {
       route: 'Finanzen',
       widget: 'Kontostand',
       quickAdd: 'Buchung',
-      settings: {
-        includeOpenInvoices: 'Offene Rechnungen vom verfügbaren Betrag abziehen',
-        includeSubscriptions: 'Abo-Abbuchungen bis Monatsende abziehen',
-        includeSubscriptionsHelp: 'Abos werden nicht automatisch gebucht',
-      },
+      settings: {},
     },
     title: 'Finanzen',
     balance: 'Kontostand',
@@ -3626,7 +3613,6 @@ export const de = {
       named: (available: boolean, n: number) =>
         `${available ? 'Verfügbar' : 'Kontostand'} · ${n === 1 ? '1 Konto' : `${n} Konten`}`,
     },
-    available: 'Verfügbar',
     tabs: {
       /** The month view ("Übersicht" is the home in the bottom bar; "Verlauf" holds several months). */
       overview: 'Monat',
@@ -3648,14 +3634,6 @@ export const de = {
     incomeOne: 'Einnahme',
     expenseOne: 'Ausgabe',
     kind: 'Art',
-    breakdown: (balance: string, invoices: string, subs: string) =>
-      [
-        `Kontostand ${balance}`,
-        invoices && `offene Rechnungen −${invoices}`,
-        subs && `Abos bis Monatsende −${subs}`,
-      ]
-        .filter(Boolean)
-        .join(' · '),
     trend: 'Einnahmen und Ausgaben der letzten 6 Monate',
     balanceCurve: 'Verlauf im Monat',
     netWorthTitle: 'Vermögen am Monatsende',
@@ -3692,7 +3670,6 @@ export const de = {
       /** First words of the widget's context line: they name its figure. */
       widget: 'Vermögen',
       /** The amount is a part of the figure, not the figure. */
-      widgetAvailable: (amount: string) => `Vermögen, davon ${amount} verfügbar`,
     },
     ringTitle: 'Wohin das Geld ging',
     showTable: 'Als Tabelle anzeigen',
@@ -3775,6 +3752,123 @@ export const de = {
     expenseCategories: 'Ausgabenkategorien',
     incomeCategories: 'Einnahmenkategorien',
     deleteCategoryHint: 'Buchungen bleiben erhalten und zeigen „Ohne Kategorie“.',
+    /* Finance & saving package 1 (docs/design/finance-saving/COPY.md §1–§3, §9, §10). `income` is the main income's
+       name from `incomeName.ts` (only article-free sentences carry it). */
+    free: {
+      label: 'Noch frei',
+      today: 'Heute',
+      week: 'Woche',
+      until: (date: string) => `bis ${date}`,
+      lineIncome: (income: string, date: string, amount: string, n: number) =>
+        `${income} kommt am ${date} · ${amount} für ${n === 1 ? '1 Tag' : `${n} Tage`}`,
+      lineNoIncome: (amount: string, n: number) =>
+        `${amount} für ${n === 1 ? '1 Tag' : `${n} Tage`}`,
+      lineLastDay: (income: string, amount: string) =>
+        `${income} kommt morgen · ${amount} für heute`,
+      lineLastDayNoIncome: (amount: string) => `Letzter Tag des Monats · ${amount} für heute`,
+      lineUsedUp: (amount: string) => `Heute ist nichts mehr frei · diese Woche noch ${amount}`,
+      lineUsedUpWeekEnd: (day: string) => `Heute ist nichts mehr frei · ab ${day} geht es weiter`,
+      lineZero: (date: string) => `Bis zum ${date} ist alles verplant.`,
+      lineBelow: (date: string, amount: string) =>
+        `Bis zum ${date} ist ${amount} mehr verplant, als da ist.`,
+      waitingLabel: 'Noch da',
+      lineWaiting: 'Bis es gebucht ist, zählt nur, was da ist.',
+      payToday: (income: string) => `${income} von heute ist noch nicht gebucht.`,
+      payLate: (income: string, date: string) => `${income} vom ${date} ist noch nicht gebucht.`,
+      arrived: 'Ist da',
+      notYet: 'Kommt noch',
+      bookedToast: (income: string, amount: string) => `${income} gebucht · ${amount}`,
+      bookedToastHidden: (income: string) => `${income} gebucht`,
+      srFigure: (period: string, amount: string) => `Noch frei ${period}: ${amount}`,
+      srPeriodToday: 'heute',
+      srPeriodWeek: 'diese Woche',
+      srPeriodUntil: (date: string) => `bis zum ${date}`,
+      srWaiting: (amount: string, income: string) =>
+        `Noch da: ${amount}. ${income} ist noch nicht gebucht.`,
+      srHidden: 'Ausgeblendet. Zum Einblenden tippen',
+      maskHint: 'Zum Einblenden tippen',
+      periodGroup: 'Zeitraum für Noch frei',
+      srSwitched: (period: string, amount: string) => `${period}: ${amount} frei`,
+      defaultIncome: 'Gehalt',
+      sheet: {
+        stale: (account: string, date: string) => `Stand: ${account} · letzte Buchung am ${date}`,
+      },
+    },
+    card: {
+      title: 'Geld',
+      titleLink: 'Zu den Finanzen',
+      showValues: 'Werte einblenden',
+      periodGroup: 'Noch frei',
+      howLink: 'So entsteht die Zahl',
+      left: (amount: string) => `noch ${amount}`,
+      over: (amount: string) => `${amount} über dem Budget`,
+      goal: (saved: string, target: string) => `${saved} von ${target}`,
+      srBudget: (name: string, amount: string, limit: string) =>
+        `${name}: noch ${amount} von ${limit}`,
+      srBudgetOver: (name: string, amount: string) => `${name}: ${amount} über dem Budget`,
+      srGoal: (name: string, saved: string, target: string) =>
+        `${name}: ${saved} von ${target} gespart`,
+      srHiddenRow: (name: string) => `${name}: ausgeblendet`,
+      empty: 'Noch kein Konto. Ein Kontostand reicht für die erste Zahl.',
+      emptyAction: 'Konto anlegen',
+    },
+    sr: {
+      hiddenAmount: 'Betrag ausgeblendet',
+    },
+    sheet: {
+      title: 'So entsteht die Zahl',
+      toSpend: 'Zum Ausgeben',
+      notCounted: (account: string) => `${account} zählt nicht mit`,
+      chooseAccounts: 'Konten wählen',
+      goingOut: (date: string) => `Geht sicher noch ab bis ${date}`,
+      subscriptions: (list: string) => `Abos: ${list}`,
+      invoices: (list: string) => `Rechnungen: ${list}`,
+      repeating: (list: string) => `Wiederkehrend: ${list}`,
+      deadlinePassed: (date: string) => `Frist war am ${date}`,
+      setAside: 'Zurückgelegt',
+      goalOn: (goal: string, account: string) => `${goal} (liegt auf: ${account})`,
+      total: (date: string) => `Noch frei bis ${date}`,
+      perDay: (n: number) => `geteilt durch ${n === 1 ? '1 Tag' : `${n} Tage`} → heute`,
+      perWeek: (weekEnd: string, n: number) =>
+        `bis ${weekEnd} (${n === 1 ? '1 Tag' : `${n} Tage`}) → diese Woche`,
+      waitingTotal: 'Noch da',
+      footIncome: (income: string, date: string) =>
+        `${income} am ${date} zählt erst, wenn es da ist.`,
+      footNoIncome: 'Kein regelmäßiger Geldeingang eingetragen: gerechnet wird bis Monatsende.',
+      adjustBalance: 'Kontostand anpassen',
+      srOpen: 'aufgeklappt',
+      srClosed: 'zugeklappt',
+      srMinus: 'abzüglich',
+      srArrowToday: 'heute',
+      srArrowWeek: 'diese Woche',
+    },
+    capture: {
+      placeholder: 'Betrag',
+      placeholderText: 'Betrag, z. B. 12,90 Bäcker',
+      submit: 'Erfassen',
+      unreadable: 'Das habe ich nicht als Betrag gelesen. Ein Betrag wie 12,90 reicht.',
+      done: (amount: string, category: string) => `${amount} erfasst · ${category}`,
+      doneBare: (amount: string) => `${amount} erfasst`,
+      doneHidden: (category?: string) => (category ? `Erfasst · ${category}` : 'Erfasst'),
+      chips: 'Kategorie wählen',
+      change: 'Ändern',
+      srDone: (amount: string, category: string, free: string) =>
+        `${amount} erfasst als ${category}. Noch frei heute: ${free}`,
+      srDoneBare: (amount: string, free: string) => `${amount} erfasst. Noch frei heute: ${free}`,
+      srCategory: (category: string) => `Kategorie ${category}`,
+      srUndone: (free: string) => `Rückgängig gemacht. Noch frei heute: ${free}`,
+    },
+    page: {
+      counts: 'Zählt zum Ausgeben',
+      countsHint: 'Der Stand dieses Kontos fließt in „Noch frei“ ein. Sparkonten sind anfangs aus.',
+    },
+    settings: {
+      check: '„Geht das?“ auf der Karte',
+      checkHint: 'Ein Knopf neben „Erfassen“, um vor einem Kauf kurz nachzurechnen.',
+    },
+    check: {
+      title: 'Geht das?',
+    },
   },
   sync: {
     defaultDeviceName: 'Gerät',
@@ -4136,7 +4230,6 @@ export const de = {
     searchHeading: (text: string) => `Treffer für „${text}“`,
     computed: {
       openInvoices: 'Offene Rechnungen',
-      subsUntilMonthEnd: 'Abos bis Monatsende',
       activeSubs: 'Aktive Abos',
       perMonth: 'Pro Monat',
       perYear: 'Pro Jahr',
@@ -5765,6 +5858,8 @@ export const de = {
   },
 
   budgets: {
+    /** A budget row near its limit (the card "Geld"); never shown while values are hidden. */
+    almostUsed: 'fast aufgebraucht',
     ext: {
       period: {
         label: 'Zeitraum',
@@ -5814,7 +5909,6 @@ export const de = {
             ? 'Das ist 1 Monat nach dem Zieldatum.'
             : `Das sind ${months} Monate nach dem Zieldatum.`,
       },
-      widget: { addExpense: 'Ausgabe +' },
       settings: {
         warnAtPercent: 'Warnen ab (Prozent des Limits)',
         warnAtPercentHelp:
@@ -5829,13 +5923,6 @@ export const de = {
         bars: 'Ausgegeben und Limit je Kategorie',
         barsContext: 'Je Limit sein eigener Zeitraum; der Strich ist das Limit.',
         target: 'Limit',
-        perDay: {
-          label: 'Noch je Tag',
-          context: (free: string, days: number, end: string) =>
-            `${free} frei in den Monatslimits · ${days === 1 ? 'nur noch heute' : `noch ${days} Tage`} bis ${end}`,
-          none: 'Die Monatslimits sind aufgebraucht.',
-          noneContext: (end: string) => `Neuer Monat ab ${end}.`,
-        },
         forecast: {
           label: 'Prognose Monatsende',
           context: (limit: string) => `von ${limit} Monatslimit, im bisherigen Tempo`,

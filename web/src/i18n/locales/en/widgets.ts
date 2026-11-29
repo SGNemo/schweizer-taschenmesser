@@ -30,7 +30,6 @@ export const widgets: Strings['widgets'] = {
     [expired ? `${expired} expired` : '', soon ? `${soon} soon` : '', low ? `${low} low` : '']
       .filter(Boolean)
       .join(' · '),
-  kpiAvailable: (amount: string) => `${amount} available`,
   kpiMonthNet: (amount: string) => `${amount} this month`,
   kpiSeries: 'Balance at month end, last 6 months',
   valueHidden: 'Hidden',

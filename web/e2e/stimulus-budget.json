@@ -211,7 +211,7 @@
     },
     "d1920--home-all": {
       "height": 4601,
-      "buttons": 43,
+      "buttons": 50,
       "links": 99,
       "icons": 174,
       "firstScreenActions": 52,
@@ -799,7 +799,7 @@
     },
     "p412--home-all": {
       "height": 9407,
-      "buttons": 33,
+      "buttons": 40,
       "links": 86,
       "icons": 143,
       "firstScreenActions": 24,

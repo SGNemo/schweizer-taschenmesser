@@ -40,8 +40,6 @@ export const tFieldHelp = defineBundle(
     'example.showDone': 'Zeigt erledigte Einträge weiter in der Liste.',
     'finance.forecastHorizon':
       'Wie weit der Ausblick vorausrechnet: bis Monatsende, 30 oder 90 Tage.',
-    'finance.includeOpenInvoices':
-      'Zieht offene Rechnungen vom verfügbaren Betrag ab, damit du siehst, was wirklich frei ist.',
     'mail.notifyEvery': 'So oft sieht die App nach neuen Mails, solange sie läuft.',
     'notes.width': 'Wie breit der Schreibbereich ist; schmal liest sich bequemer.',
     'notes.wordCount': 'Zeigt unter der Notiz, wie viele Wörter sie hat.',
@@ -84,8 +82,6 @@ export const tFieldHelp = defineBundle(
       'example.showDone': 'Keeps finished entries in the list.',
       'finance.forecastHorizon':
         'How far the outlook looks ahead: to the end of the month, 30 or 90 days.',
-      'finance.includeOpenInvoices':
-        'Subtracts open invoices from the available amount so you see what is really free.',
       'mail.notifyEvery': 'How often the app looks for new mail while it is running.',
       'notes.width': 'How wide the writing area is; narrow is easier to read.',
       'notes.wordCount': 'Shows how many words the note has below it.',
@@ -135,8 +131,6 @@ export const tFieldHelp = defineBundle(
       'downloads.seedMinutes': 'Deja de compartir pasado este tiempo; 0 significa nunca.',
       'example.showDone': 'Mantiene las entradas terminadas en la lista.',
       'finance.forecastHorizon': 'Hasta dónde llega la previsión: hasta fin de mes, 30 o 90 días.',
-      'finance.includeOpenInvoices':
-        'Resta las facturas abiertas del importe disponible para que veas lo que está realmente libre.',
       'mail.notifyEvery': 'Cada cuánto busca la app correo nuevo mientras está en marcha.',
       'notes.width': 'El ancho del área de escritura; estrecha se lee con más comodidad.',
       'notes.wordCount': 'Muestra debajo de la nota cuántas palabras tiene.',
@@ -192,8 +186,6 @@ export const tFieldHelp = defineBundle(
       'example.showDone': 'Garde les entrées terminées dans la liste.',
       'finance.forecastHorizon':
         'Jusqu’où va la prévision : jusqu’à la fin du mois, 30 ou 90 jours.',
-      'finance.includeOpenInvoices':
-        'Déduit les factures ouvertes du montant disponible pour que vous voyiez ce qui est vraiment libre.',
       'mail.notifyEvery':
         'La fréquence à laquelle l’application cherche de nouveaux e-mails tant qu’elle tourne.',
       'notes.width':
@@ -247,8 +239,6 @@ export const tFieldHelp = defineBundle(
       'downloads.seedMinutes': 'Para de compartilhar depois deste tempo; 0 significa nunca.',
       'example.showDone': 'Mantém as entradas concluídas na lista.',
       'finance.forecastHorizon': 'Até onde vai a previsão: até o fim do mês, 30 ou 90 dias.',
-      'finance.includeOpenInvoices':
-        'Desconta as faturas em aberto do valor disponível para você ver o que está realmente livre.',
       'mail.notifyEvery': 'Com que frequência o app procura e-mails novos enquanto está aberto.',
       'notes.width': 'A largura da área de escrita; estreita é mais confortável de ler.',
       'notes.wordCount': 'Mostra abaixo da nota quantas palavras ela tem.',

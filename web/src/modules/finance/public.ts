@@ -7,7 +7,47 @@ import { compareText } from '@/core/i18n/format';
 import { monthOf } from '@/core/time/dates';
 import { currencyOf, DEFAULT_CURRENCY } from '@/core/money';
 import { accountRepo, categoryRepo, transactionRepo } from './repo';
-import { categoryParts, isTransfer, nextRepeatDate, seriesAnchor, seriesAnchors } from './logic';
+import { today as todayStr } from '@/core/time/dates';
+import { getMeta } from '@/core/db/metaKv';
+import type { FreeResult } from './free';
+import { accountCounts } from './free';
+import { loadFree } from './freeData';
+import { lastArrivedIncomeOf, PERIOD_REST_KEY, type StoredPeriodRest } from './income';
+import {
+  categoryParts,
+  currenciesOf,
+  isTransfer,
+  nextRepeatDate,
+  occurrenceDue,
+  seriesAnchor,
+  seriesAnchors,
+  sortAccounts,
+} from './logic';
+
+export type { FreeResult };
+
+/** "Noch frei" in the main currency – the `free.ts` result (for Budgets). */
+export async function freeToSpend(today?: string): Promise<FreeResult> {
+  return (await loadFree(today ?? todayStr())).free;
+}
+
+/** All accounts of the main currency with whether they count towards spending. */
+export async function listAccounts(): Promise<{ id: string; name: string; counts: boolean }[]> {
+  const accounts = sortAccounts(await accountRepo.active().toArray());
+  const main = currenciesOf(accounts)[0];
+  return accounts
+    .filter((a) => currencyOf(a) === main)
+    .map((a) => ({ id: a.id, name: a.name, counts: accountCounts(a) }));
+}
+
+/** The main income's last settled occurrence, or null. */
+export const lastArrivedIncome = (): Promise<{ id: string; date: string } | null> =>
+  lastArrivedIncomeOf();
+
+/** max(0, Noch frei) just before the main income was last settled on this device (device-local); 0 when none. */
+export async function periodRest(): Promise<number> {
+  return (await getMeta<StoredPeriodRest>(PERIOD_REST_KEY))?.minor ?? 0;
+}
 
 export interface ExpenseCategory {
   id: string;
@@ -81,7 +121,7 @@ export async function plannedExpensesByCategory(
   for (const head of txs) {
     if (!head.repeat || head.kind !== 'expense' || !accountIds.has(head.accountId)) continue;
     const anchor = seriesAnchor(head, anchors);
-    let date = head.date;
+    let date = occurrenceDue(head);
     for (let i = 0; i < 60; i++) {
       date = nextRepeatDate(date, head.repeat, anchor);
       if (date > to) break;

@@ -12,4 +12,6 @@ export const migrations: ModuleManifest['migrations'] = {
   // 4: optional `kind` on accounts, `parentId`/`icon` on categories, `transferId`/`splits` and the
   // `weekly` repeat on bookings; all absent means "as before", so nothing is rewritten.
   4: () => Promise.resolve(),
+  // 5: optional `counts` on accounts (absent = by kind) and `bankRef` on bookings; nothing is rewritten.
+  5: () => Promise.resolve(),
 };

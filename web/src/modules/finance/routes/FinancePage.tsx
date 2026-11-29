@@ -25,7 +25,7 @@ import { NetWorthTab } from '../components/NetWorthTab';
 import { netWorthSeries } from '../netWorth';
 import { AccountsTab, CategoriesTab, TransactionsTab } from '../components/Tabs';
 import { DEFAULT_CATEGORY_IDS, ensureDefaults, transactionRepo } from '../repo';
-import { totalBalance, useAvailability, useFinanceData } from '../summary';
+import { totalBalance, useFree, useFinanceData } from '../summary';
 import { formatMoney } from '@/core/money';
 import { TransactionDetail } from '../components/TransactionDetail';
 import type { Stored } from '@/core/db/types';
@@ -93,11 +93,11 @@ export default function FinancePage() {
   const rawMonth = params.get('month');
   const month = rawMonth && MONTH_RE.test(rawMonth) ? rawMonth : monthOf(today());
 
-  // The head's one figure: what is available (or the balance while nothing is deducted). The page below never
-  // repeats it; the line under the month says what it is made of.
+  // The head's one figure: "Noch frei" today (free.ts, main currency; the switch comes with package 6). Another
+  // currency shows its balance: free money exists in the main currency only.
   const balance = totalBalance(view);
-  const availability = useAvailability(balance, currency);
-  const deducting = availability?.deducting;
+  const freeData = useFree();
+  const free = freeData && freeData.input.currency === currency ? freeData.free : undefined;
   const accountCount = view?.accounts.length ?? 0;
 
   const period = params.get('period') === 'year' ? 'year' : 'month';
@@ -216,14 +216,28 @@ export default function FinancePage() {
             />
           </HeroSlot>
         ) : null
-      ) : availability && accountCount > 0 ? (
+      ) : free && free.state !== 'noAccount' ? (
+        <HeroSlot area="figure">
+          {/* Never red: a minus is not a judgement (CONCEPT §1.3); Heute is never below 0,00 €. */}
+          <HeroFigure
+            value={formatMoney(
+              free.state === 'waiting' ? (free.stillThereMinor ?? 0) : free.todayMinor,
+              currency,
+            )}
+            detail={
+              free.state === 'waiting'
+                ? t.finance.free.waitingLabel
+                : `${t.finance.free.label} · ${t.finance.free.today}`
+            }
+            sensitive
+            testId="hero"
+          />
+        </HeroSlot>
+      ) : balance !== undefined && accountCount > 0 && freeData ? (
         <HeroSlot area="figure">
           <HeroFigure
-            value={formatMoney(deducting ? availability.available : availability.balance, currency)}
-            detail={t.finance.headline.named(!!deducting, accountCount)}
-            tone={
-              (deducting ? availability.available : availability.balance) < 0 ? 'danger' : undefined
-            }
+            value={formatMoney(balance, currency)}
+            detail={t.finance.headline.named(false, accountCount)}
             sensitive
             testId="hero"
           />

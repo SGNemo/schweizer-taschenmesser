@@ -58,22 +58,42 @@ export function TextField({
   labelHidden,
   className,
   ref,
+  suffix,
   ...rest
-}: BaseProps & InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> }) {
+}: BaseProps &
+  InputHTMLAttributes<HTMLInputElement> & {
+    ref?: Ref<HTMLInputElement>;
+    /** A unit drawn at the field's end ("€"); decoration only, the label names the field. */
+    suffix?: string;
+  }) {
   const id = useId();
+  const input = (
+    <input
+      id={id}
+      ref={ref}
+      className={[styles.control, suffix ? styles.withSuffix : '', className]
+        .filter(Boolean)
+        .join(' ')}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={describedBy(id, hint, error)}
+      {...rest}
+      placeholder={
+        rest.placeholder ?? (rest.type === 'search' ? t.ui.searchPlaceholder : undefined)
+      }
+    />
+  );
   return (
     <Field id={id} label={label} labelHidden={labelHidden} hint={hint} error={error}>
-      <input
-        id={id}
-        ref={ref}
-        className={[styles.control, className].filter(Boolean).join(' ')}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(id, hint, error)}
-        {...rest}
-        placeholder={
-          rest.placeholder ?? (rest.type === 'search' ? t.ui.searchPlaceholder : undefined)
-        }
-      />
+      {suffix ? (
+        <span className={styles.suffixWrap}>
+          {input}
+          <span className={styles.suffix} aria-hidden="true">
+            {suffix}
+          </span>
+        </span>
+      ) : (
+        input
+      )}
     </Field>
   );
 }

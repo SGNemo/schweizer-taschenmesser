@@ -38,17 +38,6 @@ test('booking rows: amount and "⋯" stay side by side', async ({ page }) => {
   for (const r of rows) expect(r.apart, `row with ${r.text}`).toBeLessThan(20);
 });
 
-test('breakdown line: every part on one line', async ({ page }) => {
-  await startSeeded(page, { phone: true });
-  await openPage(page, '/finance');
-  const parts = page.getByTestId('hero-breakdown').locator('span[class*="nowrap"]');
-  await expect(parts.first()).toBeVisible();
-  for (const part of await parts.all()) {
-    const lines = await part.evaluate((el) => el.getClientRects().length);
-    expect(lines, (await part.textContent()) ?? '').toBe(1);
-  }
-});
-
 test('accounts: each account with history shows its six-month shape, named for screen readers', async ({
   page,
 }) => {

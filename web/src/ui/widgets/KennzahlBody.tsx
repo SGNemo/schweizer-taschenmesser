@@ -53,7 +53,10 @@ export function KennzahlBody({
   trend,
   series,
   seriesLabel,
+  figure,
 }: {
+  /** `secondary`: the smaller figure of a card that stands second to another (Kontostand beside "Geld"). */
+  figure?: 'secondary';
   /** Formatted figure. */
   value: string;
   unit?: string;
@@ -69,7 +72,7 @@ export function KennzahlBody({
   return (
     <div className={styles.kpi} data-body="kennzahl">
       {label ? <p className={styles.kpiLabel}>{label}</p> : null}
-      <p className={styles.kpiValue}>
+      <p className={styles.kpiValue} data-figure={figure}>
         {value}
         {unit ? <span className={styles.kpiUnit}> {unit}</span> : null}
       </p>

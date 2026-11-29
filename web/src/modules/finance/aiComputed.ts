@@ -1,35 +1,23 @@
-import { loadModuleStates } from '@/core/modules/activation';
 import { currencyOf, formatMoney, sumMinor } from '@/core/money';
-import { getSettings } from '@/core/settings/settings';
 import type { AiComputedResult } from '@/core/modules/types';
-import { endOfMonthStr } from '@/core/time/dates';
+import { formatDay } from '@/core/time/dates';
 import { t } from '@/strings';
-// Sanctioned cross-module read access (see CLAUDE.md), same as summary.ts.
-import { sumOpenInvoices } from '@/modules/invoices/public';
-import { listSubscriptionCharges } from '@/modules/subscriptions/public';
-import { availability, balances, currenciesOf, sortAccounts } from './logic';
-import { accountRepo, transactionRepo } from './repo';
-import { settings } from './settings';
+import { computeFree } from './free';
+import { loadFreeInput } from './freeData';
+import { balances, currenciesOf } from './logic';
 
-/** Answers "Kontostand" style questions locally, honouring the same switches as the dashboard. */
+/** Answers "Kontostand" style questions locally: the balances and "Noch frei", the same result as the card. */
 export default async function compute(
   name: string,
   ctx: { today: string },
 ): Promise<AiComputedResult | undefined> {
   if (name !== 'balance') return undefined;
-  const [accountRows, txs, states, prefs] = await Promise.all([
-    accountRepo.active().toArray(),
-    transactionRepo.active().toArray(),
-    loadModuleStates(),
-    getSettings('module.finance', settings.schema, settings.defaults),
-  ]);
-  const accounts = sortAccounts(accountRows);
+  const input = await loadFreeInput(ctx.today);
+  const accounts = [...input.accounts];
+  const txs = [...input.txs];
   const perAccount = balances(accounts, txs, ctx.today);
   const currencies = currenciesOf(accounts);
   const many = currencies.length > 1;
-
-  const useInvoices = Boolean(states.invoices && prefs.includeOpenInvoices);
-  const useSubs = Boolean(states.subscriptions && prefs.includeSubscriptions);
 
   const lines: AiComputedResult['lines'] = [
     ...(accounts.length > 1
@@ -42,32 +30,28 @@ export default async function compute(
   for (const currency of currencies) {
     const group = accounts.filter((a) => currencyOf(a) === currency);
     const total = sumMinor(group.map((a) => perAccount.get(a.id) ?? 0));
-    const invoices = useInvoices ? await sumOpenInvoices(currency) : 0;
-    const subsHere = useSubs
-      ? sumMinor(
-          (await listSubscriptionCharges(ctx.today, endOfMonthStr(ctx.today), currency)).map(
-            (c) => c.amountMinor,
-          ),
-        )
-      : 0;
     const suffix = many ? ` (${currency})` : '';
     lines.push({ label: `${t.finance.balance}${suffix}`, value: formatMoney(total, currency) });
-    if (invoices > 0 || subsHere > 0) {
-      if (invoices > 0)
-        lines.push({
-          label: `${t.ai.computed.openInvoices}${suffix}`,
-          value: formatMoney(invoices, currency),
-        });
-      if (subsHere > 0)
-        lines.push({
-          label: `${t.ai.computed.subsUntilMonthEnd}${suffix}`,
-          value: formatMoney(subsHere, currency),
-        });
-      lines.push({
-        label: `${t.finance.available}${suffix}`,
-        value: formatMoney(availability(total, invoices, subsHere).available, currency),
-      });
-    }
+  }
+  // "Noch frei" exists in the main currency only (free.ts).
+  const free = computeFree(input);
+  if (free.state === 'waiting')
+    lines.push({
+      label: t.finance.free.waitingLabel,
+      value: formatMoney(free.stillThereMinor ?? 0, input.currency),
+    });
+  else if (free.state !== 'noAccount') {
+    const until = t.finance.free.until(formatDay(free.horizon, 'd. MMM'));
+    lines.push(
+      {
+        label: `${t.finance.free.label} ${until}`,
+        value: formatMoney(free.freeMinor, input.currency),
+      },
+      {
+        label: `${t.finance.free.label} ${t.finance.free.today}`,
+        value: formatMoney(free.todayMinor, input.currency),
+      },
+    );
   }
   return { title: t.finance.title, lines };
 }

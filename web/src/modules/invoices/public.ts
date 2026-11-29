@@ -3,6 +3,7 @@
  * Everything else must use the event bus (`invoice.paid`, `invoice.unpaid`).
  */
 import { currencyOf, DEFAULT_CURRENCY, sumMinor } from '@/core/money';
+import { toDateString } from '@/core/time/now';
 import { getSettings } from '@/core/settings/settings';
 import { remainingMinor } from './logic';
 import { invoiceRepo } from './repo';
@@ -15,6 +16,9 @@ export interface OpenInvoice {
   amountMinor: number;
   currency: string;
   dueDate: string;
+  /** The day the invoice was entered ('YYYY-MM-DD'); the earliest day a booking can have paid it. */
+  date: string;
+  reference?: string;
 }
 
 export async function listOpenInvoices(): Promise<OpenInvoice[]> {
@@ -29,6 +33,8 @@ export async function listOpenInvoices(): Promise<OpenInvoice[]> {
         amountMinor: remainingMinor(i),
         currency: currencyOf(i.currency),
         dueDate: i.dueDate,
+        date: toDateString(new Date(i.createdAt)),
+        ...(i.reference ? { reference: i.reference } : {}),
       }))
       .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
   );
