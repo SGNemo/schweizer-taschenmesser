@@ -5,8 +5,8 @@
  * finishes the step and ticks the ToDo in one undo entry and returns to the plan; S and P work only on the stage's
  * buttons (WCAG 2.1.4). The rule of planner rethink §7: every step tick is one undo entry, the last one included.
  */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resetUndoJournal, undoDepth, undoLast } from '@/core/undo';
 import { db } from '@/core/db/db';
@@ -15,7 +15,7 @@ import { getManifest } from '@/core/modules/registry';
 import { setNow } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
 import { assignmentRepo } from '../repo';
-import FocusPage from '../routes/FocusPage';
+import PlannerPage from '../routes/PlannerPage';
 import { recordsOf, titleKey } from '../measure';
 import { setManifestsForTests } from '../services';
 
@@ -61,19 +61,18 @@ const CHECK = ['Wäsche anstellen', 'Bad wischen', 'Müll rausbringen'].map((tex
   done: false,
 }));
 
+/** „Los“ at the row in the day room (package 1b): the room's own `run` + `step`, as the old focus page's link becomes. */
 function page(id: string, state?: unknown) {
-  const path = `/planner/focus/${encodeURIComponent(`todos:${id}#0`)}?step=1`;
+  const search = `?day=${DAY}&item=${encodeURIComponent(`todos:${id}`)}&run=1&step=1`;
   return render(
-    <MemoryRouter
-      initialEntries={[state ? { pathname: path.split('?')[0]!, search: '?step=1', state } : path]}
-    >
-      <Routes>
-        <Route path="/planner/focus/:item" element={<FocusPage />} />
-        <Route path="/planner" element={<p>Planer-Seite</p>} />
-      </Routes>
+    <MemoryRouter initialEntries={[{ pathname: '/planner', search, ...(state ? { state } : {}) }]}>
+      <PlannerPage />
     </MemoryRouter>,
   );
 }
+/** Back at the row: the stage is gone, the room stays. */
+const backInRoom = () =>
+  waitFor(() => expect(screen.queryByTestId('step-stage')).toBeNull(), { timeout: 3000 });
 const checklist = async (id: string) =>
   ((await taskRepo.get(id)) as unknown as { checklist: { done: boolean }[] }).checklist.map(
     (c) => c.done,
@@ -108,7 +107,7 @@ describe('„Los“ – step mode', () => {
     const id = await place('Haushalt', 0, { checklist: CHECK });
     page(id);
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Wäsche anstellen' }),
+      await screen.findByRole('heading', { level: 3, name: 'Wäsche anstellen' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Haushalt · Schritt 1 von 3')).toBeInTheDocument();
     // No list of the other steps, no ring, no clock.
@@ -116,14 +115,16 @@ describe('„Los“ – step mode', () => {
     expect(screen.queryByRole('timer')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Fertig · weiter' }));
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Bad wischen' }),
+      await screen.findByRole('heading', { level: 3, name: 'Bad wischen' }),
     ).toBeInTheDocument();
     expect(await checklist(id)).toEqual([true, false, false]);
     await waitFor(() => expect(undoDepth()).toBe(1));
     await waitFor(() => expect(toasts()).toContain('Schritt erledigt.'));
     // The change is said politely (B24).
     await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent('Schritt 2 von 3: Bad wischen'),
+      expect(within(screen.getByTestId('step-stage')).getByRole('status')).toHaveTextContent(
+        'Schritt 2 von 3: Bad wischen',
+      ),
     );
     await undoLast();
     expect(await checklist(id)).toEqual([false, false, false]);
@@ -132,13 +133,13 @@ describe('„Los“ – step mode', () => {
   it('skip and pause keep their place across a reload; S and P only on the stage buttons', async () => {
     const id = await place('Haushalt', 0, { checklist: CHECK });
     const first = page(id);
-    await screen.findByRole('heading', { level: 1, name: 'Wäsche anstellen' });
+    await screen.findByRole('heading', { level: 3, name: 'Wäsche anstellen' });
     // S in the page (not on a stage button) does nothing.
     fireEvent.keyDown(document.body, { key: 's' });
-    expect(screen.getByRole('heading', { level: 1, name: 'Wäsche anstellen' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Wäsche anstellen' })).toBeInTheDocument();
     fireEvent.keyDown(screen.getByRole('button', { name: 'Fertig · weiter' }), { key: 's' });
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Bad wischen' }),
+      await screen.findByRole('heading', { level: 3, name: 'Bad wischen' }),
     ).toBeInTheDocument();
     fireEvent.keyDown(screen.getByRole('button', { name: 'Fertig · weiter' }), { key: 'p' });
     expect(screen.getByRole('button', { name: 'Weiter' })).toBeInTheDocument();
@@ -148,7 +149,7 @@ describe('„Los“ – step mode', () => {
     page(id);
     // The reload: still on the step after the skipped one, still paused; nothing was written.
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Bad wischen' }),
+      await screen.findByRole('heading', { level: 3, name: 'Bad wischen' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Weiter' })).toBeInTheDocument();
     expect(await checklist(id)).toEqual([false, false, false]);
@@ -159,9 +160,9 @@ describe('„Los“ – step mode', () => {
       checklist: CHECK.map((c, i) => ({ ...c, done: i < 2 })),
     });
     page(id);
-    await screen.findByRole('heading', { level: 1, name: 'Müll rausbringen' });
+    await screen.findByRole('heading', { level: 3, name: 'Müll rausbringen' });
     fireEvent.click(screen.getByRole('button', { name: 'Fertig' }));
-    expect(await screen.findByText('Planer-Seite')).toBeInTheDocument();
+    await backInRoom();
     expect(await checklist(id)).toEqual([true, true, true]);
     expect((await taskRepo.get(id))?.done).toBe(true);
     await waitFor(() => expect(undoDepth()).toBe(1));
@@ -174,26 +175,28 @@ describe('„Los“ – step mode', () => {
   it('only skipped steps left: B10 „Jetzt“ walks them again, „Später“ returns with them open', async () => {
     const id = await place('Haushalt', 0, { checklist: CHECK.slice(0, 1) });
     page(id);
-    await screen.findByRole('heading', { level: 1, name: 'Wäsche anstellen' });
+    await screen.findByRole('heading', { level: 3, name: 'Wäsche anstellen' });
     fireEvent.click(screen.getByRole('button', { name: 'Überspringen' }));
     expect(
-      await screen.findByRole('heading', { level: 1, name: '1 übersprungen. Jetzt oder später?' }),
+      await screen.findByRole('heading', { level: 3, name: '1 übersprungen. Jetzt oder später?' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('1 übersprungen. Jetzt oder später?');
+    expect(within(screen.getByTestId('step-stage')).getByRole('status')).toHaveTextContent(
+      '1 übersprungen. Jetzt oder später?',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Jetzt' }));
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Wäsche anstellen' }),
+      await screen.findByRole('heading', { level: 3, name: 'Wäsche anstellen' }),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Überspringen' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Später' }));
-    expect(await screen.findByText('Planer-Seite')).toBeInTheDocument();
+    await backInRoom();
     expect(await checklist(id)).toEqual([false]);
   });
 
   it('focus lands on the filled button; an explicit „Los“ starts the round fresh, a reload does not', async () => {
     const id = await place('Haushalt', 0, { checklist: CHECK });
     const first = page(id);
-    await screen.findByRole('heading', { level: 1, name: 'Wäsche anstellen' });
+    await screen.findByRole('heading', { level: 3, name: 'Wäsche anstellen' });
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Fertig · weiter' })).toHaveFocus(),
     );
@@ -203,7 +206,7 @@ describe('„Los“ – step mode', () => {
     // „Los“ from the plan again (STEPS_FRESH): the first step, not paused.
     page(id, { stepsFresh: true });
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Wäsche anstellen' }),
+      await screen.findByRole('heading', { level: 3, name: 'Wäsche anstellen' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
     await waitFor(() =>
@@ -214,9 +217,9 @@ describe('„Los“ – step mode', () => {
   it("a step's undo takes back only that step (one ticked elsewhere since stays)", async () => {
     const id = await place('Haushalt', 0, { checklist: CHECK });
     page(id);
-    await screen.findByRole('heading', { level: 1, name: 'Wäsche anstellen' });
+    await screen.findByRole('heading', { level: 3, name: 'Wäsche anstellen' });
     fireEvent.click(screen.getByRole('button', { name: 'Fertig · weiter' }));
-    await screen.findByRole('heading', { level: 1, name: 'Bad wischen' });
+    await screen.findByRole('heading', { level: 3, name: 'Bad wischen' });
     await waitFor(() => expect(undoDepth()).toBe(1));
     // Another device ticks the third line meanwhile.
     const task = (await taskRepo.get(id)) as unknown as { checklist: typeof CHECK };
@@ -230,14 +233,14 @@ describe('„Los“ – step mode', () => {
   it('after „Rückgängig“ on the stage, the same step can be ticked again', async () => {
     const id = await place('Haushalt', 0, { checklist: CHECK });
     page(id);
-    await screen.findByRole('heading', { level: 1, name: 'Wäsche anstellen' });
+    await screen.findByRole('heading', { level: 3, name: 'Wäsche anstellen' });
     fireEvent.click(screen.getByRole('button', { name: 'Fertig · weiter' }));
-    await screen.findByRole('heading', { level: 1, name: 'Bad wischen' });
+    await screen.findByRole('heading', { level: 3, name: 'Bad wischen' });
     await waitFor(() => expect(undoDepth()).toBe(1));
     await undoLast();
-    await screen.findByRole('heading', { level: 1, name: 'Wäsche anstellen' });
+    await screen.findByRole('heading', { level: 3, name: 'Wäsche anstellen' });
     fireEvent.click(screen.getByRole('button', { name: 'Fertig · weiter' }));
-    await screen.findByRole('heading', { level: 1, name: 'Bad wischen' });
+    await screen.findByRole('heading', { level: 3, name: 'Bad wischen' });
     expect(await checklist(id)).toEqual([true, false, false]);
   });
 
@@ -245,14 +248,14 @@ describe('„Los“ – step mode', () => {
     await db.table('planner_measure').clear();
     const id = await place('Haushalt', 0, { checklist: CHECK });
     page(id);
-    await screen.findByRole('heading', { level: 1, name: 'Wäsche anstellen' });
+    await screen.findByRole('heading', { level: 3, name: 'Wäsche anstellen' });
     setNow(() => NOW + 4 * 60_000);
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
     setNow(() => NOW + 10 * 60_000);
     fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
     setNow(() => NOW + 13 * 60_000);
     fireEvent.click(screen.getByRole('button', { name: 'Fertig · weiter' }));
-    await screen.findByRole('heading', { level: 1, name: 'Bad wischen' });
+    await screen.findByRole('heading', { level: 3, name: 'Bad wischen' });
     await waitFor(async () =>
       expect((await recordsOf(titleKey('Wäsche anstellen')!)).map((r) => r.minutes)).toEqual([7]),
     );
@@ -265,7 +268,7 @@ describe('„Los“ – step mode', () => {
     );
     // Ticked at once: under a minute, nothing recorded.
     fireEvent.click(screen.getByRole('button', { name: 'Fertig · weiter' }));
-    await screen.findByRole('heading', { level: 1, name: 'Müll rausbringen' });
+    await screen.findByRole('heading', { level: 3, name: 'Müll rausbringen' });
     await waitFor(() => expect(undoDepth()).toBe(2));
     expect(await recordsOf(titleKey('Bad wischen')!)).toEqual([]);
   });

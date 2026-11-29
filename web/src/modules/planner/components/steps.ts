@@ -11,8 +11,8 @@ import type { RowMenuItem } from '@/ui';
 import { planFocusPath } from '../focus';
 import { canSaveAsRoutine, saveAsRoutine } from '../routineSave';
 
-/** „Los“: the focus page in step mode. */
-export const stepsPath = (unitId: string): string => `${planFocusPath(unitId)}?step=1`;
+/** „Los“: the steps at the row in today's day room (package 1b). */
+export const stepsPath = (unitId: string): string => `${planFocusPath(unitId)}&step=1`;
 
 /**
  * The router state of an explicit „Los“ (foot, ⋯, start line): the round starts fresh – no skips, no pause. Only a
