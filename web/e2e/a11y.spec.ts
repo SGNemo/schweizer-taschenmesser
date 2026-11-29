@@ -331,6 +331,27 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.keyboard.press('Escape');
     });
 
+    test('card „Geld“: figure, after recording, the sheet, values hidden', async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem('tm-home-view', 'all'));
+      // Finanzen creates its first account when it opens; the head shows once it is there.
+      await page.goto('/finance');
+      await expect(page.getByTestId('hero')).toBeVisible();
+      await page.goto('/');
+      const card = page.getByTestId('widget-finance:free');
+      await expect(card.getByTestId('free-card')).toBeVisible();
+      await audit(page, `money card (${scheme})`);
+      await card.getByTestId('capture-field').fill('12,90 Bäcker');
+      await card.getByTestId('capture-field').press('Enter');
+      await expect(card.getByTestId('capture-done')).toBeVisible();
+      await audit(page, `money card recorded (${scheme})`);
+      await card.getByTestId('free-how').click();
+      await expect(page.getByTestId('formula-sheet')).toBeVisible();
+      await audit(page, `money sheet (${scheme})`);
+      await page.keyboard.press('Escape');
+      await card.getByTestId('hide-values').click();
+      await audit(page, `money card hidden (${scheme})`);
+    });
+
     test('dialogs: command palette, quick add, create forms', async ({ page }) => {
       await page.goto('/');
       await page.locator('header button', { hasText: 'Suchen' }).click();

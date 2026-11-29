@@ -113,7 +113,8 @@ export function FormulaSheet({
   const money = (m: number) => formatMoney(m, currency);
   const amount = (m: number): ReactNode => (hide ? <Masked /> : <Num>{money(m)}</Num>);
   const srAmount = (m: number) => (hide ? t.finance.sr.hiddenAmount : money(m));
-  const minus = (m: number): ReactNode => (hide ? <Masked /> : <Num>{money(-m)}</Num>);
+  const minus = (m: number): ReactNode =>
+    hide ? <Masked /> : <Num>{money(m === 0 ? 0 : -m)}</Num>;
   const name = (id: string) => data.accounts.find((a) => a.id === id)?.name ?? '';
   const waiting = free.state === 'waiting';
   const horizonText = shortDate(free.horizon);

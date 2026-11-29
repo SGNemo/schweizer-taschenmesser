@@ -18,7 +18,13 @@ const card = () =>
 
 beforeEach(async () => {
   setNow(() => new Date('2026-11-12T10:00:00').getTime());
-  for (const t of ['finance_account', 'finance_category', 'finance_transaction', '_meta', '_settings'])
+  for (const t of [
+    'finance_account',
+    'finance_category',
+    'finance_transaction',
+    '_meta',
+    '_settings',
+  ])
     await db.table(t).clear();
   await accountRepo.create(
     { name: 'Girokonto', openingBalanceMinor: 103430 - 240000, order: 0, kind: 'checking' },
@@ -29,7 +35,14 @@ beforeEach(async () => {
     { id: 'save' },
   );
   await transactionRepo.create(
-    { accountId: 'giro', kind: 'income', amountMinor: 240000, date: '2026-11-01', repeat: 'monthly', payee: 'Arbeitgeber' },
+    {
+      accountId: 'giro',
+      kind: 'income',
+      amountMinor: 240000,
+      date: '2026-11-01',
+      repeat: 'monthly',
+      payee: 'Arbeitgeber',
+    },
     { id: 'sal' },
   );
 });
@@ -50,7 +63,9 @@ describe('card "Geld"', () => {
     await setHideValues(true);
     const { container } = card();
     await screen.findByTestId('free-card');
-    await waitFor(() => expect(screen.getByTestId('free-line').textContent).toContain('Betrag ausgeblendet'));
+    await waitFor(() =>
+      expect(screen.getByTestId('free-line').textContent).toContain('Betrag ausgeblendet'),
+    );
     expect(container.textContent).not.toMatch(/\d\s?€/);
     for (const bar of container.querySelectorAll<HTMLElement>('[role="progressbar"] > div'))
       expect(bar.style.transform).toBe('scaleX(0)');

@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { deleteMeta, getMeta, setMeta } from '@/core/db/metaKv';
 import { formatMoney } from '@/core/money';
 import { today } from '@/core/time/dates';
+import { undoable, undoEntry } from '@/core/undo';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { Button, Chip, Chips, Icon, SensitiveValue, TextField, useMediaQuery } from '@/ui';
@@ -27,6 +28,8 @@ const CONFIRM_MS = 8000;
 
 interface Done {
   id: string;
+  /** The undo journal's entry of this booking. */
+  undoId?: number;
   amountMinor: number;
   categoryId?: string;
   text: string;
@@ -130,17 +133,20 @@ export function CaptureRow({
       txs: data.txs,
       categoryIds: new Set(data.categories.filter((c) => c.kind === 'expense').map((c) => c.id)),
     });
-    const created = await transactionRepo.create({
-      accountId,
-      kind: 'expense',
-      amountMinor: r.amountMinor,
-      date: today(),
-      ...(r.payee ? { payee: r.payee } : {}),
-      ...(categoryId ? { categoryId } : {}),
-    });
+    // One undoable action: "Rückgängig" in the row and Ctrl+Z take the same booking back (A11Y §3).
+    const { result: created, entry } = await undoable(t.finance.capture.submit, () =>
+      transactionRepo.create({
+        accountId,
+        kind: 'expense',
+        amountMinor: r.amountMinor,
+        date: today(),
+        ...(r.payee ? { payee: r.payee } : {}),
+        ...(categoryId ? { categoryId } : {}),
+      }),
+    );
     await setMeta(CARD_ACCOUNT_KEY, accountId);
     await deleteMeta(CARD_DRAFT_KEY);
-    setDone({ id: created.id, amountMinor: r.amountMinor, categoryId, text });
+    setDone({ id: created.id, undoId: entry?.id, amountMinor: r.amountMinor, categoryId, text });
     setText('');
     setError('');
     const amount = hide ? t.finance.sr.hiddenAmount : money(r.amountMinor);
@@ -157,7 +163,7 @@ export function CaptureRow({
 
   async function undo() {
     if (!done) return;
-    await transactionRepo.remove(done.id);
+    if (done.undoId === undefined || !(await undoEntry(done.undoId))) return;
     const back = done.text;
     setDone(null);
     setText(back);

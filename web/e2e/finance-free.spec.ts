@@ -53,7 +53,13 @@ async function rows<T>(page: Page, store: string): Promise<T[]> {
 }
 
 /** Girokonto at 1.034,30 € after the salary of the 1st (2.400,00 €, monthly). */
-const GIRO = { id: 'giro', name: 'Girokonto', openingBalanceMinor: 103430 - 240000, order: 0, kind: 'checking' };
+const GIRO = {
+  id: 'giro',
+  name: 'Girokonto',
+  openingBalanceMinor: 103430 - 240000,
+  order: 0,
+  kind: 'checking',
+};
 const salary = (due: string) => ({
   id: `rep-sal-${due}`,
   accountId: 'giro',
@@ -87,9 +93,9 @@ test('typing an amount and Enter books it, the figure falls, "Rückgängig" rest
   await expect(card.getByTestId('capture-done')).toContainText(/12,90\s€ erfasst/);
   // (1.021,40 + 12,90) ÷ 19 = 54,43, minus 12,90 spent today.
   await expect(card.getByTestId('free-figure')).toContainText(/41,53\s€/);
-  const live = (await rows<{ payee?: string; deletedAt: number | null }>(page, 'finance_transaction')).filter(
-    (x) => x.payee === 'Bäcker' && x.deletedAt === null,
-  );
+  const live = (
+    await rows<{ payee?: string; deletedAt: number | null }>(page, 'finance_transaction')
+  ).filter((x) => x.payee === 'Bäcker' && x.deletedAt === null);
   expect(live).toHaveLength(1);
 
   await card.getByTestId('capture-undo').click();
@@ -107,7 +113,9 @@ test('an unreadable entry keeps the text and says so', async ({ page }) => {
   await field.fill('abc');
   await expect(card.getByTestId('capture-submit')).toBeDisabled();
   await field.press('Enter');
-  await expect(card.getByText('Das habe ich nicht als Betrag gelesen.', { exact: false })).toBeVisible();
+  await expect(
+    card.getByText('Das habe ich nicht als Betrag gelesen.', { exact: false }),
+  ).toBeVisible();
   await expect(field).toHaveValue('abc');
 });
 
@@ -120,7 +128,9 @@ test('"Ist da" books the waiting salary once, "Rückgängig" takes it back with 
   await ready(page, '/');
   const card = page.getByTestId('widget-finance:free');
   await expect(card.getByTestId('free-card')).toHaveAttribute('data-state', 'waiting');
-  await expect(card.getByTestId('income-note')).toContainText('Gehalt von heute ist noch nicht gebucht.');
+  await expect(card.getByTestId('income-note')).toContainText(
+    'Gehalt von heute ist noch nicht gebucht.',
+  );
   await expect(card.getByText('Noch da', { exact: true })).toBeVisible();
 
   await card.getByTestId('income-arrived').click();
@@ -150,10 +160,12 @@ test('"Rückgängig" on the toast takes the booking and the period rest back', a
   await card.getByTestId('income-arrived').click();
   await page.getByRole('button', { name: 'Rückgängig' }).click();
   await expect(card.getByTestId('income-note')).toBeVisible();
-  const live = (await rows<{ id: string; deletedAt: number | null }>(page, 'finance_transaction')).filter(
-    (x) => x.id === 'rep-sal-2026-12-01' && x.deletedAt === null,
-  );
+  const live = (
+    await rows<{ id: string; deletedAt: number | null }>(page, 'finance_transaction')
+  ).filter((x) => x.id === 'rep-sal-2026-12-01' && x.deletedAt === null);
   expect(live).toHaveLength(0);
-  const meta = (await rows<{ key: string }>(page, '_meta')).filter((m) => m.key === 'finance.periodRest');
+  const meta = (await rows<{ key: string }>(page, '_meta')).filter(
+    (m) => m.key === 'finance.periodRest',
+  );
   expect(meta).toHaveLength(0);
 });

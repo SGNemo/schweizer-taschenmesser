@@ -5,7 +5,7 @@
  */
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { getMeta, setMeta } from '@/core/db/metaKv';
 import { useHideValues } from '@/core/focus/hideValues';
 import { useMoneyRows } from '@/core/modules/contributions';
@@ -13,7 +13,16 @@ import type { MoneyRow } from '@/core/modules/types';
 import { formatMoney } from '@/core/money';
 import { addDaysStr, today } from '@/core/time/dates';
 import { t } from '@/strings';
-import { Button, Icon, Progress, SensitiveValue, Segmented, Skeleton, useWidgetSize } from '@/ui';
+import {
+  Button,
+  Icon,
+  Progress,
+  SensitiveValue,
+  Segmented,
+  Skeleton,
+  useWidgetSize,
+  WidgetBody,
+} from '@/ui';
 import type { FreeResult } from '../free';
 import { incomeCategoryName, incomeName } from '../incomeName';
 import { useFinanceData, useFree } from '../summary';
@@ -183,7 +192,6 @@ export default function FreeWidget() {
   const [message, setMessage] = useState('');
   const switchBox = useRef<HTMLDivElement>(null);
   const [focusSwitch, setFocusSwitch] = useState(false);
-  const navigate = useNavigate();
 
   useEffect(() => {
     if (!focusSwitch) return;
@@ -208,15 +216,15 @@ export default function FreeWidget() {
 
   if (free.state === 'noAccount')
     return (
-      <div className={styles.card}>
-        <p>{t.finance.card.empty}</p>
-        <div>
-          <Button variant="primary" onClick={() => void navigate('/finance?tab=accounts')}>
-            {t.finance.card.emptyAction}
-          </Button>
-        </div>
-        {region}
-      </div>
+      // The shared empty state: one sentence and one action, a link to the accounts tab.
+      <WidgetBody
+        loading={false}
+        isEmpty
+        empty={t.finance.card.empty}
+        emptyAction={{ label: t.finance.card.emptyAction, to: '/finance?tab=accounts' }}
+      >
+        {null}
+      </WidgetBody>
     );
 
   const income = incomeName(incomeCategoryName(free.mainIncome?.categoryId, data.categories), true);

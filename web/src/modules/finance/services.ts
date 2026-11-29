@@ -99,9 +99,12 @@ export async function removeInvoiceExpense(invoiceId: string): Promise<void> {
  * module starts; a toast says how many were added and offers "Rückgängig".
  */
 export async function bookDueRepeats(): Promise<number> {
-  const all = await transactionRepo.active().toArray();
+  const [all, accounts] = await Promise.all([
+    transactionRepo.active().toArray(),
+    accountRepo.active().toArray(),
+  ]);
   // Only the main income waits for "Ist da" (CONCEPT §1.3); every other income and every expense books itself.
-  const main = mainIncomeRoot(await accountRepo.active().toArray(), all);
+  const main = mainIncomeRoot(accounts, all);
   const heads = all.filter((x) => x.repeat && (x.repeatOf ?? x.id) !== main);
   const { create, clear } = planRepeats(heads, today(), seriesAnchors(all));
   const fresh: typeof create = [];

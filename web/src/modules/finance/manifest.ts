@@ -7,6 +7,9 @@ import { settings } from './settings';
 import { t } from '@/strings';
 import { CHECK_READY } from './flags';
 
+/** The eye "Werte ausblenden" in the head of both money cards (`WidgetDef.headAction`). */
+const hideValuesButton = () => import('./components/HideValuesButton');
+
 const manifest: ModuleManifest = {
   id: 'finance',
   get name() {
@@ -54,7 +57,7 @@ const manifest: ModuleManifest = {
       defaultSize: 'm',
       sizes: ALL_WIDGET_SIZES,
       component: () => import('./widgets/FreeWidget'),
-      headAction: () => import('./widgets/HideValuesButton'),
+      headAction: hideValuesButton,
     },
     {
       id: 'balance',
@@ -64,7 +67,7 @@ const manifest: ModuleManifest = {
       defaultSize: 's',
       sizes: ALL_WIDGET_SIZES,
       component: () => import('./widgets/BalanceWidget'),
-      headAction: () => import('./widgets/HideValuesButton'),
+      headAction: hideValuesButton,
     },
   ],
   aiSchema,

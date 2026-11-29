@@ -310,11 +310,11 @@ test.describe('Dashboard', () => {
     // dnd-kit announces every step in a live region; waiting for it keeps the keyboard steps reliable.
     const live = page.locator('[id^="DndLiveRegion"]');
     await page.keyboard.press('Space');
-    await expect(live).toContainText('Position 3 verschoben'); // picked up (starts at position 3)
+    await expect(live).toContainText('Position 4 verschoben'); // picked up (starts at position 4, after "Geld")
     // dnd-kit needs a moment to measure the drop targets; keep pressing until the item moved.
     await expect(async () => {
       await page.keyboard.press('ArrowUp');
-      await expect(live).not.toContainText('Position 3', { timeout: 500 });
+      await expect(live).not.toContainText('Position 4', { timeout: 500 });
     }).toPass();
     await page.keyboard.press('Space');
     await expect(live).toContainText('abgelegt');

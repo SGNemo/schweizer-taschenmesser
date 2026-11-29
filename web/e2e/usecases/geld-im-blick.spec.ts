@@ -58,10 +58,10 @@ const HIGHER = ['duplicates'];
  */
 // prettier-ignore
 const IST: Record<string, Figures> = {
-  'A Ausgabe eintragen · desktop-chrome': { taps: 4, tapsFromCalm: 4, amountOnly: 'nein', categorised: 'nein' },
-  'A Ausgabe eintragen · pixel-7': { taps: 4, tapsFromCalm: 4, amountOnly: 'nein', categorised: 'nein' },
-  'B Heute frei · desktop-chrome': { freeToday: 'nicht möglich', taps: 0, tapsFromCalm: 1, moreStaysOpen: 'ja' },
-  'B Heute frei · pixel-7': { freeToday: 'nicht möglich', taps: 0, tapsFromCalm: 1, moreStaysOpen: 'ja' },
+  'A Ausgabe eintragen · desktop-chrome': { taps: 2, tapsFromCalm: 3, amountOnly: 'ja', categorised: 'nein' },
+  'A Ausgabe eintragen · pixel-7': { taps: 2, tapsFromCalm: 3, amountOnly: 'ja', categorised: 'nein' },
+  'B Heute frei · desktop-chrome': { freeToday: 'ja', taps: 0, tapsFromCalm: 1, moreStaysOpen: 'ja' },
+  'B Heute frei · pixel-7': { freeToday: 'ja', taps: 0, tapsFromCalm: 1, moreStaysOpen: 'ja' },
   'C 60 € leistbar · desktop-chrome': { canIAfford: 'nicht möglich', taps: 1, tapsFromCalm: 2, moduleSwitches: 1 },
   'C 60 € leistbar · pixel-7': { canIAfford: 'nicht möglich', taps: 1, tapsFromCalm: 2, moduleSwitches: 1 },
   'D Kontoauszug einlesen · desktop-chrome': { taps: 7, duplicates: 0, doubled: 2 },
@@ -89,12 +89,12 @@ const TARGET: Record<string, Figures> = {
 };
 
 /**
- * What „Frei bis Monatsende“ (the overview's month card „Diesen Monat“) contains today, read against the seed (path E):
- * today's balance of every account in the currency, minus the subscription charges and the open invoices (overdue ones
- * too) due until the month's end, plus/minus the repeating bookings still due this month – a repeating income included:
- * a salary series last booked 15 October counts its unbooked 15 November occurrence (measured 2026-11-28: 3.668,64 €
- * instead of 1.268,64 €, i.e. + 2.400,00 €). Not in it: the budgets' rest. The balance card's „davon … verfügbar“ (and
- * the finance page's head) is another figure: balance − subscriptions − invoices, without the repeating bookings.
+ * What „Noch frei“ (the overview's card „Geld“, finance & saving package 1) contains, read against the seed (path E),
+ * measured 2026-11-28: today's balance of every account that counts, minus the subscription charges, the open invoices
+ * (overdue ones too) and the repeating expenses due up to the horizon (the day before the next salary; the month's end
+ * with a salary on the 1st). An expected salary never counts: the late variant (due 15 November) counts up to the 14th
+ * (1.573,42 € instead of 1.268,64 € to the month's end). Not in it: the budgets' rest. The finance page's head shows
+ * the card's „Heute“ (one formula, `modules/finance/free.ts`).
  */
 const FREE_INCLUDES: Record<string, 'ja' | 'nein'> = {
   giroBalance: 'ja',
@@ -486,7 +486,8 @@ async function freeShown(page: Page): Promise<number> {
 /** The card's figure with "Heute" chosen (its default), in cents. */
 async function cardToday(page: Page): Promise<number> {
   const text = (await moneyCard(page).innerText()).replace(/\s+/g, ' ');
-  const m = /Noch frei heute: ([-−]?[\d.]+,\d\d) €/.exec(text) ?? /Heute.*?([-−]?[\d.]+,\d\d) €/.exec(text);
+  const m =
+    /Noch frei heute: ([-−]?[\d.]+,\d\d) €/.exec(text) ?? /Heute.*?([-−]?[\d.]+,\d\d) €/.exec(text);
   return m ? cents(m[1]!) : NaN;
 }
 
