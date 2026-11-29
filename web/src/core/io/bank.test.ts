@@ -97,6 +97,21 @@ const CAMT = `<?xml version="1.0" encoding="UTF-8"?>
   </BkToCstmrStmt>
 </Document>`;
 
+describe('comdirect text split on a hostile cell (bank-import review 2026-11)', () => {
+  it('a booking text with a long run of spaces is read in linear time', async () => {
+    const { BANK_PRESETS } = await import('./bankPresets');
+    const preset = BANK_PRESETS.find((p) => p.id === 'comdirect')!;
+    const header = 'Buchungstag;Wertstellung (Valuta);Vorgang;Buchungstext;Umsatz in EUR';
+    const cell = `Auftraggeber: x${' '.repeat(400_000)}y Buchungstext: z`;
+    const started = performance.now();
+    const r = parseBankFile(`${header}\n01.11.2026;01.11.2026;Lastschrift;"${cell}";-1,00`, {
+      layout: preset.layout,
+    });
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect(r.transactions[0]).toMatchObject({ payee: 'x y', purpose: 'z' });
+  });
+});
+
 describe('parseCamt', () => {
   it('reads debits and credits with the right party and sign', () => {
     const r = parseCamt(CAMT);
@@ -120,6 +135,35 @@ describe('parseCamt', () => {
         accountIban: 'DE00123456780000000001',
       },
     ]);
+  });
+
+  it('reads the reference: entry AcctSvcrRef, else the transaction one, else the end-to-end id', () => {
+    const entry = (refs: string, own = '') => `<Document><BkToCstmrStmt><Stmt>
+      <Ntry><Amt Ccy="EUR">12.90</Amt><CdtDbtInd>DBIT</CdtDbtInd><BookgDt><Dt>2026-11-12</Dt></BookgDt>${own}
+        <NtryDtls><TxDtls><Refs>${refs}</Refs></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>`;
+    const ref = (xml: string) => parseCamt(xml).transactions[0]!.bankRef;
+    expect(ref(entry('<AcctSvcrRef>TX-1</AcctSvcrRef>', '<AcctSvcrRef>NTRY-1</AcctSvcrRef>'))).toBe(
+      'NTRY-1',
+    );
+    expect(ref(entry('<AcctSvcrRef>TX-1</AcctSvcrRef><EndToEndId>E2E-1</EndToEndId>'))).toBe(
+      'TX-1',
+    );
+    expect(ref(entry('<EndToEndId>E2E-1</EndToEndId>'))).toBe('E2E-1');
+    // The placeholder of a payment without an end-to-end id is no reference.
+    expect(ref(entry('<EndToEndId>NOTPROVIDED</EndToEndId>'))).toBeUndefined();
+    expect(ref(entry(''))).toBeUndefined();
+  });
+
+  it('refuses XML with a document type or entity declaration before parsing (no entity expansion)', () => {
+    const dtd = CAMT.replace(
+      '<Document',
+      '<!DOCTYPE Document [<!ENTITY x SYSTEM "file:///etc/passwd">]>\n<Document',
+    );
+    expect(() => parseCamt(dtd)).toThrow(BankFormatError);
+    expect(() => parseBankFile(dtd)).toThrow(BankFormatError);
+    expect(() => parseCamt(CAMT.replace('<Document', '<!doctype Document>\n<Document'))).toThrow(
+      BankFormatError,
+    );
   });
 
   it('works for another camt version namespace and rejects non-CAMT XML', () => {

@@ -71,6 +71,7 @@ const manifest: ModuleManifest = {
     // What a link to one of these says about its target (alive, gone); read through `resolveLink` only.
     linkTarget: () => import('./linkTarget'),
     attention: () => import('./attention'),
+    services: () => import('./services'),
     onboarding: onboarding,
     quickAdd: [
       {

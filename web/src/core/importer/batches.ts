@@ -6,7 +6,7 @@ import type { AiActionHandler, ModuleManifest } from '@/core/modules/types';
 import { now } from '@/core/time/now';
 import { ImportError } from './plan';
 import { deepEqual } from '@/core/db/util';
-import type { BatchStatus, BatchUpdate, ImportBatch, PreviewRow } from './types';
+import type { BatchStatus, BatchUpdate, ImportBatch, PreviewRow, WriteCounts } from './types';
 
 const table = (database: TaschenmesserDB) => database.table<ImportBatch, string>('_imports');
 
@@ -18,7 +18,9 @@ export function newBatchId(): string {
  * Writes the ticked rows of the preview – one `createMany` per collection, then the changes of
  * existing records – and records the batch. Ids are `imp-<batch>-<n>` unless the candidate fixes
  * one, so a repeated commit is idempotent. A change is skipped (and counted as conflict) when the
- * record was edited since the preview, so nothing is overwritten silently.
+ * record was edited since the preview, so nothing is overwritten silently. A `restore` row brings a
+ * deleted record back; a `deferred` row is left to the importer's `afterCommit`. `written` counts what
+ * really happened – never a skipped row.
  */
 export async function commitImport(
   manifest: ModuleManifest,
@@ -50,8 +52,13 @@ export async function commitImport(
   >();
   const changes = chosen.filter((r) => r.candidate.update && r.candidate.id);
   const removals = chosen.filter((r) => r.candidate.remove && r.candidate.id);
+  const restoring = chosen.filter(
+    (r) => r.candidate.restore && r.candidate.id && !r.candidate.update && !r.candidate.deferred,
+  );
+  const deferred = chosen.filter((r) => r.candidate.deferred).length;
   chosen.forEach((row, n) => {
-    if (row.candidate.update || row.candidate.remove) return;
+    if (row.candidate.update || row.candidate.remove || row.candidate.deferred) return;
+    if (row.candidate.restore && row.candidate.id) return;
     const list = byCollection.get(row.candidate.collection) ?? [];
     list.push({
       data: row.candidate.data,
@@ -65,6 +72,8 @@ export async function commitImport(
   const updates: BatchUpdate[] = [];
   let conflicts = 0;
   const deletes: NonNullable<ImportBatch['deletes']> = [];
+  const restores: NonNullable<ImportBatch['restores']> = [];
+  let plannedCreates = 0;
 
   // The batch row is written first, with the ids about to be created (only those that do not exist
   // yet), so an import cut off half way (tab closed) can still be undone; it is completed below.
@@ -100,6 +109,10 @@ export async function commitImport(
         .removeMany(ids)
         .catch(() => {});
     }
+    for (const { collection, id } of restores)
+      await createCollectionRepo(manifest, collection, database)
+        .remove(id)
+        .catch(() => {});
     if (before) await table(database).put(before);
     else await table(database).delete(args.batchId);
     throw e;
@@ -111,7 +124,23 @@ export async function commitImport(
       if (!def) throw new ImportError('unknown-collection');
       const repo = createCollectionRepo(manifest, collection, database);
       const written = await repo.createMany(items);
+      plannedCreates += items.length;
       records.push({ collection, ids: written.map((r) => r.id) });
+    }
+
+    // A deleted record comes back with the imported values (one record per bank reference, never a second one).
+    for (const row of restoring) {
+      const { collection } = row.candidate;
+      if (!manifest.dataSchema.collections[collection]) throw new ImportError('unknown-collection');
+      const repo = createCollectionRepo(manifest, collection, database);
+      const current = await repo.table.get(row.candidate.id!);
+      if (!current || current.deletedAt === null) {
+        conflicts++;
+        continue;
+      }
+      await repo.restore(current.id);
+      await repo.update(current.id, row.candidate.data);
+      restores.push({ collection, id: current.id, after: row.candidate.data });
     }
 
     for (const row of changes) {
@@ -150,6 +179,13 @@ export async function commitImport(
     }
   }
 
+  const created = records.reduce((n, r) => n + r.ids.length, 0);
+  const written: WriteCounts = {
+    created,
+    updated: updates.length,
+    restored: restores.length,
+    skipped: plannedCreates - created + conflicts + deferred,
+  };
   const at = now();
   const batch: ImportBatch = {
     ...args.base,
@@ -164,8 +200,7 @@ export async function commitImport(
       ? {
           report: {
             ...args.base.report,
-            imported:
-              records.reduce((n, r) => n + r.ids.length, 0) + updates.length + deletes.length,
+            imported: created + updates.length + deletes.length + restores.length,
           },
         }
       : {}),
@@ -173,7 +208,9 @@ export async function commitImport(
     rows: undefined,
     ...(updates.length > 0 ? { updates } : {}),
     ...(deletes.length > 0 ? { deletes } : {}),
+    ...(restores.length > 0 ? { restores } : {}),
     ...(conflicts > 0 ? { conflicts } : {}),
+    written,
   };
   await table(database).put(batch);
   return batch;
@@ -183,6 +220,7 @@ export function countRecords(batch: ImportBatch): number {
   return (
     batch.records.reduce((n, r) => n + r.ids.length, 0) +
     (batch.updates?.length ?? 0) +
+    (batch.restores?.length ?? 0) +
     (batch.deletes?.length ?? 0)
   );
 }
@@ -234,6 +272,19 @@ export async function undoImport(
     const handler = change.via ? handlers?.[change.via] : undefined;
     if (handler?.revert) await handler.revert(change.id, change.before);
     else await repo.update(change.id, change.before);
+    removed++;
+  }
+  // A record the batch brought back is deleted again, unless it was edited since.
+  for (const back of batch.restores ?? []) {
+    if (!manifest.dataSchema.collections[back.collection]) continue;
+    const repo = createCollectionRepo(manifest, back.collection, database);
+    const current = await repo.get(back.id);
+    if (!current) continue;
+    if (!Object.keys(back.after).every((k) => deepEqual(current[k], back.after[k]))) {
+      kept++;
+      continue;
+    }
+    await repo.remove(back.id);
     removed++;
   }
   for (const gone of batch.deletes ?? []) {

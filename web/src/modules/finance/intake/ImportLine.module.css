@@ -1,0 +1,110 @@
+/* The import line (handoff 04a "Layout"): ListSurface, a row of at least 2.75 rem, icon 20 px in the module hue,
+   title 500, meta small and muted; actions right on the desktop, under the text on the phone. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.line {
+  padding: var(--space-1) var(--space-2);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-height: 2.75rem;
+  padding: var(--space-2);
+}
+
+.row[data-top='true'] {
+  align-items: flex-start;
+}
+
+.icon,
+.ok {
+  display: inline-flex;
+  flex: none;
+  color: var(--module-color, var(--accent));
+}
+
+.main {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  font-weight: var(--weight-medium);
+  outline-offset: 2px;
+}
+
+.meta,
+.muted {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.away {
+  color: var(--text);
+}
+
+/* Wrapped small buttons keep a row gap of at least --space-3 (A11Y open finding 5). */
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.doneText {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  margin: 0;
+}
+
+.radios {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.radio {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch, 44px);
+}
+
+/* Phone: the actions move under the text, indented by the icon and its gap. */
+@media (max-width: 899px) {
+  .row > .acts {
+    flex-basis: 100%;
+    margin-left: calc(20px + var(--space-3));
+  }
+}
+
+.pick {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.why:empty {
+  display: none;
+}
+
+.why {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  flex-basis: 100%;
+}

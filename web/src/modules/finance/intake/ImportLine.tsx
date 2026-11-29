@@ -1,0 +1,368 @@
+/**
+ * The import lines on top of the Buchungen tab (CONCEPT-INTAKE §1, COPY §7, A11Y §7): one per held file, oldest
+ * first. "Übernehmen" is the line's one primary; "Ansehen" opens the shared preview. A status region exists before
+ * any message (never `role="status"` on an inserted row); after the user's own pick or drop the line's title takes the
+ * focus, after "Übernehmen" its "Rückgängig".
+ */
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { ImportPreview } from '@/core/importer/ImportPreview';
+import { t } from '@/strings';
+import { Button, Dialog, Icon, ListSurface } from '@/ui';
+import { BANK_ACCEPT } from './checkFile';
+import {
+  addBankFile,
+  advance,
+  dismissLine,
+  setRows,
+  submitMapping,
+  takeLine,
+  undoLine,
+} from './line';
+import { useImportLines, type HeldFile } from './lineStore';
+import { countParts, refusalText, selectedCounts, splitSentence, titleOf } from './lineText';
+import styles from './ImportLine.module.css';
+
+/**
+ * "Datei einlesen" beside the search: a quiet button that opens the file picker. A refused pick says why right there
+ * (bound to the button, polite) and the focus stays on the button (A11Y §7).
+ */
+export function PickBankFile() {
+  const i = t.finance.import;
+  const input = useRef<HTMLInputElement>(null);
+  const [refused, setRefused] = useState('');
+  const id = useId();
+  return (
+    <span className={styles.pick}>
+      <Button
+        variant="ghost"
+        aria-describedby={refused ? `${id}-why` : undefined}
+        onClick={() => input.current?.click()}
+      >
+        <Icon name="upload" size={20} />
+        {i.button}
+      </Button>
+      <input
+        ref={input}
+        type="file"
+        accept={BANK_ACCEPT}
+        hidden
+        tabIndex={-1}
+        data-testid="import-file"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (!file) return;
+          void addBankFile(file).then((r) => setRefused(r.refused ? refusalText(r.refused) : ''));
+        }}
+      />
+      <span id={`${id}-why`} className={styles.why} aria-live="polite">
+        {refused}
+      </span>
+    </span>
+  );
+}
+
+/** "·" between parts is hidden from screen readers; the parts read as a list of phrases. */
+function Parts({ parts }: { parts: string[] }) {
+  return (
+    <>
+      {parts.map((p, n) => (
+        <span key={p}>
+          {n > 0 ? <span aria-hidden="true"> · </span> : null}
+          {n > 0 ? <span className="sr-only">, </span> : null}
+          {p}
+        </span>
+      ))}
+    </>
+  );
+}
+
+export function ImportLines() {
+  const files = useImportLines((s) => s.files);
+  const announceFor = useImportLines((s) => s.focus);
+  // One message per step of a line the user started here (line.ts sets it); the region is in the DOM before it.
+  const message = useImportLines((s) => s.say);
+  // The page was left with a file waiting: the line says so when it is seen again.
+  useEffect(() => () => useImportLines.getState().leave(), []);
+  return (
+    <>
+      <p className="sr-only" aria-live="polite" data-testid="import-live">
+        {message}
+      </p>
+      {files.length > 0 ? (
+        <div className={styles.stack} data-testid="import-lines">
+          {files.map((f) => (
+            <ImportLine key={f.id} file={f} focusTitle={f.id === announceFor} />
+          ))}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function ImportLine({ file, focusTitle }: { file: HeldFile; focusTitle: boolean }) {
+  const i = t.finance.import;
+  const s = file.state;
+  const titleRef = useRef<HTMLSpanElement>(null);
+  const undoRef = useRef<HTMLSpanElement>(null);
+  const [viewing, setViewing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [pick, setPick] = useState('');
+  useEffect(() => {
+    if (focusTitle && s.kind !== 'busy' && s.kind !== 'done') titleRef.current?.focus();
+  }, [focusTitle, s.kind]);
+  useEffect(() => {
+    if (s.kind === 'done') undoRef.current?.querySelector('button')?.focus();
+  }, [s.kind]);
+
+  const running = useRef(false);
+  const run = async (job: () => Promise<void>) => {
+    // One run at a time (a double click on "Übernehmen" or "Rückgängig" does nothing more).
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
+    try {
+      await job();
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  };
+
+  if (s.kind === 'busy') return null;
+
+  if (s.kind === 'done' || s.kind === 'undone')
+    return (
+      <ListSurface as="div" className={styles.line} data-testid="import-line" data-state={s.kind}>
+        <div className={styles.row}>
+          <span className={styles.ok}>
+            <Icon name="check" size={20} />
+          </span>
+          <p className={styles.doneText}>
+            <span>{s.kind === 'done' ? i.done(s.written) : i.undone}</span>
+            {s.kind === 'done' ? (
+              <>
+                <span aria-hidden="true" className={styles.muted}>
+                  ·
+                </span>
+                <span ref={undoRef}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => void run(() => undoLine(file.id))}
+                  >
+                    {i.undo}
+                  </Button>
+                </span>
+              </>
+            ) : (
+              <Button variant="ghost" size="sm" onClick={() => dismissLine(file.id)}>
+                {i.close}
+              </Button>
+            )}
+          </p>
+        </div>
+      </ListSurface>
+    );
+
+  let title = titleOf(file);
+  let meta: ReactNode;
+  let acts: ReactNode = null;
+  let below: ReactNode = null;
+  const away = file.away ? <span className={styles.away}>{i.dropped} </span> : null;
+
+  if (s.kind === 'refused') {
+    const [first, rest] = splitSentence(refusalText(s.reason));
+    title = first;
+    meta = rest || null;
+    acts = (
+      <Button variant="ghost" size="sm" onClick={() => dismissLine(file.id)}>
+        {i.close}
+      </Button>
+    );
+  } else if (s.kind === 'mapping') {
+    title = i.generic;
+    meta = i.columns;
+    acts = (
+      <>
+        <Button variant="ghost" size="sm" onClick={() => setViewing(true)}>
+          {i.view}
+        </Button>
+      </>
+    );
+  } else if (s.kind === 'account') {
+    const qId = `acc-q-${file.id}`;
+    meta = (
+      <span id={qId}>
+        {away}
+        {i.whichAccount}
+      </span>
+    );
+    if (s.choices.length <= 2)
+      acts = (
+        <span role="group" aria-labelledby={qId} className={styles.acts}>
+          {s.choices.map((a) => (
+            <Button
+              key={a.id}
+              size="sm"
+              disabled={busy}
+              onClick={() => void run(() => advance(file.id, a.id))}
+            >
+              {a.name}
+            </Button>
+          ))}
+        </span>
+      );
+    else
+      below = (
+        <div className={styles.radios}>
+          <div role="radiogroup" aria-labelledby={qId}>
+            {s.choices.map((a) => (
+              <label key={a.id} className={styles.radio}>
+                <input
+                  type="radio"
+                  name={qId}
+                  checked={pick === a.id}
+                  onChange={() => setPick(a.id)}
+                />
+                {a.name}
+              </label>
+            ))}
+          </div>
+          <div>
+            <Button
+              size="sm"
+              disabled={!pick || busy}
+              onClick={() => void run(() => advance(file.id, pick))}
+            >
+              {i.next}
+            </Button>
+          </div>
+        </div>
+      );
+  } else {
+    const sel = selectedCounts(file);
+    const parts = countParts(s.counts, sel);
+    const nothing = sel.fresh + sel.joined === 0;
+    meta = (
+      <>
+        {away}
+        {nothing ? i.nothingNew : <Parts parts={parts} />}
+        {nothing && parts.length > 0 ? (
+          <>
+            {' '}
+            <Parts parts={parts} />
+          </>
+        ) : null}
+      </>
+    );
+    acts = nothing ? (
+      <Button variant="ghost" size="sm" onClick={() => dismissLine(file.id)}>
+        {i.close}
+      </Button>
+    ) : (
+      <>
+        <Button
+          variant="primary"
+          size="sm"
+          disabled={busy}
+          data-testid="import-take"
+          onClick={() => void run(() => takeLine(file.id))}
+        >
+          {i.take}
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => setViewing(true)}>
+          {i.view}
+        </Button>
+      </>
+    );
+  }
+
+  return (
+    <ListSurface
+      as="div"
+      className={styles.line}
+      role="group"
+      label={i.lineLabel(file.name)}
+      data-testid="import-line"
+      data-state={s.kind}
+    >
+      <div className={styles.row} data-top={below ? 'true' : undefined}>
+        <span className={styles.icon}>
+          <Icon name="file" size={20} />
+        </span>
+        <div className={styles.main}>
+          <span ref={titleRef} tabIndex={-1} className={styles.title}>
+            {title}
+          </span>
+          {meta ? <span className={styles.meta}>{meta}</span> : null}
+          {below}
+        </div>
+        {acts ? <span className={styles.acts}>{acts}</span> : null}
+      </div>
+      {s.kind === 'ready' ? (
+        <Dialog
+          open={viewing}
+          onClose={() => setViewing(false)}
+          title={title}
+          size="wide"
+          footer={
+            <>
+              <Button
+                variant="primary"
+                disabled={busy}
+                onClick={() =>
+                  void run(async () => {
+                    setViewing(false);
+                    await takeLine(file.id);
+                  })
+                }
+              >
+                {i.take}
+              </Button>
+              <Button variant="ghost" onClick={() => setViewing(false)}>
+                {i.close}
+              </Button>
+              {/* Writes nothing; the line goes (the file was only held in memory). */}
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setViewing(false);
+                  dismissLine(file.id);
+                }}
+              >
+                {i.dismiss}
+              </Button>
+            </>
+          }
+        >
+          {s.notes.length > 0 ? <p className={styles.meta}>{s.notes.join(' ')}</p> : null}
+          <ImportPreview rows={s.rows} onChange={(rows) => setRows(file.id, rows)} />
+          {s.slot?.placement === 'preview' ? (
+            <s.slot.Panel
+              busy={busy}
+              rows={s.rows}
+              submit={() => {}}
+              onChange={(rows) => setRows(file.id, rows)}
+            />
+          ) : null}
+        </Dialog>
+      ) : null}
+      {s.kind === 'mapping' ? (
+        <Dialog open={viewing} onClose={() => setViewing(false)} title={i.columns} size="wide">
+          <s.slot.Panel
+            busy={busy}
+            rows={[]}
+            onChange={() => {}}
+            submit={(extras) =>
+              void run(async () => {
+                setViewing(false);
+                await submitMapping(file.id, extras);
+              })
+            }
+          />
+        </Dialog>
+      ) : null}
+    </ListSurface>
+  );
+}

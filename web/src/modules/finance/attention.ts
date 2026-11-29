@@ -7,6 +7,7 @@ import { t } from '@/strings';
 import { listSubscriptionPrices, priceHintOn } from '@/modules/subscriptions/public';
 import { accountRepo, transactionRepo } from './repo';
 import { detectPriceChanges } from './subscriptionLink';
+import { useImportLines, waitingLines } from './intake/lineStore';
 
 /**
  * One calm notice per subscription whose bookings show another price than the one stored ("Streaming
@@ -15,7 +16,27 @@ import { detectPriceChanges } from './subscriptionLink';
  */
 const PRICE_WINDOW_DAYS = 120;
 
-const source: AttentionSource = async ({ today }) => {
+/** One item per import line still waiting for an answer (held in memory; nothing is stored for it). */
+function importItems() {
+  return waitingLines(useImportLines.getState().files).map((f) => {
+    const fresh =
+      f.state.kind === 'ready'
+        ? f.state.rows.filter((r) => r.selected && !r.invalid && !r.candidate.update).length
+        : 0;
+    return {
+      id: `finance:import:${f.hash}`,
+      tone: 'accent' as const,
+      icon: 'file' as const,
+      title: t.finance.import.attention(fresh),
+      to: '/finance?tab=transactions',
+      rank: 1,
+    };
+  });
+}
+
+const source: AttentionSource = async (ctx) => [...importItems(), ...(await priceItems(ctx))];
+
+const priceItems: AttentionSource = async ({ today }) => {
   if (!(await priceHintOn())) return [];
   const subscriptions = await listSubscriptionPrices();
   if (subscriptions.length === 0) return [];
