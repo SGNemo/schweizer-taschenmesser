@@ -528,7 +528,10 @@ export default function FinancePage() {
                 <FreeBlock res={freeData} data={view} viewSwitch={phone ? switchBox : undefined} />
               </div>
             ) : null}
-            {tab === 'overview' && period === 'year' ? <YearView data={view} year={year} /> : null}
+            {tab === 'overview' && period === 'year' && freeData ? (
+              // After the free figure is read: the block on top never pushes the year down.
+              <YearView data={view} year={year} />
+            ) : null}
             {/* Mounted once above the list: the list's empty and full states never remount the lines. */}
             {tab === 'transactions' ? <ImportLines /> : null}
             {tab === 'transactions' ? (

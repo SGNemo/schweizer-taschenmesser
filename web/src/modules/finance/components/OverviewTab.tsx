@@ -162,6 +162,9 @@ export function OverviewTab({
     />
   );
   // No account yet: the first block's empty state only, no row of zeros below it.
+  // The look ahead comes from two reads of its own (free money, Budgets' rows): the tab waits for both and paints
+  // once, so the look back below never jumps down when they arrive (finance-cls.seed.spec.ts, CLS ≤ 0.05).
+  if (!free || !rows) return null;
   if (data.accounts.length === 0) return ahead;
   return (
     <>
