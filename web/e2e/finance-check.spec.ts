@@ -158,3 +158,77 @@ test('"Ausgeben und buchen" books like the card and the card confirms it', async
   await card.getByTestId('capture-undo').click();
   await expect(card.getByTestId('free-figure')).toContainText(/54,43\s€/);
 });
+
+/** Rows into any stores (with the envelope), e.g. Budgets' goals and a Merkliste item. */
+async function put(page: Page, rowsByStore: Record<string, object[]>) {
+  await page.evaluate(
+    ({ rowsByStore, envelope }) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('taschenmesser');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction(Object.keys(rowsByStore), 'readwrite');
+          for (const [store, rows] of Object.entries(rowsByStore))
+            for (const r of rows) tx.objectStore(store).put({ ...envelope, ...r });
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+    { rowsByStore, envelope: ENVELOPE },
+  );
+}
+
+test('"In ein Sparziel legen" opens the deposit with the amount, the goal nearest to its target preselected', async ({
+  page,
+}) => {
+  await put(page, {
+    _modules: [{ id: 'budgets', enabled: true, dataPolicy: null }],
+    budgets_goal: [
+      { id: 'rad', name: 'Fahrrad', targetMinor: 80000 },
+      { id: 'urlaub', name: 'Urlaub', targetMinor: 120000 },
+    ],
+    budgets_deposit: [
+      { id: 'd1', goalId: 'rad', amountMinor: 20000, date: '2026-11-01' },
+      { id: 'd2', goalId: 'urlaub', amountMinor: 79000, date: '2026-11-01' },
+    ],
+    bookmarks_item: [
+      {
+        id: 'r',
+        title: 'Regenjacke',
+        kind: 'buy',
+        tags: [],
+        done: true,
+        started: false,
+        priceCents: 8900,
+        letGoAt: '2026-11-10',
+      },
+    ],
+  });
+  await ready(page, '/bookmarks');
+  await page
+    .getByTestId('think-kept')
+    .getByRole('button', { name: 'In ein Sparziel legen' })
+    .click();
+  await expect(page).toHaveURL(/\/budgets/);
+  const dialog = page.getByRole('dialog', { name: 'Etwas dazulegen' });
+  // Urlaub holds 65,8 %, Fahrrad 25 %: Urlaub is nearest to its target.
+  await expect(dialog.getByLabel('Ziel')).toHaveValue('urlaub');
+  await expect(dialog.getByLabel('Betrag')).toHaveValue('89,00');
+  await dialog.getByLabel('Ziel').selectOption('rad');
+  await dialog.getByRole('button', { name: 'Dazulegen' }).click();
+  await expect(dialog).toBeHidden();
+  const deposits = await rows<{ goalId: string; amountMinor: number; deletedAt: unknown }>(
+    page,
+    'budgets_deposit',
+  );
+  expect(
+    deposits
+      .filter((d) => d.goalId === 'rad')
+      .map((d) => d.amountMinor)
+      .sort(),
+  ).toEqual([20000, 8900].sort());
+});

@@ -134,6 +134,11 @@ export function modeOf(
 
   // No day, no week: `?item=` alone and every word of the overview land on this week; `?new=1` on today's room; bare
   // `/planner` on the setting's choice.
+  // `run` (package 1b: a round or „Los“ at a row) belongs to today's room, also with `item`.
+  if (q.has('run') && !overviewWord) {
+    q.set('day', today);
+    return redirect(order(q));
+  }
   if (q.has('new') && !q.has('item') && !overviewWord) {
     q.set('day', today);
     return redirect(order(q));

@@ -126,3 +126,22 @@
     align-items: stretch;
   }
 }
+/* „Los“ in the day room (package 1b): the stage stands in the next step's card – no page of its own, left-aligned. */
+.inlineStage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+}
+.inlineStage .title,
+.inlineStage .eyebrow,
+.inlineStage .paused,
+.inlineStage .keys {
+  text-align: left;
+}
+.inlineStage .title {
+  font-size: var(--text-xl);
+}
+.inlineStage .actions {
+  justify-content: flex-start;
+}

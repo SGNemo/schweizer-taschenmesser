@@ -117,20 +117,20 @@ for (const [name, viewport, mobile] of [
       const box = row.getByTestId('row-compartment');
       await expect(box.getByRole('checkbox', { name: '„Bad wischen“ abhaken' })).toBeVisible();
       await box.getByRole('button', { name: 'Los', exact: true }).click();
-      await expect(page.getByRole('heading', { level: 1, name: STEPS[0] })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 3, name: STEPS[0] })).toBeVisible();
       await expect(page.getByText('Haushalt · Schritt 1 von 3')).toBeVisible();
       // Only the next one: the other steps are nowhere on the stage.
       await expect(page.getByText(STEPS[1], { exact: true })).toHaveCount(0);
       // Focus lands on the filled button: Enter ticks the step.
       await expect(page.getByRole('button', { name: 'Fertig · weiter' })).toBeFocused();
       await page.keyboard.press('Enter');
-      await expect(page.getByRole('heading', { level: 1, name: STEPS[1] })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 3, name: STEPS[1] })).toBeVisible();
       await expect.poll(async () => (await ticked(page)).steps).toEqual([true, false, false]);
       await page.reload();
-      await expect(page.getByRole('heading', { level: 1, name: STEPS[1] })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 3, name: STEPS[1] })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Fertig · weiter' })).toBeFocused();
       await page.getByRole('button', { name: 'Fertig · weiter' }).click();
-      await expect(page.getByRole('heading', { level: 1, name: STEPS[2] })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 3, name: STEPS[2] })).toBeVisible();
       await page.getByRole('button', { name: 'Fertig', exact: true }).click();
       // Back to the planner: bare `/planner` lands in today's room (planner day room, package 1a).
       await expect(page).toHaveURL(new RegExp(`/planner(\\?day=${TODAY})?$`));
@@ -155,7 +155,7 @@ for (const scheme of ['light', 'dark'] as const)
       .getByTestId('row-compartment')
       .getByRole('button', { name: 'Los', exact: true })
       .click();
-    await expect(page.getByRole('heading', { level: 1, name: STEPS[0] })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 3, name: STEPS[0] })).toBeVisible();
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();

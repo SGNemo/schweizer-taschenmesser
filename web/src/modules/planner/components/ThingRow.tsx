@@ -214,6 +214,7 @@ export function ThingRow({
   draggable,
   expand,
   overview,
+  noStart = false,
 }: {
   row: BoardRow;
   /** The first row of „Zuerst“: its title is strong. */
@@ -251,6 +252,8 @@ export function ThingRow({
    * start, no swipe – the row is a link into that day's room (`to`); ⋯ and the lock stay.
    */
   overview?: { to: string };
+  /** A later day's room (and the overview): no „Los“ in the compartment's foot (hand-off 01b). */
+  noStart?: boolean;
 }) {
   const navigate = useNavigate();
   // Ticked: the row fades while the source stores it, then leaves with the board's next reading.
@@ -265,6 +268,7 @@ export function ThingRow({
     entry,
     row.unitId,
     useRoutineMenu(expand?.open ? entry : undefined),
+    noStart || !!overview,
   );
   const opens = expandParts(
     select || overview ? undefined : expand,

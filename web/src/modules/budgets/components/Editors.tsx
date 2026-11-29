@@ -439,16 +439,22 @@ function GoalFields({
 /* ---------- Deposit ---------- */
 
 /** "Etwas dazulegen" (`in`) or "Etwas herausnehmen" (`out`) for a goal; `amount` prefills (the proposal's rate). */
-export type DepositTarget = { goal: Stored<Goal>; mode: 'in' | 'out'; amount?: number } | null;
+export type DepositTarget = {
+  goal: Stored<Goal>;
+  mode: 'in' | 'out';
+  amount?: number;
+  /** A link that named no goal (the Merkliste's "In ein Sparziel legen"): the open goals to choose from, `goal` first. */
+  choices?: Stored<Goal>[];
+} | null;
 
 export function DepositDialog({
   target,
-  savedMinor,
+  savedOf,
   onClose,
 }: {
   target: DepositTarget;
-  /** What the goal holds now (the line under the title). */
-  savedMinor: number;
+  /** What a goal holds now (the line under the title). */
+  savedOf: (goalId: string) => number;
   onClose: () => void;
 }) {
   const goal = target?.goal;
@@ -465,9 +471,10 @@ export function DepositDialog({
         <DepositFields
           key={`${goal.id}-${target.mode}`}
           goal={goal}
+          choices={target.choices}
           mode={target.mode}
           amount={target.amount}
-          savedMinor={savedMinor}
+          savedOf={savedOf}
           onClose={onClose}
         />
       ) : null}
@@ -476,18 +483,24 @@ export function DepositDialog({
 }
 
 function DepositFields({
-  goal,
+  goal: first,
+  choices,
   mode,
   amount: prefill,
-  savedMinor,
+  savedOf,
   onClose,
 }: {
   goal: Stored<Goal>;
+  choices?: Stored<Goal>[];
   mode: 'in' | 'out';
   amount?: number;
-  savedMinor: number;
+  savedOf: (goalId: string) => number;
   onClose: () => void;
 }) {
+  // Several open goals and none named: a choice, the one nearest to its target preselected (handoff 02).
+  const [goalId, setGoalId] = useState(first.id);
+  const goal = choices?.find((g) => g.id === goalId) ?? first;
+  const savedMinor = savedOf(goal.id);
   const [amount, setAmount] = useState(prefill ? formatMoneyInput(prefill) : '');
   const [date, setDate] = useState(today());
   const [error, setError] = useState('');
@@ -511,6 +524,20 @@ function DepositFields({
 
   return (
     <Form onSubmit={save}>
+      {choices && choices.length > 1 ? (
+        <SelectField
+          label={t.budgets.saving.deposit.goal}
+          value={goal.id}
+          onChange={(e) => setGoalId(e.target.value)}
+          data-testid="deposit-goal"
+        >
+          {choices.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.name}
+            </option>
+          ))}
+        </SelectField>
+      ) : null}
       <p className={patternStyles.muted}>
         {goal.name}
         <span aria-hidden="true"> · </span>

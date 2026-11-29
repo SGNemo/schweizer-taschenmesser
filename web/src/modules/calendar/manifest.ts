@@ -51,6 +51,8 @@ const manifest: ModuleManifest = {
       defaultSize: 'l',
       sizes: ALL_WIDGET_SIZES,
       component: () => import('./widgets/TodayWidget'),
+      // living scenes, package 7: birds on the wire (modules/extras.md)
+      picture: { step: 2, spot: 'wire', vars: () => import('./picture') },
     },
     {
       id: 'next',
