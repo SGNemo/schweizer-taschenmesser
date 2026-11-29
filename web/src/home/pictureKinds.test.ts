@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WidgetPicture } from '@/core/modules/types';
-import { pictureKinds, type KindCard, type KindOptions } from './pictureKinds';
+import { pictureKinds, withFoldedPicture, type KindCard, type KindOptions } from './pictureKinds';
 
 const weather: KindCard = {
   key: 'weather:today',
@@ -117,5 +117,31 @@ describe('pictureKinds (CONCEPT-HOME §4)', () => {
   it('keys follow the cards and nothing is reordered', () => {
     const cards = [scene('b'), weather, scene('a')];
     expect(Object.keys(pictureKinds(cards, all))).toEqual(cards.map((c) => c.key));
+  });
+});
+
+describe('withFoldedPicture (package 7: the calendar\'s birds on the "Heute" card)', () => {
+  const today: KindCard = { key: 'todos:next', moduleId: 'todos' };
+  const wire: KindCard = {
+    key: 'calendar:today',
+    moduleId: 'calendar',
+    picture: { step: 2, spot: 'wire', vars: () => Promise.resolve({ default: () => null }) },
+  };
+  it('lends the folded picture to the "Heute" card, which then counts as a scene of the calendar', () => {
+    const cards = withFoldedPicture([today, plain('b')], 'todos:next', wire);
+    expect(cards[0]).toMatchObject({
+      key: 'todos:next',
+      moduleId: 'calendar',
+      picture: wire.picture,
+    });
+    expect(pictureKinds(cards, all)['todos:next']).toBe('scene');
+    // the calendar's "Bild zeigen" off takes it away
+    expect(pictureKinds(cards, { ...all, off: ['calendar'] })['todos:next']).toBe('none');
+  });
+  it("lends nothing without a folded picture, and never over the card's own", () => {
+    expect(withFoldedPicture([today], 'todos:next', undefined)).toEqual([today]);
+    const own = scene('todos');
+    const withOwn = { ...own, key: 'todos:next' };
+    expect(withFoldedPicture([withOwn], 'todos:next', wire)[0]).toBe(withOwn);
   });
 });

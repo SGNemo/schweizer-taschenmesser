@@ -56,3 +56,22 @@ export function pictureKinds(
   }
   return out;
 }
+
+/**
+ * The "Heute" card (ToDos, `todayKey`) shows the picture of a widget folded into it while it has none of its own
+ * (living scenes, package 7: the birds of `calendar:today`, decided by the maintainer until package 3 gives the card
+ * its own): the folded widget's module and picture take its place in `pictureKinds`, so that module's "Bild zeigen" and
+ * the cap apply. The widget draws it with `<CardPicture widgetKey={folded.key} />`; the panorama keeps one picture per spot.
+ */
+export function withFoldedPicture<T extends KindCard>(
+  cards: readonly T[],
+  todayKey: string,
+  folded: KindCard | undefined,
+): T[] {
+  if (!folded?.picture) return [...cards];
+  return cards.map((c) =>
+    c.key === todayKey && !c.picture
+      ? { ...c, moduleId: folded.moduleId, picture: folded.picture }
+      : c,
+  );
+}

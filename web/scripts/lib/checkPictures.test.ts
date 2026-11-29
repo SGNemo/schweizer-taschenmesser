@@ -37,7 +37,7 @@ describe('checkPictures (living scenes, CONCEPT-KIT §4)', () => {
       checkPictures('todos', w("{ step: 2, spot: 'lake', vars: () => import('./p') }", 'next')),
     ).toEqual([]);
   });
-  it("package 7: the four small scenes keep their mark; music's sky tile has no spot and no vars", () => {
+  it("package 7: the four small scenes keep their mark; music's sky tile has no spot, its vars are optional", () => {
     for (const [mod, wid, spot] of [
       ['lists', 'packing', 'camp'],
       ['people', 'next', 'party'],
@@ -48,9 +48,12 @@ describe('checkPictures (living scenes, CONCEPT-KIT §4)', () => {
       ).toEqual([]);
     expect(checkPictures('music', w('{ step: 2 }', 'player'))).toEqual([]);
     expect(
+      checkPictures('music', w("{ step: 2, vars: () => import('./pictureVars') }", 'player')),
+    ).toEqual([]);
+    expect(
       checkPictures('music', w("{ step: 2, spot: 'lake', vars: () => import('./p') }", 'player')),
     ).toEqual([
-      'music: widget "player" picture a sky scene has no `spot` and no `vars` (the widget places its tile)',
+      'music: widget "player" picture a sky scene has no `spot` (the widget places its tile)',
     ]);
   });
   it("counts a picture's vars import as no widget", () => {

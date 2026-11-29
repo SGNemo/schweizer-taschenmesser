@@ -98,6 +98,7 @@ export function panoramaScene(
   box: readonly [number, number],
   phone: boolean,
   idPrefix = 'pano',
+  aurora?: string,
 ): SceneSvg {
   const view = panoramaView(box, phone);
   // the body at the mockup's fixed spot (cards.js `panorama`): right of the text, left of the tools, in the sky
@@ -105,7 +106,7 @@ export function panoramaScene(
     ? [Math.round(view[0] + view[2] * 0.8), view[1] + 44]
     : [Math.round(view[0] + view[2] * 0.62), view[1] + 46];
   const ordered = [...parts].sort((a, b) => SPOT_ORDER.indexOf(a.id) - SPOT_ORDER.indexOf(b.id));
-  return sceneSvg(
+  const drawn = sceneSvg(
     { ...sky, motion: false },
     {
       crop: view,
@@ -119,6 +120,55 @@ export function panoramaScene(
         : undefined,
     },
   );
+  const dark = !(sky.phase === 'day' || sky.phase === 'golden');
+  return aurora ? withPanoramaAurora(drawn, aurora, view, phone, dark, idPrefix) : drawn;
+}
+
+/**
+ * The music's aurora in the panorama's sky (modules/extras.md "Musik": "in the panorama the same ribbons hang in the
+ * sky while music plays"): the three ribbons of the sky tile in the upper part of the view, behind sun, moon and the
+ * massif, as a faint veil (maintainer: not loud on the overview): no rays, no blur, high in the sky. On the desktop they
+ * keep right of the head's text (its quiet third stays plain sky, A11Y §2). A tone other than a token or `#rrggbb` draws none.
+ */
+function withPanoramaAurora(
+  drawn: SceneSvg,
+  tone: string,
+  view: ViewBox,
+  phone: boolean,
+  dark: boolean,
+  idp: string,
+): SceneSvg {
+  if (!AURORA_TONE.test(tone)) return drawn;
+  const [vx, vy, vw, vh] = view;
+  // desktop: from the end of the quiet third on, with the ribbons' own 4 % overhang kept out of the text
+  const x0 = phone ? vx : vx + vw * PANORAMA.quietShare + vw * 0.05;
+  const w = vx + vw - x0;
+  // the upper 45 %: high in the sky, away from the things of the day
+  const h = vh * 0.45;
+  const vars: Record<string, string> = { ...drawn.vars };
+  const behind = auroraRibbons(tone, [x0, vy, w, h], dark, `${idp}-au`, vars, true);
+  // behind sun and moon (the tile's rule); without a body (overcast) before the first layer after the sky
+  const bi = drawn.inner.indexOf('data-layer="body"');
+  const at =
+    bi >= 0 ? bi : drawn.inner.indexOf('data-layer=', drawn.inner.indexOf('data-layer="sky"') + 1);
+  const gi = at < 0 ? -1 : drawn.inner.lastIndexOf('<g', at);
+  const inner =
+    gi < 0
+      ? drawn.inner.replace(/<\/g>$/, `${behind}</g>`)
+      : drawn.inner.slice(0, gi) + behind + drawn.inner.slice(gi);
+  return { ...drawn, vars, inner };
+}
+
+/** A colour `[r, g, b]` (0 … 255) as `#rrggbb` – how a module hands the kit a tone through its vars (no text). */
+export function rgbHex(rgb: readonly number[]): string | undefined {
+  if (rgb.length !== 3 || !rgb.every((n) => Number.isFinite(n))) return undefined;
+  return `#${rgb
+    .map((n) =>
+      Math.max(0, Math.min(255, Math.round(n)))
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
 }
 
 /** A box in px inside a picture: `[x, y, w, h]`. */
@@ -255,18 +305,27 @@ function auroraRibbons(
   dark: boolean,
   idp: string,
   vars: Record<string, string>,
+  /**
+   * The panorama: a faint veil – no rays, no blur filter and no group per ribbon (its ceiling is tight), long ribbons
+   * that fade in and out at both ends.
+   */
+  panorama?: boolean,
 ): string {
   const [x0, y, w, h] = v;
   vars['--au0'] = `color-mix(in srgb, ${tone}, ${tok('aurora-1')} 38%)`;
   vars['--au1'] = tone;
   vars['--au2'] = `color-mix(in srgb, ${tone}, white 40%)`;
-  const strong = dark ? 1 : 0.55;
+  // calm (maintainer, 2026-11-29: "not so loud, rather less on the overview"): a soft glow on the card, a faint veil
+  // in the panorama
+  const strong = panorama ? (dark ? 0.42 : 0.2) : dark ? 0.55 : 0.32;
   const fid = `${idp}-aub`;
-  let defs = el(
-    'filter',
-    { id: fid, x: '-10%', y: '-10%', width: '120%', height: '120%' },
-    el('feGaussianBlur', { stdDeviation: 1.6 }),
-  );
+  let defs = panorama
+    ? ''
+    : el(
+        'filter',
+        { id: fid, x: '-10%', y: '-10%', width: '120%', height: '120%' },
+        el('feGaussianBlur', { stdDeviation: 1.6 }),
+      );
   let out = '';
   const bands: readonly (readonly [number, number, number, number, number])[] = [
     [0.34, 0.1, 0.9, 0.34, 0],
@@ -274,21 +333,31 @@ function auroraRibbons(
     [0.62, 0.06, 2.3, 0.24, 4],
   ];
   bands.forEach((c, i) => {
-    const n = 28;
+    // the panorama's ribbons are long: more, gentler steps, and they fade in and out at both ends (an open sky has no
+    // tile edge to cut them)
+    const soft = !!panorama;
+    const n = soft ? 36 : 28;
     const lo: [number, number][] = [];
     const hi: [number, number][] = [];
     let rays = '';
     for (let j = 0; j <= n; j++) {
-      const x = x0 - w * 0.04 + (w * 1.08 * j) / n;
+      const x = soft ? x0 + (w * j) / n : x0 - w * 0.04 + (w * 1.08 * j) / n;
+      const fade = soft ? Math.sin((Math.PI * j) / n) ** 0.8 : 1;
       const yb =
         y +
         h * c[0] +
         h * c[1] * Math.sin((c[2] * 6.283 * j) / n + c[4]) +
-        h * 0.03 * Math.sin(5.1 * j + i);
-      const hh = h * c[3] * (0.62 + 0.38 * Math.sin(1.7 * j + c[4] * 2 + i));
+        h * (soft ? 0.012 : 0.03) * Math.sin(5.1 * j + i);
+      const hh =
+        h *
+        c[3] *
+        fade *
+        (soft
+          ? 0.78 + 0.22 * Math.sin(0.9 * j + c[4] * 2 + i)
+          : 0.62 + 0.38 * Math.sin(1.7 * j + c[4] * 2 + i));
       lo.push([x, yb]);
       hi.push([x, yb - hh]);
-      if (j % 2 === 0)
+      if (j % 2 === 0 && fade > 0.15)
         rays += `M${f(x)},${f(yb)}v${f(-hh * (0.9 + 0.5 * (((j * 7 + i * 3) % 5) / 5)))}`;
     }
     const d = `M${lo.map((q) => `${f(q[0])},${f(q[1])}`).join('L')}L${hi
@@ -311,18 +380,20 @@ function auroraRibbons(
         el('stop', { offset: 0.35, 'stop-color': col, 'stop-opacity': 0.4 * strong }) +
         el('stop', { offset: 1, 'stop-color': col, 'stop-opacity': 0 }),
     );
-    out += el(
-      'g',
-      { 'data-part': 'aurora', filter: `url(#${fid})` },
-      el('path', { d, fill: `url(#${gid})` }) +
-        el('path', {
-          d: rays,
-          fill: 'none',
-          stroke: `url(#${gid})`,
-          'stroke-width': f(w * 0.012),
-          'stroke-linecap': 'round',
-        }),
-    );
+    const rayPath = el('path', {
+      d: rays,
+      fill: 'none',
+      stroke: `url(#${gid})`,
+      'stroke-width': f(w * 0.012),
+      'stroke-linecap': 'round',
+    });
+    out += panorama
+      ? el('path', { d, fill: `url(#${gid})`, 'data-part': 'aurora' })
+      : el(
+          'g',
+          { 'data-part': 'aurora', filter: `url(#${fid})` },
+          el('path', { d, fill: `url(#${gid})` }) + rayPath,
+        );
   });
   return `<defs>${defs}</defs>${out}`;
 }
