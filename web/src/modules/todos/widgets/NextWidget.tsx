@@ -30,6 +30,7 @@ import { listRepo, setDone, taskRepo } from '../repo';
 import { postponePatch } from '../postpone';
 import { userPlannedFor } from '../views';
 import { buildToday } from '../today';
+import { CardPicture } from '@/ui/scene';
 import styles from './NextWidget.module.css';
 
 /** "in 20 Min", "in 1 Std 5 Min", "Jetzt" for the time to the next appointment. */
@@ -356,6 +357,9 @@ export default function NextWidget() {
           );
         })()}
       </Dialog>
+      {/* the calendar's birds on the wire, folded in with its appointments (living scenes, package 7; shown only where
+          the overview lends this card the calendar's picture) */}
+      <CardPicture widgetKey="calendar:today" />
     </WidgetBody>
   );
 }

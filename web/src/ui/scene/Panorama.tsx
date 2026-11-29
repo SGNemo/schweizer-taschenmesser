@@ -4,14 +4,14 @@ import { availableManifests } from '@/core/modules/available';
 import { useSharedSky } from '@/core/scene/sharedSky';
 import { useUiStore } from '@/stores/ui';
 import { pictureGate } from './gate';
-import { panoramaScene, type PanoramaPart } from './pictures';
+import { panoramaScene, rgbHex, type PanoramaPart } from './pictures';
 import { SceneSvg } from './SceneSvg';
 import { spotOf, type SpotId, type SpotVars } from './spots';
 import { usePicturesHeld } from './hold';
 import { useArrival } from './useArrival';
 import { useBox } from './useBox';
 import { useNear } from './useNear';
-import { scenePictures, usePictureVars, type PictureWidget } from './usePictureVars';
+import { scenePictures, skyPictures, usePictureVars, type PictureWidget } from './usePictureVars';
 import { useSceneEnv } from './useSceneEnv';
 import styles from './scene.module.css';
 
@@ -42,13 +42,13 @@ export function Panorama({ phone = false, className, children }: PanoramaProps) 
   const on = pictureGate(env.pictures).panorama;
   const states = useModuleStates();
   const off = useUiStore((s) => s.picturesOffList);
-  const asked = useMemo(
-    () =>
-      on
-        ? scenePictures(availableManifests().filter((m) => states?.[m.id] && !off.includes(m.id)))
-        : [],
+  const shownManifests = useMemo(
+    () => (on ? availableManifests().filter((m) => states?.[m.id] && !off.includes(m.id)) : []),
     [on, states, off],
   );
+  const asked = useMemo(() => scenePictures(shownManifests), [shownManifests]);
+  // sky scenes (music's aurora): a colour for the panorama's sky, never a celebration
+  const skies = useMemo(() => skyPictures(shownManifests), [shownManifests]);
   const [got, setGot] = useState<Record<string, unknown>>({});
   const onVars = useCallback(
     (key: string, v: unknown) => setGot((g) => (g[key] === v ? g : { ...g, [key]: v })),
@@ -72,6 +72,16 @@ export function Panorama({ phone = false, className, children }: PanoramaProps) 
     }
     return m;
   }, [asked, got]);
+  const aurora = useMemo(() => {
+    for (const pw of skies) {
+      const v = got[pw.key] as { aurora?: unknown } | null | undefined;
+      if (v && Array.isArray(v.aurora)) {
+        const hex = rgbHex(v.aurora as number[]);
+        if (hex) return hex;
+      }
+    }
+    return undefined;
+  }, [skies, got]);
   const { prev, celebrating, end, settle, acted } = useArrival(
     current,
     on && near && box.w > 0,
@@ -98,8 +108,8 @@ export function Panorama({ phone = false, className, children }: PanoramaProps) 
           ]
         : [];
     });
-    return panoramaScene(sky, parts, [box.w, box.h], phone);
-  }, [visible, asked, current, prev, acted, sky, box.w, box.h, phone]);
+    return panoramaScene(sky, parts, [box.w, box.h], phone, 'pano', aurora);
+  }, [visible, asked, current, prev, acted, sky, box.w, box.h, phone, aurora]);
   // away from the viewport the last drawing stays: no redraw while hidden (CONCEPT-KIT §6, package 1b)
   const [kept, setKept] = useState<ReturnType<typeof panoramaScene> | null>(null);
   // compared by content: the same picture drawn again keeps the kept object (no state change, no loop)
@@ -121,7 +131,7 @@ export function Panorama({ phone = false, className, children }: PanoramaProps) 
       data-testid="panorama"
       data-ink={drawn?.ink}
     >
-      {(held ? [] : asked).map((pw) => (
+      {(held ? [] : [...asked, ...skies]).map((pw) => (
         <Asker key={pw.key} pw={pw} onVars={onVars} />
       ))}
       {drawn ? <SceneSvg className={styles.svg} drawn={drawn} onAnimationEnd={end} /> : null}

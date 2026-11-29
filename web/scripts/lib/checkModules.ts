@@ -109,8 +109,8 @@ export const SIGN_IDS = ['weekBars', 'arrowBand', 'shelf', 'ring', 'ticks'];
 /** Step-2 widgets that keep their grey mark instead of a fallback sign (CONCEPT-KIT §4; package 7 adds its own). */
 export const NO_FALLBACK_SIGN = ['todos:next', 'lists:packing', 'people:next', 'calendar:today'];
 /**
- * Step-2 sky scenes: the widget places a sky tile itself (music's aurora, handoff 07), so it has no spot and no vars
- * hook – the tile reads the player in the widget.
+ * Step-2 sky scenes: the widget places a sky tile itself (music's aurora, handoff 07), so it has no spot; its optional
+ * vars hook hands the panorama the sky's colour as numbers (package 7b).
  */
 export const SKY_SCENES = ['music:player'];
 
@@ -157,8 +157,7 @@ export function checkPictures(id: string, block: string): string[] {
       fail(`sign "${sign}" is not one of ${SIGN_IDS.join(', ')}`);
     if (own && key !== 'weather:today') fail("`own` is the weather card's alone");
     if (step === '2' && !own && SKY_SCENES.includes(key)) {
-      if (spot || vars)
-        fail('a sky scene has no `spot` and no `vars` (the widget places its tile)');
+      if (spot) fail('a sky scene has no `spot` (the widget places its tile)');
     } else if (step === '2' && !own) {
       if (!spot) fail('step 2 needs a `spot`');
       if (!vars) fail('step 2 needs `vars`');

@@ -53,8 +53,8 @@ const manifest: ModuleManifest = {
       to: '/music',
       component: () => import('./widgets/NowPlayingWidget'),
       // living scenes, package 7: a sky tile with the cover's tone as an aurora while it plays (modules/extras.md);
-      // the widget places the tile itself, so it has no spot and no vars
-      picture: { step: 2 },
+      // the widget places the tile itself (no spot); its vars hand the panorama the tone as numbers (package 7b)
+      picture: { step: 2, vars: () => import('./pictureVars') },
     },
   ],
   settings,

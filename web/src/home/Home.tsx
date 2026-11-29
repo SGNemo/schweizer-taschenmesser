@@ -42,7 +42,7 @@ import { PictureKindContext } from '@/ui/scene/kindContext';
 import { useHoldPictures } from '@/ui/scene/hold';
 import { useSceneEnv } from '@/ui/scene/useSceneEnv';
 import { headMark } from './headMark';
-import { pictureKinds } from './pictureKinds';
+import { pictureKinds, withFoldedPicture } from './pictureKinds';
 import './Pictures.css';
 import { SignatureMark } from '@/ui/identity';
 import { ChecklistCard } from '@/layout/setup/ChecklistCard';
@@ -91,6 +91,7 @@ import {
   resetLayout,
   toggleHidden,
   TODAY_KEY,
+  FOLDED_INTO_TODAY,
   togglePinned,
   updateLayout,
   useHomeLayout,
@@ -310,8 +311,20 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // the home view "Ruhig" never takes the tone, also not while its cards are being edited
   const skyTone = !calmView && pictures !== 'tidy' && !sceneEnv.calm ? skyToneOf(sky) : undefined;
   // a few cards and a short loop: computed on each render, like `shown` itself
+  // a picture of a widget folded into "Heute" (the calendar's birds) stands on the "Heute" card
+  const foldedPicture = allEntries().find(
+    (e) =>
+      FOLDED_INTO_TODAY.includes(e.key) &&
+      !!e.picture?.spot &&
+      !!states?.[e.moduleId] &&
+      !layout.hidden.includes(e.key),
+  );
   const kinds = pictureKinds(
-    shown.filter((e) => !layout.hidden.includes(e.key)),
+    withFoldedPicture(
+      shown.filter((e) => !layout.hidden.includes(e.key)),
+      TODAY_KEY,
+      foldedPicture,
+    ),
     { view: cockpit ? 'cockpit' : calmView ? 'calm' : 'all', pictures, off: picturesOff },
   );
 
