@@ -205,6 +205,14 @@ describe('the import line', () => {
     expect((await live()).map((x) => x.id).sort()).toEqual(firstIds);
   });
 
+  it('"Übernehmen" twice at once writes once, and the undo still takes everything back', async () => {
+    const f = await drop(csv(...ROWS));
+    await Promise.all([takeLine(f.id), takeLine(f.id)]);
+    expect(await transactionRepo.active().count()).toBe(4);
+    await undoLine(f.id);
+    expect(await transactionRepo.active().count()).toBe(0);
+  });
+
   it('a booking the user deleted before the undo is not restored by a re-import', async () => {
     const f = await drop(csv(...ROWS));
     await takeLine(f.id);
@@ -319,6 +327,29 @@ describe('salary and invoices', () => {
     const txs = await live();
     expect(txs).toHaveLength(2);
     expect(txs.find((x) => x.amountMinor === 190000)!.id).toMatch(/^imp-/);
+  });
+
+  it('undo reopens the invoice also when its booking was deleted by hand meanwhile', async () => {
+    const inv = { id: 'inv-2' };
+    await invoices().put({
+      id: inv.id,
+      createdAt: Date.UTC(2026, 10, 1),
+      updatedAt: Date.UTC(2026, 10, 1),
+      deviceId: 'd',
+      deletedAt: null,
+      _f: {},
+      payee: 'Stadtwerke Musterstadt',
+      amountMinor: 8640,
+      dueDate: '2026-11-17',
+      status: 'open',
+      reference: 'RE-2026-0815',
+    });
+    const f = await drop(csv('16.11.2026;-86,40;STADTWERKE MUSTERSTADT;RE-2026-0815'));
+    await takeLine(f.id);
+    expect((await invoices().get(inv.id))!.status).toBe('paid');
+    await transactionRepo.remove((await live())[0]!.id);
+    await undoLine(f.id);
+    expect((await invoices().get(inv.id))!.status).toBe('open');
   });
 
   it('a paid invoice: "Als bezahlt markieren" marks it paid with bookedBy, finance books nothing more; undo reopens it', async () => {

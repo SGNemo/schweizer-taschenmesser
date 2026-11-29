@@ -120,8 +120,10 @@ export async function afterBankUndo(batch: ImportBatch, database?: Database): Pr
     await unsettleIncome(s.root, s.due, database ? { database } : {});
     settledBack.push(s.id);
   }
+  // The invoice goes back to open unless its booking is still there (kept because it was edited).
   for (const i of effects?.invoices ?? [])
-    if (undone.has(i.bookingId)) await bus.emit('invoice.settleRequested', { ...i, undo: true });
+    if (undone.has(i.bookingId) || !(await transactionRepo.get(i.bookingId)))
+      await bus.emit('invoice.settleRequested', { ...i, undo: true });
   if (effects) {
     delete all[batch.id];
     await setMeta(EFFECTS_KEY, all, database);

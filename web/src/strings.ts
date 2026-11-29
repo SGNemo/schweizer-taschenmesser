@@ -3781,6 +3781,7 @@ export const de = {
       undo: 'Rückgängig',
       undone: 'Import zurückgenommen.',
       waiting: 'Bank-Export wartet',
+      failed: 'Das hat nicht geklappt. Probier es noch einmal.',
       attention: (n: number) =>
         `Bank-Export wartet · ${n === 1 ? '1 neue Buchung' : `${n} neue Buchungen`}`,
       joinedMark: (date: string) => `mit Eintrag vom ${date} zusammengeführt`,

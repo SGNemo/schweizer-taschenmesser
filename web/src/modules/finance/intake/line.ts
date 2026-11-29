@@ -22,6 +22,20 @@ import { announcement } from './lineText';
 const store = () => useImportLines.getState();
 
 /**
+ * One step per line at a time, whatever is mounted: a second "Übernehmen" of the same batch (tab switched and back
+ * mid-commit) would overwrite the batch row and leave the first write without an undo.
+ */
+async function exclusive(id: string, step: () => Promise<void>): Promise<void> {
+  if (held(id)?.working) return;
+  store().patch(id, { working: true });
+  try {
+    await step();
+  } finally {
+    store().patch(id, { working: false });
+  }
+}
+
+/**
  * Moves a line to its next state; the status region speaks for the line the user just started (a pick or drop) and
  * for "Übernehmen" / "Rückgängig". A line from elsewhere (4b: share, folder) would stay quiet.
  */
@@ -82,6 +96,16 @@ const held = (id: string) => store().files.find((f) => f.id === id);
 
 /** Reads the held file and moves its line on as far as it goes without a question. */
 export async function advance(id: string, accountId?: string): Promise<void> {
+  try {
+    await exclusive(id, () => advanceUnsafe(id, accountId));
+  } catch (e) {
+    // A file the readers choke on is refused with the unknown-file sentence, never left without a word.
+    console.error('[finance] import read failed', e instanceof Error ? e.name : 'error');
+    to(id, { state: { kind: 'refused', reason: 'unknown' } });
+  }
+}
+
+async function advanceUnsafe(id: string, accountId?: string): Promise<void> {
   const file = held(id);
   if (!file) return;
   // The line stays as it is while it reads (no jump); the next state replaces it. The user's own answer moves the
@@ -142,14 +166,14 @@ export function setRows(id: string, rows: PreviewRow[]): void {
 }
 
 /** "Übernehmen": writes the ticked rows, then settles, the hash and the remembered account. */
-export async function takeLine(id: string): Promise<void> {
+export const takeLine = (id: string): Promise<void> => exclusive(id, () => take(id));
+
+async function take(id: string): Promise<void> {
   const file = held(id);
   if (!file || file.state.kind !== 'ready') return;
   const { rows, accountId, slot } = file.state;
-  if (!rows.some((r) => r.selected && !r.invalid)) {
-    store().remove(id);
-    return;
-  }
+  // Nothing ticked: "Übernehmen" is disabled; a call anyway writes nothing and keeps the line.
+  if (!rows.some((r) => r.selected && !r.invalid)) return;
   let batch;
   try {
     batch = await commitImport(manifest, {
@@ -175,23 +199,29 @@ export async function takeLine(id: string): Promise<void> {
   }
   // Written: from here the line never waits again (a second commit of the same batch could not be undone). A failing
   // follow-up is logged; what it did is recorded step by step (effects.ts), so "Rückgängig" still takes it back.
-  let settled = 0;
-  try {
-    settled = await afterBankCommit(batch, rows);
-    if (slot?.placement === 'preview')
-      await Promise.resolve(slot.onCommitted?.(rows)).catch(() => {});
-    await rememberHash(file.hash, batch.id);
-    if (file.accountKey) await saveBankAccount(file.accountKey, accountId);
-  } catch (e) {
-    console.error('[finance] import follow-up failed', e instanceof Error ? e.name : 'error');
-  }
+  // Each follow-up on its own: one failing never skips the others.
+  const step = async <T>(job: () => Promise<T>, fallback: T): Promise<T> => {
+    try {
+      return await job();
+    } catch (e) {
+      console.error('[finance] import follow-up failed', e instanceof Error ? e.name : 'error');
+      return fallback;
+    }
+  };
+  await step(() => rememberHash(file.hash, batch.id), undefined);
+  if (file.accountKey) await step(() => saveBankAccount(file.accountKey!, accountId), undefined);
+  const settled = await step(() => afterBankCommit(batch, rows), 0);
+  if (slot?.placement === 'preview')
+    await step(() => Promise.resolve(slot.onCommitted?.(rows)), undefined);
   const w = batch.written;
   const written = (w ? w.created + w.updated + w.restored : 0) + settled;
   to(id, { state: { kind: 'done', batch, written } });
 }
 
 /** "Rückgängig": the whole import goes back – new rows, joins, restores, settles, invoices, the hash. */
-export async function undoLine(id: string): Promise<void> {
+export const undoLine = (id: string): Promise<void> => exclusive(id, () => undo(id));
+
+async function undo(id: string): Promise<void> {
   const file = held(id);
   if (!file || file.state.kind !== 'done') return;
   const batchId = file.state.batch.id;

@@ -32,7 +32,7 @@ export function PickBankFile() {
   const [refused, setRefused] = useState('');
   const id = useId();
   return (
-    <span className={styles.pick}>
+    <span className={styles.pick} data-import-pick="">
       <Button
         variant="ghost"
         aria-describedby={refused ? `${id}-why` : undefined}
@@ -119,28 +119,43 @@ function ImportLine({
   const undoRef = useRef<HTMLSpanElement>(null);
   const closeRef = useRef<HTMLSpanElement>(null);
   const [viewing, setViewing] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [pick, setPick] = useState('');
+  const [running, setRunning] = useState(false);
+  // In flight also when this component was remounted meanwhile (the guard lives in line.ts).
+  const busy = running || Boolean(file.working);
+  // Three or more accounts: the first is chosen, as in the mockup ("Weiter" is never a dead button).
+  const [pick, setPick] = useState(s.kind === 'account' ? (s.choices[0]?.id ?? '') : '');
+  const [failed, setFailed] = useState(false);
+  // The focus moves only on a step the user just took here (a change of state while mounted) – never when the
+  // tab is shown again.
+  const shown = useRef(s.kind);
   useEffect(() => {
-    if (focusTitle && s.kind !== 'busy' && s.kind !== 'done') titleRef.current?.focus();
-  }, [focusTitle, s.kind]);
-  useEffect(() => {
+    const before = shown.current;
+    shown.current = s.kind;
+    if (before === s.kind) return;
+    if (focusTitle && s.kind !== 'busy' && s.kind !== 'done' && s.kind !== 'undone')
+      titleRef.current?.focus();
     // After "Übernehmen" the focus goes to "Rückgängig", after "Rückgängig" to "Schließen" – never to <body>.
     if (s.kind === 'done') undoRef.current?.querySelector('button')?.focus();
     if (s.kind === 'undone') closeRef.current?.querySelector('button')?.focus();
-  }, [s.kind]);
+  }, [focusTitle, s.kind]);
+  /** The line goes: the focus moves to "Datei einlesen" (never to <body>). */
+  const dismiss = () => {
+    dismissLine(file.id);
+    document.querySelector<HTMLButtonElement>('[data-import-pick] button')?.focus();
+  };
 
-  const running = useRef(false);
   const run = async (job: () => Promise<void>) => {
-    // One run at a time (a double click on "Übernehmen" or "Rückgängig" does nothing more).
-    if (running.current) return;
-    running.current = true;
-    setBusy(true);
+    setRunning(true);
+    setFailed(false);
     try {
       await job();
+    } catch (e) {
+      // Nothing half written stays (line.ts); the line says so calmly and its buttons stay.
+      console.error('[finance] import step failed', e instanceof Error ? e.name : 'error');
+      setFailed(true);
+      useImportLines.setState({ say: t.finance.import.failed });
     } finally {
-      running.current = false;
-      setBusy(false);
+      setRunning(false);
     }
   };
 
@@ -172,7 +187,7 @@ function ImportLine({
               </>
             ) : (
               <span ref={closeRef}>
-                <Button variant="ghost" size="sm" onClick={() => dismissLine(file.id)}>
+                <Button variant="ghost" size="sm" onClick={dismiss}>
                   {i.close}
                 </Button>
               </span>
@@ -182,6 +197,8 @@ function ImportLine({
       </ListSurface>
     );
 
+  const ticked = selectedCounts(file);
+  const nothingTicked = ticked.fresh + ticked.joined + ticked.restored === 0;
   let title = titleOf(file);
   let meta: ReactNode;
   let acts: ReactNode;
@@ -193,19 +210,24 @@ function ImportLine({
     title = first;
     meta = rest || null;
     acts = (
-      <Button variant="ghost" size="sm" onClick={() => dismissLine(file.id)}>
+      <Button variant="ghost" size="sm" onClick={dismiss}>
         {i.close}
       </Button>
     );
   } else if (s.kind === 'mapping') {
     title = i.generic;
-    meta = i.columns;
+    meta = (
+      <>
+        {away}
+        {i.columns}
+      </>
+    );
     acts = (
       <>
         <Button variant="ghost" size="sm" onClick={() => setViewing(true)}>
           {i.view}
         </Button>
-        <Button variant="ghost" size="sm" onClick={() => dismissLine(file.id)}>
+        <Button variant="ghost" size="sm" onClick={dismiss}>
           {i.dismiss}
         </Button>
       </>
@@ -218,8 +240,8 @@ function ImportLine({
         {i.whichAccount}
       </span>
     );
-    const dismiss = (
-      <Button variant="ghost" size="sm" onClick={() => dismissLine(file.id)}>
+    const dismissButton = (
+      <Button variant="ghost" size="sm" onClick={dismiss}>
         {i.dismiss}
       </Button>
     );
@@ -238,11 +260,11 @@ function ImportLine({
               </Button>
             ))}
           </span>
-          {dismiss}
+          {dismissButton}
         </>
       );
     else {
-      acts = dismiss;
+      acts = dismissButton;
       below = (
         <div className={styles.radios}>
           <div role="radiogroup" aria-labelledby={qId}>
@@ -288,7 +310,7 @@ function ImportLine({
       </>
     );
     acts = nothing ? (
-      <Button variant="ghost" size="sm" onClick={() => dismissLine(file.id)}>
+      <Button variant="ghost" size="sm" onClick={dismiss}>
         {i.close}
       </Button>
     ) : (
@@ -296,7 +318,7 @@ function ImportLine({
         <Button
           variant="primary"
           size="sm"
-          disabled={busy || sel.fresh + sel.joined + sel.restored === 0}
+          disabled={busy || nothingTicked}
           data-testid="import-take"
           onClick={() => void run(() => takeLine(file.id))}
         >
@@ -328,6 +350,7 @@ function ImportLine({
             {several ? <span className={styles.meta}> · {file.name}</span> : null}
           </span>
           {meta ? <span className={styles.meta}>{meta}</span> : null}
+          {failed ? <span className={styles.meta}>{i.failed}</span> : null}
           {below}
         </div>
         {acts ? <span className={styles.acts}>{acts}</span> : null}
@@ -342,7 +365,7 @@ function ImportLine({
             <>
               <Button
                 variant="primary"
-                disabled={busy}
+                disabled={busy || nothingTicked}
                 onClick={() =>
                   void run(async () => {
                     setViewing(false);
@@ -360,7 +383,7 @@ function ImportLine({
                 variant="ghost"
                 onClick={() => {
                   setViewing(false);
-                  dismissLine(file.id);
+                  dismiss();
                 }}
               >
                 {i.dismiss}

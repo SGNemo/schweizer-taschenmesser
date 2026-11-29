@@ -5,6 +5,7 @@
 import { create } from 'zustand';
 import { useLiveAttention } from '@/core/modules/liveAttention';
 import { t } from '@/strings';
+import { selectedCounts } from './lineText';
 import type { ImportBatch, ImportSlot, PreviewRow } from '@/core/importer/types';
 import type { BankCounts } from '../importer';
 
@@ -43,6 +44,8 @@ export interface HeldFile {
   accountKey?: string;
   batchId: string;
   state: LineState;
+  /** "Übernehmen", "Rückgängig" or a read is running (set by line.ts; the buttons are disabled). */
+  working?: boolean;
   /** The page was left while the file waited: the line says "Noch nicht übernommen." */
   away?: boolean;
 }
@@ -71,7 +74,9 @@ export const useImportLines = create<LineStore>((set) => ({
     set((s) => ({
       focus: undefined,
       files: s.files.map((f) =>
-        f.state.kind === 'ready' || f.state.kind === 'account' ? { ...f, away: true } : f,
+        f.state.kind === 'ready' || f.state.kind === 'account' || f.state.kind === 'mapping'
+          ? { ...f, away: true }
+          : f,
       ),
     })),
 }));
@@ -79,7 +84,12 @@ export const useImportLines = create<LineStore>((set) => ({
 /** Lines that wait for an answer ("Jetzt wichtig" shows one item each). */
 export const waitingLines = (files: readonly HeldFile[]) =>
   files.filter(
-    (f) => f.state.kind === 'ready' || f.state.kind === 'account' || f.state.kind === 'mapping',
+    (f) =>
+      // A file with nothing to take ("Nichts Neues darin.") waits for nothing.
+      (f.state.kind === 'ready' &&
+        f.state.counts.fresh + f.state.counts.joined + f.state.counts.deleted > 0) ||
+      f.state.kind === 'account' ||
+      f.state.kind === 'mapping',
   );
 
 /**
@@ -87,9 +97,11 @@ export const waitingLines = (files: readonly HeldFile[]) =>
  * through the memory-only channel, updated with every change of the store – never through the database.
  */
 const ATTENTION_SOURCE = 'finance:import';
+let published = '';
 useImportLines.subscribe((state) => {
   const items = waitingLines(state.files).map((f) => {
-    const fresh = f.state.kind === 'ready' ? f.state.counts.fresh : 0;
+    // The same count the line shows (it follows the ticks of "Ansehen").
+    const fresh = selectedCounts(f).fresh;
     return {
       id: `finance:import:${f.hash || f.id}`,
       tone: 'accent' as const,
@@ -100,6 +112,10 @@ useImportLines.subscribe((state) => {
       rank: 1,
     };
   });
+  // Only a real change reaches the strip (every tick in "Ansehen" changes the store).
+  const key = items.map((x) => `${x.id}|${x.title}`).join('\n');
+  if (key === published) return;
+  published = key;
   if (items.length > 0) useLiveAttention.getState().publish(ATTENTION_SOURCE, items);
   else useLiveAttention.getState().clear(ATTENTION_SOURCE);
 });

@@ -22,4 +22,18 @@ describe('file drop guard', () => {
     target.dispatchEvent(row);
     expect(row.defaultPrevented).toBe(false);
   });
+
+  it('a file dropped on a native file field is left to the field', () => {
+    installFileDropGuard(window);
+    const input = document.createElement('input');
+    input.type = 'file';
+    document.body.append(input);
+    const e = dragEvent('drop', ['Files']);
+    Object.defineProperty(e, 'bubbles', { value: true });
+    const bubbling = new Event('drop', { cancelable: true, bubbles: true });
+    Object.defineProperty(bubbling, 'dataTransfer', { value: { types: ['Files'] } });
+    input.dispatchEvent(bubbling);
+    expect(bubbling.defaultPrevented).toBe(false);
+    input.remove();
+  });
 });

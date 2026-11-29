@@ -293,6 +293,7 @@ export const finance: Strings['finance'] = {
     undo: 'Undo',
     undone: 'Import undone.',
     waiting: 'Bank export waiting',
+    failed: "That didn't work. Please try again.",
     attention: (n: number) =>
       `Bank export waiting · ${n === 1 ? '1 new transaction' : `${n} new transactions`}`,
     joinedMark: (date: string) => `merged with your entry from ${date}`,

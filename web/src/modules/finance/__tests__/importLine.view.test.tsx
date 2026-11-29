@@ -45,11 +45,9 @@ describe('<ImportLines>', () => {
   it('ready: counts without an amount (also with hidden values), title focused; "Übernehmen" → "Rückgängig" focused', async () => {
     await setHideValues(true);
     render(<ImportLines />);
-    await act(async () => {
-      await addBankFile(new File([CSV], 'umsaetze.csv'), { refuseAsLine: true });
-      const id = useImportLines.getState().files[0]!.id;
-      await advance(id, giro);
-    });
+    await act(() => addBankFile(new File([CSV], 'umsaetze.csv'), { refuseAsLine: true }));
+    // The user answers "Auf welches Konto?" a moment later.
+    await act(() => advance(useImportLines.getState().files[0]!.id, giro));
     const line = await screen.findByRole('group', { name: 'Import: umsaetze.csv' });
     expect(line.textContent).toContain('2 neue Buchungen');
     expect(line.textContent).not.toMatch(/€|\d+,\d\d/);
