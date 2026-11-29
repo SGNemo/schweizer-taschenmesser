@@ -33,6 +33,7 @@ import {
 } from '@/ui';
 // Sanctioned cross-module read access (see CLAUDE.md): finance/public only.
 import { listAccounts } from '@/modules/finance/public';
+import { loadModuleStates } from '@/core/modules/activation';
 import { depositWithToast, removeDeposit, transferFor } from '../saving';
 import { budgetRepo, deleteGoal, goalRepo } from '../repo';
 import {
@@ -318,7 +319,11 @@ function GoalFields({
         ? formatMoneyInput(prefill.targetMinor)
         : '',
   );
-  const accounts = useLiveQuery(() => listAccounts(), []);
+  // Only while Finanzen is on: without it there is no account to name.
+  const accounts = useLiveQuery(async () => {
+    const states = await loadModuleStates();
+    return states.finance ? listAccounts() : null;
+  }, []);
   const [accountId, setAccountId] = useState(existing?.accountId ?? '');
   const [deadline, setDeadline] = useState(existing?.deadline ?? '');
   const [rate, setRate] = useState(
@@ -380,19 +385,21 @@ function GoalFields({
         />
       </Split>
       {/* Where the money lies (hand-off 03): on a counting account the goal's money is set aside from "Noch frei". */}
-      <SelectField
-        label={t.budgets.saving.goal.whereField}
-        value={accountId}
-        onChange={(e) => setAccountId(e.target.value)}
-      >
-        <option value="">–</option>
-        {(accounts ?? []).map((a) => (
-          <option key={a.id} value={a.id}>
-            {a.name}
-          </option>
-        ))}
-        <option value={ELSEWHERE}>{t.budgets.saving.goal.whereElsewhere}</option>
-      </SelectField>
+      {accounts === null ? null : (
+        <SelectField
+          label={t.budgets.saving.goal.whereField}
+          value={accountId}
+          onChange={(e) => setAccountId(e.target.value)}
+        >
+          <option value="">–</option>
+          {(accounts ?? []).map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name}
+            </option>
+          ))}
+          <option value={ELSEWHERE}>{t.budgets.saving.goal.whereElsewhere}</option>
+        </SelectField>
+      )}
       <AdvancedFields
         moduleId="budgets"
         hasData={rate !== '' || startDate !== '' || currencyOf(existing) !== 'EUR'}
