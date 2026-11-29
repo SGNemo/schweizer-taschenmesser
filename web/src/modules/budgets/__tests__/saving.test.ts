@@ -98,7 +98,12 @@ describe('the proposal', () => {
   it('appears for the arrived income, on the card and as a plain item without an amount', async () => {
     const state = await loadSaving(TODAY);
     expect(state?.income?.id).toBe(INCOME);
-    expect(state?.proposal).toEqual({ incomeId: INCOME, goalId: 'urlaub', amountMinor: 15000 });
+    expect(state?.proposal).toEqual({
+      incomeId: INCOME,
+      incomeDate: '2026-11-01',
+      goalId: 'urlaub',
+      amountMinor: 15000,
+    });
     const [notice] = await savingNotices(TODAY);
     expect(notice?.text.replace(/⁣\d⁣/, '#')).toBe('Gehalt ist da. # für Urlaub zurücklegen?');
     expect(notice?.amounts).toEqual(['150,00 €']);
@@ -130,6 +135,8 @@ describe('the proposal', () => {
     ]);
     const notices = await savingNotices(TODAY);
     expect(notices.map((n) => [n.done, n.actions[0]?.label])).toEqual([[true, 'Rückgängig']]);
+    // The next day the line has gone by itself (no timer, no lingering confirmation).
+    expect(await savingNotices('2026-11-13')).toEqual([]);
     // A second start: the line after the answer is gone, the question does not come back.
     setRecentAnswer(undefined);
     expect(await savingNotices(TODAY)).toEqual([]);
@@ -151,7 +158,7 @@ describe('the proposal', () => {
   });
 
   it('"Diesen Monat nicht" stores the answer and nothing else', async () => {
-    await declineProposal((await loadSaving(TODAY))!, TODAY);
+    await declineProposal((await loadSaving(TODAY))!);
     expect((await depositRepo.active().toArray()).length).toBe(1);
     expect(sent).toEqual([]);
     expect((await loadSaving(TODAY))?.proposal).toBeUndefined();

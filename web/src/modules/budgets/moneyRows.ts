@@ -32,9 +32,9 @@ const slot = (i: number): string => `\u2063${i}\u2063`;
  */
 export async function savingNotices(today: string): Promise<MoneyNotice[]> {
   const notices: MoneyNotice[] = [];
-  const recent = recentAnswer();
   const state = await loadSaving(today);
   if (!state) return notices;
+  const recent = recentAnswer(today, state.income?.id);
   if (recent && (await depositRepo.get(recent.depositId))) {
     notices.push({
       id: `budgets:done:${recent.depositId}`,
@@ -46,7 +46,8 @@ export async function savingNotices(today: string): Promise<MoneyNotice[]> {
   }
   const name = (id: string) => state.goals.find((g) => g.id === id)?.name ?? '';
   const p = state.proposal;
-  if (p && recent?.kind !== 'propose') {
+  // While the answer is being written, the answered question does not stand beside its own confirmation.
+  if (p && !(recent?.kind === 'propose' && recent.goalId === p.goalId)) {
     const goal = name(p.goalId);
     notices.push({
       id: `budgets:proposal:${p.incomeId}:${p.goalId}`,
@@ -62,13 +63,13 @@ export async function savingNotices(today: string): Promise<MoneyNotice[]> {
         {
           label: t.budgets.saving.propose.other,
           variant: 'secondary',
-          run: () => otherAmount(state, today),
+          run: () => otherAmount(state),
           to: `/budgets?tab=goals&deposit=${encodeURIComponent(p.goalId)}&amount=${p.amountMinor}`,
         },
         {
           label: t.budgets.saving.propose.no,
           variant: 'ghost',
-          run: () => declineProposal(state, today),
+          run: () => declineProposal(state),
         },
       ],
     });

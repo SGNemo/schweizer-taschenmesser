@@ -65,4 +65,19 @@ describe('notice line on the card "Geld"', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Rückgängig' }));
     expect(undo).toHaveBeenCalledTimes(1);
   });
+
+  it('a confirmation seen again (back on the overview) is not spoken again', async () => {
+    const notice: MoneyNotice = {
+      id: 'budgets:done:d2',
+      text: 'Fertig.',
+      done: true,
+      actions: [{ label: 'Rückgängig', variant: 'ghost', run: () => Promise.resolve() }],
+    };
+    const first = vi.fn();
+    line(notice, false, first).unmount();
+    const again = vi.fn();
+    line(notice, false, again);
+    await waitFor(() => expect(first).toHaveBeenCalledTimes(1));
+    expect(again).not.toHaveBeenCalled();
+  });
 });

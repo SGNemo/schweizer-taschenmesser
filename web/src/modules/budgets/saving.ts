@@ -31,7 +31,27 @@ import {
 } from './proposal';
 import { depositRepo, goalRepo } from './repo';
 import { ELSEWHERE, type Goal } from './schema';
-import { DEFAULTS, settingsSchema, SETTINGS_SCOPE, type BudgetSettings } from './settings';
+import { z } from 'zod';
+import { DEFAULTS, settingsSchema, SETTINGS_SCOPE } from './settings';
+
+/**
+ * The proposal's answers: synced (no other device asks again, hand-off 03), in a scope of their own so they are no
+ * settings – the change history skips `_` scopes and "Zurücksetzen" of the module settings leaves them.
+ */
+export const ANSWERS_SCOPE = '_budgets.proposal';
+const answersSchema = z.object({
+  proposalIncomeId: z.string(),
+  answeredGoalIds: z.array(z.string()),
+  answeredIncomeId: z.string(),
+  answeredMonth: z.string(),
+});
+const NO_ANSWERS: z.output<typeof answersSchema> = {
+  proposalIncomeId: '',
+  answeredGoalIds: [],
+  answeredIncomeId: '',
+  answeredMonth: '',
+};
+const loadAnswers = () => getSettings(ANSWERS_SCOPE, answersSchema, NO_ANSWERS);
 
 /** Device-local: the income whose rest was answered on this device (the rest itself is device-local). */
 export const REST_ANSWERED_KEY = 'budgets.restAnswered';
@@ -66,13 +86,6 @@ export function transferFor(
   return { from, to };
 }
 
-const answersOf = (s: BudgetSettings): ProposalAnswers => ({
-  proposalIncomeId: s.proposalIncomeId,
-  answeredGoalIds: s.answeredGoalIds,
-  answeredIncomeId: s.answeredIncomeId,
-  answeredMonth: s.answeredMonth,
-});
-
 const loadPrefs = () => getSettings(SETTINGS_SCOPE, settingsSchema, DEFAULTS);
 
 export interface SavingState {
@@ -90,9 +103,10 @@ export interface SavingState {
 export async function loadSaving(today: string): Promise<SavingState | undefined> {
   const states = await loadModuleStates();
   if (!states.finance) return undefined;
-  const [prefs, goals, deposits, income, accounts, incomeName, rest, restAnswered] =
+  const [prefs, answers, goals, deposits, income, accounts, incomeName, rest, restAnswered] =
     await Promise.all([
       loadPrefs(),
+      loadAnswers(),
       goalRepo.active().toArray(),
       depositRepo.active().toArray(),
       lastArrivedIncome(),
@@ -121,7 +135,7 @@ export async function loadSaving(today: string): Promise<SavingState | undefined
     goals,
     progress,
     proposal: prefs.proposeOnIncome
-      ? proposalFor({ income, goals: progress, answers: answersOf(prefs), currency, today })
+      ? proposalFor({ income, goals: progress, answers, currency, today })
       : undefined,
     rest: prefs.proposeRest
       ? restFor({ income, rest, goals: progress, currency, answeredIncomeId: restAnswered })
@@ -130,24 +144,22 @@ export async function loadSaving(today: string): Promise<SavingState | undefined
 }
 
 /** Stores one answer to the proposal; `all` closes the income ("Diesen Monat nicht"). Returns the answers before. */
-export async function answerProposal(
-  proposal: Proposal,
-  today: string,
-  all: boolean,
-): Promise<ProposalAnswers> {
-  let before: ProposalAnswers = answersOf(DEFAULTS);
-  await updateSettings(SETTINGS_SCOPE, (values) => {
-    const current = settingsSchema.safeParse({ ...DEFAULTS, ...values });
-    const prefs = current.success ? current.data : DEFAULTS;
-    before = answersOf(prefs);
-    return { ...answered(before, proposal, today, all) };
+export async function answerProposal(proposal: Proposal, all: boolean): Promise<ProposalAnswers> {
+  let before: ProposalAnswers = NO_ANSWERS;
+  await updateSettings(ANSWERS_SCOPE, (values) => {
+    const current = answersSchema.safeParse({ ...NO_ANSWERS, ...values });
+    before = current.success ? current.data : NO_ANSWERS;
+    return { ...answered(before, proposal, all) };
   });
   return before;
 }
 
 /** Puts the answers back (the proposal's "Rückgängig"). */
 export const restoreAnswers = (answers: ProposalAnswers): Promise<void> =>
-  updateSettings(SETTINGS_SCOPE, () => ({ ...answers }));
+  updateSettings(ANSWERS_SCOPE, () => ({
+    ...answers,
+    answeredGoalIds: [...answers.answeredGoalIds],
+  }));
 
 export interface DepositInput {
   goal: Pick<Stored<Goal>, 'id' | 'name' | 'accountId' | 'currency'>;
@@ -220,6 +232,8 @@ export async function depositWithToast(p: DepositInput): Promise<void> {
 
 export interface RecentAnswer {
   kind: 'propose' | 'rest';
+  /** The day of the answer: the line stands that day only. */
+  day: string;
   incomeId: string;
   goalId: string;
   goalName: string;
@@ -231,7 +245,12 @@ export interface RecentAnswer {
 }
 
 let recent: RecentAnswer | undefined;
-export const recentAnswer = (): RecentAnswer | undefined => recent;
+/** The line after an answer, while it belongs to today and to the last arrived income. */
+export const recentAnswer = (
+  today: string,
+  incomeId: string | undefined,
+): RecentAnswer | undefined =>
+  recent && recent.day === today && recent.incomeId === incomeId ? recent : undefined;
 export const setRecentAnswer = (r: RecentAnswer | undefined): void => {
   recent = r;
 };
@@ -251,15 +270,15 @@ export async function acceptProposal(state: SavingState, today: string): Promise
   });
   recent = {
     kind: 'propose',
+    day: today,
     incomeId: proposal.incomeId,
     goalId: goal.id,
     goalName: goal.name,
     depositId,
     amountMinor: proposal.amountMinor,
     currency: currencyOf(goal),
-    before: answersOf(DEFAULTS),
   };
-  recent.before = await answerProposal(proposal, today, isLastGoal(state, proposal));
+  recent.before = await answerProposal(proposal, isLastGoal(state, proposal));
 }
 
 /** After this answer no other goal with a rate waits for this income. */
@@ -274,14 +293,13 @@ function isLastGoal(state: SavingState, proposal: Proposal): boolean {
 }
 
 /** "Anderer Betrag": the answer is stored; the deposit dialog opens with the rate. */
-export async function otherAmount(state: SavingState, today: string): Promise<void> {
-  if (state.proposal)
-    await answerProposal(state.proposal, today, isLastGoal(state, state.proposal));
+export async function otherAmount(state: SavingState): Promise<void> {
+  if (state.proposal) await answerProposal(state.proposal, isLastGoal(state, state.proposal));
 }
 
 /** "Diesen Monat nicht": stores the answer for this income; nothing else, no toast. */
-export async function declineProposal(state: SavingState, today: string): Promise<void> {
-  if (state.proposal) await answerProposal(state.proposal, today, true);
+export async function declineProposal(state: SavingState): Promise<void> {
+  if (state.proposal) await answerProposal(state.proposal, true);
 }
 
 /** "Für ‹goal›" of the rest: the rest goes into that goal (with the transfer where one applies). */
@@ -298,6 +316,7 @@ export async function restInto(state: SavingState, goalId: string, today: string
   });
   recent = {
     kind: 'rest',
+    day: today,
     incomeId: rest.incomeId,
     goalId,
     goalName: goal.name,

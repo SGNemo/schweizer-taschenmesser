@@ -55,24 +55,30 @@ const propose = (o: Partial<Parameters<typeof proposalFor>[0]> = {}) =>
 
 describe('proposal', () => {
   it('proposes the rate for the goal with a rate: 150,00 for Urlaub', () => {
-    expect(propose()).toEqual({ incomeId: NOV.id, goalId: 'urlaub', amountMinor: 15000 });
+    expect(propose()).toEqual({
+      incomeId: NOV.id,
+      incomeDate: NOV.date,
+      goalId: 'urlaub',
+      amountMinor: 15000,
+    });
   });
 
   it('two goals with a rate: the smaller remaining first, the other only after an answer', () => {
     const first = propose({ goals: [RAD, URLAUB] })!;
     expect(first.goalId).toBe('urlaub'); // 410,00 left against 670,00
-    const after = answered(NONE, first, TODAY, false);
+    const after = answered(NONE, first, false);
     expect(propose({ goals: [RAD, URLAUB], answers: after })).toEqual({
       incomeId: NOV.id,
+      incomeDate: NOV.date,
       goalId: 'rad',
       amountMinor: 5000,
     });
-    const done = answered(after, propose({ goals: [RAD, URLAUB], answers: after })!, TODAY, true);
+    const done = answered(after, propose({ goals: [RAD, URLAUB], answers: after })!, true);
     expect(propose({ goals: [RAD, URLAUB], answers: done })).toBeUndefined();
   });
 
   it('an answered income is never asked again (a second start, a second device with the synced answer)', () => {
-    const answers = answered(NONE, propose()!, TODAY, true);
+    const answers = answered(NONE, propose()!, true);
     expect(answers.answeredIncomeId).toBe(NOV.id);
     expect(propose({ answers })).toBeUndefined();
     expect(propose({ answers: { ...answers }, today: '2026-11-13' })).toBeUndefined();
@@ -97,9 +103,9 @@ describe('proposal', () => {
     const w1 = { id: 'rep-wk-2026-11-06', date: '2026-11-06' };
     const w2 = { id: 'rep-wk-2026-11-13', date: '2026-11-13' };
     const first = propose({ income: w1, today: '2026-11-06' })!;
-    const yes = answered(NONE, first, '2026-11-06', true);
+    const yes = answered(NONE, first, true);
     expect(propose({ income: w2, answers: yes, today: '2026-11-13' })).toBeUndefined();
-    const no = answered(NONE, first, '2026-11-06', true);
+    const no = answered(NONE, first, true);
     expect(propose({ income: w2, answers: no, today: '2026-11-20' })).toBeUndefined();
     // The next calendar month asks again.
     const w5 = { id: 'rep-wk-2026-12-04', date: '2026-12-04' };

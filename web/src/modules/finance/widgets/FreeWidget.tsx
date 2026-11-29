@@ -180,6 +180,9 @@ function MoneyRowItem({
  * A module's line on the card (Budgets' proposal and rest, hand-off 03): plain text on load, its buttons a group named
  * by the sentence. A confirmation (`done`) is spoken once in the card's region and takes the focus to its first button.
  */
+/** Confirmations already spoken (this run of the app). */
+const announcedNotices = new Set<string>();
+
 export function NoticeLine({
   notice,
   hide,
@@ -195,7 +198,9 @@ export function NoticeLine({
   const masked = hide && notice.hiddenText !== undefined;
   const words = masked ? notice.hiddenText! : plain(notice.text, amounts, hide);
   useEffect(() => {
-    if (!notice.done) return;
+    // Once per confirmation: coming back to the overview neither speaks it again nor moves the focus.
+    if (!notice.done || announcedNotices.has(notice.id)) return;
+    announcedNotices.add(notice.id);
     announce(words);
     acts.current?.querySelector('button')?.focus();
     // Once per confirmation (its id), not on every render.
@@ -207,9 +212,9 @@ export function NoticeLine({
         {masked ? notice.hiddenText : sentence(notice.text, amounts, hide)}
       </span>
       <span ref={acts} className={styles.payActs} role="group" aria-label={words}>
-        {notice.actions.slice(0, 3).map((a) => (
+        {notice.actions.slice(0, 3).map((a, i) => (
           <Button
-            key={a.label}
+            key={i}
             size="sm"
             variant={a.variant === 'primary' ? 'secondary' : a.variant}
             onClick={() =>

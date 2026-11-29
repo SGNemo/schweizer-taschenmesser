@@ -73,7 +73,10 @@ export default function BudgetsPage() {
     const states = await loadModuleStates();
     return states.finance ? listAccounts() : undefined;
   }, []);
-  const shownReached = useLiveQuery(() => getMeta<string[]>(REACHED_SHOWN_KEY), []);
+  const shownReached = useLiveQuery(
+    async () => (await getMeta<string[]>(REACHED_SHOWN_KEY)) ?? [],
+    [],
+  );
   // Goals that said "Geschafft." in this view: they stay among the open ones until the page is left.
   const [reachedHere, setReachedHere] = useState<string[]>([]);
   const savedOf = (goalId: string) =>
@@ -386,9 +389,10 @@ export default function BudgetsPage() {
               </Button>
             </EmptyState>
           ) : null}
-          <ItemList layout="grid" label={t.budgets.tabGoals}>
+          {/* Two columns on a wide screen, one below 900 px (hand-off 03 "Layout"). */}
+          <ul className={styles.goalGrid} aria-label={t.budgets.tabGoals}>
             {openGoals.map((g) => goalCard(g))}
-          </ItemList>
+          </ul>
           {reachedGoals.length > 0 ? (
             <div className={styles.reachedGroup}>
               <button
@@ -403,9 +407,9 @@ export default function BudgetsPage() {
                 <Badge>{reachedGoals.length}</Badge>
               </button>
               {showReached ? (
-                <ItemList layout="grid" label={t.budgets.saving.goal.reachedGroup}>
+                <ul className={styles.goalGrid} aria-label={t.budgets.saving.goal.reachedGroup}>
                   {reachedGoals.map((g) => goalCard(g))}
-                </ItemList>
+                </ul>
               ) : null}
             </div>
           ) : null}

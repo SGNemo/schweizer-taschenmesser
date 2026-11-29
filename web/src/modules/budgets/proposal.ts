@@ -2,6 +2,7 @@
  * The saving proposal and the rest (finance & saving CONCEPT §6, hand-off 03), pure: no Dexie, no clock. Integer
  * cents. `saving.ts` gathers the inputs and stores the answers.
  */
+import { compareText } from '@/core/i18n/format';
 import { daysBetween, monthOf } from '@/core/time/dates';
 
 export interface ProposalGoal {
@@ -21,12 +22,14 @@ export interface ProposalAnswers {
   answeredGoalIds: readonly string[];
   /** An income answered in full: never asked again. */
   answeredIncomeId: string;
-  /** 'YYYY-MM' of the last answer: one income per calendar month. */
+  /** 'YYYY-MM' of the last answered income's booking: one income per calendar month. */
   answeredMonth: string;
 }
 
 export interface Proposal {
   incomeId: string;
+  /** The income's booking date: its month is the one an answer closes. */
+  incomeDate: string;
   goalId: string;
   amountMinor: number;
 }
@@ -40,7 +43,7 @@ const remainingOf = (g: ProposalGoal) => Math.max(0, g.targetMinor - g.savedMino
 export function nearestGoals(goals: readonly ProposalGoal[], currency: string): ProposalGoal[] {
   return goals
     .filter((g) => g.currency === currency && g.savedMinor < g.targetMinor)
-    .sort((a, b) => remainingOf(a) - remainingOf(b) || a.name.localeCompare(b.name));
+    .sort((a, b) => remainingOf(a) - remainingOf(b) || compareText(a.name, b.name));
 }
 
 /**
@@ -59,7 +62,7 @@ export function proposalFor(p: {
   if (answers.answeredIncomeId === income.id) return undefined;
   if (income.date > today || daysBetween(income.date, today) > PROPOSAL_DAYS) return undefined;
   // Another income was answered this calendar month (a weekly main income): not again before the next month.
-  if (answers.answeredMonth === monthOf(today) && answers.proposalIncomeId !== income.id)
+  if (answers.answeredMonth === monthOf(income.date) && answers.proposalIncomeId !== income.id)
     return undefined;
   const answered = new Set(answers.proposalIncomeId === income.id ? answers.answeredGoalIds : []);
   const goal = nearestGoals(p.goals, p.currency).find(
@@ -68,6 +71,7 @@ export function proposalFor(p: {
   if (!goal) return undefined;
   return {
     incomeId: income.id,
+    incomeDate: income.date,
     goalId: goal.id,
     amountMinor: Math.min(goal.monthlyRateMinor!, remainingOf(goal)),
   };
@@ -77,7 +81,6 @@ export function proposalFor(p: {
 export function answered(
   answers: ProposalAnswers,
   proposal: Proposal,
-  today: string,
   all: boolean,
 ): ProposalAnswers {
   const same = answers.proposalIncomeId === proposal.incomeId;
@@ -85,7 +88,7 @@ export function answered(
     proposalIncomeId: proposal.incomeId,
     answeredGoalIds: [...(same ? answers.answeredGoalIds : []), proposal.goalId],
     answeredIncomeId: all ? proposal.incomeId : answers.answeredIncomeId,
-    answeredMonth: monthOf(today),
+    answeredMonth: monthOf(proposal.incomeDate),
   };
 }
 

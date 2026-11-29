@@ -13,15 +13,6 @@ export const settingsSchema = z.object({
   proposeOnIncome: z.boolean(),
   /** The rest of the period offered with the next income, on the device that settled it (off). */
   proposeRest: z.boolean(),
-  /*
-   * The proposal's answers, synced so no other device asks again (hand-off 03). Not shown as settings.
-   * `proposalIncomeId`: the income the answers in `answeredGoalIds` belong to; `answeredIncomeId`: an income that is
-   * answered in full; `answeredMonth`: 'YYYY-MM' in which a proposal was last answered (one income per month).
-   */
-  proposalIncomeId: z.string(),
-  answeredGoalIds: z.array(z.string()),
-  answeredIncomeId: z.string(),
-  answeredMonth: z.string(),
 });
 
 export type BudgetSettings = z.output<typeof settingsSchema>;
@@ -35,10 +26,6 @@ export const DEFAULTS: BudgetSettings = {
   showCharts: true,
   proposeOnIncome: true,
   proposeRest: false,
-  proposalIncomeId: '',
-  answeredGoalIds: [],
-  answeredIncomeId: '',
-  answeredMonth: '',
 };
 
 export const settings: ModuleSettings = {

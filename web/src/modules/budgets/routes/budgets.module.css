@@ -59,10 +59,6 @@
   text-transform: uppercase;
 }
 /* A goal's two steps under its progress. */
-.goalActions {
-  margin-top: var(--space-2);
-}
-
 /* A deposit of a goal: date, amount, delete. */
 .depositRow {
   display: flex;
@@ -135,6 +131,19 @@
 }
 
 /* ---- Savings goals (finance & saving, mockups p2-save, p3-save-states) ---- */
+.goalGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--card-pad);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 900px) {
+  .goalGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .goalCard {
   display: flex;
   flex-direction: column;
@@ -185,6 +194,9 @@
   gap: var(--space-2);
 }
 .whereTitle {
+  /* Inside the box, not on its border (a legend sits on the fieldset's edge by default). */
+  float: inline-start;
+  width: 100%;
   padding: 0;
   font-weight: var(--weight-semibold);
 }

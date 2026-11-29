@@ -175,3 +175,21 @@ test('a goal from before asks once where its money lies; the answer moves "Noch 
   await ready(page, '/');
   await expect(page.getByTestId('free-figure')).toContainText(/50,22\s€/);
 });
+
+test('a reached goal says "Geschafft." once, then folds under "Erreicht"', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-12T10:00:00'));
+  await ready(page, '/');
+  await put(page, {
+    _modules: [{ id: 'budgets', enabled: true, dataPolicy: null }],
+    budgets_goal: [{ id: 'tel', name: 'Telefon', targetMinor: 30000, accountId: 'elsewhere' }],
+    budgets_deposit: [{ id: 'd1', goalId: 'tel', amountMinor: 30000, date: '2026-11-01' }],
+  });
+  await ready(page, '/budgets?tab=goals');
+  await expect(page.getByTestId('goal-reached')).toHaveText(/Geschafft\. 300,00\s€ für Telefon\./);
+  await ready(page, '/budgets?tab=goals');
+  await expect(page.getByTestId('goal-reached')).toHaveCount(0);
+  const toggle = page.getByTestId('goals-reached-toggle');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.click();
+  await expect(page.getByTestId('goal-figure')).toHaveText(/300,00\s€ von 300,00\s€/);
+});

@@ -77,7 +77,8 @@ export function GoalCard({
     formatMoney(goal.targetMinor, cur),
   );
   const lies = accounts ? liesLine(goal, accounts) : undefined;
-  const ask = accounts !== undefined && accounts.length > 0 && lies === undefined;
+  // A reached goal no longer asks: it is done, the question would only be noise.
+  const ask = accounts !== undefined && accounts.length > 0 && lies === undefined && !p.reached;
   const last = [...deposits].sort(
     (a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt,
   )[0];

@@ -58,7 +58,9 @@ afterEach(() => setHideValues(false));
 describe('goal card', () => {
   it('says where the money lies, with the figure, the plan and a named bar', async () => {
     await show({ accountId: 'save' });
-    expect((await screen.findByTestId('goal-figure')).textContent).toBe('790,00\u00a0€ von 1.200,00\u00a0€');
+    expect((await screen.findByTestId('goal-figure')).textContent).toBe(
+      '790,00\u00a0€ von 1.200,00\u00a0€',
+    );
     expect(screen.getByTestId('goal-plan').textContent).toBe(
       '150,00\u00a0€ im Monat · im Februar erreicht',
     );
