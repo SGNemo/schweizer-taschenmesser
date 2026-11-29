@@ -58,6 +58,8 @@ const manifest: ModuleManifest = {
       defaultSize: 'm',
       sizes: ALL_WIDGET_SIZES,
       component: () => import('./widgets/ClockWidget'),
+      // living scenes, package 5: sky tiles, drawn by the widget itself (`SkyTile`); no sign, the card keeps its mark
+      picture: { step: 1 },
     },
   ],
   aiSchema,

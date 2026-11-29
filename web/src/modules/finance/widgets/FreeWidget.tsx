@@ -3,28 +3,16 @@
  * week or until the next income, one line that says what it means, recording in one grip, and the budget and goal
  * rows Budgets contributes. Every figure comes from `free.ts` through `useFree()`.
  */
-import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { getMeta, setMeta } from '@/core/db/metaKv';
+import { useNavigate } from 'react-router';
 import { useHideValues } from '@/core/focus/hideValues';
 import { useMoneyRows } from '@/core/modules/contributions';
 import { useSettings } from '@/core/settings/settings';
-import type { MoneyNotice, MoneyRow } from '@/core/modules/types';
+import type { MoneyNotice } from '@/core/modules/types';
 import { formatMoney } from '@/core/money';
-import { addDaysStr, today } from '@/core/time/dates';
+import { today } from '@/core/time/dates';
 import { t } from '@/strings';
-import {
-  Button,
-  Icon,
-  Progress,
-  SensitiveValue,
-  Segmented,
-  Skeleton,
-  useWidgetSize,
-  WidgetBody,
-} from '@/ui';
-import type { FreeResult } from '../free';
+import { Button, Segmented, Skeleton, useWidgetSize, WidgetBody } from '@/ui';
 import { incomeCategoryName, incomeName } from '../incomeName';
 import { useFinanceData, useFree } from '../summary';
 import { TransactionEditor } from '../components/Editors';
@@ -34,151 +22,12 @@ import { CHECK_READY } from '../flags';
 import { settings as moduleSettings, settingsSchema, type FinanceSettings } from '../settings';
 import { FormulaSheet } from '../components/FormulaSheet';
 import { IncomeNote } from '../components/IncomeNote';
-import { Masked, Num, plain, sentence, shortDate, slot, weekdayDate } from '../components/Amounts';
+import { plain, sentence, shortDate } from '../components/Amounts';
+import { FreeFigure, freeLine, MoneyRowItem } from '../components/FreeParts';
+import { freeFigure, setFreeView, useFreeView, type FreeView } from '../freeView';
 import styles from './FreeWidget.module.css';
 
-export const FREE_VIEW_KEY = 'finance.freeView';
-type View = 'today' | 'week' | 'until';
-
-/** The line under the figure (COPY §1), as a slotted string and its amounts. */
-export function freeLine(
-  free: FreeResult,
-  income: string,
-  money: (m: number) => string,
-): { text: string; amounts: string[] } {
-  const horizon = shortDate(free.horizon);
-  if (free.state === 'waiting') return { text: t.finance.free.lineWaiting, amounts: [] };
-  if (free.state === 'belowZero')
-    return { text: t.finance.free.lineBelow(horizon, slot(0)), amounts: [money(-free.freeMinor)] };
-  if (free.state === 'zero') return { text: t.finance.free.lineZero(horizon), amounts: [] };
-  if (free.state === 'todayUsedUp') {
-    if (free.weekMinor > 0)
-      return { text: t.finance.free.lineUsedUp(slot(0)), amounts: [money(free.weekMinor)] };
-    return {
-      text: t.finance.free.lineUsedUpWeekEnd(weekdayDate(addDaysStr(today(), 1))),
-      amounts: [],
-    };
-  }
-  if (free.lastDay)
-    return free.noIncome
-      ? { text: t.finance.free.lineLastDayNoIncome(slot(0)), amounts: [money(free.freeMinor)] }
-      : { text: t.finance.free.lineLastDay(income, slot(0)), amounts: [money(free.freeMinor)] };
-  if (free.noIncome)
-    return {
-      text: t.finance.free.lineNoIncome(slot(0), free.days),
-      amounts: [money(free.freeMinor)],
-    };
-  return {
-    text: t.finance.free.lineIncome(income, shortDate(free.mainIncome!.due), slot(0), free.days),
-    amounts: [money(free.freeMinor)],
-  };
-}
-
-function RowBar({
-  value,
-  max,
-  hide,
-  tone,
-}: {
-  value: number;
-  max: number;
-  hide: boolean;
-  tone?: 'warning';
-}) {
-  // A bar never tells more than the masked text beside it: an empty track while hidden (CONCEPT §8).
-  return (
-    <span className={styles.rowBar} aria-hidden="true">
-      <Progress thin value={hide ? 0 : value} max={max} label="" tone={hide ? undefined : tone} />
-    </span>
-  );
-}
-
-function MoneyRowItem({
-  row,
-  hide,
-  money,
-}: {
-  row: MoneyRow;
-  hide: boolean;
-  money: (m: number, c: string) => string;
-}) {
-  if (row.kind === 'goal')
-    return (
-      <li>
-        <Link to={row.to} className={`${styles.row} ${styles.goalRow}`}>
-          <span className={styles.rowText}>
-            <span className={styles.rowName}>
-              <Icon name="target" size={16} />
-              <span className={styles.nm}>{row.title}</span>
-            </span>
-            <span className={styles.rowMeta}>
-              {hide ? (
-                <Masked />
-              ) : (
-                <Num>
-                  {t.finance.card.goal(
-                    money(row.savedMinor, row.currency),
-                    money(row.targetMinor, row.currency),
-                  )}
-                </Num>
-              )}
-            </span>
-          </span>
-          <RowBar value={row.savedMinor} max={row.targetMinor} hide={hide} />
-        </Link>
-      </li>
-    );
-  const over = row.tone === 'over';
-  return (
-    <li>
-      <Link to={row.to} className={styles.row}>
-        <span className={styles.rowText}>
-          <span className={styles.rowName}>
-            <span className={styles.nm}>{row.title}</span>
-          </span>
-          <span className={styles.rowMeta}>
-            <span aria-hidden="true">· </span>
-            <span className="sr-only">, </span>
-            {over ? (
-              hide ? (
-                <Masked />
-              ) : (
-                <span className={styles.warnText}>
-                  {sentence(
-                    t.finance.card.over(slot(0)),
-                    [money(-row.remainingMinor, row.currency)],
-                    false,
-                  )}
-                </span>
-              )
-            ) : (
-              <>
-                {sentence(
-                  t.finance.card.left(slot(0)),
-                  [money(row.remainingMinor, row.currency)],
-                  hide,
-                )}
-                {row.tone === 'warn' && !hide ? (
-                  <>
-                    <span aria-hidden="true"> · </span>
-                    <span className="sr-only">, </span>
-                    <span className={styles.warnText}>{t.budgets.almostUsed}</span>
-                  </>
-                ) : null}
-              </>
-            )}
-          </span>
-        </span>
-        <RowBar
-          value={Math.min(row.spentMinor, row.limitMinor)}
-          max={row.limitMinor}
-          hide={hide}
-          tone={row.tone === 'ok' ? undefined : 'warning'}
-        />
-      </Link>
-    </li>
-  );
-}
+export { FREE_VIEW_KEY } from '../freeView';
 
 /**
  * A module's line on the card (Budgets' proposal and rest, hand-off 03): plain text on load, its buttons a group named
@@ -242,8 +91,7 @@ export default function FreeWidget() {
   const hide = useHideValues();
   const size = useWidgetSize();
   const day = today();
-  const stored = useLiveQuery(() => getMeta<View>(FREE_VIEW_KEY), []);
-  const view: View = stored ?? 'today';
+  const view = useFreeView();
   const [sheet, setSheet] = useState(false);
   const [check, setCheck] = useState(false);
   const [prefs] = useSettings(
@@ -294,20 +142,8 @@ export default function FreeWidget() {
 
   const income = incomeName(incomeCategoryName(free.mainIncome?.categoryId, data.categories), true);
   const waiting = free.state === 'waiting';
-  const figureMinor = waiting
-    ? (free.stillThereMinor ?? 0)
-    : view === 'today'
-      ? free.todayMinor
-      : view === 'week'
-        ? free.weekMinor
-        : free.freeMinor;
+  const figureMinor = freeFigure(free, view);
   const until = shortDate(free.horizon);
-  const periodWord =
-    view === 'today'
-      ? t.finance.free.srPeriodToday
-      : view === 'week'
-        ? t.finance.free.srPeriodWeek
-        : t.finance.free.srPeriodUntil(until);
   const line = freeLine(free, income, money);
   const allRows = (rows?.rows ?? []).filter((r) => r.currency === currency);
   const nBudgets = size === 's' ? 0 : size === 'l' ? 4 : 2;
@@ -317,10 +153,9 @@ export default function FreeWidget() {
     ...allRows.filter((r) => r.kind === 'goal').slice(0, nGoals),
   ];
 
-  function choose(next: View) {
-    void setMeta(FREE_VIEW_KEY, next);
-    const m =
-      next === 'today' ? free.todayMinor : next === 'week' ? free.weekMinor : free.freeMinor;
+  function choose(next: FreeView) {
+    void setFreeView(next);
+    const m = freeFigure(free, next);
     const label =
       next === 'today'
         ? t.finance.free.today
@@ -364,20 +199,14 @@ export default function FreeWidget() {
         )}
       </div>
       <div role="group" aria-labelledby={labelId} className={styles.figureBox}>
-        {hide ? (
-          <SensitiveValue>
-            <p className={styles.figure}>{money(figureMinor)}</p>
-          </SensitiveValue>
-        ) : (
-          <p className={styles.figure} data-testid="free-figure">
-            <span className="sr-only">
-              {waiting
-                ? t.finance.free.srWaiting(money(figureMinor), income)
-                : t.finance.free.srFigure(periodWord, money(figureMinor))}
-            </span>
-            <span aria-hidden="true">{money(figureMinor)}</span>
-          </p>
-        )}
+        <FreeFigure
+          free={free}
+          view={view}
+          figureMinor={figureMinor}
+          income={income}
+          hide={hide}
+          money={money}
+        />
       </div>
       <p className={styles.meta} data-testid="free-line">
         {sentence(line.text, line.amounts, hide)}

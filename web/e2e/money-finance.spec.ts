@@ -1,6 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
 import { moreFields, ready, showAllWidgets } from './helpers';
-import { togglePageMoreFields } from './money-helpers';
 import { primaryActions } from './primaries';
 
 /** Deterministic "today": Tuesday 2026-09-29, 10:00 local time. */
@@ -134,11 +133,15 @@ test.describe('Finance: transfers, splits, year, outlook', () => {
     await save(page);
 
     await ready(page, '/finance?tab=overview');
-    await expect(page.getByTestId('forecast-end')).toHaveCount(0); // nothing planned until month end
-    // The outlook's switch and list are a power view: they appear in Erweitert.
-    await togglePageMoreFields(page);
-    await page.getByTestId('forecast-toggle').click();
+    // "Ausblick" is a folded block under "Was noch kommt" (package 6): no sentence of its own; open, it holds the
+    // horizon switch, the curve and the list.
+    const toggle = page.getByTestId('forecast-toggle');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await toggle.click();
     await page.getByRole('button', { name: '30 Tage' }).click();
-    await expect(page.getByTestId('forecast-lowest')).toContainText('01.10.2026');
+    const outlook = page.getByTestId('forecast');
+    await expect(outlook.getByRole('listitem').filter({ hasText: 'Miete' })).toContainText(
+      '01.10.2026',
+    );
   });
 });
