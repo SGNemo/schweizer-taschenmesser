@@ -16,6 +16,7 @@ export const widgets: Strings['widgets'] = {
     (open === 1 ? '1 open' : `${open} open`) + (waiting > 0 ? ` · ${waiting} waiting` : ''),
   todosSummary: (open: number, overdue: number) =>
     (open === 1 ? '1 open' : `${open} open`) + (overdue > 0 ? ` · ${overdue} overdue` : ''),
+  todosDoneToday: (n: number) => `${n} done today`,
   shoppingSummary: (open: number) => (open === 1 ? '1 item open' : `${open} items open`),
   budgetsSummary: (over: number) =>
     over === 0
