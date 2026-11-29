@@ -210,7 +210,7 @@
       "signatureBlocks": 0
     },
     "d1920--home-all": {
-      "height": 4601,
+      "height": 5127,
       "buttons": 50,
       "links": 99,
       "icons": 174,
@@ -802,11 +802,11 @@
       "buttons": 40,
       "links": 86,
       "icons": 143,
-      "firstScreenActions": 24,
+      "firstScreenActions": 21,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 9,
+      "colouredAboveFold": 7,
       "signatureBlocks": 0
     },
     "p412--home-calm": {

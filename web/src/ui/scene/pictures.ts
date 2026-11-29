@@ -54,11 +54,26 @@ export function spotScene<V extends SpotVars>(
 }
 
 /** The panorama's view (00-common "Panorama"): desktop the right 1240 units; phone the right part at scale 0.52. */
-export const PANORAMA = { desktopUnits: 1240, phoneK: 0.52, quietShare: 1 / 3 } as const;
+export const PANORAMA = {
+  desktopUnits: 1240,
+  phoneK: 0.52,
+  quietShare: 1 / 3,
+  /** The head's text (greeting, date, weather line) on the desktop: the left third, the upper 62 % of the picture. */
+  textHeight: 0.62,
+} as const;
+
+/** The text's box on the desktop panorama, scene units: no star in it (A11Y §2). The phone carries no text. */
+export function panoramaTextBox(view: ViewBox): ViewBox {
+  return [view[0], view[1], view[2] * PANORAMA.quietShare, view[3] * PANORAMA.textHeight];
+}
 
 export function panoramaView(box: readonly [number, number], phone: boolean): ViewBox {
   const [w, h] = box[0] > 0 && box[1] > 0 ? box : phone ? [412, 168] : [1240, 240];
-  const vw = phone ? Math.max(w / PANORAMA.phoneK, 0) : PANORAMA.desktopUnits;
+  // desktop: the right 1240 units, and on wider content one unit per px (up to the whole landscape), so the picture
+  // always keeps 240 units of height – sky above the summits, as in the mockup
+  const vw = phone
+    ? Math.min(LAND.W, w / PANORAMA.phoneK)
+    : Math.min(LAND.W, Math.max(PANORAMA.desktopUnits, w));
   const k = w / vw;
   const vh = Math.min(LAND.H + 200, h / k);
   return [Math.round(LAND.W - vw), Math.round(LAND.H - vh), Math.round(vw), Math.round(vh)];
@@ -85,6 +100,10 @@ export function panoramaScene(
   idPrefix = 'pano',
 ): SceneSvg {
   const view = panoramaView(box, phone);
+  // the body at the mockup's fixed spot (cards.js `panorama`): right of the text, left of the tools, in the sky
+  const bodyAt: readonly [number, number] = phone
+    ? [Math.round(view[0] + view[2] * 0.8), view[1] + 44]
+    : [Math.round(view[0] + view[2] * 0.62), view[1] + 46];
   const ordered = [...parts].sort((a, b) => SPOT_ORDER.indexOf(a.id) - SPOT_ORDER.indexOf(b.id));
   return sceneSvg(
     { ...sky, motion: false },
@@ -92,6 +111,8 @@ export function panoramaScene(
       crop: view,
       cropPx: slicePx(view, box),
       quietX: phone ? -2000 : Math.round(view[0] + view[2] * PANORAMA.quietShare),
+      textBox: phone ? undefined : panoramaTextBox(view),
+      bodyAt,
       idPrefix,
       layer: ordered.length
         ? (ctx) => ordered.map((p) => spotLayer(p.id, p.spot, p.vars, ctx, p.prev)).join('')

@@ -289,14 +289,19 @@ test.describe('overview – head and frame', () => {
             '[data-testid="overview-head"] button, [data-testid="overview-head"] a',
           ),
         ].filter(visible);
+        // Living scenes: with the panorama "Mein Tag" the head's box is the picture – it shares the edges, and the
+        // greeting and the tools stand inside it on their inset (CONCEPT-HOME §3)
+        const pano = document.querySelector('[data-testid="panorama"]');
         return {
           search: bar[0]!.getBoundingClientRect().left,
-          title: left('main h1'),
+          title: pano ? pano.getBoundingClientRect().left : left('main h1'),
           strip: left('[data-testid="attention"]'),
           agenda: left('[data-testid="agenda"]'),
           grid: left('[data-testid="home-grid"]'),
           barEnd: Math.max(...bar.map((e) => e.getBoundingClientRect().right)),
-          headEnd: Math.max(...tools.map((e) => e.getBoundingClientRect().right)),
+          headEnd: pano
+            ? pano.getBoundingClientRect().right
+            : Math.max(...tools.map((e) => e.getBoundingClientRect().right)),
           gridEnd: document.querySelector('[data-testid="home-grid"]')!.getBoundingClientRect()
             .right,
         };

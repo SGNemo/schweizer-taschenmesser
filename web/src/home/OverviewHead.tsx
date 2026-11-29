@@ -4,6 +4,9 @@ import { now, today } from '@/core/time/now';
 import { formatDay } from '@/core/time/dates';
 import { dayPart, tOverview } from '@/strings.overview';
 import { t } from '@/strings';
+import { useMediaQuery } from '@/ui';
+import { PHONE_QUERY } from '@/ui/Patterns';
+import { Panorama } from '@/ui/scene/Panorama';
 import styles from './OverviewHead.module.css';
 
 /** Loaded only with the weather module on: its texts and the forecast hook stay off the start path. */
@@ -12,43 +15,78 @@ const WeatherGlance = lazyComponent(() => import('./WeatherGlance'));
 /**
  * Head of the overview (identity 4.0): a greeting by the time of day, the date with the weather, and the calm tools on the right.
  * The h1 keeps the page's name for screen readers ("Übersicht: Guten Morgen"); the greeting carries no name and no exclamation.
+ *
+ * With `panorama` (living scenes, CONCEPT-HOME §3: "Ausführlich" under "Bilder: Verspielt") the head stands on the
+ * picture "Mein Tag": on a wide window greeting and date lie on its quiet third in the sky's ink and the tools on
+ * their own chips at its top right; on the phone nothing lies on it – greeting and date above, the tools under it.
  */
 export function OverviewHead({
   weather = false,
   tools,
   compactTools = false,
+  panorama = false,
 }: {
   /** The weather module is on: show the short weather line. */
   weather?: boolean;
   tools?: ReactNode;
   /** The tools are the three of the plain view (Cockpit, view switch, pencil): one row on a phone. */
   compactTools?: boolean;
+  /** Show the panorama "Mein Tag" (the caller decides: home view "Ausführlich", "Bilder: Verspielt"). */
+  panorama?: boolean;
 }) {
   const to = tOverview.use();
+  const phone = useMediaQuery(PHONE_QUERY);
   const day = today();
+  const lead = (
+    <div className={styles.lead}>
+      <h1 className={styles.greeting}>
+        <span className="sr-only">{t.home.title}:</span>{' '}
+        {to.greeting[dayPart(new Date(now()).getHours())]}
+      </h1>
+      <div className={styles.meta}>
+        <time dateTime={day} className={styles.date}>
+          {formatDay(day, 'EEEE, d. MMMM')}
+        </time>
+        {weather ? (
+          <Suspense fallback={null}>
+            <WeatherGlance />
+          </Suspense>
+        ) : null}
+      </div>
+    </div>
+  );
+  const toolRow = tools ? (
+    <div
+      className={styles.tools}
+      data-compact={compactTools ? '' : undefined}
+      data-on-picture={panorama && !phone ? '' : undefined}
+    >
+      {tools}
+    </div>
+  ) : null;
+  if (panorama && phone)
+    return (
+      <header className={styles.head} data-testid="overview-head" data-panorama="phone">
+        {lead}
+        <Panorama phone className={styles.panoramaPhone} />
+        {toolRow}
+      </header>
+    );
+  if (panorama)
+    return (
+      <header className={styles.head} data-testid="overview-head" data-panorama="wide">
+        <Panorama className={styles.panorama}>
+          <div className={styles.onPicture}>
+            {lead}
+            {toolRow}
+          </div>
+        </Panorama>
+      </header>
+    );
   return (
     <header className={styles.head} data-testid="overview-head">
-      <div className={styles.lead}>
-        <h1 className={styles.greeting}>
-          <span className="sr-only">{t.home.title}:</span>{' '}
-          {to.greeting[dayPart(new Date(now()).getHours())]}
-        </h1>
-        <div className={styles.meta}>
-          <time dateTime={day} className={styles.date}>
-            {formatDay(day, 'EEEE, d. MMMM')}
-          </time>
-          {weather ? (
-            <Suspense fallback={null}>
-              <WeatherGlance />
-            </Suspense>
-          ) : null}
-        </div>
-      </div>
-      {tools ? (
-        <div className={styles.tools} data-compact={compactTools ? '' : undefined}>
-          {tools}
-        </div>
-      ) : null}
+      {lead}
+      {toolRow}
     </header>
   );
 }

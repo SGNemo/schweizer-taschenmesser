@@ -9,7 +9,8 @@
   font-weight: var(--weight-semibold);
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  /* on the overview's day tone the small caps take the page ink (living scenes, A11Y §1) */
+  color: var(--page-ink-caps, var(--text-muted));
 }
 .list {
   list-style: none;
