@@ -10,7 +10,7 @@ import { formatDay } from '@/core/time/dates';
 import type { InstructionItem, PlanOp } from '@/core/plan/instructions';
 import { t } from '@/strings';
 import type { Board } from './board';
-import { fixedOf } from './days';
+import { fixedOf, isDayBound } from './days';
 
 /**
  * The compact plan for the local stage (`localStage.ts`): every thing once with its minutes over all
@@ -42,8 +42,10 @@ export function planLines(board: Board): PlanLine[] {
     });
   };
   // A sentence may name a routine of the group (package 2a: „schieb Lüften auf Mi“), as it named its row before.
+  // A habit (2b) is never named in a sentence: nothing may move it, and its name stays on the planner's surfaces.
   for (const day of board.days)
-    for (const row of [...day.rows, ...(day.routines ?? [])]) add(row, day.date);
+    for (const row of [...day.rows, ...(day.routines ?? [])])
+      if (!isDayBound(row.entry)) add(row, day.date);
   for (const w of board.waiting) {
     add(w);
     if (w.reason === 'excluded') out.get(w.itemKey)!.excluded = true;
@@ -60,7 +62,9 @@ export function instructionItems(board: Board): InstructionItem[] {
       // „fest“ on its day: no spread takes it (the rules read that as a pin on that day).
       if (row.pinned) pinned.set(row.itemKey, day.date);
       // A fixed block (S4): its source's day and time – no sentence moves it.
-      if (row.fixed || (row.entry && fixedOf(row.entry))) fixed.add(row.itemKey);
+      // A habit made „Als Nächstes“ (2b) belongs to its day: no sentence and no „Rest verteilen“ takes it.
+      if (row.fixed || (row.entry && fixedOf(row.entry)) || isDayBound(row.entry))
+        fixed.add(row.itemKey);
     }
   return planLines(board).map((l) => ({
     key: l.key,

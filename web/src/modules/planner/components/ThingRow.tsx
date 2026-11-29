@@ -328,6 +328,9 @@ export function ThingRow({
   // of the parts. Muted text like every fact – never a badge, never a colour.
   const idle = !!pile && !pile.group?.alive;
   if (pile?.group && !idle) facts.push(...pileFacts(pile.group, pile.data, dueClock));
+  // G5 (2b): a weekly turn's count this week, formatted when drawn.
+  if (entry?.week)
+    facts.push(<span>{t.planner.routines.weekOf(entry.week.done, entry.week.of)}</span>);
   if (entry?.detail)
     facts.push(
       MONEY.test(entry.detail) ? (

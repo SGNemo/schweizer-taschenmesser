@@ -17,12 +17,7 @@ import { addDaysStr as addDaysIso, isoWeekday, toEpoch } from '@/core/time/dates
 
 export type BoardBlocker = DayBlocker;
 
-/**
- * A turn that belongs to its day (a habit, planner day room 2b): never moved, locked, taken off or started as a round,
- * ticked only on today. Read from the item's kind – the habit source is the only one that lists `habit`.
- */
-export const isDayBound = (e: Pick<PlannableEntry, 'kind'> | undefined): boolean =>
-  e?.kind === 'habit';
+export { isDayBound } from './days';
 
 export interface BoardRow {
   unitId: string;
@@ -385,12 +380,16 @@ export function buildBoard(input: BoardInput): Board {
     // A habit's kept-free block and its turn are one thing (2b): the block keeps counting toward the day's capacity, the
     // member shows its minutes, the blocker row goes.
     const turnKeys = new Set(rows.map((r) => r.itemKey));
+    // A turn ticked today is no row any more, but its block is still listed: it stays hidden (never twice).
+    for (const [key, e] of entries) if (e.recurring && e.day === date) turnKeys.add(key);
     const shownBlockers = blockers.filter((b) => !b.id || !turnKeys.has(b.id)) as typeof blockers;
-    if (shownBlockers.length < blockers.length)
+    if (shownBlockers.length < blockers.length) {
+      const keptMin = new Map(blockers.map((b) => [b.id, b.min]));
       for (const r of rows) {
-        const b = blockers.find((x) => x.id === r.itemKey);
-        if (b) r.kept = b.min;
+        const min = keptMin.get(r.itemKey);
+        if (min !== undefined) r.kept = min;
       }
+    }
     // „Als Nächstes“ (`asThing` of this day) leads the day's rows: it is the next step, for this day only.
     const chosen = (r: BoardRow) => r.entry?.recurring === true && r.item?.asThing === date;
     const ordered = [...rows.filter(chosen), ...rows.filter((r) => !member(r) && !chosen(r))];

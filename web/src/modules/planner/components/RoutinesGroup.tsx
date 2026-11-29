@@ -6,8 +6,6 @@ import { ItemList } from '@/ui/Patterns';
 import type { BoardRow } from '../board';
 import styles from '../routes/planner.module.css';
 
-const WEEK_TURN = /:w\d{4}-\d{2}-\d{2}$/;
-
 /**
  * The day's routines group (planner day room 2a, CONCEPT §3, LOOK §1 „Routinen“): one disclosure line – chevron,
  * „Routinen“, „{n} offen · {m} erledigt“ (or „Alle erledigt“), ⋯ – folded by default. Open: one tick line per member in
@@ -31,9 +29,9 @@ export function RoutinesGroup({
   menu: RowMenuItem[];
 }) {
   const id = useId();
-  // A weekly goal's turn (`<goal>:w<monday>`, habits 2b) stands under „Diese Woche“ (COPY G4).
-  const weekly = members.filter((r) => WEEK_TURN.test(r.itemKey));
-  const daily = members.filter((r) => !WEEK_TURN.test(r.itemKey));
+  // A weekly turn (`PlannableItem.week`, habits 2b) stands under „Diese Woche“ (COPY G4).
+  const weekly = members.filter((r) => !!r.entry?.week);
+  const daily = members.filter((r) => !r.entry?.week);
   const [menuOpen, setMenuOpen] = useState(false);
   const listId = `${id}-list`;
   const state =
@@ -83,7 +81,10 @@ export function RoutinesGroup({
             ) : null}
             {weekly.length > 0 ? (
               <>
-                <h4 className={styles.caps}>{t.planner.routines.thisWeek}</h4>
+                {/* The list below carries the name; this is its picture (no heading in the room's outline). */}
+                <p className={styles.caps} aria-hidden="true">
+                  {t.planner.routines.thisWeek}
+                </p>
                 <ItemList label={t.planner.routines.thisWeek}>{weekly.map(renderMember)}</ItemList>
               </>
             ) : null}

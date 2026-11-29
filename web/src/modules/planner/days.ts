@@ -121,3 +121,11 @@ export function turnDayOf(
     return undefined;
   return e.day;
 }
+
+/**
+ * A turn that belongs to its day (a habit, planner day room 2b): never moved, locked, taken off, spread, proposed or
+ * started as a round, ticked only on today, never in a sentence or the run record. Read from the item's kind – the
+ * habit source is the only one that lists `habit`.
+ */
+export const isDayBound = (e: Pick<PlannableEntry, 'kind'> | undefined): boolean =>
+  e?.kind === 'habit';

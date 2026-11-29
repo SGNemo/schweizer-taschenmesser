@@ -793,6 +793,11 @@ export interface PlannableItem {
    * shows it in the day's routines group, never as the next step by itself, and offers it to no automatic placing.
    */
   recurring?: true;
+  /**
+   * A weekly turn (a habit „3× pro Woche“, planner day room 2b): this week's count against its target. The planner
+   * shows such turns under „Diese Woche“ with „{done} von {of}“, formatted when drawn.
+   */
+  week?: { done: number; of: number };
 }
 
 /** At most this many steps of one thing (CONCEPT-ROWS idea 5); a longer list is dropped by `collectPlannable`. */

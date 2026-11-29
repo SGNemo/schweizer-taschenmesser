@@ -1080,7 +1080,8 @@ export default function PlannerPage() {
    * What a day's „Rest verteilen“ may hand over: not „fest“, no fixed block, no dated turn of its source, and no part of
    * a thing in parts (its other parts lie on days the action does not name).
    */
-  const movable = (r: BoardRow) => !r.pinned && !r.fixed && !r.derived && !!r.entry && r.of === 1;
+  const movable = (r: BoardRow) =>
+    !r.pinned && !r.fixed && !r.derived && !!r.entry && r.of === 1 && !isDayBound(r.entry);
   /** The lock on a row: one tap, one undo; a dated turn without a row gets its row on the day it shows on. */
   // A thing in parts (from the engine's time) is locked on all its days: no one-day toggle on its rows. A source's
   // dated turn needs none: no proposal moves it.
@@ -1249,7 +1250,28 @@ export default function PlannerPage() {
     // The overview has no start; a later day's room neither (hand-off 01b: „A later day: no start“).
     const noStart = inOverview || (!!room && day.date !== now) || bound;
     const menu = bound
-      ? full.filter((m) => m.id === 'open' || m.id === 'why')
+      ? [
+          ...full.filter((m) => m.id === 'open' || m.id === 'why'),
+          ...(row.entry
+            ? [
+                {
+                  id: 'hideInPlan',
+                  label: t.planner.routines.hide,
+                  onSelect: () =>
+                    void switchRoutines(
+                      [
+                        {
+                          moduleId: row.entry!.moduleId,
+                          entityId: row.entry!.entityId ?? row.entry!.id,
+                          title: row.entry!.title,
+                        },
+                      ],
+                      false,
+                    ),
+                },
+              ]
+            : []),
+        ]
       : noStart
         ? full.filter((m) => m.id !== 'go' && m.id !== 'focus')
         : full;
@@ -1284,7 +1306,12 @@ export default function PlannerPage() {
         dueClock={dueClock}
         menu={menu}
         lock={lockHidden(row) || bound ? undefined : lockOf(row, day.date)}
-        onDone={tick ? () => done(row) : undefined}
+        // A habit's tick is today's only: a page left open over midnight does not tick the new day's turn.
+        onDone={
+          tick
+            ? () => (bound && day.date !== today() ? Promise.resolve(false) : done(row))
+            : undefined
+        }
         onLater={
           row.entry && canAssign(row.entry.moduleId) && !bound
             ? () => void later(row.entry!, titles)
@@ -2886,7 +2913,9 @@ export default function PlannerPage() {
         dueClock={dueClock}
         menu={menu}
         onDone={
-          e && canDone(e.moduleId) && (!bound || day.isToday) ? () => doneMember(row) : undefined
+          e && canDone(e.moduleId) && (!bound || day.isToday)
+            ? () => (bound && day.date !== today() ? Promise.resolve(false) : doneMember(row))
+            : undefined
         }
       />
     );

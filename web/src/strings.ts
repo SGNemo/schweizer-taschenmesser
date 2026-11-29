@@ -9597,11 +9597,10 @@ export const de = {
       keepFreeOther: 'Andere Dauer …',
       // Planner day room 2b (COPY G8): the goal's turns stand in the plan's routines group.
       inPlan: 'Im Plan zeigen',
-      inPlanHint: 'Steht eingeklappt bei den Routinen des Tages und lässt sich dort heute abhaken.',
+      inPlanHint: 'Steht bei den Routinen des Tages und lässt sich dort am jeweiligen Tag abhaken.',
       keepFreeMinutes: 'Minuten (5–240)',
       keepFreeRange: 'Bitte eine Dauer von 5 bis 240 Minuten eintragen.',
-      keepFreeHint:
-        'Der Planer hält diese Zeit an den geplanten Tagen frei. Abgehakt wird nur hier.',
+      keepFreeHint: 'Der Planer hält diese Zeit an den geplanten Tagen frei.',
     },
     templates: {
       water: { name: 'Wasser trinken', unit: 'Gläser' },

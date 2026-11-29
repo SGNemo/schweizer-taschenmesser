@@ -10,13 +10,12 @@
  *   `done` for the routines group's count. Never a count of days, never a streak.
  */
 import { notDeleted } from '@/core/db/repo';
-import type { PlanBlock, PlannableItem, PlannableSource } from '@/core/modules/types';
+import type { PlanBlock, PlannableSource } from '@/core/modules/types';
 import { addDaysStr, startOfWeekStr } from '@/core/time/dates';
 import { today } from '@/core/time/now';
-import { byDate, dailyTarget, dayState, isScheduled, weekDone } from './logic';
+import { dailyTarget, goalTurns, isScheduled, weekPart } from './logic';
 import { entryRepo, goalRepo, setEntry } from './repo';
 import type { Entry, Goal } from './schema';
-import { t } from '@/strings';
 
 type GoalLike = Pick<
   Goal,
@@ -38,65 +37,6 @@ export function goalBlocks(
       if (!isScheduled(g, date) || rest.has(`${g.id}:${date}`)) continue;
       out.push({ date, id: `${g.id}:${date}`, label: g.name, min: g.minutes });
     }
-  return out;
-}
-
-/** The weekly turn's key part: `w` and this week's Monday. */
-const weekPart = (date: string): string => `w${startOfWeekStr(date, 1)}`;
-
-/**
- * The turns of the goals switched on for the plan, `today` … `until` (pure). A daily goal: one per scheduled day that
- * is no rest day, done only on today; minutes only when the goal keeps no block (the block keeps them). A weekly goal:
- * one on today while this week's count is short, or done once today's entry is there.
- */
-export function goalTurns(
-  goals: readonly GoalLike[],
-  entries: readonly Pick<Entry, 'goalId' | 'date' | 'count' | 'skipped'>[],
-  day: string,
-  until: string,
-): PlannableItem[] {
-  const out: PlannableItem[] = [];
-  for (const g of goals) {
-    if (g.archived || g.planner !== true) continue;
-    const map = byDate(entries, g.id);
-    const base = {
-      entityId: g.id,
-      kind: 'habit',
-      title: g.name,
-      to: `/habits?open=${encodeURIComponent(g.id)}`,
-      recurring: true as const,
-    };
-    if (g.period === 'week') {
-      const doneToday = dayState(g, map.get(day), day) === 'done';
-      // Reached before today: the turn leaves for the rest of the week (reached today: done today, counted).
-      if (!doneToday && weekDone(g, map, day).done >= (g.weeklyTimes ?? 3)) continue;
-      const week = weekDone(g, map, day);
-      out.push({
-        ...base,
-        id: `${g.id}:${weekPart(day)}`,
-        day,
-        // G5 „{m} von {n}“: this week's count, shown in the group's „Diese Woche“.
-        detail: t.planner.routines.weekOf(week.done, g.weeklyTimes ?? 3),
-        ...(g.minutes ? { durationMin: g.minutes } : {}),
-        ...(doneToday ? { done: true } : {}),
-      });
-      continue;
-    }
-    for (let date = day; date <= until; date = addDaysStr(date, 1)) {
-      if (!isScheduled(g, date)) continue;
-      const entry = map.get(date);
-      const state = dayState(g, entry, date);
-      if (state === 'rest') continue;
-      // Done is said for today only (the group's count); a later day's turn is open until its day.
-      const done = date === day && state === 'done';
-      out.push({
-        ...base,
-        id: `${g.id}:${date}`,
-        day: date,
-        ...(done ? { done: true } : {}),
-      });
-    }
-  }
   return out;
 }
 

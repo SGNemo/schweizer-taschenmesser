@@ -5,6 +5,7 @@ import { db } from '@/core/db/db';
 import { setNow } from '@/core/time/now';
 import manifest from '../manifest';
 import { migrations } from '../migrations';
+import { nextTurn } from '../logic';
 import source from '../plannable';
 import { entryRepo, goalRepo } from '../repo';
 import { goalSchema } from '../schema';
@@ -59,7 +60,8 @@ describe('habits in the plan', () => {
   it('a weekly goal: one turn on today while the week is short, with „{m} von {n}“; reached earlier – gone', async () => {
     const g = await goal('Laufen', { period: 'week', weeklyTimes: 2 });
     const [turn] = await list();
-    expect(turn).toMatchObject({ id: `${g.id}:w${MON}`, day: MON, detail: '0 von 2' });
+    expect(turn).toMatchObject({ id: `${g.id}:w${MON}`, day: MON, week: { done: 0, of: 2 } });
+    expect(turn!.durationMin).toBeUndefined();
     // Reached before today (two days of last week do not count; two of this week do).
     setNow(() => new Date(2026, 10, 11, 10, 0).getTime());
     for (const d of [MON, TUE])
@@ -124,5 +126,27 @@ describe('habits in the plan', () => {
       expect(row.planner ?? undefined).toBeUndefined();
       expect(row.name).toBe('Lesen');
     }
+  });
+  it('the mark names only an open turn: none when the week is reached, the next day after a rest day', async () => {
+    const w = await goal('Laufen', { period: 'week', weeklyTimes: 1, minutes: 30 });
+    expect(nextTurn(w, [], MON)).toEqual({ day: MON, key: `habits:${w.id}:w${MON}` });
+    // Minutes left from a daily past never reach a weekly turn.
+    expect((await list()).find((i) => i.entityId === w.id)?.durationMin).toBeUndefined();
+    expect(
+      nextTurn(
+        w,
+        [
+          { goalId: w.id, date: '2026-11-08', count: 1 },
+          { goalId: w.id, date: MON, count: 0 },
+        ],
+        '2026-11-08',
+      ),
+    ).toBeUndefined();
+    const d = await goal('Lesen');
+    expect(nextTurn(d, [{ goalId: d.id, date: MON, count: 0, skipped: true }], MON)).toEqual({
+      day: TUE,
+      key: `habits:${d.id}:${TUE}`,
+    });
+    expect(nextTurn({ ...d, planner: undefined }, [], MON)).toBeUndefined();
   });
 });

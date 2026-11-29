@@ -1,4 +1,5 @@
 import { addDaysStr, isoWeekday, startOfWeekStr } from '@/core/time/dates';
+import type { PlannableItem } from '@/core/modules/types';
 import type { Entry, Goal } from './schema';
 
 type G = Pick<Goal, 'kind' | 'target' | 'period'> & {
@@ -161,13 +162,78 @@ export function heatmap(
   );
 }
 
-/** The day a goal's next turn stands on in the plan (the mark „Im Plan · Di“, L5): today or its next scheduled day. */
-export function nextTurnDay(
-  g: G & { planner?: boolean; archived?: boolean },
+/** A goal as the plan reads it (planner day room 2b). */
+export type TurnGoal = G &
+  Pick<Goal, 'name' | 'archived' | 'minutes'> & { id: string; planner?: boolean };
+
+/** The weekly turn's key part: `w` and this week's Monday. */
+export const weekPart = (date: string): string => `w${startOfWeekStr(date, 1)}`;
+
+/**
+ * The turns of the goals switched on for the plan, `today` … `until` (pure). A daily goal: one per scheduled day that
+ * is no rest day, done only on today; minutes only when the goal keeps no block (the block keeps them). A weekly goal:
+ * one on today while this week's count is short, or done once today's entry is there.
+ */
+export function goalTurns(
+  goals: readonly TurnGoal[],
+  entries: readonly Pick<Entry, 'goalId' | 'date' | 'count' | 'skipped'>[],
   day: string,
-): string | undefined {
-  if (g.planner !== true || g.archived) return undefined;
-  if (g.period === 'week') return day;
-  for (let i = 0, d = day; i < 7; i++, d = addDaysStr(d, 1)) if (isScheduled(g, d)) return d;
-  return undefined;
+  until: string,
+): PlannableItem[] {
+  const out: PlannableItem[] = [];
+  for (const g of goals) {
+    if (g.archived || g.planner !== true) continue;
+    const map = byDate(entries, g.id);
+    const base = {
+      entityId: g.id,
+      kind: 'habit',
+      title: g.name,
+      to: `/habits?open=${encodeURIComponent(g.id)}`,
+      recurring: true as const,
+    };
+    if (g.period === 'week') {
+      const doneToday = dayState(g, map.get(day), day) === 'done';
+      const week = weekDone(g, map, day);
+      const of = g.weeklyTimes ?? 3;
+      // Reached before today: the turn leaves for the rest of the week (reached today: done today, counted).
+      if (!doneToday && week.done >= of) continue;
+      out.push({
+        ...base,
+        id: `${g.id}:${weekPart(day)}`,
+        day,
+        // G5 „{m} von {n}“, formatted by the planner when drawn. Never minutes: a weekly goal keeps no block.
+        week: { done: week.done, of },
+        ...(doneToday ? { done: true } : {}),
+      });
+      continue;
+    }
+    for (let date = day; date <= until; date = addDaysStr(date, 1)) {
+      if (!isScheduled(g, date)) continue;
+      const entry = map.get(date);
+      const state = dayState(g, entry, date);
+      if (state === 'rest') continue;
+      // Done is said for today only (the group's count); a later day's turn is open until its day.
+      const done = date === day && state === 'done';
+      out.push({
+        ...base,
+        id: `${g.id}:${date}`,
+        day: date,
+        ...(done ? { done: true } : {}),
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * The next open turn of a goal in the plan (the mark „Im Plan · Di“, L5): the first turn `goalTurns` lists from `day` on
+ * that is not done – none when the goal is off, archived, done for the week or resting.
+ */
+export function nextTurn(
+  g: TurnGoal,
+  entries: readonly E[],
+  day: string,
+): { day: string; key: string } | undefined {
+  const turn = goalTurns([g], entries, day, addDaysStr(day, 6)).find((x) => !x.done);
+  return turn?.day ? { day: turn.day, key: `habits:${turn.id}` } : undefined;
 }

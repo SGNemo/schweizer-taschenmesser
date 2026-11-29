@@ -58,6 +58,17 @@ beforeEach(async () => {
     order: 0,
     planner: true,
   });
+  // A weekly goal that kept minutes from a daily past (sync, import): still no engine item, no title anywhere.
+  await goalRepo.create({
+    name: 'Tagebuch Fuchsbauer woche',
+    kind: 'yesno',
+    target: 1,
+    period: 'week',
+    weeklyTimes: 3,
+    minutes: 30,
+    order: 1,
+    planner: true,
+  });
 });
 afterEach(() => setNow());
 

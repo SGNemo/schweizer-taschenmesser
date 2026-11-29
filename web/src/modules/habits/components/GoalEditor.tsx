@@ -3,7 +3,8 @@ import { formatMinutes } from '@/core/i18n/format';
 import { useState } from 'react';
 import { useModuleStates } from '@/core/modules/activation';
 import { PlanMark } from '@/core/entitylinks/PlanMark';
-import { startOfWeekStr } from '@/core/time/dates';
+import { addDaysStr, startOfWeekStr } from '@/core/time/dates';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { today } from '@/core/time/now';
 import type { Stored } from '@/core/db/types';
 import { weekdayShort } from '@/core/recurrence/describe';
@@ -21,7 +22,7 @@ import {
   TimeField,
 } from '@/ui';
 import { entryRepo, goalRepo } from '../repo';
-import { nextTurnDay } from '../logic';
+import { nextTurn } from '../logic';
 import { goalSchema, type Goal } from '../schema';
 import styles from '../habits.module.css';
 
@@ -174,23 +175,31 @@ function Fields({
     onClose();
   }
 
-  // „Im Plan · Di“ (planner day room 2b, L5): the day the next turn stands on by the goal's own schedule – in the detail
-  // only, so the list keeps its stimulus budget.
-  const turnOn = existing ? nextTurnDay(existing, today()) : undefined;
-  const turnKey =
-    existing && turnOn
-      ? `habits:${existing.id}:${existing.period === 'week' ? `w${startOfWeekStr(turnOn, 1)}` : turnOn}`
-      : undefined;
+  // „Im Plan · Di“ (planner day room 2b, L5): the day of the goal's next open turn in the plan – none when it is off,
+  // done for the week or resting. In the detail only, so the list keeps its stimulus budget.
+  const day = today();
+  const entries = useLiveQuery(
+    () =>
+      existing
+        ? entryRepo.table
+            .where('date')
+            .between(startOfWeekStr(day, 1), addDaysStr(day, 6), true, true)
+            .filter((e) => e.goalId === existing.id && e.deletedAt === null)
+            .toArray()
+        : [],
+    [existing?.id, day],
+  );
+  const turn = existing && entries ? nextTurn(existing, entries, day) : undefined;
   return (
     <Form onSubmit={save}>
-      {existing && turnOn && turnKey ? (
+      {existing && turn ? (
         <PlanMark
           module="habits"
           id={existing.id}
           variant="detail"
           onGo={onClose}
-          fallbackDay={turnOn}
-          fallbackKey={turnKey}
+          fallbackDay={turn.day}
+          fallbackKey={turn.key}
         />
       ) : null}
       {existing ? null : (
