@@ -33,13 +33,13 @@ export default function NowPlayingWidget() {
     current?.playing ?? false,
     np?.readAt ?? 0,
   );
-  // living scenes, package 7: a sky tile in the picture place while connected – the cover's tone as an aurora while it
-  // plays, the plain sky when paused or idle; only where the overview gives the card a scene (a step-2 picture: the cap,
-  // never under "Ruhig"), under "Bilder: Verspielt" with "Bild zeigen" on
+  // living scenes, package 7: a sky tile in the picture place – the cover's tone as an aurora while it plays, the
+  // plain sky of the moment when paused, idle or not connected (the place never stays empty); only where the overview
+  // gives the card a scene (a step-2 picture: the cap, never under "Ruhig"), under "Verspielt" with "Bild zeigen" on
   const sky = useSharedSky();
   const kind = usePictureKind();
   const gate = pictureGate(useSceneEnv().pictures, usePictureShown('music'));
-  const pictured = kind === 'scene' && gate.scene && !!np;
+  const pictured = kind === 'scene' && gate.scene;
   // the same picture the mini cover shows (one fetch, shared by `coverLoader`), asked for only while it plays
   const toneUrl = pictured && current?.playing ? coverFor(current, COVER_PX.widget) : undefined;
   const tone = useCoverTone(useCover(np?.ctx, toneUrl), toneUrl);
@@ -47,86 +47,88 @@ export default function NowPlayingWidget() {
   const progress =
     position !== undefined && current?.durationMs ? position / current.durationMs : undefined;
   return (
-    <WidgetBody
-      loading={false}
-      isEmpty={!np}
-      empty={tm.widgetNotConnected}
-      emptyAction={{ label: tm.widgetConnect, to: settingsPath('verbindungen') }}
-    >
-      {np ? (
-        <div className={styles.mini} data-testid="music-widget">
-          <Cover
-            ctx={np.ctx}
-            item={current}
-            px={COVER_PX.widget}
-            alt={current?.album ?? current?.title ?? ''}
-            className={styles.miniCover}
-            icon={22}
-          />
-          <div className={styles.miniText}>
-            {current ? (
-              <>
-                <p className={styles.miniTitle}>{current.title}</p>
-                <p className={styles.miniSub}>{current.artist ?? ''}</p>
-              </>
-            ) : (
-              <p className={styles.miniTitle}>{tm.widgetIdle}</p>
-            )}
-            {sleep ? (
-              <p className={styles.miniSleep} data-testid="music-widget-sleep">
-                <Icon name="moon" size={14} />
-                {tm.sleepAt(formatTimestamp(sleep.at, { timeStyle: 'short' }))}
-              </p>
+    <>
+      <WidgetBody
+        loading={false}
+        isEmpty={!np}
+        empty={tm.widgetNotConnected}
+        emptyAction={{ label: tm.widgetConnect, to: settingsPath('verbindungen') }}
+      >
+        {np ? (
+          <div className={styles.mini} data-testid="music-widget">
+            <Cover
+              ctx={np.ctx}
+              item={current}
+              px={COVER_PX.widget}
+              alt={current?.album ?? current?.title ?? ''}
+              className={styles.miniCover}
+              icon={22}
+            />
+            <div className={styles.miniText}>
+              {current ? (
+                <>
+                  <p className={styles.miniTitle}>{current.title}</p>
+                  <p className={styles.miniSub}>{current.artist ?? ''}</p>
+                </>
+              ) : (
+                <p className={styles.miniTitle}>{tm.widgetIdle}</p>
+              )}
+              {sleep ? (
+                <p className={styles.miniSleep} data-testid="music-widget-sleep">
+                  <Icon name="moon" size={14} />
+                  {tm.sleepAt(formatTimestamp(sleep.at, { timeStyle: 'short' }))}
+                </p>
+              ) : null}
+            </div>
+            {np.canControl && current ? (
+              <span role="group" aria-label={tx.controlsLabel} className={styles.miniControls}>
+                {/* "Zurück" only where the card is wide enough (container query), so three targets keep 44 px. */}
+                <Button
+                  variant="ghost"
+                  className={styles.miniPrev}
+                  data-testid="now-playing-previous"
+                  aria-label={tx.previous}
+                  onClick={() => void np.control('previous')}
+                >
+                  <Icon name="skipBack" size={18} />
+                </Button>
+                <Button
+                  variant="ghost"
+                  data-testid="now-playing-toggle"
+                  aria-label={current.playing ? tx.pause : tx.resume}
+                  onClick={() => void np.control(current.playing ? 'pause' : 'play')}
+                >
+                  <Icon name={current.playing ? 'pause' : 'play'} size={18} />
+                </Button>
+                <Button
+                  variant="ghost"
+                  data-testid="now-playing-next"
+                  aria-label={tx.next}
+                  onClick={() => void np.control('next')}
+                >
+                  <Icon name="skipForward" size={18} />
+                </Button>
+              </span>
+            ) : null}
+            {progress !== undefined && position !== undefined && current?.durationMs ? (
+              <div
+                className={styles.miniBar}
+                role="progressbar"
+                aria-label={tx.position}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(progress * 100)}
+                aria-valuetext={`${clock(position)} / ${clock(current.durationMs)}`}
+              >
+                <span style={{ width: `${Math.round(progress * 1000) / 10}%` }} />
+              </div>
             ) : null}
           </div>
-          {np.canControl && current ? (
-            <span role="group" aria-label={tx.controlsLabel} className={styles.miniControls}>
-              {/* "Zurück" only where the card is wide enough (container query), so three targets keep 44 px. */}
-              <Button
-                variant="ghost"
-                className={styles.miniPrev}
-                data-testid="now-playing-previous"
-                aria-label={tx.previous}
-                onClick={() => void np.control('previous')}
-              >
-                <Icon name="skipBack" size={18} />
-              </Button>
-              <Button
-                variant="ghost"
-                data-testid="now-playing-toggle"
-                aria-label={current.playing ? tx.pause : tx.resume}
-                onClick={() => void np.control(current.playing ? 'pause' : 'play')}
-              >
-                <Icon name={current.playing ? 'pause' : 'play'} size={18} />
-              </Button>
-              <Button
-                variant="ghost"
-                data-testid="now-playing-next"
-                aria-label={tx.next}
-                onClick={() => void np.control('next')}
-              >
-                <Icon name="skipForward" size={18} />
-              </Button>
-            </span>
-          ) : null}
-          {progress !== undefined && position !== undefined && current?.durationMs ? (
-            <div
-              className={styles.miniBar}
-              role="progressbar"
-              aria-label={tx.position}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(progress * 100)}
-              aria-valuetext={`${clock(position)} / ${clock(current.durationMs)}`}
-            >
-              <span style={{ width: `${Math.round(progress * 1000) / 10}%` }} />
-            </div>
-          ) : null}
-        </div>
-      ) : null}
+        ) : null}
+      </WidgetBody>
       {pictured ? (
         <SkyTile moduleId="music" sky={sky} aurora={aurora} className={styles.miniSky} />
       ) : null}
-    </WidgetBody>
+    </>
   );
 }

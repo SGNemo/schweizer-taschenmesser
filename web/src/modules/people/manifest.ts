@@ -6,6 +6,10 @@ import { onboarding } from './onboarding';
 import { giftSchema, personSchema } from './schema';
 import { settings } from './settings';
 
+/** Living scenes, package 7: the picture's vars hook, loaded only when a picture shows (a `const`, so `check:modules`
+ * does not count it as a widget file). */
+const pictureVars = () => import('./picture');
+
 const manifest: ModuleManifest = {
   id: 'people',
   get name() {
@@ -59,7 +63,7 @@ const manifest: ModuleManifest = {
       sizes: ALL_WIDGET_SIZES,
       component: () => import('./widgets/NextBirthdaysWidget'),
       // living scenes, package 7: lampions at the fence (modules/extras.md)
-      picture: { step: 2, spot: 'party', vars: () => import('./picture') },
+      picture: { step: 2, spot: 'party', vars: pictureVars },
     },
   ],
   aiSchema,

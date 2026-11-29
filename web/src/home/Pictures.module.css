@@ -60,10 +60,8 @@
   [data-size='l'][data-picture='scene']:has([data-card-picture]:not([hidden])) > section {
     padding-inline-end: calc(44% + 8px + var(--card-pad));
   }
-  /* `:not([hidden])` as in the strip rule above, so this rule outweighs it (package 7: the wide card kept the strip's
-     112 px and its negative margin, and its picture stood out past the card's right edge) */
-  [data-size='m'][data-picture='scene'] [data-card-picture]:not([hidden]),
-  [data-size='l'][data-picture='scene'] [data-card-picture]:not([hidden]) {
+  [data-size='m'][data-picture='scene'] [data-card-picture],
+  [data-size='l'][data-picture='scene'] [data-card-picture] {
     position: absolute;
     top: 8px;
     right: 8px;
@@ -79,10 +77,9 @@
   [data-size='l'][data-picture='scene']:has([data-card-picture]:not([hidden])) > section {
     padding-inline-end: var(--card-pad);
   }
-  /* relative, not static: the drawing is absolutely placed inside the slot (static let it cover the whole card) */
-  [data-size='m'][data-picture='scene'] [data-card-picture]:not([hidden]),
-  [data-size='l'][data-picture='scene'] [data-card-picture]:not([hidden]) {
-    position: relative;
+  [data-size='m'][data-picture='scene'] [data-card-picture],
+  [data-size='l'][data-picture='scene'] [data-card-picture] {
+    position: static;
     width: auto;
     height: 112px;
     aspect-ratio: auto;

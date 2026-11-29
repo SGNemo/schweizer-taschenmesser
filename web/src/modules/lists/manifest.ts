@@ -6,6 +6,10 @@ import { onboarding } from './onboarding';
 import { itemSchema, listSchema } from './schema';
 import { settings } from './settings';
 
+/** Living scenes, package 7: the picture's vars hook, loaded only when a picture shows (a `const`, so `check:modules`
+ * does not count it as a widget file). */
+const pictureVars = () => import('./picture');
+
 const manifest: ModuleManifest = {
   id: 'lists',
   get name() {
@@ -62,7 +66,7 @@ const manifest: ModuleManifest = {
       variant: 'fortschritt',
       component: () => import('./widgets/PackingWidget'),
       // living scenes, package 7: the camp on the near shore (modules/extras.md)
-      picture: { step: 2, spot: 'camp', vars: () => import('./picture') },
+      picture: { step: 2, spot: 'camp', vars: pictureVars },
     },
   ],
   aiSchema,

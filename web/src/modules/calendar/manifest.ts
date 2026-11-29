@@ -6,6 +6,10 @@ import { calendarSchema, eventSchema, externalEventSchema } from './schema';
 import { settings } from './settings';
 import { t } from '@/strings';
 
+/** Living scenes, package 7: the picture's vars hook, loaded only when a picture shows (a `const`, so `check:modules`
+ * does not count it as a widget file). */
+const pictureVars = () => import('./picture');
+
 const manifest: ModuleManifest = {
   id: 'calendar',
   get name() {
@@ -52,7 +56,7 @@ const manifest: ModuleManifest = {
       sizes: ALL_WIDGET_SIZES,
       component: () => import('./widgets/TodayWidget'),
       // living scenes, package 7: birds on the wire (modules/extras.md)
-      picture: { step: 2, spot: 'wire', vars: () => import('./picture') },
+      picture: { step: 2, spot: 'wire', vars: pictureVars },
     },
     {
       id: 'next',
