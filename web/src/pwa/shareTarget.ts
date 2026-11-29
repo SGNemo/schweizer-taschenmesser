@@ -11,8 +11,10 @@
  *   (`intakeRefused=unknown|tooLarge`), nothing kept. Nothing is written anywhere; a stopped worker loses the file.
  */
 
+import { SHARE_FILE_PATH } from '@/core/handoff/bankFile';
+
+export { SHARE_FILE_PATH };
 export const SHARE_PATH = '/share';
-export const SHARE_FILE_PATH = '/share-file/';
 export const FILE_ROUTE = '/finance?tab=transactions';
 
 /** Same limits as `modules/finance/intake/checkFile.ts` (a test keeps them equal). */

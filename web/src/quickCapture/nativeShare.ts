@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { getPlatform } from '@/core/platform';
 import type { ShareService, ShortcutTarget } from '@/core/platform/types';
 import { offerSharedBankFile } from '@/core/handoff/bankFile';
+import { useModuleStates } from '@/core/modules/activation';
 import { useUiStore } from '@/stores/ui';
 
 /** What a launcher shortcut or the quick-settings tile opens (same as the PWA shortcuts). */
@@ -73,13 +74,6 @@ export function useNativeShare(): void {
     if (!share.supported) return;
     let alive = true;
     const check = () => {
-      // A bank file (Teilen / Öffnen mit) opens "Buchungen", where its line waits; no text capture.
-      void takeSharedFiles(share).then(
-        (came) => {
-          if (alive && came) void navigate(BANK_FILE_ROUTE);
-        },
-        () => undefined,
-      );
       void share.takePending().then(
         (shared) => {
           if (!alive || !shared) return;
@@ -104,4 +98,29 @@ export function useNativeShare(): void {
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [navigate]);
+
+  // A bank file (Teilen / Öffnen mit) opens "Buchungen", where its line waits; no text capture. Only while the finance
+  // module is on: otherwise the file stays with the plugin, whose next start deletes the copy.
+  const financeOn = useModuleStates()?.finance === true;
+  useEffect(() => {
+    const share = getPlatform().share;
+    if (!share.supported || !financeOn) return;
+    let alive = true;
+    const check = () =>
+      void takeSharedFiles(share).then(
+        (came) => {
+          if (alive && came) void navigate(BANK_FILE_ROUTE);
+        },
+        () => undefined,
+      );
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') check();
+    };
+    check();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      alive = false;
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [navigate, financeOn]);
 }

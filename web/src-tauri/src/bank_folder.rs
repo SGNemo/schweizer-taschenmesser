@@ -6,7 +6,9 @@
 
 use std::path::{Path, PathBuf};
 
-use bank_folder::{check_folder, list_new, read_child, Entry, Known, ReadError, Refusal};
+use bank_folder::{
+    check_folder, check_kept, list_new, read_child, Entry, Known, ReadError, Refusal,
+};
 use serde::{Deserialize, Serialize};
 use tauri::{ipc::Response, AppHandle, Manager as _};
 
@@ -15,8 +17,10 @@ struct Stored {
     dir: PathBuf,
 }
 
-fn config_file(app: &AppHandle) -> Result<PathBuf, String> {
-    let dir = app.path().app_config_dir().map_err(|_| "internal")?;
+/// In the app's data folder (`data/` next to a portable exe, so the choice moves with the stick and
+/// leaves no trace on the host PC).
+pub(crate) fn config_file(app: &AppHandle) -> Result<PathBuf, String> {
+    let dir = crate::capture::app_data_folder(app).ok_or("internal")?;
     Ok(dir.join("bank-folder.json"))
 }
 
@@ -39,6 +43,7 @@ fn known(app: &AppHandle) -> Known {
         .filter_map(Result::ok)
         .collect(),
         own: [
+            crate::capture::app_data_folder(app).ok_or(tauri::Error::UnknownPath),
             p.app_data_dir(),
             p.app_config_dir(),
             p.app_cache_dir(),
@@ -82,7 +87,8 @@ pub fn bank_folder_choose(app: AppHandle) -> Result<String, String> {
     Ok("set".into())
 }
 
-/// "Ordner nicht mehr beobachten": forgets the folder (the folder itself is untouched).
+/// "Ordner nicht mehr beobachten": forgets the folder (the folder itself is untouched). Also a step
+/// of "Alle Daten auf diesem Gerät löschen" (`device_wipe.rs`).
 #[tauri::command(async)]
 pub fn bank_folder_forget(app: AppHandle) -> Result<(), String> {
     match std::fs::remove_file(config_file(&app)?) {
@@ -109,7 +115,7 @@ pub fn bank_folder_list(app: AppHandle) -> Result<Option<Listing>, String> {
     };
     let folder = display_path(&dir);
     // The stored folder is checked again: a link swapped in since the choice is not followed.
-    let checked = check_folder(&dir, &known(&app)).ok().filter(|d| *d == dir);
+    let checked = check_kept(&dir, &known(&app)).ok().filter(|d| *d == dir);
     let Some(dir) = checked else {
         return Ok(Some(Listing {
             folder,
@@ -130,7 +136,7 @@ pub fn bank_folder_list(app: AppHandle) -> Result<Option<Listing>, String> {
 pub fn bank_folder_read(app: AppHandle, name: String) -> Result<Response, String> {
     let dir = stored(&app).ok_or("none")?;
     // As in the listing: only the folder as it was chosen, never where a swapped-in link points.
-    if check_folder(&dir, &known(&app)).ok().as_ref() != Some(&dir) {
+    if check_kept(&dir, &known(&app)).ok().as_ref() != Some(&dir) {
         return Err("gone".into());
     }
     match read_child(&dir, &name) {

@@ -11,7 +11,7 @@ import type { BankCounts } from '../importer';
 
 export type LineState =
   /** Refused before or after reading, with its own sentence; nothing was read or written. */
-  | { kind: 'refused'; reason: 'unknown' | 'tooLarge' | 'tooMany' | 'twice' }
+  | { kind: 'refused'; reason: 'unknown' | 'tooLarge' | 'tooMany' | 'twice' | 'failed' }
   | { kind: 'busy' }
   /** A CSV layout nobody knows: "Ansehen" opens the column dialog. */
   | { kind: 'mapping'; slot: ImportSlot }
@@ -30,8 +30,8 @@ export type LineState =
   | { kind: 'done'; batch: ImportBatch; written: number }
   | { kind: 'undone' };
 
-/** How the file arrived (CONCEPT-INTAKE §1): picked, dropped, shared on Android, shared to the PWA, the watched folder. */
-export type LineSource = 'pick' | 'drop' | 'share' | 'pwa' | 'folder';
+/** How a file arrived by itself (package 4b): shared on Android, shared to the PWA, the watched folder. */
+export type LineSource = 'share' | 'pwa' | 'folder';
 
 export interface HeldFile {
   id: string;

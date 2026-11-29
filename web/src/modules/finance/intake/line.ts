@@ -92,7 +92,8 @@ export async function addBankFile(
     opts.release?.();
     return { refused: check };
   }
-  closeFinished();
+  // A line that came by itself (a share, the folder) leaves the user's finished line and its "Rückgängig" alone.
+  if (!quiet) closeFinished();
   const id = newBatchId();
   if (opts.release) releases.set(id, opts.release);
   const base: HeldFile = {
@@ -107,7 +108,6 @@ export async function addBankFile(
   if (check !== 'ok') {
     store().add(base, quiet);
     to(id, { state: { kind: 'refused', reason: check } });
-    release(id);
     return {};
   }
   store().add(base, quiet);
@@ -115,9 +115,12 @@ export async function addBankFile(
   try {
     bytes = await file.arrayBuffer();
   } catch (e) {
-    // The source went away (a share's copy, a folder file) before it was read: no line.
-    store().remove(id);
-    release(id);
+    // The source went away before it was read. A folder file is simply tried again at the next look (no line); a
+    // share says so ("Das hat nicht geklappt. Probier es noch einmal.") – sharing again is the way.
+    if (opts.source === 'folder') {
+      store().remove(id);
+      release(id);
+    } else to(id, { state: { kind: 'refused', reason: 'failed' } });
     throw e;
   }
   const hash = await hexOf(bytes);
@@ -126,12 +129,21 @@ export async function addBankFile(
     store().files.some((f) => f.id !== id && f.hash === hash && f.state.kind !== 'undone');
   if (twice) {
     to(id, { hash, state: { kind: 'refused', reason: 'twice' } });
-    release(id);
     return {};
   }
   store().patch(id, { hash, text: decodeTextBytes(bytes) });
   await advance(id);
   return {};
+}
+
+/** A line that is only its refusal (the PWA's worker refused the file before keeping anything): nothing to read. */
+export function addRefusedLine(reason: 'unknown' | 'tooLarge', source: LineSource): void {
+  const id = newBatchId();
+  store().add(
+    { id, name: '', source, hash: '', text: '', batchId: newBatchId(), state: { kind: 'busy' } },
+    true,
+  );
+  to(id, { state: { kind: 'refused', reason } });
 }
 
 const held = (id: string) => store().files.find((f) => f.id === id);

@@ -3809,8 +3809,6 @@ export const de = {
       folderOff: 'Ordner nicht mehr beobachten',
       /** (4b build) The chosen folder is gone (deleted, drive unplugged): the watch stopped. */
       folderGone: 'Den Ordner gibt es nicht mehr.',
-      /** (4b build) Toast after "Ordner nicht mehr beobachten", with "Rückgängig". */
-      folderStopped: 'Der Ordner wird nicht mehr beobachtet.',
       shareAndroid: 'Auch aus der Banking-App: Teilen → Nemo.',
       sharePwa: 'In der installierten App: Datei teilen → Nemo.',
     },

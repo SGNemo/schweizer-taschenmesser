@@ -121,26 +121,38 @@ class ShareIntentPlugin(private val activity: Activity) : Plugin(activity) {
         intent.removeExtra(Intent.EXTRA_STREAM)
         if (intent.action == Intent.ACTION_VIEW) intent.data = null
         if (!foreign) return true
-        val (name, size) = describe(uri)
-        if (textType && !IntakeRules.fittingName(name)) return false
-        val refused = !IntakeRules.fittingName(name) || !IntakeRules.sizeAllowed(size)
-        if (refused) {
-            // Nothing was read: only the name and the size go to the line ("kenne ich nicht", "größer als 5 MB").
-            offer(JSObject().apply {
-                put("name", name)
-                put("size", size ?: (IntakeRules.MAX_BYTES + 1))
-            })
-            return true
-        }
+        // A text/plain stream needs its name now (text share or bank file); every other one is described in the
+        // copy thread, so a slow provider (a cloud drive) never holds the app's main thread.
+        val early = if (textType) describe(uri) else null
+        if (early != null && !IntakeRules.fittingName(early.first)) return false
         synchronized(lock) { copying++ }
         Thread {
             try {
-                copy(uri, name)?.let { offer(it) }
+                offer(take(uri, early ?: describe(uri)))
             } finally {
                 synchronized(lock) { copying-- }
             }
         }.start()
         return true
+    }
+
+    /** Checks name and size first; copies only a fitting file. A refusal carries no path, nothing was read. */
+    private fun take(uri: Uri, described: Pair<String, Long?>): JSObject {
+        val (name, size) = described
+        if (!IntakeRules.fittingName(name)) {
+            // "kenne ich nicht": the size does not matter.
+            return JSObject().apply {
+                put("name", name)
+                put("size", 0)
+            }
+        }
+        if (!IntakeRules.sizeAllowed(size)) {
+            return JSObject().apply {
+                put("name", name)
+                put("size", IntakeRules.MAX_BYTES + 1)
+            }
+        }
+        return copy(uri, name, size ?: 0)
     }
 
     /** Name and size from the provider (OpenableColumns); nothing of the content is read. */
@@ -168,23 +180,25 @@ class ShareIntentPlugin(private val activity: Activity) : Plugin(activity) {
         return IntakeRules.cleanName(name ?: uri.lastPathSegment) to size
     }
 
-    /** Copies into the private intake folder; a file over 5 MB leaves only its refusal. */
-    private fun copy(uri: Uri, name: String): JSObject? {
+    /**
+     * Copies into the private intake folder; a file over 5 MB leaves only its refusal, a failed copy (access revoked,
+     * I/O) a line without a path ("Das hat nicht geklappt.").
+     */
+    private fun copy(uri: Uri, name: String, size: Long): JSObject {
         intake.mkdirs()
         val target = File(intake, UUID.randomUUID().toString())
         val ok = try {
             activity.contentResolver.openInputStream(uri)?.use { input ->
                 target.outputStream().use { out -> IntakeRules.copyLimited(input, out) }
-            } ?: return null
+            }
         } catch (_: Exception) {
-            target.delete()
-            return null
+            null
         }
-        if (!ok) {
+        if (ok != true) {
             target.delete()
             return JSObject().apply {
                 put("name", name)
-                put("size", IntakeRules.MAX_BYTES + 1)
+                put("size", if (ok == false) IntakeRules.MAX_BYTES + 1 else size)
             }
         }
         return JSObject().apply {

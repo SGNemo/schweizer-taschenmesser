@@ -8,7 +8,6 @@ import { useId, useState } from 'react';
 import { getPlatform } from '@/core/platform';
 import { t } from '@/strings';
 import { Button, Icon, SettingRow } from '@/ui';
-import { useUiStore } from '@/stores/ui';
 import { chooseFolder, forgetFolder, useBankFolder } from '../intake/folderWatch';
 import styles from './BankFolderRow.module.css';
 
@@ -17,7 +16,6 @@ export default function BankFolderRow() {
   const { folder, gone } = useBankFolder();
   const [refused, setRefused] = useState(false);
   const [busy, setBusy] = useState(false);
-  const toast = useUiStore((s) => s.toast);
   const noteId = useId();
   if (!getPlatform().bankFolder?.supported) return null;
 
@@ -31,8 +29,8 @@ export default function BankFolderRow() {
   };
   const stop = async () => {
     await forgetFolder();
+    // The row itself shows it is off again; no toast (Rust cannot take the folder back without the dialog).
     setRefused(false);
-    toast(i.folderStopped);
   };
   const note = refused ? i.folderRefused : folder ? (gone ? i.folderGone : i.folderExisting) : '';
 

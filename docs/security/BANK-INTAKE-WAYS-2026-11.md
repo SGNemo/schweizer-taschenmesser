@@ -26,7 +26,8 @@ Finance & saving package 4b adds three entry points for a bank file to the impor
 | 10 | The watch writes, moves or deletes in the user's folder | the crate has no write/rename/remove; the command file writes only its own config | source tests in `bank-folder` and `tests/commands.rs` |
 | 11 | The webview names a folder (XSS → read anywhere) | Rust opens the dialog and keeps the folder in its config dir; no command takes a path | `tests/commands.rs` `bank_folder_commands_take_no_path` |
 | 12 | Network | no network code in the plugin, the crate or the worker route | source tests (`IntakeRulesTest.noNetworkCode`, `the_source_never_writes_moves_deletes_or_connects`) |
-| 13 | Sync / backup leak of what was seen | `finance.folderSeen` (name, size, modified time) in `_meta`: device-local, never synced or backed up; the folder path in Rust's config file | design (`_meta` is never synced) |
+| 13 | Sync / backup leak of what was seen | `finance.folderSeen` (name, size, modified time) in `_meta`: device-local, never synced or backed up; the folder path in Rust's file `bank-folder.json` in the app data folder (portable: `data/` next to the exe, no trace on the host) | design (`_meta` is never synced) |
+| 14 | "Alle Daten löschen" leaves the folder choice, so the next start reads what lies there | wipe step `bank-folder` removes the file | `device_wipe.rs` |
 
 ## Known limits
 

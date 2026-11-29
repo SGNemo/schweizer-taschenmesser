@@ -104,9 +104,12 @@ describe('shared files (Android, PWA)', () => {
       expect(lines()[0]?.state).toEqual({ kind: 'refused', reason: 'unknown' }),
     );
     offerSharedBankFile({ name: 'gross.csv', size: 6 * 1024 * 1024, read, release });
-    // A new file closes the finished line before it (4a).
+    // A line that came by itself leaves the lines before it alone.
     await vi.waitFor(() =>
-      expect(lines()[0]?.state).toEqual({ kind: 'refused', reason: 'tooLarge' }),
+      expect(lines().map((f) => f.state)).toEqual([
+        { kind: 'refused', reason: 'unknown' },
+        { kind: 'refused', reason: 'tooLarge' },
+      ]),
     );
     expect(read).not.toHaveBeenCalled();
     expect(release).toHaveBeenCalledTimes(2);
@@ -223,17 +226,62 @@ describe('watched folder (desktop)', () => {
     expect(await transactionRepo.active().count()).toBe(3);
   });
 
-  it('seen by name + size + modified time: the same file rewritten in place is new', async () => {
+  it('seen once answered, by name + size + modified time: the same file rewritten in place is new', async () => {
     const f = fakeFolder({ 'konto.csv': { text: CSV, modified: 1 } });
     f.choose();
     const { win } = fakeWindow();
     startFolderWatch({ folder: f.service, win });
     await look();
+    await waitLine();
+    // Offered once while its line waits; recorded only when it is answered.
+    await look();
     expect(f.service.read).toHaveBeenCalledTimes(1);
-    expect(await getMeta<string[]>(SEEN_KEY)).toHaveLength(1);
+    expect(await getMeta<string[]>(SEEN_KEY)).toBeUndefined();
+    await takeLine(lines()[0]!.id);
+    await vi.waitFor(async () => expect(await getMeta<string[]>(SEEN_KEY)).toHaveLength(1));
     f.files['konto.csv'] = { text: `${CSV}\n10.11.2026;-3,50;Kiosk;Zeitung`, modified: 2 };
     await look();
     expect(f.service.read).toHaveBeenCalledTimes(2);
+  });
+
+  it('a read that failed (the bank app still writing) is tried again at the next look, without a line', async () => {
+    const f = fakeFolder({ 'neu.csv': { text: CSV, modified: 1 } });
+    f.choose();
+    vi.mocked(f.service.read).mockRejectedValueOnce(new Error('io'));
+    const { win } = fakeWindow();
+    startFolderWatch({ folder: f.service, win });
+    await look();
+    await vi.waitFor(() => expect(f.service.read).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(lines()).toHaveLength(0));
+    await look();
+    await waitLine();
+    expect(f.service.read).toHaveBeenCalledTimes(2);
+  });
+
+  it('the focus the closing folder dialog gives back reads nothing that was already there', async () => {
+    const f = fakeFolder({ 'alt.csv': { text: CSV, modified: 1 } });
+    let answer: (() => void) | undefined;
+    vi.mocked(f.service.choose).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = () => {
+            f.choose();
+            resolve('set');
+          };
+        }),
+    );
+    const { win } = fakeWindow();
+    startFolderWatch({ folder: f.service, win });
+    await look();
+    const choosing = chooseFolder();
+    await vi.waitFor(() => expect(answer).toBeDefined());
+    answer!();
+    // The window gets its focus back while "Ordner wählen" still records what lies there.
+    const focusLook = look();
+    expect(await choosing).toBe('set');
+    await focusLook;
+    expect(f.service.read).not.toHaveBeenCalled();
+    expect(lines()).toHaveLength(0);
   });
 
   it('a gone folder stops the watch; "Ordner nicht mehr beobachten" stops it at once', async () => {

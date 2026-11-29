@@ -14,6 +14,9 @@ export interface SharedBankFile {
   release(): void;
 }
 
+/** Where the PWA's service worker hands a shared file over once (`/share-file/<token>`; `pwa/shareTarget.ts`). */
+export const SHARE_FILE_PATH = '/share-file/';
+
 let queue: SharedBankFile[] = [];
 const listeners = new Set<() => void>();
 

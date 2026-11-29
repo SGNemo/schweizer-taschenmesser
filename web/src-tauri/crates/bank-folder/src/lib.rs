@@ -52,6 +52,16 @@ fn resolve(p: &Path) -> Option<PathBuf> {
 
 /// Whether `path` may be watched; returns the resolved folder to keep.
 pub fn check_folder(path: &Path, known: &Known) -> Result<PathBuf, Refusal> {
+    check(path, known, true)
+}
+
+/// The check before every look at a folder chosen earlier: the same, except the entry count (a folder
+/// that fills up with exports over the years stays watched).
+pub fn check_kept(path: &Path, known: &Known) -> Result<PathBuf, Refusal> {
+    check(path, known, false)
+}
+
+fn check(path: &Path, known: &Known, count: bool) -> Result<PathBuf, Refusal> {
     let dir = resolve(path).ok_or(Refusal::Missing)?;
     if !dir.is_dir() {
         return Err(Refusal::Missing);
@@ -72,7 +82,7 @@ pub fn check_folder(path: &Path, known: &Known) -> Result<PathBuf, Refusal> {
         }
     }
     let entries = fs::read_dir(&dir).map_err(|_| Refusal::Missing)?;
-    if entries.take(MAX_ENTRIES + 1).count() > MAX_ENTRIES {
+    if count && entries.take(MAX_ENTRIES + 1).count() > MAX_ENTRIES {
         return Err(Refusal::NotOwn);
     }
     Ok(dir)
@@ -326,6 +336,10 @@ mod tests {
         assert!(check_folder(&full, &known).is_ok());
         fs::write(full.join("one-more.txt"), b"").unwrap();
         assert_eq!(check_folder(&full, &known), Err(Refusal::NotOwn));
+        // Chosen earlier and filled up since: still watched.
+        assert_eq!(check_kept(&full, &known), Ok(full.clone()));
+        // Everything else is checked again.
+        assert_eq!(check_kept(&t.0.join("home"), &known), Err(Refusal::NotOwn));
     }
 
     #[test]

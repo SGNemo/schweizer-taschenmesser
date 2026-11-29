@@ -196,7 +196,7 @@ export default function FinancePage() {
     p.delete('intakeRefused');
     setParams(p, { replace: true });
     void (async () => {
-      if (intakeRefused) await showPwaRefusal(intakeRefused).catch(() => undefined);
+      if (intakeRefused) showPwaRefusal(intakeRefused);
       for (const token of (intakeTokens ?? '').split(',').slice(0, 5))
         if (token) await takePwaShare(token).catch(() => undefined);
     })();

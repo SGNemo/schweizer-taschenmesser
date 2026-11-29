@@ -184,6 +184,8 @@ export default defineConfig({
                   'application/xml',
                   'text/xml',
                   'application/x-ofx',
+                  'text/comma-separated-values',
+                  'application/octet-stream',
                 ],
               },
             ],

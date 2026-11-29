@@ -363,7 +363,7 @@ function ImportLine({
       as="div"
       className={styles.line}
       role="group"
-      label={i.lineLabel(file.name)}
+      label={i.lineLabel(file.name || title)}
       data-testid="import-line"
       data-state={s.kind}
     >

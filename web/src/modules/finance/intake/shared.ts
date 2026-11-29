@@ -4,9 +4,8 @@
  * quiet import line marked „geteilt“; nothing is written before "Übernehmen". The Android copy is deleted once the
  * line is answered.
  */
-import { onSharedBankFile, takeSharedBankFiles } from '@/core/handoff/bankFile';
-import { SHARE_FILE_PATH } from '@/pwa/shareTarget';
-import { addBankFile } from './line';
+import { SHARE_FILE_PATH, onSharedBankFile, takeSharedBankFiles } from '@/core/handoff/bankFile';
+import { addBankFile, addRefusedLine } from './line';
 
 async function drain(): Promise<void> {
   for (const f of takeSharedBankFiles())
@@ -44,15 +43,6 @@ export async function takePwaShare(token: string, fetcher: typeof fetch = fetch)
 }
 
 /** A refusal the worker passed on (`intakeRefused=<reason>`): only the sentence, nothing was kept. */
-export async function showPwaRefusal(reason: string): Promise<void> {
-  if (reason !== 'unknown' && reason !== 'tooLarge') return;
-  await addBankFile(
-    {
-      // Only the sentence: the checks see a name without extension ("unknown") or an oversize; nothing is read.
-      name: reason === 'unknown' ? 'datei' : 'datei.csv',
-      size: reason === 'tooLarge' ? Number.MAX_SAFE_INTEGER : 0,
-      arrayBuffer: () => Promise.reject(new Error('refused')),
-    },
-    { source: 'pwa' },
-  );
+export function showPwaRefusal(reason: string): void {
+  if (reason === 'unknown' || reason === 'tooLarge') addRefusedLine(reason, 'pwa');
 }

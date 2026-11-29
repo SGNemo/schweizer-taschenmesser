@@ -5,7 +5,10 @@
  * "Übernehmen"; the file stays in its folder (Nemo never moves or deletes it).
  *
  * "Seen" is keyed by name + size + modified time (a file rewritten in place counts as new), device-local in `_meta`
- * `finance.folderSeen`, never synced. Files lying in the folder when it is chosen are recorded as seen, not read.
+ * `finance.folderSeen`, never synced. Files lying in the folder when it is chosen are recorded as seen, not read. A
+ * new file is recorded once its line is answered ("Übernehmen", "Nicht übernehmen", a refusal); until then it is only
+ * held in memory, so a line the app closed before it was answered comes back at the next start, and a read that
+ * failed (the bank app still writing) is tried again at the next look.
  */
 import { create } from 'zustand';
 import { getMeta, setMeta } from '@/core/db/metaKv';
@@ -51,15 +54,37 @@ const defaults = (): WatchDeps => ({
 
 let deps: WatchDeps | undefined;
 let timer: number | undefined;
-let running: Promise<void> | undefined;
 let detach: (() => void) | undefined;
+/** Files offered this run whose line is not answered yet (never offered twice). */
+const offered = new Set<string>();
 
-/** One look into the folder (never two at once). */
+/**
+ * One step at a time: a look, "Ordner wählen" (whose dialog gives the window its focus back, which starts a look) and
+ * every change of "seen" run one after the other.
+ */
+let chain: Promise<unknown> = Promise.resolve();
+function serial<T>(job: () => Promise<T>): Promise<T> {
+  const next = chain.then(job, job);
+  chain = next.catch(() => undefined);
+  return next;
+}
+
+let looking: Promise<void> | undefined;
+/** One look into the folder (a look asked for while one waits or runs is that one). */
 export function look(): Promise<void> {
-  running ??= lookOnce().finally(() => {
-    running = undefined;
+  looking ??= serial(lookOnce).finally(() => {
+    looking = undefined;
   });
-  return running;
+  return looking;
+}
+
+/** The line of a folder file was answered: from now on it is seen. */
+function answered(d: WatchDeps, key: string): Promise<void> {
+  offered.delete(key);
+  return serial(async () => {
+    const seen = await d.getSeen();
+    if (!seen.includes(key)) await d.setSeen([...seen, key]);
+  });
 }
 
 async function lookOnce(): Promise<void> {
@@ -78,30 +103,39 @@ async function lookOnce(): Promise<void> {
   useBankFolder.setState({ folder: listing.folder, gone: listing.gone });
   if (listing.gone) return stopTimer();
   startTimer();
-  const seen = await d.getSeen();
-  const known = new Set(seen);
+  const known = new Set(await d.getSeen());
   const fresh = listing.files
-    .filter((f) => !known.has(keyOf(f)))
+    .filter((f) => !known.has(keyOf(f)) && !offered.has(keyOf(f)))
     .sort((a, b) => a.modified - b.modified || a.name.localeCompare(b.name));
-  if (fresh.length === 0) return;
-  // Recorded first: a file is offered once, even when its line is dismissed or the app closes.
-  await d.setSeen([...seen, ...fresh.map(keyOf)]);
   for (const f of fresh) {
+    const key = keyOf(f);
     const folder = d.folder;
-    await d
+    offered.add(key);
+    let failed = false;
+    // Not awaited: the line's own steps must not hold the next look or "Ordner wählen".
+    void d
       .add(
         {
           name: f.name,
           size: f.size,
           arrayBuffer: async () => {
-            const bytes = await folder.read(f.name);
-            return bytes.buffer.slice(
-              bytes.byteOffset,
-              bytes.byteOffset + bytes.byteLength,
-            ) as ArrayBuffer;
+            try {
+              const bytes = await folder.read(f.name);
+              return bytes.buffer.slice(
+                bytes.byteOffset,
+                bytes.byteOffset + bytes.byteLength,
+              ) as ArrayBuffer;
+            } catch (e) {
+              failed = true;
+              throw e;
+            }
           },
         },
-        { source: 'folder' },
+        {
+          source: 'folder',
+          // A read that failed is tried again at the next look; every other end of the line makes it seen.
+          release: () => (failed ? void offered.delete(key) : void answered(d, key)),
+        },
       )
       .catch(() => undefined);
   }
@@ -134,6 +168,7 @@ export function startFolderWatch(over: Partial<WatchDeps> = {}): () => void {
 
 export function stopFolderWatch(): void {
   stopTimer();
+  offered.clear();
   detach?.();
   detach = undefined;
   deps = undefined;
@@ -143,16 +178,20 @@ export function stopFolderWatch(): void {
  * "Ordner wählen": the system dialog (Rust). On `set` every file already in the folder is recorded as seen – they are
  * not read by themselves – and the watch starts.
  */
-export async function chooseFolder(): Promise<'set' | 'refused' | 'cancelled'> {
+export function chooseFolder(): Promise<'set' | 'refused' | 'cancelled'> {
   const d = deps;
-  if (!d?.folder) return 'cancelled';
-  const answer = await d.folder.choose();
-  if (answer !== 'set') return answer;
-  const listing = await d.folder.list().catch(() => null);
-  await d.setSeen((listing?.files ?? []).map(keyOf));
-  useBankFolder.setState({ folder: listing?.folder ?? null, gone: listing?.gone ?? false });
-  if (listing && !listing.gone) startTimer();
-  return answer;
+  if (!d?.folder) return Promise.resolve('cancelled');
+  const folder = d.folder;
+  // In line with the looks: the focus the closing dialog gives back cannot read the new folder before it is recorded.
+  return serial(async () => {
+    const answer = await folder.choose();
+    if (answer !== 'set') return answer;
+    const listing = await folder.list().catch(() => null);
+    await d.setSeen((listing?.files ?? []).map(keyOf));
+    useBankFolder.setState({ folder: listing?.folder ?? null, gone: listing?.gone ?? false });
+    if (listing && !listing.gone) startTimer();
+    return answer;
+  });
 }
 
 /** "Ordner nicht mehr beobachten": the watch stops at once; the folder is untouched. */

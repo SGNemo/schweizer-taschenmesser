@@ -2,6 +2,6 @@
 type: added
 area: finance
 breaking: false
-de: Bank-Datei aus der Banking-App teilen (Android, installierte Web-App) oder am PC in einen eigenen Ordner legen: Sie erscheint als Import-Zeile, gebucht wird erst mit „Übernehmen“.
-en: Share a bank file from your banking app (Android, installed web app) or drop it into a folder of its own on the PC: it shows up as an import line, nothing is booked before "Add them".
+de: Bank-Datei mit Nemo teilen (Android, installierte Web-App) oder am PC einen eigenen Ordner wählen (Einstellungen → Finanzen): Sie erscheint bei den Buchungen, gebucht wird erst mit „Übernehmen“.
+en: Share a bank file with Nemo (Android, installed web app) or choose a folder for it on the PC (Settings → Finance): it shows up under Transactions, nothing is booked before "Add them".
 ---

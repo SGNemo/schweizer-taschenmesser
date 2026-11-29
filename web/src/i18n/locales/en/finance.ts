@@ -318,7 +318,6 @@ export const finance: Strings['finance'] = {
     folderRefused: 'Please choose a folder just for bank exports.',
     folderOff: 'Stop watching the folder',
     folderGone: 'The folder no longer exists.',
-    folderStopped: 'The folder is no longer watched.',
     shareAndroid: 'From your banking app too: Share → Nemo.',
     sharePwa: 'In the installed app: share the file → Nemo.',
   },
