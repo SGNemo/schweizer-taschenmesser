@@ -428,7 +428,8 @@ export function ItemRow({
   const swipe = useSwipeRow({ onSwipeRight, onSwipeLeft });
   const [menuOpen, setMenuOpen] = useState(false);
   const main = link ? (
-    <Link className={styles.main} data-row to={link.to}>
+    // Never the browser's own link drag: a page may lift the row itself (the planner's drag onto a day).
+    <Link className={styles.main} data-row to={link.to} draggable={false}>
       {body}
       <span className="sr-only">{link.hint}</span>
     </Link>
