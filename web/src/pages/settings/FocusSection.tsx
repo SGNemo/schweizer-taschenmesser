@@ -45,7 +45,10 @@ export function FocusSection() {
   const [values, patch] = useFocusSettings();
   const hideValues = useHideValuesSetting();
   // „Woche prüfen“ belongs to the planner: hidden while the planner is off.
-  const plannerOn = useModuleStates()?.planner === true;
+  const states = useModuleStates();
+  const plannerOn = states?.planner === true;
+  // „Geht das?“, Bedenkzeit and the saving prompt live in finance's block "Hilfen vor dem Ausgeben" (COPY §10).
+  const financeOn = states?.finance === true;
   const extras: readonly BoolKey[] = plannerOn ? [...EXTRAS, 'weekCheck', 'openLine'] : EXTRAS;
   const s = t.focus.settings;
   const toast = useUiStore((x) => x.toast);
@@ -145,6 +148,14 @@ export function FocusSection() {
           </Button>
         </SettingRow>
         <FocusMusicRow />
+        {/* Inside the fold, not at rest (stimulus budget): money aids live in finance's own group. */}
+        {financeOn ? (
+          <SettingRow id="focus--money" label={t.finance.settings.focusLink}>
+            <Link to="/settings/module/finance#module-finance-display">
+              {t.finance.settings.group}
+            </Link>
+          </SettingRow>
+        ) : null}
       </FoldedGroup>
       {/* Colour and pattern are stimuli too: the switch lives under "Darstellung" (identity v3.1, C30). */}
       <SettingRow id="focus--colors" label={s.colors} description={s.colorsHint}>

@@ -26,12 +26,13 @@ describe('free money has one formula', () => {
     );
     expect(hits.map((f) => f.p)).toEqual([]);
   });
-  it('computeFree is called only through freeData.ts and income settling', () => {
+  it('computeFree is called only through freeData.ts, "Geht das?" (check.ts) and income settling', () => {
     const callers = files
       .filter((f) => /\bcomputeFree\(/.test(f.src) && !f.p.endsWith('free.ts'))
       .map((f) => f.p.slice(root.length));
     expect(callers.sort()).toEqual([
       'modules/finance/aiComputed.ts',
+      'modules/finance/check.ts',
       'modules/finance/freeData.ts',
     ]);
   });

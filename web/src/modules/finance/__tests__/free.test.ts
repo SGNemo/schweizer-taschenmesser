@@ -3,163 +3,24 @@
  * PROPOSAL §1 examples). Every amount in cents; all data invented.
  */
 import { describe, expect, it } from 'vitest';
-import type { Stored } from '@/core/db/types';
-import type { Reserve } from '@/core/modules/types';
+import { computeFree, paidByBooking, periodRestAt, type FreeInput } from '../free';
 import {
-  computeFree,
-  paidByBooking,
-  periodRestAt,
-  type FreeCharge,
-  type FreeInput,
-  type FreeInvoice,
-} from '../free';
-import type { Account, Transaction } from '../schema';
-
-const sync = { createdAt: 1, updatedAt: 1, deviceId: 'd', deletedAt: null, _f: {} } as const;
-
-type AccSpec = {
-  id: string;
-  name: string;
-  kind?: Account['kind'];
-  balance: number;
-  counts?: boolean;
-  currency?: string;
-};
-type TxSpec = Partial<Transaction> & {
-  id: string;
-  accountId: string;
-  amountMinor: number;
-  date: string;
-};
-
-const tx = (s: TxSpec): Stored<Transaction> =>
-  ({ kind: 'expense', ...sync, ...s }) as Stored<Transaction>;
-
-/** Accounts hold `balance` on `today` after the base bookings; `extra` bookings come on top. */
-function scenario(o: {
-  today: string;
-  accounts: AccSpec[];
-  base?: TxSpec[];
-  extra?: TxSpec[];
-  charges?: FreeCharge[];
-  invoices?: FreeInvoice[];
-  reserves?: Reserve[];
-  weekStart?: 1 | 7;
-}): FreeInput {
-  const base = (o.base ?? []).map(tx);
-  const accounts = o.accounts.map((a) => {
-    const sum = base
-      .filter((t) => t.accountId === a.id && t.date <= o.today)
-      .reduce((s, t) => s + (t.kind === 'income' ? t.amountMinor : -t.amountMinor), 0);
-    return {
-      ...sync,
-      id: a.id,
-      name: a.name,
-      order: 0,
-      openingBalanceMinor: a.balance - sum,
-      ...(a.kind ? { kind: a.kind } : {}),
-      ...(a.counts !== undefined ? { counts: a.counts } : {}),
-      ...(a.currency ? { currency: a.currency } : {}),
-    } as Stored<Account>;
-  });
-  return {
-    today: o.today,
-    weekStart: o.weekStart ?? 1,
-    accounts,
-    txs: [...base, ...(o.extra ?? []).map(tx)],
-    charges: o.charges ?? [],
-    invoices: o.invoices ?? [],
-    reserves: o.reserves ?? [],
-    currency: 'EUR',
-  };
-}
-
-const eur = (n: number) => Math.round(n * 100);
-const charge = (
-  subscriptionId: string,
-  name: string,
-  amount: number,
-  date: string,
-): FreeCharge => ({
-  subscriptionId,
-  name,
-  amountMinor: eur(amount),
-  currency: 'EUR',
-  date,
-});
-const invoice = (
-  id: string,
-  payee: string,
-  amount: number,
-  dueDate: string,
-  date: string,
-  reference?: string,
-): FreeInvoice => ({
-  id,
-  payee,
-  amountMinor: eur(amount),
-  currency: 'EUR',
-  dueDate,
-  date,
-  reference,
-});
-
-const GIRO = { id: 'giro', name: 'Girokonto', kind: 'checking' as const, balance: eur(1034.3) };
-const CASH = { id: 'cash', name: 'Bargeld', kind: 'cash' as const, balance: eur(35) };
-const SAVE = { id: 'save', name: 'Sparkonto', kind: 'savings' as const, balance: eur(2750) };
-const salary = (
-  due: string,
-  amount = 2400,
-  id = 'sal',
-  repeat: Transaction['repeat'] = 'monthly',
-): TxSpec => ({
-  id: `rep-${id}-${due}`,
-  accountId: 'giro',
-  kind: 'income',
-  amountMinor: eur(amount),
-  date: due,
-  repeat,
-  repeatOf: id,
-  payee: 'Arbeitgeber',
-});
-const E1_CHARGES = [
-  charge('streamly', 'Streamly', 12.99, '2026-11-15'),
-  charge('fitwerk', 'Fitwerk', 29.9, '2026-11-20'),
-  charge('wolke', 'Wolkenplatz', 2.99, '2026-11-28'),
-  charge('streamly', 'Streamly', 12.99, '2026-12-15'),
-];
-const E1_INVOICES = [
-  invoice('rad', 'Radladen Kette & Co', 45, '2026-11-10', '2026-11-01', 'RE-0815'),
-  invoice('stw', 'Stadtwerke Musterstadt', 86.4, '2026-11-17', '2026-11-03'),
-  invoice('zahn', 'Zahnarzt Dr. Beispiel', 120, '2026-11-24', '2026-11-05'),
-];
-const E1_RESERVES: Reserve[] = [
-  { goalId: 'rad', accountId: 'giro', amountMinor: eur(80), currency: 'EUR' },
-  { goalId: 'urlaub', accountId: 'save', amountMinor: eur(790), currency: 'EUR' },
-];
-const TODAY1 = '2026-11-12';
-
-function e1(o: Partial<Parameters<typeof scenario>[0]> = {}) {
-  return scenario({
-    today: TODAY1,
-    accounts: [GIRO, CASH, SAVE],
-    base: [salary('2026-11-01')],
-    charges: E1_CHARGES,
-    invoices: E1_INVOICES,
-    reserves: E1_RESERVES,
-    ...o,
-  });
-}
-
-function e2(today: string, extra: TxSpec[] = []) {
-  return scenario({
-    today,
-    accounts: [{ id: 'giro', name: 'Girokonto', kind: 'checking', balance: eur(212.4) }],
-    base: [salary('2026-10-15')],
-    extra,
-    invoices: [invoice('stw', 'Stadtwerke Musterstadt', 86.4, '2026-11-12', '2026-11-01')],
-  });
-}
+  eur,
+  charge,
+  invoice,
+  GIRO,
+  CASH,
+  SAVE,
+  salary,
+  E1_CHARGES,
+  E1_INVOICES,
+  E1_RESERVES,
+  TODAY1,
+  e1,
+  e2,
+  scenario,
+  type TxSpec,
+} from './freeFixtures';
 
 const spend = (amount: number, extra: Partial<TxSpec> = {}): TxSpec => ({
   id: `x-${amount}-${extra.payee ?? ''}`,
@@ -336,6 +197,17 @@ const rows: Row[] = [
   [
     '19b goal on a deleted account',
     e1({ reserves: [{ goalId: 'rad', accountId: 'gone', amountMinor: eur(80), currency: 'EUR' }] }),
+    { free: 772.02, today: 40.63, week: 162.52 },
+  ],
+  [
+    // Package 3 (hand-off 03 "Tests"): the same goal on the savings account sets nothing aside (it is out already).
+    '19c goal on the savings account',
+    e1({
+      reserves: [
+        { goalId: 'rad', accountId: 'save', amountMinor: eur(80), currency: 'EUR' },
+        E1_RESERVES[1]!,
+      ],
+    }),
     { free: 772.02, today: 40.63, week: 162.52 },
   ],
   [
