@@ -45,7 +45,7 @@ Cost as drawn in the mockup (no culling, one path per shape): 167 elements for t
 | (evening, week) | the wrap-up and the week line, as today | "Heute" |
 
 - No ToDo stands twice in the card.
-- The count of the day stands once: after HEUTE while the day plan shows, otherwise in the DANACH line ("· 14 offen · 2 warten · 8 heute erledigt") – every state the lake shows is text in the card.
+- The count of the day stands once: after HEUTE while the day plan shows, otherwise in the DANACH line ("· 14 offen · 2 warten · 8 heute erledigt") – every state the lake shows is text in the card (direction A; under B the number stands on the picture).
 - With "Jetzt dran" and "Tagesplan" both switched off in Fokus & Aufmerksamkeit the card is the DANACH list alone, which is the old "Offene ToDos". **This changes today's behaviour:** the card "Heute" shows only a hint and a link to the settings in that case.
 - One column and phone: the line, JETZT DRAN and one line "14 offen · 2 warten · 8 heute erledigt"; the strip at the foot.
 - The picture is the ToDos' own (the lake). The calendar's birds are no longer lent to it.
