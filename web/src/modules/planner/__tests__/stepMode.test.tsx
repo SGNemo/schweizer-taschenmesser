@@ -15,6 +15,7 @@ import { getManifest } from '@/core/modules/registry';
 import { setNow } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
 import { assignmentRepo } from '../repo';
+import { stepsPath } from '../components/steps';
 import PlannerPage from '../routes/PlannerPage';
 import { recordsOf, titleKey } from '../measure';
 import { setManifestsForTests } from '../services';
@@ -212,6 +213,31 @@ describe('„Los“ – step mode', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Fertig · weiter' })).toHaveFocus(),
     );
+  });
+
+  it('„Los“ from a row (no day in its address) starts fresh through the room’s redirect', async () => {
+    const id = await place('Haushalt', 0, { checklist: CHECK });
+    const first = page(id);
+    await screen.findByRole('heading', { level: 3, name: 'Wäsche anstellen' });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Fertig · weiter' }), { key: 's' });
+    await screen.findByRole('heading', { level: 3, name: 'Bad wischen' });
+    first.unmount();
+    render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: '/planner',
+            search: stepsPath(`todos:${id}#0`).slice('/planner'.length),
+            state: { stepsFresh: true },
+          },
+        ]}
+      >
+        <PlannerPage />
+      </MemoryRouter>,
+    );
+    expect(
+      await screen.findByRole('heading', { level: 3, name: 'Wäsche anstellen' }),
+    ).toBeInTheDocument();
   });
 
   it("a step's undo takes back only that step (one ticked elsewhere since stays)", async () => {

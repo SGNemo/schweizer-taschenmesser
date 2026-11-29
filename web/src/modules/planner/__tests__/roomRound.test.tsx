@@ -111,6 +111,13 @@ describe('the round in the room', () => {
       );
       fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
       await waitFor(() => expect(within(next).queryByRole('timer')).toBeNull());
+      // The focus goes back to the row, never `body`.
+      await waitFor(() =>
+        expect(document.activeElement?.closest('[data-row-key]')).toHaveAttribute(
+          'data-row-key',
+          `todos:${ids['Erst A']}`,
+        ),
+      );
       await settle();
     });
     expect(w.tables.filter((x) => x !== '_outbox')).toEqual([]);
@@ -135,6 +142,13 @@ describe('the round in the room', () => {
     expect(await getFocusSession()).toBeUndefined();
     await within(next).findByText('Dann B');
     expect(within(next).queryByRole('timer')).toBeNull();
+    // The focus moves to the row that took the place.
+    await waitFor(() =>
+      expect(document.activeElement?.closest('[data-row-key]')).toHaveAttribute(
+        'data-row-key',
+        `todos:${ids['Dann B']}`,
+      ),
+    );
     const key = measureKey({ moduleId: 'todos', title: 'Erst A' });
     const records = await recordsOf(key!);
     expect(records.map((r) => r.minutes)).toEqual([12]);
@@ -163,9 +177,31 @@ describe('the round in the room', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Anfangen · 5 Min: Erst A' }));
     const next = screen.getByRole('region', { name: 'Als Nächstes' });
     expect(await within(next).findByText(/Dann B/)).toBeInTheDocument();
+    // Replacing takes the minutes that were tapped: the minimum round.
+    expect(within(next).getByRole('button', { name: 'Fokus starten · 5 Min' })).toBeInTheDocument();
     // Cancel: nothing changes, the other round runs on.
     fireEvent.click(within(next).getByRole('button', { name: 'Abbrechen' }));
     await settle();
     expect((await getFocusSession())?.taskId).toBe(unit('Dann B'));
+    // Keep: the choice goes and the running round shows on its row.
+    fireEvent.click(screen.getByRole('button', { name: 'Anfangen · 5 Min: Erst A' }));
+    fireEvent.click(await within(next).findByRole('button', { name: 'Bei der laufenden bleiben' }));
+    expect(await within(next).findByRole('timer')).toBeInTheDocument();
+    expect(within(next).getByText('Dann B')).toBeInTheDocument();
+    expect(within(next).queryByRole('button', { name: 'Bei der laufenden bleiben' })).toBeNull();
+    expect((await getFocusSession())?.taskId).toBe(unit('Dann B'));
+  });
+
+  it('a running round survives leaving the room: back in the room it shows on its row', async () => {
+    const first = draw(`/planner?day=${TODAY}`);
+    const next = await screen.findByRole('region', { name: 'Als Nächstes' });
+    await within(next).findByText('Erst A');
+    fireEvent.click(screen.getByRole('button', { name: 'Anfangen · 5 Min: Erst A' }));
+    await within(next).findByRole('timer');
+    first.unmount();
+    draw('/planner');
+    const again = await screen.findByRole('region', { name: 'Als Nächstes' });
+    expect(await within(again).findByRole('timer')).toBeInTheDocument();
+    expect(within(again).getByText('Erst A')).toBeInTheDocument();
   });
 });

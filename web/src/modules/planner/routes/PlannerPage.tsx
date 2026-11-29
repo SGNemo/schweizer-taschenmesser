@@ -291,9 +291,15 @@ export default function PlannerPage() {
   // The round in the room (package 1b): the round of `core/focus`, whether its view is open at its row, „Los“ shown at a
   // row, the replace-or-keep choice at a row, and a `run` that waits for its row to be drawn. Page state only.
   const session = useFocusSession();
-  const [roundOpen, setRoundOpen] = useState(false);
+  // Folded with Esc for this visit; returning to the room shows the round on its row again (hand-off 01b).
+  const [roundFolded, setRoundFolded] = useState(false);
+  const setRoundOpen = (open: boolean) => setRoundFolded(!open);
   const [stepUnit, setStepUnit] = useState<string | undefined>();
   const [askUnit, setAskUnit] = useState<string | undefined>();
+  /** The minutes the asked start takes when it replaces the running round („Anfangen · 5 Min“: 5). */
+  const [askMinutes, setAskMinutes] = useState<number | undefined>();
+  /** After the stage goes: the row the focus returns to (never `body`); `done` – its row leaves, the next one takes it. */
+  const refocus = useRef<{ itemKey: string; done: boolean } | undefined>(undefined);
   const pendingRun = useRef<{ unitId: string; step: boolean; fresh: boolean } | undefined>(
     undefined,
   );
@@ -580,7 +586,9 @@ export default function PlannerPage() {
   const redirectTo = mode.kind === 'redirect' ? mode.search : undefined;
   useEffect(() => {
     if (redirectTo === undefined || !prefs) return;
-    setParams(new URLSearchParams(redirectTo), { replace: true });
+    // The router state stays: an explicit „Los“ (`STEPS_FRESH`) arrives without a day.
+    setParams(new URLSearchParams(redirectTo), { replace: true, state: location.state });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the state of the entry being replaced, read at that moment
   }, [redirectTo, prefs, setParams]);
 
   // The words that are read once and then go (the mode's own words – `day`, `week`, `span`, `at` – stay):
@@ -1164,6 +1172,7 @@ export default function PlannerPage() {
         key={row.unitId}
         row={row}
         next={next}
+        noStart={noStart}
         {...(inOverview
           ? { overview: { to: `/planner${roomSearch(day.date, row.itemKey)}` } }
           : {})}
@@ -2415,6 +2424,115 @@ export default function PlannerPage() {
     titleRef.current?.focus({ preventScroll: false });
   });
 
+  // The round in the room (package 1b; hand-off 01b): at its row of the shown day, in place of the row's actions.
+  const dayRows = room && shownDay ? shownDay.rows : [];
+  const rowOf = (unitId: string | undefined) =>
+    unitId ? dayRows.find((r) => r.unitId === unitId) : undefined;
+  const roomOpenRows = room && shownDay ? roomParts(shownDay) : undefined;
+  const roundRow = session
+    ? [roomOpenRows?.next, ...(roomOpenRows?.later ?? [])].find((r) => r?.unitId === session.taskId)
+    : undefined;
+  const roundShown = !!roundRow && !roundFolded;
+  /** The round's title: a thing in parts names its part. */
+  const roundTitle = (row: BoardRow) =>
+    row.of > 1 ? `${row.title} · ${t.planner.row.part(row.k + 1, row.of)}` : row.title;
+  function askAt(unitId: string, minutes: number) {
+    setAskMinutes(minutes);
+    setAskUnit(unitId);
+  }
+  // A `run` waits for its row: starts the round (a later day only shows one that runs), opens „Los“, or asks first.
+  useEffect(() => {
+    const want = pendingRun.current;
+    if (!want || !room || !shownDay || session === undefined) return;
+    pendingRun.current = undefined;
+    const { key } = splitUnit(want.unitId);
+    const row = rowOf(want.unitId) ?? dayRows.find((r) => r.itemKey === key && !r.fixed);
+    if (!row?.entry) return;
+    if (want.step && hasOpenSteps(row.entry)) {
+      if (shownDay.isToday) openSteps(row.unitId, want.fresh);
+      return;
+    }
+    if (session && session.taskId !== row.unitId) {
+      if (shownDay.isToday) askAt(row.unitId, row.minutes);
+      return;
+    }
+    if (!session && !shownDay.isToday) return;
+    const unit = { unitId: row.unitId, title: roundTitle(row), minutes: row.minutes };
+    void beginPlanFocus(unit).then((ok) => ok && setRoundOpen(true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- acts once per `run`, when the room's day and the round are read
+  }, [room, shownDay, session]);
+  /** „Anfangen · 5 Min“: the minimum round; another one running asks first. */
+  const startShort = (row: BoardRow) => {
+    if (session && session.taskId !== row.unitId) return askAt(row.unitId, 5);
+    void beginPlanFocus({ unitId: row.unitId, title: roundTitle(row), minutes: 5 }).then(
+      (ok) => ok && setRoundOpen(true),
+    );
+  };
+  /** The stage goes; the focus returns to its row (S5: a tick moves it to the row that takes the place). */
+  const closeStage = (done = false) => {
+    const row = rowOf(stepUnit) ?? rowOf(askUnit) ?? roundRow;
+    if (row) refocus.current = { itemKey: row.itemKey, done };
+    setRoundOpen(false);
+    setStepUnit(undefined);
+    setAskUnit(undefined);
+  };
+  useEffect(() => {
+    const want = refocus.current;
+    if (!want) return;
+    const rows = [
+      ...document.querySelectorAll<HTMLElement>(
+        '[data-testid="room-next"] [data-row-key], [data-testid="room-later"] [data-row-key]',
+      ),
+    ];
+    const target = want.done
+      ? rows.find((r) => r.getAttribute('data-row-key') !== want.itemKey)
+      : rows.find((r) => r.getAttribute('data-row-key') === want.itemKey);
+    // A tick waits for its row to leave; with no row left the day's heading takes the focus.
+    if (want.done && rows.some((r) => r.getAttribute('data-row-key') === want.itemKey)) return;
+    refocus.current = undefined;
+    const to = target?.querySelector<HTMLElement>('[data-row]') ?? titleRef.current;
+    to?.focus({ preventScroll: true });
+  });
+  const stageRow = rowOf(stepUnit) ?? rowOf(askUnit) ?? (roundShown ? roundRow : undefined);
+  const roomStage =
+    stageRow && data
+      ? {
+          unitId: stageRow.unitId,
+          node:
+            stepUnit === stageRow.unitId && stageRow.entry ? (
+              <StepStage
+                key={stageRow.unitId}
+                inline
+                fresh={stepFresh}
+                entry={stageRow.entry}
+                unitId={stageRow.unitId}
+                title={stageRow.title}
+                titles={data.titles}
+                header={null}
+                onClose={() => closeStage()}
+              />
+            ) : (
+              <RoundStage
+                unitId={stageRow.unitId}
+                title={roundTitle(stageRow)}
+                {...(stageRow.entry ? { entry: stageRow.entry } : {})}
+                titles={data.titles}
+                session={session ?? null}
+                minutes={
+                  askUnit === stageRow.unitId ? (askMinutes ?? stageRow.minutes) : stageRow.minutes
+                }
+                onEnded={(done) => closeStage(done)}
+                onCollapse={() => closeStage()}
+                onKeep={() => {
+                  // S1: keep the running round – the choice goes; a round of this day shows on its row.
+                  closeStage();
+                  if (roundRow) setRoundOpen(true);
+                  else if (session) void navigate(session.path ?? '/planner');
+                }}
+              />
+            ),
+        }
+      : undefined;
   // The room's keys (A11Y „Keyboard“): `]` next day, `[` previous day (not on today), Esc back to the overview once
   // nothing else is open (a menu, a dialog, an open row close first). Never while the focus is in a text field.
   useEffect(() => {
@@ -2440,9 +2558,7 @@ export default function PlannerPage() {
         // A round, „Los“ or the round's choice folds to its row; the round keeps running (A11Y „Round in the room“).
         if (roundShown || stepUnit || askUnit) {
           e.preventDefault();
-          setRoundOpen(false);
-          setStepUnit(undefined);
-          setAskUnit(undefined);
+          closeStage();
           return;
         }
         e.preventDefault();
@@ -2453,84 +2569,10 @@ export default function PlannerPage() {
     return () => document.removeEventListener('keydown', onKey);
   });
 
-  // The round in the room (package 1b; hand-off 01b): at its row of the shown day, in place of the row's actions.
-  const dayRows = room && shownDay ? shownDay.rows : [];
-  const rowOf = (unitId: string | undefined) =>
-    unitId ? dayRows.find((r) => r.unitId === unitId) : undefined;
-  const roundRow = session ? rowOf(session.taskId) : undefined;
-  const roundShown = !!roundRow && roundOpen;
-  /** The round's title: a thing in parts names its part. */
-  const roundTitle = (row: BoardRow) =>
-    row.of > 1 ? `${row.title} · ${t.planner.row.part(row.k + 1, row.of)}` : row.title;
-  // A `run` waits for its row: starts the round (a later day only shows one that runs), opens „Los“, or asks first.
-  useEffect(() => {
-    const want = pendingRun.current;
-    if (!want || !room || !shownDay || session === undefined) return;
-    pendingRun.current = undefined;
-    const { key } = splitUnit(want.unitId);
-    const row = rowOf(want.unitId) ?? dayRows.find((r) => r.itemKey === key && !r.fixed);
-    if (!row?.entry) return;
-    if (want.step && hasOpenSteps(row.entry)) {
-      if (shownDay.isToday) openSteps(row.unitId, want.fresh);
-      return;
-    }
-    if (session && session.taskId !== row.unitId) {
-      if (shownDay.isToday) setAskUnit(row.unitId);
-      return;
-    }
-    if (!session && !shownDay.isToday) return;
-    const unit = { unitId: row.unitId, title: roundTitle(row), minutes: row.minutes };
-    void beginPlanFocus(unit).then((ok) => ok && setRoundOpen(true));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- acts once per `run`, when the room's day and the round are read
-  }, [room, shownDay, session]);
-  /** „Anfangen · 5 Min“: the minimum round; another one running asks first. */
-  const startShort = (row: BoardRow) => {
-    if (session && session.taskId !== row.unitId) return setAskUnit(row.unitId);
-    void beginPlanFocus({ unitId: row.unitId, title: roundTitle(row), minutes: 5 }).then(
-      (ok) => ok && setRoundOpen(true),
-    );
-  };
-  const closeStage = () => {
-    setRoundOpen(false);
-    setStepUnit(undefined);
-    setAskUnit(undefined);
-  };
-  const stageRow = rowOf(stepUnit) ?? rowOf(askUnit) ?? (roundShown ? roundRow : undefined);
-  const roomStage =
-    stageRow && data
-      ? {
-          unitId: stageRow.unitId,
-          node:
-            stepUnit === stageRow.unitId && stageRow.entry ? (
-              <StepStage
-                key={stageRow.unitId}
-                inline
-                fresh={stepFresh}
-                entry={stageRow.entry}
-                unitId={stageRow.unitId}
-                title={stageRow.title}
-                titles={data.titles}
-                header={null}
-                onClose={closeStage}
-              />
-            ) : (
-              <RoundStage
-                unitId={stageRow.unitId}
-                title={roundTitle(stageRow)}
-                minutes={stageRow.minutes}
-                {...(stageRow.entry ? { entry: stageRow.entry } : {})}
-                titles={data.titles}
-                session={session ?? null}
-                onEnded={closeStage}
-                onCollapse={closeStage}
-              />
-            ),
-        }
-      : undefined;
   // Under the next step, today only: „Los“ for a thing with steps, else „Anfangen · 5 Min“ (COPY R9).
   const roomNext = room && shownDay ? roomParts(shownDay).next : undefined;
   const roomStart =
-    roomNext?.entry && shownDay?.isToday && !roomStage ? (
+    roomNext?.entry && shownDay?.isToday && !roomStage && session?.taskId !== roomNext.unitId ? (
       <div className={styles.roomStart} data-testid="room-start">
         {hasOpenSteps(roomNext.entry) ? (
           <Button variant="primary" onClick={() => openSteps(roomNext.unitId, true)}>

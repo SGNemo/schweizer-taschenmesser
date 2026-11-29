@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router';
 import type { PlannableEntry } from '@/core/modules/contributions';
 import { onFocusEnd } from '@/core/focus/music';
 import {
@@ -40,6 +39,7 @@ export function RoundStage({
   session,
   onEnded,
   onCollapse,
+  onKeep,
 }: {
   unitId: string;
   title: string;
@@ -49,12 +49,13 @@ export function RoundStage({
   titles: Record<string, string>;
   /** The round of `core/focus` as it is now (`null`: none). */
   session: FocusSession | null;
-  /** The round ended (done or not): the room shows the row again. */
-  onEnded: () => void;
+  /** The round ended (`done`: ticked): the room shows the row again. */
+  onEnded: (done: boolean) => void;
   /** „Einklappen“ / Esc: the view goes, the round keeps running. */
   onCollapse: () => void;
+  /** „Bei der laufenden bleiben“: the choice goes, the running round shows. */
+  onKeep: () => void;
 }) {
-  const navigate = useNavigate();
   const toast = useUiStore((s) => s.toast);
   const mine = session && session.taskId === unitId ? session : null;
   const tick = useNow(1000, Boolean(mine));
@@ -74,8 +75,9 @@ export function RoundStage({
     const ran = mine ? workedMinutes(mine, now()) : undefined;
     await clearFocusSession();
     // A thing its source does not tick off from the plan (an invoice) just ends the round.
-    if (!(done && entry && (await markDone(entry, titles, ran)))) toast(t.focus.mode.ended);
-    onEnded();
+    const ticked = done && !!entry && (await markDone(entry, titles, ran));
+    if (!ticked) toast(t.focus.mode.ended);
+    onEnded(ticked);
   }
 
   if (!mine)
@@ -89,7 +91,7 @@ export function RoundStage({
         ) : null}
         <div ref={actions} className={styles.roundActions}>
           {session ? (
-            <Button variant="primary" onClick={() => void navigate(session.path ?? '/planner')}>
+            <Button variant="primary" onClick={onKeep}>
               {t.focus.mode.replaceKeep}
             </Button>
           ) : null}
