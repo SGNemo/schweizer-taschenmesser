@@ -1,4 +1,8 @@
 import { bus } from '@/core/events';
+import type { EventMap } from '@/core/events/events';
+import type { Repo } from '@/core/db/repo';
+import type { Transaction } from './schema';
+import { buildTransfer, requestedTransferIds, transferValid } from './transfer';
 import { currencyOf } from '@/core/money';
 import { today } from '@/core/time/dates';
 import { undoableWithToast } from '@/core/undo/withToast';
@@ -196,6 +200,40 @@ async function keepBooked(book: () => Promise<void>): Promise<void> {
   }
 }
 
+/**
+ * `transfer.requested` (a Budgets deposit, hand-off 03): books the two halves `trf-<id>-out` / `trf-<id>-in` once.
+ * Idempotent by id: halves that exist change nothing, a deleted half stays deleted (as subscription charges);
+ * `undo` removes both. Two own accounts of one currency only, never the same one twice.
+ */
+export async function bookRequestedTransfer(
+  p: EventMap['transfer.requested'],
+  repo: Repo<Transaction> = transactionRepo,
+): Promise<void> {
+  const ids = requestedTransferIds(p.id);
+  if (p.undo) {
+    for (const id of [ids.out, ids.in]) if (await repo.get(id)) await repo.remove(id);
+    return;
+  }
+  if (await repo.table.get(ids.out)) return;
+  if (await repo.table.get(ids.in)) return;
+  const draft = {
+    fromAccountId: p.fromAccountId,
+    toAccountId: p.toAccountId,
+    amountMinor: p.amountMinor,
+    date: p.date,
+    note: p.note,
+  };
+  if (!transferValid(draft)) return;
+  const [from, to] = await Promise.all([
+    accountRepo.get(p.fromAccountId),
+    accountRepo.get(p.toAccountId),
+  ]);
+  if (!from || !to || currencyOf(from) !== currencyOf(to)) return;
+  const halves = buildTransfer(draft, p.id);
+  await repo.create(halves.out, { id: ids.out });
+  await repo.create(halves.in, { id: ids.in });
+}
+
 /** Runs while the finance module is enabled: reacts to invoice events from the bus. */
 export default function start(): () => void {
   void bookDueRepeats().then(() => bookDueSubscriptionCharges());
@@ -220,7 +258,9 @@ export default function start(): () => void {
     const id = invoiceTransactionId(invoiceId, paymentId);
     if (await transactionRepo.get(id)) await transactionRepo.remove(id);
   });
+  const offTransfer = bus.on('transfer.requested', (p) => bookRequestedTransfer(p));
   return () => {
+    offTransfer();
     offPaid();
     offUnpaid();
     offPayment();

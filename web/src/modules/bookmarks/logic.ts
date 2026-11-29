@@ -265,3 +265,32 @@ export function groupItems<T extends Groupable>(
     }))
     .filter((g) => g.items.length > 0);
 }
+
+/* ---- Bedenkzeit (finance & saving package 2, CONCEPT §5) ---- */
+
+type Thinkable = Pick<BookmarkItem, 'kind' | 'done' | 'thinkUntil' | 'title'>;
+
+/** The group "Bedenkzeit": open things to buy with a Bedenkzeit, the earliest end first (then by title). */
+export function thinkGroup<T extends Thinkable>(items: readonly T[]): T[] {
+  return items
+    .filter((i) => i.kind === 'buy' && !!i.thinkUntil && !i.done)
+    .sort((a, b) => a.thinkUntil!.localeCompare(b.thinkUntil!) || compareText(a.title, b.title));
+}
+
+/** Its time is over: the day after `thinkUntil` has come. */
+export const thinkOver = (i: Pick<BookmarkItem, 'thinkUntil'>, day: string): boolean =>
+  !!i.thinkUntil && i.thinkUntil < day;
+
+/**
+ * The line "Zuletzt nicht gekauft": the newest "Doch nicht" of the last 30 days – one item at most, never a count or
+ * a total.
+ */
+export function lastLetGo<T extends Pick<BookmarkItem, 'letGoAt' | 'done'> & { updatedAt: number }>(
+  items: readonly T[],
+  day: string,
+): T | undefined {
+  const from = addDaysStr(day, -30);
+  return items
+    .filter((i) => i.done && !!i.letGoAt && i.letGoAt >= from && i.letGoAt <= day)
+    .sort((a, b) => b.letGoAt!.localeCompare(a.letGoAt!) || b.updatedAt - a.updatedAt)[0];
+}
