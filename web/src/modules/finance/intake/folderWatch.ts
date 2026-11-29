@@ -14,7 +14,7 @@ import { create } from 'zustand';
 import { getMeta, setMeta } from '@/core/db/metaKv';
 import { getPlatform } from '@/core/platform';
 import type { BankFolderFile, BankFolderService } from '@/core/platform/types';
-import { addBankFile } from './line';
+import { RetryLater, addBankFile } from './line';
 
 export const SEEN_KEY = 'finance.folderSeen';
 export const WATCH_MS = 60_000;
@@ -57,6 +57,9 @@ let timer: number | undefined;
 let detach: (() => void) | undefined;
 /** Files offered this run whose line is not answered yet (never offered twice). */
 const offered = new Set<string>();
+/** Failed reads per file this run: after the third its line says "Das hat nicht geklappt." instead of retrying. */
+const tries = new Map<string, number>();
+const MAX_TRIES = 3;
 
 /**
  * One step at a time: a look, "Ordner wählen" (whose dialog gives the window its focus back, which starts a look) and
@@ -126,8 +129,14 @@ async function lookOnce(): Promise<void> {
                 bytes.byteOffset + bytes.byteLength,
               ) as ArrayBuffer;
             } catch (e) {
+              // Only a passing trouble (`io`: the bank app still writing) is tried again at the next look; a file that
+              // grew over 5 MB or is no longer a plain file gets its sentence and counts as answered.
+              if (e === 'tooLarge' || e === 'notAllowed' || e === 'gone') throw e;
+              const n = (tries.get(key) ?? 0) + 1;
+              tries.set(key, n);
+              if (n >= MAX_TRIES) throw e;
               failed = true;
-              throw e;
+              throw new RetryLater();
             }
           },
         },
@@ -167,8 +176,8 @@ export function startFolderWatch(over: Partial<WatchDeps> = {}): () => void {
 }
 
 export function stopFolderWatch(): void {
+  // `offered` stays: a line still waiting from before (finance off and on again) is not offered twice.
   stopTimer();
-  offered.clear();
   detach?.();
   detach = undefined;
   deps = undefined;
@@ -195,12 +204,16 @@ export function chooseFolder(): Promise<'set' | 'refused' | 'cancelled'> {
 }
 
 /** "Ordner nicht mehr beobachten": the watch stops at once; the folder is untouched. */
-export async function forgetFolder(): Promise<void> {
+export function forgetFolder(): Promise<void> {
   const d = deps;
-  if (!d?.folder) return;
-  await d.folder.forget();
-  stopTimer();
-  useBankFolder.setState({ folder: null, gone: false });
+  if (!d?.folder) return Promise.resolve();
+  const folder = d.folder;
+  // In line with the looks: a look still listing cannot show the folder again after it was forgotten.
+  return serial(async () => {
+    await folder.forget();
+    stopTimer();
+    useBankFolder.setState({ folder: null, gone: false });
+  });
 }
 
 /** Tests only: whether the 60-second timer runs. */

@@ -216,7 +216,7 @@ Binding words for [CONCEPT](CONCEPT.md) and [CONCEPT-INTAKE](CONCEPT-INTAKE.md);
 | `finance.import.undone` | Import zurückgenommen. | Import undone. | (new) after undo |
 | `finance.import.attention(n)` | Bank-Export wartet · {n} neue Buchungen | Bank export waiting · {n} new transactions | (new) item in "Jetzt wichtig"; 1: "1 neue Buchung" |
 | `finance.import.waiting` | Bank-Export wartet | Bank export waiting | (new, 4a build) item in "Jetzt wichtig" while the file is not matched yet, or nothing new is ticked |
-| `finance.import.failed` | Das hat nicht geklappt. Probier es noch einmal. | That didn't work. Please try again. | (new, 4a build) in the line when "Übernehmen" or "Rückgängig" failed; nothing half written stays |
+| `finance.import.failed` | Das hat nicht geklappt. Probier es noch einmal. | That didn't work. Please try again. | (new, 4a build) in the line when "Übernehmen" or "Rückgängig" failed; nothing half written stays. (4b build) also the line of a share whose copy failed and of a folder file unreadable three times |
 | `finance.import.joinedMark(date)` | mit Eintrag vom {date} zusammengeführt | merged with your entry from {date} | preview row, can be unticked |
 | `finance.import.isSalary(date)` | Ist das „{income}“ vom {date}? | Is this “{income}” due on {date}? | (changed) preview, amount differs > 10 % |
 | `finance.import.isSalaryYes` · `No` | Ja · Nein, eigene Buchung | Yes · No, a separate booking | (new, changed) answers |

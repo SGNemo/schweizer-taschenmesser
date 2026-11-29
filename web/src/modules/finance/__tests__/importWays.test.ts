@@ -104,12 +104,9 @@ describe('shared files (Android, PWA)', () => {
       expect(lines()[0]?.state).toEqual({ kind: 'refused', reason: 'unknown' }),
     );
     offerSharedBankFile({ name: 'gross.csv', size: 6 * 1024 * 1024, read, release });
-    // A line that came by itself leaves the lines before it alone.
+    // A line that came by itself closes only finished lines that came by themselves.
     await vi.waitFor(() =>
-      expect(lines().map((f) => f.state)).toEqual([
-        { kind: 'refused', reason: 'unknown' },
-        { kind: 'refused', reason: 'tooLarge' },
-      ]),
+      expect(lines().map((f) => f.state)).toEqual([{ kind: 'refused', reason: 'tooLarge' }]),
     );
     expect(read).not.toHaveBeenCalled();
     expect(release).toHaveBeenCalledTimes(2);
@@ -143,6 +140,14 @@ describe('shared files (Android, PWA)', () => {
     await addBankFile(new File([CSV], 'umsaetze.csv'), { refuseAsLine: true });
     expect(useImportLines.getState().focus).toBe(lines()[0]!.id);
     expect(lines()[0]!.source).toBeUndefined();
+  });
+
+  it("a shared line never closes the user's own finished line", async () => {
+    await addBankFile(new File(['x'], 'auszug.pdf'), { refuseAsLine: true });
+    const own = lines()[0]!.id;
+    await showPwaRefusal('unknown');
+    expect(lines().map((f) => f.id)).toContain(own);
+    expect(lines()).toHaveLength(2);
   });
 });
 

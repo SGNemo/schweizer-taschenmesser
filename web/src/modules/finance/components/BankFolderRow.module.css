@@ -11,10 +11,6 @@
   justify-content: flex-end;
 }
 
-.wrap :global(*) {
-  overflow-wrap: anywhere;
-}
-
 .muted {
   font-size: var(--text-sm);
   color: var(--text-muted);
@@ -30,5 +26,7 @@
 }
 
 .note:empty {
-  display: none;
+  /* Stays in the accessibility tree (a live region must exist before its message), without taking room. */
+  min-height: 0;
+  margin: 0;
 }

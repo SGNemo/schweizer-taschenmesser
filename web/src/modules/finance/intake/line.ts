@@ -54,6 +54,9 @@ const hexOf = async (bytes: ArrayBuffer): Promise<string> => {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 };
 
+/** A folder file that could not be read just now: no line, tried again at the next look. */
+export class RetryLater extends Error {}
+
 /** What a line needs of a file: its name and size (checked first) and, only then, its bytes. A `File` is one. */
 export interface BankFileInput {
   name: string;
@@ -92,8 +95,9 @@ export async function addBankFile(
     opts.release?.();
     return { refused: check };
   }
-  // A line that came by itself (a share, the folder) leaves the user's finished line and its "Rückgängig" alone.
-  if (!quiet) closeFinished();
+  // A line that came by itself (a share, the folder) leaves the user's finished line and its "Rückgängig" alone; it
+  // closes only finished lines that came by themselves.
+  closeFinished(quiet);
   const id = newBatchId();
   if (opts.release) releases.set(id, opts.release);
   const base: HeldFile = {
@@ -115,12 +119,12 @@ export async function addBankFile(
   try {
     bytes = await file.arrayBuffer();
   } catch (e) {
-    // The source went away before it was read. A folder file is simply tried again at the next look (no line); a
-    // share says so ("Das hat nicht geklappt. Probier es noch einmal.") – sharing again is the way.
-    if (opts.source === 'folder') {
+    // A folder file that could not be read just now is tried again at the next look (no line). Otherwise the line
+    // says why: over 5 MB by now, or "Das hat nicht geklappt. Probier es noch einmal." (sharing again is the way).
+    if (e instanceof RetryLater) {
       store().remove(id);
       release(id);
-    } else to(id, { state: { kind: 'refused', reason: 'failed' } });
+    } else to(id, { state: { kind: 'refused', reason: e === 'tooLarge' ? 'tooLarge' : 'failed' } });
     throw e;
   }
   const hash = await hexOf(bytes);
@@ -294,10 +298,11 @@ export const dismissLine = (id: string): void => {
 };
 
 /** A new file closes finished lines: "Rückgängig" stays until the next import. */
-function closeFinished(): void {
+function closeFinished(onlyQuiet = false): void {
   for (const f of store().files)
     if (
       !f.working &&
+      (!onlyQuiet || f.source !== undefined) &&
       (f.state.kind === 'done' || f.state.kind === 'undone' || f.state.kind === 'refused')
     ) {
       store().remove(f.id);

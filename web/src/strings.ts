@@ -105,6 +105,7 @@ export const de = {
         'Daten des eingebauten Browsers',
         'Fehlerprotokoll',
         'Anmeldung der Browser-Erweiterung',
+        'Der beobachtete Ordner für Bank-Exporte (der Ordner selbst bleibt)',
       ],
       pcCare:
         'Was „Dieser PC“ noch rückgängig machen kann, bleibt gespeichert. Willst du etwas zurücknehmen, tu es vorher unter Dieser PC → Verlauf.',

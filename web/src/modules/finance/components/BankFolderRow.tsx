@@ -39,7 +39,8 @@ export default function BankFolderRow() {
       <SettingRow
         id="module-finance--bankFolder"
         label={i.folder}
-        description={folder ?? i.folderHint}
+        // A long path may break after each separator (no overflow at 320 px; the buttons keep their words).
+        description={folder ? folder.replace(/([\\/])/g, '$1\u200b') : i.folderHint}
       >
         <span className={styles.acts}>
           {folder ? null : <span className={styles.muted}>{t.ui.off}</span>}

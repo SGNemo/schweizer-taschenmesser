@@ -1,6 +1,6 @@
 //! The watched folder for bank exports (finance, package 4b; desktop only): a thin wrapper around
 //! the `bank-folder` crate. Rust opens the system folder dialog and keeps the chosen folder in the
-//! app config dir (`bank-folder.json`, written only here), so the webview never names a path: the
+//! app data folder (`bank-folder.json`, written only here), so the webview never names a path: the
 //! four commands take none. Read-only: nothing is moved, renamed or deleted in the folder. Nothing
 //! is logged.
 

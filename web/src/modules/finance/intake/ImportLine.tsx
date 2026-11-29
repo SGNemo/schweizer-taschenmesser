@@ -374,7 +374,7 @@ function ImportLine({
         <div className={styles.main}>
           <span ref={titleRef} tabIndex={-1} className={styles.title}>
             {title}
-            {several ? <span className={styles.meta}> · {file.name}</span> : null}
+            {several && file.name ? <span className={styles.meta}> · {file.name}</span> : null}
             {file.source === 'share' || file.source === 'pwa' ? (
               <span className={styles.meta} data-testid="import-line-shared">
                 {' '}

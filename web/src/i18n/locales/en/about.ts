@@ -77,6 +77,7 @@ export const about: Strings['about'] = {
       'The built-in browser’s data',
       'Error log',
       'The browser extension’s registration',
+      'The watched folder for bank exports (the folder itself stays)',
     ],
     pcCare:
       'Changes that “This PC” can still undo are kept. To undo one, do it first under This PC → History.',
