@@ -46,6 +46,8 @@ export const habits: Strings['habits'] = {
     keepFree: 'Keep time free in the plan',
     keepFreeNone: 'none',
     keepFreeOther: 'Other length …',
+    inPlan: 'Show in the plan',
+    inPlanHint: 'Stands folded with the day’s routines and can be ticked there today.',
     keepFreeMinutes: 'Minutes (5–240)',
     keepFreeRange: 'Please enter a length of 5 to 240 minutes.',
     keepFreeHint: 'The planner keeps this time free on the scheduled days. Ticking stays here.',

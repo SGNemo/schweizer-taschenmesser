@@ -9595,6 +9595,9 @@ export const de = {
       keepFree: 'Zeit im Plan freihalten',
       keepFreeNone: 'keine',
       keepFreeOther: 'Andere Dauer …',
+      // Planner day room 2b (COPY G8): the goal's turns stand in the plan's routines group.
+      inPlan: 'Im Plan zeigen',
+      inPlanHint: 'Steht eingeklappt bei den Routinen des Tages und lässt sich dort heute abhaken.',
       keepFreeMinutes: 'Minuten (5–240)',
       keepFreeRange: 'Bitte eine Dauer von 5 bis 240 Minuten eintragen.',
       keepFreeHint:
@@ -10148,6 +10151,9 @@ export const de = {
       state: (open: number, done: number) => `${open} offen · ${done} erledigt`,
       stateName: (open: number, done: number) => `Routinen, ${open} offen, ${done} erledigt`,
       stateNameAllDone: 'Routinen, alle erledigt',
+      // Planner day room 2b (COPY G4, G5): weekly habits under their own subheader.
+      thisWeek: 'Diese Woche',
+      weekOf: (done: number, of: number) => `${done} von ${of}`,
       allDone: 'Alle erledigt',
       nextPlace: (open: number) => `Routinen · ${open} offen`,
       count: (n: number) => (n === 1 ? '1 Routine' : `${n} Routinen`),

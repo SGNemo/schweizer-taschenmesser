@@ -214,6 +214,9 @@ export async function buildInputs(deps: RunDeps, repos: PlannerRepos): Promise<R
     if (e.done) continue;
     const key = itemKeyOf(e.moduleId, e.id);
     const row = itemRows.get(key);
+    // A turn of something that repeats without minutes (a habit, 2b) takes no time: no item of the engine, no load on its
+    // day (its kept-free block, if any, counts as a block) – and its title stays out of the run record.
+    if (e.recurring && e.durationMin === undefined && row?.durationMin === undefined) continue;
     titles[key] = e.title;
     // „Frist vorbei“ (D7): late money is no item of the run – it sits on no day, counts in no sum and no
     // sentence moves it. Its stored session rows go with this run (`writeRows`), a mark on its source with the

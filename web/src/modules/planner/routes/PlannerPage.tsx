@@ -74,7 +74,13 @@ import { StepStage } from '../components/StepStage';
 import { useLater } from '../useLater';
 import { readKeepSentence } from '../keepSentence';
 import type { PlannableEntry } from '@/core/modules/contributions';
-import { type BoardBlocker, type BoardDay, type BoardRow, type OpenRow } from '../board';
+import {
+  isDayBound,
+  type BoardBlocker,
+  type BoardDay,
+  type BoardRow,
+  type OpenRow,
+} from '../board';
 import { Capture } from '../components/Capture';
 import { CaptureDialog } from '../components/CaptureDialog';
 import { useAbilities, useRowMenu } from '../components/rowMenu';
@@ -368,6 +374,12 @@ export default function PlannerPage() {
   // Dexie cannot follow it by itself.
   const switches = useLiveQuery(() => planSwitches(), [data]);
   const [choosingRoutines, setChoosingRoutines] = useState(false);
+  /**
+   * The offer (G9) names daily routines switched off – never habits: those are off until he switches one on (CONCEPT
+   * §3), so an offer for them would ask what nobody chose.
+   */
+  const isOffered = (x: { moduleId: string; daily: boolean; shown: boolean }) =>
+    x.moduleId === 'routines' && x.daily && !x.shown;
   // „Nur das hier“ (use case „Tag kippt“): the day's starting point, and the things kept for „Nächste Wochen“.
   const startPoints = useLiveQuery(async () => (await getMeta<StartPoints>(START_KEY)) ?? null, []);
   const laterList = useLater();
@@ -1222,7 +1234,9 @@ export default function PlannerPage() {
         nameOf,
       },
     );
-    const tick = !!row.entry && canDone(row.entry.moduleId);
+    // A habit turn made „Als Nächstes“ (2b) keeps its limits: ticked only on today, no move, lock, take-off or round.
+    const bound = isDayBound(row.entry);
+    const tick = !!row.entry && canDone(row.entry.moduleId) && (!bound || day.isToday);
     // The overview's form (package 1a): a row on today or a later day is a link into its day's room – no tick, no
     // start; its ⋯ keeps moving, the lock, „Vom Tag nehmen“, „Nicht planen“ and the topic. A passed day keeps its tick.
     const inOverview = !room && day.date >= now;
@@ -1233,8 +1247,12 @@ export default function PlannerPage() {
       lockInMenu: lockHidden(row) && row.of === 1 && !row.derived,
     });
     // The overview has no start; a later day's room neither (hand-off 01b: „A later day: no start“).
-    const noStart = inOverview || (!!room && day.date !== now);
-    const menu = noStart ? full.filter((m) => m.id !== 'go' && m.id !== 'focus') : full;
+    const noStart = inOverview || (!!room && day.date !== now) || bound;
+    const menu = bound
+      ? full.filter((m) => m.id === 'open' || m.id === 'why')
+      : noStart
+        ? full.filter((m) => m.id !== 'go' && m.id !== 'focus')
+        : full;
     return (
       <ThingRow
         key={row.unitId}
@@ -1248,7 +1266,7 @@ export default function PlannerPage() {
         draggable={!row.fixed && mover(row, menu)}
         expand={expandOf(row.unitId, row.entry)}
         select={
-          dayPicking === day.date && canMove(row)
+          dayPicking === day.date && canMove(row) && !bound
             ? {
                 selected: dayChosen.has(row.unitId),
                 onChange: (on) =>
@@ -1265,10 +1283,10 @@ export default function PlannerPage() {
         whyOpen={why === row.unitId}
         dueClock={dueClock}
         menu={menu}
-        lock={lockHidden(row) ? undefined : lockOf(row, day.date)}
+        lock={lockHidden(row) || bound ? undefined : lockOf(row, day.date)}
         onDone={tick ? () => done(row) : undefined}
         onLater={
-          row.entry && canAssign(row.entry.moduleId)
+          row.entry && canAssign(row.entry.moduleId) && !bound
             ? () => void later(row.entry!, titles)
             : undefined
         }
@@ -2527,7 +2545,7 @@ export default function PlannerPage() {
     const row = rowOf(want.unitId) ?? dayRows.find((r) => r.itemKey === key && !r.fixed);
     const reopenable = !!row?.entry && hasOpenSteps(row.entry) && shownDay.isToday;
     if (want.reopen && !reopenable) return dropSteps();
-    if (!row?.entry) return;
+    if (!row?.entry || isDayBound(row.entry)) return;
     if (want.step && hasOpenSteps(row.entry)) {
       if (shownDay.isToday) openSteps(row.unitId, want.fresh);
       return;
@@ -2659,7 +2677,12 @@ export default function PlannerPage() {
   // Under the next step, today only: „Los“ for a thing with steps, else „Anfangen · 5 Min“ (COPY R9).
   const roomNext = room && shownDay ? roomParts(shownDay).next : undefined;
   const roomStart =
-    roomNext?.entry && shownDay?.isToday && !roomStage && session?.taskId !== roomNext.unitId ? (
+    roomNext?.entry &&
+    shownDay?.isToday &&
+    !roomStage &&
+    session?.taskId !== roomNext.unitId &&
+    // A habit has no round (its end notice would carry its name, 2b).
+    !isDayBound(roomNext.entry) ? (
       <div className={styles.roomStart} data-testid="room-start">
         {hasOpenSteps(roomNext.entry) ? (
           <Button variant="primary" onClick={() => openSteps(roomNext.unitId, true)}>
@@ -2745,21 +2768,19 @@ export default function PlannerPage() {
           shownDay.isToday &&
             routinesOfferClosed === false &&
             !!switches &&
-            switches.some((x) => x.daily && !x.shown) && {
+            switches.some((x) => isOffered(x)) && {
               rank: HINT_RANK.routinesOffer,
               id: 'routinesOffer',
               value: (
                 <HintLine
                   icon="repeat"
                   testId="routines-offer"
-                  text={t.planner.routines.offer(
-                    switches.filter((x) => x.daily && !x.shown).length,
-                  )}
+                  text={t.planner.routines.offer(switches.filter((x) => isOffered(x)).length)}
                   action={{
                     label: t.planner.routines.offerShow,
                     onClick: () =>
                       void switchRoutines(
-                        switches.filter((x) => x.daily && !x.shown),
+                        switches.filter((x) => isOffered(x)),
                         true,
                       ),
                   }}
@@ -2833,7 +2854,9 @@ export default function PlannerPage() {
   const renderMember = (row: BoardRow, day: BoardDay) => {
     const e = row.entry;
     const full = rowMenu(row, day.date, '', { tick: true, lockInMenu: false });
-    const keep = full.filter((m) => (m.id === 'go' && day.isToday) || m.id === 'move');
+    // A habit (2b) belongs to its day: no move, no „Los“; ticked only on today.
+    const bound = isDayBound(e);
+    const keep = bound ? [] : full.filter((m) => (m.id === 'go' && day.isToday) || m.id === 'move');
     const menu: RowMenuItem[] = e
       ? [
           ...keep.filter((m) => m.id === 'go'),
@@ -2862,7 +2885,9 @@ export default function PlannerPage() {
         whyOpen={false}
         dueClock={dueClock}
         menu={menu}
-        onDone={e && canDone(e.moduleId) ? () => doneMember(row) : undefined}
+        onDone={
+          e && canDone(e.moduleId) && (!bound || day.isToday) ? () => doneMember(row) : undefined
+        }
       />
     );
   };

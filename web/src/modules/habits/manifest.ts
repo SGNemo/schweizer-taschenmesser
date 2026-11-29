@@ -28,7 +28,7 @@ const manifest: ModuleManifest = {
     tabs: true,
     signature: 'ring',
   },
-  version: 2,
+  version: 3,
   get description() {
     return t.habits.meta.description;
   },

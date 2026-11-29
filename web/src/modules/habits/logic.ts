@@ -160,3 +160,14 @@ export function heatmap(
     }),
   );
 }
+
+/** The day a goal's next turn stands on in the plan (the mark „Im Plan · Di“, L5): today or its next scheduled day. */
+export function nextTurnDay(
+  g: G & { planner?: boolean; archived?: boolean },
+  day: string,
+): string | undefined {
+  if (g.planner !== true || g.archived) return undefined;
+  if (g.period === 'week') return day;
+  for (let i = 0, d = day; i < 7; i++, d = addDaysStr(d, 1)) if (isScheduled(g, d)) return d;
+  return undefined;
+}

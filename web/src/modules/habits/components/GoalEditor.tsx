@@ -1,6 +1,10 @@
 import { changedFields } from '@/core/db/patch';
 import { formatMinutes } from '@/core/i18n/format';
 import { useState } from 'react';
+import { useModuleStates } from '@/core/modules/activation';
+import { PlanMark } from '@/core/entitylinks/PlanMark';
+import { startOfWeekStr } from '@/core/time/dates';
+import { today } from '@/core/time/now';
 import type { Stored } from '@/core/db/types';
 import { weekdayShort } from '@/core/recurrence/describe';
 import { deleteWithUndo } from '@/core/undo/withToast';
@@ -12,10 +16,12 @@ import {
   Form,
   FormActions,
   SelectField,
+  Switch,
   TextField,
   TimeField,
 } from '@/ui';
 import { entryRepo, goalRepo } from '../repo';
+import { nextTurnDay } from '../logic';
 import { goalSchema, type Goal } from '../schema';
 import styles from '../habits.module.css';
 
@@ -102,6 +108,9 @@ function Fields({
   );
   const [keepOther, setKeepOther] = useState(String(existing?.minutes ?? 45));
   const [keepError, setKeepError] = useState('');
+  // „Im Plan zeigen“ (G8, planner day room 2b): off until switched on; only offered while the planner is on.
+  const [inPlan, setInPlan] = useState(existing?.planner === true);
+  const plannerOn = useModuleStates()?.planner === true;
 
   function template(id: TemplateId) {
     const tpl = TEMPLATES[id];
@@ -154,6 +163,8 @@ function Fields({
             ? Number(keepOther)
             : Number(keep),
       order: existing?.order ?? nextOrder,
+      // Only what he could see is stored: with the planner off the switch is hidden and left as it is.
+      planner: plannerOn ? inPlan || undefined : existing?.planner,
       archived: existing?.archived,
     };
     const parsed = goalSchema.safeParse(data);
@@ -163,8 +174,25 @@ function Fields({
     onClose();
   }
 
+  // „Im Plan · Di“ (planner day room 2b, L5): the day the next turn stands on by the goal's own schedule – in the detail
+  // only, so the list keeps its stimulus budget.
+  const turnOn = existing ? nextTurnDay(existing, today()) : undefined;
+  const turnKey =
+    existing && turnOn
+      ? `habits:${existing.id}:${existing.period === 'week' ? `w${startOfWeekStr(turnOn, 1)}` : turnOn}`
+      : undefined;
   return (
     <Form onSubmit={save}>
+      {existing && turnOn && turnKey ? (
+        <PlanMark
+          module="habits"
+          id={existing.id}
+          variant="detail"
+          onGo={onClose}
+          fallbackDay={turnOn}
+          fallbackKey={turnKey}
+        />
+      ) : null}
       {existing ? null : (
         <div className={styles.days} role="group" aria-label={t.habits.form.templates}>
           {(['water', 'walk', 'stretch', 'pill'] as const).map((id) => (
@@ -277,6 +305,14 @@ function Fields({
             </div>
           </div>
         )}
+        {plannerOn ? (
+          <Switch
+            label={t.habits.form.inPlan}
+            hint={t.habits.form.inPlanHint}
+            checked={inPlan}
+            onChange={setInPlan}
+          />
+        ) : null}
         {period === 'day' ? (
           <>
             <SelectField

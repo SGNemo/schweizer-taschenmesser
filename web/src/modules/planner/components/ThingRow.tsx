@@ -299,6 +299,9 @@ export function ThingRow({
   // Z1 (package 8): a length taken from measured time says so until it is set by hand; the phone shows the minutes alone
   // and keeps the whole text for a screen reader.
   const measured = useMeasured(row.item, row.entry?.durationMin, row.minutes);
+  // A habit's kept-free minutes stand on its turn (2b); a habit without minutes shows none (never „0 Min“).
+  const shownMin = row.kept ?? row.minutes;
+  const hideDuration = noDuration || shownMin === 0;
   const duration = measured ? (
     <>
       <span aria-hidden="true">
@@ -310,7 +313,7 @@ export function ThingRow({
   ) : row.approx ? (
     t.planner.row.approx(compact(row.minutes))
   ) : (
-    compact(row.minutes)
+    compact(shownMin)
   );
   const facts: ReactNode[] = [];
   // Direction A: the row is one line – title, chips, minutes, lock, ⋯. The source is no fact of the meta any more (the
@@ -416,7 +419,7 @@ export function ThingRow({
               </Fragment>
             ))}
             {/* Phone: the duration closes the meta line, so the title has the row's width (the end slot is hidden). */}
-            {noDuration ? null : (
+            {hideDuration ? null : (
               <span className={styles.metaDuration}>
                 {facts.length > 0 ? <span aria-hidden="true">· </span> : null}
                 {duration}
@@ -438,7 +441,7 @@ export function ThingRow({
         ) : undefined
       }
       end={
-        noDuration ? undefined : (
+        hideDuration ? undefined : (
           <span className={styles.endFacts}>
             {/* „fest“ as a pill before the minutes (direction A); the lock control beside it says it too. */}
             {row.pinned && lock && !row.fixed ? (
