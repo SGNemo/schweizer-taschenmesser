@@ -4,7 +4,7 @@ Measured on `develop` of 2026-11-29 with the seed and three invented data states
 
 ## 1. What the maintainer saw
 
-The overview at 1920 with ToDos on: two cards of the ToDos module, each 781 px wide, each with a 344 × 275 px picture in its top right corner.
+The overview at 1920 with ToDos on: two cards of the ToDos module, each 781 px wide, each with a 344 × 275 px picture in its top right corner. Figures of the state "much" (8 ticked today, 14 open).
 
 | | "Heute" (`todos:next`) | "Offene ToDos" (`todos:open`) |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ The overview at 1920 with ToDos on: two cards of the ToDos module, each 781 px w
 
 **Where they double.** "Geschenk für Lio besorgen" is "Jetzt dran" in one card and row three in the other; a planned thing ("Balkon fegen") can be a row in both; the number ticked today stands in both ("Erledigt heute: 8", "8 heute erledigt"); both link to the same page; both carry a picture of the same size at the same place, so the eye reads two ToDo modules. The two questions are different, but nothing on the cards says so at a glance – guiding sentence 2 is not met.
 
-**Why the corner reads as waste.** The picture is fixed at 44 % of the card and at most 0.8 high to 1 wide. The list keeps 56 % (381 px: a date and a title share it), and whatever the card is taller than the picture stays plain under it: 37 px here, 71 px on "Heute", **32 px beside a 522 px list on the calendar card** (picture 19 % of the card, the list squeezed for its whole length). The picture neither stands where the card has air (it takes the list's width) nor carries content (it stands apart from the number it shows) – guiding sentence 1.
+**Why the corner reads as waste.** The picture is fixed at 44 % of the card and at most 0.8 high to 1 wide. The list keeps 56 % (381 px: a date and a title share it), and whatever the card is taller than the picture stays plain under it: 37 px here, 27 px on "Heute", **32 px beside a 522 px list on the calendar card** (measured with the ToDos module off – with it on, the calendar's card is folded into "Heute" and not on the page) (picture 19 % of the card, the list squeezed for its whole length). The picture neither stands where the card has air (it takes the list's width) nor carries content (it stands apart from the number it shows) – guiding sentence 1.
 
 ## 2. Every built picture, three questions
 
@@ -27,13 +27,13 @@ Does it read the state recognisably · does it waste space · does it disturb th
 | 2 | Day tone behind the cards | the hour and the weather | no | no | stays |
 | 3 | Weather card | – (the weather's own scene) | – | – | stays, not part of this round |
 | 4 | ToDos: the lake on "Offene ToDos" | yes: boats are countable up to seven | **yes** (§1) | takes 44 % of the row width | **change** – upright, one card |
-| 5 | "Heute": the calendar's birds | **no** – not this card's state; twice on the page when the calendar card is there | yes | as 4 | **remove** |
+| 5 | "Heute": the calendar's birds | **no** – not this card's state (the calendar's own card is folded into "Heute" while ToDos is on, so the birds stand here and in the panorama) | yes | as 4 | **remove** |
 | 6 | Habits: the garden (card, page) | yes, the clearest of all (bloom, bud, growth) | little: the rings need 259 px, the right half is free anyway; 110 px plain under the content | no | stays |
 | 7 | Clock: a sky per place | yes (day, night, where the body stands) | no – the picture is the tile | no (the body is left out where it would touch the text) | stays – the model for "carries content" |
 | 8 | Packing lists: the camp | yes, in four clear steps | no (a strip under two lines of content) | no | stays |
-| 9 | Birthdays: lampions | **weak**: nothing but the fence unless a birthday is within 7 days; then six lampions of 6 px | the strip shows a fence most of the month | no | **change** – one lampion per birthday of the next 30 days, larger |
-| 10 | Calendar "Heute & Morgen": birds on the wire | yes (sitting, flown) | **yes**, the worst case of the corner (§1) | squeezes a 12-row list to 357 px | **change** – no scene on a wide card; the strip stays on one column |
-| 11 | Music: aurora | by day a plain sky with a sun (224 × 68 on the wide card) | – | – | stays here; with `fix/pictures-followup` |
+| 9 | Birthdays: lampions | **weak**: nothing but the fence unless a birthday is within 7 days; then always six lampions of about 12 × 17 px, however many birthdays | the strip shows a fence most of the month | no | **change** – one lampion per birthday of the next 30 days, larger |
+| 10 | Calendar "Heute & Morgen": birds on the wire | yes (sitting, flown) | **yes**, the worst case of the corner (§1) | squeezes a 12-row list to 357 px | **change** – no scene on a wide card; the strip stays on one column. Reach: only where the ToDos module is off (otherwise this card is folded into the ToDo card) |
+| 11 | Music: aurora | by day a plain sky with a sun (a 363 × 112 strip) | – | – | stays here; with `fix/pictures-followup` |
 | 12–16 | Signs: ring, ticks, week bars, arrow band, shelf | one number each | none (32 px in the head) | no | stay |
 
 Seen on the way, not designed here (for `fix/pictures-followup`): on a one-column card stretched by its grid row the strip does not sit at the card's foot – 136 px of plain card lie under the lampion strip in the state "little" (`1920-card-people-next-little.png`), 86 px in "much".

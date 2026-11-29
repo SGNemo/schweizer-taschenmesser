@@ -3,7 +3,7 @@
    signs.js, cards.js, shell.js, then upright.js (this folder).
    window.R2 = {
      todoCard(o)      the one ToDo card. o = { dir: 'A' | 'B' | null, sky, done, state: 'main' | 'leer' | 'wenig', narrow, bilder: 'aufgeraeumt' | 'dezent' }
-     calCard(o)       Kalender „Heute & Morgen“ with the band of direction A (o = { sky })
+     calCard(o)       Kalender „Heute & Morgen“ with the strip at the card's foot (o = { sky })
      peopleCard(o)    Nächste Geburtstage (380) with the round-2 party strip (o = { sky, soon, days })
      pic(cls, spec)   a picture slot drawn by paint(): spec = { spot, sky, data, body, label }
      layout(root)     narrow switch (< 600 px card → narrow form) + band widths after layout, then paint(root)
@@ -86,7 +86,7 @@
     return html.replace(/<\/section>$/, extra + '</section>');
   }
 
-  /* ---- Kalender „Heute & Morgen“ (long list) with the band of direction A ---- */
+  /* ---- Kalender „Heute & Morgen“ (long list) with the strip at the card's foot ---- */
   function calCard(o) {
     o = o || {};
     var sky = o.sky || C.sky('day');
@@ -116,7 +116,7 @@
     var cnt = o.count || o.soon, sum = o.soon ? '<p class="summary">' + cnt + ' Geburtstag' + (cnt === 1 ? '' : 'e') + ' in 30 Tagen</p>' : '';
     var body = sum + '<ul class="rows">' + rows.map(function (r) {
       return '<li class="row"><span class="rowTitle">' + r[0] + '</span>' + (r[1] === 0 ? DUE_TODAY : '<span class="rowAmount">' + r[1] + '</span>') + '</li>';
-    }).join('') + '</ul><p class="sub" style="margin-top:6px">+ ' + (o.soon === 6 ? 5 : 3) + ' weitere</p>';
+    }).join('') + '</ul><p class="sub" style="margin-top:6px">+ ' + (o.soon === 6 ? 5 : 3) + ' weitere · 6 Geschenke offen</p>';
     var html = C.frame('people', { size: 's', noMark: true, body: body });
     return html.replace(/<\/section>$/, '<div class="strip">' + pic('bandPic', { spot: 'party', sky: sky, data: { soon: o.soon, days: o.days }, label: 'party · Streifen · ' + (o.skyName || 'Tag') + ' · soon ' + o.soon + ' days ' + o.days }) + '</div></section>');
   }

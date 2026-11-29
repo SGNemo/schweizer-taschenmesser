@@ -108,3 +108,4 @@ if (process.env.PR || (only && only.includes('pr'))) {
 }
 await browser.close();
 console.log(errors ? errors + ' page/console errors' : 'no page or console errors');
+process.exitCode = errors ? 1 : 0;
