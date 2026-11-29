@@ -55,6 +55,21 @@ describe('checkModule', () => {
     ).toEqual([]);
   });
 
+  it("does not count a picture's vars hook as a widget (living scenes, package 4)", () => {
+    const withPicture = good.replace(
+      "component: () => import('./widgets/AWidget') }",
+      "component: () => import('./widgets/AWidget'), picture: { step: 2, spot: 'garden', sign: 'ring', vars: () => import('./picture') } }",
+    );
+    expect(withPicture).toContain("import('./picture')");
+    expect(
+      checkModule({
+        id: 'x',
+        manifest: withPicture,
+        fileExists: has('widgets/AWidget.tsx', 'seed.ts'),
+      }),
+    ).toEqual([]);
+  });
+
   it('requires an identity from the fixed hue and widget-type lists', () => {
     const files = has('widgets/AWidget.tsx', 'seed.ts');
     const without = good.replace(/\n {2}identity: \{[^}]*\},/, '');

@@ -55,6 +55,8 @@ const manifest: ModuleManifest = {
       defaultSize: 'm',
       sizes: ALL_WIDGET_SIZES,
       component: () => import('./widgets/HabitsWidget'),
+      // living scenes, package 4: the garden in front of the cabin; the ring when no scene may show
+      picture: { step: 2, spot: 'garden', sign: 'ring', vars: () => import('./picture') },
     },
   ],
   aiSchema,

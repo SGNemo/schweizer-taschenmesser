@@ -21,6 +21,7 @@ import {
 } from '@/ui';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
+import { CardPicture } from '@/ui/scene';
 import { GoalCard } from '../components/GoalCard';
 import { GoalEditor, type GoalTarget } from '../components/GoalEditor';
 import { HabitsMotif } from '../components/HabitsMotif';
@@ -171,21 +172,28 @@ export default function HabitsPage() {
           >
             {/* The day the list is about; on the phone it is the page's first line. */}
             <p className={styles.dayLine}>{formatDay(day, 'EEEE, d. MMMM')}</p>
-            <ul className={styles.cards} aria-label={t.habits.tabs.today}>
-              {planned.map((g) => (
-                <GoalCard
-                  key={g.id}
-                  goal={g}
-                  entry={todayMap.get(g.id)}
-                  map={byGoal.get(g.id) ?? new Map()}
-                  day={day}
-                  weekStart={weekStart}
-                  onEdit={() => setTarget(g)}
-                  current={detail?.id === g.id}
-                  onPick={wide ? () => setPicked(g.id) : undefined}
-                />
-              ))}
-            </ul>
+            <div className={styles.today}>
+              {/* the garden (living scenes, package 4): a panel beside the list, a strip above it on a narrow page;
+                  it gives way while a goal's detail is open */}
+              {detail === undefined ? (
+                <CardPicture widgetKey="habits:today" kind="scene" className={styles.garden} />
+              ) : null}
+              <ul className={styles.cards} aria-label={t.habits.tabs.today}>
+                {planned.map((g) => (
+                  <GoalCard
+                    key={g.id}
+                    goal={g}
+                    entry={todayMap.get(g.id)}
+                    map={byGoal.get(g.id) ?? new Map()}
+                    day={day}
+                    weekStart={weekStart}
+                    onEdit={() => setTarget(g)}
+                    current={detail?.id === g.id}
+                    onPick={wide ? () => setPicked(g.id) : undefined}
+                  />
+                ))}
+              </ul>
+            </div>
           </SplitView>
         )
       ) : null}

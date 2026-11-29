@@ -41,7 +41,7 @@ Not stored in this file: `npm run chats:sync` prints the list from GitHub (`chat
 - Agenten v3.1: `ant apply` der sieben, `--prune` der 16 alten, dann `claude-lock.json` committen ([SETUP](meta/agents-v3/SETUP.md) §2a).
 - Fernsteuerung: Handtests FB1–FB19 ohne FB13 ([MANUAL-TESTS.md](MANUAL-TESTS.md), echtes Handy und Windows-PC); danach Modul und Einstellungs-Abschnitt auf `stable` stellen lassen.
 - `qa/round-5/<x>/MESSAGE.md` an A–D mit Dev-Preview-Link schicken.
-- Chats starten: Finanzen Paket 1 (Opus) ([Prompts](design/finance-saving/PACKAGES.md)); Lebendige Bilder Pakete 3–8 (Opus) nach P2 ([Prompts](design/living-scenes/PACKAGES-PROMPTS.md)); `fix/ui6-head-heights` (U41); nach 0b-8 Bildschirmfotos neu.
+- Chats starten: Finanzen Paket 1 (Opus) ([Prompts](design/finance-saving/PACKAGES.md)); Lebendige Bilder Pakete 3, 5–8 (Opus) nach P2 (4 Garten: `feat/habits-garden`) ([Prompts](design/living-scenes/PACKAGES-PROMPTS.md)); `fix/ui6-head-heights` (U41); nach 0b-8 Bildschirmfotos neu.
 - Website – Bilder, sobald die App steht: Chat nach [design/site/SLOTS.md](design/site/SLOTS.md) starten (sechs Slots).
 - HN-L9 b: Zeit bis zum Einfrieren in `design/sync-lan/CONCEPT.md` §9 nachtragen.
 
