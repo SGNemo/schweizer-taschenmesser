@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import { today } from '@/core/time/now';
+import { useMinuteNow } from '@/core/time/useMinuteNow';
 import type { CampVars } from '@/ui/scene/spots/camp';
 import { packingUnderWay } from './logic';
 import { itemRepo, listRepo } from './repo';
@@ -33,6 +34,7 @@ export default function useCampVars(): CampVars | undefined {
     () => Promise.all([listRepo.active().toArray(), itemRepo.active().toArray()]),
     [],
   );
+  useMinuteNow();
   const day = today();
   return useMemo(() => (data ? campVars(data[0], data[1], day) : undefined), [data, day]);
 }

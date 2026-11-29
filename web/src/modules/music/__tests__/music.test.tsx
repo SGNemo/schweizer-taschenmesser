@@ -15,6 +15,7 @@ import { setPlatform, type PlatformService } from '@/core/platform';
 import { createWebPlatform } from '@/core/platform/web';
 import { AreaFrame } from '@/layout/AreaFrame';
 import { useUiStore } from '@/stores/ui';
+import { PictureKindContext, type PictureKind } from '@/ui/scene';
 import MusicPage from '../routes/MusicPage';
 import NowPlayingWidget from '../widgets/NowPlayingWidget';
 import type * as Settled from '@/core/status/settled';
@@ -185,6 +186,14 @@ afterEach(() => {
 });
 
 describe('music widget – the sky tile and its aurora (living scenes, package 7)', () => {
+  const scened = (kind: PictureKind = 'scene') =>
+    render(
+      <MemoryRouter>
+        <PictureKindContext.Provider value={kind}>
+          <NowPlayingWidget />
+        </PictureKindContext.Provider>
+      </MemoryRouter>,
+    );
   let box: ReturnType<typeof vi.spyOn> | undefined;
   beforeEach(() => {
     vi.stubGlobal(
@@ -217,19 +226,26 @@ describe('music widget – the sky tile and its aurora (living scenes, package 7
   });
 
   it('not connected: no picture, the card as today', async () => {
-    renderWidget();
+    scened();
     await screen.findByText('Spotify ist nicht verbunden.');
     expect(screen.queryByTestId('sky-tile')).toBeNull();
   });
 
   it('connected: the plain sky tile under the player, without a tone no curtains; no text on it', async () => {
     await connect();
-    renderWidget();
+    scened();
     await waitFor(() => expect(screen.getByTestId('music-widget')).toHaveTextContent('Jetztlied'));
     const tile = await screen.findByTestId('sky-tile');
     expect(tile.querySelector('[data-part="aurora"]')).toBeNull();
     expect(tile.textContent).toBe('');
     expect(tile.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('a card the overview gives no scene (cap, "Ruhig", outside the overview) shows no tile', async () => {
+    await connect();
+    scened('none');
+    await waitFor(() => expect(screen.getByTestId('music-widget')).toHaveTextContent('Jetztlied'));
+    expect(screen.queryByTestId('sky-tile')).toBeNull();
   });
 
   it('"Aufgeräumt", "Dezent" and "Bild zeigen" off show no tile', async () => {
@@ -243,7 +259,7 @@ describe('music widget – the sky tile and its aurora (living scenes, package 7
       },
     ]) {
       off();
-      const r = renderWidget();
+      const r = scened();
       await waitFor(() =>
         expect(screen.getByTestId('music-widget')).toHaveTextContent('Jetztlied'),
       );

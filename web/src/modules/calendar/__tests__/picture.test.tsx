@@ -27,6 +27,12 @@ describe('wireVars – one row of the module page each', () => {
     ['a day without appointments: the empty wire', [], '10:00', [0, 0]],
     ['two to come, one over', [at('08:00'), at('13:00'), at('15:30')], '10:00', [2, 1]],
     ['one running now sits', [at('09:30', { endTime: '10:30' })], '10:00', [1, 0]],
+    [
+      'one that runs on into tomorrow sits all day',
+      [at('22:00', { endTime: '08:00', endDate: '2026-10-03' })],
+      '23:30',
+      [1, 0],
+    ],
     ['it flies once its end has passed', [at('09:30', { endTime: '10:30' })], '10:31', [0, 1]],
     ['without an end it sits through its minute', [at('10:00')], '10:00', [1, 0]],
     [

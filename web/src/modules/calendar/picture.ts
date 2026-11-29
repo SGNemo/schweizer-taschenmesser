@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useCalendarItems } from '@/core/modules/contributions';
 import type { CalendarItem } from '@/core/modules/types';
+import { addDaysStr } from '@/core/time/dates';
 import { pad2, today } from '@/core/time/now';
 import { useMinuteNow } from '@/core/time/useMinuteNow';
 import { WIRE_MAX, type WireVars } from '@/ui/scene/spots/wire';
@@ -17,7 +18,7 @@ const APPOINTMENT = new Set(['event', 'external']);
 export function wireVars(
   items: readonly Pick<
     CalendarItem,
-    'source' | 'kind' | 'date' | 'time' | 'endTime' | 'allDay' | 'done'
+    'source' | 'kind' | 'date' | 'time' | 'endTime' | 'endDate' | 'allDay' | 'done'
   >[],
   day: string,
   hhmm: string,
@@ -27,7 +28,13 @@ export function wireVars(
   for (const i of items) {
     if (i.source !== 'calendar' || !APPOINTMENT.has(i.kind) || i.done) continue;
     if (i.date !== day || i.allDay || !i.time) continue;
-    const end = i.endTime && i.endTime > i.time ? i.endTime : i.time;
+    // an entry that runs on into a later day stays on the wire all day
+    const end =
+      i.endDate && i.endDate > i.date
+        ? '24:00'
+        : i.endTime && i.endTime > i.time
+          ? i.endTime
+          : i.time;
     if (end < hhmm) flown++;
     else sitting++;
   }
@@ -38,7 +45,8 @@ export function wireVars(
 export default function useWireVars(): WireVars | undefined {
   const at = useMinuteNow();
   const day = today();
-  const items = useCalendarItems({ from: day, to: day });
+  // the same range as the widget's own timeline: one shared query (`wireVars` keeps today's)
+  const items = useCalendarItems({ from: day, to: addDaysStr(day, 1) });
   const d = new Date(at);
   const hhmm = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
   return useMemo(() => (items ? wireVars(items, day, hhmm) : undefined), [items, day, hhmm]);

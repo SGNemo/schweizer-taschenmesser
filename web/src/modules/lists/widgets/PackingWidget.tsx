@@ -2,12 +2,15 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { t } from '@/strings';
 import { ProgressList } from '@/ui';
 import { today } from '@/core/time/now';
+import { useMinuteNow } from '@/core/time/useMinuteNow';
 import { CardPicture } from '@/ui/scene';
 import { packingUnderWay, sortLists } from '../logic';
 import { itemRepo, listRepo } from '../repo';
 
 /** Packing lists that are under way, with how much is packed; a list packed for a trip to come keeps its row. */
 export default function PackingWidget() {
+  // re-read at the minute tick: a packed list leaves the card the day after its trip
+  useMinuteNow();
   const day = today();
   const data = useLiveQuery(async () => {
     const [lists, items] = await Promise.all([
