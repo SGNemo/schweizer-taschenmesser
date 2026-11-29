@@ -40,6 +40,21 @@ export function progress(items: readonly Pick<Item, 'done'>[]): {
   return { done, total: items.length, complete: items.length > 0 && done === items.length };
 }
 
+/**
+ * The packing lists under way (the packing widget and its camp): with items, and either not fully packed or with the
+ * trip still ahead (a list packed for a trip to come keeps its row, so the camp's pennant has its text beside it).
+ */
+export function packingUnderWay<L extends Pick<List, 'kind' | 'tripDate'> & { id: string }>(
+  lists: readonly L[],
+  items: readonly Pick<Item, 'listId' | 'done'>[],
+  day: string,
+): { l: L; p: ReturnType<typeof progress> }[] {
+  return lists
+    .filter((l) => l.kind === 'packing')
+    .map((l) => ({ l, p: progress(items.filter((i) => i.listId === l.id)) }))
+    .filter((x) => x.p.total > 0 && (!x.p.complete || (x.l.tripDate ?? '') >= day));
+}
+
 /** Next `order` value so new entries go to the end. */
 export const nextOrder = (items: readonly Pick<Item, 'order'>[]): number =>
   items.reduce((max, i) => Math.max(max, i.order), -1) + 1;

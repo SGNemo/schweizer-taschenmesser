@@ -1,3 +1,4 @@
+import { markAct } from '@/ui/scene/act';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useSettings } from '@/core/settings/settings';
 import { t } from '@/strings';
@@ -43,7 +44,10 @@ export default function OpenListsWidget() {
         title: i.quantity ? `${i.name} (${i.quantity})` : i.name,
         checked: i.done,
       }))}
-      onToggle={(id, done) => itemRepo.update(id, { done })}
+      onToggle={(id, done) => {
+        markAct('lists');
+        return itemRepo.update(id, { done });
+      }}
     />
   );
 }

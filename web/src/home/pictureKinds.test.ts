@@ -64,6 +64,28 @@ describe('pictureKinds (CONCEPT-HOME §4)', () => {
       ['sign', 'scene'],
     ],
     [
+      'a sky scene (music, step 2 without a spot) counts; none in the cockpit beyond two or under "Ruhig"',
+      [scene('a'), { key: 'music:player', moduleId: 'music', picture: { step: 2 } } as KindCard],
+      {},
+      ['scene', 'scene'],
+    ],
+    [
+      'a sky scene beyond the cockpit cap or under "Ruhig" keeps its mark',
+      [
+        weather,
+        scene('a'),
+        { key: 'music:player', moduleId: 'music', picture: { step: 2 } } as KindCard,
+      ],
+      { view: 'cockpit' as const },
+      ['scene', 'scene', 'none'],
+    ],
+    [
+      'a sky scene under "Ruhig"',
+      [{ key: 'music:player', moduleId: 'music', picture: { step: 2 } } as KindCard],
+      { view: 'calm' as const },
+      ['none'],
+    ],
+    [
       '"Dezent": every scene shows its sign',
       [scene('a'), signCard('b')],
       { pictures: 'subtle' as const },

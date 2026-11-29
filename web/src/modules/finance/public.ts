@@ -32,14 +32,15 @@ export async function freeToSpend(today?: string): Promise<FreeResult> {
   return (await loadFree(today ?? todayStr())).free;
 }
 
-/** All accounts of the main currency with whether they count towards spending (and that currency). */
-export async function listAccounts(): Promise<
-  { id: string; name: string; counts: boolean; currency: string }[]
-> {
+/** The accounts of the main currency (or every one) with whether they count towards spending, and their currency. */
+export async function listAccounts(
+  /** Every currency, not only the main one (Budgets names a goal's account in another currency). */
+  opts: { allCurrencies?: boolean } = {},
+): Promise<{ id: string; name: string; counts: boolean; currency: string }[]> {
   const accounts = sortAccounts(await accountRepo.active().toArray());
   const main = currenciesOf(accounts)[0];
   return accounts
-    .filter((a) => currencyOf(a) === main)
+    .filter((a) => opts.allCurrencies || currencyOf(a) === main)
     .map((a) => ({ id: a.id, name: a.name, counts: accountCounts(a), currency: currencyOf(a) }));
 }
 

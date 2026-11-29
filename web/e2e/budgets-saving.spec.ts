@@ -176,20 +176,38 @@ test('a goal from before asks once where its money lies; the answer moves "Noch 
   await expect(page.getByTestId('free-figure')).toContainText(/50,22\s€/);
 });
 
-test('a reached goal says "Geschafft." once, then folds under "Erreicht"', async ({ page }) => {
+test('"Geschafft." once for a reach this device sees; goals reached before fold quietly', async ({
+  page,
+}) => {
   await page.clock.setFixedTime(new Date('2026-11-12T10:00:00'));
   await ready(page, '/');
   await put(page, {
     _modules: [{ id: 'budgets', enabled: true, dataPolicy: null }],
-    budgets_goal: [{ id: 'tel', name: 'Telefon', targetMinor: 30000, accountId: 'elsewhere' }],
-    budgets_deposit: [{ id: 'd1', goalId: 'tel', amountMinor: 30000, date: '2026-11-01' }],
+    budgets_goal: [
+      { id: 'alt', name: 'Kopfhörer', targetMinor: 10000, accountId: 'elsewhere' },
+      { id: 'tel', name: 'Telefon', targetMinor: 30000, accountId: 'elsewhere' },
+    ],
+    budgets_deposit: [
+      { id: 'd0', goalId: 'alt', amountMinor: 10000, date: '2026-10-01' },
+      { id: 'd1', goalId: 'tel', amountMinor: 29000, date: '2026-11-01' },
+    ],
   });
+  // First visit: the goal reached before says nothing, it waits under "Erreicht".
   await ready(page, '/budgets?tab=goals');
+  await expect(page.getByTestId('goal-figure')).toHaveText(/290,00\s€ von 300,00\s€/);
+  await expect(page.getByTestId('goal-reached')).toHaveCount(0);
+  await expect(page.getByTestId('goals-reached-toggle')).toBeVisible();
+
+  // Reached now, on this device: "Geschafft." once.
+  await page.getByRole('button', { name: 'Etwas dazulegen' }).click();
+  await page.getByLabel('Betrag').fill('10');
+  await page.getByRole('dialog').getByRole('button', { name: 'Dazulegen', exact: true }).click();
   await expect(page.getByTestId('goal-reached')).toHaveText(/Geschafft\. 300,00\s€ für Telefon\./);
+
   await ready(page, '/budgets?tab=goals');
   await expect(page.getByTestId('goal-reached')).toHaveCount(0);
   const toggle = page.getByTestId('goals-reached-toggle');
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await toggle.click();
-  await expect(page.getByTestId('goal-figure')).toHaveText(/300,00\s€ von 300,00\s€/);
+  await expect(page.getByTestId('goal-figure')).toHaveCount(2);
 });
