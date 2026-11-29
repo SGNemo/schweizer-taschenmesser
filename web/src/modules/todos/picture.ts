@@ -1,12 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNow } from '@/core/focus/useNow';
 import { toDateString } from '@/core/time/now';
-import type { LakeVars } from '@/ui/scene/spots/lake';
+import { LAKE_MAX, type LakeVars } from '@/ui/scene/spots/lake';
 import { dayPlan, type PickTask } from './next';
 import { taskRepo } from './repo';
 
-/** The most boats the lake shows; the eighth thing changes nothing in the picture (the text names the number). */
-export const LAKE_MAX = 7;
 /** The most ticks the fallback sign shows ("3" = three or more). */
 export const TICKS_MAX = 3;
 

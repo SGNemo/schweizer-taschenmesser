@@ -113,8 +113,9 @@ export const lake: Spot<LakeVars> = {
       if (dmNew) p(dmNew, X.tok('star'), 'done-stars-mirror', { opacity: 0.5, 'data-new': '1' });
     }
     const lanterns = X.dark || s.phase === 'golden';
-    // Parts of one colour are one path for all the settled boats (the same pixels as one path each, a fifth of the
-    // elements – the landscape leaves a scene little room under its ceiling); the jibs one path per colour (the seventh shares the first's), and the new
+    // Parts of one colour are one path for all the settled boats (the mockup's shapes, a fifth of the elements – the
+    // landscape leaves a scene little room under its ceiling); where boats overlap, part lies over part by kind, not
+    // boat by boat (a lantern's glow may lie over a nearer sail); the jibs one path per colour (the seventh shares the first's), and the new
     // boat stands apart, so only it sails in (the kit's `sail` arrival: transform and opacity only).
     const hull = ['', ''];
     const sail = ['', ''];

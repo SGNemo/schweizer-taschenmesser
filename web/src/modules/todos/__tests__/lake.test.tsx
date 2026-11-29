@@ -146,6 +146,15 @@ describe('the card "Offene ToDos" with its lake', () => {
     expect(summary()).toBe('2 offen · 2 heute erledigt');
   });
 
+  it('nothing open but things ticked: the empty line names them beside the boats', async () => {
+    for (const x of await taskRepo.active().toArray())
+      if (!x.done) await taskRepo.update(x.id, { done: true, completedAt: at(9, 45) });
+    const { container } = renderCard('scene');
+    const pic = await screen.findByTestId('card-picture');
+    await waitFor(() => expect(hulls(pic)).toBe(4));
+    expect(container).toHaveTextContent('Keine offenen Aufgaben · 4 heute erledigt');
+  });
+
   it('"Aufgeräumt": the card as before the package – no picture, two-part summary', async () => {
     useUiStore.getState().setPictures('tidy');
     // tidy: home gives the card no picture kind

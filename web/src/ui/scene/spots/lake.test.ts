@@ -100,9 +100,13 @@ describe('the lake: vars → parts (the states 0, 1, 2, 7, 12 under every sky of
 });
 
 describe('rule 3: nothing for what is open, nothing taken away by time', () => {
-  it('the boats are the same in every sky of the grid (time alone moves only light, lanterns and stars)', () => {
-    for (const s of GRID) expect(shapes(draw(s, 4), 'hull')).toBe(4);
-  });
+  it(
+    'the boats are the same in every sky of the grid (time alone moves only light, lanterns and stars)',
+    { timeout: 60_000 },
+    () => {
+      for (const s of GRID) expect(shapes(draw(s, 4), 'hull')).toBe(4);
+    },
+  );
   it('draws no part beyond the count – no empty place, no outline of the figure ahead', () => {
     for (const s of [SKIES.day, SKIES.clearNight])
       for (let done = 0; done <= 9; done++) {

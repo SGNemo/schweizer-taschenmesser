@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useFocusSettings } from '@/core/settings/focus';
-import { formatDay, today } from '@/core/time/dates';
+import { useNow } from '@/core/focus/useNow';
+import { formatDay } from '@/core/time/dates';
+import { toDateString } from '@/core/time/now';
 import { dueState } from '@/core/time/due';
 import { t } from '@/strings';
 import { ChecklistWidget } from '@/ui';
@@ -19,7 +21,8 @@ export default function OpenTasksWidget() {
     () => tasks?.filter((x) => !x.done && isActionable(x)).sort(compareTasks),
     [tasks],
   );
-  const day = today();
+  // the date once a minute, as the lake's own vars read it: text and picture turn to the new day together
+  const day = toDateString(new Date(useNow(60_000)));
   const overdue = (open ?? []).filter((x) => x.dueDate && x.dueDate < day).length;
   // Living scenes (COPY §2): while the card shows its lake or its sign, the summary names what was ticked today –
   // every state a picture shows is text in the same card (A11Y §3); "Aufgeräumt" keeps the line as it was.
@@ -35,7 +38,12 @@ export default function OpenTasksWidget() {
     <>
       <ChecklistWidget
         loading={!open}
-        empty={t.todos.widgetEmpty}
+        // nothing open but things ticked: the empty line names them too, beside the boats (A11Y §3)
+        empty={
+          doneToday > 0
+            ? `${t.todos.widgetEmpty} · ${t.widgets.todosDoneToday(doneToday)}`
+            : t.todos.widgetEmpty
+        }
         emptyAction={{ label: t.homeEmpty.todos, to: '/todos?new=1' }}
         summary={base && doneToday > 0 ? `${base} · ${t.widgets.todosDoneToday(doneToday)}` : base}
         entries={(open ?? []).map((task) => {
