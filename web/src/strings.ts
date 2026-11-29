@@ -3566,12 +3566,9 @@ export const de = {
       forecast: {
         title: 'Ausblick',
         horizon: 'Zeitraum des Ausblicks',
-        showDetails: 'Details',
-        hideDetails: 'Weniger',
         month: 'Bis Monatsende',
         d30: '30 Tage',
         d90: '90 Tage',
-        lowest: (amount: string, date: string) => `Tiefster Stand: ${amount} am ${date}`,
         nothing: 'Im Zeitraum ist nichts Geplantes eingetragen.',
         note: 'Nur was eingetragen ist: wiederkehrende Buchungen, Abos und offene Rechnungen.',
         chartLabel: 'Kontostand bis zum Ende des Zeitraums',
@@ -3926,6 +3923,15 @@ export const de = {
     page: {
       counts: 'Zählt zum Ausgeben',
       countsHint: 'Der Stand dieses Kontos fließt in „Noch frei“ ein. Sparkonten sind anfangs aus.',
+      /** Finance & saving, package 6 (COPY §9): the tab "Monat" reordered. */
+      freeBlock: 'Noch frei',
+      howBlock: 'So entsteht die Zahl',
+      comingRow: (date: string, name: string, amount: string) => `${date} · ${name} · ${amount}`,
+      comingOverdue: (name: string, date: string) => `${name} · Frist war am ${date}`,
+      comingEmpty: (date: string) => `Bis zum ${date} ist nichts Geplantes eingetragen.`,
+      comingSum: (amount: string) => `Zusammen ${amount}`,
+      comingAll: (n: number) => `Alle ${n} anzeigen`,
+      notCounted: 'zählt nicht mit',
     },
     settings: {
       check: '„Geht das?“ auf der Karte',

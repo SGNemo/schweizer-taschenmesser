@@ -4,7 +4,7 @@
  * rows Budgets contributes. Every figure comes from `free.ts` through `useFree()`.
  */
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { getMeta, setMeta } from '@/core/db/metaKv';
 import { useHideValues } from '@/core/focus/hideValues';
@@ -25,6 +25,7 @@ import {
   WidgetBody,
 } from '@/ui';
 import type { FreeResult } from '../free';
+import type { FinanceData } from '../types';
 import { incomeCategoryName, incomeName } from '../incomeName';
 import { useFinanceData, useFree } from '../summary';
 import { TransactionEditor } from '../components/Editors';
@@ -93,7 +94,7 @@ function RowBar({
   );
 }
 
-function MoneyRowItem({
+export function MoneyRowItem({
   row,
   hide,
   money,
@@ -235,16 +236,31 @@ export function NoticeLine({
   );
 }
 
-export default function FreeWidget() {
-  const res = useFree();
-  const data = useFinanceData();
-  const rows = useMoneyRows();
-  const hide = useHideValues();
-  const size = useWidgetSize();
-  const day = today();
+/**
+ * The shared body of "Noch frei" (card "Geld" and the finance page's block, package 6): the waiting note, the label
+ * with the switch Heute · Woche · bis …, the figure, the line, recording in one grip and "Geht das?". Card and page
+ * render the same figure from one `useFree()` result (`sameNumber.test.tsx`). `children` stand after the capture row
+ * (the card's notices and rows); `onHow` adds the link "So entsteht die Zahl" (the card; the page has its block).
+ */
+export function FreeCore({
+  res,
+  data,
+  hide,
+  onHow,
+  headingLevel,
+  children,
+}: {
+  res: NonNullable<ReturnType<typeof useFree>>;
+  data: FinanceData;
+  hide: boolean;
+  onHow?: () => void;
+  /** The page names the block with an `h2` ("Noch frei"); the card's head is the widget frame's. */
+  headingLevel?: 2;
+  /** After the capture row; a function gets the surface's one live region (the card's notices speak there). */
+  children?: ReactNode | ((announce: (text: string) => void) => ReactNode);
+}) {
   const stored = useLiveQuery(() => getMeta<View>(FREE_VIEW_KEY), []);
   const view: View = stored ?? 'today';
-  const [sheet, setSheet] = useState(false);
   const [check, setCheck] = useState(false);
   const [prefs] = useSettings(
     'module.finance',
@@ -257,6 +273,7 @@ export default function FreeWidget() {
   const [message, setMessage] = useState('');
   const switchBox = useRef<HTMLDivElement>(null);
   const [focusSwitch, setFocusSwitch] = useState(false);
+  const labelId = useId();
 
   useEffect(() => {
     if (!focusSwitch) return;
@@ -267,40 +284,12 @@ export default function FreeWidget() {
     }
   }, [focusSwitch, res]);
 
-  if (!res || !data) return <Skeleton width="60%" height="2rem" />;
   const { free, input } = res;
   const currency = input.currency;
   const money = (m: number) => formatMoney(m, currency);
-
-  // One live region per surface, in the DOM before its first message (A11Y "Applies everywhere").
-  const region = (
-    <p className="sr-only" aria-live="polite" data-testid="free-region">
-      {message}
-    </p>
-  );
-
-  if (free.state === 'noAccount')
-    return (
-      // The shared empty state: one sentence and one action, a link to the accounts tab.
-      <WidgetBody
-        loading={false}
-        isEmpty
-        empty={t.finance.card.empty}
-        emptyAction={{ label: t.finance.card.emptyAction, to: '/finance?tab=accounts' }}
-      >
-        {null}
-      </WidgetBody>
-    );
-
   const income = incomeName(incomeCategoryName(free.mainIncome?.categoryId, data.categories), true);
   const waiting = free.state === 'waiting';
-  const figureMinor = waiting
-    ? (free.stillThereMinor ?? 0)
-    : view === 'today'
-      ? free.todayMinor
-      : view === 'week'
-        ? free.weekMinor
-        : free.freeMinor;
+  const figureMinor = freeFigure(free, view);
   const until = shortDate(free.horizon);
   const periodWord =
     view === 'today'
@@ -309,30 +298,22 @@ export default function FreeWidget() {
         ? t.finance.free.srPeriodWeek
         : t.finance.free.srPeriodUntil(until);
   const line = freeLine(free, income, money);
-  const allRows = (rows?.rows ?? []).filter((r) => r.currency === currency);
-  const nBudgets = size === 's' ? 0 : size === 'l' ? 4 : 2;
-  const nGoals = size === 's' ? 0 : size === 'l' ? 2 : 1;
-  const shown = [
-    ...allRows.filter((r) => r.kind === 'budget').slice(0, nBudgets),
-    ...allRows.filter((r) => r.kind === 'goal').slice(0, nGoals),
-  ];
 
   function choose(next: View) {
     void setMeta(FREE_VIEW_KEY, next);
-    const m =
-      next === 'today' ? free.todayMinor : next === 'week' ? free.weekMinor : free.freeMinor;
     const label =
       next === 'today'
         ? t.finance.free.today
         : next === 'week'
           ? t.finance.free.week
           : t.finance.free.until(until);
+    const m = freeFigure(free, next);
     setMessage(t.finance.free.srSwitched(label, hide ? t.finance.sr.hiddenAmount : money(m)));
   }
 
-  const labelId = 'free-label';
+  const labelText = waiting ? t.finance.free.waitingLabel : t.finance.free.label;
   return (
-    <div className={styles.card} data-testid="free-card" data-state={free.state}>
+    <>
       {waiting && free.mainIncome ? (
         <IncomeNote
           root={free.mainIncome.root}
@@ -345,9 +326,15 @@ export default function FreeWidget() {
         />
       ) : null}
       <div className={styles.freeHead}>
-        <span className={styles.kpiLabel} id={labelId}>
-          {waiting ? t.finance.free.waitingLabel : t.finance.free.label}
-        </span>
+        {headingLevel === 2 ? (
+          <h2 className={`${styles.kpiLabel} ${styles.blockTitle}`} id={labelId}>
+            {labelText}
+          </h2>
+        ) : (
+          <span className={styles.kpiLabel} id={labelId}>
+            {labelText}
+          </span>
+        )}
         {waiting ? null : (
           <div ref={switchBox} className={styles.seg}>
             <Segmented
@@ -382,16 +369,18 @@ export default function FreeWidget() {
       <p className={styles.meta} data-testid="free-line">
         {sentence(line.text, line.amounts, hide)}
       </p>
-      <p className={styles.howRow}>
-        <button
-          type="button"
-          className={styles.linkButton}
-          onClick={() => setSheet(true)}
-          data-testid="free-how"
-        >
-          {t.finance.card.howLink}
-        </button>
-      </p>
+      {onHow ? (
+        <p className={styles.howRow}>
+          <button
+            type="button"
+            className={styles.linkButton}
+            onClick={onHow}
+            data-testid="free-how"
+          >
+            {t.finance.card.howLink}
+          </button>
+        </p>
+      ) : null}
       <hr className={styles.hair} />
       <CaptureRow
         data={data}
@@ -407,20 +396,83 @@ export default function FreeWidget() {
           ) : undefined
         }
       />
-      {(rows?.notices ?? []).map((n) => (
-        <NoticeLine key={n.id} notice={n} hide={hide} announce={setMessage} />
-      ))}
-      {shown.length > 0 ? (
-        <ul
-          className={`${styles.rows} ${size === 'l' ? styles.rowsWide : ''}`}
-          data-testid="free-rows"
-        >
-          {shown.map((r) => (
-            <MoneyRowItem key={r.key} row={r} hide={hide} money={formatMoney} />
-          ))}
-        </ul>
-      ) : null}
-      {region}
+      {typeof children === 'function' ? children(setMessage) : children}
+      {/* One live region per surface, in the DOM before its first message (A11Y "Applies everywhere"). */}
+      <p className="sr-only" aria-live="polite" data-testid="free-region">
+        {message}
+      </p>
+      <CheckSheet open={check} onClose={() => setCheck(false)} />
+      <TransactionEditor
+        target={editingId ? (data.txs.find((x) => x.id === editingId) ?? null) : null}
+        data={data}
+        onClose={() => setEditingId(null)}
+      />
+    </>
+  );
+}
+
+/** The figure of a view: "Noch da" while waiting, else today, the week or up to the horizon. */
+export function freeFigure(free: FreeResult, view: View): number {
+  if (free.state === 'waiting') return free.stillThereMinor ?? 0;
+  return view === 'today' ? free.todayMinor : view === 'week' ? free.weekMinor : free.freeMinor;
+}
+
+export default function FreeWidget() {
+  const res = useFree();
+  const data = useFinanceData();
+  const rows = useMoneyRows();
+  const hide = useHideValues();
+  const size = useWidgetSize();
+  const day = today();
+  const [sheet, setSheet] = useState(false);
+
+  if (!res || !data) return <Skeleton width="60%" height="2rem" />;
+  const { free, input } = res;
+  const currency = input.currency;
+
+  if (free.state === 'noAccount')
+    return (
+      // The shared empty state: one sentence and one action, a link to the accounts tab.
+      <WidgetBody
+        loading={false}
+        isEmpty
+        empty={t.finance.card.empty}
+        emptyAction={{ label: t.finance.card.emptyAction, to: '/finance?tab=accounts' }}
+      >
+        {null}
+      </WidgetBody>
+    );
+
+  const income = incomeName(incomeCategoryName(free.mainIncome?.categoryId, data.categories), true);
+  const allRows = (rows?.rows ?? []).filter((r) => r.currency === currency);
+  const nBudgets = size === 's' ? 0 : size === 'l' ? 4 : 2;
+  const nGoals = size === 's' ? 0 : size === 'l' ? 2 : 1;
+  const shown = [
+    ...allRows.filter((r) => r.kind === 'budget').slice(0, nBudgets),
+    ...allRows.filter((r) => r.kind === 'goal').slice(0, nGoals),
+  ];
+
+  return (
+    <div className={styles.card} data-testid="free-card" data-state={free.state}>
+      <FreeCore res={res} data={data} hide={hide} onHow={() => setSheet(true)}>
+        {(announce) => (
+          <>
+            {(rows?.notices ?? []).map((n) => (
+              <NoticeLine key={n.id} notice={n} hide={hide} announce={announce} />
+            ))}
+            {shown.length > 0 ? (
+              <ul
+                className={`${styles.rows} ${size === 'l' ? styles.rowsWide : ''}`}
+                data-testid="free-rows"
+              >
+                {shown.map((r) => (
+                  <MoneyRowItem key={r.key} row={r} hide={hide} money={formatMoney} />
+                ))}
+              </ul>
+            ) : null}
+          </>
+        )}
+      </FreeCore>
       {sheet ? (
         <FormulaSheet
           open
@@ -434,12 +486,6 @@ export default function FreeWidget() {
           today={day}
         />
       ) : null}
-      <CheckSheet open={check} onClose={() => setCheck(false)} />
-      <TransactionEditor
-        target={editingId ? (data.txs.find((x) => x.id === editingId) ?? null) : null}
-        data={data}
-        onClose={() => setEditingId(null)}
-      />
     </div>
   );
 }

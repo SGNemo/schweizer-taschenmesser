@@ -88,12 +88,9 @@ export const finance: Strings['finance'] = {
     forecast: {
       title: 'Outlook',
       horizon: 'Outlook period',
-      showDetails: 'Details',
-      hideDetails: 'Less',
       month: 'Until month end',
       d30: '30 days',
       d90: '90 days',
-      lowest: (amount: string, date: string) => `Lowest point: ${amount} on ${date}`,
       nothing: 'Nothing planned in this period.',
       note: 'Only what is entered: repeating transactions, subscriptions and open invoices.',
       chartLabel: 'Balance until the end of the period',
@@ -425,6 +422,14 @@ export const finance: Strings['finance'] = {
   page: {
     counts: 'Counts as spending money',
     countsHint: 'This account\'s balance goes into "Left to spend". Savings accounts start off.',
+    freeBlock: 'Left to spend',
+    howBlock: 'How this is worked out',
+    comingRow: (date: string, name: string, amount: string) => `${date} · ${name} · ${amount}`,
+    comingOverdue: (name: string, date: string) => `${name} · deadline was ${date}`,
+    comingEmpty: (date: string) => `Nothing planned until ${date}.`,
+    comingSum: (amount: string) => `Total ${amount}`,
+    comingAll: (n: number) => `Show all ${n}`,
+    notCounted: 'not counted',
   },
   settings: {
     check: '"Can I afford it?" on the card',

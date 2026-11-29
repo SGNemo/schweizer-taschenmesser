@@ -492,3 +492,31 @@
   background: var(--surface-raised);
   font-weight: var(--weight-medium);
 }
+
+/* Folded blocks of the tab "Monat" (finance & saving package 6): the heading is the disclosure button. */
+.foldTitle {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+.foldButton {
+  min-height: var(--touch);
+  padding-inline: 0;
+  font: inherit;
+  gap: var(--space-2);
+}
+.foldBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+/* The shared SplitView gives its panel a scroll box as tall as the main column; on "Monat" the bookings flow with the
+   page instead (the box cut the list at its bottom). Element selectors: the view's own classes are hashed. */
+.splitFlow > div > aside {
+  min-height: 0;
+}
+.splitFlow > div > aside > div {
+  position: static;
+  overflow: visible;
+}

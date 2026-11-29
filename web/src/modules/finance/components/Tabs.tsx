@@ -1,3 +1,4 @@
+import { accountCounts } from '../free';
 import { PickBankFile } from '../intake/ImportLine';
 import { compareText } from '@/core/i18n/format';
 import { useEffect, useMemo, useState } from 'react';
@@ -355,6 +356,14 @@ export function kindMeta(a: Pick<Account, 'name' | 'kind'>): string | undefined 
     : label;
 }
 
+/** The row's quiet meta: its kind and, for an account that does not count towards "Noch frei", the text mark. */
+export function accountMeta(a: Pick<Account, 'name' | 'kind' | 'counts'>): string | undefined {
+  const parts = [kindMeta(a), accountCounts(a) ? undefined : t.finance.page.notCounted].filter(
+    Boolean,
+  );
+  return parts.length > 0 ? parts.join(' · ') : undefined;
+}
+
 export function AccountsTab({ data }: { data: FinanceData }) {
   const [target, setTarget] = useState<AccountTarget>(null);
   const [transfer, setTransfer] = useState<TransferTarget>(null);
@@ -399,7 +408,7 @@ export function AccountsTab({ data }: { data: FinanceData }) {
           <ItemRow
             key={a.id}
             title={a.name}
-            meta={kindMeta(a)}
+            meta={accountMeta(a)}
             onOpen={() => setTarget(a)}
             below={
               (shapes.get(a.id)?.length ?? 0) > 1 ? (

@@ -1,3 +1,6 @@
+import { useHideValues } from '@/core/focus/hideValues';
+import { useFree } from '../summary';
+import { FreeBlock } from './FreeBlock';
 import { formatMoney } from '@/core/money';
 import { formatDay, monthOf } from '@/core/time/dates';
 import { today } from '@/core/time/now';
@@ -21,8 +24,14 @@ export function YearView({ data, year }: { data: FinanceData; year: number }) {
   const name = (id: string | undefined) =>
     (id && data.categories.find((c) => c.id === id)?.name) || t.finance.noCategory;
   const e = t.finance.ext.year;
+  // Package 6: "Noch frei" stays on top, unchanged by the year (it is about now); main currency only.
+  const free = useFree();
+  const hide = useHideValues();
   return (
     <>
+      {free && free.input.currency === currency ? (
+        <FreeBlock res={free} data={data} hide={hide} />
+      ) : null}
       <div className={styles.kpis}>
         <Card className={styles.kpi}>
           <span className={styles.kpiLabel}>{t.finance.income}</span>

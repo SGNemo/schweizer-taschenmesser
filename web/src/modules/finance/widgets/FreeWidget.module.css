@@ -283,3 +283,8 @@
   font-weight: var(--weight-semibold);
   font-size: var(--text-md);
 }
+/* The page's block names itself with an h2 (A11Y §9) in the look of the card's quiet label. */
+.blockTitle {
+  margin: 0;
+  font-weight: inherit;
+}

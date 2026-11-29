@@ -1,4 +1,8 @@
 import { NowStrip } from '@/core/modules/NowStrip';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { getMeta } from '@/core/db/metaKv';
+import { FREE_VIEW_KEY, freeFigure } from '../widgets/FreeWidget';
+import { shortDate } from '../components/Amounts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useAdvanced } from '@/core/settings/comfort';
@@ -154,10 +158,14 @@ export default function FinancePage() {
   const rawMonth = params.get('month');
   const month = rawMonth && MONTH_RE.test(rawMonth) ? rawMonth : monthOf(today());
 
-  // The head's one figure: "Noch frei" today (free.ts, main currency; the switch comes with package 6). Another
+  // The head's one figure: "Noch frei" in the chosen view (free.ts, main currency). Another
   // currency shows its balance: free money exists in the main currency only.
   const balance = totalBalance(view);
   const freeData = useFree();
+  // The view Heute · Woche · bis … is the card's (`_meta`, one key): its one switch stands in the block "Noch frei"
+  // of the tab "Monat" (A11Y §9: one switch per page), the head figure follows it.
+  const freeView =
+    useLiveQuery(() => getMeta<'today' | 'week' | 'until'>(FREE_VIEW_KEY), []) ?? 'today';
   const free = freeData && freeData.input.currency === currency ? freeData.free : undefined;
   const accountCount = view?.accounts.length ?? 0;
 
@@ -336,14 +344,17 @@ export default function FinancePage() {
         <HeroSlot area="figure">
           {/* Never red: a minus is not a judgement (CONCEPT §1.3); Heute is never below 0,00 €. */}
           <HeroFigure
-            value={formatMoney(
-              free.state === 'waiting' ? (free.stillThereMinor ?? 0) : free.todayMinor,
-              currency,
-            )}
+            value={formatMoney(freeFigure(free, freeView), currency)}
             detail={
               free.state === 'waiting'
                 ? t.finance.free.waitingLabel
-                : `${t.finance.free.label} · ${t.finance.free.today}`
+                : `${t.finance.free.label} · ${
+                    freeView === 'today'
+                      ? t.finance.free.today
+                      : freeView === 'week'
+                        ? t.finance.free.week
+                        : t.finance.free.until(shortDate(free.horizon))
+                  }`
             }
             sensitive
             testId="hero"
@@ -431,67 +442,78 @@ export default function FinancePage() {
         <CurrencyContext.Provider value={currency}>
           {/* Wide pages. Overview: the month's bookings sit next to it instead of a tab away. Buchungen: the list at
               the page width, the picked booking in the panel (master–detail). */}
-          <SplitView
-            enabled={
-              wideScreen &&
-              ((tab === 'overview' && period === 'month' && !firstUse) ||
-                (tab === 'transactions' && detail !== undefined))
-            }
-            asideLabel={
-              tab === 'transactions' ? t.finance.ext.detail.label : t.finance.tabs.transactions
-            }
-            aside={
-              tab === 'transactions' && detail ? (
-                <TransactionDetail
-                  tx={detail}
+          {/* Tab "Monat" on a wide page: the bookings beside it scroll with the page, not in a box of their own that
+              ended at the height of the main column (ANALYSIS §3, package 6). */}
+          <div className={tab === 'overview' ? styles.splitFlow : undefined}>
+            <SplitView
+              enabled={
+                wideScreen &&
+                ((tab === 'overview' && period === 'month' && !firstUse) ||
+                  (tab === 'transactions' && detail !== undefined))
+              }
+              asideLabel={
+                tab === 'transactions' ? t.finance.ext.detail.label : t.finance.tabs.transactions
+              }
+              aside={
+                tab === 'transactions' && detail ? (
+                  <TransactionDetail
+                    tx={detail}
+                    data={view}
+                    onEdit={() => setTarget(detail)}
+                    onClose={() => setPicked(null)}
+                  />
+                ) : (
+                  <section aria-label={t.finance.tabs.transactions}>
+                    <h2 className={styles.asideTitle}>{t.finance.tabs.transactions}</h2>
+                    <TransactionsTab data={view} month={month} onOpen={setTarget} />
+                  </section>
+                )
+              }
+            >
+              {tab === 'overview' && period === 'month' ? (
+                firstUse ? (
+                  // B6: nothing booked yet: no row of zeros and no flat curve, one sentence and one verb.
+                  <TransactionsTab
+                    data={view}
+                    month={month}
+                    onOpen={setTarget}
+                    onAdd={addBooking}
+                  />
+                ) : (
+                  <OverviewTab data={view} month={month} narrow={wideScreen} />
+                )
+              ) : null}
+              {tab === 'overview' && period === 'year' ? (
+                <YearView data={view} year={year} />
+              ) : null}
+              {/* Mounted once above the list: the list's empty and full states never remount the lines. */}
+              {tab === 'transactions' ? <ImportLines /> : null}
+              {tab === 'transactions' ? (
+                <TransactionsTab
                   data={view}
-                  onEdit={() => setTarget(detail)}
-                  onClose={() => setPicked(null)}
+                  month={month}
+                  onOpen={openBooking}
+                  onEdit={wideScreen ? setTarget : undefined}
+                  onAdd={canAdd ? addBooking : undefined}
+                  selectedId={wideScreen ? detail?.id : undefined}
+                  onExport={takeExport}
+                  intake
                 />
-              ) : (
-                <section aria-label={t.finance.tabs.transactions}>
-                  <h2 className={styles.asideTitle}>{t.finance.tabs.transactions}</h2>
-                  <TransactionsTab data={view} month={month} onOpen={setTarget} />
-                </section>
-              )
-            }
-          >
-            {tab === 'overview' && period === 'month' ? (
-              firstUse ? (
-                // B6: nothing booked yet: no row of zeros and no flat curve, one sentence and one verb.
-                <TransactionsTab data={view} month={month} onOpen={setTarget} onAdd={addBooking} />
-              ) : (
-                <OverviewTab data={view} month={month} narrow={wideScreen} />
-              )
-            ) : null}
-            {tab === 'overview' && period === 'year' ? <YearView data={view} year={year} /> : null}
-            {/* Mounted once above the list: the list's empty and full states never remount the lines. */}
-            {tab === 'transactions' ? <ImportLines /> : null}
-            {tab === 'transactions' ? (
-              <TransactionsTab
-                data={view}
-                month={month}
-                onOpen={openBooking}
-                onEdit={wideScreen ? setTarget : undefined}
-                onAdd={canAdd ? addBooking : undefined}
-                selectedId={wideScreen ? detail?.id : undefined}
-                onExport={takeExport}
-                intake
-              />
-            ) : null}
-            {/* Tabs with an amount column keep a reading measure: the amount stays near its name (G-b). */}
-            {tab === 'trend' ? (
-              <div className={styles.measure}>
-                <NetWorthTab data={view} all={data} points={trendPoints} />
-              </div>
-            ) : null}
-            {tab === 'accounts' ? (
-              <div className={styles.measure}>
-                <AccountsTab data={data} />
-              </div>
-            ) : null}
-            {tab === 'categories' ? <CategoriesTab data={data} /> : null}
-          </SplitView>
+              ) : null}
+              {/* Tabs with an amount column keep a reading measure: the amount stays near its name (G-b). */}
+              {tab === 'trend' ? (
+                <div className={styles.measure}>
+                  <NetWorthTab data={view} all={data} points={trendPoints} />
+                </div>
+              ) : null}
+              {tab === 'accounts' ? (
+                <div className={styles.measure}>
+                  <AccountsTab data={data} />
+                </div>
+              ) : null}
+              {tab === 'categories' ? <CategoriesTab data={data} /> : null}
+            </SplitView>
+          </div>
           <TransactionEditor
             target={openTarget}
             data={data}

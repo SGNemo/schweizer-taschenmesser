@@ -1,0 +1,72 @@
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+.empty {
+  margin: 0;
+  color: var(--text-muted);
+}
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list li + li {
+  border-top: 1px solid var(--border);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch);
+  padding: var(--space-2) 0;
+  color: inherit;
+  text-decoration: none;
+}
+.row:hover .name {
+  text-decoration: underline;
+}
+.row:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.name {
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+.meta {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+/* The page's only red: a deadline that has passed, always said in words. */
+.overdue {
+  font-size: var(--text-sm);
+  color: var(--danger);
+  font-weight: var(--weight-semibold);
+}
+.amount {
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.sum {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+  padding-top: var(--space-2);
+  border-top: 2px solid var(--text);
+  font-weight: var(--weight-semibold);
+}

@@ -6,6 +6,10 @@ import { Card } from '@/ui';
 import { monthSummary, monthlyTrend } from '../logic';
 import { compareMonths, topCategoryTotals, type Delta } from '../analysis';
 import { ForecastCard } from './ForecastCard';
+import { ComingList } from './ComingList';
+import { FormulaBlock, FreeBlock, MoneyRowsBlock } from './FreeBlock';
+import { useFree } from '../summary';
+import { useHideValues } from '@/core/focus/hideValues';
 import type { FinanceData } from '../types';
 import { monthBalanceSeries } from '../balanceSeries';
 // The shared chart blocks (`@/ui/charts`): loaded with the overview, so the cards never wait on a chunk.
@@ -48,6 +52,34 @@ function DeltaLine({ d, money }: { d: Delta; money: (m: number) => string }) {
   );
 }
 
+/**
+ * Blocks 1–4 of the tab "Monat" (and the top of the year view): "Noch frei", "So entsteht die Zahl" (folded), "Was
+ * noch kommt" with the folded "Ausblick" under it, then the budget rows and one goal.
+ */
+export function NowBlocks({
+  res,
+  data,
+  hide,
+}: {
+  res: NonNullable<ReturnType<typeof useFree>>;
+  data: FinanceData;
+  hide: boolean;
+}) {
+  return (
+    <>
+      <FreeBlock res={res} data={data} hide={hide} />
+      {res.free.state === 'noAccount' ? null : (
+        <>
+          <FormulaBlock res={res} data={data} hide={hide} />
+          <ComingList free={res.free} data={data} currency={res.input.currency} hide={hide} />
+          <ForecastCard data={data} />
+          <MoneyRowsBlock currency={res.input.currency} hide={hide} />
+        </>
+      )}
+    </>
+  );
+}
+
 /** `narrow`: the overview shares the row with a side panel, so the charts stay in one column. */
 export function OverviewTab({
   data,
@@ -74,8 +106,13 @@ export function OverviewTab({
     }),
     [data, month, day],
   );
+  // Blocks 1–4 (package 6) are about now, in the main currency only: free money exists there alone.
+  const free = useFree();
+  const hide = useHideValues();
+  const now = free && free.input.currency === currency ? free : undefined;
   return (
     <>
+      {now ? <NowBlocks res={now} data={data} hide={hide} /> : null}
       <div className={styles.kpis}>
         {/* The label says which figure it is; green stays with the "+" amounts in the list (one colour, one job). */}
         <Card className={styles.kpi}>
@@ -127,8 +164,6 @@ export function OverviewTab({
           <CategoryDonut rows={byCategory} title={t.finance.ringTitle} />
         </Card>
       </div>
-
-      <ForecastCard data={data} />
 
       <ChartCard
         title={t.finance.trend}
