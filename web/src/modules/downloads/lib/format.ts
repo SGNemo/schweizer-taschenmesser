@@ -76,3 +76,17 @@ export function bandSummary(
     speedBps: active.reduce((sum, j) => sum + (j.state === 'running' ? j.speedBps : 0), 0),
   };
 }
+
+/**
+ * The sign "Laufende Downloads" (living scenes, package 8): the share done 0…1 of the active jobs that have a total
+ * (sum of `done` / sum of `total`, as `bandSummary`), or `null` when none runs with a known size (the band's outline).
+ */
+export function signShare(
+  jobs: readonly { state: string; done: number; total: number | null }[],
+): number | null {
+  const sized = jobs.filter((j) => isActive(j.state) && j.total && j.total > 0);
+  const total = sized.reduce((sum, j) => sum + (j.total ?? 0), 0);
+  if (total <= 0) return null;
+  const done = sized.reduce((sum, j) => sum + Math.max(0, Math.min(j.done, j.total ?? 0)), 0);
+  return Math.min(1, done / total);
+}

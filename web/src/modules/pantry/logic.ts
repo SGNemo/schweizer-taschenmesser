@@ -107,3 +107,30 @@ export const findByEan = <T extends Pick<PantryItem, 'ean'>>(
   items: readonly T[],
   code: string,
 ): T | undefined => items.find((i) => i.ean === code);
+
+/** Stocked for the sign: at least the minimum when one is set, else at least one piece. */
+const stocked = (item: Pick<PantryItem, 'count' | 'minCount'>): boolean =>
+  item.minCount !== undefined ? item.count >= item.minCount : item.count > 0;
+
+/**
+ * The sign "Vorräte" (living scenes, package 8): the three storage places with the most items (ties: by `names`), top
+ * board first, each as 0–3 jars = its share of stocked items in thirds (rounded). Fewer than three places with items:
+ * the rest are empty boards (0). Only numbers – never a place's name.
+ */
+export function shelfJars(
+  items: readonly Pick<PantryItem, 'place' | 'count' | 'minCount'>[],
+  names: Readonly<Record<string, string>>,
+): [number, number, number] {
+  const by = new Map<string, { n: number; ok: number }>();
+  for (const i of items) {
+    const p = by.get(i.place) ?? { n: 0, ok: 0 };
+    p.n++;
+    if (stocked(i)) p.ok++;
+    by.set(i.place, p);
+  }
+  const top = [...by.entries()]
+    .sort(([a, x], [b, y]) => y.n - x.n || compareText(names[a] ?? a, names[b] ?? b))
+    .slice(0, 3)
+    .map(([, p]) => Math.round((p.ok / p.n) * 3));
+  return [top[0] ?? 0, top[1] ?? 0, top[2] ?? 0];
+}

@@ -6,6 +6,9 @@ import { itemSchema } from './schema';
 import { settings } from './settings';
 import { t } from '@/strings';
 
+/** The vars of the card's sign (living scenes, package 8), loaded only while the sign shows. */
+const signVars = () => import('./picture');
+
 const manifest: ModuleManifest = {
   id: 'pantry',
   get name() {
@@ -53,6 +56,8 @@ const manifest: ModuleManifest = {
       defaultSize: 's',
       sizes: ALL_WIDGET_SIZES,
       component: () => import('./widgets/ExpiringWidget'),
+      // The sign at the end of the card head (living scenes, package 8); the kit draws it.
+      picture: { step: 1, sign: 'shelf', vars: signVars },
     },
   ],
   aiSchema,
