@@ -683,11 +683,52 @@ export interface SharedContent {
   open?: ShortcutTarget;
 }
 
+/**
+ * A bank file another Android app shared or opened with Nemo (finance, package 4b). `path` is the
+ * app's private copy; missing when the file was refused before anything of it was read (its name's
+ * extension, or more than 5 MB by the provider's size).
+ */
+export interface SharedFile {
+  name: string;
+  size: number;
+  path?: string;
+}
+
 /** Android "Share" target. `supported` is false everywhere except the Android app. */
 export interface ShareService {
   supported: boolean;
   /** The latest share since the last call (each share is returned once), or `undefined`. */
   takePending(): Promise<SharedContent | undefined>;
+  /** The oldest bank file waiting (each returned once); `'waiting'` while its copy still runs. */
+  takePendingFile?(): Promise<SharedFile | 'waiting' | undefined>;
+  /** The bytes of a held copy (only the app's own intake folder). */
+  readFile?(path: string): Promise<Uint8Array>;
+  /** Deletes the held copy once its line is answered (only the app's own intake folder). */
+  releaseFile?(path: string): Promise<void>;
+}
+
+/** A bank file in the watched folder, keyed for "seen" by all three (finance, package 4b). */
+export interface BankFolderFile {
+  name: string;
+  size: number;
+  /** Milliseconds since 1970. */
+  modified: number;
+}
+
+/**
+ * The one watched folder for bank exports (desktop only, off by default). Rust opens the folder
+ * dialog and keeps the folder; nothing here takes a path. Read-only.
+ */
+export interface BankFolderService {
+  supported: boolean;
+  /** Opens the system folder dialog. `refused`: a personal, the app's own or a crowded folder; nothing stored. */
+  choose(): Promise<'set' | 'refused' | 'cancelled'>;
+  /** Stops watching (the folder itself is untouched). */
+  forget(): Promise<void>;
+  /** The chosen folder and every bank file in it; `null` when none is chosen. */
+  list(): Promise<{ folder: string; gone: boolean; files: BankFolderFile[] } | null>;
+  /** One file directly in the folder; rejects with `tooLarge`, `notAllowed`, `gone` or `io`. */
+  read(name: string): Promise<Uint8Array>;
 }
 
 /** Why a global hotkey could not be set: unparsable, owned by another program, or refused by the OS. */
@@ -824,6 +865,8 @@ export interface PlatformService {
   localModel: LocalModelService;
   desktop: DesktopService;
   share: ShareService;
+  /** The watched folder for bank exports (desktop only; optional so existing fakes keep compiling). */
+  bankFolder?: BankFolderService;
   /** Offers a file to the user: browser download, or a "save as" dialog in the native shell. */
   saveFile(req: SaveFileRequest): Promise<'saved' | 'cancelled'>;
   clipboard: {

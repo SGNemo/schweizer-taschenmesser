@@ -2,9 +2,11 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
 import { setNow } from '@/core/time/now';
+import { useUiStore } from '@/stores/ui';
+import { actedRecently, resetActs } from '@/ui/scene/act';
 import { entryId, entryRepo, goalRepo, setEntry } from '../repo';
 import HabitsPage from '../routes/HabitsPage';
 
@@ -100,9 +102,15 @@ describe('Habits page', () => {
       order: 0,
     });
     draw();
+    resetActs();
     await userEvent.click(await screen.findByRole('button', { name: 'Dehnen: Erledigt' }));
+    // the tick is the user's own act: the garden may open the bloom (living scenes, package 4)
+    expect(actedRecently(['habits'])).toBe(true);
     await waitFor(async () => expect((await entryRepo.get(entryId(g.id, DAY)))?.count).toBe(1));
+    resetActs();
     await userEvent.click(await screen.findByRole('button', { name: 'Dehnen: Zurücknehmen' }));
+    // taking it back celebrates nothing
+    expect(actedRecently(['habits'])).toBe(false);
     await waitFor(async () => expect((await entryRepo.get(entryId(g.id, DAY)))?.count).toBe(0));
   });
 
@@ -184,5 +192,72 @@ describe('Habits page', () => {
     await waitFor(async () =>
       expect((await goalRepo.active().toArray())[0]?.archived).toBeUndefined(),
     );
+  });
+});
+
+/** Living scenes, package 4: the garden on the tab "Heute" (a strip above the list on a narrow page). */
+describe('Habits page: the garden', () => {
+  class RO {
+    constructor(private cb: () => void) {}
+    observe() {
+      this.cb();
+    }
+    disconnect() {}
+  }
+  beforeEach(() => {
+    vi.stubGlobal('ResizeObserver', RO);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      width: 380,
+      height: 120,
+      top: 0,
+      left: 0,
+      right: 380,
+      bottom: 120,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    useUiStore.getState().setPictures('playful');
+    useUiStore.getState().setPictureShown('habits', true);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('shows on "Heute" before the list, not on "Verlauf", and not under "Aufgeräumt"', async () => {
+    await water();
+    const page = draw();
+    const pic = await screen.findByTestId('card-picture');
+    await waitFor(() => expect(pic.querySelectorAll('[data-part="stem"]')).toHaveLength(1));
+    expect(
+      pic.compareDocumentPosition(screen.getByTestId('habit-card')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    page.unmount();
+    draw('/habits?view=history');
+    expect(await screen.findByText('Wasser trinken')).toBeInTheDocument();
+    expect(screen.queryByTestId('card-picture')).toBeNull();
+    cleanup();
+    useUiStore.getState().setPictures('tidy');
+    draw();
+    expect(await screen.findByTestId('habit-card')).toBeVisible();
+    expect(screen.queryByTestId('card-picture')).toBeNull();
+  });
+
+  it('a free day shows the quiet garden (a new goal is a sprout)', async () => {
+    await goalRepo.create({
+      name: 'Dehnen',
+      kind: 'yesno',
+      target: 1,
+      period: 'day',
+      weeklyTimes: 3,
+      weekdays: [1],
+      order: 0,
+    });
+    draw();
+    expect(await screen.findByText('Heute ist nichts geplant.')).toBeVisible();
+    const pic = await screen.findByTestId('card-picture');
+    await waitFor(() => expect(pic.querySelector('[data-part="stem"]')).not.toBeNull());
   });
 });

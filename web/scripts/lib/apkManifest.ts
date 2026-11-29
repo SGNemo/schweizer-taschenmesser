@@ -20,12 +20,31 @@ export interface MergedManifest {
    * `readPermission`/`writePermission` is not read: such a provider is listed unguarded (fails closed).
    */
   exported: string[];
+  /**
+   * The typed intent filters of the exported components (those with a `mimeType`), one entry per
+   * action × scheme × type: `MainActivity SEND * text/csv`, `MainActivity VIEW content text/csv`
+   * (the component's simple name, the action's last word, `*` for no scheme). Filters without a
+   * type (launcher, `nemo://` links) are not listed.
+   */
+  filters: string[];
 }
 
 export interface ManifestAllowList {
   permissions: readonly string[];
   exported: readonly string[];
+  /** Every typed filter an exported component may have (see `MergedManifest.filters`). */
+  filters?: readonly string[];
 }
+
+/** The file types a bank export can come as (finance package 4b, CONCEPT-INTAKE §3). */
+const BANK_TYPES = [
+  'text/csv',
+  'text/comma-separated-values',
+  'application/xml',
+  'text/xml',
+  'application/x-ofx',
+  'application/octet-stream',
+] as const;
 
 /**
  * Taken from the merged manifest of the release APK (dry run of `release.yml` on 2026-11-22, printed
@@ -48,11 +67,17 @@ export const APK_ALLOW_LIST: ManifestAllowList = {
     'io.github.sgnemo.taschenmesser.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION',
   ],
   exported: [
-    'io.github.sgnemo.taschenmesser.MainActivity', // launcher, share target, nemo:// links
+    'io.github.sgnemo.taschenmesser.MainActivity', // launcher, share target, nemo:// links, + bank files
     // Quick Settings tile "Erfassen"; only the system can bind it
     'io.github.sgnemo.taschenmesser.shareintent.CaptureTileService (android.permission.BIND_QUICK_SETTINGS_TILE)',
     // androidx.profileinstaller; only shell/adb (DUMP) can send to it
     'androidx.profileinstaller.ProfileInstallReceiver (android.permission.DUMP)',
+  ],
+  filters: [
+    'MainActivity SEND * text/plain', // shared text and links (quick capture)
+    // + bank files (finance package 4b): "Teilen" and "Öffnen mit", only content:// for VIEW
+    ...BANK_TYPES.map((type) => `MainActivity SEND * ${type}`),
+    ...BANK_TYPES.map((type) => `MainActivity VIEW content ${type}`),
   ],
 };
 
@@ -74,17 +99,54 @@ function attributes(raw: string): Record<string, string> {
 
 /** A small reader for the machine-written XML `apkanalyzer` prints; throws when it is not a manifest. */
 export function parseManifest(xml: string): MergedManifest {
-  const result: MergedManifest = { permissions: [], declared: [], application: {}, exported: [] };
-  const stack: { tag: string; attrs: Record<string, string>; filter: boolean }[] = [];
+  const result: MergedManifest = {
+    permissions: [],
+    declared: [],
+    application: {},
+    exported: [],
+    filters: [],
+  };
+  interface El {
+    tag: string;
+    attrs: Record<string, string>;
+    filter: boolean;
+    /** intent-filter: its actions, schemes and types; component: its typed filters. */
+    actions: string[];
+    schemes: string[];
+    types: string[];
+    typed: string[];
+  }
+  const stack: El[] = [];
   let sawManifest = false;
   let sawApplication = false;
-  const close = (el: { tag: string; attrs: Record<string, string>; filter: boolean }) => {
+  const close = (el: El) => {
+    if (el.tag === 'intent-filter') {
+      const owner = stack.at(-1);
+      if (!owner) return;
+      for (const action of el.actions)
+        for (const scheme of el.schemes.length ? el.schemes : ['*'])
+          for (const type of el.types)
+            owner.typed.push(`${action.split('.').at(-1)} ${scheme} ${type}`);
+      return;
+    }
+    if (el.tag === 'action' || el.tag === 'data') {
+      const f = stack.at(-1);
+      if (f?.tag !== 'intent-filter') return;
+      if (el.tag === 'action' && el.attrs['android:name']) f.actions.push(el.attrs['android:name']);
+      if (el.tag === 'data' && el.attrs['android:scheme'])
+        f.schemes.push(el.attrs['android:scheme']);
+      if (el.tag === 'data' && el.attrs['android:mimeType'])
+        f.types.push(el.attrs['android:mimeType']);
+      return;
+    }
     if (!COMPONENTS.has(el.tag) || stack.at(-1)?.tag !== 'application') return;
     const exported = el.attrs['android:exported'];
     if (exported === 'true' || (exported === undefined && el.filter)) {
       const name = el.attrs['android:name'] ?? '(unnamed)';
       const guard = el.attrs['android:permission'];
       result.exported.push(guard ? `${name} (${guard})` : name);
+      const simple = name.split('.').at(-1) ?? name;
+      for (const f of el.typed) result.filters.push(`${simple} ${f}`);
     }
   };
   for (const m of xml.matchAll(/<(\/?)([A-Za-z][\w.-]*)((?:[^>"]|"[^"]*")*?)(\/?)>/g)) {
@@ -124,7 +186,7 @@ export function parseManifest(xml: string): MergedManifest {
       const owner = stack.at(-1);
       if (owner) owner.filter = true;
     }
-    const el = { tag, attrs, filter: false };
+    const el: El = { tag, attrs, filter: false, actions: [], schemes: [], types: [], typed: [] };
     if (selfClosing) close(el);
     else stack.push(el);
   }
@@ -154,6 +216,12 @@ export function checkMergedManifest(
   for (const c of m.exported) {
     if (!allow.exported.includes(c))
       findings.push({ file: FILE, rule: 'exported-not-allowed', detail: c });
+  }
+  if (allow.filters) {
+    for (const f of new Set(m.filters)) {
+      if (!allow.filters.includes(f))
+        findings.push({ file: FILE, rule: 'filter-not-allowed', detail: f });
+    }
   }
   // Another app must not be able to hold a permission the app declares for itself.
   for (const p of m.declared) {

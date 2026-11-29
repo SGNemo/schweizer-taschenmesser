@@ -686,8 +686,13 @@ describe('days and hours to choose (round 2, package C)', () => {
       'Stundenwerte für diesen Tag kommen mit der nächsten Aktualisierung.',
     );
     expect(screen.queryByTestId('weather-chart-card')).toBeNull();
-    // The head comes through its slot (a portal) after the page: wait for it, do not read it at once.
-    expect(await screen.findByTestId('weather-now')).toHaveTextContent('Freitag, 23. Oktober');
-    expect(await screen.findByTestId('weather-step-label')).toHaveTextContent('Freitag, 23. Okt.');
+    // The head comes through its slot (a portal) after the page: wait for it, do not read it at once. A busy CI runner
+    // needs more than the default second for it (PR #1150, shard 2), as the late warning above.
+    expect(await screen.findByTestId('weather-now', {}, { timeout: 3000 })).toHaveTextContent(
+      'Freitag, 23. Oktober',
+    );
+    expect(
+      await screen.findByTestId('weather-step-label', {}, { timeout: 3000 }),
+    ).toHaveTextContent('Freitag, 23. Okt.');
   });
 });

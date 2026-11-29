@@ -33,6 +33,7 @@ import {
 } from '@/ui';
 // Sanctioned cross-module read access (see CLAUDE.md): finance/public only.
 import { listAccounts } from '@/modules/finance/public';
+import { loadModuleStates } from '@/core/modules/activation';
 import { depositWithToast, removeDeposit, transferFor } from '../saving';
 import { budgetRepo, deleteGoal, goalRepo } from '../repo';
 import {
@@ -318,7 +319,11 @@ function GoalFields({
         ? formatMoneyInput(prefill.targetMinor)
         : '',
   );
-  const accounts = useLiveQuery(() => listAccounts(), []);
+  // Only while Finanzen is on: without it there is no account to name.
+  const accounts = useLiveQuery(async () => {
+    const states = await loadModuleStates();
+    return states.finance ? listAccounts() : null;
+  }, []);
   const [accountId, setAccountId] = useState(existing?.accountId ?? '');
   const [deadline, setDeadline] = useState(existing?.deadline ?? '');
   const [rate, setRate] = useState(
@@ -380,19 +385,21 @@ function GoalFields({
         />
       </Split>
       {/* Where the money lies (hand-off 03): on a counting account the goal's money is set aside from "Noch frei". */}
-      <SelectField
-        label={t.budgets.saving.goal.whereField}
-        value={accountId}
-        onChange={(e) => setAccountId(e.target.value)}
-      >
-        <option value="">–</option>
-        {(accounts ?? []).map((a) => (
-          <option key={a.id} value={a.id}>
-            {a.name}
-          </option>
-        ))}
-        <option value={ELSEWHERE}>{t.budgets.saving.goal.whereElsewhere}</option>
-      </SelectField>
+      {accounts === null ? null : (
+        <SelectField
+          label={t.budgets.saving.goal.whereField}
+          value={accountId}
+          onChange={(e) => setAccountId(e.target.value)}
+        >
+          <option value="">–</option>
+          {(accounts ?? []).map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name}
+            </option>
+          ))}
+          <option value={ELSEWHERE}>{t.budgets.saving.goal.whereElsewhere}</option>
+        </SelectField>
+      )}
       <AdvancedFields
         moduleId="budgets"
         hasData={rate !== '' || startDate !== '' || currencyOf(existing) !== 'EUR'}
@@ -439,16 +446,22 @@ function GoalFields({
 /* ---------- Deposit ---------- */
 
 /** "Etwas dazulegen" (`in`) or "Etwas herausnehmen" (`out`) for a goal; `amount` prefills (the proposal's rate). */
-export type DepositTarget = { goal: Stored<Goal>; mode: 'in' | 'out'; amount?: number } | null;
+export type DepositTarget = {
+  goal: Stored<Goal>;
+  mode: 'in' | 'out';
+  amount?: number;
+  /** A link that named no goal (the Merkliste's "In ein Sparziel legen"): the open goals to choose from, `goal` first. */
+  choices?: Stored<Goal>[];
+} | null;
 
 export function DepositDialog({
   target,
-  savedMinor,
+  savedOf,
   onClose,
 }: {
   target: DepositTarget;
-  /** What the goal holds now (the line under the title). */
-  savedMinor: number;
+  /** What a goal holds now (the line under the title). */
+  savedOf: (goalId: string) => number;
   onClose: () => void;
 }) {
   const goal = target?.goal;
@@ -465,9 +478,10 @@ export function DepositDialog({
         <DepositFields
           key={`${goal.id}-${target.mode}`}
           goal={goal}
+          choices={target.choices}
           mode={target.mode}
           amount={target.amount}
-          savedMinor={savedMinor}
+          savedOf={savedOf}
           onClose={onClose}
         />
       ) : null}
@@ -476,18 +490,24 @@ export function DepositDialog({
 }
 
 function DepositFields({
-  goal,
+  goal: first,
+  choices,
   mode,
   amount: prefill,
-  savedMinor,
+  savedOf,
   onClose,
 }: {
   goal: Stored<Goal>;
+  choices?: Stored<Goal>[];
   mode: 'in' | 'out';
   amount?: number;
-  savedMinor: number;
+  savedOf: (goalId: string) => number;
   onClose: () => void;
 }) {
+  // Several open goals and none named: a choice, the one nearest to its target preselected (handoff 02).
+  const [goalId, setGoalId] = useState(first.id);
+  const goal = choices?.find((g) => g.id === goalId) ?? first;
+  const savedMinor = savedOf(goal.id);
   const [amount, setAmount] = useState(prefill ? formatMoneyInput(prefill) : '');
   const [date, setDate] = useState(today());
   const [error, setError] = useState('');
@@ -511,6 +531,20 @@ function DepositFields({
 
   return (
     <Form onSubmit={save}>
+      {choices && choices.length > 1 ? (
+        <SelectField
+          label={t.budgets.saving.deposit.goal}
+          value={goal.id}
+          onChange={(e) => setGoalId(e.target.value)}
+          data-testid="deposit-goal"
+        >
+          {choices.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.name}
+            </option>
+          ))}
+        </SelectField>
+      ) : null}
       <p className={patternStyles.muted}>
         {goal.name}
         <span aria-hidden="true"> · </span>

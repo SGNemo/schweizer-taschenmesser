@@ -45,6 +45,7 @@ import { freeFigure, setFreeView, useFreeView, type FreeView } from '../freeView
 import { FreeBlock, freeViewLabel } from '../components/FreeBlock';
 import { shortDate } from '../components/Amounts';
 import blocks from '../components/pageBlocks.module.css';
+import { showPwaRefusal, takePwaShare } from '../intake/shared';
 import { ImportLines } from '../intake/ImportLine';
 import { useImportLines } from '../intake/lineStore';
 import styles from './finance.module.css';
@@ -224,6 +225,25 @@ export default function FinancePage() {
       if (tab !== 'transactions') go({ tab: 'transactions' });
     };
   });
+
+  // Package 4b, the PWA's share target: `intake=<token>[,<token>]` – each file fetched once from the service worker –
+  // or `intakeRefused=<reason>` (only the sentence). The params go at once, so a reload asks nothing again.
+  const intakeTokens = params.get('intake');
+  const intakeRefused = params.get('intakeRefused');
+  useEffect(() => {
+    if (!intakeTokens && !intakeRefused) return;
+    const p = new URLSearchParams(params);
+    p.delete('intake');
+    p.delete('intakeRefused');
+    setParams(p, { replace: true });
+    void (async () => {
+      if (intakeRefused) showPwaRefusal(intakeRefused);
+      for (const token of (intakeTokens ?? '').split(',').slice(0, 5))
+        if (token) await takePwaShare(token).catch(() => undefined);
+    })();
+    // Only the values matter; `params` changes with every navigation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intakeTokens, intakeRefused]);
 
   // `?new=1` (Quick-Add) opens the booking dialog; derived from the URL.
   const openTarget =

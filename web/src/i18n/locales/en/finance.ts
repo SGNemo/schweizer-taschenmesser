@@ -309,6 +309,18 @@ export const finance: Strings['finance'] = {
     fieldDate: 'Date',
     fieldPayee: 'Payee',
     lineLabel: (file: string) => `Import: ${file}`,
+    shared: 'shared',
+    folder: 'Folder for bank exports',
+    folderHint:
+      'New files there show up as an import line. Nemo only reads them, and only while the app is running.',
+    folderChoose: 'Choose folder',
+    folderExisting: "Nemo won't import files already in the folder on its own.",
+    folderRefused: 'Please choose a folder just for bank exports.',
+    folderOff: 'Stop watching the folder',
+    folderNone: 'Off',
+    folderGone: 'The folder no longer exists.',
+    shareAndroid: 'From your banking app too: Share → Nemo.',
+    sharePwa: 'In the installed app: share the file → Nemo.',
   },
   free: {
     label: 'Left to spend',

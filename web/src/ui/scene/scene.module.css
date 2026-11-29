@@ -36,6 +36,20 @@
     transform: none;
   }
 }
+/* A thing that comes by moving (the lake's boat, package 6): it sails in from the left, 70 units, instead of growing */
+.celebrate :global([data-new='sail']) {
+  animation-name: sail;
+}
+@keyframes sail {
+  from {
+    opacity: 0.3;
+    transform: translate(-70px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .celebrate :global([data-new]) {
     animation: none;

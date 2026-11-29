@@ -1,4 +1,6 @@
 import {
+  Folder,
+  Info,
   Mail,
   Footprints,
   Bike,
@@ -140,6 +142,8 @@ const ICONS = {
   image: ImageIcon,
   text: Type,
   files: Files,
+  folder: Folder,
+  info: Info,
   cpu: Cpu,
   clock: Clock,
   package: Package,

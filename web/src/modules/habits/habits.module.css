@@ -225,3 +225,24 @@
     align-items: center;
   }
 }
+/* Tab "Heute" with the garden (living scenes, package 4; handoff 00-common "Scene on a module page"): a strip of
+   120 px, full width, above the list; at ≥ 1100 px content width a panel of 340 × 250 px beside it. */
+.today {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+.today .garden {
+  height: 120px;
+  border-radius: var(--radius-lg);
+}
+@container page (min-width: 1100px) {
+  .today:has(.garden:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+  .today .garden {
+    grid-column: 2;
+    grid-row: 1;
+    height: 250px;
+  }
+}

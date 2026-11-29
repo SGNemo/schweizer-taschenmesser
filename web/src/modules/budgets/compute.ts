@@ -1,3 +1,4 @@
+import { compareText } from '@/core/i18n/format';
 /**
  * The arithmetic of budgets (pure, integer cents): what a period spent (children of a category
  * included), the carry-over, the status against a warning threshold, the forecast to the end of the
@@ -166,4 +167,18 @@ export function paceReachedOn(
 ): string | undefined {
   if (pace < 1 || saved >= goal.targetMinor) return undefined;
   return addMonthsStr(today, Math.ceil((goal.targetMinor - saved) / pace));
+}
+
+/**
+ * Open goals, the one nearest to its target first – the order of the goal rows on the card "Geld" (`sortMoneyRows`):
+ * the highest share saved, then the name. Reached goals are left out.
+ */
+export function openGoalsByNearest<T extends Pick<Goal, 'name' | 'targetMinor'> & { id: string }>(
+  goals: readonly T[],
+  savedOf: (goalId: string) => number,
+): T[] {
+  const share = (g: T) => (savedOf(g.id) * 10000) / g.targetMinor;
+  return goals
+    .filter((g) => g.targetMinor > 0 && savedOf(g.id) < g.targetMinor)
+    .sort((a, b) => share(b) - share(a) || compareText(a.name, b.name));
 }

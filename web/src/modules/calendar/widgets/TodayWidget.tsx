@@ -4,6 +4,7 @@ import { now } from '@/core/time/now';
 import { t } from '@/strings';
 import { TimelineWidget, useWidgetSize, type TimelineItem } from '@/ui';
 import { CalendarLeaf } from '@/ui/identity';
+import { CardPicture } from '@/ui/scene';
 import { dateTimeFormat } from '@/core/i18n/format';
 import styles from './widgets.module.css';
 import { kindLabel } from '../components/ItemRow';
@@ -30,25 +31,29 @@ export default function TodayWidget() {
   const size = useWidgetSize();
   const date = new Date(`${day}T12:00:00`);
   return (
-    <div className={styles.todayRow}>
-      {/* The module's signature in small (identity v2); the small widget stays a plain timeline. */}
-      {size !== 's' ? (
-        <CalendarLeaf
-          size="sm"
-          month={dateTimeFormat({ month: 'short' }).format(date)}
-          day={String(date.getDate())}
-        />
-      ) : null}
-      <div className={styles.todayBody}>
-        <TimelineWidget
-          loading={!items}
-          empty={t.calendar.widgetEmpty}
-          emptyAction={{ label: t.homeEmpty.calendar, to: '/calendar?new=1' }}
-          today={open.filter((i) => i.date === day).map(toTimeline)}
-          tomorrow={open.filter((i) => i.date === next).map(toTimeline)}
-          now={hhmm}
-        />
+    <>
+      <div className={styles.todayRow}>
+        {/* The module's signature in small (identity v2); the small widget stays a plain timeline. */}
+        {size !== 's' ? (
+          <CalendarLeaf
+            size="sm"
+            month={dateTimeFormat({ month: 'short' }).format(date)}
+            day={String(date.getDate())}
+          />
+        ) : null}
+        <div className={styles.todayBody}>
+          <TimelineWidget
+            loading={!items}
+            empty={t.calendar.widgetEmpty}
+            emptyAction={{ label: t.homeEmpty.calendar, to: '/calendar?new=1' }}
+            today={open.filter((i) => i.date === day).map(toTimeline)}
+            tomorrow={open.filter((i) => i.date === next).map(toTimeline)}
+            now={hhmm}
+          />
+        </div>
       </div>
-    </div>
+      {/* birds on the wire (living scenes, package 7): shown only where the overview gives the card a scene */}
+      <CardPicture widgetKey="calendar:today" />
+    </>
   );
 }

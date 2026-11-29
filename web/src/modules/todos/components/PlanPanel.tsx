@@ -15,6 +15,7 @@ import type { PlanPanelProps } from '@/core/modules/types';
 import { undoableWithToast } from '@/core/undo/withToast';
 import { t } from '@/strings';
 import { Checkbox, PanelLine, PanelLines } from '@/ui';
+import { markAct } from '@/ui/scene';
 import { setChecklistLine, setDone, taskRepo } from '../repo';
 
 /**
@@ -52,6 +53,7 @@ export default function TodoPlanPanel({ id, compact }: PlanPanelProps) {
               onChange={(e) => {
                 const done = e.target.checked;
                 const word = done ? t.todos.markedDone : t.todos.markedOpen;
+                if (done) markAct('todos');
                 void undoableWithToast(word, word, () => setDone(task, done));
               }}
             />

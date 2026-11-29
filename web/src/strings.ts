@@ -105,6 +105,7 @@ export const de = {
         'Daten des eingebauten Browsers',
         'Fehlerprotokoll',
         'Anmeldung der Browser-Erweiterung',
+        'Welcher Ordner für Bank-Exporte beobachtet wird (der Ordner und seine Dateien bleiben)',
       ],
       pcCare:
         'Was „Dieser PC“ noch rückgängig machen kann, bleibt gespeichert. Willst du etwas zurücknehmen, tu es vorher unter Dieser PC → Verlauf.',
@@ -2956,6 +2957,8 @@ export const de = {
       (open === 1 ? '1 offen' : `${open} offen`) + (waiting > 0 ? ` · ${waiting} warten` : ''),
     todosSummary: (open: number, overdue: number) =>
       (open === 1 ? '1 offen' : `${open} offen`) + (overdue > 0 ? ` · ${overdue} überfällig` : ''),
+    /** The third part of the ToDos summary while its picture shows (living scenes, COPY §2); only for n ≥ 1. */
+    todosDoneToday: (n: number) => `${n} heute erledigt`,
     shoppingSummary: (open: number) => (open === 1 ? '1 Artikel offen' : `${open} Artikel offen`),
     budgetsSummary: (over: number) =>
       over === 0
@@ -3798,6 +3801,21 @@ export const de = {
       fieldPayee: 'Empfänger',
       /** Screen readers: the line's region names the file it stands for. */
       lineLabel: (file: string) => `Import: ${file}`,
+      /* Package 4b: the ways in (COPY §7). */
+      shared: 'geteilt',
+      folder: 'Ordner für Bank-Exporte',
+      folderHint:
+        'Neue Dateien darin erscheinen als Import-Zeile. Nemo liest nur und nur, solange die App läuft.',
+      folderChoose: 'Ordner wählen',
+      folderExisting: 'Dateien, die schon im Ordner liegen, liest Nemo nicht von selbst ein.',
+      folderRefused: 'Bitte einen eigenen Ordner nur für Bank-Exporte wählen.',
+      folderOff: 'Ordner nicht mehr beobachten',
+      /** (4b build) State beside "Ordner wählen" while no folder is chosen (mockup p3-import-states §9). */
+      folderNone: 'Aus',
+      /** (4b build) The chosen folder is gone (deleted, drive unplugged): the watch stopped. */
+      folderGone: 'Den Ordner gibt es nicht mehr.',
+      shareAndroid: 'Auch aus der Banking-App: Teilen → Nemo.',
+      sharePwa: 'In der installierten App: Datei teilen → Nemo.',
     },
     /* Finance & saving package 1 (docs/design/finance-saving/COPY.md §1–§3, §9, §10). `income` is the main income's
        name from `incomeName.ts` (only article-free sentences carry it). */
@@ -6100,6 +6118,7 @@ export const de = {
       },
       deposit: {
         open: 'Etwas dazulegen',
+        goal: 'Ziel',
         transfer: (from: string, to: string) => `Auch als Umbuchung buchen (${from} → ${to})`,
         /** The transfer line for screen readers: the arrow is hidden (A11Y open finding 10). */
         transferSr: (from: string, to: string) =>

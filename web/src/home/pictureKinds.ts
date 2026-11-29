@@ -46,7 +46,8 @@ export function pictureKinds(
       out[c.key] = 'none';
       continue;
     }
-    if (p.step === 2 && p.spot && pictures === 'playful' && scenes < cap) {
+    // a step-2 picture without a spot is a sky scene the widget places itself (music's aurora, package 7): it counts
+    if (p.step === 2 && pictures === 'playful' && scenes < cap) {
       out[c.key] = 'scene';
       scenes++;
       continue;
