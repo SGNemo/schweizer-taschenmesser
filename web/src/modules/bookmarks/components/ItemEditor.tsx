@@ -1,6 +1,8 @@
 import { changedFields } from '@/core/db/patch';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { formatMoneyInput, parseMoney } from '@/core/money';
+import { today } from '@/core/time/now';
 import type { Stored } from '@/core/db/types';
 import { t } from '@/strings';
 import {
@@ -18,6 +20,14 @@ import { findDuplicate, formatTags, normalizeUrl, parseTags, statusOf } from '..
 import { fetchPreviewFor, previewAvailable, previewEnabled } from '../preview';
 import { itemRepo } from '../repo';
 import { KINDS, type BookmarkItem, type Kind } from '../schema';
+import { thinkDay } from '../services';
+import {
+  getThinkLength,
+  setThinkLength,
+  THINK_LENGTHS,
+  thinkUntilFrom,
+  type ThinkLength,
+} from '../thinkLength';
 import { deleteWithUndo } from '@/core/undo/withToast';
 import styles from './ItemEditor.module.css';
 
@@ -78,6 +88,19 @@ function Fields({
   const [tags, setTags] = useState(formatTags(existing?.tags ?? []));
   const [note, setNote] = useState(existing?.note ?? '');
   const [error, setError] = useState('');
+  // Bedenkzeit (finance & saving package 2): a price and a length for things to buy. An item that has a Bedenkzeit
+  // keeps its day ('keep') until another length is chosen; a new one starts from the last chosen length.
+  const [price, setPrice] = useState(
+    existing?.priceCents ? formatMoneyInput(existing.priceCents) : '',
+  );
+  const [priceError, setPriceError] = useState('');
+  const [length, setLength] = useState<ThinkLength | 'keep' | undefined>(
+    existing?.thinkUntil ? 'keep' : existing ? 'none' : undefined,
+  );
+  const [lengthChosen, setLengthChosen] = useState(false);
+  useEffect(() => {
+    if (length === undefined) void getThinkLength().then(setLength);
+  }, [length]);
   // A shared link gets its preview on saving, unless the tick is taken away (the page learns of the fetch).
   // Offered only where this device can ask the page at all (`previewAvailable`).
   const canPreview = useLiveQuery(() => previewAvailable(), []) === true;
@@ -92,6 +115,19 @@ function Fields({
     if (url.trim() && !address) return setError(t.bookmarks.urlInvalid);
     // A text of only spaces passes the field's `required` but not the schema: say so (QA X34).
     if (!title.trim() && !address) return setError(t.form.required);
+    const priceCents = price.trim() ? parseMoney(price) : undefined;
+    if (kind === 'buy' && price.trim() && !(priceCents && priceCents > 0))
+      return setPriceError(t.bookmarks.think.priceInvalid);
+    const chosen = length ?? 'week';
+    const think =
+      kind !== 'buy'
+        ? {}
+        : {
+            priceCents: priceCents && priceCents > 0 ? priceCents : undefined,
+            thinkUntil: chosen === 'keep' ? existing?.thinkUntil : thinkUntilFrom(today(), chosen),
+          };
+    // The length chosen here is the one "Geht das?" uses next time (device-local) – only when it was chosen.
+    if (kind === 'buy' && lengthChosen && chosen !== 'keep') await setThinkLength(chosen);
     const data = {
       title: title.trim() || (address ? new URL(address).host : ''),
       url: address,
@@ -100,6 +136,7 @@ function Fields({
       note: note.trim() || undefined,
       done: existing?.done ?? false,
       started: existing?.started ?? false,
+      ...think,
     };
     // A new address (or a new item) gets its preview when the setting is on; a stale one is dropped.
     const addressChanged = !existing || existing.url !== address;
@@ -174,6 +211,43 @@ function Fields({
             </option>
           ))}
         </SelectField>
+        {kind === 'buy' ? (
+          <>
+            <TextField
+              label={t.bookmarks.think.price}
+              inputMode="decimal"
+              autoComplete="off"
+              suffix="€"
+              value={price}
+              onChange={(e) => {
+                setPrice(e.target.value);
+                setPriceError('');
+              }}
+              error={priceError}
+              data-testid="bookmark-price"
+            />
+            <SelectField
+              label={t.bookmarks.think.time}
+              value={length ?? 'week'}
+              onChange={(e) => {
+                setLength(e.target.value as ThinkLength | 'keep');
+                setLengthChosen(true);
+              }}
+              data-testid="bookmark-think"
+            >
+              {existing?.thinkUntil ? (
+                <option value="keep">
+                  {t.bookmarks.think.until(thinkDay(existing.thinkUntil))}
+                </option>
+              ) : null}
+              {THINK_LENGTHS.map((l) => (
+                <option key={l} value={l}>
+                  {t.bookmarks.think.options[l]}
+                </option>
+              ))}
+            </SelectField>
+          </>
+        ) : null}
         <TextField
           label={t.bookmarks.tags}
           hint={t.bookmarks.tagsHint}

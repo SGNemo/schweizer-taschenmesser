@@ -3914,9 +3914,44 @@ export const de = {
     settings: {
       check: '„Geht das?“ auf der Karte',
       checkHint: 'Ein Knopf neben „Erfassen“, um vor einem Kauf kurz nachzurechnen.',
+      group: 'Hilfen vor dem Ausgeben',
+      focusLink: 'Geld: „Geht das?“, Bedenkzeit und Sparvorschlag',
+      kept: 'Zeile „Zuletzt nicht gekauft“',
+      keptHint: 'Zeigt in der Merkliste das zuletzt Behaltene. Nie eine Summe.',
+      thinkReminder: 'Erinnern, wenn die Bedenkzeit vorbei ist',
+      thinkReminderHint: 'Eine leise Benachrichtigung, einmal. Sonst wartet die Liste einfach.',
+      /** The link rows of the group lead to the switch in the Merkliste's own settings. */
+      inBookmarks: 'In den Einstellungen der Merkliste',
+      inBudgets: 'In den Einstellungen von Budgets',
     },
     check: {
       title: 'Geht das?',
+      amount: 'Betrag',
+      what: 'Wofür? (optional)',
+      chip: (category: string) => `${category}, ändern`,
+      categoryMenu: 'Kategorie',
+      prompt: 'Ein Betrag reicht für die Antwort.',
+      fits: (amount: string) => `Geht. Danach sind heute noch ${amount} frei.`,
+      week: (amount: string) =>
+        `Mehr als heute frei ist. Die Woche trägt es: danach bleiben ${amount}.`,
+      horizon: (date: string, amount: string) =>
+        `Mehr als heute frei ist. Bis zum ${date} bleiben danach ${amount}.`,
+      over: (date: string, amount: string) =>
+        `Das ist mehr, als bis zum ${date} frei ist. Es fehlen ${amount}.`,
+      waiting: (income: string) =>
+        `${income} ist noch nicht gebucht – gerechnet ist mit dem, was da ist.`,
+      waitingOver: (amount: string) => `Das ist mehr, als gerade da ist. Es fehlen ${amount}.`,
+      hiddenAnswer: 'Die Antwort enthält Beträge. Zum Einblenden tippen',
+      rowToday: 'Heute frei danach',
+      rowWeek: 'Diese Woche frei danach',
+      rowUntil: (date: string) => `Bis ${date} frei danach`,
+      rowBudget: (name: string) => `Budget ${name} danach`,
+      rowBudgetOver: (amount: string) => `${amount} darüber`,
+      rowWaiting: 'Danach noch da',
+      spend: 'Ausgeben und buchen',
+      think: 'Auf die Bedenkzeit-Liste',
+      asGoal: 'Oder als Sparziel anlegen',
+      srMinus: 'minus',
     },
   },
   sync: {
@@ -4720,6 +4755,33 @@ export const de = {
       inBrowser: 'Im Browser öffnen',
       noAddress: 'Keine Adresse zum Lesen.',
       text: 'Lesetext',
+    },
+    /** Bedenkzeit (finance & saving package 2, COPY §5). */
+    think: {
+      toast: (day: string) => `Auf der Bedenkzeit-Liste bis ${day}`,
+      view: 'Ansehen',
+      group: 'Bedenkzeit',
+      until: (day: string) => `Bedenkzeit bis ${day}`,
+      over: 'Bedenkzeit vorbei',
+      ask: 'Noch wichtig?',
+      letGo: 'Doch nicht',
+      letGoToast: (name: string) => `${name}: nicht gekauft`,
+      longer: 'Länger überlegen',
+      longerToast: (day: string) => `Weiter überlegen bis ${day}`,
+      notBought: 'nicht gekauft',
+      price: 'Preis (optional)',
+      time: 'Bedenkzeit',
+      options: { day: '1 Tag', week: '1 Woche', month: '1 Monat', none: 'keine' },
+      kept: (name: string, amount: string) => `Zuletzt nicht gekauft: ${name} · ${amount} behalten`,
+      keptNoPrice: (name: string) => `Zuletzt nicht gekauft: ${name}`,
+      toGoal: 'In ein Sparziel legen',
+      notifyTitle: (name: string) => `Bedenkzeit vorbei: ${name}`,
+      notifyTitleMany: (n: number) => `Bedenkzeit vorbei: ${n} Dinge`,
+      notifyBody: 'Noch wichtig? Du entscheidest in Ruhe.',
+      notifyHidden: 'Bedenkzeit vorbei: eine Sache auf der Liste',
+      menu: (name: string) => `${name}: weitere Aktionen`,
+      count: (n: number) => (n === 1 ? '1 Eintrag' : `${n} Einträge`),
+      priceInvalid: 'Das habe ich nicht als Betrag gelesen. Ein Betrag wie 60,00 reicht.',
     },
   },
   notes: {
@@ -6003,6 +6065,66 @@ export const de = {
           showChartsHelp:
             'Ausgegeben und Limit, Tagesrate, Prognose, Verlauf und Verteilung. Aus: nur die Karten.',
         },
+      },
+    },
+    /** Finance & saving, package 3 (COPY §6, §10): where a goal's money lies, the proposal, the rest, progress. */
+    saving: {
+      goal: {
+        lies: (account: string) => `Liegt auf: ${account}`,
+        liesCounting: (account: string) => `Liegt auf: ${account} (zählt nicht als frei)`,
+        whereAsk: 'Wo liegt das Geld?',
+        whereHint: 'Bis dahin hält Nemo nichts dafür zurück.',
+        whereElsewhere: 'Woanders',
+        whereField: 'Wo liegt das Geld?',
+        progress: (saved: string, target: string) => `${saved} von ${target}`,
+        plan: (rate: string, month: string) => `${rate} im Monat · im ${month} erreicht`,
+        planYear: (rate: string, month: string, year: string) =>
+          `${rate} im Monat · im ${month} ${year} erreicht`,
+        planThisMonth: (rate: string) => `${rate} im Monat · diesen Monat erreicht`,
+        noRate: 'ohne festen Betrag',
+        withdraw: 'Etwas herausnehmen',
+        withdrawn: 'Aus dem Topf genommen',
+        reached: (target: string, goal: string) => `Geschafft. ${target} für ${goal}.`,
+        reachedGroup: 'Erreicht',
+        empty: 'Noch kein Sparziel. Ein Ziel reicht.',
+        emptyAction: 'Ziel anlegen',
+        /** The ⋯ of a goal card (A11Y open finding 8). */
+        more: (goal: string) => `${goal}: weitere Aktionen`,
+      },
+      deposit: {
+        open: 'Etwas dazulegen',
+        transfer: (from: string, to: string) => `Auch als Umbuchung buchen (${from} → ${to})`,
+        /** The transfer line for screen readers: the arrow is hidden (A11Y open finding 10). */
+        transferSr: (from: string, to: string) =>
+          `Auch als Umbuchung buchen, von ${from} nach ${to}`,
+        save: 'Dazulegen',
+        toast: (amount: string, goal: string) => `${amount} zu ${goal} gelegt`,
+      },
+      propose: {
+        ask: (income: string, amount: string, goal: string) =>
+          `${income} ist da. ${amount} für ${goal} zurücklegen?`,
+        attention: (income: string, goal: string) =>
+          `${income} ist da. Etwas für ${goal} zurücklegen?`,
+        askHidden: (income: string, goal: string) =>
+          `${income} ist da. Etwas für ${goal} zurücklegen?`,
+        yes: 'Zurücklegen',
+        other: 'Anderer Betrag',
+        no: 'Diesen Monat nicht',
+        done: (amount: string, goal: string) => `${amount} für ${goal} zurückgelegt.`,
+      },
+      rest: {
+        ask: (amount: string) =>
+          `Seit dem letzten Geldeingang sind ${amount} übrig. In ein Ziel legen?`,
+        to: (goal: string) => `Für ${goal}`,
+        leave: 'Lassen',
+      },
+      settings: {
+        propose: (income: string) => `Sparvorschlag, wenn ${income} da ist`,
+        proposeHint: (income: string) =>
+          `Höchstens einmal im Monat, wenn ${income} da ist, ein Vorschlag für ein Ziel. „Diesen Monat nicht“ reicht als Antwort.`,
+        rest: 'Rest seit dem letzten Geldeingang anbieten',
+        restHint:
+          'Fragt beim nächsten Geldeingang, ob übrig gebliebenes Geld in ein Ziel soll. Nur auf dem Gerät, das ihn verbucht hat.',
       },
     },
     meta: {
