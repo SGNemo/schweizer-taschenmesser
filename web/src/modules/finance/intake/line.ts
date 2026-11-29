@@ -95,9 +95,9 @@ export async function addBankFile(
     opts.release?.();
     return { refused: check };
   }
-  // A line that came by itself (a share, the folder) leaves the user's finished line and its "Rückgängig" alone; it
-  // closes only finished lines that came by themselves.
-  closeFinished(quiet);
+  // A line that came by itself (a share, the folder) closes nothing: neither the user's finished line and its
+  // "Rückgängig" nor a refusal that was not read yet (two folder files in one look).
+  if (!quiet) closeFinished();
   const id = newBatchId();
   if (opts.release) releases.set(id, opts.release);
   const base: HeldFile = {
@@ -298,11 +298,10 @@ export const dismissLine = (id: string): void => {
 };
 
 /** A new file closes finished lines: "Rückgängig" stays until the next import. */
-function closeFinished(onlyQuiet = false): void {
+function closeFinished(): void {
   for (const f of store().files)
     if (
       !f.working &&
-      (!onlyQuiet || f.source !== undefined) &&
       (f.state.kind === 'done' || f.state.kind === 'undone' || f.state.kind === 'refused')
     ) {
       store().remove(f.id);

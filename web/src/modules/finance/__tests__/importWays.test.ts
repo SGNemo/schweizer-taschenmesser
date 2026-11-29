@@ -16,8 +16,8 @@ import {
   chooseFolder,
   forgetFolder,
   look,
+  resetFolderWatch,
   startFolderWatch,
-  stopFolderWatch,
   useBankFolder,
   watching,
 } from '../intake/folderWatch';
@@ -45,7 +45,7 @@ beforeEach(async () => {
   giro = (await accountRepo.create({ name: 'Girokonto', openingBalanceMinor: 0, order: 0 })).id;
 });
 afterEach(() => {
-  stopFolderWatch();
+  resetFolderWatch();
   resetSharedBankFiles();
   setNow();
 });
@@ -104,9 +104,12 @@ describe('shared files (Android, PWA)', () => {
       expect(lines()[0]?.state).toEqual({ kind: 'refused', reason: 'unknown' }),
     );
     offerSharedBankFile({ name: 'gross.csv', size: 6 * 1024 * 1024, read, release });
-    // A line that came by itself closes only finished lines that came by themselves.
+    // A line that came by itself closes nothing: both refusals stay to be read.
     await vi.waitFor(() =>
-      expect(lines().map((f) => f.state)).toEqual([{ kind: 'refused', reason: 'tooLarge' }]),
+      expect(lines().map((f) => f.state)).toEqual([
+        { kind: 'refused', reason: 'unknown' },
+        { kind: 'refused', reason: 'tooLarge' },
+      ]),
     );
     expect(read).not.toHaveBeenCalled();
     expect(release).toHaveBeenCalledTimes(2);
@@ -249,10 +252,52 @@ describe('watched folder (desktop)', () => {
     expect(f.service.read).toHaveBeenCalledTimes(2);
   });
 
+  it('over 5 MB says so at once (also two files in one look); a vanished file is no line', async () => {
+    const big = 'x'.repeat(5 * 1024 * 1024 + 1);
+    const f = fakeFolder({
+      'gross.csv': { text: big, modified: 1 },
+      'weg.csv': { text: CSV, modified: 2 },
+    });
+    f.choose();
+    // Rust rejects with the plain word.
+    vi.mocked(f.service.read).mockImplementation(() => Promise.reject('notAllowed'));
+    const { win } = fakeWindow();
+    startFolderWatch({ folder: f.service, win });
+    await look();
+    await vi.waitFor(() => expect(f.service.read).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() =>
+      expect(lines().map((l) => l.state)).toEqual([{ kind: 'refused', reason: 'tooLarge' }]),
+    );
+    // Neither is read again in this run; only the answered refusal is recorded as seen.
+    await look();
+    expect(f.service.read).toHaveBeenCalledTimes(1);
+    dismissLine(lines()[0]!.id);
+    await vi.waitFor(async () => expect(await getMeta<string[]>(SEEN_KEY)).toHaveLength(1));
+  });
+
+  it('the third failed read says "Das hat nicht geklappt." and is not recorded as seen', async () => {
+    const f = fakeFolder({ 'neu.csv': { text: CSV, modified: 1 } });
+    f.choose();
+    vi.mocked(f.service.read).mockImplementation(() => Promise.reject('io'));
+    const { win } = fakeWindow();
+    startFolderWatch({ folder: f.service, win });
+    for (let n = 1; n <= 3; n++) {
+      await look();
+      await vi.waitFor(() => expect(f.service.read).toHaveBeenCalledTimes(n));
+    }
+    await vi.waitFor(() =>
+      expect(lines().map((l) => l.state)).toEqual([{ kind: 'refused', reason: 'failed' }]),
+    );
+    dismissLine(lines()[0]!.id);
+    await look();
+    expect(f.service.read).toHaveBeenCalledTimes(3);
+    expect(await getMeta<string[]>(SEEN_KEY)).toBeUndefined();
+  });
+
   it('a read that failed (the bank app still writing) is tried again at the next look, without a line', async () => {
     const f = fakeFolder({ 'neu.csv': { text: CSV, modified: 1 } });
     f.choose();
-    vi.mocked(f.service.read).mockRejectedValueOnce(new Error('io'));
+    vi.mocked(f.service.read).mockRejectedValueOnce('io');
     const { win } = fakeWindow();
     startFolderWatch({ folder: f.service, win });
     await look();

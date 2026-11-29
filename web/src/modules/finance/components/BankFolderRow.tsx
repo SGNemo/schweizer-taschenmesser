@@ -2,9 +2,9 @@
  * "Ordner für Bank-Exporte" (finance & saving package 4b, COPY §7, mockup p3-import-states §9): desktop only, off by
  * default (no folder). "Ordner wählen" opens the system dialog (Rust); a refused folder says why under the row and
  * nothing is stored; a chosen folder is named, with "Ordner nicht mehr beobachten" beside it and the note that files
- * already there are not read. The folder path lives in Rust's config file, never in the settings.
+ * already there are not read. The folder path lives in Rust's file in the app data folder, never in the settings.
  */
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { getPlatform } from '@/core/platform';
 import { t } from '@/strings';
 import { Button, Icon, SettingRow } from '@/ui';
@@ -16,6 +16,8 @@ export default function BankFolderRow() {
   const { folder, gone } = useBankFolder();
   const [refused, setRefused] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const chooseRef = useRef<HTMLButtonElement>(null);
   const noteId = useId();
   if (!getPlatform().bankFolder?.supported) return null;
 
@@ -28,11 +30,26 @@ export default function BankFolderRow() {
     }
   };
   const stop = async () => {
-    await forgetFolder();
-    // The row itself shows it is off again; no toast (Rust cannot take the folder back without the dialog).
     setRefused(false);
+    try {
+      await forgetFolder();
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+    // The row itself shows it is off again; no toast (Rust cannot take the folder back without the dialog). The
+    // pressed button is gone: the focus goes to "Ordner wählen", never to <body>.
+    chooseRef.current?.focus();
   };
-  const note = refused ? i.folderRefused : folder ? (gone ? i.folderGone : i.folderExisting) : '';
+  const note = failed
+    ? i.failed
+    : refused
+      ? i.folderRefused
+      : folder
+        ? gone
+          ? i.folderGone
+          : i.folderExisting
+        : '';
 
   return (
     <div className={styles.wrap}>
@@ -45,6 +62,7 @@ export default function BankFolderRow() {
         <span className={styles.acts}>
           {folder ? null : <span className={styles.muted}>{t.ui.off}</span>}
           <Button
+            ref={chooseRef}
             variant="secondary"
             size="sm"
             onClick={() => void choose()}

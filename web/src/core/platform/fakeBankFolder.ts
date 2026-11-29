@@ -41,7 +41,8 @@ export function createFakeBankFolder(): BankFolderService {
     },
     async read(name) {
       const f = state().files[name];
-      if (!f) throw new Error('notAllowed');
+      // Rust rejects with the plain word.
+      if (!f) throw 'notAllowed';
       return new TextEncoder().encode(f.text);
     },
   };

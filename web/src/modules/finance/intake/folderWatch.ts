@@ -84,6 +84,7 @@ export function look(): Promise<void> {
 /** The line of a folder file was answered: from now on it is seen. */
 function answered(d: WatchDeps, key: string): Promise<void> {
   offered.delete(key);
+  tries.delete(key);
   return serial(async () => {
     const seen = await d.getSeen();
     if (!seen.includes(key)) await d.setSeen([...seen, key]);
@@ -114,7 +115,8 @@ async function lookOnce(): Promise<void> {
     const key = keyOf(f);
     const folder = d.folder;
     offered.add(key);
-    let failed = false;
+    /** How the read ended, when it did not deliver: decides what "answered" means for this file. */
+    let outcome: 'retry' | 'skip' | 'unseen' | undefined;
     // Not awaited: the line's own steps must not hold the next look or "Ordner wählen".
     void d
       .add(
@@ -129,21 +131,38 @@ async function lookOnce(): Promise<void> {
                 bytes.byteOffset + bytes.byteLength,
               ) as ArrayBuffer;
             } catch (e) {
-              // Only a passing trouble (`io`: the bank app still writing) is tried again at the next look; a file that
-              // grew over 5 MB or is no longer a plain file gets its sentence and counts as answered.
-              if (e === 'tooLarge' || e === 'notAllowed' || e === 'gone') throw e;
+              // Over 5 MB by now: its sentence, and it counts as answered.
+              if (e === 'tooLarge') throw e;
+              // The folder went away (or was forgotten) between list and read: no line; the next look says so.
+              if (e === 'gone' || e === 'none') {
+                outcome = 'retry';
+                throw new RetryLater();
+              }
+              // The file vanished or is no plain file any more: no line, not offered again in this run.
+              if (e === 'notAllowed') {
+                outcome = 'skip';
+                throw new RetryLater();
+              }
+              // A passing trouble (the bank app still writing) is tried again at the next look; the third time the
+              // line says "Das hat nicht geklappt." – and the next start tries once more (it is not recorded as seen).
               const n = (tries.get(key) ?? 0) + 1;
               tries.set(key, n);
-              if (n >= MAX_TRIES) throw e;
-              failed = true;
+              if (n >= MAX_TRIES) {
+                outcome = 'unseen';
+                throw e;
+              }
+              outcome = 'retry';
               throw new RetryLater();
             }
           },
         },
         {
           source: 'folder',
-          // A read that failed is tried again at the next look; every other end of the line makes it seen.
-          release: () => (failed ? void offered.delete(key) : void answered(d, key)),
+          // Read and answered (or refused for its size): seen. Otherwise as the read ended.
+          release: () => {
+            if (outcome === 'retry') offered.delete(key);
+            else if (outcome === undefined) void answered(d, key);
+          },
         },
       )
       .catch(() => undefined);
@@ -194,6 +213,7 @@ export function chooseFolder(): Promise<'set' | 'refused' | 'cancelled'> {
   // In line with the looks: the focus the closing dialog gives back cannot read the new folder before it is recorded.
   return serial(async () => {
     const answer = await folder.choose();
+    tries.clear();
     if (answer !== 'set') return answer;
     const listing = await folder.list().catch(() => null);
     await d.setSeen((listing?.files ?? []).map(keyOf));
@@ -211,9 +231,17 @@ export function forgetFolder(): Promise<void> {
   // In line with the looks: a look still listing cannot show the folder again after it was forgotten.
   return serial(async () => {
     await folder.forget();
+    tries.clear();
     stopTimer();
     useBankFolder.setState({ folder: null, gone: false });
   });
+}
+
+/** Tests only: forgets what this run offered and tried. */
+export function resetFolderWatch(): void {
+  stopFolderWatch();
+  offered.clear();
+  tries.clear();
 }
 
 /** Tests only: whether the 60-second timer runs. */
