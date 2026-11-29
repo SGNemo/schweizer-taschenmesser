@@ -251,13 +251,13 @@ export function FormulaBody({
         </Group>
         <div className={styles.fxTotal}>
           {waiting ? (
-            <div className={styles.fxRow}>
+            <div className={`${styles.fxRow} ${styles.fxTotalRow}`}>
               <span className={styles.fxStrong}>{t.finance.sheet.waitingTotal}</span>
               <span className={styles.fxValue}>{amount(free.stillThereMinor ?? 0)}</span>
             </div>
           ) : (
             <>
-              <div className={styles.fxRow}>
+              <div className={`${styles.fxRow} ${styles.fxTotalRow}`}>
                 <span className={styles.fxStrong}>{t.finance.sheet.total(horizonText)}</span>
                 <span className={styles.fxValue}>{amount(free.freeMinor)}</span>
               </div>
