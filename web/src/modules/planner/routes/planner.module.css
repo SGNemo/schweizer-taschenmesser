@@ -1426,8 +1426,21 @@ section.sheet .headEnd button[aria-expanded='true'] {
   .roomBar {
     gap: 0;
   }
+  /* The bar never runs past the window: a long date breaks between its words (at 320 px too). */
   .roomDate {
+    flex: 1 1 0;
+    min-width: 0;
+    margin-right: 0;
     font-size: var(--text-lg);
+    white-space: normal;
+  }
+  .roomChip,
+  .roomBar > button,
+  .roomBar > :last-child {
+    flex: none;
+  }
+  .roomSpacer {
+    display: none;
   }
   /* „Zur Woche“ as an icon button with its name (aria-label). */
   .roomToWeekWord {
