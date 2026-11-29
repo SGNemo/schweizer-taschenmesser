@@ -9,7 +9,7 @@ Concept: [CONCEPT](CONCEPT.md). Words: [COPY](COPY.md). Accessibility: [A11Y](A1
 | 1 | Tab "Optimieren", Befund, since, today's content moved in, display read | `feat/pc-optimize-tab` | – | council | maintainer, when green |
 | 2 | Gaming and power: gated reads, pointer precision, profile "Spielen" (+ "Akku") | `feat/pc-optimize-gaming` | 1 | council | maintainer, when green |
 | 3 | "Macht Windows selbst" (guided steps, jumps) and "Nur zum Ansehen" | `feat/pc-optimize-windows` | 2 | council | maintainer, when green |
-| M | Verified reads from hand tests, decisions, close the round | `docs/pc-optimize-close` | 1–3 + hand tests | review loop | maintainer |
+| M | Verified reads from hand tests, decisions, close the round | `feat/pc-optimize-verified-reads` | 1–3 + hand tests (PO-2-1 starts right after 2) | review loop | maintainer |
 
 **Not side by side:** all three share `pc-tune/src/tools.rs`, `core/platform/optimize.ts` (+ tauri and fake), `src/optimize.rs`, `build.rs`, `capabilities/desktop.json`, `OptimizeTab.tsx`, `strings.ts` block `disk.opt`. Strictly 1 → 2 → 3 → M. No package needs new rights (way a): none carries "mergt Sven selbst"; every one runs `council` because it adds native commands (package 2 also a journal field).
 
@@ -32,7 +32,7 @@ Pflicht: Reiter Laufwerke · Aufräumen · Optimieren · System · Verlauf; alte
 
 Nicht in diesem Paket: Profil, Spiele-Zeilen, Mausbeschleunigung, geführte Schritte, „Nur zum Ansehen“, jedes 3rd-Lesen.
 
-Abnahme: je Schreib-Maßnahme ein Test „ändern → Journal → zurück = Ausgangswert“ (bestehende bleiben grün); kein Befehl nimmt Pfad, Schlüssel oder URI (Test über die Befehlsliste); guard.rs unverändert laut git diff; npm run check, npm test, npm run e2e, cargo test -p pc-tune -p system-info grün; Bilder im PR-Text; Handtests PO-1-* in MANUAL-TESTS.
+Abnahme: je Schreib-Maßnahme ein Test „ändern → Journal → zurück = Ausgangswert“ (bestehende bleiben grün); kein Befehl nimmt Pfad, Schlüssel oder URI (Rust-Test über die Argumenttypen der optimize.rs-Befehle); guard.rs unverändert laut git diff; npm run check, npm test, npm run e2e, cargo test -p pc-tune -p system-info grün; Bilder im PR-Text; Handtests PO-1-* in MANUAL-TESTS.
 Skills: council (höchstens 2 Runden), file-pr, babysit-pr, leaving-pr-comments. Full stop.
 ```
 
@@ -45,11 +45,11 @@ Git: docs/PROMPT-TEMPLATES.md#git · Rules: #hard-rules · Docs: #knowledge · Q
 Unbeaufsichtigt bis zum PR. Branch feat/pc-optimize-gaming von frischem develop (Paket 1 ist gemergt).
 Spezifikation: PACKAGES.md#common, handoff/00-common.md, handoff/02-gaming.md, CONCEPT §3–4 und §6, COPY, A11Y. Mockups: p2-optimize (Spielen, Profil), p2-preview, p2-journal.
 
-Pflicht: reads.rs mit VERIFIED_READS = [] (ungeprüfte Werte werden nicht gelesen, Zustand „Nemo kann das nicht nachsehen“); Mausbeschleunigung über SPI_GETMOUSE/SPI_SETMOUSE mit strengem Undo-Parser (PC2-Klasse) unter „Ruhiger“; Sprünge GraphicsSettings, GamingCaptures, GameMode, Notifications; Gruppe #spielen; Profil „Spielen“ = ein Journal-Eintrag (Energiesparplan) mit label profile:play, Vorschau mit Fallback ohne „Höchstleistung“, „Profil zurücknehmen“ mit beiden Ablehnungsfällen; „Akku“ nur mit Akku und Sparplan. Keine Journal-Version.
+Pflicht: reads.rs mit VERIFIED_READS = [] (ungeprüfte Werte werden nicht gelesen, Zustand „Nemo kann das nicht nachsehen“); Mausbeschleunigung über SPI_GETMOUSE/SPI_SETMOUSE mit strengem Undo-Parser (PC2-Klasse) unter „Ruhiger“; Sprünge GraphicsSettings, GamingCaptures, GameMode, Notifications; Gruppe #spielen; Profil „Spielen“ = ein Journal-Eintrag (Energiesparplan) mit dem neuen Feld profile (geschlossenes Enum play|battery; das vorhandene label bleibt Anzeigename), Vorschau mit Fallback ohne „Höchstleistung“, „Profil zurücknehmen“ mit beiden Ablehnungsfällen; „Akku“ nur mit Akku und Sparplan. Keine Journal-Version.
 
 Nicht in diesem Paket: geführte Schritte, „Nur zum Ansehen“, A3, G5, G6, D2, R1, R4; kein Eintrag in VERIFIED_READS.
 
-Abnahme: Test „ändern → Journal → zurück = Ausgangswert“ für Mausbeschleunigung und für das Profil; manipulierte Undo-Werte und fremde Labels werden vor jedem Schreiben abgelehnt; keine freie Eingabe erreichbar; guard.rs unverändert laut git diff; Rollen/Fokus der Vorschau nach A11Y; alle Checks grün; Handtests PO-2-* in MANUAL-TESTS.
+Abnahme: Test „ändern → Journal → zurück = Ausgangswert“ für Mausbeschleunigung und für das Profil; manipulierte Undo-Werte und unbekannte profile-Werte werden vor jedem Schreiben abgelehnt; alte Journal-Dateien ohne das Feld laden; keine freie Eingabe erreichbar; guard.rs unverändert laut git diff; Rollen/Fokus der Vorschau nach A11Y; alle Checks grün; Handtests PO-2-* in MANUAL-TESTS.
 Skills: council (höchstens 2 Runden), file-pr, babysit-pr, leaving-pr-comments. Full stop.
 ```
 
@@ -76,10 +76,10 @@ Skills: council (höchstens 2 Runden), file-pr, babysit-pr, leaving-pr-comments.
 Routing: Claude Code · PC optimieren M – geprüfte Lesewerte, Entscheidungen, Runde schließen · Opus
 Git: docs/PROMPT-TEMPLATES.md#git · Rules: #hard-rules · Docs: #knowledge · Questions: #questions · Closing: #closing · PR: #pr-text
 
-Unbeaufsichtigt bis zum PR. Branch docs/pc-optimize-close von frischem develop, nachdem 1–3 gemergt sind und Sven die Handtests PO-* gemeldet hat.
+Unbeaufsichtigt bis zum PR. Branch feat/pc-optimize-verified-reads von frischem develop, nachdem 1–3 gemergt sind und Sven die Handtests PO-* gemeldet hat.
 Spezifikation: handoff/0M-close.md.
 Pflicht: VERIFIED_READS nur um bestandene Zeilen (Test-ID im Kommentar, ein Test je Zeile); Klicks „bereit zum Spielen“ vorher/nachher; Bullets in docs/decisions/features-disk.md; Arbeitsdokumente löschen wie dort beschrieben; STATUS-Zeile im eigenen docs(status)-PR.
-Abnahme: kein anderer Produktcode; guard.rs unverändert; check:docs grün.
+Abnahme: kein anderer Produktcode; je freigeschaltete Zeile ein Test; cargo test -p pc-tune -p system-info, npm test, check:docs grün; Änderungsnotiz in .changes/ (de + en: welche Zustände jetzt angezeigt werden); guard.rs unverändert.
 Skills: review loop, file-pr, babysit-pr, leaving-pr-comments. Full stop.
 ```
 

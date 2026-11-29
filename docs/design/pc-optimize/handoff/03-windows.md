@@ -4,15 +4,15 @@ Mockups `p2-optimize` (groups Windows, Ansehen), `p2-guided` (steps, checking, d
 
 ## Build
 
-1. **Guided card** (`GuidedCard.tsx`): props `title`, `lead`, `steps` (≤ 3), `tool`, `onCheck`, `result`; states idle / checking / done (mockup). "Nachsehen" re-reads only its row.
+1. **Guided card** (`GuidedCard.tsx`): props `title`, `lead`, `steps` (≤ 3), `tool`, `onCheck?`, `result`; states idle / checking / done (mockup). "Nachsehen" re-reads only its row and is absent without `onCheck`; "In Windows öffnen" is secondary inside "Alle Maßnahmen".
 2. **A3 machine autostart:** data from today's `disk_startup_list` (machine scope, read only) – no new read. Result line `opt.guide.machine.result(on, n)`; list of names with on/off words. Jump `Tool::StartupApps` (exists).
-3. **G5 GPU scheduling:** guided card with steps; state only through a gated read `gpuScheduling` (HKLM, read only) – `NotChecked` until verified.
-4. **Jumps:** `Tool::AppsFeatures`, `PrivacyGeneral`, `PrivacyDiagnostics`, `WindowsUpdate`, `DeviceSecurity` (drop if PO-3-1 fails) + `CareTool` union, tool test. Rows A5, G4, F4 (state via gated read `storageSense`), C3, C4, C5, C7, R2 in `#windows` with `opt.row.*`.
+3. **G5 GPU scheduling:** guided card with `opt.guide.gpuSched.steps`; state only through a gated read `gpuScheduling` (new `READS` row, Machine hive, read only) – `NotChecked` until verified, and then no "Nachsehen".
+4. **Jumps:** `Tool::AppsFeatures`, `PrivacyGeneral`, `PrivacyDiagnostics`, `WindowsUpdate`, `DeviceSecurity` (drop if PO-3-1 fails) + `CareTool` union; the tool test's literal list gains exactly `windowsdefender://devicesecurity/` – no `windowsdefender:` prefix. Rows A5, G4, F4 (state via gated read `storageSense`), C3, C4, C5, C7, R2 in `#windows` with `opt.row.*`.
 5. **Read-only group `#ansehen`:**
-   - G6 gated read `memoryIntegrity` → `opt.row.vbs.text(on)`; no button that turns it off, ever (test asserts no control in the row).
-   - D2: `system-info` `smbios.rs` keeps configured (0x20) and rated (0x15) apart in a new pair of optional fields (the existing folded `speed_mhz` stays for the device module); row shown only when `ramSpeed` is on `VERIFIED_READS`; equal → `opt.state.unknown`; lower → `opt.row.ram.slower`. Rust test on fixed SMBIOS bytes.
-   - R1: driver date from the same class key `gpu.rs` reads (`DriverDate`, `REG_SZ` `M-D-YYYY`), parsed strictly to `YYYY-MM-DD`, shown via `core/i18n/format`; unparseable → row without date.
-   - R4: one PDH query `\Processor Information(_Total)\% Processor Performance` on "Nachsehen" (no timer, no load); < 90 → `opt.row.clock.down`, else `normal`. Behind `cfg(windows)`; test of the threshold mapping only.
+   - G6 gated read `memoryIntegrity` (new `READS` row, Machine hive) → `opt.row.vbs.text(on)`; no button that turns it off, ever (test asserts no control in the row).
+   - D2: `system-info` `smbios.rs` keeps configured (0x20) and rated (0x15) apart in a new pair of optional fields (the existing folded `speed_mhz` stays for the device module); row shown only when `ramSpeed` is on `VERIFIED_READS` (checked in `src/optimize.rs` before calling `system-info`, no crate dependency); equal → `opt.row.ram.equal(now)`; lower → `opt.row.ram.slower`. Rust test on fixed SMBIOS bytes.
+   - R1: driver date read next to `DriverVersion` in `crates/system-info/src/platform.rs` (`RegistryAdapter`, display class key), value `DriverDate` (`REG_SZ` `M-D-YYYY`), parsed by a pure function to `YYYY-MM-DD` (testable off Windows), shown via `core/i18n/format`; unparseable → row without date.
+   - R4: on "Nachsehen" only: open a PDH query for `\Processor Information(_Total)\% Processor Performance`, take two samples about 1 s apart on a worker thread, close the query – nothing stays open, no timer, no load; < 90 → `opt.row.clock.down`, else `normal`. Behind `cfg(windows)`; test of the threshold mapping only.
 6. Tests: guided card states and live region (A11Y), no control in G6, D2 mapping, R1 parser (good, empty, garbage), jump list complete, e2e: guided "Nachsehen" shows the result from the fake.
 
 ## Not in this package

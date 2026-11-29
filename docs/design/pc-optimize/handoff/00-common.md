@@ -11,7 +11,7 @@ Read first, then your package's hand-off. Binding: [CONCEPT](../CONCEPT.md) (beh
 | New tab | `web/src/modules/disk/components/OptimizeTab.tsx` (+ `OptimizeTab.module.css`), sections as small components next to it (`Befund.tsx`, `Since.tsx`, `Measures.tsx`, pkg 2 `Profiles.tsx`, `ProfilePreview.tsx`, pkg 3 `GuidedCard.tsx`) |
 | Pure logic | `web/src/modules/disk/logic/optimize.ts` (Befund selection, since rows, profile plan) – unit-tested, no React |
 | Platform seam | `web/src/core/platform/optimize.ts` (`OptimizeService`), `core/platform/tauri/optimize.ts`, fake in `core/platform/fakeDisk.ts`/`noOptimize` |
-| Commands | `web/src-tauri/src/optimize.rs`; every new command in `web/src-tauri/build.rs` `COMMANDS` + `capabilities/desktop.json` |
+| Commands | `web/src-tauri/src/optimize.rs`; every new command in `web/src-tauri/build.rs` `COMMANDS`, `capabilities/desktop.json` and `generate_handler!` in `web/src-tauri/src/lib.rs` (`tests/commands.rs` compares them) |
 | Crate | `web/src-tauri/crates/pc-tune/src/{tweaks,tools,journal,startup,reg}.rs`; reads of display/SMBIOS stay in `crates/system-info` |
 | Words | `web/src/strings.ts` block `disk.opt` (own block, append only) + `web/src/i18n/locales/en/` same keys |
 | Tests | `web/src/modules/disk/__tests__/optimize*.test.ts(x)`; e2e `web/e2e/disk-optimize.spec.ts` (replaces `disk-startup.spec.ts`, `disk-tweaks.spec.ts` in pkg 1) |
@@ -39,7 +39,7 @@ Read first, then your package's hand-off. Binding: [CONCEPT](../CONCEPT.md) (beh
 ## Must hold in every PR
 
 - `git diff origin/develop -- '**/guard.rs'` empty; no `reg.exe`, PowerShell, elevation, service, driver or policy write; `WRITABLE` grows only by a line the hand-off names.
-- No command takes a path, key, value name or URI; new `Tool` variants only from CONCEPT §3.
+- No command takes a path, key, value name or URI; new `Tool` variants only from CONCEPT §3. Test: a Rust test over the argument types of the `optimize.rs` commands – only `u64` ids, closed serde enums, or strings checked against a catalogue before use.
 - Each write: one test "change → journal → undo = value from before" (Rust, `MemRegistry`/`MemEffects`) and the web test that the row calls the service with an id only.
 - `npm run check`, `npm test`, `npm run e2e`, `cargo test -p pc-tune` (and `-p system-info` where touched), `cargo check --target x86_64-pc-windows-msvc` where the environment has it; else say so.
 - FOCUS checklist answered in the PR text; screenshots 1920/412 light/dark beside the mockups (invented data).
