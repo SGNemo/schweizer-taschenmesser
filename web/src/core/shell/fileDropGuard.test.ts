@@ -1,0 +1,25 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest';
+import { installFileDropGuard } from './fileDropGuard';
+
+function dragEvent(type: string, types: string[]) {
+  const e = new Event(type, { cancelable: true }) as Event & { dataTransfer: { types: string[] } };
+  Object.defineProperty(e, 'dataTransfer', { value: { types } });
+  return e;
+}
+
+describe('file drop guard', () => {
+  it('cancels a file drop (no navigation to the file), leaves in-page drags alone', () => {
+    const target = new EventTarget() as unknown as Window;
+    installFileDropGuard(target);
+    const file = dragEvent('drop', ['Files']);
+    target.dispatchEvent(file);
+    expect(file.defaultPrevented).toBe(true);
+    const over = dragEvent('dragover', ['Files']);
+    target.dispatchEvent(over);
+    expect(over.defaultPrevented).toBe(true);
+    const row = dragEvent('drop', ['text/plain']);
+    target.dispatchEvent(row);
+    expect(row.defaultPrevented).toBe(false);
+  });
+});

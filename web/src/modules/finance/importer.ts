@@ -401,11 +401,11 @@ export async function planBank(
                   previewRows.map((r) => {
                     const tx = rows[r.index];
                     const m = matches[r.index];
-                    // Only new rows take a rule; joins, known rows and the salary settle keep their reading.
+                    // Only new rows take a rule; joins, known rows, the salary settle and an invoice's payment keep their reading.
                     if (
                       !tx ||
                       !m ||
-                      ![6, 7, 8].includes(m.case) ||
+                      ![6, 8].includes(m.case) ||
                       r.candidate.ask ||
                       !findRule([ruleOf(p)], tx)
                     )
@@ -536,8 +536,12 @@ const runtime: ImporterRuntime = {
     if (collection === 'transaction') return liveKeysOf(await transactionRepo.active().toArray());
     return new Set((await accountRepo.active().toArray()).map((a) => nameKey(a.name)));
   },
-  afterCommit: (batch, rows) => afterBankCommit(batch, rows),
-  afterUndo: (batch) => afterBankUndo(batch),
+  // Only the bank import has follow-ups (an account form batch must not touch `finance.lastImportUndo`).
+  afterCommit: async (batch, rows) =>
+    batch.importerId === 'bank' ? afterBankCommit(batch, rows) : 0,
+  afterUndo: async (batch) => {
+    if (batch.importerId === 'bank') await afterBankUndo(batch);
+  },
   async optionChoices(key) {
     if (key !== 'accountId') return [];
     // Opened from the setup assistant before the finance page ever ran: create the defaults.

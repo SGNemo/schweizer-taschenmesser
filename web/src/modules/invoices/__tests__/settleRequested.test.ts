@@ -65,4 +65,17 @@ describe('invoice.settleRequested', () => {
     expect((await invoiceRepo.active().toArray()).length).toBe(1);
     expect(unpaid).toEqual([]);
   });
+
+  it('undo leaves an invoice paid on another day (by hand, meanwhile) paid', async () => {
+    const stop = start();
+    const a = await invoiceRepo.create(inv({ status: 'paid', paidAt: '2026-11-14' }));
+    await bus.emit('invoice.settleRequested', {
+      invoiceId: a.id,
+      date: '2026-11-16',
+      bookingId: 'imp-b-0',
+      undo: true,
+    });
+    stop();
+    expect(await invoiceRepo.get(a.id)).toMatchObject({ status: 'paid', paidAt: '2026-11-14' });
+  });
 });

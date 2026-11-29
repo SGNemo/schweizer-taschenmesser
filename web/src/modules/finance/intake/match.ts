@@ -44,7 +44,7 @@ export type MatchResult =
   | { case: 1; deletedId?: string }
   | { case: 2 }
   /** Settles the main income's occurrence `due`; `ask`: the amount differs by more than 10 %. */
-  | { case: 3; root: string; due: string; ask: boolean; restoreId?: string }
+  | { case: 3; root: string; due: string; ask: boolean }
   /** Joins the planned booking `joinId`; `ask`: an expense with another amount (starts unticked). */
   | { case: 4; joinId: string; ask: boolean }
   | { case: 5; joinId: string }
@@ -133,12 +133,17 @@ export function matchRows(input: MatchInput): MatchResult[] {
     const same = byRef.get(row.ref);
     if (!same) return;
     if (same.some((b) => b.deletedAt === null)) return (results[i] = { case: 1 });
-    const back = same.find((b) => undone.has(b.id) && !takenRestore.has(b.id));
+    // A salary occurrence (`rep-…`) comes back only through case 3 (`settleIncome` hands the series on).
+    const back = same.find(
+      (b) => undone.has(b.id) && !takenRestore.has(b.id) && !b.id.startsWith('rep-'),
+    );
     if (back) {
       takenRestore.add(back.id);
       restore.set(i, back.id);
       return;
     }
+    // The salary settle of the undone import: the row goes through case 3 again.
+    if (same.some((b) => undone.has(b.id) && b.id.startsWith('rep-'))) return;
     results[i] = { case: 1, deletedId: same[0]!.id };
   });
 
@@ -163,15 +168,8 @@ export function matchRows(input: MatchInput): MatchResult[] {
       const amount = Math.abs(rows[i]!.tx.amountMinor);
       // More than 10 % off: the preview asks (integer cents: |a − b| · 10 > b).
       const ask = Math.abs(amount - m.head.amountMinor) * 10 > m.head.amountMinor;
-      const tomb = input.txs.find((b) => b.id === `rep-${m.root}-${m.due}` && b.deletedAt !== null);
-      // The occurrence's id is fixed: an undone settle (or an undone import of it) is restored, never doubled.
-      results[i] = {
-        case: 3,
-        root: m.root,
-        due: m.due,
-        ask,
-        ...(tomb ? { restoreId: tomb.id } : {}),
-      };
+      // The occurrence's id is fixed: `settleIncome` restores an undone settle's tombstone, never doubles it.
+      results[i] = { case: 3, root: m.root, due: m.due, ask };
     }
   }
 

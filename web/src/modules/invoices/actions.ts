@@ -1,4 +1,5 @@
 import { changedFields } from '@/core/db/patch';
+import { untouchedSinceCreated } from '@/core/db/repo';
 import type { Stored } from '@/core/db/types';
 import { bus } from '@/core/events';
 import { today } from '@/core/time/dates';
@@ -88,11 +89,14 @@ export async function settleByBooking(id: string, date: string, bookingId: strin
  * The import that settled it was undone: open again, and the next invoice it brought goes (while still open).
  * No `invoice.unpaid`: the import's own undo takes its booking back, every other booking stays untouched.
  */
-export async function unsettleByBooking(id: string): Promise<void> {
+export async function unsettleByBooking(id: string, date: string): Promise<void> {
   const current = await invoiceRepo.get(id);
-  if (!current || current.status !== 'paid') return;
+  // Only the settle of that import: paid on another day (by hand, meanwhile) stays paid.
+  if (!current || current.status !== 'paid' || current.paidAt !== date) return;
   await invoiceRepo.update(id, { status: 'open', paidAt: undefined });
-  for (const next of await openSuccessors(id)) await invoiceRepo.remove(next.id);
+  // The next invoice it brought goes only while nobody touched it.
+  for (const next of await openSuccessors(id))
+    if (untouchedSinceCreated(next)) await invoiceRepo.remove(next.id);
 }
 
 /** Reopens a paid invoice; finance removes the expense it booked, and so does the next invoice it brought (while still open). */

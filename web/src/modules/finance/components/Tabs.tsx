@@ -1,4 +1,4 @@
-import { ImportLines, PickBankFile } from '../intake/ImportLine';
+import { PickBankFile } from '../intake/ImportLine';
 import { compareText } from '@/core/i18n/format';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -132,7 +132,12 @@ export function TransactionsTab({
   if (data.txs.length === 0 || (inMonth.length === 0 && !filtering))
     return (
       <>
-        {intake ? <ImportLines /> : null}
+        {/* The empty list keeps "Datei einlesen": a first bank import is the likeliest start (A11Y §7). */}
+        {intake ? (
+          <div className={styles.toolbarRow}>
+            <PickBankFile />
+          </div>
+        ) : null}
         {/* C23: one verb – the head's "Buchung eintragen"; import and setup sit in the page's ⋯ menu, transfers on "Konten". */}
         <EmptyState
           title={t.finance.noTransactions}
@@ -155,7 +160,6 @@ export function TransactionsTab({
   const dayFormat = searching ? 'EEEE, d. MMMM yyyy' : 'EEEE, d. MMMM';
   return (
     <div>
-      {intake ? <ImportLines /> : null}
       <div className={intake ? styles.searchRow : undefined}>
         <TextField
           label={t.finance.searchBookings}

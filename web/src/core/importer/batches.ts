@@ -113,6 +113,18 @@ export async function commitImport(
       await createCollectionRepo(manifest, collection, database)
         .remove(id)
         .catch(() => {});
+    // Changes already applied go back to their previous values (through their handler when they have one).
+    for (const change of updates) {
+      const handler = change.via ? args.handlers?.[change.via] : undefined;
+      await (
+        handler?.revert
+          ? handler.revert(change.id, change.before)
+          : createCollectionRepo(manifest, change.collection, database).update(
+              change.id,
+              change.before,
+            )
+      ).catch(() => {});
+    }
     if (before) await table(database).put(before);
     else await table(database).delete(args.batchId);
     throw e;
@@ -139,8 +151,9 @@ export async function commitImport(
         continue;
       }
       await repo.restore(current.id);
-      await repo.update(current.id, row.candidate.data);
+      // Recorded before the values are written: a failure in between still deletes it again below.
       restores.push({ collection, id: current.id, after: row.candidate.data });
+      await repo.update(current.id, row.candidate.data);
     }
 
     for (const row of changes) {
@@ -244,6 +257,8 @@ export async function undoImport(
   if (!batch || batchStatus(batch) !== 'committed') return { removed: 0, kept: 0 };
   let removed = 0;
   let kept = 0;
+  /** Ids of created or restored records this undo really deleted (a record edited since is kept). */
+  const undoneIds: string[] = [];
   for (const { collection, ids } of batch.records) {
     const def = manifest.dataSchema.collections[collection];
     if (!def) continue;
@@ -257,6 +272,7 @@ export async function undoImport(
     }
     await repo.removeMany(untouched);
     removed += untouched.length;
+    undoneIds.push(...untouched);
   }
   for (const change of batch.updates ?? []) {
     if (!manifest.dataSchema.collections[change.collection]) continue;
@@ -285,6 +301,7 @@ export async function undoImport(
       continue;
     }
     await repo.remove(back.id);
+    undoneIds.push(back.id);
     removed++;
   }
   for (const gone of batch.deletes ?? []) {
@@ -293,7 +310,12 @@ export async function undoImport(
     await repo.restore(gone.id);
     removed++;
   }
-  await table(database).update(batchId, { undoneAt: now(), keptOnUndo: kept, status: 'undone' });
+  await table(database).update(batchId, {
+    undoneAt: now(),
+    keptOnUndo: kept,
+    status: 'undone',
+    undoneIds,
+  });
   return { removed, kept };
 }
 

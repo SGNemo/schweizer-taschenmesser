@@ -4,6 +4,7 @@ import { getMeta } from '@/core/db/metaKv';
 import { bus } from '@/core/events';
 import { setNow } from '@/core/time/now';
 import { accountRepo, transactionRepo } from '../repo';
+import { settleIncome } from '../income';
 import { BANK_ACCOUNTS_KEY } from '../bankMemory';
 import { addBankFile, advance, setRows, takeLine, undoLine } from '../intake/line';
 import { useImportLines, type HeldFile } from '../intake/lineStore';
@@ -204,6 +205,18 @@ describe('the import line', () => {
     expect((await live()).map((x) => x.id).sort()).toEqual(firstIds);
   });
 
+  it('a booking the user deleted before the undo is not restored by a re-import', async () => {
+    const f = await drop(csv(...ROWS));
+    await takeLine(f.id);
+    const bakery = (await live()).find((x) => x.date === '2026-11-12')!;
+    await transactionRepo.remove(bakery.id);
+    await undoLine(f.id);
+    expect((await getMeta<LastImportUndo>(LAST_UNDO_KEY))!.ids).not.toContain(bakery.id);
+    const g = await drop(csv(...ROWS));
+    if (g.state.kind !== 'ready') throw new Error('not ready');
+    expect(g.state.counts.deleted).toBe(1);
+  });
+
   it('a booking deleted by hand (or a tombstone synced from another device) is skipped, counted and unticked; ticking restores', async () => {
     const f = await drop(csv(...ROWS));
     await takeLine(f.id);
@@ -263,6 +276,34 @@ describe('salary and invoices', () => {
     await takeLine(g.id);
     expect(await transactionRepo.get(id)).toMatchObject({ amountMinor: 239850 });
     expect(await transactionRepo.active().count()).toBe(2);
+  });
+
+  it("a salary settled by hand while the line waited is the user's: not counted, never taken back by the undo", async () => {
+    const head = await salary();
+    const f = await drop(csv('30.11.2026;2398,50;ARBEITGEBER BEISPIEL GMBH;LOHN 11/26'));
+    // "Ist da" while the file waits.
+    const id = await settleIncome(head.id, '2026-12-01', {
+      amountMinor: 240000,
+      date: '2026-11-12',
+    });
+    await takeLine(f.id);
+    expect(last().state).toMatchObject({ kind: 'done', written: 0 });
+    await undoLine(f.id);
+    expect(await transactionRepo.get(id!)).toMatchObject({
+      amountMinor: 240000,
+      date: '2026-11-12',
+    });
+  });
+
+  it('an imported salary edited after the import stays on undo', async () => {
+    const head = await salary();
+    const f = await drop(csv('30.11.2026;2398,50;ARBEITGEBER BEISPIEL GMBH;LOHN 11/26'));
+    await takeLine(f.id);
+    const id = `rep-${head.id}-2026-12-01`;
+    await transactionRepo.update(id, { amountMinor: 239900 });
+    await undoLine(f.id);
+    expect(await transactionRepo.get(id)).toMatchObject({ amountMinor: 239900 });
+    expect((await getMeta<LastImportUndo>(LAST_UNDO_KEY))!.ids).toEqual([]);
   });
 
   it('salary 1.900,00 (more than 10 % off) asks and starts unticked; "Nein, eigene Buchung" books it apart', async () => {

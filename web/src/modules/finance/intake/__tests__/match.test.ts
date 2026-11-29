@@ -121,7 +121,8 @@ describe('matchRows – the cases of CONCEPT-INTAKE §2, first fit wins', () => 
         main,
         txs: [salaryHead, tomb],
       });
-      expect(r[0]).toMatchObject({ case: 3, restoreId: 'rep-sal-2026-12-01' });
+      // `settleIncome` restores the tombstone itself (importLine.test.ts): still case 3.
+      expect(r[0]).toMatchObject({ case: 3, due: '2026-12-01' });
     });
     it('more than five days away or without the payee word → not the salary', async () => {
       expect(

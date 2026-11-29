@@ -35,6 +35,8 @@ import { currenciesOf, filterByCurrency } from '../logic';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { addBankFile } from '../intake/line';
+import { ImportLines } from '../intake/ImportLine';
+import { useImportLines } from '../intake/lineStore';
 import styles from './finance.module.css';
 
 const TABS = ['overview', 'transactions', 'trend', 'accounts', 'categories'] as const;
@@ -64,6 +66,9 @@ export default function FinancePage() {
     void ensureDefaults();
   }, []);
 
+  // Leaving the finance page with a file waiting: its line says "Noch nicht übernommen." when it is seen again.
+  useEffect(() => () => useImportLines.getState().leave(), []);
+
   // A bank file dropped anywhere on the page (HTML5 only, no file-system right) becomes an import line on "Buchungen".
   const [dragging, setDragging] = useState(false);
   const toTransactions = useRef<() => void>(() => {});
@@ -90,6 +95,8 @@ export default function FinancePage() {
       e.preventDefault();
       depth = 0;
       setDragging(false);
+      // A dialog is open (a booking being edited): the drop is not meant for the import.
+      if (document.querySelector('dialog[open]')) return;
       const files = Array.from(e.dataTransfer?.files ?? []);
       if (files.length === 0) return;
       toTransactions.current();
@@ -411,6 +418,8 @@ export default function FinancePage() {
               )
             ) : null}
             {tab === 'overview' && period === 'year' ? <YearView data={view} year={year} /> : null}
+            {/* Mounted once above the list: the list's empty and full states never remount the lines. */}
+            {tab === 'transactions' ? <ImportLines /> : null}
             {tab === 'transactions' ? (
               <TransactionsTab
                 data={view}

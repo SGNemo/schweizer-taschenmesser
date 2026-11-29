@@ -82,8 +82,6 @@ export function ImportLines() {
   const announceFor = useImportLines((s) => s.focus);
   // One message per step of a line the user started here (line.ts sets it); the region is in the DOM before it.
   const message = useImportLines((s) => s.say);
-  // The page was left with a file waiting: the line says so when it is seen again.
-  useEffect(() => () => useImportLines.getState().leave(), []);
   return (
     <>
       <p className="sr-only" aria-live="polite" data-testid="import-live">
@@ -92,7 +90,12 @@ export function ImportLines() {
       {files.length > 0 ? (
         <div className={styles.stack} data-testid="import-lines">
           {files.map((f) => (
-            <ImportLine key={f.id} file={f} focusTitle={f.id === announceFor} />
+            <ImportLine
+              key={f.id}
+              file={f}
+              focusTitle={f.id === announceFor}
+              several={files.length > 1}
+            />
           ))}
         </div>
       ) : null}
@@ -100,11 +103,21 @@ export function ImportLines() {
   );
 }
 
-function ImportLine({ file, focusTitle }: { file: HeldFile; focusTitle: boolean }) {
+function ImportLine({
+  file,
+  focusTitle,
+  several,
+}: {
+  file: HeldFile;
+  focusTitle: boolean;
+  /** More than one line: each names its file (A11Y §7). */
+  several: boolean;
+}) {
   const i = t.finance.import;
   const s = file.state;
   const titleRef = useRef<HTMLSpanElement>(null);
   const undoRef = useRef<HTMLSpanElement>(null);
+  const closeRef = useRef<HTMLSpanElement>(null);
   const [viewing, setViewing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pick, setPick] = useState('');
@@ -112,7 +125,9 @@ function ImportLine({ file, focusTitle }: { file: HeldFile; focusTitle: boolean 
     if (focusTitle && s.kind !== 'busy' && s.kind !== 'done') titleRef.current?.focus();
   }, [focusTitle, s.kind]);
   useEffect(() => {
+    // After "Übernehmen" the focus goes to "Rückgängig", after "Rückgängig" to "Schließen" – never to <body>.
     if (s.kind === 'done') undoRef.current?.querySelector('button')?.focus();
+    if (s.kind === 'undone') closeRef.current?.querySelector('button')?.focus();
   }, [s.kind]);
 
   const running = useRef(false);
@@ -156,9 +171,11 @@ function ImportLine({ file, focusTitle }: { file: HeldFile; focusTitle: boolean 
                 </span>
               </>
             ) : (
-              <Button variant="ghost" size="sm" onClick={() => dismissLine(file.id)}>
-                {i.close}
-              </Button>
+              <span ref={closeRef}>
+                <Button variant="ghost" size="sm" onClick={() => dismissLine(file.id)}>
+                  {i.close}
+                </Button>
+              </span>
             )}
           </p>
         </div>
@@ -167,7 +184,7 @@ function ImportLine({ file, focusTitle }: { file: HeldFile; focusTitle: boolean 
 
   let title = titleOf(file);
   let meta: ReactNode;
-  let acts: ReactNode = null;
+  let acts: ReactNode;
   let below: ReactNode = null;
   const away = file.away ? <span className={styles.away}>{i.dropped} </span> : null;
 
@@ -188,6 +205,9 @@ function ImportLine({ file, focusTitle }: { file: HeldFile; focusTitle: boolean 
         <Button variant="ghost" size="sm" onClick={() => setViewing(true)}>
           {i.view}
         </Button>
+        <Button variant="ghost" size="sm" onClick={() => dismissLine(file.id)}>
+          {i.dismiss}
+        </Button>
       </>
     );
   } else if (s.kind === 'account') {
@@ -198,22 +218,31 @@ function ImportLine({ file, focusTitle }: { file: HeldFile; focusTitle: boolean 
         {i.whichAccount}
       </span>
     );
+    const dismiss = (
+      <Button variant="ghost" size="sm" onClick={() => dismissLine(file.id)}>
+        {i.dismiss}
+      </Button>
+    );
     if (s.choices.length <= 2)
       acts = (
-        <span role="group" aria-labelledby={qId} className={styles.acts}>
-          {s.choices.map((a) => (
-            <Button
-              key={a.id}
-              size="sm"
-              disabled={busy}
-              onClick={() => void run(() => advance(file.id, a.id))}
-            >
-              {a.name}
-            </Button>
-          ))}
-        </span>
+        <>
+          <span role="group" aria-labelledby={qId} className={styles.acts}>
+            {s.choices.map((a) => (
+              <Button
+                key={a.id}
+                size="sm"
+                disabled={busy}
+                onClick={() => void run(() => advance(file.id, a.id))}
+              >
+                {a.name}
+              </Button>
+            ))}
+          </span>
+          {dismiss}
+        </>
       );
-    else
+    else {
+      acts = dismiss;
       below = (
         <div className={styles.radios}>
           <div role="radiogroup" aria-labelledby={qId}>
@@ -240,10 +269,12 @@ function ImportLine({ file, focusTitle }: { file: HeldFile; focusTitle: boolean 
           </div>
         </div>
       );
+    }
   } else {
     const sel = selectedCounts(file);
     const parts = countParts(s.counts, sel);
-    const nothing = sel.fresh + sel.joined === 0;
+    // "Nichts Neues darin." only when the file itself holds nothing to take; unticking in "Ansehen" keeps the line.
+    const nothing = s.counts.fresh + s.counts.joined + s.counts.deleted === 0;
     meta = (
       <>
         {away}
@@ -265,7 +296,7 @@ function ImportLine({ file, focusTitle }: { file: HeldFile; focusTitle: boolean 
         <Button
           variant="primary"
           size="sm"
-          disabled={busy}
+          disabled={busy || sel.fresh + sel.joined + sel.restored === 0}
           data-testid="import-take"
           onClick={() => void run(() => takeLine(file.id))}
         >
@@ -294,6 +325,7 @@ function ImportLine({ file, focusTitle }: { file: HeldFile; focusTitle: boolean 
         <div className={styles.main}>
           <span ref={titleRef} tabIndex={-1} className={styles.title}>
             {title}
+            {several ? <span className={styles.meta}> · {file.name}</span> : null}
           </span>
           {meta ? <span className={styles.meta}>{meta}</span> : null}
           {below}
@@ -336,7 +368,11 @@ function ImportLine({ file, focusTitle }: { file: HeldFile; focusTitle: boolean 
             </>
           }
         >
-          {s.notes.length > 0 ? <p className={styles.meta}>{s.notes.join(' ')}</p> : null}
+          <p className={styles.meta}>
+            <Parts parts={countParts(s.counts, selectedCounts(file))} />
+          </p>
+          {/* The first note names the bank – the title says it already. */}
+          {s.notes.length > 1 ? <p className={styles.meta}>{s.notes.slice(1).join(' ')}</p> : null}
           <ImportPreview rows={s.rows} onChange={(rows) => setRows(file.id, rows)} />
           {s.slot?.placement === 'preview' ? (
             <s.slot.Panel

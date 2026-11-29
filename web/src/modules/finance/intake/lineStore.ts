@@ -3,6 +3,8 @@
  * user confirms, and closing the app drops a held file. One line per file, oldest first.
  */
 import { create } from 'zustand';
+import { useLiveAttention } from '@/core/modules/liveAttention';
+import { t } from '@/strings';
 import type { ImportBatch, ImportSlot, PreviewRow } from '@/core/importer/types';
 import type { BankCounts } from '../importer';
 
@@ -79,3 +81,25 @@ export const waitingLines = (files: readonly HeldFile[]) =>
   files.filter(
     (f) => f.state.kind === 'ready' || f.state.kind === 'account' || f.state.kind === 'mapping',
   );
+
+/**
+ * "Jetzt wichtig": one item per line still waiting (CONCEPT-INTAKE §1). The lines are held in memory, so they go
+ * through the memory-only channel, updated with every change of the store – never through the database.
+ */
+const ATTENTION_SOURCE = 'finance:import';
+useImportLines.subscribe((state) => {
+  const items = waitingLines(state.files).map((f) => {
+    const fresh = f.state.kind === 'ready' ? f.state.counts.fresh : 0;
+    return {
+      id: `finance:import:${f.hash || f.id}`,
+      tone: 'accent' as const,
+      icon: 'file' as const,
+      // Without a count until the file is matched ("0 neue Buchungen" would be wrong).
+      title: fresh > 0 ? t.finance.import.attention(fresh) : t.finance.import.waiting,
+      to: '/finance?tab=transactions',
+      rank: 1,
+    };
+  });
+  if (items.length > 0) useLiveAttention.getState().publish(ATTENTION_SOURCE, items);
+  else useLiveAttention.getState().clear(ATTENTION_SOURCE);
+});

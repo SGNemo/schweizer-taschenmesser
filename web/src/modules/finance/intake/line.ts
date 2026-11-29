@@ -4,7 +4,7 @@
  * account and the content hash included.
  */
 import { buildPreview } from '@/core/importer/plan';
-import { commitImport, newBatchId, undoImport } from '@/core/importer/batches';
+import { commitImport, listBatches, newBatchId, undoImport } from '@/core/importer/batches';
 import { decodeTextBytes } from '@/core/io/pickFile';
 import type { PreviewRow } from '@/core/importer/types';
 import { currencyOf } from '@/core/money';
@@ -84,7 +84,9 @@ const held = (id: string) => store().files.find((f) => f.id === id);
 export async function advance(id: string, accountId?: string): Promise<void> {
   const file = held(id);
   if (!file) return;
-  store().patch(id, { state: { kind: 'busy' } });
+  // The line stays as it is while it reads (no jump); the next state replaces it. The user's own answer moves the
+  // focus to the line's title once it is ready.
+  if (accountId) useImportLines.setState({ focus: id });
   const read = await readBank(file.text, file.extras);
   if (read.kind === 'unknown-format')
     return to(id, { state: { kind: 'refused', reason: 'unknown' } });
@@ -148,9 +150,9 @@ export async function takeLine(id: string): Promise<void> {
     store().remove(id);
     return;
   }
-  store().patch(id, { state: { kind: 'busy' } });
+  let batch;
   try {
-    const batch = await commitImport(manifest, {
+    batch = await commitImport(manifest, {
       batchId: file.batchId,
       importerId: 'bank',
       source: file.name,
@@ -166,28 +168,37 @@ export async function takeLine(id: string): Promise<void> {
         },
       },
     });
-    const settled = await afterBankCommit(batch, rows);
+  } catch (e) {
+    // commitImport takes back what it wrote: nothing half written stays, the line keeps waiting.
+    store().patch(id, { state: file.state });
+    throw e;
+  }
+  // Written: from here the line never waits again (a second commit of the same batch could not be undone). A failing
+  // follow-up is logged; what it did is recorded step by step (effects.ts), so "Rückgängig" still takes it back.
+  let settled = 0;
+  try {
+    settled = await afterBankCommit(batch, rows);
     if (slot?.placement === 'preview')
       await Promise.resolve(slot.onCommitted?.(rows)).catch(() => {});
     await rememberHash(file.hash, batch.id);
     if (file.accountKey) await saveBankAccount(file.accountKey, accountId);
-    const w = batch.written;
-    const written = (w ? w.created + w.updated + w.restored : 0) + settled;
-    to(id, { state: { kind: 'done', batch, written } });
   } catch (e) {
-    // Nothing half written stays (commitImport takes its writes back): the line waits again.
-    store().patch(id, { state: file.state });
-    throw e;
+    console.error('[finance] import follow-up failed', e instanceof Error ? e.name : 'error');
   }
+  const w = batch.written;
+  const written = (w ? w.created + w.updated + w.restored : 0) + settled;
+  to(id, { state: { kind: 'done', batch, written } });
 }
 
 /** "Rückgängig": the whole import goes back – new rows, joins, restores, settles, invoices, the hash. */
 export async function undoLine(id: string): Promise<void> {
   const file = held(id);
   if (!file || file.state.kind !== 'done') return;
-  const { batch } = file.state;
-  await undoImport(manifest, batch.id);
-  await afterBankUndo(batch);
+  const batchId = file.state.batch.id;
+  await undoImport(manifest, batchId);
+  // The batch as the undo left it (`undoneIds` lists what it really took back).
+  const batch = (await listBatches(manifest.id)).find((b) => b.id === batchId);
+  if (batch) await afterBankUndo(batch);
   to(id, { state: { kind: 'undone' } });
 }
 

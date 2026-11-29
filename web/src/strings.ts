@@ -3777,10 +3777,10 @@ export const de = {
       tooManyRows: 'Die Datei hat mehr als 2.000 Zeilen. Ein kürzerer Zeitraum geht.',
       twice: 'Diese Datei ist schon eingelesen.',
       dropped: 'Noch nicht übernommen.',
-      droppedHint: 'Zum Übernehmen die Datei noch einmal einlesen.',
       done: (n: number) => (n === 1 ? '1 Buchung übernommen.' : `${n} Buchungen übernommen.`),
       undo: 'Rückgängig',
       undone: 'Import zurückgenommen.',
+      waiting: 'Bank-Export wartet',
       attention: (n: number) =>
         `Bank-Export wartet · ${n === 1 ? '1 neue Buchung' : `${n} neue Buchungen`}`,
       joinedMark: (date: string) => `mit Eintrag vom ${date} zusammengeführt`,

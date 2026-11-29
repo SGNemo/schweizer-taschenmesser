@@ -300,6 +300,8 @@ export interface ImportBatch {
   /** Per collection the ids written by this batch. */
   records: { collection: string; ids: string[] }[];
   undoneAt?: number;
+  /** Created or restored records the undo really deleted (finance: restored again by a re-import). */
+  undoneIds?: string[];
   /** Records skipped by the undo because they had been edited since. */
   keptOnUndo?: number;
   /** Absent on rows written before the local API existed: then committed (or undone). */

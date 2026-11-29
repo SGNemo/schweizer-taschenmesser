@@ -50,11 +50,16 @@ export function refusalText(reason: 'unknown' | 'tooLarge' | 'tooMany' | 'twice'
 }
 
 /** New and joined rows that are ticked right now (the line follows what "Ansehen" changed). */
-export function selectedCounts(file: HeldFile): { fresh: number; joined: number } {
-  if (file.state.kind !== 'ready') return { fresh: 0, joined: 0 };
+export function selectedCounts(file: HeldFile): {
+  fresh: number;
+  joined: number;
+  restored: number;
+} {
+  if (file.state.kind !== 'ready') return { fresh: 0, joined: 0, restored: 0 };
   const on = file.state.rows.filter((r) => r.selected && !r.invalid);
   return {
     fresh: on.filter((r) => !r.candidate.update).length,
     joined: on.filter((r) => r.candidate.update).length,
+    restored: on.filter((r) => r.candidate.restore).length,
   };
 }

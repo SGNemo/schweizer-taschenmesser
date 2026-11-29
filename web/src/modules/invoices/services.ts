@@ -4,7 +4,7 @@ import { settleByBooking, unsettleByBooking } from './actions';
 
 export default function start(): () => void {
   return bus.on('invoice.settleRequested', async ({ invoiceId, date, bookingId, undo }) => {
-    if (undo) await unsettleByBooking(invoiceId);
+    if (undo) await unsettleByBooking(invoiceId, date);
     else await settleByBooking(invoiceId, date, bookingId);
   });
 }

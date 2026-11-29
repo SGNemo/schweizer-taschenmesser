@@ -289,10 +289,10 @@ export const finance: Strings['finance'] = {
     tooManyRows: 'The file has more than 2,000 rows. Try a shorter period.',
     twice: 'This file has already been imported.',
     dropped: 'Not added yet.',
-    droppedHint: 'Import the file again to add it.',
     done: (n: number) => (n === 1 ? '1 transaction added.' : `${n} transactions added.`),
     undo: 'Undo',
     undone: 'Import undone.',
+    waiting: 'Bank export waiting',
     attention: (n: number) =>
       `Bank export waiting · ${n === 1 ? '1 new transaction' : `${n} new transactions`}`,
     joinedMark: (date: string) => `merged with your entry from ${date}`,
