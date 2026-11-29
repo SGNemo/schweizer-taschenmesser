@@ -9,7 +9,7 @@ import { getManifest } from '@/core/modules/registry';
 import { setSettings } from '@/core/settings/settings';
 import { setNow } from '@/core/time/now';
 import { assignmentRepo } from '../repo';
-import { modeOf, ROOM_FOLD_KEY } from '../room';
+import { modeOf, rememberRoom, ROOM_FOLD_KEY } from '../room';
 import PlannerPage from '../routes/PlannerPage';
 import { PLANNER_SCOPE } from '../settings';
 import { foreignMeta, written } from './metaSpy';
@@ -58,6 +58,8 @@ async function thing(title: string, date: string | undefined, order = 0) {
 
 beforeEach(async () => {
   setNow(() => NOW);
+  // The room remembered by an earlier test of this file (memory of the run) is forgotten.
+  rememberRoom(TODAY, '');
   for (const t of db.tables) await t.clear();
   await db.table('_modules').put({
     id: 'todos',
@@ -106,10 +108,18 @@ describe('the day room', () => {
     expect(screen.queryAllByTestId('room-hint').length).toBeLessThanOrEqual(1);
   });
 
-  it('bare /planner opens today’s room', async () => {
-    draw('/planner');
+  it('bare /planner opens today’s room; later the same day it returns to the room shown last', async () => {
+    const view = draw('/planner');
     await screen.findByTestId(`day-${TODAY}`);
     await waitFor(() => expect(at()).toBe(`/planner?day=${TODAY}`));
+    fireEvent.click(screen.getByRole('button', { name: 'Nächster Tag' }));
+    await screen.findByTestId('day-2026-11-10');
+    view.unmount();
+    // Back through the navigation (a module in between): the room of Tuesday, nothing written for it.
+    draw('/planner');
+    await screen.findByTestId('day-2026-11-10');
+    await waitFor(() => expect(at()).toBe('/planner?day=2026-11-10'));
+    expect(await db.table('_meta').count()).toBe(0);
   });
 
   it('with „Planer öffnet mit: Woche“ bare /planner opens this week’s overview', async () => {

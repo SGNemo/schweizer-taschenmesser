@@ -153,9 +153,8 @@ type Price = { figure: string; max: number; until: [string, number | string] };
 // Planner day room, package 1a (B ended with package 2, C1 with 5a): the planner opens in today's room – the band,
 // „Noch ohne Tag“ and „Frist vorbei“ are the overview's, one control away („Zur Woche“, CONCEPT §1: B, D3, D4 +1);
 // the overview's rows on today and later are links into their day's room, where a row opens (CONCEPT §2) – D1 reaches
-// Wednesday's room from today's with two „Nächster Tag“ for each of its five things (before, the picked Wednesday
-// stayed picked on this device; the pick is `&at=` in the URL now, and the way back through the navigation opens
-// today's room). The prices end when a later package re-measures the named IST (package 3's pass, package 4's way
+// Wednesday's room from today's with two „Nächster Tag“ once: the way back through the navigation returns to the room
+// shown last today in this run (`room.ts` `lastRoom`, memory only), so the other four things cost nothing more. The prices end when a later package re-measures the named IST (package 3's pass, package 4's way
 // back into the plan from a module).
 const PRICE: Record<string, Price[]> = {
   'B Finanzen und Mails abarbeiten · desktop-chrome': [
@@ -163,9 +162,9 @@ const PRICE: Record<string, Price[]> = {
   ],
   'B Finanzen und Mails abarbeiten · pixel-7': [{ figure: 'taps', max: 11, until: ['taps', 10] }],
   'D1 Steht es im Plan, und wann · desktop-chrome': [
-    { figure: 'taps', max: 25, until: ['taps', 11] },
+    { figure: 'taps', max: 17, until: ['taps', 11] },
   ],
-  'D1 Steht es im Plan, und wann · pixel-7': [{ figure: 'taps', max: 24, until: ['taps', 11] }],
+  'D1 Steht es im Plan, und wann · pixel-7': [{ figure: 'taps', max: 16, until: ['taps', 11] }],
   'D3 Vor einem Termin · desktop-chrome': [{ figure: 'taps', max: 5, until: ['taps', 4] }],
   'D3 Vor einem Termin · pixel-7': [{ figure: 'taps', max: 5, until: ['taps', 4] }],
   'D4 Ein Thema · desktop-chrome': [{ figure: 'taps', max: 23, until: ['taps', 22] }],
@@ -1488,13 +1487,16 @@ async function showDay(hand: Hand, page: Page, date: string) {
  * The shortest way to a day this close is „Nächster Tag“ in the room's head, one handle per day.
  */
 async function roomDay(hand: Hand, page: Page, date: string) {
-  const room = page.getByTestId(`day-${date}`);
-  for (let i = 0; i < 7 && !(await room.isVisible().catch(() => false)); i++) {
-    await expect(page.getByTestId('room-nav')).toBeVisible();
-    await hand.tap(page.getByRole('button', { name: 'Nächster Tag', exact: true }), 'Nächster Tag');
-    await page.waitForTimeout(200);
-  }
+  const room = page.locator('[data-room][data-testid^="day-"]');
+  // The room the page shows first (today's, or – later the same day – the one shown last in this run).
   await expect(room).toBeVisible();
+  for (let i = 0; i < 7; i++) {
+    const shown = ((await room.getAttribute('data-testid')) ?? '').slice(4);
+    if (shown >= date) break;
+    await hand.tap(page.getByRole('button', { name: 'Nächster Tag', exact: true }), 'Nächster Tag');
+    await expect(room).not.toHaveAttribute('data-testid', `day-${shown}`);
+  }
+  await expect(page.getByTestId(`day-${date}`)).toBeVisible();
   await expect(page.getByTestId('room-nav')).toBeVisible();
 }
 

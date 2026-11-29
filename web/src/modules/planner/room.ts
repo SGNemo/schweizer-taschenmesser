@@ -60,10 +60,32 @@ export const overviewSearch = (date: string, today: string): string =>
   `?${new URLSearchParams({ week: weekOf(date, today), at: date }).toString()}`;
 
 /**
+ * The room last shown in this run of the app, with the day it was shown on – memory only, never stored: a reload or a
+ * new day starts on today again. Bare `/planner` returns to it, so a trip into a module and back through the
+ * navigation does not cost the way to that day again (planner-hub-2 D1).
+ */
+const lastShown: { date?: string; on?: string } = {};
+export function rememberRoom(date: string, today: string): void {
+  lastShown.date = date;
+  lastShown.on = today;
+}
+/** The room to return to on bare `/planner`: the one shown today in this run, if it is not before today. */
+export function lastRoom(today: string): string | undefined {
+  return lastShown.on === today && lastShown.date && lastShown.date >= today
+    ? lastShown.date
+    : undefined;
+}
+
+/**
  * The mode of `/planner` for its search string (hand-off 01a, table „URL“). A `redirect` is applied with
  * `replace` (no history entry, nothing written); every other parameter the table does not name is carried along.
  */
-export function modeOf(search: URLSearchParams, today: string, openWith?: OpenWith): Mode {
+export function modeOf(
+  search: URLSearchParams,
+  today: string,
+  openWith?: OpenWith,
+  returnTo?: string,
+): Mode {
   const q = new URLSearchParams(search);
   const thisWeek = bandStart(today);
   const redirect = (next: URLSearchParams): Mode => ({ kind: 'redirect', search: `?${next}` });
@@ -120,7 +142,8 @@ export function modeOf(search: URLSearchParams, today: string, openWith?: OpenWi
     q.set('week', thisWeek);
     return redirect(order(q));
   }
-  q.set('day', today);
+  // Bare: today's room – or, later the same day, the room shown last in this run (`lastRoom`).
+  q.set('day', returnTo && returnTo >= today ? returnTo : today);
   return redirect(order(q));
 }
 

@@ -118,8 +118,10 @@ import { DEFAULT_PLANNER_SETTINGS, PLANNER_SCOPE, plannerSettingsSchema } from '
 import {
   bandStart,
   HINT_RANK,
+  lastRoom,
   modeOf,
   OVERVIEW_WORDS,
+  rememberRoom,
   overviewSearch,
   ROOM_FOLD_KEY,
   roomParts,
@@ -188,7 +190,7 @@ export default function PlannerPage() {
   // `/planner` follows „Planer öffnet mit“, so a redirect waits for the settings; it replaces the history entry and
   // writes nothing.
   const [prefs] = useSettings(PLANNER_SCOPE, plannerSettingsSchema, DEFAULT_PLANNER_SETTINGS);
-  const asked = modeOf(searchParams, now, prefs?.openWith);
+  const asked = modeOf(searchParams, now, prefs?.openWith, lastRoom(now));
   // Midnight passes while a room is open: it stays on its date (no jump, no write); its head offers the new today.
   const [roomSeen, setRoomSeen] = useState<string | undefined>();
   const dayParam = searchParams.get('day');
@@ -552,6 +554,10 @@ export default function PlannerPage() {
 
   // A redirect of the mode (`room.ts`): replaces the history entry, writes nothing. Bare `/planner` waits for the
   // setting „Planer öffnet mit“.
+  // The room shown is remembered for this run only (memory, nothing written): bare `/planner` returns to it today.
+  useEffect(() => {
+    if (room) rememberRoom(room, now);
+  }, [room, now]);
   const redirectTo = mode.kind === 'redirect' ? mode.search : undefined;
   useEffect(() => {
     if (redirectTo === undefined || !prefs) return;

@@ -1,13 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import type { BoardRow } from '../board';
-import { bandStart, HINT_RANK, modeOf, overviewSearch, pickHint, roomParts, weekOf } from '../room';
+import {
+  bandStart,
+  HINT_RANK,
+  lastRoom,
+  modeOf,
+  overviewSearch,
+  pickHint,
+  rememberRoom,
+  roomParts,
+  weekOf,
+} from '../room';
 
 const MON = '2026-12-07'; // Monday
 const WED = '2026-12-09';
 const SAT = '2026-12-12';
 
-const mode = (search: string, today = WED, openWith?: 'day' | 'week') =>
-  modeOf(new URLSearchParams(search), today, openWith);
+const mode = (search: string, today = WED, openWith?: 'day' | 'week', returnTo?: string) =>
+  modeOf(new URLSearchParams(search), today, openWith, returnTo);
 
 describe('modeOf – the table of hand-off 01a „URL“', () => {
   it.each([
@@ -75,6 +85,30 @@ describe('modeOf – the table of hand-off 01a „URL“', () => {
       expect(first.kind).toBe('redirect');
       if (first.kind === 'redirect') expect(mode(first.search).kind).not.toBe('redirect');
     }
+  });
+
+  it('bare /planner returns to the room shown last today in this run; a new day or a past date is today', () => {
+    expect(mode('', WED, undefined, '2026-12-11')).toEqual({
+      kind: 'redirect',
+      search: '?day=2026-12-11',
+    });
+    expect(mode('', WED, undefined, '2026-12-08')).toEqual({
+      kind: 'redirect',
+      search: `?day=${WED}`,
+    });
+    // Quick add and the setting „Woche“ keep their own place.
+    expect(mode('?new=1', WED, undefined, '2026-12-11')).toEqual({
+      kind: 'redirect',
+      search: `?day=${WED}&new=1`,
+    });
+    expect(mode('', WED, 'week', '2026-12-11')).toEqual({
+      kind: 'redirect',
+      search: `?week=${MON}`,
+    });
+    rememberRoom('2026-12-11', WED);
+    expect(lastRoom(WED)).toBe('2026-12-11');
+    expect(lastRoom('2026-12-10')).toBeUndefined();
+    rememberRoom(WED, '');
   });
 
   it('„Zur Woche“ keeps the week of the day', () => {
