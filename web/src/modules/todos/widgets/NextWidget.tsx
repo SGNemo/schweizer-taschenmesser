@@ -13,6 +13,7 @@ import { addDaysStr, formatDay, today } from '@/core/time/dates';
 import { now, pad2 } from '@/core/time/now';
 import { undoableWithToast } from '@/core/undo/withToast';
 import { t } from '@/strings';
+import { markAct } from '@/ui/scene';
 import {
   Button,
   Checkbox,
@@ -125,6 +126,8 @@ export default function NextWidget() {
     const task = all.find((x) => x.id === id);
     if (!task) return;
     const message = done ? t.todos.markedDone : t.todos.markedOpen;
+    // the user's own tick: the lake on "Offene ToDos" may let its new boat sail in (living scenes, package 6)
+    if (done) markAct('todos');
     void undoableWithToast(message, message, async () => {
       const full = await taskRepo.get(id);
       if (full) await setDone(full, done);
