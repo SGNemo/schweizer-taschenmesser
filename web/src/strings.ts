@@ -6091,6 +6091,7 @@ export const de = {
       },
       deposit: {
         open: 'Etwas dazulegen',
+        goal: 'Ziel',
         transfer: (from: string, to: string) => `Auch als Umbuchung buchen (${from} → ${to})`,
         /** The transfer line for screen readers: the arrow is hidden (A11Y open finding 10). */
         transferSr: (from: string, to: string) =>

@@ -121,6 +121,7 @@ export const budgets: Strings['budgets'] = {
     },
     deposit: {
       open: 'Put some in',
+      goal: 'Goal',
       transfer: (from: string, to: string) => `Also record as a transfer (${from} → ${to})`,
       transferSr: (from: string, to: string) => `Also record as a transfer, from ${from} to ${to}`,
       save: 'Put in',
