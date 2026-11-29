@@ -1,0 +1,45 @@
+/* Bedenkzeit (handoff 02 "Layout"; mockup `p2-wait`). */
+.lead {
+  display: inline-flex;
+  color: var(--module-color, var(--text-muted));
+}
+
+/* Time over: the row stands open on the second surface. */
+.open {
+  background: var(--surface-2);
+  border-radius: var(--radius-md);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The answers sit indented to the text (20 px icon + --space-3). */
+.ask {
+  padding: 0 var(--space-3) var(--space-3) calc(20px + var(--space-3));
+}
+.askTitle {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+/* Wrapped small buttons keep their 44 px hit strips apart (A11Y open finding 5). */
+.askActs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.lineLink {
+  text-decoration: underline;
+}

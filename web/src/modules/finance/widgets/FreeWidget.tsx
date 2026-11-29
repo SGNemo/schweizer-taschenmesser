@@ -9,6 +9,7 @@ import { Link } from 'react-router';
 import { getMeta, setMeta } from '@/core/db/metaKv';
 import { useHideValues } from '@/core/focus/hideValues';
 import { useMoneyRows } from '@/core/modules/contributions';
+import { useSettings } from '@/core/settings/settings';
 import type { MoneyRow } from '@/core/modules/types';
 import { formatMoney } from '@/core/money';
 import { addDaysStr, today } from '@/core/time/dates';
@@ -28,6 +29,9 @@ import { incomeCategoryName, incomeName } from '../incomeName';
 import { useFinanceData, useFree } from '../summary';
 import { TransactionEditor } from '../components/Editors';
 import { CaptureRow } from '../components/CaptureRow';
+import { CheckSheet } from '../components/CheckSheet';
+import { CHECK_READY } from '../flags';
+import { settings as moduleSettings, settingsSchema, type FinanceSettings } from '../settings';
 import { FormulaSheet } from '../components/FormulaSheet';
 import { IncomeNote } from '../components/IncomeNote';
 import { Masked, Num, sentence, shortDate, slot, weekdayDate } from '../components/Amounts';
@@ -186,6 +190,13 @@ export default function FreeWidget() {
   const stored = useLiveQuery(() => getMeta<View>(FREE_VIEW_KEY), []);
   const view: View = stored ?? 'today';
   const [sheet, setSheet] = useState(false);
+  const [check, setCheck] = useState(false);
+  const [prefs] = useSettings(
+    'module.finance',
+    settingsSchema,
+    moduleSettings.defaults as FinanceSettings,
+  );
+  const checkOn = CHECK_READY && prefs?.checkOnCard !== false;
   // By id: the booking may not be in this render's data yet ("Ändern" right after "Ist da" or recording).
   const [editingId, setEditingId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
@@ -333,6 +344,13 @@ export default function FreeWidget() {
         hide={hide}
         announce={setMessage}
         onEdit={setEditingId}
+        extra={
+          checkOn ? (
+            <Button variant="ghost" onClick={() => setCheck(true)} data-testid="free-check">
+              {t.finance.check.title}
+            </Button>
+          ) : undefined
+        }
       />
       {(rows?.notices ?? []).map((n) => (
         <div key={n.id} className={styles.payNote}>
@@ -375,6 +393,7 @@ export default function FreeWidget() {
           today={day}
         />
       ) : null}
+      <CheckSheet open={check} onClose={() => setCheck(false)} />
       <TransactionEditor
         target={editingId ? (data.txs.find((x) => x.id === editingId) ?? null) : null}
         data={data}

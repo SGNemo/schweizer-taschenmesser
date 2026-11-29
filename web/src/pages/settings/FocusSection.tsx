@@ -45,7 +45,10 @@ export function FocusSection() {
   const [values, patch] = useFocusSettings();
   const hideValues = useHideValuesSetting();
   // „Woche prüfen“ belongs to the planner: hidden while the planner is off.
-  const plannerOn = useModuleStates()?.planner === true;
+  const states = useModuleStates();
+  const plannerOn = states?.planner === true;
+  // „Geht das?“, Bedenkzeit and the saving prompt live in finance's block "Hilfen vor dem Ausgeben" (COPY §10).
+  const financeOn = states?.finance === true;
   const extras: readonly BoolKey[] = plannerOn ? [...EXTRAS, 'weekCheck', 'openLine'] : EXTRAS;
   const s = t.focus.settings;
   const toast = useUiStore((x) => x.toast);
@@ -158,6 +161,11 @@ export function FocusSection() {
       >
         <Link to={settingsPath('darstellung', 'appearance', 'pictures')}>{s.picturesLink}</Link>
       </SettingRow>
+      {financeOn ? (
+        <SettingRow id="focus--money" label={t.finance.settings.focusLink}>
+          <Link to="/settings/module/finance#module-finance-display">{t.finance.settings.group}</Link>
+        </SettingRow>
+      ) : null}
     </SettingsGroup>
   );
 }

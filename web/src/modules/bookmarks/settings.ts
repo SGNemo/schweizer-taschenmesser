@@ -16,6 +16,10 @@ export const settingsSchema = z.object({
   groupBy: z.enum(GROUPINGS),
   /** Fetch title, description and picture of a saved link from the page itself. Off until chosen. */
   linkPreview: z.boolean(),
+  /** The line "Zuletzt nicht gekauft" under the Bedenkzeit group (finance & saving package 2). On. */
+  letGoLine: z.boolean(),
+  /** A soft reminder "Bedenkzeit vorbei", once per item. Off. */
+  thinkReminder: z.boolean(),
 });
 export type BookmarksSettings = z.output<typeof settingsSchema>;
 
@@ -26,6 +30,8 @@ export const settings: ModuleSettings = {
     sort: 'newest',
     groupBy: 'recent',
     linkPreview: false,
+    letGoLine: true,
+    thinkReminder: false,
   } satisfies BookmarksSettings,
   fields: [
     {
@@ -79,6 +85,29 @@ export const settings: ModuleSettings = {
         return t.bookmarks.meta.settings.linkPreviewHint;
       },
       type: 'boolean',
+    },
+    // The Bedenkzeit switches live here; Einstellungen → Finanzen links to them (COPY §10).
+    {
+      key: 'letGoLine',
+      get label() {
+        return t.finance.settings.kept;
+      },
+      get help() {
+        return t.finance.settings.keptHint;
+      },
+      type: 'boolean',
+      group: 'display',
+    },
+    {
+      key: 'thinkReminder',
+      get label() {
+        return t.finance.settings.thinkReminder;
+      },
+      get help() {
+        return t.finance.settings.thinkReminderHint;
+      },
+      type: 'boolean',
+      group: 'notifications',
     },
   ],
 };

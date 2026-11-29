@@ -195,7 +195,7 @@ function ModuleSettingsBody({ manifest }: { manifest: ModuleManifest }) {
         </div>
       ) : null}
       {blocks.map((b) => {
-        const title = o.blocks[b.group];
+        const title = manifest.settings.blockTitles?.[b.group] ?? o.blocks[b.group];
         const body = (
           <>
             {rows(b.fields)}

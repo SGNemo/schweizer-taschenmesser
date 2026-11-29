@@ -66,6 +66,16 @@
         "type": "boolean",
         "label": "Linkvorschau laden",
         "default": false
+      },
+      "letGoLine": {
+        "type": "boolean",
+        "label": "Zeile „Zuletzt nicht gekauft“",
+        "default": true
+      },
+      "thinkReminder": {
+        "type": "boolean",
+        "label": "Erinnern, wenn die Bedenkzeit vorbei ist",
+        "default": false
       }
     }
   },
@@ -241,6 +251,11 @@
         "type": "select",
         "label": "Ausblick: Zeitraum",
         "default": "month"
+      },
+      "checkOnCard": {
+        "type": "boolean",
+        "label": "„Geht das?“ auf der Karte",
+        "default": true
       }
     }
   },
