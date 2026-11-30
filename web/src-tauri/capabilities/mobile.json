@@ -23,6 +23,7 @@
     "allow-exchange-client-files",
     "allow-exchange-client-send-file",
     "allow-exchange-client-pick",
+    "allow-exchange-client-send-shared",
     "allow-exchange-client-answer",
     "allow-exchange-client-withdraw",
     "allow-exchange-client-forget",

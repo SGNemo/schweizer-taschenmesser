@@ -169,4 +169,39 @@ export const exchange: Strings['exchange'] = {
     fresh: (n: number) => (n === 1 ? '1 new' : `${n} new`),
     open: 'Open Device drop',
   },
+  send: {
+    toPhone: 'Send to your phone',
+    toPc: 'Send to your PC',
+    toNamed: (name: string) => `Send to ${name}`,
+    group: 'Send to device …',
+    queued: (other: 'pc' | 'phone') =>
+      other === 'pc'
+        ? 'Ready for your PC. Goes out as soon as you are on your home network and Nemo runs on your PC.'
+        : 'Ready for your phone. Arrives as soon as Nemo is open on your phone.',
+    tooLong: 'This is too long to send. Shorten the text or split it up.',
+    failed: 'That did not work. Please try again.',
+    files: (n: number) => (n === 1 ? '1 file' : `${n} files`),
+    filesTitle: 'Shared files',
+    left: (n: number) =>
+      n === 1
+        ? 'Nemo could not take one file. At most 20 go at once.'
+        : `Nemo could not take ${n} files. At most 20 go at once.`,
+    tooLarge: (n: number) =>
+      n === 1
+        ? 'One file does not fit right now – at most 2 GB wait on the phone at once.'
+        : `${n} files do not fit right now – at most 2 GB wait on the phone at once.`,
+    unreadable: (n: number) =>
+      n === 1 ? 'One file could not be read.' : `${n} files could not be read.`,
+    preparing: 'Getting ready …',
+    sentFiles: (n: number) =>
+      n === 1 ? 'The file is ready for your PC.' : `${n} files are ready for your PC.`,
+    nothingHeld: 'The shared files are no longer there. Please share them again.',
+    filesNeedExchange:
+      'Nemo sends images and files to your PC. For that, switch on Device drop and pair the phone with the PC.',
+    openExchange: 'Open Device drop',
+    done: 'Done',
+    asTodo: 'As a to-do',
+    asNote: 'As a note',
+    saveFailed: 'Could not be saved right now.',
+  },
 };

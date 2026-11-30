@@ -27,6 +27,10 @@ impl<R: Runtime> ShareIntent<R> {
         Err(crate::Error::Unsupported)
     }
 
+    pub fn copy_shared(&self, _request: CopyRequest) -> Result<Copied> {
+        Err(crate::Error::Unsupported)
+    }
+
     pub fn release_file(&self, _path: String) -> Result<()> {
         Ok(())
     }

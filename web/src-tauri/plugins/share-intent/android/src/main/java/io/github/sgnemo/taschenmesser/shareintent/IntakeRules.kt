@@ -65,6 +65,68 @@ internal object IntakeRules {
         }
     }
 
+    /** Files one share may hand to the device exchange (package 3); more are left out and said so. */
+    const val MAX_EXCHANGE = 20
+
+    /** Largest single file the exchange sends (the wire's offer limit, 4 GB). */
+    const val MAX_EXCHANGE_FILE: Long = 4L * 1024 * 1024 * 1024
+
+    /** The types the bank intake owns as before package 3 (`text/plain` is read as text or a bank file). */
+    private val BANK_TYPES = setOf(
+        "text/plain",
+        "text/csv",
+        "text/comma-separated-values",
+        "application/xml",
+        "text/xml",
+        "application/x-ofx",
+        "application/octet-stream",
+    )
+
+    /**
+     * A single `ACTION_SEND` stream of this type goes to the device exchange (package 3): images and every
+     * other file type, but not the types a bank file or a text share comes as – those stay with the bank
+     * intake and the text share as built. `ACTION_SEND_MULTIPLE` always goes to the exchange.
+     */
+    fun forExchange(type: String?): Boolean {
+        val t = type?.lowercase()?.substringBefore(';')?.trim() ?: return true
+        return t !in BANK_TYPES
+    }
+
+    /** The name kept beside an exchange copy: no control characters, at most 255 bytes UTF-8, never half a character. */
+    fun fitName(name: String?): String {
+        val clean = (name ?: "").filter { !it.isISOControl() }
+        val out = StringBuilder()
+        var bytes = 0
+        var i = 0
+        while (i < clean.length) {
+            val cp = clean.codePointAt(i)
+            val n = String(Character.toChars(cp)).toByteArray(Charsets.UTF_8).size
+            if (bytes + n > 255) break
+            out.appendCodePoint(cp)
+            bytes += n
+            i += Character.charCount(cp)
+        }
+        return out.toString()
+    }
+
+    /** Whether [file] lies inside [root] (canonical, links resolved), never [root] itself. */
+    fun insideTree(file: File, root: File): Boolean {
+        val f = try {
+            file.canonicalPath
+        } catch (_: Exception) {
+            return false
+        }
+        val r = try {
+            root.canonicalPath
+        } catch (_: Exception) {
+            return false
+        }
+        return f.startsWith(r + File.separator)
+    }
+
+    /** The folder Rust names for exchange copies: `exchange-out` inside the app's cache, nothing else. */
+    fun exchangeDir(dir: File, cache: File): Boolean = dir.name == "exchange-out" && insideTree(dir, cache)
+
     /** Whether [path] is a file directly inside [dir] (after resolving `..` and links). */
     fun insideDir(path: String, dir: File): Boolean {
         val file = File(path)

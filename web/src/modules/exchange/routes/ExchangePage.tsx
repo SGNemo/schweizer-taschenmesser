@@ -10,7 +10,11 @@ import {
 } from 'react';
 import { Link } from 'react-router';
 import { dateTimeFormat } from '@/core/i18n/format';
+import { useModuleStates } from '@/core/modules/activation';
 import { getPlatform } from '@/core/platform';
+import { saveCapture } from '@/quickCapture/targets';
+import { announceSaved } from '@/quickCapture/ui/announceSaved';
+import { useUiStore } from '@/stores/ui';
 import type { ExchangeDevice, ExchangeService } from '@/core/platform/types';
 import { settingsPath } from '@/core/settings/registry/paths';
 import { deleteWithUndo } from '@/core/undo/withToast';
@@ -550,7 +554,32 @@ function stateLine(row: Stored, side: 'pc' | 'phone'): string | null {
   }
 }
 
+/**
+ * „Als ToDo“ / „Als Notiz“ on a text card (package 3): through the quick-capture targets (no module is imported);
+ * the capture toast carries the undo. The first line is the title; a note keeps the whole text.
+ */
+async function keepAs(type: 'todo' | 'note', body: string): Promise<void> {
+  const first =
+    body
+      .split('\n')
+      .map((l) => l.trim())
+      .find(Boolean) ?? '';
+  const title = first.length > 120 ? `${first.slice(0, 119)}…` : first;
+  try {
+    void announceSaved(
+      // a ToDo keeps a longer text as its note, a note the whole text
+      await saveCapture(
+        type,
+        type === 'note' || body.trim() !== first ? { title, note: body } : { title },
+      ),
+    );
+  } catch {
+    useUiStore.getState().toast(t.exchange.send.saveFailed);
+  }
+}
+
 function Card({ row, side }: { row: Stored; side: 'pc' | 'phone' }) {
+  const states = useModuleStates();
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null);
   useEffect(() => {
     if (!copied) return;
@@ -613,6 +642,16 @@ function Card({ row, side }: { row: Stored; side: 'pc' | 'phone' }) {
               ? t.exchange.actions.copyFailed
               : t.exchange.actions.copy}
         </Button>
+        {row.kind !== 'link' && states?.todos ? (
+          <Button variant="secondary" onClick={() => void keepAs('todo', row.body)}>
+            {t.exchange.send.asTodo}
+          </Button>
+        ) : null}
+        {row.kind !== 'link' && states?.notes ? (
+          <Button variant="secondary" onClick={() => void keepAs('note', row.body)}>
+            {t.exchange.send.asNote}
+          </Button>
+        ) : null}
         <IconButton
           label={t.exchange.actions.remove}
           onClick={() => void deleteWithUndo(() => itemRepo.remove(row.id))}

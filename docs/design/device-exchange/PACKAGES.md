@@ -165,6 +165,8 @@ check, test, e2e (Handy-Viewport Teilen, Menüeintrag), Handtests AX10–AX12.
 council (Guardian Pflicht; Advocate: Teilen-Ziel in 3 Taps), design:ux-copy, file-pr, babysit-pr. Full stop.
 ```
 
+**As built 3** (`feat/exchange-share`): the share target holds shared images and files (any type the bank intake does not own, `SEND_MULTIPLE`, ≤ 20, other apps' `content://` only) as URIs in memory; „An deinen PC senden“ is the one command `exchange_client_send_shared` – Rust names the folder and the room, Kotlin's `copyShared` (Rust only, no permission) copies at the tap, Rust queues; no copy without a record, so no drop command; the page sees only counts. Text/links go first through `exchange.sendRequested` (`core/exchange/send.ts`: targets published by the module's service, `sendToDeviceItems` for the „⋯“ menus of notes, bookmarks and the browser; several devices under „An Gerät senden …“). „Als ToDo / Als Notiz“ on text cards via `saveCapture`. Kotlin rule tests 13 green; the APK, Windows build and the hand tests AX5–AX12, AX-T1, AX-F1–F3 are still open (Sven). Decisions: `docs/decisions/core-device-exchange-share.md`.
+
 #### Prompt – 3 (as built)
 
 ```
@@ -222,4 +224,44 @@ Routing: Claude Code · Austausch – Zwischenablage, mehrere Dateien, Politur (
 check, test, e2e, check:readme, Handtests AX13–AX15.
 ## Skills
 review-loop (council, falls eine Regel berührt wird), design:design-critique, file-pr, babysit-pr. Full stop.
+```
+
+#### Prompt – 4 (as built)
+
+```
+Git: docs/PROMPT-TEMPLATES.md#git · Rules: #hard-rules · Docs: #knowledge · Closing: #closing · PR: #pr-text
+Routing: Claude Code · Austausch – Zwischenablage, mehrere Dateien, Politur (Paket 4) · Opus
+
+# Aufgabe: Austausch Paket 4 – Zwischenablage senden, mehrere Dateien, Benachrichtigung, Aufräumen, Nutzer-Doku
+Branch `feat/exchange-polish` von frischem `develop`. Nie parallel zu einem offenen PR in `crates/lan-sync`, `src/lan_*.rs`, `src/remote*.rs`, `src/exchange*.rs`, `plugins/share-intent`, `plugins/exchange-files` oder `crates/remote-input` (vorher `npm run chats:status`; gibt es einen, Hinweis ins Board und warten).
+
+Lies zuerst: docs/design/device-exchange/CONCEPT.md §2, §6 und §7, docs/decisions/core-device-exchange-share.md (Bullet „package 3“ ganz, dazu **For 4**), docs/decisions/core-device-exchange-files.md (nur **For 3** und den 2c-Bullet zu Zuständen), docs/design/FOCUS-GUIDELINES.md, Shell `src/exchange.rs` (`exchange_status`, `exchange_pick_files`, Ereignisse `exchange://changed`, `exchange://file`, `exchange://dropped`), `src/exchange_client.rs` (`exchange_client_pick`, `exchange_client_send_shared`, `queue_room`, `queue_copies`, `kick`), `src/exchange_files.rs` (`CACHE_OUT`, `forget`, `wipe`), `plugins/share-intent` (`ShareIntentPlugin.rememberExchange`/`copyShared`, `IntakeRules.forExchange`/`fittingName`), Web `core/exchange/send.ts` (`useDeviceTargets`, `sendToDevice`, `sendToDeviceItems`, Event `exchange.sendRequested`), `modules/exchange/services.ts` (`publishTargets`, `sendRequested`, `deliver`, `refreshFiles`), `modules/exchange/routes/ExchangePage.tsx` und `FileCards.tsx` (`queuedLines`, `askingOf`), `pages/ShareTarget.tsx` (`SharedFiles`, `sharedFilesLines`), `core/platform/fakeExchange.ts` (Hooks `shareFiles`, `pickNext`, `fileArrives`). Wo dieser Prompt vom gebauten Stand abweicht, gilt der gebaute Stand.
+
+## Schnitt (fest)
+- 1a–3 sind gemergt: Text/Link-Karten, Dateien per Token beidseitig, Teilen-Ziel am Handy (`exchange_client_send_shared`, Kopie erst beim Tipp), „An dein Handy senden“ aus Notizen/Merkliste/Browser über `exchange.sendRequested`, „Als ToDo / Als Notiz“ auf Textkarten.
+- **4 (dieser Chat):** Zwischenablage senden, mehrere Dateien mit Gruppenzeile, Benachrichtigung am PC, Aufräumen des Handy-Speichers, Widget-Feinschliff, Nutzer-Doku, Reife nach Handtests, plus was 3 liegen ließ (unten).
+- **Danach:** Abschluss der Runde (Prompt am Ende dieses Pakets).
+
+## Pflichtliste
+- Handy „Zwischenablage senden“: nur auf Tipp lesen (`getPlatform().clipboard` um ein Lesen auf Tipp erweitern, nie im Hintergrund), Art `clip` über die Item-Strecke (`sendToDevice` bzw. das Feld der Seite); `EXTRA_IS_SENSITIVE`/`ClipDescription.EXTRA_IS_SENSITIVE` → „Die App hat das als vertraulich markiert. Senden?“; eine Nemo-eigene sensible Kopie (`writeSensitive`) nie anbieten. PC nur „Kopieren“, nie automatisch in die Zwischenablage.
+- Mehrere Dateien: Gruppenzeile beim Senden (Picker, Drop, Teilen-Ziel) statt einer Zeile je Ergebnis – „3 Dateien gehen an deinen PC“ mit einer Zusammenfassung der Ausnahmen (`queuedLines`, `sharedFilesLines` zusammenführen); Ordner-Hinweis „als ZIP“ beim Drop eines Ordners.
+- Aus 3 (For 4): eine einzelne Datei als `application/octet-stream`/`application/xml`/`text/xml` mit Nicht-Bank-Namen (`IntakeRules.fittingName` falsch) an den Austausch statt an die Zeile „kenne ich nicht“, wenn der Austausch sie nehmen kann – sonst wie gebaut (Kotlin-Regeltest dazu in `plugins/share-intent/android/rules-test`).
+- Benachrichtigung nur am PC, je Schwung (mehrere Karten/Dateien in kurzer Zeit = eine), `soft`, Standard aus, Schalter im Modul und in „Ruhige Erinnerungen“, Aktion „Annehmen“ nur für fragende Dateien; nie Inhalte oder Dateinamen in der Benachrichtigung.
+- Aufräumen am Handy: beendete gesendete Kopien in `cache/exchange-out` gehen mit `exchange_client_forget`; zusätzlich ein Sweep beim Start für Kopien ohne Datensatz (nur `is_token`-Namen, nur in `exchange-out`); empfangene Dateien zählen weiter gegen 2 GB – eine ruhige Zeile, wenn es eng wird.
+- Widget-Feinschliff (Status-Widget: „1 Neues“, wartende Dateien ruhig), Fokus-Checkliste 1–9 im PR-Text.
+- `docs/user/exchange.md` + `exchange.de.md` (Teilen, Dateien, Zwischenablage, Grenzen, was nie passiert); Reife des Moduls nach den Handtests (`maturity`).
+- Handtests offen aus 2c/3 (AX5–AX12, AX-T1, AX-F1–F3) bei Sven abfragen; Befunde als Fixes hier.
+- Fake um `clip` und den Sensibel-Fall erweitern; e2e im Handy-Viewport (Zwischenablage senden, Gruppenzeile), immer in der App navigieren (`history.pushState` + `popstate`), nie `goto` – der Fake lebt in der Seite.
+
+## Abnahme
+`cargo test`/`clippy` für die Shell, `tauri-plugin-share-intent`, `tauri-plugin-exchange-files` (Kotlin-Regeltests in `plugins/share-intent/android/rules-test` laufen lassen); in `web/` `npm run check`, `test`, `e2e` grün, `check:i18n`, `check:modules`, `check:readme`; Handtests AX13–AX15 in MANUAL-TESTS (AX13 Zwischenablage vom Handy inkl. vertraulich, AX14 fünf Fotos auf einmal mit Gruppenzeile, AX15 Benachrichtigung am PC an/aus). Neue Texte in `strings.ts` und im englischen Katalog.
+
+## Docs
+Ein Bullet „package 4“ in `docs/decisions/core-device-exchange-share.md`, darunter **For the close:** was der Abschluss wissen muss. Kurzer „As built 4“-Absatz in PACKAGES.md. Änderungsnotiz in `.changes/` (de + en, Nutzersicht: Zwischenablage senden, mehrere Dateien, Benachrichtigung). Notizen ins Notizen-Repo (`notes/claude-device-exchange.md`).
+
+## Skills
+review-loop (council, falls eine Regel berührt wird: Zwischenablage, Benachrichtigung), design:design-critique, design:ux-copy, file-pr, babysit-pr. Full stop.
+
+## Ende: Prompt für den Abschluss der Runde
+Gib als letzten Teil deiner Schlussnachricht den fertigen Prompt für den **Abschluss der Runde „Austausch“** aus (`docs/exchange-close`), im selben Format (Kopfzeilen Git/Routing, Lies zuerst, Schnitt, Pflichtliste, Abnahme, Docs, Skills), auf dem gebauten Stand von 4: Regelzeile R prüfen (root `CLAUDE.md`, `docs/rules/device-exchange.md` gegen den gebauten Stand), STATUS-Zeile als eigener `docs(status)`-PR, README der Runde auf „built“, Arbeitsdokumente (CONCEPT/PACKAGES) aufräumen oder als gebaut markieren, CHATS-Zeile entfernen. Schreib denselben Prompt auch in PACKAGES.md als „Prompt – close (as built)“.
 ```

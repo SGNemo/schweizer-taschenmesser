@@ -33,6 +33,12 @@ impl<R: Runtime> ShareIntent<R> {
         Ok(self.0.run_mobile_plugin("readFile", PathArgs { path })?)
     }
 
+    /// Copies the held exchange files into `request.dir` (Rust only: no permission grants the web
+    /// view this command). Blocks until the copies are written.
+    pub fn copy_shared(&self, request: CopyRequest) -> Result<Copied> {
+        Ok(self.0.run_mobile_plugin("copyShared", request)?)
+    }
+
     pub fn release_file(&self, path: String) -> Result<()> {
         self.0
             .run_mobile_plugin::<serde_json::Value>("releaseFile", PathArgs { path })?;

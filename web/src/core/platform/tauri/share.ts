@@ -5,7 +5,15 @@ import type { ShareService, SharedContent, SharedFile, ShortcutTarget } from '..
 const SHORTCUT_TARGETS: readonly ShortcutTarget[] = ['capture', 'search', 'today'];
 
 /** Raw plugin answer: `open` is checked against the fixed list before the app sees it. */
-type RawShared = Omit<SharedContent, 'open'> & { open?: string | null };
+type RawShared = Omit<SharedContent, 'open' | 'files' | 'left'> & {
+  open?: string | null;
+  files?: unknown;
+  left?: unknown;
+};
+
+/** A count the plugin gave (0–20 held, any left out); anything else is no count. */
+const countOf = (n: unknown): number =>
+  typeof n === 'number' && Number.isInteger(n) && n > 0 ? Math.min(n, 1000) : 0;
 
 /** Raw answer of `take_pending_file`. */
 interface RawPendingFile {
@@ -28,9 +36,18 @@ export function createShare(supported: boolean): ShareService {
     async takePending() {
       const shared = await invoke<RawShared | null>('plugin:share-intent|take_pending');
       if (!shared) return undefined;
-      const { open, ...rest } = shared;
+      const { open, files, left } = shared;
       const target = SHORTCUT_TARGETS.find((t) => t === open);
-      return target ? { ...rest, open: target } : rest;
+      // only the known fields: nothing else the plugin might carry reaches the page
+      const out: SharedContent = {
+        title: typeof shared.title === 'string' ? shared.title : '',
+        text: typeof shared.text === 'string' ? shared.text : '',
+      };
+      if (target) out.open = target;
+      // device exchange (package 3): only counts, never a name or a path
+      if (countOf(files)) out.files = Math.min(countOf(files), 20);
+      if (countOf(left)) out.left = countOf(left);
+      return out;
     },
     async takePendingFile() {
       const raw = await invoke<RawPendingFile | null>('plugin:share-intent|take_pending_file');

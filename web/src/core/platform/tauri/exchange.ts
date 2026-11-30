@@ -114,6 +114,7 @@ export function createExchange(side: 'pc' | 'phone' | null): ExchangeService {
       files: () => call<ExchangeFile[]>('exchange_client_files'),
       sendFile: (token) => call<string>('exchange_client_send_file', { token }),
       pickFiles: () => call<ExchangeQueued>('exchange_client_pick'),
+      sendShared: () => call<ExchangeQueued>('exchange_client_send_shared'),
       answerFiles: (tokens, yes) => call<number>('exchange_client_answer', { tokens, yes }),
       withdrawFile: (token) => call<boolean>('exchange_client_withdraw', { token }),
       forgetFiles: (tokens) => call<void>('exchange_client_forget', { tokens }),

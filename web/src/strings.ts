@@ -12304,6 +12304,45 @@ export const de = {
       fresh: (n: number) => (n === 1 ? '1 Neues' : `${n} Neue`),
       open: 'Austausch öffnen',
     },
+    /** Package 3: sending from other modules and from the share target. */
+    send: {
+      toPhone: 'An dein Handy senden',
+      toPc: 'An deinen PC senden',
+      /** A name the user gave, used whole, never declined. */
+      toNamed: (name: string) => `An ${name} senden`,
+      group: 'An Gerät senden …',
+      queued: (other: 'pc' | 'phone') =>
+        other === 'pc'
+          ? 'Liegt für deinen PC bereit. Geht raus, sobald du im Heimnetz bist und Nemo auf deinem PC läuft.'
+          : 'Liegt für dein Handy bereit. Kommt an, sobald Nemo auf deinem Handy offen ist.',
+      tooLong: 'Das ist zu lang zum Senden. Kürze den Text oder teile ihn auf.',
+      failed: 'Das hat nicht geklappt. Bitte nochmal versuchen.',
+      files: (n: number) => (n === 1 ? '1 Datei' : `${n} Dateien`),
+      filesTitle: 'Geteilte Dateien',
+      left: (n: number) =>
+        n === 1
+          ? 'Eine Datei konnte Nemo nicht übernehmen. Höchstens 20 gehen auf einmal.'
+          : `${n} Dateien konnte Nemo nicht übernehmen. Höchstens 20 gehen auf einmal.`,
+      tooLarge: (n: number) =>
+        n === 1
+          ? 'Eine Datei passt gerade nicht mehr hinein – auf dem Handy warten höchstens 2 GB auf einmal.'
+          : `${n} Dateien passen gerade nicht mehr hinein – auf dem Handy warten höchstens 2 GB auf einmal.`,
+      unreadable: (n: number) =>
+        n === 1 ? 'Eine Datei ließ sich nicht lesen.' : `${n} Dateien ließen sich nicht lesen.`,
+      preparing: 'Wird vorbereitet …',
+      sentFiles: (n: number) =>
+        n === 1
+          ? 'Die Datei liegt für deinen PC bereit.'
+          : `${n} Dateien liegen für deinen PC bereit.`,
+      nothingHeld: 'Die geteilten Dateien sind nicht mehr da. Teile sie bitte nochmal.',
+      filesNeedExchange:
+        'Bilder und Dateien schickt Nemo an deinen PC. Dafür Austausch einschalten und das Handy mit dem PC koppeln.',
+      openExchange: 'Austausch öffnen',
+      done: 'Fertig',
+      asTodo: 'Als ToDo',
+      asNote: 'Als Notiz',
+      saveFailed: 'Ließ sich gerade nicht speichern.',
+    },
   },
 } as const;
 

@@ -3,6 +3,7 @@ import { PlanMarkLink } from '@/core/entitylinks/PlanMark';
 import type { PlanMarkState } from '@/core/entitylinks/planMarkRead';
 import { copyData } from '@/core/db/copy';
 import { bus } from '@/core/events';
+import { sendToDeviceItems } from '@/core/exchange/send';
 import { loadModuleStates, useModuleStates } from '@/core/modules/activation';
 import { offerEnableModule } from '@/core/modules/offerEnable';
 import { whenServicesSettled } from '@/core/modules/servicesReady';
@@ -120,6 +121,16 @@ export function bookmarkMenu(
           },
         ]
       : []),
+    // „An dein Handy senden“ (device exchange, package 3): the link, or the title of an item without one
+    ...sendToDeviceItems(
+      () =>
+        item.url
+          ? { kind: 'link', body: item.url }
+          : item.title.trim()
+            ? { kind: 'text', body: item.title.trim() }
+            : null,
+      (line) => useUiStore.getState().toast(line),
+    ),
     ...(item.url
       ? [
           {

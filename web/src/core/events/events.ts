@@ -183,6 +183,17 @@ export interface EventMap {
     /** Short text for the rule log; leave out for anything private (mail). */
     title?: string;
   };
+  /**
+   * Device exchange (package 3, `core/exchange/send.ts`): a module asks to send a text or a link to a paired
+   * device. Only the `exchange` module listens; it lays an outgoing card and sends it, then answers through
+   * `reply`. `peer` is one of the targets it published (none: the only one). Never from `accounts`.
+   */
+  'exchange.sendRequested': {
+    kind: 'text' | 'link';
+    body: string;
+    peer?: string;
+    reply: (outcome: 'queued' | 'too-long' | 'failed') => void;
+  };
   'module.enabled': { moduleId: string };
   /**
    * A module is about to be switched off: emitted and awaited before the state is written and before

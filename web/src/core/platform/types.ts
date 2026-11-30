@@ -429,6 +429,12 @@ export interface ExchangeService {
    */
   sendFile(token: string): Promise<string>;
   /**
+   * Phone (package 3): the files another app shared (held by the share target, `SharedContent.files`)
+   * are copied and queued for the PC. The page never sees a path or a copy, only the files' tokens.
+   * Errors: `not-paired`, `unavailable`, `storage`.
+   */
+  sendShared(): Promise<ExchangeQueued>;
+  /**
    * Both (package 2c): the system's file dialog (PC: Rust's own, for `peer`; phone: the picker,
    * `peer` ignored); the chosen files are queued. Nothing chosen: PC rejects `cancelled`, the phone
    * resolves with no tokens. PC errors: `paused`, `busy-controlled`, `not-found`, `no-folder`.
@@ -796,6 +802,12 @@ export interface SharedContent {
   text: string;
   /** Set by a launcher shortcut or the quick-settings tile instead of a share (title/text empty). */
   open?: ShortcutTarget;
+  /**
+   * Device exchange (package 3): images or other files another app shared – only how many the plugin
+   * holds (at most 20) and how many it left out. Nothing of them is read before `exchange.sendShared`.
+   */
+  files?: number;
+  left?: number;
 }
 
 /**

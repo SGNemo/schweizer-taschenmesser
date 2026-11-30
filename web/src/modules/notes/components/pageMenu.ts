@@ -1,5 +1,8 @@
 import type { RowMenuItem } from '@/ui';
+import { sendToDeviceItems } from '@/core/exchange/send';
+import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
+import { markdownToPlain } from '../editor/markdown';
 import type { Stored } from '@/core/db/types';
 import type { Note } from '../schema';
 
@@ -28,6 +31,16 @@ export function pageMenuItems(page: Stored<Note>, a: PageMenuActions): RowMenuIt
     ...(a.onPlan
       ? [{ id: 'plan', label: t.notes.plan.action, onSelect: () => a.onPlan!(page) }]
       : []),
+    // „An dein Handy senden“ (device exchange, package 3): the page as plain text; only while a device may take it
+    ...sendToDeviceItems(
+      () => {
+        const body = [page.title.trim(), markdownToPlain(page.body ?? '').trim()]
+          .filter(Boolean)
+          .join('\n\n');
+        return body ? { kind: 'text', body } : null;
+      },
+      (line) => useUiStore.getState().toast(line),
+    ),
     { id: 'delete', label: t.actions.delete, danger: true, onSelect: () => a.onDelete(page) },
   ];
 }
