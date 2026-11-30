@@ -110,6 +110,19 @@ describe('checkScene (package 3b: the panorama-only picture of a module)', () =>
       checkScene('accounts', m("scene: { spot: 'way', vars: () => import('./p') }", 'accounts'))[0],
     ).toMatch(/not allowed/);
   });
+  it('accepts only `spot` and `vars`, written inline', () => {
+    for (const key of ['step: 2', 'own: true'])
+      expect(
+        checkScene('planner', m(`scene: { spot: 'way', ${key}, vars: () => import('./p') }`)).join(
+          '\n',
+        ),
+      ).toMatch(/has no `(step|own)`/);
+    expect(checkScene('planner', m('scene: wayScene'))[0]).toMatch(/inline/);
+  });
+  it('reserves the widget id `scene` for it', () => {
+    const own = `export const m = { widgets: [ { id: 'scene', component: () => import('./widgets/S') } ] };`;
+    expect(checkScene('demo', own)[0]).toMatch(/widget id "scene" is reserved/);
+  });
   it('the planner names its way here (no widget is counted for it)', () => {
     const src = readFileSync(resolve(__dirname, '../../src/modules/planner/manifest.ts'), 'utf8');
     expect(checkScene('planner', src)).toEqual([]);
