@@ -83,7 +83,12 @@ describe('ToDos', () => {
     expect(await keys(todosSource, D)).toEqual([late.id]);
     expect(await keys(todosSource, NEXT)).toEqual([]);
     expect(await keys(todosSource, PREV)).toEqual([before.id]);
-    expect((await todosSource.listDone!(D))[0]).toEqual({ key: late.id, title: 'Spät' });
+    // the way picture's numbers (living scenes, package 3): when it was finished; no estimate, no minutes
+    expect((await todosSource.listDone!(D))[0]).toEqual({
+      key: late.id,
+      title: 'Spät',
+      doneAt: at(D, 23, 59),
+    });
   });
 
   it('„Wieder öffnen“ unticks and keeps title, note, checklist, due date and priority; open stays unwritten', async () => {
@@ -128,7 +133,9 @@ describe('ToDos', () => {
     await todosSource.onDone!(t.id);
     clock(D, 11);
     await taskRepo.update(nextId, { note: 'Gelbe Tonne auch' });
-    expect(await todosSource.listDone!(D)).toEqual([{ key: t.id, title: 'Müll', reopen: false }]);
+    expect(await todosSource.listDone!(D)).toEqual([
+      { key: t.id, title: 'Müll', reopen: false, doneAt: at(D, 10, 0) },
+    ]);
     // Asked anyway: refused, the edited turn stays.
     await todosSource.onReopen!(t.id);
     expect(await taskRepo.get(t.id)).toMatchObject({ done: true });
