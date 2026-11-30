@@ -172,6 +172,11 @@ test.describe('Home screen', () => {
     const widget = page.getByTestId('widget-todos:next');
     await expect(widget.getByTestId('next-card')).toContainText('Müll rausbringen');
     await expect(widget).toContainText('2 offen · 1 überfällig');
+    // a phone shows the narrow card: the line and „Jetzt dran“, no rows to tick (pictures round 2)
+    if ((page.viewportSize()?.width ?? 0) < 900) {
+      await expect(widget.getByTestId('todos-after')).toHaveCount(0);
+      return;
+    }
     await expect(widget).toContainText('war am Sa. fällig');
     await expect(widget).toContainText('Heute');
 

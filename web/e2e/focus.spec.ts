@@ -125,6 +125,12 @@ test.describe('Focus and attention aids', () => {
     await page.getByRole('button', { name: 'Speichern' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await ready(page, '/');
+    // a phone shows the narrow card: no day plan, its one line counts the open ones (pictures round 2)
+    if ((page.viewportSize()?.width ?? 0) < 900) {
+      await expect(page.getByTestId('day-plan')).toHaveCount(0);
+      await expect(page.getByTestId('todos-summary')).toContainText('2 offen');
+      return;
+    }
     const plan = page.getByTestId('day-plan');
     await expect(plan).toContainText('Noch Platz für eine Sache.');
     await plan.getByRole('checkbox', { name: 'Brief schreiben' }).click();
@@ -165,8 +171,10 @@ test.describe('Focus and attention aids', () => {
       await expect(toggle).toHaveAttribute('aria-checked', 'false');
     }
     await ready(page, '/');
-    // both focus parts off: the card is the open list
-    await expect(page.getByTestId('todos-after')).toContainText('Etwas');
+    // both focus parts off: the card is the open list (on a phone its one line)
+    await expect(
+      page.getByTestId((page.viewportSize()?.width ?? 0) < 900 ? 'todos-summary' : 'todos-after'),
+    ).toContainText((page.viewportSize()?.width ?? 0) < 900 ? '1 offen' : 'Etwas');
     await expect(page.getByTestId('next-card')).toHaveCount(0);
 
     await ready(page, '/settings/barrierefreiheit');

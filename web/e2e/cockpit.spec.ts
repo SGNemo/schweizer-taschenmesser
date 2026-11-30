@@ -74,13 +74,18 @@ test.describe('Cockpit mode', () => {
     await page.getByTestId('cockpit-enter').click();
     const widget = page.getByTestId('widget-todos:next');
     await expect(widget).toContainText('Kaffee kaufen');
-    await expect(widget).toContainText('Brot kaufen');
-    await widget.getByTestId('todos-after').getByRole('checkbox').first().click();
-    const toast = page.getByRole('status').filter({ hasText: 'Erledigt' });
-    await expect(toast).toBeVisible();
-    await toast.getByRole('button', { name: 'Rückgängig' }).click();
-    await expect(widget).toContainText('Kaffee kaufen');
-    await expect(widget).toContainText('Brot kaufen');
+    // a phone shows the narrow card (no lists): its one line names the open ones
+    if ((page.viewportSize()?.width ?? 0) < 900) {
+      await expect(widget.getByTestId('todos-summary')).toContainText('2 offen');
+    } else {
+      await expect(widget).toContainText('Brot kaufen');
+      await widget.getByTestId('todos-after').getByRole('checkbox').first().click();
+      const toast = page.getByRole('status').filter({ hasText: 'Erledigt' });
+      await expect(toast).toBeVisible();
+      await toast.getByRole('button', { name: 'Rückgängig' }).click();
+      await expect(widget).toContainText('Kaffee kaufen');
+      await expect(widget).toContainText('Brot kaufen');
+    }
 
     await widget.getByRole('link', { name: 'ToDos', exact: true }).first().click();
     await expect(page).toHaveURL(/\/todos$/);
@@ -104,9 +109,10 @@ test.describe('Cockpit mode', () => {
     await page.getByRole('button', { name: 'Leiste anzeigen' }).click();
     await page.getByRole('button', { name: 'Cockpit anpassen' }).click();
     await expect(page.getByTestId('cockpit-edit-tools')).toBeVisible();
+    // the ToDo card is L by default: the cockpit makes it M
     const size = page.getByRole('group', { name: 'Größe von ToDos' });
-    await size.getByRole('button', { name: 'L', exact: true }).click();
-    await expect(size.getByRole('button', { name: 'L', exact: true })).toHaveAttribute(
+    await size.getByRole('button', { name: 'M', exact: true }).click();
+    await expect(size.getByRole('button', { name: 'M', exact: true })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -123,7 +129,7 @@ test.describe('Cockpit mode', () => {
     await expect(
       page
         .getByRole('group', { name: 'Größe von ToDos' })
-        .getByRole('button', { name: 'L', exact: true }),
+        .getByRole('button', { name: 'M', exact: true }),
     ).toHaveAttribute('aria-pressed', 'false');
     await expect(page.getByTestId('cockpit-stats')).toHaveCount(0);
   });
