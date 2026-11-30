@@ -623,24 +623,24 @@ mod tests {
         std::fs::create_dir_all(&out).unwrap();
         let files = store(&dir);
         let peer = [9u8; 32];
-        let copy_token = "0123456789abcdef".repeat(2);
-        std::fs::write(out.join(&copy_token), b"x").unwrap();
-        std::fs::write(out.join(format!("{copy_token}.name")), "Foto.jpg").unwrap();
+        let copy_id = "0123456789abcdef".repeat(2);
+        std::fs::write(out.join(&copy_id), b"x").unwrap();
+        std::fs::write(out.join(format!("{copy_id}.name")), "Foto.jpg").unwrap();
         let own = dir.join("Eigenes.pdf");
         std::fs::write(&own, b"pdf").unwrap();
         let a = files
-            .queue(&peer, &out.join(&copy_token), Some("Foto.jpg"))
+            .queue(&peer, &out.join(&copy_id), Some("Foto.jpg"))
             .unwrap();
         let b = files.queue(&peer, &own, None).unwrap();
         // still queued: forget changes nothing
         forget(&files, Some(&cache), std::slice::from_ref(&a));
-        assert!(files.view(&a).is_some() && out.join(&copy_token).exists());
+        assert!(files.view(&a).is_some() && out.join(&copy_id).exists());
         files.withdraw(&a);
         files.withdraw(&b);
         forget(&files, Some(&cache), &[a.clone(), b.clone()]);
         assert!(files.view(&a).is_none() && files.view(&b).is_none());
-        assert!(!out.join(&copy_token).exists());
-        assert!(!out.join(format!("{copy_token}.name")).exists());
+        assert!(!out.join(&copy_id).exists());
+        assert!(!out.join(format!("{copy_id}.name")).exists());
         // the user's own file is never touched
         assert!(own.exists());
         let _ = std::fs::remove_dir_all(&dir);
@@ -677,7 +677,8 @@ mod tests {
         let dir = scratch("folder");
         let plain = dir.join("Empfang");
         std::fs::create_dir_all(&plain).unwrap();
-        let canonical = std::fs::canonicalize(&plain).unwrap();
+        // canonical, without Windows' `\\?\` prefix
+        let canonical = plain_form(&std::fs::canonicalize(&plain).unwrap());
         assert_eq!(checked_folder(&plain, &[]), Some(canonical.clone()));
         // with `..` in it: the canonical form is taken (and checked)
         assert_eq!(
@@ -692,7 +693,7 @@ mod tests {
         assert_eq!(checked_folder(&autostart, &[]), None);
         let system = dir.join("Windows");
         std::fs::create_dir_all(system.join("Temp")).unwrap();
-        let system = std::fs::canonicalize(&system).unwrap();
+        let system = plain_form(&std::fs::canonicalize(&system).unwrap());
         assert_eq!(
             checked_folder(&system.join("Temp"), std::slice::from_ref(&system)),
             None
