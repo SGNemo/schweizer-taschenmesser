@@ -37,6 +37,10 @@ interface DialogProps {
    * neutral. Outside module pages (shell, overview, settings) a dialog stays neutral.
    */
   identity?: ModuleIdentityMark | null;
+  /** Id of an element in the body that describes the dialog (`aria-describedby`). */
+  describedBy?: string;
+  /** On open the focus goes to the title instead of the first `data-autofocus` (a preview to read first). */
+  focusTitle?: boolean;
 }
 
 /** Distance in px a sheet must be pulled down to close. */
@@ -71,11 +75,14 @@ export function Dialog({
   backHandled = false,
   backdrop = 'dim',
   identity: identityProp,
+  describedBy,
+  focusTitle = false,
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const pageIdentity = useModuleIdentity();
   const identity = identityProp === null ? undefined : (identityProp ?? pageIdentity);
   const titleId = useId();
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const [confirming, setConfirming] = useState(false);
   // A closed dialog never reopens on the "discard?" question (adjusting state during render).
   const [wasOpen, setWasOpen] = useState(open);
@@ -101,12 +108,13 @@ export function Dialog({
       if (typeof el.showModal === 'function') el.showModal();
       else el.setAttribute('open', '');
       // React's autoFocus runs before the dialog is open, so focus explicitly afterwards.
-      el.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+      if (focusTitle) titleRef.current?.focus();
+      else el.querySelector<HTMLElement>('[data-autofocus]')?.focus();
     } else if (!open && el.open) {
       if (typeof el.close === 'function') el.close();
       else el.removeAttribute('open');
     }
-  }, [open]);
+  }, [open, focusTitle]);
 
   // Esc, the backdrop, the X and the swipe all come here. At the "discard?" question they mean
   // "keep editing", like a second Back: only the explicit "Verwerfen" button throws a draft away.
@@ -160,6 +168,7 @@ export function Dialog({
       data-hue={identity?.hue}
       style={dragY > 0 ? { transform: `translateY(${dragY}px)` } : undefined}
       aria-labelledby={titleId}
+      aria-describedby={describedBy}
       onCancel={(e) => {
         // React bubbles `cancel` through the component tree: a dialog opened inside this one (the
         // capture sheet's booking sheet) must not close this one too.
@@ -202,7 +211,12 @@ export function Dialog({
             <div className={styles.head}>
               {headerStart}
               {identity ? <HuePlate hue={identity.hue} icon={identity.icon} size="sm" /> : null}
-              <h2 id={titleId} className={styles.title}>
+              <h2
+                ref={titleRef}
+                id={titleId}
+                className={styles.title}
+                tabIndex={focusTitle ? -1 : undefined}
+              >
                 {title}
                 {identity && identity.signature !== 'none' ? (
                   <span className={styles.mark} aria-hidden="true">

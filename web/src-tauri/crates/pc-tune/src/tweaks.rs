@@ -6,14 +6,16 @@
 //!   article) and the entry carries that URL;
 //! - it needs no administrator rights and is fully taken back by restoring the state from before.
 //!
-//! Three mechanisms, nothing else:
+//! Four mechanisms, nothing else:
 //! - a `REG_DWORD` below `HKCU\Software` through the [`Registry`] seam (never a `Policies` key);
 //! - a documented on/off API of Windows ([`Flag`]: `SystemParametersInfo`, `SHGetSetSettings`);
+//! - the mouse's three acceleration numbers (`SPI_GETMOUSE` / `SPI_SETMOUSE`, "Zeigerbeschleunigung
+//!   verbessern" in Windows' mouse settings);
 //! - the active power plan, chosen among the plans that exist on the machine.
 //!
 //! Every change goes through [`Journal::change`], so the state from before is on disk first.
 
-use crate::journal::{apply_undo, ChangeError, Journal, JournalError, Kind, Undo};
+use crate::journal::{apply_undo, ChangeError, Journal, JournalError, Kind, Profile, Undo};
 use crate::reg::{RegError, Registry, Value};
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
@@ -89,6 +91,58 @@ impl Flag {
 /// `Undo::Other::what` of the active power plan; `previous` is the plan's GUID.
 pub const POWER_SCHEME: &str = "powerScheme";
 
+/// Windows' plan "Höchstleistung" (profile "Spielen").
+pub const HIGH_PLAN: &str = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
+/// Windows' plan "Energiesparmodus" (profile "Akku").
+pub const SAVER_PLAN: &str = "a1841308-3541-4fab-bc81-f71556f20b4a";
+
+/// `Undo::Other::what` of the mouse's acceleration (`SPI_GETMOUSE` / `SPI_SETMOUSE`); `previous`
+/// and `written` are the three numbers as `t1,t2,acc`.
+pub const MOUSE: &str = "spi:mouse";
+/// Acceleration off: both thresholds and the factor 0 (what Windows writes for "off").
+pub const MOUSE_OFF: [i32; 3] = [0, 0, 0];
+/// Windows' own default for "on" (thresholds 6 and 10, factor 1), used when nothing from before
+/// says otherwise.
+pub const MOUSE_DEFAULT: [i32; 3] = [6, 10, 1];
+/// The largest threshold and factor Nemo accepts (PO-2-2 checks Windows keeps to it).
+const MOUSE_MAX_THRESHOLD: i32 = 20;
+const MOUSE_MAX_ACCELERATION: i32 = 2;
+
+/// Three numbers Windows uses for the mouse: thresholds 0–20 and a factor 0–2. Anything else is
+/// not a state Nemo can take back exactly, so it is never written.
+pub fn mouse_in_range(m: [i32; 3]) -> bool {
+    (0..=MOUSE_MAX_THRESHOLD).contains(&m[0])
+        && (0..=MOUSE_MAX_THRESHOLD).contains(&m[1])
+        && (0..=MOUSE_MAX_ACCELERATION).contains(&m[2])
+}
+
+/// The strict reader of a stored mouse state (PC2 class: the journal file is outside text):
+/// exactly three plain decimal numbers (one or two digits each) split by commas, in range.
+/// Everything else – a sign, a space, a fourth number, a long text – is refused.
+pub fn parse_mouse(text: &str) -> Option<[i32; 3]> {
+    if text.len() > 8 {
+        return None;
+    }
+    let mut out = [0i32; 3];
+    let mut parts = text.split(',');
+    for slot in &mut out {
+        let p = parts.next()?;
+        if p.is_empty() || p.len() > 2 || !p.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        *slot = p.parse().ok()?;
+    }
+    if parts.next().is_some() || !mouse_in_range(out) {
+        return None;
+    }
+    Some(out)
+}
+
+/// The text form of a mouse state for the journal (`t1,t2,acc`).
+pub fn format_mouse(m: [i32; 3]) -> String {
+    format!("{},{},{}", m[0], m[1], m[2])
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mechanism {
     /// A `REG_DWORD` of the current user. `default_when_missing`: what Windows does while the
@@ -101,6 +155,8 @@ pub enum Mechanism {
         default_when_missing: Option<bool>,
     },
     Flag(Flag),
+    /// Mouse acceleration (`SPI_GETMOUSE` / `SPI_SETMOUSE`): on while the factor is not 0.
+    Mouse,
     /// The active power plan: a choice among the existing plans, never a new or imported one.
     PowerScheme,
 }
@@ -127,7 +183,7 @@ const PRIVACY_DOC: &str = "https://learn.microsoft.com/windows/privacy/manage-co
 const POWER_DOC: &str =
     "https://learn.microsoft.com/windows/win32/api/powersetting/nf-powersetting-powersetactivescheme";
 
-const CATALOGUE: [Tweak; 8] = [
+const CATALOGUE: [Tweak; 9] = [
     Tweak {
         id: "animations",
         group: Group::Appearance,
@@ -150,6 +206,16 @@ const CATALOGUE: [Tweak; 8] = [
         id: "pointerSonar",
         group: Group::Appearance,
         mechanism: Mechanism::Flag(Flag::MouseSonar),
+        source_url: SPI_DOC,
+        risk: Risk::None,
+        min_build: 0,
+        refresh: Refresh::None,
+    },
+    // G7 "Mausbeschleunigung": a matter of taste, never part of a profile.
+    Tweak {
+        id: "pointerPrecision",
+        group: Group::Appearance,
+        mechanism: Mechanism::Mouse,
         source_url: SPI_DOC,
         risk: Risk::None,
         min_build: 0,
@@ -237,6 +303,11 @@ pub trait Effects: Send + Sync {
     fn power_schemes(&self) -> Vec<PowerScheme>;
     fn active_power_scheme(&self) -> Option<String>;
     fn set_power_scheme(&self, id: &str) -> Result<(), RegError>;
+    /// The mouse's thresholds and acceleration factor; `None` when Windows does not answer or in
+    /// a remote desktop session (there Windows reports the remote side's state).
+    fn mouse(&self) -> Option<[i32; 3]>;
+    /// Persists the three numbers for the user and tells running programs.
+    fn set_mouse(&self, m: [i32; 3]) -> Result<(), RegError>;
 }
 
 /// The parts of a GUID written `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx` (hex, any case).
@@ -279,8 +350,12 @@ pub struct MemEffects {
     flags: Mutex<Vec<(Flag, bool)>>,
     schemes: Mutex<Vec<PowerScheme>>,
     active: Mutex<Option<String>>,
+    mouse: Mutex<Option<[i32; 3]>>,
+    /// Plays a remote desktop session: the mouse is not answered for.
+    pub remote: std::sync::atomic::AtomicBool,
     /// Makes every change fail.
     pub fail_writes: std::sync::atomic::AtomicBool,
+    mouse_writes: std::sync::atomic::AtomicUsize,
 }
 
 impl MemEffects {
@@ -306,6 +381,16 @@ impl MemEffects {
             .collect();
         *self.active.lock().unwrap_or_else(|e| e.into_inner()) =
             schemes.first().map(|(id, _)| id.to_string());
+    }
+
+    /// Test set-up: the mouse's three numbers (never seeded: Windows does not answer).
+    pub fn seed_mouse(&self, m: [i32; 3]) {
+        *self.mouse.lock().unwrap_or_else(|e| e.into_inner()) = Some(m);
+    }
+
+    /// Number of mouse writes so far (to assert that nothing was written).
+    pub fn mouse_writes(&self) -> usize {
+        self.mouse_writes.load(std::sync::atomic::Ordering::Relaxed)
     }
 
     fn failing(&self) -> bool {
@@ -350,6 +435,23 @@ impl Effects for MemEffects {
             return Err(RegError::Failed);
         }
         *self.active.lock().unwrap_or_else(|e| e.into_inner()) = Some(id.to_string());
+        Ok(())
+    }
+
+    fn mouse(&self) -> Option<[i32; 3]> {
+        if self.remote.load(std::sync::atomic::Ordering::Relaxed) {
+            return None;
+        }
+        *self.mouse.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn set_mouse(&self, m: [i32; 3]) -> Result<(), RegError> {
+        if self.failing() || self.remote.load(std::sync::atomic::Ordering::Relaxed) {
+            return Err(RegError::Failed);
+        }
+        self.mouse_writes
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        self.seed_mouse(m);
         Ok(())
     }
 }
@@ -492,6 +594,13 @@ fn state_of(
             s.on = effects.flag(flag);
             s.applicable &= s.on.is_some();
         }
+        Mechanism::Mouse => match effects.mouse() {
+            // Not answered (or a remote session): not offered, like the other SPI settings.
+            None => s.applicable = false,
+            Some(m) if mouse_in_range(m) => s.on = Some(m[2] != 0),
+            // Numbers outside what Nemo can put back exactly: shown, never changed.
+            Some(_) => s.readable = false,
+        },
         Mechanism::PowerScheme => {
             s.kind = TweakKind::Choice;
             s.options = effects.power_schemes();
@@ -561,10 +670,56 @@ pub fn set(
     target: &Target,
     now: i64,
 ) -> Result<Option<u64>, TweakError> {
+    set_as(journal, reg, effects, id, target, None, now)
+}
+
+/// The plan a profile switches to: "Spielen" only to "Höchstleistung", "Akku" only to the
+/// power-saver plan.
+pub fn profile_plan(profile: Profile) -> &'static str {
+    match profile {
+        Profile::Play => HIGH_PLAN,
+        Profile::Battery => SAVER_PLAN,
+    }
+}
+
+/// The mouse numbers for "on": the ones from before the first change made here when they had
+/// acceleration on, else Windows' default.
+fn mouse_on_target(journal: &Journal, id: &str) -> [i32; 3] {
+    journal
+        .originals(Kind::Tweak)
+        .iter()
+        .filter(|(subject, _)| subject == id)
+        .flat_map(|(_, steps)| steps.iter())
+        .find_map(|step| match step {
+            Undo::Other { what, previous, .. } if what == MOUSE => parse_mouse(previous),
+            _ => None,
+        })
+        .filter(|m| m[2] != 0)
+        .unwrap_or(MOUSE_DEFAULT)
+}
+
+/// [`set`] on behalf of a profile ("Spielen", "Akku"): only the power plan, only to the plan of
+/// that profile; the entry notes the profile. `profile: None` is a plain change.
+pub fn set_as(
+    journal: &mut Journal,
+    reg: &dyn Registry,
+    effects: &dyn Effects,
+    id: &str,
+    target: &Target,
+    profile: Option<Profile>,
+    now: i64,
+) -> Result<Option<u64>, TweakError> {
     let t = CATALOGUE
         .iter()
         .find(|t| t.id == id)
         .ok_or(TweakError::UnknownTweak)?;
+    if let Some(p) = profile {
+        let fits = matches!(t.mechanism, Mechanism::PowerScheme)
+            && matches!(target, Target::Choice(want) if want == profile_plan(p));
+        if !fits {
+            return Err(TweakError::BadTarget);
+        }
+    }
     let current = state_of(t, windows_build(reg), &[], reg, effects);
     if !current.applicable {
         return Err(TweakError::NotApplicable);
@@ -621,6 +776,36 @@ pub fn set(
                 .map(Some)
                 .map_err(map)
         }
+        (Mechanism::Mouse, Target::Switch(want)) => {
+            // Numbers outside the range are no state to go back to: nothing is written.
+            if !current.readable {
+                return Err(TweakError::Failed(RegError::Unreadable));
+            }
+            let previous = effects.mouse().ok_or(TweakError::NotApplicable)?;
+            if !mouse_in_range(previous) {
+                return Err(TweakError::Failed(RegError::Unreadable));
+            }
+            if (previous[2] != 0) == *want {
+                return Ok(None);
+            }
+            let wanted = if *want {
+                mouse_on_target(journal, id)
+            } else {
+                MOUSE_OFF
+            };
+            let undo = vec![Undo::Other {
+                what: MOUSE.to_string(),
+                previous: format_mouse(previous),
+                // Always set: an undo after a change in Windows' mouse settings leaves it alone.
+                written: Some(format_mouse(wanted)),
+            }];
+            journal
+                .change(now, Kind::Tweak, id, "", Some(*want), undo, || {
+                    effects.set_mouse(wanted)
+                })
+                .map(Some)
+                .map_err(map)
+        }
         (Mechanism::PowerScheme, Target::Choice(want)) => {
             if !current.options.iter().any(|o| o.id == *want) {
                 return Err(TweakError::BadTarget);
@@ -642,7 +827,7 @@ pub fn set(
                 .map(|o| o.label.clone())
                 .unwrap_or_default();
             journal
-                .change(now, Kind::Tweak, id, &label, None, undo, || {
+                .change_as(now, Kind::Tweak, id, &label, None, profile, undo, || {
                     effects.set_power_scheme(want)
                 })
                 .map(Some)
@@ -680,6 +865,19 @@ pub fn apply_other(
         }
         return effects.set_power_scheme(previous);
     }
+    if what == MOUSE {
+        // Both stored triples are read strictly before anything is touched (PC2 class): a
+        // hand-edited journal never decides what lands in the mouse settings.
+        // `written` is always stored for this step; one without it is refused, never put back
+        // unchecked.
+        let previous = parse_mouse(previous).ok_or(RegError::Failed)?;
+        let written = written.and_then(parse_mouse).ok_or(RegError::Failed)?;
+        let now = effects.mouse().ok_or(RegError::Failed)?;
+        if written != now {
+            return Err(RegError::ChangedElsewhere);
+        }
+        return effects.set_mouse(previous);
+    }
     let flag = Flag::from_code(what).ok_or(RegError::Unsupported)?;
     let state = |text: &str| match text {
         "on" => Ok(true),
@@ -716,6 +914,12 @@ pub fn reset_all(journal: &mut Journal, reg: &dyn Registry, effects: &dyn Effect
     let mut report = ResetReport::default();
     for (subject, steps) in journal.originals(Kind::Tweak) {
         let applied = apply_undo(reg, &steps, |what, previous, written| {
+            // A mouse step that lost what it wrote (trimmed history) cannot be checked: it is
+            // settled as changed elsewhere (left as it is) rather than failing for good. A single
+            // undo without it is still refused (`apply_other`).
+            if what == MOUSE && written.is_none() {
+                return Err(RegError::ChangedElsewhere);
+            }
             apply_other(effects, what, previous, written)
         });
         match applied {
@@ -769,9 +973,9 @@ mod win {
     };
     use windows::Win32::UI::WindowsAndMessaging::{
         GetSystemMetrics, SystemParametersInfoW, SM_REMOTESESSION, SPIF_SENDCHANGE,
-        SPIF_UPDATEINIFILE, SPI_GETCLIENTAREAANIMATION, SPI_GETDRAGFULLWINDOWS, SPI_GETMOUSESONAR,
-        SPI_SETCLIENTAREAANIMATION, SPI_SETDRAGFULLWINDOWS, SPI_SETMOUSESONAR,
-        SYSTEM_PARAMETERS_INFO_ACTION,
+        SPIF_UPDATEINIFILE, SPI_GETCLIENTAREAANIMATION, SPI_GETDRAGFULLWINDOWS, SPI_GETMOUSE,
+        SPI_GETMOUSESONAR, SPI_SETCLIENTAREAANIMATION, SPI_SETDRAGFULLWINDOWS, SPI_SETMOUSE,
+        SPI_SETMOUSESONAR, SYSTEM_PARAMETERS_INFO_ACTION,
     };
 
     /// More plans than any machine has; ends the enumeration whatever Windows answers.
@@ -983,6 +1187,50 @@ mod win {
                 Err(RegError::Failed)
             }
         }
+
+        fn mouse(&self) -> Option<[i32; 3]> {
+            // As for the other SPI settings: in a remote desktop session Windows answers for the
+            // remote side, so the setting is not offered there.
+            // SAFETY: a plain query without pointers.
+            if unsafe { GetSystemMetrics(SM_REMOTESESSION) } != 0 {
+                return None;
+            }
+            let mut m = [0i32; 3];
+            // SAFETY: `SPI_GETMOUSE` writes exactly three ints through `pvParam`; `m` is a local
+            // array of that size.
+            let ok = unsafe {
+                SystemParametersInfoW(
+                    SPI_GETMOUSE,
+                    0,
+                    Some(m.as_mut_ptr().cast::<c_void>()),
+                    Default::default(),
+                )
+            };
+            ok.is_ok().then_some(m)
+        }
+
+        fn set_mouse(&self, m: [i32; 3]) -> Result<(), RegError> {
+            if !mouse_in_range(m) {
+                return Err(RegError::Failed);
+            }
+            // SAFETY: a plain query without pointers.
+            if unsafe { GetSystemMetrics(SM_REMOTESESSION) } != 0 {
+                return Err(RegError::Unsupported);
+            }
+            let mut m = m;
+            // SAFETY: `SPI_SETMOUSE` reads three ints through `pvParam`; `m` is a local array of
+            // that size that outlives the call. The flags store the state for the user and tell
+            // running programs, as Windows' mouse settings do.
+            let ok = unsafe {
+                SystemParametersInfoW(
+                    SPI_SETMOUSE,
+                    0,
+                    Some(m.as_mut_ptr().cast::<c_void>()),
+                    SPIF_UPDATEINIFILE | SPIF_SENDCHANGE,
+                )
+            };
+            ok.map_err(|_| RegError::Failed)
+        }
     }
 
     /// Read-only checks against the real machine (the Windows CI job runs them). Nothing here
@@ -1002,6 +1250,9 @@ mod win {
             ] {
                 assert!(e.flag(f).is_some(), "{}", f.code());
             }
+            // The mouse numbers Windows keeps are inside what Nemo accepts (PO-2-2 by hand too).
+            let m = e.mouse().expect("mouse numbers");
+            assert!(mouse_in_range(m), "{m:?}");
         }
 
         /// Pins the bit positions in `SHELLSTATE`: what the shell API reports must be what
@@ -1100,6 +1351,7 @@ mod tests {
         fx.seed_flag(Flag::MouseSonar, false);
         fx.seed_flag(Flag::ShowExtensions, false);
         fx.seed_flag(Flag::ShowHiddenFiles, false);
+        fx.seed_mouse(MOUSE_DEFAULT);
         fx.seed_schemes(&[(BALANCED, "Ausbalanciert"), (SAVER, "Energiesparmodus")]);
         (reg, fx)
     }
@@ -1124,6 +1376,7 @@ mod tests {
                 "animations",
                 "dragFullWindows",
                 "pointerSonar",
+                "pointerPrecision",
                 "fileExtensions",
                 "hiddenFiles",
                 "advertisingId",
@@ -1928,6 +2181,308 @@ mod tests {
         undo(&mut j, &reg, &fx, first);
         assert_eq!(fx.active_power_scheme().as_deref(), Some(BALANCED));
         assert_eq!(of(&state(&j, &reg, &fx), "powerPlan").original, None);
+        cleanup(&path);
+    }
+
+    // ---- G7 "Mausbeschleunigung" (SPI_GETMOUSE / SPI_SETMOUSE) ----
+
+    const POINTER: &str = "pointerPrecision";
+
+    #[test]
+    fn pointer_precision_off_journal_undo_gives_back_the_exact_triple() {
+        let path = temp_path("mouse");
+        let (reg, fx) = machine();
+        // A triple of the user's own, not Windows' default.
+        fx.seed_mouse([4, 12, 2]);
+        let (mut j, _) = Journal::open(&path).unwrap();
+        assert_eq!(of(&state(&j, &reg, &fx), POINTER).on, Some(true));
+        let id = set(&mut j, &reg, &fx, POINTER, &Target::Switch(false), 5)
+            .unwrap()
+            .unwrap();
+        assert_eq!(fx.mouse(), Some(MOUSE_OFF));
+        assert_eq!(of(&state(&j, &reg, &fx), POINTER).on, Some(false));
+        // A new process: the journal holds the triple from before and what was written.
+        let (mut j, _) = Journal::open(&path).unwrap();
+        assert_eq!(
+            j.undo_steps(id).unwrap(),
+            vec![Undo::Other {
+                what: MOUSE.into(),
+                previous: "4,12,2".into(),
+                written: Some("0,0,0".into()),
+            }]
+        );
+        undo(&mut j, &reg, &fx, id);
+        assert_eq!(fx.mouse(), Some([4, 12, 2]));
+        assert_eq!(reg.user_len(), 0, "not a registry value of ours");
+        cleanup(&path);
+    }
+
+    #[test]
+    fn pointer_precision_on_uses_the_triple_from_before_or_windows_default() {
+        let path = temp_path("mouse-on");
+        let (reg, fx) = machine();
+        fx.seed_mouse([0, 0, 0]);
+        let (mut j, _) = Journal::open(&path).unwrap();
+        set(&mut j, &reg, &fx, POINTER, &Target::Switch(true), 1)
+            .unwrap()
+            .unwrap();
+        assert_eq!(fx.mouse(), Some(MOUSE_DEFAULT));
+        cleanup(&path);
+
+        let path = temp_path("mouse-back");
+        let (mut j, _) = Journal::open(&path).unwrap();
+        fx.seed_mouse([3, 9, 2]);
+        set(&mut j, &reg, &fx, POINTER, &Target::Switch(false), 1)
+            .unwrap()
+            .unwrap();
+        set(&mut j, &reg, &fx, POINTER, &Target::Switch(true), 2)
+            .unwrap()
+            .unwrap();
+        assert_eq!(fx.mouse(), Some([3, 9, 2]));
+        // Already on: nothing to do.
+        assert_eq!(
+            set(&mut j, &reg, &fx, POINTER, &Target::Switch(true), 3),
+            Ok(None)
+        );
+        cleanup(&path);
+    }
+
+    #[test]
+    fn a_tampered_mouse_undo_is_refused_and_nothing_is_written() {
+        let (_, fx) = machine();
+        fx.seed_mouse(MOUSE_OFF);
+        let long = "1".repeat(65);
+        for bad in [
+            "1,2",
+            "99,0,0",
+            "a,b,c",
+            long.as_str(),
+            "1,2,3",
+            "-1,0,0",
+            " 1,2,1",
+            "1,2,1,",
+            "01,2,1,0",
+            "6,10,1;",
+            "",
+            "+6,10,1",
+            "21,0,0",
+        ] {
+            assert!(
+                apply_other(&fx, MOUSE, bad, Some("0,0,0")).is_err(),
+                "previous {bad:?}"
+            );
+            assert!(
+                apply_other(&fx, MOUSE, "6,10,1", Some(bad)).is_err(),
+                "written {bad:?}"
+            );
+        }
+        // A step without what it wrote is refused too.
+        assert!(apply_other(&fx, MOUSE, "6,10,1", None).is_err());
+        assert_eq!(fx.mouse_writes(), 0);
+        assert_eq!(fx.mouse(), Some(MOUSE_OFF));
+        assert_eq!(parse_mouse("20,20,2"), Some([20, 20, 2]));
+        assert_eq!(parse_mouse("0,0,0"), Some(MOUSE_OFF));
+        assert_eq!(format_mouse([6, 10, 1]), "6,10,1");
+        assert_eq!(parse_mouse(&format_mouse([6, 10, 1])), Some(MOUSE_DEFAULT));
+    }
+
+    #[test]
+    fn a_mouse_triple_outside_the_range_cannot_be_checked_and_is_never_written() {
+        let path = temp_path("mouse-range");
+        let (reg, fx) = machine();
+        for odd in [[30, 0, 1], [6, 10, 3], [-1, 10, 1]] {
+            fx.seed_mouse(odd);
+            let (mut j, _) = Journal::open(&path).unwrap();
+            let s = state(&j, &reg, &fx);
+            let row = of(&s, POINTER);
+            assert!(row.applicable && !row.readable, "{odd:?}");
+            for want in [true, false] {
+                assert_eq!(
+                    set(&mut j, &reg, &fx, POINTER, &Target::Switch(want), 1),
+                    Err(TweakError::Failed(RegError::Unreadable)),
+                    "{odd:?}"
+                );
+            }
+            assert!(j.views().is_empty());
+        }
+        assert_eq!(fx.mouse_writes(), 0);
+        cleanup(&path);
+    }
+
+    #[test]
+    fn a_mouse_change_in_windows_since_is_left_alone() {
+        let path = temp_path("mouse-elsewhere");
+        let (reg, fx) = machine();
+        let (mut j, _) = Journal::open(&path).unwrap();
+        let id = set(&mut j, &reg, &fx, POINTER, &Target::Switch(false), 1)
+            .unwrap()
+            .unwrap();
+        // The user turns it on again in Windows' mouse settings.
+        fx.seed_mouse([6, 10, 1]);
+        let writes = fx.mouse_writes();
+        let steps = j.undo_steps(id).unwrap();
+        assert_eq!(
+            apply_undo(&reg, &steps, |w, p, wr| apply_other(&fx, w, p, wr)),
+            Err(RegError::ChangedElsewhere)
+        );
+        assert_eq!(fx.mouse_writes(), writes);
+        // Also in "Alle zurücksetzen".
+        let report = reset_all(&mut j, &reg, &fx);
+        assert_eq!(report.left, vec![POINTER.to_string()]);
+        assert_eq!(fx.mouse_writes(), writes);
+        cleanup(&path);
+    }
+
+    #[test]
+    fn pointer_precision_is_hidden_in_a_remote_session_and_when_windows_does_not_answer() {
+        let path = temp_path("mouse-remote");
+        let (reg, fx) = machine();
+        fx.remote.store(true, Ordering::Relaxed);
+        let (mut j, _) = Journal::open(&path).unwrap();
+        assert!(!of(&state(&j, &reg, &fx), POINTER).applicable);
+        assert_eq!(
+            set(&mut j, &reg, &fx, POINTER, &Target::Switch(false), 1),
+            Err(TweakError::NotApplicable)
+        );
+        let silent = MemEffects::new();
+        assert!(!of(&state(&j, &reg, &silent), POINTER).applicable);
+        assert!(j.views().is_empty());
+        cleanup(&path);
+    }
+
+    // ---- profiles "Spielen" / "Akku": one power-plan entry with `profile` ----
+
+    #[test]
+    fn a_profile_changes_only_the_power_plan_to_its_own_plan_and_is_noted() {
+        let path = temp_path("profile");
+        let (reg, fx) = machine();
+        fx.seed_schemes(&[
+            (BALANCED, "Ausbalanciert"),
+            (HIGH_PLAN, "Höchstleistung"),
+            (SAVER, "Energiesparmodus"),
+        ]);
+        let (mut j, _) = Journal::open(&path).unwrap();
+        // Wrong pairs are refused before anything happens.
+        for (id, target, p) in [
+            ("powerPlan", Target::Choice(SAVER.into()), Profile::Play),
+            (
+                "powerPlan",
+                Target::Choice(HIGH_PLAN.into()),
+                Profile::Battery,
+            ),
+            ("animations", Target::Switch(false), Profile::Play),
+            (POINTER, Target::Switch(false), Profile::Play),
+        ] {
+            assert_eq!(
+                set_as(&mut j, &reg, &fx, id, &target, Some(p), 1),
+                Err(TweakError::BadTarget),
+                "{id}"
+            );
+        }
+        assert!(j.views().is_empty());
+        let id = set_as(
+            &mut j,
+            &reg,
+            &fx,
+            "powerPlan",
+            &Target::Choice(HIGH_PLAN.into()),
+            Some(Profile::Play),
+            7,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(fx.active_power_scheme().as_deref(), Some(HIGH_PLAN));
+        // Survives a restart; the label stays the plan's name.
+        let (mut j, _) = Journal::open(&path).unwrap();
+        let v = &j.views()[0];
+        assert_eq!(v.profile, Some(Profile::Play));
+        assert_eq!(v.label, "Höchstleistung");
+        assert_eq!(v.from.as_deref(), Some(BALANCED));
+        assert_eq!(v.to.as_deref(), Some(HIGH_PLAN));
+        let json = serde_json::to_string(v).unwrap();
+        assert!(json.contains(r#""profile":"play""#), "{json}");
+
+        // "Profil zurücknehmen" = the undo of that entry: back to the plan from before.
+        undo(&mut j, &reg, &fx, id);
+        assert_eq!(fx.active_power_scheme().as_deref(), Some(BALANCED));
+
+        // "Akku" goes to the saver plan only.
+        let b = set_as(
+            &mut j,
+            &reg,
+            &fx,
+            "powerPlan",
+            &Target::Choice(SAVER.into()),
+            Some(Profile::Battery),
+            8,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(j.views()[0].profile, Some(Profile::Battery));
+        // A plain change after it: the profile's undo is refused as a newer change.
+        set(
+            &mut j,
+            &reg,
+            &fx,
+            "powerPlan",
+            &Target::Choice(BALANCED.into()),
+            9,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(j.undo_steps(b), Err(JournalError::NewerChange));
+        assert_eq!(j.views()[0].profile, None);
+        cleanup(&path);
+    }
+
+    #[test]
+    fn other_entries_carry_no_profile_and_no_plan_ids() {
+        let path = temp_path("profile-none");
+        let (reg, fx) = machine();
+        let (mut j, _) = Journal::open(&path).unwrap();
+        set(&mut j, &reg, &fx, "animations", &Target::Switch(false), 1).unwrap();
+        let v = &j.views()[0];
+        assert_eq!(
+            (v.profile, v.from.as_deref(), v.to.as_deref()),
+            (None, None, None)
+        );
+        let json = serde_json::to_string(v).unwrap();
+        for field in ["profile", "from", "to\""] {
+            assert!(!json.contains(field), "{json}");
+        }
+        cleanup(&path);
+    }
+
+    #[test]
+    fn reset_all_settles_a_mouse_change_whose_entry_fell_out_of_the_history() {
+        let path = temp_path("mouse-trimmed");
+        let (reg, fx) = machine();
+        let (mut j, _) = Journal::open(&path).unwrap();
+        set(&mut j, &reg, &fx, POINTER, &Target::Switch(false), 1)
+            .unwrap()
+            .unwrap();
+        for n in 0..MAX_ENTRIES + 2 {
+            set(
+                &mut j,
+                &reg,
+                &fx,
+                "dragFullWindows",
+                &Target::Switch(n % 2 == 1),
+                2,
+            )
+            .unwrap()
+            .unwrap();
+        }
+        assert!(j.views().iter().all(|v| v.subject == "dragFullWindows"));
+        let writes = fx.mouse_writes();
+        let report = reset_all(&mut j, &reg, &fx);
+        assert_eq!(report.left, vec![POINTER.to_string()]);
+        assert!(report.failed.is_empty());
+        assert_eq!(fx.mouse_writes(), writes, "nothing written");
+        // Not stuck: the next reset has nothing left for it.
+        assert!(!reset_all(&mut j, &reg, &fx)
+            .left
+            .contains(&POINTER.to_string()));
         cleanup(&path);
     }
 }

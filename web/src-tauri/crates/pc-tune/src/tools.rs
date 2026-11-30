@@ -18,6 +18,16 @@ pub enum Tool {
     PowerSettings,
     /// Settings → System → Display → Advanced display (refresh rate of a display).
     DisplayAdvanced,
+    /// Settings → System → Display → Graphics (per-app GPU, windowed games on Windows 11).
+    GraphicsSettings,
+    /// Settings → Gaming → Captures (background recording).
+    GamingCaptures,
+    /// Settings → Gaming → Game Mode.
+    GameMode,
+    /// Settings → System → Notifications (do not disturb).
+    Notifications,
+    /// Settings → Apps → Installed apps (background activity per app).
+    AppsFeatures,
 }
 
 /// The first Windows 10 release (build 10240): a build that cannot be read counts as this one,
@@ -25,7 +35,7 @@ pub enum Tool {
 pub const BASE_BUILD: u32 = 10240;
 
 impl Tool {
-    pub const ALL: [Tool; 7] = [
+    pub const ALL: [Tool; 12] = [
         Tool::StorageSettings,
         Tool::DiskCleanup,
         Tool::RecycleBin,
@@ -33,6 +43,11 @@ impl Tool {
         Tool::SystemProtection,
         Tool::PowerSettings,
         Tool::DisplayAdvanced,
+        Tool::GraphicsSettings,
+        Tool::GamingCaptures,
+        Tool::GameMode,
+        Tool::Notifications,
+        Tool::AppsFeatures,
     ];
 
     pub fn code(self) -> &'static str {
@@ -44,14 +59,22 @@ impl Tool {
             Tool::SystemProtection => "systemProtection",
             Tool::PowerSettings => "powerSettings",
             Tool::DisplayAdvanced => "displayAdvanced",
+            Tool::GraphicsSettings => "graphicsSettings",
+            Tool::GamingCaptures => "gamingCaptures",
+            Tool::GameMode => "gameMode",
+            Tool::Notifications => "notifications",
+            Tool::AppsFeatures => "appsFeatures",
         }
     }
 
-    /// The first Windows build that has the tool's page (all of them exist on Windows 10; the
-    /// Settings page "Startup" arrived with version 1803).
+    /// The first Windows build that has the tool's page (all of them exist on Windows 10): the
+    /// Settings pages "Startup" and "Graphics" arrived with version 1803, the Gaming pages with
+    /// version 1703.
     pub fn min_build(self) -> u32 {
         match self {
-            Tool::StartupApps => 17134,
+            Tool::StartupApps | Tool::GraphicsSettings => 17134,
+            Tool::GamingCaptures | Tool::GameMode => 15063,
+            Tool::Notifications | Tool::AppsFeatures => BASE_BUILD,
             Tool::StorageSettings
             | Tool::DiskCleanup
             | Tool::RecycleBin
@@ -90,6 +113,27 @@ impl Tool {
                 "explorer.exe",
                 &["ms-settings:display-advanced"],
             ),
+            Tool::GraphicsSettings => (
+                Home::Windows,
+                "explorer.exe",
+                &["ms-settings:display-advancedgraphics"],
+            ),
+            Tool::GamingCaptures => (
+                Home::Windows,
+                "explorer.exe",
+                &["ms-settings:gaming-gamedvr"],
+            ),
+            Tool::GameMode => (
+                Home::Windows,
+                "explorer.exe",
+                &["ms-settings:gaming-gamemode"],
+            ),
+            Tool::Notifications => (
+                Home::Windows,
+                "explorer.exe",
+                &["ms-settings:notifications"],
+            ),
+            Tool::AppsFeatures => (Home::Windows, "explorer.exe", &["ms-settings:appsfeatures"]),
         }
     }
 
@@ -282,8 +326,51 @@ mod tests {
                 "explorer.exe",
                 &["ms-settings:display-advanced"],
             ),
+            (
+                "graphicsSettings",
+                "explorer.exe",
+                &["ms-settings:display-advancedgraphics"],
+            ),
+            (
+                "gamingCaptures",
+                "explorer.exe",
+                &["ms-settings:gaming-gamedvr"],
+            ),
+            ("gameMode", "explorer.exe", &["ms-settings:gaming-gamemode"]),
+            (
+                "notifications",
+                "explorer.exe",
+                &["ms-settings:notifications"],
+            ),
+            (
+                "appsFeatures",
+                "explorer.exe",
+                &["ms-settings:appsfeatures"],
+            ),
         ];
         assert_eq!(all, expected);
+        // Each tool's real first build (all on Windows 10), pinned like the arguments.
+        let builds: Vec<(&str, u32)> = Tool::ALL
+            .into_iter()
+            .map(|t| (t.code(), t.min_build()))
+            .collect();
+        assert_eq!(
+            builds,
+            vec![
+                ("storageSettings", BASE_BUILD),
+                ("diskCleanup", BASE_BUILD),
+                ("recycleBin", BASE_BUILD),
+                ("startupApps", 17134),
+                ("systemProtection", BASE_BUILD),
+                ("powerSettings", BASE_BUILD),
+                ("displayAdvanced", BASE_BUILD),
+                ("graphicsSettings", 17134),
+                ("gamingCaptures", 15063),
+                ("gameMode", 15063),
+                ("notifications", BASE_BUILD),
+                ("appsFeatures", BASE_BUILD),
+            ]
+        );
     }
 
     #[test]
@@ -292,9 +379,12 @@ mod tests {
         // unknown build: everything of the first Windows 10, not the Settings startup page
         let base = Tool::available(0);
         assert!(!base.contains(&"startupApps"));
+        assert!(!base.contains(&"gameMode"));
         assert!(base.contains(&"displayAdvanced"));
+        assert!(base.contains(&"notifications"));
         assert_eq!(Tool::available(BASE_BUILD), base);
         assert!(!Tool::available(17133).contains(&"startupApps"));
+        assert!(Tool::available(17133).contains(&"gamingCaptures"));
         assert_eq!(Tool::available(17134), all);
         assert_eq!(Tool::available(26100), all);
         for t in Tool::ALL {

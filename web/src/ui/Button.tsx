@@ -16,6 +16,8 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** `sm`: 32 px row button, still a 44 px hit area. */
   size?: 'md' | 'sm';
   children: ReactNode;
+  /** To give the button the focus back (a dialog it opened has closed). */
+  ref?: Ref<HTMLButtonElement>;
 }
 
 export function Button({

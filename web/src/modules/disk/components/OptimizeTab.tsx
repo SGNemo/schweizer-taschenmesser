@@ -5,8 +5,10 @@ import { getPlatform } from '@/core/platform';
 import type { DriveInfo } from '@/core/platform/disk';
 import type {
   CareEntry,
+  CareTool,
   CareTools,
   DisplayModes,
+  OptRead,
   StartupItem,
   TweakState,
 } from '@/core/platform/optimize';
@@ -14,10 +16,11 @@ import { now } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { Button, ErrorState, SkeletonRows } from '@/ui';
-import { befundLines, sinceRows, type BefundLine } from '../logic/optimize';
+import { befundLines, playRows, sinceRows, type BefundLine } from '../logic/optimize';
 import { useFold } from '../optimizeFolds';
 import { Befund } from './Befund';
 import { Measures } from './Measures';
+import { Profiles } from './Profiles';
 import { Since } from './Since';
 import { useTweakActions } from './useTweakActions';
 import styles from './OptimizeTab.module.css';
@@ -33,6 +36,8 @@ interface Reads {
   display: DisplayModes | null;
   battery: boolean | null;
   tools: CareTools | null;
+  /** The gated reads of the gaming rows (unverified ones come back `notChecked`, unread). */
+  gated: OptRead[] | null;
   /** When the last full read ended (`now()`), `null` before the first. */
   readAt: number | null;
 }
@@ -47,6 +52,7 @@ const EMPTY: Reads = {
   display: null,
   battery: null,
   tools: null,
+  gated: null,
   readAt: null,
 };
 
@@ -89,15 +95,17 @@ function useReads() {
   const readAll = useCallback(async () => {
     const { disk } = getPlatform();
     const o = disk.optimize;
-    const [startup, tweaks, history, drives, display, battery, tools] = await Promise.allSettled([
-      o.startupList(),
-      o.tweaks(),
-      o.history(),
-      disk.listDrives(),
-      o.displayModes(),
-      o.hasBattery(),
-      o.careTools(),
-    ]);
+    const [startup, tweaks, history, drives, display, battery, tools, gated] =
+      await Promise.allSettled([
+        o.startupList(),
+        o.tweaks(),
+        o.history(),
+        disk.listDrives(),
+        o.displayModes(),
+        o.hasBattery(),
+        o.careTools(),
+        o.reads(),
+      ]);
     if (!alive.current) return;
     setReads({
       startup: value(startup),
@@ -109,8 +117,17 @@ function useReads() {
       display: value(display),
       battery: value(battery),
       tools: value(tools),
+      gated: value(gated),
       readAt: now(),
     });
+  }, []);
+
+  /** "Nachsehen" of a verified gaming row: only the gated reads again. */
+  const readGated = useCallback(async () => {
+    const gated = await getPlatform()
+      .disk.optimize.reads()
+      .catch(() => null);
+    if (alive.current) setReads((r) => ({ ...r, gated }));
   }, []);
 
   const readHistory = useCallback(async () => {
@@ -141,7 +158,7 @@ function useReads() {
     await readHistory();
   }, [readHistory]);
 
-  return { reads, readAll, readStartup, readTweaks };
+  return { reads, readAll, readStartup, readTweaks, readGated };
 }
 
 const AUTOSTART_TOGGLE = 'disk-opt-autostart-toggle';
@@ -156,8 +173,8 @@ function focusAutostartToggle() {
 }
 
 /**
- * Tab "Optimieren" (PC optimieren, package 1): Befund, "Seit deiner ersten Änderung" and "Alle
- * Maßnahmen" (Start, Energie, Ruhiger und privater). It replaces the tabs "Autostart" and
+ * Tab "Optimieren" (PC optimieren, packages 1–2): Befund, Profile ("Spielen", "Akku"), "Seit
+ * deiner ersten Änderung" and "Alle Maßnahmen" (Start, Spielen, Energie, Ruhiger und privater). It replaces the tabs "Autostart" and
  * "Windows-Einstellungen"; their old links land here (`#start` opens the autostart list,
  * `#ruhiger` the calm settings, for this view only). Every change goes through the journal and
  * can be taken back; nothing runs by itself.
@@ -165,7 +182,7 @@ function focusAutostartToggle() {
 export function OptimizeTab({ onTidy }: { onTidy: () => void }) {
   const optimize = getPlatform().disk.optimize;
   const toast = useUiStore((s) => s.toast);
-  const { reads, readAll, readStartup, readTweaks } = useReads();
+  const { reads, readAll, readStartup, readTweaks, readGated } = useReads();
   /** The polite "gelesen um" is said only when a "Nachsehen" has ended; any other read clears it. */
   const [announce, setAnnounce] = useState(false);
   /** A "Nachsehen" is running. */
@@ -179,6 +196,7 @@ export function OptimizeTab({ onTidy }: { onTidy: () => void }) {
   const navigate = useNavigate();
   const befundFold = useFold('befund');
   const storedStart = useFold('start');
+  const spielen = useFold('spielen');
   const energie = useFold('energie');
   const storedRuhiger = useFold('ruhiger');
   // An old link (`?tab=startup` → `#start`, `?tab=tweaks` → `#ruhiger`) opens its group for this
@@ -273,9 +291,11 @@ export function OptimizeTab({ onTidy }: { onTidy: () => void }) {
     });
   };
 
-  const openDisplay = () => {
-    optimize.openTool('displayAdvanced').catch(() => toast(o.openFailed));
+  const openTool = (tool: CareTool) => {
+    optimize.openTool(tool).catch(() => toast(o.openFailed));
   };
+  const openDisplay = () => openTool('displayAdvanced');
+  const play = playRows({ reads: reads.gated, display: reads.display, tools: reads.tools });
 
   return (
     <div className={styles.tab}>
@@ -312,6 +332,18 @@ export function OptimizeTab({ onTidy }: { onTidy: () => void }) {
               onBalanced: chooseBalanced,
             }}
           />
+          <Profiles
+            input={{
+              plan,
+              hasBattery: reads.battery,
+              reads: reads.gated,
+              display: reads.display,
+              tools: reads.tools,
+            }}
+            history={reads.history}
+            actions={actions}
+            onOpenTool={openTool}
+          />
           {since.length > 0 ? <Since rows={since} /> : null}
           <Measures
             startup={reads.startup}
@@ -324,10 +356,13 @@ export function OptimizeTab({ onTidy }: { onTidy: () => void }) {
             tweaksFailed={reads.tweaksFailed}
             onTweaksChanged={() => void rereadTweaks()}
             tweakActions={actions}
-            folds={{ start, energie, ruhiger }}
+            folds={{ start, spielen, energie, ruhiger }}
             autostartOpen={autostartOpen}
             onAutostartOpen={setAutostartOpen}
             autostartToggle={AUTOSTART_TOGGLE}
+            play={play}
+            onOpenTool={openTool}
+            onCheckReads={() => void readGated()}
           />
         </>
       )}

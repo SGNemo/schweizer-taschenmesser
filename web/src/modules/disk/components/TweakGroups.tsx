@@ -270,6 +270,7 @@ function Row({
   const title = tweakTitle(tweak.id);
   const state = switchState(tweak);
   const plan = isPlan(tweak);
+  const pointer = tweak.id === 'pointerPrecision';
   const openSource = () => {
     if (isMicrosoftSource(tweak.sourceUrl)) void getPlatform().app.openUrl(tweak.sourceUrl);
   };
@@ -280,6 +281,13 @@ function Row({
           <h4 className={styles.name}>{title}</h4>
           {plan ? (
             <MeasureFacts gain={o.row.plan.gain} cost={o.row.plan.cost} forText={o.row.plan.for} />
+          ) : pointer ? (
+            // G7: a matter of taste, said as such ("kein Tempo").
+            <MeasureFacts
+              gain={o.row.pointer.gain}
+              cost={o.row.pointer.cost}
+              forText={o.row.pointer.for}
+            />
           ) : (
             <>
               <p className={styles.what}>{x.what[tweak.id]}</p>
@@ -316,7 +324,9 @@ function Row({
       </div>
       <p className={styles.state}>
         {state === 'unreadable'
-          ? x.unreadable
+          ? pointer
+            ? o.state.cannotCheck
+            : x.unreadable
           : tweak.kind === 'choice'
             ? x.stateChoice(choiceLabel(tweak))
             : state === 'default'
@@ -330,7 +340,7 @@ function Row({
       <details className={styles.more}>
         <summary aria-label={x.moreLabel(title)}>{x.more}</summary>
         <div className={styles.moreBody}>
-          {plan ? <p>{x.what[tweak.id]}</p> : null}
+          {plan || pointer ? <p>{x.what[tweak.id]}</p> : null}
           <p>{x.detail[tweak.id]}</p>
           {tweak.risk === 'low' ? (
             <p>

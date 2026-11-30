@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { getPlatform } from '@/core/platform';
-import type { TweakState } from '@/core/platform/optimize';
+import type { CareProfile, TweakState } from '@/core/platform/optimize';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { resetMessage } from '../logic/tweaks';
@@ -13,14 +13,37 @@ export interface ActionHooks {
   settle?: () => void;
 }
 
-export interface TweakActions {
-  busy: boolean;
-  /** Switches a setting; the notice offers "Rückgängig". `false` when another action runs. */
-  change: (tweak: TweakState, target: boolean | string, hooks?: ActionHooks) => boolean;
-  takeBack: (entryId: number, hooks?: ActionHooks) => boolean;
-  resetAll: (hooks?: ActionHooks) => boolean;
+/**
+ * What the notice says after an undo: `null` = it was taken back, else the error code. A profile's
+ * entry ("Profil zurücknehmen") says it in its own words (COPY `opt.profile.undo*`). Used by the
+ * rows, the profile card, the notice and the history alike.
+ */
+export function undoMessage(code: string | null, profile?: CareProfile): string {
+  const h = t.disk.history;
+  const p = t.disk.opt.profile;
+  if (code === null) return profile ? `${p.undone} ${p.undoneWindows}` : h.undoDone;
+  if (code === 'changed-elsewhere') return profile ? p.undoStale : h.changedElsewhere;
+  if (code === 'newer-change' && profile) return p.undoNewer;
+  return h.undoFailed;
 }
 
+export interface TweakActions {
+  busy: boolean;
+  /**
+   * Switches a setting; the notice offers "Rückgängig". `false` when another action runs. With
+   * `profile` (the power plan of "Spielen"/"Akku") the journal notes the profile and the notice
+   * says `opt.profile.applied`.
+   */
+  change: (
+    tweak: TweakState,
+    target: boolean | string,
+    hooks?: ActionHooks,
+    profile?: CareProfile,
+  ) => boolean;
+  /** Takes an entry back; `profile` for "Profil zurücknehmen" (its own refusal texts). */
+  takeBack: (entryId: number, hooks?: ActionHooks, profile?: CareProfile) => boolean;
+  resetAll: (hooks?: ActionHooks) => boolean;
+}
 /**
  * The one way the tab changes a Windows setting – the rows and the Befund's "Ausbalanciert wählen"
  * alike: one action at a time (a second press is not taken; the controls stay enabled so they keep
@@ -48,18 +71,14 @@ export function useTweakActions(reload: () => Promise<void>): TweakActions {
   );
 
   const takeBack = useCallback(
-    (entryId: number, hooks?: ActionHooks) =>
+    (entryId: number, hooks?: ActionHooks, profile?: CareProfile) =>
       run(
         () =>
           getPlatform()
             .disk.optimize.undo(entryId)
-            .then(() => toast(t.disk.history.undoDone))
+            .then(() => toast(undoMessage(null, profile)))
             .catch((e: unknown) =>
-              toast(
-                e instanceof Error && e.message === 'changed-elsewhere'
-                  ? t.disk.history.changedElsewhere
-                  : t.disk.history.undoFailed,
-              ),
+              toast(undoMessage(e instanceof Error ? e.message : '', profile)),
             ),
         hooks,
       ),
@@ -67,14 +86,23 @@ export function useTweakActions(reload: () => Promise<void>): TweakActions {
   );
 
   const change = useCallback(
-    (tweak: TweakState, target: boolean | string, hooks?: ActionHooks) => {
+    (tweak: TweakState, target: boolean | string, hooks?: ActionHooks, profile?: CareProfile) => {
       const x = t.disk.tweaks;
       const title = tweakTitle(tweak.id);
       return run(
         () =>
           getPlatform()
-            .disk.optimize.setTweak(tweak.id, target)
+            .disk.optimize.setTweak(tweak.id, target, profile)
             .then((entryId) => {
+              if (profile) {
+                const p = t.disk.opt.profile;
+                if (entryId === null) return toast(p.allSet);
+                // No focus hook: the element it would aim at may be gone by then.
+                return toast(p.applied(p[profile].name, 1), {
+                  label: t.disk.history.undo,
+                  run: () => takeBack(entryId, undefined, profile),
+                });
+              }
               if (entryId === null) return;
               toast(
                 typeof target === 'boolean'

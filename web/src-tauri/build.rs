@@ -128,6 +128,7 @@ const COMMANDS: &[&str] = &[
     "disk_care_tools",
     "disk_display_modes",
     "disk_has_battery",
+    "disk_opt_reads",
     "llm_status",
     "llm_download",
     "llm_download_cancel",

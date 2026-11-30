@@ -118,6 +118,7 @@
     "allow-disk-care-tools",
     "allow-disk-display-modes",
     "allow-disk-has-battery",
+    "allow-disk-opt-reads",
     "allow-llm-status",
     "allow-llm-download",
     "allow-llm-download-cancel",

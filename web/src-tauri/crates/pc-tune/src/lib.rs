@@ -12,14 +12,15 @@
 
 pub mod health;
 pub mod journal;
+pub mod reads;
 pub mod reg;
 pub mod startup;
 pub mod tools;
 pub mod tweaks;
 
 pub use journal::{
-    apply_undo, cleanup_view, ChangeError, Entry, EntryView, Journal, JournalError, Kind, Undo,
-    MAX_ENTRIES,
+    apply_undo, cleanup_view, ChangeError, Entry, EntryView, Journal, JournalError, Kind, Profile,
+    Undo, MAX_ENTRIES,
 };
 pub use reg::{valid_key, writable, MemRegistry, RegError, Registry, Value, WRITABLE};
 pub use tools::{system_program, Home, Tool};

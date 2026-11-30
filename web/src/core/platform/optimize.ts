@@ -53,7 +53,12 @@ export type CareTool =
   | 'startupApps'
   | 'systemProtection'
   | 'powerSettings'
-  | 'displayAdvanced';
+  | 'displayAdvanced'
+  | 'graphicsSettings'
+  | 'gamingCaptures'
+  | 'gameMode'
+  | 'notifications'
+  | 'appsFeatures';
 
 /** The Windows build and the tools it has (`disk_care_tools`). */
 export interface CareTools {
@@ -69,6 +74,18 @@ export interface DisplayModes {
 }
 
 export type CareKind = 'cleanup' | 'startup' | 'tweak';
+
+/** A profile of "Optimieren" (closed list, checked natively): "Spielen" or "Akku". */
+export type CareProfile = 'play' | 'battery';
+
+/** What a gated read says (`disk_opt_reads`); `notChecked` = not verified by hand yet, not read. */
+export type OptReadValue = 'on' | 'off' | 'unknown' | 'managed' | 'notChecked';
+
+/** One gated read: an id of the closed native table and its state – never a key or a value. */
+export interface OptRead {
+  id: 'gameMode' | 'capture' | 'windowed';
+  state: OptReadValue;
+}
 
 /** One line of the history. Holds no file names or paths. */
 export interface CareEntry {
@@ -87,6 +104,11 @@ export interface CareEntry {
   undone: boolean;
   /** Changed elsewhere (in Windows itself) since: cannot be taken back here any more. */
   stale?: boolean;
+  /** The profile this change was made for (a power-plan entry only). */
+  profile?: CareProfile;
+  /** A power-plan entry: the plan ids before and after. */
+  from?: string;
+  to?: string;
 }
 
 export interface CareHistory {
@@ -209,9 +231,10 @@ export interface OptimizeService {
   tweaks(): Promise<TweakState[]>;
   /**
    * Switches a setting (`true`/`false`, or the id of a choice). The state from before is stored
-   * first and the change appears in `history()` with `canUndo`. Rejects with `Error(code)`.
+   * first and the change appears in `history()` with `canUndo`. `profile` marks a power-plan change
+   * made by a profile (only to that profile's plan). Rejects with `Error(code)`.
    */
-  setTweak(id: string, target: boolean | string): Promise<number | null>;
+  setTweak(id: string, target: boolean | string, profile?: CareProfile): Promise<number | null>;
   /** Puts every setting changed here back to the state from before its first change. */
   resetTweaks(): Promise<TweakReset>;
   /** The Windows build and the tools it offers (read only). */
@@ -220,6 +243,8 @@ export interface OptimizeService {
   displayModes(): Promise<DisplayModes | null>;
   /** Whether the PC has a battery; `null` when Windows cannot tell. */
   hasBattery(): Promise<boolean | null>;
+  /** The gated reads of the gaming rows (read only; unverified rows are not read). */
+  reads(): Promise<OptRead[]>;
 }
 
 const unsupported = (): Promise<never> => Promise.reject(new Error('unsupported'));
@@ -241,4 +266,5 @@ export const noOptimize: OptimizeService = {
   careTools: unsupported,
   displayModes: unsupported,
   hasBattery: unsupported,
+  reads: unsupported,
 };

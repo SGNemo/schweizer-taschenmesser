@@ -92,6 +92,26 @@
   align-items: center;
   gap: var(--space-1);
 }
+/* Group "Spielen": the state as words, the jump (and "Nachsehen" on a verified row) right. */
+.stateLine,
+.stateGood {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: var(--font-num);
+}
+.stateGood {
+  color: var(--success-ink);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
 .panel[hidden] {
   display: none;
 }
