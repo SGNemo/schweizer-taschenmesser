@@ -9,7 +9,7 @@ import { skipSuggestion } from '@/core/focus/state';
 import { usePageChrome } from '@/core/shell/pageChrome';
 import { useWriteAvailable, useWriteLabel } from '@/core/shell/writeAvailable';
 import { useModuleStates } from '@/core/modules/activation';
-import { PlanMarkWords, usePlanMarks } from '@/core/entitylinks/PlanMark';
+import { PlanMarkLink, usePlanMarks } from '@/core/entitylinks/PlanMark';
 import { planMarkPath, type PlanMarkState } from '@/core/entitylinks/planMarkRead';
 import { planFacts, requestManyIntoPlan } from '@/core/entitylinks/planRow';
 import { useFocusSettings } from '@/core/settings/focus';
@@ -205,6 +205,9 @@ function TaskRow({
     <ItemRow
       title={task.title}
       done={task.done}
+      // „Im Plan · Mi“ as a link to its plan row, as every other list (planner day room 4, L8): below the meta – a link
+      // never nests in the row's button.
+      below={mark ? <PlanMarkLink state={mark} /> : undefined}
       current={currentId === task.id}
       selectable={selectable}
       selected={selected}
@@ -318,9 +321,6 @@ function TaskRow({
               })()}
             </span>
           ) : null}
-          {/* „Im Plan · Mi“ as words: a link and a glyph per row broke the page's stimulus budget, so the way to the
-              plan row is ⋯ „Im Planer zeigen“ and the mark in the detail (package 10b, hand-off 10 „Stimulus“). */}
-          {mark ? <PlanMarkWords state={mark} /> : null}
           {task.startDate && task.startDate > day ? (
             <span>{t.todos.startsOn(formatDay(task.startDate, 'EEE, d. MMM'))}</span>
           ) : null}

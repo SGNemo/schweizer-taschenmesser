@@ -3,6 +3,7 @@ import {
   collectPiles,
   collectPlanBlocks,
   collectPlannable,
+  listingSources,
 } from '@/core/modules/contributions';
 import type { PlanToday } from '@/core/modules/types';
 import { getMeta } from '@/core/db/metaKv';
@@ -69,6 +70,7 @@ export default async function planToday(): Promise<PlanToday | undefined> {
     unplaced: last?.unplaced ?? [],
     titles,
     piles: { folded, idle },
+    listing: listingSources(manifests, entries),
   });
   const room = board.days.find((d) => d.date === day);
   if (!room) return undefined;

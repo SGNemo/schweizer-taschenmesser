@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { formatMoney } from '@/core/money';
 import type { Stored } from '@/core/db/types';
@@ -43,6 +43,8 @@ import { SignatureMark } from '@/ui/identity';
 import { usePageWidthAtLeast } from '@/ui/pageWidth';
 import { invoiceRepo } from '../repo';
 import { usePlanReturn } from '@/core/entitylinks/returnTo';
+import { usePlanMarks } from '@/core/entitylinks/PlanMark';
+import { planMarkText } from '@/core/entitylinks/planMarkRead';
 import type { Invoice } from '../schema';
 import styles from './invoices.module.css';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
@@ -125,6 +127,12 @@ export default function InvoicesPage() {
     ? []
     : (invoices ?? []).filter((i) => view === 'all' || i.status === view);
   const shown = inView.filter((i) => matchesQuery(i, query));
+  // The plan marks of the open rows shown, read in one go (L9).
+  const markThings = useMemo(
+    () => shown.filter((i) => i.status === 'open').map((i) => ({ id: i.id })),
+    [shown],
+  );
+  const planMarks = usePlanMarks('invoices', markThings);
   // Nothing open (or nothing at all): the empty state holds the one verb. A search that finds nothing is no
   // empty module: it says so beside the field.
   const emptyOpen = !!invoices && inView.length === 0 && (view === 'open' || view === 'all');
@@ -190,9 +198,13 @@ export default function InvoicesPage() {
   function renderRow(i: Stored<Invoice>) {
     const state = dueState(i.dueDate, day, { done: i.status === 'paid' });
     const inv = invoiceState(i, day);
+    // „Im Plan · Mi“ only while the invoice lies on a day (planner day room 4, L9): words in the meta line, no control –
+    // the link stays in the detail (the page's stimulus budget).
+    const onDay = i.status === 'open' ? planMarks?.get(i.id) : undefined;
     const extra = [
       inv.partial ? t.invoices.ext.state.partial : '',
       i.dunningLevel ? t.invoices.ext.dunning.level(i.dunningLevel) : '',
+      onDay?.kind === 'day' ? planMarkText(onDay, day) : '',
     ]
       .filter(Boolean)
       .join(' · ');
@@ -206,8 +218,6 @@ export default function InvoicesPage() {
       <ItemRow
         key={i.id}
         title={i.payee}
-        // No plan mark on the row: it broke the page's stimulus budget, so „Im Plan · Mi“ is in the detail only
-        // (package 10b, hand-off 10 „Stimulus“).
         tone={urgent ? (state.tone as 'overdue' | 'today') : undefined}
         meta={
           i.status === 'paid' ? (

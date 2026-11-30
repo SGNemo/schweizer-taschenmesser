@@ -84,11 +84,18 @@ export type RequestedIds = Readonly<Record<string, readonly string[]>>;
  * the others; the planner reaches the write-back of a source through `plannableSource`. `requested` reaches
  * each source as `ctx.requested` (its own ids only): a thing without a date is listed only when asked for.
  */
+/**
+ * The things of every given source, and (planner day room 4, L10) which sources failed to list: a thing a source that
+ * answered does not list is gone from its module; one of a failed source is only unknown for now.
+ */
+export type PlannableList = PlannableEntry[] & { readonly failed?: readonly string[] };
+
 export async function collectPlannable(
   ctx: { today: string; until: string },
   manifests: readonly ModuleManifest[],
   requested?: RequestedIds,
-): Promise<PlannableEntry[]> {
+): Promise<PlannableList> {
+  const failed: string[] = [];
   const lists = await Promise.all(
     manifests.map(async (m) => {
       const load = m.contributions?.plannable;
@@ -102,11 +109,29 @@ export async function collectPlannable(
         }));
       } catch (e) {
         console.error(`[plannable] source "${m.id}" failed`, e);
+        failed.push(m.id);
         return [];
       }
     }),
   );
-  return lists.flat();
+  // Not enumerable: the list stays a plain array for every other reader (equality, JSON, the run's hash).
+  const out = lists.flat();
+  if (failed.length) Object.defineProperty(out, 'failed', { value: failed, enumerable: false });
+  return out;
+}
+
+/**
+ * The modules whose plan source answered (L10): active, with a `plannable` source, not among `failed`. A row whose
+ * thing such a source no longer lists is gone at once – no write, the stored row stays until a run tidies it.
+ */
+export function listingSources(
+  manifests: readonly ModuleManifest[],
+  list: PlannableList | undefined,
+): ReadonlySet<string> {
+  const failed = new Set(list?.failed ?? []);
+  return new Set(
+    manifests.filter((m) => m.contributions?.plannable && !failed.has(m.id)).map((m) => m.id),
+  );
 }
 
 /**
@@ -132,7 +157,7 @@ export function withSteps<T extends PlannableItem>(i: T): T {
 export function usePlannable(
   ctx: { today: string; until: string },
   requested?: RequestedIds,
-): PlannableEntry[] | undefined {
+): PlannableList | undefined {
   const states = useModuleStates();
   const ids = activeManifests(states)
     .map((m) => m.id)

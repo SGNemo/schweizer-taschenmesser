@@ -1,7 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import { getMeta } from '@/core/db/metaKv';
+import { useModuleStates } from '@/core/modules/activation';
 import {
+  activeManifests,
+  listingSources,
   useCalendarItems,
   usePlanBlocks,
   usePiles,
@@ -81,6 +84,8 @@ export function useBoard(
   // As the run reads them: a thing without a date shows only while its item row asks for it.
   const requested = useMemo(() => (own ? requestedIds(own.itemRows) : undefined), [own]);
   const entries = usePlannable({ today: day, until }, requested);
+  // L10 (planner day room 4): the sources that answered – a thing one of them no longer lists leaves the room at once.
+  const states = useModuleStates();
   // Collective rows (package 2), read live like the things themselves: the parts of the switched-on areas and of those never asked about (the offer counts what would fold).
   const offerAreas = opts.offer
     ? new Set([...pileUnasked(settings)].filter((a) => !pileOfferDismissed(a)))
@@ -106,6 +111,7 @@ export function useBoard(
       own.assignments.map((a) => a.itemKey),
     );
     const fold = { folded, idle };
+    const listing = listingSources(activeManifests(states), entries);
     const last = own.last ?? undefined;
     const titles: Record<string, string> = { ...last?.titles };
     for (const e of entries) titles[`${e.moduleId}:${e.id}`] = e.title;
@@ -122,6 +128,7 @@ export function useBoard(
       unplaced: last?.unplaced ?? [],
       titles,
       piles: fold,
+      listing,
     });
     const shown =
       viewFrom !== undefined &&
@@ -140,6 +147,7 @@ export function useBoard(
         unplaced: [],
         titles,
         piles: fold,
+        listing,
       }).days;
     const unasked = new Set(offerKey ? (offerKey.split(',') as PileArea[]) : []);
     const pileOffer = pickOffer(
@@ -170,6 +178,7 @@ export function useBoard(
   }, [
     own,
     entries,
+    states,
     calendar,
     blocks,
     parts,
