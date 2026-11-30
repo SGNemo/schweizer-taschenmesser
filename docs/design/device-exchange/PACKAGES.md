@@ -100,6 +100,8 @@ council (Guardian Pflicht: Datei-Sicherheit, nie ausführen, Pfade; Architect: S
 
 **As built 2b-2** (`feat/exchange-store`): the disk store `crates/lan-sync` `exchange::store::DiskFiles` on both sides (parts in `.nemo-incoming`, hash while writing, resume ≤ 24 h, the offer's hash decides, create-new placement, `Zone.Identifier` else „andere“, fixed limits with the day count in the app data, free space, phone cap 2 GB, `Downloads/Nemo` with startup/system folders refused), a `Session` number on every `ExchangeFiles` call (newest wins), the phone's worker `exchange::device` (receives, sends from cache tokens, pings during transfers), `FEATURE_FILES` offered on both sides, the seam lists files by token (`files`, `onFile`, `sendFile`). Nothing a user can start yet – that is 2c. Decisions: `docs/decisions/core-device-exchange-files.md` (package 2b-2).
 
+**As built 2c** (`feat/exchange-files-ui`): commands by token on both sides (pick, answer, withdraw, forget, resend, open – `plain` checked in Rust –, reveal, share, save-as, preview, folder), the drop through WebView2's `postMessageWithAdditionalObjects` (the main window keeps `dragDropEnabled: false`), the phone's picker/share/save in the new plugin `plugins/exchange-files` (no command of its own), previews by the new crate `crates/thumbs` (+381 KiB), the receive folder in `exchange/settings.json`, file cards with calm states, `PageAction` „Datei“, e2e with the fake. Left for 3: the measurements and hand tests on real devices (AX-T1, AX5–AX9, AX-F1–F3), the first APK and Windows build with this code. Decisions: `docs/decisions/core-device-exchange-files.md` (package 2c).
+
 #### Prompt – 2c (`feat/exchange-files-ui`)
 
 ```

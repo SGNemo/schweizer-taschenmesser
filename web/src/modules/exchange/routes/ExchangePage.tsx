@@ -1,5 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type DragEvent,
+  type KeyboardEvent,
+} from 'react';
 import { Link } from 'react-router';
 import { dateTimeFormat } from '@/core/i18n/format';
 import { getPlatform } from '@/core/platform';
@@ -13,6 +20,7 @@ import {
   EmptyState,
   Icon,
   IconButton,
+  PageAction,
   PageHeader,
   SelectField,
   TextArea,
@@ -20,8 +28,10 @@ import {
 import { bodyOf, fits, hostOf, kindOf, newItemId, openable } from '../logic';
 import { now } from '@/core/time/now';
 import { itemRepo } from '../repo';
-import { deliver, refreshPc } from '../services';
+import { deliver, refreshFiles, refreshPc } from '../services';
 import { useExchangeView } from '../state';
+import { pickProblem, queuedLines, shown } from '../files';
+import { AskingBar, FileCard, FolderLine, pickAndSend } from './FileCards';
 import styles from '../exchange.module.css';
 
 type Stored = NonNullable<Awaited<ReturnType<typeof itemRepo.get>>>;
@@ -37,11 +47,47 @@ export default function ExchangePage() {
   const ex = getPlatform().exchange;
   return (
     <>
-      <PageHeader title={t.exchange.meta.name} />
       {ex.side === 'pc' ? <PcView ex={ex} /> : null}
       {ex.side === 'phone' ? <PhoneView ex={ex} /> : null}
-      {ex.side === null ? <EmptyState title={t.exchange.unsupported} /> : null}
+      {ex.side === null ? (
+        <>
+          <PageHeader title={t.exchange.meta.name} />
+          <EmptyState title={t.exchange.unsupported} />
+        </>
+      ) : null}
     </>
+  );
+}
+
+/**
+ * The page's head with its one action, „Datei“ (package 2c): the file dialog on the PC, the
+ * system picker on the phone (there the plus of the bottom bar). Lines about what did not go
+ * land in `onLines`.
+ */
+function Head({
+  ex,
+  peer,
+  onLines,
+}: {
+  ex: ExchangeService;
+  peer: string | null;
+  onLines: (lines: string[]) => void;
+}) {
+  return (
+    <PageHeader title={t.exchange.meta.name}>
+      {peer !== null ? (
+        <PageAction
+          short={t.exchange.files.pick}
+          plusName={t.exchange.files.pickName}
+          variant="secondary"
+          testId="exchange-pick"
+          onClick={() => void pickAndSend(ex, peer).then(onLines)}
+        >
+          <Icon name="plus" size={18} />
+          {t.exchange.files.pick}
+        </PageAction>
+      ) : null}
+    </PageHeader>
   );
 }
 
@@ -50,25 +96,40 @@ function PcView({ ex }: { ex: ExchangeService }) {
   const granted = (pc?.devices ?? []).filter((d) => d.on);
   const [chosen, setChosen] = useState<string | null>(null);
   const device = granted.find((d) => d.id === chosen) ?? granted[0];
+  const [lines, setLines] = useState<string[]>([]);
+  const head = (peer: string | null) => <Head ex={ex} peer={peer} onLines={setLines} />;
 
-  if (!pc) return null;
+  if (!pc) return head(null);
   if (!pc.running) {
     return (
-      <EmptyState title={t.exchange.pc.hubOff}>
-        <Link to={settingsPath('sync', 'sync')}>{t.exchange.pc.hubOn}</Link>
-      </EmptyState>
+      <>
+        {head(null)}
+        <EmptyState title={t.exchange.pc.hubOff}>
+          <Link to={settingsPath('sync', 'sync')}>{t.exchange.pc.hubOn}</Link>
+        </EmptyState>
+      </>
     );
   }
   if (pc.devices.length === 0) {
     return (
-      <EmptyState title={t.exchange.pc.notPaired}>
-        <Link to={settingsPath('sync', 'sync')}>{t.exchange.pc.pair}</Link>
-      </EmptyState>
+      <>
+        {head(null)}
+        <EmptyState title={t.exchange.pc.notPaired}>
+          <Link to={settingsPath('sync', 'sync')}>{t.exchange.pc.pair}</Link>
+        </EmptyState>
+      </>
     );
   }
-  if (!pc.enabled || !device) return <Setup ex={ex} devices={pc.devices} enabled={pc.enabled} />;
+  if (!pc.enabled || !device)
+    return (
+      <>
+        {head(null)}
+        <Setup ex={ex} devices={pc.devices} enabled={pc.enabled} />
+      </>
+    );
   return (
     <>
+      {head(device.id)}
       {granted.length > 1 ? (
         <SelectField
           label={t.exchange.pc.device}
@@ -87,8 +148,16 @@ function PcView({ ex }: { ex: ExchangeService }) {
           <DeviceLine key={d.id} ex={ex} device={d} />
         ))}
       </ul>
+      <FolderLine ex={ex} />
       {/* a fresh history per device: no cards of the last one read out as new */}
-      <Conversation key={device.id} ex={ex} peer={device.id} side="pc" />
+      <Conversation
+        key={device.id}
+        ex={ex}
+        peer={device.id}
+        side="pc"
+        lines={lines}
+        setLines={setLines}
+      />
     </>
   );
 }
@@ -222,11 +291,15 @@ function DeviceLine({ ex, device }: { ex: ExchangeService; device: ExchangeDevic
 
 function PhoneView({ ex }: { ex: ExchangeService }) {
   const { problem, minutes } = useExchangeView();
+  const [lines, setLines] = useState<string[]>([]);
   if (problem === 'notPaired') {
     return (
-      <EmptyState title={t.exchange.phone.notPaired}>
-        <Link to={settingsPath('sync', 'sync')}>{t.exchange.phone.pair}</Link>
-      </EmptyState>
+      <>
+        <PageHeader title={t.exchange.meta.name} />
+        <EmptyState title={t.exchange.phone.notPaired}>
+          <Link to={settingsPath('sync', 'sync')}>{t.exchange.phone.pair}</Link>
+        </EmptyState>
+      </>
     );
   }
   const line =
@@ -241,12 +314,13 @@ function PhoneView({ ex }: { ex: ExchangeService }) {
             : null;
   return (
     <>
+      <Head ex={ex} peer="" onLines={setLines} />
       {line ? (
         <p className={styles.note} role="status">
           {line}
         </p>
       ) : null}
-      <Conversation ex={ex} peer={PHONE_PEER} side="phone" />
+      <Conversation ex={ex} peer={PHONE_PEER} side="phone" lines={lines} setLines={setLines} />
     </>
   );
 }
@@ -255,10 +329,15 @@ function Conversation({
   ex,
   peer,
   side,
+  lines,
+  setLines,
 }: {
   ex: ExchangeService;
   peer: string;
   side: 'pc' | 'phone';
+  /** What a pick or drop could not send, and file problems (calm lines). */
+  lines: string[];
+  setLines: (lines: string[]) => void;
 }) {
   // E1: the newest 300 straight from the index, never the whole history into memory
   const rows = useLiveQuery(
@@ -276,6 +355,56 @@ function Conversation({
   const [text, setText] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const allFiles = useExchangeView((s) => s.files);
+  // the phone has one PC: every file is with it; the PC shows this device's files
+  const files = useMemo(
+    () => allFiles.filter((f) => shown(f) && (side === 'phone' || f.peer === peer)),
+    [allFiles, side, peer],
+  );
+  const pick = useCallback(
+    (lead?: string) =>
+      void pickAndSend(ex, side === 'pc' ? peer : '').then((l) =>
+        setLines(lead ? [lead, ...l] : l),
+      ),
+    [ex, side, peer, setLines],
+  );
+  const onProblem = useCallback((line: string | null) => setLines(line ? [line] : []), [setLines]);
+
+  // PC: the outcome of a drop the shell queued
+  useEffect(
+    () =>
+      ex.onDropped((o) => {
+        const problem = pickProblem(o.error);
+        setLines(problem ? [problem] : queuedLines(o.queued));
+        void refreshFiles(ex);
+      }),
+    [ex, setLines],
+  );
+
+  const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes('Files');
+  function onDragOver(e: DragEvent) {
+    if (side !== 'pc' || !hasFiles(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+    setDragging(true);
+  }
+  function onDrop(e: DragEvent) {
+    if (side !== 'pc' || !hasFiles(e)) return;
+    e.preventDefault();
+    setDragging(false);
+    const dropped = Array.from(e.dataTransfer.files);
+    // WebView2 hands the files to the shell (never a path here); elsewhere: the dialog
+    if (!ex.dropFiles(peer, dropped)) pick();
+  }
+
+  // cards and files by time, newest at the bottom
+  const entries = useMemo(() => {
+    const list: ({ at: number; row: Stored } | { at: number; file: (typeof files)[number] })[] = [];
+    for (const r of rows ?? []) list.push({ at: r.createdAt, row: r });
+    for (const f of files) list.push({ at: f.at, file: f });
+    return list.sort((a, b) => a.at - b.at);
+  }, [rows, files]);
 
   // what is on screen is seen: the widget's „neu“ clears
   useEffect(() => {
@@ -320,17 +449,45 @@ function Conversation({
   }
 
   return (
-    <>
-      {rows && rows.length === 0 ? <EmptyState title={t.exchange.empty} /> : null}
+    <div
+      className={`${styles.drop} ${dragging ? styles.dragging : ''}`}
+      onDragOver={onDragOver}
+      onDragLeave={() => setDragging(false)}
+      onDrop={onDrop}
+      data-testid="exchange-drop"
+    >
+      {dragging ? (
+        <p className={styles.dropHint} aria-hidden="true">
+          {t.exchange.files.dropHere}
+        </p>
+      ) : null}
+      {rows && entries.length === 0 ? <EmptyState title={t.exchange.empty} /> : null}
       {/* only once the cards are there: an empty log that fills up would read them all aloud */}
       {rows ? (
         <div key={peer} role="log" aria-relevant="additions">
           <ul className={styles.list}>
-            {rows.map((r) => (
-              <Card key={r.id} row={r} side={side} />
-            ))}
+            {entries.map((e) =>
+              'row' in e ? (
+                <Card key={e.row.id} row={e.row} side={side} />
+              ) : (
+                <FileCard
+                  key={e.file.token}
+                  ex={ex}
+                  file={e.file}
+                  side={side}
+                  onProblem={onProblem}
+                  onPick={pick}
+                />
+              ),
+            )}
           </ul>
         </div>
+      ) : null}
+      <AskingBar ex={ex} files={files} />
+      {lines.length > 0 ? (
+        <p role="status" className={styles.note} data-testid="exchange-file-note">
+          {lines.join(' ')}
+        </p>
       ) : null}
       {rows && rows.length > 0 ? <p className={styles.footer}>{t.exchange.footer}</p> : null}
       <div className={styles.compose}>
@@ -356,7 +513,7 @@ function Conversation({
           {problem}
         </p>
       ) : null}
-    </>
+    </div>
   );
 }
 

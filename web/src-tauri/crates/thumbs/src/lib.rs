@@ -26,7 +26,7 @@ pub const MAX_PIXELS: u64 = 40_000_000;
 /// At most this many pixels on either side.
 pub const MAX_SIDE: u32 = 16_384;
 /// The preview fits in this square.
-pub const EDGE: u32 = 320;
+pub const EDGE: u32 = 256;
 /// JPEG quality of the preview.
 const QUALITY: u8 = 78;
 

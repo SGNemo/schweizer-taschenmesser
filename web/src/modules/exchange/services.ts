@@ -36,6 +36,27 @@ interface Life {
 let pulling: Promise<void> = Promise.resolve();
 
 /**
+ * The files either way, read again from the shell (package 2c). Many notes in a row (progress at
+ * most four times a second per file) are read once per 200 ms.
+ */
+export async function refreshFiles(ex: ExchangeService): Promise<void> {
+  try {
+    useExchangeView.setState({ files: await ex.files() });
+  } catch {
+    // the shell's list stays as it was; the next note reads it again
+  }
+}
+
+let filesTimer: ReturnType<typeof setTimeout> | null = null;
+function filesSoon(ex: ExchangeService): void {
+  if (filesTimer) return;
+  filesTimer = setTimeout(() => {
+    filesTimer = null;
+    void refreshFiles(ex);
+  }, 200);
+}
+
+/**
  * Takes received items and answers over into the history (stored, then confirmed). One run at a
  * time: the shell hands out the same items until they are confirmed, so two runs side by side
  * would both store them.
@@ -145,10 +166,12 @@ async function resend(ex: ExchangeService, states: readonly string[]): Promise<v
 function onPhoneEvent(ex: ExchangeService, e: ExchangeEvent, life: Life): void {
   if (e.type === 'received') void pull(ex).catch(() => undefined);
   else if (e.type === 'answer') void serial(() => answered(e.id, e.state)).catch(() => undefined);
-  // file cards come with package 2c; the shell keeps their state meanwhile
-  else if (e.type === 'file') return;
+  // a file's state or progress (also after `closed`: its last state comes as the session ends)
+  else if (e.type === 'file') filesSoon(ex);
   else {
     life.closed = true;
+    // once after the end: what paused or went back into the queue
+    void refreshFiles(ex);
     // an older session's end (it was replaced or dropped) says nothing about the current one
     if (life.session !== null && life.session !== session) return;
     session = null;
@@ -234,7 +257,8 @@ export async function sweep(at = now()): Promise<void> {
 
 export async function refreshPc(ex: ExchangeService): Promise<void> {
   try {
-    useExchangeView.setState({ pc: await ex.status() });
+    const pc = await ex.status();
+    useExchangeView.setState({ pc, files: pc.files });
   } catch {
     useExchangeView.setState({ pc: null });
   }
@@ -268,6 +292,7 @@ export default function start(): () => void {
     let taking = false;
     changed();
     stops.push(ex.onChanged(changed));
+    stops.push(ex.onFile(() => filesSoon(ex)));
     // the service stops when the module goes off (here or by sync) and when the app quits: only
     // the first switches the PC's exchange off, so phones hear `exchange-off` (narrowing, no dialog)
     stops.push(() => {
@@ -280,6 +305,7 @@ export default function start(): () => void {
   } else {
     running = true;
     let catchingUp = false;
+    void refreshFiles(ex);
     void connect(ex);
     const retry = setInterval(() => void connect(ex), RETRY_EVERY_MS);
     const ping = setInterval(() => {

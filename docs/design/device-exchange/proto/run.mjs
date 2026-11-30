@@ -85,7 +85,7 @@ async function sendFile(
   const fd = fs.openSync(file, "r");
   const idb = Buffer.from(id, "hex");
   const buf = Buffer.alloc(chunk);
-  for (let off = from; off < size; ) {
+  for (let off = from; off < size;) {
     if (off >= stopAt) {
       fs.closeSync(fd);
       sock.destroy();

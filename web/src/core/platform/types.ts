@@ -319,8 +319,8 @@ export type ExchangeFileState =
   | 'refused';
 
 /**
- * One file either way. Never a path: the shell names it by `token` (its commands by token come
- * in package 2c). `name` is cleaned (in: the final name once in place); `risk` `plain` may be
+ * One file either way. Never a path: the shell names it by `token` (every file command takes
+ * the token, package 2c). `name` is cleaned (in: the final name once in place); `risk` `plain` may be
  * opened on a click, `other` only shown in its folder; `reason`: `large` / `daily` (asking), a
  * refuse code (refused), `changed` (failed: the file changed after it was queued), `expired` (failed: a paused part was older than 24 h).
  */
@@ -350,6 +350,23 @@ export interface ExchangePcStatus {
   queued: { peer: string; id: string; state: 'queued' | 'full' }[];
   /** Files both ways (package 2b-2). */
   files: ExchangeFile[];
+}
+
+/** What queuing picked or dropped files gave: their tokens, and how many could not go. */
+export interface ExchangeQueued {
+  tokens: string[];
+  /** Over 4 GB (or, on the phone, over what its queue has room for). */
+  tooLarge: number;
+  /** Not a readable file (a folder, gone, no access). */
+  unreadable: number;
+}
+
+/** The PC's receive folder as the page may see it: its last name only, never a path. */
+export interface ExchangeFolder {
+  /** `null`: no folder may take files (both the chosen and the default one are refused). */
+  name: string | null;
+  /** Chosen at this PC (else `Downloads/Nemo`). */
+  chosen: boolean;
 }
 
 /** What the phone's open session reports. `closed.reason`: `exchange-off`, `not-granted`, `paused`, `limit` (with `minutes`) or `null` (connection gone). */
@@ -411,6 +428,46 @@ export interface ExchangeService {
    * Errors: `not-found`, `too-large`, `not-paired`, `storage`.
    */
   sendFile(token: string): Promise<string>;
+  /**
+   * Both (package 2c): the system's file dialog (PC: Rust's own, for `peer`; phone: the picker,
+   * `peer` ignored); the chosen files are queued. Nothing chosen: PC rejects `cancelled`, the phone
+   * resolves with no tokens. PC errors: `paused`, `busy-controlled`, `not-found`, `no-folder`.
+   */
+  pickFiles(peer: string): Promise<ExchangeQueued>;
+  /**
+   * PC (Windows): hands files dropped on the page to the shell (WebView2 gives Rust their paths;
+   * the page never sees one). `false` where that is not possible – the page opens the dialog
+   * instead. The outcome comes through `onDropped`.
+   */
+  dropFiles(peer: string, files: File[]): boolean;
+  /** PC: the outcome of a drop (`error`: as `pickFiles`). */
+  onDropped(cb: (outcome: { queued: ExchangeQueued; error: string | null }) => void): () => void;
+  /** Both: _Annehmen_ (`yes`) or no for files that ask. Resolves to how many were answered. */
+  answerFiles(tokens: string[], yes: boolean): Promise<number>;
+  /** Both: takes an outgoing file out of the queue (cancelled at the other device if offered). */
+  withdrawFile(token: string): Promise<boolean>;
+  /** Both: removes finished cards (received files stay in their folder). */
+  forgetFiles(tokens: string[]): Promise<void>;
+  /** Both: „Nochmal senden“ (a new token). `gone`: the file is no longer there. */
+  resendFile(token: string): Promise<string>;
+  /** PC: opens a received file – only `plain`, checked by the shell. */
+  openFile(token: string): Promise<void>;
+  /** PC: shows a received file in its folder. */
+  revealFile(token: string): Promise<void>;
+  /** Phone: the share sheet for a received file. */
+  shareFile(token: string): Promise<void>;
+  /** Phone: „Speichern unter“; `true` when saved. */
+  saveFileAs(token: string): Promise<boolean>;
+  /** Both: the preview of a received image (JPEG), or `null`. */
+  thumbnail(token: string): Promise<Blob | null>;
+  /** PC: the receive folder. */
+  folder(): Promise<ExchangeFolder>;
+  /** PC: Rust's folder dialog: `set`, `refused` (a startup, system or linked folder) or `cancelled`. */
+  chooseFolder(): Promise<'set' | 'refused' | 'cancelled'>;
+  /** PC: back to `Downloads/Nemo`. */
+  resetFolder(): Promise<void>;
+  /** PC: opens the receive folder. */
+  revealFolder(): Promise<void>;
 }
 
 /**

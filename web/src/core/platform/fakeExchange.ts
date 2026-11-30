@@ -7,6 +7,7 @@ import type {
   ExchangeFileState,
   ExchangeItem,
   ExchangeKind,
+  ExchangeQueued,
   ExchangeService,
 } from './types';
 
@@ -30,10 +31,24 @@ export interface FakeExchangeHooks {
    * (`risk` from its extension, as the shell's allow-list does for the usual types). Over 100 MB
    * it asks first (`asking`, reason `large`). Returns its token.
    */
-  fileArrives(name: string, size: number): string;
+  fileArrives(name: string, size: number, reason?: 'large' | 'daily' | null): string;
+  /** The token of the newest file (either way), for tests. */
+  last(): string | undefined;
+  /** How long each of the four steps of a transfer takes (default 150 ms). */
+  setStepMs(ms: number): void;
+  /** The names the next pick (dialog or picker) chooses; empty = the user cancels. */
+  pickNext(names: string[]): void;
+  /** What the page asked the shell to open, show, share or save (tokens, in order). */
+  readonly calls: { open: string[]; reveal: string[]; share: string[]; save: string[] };
   /** Sets a file's state (a cut connection `paused`, a wrong hash `mismatch` …). */
   setFileState(token: string, state: ExchangeFileState, reason?: string | null): void;
 }
+
+/** A 2×2 PNG: the fake's preview of every image. */
+const PREVIEW =
+  'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP4z8DAwMDAxMDAwMDAAAANHQEDK+mmyAAAAABJRU5ErkJggg==';
+
+const IMAGE = /\.(jpe?g|png|gif|webp)$/i;
 
 /** The allow-list of types Nemo may open (the shell's `name::risk`, enough for the fake). */
 const PLAIN =
@@ -76,6 +91,7 @@ export function createFakeExchange(side: 'pc' | 'phone'): ExchangeService {
     if (side === 'pc') for (const l of fileListeners) l(token, progress);
     else phoneEvents?.({ type: 'file', token, progress });
   };
+  let stepMs = 150;
   /** Streams a file in four steps, then it is `done`. */
   const stream = (f: ExchangeFile) => {
     f.state = f.direction === 'in' ? 'receiving' : 'sending';
@@ -89,9 +105,56 @@ export function createFakeExchange(side: 'pc' | 'phone'): ExchangeService {
           f.state = 'done';
           fileChanged(f.token, false);
         }
-      }, 150 * step);
+      }, stepMs * step);
     }
   };
+
+  let nextPick: string[] = ['Bericht.pdf'];
+  const calls = {
+    open: [] as string[],
+    reveal: [] as string[],
+    share: [] as string[],
+    save: [] as string[],
+  };
+  const dropListeners = new Set<(o: { queued: ExchangeQueued; error: string | null }) => void>();
+  const outgoing = (name: string, size = 2_000_000): ExchangeFile => ({
+    token: hex(4_000_000 + counter++),
+    peer: FAKE_PEER,
+    id: hex(5_000_000 + counter++),
+    direction: 'out',
+    name,
+    size,
+    mime: IMAGE.test(name) ? 'image/jpeg' : '',
+    risk: PLAIN.test(name) ? 'plain' : 'other',
+    state: 'queued',
+    reason: null,
+    done: 0,
+    at: Date.now(),
+  });
+  /** The other device takes what is queued while it can (PC: granted and connected; phone: a session). */
+  const sendQueued = () => {
+    const can = side === 'pc' ? deliverable() : phoneEvents !== null;
+    if (!can) return;
+    for (const f of files) if (f.direction === 'out' && f.state === 'queued') stream(f);
+  };
+  const queueNames = (names: string[]): ExchangeQueued => {
+    const tokens: string[] = [];
+    let tooLarge = 0;
+    for (const n of names) {
+      if (n.startsWith('huge')) {
+        tooLarge++;
+        continue;
+      }
+      const f = outgoing(n);
+      files.push(f);
+      fileChanged(f.token, false);
+      tokens.push(f.token);
+    }
+    sendQueued();
+    return { tokens, tooLarge, unreadable: 0 };
+  };
+  const finished = (f: ExchangeFile) =>
+    !['asking', 'receiving', 'sending', 'paused', 'queued', 'waiting'].includes(f.state);
 
   const changed = () => {
     if (side === 'pc') for (const l of listeners) l();
@@ -109,6 +172,7 @@ export function createFakeExchange(side: 'pc' | 'phone'): ExchangeService {
   };
   const timers = new Set<string>();
   const flush = () => {
+    sendQueued();
     if (!deliverable()) return;
     for (const q of [...queued]) {
       if (q.state !== 'queued' || timers.has(q.id)) continue;
@@ -129,6 +193,7 @@ export function createFakeExchange(side: 'pc' | 'phone'): ExchangeService {
     setConnected(on) {
       device.connected = on;
       flush();
+      sendQueued();
     },
     answer(id, state) {
       if (side === 'pc') answerPc(id, state);
@@ -142,7 +207,17 @@ export function createFakeExchange(side: 'pc' | 'phone'): ExchangeService {
       phoneEvents = null;
       events?.({ type: 'closed', reason, minutes });
     },
-    fileArrives(name, size) {
+    calls,
+    last() {
+      return files[files.length - 1]?.token;
+    },
+    setStepMs(ms) {
+      stepMs = ms;
+    },
+    pickNext(names) {
+      nextPick = names;
+    },
+    fileArrives(name, size, reason) {
       const f: ExchangeFile = {
         token: hex(2_000_000 + counter++),
         peer: FAKE_PEER,
@@ -150,10 +225,10 @@ export function createFakeExchange(side: 'pc' | 'phone'): ExchangeService {
         direction: 'in',
         name,
         size,
-        mime: '',
         risk: PLAIN.test(name) ? 'plain' : 'other',
         state: 'asking',
-        reason: size > 100 * 1024 * 1024 ? 'large' : null,
+        mime: '',
+        reason: reason ?? (size > 100 * 1024 * 1024 ? 'large' : null),
         done: 0,
         at: Date.now(),
       };
@@ -232,29 +307,108 @@ export function createFakeExchange(side: 'pc' | 'phone'): ExchangeService {
     sendFile: async (token) => {
       if (side !== 'phone') throw new Error('unsupported');
       if (!/^[0-9a-f]{32}$/.test(token)) throw new Error('not-found');
-      const f: ExchangeFile = {
-        token: hex(4_000_000 + counter++),
-        peer: FAKE_PEER,
-        id: hex(5_000_000 + counter++),
-        direction: 'out',
-        name: 'Foto.jpg',
-        size: 2_000_000,
-        mime: 'image/jpeg',
-        risk: 'plain',
-        state: 'queued',
-        reason: null,
-        done: 0,
-        at: Date.now(),
-      };
+      const f = outgoing('Foto.jpg');
       files.push(f);
-      if (phoneEvents) stream(f);
+      sendQueued();
       return f.token;
     },
+    pickFiles: async (peer) => {
+      if (side === 'pc') {
+        if (peer !== FAKE_PEER) throw new Error('not-found');
+        if (!enabled || !device.on || device.paused) throw new Error('paused');
+        if (nextPick.length === 0) throw new Error('cancelled');
+      }
+      return queueNames(nextPick);
+    },
+    dropFiles: (peer, dropped) => {
+      if (side !== 'pc' || dropped.length === 0) return false;
+      setTimeout(() => {
+        const ok = peer === FAKE_PEER && enabled && device.on && !device.paused;
+        const outcome = ok
+          ? { queued: queueNames(dropped.map((f) => f.name)), error: null }
+          : { queued: { tokens: [], tooLarge: 0, unreadable: 0 }, error: 'paused' };
+        for (const l of dropListeners) l(outcome);
+      }, 50);
+      return true;
+    },
+    onDropped: (cb) => {
+      dropListeners.add(cb);
+      return () => dropListeners.delete(cb);
+    },
+    answerFiles: async (tokens, yes) => {
+      let n = 0;
+      for (const t of tokens) {
+        const f = files.find((x) => x.token === t && x.direction === 'in' && x.state === 'asking');
+        if (!f) continue;
+        n++;
+        f.reason = null;
+        if (yes) stream(f);
+        else {
+          f.state = 'declined';
+          fileChanged(f.token, false);
+        }
+      }
+      return n;
+    },
+    withdrawFile: async (token) => {
+      const f = files.find((x) => x.token === token && x.direction === 'out' && !finished(x));
+      if (!f) return false;
+      f.state = 'cancelled';
+      fileChanged(token, false);
+      return true;
+    },
+    forgetFiles: async (tokens) => {
+      for (let i = files.length - 1; i >= 0; i--) {
+        const f = files[i]!;
+        if (tokens.includes(f.token) && finished(f)) files.splice(i, 1);
+      }
+    },
+    resendFile: async (token) => {
+      const f = files.find((x) => x.token === token && x.direction === 'out' && finished(x));
+      if (!f) throw new Error('not-found');
+      if (f.name.startsWith('gone')) throw new Error('gone');
+      files.splice(files.indexOf(f), 1);
+      return queueNames([f.name]).tokens[0]!;
+    },
+    openFile: async (token) => {
+      if (side !== 'pc') throw new Error('unsupported');
+      const f = files.find((x) => x.token === token);
+      // as the shell: only a received, finished, plain file
+      if (!f || f.direction !== 'in' || f.state !== 'done' || f.risk !== 'plain')
+        throw new Error('not-openable');
+      calls.open.push(token);
+    },
+    revealFile: async (token) => {
+      if (side !== 'pc') throw new Error('unsupported');
+      calls.reveal.push(token);
+    },
+    shareFile: async (token) => {
+      if (side !== 'phone') throw new Error('unsupported');
+      calls.share.push(token);
+    },
+    saveFileAs: async (token) => {
+      if (side !== 'phone') throw new Error('unsupported');
+      calls.save.push(token);
+      return true;
+    },
+    thumbnail: async (token) => {
+      const f = files.find((x) => x.token === token);
+      if (!f || f.direction !== 'in' || f.state !== 'done' || !IMAGE.test(f.name)) return null;
+      const bytes = Uint8Array.from(atob(PREVIEW), (c) => c.charCodeAt(0));
+      return new Blob([bytes], { type: 'image/png' });
+    },
+    folder: async () => {
+      if (side !== 'pc') throw new Error('unsupported');
+      return { name: 'Nemo', chosen: false };
+    },
+    chooseFolder: async () => 'cancelled',
+    resetFolder: async () => undefined,
+    revealFolder: async () => undefined,
     open: async (onEvent) => {
       if (side !== 'phone') throw new Error('unsupported');
       if (refuse) throw new Error(refuse);
       phoneEvents = onEvent;
-      for (const f of files) if (f.direction === 'out' && f.state === 'queued') stream(f);
+      sendQueued();
       let closed = false;
       const mine = onEvent;
       const alive = () => !closed && phoneEvents === mine;
