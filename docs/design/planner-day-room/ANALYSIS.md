@@ -6,18 +6,23 @@ Behaviour only; no critique of the look (a separate design chat owns it). Paths 
 
 `web/e2e/usecases/wiedereinstieg.spec.ts` – „ten days not opened“. Scene: Monday 2026-12-07 09:00; 41 open ToDos (12 on passed days), 6 mails waiting, 3 new invoices, 2 invoices and 5 ToDos finished outside the app, 4 routines due, 2 appointments. Goal: a today of at most 5 things, everything else on a day or parked, the 7 finished things ticked at their source. Run: `cd web && E2E_SEED=0 npx playwright test e2e/usecases/wiedereinstieg.spec.ts --project=desktop-chrome --trace off`.
 
-| Figure | Now (`IST`) | Target | Why |
-| --- | --- | --- | --- |
-| Handles in all | 36 | ≤ 16 | the pass: open 1 · step 1 widen 1, tick 7, confirm 1 · step 2 pick, confirm 1 · step 3 confirm 1 ([CONCEPT §4](CONCEPT.md)). The scene needs three picks (an invoice that is due, the mail pile, one ToDo – the four routines are on the day anyway) = 15; four picks = 16; five would be 17 and is not what the script walks |
-| Single handles for one thing, most | 3 | 1 | no thing is moved by its own ⋯ → „Verschieben …“ → day |
-| Module switches | 0 | 0 | already none; stays |
-| Screens and dialogs passed | 8 | 4 | the page with the offer, three steps |
-| Handles to the first thing done | 2 | 10 | **named price:** ticking is bulk – nothing is done before the confirm at handle 10 (today the first is done at 2, the seventh at 14) |
-| Due routines visible on first open, 1920 / 412 | 4 / 1 | set by the design chat | behaviour: one folded group line names all of today's routines ([CONCEPT §3](CONCEPT.md)); where it stands is layout |
-| Rows in the DOM on first open, 1920 / 412 | 33 / 32 | 6 / 5 (today’s own rows) | the day room holds nothing of another day ([CONCEPT §1](CONCEPT.md)) |
-| Rows wholly in view on first open, 1920 / 412 | 6 / 3 | set by the design chat | layout |
+| Figure | Before (`IST`) | Target | After the round | Why |
+| --- | --- | --- | --- | --- |
+| Handles in all | 36 | ≤ 16 | 15 | the pass: open 1 · step 1 widen 1, tick 7, confirm 1 · step 2 pick, confirm 1 · step 3 confirm 1 ([CONCEPT §4](CONCEPT.md)). The scene needs three picks (an invoice that is due, the mail pile, one ToDo – the four routines are on the day anyway) = 15; four picks = 16; five would be 17 and is not what the script walks |
+| Single handles for one thing, most | 3 | 1 | 1 | no thing is moved by its own ⋯ → „Verschieben …“ → day |
+| Module switches | 0 | 0 | 0 | already none; stays |
+| Screens and dialogs passed | 8 | 4 | 4 | the page with the offer, three steps |
+| Handles to the first thing done | 2 | 10 | 10 | **named price:** ticking is bulk – nothing is done before the confirm at handle 10 (today the first is done at 2, the seventh at 14) |
+| Due routines visible on first open, 1920 / 412 | 4 / 1 | 4 / 4 (set in package M) | 4 / 4 | behaviour: one folded group line names all of today's routines ([CONCEPT §3](CONCEPT.md)); where it stands is layout |
+| Rows in the DOM on first open, 1920 / 412 | 33 / 32 | 6 / 6 (today’s own rows) | 2 / 2 | the day room holds nothing of another day ([CONCEPT §1](CONCEPT.md)) |
+| Rows wholly in view on first open, 1920 / 412 | 6 / 3 | all of today’s rows / ≥ min(4, today’s rows) – here ≥ 2 / ≥ 2 ([TARGETS](../planner-day-look/TARGETS.md)) | 2 / 2 | layout |
+| Things on today after the pass | 1 | ≤ 5 | 3 | **named price:** step 2 lays the three picks on today (CONCEPT §4); the old path left one |
 
-What the shortest honest path runs into today:
+After the round (package M, 2026-11-30, `develop` after package 5): every target is reached and asserted by the script. Today holds 3 things (the three picks; goal ≤ 5), none is left without a day, the 7 finished things are ticked at their source. The rows in the DOM fell below the design's 6 because the four routines stand in one folded group line. „Rows wholly in view“ comes from the design chat ([planner-day-look/TARGETS](../planner-day-look/TARGETS.md)) and is asserted as a lower bound; the routines are all four named by the group line.
+
+**Growth after one pass** (planner rethink left the clean-up open): 43 assignment rows, no item or day rows; 3 rows belong to things already done at their source (7 %), 4 lie on passed days (the two the horizon could not take, and their parts). The run removes a row only for „Nicht planen“, late money and a stale part of a thing that got shorter (`planner/run.ts` `writeRows`), so a row of a finished thing stays for good: hidden on the board (L10), still read by every board read and synced. At a few finished planned things a day this is some hundreds of rows a month. **The clean-up is needed**, as its own change (it writes, so not here): remove rows whose thing its answering source no longer lists and whose day lies before today.
+
+What the shortest honest path ran into before the round:
 
 - **No bulk „Erledigt“.** The seven finished things cost 14 handles in four different places: fan + „Bezahlt“ under „Frist vorbei“, ⋯ + „Erledigt“ under „Noch ohne Tag“ (rows there have no tick, `planner/components/ThingRow.tsx:503`), a tick in „Noch offen“, a tick on another day's sheet. A selection disables the tick (`ThingRow.tsx:278`).
 - **„Woche vorschlagen“ fills today first** and its preview has no line to leave out (`planner/routes/PlannerPage.tsx:1922`, `:451`): it laid three invoices, a ToDo and the mail pile on Monday, so the path has to empty today again afterwards.

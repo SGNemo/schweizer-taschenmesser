@@ -103,6 +103,12 @@ After an import the preview may suggest **rules** ("Always book Netflix in categ
 
 With the planner on, every open to-do says where it stands: _in the plan: Wed_, _in the plan: was Mon_ (still open from a passed day) or _not in the plan yet_. In the row's ⋯, _Show in the planner_ opens that day at the row, and _Into the plan …_ gives it a day. The filter _All · Not in the plan yet · In the plan_ shows how many still need a day and remembers your choice on this device. _Select_ puts several at once on today, tomorrow, a date or under _No day yet_ – one undo takes it back. A date you set in To-dos is not a day in the plan; _fixed_ and _not in the plan_ come from the planner.
 
+## The planner: your day
+
+The planner opens with today (setting _Planner opens with: Today · Week_). At the top stands the next step – _Start · 5 min_ starts a short round –, below it _Later today_, the fixed times, the routines as one folded line and _Done_: what is finished today. To-dos, saved items and invoices without part payments can be _reopened_ there. _To the week_ shows the overview.
+
+After a few days away, the day offers _Go through once_: tick what is already done, pick what is on today, spread the rest. In the evening _Close the day_ closes it: you see what is done and decide once what happens to what is open – _Spread over the coming days_, _Without a day_ or _Leave it_. Fixed rows stay where they are; one undo takes it back. Nothing of this counts across days.
+
 ## Bringing tasks from Todoist or Google Tasks
 
 Open **ToDos → Import → From Todoist or Google Tasks** (once the module holds tasks: Settings → Modules → ToDos → Set up starter data) and choose a file you exported yourself. Nothing is uploaded and no account is needed; you see a preview first and can undo the import.

@@ -1,6 +1,6 @@
 /* Planner day look – builders for the mock pages (invented data only): the day room and its states, the overview
    („Woche“), the pass „Einmal durchgehen“, the sheet „Tag abschließen“ and the „Heute“ card of the overview page.
-   Behaviour: ../../planner-day-room/ (CONCEPT §1–§5, COPY, A11Y, handoff/). Needs icons.js; pictures need
+   Behaviour: ../../planner-day-room/ (CONCEPT §1–§5, COPY, A11Y; decisions/plan-day-room.md). Needs icons.js; pictures need
    ../../weather-scenes-2/mockups/palette.js + scene.js and ../../living-scenes/mockups/world.js (Living.scene('way', …)).
    window.Room = { room(state) → html, STATES, overview(), pass(step), close(variant), card(variant, form), sky(phase), paint(), way } */
 (function () {

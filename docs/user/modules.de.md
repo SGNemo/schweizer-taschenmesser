@@ -103,6 +103,12 @@ Nach einem Import schlägt die Vorschau eventuell **Regeln** vor („Netflix imm
 
 Ist der Planer an, sagt jedes offene ToDo, wo es steht: _im Plan: Mi_, _im Plan: war Mo_ (von einem vergangenen Tag noch offen) oder _noch nicht im Plan_. Im ⋯ der Zeile öffnet _Im Planer zeigen_ den Tag bei der Zeile, und _In den Plan …_ gibt ihm einen Tag. Der Filter _Alle · Noch nicht im Plan · Im Plan_ zeigt, wie viel noch einen Tag braucht, und merkt sich deine Wahl auf diesem Gerät. Mit _Auswählen_ legst du mehrere auf einmal auf heute, morgen, ein Datum oder unter _Noch ohne Tag_ – ein Rückgängig nimmt es zurück. Ein Datum, das du in ToDos setzt, ist kein Tag im Plan; _fest_ und _nicht im Plan_ kommen aus dem Planer.
 
+## Der Planer: dein Tag
+
+Der Planer öffnet mit dem Tag von heute (Einstellung _Planer öffnet mit: Heute · Woche_). Oben steht der nächste Schritt – _Anfangen · 5 Min_ startet eine kurze Runde –, darunter _Heute noch_, die festen Zeiten, die Routinen als eine zugeklappte Zeile und _Geschafft_: was heute erledigt ist. ToDos, Merkzettel und Rechnungen ohne Teilzahlung lassen sich dort _wieder öffnen_. _Zur Woche_ zeigt die Übersicht.
+
+Warst du ein paar Tage weg, bietet der Tag einmal _Einmal durchgehen_ an: abhaken, was schon erledigt ist, wählen, was heute dran ist, den Rest verteilen. Am Abend schließt _Tag abschließen_ den Tag: du siehst, was geschafft ist, und entscheidest einmal, was mit dem Offenen passiert – _Auf die nächsten Tage verteilen_, _Ohne Tag_ oder _Liegen lassen_. Feste Zeilen bleiben, wo sie sind; ein Rückgängig nimmt es zurück. Nichts davon zählt über Tage.
+
 ## Aufgaben aus Todoist oder Google Tasks mitnehmen
 
 Öffne **ToDos → Importieren → Aus Todoist oder Google Tasks** (sobald das Modul Aufgaben enthält: Einstellungen → Module → ToDos → Startdaten einrichten) und wähle eine Datei, die du selbst exportiert hast. Es wird nichts hochgeladen und kein Konto gebraucht; du siehst erst eine Vorschau und kannst den Import rückgängig machen.

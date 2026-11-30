@@ -2,7 +2,7 @@
 
 Brief (maintainer, 2026-11-28): after a break the planner does not help him sort what came in and what he already finished; an opened day should be a power mode for that one day, week and weeks only overview; routines should show in the plan; more connection between planner and modules in both directions. **Design round, behaviour only – nothing here is product code, and nothing here decides the look** (layout, picture and final wording are a separate design chat's).
 
-**State: designed; ready for package 1a** ([PACKAGES](PACKAGES.md)). The two questions of the stop were answered on 2026-11-28 (below).
+**State: built and measured (2026-11-30).** Every target of [ANALYSIS §1](ANALYSIS.md) is reached and asserted by the script; the figures after the round are its third column. The hand-offs and the package prompts were working documents and are gone (git history); what stays true is in [decisions/plan-day-room](../../decisions/plan-day-room.md) and [ARCHITECTURE-MAP](../../ARCHITECTURE-MAP.md).
 
 | File | What |
 | --- | --- |
@@ -10,16 +10,29 @@ Brief (maintainer, 2026-11-28): after a break the planner does not help him sort
 | [CONCEPT](CONCEPT.md) | day room and overview, routines group, the pass „Einmal durchgehen“, motivation – behaviour, states, data |
 | [CONCEPT-LINKS](CONCEPT-LINKS.md) | ten gaps between modules and plan, the smallest answer each, what was left |
 | [COPY](COPY.md), [A11Y](A11Y.md) | working words (de, en; final wording: design chat); structure, names, keyboard, focus, announcements |
-| `handoff/` | `00-common` first, then one per package |
-| [PACKAGES](PACKAGES.md) | order, the common block, the prompts, „as built“ |
-| [`wiedereinstieg.spec.ts`](../../../web/e2e/usecases/wiedereinstieg.spec.ts) | the measuring script: `IST` (green on `develop`), `TARGET` |
+| [`wiedereinstieg.spec.ts`](../../../web/e2e/usecases/wiedereinstieg.spec.ts) | the measuring script: `IST`, `TARGET` (all asserted) |
 
 ## Answers (2026-11-28) – decisions in [decisions/plan-day-room](../../decisions/plan-day-room.md)
 
 1. **Opening the planner lands in today's room.** The overview is one control away; a setting switches it.
 2. **Routines stand on their day by default; habits are switched on one by one.**
 
-Set during the round: this round decides behaviour; layout, picture and final wording are a separate design chat's. The way picture stays living scenes' package 3 and comes after this round's package 5 ([PACKAGES](PACKAGES.md)).
+Set during the round: this round decides behaviour; layout, picture and final wording are a separate design chat's. The way picture stays living scenes' package 3 and comes after this round.
+
+## Built
+
+| Package | PR | What |
+| --- | --- | --- |
+| 1a | SGNemo/schweizer-taschenmesser#1148 | day room and overview, URL modes, `ROOM_ROWS = 7`, one hint by rank |
+| 1b | SGNemo/schweizer-taschenmesser#1153 | the focus round in the room („Anfangen · 5 Min“, „Los“) |
+| 2a | SGNemo/schweizer-taschenmesser#1167 | routines as one group per day |
+| 2b | SGNemo/schweizer-taschenmesser#1175 | habits in the routines group (switched on one by one) |
+| 3 | SGNemo/schweizer-taschenmesser#1185 | the pass „Einmal durchgehen“, `doneMany`, invoices tick |
+| 4 | SGNemo/schweizer-taschenmesser#1194 | the way back into the plan, the „Heute“ card reads the plan, finished things leave at once |
+| 5 | SGNemo/schweizer-taschenmesser#1206 | „Geschafft“, „Tag abschließen“ |
+| M | this one | measured, targets asserted, growth check, working documents removed |
+
+Open after the round: the clean-up of rows of finished things ([ANALYSIS §1](ANALYSIS.md) „Growth“).
 
 ## What the brief gets
 
