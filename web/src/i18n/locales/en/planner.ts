@@ -57,6 +57,11 @@ export const planner: Strings['planner'] = {
       passOffer: 'Offer the pass',
       passOfferHelp:
         'When a few things from before are waiting, the planner offers once to go through them.',
+      showDone: 'Show what is done in the day',
+      showDoneHelp: 'At the bottom of the day: what is finished today – for this day only.',
+      closeOffer: 'Offer to close the day',
+      closeOfferHelp:
+        'At the end of the day, or when nothing is open any more, the day offers once to close it.',
       expandRows: 'Expand rows',
       expandRowsHelp:
         'A tap on the title shows the thing in the planner. Off: the title opens it in its module.',

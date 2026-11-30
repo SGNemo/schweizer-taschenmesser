@@ -178,6 +178,65 @@ export function usePlannable(
   );
 }
 
+/** One thing finished on a day, as the planner reads it (`PlannableSource.listDone`, planner day room 5). */
+export interface PlanDoneEntry {
+  moduleId: string;
+  /** `<module>:<key>`, the plan's item key. */
+  itemKey: string;
+  title: string;
+  entityId?: string;
+  /** The source can take the tick back from the plan for this one (`onReopen`, and the source did not say no). */
+  reopen: boolean;
+}
+
+/**
+ * „Geschafft“ of `day` (planner day room 5): the union of the given (active) modules' `listDone`, in manifest order, a
+ * key once. Nothing is stored for it. A failing source is missing (its id and the error's name are logged, never a
+ * title); the others stay. Never `accounts` (it has no plan source).
+ */
+export async function collectPlanDone(
+  day: string,
+  manifests: readonly ModuleManifest[],
+): Promise<PlanDoneEntry[]> {
+  const lists = await Promise.all(
+    manifests.map(async (m) => {
+      const load = m.contributions?.plannable;
+      if (!load || m.id === 'accounts') return [];
+      try {
+        const source = (await load()).default;
+        if (!source.listDone) return [];
+        return (await source.listDone(day)).map(
+          (d): PlanDoneEntry => ({
+            moduleId: m.id,
+            itemKey: `${m.id}:${d.key}`,
+            title: d.title,
+            ...(d.entityId ? { entityId: d.entityId } : {}),
+            reopen: !!source.onReopen && d.reopen !== false,
+          }),
+        );
+      } catch (e) {
+        console.error(`[plannable] done of "${m.id}" failed`, e instanceof Error ? e.name : typeof e);
+        return [];
+      }
+    }),
+  );
+  const seen = new Set<string>();
+  return lists.flat().filter((d) => !seen.has(d.itemKey) && !!seen.add(d.itemKey));
+}
+
+/** `collectPlanDone` of `day` for the active modules, live (the planner's own surfaces only). */
+export function usePlanDone(day: string, on = true): PlanDoneEntry[] | undefined {
+  const states = useModuleStates();
+  const ids = activeManifests(states)
+    .map((m) => m.id)
+    .join(',');
+  return useSharedLiveQuery(
+    `planDone|${day}|${ids}|${states === undefined}|${on}`,
+    async () => (!on ? [] : states ? collectPlanDone(day, activeManifests(states)) : undefined),
+    preload('plannable', activeManifests(states)),
+  );
+}
+
 /**
  * The parts of the planner's collective rows (planner hub 2, package 2) of all given (active) modules, in manifest
  * order. A failing part is missing; the others stay. Never `accounts`.

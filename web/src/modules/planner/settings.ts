@@ -112,6 +112,10 @@ export const plannerSettingsSchema = z.object({
    * overview offer the pass once. Flat and optional: `undefined` = on.
    */
   passOffer: z.boolean().optional(),
+  /** „Geschafft im Tag zeigen“ (planner day room 5; COPY D9): the room's group of what is done. `undefined` = on. */
+  showDone: z.boolean().optional(),
+  /** „Tag abschließen anbieten“ (planner day room 5; COPY D10): the room's hint to close the day. `undefined` = on. */
+  closeOffer: z.boolean().optional(),
 });
 export type PlannerSettings = z.output<typeof plannerSettingsSchema>;
 
@@ -138,6 +142,8 @@ export const DEFAULT_PLANNER_SETTINGS: PlannerSettings = {
   kindsInField: true,
   openWith: 'day',
   passOffer: true,
+  showDone: true,
+  closeOffer: true,
 };
 
 /** The day end of the settings as 'HH:mm'; `undefined` = none (empty or not readable). */
@@ -337,6 +343,26 @@ export const settings: ModuleSettings = {
       },
       get help() {
         return s().passOfferHelp;
+      },
+    },
+    {
+      key: 'showDone',
+      type: 'boolean',
+      get label() {
+        return s().showDone;
+      },
+      get help() {
+        return s().showDoneHelp;
+      },
+    },
+    {
+      key: 'closeOffer',
+      type: 'boolean',
+      get label() {
+        return s().closeOffer;
+      },
+      get help() {
+        return s().closeOfferHelp;
       },
     },
     {

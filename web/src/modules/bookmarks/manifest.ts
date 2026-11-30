@@ -20,7 +20,7 @@ const manifest: ModuleManifest = {
     tabs: true,
     signature: 'pinboard',
   },
-  version: 5,
+  version: 6,
   get description() {
     return t.bookmarks.meta.description;
   },

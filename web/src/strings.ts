@@ -10149,6 +10149,12 @@ export const de = {
         passOffer: 'Durchgang anbieten',
         passOfferHelp:
           'Wenn einiges von vorher wartet, bietet der Planer einmal an, es durchzugehen.',
+        // Planner day room, package 5 (COPY D9, D10).
+        showDone: 'Geschafft im Tag zeigen',
+        showDoneHelp: 'Im Tag steht unten, was heute erledigt ist – nur für diesen Tag.',
+        closeOffer: 'Tag abschließen anbieten',
+        closeOfferHelp:
+          'Am Ende des Tages, oder wenn nichts mehr offen ist, bietet der Tag einmal an, ihn abzuschließen.',
         expandRows: 'Zeilen aufklappen',
         expandRowsHelp:
           'Ein Tipp auf den Titel zeigt das Ding im Planer. Aus: der Titel öffnet es in seinem Modul.',

@@ -896,6 +896,19 @@ export interface PlannableSource {
    */
   doneNote?(): { one: string; many: string };
   /**
+   * „Geschafft“ (planner day room 5, CONCEPT-LINKS L2): the things finished on `day`, read from the module's own done /
+   * paid / log date – nothing is stored for it. `key` is the module's own id part (`<module>:` is added by the planner);
+   * `title` follows the plan row's rule. `reopen: false` marks one `onReopen` must not take back (an invoice with part
+   * payments). Read by the planner's own surfaces only – never an export, data-API or AI path; never for `accounts`.
+   */
+  listDone?(day: string): Promise<PlanDone[]>;
+  /**
+   * „Wieder öffnen“ from „Geschafft“: the module's own undo of done, only where it is the exact inverse of the done
+   * flag and destroys nothing the person entered (ToDos, bookmarks, invoices without part payments). Called inside the
+   * planner's undoable action only; a thing open meanwhile stays as it is.
+   */
+  onReopen?(key: string): Promise<void>;
+  /**
    * The chooser „Im Plan zeigen …“ (package 2a): every thing of the module with its switch, `daily` when it comes round
    * every day. Read by the planner's own surfaces only – never an export, data-API or AI path.
    */
@@ -996,6 +1009,18 @@ export interface PlanToday {
   rows: number;
   /** Open members of today's routines group. */
   routinesOpen: number;
+  /** Things finished today („Geschafft“, package 5): this day only, never a sum over days; absent = none. */
+  done?: number;
+}
+
+/** One thing finished on a day (`PlannableSource.listDone`, planner day room 5). */
+export interface PlanDone {
+  key: string;
+  title: string;
+  /** The thing behind a turn (`<id>:<date>` keys), as `PlannableItem.entityId`. */
+  entityId?: string;
+  /** `false`: listed without „Wieder öffnen“ even though the source has `onReopen`. */
+  reopen?: false;
 }
 export type PlanTodaySource = () => Promise<PlanToday | undefined>;
 

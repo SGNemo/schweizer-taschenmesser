@@ -4,6 +4,7 @@ import { getMeta } from '@/core/db/metaKv';
 import {
   useCalendarItems,
   usePlanBlocks,
+  usePlanDone,
   usePiles,
   usePlannable,
   type PlannableEntry,
@@ -14,7 +15,7 @@ import { useSettings } from '@/core/settings/settings';
 import { today } from '@/core/time/now';
 import type { Folded } from '@/core/modules/pile';
 import { boardInputs, SOURCE_REACH } from './assemble';
-import { buildBoard, type Board } from './board';
+import { buildBoard, withDone, type Board } from './board';
 import { OFFER_FROM, pileOfferDismissed } from './pileSwitch';
 import { foldRows, pickOffer, pileAreas, pileUnasked } from './piles';
 import type { PileArea } from '@/core/modules/types';
@@ -86,6 +87,8 @@ export function useBoard(
   // As the run reads them: a thing without a date shows only while its item row asks for it.
   const requested = useMemo(() => (own ? requestedIds(own.itemRows) : undefined), [own]);
   const entries = usePlannable({ today: day, until: sourceUntil }, requested);
+  // „Geschafft“ of today (package 5), live like the things; none read while the setting is off.
+  const done = usePlanDone(day, settings.showDone !== false);
   // Collective rows (package 2), read live like the things themselves: the parts of the switched-on areas and of those never asked about (the offer counts what would fold).
   const offerAreas = opts.offer
     ? new Set([...pileUnasked(settings)].filter((a) => !pileOfferDismissed(a)))
@@ -98,7 +101,7 @@ export function useBoard(
     areasKey ? (areasKey.split(',') as PileArea[]) : [],
   );
   return useMemo(() => {
-    if (!own || !entries || !calendar || !blocks || !parts) return undefined;
+    if (!own || !entries || !calendar || !blocks || !parts || !done) return undefined;
     const { input, piles, last, titles } = boardInputs({
       day,
       settings,
@@ -108,11 +111,16 @@ export function useBoard(
       blocks,
       parts,
     });
-    const board = buildBoard({ ...input, today: day, span, unplaced: last?.unplaced ?? [] });
+    const built = buildBoard({ ...input, today: day, span, unplaced: last?.unplaced ?? [] });
+    const board = { ...built, days: withDone(built.days, day, done) };
     const shown =
       viewFrom !== undefined &&
       viewSpan !== undefined &&
-      buildBoard({ ...input, today: day, from: viewFrom, span: viewSpan, unplaced: [] }).days;
+      withDone(
+        buildBoard({ ...input, today: day, from: viewFrom, span: viewSpan, unplaced: [] }).days,
+        day,
+        done,
+      );
     const unasked = new Set(offerKey ? (offerKey.split(',') as PileArea[]) : []);
     const pileOffer = pickOffer(
       board.waiting.map((w) => w.itemKey),
@@ -145,6 +153,7 @@ export function useBoard(
     calendar,
     blocks,
     parts,
+    done,
     offerKey,
     settings,
     focus.planLimit,

@@ -115,6 +115,14 @@ const source: PlannableSource = {
     if (r && r.dueDate === due) await routineRepo.update(id, donePatch(r, today()));
   },
   onStepDone: setTurnStep,
+  // „Geschafft“ (planner day room 5): the routines last done on `day` (`lastDoneOn`) – no `onReopen`: a routine keeps
+  // no due day it had, so a tick is taken back on its page or by the plan's own undo.
+  async listDone(day) {
+    const done = await routineRepo.table
+      .filter((r) => notDeleted(r) && r.planner !== false && r.lastDoneOn === day)
+      .toArray();
+    return done.map((r) => ({ key: `${r.id}:${day}`, entityId: r.id, title: r.name }));
+  },
   // „Nicht im Plan zeigen“ / „Im Plan zeigen …“ (planner day room 2a): the routine's own switch, one truth.
   async onShowInPlan(id, show) {
     const r = await routineRepo.get(id);
