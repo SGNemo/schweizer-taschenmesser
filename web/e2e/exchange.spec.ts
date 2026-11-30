@@ -1,68 +1,11 @@
-import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
-import { showPreview } from './helpers';
+import { expect, test } from '@playwright/test';
+import { audit, enable, fake } from './exchangeHelpers';
 
 /**
  * Device exchange („Austausch“) against the fake shell of `core/platform/fakeExchange.ts` (E2E
  * builds only): no network. The fake PC has one paired phone „Pixel 7“, the fake phone its PC;
  * `window.__exchangeFake` lets something arrive or the PC end a session.
  */
-
-async function enable(page: Page, kind: 'desktop' | 'android') {
-  await page.addInitScript((k) => localStorage.setItem('__tmPlatformKind', k), kind);
-  await showPreview(page);
-  await page.goto('/');
-  await expect(page.locator('main h1')).toBeVisible();
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve, reject) => {
-        const open = indexedDB.open('taschenmesser');
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const db = open.result;
-          const tx = db.transaction('_modules', 'readwrite');
-          tx.objectStore('_modules').put({
-            id: 'exchange',
-            enabled: true,
-            dataPolicy: null,
-            createdAt: 1,
-            updatedAt: 1,
-            deviceId: 'e2e',
-            deletedAt: null,
-            _f: {},
-          });
-          tx.oncomplete = () => {
-            db.close();
-            resolve();
-          };
-          tx.onerror = () => reject(tx.error);
-        };
-      }),
-  );
-  // the module's background work starts with the app
-  await page.reload();
-}
-
-const fake = (page: Page, call: string, ...args: unknown[]) =>
-  page.evaluate(
-    ([c, a]) => {
-      const hooks = (
-        window as unknown as { __exchangeFake: Record<string, (...x: unknown[]) => void> }
-      ).__exchangeFake;
-      hooks[c as string]!(...(a as unknown[]));
-    },
-    [call, args] as const,
-  );
-
-async function audit(page: Page, label: string) {
-  const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-    .analyze();
-  expect(
-    results.violations.map((v) => `${v.id}: ${v.help}`),
-    label,
-  ).toEqual([]);
-}
 
 test('PC: switched on once for the one paired phone, a link goes out and a note comes in', async ({
   page,
@@ -77,10 +20,10 @@ test('PC: switched on once for the one paired phone, a link goes out and a note 
 
   await expect(page.getByText(/Pixel 7 · erreichbar/)).toBeVisible();
   await expect(
-    page.getByText('Noch nichts hier. Schick dir eine Notiz oder einen Link.'),
+    page.getByText('Noch nichts hier. Schick dir eine Notiz, einen Link oder eine Datei.'),
   ).toBeVisible();
   await page.getByLabel('Nachricht oder Link').fill('https://example.org/rezept');
-  await page.getByRole('button', { name: 'Senden' }).click();
+  await page.getByRole('button', { name: 'Senden', exact: true }).click();
   const sent = page.getByRole('listitem').filter({ hasText: 'example.org' });
   await expect(sent).toContainText('von dir · Link');
   await expect(sent).toContainText('Angekommen', { timeout: 10_000 });
@@ -104,7 +47,7 @@ test('phone: a note goes to the PC, and a pause at the PC is said calmly', async
   await enable(page, 'android');
   await page.goto('/exchange');
   await page.getByLabel('Nachricht oder Link').fill('Zeile eins\nZeile zwei');
-  await page.getByRole('button', { name: 'Senden' }).click();
+  await page.getByRole('button', { name: 'Senden', exact: true }).click();
   const sent = page.getByRole('listitem').filter({ hasText: 'Zeile eins' });
   await expect(sent).toContainText('Angekommen', { timeout: 10_000 });
   await fake(page, 'arrive', 'link', 'https://example.org/fahrplan');

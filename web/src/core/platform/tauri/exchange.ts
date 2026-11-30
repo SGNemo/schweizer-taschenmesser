@@ -6,8 +6,10 @@ import type {
   ExchangeAnswer,
   ExchangeEvent,
   ExchangeFile,
+  ExchangeFolder,
   ExchangeItem,
   ExchangePcStatus,
+  ExchangeQueued,
   ExchangeService,
 } from '../types';
 
@@ -37,6 +39,26 @@ function on<T>(name: string, cb: (payload: T) => void): () => void {
   };
 }
 
+/** Preview bytes (JPEG) as a blob; none when the shell answered with nothing. */
+async function thumb(cmd: string, token: string): Promise<Blob | null> {
+  const bytes = await invoke<ArrayBuffer>(cmd, { token }).catch(() => null);
+  if (!bytes || bytes.byteLength === 0) return null;
+  return new Blob([bytes], { type: 'image/jpeg' });
+}
+
+/**
+ * WebView2 (Windows) hands `File` objects of a drop to the shell, which reads their paths there
+ * (`src-tauri/src/exchange_drop.rs`); the page never sees a path.
+ */
+interface WebView2 {
+  postMessageWithAdditionalObjects?: (message: string, objects: unknown[]) => void;
+}
+
+function webview2(): WebView2 | null {
+  const chrome = (globalThis as { chrome?: { webview?: WebView2 } }).chrome;
+  return chrome?.webview?.postMessageWithAdditionalObjects ? chrome.webview : null;
+}
+
 /**
  * Device exchange in the native shell (`src-tauri/src/exchange.rs` on the PC,
  * `exchange_client.rs` on the phone). Widening a grant at the PC is asked by Windows in a native
@@ -54,9 +76,30 @@ export function createExchange(side: 'pc' | 'phone' | null): ExchangeService {
       setEnabled: (enabled) => call<void>('exchange_set_enabled', { enabled }),
       setDevice: (id, on, paused) => call<void>('exchange_set_device', { id, on, paused }),
       onChanged: (cb) => on('exchange://changed', () => cb()),
-      files: async () => (await call<ExchangePcStatus>('exchange_status')).files,
+      files: () => call<ExchangeFile[]>('exchange_files'),
       onFile: (cb) =>
         on<{ token: string; progress: boolean }>('exchange://file', (p) => cb(p.token, p.progress)),
+      pickFiles: (peer) => call<ExchangeQueued>('exchange_pick_files', { peer }),
+      dropFiles: (peer, files) => {
+        const wv = webview2();
+        if (!wv?.postMessageWithAdditionalObjects || files.length === 0) return false;
+        wv.postMessageWithAdditionalObjects(`nemo-exchange-drop:${peer}`, files);
+        return true;
+      },
+      dragStarted: () => call<void>('exchange_drag_start').catch(() => undefined),
+      onDropped: (cb) =>
+        on<{ queued: ExchangeQueued; error: string | null }>('exchange://dropped', (p) => cb(p)),
+      answerFiles: (tokens, yes) => call<number>('exchange_answer', { tokens, yes }),
+      withdrawFile: (token) => call<boolean>('exchange_withdraw', { token }),
+      forgetFiles: (tokens) => call<void>('exchange_forget', { tokens }),
+      resendFile: (token) => call<string>('exchange_resend', { token }),
+      openFile: (token) => call<void>('exchange_open_file', { token }),
+      revealFile: (token) => call<void>('exchange_reveal', { token }),
+      thumbnail: (token) => thumb('exchange_thumb', token),
+      folder: () => call<ExchangeFolder>('exchange_folder'),
+      chooseFolder: () => call<'set' | 'refused' | 'cancelled'>('exchange_choose_folder'),
+      resetFolder: () => call<void>('exchange_reset_folder'),
+      revealFolder: () => call<void>('exchange_reveal_folder'),
     };
   }
   if (side === 'phone') {
@@ -70,6 +113,14 @@ export function createExchange(side: 'pc' | 'phone' | null): ExchangeService {
       confirm: (items) => call<void>('exchange_client_confirm', { items }),
       files: () => call<ExchangeFile[]>('exchange_client_files'),
       sendFile: (token) => call<string>('exchange_client_send_file', { token }),
+      pickFiles: () => call<ExchangeQueued>('exchange_client_pick'),
+      answerFiles: (tokens, yes) => call<number>('exchange_client_answer', { tokens, yes }),
+      withdrawFile: (token) => call<boolean>('exchange_client_withdraw', { token }),
+      forgetFiles: (tokens) => call<void>('exchange_client_forget', { tokens }),
+      resendFile: (token) => call<string>('exchange_client_resend', { token }),
+      shareFile: (token) => call<void>('exchange_client_share', { token }),
+      saveFileAs: (token) => call<boolean>('exchange_client_save', { token }),
+      thumbnail: (token) => thumb('exchange_client_thumb', token),
       open: async (onEvent: (e: ExchangeEvent) => void) => {
         // every `open` has its own channel; once its session is closed (or never opened) the
         // channel says nothing more

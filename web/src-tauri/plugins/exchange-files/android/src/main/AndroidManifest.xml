@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!--
+          Device exchange: a received file goes to another app (share sheet) only as a read grant on a
+          copy in the cache folder `exchange-share/`; nothing else of the app is reachable. Own subclass:
+          manifest merging keys on the provider's name.
+        -->
+        <provider
+            android:name="io.github.sgnemo.taschenmesser.exchangefiles.ExchangeFileProvider"
+            android:authorities="${applicationId}.exchangefiles.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/exchangefiles_paths" />
+        </provider>
+    </application>
+</manifest>
