@@ -12,7 +12,7 @@ export const SAVER_PLAN = 'a1841308-3541-4fab-bc81-f71556f20b4a';
 export const BALANCED_PLAN = '381b4222-f694-41f0-9685-ff5bb260df2e';
 /** F1: the system drive is this full or fuller (percent, rounded). */
 export const DRIVE_FULL_PCT = 85;
-/** At most this many Befund lines (one per rule; the tests hold it). */
+/** At most this many Befund lines: four rules, one line each; the tests hold it. */
 export const BEFUND_MAX = 4;
 /** D1: a gap this small is one timing, not a slower mode (59 Hz vs 60 Hz); as in Rust. */
 export const SAME_RATE_HZ = 2;

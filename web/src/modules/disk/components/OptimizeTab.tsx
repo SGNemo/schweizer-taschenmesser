@@ -166,8 +166,15 @@ export function OptimizeTab({ onTidy }: { onTidy: () => void }) {
   const optimize = getPlatform().disk.optimize;
   const toast = useUiStore((s) => s.toast);
   const { reads, readAll, readStartup, readTweaks } = useReads();
-  const actions = useTweakActions(readTweaks);
+  /** The polite "gelesen um" is said only when a "Nachsehen" has ended; any other read clears it. */
   const [announce, setAnnounce] = useState(false);
+  /** A "Nachsehen" is running. */
+  const [checking, setChecking] = useState(false);
+  const rereadTweaks = useCallback(() => {
+    setAnnounce(false);
+    return readTweaks();
+  }, [readTweaks]);
+  const actions = useTweakActions(rereadTweaks);
   const { hash, pathname, search } = useLocation();
   const navigate = useNavigate();
   const befundFold = useFold('befund');
@@ -235,8 +242,14 @@ export function OptimizeTab({ onTidy }: { onTidy: () => void }) {
     );
 
   const check = () => {
-    setAnnounce(true);
-    void readAll();
+    // Empty the status first and fill it when the read ends, so a second check in the same minute
+    // is said again.
+    setAnnounce(false);
+    setChecking(true);
+    void readAll().finally(() => {
+      setChecking(false);
+      setAnnounce(true);
+    });
   };
 
   const failed = !loading && reads.startupFailed && reads.tweaksFailed;
@@ -253,7 +266,6 @@ export function OptimizeTab({ onTidy }: { onTidy: () => void }) {
 
   const chooseBalanced = (id: string) => {
     if (!plan) return;
-    setAnnounce(false);
     actions.change(plan, id, {
       settle: () => {
         befundFocus.current = 'saver';
@@ -276,6 +288,9 @@ export function OptimizeTab({ onTidy }: { onTidy: () => void }) {
       ) : failed ? (
         <div className={styles.section}>
           <ErrorState title={o.failed} />
+          <p className="sr-only" role="status">
+            {checking ? o.loading : ''}
+          </p>
           <div>
             <Button onClick={check}>{o.check}</Button>
           </div>
@@ -307,10 +322,7 @@ export function OptimizeTab({ onTidy }: { onTidy: () => void }) {
             }}
             tweaks={reads.tweaks}
             tweaksFailed={reads.tweaksFailed}
-            onTweaksChanged={() => {
-              setAnnounce(false);
-              void readTweaks();
-            }}
+            onTweaksChanged={() => void rereadTweaks()}
             tweakActions={actions}
             folds={{ start, energie, ruhiger }}
             autostartOpen={autostartOpen}

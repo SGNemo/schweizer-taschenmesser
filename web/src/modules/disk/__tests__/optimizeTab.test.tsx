@@ -131,6 +131,24 @@ describe('tab "Optimieren": roles and names (A11Y.md)', () => {
     expect(openTool).toHaveBeenCalledWith('displayAdvanced');
   });
 
+  it('"gelesen um" is said after each "Nachsehen", and not after a change', async () => {
+    renderTab();
+    await screen.findByRole('region', { name: 'Was Nemo auf diesem PC sieht' });
+    const live = () => document.querySelector<HTMLElement>('[aria-live="polite"]')!;
+    // Opening the tab is no check: nothing is said.
+    expect(live()).toHaveTextContent('');
+    const check = screen.getByRole('button', { name: 'Nachsehen' });
+    fireEvent.click(check);
+    await waitFor(() => expect(live()).toHaveTextContent(/^gelesen um /));
+    // A second check empties the region first, so the same minute is said again.
+    fireEvent.click(check);
+    expect(live()).toHaveTextContent('');
+    await waitFor(() => expect(live()).toHaveTextContent(/^gelesen um /));
+    // A change reads again quietly.
+    fireEvent.click(screen.getByRole('switch', { name: 'Animationen in Fenstern' }));
+    await waitFor(() => expect(live()).toHaveTextContent(''));
+  });
+
   it('elsewhere than Windows: one line, no sections', () => {
     disk = { ...createFakeDisk(), optimize: { ...createFakeDisk().optimize, windows: false } };
     renderTab();
