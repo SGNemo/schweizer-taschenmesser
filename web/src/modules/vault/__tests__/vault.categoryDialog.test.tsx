@@ -30,10 +30,11 @@ describe('vault folders', () => {
     await createCategory({ name: 'Fahrzeug', tone: 2, icon: 'car', order: 6 });
     page();
     const tabs = await screen.findByTestId('vault-folders');
-    await waitFor(() =>
-      expect(within(tabs).getByRole('button', { name: /Fahrzeug 0/ })).toBeTruthy(),
-    );
-    expect(within(tabs).getByRole('button', { name: /Verträge 1/ })).toBeTruthy();
+    // the folders and the documents' counts come from two live queries: wait for both
+    await waitFor(() => {
+      expect(within(tabs).getByRole('button', { name: /Fahrzeug 0/ })).toBeTruthy();
+      expect(within(tabs).getByRole('button', { name: /Verträge 1/ })).toBeTruthy();
+    });
     // An empty built-in folder is no tab.
     expect(within(tabs).queryByRole('button', { name: /Steuer/ })).toBeNull();
   });
