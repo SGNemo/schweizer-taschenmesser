@@ -1,10 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { resetSkipped, skipSuggestion, useSkippedToday } from '@/core/focus/state';
 import { useNow } from '@/core/focus/useNow';
 import { useModuleStates } from '@/core/modules/activation';
-import { useCalendarItems } from '@/core/modules/contributions';
+import { useCalendarItems, usePlanToday } from '@/core/modules/contributions';
 import { useOverviewBlocks } from '@/core/modules/overviewBlocks';
 import { useAmountMask } from '@/core/focus/maskAmounts';
 import { bus } from '@/core/events';
@@ -37,6 +37,9 @@ import { userPlannedFor } from '../views';
 import { buildToday } from '../today';
 import { CardPicture } from '@/ui/scene';
 import styles from './NextWidget.module.css';
+
+/** The round a plan step starts with (the room's „Anfangen · 5 Min“, planner day room 1b). */
+const PLAN_ROUND_MIN = 5;
 
 /** "in 20 Min", "in 1 Std 5 Min", "Jetzt" for the time to the next appointment. */
 const untilText = (minutes: number): string =>
@@ -101,6 +104,15 @@ export default function NextWidget() {
   // (while the planner is off its marks are cleaned away anyway).
   const states = useModuleStates();
   const plannerOn = states === undefined || states.planner === true;
+  // Today's plan (planner day room 4, L7): with the planner on, the next step and the count come from the room – a
+  // routine or an invoice may be next. Without a planner (`null`) the card is exactly as before.
+  const planDay = usePlanToday();
+  const fromPlan = plannerOn && planDay ? planDay : undefined;
+  const roomPath = `/planner?day=${day}`;
+  const planSteps = fromPlan ? fromPlan.rows + fromPlan.routinesOpen : 0;
+  const planTitleId = useId();
+  // With the plan's next step on the card the ToDo pick steps aside – the planned ToDos stay in the fold below.
+  const planLeads = !!fromPlan && planSteps > 0;
   const { next, plan, planRows, until, appointments } = buildToday({
     tasks: all,
     items: items ?? [],
@@ -108,10 +120,15 @@ export default function NextWidget() {
     nowHhmm: `${pad2(clock.getHours())}:${pad2(clock.getMinutes())}`,
     skipped: skipped ?? [],
     planLimit: settings.planLimit,
-    showNext: settings.nextOne,
+    showNext: settings.nextOne && !planLeads,
     // The planner's order counts only while the planner is on (CONCEPT §2: inactive = the mark is ignored).
     planMarks: plannerOn,
   });
+  // The fold below the step: the planned ToDos – the plan's next one not a second time.
+  const stepShown = settings.nextOne && planLeads && fromPlan?.next;
+  const foldRows = stepShown
+    ? planRows.filter((p) => `todos:${p.id}` !== fromPlan!.next!.key)
+    : planRows;
   // The day's appointments are listed here only when the overview says so (`'today'`: the agenda block is not on
   // the page): nothing stands on the overview twice. The one the "in 20 Min" line names is not repeated.
   const blocks = useOverviewBlocks();
@@ -130,7 +147,12 @@ export default function NextWidget() {
       priority: number;
     })[],
     day,
-    next: settings.nextOne ? next : undefined,
+    // what stands under „Jetzt dran“: the picked ToDo, or the plan's next step when it is a ToDo
+    next: !settings.nextOne
+      ? undefined
+      : planLeads
+        ? all.find((x) => fromPlan?.next?.key === `todos:${x.id}`)
+        : next,
     planShown: showPlan,
     narrow,
     rows: bothOff || cardWidth >= AFTER_WIDE_PX ? AFTER_ROWS.wide : AFTER_ROWS.base,
@@ -211,9 +233,9 @@ export default function NextWidget() {
     <div ref={rootRef} className={styles.root}>
       <WidgetBody
         // The day's appointments belong to the card's first paint: without them it would grow a moment later.
-        loading={!tasks || items === undefined}
-        // Appointments of today are content too: without a single ToDo the card still names them.
-        isEmpty={noTasks && dayRows.length === 0 && !untilShown}
+        loading={!tasks || items === undefined || (plannerOn && planDay === undefined)}
+        // Appointments of today are content too: without a single ToDo the card still names them – and so is the plan.
+        isEmpty={noTasks && dayRows.length === 0 && !untilShown && planSteps === 0}
         empty={t.focus.next.empty}
         emptyAction={{ label: t.focus.next.emptyAction, to: '/todos?new=1' }}
       >
@@ -245,13 +267,69 @@ export default function NextWidget() {
           </Link>
         ) : null}
 
-        {noTasks ? (
+        {settings.nextOne && planLeads ? (
+          <div className={styles.card} data-testid="next-card" data-from="plan">
+            <span className={styles.caps}>{t.focus.next.title}</span>
+            {fromPlan.next ? (
+              <>
+                <Link
+                  className={`${styles.title} ${styles.planLink}`}
+                  to={`${roomPath}&item=${encodeURIComponent(fromPlan.next.key)}`}
+                >
+                  {/* The name is the masked title plus where it goes – never the raw title (amounts stay hidden). */}
+                  <span id={planTitleId}>{mask(fromPlan.next.title)}</span>
+                  <span className="sr-only">{`. ${t.focus.next.planOpens}`}</span>
+                </Link>
+                <div className={styles.actions}>
+                  <Button
+                    variant={startVariant}
+                    // A11Y: the button is named by its words and described by the step it starts.
+                    aria-describedby={planTitleId}
+                    onClick={() =>
+                      void navigate(
+                        `${roomPath}&item=${encodeURIComponent(fromPlan.next!.key)}&run=1`,
+                      )
+                    }
+                  >
+                    {t.focus.next.startMin(PLAN_ROUND_MIN)}
+                  </Button>
+                </div>
+              </>
+            ) : (
+              // Only routines open: the next step's place names them (CONCEPT §3), one tap to the room.
+              <Link to={roomPath} className={`${styles.title} ${styles.planLink}`}>
+                {t.focus.next.planRoutines(fromPlan.routinesOpen)}
+                <span className="sr-only">{`. ${t.focus.next.planOpens}`}</span>
+              </Link>
+            )}
+            {(() => {
+              // The count under the step: today's things, and the routines when a step stands above them.
+              const count = [
+                fromPlan.rows > 0 ? t.focus.next.planCount(fromPlan.rows) : undefined,
+                fromPlan.next && fromPlan.routinesOpen > 0
+                  ? t.focus.next.planRoutines(fromPlan.routinesOpen)
+                  : undefined,
+              ].filter(Boolean);
+              return count.length > 0 ? (
+                <Link
+                  to={roomPath}
+                  className={`${styles.meta} ${styles.planLink}`}
+                  data-testid="plan-count"
+                >
+                  {count.join(' · ')}
+                </Link>
+              ) : null;
+            })()}
+          </div>
+        ) : null}
+
+        {noTasks && planSteps === 0 ? (
           <p className={styles.hint}>
             {t.focus.next.empty} <Link to="/todos?new=1">{t.focus.next.emptyAction}</Link>
           </p>
         ) : null}
 
-        {settings.nextOne && !noTasks ? (
+        {settings.nextOne && !noTasks && !planLeads ? (
           next ? (
             <div className={styles.card} data-testid="next-card">
               <span className={styles.caps}>{t.focus.next.title}</span>
@@ -334,9 +412,9 @@ export default function NextWidget() {
                 </span>
               ) : null}
             </p>
-            {planRows.length > 0 ? (
+            {foldRows.length > 0 ? (
               <ul className={styles.rows}>
-                {planRows.map((p) => {
+                {foldRows.map((p) => {
                   const full = all.find((x) => x.id === p.id)!;
                   return (
                     <li key={p.id} className={styles.row}>

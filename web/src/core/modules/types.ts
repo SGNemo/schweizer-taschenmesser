@@ -989,6 +989,22 @@ export interface Pile {
   panel?: string;
 }
 
+/**
+ * Today's plan for the overview's „Heute“ card (planner day room 4, CONCEPT-LINKS L7): the room's next step, the open
+ * rows and the open routines of today. Provided by the planner alone and read only by the „Heute“ card (the way picture
+ * may read the numbers, never the title) – nothing of it reaches the agenda, the tray or the assistant, which read
+ * `calendarItems`. `undefined` = no plan to show (the card stays as without a planner).
+ */
+export interface PlanToday {
+  /** The room's next step: its item key (`<module>:<id>`) and the plan row's title. */
+  next?: { key: string; title: string };
+  /** Open things on today (the room's rows; routines not counted). */
+  rows: number;
+  /** Open members of today's routines group. */
+  routinesOpen: number;
+}
+export type PlanTodaySource = () => Promise<PlanToday | undefined>;
+
 /** A module's parts of the collective rows: its own data only, never network. */
 export type PileSource = (ctx: { today: string; until: string }) => Promise<Pile[]>;
 
@@ -1045,6 +1061,8 @@ export interface ModuleContributions {
   pile?: () => Promise<{ default: PileSource }>;
   /** The areas of its `pile` parts, known without loading them: the planner lists a pile row from these alone. */
   pileAreas?: readonly PileArea[];
+  /** Today's plan for the „Heute“ card (L7): the planner only; read by the card alone (`usePlanToday`). */
+  planToday?: () => Promise<{ default: PlanTodaySource }>;
   /**
    * Goal money kept aside (budgets). Read by finance's `useFree()`; a provider never reads anything that calls back
    * into the free number (`finance/public.ts` `freeToSpend()`), see `budgets/__tests__/noCircle.test.ts`.

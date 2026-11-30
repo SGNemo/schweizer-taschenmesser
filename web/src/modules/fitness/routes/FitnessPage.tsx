@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useBackToPlan } from '@/core/entitylinks/returnTo';
 import { useSearchParams } from 'react-router';
 import { formatMinutes } from '@/core/i18n/format';
 import { useWeekStart } from '@/core/settings/core';
@@ -124,6 +125,8 @@ export default function FitnessPage() {
   const sessionTarget: SessionTarget =
     session ?? (wanted === 'session' || (wanted && wanted !== 'meal') ? 'new' : null);
   const mealTarget: MealTarget = meal ?? (wanted === 'meal' && prefs?.nutrition ? 'new' : null);
+  // L6: opened from the plan's „Ganz öffnen“, the first close returns to that day's room.
+  const { back: backToPlan } = useBackToPlan();
   const close = () => {
     setSession(null);
     setMeal(null);
@@ -132,6 +135,8 @@ export default function FitnessPage() {
       next.delete('new');
       setParams(next, { replace: true });
     }
+    // Last: the page's own parameters first, so its relative navigation never replaces the way back.
+    backToPlan();
   };
   const setView = (v: View) => {
     const next = new URLSearchParams(params);

@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useBackToPlan } from '@/core/entitylinks/returnTo';
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useModuleStates } from '@/core/modules/activation';
@@ -98,9 +99,12 @@ export default function BookmarksPage() {
   // `?new=1` (Quick-Add) or shared content (Web Share Target: title/text/url) opens the create dialog.
   const incoming = ['new', 'title', 'text', 'url'].some((k) => params.get(k));
   const openTarget = target ?? (incoming ? sharedDraft(params) : null);
+  // L6: opened from the plan's „Ganz öffnen“, the first close returns to that day's room.
+  const { back: backToPlan } = useBackToPlan();
   const closeEditor = () => {
     setTarget(null);
     if (incoming) setParams({}, { replace: true });
+    backToPlan();
   };
 
   const linksView = params.get('view') === 'links';

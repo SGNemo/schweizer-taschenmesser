@@ -42,7 +42,9 @@ import { InvoicesOverview } from '../components/InvoicesOverview';
 import { SignatureMark } from '@/ui/identity';
 import { usePageWidthAtLeast } from '@/ui/pageWidth';
 import { invoiceRepo } from '../repo';
-import { returnRoute } from '../returnTo';
+import { usePlanReturn } from '@/core/entitylinks/returnTo';
+import { usePlanMarks } from '@/core/entitylinks/PlanMark';
+import { planMarkText } from '@/core/entitylinks/planMarkRead';
 import type { Invoice } from '../schema';
 import styles from './invoices.module.css';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
@@ -64,13 +66,13 @@ export default function InvoicesPage() {
   // CONCEPT-LINKS §2 L7): the id must name a live invoice of this module (`invoiceRepo.get` – anything else opens
   // nothing), and `do=pay` only OPENS the pay step of an invoice that is still open. Nothing is written until
   // the person confirms there. Any other value of `do` is ignored; both parameters leave the URL after reading.
-  // `from` (M-1) is only a key of the fixed list in `returnTo.ts` (`plan` → the planner): after „Bezahlt“ the
-  // page hands the person back there; any other value means staying here. It leaves the URL with `do`.
+  // `from` (M-1, L6) is only a key of the fixed list in `core/entitylinks/returnTo.ts` (`plan` → that day's room):
+  // after „Bezahlt“, or on closing what the plan opened, the page hands the person back there; any other value means
+  // staying here. It leaves the URL by itself.
+  const { take: takeBack } = usePlanReturn();
   const doParam = useRef<string | null>(null);
-  const fromParam = useRef<string | null>(null);
   useEffect(() => {
     doParam.current = params.get('do');
-    fromParam.current = params.get('from');
   });
   const [returnTo, setReturnTo] = useState<string | undefined>();
   useOpenParam(
@@ -79,7 +81,9 @@ export default function InvoicesPage() {
       setPicked({ id: invoice.id });
       if (doParam.current === 'pay' && invoice.status === 'open') {
         setPaying(invoice);
-        setReturnTo(returnRoute(fromParam.current));
+        // The open may be handled twice (the URL changes while the invoice loads): the route once taken is kept.
+        const back = takeBack();
+        if (back) setReturnTo(back);
       } else setTarget(invoice);
     },
   );
@@ -115,6 +119,8 @@ export default function InvoicesPage() {
   const closeEditor = () => {
     setTarget(null);
     if (params.get('new')) setParams({}, { replace: true });
+    const back = takeBack();
+    if (back) void navigate(back);
   };
 
   const overview = view === 'overview';
@@ -123,6 +129,11 @@ export default function InvoicesPage() {
     ? []
     : (invoices ?? []).filter((i) => view === 'all' || i.status === view);
   const shown = inView.filter((i) => matchesQuery(i, query));
+  // The plan marks of the open rows shown, read in one go (L9).
+  const planMarks = usePlanMarks(
+    'invoices',
+    shown.filter((i) => i.status === 'open').map((i) => ({ id: i.id })),
+  );
   // Nothing open (or nothing at all): the empty state holds the one verb. A search that finds nothing is no
   // empty module: it says so beside the field.
   const emptyOpen = !!invoices && inView.length === 0 && (view === 'open' || view === 'all');
@@ -188,9 +199,13 @@ export default function InvoicesPage() {
   function renderRow(i: Stored<Invoice>) {
     const state = dueState(i.dueDate, day, { done: i.status === 'paid' });
     const inv = invoiceState(i, day);
+    // „Im Plan · Mi“ only while the invoice lies on a day (planner day room 4, L9): words in the meta line, no control –
+    // the link stays in the detail (the page's stimulus budget).
+    const onDay = i.status === 'open' ? planMarks?.get(i.id) : undefined;
     const extra = [
       inv.partial ? t.invoices.ext.state.partial : '',
       i.dunningLevel ? t.invoices.ext.dunning.level(i.dunningLevel) : '',
+      onDay?.kind === 'day' ? planMarkText(onDay, day) : '',
     ]
       .filter(Boolean)
       .join(' · ');
@@ -204,8 +219,6 @@ export default function InvoicesPage() {
       <ItemRow
         key={i.id}
         title={i.payee}
-        // No plan mark on the row: it broke the page's stimulus budget, so „Im Plan · Mi“ is in the detail only
-        // (package 10b, hand-off 10 „Stimulus“).
         tone={urgent ? (state.tone as 'overdue' | 'today') : undefined}
         meta={
           i.status === 'paid' ? (

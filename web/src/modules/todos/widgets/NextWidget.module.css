@@ -161,6 +161,18 @@
   text-decoration: none;
   overflow-wrap: anywhere;
 }
+/* The plan's lines on the card (planner day room 4): links with a 44 px target, underlined on hover and focus. */
+.planLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  color: inherit;
+  text-decoration: none;
+}
+.planLink:hover,
+.planLink:focus-visible {
+  text-decoration: underline;
+}
 .dayLink:hover {
   text-decoration: underline;
 }

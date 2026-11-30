@@ -182,6 +182,12 @@ export interface BoardInput {
   unplaced: readonly Unplaced[];
   titles?: Record<string, string>;
   /**
+   * The modules whose plan source answered (planner day room 4, L10, `listingSources`) and the days that read covered:
+   * a thing such a source no longer lists is hidden at once – but only on a row inside that window, since a source
+   * lists what is due within it. Missing = the old rule only.
+   */
+  listing?: { sources: ReadonlySet<string>; from: string; until: string };
+  /**
    * Collective rows (package 2, `piles.ts`): `folded` = member keys drawn inside their pile (not in „Noch ohne Tag“,
    * not in „Frist vorbei“); `idle` = pile keys with nothing to do – an unplaced one is no row, a placed one stays (drawn
    * as „nichts wartet“) and never goes to „Noch offen“.
@@ -217,6 +223,10 @@ export function dueWas(
   const end = toEpoch(row.hardDue, row.hardDueTime ?? '23:59') + (row.hardDueTime ? 0 : 60_000);
   return at >= end;
 }
+
+/** `<module>:<id>:<YYYY-MM-DD>` – a source's turn on a day (routines, subscriptions, Unterlagen). */
+const OCCURRENCE = /:\d{4}-\d{2}-\d{2}$/;
+const moduleOfKey = (key: string): string => key.slice(0, key.indexOf(':'));
 
 export function buildBoard(input: BoardInput): Board {
   const entries = new Map(input.entries.map((e) => [itemKeyOf(e.moduleId, e.id), e]));
@@ -265,10 +275,22 @@ export function buildBoard(input: BoardInput): Board {
 
   // A row is shown while its thing is open (planner rethink: one selector hides, nothing is tidied): a thing that
   // is done is hidden at once; one that no source lists and the last pass did not know either (its module is off)
-  // is hidden until it is back. The stored row stays either way.
+  // is hidden until it is back. L10 (planner day room 4): a thing its module's source answered without – finished or
+  // gone there – is hidden at once too, not only after the next run; an occurrence key (`<module>:<id>:<date>`) follows
+  // its source as before. The stored row stays either way.
   const shown = (a: AssignmentRow): boolean => {
     const entry = entries.get(a.itemKey);
-    return entry ? !entry.done : titles[a.itemKey] !== undefined;
+    if (entry) return !entry.done;
+    const l = input.listing;
+    if (
+      l &&
+      a.date >= l.from &&
+      a.date <= l.until &&
+      l.sources.has(moduleOfKey(a.itemKey)) &&
+      !OCCURRENCE.test(a.itemKey)
+    )
+      return false;
+    return titles[a.itemKey] !== undefined;
   };
   const toRow = (a: AssignmentRow & { id: string }, date: string): BoardRow => {
     const entry = entries.get(a.itemKey);

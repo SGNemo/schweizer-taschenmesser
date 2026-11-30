@@ -157,16 +157,18 @@ type Price = { figure: string; max: number; until: [string, number | string] };
 // the overview's rows on today and later are links into their day's room, where a row opens (CONCEPT §2) – D1 reaches
 // Wednesday's room from today's with two „Nächster Tag“ once: the way back through the navigation returns to the room
 // shown last today in this run (`room.ts` `lastRoom`, memory only), so the other four things cost nothing more. The prices end when a later package re-measures the named IST (package 3's pass, package 4's way
-// back into the plan from a module).
+// back into the plan from a module). Package 4 re-measured D1: closing what „Ganz öffnen“ opened returns to the room by
+// itself (L6), so the way through the navigation is left for the list and the note only – 17 → 14 (desktop), 16 → 13
+// (phone); the price is tightened to that.
 const PRICE: Record<string, Price[]> = {
   'B Finanzen und Mails abarbeiten · desktop-chrome': [
     { figure: 'taps', max: 18, until: ['taps', 17] },
   ],
   'B Finanzen und Mails abarbeiten · pixel-7': [{ figure: 'taps', max: 11, until: ['taps', 10] }],
   'D1 Steht es im Plan, und wann · desktop-chrome': [
-    { figure: 'taps', max: 17, until: ['taps', 11] },
+    { figure: 'taps', max: 14, until: ['taps', 11] },
   ],
-  'D1 Steht es im Plan, und wann · pixel-7': [{ figure: 'taps', max: 16, until: ['taps', 11] }],
+  'D1 Steht es im Plan, und wann · pixel-7': [{ figure: 'taps', max: 13, until: ['taps', 11] }],
   'D3 Vor einem Termin · desktop-chrome': [{ figure: 'taps', max: 5, until: ['taps', 4] }],
   'D3 Vor einem Termin · pixel-7': [{ figure: 'taps', max: 5, until: ['taps', 4] }],
   'D4 Ein Thema · desktop-chrome': [{ figure: 'taps', max: 23, until: ['taps', 22] }],
@@ -1634,7 +1636,14 @@ test('D1 Steht es im Plan, und wann', async ({ page, isMobile }, info) => {
     // Agrees with the plan: a mark that names Wednesday, or one that says „im Plan“ without naming another day.
     if (said.some((l) => WED_MARK.test(l)) || (said.length > 0 && !day)) markAgrees += 1;
     await page.keyboard.press('Escape');
-    await go(hand, page, isMobile, 'planner');
+    // Planner day room 4 (L6): closing what „Ganz öffnen“ opened returns to its day's room by itself; a page without
+    // an exit of its own (a list, a note reached by its chip) still needs the way through the navigation.
+    const returned = await expect
+      .poll(() => new URL(page.url()).pathname, { timeout: 1500 })
+      .toBe('/planner')
+      .then(() => true)
+      .catch(() => false);
+    if (!returned) await go(hand, page, isMobile, 'planner');
   }
   // The other way round: starting on the thing in its own module, on which day is it planned? Readable there: no trip;
   // else to the planner, find its row (Wednesday), and back to the module (route changes counted).

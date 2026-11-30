@@ -104,6 +104,8 @@ const manifest: ModuleManifest = {
     ],
     services: () => import('./services'),
     calendarItems: () => import('./calendar'),
+    // L7 (planner day room 4): today's plan for the „Heute“ card only – never `calendarItems`.
+    planToday: () => import('./today'),
   },
 };
 

@@ -4,8 +4,8 @@
  * logs the module id and the error's name only, never for `accounts`, X5 while the module is off, the default panel
  * for a module without one.
  */
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearErrorLog, errorLog } from '@/core/diagnostics/errorLog';
 import type { ModuleManifest, PlanPanelProps } from './types';
@@ -32,6 +32,11 @@ function Throws(): never {
   const e = new Error('Geheimer Titel: Steuer 2026');
   e.name = 'TypeError';
   throw e;
+}
+
+function Where() {
+  const loc = useLocation();
+  return <p data-testid="where">{loc.pathname + loc.search}</p>;
 }
 
 const fine = () => {
@@ -110,6 +115,28 @@ describe('PlanPanelHost', () => {
     host('notes');
     expect(screen.getByText('Mahnung · bis Fr')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ganz öffnen' })).toBeInTheDocument();
+  });
+
+  it('„Ganz öffnen“ carries the way back to the room it was opened in (planner day room 4, L6)', () => {
+    render(
+      <MemoryRouter initialEntries={['/planner?day=2026-11-30']}>
+        <Routes>
+          <Route
+            path="*"
+            element={
+              <>
+                <PlanPanelHost moduleId="notes" id="x1" to="/notes?open=x1" />
+                <Where />
+              </>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Ganz öffnen' }));
+    expect(screen.getByTestId('where')).toHaveTextContent(
+      '/notes?open=x1&from=plan&day=2026-11-30',
+    );
   });
 });
 

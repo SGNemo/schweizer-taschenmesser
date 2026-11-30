@@ -1,4 +1,5 @@
 import { NowStrip } from '@/core/modules/NowStrip';
+import { useBackToPlan } from '@/core/entitylinks/returnTo';
 import { PersonFilter, usePersonFilter } from '@/core/people/PersonFilter';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useRef, useState } from 'react';
@@ -120,6 +121,8 @@ export default function CalendarPage() {
   // `?new=1` (Quick-Add) opens the create dialog; derived from the URL.
   const draft: EventTarget = { draft: { startDate: date } };
   const openTarget = target ?? (params.get('new') ? draft : null);
+  // L6: opened from the plan's „Ganz öffnen“, the first close returns to that day's room.
+  const { back: backToPlan } = useBackToPlan();
   const closeEditor = () => {
     setTarget(null);
     if (params.get('new')) {
@@ -127,6 +130,8 @@ export default function CalendarPage() {
       p.delete('new');
       setParams(p, { replace: true });
     }
+    // Last: the page's own parameters first, so its relative navigation never replaces the way back.
+    backToPlan();
   };
 
   async function openItem(item: CalendarItem) {
