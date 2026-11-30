@@ -295,18 +295,18 @@ export default function NextWidget() {
         ) : null}
 
         {!noTasks &&
-      !settings.nextOne &&
-      !showPlan &&
-      !after &&
-      card.countAt !== 'own' &&
-      !(narrow && (summary || doneLong)) ? (
-        // nothing else would stand in the card: say so, never an empty card
-        <p className={styles.hint} data-testid="todos-clear">
-          {openCount === 0 ? t.focus.next.allDone : t.focus.next.nothingMore}
-        </p>
-      ) : null}
+        !settings.nextOne &&
+        !showPlan &&
+        !after &&
+        card.countAt !== 'own' &&
+        !(narrow && (summary || doneLong)) ? (
+          // nothing else would stand in the card: say so, never an empty card
+          <p className={styles.hint} data-testid="todos-clear">
+            {openCount === 0 ? t.focus.next.allDone : t.focus.next.nothingMore}
+          </p>
+        ) : null}
 
-      {card.countAt === 'own' ? (
+        {card.countAt === 'own' ? (
           <p className={styles.countLine} data-testid="todos-count">
             {doneLong}
           </p>
