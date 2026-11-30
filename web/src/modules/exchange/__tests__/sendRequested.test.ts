@@ -85,7 +85,8 @@ describe('sending from other modules', () => {
     // what the PC holds back is said after sending, not the usual „sobald du im Heimnetz bist“
     useExchangeView.setState({ problem: 'paused' });
     publishTargets(phone);
-    expect(sendLine('phone', 'queued')).toBe(t.exchange.phone.paused);
+    // kept first, then what makes it go
+    expect(sendLine('phone', 'queued')).toBe(`${t.exchange.send.ready} ${t.exchange.phone.paused}`);
     useExchangeView.setState({ problem: null });
     publishTargets(phone);
     expect(sendLine('phone', 'queued')).toBe(t.exchange.send.queued('pc'));

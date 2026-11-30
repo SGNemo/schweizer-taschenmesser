@@ -1,7 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { sendLabel, sendLine, sendToDevice, useDeviceTargets } from '@/core/exchange/send';
+import {
+  sendLabel,
+  sendLine,
+  sendToDevice,
+  useDeviceTargets,
+  waitingLine,
+} from '@/core/exchange/send';
 import { enableModule, useModuleStates } from '@/core/modules/activation';
 import { getPlatform } from '@/core/platform';
 import { settingsPath } from '@/core/settings/registry/paths';
@@ -291,7 +297,7 @@ function SharedFiles({ files, left }: { files: number; left: number }) {
     setBusy(true);
     setLines([]);
     try {
-      setLines(sharedFilesLines(await ex.sendShared(), waiting));
+      setLines(sharedFilesLines(await ex.sendShared(), waitingLine(waiting)));
       setDone(true);
     } catch (e) {
       setLines([
@@ -315,10 +321,10 @@ function SharedFiles({ files, left }: { files: number; left: number }) {
         >
           {busy ? s.preparing : sendLabel(side, targets[0]!)}
         </Button>
-      ) : files > 0 && states ? (
+      ) : files > 0 && states && (!on || side === 'phone') ? (
         <>
-          {/* the one next step: switch it on, or (on already) pair the phone */}
-          <p className={styles.lead}>{on ? t.exchange.phone.notPaired : s.filesNeedExchange}</p>
+          {/* the one next step: switch it on, or (on, and the service said no PC) pair the phone */}
+          <p className={styles.lead}>{on ? s.notPaired : s.filesNeedExchange}</p>
           {on ? (
             <Link to={settingsPath('sync', 'sync')}>{t.exchange.phone.pair}</Link>
           ) : (

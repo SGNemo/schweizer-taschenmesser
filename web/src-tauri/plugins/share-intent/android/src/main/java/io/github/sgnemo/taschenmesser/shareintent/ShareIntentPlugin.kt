@@ -100,8 +100,8 @@ class ShareIntentPlugin(private val activity: Activity) : Plugin(activity) {
             if (open in OPEN_TARGETS) pendingOpen = open
             return
         }
-        // Any new share (text, bank file, files) replaces files still held for the exchange: an abandoned share
-        // can never go out later.
+        // Any new share (text, bank file, files) drops files still held for the exchange: an abandoned share of
+        // files can never go out later. (A text not yet taken stays, as before.)
         if (intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE ||
             intent.action == Intent.ACTION_VIEW
         ) {

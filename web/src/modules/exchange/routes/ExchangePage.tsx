@@ -430,8 +430,10 @@ function Conversation({
     try {
       // the same card other modules lay (package 3): on the PC it is queued now; on the phone it goes into the
       // open session (or waits)
-      const outcome = await sendRequested(ex, { body: text, peer });
-      if (outcome === 'queued') setText('');
+      const sent = text;
+      const outcome = await sendRequested(ex, { body: sent, peer });
+      // what was typed meanwhile stays
+      if (outcome === 'queued') setText((now) => (now === sent ? '' : now));
       else
         setProblem(outcome === 'too-long' ? t.exchange.compose.tooLong : t.exchange.compose.failed);
     } finally {

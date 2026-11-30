@@ -17,15 +17,23 @@ export interface DeviceTarget {
   name: string;
 }
 
+/** Why the phone's PC takes nothing right now (the keys of `t.exchange.phone`). */
+export type PcHolds = 'exchangeOff' | 'notGranted' | 'paused';
+
+/** The sentence for what the PC holds back, or `null`. */
+export function waitingLine(waiting: PcHolds | null): string | null {
+  return waiting ? t.exchange.phone[waiting] : null;
+}
+
 interface DeviceTargets {
   /** This device's side; `null` while the exchange module does not run. */
   side: 'pc' | 'phone' | null;
   targets: DeviceTarget[];
   /**
    * What makes a waiting card go when it is not the usual (phone: the PC switched the exchange off, did not
-   * grant this phone or paused it) – the line said after sending instead of the usual one.
+   * grant this phone or paused it): said after sending, read in the current language when it is said.
    */
-  waiting: string | null;
+  waiting: PcHolds | null;
 }
 
 export const useDeviceTargets = create<DeviceTargets>(() => ({
@@ -38,7 +46,7 @@ export const useDeviceTargets = create<DeviceTargets>(() => ({
 export function setDeviceTargets(
   side: 'pc' | 'phone' | null,
   targets: DeviceTarget[],
-  waiting: string | null = null,
+  waiting: PcHolds | null = null,
 ): void {
   const now = useDeviceTargets.getState();
   const same =
@@ -77,11 +85,13 @@ export function sendLabel(side: 'pc' | 'phone' | null, target: DeviceTarget): st
 
 /** A calm line for the outcome (the module's toast); a waiting card says what makes it go. */
 export function sendLine(side: 'pc' | 'phone' | null, outcome: SendOutcome): string {
-  if (outcome === 'queued')
-    return (
-      useDeviceTargets.getState().waiting ??
-      t.exchange.send.queued(side === 'phone' ? 'pc' : 'phone')
-    );
+  if (outcome === 'queued') {
+    // kept first, then what makes it go
+    const held = waitingLine(useDeviceTargets.getState().waiting);
+    return held
+      ? `${t.exchange.send.ready} ${held}`
+      : t.exchange.send.queued(side === 'phone' ? 'pc' : 'phone');
+  }
   if (outcome === 'too-long') return t.exchange.send.tooLong;
   return t.exchange.send.failed;
 }

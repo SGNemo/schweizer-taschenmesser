@@ -12317,6 +12317,9 @@ export const de = {
           : 'Liegt für dein Handy bereit. Kommt an, sobald Nemo auf deinem Handy offen ist.',
       tooLong: 'Das ist zu lang zum Senden. Kürze den Text oder teile ihn auf.',
       failed: 'Das hat nicht geklappt. Bitte nochmal versuchen.',
+      ready: 'Liegt für deinen PC bereit.',
+      notPaired:
+        'Noch nicht mit deinem PC gekoppelt. Kopple ihn, dann gehen Bilder und Dateien an ihn.',
       files: (n: number) => (n === 1 ? '1 Datei' : `${n} Dateien`),
       filesTitle: 'Geteilte Dateien',
       left: (n: number) =>

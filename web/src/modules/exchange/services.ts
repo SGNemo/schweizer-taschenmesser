@@ -14,7 +14,6 @@ import {
   PHONE_PEER,
   problemOf,
 } from './logic';
-import { t } from '@/strings';
 import { now } from '@/core/time/now';
 import { itemRepo } from './repo';
 import { useExchangeView } from './state';
@@ -298,7 +297,7 @@ export function publishTargets(ex: ExchangeService): void {
     // what the PC holds back is said after sending (never the usual „sobald du im Heimnetz bist“)
     const waiting =
       v.problem === 'exchangeOff' || v.problem === 'notGranted' || v.problem === 'paused'
-        ? t.exchange.phone[v.problem]
+        ? v.problem
         : null;
     setDeviceTargets(
       'phone',

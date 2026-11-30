@@ -180,6 +180,8 @@ export const exchange: Strings['exchange'] = {
         : 'Ready for your phone. Arrives as soon as Nemo is open on your phone.',
     tooLong: 'This is too long to send. Shorten the text or split it up.',
     failed: 'That did not work. Please try again.',
+    ready: 'Ready for your PC.',
+    notPaired: 'Not paired with your PC yet. Pair it, then images and files go to it.',
     files: (n: number) => (n === 1 ? '1 file' : `${n} files`),
     filesTitle: 'Shared files',
     left: (n: number) =>
