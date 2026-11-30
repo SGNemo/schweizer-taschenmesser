@@ -231,8 +231,8 @@ describe('cost, tokens, the panorama and the type', () => {
   });
   it('WayVars holds no string (00-common 6)', () => {
     expectTypeOf<WayVars>().toExtend<SpotVars>();
-    // @ts-expect-error – a title never reaches the way
     const bad: WayVars = {
+      // @ts-expect-error – a title never reaches the way
       cairns: [{ at: 0.2, size: 1, title: 'x' }],
       now: 0,
       evening: false,
