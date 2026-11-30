@@ -9,7 +9,9 @@ import { getMeta, setMeta } from '@/core/db/metaKv';
 import type { ImportBatch, PreviewRow } from '@/core/importer/types';
 import { listOpenInvoices } from '@/modules/invoices/public';
 import { occurrenceId, settleIncome, unsettleIncome } from '../income';
-import { transactionRepo } from '../repo';
+import { accountRepo, transactionRepo } from '../repo';
+import type { Transaction } from '../schema';
+import { loadPaypalAccount, paypalAccountOf, paypalHalf, paypalHalfId } from './paypal';
 
 export const SETTLE_REF = 'settle:';
 export const LAST_UNDO_KEY = 'finance.lastImportUndo';
@@ -35,6 +37,8 @@ interface Effects {
     bankRef: string;
   }[];
   invoices: { invoiceId: string; bookingId: string; date: string }[];
+  /** PayPal halves this import wrote (`intake/paypal.ts`): the undo deletes each one whose giro half it took back. */
+  transfers?: { bookingId: string; halfId: string }[];
 }
 
 type Database = NonNullable<Parameters<typeof getMeta>[1]>;
@@ -63,11 +67,32 @@ export async function afterBankCommit(
 ): Promise<number> {
   const written = new Set(batch.records.flatMap((r) => r.ids));
   for (const r of batch.restores ?? []) written.add(r.id);
-  const effects: Effects = { settles: [], invoices: [] };
+  const effects: Effects = { settles: [], invoices: [], transfers: [] };
   const open = new Set((await listOpenInvoices()).map((i) => i.id));
+  const paypal = paypalAccountOf(
+    await accountRepo.active().toArray(),
+    await loadPaypalAccount(database),
+  );
   let count = 0;
   for (const [n, row] of chosenRows(rows).entries()) {
     const c = row.candidate;
+    // A giro row that paid PayPal: the PayPal account gets the other half of the transfer.
+    if (c.data.transferId && !c.update && paypal && c.data.accountId !== paypal.id) {
+      const bookingId = c.id ?? `imp-${batch.id}-${n}`;
+      const halfId = paypalHalfId(bookingId);
+      if (!written.has(bookingId)) continue;
+      // A re-import after "Rückgängig" brings the giro half back (restore): its PayPal half comes back with it.
+      const stored = await transactionRepo.table.get(halfId);
+      if (stored && stored.deletedAt === null) continue;
+      if (stored) await transactionRepo.restore(halfId);
+      else
+        await transactionRepo.create(paypalHalf(c.data as unknown as Transaction, paypal.id), {
+          id: halfId,
+        });
+      effects.transfers!.push({ bookingId, halfId });
+      await saveEffects(batch.id, effects, database);
+      continue;
+    }
     if (c.deferred && c.ref?.startsWith(SETTLE_REF)) {
       const [root, due] = c.ref.slice(SETTLE_REF.length).split(':') as [string, string];
       const id = occurrenceId(root, due);
@@ -119,6 +144,10 @@ export async function afterBankUndo(batch: ImportBatch, database?: Database): Pr
     await unsettleIncome(s.root, s.due, database ? { database } : {});
     settledBack.push(s.id);
   }
+  // A PayPal half goes with its giro half.
+  for (const tr of effects?.transfers ?? [])
+    if (undone.has(tr.bookingId) && (await transactionRepo.get(tr.halfId)))
+      await transactionRepo.remove(tr.halfId);
   // The invoice goes back to open unless its booking is still there (kept because it was edited).
   for (const i of effects?.invoices ?? [])
     if (undone.has(i.bookingId) || !(await transactionRepo.get(i.bookingId)))
