@@ -22,12 +22,15 @@ import {
   collectCalendarItems,
   collectPlanBlocks,
   collectPlannable,
+  listingSources,
   plannableSource,
   type PlanBlockEntry,
   type PlannableEntry,
+  type PlannableList,
   type RequestedIds,
 } from '@/core/modules/contributions';
 import { isPlannerOwned, type CalendarItem, type ModuleManifest } from '@/core/modules/types';
+import { SOURCE_REACH } from './assemble';
 import { fixedOf, isDayBound, planDays, turnDayOf } from './days';
 import { lateMoneyDue } from './late';
 import { migratePins } from './migrateModel';
@@ -37,6 +40,8 @@ import { planLength, type AssignmentRow, type PlanItemRow } from './schema';
 import { planSettings, type PlannerSettings } from './settings';
 
 export const LAST_RUN_KEY = 'planner.lastRun';
+/** Device-local: the day the tidy step last ran (`tidyFinished`, once a day). */
+export const TIDIED_ON_KEY = 'planner.tidiedOn';
 
 /** Device-local memory of the last run (never synced): what the board shows besides the stored rows. */
 export interface LastRun {
@@ -93,7 +98,7 @@ export interface RunInputs {
    * every proposal counts their time on that day as the board does. Never written as rows (`writeRows`).
    */
   turns: PrevAssignment[];
-  /** Items whose rows a run takes away: „Nicht planen“ and late money. Nothing else is ever removed by a run. */
+  /** Items whose rows a run takes away: „Nicht planen“ and late money (besides the daily tidy, `tidyFinished`). */
   removeKeys: Set<string>;
   /**
    * Members folded into a collective row (package 2, `piles.ts`): no proposal takes them one by one – the pile is the
@@ -342,8 +347,9 @@ export interface RunOutcome {
 
 /**
  * Writes the engine's assignments in place. A row is taken away only for a thing the person took out of the plan
- * („Nicht planen“) or for late money (`removeKeys`): a thing that is done, not listed right now (its module is
- * off, its source failed) or lies on a passed day keeps its row – the board hides it, nothing tidies it.
+ * („Nicht planen“) or for late money (`removeKeys`): a thing that is done or not listed right now (its module is
+ * off, its source failed) keeps its row here – the board hides it; only a passed day's row of a finished thing is
+ * tidied afterwards (`tidyFinished`).
  */
 export async function writeRows(
   result: PlanResult,
@@ -397,6 +403,67 @@ export async function writeRows(
     const stalePart = !known.has(id) && knownItems.has(key) && named?.has(key) === true;
     if (!inputs.removeKeys.has(key) && !stalePart) continue;
     await repos.assignment.remove(id);
+    n++;
+  }
+  return n;
+}
+
+/** An occurrence key (`<module>:<id>:<YYYY-MM-DD>`): its source lists turns from today on only (as in `board.ts`). */
+const OCCURRENCE = /:\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * The stored rows of finished things (planner day room, growth): a row on a day before `today` whose thing the source
+ * that answered `listed` no longer lists open – ticked, paid, done or gone there. Never a row of a source that failed
+ * or is off (not in `listed.answered`), never a row of today or later („fest“ or not), never an occurrence key – a
+ * passed turn is simply not listed any more. Pure.
+ */
+export function finishedRows<R extends Pick<AssignmentRow, 'itemKey' | 'date'> & { id: string }>(
+  rows: Iterable<R>,
+  listed: PlannableList,
+  today: string,
+): R[] {
+  const answered = listingSources(listed);
+  const open = new Set(listed.filter((e) => !e.done).map((e) => itemKeyOf(e.moduleId, e.id)));
+  return [...rows].filter(
+    (r) =>
+      r.date < today &&
+      answered.has(r.itemKey.slice(0, r.itemKey.indexOf(':'))) &&
+      !OCCURRENCE.test(r.itemKey) &&
+      !open.has(r.itemKey),
+  );
+}
+
+/**
+ * The tidy step (planner day room, growth), once a day in the first background run of the day (`runPlanner` with
+ * `tidy`): removes – soft delete through the repo, synced like every removal – the rows `finishedRows` names. The run
+ * reads its sources only up to its horizon; a thing still open but due later lies outside that read, so before
+ * anything goes the sources are read once more as far as the board reads them (`SOURCE_REACH`) – only when there is
+ * something to tidy and the horizon is shorter. Once a day, so a thing ticked today keeps its row until tomorrow: the
+ * undo of today's tick finds it on its passed day again („Noch offen“). Such a row is hidden on the board already (L10
+ * and the last run's titles), so nothing the person sees changes: no undo entry, no toast. Item rows („Nicht planen“,
+ * a thing asked in) are never touched.
+ */
+export async function tidyFinished(
+  deps: RunDeps,
+  inputs: RunInputs,
+  repos: PlannerRepos,
+): Promise<number> {
+  const rows = [...inputs.prevRows.values()].filter((r) => !inputs.removeKeys.has(r.itemKey));
+  let gone = finishedRows(rows, inputs.entries as PlannableList, deps.today);
+  if (gone.length === 0) return 0;
+  const reach = addDays(deps.today, SOURCE_REACH - 1);
+  if (!deps.entries && (inputs.horizon.at(-1) ?? deps.today) < reach) {
+    const wide = await collectPlannable(
+      { today: deps.today, until: reach },
+      deps.manifests,
+      requestedIds([...inputs.itemRows.values()]),
+    );
+    gone = finishedRows(gone, wide, deps.today);
+  }
+  let n = 0;
+  for (const r of gone) {
+    if (deps.aborted?.()) return n;
+    await repos.assignment.remove(r.id);
     n++;
   }
   return n;
@@ -479,6 +546,8 @@ export async function runPlanner(
     looseIf?: (itemKey: string) => boolean;
     /** „Rest verteilen“ of one day: its handed-over things go nowhere before that day (in memory, never stored). */
     notBefore?: string;
+    /** A background run: the first one of a day tidies the rows of finished things (`tidyFinished`). */
+    tidy?: boolean;
   } = {},
 ): Promise<RunOutcome> {
   const repos = plannerRepos(deps.database);
@@ -539,6 +608,13 @@ export async function runPlanner(
     new Set([...loose, ...(opts.touched ?? []), ...inputs.removeKeys]),
   );
   if (bail()) return { ran: false, inputs, rowWrites, writeBacks };
+  // Once a day, outside every user action (never part of an undo entry): see `tidyFinished`.
+  let tidied = 0;
+  if (opts.tidy && (await getMeta<string>(TIDIED_ON_KEY, deps.database)) !== deps.today) {
+    tidied = await tidyFinished(deps, inputs, repos);
+    if (!bail()) await setMeta(TIDIED_ON_KEY, deps.today, deps.database);
+  }
+  if (bail()) return { ran: false, inputs, rowWrites: rowWrites + tidied, writeBacks };
   const written = (await repos.assignment.active().toArray()) as (AssignmentRow & { id: string })[];
   const lastRun: LastRun = {
     today: deps.today,
@@ -555,7 +631,7 @@ export async function runPlanner(
     ran: true,
     result,
     inputs,
-    rowWrites,
+    rowWrites: rowWrites + tidied,
     writeBacks,
     // A run of an earlier day says nothing about today's start.
     prevOverflowMin: last?.today === deps.today ? last.overflowMin : 0,
