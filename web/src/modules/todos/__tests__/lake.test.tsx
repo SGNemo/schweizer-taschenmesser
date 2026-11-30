@@ -130,8 +130,8 @@ describe('the one ToDo card with its lake', () => {
     });
     useUiStore.getState().setPictures('playful');
     useUiStore.getState().setPictureShown('todos', true);
-    await taskRepo.create({ ...base, title: 'Formular ausfüllen' });
-    await taskRepo.create({ ...base, title: 'Termin vereinbaren' });
+    await taskRepo.create({ ...base, title: 'Formular ausfüllen', order: 0 });
+    await taskRepo.create({ ...base, title: 'Termin vereinbaren', order: 1 });
     await taskRepo.create({ ...base, title: 'Recherche', done: true, completedAt: at(9) });
     await taskRepo.create({ ...base, title: 'Bücher', done: true, completedAt: at(9, 30) });
   });
