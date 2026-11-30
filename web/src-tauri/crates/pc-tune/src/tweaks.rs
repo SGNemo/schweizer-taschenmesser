@@ -868,12 +868,12 @@ pub fn apply_other(
     if what == MOUSE {
         // Both stored triples are read strictly before anything is touched (PC2 class): a
         // hand-edited journal never decides what lands in the mouse settings.
+        // `written` is always stored for this step; one without it is refused, never put back
+        // unchecked.
         let previous = parse_mouse(previous).ok_or(RegError::Failed)?;
-        let written = written
-            .map(|w| parse_mouse(w).ok_or(RegError::Failed))
-            .transpose()?;
+        let written = written.and_then(parse_mouse).ok_or(RegError::Failed)?;
         let now = effects.mouse().ok_or(RegError::Failed)?;
-        if written.is_some_and(|w| w != now) {
+        if written != now {
             return Err(RegError::ChangedElsewhere);
         }
         return effects.set_mouse(previous);
@@ -2270,6 +2270,8 @@ mod tests {
                 "written {bad:?}"
             );
         }
+        // A step without what it wrote is refused too.
+        assert!(apply_other(&fx, MOUSE, "6,10,1", None).is_err());
         assert_eq!(fx.mouse_writes(), 0);
         assert_eq!(fx.mouse(), Some(MOUSE_OFF));
         assert_eq!(parse_mouse("20,20,2"), Some([20, 20, 2]));

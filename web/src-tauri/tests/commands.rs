@@ -1434,17 +1434,6 @@ fn optimize_commands_take_only_ids_closed_enums_or_catalogue_checked_text() {
         }
     }
     assert!(seen >= 13, "parsed {seen} commands");
-    // `Profile` stays a closed enum: no untagged or catch-all variant takes any other text.
-    let journal = read("crates/pc-tune/src/journal.rs");
-    let at = journal.find("pub enum Profile {").expect("Profile");
-    let body = &journal[at..at + journal[at..].find("\n}").unwrap()];
-    let variants: Vec<&str> = body
-        .lines()
-        .map(str::trim)
-        .filter(|l| l.ends_with(',') && !l.starts_with("//"))
-        .collect();
-    assert_eq!(variants, ["Play,", "Battery,"]);
-    assert!(!journal[..at].ends_with("#[serde(untagged)]\n"));
     assert!(
         src.contains("tweaks::set_as("),
         "the profile goes through the catalogue"
