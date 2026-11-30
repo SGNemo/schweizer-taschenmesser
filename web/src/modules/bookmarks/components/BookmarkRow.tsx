@@ -152,7 +152,12 @@ export function bookmarkMenu(
       label: t.actions.duplicate,
       onSelect: () =>
         void undoableWithToast(t.actions.duplicated, t.actions.duplicated, () =>
-          itemRepo.create({ ...copyData(item), done: false, started: false, inPlan: undefined }),
+          itemRepo.create({
+            ...copyData(item),
+            ...donePatch(false),
+            started: false,
+            inPlan: undefined,
+          }),
         ),
     },
     {

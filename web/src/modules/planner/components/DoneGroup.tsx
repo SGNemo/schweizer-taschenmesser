@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { PlanDoneEntry } from '@/core/modules/contributions';
 import { t } from '@/strings';
 import { Button, Card } from '@/ui';
@@ -17,16 +17,29 @@ export function DoneGroup({
   onReopen,
 }: {
   done: readonly PlanDoneEntry[];
-  onReopen: (d: PlanDoneEntry) => void;
+  onReopen: (d: PlanDoneEntry) => Promise<unknown>;
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
+  // A second tap while the first reopen runs does nothing (one journal entry per reopen).
+  const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
+  const toggle = useRef<HTMLButtonElement>(null);
   const listId = `${id}-list`;
+  const reopen = (d: PlanDoneEntry) => {
+    if (pending.has(d.itemKey)) return;
+    setPending((p) => new Set([...p, d.itemKey]));
+    // The row goes: the focus moves to the group's line.
+    toggle.current?.focus();
+    void onReopen(d).finally(() =>
+      setPending((p) => new Set([...p].filter((k) => k !== d.itemKey))),
+    );
+  };
   return (
     <section aria-labelledby={`${id}-head`} data-testid="room-done">
       <div className={styles.routinesHead}>
         <button
           id={`${id}-head`}
+          ref={toggle}
           type="button"
           className={styles.routinesToggle}
           aria-expanded={open}
@@ -60,7 +73,8 @@ export function DoneGroup({
                         variant="ghost"
                         size="sm"
                         aria-label={t.planner.done.reopenName(d.title)}
-                        onClick={() => onReopen(d)}
+                        disabled={pending.has(d.itemKey)}
+                        onClick={() => reopen(d)}
                       >
                         {t.planner.done.reopen}
                       </Button>

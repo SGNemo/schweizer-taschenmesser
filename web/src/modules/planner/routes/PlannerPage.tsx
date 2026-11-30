@@ -155,7 +155,7 @@ import {
 } from '../pass';
 import { PassView } from './PassView';
 import { CloseSheet } from '../components/CloseSheet';
-import { CLOSED_DAY_KEY, closeOffered, closedToday } from '../close';
+import { CLOSE_OFFER_KEY, CLOSED_DAY_KEY, closeOffered, closedToday } from '../close';
 import { capacityState, compact } from '../components/capacity';
 import { useUiStore } from '@/stores/ui';
 import { getPlatform } from '@/core/platform';
@@ -388,9 +388,20 @@ function PlannerBoard() {
     async () => (await getMeta<unknown>(CLOSED_DAY_KEY)) ?? null,
     [],
   );
+  const closeOfferStored = useLiveQuery(
+    async () => (await getMeta<unknown>(CLOSE_OFFER_KEY)) ?? null,
+    [],
+  );
   const [closeOpen, setCloseOpen] = useState(false);
   // `?close=1` opens the sheet (React's adjust-while-rendering pattern, no effect); the URL effect then removes it.
-  if (params.get('close') !== null && !closeOpen) setCloseOpen(true);
+  // A day closed here already shows „Tag abgeschlossen.“: the parameter is only removed.
+  if (
+    params.has('close') &&
+    !closeOpen &&
+    closedStored !== undefined &&
+    !closedToday(closedStored, now)
+  )
+    setCloseOpen(true);
   const routinesOfferClosed = useLiveQuery(
     async () => (await getMeta<boolean>(ROUTINES_OFFER_KEY)) === true,
     [],
@@ -754,21 +765,21 @@ function PlannerBoard() {
       // Desktop: the field in the page. Phone: the sheet (opened above) focuses its own field when it opens.
       if (!phone) addRef.current?.querySelector('input')?.focus();
       next.delete('new');
-    } else if (params.get('close')) {
-      // `?close=1` (the „Heute“ card, the evening notification): opened during render below; read once, removed.
-      next.delete('close');
     } else if (params.get('rest')) {
       // `?rest=1` (the widgets, „Tag abschließen“ over the bus): the preview of „Rest verteilen“, once the board is there.
       if (!board) return;
       next.delete('rest');
       void showRest();
     }
+    // `?close=1` (the „Heute“ card, the evening notification): the sheet opens during render; read once, removed –
+    // only once the stored day is read, so a closed day is not asked again.
+    if (closedStored !== undefined) next.delete('close');
     next.delete('check');
     next.delete('start');
     next.delete('item');
     if (next.toString() !== params.toString()) setParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `showRest` reads the board this effect waits for
-  }, [params, setParams, board, mode.kind]);
+  }, [params, setParams, board, mode.kind, closedStored]);
 
   async function apply() {
     if (!pending) return;
@@ -2897,7 +2908,7 @@ function PlannerBoard() {
           !!data &&
             closeOffered({
               isToday: shownDay.isToday,
-              closed: dayClosed,
+              closed: dayClosed || closedToday(closeOfferStored, shownDay.date),
               setting: data.settings.closeOffer,
               dayEndNear: evening?.kind === 'dayEnd',
               day: shownDay,
@@ -2910,6 +2921,10 @@ function PlannerBoard() {
                   testId="close-offer"
                   text={t.planner.close.offer}
                   action={{ label: t.planner.close.title, onClick: () => setCloseOpen(true) }}
+                  close={{
+                    label: t.planner.routines.offerClose,
+                    onClick: () => void setMeta(CLOSE_OFFER_KEY, shownDay.date),
+                  }}
                 />
               ),
             },
@@ -3103,7 +3118,13 @@ function PlannerBoard() {
               closed: (
                 <>
                   <p>{t.planner.close.closed}</p>
-                  <Button variant="ghost" onClick={() => void deleteMeta(CLOSED_DAY_KEY)}>
+                  <Button
+                    variant="ghost"
+                    onClick={() =>
+                      // The block goes: the focus moves to the room's title.
+                      void deleteMeta(CLOSED_DAY_KEY).then(() => titleRef.current?.focus())
+                    }
+                  >
                     {t.planner.close.reopenDay}
                   </Button>
                 </>
@@ -3112,7 +3133,7 @@ function PlannerBoard() {
           : {})}
         done={
           shownDay.done?.length ? (
-            <DoneGroup done={shownDay.done} onReopen={(d) => void reopenDone(d, titles)} />
+            <DoneGroup done={shownDay.done} onReopen={(d) => reopenDone(d, titles)} />
           ) : undefined
         }
         {...(roomStage ? { stage: roomStage } : {})}

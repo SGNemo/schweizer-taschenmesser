@@ -17,6 +17,7 @@ import { formatDay } from '@/core/time/dates';
 import { t } from '@/strings';
 import { markOpen, markPaid } from './actions';
 import { invoiceRepo } from './repo';
+import type { Invoice } from './schema';
 import type { ReturnFrom } from '@/core/entitylinks/returnTo';
 import { settings } from './settings';
 
@@ -74,6 +75,14 @@ const detailOf = (i: Parameters<typeof planDetail>[0]) => {
   return detail ? { detail } : {};
 };
 
+/** An open next invoice of the series changed since it was created: `markOpen` would remove it. */
+const changedSuccessor = (
+  all: readonly (Pick<Invoice, 'repeatOf' | 'status'> &
+    Parameters<typeof untouchedSinceCreated>[0])[],
+  id: string,
+): boolean =>
+  all.some((n) => n.repeatOf === id && n.status === 'open' && !untouchedSinceCreated(n));
+
 const source: PlannableSource = {
   async list(ctx) {
     const prefs = await getSettings('module.invoices', settings.schema, settings.defaults);
@@ -124,9 +133,7 @@ const source: PlannableSource = {
     return all
       .filter((i) => i.status === 'paid' && i.paidAt === day)
       .map((i) => {
-        const keep =
-          !!i.payments?.length ||
-          all.some((n) => n.repeatOf === i.id && n.status === 'open' && !untouchedSinceCreated(n));
+        const keep = !!i.payments?.length || changedSuccessor(all, i.id);
         return {
           key: i.id,
           title: t.invoices.planTitle(i.payee),
@@ -137,9 +144,7 @@ const source: PlannableSource = {
   async onReopen(id) {
     const i = await invoiceRepo.get(id);
     if (!i || !notDeleted(i) || i.status !== 'paid' || i.payments?.length) return;
-    const all = await invoiceRepo.active().toArray();
-    if (all.some((n) => n.repeatOf === id && n.status === 'open' && !untouchedSinceCreated(n)))
-      return;
+    if (changedSuccessor(await invoiceRepo.active().toArray(), id)) return;
     await markOpen(id);
   },
   doneNote: () => ({ one: t.invoices.planDoneNote, many: t.invoices.planDoneNoteMany }),

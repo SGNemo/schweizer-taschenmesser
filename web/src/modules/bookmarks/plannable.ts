@@ -34,10 +34,11 @@ const source: PlannableSource = {
     const item = await itemRepo.get(id);
     if (item && !item.done) await itemRepo.update(id, { ...donePatch(true), started: false });
   },
-  // „Geschafft“ (planner day room 5): what was marked done on `day` (`doneOn`) – not one let go („Doch nicht“).
+  // „Geschafft“ (planner day room 5): what was offered to the plan and marked done on `day` (`doneOn`) – not one let go
+  // („Doch nicht“).
   async listDone(day) {
     const done = (await itemRepo.active().toArray()).filter(
-      (i) => i.done && i.doneOn === day && !i.letGoAt && i.kind !== 'link',
+      (i) => i.inPlan && i.done && i.doneOn === day && !i.letGoAt && i.kind !== 'link',
     );
     return done.map((i) => ({ key: i.id, title: planTitleOf(i) }));
   },

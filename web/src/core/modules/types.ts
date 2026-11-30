@@ -905,7 +905,8 @@ export interface PlannableSource {
   /**
    * „Wieder öffnen“ from „Geschafft“: the module's own undo of done, only where it is the exact inverse of the done
    * flag and destroys nothing the person entered (ToDos, bookmarks, invoices without part payments). Called inside the
-   * planner's undoable action only; a thing open meanwhile stays as it is.
+   * planner's undoable action only; a thing open meanwhile stays as it is. An invoice reopens as on its own page
+   * (`markOpen`): finance takes back the booking it made for it – the plan's one undo brings it back.
    */
   onReopen?(key: string): Promise<void>;
   /**

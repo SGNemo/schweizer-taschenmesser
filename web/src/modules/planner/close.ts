@@ -14,6 +14,9 @@ export const CLOSE_PATH = '/planner?close=1';
 /** Device-local (`_meta`): the day closed on this device. A stored day that is not today is simply stale. */
 export const CLOSED_DAY_KEY = 'planner.closedDay';
 
+/** Device-local (`_meta`): the day whose hint „Tag abschließen?“ was closed with ✕ (offered once a day). */
+export const CLOSE_OFFER_KEY = 'planner.closeOfferClosed';
+
 /** `closedDay` as read from `_meta`: today's date or nothing (stale, foreign, missing). */
 export const closedToday = (stored: unknown, today: string): boolean => stored === today;
 

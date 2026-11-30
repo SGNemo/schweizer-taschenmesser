@@ -3,8 +3,8 @@ type: added
 area: planner
 breaking: false
 highlight: true
-de: Im Tag steht jetzt „Geschafft“: was heute erledigt ist. ToDos, Merkzettel und Rechnungen lassen sich dort wieder öffnen.
-en: The day now shows “Done”: what is finished today. To-dos, bookmarks and invoices can be reopened there.
+de: Im Tag steht jetzt „Geschafft“: was heute erledigt ist. ToDos, Merkzettel und Rechnungen ohne Teilzahlung lassen sich dort wieder öffnen.
+en: The day now shows “Done”: what is finished today. To-dos, saved items and invoices without part payments can be reopened there.
 ---
 
 ---

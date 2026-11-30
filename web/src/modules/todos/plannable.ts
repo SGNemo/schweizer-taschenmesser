@@ -107,7 +107,11 @@ async function withUrl(t: Task & { id: string }, item: PlannableItem): Promise<P
 async function changedNextTurn(task: Task & { id: string }): Promise<boolean> {
   const nextId = task.recurrence ? nextInstanceId(task) : undefined;
   const next = nextId ? await taskRepo.get(nextId) : undefined;
-  return !!next && !next.done && !untouchedSinceCreated(next);
+  if (!next || next.done) return false;
+  if (!untouchedSinceCreated(next)) return true;
+  // Its subtasks go with it too.
+  const subs = await taskRepo.table.where('parentId').equals(next.id).toArray();
+  return subs.some((x) => x.deletedAt === null && !untouchedSinceCreated(x));
 }
 
 const source: PlannableSource = {

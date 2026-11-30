@@ -150,6 +150,8 @@ describe('bookmarks', () => {
     await bookmarksSource.onDone!(late.id);
     await create({ title: 'Losgelassen', done: true, doneOn: D, letGoAt: D });
     await create({ title: 'Bahn', kind: 'link', done: true, doneOn: D });
+    // Never offered to the plan („In den Plan“): not the plan's to list.
+    await create({ title: 'Nie im Plan', done: true, doneOn: D });
     clock(NEXT, 9);
     expect(await keys(bookmarksSource, D)).toEqual([late.id]);
     expect(await keys(bookmarksSource, NEXT)).toEqual([]);
@@ -383,6 +385,7 @@ describe('across sources', () => {
       tags: [],
       done: false,
       started: false,
+      inPlan: true,
     });
     await bookmarksSource.onDone!(bm.id);
     const inv = await invoiceRepo.create({
