@@ -121,7 +121,12 @@ const source: PlannableSource = {
     const done = await routineRepo.table
       .filter((r) => notDeleted(r) && r.planner !== false && r.lastDoneOn === day)
       .toArray();
-    return done.map((r) => ({ key: `${r.id}:${day}`, entityId: r.id, title: r.name }));
+    return done.map((r) => ({
+      key: `${r.id}:${day}`,
+      entityId: r.id,
+      title: r.name,
+      ...(r.minutes ? { minutes: r.minutes } : {}),
+    }));
   },
   // „Nicht im Plan zeigen“ / „Im Plan zeigen …“ (planner day room 2a): the routine's own switch, one truth.
   async onShowInPlan(id, show) {

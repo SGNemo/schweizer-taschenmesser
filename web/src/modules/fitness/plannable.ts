@@ -83,7 +83,11 @@ const source: PlannableSource = {
       .equals(day)
       .filter((s) => notDeleted(s) && isLogged(s))
       .toArray();
-    return logged.map((s) => ({ key: s.id, title: t.fitness.calendar.session(sessionTitle(s)) }));
+    return logged.map((s) => ({
+      key: s.id,
+      title: t.fitness.calendar.session(sessionTitle(s)),
+      ...(s.durationMin ? { minutes: s.durationMin } : {}),
+    }));
   },
   async onEstimate(id, minutes) {
     // A plan day has no record of its own; its length stays the template's.

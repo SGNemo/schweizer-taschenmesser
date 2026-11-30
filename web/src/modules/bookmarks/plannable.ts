@@ -40,7 +40,11 @@ const source: PlannableSource = {
     const done = (await itemRepo.active().toArray()).filter(
       (i) => i.inPlan && i.done && i.doneOn === day && !i.letGoAt && i.kind !== 'link',
     );
-    return done.map((i) => ({ key: i.id, title: planTitleOf(i) }));
+    return done.map((i) => ({
+      key: i.id,
+      title: planTitleOf(i),
+      ...(i.planMinutes ? { minutes: i.planMinutes } : {}),
+    }));
   },
   // „Wieder öffnen“: back to open, as „Wieder offen“ in the list; nothing else changes.
   async onReopen(id) {

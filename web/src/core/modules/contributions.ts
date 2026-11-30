@@ -187,7 +187,14 @@ export interface PlanDoneEntry {
   entityId?: string;
   /** The source can take the tick back from the plan for this one (`onReopen`, and the source did not say no). */
   reopen: boolean;
+  /** `PlanDone.doneAt` / `.minutes`, kept only when finite (the way picture, living scenes package 3). */
+  doneAt?: number;
+  minutes?: number;
 }
+
+/** A finite positive number, else nothing (a source's optional `doneAt` / `minutes`). */
+const finite = (v: unknown): number | undefined =>
+  typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined;
 
 /**
  * „Geschafft“ of `day` (planner day room 5): the union of the given (active) modules' `listDone`, in manifest order, a
@@ -211,6 +218,8 @@ export async function collectPlanDone(
           title: d.title,
           ...(d.entityId ? { entityId: d.entityId } : {}),
           reopen: !!source.onReopen && d.reopen !== false,
+          ...(finite(d.doneAt) !== undefined ? { doneAt: finite(d.doneAt)! } : {}),
+          ...(finite(d.minutes) !== undefined ? { minutes: finite(d.minutes)! } : {}),
         }));
       } catch (e) {
         console.error(

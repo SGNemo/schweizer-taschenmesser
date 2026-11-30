@@ -1022,6 +1022,13 @@ export interface PlanDone {
   entityId?: string;
   /** `false`: listed without „Wieder öffnen“ even though the source has `onReopen`. */
   reopen?: false;
+  /**
+   * When it was finished (epoch ms), where the source keeps the moment (a ToDo's `completedAt`); absent where it
+   * keeps only the day. Read by the way picture (living scenes, package 3) to place the cairn; never shown as text.
+   */
+  doneAt?: number;
+  /** How long the thing was, whole minutes (its estimate at the source), where cheap to know: the cairn's height. */
+  minutes?: number;
 }
 export type PlanTodaySource = () => Promise<PlanToday | undefined>;
 
