@@ -1,8 +1,9 @@
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useNow } from '@/core/focus/useNow';
 import { toDateString } from '@/core/time/now';
 import { LAKE_MAX, type LakeVars } from '@/ui/scene/spots/lake';
 import { dayPlan, type PickTask } from './next';
-import { useActiveTasks } from './activeTasks';
+import { taskRepo } from './repo';
 
 /** The most ticks the fallback sign shows ("3" = three or more). */
 export const TICKS_MAX = 3;
@@ -21,7 +22,6 @@ export function lakeVars(tasks: readonly PickTask[], day: string): LakeVars {
 export default function useLakeVars(): LakeVars | undefined {
   // the date as a state, once a minute: the count starts again at midnight with the date, not while one looks
   const day = toDateString(new Date(useNow(60_000)));
-  // the page's own query (shared): on `/todos` the count arrives with the list, not one read later
-  const tasks = useActiveTasks();
+  const tasks = useLiveQuery(() => taskRepo.active().toArray(), []);
   return tasks ? lakeVars(tasks, day) : undefined;
 }
