@@ -1657,6 +1657,8 @@ export const de = {
     },
   },
   todos: {
+    /** The lake on the ToDos page (pictures round 2, COPY §2): the link at the end of the caption, to the tab „Erledigt“. */
+    picture: { link: 'Erledigt ansehen' },
     /** Bald view while the planner is on: the planner put the thing on this day. */
     inPlan: (day: string) => `im Plan: ${day}`,
     /** Where a task stands in the plan (todos-plan-state): marks, filter, „In den Plan …“ – the planner's words. */

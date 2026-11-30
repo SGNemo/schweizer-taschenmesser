@@ -56,3 +56,19 @@ export function usePageWidthAtLeast(rem: number): boolean | undefined {
     () => undefined,
   );
 }
+
+/**
+ * The same in CSS pixels (as a container query in `px` reads it, unscaled by the root size): for a place a design names
+ * in pixels, e.g. the ToDos page's picture beside the list from a content width of 1100 px.
+ */
+export function usePageWidthAtLeastPx(px: number): boolean | undefined {
+  const store = useContext(PageWidthContext);
+  return useSyncExternalStore(
+    store?.subscribe ?? never,
+    () => {
+      const w = store?.get();
+      return w ? w >= px : undefined;
+    },
+    () => undefined,
+  );
+}

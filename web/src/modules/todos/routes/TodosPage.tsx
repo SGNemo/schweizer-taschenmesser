@@ -15,7 +15,9 @@ import { planFacts, requestManyIntoPlan } from '@/core/entitylinks/planRow';
 import { useFocusSettings } from '@/core/settings/focus';
 import { useSettings } from '@/core/settings/settings';
 import { formatDay, relativeDayLabel, today } from '@/core/time/dates';
-import { now } from '@/core/time/now';
+import { now, toDateString } from '@/core/time/now';
+import { useNow } from '@/core/focus/useNow';
+import { usePageWidthAtLeastPx } from '@/ui/pageWidth';
 import { groupByTime } from '@/core/time/groups';
 import { DATE_PRESETS, presetDate } from '@/core/time/quickShift';
 import { changeWithUndo, deleteWithUndo, undoableWithToast } from '@/core/undo/withToast';
@@ -46,6 +48,7 @@ import { TaskDetail } from '../components/TaskDetail';
 import { BoardView } from '../components/BoardView';
 import { InboxSorter } from '../components/InboxSorter';
 import { TodayCard } from '../components/TodayCard';
+import { LakePicture, type LakePlace } from '../components/LakePicture';
 import { PlanDayDialog } from '../components/PlanDayDialog';
 import {
   PLAN_FILTERS,
@@ -60,7 +63,7 @@ import { ListEditor } from '../components/ListEditor';
 import { TaskEditor } from '../components/TaskEditor';
 import { describeRecurrence } from '@/core/recurrence/describe';
 import { dueTone, groupTasks, isActionable } from '../logic';
-import { replan, type PickTask } from '../next';
+import { dayPlan, replan, type PickTask } from '../next';
 import { beginFocus, focusPath } from '../focus';
 import { postponePatch } from '../postpone';
 import { seriesKey, streaksOf, type Streak } from '../progress';
@@ -82,6 +85,7 @@ import { settings } from '../settings';
 import styles from './todos.module.css';
 import { useStartDataItems } from '@/core/importer/StartDataMenu';
 import { SignatureMark } from '@/ui/identity';
+import { markAct } from '@/ui/scene';
 
 type StoredTask = Stored<Task>;
 
@@ -395,6 +399,8 @@ function postpone(task: StoredTask, day: string) {
 }
 
 function toggle(task: StoredTask, done: boolean) {
+  // a tick on the page lets the lake's new boat sail in (as the card's ticks do); an un-tick never does
+  if (done) markAct('todos');
   const message = done ? t.todos.markedDone : t.todos.markedOpen;
   void undoableWithToast(message, message, () => setDone(task, done));
 }
@@ -610,6 +616,15 @@ export default function TodosPage() {
     : picked === 'closed'
       ? undefined
       : ((picked ? visible.find((x) => x.id === picked.id) : undefined) ?? firstShown);
+  // The lake (pictures round 2, handoff 2): the day's count of `dayPlan` like the card's `lakeVars`, its date read
+  // from a minute tick, so the caption and the picture go back to 0 together at midnight.
+  const lakeDay = toDateString(new Date(useNow(60_000)));
+  const doneToday = useMemo(
+    () => (tasks ? dayPlan(tasks, lakeDay, 0).doneToday : 0),
+    [tasks, lakeDay],
+  );
+  // beside the list from a content width of 1100 px (the page container's width, kept by its ResizeObserver)
+  const lakeBeside = usePageWidthAtLeastPx(1100) !== false;
   const openRow = (task: StoredTask) => (split ? setPicked({ id: task.id }) : setEditing(task));
 
   const streaks = useMemo(
@@ -777,6 +792,26 @@ export default function TodosPage() {
   // The plan filter emptied the view: a plain line, never the empty state of a page without tasks (the filter stays).
   const filteredOut = planFilter !== 'all' && top.length === 0 && scoped.some((x) => !x.parentId);
   const isEmpty = !!tasks && top.length === 0 && !filteredOut && pageView !== 'board';
+  // The lake's place: above the open ToDo; with the detail closed beside the list (≥ 1100 px) or a strip after „Als
+  // Nächstes“. None on the board and none on a page without any ToDo (the still lake comes with the first one); a
+  // view that is empty for now keeps it – everything ticked off is the day the boats are there.
+  const lakePlace: LakePlace | null =
+    !tasks || !tasks.some((x) => !x.parentId) || pageView === 'board'
+      ? null
+      : split && detail
+        ? 'aside'
+        : split && lakeBeside
+          ? 'beside'
+          : 'strip';
+  const doneSearch = new URLSearchParams(params);
+  doneSearch.set('view', 'done');
+  const lake = (place: LakePlace) => (
+    <LakePicture
+      place={place}
+      doneToday={doneToday}
+      doneHref={pageView === 'done' ? undefined : `?${doneSearch.toString()}`}
+    />
+  );
   const startItems = useStartDataItems('todos');
   const pageMenu: RowMenuItem[] = [
     {
@@ -881,6 +916,7 @@ export default function TodosPage() {
           if (full) postpone(full, day);
         }}
       />
+      {lakePlace === 'strip' ? <div className={styles.lakeStrip}>{lake('strip')}</div> : null}
 
       {selected !== ALL ? (
         <p className={styles.filterNote} data-testid="todos-filter">
@@ -1002,42 +1038,25 @@ export default function TodosPage() {
             asideLabel={t.todos.detail.label}
             aside={
               detail ? (
-                <TaskDetail
-                  task={detail}
-                  listName={listName(detail.listId)}
-                  person={personName(people, detail.personId)}
-                  subtasks={(tasks ?? []).filter((x) => x.parentId === detail.id)}
-                  day={day}
-                  onEdit={() => setEditing(detail)}
-                  onFocus={
-                    detail.done || detail.parentId ? undefined : () => void startFocus(detail.id)
-                  }
-                  onClose={() => setPicked('closed')}
-                />
+                // the lake stays in view while a ToDo is open: above its detail, in the same column
+                <div className={styles.asideStack}>
+                  {lakePlace === 'aside' ? lake('aside') : null}
+                  <TaskDetail
+                    task={detail}
+                    listName={listName(detail.listId)}
+                    person={personName(people, detail.personId)}
+                    subtasks={(tasks ?? []).filter((x) => x.parentId === detail.id)}
+                    day={day}
+                    onEdit={() => setEditing(detail)}
+                    onFocus={
+                      detail.done || detail.parentId ? undefined : () => void startFocus(detail.id)
+                    }
+                    onClose={() => setPicked('closed')}
+                  />
+                </div>
               ) : null
             }
           >
-            {filteredOut && pageView !== 'board' ? (
-              <p className={styles.planHint} data-testid="plan-filter-empty">
-                {t.todos.plan.filterEmpty}
-              </p>
-            ) : null}
-            {isEmpty ? (
-              <EmptyState
-                title={t.todos.empty}
-                testId="todos-empty"
-                motif={<SignatureMark id="todayCard" size={64} />}
-              >
-                {/* B6: the motif, one sentence, one verb. */}
-                <Button
-                  variant="primary"
-                  onClick={() => setAdding({ title: '' })}
-                  data-testid="todos-empty-add"
-                >
-                  {t.todos.emptyAction}
-                </Button>
-              </EmptyState>
-            ) : null}
             {pageView === 'board' ? (
               <BoardView
                 tasks={top}
@@ -1048,8 +1067,43 @@ export default function TodosPage() {
                 planner={plannerOn}
               />
             ) : null}
-            {pageView !== 'board' && top.length > 0 ? (
-              <GroupedList listId={`todos-${selected}`} groups={groups} label={t.todos.title} />
+            {pageView !== 'board' ? (
+              // the habits page's `.today`: the list (or the view's empty state) and, beside it (detail closed,
+              // ≥ 1100 px), the lake as a 340 × 250 panel; the wrapper stays in every place so the list is never
+              // remounted when the lake moves
+              <div className={styles.withLake}>
+                <div className={styles.lakeMain}>
+                  {isEmpty ? (
+                    <EmptyState
+                      title={t.todos.empty}
+                      testId="todos-empty"
+                      motif={<SignatureMark id="todayCard" size={64} />}
+                    >
+                      {/* B6: the motif, one sentence, one verb. */}
+                      <Button
+                        variant="primary"
+                        onClick={() => setAdding({ title: '' })}
+                        data-testid="todos-empty-add"
+                      >
+                        {t.todos.emptyAction}
+                      </Button>
+                    </EmptyState>
+                  ) : null}
+                  {filteredOut ? (
+                    <p className={styles.planHint} data-testid="plan-filter-empty">
+                      {t.todos.plan.filterEmpty}
+                    </p>
+                  ) : null}
+                  {top.length > 0 ? (
+                    <GroupedList
+                      listId={`todos-${selected}`}
+                      groups={groups}
+                      label={t.todos.title}
+                    />
+                  ) : null}
+                </div>
+                {lakePlace === 'beside' ? lake('beside') : null}
+              </div>
             ) : null}
           </SplitView>
         </div>
