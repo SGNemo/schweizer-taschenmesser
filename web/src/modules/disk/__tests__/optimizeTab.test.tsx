@@ -58,7 +58,7 @@ describe('tab "Optimieren": roles and names (A11Y.md)', () => {
       expect(screen.getByRole('group', { name })).toBeInTheDocument();
     }
     // The autostart list is a closed disclosure.
-    const toggle = screen.getByRole('button', { name: '4 Programme ansehen' });
+    const toggle = screen.getByRole('button', { name: '3 Programme ansehen' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('list', { name: 'Für dein Konto' })).toBeNull();
     // Rows say what they bring, what they cost and for whom, as words.
@@ -71,7 +71,7 @@ describe('tab "Optimieren": roles and names (A11Y.md)', () => {
   it('"Ansehen" opens the autostart list and moves the focus to its disclosure', async () => {
     renderTab();
     fireEvent.click(await screen.findByRole('button', { name: 'Ansehen' }));
-    const toggle = screen.getByRole('button', { name: '4 Programme ansehen' });
+    const toggle = screen.getByRole('button', { name: '3 Programme ansehen' });
     await waitFor(() => expect(toggle).toHaveFocus());
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(await screen.findByRole('list', { name: 'Für dein Konto' })).toBeInTheDocument();

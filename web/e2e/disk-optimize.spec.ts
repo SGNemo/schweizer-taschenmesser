@@ -96,19 +96,25 @@ test('the tab row has Optimieren instead of Autostart and Windows-Einstellungen'
 
 test('old links land on Optimieren at their group', async ({ page }) => {
   await openOptimize(page, '/disk?tab=startup');
-  await expect(page).toHaveURL(/\/disk\?tab=optimize#start$/);
+  // The hash goes once the group is in view.
+  await expect(page).toHaveURL(/\/disk\?tab=optimize$/);
   // The autostart list is open right away.
   await expect(page.getByRole('list', { name: 'Für dein Konto' })).toBeVisible();
-  await expect(page.getByRole('button', { name: '4 Programme ansehen' })).toHaveAttribute(
+  await expect(page.getByRole('button', { name: '3 Programme ansehen' })).toHaveAttribute(
     'aria-expanded',
     'true',
   );
 
+  // A folded group opens for the link's view only; the remembered fold stays.
+  await page.getByRole('button', { name: 'Ruhiger und privater einklappen' }).click();
   await page.goto('/disk?tab=tweaks');
-  await expect(page).toHaveURL(/\/disk\?tab=optimize#ruhiger$/);
+  await expect(page).toHaveURL(/\/disk\?tab=optimize$/);
   await expect(page.getByTestId('tweak-animations')).toBeInViewport();
   // The autostart list stays closed there.
   await expect(page.getByRole('list', { name: 'Für dein Konto' })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Ruhiger und privater zeigen' })).toBeVisible();
+  await expect(page.getByTestId('tweak-animations')).toBeHidden();
 });
 
 test('Befund: four findings in order, the first with the primary action', async ({ page }) => {
@@ -149,7 +155,7 @@ test('Befund: four findings in order, the first with the primary action', async 
 test('Befund: "Ansehen" opens the autostart list and moves the focus to it', async ({ page }) => {
   await openOptimize(page);
   await page.getByRole('button', { name: 'Ansehen', exact: true }).click();
-  const toggle = page.getByRole('button', { name: '4 Programme ansehen' });
+  const toggle = page.getByRole('button', { name: '3 Programme ansehen' });
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(toggle).toBeFocused();
   await expect(page.getByRole('list', { name: 'Für dein Konto' })).toBeVisible();
@@ -228,6 +234,9 @@ test('Befund P1: "Ausbalanciert wählen" switches the plan, the notice takes it 
   await page.getByRole('button', { name: 'Ausbalanciert wählen' }).click();
   await expect(page.getByText('Energiesparplan: Ausbalanciert.', { exact: true })).toBeVisible();
   await expect(select).toHaveValue(BALANCED);
+  // The line is gone: the focus lands on "Nachsehen", not on the page body.
+  await expect(page.getByRole('button', { name: 'Ausbalanciert wählen' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Nachsehen' })).toBeFocused();
   await page.getByRole('button', { name: 'Rückgängig', exact: true }).click();
   await expect(plan.getByText('Aktiv: Energiesparmodus')).toBeVisible();
   await expect(select).toHaveValue(SAVER);

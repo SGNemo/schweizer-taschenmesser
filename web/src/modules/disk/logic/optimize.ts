@@ -12,8 +12,10 @@ export const SAVER_PLAN = 'a1841308-3541-4fab-bc81-f71556f20b4a';
 export const BALANCED_PLAN = '381b4222-f694-41f0-9685-ff5bb260df2e';
 /** F1: the system drive is this full or fuller (percent, rounded). */
 export const DRIVE_FULL_PCT = 85;
-/** At most this many Befund lines. */
+/** At most this many Befund lines (one per rule; the tests hold it). */
 export const BEFUND_MAX = 4;
+/** D1: a gap this small is one timing, not a slower mode (59 Hz vs 60 Hz); as in Rust. */
+export const SAME_RATE_HZ = 2;
 
 export type BefundLine =
   /** A1: user entries that start with Windows. */
@@ -83,7 +85,8 @@ export function befundLines(input: BefundInput): Befund {
   // D1: the primary display below its highest rate at the current resolution.
   const d = input.display;
   if (d && d.nowHz > 1 && d.maxHz > 1) {
-    if (d.nowHz < d.maxHz) lines.push({ id: 'refresh', nowHz: d.nowHz, maxHz: d.maxHz });
+    if (d.maxHz - d.nowHz > SAME_RATE_HZ)
+      lines.push({ id: 'refresh', nowHz: d.nowHz, maxHz: d.maxHz });
     else fine.push('refresh');
   }
 
@@ -96,7 +99,7 @@ export function befundLines(input: BefundInput): Befund {
     } else if (plan.choice !== SAVER_PLAN || input.hasBattery === true) fine.push('plan');
   }
 
-  return { lines: lines.slice(0, BEFUND_MAX), fine };
+  return { lines, fine };
 }
 
 /** One row of "Seit deiner ersten Änderung". */

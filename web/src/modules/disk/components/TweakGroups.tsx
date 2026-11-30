@@ -4,18 +4,10 @@ import type { TweakState } from '@/core/platform/optimize';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { Button, Dialog, EmptyState, SelectField, Skeleton, Switch } from '@/ui';
-import {
-  changedHere,
-  choiceLabel,
-  isMicrosoftSource,
-  resetMessage,
-  switchState,
-} from '../logic/tweaks';
+import { changedHere, choiceLabel, isMicrosoftSource, switchState } from '../logic/tweaks';
 import { MeasureFacts, MeasureGroup } from './MeasureGroup';
+import { tweakTitle, type TweakActions } from './useTweakActions';
 import styles from './TweakGroups.module.css';
-
-/** The title of a setting (read at render time); an id without a text shows as itself. */
-export const tweakTitle = (id: string): string => t.disk.tweaks.title[id] ?? id;
 
 /** Focus wish for the foot of the groups (no setting has this id). */
 const TOP = ':top';
@@ -35,11 +27,14 @@ export function TweakGroups({
   list,
   failed,
   onReload,
+  actions,
   folds,
 }: {
   list: TweakState[] | null;
   failed: boolean;
   onReload: () => void;
+  /** The tab's one way to change a setting (shared with the Befund). */
+  actions: TweakActions;
   folds: {
     energie: [boolean, (open: boolean) => void];
     ruhiger: [boolean, (open: boolean) => void];
@@ -47,7 +42,7 @@ export function TweakGroups({
 }) {
   const optimize = getPlatform().disk.optimize;
   const toast = useUiStore((s) => s.toast);
-  const [busy, setBusy] = useState(false);
+  const busy = actions.busy;
   const [confirming, setConfirming] = useState(false);
   const rows = useRef(new Map<string, HTMLLIElement>());
   const foot = useRef<HTMLParagraphElement>(null);
@@ -79,63 +74,17 @@ export function TweakGroups({
     focusWish.current = wish;
     onReload();
   };
-
-  const takeBack = (tweakId: string, entryId: number) => {
-    // Like a change: one thing at a time, so reloads and the focus do not cross.
-    if (busy) return;
-    setBusy(true);
-    optimize
-      .undo(entryId)
-      .then(() => toast(t.disk.history.undoDone))
-      .catch((e: unknown) =>
-        toast(
-          e instanceof Error && e.message === 'changed-elsewhere'
-            ? t.disk.history.changedElsewhere
-            : t.disk.history.undoFailed,
-        ),
-      )
-      .finally(() => {
-        setBusy(false);
-        readAgain(tweakId);
-      });
-  };
-
-  const change = (tweak: TweakState, target: boolean | string) => {
-    // One change at a time. The controls stay enabled meanwhile (a disabled one would lose the
-    // keyboard focus); a second press is simply not taken.
-    if (busy) return;
-    setBusy(true);
-    const title = tweakTitle(tweak.id);
-    optimize
-      .setTweak(tweak.id, target)
-      .then((entryId) => {
-        if (entryId === null) return;
-        toast(
-          typeof target === 'boolean'
-            ? x.switched(title, target)
-            : x.chosen(title, tweak.options.find((o) => o.id === target)?.label ?? ''),
-          { label: t.disk.history.undo, run: () => takeBack(tweak.id, entryId) },
-        );
-      })
-      .catch(() => toast(x.setFailed))
-      .finally(() => {
-        setBusy(false);
-        readAgain(tweak.id);
-      });
-  };
-
+  /** After an action the list is read again; the focus follows to `wish` (see above). */
+  const focusAfter = (wish: string) => ({
+    settle: () => {
+      focusWish.current = wish;
+    },
+  });
+  const change = (tweak: TweakState, target: boolean | string) =>
+    void actions.change(tweak, target, focusAfter(tweak.id));
   const resetAll = () => {
     setConfirming(false);
-    if (busy) return;
-    setBusy(true);
-    optimize
-      .resetTweaks()
-      .then((r) => toast(resetMessage(r, tweakTitle, x)))
-      .catch(() => toast(x.setFailed))
-      .finally(() => {
-        setBusy(false);
-        readAgain(TOP);
-      });
+    actions.resetAll(focusAfter(TOP));
   };
 
   const openRestorePoint = () => {

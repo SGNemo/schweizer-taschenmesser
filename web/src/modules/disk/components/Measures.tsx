@@ -2,10 +2,11 @@ import { useId } from 'react';
 import type { StartupItem, TweakState } from '@/core/platform/optimize';
 import { t } from '@/strings';
 import { Button, Icon } from '@/ui';
-import { groupStartup } from '../logic/startup';
+import { enabledCount, groupStartup } from '../logic/startup';
 import { MeasureFacts, MeasureGroup } from './MeasureGroup';
 import { StartupBlock } from './StartupBlock';
 import { TweakGroups } from './TweakGroups';
+import type { TweakActions } from './useTweakActions';
 import styles from './Measures.module.css';
 import tabStyles from './OptimizeTab.module.css';
 
@@ -23,6 +24,7 @@ export function Measures({
   tweaks,
   tweaksFailed,
   onTweaksChanged,
+  tweakActions,
   folds,
   autostartOpen,
   onAutostartOpen,
@@ -34,6 +36,7 @@ export function Measures({
   tweaks: TweakState[] | null;
   tweaksFailed: boolean;
   onTweaksChanged: () => void;
+  tweakActions: TweakActions;
   folds: { start: Fold; energie: Fold; ruhiger: Fold };
   autostartOpen: boolean;
   onAutostartOpen: (open: boolean) => void;
@@ -44,7 +47,8 @@ export function Measures({
   const id = useId();
   const title = `${id}-title`;
   const panel = `${id}-autostart`;
-  const own = startup ? groupStartup(startup).user.length : 0;
+  // The same number as the Befund: the account's own entries that start with Windows.
+  const own = startup ? enabledCount(groupStartup(startup).user) : 0;
   return (
     <section className={tabStyles.section} aria-labelledby={title}>
       <div className={tabStyles.head}>
@@ -86,6 +90,7 @@ export function Measures({
         list={tweaks}
         failed={tweaksFailed}
         onReload={onTweaksChanged}
+        actions={tweakActions}
         folds={{ energie: folds.energie, ruhiger: folds.ruhiger }}
       />
     </section>

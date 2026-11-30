@@ -27,9 +27,9 @@ export async function loadFold(id: FoldId): Promise<boolean | undefined> {
 }
 
 /**
- * A remembered fold. `firstVisit` is the state while nothing is stored; `thenClosed` stores
- * "closed" right away, so the section starts folded from the next visit on (the comparison,
- * CONCEPT §2.3) while it is open this time.
+ * A remembered fold: open while nothing is stored. `thenClosed` stores "closed" right away, so
+ * the section starts folded from the next visit on (the comparison, CONCEPT §2.3) while it is
+ * open this time.
  */
 export function useFold(
   id: FoldId,

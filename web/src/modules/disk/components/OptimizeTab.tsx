@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { formatTimestamp } from '@/core/i18n/format';
 import { getPlatform } from '@/core/platform';
 import type { DriveInfo } from '@/core/platform/disk';
@@ -14,11 +14,12 @@ import { now } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { Button, ErrorState, SkeletonRows } from '@/ui';
-import { befundLines, sinceRows } from '../logic/optimize';
+import { befundLines, sinceRows, type BefundLine } from '../logic/optimize';
 import { useFold } from '../optimizeFolds';
 import { Befund } from './Befund';
 import { Measures } from './Measures';
 import { Since } from './Since';
+import { useTweakActions } from './useTweakActions';
 import styles from './OptimizeTab.module.css';
 
 /** What the tab read; `null` = not (yet) read or the read failed. Memory only, never stored. */
@@ -49,12 +50,31 @@ const EMPTY: Reads = {
   readAt: null,
 };
 
+type Fold = [boolean, (open: boolean) => void];
+
+/**
+ * A fold shown open for this view when `forced` (an old link), whatever is stored, and without
+ * storing anything; the person's own click stores as usual and ends the override.
+ */
+function useViewFold([stored, set]: Fold, forced: boolean): Fold {
+  const [local, setLocal] = useState<boolean | null>(forced ? true : null);
+  const toggle = useCallback(
+    (open: boolean) => {
+      setLocal(null);
+      set(open);
+    },
+    [set],
+  );
+  return [local ?? stored, toggle];
+}
+
 const value = <T,>(r: PromiseSettledResult<T>): T | null =>
   r.status === 'fulfilled' ? r.value : null;
 
 /**
  * The reads of the tab: all of them once when it opens and on "Nachsehen" (never on a timer);
- * after a change only what it touched (the list and the history).
+ * after a change only what it touched (the list and the history). Every read of a Befund input
+ * moves "gelesen um".
  */
 function useReads() {
   const [reads, setReads] = useState<Reads>(EMPTY);
@@ -106,7 +126,8 @@ function useReads() {
       .disk.optimize.startupList()
       .then((list) => ({ list, failed: false }))
       .catch(() => ({ list: null, failed: true }));
-    if (alive.current) setReads((x) => ({ ...x, startup: r.list, startupFailed: r.failed }));
+    if (alive.current)
+      setReads((x) => ({ ...x, startup: r.list, startupFailed: r.failed, readAt: now() }));
     await readHistory();
   }, [readHistory]);
 
@@ -115,7 +136,8 @@ function useReads() {
       .disk.optimize.tweaks()
       .then((list) => ({ list, failed: false }))
       .catch(() => ({ list: null, failed: true }));
-    if (alive.current) setReads((x) => ({ ...x, tweaks: r.list, tweaksFailed: r.failed }));
+    if (alive.current)
+      setReads((x) => ({ ...x, tweaks: r.list, tweaksFailed: r.failed, readAt: now() }));
     await readHistory();
   }, [readHistory]);
 
@@ -123,56 +145,87 @@ function useReads() {
 }
 
 const AUTOSTART_TOGGLE = 'disk-opt-autostart-toggle';
+const BEFUND_CHECK = 'disk-opt-befund-check';
+const BEFUND_TITLE = 'disk-opt-befund-title';
+
+/** Brings the autostart disclosure into view and gives it the focus. */
+function focusAutostartToggle() {
+  const el = document.getElementById(AUTOSTART_TOGGLE);
+  el?.scrollIntoView({ block: 'start' });
+  el?.focus();
+}
 
 /**
  * Tab "Optimieren" (PC optimieren, package 1): Befund, "Seit deiner ersten Änderung" and "Alle
  * Maßnahmen" (Start, Energie, Ruhiger und privater). It replaces the tabs "Autostart" and
  * "Windows-Einstellungen"; their old links land here (`#start` opens the autostart list,
- * `#ruhiger` the calm settings). Every change goes through the journal and can be taken back;
- * nothing runs by itself.
+ * `#ruhiger` the calm settings, for this view only). Every change goes through the journal and
+ * can be taken back; nothing runs by itself.
  */
 export function OptimizeTab({ onTidy }: { onTidy: () => void }) {
   const optimize = getPlatform().disk.optimize;
   const toast = useUiStore((s) => s.toast);
   const { reads, readAll, readStartup, readTweaks } = useReads();
+  const actions = useTweakActions(readTweaks);
   const [announce, setAnnounce] = useState(false);
-  const { hash } = useLocation();
+  const { hash, pathname, search } = useLocation();
+  const navigate = useNavigate();
   const befundFold = useFold('befund');
-  const start = useFold('start');
+  const storedStart = useFold('start');
   const energie = useFold('energie');
-  const ruhiger = useFold('ruhiger');
-  const [autostartOpen, setAutostartOpen] = useState(hash === '#start');
+  const storedRuhiger = useFold('ruhiger');
+  // An old link (`?tab=startup` → `#start`, `?tab=tweaks` → `#ruhiger`) opens its group for this
+  // view only: the stored fold is not touched until the person folds it themselves.
+  const [linked] = useState(hash);
+  const start = useViewFold(storedStart, linked === '#start');
+  const ruhiger = useViewFold(storedRuhiger, linked === '#ruhiger');
+  const [autostartOpen, setAutostartOpen] = useState(linked === '#start');
   /** Focus the autostart disclosure once it is in the page (after "Ansehen"). */
   const focusToggle = useRef(false);
+  /** A Befund action whose line may go: once read again and gone, the focus moves up. */
+  const befundFocus = useRef<BefundLine['id'] | null>(null);
   const o = t.disk.opt;
 
   useEffect(() => {
     if (optimize.windows) void readAll();
   }, [optimize, readAll]);
 
-  // An old link (`?tab=startup` → `#start`, `?tab=tweaks` → `#ruhiger`) opens its group.
-  const [openStart, openRuhiger] = [start[1], ruhiger[1]];
+  // The old link's group comes into view once drawn (its top: a group can be taller than the
+  // window); then the hash goes, so a reload starts with the remembered folds.
+  const drawn = linked === '#ruhiger' ? reads.tweaks !== null : reads.readAt !== null;
   useEffect(() => {
-    if (hash === '#start') openStart(true);
-    if (hash === '#ruhiger') openRuhiger(true);
-  }, [hash, openStart, openRuhiger]);
-  // …and brings it into view once it is drawn (its top, not its middle: a group can be taller
-  // than the window).
-  const drawn = hash === '#ruhiger' ? reads.tweaks !== null : reads.readAt !== null;
-  const scrolled = useRef(false);
-  useEffect(() => {
-    if (!drawn || scrolled.current || (hash !== '#start' && hash !== '#ruhiger')) return;
-    scrolled.current = true;
+    if (!drawn || (hash !== '#start' && hash !== '#ruhiger')) return;
     document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
-  }, [drawn, hash]);
+    void navigate({ pathname, search }, { replace: true });
+  }, [drawn, hash, pathname, search, navigate]);
 
+  const startOpen = start[0];
   useEffect(() => {
-    if (!focusToggle.current || !autostartOpen || !start[0]) return;
+    if (!focusToggle.current || !autostartOpen || !startOpen) return;
     focusToggle.current = false;
-    const el = document.getElementById(AUTOSTART_TOGGLE);
-    el?.scrollIntoView({ block: 'start' });
-    el?.focus();
-  }, [autostartOpen, start]);
+    focusAutostartToggle();
+  }, [autostartOpen, startOpen]);
+
+  const loading = reads.readAt === null;
+  const plan = reads.tweaks?.find((x) => x.id === 'powerPlan') ?? null;
+  const befund = befundLines({
+    startup: reads.startup,
+    drives: reads.drives,
+    display: reads.display,
+    plan,
+    hasBattery: reads.battery,
+  });
+  const lineIds = befund.lines.map((l) => l.id).join(' ');
+  const befundOpen = befundFold[0];
+  // After a Befund action, on the first read that follows: if its line is gone, the focus goes
+  // to "Nachsehen" (or the heading while the Befund is folded), never to the page body.
+  useEffect(() => {
+    const id = befundFocus.current;
+    if (id === null) return;
+    befundFocus.current = null;
+    if (lineIds.split(' ').includes(id)) return;
+    document.getElementById(befundOpen ? BEFUND_CHECK : BEFUND_TITLE)?.focus();
+  }, [reads, lineIds, befundOpen]);
 
   if (!optimize.windows)
     return (
@@ -186,57 +239,26 @@ export function OptimizeTab({ onTidy }: { onTidy: () => void }) {
     void readAll();
   };
 
-  const loading = reads.readAt === null;
   const failed = !loading && reads.startupFailed && reads.tweaksFailed;
-  const plan = reads.tweaks?.find((x) => x.id === 'powerPlan') ?? null;
-  const befund = befundLines({
-    startup: reads.startup,
-    drives: reads.drives,
-    display: reads.display,
-    plan,
-    hasBattery: reads.battery,
-  });
   const since = reads.history ? sinceRows(reads.history, reads.startup, reads.tweaks) : [];
   const canOpenDisplay = reads.tools?.tools.includes('displayAdvanced') ?? false;
 
   const openAutostart = () => {
-    focusToggle.current = true;
     start[1](true);
     setAutostartOpen(true);
-    // Already open: the effect above does not run again, so move the focus here.
-    if (autostartOpen && start[0]) {
-      focusToggle.current = false;
-      const el = document.getElementById(AUTOSTART_TOGGLE);
-      el?.scrollIntoView({ block: 'start' });
-      el?.focus();
-    }
+    // Already open: no effect runs again, so the focus moves right here.
+    if (autostartOpen && start[0]) focusAutostartToggle();
+    else focusToggle.current = true;
   };
 
   const chooseBalanced = (id: string) => {
-    optimize
-      .setTweak('powerPlan', id)
-      .then((entryId) => {
-        if (entryId === null) return;
-        const label = plan?.options.find((x) => x.id === id)?.label ?? '';
-        toast(t.disk.tweaks.chosen(t.disk.tweaks.title.powerPlan ?? '', label), {
-          label: t.disk.history.undo,
-          run: () => {
-            optimize
-              .undo(entryId)
-              .then(() => toast(t.disk.history.undoDone))
-              .catch((e: unknown) =>
-                toast(
-                  e instanceof Error && e.message === 'changed-elsewhere'
-                    ? t.disk.history.changedElsewhere
-                    : t.disk.history.undoFailed,
-                ),
-              )
-              .finally(() => void readTweaks());
-          },
-        });
-      })
-      .catch(() => toast(t.disk.tweaks.setFailed))
-      .finally(() => void readTweaks());
+    if (!plan) return;
+    setAnnounce(false);
+    actions.change(plan, id, {
+      settle: () => {
+        befundFocus.current = 'saver';
+      },
+    });
   };
 
   const openDisplay = () => {
@@ -247,7 +269,7 @@ export function OptimizeTab({ onTidy }: { onTidy: () => void }) {
     <div className={styles.tab}>
       <p className={styles.lead}>{o.lead}</p>
       {loading ? (
-        <div>
+        <div role="status">
           <span className="sr-only">{o.loading}</span>
           <SkeletonRows count={3} />
         </div>
@@ -265,6 +287,7 @@ export function OptimizeTab({ onTidy }: { onTidy: () => void }) {
             readAt={reads.readAt ? formatTimestamp(reads.readAt, { timeStyle: 'short' }) : null}
             announce={announce}
             onCheck={check}
+            ids={{ check: BEFUND_CHECK, title: BEFUND_TITLE }}
             open={befundFold[0]}
             onToggle={befundFold[1]}
             actions={{
@@ -278,10 +301,17 @@ export function OptimizeTab({ onTidy }: { onTidy: () => void }) {
           <Measures
             startup={reads.startup}
             startupFailed={reads.startupFailed}
-            onStartupChanged={() => void readStartup()}
+            onStartupChanged={() => {
+              setAnnounce(false);
+              void readStartup();
+            }}
             tweaks={reads.tweaks}
             tweaksFailed={reads.tweaksFailed}
-            onTweaksChanged={() => void readTweaks()}
+            onTweaksChanged={() => {
+              setAnnounce(false);
+              void readTweaks();
+            }}
+            tweakActions={actions}
             folds={{ start, energie, ruhiger }}
             autostartOpen={autostartOpen}
             onAutostartOpen={setAutostartOpen}

@@ -62,15 +62,17 @@ function shown(line: BefundLine, a: BefundActions): Shown {
 }
 
 /**
- * Section "Befund" (CONCEPT §2.1): at most four lines, each with one way on; the first line's
- * button is the tab's one primary action. A closing line names what was read and is fine. The
- * section folds (device-local); "Nachsehen" reads again, and only then a polite status says when.
+ * Section "Befund" (CONCEPT §2.1): at most four lines, each with one way on; the button of the
+ * first line that has one is the tab's one primary action. A closing line names what was read
+ * and is fine. The section folds (device-local); "Nachsehen" reads again, and only then a polite
+ * status says when.
  */
 export function Befund({
   befund,
   readAt,
   announce,
   onCheck,
+  ids,
   open,
   onToggle,
   actions,
@@ -81,28 +83,33 @@ export function Befund({
   /** The last read was a "Nachsehen": say the time once. */
   announce: boolean;
   onCheck: () => void;
+  /** Element ids of "Nachsehen" and the heading, so the tab can move the focus there. */
+  ids: { check: string; title: string };
   open: boolean;
   onToggle: (open: boolean) => void;
   actions: BefundActions;
 }) {
   const b = t.disk.opt.befund;
   const id = useId();
-  const title = `${id}-title`;
+  const title = ids.title;
   const body = `${id}-body`;
   const fine = befund.fine.map((f) => b.fineItem[f] ?? f);
+  const shownLines = befund.lines.map((line) => shown(line, actions));
+  // The tab's one primary action: the first line that has one.
+  const primary = shownLines.findIndex((s) => s.action !== undefined);
   return (
     <section className={styles.section} aria-labelledby={title}>
       <div className={styles.head}>
         <div className={styles.headText}>
           <span className={styles.eyebrow}>{b.eyebrow}</span>
-          <h2 id={title} className={styles.title}>
+          <h2 id={title} tabIndex={-1} className={styles.title}>
             {b.title}
           </h2>
         </div>
         <div className={styles.meta}>
           {readAt ? <span>{b.readAt(readAt)}</span> : null}
           {readAt ? <span aria-hidden="true">·</span> : null}
-          <Button variant="ghost" size="sm" onClick={onCheck}>
+          <Button id={ids.check} variant="ghost" size="sm" onClick={onCheck}>
             {t.disk.opt.check}
           </Button>
           <button
@@ -124,7 +131,7 @@ export function Befund({
         {befund.lines.length > 0 ? (
           <ListSurface label={b.title}>
             {befund.lines.map((line, i) => {
-              const s = shown(line, actions);
+              const s = shownLines[i]!;
               const sentence = `${id}-${line.id}`;
               return (
                 <li key={line.id} className={styles.line} data-befund={line.id}>
@@ -141,7 +148,7 @@ export function Befund({
                     <span className={styles.action}>
                       <Button
                         size="sm"
-                        variant={i === 0 ? 'primary' : 'secondary'}
+                        variant={i === primary ? 'primary' : 'secondary'}
                         aria-describedby={sentence}
                         onClick={s.action.run}
                       >

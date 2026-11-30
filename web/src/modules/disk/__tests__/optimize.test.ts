@@ -5,6 +5,7 @@ import { FOLD_KEYS, loadFold, saveFold } from '../optimizeFolds';
 import { getMeta, setMeta } from '@/core/db/metaKv';
 import {
   BALANCED_PLAN,
+  BEFUND_MAX,
   befundLines,
   driveLetter,
   fillPct,
@@ -114,6 +115,11 @@ describe('Befund lines (CONCEPT §2.1)', () => {
       { id: 'refresh', nowHz: 60, maxHz: 144 },
     ]);
     expect(ids({ display: { nowHz: 1, maxHz: 144 } })).toEqual([]);
+    // 59 vs 60 Hz (and 2 Hz apart) is one timing: fine, no line; 3 Hz apart is a line.
+    expect(ids({ display: { nowHz: 59, maxHz: 60 } })).toEqual([]);
+    expect(befundLines({ ...none, display: { nowHz: 59, maxHz: 60 } }).fine).toEqual(['refresh']);
+    expect(ids({ display: { nowHz: 142, maxHz: 144 } })).toEqual([]);
+    expect(ids({ display: { nowHz: 57, maxHz: 60 } })).toEqual(['refresh']);
     expect(befundLines({ ...none, display: null }).fine).toEqual([]);
   });
 
@@ -151,6 +157,7 @@ describe('Befund lines (CONCEPT §2.1)', () => {
       hasBattery: false,
     });
     expect(all.lines.map((l) => l.id)).toEqual(['autostart', 'drive', 'refresh', 'saver']);
+    expect(all.lines.length).toBeLessThanOrEqual(BEFUND_MAX);
     expect(all.fine).toEqual([]);
   });
 

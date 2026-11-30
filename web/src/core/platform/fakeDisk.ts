@@ -897,7 +897,8 @@ export function createFakeDisk(): DiskService {
         'powerSettings',
         'displayAdvanced',
       ];
-      // Like `Tool::min_build`: the Settings page "Startup" arrived with build 17134.
+      // Mirrors `Tool::min_build` in `crates/pc-tune/src/tools.rs`: the Settings page "Startup"
+      // arrived with build 17134, everything else is in every Windows 10.
       return { build, tools: all.filter((x) => x !== 'startupApps' || build >= 17134) };
     },
     async displayModes() {
