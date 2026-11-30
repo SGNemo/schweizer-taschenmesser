@@ -1373,3 +1373,65 @@ fn bank_folder_commands_take_no_path() {
     let default = read("capabilities/default.json");
     assert!(!mobile.contains("bank-folder") && !default.contains("bank-folder"));
 }
+
+/// Rule "no free input" of PC care (`docs/rules/disk-pc-care.md`, PC optimieren CONCEPT §1): no
+/// command of `src/optimize.rs` takes a path, a key, a value name, a program or a URI. Every
+/// argument is the app handle or state, a number id, a yes/no, the closed `Target` (a switch or a
+/// catalogue choice), or a text that the command checks against a closed list before using it.
+#[test]
+fn optimize_commands_take_only_ids_closed_enums_or_catalogue_checked_text() {
+    let src = source("optimize.rs");
+    let mut seen = 0;
+    for (at, _) in src.match_indices("#[tauri::command") {
+        let start = at + src[at..].find("pub fn ").expect("command fn");
+        let name_end = start + src[start..].find('(').unwrap();
+        let name = src[start + "pub fn ".len()..name_end].trim().to_owned();
+        let args_end = name_end + src[name_end..].find(") ->").expect("return type");
+        let body_end = args_end + src[args_end..].find("\n}\n").expect("end of fn");
+        let body = &src[args_end..body_end];
+        seen += 1;
+        for arg in src[name_end + 1..args_end]
+            .split(',')
+            .map(str::trim)
+            .filter(|a| !a.is_empty())
+        {
+            // `State<'_, PcCare>` splits at its comma
+            if arg == "PcCare>" {
+                continue;
+            }
+            let (arg_name, ty) = arg.split_once(':').expect("name: type");
+            let (arg_name, ty) = (arg_name.trim(), ty.trim());
+            match ty {
+                "AppHandle" | "State<'_" | "u64" | "bool" | "Target" => {}
+                "String" => {
+                    // A text names an entry of a closed list and is looked up there before use.
+                    let checked = match (name.as_str(), arg_name) {
+                        ("disk_care_open_tool", "tool") => body.contains("Tool::from_code(&tool)"),
+                        ("disk_startup_set", "id") => body.contains("startup::set_enabled("),
+                        ("disk_tweak_set", "id") => body.contains("tweaks::set("),
+                        _ => false,
+                    };
+                    assert!(
+                        checked,
+                        "{name}({arg_name}: String) is not checked against a list"
+                    );
+                }
+                other => panic!("{name}: argument {arg_name} has the type {other}"),
+            }
+            for word in ["path", "key", "uri", "url", "program", "value", "command"] {
+                assert!(
+                    !arg_name.to_ascii_lowercase().contains(word),
+                    "{name}: argument {arg_name}"
+                );
+            }
+        }
+    }
+    assert!(seen >= 12, "parsed {seen} commands");
+    // The new reads of "Optimieren" take nothing at all.
+    for name in ["disk_care_tools", "disk_display_modes", "disk_has_battery"] {
+        assert!(
+            src.contains(&format!("pub fn {name}() ->")),
+            "{name} takes arguments"
+        );
+    }
+}

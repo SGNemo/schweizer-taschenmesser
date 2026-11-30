@@ -387,6 +387,10 @@ pub struct TweakState {
     pub risk: Risk,
     pub source_url: &'static str,
     pub refresh: Refresh,
+    /// The power plan only: the plan that was active before the first change made here (the id
+    /// from the journal's state from before), and only while that plan is still listed. `None`
+    /// for every other setting – no other stored value ever reaches the page.
+    pub original: Option<String>,
 }
 
 /// What a setting is switched to.
@@ -422,7 +426,7 @@ impl TweakError {
 
 /// The Windows build (`CurrentBuildNumber`); 0 when it cannot be read, which hides every setting
 /// that needs a minimum build.
-fn windows_build(reg: &dyn Registry) -> u32 {
+pub fn windows_build(reg: &dyn Registry) -> u32 {
     reg.machine_get(
         r"SOFTWARE\Microsoft\Windows NT\CurrentVersion",
         "CurrentBuildNumber",
@@ -465,6 +469,7 @@ fn state_of(
         risk: t.risk,
         source_url: t.source_url,
         refresh: t.refresh,
+        original: None,
     };
     match t.mechanism {
         Mechanism::Reg {
@@ -503,15 +508,39 @@ fn state_of(
 /// The state of every catalogue entry, in catalogue order.
 pub fn state(journal: &Journal, reg: &dyn Registry, effects: &dyn Effects) -> Vec<TweakState> {
     let build = windows_build(reg);
-    let changed: Vec<String> = journal
-        .originals(Kind::Tweak)
-        .into_iter()
-        .map(|(subject, _)| subject)
+    let originals = journal.originals(Kind::Tweak);
+    let changed: Vec<String> = originals
+        .iter()
+        .map(|(subject, _)| subject.clone())
         .collect();
     CATALOGUE
         .iter()
-        .map(|t| state_of(t, build, &changed, reg, effects))
+        .map(|t| {
+            let mut s = state_of(t, build, &changed, reg, effects);
+            if matches!(t.mechanism, Mechanism::PowerScheme) {
+                s.original = original_plan(&originals, t.id, &s.options);
+            }
+            s
+        })
         .collect()
+}
+
+/// The plan id from before the first change of `id` ("Seit deiner ersten Änderung"): only the
+/// `previous` of a power-plan step, and only when that plan is listed on this PC now.
+fn original_plan(
+    originals: &[(String, Vec<Undo>)],
+    id: &str,
+    options: &[PowerScheme],
+) -> Option<String> {
+    let (_, steps) = originals.iter().find(|(subject, _)| subject == id)?;
+    steps.iter().find_map(|step| match step {
+        Undo::Other { what, previous, .. }
+            if what == POWER_SCHEME && options.iter().any(|o| o.id == *previous) =>
+        {
+            Some(previous.clone())
+        }
+        _ => None,
+    })
 }
 
 fn on_off(on: bool) -> &'static str {
@@ -1819,6 +1848,86 @@ mod tests {
             Target::Choice("x".into())
         );
         assert!(serde_json::from_str::<Target>("1").is_err());
+        cleanup(&path);
+    }
+
+    #[test]
+    fn the_plan_from_before_the_first_change_is_the_only_stored_value_shown() {
+        const HIGH: &str = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
+        let path = temp_path("original");
+        let (reg, fx) = machine();
+        fx.seed_schemes(&[
+            (BALANCED, "Ausbalanciert"),
+            (SAVER, "Energiesparmodus"),
+            (HIGH, "Höchstleistung"),
+        ]);
+        let (mut j, _) = Journal::open(&path).unwrap();
+        // Nothing changed yet: no plan from before.
+        assert!(state(&j, &reg, &fx).iter().all(|s| s.original.is_none()));
+
+        let first = set(
+            &mut j,
+            &reg,
+            &fx,
+            "powerPlan",
+            &Target::Choice(SAVER.into()),
+            1,
+        )
+        .unwrap()
+        .unwrap();
+        let second = set(
+            &mut j,
+            &reg,
+            &fx,
+            "powerPlan",
+            &Target::Choice(HIGH.into()),
+            2,
+        )
+        .unwrap()
+        .unwrap();
+        set(&mut j, &reg, &fx, "animations", &Target::Switch(false), 3).unwrap();
+        reg.set(AD_KEY, "Enabled", &Value::Dword(1)).unwrap();
+        set(
+            &mut j,
+            &reg,
+            &fx,
+            "advertisingId",
+            &Target::Switch(false),
+            4,
+        )
+        .unwrap();
+        let s = state(&j, &reg, &fx);
+        // The first change's "before", not the newest one's.
+        assert_eq!(of(&s, "powerPlan").original.as_deref(), Some(BALANCED));
+        assert_eq!(of(&s, "powerPlan").choice.as_deref(), Some(HIGH));
+        // Every other setting – a flag and a registry value, both changed – shows none.
+        for t in s.iter().filter(|t| t.id != "powerPlan") {
+            assert_eq!(t.original, None, "{}", t.id);
+        }
+        // Nothing else of the journal (keys, value names, raw values) reaches the view.
+        let json = serde_json::to_string(&s).unwrap();
+        for leak in [AD_KEY, "Enabled", "powerScheme", "previous", "written"] {
+            assert!(!json.contains(leak), "{leak} in {json}");
+        }
+
+        // A plan that is no longer listed is never named.
+        fx.seed_schemes(&[(HIGH, "Höchstleistung"), (SAVER, "Energiesparmodus")]);
+        assert_eq!(of(&state(&j, &reg, &fx), "powerPlan").original, None);
+        fx.seed_schemes(&[
+            (HIGH, "Höchstleistung"),
+            (BALANCED, "Ausbalanciert"),
+            (SAVER, "Energiesparmodus"),
+        ]);
+        assert_eq!(
+            of(&state(&j, &reg, &fx), "powerPlan").original.as_deref(),
+            Some(BALANCED)
+        );
+
+        // Both plan changes taken back: nothing from before is left to show.
+        undo(&mut j, &reg, &fx, second);
+        undo(&mut j, &reg, &fx, first);
+        assert_eq!(fx.active_power_scheme().as_deref(), Some(BALANCED));
+        assert_eq!(of(&state(&j, &reg, &fx), "powerPlan").original, None);
         cleanup(&path);
     }
 }

@@ -1,48 +1,41 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { getPlatform } from '@/core/platform';
 import type { StartupItem } from '@/core/platform/optimize';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { Button, Card, EmptyState, Skeleton, Switch } from '@/ui';
 import { detailOf, enabledCount, groupStartup, withEnabled } from '../logic/startup';
-import styles from './StartupTab.module.css';
+import styles from './StartupBlock.module.css';
 
 /**
- * Tab "Autostart": what starts with Windows for this account, with a switch each (the way Task
- * Manager switches: the entry itself stays, so every switch can be taken back, here in the notice
- * and later in the tab "Verlauf"). Entries of the whole PC are shown only; Windows' own settings
- * change those. Nothing is measured or guessed here: how long a program takes is Windows' figure.
+ * The autostart list of "Optimieren" (group Start, behind its disclosure): what starts with
+ * Windows for this account, with a switch each (the way Task Manager switches: the entry itself
+ * stays, so every switch can be taken back, here in the notice and later in the tab "Verlauf").
+ * Entries of the whole PC are shown only; Windows' own settings change those. Nothing is measured
+ * or guessed here: how long a program takes is Windows' figure. The tab reads the list (`items`)
+ * and reads it again after every change (`onChanged`).
  */
-export function StartupTab() {
+export function StartupBlock({
+  items,
+  failed,
+  onChanged,
+}: {
+  items: StartupItem[] | null;
+  failed: boolean;
+  onChanged: () => void;
+}) {
   const optimize = getPlatform().disk.optimize;
   const toast = useUiStore((s) => s.toast);
-  const [items, setItems] = useState<StartupItem[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  // The switch shown until the fresh list arrives (a switch flips at once, not after the read).
+  const [shown, setShown] = useState<StartupItem[] | null>(items);
+  const [seen, setSeen] = useState(items);
+  if (seen !== items) {
+    setSeen(items);
+    setShown(items);
+  }
   const [busy, setBusy] = useState<string | null>(null);
   const x = t.disk.startup;
-
-  const load = useCallback(
-    () =>
-      optimize
-        .startupList()
-        .then((list) => {
-          setItems(list);
-          setFailed(false);
-        })
-        .catch(() => setFailed(true)),
-    [optimize],
-  );
-
-  useEffect(() => {
-    if (optimize.windows) void load();
-  }, [optimize, load]);
-
-  if (!optimize.windows)
-    return (
-      <div className={styles.tab}>
-        <p className={styles.lead}>{x.onlyWindows}</p>
-      </div>
-    );
+  const load = onChanged;
 
   const takeBack = (entryId: number) => {
     optimize
@@ -55,7 +48,7 @@ export function StartupTab() {
             : x.undoFailed,
         ),
       )
-      .finally(() => void load());
+      .finally(load);
   };
 
   const set = (item: StartupItem, enabled: boolean) => {
@@ -66,7 +59,7 @@ export function StartupTab() {
     optimize
       .setStartup(item.id, enabled)
       .then((entryId) => {
-        setItems((list) => (list ? withEnabled(list, item.id, enabled) : list));
+        setShown((list) => (list ? withEnabled(list, item.id, enabled) : list));
         if (entryId !== null)
           toast(enabled ? x.nowOn(item.name) : x.nowOff(item.name), {
             label: x.undo,
@@ -76,7 +69,7 @@ export function StartupTab() {
       .catch(() => toast(x.setFailed))
       .finally(() => {
         setBusy(null);
-        void load();
+        load();
       });
   };
 
@@ -84,7 +77,7 @@ export function StartupTab() {
     optimize.openTool('startupApps').catch(() => toast(x.openFailed));
   };
 
-  const groups = items ? groupStartup(items) : null;
+  const groups = shown ? groupStartup(shown) : null;
 
   return (
     <div className={styles.tab}>
@@ -93,23 +86,23 @@ export function StartupTab() {
         <>
           <p role="alert">{x.failed}</p>
           <div className={styles.actions}>
-            <Button onClick={() => void load()}>{x.again}</Button>
+            <Button onClick={load}>{x.again}</Button>
           </div>
         </>
       ) : null}
-      {!items && !failed ? (
+      {!shown && !failed ? (
         <div role="status">
           <span className="sr-only">{x.loading}</span>
           <Skeleton width="60%" height="1.25rem" />
         </div>
       ) : null}
-      {items && items.length === 0 ? <EmptyState title={x.empty} /> : null}
+      {shown && shown.length === 0 ? <EmptyState title={x.empty} /> : null}
       {groups && groups.user.length > 0 ? (
         <section className={styles.group} aria-labelledby="disk-startup-user">
           <div className={styles.head}>
-            <h2 id="disk-startup-user" className={styles.title}>
+            <h5 id="disk-startup-user" className={styles.title}>
               {x.user}
-            </h2>
+            </h5>
             <span className={styles.count}>
               {x.count(enabledCount(groups.user), groups.user.length)}
             </span>
@@ -143,9 +136,9 @@ export function StartupTab() {
       ) : null}
       {groups && groups.machine.length > 0 ? (
         <section className={styles.group} aria-labelledby="disk-startup-machine">
-          <h2 id="disk-startup-machine" className={styles.title}>
+          <h5 id="disk-startup-machine" className={styles.title}>
             {x.machine}
-          </h2>
+          </h5>
           <p className={styles.note}>{x.machineHint}</p>
           <Card as="div">
             <ul className={styles.list} aria-label={x.machine}>
@@ -165,7 +158,7 @@ export function StartupTab() {
           </div>
         </section>
       ) : null}
-      {items && items.length > 0 ? <p className={styles.note}>{x.impact}</p> : null}
+      {shown && shown.length > 0 ? <p className={styles.note}>{x.impact}</p> : null}
     </div>
   );
 }

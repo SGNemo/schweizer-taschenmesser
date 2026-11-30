@@ -190,6 +190,15 @@ export function dateTimeFormat(options: Intl.DateTimeFormatOptions = {}): Intl.D
   return f;
 }
 
+/** A list in the UI language with its "and": ["a", "b", "c"] → "a, b und c" / "a, b, and c". */
+export function formatList(items: readonly string[], lang: Lang = getLang()): string {
+  try {
+    return new Intl.ListFormat(lang, { type: 'conjunction' }).format(items);
+  } catch {
+    return items.join(', ');
+  }
+}
+
 /** Numeric date and time, like `toLocaleString()` ("7.10.2026, 14:30:05"). */
 export const DATE_TIME_NUMERIC: Intl.DateTimeFormatOptions = {
   day: 'numeric',

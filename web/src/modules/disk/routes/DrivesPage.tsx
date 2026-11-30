@@ -12,8 +12,7 @@ import { Advice } from '../components/Advice';
 import { trimFact } from '../logic/advice';
 import { CleanupTab } from '../components/CleanupTab';
 import { HistoryTab } from '../components/HistoryTab';
-import { StartupTab } from '../components/StartupTab';
-import { TweaksTab } from '../components/TweaksTab';
+import { OptimizeTab } from '../components/OptimizeTab';
 import { DiskHead } from '../components/DiskHead';
 import { DriveCard } from '../components/DriveCard';
 import { QuickOverview } from '../components/QuickOverview';
@@ -25,20 +24,34 @@ import styles from './DrivesPage.module.css';
 /** Drives are re-read while the tab is open: the history and the live speed need fresh numbers. */
 const REFRESH_MS = 5000;
 
-const TABS = ['drives', 'tidy', 'startup', 'tweaks', 'system', 'history'] as const;
+const TABS = ['drives', 'tidy', 'optimize', 'system', 'history'] as const;
 type Tab = (typeof TABS)[number];
 
+/** The tabs "Autostart" and "Windows-Einstellungen" became groups of "Optimieren". */
+const MOVED: Record<string, string> = { startup: '#start', tweaks: '#ruhiger' };
+
 /**
- * "Dieser PC": tabs Laufwerke (scan entry), Aufräumen (suggestions), Autostart (what starts with
- * Windows, with a switch each), Windows-Einstellungen (documented Windows settings), System (live
- * facts) and Verlauf (what the page changed, with the way back), selected via `?tab=`.
+ * "Dieser PC": tabs Laufwerke (scan entry), Aufräumen (suggestions), Optimieren (Befund,
+ * autostart and documented Windows settings, each with the way back), System (live facts) and
+ * Verlauf (what the page changed, with the way back), selected via `?tab=`. Old links
+ * `?tab=startup` and `?tab=tweaks` land on "Optimieren" at their group.
  */
 export default function ThisPcPage() {
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const raw = params.get('tab');
-  const tab: Tab = TABS.find((k) => k === raw) ?? 'drives';
+  const moved = raw ? MOVED[raw] : undefined;
+  const tab: Tab = moved ? 'optimize' : (TABS.find((k) => k === raw) ?? 'drives');
+  useEffect(() => {
+    if (moved) void navigate({ search: '?tab=optimize', hash: moved }, { replace: true });
+  }, [moved, navigate]);
   const list = useDriveList(tab === 'drives');
-  const setTab = (k: Tab) => setParams(k === 'drives' ? {} : { tab: k }, { replace: true });
+  // "Aufräumen öffnen" from the Befund: the tab's heading takes the focus once.
+  const [focusTidy, setFocusTidy] = useState(false);
+  const setTab = (k: Tab) => {
+    setFocusTidy(false);
+    setParams(k === 'drives' ? {} : { tab: k }, { replace: true });
+  };
   const startScan = useStartScan();
   return (
     <>
@@ -55,9 +68,17 @@ export default function ThisPcPage() {
         }
       />
       {tab === 'system' ? <SystemTab /> : null}
-      {tab === 'tidy' ? <CleanupTab onScan={startScan} onDrives={() => setTab('drives')} /> : null}
-      {tab === 'startup' ? <StartupTab /> : null}
-      {tab === 'tweaks' ? <TweaksTab /> : null}
+      {tab === 'tidy' ? (
+        <CleanupTab onScan={startScan} onDrives={() => setTab('drives')} focusHeading={focusTidy} />
+      ) : null}
+      {tab === 'optimize' && !moved ? (
+        <OptimizeTab
+          onTidy={() => {
+            setTab('tidy');
+            setFocusTidy(true);
+          }}
+        />
+      ) : null}
       {tab === 'history' ? <HistoryTab /> : null}
       {tab === 'drives' ? (
         <DrivesTab {...list} onScan={startScan} onTidy={() => setTab('tidy')} />
