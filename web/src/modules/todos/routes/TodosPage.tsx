@@ -15,8 +15,7 @@ import { planFacts, requestManyIntoPlan } from '@/core/entitylinks/planRow';
 import { useFocusSettings } from '@/core/settings/focus';
 import { useSettings } from '@/core/settings/settings';
 import { formatDay, relativeDayLabel, today } from '@/core/time/dates';
-import { now, toDateString } from '@/core/time/now';
-import { useNow } from '@/core/focus/useNow';
+import { now } from '@/core/time/now';
 import { usePageWidthAtLeastPx } from '@/ui/pageWidth';
 import { groupByTime } from '@/core/time/groups';
 import { DATE_PRESETS, presetDate } from '@/core/time/quickShift';
@@ -63,7 +62,7 @@ import { ListEditor } from '../components/ListEditor';
 import { TaskEditor } from '../components/TaskEditor';
 import { describeRecurrence } from '@/core/recurrence/describe';
 import { dueTone, groupTasks, isActionable } from '../logic';
-import { dayPlan, replan, type PickTask } from '../next';
+import { replan, type PickTask } from '../next';
 import { beginFocus, focusPath } from '../focus';
 import { postponePatch } from '../postpone';
 import { seriesKey, streaksOf, type Streak } from '../progress';
@@ -400,7 +399,7 @@ function postpone(task: StoredTask, day: string) {
 
 function toggle(task: StoredTask, done: boolean) {
   // a tick on the page lets the lake's new boat sail in (as the card's ticks do); an un-tick never does
-  if (done) markAct('todos');
+  if (done && !task.parentId) markAct('todos');
   const message = done ? t.todos.markedDone : t.todos.markedOpen;
   void undoableWithToast(message, message, () => setDone(task, done));
 }
@@ -616,13 +615,6 @@ export default function TodosPage() {
     : picked === 'closed'
       ? undefined
       : ((picked ? visible.find((x) => x.id === picked.id) : undefined) ?? firstShown);
-  // The lake (pictures round 2, handoff 2): the day's count of `dayPlan` like the card's `lakeVars`, its date read
-  // from a minute tick, so the caption and the picture go back to 0 together at midnight.
-  const lakeDay = toDateString(new Date(useNow(60_000)));
-  const doneToday = useMemo(
-    () => (tasks ? dayPlan(tasks, lakeDay, 0).doneToday : 0),
-    [tasks, lakeDay],
-  );
   // beside the list from a content width of 1100 px (the page container's width, kept by its ResizeObserver)
   const lakeBeside = usePageWidthAtLeastPx(1100) !== false;
   const openRow = (task: StoredTask) => (split ? setPicked({ id: task.id }) : setEditing(task));
@@ -804,11 +796,13 @@ export default function TodosPage() {
           ? 'beside'
           : 'strip';
   const doneSearch = new URLSearchParams(params);
+  // the page's filters stay; what only opens something once (quick add, an editor) does not
+  for (const k of ['new', 'title', 'open']) doneSearch.delete(k);
   doneSearch.set('view', 'done');
   const lake = (place: LakePlace) => (
     <LakePicture
       place={place}
-      doneToday={doneToday}
+      tasks={tasks}
       doneHref={pageView === 'done' ? undefined : `?${doneSearch.toString()}`}
     />
   );

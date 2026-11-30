@@ -1,7 +1,11 @@
+import { useMemo } from 'react';
 import { Link } from 'react-router';
+import { useNow } from '@/core/focus/useNow';
+import { toDateString } from '@/core/time/now';
 import { usePictureShown } from '@/stores/ui';
 import { CardPicture, kindFor, pictureGate, useSceneEnv } from '@/ui/scene';
 import { t } from '@/strings';
+import { dayPlan, type PickTask } from '../next';
 import styles from './LakePicture.module.css';
 
 /** Where the lake stands on the page (pictures round 2, handoff 2 "What is built"). */
@@ -16,14 +20,19 @@ export type LakePlace = 'aside' | 'beside' | 'strip';
  */
 export function LakePicture({
   place,
-  doneToday,
+  tasks,
   doneHref,
 }: {
   place: LakePlace;
-  doneToday: number;
+  /** The page's ToDos; the count is the card's: `dayPlan().doneToday`, top-level ToDos ticked today. */
+  tasks: readonly PickTask[] | undefined;
   /** The tab "Erledigt" (`?view=done` with the page's other filters); absent while that tab is open. */
   doneHref?: string;
 }) {
+  // the date from a minute tick (as the card's `useLakeVars`): caption and picture go back to 0 together at midnight;
+  // the tick lives here, so only this small part of the page re-renders each minute
+  const day = toDateString(new Date(useNow(60_000)));
+  const doneToday = useMemo(() => (tasks ? dayPlan(tasks, day, 0).doneToday : 0), [tasks, day]);
   const env = useSceneEnv();
   const shown = usePictureShown('todos');
   if (kindFor('scene', pictureGate(env.pictures, shown)) !== 'scene') return null;
