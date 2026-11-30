@@ -811,9 +811,9 @@ export async function markDone(
   if (!s?.onDone) return false;
   return act(t.planner.toast.done, doneLine(s), titles, async () => {
     await s.onDone!(e.id);
-    // the person's own tick: the way's new cairn may settle (living scenes, package 3)
-    markAct('planner');
     if (ran !== undefined) await recordMeasure(measureKey(e), ran);
+    // the person's own tick, once its writes succeeded: the way's new cairn may settle (living scenes, package 3)
+    markAct('planner');
   });
 }
 
@@ -917,11 +917,10 @@ export async function finishSteps(
   const label = s.onDone ? t.planner.toast.done : t.planner.steps.stepDone;
   return act(label, s.onDone ? doneLine(s) : label, titles, async () => {
     await s.onStepDone!(e.id, stepId, true);
-    if (s.onDone) {
-      await s.onDone(e.id);
-      markAct('planner');
-    }
+    if (s.onDone) await s.onDone(e.id);
     if (ran) await recordMeasure(ran.key, ran.minutes);
+    // the thing ticked, once its writes succeeded: the way's new cairn may settle (living scenes, package 3)
+    if (s.onDone) markAct('planner');
   });
 }
 
