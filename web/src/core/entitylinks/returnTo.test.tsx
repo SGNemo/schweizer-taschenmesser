@@ -4,7 +4,7 @@
  * and a valid date name a route, the page reads them once, removes them and writes nothing.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation, useSearchParams } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { db } from '@/core/db/db';
 import { returnRoute, useBackToPlan, withReturn } from './returnTo';
@@ -73,9 +73,26 @@ describe('withReturn („Ganz öffnen“)', () => {
 function Page() {
   const { back, toPlan } = useBackToPlan();
   const loc = useLocation();
+  const [, setParams] = useSearchParams();
   return (
     <>
       <p data-testid="where">{loc.pathname + loc.search}</p>
+      {/* What `useOpenParam` does once the record is loaded: `open` leaves the URL. */}
+      <button
+        type="button"
+        onClick={() =>
+          setParams(
+            (p) => {
+              const next = new URLSearchParams(p);
+              next.delete('open');
+              return next;
+            },
+            { replace: true },
+          )
+        }
+      >
+        opened
+      </button>
       <button type="button" onClick={back}>
         {toPlan ? 'to plan' : 'close'}
       </button>
@@ -95,7 +112,12 @@ describe('useBackToPlan (a module page)', () => {
   it('reads once, removes `from` and its `day`, writes nothing; the first close returns to that day, the next stays', async () => {
     const before = await Promise.all(db.tables.map((t) => t.count()));
     draw('/todos?open=t1&from=plan&day=2026-11-30&view=all');
-    expect(screen.getByTestId('where')).toHaveTextContent('/todos?open=t1&view=all');
+    // `from` waits until the page consumed `open` (its write would bring `from` back otherwise), then leaves.
+    expect(screen.getByTestId('where')).toHaveTextContent(
+      '/todos?open=t1&from=plan&day=2026-11-30&view=all',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'opened' }));
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/todos\?view=all$/);
     // While armed the control names the plan.
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'to plan' }));

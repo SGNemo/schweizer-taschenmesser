@@ -71,12 +71,12 @@ export function usePlanReturn(): { pending: boolean; take: () => string | undefi
   // Spent at once, also for two calls in one tick; the state only redraws a label.
   const spent = useRef(false);
   const asked = params.get('from') !== null;
-  // Once: another hook of the page may write the URL from an older copy and bring `from` back for a moment; cleaning
-  // again then could land after the page already left (its relative navigation would pull it back).
-  const cleaned = useRef(false);
+  // After the page consumed `open` (or had none): `useOpenParam` removes `open` from an older copy of the URL and so
+  // brings `from` back once – cleaning before that would be undone. The page is still mounted then, so this never
+  // runs after it left.
+  const opening = params.get('open') !== null;
   useEffect(() => {
-    if (!asked || cleaned.current) return;
-    cleaned.current = true;
+    if (!asked || opening) return;
     setParams(
       (p) => {
         const next = new URLSearchParams(p);
@@ -86,7 +86,7 @@ export function usePlanReturn(): { pending: boolean; take: () => string | undefi
       },
       { replace: true },
     );
-  }, [asked, setParams]);
+  }, [asked, opening, setParams]);
   return {
     pending: !!route && !taken,
     take: () => {
