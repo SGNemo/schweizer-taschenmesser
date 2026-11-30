@@ -88,7 +88,11 @@ export type RequestedIds = Readonly<Record<string, readonly string[]>>;
  * The things of every given source, and (planner day room 4, L10) which sources answered this very read: a thing a
  * source that answered does not list is gone from its module; one of a failed source is only unknown for now.
  */
-export type PlannableList = PlannableEntry[] & { readonly answered?: readonly string[] };
+export type PlannableList = PlannableEntry[] & {
+  readonly answered?: readonly string[];
+  /** The days this read listed for: a source lists only what falls inside them. */
+  readonly window?: { readonly today: string; readonly until: string };
+};
 
 export async function collectPlannable(
   ctx: { today: string; until: string },
@@ -122,6 +126,10 @@ export async function collectPlannable(
   // Not enumerable: the list stays a plain array for every other reader (equality, JSON, the run's hash).
   const out = lists.flat();
   Object.defineProperty(out, 'answered', { value: answered, enumerable: false });
+  Object.defineProperty(out, 'window', {
+    value: { today: ctx.today, until: ctx.until },
+    enumerable: false,
+  });
   return out;
 }
 

@@ -107,7 +107,6 @@ export function useBoard(
       calendar,
       blocks,
       parts,
-      sourceUntil,
     });
     const board = buildBoard({ ...input, today: day, span, unplaced: last?.unplaced ?? [] });
     const shown =
@@ -153,6 +152,5 @@ export function useBoard(
     span,
     viewFrom,
     viewSpan,
-    sourceUntil,
   ]);
 }

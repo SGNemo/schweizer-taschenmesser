@@ -94,6 +94,11 @@ export default function NextWidget() {
     // The planner's order counts only while the planner is on (CONCEPT §2: inactive = the mark is ignored).
     planMarks: plannerOn,
   });
+  // The fold below the step: the planned ToDos – the plan's next one not a second time.
+  const stepShown = settings.nextOne && planLeads && fromPlan?.next;
+  const foldRows = stepShown
+    ? planRows.filter((p) => `todos:${p.id}` !== fromPlan!.next!.key)
+    : planRows;
   // The day's appointments are listed here only when the overview says so (`'today'`: the agenda block is not on
   // the page): nothing stands on the overview twice. The one the "in 20 Min" line names is not repeated.
   const blocks = useOverviewBlocks();
@@ -196,9 +201,10 @@ export default function NextWidget() {
               <Link
                 className={`${styles.title} ${styles.planLink}`}
                 to={`${roomPath}&item=${encodeURIComponent(fromPlan.next.key)}`}
-                aria-label={t.focus.next.planOpens(fromPlan.next.title)}
               >
+                {/* The name is the masked title plus where it goes – never the raw title (amounts stay hidden). */}
                 <span id={planTitleId}>{mask(fromPlan.next.title)}</span>
+                <span className="sr-only">{t.focus.next.planOpens}</span>
               </Link>
               <div className={styles.actions}>
                 <Button
@@ -219,6 +225,7 @@ export default function NextWidget() {
             // Only routines open: the next step's place names them (CONCEPT §3), one tap to the room.
             <Link to={roomPath} className={`${styles.title} ${styles.planLink}`}>
               {t.focus.next.planRoutines(fromPlan.routinesOpen)}
+              <span className="sr-only">{t.focus.next.planOpens}</span>
             </Link>
           )}
           {(() => {
@@ -302,26 +309,23 @@ export default function NextWidget() {
 
       {showPlan && !noTasks ? (
         <div className={styles.plan} data-testid="day-plan">
-          {planRows.length > 0 ? (
+          {foldRows.length > 0 ? (
             <ul className={styles.rows}>
-              {planRows
-                // The plan's next step stands above: not a second time in the fold.
-                .filter((p) => `todos:${p.id}` !== fromPlan?.next?.key)
-                .map((p) => {
-                  const full = all.find((x) => x.id === p.id)!;
-                  return (
-                    <li key={p.id} className={styles.row}>
-                      <Checkbox
-                        label={mask(full.title)}
-                        checked={false}
-                        onChange={() => toggle(p.id, true)}
-                      />
-                      {p.estimateMin ? (
-                        <span className={styles.est}>{t.todos.estimateMin(p.estimateMin)}</span>
-                      ) : null}
-                    </li>
-                  );
-                })}
+              {foldRows.map((p) => {
+                const full = all.find((x) => x.id === p.id)!;
+                return (
+                  <li key={p.id} className={styles.row}>
+                    <Checkbox
+                      label={mask(full.title)}
+                      checked={false}
+                      onChange={() => toggle(p.id, true)}
+                    />
+                    {p.estimateMin ? (
+                      <span className={styles.est}>{t.todos.estimateMin(p.estimateMin)}</span>
+                    ) : null}
+                  </li>
+                );
+              })}
             </ul>
           ) : null}
           {plan.hidden > 0 ? <p className={styles.hint}>{t.focus.plan.more(plan.hidden)}</p> : null}

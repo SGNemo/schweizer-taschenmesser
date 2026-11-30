@@ -4,11 +4,12 @@
  * room (`planToday`) – a routine or an invoice may lead. Without a plan (`null`, the planner off) the card is exactly as
  * before. ToDos never imports the planner: the plan arrives through core.
  */
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
 import type { PlanToday } from '@/core/modules/types';
+import { setHideValues } from '@/core/focus/hideValues';
 import { setNow } from '@/core/time/now';
 import { taskRepo } from '../repo';
 import NextWidget from '../widgets/NextWidget';
@@ -101,10 +102,9 @@ describe('the „Heute“ card reads today’s plan', () => {
     const card = await screen.findByTestId('next-card');
     expect(within(card).queryByRole('button', { name: /Anfangen/ })).toBeNull();
     // The routines stand in the step's place (CONCEPT §3), once.
-    expect(within(card).getByRole('link', { name: 'Routinen · 2 offen' })).toHaveAttribute(
-      'href',
-      `/planner?day=${TODAY}`,
-    );
+    expect(
+      within(card).getByRole('link', { name: 'Routinen · 2 offen. Öffnet den Tag.' }),
+    ).toHaveAttribute('href', `/planner?day=${TODAY}`);
     expect(within(card).queryByTestId('plan-count')).toBeNull();
   });
 
@@ -140,5 +140,20 @@ describe('the „Heute“ card reads today’s plan', () => {
     const fold = await screen.findByTestId('day-plan');
     expect(fold).not.toHaveTextContent('Formular ausfüllen');
     expect(fold).toHaveTextContent(second.title);
+  });
+
+  it('with „Werte ausblenden“ on, the step’s name hides the amount as its text does', async () => {
+    await setHideValues(true);
+    plan = {
+      next: { key: 'invoices:i1', title: 'Stadtwerke 87,40 € bezahlen' },
+      rows: 1,
+      routinesOpen: 0,
+    };
+    draw();
+    const card = await screen.findByTestId('next-card');
+    const title = await within(card).findByRole('link', { name: /Öffnet den Tag/ });
+    await waitFor(() => expect(title).not.toHaveTextContent('87,40'));
+    expect(title.getAttribute('aria-label')).toBeNull();
+    expect(title).not.toHaveAccessibleName(/87,40/);
   });
 });

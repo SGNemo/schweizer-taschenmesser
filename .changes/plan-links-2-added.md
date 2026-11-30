@@ -10,8 +10,8 @@ en: The “Today” card on the overview shows the next step from the plan – a
 type: changed
 area: planner
 breaking: false
-de: Was du im Plan mit „Ganz öffnen“ öffnest, führt beim Schließen zurück zu diesem Tag. Was im Modul erledigt wird, verschwindet sofort aus dem Plan.
-en: What you open from the plan with “Open” leads back to that day when you close it. What you finish in a module leaves the plan at once.
+de: Öffnest du im Plan etwas mit „Ganz öffnen“, kommst du beim Schließen zurück zu diesem Tag. Was im Modul erledigt wird, verschwindet sofort aus dem Plan.
+en: Open something from the plan with “Open” and closing it brings you back to that day. What you finish in a module leaves the plan at once.
 ---
 
 ---

@@ -38,8 +38,6 @@ export function boardInputs(r: {
   calendar: readonly CalendarItem[];
   blocks: readonly PlanBlockEntry[];
   parts: readonly PileEntry[];
-  /** The last day the sources were listed for. */
-  sourceUntil: string;
 }) {
   const { fold, folded, idle } = foldRows(
     r.parts,
@@ -61,7 +59,17 @@ export function boardInputs(r: {
     blocks: r.blocks,
     titles,
     piles: { folded, idle },
-    listing: { sources: listingSources(r.entries), from: r.day, until: r.sourceUntil },
+    // The window of the read that produced `entries` – a list kept while a wider read loads is never checked against
+    // days it was not read for. Without one: the old rule only.
+    ...(r.entries.window
+      ? {
+          listing: {
+            sources: listingSources(r.entries),
+            from: r.entries.window.today,
+            until: r.entries.window.until,
+          },
+        }
+      : {}),
   };
   return { input, piles: fold, last, titles };
 }

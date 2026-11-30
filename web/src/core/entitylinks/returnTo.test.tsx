@@ -60,7 +60,12 @@ describe('withReturn („Ganz öffnen“)', () => {
   it.each(rows)('%s + %s', (to, day, want) => expect(withReturn(to, day)).toBe(want));
 
   it('a route that is not the app’s own gets nothing', () => {
-    for (const to of ['//evil.example/x', 'https://evil.example', 'mailto:a@b.c'])
+    for (const to of [
+      '//evil.example/x',
+      'https://evil.example',
+      'mailto:a@b.c',
+      '/planner?item=planner:pile-mail',
+    ])
       expect(withReturn(to, '2026-11-30')).toBe(to);
   });
 });

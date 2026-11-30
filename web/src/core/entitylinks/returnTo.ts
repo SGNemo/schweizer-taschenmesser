@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
 /**
@@ -40,7 +40,8 @@ export function returnRoute(
  * not the app's own (`//…`, a scheme) is returned unchanged – it never gets the parameters.
  */
 export function withReturn(to: string, day?: string | null): string {
-  if (!/^\/(?![/\\])/.test(to)) return to;
+  // Not the app's own route, or the planner's own (a pile row): nothing to return from.
+  if (!/^\/(?![/\\])/.test(to) || /^\/planner(?:[/?#]|$)/.test(to)) return to;
   const hashAt = to.indexOf('#');
   const hash = hashAt >= 0 ? to.slice(hashAt) : '';
   const path = hashAt >= 0 ? to.slice(0, hashAt) : to;
@@ -67,6 +68,8 @@ export function usePlanReturn(): { pending: boolean; take: () => string | undefi
     params.get('open') ? returnRoute(params.get('from'), params.get('day')) : undefined,
   );
   const [taken, setTaken] = useState(false);
+  // Spent at once, also for two calls in one tick; the state only redraws a label.
+  const spent = useRef(false);
   const asked = params.get('from') !== null;
   useEffect(() => {
     if (!asked) return;
@@ -83,7 +86,8 @@ export function usePlanReturn(): { pending: boolean; take: () => string | undefi
   return {
     pending: !!route && !taken,
     take: () => {
-      if (taken || !route) return undefined;
+      if (spent.current || !route) return undefined;
+      spent.current = true;
       setTaken(true);
       return route;
     },

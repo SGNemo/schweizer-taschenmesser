@@ -52,7 +52,6 @@ export default async function planToday(): Promise<PlanToday | undefined> {
     calendar,
     blocks,
     parts,
-    sourceUntil: ctx.until,
   });
   const board = buildBoard({ ...input, today: day, span: 1, unplaced: lastRun?.unplaced ?? [] });
   const room = board.days.find((d) => d.date === day);
