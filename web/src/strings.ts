@@ -3791,6 +3791,9 @@ export const de = {
       attention: (n: number) =>
         `Bank-Export wartet · ${n === 1 ? '1 neue Buchung' : `${n} neue Buchungen`}`,
       joinedMark: (date: string) => `mit Eintrag vom ${date} zusammengeführt`,
+      /** A giro row that pays PayPal (or a payout from PayPal): a transfer with the PayPal account, not spending. */
+      paypalTransferOut: (account: string) => `Umbuchung auf ${account}`,
+      paypalTransferIn: (account: string) => `Umbuchung von ${account}`,
       isSalary: (income: string, date: string) => `Ist das „${income}“ vom ${date}?`,
       isSalaryYes: 'Ja',
       isSalaryNo: 'Nein, eigene Buchung',

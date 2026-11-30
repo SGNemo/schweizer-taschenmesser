@@ -1,0 +1,25 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bilder Runde 2 – Kalender und Geburtstage</title><link rel="stylesheet" href="../../living-scenes/mockups/mock.css"><link rel="stylesheet" href="round2.css">
+<script src="../../weather-scenes-2/mockups/palette.js"></script><script src="../../weather-scenes-2/mockups/scene.js"></script><script src="../../living-scenes/mockups/world.js"></script>
+<script src="../../living-scenes/mockups/icons.js"></script><script src="../../living-scenes/mockups/signs.js"></script><script src="../../living-scenes/mockups/cards.js"></script><script src="../../living-scenes/mockups/shell.js"></script>
+<script src="upright.js"></script><script src="cards2.js"></script></head>
+<body><div class="gal" id="gal"></div>
+<script>
+/* The two other "ändern" verdicts of the sheet: Kalender „Heute & Morgen“ takes a strip at the card's foot (the wire, 764 × 112);
+   Nächste Geburtstage keeps its strip, with the round-2 drawing (one lampion per birthday of the next 30 days). */
+var C = Cards, R = R2, cell = R.cell, ground = R.ground, DAY = C.sky('day'), GOLD = C.sky('golden'), NIGHT = C.sky('night');
+var IST = '../../../../web/.screens/pictures-round-2/ist/';
+var o = '<h1>Kalender „Heute &amp; Morgen“ und „Nächste Geburtstage“</h1>';
+o += '<h2>Kalender „Heute &amp; Morgen“ – probiert: Streifen am Kartenfuß</h2><p class="intro">Ergebnis der Probe: Die Liste gewinnt die ganze Breite, aber der Draht steht im rechten Viertel und der Rest ist Nebel; hochkant war es zu drei Vierteln Himmel. Urteil: auf Karten ab zwei Spalten kein Bild, einspaltig und am Telefon bleibt der Streifen. Die Probe: Lange Liste (12 Einträge), 780 px. Statt des Bildes in der Ecke ein Streifen am Fuß der Karte: volle Kartenbreite minus 8 px links, rechts und unten, 112 px hoch, unter der Liste, die nun die ganze Kartenbreite bekommt. Die Vögel auf dem Draht (3 sitzen, 2 fliegen).</p><div class="cells">' +
+  cell('Kalender „Heute &amp; Morgen“, breite Karte: kein Bild', ground(DAY, R.calCard({ sky: DAY, noPic: true })), 'w804', 'die Liste in ganzer Breite, das graue Zeichen im Kopf', 'calNone') +
+  cell('Probiert und verworfen: Streifen am Kartenfuß', ground(DAY, R.calCard({ sky: DAY, skyName: 'Tag' })), 'w804', 'Tag · 3 noch heute · 2 vorbei', 'calUp') +
+  cell('Probiert und verworfen: Streifen am Kartenfuß · Goldene Stunde', ground(GOLD, R.calCard({ sky: GOLD, skyName: 'Goldene Stunde' })), 'w804') +
+  '<div class="cell"><p class="label">Heute (Ist)</p><div class="istRow"><img src="' + IST + '1920-card-calendar-today-seed.png" alt="Kalenderkarte heute"></div></div></div>';
+var ST = [[0, null, 'niemand in 30 Tagen'], [2, 19, '2, der nächste in 19 Tagen'], [3, 5, '3, der nächste in 5 Tagen'], [6, 0, '6 und mehr, einer heute', 8]];
+function row(sky, name) { return '<div class="cells" style="margin-top:16px">' + ST.map(function (s) { return cell(name + ' · ' + s[2], ground(sky, R.peopleCard({ sky: sky, soon: s[0], days: s[1], count: s[3], skyName: name })), 'w404'); }).join('') + '</div>'; }
+o += '<h2>Nächste Geburtstage – ein Lampion je Geburtstag der nächsten 30 Tage</h2><p class="intro">380 px, Streifen 112 px am Fuß wie heute. Höchstens sechs Lampions; mehr als 7 Tage bis zum nächsten: nur die Lampions · 1–7 Tage: Wimpel kommen dazu, der erste leuchtet · am Tag selbst: alle. Die Zeile nennt die Zahl; hat in 30 Tagen niemand Geburtstag, steht keine Zeile da. Die offenen Geschenke stehen in der letzten Zeile.</p>' +
+  '<div id="peopleCards">' + row(DAY, 'Tag') + row(NIGHT, 'Nacht') + '</div>' +
+  '<div class="cells" style="margin-top:24px"><div class="cell"><p class="label">Heute (Ist)</p><div class="istRow"><img src="' + IST + '1920-card-people-next-little.png" alt=""><img src="' + IST + '1920-card-people-next-much.png" alt=""></div></div></div>';
+document.getElementById('gal').innerHTML = o;
+R.layout();
+</script></body></html>
