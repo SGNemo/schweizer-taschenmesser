@@ -40,6 +40,11 @@ pub fn hardware() -> Hardware {
     imp::hardware()
 }
 
+/// The memory modules of the SMBIOS table alone (no other hardware read); empty elsewhere.
+pub fn smbios_ram() -> Vec<crate::RamModule> {
+    imp::smbios_ram()
+}
+
 /// Detailed adapter list; `None` where only the generic sysinfo data exists.
 pub fn adapters() -> Option<Vec<RawAdapter>> {
     imp::adapters()
@@ -316,6 +321,7 @@ mod imp {
             out.push(RegistryAdapter {
                 name: desc,
                 driver_version: k.string(w!("DriverVersion")),
+                driver_date: k.string(w!("DriverDate")),
                 vendor: k.string(w!("ProviderName")),
                 memory_bytes: k
                     .number(w!("HardwareInformation.qwMemorySize"))
@@ -426,6 +432,12 @@ mod imp {
         }
         list.sort_by_key(|d| !d.primary);
         list
+    }
+
+    pub fn smbios_ram() -> Vec<RamModule> {
+        smbios_table()
+            .map(|t| smbios::parse(&t).ram)
+            .unwrap_or_default()
     }
 
     pub fn hardware() -> Hardware {
@@ -670,6 +682,10 @@ mod imp {
     pub fn wifi() -> Option<WifiState> {
         None
     }
+
+    pub fn smbios_ram() -> Vec<crate::RamModule> {
+        Vec::new()
+    }
 }
 
 #[cfg(not(any(windows, all(unix, not(target_os = "macos")))))]
@@ -699,6 +715,9 @@ mod imp {
     }
     pub fn wifi() -> Option<WifiState> {
         None
+    }
+    pub fn smbios_ram() -> Vec<crate::RamModule> {
+        Vec::new()
     }
 }
 
