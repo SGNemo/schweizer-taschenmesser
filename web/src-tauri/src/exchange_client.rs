@@ -126,6 +126,15 @@ fn inbox<R: Runtime>(app: &AppHandle<R>) -> Result<Arc<Inbox>, String> {
     Ok(opened)
 }
 
+/// `<app data>/exchange` on the phone (inbox, received files, the store's state).
+fn exchange_dir<R: Runtime>(app: &AppHandle<R>) -> Result<std::path::PathBuf, String> {
+    Ok(app
+        .path()
+        .app_data_dir()
+        .map_err(|_| "no-data-dir")?
+        .join("exchange"))
+}
+
 /// The phone's file store: received files in `exchange/files/`, its state in `exchange/state/`.
 fn disk<R: Runtime>(app: &AppHandle<R>) -> Result<(Arc<ShellHost>, Arc<DiskFiles>), String> {
     let state = app.state::<ExchangeClient>();
@@ -133,11 +142,8 @@ fn disk<R: Runtime>(app: &AppHandle<R>) -> Result<(Arc<ShellHost>, Arc<DiskFiles
     if let Some(d) = slot.as_ref() {
         return Ok(d.clone());
     }
-    let dir = app
-        .path()
-        .app_data_dir()
-        .map_err(|_| "no-data-dir")?
-        .join("exchange");
+    // the same folder the share sheet and the save dialog are checked against (`file_request`)
+    let dir = exchange_dir(app)?;
     let host = Arc::new(ShellHost::new("en"));
     let files = Arc::new(DiskFiles::open(
         host.clone(),
@@ -168,11 +174,13 @@ pub(crate) fn wipe<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
     // copies waiting to be sent go too (written by the picker or the share target)
     if let Ok(cache) = app.path().app_cache_dir() {
         let _ = std::fs::remove_dir_all(cache.join(crate::exchange_files::CACHE_OUT));
-        // previews of received images and the last shared copy go too
+        // previews of received images and the last shared copy go too (no preview is being
+        // written meanwhile)
+        let _one = crate::exchange_files::DECODING
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
         let _ = std::fs::remove_dir_all(cache.join(crate::exchange_files::THUMBS));
-        if let Some(root) = cache.parent() {
-            let _ = std::fs::remove_dir_all(root.join(crate::exchange_files::SHARE_COPY));
-        }
+        let _ = std::fs::remove_dir_all(cache.join(crate::exchange_files::SHARE_COPY));
     }
     match std::fs::remove_dir_all(dir) {
         Ok(()) => Ok(()),
@@ -604,12 +612,7 @@ fn file_request<R: Runtime>(
     } else {
         view.mime
     };
-    let root = app
-        .path()
-        .app_data_dir()
-        .map_err(|_| "no-data-dir")?
-        .join("exchange")
-        .join("files");
+    let root = exchange_dir(app)?.join("files");
     Ok(tauri_plugin_exchange_files::FileRequest {
         root: root.to_string_lossy().into_owned(),
         path: path.to_string_lossy().into_owned(),

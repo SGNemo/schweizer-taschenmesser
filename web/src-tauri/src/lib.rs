@@ -266,6 +266,7 @@ pub fn run() {
             exchange::exchange_set_enabled,
             exchange::exchange_set_device,
             exchange::exchange_files,
+            exchange::exchange_drag_start,
             exchange::exchange_pick_files,
             exchange::exchange_answer,
             exchange::exchange_withdraw,

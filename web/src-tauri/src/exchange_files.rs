@@ -219,12 +219,13 @@ pub fn cached(cache: &Path, token: &str) -> Option<(PathBuf, Option<String>)> {
 /// Previews of received images: `<app cache>/exchange-thumbs/<token>.jpg`.
 pub const THUMBS: &str = "exchange-thumbs";
 
-/// The phone's last shared copy (Kotlin, `cacheDir/exchange-share/`, beside the app cache).
+/// The phone's last shared copy (Kotlin, `cacheDir/exchange-share/`; on Android Tauri's app cache
+/// is `cacheDir` itself).
 #[cfg_attr(desktop, allow(dead_code))]
 pub const SHARE_COPY: &str = "exchange-share";
 
 /// One preview is decoded at a time: a decode may take a few hundred MB on a large photo.
-static DECODING: Mutex<()> = Mutex::new(());
+pub(crate) static DECODING: Mutex<()> = Mutex::new(());
 
 /// A command's short error for the page.
 pub fn queue_error(e: QueueError) -> &'static str {
@@ -304,6 +305,8 @@ pub fn thumbnail(files: &DiskFiles, cache: &Path, token: &str) -> Option<Vec<u8>
         return Some(bytes);
     }
     let bytes = thumbs::from_file(&received(files, token)?)?;
+    // the card went (or the data was wiped) while it decoded: keep nothing
+    files.view(token)?;
     let _ = std::fs::create_dir_all(&dir);
     // whole or not at all: a temporary file renamed into place
     let part = dir.join(format!("{token}.part"));

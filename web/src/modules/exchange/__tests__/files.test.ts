@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ExchangeFile } from '@/core/platform/types';
 import {
+  folderProblem,
   fileLine,
   finished,
   hasGuard,
@@ -55,7 +56,9 @@ describe('file cards (package 2c)', () => {
     expect(fileLine(file({ state: 'asking', reason: 'large' }), 'pc', true, true)).toBe(
       'Startet, sobald die laufende Datei da ist.',
     );
-    expect(fileLine(file({ state: 'asking', reason: 'large' }), 'pc', true, false)).toBeNull();
+    expect(fileLine(file({ state: 'asking', reason: 'large' }), 'pc', true, false)).toBe(
+      'Angenommen.',
+    );
     // one wording per outcome
     expect(fileLine(file({ direction: 'in', state: 'full' }), 'pc')).toBe(
       'Kein Platz auf deinem PC.',
@@ -109,5 +112,8 @@ describe('file cards (package 2c)', () => {
     expect(queuedLines({ tokens: [], tooLarge: 2, unreadable: 1 })).toHaveLength(2);
     expect(pickProblem('cancelled')).toBeNull();
     expect(pickProblem('busy-controlled')).toContain('steuert ein Handy');
+    expect(folderProblem(new Error('busy'))).toContain('sobald keine Datei mehr ankommt');
+    expect(folderProblem(new Error('busy-controlled'))).toContain('steuert ein Handy');
+    expect(folderProblem(new Error('no-folder'))).toContain('Kein Ordner');
   });
 });

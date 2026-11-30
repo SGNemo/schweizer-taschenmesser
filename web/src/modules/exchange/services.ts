@@ -5,6 +5,7 @@ import { HISTORY_PER_DEVICE, UNDO_KEEP_MS, expired, problemOf } from './logic';
 import { now } from '@/core/time/now';
 import { itemRepo } from './repo';
 import { useExchangeView } from './state';
+import { pruneAnswered } from './files';
 
 /**
  * The module's background work, started with the app (`contributions.services`):
@@ -41,7 +42,9 @@ let pulling: Promise<void> = Promise.resolve();
  */
 export async function refreshFiles(ex: ExchangeService): Promise<void> {
   try {
-    useExchangeView.setState({ files: await ex.files() });
+    const files = await ex.files();
+    pruneAnswered(files);
+    useExchangeView.setState({ files });
   } catch {
     // the shell's list stays as it was; the next note reads it again
   }
@@ -258,6 +261,7 @@ export async function sweep(at = now()): Promise<void> {
 export async function refreshPc(ex: ExchangeService): Promise<void> {
   try {
     const pc = await ex.status();
+    pruneAnswered(pc.files);
     useExchangeView.setState({ pc, files: pc.files });
   } catch {
     useExchangeView.setState({ pc: null });

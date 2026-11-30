@@ -387,6 +387,8 @@ function Conversation({
     if (side !== 'pc' || !hasFiles(e)) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'copy';
+    // the shell checks at the drop that no phone took over mouse and keyboard since now
+    if (!dragging) ex.dragStarted();
     setDragging(true);
   }
   function onDrop(e: DragEvent) {
@@ -491,7 +493,7 @@ function Conversation({
           </ul>
         </div>
       ) : null}
-      <AskingBar ex={ex} files={files} />
+      <AskingBar ex={ex} files={files} onProblem={onProblem} />
       {lines.length > 0 ? (
         <p role="status" className={styles.note} data-testid="exchange-file-note">
           {lines.join(' ')}

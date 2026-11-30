@@ -1088,6 +1088,7 @@ fn exchange_commands_sit_on_their_side_only() {
         "exchange_set_enabled",
         "exchange_set_device",
         "exchange_files",
+        "exchange_drag_start",
         "exchange_pick_files",
         "exchange_answer",
         "exchange_withdraw",

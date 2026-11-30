@@ -11,6 +11,9 @@ import {
   hasGuard,
   isImage,
   percentOf,
+  answered,
+  answerProblem,
+  folderProblem,
   pickProblem,
   queuedLines,
   splitName,
@@ -19,14 +22,8 @@ import {
 import { refreshFiles } from '../services';
 import styles from '../exchange.module.css';
 
-/** Tokens this page said yes to that still ask (another file comes in first). Memory only. */
-const answered = new Set<string>();
-
-/** Incoming files that still wait for an answer of this page (answered ones that stopped asking leave the set). */
+/** Incoming files that still wait for an answer of this page. */
 export function askingOf(files: ExchangeFile[]): ExchangeFile[] {
-  for (const token of answered) {
-    if (!files.some((f) => f.token === token && f.state === 'asking')) answered.delete(token);
-  }
   return files.filter(
     (f) => f.direction === 'in' && f.state === 'asking' && !answered.has(f.token),
   );
@@ -71,7 +68,15 @@ function useThumb(ex: ExchangeService, f: ExchangeFile): string | null {
 }
 
 /** „Alle n annehmen“ – only when more than one file asks. */
-export function AskingBar({ ex, files }: { ex: ExchangeService; files: ExchangeFile[] }) {
+export function AskingBar({
+  ex,
+  files,
+  onProblem,
+}: {
+  ex: ExchangeService;
+  files: ExchangeFile[];
+  onProblem: (line: string | null) => void;
+}) {
   const asking = askingOf(files);
   if (asking.length < 2) return null;
   return (
@@ -84,7 +89,10 @@ export function AskingBar({ ex, files }: { ex: ExchangeService; files: ExchangeF
           tokens.forEach((tk) => answered.add(tk));
           void ex
             .answerFiles(tokens, true)
-            .catch(() => tokens.forEach((tk) => answered.delete(tk)))
+            .catch((e: unknown) => {
+              tokens.forEach((tk) => answered.delete(tk));
+              onProblem(answerProblem(e));
+            })
             .then(() => refreshFiles(ex));
         }}
       >
@@ -194,9 +202,9 @@ export function FileCard({
                 onProblem(null);
                 void ex
                   .answerFiles([file.token], true)
-                  .catch(() => {
+                  .catch((e: unknown) => {
                     answered.delete(file.token);
-                    onProblem(t.exchange.files.failed);
+                    onProblem(answerProblem(e));
                   })
                   .then(() => refreshFiles(ex));
               }}
@@ -325,14 +333,19 @@ export function FolderLine({ ex }: { ex: ExchangeService }) {
             {s.show}
           </Button>
         ) : null}
-        {folder.name && !open ? (
-          <Button variant="ghost" aria-expanded={false} onClick={() => setOpen(true)}>
+        {folder.name ? (
+          <Button
+            variant="ghost"
+            aria-expanded={open}
+            aria-controls="exchange-folder-change"
+            onClick={() => setOpen((o) => !o)}
+          >
             {s.change}
           </Button>
         ) : null}
       </div>
       {open || !folder.name ? (
-        <div className={styles.actions}>
+        <div className={styles.actions} id="exchange-folder-change">
           <Button
             variant="secondary"
             onClick={() =>
@@ -342,9 +355,7 @@ export function FolderLine({ ex }: { ex: ExchangeService }) {
                   setNote(r === 'refused' ? s.refused : r === 'set' ? s.set : null);
                   read();
                 })
-                .catch((e: unknown) =>
-                  setNote(pickProblem(e instanceof Error ? e.message : 'failed')),
-                )
+                .catch((e: unknown) => setNote(folderProblem(e)))
             }
           >
             {s.choose}
@@ -356,9 +367,7 @@ export function FolderLine({ ex }: { ex: ExchangeService }) {
                 void ex
                   .resetFolder()
                   .then(read)
-                  .catch((e: unknown) =>
-                    setNote(e instanceof Error && e.message === 'busy' ? s.busy : s.refused),
-                  )
+                  .catch((e: unknown) => setNote(folderProblem(e)))
               }
             >
               {s.reset}

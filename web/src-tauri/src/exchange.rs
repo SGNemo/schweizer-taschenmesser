@@ -67,6 +67,9 @@ pub struct ExchangeHost {
     /// The disk store of files (opened once per run; `None` inside when files are off here).
     disk: Mutex<Option<Option<Arc<DiskFiles>>>>,
     slot: Mutex<Option<Parts>>,
+    /// The remote-control ticket taken when a drag entered the page (`exchange_drag_start`): a
+    /// drop is queued only when no mouse/keyboard session was open at any moment since.
+    drag: Mutex<Option<(Arc<Remote>, lan_sync::input::remote::Ticket)>>,
     /// A confirmation is on screen; a second one is refused instead of stacked.
     asking: AtomicBool,
 }
@@ -182,8 +185,9 @@ impl ExchangeHost {
         disk.clone().flatten()
     }
 
-    /// Whether a received file is still open (asking, coming in, or paused with its part): its
-    /// part lives in the current folder, so the folder may not change before it ends.
+    /// Whether a received file asks or comes in now: its part lives in the current folder, so the
+    /// folder may not change before it ends. A paused file does not hold it (it could for up to a
+    /// day): after a change its part is not found and it ends `failed`/`expired`.
     fn receiving(&self, app: &AppHandle) -> bool {
         self.disk(app).is_some_and(|d| {
             d.views().iter().any(|v| {
@@ -192,7 +196,6 @@ impl ExchangeHost {
                         v.state,
                         lan_sync::exchange::store::FileState::Asking
                             | lan_sync::exchange::store::FileState::Receiving
-                            | lan_sync::exchange::store::FileState::Paused
                     )
             })
         })
@@ -704,6 +707,22 @@ fn still_uncontrolled(
     }
 }
 
+/// As `still_uncontrolled`, and when no hub ran at the start: one started meanwhile must not have
+/// had a mouse/keyboard session either.
+fn still_uncontrolled_in(
+    state: &ExchangeHost,
+    guard: Option<(Arc<Remote>, lan_sync::input::remote::Ticket)>,
+) -> Result<(), String> {
+    if guard.is_none() {
+        if let Ok(parts) = state.parts() {
+            if parts.remote.full_session_open() || parts.remote.full_opened().0 > 0 {
+                return Err("busy-controlled".to_owned());
+            }
+        }
+    }
+    still_uncontrolled(guard)
+}
+
 /// Queues files Rust got from the dialog or the drop (hashes each: never on the main thread).
 fn queue_paths(disk: &DiskFiles, key: &PublicKey, paths: &[std::path::PathBuf]) -> QueuedFiles {
     let mut out = QueuedFiles::default();
@@ -748,7 +767,7 @@ pub fn exchange_pick_files(
         .collect();
     // checked again after the dialog: a remote session (even one already closed again) or a
     // pause may have started meanwhile
-    still_uncontrolled(guard)?;
+    still_uncontrolled_in(&state, guard)?;
     file_target(&state, &peer)?;
     Ok(queue_paths(&disk, &key, &paths))
 }
@@ -761,10 +780,19 @@ pub(crate) fn dropped(app: &AppHandle, peer: &str, paths: Vec<std::path::PathBuf
     let peer = peer.to_owned();
     std::thread::spawn(move || {
         let state = app.state::<ExchangeHost>();
-        let outcome = file_target(&state, &peer).and_then(|key| {
-            let disk = state.disk(&app).ok_or("no-folder")?;
-            Ok(queue_paths(&disk, &key, &paths))
-        });
+        // the drag's ticket, once: a drop without one (or after a remote session) queues nothing
+        let ticket = state.drag.lock().ok().and_then(|mut d| d.take());
+        let checked = match (ticket, state.parts()) {
+            (Some(t), _) => still_uncontrolled(Some(t)),
+            (None, Ok(_)) => Err("busy-controlled".to_owned()),
+            (None, Err(e)) => Err(e),
+        };
+        let outcome = checked
+            .and_then(|()| file_target(&state, &peer))
+            .and_then(|key| {
+                let disk = state.disk(&app).ok_or("no-folder")?;
+                Ok(queue_paths(&disk, &key, &paths))
+            });
         let _ = app.emit(
             DROPPED,
             match outcome {
@@ -779,6 +807,17 @@ pub(crate) fn dropped(app: &AppHandle, peer: &str, paths: Vec<std::path::PathBuf
             },
         );
     });
+}
+
+/// A drag entered the exchange page: the remote-control ticket is taken now and checked at the
+/// drop (a phone that controls mouse and keyboard must never move files, also not by dragging).
+#[tauri::command(async)]
+pub fn exchange_drag_start(state: State<'_, ExchangeHost>) -> Result<(), String> {
+    let guard = uncontrolled(&state)?;
+    if let Ok(mut d) = state.drag.lock() {
+        *d = guard;
+    }
+    Ok(())
 }
 
 /// The outcome of a drop (no path, no name).
@@ -807,7 +846,7 @@ pub fn exchange_answer(
     let disk = disk_of(&app, &state)?;
     // a controlling phone must not approve its own large file past the PC owner's question
     if yes {
-        still_uncontrolled(uncontrolled(&state)?)?;
+        still_uncontrolled_in(&state, uncontrolled(&state)?)?;
     }
     Ok(tokens.iter().filter(|t| disk.answer(t, yes)).count() as u32)
 }
@@ -861,14 +900,15 @@ pub fn exchange_open_file(
     use tauri_plugin_opener::OpenerExt as _;
     let disk = disk_of(&app, &state)?;
     // remote control never touches files: a click of a controlling phone opens nothing
-    still_uncontrolled(uncontrolled(&state)?)?;
+    still_uncontrolled_in(&state, uncontrolled(&state)?)?;
     let path = crate::exchange_files::openable(&disk, &token).ok_or("not-openable")?;
     app.opener()
         .open_path(path.to_string_lossy(), None::<&str>)
         .map_err(|_| "failed".to_owned())
 }
 
-/// _Im Ordner zeigen_: the received file selected in its folder (every risk class).
+/// _Im Ordner zeigen_: the received file selected in its folder (every risk class). Showing runs
+/// nothing and moves nothing, so it needs no remote-control guard (unlike _Öffnen_).
 #[tauri::command(async)]
 pub fn exchange_reveal(
     app: AppHandle,
@@ -949,7 +989,7 @@ pub fn exchange_choose_folder(
     let Some(chosen) = dialog.blocking_pick_folder() else {
         return Ok("cancelled".into());
     };
-    still_uncontrolled(guard)?;
+    still_uncontrolled_in(&state, guard)?;
     if state.receiving(&app) {
         return Err("busy".to_owned());
     }
@@ -963,10 +1003,11 @@ pub fn exchange_choose_folder(
     Ok("set".into())
 }
 
-/// Back to `Downloads/Nemo`.
+/// Back to `Downloads/Nemo`. (An offer that arrives between the `busy` check and the switch
+/// still writes its part to the old folder and ends `failed`; accepted – the window is one call.)
 #[tauri::command(async)]
 pub fn exchange_reset_folder(app: AppHandle, state: State<'_, ExchangeHost>) -> Result<(), String> {
-    still_uncontrolled(uncontrolled(&state)?)?;
+    still_uncontrolled_in(&state, uncontrolled(&state)?)?;
     if state.receiving(&app) {
         return Err("busy".to_owned());
     }

@@ -18,6 +18,7 @@ export const noExchange: ExchangeService = {
   sendFile: unsupported,
   pickFiles: unsupported,
   dropFiles: () => false,
+  dragStarted: () => undefined,
   onDropped: () => () => undefined,
   answerFiles: unsupported,
   withdrawFile: unsupported,

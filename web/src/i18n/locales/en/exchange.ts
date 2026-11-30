@@ -111,6 +111,7 @@ export const exchange: Strings['exchange'] = {
     receiving: (percent: number) => `Arriving … ${percent} %`,
     sending: (percent: number) => `Sending … ${percent} %`,
     startsNext: 'Starts once the current file is in.',
+    accepted: 'Accepted.',
     askLarge: 'Larger than 100 MB. Accept?',
     askDaily: 'More than 1 GB came from this device today already. Accept?',
     askOther: 'Accept?',

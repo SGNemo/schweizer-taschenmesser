@@ -334,6 +334,7 @@ export function createFakeExchange(side: 'pc' | 'phone'): ExchangeService {
       }, 50);
       return true;
     },
+    dragStarted: () => undefined,
     onDropped: (cb) => {
       dropListeners.add(cb);
       return () => dropListeners.delete(cb);

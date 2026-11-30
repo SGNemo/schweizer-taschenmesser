@@ -84,7 +84,7 @@ export function fileLine(
   const incoming = f.direction === 'in';
   switch (f.state) {
     case 'asking':
-      if (answered) return streaming ? s.startsNext : null;
+      if (answered) return streaming ? s.startsNext : s.accepted;
       return f.reason === 'large' ? s.askLarge : f.reason === 'daily' ? s.askDaily : s.askOther;
     case 'receiving':
       return s.receiving(percentOf(f));
@@ -133,6 +133,29 @@ export function queuedLines(q: ExchangeQueued): string[] {
   if (q.tooLarge > 0) lines.push(t.exchange.files.tooLarge(q.tooLarge));
   if (q.unreadable > 0) lines.push(t.exchange.files.unreadable(q.unreadable));
   return lines;
+}
+
+/** Tokens this page said yes to that still ask (another file comes in first). Memory only. */
+export const answered = new Set<string>();
+
+/** Answered tokens that stopped asking leave the set (checked against every file, all devices). */
+export function pruneAnswered(all: readonly ExchangeFile[]): void {
+  for (const token of answered) {
+    if (!all.some((f) => f.token === token && f.state === 'asking')) answered.delete(token);
+  }
+}
+
+/** Why an answer did not go through, as a calm line. */
+export function answerProblem(e: unknown): string {
+  const code = e instanceof Error ? e.message : 'failed';
+  return code === 'busy-controlled' ? t.exchange.files.busyControlled : t.exchange.files.failed;
+}
+
+/** Why the receive folder did not change, as a calm line. */
+export function folderProblem(e: unknown): string {
+  const code = e instanceof Error ? e.message : 'failed';
+  if (code === 'busy') return t.exchange.files.folder.busy;
+  return pickProblem(code) ?? t.exchange.files.failed;
 }
 
 /** A pick's or a drop's error as a calm line; `null` for a cancelled dialog. */

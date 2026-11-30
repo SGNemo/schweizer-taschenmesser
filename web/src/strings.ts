@@ -12243,6 +12243,7 @@ export const de = {
       receiving: (percent: number) => `Kommt an … ${percent} %`,
       sending: (percent: number) => `Wird gesendet … ${percent} %`,
       startsNext: 'Startet, sobald die laufende Datei da ist.',
+      accepted: 'Angenommen.',
       askLarge: 'Größer als 100 MB. Annehmen?',
       askDaily: 'Heute kam von diesem Gerät schon mehr als 1 GB. Annehmen?',
       askOther: 'Annehmen?',

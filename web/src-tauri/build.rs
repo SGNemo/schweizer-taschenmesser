@@ -72,6 +72,7 @@ const COMMANDS: &[&str] = &[
     "exchange_set_enabled",
     "exchange_set_device",
     "exchange_files",
+    "exchange_drag_start",
     "exchange_pick_files",
     "exchange_answer",
     "exchange_withdraw",

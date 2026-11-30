@@ -80,6 +80,7 @@
     "allow-exchange-set-enabled",
     "allow-exchange-set-device",
     "allow-exchange-files",
+    "allow-exchange-drag-start",
     "allow-exchange-pick-files",
     "allow-exchange-answer",
     "allow-exchange-withdraw",

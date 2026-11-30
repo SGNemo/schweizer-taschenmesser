@@ -622,6 +622,9 @@ impl HubWipe for AppHub<'_> {
             .forget_files();
         // previews of received images go with the exchange's data
         if let Ok(cache) = self.0.path().app_cache_dir() {
+            let _one = crate::exchange_files::DECODING
+                .lock()
+                .unwrap_or_else(|p| p.into_inner());
             let _ = std::fs::remove_dir_all(cache.join(crate::exchange_files::THUMBS));
         }
         self.0
