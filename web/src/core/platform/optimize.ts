@@ -52,7 +52,21 @@ export type CareTool =
   | 'recycleBin'
   | 'startupApps'
   | 'systemProtection'
-  | 'powerSettings';
+  | 'powerSettings'
+  | 'displayAdvanced';
+
+/** The Windows build and the tools it has (`disk_care_tools`). */
+export interface CareTools {
+  /** `CurrentBuildNumber`; 0 when it cannot be read. */
+  build: number;
+  tools: CareTool[];
+}
+
+/** Refresh rate of the primary display: now and the highest at the current resolution. */
+export interface DisplayModes {
+  nowHz: number;
+  maxHz: number;
+}
 
 export type CareKind = 'cleanup' | 'startup' | 'tweak';
 
@@ -143,6 +157,11 @@ export interface TweakState {
   sourceUrl: string;
   /** `explorer`: open Explorer windows show it after a refresh. */
   refresh: 'none' | 'explorer';
+  /**
+   * The power plan only: the plan active before the first change made here (from the journal),
+   * and only while that plan is listed; `null` for everything else.
+   */
+  original: string | null;
 }
 
 /** Outcome of "Alle zurücksetzen": setting ids. */
@@ -195,6 +214,12 @@ export interface OptimizeService {
   setTweak(id: string, target: boolean | string): Promise<number | null>;
   /** Puts every setting changed here back to the state from before its first change. */
   resetTweaks(): Promise<TweakReset>;
+  /** The Windows build and the tools it offers (read only). */
+  careTools(): Promise<CareTools>;
+  /** The primary display's refresh rates; `null` when they cannot be read. */
+  displayModes(): Promise<DisplayModes | null>;
+  /** Whether the PC has a battery; `null` when Windows cannot tell. */
+  hasBattery(): Promise<boolean | null>;
 }
 
 const unsupported = (): Promise<never> => Promise.reject(new Error('unsupported'));
@@ -213,4 +238,7 @@ export const noOptimize: OptimizeService = {
   tweaks: unsupported,
   setTweak: unsupported,
   resetTweaks: unsupported,
+  careTools: unsupported,
+  displayModes: unsupported,
+  hasBattery: unsupported,
 };

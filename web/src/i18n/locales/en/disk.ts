@@ -16,8 +16,7 @@ export const disk: Strings['disk'] = {
   tabs: {
     drives: 'Drives',
     tidy: 'Tidy up',
-    startup: 'Startup',
-    tweaks: 'Windows settings',
+    optimize: 'Optimise',
     system: 'System',
     history: 'History',
   } as const,
@@ -672,5 +671,108 @@ export const disk: Strings['disk'] = {
     title: 'Drive health',
     health: (drive: string) =>
       `${drive} reports problems. It’s best to back up the data on it soon.`,
+  },
+  opt: {
+    lead: 'What helps on this PC – and what it costs. What Nemo changes you can take back; the rest Nemo opens for you in Windows.',
+    onlyWindows:
+      'Optimising is only available on Windows. Nemo changes nothing here on this device.',
+    loading: 'Nemo is checking …',
+    failed: 'Nemo could not read this PC just now.',
+    check: 'Check again',
+    openInWindows: 'Open in Windows',
+    openInWindowsLabel: (title: string) => `Open in Windows: ${title}`,
+    openFailed: 'That could not be opened. This Windows version may not have the page.',
+    resetHint:
+      'Returns the settings to how they were before your first change. Take back start-up entries one by one in the history.',
+    befund: {
+      eyebrow: 'Findings',
+      title: 'What Nemo sees on this PC',
+      readAt: (time: string) => `checked at ${time}`,
+      autostart: (n: number) =>
+        n === 1
+          ? '1 program starts with Windows.'
+          : `${formatNumber(n)} programs start with Windows.`,
+      autostartSub: 'Fewer programs at start-up means ready sooner, with more memory free.',
+      autostartAction: 'Review',
+      driveFull: (drive: string, pct: number) => `Drive ${drive} is ${formatNumber(pct)} % full.`,
+      driveSubSsd: 'From about 85 %, an SSD can write more slowly.',
+      driveSub: 'More free space gives Windows room for updates.',
+      driveAction: 'Open clean-up',
+      refresh: (now: number, max: number) =>
+        `Your main display runs at ${formatNumber(now)} Hz but can do ${formatNumber(max)} Hz.`,
+      refreshSub: (max: number) =>
+        `At ${formatNumber(max)} Hz, motion in games and scrolling looks smoother.`,
+      refreshAction: 'Open in Windows',
+      saver: 'Active power plan: Power saver.',
+      saverSub:
+        'It saves power by slowing the processor. On a PC without a battery there is little to gain from it.',
+      saverAction: 'Choose Balanced',
+      fine: (list: string) => `Looks fine: ${list}.`,
+      fineItem: {
+        drives: 'system drive has room',
+        refresh: 'display at full refresh rate',
+        plan: 'power plan fits',
+      } as Record<string, string>,
+      allFine: 'Nemo sees nothing worth changing here right now.',
+      fold: 'Hide findings',
+      unfold: 'Show findings',
+    },
+    since: {
+      title: 'Since your first change',
+      note: 'From the history – Nemo stores nothing extra for this.',
+      what: 'Item',
+      before: 'Before',
+      now: 'Now',
+      autostart: 'Programs at start-up',
+      plan: 'Power plan',
+      noBoot:
+        'Without administrator rights, Nemo cannot measure whether Windows now starts faster.',
+      fold: 'Hide comparison',
+      unfold: 'Show comparison',
+    },
+    measures: {
+      title: 'All measures',
+    },
+    group: {
+      start: 'Start-up',
+      energie: 'Power',
+      ruhiger: 'Calmer and more private',
+      ruhigerNote: 'Does not make the PC faster – only calmer, more private or clearer.',
+      fold: (name: string) => `Hide ${name}`,
+      unfold: (name: string) => `Show ${name}`,
+    },
+    autostartToggle: (n: number) =>
+      n === 1 ? 'Review 1 program' : `Review ${formatNumber(n)} programs`,
+    label: {
+      gain: 'Gain:',
+      cost: 'Cost:',
+      for: 'For:',
+      forRow: {
+        animations: 'if you like it calmer',
+        dragFullWindows: 'if you like it calmer',
+        pointerSonar: 'if you like it calmer',
+        fileExtensions: 'if you work with files a lot',
+        hiddenFiles: 'if you work with files a lot',
+        advertisingId: 'if you want to share less',
+        trackAppLaunches: 'if you want to share less',
+      } as Record<string, string>,
+    },
+    row: {
+      autostart: {
+        title: 'Start-up programs',
+        gain: 'Ready sooner after signing in, more memory free.',
+        cost: 'Programs you switch off start only when you open them.',
+        for: 'everyone',
+      },
+      plan: {
+        title: 'Power plan',
+        gain: 'A little more performance on mains, usually small on desktops; more battery on a laptop with the saving plan.',
+        cost: 'More performance means more power and heat.',
+        for: 'everyone; with care on a laptop',
+      },
+    },
+    power: {
+      allAccounts: 'Applies to all accounts on this PC.',
+    },
   },
 };

@@ -2,6 +2,7 @@
 //! facts, monitors and default audio devices. Everything is read-only and needs no admin rights;
 //! whatever cannot be read is simply left out.
 
+use crate::display::Mode;
 use crate::gpu::{merge_gpus, DxgiAdapter, RegistryAdapter};
 use crate::net::RawAdapter;
 use crate::{Battery, Gpu, Hardware, WifiState};
@@ -12,6 +13,27 @@ pub fn gpus() -> Vec<Gpu> {
 
 pub fn battery() -> Option<Battery> {
     imp::battery()
+}
+
+/// Whether this computer has a battery at all: `Some(false)` only when Windows says "no system
+/// battery", `None` when it cannot tell. One yes/no for "Optimieren" (Befund P1), nothing more.
+pub fn has_battery() -> Option<bool> {
+    imp::has_battery()
+}
+
+/// `GetSystemPowerStatus`' `BatteryFlag`: 255 = unknown status, the bit 128 = no system battery.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn battery_present(flag: u8) -> Option<bool> {
+    if flag == 255 {
+        None
+    } else {
+        Some(flag & 128 == 0)
+    }
+}
+
+/// The primary display's current mode and every mode Windows lists for it; `None` elsewhere.
+pub fn primary_display_modes() -> Option<(Mode, Vec<Mode>)> {
+    imp::primary_display_modes()
 }
 
 pub fn hardware() -> Hardware {
@@ -40,7 +62,8 @@ mod imp {
     };
     use windows::Win32::Graphics::Gdi::{
         EnumDisplayMonitors, EnumDisplaySettingsW, GetMonitorInfoW, DEVMODEW,
-        ENUM_CURRENT_SETTINGS, HDC, HMONITOR, MONITORINFO, MONITORINFOEXW,
+        ENUM_CURRENT_SETTINGS, ENUM_DISPLAY_SETTINGS_MODE, HDC, HMONITOR, MONITORINFO,
+        MONITORINFOEXW,
     };
     use windows::Win32::NetworkManagement::IpHelper::{
         GetAdaptersAddresses, GAA_FLAG_SKIP_ANYCAST, GAA_FLAG_SKIP_DNS_SERVER,
@@ -54,13 +77,14 @@ mod imp {
         KEY_READ, REG_VALUE_TYPE,
     };
     use windows::Win32::System::SystemInformation::GetSystemFirmwareTable;
+    use windows::Win32::UI::WindowsAndMessaging::MONITORINFOF_PRIMARY;
 
     pub fn battery() -> Option<Battery> {
         let mut s = SYSTEM_POWER_STATUS::default();
         // SAFETY: `s` is a live, writable struct of the exact type the call fills.
         unsafe { GetSystemPowerStatus(&mut s) }.ok()?;
-        // BatteryFlag: 128 = no battery, 255 = unknown.
-        if s.BatteryFlag == 128 || s.BatteryFlag == 255 {
+        // BatteryFlag: the bit 128 = no battery, 255 = unknown.
+        if battery_present(s.BatteryFlag) != Some(true) {
             return None;
         }
         Some(Battery {
@@ -68,6 +92,77 @@ mod imp {
             charging: s.BatteryFlag & 8 != 0,
             plugged_in: s.ACLineStatus == 1,
         })
+    }
+
+    pub fn has_battery() -> Option<bool> {
+        let mut s = SYSTEM_POWER_STATUS::default();
+        // SAFETY: `s` is a live, writable struct of the exact type the call fills.
+        unsafe { GetSystemPowerStatus(&mut s) }.ok()?;
+        battery_present(s.BatteryFlag)
+    }
+
+    /// Most modes read from one display (a real list has a few dozen to a few hundred).
+    const MAX_MODES: u32 = 4096;
+
+    /// Notes the device name of the primary monitor and stops the enumeration there.
+    unsafe extern "system" fn primary_proc(
+        hmon: HMONITOR,
+        _hdc: HDC,
+        _rect: *mut RECT,
+        data: LPARAM,
+    ) -> windows::core::BOOL {
+        // SAFETY: `data` is the `Option<[u16; 32]>` passed by `primary_display_modes()`, alive for
+        // the whole call.
+        let out = unsafe { &mut *(data.0 as *mut Option<[u16; 32]>) };
+        let mut info = MONITORINFOEXW::default();
+        info.monitorInfo.cbSize = std::mem::size_of::<MONITORINFOEXW>() as u32;
+        // SAFETY: `info` is a live struct with `cbSize` set as the API requires.
+        if unsafe { GetMonitorInfoW(hmon, std::ptr::from_mut(&mut info).cast::<MONITORINFO>()) }
+            .as_bool()
+            && info.monitorInfo.dwFlags & MONITORINFOF_PRIMARY != 0
+        {
+            *out = Some(info.szDevice);
+            return false.into();
+        }
+        true.into()
+    }
+
+    /// The primary display's current mode and its mode list (`EnumDisplaySettingsW` with
+    /// `ENUM_CURRENT_SETTINGS`, then with 0, 1, … until Windows says there are no more). Only
+    /// width, height and frequency are kept; the device name stays here.
+    pub fn primary_display_modes() -> Option<(Mode, Vec<Mode>)> {
+        let mut device: Option<[u16; 32]> = None;
+        // SAFETY: the callback only touches the option behind the pointer, which outlives the call.
+        unsafe {
+            let _ = EnumDisplayMonitors(
+                None,
+                None,
+                Some(primary_proc),
+                LPARAM(std::ptr::from_mut(&mut device) as isize),
+            );
+        }
+        let mut device = device?;
+        // The name is NUL-terminated by the OS; the last element is forced to 0 all the same.
+        device[device.len() - 1] = 0;
+        let read = |n: ENUM_DISPLAY_SETTINGS_MODE| -> Option<Mode> {
+            let mut dm = DEVMODEW {
+                dmSize: std::mem::size_of::<DEVMODEW>() as u16,
+                ..Default::default()
+            };
+            // SAFETY: `device` is the NUL-terminated name the OS gave; `dm` is a live struct.
+            unsafe { EnumDisplaySettingsW(PCWSTR(device.as_ptr()), n, &mut dm) }
+                .as_bool()
+                .then_some(Mode {
+                    width: dm.dmPelsWidth,
+                    height: dm.dmPelsHeight,
+                    hz: dm.dmDisplayFrequency,
+                })
+        };
+        let current = read(ENUM_CURRENT_SETTINGS)?;
+        let modes = (0..MAX_MODES)
+            .map_while(|i| read(ENUM_DISPLAY_SETTINGS_MODE(i)))
+            .collect();
+        Some((current, modes))
     }
 
     fn utf16(buf: &[u16]) -> String {
@@ -311,7 +406,7 @@ mod imp {
                     width: dm.dmPelsWidth,
                     height: dm.dmPelsHeight,
                     refresh_hz: dm.dmDisplayFrequency,
-                    primary: info.monitorInfo.dwFlags & 1 != 0, // MONITORINFOF_PRIMARY
+                    primary: info.monitorInfo.dwFlags & MONITORINFOF_PRIMARY != 0,
                 });
             }
         }
@@ -511,6 +606,14 @@ mod imp {
 mod imp {
     use super::*;
 
+    pub fn has_battery() -> Option<bool> {
+        None
+    }
+
+    pub fn primary_display_modes() -> Option<(Mode, Vec<Mode>)> {
+        None
+    }
+
     pub fn dxgi_adapters() -> Vec<DxgiAdapter> {
         Vec::new()
     }
@@ -582,6 +685,12 @@ mod imp {
     pub fn battery() -> Option<Battery> {
         None
     }
+    pub fn has_battery() -> Option<bool> {
+        None
+    }
+    pub fn primary_display_modes() -> Option<(Mode, Vec<Mode>)> {
+        None
+    }
     pub fn hardware() -> Hardware {
         Hardware::default()
     }
@@ -590,5 +699,22 @@ mod imp {
     }
     pub fn wifi() -> Option<WifiState> {
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::battery_present;
+
+    #[test]
+    fn only_windows_no_battery_flag_means_no_battery() {
+        assert_eq!(battery_present(128), Some(false));
+        // "no battery" is a bit: other bits may be set with it (but 255 = unknown)
+        assert_eq!(battery_present(128 | 8), Some(false));
+        assert_eq!(battery_present(128 | 1), Some(false));
+        assert_eq!(battery_present(255), None);
+        for flag in [0, 1, 2, 4, 8, 9] {
+            assert_eq!(battery_present(flag), Some(true), "{flag}");
+        }
     }
 }
