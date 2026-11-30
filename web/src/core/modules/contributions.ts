@@ -20,6 +20,7 @@ import type {
   MoneyNotice,
   MoneyRow,
   PlannableItem,
+  PlanToday,
   Reserve,
   ResolvedState,
 } from './types';
@@ -36,7 +37,8 @@ const preload =
       | 'linkTarget'
       | 'pile'
       | 'reserves'
-      | 'moneyRows',
+      | 'moneyRows'
+      | 'planToday',
     manifests: readonly ModuleManifest[],
   ) =>
   () =>
@@ -82,11 +84,22 @@ export type RequestedIds = Readonly<Record<string, readonly string[]>>;
  * the others; the planner reaches the write-back of a source through `plannableSource`. `requested` reaches
  * each source as `ctx.requested` (its own ids only): a thing without a date is listed only when asked for.
  */
+/**
+ * The things of every given source, and (planner day room 4, L10) which sources answered this very read: a thing a
+ * source that answered does not list is gone from its module; one of a failed source is only unknown for now.
+ */
+export type PlannableList = PlannableEntry[] & {
+  readonly answered?: readonly string[];
+  /** The days this read listed for: a source lists only what falls inside them. */
+  readonly window?: { readonly today: string; readonly until: string };
+};
+
 export async function collectPlannable(
   ctx: { today: string; until: string },
   manifests: readonly ModuleManifest[],
   requested?: RequestedIds,
-): Promise<PlannableEntry[]> {
+): Promise<PlannableList> {
+  const answered: string[] = [];
   const lists = await Promise.all(
     manifests.map(async (m) => {
       const load = m.contributions?.plannable;
@@ -94,17 +107,39 @@ export async function collectPlannable(
       const asked = requested?.[m.id];
       const own = asked?.length ? { ...ctx, requested: [...asked] } : ctx;
       try {
-        return (await (await load()).default.list(own)).map((i) => ({
+        const listed = (await (await load()).default.list(own)).map((i) => ({
           ...withSteps(i),
           moduleId: m.id,
         }));
+        answered.push(m.id);
+        return listed;
       } catch (e) {
-        console.error(`[plannable] source "${m.id}" failed`, e);
+        // The module id and the error's name only: a source's error may carry a title.
+        console.error(
+          `[plannable] source "${m.id}" failed`,
+          e instanceof Error ? e.name : typeof e,
+        );
         return [];
       }
     }),
   );
-  return lists.flat();
+  // Not enumerable: the list stays a plain array for every other reader (equality, JSON, the run's hash).
+  const out = lists.flat();
+  Object.defineProperty(out, 'answered', { value: answered, enumerable: false });
+  Object.defineProperty(out, 'window', {
+    value: { today: ctx.today, until: ctx.until },
+    enumerable: false,
+  });
+  return out;
+}
+
+/**
+ * The modules whose plan source answered the read that produced `list` (L10) – taken from the list itself, so a
+ * module switched on while an older list is still shown never counts as „answered with nothing“. A row whose thing
+ * such a source no longer lists is gone at once – no write, the stored row stays until a run tidies it.
+ */
+export function listingSources(list: PlannableList | undefined): ReadonlySet<string> {
+  return new Set(list?.answered ?? []);
 }
 
 /**
@@ -130,7 +165,7 @@ export function withSteps<T extends PlannableItem>(i: T): T {
 export function usePlannable(
   ctx: { today: string; until: string },
   requested?: RequestedIds,
-): PlannableEntry[] | undefined {
+): PlannableList | undefined {
   const states = useModuleStates();
   const ids = activeManifests(states)
     .map((m) => m.id)
@@ -191,6 +226,47 @@ export function usePiles(
           : (await collectPiles(ctx, list)).filter((p) => areas.includes(p.area))
         : undefined,
     preload('pile', list),
+  );
+}
+
+/**
+ * Today's plan for the „Heute“ card (planner day room 4, L7): the first active module that provides `planToday` –
+ * never `accounts`. A failing provider means no plan (the card stays as without a planner); its error's name only.
+ */
+export async function collectPlanToday(
+  manifests: readonly ModuleManifest[],
+): Promise<PlanToday | undefined> {
+  // The planner only: the slot carries a plan row's title, so no other module can ever fill it (`accounts` least).
+  const m = manifests.find((x) => x.id === 'planner' && x.contributions?.planToday);
+  if (!m) return undefined;
+  try {
+    return await (await m.contributions!.planToday!()).default();
+  } catch (e) {
+    console.error(`[planToday] source "${m.id}" failed`, e instanceof Error ? e.name : typeof e);
+    return undefined;
+  }
+}
+
+/**
+ * The „Heute“ card's read of today's plan (L7), live. `undefined` while loading, `null` without a provider (the planner
+ * off) or when it has nothing to say. Only the „Heute“ card calls this.
+ */
+export function usePlanToday(): PlanToday | null | undefined {
+  const states = useModuleStates();
+  const list = activeManifests(states);
+  const ids = list.map((m) => m.id).join(',');
+  return useSharedLiveQuery(
+    `planToday|${today()}|${ids}|${states === undefined}`,
+    async () => (states ? ((await collectPlanToday(list)) ?? null) : undefined),
+    // The provider reads every source like the planner page: their lazy modules load first, so the live query keeps
+    // its tracking across them.
+    () =>
+      Promise.all([
+        preload('planToday', list)(),
+        preload('plannable', list)(),
+        preload('calendarItems', list)(),
+        preload('pile', list)(),
+      ]),
   );
 }
 

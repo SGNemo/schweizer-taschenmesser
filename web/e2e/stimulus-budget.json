@@ -214,11 +214,11 @@
       "buttons": 50,
       "links": 99,
       "icons": 192,
-      "firstScreenActions": 52,
+      "firstScreenActions": 46,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 19,
+      "colouredAboveFold": 17,
       "signatureBlocks": 0
     },
     "d1920--home-calm": {
@@ -811,7 +811,7 @@
     },
     "p412--home-calm": {
       "height": 1334,
-      "buttons": 15,
+      "buttons": 13,
       "links": 15,
       "icons": 20,
       "firstScreenActions": 23,
@@ -910,7 +910,7 @@
       "buttons": 64,
       "links": 14,
       "icons": 39,
-      "firstScreenActions": 39,
+      "firstScreenActions": 35,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,

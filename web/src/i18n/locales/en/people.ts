@@ -93,4 +93,10 @@ export const people: Strings['people'] = {
   calendarGift: (who: string, what: string) => `Gift for ${who}: ${what}`,
   widgetEmpty: 'No people yet.',
   widgetSummary: (n: number) => (n === 1 ? '1 gift open' : `${n} gifts open`),
+  widgetSoon: (n: number) => (n === 1 ? '1 birthday in 30 days' : `${n} birthdays in 30 days`),
+  picture: {
+    soon: (n: number) =>
+      n === 1 ? '1 birthday in the next 30 days' : `${n} birthdays in the next 30 days`,
+    none: 'No birthdays in the next 30 days.',
+  },
 };
