@@ -37,6 +37,9 @@ tauri-plugin-apk-installer = { path = "plugins/apk-installer" }
 tauri-plugin-secure-store = { path = "plugins/secure-store" }
 # Android "Share" target (text and links from other apps); a stub elsewhere.
 tauri-plugin-share-intent = { path = "plugins/share-intent" }
+# Device exchange (package 2c), phone: the system picker, share sheet and „Speichern unter“; reached from
+# Rust only (no command of its own); a stub on desktop.
+tauri-plugin-exchange-files = { path = "plugins/exchange-files" }
 # Finance: payment notifications of ticked apps as suggestions (Android only; registered in lib.rs for Android).
 tauri-plugin-payment-notes = { path = "plugins/payment-notes" }
 # Android browser: opens http(s) addresses in a Custom Tab (a stub on desktop).
@@ -51,6 +54,9 @@ serde_json = "1"
 # SQLite store; the desktop section below adds the store for the hub.
 taschenmesser-lan-sync = { path = "crates/lan-sync", default-features = false }
 base64 = "0.22"
+# Device exchange: small previews of received images (src/exchange_files.rs; JPEG/PNG/WebP/GIF with
+# decoder limits, pure Rust).
+taschenmesser-thumbs = { path = "crates/thumbs" }
 zeroize = "1"
 # Device exchange files (src/exchange_files.rs): the local day for the daily byte count (resets at
 # local midnight). Already in the lockfile (the torrent engine's).
@@ -103,6 +109,10 @@ tokio = { version = "1", features = ["time", "sync", "rt"] }
 taschenmesser-local-llm = { path = "crates/local-llm", optional = true }
 # Browser extension bridge (native messaging host + pipe server; src/vault_bridge.rs).
 taschenmesser-vault-bridge = { path = "crates/vault-bridge" }
+
+[dev-dependencies]
+# Unit tests of the device exchange's commands build a received file (its SHA-256 is the offer's).
+sha2 = "0.10"
 
 # WebView2 runtime detection and the "runtime missing" message box (src/webview2.rs).
 [target.'cfg(windows)'.dependencies]

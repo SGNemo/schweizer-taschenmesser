@@ -772,7 +772,7 @@
       "platforms": "both",
       "icon": "swap",
       "hue": "ocean",
-      "hue2": "teal",
+      "hue2": "fern",
       "head": "standard",
       "widget": "status",
       "name": {
@@ -780,12 +780,12 @@
         "en": "Device drop"
       },
       "short": {
-        "de": "Notizen und Links zwischen Handy und PC hin- und herschicken",
-        "en": "Send notes and links between phone and PC"
+        "de": "Notizen, Links, Bilder und Dateien zwischen Handy und PC hin- und herschicken",
+        "en": "Send notes, links, images and files between phone and PC"
       },
       "description": {
-        "de": "Notizen und Links zwischen Handy und PC hin- und herschicken – im Heimnetz, über die bestehende Kopplung.",
-        "en": "Send notes and links between phone and PC – on your home network, over the existing pairing."
+        "de": "Notizen, Links, Bilder und Dateien zwischen Handy und PC hin- und herschicken – im Heimnetz, über die bestehende Kopplung.",
+        "en": "Send notes, links, images and files between phone and PC – on your home network, over the existing pairing."
       }
     }
   ],
