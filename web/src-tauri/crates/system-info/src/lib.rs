@@ -9,6 +9,7 @@ use sysinfo::{
     MINIMUM_CPU_UPDATE_INTERVAL,
 };
 
+pub mod display;
 pub mod gaming;
 pub mod gpu;
 pub mod health;
@@ -16,6 +17,11 @@ pub mod net;
 mod platform;
 pub mod smbios;
 pub mod tone;
+
+/// Whether this computer has a battery (`None` = cannot tell). A yes/no only, for "Optimieren".
+pub fn has_battery() -> Option<bool> {
+    platform::has_battery()
+}
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
