@@ -339,7 +339,7 @@ export default function start(): () => void {
       .then(() => undefined, logError('planner.unrequest')),
   );
   // The ToDo widget's evening action: the planner opens its own preview of the evening ops (nothing moves yet).
-  // „Tag abschließen“ on the „Heute“ card (package 5): the sheet in today's room; the name on the bus stays.
+  // The evening button of the card (package 5): opens the sheet to close the day, in the room of today.
   const offRest = bus.on('plan.restRequested', (req) => req.open(CLOSE_PATH));
   const offDisabling = bus.on('module.disabling', async ({ moduleId, policy }) => {
     if (moduleId !== MODULE_ID) return;
