@@ -49,16 +49,19 @@ const untilText = (minutes: number): string =>
       ? t.focus.today.inMinutes(minutes)
       : t.focus.today.inHours(Math.floor(minutes / 60), minutes % 60);
 
-/** The card's width in px (its wrapper on the overview), kept current; 0 before the first measurement. */
+/** The card's width in px (its wrapper on the overview), kept current; 0 until the first layout reports it. */
 function useCardWidth(ref: RefObject<HTMLElement | null>): number {
   const [w, setW] = useState(0);
   useLayoutEffect(() => {
     const el = ref.current?.closest<HTMLElement>('[data-size]') ?? ref.current?.parentElement;
     if (!el) return;
-    const measure = () => setW(Math.round(el.getBoundingClientRect().width));
-    measure();
+    // the ResizeObserver's own entries (its first one comes with the first layout): no forced layout while the
+    // overview builds up
     if (typeof ResizeObserver !== 'function') return;
-    const ro = new ResizeObserver(measure);
+    const ro = new ResizeObserver((entries) => {
+      const last = entries?.at(-1);
+      if (last) setW(Math.round(last.borderBoxSize?.[0]?.inlineSize ?? last.contentRect.width));
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, [ref]);

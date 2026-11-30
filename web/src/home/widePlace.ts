@@ -13,40 +13,30 @@ export const WIDE_QUERY = '(min-width: 900px)';
 export const isWidePlace = (size: WidgetSize, pageWide: boolean, desktop: boolean): boolean =>
   desktop && pageWide && (size === 'm' || size === 'l');
 
-/** The nearest `page` container around `el` (the one the picture rules query), else its parent. */
-function pageContainer(el: HTMLElement): HTMLElement | null {
-  for (let a = el.parentElement; a; a = a.parentElement) {
-    const name = getComputedStyle(a).containerName;
-    if (name && name.split(/\s+/).includes('page')) return a;
-  }
-  return el.parentElement;
-}
-
 /**
- * Whether the `page` container around `el` is at least 44rem (its content box, as a container query reads it), read
- * in the layout phase before the first paint and kept current on resize; only a change of the answer renders again
- * (not every frame of a resize). False until it is known.
+ * Whether the overview's grid `el` is at least 44rem wide – the grid fills its `page` container's content box, so this
+ * is the width the picture rules' container query reads. Read once in the layout phase before the first paint, then
+ * from the ResizeObserver's own entries: no walk up the tree and no forced layout while the overview builds up
+ * (profiling, pictures round 2: both cost the overview about 0.1 s at 4× CPU). Only a change of the answer renders
+ * again.
  */
 export function usePageWide(el: HTMLElement | null): boolean {
-  // a guess until the container is measured (before the first paint): with a wide window the page is wide, so the
+  // a guess until the grid is measured (before the first paint): with a wide window the page is wide, so the
   // overview does not draw every card twice on its first visit
   const [wide, setWide] = useState(
     () => typeof window !== 'undefined' && window.innerWidth >= 1024,
   );
   useLayoutEffect(() => {
-    const box = el ? pageContainer(el) : null;
-    if (!box) return;
-    const measure = () => {
-      const cs = getComputedStyle(box);
-      const w =
-        box.clientWidth - parseFloat(cs.paddingLeft || '0') - parseFloat(cs.paddingRight || '0');
-      const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      setWide(w / root >= WIDE_PAGE_REM);
-    };
-    measure();
+    if (!el) return;
+    const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const apply = (w: number) => setWide(w / root >= WIDE_PAGE_REM);
+    apply(el.getBoundingClientRect().width);
     if (typeof ResizeObserver !== 'function') return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(box);
+    const ro = new ResizeObserver((entries) => {
+      const last = entries?.at(-1);
+      if (last) apply(last.contentRect.width);
+    });
+    ro.observe(el);
     return () => ro.disconnect();
   }, [el]);
   return wide;
