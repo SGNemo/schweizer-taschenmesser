@@ -1493,6 +1493,10 @@ export const de = {
       title: 'Jetzt dran',
       start: 'Anfangen',
       startMin: (n: number) => `Anfangen · ${n} Min`,
+      // Planner day room 4 (L7, LOOK §5): today's plan on the card.
+      planCount: (n: number) => (n === 1 ? '1 Ding heute' : `${n} Dinge heute`),
+      planRoutines: (n: number) => (n === 1 ? 'Routinen · 1 offen' : `Routinen · ${n} offen`),
+      planOpens: '. Öffnet den Tag.',
       later: 'Später',
       other: 'Etwas anderes',
       laterDone: 'Auf morgen verschoben.',

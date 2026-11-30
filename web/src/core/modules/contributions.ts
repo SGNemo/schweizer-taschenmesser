@@ -224,7 +224,15 @@ export function usePlanToday(): PlanToday | null | undefined {
   return useSharedLiveQuery(
     `planToday|${today()}|${ids}|${states === undefined}`,
     async () => (states ? ((await collectPlanToday(list)) ?? null) : undefined),
-    preload('planToday', list),
+    // The provider reads every source like the planner page: their lazy modules load first, so the live query keeps
+    // its tracking across them.
+    () =>
+      Promise.all([
+        preload('planToday', list)(),
+        preload('plannable', list)(),
+        preload('calendarItems', list)(),
+        preload('pile', list)(),
+      ]),
   );
 }
 

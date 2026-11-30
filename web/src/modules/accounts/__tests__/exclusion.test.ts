@@ -269,6 +269,26 @@ it('the vault is no plan source, so it has no routines-group turn, switch or cho
   expect(manifest.contributions ?? {}).not.toHaveProperty('plannable');
 });
 
+it('the vault never provides today’s plan, and the collector skips it even if a manifest set it (planner day room 4, L7)', async () => {
+  expect(manifest.contributions ?? {}).not.toHaveProperty('planToday');
+  const { collectPlanToday } = await import('@/core/modules/contributions');
+  let called = false;
+  const forged = {
+    ...manifest,
+    contributions: {
+      ...manifest.contributions,
+      planToday: async () => ({
+        default: async () => {
+          called = true;
+          return { rows: 1, routinesOpen: 0, next: { key: 'accounts:x', title: 'Geheim' } };
+        },
+      }),
+    },
+  };
+  expect(await collectPlanToday([forged])).toBeUndefined();
+  expect(called).toBe(false);
+});
+
 it('the vault is never a pile part (planner hub 2, package 2)', () => {
   expect(manifest.contributions ?? {}).not.toHaveProperty('pile');
   expect(manifest.contributions ?? {}).not.toHaveProperty('pileAreas');
