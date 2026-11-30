@@ -452,6 +452,13 @@ DO-A3. _Rückgängig:_ Verlauf → „Rückgängig“ beim Eintrag „… starte
 DO-A4. _Beide Richtungen:_ Ein Programm im Task-Manager deaktivieren → in Nemo (Reiter neu öffnen) steht es auf aus; in Nemo einschalten → Task-Manager zeigt „Aktiviert“. Eine Verknüpfung im Autostart-Ordner (`shell:startup`) lässt sich genauso schalten und liegt danach weiter im Ordner. ☐
 DO-A5. _Ohne Adminrechte:_ Als Standardbenutzer (kein Administrator): Schalten der eigenen Einträge funktioniert ohne Nachfrage von Windows; „In den Windows-Einstellungen ändern“ öffnet Einstellungen → Apps → Autostart. ☐
 
+#### Optimieren (Runde `feat/pc-optimize-tab`, PC optimieren Paket 1) – nur auf echtem Windows prüfbar
+
+Die früheren Reiter „Autostart“ und „Windows-Einstellungen“ sind jetzt Gruppen im Reiter **Optimieren** (Start, Energie, Ruhiger und privater); die Tests DO-A* und DO3-* gelten dort weiter. Als Standardbenutzer, auf Windows 10 und 11:
+PO-1-1. _Befund Bildwiederholrate:_ Desktop-PC mit einem 144-Hz-Bildschirm, in Windows (Einstellungen → System → Anzeige → Erweiterte Anzeige) auf 60 Hz gestellt: Dieser PC → Optimieren zeigt „Dein Hauptbildschirm läuft mit 60 Hz, kann aber 144 Hz.“. Auf 144 Hz zurückstellen, „Nachsehen“: die Zeile ist weg, unten steht „Bildschirm mit voller Bildrate“. Mit zwei Bildschirmen zählt nur der Hauptbildschirm. ☐
+PO-1-2. _Sprung Erweiterte Anzeige:_ In der Befund-Zeile „In Windows öffnen“ öffnet Einstellungen → System → Anzeige → Erweiterte Anzeige, auf Windows 10 und auf Windows 11 (bitte Build notieren). Öffnet sich nichts, steht „Das ließ sich nicht öffnen …“ als Hinweis. ☐
+PO-1-3. _Energiesparmodus nur am Desktop:_ Auf einem Desktop-PC ohne Akku in Optimieren → Energie den Plan „Energiesparmodus“ übernehmen, „Nachsehen“: der Befund zeigt „Aktiver Energiesparplan: Energiesparmodus.“ mit „Ausbalanciert wählen“; der Knopf stellt um (Systemsteuerung → Energieoptionen zeigt „Ausbalanciert“), „Rückgängig“ im Hinweis stellt zurück. Auf einem Laptop mit Akku fehlt die Zeile bei demselben Plan. ☐
+
 #### Übersicht und Dieser PC (Runde `feat/dashboard-variety-system-module`) – nur auf echtem Windows/Android prüfbar
 
 DV-V1. _GPU-Erkennung:_ Dieser PC → System → Grafik: die **RTX 4070** erscheint (mit Speicher ≈ 12 GB und Treiberversion, „aktiv“), **nicht** „Microsoft Basic Render Driver“. Bei mehreren Grafikkarten (z. B. Prozessorgrafik) sind alle gelistet. ☐
