@@ -6,7 +6,7 @@ import { pictureCost, PANORAMA_CEILING, SCENE_CEILING, withinCeiling } from '../
 import { panoramaScene, spotScene } from '../pictures';
 import { skyGrid } from '../testing';
 import type { SpotVars } from './types';
-import { way, WAY_MAX, type CairnSize, type WayVars } from './way';
+import { sidesOf, way, WAY_MAX, type CairnSize, type WayVars } from './way';
 
 /**
  * Package 3 – the way (handoff/03-planner, modules/planner.md): which parts are drawn for which vars under which sky,
@@ -21,15 +21,9 @@ const STRIP = [380, 112] as const;
 const BOXES = [BOX, ROOM, PHONE, STRIP] as const;
 const parts = (markup: string, part: string): number =>
   (markup.match(new RegExp(`data-part="${part}"`, 'g')) ?? []).length;
-/** Stones per layer: the sub-paths of the `stone` paths of that level (settled and new). */
+/** Stones per layer: the counts of `data-stones` on every stone path (settled and new). */
 const level = (m: string, j: number): number =>
-  [...m.matchAll(new RegExp(`<path d="([^"]+)"[^>]*data-part="stone"[^>]*data-level="${j}"`, 'g'))]
-    .concat([
-      ...m.matchAll(
-        new RegExp(`<path d="([^"]+)"[^>]*data-level="${j}"[^>]*data-part="stone"`, 'g'),
-      ),
-    ])
-    .reduce((n, x) => n + (x[1]!.match(/[Mm]/g) ?? []).length, 0);
+  [...m.matchAll(/data-stones="([^"]+)"/g)].reduce((n, x) => n + Number(x[1]!.split(' ')[j]), 0);
 /** Cairns per height: those with ≥ s stones minus those with ≥ s + 1. */
 const bySize = (m: string): number[] =>
   [1, 2, 3, 4].map((s) => level(m, s - 1) - (s < 4 ? level(m, s) : 0));
@@ -154,9 +148,10 @@ describe('the celebration: the new cairn settles, and only after an act', () => 
     expect(draw(DAY, three)).not.toContain('data-new');
     const m = draw(DAY, three, BOX, two);
     expect(m.match(/data-new="1"/g)).toHaveLength(1);
-    // the new cairn's four stones stand in its group
+    // the new cairn's four stones stand in its group (by tone: shade 0 and 2, lit 1 and 3)
     const g = /<g data-part="cairn-new" data-new="1">(.*?)<\/g>/.exec(m)?.[1] ?? '';
-    expect((g.match(/data-part="stone"/g) ?? []).length).toBe(4);
+    expect(g).toContain('data-stones="1 0 1 0"');
+    expect(g).toContain('data-stones="0 1 0 1"');
     expect(bySize(m)).toEqual([0, 1, 1, 1]);
   });
   it('the cairn just added settles, not the one furthest along (a ToDo at 0.47, then a routine)', () => {
@@ -172,10 +167,11 @@ describe('the celebration: the new cairn settles, and only after an act', () => 
     const groups = [...m.matchAll(/<g data-part="cairn-new" data-new="1">(.*?)<\/g>/g)];
     expect(groups).toHaveLength(1);
     // the routine's one stone is new; the ToDo's three stand settled
-    expect((groups[0]![1]!.match(/data-part="stone"/g) ?? []).length).toBe(1);
+    expect(groups[0]![1]).toContain('data-stones="1 0 0 0"');
+    expect(level(groups[0]![1]!, 1)).toBe(0);
     expect(level(m, 2)).toBe(1);
   });
-  it('several at once („schon erledigt“) settle together, each its own group', () => {
+  it('several at once („schon erledigt“) settle together, in one group', () => {
     const one = vars({ cairns: [{ at: 0.2, size: 2 }] });
     const three = vars({
       cairns: [
@@ -185,14 +181,36 @@ describe('the celebration: the new cairn settles, and only after an act', () => 
       ],
     });
     const m = draw(DAY, three, BOX, one);
-    expect(m.match(/data-part="cairn-new" data-new="1"/g)).toHaveLength(2);
+    const g = /<g data-part="cairn-new" data-new="1">(.*?)<\/g>/.exec(m)?.[1] ?? '';
+    expect(m.match(/data-part="cairn-new" data-new="1"/g)).toHaveLength(1);
+    expect(level(g, 0)).toBe(2);
     expect(bySize(m)).toEqual([1, 1, 0, 1]);
   });
-  it('a dozen at once share one settling group (the ceiling)', () => {
+  it('a dozen at once: the three nearest the walker settle in one group, the other nine just stand', () => {
     const twelve = vars({ cairns: cairns(Array(12).fill(4)) });
     const m = draw(NIGHT, twelve, BOX, vars());
-    expect(m.match(/data-part="cairn-new" data-new="1"/g)).toHaveLength(1);
+    const groups = [...m.matchAll(/<g data-part="cairn-new" data-new="1">(.*?)<\/g>/g)];
+    expect(groups).toHaveLength(1);
+    expect(level(groups[0]![1]!, 0)).toBe(3);
+    // the three furthest along are the ones that settle
+    expect(groups[0]![1]).toContain(`data-stones="3 0 3 0"`);
+    expect(level(m.replace(groups[0]![0], ''), 0)).toBe(9);
     expect(level(m, 3)).toBe(12);
+  });
+  it('a cairn keeps its side of the way when an earlier one sorts in ahead', () => {
+    const later = [
+      { at: 0.4, size: 2 as const },
+      { at: 0.6, size: 3 as const },
+    ];
+    const before = sidesOf(later);
+    const after = sidesOf([{ at: 0.1, size: 1 }, ...later]);
+    expect(after.slice(1)).toEqual(before);
+    // two at the very same place stand on both sides
+    const same = sidesOf([
+      { at: 0.3, size: 1 },
+      { at: 0.3, size: 1 },
+    ]);
+    expect(new Set(same).size).toBe(2);
   });
   it('un-ticking, the walker moving and a thirteenth thing mark nothing', () => {
     expect(draw(DAY, two, BOX, three)).not.toContain('data-new');
@@ -214,7 +232,10 @@ describe('cost, tokens, the panorama and the type', () => {
         for (const box of BOXES)
           for (const evening of [false, true]) {
             const d = spotScene(s, 'way', way, heavy(evening), box, {
-              prev: evening ? undefined : vars({ cairns: cairns(Array(11).fill(4)) }),
+              // one tick (the twelfth beside eleven settled) in the evening, a dozen at once by day
+              prev: evening
+                ? { ...heavy(true), cairns: heavy(true).cairns.slice(0, 11) }
+                : vars({ cairns: cairns(Array(11).fill(4)) }),
             });
             expect(
               withinCeiling(pictureCost(d), SCENE_CEILING),

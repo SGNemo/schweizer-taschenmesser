@@ -32,7 +32,7 @@ export type WayVars = {
 
 /** The most cairns drawn (the text names the number). */
 export const WAY_MAX = 12;
-/** New cairns that settle each in a group of their own; more at once share one. */
+/** New cairns that settle (the nearest the walker, in one group); more ticked at once just stand. */
 export const OWN_GROUPS = 3;
 
 /** The mockup's `SPOTS.way`: span, lowest crop, the things' scale and the way's line. */
@@ -66,6 +66,20 @@ function at(t: number): readonly [number, number] {
   const i = Math.min(P0.length - 2, Math.floor(u));
   const r = u - i;
   return [P0[i]![0] + (P0[i + 1]![0] - P0[i]![0]) * r, P0[i]![1] + (P0[i + 1]![1] - P0[i]![1]) * r];
+}
+
+/**
+ * The side of the way a cairn stands on, 0 or 1 (the mockup alternates by index): from its own place, so a cairn that
+ * sorts in ahead never flips the others; cairns at the very same place take turns.
+ */
+export function sidesOf(cairns: readonly WayCairn[]): number[] {
+  const seen = new Map<number, number>();
+  return cairns.map((c) => {
+    const key = Math.round(c.at * 1000);
+    const n = seen.get(key) ?? 0;
+    seen.set(key, n + 1);
+    return (key + n) % 2;
+  });
 }
 
 /** One cairn's stones in scene units (the mockup's `thing(x, y, inner)` with `scale(k)`, resolved), by layer. */
@@ -161,34 +175,26 @@ export const way: Spot<WayVars> = {
           { opacity: 0.7 },
         );
     }
-    // the cairns: one path per layer of stones for all settled cairns; each new cairn (an act raised the count: the
-    // cairns not in the drawing before, by place and height – several at once after „schon erledigt“) stands apart in
-    // a group the kit lets settle once
+    // the cairns' stones by tone: all shade stones (layers 0 and 2) in one path, all lit ones (layers 1 and 3) in another
+    // – `data-stones` counts them per layer. The new cairns (an act raised the count: those not in the drawing before,
+    // by place and height) stand in one group the kit lets settle once: at most `OWN_GROUPS`, the ones nearest the
+    // walker – one act's cairns share his place, so the group does not fan out; more ticked at once just stand.
     const fresh = prev !== undefined ? added(cairns, cairnsOf(prev)) : new Set<number>();
-    // the mockup's stone colours by layer: shade, lit side (`stoneLit` = stone toward wing by 0.42; lit is affine)
-    const stoneOf = (j: number) =>
-      j % 2 ? X.mix(L('thing-stone'), L('thing-wing'), 0.42) : L('thing-stone');
-    const settled = ['', '', '', ''];
-    // each new cairn settles in its own group (its stones grow from its own foot); more than `OWN_GROUPS` at once share
-    // one group, so a dozen ticked together stays under the ceiling (five elements instead of sixty)
-    const apart = fresh.size <= OWN_GROUPS;
-    const together = ['', '', '', ''];
-    const groups: string[] = [];
-    const group = (layers: readonly string[]) =>
-      `<g data-part="cairn-new" data-new="1">${layers
-        .map((d, j) => (d ? q(d, stoneOf(j), 'stone', { 'data-level': j }) : ''))
-        .join('')}</g>`;
-    cairns.forEach((c, i) => {
-      const stones = stonesOf(X, c, i);
-      if (!fresh.has(i)) stones.forEach((d, j) => (settled[j] += d));
-      else if (apart) groups.push(group(stones));
-      else stones.forEach((d, j) => (together[j] += d));
-    });
-    settled.forEach((d, j) => {
-      if (d) p(d, stoneOf(j), 'stone', { 'data-level': j });
-    });
-    if (together[0]) groups.push(group(together));
-    o += groups.join('');
+    const animated = new Set(
+      [...fresh].sort((a, b) => cairns[b]!.at - cairns[a]!.at || b - a).slice(0, OWN_GROUPS),
+    );
+    const sides = sidesOf(cairns);
+    const settled = new Tones();
+    const arriving = new Tones();
+    cairns.forEach((c, i) =>
+      stonesOf(X, c, sides[i]!).forEach((d, j) => (animated.has(i) ? arriving : settled).add(j, d)),
+    );
+    // the mockup's stone colours: shade, lit side (`stoneLit` = stone toward wing by 0.42; lit is affine)
+    const shade = L('thing-stone');
+    const litStone = X.mix(L('thing-stone'), L('thing-wing'), 0.42);
+    o += settled.markup(q, shade, litStone);
+    const fresh$ = arriving.markup(q, shade, litStone);
+    if (fresh$) o += `<g data-part="cairn-new" data-new="1">${fresh$}</g>`;
     if (rest) {
       // he sits by the fire, the lantern beside him
       thing(
@@ -249,4 +255,33 @@ export function added(now: readonly WayCairn[], before: readonly WayCairn[]): Se
     else out.add(i);
   });
   return out;
+}
+
+/**
+ * Stones gathered by tone (shade: layers 0 and 2, lit: 1 and 3), bottom layer first: two paths for any number of
+ * cairns (A11Y §4 – the heaviest sky leaves the way about two dozen elements). Only the sliver where a lit stone
+ * overlaps the shade stone above it paints the other way round than the mockup.
+ */
+class Tones {
+  private readonly d = ['', '', '', ''];
+  private readonly n = [0, 0, 0, 0];
+  add(layer: number, path: string): void {
+    this.d[layer] += path;
+    this.n[layer]!++;
+  }
+  markup(
+    q: (d: string, fill: string, part: string, extra?: Record<string, string | number>) => string,
+    shade: string,
+    lit: string,
+  ): string {
+    const one = (layers: readonly number[], fill: string): string => {
+      const d = layers.map((j) => this.d[j]).join('');
+      return d
+        ? q(d, fill, 'stone', {
+            'data-stones': this.n.map((n, j) => (layers.includes(j) ? n : 0)).join(' '),
+          })
+        : '';
+    };
+    return one([0, 2], shade) + one([1, 3], lit);
+  }
 }
