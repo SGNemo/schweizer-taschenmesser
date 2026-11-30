@@ -11,7 +11,7 @@ type: changed
 area: planner
 breaking: false
 de: Öffnest du im Plan etwas mit „Ganz öffnen“, kommst du beim Schließen zurück zu diesem Tag. Was im Modul erledigt wird, verschwindet sofort aus dem Plan.
-en: Open something from the plan with “Open” and closing it brings you back to that day. What you finish in a module leaves the plan at once.
+en: If you open something from the plan with “Open”, closing it brings you back to that day. What you finish in a module leaves the plan at once.
 ---
 
 ---

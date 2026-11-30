@@ -204,7 +204,7 @@ export default function NextWidget() {
               >
                 {/* The name is the masked title plus where it goes – never the raw title (amounts stay hidden). */}
                 <span id={planTitleId}>{mask(fromPlan.next.title)}</span>
-                <span className="sr-only">{t.focus.next.planOpens}</span>
+                <span className="sr-only">{`. ${t.focus.next.planOpens}`}</span>
               </Link>
               <div className={styles.actions}>
                 <Button
@@ -225,7 +225,7 @@ export default function NextWidget() {
             // Only routines open: the next step's place names them (CONCEPT §3), one tap to the room.
             <Link to={roomPath} className={`${styles.title} ${styles.planLink}`}>
               {t.focus.next.planRoutines(fromPlan.routinesOpen)}
-              <span className="sr-only">{t.focus.next.planOpens}</span>
+              <span className="sr-only">{`. ${t.focus.next.planOpens}`}</span>
             </Link>
           )}
           {(() => {

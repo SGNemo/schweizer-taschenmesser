@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
 import type { PlanToday } from '@/core/modules/types';
 import { setHideValues } from '@/core/focus/hideValues';
+import { patchFocusSettings } from '@/core/settings/focus';
 import { setNow } from '@/core/time/now';
 import { taskRepo } from '../repo';
 import NextWidget from '../widgets/NextWidget';
@@ -155,5 +156,21 @@ describe('the „Heute“ card reads today’s plan', () => {
     await waitFor(() => expect(title).not.toHaveTextContent('87,40'));
     expect(title.getAttribute('aria-label')).toBeNull();
     expect(title).not.toHaveAccessibleName(/87,40/);
+  });
+
+  it('with „Jetzt dran“ off, the plan’s next ToDo stays in the fold (no step above it)', async () => {
+    await patchFocusSettings({ nextOne: false });
+    const first = (await taskRepo.active().toArray()).find(
+      (x) => x.title === 'Formular ausfüllen',
+    )!;
+    await taskRepo.update(first.id, { plannedFor: TODAY });
+    plan = {
+      next: { key: `todos:${first.id}`, title: 'Formular ausfüllen' },
+      rows: 1,
+      routinesOpen: 0,
+    };
+    draw();
+    expect(await screen.findByTestId('day-plan')).toHaveTextContent('Formular ausfüllen');
+    expect(screen.queryByTestId('next-card')).toBeNull();
   });
 });

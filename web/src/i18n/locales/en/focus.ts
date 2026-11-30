@@ -136,7 +136,7 @@ export const focus: Strings['focus'] = {
     startMin: (n: number) => `Start · ${n} min`,
     planCount: (n: number) => (n === 1 ? '1 thing today' : `${n} things today`),
     planRoutines: (n: number) => (n === 1 ? 'Routines · 1 open' : `Routines · ${n} open`),
-    planOpens: '. Opens the day.',
+    planOpens: 'Opens the day.',
     later: 'Later',
     other: 'Something else',
     laterDone: 'Moved to tomorrow.',
