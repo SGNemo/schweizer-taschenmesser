@@ -18,6 +18,8 @@ export interface SkyTileProps {
   textBox?: PxBox;
   /** The aurora's tone (music while it plays): a token (`var(--…)`) or `#rrggbb`; anything else draws none. */
   aurora?: string;
+  /** The module's sky rule (music, `MUSIC_SKY`): never the moon, and the stars of a dark sky. */
+  night?: { moon: boolean; stars: boolean };
   /** The body keeps to this share of the width (clock: `[0.6, 1]`, the right 40 %). */
   bodyZone?: readonly [number, number];
   /** The ink of the text follows the sky (`data-ink` on the tile). */
@@ -36,6 +38,7 @@ export function SkyTile({
   textBox,
   aurora,
   bodyZone,
+  night,
   className,
   children,
 }: SkyTileProps) {
@@ -45,12 +48,23 @@ export function SkyTile({
   const box = useBox(ref, on);
   const idPrefix = `st${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   // boxes given inline are compared by value: the tile redraws only when they really change
-  const shape = JSON.stringify([textBox, bodyZone]);
+  const shape = JSON.stringify([textBox, bodyZone, night]);
   const held = usePicturesHeld();
   const drawn = useMemo(() => {
     if (!on || held || box.w === 0) return null;
-    const [tb, bz] = JSON.parse(shape) as [SkyTileProps['textBox'], SkyTileProps['bodyZone']];
-    return tileScene(sky, [box.w, box.h], { textBox: tb, aurora, bodyZone: bz, idPrefix });
+    const [tb, bz, nt] = JSON.parse(shape) as [
+      SkyTileProps['textBox'],
+      SkyTileProps['bodyZone'],
+      SkyTileProps['night'],
+    ];
+    return tileScene(sky, [box.w, box.h], {
+      textBox: tb,
+      aurora,
+      bodyZone: bz,
+      noMoon: nt ? !nt.moon : undefined,
+      stars: nt?.stars,
+      idPrefix,
+    });
   }, [on, held, sky, box.w, box.h, shape, aurora, idPrefix]);
   if (!on) return <div className={className}>{children}</div>;
   return (

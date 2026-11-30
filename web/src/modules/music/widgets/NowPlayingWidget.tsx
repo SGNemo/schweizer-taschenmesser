@@ -1,6 +1,6 @@
 import { clock, useProgress } from '../nowPlayingTime';
 import { COVER_PX, coverFor, useCover } from '../useCover';
-import { auroraOf } from '../picture';
+import { auroraOf, MUSIC_SKY } from '../picture';
 import { useSharedSky } from '@/core/scene/sharedSky';
 import { usePictureShown } from '@/stores/ui';
 import { pictureGate, SkyTile, useSceneEnv, usePictureKind } from '@/ui/scene';
@@ -127,7 +127,13 @@ export default function NowPlayingWidget() {
         ) : null}
       </WidgetBody>
       {pictured ? (
-        <SkyTile moduleId="music" sky={sky} aurora={aurora} className={styles.miniSky} />
+        <SkyTile
+          moduleId="music"
+          sky={sky}
+          aurora={aurora}
+          night={MUSIC_SKY}
+          className={styles.miniSky}
+        />
       ) : null}
     </>
   );

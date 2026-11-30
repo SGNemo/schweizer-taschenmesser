@@ -844,6 +844,8 @@ export interface SceneOptions {
    * so the text stands on plain sky (living scenes A11Y §2). Absent: nothing changes.
    */
   textBox?: ViewBox;
+  /** Stars also on a "Schlicht" scene (music's sky tile: sky with stars, never the moon). Absent: none there. */
+  stars?: boolean;
 }
 
 /** A crop's width in px when none is given: the scene on an overview card (A11Y §4, 336 × 269). */
@@ -1204,7 +1206,7 @@ export function sceneSvg(state: SceneState, o: SceneOptions = {}): SceneSvg {
   };
   // "Schlicht" is sky and body only (CONCEPT §6): no stars either
   // the porthole below 48 px: stars would be specks under a pixel
-  if (starry && s.cover < 4 && !falling && !plain && !tiny) {
+  if (starry && s.cover < 4 && !falling && (!plain || o.stars) && !tiny) {
     open('stars');
     const moonLight = moonBody ? moonIllum : 0;
     stars(

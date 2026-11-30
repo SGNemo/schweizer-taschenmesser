@@ -357,7 +357,7 @@ export function AreaFrame({
             </div>
           </HeadSurface>
         ) : null}
-        <PageContainer variant={variant} hue={hue} held={firstReadHeld}>
+        <PageContainer variant={variant} hue={hue} held={firstReadHeld} edge="module">
           {framed && !stage ? (
             // Under a standard head: what a page still brings for the signature slot and its strips lies in the
             // page (the area packages decide what stays), never in the head.

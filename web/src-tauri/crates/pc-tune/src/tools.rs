@@ -16,16 +16,23 @@ pub enum Tool {
     SystemProtection,
     /// Settings → System → Power.
     PowerSettings,
+    /// Settings → System → Display → Advanced display (refresh rate of a display).
+    DisplayAdvanced,
 }
 
+/// The first Windows 10 release (build 10240): a build that cannot be read counts as this one,
+/// so the tools every Windows 10 has stay offered.
+pub const BASE_BUILD: u32 = 10240;
+
 impl Tool {
-    pub const ALL: [Tool; 6] = [
+    pub const ALL: [Tool; 7] = [
         Tool::StorageSettings,
         Tool::DiskCleanup,
         Tool::RecycleBin,
         Tool::StartupApps,
         Tool::SystemProtection,
         Tool::PowerSettings,
+        Tool::DisplayAdvanced,
     ];
 
     pub fn code(self) -> &'static str {
@@ -36,7 +43,32 @@ impl Tool {
             Tool::StartupApps => "startupApps",
             Tool::SystemProtection => "systemProtection",
             Tool::PowerSettings => "powerSettings",
+            Tool::DisplayAdvanced => "displayAdvanced",
         }
+    }
+
+    /// The first Windows build that has the tool's page (all of them exist on Windows 10; the
+    /// Settings page "Startup" arrived with version 1803).
+    pub fn min_build(self) -> u32 {
+        match self {
+            Tool::StartupApps => 17134,
+            Tool::StorageSettings
+            | Tool::DiskCleanup
+            | Tool::RecycleBin
+            | Tool::SystemProtection
+            | Tool::PowerSettings
+            | Tool::DisplayAdvanced => BASE_BUILD,
+        }
+    }
+
+    /// The codes of the tools this Windows build has (`build` 0 = unknown: the base build).
+    pub fn available(build: u32) -> Vec<&'static str> {
+        let build = if build == 0 { BASE_BUILD } else { build };
+        Tool::ALL
+            .into_iter()
+            .filter(|t| t.min_build() <= build)
+            .map(Tool::code)
+            .collect()
     }
 
     pub fn from_code(code: &str) -> Option<Tool> {
@@ -53,6 +85,11 @@ impl Tool {
             Tool::StartupApps => (Home::Windows, "explorer.exe", &["ms-settings:startupapps"]),
             Tool::SystemProtection => (Home::System32, "SystemPropertiesProtection.exe", &[]),
             Tool::PowerSettings => (Home::Windows, "explorer.exe", &["ms-settings:powersleep"]),
+            Tool::DisplayAdvanced => (
+                Home::Windows,
+                "explorer.exe",
+                &["ms-settings:display-advanced"],
+            ),
         }
     }
 
@@ -191,7 +228,14 @@ mod tests {
         for t in Tool::ALL {
             assert_eq!(Tool::from_code(t.code()), Some(t));
         }
-        for bad in ["", "cmd", "explorer.exe", "storageSettings ", "../x"] {
+        for bad in [
+            "",
+            "cmd",
+            "explorer.exe",
+            "storageSettings ",
+            "../x",
+            "ms-settings:display-advanced",
+        ] {
             assert_eq!(Tool::from_code(bad), None, "{bad}");
         }
     }
@@ -213,6 +257,51 @@ mod tests {
                     "{a}"
                 );
             }
+        }
+        // Every argument exactly as listed here: a new tool adds its line on purpose.
+        let all: Vec<(&str, &str, &[&str])> = Tool::ALL
+            .into_iter()
+            .map(|t| {
+                let (_, program, args) = t.command();
+                (t.code(), program, args)
+            })
+            .collect();
+        let expected: Vec<(&str, &str, &[&str])> = vec![
+            (
+                "storageSettings",
+                "explorer.exe",
+                &["ms-settings:storagesense"],
+            ),
+            ("diskCleanup", "cleanmgr.exe", &[]),
+            ("recycleBin", "explorer.exe", &["shell:RecycleBinFolder"]),
+            ("startupApps", "explorer.exe", &["ms-settings:startupapps"]),
+            ("systemProtection", "SystemPropertiesProtection.exe", &[]),
+            ("powerSettings", "explorer.exe", &["ms-settings:powersleep"]),
+            (
+                "displayAdvanced",
+                "explorer.exe",
+                &["ms-settings:display-advanced"],
+            ),
+        ];
+        assert_eq!(all, expected);
+    }
+
+    #[test]
+    fn tools_are_offered_from_their_minimum_build() {
+        let all: Vec<&str> = Tool::ALL.into_iter().map(Tool::code).collect();
+        // unknown build: everything of the first Windows 10, not the Settings startup page
+        let base = Tool::available(0);
+        assert!(!base.contains(&"startupApps"));
+        assert!(base.contains(&"displayAdvanced"));
+        assert_eq!(Tool::available(BASE_BUILD), base);
+        assert!(!Tool::available(17133).contains(&"startupApps"));
+        assert_eq!(Tool::available(17134), all);
+        assert_eq!(Tool::available(26100), all);
+        for t in Tool::ALL {
+            assert!(
+                t.min_build() >= BASE_BUILD && t.min_build() < 22000,
+                "{t:?}"
+            );
         }
     }
 

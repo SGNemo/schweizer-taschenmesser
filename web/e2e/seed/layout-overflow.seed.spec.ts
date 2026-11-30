@@ -10,7 +10,9 @@ import { bootDev, SEED_TODAY, test } from './helpers';
  * entry page, the overview, library, tools and settings fit every window width, light and dark. Nothing may make the
  * document or `main` scroll sideways, and no element inside `main` may end beyond the window unless it sits in a scroller
  * that itself fits (a chip row on a phone, the hour strip). The area's sub-navigation wraps on the desktop instead of
- * cutting off, and a page narrower than the shell is centred in it.
+ * cutting off, and a page narrower than the shell is centred in it. A module page narrower than a wide page (`reading`,
+ * `content`, `narrow`) is not centred on its own: it starts at the left edge of the centred wide page (maintainer report
+ * 2026-11-29, `PageContainer` `data-edge='module'`; guard of the shared edge: `page-edge.seed.spec.ts`).
  */
 const VIEWPORTS = [
   { name: '1280x720', width: 1280, height: 720 },
@@ -93,7 +95,7 @@ interface Report {
   /** The sidebar at 1920 × 1080 (identity v3.1, F06): `null` without a wide sidebar; `overflow` = px beyond its scroller. */
   sidebar: { groups: number; links: number; rowH: number; overflow: number } | null;
   /** Left/right free space of the page container inside `main` (px), `null` without a container. */
-  centre: { left: number; right: number; width: number } | null;
+  centre: { left: number; right: number; width: number; module: boolean; wide: number } | null;
   main: { left: number; right: number } | null;
 }
 
@@ -211,6 +213,12 @@ function report(page: Page): Promise<Report> {
               left: Math.round(pb.left - mb.left),
               right: Math.round(mb.right - pb.right),
               width: Math.round(pb.width),
+              module: pageEl?.dataset.edge === 'module' && pageEl.dataset.layout !== 'full',
+              // the wide page's width in px (`--page-wide` is in rem)
+              wide: Math.round(
+                parseFloat(getComputedStyle(doc).getPropertyValue('--page-wide')) *
+                  parseFloat(getComputedStyle(doc).fontSize),
+              ),
             }
           : null,
       main: mb ? { left: Math.round(mb.left), right: Math.round(mb.right) } : null,
@@ -281,11 +289,15 @@ for (const vp of VIEWPORTS) {
               0,
             );
           // A page that does not fill the shell is centred in it (equal air left and right).
-          if (r.centre && r.main && r.centre.left > 40)
+          if (r.centre && r.main && r.centre.left > 40) {
+            // a narrower module page: the wide page it lines up with is the centred box
+            const c = r.centre;
+            const extra = c.module && c.width < c.wide ? c.wide - c.width : 0;
             expect(
-              Math.abs(r.centre.left - r.centre.right),
+              Math.abs(c.left - (c.right - extra)),
               `${path}: page not centred`,
             ).toBeLessThanOrEqual(2);
+          }
         }
       });
     }

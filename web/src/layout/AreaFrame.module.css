@@ -46,6 +46,15 @@
   --bleed-end: var(--frame-bleed-end, var(--bleed-start));
   padding: var(--head-pad) var(--bleed-end) 0 var(--bleed-start);
 }
+/* The head starts where the page does (`PageContainer` `data-edge='module'`): at the left edge of a wide page, also for a
+   narrower layout, never centred on its own measure. `full` keeps the gutter like its page. */
+.inner:not([data-width='full']) {
+  margin-inline: max(
+      0px,
+      calc((100% - var(--page-wide) - var(--bleed-start) - var(--bleed-end)) / 2)
+    )
+    auto;
+}
 .inner[data-width='narrow'] {
   --head-max: calc(var(--page-narrow) + var(--bleed-start) + var(--bleed-end));
 }

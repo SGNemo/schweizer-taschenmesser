@@ -58,6 +58,12 @@ describe('pictureKinds (CONCEPT-HOME §4)', () => {
       ['scene', 'scene', 'sign'],
     ],
     [
+      "cockpit with the large display's weather tile: it takes one of the two places",
+      [scene('a'), scene('b'), weather],
+      { view: 'cockpit' as const, reserved: 1 },
+      ['scene', 'sign', 'scene'],
+    ],
+    [
       'home view "Ruhig": none (the weather stays its own)',
       [scene('a'), weather],
       { view: 'calm' as const },
@@ -143,5 +149,39 @@ describe('withFoldedPicture (package 7: the calendar\'s birds on the "Heute" car
     const own = scene('todos');
     const withOwn = { ...own, key: 'todos:next' };
     expect(withFoldedPicture([withOwn], 'todos:next', wire)[0]).toBe(withOwn);
+  });
+});
+
+describe('cards without a picture of their own (maintainer report 2026-11-29: "ein komisches Feld wie ein Block")', () => {
+  it('every widget of every module without a picture is "none" on the overview and in the cockpit, with room to spare', async () => {
+    const { allManifests } = await import('@/core/modules/registry');
+    const bare = allManifests.flatMap((m) =>
+      (m.widgets ?? [])
+        .filter((w) => !w.picture)
+        .map((w): KindCard => ({ key: `${m.id}:${w.id}`, moduleId: m.id })),
+    );
+    // at least the two that were reported
+    expect(bare.map((c) => c.key)).toEqual(expect.arrayContaining(['chat:recent', 'mail:inbox']));
+    for (const view of ['all', 'cockpit'] as const) {
+      const out = pictureKinds(bare, { view, pictures: 'playful', off: [] });
+      const placed = Object.entries(out).filter(([, k]) => k !== 'none');
+      expect(placed, view).toEqual([]);
+    }
+  }, 30_000);
+
+  it('the picture slot CSS only ever applies to a card of kind scene', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const css = readFileSync(resolve(__dirname, 'Pictures.css'), 'utf8').replace(
+      /\/\*[\s\S]*?\*\//g,
+      '',
+    );
+    const selectors = [...css.matchAll(/([^{}]*\[data-card-picture\][^{}]*)\{/g)].map((m) =>
+      m[1]!.trim(),
+    );
+    expect(selectors.length).toBeGreaterThan(0);
+    for (const sel of selectors)
+      for (const part of sel.split(','))
+        expect(part, 'a slot rule without the scene kind').toMatch(/\[data-picture='scene'\]/);
   });
 });

@@ -17,6 +17,7 @@ export function PageContainer({
   variant = 'content',
   hue,
   held = false,
+  edge,
   children,
 }: {
   variant?: PageLayout;
@@ -24,6 +25,8 @@ export function PageContainer({
   hue?: ModuleHue;
   /** Laid out but not painted (and busy) while the frame waits for the page's first read (`layout/firstReadHold`). */
   held?: boolean;
+  /** `module`: the shared left edge of module pages (`AreaFrame`): a narrower layout starts where a wide one does. */
+  edge?: 'module';
   children: ReactNode;
 }) {
   const [store] = useState(createPageWidthStore);
@@ -43,6 +46,7 @@ export function PageContainer({
         ref={ref}
         className={`${styles.page} ${styles[variant]}`}
         data-layout={variant}
+        data-edge={edge}
         data-hue={hue}
         data-held={held || undefined}
         aria-busy={held || undefined}
