@@ -1464,6 +1464,8 @@ section.sheet .headEnd button[aria-expanded='true'] {
   .roomWay {
     order: -1;
     height: 96px;
+    /* a smaller gap below the strip (space-3, not the column's space-5): the phone's page keeps its height budget */
+    margin-bottom: calc(var(--space-3) - var(--space-5));
   }
   .roomHero .thingTitle {
     font-size: var(--text-lg);
