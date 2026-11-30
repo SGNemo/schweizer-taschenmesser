@@ -1433,17 +1433,48 @@ fn optimize_commands_take_only_ids_closed_enums_or_catalogue_checked_text() {
             }
         }
     }
-    assert!(seen >= 13, "parsed {seen} commands");
+    assert!(seen >= 16, "parsed {seen} commands");
     assert!(
         src.contains("tweaks::set_as("),
         "the profile goes through the catalogue"
     );
+    // D2: the memory speed is read only once `ramSpeed` passed its hand test, checked before the
+    // SMBIOS read.
+    let ram = &src[src
+        .find("pub fn disk_opt_ram_speed(")
+        .expect("disk_opt_ram_speed")..];
+    let gate = ram
+        .find("reads::verified(::pc_tune::reads::RAM_SPEED)")
+        .expect("ramSpeed gate");
+    assert!(gate < ram.find("system_info::ram_speed()").expect("read"));
+    // Package 3 writes nothing: none of its commands reaches the journal or the registry.
+    for name in [
+        "disk_opt_ram_speed",
+        "disk_opt_driver",
+        "disk_opt_clock",
+        "disk_opt_reads",
+    ] {
+        let at = src.find(&format!("pub fn {name}(")).unwrap();
+        let body = &src[at..at + src[at..].find("\n}\n").unwrap()];
+        for w in [
+            "care.with",
+            "set_as",
+            "set_enabled",
+            "Journal",
+            "apply_undo",
+        ] {
+            assert!(!body.contains(w), "{name}: {w}");
+        }
+    }
     // The new reads of "Optimieren" take nothing at all.
     for name in [
         "disk_care_tools",
         "disk_display_modes",
         "disk_has_battery",
         "disk_opt_reads",
+        "disk_opt_ram_speed",
+        "disk_opt_driver",
+        "disk_opt_clock",
     ] {
         assert!(
             src.contains(&format!("pub fn {name}() ->")),
