@@ -20,7 +20,7 @@ export const tweakTitle = (id: string): string => t.disk.tweaks.title[id] ?? id;
 /** Focus wish for the foot of the groups (no setting has this id). */
 const TOP = ':top';
 
-/** The settings that make up the group "Ruhiger und privater" (all but the power plan). */
+/** The power plan has the group "Energie"; every other setting is in "Ruhiger und privater". */
 const isPlan = (x: TweakState): boolean => x.id === 'powerPlan';
 
 /**
