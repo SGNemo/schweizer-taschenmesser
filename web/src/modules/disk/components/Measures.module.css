@@ -1,0 +1,104 @@
+/* "Alle Maßnahmen": groups with a disclosure header, rows on one surface (hand-off 00 "Layout"). */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.groupHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.groupTitle {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+}
+.groupBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.groupBody[hidden] {
+  display: none;
+}
+.groupNote {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.fold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.fold:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.fact {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.factLabel {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+.forRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+/* The autostart row: text left, the disclosure right; the list opens below inside the row. */
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2);
+}
+.rowHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+.rowText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+.rowTitle {
+  margin: 0;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+}
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.panel[hidden] {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .rowHead {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

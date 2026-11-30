@@ -1,0 +1,170 @@
+/* Tab "Optimieren" (hand-off 00 "Layout and tokens"): sections `--space-6` apart. */
+.tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+.lead {
+  color: var(--text-muted);
+  margin: calc(-1 * var(--space-3)) 0 0;
+}
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+.headText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.eyebrow {
+  font-size: var(--text-caps);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+  font-variant-numeric: var(--font-num);
+}
+.body[hidden] {
+  display: none;
+}
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.fold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.fold:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Befund lines */
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-2);
+}
+.icon {
+  flex: none;
+  display: inline-flex;
+  color: var(--text-muted);
+  align-self: flex-start;
+  padding-top: 2px;
+}
+.lineText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.lineTitle {
+  margin: 0;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: var(--font-num);
+}
+.lineSub {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.action {
+  flex: none;
+}
+.action > button {
+  gap: var(--space-1);
+}
+.fine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.fineIcon {
+  display: inline-flex;
+  color: var(--success-ink);
+}
+
+/* Since: a real table, restyled at phone width (no layout table). */
+.tableWrap {
+  padding: var(--space-2) var(--space-3);
+}
+.table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-variant-numeric: var(--font-num);
+  /* Plan names are long single words: they wrap inside their column instead of widening it. */
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.table th,
+.table td {
+  padding: var(--space-2);
+  text-align: left;
+  vertical-align: top;
+}
+.table thead th {
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+  font-weight: var(--weight-semibold);
+}
+.table tbody tr + tr > * {
+  border-top: 1px solid var(--border);
+}
+.table tbody th {
+  font-weight: var(--weight-semibold);
+}
+
+@media (max-width: 899px) {
+  .line {
+    flex-wrap: wrap;
+  }
+  .action {
+    flex-basis: 100%;
+    padding-left: calc(20px + var(--space-3));
+  }
+}

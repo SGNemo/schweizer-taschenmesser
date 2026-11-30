@@ -3,59 +3,58 @@ import { getPlatform } from '@/core/platform';
 import type { TweakState } from '@/core/platform/optimize';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
-import { Button, Card, Dialog, EmptyState, SelectField, Skeleton, Switch } from '@/ui';
+import { Button, Dialog, EmptyState, SelectField, Skeleton, Switch } from '@/ui';
 import {
   changedHere,
   choiceLabel,
-  groupTweaks,
   isMicrosoftSource,
   resetMessage,
   switchState,
 } from '../logic/tweaks';
-import styles from './TweaksTab.module.css';
+import { MeasureFacts, MeasureGroup } from './MeasureGroup';
+import styles from './TweakGroups.module.css';
 
 /** The title of a setting (read at render time); an id without a text shows as itself. */
 export const tweakTitle = (id: string): string => t.disk.tweaks.title[id] ?? id;
 
-/** Focus wish for the top of the tab (no setting has this id). */
+/** Focus wish for the foot of the groups (no setting has this id). */
 const TOP = ':top';
 
+/** The settings that make up the group "Ruhiger und privater" (all but the power plan). */
+const isPlan = (x: TweakState): boolean => x.id === 'powerPlan';
+
 /**
- * Tab "Windows-Einstellungen": a small catalogue of settings Windows offers itself, each with
- * what it does, where Windows shows it and the Microsoft page that documents it. A change is made
- * natively only after the state from before is stored, can be taken back in the notice and later
- * in "Verlauf", and "Alle zurücksetzen" puts everything changed here back. Nothing is switched
- * without a click.
+ * The groups "Energie" and "Ruhiger und privater" of "Alle Maßnahmen": the small catalogue of
+ * settings Windows offers itself, each with what it brings, what it costs, for whom, where Windows
+ * shows it and the Microsoft page that documents it. A change is made natively only after the
+ * state from before is stored, can be taken back in the notice and later in "Verlauf", and "Alle
+ * zurücksetzen" in the foot puts every setting changed here back. Nothing is switched without a
+ * click. The tab reads the list (`list`) and reads it again after every change (`onReload`).
  */
-export function TweaksTab() {
+export function TweakGroups({
+  list,
+  failed,
+  onReload,
+  folds,
+}: {
+  list: TweakState[] | null;
+  failed: boolean;
+  onReload: () => void;
+  folds: {
+    energie: [boolean, (open: boolean) => void];
+    ruhiger: [boolean, (open: boolean) => void];
+  };
+}) {
   const optimize = getPlatform().disk.optimize;
   const toast = useUiStore((s) => s.toast);
-  const [list, setList] = useState<TweakState[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const rows = useRef(new Map<string, HTMLLIElement>());
-  const lead = useRef<HTMLParagraphElement>(null);
+  const foot = useRef<HTMLParagraphElement>(null);
   const resetWrap = useRef<HTMLDivElement>(null);
   const focusWish = useRef<string | null>(null);
   const x = t.disk.tweaks;
-
-  useEffect(() => {
-    if (!optimize.windows) return;
-    let alive = true;
-    optimize
-      .tweaks()
-      .then((r) => {
-        if (!alive) return;
-        setList(r);
-        setFailed(false);
-      })
-      .catch(() => alive && setFailed(true));
-    return () => {
-      alive = false;
-    };
-  }, [optimize, reload]);
+  const o = t.disk.opt;
 
   // A change can replace the very control that had the focus (two buttons become a switch, the
   // reset button leaves with the last change). The focus then goes to what stands in its place,
@@ -68,27 +67,17 @@ export function TweaksTab() {
     if (active && active !== document.body) return;
     const target =
       wish === TOP
-        ? (resetWrap.current?.querySelector<HTMLElement>('button') ?? lead.current)
+        ? (resetWrap.current?.querySelector<HTMLElement>('button') ?? foot.current)
         : rows.current
             .get(wish)
             ?.querySelector<HTMLElement>('[data-control] :is([role="switch"], select, button)');
     target?.focus();
   }, [list]);
 
-  if (!optimize.windows) {
-    return (
-      <div className={styles.tab}>
-        <EmptyState title={x.onlyWindows}>
-          <p>{x.onlyWindowsHint}</p>
-        </EmptyState>
-      </div>
-    );
-  }
-
   /** Reads the list again; the focus follows to `wish` if its control is gone by then. */
   const readAgain = (wish: string | null) => {
     focusWish.current = wish;
-    setReload((n) => n + 1);
+    onReload();
   };
 
   const takeBack = (tweakId: string, entryId: number) => {
@@ -153,33 +142,30 @@ export function TweaksTab() {
     optimize.openTool('systemProtection').catch(() => toast(t.disk.tidy.windows.openFailed));
   };
 
-  const groups = list ? groupTweaks(list) : [];
+  const shown = list ? list.filter((s) => s.applicable) : [];
+  const plan = shown.find(isPlan);
+  const calm = shown.filter((s) => !isPlan(s));
   const changed = list ? changedHere(list) : [];
+  const row = (tweak: TweakState) => (
+    <li
+      key={tweak.id}
+      ref={(el) => {
+        if (el) rows.current.set(tweak.id, el);
+        else rows.current.delete(tweak.id);
+      }}
+      className={styles.row}
+      data-testid={`tweak-${tweak.id}`}
+    >
+      <Row tweak={tweak} onChange={(target) => change(tweak, target)} />
+    </li>
+  );
 
   return (
-    <div className={styles.tab}>
-      <p ref={lead} tabIndex={-1} className={styles.lead}>
-        {x.lead}
-      </p>
-      {changed.length > 0 ? (
-        <div className={styles.bar}>
-          <p className={styles.status}>{x.changedCount(changed.length)}</p>
-          <div ref={resetWrap}>
-            <Button onClick={() => (busy ? undefined : setConfirming(true))}>{x.resetAll}</Button>
-          </div>
-        </div>
-      ) : null}
+    <>
       {failed ? (
         <div className={styles.failed}>
           <p role="alert">{x.failed}</p>
-          <Button
-            onClick={() => {
-              setFailed(false);
-              readAgain(TOP);
-            }}
-          >
-            {x.again}
-          </Button>
+          <Button onClick={() => readAgain(TOP)}>{x.again}</Button>
         </div>
       ) : null}
       {!list && !failed ? (
@@ -188,35 +174,51 @@ export function TweaksTab() {
           <Skeleton width="60%" height="1.25rem" />
         </div>
       ) : null}
-      {list && groups.length === 0 ? <EmptyState title={x.none} /> : null}
-      {groups.map((g) => (
-        <section key={g.group} className={styles.group} aria-labelledby={`disk-tweaks-${g.group}`}>
-          <h2 id={`disk-tweaks-${g.group}`}>{x.group[g.group]}</h2>
-          <Card as="div">
-            <ul className={styles.list} aria-busy={busy}>
-              {g.items.map((tweak) => (
-                <li
-                  key={tweak.id}
-                  ref={(el) => {
-                    if (el) rows.current.set(tweak.id, el);
-                    else rows.current.delete(tweak.id);
-                  }}
-                  className={styles.row}
-                  data-testid={`tweak-${tweak.id}`}
-                >
-                  <Row tweak={tweak} onChange={(target) => change(tweak, target)} />
-                </li>
-              ))}
-            </ul>
-          </Card>
-        </section>
-      ))}
-      {groups.length > 0 ? (
+      {plan ? (
+        <MeasureGroup
+          id="energie"
+          name={o.group.energie}
+          open={folds.energie[0]}
+          onToggle={folds.energie[1]}
+          busy={busy}
+        >
+          {row(plan)}
+        </MeasureGroup>
+      ) : null}
+      {calm.length > 0 ? (
+        <MeasureGroup
+          id="ruhiger"
+          name={o.group.ruhiger}
+          note={o.group.ruhigerNote}
+          open={folds.ruhiger[0]}
+          onToggle={folds.ruhiger[1]}
+          busy={busy}
+        >
+          {calm.map(row)}
+        </MeasureGroup>
+      ) : null}
+      {list && shown.length === 0 ? <EmptyState title={x.none} /> : null}
+      {shown.length > 0 ? (
         <div className={styles.foot}>
-          <p className={styles.muted}>{x.restorePointHint}</p>
-          <Button variant="ghost" onClick={openRestorePoint}>
-            {x.restorePoint}
-          </Button>
+          {changed.length > 0 ? (
+            <div className={styles.bar}>
+              <p className={styles.status}>{x.changedCount(changed.length)}</p>
+              <div ref={resetWrap}>
+                <Button onClick={() => (busy ? undefined : setConfirming(true))}>
+                  {x.resetAll}
+                </Button>
+              </div>
+            </div>
+          ) : null}
+          <p ref={foot} tabIndex={-1} className={styles.muted}>
+            {o.resetHint}
+          </p>
+          <div className={styles.restore}>
+            <p className={styles.muted}>{x.restorePointHint}</p>
+            <Button variant="ghost" onClick={openRestorePoint}>
+              {x.restorePoint}
+            </Button>
+          </div>
         </div>
       ) : null}
       {confirming ? (
@@ -243,7 +245,7 @@ export function TweaksTab() {
           </ul>
         </Dialog>
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -315,8 +317,10 @@ function Row({
   onChange: (target: boolean | string) => void;
 }) {
   const x = t.disk.tweaks;
+  const o = t.disk.opt;
   const title = tweakTitle(tweak.id);
   const state = switchState(tweak);
+  const plan = isPlan(tweak);
   const openSource = () => {
     if (isMicrosoftSource(tweak.sourceUrl)) void getPlatform().app.openUrl(tweak.sourceUrl);
   };
@@ -324,8 +328,16 @@ function Row({
     <>
       <div className={styles.head}>
         <div className={styles.text}>
-          <h3 className={styles.name}>{title}</h3>
-          <p className={styles.what}>{x.what[tweak.id]}</p>
+          <h4 className={styles.name}>{title}</h4>
+          {plan ? (
+            <MeasureFacts gain={o.row.plan.gain} cost={o.row.plan.cost} forText={o.row.plan.for} />
+          ) : (
+            <>
+              <p className={styles.what}>{x.what[tweak.id]}</p>
+              <MeasureFacts forText={o.label.forRow[tweak.id]} />
+            </>
+          )}
+          {plan ? <p className={styles.what}>{o.power.allAccounts}</p> : null}
           {tweak.changedHere ? <p className={styles.changed}>{x.changedHere}</p> : null}
         </div>
         <div className={styles.control} data-control>
@@ -369,6 +381,7 @@ function Row({
       <details className={styles.more}>
         <summary aria-label={x.moreLabel(title)}>{x.more}</summary>
         <div className={styles.moreBody}>
+          {plan ? <p>{x.what[tweak.id]}</p> : null}
           <p>{x.detail[tweak.id]}</p>
           {tweak.risk === 'low' ? (
             <p>
