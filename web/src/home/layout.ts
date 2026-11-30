@@ -80,7 +80,7 @@ export function withoutFolded<T extends { key: string }>(entries: T[]): T[] {
  * Old keys whose successor already stood beside them on the overview (handoff 1 §4.7: "Offene ToDos" next to the
  * ToDo card). The successor takes the old key's place only where it has none of its own, and its own size before the
  * old one's; it stays hidden only while the old key is hidden too – an old key that is not in `hidden` was on the page
- * (visible by default; hiding writes `hidden` alone). So hiding the successor also stores the old key (`toggleHidden`,
+ * (widgets are visible by default). So hiding the successor also stores the old key (`toggleHidden`,
  * `togglePinned`), and the mapped layout keeps it beside a hidden successor (it names no widget; an older app version
  * hides its old card too). Every other old key simply becomes its successor (first place wins, hidden and pinned
  * carry over), as before.

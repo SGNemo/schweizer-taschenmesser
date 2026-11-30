@@ -202,6 +202,10 @@ describe('home layout: migration of the old dashboard settings', () => {
         { pinned: ['todos:next'] },
       ],
     ];
+    it.each(cases)('%s – and mapping again changes nothing', (_, saved) => {
+      const once = resolveLayout(saved, undefined);
+      expect(resolveLayout(once, undefined)).toEqual(once);
+    });
     it.each(cases)('%s', (_, saved, after) => {
       // one resolver for both scopes (`loadLayout(HOME_SCOPE | COCKPIT_SCOPE)` → `resolveLayout`)
       for (const extra of [{}, { dense: true, stats: true }])
