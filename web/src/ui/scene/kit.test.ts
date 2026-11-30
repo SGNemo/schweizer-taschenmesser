@@ -58,7 +58,7 @@ describe('the registries (package 1: every id of the round as a stub)', () => {
     expect(Object.keys(SPOTS).sort()).toEqual(['camp', 'garden', 'lake', 'party', 'way', 'wire']);
     expect([...SPOT_ORDER].sort()).toEqual(Object.keys(SPOTS).sort());
     // the spots still stubs (a module package removes its own id when it fills the spot; package 7: camp, party, wire)
-    const STUBS: readonly SpotId[] = ['way', 'lake', 'garden'];
+    const STUBS: readonly SpotId[] = ['lake', 'garden'];
     for (const id of STUBS) {
       const s = spotScene(GRID[0]!, id, SPOTS[id] as never, {} as never, BOX);
       // an empty group is culled like any part outside: nothing of the module is drawn
