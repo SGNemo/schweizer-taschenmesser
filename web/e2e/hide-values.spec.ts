@@ -54,6 +54,8 @@ test.describe('Werte ausblenden', () => {
   test('the figure in the head of Finanzen is hidden too, in the text and in the accessibility tree', async ({
     page,
   }) => {
+    // the day the expected figure is for (two days left in September): without it the test followed the real date
+    await page.clock.setFixedTime(new Date('2026-09-29T10:00:00'));
     await ready(page, '/finance?tab=accounts');
     await page.getByRole('button', { name: 'Konto eintragen' }).click();
     const dialog = page.getByRole('dialog');
