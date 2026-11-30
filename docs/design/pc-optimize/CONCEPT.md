@@ -1,6 +1,6 @@
 # PC optimieren – concept (binding)
 
-Maintainer's answer to the stop (2026-11-29, "ok"): rights **way a plus c's guided steps** for the admin rows; order of groups **1 → 2 → 3**; profiles **yes, "Spielen" only** ("Akku" on a laptop with a power-saving plan). Words: [COPY](COPY.md) (key in `code`). Accessibility: [A11Y](A11Y.md). Packages: [PACKAGES](PACKAGES.md). Row ids: [CATALOG](CATALOG.md). Mockups: `mockups/p2-*`.
+Maintainer's answer to the stop (2026-11-29, "ok"): rights **way a plus c's guided steps** for the admin rows; order of groups **1 → 2 → 3**; profiles **yes, "Spielen" only** ("Akku" on a laptop with a power-saving plan). Words: [COPY](COPY.md) (key in `code`). Accessibility: [A11Y](A11Y.md). Packages: [PACKAGES](PACKAGES.md). Row ids: [CATALOG](CATALOG.md).
 
 ## 1. Boundaries (every package)
 
@@ -68,7 +68,7 @@ New `Tool` variants (fixed URIs, opened by full path as today; the test `every_t
 
 ## 5. Guided steps (package 3)
 
-Card pattern (`p2-guided`): title, lead, numbered steps (≤ 3), "In Windows öffnen" (secondary inside "Alle Maßnahmen", so the Befund keeps the one primary action), "Nachsehen" (re-reads only this row; hidden while the row's read is not verified), result line. Used for A3 (`opt.guide.machine.*`, list of machine entries with on/off from today's read) and G5 (`opt.guide.gpuSched.*`, state only if gated-verified, else steps without result and without "Nachsehen"). No step text says "Administrator" without saying Windows asks itself.
+Card pattern (as built in `GuidedCard.tsx`): title, lead, numbered steps (≤ 3), "In Windows öffnen" (secondary inside "Alle Maßnahmen", so the Befund keeps the one primary action), "Nachsehen" (re-reads only this row; hidden while the row's read is not verified), result line. Used for A3 (`opt.guide.machine.*`, list of machine entries with on/off from today's read) and G5 (`opt.guide.gpuSched.*`, state only if gated-verified, else steps without result and without "Nachsehen"). No step text says "Administrator" without saying Windows asks itself.
 
 ## 6. Verlauf
 
