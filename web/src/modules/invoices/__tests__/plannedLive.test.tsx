@@ -81,3 +81,47 @@ describe('„Im Plan“ on the invoice page', () => {
     expect(planned).toHaveTextContent('Im Plan · heute');
   });
 });
+
+describe('„Im Plan · Di“ in the list row (planner day room 4, L9)', () => {
+  it('as words in the meta line, only while the invoice lies on a day; no link, no glyph', async () => {
+    const onDay = await invoiceRepo.create({
+      payee: 'Stadtwerke',
+      amountMinor: 8430,
+      dueDate: '2026-10-05',
+      status: 'open',
+    } as never);
+    const waiting = await invoiceRepo.create({
+      payee: 'Musikschule',
+      amountMinor: 4500,
+      dueDate: '2026-10-07',
+      status: 'open',
+    } as never);
+    const key = `invoices:${onDay.id}`;
+    await assignments.create(
+      { itemKey: key, k: 0, of: 1, date: '2026-09-30', minutes: 10, order: 0, reason: 'new' },
+      { id: `${key}#0` },
+    );
+    // „Noch ohne Tag“: a row without a date is no mark in the list.
+    const other = `invoices:${waiting.id}`;
+    await db.table('planner_item').put({
+      id: other,
+      source: { module: 'invoices', id: waiting.id },
+      order: 0,
+      createdAt: 1,
+      updatedAt: 1,
+      deviceId: 'test',
+      deletedAt: null,
+      _f: {},
+    });
+    render(
+      <MemoryRouter initialEntries={['/invoices']}>
+        <InvoicesPage />
+      </MemoryRouter>,
+    );
+    const row = (await screen.findByText('Stadtwerke')).closest('li')!;
+    await within(row).findByText(/Im Plan · Mi/);
+    expect(within(row).queryByTestId('plan-mark')).toBeNull();
+    const rowOther = screen.getByText('Musikschule').closest('li')!;
+    expect(rowOther).not.toHaveTextContent('Im Plan');
+  });
+});
