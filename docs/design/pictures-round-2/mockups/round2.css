@@ -27,8 +27,8 @@
 .bandNum[data-ink='dark'] { color: var(--ink-dark); } .bandNum[data-ink='light'] { color: #ffffff; }
 /* the strip at a narrow card's foot: 112 px, inset 8 px left / right / below */
 .card > .strip { position: relative; flex: none; height: 112px; margin: var(--space-4) calc(8px - var(--card-pad)) calc(8px - var(--card-pad)); border-radius: calc(var(--radius-lg) - 8px); overflow: hidden; }
-.cell.w804 { width: 804px; } .cell.w404 { width: 404px; }
-@media (max-width: 899px) { .cell.w404 { width: 100%; } }
+.cell.w804 { width: 804px; } .cell.w404 { width: 404px; } .cell.w1204 { width: 1204px; }
+@media (max-width: 899px) { .cell.w404, .cell.w1204 { width: 100%; } }
 .istRow { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
 .istRow img { display: block; max-width: 100%; height: auto; border-radius: var(--radius-lg); }
 .gal h3.rowLabel { font-size: 14px; margin: 28px 0 4px; color: var(--text-muted); font-weight: 600; }

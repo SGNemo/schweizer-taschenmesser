@@ -11,8 +11,9 @@ var C = Cards, R = R2, cell = R.cell, ground = R.ground, DAY = C.sky('day'), GOL
 var IST = '../../../../web/.screens/pictures-round-2/ist/';
 var o = '<h1>Kalender „Heute &amp; Morgen“ und „Nächste Geburtstage“</h1>';
 o += '<h2>Kalender „Heute &amp; Morgen“ – probiert: Streifen am Kartenfuß</h2><p class="intro">Ergebnis der Probe: Die Liste gewinnt die ganze Breite, aber der Draht steht im rechten Viertel und der Rest ist Nebel; hochkant war es zu drei Vierteln Himmel. Urteil: auf Karten ab zwei Spalten kein Bild, einspaltig und am Telefon bleibt der Streifen. Die Probe: Lange Liste (12 Einträge), 780 px. Statt des Bildes in der Ecke ein Streifen am Fuß der Karte: volle Kartenbreite minus 8 px links, rechts und unten, 112 px hoch, unter der Liste, die nun die ganze Kartenbreite bekommt. Die Vögel auf dem Draht (3 sitzen, 2 fliegen).</p><div class="cells">' +
-  cell('Tag', ground(DAY, R.calCard({ sky: DAY, skyName: 'Tag' })), 'w804', '3 noch heute · 2 vorbei', 'calUp') +
-  cell('Goldene Stunde', ground(GOLD, R.calCard({ sky: GOLD, skyName: 'Goldene Stunde' })), 'w804') +
+  cell('Kalender „Heute &amp; Morgen“, breite Karte: kein Bild', ground(DAY, R.calCard({ sky: DAY, noPic: true })), 'w804', 'die Liste in ganzer Breite, das graue Zeichen im Kopf', 'calNone') +
+  cell('Probiert und verworfen: Streifen am Kartenfuß', ground(DAY, R.calCard({ sky: DAY, skyName: 'Tag' })), 'w804', 'Tag · 3 noch heute · 2 vorbei', 'calUp') +
+  cell('Probiert und verworfen: Streifen am Kartenfuß · Goldene Stunde', ground(GOLD, R.calCard({ sky: GOLD, skyName: 'Goldene Stunde' })), 'w804') +
   '<div class="cell"><p class="label">Heute (Ist)</p><div class="istRow"><img src="' + IST + '1920-card-calendar-today-seed.png" alt="Kalenderkarte heute"></div></div></div>';
 var ST = [[0, null, 'niemand in 30 Tagen'], [2, 19, '2, der nächste in 19 Tagen'], [3, 5, '3, der nächste in 5 Tagen'], [6, 0, '6 und mehr, einer heute', 8]];
 function row(sky, name) { return '<div class="cells" style="margin-top:16px">' + ST.map(function (s) { return cell(name + ' · ' + s[2], ground(sky, R.peopleCard({ sky: sky, soon: s[0], days: s[1], count: s[3], skyName: name })), 'w404'); }).join('') + '</div>'; }

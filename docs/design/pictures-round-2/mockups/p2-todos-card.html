@@ -5,34 +5,42 @@
 <script src="upright.js"></script><script src="cards2.js"></script></head>
 <body><div class="gal" id="gal"></div>
 <script>
-/* The one ToDo card ("Heute" + "Offene ToDos" merged), two directions for its picture:
-   A „Seitenstreifen“ – a pure picture band at the right edge, width clamp(136, band height / 3.2, 184), body at 0.5;
-   B „Tagesbild mit Zahl“ – the same place, 248 px wide, the day's number on its sky, body at 0.7.
-   A card narrower than 600 px (380 here, and the phone) takes the narrow form with the built wide strip at its foot. */
+/* The one ToDo card ("Heute" + "Offene ToDos" merged) – the specification for the build packages. The picture: a band 248 px
+   wide at the card's right edge (8 px from top, right and bottom, radius card − 8), upright from 1.6 high to 1 wide; the day's
+   number stands on its sky at left 16 / top 14 (32 px / 700 / line-height 1, under it „heute erledigt“ 12 px / 600, ink by
+   Scene.ink). Its text box (text + 12 right, + 10 below) goes to the scene: the body stands clear of it or is left out; stars and
+   cloud shapes meeting the box are culled. A card narrower than 600 px (one column, phone) takes the built wide strip at its foot. */
 var C = Cards, R = R2, cell = R.cell, ground = R.ground;
 var DAY = C.sky('day'), NIGHT = C.sky('night');
-function card(dir, sky, done, extra) { return R.todoCard(Object.assign({ dir: dir, sky: sky, done: done }, extra || {})); }
-function w(dir, sky, done, extra) { return ground(sky, card(dir, sky, done, extra)); }
-var o = '<h1>Die eine ToDo-Karte – zwei Richtungen für das Bild</h1><p class="intro">Heute stehen zwei Karten nebeneinander („Heute“ und „Offene ToDos“). Neu: eine Karte „ToDos“ (hier 780 px, eine zweispaltige Karte bei 1920) mit dem nächsten Termin, dem, was jetzt dran ist, dem Plan für heute und dem, was danach kommt. Keine Aufgabe steht zweimal in der Karte; der Kopf trägt kein Zeichen, solange das Bild steht. A „Seitenstreifen“: ein reines Bildband am rechten Rand, Breite clamp(136, Bandhöhe / 3,2, 184) px. B „Tagesbild mit Zahl“: dieselbe Stelle, 248 px breit, die Zahl des Tages auf dem Himmel.</p>';
-o += '<h2>Richtung A / Richtung B</h2><p class="intro">Tag, 8 heute erledigt – das Bild zeigt höchstens 7 Boote, der Text sagt 8.</p><div class="cells">' +
-  cell('Richtung A · Seitenstreifen', w('A', DAY, 8, { skyName: 'Tag', state: 'main' }), 'w804', 'Tag, 8 erledigt', 'dirA') +
-  cell('Richtung B · Tagesbild mit Zahl', w('B', DAY, 8, { skyName: 'Tag', state: 'main' }), 'w804', 'Tag, 8 erledigt', 'dirB') + '</div>';
-function states(dir) {
-  return '<div class="cells">' +
-    cell(dir + ' · leer', w(dir, DAY, 0, { state: 'leer', skyName: 'Tag' }), 'w804', 'keine ToDos: der stille See' + (dir === 'B' ? ', keine Zahl' : '')) +
-    cell(dir + ' · wenig', w(dir, DAY, 1, { state: 'wenig', skyName: 'Tag' }), 'w804', '1 erledigt, 3 offen') +
-    cell(dir + ' · viel', w(dir, DAY, 12, { state: 'main', skyName: 'Tag' }), 'w804', '12 erledigt – sieben Boote') + '</div>';
-}
-o += '<h2>Zustände · Richtung A</h2><div id="statesA">' + states('A') + '</div>';
-o += '<h2>Zustände · Richtung B</h2><div id="statesB">' + states('B') + '</div>';
-var SK = [['Goldene Stunde', C.sky('golden'), 4], ['Dämmerung', C.sky('dusk'), 4], ['Nacht, klar', NIGHT, 4], ['Regen', C.sky('rain'), 4], ['Nacht, 7', NIGHT, 7]];
-function skies(dir) { return '<div class="cells" style="margin-top:20px">' + SK.map(function (k) { return cell(dir + ' · ' + k[0], w(dir, k[1], k[2], { state: 'main', skyName: k[0] }), 'w804', k[2] + ' erledigt'); }).join('') + '</div>'; }
-o += '<h2>Gleiche Daten, anderer Himmel</h2><p class="intro">4 heute erledigt (klare Nacht: die Sternfigur), dazu „Nacht, 7“ mit der vollständigen Figur. Der Tageston des Himmels steht hinter der Karte.</p><div id="skies">' + skies('A') + skies('B') + '</div>';
-o += '<h2>Schmale Karte / Telefon</h2><p class="intro">Beide Richtungen gleich: 380 px breit, der nächste Termin, was jetzt dran ist, eine Zeile mit den Zahlen und „Alle ToDos“; das Bild ist der gebaute breite Streifen am Fuß der Karte (112 px, 8 px eingerückt).</p><div class="cells" id="narrow">' +
-  [['Tag, 0', DAY, 0], ['Tag, 2', DAY, 2], ['Tag, 8', DAY, 8], ['Nacht, 7', NIGHT, 7]].map(function (k) { return cell('schmal · ' + k[0], w('A', k[1], k[2], { narrow: true, skyName: k[0].split(',')[0] }), 'w404'); }).join('') + '</div>';
-o += '<h2>Ausweichen</h2><p class="intro">„Bilder: Aufgeräumt“ – kein Bild, das graue Zeichen im Kopf. „Bilder: Dezent“ – kein Bild, das Haken-Zeichen im Kopf.</p><div class="cells" id="fallback">' +
-  cell('Bilder: Aufgeräumt', '<div class="tone0 ground">' + card(null, DAY, 8, { bilder: 'aufgeraeumt' }) + '</div>', 'w804') +
-  cell('Bilder: Dezent', ground(DAY, card(null, DAY, 8, { bilder: 'dezent' })), 'w804') + '</div>';
+function card(sky, done, extra) { return R.todoCard(Object.assign({ sky: sky, done: done }, extra || {})); }
+function w(sky, done, extra) { return ground(sky, card(sky, done, extra)); }
+var o = '<h1>Die eine ToDo-Karte</h1><p class="intro">Statt zwei Karten („Heute“ und „Offene ToDos“) eine Karte „ToDos“ (780 px, eine zweispaltige Karte bei 1920): der nächste Termin, was jetzt dran ist, der Plan für heute und was danach kommt. Keine Aufgabe steht zweimal in der Karte; der Kopf trägt kein Zeichen, solange das Bild steht. Das Bild: ein Band von 248 px am rechten Rand, die Zahl des Tages steht auf seinem Himmel. Bei 0 steht keine Zahl auf dem Bild.</p>';
+o += '<h2>Die Karte</h2><p class="intro">Tag, 8 heute erledigt – das Bild zeigt höchstens 7 Boote, die Zahl sagt 8.</p><div class="cells">' +
+  cell('Die eine ToDo-Karte', w(DAY, 8, { skyName: 'Tag' }), 'w804', 'Tag, 8 erledigt', 'card') + '</div>';
+o += '<h2>Zustände</h2><div class="cells" id="states">' +
+  cell('leer', w(DAY, 0, { state: 'leer' }), 'w804', 'keine ToDos: der stille See, keine Zahl') +
+  cell('wenig', w(DAY, 1, { state: 'wenig' }), 'w804', '1 erledigt, 3 offen') +
+  cell('viel', w(DAY, 12, {}), 'w804', '12 erledigt – sieben Boote') + '</div>';
+var SK = [['Tag', DAY, 4], ['Goldene Stunde', C.sky('golden'), 4], ['Dämmerung', C.sky('dusk'), 4], ['Nacht, klar', NIGHT, 4], ['Nacht, bedeckt', C.sky('night', { cond: 'overcast' }), 4],
+  ['Bedeckt', C.sky('day', { cond: 'overcast' }), 4], ['Regen', C.sky('rain'), 4], ['Schnee', C.sky('day', { cond: 'snow' }), 4], ['Nebel', C.sky('day', { cond: 'fog' }), 4],
+  ['Gewitter', C.sky('day', { cond: 'thunder' }), 4], ['Nacht, 7', NIGHT, 7]];
+o += '<h2>Gleiche Daten, anderer Himmel</h2><p class="intro">4 heute erledigt (klare Nacht: die Sternfigur), dazu „Nacht, 7“ mit der vollständigen Figur. Der Tageston des Himmels steht hinter der Karte.</p><div class="cells" id="skies">' +
+  SK.map(function (k) { return cell(k[0], w(k[1], k[2], { skyName: k[0] }), 'w804', k[2] + ' erledigt'); }).join('') + '</div>';
+o += '<h2>Varianten</h2><p class="intro">780 px, Tag, 8 erledigt, wo nicht anders genannt.</p><div class="cells" id="variants">' +
+  cell('Tagesplan aus', w(DAY, 8, { state: 'noPlan', skyName: 'Tag' }), 'w804', 'Fokus-Einstellung: kein Block HEUTE') +
+  cell('Jetzt dran aus und Tagesplan aus', w(DAY, 8, { state: 'onlyNext', skyName: 'Tag' }), 'w804', 'nur DANACH') +
+  cell('Abends', w(DAY, 8, { state: 'evening', skyName: 'Tag' }), 'w804', 'Tag abschließen') +
+  cell('0 erledigt', w(DAY, 0, { skyName: 'Tag' }), 'w804', 'keine Zahl auf dem Bild') +
+  cell('Mehr als 99', w(DAY, 120, { skyName: 'Tag' }), 'w804', '120 erledigt – die breiteste Zahl') +
+  cell('Große Karte', w(DAY, 8, { big: true, skyName: 'Tag' }), 'w1204', '1180 px, das Bild bleibt 248 px') + '</div>';
+o += '<h2>Beim Abhaken</h2><p class="intro">Eine kleine Feier beim Abhaken, nichts von selbst: die dritte Sache wird abgehakt, ihr Boot segelt vom linken Rand an seinen Platz. Die Zahl zeigt sofort 3, sie bewegt sich nicht.</p><div class="cells" id="tick">' +
+  [['0 ms', 0], ['etwa 300 ms', 0.55], ['etwa 700 ms', 1]].map(function (k) { return cell(k[0], w(DAY, 3, { still: k[1], skyName: 'Tag' }), 'w804'); }).join('') +
+  '</div><p class="caption" style="margin-top:8px">unter 0,7 s, nur Transform und Deckkraft, aus bei weniger Bewegung</p>';
+o += '<h2>Einspaltig und Telefon</h2><p class="intro">380 px breit: der nächste Termin, was jetzt dran ist, eine Zeile mit den Zahlen und „Alle ToDos“; das Bild ist der gebaute breite Streifen am Fuß der Karte (112 px, 8 px eingerückt).</p><div class="cells" id="narrow">' +
+  [['Tag, 0', DAY, 0], ['Tag, 2', DAY, 2], ['Tag, 8', DAY, 8], ['Nacht, 7', NIGHT, 7]].map(function (k) { return cell('einspaltig und Telefon · ' + k[0], w(k[1], k[2], { narrow: true, skyName: k[0].split(',')[0] }), 'w404'); }).join('') + '</div>';
+o += '<h2>Ausweichen</h2><p class="intro">„Bilder: Aufgeräumt“ – kein Bild, das graue Zeichen im Kopf. „Bilder: Dezent“ – kein Bild, das Haken-Zeichen im Kopf. Ohne Bild steht die Zahl im Text: „HEUTE · 8 erledigt“.</p><div class="cells" id="fallback">' +
+  cell('Bilder: Aufgeräumt', '<div class="tone0 ground">' + card(DAY, 8, { bilder: 'aufgeraeumt' }) + '</div>', 'w804') +
+  cell('Bilder: Dezent', ground(DAY, card(DAY, 8, { bilder: 'dezent' })), 'w804') + '</div>';
 var IST = '../../../../web/.screens/pictures-round-2/ist/';
 o += '<h2>Heute (Ist)</h2><div class="cells"><div class="cell" id="ist2"><p class="label">Heute: zwei Karten</p><div class="istRow"><img src="' + IST + '1920-card-todos-next-much.png" alt="Karte „Heute“ heute"><img src="' + IST + '1920-card-todos-open-much.png" alt="Karte „Offene ToDos“ heute"></div></div></div>';
 document.getElementById('gal').innerHTML = o;

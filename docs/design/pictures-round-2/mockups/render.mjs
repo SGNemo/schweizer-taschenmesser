@@ -8,7 +8,7 @@
  * Chromium: /opt/pw-browsers/chromium (the pre-installed playwright finds it; never `playwright install`).
  */
 import { createRequire } from 'node:module';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -86,11 +86,12 @@ async function compose(name, rows, labels, maxW = 2400) { // labels: one text pe
 if (process.env.PR || (only && only.includes('pr'))) {
   mkdirSync(path.join(out, 'pr'), { recursive: true });
   const TC = 'p2-todos-card.html';
-  const [a, b] = await shots(TC, ['#dirA', '#dirB']);
-  await compose('richtung-a-b', [[a], [b]], ['Richtung A · Seitenstreifen', 'Richtung B · Tagesbild mit Zahl']);
+  for (const f of ['richtung-a-b', 'karte-zustaende-a', 'karte-zustaende-b', 'kalender-hochkant']) rmSync(path.join(out, 'pr', f + '.jpg'), { force: true }); // stale
+  await compose('karte', [await shots(TC, ['#card'])]);
   await compose('ist-zwei-karten', [await shots(TC, ['#ist2'])]);
-  await compose('karte-zustaende-a', [await shots(TC, ['#statesA'])]);
-  await compose('karte-zustaende-b', [await shots(TC, ['#statesB'])]);
+  await compose('karte-zustaende', [await shots(TC, ['#states'])]);
+  await compose('karte-varianten', [await shots(TC, ['#variants'])]);
+  await compose('karte-abhaken', [await shots(TC, ['#tick'])]);
   await compose('karte-himmel', [await shots(TC, ['#skies'])]);
   await compose('karte-schmal', [await shots(TC, ['#narrow'])]);
   await compose('seite-todos-1920', [[await viewport('p2-pages.html?page=todos', 1920, 1080)]]);
@@ -98,7 +99,7 @@ if (process.env.PR || (only && only.includes('pr'))) {
   await compose('seite-personen-1920', [[await viewport('p2-pages.html?page=people', 1920, 1080)]]);
   await compose('seite-personen-412', [[await viewport('p2-pages.html?page=people', 412, 915)]]);
   await compose('seite-zustaende', [await shots('p2-pages.html?page=todos', ['#states']), await shots('p2-pages.html?page=people', ['#states'])]);
-  await compose('kalender-streifen', [[...(await shots('p2-more.html', ['#calUp'])), readFileSync(path.join(ist, '1920-card-calendar-today-seed.png'))]], ['Probiert: Streifen am Kartenfuß (überzeugt nicht)', 'Heute: Bild in der Ecke']);
+  await compose('kalender-streifen', [[...(await shots('p2-more.html', ['#calNone', '#calUp'])), readFileSync(path.join(ist, '1920-card-calendar-today-seed.png'))]], ['Probiert: Streifen am Kartenfuß (überzeugt nicht)', 'Heute: Bild in der Ecke']);
   await compose('geburtstage-karten', [await shots('p2-more.html', ['#peopleCards'])]);
   const sheet = await compose('bogen', [await shots('p2-sheet.html', ['#sheetAll'], 1920, 'light', 0)], null, 2000);
   if (sheet.k < 0.55) { // not legible as one file: split 1–8 / 9–16
