@@ -15,8 +15,8 @@ Behaviour only; no critique of the look (a separate design chat owns it). Paths 
 | Handles to the first thing done | 2 | 10 | 10 | **named price:** ticking is bulk – nothing is done before the confirm at handle 10 (today the first is done at 2, the seventh at 14) |
 | Due routines visible on first open, 1920 / 412 | 4 / 1 | 4 / 4 (set in package M) | 4 / 4 | behaviour: one folded group line names all of today's routines ([CONCEPT §3](CONCEPT.md)); where it stands is layout |
 | Rows in the DOM on first open, 1920 / 412 | 33 / 32 | 6 / 6 (today’s own rows) | 2 / 2 | the day room holds nothing of another day ([CONCEPT §1](CONCEPT.md)) |
-| Rows wholly in view on first open, 1920 / 412 | 6 / 3 | all of today’s rows / ≥ min(4, today’s rows) – here ≥ 2 / ≥ 2 ([TARGETS](../planner-day-look/TARGETS.md)) | 2 / 2 |
-| Things on today after the pass | 1 | ≤ 5 | 3 | **named price:** step 2 lays the three picks on today (CONCEPT §4); the old path left one | layout |
+| Rows wholly in view on first open, 1920 / 412 | 6 / 3 | all of today’s rows / ≥ min(4, today’s rows) – here ≥ 2 / ≥ 2 ([TARGETS](../planner-day-look/TARGETS.md)) | 2 / 2 | layout |
+| Things on today after the pass | 1 | ≤ 5 | 3 | **named price:** step 2 lays the three picks on today (CONCEPT §4); the old path left one |
 
 After the round (package M, 2026-11-30, `develop` after package 5): every target is reached and asserted by the script. Today holds 3 things (the three picks; goal ≤ 5), none is left without a day, the 7 finished things are ticked at their source. The rows in the DOM fell below the design's 6 because the four routines stand in one folded group line. „Rows wholly in view“ comes from the design chat ([planner-day-look/TARGETS](../planner-day-look/TARGETS.md)) and is asserted as a lower bound; the routines are all four named by the group line.
 
