@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * Tab "Optimieren" of the disk module (PC optimieren, package 1) against the invented PC of
+ * Tab "Optimieren" of the disk module (PC optimieren, packages 1 and 2) against the invented PC of
  * `core/platform/fakeDisk.ts` (E2E builds only): Befund, "Seit deiner ersten Änderung", the
  * autostart list and the Windows settings that used to be the tabs "Autostart" and
  * "Windows-Einstellungen". Nothing here touches a real registry or Windows setting.
@@ -660,6 +660,169 @@ test('settings: a stored value Nemo cannot place is never called the default', a
   ).toBeVisible();
 });
 
+// ---- package 2: profile "Spielen", group "Spielen", pointer acceleration ----
+
+const HIGH = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c';
+
+test('profile: preview → apply → Verlauf shows the profile line → "Profil zurücknehmen"', async ({
+  page,
+}) => {
+  await openOptimize(page);
+  const card = page.getByRole('article', { name: 'Spielen' });
+  await expect(card).toContainText('1 Änderung · 4 Hinweise');
+  const preview = card.getByRole('button', { name: 'Vorschau' });
+  // Keyboard path: open, Esc, focus back on "Vorschau".
+  await preview.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Profil „Spielen“ – Vorschau' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: /Vorschau/ })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(preview).toBeFocused();
+
+  await preview.click();
+  await expect(dialog.getByRole('checkbox', { name: 'Energiesparplan' })).toBeChecked();
+  await expect(dialog).toContainText('Ausbalanciert → Höchstleistung');
+  await dialog.getByRole('button', { name: 'Öffnen: Hintergrundaufnahme ausschalten' }).click();
+  expect(
+    await page.evaluate(() => (globalThis as { __tmCareTools?: string[] }).__tmCareTools),
+  ).toEqual(['gamingCaptures']);
+  await dialog.getByRole('button', { name: '1 Änderung übernehmen' }).click();
+  await expect(page.getByText('Profil „Spielen“ übernommen: 1 Änderung.')).toBeVisible();
+  await expect(page.getByTestId('tweak-powerPlan').getByRole('combobox')).toHaveValue(HIGH);
+  await expect(card.getByText(/^Zuletzt übernommen: /)).toBeVisible();
+
+  await tabs(page).getByRole('button', { name: 'Verlauf', exact: true }).click();
+  const history = page.getByRole('list', { name: 'Verlauf' });
+  await expect(history).toContainText('Profil „Spielen“ übernommen');
+  await expect(history).toContainText('Energiesparplan: Ausbalanciert → Höchstleistung');
+  await tabs(page).getByRole('button', { name: 'Optimieren', exact: true }).click();
+  await page
+    .getByRole('article', { name: 'Spielen' })
+    .getByRole('button', { name: 'Profil zurücknehmen' })
+    .click();
+  await expect(
+    page.getByText('Profil zurückgenommen. Was du in Windows umgestellt hast, bleibt so.'),
+  ).toBeVisible();
+  await expect(page.getByTestId('tweak-powerPlan').getByRole('combobox')).toHaveValue(BALANCED);
+  await expect(
+    page
+      .getByRole('article', { name: 'Spielen' })
+      .getByRole('button', { name: 'Profil zurücknehmen' }),
+  ).toHaveCount(0);
+});
+
+test('profile: a newer plan change refuses "Profil zurücknehmen" with its own words', async ({
+  page,
+}) => {
+  await openOptimize(page);
+  const card = page.getByRole('article', { name: 'Spielen' });
+  await card.getByRole('button', { name: 'Vorschau' }).click();
+  await page.getByRole('button', { name: '1 Änderung übernehmen' }).click();
+  await expect(card.getByRole('button', { name: 'Profil zurücknehmen' })).toBeVisible();
+  const plan = page.getByTestId('tweak-powerPlan');
+  await plan.getByRole('combobox').selectOption(SAVER);
+  await plan.getByRole('button', { name: 'Übernehmen: Energiesparplan' }).click();
+  await expect(page.getByText('Energiesparplan: Energiesparmodus.', { exact: true })).toBeVisible();
+  await card.getByRole('button', { name: 'Profil zurücknehmen' }).click();
+  await expect(
+    page.getByText('Du hast den Energiesparplan danach noch einmal umgestellt.', { exact: false }),
+  ).toBeVisible();
+  await expect(plan.getByRole('combobox')).toHaveValue(SAVER);
+});
+
+test('profile: without "Höchstleistung" the preview shows the fallback and "Fertig"', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    (globalThis as { __tmCareNoHighPlan?: boolean }).__tmCareNoHighPlan = true;
+  });
+  await openOptimize(page);
+  const card = page.getByRole('article', { name: 'Spielen' });
+  await expect(card).toContainText('4 Hinweise');
+  await card.getByRole('button', { name: 'Vorschau' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Profil „Spielen“ – Vorschau' });
+  await expect(dialog).toContainText('Dieser PC hat keinen Plan „Höchstleistung“.');
+  await expect(dialog.getByRole('checkbox')).toHaveCount(0);
+  await dialog.getByRole('button', { name: /^Öffnen: Dieser PC hat keinen Plan/ }).click();
+  expect(
+    await page.evaluate(() => (globalThis as { __tmCareTools?: string[] }).__tmCareTools),
+  ).toEqual(['powerSettings']);
+  await dialog.getByRole('button', { name: 'Fertig' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(card.getByRole('button', { name: 'Vorschau' })).toBeFocused();
+  await expect(page.getByRole('article', { name: 'Akku' })).toHaveCount(0);
+});
+
+test('profile "Akku" only on a laptop', async ({ page }) => {
+  await page.addInitScript(() => {
+    (globalThis as { __tmCareBattery?: boolean }).__tmCareBattery = true;
+  });
+  await openOptimize(page);
+  await expect(page.getByRole('article', { name: 'Akku' })).toContainText(
+    '1 Änderung · 2 Hinweise',
+  );
+});
+
+test('group Spielen: states Nemo cannot check, jumps; G3 and G8 hidden below build 22000', async ({
+  page,
+}) => {
+  await openOptimize(page);
+  const group = page.getByRole('group', { name: 'Spielen' });
+  await expect(group.getByRole('listitem')).toHaveCount(5);
+  await expect(page.getByTestId('play-capture')).toContainText('Nemo kann das nicht nachsehen.');
+  await expect(page.getByTestId('play-refresh')).toContainText('60 Hz von 144 Hz');
+  await expect(group.getByRole('button', { name: 'Nachsehen' })).toHaveCount(0);
+  await group.getByRole('button', { name: 'In Windows öffnen: Spielmodus' }).click();
+  expect(
+    await page.evaluate(() => (globalThis as { __tmCareTools?: string[] }).__tmCareTools),
+  ).toEqual(['gameMode']);
+
+  await page.evaluate(() => {
+    (globalThis as { __tmCareBuild?: number }).__tmCareBuild = 19045;
+  });
+  await page.getByRole('button', { name: 'Nachsehen' }).click();
+  await expect(group.getByRole('listitem')).toHaveCount(3);
+  await expect(page.getByTestId('play-windowed')).toHaveCount(0);
+  await expect(page.getByTestId('play-dnd')).toHaveCount(0);
+  const card = page.getByRole('article', { name: 'Spielen' });
+  await expect(card).not.toContainText('Nicht stören');
+  await expect(card).toContainText('Aufnahme aus.');
+});
+
+test('pointer acceleration: off, the history, back via the notice', async ({ page }) => {
+  await openOptimize(page);
+  const row = page.getByTestId('tweak-pointerPrecision');
+  await expect(row).toContainText('Für: Geschmackssache – kein Tempo');
+  const toggle = row.getByRole('switch', { name: 'Mausbeschleunigung' });
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  await page.getByRole('button', { name: 'Rückgängig', exact: true }).click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
+  await tabs(page).getByRole('button', { name: 'Verlauf', exact: true }).click();
+  await expect(page.getByRole('list', { name: 'Verlauf' })).toContainText(
+    'Mausbeschleunigung: Ein → Aus',
+  );
+  // Not part of any profile.
+  await tabs(page).getByRole('button', { name: 'Optimieren', exact: true }).click();
+  await page
+    .getByRole('article', { name: 'Spielen' })
+    .getByRole('button', { name: 'Vorschau' })
+    .click();
+  await expect(page.getByRole('dialog')).not.toContainText('Maus');
+});
+
+test('pointer acceleration is not offered in a remote session', async ({ page }) => {
+  await page.addInitScript(() => {
+    (globalThis as { __tmCareNoMouse?: boolean }).__tmCareNoMouse = true;
+  });
+  await openOptimize(page);
+  await expect(page.getByTestId('tweak-animations')).toBeVisible();
+  await expect(page.getByTestId('tweak-pointerPrecision')).toHaveCount(0);
+});
+
 // ---- accessibility: wide and narrow, light and dark ----
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -689,5 +852,17 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Alle zurücksetzen' }).click();
     await expect(page.getByRole('dialog', { name: 'Alle zurücksetzen?' })).toBeVisible();
     await audit('dialog');
+    await page.keyboard.press('Escape');
+    await page
+      .getByRole('article', { name: 'Spielen' })
+      .getByRole('button', { name: 'Vorschau' })
+      .click();
+    await expect(page.getByRole('dialog', { name: /Vorschau/ })).toBeVisible();
+    await audit('preview');
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
   });
 }
