@@ -10528,6 +10528,7 @@ export const de = {
     close: {
       title: 'Tag abschließen',
       offer: 'Tag abschließen?',
+      offerClose: 'Hinweis schließen',
       doneHead: 'Das ist heute geschafft.',
       ask: 'Und das Offene?',
       spread: 'Auf die nächsten Tage verteilen',

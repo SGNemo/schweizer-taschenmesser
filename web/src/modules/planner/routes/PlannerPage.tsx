@@ -155,6 +155,7 @@ import {
 } from '../pass';
 import { PassView } from './PassView';
 import { CloseSheet } from '../components/CloseSheet';
+import { storeClosedDay } from '../closeDay';
 import { CLOSE_OFFER_KEY, CLOSED_DAY_KEY, closeOffered, closedToday } from '../close';
 import { capacityState, compact } from '../components/capacity';
 import { useUiStore } from '@/stores/ui';
@@ -2922,7 +2923,7 @@ function PlannerBoard() {
                   text={t.planner.close.offer}
                   action={{ label: t.planner.close.title, onClick: () => setCloseOpen(true) }}
                   close={{
-                    label: t.planner.routines.offerClose,
+                    label: t.planner.close.offerClose,
                     onClick: () => void setMeta(CLOSE_OFFER_KEY, shownDay.date),
                   }}
                 />
@@ -3122,7 +3123,7 @@ function PlannerBoard() {
                     variant="ghost"
                     onClick={() =>
                       // The block goes: the focus moves to the room's title.
-                      void deleteMeta(CLOSED_DAY_KEY).then(() => titleRef.current?.focus())
+                      void storeClosedDay(undefined).then(() => titleRef.current?.focus())
                     }
                   >
                     {t.planner.close.reopenDay}
@@ -3133,7 +3134,16 @@ function PlannerBoard() {
           : {})}
         done={
           shownDay.done?.length ? (
-            <DoneGroup done={shownDay.done} onReopen={(d) => reopenDone(d, titles)} />
+            <DoneGroup
+              done={shownDay.done}
+              onReopen={(d) => {
+                const last = (shownDay.done?.length ?? 0) <= 1;
+                // The last one reopened takes the group with it: the focus moves to the room's title.
+                return reopenDone(d, titles).then((ok) => {
+                  if (ok && last) titleRef.current?.focus();
+                });
+              }}
+            />
           ) : undefined
         }
         {...(roomStage ? { stage: roomStage } : {})}

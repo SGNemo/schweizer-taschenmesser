@@ -364,6 +364,7 @@ export const planner: Strings['planner'] = {
   close: {
     title: 'Close the day',
     offer: 'Close the day?',
+    offerClose: 'Close the hint',
     doneHead: 'This is done today.',
     ask: 'And what is open?',
     spread: 'Spread over the coming days',

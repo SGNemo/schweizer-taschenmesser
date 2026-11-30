@@ -7,7 +7,8 @@ import { t } from '@/strings';
 import { Button, Dialog } from '@/ui';
 import { spreadRest, takeOffMany } from '../actions';
 import type { BoardDay } from '../board';
-import { CLOSED_DAY_KEY, closeLoose, closeStays } from '../close';
+import { closeLoose, closeStays } from '../close';
+import { storeClosedDay } from '../closeDay';
 import { PASS_DISMISSED_KEY, readKeys } from '../pass';
 import { PlannerOffError, previewUser } from '../services';
 import styles from '../routes/planner.module.css';
@@ -106,7 +107,7 @@ export function CloseSheet({
         await setMeta(PASS_DISMISSED_KEY, [...new Set([...known, ...loose])]);
       }
       if (!ok) return;
-      await setMeta(CLOSED_DAY_KEY, day.date);
+      await storeClosedDay(day.date);
       onClosed();
     } finally {
       setBusy(false);

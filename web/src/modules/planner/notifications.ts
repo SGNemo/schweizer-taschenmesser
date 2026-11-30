@@ -17,7 +17,7 @@ import { assignmentRepo } from './repo';
 import { getMeta } from '@/core/db/metaKv';
 import { CLOSE_PATH, CLOSED_DAY_KEY, closedToday } from './close';
 
-/** The hour of „Rest verteilen?“: before the default quiet hours (22–07). */
+/** The hour of „Tag abschließen?“: before the default quiet hours (22–07). */
 export const REST_REMINDER_TIME = '20:00';
 
 /**
