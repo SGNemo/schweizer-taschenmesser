@@ -518,7 +518,9 @@ impl Journal {
 
     /// `step` with `written` taken from the newest open change of the subject to the same value.
     /// When the history no longer holds one (trimmed after very many changes), the step comes
-    /// without it and is put back unchecked: refusing would leave the subject stuck for good.
+    /// without it: registry values and on/off flags are then put back unchecked (refusing would
+    /// leave the subject stuck for good); the mouse step (`tweaks::MOUSE`), whose undo needs what
+    /// it wrote, is settled by "Alle zurücksetzen" as changed elsewhere instead – nothing written.
     fn with_newest_written(&self, kind: Kind, subject: &str, step: &Undo) -> Undo {
         let open = || {
             self.file

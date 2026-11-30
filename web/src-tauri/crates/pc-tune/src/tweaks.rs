@@ -914,6 +914,12 @@ pub fn reset_all(journal: &mut Journal, reg: &dyn Registry, effects: &dyn Effect
     let mut report = ResetReport::default();
     for (subject, steps) in journal.originals(Kind::Tweak) {
         let applied = apply_undo(reg, &steps, |what, previous, written| {
+            // A mouse step that lost what it wrote (trimmed history) cannot be checked: it is
+            // settled as changed elsewhere (left as it is) rather than failing for good. A single
+            // undo without it is still refused (`apply_other`).
+            if what == MOUSE && written.is_none() {
+                return Err(RegError::ChangedElsewhere);
+            }
             apply_other(effects, what, previous, written)
         });
         match applied {
@@ -2444,6 +2450,39 @@ mod tests {
         for field in ["profile", "from", "to\""] {
             assert!(!json.contains(field), "{json}");
         }
+        cleanup(&path);
+    }
+
+    #[test]
+    fn reset_all_settles_a_mouse_change_whose_entry_fell_out_of_the_history() {
+        let path = temp_path("mouse-trimmed");
+        let (reg, fx) = machine();
+        let (mut j, _) = Journal::open(&path).unwrap();
+        set(&mut j, &reg, &fx, POINTER, &Target::Switch(false), 1)
+            .unwrap()
+            .unwrap();
+        for n in 0..MAX_ENTRIES + 2 {
+            set(
+                &mut j,
+                &reg,
+                &fx,
+                "dragFullWindows",
+                &Target::Switch(n % 2 == 1),
+                2,
+            )
+            .unwrap()
+            .unwrap();
+        }
+        assert!(j.views().iter().all(|v| v.subject == "dragFullWindows"));
+        let writes = fx.mouse_writes();
+        let report = reset_all(&mut j, &reg, &fx);
+        assert_eq!(report.left, vec![POINTER.to_string()]);
+        assert!(report.failed.is_empty());
+        assert_eq!(fx.mouse_writes(), writes, "nothing written");
+        // Not stuck: the next reset has nothing left for it.
+        assert!(!reset_all(&mut j, &reg, &fx)
+            .left
+            .contains(&POINTER.to_string()));
         cleanup(&path);
     }
 }
