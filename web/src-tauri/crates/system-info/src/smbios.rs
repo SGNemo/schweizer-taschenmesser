@@ -144,9 +144,29 @@ pub struct RamSpeed {
     pub rated: Option<u32>,
 }
 
-/// The two numbers of D2 from the fitted modules: `None` when no module names a configured
-/// speed (the folded `speed_mhz` is never used here – it could be the rated speed).
-pub fn ram_speed(modules: &[RamModule]) -> Option<RamSpeed> {
+/// The SMBIOS version of the table (`RawSMBIOSData`: major, minor and the DMI revision byte).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Version(pub u8, pub u8, pub u8);
+
+/// From this version on, type 17's speed fields are MT/s (before, they were MHz – a different
+/// number for DDR memory, so D2 says nothing below it).
+pub const MT_S_FROM: Version = Version(3, 1, 1);
+
+/// The version from the first bytes of `RawSMBIOSData` (calling method, major, minor, DMI revision).
+pub fn version(raw_header: &[u8]) -> Option<Version> {
+    match raw_header {
+        [_, major, minor, rev, ..] => Some(Version(*major, *minor, *rev)),
+        _ => None,
+    }
+}
+
+/// The two numbers of D2 from the fitted modules: `None` below [`MT_S_FROM`] and when no module
+/// names a configured speed (the folded `speed_mhz` is never used here – it could be the rated
+/// speed).
+pub fn ram_speed(version: Version, modules: &[RamModule]) -> Option<RamSpeed> {
+    if version < MT_S_FROM {
+        return None;
+    }
     let configured = modules.iter().filter_map(|m| m.configured_mts).min()?;
     let rated = modules.iter().filter_map(|m| m.rated_mts).min();
     Some(RamSpeed { configured, rated })
@@ -247,8 +267,10 @@ mod tests {
         // D2 never takes the rated speed for the configured one.
         assert_eq!(s.ram[0].configured_mts, None);
         assert_eq!(s.ram[0].rated_mts, Some(3200));
-        assert_eq!(ram_speed(&s.ram), None);
+        assert_eq!(ram_speed(V33, &s.ram), None);
     }
+
+    const V33: Version = Version(3, 3, 0);
 
     #[test]
     fn configured_and_rated_speed_stay_apart_on_fixed_bytes() {
@@ -281,12 +303,26 @@ mod tests {
         // The device page keeps its one folded number.
         assert_eq!(s.ram[0].speed_mhz, Some(2133));
         assert_eq!(
-            ram_speed(&s.ram),
+            ram_speed(V33, &s.ram),
             Some(RamSpeed {
                 configured: 2133,
                 rated: Some(3600)
             })
         );
+        // Below SMBIOS 3.1.1 the same bytes were MHz: nothing is said.
+        assert_eq!(ram_speed(Version(3, 0, 0), &s.ram), None);
+        assert_eq!(ram_speed(Version(2, 8, 0), &s.ram), None);
+        assert_eq!(ram_speed(Version(3, 1, 0), &s.ram), None);
+        assert!(ram_speed(Version(3, 1, 1), &s.ram).is_some());
+        assert!(ram_speed(Version(3, 2, 0), &s.ram).is_some());
+    }
+
+    #[test]
+    fn the_version_comes_from_the_raw_header() {
+        assert_eq!(version(&[0, 3, 4, 0, 0x10, 0, 0, 0]), Some(Version(3, 4, 0)));
+        assert_eq!(version(&[1, 2, 8, 1]), Some(Version(2, 8, 1)));
+        assert_eq!(version(&[0, 3, 4]), None);
+        assert_eq!(version(&[]), None);
     }
 
     #[test]
@@ -298,7 +334,7 @@ mod tests {
         t.extend(structure(17, dimm(8192, 0x22, 0xffff, 0xffff, 0), &[]));
         let s = parse(&t);
         assert_eq!(
-            ram_speed(&s.ram),
+            ram_speed(V33, &s.ram),
             Some(RamSpeed {
                 configured: 5200,
                 rated: Some(5600)
@@ -306,6 +342,6 @@ mod tests {
         );
         assert_eq!(s.ram[2].configured_mts, None);
         assert_eq!(s.ram[2].rated_mts, None);
-        assert_eq!(ram_speed(&[]), None);
+        assert_eq!(ram_speed(V33, &[]), None);
     }
 }

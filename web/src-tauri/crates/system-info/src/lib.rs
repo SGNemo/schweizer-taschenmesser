@@ -25,10 +25,11 @@ pub fn has_battery() -> Option<bool> {
 }
 
 /// "Optimieren" D2: the memory's configured and rated speed from the SMBIOS table (MT/s), two
-/// numbers and nothing else of the modules. `None` when the table cannot be read or names no
-/// configured speed. The caller decides whether the read may be shown (`ramSpeed` is gated).
+/// numbers and nothing else of the modules. `None` when the table cannot be read, is older than
+/// SMBIOS 3.1.1 (speeds in MHz) or names no configured speed. The caller decides whether the read may be shown (`ramSpeed` is gated).
 pub fn ram_speed() -> Option<smbios::RamSpeed> {
-    smbios::ram_speed(&platform::smbios_ram())
+    let (version, ram) = platform::smbios_ram()?;
+    smbios::ram_speed(version, &ram)
 }
 
 /// "Optimieren" R1: version and date of the driver of the active graphics adapter (from the

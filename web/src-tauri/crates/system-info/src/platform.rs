@@ -40,8 +40,9 @@ pub fn hardware() -> Hardware {
     imp::hardware()
 }
 
-/// The memory modules of the SMBIOS table alone (no other hardware read); empty elsewhere.
-pub fn smbios_ram() -> Vec<crate::RamModule> {
+/// The SMBIOS version and the memory modules of its table alone (no other hardware read); `None`
+/// elsewhere.
+pub fn smbios_ram() -> Option<(crate::smbios::Version, Vec<crate::RamModule>)> {
     imp::smbios_ram()
 }
 
@@ -334,6 +335,11 @@ mod imp {
     // ---- hardware facts ----------------------------------------------------------------------
 
     fn smbios_table() -> Option<Vec<u8>> {
+        smbios_raw().map(|(_, table)| table)
+    }
+
+    /// The table and the version from its `RawSMBIOSData` header.
+    fn smbios_raw() -> Option<(smbios::Version, Vec<u8>)> {
         const RSMB: u32 = 0x5253_4D42; // 'RSMB'
                                        // SAFETY: the first call only asks for the size; the second fills a buffer of that size.
         unsafe {
@@ -358,7 +364,7 @@ mod imp {
             // RawSMBIOSData: 4 bytes of versions, a u32 length, then the structure table.
             let len = u32::from_le_bytes(buf[4..8].try_into().ok()?) as usize;
             let table = buf.get(8..8 + len.min(buf.len() - 8))?;
-            Some(table.to_vec())
+            Some((smbios::version(&buf[..4])?, table.to_vec()))
         }
     }
 
@@ -434,10 +440,9 @@ mod imp {
         list
     }
 
-    pub fn smbios_ram() -> Vec<RamModule> {
-        smbios_table()
-            .map(|t| smbios::parse(&t).ram)
-            .unwrap_or_default()
+    pub fn smbios_ram() -> Option<(smbios::Version, Vec<RamModule>)> {
+        let (version, table) = smbios_raw()?;
+        Some((version, smbios::parse(&table).ram))
     }
 
     pub fn hardware() -> Hardware {
@@ -683,8 +688,8 @@ mod imp {
         None
     }
 
-    pub fn smbios_ram() -> Vec<crate::RamModule> {
-        Vec::new()
+    pub fn smbios_ram() -> Option<(crate::smbios::Version, Vec<crate::RamModule>)> {
+        None
     }
 }
 
@@ -716,8 +721,8 @@ mod imp {
     pub fn wifi() -> Option<WifiState> {
         None
     }
-    pub fn smbios_ram() -> Vec<crate::RamModule> {
-        Vec::new()
+    pub fn smbios_ram() -> Option<(crate::smbios::Version, Vec<crate::RamModule>)> {
+        None
     }
 }
 

@@ -2,7 +2,8 @@
 //!
 //! One read on request only ("Nachsehen"): a PDH query for
 //! `\Processor Information(_Total)\% Processor Performance` (the clock as a share of the base
-//! clock), two samples about one second apart on a thread of its own, then the query is closed.
+//! clock), two samples about one second apart on the caller's thread (the app command is async,
+//! never the main thread), then the query is closed.
 //! Nothing stays open, nothing repeats, and no load is created to measure it.
 
 use serde::Serialize;
@@ -30,17 +31,10 @@ pub fn clock_of(pct: f64) -> Option<Clock> {
     }
 }
 
-/// Reads the clock once (about one second, on a thread of its own). `None` on other systems and
-/// when Windows does not answer.
+/// Reads the clock once (blocks about one second: call it off the main thread). `None` on other
+/// systems and when Windows does not answer.
 pub fn processor_clock() -> Option<Clock> {
-    std::thread::Builder::new()
-        .name("opt-clock".into())
-        .spawn(imp::performance_pct)
-        .ok()?
-        .join()
-        .ok()
-        .flatten()
-        .and_then(clock_of)
+    imp::performance_pct().and_then(clock_of)
 }
 
 #[cfg(windows)]
@@ -50,8 +44,11 @@ mod imp {
     use windows::Win32::System::Performance::{
         PdhAddEnglishCounterW, PdhCloseQuery, PdhCollectQueryData, PdhGetFormattedCounterValue,
         PdhOpenQueryW, PDH_CSTATUS_NEW_DATA, PDH_CSTATUS_VALID_DATA, PDH_FMT_COUNTERVALUE,
-        PDH_FMT_DOUBLE, PDH_HCOUNTER, PDH_HQUERY,
+        PDH_FMT, PDH_FMT_DOUBLE, PDH_HCOUNTER, PDH_HQUERY,
     };
+
+    /// `PDH_FMT_NOCAP100` (pdh.h): values above 100 % (boost) are not cut at 100.
+    const PDH_FMT_NOCAP100: u32 = 0x0000_8000;
 
     /// Closes the query (and its counter) whatever happens.
     struct Query(PDH_HQUERY);
@@ -98,7 +95,12 @@ mod imp {
         }
         let mut value = PDH_FMT_COUNTERVALUE::default();
         // SAFETY: the counter belongs to the open query; `value` is a live out struct.
-        if unsafe { PdhGetFormattedCounterValue(counter, PDH_FMT_DOUBLE, None, &mut value) } != 0 {
+        if unsafe { PdhGetFormattedCounterValue(
+                counter,
+                PDH_FMT(PDH_FMT_DOUBLE.0 | PDH_FMT_NOCAP100),
+                None,
+                &mut value,
+            ) } != 0 {
             return None;
         }
         if value.CStatus != PDH_CSTATUS_VALID_DATA && value.CStatus != PDH_CSTATUS_NEW_DATA {

@@ -376,7 +376,7 @@ pub fn disk_opt_driver() -> Result<Option<::system_info::gpu::Driver>, String> {
 }
 
 /// "Optimieren" R4 (Nur zum Ansehen): on "Nachsehen" only, one PDH read of the processor clock
-/// (two samples about a second apart on a thread of its own, the query closed afterwards) as
+/// (two samples about a second apart on this async command's thread, the query closed afterwards) as
 /// "down" or "normal". No timer, no load. Takes nothing.
 #[tauri::command(async)]
 pub fn disk_opt_clock() -> Result<Option<::system_info::clock::Clock>, String> {
