@@ -1,0 +1,36 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bilder Runde 2 – Bogen</title><link rel="stylesheet" href="../../living-scenes/mockups/mock.css"><link rel="stylesheet" href="round2.css">
+<script src="../../weather-scenes-2/mockups/palette.js"></script><script src="../../weather-scenes-2/mockups/scene.js"></script><script src="../../living-scenes/mockups/world.js"></script>
+<script src="../../living-scenes/mockups/icons.js"></script><script src="../../living-scenes/mockups/signs.js"></script><script src="../../living-scenes/mockups/cards.js"></script><script src="../../living-scenes/mockups/shell.js"></script>
+<script src="upright.js"></script><script src="cards2.js"></script></head>
+<body><div class="gal" id="gal"></div>
+<script>
+/* The sheet of every picture built so far (the real screenshots in web/.screens/pictures-round-2/ist/), one verdict each. */
+var IST = '../../../../web/.screens/pictures-round-2/ist/';
+var V = { bleibt: ['bleibt', 'bleibt'], aendern: ['aendern', 'ändern'], weg: ['weg', 'weg'] };
+var T = [
+  ['Panorama „Mein Tag“', ['1920-panorama-head-seed.png'], 'bleibt', 'Zeigt den ganzen Tag an einem Ort; die Dinge sind klein, aber das ist seine Rolle.'],
+  ['Tageston hinter den Karten', ['1920-overview-seed-light.png'], 'bleibt', 'Farbe ohne ein einziges Bild – stört keinen Text.', 'cover'],
+  ['Wetter-Karte', ['1920-card-weather-today-seed.png'], 'bleibt', 'Eigene Szene des Wetters, nicht Teil dieser Runde.'],
+  ['ToDos: der See auf „Offene ToDos“', ['1920-card-todos-open-much.png'], 'aendern', 'Bild in der Ecke, Liste auf 56 % gedrängt, darunter leere Karte → hochkant, eine Karte.'],
+  ['„Heute“: geliehene Vögel des Kalenders', ['1920-card-todos-next-much.png'], 'weg', 'Das Bild liest nicht den Stand dieser Karte, sondern den des Kalenders.'],
+  ['Gewohnheiten: der Garten (Karte und Seite)', ['1920-card-habits-today-seed.png', '1920-page-habits.png'], 'bleibt', 'Liest den Stand deutlich (Blüten); die Karte hat rechts ohnehin Luft.'],
+  ['Uhr: Himmel je Ort', ['1920-card-clock-places-seed.png'], 'bleibt', 'Das Bild trägt den Inhalt selbst – das Vorbild für ‚kein Platz verschwendet‘.'],
+  ['Packlisten: das Lager', ['1920-card-lists-packing-seed.png'], 'bleibt', 'Liest den Fortschritt in klaren Stufen, sitzt unter dem Inhalt.'],
+  ['Geburtstage: Lampions', ['1920-card-people-next-little.png', '1920-card-people-next-much.png'], 'aendern', 'Meist nur ein Zaun; steht ein Geburtstag an, immer sechs kleine Lampions, egal wie viele → ein Lampion je Geburtstag der nächsten 30 Tage, größer; Wimpel, wenn einer in 7 Tagen ansteht.'],
+  ['Kalender „Heute & Morgen“: Vögel auf dem Draht', ['1920-card-calendar-today-seed.png'], 'aendern', 'Gleiche Ecke wie bei ToDos, bei langer Liste noch mehr leere Karte. Hochkant und als Streifen probiert: beides ist zu drei Vierteln Himmel oder Nebel → auf breiter Karte kein Bild; einspaltig und am Telefon bleibt der Streifen. Betrifft nur Übersichten ohne ToDos.'],
+  ['Musik: Polarlicht', ['1920-card-music-player-seed-scene.png'], 'bleibt', 'Liegt beim Nachbar-Chat (fix/pictures-followup); hier nicht neu entworfen.'],
+  ['Zeichen: Ring (Gewohnheiten)', ['1920-card-habits-today-subtle.png'], 'bleibt', ''],
+  ['Zeichen: Haken (ToDos)', ['1920-card-todos-open-subtle.png'], 'bleibt', ''],
+  ['Zeichen: Wochenlast (Planer)', ['1920-card-planner-week-seed.png'], 'bleibt', ''],
+  ['Zeichen: Pfeilband (Downloads)', ['1920-card-downloads-running-seed.png'], 'bleibt', ''],
+  ['Zeichen: Regal (Vorräte)', ['1920-card-pantry-expiring-seed.png'], 'bleibt', 'Klein, lesen je eine Zahl, kosten keinen Platz.'],
+];
+function tile(t, i) {
+  return '<article class="tile"><div class="tileHead"><span class="num">' + (i + 1) + '</span><h3>' + t[0] + '</h3></div>' +
+    '<div class="shots' + (t[1].length > 1 ? ' two' : '') + '">' + t[1].map(function (f) { return '<img src="' + IST + f + '" alt=""' + (t[4] ? ' class="' + t[4] + '"' : '') + '>'; }).join('') + '</div>' +
+    '<p class="verdict"><span class="chip ' + V[t[2]][0] + '">' + V[t[2]][1] + '</span>' + (t[3] ? '<span>' + t[3] + '</span>' : '') + '</p></article>';
+}
+document.getElementById('gal').innerHTML = '<div id="sheetAll"><h1>Bogen aller gebauten Bilder – Urteil je Nummer</h1><p class="intro">Die echten Bildschirmfotos von heute (1920). Urteil: <span class="chip bleibt">bleibt</span> · <span class="chip aendern">ändern</span> · <span class="chip weg">weg</span>.</p>' +
+  '<div class="sheet" id="sheetA">' + T.slice(0, 8).map(tile).join('') + '</div><div class="sheet" id="sheetB">' + T.slice(8).map(function (t, i) { return tile(t, i + 8); }).join('') + '</div></div>';
+</script></body></html>
