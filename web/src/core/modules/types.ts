@@ -315,6 +315,18 @@ export interface WidgetPicture {
   own?: true;
 }
 
+/**
+ * A module's panorama-only picture (living scenes, package 3b; the planner's way): its things at `spot` in the
+ * overview's panorama „Mein Tag“ – never a card, never a sign, so it takes no place among the scene cards. Keyed
+ * `<moduleId>:scene` (`ui/scene/usePictureVars.ts`); obeys „Bilder“ (only „Verspielt“ shows the panorama) and the
+ * module's „Bild zeigen“. `accounts` never has one (`exclusion.test.ts`).
+ */
+export interface ModuleScene {
+  spot: SpotId;
+  /** The lazy hook that returns the spot's vars (`null`: nothing to show, `undefined`: still loading), as `WidgetPicture.vars`. */
+  vars: () => Promise<{ default: () => unknown }>;
+}
+
 /* ---- Money contributions (finance & saving, docs/design/finance-saving/handoff/00-common.md) ---- */
 
 /** Goal money a module keeps aside; it lowers "Noch frei" only when `accountId` names an account that counts. */
@@ -1147,6 +1159,8 @@ export interface ModuleManifest {
   /** Key = target version; runs once when the stored version is lower. */
   migrations: Record<number, (ctx: ModuleContext) => Promise<void>>;
   widgets: WidgetDef[];
+  /** A panorama-only picture (`ModuleScene`): the module's things in „Mein Tag“, without a card. */
+  scene?: ModuleScene;
   /**
    * Compact description for the assistant. **Optional on purpose:** a module without one does not
    * exist for the AI – not in the prompt, the full-text search, the parser or the executor
