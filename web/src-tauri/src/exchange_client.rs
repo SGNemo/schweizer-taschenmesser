@@ -14,6 +14,13 @@
 //!   (`exchange_client_send_file`; the copy in `<cache>/exchange-out/` is written by the picker
 //!   of package 2c or the share target of package 3). The page lists files with
 //!   `exchange_client_files` and hears `File` events (progress at most four times a second).
+//! * Package 2c, commands by token (never a path in or out): `exchange_client_pick` (the system
+//!   picker of `tauri-plugin-exchange-files` copies into `<cache>/exchange-out/`, then the copies
+//!   are queued and the worker offers them at once), `exchange_client_answer` (_Annehmen_ / no),
+//!   `exchange_client_withdraw`, `exchange_client_forget` (also deletes the copy and its `.name`),
+//!   `exchange_client_resend`, `exchange_client_thumb` (preview bytes), `exchange_client_share`
+//!   (share sheet) and `exchange_client_save` (_Speichern unter_). The plugin has no command of its
+//!   own: only these reach it, with paths Rust looked up.
 //! * Only one session at a time; a new `open` replaces the old one. Nothing is logged.
 
 // compiled on the desktop for the unit tests only; no command of it is registered there
@@ -119,6 +126,15 @@ fn inbox<R: Runtime>(app: &AppHandle<R>) -> Result<Arc<Inbox>, String> {
     Ok(opened)
 }
 
+/// `<app data>/exchange` on the phone (inbox, received files, the store's state).
+fn exchange_dir<R: Runtime>(app: &AppHandle<R>) -> Result<std::path::PathBuf, String> {
+    Ok(app
+        .path()
+        .app_data_dir()
+        .map_err(|_| "no-data-dir")?
+        .join("exchange"))
+}
+
 /// The phone's file store: received files in `exchange/files/`, its state in `exchange/state/`.
 fn disk<R: Runtime>(app: &AppHandle<R>) -> Result<(Arc<ShellHost>, Arc<DiskFiles>), String> {
     let state = app.state::<ExchangeClient>();
@@ -126,11 +142,8 @@ fn disk<R: Runtime>(app: &AppHandle<R>) -> Result<(Arc<ShellHost>, Arc<DiskFiles
     if let Some(d) = slot.as_ref() {
         return Ok(d.clone());
     }
-    let dir = app
-        .path()
-        .app_data_dir()
-        .map_err(|_| "no-data-dir")?
-        .join("exchange");
+    // the same folder the share sheet and the save dialog are checked against (`file_request`)
+    let dir = exchange_dir(app)?;
     let host = Arc::new(ShellHost::new("en"));
     let files = Arc::new(DiskFiles::open(
         host.clone(),
@@ -158,9 +171,17 @@ pub(crate) fn wipe<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
         .app_data_dir()
         .map_err(|_| "no-data-dir")?
         .join("exchange");
+    // no preview is written while the data goes, and none begun before is written after
+    let _one = crate::exchange_files::DECODING
+        .lock()
+        .unwrap_or_else(|p| p.into_inner());
+    crate::exchange_files::wiped();
     // copies waiting to be sent go too (written by the picker or the share target)
     if let Ok(cache) = app.path().app_cache_dir() {
         let _ = std::fs::remove_dir_all(cache.join(crate::exchange_files::CACHE_OUT));
+        // previews of received images and the last shared copy go too
+        let _ = std::fs::remove_dir_all(cache.join(crate::exchange_files::THUMBS));
+        let _ = std::fs::remove_dir_all(cache.join(crate::exchange_files::SHARE_COPY));
     }
     match std::fs::remove_dir_all(dir) {
         Ok(()) => Ok(()),
@@ -401,17 +422,238 @@ pub async fn exchange_client_send_file<R: Runtime>(
                 lan_sync::exchange::store::QueueError::Storage => "storage",
             })?;
         // an open session offers it now
-        let state = app.state::<ExchangeClient>();
-        if let Ok(open) = state.open.lock() {
-            if let Some((_, shared)) = open.as_ref() {
-                if let Ok(w) = shared.files.lock() {
-                    if let Some(w) = w.as_ref() {
-                        w.kick();
+        kick(&app);
+        Ok(queued)
+    })
+    .await
+    .map_err(|_| "internal".to_owned())?
+}
+
+/// The open session's worker looks at the store now (a new file, an answer, a withdrawal).
+fn kick<R: Runtime>(app: &AppHandle<R>) {
+    let state = app.state::<ExchangeClient>();
+    let shared = match state.open.lock() {
+        Ok(open) => open.as_ref().map(|(_, shared)| shared.clone()),
+        Err(_) => None,
+    };
+    if let Some(shared) = shared {
+        if let Ok(w) = shared.files.lock() {
+            if let Some(w) = w.as_ref() {
+                w.kick();
+            }
+        }
+    }
+}
+
+/// What the picker queued: tokens in the list, and how many files could not go.
+#[derive(Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct QueuedDto {
+    tokens: Vec<String>,
+    too_large: u32,
+    unreadable: u32,
+}
+
+/// The system picker; the chosen files are copied into the cache and queued for the PC (offered
+/// at once on an open session). Nothing chosen: no tokens.
+#[tauri::command]
+pub async fn exchange_client_pick<R: Runtime>(app: AppHandle<R>) -> Result<QueuedDto, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        use tauri_plugin_exchange_files::{ExchangeFilesExt as _, PickRequest};
+        let hub = crate::lan_client::hub_key(&app)?;
+        let (_, files) = disk(&app)?;
+        let cache = app.path().app_cache_dir().map_err(|_| "no-data-dir")?;
+        let dir = cache.join(crate::exchange_files::CACHE_OUT);
+        std::fs::create_dir_all(&dir).map_err(|_| "storage")?;
+        // the room the phone's queue has left (it holds at most 2 GB)
+        let pending: u64 = files
+            .views()
+            .iter()
+            .filter(|v| {
+                v.direction == lan_sync::exchange::store::Direction::Out
+                    && matches!(
+                        v.state,
+                        lan_sync::exchange::store::FileState::Queued
+                            | lan_sync::exchange::store::FileState::Sending
+                            | lan_sync::exchange::store::FileState::Waiting
+                    )
+            })
+            .map(|v| v.size)
+            .sum();
+        let cap = Limits::PHONE.cap.unwrap_or(0).saturating_sub(pending);
+        let picked = app
+            .exchange_files()
+            .pick(PickRequest {
+                dir: dir.to_string_lossy().into_owned(),
+                cap,
+            })
+            .map_err(|_| "unavailable")?;
+        let mut out = QueuedDto {
+            too_large: picked.too_large,
+            unreadable: picked.unreadable,
+            ..QueuedDto::default()
+        };
+        for token in picked.tokens {
+            let Some((path, name)) = cached(&cache, &token) else {
+                out.unreadable += 1;
+                continue;
+            };
+            match files.queue(hub.as_bytes(), &path, name.as_deref()) {
+                Ok(t) => out.tokens.push(t),
+                Err(e) => {
+                    // the copy is of no use any more
+                    let _ = std::fs::remove_file(&path);
+                    let _ = std::fs::remove_file(dir.join(format!("{token}.name")));
+                    if e == lan_sync::exchange::store::QueueError::TooLarge {
+                        out.too_large += 1;
+                    } else {
+                        out.unreadable += 1;
                     }
                 }
             }
         }
-        Ok(queued)
+        if !out.tokens.is_empty() {
+            kick(&app);
+        }
+        Ok(out)
+    })
+    .await
+    .map_err(|_| "internal".to_owned())?
+}
+
+/// _Annehmen_ (`yes`) or no for files of the PC that ask. Returns how many were answered.
+#[tauri::command]
+pub async fn exchange_client_answer<R: Runtime>(
+    app: AppHandle<R>,
+    tokens: Vec<String>,
+    yes: bool,
+) -> Result<u32, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let (_, files) = disk(&app)?;
+        let n = tokens.iter().filter(|t| files.answer(t, yes)).count() as u32;
+        kick(&app);
+        Ok(n)
+    })
+    .await
+    .map_err(|_| "internal".to_owned())?
+}
+
+/// Takes a file of this phone out of the queue (cancelled at the PC if it was offered).
+#[tauri::command]
+pub async fn exchange_client_withdraw<R: Runtime>(
+    app: AppHandle<R>,
+    token: String,
+) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let done = disk(&app)?.1.withdraw(&token);
+        kick(&app);
+        Ok(done)
+    })
+    .await
+    .map_err(|_| "internal".to_owned())?
+}
+
+/// Removes finished cards; a sent copy in the cache goes with its card, received files stay.
+#[tauri::command]
+pub async fn exchange_client_forget<R: Runtime>(
+    app: AppHandle<R>,
+    tokens: Vec<String>,
+) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let (_, files) = disk(&app)?;
+        let cache = app.path().app_cache_dir().ok();
+        crate::exchange_files::forget(&files, cache.as_deref(), &tokens);
+        Ok(())
+    })
+    .await
+    .map_err(|_| "internal".to_owned())?
+}
+
+/// „Nochmal senden“ (new token). `gone`: the copy is no longer there – the page opens the picker.
+#[tauri::command]
+pub async fn exchange_client_resend<R: Runtime>(
+    app: AppHandle<R>,
+    token: String,
+) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let (_, files) = disk(&app)?;
+        let new = crate::exchange_files::resend(&files, &token).map_err(str::to_owned)?;
+        kick(&app);
+        Ok(new)
+    })
+    .await
+    .map_err(|_| "internal".to_owned())?
+}
+
+/// The preview of a received image (JPEG bytes, made on first use); empty when there is none.
+#[tauri::command]
+pub async fn exchange_client_thumb<R: Runtime>(
+    app: AppHandle<R>,
+    token: String,
+) -> Result<tauri::ipc::Response, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let since = crate::exchange_files::wipes();
+        let (_, files) = disk(&app)?;
+        let cache = app.path().app_cache_dir().map_err(|_| "no-data-dir")?;
+        let bytes =
+            crate::exchange_files::thumbnail(&files, &cache, &token, since).unwrap_or_default();
+        Ok(tauri::ipc::Response::new(bytes))
+    })
+    .await
+    .map_err(|_| "internal".to_owned())?
+}
+
+fn file_request<R: Runtime>(
+    app: &AppHandle<R>,
+    token: &str,
+) -> Result<tauri_plugin_exchange_files::FileRequest, String> {
+    let (_, files) = disk(app)?;
+    let view = files.view(token).ok_or("not-found")?;
+    let path = crate::exchange_files::received(&files, token).ok_or("gone")?;
+    let mime = if view.mime.is_empty() {
+        lan_sync::exchange::store::mime_of(&view.name).to_owned()
+    } else {
+        view.mime
+    };
+    let root = exchange_dir(app)?.join("files");
+    Ok(tauri_plugin_exchange_files::FileRequest {
+        root: root.to_string_lossy().into_owned(),
+        path: path.to_string_lossy().into_owned(),
+        name: view.name,
+        mime,
+    })
+}
+
+/// _Teilen_: the share sheet for a received file (every risk class: the other app decides).
+#[tauri::command]
+pub async fn exchange_client_share<R: Runtime>(
+    app: AppHandle<R>,
+    token: String,
+) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        use tauri_plugin_exchange_files::ExchangeFilesExt as _;
+        let request = file_request(&app, &token)?;
+        app.exchange_files()
+            .share(request)
+            .map_err(|_| "failed".to_owned())
+    })
+    .await
+    .map_err(|_| "internal".to_owned())?
+}
+
+/// _Speichern unter_: the system dialog; `true` when the file was saved.
+#[tauri::command]
+pub async fn exchange_client_save<R: Runtime>(
+    app: AppHandle<R>,
+    token: String,
+) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        use tauri_plugin_exchange_files::ExchangeFilesExt as _;
+        let request = file_request(&app, &token)?;
+        app.exchange_files()
+            .save(request)
+            .map(|s| s.saved)
+            .map_err(|_| "failed".to_owned())
     })
     .await
     .map_err(|_| "internal".to_owned())?

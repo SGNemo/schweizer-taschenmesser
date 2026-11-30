@@ -1,0 +1,18 @@
+[package]
+name = "tauri-plugin-exchange-files"
+version = "0.1.0"
+authors = ["SGNemo"]
+description = "Android only, device exchange (package 2c): the system file picker (copies into the app's cache), the share sheet and „Speichern unter“ for a received file. Reached from Rust only – the web view has no command of it. Desktop builds compile a stub."
+license = "MIT"
+edition = "2021"
+rust-version = "1.77"
+publish = false
+links = "tauri-plugin-exchange-files"
+
+[dependencies]
+tauri = { version = "2.12" }
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+
+[build-dependencies]
+tauri-plugin = { version = "2.7", features = ["build"] }
