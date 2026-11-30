@@ -803,8 +803,11 @@ impl DiskFiles {
         for (peer, id) in paused {
             if !self.part_paths(&peer, &id).0.is_file() {
                 self.update(Direction::In, &peer, &id, |r| {
-                    r.state = FileState::Failed;
-                    r.reason = Some("expired".to_owned());
+                    // only if still paused: another session may have taken it on meanwhile
+                    if r.state == FileState::Paused {
+                        r.state = FileState::Failed;
+                        r.reason = Some("expired".to_owned());
+                    }
                 });
             }
         }
@@ -1557,7 +1560,7 @@ impl DiskFiles {
     }
 
     /// A device is no longer paired: what it queued here goes, and its open incoming cards end
-    /// quietly (their parts expire with the sweep).
+    /// quietly: their parts go now and a yes given before does not carry over.
     pub fn peer_gone(&self, peer: &[u8; 32]) {
         self.withdraw_for(peer);
         let p = hex(peer);
