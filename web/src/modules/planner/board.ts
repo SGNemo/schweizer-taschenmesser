@@ -282,7 +282,7 @@ export function buildBoard(input: BoardInput): Board {
   // is done is hidden at once; one that no source lists and the last pass did not know either (its module is off)
   // is hidden until it is back. L10 (planner day room 4): a thing its module's source answered without – finished or
   // gone there – is hidden at once too, not only after the next run; an occurrence key (`<module>:<id>:<date>`) follows
-  // its source as before. The stored row stays either way.
+  // its source as before. The stored row stays either way (on a passed day the daily tidy removes it, `tidyFinished`).
   const shown = (a: AssignmentRow): boolean => {
     const entry = entries.get(a.itemKey);
     if (entry) return !entry.done;

@@ -127,7 +127,8 @@ export function runBackground(
     const deps = await depsNow(true);
     // For the sake of a device still on the old version (once per app start, no read of its own unless needed).
     await ensureAutoReplanOff(deps.settings).catch(logError('planner.migrate'));
-    return runPlanner(deps, opts);
+    // Only a background run tidies (once a day): never inside a user action and its undo entry.
+    return runPlanner(deps, { ...opts, tidy: true });
   });
 }
 
