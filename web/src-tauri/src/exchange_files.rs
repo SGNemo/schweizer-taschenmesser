@@ -231,6 +231,11 @@ pub(crate) static DECODING: Mutex<()> = Mutex::new(());
 /// not written after it.
 pub(crate) static WIPES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
+/// How many wipes ran so far (read before taking the store for a preview).
+pub(crate) fn wipes() -> u64 {
+    WIPES.load(std::sync::atomic::Ordering::SeqCst)
+}
+
 /// Marks a wipe of the exchange's data (the caller holds `DECODING`).
 pub(crate) fn wiped() {
     WIPES.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
@@ -292,7 +297,9 @@ pub fn received(files: &DiskFiles, token: &str) -> Option<PathBuf> {
 
 /// The preview of a received image as JPEG bytes, made once and kept in `cache/exchange-thumbs`.
 /// `None`: not an image that gets one (type, size, pixels; see `thumbs`). Blocking.
-pub fn thumbnail(files: &DiskFiles, cache: &Path, token: &str) -> Option<Vec<u8>> {
+/// `since`: [`wipes`] read before the caller took `files` (a wipe after that keeps the preview
+/// from being written).
+pub fn thumbnail(files: &DiskFiles, cache: &Path, token: &str, since: u64) -> Option<Vec<u8>> {
     if !is_token(token) {
         return None;
     }
@@ -308,9 +315,8 @@ pub fn thumbnail(files: &DiskFiles, cache: &Path, token: &str) -> Option<Vec<u8>
     if let Ok(bytes) = std::fs::read(&file) {
         return Some(bytes);
     }
-    let wipes = WIPES.load(std::sync::atomic::Ordering::SeqCst);
     let _one = DECODING.lock().unwrap_or_else(|p| p.into_inner());
-    if WIPES.load(std::sync::atomic::Ordering::SeqCst) != wipes {
+    if wipes() != since {
         return None;
     }
     // made by a request that waited before this one
@@ -598,11 +604,11 @@ mod tests {
         let image = receive(&files, &peer, "Bild.png", png);
         let fake = receive(&files, &peer, "fake.jpg", b"not an image");
         let notes = receive(&files, &peer, "notes.txt", b"hello");
-        let thumb = thumbnail(&files, &cache, &image).expect("a preview");
+        let thumb = thumbnail(&files, &cache, &image, wipes()).expect("a preview");
         assert!(thumb.starts_with(&[0xff, 0xd8]));
         assert!(cache.join(THUMBS).join(format!("{image}.jpg")).is_file());
-        assert!(thumbnail(&files, &cache, &fake).is_none());
-        assert!(thumbnail(&files, &cache, &notes).is_none());
+        assert!(thumbnail(&files, &cache, &fake, wipes()).is_none());
+        assert!(thumbnail(&files, &cache, &notes, wipes()).is_none());
         forget(&files, Some(&cache), std::slice::from_ref(&image));
         assert!(!cache.join(THUMBS).join(format!("{image}.jpg")).exists());
         assert!(files.view(&image).is_none());

@@ -217,7 +217,10 @@ impl ExchangeHost {
                 continue;
             }
             // only names the store makes: `<peer hex>-<id hex>.part` and `.json`
-            if !(v.peer.len() == 64 && crate::exchange_files::is_token(&v.id)) {
+            if crate::exchange_files::peer_of(&v.peer).is_none()
+                || !v.peer.bytes().all(|b| b.is_ascii_hexdigit())
+                || !crate::exchange_files::is_token(&v.id)
+            {
                 continue;
             }
             let stem = format!("{}-{}", v.peer, v.id);
@@ -967,9 +970,10 @@ pub fn exchange_thumb(
     state: State<'_, ExchangeHost>,
     token: String,
 ) -> Result<tauri::ipc::Response, String> {
+    let since = crate::exchange_files::wipes();
     let disk = disk_of(&app, &state)?;
     let cache = app.path().app_cache_dir().map_err(|_| "no-data-dir")?;
-    let bytes = crate::exchange_files::thumbnail(&disk, &cache, &token).unwrap_or_default();
+    let bytes = crate::exchange_files::thumbnail(&disk, &cache, &token, since).unwrap_or_default();
     Ok(tauri::ipc::Response::new(bytes))
 }
 

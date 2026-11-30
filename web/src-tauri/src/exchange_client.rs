@@ -592,9 +592,11 @@ pub async fn exchange_client_thumb<R: Runtime>(
     token: String,
 ) -> Result<tauri::ipc::Response, String> {
     tauri::async_runtime::spawn_blocking(move || {
+        let since = crate::exchange_files::wipes();
         let (_, files) = disk(&app)?;
         let cache = app.path().app_cache_dir().map_err(|_| "no-data-dir")?;
-        let bytes = crate::exchange_files::thumbnail(&files, &cache, &token).unwrap_or_default();
+        let bytes =
+            crate::exchange_files::thumbnail(&files, &cache, &token, since).unwrap_or_default();
         Ok(tauri::ipc::Response::new(bytes))
     })
     .await

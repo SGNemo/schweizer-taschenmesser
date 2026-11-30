@@ -617,17 +617,19 @@ impl HubWipe for AppHub<'_> {
 
     fn forget_run_state(&self) {
         use tauri::Manager as _;
+        // no preview is written while the data goes, and none begun before is written after
+        let _one = crate::exchange_files::DECODING
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        crate::exchange_files::wiped();
         self.0
             .state::<crate::exchange::ExchangeHost>()
             .forget_files();
         // previews of received images go with the exchange's data
         if let Ok(cache) = self.0.path().app_cache_dir() {
-            let _one = crate::exchange_files::DECODING
-                .lock()
-                .unwrap_or_else(|p| p.into_inner());
-            crate::exchange_files::wiped();
             let _ = std::fs::remove_dir_all(cache.join(crate::exchange_files::THUMBS));
         }
+        drop(_one);
         self.0
             .state::<crate::remote::RemoteHost>()
             .forget_programs();
