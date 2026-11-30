@@ -16,6 +16,10 @@ describe('"Bild zeigen" (living scenes, COPY §1)', () => {
       widgets: [{ picture: { step: 2, spot: 'garden' } }],
     } as unknown as ModuleManifest;
     expect(hasKitPicture(demo)).toBe(true);
+    // a panorama-only picture (living scenes 3b) needs the switch too
+    expect(
+      hasKitPicture({ widgets: [], scene: { spot: 'way' } } as unknown as ModuleManifest),
+    ).toBe(true);
     // a module with a kit picture always has a settings page, so its switch is reachable
     expect(hasModulePage({ ...demo, settings: { fields: [] } } as unknown as ModuleManifest)).toBe(
       true,
