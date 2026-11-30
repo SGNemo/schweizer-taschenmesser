@@ -19,6 +19,8 @@ Asked for by the maintainer on 2026-11-28 ("der Planer verdient auch so eine gra
 
 ## Card and page
 
+> As built (2026-11-30): the maintainer dropped the card – PR #1193 puts the lake on `todos:next` – so the way stands only in today's room; the panorama waits for the kit wish (a panorama-only picture), see [decisions/ui-shell](../../../decisions/ui-shell.md).
+
 - Overview card "Heute" (`todos:next`, size l) is the planner's doorway: the picture in the card's picture place ([CONCEPT-HOME §4](../CONCEPT-HOME.md)), cropped close ("näher ran", 2026-11-28) – posts, flags and walker are the picture, the forest only its rim. Its texts ("in 3 Std · 13:00 Friseur", the next thing, "Anfangen") stay as they are. Fallback sign: none new (the card keeps its mark).
 - "Wochenlast" gets its sign independently and earlier ([signs](signs.md)).
 - Planner page: the strip stands in **the day room of today** (`/planner?day=<today>`), in its head, above the one hint – its look and size are set in the day room's design ([planner-day-look](../../planner-day-look/README.md)); no picture in the overview modes "Woche" and "4 Wochen", none in the room of a later day (nothing is done there yet).
