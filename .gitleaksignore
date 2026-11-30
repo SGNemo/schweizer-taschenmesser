@@ -14,3 +14,4 @@ e9a2e525763149bd70e4a1161ef439509eb128be:web/src/core/connectors/redact.test.ts:
 40b263bcfd1ba185b6746d5e7297eedc4315f98a:web/src/core/connectors/service.test.ts:generic-api-key:300
 2744cf2a64243c36b01545b7443cc3be22f22c5f:web/e2e/news.spec.ts:generic-api-key:36
 33615e21593df62e8d9b0aacfca03b366c5fa543:web/src/core/backup/hardening.test.ts:generic-api-key:455
+942ad3a8e60230c05d998eb310eb3916e1ef866d:web/src-tauri/src/exchange_files.rs:generic-api-key:247

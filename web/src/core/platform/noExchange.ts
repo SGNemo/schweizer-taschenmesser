@@ -13,4 +13,7 @@ export const noExchange: ExchangeService = {
   setDevice: unsupported,
   onChanged: () => () => undefined,
   open: unsupported,
+  files: async () => [],
+  onFile: () => () => undefined,
+  sendFile: unsupported,
 };

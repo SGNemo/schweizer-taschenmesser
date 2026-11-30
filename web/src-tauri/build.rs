@@ -89,6 +89,8 @@ const COMMANDS: &[&str] = &[
     "exchange_client_close",
     "exchange_client_take",
     "exchange_client_confirm",
+    "exchange_client_files",
+    "exchange_client_send_file",
     "local_api_start",
     "local_api_stop",
     "local_api_set_tokens",

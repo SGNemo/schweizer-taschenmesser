@@ -7,13 +7,23 @@
 //!   `exchange_client_confirm`). An id seen before is acked again without a second card.
 //! * What this device sends: the page keeps it as „wartet“ until the PC's `Ack` and sends it again
 //!   on the next session otherwise (the PC stores an id once).
+//! * Files (package 2b-2): the session asks for `FEATURE_FILES`; a worker
+//!   (`lan_sync::exchange::device`) writes the PC's files into app storage (`exchange/files/`,
+//!   capped at 2 GB, state in `exchange/state/`), answers offers within the limits, sends this
+//!   device's queued files and pings while a transfer runs. A file is queued from a cache token
+//!   (`exchange_client_send_file`; the copy in `<cache>/exchange-out/` is written by the picker
+//!   of package 2c or the share target of package 3). The page lists files with
+//!   `exchange_client_files` and hears `File` events (progress at most four times a second).
 //! * Only one session at a time; a new `open` replaces the old one. Nothing is logged.
 
 // compiled on the desktop for the unit tests only; no command of it is registered there
 #![cfg_attr(not(mobile), allow(dead_code))]
 
+use crate::exchange_files::{cached, ShellHost};
 use crate::exchange_store::{hex, id_from_hex, kind_from, unix_ms, Entry, Inbox, Key};
-use lan_sync::exchange::wire::{AckState, Code, Item};
+use lan_sync::exchange::device::{self, DeviceFiles};
+use lan_sync::exchange::store::{DiskFiles, FileView, Limits};
+use lan_sync::exchange::wire::{AckState, Code, Item, FEATURE_FILES};
 use lan_sync::exchange_client::{Event, ExchangeError, ExchangeSession};
 use serde::Serialize;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -26,6 +36,8 @@ use tauri::{AppHandle, Manager as _, Runtime};
 struct Shared {
     session: Mutex<Option<Arc<ExchangeSession>>>,
     early: Mutex<Vec<([u8; 16], AckState)>>,
+    /// The files worker of this session (when the PC accepted files).
+    files: Mutex<Option<DeviceFiles>>,
 }
 
 #[derive(Default)]
@@ -33,6 +45,7 @@ pub struct ExchangeClient {
     open: Mutex<Option<(u64, Arc<Shared>)>>,
     newest: AtomicU64,
     inbox: Mutex<Option<Arc<Inbox>>>,
+    disk: Mutex<Option<(Arc<ShellHost>, Arc<DiskFiles>)>>,
 }
 
 /// What the page hears. `session` tells an event of an older session apart.
@@ -48,6 +61,13 @@ pub enum EventDto {
         session: u64,
         id: String,
         state: String,
+    },
+    /// A file changed: its state (`progress: false`) or its progress. Carries the token only.
+    #[serde(rename_all = "camelCase")]
+    File {
+        session: u64,
+        token: String,
+        progress: bool,
     },
     /// The session is over, with the PC's reason when it gave one.
     #[serde(rename_all = "camelCase")]
@@ -99,6 +119,29 @@ fn inbox<R: Runtime>(app: &AppHandle<R>) -> Result<Arc<Inbox>, String> {
     Ok(opened)
 }
 
+/// The phone's file store: received files in `exchange/files/`, its state in `exchange/state/`.
+fn disk<R: Runtime>(app: &AppHandle<R>) -> Result<(Arc<ShellHost>, Arc<DiskFiles>), String> {
+    let state = app.state::<ExchangeClient>();
+    let mut slot = state.disk.lock().map_err(|_| "internal")?;
+    if let Some(d) = slot.as_ref() {
+        return Ok(d.clone());
+    }
+    let dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|_| "no-data-dir")?
+        .join("exchange");
+    let host = Arc::new(ShellHost::new("en"));
+    let files = Arc::new(DiskFiles::open(
+        host.clone(),
+        Limits::PHONE,
+        &dir.join("state"),
+        dir.join("files"),
+    ));
+    *slot = Some((host.clone(), files.clone()));
+    Ok((host, files))
+}
+
 /// "Alle Daten löschen" on the phone: ends an open session and removes `exchange/inbox.json`
 /// (messages and links that arrived from the PC). Blocking.
 pub(crate) fn wipe<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
@@ -107,11 +150,18 @@ pub(crate) fn wipe<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
     end(taken);
     let mut slot = state.inbox.lock().map_err(|_| "internal")?;
     *slot = None;
+    if let Ok(mut d) = state.disk.lock() {
+        *d = None;
+    }
     let dir = app
         .path()
         .app_data_dir()
         .map_err(|_| "no-data-dir")?
         .join("exchange");
+    // copies waiting to be sent go too (written by the picker or the share target)
+    if let Ok(cache) = app.path().app_cache_dir() {
+        let _ = std::fs::remove_dir_all(cache.join(crate::exchange_files::CACHE_OUT));
+    }
     match std::fs::remove_dir_all(dir) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
@@ -137,6 +187,11 @@ fn current<R: Runtime>(app: &AppHandle<R>, session: u64) -> Result<Arc<ExchangeS
 /// taking it out of `Shared` breaks that cycle, so the session really closes now.
 fn end(open: Option<(u64, Arc<Shared>)>) {
     if let Some((_, shared)) = open {
+        // the worker first: it pauses what runs and lets go of the session
+        let worker = shared.files.lock().ok().and_then(|mut f| f.take());
+        if let Some(w) = worker {
+            w.stop();
+        }
         let session = shared.session.lock().ok().and_then(|mut s| s.take());
         if let Some(session) = session {
             match Arc::try_unwrap(session) {
@@ -169,6 +224,7 @@ fn ack(shared: &Shared, id: [u8; 16], state: AckState) {
 pub async fn exchange_client_open<R: Runtime>(
     app: AppHandle<R>,
     on_event: Channel<EventDto>,
+    lang: Option<String>,
 ) -> Result<u64, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<ExchangeClient>();
@@ -179,55 +235,57 @@ pub async fn exchange_client_open<R: Runtime>(
         let (hub, addr, name) = crate::lan_client::dial_target(&app)?;
         let key = crate::lan_client::stored_key(&app)?;
         let inbox = inbox(&app)?;
+        let (host, files) = disk(&app)?;
+        host.set_lang(lang.as_deref().unwrap_or("en"));
+        let (feed, pending) = device::feed();
         let shared = Arc::new(Shared::default());
         let hub_hex = hex(hub.as_bytes());
         let events = {
             let shared = shared.clone();
             let on_event = on_event.clone();
-            Box::new(move |event: Event| match event {
-                Event::Item(item) => {
-                    let state = match inbox.store(&hub_hex, &item, unix_ms()) {
-                        Ok(_) => AckState::Stored,
-                        Err(_) => AckState::Refused,
-                    };
-                    ack(&shared, *item.id(), state);
-                    if state == AckState::Stored {
-                        let _ = on_event.send(EventDto::Received { session: id });
+            let feed = feed.clone();
+            Box::new(move |event: Event| {
+                // file frames go to the worker (never blocking this reader thread)
+                if feed.event(&event) {
+                    return;
+                }
+                match event {
+                    Event::Item(item) => {
+                        let state = match inbox.store(&hub_hex, &item, unix_ms()) {
+                            Ok(_) => AckState::Stored,
+                            Err(_) => AckState::Refused,
+                        };
+                        ack(&shared, *item.id(), state);
+                        if state == AckState::Stored {
+                            let _ = on_event.send(EventDto::Received { session: id });
+                        }
                     }
+                    Event::Unusable(item_id) => ack(&shared, item_id, AckState::Rejected),
+                    Event::Ack(item_id, state) => {
+                        let _ = on_event.send(EventDto::Answer {
+                            session: id,
+                            id: hex(&item_id),
+                            state: crate::exchange_store::state_name(state).to_owned(),
+                        });
+                    }
+                    Event::Closed(code) => {
+                        let (reason, minutes) = match code.map(code_name) {
+                            Some((name, m)) => (Some(name.to_owned()), m),
+                            None => (None, None),
+                        };
+                        let _ = on_event.send(EventDto::Closed {
+                            session: id,
+                            reason,
+                            minutes,
+                        });
+                    }
+                    // the feed took every file event above
+                    _ => {}
                 }
-                Event::Unusable(item_id) => ack(&shared, item_id, AckState::Rejected),
-                Event::Ack(item_id, state) => {
-                    let _ = on_event.send(EventDto::Answer {
-                        session: id,
-                        id: hex(&item_id),
-                        state: crate::exchange_store::state_name(state).to_owned(),
-                    });
-                }
-                Event::Closed(code) => {
-                    let (reason, minutes) = match code.map(code_name) {
-                        Some((name, m)) => (Some(name.to_owned()), m),
-                        None => (None, None),
-                    };
-                    let _ = on_event.send(EventDto::Closed {
-                        session: id,
-                        reason,
-                        minutes,
-                    });
-                }
-                // files: this session is opened without `FEATURE_FILES`, so the PC sends none
-                // (the client closes on a file frame); the phone's files come in package 2b-2
-                Event::Offer(_)
-                | Event::BadOffer(..)
-                | Event::Accept(..)
-                | Event::Wait(..)
-                | Event::Refuse(..)
-                | Event::Chunk(..)
-                | Event::End(_)
-                | Event::Result(..)
-                | Event::Cancel(_) => {}
             })
         };
-        let session = ExchangeSession::open(addr, &key, &hub, &name, events).map_err(error_name)?;
+        let session = ExchangeSession::open_with(addr, &key, &hub, &name, FEATURE_FILES, events)
+            .map_err(error_name)?;
         let session = Arc::new(session);
         let mut open = state.open.lock().map_err(|_| "internal")?;
         // a newer `open` overtook this one while it connected
@@ -241,6 +299,24 @@ pub async fn exchange_client_open<R: Runtime>(
                 for (item_id, ack_state) in early.drain(..) {
                     let _ = session.ack(&item_id, ack_state);
                 }
+            }
+        }
+        {
+            // file notes go to this session's page (set only once this `open` won)
+            let on_event = on_event.clone();
+            host.set_notify(Some(Box::new(move |token: &str, progress: bool| {
+                let _ = on_event.send(EventDto::File {
+                    session: id,
+                    token: token.to_owned(),
+                    progress,
+                });
+            })));
+        }
+        if session.files() {
+            let worker =
+                DeviceFiles::start(session.clone(), files, *hub.as_bytes(), &feed, pending);
+            if let Ok(mut slot) = shared.files.lock() {
+                *slot = worker;
             }
         }
         *open = Some((id, shared));
@@ -294,6 +370,51 @@ pub async fn exchange_client_close<R: Runtime>(app: AppHandle<R>, session: u64) 
         end(taken);
     })
     .await;
+}
+
+/// Files both ways as the page may see them (no path, ever).
+#[tauri::command]
+pub async fn exchange_client_files<R: Runtime>(app: AppHandle<R>) -> Result<Vec<FileView>, String> {
+    tauri::async_runtime::spawn_blocking(move || Ok(disk(&app)?.1.views()))
+        .await
+        .map_err(|_| "internal".to_owned())?
+}
+
+/// Queues a cached copy (`<cache>/exchange-out/<token>`) for the paired PC; it goes out on this
+/// session, or the next. Returns the file's token in the list. Hashes the file: off the main
+/// thread.
+#[tauri::command]
+pub async fn exchange_client_send_file<R: Runtime>(
+    app: AppHandle<R>,
+    token: String,
+) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let cache = app.path().app_cache_dir().map_err(|_| "no-data-dir")?;
+        let (path, name) = cached(&cache, &token).ok_or("not-found")?;
+        let hub = crate::lan_client::hub_key(&app)?;
+        let (_, files) = disk(&app)?;
+        let queued = files
+            .queue(hub.as_bytes(), &path, name.as_deref())
+            .map_err(|e| match e {
+                lan_sync::exchange::store::QueueError::TooLarge => "too-large",
+                lan_sync::exchange::store::QueueError::Unreadable => "not-found",
+                lan_sync::exchange::store::QueueError::Storage => "storage",
+            })?;
+        // an open session offers it now
+        let state = app.state::<ExchangeClient>();
+        if let Ok(open) = state.open.lock() {
+            if let Some((_, shared)) = open.as_ref() {
+                if let Ok(w) = shared.files.lock() {
+                    if let Some(w) = w.as_ref() {
+                        w.kick();
+                    }
+                }
+            }
+        }
+        Ok(queued)
+    })
+    .await
+    .map_err(|_| "internal".to_owned())?
 }
 
 /// What arrived and is not taken over yet (off the main thread: the file can be large).
@@ -355,5 +476,15 @@ mod tests {
         })
         .unwrap();
         assert!(c.contains(r#""type":"closed""#) && c.contains(r#""minutes":5"#));
+        let f = serde_json::to_string(&EventDto::File {
+            session: 3,
+            token: "ab".into(),
+            progress: true,
+        })
+        .unwrap();
+        assert_eq!(
+            f,
+            r#"{"type":"file","session":3,"token":"ab","progress":true}"#
+        );
     }
 }
