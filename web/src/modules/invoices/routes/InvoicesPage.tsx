@@ -81,7 +81,9 @@ export default function InvoicesPage() {
       setPicked({ id: invoice.id });
       if (doParam.current === 'pay' && invoice.status === 'open') {
         setPaying(invoice);
-        setReturnTo(takeBack());
+        // The open may be handled twice (the URL changes while the invoice loads): the route once taken is kept.
+        const back = takeBack();
+        if (back) setReturnTo(back);
       } else setTarget(invoice);
     },
   );
@@ -118,7 +120,7 @@ export default function InvoicesPage() {
     setTarget(null);
     if (params.get('new')) setParams({}, { replace: true });
     const back = takeBack();
-    if (back) void navigate(back, { replace: true });
+    if (back) void navigate(back);
   };
 
   const overview = view === 'overview';

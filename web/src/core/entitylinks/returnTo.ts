@@ -71,8 +71,12 @@ export function usePlanReturn(): { pending: boolean; take: () => string | undefi
   // Spent at once, also for two calls in one tick; the state only redraws a label.
   const spent = useRef(false);
   const asked = params.get('from') !== null;
+  // Once: another hook of the page may write the URL from an older copy and bring `from` back for a moment; cleaning
+  // again then could land after the page already left (its relative navigation would pull it back).
+  const cleaned = useRef(false);
   useEffect(() => {
-    if (!asked) return;
+    if (!asked || cleaned.current) return;
+    cleaned.current = true;
     setParams(
       (p) => {
         const next = new URLSearchParams(p);
@@ -96,8 +100,9 @@ export function usePlanReturn(): { pending: boolean; take: () => string | undefi
 
 /**
  * The way back for a page's existing close or back control (L6): `back()` returns to that day's room the first time
- * the page closes what the plan opened (replacing the module's entry, so the browser's back does not land there again);
- * otherwise nothing happens. `toPlan` is true while it would – a back control then says „Zurück zum Plan“.
+ * the page closes what the plan opened; otherwise nothing happens. A push, not a replace: the closing dialog owns the top
+ * history entry (`core/shell/backStack`) and steps back from it once closed – a replace would be undone by that step
+ * (the back stack skips the marker left behind). `toPlan` is true while it would – a back control then says „Zurück zum Plan“.
  */
 export function useBackToPlan(): { back: () => void; toPlan: boolean } {
   const { pending, take } = usePlanReturn();
@@ -106,7 +111,7 @@ export function useBackToPlan(): { back: () => void; toPlan: boolean } {
     toPlan: pending,
     back: () => {
       const to = take();
-      if (to) void navigate(to, { replace: true });
+      if (to) void navigate(to);
     },
   };
 }
