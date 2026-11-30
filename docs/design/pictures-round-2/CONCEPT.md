@@ -20,7 +20,7 @@ Cost as drawn in the mockup (no culling, one path per shape): 167 elements for t
 | | **A – Seitenstreifen** | **B – Tagesbild mit Zahl** |
 | --- | --- | --- |
 | What | a pure picture band at the card's right edge, top to bottom | the same place, wider; the day's number stands on its sky |
-| Size on a card of ≥ 2 columns | from 8 px under the card's top to 8 px over its foot, 8 px from the right edge; width = band height / 3.2, at least 136 and at most 184 px | the same insets; 248 px wide |
+| Size on a card of ≥ 2 columns | from 8 px under the card's top to 8 px over its foot, 8 px from the right edge; width = band height / 3.2, at least 136 and at most 184 px (as shown at the stop; built: 184 px fixed) | the same insets; 248 px wide |
 | Text on it | none | "8" (32 px, 700) and "heute erledigt" (12 px, 600) at the top left in the sky's ink; nothing at 0. **As drawn the text is not on plain sky:** the glow of the sun or moon lies under it on every sky, stars at night, a cloud's edge beside it – the rule for text on a picture forbids all three |
 | Where the number stands otherwise | in the card's text ("HEUTE · 8 erledigt") | only on the picture (real text, read by a screen reader in the card's order) |
 | Width left for the rows (780 px card, measured) | 540 px (today 381) | 476 px |

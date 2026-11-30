@@ -10,7 +10,7 @@ The other changes of the sheet are in other packages: number 4 (the lake) and nu
 
 | Card | Today | New |
 | --- | --- | --- |
-| in the wide place ([0-common](0-common.md) "Measures": size m or l on a wide page, the card at least 600 px wide) | the birds in the corner: 344 × 275 px beside a list of up to twelve rows squeezed to 357 px, plain card under the picture | **no scene**: the list has the card's whole width; the head shows the card's grey mark; the card takes no place in the scene cap |
+| in the wide place ([0-common](0-common.md) "Measures") | the birds in the corner: 344 × 275 px beside a list of up to twelve rows squeezed to 357 px, plain card under the picture | **no scene**: the list has the card's whole width; the head shows the card's grey mark; the card takes no place in the scene cap |
 | everywhere else – size s, and **every size on the phone** (the card's default size is l, which is one column there) | the strip at the card's foot (112 px, reaching up to the wire) | unchanged: kind `scene`, counted in the cap as today |
 | the panorama | birds on the wire | unchanged |
 

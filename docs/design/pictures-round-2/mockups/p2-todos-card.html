@@ -9,7 +9,7 @@
    The picture: a pure band 184 px wide at the card's right edge (8 px from top, right and bottom, radius card − 8; body padding-right
    184 + 8 + card padding), upright from 1.6 high to 1 wide (Upright.UP_R), below that the wide form; body in the middle; no text on it.
    The day's count is text, exactly once, never at 0: „HEUTE · 8 erledigt“; without the HEUTE block „DANACH · 14 offen · 2 warten ·
-   8 heute erledigt“; in the narrow card its one line. A card narrower than 600 px (one column, phone) takes the built wide strip at its foot. */
+   8 heute erledigt“; in the narrow card its one line. A card that is not in the "wide place" (one column, phone – handoff/0-common.md) takes the built wide strip at its foot. */
 var C = Cards, R = R2, cell = R.cell, ground = R.ground;
 var DAY = C.sky('day'), NIGHT = C.sky('night');
 function card(sky, done, extra) { return R.todoCard(Object.assign({ sky: sky, done: done }, extra || {})); }

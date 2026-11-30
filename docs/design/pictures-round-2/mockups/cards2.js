@@ -8,7 +8,7 @@
      calCard(o)       Kalender „Heute & Morgen“ (o = { sky, noPic }): the strip at the card's foot, or no picture (grey mark)
      peopleCard(o)    Nächste Geburtstage (380) with the round-2 party strip (o = { sky, soon, days, count })
      pic(cls, spec)   a picture slot drawn by paint(): spec = { spot, sky, data, label, still }
-     layout(root)     narrow switch (< 600 px card → narrow form) + band padding, then paint(root)
+     layout(root)     narrow switch + band padding, then paint(root). Narrow = not in the "wide place" (handoff/0-common.md); the mockup's `< 600 px` test is only a stand-in for that flag – the cells are 404, 804 and 1204 px wide
      paint(root)      draws every [data-up] at its measured size with Upright.scene (body in the middle, the default); sets data-els,
                       data-kb, data-form, data-box, data-label, data-body
      side(active)     the sidebar of a module page (Planen open), as in the screenshots
@@ -90,7 +90,7 @@
     else if (st === 'wenig') body = now + HR + '<div class="sec">' + secHead('Heute', heuteRest) + '<p class="sub">Noch Platz für 2. <span class="link">Aus den offenen wählen</span></p></div>' + HR +
       '<div class="sec">' + secHead('Danach', ' · 3 offen') + check('Fenster putzen', due('So., 27. Sep.')) + '<p class="sub">+ 1 weitere</p></div>';
     else if (st === 'noPlan') body = now + HR + danach(NEXT3, 10, danachRest); // Balkon fegen is no longer planned: one more among the rest
-    else if (st === 'onlyNext') body = danach(NEXT3.concat(ONLY2), 9, danachRest);
+    else if (st === 'onlyNext') body = S1 + danach(NEXT3.concat(ONLY2), 9, danachRest); // the line stays where `timeToNext` calls for it
     else if (st === 'evening') body = now + HR + heute + HR + danach(NEXT3, 9) + HR +
       '<div class="sec"><h4 class="nowTitle" style="margin-top:0">Tag abschließen</h4><p class="sub">Noch 2 offen von heute.</p><div class="act"><span class="btn">Rest verteilen</span></div></div>';
     else body = now + HR + heute + HR + (o.big ? danach(NEXT3.concat(BIG2), 7) : danach(NEXT3, 9));
@@ -146,7 +146,8 @@
   function layout(root) {
     root = root || document;
     root.querySelectorAll('.tCard[data-t]:not(.narrow)').forEach(function (card) {
-      if (card.offsetWidth < 600) { var o = Object.assign({}, REG[+card.getAttribute('data-t')], { narrow: true }); card.outerHTML = todoCard(o); }
+      if (card.offsetWidth < 600) { // stand-in for "not in the wide place" (handoff/0-common.md), not a rule of its own
+        var o = Object.assign({}, REG[+card.getAttribute('data-t')], { narrow: true }); card.outerHTML = todoCard(o); }
     });
     root.querySelectorAll('.tCard[data-dir]:not(.narrow)').forEach(function (card) {
       var band = card.querySelector(':scope > .band'); if (!band) return;
