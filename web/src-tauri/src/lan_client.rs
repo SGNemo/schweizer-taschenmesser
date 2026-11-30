@@ -180,6 +180,12 @@ pub(crate) fn hub_entry<R: Runtime>(
     Ok((PublicKey::from_bytes(hub), addr, entry.name))
 }
 
+/// The pinned hub's key only – no address, so nothing dials with it (exchange files queue for it).
+#[cfg_attr(desktop, allow(dead_code))]
+pub(crate) fn hub_key<R: Runtime>(app: &AppHandle<R>) -> Result<PublicKey, String> {
+    hub_entry(app).map(|(hub, _, _)| hub)
+}
+
 /// The pinned hub, only when this device may dial it now (H2: on Wi-Fi; see [`dial_allowed`]).
 /// Every phone-side dialer – sync, device exchange, remote control – goes through here; off Wi-Fi
 /// it is the calm `network`.

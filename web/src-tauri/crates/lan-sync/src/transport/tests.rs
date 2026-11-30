@@ -56,6 +56,20 @@ fn rig_on(cfg: ServerConfig, home: bool) -> Rig {
 
 /// `wire_exchange`: whether the shell wired device exchange into the router.
 fn rig_full(cfg: ServerConfig, home: bool, wire_exchange: bool) -> Rig {
+    rig_build(cfg, home, wire_exchange, None)
+}
+
+/// A rig whose hub keeps its files in `files` instead of the memory files.
+fn rig_files(cfg: ServerConfig, files: Arc<dyn crate::exchange::ExchangeFiles>) -> Rig {
+    rig_build(cfg, true, true, Some(files))
+}
+
+fn rig_build(
+    cfg: ServerConfig,
+    home: bool,
+    wire_exchange: bool,
+    hub_files: Option<Arc<dyn crate::exchange::ExchangeFiles>>,
+) -> Rig {
     let keys = MemoryKeyStore::empty();
     let hub_key = keys.load_or_create().unwrap().public();
     let trust = Arc::new(MemoryTrustStore::new());
@@ -88,7 +102,7 @@ fn rig_full(cfg: ServerConfig, home: bool, wire_exchange: bool) -> Rig {
             inbox.clone(),
             outbox.clone(),
         )
-        .with_files(files.clone()),
+        .with_files(hub_files.unwrap_or_else(|| files.clone())),
     );
     let mut router =
         Router::new(ep, host.clone(), hub, adm).with_input(remote.clone(), sink.clone());
@@ -1900,4 +1914,401 @@ fn connections_beyond_the_accept_limit_are_closed_at_once() {
         began.elapsed() < Duration::from_secs(1),
         "dropped at accept"
     );
+}
+
+// Package 2b-2: the device's files on disk, driven by its worker, against the hub.
+mod exchange_disk_over_socket {
+    use super::*;
+    use crate::exchange::device::{self, DeviceFiles};
+    use crate::exchange::files::{ExchangeFiles, SendOutcome, Session, Stopped};
+    use crate::exchange::store::{Decision, DiskFiles, FileState, FileView, Host, Limits};
+    use crate::exchange::wire::{Offer, ResultCode};
+    use crate::exchange::MemoryFiles;
+    use crate::exchange_client::{testing::open_files_via, ExchangeSession};
+    use crate::trust::ExchangeGrant;
+    use sha2::{Digest, Sha256};
+    use std::path::{Path, PathBuf};
+    use std::time::Instant;
+
+    const WAIT: Duration = Duration::from_secs(30);
+
+    /// The hub's memory files, read slowly (a slow disk): a transfer then outlasts the idle time.
+    struct SlowFiles {
+        inner: MemoryFiles,
+        delay: Duration,
+        /// The offset of the first read of each session.
+        first_reads: Mutex<Vec<(Session, u64)>>,
+    }
+
+    impl ExchangeFiles for SlowFiles {
+        fn offered(&self, from: &noise::PublicKey, s: Session, offer: &Offer) -> Decision {
+            self.inner.offered(from, s, offer)
+        }
+        fn decided(&self, from: &noise::PublicKey, s: Session, id: &[u8; 16]) -> Option<Decision> {
+            self.inner.decided(from, s, id)
+        }
+        fn write(
+            &self,
+            from: &noise::PublicKey,
+            s: Session,
+            id: &[u8; 16],
+            offset: u64,
+            bytes: &[u8],
+        ) -> Result<(), ResultCode> {
+            self.inner.write(from, s, id, offset, bytes)
+        }
+        fn finish(&self, from: &noise::PublicKey, s: Session, id: &[u8; 16]) -> ResultCode {
+            self.inner.finish(from, s, id)
+        }
+        fn stopped(&self, from: &noise::PublicKey, s: Session, id: &[u8; 16], how: Stopped) {
+            self.inner.stopped(from, s, id, how);
+        }
+        fn next_offer(
+            &self,
+            to: &noise::PublicKey,
+            s: Session,
+            skip: &[[u8; 16]],
+        ) -> Option<Offer> {
+            self.inner.next_offer(to, s, skip)
+        }
+        fn queued(&self, to: &noise::PublicKey, s: Session, id: &[u8; 16]) -> bool {
+            self.inner.queued(to, s, id)
+        }
+        fn read(
+            &self,
+            to: &noise::PublicKey,
+            s: Session,
+            id: &[u8; 16],
+            offset: u64,
+            buf: &mut [u8],
+        ) -> Result<usize, ()> {
+            {
+                let mut first = self.first_reads.lock().unwrap();
+                if !first.iter().any(|(x, _)| *x == s) {
+                    first.push((s, offset));
+                }
+            }
+            std::thread::sleep(self.delay);
+            self.inner.read(to, s, id, offset, buf)
+        }
+        fn sent(&self, to: &noise::PublicKey, s: Session, id: &[u8; 16], outcome: SendOutcome) {
+            self.inner.sent(to, s, id, outcome);
+        }
+    }
+
+    struct PhoneHost;
+    impl Host for PhoneHost {
+        fn now_ms(&self) -> u64 {
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_millis() as u64
+        }
+        fn today(&self) -> String {
+            "2026-11-30".into()
+        }
+        fn free(&self, _dir: &Path) -> Option<u64> {
+            Some(u64::MAX / 4)
+        }
+        fn mark(&self, _path: &Path) -> bool {
+            true
+        }
+        fn fallback(&self) -> String {
+            "File".into()
+        }
+        fn changed(&self, _token: &str, _progress: bool) {}
+    }
+
+    struct Tmp(PathBuf);
+    impl Drop for Tmp {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn phone_files() -> (Tmp, Arc<DiskFiles>) {
+        let mut b = [0u8; 8];
+        getrandom::fill(&mut b).unwrap();
+        let dir = std::env::temp_dir().join(format!(
+            "nemo-phone-{}",
+            b.iter().map(|x| format!("{x:02x}")).collect::<String>()
+        ));
+        let files = DiskFiles::open(
+            Arc::new(PhoneHost),
+            Limits::PHONE,
+            &dir.join("data"),
+            dir.join("files").join("exchange"),
+        );
+        (Tmp(dir), Arc::new(files))
+    }
+
+    fn granted(r: &Rig) -> StaticKey {
+        let key = StaticKey::generate().unwrap();
+        pair_over_socket(r, &key);
+        r.exchange.set_enabled(true).unwrap();
+        r.exchange
+            .set_device(
+                &key.public(),
+                ExchangeGrant {
+                    on: true,
+                    paused: false,
+                },
+            )
+            .unwrap();
+        key
+    }
+
+    fn phone(
+        r: &Rig,
+        key: &StaticKey,
+        files: &Arc<DiskFiles>,
+    ) -> (Arc<ExchangeSession>, DeviceFiles) {
+        let (feed, pending) = device::feed();
+        let on = feed.clone();
+        let s = Arc::new(
+            open_files_via(
+                r.server.local_addrs()[0],
+                key,
+                &r.hub_key,
+                Box::new(move |e| {
+                    on.event(&e);
+                }),
+            )
+            .unwrap(),
+        );
+        assert!(s.files());
+        let d = DeviceFiles::start_with(
+            s.clone(),
+            files.clone(),
+            *r.hub_key.as_bytes(),
+            &feed,
+            pending,
+            Duration::from_millis(200),
+        )
+        .unwrap();
+        (s, d)
+    }
+
+    fn close(s: Arc<ExchangeSession>, d: DeviceFiles) {
+        d.stop();
+        if let Ok(s) = Arc::try_unwrap(s) {
+            s.close();
+        }
+    }
+
+    fn data(size: usize) -> Vec<u8> {
+        (0..size).map(|i| (i * 31 % 253) as u8).collect()
+    }
+
+    fn offer(id: u8, name: &str, bytes: &[u8], sha_of: &[u8]) -> Offer {
+        let sha: [u8; 32] = Sha256::digest(sha_of).into();
+        Offer::new(
+            [id; 16],
+            bytes.len() as u64,
+            sha,
+            name.into(),
+            String::new(),
+        )
+        .unwrap()
+    }
+
+    fn view(files: &DiskFiles, id: u8) -> Option<FileView> {
+        let id: String = [id; 16].iter().map(|b| format!("{b:02x}")).collect();
+        files.views().into_iter().rev().find(|v| v.id == id)
+    }
+
+    fn until(what: &str, mut f: impl FnMut() -> bool) {
+        let deadline = Instant::now() + WAIT;
+        while !f() {
+            assert!(Instant::now() < deadline, "timed out: {what}");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    fn slow_rig(idle: Duration) -> (Rig, Arc<SlowFiles>) {
+        let slow = Arc::new(SlowFiles {
+            inner: MemoryFiles::new(),
+            delay: Duration::from_millis(25),
+            first_reads: Mutex::default(),
+        });
+        let r = rig_files(
+            ServerConfig {
+                idle_timeout: idle,
+                tick: Duration::from_millis(20),
+                ..ServerConfig::default()
+            },
+            slow.clone(),
+        );
+        (r, slow)
+    }
+
+    #[test]
+    fn a_pc_file_that_outlasts_the_idle_timeout_arrives_on_the_phone() {
+        let idle = Duration::from_secs(1);
+        let (r, slow) = slow_rig(idle);
+        let key = granted(&r);
+        // 4 MB at 25 ms per chunk: about 1.6 s, longer than the hub's idle time
+        let bytes = data(4 * 1024 * 1024);
+        slow.inner.queue(
+            &key.public(),
+            offer(1, "Film.mp4", &bytes, &bytes),
+            bytes.clone(),
+        );
+        let (tmp, files) = phone_files();
+        let started = Instant::now();
+        let (s, d) = phone(&r, &key, &files);
+        until("the file is in place", || {
+            view(&files, 1).is_some_and(|v| v.state == FileState::Done)
+        });
+        assert!(started.elapsed() > idle, "outlasted the idle time");
+        assert!(!s.is_over(), "the pings kept the session");
+        let got = std::fs::read(tmp.0.join("files").join("exchange").join("Film.mp4")).unwrap();
+        assert_eq!(got, bytes);
+        until("the PC heard it", || !slow.inner.outcomes().is_empty());
+        assert_eq!(
+            slow.inner.outcomes(),
+            vec![([1; 16], SendOutcome::Done(ResultCode::Ok))]
+        );
+        close(s, d);
+    }
+
+    #[test]
+    fn a_cut_transfer_resumes_and_a_wrong_hash_is_thrown_away() {
+        let (r, slow) = slow_rig(Duration::from_secs(120));
+        let key = granted(&r);
+        let bytes = data(3 * 1024 * 1024);
+        slow.inner.queue(
+            &key.public(),
+            offer(2, "Fotos.zip", &bytes, &bytes),
+            bytes.clone(),
+        );
+        let (tmp, files) = phone_files();
+        let (s, d) = phone(&r, &key, &files);
+        until("a part came in", || {
+            view(&files, 2).is_some_and(|v| v.done > 512 * 1024)
+        });
+        // the connection drops half-way
+        close(s, d);
+        until("paused", || {
+            view(&files, 2).is_some_and(|v| v.state == FileState::Paused)
+        });
+        until("the PC keeps it queued", || {
+            slow.inner
+                .outcomes()
+                .contains(&([2; 16], SendOutcome::Interrupted))
+        });
+        // the next session resumes from the part
+        let (s, d) = phone(&r, &key, &files);
+        until("the file is in place", || {
+            view(&files, 2).is_some_and(|v| v.state == FileState::Done)
+        });
+        let firsts = slow.first_reads.lock().unwrap().clone();
+        assert_eq!(firsts.len(), 2);
+        assert_eq!(firsts[0].1, 0);
+        assert!(firsts[1].1 > 0, "resumed from {}", firsts[1].1);
+        let folder = tmp.0.join("files").join("exchange");
+        assert_eq!(std::fs::read(folder.join("Fotos.zip")).unwrap(), bytes);
+
+        // bytes that do not match the offer's hash: answered `mismatch`, nothing stays
+        let wrong = data(100_000);
+        let mut other = wrong.clone();
+        other[5] ^= 1;
+        slow.inner.queue(
+            &key.public(),
+            offer(3, "Brief.pdf", &wrong, &other),
+            wrong.clone(),
+        );
+        until("refused by its hash", || {
+            view(&files, 3).is_some_and(|v| v.state == FileState::Mismatch)
+        });
+        until("the PC heard it", || {
+            slow.inner
+                .outcomes()
+                .contains(&([3; 16], SendOutcome::Done(ResultCode::Mismatch)))
+        });
+        assert!(!folder.join("Brief.pdf").exists());
+        let parts = std::fs::read_dir(folder.join(".nemo-incoming"))
+            .map(|d| d.count())
+            .unwrap_or(0);
+        assert_eq!(parts, 0, "no part is left");
+        close(s, d);
+    }
+
+    #[test]
+    fn a_phone_file_goes_to_the_pc_disk_store() {
+        // the PC with its real store, the phone sending from its queue
+        let (pc_tmp, pc_files) = phone_files();
+        let r = rig_files(
+            ServerConfig {
+                tick: Duration::from_millis(20),
+                ..ServerConfig::default()
+            },
+            pc_files.clone(),
+        );
+        let key = granted(&r);
+        let (_tmp, files) = phone_files();
+        let src = _tmp.0.join("Notiz.txt");
+        let bytes = data(300_000);
+        std::fs::create_dir_all(&_tmp.0).unwrap();
+        std::fs::write(&src, &bytes).unwrap();
+        let token = files.queue(r.hub_key.as_bytes(), &src, None).unwrap();
+        let (s, d) = phone(&r, &key, &files);
+        until("delivered", || {
+            files
+                .view(&token)
+                .is_some_and(|v| v.state == FileState::Done)
+        });
+        let pc = pc_files.views();
+        assert_eq!(pc.len(), 1);
+        assert_eq!(
+            (pc[0].state, pc[0].name.as_str()),
+            (FileState::Done, "Notiz.txt")
+        );
+        let placed = pc_tmp.0.join("files").join("exchange").join("Notiz.txt");
+        assert_eq!(std::fs::read(placed).unwrap(), bytes);
+        close(s, d);
+    }
+
+    #[test]
+    fn an_early_full_from_the_pc_ends_the_phone_file_and_keeps_the_session() {
+        // council R2: the PC's disk filled while the phone's file streamed
+        let pc = Arc::new(MemoryFiles::new());
+        pc.fail_writes
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        let r = rig_files(
+            ServerConfig {
+                tick: Duration::from_millis(20),
+                ..ServerConfig::default()
+            },
+            pc.clone(),
+        );
+        let key = granted(&r);
+        let (tmp, files) = phone_files();
+        std::fs::create_dir_all(&tmp.0).unwrap();
+        let src = tmp.0.join("Gross.bin");
+        std::fs::write(&src, data(2 * 1024 * 1024)).unwrap();
+        let token = files.queue(r.hub_key.as_bytes(), &src, None).unwrap();
+        let (s, d) = phone(&r, &key, &files);
+        until("the PC said full", || {
+            files
+                .view(&token)
+                .is_some_and(|v| v.state == FileState::Full)
+        });
+        // not queued again, and the session lives on (the worker still pings and takes files)
+        assert!(!files.queued(
+            r.hub_key.as_bytes(),
+            &unhex16(&files.view(&token).unwrap().id)
+        ));
+        std::thread::sleep(Duration::from_millis(300));
+        assert!(!s.is_over());
+        close(s, d);
+    }
+
+    fn unhex16(text: &str) -> [u8; 16] {
+        let mut out = [0u8; 16];
+        for (i, pair) in text.as_bytes().chunks(2).enumerate() {
+            out[i] = u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap();
+        }
+        out
+    }
 }

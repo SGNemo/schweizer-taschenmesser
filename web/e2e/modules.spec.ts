@@ -17,7 +17,6 @@ test.describe('module library', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Übersicht', level: 1 })).toBeVisible();
     await expect(page.getByTestId('widget-todos:next')).toBeVisible();
-    await expect(page.getByTestId('widget-todos:open')).toBeVisible();
     await expect(page.getByTestId('widget-finance:balance')).toBeVisible();
     await expect(page.getByTestId('widget-invoices:due')).toBeVisible();
     await expect(page.getByTestId('widget-subscriptions:next')).toBeVisible();

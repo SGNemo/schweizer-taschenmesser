@@ -316,6 +316,12 @@ export interface WidgetPicture {
   vars?: PictureVarsLoader;
   /** The weather card only: it draws its own scene (as built) and is untouched by "Bilder". */
   own?: true;
+  /**
+   * Step 2: the picture's place on a card in the overview's "wide place" (size m or l, page ≥ 44rem, viewport ≥ 900 px;
+   * pictures round 2): `corner` (default, as built: the right 44 %), `upright` (a band of 184 px at the right edge over
+   * the card's whole height) or `none` (no picture there). Every other card has the strip at its foot, whatever this says.
+   */
+  wide?: 'corner' | 'upright' | 'none';
 }
 
 /**

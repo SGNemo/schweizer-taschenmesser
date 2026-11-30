@@ -42,7 +42,8 @@ import { PictureKindContext } from '@/ui/scene/kindContext';
 import { useHoldPictures } from '@/ui/scene/hold';
 import { useSceneEnv } from '@/ui/scene/useSceneEnv';
 import { headMark } from './headMark';
-import { pictureKinds, withFoldedPicture } from './pictureKinds';
+import { pictureKinds } from './pictureKinds';
+import { isWidePlace, usePageWide, WIDE_QUERY } from './widePlace';
 import './Pictures.css';
 import { SignatureMark } from '@/ui/identity';
 import { ChecklistCard } from '@/layout/setup/ChecklistCard';
@@ -59,6 +60,8 @@ import {
   SettingsLink,
   Skeleton,
   Switch,
+  useMediaQuery,
+  WidePlaceContext,
   WidgetSizeContext,
 } from '@/ui';
 import { widgetsOf } from './AutoWidget';
@@ -91,7 +94,6 @@ import {
   resetLayout,
   toggleHidden,
   TODAY_KEY,
-  FOLDED_INTO_TODAY,
   togglePinned,
   updateLayout,
   useHomeLayout,
@@ -270,13 +272,21 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   );
   // The column count is read once the saved layout is applied (the cockpit's dense grid has one column more); the
   // grid stands, empty, before the first card.
+  // the grid element, for the page container's width (the cards' "wide place", pictures round 2)
+  const [gridEl, setGridEl] = useState<HTMLDivElement | null>(null);
   const gridRef = useCallback(
     (el: HTMLDivElement | null) => {
       buildRef(el);
+      setGridEl(el);
       if (el && layoutRead) setFirstStep((n) => n || gridColumns(el));
     },
     [buildRef, layoutRead],
   );
+  // Each card's "wide place" (0-common "Measures"), known before the first paint and kept current: the page
+  // container's width, the viewport and the card's size – one flag for the wrapper, `pictureKinds`, the CSS and the widget.
+  const pageWide = usePageWide(gridEl);
+  const desktop = useMediaQuery(WIDE_QUERY);
+  const wideOf = (e: Entry) => isWidePlace(effectiveSize(e, e.key, layout), pageWide, desktop);
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -316,23 +326,13 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // the home view "Ruhig" never takes the tone, also not while its cards are being edited
   const skyTone = !calmView && pictures !== 'tidy' && !sceneEnv.calm ? skyToneOf(sky) : undefined;
   // a few cards and a short loop: computed on each render, like `shown` itself
-  // a picture of a widget folded into "Heute" (the calendar's birds) stands on the "Heute" card
-  const foldedPicture = allEntries().find(
-    (e) =>
-      FOLDED_INTO_TODAY.includes(e.key) &&
-      !!e.picture?.spot &&
-      !!states?.[e.moduleId] &&
-      !layout.hidden.includes(e.key),
-  );
   // the cockpit's weather tile (large display): only while no weather card is on the cockpit, like the head's line
   const weatherTile =
     cockpit && !editing && layoutRead && !!layout.stats && !!states?.weather && !weatherCard;
   const kinds = pictureKinds(
-    withFoldedPicture(
-      shown.filter((e) => !layout.hidden.includes(e.key)),
-      TODAY_KEY,
-      foldedPicture,
-    ),
+    shown
+      .filter((e) => !layout.hidden.includes(e.key))
+      .map((e) => ({ ...e, widePlace: wideOf(e) })),
     {
       view: cockpit ? 'cockpit' : calmView ? 'calm' : 'all',
       pictures,
@@ -478,6 +478,7 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
                     size={effectiveSize(e, e.key, layout)}
                     hidden={layout.hidden.includes(e.key)}
                     kind={kinds[e.key] ?? 'none'}
+                    widePlace={wideOf(e)}
                     pinned={layout.pinned.includes(e.key)}
                     onTogglePinned={() => void updateLayout(togglePinned(layout, e.key), scope)}
                     onToggleHidden={() =>
@@ -628,6 +629,8 @@ interface WidgetProps {
   hidden: boolean;
   /** Scene, sign or neither (`pictureKinds`): `data-picture` on the wrapper, `PictureKindContext` for the widget. */
   kind: PictureKind;
+  /** The card stands in the overview's wide place (`widePlace.ts`): `data-wide-place`, `WidePlaceContext`. */
+  widePlace: boolean;
   pinned: boolean;
   onTogglePinned: () => void;
   onToggleHidden: () => void;
@@ -640,6 +643,7 @@ function SortableWidget({
   size,
   hidden,
   kind,
+  widePlace,
   pinned,
   onTogglePinned,
   onToggleHidden,
@@ -676,6 +680,8 @@ function SortableWidget({
       data-area={manifest?.area}
       data-size={size}
       data-picture={kind === 'none' ? undefined : kind}
+      data-wide-place={widePlace ? '' : undefined}
+      data-picture-wide={entry.picture?.wide}
     >
       <Card>
         <div className={[styles.head, !editing && settingsTo ? styles.withGear : ''].join(' ')}>
@@ -763,9 +769,11 @@ function SortableWidget({
           <WidgetErrorBoundary id={entry.key}>
             <Suspense fallback={<WidgetFallback />}>
               <WidgetSizeContext.Provider value={size}>
-                <PictureKindContext.Provider value={kind}>
-                  <Widget />
-                </PictureKindContext.Provider>
+                <WidePlaceContext.Provider value={widePlace}>
+                  <PictureKindContext.Provider value={kind}>
+                    <Widget />
+                  </PictureKindContext.Provider>
+                </WidePlaceContext.Provider>
               </WidgetSizeContext.Provider>
             </Suspense>
           </WidgetErrorBoundary>

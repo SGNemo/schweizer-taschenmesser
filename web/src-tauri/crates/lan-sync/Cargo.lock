@@ -681,13 +681,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "taschenmesser-file-names"
+version = "0.1.0"
+dependencies = [
+ "icu_normalizer",
+ "icu_properties",
+]
+
+[[package]]
 name = "taschenmesser-lan-sync"
 version = "0.1.0"
 dependencies = [
  "base64",
  "getrandom",
- "icu_normalizer",
- "icu_properties",
  "mdns-sd",
  "rusqlite",
  "serde",
@@ -695,6 +701,7 @@ dependencies = [
  "sha2",
  "snow",
  "subtle",
+ "taschenmesser-file-names",
  "zeroize",
 ]
 

@@ -1,4 +1,5 @@
 import type { LayerCtx } from '@/ui/weather-scene/draw';
+import type { SpotUp } from '../view';
 
 /** The spots of this round (CONCEPT-KIT §4): a crop of the one landscape for one module's things. */
 export type SpotId = 'way' | 'lake' | 'garden' | 'camp' | 'party' | 'wire';
@@ -37,6 +38,11 @@ export interface SpotCtx extends LayerCtx {
   readonly falling: '' | 'rain' | 'snow';
   /** A palette colour as it is, without the scene's light (`tok('star')` → `var(--scene-star)`). */
   readonly tok: (name: string) => string;
+  /**
+   * The picture's form (pictures round 2): `upright` for a box ≥ 1.6 high to 1 wide of a spot that has `up`
+   * (`viewUp`), else `wide` (the built crop `viewFor`). A spot without `up` only ever sees `wide`.
+   */
+  readonly form: 'wide' | 'upright';
 }
 
 export interface Spot<V extends SpotVars = SpotVars> {
@@ -44,6 +50,11 @@ export interface Spot<V extends SpotVars = SpotVars> {
   span: readonly [number, number];
   /** The lowest crop that still shows the things, scene units; a lower strip widens to the left. */
   minHeight: number;
+  /**
+   * The upright form (pictures round 2): the crop's right edge `x1` and the fewest units `w` it shows across; the
+   * things' upright places lie inside `w` units from that edge. Absent: the spot always takes `viewFor`.
+   */
+  up?: SpotUp;
   /**
    * The spot's things as markup (`ctx` = the scene's light and shapes). `prev` is the last drawn vars while the picture
    * was visible – the spot marks the one part that is new against it with `data-new` (the kit animates it once);

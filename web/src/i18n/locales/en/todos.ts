@@ -29,7 +29,6 @@ export const todos: Strings['todos'] = {
     name: 'To-dos',
     description: 'Tasks in lists with priorities, due date and subtasks.',
     route: 'To-dos',
-    widget: 'Open to-dos',
     quickAdd: 'To-do',
     settings: {
       showDone: 'Show completed tasks',
@@ -170,6 +169,5 @@ export const todos: Strings['todos'] = {
   showDone: 'Show completed',
   overdue: 'Overdue',
   openCount: (n: number) => (n === 1 ? '1 open task' : `${n} open tasks`),
-  widgetEmpty: 'No open tasks',
   progress: (done: number, total: number) => `${done}/${total}`,
 };

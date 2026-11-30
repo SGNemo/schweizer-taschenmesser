@@ -41,6 +41,7 @@ mod portable;
 mod exchange;
 #[cfg(any(mobile, test))]
 mod exchange_client;
+mod exchange_files;
 mod exchange_store;
 #[cfg(desktop)]
 mod native_ask;
@@ -366,7 +367,9 @@ pub fn run() {
         exchange_client::exchange_client_ping,
         exchange_client::exchange_client_close,
         exchange_client::exchange_client_take,
-        exchange_client::exchange_client_confirm
+        exchange_client::exchange_client_confirm,
+        exchange_client::exchange_client_files,
+        exchange_client::exchange_client_send_file
     ]);
 
     // Windows creates the main window itself (portable data folder); every desktop OS then sets up

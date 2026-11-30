@@ -5,7 +5,7 @@ import type { ViewBox } from './cull';
 import { SPOT_ORDER, type Spot, type SpotId, type SpotVars } from './spots';
 import { spotCtx } from './spotCtx';
 import { el, f, tok } from './svg';
-import { LAND, viewFor } from './view';
+import { isUpright, LAND, upBodyAt, viewFor, viewUp } from './view';
 
 /**
  * The crop's width in px as `xMaxYMax slice` shows it: the larger of the two scales (a box taller than the crop's
@@ -23,14 +23,18 @@ export function spotLayer<V extends SpotVars>(
   vars: V,
   ctx: LayerCtx,
   prev?: V,
+  form: 'wide' | 'upright' = 'wide',
 ): string {
-  return `<g data-spot="${id}">${spot.layer(vars, spotCtx(ctx), prev)}</g>`;
+  const at = form === 'upright' ? ' data-form="upright"' : '';
+  return `<g data-spot="${id}"${at}>${spot.layer(vars, spotCtx(ctx, form), prev)}</g>`;
 }
 
 /**
  * A spot's scene for a picture box `[w, h]` px (CONCEPT-KIT §4): the crop `viewFor` of the landscape under the shared
  * sky, the spot's things in the module layer, everything outside the crop culled, rain and wind in the picture's
- * scale, no text side (`quietX` far left), never moving.
+ * scale, no text side (`quietX` far left), never moving. The box's own shape picks the form (pictures round 2): from
+ * 1.6 high to 1 wide on a spot with `up` is upright (`viewUp`, the body in the middle of its sky), every lower box the
+ * built crop.
  */
 export function spotScene<V extends SpotVars>(
   sky: SceneState,
@@ -40,15 +44,17 @@ export function spotScene<V extends SpotVars>(
   box: readonly [number, number],
   o: { prev?: V; idPrefix?: string } = {},
 ): SceneSvg {
-  const crop = viewFor(spot, box);
+  const form = isUpright(spot.up, box) ? 'upright' : 'wide';
+  const crop = form === 'upright' ? viewUp(spot.up!, box) : viewFor(spot, box);
   return sceneSvg(
     { ...sky, motion: false },
     {
       crop,
       cropPx: slicePx(crop, box),
       quietX: -2000,
+      ...(form === 'upright' ? { bodyAt: upBodyAt(crop) } : {}),
       idPrefix: o.idPrefix ?? `sp${id}`,
-      layer: (ctx) => spotLayer(id, spot, vars, ctx, o.prev),
+      layer: (ctx) => spotLayer(id, spot, vars, ctx, o.prev, form),
     },
   );
 }

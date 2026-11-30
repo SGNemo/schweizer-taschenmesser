@@ -19,7 +19,7 @@ Not in force. The last package moves this text into [MODULE-IDENTITY](../MODULE-
 
 **Text.** Every *state* a picture shows (done, open, how many, how far) also stands as text in the same card. Ambient things need no text: the sky, the moon, the season, how tall a plant has grown. Text stands on a picture only on plain sky (weather head and card, clock tiles, greeting and date on the panorama's quiet side) in the sky's ink, never over a star, the body or its glow; scenes stand beside or under the content.
 
-**Cards stay plain.** Colour by the time of day lies behind the cards (the page's sky tone), never on them; no card gets a tone, a frame or a shadow for a picture. A picture sits inside its card with an 8 px inset and is at most 0.8 high to 1 wide, so its motif is large.
+**Cards stay plain.** Colour by the time of day lies behind the cards (the page's sky tone), never on them; no card gets a tone, a frame or a shadow for a picture. A picture sits inside its card with an 8 px inset and is at most 0.8 high to 1 wide, so its motif is large. Exception (pictures round 2): a picture may name an upright place on a wide card (`WidgetPicture.wide: 'upright'`) – a band of 184 px over the card's whole height at its right edge, from 1.6 high to 1 wide on, with no text and no control on it.
 
 **One world.** Scenes are crops of the weather landscape and use the shared sky; module things take their colours through the scene's light. No second landscape, no other style, own drawings only. Drawings and signs live in `ui/scene`; modules pass numbers and enums, never a string a person wrote.
 

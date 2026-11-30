@@ -59,7 +59,7 @@ seededTest.describe('Dev-Preview test data: shown everywhere, removed completely
 
     await page.goto('/');
     await expect(page.locator('main h1')).toBeVisible();
-    for (const id of ['todos:next', 'todos:open', 'finance:balance', 'invoices:due'])
+    for (const id of ['todos:next', 'finance:balance', 'invoices:due'])
       await expect(page.getByTestId(`widget-${id}`)).toBeVisible();
     // The widgets load after the page. Until then none of them shows an empty state, so a check at this moment
     // sees "no empty widget" whatever the data is: wait until no widget shows its skeleton any more.

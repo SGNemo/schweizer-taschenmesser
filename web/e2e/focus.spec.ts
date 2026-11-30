@@ -125,10 +125,17 @@ test.describe('Focus and attention aids', () => {
     await page.getByRole('button', { name: 'Speichern' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await ready(page, '/');
+    // a phone shows the narrow card: no day plan, its one line counts the open ones (pictures round 2)
+    if ((page.viewportSize()?.width ?? 0) < 900) {
+      await expect(page.getByTestId('day-plan')).toHaveCount(0);
+      await expect(page.getByTestId('todos-summary')).toContainText('2 offen');
+      return;
+    }
     const plan = page.getByTestId('day-plan');
     await expect(plan).toContainText('Noch Platz für eine Sache.');
     await plan.getByRole('checkbox', { name: 'Brief schreiben' }).click();
-    await expect(plan).toContainText('Erledigt heute: 1');
+    // the day's count once, after the label „Heute“
+    await expect(plan).toContainText('Heute · 1 erledigt');
   });
 
   test('old ToDos "wait" calmly: no red wording, and Neu planen spreads them out', async ({
@@ -164,7 +171,10 @@ test.describe('Focus and attention aids', () => {
       await expect(toggle).toHaveAttribute('aria-checked', 'false');
     }
     await ready(page, '/');
-    await expect(page.getByText('Die Vorschläge sind ausgeschaltet.')).toBeVisible();
+    // both focus parts off: the card is the open list (on a phone its one line)
+    await expect(
+      page.getByTestId((page.viewportSize()?.width ?? 0) < 900 ? 'todos-summary' : 'todos-after'),
+    ).toContainText((page.viewportSize()?.width ?? 0) < 900 ? '1 offen' : 'Etwas');
     await expect(page.getByTestId('next-card')).toHaveCount(0);
 
     await ready(page, '/settings/barrierefreiheit');
