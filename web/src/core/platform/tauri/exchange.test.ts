@@ -90,9 +90,9 @@ describe('exchange bridge', () => {
 
   it('files: listed without paths, file notes forwarded, the phone queues by token', async () => {
     const pc = createExchange('pc');
-    mocks.invoke.mockResolvedValueOnce({ files: [{ token: 't1' }] });
+    mocks.invoke.mockResolvedValueOnce([{ token: 't1' }]);
     expect(await pc.files()).toEqual([{ token: 't1' }]);
-    expect(mocks.invoke).toHaveBeenLastCalledWith('exchange_status', undefined);
+    expect(mocks.invoke).toHaveBeenLastCalledWith('exchange_files', undefined);
     const heard: unknown[] = [];
     pc.onFile((token, progress) => heard.push([token, progress]));
     const [name, cb] = mocks.listen.mock.calls.at(-1)!;

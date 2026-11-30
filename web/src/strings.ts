@@ -12239,9 +12239,7 @@ export const de = {
           ? 'Geht raus, sobald du im Heimnetz bist und Nemo auf deinem PC läuft.'
           : 'Geht raus, sobald Nemo auf deinem Handy offen ist.',
       waiting: (other: 'pc' | 'phone') =>
-        other === 'pc'
-          ? 'Wartet auf deinen PC – dort wird erst gefragt.'
-          : 'Wartet auf dein Handy – dort wird erst gefragt.',
+        other === 'pc' ? 'Wartet auf deinen PC.' : 'Wartet auf dein Handy.',
       receiving: (percent: number) => `Kommt an … ${percent} %`,
       sending: (percent: number) => `Wird gesendet … ${percent} %`,
       startsNext: 'Startet, sobald die laufende Datei da ist.',
@@ -12249,7 +12247,6 @@ export const de = {
       askDaily: 'Heute kam von diesem Gerät schon mehr als 1 GB. Annehmen?',
       askOther: 'Annehmen?',
       delivered: 'Angekommen',
-      saved: 'Gespeichert',
       full: (where: 'pc' | 'phone') =>
         where === 'pc' ? 'Kein Platz auf deinem PC.' : 'Kein Platz auf deinem Handy.',
       declined: 'Nicht angenommen.',
@@ -12260,8 +12257,10 @@ export const de = {
       rejected: 'Das andere Gerät konnte mit dieser Datei nichts anfangen.',
       notGranted: 'Dein PC nimmt noch nichts an. Am PC: Austausch → Einschalten.',
       cancelled: 'Abgebrochen.',
-      changed: 'Die Datei hat sich beim Senden geändert. Sende sie nochmal, dann geht die neue Fassung.',
-      expired: 'Der angefangene Teil war zu alt und ist weg. Kommt die Datei nochmal, startet sie neu.',
+      changed:
+        'Die Datei hat sich beim Senden geändert. Sende sie nochmal, dann geht die neue Fassung.',
+      expired:
+        'Der angefangene Teil war zu alt und ist weg. Kommt die Datei nochmal, startet sie neu.',
       failed: 'Das hat nicht geklappt.',
       mismatchIn: 'Kam nicht vollständig an und wurde nicht gespeichert.',
       mismatchOut: 'Kam nicht vollständig an. Sende sie nochmal.',
@@ -12269,7 +12268,7 @@ export const de = {
       underscore:
         'Nemo hat ein „_“ an den Namen gehängt, damit sie sich nicht von allein öffnet oder ausführt.',
       preview: (name: string) => `Vorschau von ${name}`,
-      progress: 'Fortschritt',
+      progress: (name: string) => `Fortschritt: ${name}`,
       actions: {
         open: 'Öffnen',
         reveal: 'Im Ordner zeigen',
@@ -12287,11 +12286,13 @@ export const de = {
         lead: (name: string) => `Empfangene Dateien landen im Ordner „${name}“.`,
         none: 'Kein Ordner für empfangene Dateien. Wähle einen, dann kann dein Handy Dateien schicken.',
         show: 'Ordner öffnen',
+        change: 'Ordner ändern …',
         choose: 'Anderen Ordner wählen',
         reset: 'Zurück zu Downloads/Nemo',
         refused:
           'Diesen Ordner nimmt Nemo nicht – zum Beispiel Autostart- oder Systemordner. Wähle einen anderen.',
         set: 'Neue Dateien landen jetzt dort.',
+        busy: 'Der Ordner lässt sich ändern, sobald keine Datei mehr ankommt oder wartet.',
       },
       saveDone: 'Gespeichert.',
       openFailed: 'Ließ sich nicht öffnen. Im Ordner zeigen geht.',

@@ -49,6 +49,8 @@ pub struct Picked {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FileRequest {
+    /// The folder of received files (Kotlin checks `path` is inside it).
+    pub root: String,
     pub path: String,
     pub name: String,
     pub mime: String,

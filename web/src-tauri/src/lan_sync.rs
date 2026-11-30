@@ -620,6 +620,10 @@ impl HubWipe for AppHub<'_> {
         self.0
             .state::<crate::exchange::ExchangeHost>()
             .forget_files();
+        // previews of received images go with the exchange's data
+        if let Ok(cache) = self.0.path().app_cache_dir() {
+            let _ = std::fs::remove_dir_all(cache.join(crate::exchange_files::THUMBS));
+        }
         self.0
             .state::<crate::remote::RemoteHost>()
             .forget_programs();

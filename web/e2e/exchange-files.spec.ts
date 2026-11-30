@@ -144,7 +144,7 @@ test('PC: a phone on the older version waits; one click withdraws; a gone file a
   await expect(plan).toContainText('Geht raus, sobald Nemo auf deinem Handy offen ist.');
   // the phone (2b-2) cannot answer a 2c offer: it waits, calmly
   await fake(page, 'setFileState', await fakeGet(page, 'last'), 'waiting');
-  await expect(plan).toContainText('Wartet auf dein Handy – dort wird erst gefragt.');
+  await expect(plan).toContainText('Wartet auf dein Handy.');
   await plan.getByRole('button', { name: 'Zurückziehen' }).click();
   await expect(plan).toHaveCount(0);
 

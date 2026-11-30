@@ -1087,6 +1087,7 @@ fn exchange_commands_sit_on_their_side_only() {
         "exchange_confirm",
         "exchange_set_enabled",
         "exchange_set_device",
+        "exchange_files",
         "exchange_pick_files",
         "exchange_answer",
         "exchange_withdraw",
@@ -1553,7 +1554,7 @@ fn exchange_file_commands_take_tokens_never_paths() {
         assert!(
             !permissions_of(cap)
                 .iter()
-                .any(|p| p.contains("exchange-files")),
+                .any(|p| p.starts_with("exchange-files:")),
             "{cap}"
         );
     }

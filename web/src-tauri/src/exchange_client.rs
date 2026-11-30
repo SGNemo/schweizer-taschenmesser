@@ -168,6 +168,11 @@ pub(crate) fn wipe<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
     // copies waiting to be sent go too (written by the picker or the share target)
     if let Ok(cache) = app.path().app_cache_dir() {
         let _ = std::fs::remove_dir_all(cache.join(crate::exchange_files::CACHE_OUT));
+        // previews of received images and the last shared copy go too
+        let _ = std::fs::remove_dir_all(cache.join(crate::exchange_files::THUMBS));
+        if let Some(root) = cache.parent() {
+            let _ = std::fs::remove_dir_all(root.join(crate::exchange_files::SHARE_COPY));
+        }
     }
     match std::fs::remove_dir_all(dir) {
         Ok(()) => Ok(()),
@@ -599,7 +604,14 @@ fn file_request<R: Runtime>(
     } else {
         view.mime
     };
+    let root = app
+        .path()
+        .app_data_dir()
+        .map_err(|_| "no-data-dir")?
+        .join("exchange")
+        .join("files");
     Ok(tauri_plugin_exchange_files::FileRequest {
+        root: root.to_string_lossy().into_owned(),
         path: path.to_string_lossy().into_owned(),
         name: view.name,
         mime,

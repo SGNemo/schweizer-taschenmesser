@@ -107,9 +107,7 @@ export const exchange: Strings['exchange'] = {
         ? 'Goes out once you are on your home network and Nemo runs on your PC.'
         : 'Goes out once Nemo is open on your phone.',
     waiting: (other: 'pc' | 'phone') =>
-      other === 'pc'
-        ? 'Waiting for your PC – it asks there first.'
-        : 'Waiting for your phone – it asks there first.',
+      other === 'pc' ? 'Waiting for your PC.' : 'Waiting for your phone.',
     receiving: (percent: number) => `Arriving … ${percent} %`,
     sending: (percent: number) => `Sending … ${percent} %`,
     startsNext: 'Starts once the current file is in.',
@@ -117,12 +115,13 @@ export const exchange: Strings['exchange'] = {
     askDaily: 'More than 1 GB came from this device today already. Accept?',
     askOther: 'Accept?',
     delivered: 'Arrived',
-    saved: 'Saved',
     full: (where: 'pc' | 'phone') =>
       where === 'pc' ? 'No room on your PC.' : 'No room on your phone.',
     declined: 'Not accepted.',
     tooLargeFor: (other: 'pc' | 'phone') =>
-      other === 'pc' ? 'This file is too large for your PC.' : 'This file is too large for your phone.',
+      other === 'pc'
+        ? 'This file is too large for your PC.'
+        : 'This file is too large for your phone.',
     rejected: 'The other device could not use this file.',
     notGranted: 'Your PC does not accept anything yet. On the PC: Device drop → Switch on.',
     cancelled: 'Cancelled.',
@@ -134,7 +133,7 @@ export const exchange: Strings['exchange'] = {
     other: 'Nemo does not open this file. Only open it if you sent it yourself.',
     underscore: 'Nemo added a “_” to the name so it does not open or run by itself.',
     preview: (name: string) => `Preview of ${name}`,
-    progress: 'Progress',
+    progress: (name: string) => `Progress: ${name}`,
     actions: {
       open: 'Open',
       reveal: 'Show in folder',
@@ -152,11 +151,13 @@ export const exchange: Strings['exchange'] = {
       lead: (name: string) => `Received files go to the folder “${name}”.`,
       none: 'No folder for received files. Choose one, then your phone can send files.',
       show: 'Open folder',
+      change: 'Change folder …',
       choose: 'Choose another folder',
       reset: 'Back to Downloads/Nemo',
       refused:
         'Nemo does not use this folder – for example startup or system folders. Choose another one.',
       set: 'New files go there now.',
+      busy: 'The folder can be changed once no file is arriving or waiting.',
     },
     saveDone: 'Saved.',
     openFailed: 'Could not be opened. Show in folder works.',

@@ -9,7 +9,8 @@
 //! Only the main window's webview is hooked (never a browser tab), only messages from the app's own
 //! origin count, only the exact message shape, at most 20 files. Queuing and every check (granted
 //! device, no mouse/keyboard remote session) are the same as for the file dialog
-//! (`exchange::dropped`). Nothing is logged.
+//! (`exchange::dropped`). Tauri's own IPC handler sees the same message too, cannot read it as a
+//! command and only writes a `console.error` into the page (accepted). Nothing is logged.
 
 use tauri::{AppHandle, Manager as _};
 use webview2_com::{

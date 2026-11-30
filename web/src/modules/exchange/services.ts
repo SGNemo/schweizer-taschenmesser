@@ -269,7 +269,13 @@ export default function start(): () => void {
   if (!ex.side) return () => undefined;
   void sweep().catch(() => undefined);
   const sweeper = setInterval(() => void sweep().catch(() => undefined), SWEEP_EVERY_MS);
-  const stops: (() => void)[] = [() => clearInterval(sweeper)];
+  const stops: (() => void)[] = [
+    () => clearInterval(sweeper),
+    () => {
+      if (filesTimer) clearTimeout(filesTimer);
+      filesTimer = null;
+    },
+  ];
   if (ex.side === 'pc') {
     const changed = () => {
       // one take at a time is enough: the next tick picks up what came meanwhile
@@ -292,7 +298,8 @@ export default function start(): () => void {
     let taking = false;
     changed();
     stops.push(ex.onChanged(changed));
-    stops.push(ex.onFile(() => filesSoon(ex)));
+    // a state change comes with `exchange://changed` too (read above); progress alone reads the list
+    stops.push(ex.onFile((_token, progress) => (progress ? filesSoon(ex) : undefined)));
     // the service stops when the module goes off (here or by sync) and when the app quits: only
     // the first switches the PC's exchange off, so phones hear `exchange-off` (narrowing, no dialog)
     stops.push(() => {

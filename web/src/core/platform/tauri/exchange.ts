@@ -76,7 +76,7 @@ export function createExchange(side: 'pc' | 'phone' | null): ExchangeService {
       setEnabled: (enabled) => call<void>('exchange_set_enabled', { enabled }),
       setDevice: (id, on, paused) => call<void>('exchange_set_device', { id, on, paused }),
       onChanged: (cb) => on('exchange://changed', () => cb()),
-      files: async () => (await call<ExchangePcStatus>('exchange_status')).files,
+      files: () => call<ExchangeFile[]>('exchange_files'),
       onFile: (cb) =>
         on<{ token: string; progress: boolean }>('exchange://file', (p) => cb(p.token, p.progress)),
       pickFiles: (peer) => call<ExchangeQueued>('exchange_pick_files', { peer }),

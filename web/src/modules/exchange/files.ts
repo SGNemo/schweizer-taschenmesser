@@ -45,9 +45,13 @@ export function splitName(name: string): { start: string; end: string } {
   return { start: name.slice(0, name.length - keep), end: name.slice(name.length - keep) };
 }
 
-/** A trailing `_` (a defused shortcut, or a name cut so it would not end in a new extension). */
+/**
+ * A trailing `_` on the extension: what the shell adds to a defused shortcut or theme type, or to
+ * a name cut so it would not end in a new extension. A name without an extension (`notes_`) is
+ * the sender's own.
+ */
 export function hasGuard(name: string): boolean {
-  return name.endsWith('_');
+  return /\.[^.]+_$/.test(name);
 }
 
 const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
@@ -65,14 +69,22 @@ export function formatBytes(bytes: number): string {
   return `${numberFormat({ maximumFractionDigits: digits }).format(v)} ${UNITS[i]}`;
 }
 
-/** The one calm line under a file card, or `null`. `answered`: this side said yes already. */
-export function fileLine(f: ExchangeFile, side: Side, answered = false): string | null {
+/**
+ * The one calm line under a file card, or `null`. `answered`: this side said yes already;
+ * `streaming`: another file is coming in right now (only then „Startet, sobald …“).
+ */
+export function fileLine(
+  f: ExchangeFile,
+  side: Side,
+  answered = false,
+  streaming = false,
+): string | null {
   const s = t.exchange.files;
   const peer = other(side);
   const incoming = f.direction === 'in';
   switch (f.state) {
     case 'asking':
-      if (answered) return s.startsNext;
+      if (answered) return streaming ? s.startsNext : null;
       return f.reason === 'large' ? s.askLarge : f.reason === 'daily' ? s.askDaily : s.askOther;
     case 'receiving':
       return s.receiving(percentOf(f));

@@ -88,8 +88,11 @@ export function createFakeExchange(side: 'pc' | 'phone'): ExchangeService {
   const files: ExchangeFile[] = [];
   const fileListeners = new Set<(token: string, progress: boolean) => void>();
   const fileChanged = (token: string, progress: boolean) => {
-    if (side === 'pc') for (const l of fileListeners) l(token, progress);
-    else phoneEvents?.({ type: 'file', token, progress });
+    if (side === 'pc') {
+      for (const l of fileListeners) l(token, progress);
+      // as the shell: a state change also says `exchange://changed`
+      if (!progress) for (const l of listeners) l();
+    } else phoneEvents?.({ type: 'file', token, progress });
   };
   let stepMs = 150;
   /** Streams a file in four steps, then it is `done`. */

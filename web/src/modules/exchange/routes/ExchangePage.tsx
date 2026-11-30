@@ -31,7 +31,7 @@ import { itemRepo } from '../repo';
 import { deliver, refreshFiles, refreshPc } from '../services';
 import { useExchangeView } from '../state';
 import { pickProblem, queuedLines, shown } from '../files';
-import { AskingBar, FileCard, FolderLine, pickAndSend } from './FileCards';
+import { AskingBar, FileCard, FolderLine, askingOf, pickAndSend } from './FileCards';
 import styles from '../exchange.module.css';
 
 type Stored = NonNullable<Awaited<ReturnType<typeof itemRepo.get>>>;
@@ -398,6 +398,9 @@ function Conversation({
     if (!ex.dropFiles(peer, dropped)) pick();
   }
 
+  const streaming = files.some((f) => f.direction === 'in' && f.state === 'receiving');
+  const grouped = askingOf(files).length > 1;
+
   // cards and files by time, newest at the bottom
   const entries = useMemo(() => {
     const list: ({ at: number; row: Stored } | { at: number; file: (typeof files)[number] })[] = [];
@@ -452,7 +455,10 @@ function Conversation({
     <div
       className={`${styles.drop} ${dragging ? styles.dragging : ''}`}
       onDragOver={onDragOver}
-      onDragLeave={() => setDragging(false)}
+      onDragLeave={(e) => {
+        // leaving for a child is no leave
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+      }}
       onDrop={onDrop}
       data-testid="exchange-drop"
     >
@@ -475,6 +481,8 @@ function Conversation({
                   ex={ex}
                   file={e.file}
                   side={side}
+                  streaming={streaming}
+                  grouped={grouped}
                   onProblem={onProblem}
                   onPick={pick}
                 />

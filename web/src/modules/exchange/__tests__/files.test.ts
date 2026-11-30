@@ -51,9 +51,11 @@ describe('file cards (package 2c)', () => {
       'Größer als 100 MB. Annehmen?',
     );
     expect(fileLine(file({ state: 'asking', reason: 'daily' }), 'pc')).toContain('mehr als 1 GB');
-    expect(fileLine(file({ state: 'asking', reason: 'large' }), 'pc', true)).toBe(
+    // a yes while another file streams: it starts next; without one nothing is promised
+    expect(fileLine(file({ state: 'asking', reason: 'large' }), 'pc', true, true)).toBe(
       'Startet, sobald die laufende Datei da ist.',
     );
+    expect(fileLine(file({ state: 'asking', reason: 'large' }), 'pc', true, false)).toBeNull();
     // one wording per outcome
     expect(fileLine(file({ direction: 'in', state: 'full' }), 'pc')).toBe(
       'Kein Platz auf deinem PC.',
@@ -72,7 +74,7 @@ describe('file cards (package 2c)', () => {
       fileLine(file({ direction: 'out', state: 'refused', reason: 'not-granted' }), 'phone'),
     ).toContain('Am PC: Austausch → Einschalten');
     expect(fileLine(file({ direction: 'out', state: 'waiting' }), 'pc')).toBe(
-      'Wartet auf dein Handy – dort wird erst gefragt.',
+      'Wartet auf dein Handy.',
     );
     expect(
       fileLine(file({ direction: 'out', state: 'failed', reason: 'changed' }), 'pc'),
@@ -99,6 +101,8 @@ describe('file cards (package 2c)', () => {
   it('explains a trailing underscore, bounds the progress and words a pick calmly', () => {
     expect(hasGuard('Startseite.url_')).toBe(true);
     expect(hasGuard('Bild.jpg')).toBe(false);
+    // the sender's own name without an extension is not explained as Nemo's
+    expect(hasGuard('notes_')).toBe(false);
     expect(percentOf({ done: 2000, size: 1000 })).toBe(100);
     expect(percentOf({ done: 5, size: 0 })).toBe(0);
     expect(queuedLines({ tokens: ['a'], tooLarge: 0, unreadable: 0 })).toEqual([]);

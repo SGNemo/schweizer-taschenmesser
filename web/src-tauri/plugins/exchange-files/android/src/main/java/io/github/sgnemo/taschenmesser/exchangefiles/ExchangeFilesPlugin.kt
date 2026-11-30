@@ -2,9 +2,11 @@ package io.github.sgnemo.taschenmesser.exchangefiles
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.webkit.WebView
 import androidx.activity.result.ActivityResult
 import androidx.core.content.FileProvider
 import app.tauri.annotation.ActivityCallback
@@ -26,6 +28,7 @@ class PickArgs {
 
 @InvokeArg
 class FileArgs {
+    lateinit var root: String
     lateinit var path: String
     lateinit var name: String
     var mime: String = ""
@@ -186,18 +189,29 @@ class ExchangeFilesPlugin(private val activity: Activity) : Plugin(activity) {
         return out
     }
 
-    /** A received file Rust named: inside the app's own data, a plain file. */
+    /**
+     * A received file Rust named: inside the folder of received files (`…/exchange/files`, itself
+     * inside the app's own data), a plain file.
+     */
     private fun received(args: FileArgs): File? {
+        val root = File(args.root)
         val file = File(args.path)
-        if (!inside(file, File(activity.applicationInfo.dataDir)) || !file.isFile) return null
+        if (root.name != "files" || root.parentFile?.name != "exchange") return null
+        if (!inside(root, File(activity.applicationInfo.dataDir))) return null
+        if (!inside(file, root) || !file.isFile) return null
         return file
+    }
+
+    /** The last shared copy goes when the app starts again (the chooser says nothing when done). */
+    override fun load(webView: WebView) {
+        Thread { File(activity.cacheDir, "exchange-share").deleteRecursively() }.start()
     }
 
     @Command
     fun share(invoke: Invoke) {
         val args = invoke.parseArgs(FileArgs::class.java)
         val file = received(args) ?: return invoke.reject("gone")
-        val name = safeName(args.name)
+        val name = safeName(args.name) ?: return invoke.reject("name")
         Thread {
             try {
                 val dir = File(activity.cacheDir, "exchange-share")
@@ -214,6 +228,8 @@ class ExchangeFilesPlugin(private val activity: Activity) : Plugin(activity) {
                 val send = Intent(Intent.ACTION_SEND).apply {
                     type = args.mime.ifEmpty { "application/octet-stream" }
                     putExtra(Intent.EXTRA_STREAM, uri)
+                    // the grant reaches the chosen app through the chooser only with clip data
+                    clipData = ClipData.newRawUri(null, uri)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 activity.runOnUiThread {
@@ -238,7 +254,7 @@ class ExchangeFilesPlugin(private val activity: Activity) : Plugin(activity) {
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = args.mime.ifEmpty { "application/octet-stream" }
-            putExtra(Intent.EXTRA_TITLE, safeName(args.name))
+            putExtra(Intent.EXTRA_TITLE, safeName(args.name) ?: return invoke.reject("name"))
         }
         try {
             startActivityForResult(invoke, intent, "saved")
@@ -271,10 +287,10 @@ class ExchangeFilesPlugin(private val activity: Activity) : Plugin(activity) {
         }.start()
     }
 
-    /** A plain file name for the copy: no folder parts (Rust cleaned it already). */
-    private fun safeName(name: String): String {
+    /** A plain file name for the copy: no folder parts (Rust cleaned it already, never empty). */
+    private fun safeName(name: String): String? {
         val base = name.substringAfterLast('/').substringAfterLast('\\').trim()
-        return if (base.isEmpty() || base == "." || base == "..") "Datei" else base
+        return if (base.isEmpty() || base == "." || base == "..") null else base
     }
 
     private companion object {

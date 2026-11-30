@@ -219,6 +219,13 @@ pub fn cached(cache: &Path, token: &str) -> Option<(PathBuf, Option<String>)> {
 /// Previews of received images: `<app cache>/exchange-thumbs/<token>.jpg`.
 pub const THUMBS: &str = "exchange-thumbs";
 
+/// The phone's last shared copy (Kotlin, `cacheDir/exchange-share/`, beside the app cache).
+#[cfg_attr(desktop, allow(dead_code))]
+pub const SHARE_COPY: &str = "exchange-share";
+
+/// One preview is decoded at a time: a decode may take a few hundred MB on a large photo.
+static DECODING: Mutex<()> = Mutex::new(());
+
 /// A command's short error for the page.
 pub fn queue_error(e: QueueError) -> &'static str {
     match e {
@@ -280,12 +287,8 @@ pub fn thumbnail(files: &DiskFiles, cache: &Path, token: &str) -> Option<Vec<u8>
         return None;
     }
     let view = files.view(token)?;
-    let mime = if view.mime.is_empty() {
-        lan_sync::exchange::store::mime_of(&view.name)
-    } else {
-        view.mime.as_str()
-    };
-    if !thumbs::may_preview(mime)
+    // a cheap pre-check by the offer's type or the name; the first bytes decide in `thumbs`
+    if !thumbs::may_preview(&view.mime)
         && !thumbs::may_preview(lan_sync::exchange::store::mime_of(&view.name))
     {
         return None;
@@ -295,9 +298,18 @@ pub fn thumbnail(files: &DiskFiles, cache: &Path, token: &str) -> Option<Vec<u8>
     if let Ok(bytes) = std::fs::read(&file) {
         return Some(bytes);
     }
+    let _one = DECODING.lock().unwrap_or_else(|p| p.into_inner());
+    // made by a request that waited before this one
+    if let Ok(bytes) = std::fs::read(&file) {
+        return Some(bytes);
+    }
     let bytes = thumbs::from_file(&received(files, token)?)?;
     let _ = std::fs::create_dir_all(&dir);
-    let _ = std::fs::write(&file, &bytes);
+    // whole or not at all: a temporary file renamed into place
+    let part = dir.join(format!("{token}.part"));
+    if std::fs::write(&part, &bytes).is_ok() && std::fs::rename(&part, &file).is_err() {
+        let _ = std::fs::remove_file(&part);
+    }
     Some(bytes)
 }
 

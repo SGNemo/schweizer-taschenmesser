@@ -22,6 +22,16 @@ import styles from '../exchange.module.css';
 /** Tokens this page said yes to that still ask (another file comes in first). Memory only. */
 const answered = new Set<string>();
 
+/** Incoming files that still wait for an answer of this page (answered ones that stopped asking leave the set). */
+export function askingOf(files: ExchangeFile[]): ExchangeFile[] {
+  for (const token of answered) {
+    if (!files.some((f) => f.token === token && f.state === 'asking')) answered.delete(token);
+  }
+  return files.filter(
+    (f) => f.direction === 'in' && f.state === 'asking' && !answered.has(f.token),
+  );
+}
+
 /**
  * Opens the file dialog (PC: Rust's own; phone: the system picker) and reports what did not go,
  * calmly. Resolves to the lines to show (empty when everything went or nothing was chosen).
@@ -62,7 +72,7 @@ function useThumb(ex: ExchangeService, f: ExchangeFile): string | null {
 
 /** „Alle n annehmen“ – only when more than one file asks. */
 export function AskingBar({ ex, files }: { ex: ExchangeService; files: ExchangeFile[] }) {
-  const asking = files.filter((f) => f.direction === 'in' && f.state === 'asking');
+  const asking = askingOf(files);
   if (asking.length < 2) return null;
   return (
     <div className={styles.askingBar}>
@@ -74,8 +84,8 @@ export function AskingBar({ ex, files }: { ex: ExchangeService; files: ExchangeF
           tokens.forEach((tk) => answered.add(tk));
           void ex
             .answerFiles(tokens, true)
-            .then(() => refreshFiles(ex))
-            .catch(() => undefined);
+            .catch(() => tokens.forEach((tk) => answered.delete(tk)))
+            .then(() => refreshFiles(ex));
         }}
       >
         {t.exchange.files.actions.acceptAll(asking.length)}
@@ -91,10 +101,16 @@ export function FileCard({
   side,
   onProblem,
   onPick,
+  streaming,
+  grouped,
 }: {
   ex: ExchangeService;
   file: ExchangeFile;
   side: Side;
+  /** Another incoming file streams right now. */
+  streaming: boolean;
+  /** Several files ask: the group line holds the filled button. */
+  grouped: boolean;
   onProblem: (line: string | null) => void;
   /** Opens the dialog again (an outgoing file that is gone); `lead` stays above what it says. */
   onPick: (lead?: string) => void;
@@ -118,7 +134,8 @@ export function FileCard({
     : side === 'pc'
       ? t.exchange.from.phone
       : t.exchange.from.pc;
-  const line = fileLine(file, side, answered.has(file.token) && file.state === 'asking');
+  const line = fileLine(file, side, answered.has(file.token) && file.state === 'asking', streaming);
+  const named = (label: string) => `${label}: ${file.name}`;
   const running = file.state === 'receiving' || file.state === 'sending';
   const done = incoming && file.state === 'done';
   const other = done && file.risk === 'other';
@@ -151,9 +168,11 @@ export function FileCard({
         </span>
       </span>
       <span className={styles.meta}>{formatBytes(file.size)}</span>
-      {running ? <Progress value={percentOf(file)} max={100} label={s.progress} thin /> : null}
+      {running ? (
+        <Progress value={percentOf(file)} max={100} label={s.progress(file.name)} thin />
+      ) : null}
       {line ? (
-        <span className={styles.meta} role={running ? undefined : 'status'}>
+        <span className={styles.meta} role={running || finished(file) ? undefined : 'status'}>
           {line}
         </span>
       ) : null}
@@ -168,16 +187,25 @@ export function FileCard({
         {incoming && file.state === 'asking' && !answered.has(file.token) ? (
           <>
             <Button
-              variant="primary"
+              variant={grouped ? 'secondary' : 'primary'}
+              aria-label={named(s.actions.accept)}
               onClick={() => {
                 answered.add(file.token);
-                act(() => ex.answerFiles([file.token], true));
+                onProblem(null);
+                void ex
+                  .answerFiles([file.token], true)
+                  .catch(() => {
+                    answered.delete(file.token);
+                    onProblem(t.exchange.files.failed);
+                  })
+                  .then(() => refreshFiles(ex));
               }}
             >
               {s.actions.accept}
             </Button>
             <Button
               variant="secondary"
+              aria-label={named(s.actions.decline)}
               onClick={() => act(() => ex.answerFiles([file.token], false))}
             >
               {s.actions.decline}
@@ -188,7 +216,7 @@ export function FileCard({
           <Button
             variant="secondary"
             onClick={() => act(() => ex.openFile(file.token), s.openFailed)}
-            aria-label={`${s.actions.open}: ${file.name}`}
+            aria-label={named(s.actions.open)}
           >
             {s.actions.open}
           </Button>
@@ -197,17 +225,31 @@ export function FileCard({
           <Button
             variant="secondary"
             onClick={() => act(() => ex.revealFile(file.token))}
-            aria-label={`${s.actions.reveal}: ${file.name}`}
+            aria-label={named(s.actions.reveal)}
           >
             {s.actions.reveal}
           </Button>
         ) : null}
         {done && side === 'phone' ? (
           <>
-            <Button variant="secondary" onClick={() => act(() => ex.shareFile(file.token))}>
+            <Button
+              variant="secondary"
+              aria-label={named(s.actions.share)}
+              onClick={() => act(() => ex.shareFile(file.token))}
+            >
               {s.actions.share}
             </Button>
-            <Button variant="secondary" onClick={() => act(() => ex.saveFileAs(file.token))}>
+            <Button
+              variant="secondary"
+              aria-label={named(s.actions.save)}
+              onClick={() => {
+                onProblem(null);
+                void ex
+                  .saveFileAs(file.token)
+                  .then((saved) => onProblem(saved ? s.saveDone : null))
+                  .catch(() => onProblem(t.exchange.files.failed));
+              }}
+            >
               {s.actions.save}
             </Button>
           </>
@@ -215,6 +257,7 @@ export function FileCard({
         {!incoming && !finished(file) ? (
           <Button
             variant="secondary"
+            aria-label={named(s.actions.withdraw)}
             onClick={() =>
               // a withdrawn file disappears quietly: it leaves the queue and the list
               act(async () => {
@@ -229,6 +272,7 @@ export function FileCard({
         {!incoming && finished(file) && file.state !== 'done' ? (
           <Button
             variant="secondary"
+            aria-label={named(s.actions.resend)}
             onClick={() => {
               onProblem(null);
               void ex
@@ -247,7 +291,7 @@ export function FileCard({
         ) : null}
         {finished(file) ? (
           <IconButton
-            label={`${s.actions.remove}: ${file.name}`}
+            label={named(s.actions.remove)}
             onClick={() => act(() => ex.forgetFiles([file.token]))}
           >
             <Icon name="trash" />
@@ -263,6 +307,8 @@ export function FolderLine({ ex }: { ex: ExchangeService }) {
   const s = t.exchange.files.folder;
   const [folder, setFolder] = useState<ExchangeFolder | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  // choosing another folder is rare: behind one quiet button
+  const [open, setOpen] = useState(false);
   const read = () =>
     void ex
       .folder()
@@ -279,36 +325,47 @@ export function FolderLine({ ex }: { ex: ExchangeService }) {
             {s.show}
           </Button>
         ) : null}
-        <Button
-          variant="secondary"
-          onClick={() =>
-            void ex
-              .chooseFolder()
-              .then((r) => {
-                setNote(r === 'refused' ? s.refused : r === 'set' ? s.set : null);
-                read();
-              })
-              .catch((e: unknown) =>
-                setNote(pickProblem(e instanceof Error ? e.message : 'failed')),
-              )
-          }
-        >
-          {s.choose}
-        </Button>
-        {folder.chosen ? (
+        {folder.name && !open ? (
+          <Button variant="ghost" aria-expanded={false} onClick={() => setOpen(true)}>
+            {s.change}
+          </Button>
+        ) : null}
+      </div>
+      {open || !folder.name ? (
+        <div className={styles.actions}>
           <Button
             variant="secondary"
             onClick={() =>
               void ex
-                .resetFolder()
-                .then(read)
-                .catch(() => undefined)
+                .chooseFolder()
+                .then((r) => {
+                  setNote(r === 'refused' ? s.refused : r === 'set' ? s.set : null);
+                  read();
+                })
+                .catch((e: unknown) =>
+                  setNote(pickProblem(e instanceof Error ? e.message : 'failed')),
+                )
             }
           >
-            {s.reset}
+            {s.choose}
           </Button>
-        ) : null}
-      </div>
+          {folder.chosen ? (
+            <Button
+              variant="secondary"
+              onClick={() =>
+                void ex
+                  .resetFolder()
+                  .then(read)
+                  .catch((e: unknown) =>
+                    setNote(e instanceof Error && e.message === 'busy' ? s.busy : s.refused),
+                  )
+              }
+            >
+              {s.reset}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
       {note ? (
         <p role="status" className={styles.note}>
           {note}

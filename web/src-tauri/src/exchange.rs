@@ -182,6 +182,22 @@ impl ExchangeHost {
         disk.clone().flatten()
     }
 
+    /// Whether a received file is still open (asking, coming in, or paused with its part): its
+    /// part lives in the current folder, so the folder may not change before it ends.
+    fn receiving(&self, app: &AppHandle) -> bool {
+        self.disk(app).is_some_and(|d| {
+            d.views().iter().any(|v| {
+                v.direction == lan_sync::exchange::store::Direction::In
+                    && matches!(
+                        v.state,
+                        lan_sync::exchange::store::FileState::Asking
+                            | lan_sync::exchange::store::FileState::Receiving
+                            | lan_sync::exchange::store::FileState::Paused
+                    )
+            })
+        })
+    }
+
     /// Received files go to `folder` from now on. A store that could not open (both folders were
     /// refused) opens at the next use; the hub offers files from its next start.
     fn use_folder(&self, app: &AppHandle, folder: std::path::PathBuf) {
@@ -661,6 +677,33 @@ fn file_target(state: &ExchangeHost, peer: &str) -> Result<PublicKey, String> {
     Ok(key)
 }
 
+/// A dialog or an answer that a phone controlling mouse and keyboard could click: the ticket is
+/// taken first, and `confirm` after the dialog refuses when such a session was open at any moment
+/// in between (the same guard as `ask`). Without a running hub no phone can control this PC.
+fn uncontrolled(
+    state: &ExchangeHost,
+) -> Result<Option<(Arc<Remote>, lan_sync::input::remote::Ticket)>, String> {
+    let Ok(parts) = state.parts() else {
+        return Ok(None);
+    };
+    let ticket = parts.remote.ticket();
+    if parts.remote.full_session_open() {
+        return Err("busy-controlled".to_owned());
+    }
+    Ok(Some((parts.remote.clone(), ticket)))
+}
+
+fn still_uncontrolled(
+    guard: Option<(Arc<Remote>, lan_sync::input::remote::Ticket)>,
+) -> Result<(), String> {
+    match guard {
+        Some((remote, ticket)) => remote
+            .confirm(ticket)
+            .map_err(|_| "busy-controlled".to_owned()),
+        None => Ok(()),
+    }
+}
+
 /// Queues files Rust got from the dialog or the drop (hashes each: never on the main thread).
 fn queue_paths(disk: &DiskFiles, key: &PublicKey, paths: &[std::path::PathBuf]) -> QueuedFiles {
     let mut out = QueuedFiles::default();
@@ -689,6 +732,7 @@ pub fn exchange_pick_files(
     use tauri_plugin_dialog::DialogExt as _;
     let key = file_target(&state, &peer)?;
     let disk = state.disk(&app).ok_or("no-folder")?;
+    let guard = uncontrolled(&state)?;
     let lang = crate::capture::native_lang(&app);
     let mut dialog = app
         .dialog()
@@ -702,11 +746,10 @@ pub fn exchange_pick_files(
         .into_iter()
         .filter_map(|f| f.into_path().ok())
         .collect();
-    // checked again after the dialog: a remote session or a pause may have started meanwhile
-    let key2 = file_target(&state, &peer)?;
-    if key2 != key {
-        return Err("changed".to_owned());
-    }
+    // checked again after the dialog: a remote session (even one already closed again) or a
+    // pause may have started meanwhile
+    still_uncontrolled(guard)?;
+    file_target(&state, &peer)?;
     Ok(queue_paths(&disk, &key, &paths))
 }
 
@@ -762,6 +805,10 @@ pub fn exchange_answer(
     yes: bool,
 ) -> Result<u32, String> {
     let disk = disk_of(&app, &state)?;
+    // a controlling phone must not approve its own large file past the PC owner's question
+    if yes {
+        still_uncontrolled(uncontrolled(&state)?)?;
+    }
     Ok(tokens.iter().filter(|t| disk.answer(t, yes)).count() as u32)
 }
 
@@ -813,6 +860,8 @@ pub fn exchange_open_file(
 ) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt as _;
     let disk = disk_of(&app, &state)?;
+    // remote control never touches files: a click of a controlling phone opens nothing
+    still_uncontrolled(uncontrolled(&state)?)?;
     let path = crate::exchange_files::openable(&disk, &token).ok_or("not-openable")?;
     app.opener()
         .open_path(path.to_string_lossy(), None::<&str>)
@@ -832,6 +881,12 @@ pub fn exchange_reveal(
     app.opener()
         .reveal_item_in_dir(path)
         .map_err(|_| "failed".to_owned())
+}
+
+/// The files either way (the list of `exchange_status` alone, for progress notes).
+#[tauri::command(async)]
+pub fn exchange_files(app: AppHandle, state: State<'_, ExchangeHost>) -> Vec<FileView> {
+    state.disk(&app).map(|d| d.views()).unwrap_or_default()
 }
 
 /// The preview of a received image (JPEG bytes), made here on first use; empty when there is none.
@@ -878,8 +933,10 @@ pub fn exchange_choose_folder(
     state: State<'_, ExchangeHost>,
 ) -> Result<String, String> {
     use tauri_plugin_dialog::DialogExt as _;
-    if state.parts().is_ok_and(|p| p.remote.full_session_open()) {
-        return Err("busy-controlled".to_owned());
+    let guard = uncontrolled(&state)?;
+    // a part of a file that is still coming in lives in the current folder
+    if state.receiving(&app) {
+        return Err("busy".to_owned());
     }
     let lang = crate::capture::native_lang(&app);
     let mut dialog = app
@@ -892,8 +949,9 @@ pub fn exchange_choose_folder(
     let Some(chosen) = dialog.blocking_pick_folder() else {
         return Ok("cancelled".into());
     };
-    if state.parts().is_ok_and(|p| p.remote.full_session_open()) {
-        return Err("busy-controlled".to_owned());
+    still_uncontrolled(guard)?;
+    if state.receiving(&app) {
+        return Err("busy".to_owned());
     }
     let chosen = chosen.into_path().map_err(|_| "dir")?;
     let Some(folder) = checked_folder(&chosen, &forbidden(&app)) else {
@@ -908,11 +966,15 @@ pub fn exchange_choose_folder(
 /// Back to `Downloads/Nemo`.
 #[tauri::command(async)]
 pub fn exchange_reset_folder(app: AppHandle, state: State<'_, ExchangeHost>) -> Result<(), String> {
+    still_uncontrolled(uncontrolled(&state)?)?;
+    if state.receiving(&app) {
+        return Err("busy".to_owned());
+    }
+    let forbidden = forbidden(&app);
+    let folder = default_folder(app.path().download_dir().ok(), &forbidden).ok_or("no-folder")?;
     let dir = exchange_dir(&app).ok_or("no-data-dir")?;
     store_folder(&dir.join("settings.json"), None)?;
-    if let Some((folder, _)) = receive_folder(&app) {
-        state.use_folder(&app, folder);
-    }
+    state.use_folder(&app, folder);
     Ok(())
 }
 

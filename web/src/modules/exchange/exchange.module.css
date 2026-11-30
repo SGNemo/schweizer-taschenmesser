@@ -154,9 +154,19 @@
   outline-color: var(--border-strong);
 }
 
+/* over the list, so nothing below moves while dragging */
 .dropHint {
-  margin: 0 0 var(--space-2);
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  margin: 0;
+  padding: var(--space-2);
+  text-align: center;
   color: var(--text-muted);
+  background: var(--surface-raised);
+  border-radius: var(--radius-md);
+  pointer-events: none;
+  z-index: 1;
 }
 
 .srOnly {
