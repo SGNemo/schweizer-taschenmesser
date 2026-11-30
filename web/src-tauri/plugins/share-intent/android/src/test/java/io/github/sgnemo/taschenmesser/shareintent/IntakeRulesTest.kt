@@ -134,6 +134,8 @@ class IntakeRulesTest {
             assertTrue(IntakeRules.exchangeDir(File(cache, "exchange-out"), cache))
             assertFalse(IntakeRules.exchangeDir(cache, cache))
             assertFalse(IntakeRules.exchangeDir(File(cache, "intake"), cache))
+            // only directly in the cache, not deeper
+            assertFalse(IntakeRules.exchangeDir(File(cache, "exchange-thumbs/exchange-out"), cache))
             assertFalse(IntakeRules.exchangeDir(File(root, "exchange-out"), cache))
             assertFalse(IntakeRules.exchangeDir(File(cache, "../exchange-out"), cache))
             assertFalse(IntakeRules.exchangeDir(File("/data/data/other/cache/exchange-out"), cache))

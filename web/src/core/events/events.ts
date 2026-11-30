@@ -189,7 +189,7 @@ export interface EventMap {
    * `reply`. `peer` is one of the targets it published (none: the only one). Never from `accounts`.
    */
   'exchange.sendRequested': {
-    kind: 'text' | 'link';
+    /** A plain `http(s)` address goes as a link card, anything else as text (the module decides, `kindOf`). */
     body: string;
     peer?: string;
     reply: (outcome: 'queued' | 'too-long' | 'failed') => void;

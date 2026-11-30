@@ -11,8 +11,10 @@ import {
   fits,
   kindOf,
   newItemId,
+  PHONE_PEER,
   problemOf,
 } from './logic';
+import { t } from '@/strings';
 import { now } from '@/core/time/now';
 import { itemRepo } from './repo';
 import { useExchangeView } from './state';
@@ -279,9 +281,6 @@ export async function refreshPc(ex: ExchangeService): Promise<void> {
   }
 }
 
-/** On the phone every card is with the one paired PC (the page's `PHONE_PEER`). */
-const PHONE_PEER = 'pc';
-
 /**
  * Where other modules may send to (package 3, `core/exchange/send.ts`): the PC's granted, unpaused phones
  * while the hub runs and the module is on at this PC; the phone's PC unless it is not paired.
@@ -296,13 +295,22 @@ export function publishTargets(ex: ExchangeService): void {
         : [];
     setDeviceTargets('pc', targets);
   } else if (ex.side === 'phone') {
-    setDeviceTargets('phone', v.problem === 'notPaired' ? [] : [{ id: PHONE_PEER, name: '' }]);
+    // what the PC holds back is said after sending (never the usual „sobald du im Heimnetz bist“)
+    const waiting =
+      v.problem === 'exchangeOff' || v.problem === 'notGranted' || v.problem === 'paused'
+        ? t.exchange.phone[v.problem]
+        : null;
+    setDeviceTargets(
+      'phone',
+      v.problem === 'notPaired' ? [] : [{ id: PHONE_PEER, name: '' }],
+      waiting,
+    );
   }
 }
 
 /**
- * A text or a link another module asked to send (`exchange.sendRequested`): an outgoing card, as the page's
- * field lays it, then sent (on the phone it waits for the session). Cut nothing: too long is said.
+ * One outgoing card from a text or a link – the page's field and other modules (`exchange.sendRequested`) both
+ * lay it here – then sent (on the phone it waits for the session). Cut nothing: too long is said.
  */
 export async function sendRequested(
   ex: ExchangeService,
@@ -314,8 +322,12 @@ export async function sendRequested(
   let peer: string | undefined;
   if (ex.side === 'phone') peer = PHONE_PEER;
   else {
-    const granted = (useExchangeView.getState().pc?.devices ?? []).filter((d) => d.on && !d.paused);
-    peer = granted.find((d) => d.id === req.peer)?.id ?? (req.peer ? undefined : granted[0]?.id);
+    // a named device must be granted (paused: the card waits there, as the page's field does); none named: the
+    // first one that takes it now
+    const granted = (useExchangeView.getState().pc?.devices ?? []).filter((d) => d.on);
+    peer = req.peer
+      ? granted.find((d) => d.id === req.peer)?.id
+      : granted.find((d) => !d.paused)?.id;
   }
   if (!peer) return 'failed';
   try {

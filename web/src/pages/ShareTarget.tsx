@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { sendLabel, sendLine, sendToDevice, useDeviceTargets } from '@/core/exchange/send';
 import { enableModule, useModuleStates } from '@/core/modules/activation';
 import { getPlatform } from '@/core/platform';
+import { settingsPath } from '@/core/settings/registry/paths';
 import type { ExchangeQueued } from '@/core/platform/types';
 import { getManifest } from '@/core/modules/registry';
 import { ADDRESS_TOKENS, trimTrailing, webAddress } from '@/core/net/webAddress';
@@ -251,11 +252,15 @@ function countParam(params: URLSearchParams, key: string): number {
   return Number.isInteger(n) && n > 0 ? Math.min(n, 1000) : 0;
 }
 
-/** The calm lines after „An deinen PC senden“ of shared files (what is ready, what could not go). */
-export function sharedFilesLines(q: ExchangeQueued): string[] {
+/**
+ * The calm lines after „An deinen PC senden“ of shared files (what is ready, what could not go); `waiting`: what
+ * the PC holds back, said instead of the usual line.
+ */
+export function sharedFilesLines(q: ExchangeQueued, waiting: string | null = null): string[] {
   const s = t.exchange.send;
   const lines: string[] = [];
-  if (q.tokens.length) lines.push(s.sentFiles(q.tokens.length), t.exchange.files.queued('pc'));
+  if (q.tokens.length)
+    lines.push(s.sentFiles(q.tokens.length), waiting ?? t.exchange.files.queued('pc'));
   else if (!q.tooLarge && !q.unreadable) lines.push(s.nothingHeld);
   if (q.tooLarge) lines.push(s.tooLarge(q.tooLarge));
   if (q.unreadable) lines.push(s.unreadable(q.unreadable));
@@ -272,6 +277,7 @@ function SharedFiles({ files, left }: { files: number; left: number }) {
   const states = useModuleStates();
   const side = useDeviceTargets((s) => s.side);
   const targets = useDeviceTargets((s) => s.targets);
+  const waiting = useDeviceTargets((s) => s.waiting);
   const ex = getPlatform().exchange;
   const on = states?.exchange === true;
   // targets exist only while the module's service runs (module on) and the PC is paired
@@ -285,7 +291,7 @@ function SharedFiles({ files, left }: { files: number; left: number }) {
     setBusy(true);
     setLines([]);
     try {
-      setLines(sharedFilesLines(await ex.sendShared()));
+      setLines(sharedFilesLines(await ex.sendShared(), waiting));
       setDone(true);
     } catch (e) {
       setLines([
@@ -298,7 +304,7 @@ function SharedFiles({ files, left }: { files: number; left: number }) {
 
   return (
     <Card title={s.filesTitle}>
-      <p data-testid="shared-files">{s.files(files)}</p>
+      {files > 0 ? <p data-testid="shared-files">{s.files(files)}</p> : null}
       {left > 0 ? <p className={styles.lead}>{s.left(left)}</p> : null}
       {done ? null : can && files > 0 ? (
         <Button
@@ -311,9 +317,10 @@ function SharedFiles({ files, left }: { files: number; left: number }) {
         </Button>
       ) : files > 0 && states ? (
         <>
-          <p className={styles.lead}>{s.filesNeedExchange}</p>
+          {/* the one next step: switch it on, or (on already) pair the phone */}
+          <p className={styles.lead}>{on ? t.exchange.phone.notPaired : s.filesNeedExchange}</p>
           {on ? (
-            <Link to="/exchange">{s.openExchange}</Link>
+            <Link to={settingsPath('sync', 'sync')}>{t.exchange.phone.pair}</Link>
           ) : (
             <Button
               onClick={() => {
@@ -355,7 +362,6 @@ function SendToDevice({ body }: { body: string }) {
   const [line, setLine] = useState('');
   const [sent, setSent] = useState(false);
   if (targets.length === 0 || !body.trim()) return null;
-  const kind = /^https?:\/\/\S+$/i.test(body.trim()) ? 'link' : 'text';
   return (
     <Card>
       {sent ? null : (
@@ -368,7 +374,7 @@ function SendToDevice({ body }: { body: string }) {
               data-testid="share-to-device"
               onClick={() => {
                 setBusy(true);
-                void sendToDevice({ kind, body, peer: d.id })
+                void sendToDevice({ body, peer: d.id })
                   .then((o) => {
                     setLine(sendLine(side, o));
                     if (o === 'queued') setSent(true);

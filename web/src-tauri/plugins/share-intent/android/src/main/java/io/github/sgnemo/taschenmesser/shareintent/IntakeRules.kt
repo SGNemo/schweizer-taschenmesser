@@ -125,7 +125,14 @@ internal object IntakeRules {
     }
 
     /** The folder Rust names for exchange copies: `exchange-out` inside the app's cache, nothing else. */
-    fun exchangeDir(dir: File, cache: File): Boolean = dir.name == "exchange-out" && insideTree(dir, cache)
+    fun exchangeDir(dir: File, cache: File): Boolean {
+        if (dir.name != "exchange-out" || !insideTree(dir, cache)) return false
+        return try {
+            dir.canonicalFile.parentFile == cache.canonicalFile
+        } catch (_: Exception) {
+            false
+        }
+    }
 
     /** Whether [path] is a file directly inside [dir] (after resolving `..` and links). */
     fun insideDir(path: String, dir: File): Boolean {

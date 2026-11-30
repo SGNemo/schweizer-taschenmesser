@@ -389,7 +389,7 @@ export default function BrowserPage() {
                     title={sendLabel(deviceSide, d)}
                     lead={<Icon name="swap" />}
                     onOpen={() =>
-                      void sendToDevice({ kind: 'link', body: current, peer: d.id }).then((o) =>
+                      void sendToDevice({ body: current, peer: d.id }).then((o) =>
                         toast(sendLine(deviceSide, o)),
                       )
                     }

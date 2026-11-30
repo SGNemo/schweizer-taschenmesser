@@ -100,10 +100,21 @@ class ShareIntentPlugin(private val activity: Activity) : Plugin(activity) {
             if (open in OPEN_TARGETS) pendingOpen = open
             return
         }
+        // Any new share (text, bank file, files) replaces files still held for the exchange: an abandoned share
+        // can never go out later.
+        if (intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE ||
+            intent.action == Intent.ACTION_VIEW
+        ) {
+            synchronized(lock) {
+                exchange = emptyList()
+                exchangeLeft = 0
+                exchangeNew = false
+            }
+        }
         if (rememberExchange(intent)) return
         if (rememberFile(intent)) return
         if (intent.action != Intent.ACTION_SEND) return
-        if (intent.type?.startsWith("text/") != true) return
+        // Text of any type (the `*/*` filter of package 3 also brings e.g. `application/json` with only a text).
         val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.take(MAX_CHARS) ?: ""
         val title = (intent.getStringExtra(Intent.EXTRA_SUBJECT)
             ?: intent.getStringExtra(Intent.EXTRA_TITLE) ?: "").take(MAX_CHARS)
@@ -380,6 +391,7 @@ class ShareIntentPlugin(private val activity: Activity) : Plugin(activity) {
                             used += target.length()
                         } catch (_: Exception) {
                             target.delete()
+                            File(dir, "$token.name").delete()
                             unreadable++
                         }
                     }
@@ -401,12 +413,12 @@ class ShareIntentPlugin(private val activity: Activity) : Plugin(activity) {
         }.start()
     }
 
-    /** The provider's display name (Rust cleans it before it is shown or sent). */
+    /** The provider's display name (Rust cleans it before it is shown or sent); never a document id of the URI. */
     private fun displayName(uri: Uri): String {
         return try {
             activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
                 ?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null }
-                ?: (uri.lastPathSegment ?: "")
+                ?: ""
         } catch (_: Exception) {
             ""
         }

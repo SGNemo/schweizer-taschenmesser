@@ -37,7 +37,7 @@ export function pageMenuItems(page: Stored<Note>, a: PageMenuActions): RowMenuIt
         const body = [page.title.trim(), markdownToPlain(page.body ?? '').trim()]
           .filter(Boolean)
           .join('\n\n');
-        return body ? { kind: 'text', body } : null;
+        return body || null;
       },
       (line) => useUiStore.getState().toast(line),
     ),

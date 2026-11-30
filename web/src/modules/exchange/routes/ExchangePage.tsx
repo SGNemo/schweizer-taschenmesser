@@ -30,19 +30,16 @@ import {
   SelectField,
   TextArea,
 } from '@/ui';
-import { bodyOf, fits, hostOf, kindOf, newItemId, openable } from '../logic';
+import { hostOf, openable, PHONE_PEER } from '../logic';
 import { now } from '@/core/time/now';
 import { itemRepo } from '../repo';
-import { deliver, refreshFiles, refreshPc } from '../services';
+import { refreshFiles, refreshPc, sendRequested } from '../services';
 import { useExchangeView } from '../state';
 import { pickProblem, queuedLines, shown } from '../files';
 import { AskingBar, FileCard, FolderLine, askingOf, pickAndSend } from './FileCards';
 import styles from '../exchange.module.css';
 
 type Stored = NonNullable<Awaited<ReturnType<typeof itemRepo.get>>>;
-
-/** On the phone every card is with the one paired PC; its outgoing cards name it so. */
-const PHONE_PEER = 'pc';
 
 /**
  * Device exchange: one conversation with a paired device (cards, newest at the bottom), a field
@@ -428,29 +425,15 @@ function Conversation({
 
   async function send() {
     if (!text.trim() || sending) return;
-    const kind = kindOf(text);
-    const body = bodyOf(text, kind);
     setProblem(null);
-    if (!fits(body)) {
-      setProblem(t.exchange.compose.tooLong);
-      return;
-    }
     setSending(true);
     try {
-      const row = await itemRepo.create({
-        peer,
-        itemId: newItemId(),
-        direction: 'out',
-        kind,
-        body,
-        state: 'waiting',
-        unseen: false,
-      });
-      setText('');
-      // on the PC it is queued now; on the phone it goes into the open session (or waits)
-      await deliver(ex, row.id).catch(() => undefined);
-    } catch {
-      setProblem(t.exchange.compose.failed);
+      // the same card other modules lay (package 3): on the PC it is queued now; on the phone it goes into the
+      // open session (or waits)
+      const outcome = await sendRequested(ex, { body: text, peer });
+      if (outcome === 'queued') setText('');
+      else
+        setProblem(outcome === 'too-long' ? t.exchange.compose.tooLong : t.exchange.compose.failed);
     } finally {
       setSending(false);
     }
@@ -603,6 +586,9 @@ function Card({ row, side }: { row: Stored; side: 'pc' | 'phone' }) {
         ? t.exchange.from.phone
         : t.exchange.from.pc;
   const state = row.direction === 'out' ? stateLine(row, side) : null;
+  // a received text can be kept as a ToDo or a note (package 3); named by its first words for screen readers
+  const keepable = row.direction === 'in' && row.kind !== 'link';
+  const lead = row.body.trim().split(/\s+/).slice(0, 4).join(' ');
   return (
     <li className={`${styles.card} ${row.direction === 'out' ? styles.out : styles.in}`}>
       <span className={styles.meta}>
@@ -642,13 +628,21 @@ function Card({ row, side }: { row: Stored; side: 'pc' | 'phone' }) {
               ? t.exchange.actions.copyFailed
               : t.exchange.actions.copy}
         </Button>
-        {row.kind !== 'link' && states?.todos ? (
-          <Button variant="secondary" onClick={() => void keepAs('todo', row.body)}>
+        {keepable && states?.todos ? (
+          <Button
+            variant="secondary"
+            aria-label={`${t.exchange.send.asTodo}: ${lead}`}
+            onClick={() => void keepAs('todo', row.body)}
+          >
             {t.exchange.send.asTodo}
           </Button>
         ) : null}
-        {row.kind !== 'link' && states?.notes ? (
-          <Button variant="secondary" onClick={() => void keepAs('note', row.body)}>
+        {keepable && states?.notes ? (
+          <Button
+            variant="secondary"
+            aria-label={`${t.exchange.send.asNote}: ${lead}`}
+            onClick={() => void keepAs('note', row.body)}
+          >
             {t.exchange.send.asNote}
           </Button>
         ) : null}

@@ -123,12 +123,7 @@ export function bookmarkMenu(
       : []),
     // „An dein Handy senden“ (device exchange, package 3): the link, or the title of an item without one
     ...sendToDeviceItems(
-      () =>
-        item.url
-          ? { kind: 'link', body: item.url }
-          : item.title.trim()
-            ? { kind: 'text', body: item.title.trim() }
-            : null,
+      () => item.url || item.title.trim() || null,
       (line) => useUiStore.getState().toast(line),
     ),
     ...(item.url

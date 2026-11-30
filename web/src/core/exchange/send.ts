@@ -21,18 +21,32 @@ interface DeviceTargets {
   /** This device's side; `null` while the exchange module does not run. */
   side: 'pc' | 'phone' | null;
   targets: DeviceTarget[];
+  /**
+   * What makes a waiting card go when it is not the usual (phone: the PC switched the exchange off, did not
+   * grant this phone or paused it) – the line said after sending instead of the usual one.
+   */
+  waiting: string | null;
 }
 
-export const useDeviceTargets = create<DeviceTargets>(() => ({ side: null, targets: [] }));
+export const useDeviceTargets = create<DeviceTargets>(() => ({
+  side: null,
+  targets: [],
+  waiting: null,
+}));
 
 /** Published by the `exchange` module's service only (an empty list when it stops). */
-export function setDeviceTargets(side: 'pc' | 'phone' | null, targets: DeviceTarget[]): void {
+export function setDeviceTargets(
+  side: 'pc' | 'phone' | null,
+  targets: DeviceTarget[],
+  waiting: string | null = null,
+): void {
   const now = useDeviceTargets.getState();
   const same =
     now.side === side &&
+    now.waiting === waiting &&
     now.targets.length === targets.length &&
     now.targets.every((d, i) => d.id === targets[i]?.id && d.name === targets[i]?.name);
-  if (!same) useDeviceTargets.setState({ side, targets });
+  if (!same) useDeviceTargets.setState({ side, targets, waiting });
 }
 
 /** Whether a text or a link can go to a device now (the module is on and a device may take it). */
@@ -43,11 +57,7 @@ export function canSendToDevice(): boolean {
 export type SendOutcome = 'queued' | 'too-long' | 'failed' | 'unavailable';
 
 /** Asks the `exchange` module to send; resolves with what it did (`unavailable`: nobody listens). */
-export async function sendToDevice(req: {
-  kind: 'text' | 'link';
-  body: string;
-  peer?: string;
-}): Promise<SendOutcome> {
+export async function sendToDevice(req: { body: string; peer?: string }): Promise<SendOutcome> {
   if (!canSendToDevice() || !req.body.trim()) return 'unavailable';
   let outcome: SendOutcome = 'unavailable';
   await bus.emit('exchange.sendRequested', {
@@ -65,19 +75,24 @@ export function sendLabel(side: 'pc' | 'phone' | null, target: DeviceTarget): st
   return side === 'phone' ? t.exchange.send.toPc : t.exchange.send.toPhone;
 }
 
-/** A calm line for the outcome (the module's toast). */
+/** A calm line for the outcome (the module's toast); a waiting card says what makes it go. */
 export function sendLine(side: 'pc' | 'phone' | null, outcome: SendOutcome): string {
-  if (outcome === 'queued') return t.exchange.send.queued(side === 'phone' ? 'pc' : 'phone');
+  if (outcome === 'queued')
+    return (
+      useDeviceTargets.getState().waiting ??
+      t.exchange.send.queued(side === 'phone' ? 'pc' : 'phone')
+    );
   if (outcome === 'too-long') return t.exchange.send.tooLong;
   return t.exchange.send.failed;
 }
 
 /**
  * The „⋯“ entries for one thing (read when the menu is built): one per device; with several they stand under
- * the heading „An Gerät senden …“. Empty when nothing can go. `content` is read only on the tap.
+ * the heading „An Gerät senden …“. Empty when nothing can go. `content` (the text or the address) is read only
+ * on the tap.
  */
 export function sendToDeviceItems(
-  content: () => { kind: 'text' | 'link'; body: string } | null,
+  content: () => string | null,
   toast: (line: string) => void,
 ): RowMenuItem[] {
   const { side, targets } = useDeviceTargets.getState();
@@ -90,9 +105,9 @@ export function sendToDeviceItems(
         ? d.name.trim() || (side === 'phone' ? t.exchange.peer.pc : t.exchange.peer.phone)
         : sendLabel(side, d),
     onSelect: () => {
-      const c = content();
-      if (!c) return;
-      void sendToDevice({ ...c, peer: d.id }).then((o) => toast(sendLine(side, o)));
+      const body = content();
+      if (!body) return;
+      void sendToDevice({ body, peer: d.id }).then((o) => toast(sendLine(side, o)));
     },
   }));
 }

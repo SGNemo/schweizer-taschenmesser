@@ -3,11 +3,13 @@ import { db } from '@/core/db/db';
 import {
   canSendToDevice,
   sendToDevice,
+  sendLine,
   sendToDeviceItems,
   setDeviceTargets,
   useDeviceTargets,
 } from '@/core/exchange/send';
 import { createFakeExchange, FAKE_PEER } from '@/core/platform/fakeExchange';
+import { t } from '@/strings';
 import { itemRepo } from '../repo';
 import { publishTargets, refreshPc, sendRequested } from '../services';
 import { useExchangeView } from '../state';
@@ -80,16 +82,23 @@ describe('sending from other modules', () => {
       kind: 'text',
       state: 'waiting',
     });
+    // what the PC holds back is said after sending, not the usual „sobald du im Heimnetz bist“
+    useExchangeView.setState({ problem: 'paused' });
+    publishTargets(phone);
+    expect(sendLine('phone', 'queued')).toBe(t.exchange.phone.paused);
+    useExchangeView.setState({ problem: null });
+    publishTargets(phone);
+    expect(sendLine('phone', 'queued')).toBe(t.exchange.send.queued('pc'));
     useExchangeView.setState({ problem: 'notPaired' });
     publishTargets(phone);
     expect(canSendToDevice()).toBe(false);
   });
 
   it('the core side: nothing goes without a target; with one the module answers through the bus', async () => {
-    expect(await sendToDevice({ kind: 'text', body: 'x' })).toBe('unavailable');
+    expect(await sendToDevice({ body: 'x' })).toBe('unavailable');
     expect(
       sendToDeviceItems(
-        () => ({ kind: 'text', body: 'x' }),
+        () => 'x',
         () => undefined,
       ),
     ).toEqual([]);
@@ -106,7 +115,7 @@ describe('sending from other modules', () => {
       expect(canSendToDevice()).toBe(true);
       const lines: string[] = [];
       const items = sendToDeviceItems(
-        () => ({ kind: 'link', body: 'https://example.org/b' }),
+        () => 'https://example.org/b',
         (l) => lines.push(l),
       );
       // one phone: one entry with its name, no heading

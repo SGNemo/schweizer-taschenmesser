@@ -64,16 +64,17 @@ describe('share target → device exchange (package 3)', () => {
 
   it('a shared page goes as a link card first of the ways', async () => {
     setDeviceTargets('phone', [{ id: 'pc', name: '' }]);
-    const seen: { kind: string; body: string }[] = [];
+    const seen: string[] = [];
     const off = bus.on('exchange.sendRequested', (r) => {
-      seen.push({ kind: r.kind, body: r.body });
+      seen.push(r.body);
       r.reply('queued');
     });
     try {
       const user = userEvent.setup();
       open('/share?title=Rezept&text=https%3A%2F%2Fexample.org%2Fr');
       await user.click(await screen.findByRole('button', { name: t.exchange.send.toPc }));
-      await waitFor(() => expect(seen).toEqual([{ kind: 'link', body: 'https://example.org/r' }]));
+      // the address alone: the module lays it as a link card
+      await waitFor(() => expect(seen).toEqual(['https://example.org/r']));
       expect(screen.getByTestId('share-device-note')).toHaveTextContent(
         t.exchange.send.queued('pc'),
       );
@@ -81,6 +82,12 @@ describe('share target → device exchange (package 3)', () => {
     } finally {
       off();
     }
+  });
+
+  it('a PC that holds back is named after sending, not the usual line', () => {
+    expect(
+      sharedFilesLines({ tokens: ['a'], tooLarge: 0, unreadable: 0 }, t.exchange.phone.paused),
+    ).toEqual([t.exchange.send.sentFiles(1), t.exchange.phone.paused]);
   });
 
   it('words what could not go', () => {
