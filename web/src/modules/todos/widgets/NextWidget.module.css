@@ -26,6 +26,13 @@
   padding-top: var(--space-3);
   border-top: 1px solid var(--border);
 }
+/* a hairline only between two blocks: none over the first one, none under the line to the next appointment */
+.plan:first-child,
+.until + .plan {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
 .planHead {
   display: flex;
   justify-content: space-between;

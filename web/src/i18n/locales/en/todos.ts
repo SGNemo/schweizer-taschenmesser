@@ -169,6 +169,5 @@ export const todos: Strings['todos'] = {
   showDone: 'Show completed',
   overdue: 'Overdue',
   openCount: (n: number) => (n === 1 ? '1 open task' : `${n} open tasks`),
-  widgetEmpty: 'No open tasks',
   progress: (done: number, total: number) => `${done}/${total}`,
 };

@@ -3,6 +3,6 @@ type: changed
 area: todos
 breaking: false
 highlight: true
-de: Die Übersicht hat eine ToDo-Karte statt zwei: „Jetzt dran“, „Heute“ und „Danach“ untereinander, kein ToDo doppelt, der See als Bildstreifen am rechten Rand.
-en: The overview has one to-do card instead of two: “Up next”, “Today” and “After that” one below the other, no to-do twice, the lake as a picture band at the right edge.
+de: Eine ToDo-Karte statt zwei: „Jetzt dran“, „Heute“ und „Danach“ stehen untereinander, nichts steht doppelt. Das Bild steht hochkant am Kartenrand: ein Boot für jedes heute erledigte ToDo.
+en: One to-do card instead of two: what is up now, today's plan and what comes next, nothing twice. The picture stands upright at the card's edge: a boat for every to-do done today.
 ---

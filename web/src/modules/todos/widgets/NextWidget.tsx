@@ -9,10 +9,10 @@ import { useOverviewBlocks } from '@/core/modules/overviewBlocks';
 import { useAmountMask } from '@/core/focus/maskAmounts';
 import { bus } from '@/core/events';
 import { useFocusSettings } from '@/core/settings/focus';
-import { addDaysStr, formatDay, today } from '@/core/time/dates';
+import { addDaysStr, formatDay } from '@/core/time/dates';
 import { dueState } from '@/core/time/due';
 import { useUiStore } from '@/stores/ui';
-import { now, pad2 } from '@/core/time/now';
+import { now, pad2, toDateString } from '@/core/time/now';
 import { undoableWithToast } from '@/core/undo/withToast';
 import { t } from '@/strings';
 import { markAct } from '@/ui/scene';
@@ -73,6 +73,7 @@ export default function NextWidget() {
   // Phone: the plus owns the one filled accent (decision #856).
   const startVariant = useCardActionVariant();
   const size = useWidgetSize();
+  // size s is never in the wide place; checked here too because outside the overview the flag defaults to true
   const narrow = !useWidePlace() || size === 's';
   const toast = useUiStore((s) => s.toast);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -80,13 +81,15 @@ export default function NextWidget() {
   const navigate = useNavigate();
   const [settings] = useFocusSettings();
   const calm = settings.calmAttention;
-  const day = today();
+  // a minute tick always (30 s while the line to the next appointment shows): the day's count starts again with the
+  // date at midnight, together with the lake's own vars
+  const tick = useNow(settings.timeToNext ? 30_000 : 60_000);
+  const day = toDateString(new Date(tick));
   const tasks = useLiveQuery(() => taskRepo.active().toArray(), []);
   const lists = useLiveQuery(() => listRepo.active().toArray(), []);
   const skipped = useSkippedToday(day);
   const [choosing, setChoosing] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const tick = useNow(30_000, settings.timeToNext);
   const clock = new Date(tick);
   const items = useCalendarItems({ from: day, to: day });
 
@@ -291,7 +294,19 @@ export default function NextWidget() {
           )
         ) : null}
 
-        {card.countAt === 'own' ? (
+        {!noTasks &&
+      !settings.nextOne &&
+      !showPlan &&
+      !after &&
+      card.countAt !== 'own' &&
+      !(narrow && (summary || doneLong)) ? (
+        // nothing else would stand in the card: say so, never an empty card
+        <p className={styles.hint} data-testid="todos-clear">
+          {openCount === 0 ? t.focus.next.allDone : t.focus.next.nothingMore}
+        </p>
+      ) : null}
+
+      {card.countAt === 'own' ? (
           <p className={styles.countLine} data-testid="todos-count">
             {doneLong}
           </p>

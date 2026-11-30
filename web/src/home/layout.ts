@@ -77,27 +77,35 @@ export function withoutFolded<T extends { key: string }>(entries: T[]): T[] {
 }
 
 /**
- * Old keys onto the widgets that took them over (handoff 1 §4.7 for `todos:open`). A key that is already there keeps
- * its place and its size; an old key takes the place (and gives its size) only where its successor is absent. The
- * successor is hidden only when nothing of the group is shown (one of them in `order` and not hidden means a card was
- * wanted); pinned if any was.
+ * Old keys whose successor already stood beside them on the overview (handoff 1 §4.7: "Offene ToDos" next to the
+ * ToDo card). For these the successor keeps its own place and size, and it is hidden only while it was hidden itself
+ * and no old key of its group was shown. Every other old key simply becomes its successor (first place wins, hidden
+ * and pinned carry over), as before.
  */
+const BESIDE: ReadonlySet<string> = new Set(['todos:open']);
+
 function mapLegacyKeys(layout: HomeLayout): HomeLayout {
   const to = (k: string) => LEGACY_WIDGET_KEYS[k] ?? k;
-  const map = (keys: string[]) => {
-    const own = new Set(keys.filter((k) => !(k in LEGACY_WIDGET_KEYS)));
-    return [...new Set(keys.filter((k) => !(k in LEGACY_WIDGET_KEYS) || !own.has(to(k))).map(to))];
-  };
-  const sizes: HomeLayout['sizes'] = {};
-  // old keys first, so the successor's own size wins
-  for (const [k, v] of Object.entries(layout.sizes))
-    if (k in LEGACY_WIDGET_KEYS && !(to(k) in sizes)) sizes[to(k)] = v;
-  for (const [k, v] of Object.entries(layout.sizes)) if (!(k in LEGACY_WIDGET_KEYS)) sizes[k] = v;
-  const shownKeys = new Set(layout.order.filter((k) => !layout.hidden.includes(k)).map(to));
+  const there = new Set([...layout.order, ...layout.hidden]);
+  // an old key beside a successor that is in the layout gives way to it (its place, its size)
+  const gives = (k: string) => BESIDE.has(k) && there.has(to(k));
+  const map = (keys: string[]) => [...new Set(keys.filter((k) => !gives(k)).map(to))];
+  const sizes = Object.fromEntries(
+    Object.entries(layout.sizes)
+      .filter(([k]) => !(BESIDE.has(k) && to(k) in layout.sizes))
+      .map(([k, v]) => [to(k), v]),
+  );
+  // the successor stays hidden only while it was hidden itself and no old key beside it was shown
+  const wanted = new Set(
+    layout.order.filter((k) => BESIDE.has(k) && !layout.hidden.includes(k)).map(to),
+  );
+  const hidden = [...new Set(layout.hidden.filter((k) => !BESIDE.has(k)).map(to))].filter(
+    (k) => !wanted.has(k),
+  );
   return {
     ...layout,
     order: map(layout.order),
-    hidden: [...new Set(layout.hidden.map(to))].filter((k) => !shownKeys.has(k)),
+    hidden,
     sizes,
     pinned: [...new Set(layout.pinned.map(to))],
   };

@@ -1828,7 +1828,6 @@ export const de = {
     showDone: 'Erledigte anzeigen',
     overdue: 'Überfällig',
     openCount: (n: number) => (n === 1 ? '1 offene Aufgabe' : `${n} offene Aufgaben`),
-    widgetEmpty: 'Keine offenen Aufgaben',
     progress: (done: number, total: number) => `${done}/${total}`,
   },
   calendar: {

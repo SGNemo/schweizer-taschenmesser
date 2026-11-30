@@ -182,6 +182,16 @@ describe('home layout: migration of the old dashboard settings', () => {
         { sizes: { 'todos:next': 's' } },
       ],
       [
+        'only todos:open hidden (hiding writes `hidden` alone, `order` empty): the ToDo card stays',
+        { order: [], hidden: ['todos:open'], sizes: {}, pinned: [] },
+        { order: [], hidden: [] },
+      ],
+      [
+        'todos:next hidden, todos:open not in the layout: hidden',
+        { order: ['a:x'], hidden: ['todos:next'], sizes: {}, pinned: [] },
+        { hidden: ['todos:next'] },
+      ],
+      [
         'pinned if either was',
         { order: ['todos:open', 'todos:next'], hidden: [], sizes: {}, pinned: ['todos:open'] },
         { pinned: ['todos:next'] },
@@ -192,6 +202,18 @@ describe('home layout: migration of the old dashboard settings', () => {
       for (const extra of [{}, { dense: true, stats: true }])
         expect(resolveLayout({ ...saved, ...extra }, undefined)).toMatchObject(after);
     });
+  });
+
+  it('keeps the outcomes of the older mappings (mail, finance, system): hidden and first place carry over', () => {
+    expect(
+      resolveLayout(
+        { order: ['disk:system', 'system:status'], hidden: ['disk:system'], sizes: {} },
+        undefined,
+      ),
+    ).toMatchObject({ order: ['disk:system'], hidden: ['disk:system'] });
+    expect(
+      resolveLayout({ order: [], hidden: ['mail:unread'], sizes: { 'mail:top': 's' } }, undefined),
+    ).toMatchObject({ hidden: ['mail:inbox'], sizes: { 'mail:inbox': 's' } });
   });
 
   it("maps mail's three old widgets onto the one inbox widget, once", () => {

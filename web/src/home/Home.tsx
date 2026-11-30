@@ -43,7 +43,7 @@ import { useHoldPictures } from '@/ui/scene/hold';
 import { useSceneEnv } from '@/ui/scene/useSceneEnv';
 import { headMark } from './headMark';
 import { pictureKinds } from './pictureKinds';
-import { isWidePlace, usePageRem, WIDE_QUERY } from './widePlace';
+import { isWidePlace, usePageWide, WIDE_QUERY } from './widePlace';
 import './Pictures.css';
 import { SignatureMark } from '@/ui/identity';
 import { ChecklistCard } from '@/layout/setup/ChecklistCard';
@@ -284,9 +284,9 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   );
   // Each card's "wide place" (0-common "Measures"), known before the first paint and kept current: the page
   // container's width, the viewport and the card's size – one flag for the wrapper, `pictureKinds`, the CSS and the widget.
-  const pageRem = usePageRem(gridEl);
+  const pageWide = usePageWide(gridEl);
   const desktop = useMediaQuery(WIDE_QUERY);
-  const wideOf = (e: Entry) => isWidePlace(effectiveSize(e, e.key, layout), pageRem, desktop);
+  const wideOf = (e: Entry) => isWidePlace(effectiveSize(e, e.key, layout), pageWide, desktop);
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),

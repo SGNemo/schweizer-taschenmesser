@@ -10,8 +10,8 @@ import type { WidgetSize } from '@/core/modules/types';
 export const WIDE_PAGE_REM = 44;
 export const WIDE_QUERY = '(min-width: 900px)';
 
-export const isWidePlace = (size: WidgetSize, pageRem: number, desktop: boolean): boolean =>
-  desktop && pageRem >= WIDE_PAGE_REM && (size === 'm' || size === 'l');
+export const isWidePlace = (size: WidgetSize, pageWide: boolean, desktop: boolean): boolean =>
+  desktop && pageWide && (size === 'm' || size === 'l');
 
 /** The nearest `page` container around `el` (the one the picture rules query), else its parent. */
 function pageContainer(el: HTMLElement): HTMLElement | null {
@@ -23,11 +23,12 @@ function pageContainer(el: HTMLElement): HTMLElement | null {
 }
 
 /**
- * The inline size of the `page` container around `el` in rem (its content box, as a container query reads it), read
- * in the layout phase before the first paint and kept current on resize. 0 until it is known.
+ * Whether the `page` container around `el` is at least 44rem (its content box, as a container query reads it), read
+ * in the layout phase before the first paint and kept current on resize; only a change of the answer renders again
+ * (not every frame of a resize). False until it is known.
  */
-export function usePageRem(el: HTMLElement | null): number {
-  const [rem, setRem] = useState(0);
+export function usePageWide(el: HTMLElement | null): boolean {
+  const [wide, setWide] = useState(false);
   useLayoutEffect(() => {
     const box = el ? pageContainer(el) : null;
     if (!box) return;
@@ -36,8 +37,7 @@ export function usePageRem(el: HTMLElement | null): number {
       const w =
         box.clientWidth - parseFloat(cs.paddingLeft || '0') - parseFloat(cs.paddingRight || '0');
       const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      // a hundredth of a rem is enough: a resize by less draws nothing again
-      setRem(Math.round((w / root) * 100) / 100);
+      setWide(w / root >= WIDE_PAGE_REM);
     };
     measure();
     if (typeof ResizeObserver !== 'function') return;
@@ -45,5 +45,5 @@ export function usePageRem(el: HTMLElement | null): number {
     ro.observe(box);
     return () => ro.disconnect();
   }, [el]);
-  return rem;
+  return wide;
 }

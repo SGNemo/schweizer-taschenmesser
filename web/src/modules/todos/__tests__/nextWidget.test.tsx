@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
 import { patchFocusSettings } from '@/core/settings/focus';
 import { getFocusSession } from '@/core/focus/state';
@@ -177,6 +177,38 @@ describe('NextWidget (Jetzt dran)', () => {
     );
     expect(screen.queryByTestId('day-plan')).toBeNull();
     expect(screen.queryByTestId('todos-after')).toBeNull();
+  });
+
+  it('never an empty card: both focus parts off and nothing open says „Alles erledigt.“', async () => {
+    await patchFocusSettings({ nextOne: false, dayPlan: false });
+    const old = await taskRepo.create({ ...base, title: 'Gestern' });
+    await taskRepo.update(old.id, { done: true, completedAt: NOW - 86_400_000 });
+    renderWidget();
+    expect(await screen.findByTestId('todos-clear')).toHaveTextContent('Alles erledigt.');
+    expect(screen.queryByTestId('todos-count')).toBeNull();
+  });
+
+  it('midnight: the count starts again with the date at the minute tick, also without the appointment line', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const late = new Date(2026, 9, 2, 23, 59, 30).getTime();
+      setNow(() => late);
+      await patchFocusSettings({ timeToNext: false });
+      const x = await taskRepo.create({ ...base, title: 'Spät' });
+      await taskRepo.update(x.id, { done: true, completedAt: late - 60_000 });
+      await taskRepo.create({ ...base, title: 'Offen' });
+      renderWidget();
+      await waitFor(() =>
+        expect(screen.getByTestId('todos-count')).toHaveTextContent('1 erledigt'),
+      );
+      setNow(() => late + 60_000);
+      await act(async () => {
+        vi.advanceTimersByTime(60_000);
+      });
+      await waitFor(() => expect(screen.queryByTestId('todos-count')).toBeNull());
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   describe('the day count: exactly once, never at 0 (A11Y §1)', () => {
