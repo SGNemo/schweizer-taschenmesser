@@ -6,6 +6,7 @@ import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { Button, Card, EmptyState, Skeleton } from '@/ui';
 import { formatBytes } from '../format';
+import { undoMessage } from './useTweakActions';
 import styles from './HistoryTab.module.css';
 
 /** What a history line says (read at render time). */
@@ -75,13 +76,19 @@ export function HistoryTab() {
     let alive = true;
     optimize
       .history()
-      .then((r) => alive && setHistory(r))
+      .then((r) => {
+        if (!alive) return;
+        setHistory(r);
+        // The plans are read only when a profile line needs their names.
+        if (r.entries.some((e) => e.profile))
+          return optimize
+            .tweaks()
+            .then(
+              (list) => alive && setPlans(list.find((x) => x.id === 'powerPlan')?.options ?? []),
+            )
+            .catch(() => undefined);
+      })
       .catch(() => alive && setFailed(true));
-    if (optimize.windows)
-      optimize
-        .tweaks()
-        .then((list) => alive && setPlans(list.find((x) => x.id === 'powerPlan')?.options ?? []))
-        .catch(() => undefined);
     return () => {
       alive = false;
     };
@@ -90,14 +97,10 @@ export function HistoryTab() {
   const undo = (e: CareEntry) => {
     optimize
       .undo(e.id)
-      .then(() => toast(e.profile ? `${p.undone} ${p.undoneWindows}` : h.undoDone))
-      .catch((err: unknown) => {
-        const code = err instanceof Error ? err.message : '';
-        // A profile says which refusal it was in its own words.
-        if (e.profile && code === 'changed-elsewhere') toast(p.undoStale);
-        else if (e.profile && code === 'newer-change') toast(p.undoNewer);
-        else toast(code === 'changed-elsewhere' ? h.changedElsewhere : h.undoFailed);
-      })
+      .then(() => toast(undoMessage(null, e.profile)))
+      .catch((err: unknown) =>
+        toast(undoMessage(err instanceof Error ? err.message : '', e.profile)),
+      )
       .finally(() => setReload((n) => n + 1));
   };
 
@@ -152,7 +155,7 @@ export function HistoryTab() {
                 </div>
                 {e.canUndo ? (
                   <Button
-                    aria-label={e.profile ? undefined : h.undoLabel(entryText(e))}
+                    aria-label={e.profile ? p.undoLabel(entryText(e)) : h.undoLabel(entryText(e))}
                     onClick={() => undo(e)}
                   >
                     {e.profile ? p.undo : h.undo}

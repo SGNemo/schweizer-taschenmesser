@@ -82,6 +82,7 @@ export function Dialog({
   const pageIdentity = useModuleIdentity();
   const identity = identityProp === null ? undefined : (identityProp ?? pageIdentity);
   const titleId = useId();
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const [confirming, setConfirming] = useState(false);
   // A closed dialog never reopens on the "discard?" question (adjusting state during render).
   const [wasOpen, setWasOpen] = useState(open);
@@ -107,7 +108,8 @@ export function Dialog({
       if (typeof el.showModal === 'function') el.showModal();
       else el.setAttribute('open', '');
       // React's autoFocus runs before the dialog is open, so focus explicitly afterwards.
-      el.querySelector<HTMLElement>(focusTitle ? 'h2[tabindex]' : '[data-autofocus]')?.focus();
+      if (focusTitle) titleRef.current?.focus();
+      else el.querySelector<HTMLElement>('[data-autofocus]')?.focus();
     } else if (!open && el.open) {
       if (typeof el.close === 'function') el.close();
       else el.removeAttribute('open');
@@ -209,7 +211,12 @@ export function Dialog({
             <div className={styles.head}>
               {headerStart}
               {identity ? <HuePlate hue={identity.hue} icon={identity.icon} size="sm" /> : null}
-              <h2 id={titleId} className={styles.title} tabIndex={focusTitle ? -1 : undefined}>
+              <h2
+                ref={titleRef}
+                id={titleId}
+                className={styles.title}
+                tabIndex={focusTitle ? -1 : undefined}
+              >
                 {title}
                 {identity && identity.signature !== 'none' ? (
                   <span className={styles.mark} aria-hidden="true">

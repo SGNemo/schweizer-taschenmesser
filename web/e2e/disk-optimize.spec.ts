@@ -690,6 +690,7 @@ test('profile: preview → apply → Verlauf shows the profile line → "Profil 
   ).toEqual(['gamingCaptures']);
   await dialog.getByRole('button', { name: '1 Änderung übernehmen' }).click();
   await expect(page.getByText('Profil „Spielen“ übernommen: 1 Änderung.')).toBeVisible();
+  await expect(preview).toBeFocused();
   await expect(page.getByTestId('tweak-powerPlan').getByRole('combobox')).toHaveValue(HIGH);
   await expect(card.getByText(/^Zuletzt übernommen: /)).toBeVisible();
 
@@ -771,7 +772,11 @@ test('group Spielen: states Nemo cannot check, jumps; G3 and G8 hidden below bui
   await openOptimize(page);
   const group = page.getByRole('group', { name: 'Spielen' });
   await expect(group.getByRole('listitem')).toHaveCount(5);
-  await expect(page.getByTestId('play-capture')).toContainText('Nemo kann das nicht nachsehen.');
+  // One note for the rows Nemo cannot read, not one per row.
+  await expect(group.getByText('Ob das schon so ist, kann Nemo hier nicht nachsehen.')).toHaveCount(
+    1,
+  );
+  await expect(page.getByTestId('play-capture')).not.toContainText('nachsehen');
   await expect(page.getByTestId('play-refresh')).toContainText('60 Hz von 144 Hz');
   await expect(group.getByRole('button', { name: 'Nachsehen' })).toHaveCount(0);
   await group.getByRole('button', { name: 'In Windows öffnen: Spielmodus' }).click();

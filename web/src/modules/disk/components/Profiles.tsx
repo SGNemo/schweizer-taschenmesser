@@ -19,14 +19,19 @@ import tabStyles from './OptimizeTab.module.css';
 /** The name of a profile (read at render time). */
 export const profileName = (id: ProfileId): string => t.disk.opt.profile[id].name;
 
-/** The card's description: "Spielen" names only the Windows steps this build has. */
-function description(plan: ProfilePlan): string {
+/**
+ * The card's description: the plan clause only when the profile changes the plan here, and only
+ * the Windows steps this build has.
+ */
+export function description(plan: ProfilePlan): string {
   const p = t.disk.opt.profile;
-  if (plan.id === 'battery') return p.battery.desc;
+  if (plan.id === 'battery') return plan.change ? p.battery.desc : p.battery.descSteps;
   const names = (['capture', 'dnd', 'windowed'] as const)
     .filter((id) => plan.steps.some((s) => s.id === id))
-    .map((id) => p.play.step[id] ?? id);
-  return p.play.desc(names.join(', '));
+    .map((id) => p.play.step[id] ?? id)
+    .join(', ');
+  if (plan.change) return names ? p.play.desc(names) : p.play.descPlan;
+  return names ? p.play.descSteps(names) : p.allSet;
 }
 
 /**
@@ -93,21 +98,20 @@ function ProfileCard({
   const id = useId();
   const [open, setOpen] = useState(false);
   const previewButton = useRef<HTMLButtonElement>(null);
-  const undoButton = useRef<HTMLButtonElement>(null);
   const name = profileName(plan.id);
   const changes = plan.change ? 1 : 0;
+  const focusPreview = () => requestAnimationFrame(() => previewButton.current?.focus());
   const close = () => {
     setOpen(false);
     // The focus goes back to "Vorschau" (A11Y), also when the native dialog would not.
-    requestAnimationFrame(() => previewButton.current?.focus());
+    focusPreview();
   };
   const apply = (withPlan: boolean) => {
     setOpen(false);
+    // Afterwards the focus is on "Vorschau" (it stays in the card whatever the read brings).
     if (withPlan && plan.change && tweak)
-      actions.applyProfile(tweak, plan.change.to, plan.id, name, {
-        settle: () => (undoButton.current ?? previewButton.current)?.focus(),
-      });
-    else requestAnimationFrame(() => previewButton.current?.focus());
+      actions.change(tweak, plan.change.to, { settle: focusPreview }, plan.id);
+    else focusPreview();
   };
   return (
     <Card as="article" className={styles.card} aria-labelledby={`${id}-name`}>
@@ -132,14 +136,9 @@ function ProfileCard({
           <span>{p.lastApplied(formatTimestamp(last.at * 1000))}</span>
           <span aria-hidden="true">·</span>
           <Button
-            ref={undoButton}
             size="sm"
             variant="ghost"
-            onClick={() =>
-              actions.undoProfile(last.id, {
-                settle: () => previewButton.current?.focus(),
-              })
-            }
+            onClick={() => actions.takeBack(last.id, { settle: focusPreview }, plan.id)}
           >
             {p.undo}
           </Button>

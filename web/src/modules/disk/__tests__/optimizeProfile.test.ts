@@ -4,6 +4,8 @@ import { createFakeDisk } from '@/core/platform/fakeDisk';
 import { t } from '@/strings';
 import { en } from '@/i18n/locales/en';
 import { entryText, profileLine } from '../components/HistoryTab';
+import { description } from '../components/Profiles';
+import { undoMessage } from '../components/useTweakActions';
 import {
   BALANCED_PLAN,
   HIGH_PLAN,
@@ -223,5 +225,47 @@ describe('the fake keeps the native rules for profiles', () => {
     const e = (await o.history()).entries.find((x) => x.id === id)!;
     expect(e).toMatchObject({ profile: 'play', from: BALANCED_PLAN, to: HIGH_PLAN });
     expect((await o.reads()).every((r) => r.state === 'notChecked')).toBe(true);
+  });
+});
+
+describe('council round 1', () => {
+  it('the fallback needs plans that were read; unread plans say only "cannot check"', () => {
+    const unread = profilePlan('play', input({ plan: null }));
+    expect(unread).toMatchObject({ change: null, noHighPlan: false, planUnread: true, fine: [] });
+    const read = profilePlan('play', input());
+    expect(read.planUnread).toBe(false);
+  });
+
+  it('the card names the plan only when it changes it, and only the steps this build has', () => {
+    expect(description(profilePlan('play', input()))).toBe(
+      'Etwas mehr Spielraum für den Prozessor am Netzteil (auf Desktop-PCs meist wenig), dazu Schritte in Windows: Aufnahme aus, Nicht stören, Spiele im Fenster.',
+    );
+    for (const p of [
+      profilePlan('play', input({ plan: plan(HIGH_PLAN) })),
+      profilePlan('play', input({ plan: plan(BALANCED_PLAN, [BALANCED_PLAN, SAVER_PLAN]) })),
+      profilePlan('play', input({ plan: null })),
+    ])
+      expect(description(p)).toBe(
+        'Schritte in Windows: Aufnahme aus, Nicht stören, Spiele im Fenster.',
+      );
+    expect(
+      description(
+        profilePlan('play', input({ tools: { build: 26100, tools: ['powerSettings'] } })),
+      ),
+    ).toBe('Etwas mehr Spielraum für den Prozessor am Netzteil (auf Desktop-PCs meist wenig).');
+    const battery = profilePlan('battery', input({ plan: plan(SAVER_PLAN) }));
+    expect(battery.fine).toEqual(['planSaver']);
+    expect(description(battery)).toBe('Schritte in Windows: weniger Hintergrund, Aufnahme aus.');
+  });
+
+  it('one undo message for rows, card, notice and history', () => {
+    expect(undoMessage(null)).toBe(t.disk.history.undoDone);
+    expect(undoMessage(null, 'play')).toBe(
+      'Profil zurückgenommen. Was du in Windows umgestellt hast, bleibt so.',
+    );
+    expect(undoMessage('changed-elsewhere', 'play')).toBe(t.disk.opt.profile.undoStale);
+    expect(undoMessage('newer-change', 'battery')).toBe(t.disk.opt.profile.undoNewer);
+    expect(undoMessage('changed-elsewhere')).toBe(t.disk.history.changedElsewhere);
+    expect(undoMessage('newer-change')).toBe(t.disk.history.undoFailed);
   });
 });

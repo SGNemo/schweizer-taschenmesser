@@ -824,6 +824,9 @@ export const disk: Strings['disk'] = {
         name: 'Gaming',
         desc: (steps: string) =>
           `A little more headroom for the processor on mains power (usually small on desktops), plus steps in Windows: ${steps}.`,
+        descSteps: (steps: string) => `Steps in Windows: ${steps}.`,
+        descPlan:
+          'A little more headroom for the processor on mains power (usually small on desktops).',
         step: {
           capture: 'recording off',
           dnd: 'do not disturb',
@@ -833,6 +836,7 @@ export const disk: Strings['disk'] = {
       battery: {
         name: 'Battery',
         desc: 'Power-saving plan, plus steps in Windows: less in the background, recording off.',
+        descSteps: 'Steps in Windows: less in the background, recording off.',
       },
       counts: (changes: number, hints: number) => {
         const c = changes === 1 ? '1 change' : `${formatNumber(changes)} changes`;
@@ -846,6 +850,7 @@ export const disk: Strings['disk'] = {
       preview: 'Preview',
       lastApplied: (time: string) => `Last applied: ${time}`,
       undo: 'Take back profile',
+      undoLabel: (entry: string) => `Take back profile: ${entry}`,
       applied: (name: string, n: number) =>
         n === 1
           ? `Profile “${name}” applied: 1 change.`
@@ -881,6 +886,7 @@ export const disk: Strings['disk'] = {
       fineItem: {
         gameMode: 'Game Mode is on.',
         plan: 'The power plan is already on High performance.',
+        planSaver: 'The power plan is already on Power saver.',
       } as Record<string, string>,
     },
     state: {
@@ -890,6 +896,7 @@ export const disk: Strings['disk'] = {
       offInline: 'off, according to Windows',
       unknown: 'Unknown',
       cannotCheck: 'Nemo can’t check this.',
+      cannotCheckGroup: 'Nemo can’t check here whether these are already set.',
       managed: 'Set by your organisation',
       hz: (now: number, max: number) => `${formatNumber(now)} Hz of ${formatNumber(max)} Hz`,
       jumpNow: (state: string) => `now: ${state}`,

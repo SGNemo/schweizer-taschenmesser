@@ -6205,6 +6205,11 @@ export const de = {
           /** `steps`: the short names of the Windows steps this build has, in this order. */
           desc: (steps: string) =>
             `Etwas mehr Spielraum für den Prozessor am Netzteil (auf Desktop-PCs meist wenig), dazu Schritte in Windows: ${steps}.`,
+          /** Without a plan change (already set, no such plan, or not read): only the steps. */
+          descSteps: (steps: string) => `Schritte in Windows: ${steps}.`,
+          /** A plan change but no Windows step on this build. */
+          descPlan:
+            'Etwas mehr Spielraum für den Prozessor am Netzteil (auf Desktop-PCs meist wenig).',
           step: {
             capture: 'Aufnahme aus',
             dnd: 'Nicht stören',
@@ -6214,6 +6219,7 @@ export const de = {
         battery: {
           name: 'Akku',
           desc: 'Sparsamer Plan, dazu Schritte in Windows: weniger Hintergrund, Aufnahme aus.',
+          descSteps: 'Schritte in Windows: weniger Hintergrund, Aufnahme aus.',
         },
         counts: (changes: number, hints: number) => {
           const c = changes === 1 ? '1 Änderung' : `${formatNumber(changes)} Änderungen`;
@@ -6227,6 +6233,7 @@ export const de = {
         preview: 'Vorschau',
         lastApplied: (time: string) => `Zuletzt übernommen: ${time}`,
         undo: 'Profil zurücknehmen',
+        undoLabel: (entry: string) => `Profil zurücknehmen: ${entry}`,
         applied: (name: string, n: number) =>
           n === 1
             ? `Profil „${name}“ übernommen: 1 Änderung.`
@@ -6263,6 +6270,7 @@ export const de = {
         fineItem: {
           gameMode: 'Spielmodus ist an.',
           plan: 'Der Energiesparplan steht schon auf Höchstleistung.',
+          planSaver: 'Der Energiesparplan steht schon auf Energiesparmodus.',
         } as Record<string, string>,
       },
       state: {
@@ -6272,6 +6280,8 @@ export const de = {
         offInline: 'laut Windows aus',
         unknown: 'Unbekannt',
         cannotCheck: 'Nemo kann das nicht nachsehen.',
+        /** Said once for a list, when some of its rows cannot be read. */
+        cannotCheckGroup: 'Ob das schon so ist, kann Nemo hier nicht nachsehen.',
         managed: 'Von deiner Organisation festgelegt',
         hz: (now: number, max: number) => `${formatNumber(now)} Hz von ${formatNumber(max)} Hz`,
         jumpNow: (state: string) => `jetzt: ${state}`,

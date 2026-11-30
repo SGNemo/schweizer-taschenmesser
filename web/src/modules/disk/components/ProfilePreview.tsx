@@ -66,7 +66,7 @@ export function ProfilePreview({
         n > 0 ? (
           <>
             <Button onClick={onClose}>{v.cancel}</Button>
-            <Button variant="primary" onClick={() => (busy ? undefined : onApply(true))}>
+            <Button variant="primary" disabled={busy} onClick={() => onApply(true)}>
               {v.apply(n)}
             </Button>
           </>
@@ -80,10 +80,12 @@ export function ProfilePreview({
       <p id={lead} className={styles.muted}>
         {v.lead}
       </p>
-      {plan.change || plan.noHighPlan ? (
+      {plan.change || plan.noHighPlan || plan.planUnread ? (
         <fieldset className={styles.group}>
           <legend className={styles.legend}>{v.nemo}</legend>
-          {plan.change ? (
+          {plan.planUnread ? (
+            <p className={styles.note}>{o.state.cannotCheck}</p>
+          ) : plan.change ? (
             <>
               <div className={styles.checkRow}>
                 <Checkbox
@@ -114,6 +116,10 @@ export function ProfilePreview({
       {plan.steps.length > 0 ? (
         <fieldset className={styles.group}>
           <legend className={styles.legend}>{v.windows}</legend>
+          {/* Said once for the list; a step shows its own state only when Nemo read it. */}
+          {plan.steps.some((s) => s.state.kind === 'cannotCheck') ? (
+            <p className={styles.note}>{o.state.cannotCheckGroup}</p>
+          ) : null}
           <ol className={styles.steps}>
             {plan.steps.map((s) => {
               const text = v.step[s.id] ?? s.id;
@@ -121,7 +127,9 @@ export function ProfilePreview({
                 <li key={s.id} className={styles.stepRow}>
                   <span className={styles.stepText}>
                     <span className={styles.stepTitle}>{text}</span>
-                    <span className={styles.muted}>{stateText(s.state, true)}</span>
+                    {s.state.kind === 'cannotCheck' ? null : (
+                      <span className={styles.muted}>{stateText(s.state, true)}</span>
+                    )}
                   </span>
                   <Button
                     size="sm"

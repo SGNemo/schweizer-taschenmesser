@@ -53,13 +53,18 @@ Keys live in a new block `disk.opt` in `web/src/strings.ts` (German source) and 
 | `opt.profile.note` | Ein Profil zeigt vorher, was es ändert. Was Nemo dabei umstellt, nimmst du mit einem Klick zurück. Nichts wechselt von selbst. | A profile shows what it changes first. You can take back what Nemo switches in one click. Nothing switches on its own. |
 | `opt.profile.play.name` | Spielen | Gaming |
 | `opt.profile.play.desc` | Etwas mehr Spielraum für den Prozessor am Netzteil (auf Desktop-PCs meist wenig), dazu Schritte in Windows: Aufnahme aus, Nicht stören, Spiele im Fenster (nur die auf diesem Windows verfügbaren). | A little more headroom for the processor on mains power (usually small on desktops), plus steps in Windows: recording off, do not disturb, windowed games (only those available on this Windows). |
+| `opt.profile.play.descSteps(steps)` | Schritte in Windows: {steps}. (ohne Planänderung: schon so, kein Plan oder nicht gelesen) | Steps in Windows: {steps}. |
+| `opt.profile.play.descPlan` | Etwas mehr Spielraum für den Prozessor am Netzteil (auf Desktop-PCs meist wenig). (Planänderung, aber kein Schritt auf diesem Windows) | A little more headroom for the processor on mains power (usually small on desktops). |
+| `opt.profile.play.step.*` | capture: Aufnahme aus · dnd: Nicht stören · windowed: Spiele im Fenster (Liste in `desc`/`descSteps`) | capture: recording off · dnd: do not disturb · windowed: windowed games |
 | `opt.profile.battery.name` | Akku | Battery |
 | `opt.profile.battery.desc` | Sparsamer Plan, dazu Schritte in Windows: weniger Hintergrund, Aufnahme aus. | Power-saving plan, plus steps in Windows: less in the background, recording off. |
+| `opt.profile.battery.descSteps` | Schritte in Windows: weniger Hintergrund, Aufnahme aus. | Steps in Windows: less in the background, recording off. |
 | `opt.profile.counts(changes, hints)` | 1 Änderung / {changes} Änderungen · 1 Hinweis / {hints} Hinweise (0 Änderungen: nur die Hinweise; 0 und 0: `opt.profile.allSet`) | 1 change / {changes} changes · 1 hint / {hints} hints (0 changes: hints only; 0 and 0: `opt.profile.allSet`) |
 | `opt.profile.allSet` | Alles schon so. | All set already. |
 | `opt.profile.preview` | Vorschau | Preview |
 | `opt.profile.lastApplied(time)` | Zuletzt übernommen: {time} | Last applied: {time} |
 | `opt.profile.undo` | Profil zurücknehmen | Take back profile |
+| `opt.profile.undoLabel(entry)` | Profil zurücknehmen: {entry} (Name des Knopfs im Verlauf) | Take back profile: {entry} |
 | `opt.profile.applied(name, n)` | Profil „{name}“ übernommen: 1 Änderung. / … {n} Änderungen. | Profile "{name}" applied: 1 change. / … {n} changes. |
 | `opt.profile.undone` | Profil zurückgenommen. | Profile taken back. |
 | `opt.profile.undoneWindows` | Was du in Windows umgestellt hast, bleibt so. | What you changed in Windows stays as it is. |
@@ -90,6 +95,7 @@ Keys live in a new block `disk.opt` in `web/src/strings.ts` (German source) and 
 | `opt.preview.fine.gameMode` | Spielmodus ist an. (nur mit geprüftem Lesewert) | Game Mode is on. (verified read only) |
 | `opt.preview.step.gameMode` | Spielmodus prüfen | Check Game Mode |
 | `opt.preview.fine.plan` | Der Energiesparplan steht schon auf Höchstleistung. | The power plan is already on High performance. |
+| `opt.preview.fine.planSaver` | Der Energiesparplan steht schon auf Energiesparmodus. („Akku“) | The power plan is already on Power saver. |
 
 ## States
 
@@ -99,6 +105,7 @@ Keys live in a new block `disk.opt` in `web/src/strings.ts` (German source) and 
 | `opt.state.onInline` / `opt.state.offInline` | laut Windows an / laut Windows aus | on, according to Windows / off, according to Windows |
 | `opt.state.unknown` | Unbekannt | Unknown |
 | `opt.state.cannotCheck` | Nemo kann das nicht nachsehen. | Nemo can't check this. |
+| `opt.state.cannotCheckGroup` | Ob das schon so ist, kann Nemo hier nicht nachsehen. (einmal je Liste, statt je Zeile) | Nemo can't check here whether these are already set. |
 | `opt.state.managed` | Von deiner Organisation festgelegt | Set by your organisation |
 | `opt.state.hz(now, max)` | {now} Hz von {max} Hz | {now} Hz of {max} Hz |
 | `opt.state.jumpNow(state)` | jetzt: {state} (mit `onInline`/`offInline`/`unknown` klein; `cannotCheck` steht allein, ohne „jetzt:“) | now: {state} (inline forms; `cannotCheck` stands alone) |

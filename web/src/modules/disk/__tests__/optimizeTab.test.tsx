@@ -190,7 +190,11 @@ describe('profile "Spielen" (package 2, A11Y "Preview")', () => {
     expect(
       within(steps).getByRole('button', { name: 'Öffnen: Hintergrundaufnahme ausschalten' }),
     ).toBeInTheDocument();
-    expect(within(steps).getAllByText('Nemo kann das nicht nachsehen.')).toHaveLength(4);
+    // Said once under the legend, not per step.
+    expect(
+      within(dialog).getAllByText('Ob das schon so ist, kann Nemo hier nicht nachsehen.'),
+    ).toHaveLength(1);
+    expect(within(dialog).queryByText('Nemo kann das nicht nachsehen.')).toBeNull();
     // The plan change is a checkbox row; deselecting it leaves nothing to change.
     const box = within(dialog).getByRole('checkbox', { name: 'Energiesparplan' });
     expect(box).toBeChecked();
@@ -227,8 +231,11 @@ describe('profile "Spielen" (package 2, A11Y "Preview")', () => {
     const openTool = vi.spyOn(disk.optimize, 'openTool');
     renderTab();
     const group = await screen.findByRole('group', { name: 'Spielen' });
+    expect(
+      within(group).getAllByText('Ob das schon so ist, kann Nemo hier nicht nachsehen.'),
+    ).toHaveLength(1);
     for (const id of ['capture', 'gameMode', 'windowed', 'dnd'])
-      expect(screen.getByTestId(`play-${id}`)).toHaveTextContent('Nemo kann das nicht nachsehen.');
+      expect(screen.getByTestId(`play-${id}`)).not.toHaveTextContent('nachsehen');
     expect(screen.getByTestId('play-refresh')).toHaveTextContent('60 Hz von 144 Hz');
     expect(within(group).queryByRole('button', { name: 'Nachsehen' })).toBeNull();
     fireEvent.click(

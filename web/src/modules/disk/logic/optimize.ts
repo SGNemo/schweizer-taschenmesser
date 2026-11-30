@@ -245,10 +245,12 @@ export interface ProfilePlan {
   change: { from: string; to: string; fromLabel: string; toLabel: string } | null;
   /** "Spielen" on a PC without "Höchstleistung": one line with a jump to Windows' power page. */
   noHighPlan: boolean;
+  /** The power plans could not be read: the Nemo part says only `opt.state.cannotCheck`. */
+  planUnread: boolean;
   /** Numbered steps the person does in Windows (only those this build has). */
   steps: ProfileStep[];
   /** What already fits – from verified or documented reads only. */
-  fine: ('gameMode' | 'plan')[];
+  fine: ('gameMode' | 'plan' | 'planSaver')[];
 }
 
 export interface ProfileInput extends PlayInput {
@@ -280,29 +282,32 @@ export function profilesShown(input: Pick<ProfileInput, 'plan' | 'hasBattery'>):
 
 /**
  * What a profile would do on this PC (CONCEPT §4): the plan change if the target plan is listed
- * and not active, else the fallback line ("Spielen" without "Höchstleistung"); the Windows steps
+ * and not active, else the fallback line ("Spielen" on a PC whose plans were read and lack
+ * "Höchstleistung"), or – plans not read – `planUnread`; the Windows steps
  * this build has, each with its state; and what already fits (verified reads only – an unverified
  * Game Mode becomes a Windows step).
  */
 export function profilePlan(id: ProfileId, input: ProfileInput): ProfilePlan {
   const build = input.tools?.build ?? 0;
   const tools = input.tools?.tools ?? [];
-  const plan = input.plan && input.plan.applicable ? input.plan : null;
+  const plan = input.plan;
   const target = PROFILE_PLAN[id];
   const label = (pid: string) => plan?.options.find((o) => o.id === pid)?.label ?? '';
   const listed = plan?.options.some((o) => o.id === target) ?? false;
   const fine: ProfilePlan['fine'] = [];
   let change: ProfilePlan['change'] = null;
-  if (plan && listed && plan.choice) {
-    if (plan.choice === target) {
-      if (id === 'play') fine.push('plan');
-    } else
+  let noHighPlan = false;
+  if (plan) {
+    if (listed && plan.choice === target) fine.push(id === 'play' ? 'plan' : 'planSaver');
+    else if (listed && plan.applicable && plan.choice)
       change = {
         from: plan.choice,
         to: target,
         fromLabel: label(plan.choice),
         toLabel: label(target),
       };
+    // Read, and "Höchstleistung" is not among the plans (or there is only one plan).
+    else if (id === 'play' && (!listed || plan.options.length < 2)) noHighPlan = true;
   }
   const steps: ProfileStep[] = STEPS[id]
     .filter((s) => build >= s.minBuild && tools.includes(s.tool))
@@ -320,7 +325,7 @@ export function profilePlan(id: ProfileId, input: ProfileInput): ProfilePlan {
     else if (tools.includes('gameMode'))
       steps.push({ id: 'gameMode', tool: 'gameMode', state: game });
   }
-  return { id, change, noHighPlan: id === 'play' && !listed, steps, fine };
+  return { id, change, noHighPlan, planUnread: plan === null, steps, fine };
 }
 
 /** The newest open entry a profile made (the card's "Zuletzt übernommen"), if any. */

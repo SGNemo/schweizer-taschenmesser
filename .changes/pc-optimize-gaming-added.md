@@ -10,6 +10,6 @@ en: "Optimise" now has the profile "Gaming" (on a laptop also "Battery") with a 
 type: added
 area: disk
 breaking: false
-de: Unter „Ruhiger und privater“ lässt sich die Mausbeschleunigung aus- und wieder einschalten; der Verlauf nimmt es zurück.
-en: Under "Calmer and more private" you can switch pointer acceleration off and on again; the history takes it back.
+de: Unter „Ruhiger und privater“ lässt sich die Mausbeschleunigung aus- und wieder einschalten; im Verlauf nimmst du es zurück.
+en: Under "Calmer and more private" you can switch pointer acceleration off and on again; you can take it back in the history.
 ---

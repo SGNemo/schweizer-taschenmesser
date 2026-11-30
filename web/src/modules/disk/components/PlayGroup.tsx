@@ -11,7 +11,8 @@ type Fold = [boolean, (open: boolean) => void];
 /**
  * Group "Spielen" of "Alle Maßnahmen" (CONCEPT §3 G1–G3, G8, D1): Windows' own gaming switches.
  * Nemo changes none of them; each row says what it brings and costs, what Windows says (only from
- * a verified read – otherwise "Nemo kann das nicht nachsehen"), and opens the right page. Only a
+ * a verified read; the rows Nemo cannot read share one note under the header), and opens the
+ * right page. Only a
  * verified row offers "Nachsehen".
  */
 export function PlayGroup({
@@ -29,7 +30,14 @@ export function PlayGroup({
   const o = t.disk.opt;
   if (rows.length === 0) return null;
   return (
-    <MeasureGroup id="spielen" name={o.group.spielen} open={fold[0]} onToggle={fold[1]}>
+    <MeasureGroup
+      id="spielen"
+      name={o.group.spielen}
+      // Said once for the group; a row shows its own state only when Nemo read it.
+      note={rows.some((r) => r.state.kind === 'cannotCheck') ? o.state.cannotCheckGroup : undefined}
+      open={fold[0]}
+      onToggle={fold[1]}
+    >
       {rows.map((r) => {
         const row = o.row[r.id];
         const good = r.state.kind === 'read' && r.state.value === 'on' && r.id === 'gameMode';
@@ -39,10 +47,12 @@ export function PlayGroup({
               <div className={styles.rowText}>
                 <h4 className={styles.rowTitle}>{row.title}</h4>
                 <MeasureFacts gain={row.gain} cost={row.cost} forText={row.for} />
-                <p className={good ? styles.stateGood : styles.stateLine}>
-                  {good ? <Icon name="check" size={16} /> : null}
-                  {stateText(r.state, false)}
-                </p>
+                {r.state.kind === 'cannotCheck' ? null : (
+                  <p className={good ? styles.stateGood : styles.stateLine}>
+                    {good ? <Icon name="check" size={16} /> : null}
+                    {stateText(r.state, false)}
+                  </p>
+                )}
               </div>
               <div className={styles.actions}>
                 {r.verified ? (
