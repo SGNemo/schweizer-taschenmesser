@@ -205,17 +205,18 @@ export async function collectPlanDone(
       try {
         const source = (await load()).default;
         if (!source.listDone) return [];
-        return (await source.listDone(day)).map(
-          (d): PlanDoneEntry => ({
-            moduleId: m.id,
-            itemKey: `${m.id}:${d.key}`,
-            title: d.title,
-            ...(d.entityId ? { entityId: d.entityId } : {}),
-            reopen: !!source.onReopen && d.reopen !== false,
-          }),
-        );
+        return (await source.listDone(day)).map((d): PlanDoneEntry => ({
+          moduleId: m.id,
+          itemKey: `${m.id}:${d.key}`,
+          title: d.title,
+          ...(d.entityId ? { entityId: d.entityId } : {}),
+          reopen: !!source.onReopen && d.reopen !== false,
+        }));
       } catch (e) {
-        console.error(`[plannable] done of "${m.id}" failed`, e instanceof Error ? e.name : typeof e);
+        console.error(
+          `[plannable] done of "${m.id}" failed`,
+          e instanceof Error ? e.name : typeof e,
+        );
         return [];
       }
     }),

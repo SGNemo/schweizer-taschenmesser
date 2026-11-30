@@ -127,14 +127,19 @@ const source: PlannableSource = {
         const keep =
           !!i.payments?.length ||
           all.some((n) => n.repeatOf === i.id && n.status === 'open' && !untouchedSinceCreated(n));
-        return { key: i.id, title: t.invoices.planTitle(i.payee), ...(keep ? { reopen: false as const } : {}) };
+        return {
+          key: i.id,
+          title: t.invoices.planTitle(i.payee),
+          ...(keep ? { reopen: false as const } : {}),
+        };
       });
   },
   async onReopen(id) {
     const i = await invoiceRepo.get(id);
     if (!i || !notDeleted(i) || i.status !== 'paid' || i.payments?.length) return;
     const all = await invoiceRepo.active().toArray();
-    if (all.some((n) => n.repeatOf === id && n.status === 'open' && !untouchedSinceCreated(n))) return;
+    if (all.some((n) => n.repeatOf === id && n.status === 'open' && !untouchedSinceCreated(n)))
+      return;
     await markOpen(id);
   },
   doneNote: () => ({ one: t.invoices.planDoneNote, many: t.invoices.planDoneNoteMany }),
