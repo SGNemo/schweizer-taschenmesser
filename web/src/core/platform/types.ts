@@ -322,7 +322,7 @@ export type ExchangeFileState =
  * One file either way. Never a path: the shell names it by `token` (its commands by token come
  * in package 2c). `name` is cleaned (in: the final name once in place); `risk` `plain` may be
  * opened on a click, `other` only shown in its folder; `reason`: `large` / `daily` (asking), a
- * refuse code (refused), `changed` (failed: the file changed after it was queued).
+ * refuse code (refused), `changed` (failed: the file changed after it was queued), `expired` (failed: a paused part was older than 24 h).
  */
 export interface ExchangeFile {
   token: string;
