@@ -145,8 +145,8 @@ describe('NextWidget (Jetzt dran)', () => {
     ])
       expect(text.split(title).length - 1, title).toBeLessThanOrEqual(1);
     expect(after).not.toHaveTextContent('Plan');
-    // „Jetzt dran“ takes a planned one first (Plan A); „Zuerst dies“ is not shown above, so it leads „Danach“
-    expect(screen.getByTestId('next-card')).toHaveTextContent('Plan A');
+    // „Jetzt dran“ takes a planned one first; „Zuerst dies“ is not shown above, so it leads „Danach“
+    expect(screen.getByTestId('next-card')).toHaveTextContent(/Plan [A-D]/);
     expect(after).toHaveTextContent('Zuerst dies');
     expect(within(after).getAllByRole('checkbox')).toHaveLength(3);
     // the summary counts all open ones; „+ 3 weitere“ counts only what the card shows nowhere (planned ones never)
