@@ -109,12 +109,8 @@ describe('the plan state in ToDos', () => {
     expect(markOf('Freitag im Plan')).toHaveTextContent('Im Plan · Fr');
     expect(markOf('Weit weg')).toHaveTextContent(/^Im Plan · Mi 2\.12\.?$/);
     expect(markOf('War Montag')).toHaveTextContent('Im Plan · war Mo');
-    // A link to the plan row it matched, as in every other list (planner day room 4, L8).
-    expect(markOf('Freitag im Plan').tagName).toBe('A');
-    expect(markOf('Freitag im Plan')).toHaveAttribute(
-      'href',
-      expect.stringMatching(/^\/planner\?day=2026-11-20&item=/),
-    );
+    // Words in the meta line, no control of its own (the page's stimulus budget): the way is ⋯ and the detail.
+    expect(markOf('Freitag im Plan').tagName).toBe('SPAN');
     // Not in the plan (a date set in ToDos is no day in the plan): no mark – the entry is in ⋯.
     expect(within(rowOf('Lose zwei')).queryByTestId('plan-mark')).toBeNull();
     expect(within(rowOf('Lose eins')).queryByTestId('plan-mark')).toBeNull();
@@ -169,8 +165,8 @@ describe('the plan state in ToDos', () => {
     await seed();
     const show = async (title: string) => {
       const row = await waitFor(() => rowOf(title));
-      // The mark is a link (L8); ⋯ „Im Planer zeigen“ leads to the row it matched as well.
-      expect((await within(row).findByTestId('plan-mark')).tagName).toBe('A');
+      // The mark is words in the meta line; ⋯ „Im Planer zeigen“ leads to the row it matched.
+      expect((await within(row).findByTestId('plan-mark')).tagName).toBe('SPAN');
       await userEvent.click(within(row).getAllByRole('button', { name: 'Weitere Aktionen' })[0]!);
       await userEvent.click(await screen.findByRole('menuitem', { name: 'Im Planer zeigen' }));
     };

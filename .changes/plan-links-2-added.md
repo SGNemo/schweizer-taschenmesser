@@ -16,8 +16,8 @@ en: “Open fully” in the plan leads back to that day when you close it. What 
 
 ---
 type: changed
-area: todos
+area: invoices
 breaking: false
-de: „Im Plan · Mi“ in der ToDo-Liste führt jetzt direkt zum Tag im Plan; in der Rechnungsliste steht der Tag, solange die Rechnung im Plan liegt.
-en: “In plan · Wed” in the to-do list now leads straight to that day in the plan; the invoice list names the day while the invoice lies in the plan.
+de: Die Rechnungsliste zeigt „Im Plan · Mi“, solange die Rechnung auf einem Tag im Plan liegt.
+en: The invoice list shows “In plan · Wed” while the invoice lies on a day in the plan.
 ---
