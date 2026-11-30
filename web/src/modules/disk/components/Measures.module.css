@@ -101,4 +101,8 @@
     align-items: flex-start;
     flex-direction: column;
   }
+  /* In a column the 18rem basis would become a height. */
+  .rowText {
+    flex: 0 0 auto;
+  }
 }
