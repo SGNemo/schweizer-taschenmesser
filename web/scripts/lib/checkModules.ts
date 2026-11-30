@@ -168,6 +168,27 @@ export function checkPictures(id: string, block: string): string[] {
   return errors;
 }
 
+/**
+ * A module's panorama-only picture (living scenes, package 3b): `scene: { spot, vars }` outside the widgets – a spot
+ * from the kit's registry and its vars hook, never a sign (it is no card), never in `accounts`.
+ */
+export function checkScene(id: string, manifest: string): string[] {
+  const block = widgetsBlock(manifest);
+  const rest = block === undefined ? manifest : manifest.replace(block, '');
+  const at = rest.search(/\bscene:\s*\{/);
+  if (at < 0) return [];
+  const scene = objectsOf(rest.slice(at))[0] ?? '';
+  const errors: string[] = [];
+  const fail = (msg: string) => errors.push(`${id}: scene ${msg}`);
+  if (id === 'accounts') return [`${id}: scene is not allowed (the vault never shows a picture)`];
+  const spot = /\bspot:\s*['"]([^'"]+)['"]/.exec(scene)?.[1];
+  if (!spot) fail('needs a `spot`');
+  else if (!SPOT_IDS.includes(spot)) fail(`spot "${spot}" is not one of ${SPOT_IDS.join(', ')}`);
+  if (!/\bvars:/.test(scene)) fail('needs `vars`');
+  if (/\bsign:/.test(scene)) fail('has no `sign` (it is never a card)');
+  return errors;
+}
+
 const MATURITIES = ['stable', 'preview'];
 
 /**
@@ -215,6 +236,7 @@ export function checkModule({ id, manifest, fileExists }: ModuleSource): string[
     }
     errors.push(...checkPictures(id, block));
   }
+  errors.push(...checkScene(id, manifest));
 
   const devOnly = /\bdevOnly:\s*true/.test(manifest);
   const layout = /\blayout:\s*['"]([a-z]+)['"]/.exec(manifest)?.[1];
