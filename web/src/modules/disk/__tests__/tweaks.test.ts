@@ -28,6 +28,7 @@ const tweak = (over: Partial<TweakState>): TweakState => ({
   risk: 'none',
   sourceUrl: 'https://learn.microsoft.com/x',
   refresh: 'none',
+  original: null,
   ...over,
 });
 
