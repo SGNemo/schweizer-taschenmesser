@@ -12,6 +12,7 @@ Keys live in a new block `disk.opt` in `web/src/strings.ts` (German source) and 
 | `opt.loading` | Nemo sieht nach … | Nemo is checking … |
 | `opt.failed` | Nemo konnte diesen PC gerade nicht lesen. | Nemo could not read this PC just now. |
 | `opt.check` | Nachsehen | Check again |
+| `opt.checkLabel(title)` | Nachsehen: {title} (Name des Knopfs einer Zeile oder Karte; der Befund behält „Nachsehen“) | Check again: {title} |
 | `opt.openInWindows` | In Windows öffnen | Open in Windows |
 | `opt.openInWindowsLabel(title)` | In Windows öffnen: {title} | Open in Windows: {title} |
 | `opt.viewInWindows` | In Windows ansehen | View in Windows |
@@ -144,7 +145,7 @@ Keys live in a new block `disk.opt` in `web/src/strings.ts` (German source) and 
 | `opt.row.driver.versionOnly(version)` | Version {version}. | Version {version}. |
 | `opt.row.driver.text(version, date)` | Version {version} vom {date}. | Version {version}, dated {date}. |
 | `opt.row.clock.down` | Der Prozessor läuft gerade unter seinem Grundtakt. Solange der PC wenig zu tun hat, ist das normal und spart Strom. | The processor is running below its base clock. While the PC has little to do, that is normal and saves power. |
-| `opt.row.clock.idle` | „Nachsehen“ zeigt, wie schnell der Prozessor gerade taktet. | "Check again" shows how fast the processor is clocked right now. |
+| `opt.row.clock.idle` | „Nachsehen“ zeigt, ob der Prozessor gerade unter seinem Grundtakt läuft. | "Check again" shows whether the processor is running below its base clock right now. |
 | `opt.row.clock.normal` | Der Prozessor läuft mit seinem normalen Takt. | The processor runs at its normal clock. |
 
 ## Groups, since, guided, journal
@@ -153,7 +154,7 @@ Keys live in a new block `disk.opt` in `web/src/strings.ts` (German source) and 
 | --- | --- | --- |
 | `opt.group.start` · `spielen` · `energie` · `ruhiger` · `windows` · `ansehen` | Start · Spielen · Energie · Ruhiger und privater · Macht Windows selbst · Nur zum Ansehen | Start-up · Gaming · Power · Calmer and more private · Windows does this · Just to see |
 | `opt.group.ruhigerNote` | Macht den PC nicht schneller – nur ruhiger, privater oder übersichtlicher. | Does not make the PC faster – only calmer, more private or clearer. |
-| `opt.group.windowsNote` | Diese Dinge ändert nur Windows. Nemo öffnet die richtige Stelle und sieht danach nach. | Only Windows changes these. Nemo opens the right place and checks afterwards. |
+| `opt.group.windowsNote` | Diese Dinge ändert nur Windows. Nemo öffnet die richtige Stelle. | Only Windows changes these. Nemo opens the right place. |
 | `opt.autostartToggle(n)` | 1 Programm ansehen / {n} Programme ansehen | Review 1 program / Review {n} programs |
 | `opt.since.title` | Seit deiner ersten Änderung | Since your first change |
 | `opt.since.note` | Aus dem Verlauf – Nemo speichert dafür nichts extra. | From the history – Nemo stores nothing extra for this. |
