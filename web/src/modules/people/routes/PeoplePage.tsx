@@ -366,7 +366,11 @@ function PeopleList({
         </div>
       ) : null}
       {view === 'people' && people && people.length > 0 && shown.length === 0 ? (
-        <p>{t.people.emptyFiltered}</p>
+        // a search without a hit keeps the picture (it shows everyone's count, not the hits)
+        <div className={styles.withPicture}>
+          {listPicture}
+          <p>{t.people.emptyFiltered}</p>
+        </div>
       ) : null}
       {/* No list without a row: an empty list surface draws a bare strip under the empty state (phone). */}
       {view === 'people' && shown.length > 0 ? (

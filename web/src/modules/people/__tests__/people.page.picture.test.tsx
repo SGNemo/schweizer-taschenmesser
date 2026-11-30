@@ -10,6 +10,7 @@ import type * as Ui from '@/ui';
 import { resetPictureVars } from '@/ui/scene/usePictureVars';
 import { giftRepo, personRepo } from '../repo';
 import PeoplePage from '../routes/PeoplePage';
+import { t } from '@/strings';
 
 const split = vi.hoisted(() => ({ wide: false }));
 vi.mock('@/ui', async (orig) => ({
@@ -96,6 +97,16 @@ describe('People page: the lampions', () => {
     // no name in the picture, no text on it
     expect(pic.textContent).toBe('');
     expect(pic.innerHTML).not.toContain('Ari');
+  });
+
+  it('a search without a hit keeps the picture and its caption', async () => {
+    await person('Ari', 6, 12);
+    draw();
+    const search = await screen.findByRole('searchbox');
+    fireEvent.change(search, { target: { value: 'zzz' } });
+    expect(await screen.findByText(t.people.emptyFiltered)).toBeVisible();
+    expect(screen.getAllByTestId('people-picture')).toHaveLength(1);
+    expect(within(box()).getByText('1 Geburtstag in den nächsten 30 Tagen')).toBeVisible();
   });
 
   it('the caption says "none" when nobody has a birthday within 30 days; the plain cabin', async () => {

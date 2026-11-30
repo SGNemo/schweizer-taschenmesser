@@ -43,7 +43,7 @@
   .withPicture:has(.picture:not([hidden])) {
     grid-template-columns: minmax(0, 1fr) 340px;
   }
-  .withPicture .pictureBox {
+  .withPicture:has(.picture:not([hidden])) .pictureBox {
     grid-column: 2;
     grid-row: 1;
   }
