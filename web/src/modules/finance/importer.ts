@@ -27,6 +27,7 @@ import type { Transaction } from './schema';
 import { occurrenceKeys, refOf } from './intake/bankRef';
 import { checkBankRows } from './intake/checkFile';
 import { matchRows, type MatchResult } from './intake/match';
+import { isPaypalRow, loadPaypalAccount, paypalAccountOf, paypalTransferId } from './intake/paypal';
 import {
   afterBankCommit,
   afterBankUndo,
@@ -153,8 +154,8 @@ export async function planBank(
   // Earlier bookings of the same payee suggest the category (shown in the row, changeable later).
   const kindOf = (tx: BankTransaction) => (tx.amountMinor < 0 ? 'expense' : 'income');
   const dates = rows.map((tx) => tx.date).sort();
-  const [all, accounts, categories, rules, subscriptions, invoices, lastUndone] = await Promise.all(
-    [
+  const [all, accounts, categories, rules, subscriptions, invoices, lastUndone, paypalId] =
+    await Promise.all([
       transactionRepo.table.toArray(),
       accountRepo.active().toArray(),
       categoryRepo.active().toArray(),
@@ -162,8 +163,12 @@ export async function planBank(
       listSubscriptionNames(),
       listOpenInvoices(),
       getMeta<LastImportUndo>(LAST_UNDO_KEY),
-    ],
-  );
+      loadPaypalAccount(),
+    ]);
+  // A giro row that pays PayPal is a transfer to the PayPal account once there is one (intake/paypal.ts).
+  const paypal = paypalAccountOf(accounts, paypalId);
+  const transferTo = paypal && paypal.id !== accountId ? paypal : undefined;
+  const isTransfer = rows.map((tx) => transferTo !== undefined && isPaypalRow(tx));
   const charges =
     dates.length === 0
       ? []
@@ -289,6 +294,27 @@ export async function planBank(
     };
   };
 
+  /** A new giro row that pays PayPal: one half of a transfer (no category, no payee); the other half follows on
+   * "Übernehmen" (`afterBankCommit`). */
+  const transferRow = (tx: BankTransaction, i: number): ImportCandidate => {
+    const name = transferTo!.name;
+    return {
+      collection: 'transaction',
+      data: {
+        accountId,
+        kind: kindOf(tx),
+        amountMinor: Math.abs(tx.amountMinor),
+        date: tx.date,
+        ...(tx.purpose || tx.payee ? { note: tx.purpose || tx.payee } : {}),
+        transferId: paypalTransferId(refs[i]!),
+        bankRef: refs[i]!,
+      },
+      label: tx.amountMinor < 0 ? imp.paypalTransferOut(name) : imp.paypalTransferIn(name),
+      detail: `${tx.payee || tx.purpose} · ${rowDetail(tx, i)}`,
+      dedupeKey: keys[i]!.key,
+    };
+  };
+
   const candidates = rows.map((tx, i): ImportCandidate => {
     const m = matches[i]!;
     const base = plain(tx, i);
@@ -296,13 +322,13 @@ export async function planBank(
       case 1:
         return m.deletedId
           ? {
-              ...base,
+              ...(isTransfer[i] ? transferRow(tx, i) : base),
               id: m.deletedId,
               restore: true,
               preselected: false,
               warning: imp.deletedMark,
             }
-          : { ...base, known: true };
+          : { ...(isTransfer[i] ? transferRow(tx, i) : base), known: true };
       case 2:
         return { ...base, known: true };
       case 3: {
@@ -367,14 +393,20 @@ export async function planBank(
           ...(m.restoreId ? { ...base, id: m.restoreId, restore: true, preselected: true } : base),
           tick: { label: imp.markPaid, on: true },
         };
-      default:
-        return m.restoreId ? { ...base, id: m.restoreId, restore: true, preselected: true } : base;
+      default: {
+        // Case 8 only: a row the matching links to a subscription charge (case 6) keeps that reading.
+        const row = m.case === 8 && isTransfer[i] ? transferRow(tx, i) : base;
+        return m.restoreId ? { ...row, id: m.restoreId, restore: true, preselected: true } : row;
+      }
     }
   });
 
   // Proposals for new payees: shown below the preview, ticked by hand, a rule only after "Importieren".
   const proposals = proposeRules({
-    bookings: rows.map((tx) => ({ payee: tx.payee, kind: kindOf(tx) })),
+    // A transfer row is no spending: it never proposes a rule.
+    bookings: rows
+      .filter((_, i) => !isTransfer[i])
+      .map((tx) => ({ payee: tx.payee, kind: kindOf(tx) })),
     rules,
     subscriptions,
     providerNames: t.onboarding.subscriptions.suggestions,
@@ -406,6 +438,7 @@ export async function planBank(
                       !tx ||
                       !m ||
                       ![6, 8].includes(m.case) ||
+                      isTransfer[r.index] ||
                       r.candidate.ask ||
                       !findRule([ruleOf(p)], tx)
                     )

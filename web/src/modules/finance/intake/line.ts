@@ -18,6 +18,7 @@ import { checkBankFile, checkBankRows } from './checkFile';
 import { afterBankCommit, afterBankUndo, knownHash, rememberHash } from './effects';
 import { useImportLines, type HeldFile, type LineSource } from './lineStore';
 import { announcement } from './lineText';
+import { rememberPaypalAccount } from './paypal';
 
 const store = () => useImportLines.getState();
 
@@ -269,6 +270,8 @@ async function take(id: string): Promise<void> {
   let settled = 0;
   await step(() => rememberHash(file.hash, batch.id));
   if (file.accountKey) await step(() => saveBankAccount(file.accountKey!, accountId));
+  // A PayPal file names the PayPal account: later giro rows that pay PayPal become transfers to it.
+  if (file.bank === 'PayPal') await step(() => rememberPaypalAccount(accountId));
   await step(async () => {
     settled = await afterBankCommit(batch, rows);
   });

@@ -142,9 +142,10 @@ export function matchRows(input: MatchInput): MatchResult[] {
   /** Restores per row (case 1 by the last undo); the row still goes through its case. */
   const restore = new Map<number, string>();
 
-  // 1 – the reference, live or deleted; one record per reference.
+  // 1 – the reference, live or deleted; one record per reference. Transfers count here too: a giro row booked as a
+  // transfer to PayPal (`intake/paypal.ts`) carries its reference like every imported row.
   const byRef = new Map<string, Stored<Transaction>[]>();
-  for (const b of onAccount)
+  for (const b of input.txs.filter((x) => x.accountId === accountId))
     if (b.bankRef) byRef.set(b.bankRef, [...(byRef.get(b.bankRef) ?? []), b]);
   const takenRestore = new Set<string>();
   rows.forEach((row, i) => {

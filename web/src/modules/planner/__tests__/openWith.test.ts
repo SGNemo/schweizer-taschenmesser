@@ -41,3 +41,22 @@ describe('openWith converges on two devices', () => {
     expect(plannerSettingsSchema.shape.openWith.safeParse('month').success).toBe(false);
   });
 });
+
+// Planner day room 3: „Durchgang anbieten“ (`passOffer`) is a flat synced field as well; unset = on.
+describe('passOffer converges on two devices', () => {
+  it('off on one device, another field on the other: both kept, in any order', () => {
+    const ops = [op('passOffer', false, A1), op('openWith', 'week', B1)];
+    const ab = mergeOps(undefined, PLANNER_SCOPE, ops).row;
+    const ba = mergeOps(undefined, PLANNER_SCOPE, [...ops].reverse()).row;
+    expect(ab).toEqual(ba);
+    expect(ab).toMatchObject({ passOffer: false, openWith: 'week' });
+  });
+
+  it('both set it: the later change wins; unset reads as on', async () => {
+    const ops = [op('passOffer', false, A1), op('passOffer', true, B1), op('passOffer', false, A2)];
+    for (const o of [ops, [...ops].reverse()])
+      expect((mergeOps(undefined, PLANNER_SCOPE, o).row as SyncRow).passOffer).toBe(false);
+    await db.table('_settings').clear();
+    expect((await getPlannerSettings()).passOffer).toBe(true);
+  });
+});

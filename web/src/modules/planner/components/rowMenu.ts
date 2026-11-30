@@ -47,6 +47,8 @@ export function useAbilities() {
     canEstimate: (moduleId: string) => abilities?.[moduleId]?.estimate === true,
     canSplit: (moduleId: string) => abilities?.[moduleId]?.split === true,
     canLater: (moduleId: string) => abilities?.[moduleId]?.later === true,
+    /** The sources answered (the pass waits for it: its counts are what is written). */
+    ready: !!abilities,
   };
 }
 

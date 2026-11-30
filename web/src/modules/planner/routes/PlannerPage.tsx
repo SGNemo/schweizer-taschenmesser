@@ -51,6 +51,7 @@ import {
   layHere,
   moveTo,
   later,
+  doneMany,
   markDone,
   setLocked,
   spreadDay,
@@ -142,6 +143,16 @@ import {
   type Mode,
 } from '../room';
 import { DayRoom, HintLine, RoomHint, RoundLine } from '../components/DayRoom';
+import {
+  leftKeys,
+  listedKeys,
+  offered,
+  readKeys,
+  PASS_DISMISSED_KEY,
+  PASS_DRAFT_KEY,
+  PASS_KNOWN_KEY,
+} from '../pass';
+import { PassView } from './PassView';
 import { capacityState, compact } from '../components/capacity';
 import { useUiStore } from '@/stores/ui';
 import { getPlatform } from '@/core/platform';
@@ -187,7 +198,16 @@ const mondayOf = (date: string) => addDaysStr(date, 1 - isoWeekday(date));
 /** The ISO week of a date („KW 47“). */
 const isoWeekOf = (date: string) => getISOWeek(new Date(`${date}T12:00:00`));
 
+/**
+ * The planner page. `?pass=1` is the pass „Einmal durchgehen“ (planner day room 3): a mode of the page that renders
+ * neither band nor room (`PassView`); everything else is the board below.
+ */
 export default function PlannerPage() {
+  const [searchParams] = useSearchParams();
+  return searchParams.get('pass') === '1' ? <PassView /> : <PlannerBoard />;
+}
+
+function PlannerBoard() {
   const [searchParams] = useSearchParams();
   const now = today();
   // The band's week (direction A): Monday to Sunday – this week (its passed days say „offen“), or a later one paged
@@ -368,6 +388,15 @@ export default function PlannerPage() {
   // Read again with every new board (a switch changes what the sources list): the read crosses a lazy import, so
   // Dexie cannot follow it by itself.
   const switches = useLiveQuery(() => planSwitches(), [data]);
+  // The pass (planner day room 3): what was dismissed here and whether a pass is under way on this device (`_meta`).
+  const passDismissed = useLiveQuery(
+    async () => readKeys(await getMeta<unknown>(PASS_DISMISSED_KEY)) ?? [],
+    [],
+  );
+  const passDraft = useLiveQuery(
+    async () => (await getMeta<unknown>(PASS_DRAFT_KEY)) !== undefined,
+    [],
+  );
   const [choosingRoutines, setChoosingRoutines] = useState(false);
   /**
    * The offer (G9) names daily routines switched off – never habits: those are off until he switches one on (CONCEPT
@@ -431,6 +460,40 @@ export default function PlannerPage() {
 
   const titles = data?.titles ?? {};
   const board = data?.board;
+  // The offer P2 + P1 (hand-off 03 „The offer“): five or more things from before not dismissed, the setting on.
+  const passOn =
+    !!board &&
+    !!data &&
+    passDismissed !== undefined &&
+    offered(board, data.settings, passDismissed);
+  const toPass = useRef(false);
+  const openPass = () => {
+    toPass.current = true;
+    navigate('/planner?pass=1', { state: { passFrom: location.search } });
+  };
+  // ✕ of the offer: the keys that counted are dismissed, and what is listed now is „known“ (nothing new until later).
+  const dismissPass = () => {
+    if (!board) return;
+    void setMeta(PASS_DISMISSED_KEY, leftKeys(board)).then(() =>
+      setMeta(PASS_KNOWN_KEY, listedKeys(board, today())),
+    );
+  };
+  // Leaving the planner page while no offer stands and no pass is under way: what he saw is „known“ (the base of
+  // „Neu dazugekommen“). Never on the way into the pass, never while an offer or a draft stands.
+  const leaving = useRef<{ board?: typeof board; quiet: boolean }>({ quiet: false });
+  useEffect(() => {
+    leaving.current = { board, quiet: !passOn && passDraft === false };
+  }, [board, passOn, passDraft]);
+  useEffect(
+    () => () => {
+      const { board: last, quiet } = leaving.current;
+      // Into the pass by any way (⋯, the offer, back/forward): never at its start.
+      const intoPass = new URLSearchParams(window.location.search).get('pass') === '1';
+      if (!toPass.current && !intoPass && quiet && last)
+        void setMeta(PASS_KNOWN_KEY, listedKeys(last, today()));
+    },
+    [],
+  );
   const [plainFor, setPlainFor] = useState<string | undefined>();
   // „Vorbereiten …“ / „Danach …“ (package 9): the lead chip A2 before the field's input; page state only.
   const [lead, setLead] = useState<FieldLead | undefined>();
@@ -1051,6 +1114,30 @@ export default function PlannerPage() {
     return true;
   }
 
+  /**
+   * „{n} erledigt“ of a selection bar (planner day room 3, COPY P20): the tickable part of the selection in one action –
+   * all or nothing, one undo. With nothing tickable the button is not offered.
+   */
+  // Only once the sources answered: the count on the button is what is written.
+  const tickableOf = (entries: readonly PlannableEntry[]) =>
+    abilities.ready ? entries.filter((e) => canDone(e.moduleId) && !isDayBound(e)) : [];
+  const doneButton = (entries: readonly PlannableEntry[], end: () => void) => {
+    const ticks = tickableOf(entries);
+    return ticks.length > 0 ? (
+      <Button
+        variant="secondary"
+        data-testid="selection-done"
+        onClick={() =>
+          void doneMany(ticks, titles).then((ok) => {
+            if (ok) end();
+          })
+        }
+      >
+        {t.planner.pass.doneSelected(ticks.length)}
+      </Button>
+    ) : null;
+  };
+
   /** A tick in the routines group (A11Y): the focus stays on the next member; after the last, on the group's button. */
   async function doneMember(row: BoardRow): Promise<boolean> {
     const group = document.querySelector('[data-testid="room-routines"]');
@@ -1429,6 +1516,7 @@ export default function PlannerPage() {
           >
             {t.planner.open.moveSelected}
           </Button>
+          {doneButton(openEntries(chosen), endSelection)}
           {(() => {
             const refs = openEntries(chosen)
               .map(topicRefOf)
@@ -1699,6 +1787,7 @@ export default function PlannerPage() {
         <Button onClick={() => setChoice({ kind: 'moveMany', entries, onDone: endDayPick })}>
           {t.planner.open.moveSelected}
         </Button>
+        {doneButton(entries, endDayPick)}
         {(() => {
           const refs = entries.map(topicRefOf).filter((r): r is EntityRef => !!r);
           return refs.length ? (
@@ -1826,6 +1915,8 @@ export default function PlannerPage() {
     );
   };
   const pageMenu: RowMenuItem[] = [
+    // P1 (planner day room 3): the pass, always reachable from the page's ⋯.
+    { id: 'pass', label: t.planner.pass.title, onSelect: openPass },
     // The phone in this week's week view (no band row): „4 Wochen zeigen“ lives here.
     ...(!room && phone && !grid && start === thisWeek
       ? [{ id: 'grid', label: t.planner.board.gridViewMenu, onSelect: toggleGrid }]
@@ -2740,6 +2831,21 @@ export default function PlannerPage() {
                 />
               ),
             },
+          // P2 + P1 (planner day room 3): the pass is offered first in today's room; ✕ dismisses this pile.
+          shownDay.isToday &&
+            passOn && {
+              rank: HINT_RANK.pass,
+              id: 'pass',
+              value: (
+                <HintLine
+                  icon="checklist"
+                  testId="pass-offer"
+                  text={t.planner.pass.offer}
+                  action={{ label: t.planner.pass.title, onClick: openPass }}
+                  close={{ label: t.planner.routines.offerClose, onClick: dismissPass }}
+                />
+              ),
+            },
           shownDay.off && {
             rank: HINT_RANK.dayOff,
             id: 'dayOff',
@@ -3102,6 +3208,15 @@ export default function PlannerPage() {
                   <>
                     {bandDays && bandTiles && data ? (
                       <>
+                        {passOn ? (
+                          <HintLine
+                            icon="checklist"
+                            testId="pass-offer"
+                            text={t.planner.pass.offer}
+                            action={{ label: t.planner.pass.title, onClick: openPass }}
+                            close={{ label: t.planner.routines.offerClose, onClick: dismissPass }}
+                          />
+                        ) : null}
                         {bandRow}
                         {grid ? (
                           <WeekGrid

@@ -10,6 +10,7 @@ import { setSettings } from '@/core/settings/settings';
 import { setNow } from '@/core/time/now';
 import { assignmentRepo } from '../repo';
 import { modeOf, rememberRoom, ROOM_FOLD_KEY } from '../room';
+import { PASS_KNOWN_KEY } from '../pass';
 import PlannerPage from '../routes/PlannerPage';
 import { PLANNER_SCOPE } from '../settings';
 import { foreignMeta, written } from './metaSpy';
@@ -119,7 +120,9 @@ describe('the day room', () => {
     draw('/planner');
     await screen.findByTestId('day-2026-11-10');
     await waitFor(() => expect(at()).toBe('/planner?day=2026-11-10'));
-    expect(await db.table('_meta').count()).toBe(0);
+    // Leaving the page with no offer and no pass under way refreshes `planner.passKnown` (day room 3) – nothing else.
+    const keys = (await db.table('_meta').toArray()).map((r: { key: string }) => r.key);
+    expect(keys.filter((k) => k !== PASS_KNOWN_KEY)).toEqual([]);
   });
 
   it('with „Planer öffnet mit: Woche“ bare /planner opens this week’s overview', async () => {

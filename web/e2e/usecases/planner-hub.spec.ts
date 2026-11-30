@@ -447,10 +447,14 @@ async function prepare(page: Page, scene: 'week' | 'empty', opts: { mail?: boole
               'todos_task',
               'invoices_invoice',
               'planner_assignment',
+              '_settings',
               ...(mail ? ['mail_thread'] : []),
             ],
             'readwrite',
           );
+          // The scene measures the overview's own layout (M); the pass's offer (planner day room 3) – it would stand
+          // for the week's passed days – is measured in `wiedereinstieg`. Switched off here, as a person can.
+          tx.objectStore('_settings').put({ ...base, id: 'module.planner', passOffer: false });
           // K1b: the thread is in this device's mail cache (as after „In den Plan“ from the mail list), so the
           // link is alive and its chip leads into the app. A made-up demo row, no account.
           if (mail)

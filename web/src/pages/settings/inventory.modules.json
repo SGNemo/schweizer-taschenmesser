@@ -592,6 +592,11 @@
         "label": "Planer öffnet mit",
         "default": "day"
       },
+      "passOffer": {
+        "type": "boolean",
+        "label": "Durchgang anbieten",
+        "default": true
+      },
       "expandRows": {
         "type": "boolean",
         "label": "Zeilen aufklappen",

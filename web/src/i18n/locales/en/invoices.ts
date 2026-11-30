@@ -138,6 +138,8 @@ export const invoices: Strings['invoices'] = {
   planDunnedUntil: (amount: string, until: string) => `${amount} by ${until}`,
   planDunnedBy: (until: string) => `by ${until}`,
   planAction: 'Paid …',
+  planDoneNote: 'paid as of today',
+  planDoneNoteMany: 'invoices paid as of today',
   links: {
     origin: 'From a mail',
     dunning: (day?: string) => (day ? `Reminder from mail of ${day}` : 'Reminder from a mail'),

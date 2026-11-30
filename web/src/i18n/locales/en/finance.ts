@@ -297,6 +297,8 @@ export const finance: Strings['finance'] = {
     attention: (n: number) =>
       `Bank export waiting · ${n === 1 ? '1 new transaction' : `${n} new transactions`}`,
     joinedMark: (date: string) => `merged with your entry from ${date}`,
+    paypalTransferOut: (account: string) => `Transfer to ${account}`,
+    paypalTransferIn: (account: string) => `Transfer from ${account}`,
     isSalary: (income: string, date: string) => `Is this “${income}” due on ${date}?`,
     isSalaryYes: 'Yes',
     isSalaryNo: 'No, a separate booking',

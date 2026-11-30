@@ -39,11 +39,13 @@ describe('invoices as a planner source', () => {
     expect(items.find((i) => i.id === late.id)?.due).toEqual({ date: '2026-11-01', hard: true });
   });
 
-  it('a paid invoice leaves the plan; nothing is written back (no tick, no date)', async () => {
+  it('a paid invoice leaves the plan; nothing is written back (no date); a tick on a paid one does nothing', async () => {
     const a = await add();
-    await invoiceRepo.update(a.id, { status: 'paid', paidAt: '2026-11-09' });
+    await invoiceRepo.update(a.id, { status: 'paid', paidAt: '2026-11-03' });
     expect(await source.list(ctx)).toEqual([]);
-    expect(source.onDone).toBeUndefined();
+    // Planner day room 3 (L1): the tick pays as of today – only while open; a paid one stays as it is.
+    await source.onDone!(a.id);
+    expect((await invoiceRepo.get(a.id))?.paidAt).toBe('2026-11-03');
     expect(source.onAssign).toBeUndefined();
     expect(source.onEstimate).toBeUndefined();
   });
