@@ -4,6 +4,7 @@ import type {
   CareTools,
   DisplayModes,
   CareHistory,
+  OptRead,
   CleanupProgress,
   CleanupResult,
   OptimizeService,
@@ -48,10 +49,12 @@ export function createOptimize(): OptimizeService {
     startupList: () => call<StartupItem[]>('disk_startup_list'),
     setStartup: (id, enabled) => call<number | null>('disk_startup_set', { id, enabled }),
     tweaks: () => call<TweakState[]>('disk_tweaks_list'),
-    setTweak: (id, target) => call<number | null>('disk_tweak_set', { id, target }),
+    setTweak: (id, target, profile) =>
+      call<number | null>('disk_tweak_set', profile ? { id, target, profile } : { id, target }),
     resetTweaks: () => call<TweakReset>('disk_tweaks_reset_all'),
     careTools: () => call<CareTools>('disk_care_tools'),
     displayModes: () => call<DisplayModes | null>('disk_display_modes'),
     hasBattery: () => call<boolean | null>('disk_has_battery'),
+    reads: () => call<OptRead[]>('disk_opt_reads'),
   };
 }

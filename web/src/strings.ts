@@ -5936,6 +5936,7 @@ export const de = {
         animations: 'Animationen in Fenstern',
         dragFullWindows: 'Fensterinhalt beim Ziehen',
         pointerSonar: 'Mauszeiger mit Strg zeigen',
+        pointerPrecision: 'Mausbeschleunigung',
         fileExtensions: 'Dateiendungen anzeigen',
         hiddenFiles: 'Versteckte Dateien anzeigen',
         advertisingId: 'Werbe-ID für Apps',
@@ -5948,6 +5949,7 @@ export const de = {
         dragFullWindows:
           'Beim Verschieben siehst du das ganze Fenster. Ausgeschaltet zeigt Windows nur einen Rahmen.',
         pointerSonar: 'Ein Druck auf die Strg-Taste zeigt mit Kreisen, wo der Mauszeiger ist.',
+        pointerPrecision: 'Je rascher du die Maus bewegst, desto weiter wandert der Zeiger.',
         fileExtensions:
           'Der Explorer zeigt Endungen wie .pdf oder .exe hinter dem Dateinamen. So siehst du, was für eine Datei es ist.',
         hiddenFiles:
@@ -5966,6 +5968,8 @@ export const de = {
           'In Windows heißt es „Fensterinhalt beim Ziehen anzeigen“ (Leistungsoptionen → Visuelle Effekte). Nemo stellt es auf demselben Weg um wie Windows selbst.',
         pointerSonar:
           'In Windows heißt es „Zeigerposition beim Drücken der STRG-Taste anzeigen“ (Mauseigenschaften → Zeigeroptionen). Nemo stellt es auf demselben Weg um wie Windows selbst.',
+        pointerPrecision:
+          'In Windows heißt es „Zeigerbeschleunigung verbessern“ (Mauseigenschaften → Zeigeroptionen). Nemo stellt es auf demselben Weg um wie Windows selbst.',
         fileExtensions:
           'Im Explorer heißt es „Dateinamenerweiterungen“ (Anzeigen → Einblenden). Nemo stellt es auf demselben Weg um wie Windows selbst.',
         hiddenFiles:
@@ -6118,6 +6122,7 @@ export const de = {
         energie: 'Energie',
         ruhiger: 'Ruhiger und privater',
         ruhigerNote: 'Macht den PC nicht schneller – nur ruhiger, privater oder übersichtlicher.',
+        spielen: 'Spielen',
         fold: (name: string) => `${name} einklappen`,
         unfold: (name: string) => `${name} zeigen`,
       },
@@ -6150,9 +6155,130 @@ export const de = {
           cost: 'Mehr Leistung heißt mehr Strom und Wärme.',
           for: 'alle; am Laptop mit Bedacht',
         },
+        refresh: {
+          title: 'Bildwiederholrate',
+          gain: 'Flüssigere Bewegung.',
+          cost: 'Etwas mehr Strom.',
+          for: 'wer spielt oder viel scrollt',
+        },
+        gameMode: {
+          title: 'Spielmodus',
+          gain: 'Windows bevorzugt das Spiel im Vordergrund.',
+          cost: 'Selten langsamer in einzelnen Spielen.',
+          for: 'wer spielt',
+        },
+        capture: {
+          title: 'Hintergrundaufnahme',
+          gain: 'Etwas mehr Leistung beim Spielen, vor allem mit Grafik im Prozessor.',
+          cost: 'Du kannst die letzten Minuten nicht mehr nachträglich speichern.',
+          for: 'wer spielt',
+        },
+        windowed: {
+          title: 'Optimierungen für Spiele im Fenster',
+          gain: 'Weniger Verzögerung bei älteren Spielen im randlosen Fenster.',
+          cost: 'Selten Probleme mit einzelnen Spielen.',
+          for: 'ältere Spiele im Fenster',
+        },
+        dnd: {
+          title: 'Nicht stören beim Spielen',
+          gain: 'Keine Benachrichtigungen mitten im Spiel.',
+          cost: 'Du siehst sie erst danach.',
+          for: 'wer spielt',
+        },
+        pointer: {
+          title: 'Mausbeschleunigung',
+          gain: 'Ausgeschaltet: gleiche Handbewegung, gleicher Weg des Zeigers.',
+          cost: 'Ungewohnt, wenn du sie lange benutzt hast.',
+          for: 'Geschmackssache – kein Tempo',
+        },
       },
       power: {
         allAccounts: 'Gilt für alle Konten dieses PCs.',
+      },
+      viewInWindows: 'In Windows ansehen',
+      profile: {
+        eyebrow: 'Profile',
+        title: 'Zum Spielen vorbereiten',
+        note: 'Ein Profil zeigt vorher, was es ändert. Was Nemo dabei umstellt, nimmst du mit einem Klick zurück. Nichts wechselt von selbst.',
+        play: {
+          name: 'Spielen',
+          /** `steps`: the short names of the Windows steps this build has, in this order. */
+          desc: (steps: string) =>
+            `Etwas mehr Spielraum für den Prozessor am Netzteil (auf Desktop-PCs meist wenig), dazu Schritte in Windows: ${steps}.`,
+          step: {
+            capture: 'Aufnahme aus',
+            dnd: 'Nicht stören',
+            windowed: 'Spiele im Fenster',
+          } as Record<string, string>,
+        },
+        battery: {
+          name: 'Akku',
+          desc: 'Sparsamer Plan, dazu Schritte in Windows: weniger Hintergrund, Aufnahme aus.',
+        },
+        counts: (changes: number, hints: number) => {
+          const c = changes === 1 ? '1 Änderung' : `${formatNumber(changes)} Änderungen`;
+          const h = hints === 1 ? '1 Hinweis' : `${formatNumber(hints)} Hinweise`;
+          if (changes === 0 && hints === 0) return 'Alles schon so.';
+          if (changes === 0) return h;
+          if (hints === 0) return c;
+          return `${c} · ${h}`;
+        },
+        allSet: 'Alles schon so.',
+        preview: 'Vorschau',
+        lastApplied: (time: string) => `Zuletzt übernommen: ${time}`,
+        undo: 'Profil zurücknehmen',
+        applied: (name: string, n: number) =>
+          n === 1
+            ? `Profil „${name}“ übernommen: 1 Änderung.`
+            : `Profil „${name}“ übernommen: ${formatNumber(n)} Änderungen.`,
+        undone: 'Profil zurückgenommen.',
+        undoneWindows: 'Was du in Windows umgestellt hast, bleibt so.',
+        undoStale: 'Der Energiesparplan wurde inzwischen in Windows geändert. Nemo lässt ihn so.',
+        undoNewer:
+          'Du hast den Energiesparplan danach noch einmal umgestellt. Nimm zuerst diese Änderung im Verlauf zurück.',
+      },
+      preview: {
+        title: (name: string) => `Profil „${name}“ – Vorschau`,
+        lead: 'Das ändert sich. Du kannst einzelne Punkte abwählen.',
+        nemo: 'Nemo stellt um',
+        windows: 'Machst du in Windows',
+        fine: 'Schon so',
+        fromTo: (from: string, to: string) => `${from} → ${to}`,
+        open: 'Öffnen',
+        openLabel: (step: string) => `Öffnen: ${step}`,
+        noHighPlan:
+          'Dieser PC hat keinen Plan „Höchstleistung“. Stell in Windows den Energiemodus auf „Beste Leistung“.',
+        after: 'Danach steht es im Verlauf und lässt sich zurücknehmen.',
+        apply: (n: number) =>
+          n === 1 ? '1 Änderung übernehmen' : `${formatNumber(n)} Änderungen übernehmen`,
+        done: 'Fertig',
+        cancel: 'Abbrechen',
+        step: {
+          capture: 'Hintergrundaufnahme ausschalten',
+          windowed: 'Optimierungen für Spiele im Fenster einschalten',
+          dnd: 'Nicht stören beim Spielen einschalten',
+          background: 'Hintergrundaktivität von Apps begrenzen',
+          gameMode: 'Spielmodus prüfen',
+        } as Record<string, string>,
+        fineItem: {
+          gameMode: 'Spielmodus ist an.',
+          plan: 'Der Energiesparplan steht schon auf Höchstleistung.',
+        } as Record<string, string>,
+      },
+      state: {
+        on: 'Laut Windows: an',
+        off: 'Laut Windows: aus',
+        onInline: 'laut Windows an',
+        offInline: 'laut Windows aus',
+        unknown: 'Unbekannt',
+        cannotCheck: 'Nemo kann das nicht nachsehen.',
+        managed: 'Von deiner Organisation festgelegt',
+        hz: (now: number, max: number) => `${formatNumber(now)} Hz von ${formatNumber(max)} Hz`,
+        jumpNow: (state: string) => `jetzt: ${state}`,
+      },
+      journal: {
+        profile: (name: string) => `Profil „${name}“ übernommen`,
+        pointer: (on: boolean) => `Mausbeschleunigung: ${on ? 'Aus → Ein' : 'Ein → Aus'}`,
       },
     },
   },

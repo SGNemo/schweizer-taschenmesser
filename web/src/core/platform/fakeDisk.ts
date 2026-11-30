@@ -25,13 +25,17 @@ import {
 
 import type {
   CareEntry,
+  CareProfile,
   CareTool,
   CleanupCategory,
   CleanupPlace,
   OptimizeService,
+  OptRead,
+  OptReadValue,
   StartupItem,
   TweakState,
 } from './optimize';
+import { FAKE_PLANS } from './fakePlans';
 
 const GB = 1e9;
 const MB = 1e6;
@@ -565,6 +569,7 @@ const FAKE_TWEAKS: TweakState[] = [
   fakeToggle('animations', 'appearance', true, SPI_DOC),
   fakeToggle('dragFullWindows', 'appearance', true, SPI_DOC),
   fakeToggle('pointerSonar', 'appearance', false, SPI_DOC),
+  fakeToggle('pointerPrecision', 'appearance', true, SPI_DOC),
   fakeToggle('fileExtensions', 'explorer', false, SHELL_DOC, 'none', 'explorer'),
   fakeToggle('hiddenFiles', 'explorer', false, SHELL_DOC, 'low', 'explorer'),
   fakeToggle('advertisingId', 'privacy', true, PRIVACY_DOC),
@@ -573,12 +578,15 @@ const FAKE_TWEAKS: TweakState[] = [
     ...fakeToggle('powerPlan', 'power', null, POWER_DOC, 'low'),
     kind: 'choice',
     choice: '381b4222-f694-41f0-9685-ff5bb260df2e',
-    options: [
-      { id: '381b4222-f694-41f0-9685-ff5bb260df2e', label: 'Ausbalanciert' },
-      { id: 'a1841308-3541-4fab-bc81-f71556f20b4a', label: 'Energiesparmodus' },
-    ],
+    options: [...FAKE_PLANS],
   },
 ];
+
+/** The plan each profile may switch to (as `tweaks::profile_plan`). */
+const PROFILE_PLAN: Record<CareProfile, string> = {
+  play: '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c',
+  battery: 'a1841308-3541-4fab-bc81-f71556f20b4a',
+};
 
 /** A scan takes ~0.3 s so tests can see the progress state and press "Abbrechen". */
 export function createFakeDisk(): DiskService {
@@ -696,9 +704,13 @@ export function createFakeDisk(): DiskService {
   // Windows settings ("Windows-Einstellungen"): invented states, same ids as the native
   // catalogue. Tests can give a switch a stored value that is neither on nor off
   // (`__tmCareCustom`: setting ids).
+  // `__tmCareNoHighPlan`: a PC without the plan "Höchstleistung" (the profile's fallback);
+  // `__tmCareNoMouse`: a remote desktop session (pointer acceleration is not offered).
+  const g = globalThis as { __tmCareNoHighPlan?: boolean; __tmCareNoMouse?: boolean };
   const tweaks: TweakState[] = FAKE_TWEAKS.map((x) => ({
     ...x,
-    options: [...x.options],
+    options: x.options.filter((o) => !g.__tmCareNoHighPlan || o.id !== PROFILE_PLAN.play),
+    ...(x.id === 'pointerPrecision' && g.__tmCareNoMouse ? { applicable: false } : {}),
     ...(x.kind === 'toggle' && hookIds('__tmCareCustom').includes(x.id)
       ? { on: null, custom: true }
       : {}),
@@ -850,9 +862,12 @@ export function createFakeDisk(): DiskService {
         return { ...x, options: [...x.options], original };
       });
     },
-    async setTweak(id, target) {
+    async setTweak(id, target, profile) {
       const tweak = tweaks.find((x) => x.id === id);
       if (!tweak) throw new Error('unknown-tweak');
+      // Like `tweaks::set_as`: a profile only for the power plan, only to its own plan.
+      if (profile !== undefined && (id !== 'powerPlan' || target !== PROFILE_PLAN[profile]))
+        throw new Error('bad-target');
       if (!tweak.applicable) throw new Error('not-applicable');
       const toggle = tweak.kind === 'toggle';
       if (toggle !== (typeof target === 'boolean')) throw new Error('bad-target');
@@ -873,6 +888,10 @@ export function createFakeDisk(): DiskService {
         on: typeof target === 'boolean' ? target : null,
         canUndo: true,
         undone: false,
+        ...(profile ? { profile } : {}),
+        ...(id === 'powerPlan' && before.choice && typeof target === 'string'
+          ? { from: before.choice, to: target }
+          : {}),
       });
       tweakBefore.set(entryId, before);
       if (!tweakOriginals.has(id)) tweakOriginals.set(id, { ...before, entry: entryId });
@@ -888,18 +907,33 @@ export function createFakeDisk(): DiskService {
     async careTools() {
       // Tests set `__tmCareBuild` to play another Windows (default: Windows 11 24H2).
       const build = (globalThis as { __tmCareBuild?: number }).__tmCareBuild ?? 26100;
-      const all: CareTool[] = [
-        'storageSettings',
-        'diskCleanup',
-        'recycleBin',
-        'startupApps',
-        'systemProtection',
-        'powerSettings',
-        'displayAdvanced',
+      // Mirrors `Tool::min_build` in `crates/pc-tune/src/tools.rs` (0 = every Windows 10).
+      const all: [CareTool, number][] = [
+        ['storageSettings', 0],
+        ['diskCleanup', 0],
+        ['recycleBin', 0],
+        ['startupApps', 17134],
+        ['systemProtection', 0],
+        ['powerSettings', 0],
+        ['displayAdvanced', 0],
+        ['graphicsSettings', 17134],
+        ['gamingCaptures', 15063],
+        ['gameMode', 15063],
+        ['notifications', 0],
+        ['appsFeatures', 0],
       ];
-      // Mirrors `Tool::min_build` in `crates/pc-tune/src/tools.rs`: the Settings page "Startup"
-      // arrived with build 17134, everything else is in every Windows 10.
-      return { build, tools: all.filter((x) => x !== 'startupApps' || build >= 17134) };
+      return { build, tools: all.filter(([, min]) => build >= min).map(([x]) => x) };
+    },
+    async reads() {
+      // Like `pc_tune::reads` with an empty `VERIFIED_READS`: nothing is read yet. Tests set
+      // `__tmCareReads` to play rows that passed their hand test.
+      const played = (
+        globalThis as { __tmCareReads?: Partial<Record<OptRead['id'], OptReadValue>> }
+      ).__tmCareReads;
+      return (['gameMode', 'capture', 'windowed'] as const).map((id) => ({
+        id,
+        state: played?.[id] ?? 'notChecked',
+      }));
     },
     async displayModes() {
       // Tests set `__tmCareDisplay` (or `null`) to play another display; default 60 of 144 Hz.

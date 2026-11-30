@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { getPlatform } from '@/core/platform';
-import type { TweakState } from '@/core/platform/optimize';
+import type { CareProfile, TweakState } from '@/core/platform/optimize';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { resetMessage } from '../logic/tweaks';
@@ -19,6 +19,19 @@ export interface TweakActions {
   change: (tweak: TweakState, target: boolean | string, hooks?: ActionHooks) => boolean;
   takeBack: (entryId: number, hooks?: ActionHooks) => boolean;
   resetAll: (hooks?: ActionHooks) => boolean;
+  /**
+   * A profile's change: the power plan to `target` with the profile noted in the journal; the
+   * notice says `opt.profile.applied` and offers "Rückgängig" (= "Profil zurücknehmen").
+   */
+  applyProfile: (
+    plan: TweakState,
+    target: string,
+    profile: CareProfile,
+    name: string,
+    hooks?: ActionHooks,
+  ) => boolean;
+  /** "Profil zurücknehmen": the undo of the profile's entry, with the profile's own refusals. */
+  undoProfile: (entryId: number, hooks?: ActionHooks) => boolean;
 }
 
 /**
@@ -103,5 +116,48 @@ export function useTweakActions(reload: () => Promise<void>): TweakActions {
     [run, toast],
   );
 
-  return { busy, change, takeBack, resetAll };
+  const undoProfile = useCallback(
+    (entryId: number, hooks?: ActionHooks) => {
+      const p = t.disk.opt.profile;
+      return run(
+        () =>
+          getPlatform()
+            .disk.optimize.undo(entryId)
+            .then(() => toast(`${p.undone} ${p.undoneWindows}`))
+            .catch((e: unknown) => {
+              const code = e instanceof Error ? e.message : '';
+              toast(
+                code === 'changed-elsewhere'
+                  ? p.undoStale
+                  : code === 'newer-change'
+                    ? p.undoNewer
+                    : t.disk.history.undoFailed,
+              );
+            }),
+        hooks,
+      );
+    },
+    [run, toast],
+  );
+
+  const applyProfile = useCallback(
+    (plan: TweakState, target: string, profile: CareProfile, name: string, hooks?: ActionHooks) =>
+      run(
+        () =>
+          getPlatform()
+            .disk.optimize.setTweak(plan.id, target, profile)
+            .then((entryId) => {
+              if (entryId === null) return;
+              toast(t.disk.opt.profile.applied(name, 1), {
+                label: t.disk.history.undo,
+                run: () => undoProfile(entryId, hooks),
+              });
+            })
+            .catch(() => toast(t.disk.tweaks.setFailed)),
+        hooks,
+      ),
+    [run, undoProfile, toast],
+  );
+
+  return { busy, change, takeBack, resetAll, applyProfile, undoProfile };
 }

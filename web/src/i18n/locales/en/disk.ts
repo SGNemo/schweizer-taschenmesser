@@ -562,6 +562,7 @@ export const disk: Strings['disk'] = {
       animations: 'Animations in windows',
       dragFullWindows: 'Window contents while dragging',
       pointerSonar: 'Show the pointer with Ctrl',
+      pointerPrecision: 'Pointer acceleration',
       fileExtensions: 'Show file extensions',
       hiddenFiles: 'Show hidden files',
       advertisingId: 'Advertising ID for apps',
@@ -573,6 +574,7 @@ export const disk: Strings['disk'] = {
       dragFullWindows:
         'You see the whole window while you move it. Switched off, Windows shows only an outline.',
       pointerSonar: 'Pressing the Ctrl key shows with circles where the pointer is.',
+      pointerPrecision: 'The quicker you move the mouse, the further the pointer travels.',
       fileExtensions:
         'Explorer shows extensions such as .pdf or .exe after the file name, so you see what kind of file it is.',
       hiddenFiles:
@@ -589,6 +591,8 @@ export const disk: Strings['disk'] = {
         'In Windows it is part of the “Animation effects” switch under Accessibility → Visual effects. The switch there may cover more than this one setting.',
       dragFullWindows:
         'Windows calls it “Show window contents while dragging” (Performance Options → Visual Effects). Nemo switches it the same way Windows itself does.',
+      pointerPrecision:
+        'In Windows it is called “Enhance pointer precision” (Mouse properties → Pointer options). Nemo switches it the same way Windows does.',
       pointerSonar:
         'Windows calls it “Show location of pointer when I press the CTRL key” (Mouse Properties → Pointer Options). Nemo switches it the same way Windows itself does.',
       fileExtensions:
@@ -738,6 +742,7 @@ export const disk: Strings['disk'] = {
       energie: 'Power',
       ruhiger: 'Calmer and more private',
       ruhigerNote: 'Does not make the PC faster – only calmer, more private or clearer.',
+      spielen: 'Gaming',
       fold: (name: string) => `Hide ${name}`,
       unfold: (name: string) => `Show ${name}`,
     },
@@ -770,9 +775,128 @@ export const disk: Strings['disk'] = {
         cost: 'More performance means more power and heat.',
         for: 'everyone; with care on a laptop',
       },
+      refresh: {
+        title: 'Refresh rate',
+        gain: 'Smoother motion.',
+        cost: 'A little more power.',
+        for: 'gaming or a lot of scrolling',
+      },
+      gameMode: {
+        title: 'Game Mode',
+        gain: 'Windows favours the game in front.',
+        cost: 'Rarely slower in single games.',
+        for: 'gaming',
+      },
+      capture: {
+        title: 'Background recording',
+        gain: 'A bit more performance while gaming, mostly with graphics in the processor.',
+        cost: 'You can no longer save the last minutes afterwards.',
+        for: 'gaming',
+      },
+      windowed: {
+        title: 'Optimisations for windowed games',
+        gain: 'Less delay in older games in a borderless window.',
+        cost: 'Rarely problems with single games.',
+        for: 'older windowed games',
+      },
+      dnd: {
+        title: 'Do not disturb while gaming',
+        gain: 'No notifications mid-game.',
+        cost: 'You see them afterwards.',
+        for: 'gaming',
+      },
+      pointer: {
+        title: 'Pointer acceleration',
+        gain: 'Off: same hand movement, same pointer travel.',
+        cost: 'Feels unfamiliar if you used it for a long time.',
+        for: 'a matter of taste – not speed',
+      },
     },
     power: {
       allAccounts: 'Applies to all accounts on this PC.',
+    },
+    viewInWindows: 'View in Windows',
+    profile: {
+      eyebrow: 'Profiles',
+      title: 'Get ready for gaming',
+      note: 'A profile shows what it changes first. You can take back what Nemo switches in one click. Nothing switches on its own.',
+      play: {
+        name: 'Gaming',
+        desc: (steps: string) =>
+          `A little more headroom for the processor on mains power (usually small on desktops), plus steps in Windows: ${steps}.`,
+        step: {
+          capture: 'recording off',
+          dnd: 'do not disturb',
+          windowed: 'windowed games',
+        } as Record<string, string>,
+      },
+      battery: {
+        name: 'Battery',
+        desc: 'Power-saving plan, plus steps in Windows: less in the background, recording off.',
+      },
+      counts: (changes: number, hints: number) => {
+        const c = changes === 1 ? '1 change' : `${formatNumber(changes)} changes`;
+        const h = hints === 1 ? '1 hint' : `${formatNumber(hints)} hints`;
+        if (changes === 0 && hints === 0) return 'All set already.';
+        if (changes === 0) return h;
+        if (hints === 0) return c;
+        return `${c} · ${h}`;
+      },
+      allSet: 'All set already.',
+      preview: 'Preview',
+      lastApplied: (time: string) => `Last applied: ${time}`,
+      undo: 'Take back profile',
+      applied: (name: string, n: number) =>
+        n === 1
+          ? `Profile “${name}” applied: 1 change.`
+          : `Profile “${name}” applied: ${formatNumber(n)} changes.`,
+      undone: 'Profile taken back.',
+      undoneWindows: 'What you changed in Windows stays as it is.',
+      undoStale: 'The power plan was changed in Windows since. Nemo leaves it as it is.',
+      undoNewer:
+        'You changed the power plan again afterwards. Take back that change in the history first.',
+    },
+    preview: {
+      title: (name: string) => `Profile “${name}” – preview`,
+      lead: 'This is what changes. You can deselect single items.',
+      nemo: 'Nemo changes',
+      windows: 'You do in Windows',
+      fine: 'Already set',
+      fromTo: (from: string, to: string) => `${from} → ${to}`,
+      open: 'Open',
+      openLabel: (step: string) => `Open: ${step}`,
+      noHighPlan:
+        'This PC has no “High performance” plan. Set the power mode to “Best performance” in Windows.',
+      after: 'It then appears in the history and can be taken back.',
+      apply: (n: number) => (n === 1 ? 'Apply 1 change' : `Apply ${formatNumber(n)} changes`),
+      done: 'Done',
+      cancel: 'Cancel',
+      step: {
+        capture: 'Turn off background recording',
+        windowed: 'Turn on optimisations for windowed games',
+        dnd: 'Turn on do not disturb while gaming',
+        background: 'Limit apps’ background activity',
+        gameMode: 'Check Game Mode',
+      } as Record<string, string>,
+      fineItem: {
+        gameMode: 'Game Mode is on.',
+        plan: 'The power plan is already on High performance.',
+      } as Record<string, string>,
+    },
+    state: {
+      on: 'According to Windows: on',
+      off: 'According to Windows: off',
+      onInline: 'on, according to Windows',
+      offInline: 'off, according to Windows',
+      unknown: 'Unknown',
+      cannotCheck: 'Nemo can’t check this.',
+      managed: 'Set by your organisation',
+      hz: (now: number, max: number) => `${formatNumber(now)} Hz of ${formatNumber(max)} Hz`,
+      jumpNow: (state: string) => `now: ${state}`,
+    },
+    journal: {
+      profile: (name: string) => `Profile “${name}” applied`,
+      pointer: (on: boolean) => `Pointer acceleration: ${on ? 'Off → On' : 'On → Off'}`,
     },
   },
 };

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { formatTimestamp } from '@/core/i18n/format';
 import { getPlatform } from '@/core/platform';
-import type { CareEntry, CareHistory } from '@/core/platform/optimize';
+import type { CareEntry, CareHistory, TweakOption } from '@/core/platform/optimize';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { Button, Card, EmptyState, Skeleton } from '@/ui';
@@ -15,6 +15,12 @@ export function entryText(e: CareEntry): string {
     const name = e.label || e.subject;
     return e.on ? t.disk.startup.historyOn(name) : t.disk.startup.historyOff(name);
   }
+  if (e.kind === 'tweak' && e.profile) {
+    const name = t.disk.opt.profile[e.profile]?.name ?? e.profile;
+    return t.disk.opt.journal.profile(name);
+  }
+  if (e.kind === 'tweak' && e.subject === 'pointerPrecision' && e.on !== null)
+    return t.disk.opt.journal.pointer(e.on);
   if (e.kind === 'tweak') {
     // A setting is named by its catalogue id; a choice (the power plan) has no on/off and says
     // what was chosen (the plan's name), or just "changed" when the entry carries none.
@@ -26,6 +32,18 @@ export function entryText(e: CareEntry): string {
   const what = e.subject === 'scan' ? h.fromScan : (t.disk.tidy.category[e.subject] ?? e.subject);
   const size = formatBytes(e.bytes);
   return e.permanent ? h.deleted(what, size, e.files) : h.trashed(what, size, e.files);
+}
+
+/**
+ * A profile entry's second line: "Energiesparplan: Energiesparmodus → Höchstleistung", named from
+ * the plans this PC lists now (the entry itself holds only the ids and the new plan's name).
+ */
+export function profileLine(e: CareEntry, plans: readonly TweakOption[]): string | null {
+  if (!e.profile || !e.from) return null;
+  const from = plans.find((p) => p.id === e.from)?.label;
+  const to = plans.find((p) => p.id === e.to)?.label ?? e.label;
+  if (!from || !to) return null;
+  return `${t.disk.tweaks.title.powerPlan ?? ''}: ${t.disk.opt.preview.fromTo(from, to)}`;
 }
 
 /** The second half of a line: how this change is taken back, or that it was. */
@@ -45,8 +63,11 @@ export function HistoryTab() {
   const optimize = getPlatform().disk.optimize;
   const toast = useUiStore((s) => s.toast);
   const [history, setHistory] = useState<CareHistory | null>(null);
+  /** The power plans this PC lists, to name a profile entry's plans (read with the history). */
+  const [plans, setPlans] = useState<TweakOption[]>([]);
   const [failed, setFailed] = useState(false);
   const h = t.disk.history;
+  const p = t.disk.opt.profile;
 
   const [reload, setReload] = useState(0);
 
@@ -56,6 +77,11 @@ export function HistoryTab() {
       .history()
       .then((r) => alive && setHistory(r))
       .catch(() => alive && setFailed(true));
+    if (optimize.windows)
+      optimize
+        .tweaks()
+        .then((list) => alive && setPlans(list.find((x) => x.id === 'powerPlan')?.options ?? []))
+        .catch(() => undefined);
     return () => {
       alive = false;
     };
@@ -64,14 +90,14 @@ export function HistoryTab() {
   const undo = (e: CareEntry) => {
     optimize
       .undo(e.id)
-      .then(() => toast(h.undoDone))
-      .catch((err: unknown) =>
-        toast(
-          err instanceof Error && err.message === 'changed-elsewhere'
-            ? h.changedElsewhere
-            : h.undoFailed,
-        ),
-      )
+      .then(() => toast(e.profile ? `${p.undone} ${p.undoneWindows}` : h.undoDone))
+      .catch((err: unknown) => {
+        const code = err instanceof Error ? err.message : '';
+        // A profile says which refusal it was in its own words.
+        if (e.profile && code === 'changed-elsewhere') toast(p.undoStale);
+        else if (e.profile && code === 'newer-change') toast(p.undoNewer);
+        else toast(code === 'changed-elsewhere' ? h.changedElsewhere : h.undoFailed);
+      })
       .finally(() => setReload((n) => n + 1));
   };
 
@@ -115,6 +141,9 @@ export function HistoryTab() {
               <li key={e.id} className={styles.row}>
                 <div className={styles.text}>
                   <span>{entryText(e)}</span>
+                  {profileLine(e, plans) ? (
+                    <span className={styles.meta}>{profileLine(e, plans)}</span>
+                  ) : null}
                   <span className={styles.meta}>
                     {formatTimestamp(e.at * 1000)}
                     {' · '}
@@ -122,8 +151,11 @@ export function HistoryTab() {
                   </span>
                 </div>
                 {e.canUndo ? (
-                  <Button aria-label={h.undoLabel(entryText(e))} onClick={() => undo(e)}>
-                    {h.undo}
+                  <Button
+                    aria-label={e.profile ? undefined : h.undoLabel(entryText(e))}
+                    onClick={() => undo(e)}
+                  >
+                    {e.profile ? p.undo : h.undo}
                   </Button>
                 ) : null}
                 {e.kind === 'cleanup' && !e.permanent && optimize.windows ? (
