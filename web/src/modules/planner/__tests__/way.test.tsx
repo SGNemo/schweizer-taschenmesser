@@ -20,6 +20,7 @@ import type { BoardDay, BoardRow } from '../board';
 import { WayStrip } from '../components/WayStrip';
 import { measureKey } from '../measure';
 import {
+  UNTIMED_STEP,
   cairnSize,
   measuredOn,
   onSpan,
@@ -64,12 +65,26 @@ describe('wayVars: the variables table, row by row', () => {
   it('a thing done before the window began stands at the way’s start', () => {
     expect(ats(wayVars([{ at: at(6, 30) }], W, at(9), false))).toEqual([0]);
   });
-  it('a thing without a time: spread evenly over the stretch behind the walker', () => {
+  it('a thing without a time: a fixed step from the start by its order, never by the hour', () => {
+    const step = UNTIMED_STEP;
     const v = wayVars([{}, {}, {}], W, at(13), false);
-    expect(ats(v)).toEqual([0.125, 0.25, 0.375]);
-    expect(v.cairns.every((c) => c.at <= v.now!)).toBe(true);
-    // before the window: at the start
-    expect(ats(wayVars([{}], W, at(7), false))).toEqual([0]);
+    expect(ats(v)).toEqual([step, 2 * step, 3 * step].map((x) => Math.round(x * 1000) / 1000));
+    expect(ats(wayVars([{}], W, at(7), false))).toEqual(ats(wayVars([{}], W, at(17), false)));
+  });
+  it('as the walker moves over 48 half-hours, every cairn stays where it stands', () => {
+    const done: WayDone[] = [{ at: at(6, 10) }, { at: at(9, 40), min: 50 }, {}, { at: at(12) }, {}];
+    const first = ats(wayVars(done, W, at(12, 0), false));
+    for (let h = 12; h < 24; h++)
+      for (const m of [0, 30])
+        expect(
+          ats(wayVars(done, W, at(h, m), false, h >= 19 ? 'golden' : 'day')),
+          `${h}:${m}`,
+        ).toEqual(first);
+    // and over the whole day, the walker from morning to night
+    for (let i = 0; i < 48; i++) {
+      const t = at(0) + i * 30 * 60_000;
+      expect(ats(wayVars(done, W, t, false)), String(i)).toEqual(first);
+    }
   });
   it('how long a done thing was: 1 stone ≤ 15 min · 2 ≤ 30 · 3 ≤ 60 · 4 beyond; none = one stone', () => {
     const done: WayDone[] = [5, 15, 16, 30, 31, 60, 61, 240].map((min, i) => ({
@@ -94,6 +109,12 @@ describe('wayVars: the variables table, row by row', () => {
     // a morning's golden hour or dawn is no evening
     expect(wayVars([], W, at(8, 30), false, 'golden').evening).toBe(false);
     expect(wayVars([], W, at(7), false, 'dawn').evening).toBe(false);
+  });
+  it('no fire before a late window has begun, even under an evening sky', () => {
+    const late = { from: '20:00', to: '02:00' };
+    expect(wayVars([], late, at(18), false, 'golden').evening).toBe(false);
+    expect(wayVars([], late, at(19, 30), false, 'dusk').evening).toBe(false);
+    expect(wayVars([], late, at(20, 30), false, 'night').evening).toBe(true);
   });
   it('the closed day', () => {
     expect(wayVars([], W, at(10), true).closed).toBe(true);

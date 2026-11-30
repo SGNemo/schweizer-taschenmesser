@@ -63,7 +63,7 @@ const skyEvening = (phase: Phase | undefined, minute: number): boolean =>
 
 /**
  * The way's vars (pure): one cairn per thing done today, where the walker stood when it was done – on the window's
- * scale, a thing done before the window at 0, one without a time spread evenly over the stretch behind him; at most
+ * scale, a thing done before the window at 0, one without a time at a fixed step from the start by its order; at most
  * twelve, the earliest first. The walker from the window's begin (`null` before); evening when the window's end has
  * passed or the shared sky is at golden hour or later. **Nothing planned or open is read** – there is no parameter for
  * it. `window` absent (none set, or a day off): 06:00 – 22:00.
@@ -78,26 +78,31 @@ export function wayVars(
   const w = window ?? WAY_WINDOW;
   const minute = clockMinutes(now);
   const t = onSpan(minute, w);
-  const evening = t >= 1 || skyEvening(skyPhase, minute);
+  // no fire before a late window has begun: the sky's evening counts only once the day is under way
+  const evening = t >= 1 || (t >= 0 && skyEvening(skyPhase, minute));
   const walker = t < 0 ? null : Math.min(1, t);
-  const behind = walker ?? 0;
   const timed = done
     .filter((d) => d.at !== undefined && Number.isFinite(d.at))
     .sort((a, b) => a.at! - b.at!);
   const untimed = done.filter((d) => d.at === undefined || !Number.isFinite(d.at));
   const shown = [...timed, ...untimed].slice(0, WAY_MAX);
-  const k = shown.filter((d) => !(d.at !== undefined && Number.isFinite(d.at))).length;
   let u = 0;
   const cairns: WayCairn[] = shown.map((d) => {
     const at =
       d.at !== undefined && Number.isFinite(d.at)
         ? Math.max(0, Math.min(1, onSpan(clockMinutes(d.at), w)))
-        : (behind * ++u) / (k + 1);
+        : ++u * UNTIMED_STEP;
     return { at: round(at), size: cairnSize(d.min) };
   });
   cairns.sort((a, b) => a.at - b.at);
   return { cairns, now: walker === null ? null : round(walker), evening, closed };
 }
+
+/**
+ * A thing without a time (rare: a row edited on another day) stands by its place in the done list, a fixed step from
+ * the way's start – never by `now`, so no cairn moves while the minute ticks.
+ */
+export const UNTIMED_STEP = 1 / (WAY_MAX + 1);
 
 /** Three places are enough for a picture (and keep equal vars equal). */
 const round = (x: number): number => Math.round(x * 1000) / 1000;
