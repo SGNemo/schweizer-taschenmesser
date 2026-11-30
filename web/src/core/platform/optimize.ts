@@ -58,7 +58,11 @@ export type CareTool =
   | 'gamingCaptures'
   | 'gameMode'
   | 'notifications'
-  | 'appsFeatures';
+  | 'appsFeatures'
+  | 'privacyGeneral'
+  | 'privacyDiagnostics'
+  | 'windowsUpdate'
+  | 'deviceSecurity';
 
 /** The Windows build and the tools it has (`disk_care_tools`). */
 export interface CareTools {
@@ -83,9 +87,25 @@ export type OptReadValue = 'on' | 'off' | 'unknown' | 'managed' | 'notChecked';
 
 /** One gated read: an id of the closed native table and its state – never a key or a value. */
 export interface OptRead {
-  id: 'gameMode' | 'capture' | 'windowed';
+  id: 'gameMode' | 'capture' | 'windowed' | 'gpuScheduling' | 'storageSense' | 'memoryIntegrity';
   state: OptReadValue;
 }
+
+/** Memory speed from the SMBIOS table (MT/s): configured and rated kept apart. */
+export interface RamSpeed {
+  configured: number;
+  /** `null` when no module names a rated speed. */
+  rated: number | null;
+}
+
+/** The active graphics driver: version and its date (`YYYY-MM-DD`, `null` when unreadable). */
+export interface GraphicsDriver {
+  version: string;
+  date: string | null;
+}
+
+/** One reading of the processor clock: below its base clock, or at it. */
+export type ClockState = 'down' | 'normal';
 
 /** One line of the history. Holds no file names or paths. */
 export interface CareEntry {
@@ -245,6 +265,12 @@ export interface OptimizeService {
   hasBattery(): Promise<boolean | null>;
   /** The gated reads of the gaming rows (read only; unverified rows are not read). */
   reads(): Promise<OptRead[]>;
+  /** D2: memory speed; `null` until the read is verified by hand, or when it cannot be read. */
+  ramSpeed(): Promise<RamSpeed | null>;
+  /** R1: the active graphics driver; `null` when it cannot be read. */
+  graphicsDriver(): Promise<GraphicsDriver | null>;
+  /** R4: one reading of the processor clock (about a second; only on "Nachsehen"). */
+  processorClock(): Promise<ClockState | null>;
 }
 
 const unsupported = (): Promise<never> => Promise.reject(new Error('unsupported'));
@@ -267,4 +293,7 @@ export const noOptimize: OptimizeService = {
   displayModes: unsupported,
   hasBattery: unsupported,
   reads: unsupported,
+  ramSpeed: unsupported,
+  graphicsDriver: unsupported,
+  processorClock: unsupported,
 };

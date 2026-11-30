@@ -29,9 +29,12 @@ import type {
   CareTool,
   CleanupCategory,
   CleanupPlace,
+  ClockState,
+  GraphicsDriver,
   OptimizeService,
   OptRead,
   OptReadValue,
+  RamSpeed,
   StartupItem,
   TweakState,
 } from './optimize';
@@ -829,7 +832,11 @@ export function createFakeDisk(): DiskService {
       ((globalThis as { __tmCareTools?: string[] }).__tmCareTools ??= []).push(tool);
     },
     async startupList() {
-      return startupItems.map((i) => ({ ...i }));
+      // Tests name machine entries switched off in Windows since (`__tmCareMachineOff`).
+      const off = hookIds('__tmCareMachineOff');
+      return startupItems.map((i) =>
+        i.scope === 'machine' && off.includes(i.id) ? { ...i, enabled: false } : { ...i },
+      );
     },
     async setStartup(id, enabled) {
       const item = startupItems.find((i) => i.id === id);
@@ -921,6 +928,10 @@ export function createFakeDisk(): DiskService {
         ['gameMode', 15063],
         ['notifications', 0],
         ['appsFeatures', 0],
+        ['privacyGeneral', 0],
+        ['privacyDiagnostics', 0],
+        ['windowsUpdate', 0],
+        ['deviceSecurity', 17134],
       ];
       return { build, tools: all.filter(([, min]) => build >= min).map(([x]) => x) };
     },
@@ -930,10 +941,31 @@ export function createFakeDisk(): DiskService {
       const played = (
         globalThis as { __tmCareReads?: Partial<Record<OptRead['id'], OptReadValue>> }
       ).__tmCareReads;
-      return (['gameMode', 'capture', 'windowed'] as const).map((id) => ({
-        id,
-        state: played?.[id] ?? 'notChecked',
-      }));
+      const ids = [
+        'gameMode',
+        'capture',
+        'windowed',
+        'gpuScheduling',
+        'storageSense',
+        'memoryIntegrity',
+      ] as const;
+      return ids.map((id) => ({ id, state: played?.[id] ?? 'notChecked' }));
+    },
+    async ramSpeed() {
+      // Like `disk_opt_ram_speed` while `ramSpeed` is not verified: nothing. Tests set
+      // `__tmCareRam` to play a verified read.
+      return (globalThis as { __tmCareRam?: RamSpeed | null }).__tmCareRam ?? null;
+    },
+    async graphicsDriver() {
+      // Tests set `__tmCareDriver` (or `null`) to play another driver; default: invented numbers.
+      const g = globalThis as { __tmCareDriver?: GraphicsDriver | null };
+      return g.__tmCareDriver === undefined
+        ? { version: '32.0.15.6614', date: '2026-10-12' }
+        : g.__tmCareDriver;
+    },
+    async processorClock() {
+      // Tests set `__tmCareClock` to play a busy PC; default: an idle one, clocked down.
+      return (globalThis as { __tmCareClock?: ClockState | null }).__tmCareClock ?? 'down';
     },
     async displayModes() {
       // Tests set `__tmCareDisplay` (or `null`) to play another display; default 60 of 144 Hz.
