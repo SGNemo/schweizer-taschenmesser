@@ -116,6 +116,9 @@ function report(page: Page): Promise<Report> {
       ? [...main.querySelectorAll<HTMLElement>('*')]
           .filter(
             (e) =>
+              // An SVG drawing is measured by its outer <svg>: its viewport clips what lies inside, so a child's own
+              // box (a picture's landscape beyond its crop) is never seen beyond the window (living scenes 3).
+              !(e instanceof SVGElement && e.ownerSVGElement !== null) &&
               e.offsetParent !== null &&
               e.getClientRects().length > 0 &&
               e.getBoundingClientRect().right > innerWidth + 1 &&
