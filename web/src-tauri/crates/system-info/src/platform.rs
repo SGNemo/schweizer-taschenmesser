@@ -21,13 +21,13 @@ pub fn has_battery() -> Option<bool> {
     imp::has_battery()
 }
 
-/// `GetSystemPowerStatus`' `BatteryFlag`: 128 = no system battery, 255 = unknown status.
+/// `GetSystemPowerStatus`' `BatteryFlag`: 255 = unknown status, the bit 128 = no system battery.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub(crate) fn battery_present(flag: u8) -> Option<bool> {
-    match flag {
-        128 => Some(false),
-        255 => None,
-        _ => Some(true),
+    if flag == 255 {
+        None
+    } else {
+        Some(flag & 128 == 0)
     }
 }
 
@@ -77,13 +77,14 @@ mod imp {
         KEY_READ, REG_VALUE_TYPE,
     };
     use windows::Win32::System::SystemInformation::GetSystemFirmwareTable;
+    use windows::Win32::UI::WindowsAndMessaging::MONITORINFOF_PRIMARY;
 
     pub fn battery() -> Option<Battery> {
         let mut s = SYSTEM_POWER_STATUS::default();
         // SAFETY: `s` is a live, writable struct of the exact type the call fills.
         unsafe { GetSystemPowerStatus(&mut s) }.ok()?;
-        // BatteryFlag: 128 = no battery, 255 = unknown.
-        if s.BatteryFlag == 128 || s.BatteryFlag == 255 {
+        // BatteryFlag: the bit 128 = no battery, 255 = unknown.
+        if battery_present(s.BatteryFlag) != Some(true) {
             return None;
         }
         Some(Battery {
@@ -118,8 +119,7 @@ mod imp {
         // SAFETY: `info` is a live struct with `cbSize` set as the API requires.
         if unsafe { GetMonitorInfoW(hmon, std::ptr::from_mut(&mut info).cast::<MONITORINFO>()) }
             .as_bool()
-            && info.monitorInfo.dwFlags & 1 != 0
-        // MONITORINFOF_PRIMARY
+            && info.monitorInfo.dwFlags & MONITORINFOF_PRIMARY != 0
         {
             *out = Some(info.szDevice);
             return false.into();
@@ -141,7 +141,9 @@ mod imp {
                 LPARAM(std::ptr::from_mut(&mut device) as isize),
             );
         }
-        let device = device?;
+        let mut device = device?;
+        // The name is NUL-terminated by the OS; the last element is forced to 0 all the same.
+        device[device.len() - 1] = 0;
         let read = |n: ENUM_DISPLAY_SETTINGS_MODE| -> Option<Mode> {
             let mut dm = DEVMODEW {
                 dmSize: std::mem::size_of::<DEVMODEW>() as u16,
@@ -404,7 +406,7 @@ mod imp {
                     width: dm.dmPelsWidth,
                     height: dm.dmPelsHeight,
                     refresh_hz: dm.dmDisplayFrequency,
-                    primary: info.monitorInfo.dwFlags & 1 != 0, // MONITORINFOF_PRIMARY
+                    primary: info.monitorInfo.dwFlags & MONITORINFOF_PRIMARY != 0,
                 });
             }
         }
@@ -605,8 +607,7 @@ mod imp {
     use super::*;
 
     pub fn has_battery() -> Option<bool> {
-        std::fs::read_dir("/sys/class/power_supply").ok()?;
-        Some(battery().is_some())
+        None
     }
 
     pub fn primary_display_modes() -> Option<(Mode, Vec<Mode>)> {
@@ -708,6 +709,9 @@ mod tests {
     #[test]
     fn only_windows_no_battery_flag_means_no_battery() {
         assert_eq!(battery_present(128), Some(false));
+        // "no battery" is a bit: other bits may be set with it (but 255 = unknown)
+        assert_eq!(battery_present(128 | 8), Some(false));
+        assert_eq!(battery_present(128 | 1), Some(false));
         assert_eq!(battery_present(255), None);
         for flag in [0, 1, 2, 4, 8, 9] {
             assert_eq!(battery_present(flag), Some(true), "{flag}");

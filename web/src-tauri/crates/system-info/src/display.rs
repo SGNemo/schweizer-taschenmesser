@@ -25,9 +25,13 @@ const fn known(hz: u32) -> bool {
     hz > 1
 }
 
+/// A gap this small is one timing, not a slower mode (59 Hz vs 60 Hz): it counts as "at its best".
+pub const SAME_RATE_HZ: u32 = 2;
+
 /// Picks the current rate and the highest rate among `modes` with the current width and height.
 /// `None` when the current rate is not a real number. The highest rate is never below the current
-/// one (a mode list that misses the current mode still says "runs at its best").
+/// one (a mode list that misses the current mode still says "runs at its best"), and a highest
+/// rate at most [`SAME_RATE_HZ`] above it is reported as the current one.
 pub fn select(current: Mode, modes: &[Mode]) -> Option<DisplayModes> {
     if !known(current.hz) || current.width == 0 || current.height == 0 {
         return None;
@@ -39,6 +43,11 @@ pub fn select(current: Mode, modes: &[Mode]) -> Option<DisplayModes> {
         .max()
         .unwrap_or(current.hz)
         .max(current.hz);
+    let max = if max - current.hz <= SAME_RATE_HZ {
+        current.hz
+    } else {
+        max
+    };
     Some(DisplayModes {
         now_hz: current.hz,
         max_hz: max,
@@ -94,6 +103,33 @@ mod tests {
             Some(DisplayModes {
                 now_hz: 60,
                 max_hz: 60
+            })
+        );
+    }
+
+    #[test]
+    fn one_or_two_hertz_apart_is_the_same_timing() {
+        let at = |now| select(m(1920, 1080, now), &[m(1920, 1080, 59), m(1920, 1080, 60)]);
+        assert_eq!(
+            at(59),
+            Some(DisplayModes {
+                now_hz: 59,
+                max_hz: 59
+            })
+        );
+        // 3 Hz apart is a real difference
+        assert_eq!(
+            select(m(1920, 1080, 57), &[m(1920, 1080, 60)]),
+            Some(DisplayModes {
+                now_hz: 57,
+                max_hz: 60
+            })
+        );
+        assert_eq!(
+            select(m(1920, 1080, 142), &[m(1920, 1080, 144)]),
+            Some(DisplayModes {
+                now_hz: 142,
+                max_hz: 142
             })
         );
     }
