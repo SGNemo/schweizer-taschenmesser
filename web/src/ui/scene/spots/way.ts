@@ -6,9 +6,11 @@ import type { Spot, SpotCtx } from './types';
  * way with the time of day (`now` 0 … 1, `null`: no walker); every thing done today leaves a cairn beside the way
  * where he stood (`cairns`, at most `WAY_MAX`, 1 … 4 stones by the thing's minutes). In the evening (`evening`) and on a
  * closed day (`closed`) he sits by the fire at the way's end and the fire burns – with nothing done too, a little larger
- * the more cairns stand. Nothing stands for what is open. Differs from the mockup, same pixels: the stones of all
- * settled cairns share one path per layer (`data-level` 0 … 3: the bottom stones, the second ones …), so twelve cairns
- * cost four elements; the sitting walker's lantern glow takes the fire glow's gradient (0.55 for 0.5); the mockup's old `allDone` rest is not ported (the module page: never tied to "all done").
+ * the more cairns stand. Nothing stands for what is open. Differs from the mockup: the stones of all settled cairns
+ * share one path per tone (`Tones`: shade = layers 0 and 2, lit = 1 and 3; only a sliver of overlap paints the other way
+ * round), so twelve cairns cost two elements; a cairn's side comes from its own place (`sidesOf`), not its index; the
+ * sitting walker's lantern glow takes the fire glow's gradient (0.55 for 0.5); the mockup's old `allDone` rest is not
+ * ported (the module page: never tied to "all done").
  */
 export type CairnSize = 1 | 2 | 3 | 4;
 
