@@ -11,8 +11,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use ::pc_tune::tweaks::{self, ResetReport};
 use ::pc_tune::{
-    apply_undo, cleanup_view, system_effects, system_registry, EntryView, Journal, RegError,
-    Target, Tool, TweakState,
+    apply_undo, cleanup_view, system_effects, system_registry, EntryView, Journal, Profile,
+    RegError, Target, Tool, TweakState,
 };
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
@@ -250,7 +250,9 @@ pub fn disk_tweaks_list(
 }
 
 /// Switches one setting of the catalogue (`target`: `true`/`false`, or the id of a choice). The
-/// state from before goes into the journal first; unknown ids are refused. Returns the history
+/// state from before goes into the journal first; unknown ids are refused. `profile` (the closed
+/// list "play" / "battery"; anything else fails before this runs) marks the change as made by a
+/// profile and is only taken for the power plan to that profile's plan. Returns the history
 /// entry's id for "Rückgängig", or nothing when the setting already was in that state.
 #[tauri::command(async)]
 pub fn disk_tweak_set(
@@ -258,12 +260,21 @@ pub fn disk_tweak_set(
     care: State<'_, PcCare>,
     id: String,
     target: Target,
+    profile: Option<Profile>,
 ) -> Result<Option<u64>, String> {
     let reg = system_registry().ok_or("unsupported")?;
     let effects = system_effects().ok_or("unsupported")?;
     care.with(&app, |j| {
-        tweaks::set(j, reg.as_ref(), effects.as_ref(), &id, &target, unix_now())
-            .map_err(|e| e.code().to_string())
+        tweaks::set_as(
+            j,
+            reg.as_ref(),
+            effects.as_ref(),
+            &id,
+            &target,
+            profile,
+            unix_now(),
+        )
+        .map_err(|e| e.code().to_string())
     })
 }
 
@@ -329,4 +340,13 @@ pub fn disk_has_battery() -> Result<Option<bool>, String> {
         return Err("unsupported".to_string());
     }
     Ok(::system_info::has_battery())
+}
+
+/// "Optimieren", gaming rows: the gated reads (`pc_tune::reads`) as ids with a state – never a key
+/// or a value. Rows not yet checked by hand answer "notChecked" without being read. Takes nothing;
+/// read on request only (tab open, "Nachsehen").
+#[tauri::command(async)]
+pub fn disk_opt_reads() -> Result<Vec<::pc_tune::reads::ReadState>, String> {
+    let reg = system_registry().ok_or("unsupported")?;
+    Ok(::pc_tune::reads::read_all(reg.as_ref()))
 }

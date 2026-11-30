@@ -1,9 +1,11 @@
 import { useId } from 'react';
-import type { StartupItem, TweakState } from '@/core/platform/optimize';
+import type { CareTool, StartupItem, TweakState } from '@/core/platform/optimize';
 import { t } from '@/strings';
 import { Button, Icon } from '@/ui';
+import type { PlayRow } from '../logic/optimize';
 import { enabledCount, groupStartup } from '../logic/startup';
 import { MeasureFacts, MeasureGroup } from './MeasureGroup';
+import { PlayGroup } from './PlayGroup';
 import { StartupBlock } from './StartupBlock';
 import { TweakGroups } from './TweakGroups';
 import type { TweakActions } from './useTweakActions';
@@ -13,9 +15,9 @@ import tabStyles from './OptimizeTab.module.css';
 type Fold = [boolean, (open: boolean) => void];
 
 /**
- * Section "Alle Maßnahmen" (CONCEPT §2.4, package 1): groups Start (the autostart list behind a
- * closed disclosure), Energie (the power plan) and Ruhiger und privater (the other settings), each
- * group header a disclosure. "Alle zurücksetzen" in the foot covers the settings only.
+ * Section "Alle Maßnahmen" (CONCEPT §2.4): groups Start (the autostart list behind a closed
+ * disclosure), Spielen (Windows' gaming switches, package 2), Energie (the power plan) and Ruhiger
+ * und privater (the other settings), each group header a disclosure. "Alle zurücksetzen" in the foot covers the settings only.
  */
 export function Measures({
   startup,
@@ -29,6 +31,9 @@ export function Measures({
   autostartOpen,
   onAutostartOpen,
   autostartToggle,
+  play,
+  onOpenTool,
+  onCheckReads,
 }: {
   startup: StartupItem[] | null;
   startupFailed: boolean;
@@ -37,11 +42,15 @@ export function Measures({
   tweaksFailed: boolean;
   onTweaksChanged: () => void;
   tweakActions: TweakActions;
-  folds: { start: Fold; energie: Fold; ruhiger: Fold };
+  folds: { start: Fold; spielen: Fold; energie: Fold; ruhiger: Fold };
   autostartOpen: boolean;
   onAutostartOpen: (open: boolean) => void;
   /** Id of the autostart disclosure, so the Befund's "Ansehen" can move the focus to it. */
   autostartToggle: string;
+  /** The rows of "Spielen" this PC has (package 2). */
+  play: PlayRow[];
+  onOpenTool: (tool: CareTool) => void;
+  onCheckReads: () => void;
 }) {
   const o = t.disk.opt;
   const id = useId();
@@ -86,6 +95,7 @@ export function Measures({
           </div>
         </li>
       </MeasureGroup>
+      <PlayGroup rows={play} fold={folds.spielen} onOpenTool={onOpenTool} onCheck={onCheckReads} />
       <TweakGroups
         list={tweaks}
         failed={tweaksFailed}

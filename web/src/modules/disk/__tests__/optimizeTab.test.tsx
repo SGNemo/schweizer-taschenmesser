@@ -125,7 +125,11 @@ describe('tab "Optimieren": roles and names (A11Y.md)', () => {
     renderTab();
     fireEvent.click(await screen.findByRole('button', { name: 'Ausbalanciert wählen' }));
     await waitFor(() =>
-      expect(setTweak).toHaveBeenCalledWith('powerPlan', '381b4222-f694-41f0-9685-ff5bb260df2e'),
+      expect(setTweak).toHaveBeenCalledWith(
+        'powerPlan',
+        '381b4222-f694-41f0-9685-ff5bb260df2e',
+        undefined,
+      ),
     );
     fireEvent.click(screen.getByRole('button', { name: 'In Windows öffnen' }));
     expect(openTool).toHaveBeenCalledWith('displayAdvanced');
@@ -158,5 +162,89 @@ describe('tab "Optimieren": roles and names (A11Y.md)', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole('region')).toBeNull();
+  });
+});
+
+describe('profile "Spielen" (package 2, A11Y "Preview")', () => {
+  const HIGH = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c';
+
+  it('the card is an article; the preview is a labelled, described dialog with the focus on its title', async () => {
+    renderTab();
+    const card = await screen.findByRole('article', { name: 'Spielen' });
+    expect(card).toHaveTextContent('1 Änderung · 4 Hinweise');
+    expect(card).toHaveTextContent('Aufnahme aus, Nicht stören, Spiele im Fenster');
+    const preview = within(card).getByRole('button', { name: 'Vorschau' });
+    expect(preview).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(preview).toHaveAttribute('data-variant', 'secondary');
+    fireEvent.click(preview);
+    const dialog = await screen.findByRole('dialog', { name: 'Profil „Spielen“ – Vorschau' });
+    expect(dialog).toHaveAccessibleDescription(
+      'Das ändert sich. Du kannst einzelne Punkte abwählen.',
+    );
+    await waitFor(() =>
+      expect(within(dialog).getByRole('heading', { name: /Vorschau/ })).toHaveFocus(),
+    );
+    for (const name of ['Nemo stellt um', 'Machst du in Windows'])
+      expect(within(dialog).getByRole('group', { name })).toBeInTheDocument();
+    const steps = within(
+      within(dialog).getByRole('group', { name: 'Machst du in Windows' }),
+    ).getByRole('list');
+    expect(steps.tagName).toBe('OL');
+    expect(within(steps).getAllByRole('listitem')).toHaveLength(4);
+    expect(
+      within(steps).getByRole('button', { name: 'Öffnen: Hintergrundaufnahme ausschalten' }),
+    ).toBeInTheDocument();
+    // Said once under the legend, not per step.
+    expect(
+      within(dialog).getAllByText('Ob das schon so ist, kann Nemo hier nicht nachsehen.'),
+    ).toHaveLength(1);
+    expect(within(dialog).queryByText('Nemo kann das nicht nachsehen.')).toBeNull();
+    // The plan change is a checkbox row; deselecting it leaves nothing to change.
+    const box = within(dialog).getByRole('checkbox', { name: 'Energiesparplan' });
+    expect(box).toBeChecked();
+    expect(box).toHaveAccessibleDescription('Ausbalanciert → Höchstleistung');
+    expect(
+      within(dialog).getByRole('button', { name: '1 Änderung übernehmen' }),
+    ).toBeInTheDocument();
+    fireEvent.click(box);
+    expect(within(dialog).getByRole('button', { name: 'Fertig' })).toBeInTheDocument();
+    // Esc closes and the focus goes back to "Vorschau".
+    fireEvent(document.querySelector('dialog')!, new Event('cancel', { cancelable: true }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(preview).toHaveFocus());
+  });
+
+  it('apply calls the service with the plan, its id and the profile only; the card line takes it back', async () => {
+    const setTweak = vi.spyOn(disk.optimize, 'setTweak');
+    const undo = vi.spyOn(disk.optimize, 'undo');
+    renderTab();
+    const card = await screen.findByRole('article', { name: 'Spielen' });
+    fireEvent.click(within(card).getByRole('button', { name: 'Vorschau' }));
+    fireEvent.click(await screen.findByRole('button', { name: '1 Änderung übernehmen' }));
+    await waitFor(() => expect(setTweak).toHaveBeenCalledWith('powerPlan', HIGH, 'play'));
+    const back = await within(card).findByRole('button', { name: 'Profil zurücknehmen' });
+    expect(card).toHaveTextContent(/Zuletzt übernommen: /);
+    fireEvent.click(back);
+    await waitFor(() => expect(undo).toHaveBeenCalledOnce());
+    await waitFor(() =>
+      expect(within(card).queryByRole('button', { name: 'Profil zurücknehmen' })).toBeNull(),
+    );
+  });
+
+  it('the group "Spielen" says what Nemo cannot check, offers the jump and no "Nachsehen"', async () => {
+    const openTool = vi.spyOn(disk.optimize, 'openTool');
+    renderTab();
+    const group = await screen.findByRole('group', { name: 'Spielen' });
+    expect(
+      within(group).getAllByText('Ob das schon so ist, kann Nemo hier nicht nachsehen.'),
+    ).toHaveLength(1);
+    for (const id of ['capture', 'gameMode', 'windowed', 'dnd'])
+      expect(screen.getByTestId(`play-${id}`)).not.toHaveTextContent('nachsehen');
+    expect(screen.getByTestId('play-refresh')).toHaveTextContent('60 Hz von 144 Hz');
+    expect(within(group).queryByRole('button', { name: 'Nachsehen' })).toBeNull();
+    fireEvent.click(
+      within(group).getByRole('button', { name: 'In Windows öffnen: Hintergrundaufnahme' }),
+    );
+    expect(openTool).toHaveBeenCalledWith('gamingCaptures');
   });
 });

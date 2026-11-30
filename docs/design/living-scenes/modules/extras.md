@@ -18,11 +18,11 @@ Chosen by the maintainer on 2026-11-28 from a second set of ideas. Each shows on
 
 | Datum (`partyVars(people, today)`) | In the picture |
 | --- | --- |
-| days to the next birthday (`nextBirthday`) > 7, or none | nothing (the plain cabin) |
-| 1 … 7 | a line of six lampions hangs over the fence |
-| 0 (today) | the lampions glow |
+| birthdays within the next 30 days, today included (capped at 6) | one lampion each on the line over the fence; none: the plain cabin |
+| the nearest in 1 … 7 days | five pennants join them, the first lampion glows |
+| one today | pennants, and every lampion glows |
 
-`PartyVars = { days: number } | null`. Not shown: whose birthday, the age, how many birthdays, open presents. The card's rows say who and when.
+`PartyVars = { soon: number; days: number | null }` (pictures round 2, package 3). The number of birthdays within the next 30 days reaches the picture as lampions (capped at six; the card's summary and the page's caption say the true number) – the one count this round allows ([CONCEPT §6](../../pictures-round-2/CONCEPT.md)). Not shown: whose birthday, the age, the date, open presents; no lampion stands for a person. The card's rows say who and when.
 
 ## Kalender – birds on the wire (spot `wire`, module `calendar`)
 

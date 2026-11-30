@@ -141,6 +141,7 @@ describe('tweak texts', () => {
       'animations',
       'dragFullWindows',
       'pointerSonar',
+      'pointerPrecision',
       'fileExtensions',
       'hiddenFiles',
       'advertisingId',
@@ -175,7 +176,9 @@ describe('tweak texts', () => {
       ];
       for (const text of texts) {
         expect(text, text).not.toMatch(/!/);
-        expect(text, text).not.toMatch(/schneller|beschleunig|boost|turbo|faster|speed/i);
+        // The name of Windows' own feature (G7) is no promise; every other "beschleunig" is.
+        const said = text.replace(/Mausbeschleunigung|Zeigerbeschleunigung/g, '');
+        expect(said, text).not.toMatch(/schneller|beschleunig|boost|turbo|faster|speed/i);
       }
     }
   });

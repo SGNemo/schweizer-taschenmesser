@@ -146,35 +146,111 @@ describe('camp – the packing list builds a camp on the shore', () => {
   });
 });
 
-const PARTY_PARTS = ['poles', 'line', 'lampion', 'lampion-glow'] as const;
-const drawParty = (v: PartyVars, s = DAY) => spotScene(s, 'party', party, v, BOXES[0]).inner;
+const PARTY_PARTS = ['poles', 'line', 'lampion', 'lampion-glow', 'pennant'] as const;
+const drawParty = (v: PartyVars, s = DAY, box: readonly [number, number] = BOXES[0]) =>
+  spotScene(s, 'party', party, v, box).inner;
+/** Pictures round 2 (handoff 3 §1): the wide form, the strip and the page's strip and panel. */
+const PARTY_BOXES = [...BOXES, [364, 112], [476, 250], [900, 120]] as const;
 
-describe('party – lampions at the fence', () => {
+describe('party – lampions at the fence (pictures round 2, handoff 3 §1)', () => {
   it.each([
-    ['nobody with a birthday', null, [0, 0, 0, 0]],
-    ['more than a week away', 8, [0, 0, 0, 0]],
-    ['in a week', 7, [1, 1, 6, 0]],
-    ['tomorrow', 1, [1, 1, 6, 0]],
-    ['today: they glow', 0, [1, 1, 6, 6]],
-  ] as const)('%s', (_, days, [poles, line, lampion, glow]) => {
+    ['nobody within 30 days', { soon: 0, days: null }, [0, 0, 0, 0, 0]],
+    ['nobody within 30 days, the nearest in 40', { soon: 0, days: 40 }, [0, 0, 0, 0, 0]],
+    ['1, the nearest in 19 days: it hangs alone', { soon: 1, days: 19 }, [1, 1, 1, 0, 0]],
+    ['2, the nearest in 8 days: no pennants yet', { soon: 2, days: 8 }, [1, 1, 2, 0, 0]],
+    ['3, the nearest in 5 days: pennants, the first glows', { soon: 3, days: 5 }, [1, 1, 3, 1, 5]],
+    ['1, in a week', { soon: 1, days: 7 }, [1, 1, 1, 1, 5]],
+    ['4, one tomorrow', { soon: 4, days: 1 }, [1, 1, 4, 1, 5]],
+    ['4, one today: every lampion glows', { soon: 4, days: 0 }, [1, 1, 4, 4, 5]],
+    ['6 (of more), one today', { soon: 6, days: 0 }, [1, 1, 6, 6, 5]],
+    ['more than six never hangs a seventh', { soon: 9, days: 3 }, [1, 1, 6, 1, 5]],
+  ] as const)('%s', (_, v, [poles, line, lampion, glow, pennant]) => {
     for (const s of [DAY, NIGHT])
-      expect(count(drawParty({ days }, s), PARTY_PARTS)).toEqual({
-        poles,
-        line,
-        lampion,
-        'lampion-glow': glow,
-      });
+      for (const box of PARTY_BOXES)
+        expect(count(drawParty(v, s, box), PARTY_PARTS), `${s.phase} ${box.join('×')}`).toEqual({
+          poles,
+          line,
+          lampion,
+          'lampion-glow': glow,
+          pennant,
+        });
+  });
+  it('hangs the lampions from the left at the six places, 1.35 × the built size', () => {
+    const m = drawParty({ soon: 2, days: 10 });
+    const ds = [...m.matchAll(/d="(m[^"]*)"[^>]*data-part="lampion"/gi)].map((x) => x[1]);
+    expect(ds).toHaveLength(2);
+    // t = 0.5 / 6 → x = 1466.17, the shape from x − 4.3 at y + 1.6; 8.6 × 12.4 units (6.4 × 9.2 built)
+    expect(ds[0]).toMatch(/^m1461\.9 265\.4q0-6\.2 4\.3-6\.2/i);
+    // the second at t = 1.5 / 6
+    expect(ds[1]).toMatch(/^m1480\.2 /i);
+  });
+  it('reaches higher in a strip (minHeight 76)', () => {
+    expect(party.minHeight).toBe(76);
   });
   it('lights by time alone: nothing new is ever marked, and the line never shrinks on the way to the day', () => {
+    // three birthdays within 30 days, the nearest walking from 30 days to the day itself
     let last = 0;
     for (let d = 30; d >= 0; d--) {
-      const m = drawParty({ days: d });
+      const m = drawParty({ soon: 3, days: d });
       expect(m).not.toContain('data-new');
       const n = m.match(/data-part=/g)?.length ?? 0;
       expect(n).toBeGreaterThanOrEqual(last);
       last = n;
     }
   });
+  it('draws the same bytes for the same two numbers (no lampion stands for a person)', () => {
+    expect(drawParty({ soon: 3, days: 5 })).toBe(drawParty({ soon: 3, days: 5 }));
+    expect(drawParty({ soon: 3, days: 5 }, NIGHT)).toBe(drawParty({ soon: 3, days: 5 }, NIGHT));
+  });
+  it('treats broken numbers as the plain cabin or as far away', () => {
+    expect(parts(drawParty({ soon: Number.NaN, days: 0 }), 'lampion')).toBe(0);
+    expect(parts(drawParty({ soon: -2, days: 0 }), 'lampion')).toBe(0);
+    const far = drawParty({ soon: 2, days: Number.NaN });
+    expect(count(far, PARTY_PARTS)).toMatchObject({ lampion: 2, 'lampion-glow': 0, pennant: 0 });
+  });
+});
+
+describe('party – the ceilings for 0…6 lampions with and without pennants × skyGrid() (handoff 3 tests 7)', () => {
+  const STATES = [0, 1, 2, 3, 4, 5, 6].flatMap((soon) =>
+    [null, 12, 3, 0].map((days) => ({ soon, days })),
+  );
+  const PAGE_BOXES = [BOXES[0], [364, 112], [476, 250]] as const;
+  it(
+    'the heaviest state (six glowing lampions, pennants) stays under the ceiling in every sky and box',
+    {
+      timeout: 120_000,
+    },
+    () => {
+      for (const box of PAGE_BOXES)
+        for (const s of GRID) {
+          const drawn = spotScene(s, 'party', party, { soon: 6, days: 0 }, box);
+          expect(
+            withinCeiling(pictureCost(drawn), SCENE_CEILING),
+            `${box.join('×')} ${s.phase} ${s.cond} ${s.theme}`,
+          ).toBe(true);
+        }
+    },
+  );
+  it(
+    'every other state costs no more than the heaviest, in a day, a night and a stormy sky',
+    { timeout: 60_000 },
+    () => {
+      const skies = [DAY, NIGHT, GRID.find((s) => s.cond !== 'clear' && s.phase === 'night')!];
+      for (const box of PAGE_BOXES)
+        for (const s of skies) {
+          const top = pictureCost(spotScene(s, 'party', party, { soon: 6, days: 0 }, box));
+          for (const v of STATES) {
+            const c = pictureCost(spotScene(s, 'party', party, v, box));
+            expect(withinCeiling(c, SCENE_CEILING), `${v.soon} ${v.days} ${box.join('×')}`).toBe(
+              true,
+            );
+            expect(withinCeiling(c, top), `${v.soon} ${v.days} ${box.join('×')} ≤ heaviest`).toBe(
+              true,
+            );
+          }
+        }
+    },
+  );
 });
 
 const drawWire = (v: WireVars, s = DAY, box: readonly [number, number] = BOXES[0]) =>
@@ -216,7 +292,7 @@ describe('wire – birds on the wire', () => {
 describe('the three small scenes – ceilings and tokens (A11Y §4)', () => {
   const heavy = [
     ['camp', camp, { packed: 1 }],
-    ['party', party, { days: 0 }],
+    ['party', party, { soon: 6, days: 0 }],
     ['wire', wire, { sitting: 8, flown: 3 }],
   ] as const;
   it(
@@ -259,6 +335,7 @@ describe('the three small scenes – ceilings and tokens (A11Y §4)', () => {
           // the desktop panorama shows the right 1240 units: the camp and the lampions (the wire lies further west)
           expect(p.inner).toContain('data-part="pennant"');
           expect(parts(p.inner, 'lampion')).toBe(6);
+          expect(parts(p.inner, 'lampion-glow')).toBe(6);
         }
       }
   });

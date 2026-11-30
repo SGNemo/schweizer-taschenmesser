@@ -10,6 +10,7 @@ export const FOLD_KEYS = {
   befund: 'disk.optimizeOpen.befund',
   since: 'disk.optimizeOpen.since',
   start: 'disk.optimizeOpen.start',
+  spielen: 'disk.optimizeOpen.spielen',
   energie: 'disk.optimizeOpen.energie',
   ruhiger: 'disk.optimizeOpen.ruhiger',
 } as const;
