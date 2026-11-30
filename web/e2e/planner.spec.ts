@@ -1069,14 +1069,14 @@ test.describe('Planer (package 3 of „Wochenende retten“: „Rest verteilen�
     await sheet.getByRole('radio', { name: 'Auf die nächsten Tage verteilen' }).check();
     await expect(sheet.getByTestId('close-preview')).toContainText('Keller');
     // Nothing moved yet.
-    await expect(today(page).getByText('Keller')).toBeVisible();
+    await expect(today(page).locator('li', { hasText: 'Keller' })).toHaveCount(1);
     await page.getByTestId('close-apply').click();
-    await expect(page.getByText('Auf die nächsten Tage verteilt.')).toBeVisible();
+    await expect(page.getByText('Verteilt.', { exact: true })).toBeVisible();
     await expect(page.getByTestId('room-closed')).toContainText('Tag abgeschlossen.');
-    await expect(today(page).getByText('Keller')).toHaveCount(0);
+    await expect(today(page).locator('li', { hasText: 'Keller' })).toHaveCount(0);
     // One undo brings today's things back (the day stays closed on this device: „Wieder aufmachen“ opens it).
     await page.getByRole('button', { name: 'Rückgängig' }).last().click();
-    await expect(today(page).getByText('Keller')).toBeVisible();
+    await expect(today(page).locator('li', { hasText: 'Keller' })).toHaveCount(1);
     await page.getByRole('button', { name: 'Wieder aufmachen' }).click();
     await expect(page.getByTestId('room-closed')).toHaveCount(0);
   });
