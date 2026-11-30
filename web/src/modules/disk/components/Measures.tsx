@@ -137,15 +137,19 @@ export function Measures({
         onReload={onTweaksChanged}
         actions={tweakActions}
         folds={{ energie: folds.energie, ruhiger: folds.ruhiger }}
+        after={
+          <>
+            <WindowsGroup
+              {...windows}
+              fold={folds.windows}
+              onOpenTool={onOpenTool}
+              onCheckMachine={onCheckMachine}
+              onCheckReads={onCheckReads}
+            />
+            <AnsehenGroup rows={ansehen} fold={folds.ansehen} onReadClock={onReadClock} />
+          </>
+        }
       />
-      <WindowsGroup
-        {...windows}
-        fold={folds.windows}
-        onOpenTool={onOpenTool}
-        onCheckMachine={onCheckMachine}
-        onCheckReads={onCheckReads}
-      />
-      <AnsehenGroup rows={ansehen} fold={folds.ansehen} onReadClock={onReadClock} />
     </section>
   );
 }

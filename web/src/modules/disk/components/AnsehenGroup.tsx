@@ -73,7 +73,7 @@ function ClockRow({ onRead }: { onRead: () => Promise<ClockState | null> }) {
         <div className={styles.actions}>
           <Button
             size="sm"
-            aria-describedby={`${id}-title`}
+            aria-label={o.checkLabel(o.row.clock.title)}
             disabled={state === 'checking'}
             onClick={read}
           >

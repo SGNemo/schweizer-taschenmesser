@@ -233,7 +233,8 @@ export function OptimizeTab({ onTidy }: { onTidy: () => void }) {
   const energie = useFold('energie');
   const storedRuhiger = useFold('ruhiger');
   const windowsFold = useFold('windows');
-  const ansehen = useFold('ansehen');
+  // Facts to look at: folded on the first visit (CONCEPT §2.4); the stored choice wins after.
+  const ansehen = useFold('ansehen', { closed: true });
   // An old link (`?tab=startup` → `#start`, `?tab=tweaks` → `#ruhiger`) opens its group for this
   // view only: the stored fold is not touched until the person folds it themselves.
   const [linked] = useState(hash);

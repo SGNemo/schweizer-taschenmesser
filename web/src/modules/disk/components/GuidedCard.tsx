@@ -9,7 +9,7 @@ export type GuidedState = 'idle' | 'checking' | 'done';
  * A measure only Windows changes (CONCEPT §5, mockup `p2-guided`): title, lead, at most three
  * numbered steps, "In Windows öffnen" (secondary – the Befund keeps the one primary action) and,
  * only with `onCheck`, "Nachsehen", which re-reads this card's own value. States: idle (the
- * steps), checking ("Nemo sieht nach …"), done (the result line, then `details`). The status line
+ * steps), checking ("Nemo sieht nach …"), done (the result line); `details` in every state. The status line
  * is a polite live region that is always in the page, so the result is said once.
  */
 export function GuidedCard({
@@ -34,7 +34,7 @@ export function GuidedCard({
   onCheck?: () => Promise<void>;
   /** The result line once read again; `null` = nothing to say. */
   result: string | null;
-  /** Shown below the result once done (e.g. the list of entries). */
+  /** Shown below the status line in every state (e.g. the list of entries). */
   details?: ReactNode;
   testId?: string;
 }) {
@@ -88,7 +88,7 @@ export function GuidedCard({
       >
         {state === 'checking' ? g.checking : done ? result : ''}
       </p>
-      {done && details ? details : null}
+      {details ?? null}
       <div className={styles.actions}>
         <Button size="sm" aria-label={t.disk.opt.openInWindowsLabel(title)} onClick={onOpen}>
           {g.open}
@@ -97,7 +97,7 @@ export function GuidedCard({
         {onCheck ? (
           <Button
             size="sm"
-            aria-describedby={`${id}-title`}
+            aria-label={t.disk.opt.checkLabel(title)}
             disabled={state === 'checking'}
             onClick={check}
           >

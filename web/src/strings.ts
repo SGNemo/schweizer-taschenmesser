@@ -6061,6 +6061,8 @@ export const de = {
       loading: 'Nemo sieht nach …',
       failed: 'Nemo konnte diesen PC gerade nicht lesen.',
       check: 'Nachsehen',
+      /** "Nachsehen" of one row or card (several on the page; the Befund's keeps the plain name). */
+      checkLabel: (title: string) => `Nachsehen: ${title}`,
       openInWindows: 'In Windows öffnen',
       openInWindowsLabel: (title: string) => `In Windows öffnen: ${title}`,
       openFailed:
@@ -6124,8 +6126,7 @@ export const de = {
         ruhigerNote: 'Macht den PC nicht schneller – nur ruhiger, privater oder übersichtlicher.',
         spielen: 'Spielen',
         windows: 'Macht Windows selbst',
-        windowsNote:
-          'Diese Dinge ändert nur Windows. Nemo öffnet die richtige Stelle und sieht danach nach.',
+        windowsNote: 'Diese Dinge ändert nur Windows. Nemo öffnet die richtige Stelle.',
         ansehen: 'Nur zum Ansehen',
         fold: (name: string) => `${name} einklappen`,
         unfold: (name: string) => `${name} zeigen`,
@@ -6263,7 +6264,7 @@ export const de = {
         clock: {
           title: 'Prozessortakt',
           down: 'Der Prozessor läuft gerade unter seinem Grundtakt. Solange der PC wenig zu tun hat, ist das normal und spart Strom.',
-          idle: '„Nachsehen“ zeigt, wie schnell der Prozessor gerade taktet.',
+          idle: '„Nachsehen“ zeigt, ob der Prozessor gerade unter seinem Grundtakt läuft.',
           normal: 'Der Prozessor läuft mit seinem normalen Takt.',
         },
       },

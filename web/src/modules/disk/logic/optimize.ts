@@ -425,7 +425,7 @@ export function gpuSchedGuide(reads: readonly OptRead[] | null): {
 }
 
 export type AnsehenRow =
-  /** G6: memory integrity, a gated read; never a control in its row. */
+  /** G6: memory integrity, only from a verified read; never a control in its row. */
   | { id: 'vbs'; state: PlayState }
   /** D2: shown only once `ramSpeed` is verified (the read answers `null` before). */
   | { id: 'ram'; kind: 'equal' | 'slower'; now: number; rated: number }
@@ -452,9 +452,12 @@ export function ramRow(ram: RamSpeed): Extract<AnsehenRow, { id: 'ram' }> | null
     : { id: 'ram', kind: 'equal', now: ram.configured, rated: ram.configured };
 }
 
-/** The rows of "Nur zum Ansehen": G6 always, D2 and R1 only with a value, R4 always. */
+/** The rows of "Nur zum Ansehen": G6 and D2 only from a verified read, R1 with a value, R4 always. */
 export function ansehenRows(input: AnsehenInput): AnsehenRow[] {
-  const rows: AnsehenRow[] = [{ id: 'vbs', state: readState(input.reads, 'memoryIntegrity') }];
+  const rows: AnsehenRow[] = [];
+  // G6 only from a verified read (like D2): no row that only says "kann nicht nachsehen".
+  const vbs = readState(input.reads, 'memoryIntegrity');
+  if (vbs.kind === 'read') rows.push({ id: 'vbs', state: vbs });
   const ram = input.ram ? ramRow(input.ram) : null;
   if (ram) rows.push(ram);
   if (input.driver?.version)

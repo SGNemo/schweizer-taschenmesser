@@ -146,11 +146,15 @@ describe('logic: rows of "Nur zum Ansehen"', () => {
     expect(ramRow({ configured: 0, rated: 3200 })).toBeNull();
   });
 
-  it('G6 and R4 always, D2 only with a (verified) value, R1 with a version and a valid date', () => {
-    expect(ansehenRows({ reads: null, ram: null, driver: null })).toEqual([
-      { id: 'vbs', state: { kind: 'cannotCheck' } },
-      { id: 'clock' },
-    ]);
+  it('R4 always, G6 and D2 only from a verified read, R1 with a version and a valid date', () => {
+    expect(ansehenRows({ reads: null, ram: null, driver: null })).toEqual([{ id: 'clock' }]);
+    expect(
+      ansehenRows({
+        reads: [{ id: 'memoryIntegrity', state: 'notChecked' }],
+        ram: null,
+        driver: null,
+      }),
+    ).toEqual([{ id: 'clock' }]);
     const rows = ansehenRows({
       reads: [{ id: 'memoryIntegrity', state: 'on' }],
       ram: { configured: 3200, rated: 3200 },
@@ -209,11 +213,12 @@ describe('GuidedCard (A11Y "Guided card")', () => {
     expect(within(steps).getAllByRole('listitem')).toHaveLength(3);
     const status = within(card).getByRole('status');
     expect(status).toHaveTextContent('');
+    expect(within(card).getByText('Liste')).toBeInTheDocument();
     const open = within(card).getByRole('button', { name: 'In Windows öffnen: Karte' });
     expect(open).toHaveAttribute('data-variant', 'secondary');
     fireEvent.click(open);
     expect(onOpen).toHaveBeenCalledOnce();
-    const check = within(card).getByRole('button', { name: 'Nachsehen' });
+    const check = within(card).getByRole('button', { name: 'Nachsehen: Karte' });
     fireEvent.click(check);
     expect(status).toHaveTextContent('Nemo sieht nach …');
     expect(check).toBeDisabled();
@@ -237,24 +242,24 @@ describe('GuidedCard (A11Y "Guided card")', () => {
         result={null}
       />,
     );
-    expect(screen.queryByRole('button', { name: 'Nachsehen' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Nachsehen/ })).toBeNull();
     expect(screen.getByRole('status')).toHaveTextContent('');
   });
 });
 
 describe('tab "Optimieren", package 3', () => {
-  it('"Macht Windows selbst": the note, one note for what Nemo cannot check, every jump by id', async () => {
+  it('"Macht Windows selbst": the note, no state for unread rows, every jump by id', async () => {
     const openTool = vi.spyOn(disk.optimize, 'openTool');
     renderTab();
     const group = await screen.findByRole('group', { name: 'Macht Windows selbst' });
     expect(group).toHaveTextContent(
-      'Diese Dinge ändert nur Windows. Nemo öffnet die richtige Stelle und sieht danach nach.',
+      'Diese Dinge ändert nur Windows. Nemo öffnet die richtige Stelle.',
     );
-    expect(
-      within(group).getAllByText(/Ob das schon so ist, kann Nemo hier nicht nachsehen\./),
-    ).toHaveLength(1);
+    expect(group).not.toHaveTextContent('sieht danach nach');
+    expect(group).not.toHaveTextContent('nachsehen.');
     // No "Nachsehen" for an unverified read: only the A3 card has one.
-    expect(within(group).getAllByRole('button', { name: 'Nachsehen' })).toHaveLength(1);
+    expect(within(group).getAllByRole('button', { name: /^Nachsehen/ })).toHaveLength(1);
+    within(group).getByRole('button', { name: 'Nachsehen: Autostart für alle Konten' });
     for (const b of within(group).getAllByRole('button', { name: /^In Windows öffnen: / }))
       fireEvent.click(b);
     expect(openTool.mock.calls.map((c) => c[0]).sort()).toEqual(
@@ -274,19 +279,25 @@ describe('tab "Optimieren", package 3', () => {
     // The G5 card: its steps, no result and no "Nachsehen" while the read is not verified.
     const gpu = screen.getByRole('article', { name: 'Hardwarebeschleunigte GPU-Planung' });
     expect(within(gpu).getAllByRole('listitem')).toHaveLength(3);
-    expect(within(gpu).queryByRole('button', { name: 'Nachsehen' })).toBeNull();
+    expect(within(gpu).queryByRole('button', { name: /^Nachsehen/ })).toBeNull();
   });
 
   it('A3 "Nachsehen" re-reads only the autostart list and says the result once', async () => {
     renderTab();
     const card = await screen.findByRole('article', { name: 'Autostart für alle Konten' });
     expect(card).toHaveTextContent('Dieses Programm startet für jedes Konto.');
+    // The names with on/off are there from the start; the result line only after "Nachsehen".
+    const before = within(card).getByRole('list', { name: 'Autostart für alle Konten' });
+    expect(before).toHaveTextContent('DruckerhelferEingeschaltet');
+    expect(within(card).getByRole('status')).toHaveTextContent('');
     const startupList = vi.spyOn(disk.optimize, 'startupList');
     const reads = vi.spyOn(disk.optimize, 'reads');
     const history = vi.spyOn(disk.optimize, 'history');
     const tweaks = vi.spyOn(disk.optimize, 'tweaks');
     hooks.__tmCareMachineOff = ['machine:Druckerhelfer'];
-    fireEvent.click(within(card).getByRole('button', { name: 'Nachsehen' }));
+    fireEvent.click(
+      within(card).getByRole('button', { name: 'Nachsehen: Autostart für alle Konten' }),
+    );
     await waitFor(() =>
       expect(within(card).getByRole('status')).toHaveTextContent(
         'Das Programm startet nicht mehr für alle Konten.',
@@ -311,14 +322,24 @@ describe('tab "Optimieren", package 3', () => {
     hooks.__tmCareReads = { gpuScheduling: 'on' };
     renderTab();
     const gpu = await screen.findByRole('article', { name: 'Hardwarebeschleunigte GPU-Planung' });
-    fireEvent.click(within(gpu).getByRole('button', { name: 'Nachsehen' }));
+    fireEvent.click(
+      within(gpu).getByRole('button', {
+        name: 'Nachsehen: Hardwarebeschleunigte GPU-Planung',
+      }),
+    );
     await waitFor(() =>
       expect(within(gpu).getByRole('status')).toHaveTextContent('Laut Windows: an'),
     );
   });
 
   it('"Nur zum Ansehen": memory integrity has no control of any kind', async () => {
-    for (const state of ['notChecked', 'on', 'off', 'managed'] as const) {
+    hooks.__tmCareReads = { memoryIntegrity: 'notChecked' };
+    const unread = renderTab();
+    await screen.findByTestId('ansehen-clock');
+    // Not verified: no row that only says "kann nicht nachsehen".
+    expect(screen.queryByTestId('ansehen-vbs')).toBeNull();
+    unread.unmount();
+    for (const state of ['on', 'off', 'managed'] as const) {
       hooks.__tmCareReads = { memoryIntegrity: state };
       const view = renderTab();
       const row = await screen.findByTestId('ansehen-vbs');
@@ -330,7 +351,7 @@ describe('tab "Optimieren", package 3', () => {
         expect(row).toHaveTextContent('Nemo schlägt nicht vor, sie auszuschalten.');
       if (state === 'off')
         expect(row).toHaveTextContent('Aus. In Windows-Sicherheit kannst du sie einschalten.');
-      if (state === 'notChecked') expect(row).toHaveTextContent('Nemo kann das nicht nachsehen.');
+      if (state === 'managed') expect(row).toHaveTextContent('Von deiner Organisation festgelegt');
       view.unmount();
     }
   });
@@ -339,14 +360,20 @@ describe('tab "Optimieren", package 3', () => {
     const clock = vi.spyOn(disk.optimize, 'processorClock');
     const first = renderTab();
     await screen.findByRole('group', { name: 'Nur zum Ansehen' });
+    // Folded on the first visit.
+    const unfold = screen.getByRole('button', { name: 'Nur zum Ansehen zeigen' });
+    expect(unfold).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(unfold);
     expect(screen.queryByTestId('ansehen-ram')).toBeNull();
     expect(screen.getByTestId('ansehen-driver')).toHaveTextContent(
       'Version 32.0.15.6614 vom 12. Oktober 2026.',
     );
     const row = screen.getByTestId('ansehen-clock');
-    expect(row).toHaveTextContent('„Nachsehen“ zeigt, wie schnell der Prozessor gerade taktet.');
+    expect(row).toHaveTextContent(
+      '„Nachsehen“ zeigt, ob der Prozessor gerade unter seinem Grundtakt läuft.',
+    );
     expect(clock).not.toHaveBeenCalled();
-    fireEvent.click(within(row).getByRole('button', { name: 'Nachsehen' }));
+    fireEvent.click(within(row).getByRole('button', { name: 'Nachsehen: Prozessortakt' }));
     await waitFor(() =>
       expect(within(row).getByRole('status')).toHaveTextContent(
         /unter seinem Grundtakt.*ist das normal/,
@@ -362,5 +389,22 @@ describe('tab "Optimieren", package 3', () => {
       'Läuft mit 2.133 von 3.600 MT/s. Mehr geht nur im BIOS; das macht Nemo nicht.',
     );
     expect(screen.getByTestId('ansehen-driver')).toHaveTextContent('Version 31.0.1.');
+  });
+
+  it('"Alle zurücksetzen" ends the list: it comes after "Nur zum Ansehen"', async () => {
+    await disk.optimize.setTweak('animations', false);
+    renderTab();
+    const reset = await screen.findByRole('button', { name: 'Alle zurücksetzen' });
+    const ansehen = screen.getByRole('group', { name: 'Nur zum Ansehen' });
+    const windows = screen.getByRole('group', { name: 'Macht Windows selbst' });
+    expect(ansehen.compareDocumentPosition(reset) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      windows.compareDocumentPosition(ansehen) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByText(/Setzt die Einstellungen auf den Stand/)).toBeInTheDocument();
+    expect(
+      ansehen.compareDocumentPosition(screen.getByText(/Setzt die Einstellungen auf den Stand/)) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });

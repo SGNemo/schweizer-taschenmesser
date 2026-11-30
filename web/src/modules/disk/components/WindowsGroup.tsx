@@ -52,9 +52,6 @@ export function WindowsGroup({
   const showMachine = machine !== null && has('startupApps');
   const showGpu = has('graphicsSettings') && (tools?.build ?? 0) >= GPU_SCHED_BUILD;
   if (rows.length === 0 && !showMachine && !showGpu) return null;
-  const unread =
-    rows.some((r) => r.state?.kind === 'cannotCheck') ||
-    (showGpu && gpuSched.state.kind === 'cannotCheck');
   const [first, ...rest] = rows;
   const row = (r: WindowsRow) => {
     const text = o.row[r.id];
@@ -70,7 +67,7 @@ export function WindowsGroup({
               forText={text.for}
             />
             {r.state === null || r.state.kind === 'cannotCheck' ? null : (
-              <p className={good ? styles.stateGood : styles.stateLine}>
+              <p className={good ? styles.stateGood : styles.stateLine} role="status">
                 {good ? <Icon name="check" size={16} /> : null}
                 {stateText(r.state, false)}
               </p>
@@ -78,7 +75,12 @@ export function WindowsGroup({
           </div>
           <div className={styles.actions}>
             {r.verified ? (
-              <Button size="sm" variant="ghost" onClick={() => void onCheckReads()}>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={o.checkLabel(text.title)}
+                onClick={() => void onCheckReads()}
+              >
                 {o.check}
               </Button>
             ) : null}
@@ -99,7 +101,7 @@ export function WindowsGroup({
     <MeasureGroup
       id="windows"
       name={o.group.windows}
-      note={unread ? `${o.group.windowsNote} ${o.state.cannotCheckGroup}` : o.group.windowsNote}
+      note={o.group.windowsNote}
       open={fold[0]}
       onToggle={fold[1]}
     >

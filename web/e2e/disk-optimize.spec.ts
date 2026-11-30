@@ -330,7 +330,7 @@ test('autostart: own entries with a switch, machine-wide entries to look at', as
   await expect(own).toContainText('Autostart-Ordner · Notizzettel.lnk');
   await expect(own).toContainText('Update · ');
 
-  const machine = page.getByRole('list', { name: 'Für alle Konten' });
+  const machine = page.getByRole('list', { name: 'Für alle Konten', exact: true });
   await expect(machine.getByRole('listitem')).toHaveCount(1);
   await expect(machine).toContainText('Druckerhelfer');
   await expect(machine).toContainText('Eingeschaltet');
@@ -840,14 +840,18 @@ test('guided card: "Nachsehen" reads the autostart list again and says the resul
   await openOptimize(page);
   const card = page.getByRole('article', { name: 'Autostart für alle Konten' });
   await expect(card).toContainText('Dieses Programm startet für jedes Konto.');
-  await expect(card.getByRole('listitem')).toHaveCount(3);
+  // Three steps and the one machine entry, named with its state from the start.
+  await expect(card.getByRole('listitem')).toHaveCount(4);
+  await expect(card.getByRole('list', { name: 'Autostart für alle Konten' })).toContainText(
+    'DruckerhelferEingeschaltet',
+  );
   // Switched off in Windows with an administrator account meanwhile.
   await page.evaluate(() => {
     (globalThis as { __tmCareMachineOff?: string[] }).__tmCareMachineOff = [
       'machine:Druckerhelfer',
     ];
   });
-  await card.getByRole('button', { name: 'Nachsehen' }).click();
+  await card.getByRole('button', { name: 'Nachsehen: Autostart für alle Konten' }).click();
   await expect(card.getByRole('status')).toHaveText(
     'Das Programm startet nicht mehr für alle Konten.',
   );
@@ -865,9 +869,12 @@ test('Macht Windows selbst: every jump opens its page by id, G5 only with its st
 }) => {
   await openOptimize(page);
   const group = page.getByRole('group', { name: 'Macht Windows selbst' });
-  await expect(group).toContainText('Ob das schon so ist, kann Nemo hier nicht nachsehen.');
+  await expect(group).toContainText(
+    'Diese Dinge ändert nur Windows. Nemo öffnet die richtige Stelle.',
+  );
+  await expect(group).not.toContainText('nachsehen.');
   const gpu = page.getByRole('article', { name: 'Hardwarebeschleunigte GPU-Planung' });
-  await expect(gpu.getByRole('button', { name: 'Nachsehen' })).toHaveCount(0);
+  await expect(gpu.getByRole('button', { name: /^Nachsehen/ })).toHaveCount(0);
   const jumps = group.getByRole('button', { name: /^In Windows öffnen: / });
   await expect(jumps).toHaveCount(10);
   for (const b of await jumps.all()) await b.click();
@@ -897,6 +904,8 @@ test('Nur zum Ansehen: memory integrity without any control, the clock only on "
     };
   });
   await openOptimize(page);
+  // Folded on the first visit.
+  await page.getByRole('button', { name: 'Nur zum Ansehen zeigen' }).click();
   const vbs = page.getByTestId('ansehen-vbs');
   await expect(vbs).toContainText('Nemo schlägt nicht vor, sie auszuschalten.');
   await expect(vbs.locator('button, a, input, select, [role="switch"], [tabindex]')).toHaveCount(0);
@@ -904,7 +913,7 @@ test('Nur zum Ansehen: memory integrity without any control, the clock only on "
   await expect(page.getByTestId('ansehen-driver')).toContainText('Version 32.0.15.6614 vom');
   const clock = page.getByTestId('ansehen-clock');
   await expect(clock).toContainText('„Nachsehen“ zeigt');
-  await clock.getByRole('button', { name: 'Nachsehen' }).click();
+  await clock.getByRole('button', { name: 'Nachsehen: Prozessortakt' }).click();
   await expect(clock.getByRole('status')).toContainText('unter seinem Grundtakt');
 });
 
@@ -946,9 +955,13 @@ for (const scheme of ['light', 'dark'] as const) {
     await audit('preview');
     await page.keyboard.press('Escape');
     const card = page.getByRole('article', { name: 'Autostart für alle Konten' });
-    await card.getByRole('button', { name: 'Nachsehen' }).click();
+    await card.getByRole('button', { name: 'Nachsehen: Autostart für alle Konten' }).click();
     await expect(card.getByRole('status')).toContainText('für alle Konten');
-    await page.getByTestId('ansehen-clock').getByRole('button', { name: 'Nachsehen' }).click();
+    await page.getByRole('button', { name: 'Nur zum Ansehen zeigen' }).click();
+    await page
+      .getByTestId('ansehen-clock')
+      .getByRole('button', { name: 'Nachsehen: Prozessortakt' })
+      .click();
     await expect(page.getByTestId('ansehen-clock').getByRole('status')).toContainText('Grundtakt');
     await audit('package 3');
     expect(
