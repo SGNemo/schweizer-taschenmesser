@@ -1,4 +1,6 @@
-# Pictures round 2 – the drafts (phase 2, shown at the stop)
+# Pictures round 2 – the drafts and what was decided
+
+**Decided by the maintainer on 2026-11-30 ("Richtung B, sonst alles ok"):** direction **B** for the ToDos card, one ToDo card, the sheet as recommended. §1 keeps both directions as shown at the stop; everything built follows B – the rules B needs are in [A11Y §1](A11Y.md), the measures in [handoff/1](handoff/1-todos-card.md).
 
 Mockups: `mockups/` (drawing: `upright.js`; pages `p2-*.html`). Analysis: [ANALYSIS](ANALYSIS.md). The ten sentences and the rules of the living scenes hold ([MODULE-IDENTITY](../MODULE-IDENTITY.md), [RULES-DRAFT](../living-scenes/RULES-DRAFT.md)); where this round changes a rule it says so in §6.
 
@@ -30,7 +32,7 @@ Cost as drawn in the mockup (no culling, one path per shape): 167 elements for t
 | Risk | by day it is mostly a view | the rule "text on a scene" opens (§6); under a rain sky the text fails contrast as drawn (light theme: caption 2.8 : 1, number 4.2 : 1; dark theme: caption 4.0 : 1 – the other skies pass with 5.4 : 1 or more). B therefore needs what the clock's tiles have: the body moved away or left out, stars and clouds kept out of the text box, and an ink per sky; a large count of done things is close to a score – absent at 0 and never compared with anything, but prominent |
 | One column, phone | both: the built strip at the card's foot (112 px), the number in the text line | |
 
-**Recommendation: A.** It answers the complaint directly – no corner, no squeezed list, the whole height used – and it stays inside every existing rule except the shape of a card picture (§6). B is the prettier picture, but it makes "how much did I get done" the loudest thing on the day's card, a number this app has so far kept small on purpose ([FOCUS-GUIDELINES](../FOCUS-GUIDELINES.md), point 4: "no pressure, no counters that only grow"; the living scenes: a picture is never a counter to push), and as drawn it breaks the rule for text on a picture.
+**Recommendation at the stop: A; chosen: B.** The two objections to B are answered in the work-out: the text box is kept plain by rule (the body stands clear or is left out, stars and cloud edges are kept out – as on the panorama), and the number stays the day's count without any target, comparison or history (absent at 0). The recommendation as it stood: It answers the complaint directly – no corner, no squeezed list, the whole height used – and it stays inside every existing rule except the shape of a card picture (§6). B is the prettier picture, but it makes "how much did I get done" the loudest thing on the day's card, a number this app has so far kept small on purpose ([FOCUS-GUIDELINES](../FOCUS-GUIDELINES.md), point 4: "no pressure, no counters that only grow"; the living scenes: a picture is never a counter to push), and as drawn it breaks the rule for text on a picture.
 
 ## 2. One ToDo card
 
@@ -61,7 +63,7 @@ The picture panel of the habits page, at the same place: the top of the right co
 
 | State | Picture (wide form) | Caption |
 | --- | --- | --- |
-| 0 | the still lake | "Heute noch nichts abgehakt." |
+| 0 | the still lake | none (the still lake shows no state that needs words; a sentence about nothing done would read as a reminder) |
 | 1…7 | as many boats | "3 heute erledigt" · link "Erledigt ansehen" |
 | > 7 | seven boats | "12 heute erledigt" · the link |
 
@@ -105,5 +107,7 @@ So the picture changes about once a week instead of twice a year per person, and
 1. **The ToDos card: direction A or B?** Recommendation: **A** (§1).
 2. **One ToDo card instead of two?** Recommendation: **yes** (§2).
 3. **The sheet: change 4, 9 and 10, remove 5, keep the rest?** Recommendation: **yes** (§5).
+
+**Answers (2026-11-30):** 1 – **B**; 2 – yes; 3 – yes.
 
 Not asked, because the brief asked for them: the picture on the ToDos page and on the people page (§3, §4).

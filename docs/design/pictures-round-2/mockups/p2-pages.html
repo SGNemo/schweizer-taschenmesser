@@ -12,7 +12,7 @@
 var C = Cards, R = R2, ic = R.I, DAY = C.sky('day'), NIGHT = C.sky('night');
 var PAGE = new URLSearchParams(location.search).get('page') === 'people' ? 'people' : 'todos';
 function panel(spec, cap, link, cls) {
-  return R.pic(cls || 'picPanel', spec) + '<p class="picCap"><span>' + cap + '</span>' + (link ? '<span class="link">' + link + '</span>' : '') + '</p>';
+  return R.pic(cls || 'picPanel', spec) + (cap ? '<p class="picCap"><span>' + cap + '</span>' + (link ? '<span class="link">' + link + '</span>' : '') + '</p>' : ''); // no caption where the picture shows no state (0 ticked)
 }
 function head(o) {
   return '<div class="pHead" data-hue="' + o.hue + '"><span class="plate">' + ic(o.icon, 18) + '</span><div><p class="eyebrow">Planen</p><h1>' + o.title + '</h1></div><span class="sp"></span>' + o.fig +
@@ -59,7 +59,7 @@ function peoplePage() {
 function states() {
   var cellP = function (label, spec, cap, link) { return R.cell(label, panel(spec, cap, link), 'w476'); };
   var cells = PAGE === 'todos' ? [
-    cellP('0 erledigt', { spot: 'lake', sky: DAY, data: { done: 0 }, label: 'lake · Seite 476×250 · Tag · 0' }, 'Heute noch nichts abgehakt.'),
+    cellP('0 erledigt', { spot: 'lake', sky: DAY, data: { done: 0 }, label: 'lake · Seite 476×250 · Tag · 0' }, ''),
     cellP('1 erledigt', { spot: 'lake', sky: DAY, data: { done: 1 }, label: 'lake · Seite 476×250 · Tag · 1' }, '1 heute erledigt', 'Erledigt ansehen'),
     cellP('12 erledigt', { spot: 'lake', sky: DAY, data: { done: 12 }, label: 'lake · Seite 476×250 · Tag · 12' }, '12 heute erledigt', 'Erledigt ansehen'),
     cellP('Nacht, 7', { spot: 'lake', sky: NIGHT, data: { done: 7 }, label: 'lake · Seite 476×250 · Nacht · 7' }, '7 heute erledigt', 'Erledigt ansehen')] : [

@@ -2,7 +2,7 @@
    Loads after ../../living-scenes/mockups/world.js (and the weather round's scene.js + palette.js): one world, one drawing.
    window.Upright = { scene(spot, sky, data, opts), viewUp(spot, box), UP, count }
      spot  'lake' (ToDos) | 'party' (people) – drawn here; 'wire' (calendar) and the other spots of world.js – their built drawing, upright crop only
-     opts  { box: [w, h] px, body: 0..1 (where the body stands across the picture's width, default 0.5), text: 'right' | null }
+     opts  { box: [w, h] px, body: 0..1 (where the body stands across the picture's width, default 0.5), textBox: [w, h] px | absent (the box of the day's figure at the picture's top left) }
    The rule (viewUp): a picture box at least 1.6 times as high as wide shows the landscape's whole height (sky, summit, forest, shore),
    anchored at the spot's right edge UP[spot].x1; the things use the spot's upright places (UP[spot].slots), which all lie inside
    UP[spot].w units from that edge. A box so tall that less than UP[spot].w would show keeps that width and shows more sky above. A lower box is the wide form of the living-scenes round, unchanged (Living.scene; it caps the crop at 0.8 high to 1 wide and slices).
@@ -80,6 +80,8 @@
   var MAX_R = L.MAX_R;
   /* a box is upright from 1.6 high to 1 wide on; a lower box (a short card: the empty state) takes the wide form, sliced to its shape */
   var UP_R = 1.6;
+  /* the body beside a text box: where it stands across the picture, and how far its glow reaches (scene units; moon 24 × 2.7) */
+  var BODY_X = 0.78, GLOW = 66;
   /* round 2: the party strip reaches higher, so the lampions do not hang at its top edge (product: party.minHeight 76, was 60) */
   L.SPOTS.party.minH = 76;
   /* the upright crop for a box [w, h] px: scale = h / 320 (the whole height), never less wide than UP[spot].w – a box
@@ -95,12 +97,26 @@
     if (box[1] < UP_R * box[0] && spot === 'lake') return L.scene(spot, sky, data, { box: box });
     var wide = box[1] < UP_R * box[0], view = wide ? L.viewFor(spot, box) : viewUp(spot, box);
     var at = opts.body == null ? 0.5 : opts.body, bodyAt = [Math.round(view[0] + view[2] * at), view[1] + Math.round(Math.min(58, view[3] * 0.17))];
+    /* the day's figure on the sky (opts.textBox [w, h] px, from the picture's top left corner, its padding included): the body
+       stands clear of it – disc, rays and glow (GLOW units around its centre) – by moving down beside the box; where that would
+       bring it below 0.42 of the picture's height, or the body shows only as a pale shine through wet cloud or fog (which is
+       wider than any band), it is left out. Stars and cloud edges inside the box are the page's business (cards2.js culls them
+       in the DOM; the product: the kit's `textBox`). */
+    var noBody = false;
+    if (opts.textBox && !wide) {
+      var ku = box[0] / view[2], tx = view[0] + opts.textBox[0] / ku, ty = view[1] + opts.textBox[1] / ku, bx = view[0] + view[2] * BODY_X, dx = bx - tx, st = window.Scene.state(sky);
+      var by = dx >= GLOW ? bodyAt[1] : ty + Math.sqrt(GLOW * GLOW - dx * dx);
+      by = Math.max(by, view[1] + 34);
+      if (window.Scene.bodyMode(st) === 'schein' || by > view[1] + view[3] * 0.42) noBody = true;
+      bodyAt = [Math.round(bx), Math.round(by)];
+    }
     if (!DRAW[spot]) return L.scene(spot, sky, data, wide ? { box: box } : { view: view, bodyAt: bodyAt });
     var s = {}, k, H = window.Scene.hooks; for (k in sky) s[k] = sky[k];
+    if (noBody) s.body = null;
     H.living = { front: function (X) { return '<g data-layer="module" data-spot="' + spot + '" data-form="upright">' + DRAW[spot](X, data || {}) + '</g>'; } };
     s.event = 'living';
     var o = { view: view, quietX: -2000, bodyAt: bodyAt };
     return window.Scene.svg(s, o).replace(/viewBox="[^"]*"/, 'viewBox="' + view.join(' ') + '"').replace(/preserveAspectRatio="[^"]*"/, 'preserveAspectRatio="xMaxYMax slice"');
   }
-  window.Upright = { scene: scene, viewUp: viewUp, UP: UP, count: L.count };
+  window.Upright = { scene: scene, viewUp: viewUp, UP: UP, UP_R: UP_R, count: L.count };
 })();
