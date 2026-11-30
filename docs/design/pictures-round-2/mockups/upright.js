@@ -80,8 +80,8 @@
   var MAX_R = L.MAX_R;
   /* a box is upright from 1.6 high to 1 wide on; a lower box (a short card: the empty state) takes the wide form, sliced to its shape */
   var UP_R = 1.6;
-  /* the body beside a text box: where it stands across the picture, and how far its glow reaches (scene units; moon 24 × 2.7) */
-  var BODY_X = 0.78, GLOW = 66;
+  /* the body beside a text box: its disc with rays (BODY_R) stays 4 units inside the picture's right edge, and its glow reaches GLOW around its centre (scene units; moon 24 × 2.7) */
+  var BODY_R = 36, GLOW = 66;
   /* round 2: the party strip reaches higher, so the lampions do not hang at its top edge (product: party.minHeight 76, was 60) */
   L.SPOTS.party.minH = 76;
   /* the upright crop for a box [w, h] px: scale = h / 320 (the whole height), never less wide than UP[spot].w – a box
@@ -104,7 +104,7 @@
        in the DOM; the product: the kit's `textBox`). */
     var noBody = false;
     if (opts.textBox && !wide) {
-      var ku = box[0] / view[2], tx = view[0] + opts.textBox[0] / ku, ty = view[1] + opts.textBox[1] / ku, bx = view[0] + view[2] * BODY_X, dx = bx - tx, st = window.Scene.state(sky);
+      var ku = box[0] / view[2], tx = view[0] + opts.textBox[0] / ku, ty = view[1] + opts.textBox[1] / ku, bx = Math.max(view[0] + view[2] * 0.6, view[0] + view[2] - BODY_R - 4), dx = bx - tx, st = window.Scene.state(sky);
       var by = dx >= GLOW ? bodyAt[1] : ty + Math.sqrt(GLOW * GLOW - dx * dx);
       by = Math.max(by, view[1] + 34);
       if (window.Scene.bodyMode(st) === 'schein' || by > view[1] + view[3] * 0.42) noBody = true;

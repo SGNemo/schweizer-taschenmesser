@@ -65,10 +65,10 @@ for (const scheme of ['light', 'dark']) {
   const boxes = await page.evaluate((f) => {
     const pic = eval(f);
     document.documentElement.insertAdjacentHTML('beforeend', '<style>.bandNum { color: transparent !important; }</style>');
-    return Array.from(document.querySelectorAll('#skies .cell')).map((cell) => {
+    return Array.from(document.querySelectorAll('#skies .cell, #card, #states .cell, #variants .cell')).filter((cell) => cell.querySelector('.bandNum')).map((cell) => {
       const num = cell.querySelector('.bandNum'), el = cell.querySelector('[data-up]');
       const box = (e) => { const rg = document.createRange(); rg.selectNodeContents(e); const b = rg.getBoundingClientRect(); return { x: Math.floor(b.left + scrollX), y: Math.floor(b.top + scrollY), w: Math.ceil(b.width), h: Math.ceil(b.height) }; };
-      return { sky: cell.querySelector('.label').childNodes[0].textContent.trim(), ink: num.dataset.ink, num: box(num.querySelector('b')), cap: box(num.querySelector('span')), pic: pic(el) };
+      const row = cell.id || cell.parentNode.id; return { sky: (row === 'skies' ? '' : row + ': ') + cell.querySelector('.label').childNodes[0].textContent.trim(), ink: num.dataset.ink, num: box(num.querySelector('b')), cap: box(num.querySelector('span')), pic: pic(el) };
     });
   }, PIC.toString());
   const png = (await page.screenshot({ fullPage: true })).toString('base64');
@@ -112,7 +112,7 @@ for (const c of result.ist) console.log(`today ${c.card}: card ${c.size}, pictur
 console.log('\n3. Card picture per sky × theme (contrast worst / 5 %; caption needs 4.5, number 3)\n');
 console.log(pad('theme', 7) + pad('sky', 16) + pad('ink', 6) + pad('els', 5) + pad('KB', 6) + pad('body', 5) + pad('text box', 10) + pad('number', 14) + pad('caption', 14) + 'culled');
 const fl = (v, m) => (v < m ? '!' : '') + v;
-for (const s of result.skies) console.log(pad(s.scheme, 7) + pad(s.sky, 16) + pad(s.ink, 6) + pad(s.els, 5) + pad(s.kb.toFixed(1), 6) + pad(s.body, 5) + pad(s.textbox, 10) +
+for (const s of result.skies) console.log(pad(s.scheme, 7) + pad(s.sky, 44) + pad(s.ink, 6) + pad(s.els, 5) + pad(s.kb.toFixed(1), 6) + pad(s.body, 5) + pad(s.textbox, 10) +
   pad(fl(s.number.min, 3) + ' / ' + s.number.p5, 14) + pad(fl(s.caption.min, 4.5) + ' / ' + s.caption.p5, 14) + s.culled);
 console.log('\n4. States of the card (1920 light)\n');
 for (const s of result.states) console.log(pad(s.row, 10) + pad(s.cell, 36) + pad(s.card, 11) + pad(s.form, 9) + pad(s.box, 10) + pad(s.els, 5) + pad(s.kb.toFixed(1), 6) + pad('body ' + s.body, 10) + 'text box ' + s.textbox);

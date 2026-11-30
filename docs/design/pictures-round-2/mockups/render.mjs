@@ -99,7 +99,7 @@ if (process.env.PR || (only && only.includes('pr'))) {
   await compose('seite-personen-1920', [[await viewport('p2-pages.html?page=people', 1920, 1080)]]);
   await compose('seite-personen-412', [[await viewport('p2-pages.html?page=people', 412, 915)]]);
   await compose('seite-zustaende', [await shots('p2-pages.html?page=todos', ['#states']), await shots('p2-pages.html?page=people', ['#states'])]);
-  await compose('kalender-streifen', [[...(await shots('p2-more.html', ['#calNone', '#calUp'])), readFileSync(path.join(ist, '1920-card-calendar-today-seed.png'))]], ['Probiert: Streifen am Kartenfuß (überzeugt nicht)', 'Heute: Bild in der Ecke']);
+  await compose('kalender-streifen', [[...(await shots('p2-more.html', ['#calNone', '#calUp'])), readFileSync(path.join(ist, '1920-card-calendar-today-seed.png'))]], ['Breite Karte: kein Bild', 'Probiert und verworfen: Streifen am Kartenfuß', 'Heute: Bild in der Ecke']);
   await compose('geburtstage-karten', [await shots('p2-more.html', ['#peopleCards'])]);
   const sheet = await compose('bogen', [await shots('p2-sheet.html', ['#sheetAll'], 1920, 'light', 0)], null, 2000);
   if (sheet.k < 0.55) { // not legible as one file: split 1–8 / 9–16

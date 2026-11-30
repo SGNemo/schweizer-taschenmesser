@@ -22,7 +22,7 @@ Cost as drawn in the mockup (no culling, one path per shape): 167 elements for t
 | | **A – Seitenstreifen** | **B – Tagesbild mit Zahl** |
 | --- | --- | --- |
 | What | a pure picture band at the card's right edge, top to bottom | the same place, wider; the day's number stands on its sky |
-| Size on a card of ≥ 2 columns | from 8 px under the card's top to 8 px over its foot, 8 px from the right edge; width = band height / 3.2, at least 136 and at most 184 px | the same insets; 248 px wide |
+| Size on a card of ≥ 2 columns | from 8 px under the card's top to 8 px over its foot, 8 px from the right edge; width = band height / 3.2, at least 136 and at most 184 px | the same insets; 248 px wide. A card so low that this box is under 1.6 high to 1 wide (the empty card, both focus parts off) shows the built wide form there, without the figure – the count then stands in the text |
 | Text on it | none | "8" (32 px, 700) and "heute erledigt" (12 px, 600) at the top left in the sky's ink; nothing at 0. **As drawn the text is not on plain sky:** the glow of the sun or moon lies under it on every sky, stars at night, a cloud's edge beside it – the rule for text on a picture forbids all three |
 | Where the number stands otherwise | in the card's text ("HEUTE · 8 erledigt") | only on the picture (real text, read by a screen reader in the card's order) |
 | Width left for the rows (780 px card, measured) | 540 px (today 381) | 476 px |
@@ -43,7 +43,7 @@ Cost as drawn in the mockup (no culling, one path per shape): 167 elements for t
 | (line) | "in 3 Std 30 Min · 15:30 Zahnarzt Dr. Beispiel", today's appointments when the agenda block is not on the page | "Heute", unchanged |
 | JETZT DRAN | the one next thing, "Anfangen · 25 Min", "Später", ⋯ | "Heute", unchanged |
 | HEUTE | the day plan: rows to tick, free places, "· 8 erledigt" after the label | "Heute"; the count once instead of twice |
-| DANACH | "· 14 offen · 2 warten", the next open ToDos **that are not already above** (3 on a two-column card, 5 on a larger one), "+ 9 weitere" | "Offene ToDos", without the doubles |
+| DANACH | "· 14 offen · 2 warten", the next open ToDos **that are not already above** (3 rows; 5 when the card is at least 1000 px wide), "+ 9 weitere" | "Offene ToDos", without the doubles |
 | (evening, week) | the wrap-up and the week line, as today | "Heute" |
 
 - No ToDo stands twice in the card.
@@ -59,7 +59,7 @@ Cost as drawn in the mockup (no culling, one path per shape): 167 elements for t
 
 ## 3. The ToDos page
 
-The picture panel of the habits page, at the same place: the top of the right column, 476 × 250 px, above the detail panel; it stays when a ToDo is opened. Under it one caption line – the words for what the picture shows – with the way to the tab "Erledigt":
+The picture panel of the habits page, at the same places: at the top of the detail column (its width × 250 px, 476 px at 1920) while a ToDo is open – the default, since the first row fills that column –, a panel of 340 × 250 px beside the list when the detail was closed, a strip on a narrow page. Not in the view "Board". Under it one caption line – the words for what the picture shows – with the way to the tab "Erledigt":
 
 | State | Picture (wide form) | Caption |
 | --- | --- | --- |
@@ -93,8 +93,8 @@ So the picture changes about once a week instead of twice a year per person, and
 
 | Rule today | Change | Needs |
 | --- | --- | --- |
-| a scene on a card of ≥ 2 columns: the right 44 %, at most 0.8 high | a picture names its place on such a card: `corner` (as built: the garden), `upright` (the lake) or `none` (the wire: strip on one column only) | the maintainer's yes to questions 1 and 3 |
-| scenes carry no text | only with direction B: one figure on plain sky, by the sky tile's rule (no star, body, cloud edge or summit under it) | only if B is chosen |
+| a scene on a card of ≥ 2 columns: the right 44 %, at most 0.8 high | a picture names its place on such a card (`WidgetPicture.wide`): `corner` (as built: the garden and every picture that says nothing), `upright` (the lake) or `none` (the wire: strip on one column only) | answered: yes |
+| scenes carry no text | one figure on the upright lake's plain sky, by the panorama's rule ([A11Y §1](A11Y.md)); no other scene carries text | answered: B |
 | "No picture on the list page" (todos) | the panel of the habits page on both pages | asked for by the maintainer |
 | `todos:next` shows a folded widget's picture | gone | question 2 |
 | the planner's way on `todos:next` (package 3, not built) | another place – that package's prompt must be rewritten before it starts | a note in CHATS |

@@ -87,6 +87,15 @@
       var p = PICS[+el.getAttribute('data-up')], w = el.clientWidth, h = el.clientHeight;
       if (!w || !h) return;
       var opts = { box: [w, h] }, num = p.text ? el.parentNode.querySelector('.bandNum') : null, tb = null;
+      // a low picture (the wide form: an empty or very short card) carries no figure – the count stands in the text instead:
+      // after HEUTE where the day plan shows, else after DANACH (product: the same rule, CONCEPT §2)
+      if (num && h < window.Upright.UP_R * w) {
+        var card = el.closest('section'), heads = card ? card.querySelectorAll('.secHead') : [], hd = null;
+        heads.forEach(function (x) { if (!hd && /Heute/i.test(x.textContent)) hd = x; });
+        hd = hd || heads[heads.length - 1];
+        if (hd) hd.insertAdjacentHTML('beforeend', '<span class="secRest"> · ' + p.data.done + (/Heute/i.test(hd.textContent) ? ' erledigt' : ' heute erledigt') + '</span>');
+        num.remove(); num = null;
+      }
       if (num) { var br = el.getBoundingClientRect(), r = textRect(num); tb = [Math.ceil(r.right - br.left + 12), Math.ceil(r.bottom - br.top + 10)]; opts.textBox = tb; el.setAttribute('data-textw', Math.round(r.width)); }
       var svg = window.Upright.scene(p.spot, p.sky, p.data, opts);
       el.innerHTML = svg;
