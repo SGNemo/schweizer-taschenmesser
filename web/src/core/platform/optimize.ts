@@ -61,8 +61,7 @@ export type CareTool =
   | 'appsFeatures'
   | 'privacyGeneral'
   | 'privacyDiagnostics'
-  | 'windowsUpdate'
-  | 'deviceSecurity';
+  | 'windowsUpdate';
 
 /** The Windows build and the tools it has (`disk_care_tools`). */
 export interface CareTools {

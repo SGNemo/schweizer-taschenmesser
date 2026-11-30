@@ -931,7 +931,6 @@ export function createFakeDisk(): DiskService {
         ['privacyGeneral', 0],
         ['privacyDiagnostics', 0],
         ['windowsUpdate', 0],
-        ['deviceSecurity', 17134],
       ];
       return { build, tools: all.filter(([, min]) => build >= min).map(([x]) => x) };
     },

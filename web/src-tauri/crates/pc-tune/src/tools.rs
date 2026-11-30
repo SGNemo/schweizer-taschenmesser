@@ -34,20 +34,14 @@ pub enum Tool {
     PrivacyDiagnostics,
     /// Settings → Windows Update.
     WindowsUpdate,
-    /// Windows Security → Device security (core isolation, memory integrity): to look only.
-    DeviceSecurity,
 }
 
 /// The first Windows 10 release (build 10240): a build that cannot be read counts as this one,
 /// so the tools every Windows 10 has stay offered.
 pub const BASE_BUILD: u32 = 10240;
 
-/// Windows Security → Device security, by exactly this address (never any other
-/// `windowsdefender:` address).
-const DEVICE_SECURITY: &str = "windowsdefender://devicesecurity/";
-
 impl Tool {
-    pub const ALL: [Tool; 16] = [
+    pub const ALL: [Tool; 15] = [
         Tool::StorageSettings,
         Tool::DiskCleanup,
         Tool::RecycleBin,
@@ -63,7 +57,6 @@ impl Tool {
         Tool::PrivacyGeneral,
         Tool::PrivacyDiagnostics,
         Tool::WindowsUpdate,
-        Tool::DeviceSecurity,
     ];
 
     pub fn code(self) -> &'static str {
@@ -83,17 +76,15 @@ impl Tool {
             Tool::PrivacyGeneral => "privacyGeneral",
             Tool::PrivacyDiagnostics => "privacyDiagnostics",
             Tool::WindowsUpdate => "windowsUpdate",
-            Tool::DeviceSecurity => "deviceSecurity",
         }
     }
 
     /// The first Windows build that has the tool's page (all of them exist on Windows 10): the
     /// Settings pages "Startup" and "Graphics" arrived with version 1803, the Gaming pages with
-    /// version 1703; Windows Security's "Device security" page (core isolation) with version 1803.
-    /// Privacy, diagnostics and Windows Update are pages of the first Windows 10.
+    /// version 1703. Privacy, diagnostics and Windows Update are pages of the first Windows 10.
     pub fn min_build(self) -> u32 {
         match self {
-            Tool::StartupApps | Tool::GraphicsSettings | Tool::DeviceSecurity => 17134,
+            Tool::StartupApps | Tool::GraphicsSettings => 17134,
             Tool::GamingCaptures | Tool::GameMode => 15063,
             Tool::Notifications
             | Tool::AppsFeatures
@@ -174,9 +165,6 @@ impl Tool {
                 "explorer.exe",
                 &["ms-settings:windowsupdate"],
             ),
-            // Windows Security's own address for the page; the one argument that is not a Settings
-            // or shell address (pinned in the test below).
-            Tool::DeviceSecurity => (Home::Windows, "explorer.exe", &[DEVICE_SECURITY]),
         }
     }
 
@@ -341,11 +329,8 @@ mod tests {
             }
             assert!(args.len() <= 1);
             for a in args {
-                // The one exception is this exact literal – never a `windowsdefender:` prefix.
                 assert!(
-                    a.starts_with("ms-settings:")
-                        || a.starts_with("shell:")
-                        || *a == "windowsdefender://devicesecurity/",
+                    a.starts_with("ms-settings:") || a.starts_with("shell:"),
                     "{a}"
                 );
             }
@@ -410,19 +395,7 @@ mod tests {
                 "explorer.exe",
                 &["ms-settings:windowsupdate"],
             ),
-            (
-                "deviceSecurity",
-                "explorer.exe",
-                &["windowsdefender://devicesecurity/"],
-            ),
         ];
-        assert_eq!(
-            all.iter()
-                .flat_map(|(_, _, args)| args.iter())
-                .filter(|a| a.starts_with("windowsdefender"))
-                .collect::<Vec<_>>(),
-            vec![&"windowsdefender://devicesecurity/"]
-        );
         assert_eq!(all, expected);
         // Each tool's real first build (all on Windows 10), pinned like the arguments.
         let builds: Vec<(&str, u32)> = Tool::ALL
@@ -447,7 +420,6 @@ mod tests {
                 ("privacyGeneral", BASE_BUILD),
                 ("privacyDiagnostics", BASE_BUILD),
                 ("windowsUpdate", BASE_BUILD),
-                ("deviceSecurity", 17134),
             ]
         );
     }
