@@ -64,11 +64,15 @@ type Figures = Record<string, number | string>;
  * `rowsDom…`, `rowsViewport…`, `rowsDomToday…` 6 / 3 / 5 → 2 at both sizes, `routinesVisible…` stays 4 (the line names
  * them); „Nur das hier …“ needs no pick for them (they are never moved), so `taps` 38 → 34 (the taps price ends);
  * `todayThings` 5 → 1 counts things only (the four kept routines stand in the group).
+ * Package 3 (feat/plan-pass, the pass „Einmal durchgehen“) walks the designed path: `taps` 34 → 15, `perThingMax`
+ * 3 → 1, `screens` 8 → 4, `parked` 10 → 0 (no park step: the rest is spread from tomorrow on); `tapsToFirstDone` 10 and
+ * `todayThings` 3 stand under their `PRICE` (ticking is bulk; step 2 lays the three picks on today). Two things from
+ * before find no room in the horizon and stay on their passed day – the preview names them (P17).
  */
 // prettier-ignore
 const IST: Figures = {
-  taps: 34,
-  perThingMax: 3,
+  taps: 15,
+  perThingMax: 1,
   perThingMedian: 0,
   moduleSwitches: 0,
   rowsViewport1920: 2,
@@ -80,10 +84,10 @@ const IST: Figures = {
   tapsToFirstDone: 2,
   routinesVisible1920: 4,
   routinesVisible412: 4,
-  screens: 8,
+  screens: 4,
   todayThings: 1,
   noDayLeft: 0,
-  parked: 10,
+  parked: 0,
   doneInSource: 7,
 };
 
@@ -148,20 +152,13 @@ const PRICE: Price[] = [
     until: ['tapsToFirstDone', 2],
     why: 'ticking is bulk: nothing is done before the confirm at handle 10 (today the first thing is done at 2, the seventh at 14)',
   },
-  // Package 1a (CONCEPT §1, §2): the planner opens in today's room; „Frist vorbei“, „Noch ohne Tag“ and „Noch offen“
-  // are the overview's, one control away („Zur Woche“, +1 handle, +1 view), and a tick seen in the week costs the tap
-  // that opens the day (+1 handle, +1 view). Package 3's pass replaces this path (TARGET taps 16, screens 4).
+  // Package 3 (CONCEPT §4): step 2 lays what is on today – the three picks the scene needs – so today holds three
+  // things where the old path left one (the goal is at most five).
   {
-    figure: 'taps',
-    max: 38,
-    until: ['taps', 36],
-    why: '„Zur Woche“ from today’s room (CONCEPT §1) and „open the day“ before the tick on Tuesday (CONCEPT §2)',
-  },
-  {
-    figure: 'screens',
-    max: 10,
-    until: ['screens', 8],
-    why: 'the overview after the room, and Tuesday’s room before its tick (CONCEPT §1, §2)',
+    figure: 'todayThings',
+    max: 5,
+    until: ['todayThings', 1],
+    why: 'step 2 of the pass lays the invoice due, the mail pile and one ToDo on today (CONCEPT §4, goal ≤ 5)',
   },
   // The room draws every row of today on every width (hand-off 01a: `FIRST_ROWS` and the phone's folded „Danach“ go):
   // all six of today's rows are in the DOM and in sight on the phone, the four routines among them.
@@ -183,11 +180,8 @@ const PRICE: Price[] = [
  * What the goal needs and the planner cannot do itself today (facts; the run takes the way the planner offers instead).
  */
 const NOT_IN_PLANNER = [
-  '„Woche vorschlagen“ fills today up to its capacity (it laid 3 invoices, a ToDo and the mail pile on Monday): no „today stays as it is“, and its preview has no line to leave out (src/modules/planner/routes/PlannerPage.tsx:1922 replan op, :451 showPreview).',
-  '„Nächste Wochen“ parks only what a source keeps for later (ToDos, src/modules/todos/plannable.ts:146 onLater); invoices and the mail pile in the rest of „Nur das hier“ drop back to „Noch ohne Tag“ (src/modules/planner/actions.ts:1172 placeAt) and are moved one by one (⋯ · Verschieben … · day).',
-  '„Nächste Wochen“ exists only as the rest of „Nur das hier …“ on a day sheet (PlannerPage.tsx:1611): a thing under „Noch ohne Tag“ or in „Noch offen“ (open-actions, PlannerPage.tsx:1208: Alle auf heute / Verteilen … / Auswählen) cannot be parked without first lying on a day.',
-  'A row under „Noch ohne Tag“ has no tick (src/modules/planner/components/ThingRow.tsx:503 WaitRow): done is ⋯ · „Erledigt“ (two handles); rows on a day and in „Noch offen“ have the tick.',
-  'The mails themselves are no rows: the pile „E-Mails durchgehen · 6 warten“ is one thing and needs its switch (src/modules/planner/settings.ts:323 pileMail); without it the planner shows no mail at all.',
+  'The coming days of the horizon hold less than the rest: the pass spreads what fits from tomorrow on and names what stays (P17); two things stay on their passed day (src/core/plan/engine.ts heldBack).',
+  'The mails themselves are no rows: the pile „E-Mails durchgehen · 6 warten“ is one thing and needs its switch (src/modules/planner/settings.ts pileMail); without it the planner shows no mail at all.',
 ];
 
 const base = { createdAt: 1, updatedAt: 1, deviceId: 'e2e', deletedAt: null, _f: {} };
@@ -281,8 +275,8 @@ const MAILS = [
 ];
 const MAIL_PILE = 'E-Mails durchgehen';
 
-/** Today, what stays: the four routines and the first bill. */
-const KEEP = [...ROUTINES.map((r) => r.name), 'Stadtwerke Beispiel bezahlen'];
+/** Step 2 of the pass: what goes on today (TARGET's three picks). */
+const TODAY_PICKS = ['Stadtwerke Beispiel bezahlen', MAIL_PILE, 'Steuerunterlagen sortieren'];
 
 /** All things of the scene, for the per-thing figures. */
 const THINGS = [
@@ -617,19 +611,6 @@ async function settled(read: () => Promise<number>): Promise<number> {
   return last;
 }
 
-const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
-/** A day chip of the „Verschieben“ dialog („Do 10.“). */
-function chipLabel(date: string) {
-  const d = new Date(`${date}T12:00:00`);
-  return `${WD[d.getDay()]} ${d.getDate()}.`;
-}
-
-/** A row of the planner by its title (sheet, groups, „Frist vorbei“). */
-const rowOf = (scope: Locator, title: string) =>
-  scope.locator('[data-row-key]').filter({ hasText: title }).first();
-
-const tabs = (page: Page) => page.getByRole('navigation', { name: 'Ansicht' });
-
 function record(info: TestInfo, figures: Figures, facts: unknown) {
   mkdirSync(OUT, { recursive: true });
   writeFileSync(`${OUT}/W-${info.project.name}.json`, JSON.stringify({ figures }, null, 1));
@@ -696,156 +677,70 @@ test.describe('Wiedereinstieg – zehn Tage nicht geöffnet', () => {
 
     const hand = new Hand(page);
     hand.start();
-    // 0 The planner opens in today's room (package 1a); „Frist vorbei“, „Noch ohne Tag“ and „Noch offen“ are the
-    // overview's – one control away (CONCEPT §1, a named PRICE).
-    await hand.tap(page.getByTestId('to-week'), 'Zur Woche');
-    hand.view('Woche');
-    await overviewReady(page);
-    const late = page.getByTestId('planner-late');
-    // 1 The two invoices paid during the break: the late row opens, „Bezahlt“ (today, the whole sum).
-    for (const payee of PAID_OUTSIDE) {
-      const title = `${payee} bezahlen`;
-      const row = rowOf(late, title);
-      await hand.tap(row.locator('button[data-row]').first(), `Aufklappen: ${title}`, title);
+    // 0 Today's room offers the pass first (planner day room 3: twelve things lie on passed days, two invoices are
+    // late – „Einiges wartet. Einmal durchgehen“).
+    const offer = page.getByTestId('pass-offer');
+    await expect(offer).toBeVisible();
+    await hand.tap(offer.getByRole('button', { name: 'Einmal durchgehen' }), 'Einmal durchgehen');
+    const pass = page.getByTestId('planner-pass');
+    await expect(pass).toBeVisible();
+    await expect(page).toHaveURL(/[?&]pass=1/);
+    hand.view('Durchgang: Schritt 1');
+    // 1 „Was davon ist schon erledigt?“ – „Alle offenen zeigen“ adds the things on a day and without one; the seven
+    // done outside are ticked (the two late invoices are paid as of today by their tick), one confirm.
+    await hand.tap(
+      pass.getByRole('button', { name: 'Alle offenen zeigen' }),
+      'Alle offenen zeigen',
+    );
+    const doneOutside = [
+      ...DONE_PAST,
+      ...PAID_OUTSIDE.map((p) => `${p} bezahlen`),
+      DONE_AHEAD,
+      ...DONE_NODAY,
+    ];
+    for (const title of doneOutside)
       await hand.tap(
-        row.getByRole('button', { name: 'Bezahlt', exact: true }),
-        `Bezahlt: ${title}`,
-        title,
-      );
-      await expect
-        .poll(
-          async () =>
-            (await rows<{ payee: string; status: string }>(page, 'invoices_invoice')).find(
-              (i) => i.payee === payee,
-            )?.status,
-        )
-        .toBe('paid');
-      hand.done();
-    }
-    // 2 Two ToDos without a day, done: „Noch ohne Tag“ opens; its rows have no tick – ⋯ · „Erledigt“.
-    const head = page.getByRole('button', { name: /^Noch ohne Tag (aus|ein)klappen$/ });
-    await hand.tap(head, 'Noch ohne Tag aufklappen');
-    await expect(head).toHaveAttribute('aria-expanded', 'true');
-    for (const title of DONE_NODAY) {
-      await hand.tap(
-        page.getByRole('button', { name: `Aktionen für ${title}`, exact: true }),
-        `⋯ ${title}`,
-        title,
-      );
-      await hand.tap(
-        page.getByRole('menuitem', { name: 'Erledigt', exact: true }),
-        'Erledigt',
-        title,
-      );
-      await expect
-        .poll(
-          async () => (await rows<Task>(page, 'todos_task')).find((x) => x.title === title)?.done,
-        )
-        .toBe(true);
-    }
-    // 3 „Woche vorschlagen“: every thing without a day gets one (the mail pile too) – preview, „Übernehmen“.
-    await hand.tap(page.getByTestId('suggest-week'), 'Woche vorschlagen');
-    hand.view('Vorschlag');
-    const apply = page.getByRole('button', { name: 'Übernehmen', exact: true });
-    await hand.tap(apply, 'Übernehmen (Vorschlag)');
-    await expect(apply).toHaveCount(0);
-    await settled(() => noDay(page));
-    // 4 „Noch offen“: the two done ones ticked, the rest of the passed days onto today.
-    await hand.tap(tabs(page).getByText(/^Noch offen/), 'Reiter Noch offen');
-    hand.view('Noch offen');
-    for (const title of DONE_PAST)
-      await hand.tap(
-        page.getByRole('checkbox', { name: `Erledigt: ${title}`, exact: true }),
+        pass.getByRole('checkbox', { name: title, exact: true }),
         `Erledigt: ${title}`,
         title,
       );
+    await hand.tap(
+      pass.getByRole('button', { name: `${doneOutside.length} abhaken`, exact: true }),
+      `${doneOutside.length} abhaken`,
+    );
+    await expect(pass.getByRole('heading', { name: /Was ist heute dran\?/ })).toBeVisible();
     await expect
       .poll(async () =>
-        (await rows<Task>(page, 'todos_task')).filter((x) => DONE_PAST.includes(x.title) && x.done),
+        (await rows<Task>(page, 'todos_task')).filter(
+          (x) => x.done && [...DONE_PAST, DONE_AHEAD, ...DONE_NODAY].includes(x.title),
+        ),
       )
-      .toHaveLength(DONE_PAST.length);
-    await hand.tap(page.getByRole('button', { name: 'Alle auf heute' }), 'Alle auf heute');
-    await expect(page.getByTestId('planner-open').getByRole('checkbox')).toHaveCount(0);
-    // 5 Back to the plan: today now holds everything; „Nur das hier …“ keeps five, the rest goes to „Nächste Wochen“.
-    await hand.tap(tabs(page).getByText(/^Plan$/), 'Reiter Plan');
-    hand.view('Plan');
-    const sheet = page.getByTestId(`day-${TODAY}`);
-    await expect(sheet).toBeVisible();
-    const beforeKeep = await settled(() => onDay(page, TODAY));
-    await hand.tap(
-      page.getByRole('button', { name: 'Weitere Optionen', exact: true }).first(),
-      'Seite ⋯',
-    );
-    await hand.tap(page.getByRole('menuitem', { name: 'Nur das hier …' }), 'Nur das hier …');
-    // The routines stand in the day's routines group (package 2a): never rows of the selection, never moved by the
-    // rest – they stay on their day without a pick.
-    for (const title of KEEP.filter((k) => !ROUTINES.some((r) => r.name === k)))
+      .toHaveLength(DONE_PAST.length + 1 + DONE_NODAY.length);
+    hand.done();
+    hand.view('Durchgang: Schritt 2');
+    // 2 „Was ist heute dran?“ – the three picks the scene needs (TARGET): the invoice due on Wednesday, the mail pile
+    // and one ToDo from before go on today (the routines stand on today anyway, in their group); one confirm.
+    const picks = TODAY_PICKS;
+    for (const title of picks)
       await hand.tap(
-        sheet.getByRole('checkbox', { name: `„${title}“ auswählen`, exact: true }),
-        `Bleibt: ${title}`,
+        pass.getByRole('checkbox', { name: title, exact: true }),
+        `Heute: ${title}`,
         title,
       );
-    await hand.tap(page.getByRole('button', { name: 'Nur das hier', exact: true }), 'Nur das hier');
-    const rest = page.getByRole('dialog', { name: /^Der Rest/ });
-    await expect(rest).toBeVisible();
-    hand.view('Dialog Der Rest');
-    await hand.tap(rest.getByRole('button', { name: /^Nächste Wochen/ }), 'Nächste Wochen');
-    await expect(rest).toHaveCount(0);
-    await expect.poll(() => onDay(page, TODAY)).toBeLessThan(beforeKeep);
-    // 6 What the rest dropped back under „Noch ohne Tag“ (no „Nächste Wochen“ for money or the mail pile): the two
-    // invoices to the day before their deadline, the mails to tomorrow – ⋯ · „Verschieben …“ · the day.
-    await expect.poll(() => noDay(page)).toBeGreaterThan(0);
-    const moves: [string, string][] = [
-      ...INVOICES.filter(
-        (i) => !PAID_OUTSIDE.includes(i.payee) && !KEEP.includes(`${i.payee} bezahlen`),
-      ).map((i): [string, string] => [`${i.payee} bezahlen`, addDays(i.dueDate, -1)]),
-      [MAIL_PILE, addDays(TODAY, 1)],
-    ];
-    for (const [title, to] of moves) {
-      if (!(await page.getByRole('button', { name: `Aktionen für ${title}`, exact: true }).count()))
-        await hand.tap(head, 'Noch ohne Tag aufklappen');
-      await hand.tap(
-        page.getByRole('button', { name: `Aktionen für ${title}`, exact: true }).first(),
-        `⋯ ${title}`,
-        title,
-      );
-      await hand.tap(page.getByRole('menuitem', { name: 'Verschieben …' }), 'Verschieben …', title);
-      const dialog = page.getByRole('dialog').last();
-      await expect(dialog).toBeVisible();
-      hand.view(`Dialog Verschieben: ${title}`);
-      await hand.tap(
-        dialog.getByRole('button', { name: chipLabel(to), exact: true }),
-        `Tag ${chipLabel(to)}`,
-        title,
-      );
-      await expect(dialog).toHaveCount(0);
-    }
-    // 7 The ToDo done outside that lies on Tuesday: its tile, its row (a link into Tuesday's room – the overview has
-    // no tick, CONCEPT §2's named price), its tick.
-    const tuesday = addDays(TODAY, 1);
-    await hand.tap(page.getByTestId(`week-${tuesday}`), `Tag ${chipLabel(tuesday)}`);
     await hand.tap(
-      page
-        .getByTestId(`day-${tuesday}`)
-        .getByRole('link', { name: new RegExp(`^${DONE_AHEAD}.*Öffnet den Tag\\.$`) }),
-      `Tag öffnen: ${DONE_AHEAD}`,
-      DONE_AHEAD,
+      pass.getByRole('button', { name: 'Auf heute legen', exact: true }),
+      'Auf heute legen',
     );
-    hand.view(`Tag ${chipLabel(tuesday)}`);
-    await expect(page).toHaveURL(new RegExp(`[?&]day=${tuesday}`));
-    await hand.tap(
-      page
-        .getByTestId(`day-${tuesday}`)
-        .getByRole('checkbox', { name: `Erledigt: ${DONE_AHEAD}`, exact: true }),
-      `Erledigt: ${DONE_AHEAD}`,
-      DONE_AHEAD,
-    );
-    await expect
-      .poll(
-        async () =>
-          (await rows<Task>(page, 'todos_task')).find((x) => x.title === DONE_AHEAD)?.done,
-      )
-      .toBe(true);
+    await expect(pass.getByRole('heading', { name: /Wohin mit dem Rest\?/ })).toBeVisible();
+    hand.view('Durchgang: Schritt 3');
+    // 3 „Wohin mit dem Rest?“ – the preview spreads the rest from tomorrow on; „Übernehmen“ ends in today's room.
+    await expect(pass.getByTestId('pass-preview')).toBeVisible();
+    const confirm = pass.getByTestId('pass-confirm');
+    await expect(confirm).toBeEnabled();
+    await hand.tap(confirm, 'Übernehmen');
+    await expect(page).toHaveURL(new RegExp(`[?&]day=${TODAY}`));
+    await expect(page.getByTestId(`day-${TODAY}`)).toBeVisible();
+    const moves: [string, string][] = [];
 
     // The state reached, read in this week's overview (its tiles name what lies on each day).
     await page.goto(`/planner?week=${TODAY}`);
@@ -890,6 +785,10 @@ test.describe('Wiedereinstieg – zehn Tage nicht geöffnet', () => {
       firstText,
       lastText: await page.locator('main').innerText(),
     });
+    // Package 3 asserts the pass's TARGET itself (hand-off 03 „Tests“).
+    if (process.env.MEASURE !== '1')
+      for (const k of ['taps', 'perThingMax', 'screens', 'tapsToFirstDone'])
+        expect(figures[k], `Wiedereinstieg TARGET: ${k}`).toBeLessThanOrEqual(TARGET[k] as number);
     // The goal itself holds whatever the figures say.
     expect(todayThings).toBeLessThanOrEqual(5);
     expect(noDayLeft).toBe(0);

@@ -3,6 +3,7 @@ import { FOCUS_SESSION_KEY } from '@/core/focus/state';
 import { START_KEY } from '../actions';
 import { OVERLOAD_WEEK_KEY } from '../overload';
 import { DAY_KEY, THEN_NARROW_KEY, THEN_WIDE_KEY, WEEK_CHECK_KEY } from '../pageKeys';
+import { PASS_DISMISSED_KEY, PASS_DRAFT_KEY, PASS_KNOWN_KEY } from '../pass';
 import { ROOM_FOLD_KEY, ROUTINES_FOLD_KEY, ROUTINES_OFFER_KEY } from '../room';
 import { LAST_RUN_KEY } from '../run';
 import { TOPIC_FILTER_KEY, TOPIC_LAST_KEY } from '../topic';
@@ -26,6 +27,10 @@ export const PLANNER_META_KEYS: readonly string[] = [
   // Package 2a.
   ROUTINES_FOLD_KEY,
   ROUTINES_OFFER_KEY,
+  // Package 3.
+  PASS_KNOWN_KEY,
+  PASS_DRAFT_KEY,
+  PASS_DISMISSED_KEY,
 ];
 
 /** A round (`core/focus`): core's key, it may hold a title as today. Allowed only where a round starts or ends. */
