@@ -51,8 +51,9 @@ const manifest: ModuleManifest = {
       defaultSize: 'l',
       sizes: ALL_WIDGET_SIZES,
       component: () => import('./widgets/TodayWidget'),
-      // living scenes, package 7: birds on the wire (modules/extras.md)
-      picture: { step: 2, spot: 'wire', vars: () => import('./picture') },
+      // living scenes, package 7: birds on the wire (modules/extras.md); pictures round 2, package 4: no scene in the
+      // wide place (the list gets the card's whole width), the strip everywhere else
+      picture: { step: 2, spot: 'wire', wide: 'none', vars: () => import('./picture') },
     },
     {
       id: 'next',

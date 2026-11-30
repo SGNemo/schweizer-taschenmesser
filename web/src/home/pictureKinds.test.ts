@@ -157,6 +157,45 @@ describe("`wide: 'none'` (pictures round 2): no picture in the wide place, the s
   });
 });
 
+describe('the calendar card "Heute & Morgen" (pictures round 2, package 4)', () => {
+  const calendarCard = async (size: 's' | 'm' | 'l', pageWide: boolean, desktop: boolean) => {
+    const { allManifests } = await import('@/core/modules/registry');
+    const w = allManifests
+      .find((m) => m.id === 'calendar')!
+      .widgets!.find((x) => x.id === 'today')!;
+    const { isWidePlace } = await import('./widePlace');
+    return {
+      key: 'calendar:today',
+      moduleId: 'calendar',
+      picture: w.picture,
+      widePlace: isWidePlace(size, pageWide, desktop),
+    } satisfies KindCard;
+  };
+  const six = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => scene(id));
+
+  it.each(['m', 'l'] as const)(
+    'size %s in the wide place: none, and the next scene card gets its place',
+    async (size) => {
+      const cal = await calendarCard(size, true, true);
+      expect(cal.picture?.wide).toBe('none');
+      expect(kinds([cal, ...six])).toEqual(['none', ...Array(6).fill('scene')]);
+      expect(kinds([cal, scene('a'), scene('b')], { view: 'cockpit' })).toEqual([
+        'none',
+        'scene',
+        'scene',
+      ]);
+    },
+  );
+  it('size s on a wide page: the strip (scene), counted in the cap', async () => {
+    const cal = await calendarCard('s', true, true);
+    expect(kinds([cal, ...six])).toEqual([...Array(6).fill('scene'), 'sign']);
+  });
+  it('size l at 412 (the phone, one column): the strip stays', async () => {
+    const cal = await calendarCard('l', false, false);
+    expect(kinds([cal])).toEqual(['scene']);
+  });
+}, 30_000);
+
 describe('cards without a picture of their own (maintainer report 2026-11-29: "ein komisches Feld wie ein Block")', () => {
   it('every widget of every module without a picture is "none" on the overview and in the cockpit, with room to spare', async () => {
     const { allManifests } = await import('@/core/modules/registry');
