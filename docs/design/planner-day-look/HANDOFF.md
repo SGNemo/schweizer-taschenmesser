@@ -1,6 +1,6 @@
 # Planner day look – where each build package finds its look
 
-For the packages of [planner-day-room/PACKAGES](../planner-day-room/PACKAGES.md). The mockup is the specification of the look: **port it, do not redesign**; behaviour stays as that round's hand-overs say. Words: [COPY](COPY.md) wins over the working copy for the ids it names. Run `PR=1 node docs/design/planner-day-look/mockups/render.mjs` for pictures.
+For the packages of [planner-day-room/PACKAGES](../planner-day-room/README.md). The mockup is the specification of the look: **port it, do not redesign**; behaviour stays as that round's hand-overs say. Words: [COPY](COPY.md) wins over the working copy for the ids it names. Run `PR=1 node docs/design/planner-day-look/mockups/render.mjs` for pictures.
 
 | Package | Surface | Look | Mockup |
 | --- | --- | --- | --- |

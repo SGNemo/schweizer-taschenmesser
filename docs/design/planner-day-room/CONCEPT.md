@@ -1,6 +1,6 @@
 # Planner day room – concept (behaviour only)
 
-What each surface does, in which states, on which data. **How it looks is not decided here** (a separate design chat owns layout, picture and final wording); German words in „…“ are working words ([COPY](COPY.md)). Facts with file and line: [ANALYSIS](ANALYSIS.md). Gaps between modules and plan: [CONCEPT-LINKS](CONCEPT-LINKS.md). Exact functions, keys and tests: `handoff/`. Paths under `web/src/`.
+What each surface does, in which states, on which data. **How it looks is not decided here** (a separate design chat owns layout, picture and final wording); German words in „…“ are working words ([COPY](COPY.md)). Facts with file and line: [ANALYSIS](ANALYSIS.md). Gaps between modules and plan: [CONCEPT-LINKS](CONCEPT-LINKS.md). Exact functions, keys and tests: the code and [decisions/plan-day-room](../../decisions/plan-day-room.md). Paths under `web/src/`.
 
 ## 0. What every package keeps
 
