@@ -792,6 +792,25 @@ impl DiskFiles {
     /// a part – only names this store makes, never a part that is being written. Run at start and
     /// once per session.
     pub fn sweep(&self) {
+        self.sweep_parts();
+        // a paused card whose part is gone (expired, the folder removed) cannot go on any more
+        let paused: Vec<([u8; 32], [u8; 16])> = lock(&self.records)
+            .list
+            .iter()
+            .filter(|r| r.direction == Direction::In && r.state == FileState::Paused)
+            .filter_map(|r| Some((unhex::<32>(&r.peer)?, unhex::<16>(&r.id)?)))
+            .collect();
+        for (peer, id) in paused {
+            if !self.part_paths(&peer, &id).0.is_file() {
+                self.update(Direction::In, &peer, &id, |r| {
+                    r.state = FileState::Failed;
+                    r.reason = Some("expired".to_owned());
+                });
+            }
+        }
+    }
+
+    fn sweep_parts(&self) {
         let dir = self.parts_dir();
         let Ok(entries) = fs::read_dir(&dir) else {
             return;
@@ -869,6 +888,7 @@ impl DiskFiles {
         if let Some(w) = slot.writing.take() {
             // a newer session of the same device: the older writer is done
             drop(w);
+            self.set_rest((*peer, *offer.id()), None);
         }
         slot.already = false;
         let name = received_name(offer.name(), offer.mime(), &self.host.fallback());
@@ -1030,10 +1050,15 @@ impl DiskFiles {
     /// Bytes of a part that a new offer of the same file would resume from (already counted).
     fn kept(&self, peer: &[u8; 32], offer: &Offer) -> u64 {
         let (part, meta) = self.part_paths(peer, offer.id());
+        let now = self.host.now_ms();
         let fits = fs::read(&meta)
             .ok()
             .and_then(|b| serde_json::from_slice::<PartMeta>(&b).ok())
-            .is_some_and(|m| m.size == offer.size() && m.sha == hex(offer.sha256()));
+            .is_some_and(|m| {
+                m.size == offer.size()
+                    && m.sha == hex(offer.sha256())
+                    && now.saturating_sub(m.started) < KEEP_PART_MS
+            });
         let len = fs::metadata(part).map_or(0, |m| m.len());
         if fits && len <= offer.size() {
             len
@@ -1045,7 +1070,10 @@ impl DiskFiles {
     /// Opens (or resumes) the part and accepts – or refuses when there is no room.
     fn start(&self, slot: &mut InSlot, peer: &[u8; 32], offer: &Offer) -> Decision {
         let id = offer.id();
-        let full = |s: &Self| {
+        let full = |s: &Self, slot: &mut InSlot| {
+            // refused: nothing stands for this file any more (the sweep may take an old part)
+            slot.offer = None;
+            s.set_rest((*peer, *id), None);
             s.update(Direction::In, peer, id, |r| {
                 r.state = FileState::Full;
                 r.reason = None;
@@ -1053,7 +1081,7 @@ impl DiskFiles {
             Decision::Refuse(RefuseCode::Full)
         };
         if fs::create_dir_all(self.parts_dir()).is_err() || !self.plain_dirs() {
-            return full(self);
+            return full(self, slot);
         }
         let (part, meta_path) = self.part_paths(peer, id);
         let now = self.host.now_ms();
@@ -1083,7 +1111,7 @@ impl DiskFiles {
             .cap
             .is_some_and(|cap| self.used().saturating_add(need).saturating_add(others) > cap);
         if !room || capped {
-            return full(self);
+            return full(self, slot);
         }
         let writing = if resumable {
             Self::rehash(&part, from)
@@ -1108,7 +1136,7 @@ impl DiskFiles {
             })
         };
         let Some(writing) = writing else {
-            return full(self);
+            return full(self, slot);
         };
         let from = writing.written;
         slot.writing = Some(writing);
@@ -1244,8 +1272,8 @@ impl DiskFiles {
         w.hasher.update(bytes);
         w.written += bytes.len() as u64;
         let done = w.written;
-        drop(slot);
         self.set_rest((*peer, *id), Some(size - done));
+        drop(slot);
         self.count(peer, bytes.len() as u64);
         self.progress(Direction::In, peer, id, done);
         Ok(())
@@ -1303,8 +1331,9 @@ impl DiskFiles {
         let (part, meta) = self.part_paths(peer, id);
         let folder = self.folder();
         let Some((final_name, path)) = Self::place(&part, &folder, &wanted) else {
-            // the checked part stays (a new offer of the same file resumes at its end)
-            self.update(Direction::In, peer, id, |r| r.state = FileState::Paused);
+            // the sender hears `failed` and drops it: so does this side
+            self.drop_part(peer, id);
+            self.update(Direction::In, peer, id, |r| r.state = FileState::Failed);
             return ResultCode::Failed;
         };
         let _ = fs::remove_file(meta);
@@ -1539,9 +1568,12 @@ impl DiskFiles {
             .filter_map(|r| unhex::<16>(&r.id))
             .collect();
         for id in ids {
+            // a yes given before does not carry over to a new pairing, and its part goes
+            self.drop_part(peer, &id);
             self.update(Direction::In, peer, &id, |r| {
                 r.state = FileState::Withdrawn;
                 r.reason = None;
+                r.approved = false;
             });
         }
     }

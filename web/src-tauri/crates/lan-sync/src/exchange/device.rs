@@ -306,7 +306,8 @@ impl Worker {
                 }
             }
             Event::Result(id, code) => {
-                if self.ended.contains(&id) || self.mine == Some(id) {
+                // also early, while this file still streams (the PC's disk filled up)
+                if self.own(&id) && !self.waiting_out.contains(&id) {
                     self.forget_own(&id);
                     self.skip.push(id);
                     f.sent(&hub, sess, &id, SendOutcome::Done(code));
@@ -397,7 +398,13 @@ impl Worker {
                 }
                 Ok(n) => {
                     if self.s.chunk(&id, next, &self.buf[..n]).is_err() {
-                        return false;
+                        if self.s.is_over() {
+                            return false;
+                        }
+                        // the PC answered early (its `result` is on its way): wait for it
+                        self.sending = None;
+                        self.ended.push(id);
+                        break;
                     }
                     self.sending = Some((id, next + n as u64));
                 }

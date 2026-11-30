@@ -2268,4 +2268,47 @@ mod exchange_disk_over_socket {
         assert_eq!(std::fs::read(placed).unwrap(), bytes);
         close(s, d);
     }
+
+    #[test]
+    fn an_early_full_from_the_pc_ends_the_phone_file_and_keeps_the_session() {
+        // council R2: the PC's disk filled while the phone's file streamed
+        let pc = Arc::new(MemoryFiles::new());
+        pc.fail_writes
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        let r = rig_files(
+            ServerConfig {
+                tick: Duration::from_millis(20),
+                ..ServerConfig::default()
+            },
+            pc.clone(),
+        );
+        let key = granted(&r);
+        let (tmp, files) = phone_files();
+        std::fs::create_dir_all(&tmp.0).unwrap();
+        let src = tmp.0.join("Gross.bin");
+        std::fs::write(&src, data(2 * 1024 * 1024)).unwrap();
+        let token = files.queue(r.hub_key.as_bytes(), &src, None).unwrap();
+        let (s, d) = phone(&r, &key, &files);
+        until("the PC said full", || {
+            files
+                .view(&token)
+                .is_some_and(|v| v.state == FileState::Full)
+        });
+        // not queued again, and the session lives on (the worker still pings and takes files)
+        assert!(!files.queued(
+            r.hub_key.as_bytes(),
+            &unhex16(&files.view(&token).unwrap().id)
+        ));
+        std::thread::sleep(Duration::from_millis(300));
+        assert!(!s.is_over());
+        close(s, d);
+    }
+
+    fn unhex16(text: &str) -> [u8; 16] {
+        let mut out = [0u8; 16];
+        for (i, pair) in text.as_bytes().chunks(2).enumerate() {
+            out[i] = u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap();
+        }
+        out
+    }
 }

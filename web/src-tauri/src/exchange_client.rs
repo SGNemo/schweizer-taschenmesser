@@ -301,13 +301,6 @@ pub async fn exchange_client_open<R: Runtime>(
                 }
             }
         }
-        if session.files() {
-            let worker =
-                DeviceFiles::start(session.clone(), files, *hub.as_bytes(), &feed, pending);
-            if let Ok(mut slot) = shared.files.lock() {
-                *slot = worker;
-            }
-        }
         {
             // file notes go to this session's page (set only once this `open` won)
             let on_event = on_event.clone();
@@ -318,6 +311,13 @@ pub async fn exchange_client_open<R: Runtime>(
                     progress,
                 });
             })));
+        }
+        if session.files() {
+            let worker =
+                DeviceFiles::start(session.clone(), files, *hub.as_bytes(), &feed, pending);
+            if let Ok(mut slot) = shared.files.lock() {
+                *slot = worker;
+            }
         }
         *open = Some((id, shared));
         Ok(id)
