@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { Link } from 'react-router';
 import { useNow } from '@/core/focus/useNow';
 import { toDateString } from '@/core/time/now';
@@ -16,9 +16,10 @@ export type LakePlace = 'aside' | 'beside' | 'strip';
  * and under it the day's count as text – the only words a screen reader meets here, the picture is `aria-hidden`. At 0
  * there is no line and no reserved room; the link to the tab "Erledigt" is left out while that tab is open. Where the
  * page shows no scene ("Bilder: Aufgeräumt" or "Dezent", "Bild zeigen" off for ToDos) neither picture nor caption is
- * there – as on the habits page; the tab "Erledigt" keeps the day's ticks.
+ * there – as on the habits page; the tab "Erledigt" keeps the day's ticks. Memoised: the page re-renders on every
+ * dialog, menu and selection; the picture only when its place, the ToDos or the link change.
  */
-export function LakePicture({
+export const LakePicture = memo(function LakePicture({
   place,
   tasks,
   doneHref,
@@ -51,4 +52,4 @@ export function LakePicture({
       ) : null}
     </div>
   );
-}
+});
