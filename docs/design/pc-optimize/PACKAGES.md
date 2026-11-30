@@ -86,3 +86,5 @@ Skills: review loop, file-pr, babysit-pr, leaving-pr-comments. Full stop.
 ## As built
 
 (each package adds one paragraph: PR link, what differs from the hand-off and why, hand tests listed)
+
+- **1 (`feat/pc-optimize-tab`):** as handed off, with these differences: the battery flag is its own read `disk_has_battery` (`Option<bool>` from `GetSystemPowerStatus`; P1 only on `Some(false)`, unknown shows neither line nor "passt"); `Tool::min_build` is 10240 for every tool except `StartupApps` (17134); the "Alle Maßnahmen" heading and the sr-only first column of the since table use two keys COPY lacks (`opt.measures.title`, `opt.since.what`); the axe runs (light/dark, 1920 and Pixel 7) live in `e2e/disk-optimize.spec.ts`, since `a11y.spec.ts` lists no desktop-only page. Hand tests PO-1-1..3.

@@ -288,3 +288,45 @@ pub fn disk_care_health() -> Result<::pc_tune::health::Health, String> {
     let reg = system_registry().ok_or("unsupported")?;
     Ok(::pc_tune::health::health(reg.as_ref()))
 }
+
+/// The Windows build and the tools it has (codes of `pc_tune::Tool`), so the page offers only
+/// pages this Windows knows. Takes nothing.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CareTools {
+    build: u32,
+    tools: Vec<&'static str>,
+}
+
+/// Windows' own tools this build offers. A build that cannot be read counts as the first
+/// Windows 10.
+#[tauri::command(async)]
+pub fn disk_care_tools() -> Result<CareTools, String> {
+    let reg = system_registry().ok_or("unsupported")?;
+    let build = tweaks::windows_build(reg.as_ref());
+    Ok(CareTools {
+        build,
+        tools: Tool::available(build),
+    })
+}
+
+/// "Optimieren", Befund D1: the primary display's current refresh rate and the highest one at the
+/// same resolution – two numbers, nothing else of the display. `None` when they cannot be read.
+/// Read on request only (tab open, "Nachsehen").
+#[tauri::command(async)]
+pub fn disk_display_modes() -> Result<Option<::system_info::display::DisplayModes>, String> {
+    if !::pc_tune::SUPPORTED {
+        return Err("unsupported".to_string());
+    }
+    Ok(::system_info::display::primary())
+}
+
+/// "Optimieren", Befund P1: whether this PC has a battery (`None` = Windows cannot tell). One
+/// yes/no from the existing battery read; no level, no capacity.
+#[tauri::command(async)]
+pub fn disk_has_battery() -> Result<Option<bool>, String> {
+    if !::pc_tune::SUPPORTED {
+        return Err("unsupported".to_string());
+    }
+    Ok(::system_info::has_battery())
+}

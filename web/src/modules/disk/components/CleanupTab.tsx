@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatTimestamp } from '@/core/i18n/format';
 import { getPlatform } from '@/core/platform';
 import type { CareTool, CleanupPlace } from '@/core/platform/optimize';
@@ -30,6 +30,8 @@ interface Props {
   onScan: (path: string) => void;
   /** To the drives tab (duplicates and large old files live in a drive's scan). */
   onDrives: () => void;
+  /** Came here from "Optimieren" ("Aufräumen öffnen"): the tab's heading takes the focus. */
+  focusHeading?: boolean;
 }
 
 /**
@@ -38,7 +40,7 @@ interface Props {
  * with the ticked node ids (block list, recycle bin by default, second confirmation natively).
  * What Windows handles more safely itself (recycle bin, update leftovers) is only linked.
  */
-export function CleanupTab({ onScan, onDrives }: Props) {
+export function CleanupTab({ onScan, onDrives, focusHeading = false }: Props) {
   const phase = useCleanupStore((s) => s.phase);
   const progress = useCleanupStore((s) => s.progress);
   const places = useCleanupStore((s) => s.places);
@@ -48,6 +50,10 @@ export function CleanupTab({ onScan, onDrives }: Props) {
   const refresh = useCleanupStore((s) => s.refresh);
   const [deleting, setDeleting] = useState<{ scanId: number; ids: number[] } | null>(null);
   const x = t.disk.tidy;
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (focusHeading) heading.current?.focus();
+  }, [focusHeading]);
 
   const status =
     phase === 'searching'
@@ -62,6 +68,9 @@ export function CleanupTab({ onScan, onDrives }: Props) {
 
   return (
     <div className={styles.tab}>
+      <h2 ref={heading} tabIndex={-1} className="sr-only">
+        {t.disk.tabs.tidy}
+      </h2>
       <p className={styles.lead}>{x.lead}</p>
       <div className={styles.bar}>
         {/* One status region for searching, the result figure and a failure: it changes in place. */}

@@ -25,6 +25,7 @@ import {
 
 import type {
   CareEntry,
+  CareTool,
   CleanupCategory,
   CleanupPlace,
   OptimizeService,
@@ -556,6 +557,7 @@ const fakeToggle = (
   risk,
   sourceUrl,
   refresh,
+  original: null,
 });
 
 /** The native catalogue (`crates/pc-tune/src/tweaks.rs`) with invented states. */
@@ -841,7 +843,12 @@ export function createFakeDisk(): DiskService {
       return entry.id;
     },
     async tweaks() {
-      return tweaks.map((x) => ({ ...x, options: [...x.options] }));
+      return tweaks.map((x) => {
+        // Like the native side: only the power plan names its plan from before, if still listed.
+        const first = x.kind === 'choice' ? tweakOriginals.get(x.id)?.choice : null;
+        const original = first && x.options.some((o) => o.id === first) ? first : null;
+        return { ...x, options: [...x.options], original };
+      });
     },
     async setTweak(id, target) {
       const tweak = tweaks.find((x) => x.id === id);
@@ -877,6 +884,31 @@ export function createFakeDisk(): DiskService {
       // The older open change of this setting gives its undo to the new one.
       refreshUndo();
       return entryId;
+    },
+    async careTools() {
+      // Tests set `__tmCareBuild` to play another Windows (default: Windows 11 24H2).
+      const build = (globalThis as { __tmCareBuild?: number }).__tmCareBuild ?? 26100;
+      const all: CareTool[] = [
+        'storageSettings',
+        'diskCleanup',
+        'recycleBin',
+        'startupApps',
+        'systemProtection',
+        'powerSettings',
+        'displayAdvanced',
+      ];
+      // Mirrors `Tool::min_build` in `crates/pc-tune/src/tools.rs`: the Settings page "Startup"
+      // arrived with build 17134, everything else is in every Windows 10.
+      return { build, tools: all.filter((x) => x !== 'startupApps' || build >= 17134) };
+    },
+    async displayModes() {
+      // Tests set `__tmCareDisplay` (or `null`) to play another display; default 60 of 144 Hz.
+      const g = globalThis as { __tmCareDisplay?: { nowHz: number; maxHz: number } | null };
+      return g.__tmCareDisplay === undefined ? { nowHz: 60, maxHz: 144 } : g.__tmCareDisplay;
+    },
+    async hasBattery() {
+      // Tests set `__tmCareBattery` to play a laptop; default: a desktop without one.
+      return (globalThis as { __tmCareBattery?: boolean | null }).__tmCareBattery ?? false;
     },
     async resetTweaks() {
       // Tests can name settings that were "changed in Windows since" (`__tmCareResetLeft`: left

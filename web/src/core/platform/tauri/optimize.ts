@@ -1,6 +1,8 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
 import type {
   CareHealth,
+  CareTools,
+  DisplayModes,
   CareHistory,
   CleanupProgress,
   CleanupResult,
@@ -48,5 +50,8 @@ export function createOptimize(): OptimizeService {
     tweaks: () => call<TweakState[]>('disk_tweaks_list'),
     setTweak: (id, target) => call<number | null>('disk_tweak_set', { id, target }),
     resetTweaks: () => call<TweakReset>('disk_tweaks_reset_all'),
+    careTools: () => call<CareTools>('disk_care_tools'),
+    displayModes: () => call<DisplayModes | null>('disk_display_modes'),
+    hasBattery: () => call<boolean | null>('disk_has_battery'),
   };
 }

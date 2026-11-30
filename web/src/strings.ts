@@ -5374,8 +5374,7 @@ export const de = {
     tabs: {
       drives: 'Laufwerke',
       tidy: 'Aufräumen',
-      startup: 'Autostart',
-      tweaks: 'Windows-Einstellungen',
+      optimize: 'Optimieren',
       system: 'System',
       history: 'Verlauf',
     } as const,
@@ -6049,6 +6048,112 @@ export const de = {
       title: 'Laufwerkszustand',
       health: (drive: string) =>
         `${drive} meldet Probleme. Am besten sicherst du bald die Daten darauf.`,
+    },
+    /** Tab "Optimieren" (PC optimieren, COPY.md): Befund, since, all measures. */
+    opt: {
+      lead: 'Was auf diesem PC etwas bringt – und was es kostet. Was Nemo ändert, kannst du zurücknehmen; anderes öffnet Nemo dir in Windows.',
+      onlyWindows:
+        'Optimieren gibt es nur unter Windows. Auf diesem Gerät ändert Nemo hier nichts.',
+      loading: 'Nemo sieht nach …',
+      failed: 'Nemo konnte diesen PC gerade nicht lesen.',
+      check: 'Nachsehen',
+      openInWindows: 'In Windows öffnen',
+      openInWindowsLabel: (title: string) => `In Windows öffnen: ${title}`,
+      openFailed:
+        'Das ließ sich nicht öffnen. Die Seite gibt es in dieser Windows-Version vielleicht nicht.',
+      resetHint:
+        'Setzt die Einstellungen auf den Stand vor deiner ersten Änderung zurück. Autostart-Einträge nimmst du im Verlauf einzeln zurück.',
+      befund: {
+        eyebrow: 'Befund',
+        title: 'Was Nemo auf diesem PC sieht',
+        readAt: (time: string) => `gelesen um ${time}`,
+        autostart: (n: number) =>
+          n === 1
+            ? '1 Programm startet mit Windows.'
+            : `${formatNumber(n)} Programme starten mit Windows.`,
+        autostartSub: 'Weniger Programme beim Start heißt: schneller bereit, mehr Speicher frei.',
+        autostartAction: 'Ansehen',
+        driveFull: (drive: string, pct: number) =>
+          `Laufwerk ${drive} ist zu ${formatNumber(pct)} % voll.`,
+        driveSubSsd: 'Ab etwa 85 % kann eine SSD langsamer schreiben.',
+        driveSub: 'Mehr freier Platz gibt Windows Luft für Updates.',
+        driveAction: 'Aufräumen öffnen',
+        refresh: (now: number, max: number) =>
+          `Dein Hauptbildschirm läuft mit ${formatNumber(now)} Hz, kann aber ${formatNumber(max)} Hz.`,
+        refreshSub: (max: number) =>
+          `Mit ${formatNumber(max)} Hz wirken Bewegungen in Spielen und beim Scrollen flüssiger.`,
+        refreshAction: 'In Windows öffnen',
+        saver: 'Aktiver Energiesparplan: Energiesparmodus.',
+        saverSub:
+          'Er spart Strom und bremst dafür den Prozessor. An diesem PC ohne Akku bringt das wenig.',
+        saverAction: 'Ausbalanciert wählen',
+        fine: (list: string) => `Sieht gut aus: ${list}.`,
+        fineItem: {
+          drives: 'Systemlaufwerk hat genug Platz',
+          refresh: 'Bildschirm mit voller Bildrate',
+          plan: 'Energiesparplan passt',
+        } as Record<string, string>,
+        allFine: 'Nemo sieht hier gerade nichts, was sich lohnt.',
+        fold: 'Befund einklappen',
+        unfold: 'Befund zeigen',
+      },
+      since: {
+        title: 'Seit deiner ersten Änderung',
+        note: 'Aus dem Verlauf – Nemo speichert dafür nichts extra.',
+        what: 'Wert',
+        before: 'Vorher',
+        now: 'Jetzt',
+        autostart: 'Programme beim Start',
+        plan: 'Energiesparplan',
+        noBoot:
+          'Ob Windows dadurch schneller startet, kann Nemo ohne Administratorrechte nicht messen.',
+        fold: 'Vergleich einklappen',
+        unfold: 'Vergleich zeigen',
+      },
+      measures: {
+        title: 'Alle Maßnahmen',
+      },
+      group: {
+        start: 'Start',
+        energie: 'Energie',
+        ruhiger: 'Ruhiger und privater',
+        ruhigerNote: 'Macht den PC nicht schneller – nur ruhiger, privater oder übersichtlicher.',
+        fold: (name: string) => `${name} einklappen`,
+        unfold: (name: string) => `${name} zeigen`,
+      },
+      autostartToggle: (n: number) =>
+        n === 1 ? '1 Programm ansehen' : `${formatNumber(n)} Programme ansehen`,
+      label: {
+        gain: 'Bringt:',
+        cost: 'Kostet:',
+        for: 'Für:',
+        forRow: {
+          animations: 'wer es ruhiger mag',
+          dragFullWindows: 'wer es ruhiger mag',
+          pointerSonar: 'wer es ruhiger mag',
+          fileExtensions: 'wer oft mit Dateien arbeitet',
+          hiddenFiles: 'wer oft mit Dateien arbeitet',
+          advertisingId: 'wer weniger teilen will',
+          trackAppLaunches: 'wer weniger teilen will',
+        } as Record<string, string>,
+      },
+      row: {
+        autostart: {
+          title: 'Autostart-Programme',
+          gain: 'Schneller bereit nach dem Anmelden, mehr Speicher frei.',
+          cost: 'Ausgeschaltete Programme starten erst, wenn du sie öffnest.',
+          for: 'alle',
+        },
+        plan: {
+          title: 'Energiesparplan',
+          gain: 'Etwas mehr Leistung am Netzteil, auf Desktop-PCs meist wenig; am Laptop mehr Akku mit dem sparsamen Plan.',
+          cost: 'Mehr Leistung heißt mehr Strom und Wärme.',
+          for: 'alle; am Laptop mit Bedacht',
+        },
+      },
+      power: {
+        allAccounts: 'Gilt für alle Konten dieses PCs.',
+      },
     },
   },
 
