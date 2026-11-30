@@ -212,15 +212,19 @@ export async function collectPlanDone(
       try {
         const source = (await load()).default;
         if (!source.listDone) return [];
-        return (await source.listDone(day)).map((d): PlanDoneEntry => ({
-          moduleId: m.id,
-          itemKey: `${m.id}:${d.key}`,
-          title: d.title,
-          ...(d.entityId ? { entityId: d.entityId } : {}),
-          reopen: !!source.onReopen && d.reopen !== false,
-          ...(finite(d.doneAt) !== undefined ? { doneAt: finite(d.doneAt)! } : {}),
-          ...(finite(d.minutes) !== undefined ? { minutes: finite(d.minutes)! } : {}),
-        }));
+        return (await source.listDone(day)).map((d): PlanDoneEntry => {
+          const doneAt = finite(d.doneAt);
+          const minutes = finite(d.minutes);
+          return {
+            moduleId: m.id,
+            itemKey: `${m.id}:${d.key}`,
+            title: d.title,
+            ...(d.entityId ? { entityId: d.entityId } : {}),
+            reopen: !!source.onReopen && d.reopen !== false,
+            ...(doneAt !== undefined ? { doneAt } : {}),
+            ...(minutes !== undefined ? { minutes } : {}),
+          };
+        });
       } catch (e) {
         console.error(
           `[plannable] done of "${m.id}" failed`,

@@ -1029,6 +1029,7 @@ export interface PlanDone {
   doneAt?: number;
   /** How long the thing was, whole minutes (its estimate at the source), where cheap to know: the cairn's height. */
   minutes?: number;
+  // `doneAt` and `minutes` are planner-internal: never into an `aiSchema`, an export, the data API or a notification.
 }
 export type PlanTodaySource = () => Promise<PlanToday | undefined>;
 

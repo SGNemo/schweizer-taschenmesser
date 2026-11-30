@@ -9,6 +9,7 @@
  * `plan:<templateId>:<date>`, derived and never stored; a day that has any session already offers none.
  * Ticked off = a logged session from the template, today.
  */
+import { doneAtOn } from '@/core/plan/doneAt';
 import { notDeleted } from '@/core/db/repo';
 import type { PlannableItem, PlannableSource } from '@/core/modules/types';
 import { today } from '@/core/time/dates';
@@ -83,11 +84,16 @@ const source: PlannableSource = {
       .equals(day)
       .filter((s) => notDeleted(s) && isLogged(s))
       .toArray();
-    return logged.map((s) => ({
-      key: s.id,
-      title: t.fitness.calendar.session(sessionTitle(s)),
-      ...(s.durationMin ? { minutes: s.durationMin } : {}),
-    }));
+    return logged.map((s) => {
+      // the way's cairn (living scenes, package 3): the logged session row's own time, when it is of that day
+      const at = doneAtOn(s.updatedAt, day);
+      return {
+        key: s.id,
+        title: t.fitness.calendar.session(sessionTitle(s)),
+        ...(s.durationMin ? { minutes: s.durationMin } : {}),
+        ...(at !== undefined ? { doneAt: at } : {}),
+      };
+    });
   },
   async onEstimate(id, minutes) {
     // A plan day has no record of its own; its length stays the template's.

@@ -3,6 +3,7 @@
  * "In den Plan" and has not finished. No date and nothing hard: a Merkzettel is a wish, the planner finds
  * free time for it. Ticked off in the plan is "Erledigt" here; the estimate edited there is kept.
  */
+import { doneAtOn } from '@/core/plan/doneAt';
 import type { PlannableItem, PlannableSource } from '@/core/modules/types';
 import { t } from '@/strings';
 import { donePatch, planMinutesOf } from './logic';
@@ -40,11 +41,16 @@ const source: PlannableSource = {
     const done = (await itemRepo.active().toArray()).filter(
       (i) => i.inPlan && i.done && i.doneOn === day && !i.letGoAt && i.kind !== 'link',
     );
-    return done.map((i) => ({
-      key: i.id,
-      title: planTitleOf(i),
-      ...(i.planMinutes ? { minutes: i.planMinutes } : {}),
-    }));
+    return done.map((i) => {
+      // the way's cairn (living scenes, package 3): the ticked row's own time, when it is of that day
+      const at = doneAtOn(i.updatedAt, day);
+      return {
+        key: i.id,
+        title: planTitleOf(i),
+        ...(i.planMinutes ? { minutes: i.planMinutes } : {}),
+        ...(at !== undefined ? { doneAt: at } : {}),
+      };
+    });
   },
   // „Wieder öffnen“: back to open, as „Wieder offen“ in the list; nothing else changes.
   async onReopen(id) {
