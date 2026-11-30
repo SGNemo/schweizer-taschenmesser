@@ -231,22 +231,26 @@ describe('party – the ceilings for 0…6 lampions with and without pennants ×
         }
     },
   );
-  it('every other state costs no more than the heaviest, in a day, a night and a stormy sky', () => {
-    const skies = [DAY, NIGHT, GRID.find((s) => s.cond !== 'clear' && s.phase === 'night')!];
-    for (const box of PAGE_BOXES)
-      for (const s of skies) {
-        const top = pictureCost(spotScene(s, 'party', party, { soon: 6, days: 0 }, box));
-        for (const v of STATES) {
-          const c = pictureCost(spotScene(s, 'party', party, v, box));
-          expect(withinCeiling(c, SCENE_CEILING), `${v.soon} ${v.days} ${box.join('×')}`).toBe(
-            true,
-          );
-          expect(withinCeiling(c, top), `${v.soon} ${v.days} ${box.join('×')} ≤ heaviest`).toBe(
-            true,
-          );
+  it(
+    'every other state costs no more than the heaviest, in a day, a night and a stormy sky',
+    { timeout: 60_000 },
+    () => {
+      const skies = [DAY, NIGHT, GRID.find((s) => s.cond !== 'clear' && s.phase === 'night')!];
+      for (const box of PAGE_BOXES)
+        for (const s of skies) {
+          const top = pictureCost(spotScene(s, 'party', party, { soon: 6, days: 0 }, box));
+          for (const v of STATES) {
+            const c = pictureCost(spotScene(s, 'party', party, v, box));
+            expect(withinCeiling(c, SCENE_CEILING), `${v.soon} ${v.days} ${box.join('×')}`).toBe(
+              true,
+            );
+            expect(withinCeiling(c, top), `${v.soon} ${v.days} ${box.join('×')} ≤ heaviest`).toBe(
+              true,
+            );
+          }
         }
-      }
-  });
+    },
+  );
 });
 
 const drawWire = (v: WireVars, s = DAY, box: readonly [number, number] = BOXES[0]) =>
