@@ -100,6 +100,8 @@ council (Guardian Pflicht: Datei-Sicherheit, nie ausführen, Pfade; Architect: S
 
 **As built 2b-2** (`feat/exchange-store`): the disk store `crates/lan-sync` `exchange::store::DiskFiles` on both sides (parts in `.nemo-incoming`, hash while writing, resume ≤ 24 h, the offer's hash decides, create-new placement, `Zone.Identifier` else „andere“, fixed limits with the day count in the app data, free space, phone cap 2 GB, `Downloads/Nemo` with startup/system folders refused), a `Session` number on every `ExchangeFiles` call (newest wins), the phone's worker `exchange::device` (receives, sends from cache tokens, pings during transfers), `FEATURE_FILES` offered on both sides, the seam lists files by token (`files`, `onFile`, `sendFile`). Nothing a user can start yet – that is 2c. Decisions: `docs/decisions/core-device-exchange-files.md` (package 2b-2).
 
+**As built 2c** (`feat/exchange-files-ui`): commands by token on both sides (pick, answer, withdraw, forget, resend, open – `plain` checked in Rust –, reveal, share, save-as, preview, folder), the drop through WebView2's `postMessageWithAdditionalObjects` (the main window keeps `dragDropEnabled: false`), the phone's picker/share/save in the new plugin `plugins/exchange-files` (no command of its own), previews by the new crate `crates/thumbs` (+381 KiB), the receive folder in `exchange/settings.json`, file cards with calm states, `PageAction` „Datei“, e2e with the fake. Left for 3: the measurements and hand tests on real devices (AX-T1, AX5–AX9, AX-F1–F3), the first APK and Windows build with this code. Decisions: `docs/decisions/core-device-exchange-files.md` (package 2c).
+
 #### Prompt – 2c (`feat/exchange-files-ui`)
 
 ```
@@ -161,6 +163,47 @@ Lies CONCEPT.md §2, §7; plugins/share-intent, pages/ShareTarget.tsx, core/even
 check, test, e2e (Handy-Viewport Teilen, Menüeintrag), Handtests AX10–AX12.
 ## Skills
 council (Guardian Pflicht; Advocate: Teilen-Ziel in 3 Taps), design:ux-copy, file-pr, babysit-pr. Full stop.
+```
+
+#### Prompt – 3 (as built)
+
+```
+Git: docs/PROMPT-TEMPLATES.md#git · Rules: #hard-rules · Docs: #knowledge · Closing: #closing · PR: #pr-text
+Routing: Claude Code · Austausch – Teilen-Ziel und „An Handy senden“ (Paket 3) · Opus
+
+# Aufgabe: Austausch Paket 3 – aus anderen Apps und aus Modulen senden: Teilen-Ziel am Handy, „An PC senden“, „An Handy senden“
+Branch `feat/exchange-share` von frischem `develop`. Nie parallel zu einem offenen PR in `crates/lan-sync`, `src/lan_*.rs`, `src/remote*.rs`, `src/exchange*.rs`, `plugins/share-intent`, `plugins/exchange-files` oder `crates/remote-input` (vorher `npm run chats:status`; gibt es einen, Hinweis ins Board und warten).
+
+Lies zuerst: docs/design/device-exchange/CONCEPT.md §2 und §7, docs/decisions/core-device-exchange-files.md (Bullet „package 2c“ ganz, dazu **For 3**), docs/rules/remote-control.md (Muster „nie Dateien“), `plugins/share-intent` (Kotlin `ShareIntentPlugin.kt`, `IntakeRules.kt`, Rust `mobile.rs`), `plugins/exchange-files` (Kotlin `ExchangeFilesPlugin.copy` als Vorlage für das Kopieren), Shell `src/exchange_client.rs` (`exchange_client_send_file`, `exchange_client_pick`, `kick`), `src/exchange_files.rs` (`CACHE_OUT`, `cached`, `is_token`, `forget`), Web `pages/ShareTarget.tsx`, `core/platform/types.ts` (`ExchangeService`: `sendFile`, `pickFiles`, `send`), `modules/exchange/services.ts` (`deliver`, `refreshFiles`), `core/events`, `modules/accounts/__tests__/exclusion.test.ts`. Wo dieser Prompt vom gebauten Stand abweicht, gilt der gebaute Stand.
+
+## Schnitt (fest)
+- 2a–2c sind gemergt: Dateien per Token auf beiden Seiten, Picker/Teilen/Speichern unter am Handy (`plugins/exchange-files`, ohne eigenen Befehl), Drop am PC über WebView2, Vorschaubilder (`crates/thumbs`), Ordnerwahl, Karten.
+- **3 (dieser Chat):** Teilen-Ziel am Handy (Bilder/Dateien aus anderen Apps → PC), „An PC senden“ zuerst im ShareTarget, „An Handy senden“ als Eintrag in Merkliste (`bookmarks`), Notizen (`notes`), Browser (`browser`), „Als ToDo / Als Notiz“ auf Textkarten, plus was 2c liegen ließ (unten).
+- **4 (danach):** Zwischenablage, mehrere Dateien/Gruppenzeile beim Senden, Benachrichtigung, Aufräumen, Nutzer-Doku.
+
+## Pflichtliste
+- share-intent: `ACTION_SEND` / `ACTION_SEND_MULTIPLE` für `image/*` und `*/*` (Text und Links bleiben wie heute). Kotlin kopiert jede `content://`-URI **abseits des Haupt-Threads** in den Ordner, den Rust nennt: `<Tauri app_cache_dir>/exchange-out/<32 hex>` plus `<token>.name` (UTF-8 ≤ 255 Byte) – Android `cacheDir/exchange-out/` (Tauri 2.12 hängt dort keinen Bezeichner an), nie selbst raten (Rust gibt den Pfad wie bei `exchange_client_pick`). Deckel: der freie Platz der Warteschlange (2 GB minus offene, wie `exchange_client_pick`), höchstens 20 Dateien je Teilen; eine halbe Kopie wird gelöscht. Rust bekommt nur Cache-Tokens; JS sieht nie einen Pfad.
+- Senden aus dem Teilen-Ziel: je Cache-Token `exchange_client_send_file(token)` (gibt den Datei-Token; der Worker bietet sofort an – `kick`). Fehlercodes `not-found`, `too-large`, `not-paired`, `storage` ruhig formulieren. Eine geteilte Kopie, die nie gesendet wird (Nutzer bricht ab), löscht ein neuer Befehl (z. B. `exchange_client_drop_cached(tokens)`, nur `is_token`, nur in `exchange-out`, nie eine Kopie mit Datensatz).
+- `pages/ShareTarget.tsx`: „An PC senden“ zuerst, wenn das Modul an ist und ein PC gekoppelt ist; sonst wie heute. Für Text/Link dieselbe Aktion über die Item-Strecke (`deliver`). In ≤ 3 Taps vom Teilen-Menü bis „gesendet“; danach eine ruhige Zeile („Geht raus, sobald …“ aus `t.exchange.files.queued`).
+- `core/exchange/send.ts`: `canSendToDevice()` und `sendToDevice({ kind, body })` → Event auf dem Bus; das Modul `exchange` abonniert in `services.ts` und legt eine Item-Karte an (PC: `exchange_send` an das eine freigegebene Gerät; mehrere → Auswahl „An Gerät senden …“). **Keine Modul-Importe**, kein Manifest-Vertrag geändert. PC → Handy-**Dateien** aus Modulen gibt es nicht (nur Pfade, die Rust aus Dialog oder Drop kennt): „An Handy senden“ schickt Text/Link.
+- Je ein Menüeintrag in Merkliste, Notizen, Browser („An dein Handy senden“ / mit Gerätenamen); nie aus `accounts` (Prüfung in `accounts/__tests__/exclusion.test.ts` ergänzen).
+- „Als ToDo / Als Notiz“ auf Textkarten über die bestehenden Schnellerfassungsziele (kein Import eines Moduls).
+- Aus 2c übernommen: Dev-Preview-APK und Windows-Build mit dem 2c-Code einmal bauen lassen (Kotlin von `plugins/exchange-files` und `src/exchange_drop.rs` sind hier nur typgeprüft); Messung AX-T1 (MB/s, Touchpad-Latenz während einer Übertragung) und die Handtests AX5–AX9 sowie AX-F1–AX-F3 durch Sven abhaken lassen, Befunde als Fixes in diesem Paket.
+- Fake (`fakeExchange.ts`) um das Teilen-Ziel erweitern (Hook „teilt n Dateien“); e2e im Handy-Viewport: Teilen → „An PC senden“ → Karte; Menüeintrag in Notizen/Merkliste/Browser → Karte.
+- Freigabe: 2c und 3 brauchen beide Seiten im selben Release (Entscheidung 2b-2 „Release note“).
+
+## Abnahme
+`cargo test`/`clippy` für die Shell, `tauri-plugin-share-intent`, `tauri-plugin-exchange-files` (Kotlin-Regeltests in `plugins/share-intent/android/rules-test` ergänzen und laufen lassen); in `web/` `npm run check`, `test`, `e2e` grün, `check:i18n`, `check:modules`; Handtests AX10–AX12 in MANUAL-TESTS (AX10 Foto aus der Galerie teilen → PC, AX11 drei Dateien auf einmal teilen, AX12 „An Handy senden“ aus Notizen und Browser). Neue Texte in `strings.ts` und im englischen Katalog.
+
+## Docs
+Ein Bullet „package 3“ in `docs/decisions/core-device-exchange-files.md` (oder neue Datei `core-device-exchange-share.md`, die Datei ist über dem Budget; Index in `core.md`), darunter **For 4:** was Paket 4 wissen muss. Kurzer „As built 3“-Absatz in PACKAGES.md. Änderungsnotiz in `.changes/` (de + en, Nutzersicht: aus anderen Apps teilen, „An Handy senden“). Notizen ins Notizen-Repo (`notes/claude-device-exchange.md`).
+
+## Skills
+council (Guardian Pflicht: nie ein Pfad durch JS, Kopien begrenzt und aufgeräumt, `accounts` ausgeschlossen, keine Modul-Importe; Advocate: Teilen-Ziel in 3 Taps, ruhige Texte), design:ux-copy, file-pr, babysit-pr. Full stop.
+
+## Ende: Prompt für das nächste Paket
+Gib als letzten Teil deiner Schlussnachricht den fertigen Prompt für **Paket 4** (`feat/exchange-polish`) aus. Er soll im selben Format stehen wie dieser (Kopfzeilen Git/Routing, Lies zuerst, Schnitt, Pflichtliste, Abnahme, Docs, Skills) und auf dem gebauten Stand von 3 beruhen: echte Funktionsnamen, Tokens und Events; was in 3 liegen blieb, kommt in die Pflichtliste. Grundlage ist „Prompt – package 4“ in PACKAGES.md (an den gebauten Stand angepasst) plus „For 4“ aus den Entscheidungen. Schreib denselben Prompt auch in PACKAGES.md unter „Prompt – package 4“ als „Prompt – 4 (as built)“.
+Paket 4 erzeugt zuletzt den Prompt für den Abschluss der Runde: Regelzeile R prüfen, STATUS-Zeile als eigener `docs(status)`-PR, README der Runde auf „built“, Arbeitsdokumente aufräumen, CHATS-Zeile entfernen.
 ```
 
 ### Prompt – package 4: clipboard, several files, polish (`feat/exchange-polish`)

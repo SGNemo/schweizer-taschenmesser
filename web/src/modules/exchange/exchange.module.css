@@ -91,3 +91,91 @@
   justify-content: space-between;
   gap: var(--space-2);
 }
+
+/* ---- files (package 2c) ---- */
+
+.preview {
+  display: block;
+  width: auto;
+  height: auto;
+  inline-size: min(100%, 16rem);
+  max-block-size: 16rem;
+  border-radius: var(--radius-sm);
+  object-fit: contain;
+}
+
+/* the name cut in the middle: the start may end in „…“, the end with the extension always shows */
+.fileName {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  font-weight: var(--weight-semibold);
+}
+
+.nameStart {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.nameEnd {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.warning {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  font-size: var(--text-sm);
+  color: var(--warning-ink);
+}
+
+.askingBar {
+  margin-top: var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.folder {
+  margin-bottom: var(--space-3);
+}
+
+.drop {
+  position: relative;
+  border-radius: var(--radius-md);
+  outline: 2px dashed transparent;
+  outline-offset: var(--space-1);
+}
+
+.dragging {
+  outline-color: var(--border-strong);
+}
+
+/* over the list, so nothing below moves while dragging */
+.dropHint {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  margin: 0;
+  padding: var(--space-2);
+  text-align: center;
+  color: var(--text-muted);
+  background: var(--surface-raised);
+  border-radius: var(--radius-md);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
