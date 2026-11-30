@@ -872,3 +872,26 @@ fn an_unpaired_device_leaves_no_open_cards() {
     assert_eq!(r.view(37).state, FileState::Withdrawn);
     assert_eq!(r.files.view(&t).unwrap().state, FileState::Cancelled);
 }
+
+#[test]
+fn a_yes_never_carries_over_to_a_new_pairing() {
+    let r = rig();
+    let big = Offer::new(
+        [38; 16],
+        100 * MB + 1,
+        [0; 32],
+        "big.mkv".into(),
+        String::new(),
+    )
+    .unwrap();
+    let s = next_session();
+    r.files.offered(&PEER, s, &big);
+    assert!(r.files.answer(&r.view(38).token, true));
+    r.files.stopped(&PEER, s, &[38; 16], Stopped::Withdrawn);
+    // unpaired and paired again: the same file asks again
+    r.files.peer_gone(&PEER);
+    assert_eq!(
+        r.files.offered(&PEER, next_session(), &big),
+        Decision::Wait(WaitReason::Large)
+    );
+}

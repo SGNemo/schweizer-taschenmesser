@@ -792,7 +792,10 @@ impl DiskFiles {
     /// a part – only names this store makes, never a part that is being written. Run at start and
     /// once per session.
     pub fn sweep(&self) {
-        self.sweep_parts();
+        // a parts folder that cannot be read (a drive offline) says nothing about the parts
+        if !self.sweep_parts() {
+            return;
+        }
         // a paused card whose part is gone (expired, the folder removed) cannot go on any more
         let paused: Vec<([u8; 32], [u8; 16])> = lock(&self.records)
             .list
@@ -813,10 +816,12 @@ impl DiskFiles {
         }
     }
 
-    fn sweep_parts(&self) {
+    /// `false` when the parts folder cannot be read (missing counts as read: no parts).
+    fn sweep_parts(&self) -> bool {
         let dir = self.parts_dir();
-        let Ok(entries) = fs::read_dir(&dir) else {
-            return;
+        let entries = match fs::read_dir(&dir) {
+            Ok(e) => e,
+            Err(e) => return e.kind() == std::io::ErrorKind::NotFound,
         };
         let now = self.host.now_ms();
         // the slots are copied out first: no slot is ever locked while the map is (lock order)
@@ -867,6 +872,7 @@ impl DiskFiles {
                 });
             }
         }
+        true
     }
 
     fn sweep_once_per(&self, session: Session) {
@@ -1560,10 +1566,22 @@ impl DiskFiles {
     }
 
     /// A device is no longer paired: what it queued here goes, and its open incoming cards end
-    /// quietly: their parts go now and a yes given before does not carry over.
+    /// quietly: their parts go now and no yes given before carries over to a new pairing. Its
+    /// exchange session is closed by the unpairing itself (the hub), so no part is being written.
     pub fn peer_gone(&self, peer: &[u8; 32]) {
         self.withdraw_for(peer);
         let p = hex(peer);
+        {
+            let mut records = lock(&self.records);
+            for r in records
+                .list
+                .iter_mut()
+                .filter(|r| r.direction == Direction::In && r.peer == p)
+            {
+                r.approved = false;
+            }
+            self.save_records(&records);
+        }
         let ids: Vec<[u8; 16]> = lock(&self.records)
             .list
             .iter()
@@ -1576,7 +1594,6 @@ impl DiskFiles {
             self.update(Direction::In, peer, &id, |r| {
                 r.state = FileState::Withdrawn;
                 r.reason = None;
-                r.approved = false;
             });
         }
     }
