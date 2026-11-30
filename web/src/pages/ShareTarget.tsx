@@ -300,9 +300,7 @@ function SharedFiles({ files, left }: { files: number; left: number }) {
       setLines(sharedFilesLines(await ex.sendShared(), waitingLine(waiting)));
       setDone(true);
     } catch (e) {
-      setLines([
-        e instanceof Error && e.message === 'not-paired' ? t.exchange.phone.notPaired : s.failed,
-      ]);
+      setLines([e instanceof Error && e.message === 'not-paired' ? s.notPaired : s.failed]);
     } finally {
       setBusy(false);
     }

@@ -55,6 +55,21 @@ describe('share target → device exchange (package 3)', () => {
     expect((await phone.files()).filter((f) => f.direction === 'out')).toHaveLength(3);
   });
 
+  it('a PC that unpaired meanwhile: the files line says so', async () => {
+    const phone = createFakeExchange('phone');
+    setPlatform({
+      ...createWebPlatform(),
+      exchange: { ...phone, sendShared: () => Promise.reject(new Error('not-paired')) },
+    });
+    setDeviceTargets('phone', [{ id: 'pc', name: '' }]);
+    const user = userEvent.setup();
+    open('/share?files=1&left=0');
+    await user.click(await screen.findByRole('button', { name: t.exchange.send.toPc }));
+    await waitFor(() =>
+      expect(screen.getByTestId('share-files-note')).toHaveTextContent(t.exchange.send.notPaired),
+    );
+  });
+
   it('without the exchange it says what makes it go, and sends nothing', async () => {
     open('/share?files=2&left=1');
     expect(await screen.findByText(t.exchange.send.filesNeedExchange)).toBeTruthy();

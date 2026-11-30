@@ -86,7 +86,7 @@ export function sendLabel(side: 'pc' | 'phone' | null, target: DeviceTarget): st
 /** A calm line for the outcome (the module's toast); a waiting card says what makes it go. */
 export function sendLine(side: 'pc' | 'phone' | null, outcome: SendOutcome): string {
   if (outcome === 'queued') {
-    // kept first, then what makes it go
+    // kept first, then what makes it go (`waiting` is published by the phone only, so „für deinen PC“)
     const held = waitingLine(useDeviceTargets.getState().waiting);
     return held
       ? `${t.exchange.send.ready} ${held}`
