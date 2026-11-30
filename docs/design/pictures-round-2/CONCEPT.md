@@ -1,8 +1,6 @@
 # Pictures round 2 – the drafts and what was decided
 
-**Decided by the maintainer on 2026-11-30 ("Richtung B, sonst alles ok"):** direction **B** for the ToDos card, one ToDo card, the sheet as recommended. §1 keeps both directions as shown at the stop; everything built follows B – the rules B needs are in [A11Y §1](A11Y.md), the measures in [handoff/1](handoff/1-todos-card.md).
-
-Mockups: `mockups/` (drawing: `upright.js`; pages `p2-*.html`). Analysis: [ANALYSIS](ANALYSIS.md). The ten sentences and the rules of the living scenes hold ([MODULE-IDENTITY](../MODULE-IDENTITY.md), [RULES-DRAFT](../living-scenes/RULES-DRAFT.md)); where this round changes a rule it says so in §6.
+**Decided by the maintainer on 2026-11-30:** first "Richtung B, sonst alles ok", then, the same day, "auf alle Fragen Empfehlung nehmen" and on being asked: "Doch A". Built is direction **A** for the ToDos card (the pure picture band, the count in the text), one ToDo card, the sheet as recommended. §1 keeps both directions as shown at the stop; the measures for the build are in [handoff/0-common](handoff/0-common.md) and [handoff/1](handoff/1-todos-card.md).
 
 ## 1. The upright form – two directions for the ToDos card
 
@@ -22,7 +20,7 @@ Cost as drawn in the mockup (no culling, one path per shape): 167 elements for t
 | | **A – Seitenstreifen** | **B – Tagesbild mit Zahl** |
 | --- | --- | --- |
 | What | a pure picture band at the card's right edge, top to bottom | the same place, wider; the day's number stands on its sky |
-| Size on a card of ≥ 2 columns | from 8 px under the card's top to 8 px over its foot, 8 px from the right edge; width = band height / 3.2, at least 136 and at most 184 px | the same insets; 248 px wide. A card so low that this box is under 1.6 high to 1 wide (the empty card, both focus parts off) shows the built wide form there, without the figure – the count then stands in the text |
+| Size on a card of ≥ 2 columns | from 8 px under the card's top to 8 px over its foot, 8 px from the right edge; width = band height / 3.2, at least 136 and at most 184 px | the same insets; 248 px wide |
 | Text on it | none | "8" (32 px, 700) and "heute erledigt" (12 px, 600) at the top left in the sky's ink; nothing at 0. **As drawn the text is not on plain sky:** the glow of the sun or moon lies under it on every sky, stars at night, a cloud's edge beside it – the rule for text on a picture forbids all three |
 | Where the number stands otherwise | in the card's text ("HEUTE · 8 erledigt") | only on the picture (real text, read by a screen reader in the card's order) |
 | Width left for the rows (780 px card, measured) | 540 px (today 381) | 476 px |
@@ -32,7 +30,7 @@ Cost as drawn in the mockup (no culling, one path per shape): 167 elements for t
 | Risk | by day it is mostly a view | the rule "text on a scene" opens (§6); under a rain sky the text fails contrast as drawn (light theme: caption 2.8 : 1, number 4.2 : 1; dark theme: caption 4.0 : 1 – the other skies pass with 5.4 : 1 or more). B therefore needs what the clock's tiles have: the body moved away or left out, stars and clouds kept out of the text box, and an ink per sky; a large count of done things is close to a score – absent at 0 and never compared with anything, but prominent |
 | One column, phone | both: the built strip at the card's foot (112 px), the number in the text line | |
 
-**Recommendation at the stop: A; chosen: B.** The two objections to B are answered in the work-out: the text box is kept plain by rule (the body stands clear or is left out, stars and cloud edges are kept out – as on the panorama), and the number stays the day's count without any target, comparison or history (absent at 0). The recommendation as it stood: It answers the complaint directly – no corner, no squeezed list, the whole height used – and it stays inside every existing rule except the shape of a card picture (§6). B is the prettier picture, but it makes "how much did I get done" the loudest thing on the day's card, a number this app has so far kept small on purpose ([FOCUS-GUIDELINES](../FOCUS-GUIDELINES.md), point 4: "no pressure, no counters that only grow"; the living scenes: a picture is never a counter to push), and as drawn it breaks the rule for text on a picture.
+**Recommendation: A – chosen.** It answers the complaint directly – no corner, no squeezed list, the whole height used – and it stays inside every existing rule except the shape of a card picture (§6). B is the prettier picture, but it makes "how much did I get done" the loudest thing on the day's card, a number this app has so far kept small on purpose ([FOCUS-GUIDELINES](../FOCUS-GUIDELINES.md), point 4: "no pressure, no counters that only grow"; the living scenes: a picture is never a counter to push), and as drawn it breaks the rule for text on a picture. For the build the band is a fixed 184 px (the widest the drafts showed); a card so low that the band is under 1.6 high to 1 wide (the empty card) shows the built wide form there.
 
 ## 2. One ToDo card
 
@@ -47,7 +45,7 @@ Cost as drawn in the mockup (no culling, one path per shape): 167 elements for t
 | (evening, week) | the wrap-up and the week line, as today | "Heute" |
 
 - No ToDo stands twice in the card.
-- The count of the day stands once: after HEUTE while the day plan shows, otherwise in the DANACH line ("· 14 offen · 2 warten · 8 heute erledigt") – every state the lake shows is text in the card (direction A; under B the number stands on the picture).
+- The count of the day stands once: after HEUTE while the day plan shows, otherwise in the DANACH line ("· 14 offen · 2 warten · 8 heute erledigt") – every state the lake shows is text in the card.
 - With "Jetzt dran" and "Tagesplan" both switched off in Fokus & Aufmerksamkeit the card is the DANACH list alone, which is the old "Offene ToDos". **This changes today's behaviour:** the card "Heute" shows only a hint and a link to the settings in that case.
 - One column and phone: the line, JETZT DRAN and one line "14 offen · 2 warten · 8 heute erledigt"; the strip at the foot.
 - The picture is the ToDos' own (the lake). The calendar's birds are no longer lent to it.
@@ -94,7 +92,7 @@ So the picture changes about once a week instead of twice a year per person, and
 | Rule today | Change | Needs |
 | --- | --- | --- |
 | a scene on a card of ≥ 2 columns: the right 44 %, at most 0.8 high | a picture names its place on such a card (`WidgetPicture.wide`): `corner` (as built: the garden and every picture that says nothing), `upright` (the lake) or `none` (the wire: strip on one column only) | answered: yes |
-| scenes carry no text | one figure on the upright lake's plain sky, by the panorama's rule ([A11Y §1](A11Y.md)); no other scene carries text | answered: B |
+| scenes carry no text | unchanged – direction B, which needed a figure on the lake, was not chosen | – |
 | "No picture on the list page" (todos) | the panel of the habits page on both pages | asked for by the maintainer |
 | `todos:next` shows a folded widget's picture | gone | question 2 |
 | the planner's way on `todos:next` (package 3, not built) | another place – that package's prompt must be rewritten before it starts | a note in CHATS |
@@ -108,6 +106,6 @@ So the picture changes about once a week instead of twice a year per person, and
 2. **One ToDo card instead of two?** Recommendation: **yes** (§2).
 3. **The sheet: change 4, 9 and 10, remove 5, keep the rest?** Recommendation: **yes** (§5).
 
-**Answers (2026-11-30):** 1 – **B**; 2 – yes; 3 – yes.
+**Answers (2026-11-30):** 1 – **A** (after a first "B"); 2 – yes; 3 – yes.
 
 Not asked, because the brief asked for them: the picture on the ToDos page and on the people page (§3, §4).

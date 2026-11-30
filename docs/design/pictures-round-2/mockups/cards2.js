@@ -2,16 +2,15 @@
    Needs, in this order: ../../weather-scenes-2/mockups/palette.js, scene.js, ../../living-scenes/mockups/world.js, icons.js,
    signs.js, cards.js, shell.js, then upright.js (this folder).
    window.R2 = {
-     todoCard(o)      THE ToDo card (direction B, „Tagesbild mit Zahl“): a 248 px picture band at the right edge, the day's number on
-                      its sky. o = { sky, done, state: 'main' | 'leer' | 'wenig' | 'noPlan' | 'onlyNext' | 'evening', big, narrow,
-                      bilder: 'aufgeraeumt' | 'dezent' (no picture), still: 0..1 (the third boat sailing in) }
+     todoCard(o)      THE ToDo card (direction A, „Seitenstreifen“): a pure picture band 184 px wide at the right edge, no text on it;
+                      the day's count is text, exactly once, never at 0. o = { sky, done, state: 'main' | 'leer' | 'wenig' | 'noPlan' |
+                      'onlyNext' | 'evening', big, narrow, bilder: 'aufgeraeumt' | 'dezent' (no picture), still: 0..1 (the third boat sailing in) }
      calCard(o)       Kalender „Heute & Morgen“ (o = { sky, noPic }): the strip at the card's foot, or no picture (grey mark)
      peopleCard(o)    Nächste Geburtstage (380) with the round-2 party strip (o = { sky, soon, days, count })
-     pic(cls, spec)   a picture slot drawn by paint(): spec = { spot, sky, data, label, text (true: the .bandNum beside it is its text box), still }
+     pic(cls, spec)   a picture slot drawn by paint(): spec = { spot, sky, data, label, still }
      layout(root)     narrow switch (< 600 px card → narrow form) + band padding, then paint(root)
-     paint(root)      draws every [data-up] at its measured size with Upright.scene; with a text box: textBox passed, then culled in
-                      the DOM (stars and cloud shapes meeting the box). Sets data-els (after the cull), data-els0, data-kb, data-form,
-                      data-body, data-textbox, data-culled
+     paint(root)      draws every [data-up] at its measured size with Upright.scene (body in the middle, the default); sets data-els,
+                      data-kb, data-form, data-box, data-label, data-body
      side(active)     the sidebar of a module page (Planen open), as in the screenshots
      cell(label, html, cls, small, id), ground(sky, html), I(name, size)
    } */
@@ -32,47 +31,6 @@
   /* ---- picture slots ---- */
   var PICS = [];
   function pic(cls, spec) { PICS.push(spec); return '<div class="' + cls + '" data-up="' + (PICS.length - 1) + '" aria-hidden="true"></div>'; }
-  /* the ink box of the number block: the union of its two text runs (not the line boxes' padding) */
-  function textRect(num) {
-    var l = 1e9, t = 1e9, r = -1e9, b = -1e9;
-    num.querySelectorAll('b, span').forEach(function (e) { var rg = document.createRange(); rg.selectNodeContents(e); var q = rg.getBoundingClientRect(); l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom); });
-    return { left: l, top: t, right: r, bottom: b, width: r - l, height: b - t };
-  }
-  /* what the product's kit keeps out of a text box: every star sub-shape inside it, and every cloud shape of the cloud layers whose
-     bounding box meets it – unless the shape covers the whole box (a closed deck). Stars and the veil's streaks are single paths of
-     many sub-shapes: they are split and only the sub-shapes meeting the box are dropped. */
-  function cull(el, tb) {
-    var svg = el.querySelector('svg'), br = el.getBoundingClientRect(), B = { l: br.left, t: br.top, r: br.left + tb[0], b: br.top + tb[1] };
-    var meets = function (q) { return q.width * q.height > 0 && q.right > B.l && q.left < B.r && q.bottom > B.t && q.top < B.b; };
-    var covers = function (q) { return q.left <= B.l && q.right >= B.r && q.top <= B.t && q.bottom >= B.b; };
-    var out = { stars: 0, clouds: [], decks: 0 };
-    function splitCull(p) { // returns how many sub-shapes were dropped
-      var subs = (p.getAttribute('d') || '').split(/(?=M)/).filter(Boolean), keep = [], n = 0, tmp = p.cloneNode(false);
-      p.parentNode.insertBefore(tmp, p);
-      subs.forEach(function (d) { tmp.setAttribute('d', d); if (meets(tmp.getBoundingClientRect())) n++; else keep.push(d); });
-      tmp.remove();
-      if (!n) return 0;
-      if (keep.length) p.setAttribute('d', keep.join('')); else p.remove();
-      return n;
-    }
-    svg.querySelectorAll('[data-layer="stars"] path, [data-layer="stars"] circle').forEach(function (p) {
-      if (p.tagName === 'circle') { if (meets(p.getBoundingClientRect())) { p.remove(); out.stars++; } return; }
-      out.stars += splitCull(p);
-    });
-    svg.querySelectorAll('[data-layer="clouds"], [data-layer="cloudsFar"]').forEach(function (layer) {
-      var far = layer.getAttribute('data-layer') === 'cloudsFar', units = [];
-      Array.prototype.forEach.call(layer.children, function (c) { // a plain group of clouds (cover 3's faint pair) gives its clouds
-        if (c.tagName === 'g' && !c.getAttribute('transform') && c.querySelector(':scope > g')) Array.prototype.forEach.call(c.children, function (x) { units.push(x); }); else units.push(c);
-      });
-      units.forEach(function (u) {
-        var q = u.getBoundingClientRect(); if (!meets(q)) return;
-        if (covers(q)) { if (far && u.tagName === 'path') { var n = splitCull(u); if (n) out.clouds.push(n + ' veil streak' + (n > 1 ? 's' : '')); } else out.decks++; return; }
-        out.clouds.push(u.tagName === 'g' ? 'cumulus' : (u.getAttribute('data-part') || (far ? 'veil' : 'cloud path')));
-        u.remove();
-      });
-    });
-    return out;
-  }
   /* "Beim Abhaken": the boat of slot 2 (upright.js UP.lake.slots[2] = 1247, 279) sails in from the left: −70 units × (1 − t), opacity 0.3 + 0.7 t */
   function still(el, t) {
     var g = el.querySelector('[data-layer="module"]'); if (!g) return;
@@ -86,21 +44,8 @@
     (root || document).querySelectorAll('[data-up]').forEach(function (el) {
       var p = PICS[+el.getAttribute('data-up')], w = el.clientWidth, h = el.clientHeight;
       if (!w || !h) return;
-      var opts = { box: [w, h] }, num = p.text ? el.parentNode.querySelector('.bandNum') : null, tb = null;
-      // a low picture (the wide form: an empty or very short card) carries no figure – the count stands in the text instead:
-      // after HEUTE where the day plan shows, else after DANACH (product: the same rule, CONCEPT §2)
-      if (num && h < window.Upright.UP_R * w) {
-        var card = el.closest('section'), heads = card ? card.querySelectorAll('.secHead') : [], hd = null;
-        heads.forEach(function (x) { if (!hd && /Heute/i.test(x.textContent)) hd = x; });
-        hd = hd || heads[heads.length - 1];
-        if (hd) hd.insertAdjacentHTML('beforeend', '<span class="secRest"> · ' + p.data.done + (/Heute/i.test(hd.textContent) ? ' erledigt' : ' heute erledigt') + '</span>');
-        num.remove(); num = null;
-      }
-      if (num) { var br = el.getBoundingClientRect(), r = textRect(num); tb = [Math.ceil(r.right - br.left + 12), Math.ceil(r.bottom - br.top + 10)]; opts.textBox = tb; el.setAttribute('data-textw', Math.round(r.width)); }
-      var svg = window.Upright.scene(p.spot, p.sky, p.data, opts);
+      var svg = window.Upright.scene(p.spot, p.sky, p.data, { box: [w, h] });
       el.innerHTML = svg;
-      el.setAttribute('data-els0', window.Upright.count(svg));
-      var cu = tb ? cull(el, tb) : null;
       if (p.still != null) still(el, p.still);
       var now = el.innerHTML;
       el.setAttribute('data-els', window.Upright.count(now));
@@ -109,8 +54,6 @@
       el.setAttribute('data-box', w + '×' + h);
       el.setAttribute('data-label', p.label || p.spot);
       el.setAttribute('data-body', el.querySelector('[data-layer="body"]') ? 'yes' : 'no');
-      if (tb) el.setAttribute('data-textbox', tb[0] + '×' + tb[1]);
-      if (cu) el.setAttribute('data-culled', (cu.stars ? cu.stars + ' stars' : '') + (cu.stars && cu.clouds.length ? ', ' : '') + cu.clouds.join(', ') + (cu.decks ? (cu.stars || cu.clouds.length ? '; ' : '') + cu.decks + ' deck kept' : '') || '–');
     });
   }
   function cell(label, html, cls, small, id) {
@@ -132,32 +75,32 @@
   var NEXT3 = [['Zahnarzttermin vereinbaren', due('Do., 24. Sep.')], ['Steuerunterlagen sortieren', due('So., 27. Sep.')], ['Bibliotheksbuch zurückgeben', DUE_TODAY]];
   var BIG2 = [['Winterreifen-Termin buchen', due('Morgen')], ['Fotos vom Urlaub sichern', due('Fr., 2. Okt.')]];
   var ONLY2 = [['Geschenk für Lio besorgen', DUE_TODAY], ['Balkon fegen', DUE_TODAY]];
-  function danach(rows, more) { return '<div class="sec">' + secHead('Danach', ' · 14 offen · 2 warten') + rows.map(function (r) { return check(r[0], r[1]); }).join('') + '<p class="sub">+ ' + more + ' weitere</p></div>'; }
+  function danach(rows, more, rest) { return '<div class="sec">' + secHead('Danach', ' · 14 offen · 2 warten' + (rest || '')) + rows.map(function (r) { return check(r[0], r[1]); }).join('') + '<p class="sub">+ ' + more + ' weitere</p></div>'; }
   var REG = [];
   function todoCard(o) {
     o = o || {};
     REG.push(o);
     var idx = REG.length - 1, done = o.done || 0, sky = o.sky || C.sky('day'), hasPic = !o.bilder, body, st = o.state || 'main';
-    var heuteRest = hasPic ? '' : ' · ' + done + ' erledigt'; // with the picture the number stands on it; without, in the text
+    // the count is text, exactly once, never at 0: after HEUTE where that block shows, else after DANACH, in the narrow card in its one line
+    var heuteRest = done ? ' · ' + done + ' erledigt' : '', danachRest = done ? ' · ' + done + ' heute erledigt' : '';
     var heute = '<div class="sec">' + secHead('Heute', heuteRest) + check('Balkon fegen', due('15 Min')) + '<p class="sub">Noch Platz für eine Sache. <span class="link">Aus den offenen wählen</span></p></div>';
     var now = S1 + s2('Geschenk für Lio besorgen', 'Privat · etwa 25 Min');
     if (st === 'leer') body = '<p class="muted">Noch keine ToDos. Eine Sache reicht.</p><p style="margin-top:8px"><span class="link">Aufgabe eintragen</span></p>';
     else if (o.narrow) body = now + '<p class="sumLine"><span>' + (st === 'wenig' ? '3 offen' : '14 offen · 2 warten') + (done ? ' · ' + done + ' heute erledigt' : '') + '</span><span class="link">Alle ToDos</span></p>';
     else if (st === 'wenig') body = now + HR + '<div class="sec">' + secHead('Heute', heuteRest) + '<p class="sub">Noch Platz für 2. <span class="link">Aus den offenen wählen</span></p></div>' + HR +
       '<div class="sec">' + secHead('Danach', ' · 3 offen') + check('Fenster putzen', due('So., 27. Sep.')) + '<p class="sub">+ 1 weitere</p></div>';
-    else if (st === 'noPlan') body = now + HR + danach(NEXT3, 10); // Balkon fegen is no longer planned: one more among the rest
-    else if (st === 'onlyNext') body = danach(NEXT3.concat(ONLY2), 9);
+    else if (st === 'noPlan') body = now + HR + danach(NEXT3, 10, danachRest); // Balkon fegen is no longer planned: one more among the rest
+    else if (st === 'onlyNext') body = danach(NEXT3.concat(ONLY2), 9, danachRest);
     else if (st === 'evening') body = now + HR + heute + HR + danach(NEXT3, 9) + HR +
       '<div class="sec"><h4 class="nowTitle" style="margin-top:0">Tag abschließen</h4><p class="sub">Noch 2 offen von heute.</p><div class="act"><span class="btn">Rest verteilen</span></div></div>';
     else body = now + HR + heute + HR + (o.big ? danach(NEXT3.concat(BIG2), 7) : danach(NEXT3, 9));
     var label = 'lake · ' + (o.narrow ? 'Streifen' : 'Karte') + ' · ' + (o.skyName || 'Tag') + ' · ' + (o.big ? 'groß ' : '') + st + ' ' + done + (o.still != null ? ' · Abhaken ' + o.still : '');
     var html = C.frame('todos2', { size: o.big ? 'l' : 'm', cls: 'tCard' + (o.narrow ? ' narrow' : ''), noMark: hasPic, sign: !hasPic && o.bilder === 'dezent' ? S.todos(done) : null,
-      attrs: ' data-t="' + idx + '"' + (hasPic ? ' data-dir="B"' : ''), body: body });
+      attrs: ' data-t="' + idx + '"' + (hasPic ? ' data-dir="A"' : ''), body: body });
     var extra = '';
     if (hasPic && o.narrow) extra = '<div class="strip">' + pic('bandPic', { spot: 'lake', sky: sky, data: { done: done }, label: label }) + '</div>';
     else if (hasPic) {
-      var ink = window.Scene.ink(sky), num = done > 0 ? '<div class="bandNum" data-ink="' + ink + '"><b>' + done + '</b><span>heute erledigt</span></div>' : '';
-      extra = '<div class="band" data-ink="' + ink + '">' + pic('bandPic', { spot: 'lake', sky: sky, data: { done: done }, text: done > 0, still: o.still, label: label }) + num + '</div>';
+      extra = '<div class="band">' + pic('bandPic', { spot: 'lake', sky: sky, data: { done: done }, still: o.still, label: label }) + '</div>';
     }
     return html.replace(/<\/section>$/, extra + '</section>');
   }
@@ -198,7 +141,8 @@
     return html.replace(/<\/section>$/, '<div class="strip">' + pic('bandPic', { spot: 'party', sky: sky, data: { soon: o.soon, days: o.days }, label: 'party · Streifen · ' + (o.skyName || 'Tag') + ' · soon ' + o.soon + ' days ' + o.days }) + '</div></section>');
   }
 
-  /* ---- layout: narrow switch, the band's padding (248 + 8 + card padding), then paint ---- */
+  /* ---- layout: narrow switch, the band's padding (184 + 8 + card padding), then paint ---- */
+  var BAND = 184;
   function layout(root) {
     root = root || document;
     root.querySelectorAll('.tCard[data-t]:not(.narrow)').forEach(function (card) {
@@ -206,9 +150,9 @@
     });
     root.querySelectorAll('.tCard[data-dir]:not(.narrow)').forEach(function (card) {
       var band = card.querySelector(':scope > .band'); if (!band) return;
-      card.style.paddingRight = (248 + 8 + parseFloat(getComputedStyle(card).paddingLeft)) + 'px';
-      band.style.width = '248px';
-      card.setAttribute('data-band', '248×' + (card.offsetHeight - 16));
+      card.style.paddingRight = (BAND + 8 + parseFloat(getComputedStyle(card).paddingLeft)) + 'px';
+      band.style.width = BAND + 'px';
+      card.setAttribute('data-band', BAND + '×' + (card.offsetHeight - 16));
     });
     paint(root);
   }

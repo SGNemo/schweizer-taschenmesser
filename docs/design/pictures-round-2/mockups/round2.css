@@ -16,15 +16,10 @@
 .dueToday { color: var(--accent); font-weight: 600; margin-left: auto; }
 .sumLine { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 16px; font-size: var(--text-sm); color: var(--text-muted); }
 .sumLine .link { color: var(--text); }
-/* the band: 8 px inside the card on top, right and bottom, its own radius (card radius − 8 px); width set by R2.layout() */
+/* the band (direction A): 184 px, 8 px inside the card on top, right and bottom, its own radius (card radius − 8 px); a pure picture, no text on it */
 .tCard > .band { position: absolute; top: 8px; right: 8px; bottom: 8px; width: 184px; border-radius: calc(var(--radius-lg) - 8px); overflow: hidden; }
 .bandPic { position: absolute; inset: 0; }
 .bandPic > svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-/* direction B: the day's number on its sky, top left */
-.bandNum { position: absolute; left: 16px; top: 14px; }
-.bandNum b { display: block; font-size: 32px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
-.bandNum span { display: block; margin-top: 2px; font-size: 12px; font-weight: 600; line-height: 1.3; }
-.bandNum[data-ink='dark'] { color: var(--ink-dark); } .bandNum[data-ink='light'] { color: #eceff1; } /* the product's --ink-light */
 /* the strip at a narrow card's foot: 112 px, inset 8 px left / right / below */
 .card > .strip { position: relative; flex: none; height: 112px; margin: var(--space-4) calc(8px - var(--card-pad)) calc(8px - var(--card-pad)); border-radius: calc(var(--radius-lg) - 8px); overflow: hidden; }
 .cell.w804 { width: 804px; } .cell.w404 { width: 404px; } .cell.w1204 { width: 1204px; }

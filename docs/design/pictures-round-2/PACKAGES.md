@@ -1,6 +1,6 @@
 # Pictures round 2 – packages (order, what runs side by side, common block, prompts, "as built")
 
-Each package is one branch and one PR with a stop after it. Decided by the maintainer on 2026-11-30: direction B, one ToDo card, the sheet as recommended ([CONCEPT §7](CONCEPT.md)).
+Each package is one branch and one PR with a stop after it. Decided by the maintainer on 2026-11-30: direction A (the recommendation on every question), one ToDo card, the sheet as recommended ([CONCEPT §7](CONCEPT.md)).
 
 ## Order
 
@@ -8,7 +8,7 @@ Each package is one branch and one PR with a stop after it. Decided by the maint
 
 | # | Package | Branch | Needs | Hotspots |
 | --- | --- | --- | --- | --- |
-| 1 | The one ToDo card: upright lake, the day's figure, the kit's upright form, the lent birds go | `feat/todos-one-card` | `fix/pictures-followup` | `core/modules/types.ts`, `home/layout.ts`, `home/Pictures.css`, `home/pictureKinds.ts`, `ui/weather-scene/draw.ts`, `strings.ts` (`widgets` block), stimulus budget (falls), three protected specs |
+| 1 | The one ToDo card: upright lake, the kit's upright form, the lent birds go | `feat/todos-one-card` | `fix/pictures-followup` | `core/modules/types.ts`, `home/Home.tsx`, `home/layout.ts`, `home/Pictures.css`, `home/pictureKinds.ts`, `strings.ts` (`widgets` block), stimulus budget, three protected specs |
 | 2 | The lake on the ToDos page | `feat/todos-page-picture` | 1 | `strings.ts` (`todos` block) |
 | 3 | Lampions that read more, the people page | `feat/people-picture` | `fix/pictures-followup` | `ui/scene/spots/party.ts` (its own spot), `strings.ts` (`people` block) |
 | 4 | Calendar card: no scene on a wide card | `feat/calendar-wide-plain` | 1 | – |
@@ -26,7 +26,7 @@ Applies to every package prompt (the prompts cite this anchor).
 - **Model and mode:** Claude Opus, unattended: no questions, no stop. Decisions go into the PR under „Für dich entschieden“, open points under „Noch offen“.
 - **Read first:** "as built" below and the living scenes' "as built" ([PACKAGES](../living-scenes/PACKAGES.md)); where your prompt differs, the built state wins, and you add your own paragraph below (same PR, ≤ 6 lines: what was built differently and why, names of files and functions the next package needs).
 - **Sources of truth:** [handoff/0-common](handoff/0-common.md), then your handoff. Words from [COPY](COPY.md) are taken literally, German and English. The drawing is `mockups/upright.js` (with the living scenes' `world.js`): **port it shape by shape, do not redesign**; where the mockup and a text differ about drawing or layout, the mockup wins and you say so; for words COPY wins.
-- **Rules:** the ten sentences and the "Never" of the living scenes ([RULES-DRAFT](../living-scenes/RULES-DRAFT.md), or MODULE-IDENTITY "Pictures" once it is there) hold in every package, **except the three changes this round makes to them** ([CONCEPT §6](CONCEPT.md)): a card picture may be upright, the upright lake carries one figure on plain sky, the lampions show a count of birthdays. The package that builds a change also amends the rule's text in the same PR, one sentence each, wherever it lives then (RULES-DRAFT or MODULE-IDENTITY "Pictures"; `living-scenes/modules/extras.md` "Not shown" for the lampions): package 1 the first two, package 3 the third; the round's three guiding sentences ([README](README.md)); "never" is tested, not promised.
+- **Rules:** the ten sentences and the "Never" of the living scenes ([RULES-DRAFT](../living-scenes/RULES-DRAFT.md), or MODULE-IDENTITY "Pictures" once it is there) hold in every package, **except the two changes this round makes to them** ([CONCEPT §6](CONCEPT.md)): a card picture may be upright, and the lampions show a count of birthdays. The package that builds a change also amends the rule's text in the same PR, one sentence, wherever it lives then (RULES-DRAFT or MODULE-IDENTITY "Pictures"; `living-scenes/modules/extras.md` "Not shown" for the lampions): package 1 the first, package 3 the second; the round's three guiding sentences ([README](README.md)); "never" is tested, not promised.
 - **Privacy:** no new network destination; `privacy.test.ts`, `exclusion.test.ts` stay green; a spot's vars carry no string.
 - **Stimulus and guards:** `npm run check:stimulus`; the expected changes are in [A11Y §6](A11Y.md). Every hit is listed under „Ratchet hits“ in the PR and waits for the maintainer's approval; you never set `stimulus-raise`. Ratchet-protected files: keep the checks, append new ones; a change inside one is a hit to list.
 - **Start and neighbours:** `npm run chats:status`; announce the hotspots of your row in the notes repo before the first commit.
@@ -48,32 +48,32 @@ Every prompt ends with: `Gemeinsame Regeln: docs/design/pictures-round-2/PACKAGE
 ### Paket 1 – die eine ToDo-Karte
 
 ```
-# Bilder Runde 2, Paket 1: Die Übersicht bekommt eine ToDo-Karte statt zwei – „Jetzt dran“, „Heute“, „Danach“ untereinander, kein ToDo doppelt. Das Bild (der See) steht hochkant am rechten Kartenrand über die ganze Kartenhöhe, und die Zahl des Tages („8 heute erledigt“) steht auf seinem Himmel. Unbeaufsichtigt.
+# Bilder Runde 2, Paket 1: Die Übersicht bekommt eine ToDo-Karte statt zwei – „Jetzt dran“, „Heute“, „Danach“ untereinander, kein ToDo doppelt. Das Bild (der See) steht hochkant als reiner Bildstreifen am rechten Kartenrand über die ganze Kartenhöhe; die Zahl des Tages steht im Text („Heute · 8 erledigt“), nie auf dem Bild. Unbeaufsichtigt.
 
-Branch `feat/todos-one-card` von frischem `develop`, erst nach dem Merge von `fix/pictures-followup`. Übergabe: docs/design/pictures-round-2/handoff/0-common.md, dann handoff/1-todos-card.md (ganz – sie ist die Spezifikation). Mockup: mockups/p2-todos-card.html, Zeichnung mockups/upright.js (`UP.lake`, `lakeUp`, `viewUp`, Textfeld-Regel in `scene()`), Karte mockups/cards2.js `todoCard`. Wörter: COPY.md §1 – wörtlich, de und en. Zahlen: A11Y.md §1, §5, §6. Wörtlich übernehmen, Zeichnung Form für Form portieren, nicht neu gestalten.
+Branch `feat/todos-one-card` von frischem `develop`, erst nach dem Merge von `fix/pictures-followup`. Übergabe: docs/design/pictures-round-2/handoff/0-common.md, dann handoff/1-todos-card.md (ganz – sie ist die Spezifikation). Mockup: mockups/p2-todos-card.html, Zeichnung mockups/upright.js (`UP.lake`, `lakeUp`, `viewUp`), Karte mockups/cards2.js `todoCard`. Wörter: COPY.md §1 – wörtlich, de und en. Zahlen: A11Y.md §1, §4, §5, §6. Wörtlich übernehmen, Zeichnung Form für Form portieren, nicht neu gestalten.
 
 ## Pflicht
-1. Eine Karte: Schlüssel `todos:next` bleibt, Titel `t.todos.title`; `todos:open` und `OpenTasksWidget` entfallen, ihr Inhalt wird der Block „Danach“ ohne die ToDos, die schon unter „Jetzt dran“ oder „Heute“ stehen (handoff 1 §1). Beide Fokus-Teile aus → die Karte zeigt die offene Liste.
-2. Die Zahl des Tages steht genau einmal und nie bei 0 (handoff 1 §2): auf dem Bild, sonst hinter „Heute“, sonst hinter „Danach“, sonst in einer eigenen Zeile, auf der schmalen Karte in ihrer einen Zeile. Schmal ist jede Karte, die nicht im „breiten Platz“ steht (handoff 0 „Measures“) – Inhalt und Bildplatz schalten an derselben Bedingung um.
-3. Baukasten: `WidgetPicture.wide` (`corner | upright | none`), `Spot.up`, `viewUp`, Form aus der Bildfläche (ab 1,6 hoch zu 1 breit hochkant), die Hochkant-Plätze des Sees (Boote, Sternfigur, Spiegelung – Zahlen in handoff 1 §3), die Zahl als Kind von `CardPicture` mit gemessenem Textfeld. Textfeld-Regel nach A11Y.md §1: Sterne, Wolkenformen und Niederschlag nicht im Feld; Sonne oder Mond weichen aus oder entfallen; bei Regen, Schnee, Nebel, Gewitter kein Gestirn. `sceneSvg` nur additiv erweitern – Wetter und Panorama sehen danach pixelgleich aus.
-4. Übersicht: Hochkant-Platz in `home/Pictures.css` (248 px, 8 px Abstand oben, rechts, unten); `pictureKinds` kennt `wide: 'none'` und ob eine Karte im breiten Platz steht (nicht nur ihre Größenklasse – am Telefon ist auch eine l-Karte einspaltig); `withFoldedPicture` und die geliehenen Vögel des Kalenders entfallen (die Termine bleiben als Zeilen in der Karte).
+1. Eine Karte: Schlüssel `todos:next` bleibt, Titel `t.todos.title`; `todos:open` und `OpenTasksWidget` entfallen, ihr Inhalt wird der Block „Danach“ ohne die ToDos, die schon unter „Jetzt dran“ oder im Tagesplan stehen (handoff 1 §1). Beide Fokus-Teile aus → die Karte zeigt die offene Liste. Die leere Karte zeigt den stillen See neben ihren Worten.
+2. Die Zahl des Tages steht immer im Text, genau einmal und nie bei 0 (handoff 1 §2): hinter „Heute“, sonst hinter „Danach“, sonst in einer eigenen Zeile, auf der schmalen Karte in ihrer einen Zeile. Schmal ist jede Karte, die nicht im „breiten Platz“ steht (handoff 0 „Measures“) – Inhalt und Bildplatz schalten an derselben Bedingung um.
+3. Baukasten: `WidgetPicture.wide` (`corner | upright | none`), `Spot.up`, `viewUp`, Form aus der Bildfläche (ab 1,6 hoch zu 1 breit hochkant, sonst die gebaute Querform), die Hochkant-Plätze des Sees (Boote, Sternfigur, Spiegelung – Zahlen in handoff 1 §3). Kein Text auf dem Bild. `ui/weather-scene/**` bleibt unberührt – Wetter und Panorama sehen danach pixelgleich aus.
+4. Übersicht: `Home` bestimmt je Karte den „breiten Platz“ vor der ersten Darstellung und gibt ihn an Kartenhülle, `pictureKinds`, `Pictures.css` und Widget; Hochkant-Platz in `home/Pictures.css` (184 px, 8 px Abstand oben, rechts, unten); `pictureKinds` kennt `wide: 'none'` im breiten Platz (nicht nur die Größenklasse – am Telefon ist auch eine l-Karte einspaltig); `withFoldedPicture` und die geliehenen Vögel des Kalenders entfallen (die Termine bleiben als Zeilen in der Karte).
 5. Gespeicherte Übersichten: `LEGACY_WIDGET_KEYS['todos:open'] = 'todos:next'` mit den sechs Fällen der Tabelle in handoff 1 §4.7 (Übersicht und Cockpit).
 6. Schmale Karte und Telefon: der gebaute Streifen am Kartenfuß, unverändert.
+7. Regeltext: ein Satz für die Hochkant-Form dort, wo die Bild-Regeln dann stehen (RULES-DRAFT oder MODULE-IDENTITY „Pictures“), nach CONCEPT.md §6.
 
 ## Nicht in diesem Paket
-ToDos-Seite (Paket 2) · Lampions und Personen-Seite (3) · die Manifest-Zeile des Kalenders (4) · der Weg des Planers · Cockpit, Musik, Platz des Streifens auf gestreckten Karten (`fix/pictures-followup`) · `ui/tokens.css`.
+ToDos-Seite (Paket 2) · Lampions und Personen-Seite (3) · die Manifest-Zeile des Kalenders (4) · der Weg des Planers · Cockpit, Musik, Platz des Streifens auf gestreckten Karten (`fix/pictures-followup`) · `ui/tokens.css`, `ui/weather-scene/**` · Text oder Zahl auf dem Bild.
 
 ## Abnahme
 handoff/0-common.md „Every package proves“ Punkt für Punkt, dazu:
 - Variablen-Tests: `lakeVars` unverändert grün; die Zeichnung in beiden Formen je Zeile der Tabelle in handoff 1 §3 (`data-part`-Zahlen: Boote über Teilpfade, Sterne, Figur, Spiegelung); nichts für Offenes; kein Teil fällt weg, wenn nur Zeit vergeht.
-- Die Zahl: Test über alle Kombinationen (Bildart scene / sign / none × Tagesplan an / aus × hochkant / quer) – genau ein Vorkommen, keins bei 0.
-- Kontrast: e2e nach dem Muster von `e2e/clock-sky.spec.ts` – gerenderte Pixel unter Zahl und Zeile für jeden Himmel, beide Themen, Bildhöhen 460, 595, 730 px, ≥ 4,5; Unit-Test: kein Stern, Wolkenrand, Gestirn oder Schein schneidet das Textfeld.
+- Die Zahl: Test über alle Kombinationen (Bildart scene / sign / none × Tagesplan an / aus × Offenes da / nichts offen × breiter Platz / schmal) – genau ein Vorkommen, keins bei 0.
+- Kontrast: kein Text auf dem Bild (Test: der Bildplatz enthält keinen Text und ist `aria-hidden`); alle Texte der Karte in den heutigen Tinten auf der Kartenfläche.
 - Renderkosten: Elemente und Bytes je Zustand × `skyGrid()` unter `SCENE_CEILING` (klare Nacht mit sieben Booten ist der knappe Fall: 259 im Mockup, 220 erlaubt); erste Darstellung der Übersicht mit Bildern ≤ 1,25 × ohne.
 - Wetter und Panorama pixelgleich zu vorher (Wetter-Bildschirmfoto-Werkzeug).
 - Layout-Übernahme als Tabellentest; `check:modules` grün.
 - `check:stimulus`: `d1920--home-all` und `p412--home-all` ändern sich (eine Karte weniger, die verbleibende höher) – wo ein Wert sein Band verlässt, Zahlen aus der CI-Zusammenfassung, als „Ratchet hits“ im PR; ebenso die drei geschützten Specs der Tabelle in handoff 1 §7 (zweimal Schlüssel umbenennen, einmal Eintrag löschen); `calm.spec.ts` und `overview-head.spec.ts` bleiben unverändert grün.
-- Regeltext: je ein Satz für die Hochkant-Form und für die eine Zahl auf dem See dort, wo die Bild-Regeln dann stehen (RULES-DRAFT oder MODULE-IDENTITY „Pictures“), nach CONCEPT.md §6.
-- Bilder im PR-Text: die Karte in den Zuständen des Mockups (leer, wenig, viel, 0, Tagesplan aus, beide aus, abends, groß, „120“), elf Himmel, die drei Standbilder beim Abhaken, schmal; 1920 und 412, hell und dunkel, neben dem Mockup.
+- Bilder im PR-Text: die Karte in den Zuständen des Mockups (leer, wenig, viel, 0, Tagesplan aus, beide aus, abends, groß), elf Himmel, die drei Standbilder beim Abhaken, schmal; 1920 und 412, hell und dunkel, neben dem Mockup.
 ```
 
 ### Paket 2 – der See auf der ToDos-Seite

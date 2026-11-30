@@ -2,13 +2,13 @@
 
 Brief (maintainer, 2026-11-29): "Weiß noch nicht, ob mir die Bilder alle gefallen. Bei ToDos in der Übersicht wirkt das Bild oben rechts im Eck so platzverschwendend – hier muss eine Hochkant-Idee sein. Es gibt gerade zwei ToDo-Module, das sollte nicht sein: entweder ein großes, oder schauen, was man da ändern kann. Die Grafik in ToDos fehlt im Modul generell. Grafik im Personen-Modul fehlt auch." Design round only – **nothing here is product code.** It builds on the living scenes ([living-scenes](../living-scenes/README.md)) and their drawing.
 
-**State: designed; ready for the packages** ([PACKAGES](PACKAGES.md)) once `fix/pictures-followup` is merged. The maintainer answered the stop on 2026-11-30: direction B, one ToDo card, the sheet as recommended ([CONCEPT §7](CONCEPT.md)).
+**State: designed; ready for the packages** ([PACKAGES](PACKAGES.md)) once `fix/pictures-followup` is merged. The maintainer answered the stop on 2026-11-30: the recommendation on every question – direction A (the pure picture band), one ToDo card, the sheet as recommended ([CONCEPT §7](CONCEPT.md)).
 
 | File | What |
 | --- | --- |
 | [ANALYSIS](ANALYSIS.md) | the built state measured: the two ToDo cards, every picture against three questions, the two pages |
 | [CONCEPT](CONCEPT.md) | the drafts: the upright form in two directions, the one ToDo card, both pages, lampions that read more, the sheet, what changes in the rules |
-| [COPY](COPY.md), [A11Y](A11Y.md) | every word (de, en); the text-on-sky rule for the day's figure, contrast, motion, ceilings, stimulus |
+| [COPY](COPY.md), [A11Y](A11Y.md) | every word (de, en); where the count stands, motion, ceilings, stimulus |
 | `handoff/` | `0-common` first, then one per package |
 | [PACKAGES](PACKAGES.md) | order, what may run side by side, the prompts, "as built" |
 | `mockups/` | `upright.js` (the drawing of the upright form: places of the boats, the climbing star figure, the round-2 lampions, `viewUp`), `cards2.js`, `round2.css`, pages `p2-todos-card.html` (the one card: states, skies, variants, the tick), `p2-pages.html` (both module pages), `p2-more.html` (birthday card, calendar card), `p2-sheet.html` (the sheet of the stop), `render.mjs`, `measure.mjs` |

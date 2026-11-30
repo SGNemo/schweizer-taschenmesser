@@ -38,7 +38,7 @@ The party picture in the built wide form, placed as the ToDos page places the la
 | --- | --- |
 | split view, a person is open (the default) | at the top of the detail column, above `PersonPanel` |
 | split view, the panel closed; content ≥ 1100 px | a panel 340 × 250 px beside the list |
-| every other width (the list page; not the person's own page) | a strip of 120 px after `NextBirthdayHead` (the head's next-birthday line stays the page's first thing) and above the search field |
+| every other width (the list page; not the person's own page) | a strip of 120 px after `NextBirthdayHead` (after the page header when nobody has a birthday), before the search field or, on the tab "Offene Geschenke", before the gifts list |
 
 Caption under it: `people.picture.soon(n)` (the true number), or `people.picture.none` when no birthday lies within 30 days; no link. With no person at all: the `EmptyState`, no picture and no caption.
 
@@ -62,4 +62,4 @@ A person without a birthday (never counted) · people exist but none has a birth
 
 ## Not here
 
-A figure on this picture · the person's own page and the gift editor · reminders or notifications · the calendar's birthday entries.
+Text on this picture · the person's own page and the gift editor · reminders or notifications · the calendar's birthday entries.

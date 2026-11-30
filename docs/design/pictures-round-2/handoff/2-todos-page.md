@@ -4,7 +4,7 @@
 
 ## What is built
 
-The lake stands on the page `/todos` in every view except "Board", in the built **wide form** – the same spot, variables and drawing as the card (`<CardPicture widgetKey="todos:next" kind="scene" />`, exactly as the habits page places its garden; no figure on it).
+The lake stands on the page `/todos` in every view except "Board", in the built **wide form** – the same spot, variables and drawing as the card (`<CardPicture widgetKey="todos:next" kind="scene" />`, exactly as the habits page places its garden).
 
 | Page state | Where | Size |
 | --- | --- | --- |
@@ -49,4 +49,4 @@ The empty page (no ToDo: the `EmptyState` – no picture beside it; the still la
 
 ## Not here
 
-A figure on the page's picture · a picture in "Board", in the focus screen or in a ToDo's detail · any change to `TodayCard`, the tabs or the list · the card (package 1).
+Text on the picture · a picture in "Board", in the focus screen or in a ToDo's detail · any change to `TodayCard`, the tabs or the list · the card (package 1).
