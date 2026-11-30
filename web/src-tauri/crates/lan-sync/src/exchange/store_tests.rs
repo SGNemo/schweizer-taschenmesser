@@ -821,6 +821,20 @@ fn after_a_restart_an_unanswered_prompt_ends_quietly_and_an_expired_part_fails()
         (v.state, v.reason.as_deref()),
         (FileState::Failed, Some("expired"))
     );
+    // the device offers it again: the same card starts from the beginning
+    assert_eq!(
+        r.files
+            .offered(&PEER, next_session(), &offer_of(35, "d.bin", "", &bytes)),
+        Decision::Accept { from: 0 }
+    );
+    let cards: Vec<_> = r
+        .files
+        .views()
+        .into_iter()
+        .filter(|x| x.id == hex(&[35; 16]))
+        .collect();
+    assert_eq!(cards.len(), 1);
+    assert_eq!(cards[0].token, v.token);
 }
 
 #[cfg(unix)]

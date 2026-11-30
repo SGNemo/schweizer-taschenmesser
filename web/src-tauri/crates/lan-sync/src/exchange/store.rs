@@ -935,6 +935,13 @@ impl DiskFiles {
                         {
                             return (r.approved, false);
                         }
+                        // its part expired: the same card starts again from the beginning
+                        FileState::Failed if same && r.reason.as_deref() == Some("expired") => {
+                            r.state = FileState::Asking;
+                            r.reason = None;
+                            r.done = 0;
+                            return (r.approved, false);
+                        }
                         // the same id with other content: the old card ends quietly
                         st if !st.finished() => {
                             r.state = FileState::Withdrawn;

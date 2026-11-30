@@ -98,6 +98,51 @@ cargo + web checks, e2e mit Fake (Drop, Fortschritt, Abbrechen, gefährliche Dat
 council (Guardian Pflicht: Datei-Sicherheit, nie ausführen, Pfade; Architect: Speicherort außerhalb der DB), file-pr, babysit-pr. Full stop.
 ```
 
+**As built 2b-2** (`feat/exchange-store`): the disk store `crates/lan-sync` `exchange::store::DiskFiles` on both sides (parts in `.nemo-incoming`, hash while writing, resume ≤ 24 h, the offer's hash decides, create-new placement, `Zone.Identifier` else „andere“, fixed limits with the day count in the app data, free space, phone cap 2 GB, `Downloads/Nemo` with startup/system folders refused), a `Session` number on every `ExchangeFiles` call (newest wins), the phone's worker `exchange::device` (receives, sends from cache tokens, pings during transfers), `FEATURE_FILES` offered on both sides, the seam lists files by token (`files`, `onFile`, `sendFile`). Nothing a user can start yet – that is 2c. Decisions: `docs/decisions/core-device-exchange-files.md` (package 2b-2).
+
+#### Prompt – 2c (`feat/exchange-files-ui`)
+
+```
+Git: docs/PROMPT-TEMPLATES.md#git · Rules: #hard-rules · Docs: #knowledge · Closing: #closing · PR: #pr-text
+Routing: Claude Code · Austausch – Dateien, Paket 2c (Befehle per Token, Dialoge, Karten) · Opus
+
+# Aufgabe: Austausch Paket 2c – Dateien sichtbar und bedienbar: Befehle per Token, Ordnerwahl, Picker und Drag & Drop, Vorschaubilder, Karten
+Branch `feat/exchange-files-ui` von frischem `develop`. Nie parallel zu einem offenen PR in `crates/lan-sync`, `src/lan_*.rs`, `src/remote*.rs`, `src/exchange*.rs` oder `crates/remote-input` (vorher `npm run chats:status`; gibt es einen, Hinweis ins Board und warten).
+
+Lies zuerst: docs/design/device-exchange/CONCEPT.md §5–7 und §10, docs/decisions/core-device-exchange-files.md (2b-1 und 2b-2 ganz, beide „For 2c“), docs/rules/ zu LAN-Sync/Austausch, `crates/lan-sync/src/exchange/store.rs` (Kopf, `DiskFiles`, `FileView`, `FileState`, `folder_refused`), `exchange/device.rs`, Shell `src/exchange.rs`, `src/exchange_client.rs`, `src/exchange_files.rs`, Web `core/platform/types.ts` (`ExchangeFile`, `ExchangeService.files/onFile/sendFile`), `core/platform/fakeExchange.ts`, Modul `modules/exchange` (Seite, Karten Text/Link, `services.ts`), docs/design/FOCUS-GUIDELINES.md. Wo dieser Prompt vom gebauten Stand abweicht, gilt der gebaute Stand.
+
+## Schnitt (fest)
+- 2a, 2b-1 und 2b-2 sind gemergt: Datensätze, Namen, Transport, Geräte-Client, Ablage auf der Platte (`DiskFiles`), Tageszähler, `Zone.Identifier`, Handy-Worker, `FEATURE_FILES` auf beiden Seiten.
+- **2c (dieser Chat):** alles, was der Nutzer sieht und tippt: Befehle per Token, Ordnerwahl, Picker und Drag & Drop, Vorschaubilder, Karten Bild/Datei, `PageAction` „Datei“, _Annehmen_, Texte, Messung und Handtests.
+- **3 (nächster Chat):** Teilen-Ziel am Handy und „An Handy senden“ aus Modulen.
+
+## Pflichtliste
+- Rust-Befehle per Token (PC in `desktop.json`, Handy in `mobile.json`, `build.rs`, `tests/commands.rs`): _Im Ordner zeigen_, _Öffnen_ (prüft `risk == plain` **in Rust**, nie für „andere“), _Teilen_ (Handy, Share-Sheet aus Kotlin), _Speichern unter_ (Handy, System-Dialog). Pfad nur über `DiskFiles::path_of(token)` (in: nur `done`); kein Befehl nimmt oder liefert einen Pfad; nie Bytes durch JS (`platform.saveFile` passt nicht).
+- _Annehmen_ / _Ablehnen_: Befehl auf `DiskFiles::answer(token, yes)` (PC und Handy); eine Antwort nach Sitzungsende gilt für das nächste Angebot derselben Datei (gebaut). Gruppenzeile „Alle n annehmen“ nur, wenn mehrere fragen.
+- PC senden: Datei per Rust-Dateidialog oder Tauris nativem Drag-&-Drop-Event → `DiskFiles::queue(peer, path, None)` (hasht: nicht auf dem Haupt-Thread), Rückgabe Token; Zurückziehen `DiskFiles::withdraw(token)`. Handy senden: Picker in Kotlin kopiert nach `<cache>/exchange-out/<32 hex>` plus `<token>.name` → `exchange_client_send_file(token)` (gebaut), der Worker bietet sofort an (`DeviceFiles::kick`).
+- Ordnerwahl am PC: Rust-Ordnerdialog → `store::folder_refused(dir, &exchange_files::forbidden_folders(..))` (vorher kanonisieren; Links abweisen) → `DiskFiles::set_folder`; gespeichert gerätelokal in `exchange/settings.json`, nie synchronisiert; Test, dass Autostart-/Systemordner abgelehnt werden.
+- Vorschaubilder in Rust auf dem Empfänger (JPEG/PNG/WebP/GIF ≤ 20 MB, ≤ 40 MP, ≤ 16 384 px, erstes Bild, nie SVG/HEIC) als kleine Datei im App-Cache, per Token als Bytes auf Anfrage; Bundle-Größe des Decoders messen, sonst ohne Vorschau (CONCEPT §5).
+- Karten Bild/Datei: Liste aus `files()` (PC `exchange_status().files`, Handy `exchange_client_files`), Fortschritt aus `exchange://file` (PC) bzw. Sitzungs-Event `file` (Handy, kommt auch nach `closed`); nach `closed` einmal `files()` lesen. Zustände ruhig formulieren: `paused` „Pausiert – geht weiter, sobald <das andere Gerät> wieder da ist“ (je Seite benannt), `full` und `refused`/`full` = „Kein Platz auf <Gerät>“, ausgehendes `waiting` ruhig und mit einem Klick zurückziehbar (gemischte Versionen 2b-2/2c), `withdrawn` verschwindet still, `asking` mit `large`/`daily`, `failed` + `changed`/`expired`, `mismatch`; keine Uhrzeit versprechen (`at` ist der Eintrag, nicht das Ablaufen). Name in der Mitte kürzen, Endung immer sichtbar; ein angehängtes `_` erklären; „andere“ nur _Im Ordner zeigen_ plus Warnzeile („Diese Datei öffnet Nemo nicht. Öffne sie nur, wenn du sie selbst geschickt hast.“). Texte aus „For 2c“ (2b-1): Stundengrenze ruhig, „Startet, sobald die laufende Datei da ist.“
+- `PageAction` „Datei“ (Handy: Plus öffnet den Picker); Karten aus `@/ui`, Tokens, ≥ 44 px, AA; Fokus-Checkliste 1–9 im PR.
+- Ersatzwort „Datei“/„File“ am PC folgt der Sprache (heute beim Öffnen des Stores gelesen) – in `texts.rs` ziehen oder `ShellHost::set_lang` bei Sprachwechsel.
+- Fake (`fakeExchange.ts`) um die neuen Befehle erweitern; e2e mit Fake: Drop, Fortschritt, Abbrechen, gefährliche Datei, _Annehmen_.
+- Messung auf echtem Handy + PC (MB/s, Touchpad-Latenz während einer Übertragung, AX-T1) und Handtests AX5–AX9 sowie AX-F1–AX-F3; CONCEPT §10 ergänzen.
+- Freigabe: 2c muss auf beiden Seiten (Portable/Installer und APK) im selben Release stehen (Entscheidung 2b-2, „Release note“).
+
+## Abnahme
+`cargo test`/`clippy` für `crates/lan-sync` und die Shell (Windows-Teile per `cargo check --target x86_64-pc-windows-msvc` soweit möglich, sonst CI-Windows-Job); in `web/` `npm run check`, `test`, `e2e` grün; `check:i18n`; `check:modules`. Neue Texte in `strings.ts` und im englischen Katalog.
+
+## Docs
+Ein Bullet „package 2c“ in `docs/decisions/core-device-exchange-files.md`, darunter **For 3:** was Paket 3 wissen muss (Cache-Token-Format, Befehle, Events). Einen kurzen „As built 2c“-Absatz unter „Prompt – package 2“ in PACKAGES.md. Änderungsnotiz in `.changes/` (de + en, Nutzersicht: Dateien und Bilder zwischen Handy und PC). Notizen für den nächsten Chat ins Notizen-Repo (`notes/claude-device-exchange.md`).
+
+## Skills
+council (Guardian Pflicht: Datei-Sicherheit, nie ausführen, Pfade, Öffnen nur Erlaubnis-Liste; Advocate: Karten, ruhige Texte, Fokus-Regeln), design:ux-copy, file-pr, babysit-pr. Full stop.
+
+## Ende: Prompt für das nächste Paket
+Gib als letzten Teil deiner Schlussnachricht den fertigen Prompt für **Paket 3** (`feat/exchange-share`) aus. Er soll im selben Format stehen wie dieser (Kopfzeilen Git/Routing, Lies zuerst, Schnitt, Pflichtliste, Abnahme, Docs, Skills) und auf dem gebauten Stand von 2c beruhen: echte Funktionsnamen, Tokens und Events; was in 2c liegen blieb, kommt in die Pflichtliste. Grundlage ist „Prompt – package 3“ in PACKAGES.md (an den gebauten Stand angepasst) plus „For 3“ aus den Entscheidungen. Schreib denselben Prompt auch in PACKAGES.md unter „Prompt – package 3“ als „Prompt – 3 (as built)“.
+Hänge an den Prompt für Paket 3 wörtlich denselben Abschnitt „Ende: Prompt für das nächste Paket“ an, mit dem Ziel „Paket 4“ (`feat/exchange-polish`; Vorlage „Prompt – package 4“ in PACKAGES.md, an den gebauten Stand angepasst). Paket 4 erzeugt zuletzt den Prompt für den Abschluss der Runde: Regelzeile R prüfen, STATUS-Zeile als eigener `docs(status)`-PR, README der Runde auf „built“, Arbeitsdokumente aufräumen, CHATS-Zeile entfernen.
+```
+
 ### Prompt – package 3: share target and „An Handy senden“ (`feat/exchange-share`)
 
 ```
