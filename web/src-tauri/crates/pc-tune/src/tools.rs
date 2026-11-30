@@ -28,14 +28,26 @@ pub enum Tool {
     Notifications,
     /// Settings → Apps → Installed apps (background activity per app).
     AppsFeatures,
+    /// Settings → Privacy → General (tips, suggestions, recommendations).
+    PrivacyGeneral,
+    /// Settings → Privacy → Diagnostics & feedback.
+    PrivacyDiagnostics,
+    /// Settings → Windows Update.
+    WindowsUpdate,
+    /// Windows Security → Device security (core isolation, memory integrity): to look only.
+    DeviceSecurity,
 }
 
 /// The first Windows 10 release (build 10240): a build that cannot be read counts as this one,
 /// so the tools every Windows 10 has stay offered.
 pub const BASE_BUILD: u32 = 10240;
 
+/// Windows Security → Device security, by exactly this address (never any other
+/// `windowsdefender:` address).
+const DEVICE_SECURITY: &str = "windowsdefender://devicesecurity/";
+
 impl Tool {
-    pub const ALL: [Tool; 12] = [
+    pub const ALL: [Tool; 16] = [
         Tool::StorageSettings,
         Tool::DiskCleanup,
         Tool::RecycleBin,
@@ -48,6 +60,10 @@ impl Tool {
         Tool::GameMode,
         Tool::Notifications,
         Tool::AppsFeatures,
+        Tool::PrivacyGeneral,
+        Tool::PrivacyDiagnostics,
+        Tool::WindowsUpdate,
+        Tool::DeviceSecurity,
     ];
 
     pub fn code(self) -> &'static str {
@@ -64,17 +80,26 @@ impl Tool {
             Tool::GameMode => "gameMode",
             Tool::Notifications => "notifications",
             Tool::AppsFeatures => "appsFeatures",
+            Tool::PrivacyGeneral => "privacyGeneral",
+            Tool::PrivacyDiagnostics => "privacyDiagnostics",
+            Tool::WindowsUpdate => "windowsUpdate",
+            Tool::DeviceSecurity => "deviceSecurity",
         }
     }
 
     /// The first Windows build that has the tool's page (all of them exist on Windows 10): the
     /// Settings pages "Startup" and "Graphics" arrived with version 1803, the Gaming pages with
-    /// version 1703.
+    /// version 1703; Windows Security's "Device security" page (core isolation) with version 1803.
+    /// Privacy, diagnostics and Windows Update are pages of the first Windows 10.
     pub fn min_build(self) -> u32 {
         match self {
-            Tool::StartupApps | Tool::GraphicsSettings => 17134,
+            Tool::StartupApps | Tool::GraphicsSettings | Tool::DeviceSecurity => 17134,
             Tool::GamingCaptures | Tool::GameMode => 15063,
-            Tool::Notifications | Tool::AppsFeatures => BASE_BUILD,
+            Tool::Notifications
+            | Tool::AppsFeatures
+            | Tool::PrivacyGeneral
+            | Tool::PrivacyDiagnostics
+            | Tool::WindowsUpdate => BASE_BUILD,
             Tool::StorageSettings
             | Tool::DiskCleanup
             | Tool::RecycleBin
@@ -134,6 +159,24 @@ impl Tool {
                 &["ms-settings:notifications"],
             ),
             Tool::AppsFeatures => (Home::Windows, "explorer.exe", &["ms-settings:appsfeatures"]),
+            Tool::PrivacyGeneral => (
+                Home::Windows,
+                "explorer.exe",
+                &["ms-settings:privacy-general"],
+            ),
+            Tool::PrivacyDiagnostics => (
+                Home::Windows,
+                "explorer.exe",
+                &["ms-settings:privacy-feedback"],
+            ),
+            Tool::WindowsUpdate => (
+                Home::Windows,
+                "explorer.exe",
+                &["ms-settings:windowsupdate"],
+            ),
+            // Windows Security's own address for the page; the one argument that is not a Settings
+            // or shell address (pinned in the test below).
+            Tool::DeviceSecurity => (Home::Windows, "explorer.exe", &[DEVICE_SECURITY]),
         }
     }
 
@@ -279,6 +322,8 @@ mod tests {
             "storageSettings ",
             "../x",
             "ms-settings:display-advanced",
+            "windowsdefender://devicesecurity/",
+            "devicesecurity",
         ] {
             assert_eq!(Tool::from_code(bad), None, "{bad}");
         }
@@ -296,8 +341,11 @@ mod tests {
             }
             assert!(args.len() <= 1);
             for a in args {
+                // The one exception is this exact literal – never a `windowsdefender:` prefix.
                 assert!(
-                    a.starts_with("ms-settings:") || a.starts_with("shell:"),
+                    a.starts_with("ms-settings:")
+                        || a.starts_with("shell:")
+                        || *a == "windowsdefender://devicesecurity/",
                     "{a}"
                 );
             }
@@ -347,7 +395,34 @@ mod tests {
                 "explorer.exe",
                 &["ms-settings:appsfeatures"],
             ),
+            (
+                "privacyGeneral",
+                "explorer.exe",
+                &["ms-settings:privacy-general"],
+            ),
+            (
+                "privacyDiagnostics",
+                "explorer.exe",
+                &["ms-settings:privacy-feedback"],
+            ),
+            (
+                "windowsUpdate",
+                "explorer.exe",
+                &["ms-settings:windowsupdate"],
+            ),
+            (
+                "deviceSecurity",
+                "explorer.exe",
+                &["windowsdefender://devicesecurity/"],
+            ),
         ];
+        assert_eq!(
+            all.iter()
+                .flat_map(|(_, _, args)| args.iter())
+                .filter(|a| a.starts_with("windowsdefender"))
+                .collect::<Vec<_>>(),
+            vec![&"windowsdefender://devicesecurity/"]
+        );
         assert_eq!(all, expected);
         // Each tool's real first build (all on Windows 10), pinned like the arguments.
         let builds: Vec<(&str, u32)> = Tool::ALL
@@ -369,6 +444,10 @@ mod tests {
                 ("gameMode", 15063),
                 ("notifications", BASE_BUILD),
                 ("appsFeatures", BASE_BUILD),
+                ("privacyGeneral", BASE_BUILD),
+                ("privacyDiagnostics", BASE_BUILD),
+                ("windowsUpdate", BASE_BUILD),
+                ("deviceSecurity", 17134),
             ]
         );
     }

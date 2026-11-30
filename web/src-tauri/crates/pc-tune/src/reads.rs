@@ -4,7 +4,7 @@
 //! The table [`READS`] is closed: an id, the hive, one fixed key, one fixed value name, how the
 //! value maps to on/off, and optionally one fixed policy pair. Nothing from the webview names a
 //! key or a value. A row is only read once it is on [`VERIFIED_READS`] – compiled in, one line per
-//! row after its hand test (`docs/MANUAL-TESTS.md`, PO-2-1) passed on Windows 10 and 11. Until
+//! row after its hand test (`docs/MANUAL-TESTS.md`, PO-2-1, PO-3-2) passed on Windows 10 and 11. Until
 //! then the row answers [`ReadState::NotChecked`] without touching the registry, and the page
 //! says "Nemo kann das nicht nachsehen". Only the read methods of the [`Registry`] seam are used;
 //! nothing here writes, and nothing runs by itself (the page reads on open and on "Nachsehen").
@@ -49,7 +49,7 @@ pub struct Read {
     pub policy: Option<Policy>,
 }
 
-/// The rows of package 2 (G1, G2, G3). Package 3 only adds rows.
+/// The rows of package 2 (G1, G2, G3) and package 3 (G5, F4, G6). Later packages only add rows.
 pub const READS: &[Read] = &[
     // G1 "Spielmodus": the switch under Settings → Gaming → Game Mode.
     Read {
@@ -89,12 +89,63 @@ pub const READS: &[Read] = &[
         },
         policy: None,
     },
+    // G5 "Hardwarebeschleunigte GPU-Planung" (Settings → Display → Graphics → default settings):
+    // 2 = on, 1 = off; Windows writes it itself after asking for administrator rights. Read only.
+    Read {
+        id: "gpuScheduling",
+        hive: Hive::Machine,
+        key: r"SYSTEM\CurrentControlSet\Control\GraphicsDrivers",
+        name: "HwSchMode",
+        shape: Shape::Dword { on: 2, off: 1 },
+        policy: None,
+    },
+    // F4 "Speicheroptimierung" (Settings → System → Storage → Storage Sense): the value `01` of
+    // the user's storage policy.
+    Read {
+        id: "storageSense",
+        hive: Hive::User,
+        key: r"Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy",
+        name: "01",
+        shape: Shape::Dword { on: 1, off: 0 },
+        // The documented group policy "Allow Storage Sense" (`AllowStorageSenseGlobal`).
+        policy: Some(Policy {
+            hive: Hive::Machine,
+            key: r"SOFTWARE\Policies\Microsoft\Windows\StorageSense",
+            name: "AllowStorageSenseGlobal",
+        }),
+    },
+    // G6 "Speicherintegrität" (Windows Security → Device security → Core isolation): shown only,
+    // never offered to turn off. Read only.
+    Read {
+        id: "memoryIntegrity",
+        hive: Hive::Machine,
+        key: r"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity",
+        name: "Enabled",
+        shape: Shape::Dword { on: 1, off: 0 },
+        // The documented group policy "Turn On Virtualization Based Security", its setting for
+        // memory integrity (`HypervisorEnforcedCodeIntegrity`).
+        policy: Some(Policy {
+            hive: Hive::Machine,
+            key: r"SOFTWARE\Policies\Microsoft\Windows\DeviceGuard",
+            name: "HypervisorEnforcedCodeIntegrity",
+        }),
+    },
 ];
 
+/// The one id on [`VERIFIED_READS`] that has no row in [`READS`]: D2's memory speed, which comes
+/// from the SMBIOS table (`system_info::ram_speed`), not from the registry. The app checks it
+/// before reading (`src/optimize.rs`).
+pub const RAM_SPEED: &str = "ramSpeed";
+
 /// The rows whose read is checked by hand on Windows 10 and 11 (one line per row, with the
-/// MANUAL-TESTS id in a comment). Empty in package 2: every row says "Nemo kann das nicht
-/// nachsehen" until PO-2-1 passed.
+/// MANUAL-TESTS id in a comment). Empty in packages 2 and 3: every row says "Nemo kann das nicht
+/// nachsehen" until its hand test (PO-2-1, PO-3-2) passed.
 pub const VERIFIED_READS: &[&str] = &[];
+
+/// Whether a row (or [`RAM_SPEED`]) passed its hand test and may be read.
+pub fn verified(id: &str) -> bool {
+    VERIFIED_READS.contains(&id)
+}
 
 /// What the page shows for a row. Never a key or a value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -196,8 +247,14 @@ mod tests {
 
     /// User keys a read may name: below `Software\` or exactly Game Bar's `System\GameConfigStore`.
     const USER_ALLOWED: &[&str] = &[r"Software\", r"System\GameConfigStore"];
-    /// Machine keys a read may name (package 3 adds its own here).
-    const MACHINE_ALLOWED: &[&str] = &[r"SOFTWARE\Policies\Microsoft\Windows\GameDVR"];
+    /// Machine keys a read may name: the policy pairs, and package 3's read-only rows.
+    const MACHINE_ALLOWED: &[&str] = &[
+        r"SOFTWARE\Policies\Microsoft\Windows\GameDVR",
+        r"SYSTEM\CurrentControlSet\Control\GraphicsDrivers",
+        r"SOFTWARE\Policies\Microsoft\Windows\StorageSense",
+        r"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity",
+        r"SOFTWARE\Policies\Microsoft\Windows\DeviceGuard",
+    ];
 
     fn allowed(hive: Hive, key: &str) -> bool {
         match hive {
@@ -260,7 +317,14 @@ mod tests {
         }
     }
 
-    const ALL: &[&str] = &["gameMode", "capture", "windowed"];
+    const ALL: &[&str] = &[
+        "gameMode",
+        "capture",
+        "windowed",
+        "gpuScheduling",
+        "storageSense",
+        "memoryIntegrity",
+    ];
 
     fn state(reg: &dyn Registry, id: &str) -> State {
         read_one(reg, id, ALL)
@@ -293,10 +357,17 @@ mod tests {
         assert!(allowed(Hive::User, r"System\GameConfigStore"));
         assert!(!allowed(Hive::User, r"System\CurrentControlSet"));
         assert!(!allowed(Hive::Machine, r"SOFTWARE\Microsoft"));
-        // Package 2 switches nothing on: every row waits for its hand test.
+        // Packages 2 and 3 switch nothing on: every row waits for its hand test.
         assert!(VERIFIED_READS.is_empty());
+        assert!(!verified(RAM_SPEED) && !verified("gpuScheduling"));
         for v in VERIFIED_READS {
-            assert!(ids.contains(v), "{v}");
+            // `ramSpeed` is the named exception: a SMBIOS read without a registry row.
+            assert!(ids.contains(v) || *v == RAM_SPEED, "{v}");
+        }
+        assert!(!ids.contains(&RAM_SPEED));
+        // Nothing a read names is a place the real registry may be written.
+        for r in READS {
+            assert!(!crate::reg::writable(r.key, r.name), "{}", r.id);
         }
     }
 
@@ -425,12 +496,66 @@ mod tests {
         let json = serde_json::to_string(&read_with(&MemRegistry::new(), ALL)).unwrap();
         assert_eq!(
             json,
-            r#"[{"id":"gameMode","state":"unknown"},{"id":"capture","state":"unknown"},{"id":"windowed","state":"unknown"}]"#
+            concat!(
+                r#"[{"id":"gameMode","state":"unknown"},{"id":"capture","state":"unknown"},"#,
+                r#"{"id":"windowed","state":"unknown"},{"id":"gpuScheduling","state":"unknown"},"#,
+                r#"{"id":"storageSense","state":"unknown"},{"id":"memoryIntegrity","state":"unknown"}]"#
+            )
         );
         let json = serde_json::to_string(&read_all(&MemRegistry::new())).unwrap();
         assert!(json.contains(r#""state":"notChecked""#));
         for r in READS {
             assert!(!json.contains(r.key) && !json.contains(r.name));
         }
+    }
+
+    #[test]
+    fn package_three_rows_read_their_machine_or_user_value_only_through_the_read_methods() {
+        let spy = Spy::default();
+        let gpu = r"SYSTEM\CurrentControlSet\Control\GraphicsDrivers";
+        assert_eq!(state(&spy, "gpuScheduling"), State::Unknown, "missing");
+        for (n, want) in [(2, State::On), (1, State::Off), (0, State::Unknown)] {
+            spy.inner.seed_machine(gpu, "HwSchMode", Value::Dword(n));
+            assert_eq!(state(&spy, "gpuScheduling"), want, "{n}");
+        }
+        let vbs = r"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity";
+        spy.inner.seed_machine(vbs, "Enabled", Value::Dword(1));
+        assert_eq!(state(&spy, "memoryIntegrity"), State::On);
+        spy.inner.seed_machine(vbs, "Enabled", Value::Dword(0));
+        assert_eq!(state(&spy, "memoryIntegrity"), State::Off);
+        spy.inner.seed_machine(
+            r"SOFTWARE\Policies\Microsoft\Windows\DeviceGuard",
+            "HypervisorEnforcedCodeIntegrity",
+            Value::Dword(1),
+        );
+        assert_eq!(state(&spy, "memoryIntegrity"), State::Managed);
+        let sense =
+            r"Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy";
+        spy.inner.set(sense, "01", &Value::Dword(1)).unwrap();
+        assert_eq!(state(&spy, "storageSense"), State::On);
+        spy.inner.set(sense, "01", &Value::Dword(0)).unwrap();
+        assert_eq!(state(&spy, "storageSense"), State::Off);
+        spy.inner.seed_machine(
+            r"SOFTWARE\Policies\Microsoft\Windows\StorageSense",
+            "AllowStorageSenseGlobal",
+            Value::Dword(0),
+        );
+        assert_eq!(state(&spy, "storageSense"), State::Managed);
+        let calls = spy.calls();
+        assert!(
+            calls
+                .iter()
+                .all(|c| c.starts_with("get ") || c.starts_with("machine_get ")),
+            "{calls:?}"
+        );
+        // The machine rows are read from the machine hive, never from the user's.
+        assert!(
+            !calls.iter().any(|c| c.starts_with("get SYSTEM")),
+            "{calls:?}"
+        );
+        // Still nothing is read without a hand test.
+        let spy = Spy::default();
+        assert!(read_all(&spy).iter().all(|r| r.state == State::NotChecked));
+        assert!(spy.calls().is_empty());
     }
 }
