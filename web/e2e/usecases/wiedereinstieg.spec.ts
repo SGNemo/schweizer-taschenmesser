@@ -755,8 +755,9 @@ test.describe('Wiedereinstieg – zehn Tage nicht geöffnet', () => {
         .length +
       invoices.filter((i) => PAID_OUTSIDE.includes(i.payee) && i.status === 'paid').length;
     const parked = tasks.filter((x) => x.someday && !x.done).length;
-    // Growth check (package M, hand-off M 3): rows of finished things are never tidied (planner rethink); count how many
-    // of the planner's rows belong to things already done at their source after one pass.
+    // Growth check (package M, hand-off M 3): count how many of the planner's rows belong to things already done at their
+    // source after one pass. The tidy step runs once a day (`tidyFinished`), so the things ticked in the pass keep their
+    // rows today – the next morning's figures below show them gone.
     const [items, assigned, dayRows] = await Promise.all([
       rows<{ source: { module: string; id: string } }>(page, 'planner_item'),
       rows<{ itemKey: string; date: string }>(page, 'planner_assignment'),
@@ -777,6 +778,27 @@ test.describe('Wiedereinstieg – zehn Tage nicht geöffnet', () => {
       assignmentsOfFinished: assigned.filter((r) => finished.has(r.itemKey)).length,
       assignmentsOnPassedDays: assigned.filter((r) => r.date < TODAY).length,
     };
+    const lastText = await page.locator('main').innerText();
+    // The next morning: the first run of the day tidies the passed rows of things finished at their source.
+    const NEXT = addDays(TODAY, 1);
+    await page.clock.setFixedTime(new Date(`${NEXT}T09:00:00`));
+    await page.goto(`/planner?day=${NEXT}`);
+    await expect(page.getByTestId(`day-${NEXT}`)).toBeVisible();
+    const finishedBefore = (all: { itemKey: string; date: string }[]) =>
+      all.filter((r) => finished.has(r.itemKey) && r.date < NEXT).length;
+    await expect
+      .poll(async () =>
+        finishedBefore(await rows<{ itemKey: string; date: string }>(page, 'planner_assignment')),
+      )
+      .toBe(0);
+    const tidied = await rows<{ itemKey: string; date: string }>(page, 'planner_assignment');
+    const growthNextMorning = {
+      plannerAssignment: tidied.length,
+      assignmentsOfFinished: tidied.filter((r) => finished.has(r.itemKey)).length,
+      assignmentsOnPassedDays: tidied.filter((r) => r.date < NEXT).length,
+    };
+    expect(growthNextMorning.plannerAssignment).toBeLessThan(growth.plannerAssignment);
+    expect(growthNextMorning.assignmentsOfFinished).toBeLessThan(growth.assignmentsOfFinished);
     const figures: Figures = {
       taps: hand.taps,
       ...hand.perThingFigures(),
@@ -804,8 +826,9 @@ test.describe('Wiedereinstieg – zehn Tage nicht geöffnet', () => {
       moves,
       notInPlanner: NOT_IN_PLANNER,
       growth,
+      growthNextMorning,
       firstText,
-      lastText: await page.locator('main').innerText(),
+      lastText,
     });
     // Package M asserts every TARGET (ANALYSIS §1): none is left unset.
     if (process.env.MEASURE !== '1')
