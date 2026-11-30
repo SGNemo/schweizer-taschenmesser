@@ -56,7 +56,12 @@ export function PlayGroup({
               </div>
               <div className={styles.actions}>
                 {r.verified ? (
-                  <Button size="sm" variant="ghost" onClick={onCheck}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label={o.checkLabel(row.title)}
+                    onClick={onCheck}
+                  >
                     {o.check}
                   </Button>
                 ) : null}

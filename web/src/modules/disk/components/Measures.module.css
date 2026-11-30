@@ -126,3 +126,33 @@
     flex: 0 0 auto;
   }
 }
+
+/* "Autostart für alle Konten": the PC's entries with their state in words. */
+.nameList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+.nameRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--border);
+}
+.nameRow:last-child {
+  border-bottom: 0;
+}
+.nameState {
+  color: var(--text-muted);
+}
+/* "Nur zum Ansehen": a plain sentence instead of Bringt/Kostet. */
+.plain {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: var(--font-num);
+}

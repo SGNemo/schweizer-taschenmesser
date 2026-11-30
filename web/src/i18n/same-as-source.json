@@ -2,6 +2,7 @@
   "en": [
     "ai.local.testSentence",
     "connectors.ics.name",
+    "disk.opt.row.updates.title",
     "importers.origins.apple.title",
     "importers.origins.microsoft.title",
     "importers.origins.obsidian.title",

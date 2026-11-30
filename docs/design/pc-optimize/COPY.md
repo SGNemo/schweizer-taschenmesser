@@ -12,6 +12,7 @@ Keys live in a new block `disk.opt` in `web/src/strings.ts` (German source) and 
 | `opt.loading` | Nemo sieht nach … | Nemo is checking … |
 | `opt.failed` | Nemo konnte diesen PC gerade nicht lesen. | Nemo could not read this PC just now. |
 | `opt.check` | Nachsehen | Check again |
+| `opt.checkLabel(title)` | Nachsehen: {title} (Name des Knopfs einer Zeile oder Karte; der Befund behält „Nachsehen“) | Check again: {title} |
 | `opt.openInWindows` | In Windows öffnen | Open in Windows |
 | `opt.openInWindowsLabel(title)` | In Windows öffnen: {title} | Open in Windows: {title} |
 | `opt.viewInWindows` | In Windows ansehen | View in Windows |
@@ -144,7 +145,7 @@ Keys live in a new block `disk.opt` in `web/src/strings.ts` (German source) and 
 | `opt.row.driver.versionOnly(version)` | Version {version}. | Version {version}. |
 | `opt.row.driver.text(version, date)` | Version {version} vom {date}. | Version {version}, dated {date}. |
 | `opt.row.clock.down` | Der Prozessor läuft gerade unter seinem Grundtakt. Solange der PC wenig zu tun hat, ist das normal und spart Strom. | The processor is running below its base clock. While the PC has little to do, that is normal and saves power. |
-| `opt.row.clock.idle` | „Nachsehen“ zeigt, wie schnell der Prozessor gerade taktet. | "Check again" shows how fast the processor is clocked right now. |
+| `opt.row.clock.idle` | „Nachsehen“ zeigt, ob der Prozessor gerade unter seinem Grundtakt läuft. | "Check again" shows whether the processor is running below its base clock right now. |
 | `opt.row.clock.normal` | Der Prozessor läuft mit seinem normalen Takt. | The processor runs at its normal clock. |
 
 ## Groups, since, guided, journal
@@ -153,7 +154,7 @@ Keys live in a new block `disk.opt` in `web/src/strings.ts` (German source) and 
 | --- | --- | --- |
 | `opt.group.start` · `spielen` · `energie` · `ruhiger` · `windows` · `ansehen` | Start · Spielen · Energie · Ruhiger und privater · Macht Windows selbst · Nur zum Ansehen | Start-up · Gaming · Power · Calmer and more private · Windows does this · Just to see |
 | `opt.group.ruhigerNote` | Macht den PC nicht schneller – nur ruhiger, privater oder übersichtlicher. | Does not make the PC faster – only calmer, more private or clearer. |
-| `opt.group.windowsNote` | Diese Dinge ändert nur Windows. Nemo öffnet die richtige Stelle und sieht danach nach. | Only Windows changes these. Nemo opens the right place and checks afterwards. |
+| `opt.group.windowsNote` | Diese Dinge ändert nur Windows. Nemo öffnet die richtige Stelle. | Only Windows changes these. Nemo opens the right place. |
 | `opt.autostartToggle(n)` | 1 Programm ansehen / {n} Programme ansehen | Review 1 program / Review {n} programs |
 | `opt.since.title` | Seit deiner ersten Änderung | Since your first change |
 | `opt.since.note` | Aus dem Verlauf – Nemo speichert dafür nichts extra. | From the history – Nemo stores nothing extra for this. |
@@ -168,6 +169,7 @@ Keys live in a new block `disk.opt` in `web/src/strings.ts` (German source) and 
 | `opt.guide.machine.result(on, n)` | n = 1: Das Programm startet weiter für alle Konten. / Das Programm startet nicht mehr für alle Konten. · Jetzt startet 1 von {n} Programmen für alle Konten. / Jetzt starten {on} von {n} Programmen für alle Konten. / 0: Keines der {n} Programme startet mehr für alle Konten. | n = 1: The program still starts for all accounts. / The program no longer starts for all accounts. · 1 of {n} programs now starts for all accounts. / {on} of {n} programs now start for all accounts. / 0: None of the {n} programs starts for all accounts any more. |
 | `opt.guide.gpuSched.title` | Hardwarebeschleunigte GPU-Planung | Hardware-accelerated GPU scheduling |
 | `opt.guide.gpuSched.steps` | 1 Öffne in Windows die Grafikeinstellungen. · 2 Schalte unter „Standardeinstellungen für Grafiken ändern“ die GPU-Planung ein, wenn du Frame Generation nutzt. · 3 Starte den PC neu, wenn Windows darum bittet. | 1 Open the graphics settings in Windows. · 2 Under "Change default graphics settings", turn GPU scheduling on if you use frame generation. · 3 Restart the PC when Windows asks. |
+| A3 list words | reuse `disk.startup.on` / `disk.startup.off`: Eingeschaltet / Ausgeschaltet | Switched on / Switched off |
 | `opt.guide.gpuSched.lead` | Bringt in Spielen meist nichts Messbares; Frame Generation braucht sie. Windows fragt nach Administratorrechten und will danach neu starten. | Usually nothing measurable in games; frame generation needs it. Windows asks for administrator rights and wants a restart afterwards. |
 | `opt.journal.profile(name)` | Profil „{name}“ übernommen | Profile "{name}" applied |
 | `opt.label.forRow.*` | animations, dragFullWindows, pointerSonar: wer es ruhiger mag · fileExtensions, hiddenFiles: wer oft mit Dateien arbeitet · advertisingId, trackAppLaunches: wer weniger teilen will | animations, dragFullWindows, pointerSonar: if you like it calmer · fileExtensions, hiddenFiles: if you work with files a lot · advertisingId, trackAppLaunches: if you want to share less |

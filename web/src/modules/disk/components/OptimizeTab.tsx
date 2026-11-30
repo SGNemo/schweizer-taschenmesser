@@ -8,7 +8,9 @@ import type {
   CareTool,
   CareTools,
   DisplayModes,
+  GraphicsDriver,
   OptRead,
+  RamSpeed,
   StartupItem,
   TweakState,
 } from '@/core/platform/optimize';
@@ -16,7 +18,16 @@ import { now } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { Button, ErrorState, SkeletonRows } from '@/ui';
-import { befundLines, playRows, sinceRows, type BefundLine } from '../logic/optimize';
+import {
+  ansehenRows,
+  befundLines,
+  gpuSchedGuide,
+  machineGuide,
+  playRows,
+  sinceRows,
+  windowsRows,
+  type BefundLine,
+} from '../logic/optimize';
 import { useFold } from '../optimizeFolds';
 import { Befund } from './Befund';
 import { Measures } from './Measures';
@@ -38,6 +49,9 @@ interface Reads {
   tools: CareTools | null;
   /** The gated reads of the gaming rows (unverified ones come back `notChecked`, unread). */
   gated: OptRead[] | null;
+  /** D2 (only once verified) and R1 of "Nur zum Ansehen". */
+  ram: RamSpeed | null;
+  driver: GraphicsDriver | null;
   /** When the last full read ended (`now()`), `null` before the first. */
   readAt: number | null;
 }
@@ -53,6 +67,8 @@ const EMPTY: Reads = {
   battery: null,
   tools: null,
   gated: null,
+  ram: null,
+  driver: null,
   readAt: null,
 };
 
@@ -95,7 +111,7 @@ function useReads() {
   const readAll = useCallback(async () => {
     const { disk } = getPlatform();
     const o = disk.optimize;
-    const [startup, tweaks, history, drives, display, battery, tools, gated] =
+    const [startup, tweaks, history, drives, display, battery, tools, gated, ram, driver] =
       await Promise.allSettled([
         o.startupList(),
         o.tweaks(),
@@ -105,6 +121,8 @@ function useReads() {
         o.hasBattery(),
         o.careTools(),
         o.reads(),
+        o.ramSpeed(),
+        o.graphicsDriver(),
       ]);
     if (!alive.current) return;
     setReads({
@@ -118,8 +136,22 @@ function useReads() {
       battery: value(battery),
       tools: value(tools),
       gated: value(gated),
+      ram: value(ram),
+      driver: value(driver),
       readAt: now(),
     });
+  }, []);
+
+  /**
+   * "Nachsehen" of the card "Autostart für alle Konten": the autostart list again (nothing else);
+   * a failed read keeps the list and answers `false`.
+   */
+  const readMachine = useCallback(async () => {
+    const list = await getPlatform()
+      .disk.optimize.startupList()
+      .catch(() => null);
+    if (list && alive.current) setReads((x) => ({ ...x, startup: list, startupFailed: false }));
+    return list !== null;
   }, []);
 
   /** "Nachsehen" of a verified gaming row: only the gated reads again. */
@@ -158,7 +190,7 @@ function useReads() {
     await readHistory();
   }, [readHistory]);
 
-  return { reads, readAll, readStartup, readTweaks, readGated };
+  return { reads, readAll, readStartup, readTweaks, readGated, readMachine };
 }
 
 const AUTOSTART_TOGGLE = 'disk-opt-autostart-toggle';
@@ -173,8 +205,9 @@ function focusAutostartToggle() {
 }
 
 /**
- * Tab "Optimieren" (PC optimieren, packages 1–2): Befund, Profile ("Spielen", "Akku"), "Seit
- * deiner ersten Änderung" and "Alle Maßnahmen" (Start, Spielen, Energie, Ruhiger und privater). It replaces the tabs "Autostart" and
+ * Tab "Optimieren" (PC optimieren, packages 1–3): Befund, Profile ("Spielen", "Akku"), "Seit
+ * deiner ersten Änderung" and "Alle Maßnahmen" (Start, Spielen, Energie, Ruhiger und privater,
+ * Macht Windows selbst, Nur zum Ansehen). It replaces the tabs "Autostart" and
  * "Windows-Einstellungen"; their old links land here (`#start` opens the autostart list,
  * `#ruhiger` the calm settings, for this view only). Every change goes through the journal and
  * can be taken back; nothing runs by itself.
@@ -182,7 +215,7 @@ function focusAutostartToggle() {
 export function OptimizeTab({ onTidy }: { onTidy: () => void }) {
   const optimize = getPlatform().disk.optimize;
   const toast = useUiStore((s) => s.toast);
-  const { reads, readAll, readStartup, readTweaks, readGated } = useReads();
+  const { reads, readAll, readStartup, readTweaks, readGated, readMachine } = useReads();
   /** The polite "gelesen um" is said only when a "Nachsehen" has ended; any other read clears it. */
   const [announce, setAnnounce] = useState(false);
   /** A "Nachsehen" is running. */
@@ -199,6 +232,9 @@ export function OptimizeTab({ onTidy }: { onTidy: () => void }) {
   const spielen = useFold('spielen');
   const energie = useFold('energie');
   const storedRuhiger = useFold('ruhiger');
+  const windowsFold = useFold('windows');
+  // Facts to look at: folded on the first visit (CONCEPT §2.4); the stored choice wins after.
+  const ansehen = useFold('ansehen', { closed: true });
   // An old link (`?tab=startup` → `#start`, `?tab=tweaks` → `#ruhiger`) opens its group for this
   // view only: the stored fold is not touched until the person folds it themselves.
   const [linked] = useState(hash);
@@ -296,6 +332,13 @@ export function OptimizeTab({ onTidy }: { onTidy: () => void }) {
   };
   const openDisplay = () => openTool('displayAdvanced');
   const play = playRows({ reads: reads.gated, display: reads.display, tools: reads.tools });
+  const windows = {
+    rows: windowsRows({ reads: reads.gated, tools: reads.tools }),
+    machine: machineGuide(reads.startup),
+    gpuSched: gpuSchedGuide(reads.gated),
+    tools: reads.tools,
+  };
+  const facts = ansehenRows({ reads: reads.gated, ram: reads.ram, driver: reads.driver });
 
   return (
     <div className={styles.tab}>
@@ -356,13 +399,17 @@ export function OptimizeTab({ onTidy }: { onTidy: () => void }) {
             tweaksFailed={reads.tweaksFailed}
             onTweaksChanged={() => void rereadTweaks()}
             tweakActions={actions}
-            folds={{ start, spielen, energie, ruhiger }}
+            folds={{ start, spielen, energie, ruhiger, windows: windowsFold, ansehen }}
             autostartOpen={autostartOpen}
             onAutostartOpen={setAutostartOpen}
             autostartToggle={AUTOSTART_TOGGLE}
             play={play}
+            windows={windows}
+            ansehen={facts}
             onOpenTool={openTool}
-            onCheckReads={() => void readGated()}
+            onCheckReads={readGated}
+            onCheckMachine={readMachine}
+            onReadClock={() => optimize.processorClock()}
           />
         </>
       )}

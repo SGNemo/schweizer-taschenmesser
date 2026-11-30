@@ -683,6 +683,7 @@ export const disk: Strings['disk'] = {
     loading: 'Nemo is checking …',
     failed: 'Nemo could not read this PC just now.',
     check: 'Check again',
+    checkLabel: (title: string) => `Check again: ${title}`,
     openInWindows: 'Open in Windows',
     openInWindowsLabel: (title: string) => `Open in Windows: ${title}`,
     openFailed: 'That could not be opened. This Windows version may not have the page.',
@@ -743,6 +744,9 @@ export const disk: Strings['disk'] = {
       ruhiger: 'Calmer and more private',
       ruhigerNote: 'Does not make the PC faster – only calmer, more private or clearer.',
       spielen: 'Gaming',
+      windows: 'Windows does this',
+      windowsNote: 'Only Windows changes these. Nemo opens the right place.',
+      ansehen: 'Just to see',
       fold: (name: string) => `Hide ${name}`,
       unfold: (name: string) => `Show ${name}`,
     },
@@ -810,6 +814,77 @@ export const disk: Strings['disk'] = {
         gain: 'Off: same hand movement, same pointer travel.',
         cost: 'Feels unfamiliar if you used it for a long time.',
         for: 'a matter of taste – not speed',
+      },
+      background: {
+        title: 'Apps’ background activity',
+        gain: 'A bit more battery.',
+        cost: 'Those apps notify you less.',
+        for: 'laptops',
+      },
+      gpuPerApp: {
+        title: 'Game on the stronger graphics chip',
+        gain: 'More frames when a game lands on the weak graphics.',
+        cost: 'Less battery.',
+        for: 'laptops with two graphics chips',
+      },
+      storageSense: {
+        title: 'Storage Sense',
+        gain: 'Windows keeps space free by itself.',
+        cost: 'It deletes by its own rules.',
+        for: 'if you’d rather not tidy up',
+      },
+      tips: {
+        title: 'Tips and suggestions',
+        gain: 'Fewer distractions.',
+        for: 'if you want calm',
+      },
+      diagnostics: {
+        title: 'Diagnostic data',
+        gain: 'Less data to Microsoft.',
+        for: 'if you want to share less',
+      },
+      notifications: {
+        title: 'Notifications',
+        gain: 'Fewer interruptions.',
+        cost: 'You may miss something.',
+        for: 'if you want calm',
+      },
+      apps: {
+        title: 'Preinstalled apps',
+        gain: 'Space; and less at start-up, if they are there.',
+        cost: 'Reinstall through the Store.',
+        for: 'everyone',
+      },
+      updates: {
+        title: 'Windows Update',
+        gain: 'New drivers and fixes.',
+        cost: 'A restart at a good time.',
+        for: 'everyone',
+      },
+      vbs: {
+        title: 'Memory integrity',
+        text: (on: boolean) =>
+          on
+            ? 'On. Protects Windows from malicious drivers. Nemo does not suggest turning it off.'
+            : 'Off. You can turn it on in Windows Security.',
+      },
+      ram: {
+        title: 'Memory',
+        equal: (now: number) =>
+          `Runs at ${formatNumber(now)} MT/s. Nemo cannot tell whether more is possible – only the BIOS shows that.`,
+        slower: (now: number, rated: number) =>
+          `Runs at ${formatNumber(now)} of ${formatNumber(rated)} MT/s. More is only possible in the BIOS; Nemo does not do that.`,
+      },
+      driver: {
+        title: 'Graphics driver',
+        versionOnly: (version: string) => `Version ${version}.`,
+        text: (version: string, date: string) => `Version ${version}, dated ${date}.`,
+      },
+      clock: {
+        title: 'Processor clock',
+        down: 'The processor is running below its base clock. While the PC has little to do, that is normal and saves power.',
+        idle: '“Check again” shows whether the processor is running below its base clock right now.',
+        normal: 'The processor runs at its normal clock.',
       },
     },
     power: {
@@ -907,6 +982,43 @@ export const disk: Strings['disk'] = {
       managed: 'Set by your organisation',
       hz: (now: number, max: number) => `${formatNumber(now)} Hz of ${formatNumber(max)} Hz`,
       jumpNow: (state: string) => `now: ${state}`,
+    },
+    guide: {
+      open: 'Open in Windows',
+      check: 'Check again',
+      checking: 'Nemo is checking …',
+      machine: {
+        title: 'Start-up for all accounts',
+        lead: (n: number) =>
+          n === 1
+            ? 'This program starts for every account. Only an administrator account can change it – Windows asks for it itself.'
+            : `These ${formatNumber(n)} programs start for every account. Only an administrator account can change them – Windows asks for it itself.`,
+        steps: [
+          'Open the start-up page in Windows.',
+          'Switch off what you don’t need at start-up.',
+          'Come back and select “Check again”.',
+        ],
+        result: (on: number, n: number) => {
+          if (n === 1)
+            return on === 1
+              ? 'The program still starts for all accounts.'
+              : 'The program no longer starts for all accounts.';
+          if (on === 0)
+            return `None of the ${formatNumber(n)} programs starts for all accounts any more.`;
+          return on === 1
+            ? `1 of ${formatNumber(n)} programs now starts for all accounts.`
+            : `${formatNumber(on)} of ${formatNumber(n)} programs now start for all accounts.`;
+        },
+      },
+      gpuSched: {
+        title: 'Hardware-accelerated GPU scheduling',
+        lead: 'Usually nothing measurable in games; frame generation needs it. Windows asks for administrator rights and wants a restart afterwards.',
+        steps: [
+          'Open the graphics settings in Windows.',
+          'Under “Change default graphics settings”, turn GPU scheduling on if you use frame generation.',
+          'Restart the PC when Windows asks.',
+        ],
+      },
     },
     journal: {
       profile: (name: string) => `Profile “${name}” applied`,

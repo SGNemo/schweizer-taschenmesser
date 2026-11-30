@@ -5,8 +5,10 @@ import type {
   CareTool,
   CareTools,
   DisplayModes,
+  GraphicsDriver,
   OptRead,
   OptReadValue,
+  RamSpeed,
   StartupItem,
   TweakState,
 } from '@/core/platform/optimize';
@@ -340,4 +342,133 @@ export function lastProfileEntry(
       ?.filter((e) => e.profile === id && !e.undone && !e.stale)
       .reduce<CareEntry | null>((a, e) => (a === null || e.id > a.id ? e : a), null) ?? null
   );
+}
+
+// ---- package 3: "Macht Windows selbst" and "Nur zum Ansehen" (CONCEPT §3, §5) ----
+
+/** The GPU scheduling switch exists from Windows 10 2004 on; below, its card is not shown. */
+export const GPU_SCHED_BUILD = 19041;
+
+export type WindowsRowId =
+  | 'storageSense'
+  | 'gpuPerApp'
+  | 'background'
+  | 'apps'
+  | 'tips'
+  | 'diagnostics'
+  | 'notifications'
+  | 'updates';
+
+export interface WindowsRow {
+  id: WindowsRowId;
+  tool: CareTool;
+  /** F4 only (gated read `storageSense`); every other row is a jump without a state. */
+  state: PlayState | null;
+  /** A verified read: the row offers "Nachsehen". */
+  verified: boolean;
+}
+
+/** The rows of `#windows` in their order with their jump (CONCEPT §3: F4, G4, A5, C7, C3–C5, R2). */
+const WINDOWS_ROWS: readonly { id: WindowsRowId; tool: CareTool }[] = [
+  { id: 'storageSense', tool: 'storageSettings' },
+  { id: 'gpuPerApp', tool: 'graphicsSettings' },
+  { id: 'background', tool: 'appsFeatures' },
+  { id: 'apps', tool: 'appsFeatures' },
+  { id: 'tips', tool: 'privacyGeneral' },
+  { id: 'diagnostics', tool: 'privacyDiagnostics' },
+  { id: 'notifications', tool: 'notifications' },
+  { id: 'updates', tool: 'windowsUpdate' },
+];
+
+/** The rows of "Macht Windows selbst" this build can open; only F4 has a (gated) state. */
+export function windowsRows(input: Pick<PlayInput, 'reads' | 'tools'>): WindowsRow[] {
+  const tools = input.tools?.tools ?? [];
+  return WINDOWS_ROWS.filter((r) => tools.includes(r.tool)).map((r) =>
+    r.id === 'storageSense'
+      ? {
+          ...r,
+          state: readState(input.reads, 'storageSense'),
+          verified: isVerified(input.reads, 'storageSense'),
+        }
+      : { ...r, state: null, verified: false },
+  );
+}
+
+/** A3: the PC's own autostart entries (shown only; Windows asks for an administrator). */
+export interface MachineGuide {
+  /** Entries for every account, by name. */
+  items: { id: string; name: string; enabled: boolean }[];
+  /** How many of them start with Windows. */
+  on: number;
+}
+
+/** The machine-wide entries of today's autostart read; `null` when not read or there are none. */
+export function machineGuide(startup: readonly StartupItem[] | null): MachineGuide | null {
+  if (!startup) return null;
+  const items = startup
+    .filter((i) => i.scope === 'machine')
+    .map((i) => ({ id: i.id, name: i.name, enabled: i.enabled }))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+  if (items.length === 0) return null;
+  return { items, on: items.filter((i) => i.enabled).length };
+}
+
+/** G5: the card's state – only from a verified read; otherwise steps without result or check. */
+export function gpuSchedGuide(reads: readonly OptRead[] | null): {
+  state: PlayState;
+  verified: boolean;
+} {
+  return {
+    state: readState(reads, 'gpuScheduling'),
+    verified: isVerified(reads, 'gpuScheduling'),
+  };
+}
+
+export type AnsehenRow =
+  /** G6: memory integrity, only from a verified read; never a control in its row. */
+  | { id: 'vbs'; state: PlayState }
+  /** D2: shown only once `ramSpeed` is verified (the read answers `null` before). */
+  | { id: 'ram'; kind: 'equal' | 'slower'; now: number; rated: number }
+  /** R1: the date when Windows' value could be read. */
+  | { id: 'driver'; version: string; date: string | null }
+  /** R4: read on "Nachsehen" only. */
+  | { id: 'clock' };
+
+export interface AnsehenInput {
+  reads: readonly OptRead[] | null;
+  ram: RamSpeed | null;
+  driver: GraphicsDriver | null;
+}
+
+/**
+ * D2's words: lower than rated → "slower"; equal, higher or no rated speed → "equal", which never
+ * claims full speed (the rated speed is often the base speed).
+ */
+export function ramRow(ram: RamSpeed): Extract<AnsehenRow, { id: 'ram' }> | null {
+  if (!(ram.configured > 0)) return null;
+  const rated = ram.rated ?? 0;
+  return rated > ram.configured
+    ? { id: 'ram', kind: 'slower', now: ram.configured, rated }
+    : { id: 'ram', kind: 'equal', now: ram.configured, rated: ram.configured };
+}
+
+/** The rows of "Nur zum Ansehen": G6 and D2 only from a verified read, R1 with a value, R4 always. */
+export function ansehenRows(input: AnsehenInput): AnsehenRow[] {
+  const rows: AnsehenRow[] = [];
+  // G6 only from a verified read (like D2): no row that only says "kann nicht nachsehen".
+  const vbs = readState(input.reads, 'memoryIntegrity');
+  if (vbs.kind === 'read') rows.push({ id: 'vbs', state: vbs });
+  const ram = input.ram ? ramRow(input.ram) : null;
+  if (ram) rows.push(ram);
+  if (input.driver?.version)
+    rows.push({
+      id: 'driver',
+      version: input.driver.version,
+      date:
+        input.driver.date && /^\d{4}-\d{2}-\d{2}$/.test(input.driver.date)
+          ? input.driver.date
+          : null,
+    });
+  rows.push({ id: 'clock' });
+  return rows;
 }

@@ -6078,6 +6078,8 @@ export const de = {
       loading: 'Nemo sieht nach …',
       failed: 'Nemo konnte diesen PC gerade nicht lesen.',
       check: 'Nachsehen',
+      /** "Nachsehen" of one row or card (several on the page; the Befund's keeps the plain name). */
+      checkLabel: (title: string) => `Nachsehen: ${title}`,
       openInWindows: 'In Windows öffnen',
       openInWindowsLabel: (title: string) => `In Windows öffnen: ${title}`,
       openFailed:
@@ -6140,6 +6142,9 @@ export const de = {
         ruhiger: 'Ruhiger und privater',
         ruhigerNote: 'Macht den PC nicht schneller – nur ruhiger, privater oder übersichtlicher.',
         spielen: 'Spielen',
+        windows: 'Macht Windows selbst',
+        windowsNote: 'Diese Dinge ändert nur Windows. Nemo öffnet die richtige Stelle.',
+        ansehen: 'Nur zum Ansehen',
         fold: (name: string) => `${name} einklappen`,
         unfold: (name: string) => `${name} zeigen`,
       },
@@ -6207,6 +6212,77 @@ export const de = {
           gain: 'Ausgeschaltet: gleiche Handbewegung, gleicher Weg des Zeigers.',
           cost: 'Ungewohnt, wenn du sie lange benutzt hast.',
           for: 'Geschmackssache – kein Tempo',
+        },
+        background: {
+          title: 'Hintergrundaktivität von Apps',
+          gain: 'Etwas mehr Akku.',
+          cost: 'Diese Apps melden sich seltener.',
+          for: 'Laptops',
+        },
+        gpuPerApp: {
+          title: 'Spiel auf dem starken Grafikchip',
+          gain: 'Mehr Bilder pro Sekunde, wenn ein Spiel auf der schwachen Grafik landet.',
+          cost: 'Weniger Akku.',
+          for: 'Laptops mit zwei Grafikchips',
+        },
+        storageSense: {
+          title: 'Speicheroptimierung',
+          gain: 'Windows hält selbst Platz frei.',
+          cost: 'Es löscht nach seinen Regeln.',
+          for: 'wer nicht aufräumen mag',
+        },
+        tips: {
+          title: 'Tipps und Vorschläge',
+          gain: 'Weniger Ablenkung.',
+          for: 'wer Ruhe will',
+        },
+        diagnostics: {
+          title: 'Diagnosedaten',
+          gain: 'Weniger Daten an Microsoft.',
+          for: 'wer weniger teilen will',
+        },
+        notifications: {
+          title: 'Benachrichtigungen',
+          gain: 'Weniger Unterbrechungen.',
+          cost: 'Du verpasst vielleicht etwas.',
+          for: 'wer Ruhe will',
+        },
+        apps: {
+          title: 'Vorinstallierte Apps',
+          gain: 'Platz; und weniger im Autostart, wenn sie dort stehen.',
+          cost: 'Neu installieren geht über den Store.',
+          for: 'alle',
+        },
+        updates: {
+          title: 'Windows Update',
+          gain: 'Neue Treiber und Korrekturen.',
+          cost: 'Ein Neustart zur passenden Zeit.',
+          for: 'alle',
+        },
+        vbs: {
+          title: 'Speicherintegrität',
+          text: (on: boolean) =>
+            on
+              ? 'An. Schützt Windows vor bösartigen Treibern. Nemo schlägt nicht vor, sie auszuschalten.'
+              : 'Aus. In Windows-Sicherheit kannst du sie einschalten.',
+        },
+        ram: {
+          title: 'Arbeitsspeicher',
+          equal: (now: number) =>
+            `Läuft mit ${formatNumber(now)} MT/s. Ob mehr ginge, kann Nemo nicht erkennen – das zeigt nur das BIOS.`,
+          slower: (now: number, rated: number) =>
+            `Läuft mit ${formatNumber(now)} von ${formatNumber(rated)} MT/s. Mehr geht nur im BIOS; das macht Nemo nicht.`,
+        },
+        driver: {
+          title: 'Grafiktreiber',
+          versionOnly: (version: string) => `Version ${version}.`,
+          text: (version: string, date: string) => `Version ${version} vom ${date}.`,
+        },
+        clock: {
+          title: 'Prozessortakt',
+          down: 'Der Prozessor läuft gerade unter seinem Grundtakt. Solange der PC wenig zu tun hat, ist das normal und spart Strom.',
+          idle: '„Nachsehen“ zeigt, ob der Prozessor gerade unter seinem Grundtakt läuft.',
+          normal: 'Der Prozessor läuft mit seinem normalen Takt.',
         },
       },
       power: {
@@ -6309,6 +6385,43 @@ export const de = {
         managed: 'Von deiner Organisation festgelegt',
         hz: (now: number, max: number) => `${formatNumber(now)} Hz von ${formatNumber(max)} Hz`,
         jumpNow: (state: string) => `jetzt: ${state}`,
+      },
+      guide: {
+        open: 'In Windows öffnen',
+        check: 'Nachsehen',
+        checking: 'Nemo sieht nach …',
+        machine: {
+          title: 'Autostart für alle Konten',
+          lead: (n: number) =>
+            n === 1
+              ? 'Dieses Programm startet für jedes Konto. Ändern kann es nur ein Administratorkonto – Windows fragt dann selbst nach.'
+              : `Diese ${formatNumber(n)} Programme starten für jedes Konto. Ändern kann sie nur ein Administratorkonto – Windows fragt dann selbst nach.`,
+          steps: [
+            'Öffne die Autostart-Seite in Windows.',
+            'Schalte aus, was du beim Start nicht brauchst.',
+            'Komm zurück und wähle „Nachsehen“.',
+          ],
+          result: (on: number, n: number) => {
+            if (n === 1)
+              return on === 1
+                ? 'Das Programm startet weiter für alle Konten.'
+                : 'Das Programm startet nicht mehr für alle Konten.';
+            if (on === 0)
+              return `Keines der ${formatNumber(n)} Programme startet mehr für alle Konten.`;
+            return on === 1
+              ? `Jetzt startet 1 von ${formatNumber(n)} Programmen für alle Konten.`
+              : `Jetzt starten ${formatNumber(on)} von ${formatNumber(n)} Programmen für alle Konten.`;
+          },
+        },
+        gpuSched: {
+          title: 'Hardwarebeschleunigte GPU-Planung',
+          lead: 'Bringt in Spielen meist nichts Messbares; Frame Generation braucht sie. Windows fragt nach Administratorrechten und will danach neu starten.',
+          steps: [
+            'Öffne in Windows die Grafikeinstellungen.',
+            'Schalte unter „Standardeinstellungen für Grafiken ändern“ die GPU-Planung ein, wenn du Frame Generation nutzt.',
+            'Starte den PC neu, wenn Windows darum bittet.',
+          ],
+        },
       },
       journal: {
         profile: (name: string) => `Profil „${name}“ übernommen`,

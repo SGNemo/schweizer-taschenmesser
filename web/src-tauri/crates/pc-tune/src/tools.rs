@@ -28,6 +28,12 @@ pub enum Tool {
     Notifications,
     /// Settings → Apps → Installed apps (background activity per app).
     AppsFeatures,
+    /// Settings → Privacy → General (tips, suggestions, recommendations).
+    PrivacyGeneral,
+    /// Settings → Privacy → Diagnostics & feedback.
+    PrivacyDiagnostics,
+    /// Settings → Windows Update.
+    WindowsUpdate,
 }
 
 /// The first Windows 10 release (build 10240): a build that cannot be read counts as this one,
@@ -35,7 +41,7 @@ pub enum Tool {
 pub const BASE_BUILD: u32 = 10240;
 
 impl Tool {
-    pub const ALL: [Tool; 12] = [
+    pub const ALL: [Tool; 15] = [
         Tool::StorageSettings,
         Tool::DiskCleanup,
         Tool::RecycleBin,
@@ -48,6 +54,9 @@ impl Tool {
         Tool::GameMode,
         Tool::Notifications,
         Tool::AppsFeatures,
+        Tool::PrivacyGeneral,
+        Tool::PrivacyDiagnostics,
+        Tool::WindowsUpdate,
     ];
 
     pub fn code(self) -> &'static str {
@@ -64,17 +73,24 @@ impl Tool {
             Tool::GameMode => "gameMode",
             Tool::Notifications => "notifications",
             Tool::AppsFeatures => "appsFeatures",
+            Tool::PrivacyGeneral => "privacyGeneral",
+            Tool::PrivacyDiagnostics => "privacyDiagnostics",
+            Tool::WindowsUpdate => "windowsUpdate",
         }
     }
 
     /// The first Windows build that has the tool's page (all of them exist on Windows 10): the
     /// Settings pages "Startup" and "Graphics" arrived with version 1803, the Gaming pages with
-    /// version 1703.
+    /// version 1703. Privacy, diagnostics and Windows Update are pages of the first Windows 10.
     pub fn min_build(self) -> u32 {
         match self {
             Tool::StartupApps | Tool::GraphicsSettings => 17134,
             Tool::GamingCaptures | Tool::GameMode => 15063,
-            Tool::Notifications | Tool::AppsFeatures => BASE_BUILD,
+            Tool::Notifications
+            | Tool::AppsFeatures
+            | Tool::PrivacyGeneral
+            | Tool::PrivacyDiagnostics
+            | Tool::WindowsUpdate => BASE_BUILD,
             Tool::StorageSettings
             | Tool::DiskCleanup
             | Tool::RecycleBin
@@ -134,6 +150,21 @@ impl Tool {
                 &["ms-settings:notifications"],
             ),
             Tool::AppsFeatures => (Home::Windows, "explorer.exe", &["ms-settings:appsfeatures"]),
+            Tool::PrivacyGeneral => (
+                Home::Windows,
+                "explorer.exe",
+                &["ms-settings:privacy-general"],
+            ),
+            Tool::PrivacyDiagnostics => (
+                Home::Windows,
+                "explorer.exe",
+                &["ms-settings:privacy-feedback"],
+            ),
+            Tool::WindowsUpdate => (
+                Home::Windows,
+                "explorer.exe",
+                &["ms-settings:windowsupdate"],
+            ),
         }
     }
 
@@ -279,6 +310,8 @@ mod tests {
             "storageSettings ",
             "../x",
             "ms-settings:display-advanced",
+            "windowsdefender://devicesecurity/",
+            "devicesecurity",
         ] {
             assert_eq!(Tool::from_code(bad), None, "{bad}");
         }
@@ -347,6 +380,21 @@ mod tests {
                 "explorer.exe",
                 &["ms-settings:appsfeatures"],
             ),
+            (
+                "privacyGeneral",
+                "explorer.exe",
+                &["ms-settings:privacy-general"],
+            ),
+            (
+                "privacyDiagnostics",
+                "explorer.exe",
+                &["ms-settings:privacy-feedback"],
+            ),
+            (
+                "windowsUpdate",
+                "explorer.exe",
+                &["ms-settings:windowsupdate"],
+            ),
         ];
         assert_eq!(all, expected);
         // Each tool's real first build (all on Windows 10), pinned like the arguments.
@@ -369,6 +417,9 @@ mod tests {
                 ("gameMode", 15063),
                 ("notifications", BASE_BUILD),
                 ("appsFeatures", BASE_BUILD),
+                ("privacyGeneral", BASE_BUILD),
+                ("privacyDiagnostics", BASE_BUILD),
+                ("windowsUpdate", BASE_BUILD),
             ]
         );
     }

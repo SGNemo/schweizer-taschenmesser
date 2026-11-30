@@ -1,14 +1,22 @@
 import { useId } from 'react';
-import type { CareTool, StartupItem, TweakState } from '@/core/platform/optimize';
+import type {
+  CareTool,
+  CareTools,
+  ClockState,
+  StartupItem,
+  TweakState,
+} from '@/core/platform/optimize';
 import { t } from '@/strings';
 import { Button, Icon } from '@/ui';
-import type { PlayRow } from '../logic/optimize';
+import type { AnsehenRow, MachineGuide, PlayRow, PlayState, WindowsRow } from '../logic/optimize';
 import { enabledCount, groupStartup } from '../logic/startup';
 import { MeasureFacts, MeasureGroup } from './MeasureGroup';
+import { AnsehenGroup } from './AnsehenGroup';
 import { PlayGroup } from './PlayGroup';
 import { StartupBlock } from './StartupBlock';
 import { TweakGroups } from './TweakGroups';
 import type { TweakActions } from './useTweakActions';
+import { WindowsGroup } from './WindowsGroup';
 import styles from './Measures.module.css';
 import tabStyles from './OptimizeTab.module.css';
 
@@ -16,8 +24,9 @@ type Fold = [boolean, (open: boolean) => void];
 
 /**
  * Section "Alle Maßnahmen" (CONCEPT §2.4): groups Start (the autostart list behind a closed
- * disclosure), Spielen (Windows' gaming switches, package 2), Energie (the power plan) and Ruhiger
- * und privater (the other settings), each group header a disclosure. "Alle zurücksetzen" in the foot covers the settings only.
+ * disclosure), Spielen (Windows' gaming switches, package 2), Energie (the power plan), Ruhiger
+ * und privater (the other settings), Macht Windows selbst and Nur zum Ansehen (package 3), each
+ * group header a disclosure. "Alle zurücksetzen" in the foot covers the settings only.
  */
 export function Measures({
   startup,
@@ -32,8 +41,12 @@ export function Measures({
   onAutostartOpen,
   autostartToggle,
   play,
+  windows,
+  ansehen,
   onOpenTool,
   onCheckReads,
+  onCheckMachine,
+  onReadClock,
 }: {
   startup: StartupItem[] | null;
   startupFailed: boolean;
@@ -42,15 +55,32 @@ export function Measures({
   tweaksFailed: boolean;
   onTweaksChanged: () => void;
   tweakActions: TweakActions;
-  folds: { start: Fold; spielen: Fold; energie: Fold; ruhiger: Fold };
+  folds: {
+    start: Fold;
+    spielen: Fold;
+    energie: Fold;
+    ruhiger: Fold;
+    windows: Fold;
+    ansehen: Fold;
+  };
   autostartOpen: boolean;
   onAutostartOpen: (open: boolean) => void;
   /** Id of the autostart disclosure, so the Befund's "Ansehen" can move the focus to it. */
   autostartToggle: string;
   /** The rows of "Spielen" this PC has (package 2). */
   play: PlayRow[];
+  /** Package 3: "Macht Windows selbst" (rows, the two guided cards) and "Nur zum Ansehen". */
+  windows: {
+    rows: WindowsRow[];
+    machine: MachineGuide | null;
+    gpuSched: { state: PlayState; verified: boolean };
+    tools: CareTools | null;
+  };
+  ansehen: AnsehenRow[];
   onOpenTool: (tool: CareTool) => void;
-  onCheckReads: () => void;
+  onCheckReads: () => Promise<void>;
+  onCheckMachine: () => Promise<boolean>;
+  onReadClock: () => Promise<ClockState | null>;
 }) {
   const o = t.disk.opt;
   const id = useId();
@@ -95,13 +125,30 @@ export function Measures({
           </div>
         </li>
       </MeasureGroup>
-      <PlayGroup rows={play} fold={folds.spielen} onOpenTool={onOpenTool} onCheck={onCheckReads} />
+      <PlayGroup
+        rows={play}
+        fold={folds.spielen}
+        onOpenTool={onOpenTool}
+        onCheck={() => void onCheckReads()}
+      />
       <TweakGroups
         list={tweaks}
         failed={tweaksFailed}
         onReload={onTweaksChanged}
         actions={tweakActions}
         folds={{ energie: folds.energie, ruhiger: folds.ruhiger }}
+        after={
+          <>
+            <WindowsGroup
+              {...windows}
+              fold={folds.windows}
+              onOpenTool={onOpenTool}
+              onCheckMachine={onCheckMachine}
+              onCheckReads={onCheckReads}
+            />
+            <AnsehenGroup rows={ansehen} fold={folds.ansehen} onReadClock={onReadClock} />
+          </>
+        }
       />
     </section>
   );

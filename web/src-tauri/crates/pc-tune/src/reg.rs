@@ -742,6 +742,33 @@ mod tests {
         assert!(!valid_key(&format!(r"Software\{}", "a".repeat(600))));
     }
 
+    /// PC optimieren: packages 2 and 3 add reads only. The list of places the real registry may
+    /// be written is pinned here, so a new write is a deliberate change to this test.
+    #[test]
+    fn the_writable_list_is_pinned() {
+        assert_eq!(
+            WRITABLE,
+            &[
+                (
+                    r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run",
+                    None
+                ),
+                (
+                    r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder",
+                    None
+                ),
+                (
+                    r"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo",
+                    Some("Enabled")
+                ),
+                (
+                    r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced",
+                    Some("Start_TrackProgs")
+                ),
+            ]
+        );
+    }
+
     #[test]
     fn the_real_registry_may_only_be_written_at_the_listed_keys_and_names() {
         for (k, name) in WRITABLE {
