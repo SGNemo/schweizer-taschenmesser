@@ -493,20 +493,24 @@ fn a_name_that_says_nothing_gets_the_local_word_and_the_type_extension() {
 
 #[test]
 fn startup_and_system_folders_are_refused() {
-    let home = PathBuf::from("/home/sven");
+    // absolute on every platform (a Unix path like "/home" has no drive on Windows)
+    let base = std::env::temp_dir();
+    let root = base.ancestors().last().unwrap().to_path_buf();
+    let home = base.join("home").join("sven");
     let appdata = home.join("AppData").join("Roaming");
+    let data = base.join("opt").join("nemo-data");
     let forbidden = vec![
         appdata.join("Microsoft/Windows/Start Menu/Programs/Startup"),
-        PathBuf::from("/opt/nemo-data"),
+        data.clone(),
     ];
     for bad in [
         appdata.join("Microsoft/Windows/Start Menu/Programs/Startup"),
         appdata.join("Microsoft/Windows/Start Menu/Programs/STARTUP/x"),
-        PathBuf::from("/opt/nemo-data/exchange"),
-        PathBuf::from("/"),
+        data.join("exchange"),
+        root,
         PathBuf::from("relative/dir"),
         home.join(".config/autostart"),
-        PathBuf::from("/Windows/System32"),
+        base.join("Windows").join("System32"),
         home.join("Downloads/../.config/autostart"),
         home.join("Downloads/../x"),
     ] {
@@ -515,7 +519,7 @@ fn startup_and_system_folders_are_refused() {
     for good in [
         home.join("Downloads/Nemo"),
         home.join("Bilder/Handy"),
-        PathBuf::from("/opt/nemo"),
+        base.join("opt").join("nemo"),
     ] {
         assert!(!folder_refused(&good, &forbidden), "{good:?}");
     }
