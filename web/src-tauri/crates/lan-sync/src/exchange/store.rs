@@ -821,7 +821,9 @@ impl DiskFiles {
         let dir = self.parts_dir();
         let entries = match fs::read_dir(&dir) {
             Ok(e) => e,
-            Err(e) => return e.kind() == std::io::ErrorKind::NotFound,
+            // missing parts in a folder that is there: no parts; a missing folder (a drive gone)
+            // says nothing
+            Err(e) => return e.kind() == std::io::ErrorKind::NotFound && self.folder().is_dir(),
         };
         let now = self.host.now_ms();
         // the slots are copied out first: no slot is ever locked while the map is (lock order)

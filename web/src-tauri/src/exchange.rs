@@ -275,7 +275,8 @@ pub fn keep_only(app: &AppHandle, active: &[PublicKey]) {
         let keep: Vec<String> = active.iter().map(|k| hex(k.as_bytes())).collect();
         outbox.keep_only(&keep);
     }
-    // a device that is no longer paired: its queued files go, its open cards end quietly
+    // a device that is no longer paired: its queued files go, its open cards end quietly (the
+    // unpairing has closed its exchange session at the hub already, so no part is being written)
     if let Some(disk) = app.state::<ExchangeHost>().disk(app) {
         let keep: Vec<String> = active.iter().map(|k| hex(k.as_bytes())).collect();
         let mut gone: Vec<String> = disk.views().into_iter().map(|v| v.peer).collect();
