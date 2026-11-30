@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/core/db/db';
@@ -14,6 +14,9 @@ import { setManifestsForTests } from '../services';
 import PlannerFocusRedirect from '../routes/FocusPage';
 import PlannerPage from '../routes/PlannerPage';
 import { ROUND_META_KEYS, written } from './metaSpy';
+
+// The room renders a lot; under a loaded shard the 1 s default for `findBy…` is too short (CI shard 2/3).
+configure({ asyncUtilTimeout: 5000 });
 
 // Planner day room, package 1b: the round runs at the next step of the room. Monday 2026-11-09, invented data.
 const TODAY = '2026-11-09';
