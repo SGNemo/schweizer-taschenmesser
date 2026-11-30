@@ -350,3 +350,38 @@ pub fn disk_opt_reads() -> Result<Vec<::pc_tune::reads::ReadState>, String> {
     let reg = system_registry().ok_or("unsupported")?;
     Ok(::pc_tune::reads::read_all(reg.as_ref()))
 }
+
+/// "Optimieren" D2 (Nur zum Ansehen): the memory's configured and rated speed (MT/s) – two
+/// numbers, nothing else of the modules. Read only once `ramSpeed` is on `VERIFIED_READS` (its
+/// hand test PO-3-2); until then nothing is read and the row stays hidden. Takes nothing.
+#[tauri::command(async)]
+pub fn disk_opt_ram_speed() -> Result<Option<::system_info::smbios::RamSpeed>, String> {
+    if !::pc_tune::SUPPORTED {
+        return Err("unsupported".to_string());
+    }
+    if !::pc_tune::reads::verified(::pc_tune::reads::RAM_SPEED) {
+        return Ok(None);
+    }
+    Ok(::system_info::ram_speed())
+}
+
+/// "Optimieren" R1 (Nur zum Ansehen): version and date of the active graphics driver, from the
+/// display class key (no WMI). Takes nothing; read on request only (tab open, "Nachsehen").
+#[tauri::command(async)]
+pub fn disk_opt_driver() -> Result<Option<::system_info::gpu::Driver>, String> {
+    if !::pc_tune::SUPPORTED {
+        return Err("unsupported".to_string());
+    }
+    Ok(::system_info::graphics_driver())
+}
+
+/// "Optimieren" R4 (Nur zum Ansehen): on "Nachsehen" only, one PDH read of the processor clock
+/// (two samples about a second apart on this async command's thread, the query closed afterwards) as
+/// "down" or "normal". No timer, no load. Takes nothing.
+#[tauri::command(async)]
+pub fn disk_opt_clock() -> Result<Option<::system_info::clock::Clock>, String> {
+    if !::pc_tune::SUPPORTED {
+        return Err("unsupported".to_string());
+    }
+    Ok(::system_info::clock::processor_clock())
+}

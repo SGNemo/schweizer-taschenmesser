@@ -3,12 +3,18 @@
  * "In den Plan" and has not finished. No date and nothing hard: a Merkzettel is a wish, the planner finds
  * free time for it. Ticked off in the plan is "Erledigt" here; the estimate edited there is kept.
  */
+import { doneAtOn } from '@/core/plan/doneAt';
 import type { PlannableItem, PlannableSource } from '@/core/modules/types';
 import { t } from '@/strings';
-import { planMinutesOf } from './logic';
+import { donePatch, planMinutesOf } from './logic';
 import { itemRepo } from './repo';
+import type { BookmarkItem } from './schema';
 
 export const BOOKMARK_KIND = 'bookmark';
+
+// "Film/Serie: Dune"; "Sonstiges" says nothing about what to do, so only its title.
+const planTitleOf = (i: Pick<BookmarkItem, 'kind' | 'title'>): string =>
+  t.bookmarks.planTitle(i.kind === 'other' ? '' : (t.bookmarks.kinds[i.kind] ?? ''), i.title);
 
 const source: PlannableSource = {
   async list() {
@@ -19,11 +25,7 @@ const source: PlannableSource = {
     return marked.map((i): PlannableItem => ({
       id: i.id,
       kind: BOOKMARK_KIND,
-      // "Film/Serie: Dune"; "Sonstiges" says nothing about what to do, so only its title.
-      title: t.bookmarks.planTitle(
-        i.kind === 'other' ? '' : (t.bookmarks.kinds[i.kind] ?? ''),
-        i.title,
-      ),
+      title: planTitleOf(i),
       to: `/bookmarks?open=${encodeURIComponent(i.id)}`,
       durationMin: planMinutesOf(i),
       createdAt: i.createdAt,
@@ -31,7 +33,29 @@ const source: PlannableSource = {
   },
   async onDone(id) {
     const item = await itemRepo.get(id);
-    if (item && !item.done) await itemRepo.update(id, { done: true, started: false });
+    if (item && !item.done) await itemRepo.update(id, { ...donePatch(true), started: false });
+  },
+  // „Geschafft“ (planner day room 5): what was offered to the plan and marked done on `day` (`doneOn`) – not one let go
+  // („Doch nicht“).
+  async listDone(day) {
+    const done = (await itemRepo.active().toArray()).filter(
+      (i) => i.inPlan && i.done && i.doneOn === day && !i.letGoAt && i.kind !== 'link',
+    );
+    return done.map((i) => {
+      // the way's cairn (living scenes, package 3): the ticked row's own time, when it is of that day
+      const at = doneAtOn(i.updatedAt, day);
+      return {
+        key: i.id,
+        title: planTitleOf(i),
+        ...(i.planMinutes ? { minutes: i.planMinutes } : {}),
+        ...(at !== undefined ? { doneAt: at } : {}),
+      };
+    });
+  },
+  // „Wieder öffnen“: back to open, as „Wieder offen“ in the list; nothing else changes.
+  async onReopen(id) {
+    const item = await itemRepo.get(id);
+    if (item && item.done && !item.letGoAt) await itemRepo.update(id, donePatch(false));
   },
   async onEstimate(id, minutes) {
     if (await itemRepo.get(id))

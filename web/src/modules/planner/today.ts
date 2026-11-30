@@ -2,6 +2,7 @@ import {
   collectCalendarItems,
   collectPiles,
   collectPlanBlocks,
+  collectPlanDone,
   collectPlannable,
 } from '@/core/modules/contributions';
 import type { PlanToday } from '@/core/modules/types';
@@ -36,13 +37,15 @@ export default async function planToday(): Promise<PlanToday | undefined> {
     getMeta<LastRun>(LAST_RUN_KEY),
   ]);
   const areas = pileAreas(settings);
-  const [entries, calendar, blocks, parts] = await Promise.all([
+  const [entries, calendar, blocks, parts, done] = await Promise.all([
     collectPlannable(ctx, manifests, requestedIds(itemRows)),
     collectCalendarItems({ from: day, to: day }, manifests),
     collectPlanBlocks(ctx, manifests),
     areas.size > 0
       ? collectPiles(ctx, manifests).then((ps) => ps.filter((p) => areas.has(p.area)))
       : Promise.resolve([]),
+    // „Geschafft“ of today (package 5): a count of this day only; none while the room does not show it.
+    settings.showDone !== false ? collectPlanDone(day, manifests) : Promise.resolve([]),
   ]);
   const { input, last: lastRun } = boardInputs({
     day,
@@ -62,5 +65,6 @@ export default async function planToday(): Promise<PlanToday | undefined> {
     // Open things on today, a thing in parts once.
     rows: new Set([...(next ? [next] : []), ...later].map((r) => r.itemKey)).size,
     routinesOpen: room.routines.length,
+    ...(done.length ? { done: done.length } : {}),
   };
 }

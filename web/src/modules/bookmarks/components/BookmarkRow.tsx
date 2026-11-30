@@ -12,7 +12,7 @@ import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { Checkbox, ItemRow, type RowMenuItem } from '@/ui';
 import { usePageWidthAtLeast } from '@/ui/pageWidth';
-import { hostOf, linkOf, statusOf } from '../logic';
+import { donePatch, hostOf, linkOf, statusOf } from '../logic';
 import { fetchPreviewNow } from '../preview';
 import { itemRepo } from '../repo';
 import type { BookmarkItem } from '../schema';
@@ -47,7 +47,7 @@ export function bookmarkMenu(
           {
             id: 'started',
             label: t.bookmarks.markStarted,
-            onSelect: () => void itemRepo.update(item.id, { started: true, done: false }),
+            onSelect: () => void itemRepo.update(item.id, { started: true, ...donePatch(false) }),
           },
         ]
       : []),
@@ -56,14 +56,14 @@ export function bookmarkMenu(
           {
             id: 'done',
             label: t.bookmarks.markDone,
-            onSelect: () => void itemRepo.update(item.id, { done: true, started: false }),
+            onSelect: () => void itemRepo.update(item.id, { ...donePatch(true), started: false }),
           },
         ]
       : [
           {
             id: 'reopen',
             label: t.bookmarks.markOpen,
-            onSelect: () => void itemRepo.update(item.id, { done: false, started: false }),
+            onSelect: () => void itemRepo.update(item.id, { ...donePatch(false), started: false }),
           },
         ]),
     ...(on.plan && status !== 'done' && item.kind !== 'link'
@@ -152,7 +152,12 @@ export function bookmarkMenu(
       label: t.actions.duplicate,
       onSelect: () =>
         void undoableWithToast(t.actions.duplicated, t.actions.duplicated, () =>
-          itemRepo.create({ ...copyData(item), done: false, started: false, inPlan: undefined }),
+          itemRepo.create({
+            ...copyData(item),
+            ...donePatch(false),
+            started: false,
+            inPlan: undefined,
+          }),
         ),
     },
     {
@@ -200,7 +205,7 @@ export function BookmarkRow({
           aria-label={`${t.bookmarks.done}: ${item.title}`}
           label=""
           checked={item.done}
-          onChange={(e) => void itemRepo.update(item.id, { done: e.target.checked })}
+          onChange={(e) => void itemRepo.update(item.id, donePatch(e.target.checked))}
         />
       }
       meta={[

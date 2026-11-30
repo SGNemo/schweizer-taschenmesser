@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { getPlatform } from '@/core/platform';
 import type { TweakState } from '@/core/platform/optimize';
 import { useUiStore } from '@/stores/ui';
@@ -29,6 +29,7 @@ export function TweakGroups({
   onReload,
   actions,
   folds,
+  after,
 }: {
   list: TweakState[] | null;
   failed: boolean;
@@ -39,6 +40,8 @@ export function TweakGroups({
     energie: [boolean, (open: boolean) => void];
     ruhiger: [boolean, (open: boolean) => void];
   };
+  /** Groups that follow these two and come before the foot ("Alle zurücksetzen" ends the list). */
+  after?: ReactNode;
 }) {
   const optimize = getPlatform().disk.optimize;
   const toast = useUiStore((s) => s.toast);
@@ -147,6 +150,7 @@ export function TweakGroups({
         </MeasureGroup>
       ) : null}
       {list && shown.length === 0 ? <EmptyState title={x.none} /> : null}
+      {after}
       {shown.length > 0 ? (
         <div className={styles.foot}>
           {changed.length > 0 ? (

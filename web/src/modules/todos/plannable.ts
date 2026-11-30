@@ -4,11 +4,12 @@
  * current occurrence is listed). The write-back is the ownership rule of §2: `plannedFor` is the
  * planner's only while `planMark.date === plannedFor`; `prior` carries the user's own date it overwrote.
  */
+import { untouchedSinceCreated } from '@/core/db/repo';
 import { linkEntries } from '@/core/entitylinks';
 import { fromLegacy } from '@/core/entitylinks/types';
 import { webAddress } from '@/core/net/webAddress';
-import { type PlannableItem, type PlannableSource } from '@/core/modules/types';
-import { today } from '@/core/time/now';
+import { type PlanDone, type PlannableItem, type PlannableSource } from '@/core/modules/types';
+import { toDateString, today } from '@/core/time/now';
 import { nextInstanceId } from './logic';
 import { restorePatch } from './planMark';
 import { createNextInstance, deleteTask, setChecklistLine, setDone, taskRepo } from './repo';
@@ -99,6 +100,20 @@ async function withUrl(t: Task & { id: string }, item: PlannableItem): Promise<P
   return { ...item, url: first.url };
 }
 
+/**
+ * A series' next turn the person already changed: the untick (`setDone(task, false)`) would remove it, so the plan lists
+ * the ToDo without „Wieder öffnen“ and refuses it too – it is reopened in ToDos.
+ */
+async function changedNextTurn(task: Task & { id: string }): Promise<boolean> {
+  const nextId = task.recurrence ? nextInstanceId(task) : undefined;
+  const next = nextId ? await taskRepo.get(nextId) : undefined;
+  if (!next || next.done) return false;
+  if (!untouchedSinceCreated(next)) return true;
+  // Its subtasks go with it too.
+  const subs = await taskRepo.table.where('parentId').equals(next.id).toArray();
+  return subs.some((x) => x.deletedAt === null && !untouchedSinceCreated(x));
+}
+
 const source: PlannableSource = {
   async list() {
     const tasks = (await taskRepo.active().toArray()).filter(
@@ -167,6 +182,31 @@ const source: PlannableSource = {
   async onDone(id) {
     const task = await taskRepo.get(id);
     if (task && !task.done) await setDone(task, true);
+  },
+  // „Geschafft“ (planner day room 5): top-level ToDos ticked on `day` (`completedAt`, local day).
+  async listDone(day) {
+    const done = (await taskRepo.active().toArray()).filter(
+      (t) => t.done && !t.parentId && t.completedAt !== undefined,
+    );
+    const out: PlanDone[] = [];
+    for (const t of done) {
+      if (toDateString(new Date(t.completedAt!)) !== day) continue;
+      const keep = await changedNextTurn(t);
+      out.push({
+        key: t.id,
+        title: t.title,
+        ...(keep ? { reopen: false as const } : {}),
+        // the way picture's cairn (living scenes, package 3): when and how long, numbers only
+        doneAt: t.completedAt!,
+        ...(t.estimateMin ? { minutes: t.estimateMin } : {}),
+      });
+    }
+    return out;
+  },
+  // „Wieder öffnen“: the module's own untick (`setDone(task, false)`; an untouched next turn of a series goes again).
+  async onReopen(id) {
+    const task = await taskRepo.get(id);
+    if (task && task.done && !(await changedNextTurn(task))) await setDone(task, false);
   },
   async onEstimate(id, minutes) {
     const task = await taskRepo.get(id);

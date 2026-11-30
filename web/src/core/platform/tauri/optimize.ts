@@ -1,6 +1,9 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
 import type {
   CareHealth,
+  ClockState,
+  GraphicsDriver,
+  RamSpeed,
   CareTools,
   DisplayModes,
   CareHistory,
@@ -56,5 +59,8 @@ export function createOptimize(): OptimizeService {
     displayModes: () => call<DisplayModes | null>('disk_display_modes'),
     hasBattery: () => call<boolean | null>('disk_has_battery'),
     reads: () => call<OptRead[]>('disk_opt_reads'),
+    ramSpeed: () => call<RamSpeed | null>('disk_opt_ram_speed'),
+    graphicsDriver: () => call<GraphicsDriver | null>('disk_opt_driver'),
+    processorClock: () => call<ClockState | null>('disk_opt_clock'),
   };
 }

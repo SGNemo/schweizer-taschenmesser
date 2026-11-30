@@ -9,6 +9,7 @@ use sysinfo::{
     MINIMUM_CPU_UPDATE_INTERVAL,
 };
 
+pub mod clock;
 pub mod display;
 pub mod gaming;
 pub mod gpu;
@@ -21,6 +22,20 @@ pub mod tone;
 /// Whether this computer has a battery (`None` = cannot tell). A yes/no only, for "Optimieren".
 pub fn has_battery() -> Option<bool> {
     platform::has_battery()
+}
+
+/// "Optimieren" D2: the memory's configured and rated speed from the SMBIOS table (MT/s), two
+/// numbers and nothing else of the modules. `None` when the table cannot be read, is older than
+/// SMBIOS 3.1.1 (speeds in MHz) or names no configured speed. The caller decides whether the read may be shown (`ramSpeed` is gated).
+pub fn ram_speed() -> Option<smbios::RamSpeed> {
+    let (version, ram) = platform::smbios_ram()?;
+    smbios::ram_speed(version, &ram)
+}
+
+/// "Optimieren" R1: version and date of the driver of the active graphics adapter (from the
+/// display class key; no WMI). `None` without an adapter or a version.
+pub fn graphics_driver() -> Option<gpu::Driver> {
+    gpu::active_driver(&platform::gpus())
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -60,6 +75,9 @@ pub struct Gpu {
     /// System memory the adapter may borrow.
     pub shared_bytes: u64,
     pub driver_version: Option<String>,
+    /// The driver's date as `YYYY-MM-DD` (display class key, `DriverDate`); only for "Optimieren".
+    #[serde(skip)]
+    pub driver_date: Option<String>,
     pub vendor: Option<String>,
     /// The adapter that drives a screen.
     pub active: bool,
@@ -97,7 +115,14 @@ pub struct Iface {
 #[serde(rename_all = "camelCase")]
 pub struct RamModule {
     pub size_bytes: u64,
+    /// The configured speed, else the rated one (the device page shows one number).
     pub speed_mhz: Option<u32>,
+    /// SMBIOS type 17 "Configured Memory Speed" (0x20) alone, MT/s. Only for "Optimieren" (D2).
+    #[serde(skip)]
+    pub configured_mts: Option<u32>,
+    /// SMBIOS type 17 "Speed" (0x15) alone: the rated speed, MT/s. Only for "Optimieren" (D2).
+    #[serde(skip)]
+    pub rated_mts: Option<u32>,
     /// "DDR4", "DDR5", …
     pub kind: Option<String>,
     pub manufacturer: Option<String>,

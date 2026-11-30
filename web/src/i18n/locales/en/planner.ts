@@ -57,6 +57,11 @@ export const planner: Strings['planner'] = {
       passOffer: 'Offer the pass',
       passOfferHelp:
         'When a few things from before are waiting, the planner offers once to go through them.',
+      showDone: 'Show what is done in the day',
+      showDoneHelp: 'At the bottom of the day: what is finished today – for this day only.',
+      closeOffer: 'Offer to close the day',
+      closeOfferHelp:
+        'At the end of the day, or when nothing is open any more, the day offers once to close it.',
       expandRows: 'Expand rows',
       expandRowsHelp:
         'A tap on the title shows the thing in the planner. Off: the title opens it in its module.',
@@ -347,6 +352,29 @@ export const planner: Strings['planner'] = {
       n === 1 ? '1 routine is in the plan.' : `${n} routines are in the plan.`,
     offerClose: 'Close the hint',
     menu: (title: string) => `Actions for ${title}`,
+  },
+  done: {
+    title: 'Done',
+    state: (n: number) => (n === 1 ? '1 thing' : `${n} things`),
+    stateName: (n: number) => (n === 1 ? 'Done, 1 thing' : `Done, ${n} things`),
+    reopen: 'Reopen',
+    reopenName: (title: string) => `Reopen ${title}`,
+    reopened: (title: string) => `${title} is open again.`,
+  },
+  close: {
+    title: 'Close the day',
+    offer: 'Close the day?',
+    offerClose: 'Close the hint',
+    doneHead: 'This is done today.',
+    ask: 'And what is open?',
+    spread: 'Spread over the coming days',
+    noDay: 'Without a day',
+    leave: 'Leave it',
+    leaveNote: 'Tomorrow it stays under “Still open”.',
+    stays: 'Stays on today:',
+    closed: 'Day closed.',
+    reopenDay: 'Open again',
+    menu: 'Close the day',
   },
 
   src: {
@@ -780,11 +808,9 @@ export const planner: Strings['planner'] = {
     link: 'Spread the rest',
     line: 'What is still open today goes to the next few days.',
     done: 'Spread over the next few days.',
-    notifyTitle: 'Spread the rest?',
-    notifyBody:
-      'What is still open today can be spread over the next few days. A tap shows the preview.',
+    notifyTitle: 'Close the day?',
+    notifyBody: 'See what is done and put away what is open.',
     nothing: 'All that stays today is what is pinned to today.',
-    dayEnd: 'The day is ending soon.',
   },
   daySetup: {
     open: 'Plan my days',

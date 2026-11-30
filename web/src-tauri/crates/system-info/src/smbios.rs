@@ -120,15 +120,58 @@ fn memory_device(f: &[u8], strings: &[&[u8]]) -> Option<RamModule> {
         r if r & 0x8000 != 0 => u64::from(r & 0x7fff) * 1024,
         r => u64::from(r) * 1024 * 1024,
     };
-    let speed = u16_at(f, 0x20)
-        .filter(|s| *s != 0 && *s != 0xffff)
-        .or_else(|| u16_at(f, 0x15).filter(|s| *s != 0 && *s != 0xffff));
+    // 0 = unknown; 0xffff = the value is in an extended field Nemo does not read.
+    let known = |s: &u16| *s != 0 && *s != 0xffff;
+    let configured = u16_at(f, 0x20).filter(known).map(u32::from);
+    let rated = u16_at(f, 0x15).filter(known).map(u32::from);
     Some(RamModule {
         size_bytes,
-        speed_mhz: speed.map(u32::from),
+        speed_mhz: configured.or(rated),
+        configured_mts: configured,
+        rated_mts: rated,
         kind: f.get(0x12).and_then(|c| memory_kind(*c)).map(String::from),
         manufacturer: f.get(0x17).and_then(|i| string_at(strings, *i)),
     })
+}
+
+/// "Optimieren" D2: how fast the memory runs and how fast it is rated, kept apart (MT/s).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RamSpeed {
+    /// The slowest configured speed over the fitted modules (the speed the memory runs at).
+    pub configured: u32,
+    /// The slowest rated speed over the fitted modules; `None` when no module names one.
+    pub rated: Option<u32>,
+}
+
+/// The SMBIOS version of the table (`RawSMBIOSData`: major, minor and the DMI revision byte).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Version(pub u8, pub u8, pub u8);
+
+/// From this version on, type 17's speed fields are MT/s (before, they were MHz – a different
+/// number for DDR memory, so D2 says nothing below it).
+pub const MT_S_FROM: Version = Version(3, 1, 1);
+
+/// The version from the first bytes of `RawSMBIOSData` (calling method, major, minor, DMI revision).
+/// Assumption (not documented by Windows): the DMI revision byte is the SMBIOS docrev. If it is
+/// not, a 3.1.1 table reads as 3.1.0 and D2 stays hidden – the gate fails closed (PO-3-2).
+pub fn version(raw_header: &[u8]) -> Option<Version> {
+    match raw_header {
+        [_, major, minor, rev, ..] => Some(Version(*major, *minor, *rev)),
+        _ => None,
+    }
+}
+
+/// The two numbers of D2 from the fitted modules: `None` below [`MT_S_FROM`] and when no module
+/// names a configured speed (the folded `speed_mhz` is never used here – it could be the rated
+/// speed).
+pub fn ram_speed(version: Version, modules: &[RamModule]) -> Option<RamSpeed> {
+    if version < MT_S_FROM {
+        return None;
+    }
+    let configured = modules.iter().filter_map(|m| m.configured_mts).min()?;
+    let rated = modules.iter().filter_map(|m| m.rated_mts).min();
+    Some(RamSpeed { configured, rated })
 }
 
 #[cfg(test)]
@@ -223,5 +266,87 @@ mod tests {
         assert_eq!(s.ram[0].speed_mhz, Some(3200));
         assert_eq!(s.ram[0].kind, None);
         assert_eq!(s.ram[0].manufacturer, None);
+        // D2 never takes the rated speed for the configured one.
+        assert_eq!(s.ram[0].configured_mts, None);
+        assert_eq!(s.ram[0].rated_mts, Some(3200));
+        assert_eq!(ram_speed(V33, &s.ram), None);
+    }
+
+    const V33: Version = Version(3, 3, 0);
+
+    #[test]
+    fn configured_and_rated_speed_stay_apart_on_fixed_bytes() {
+        // Two DDR4 modules rated 3600 MT/s that run at 2133 (XMP off), written out byte by byte:
+        // type 17, length 0x22, handle, then the formatted area up to the configured speed.
+        let module: [u8; 0x22] = [
+            17, 0x22, 0x11, 0x00, // header: type, length, handle
+            0x00, 0x10, 0xfe, 0xff, // array handle, error handle
+            0x40, 0x00, 0x40, 0x00, // total width 64, data width 64
+            0x00, 0x40, // size 16384 MB (offset 0x0c)
+            0x09, 0x00, 0x00, 0x00, // form factor DIMM, set, device and bank locator strings
+            0x1a, // memory type DDR4 (offset 0x12)
+            0x80, 0x00, // type detail
+            0x10, 0x0e, // speed 3600 (offset 0x15)
+            0x00, 0x00, 0x00, 0x00, // manufacturer, serial, asset tag, part number strings
+            0x00, // attributes
+            0x00, 0x00, 0x00, 0x00, // extended size (offset 0x1c)
+            0x55, 0x08, // configured speed 2133 (offset 0x20)
+        ];
+        let mut t = Vec::new();
+        for _ in 0..2 {
+            t.extend(module);
+            t.extend([0, 0]);
+        }
+        t.extend([127, 4, 0xff, 0xff, 0, 0]);
+        let s = parse(&t);
+        assert_eq!(s.ram.len(), 2);
+        assert_eq!(s.ram[0].configured_mts, Some(2133));
+        assert_eq!(s.ram[0].rated_mts, Some(3600));
+        // The device page keeps its one folded number.
+        assert_eq!(s.ram[0].speed_mhz, Some(2133));
+        assert_eq!(
+            ram_speed(V33, &s.ram),
+            Some(RamSpeed {
+                configured: 2133,
+                rated: Some(3600)
+            })
+        );
+        // Below SMBIOS 3.1.1 the same bytes were MHz: nothing is said.
+        assert_eq!(ram_speed(Version(3, 0, 0), &s.ram), None);
+        assert_eq!(ram_speed(Version(2, 8, 0), &s.ram), None);
+        assert_eq!(ram_speed(Version(3, 1, 0), &s.ram), None);
+        assert!(ram_speed(Version(3, 1, 1), &s.ram).is_some());
+        assert!(ram_speed(Version(3, 2, 0), &s.ram).is_some());
+    }
+
+    #[test]
+    fn the_version_comes_from_the_raw_header() {
+        assert_eq!(
+            version(&[0, 3, 4, 0, 0x10, 0, 0, 0]),
+            Some(Version(3, 4, 0))
+        );
+        assert_eq!(version(&[1, 2, 8, 1]), Some(Version(2, 8, 1)));
+        assert_eq!(version(&[0, 3, 4]), None);
+        assert_eq!(version(&[]), None);
+    }
+
+    #[test]
+    fn the_slowest_module_counts_and_unknown_markers_are_dropped() {
+        let mut t = Vec::new();
+        t.extend(structure(17, dimm(8192, 0x22, 6000, 6000, 0), &[]));
+        t.extend(structure(17, dimm(8192, 0x22, 5600, 5200, 0), &[]));
+        // 0xffff: the value sits in an extended field, not read here.
+        t.extend(structure(17, dimm(8192, 0x22, 0xffff, 0xffff, 0), &[]));
+        let s = parse(&t);
+        assert_eq!(
+            ram_speed(V33, &s.ram),
+            Some(RamSpeed {
+                configured: 5200,
+                rated: Some(5600)
+            })
+        );
+        assert_eq!(s.ram[2].configured_mts, None);
+        assert_eq!(s.ram[2].rated_mts, None);
+        assert_eq!(ram_speed(V33, &[]), None);
     }
 }

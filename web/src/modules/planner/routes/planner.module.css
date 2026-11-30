@@ -1355,6 +1355,11 @@ section.sheet .headEnd button[aria-expanded='true'] {
   gap: var(--space-5);
   min-width: 0;
 }
+/* The way (living scenes, package 3; planner-day-look mockup `.pic`): column width × 200 px at the right column's top. */
+.roomWay {
+  flex: none;
+  height: 200px;
+}
 .caps {
   display: flex;
   align-items: center;
@@ -1454,6 +1459,13 @@ section.sheet .headEnd button[aria-expanded='true'] {
   }
   .roomCol {
     display: contents;
+  }
+  /* the phone: full width × 96 px, right under the room bar, before the hint (mockup `.room .pic { order: -1 }`) */
+  .roomWay {
+    order: -1;
+    height: 96px;
+    /* a smaller gap below the strip (space-3, not the column's space-5): the phone's page keeps its height budget */
+    margin-bottom: calc(var(--space-3) - var(--space-5));
   }
   .roomHero .thingTitle {
     font-size: var(--text-lg);
@@ -1593,4 +1605,37 @@ section.sheet .headEnd button[aria-expanded='true'] {
   border: 0;
   border-radius: var(--radius-sm);
   cursor: pointer;
+}
+
+/* „Tag abschließen“ (planner day room 5): the sheet's lists and its one choice. */
+.plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.line {
+  margin: 0;
+  color: var(--text-muted);
+}
+.closeSheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.closeWays {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.closeWay {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
 }

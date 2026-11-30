@@ -5,6 +5,7 @@
  * switched off for the planner („Im Planer zeigen“) is not offered. Every turn is `recurring` (planner day room 2a): it
  * stands in the day's routines group.
  */
+import { doneAtOn } from '@/core/plan/doneAt';
 import { notDeleted } from '@/core/db/repo';
 import { recordAs } from '@/core/db/recorder';
 import { type PlannableItem, type PlannableSource } from '@/core/modules/types';
@@ -115,6 +116,24 @@ const source: PlannableSource = {
     if (r && r.dueDate === due) await routineRepo.update(id, donePatch(r, today()));
   },
   onStepDone: setTurnStep,
+  // „Geschafft“ (planner day room 5): the routines last done on `day` (`lastDoneOn`) – no `onReopen`: a routine keeps
+  // no due day it had, so a tick is taken back on its page or by the plan's own undo.
+  async listDone(day) {
+    const done = await routineRepo.table
+      .filter((r) => notDeleted(r) && r.planner !== false && r.lastDoneOn === day)
+      .toArray();
+    return done.map((r) => {
+      // the way's cairn (living scenes, package 3): the ticked routine row's own time, when it is of that day
+      const at = doneAtOn(r.updatedAt, day);
+      return {
+        key: `${r.id}:${day}`,
+        entityId: r.id,
+        title: r.name,
+        ...(r.minutes ? { minutes: r.minutes } : {}),
+        ...(at !== undefined ? { doneAt: at } : {}),
+      };
+    });
+  },
   // „Nicht im Plan zeigen“ / „Im Plan zeigen …“ (planner day room 2a): the routine's own switch, one truth.
   async onShowInPlan(id, show) {
     const r = await routineRepo.get(id);

@@ -1,9 +1,11 @@
 /**
- * „Rest verteilen?“ (use case „Wochenende retten“, F3): one soft notification at 20:00 while the planner still holds
- * something for that day that the evening's ops would move. Off by default (`focus.restReminder`, Settings →
+ * „Tag abschließen?“ (was „Rest verteilen?“; use case „Wochenende retten“, F3; planner day room 5): one soft notification
+ * at 20:00 while the planner still holds something for that day that is not „fest“, and the day was not closed on this
+ * device. Off by default (`focus.restReminder`, Settings →
  * „Ruhige Erinnerungen“); once a day (key `planner:rest:<date>`), never repeated (no `…:r` series), no count.
  * When 20:00 falls into the quiet hours or a running „Stumm“ pause it is left out, never moved to the morning (a
- * morning „Rest verteilen?“ would be noise). Device-local (`local: true`). Nothing moves: the notification only opens the preview.
+ * morning one would be noise). Device-local (`local: true`). Nothing moves: the notification only opens the sheet
+ * „Tag abschließen“ (`CLOSE_PATH`).
  */
 import type { DueNotification, NotificationSource } from '@/core/modules/types';
 import { getMute } from '@/core/notifications/mute';
@@ -12,9 +14,10 @@ import { getFocusSettings, type FocusSettings } from '@/core/settings/focus';
 import { eachDay, toDateString, toEpoch } from '@/core/time/dates';
 import { t } from '@/strings';
 import { assignmentRepo } from './repo';
-import { REST_PATH } from './rest';
+import { getMeta } from '@/core/db/metaKv';
+import { CLOSE_PATH, CLOSED_DAY_KEY, closedToday } from './close';
 
-/** The hour of „Rest verteilen?“: before the default quiet hours (22–07). */
+/** The hour of „Tag abschließen?“: before the default quiet hours (22–07). */
 export const REST_REMINDER_TIME = '20:00';
 
 /**
@@ -43,7 +46,8 @@ export function restNotices(
       at,
       title: t.planner.rest.notifyTitle,
       body: t.planner.rest.notifyBody,
-      url: REST_PATH,
+      // No date in it (package 5): tapped next morning, it opens the new today's sheet.
+      url: CLOSE_PATH,
       soft: true,
       // An extra about the person's own day: it stays on this device (no Web Push upload, not even its key).
       local: true,
@@ -56,8 +60,13 @@ const source: NotificationSource = async (range) => {
   const focus = await getFocusSettings();
   if (!focus.restReminder) return [];
   const rows = await assignmentRepo.active().toArray();
-  // A thing that is „fest“ on the day stays there: it alone is no reason to ask.
-  return restNotices(range, focus, (date) => rows.some((r) => r.date === date && !r.locked));
+  const closed = await getMeta<unknown>(CLOSED_DAY_KEY);
+  // A thing that is „fest“ on the day stays there: it alone is no reason to ask; a day closed here is not asked again.
+  return restNotices(
+    range,
+    focus,
+    (date) => !closedToday(closed, date) && rows.some((r) => r.date === date && !r.locked),
+  );
 };
 
 export default source;

@@ -68,6 +68,9 @@ type Figures = Record<string, number | string>;
  * 3 → 1, `screens` 8 → 4, `parked` 10 → 0 (no park step: the rest is spread from tomorrow on); `tapsToFirstDone` 10 and
  * `todayThings` 3 stand under their `PRICE` (ticking is bulk; step 2 lays the three picks on today). Two things from
  * before find no room in the horizon and stay on their passed day – the preview names them (P17).
+ * Package M (chore/plan-day-room-measure) takes the rows in view from the design chat (planner-day-look/TARGETS.md) as
+ * lower bounds and asserts every `TARGET` (reference figures excepted); `todayThings` stays a price named in ANALYSIS
+ * §1. The facts carry `growth` (the planner's rows after the pass, for the clean-up question).
  */
 // prettier-ignore
 const IST: Figures = {
@@ -107,38 +110,48 @@ const TARGET: Record<string, number | string | null> = {
   perThingMedian: 0,
   // §4: the pass stays in the planner.
   moduleSwitches: 0,
-  // Layout: set by the design chat.
-  rowsViewport1920: null,
-  // §1/§3: the day room holds only its day – the rows of today itself (rowsDomToday1920 as measured).
+  // Layout (design chat, docs/design/planner-day-look/TARGETS.md): 1920 shows every row up to the fold (≤ 8) – here
+  // all of today's rows. A lower bound (HIGHER).
+  rowsViewport1920: 2,
+  // §1/§3: the day room holds only its day – at most today's own rows.
   rowsDom1920: 6,
-  // A reference figure of today itself; not set by the design round.
-  rowsDomToday1920: null,
-  // Layout: set by the design chat.
-  rowsViewport412: null,
+  // A reference figure of today itself (`REFERENCE`: recorded, not asserted as a target).
+  rowsDomToday1920: 2,
+  // Layout (TARGETS.md): 412 shows at least four of today's rows on a full day – min(4, today's rows), here 2. HIGHER.
+  rowsViewport412: 2,
   // §1/§3: the day room holds only its day – today's own rows. The design round counted 5: one of today's six rows lay
   // behind the phone's folded „Danach“, a fold hand-off 01a removes (the room is the same on every width). Package 1a
   // set it to today's own rows as the room draws them (rowsDom412 = rowsDomToday412 = 6).
   rowsDom412: 6,
-  // A reference figure of today itself; not set by the design round.
-  rowsDomToday412: null,
+  // A reference figure of today itself (`REFERENCE`).
+  rowsDomToday412: 2,
   // §4: open the pass 1, „Alle offenen zeigen“ 1, seven ticks 7, „abhaken“ 1 – the first write is the confirm. A named
   // PRICE (IST 2, see `PRICE`).
   tapsToFirstDone: 10,
-  // Layout: set by the design chat; behaviour: one folded group line names all of today's routines (CONCEPT §3).
-  routinesVisible1920: null,
-  routinesVisible412: null,
+  // Behaviour: one folded group line names all of today's routines (CONCEPT §3) – all four, at both widths.
+  routinesVisible1920: 4,
+  routinesVisible412: 4,
   // §4: the page with the offer and the pass's three steps.
   screens: 4,
   // The goal: at most five things today (≤).
   todayThings: 5,
   noDayLeft: 0,
   doneInSource: 7,
-  // The rest is laid by the preview or left without a day; no separate park step.
-  parked: null,
+  // The rest is laid by the preview or left without a day; no separate park step (package M: none parked).
+  parked: 0,
 };
 
 /** Higher is better for these; every other count is better lower. */
-const HIGHER = ['routinesVisible1920', 'routinesVisible412', 'doneInSource'];
+const HIGHER = [
+  'routinesVisible1920',
+  'routinesVisible412',
+  'doneInSource',
+  'rowsViewport1920',
+  'rowsViewport412',
+];
+
+/** Reference figures of the scene itself: recorded beside the others, not asserted as targets. */
+const REFERENCE = ['rowsDomToday1920', 'rowsDomToday412'];
 
 /**
  * Named prices (as in planner-hub-2): `figure` may reach `max`, never more, as long as `IST[until[0]]` still equals
@@ -159,20 +172,6 @@ const PRICE: Price[] = [
     max: 5,
     until: ['todayThings', 1],
     why: 'step 2 of the pass lays the invoice due, the mail pile and one ToDo on today (CONCEPT §4, goal ≤ 5)',
-  },
-  // The room draws every row of today on every width (hand-off 01a: `FIRST_ROWS` and the phone's folded „Danach“ go):
-  // all six of today's rows are in the DOM and in sight on the phone, the four routines among them.
-  {
-    figure: 'rowsViewport412',
-    max: 6,
-    until: ['rowsViewport412', 3],
-    why: 'the room has no phone fold: today’s six rows (routinesVisible412 1 → 4) instead of three',
-  },
-  {
-    figure: 'rowsDomToday412',
-    max: 6,
-    until: ['rowsDomToday412', 5],
-    why: 'the room has no phone fold: all six of today’s rows are drawn',
   },
 ];
 
@@ -756,6 +755,50 @@ test.describe('Wiedereinstieg – zehn Tage nicht geöffnet', () => {
         .length +
       invoices.filter((i) => PAID_OUTSIDE.includes(i.payee) && i.status === 'paid').length;
     const parked = tasks.filter((x) => x.someday && !x.done).length;
+    // Growth check (package M, hand-off M 3): count how many of the planner's rows belong to things already done at their
+    // source after one pass. The tidy step runs once a day (`tidyFinished`), so the things ticked in the pass keep their
+    // rows today – the next morning's figures below show them gone.
+    const [items, assigned, dayRows] = await Promise.all([
+      rows<{ source: { module: string; id: string } }>(page, 'planner_item'),
+      rows<{ itemKey: string; date: string }>(page, 'planner_assignment'),
+      rows<{ date: string }>(page, 'planner_day'),
+    ]);
+    const finished = new Set([
+      ...tasks.filter((x) => x.done).map((x) => `todos:${(x as Task & { id: string }).id}`),
+      ...(invoices as { id?: string; status: string }[])
+        .filter((i) => i.status === 'paid')
+        .map((i) => `invoices:${i.id}`),
+    ]);
+    const growth = {
+      plannerItem: items.length,
+      plannerAssignment: assigned.length,
+      plannerDay: dayRows.length,
+      itemsOfFinished: items.filter((r) => finished.has(`${r.source.module}:${r.source.id}`))
+        .length,
+      assignmentsOfFinished: assigned.filter((r) => finished.has(r.itemKey)).length,
+      assignmentsOnPassedDays: assigned.filter((r) => r.date < TODAY).length,
+    };
+    const lastText = await page.locator('main').innerText();
+    // The next morning: the first run of the day tidies the passed rows of things finished at their source.
+    const NEXT = addDays(TODAY, 1);
+    await page.clock.setFixedTime(new Date(`${NEXT}T09:00:00`));
+    await page.goto(`/planner?day=${NEXT}`);
+    await expect(page.getByTestId(`day-${NEXT}`)).toBeVisible();
+    const finishedBefore = (all: { itemKey: string; date: string }[]) =>
+      all.filter((r) => finished.has(r.itemKey) && r.date < NEXT).length;
+    await expect
+      .poll(async () =>
+        finishedBefore(await rows<{ itemKey: string; date: string }>(page, 'planner_assignment')),
+      )
+      .toBe(0);
+    const tidied = await rows<{ itemKey: string; date: string }>(page, 'planner_assignment');
+    const growthNextMorning = {
+      plannerAssignment: tidied.length,
+      assignmentsOfFinished: tidied.filter((r) => finished.has(r.itemKey)).length,
+      assignmentsOnPassedDays: tidied.filter((r) => r.date < NEXT).length,
+    };
+    expect(growthNextMorning.plannerAssignment).toBeLessThan(growth.plannerAssignment);
+    expect(growthNextMorning.assignmentsOfFinished).toBeLessThan(growth.assignmentsOfFinished);
     const figures: Figures = {
       taps: hand.taps,
       ...hand.perThingFigures(),
@@ -782,13 +825,20 @@ test.describe('Wiedereinstieg – zehn Tage nicht geöffnet', () => {
       perThing: Object.fromEntries(hand.perThing),
       moves,
       notInPlanner: NOT_IN_PLANNER,
+      growth,
+      growthNextMorning,
       firstText,
-      lastText: await page.locator('main').innerText(),
+      lastText,
     });
-    // Package 3 asserts the pass's TARGET itself (hand-off 03 „Tests“).
+    // Package M asserts every TARGET (ANALYSIS §1): none is left unset.
     if (process.env.MEASURE !== '1')
-      for (const k of ['taps', 'perThingMax', 'screens', 'tapsToFirstDone'])
-        expect(figures[k], `Wiedereinstieg TARGET: ${k}`).toBeLessThanOrEqual(TARGET[k] as number);
+      for (const [k, target] of Object.entries(TARGET)) {
+        expect(target, `Wiedereinstieg TARGET unset: ${k}`).not.toBeNull();
+        if (typeof target !== 'number' || REFERENCE.includes(k)) continue;
+        if (HIGHER.includes(k))
+          expect(figures[k], `Wiedereinstieg TARGET: ${k}`).toBeGreaterThanOrEqual(target);
+        else expect(figures[k], `Wiedereinstieg TARGET: ${k}`).toBeLessThanOrEqual(target);
+      }
     // The goal itself holds whatever the figures say.
     expect(todayThings).toBeLessThanOrEqual(5);
     expect(noDayLeft).toBe(0);

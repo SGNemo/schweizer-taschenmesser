@@ -902,6 +902,20 @@ export interface PlannableSource {
    */
   doneNote?(): { one: string; many: string };
   /**
+   * „Geschafft“ (planner day room 5, CONCEPT-LINKS L2): the things finished on `day`, read from the module's own done /
+   * paid / log date – nothing is stored for it. `key` is the module's own id part (`<module>:` is added by the planner);
+   * `title` follows the plan row's rule. `reopen: false` marks one `onReopen` must not take back (an invoice with part
+   * payments). Read by the planner's own surfaces only – never an export, data-API or AI path; never for `accounts`.
+   */
+  listDone?(day: string): Promise<PlanDone[]>;
+  /**
+   * „Wieder öffnen“ from „Geschafft“: the module's own undo of done, only where it is the exact inverse of the done
+   * flag and destroys nothing the person entered (ToDos, bookmarks, invoices without part payments). Called inside the
+   * planner's undoable action only; a thing open meanwhile stays as it is. An invoice reopens as on its own page
+   * (`markOpen`): finance takes back the booking it made for it – the plan's one undo brings it back.
+   */
+  onReopen?(key: string): Promise<void>;
+  /**
    * The chooser „Im Plan zeigen …“ (package 2a): every thing of the module with its switch, `daily` when it comes round
    * every day. Read by the planner's own surfaces only – never an export, data-API or AI path.
    */
@@ -1002,6 +1016,27 @@ export interface PlanToday {
   rows: number;
   /** Open members of today's routines group. */
   routinesOpen: number;
+  /** Things finished today („Geschafft“, package 5): this day only, never a sum over days; absent = none. */
+  done?: number;
+}
+
+/** One thing finished on a day (`PlannableSource.listDone`, planner day room 5). */
+export interface PlanDone {
+  key: string;
+  title: string;
+  /** The thing behind a turn (`<id>:<date>` keys), as `PlannableItem.entityId`. */
+  entityId?: string;
+  /** `false`: listed without „Wieder öffnen“ even though the source has `onReopen`. */
+  reopen?: false;
+  /**
+   * The moment it was done (epoch ms; a ToDo's `completedAt`), or as a stand-in the row's last write on that day
+   * (`doneAtOn(updatedAt, day)`, `core/plan/doneAt.ts`), which a later edit the same day moves forward; absent only when
+   * that write is on another day. Read by the way picture (living scenes, package 3) to place the cairn; never text.
+   */
+  doneAt?: number;
+  /** How long the thing was, whole minutes (its estimate at the source), where cheap to know: the cairn's height. */
+  minutes?: number;
+  // `doneAt` and `minutes` are planner-internal: never into an `aiSchema`, an export, the data API or a notification.
 }
 export type PlanTodaySource = () => Promise<PlanToday | undefined>;
 

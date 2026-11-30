@@ -13,6 +13,8 @@ export const FOLD_KEYS = {
   spielen: 'disk.optimizeOpen.spielen',
   energie: 'disk.optimizeOpen.energie',
   ruhiger: 'disk.optimizeOpen.ruhiger',
+  windows: 'disk.optimizeOpen.windows',
+  ansehen: 'disk.optimizeOpen.ansehen',
 } as const;
 export type FoldId = keyof typeof FOLD_KEYS;
 
@@ -28,15 +30,15 @@ export async function loadFold(id: FoldId): Promise<boolean | undefined> {
 }
 
 /**
- * A remembered fold: open while nothing is stored. `thenClosed` stores "closed" right away, so
- * the section starts folded from the next visit on (the comparison, CONCEPT §2.3) while it is
- * open this time.
+ * A remembered fold: open while nothing is stored (`closed`: closed while nothing is stored, as
+ * "Nur zum Ansehen"). `thenClosed` stores "closed" right away, so the section starts folded from
+ * the next visit on (the comparison, CONCEPT §2.3) while it is open this time.
  */
 export function useFold(
   id: FoldId,
-  { thenClosed = false }: { thenClosed?: boolean } = {},
+  { thenClosed = false, closed = false }: { thenClosed?: boolean; closed?: boolean } = {},
 ): [boolean, (open: boolean) => void] {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(!closed);
   // A click before the stored state arrives wins over it.
   const touched = useRef(false);
   useEffect(() => {

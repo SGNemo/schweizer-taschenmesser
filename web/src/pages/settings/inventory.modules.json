@@ -597,6 +597,16 @@
         "label": "Durchgang anbieten",
         "default": true
       },
+      "showDone": {
+        "type": "boolean",
+        "label": "Geschafft im Tag zeigen",
+        "default": true
+      },
+      "closeOffer": {
+        "type": "boolean",
+        "label": "Tag abschließen anbieten",
+        "default": true
+      },
       "expandRows": {
         "type": "boolean",
         "label": "Zeilen aufklappen",

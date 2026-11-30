@@ -33,7 +33,7 @@ What is right and stays: the journal, the closed list, the honest texts ("Nötig
 
 ## Stimulus budget
 
-Today six tabs. Proposal (mockups): "Autostart" and "Windows-Einstellungen" merge into one tab **"Optimieren"** (profiles on top, measures grouped by goal, autostart as one group), so the tab count drops to five: Laufwerke · Aufräumen · Optimieren · System · Verlauf (FOCUS checklist 9: what goes – two tabs become one).
+Today six tabs. Proposal (built in packages 1–3): "Autostart" and "Windows-Einstellungen" merge into one tab **"Optimieren"** (profiles on top, measures grouped by goal, autostart as one group), so the tab count drops to five: Laufwerke · Aufräumen · Optimieren · System · Verlauf (FOCUS checklist 9: what goes – two tabs become one).
 
 ## What the app can measure itself
 

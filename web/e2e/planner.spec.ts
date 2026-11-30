@@ -1042,7 +1042,7 @@ test.describe('Planer (package 3 of „Wochenende retten“: „Rest verteilen�
     test.skip(isMobile, 'wide board only');
   });
 
-  test('„Tag abschließen“ on the overview asks the planner: its preview opens, nothing moves before „Übernehmen“', async ({
+  test('„Tag abschließen“ on the „Heute“ card opens the sheet in today’s room: nothing moves before the button, one undo', async ({
     page,
   }) => {
     await page.clock.setFixedTime(new Date('2026-11-09T21:00:00'));
@@ -1053,27 +1053,32 @@ test.describe('Planer (package 3 of „Wochenende retten“: „Rest verteilen�
     // Both things fit today (Monday 4 h); the board shows them once the runs have settled.
     const rows = 2;
     await expect(today(page).locator('li')).toHaveCount(rows);
-    // „Rest verteilen“ stands at the foot of today's sheet (planner hub R1: at any hour): no count of what was left.
+    // The overview keeps „Rest verteilen“ at the foot of today's sheet (planner hub R1: at any hour).
     await expect(page.getByTestId('rest-link')).toHaveText('Rest verteilen');
 
-    // The overview's „Heute“ card: with the planner on its evening action asks the planner (event bus).
+    // The overview's „Heute“ card: with the planner on its evening action is „Tag abschließen“ (package 5, COPY D3).
     await ready(page, '/');
     const wrap = page.getByTestId('wrap-up');
     await expect(wrap.getByRole('button', { name: 'Auf morgen schieben' })).toHaveCount(0);
-    await wrap.getByRole('button', { name: 'Rest verteilen' }).click();
-    await expect(page).toHaveURL(/\/planner/);
-    const preview = page.getByTestId('plan-preview');
-    await expect(preview).toContainText('Was heute offen ist, geht auf die nächsten Tage.');
-    // No count of what was left anywhere in it (group heads included).
-    await expect(preview).not.toContainText(/\d/);
+    await wrap.getByRole('button', { name: 'Tag abschließen' }).click();
+    await expect(page).toHaveURL(/\/planner\?day=2026-11-09$/);
+    const sheet = page.getByTestId('close-sheet');
+    await expect(sheet).toContainText('Und das Offene?');
+    // „Liegen lassen“ is the default; the spread is asked for.
+    await expect(sheet.getByRole('radio', { name: 'Liegen lassen' })).toBeChecked();
+    await sheet.getByRole('radio', { name: 'Auf die nächsten Tage verteilen' }).check();
+    await expect(sheet.getByTestId('close-preview')).toContainText('Keller');
     // Nothing moved yet.
-    await expect(today(page).locator('li')).toHaveCount(rows);
-    await preview.getByRole('button', { name: 'Übernehmen' }).click();
-    await expect(page.getByText('Auf die nächsten Tage verteilt.')).toBeVisible();
-    await expect(today(page).locator('li')).toHaveCount(0);
-    // One undo brings today back.
+    await expect(today(page).locator('li', { hasText: 'Keller' })).toHaveCount(1);
+    await page.getByTestId('close-apply').click();
+    await expect(page.getByText('Verteilt.', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('room-closed')).toContainText('Tag abgeschlossen.');
+    await expect(today(page).locator('li', { hasText: 'Keller' })).toHaveCount(0);
+    // One undo brings today's things back (the day stays closed on this device: „Wieder aufmachen“ opens it).
     await page.getByRole('button', { name: 'Rückgängig' }).last().click();
-    await expect(today(page).locator('li')).toHaveCount(rows);
+    await expect(today(page).locator('li', { hasText: 'Keller' })).toHaveCount(1);
+    await page.getByRole('button', { name: 'Wieder aufmachen' }).click();
+    await expect(page.getByTestId('room-closed')).toHaveCount(0);
   });
 
   test('a training on Saturday that was never logged is asked once under today: „Weglassen“, undo, „Eintragen“', async ({

@@ -15,6 +15,12 @@ vi.mock('@/core/platform', () => ({
 
 const SAVER = 'a1841308-3541-4fab-bc81-f71556f20b4a';
 
+/** The Befund's "Nachsehen" (rows and cards of package 3 have their own). */
+const befundCheck = () =>
+  within(screen.getByRole('region', { name: 'Was Nemo auf diesem PC sieht' })).getByRole('button', {
+    name: 'Nachsehen',
+  });
+
 function renderTab(onTidy = () => undefined) {
   return render(
     <MemoryRouter initialEntries={['/disk?tab=optimize']}>
@@ -103,7 +109,7 @@ describe('tab "Optimieren": roles and names (A11Y.md)', () => {
     await act(async () => {
       await disk.optimize.setTweak('powerPlan', SAVER);
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Nachsehen' }));
+    fireEvent.click(befundCheck());
     const table = await screen.findByRole('table', { name: 'Seit deiner ersten Änderung' });
     expect(
       within(table)
@@ -141,7 +147,7 @@ describe('tab "Optimieren": roles and names (A11Y.md)', () => {
     const live = () => document.querySelector<HTMLElement>('[aria-live="polite"]')!;
     // Opening the tab is no check: nothing is said.
     expect(live()).toHaveTextContent('');
-    const check = screen.getByRole('button', { name: 'Nachsehen' });
+    const check = befundCheck();
     fireEvent.click(check);
     await waitFor(() => expect(live()).toHaveTextContent(/^gelesen um /));
     // A second check empties the region first, so the same minute is said again.

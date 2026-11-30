@@ -23,6 +23,15 @@ describe('modeOf – the table of hand-off 01a „URL“', () => {
   it.each([
     // URL, today, setting → mode
     ['', WED, undefined, { kind: 'redirect', search: `?day=${WED}` }],
+    // Package 5: `close` belongs to today's room, also for an address of yesterday or of another day.
+    ['?close=1', WED, 'week', { kind: 'redirect', search: `?day=${WED}&close=1` }],
+    [
+      '?day=2026-12-15&close=1',
+      WED,
+      undefined,
+      { kind: 'redirect', search: `?day=${WED}&close=1` },
+    ],
+    [`?day=${WED}&close=1`, WED, undefined, { kind: 'room', date: WED }],
     ['', WED, 'day', { kind: 'redirect', search: `?day=${WED}` }],
     ['', WED, 'week', { kind: 'redirect', search: `?week=${MON}` }],
     ['', SAT, 'week', { kind: 'redirect', search: `?week=${SAT}` }],

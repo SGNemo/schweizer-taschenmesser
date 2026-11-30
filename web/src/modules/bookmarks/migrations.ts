@@ -11,4 +11,6 @@ export const migrations: ModuleManifest['migrations'] = {
   // 5: optional `priceCents`, `thinkUntil`, `letGoAt` (Bedenkzeit, finance & saving package 2). Old records stay
   // valid as they are.
   5: async () => {},
+  // 6: optional `doneOn` (the planner's „Geschafft“). Old records stay valid as they are; done ones keep no day.
+  6: async () => {},
 };

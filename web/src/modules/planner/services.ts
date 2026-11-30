@@ -48,7 +48,7 @@ import {
 } from './run';
 import { ensureAutoReplanOff } from './migrateModel';
 import { getPlannerSettings } from './prefs';
-import { REST_PATH } from './rest';
+import { CLOSE_PATH } from './close';
 
 let chain: Promise<unknown> = Promise.resolve();
 let stopped = false;
@@ -127,7 +127,8 @@ export function runBackground(
     const deps = await depsNow(true);
     // For the sake of a device still on the old version (once per app start, no read of its own unless needed).
     await ensureAutoReplanOff(deps.settings).catch(logError('planner.migrate'));
-    return runPlanner(deps, opts);
+    // Only a background run tidies (once a day): never inside a user action and its undo entry.
+    return runPlanner(deps, { ...opts, tidy: true });
   });
 }
 
@@ -339,7 +340,8 @@ export default function start(): () => void {
       .then(() => undefined, logError('planner.unrequest')),
   );
   // The ToDo widget's evening action: the planner opens its own preview of the evening ops (nothing moves yet).
-  const offRest = bus.on('plan.restRequested', (req) => req.open(REST_PATH));
+  // The evening button of the card (package 5): opens the sheet to close the day, in the room of today.
+  const offRest = bus.on('plan.restRequested', (req) => req.open(CLOSE_PATH));
   const offDisabling = bus.on('module.disabling', async ({ moduleId, policy }) => {
     if (moduleId !== MODULE_ID) return;
     stopped = true;

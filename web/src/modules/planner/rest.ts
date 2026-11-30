@@ -5,7 +5,7 @@
 import { EVENING_HOUR } from '@/core/settings/focus';
 import type { BoardDay, BoardRow, WaitingRow } from './board';
 
-/** The planner page with the preview of „Rest verteilen“ open (head link, widget, `plan.restRequested`). */
+/** The planner page with the preview of „Rest verteilen“ open (the overview's link, the week widget). */
 export const REST_PATH = '/planner?rest=1';
 
 /**
