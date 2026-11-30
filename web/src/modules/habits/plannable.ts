@@ -9,6 +9,7 @@
  *   moved, locked or started as a focus round – the planner offers none of it for habits. A turn done today is listed
  *   `done` for the routines group's count. Never a count of days, never a streak.
  */
+import { doneAtOn } from '@/core/plan/doneAt';
 import { notDeleted } from '@/core/db/repo';
 import type { PlanBlock, PlannableSource } from '@/core/modules/types';
 import { addDaysStr, startOfWeekStr } from '@/core/time/dates';
@@ -96,7 +97,16 @@ const source: PlannableSource = {
     const byGoal = new Map(entries.map((e) => [e.goalId, e]));
     return goals
       .filter((g) => dayState(g, byGoal.get(g.id), day) === 'done')
-      .map((g) => ({ key: `${g.id}:${day}`, entityId: g.id, title: g.name }));
+      .map((g) => {
+        // the way's cairn (living scenes, package 3): the day's entry row's own time, when it is of that day
+        const at = doneAtOn(byGoal.get(g.id)?.updatedAt, day);
+        return {
+          key: `${g.id}:${day}`,
+          entityId: g.id,
+          title: g.name,
+          ...(at !== undefined ? { doneAt: at } : {}),
+        };
+      });
   },
   async onShowInPlan(id, show) {
     const g = await goalRepo.get(id);

@@ -56,6 +56,7 @@ import { runToast } from './toast';
 import { measureKey, proposedMinutes, recordMeasure } from './measure';
 import type { FieldKind } from './fieldKind';
 import { setTopicFilter, topicRef } from './topic';
+import { markAct } from '@/ui/scene';
 
 const toast = (message: string, run?: UserRun, lead?: { label: string; run: () => void }) =>
   useUiStore.getState().toast(
@@ -811,6 +812,8 @@ export async function markDone(
   return act(t.planner.toast.done, doneLine(s), titles, async () => {
     await s.onDone!(e.id);
     if (ran !== undefined) await recordMeasure(measureKey(e), ran);
+    // the person's own tick, once its writes succeeded: the way's new cairn may settle (living scenes, package 3)
+    markAct('planner');
   });
 }
 
@@ -843,6 +846,7 @@ export async function doneMany(
   try {
     return await act(lead, lead, titles, async () => {
       for (const { e, s } of able) await s!.onDone!(e.id);
+      markAct('planner');
     });
   } catch (err) {
     // The rollback of `undoable` took the recorded writes back; should taking one back fail, the toast says so.
@@ -915,6 +919,8 @@ export async function finishSteps(
     await s.onStepDone!(e.id, stepId, true);
     if (s.onDone) await s.onDone(e.id);
     if (ran) await recordMeasure(ran.key, ran.minutes);
+    // the thing ticked, once its writes succeeded: the way's new cairn may settle (living scenes, package 3)
+    if (s.onDone) markAct('planner');
   });
 }
 

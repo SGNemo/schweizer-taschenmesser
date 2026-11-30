@@ -8,6 +8,7 @@
  * step (docs/design/planner-hub/CONCEPT-LINKS.md §2, L5–L7). No `onAssign`. A paid invoice simply leaves the list. The links the
  * invoice carries (the mail it came from, the reminder's mail) are handed over for display. Switch: `showInPlan`.
  */
+import { doneAtOn } from '@/core/plan/doneAt';
 import { notDeleted, untouchedSinceCreated } from '@/core/db/repo';
 import { linkEntries } from '@/core/entitylinks';
 import { formatMoney } from '@/core/money';
@@ -134,10 +135,13 @@ const source: PlannableSource = {
       .filter((i) => i.status === 'paid' && i.paidAt === day)
       .map((i) => {
         const keep = !!i.payments?.length || changedSuccessor(all, i.id);
+        const at = doneAtOn(i.updatedAt, day);
         return {
           key: i.id,
           title: t.invoices.planTitle(i.payee),
           ...(keep ? { reopen: false as const } : {}),
+          // the way's cairn (living scenes, package 3): the paid row's own time, when it is of that day
+          ...(at !== undefined ? { doneAt: at } : {}),
         };
       });
   },

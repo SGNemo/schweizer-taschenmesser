@@ -187,7 +187,14 @@ export interface PlanDoneEntry {
   entityId?: string;
   /** The source can take the tick back from the plan for this one (`onReopen`, and the source did not say no). */
   reopen: boolean;
+  /** `PlanDone.doneAt` / `.minutes`, kept only when finite (the way picture, living scenes package 3). */
+  doneAt?: number;
+  minutes?: number;
 }
+
+/** A finite positive number, else nothing (a source's optional `doneAt` / `minutes`). */
+const finite = (v: unknown): number | undefined =>
+  typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined;
 
 /**
  * „Geschafft“ of `day` (planner day room 5): the union of the given (active) modules' `listDone`, in manifest order, a
@@ -205,13 +212,19 @@ export async function collectPlanDone(
       try {
         const source = (await load()).default;
         if (!source.listDone) return [];
-        return (await source.listDone(day)).map((d): PlanDoneEntry => ({
-          moduleId: m.id,
-          itemKey: `${m.id}:${d.key}`,
-          title: d.title,
-          ...(d.entityId ? { entityId: d.entityId } : {}),
-          reopen: !!source.onReopen && d.reopen !== false,
-        }));
+        return (await source.listDone(day)).map((d): PlanDoneEntry => {
+          const doneAt = finite(d.doneAt);
+          const minutes = finite(d.minutes);
+          return {
+            moduleId: m.id,
+            itemKey: `${m.id}:${d.key}`,
+            title: d.title,
+            ...(d.entityId ? { entityId: d.entityId } : {}),
+            reopen: !!source.onReopen && d.reopen !== false,
+            ...(doneAt !== undefined ? { doneAt } : {}),
+            ...(minutes !== undefined ? { minutes } : {}),
+          };
+        });
       } catch (e) {
         console.error(
           `[plannable] done of "${m.id}" failed`,

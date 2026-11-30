@@ -47,6 +47,7 @@ export function DayRoom({
   stage,
   startActions,
   closed,
+  picture,
 }: {
   day: BoardDay;
   renderRow: (row: BoardRow, next: boolean) => ReactNode;
@@ -87,6 +88,8 @@ export function DayRoom({
    * place; rows left on today stay listed and can be ticked, without a next step.
    */
   closed?: ReactNode;
+  /** The way (living scenes, package 3): today's room only – the right column's top, before the hint on the phone. */
+  picture?: ReactNode;
 }) {
   const id = useId();
   const laterRef = useRef<HTMLDivElement>(null);
@@ -302,7 +305,8 @@ export function DayRoom({
           {hints}
         </div>
         <div className={styles.roomCol}>
-          {/* The picture's place (living scenes, after package 5): absent until then. */}
+          {/* The picture's place (planner-day-look HANDOFF): the way of today (living scenes, package 3). */}
+          {picture}
           {blocks.length > 0 ? (
             <section aria-labelledby={fixedLabel} data-testid="room-fixed">
               <h3 id={fixedLabel} className={styles.caps}>

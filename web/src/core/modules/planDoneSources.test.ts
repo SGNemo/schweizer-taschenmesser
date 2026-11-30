@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/core/db/db';
 import type { PlannableSource } from '@/core/modules/types';
 import { setSettings } from '@/core/settings/settings';
-import { setNow } from '@/core/time/now';
+import { setNow, toDateString } from '@/core/time/now';
 import bookmarksSource from '@/modules/bookmarks/plannable';
 import { itemRepo } from '@/modules/bookmarks/repo';
 import fitnessSource from '@/modules/fitness/plannable';
@@ -32,6 +32,10 @@ const at = (day: string, hh: number, mm: number) => {
   const [y, m, d] = day.split('-').map(Number);
   return new Date(y!, m! - 1, d!, hh, mm).getTime();
 };
+/** The way's `doneAt` (living scenes, package 3): the ticked row's own time, a moment of the local day D. */
+const onD = expect.toSatisfy(
+  (ms: unknown) => typeof ms === 'number' && toDateString(new Date(ms)) === D,
+);
 /** Moves the clock; every write after it carries this time. */
 const clock = (day: string, hh = 10, mm = 0) => setNow(() => at(day, hh, mm));
 
@@ -83,7 +87,12 @@ describe('ToDos', () => {
     expect(await keys(todosSource, D)).toEqual([late.id]);
     expect(await keys(todosSource, NEXT)).toEqual([]);
     expect(await keys(todosSource, PREV)).toEqual([before.id]);
-    expect((await todosSource.listDone!(D))[0]).toEqual({ key: late.id, title: 'Spät' });
+    // the way picture's numbers (living scenes, package 3): when it was finished; no estimate, no minutes
+    expect((await todosSource.listDone!(D))[0]).toEqual({
+      key: late.id,
+      title: 'Spät',
+      doneAt: at(D, 23, 59),
+    });
   });
 
   it('„Wieder öffnen“ unticks and keeps title, note, checklist, due date and priority; open stays unwritten', async () => {
@@ -128,7 +137,9 @@ describe('ToDos', () => {
     await todosSource.onDone!(t.id);
     clock(D, 11);
     await taskRepo.update(nextId, { note: 'Gelbe Tonne auch' });
-    expect(await todosSource.listDone!(D)).toEqual([{ key: t.id, title: 'Müll', reopen: false }]);
+    expect(await todosSource.listDone!(D)).toEqual([
+      { key: t.id, title: 'Müll', reopen: false, doneAt: at(D, 10, 0) },
+    ]);
     // Asked anyway: refused, the edited turn stays.
     await todosSource.onReopen!(t.id);
     expect(await taskRepo.get(t.id)).toMatchObject({ done: true });
@@ -212,7 +223,7 @@ describe('invoices', () => {
     expect(await keys(invoicesSource, NEXT)).toEqual([]);
     expect(await keys(invoicesSource, PREV)).toEqual([before.id]);
     expect(await invoicesSource.listDone!(D)).toEqual([
-      { key: late.id, title: 'Stadtwerke bezahlen' },
+      { key: late.id, title: 'Stadtwerke bezahlen', doneAt: onD },
     ]);
     await setSettings('module.invoices', { showInPlan: false });
     expect(await invoicesSource.listDone!(D)).toEqual([]);
@@ -245,7 +256,7 @@ describe('invoices', () => {
       payments: [{ id: 'p1', date: '2026-11-02', amountMinor: 4000 }],
     });
     expect(await invoicesSource.listDone!(D)).toEqual([
-      { key: inv.id, title: 'Stadtwerke bezahlen', reopen: false },
+      { key: inv.id, title: 'Stadtwerke bezahlen', reopen: false, doneAt: onD },
     ]);
     const was = await snapshot();
     clock(D, 11);
@@ -305,7 +316,7 @@ describe('routines', () => {
     await routinesSource.onDone!(`${late.id}:${PREV}`);
     clock(NEXT, 9);
     expect(await routinesSource.listDone!(D)).toEqual([
-      { key: `${late.id}:${D}`, entityId: late.id, title: 'Bad putzen' },
+      { key: `${late.id}:${D}`, entityId: late.id, title: 'Bad putzen', doneAt: onD },
     ]);
     expect(await keys(routinesSource, NEXT)).toEqual([]);
     expect(await keys(routinesSource, PREV)).toEqual([`${before.id}:${PREV}`]);
@@ -327,7 +338,7 @@ describe('fitness', () => {
     await sessionRepo.create({ date: D, title: 'Geplant', exercises: [], planned: true });
     clock(NEXT, 9);
     expect(await fitnessSource.listDone!(D)).toEqual([
-      { key: planned.id, title: 'Training: Laufen' },
+      { key: planned.id, title: 'Training: Laufen', doneAt: onD },
     ]);
     expect(await keys(fitnessSource, NEXT)).toEqual([]);
     expect(await keys(fitnessSource, PREV)).toEqual([before.id]);
@@ -350,7 +361,7 @@ describe('habits', () => {
     await setEntry(hidden.id, D, { count: 1 });
     await setEntry(old.id, D, { count: 1 });
     expect(await habitsSource.listDone!(D)).toEqual([
-      { key: `${walk.id}:${D}`, entityId: walk.id, title: 'Spazieren' },
+      { key: `${walk.id}:${D}`, entityId: walk.id, title: 'Spazieren', doneAt: onD },
     ]);
     expect(await keys(habitsSource, NEXT)).toEqual([]);
     expect(await keys(habitsSource, PREV)).toEqual([`${water.id}:${PREV}`]);

@@ -192,7 +192,14 @@ const source: PlannableSource = {
     for (const t of done) {
       if (toDateString(new Date(t.completedAt!)) !== day) continue;
       const keep = await changedNextTurn(t);
-      out.push({ key: t.id, title: t.title, ...(keep ? { reopen: false as const } : {}) });
+      out.push({
+        key: t.id,
+        title: t.title,
+        ...(keep ? { reopen: false as const } : {}),
+        // the way picture's cairn (living scenes, package 3): when and how long, numbers only
+        doneAt: t.completedAt!,
+        ...(t.estimateMin ? { minutes: t.estimateMin } : {}),
+      });
     }
     return out;
   },
