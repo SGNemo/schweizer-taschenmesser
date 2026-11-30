@@ -1377,7 +1377,8 @@ fn bank_folder_commands_take_no_path() {
 /// Rule "no free input" of PC care (`docs/rules/disk-pc-care.md`, PC optimieren CONCEPT §1): no
 /// command of `src/optimize.rs` takes a path, a key, a value name, a program or a URI. Every
 /// argument is the app handle or state, a number id, a yes/no, the closed `Target` (a switch or a
-/// catalogue choice), or a text that the command checks against a closed list before using it.
+/// catalogue choice), the closed `Profile` (`play` | `battery`, optional), or a text that the
+/// command checks against a closed list before using it.
 #[test]
 fn optimize_commands_take_only_ids_closed_enums_or_catalogue_checked_text() {
     let src = source("optimize.rs");
@@ -1403,12 +1404,18 @@ fn optimize_commands_take_only_ids_closed_enums_or_catalogue_checked_text() {
             let (arg_name, ty) = (arg_name.trim(), ty.trim());
             match ty {
                 "AppHandle" | "State<'_" | "u64" | "bool" | "Target" => {}
+                // The closed serde enum of `pc_tune::journal`; only the power-plan change takes it.
+                "Option<Profile>" => assert_eq!(
+                    (name.as_str(), arg_name),
+                    ("disk_tweak_set", "profile"),
+                    "{name}: a profile argument"
+                ),
                 "String" => {
                     // A text names an entry of a closed list and is looked up there before use.
                     let checked = match (name.as_str(), arg_name) {
                         ("disk_care_open_tool", "tool") => body.contains("Tool::from_code(&tool)"),
                         ("disk_startup_set", "id") => body.contains("startup::set_enabled("),
-                        ("disk_tweak_set", "id") => body.contains("tweaks::set("),
+                        ("disk_tweak_set", "id") => body.contains("tweaks::set_as("),
                         _ => false,
                     };
                     assert!(
@@ -1426,9 +1433,29 @@ fn optimize_commands_take_only_ids_closed_enums_or_catalogue_checked_text() {
             }
         }
     }
-    assert!(seen >= 12, "parsed {seen} commands");
+    assert!(seen >= 13, "parsed {seen} commands");
+    // `Profile` stays a closed enum: no untagged or catch-all variant takes any other text.
+    let journal = read("crates/pc-tune/src/journal.rs");
+    let at = journal.find("pub enum Profile {").expect("Profile");
+    let body = &journal[at..at + journal[at..].find("\n}").unwrap()];
+    let variants: Vec<&str> = body
+        .lines()
+        .map(str::trim)
+        .filter(|l| l.ends_with(',') && !l.starts_with("//"))
+        .collect();
+    assert_eq!(variants, ["Play,", "Battery,"]);
+    assert!(!journal[..at].ends_with("#[serde(untagged)]\n"));
+    assert!(
+        src.contains("tweaks::set_as("),
+        "the profile goes through the catalogue"
+    );
     // The new reads of "Optimieren" take nothing at all.
-    for name in ["disk_care_tools", "disk_display_modes", "disk_has_battery"] {
+    for name in [
+        "disk_care_tools",
+        "disk_display_modes",
+        "disk_has_battery",
+        "disk_opt_reads",
+    ] {
         assert!(
             src.contains(&format!("pub fn {name}() ->")),
             "{name} takes arguments"

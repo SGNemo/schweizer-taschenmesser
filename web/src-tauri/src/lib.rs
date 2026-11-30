@@ -301,6 +301,7 @@ pub fn run() {
             optimize::disk_care_tools,
             optimize::disk_display_modes,
             optimize::disk_has_battery,
+            optimize::disk_opt_reads,
             local_llm::llm_status,
             local_llm::llm_download,
             local_llm::llm_download_cancel,

@@ -15,7 +15,8 @@
 //!   change**. They never fall out, so "Alle zurücksetzen" works however long the history is.
 
 use crate::reg::{RegError, Registry, Value};
-use serde::{Deserialize, Serialize};
+use crate::tweaks::{parse_guid, POWER_SCHEME};
+use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -31,6 +32,23 @@ pub enum Kind {
     Startup,
     /// A Windows setting from the catalogue was changed.
     Tweak,
+}
+
+/// The profile a change was made for ("Optimieren", CONCEPT §4): a closed list, so a command that
+/// takes it refuses any other value before anything is changed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Profile {
+    /// "Spielen": the plan "Höchstleistung".
+    Play,
+    /// "Akku": the power-saver plan.
+    Battery,
+}
+
+/// Reads an entry's `profile` from the file: a value this app does not know (a newer app, a
+/// hand-edited file) counts as none, so one odd field never sets the whole journal aside.
+fn lenient_profile<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Profile>, D::Error> {
+    Ok(Option::<serde_json::Value>::deserialize(d)?.and_then(|v| serde_json::from_value(v).ok()))
 }
 
 /// How to take one step back.
@@ -84,6 +102,14 @@ pub struct Entry {
     /// Setting / autostart: the state it was switched to.
     #[serde(default)]
     pub on: Option<bool>,
+    /// The profile this change was made for (the power plan of "Spielen" or "Akku"). Optional and
+    /// left out when none, so files of older versions load and the journal version stays.
+    #[serde(
+        default,
+        deserialize_with = "lenient_profile",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub profile: Option<Profile>,
     #[serde(default)]
     pub undo: Vec<Undo>,
     #[serde(default)]
@@ -111,6 +137,14 @@ pub struct EntryView {
     pub undone: bool,
     /// Changed elsewhere since: cannot be taken back here any more.
     pub stale: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub profile: Option<Profile>,
+    /// The power plan only: the plan ids before and after the change (well-formed GUIDs only;
+    /// nothing else of the stored values reaches the page).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub from: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub to: Option<String>,
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -192,7 +226,30 @@ pub fn cleanup_view(
         can_undo: false,
         undone: false,
         stale: false,
+        profile: None,
+        from: None,
+        to: None,
     }
+}
+
+/// The plan ids of a power-plan entry (`powerPlan`): from `previous` to `written`, each only when
+/// it is a well-formed GUID.
+fn plan_ids(e: &Entry) -> (Option<String>, Option<String>) {
+    if e.kind != Kind::Tweak || e.subject != "powerPlan" {
+        return (None, None);
+    }
+    let guid = |s: &str| parse_guid(s).is_some().then(|| s.to_ascii_lowercase());
+    e.undo
+        .iter()
+        .find_map(|u| match u {
+            Undo::Other {
+                what,
+                previous,
+                written,
+            } if what == POWER_SCHEME => Some((guid(previous), written.as_deref().and_then(guid))),
+            _ => None,
+        })
+        .unwrap_or((None, None))
 }
 
 fn subject_key(kind: Kind, subject: &str) -> String {
@@ -290,6 +347,22 @@ impl Journal {
         undo: Vec<Undo>,
         apply: impl FnOnce() -> Result<(), E>,
     ) -> Result<u64, ChangeError<E>> {
+        self.change_as(at, kind, subject, label, on, None, undo, apply)
+    }
+
+    /// [`Journal::change`] for a change made by a profile: the entry also notes which one.
+    #[allow(clippy::too_many_arguments)]
+    pub fn change_as<E>(
+        &mut self,
+        at: i64,
+        kind: Kind,
+        subject: &str,
+        label: &str,
+        on: Option<bool>,
+        profile: Option<Profile>,
+        undo: Vec<Undo>,
+        apply: impl FnOnce() -> Result<(), E>,
+    ) -> Result<u64, ChangeError<E>> {
         let key = subject_key(kind, subject);
         self.file.next_id += 1;
         let id = self.file.next_id;
@@ -313,6 +386,7 @@ impl Journal {
             files: 0,
             permanent: false,
             on,
+            profile,
             undo,
             undone: false,
             stale: false,
@@ -510,19 +584,25 @@ impl Journal {
             .entries
             .iter()
             .rev()
-            .map(|e| EntryView {
-                id: e.id,
-                at: e.at,
-                kind: e.kind,
-                subject: e.subject.clone(),
-                label: e.label.clone(),
-                bytes: e.bytes,
-                files: e.files,
-                permanent: e.permanent,
-                on: e.on,
-                can_undo: !e.undone && self.undo_steps(e.id).is_ok(),
-                undone: e.undone,
-                stale: e.stale,
+            .map(|e| {
+                let (from, to) = plan_ids(e);
+                EntryView {
+                    id: e.id,
+                    at: e.at,
+                    kind: e.kind,
+                    subject: e.subject.clone(),
+                    label: e.label.clone(),
+                    bytes: e.bytes,
+                    files: e.files,
+                    permanent: e.permanent,
+                    on: e.on,
+                    can_undo: !e.undone && self.undo_steps(e.id).is_ok(),
+                    undone: e.undone,
+                    stale: e.stale,
+                    profile: e.profile,
+                    from,
+                    to,
+                }
             })
             .collect()
     }
@@ -1038,6 +1118,71 @@ mod tests {
         let (mut j, _) = Journal::open(&path).unwrap();
         assert_eq!(j.undo_steps(99), Err(JournalError::UnknownEntry));
         assert_eq!(j.mark_undone(99), Err(JournalError::UnknownEntry));
+        cleanup(&path);
+    }
+
+    #[test]
+    fn the_profile_round_trips_and_an_old_file_without_it_still_loads() {
+        let path = temp_path("profile-old");
+        // A file as package 1 wrote it: no `profile` anywhere.
+        let old = r#"{"version":1,"nextId":1,"entries":[{"id":1,"at":5,"kind":"tweak","subject":"powerPlan","label":"Energiesparmodus","on":null,"undo":[{"kind":"other","what":"powerScheme","previous":"381b4222-f694-41f0-9685-ff5bb260df2e","written":"a1841308-3541-4fab-bc81-f71556f20b4a"}]}],"originals":{}}"#;
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, old).unwrap();
+        let (mut j, recovered) = Journal::open(&path).unwrap();
+        assert!(!recovered);
+        let v = &j.views()[0];
+        assert_eq!(v.profile, None);
+        assert_eq!(
+            v.from.as_deref(),
+            Some("381b4222-f694-41f0-9685-ff5bb260df2e")
+        );
+        assert_eq!(
+            v.to.as_deref(),
+            Some("a1841308-3541-4fab-bc81-f71556f20b4a")
+        );
+
+        // A new entry with a profile is written with it, and read back the same.
+        let id = j
+            .change_as(
+                6,
+                Kind::Tweak,
+                "powerPlan",
+                "Höchstleistung",
+                None,
+                Some(Profile::Play),
+                vec![],
+                || Ok::<(), RegError>(()),
+            )
+            .unwrap();
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert_eq!(text.matches(r#""profile":"play""#).count(), 1, "{text}");
+        let (j, _) = Journal::open(&path).unwrap();
+        let v = j.views().into_iter().find(|v| v.id == id).unwrap();
+        assert_eq!(v.profile, Some(Profile::Play));
+        cleanup(&path);
+    }
+
+    #[test]
+    fn an_unknown_profile_is_refused_as_an_argument_and_ignored_in_the_file() {
+        // The command takes the closed enum: any other text fails before anything happens.
+        for bad in [r#""turbo""#, r#""Play""#, r#""""#, "1", r#""play ""#] {
+            assert!(serde_json::from_str::<Profile>(bad).is_err(), "{bad}");
+        }
+        assert_eq!(
+            serde_json::from_str::<Profile>(r#""battery""#).unwrap(),
+            Profile::Battery
+        );
+        // In the file (a newer app, a hand edit) it counts as none: the journal is not set aside.
+        let path = temp_path("profile-odd");
+        let odd = r#"{"version":1,"nextId":1,"entries":[{"id":1,"at":5,"kind":"tweak","subject":"powerPlan","profile":"turbo","undo":[{"kind":"other","what":"powerScheme","previous":"not a guid","written":"x"}]}],"originals":{}}"#;
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, odd).unwrap();
+        let (j, recovered) = Journal::open(&path).unwrap();
+        assert!(!recovered);
+        let v = &j.views()[0];
+        assert_eq!(v.profile, None);
+        // Plan ids reach the page only as well-formed GUIDs.
+        assert_eq!((v.from.as_deref(), v.to.as_deref()), (None, None));
         cleanup(&path);
     }
 }
