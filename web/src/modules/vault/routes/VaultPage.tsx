@@ -1,4 +1,5 @@
 import { tDeadline } from '@/strings.deadline';
+import { useBackToPlan } from '@/core/entitylinks/returnTo';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
@@ -127,8 +128,11 @@ export default function VaultPage() {
     );
 
   const openTarget = target ?? (params.get('new') ? { draft: true as const } : null);
+  // L6: opened from the plan's „Ganz öffnen“, the first close returns to that day's room.
+  const backToPlan = useBackToPlan();
   const closeEditor = () => {
     setTarget(null);
+    backToPlan();
     // Only "new" ends with the editor: the view stays.
     if (params.get('new'))
       setParams(

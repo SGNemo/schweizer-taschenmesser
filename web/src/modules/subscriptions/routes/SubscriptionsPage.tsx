@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useBackToPlan } from '@/core/entitylinks/returnTo';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { currencyOf, formatMoney, formatTotals } from '@/core/money';
@@ -124,10 +125,13 @@ export default function SubscriptionsPage() {
       },
       { replace: true },
     );
+  // L6: opened from the plan's „Ganz öffnen“, the first close returns to that day's room.
+  const backToPlan = useBackToPlan();
   const closeEditor = () => {
     setTarget(null);
     // Only the dialog's own parameter leaves the URL: the view and the order stay.
     if (params.get('new')) setParam('new', undefined);
+    backToPlan();
   };
 
   const sums = totalsByCurrency(subs ?? [], day);
@@ -466,7 +470,10 @@ export default function SubscriptionsPage() {
           sub={cancelling.sub}
           deadline={cancelling.deadline}
           layout="dialog"
-          onClose={() => setCancelling(undefined)}
+          onClose={() => {
+            setCancelling(undefined);
+            backToPlan();
+          }}
         />
       ) : null}
     </>

@@ -20,6 +20,7 @@ import type {
   MoneyNotice,
   MoneyRow,
   PlannableItem,
+  PlanToday,
   Reserve,
   ResolvedState,
 } from './types';
@@ -36,7 +37,8 @@ const preload =
       | 'linkTarget'
       | 'pile'
       | 'reserves'
-      | 'moneyRows',
+      | 'moneyRows'
+      | 'planToday',
     manifests: readonly ModuleManifest[],
   ) =>
   () =>
@@ -191,6 +193,38 @@ export function usePiles(
           : (await collectPiles(ctx, list)).filter((p) => areas.includes(p.area))
         : undefined,
     preload('pile', list),
+  );
+}
+
+/**
+ * Today's plan for the „Heute“ card (planner day room 4, L7): the first active module that provides `planToday` –
+ * never `accounts`. A failing provider means no plan (the card stays as without a planner); its error's name only.
+ */
+export async function collectPlanToday(
+  manifests: readonly ModuleManifest[],
+): Promise<PlanToday | undefined> {
+  const m = manifests.find((x) => x.contributions?.planToday && x.id !== 'accounts');
+  if (!m) return undefined;
+  try {
+    return await (await m.contributions!.planToday!()).default();
+  } catch (e) {
+    console.error(`[planToday] source "${m.id}" failed`, e instanceof Error ? e.name : typeof e);
+    return undefined;
+  }
+}
+
+/**
+ * The „Heute“ card's read of today's plan (L7), live. `undefined` while loading, `null` without a provider (the planner
+ * off) or when it has nothing to say. Only the „Heute“ card calls this.
+ */
+export function usePlanToday(): PlanToday | null | undefined {
+  const states = useModuleStates();
+  const list = activeManifests(states);
+  const ids = list.map((m) => m.id).join(',');
+  return useSharedLiveQuery(
+    `planToday|${today()}|${ids}|${states === undefined}`,
+    async () => (states ? ((await collectPlanToday(list)) ?? null) : undefined),
+    preload('planToday', list),
   );
 }
 

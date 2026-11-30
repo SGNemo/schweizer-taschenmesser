@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useBackToPlan } from '@/core/entitylinks/returnTo';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { copyData } from '@/core/db/copy';
@@ -421,6 +422,8 @@ export default function TodosPage() {
   // (`/todos?new=1&title=…`, from the share page) all open the same small dialog.
   const [adding, setAdding] = useState<{ title: string } | null>(null);
   const [editing, setEditing] = useState<StoredTask | null>(null);
+  // L6: opened from the plan's „Ganz öffnen“, the first close returns to that day's room.
+  const backToPlan = useBackToPlan();
   useOpenParam((id) => taskRepo.get(id), setEditing);
   const [listTarget, setListTarget] = useState<Stored<TodoList> | 'new' | null>(null);
   // Master–detail (layout `split`): on a wide page a task opens in the panel beside the list, below that width
@@ -1077,7 +1080,10 @@ export default function TodosPage() {
         task={editingLive}
         subtasks={editingSubs}
         lists={(lists ?? []) as Stored<TodoList>[]}
-        onClose={() => setEditing(null)}
+        onClose={() => {
+          setEditing(null);
+          backToPlan();
+        }}
       />
       <ListEditor
         target={listTarget}

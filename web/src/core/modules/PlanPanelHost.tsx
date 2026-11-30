@@ -24,7 +24,8 @@ import {
   type ComponentType,
   type ReactNode,
 } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
+import { withReturn } from '@/core/entitylinks/returnTo';
 import { recordEntry } from '@/core/diagnostics/errorLog';
 import { now } from '@/core/time/now';
 import { t } from '@/strings';
@@ -81,6 +82,8 @@ export function usePlanRow(): { moduleId: string; id: string } | undefined {
 export function PlanPanelFoot({ children }: { children?: ReactNode }) {
   const ctx = useContext(Ctx);
   const navigate = useNavigate();
+  // L6: „Ganz öffnen“ carries the way back – the module page returns to this room (`?day=`), else to the plan.
+  const [params] = useSearchParams();
   const [menuOpen, setMenuOpen] = useState(false);
   if (ctx?.secondary) return null;
   const steps = ctx?.steps;
@@ -112,7 +115,11 @@ export function PlanPanelFoot({ children }: { children?: ReactNode }) {
           </span>
         ) : null}
         {ctx ? (
-          <Button variant="ghost" data-panel-open="" onClick={() => void navigate(ctx.to)}>
+          <Button
+            variant="ghost"
+            data-panel-open=""
+            onClick={() => void navigate(withReturn(ctx.to, params.get('day')))}
+          >
             {t.planner.panel.open}
           </Button>
         ) : null}
