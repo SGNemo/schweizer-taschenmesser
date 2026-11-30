@@ -153,6 +153,8 @@ pub struct Version(pub u8, pub u8, pub u8);
 pub const MT_S_FROM: Version = Version(3, 1, 1);
 
 /// The version from the first bytes of `RawSMBIOSData` (calling method, major, minor, DMI revision).
+/// Assumption (not documented by Windows): the DMI revision byte is the SMBIOS docrev. If it is
+/// not, a 3.1.1 table reads as 3.1.0 and D2 stays hidden – the gate fails closed (PO-3-2).
 pub fn version(raw_header: &[u8]) -> Option<Version> {
     match raw_header {
         [_, major, minor, rev, ..] => Some(Version(*major, *minor, *rev)),

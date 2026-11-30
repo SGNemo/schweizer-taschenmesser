@@ -62,7 +62,7 @@ Git: docs/PROMPT-TEMPLATES.md#git · Rules: #hard-rules · Docs: #knowledge · Q
 Unbeaufsichtigt bis zum PR. Branch feat/pc-optimize-windows von frischem develop (Paket 2 ist gemergt).
 Spezifikation: PACKAGES.md#common, handoff/00-common.md, handoff/03-windows.md, CONCEPT §3 und §5, COPY, A11Y. Mockups: p2-optimize (Windows, Ansehen), p2-guided.
 
-Pflicht: GuidedCard (Schritte, „In Windows öffnen“, „Nachsehen“, Ergebnis als Statusmeldung) für Autostart aller Konten (vorhandene Lesung) und GPU-Planung; Sprünge AppsFeatures, PrivacyGeneral, PrivacyDiagnostics, WindowsUpdate, DeviceSecurity; „Nur zum Ansehen“: Speicherintegrität (ohne jeden Schalter), RAM-Takt aus SMBIOS getrennt (configured/rated), Treiberdatum aus dem Klassenschlüssel (kein WMI), Prozessortakt mit einer PDH-Abfrage auf „Nachsehen“. Neue gelesene Werte nur über VERIFIED_READS (bleibt leer).
+Pflicht: GuidedCard (Schritte, „In Windows öffnen“, „Nachsehen“, Ergebnis als Statusmeldung) für Autostart aller Konten (vorhandene Lesung) und GPU-Planung; Sprünge AppsFeatures, PrivacyGeneral, PrivacyDiagnostics, WindowsUpdate (DeviceSecurity gestrichen, siehe „As built“); „Nur zum Ansehen“: Speicherintegrität (ohne jeden Schalter), RAM-Takt aus SMBIOS getrennt (configured/rated), Treiberdatum aus dem Klassenschlüssel (kein WMI), Prozessortakt mit einer PDH-Abfrage auf „Nachsehen“. Neue gelesene Werte nur über VERIFIED_READS (bleibt leer).
 
 Nicht in diesem Paket: jedes Schreiben, WRITABLE, Administratorrechte in jeder Form.
 
