@@ -77,7 +77,7 @@ for (const scheme of ['light', 'dark']) {
     const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
     const lum = (p) => { const v = p.map((q) => { q /= 255; return q <= 0.03928 ? q / 12.92 : ((q + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
     const cr = (a, b) => { const A = lum(a), B = lum(b); return (Math.max(A, B) + 0.05) / (Math.min(A, B) + 0.05); };
-    const INK = { dark: [23, 31, 36], light: [255, 255, 255] };
+    const INK = { dark: [23, 31, 36], light: [236, 239, 241] };
     const sample = (b, ink) => { const d = x.getImageData(b.x, b.y, b.w, b.h).data, all = []; for (let i = 0; i < d.length; i += 4) all.push(cr(INK[ink], [d[i], d[i + 1], d[i + 2]])); all.sort((p, q) => p - q); return { min: +all[0].toFixed(2), p5: +all[Math.floor(all.length * 0.05)].toFixed(2) }; };
     return boxes.map((b) => ({ sky: b.sky, ink: b.ink, number: sample(b.num, b.ink), caption: sample(b.cap, b.ink), ...b.pic }));
   }, { png, boxes });

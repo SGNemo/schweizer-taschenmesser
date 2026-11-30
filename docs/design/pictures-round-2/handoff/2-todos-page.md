@@ -10,7 +10,7 @@ The lake stands on the page `/todos` in every view except "Board", in the built 
 | --- | --- | --- |
 | split view, a ToDo is open (the default: the first row fills the detail column) | at the top of the detail column, above `TaskDetail` – the habits page's `.asideStack` | the column's width × 250 px, `--radius-lg` |
 | split view, the detail was closed; content ≥ 1100 px | a panel beside the list – the habits page's `.today` grid | 340 × 250 px |
-| narrower than the split view, and the phone | a strip after the row "Als Nächstes" (`TodayCard`), before the filter chips | full width × 120 px |
+| every other width – the detail closed and the content under 1100 px, a page narrower than the split view, the phone | a strip after the row "Als Nächstes" (`TodayCard`), before the filter chips | full width × 120 px |
 | view "Board" | none | – |
 
 `SplitView` renders its aside in an absolutely placed, scrolling inner box (`.splitAsideInner`): the picture and its caption scroll with the detail, as on the habits page.
@@ -32,13 +32,13 @@ The lake stands on the page `/todos` in every view except "Board", in the built 
 
 - "Bilder: Aufgeräumt" and "Dezent", "Bild zeigen" off for ToDos, colour mode "Ruhig": as the habits page behaves today (no picture and no caption; greys). The page is not the overview: no scene cap applies (`kind="scene"`).
 - The picture is drawn only near the viewport and not while hidden (`CardPicture` does this).
-- Stimulus: [A11Y §6](../A11Y.md) – icons +1, links +1, phone height about +150 px; inside the bands, named in the PR all the same.
+- Stimulus: [A11Y §6](../A11Y.md) – icons +1, links +1, first-screen actions +1 (the caption's link), phone height about +150 px; inside the bands, named in the PR all the same.
 
 ## Tests
 
 1. The four page states above: the picture's place and size (jsdom for the structure; e2e at 1920 with a row open, with the detail closed, and at 412).
 2. Caption: none at 0; the number and the link from 1 on; the link absent on the tab "Erledigt"; the number above seven.
-3. A tick on the page lets the boat sail in (`markAct('todos')` is already called by the page's rows – assert it, do not add a second call); an un-tick does not.
+3. A tick on the page lets the boat sail in; an un-tick does not. Today `markAct('todos')` is called by the two widgets and `PlanPanel` only – add the one call where the page's rows tick a ToDo done (never on un-tick, sync or load), as the card does.
 4. The off switches; "Board" shows nothing.
 5. `e2e` contrast of the caption on the page background, both themes (≥ 4.5).
 6. `check:stimulus` on `d1920--todos` and `p412--todos`.

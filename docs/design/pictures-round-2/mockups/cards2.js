@@ -141,7 +141,7 @@
     var heuteRest = hasPic ? '' : ' · ' + done + ' erledigt'; // with the picture the number stands on it; without, in the text
     var heute = '<div class="sec">' + secHead('Heute', heuteRest) + check('Balkon fegen', due('15 Min')) + '<p class="sub">Noch Platz für eine Sache. <span class="link">Aus den offenen wählen</span></p></div>';
     var now = S1 + s2('Geschenk für Lio besorgen', 'Privat · etwa 25 Min');
-    if (st === 'leer') body = '<p class="muted">Noch nichts eingetragen. Eine Sache reicht.</p><p style="margin-top:8px"><span class="link">Aufgabe eintragen</span></p>';
+    if (st === 'leer') body = '<p class="muted">Noch keine ToDos. Eine Sache reicht.</p><p style="margin-top:8px"><span class="link">Aufgabe eintragen</span></p>';
     else if (o.narrow) body = now + '<p class="sumLine"><span>' + (st === 'wenig' ? '3 offen' : '14 offen · 2 warten') + (done ? ' · ' + done + ' heute erledigt' : '') + '</span><span class="link">Alle ToDos</span></p>';
     else if (st === 'wenig') body = now + HR + '<div class="sec">' + secHead('Heute', heuteRest) + '<p class="sub">Noch Platz für 2. <span class="link">Aus den offenen wählen</span></p></div>' + HR +
       '<div class="sec">' + secHead('Danach', ' · 3 offen') + check('Fenster putzen', due('So., 27. Sep.')) + '<p class="sub">+ 1 weitere</p></div>';

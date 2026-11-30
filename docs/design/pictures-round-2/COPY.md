@@ -17,8 +17,8 @@ Tone: calm, no praise and no reminder. The day's count is a plain number with it
 | `widgets.todosDoneCaption` | heute erledigt | done today | the two words under the number on the picture |
 | existing `widgets.todosDoneToday(n)` | 8 heute erledigt | 8 done today | the same count as one phrase: the accessible text of the number block; the narrow card's line; after "Danach" where the day plan is switched off and the picture does not carry the number |
 | `widgets.todosDoneShort(n)` | 8 erledigt | 8 done | after "Heute" where the picture does not carry the number: "Bilder: Aufgeräumt", "Dezent", "Bild zeigen" off, beyond the scene cap, and a card so low that its picture takes the wide form |
-| existing `widgets.more` | + 9 weitere | + 9 more | under the open rows; the number counts what the card does not show |
-| `widgets.todosAll` | Alle ToDos | All to-dos | link at the end of the narrow card's line |
+| existing `widgets.more` | + 9 weitere | + 9 more | under the open rows, plain text (not a link – the card's title leads to the page); the number counts the open ToDos the card shows nowhere |
+| `widgets.todosAll` | Alle ToDos | All to-dos | link at the end of the narrow card's line, to `/todos` |
 | existing `focus.next.empty`, `focus.next.emptyAction` | Noch keine ToDos. Eine Sache reicht. · Aufgabe eintragen | as today | the empty card |
 
 - The number on the picture is the digits alone ("8", "12", "120"), formatted with `core/i18n/format`; its block is one element whose accessible text is `todosDoneToday(n)`.
@@ -61,4 +61,4 @@ No new word. On a card of two columns or more the card shows its grey mark again
 
 ## 6. Search words and settings
 
-No new setting. "Bild zeigen" (per module, existing) now also governs the ToDos page's and the people page's picture; its hint (`settings.pictures.module.hint`: "… auf seiner Karte, seiner Seite und im großen Bild") already says so.
+No new setting. "Bild zeigen" (per module, existing) now also governs the ToDos page's and the people page's picture; its hint (`settings.pictures.moduleHint`: "… auf seiner Karte, seiner Seite und im großen Bild") already says so.

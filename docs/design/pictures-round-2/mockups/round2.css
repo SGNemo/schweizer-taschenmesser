@@ -24,7 +24,7 @@
 .bandNum { position: absolute; left: 16px; top: 14px; }
 .bandNum b { display: block; font-size: 32px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .bandNum span { display: block; margin-top: 2px; font-size: 12px; font-weight: 600; line-height: 1.3; }
-.bandNum[data-ink='dark'] { color: var(--ink-dark); } .bandNum[data-ink='light'] { color: #ffffff; }
+.bandNum[data-ink='dark'] { color: var(--ink-dark); } .bandNum[data-ink='light'] { color: #eceff1; } /* the product's --ink-light */
 /* the strip at a narrow card's foot: 112 px, inset 8 px left / right / below */
 .card > .strip { position: relative; flex: none; height: 112px; margin: var(--space-4) calc(8px - var(--card-pad)) calc(8px - var(--card-pad)); border-radius: calc(var(--radius-lg) - 8px); overflow: hidden; }
 .cell.w804 { width: 804px; } .cell.w404 { width: 404px; } .cell.w1204 { width: 1204px; }

@@ -38,7 +38,7 @@ The party picture in the built wide form, placed as the ToDos page places the la
 | --- | --- |
 | split view, a person is open (the default) | at the top of the detail column, above `PersonPanel` |
 | split view, the panel closed; content ≥ 1100 px | a panel 340 × 250 px beside the list |
-| narrower, and the phone (the list page; not the person's own page) | a strip of 120 px directly under the tabs, above the search field |
+| every other width (the list page; not the person's own page) | a strip of 120 px after `NextBirthdayHead` (the head's next-birthday line stays the page's first thing) and above the search field |
 
 Caption under it: `people.picture.soon(n)` (the true number), or `people.picture.none` when no birthday lies within 30 days; no link. With no person at all: the `EmptyState`, no picture and no caption.
 
