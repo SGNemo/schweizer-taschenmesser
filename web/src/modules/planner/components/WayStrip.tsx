@@ -37,7 +37,8 @@ export function WayStrip({ day, closed }: { day: BoardDay; closed: boolean }) {
   const box = useBox(ref, on);
   const sky = useSharedSky();
   const now = useMinuteNow();
-  // measured minutes of today's rounds (package 8): the cairn's height before the estimate
+  // measured minutes of today's rounds (package 8): the cairn's height before the estimate – the whole table is small
+  // (at most five records per key, pruned in `recordMeasure`; only `key` is indexed, so no index on `on` to filter by)
   const records = useLiveQuery(() => (on ? measureRepo.active().toArray() : []), [on]);
   const measured = useMemo(() => measuredOn(records ?? [], day.date), [records, day.date]);
   const vars: WayVars = useMemo(
