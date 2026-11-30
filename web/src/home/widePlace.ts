@@ -28,7 +28,11 @@ function pageContainer(el: HTMLElement): HTMLElement | null {
  * (not every frame of a resize). False until it is known.
  */
 export function usePageWide(el: HTMLElement | null): boolean {
-  const [wide, setWide] = useState(false);
+  // a guess until the container is measured (before the first paint): with a wide window the page is wide, so the
+  // overview does not draw every card twice on its first visit
+  const [wide, setWide] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth >= 1024,
+  );
   useLayoutEffect(() => {
     const box = el ? pageContainer(el) : null;
     if (!box) return;
