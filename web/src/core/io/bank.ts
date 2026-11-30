@@ -77,6 +77,8 @@ export interface BankColumnNames {
   balance?: readonly string[];
   /** Column that says whether a booking is final ("Gebucht") or still pending. */
   status?: readonly string[];
+  /** The file's own id of the booking (PayPal's "Transaktionscode"): becomes the booking's `bankRef`. */
+  reference?: readonly string[];
 }
 
 /** How to read one CSV layout. Plain data: bank presets and remembered mappings are layouts. */
@@ -95,6 +97,13 @@ export interface BankCsvLayout {
   textSplit?: 'comdirect';
   /** Rows whose `status` column has one of these (normalized) values are not booked yet. */
   pendingValues?: readonly string[];
+  /**
+   * Rows whose `bookingText` column has one of these (normalized) values only move money between the provider and
+   * the bank (PayPal's "Bankgutschrift auf PayPal-Konto"): no booking, left out without being counted as skipped.
+   */
+  transferValues?: readonly string[];
+  /** A row without a payee names its booking text there instead (PayPal's fees and bonuses have no "Name"). */
+  payeeFromBookingText?: boolean;
 }
 
 export const GENERIC_LAYOUT: BankCsvLayout = {
@@ -185,6 +194,7 @@ export function parseBankCsvWith(text: string, layout: BankCsvLayout): BankParse
   const keys = located.rows[located.headerIndex]!.map(normalizeHeader);
   const c = layout.columns;
   const pending = new Set(layout.pendingValues ?? []);
+  const transfers = new Set(layout.transferValues ?? []);
   const transactions: BankTransaction[] = [];
   let skipped = 0;
   const skippedRows: SkippedBankRow[] = [];
@@ -206,6 +216,7 @@ export function parseBankCsvWith(text: string, layout: BankCsvLayout): BankParse
     keys.forEach((key, i) => {
       if (key && !(key in rec)) rec[key] = (cells[i] ?? '').trim();
     });
+    if (transfers.size > 0 && transfers.has(normalizeHeader(pick(rec, c.bookingText)))) continue;
     const rawDate = pick(rec, c.date);
     const date = parseDateInput(rawDate);
     const raw = pick(rec, c.amount);
@@ -227,7 +238,9 @@ export function parseBankCsvWith(text: string, layout: BankCsvLayout): BankParse
       continue;
     }
     const accountIban = pick(rec, c.account).replace(/\s/g, '');
+    const bankRef = pick(rec, c.reference).slice(0, 200);
     let payee = pick(rec, amountMinor < 0 ? layout.payeeOut : layout.payeeIn) || pick(rec, c.payee);
+    if (!payee && layout.payeeFromBookingText) payee = pick(rec, c.bookingText);
     let purpose = pick(rec, c.purpose) || pick(rec, c.bookingText);
     if (layout.textSplit === 'comdirect') {
       // Whitespace collapsed first: the split's lazy patterns are quadratic on a long run of spaces (bank-import review).
@@ -242,6 +255,7 @@ export function parseBankCsvWith(text: string, layout: BankCsvLayout): BankParse
       payee: oneLine(payee),
       purpose: oneLine(purpose),
       ...(accountIban ? { accountIban } : {}),
+      ...(bankRef ? { bankRef } : {}),
     });
   }
   return { transactions, skipped, ...(skipped > 0 ? { skippedRows } : {}), format: 'csv' };

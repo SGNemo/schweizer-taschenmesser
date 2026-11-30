@@ -1,5 +1,6 @@
 {
   "$comment": "Files that may contain German-looking text outside the catalogs, with the reason. npm run check:i18n reads this list; everything else must use t / src/strings.ts.",
+  "src/core/io/bankPresets.ts": "parser vocabulary: column names and row types of the banks' and PayPal's German export files",
   "src/core/ai/write/rules/lexicon.ts": "parser vocabulary: the rule tier reads German sentences",
   "src/core/plan/instructions.ts": "parser vocabulary: the planner field reads German plan sentences (stage 0)",
   "src/core/ai/write/targets.ts": "parser vocabulary (articles) for German sentences",

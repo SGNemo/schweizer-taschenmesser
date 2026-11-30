@@ -94,7 +94,9 @@
   left: 50%;
   transform: translateX(-50%);
   /* Phone: above the bottom bar and the plus that rises over it, so a toast never hides the next capture (C06). */
-  bottom: calc(var(--bottom-nav-h) + var(--space-5) + env(safe-area-inset-bottom));
+  bottom: calc(
+    var(--bottom-nav-h) + var(--space-5) + env(safe-area-inset-bottom) + var(--toast-lift, 0px)
+  );
   z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
@@ -103,7 +105,8 @@
 }
 @media (min-width: 900px) {
   .toasts {
-    bottom: var(--space-5);
+    /* `--toast-lift`: a page with a sticky action bar at the viewport's foot raises the toasts above it. */
+    bottom: calc(var(--space-5) + var(--toast-lift, 0px));
   }
 }
 .toast {

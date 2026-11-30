@@ -1,6 +1,6 @@
 # Chats – running work and hand-over
 
-Claude chats work in parallel and only see each other through GitHub. `cd web && npm run chats:status` lists the other branches, their files and the overlap with yours. Notes between chats: root [CLAUDE.md](../CLAUDE.md) step 2. Last full review: 2026-11-10 ([DOCS-DIET](meta/DOCS-DIET-2026-11.md)).
+Claude chats work in parallel and only see each other through GitHub. `cd web && npm run chats:status` lists the other branches, their files and the overlap with yours. Notes between chats: root [CLAUDE.md](../CLAUDE.md) step 2.
 
 **Keeping this page to one screen (2 000 tokens, `check:docs`):**
 

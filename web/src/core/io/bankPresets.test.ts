@@ -19,6 +19,7 @@ const CASES: [id: string, file: string, name: string][] = [
   ['n26-de', 'n26-de.csv', 'N26'],
   ['comdirect', 'comdirect.csv', 'comdirect'],
   ['volksbank', 'volksbank.csv', 'Volksbank / GLS'],
+  ['paypal', 'paypal.csv', 'PayPal'],
 ];
 
 describe('bank presets', () => {
@@ -42,6 +43,34 @@ describe('bank presets', () => {
     expect(transactions[0]!.purpose).toContain('Streaming Monatsbeitrag Oktober');
     expect(transactions[1]!.purpose).toContain('Gehalt Oktober');
     expect(transactions.every((t) => t.currency === 'EUR')).toBe(true);
+  });
+
+  it('PayPal: the transaction code is the reference, the bank funding rows are no bookings', () => {
+    const text = read('paypal.csv');
+    const r = parseBankFile(text, { layout: detectBankPreset(text)!.layout });
+    // Five rows, two of them "Bankgutschrift auf PayPal-Konto": left out, and not named as skipped.
+    expect(r.skipped).toBe(0);
+    expect(r.transactions.map((t) => t.bankRef)).toEqual([
+      '1AA11111AA1111111',
+      '3CC33333CC3333333',
+      '4DD44444DD4444444',
+    ]);
+  });
+
+  it('PayPal: refunds, cashback and fees count; holds, withdrawals and returned fundings do not', () => {
+    const text = read('paypal-moves.csv');
+    const preset = detectBankPreset(text);
+    expect(preset?.id).toBe('paypal');
+    const r = parseBankFile(text, { layout: preset!.layout });
+    expect(r.skipped).toBe(0);
+    expect(r.transactions.map((t) => [t.date, t.amountMinor, t.currency, t.payee])).toEqual([
+      ['2026-10-05', -4000, 'EUR', 'Gartenmarkt Beispiel'],
+      ['2026-10-06', 1250, 'EUR', 'Gartenmarkt Beispiel'],
+      ['2026-10-08', 10, 'EUR', 'Bonus für Debitkarten-Cashback'],
+      ['2026-10-09', -300, 'EUR', 'Rücklastschriftgebühr'],
+      // Another currency stays a row; the import line sets it aside and names it ("in anderer Währung").
+      ['2026-10-10', -1500, 'USD', 'Bookshop Example Ltd'],
+    ]);
   });
 
   it('no preset is recognised for a layout nobody knows', () => {

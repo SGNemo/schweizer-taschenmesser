@@ -2,9 +2,10 @@
  * Open invoices as a source of the planner (`contributions.plannable`, docs/design/plan/CONCEPT.md §4):
  * „<Empfänger> bezahlen“, 10 minutes, priority 2 (3 while a reminder is noted), due date = hard (it must be paid
  * by then; a noted reminder's own deadline replaces it: `dunnedDueDate ?? dueDate`). Only invoices due within the
- * planned days (or overdue) are listed. No write-back: paying is a money action and stays in this module (no
- * `onDone`, no `onAssign`) – the row gets `action` „Bezahlt …“ instead, a route to this module's own pay step
- * (docs/design/planner-hub/CONCEPT-LINKS.md §2, L5–L7). A paid invoice simply leaves the list. The links the
+ * planned days (or overdue) are listed. A tick in the plan pays the invoice as of today (`onDone` = `markPaid`, planner
+ * day room 3, CONCEPT-LINKS L1 – this supersedes „invoices have no `onDone`“ and „money rows get an action, never a
+ * tick“); the row keeps its `action` „Bezahlt …“ for a part payment or another date, a route to this module's own pay
+ * step (docs/design/planner-hub/CONCEPT-LINKS.md §2, L5–L7). No `onAssign`. A paid invoice simply leaves the list. The links the
  * invoice carries (the mail it came from, the reminder's mail) are handed over for display. Switch: `showInPlan`.
  */
 import { notDeleted } from '@/core/db/repo';
@@ -14,6 +15,7 @@ import type { PlannableItem, PlannableSource } from '@/core/modules/types';
 import { getSettings } from '@/core/settings/settings';
 import { formatDay } from '@/core/time/dates';
 import { t } from '@/strings';
+import { markPaid } from './actions';
 import { invoiceRepo } from './repo';
 import type { ReturnFrom } from './returnTo';
 import { settings } from './settings';
@@ -104,6 +106,16 @@ const source: PlannableSource = {
     }
     return items;
   },
+  /**
+   * Ticked in the plan: paid in full, as of today – the same step as the module's own (finance books the open rest, a
+   * series gets its next invoice). Called inside the planner's undoable action, whose replay takes all of it back. Not
+   * `payWithUndo`: that brings its own toast and undo. An invoice paid meanwhile stays as it is.
+   */
+  async onDone(id) {
+    const i = await invoiceRepo.get(id);
+    if (i && notDeleted(i) && i.status === 'open') await markPaid(id);
+  },
+  doneNote: () => ({ one: t.invoices.planDoneNote, many: t.invoices.planDoneNoteMany }),
 };
 
 export default source;

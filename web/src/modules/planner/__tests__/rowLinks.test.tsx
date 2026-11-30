@@ -109,6 +109,16 @@ describe('lead slot', () => {
     expect(screen.queryByRole('button', { name: /^Bezahlt/ })).toBeNull();
   });
 
+  it('a source that gives both keeps both (day room 3, an invoice): the tick leads, the action is first in ⋯', async () => {
+    draw(row({ ...invoice, links: [] }), { onDone: async () => true });
+    expect(
+      screen.getByRole('checkbox', { name: 'Erledigt: Stadtwerke Musterstadt bezahlen' }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Aktionen für/ }));
+    const items = (await screen.findAllByRole('menuitem')).map((m) => m.textContent);
+    expect(items[0]).toBe('Bezahlt …');
+  });
+
   it('a money row leads with its action: a route to the pay step, its word in the name and as first ⋯ entry', () => {
     draw(row({ ...invoice, links: [] }));
     const lead = screen.getByRole('button', { name: 'Bezahlt …: Stadtwerke Musterstadt bezahlen' });

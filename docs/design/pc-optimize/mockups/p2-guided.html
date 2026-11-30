@@ -1,0 +1,8 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Autostart für alle Konten</title><link rel="stylesheet" href="mock.css"><script src="icons.js"></script><script src="pc.js"></script></head>
+<body><div class="gal" id="gal"></div>
+<script>
+/* A measure only Windows can change (way c): the guided step card in three states. */
+var s = function (id, lbl) { return '<section class="state"><p class="lbl">' + lbl + '</p><div class="shot" data-shot="' + id + '">' + PC.guided(id) + '</div></section>'; };
+document.getElementById('gal').innerHTML = '<div class="row3">' + s('steps', '1 · Schritte') + s('checking', '2 · Nemo sieht nach') + s('done', '3 · Erledigt') + '</div>';
+</script></body></html>

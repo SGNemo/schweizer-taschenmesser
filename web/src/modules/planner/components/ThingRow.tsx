@@ -260,7 +260,9 @@ export function ThingRow({
   const [leaving, setLeaving] = useState(false);
   const entry = row.entry;
   const source = entry ? sourceOf(entry) : undefined;
-  const action = onDone ? undefined : entry?.action;
+  // A source that gives both keeps both (planner day room 3, an invoice: the tick pays as of today, the action „Bezahlt …“
+  // takes a part payment or another date): the tick leads the row, the action stands first in its ⋯.
+  const action = entry?.action;
   const links = useRowLinks(entry);
   const pile = usePileOf(entry);
   // The foot only exists in an open compartment: its lookups run only there.

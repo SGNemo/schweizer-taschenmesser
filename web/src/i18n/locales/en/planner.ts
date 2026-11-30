@@ -54,6 +54,9 @@ export const planner: Strings['planner'] = {
       openWithDay: 'Today',
       openWithWeek: 'Week',
       openWithHelp: 'What a tap on “Planner” shows: today’s day or the whole week.',
+      passOffer: 'Offer the pass',
+      passOfferHelp:
+        'When a few things from before are waiting, the planner offers once to go through them.',
       expandRows: 'Expand rows',
       expandRowsHelp:
         'A tap on the title shows the thing in the planner. Off: the title opens it in its module.',
@@ -620,11 +623,58 @@ export const planner: Strings['planner'] = {
     movedMany: (n: number, day: string) => (n === 1 ? `On ${day}` : `${n} things on ${day}`),
     takenOff: (title: string) => `${title} has no day now`,
   },
+  // Planner day room 3: the pass (COPY P1–P22).
+  pass: {
+    title: 'Go through once',
+    offer: 'A few things are waiting.',
+    step: (n: number) => `Step ${n} of 3`,
+    askDone: 'Which of these are already done?',
+    fresh: 'New',
+    left: 'From before',
+    showAll: 'Show everything open',
+    onDay: 'On a day',
+    noDay: 'Without a day',
+    tick: (n: number) => `Tick ${n}`,
+    skip: 'Skip',
+    back: 'Back',
+    askToday: 'What is on today?',
+    layToday: 'Put on today',
+    tooMuch: 'That is more than today has time for. The rest can go to tomorrow.',
+    askRest: 'Where does the rest go?',
+    spread: 'Spread over the coming days',
+    leaveNoDay: 'Leave without a day',
+    apply: 'Apply',
+    noFit: (n: number) =>
+      n === 1
+        ? '1 does not fit the coming days and stays where it is.'
+        : `${n} do not fit the coming days and stay where they are.`,
+    fixed: (n: number) =>
+      n === 1 ? '1 is fixed and stays on its day.' : `${n} are fixed and stay on their day.`,
+    late: (n: number) =>
+      n === 1 ? '1 is under “Deadline passed”.' : `${n} are under “Deadline passed”.`,
+    onToday: 'Already on today',
+    doneSelected: (n: number) => `${n} done`,
+    pickFirst: 'Choose something first.',
+    failed: 'That did not work. Nothing was changed.',
+    spreadDown: 'Spreading does not work right now.',
+    laidToday: (n: number) => (n === 1 ? '1 thing is on today' : `${n} things are on today`),
+    free: (time: string) => `${time} free`,
+    tookOff: (n: number) =>
+      n === 1 ? '1 thing is now without a day' : `${n} things are now without a day`,
+    close: 'Close the pass',
+    mailPile: (n: number) => (n === 1 ? '1 email is waiting' : `${n} emails are waiting`),
+    newMark: 'new',
+    nothingLeft: 'Nothing left from before.',
+  },
   toast: {
     planned: (days: string) => `Planned: ${days}`,
     moved: (title: string, day: string) => `${title} now ${day}`,
     waits: (title: string) => `${title} waits`,
     more: (n: number) => `${n} more`,
+    doneNote: (note: string) => `Done, ${note}.`,
+    doneMany: (n: number) => `${n} done.`,
+    doneManyNotes: (n: number, notes: string) => `${n} done, ${notes}.`,
+    doneManyFailed: 'That did not work. Nothing was ticked.',
     done: 'Done',
     later: 'Later',
     pinned: (day: string) => `Fixed on ${day}`,
