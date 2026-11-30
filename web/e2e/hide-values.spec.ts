@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { openMoreFocus, ready, showAllWidgets } from './helpers';
 
+/** Deterministic "today": Tuesday 2026-09-29, 10:00 local time (the head's "Noch frei" depends on the days left). */
 test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-09-29T10:00:00'));
   await showAllWidgets(page);
 });
 
