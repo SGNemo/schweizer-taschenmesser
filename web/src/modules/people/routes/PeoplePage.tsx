@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useBackToPlan } from '@/core/entitylinks/returnTo';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import type { Stored } from '@/core/db/types';
@@ -64,6 +65,8 @@ export default function PeoplePage() {
   const people = useLiveQuery(() => personRepo.active().toArray(), []);
   const gifts = useLiveQuery(() => giftRepo.active().toArray(), []);
   const [params, setParams] = useSearchParams();
+  // L6: opened from the plan, the back control returns to that day's room (once).
+  const { back: backToPlan, toPlan } = useBackToPlan();
   // A search hit links here with ?open=<id>: show that person (or the person a gift belongs to).
   useOpenParam(
     async (id) => (await personRepo.get(id)) ?? (await giftRepo.get(id)),
@@ -94,7 +97,11 @@ export default function PeoplePage() {
     <PersonDetail
       person={person}
       gifts={(gifts ?? []).filter((g) => g.personId === person.id)}
-      onBack={() => setParams({})}
+      {...(toPlan ? { backLabel: t.actions.backToPlan } : {})}
+      onBack={() => {
+        setParams({});
+        backToPlan();
+      }}
       onView={(v) => {
         setView(v);
         setParams({});
@@ -111,7 +118,10 @@ export default function PeoplePage() {
       setClosed={setClosed}
       selectedId={wide ? (person?.id ?? null) : null}
       onOpen={(id) => setParams({ person: id }, { replace: wide })}
-      onClosePanel={() => setParams({}, { replace: true })}
+      onClosePanel={() => {
+        setParams({}, { replace: true });
+        backToPlan();
+      }}
     />
   );
 }
@@ -480,11 +490,14 @@ function PersonDetail({
   person,
   gifts,
   onBack,
+  backLabel,
   onView,
 }: {
   person: Stored<Person>;
   gifts: Stored<Gift>[];
   onBack: () => void;
+  /** The back control's words when it leads to the plan (L6). */
+  backLabel?: string;
   onView: (v: PeopleView) => void;
 }) {
   const [editing, setEditing] = useState<PersonTarget>(null);
@@ -494,7 +507,7 @@ function PersonDetail({
     <>
       {b ? <NextBirthdayHead name={person.name} label={whenLabel(daysUntil(b, day))} /> : null}
       <PageHeader title={person.name} views={<PeopleTabs value="people" onChange={onView} />}>
-        <Button onClick={onBack}>{t.people.back}</Button>
+        <Button onClick={onBack}>{backLabel ?? t.people.back}</Button>
         <Button onClick={() => setEditing(person)}>
           <Icon name="edit" size={18} />
           {t.people.edit}

@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useBackToPlan } from '@/core/entitylinks/returnTo';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { listMailAccounts } from '@/core/mail/accounts';
@@ -328,6 +329,8 @@ const DEVICE_PAGE = 50;
 
 export default function MailPage() {
   const [params, setParams] = useSearchParams();
+  // L6: opened from the plan, the back control returns to that day's room (once).
+  const { back: backToPlan, toPlan } = useBackToPlan();
   const [prefs] = useSettings('module.mail', settings.schema, settings.defaults);
   const live = useLiveQuery(() => listMailAccounts(), []);
   const demoCount = useLiveQuery(
@@ -659,9 +662,11 @@ export default function MailPage() {
       onChanged={box.reload}
       // A forward that finished loading never replaces a compose window the user opened meanwhile.
       onCompose={(state, title) => setCompose((cur) => cur ?? { state, title, account })}
+      {...(toPlan ? { backLabel: t.actions.backToPlan } : {})}
       onBack={() => {
         setStartInvoice(undefined);
         update({ thread: null });
+        backToPlan();
       }}
       startInvoice={startInvoice === threadId}
     />

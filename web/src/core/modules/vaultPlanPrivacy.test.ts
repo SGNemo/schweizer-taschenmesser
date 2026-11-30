@@ -1,7 +1,8 @@
 /**
  * Planner hub S2 privacy pin (docs/design/planner-hub/CONCEPT-SOURCES.md §3.2 row 5): a document's name or file
  * name never leaves the vault through the planner. Plan titles travel into calendar chips and timed blocks, the
- * agenda, the planner widget, its run record and its notifications; only the planner page shows `detail`.
+ * agenda, the planner widget, its run record, its notifications and the „Heute“ card (`planToday`); only the planner
+ * page shows `detail`.
  * Cross-module on purpose (vault → planner), so it lives in core.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -18,6 +19,8 @@ import plannerNotifications from '@/modules/planner/notifications';
 import { assignmentRepo } from '@/modules/planner/repo';
 import { LAST_RUN_KEY, runPlanner, type LastRun } from '@/modules/planner/run';
 import { DEFAULT_PLANNER_SETTINGS } from '@/modules/planner/settings';
+import planToday from '@/modules/planner/today';
+import { setManifestsForTests } from '@/modules/planner/services';
 import vaultSource from '@/modules/vault/plannable';
 
 const TODAY = '2026-11-09'; // Monday
@@ -108,5 +111,15 @@ describe('a document name never reaches the planner’s outward surfaces', () =>
     expect(JSON.stringify(notes)).not.toMatch(NAME);
     const ownCalendar = await (await vault.contributions!.calendarItems!()).default(range);
     expect(JSON.stringify(ownCalendar)).not.toMatch(NAME);
+
+    // The „Heute“ card (planner day room 4, L7): today's plan carries the plan row's title – category words only.
+    setManifestsForTests(async () => [vault]);
+    try {
+      const card = await planToday();
+      expect(card?.rows ?? 0).toBeGreaterThan(0);
+      expect(JSON.stringify(card)).not.toMatch(NAME);
+    } finally {
+      setManifestsForTests(undefined);
+    }
   });
 });

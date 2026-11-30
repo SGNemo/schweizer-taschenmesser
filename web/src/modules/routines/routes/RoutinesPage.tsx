@@ -1,4 +1,5 @@
 import { PlanMarkLink, usePlanMarks } from '@/core/entitylinks/PlanMark';
+import { useBackToPlan } from '@/core/entitylinks/returnTo';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -56,9 +57,12 @@ export default function RoutinesPage() {
   const openTarget =
     target ??
     (newParam ? { draft: true as const, start: isStartId(newParam) ? newParam : undefined } : null);
+  // L6: opened from the plan's „Ganz öffnen“, the first close returns to that day's room.
+  const { back: backToPlan } = useBackToPlan();
   const close = () => {
     setTarget(null);
     if (params.get('new')) setParams({}, { replace: true });
+    backToPlan();
   };
 
   const sorted = useMemo(() => sortRoutines(routines ?? [], day), [routines, day]);
@@ -226,7 +230,10 @@ export default function RoutinesPage() {
       <RoutineEditor target={openTarget} rooms={rooms} onClose={close} />
       <RoutineRun
         id={running}
-        onClose={() => setRunning(null)}
+        onClose={() => {
+          setRunning(null);
+          backToPlan();
+        }}
         onEdit={(r) => {
           setRunning(null);
           setTarget(r);
