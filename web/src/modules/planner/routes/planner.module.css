@@ -1355,6 +1355,11 @@ section.sheet .headEnd button[aria-expanded='true'] {
   gap: var(--space-5);
   min-width: 0;
 }
+/* The way (living scenes, package 3; planner-day-look mockup `.pic`): column width × 200 px at the right column's top. */
+.roomWay {
+  flex: none;
+  height: 200px;
+}
 .caps {
   display: flex;
   align-items: center;
@@ -1454,6 +1459,11 @@ section.sheet .headEnd button[aria-expanded='true'] {
   }
   .roomCol {
     display: contents;
+  }
+  /* the phone: full width × 96 px, right under the room bar, before the hint (mockup `.room .pic { order: -1 }`) */
+  .roomWay {
+    order: -1;
+    height: 96px;
   }
   .roomHero .thingTitle {
     font-size: var(--text-lg);

@@ -56,6 +56,7 @@ import { runToast } from './toast';
 import { measureKey, proposedMinutes, recordMeasure } from './measure';
 import type { FieldKind } from './fieldKind';
 import { setTopicFilter, topicRef } from './topic';
+import { markAct } from '@/ui/scene/act';
 
 const toast = (message: string, run?: UserRun, lead?: { label: string; run: () => void }) =>
   useUiStore.getState().toast(
@@ -808,6 +809,8 @@ export async function markDone(
 ): Promise<boolean> {
   const s = await source(e.moduleId);
   if (!s?.onDone) return false;
+  // the person's own tick: the way's new cairn may settle (living scenes, package 3) – before the write starts
+  markAct('planner');
   return act(t.planner.toast.done, doneLine(s), titles, async () => {
     await s.onDone!(e.id);
     if (ran !== undefined) await recordMeasure(measureKey(e), ran);
@@ -834,6 +837,7 @@ export async function doneMany(
   // would read as if every thing in it was paid.
   const notes = [...new Set(able.flatMap(({ s }) => (s!.doneNote ? [s!.doneNote().many] : [])))];
   // A batch of one is a single tick: its words (P18c „Erledigt, als heute bezahlt.“).
+  markAct('planner');
   const lead =
     able.length === 1
       ? doneLine(able[0]!.s!)
@@ -911,6 +915,7 @@ export async function finishSteps(
   const s = await source(e.moduleId);
   if (!s?.onStepDone) return false;
   const label = s.onDone ? t.planner.toast.done : t.planner.steps.stepDone;
+  if (s.onDone) markAct('planner');
   return act(label, s.onDone ? doneLine(s) : label, titles, async () => {
     await s.onStepDone!(e.id, stepId, true);
     if (s.onDone) await s.onDone(e.id);
