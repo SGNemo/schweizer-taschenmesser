@@ -680,3 +680,181 @@ fn elsewhere_the_mark_is_nothing_to_do() {
     std::fs::write(&p, b"x").unwrap();
     assert!(mark_file(&p));
 }
+
+#[test]
+fn a_sweep_while_another_offer_starts_never_deadlocks() {
+    // council R1: the sweep held the map while it waited for a slot, `start` held a slot while it
+    // waited for the map – two connection threads could hang for good
+    let r = Arc::new(rig());
+    let bytes = data(2 * MB as usize);
+    let s = next_session();
+    let o = offer_of(30, "a.bin", "", &bytes);
+    r.files.offered(&PEER, s, &o);
+    write_all(&r.files, &PEER, s, 30, &bytes[..MB as usize], 0);
+    r.files.stopped(&PEER, s, &[30; 16], Stopped::Lost);
+    let done = Arc::new(AtomicBool::new(false));
+    let threads: Vec<_> = (0..4)
+        .map(|t| {
+            let (r, done, o) = (r.clone(), done.clone(), o.clone());
+            std::thread::spawn(move || {
+                for i in 0..50u8 {
+                    if t % 2 == 0 {
+                        // resumes (re-hashes the kept MB) while holding its slot
+                        r.files.offered(&PEER, next_session(), &o);
+                    } else {
+                        // a new session of another device: sweeps first
+                        let other = offer_of(100 + i, "b.bin", "", &data(10));
+                        r.files.offered(&OTHER, next_session(), &other);
+                    }
+                }
+                done.store(true, Ordering::SeqCst);
+            })
+        })
+        .collect();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    for t in threads {
+        while !t.is_finished() {
+            assert!(std::time::Instant::now() < deadline, "deadlocked");
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        t.join().unwrap();
+    }
+}
+
+#[test]
+fn a_yes_after_the_session_ended_counts_for_the_next_offer() {
+    let r = rig();
+    let big = Offer::new(
+        [31; 16],
+        100 * MB + 1,
+        [0; 32],
+        "big.mkv".into(),
+        String::new(),
+    )
+    .unwrap();
+    let s = next_session();
+    assert_eq!(
+        r.files.offered(&PEER, s, &big),
+        Decision::Wait(WaitReason::Large)
+    );
+    r.files.stopped(&PEER, s, &[31; 16], Stopped::Withdrawn);
+    let v = r.view(31);
+    assert_eq!(v.state, FileState::Withdrawn);
+    assert!(r.files.answer(&v.token, true));
+    // the device offers it again: no second question, the same card
+    assert_eq!(
+        r.files.offered(&PEER, next_session(), &big),
+        Decision::Accept { from: 0 }
+    );
+    let ids: Vec<_> = r
+        .files
+        .views()
+        .into_iter()
+        .filter(|x| x.id == hex(&[31; 16]))
+        .collect();
+    assert_eq!(ids.len(), 1);
+}
+
+#[test]
+fn a_file_offered_again_after_its_result_was_lost_is_not_placed_twice() {
+    let r = rig();
+    let bytes = data(3000);
+    let o = offer_of(32, "Brief.pdf", "", &bytes);
+    let s = next_session();
+    r.files.offered(&PEER, s, &o);
+    write_all(&r.files, &PEER, s, 32, &bytes, 0);
+    assert_eq!(r.files.finish(&PEER, s, &[32; 16]), ResultCode::Ok);
+    let counted = r.files.today(&PEER);
+    // the connection dropped before the sender heard `ok`: it offers the same file again
+    let s2 = next_session();
+    assert_eq!(
+        r.files.offered(&PEER, s2, &o),
+        Decision::Accept { from: 3000 }
+    );
+    assert_eq!(r.files.finish(&PEER, s2, &[32; 16]), ResultCode::Ok);
+    assert_eq!(r.received(), vec!["Brief.pdf".to_string()]);
+    assert_eq!(r.files.today(&PEER), counted);
+}
+
+#[test]
+fn a_resumed_part_is_not_counted_twice_against_the_day() {
+    let r = rig();
+    let bytes = data(4 * MB as usize);
+    let o = offer_of(33, "c.bin", "", &bytes);
+    let s = next_session();
+    r.files.offered(&PEER, s, &o);
+    write_all(&r.files, &PEER, s, 33, &bytes[..3 * MB as usize], 0);
+    r.files.stopped(&PEER, s, &[33; 16], Stopped::Lost);
+    // the day is now full but for 2 MB: the resume needs only 1 MB more
+    r.files.count_for_tests(&PEER, DAILY - 5 * MB);
+    assert_eq!(
+        r.files.offered(&PEER, next_session(), &o),
+        Decision::Accept { from: 3 * MB }
+    );
+}
+
+#[test]
+fn after_a_restart_an_unanswered_prompt_ends_quietly_and_an_expired_part_fails() {
+    let mut r = rig();
+    let big = Offer::new(
+        [34; 16],
+        100 * MB + 1,
+        [0; 32],
+        "big.mkv".into(),
+        String::new(),
+    )
+    .unwrap();
+    r.files.offered(&PEER, next_session(), &big);
+    let bytes = data(3000);
+    let s = next_session();
+    r.files
+        .offered(&PEER, s, &offer_of(35, "d.bin", "", &bytes));
+    write_all(&r.files, &PEER, s, 35, &bytes[..1000], 0);
+    r.files.stopped(&PEER, s, &[35; 16], Stopped::Lost);
+    r.reopen();
+    assert_eq!(r.view(34).state, FileState::Withdrawn);
+    assert_eq!(r.view(35).state, FileState::Paused);
+    r.host.advance(KEEP_PART_MS + 1);
+    r.files.sweep();
+    let v = r.view(35);
+    assert_eq!(
+        (v.state, v.reason.as_deref()),
+        (FileState::Failed, Some("expired"))
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_linked_parts_folder_takes_nothing() {
+    let r = rig();
+    let elsewhere = r.data.join("elsewhere");
+    std::fs::create_dir_all(&elsewhere).unwrap();
+    std::fs::create_dir_all(&r.folder).unwrap();
+    std::os::unix::fs::symlink(&elsewhere, r.folder.join(INCOMING_DIR)).unwrap();
+    assert_eq!(
+        r.files
+            .offered(&PEER, next_session(), &offer_of(36, "e.bin", "", &data(10))),
+        Decision::Refuse(RefuseCode::Full)
+    );
+    assert!(names(&elsewhere).is_empty());
+}
+
+#[test]
+fn an_unpaired_device_leaves_no_open_cards() {
+    let r = rig();
+    let big = Offer::new(
+        [37; 16],
+        100 * MB + 1,
+        [0; 32],
+        "big.mkv".into(),
+        String::new(),
+    )
+    .unwrap();
+    r.files.offered(&PEER, next_session(), &big);
+    let src = r.data.join("q.txt");
+    std::fs::write(&src, b"x").unwrap();
+    let t = r.files.queue(&PEER, &src, None).unwrap();
+    r.files.peer_gone(&PEER);
+    assert_eq!(r.view(37).state, FileState::Withdrawn);
+    assert_eq!(r.files.view(&t).unwrap().state, FileState::Cancelled);
+}

@@ -121,6 +121,7 @@ impl DeviceFiles {
                         mine: None,
                         sending: None,
                         waiting_out: Vec::new(),
+                        ended: Vec::new(),
                         skip: Vec::new(),
                         buf: vec![0u8; MAX_CHUNK],
                     };
@@ -179,6 +180,9 @@ struct Worker {
     sending: Option<([u8; 16], u64)>,
     /// This device's files that wait for the PC's user.
     waiting_out: Vec<[u8; 16]>,
+    /// This device's files whose `end` is out: the PC's `result` follows (another offer of this
+    /// device may be unanswered meanwhile – the crossing the client's guard allows).
+    ended: Vec<[u8; 16]>,
     /// This device's files this session is done with.
     skip: Vec<[u8; 16]>,
     buf: Vec<u8>,
@@ -302,8 +306,8 @@ impl Worker {
                 }
             }
             Event::Result(id, code) => {
-                if self.mine == Some(id) {
-                    self.mine = None;
+                if self.ended.contains(&id) || self.mine == Some(id) {
+                    self.forget_own(&id);
                     self.skip.push(id);
                     f.sent(&hub, sess, &id, SendOutcome::Done(code));
                 }
@@ -317,6 +321,7 @@ impl Worker {
     fn own(&self, id: &[u8; 16]) -> bool {
         self.mine == Some(*id)
             || self.waiting_out.contains(id)
+            || self.ended.contains(id)
             || self.sending.is_some_and(|(s, _)| s == *id)
     }
 
@@ -325,6 +330,7 @@ impl Worker {
             self.mine = None;
         }
         self.waiting_out.retain(|w| w != id);
+        self.ended.retain(|w| w != id);
         if self.sending.is_some_and(|(s, _)| s == *id) {
             self.sending = None;
         }
@@ -366,6 +372,7 @@ impl Worker {
             .iter()
             .chain(self.waiting_out.iter())
             .chain(self.sending.iter().map(|(id, _)| id))
+            .chain(self.ended.iter())
             .filter(|id| !f.queued(&hub, id))
             .copied()
             .collect();
@@ -386,7 +393,7 @@ impl Worker {
                     if self.s.end(&id).is_err() {
                         return false;
                     }
-                    self.mine = Some(id);
+                    self.ended.push(id);
                 }
                 Ok(n) => {
                     if self.s.chunk(&id, next, &self.buf[..n]).is_err() {
@@ -403,7 +410,7 @@ impl Worker {
             }
         }
         // the next of this device's files, one offer at a time
-        if self.mine.is_none() && self.sending.is_none() {
+        if self.mine.is_none() && self.sending.is_none() && self.ended.is_empty() {
             let mut skip = self.skip.clone();
             skip.extend(self.waiting_out.iter().copied());
             if let Some(offer) = f.next_offer(&hub, sess, &skip) {
@@ -418,6 +425,7 @@ impl Worker {
         let busy = self.incoming.is_some()
             || self.sending.is_some()
             || self.mine.is_some()
+            || !self.ended.is_empty()
             || !self.held.is_empty();
         if busy && self.last_ping.elapsed() >= self.ping_every {
             self.last_ping = Instant::now();
@@ -446,6 +454,7 @@ impl Worker {
             .into_iter()
             .chain(self.sending.take().map(|(id, _)| id))
             .chain(self.waiting_out.drain(..))
+            .chain(self.ended.drain(..))
             .collect();
         for id in own {
             f.sent(&hub, sess, &id, SendOutcome::Interrupted);

@@ -275,12 +275,15 @@ pub fn keep_only(app: &AppHandle, active: &[PublicKey]) {
         let keep: Vec<String> = active.iter().map(|k| hex(k.as_bytes())).collect();
         outbox.keep_only(&keep);
     }
-    // files queued for a device that is no longer paired leave the queue
+    // a device that is no longer paired: its queued files go, its open cards end quietly
     if let Some(disk) = app.state::<ExchangeHost>().disk(app) {
         let keep: Vec<String> = active.iter().map(|k| hex(k.as_bytes())).collect();
-        for v in disk.views() {
-            if v.direction == lan_sync::exchange::store::Direction::Out && !keep.contains(&v.peer) {
-                disk.withdraw(&v.token);
+        let mut gone: Vec<String> = disk.views().into_iter().map(|v| v.peer).collect();
+        gone.sort();
+        gone.dedup();
+        for peer in gone.iter().filter(|p| !keep.contains(p)) {
+            if let Some(key) = lan_sync::trust::file::from_hex32(peer) {
+                disk.peer_gone(&key);
             }
         }
     }

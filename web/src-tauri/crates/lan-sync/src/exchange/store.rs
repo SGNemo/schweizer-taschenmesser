@@ -58,8 +58,9 @@ pub const KEEP_PART_MS: u64 = 24 * 60 * 60 * 1000;
 pub const INCOMING_DIR: &str = ".nemo-incoming";
 /// At most this many progress notes per file and second (one per 250 ms).
 pub const PROGRESS_EVERY_MS: u64 = 250;
-/// The day count is written to disk at least every this many new bytes (and at every end).
-const COUNT_SAVE_EVERY: u64 = MB;
+/// The day count is written to disk at least every this many new bytes (and at every end; a
+/// crash loses at most this much of the count).
+const COUNT_SAVE_EVERY: u64 = 16 * MB;
 /// Records kept (oldest finished ones go first).
 pub const MAX_RECORDS: usize = 500;
 
@@ -325,6 +326,9 @@ struct InSlot {
     /// The user's answer to a waiting offer, not asked for yet.
     answer: Option<bool>,
     writing: Option<Writing>,
+    /// The same file is already in place (its `result` was lost): accepted at its end, `finish`
+    /// answers `ok` without placing it twice.
+    already: bool,
 }
 
 /// An outgoing file being read.
@@ -366,7 +370,11 @@ pub struct DiskFiles {
     data: PathBuf,
     /// Where received files go.
     folder: Mutex<PathBuf>,
+    /// One slot per incoming file, kept for the run (a slot is never taken out of the map, so a
+    /// late call of a replaced session can never remove the newer session's slot).
     incoming: Mutex<HashMap<Key, Arc<Mutex<InSlot>>>>,
+    /// Bytes still to come per open part (read for the free-space check without any slot lock).
+    rest: Mutex<HashMap<Key, u64>>,
     outgoing: Mutex<HashMap<Key, Arc<Mutex<OutSlot>>>>,
     records: Mutex<Records>,
     days: Mutex<(DayFile, u64)>,
@@ -391,7 +399,12 @@ pub fn hex(bytes: &[u8]) -> String {
 }
 
 fn unhex<const N: usize>(text: &str) -> Option<[u8; N]> {
-    if text.len() != N * 2 || !text.bytes().all(|b| b.is_ascii_hexdigit()) {
+    // lower case only: the store names its files so, and another spelling is not its file
+    if text.len() != N * 2
+        || !text
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    {
         return None;
     }
     let mut out = [0u8; N];
@@ -559,11 +572,13 @@ impl DiskFiles {
         let mut list: Vec<Record> = read_json(&data.join("files.json"));
         for r in &mut list {
             r.state = match r.state {
-                FileState::Receiving | FileState::Asking => FileState::Paused,
+                FileState::Receiving => FileState::Paused,
+                // nobody can answer a prompt of a session that is gone: it ends quietly
+                FileState::Asking => FileState::Withdrawn,
                 FileState::Sending | FileState::Waiting => FileState::Queued,
                 s => s,
             };
-            if r.state == FileState::Paused {
+            if matches!(r.state, FileState::Paused | FileState::Withdrawn) {
                 r.reason = None;
             }
         }
@@ -574,6 +589,7 @@ impl DiskFiles {
             data: data.to_owned(),
             folder: Mutex::new(folder),
             incoming: Mutex::default(),
+            rest: Mutex::default(),
             outgoing: Mutex::default(),
             records: Mutex::new(Records {
                 list,
@@ -781,9 +797,18 @@ impl DiskFiles {
             return;
         };
         let now = self.host.now_ms();
-        let busy: Vec<String> = lock(&self.incoming)
+        // the slots are copied out first: no slot is ever locked while the map is (lock order)
+        let slots: Vec<(Key, Arc<Mutex<InSlot>>)> = lock(&self.incoming)
             .iter()
-            .filter(|(_, s)| lock(s).writing.is_some())
+            .map(|(k, s)| (*k, s.clone()))
+            .collect();
+        let busy: Vec<String> = slots
+            .iter()
+            .filter(|(_, s)| {
+                // a slot in use right now, or one with an offer, is never swept
+                s.try_lock()
+                    .map_or(true, |s| s.writing.is_some() || s.offer.is_some())
+            })
             .map(|((p, i), _)| name::part(p, i))
             .collect();
         for entry in entries.flatten() {
@@ -811,6 +836,13 @@ impl DiskFiles {
             if !(fresh && part.is_file()) {
                 let _ = fs::remove_file(&part);
                 let _ = fs::remove_file(&meta);
+                // a paused file whose part is gone cannot go on any more
+                self.update(Direction::In, &peer, &id, |r| {
+                    if r.state == FileState::Paused {
+                        r.state = FileState::Failed;
+                        r.reason = Some("expired".to_owned());
+                    }
+                });
             }
         }
     }
@@ -838,12 +870,22 @@ impl DiskFiles {
             // a newer session of the same device: the older writer is done
             drop(w);
         }
+        slot.already = false;
         let name = received_name(offer.name(), offer.mime(), &self.host.fallback());
-        let approved = self.record_in(peer, offer, &name);
+        let (approved, placed) = self.record_in(peer, offer, &name);
+        if placed {
+            // its `result` was lost: answered `ok` at its end, never placed twice
+            slot.already = true;
+            return Decision::Accept { from: offer.size() };
+        }
         if !approved {
             let reason = if offer.size() > ASK_ABOVE {
                 Some(WaitReason::Large)
-            } else if self.today(peer).saturating_add(offer.size()) > DAILY {
+            } else if self
+                .today(peer)
+                .saturating_add(offer.size() - self.kept(peer, offer))
+                > DAILY
+            {
                 Some(WaitReason::Daily)
             } else {
                 None
@@ -865,24 +907,52 @@ impl DiskFiles {
         self.start(&mut slot, peer, offer)
     }
 
-    /// Finds or makes the record of an incoming file; whether its user said yes before.
-    fn record_in(&self, peer: &[u8; 32], offer: &Offer, name: &str) -> bool {
+    /// Finds or makes the record of an incoming file: whether its user said yes before, and
+    /// whether the same file is already in place.
+    fn record_in(&self, peer: &[u8; 32], offer: &Offer, name: &str) -> (bool, bool) {
         let (p, i) = (hex(peer), hex(offer.id()));
         let sha = hex(offer.sha256());
-        {
+        let ended = {
             let mut records = lock(&self.records);
-            if let Some(r) = records.list.iter_mut().rev().find(|r| {
-                r.direction == Direction::In && r.peer == p && r.id == i && !r.state.finished()
-            }) {
-                if r.sha == sha && r.size == offer.size() {
-                    return r.approved;
+            let found = records
+                .list
+                .iter_mut()
+                .rev()
+                .find(|r| r.direction == Direction::In && r.peer == p && r.id == i);
+            match found {
+                Some(r) => {
+                    let same = r.sha == sha && r.size == offer.size();
+                    match r.state {
+                        FileState::Done if same && r.path.as_ref().is_some_and(|x| x.is_file()) => {
+                            return (true, true);
+                        }
+                        // the same file again: its card goes on (a later yes counts)
+                        FileState::Asking
+                        | FileState::Receiving
+                        | FileState::Paused
+                        | FileState::Withdrawn
+                            if same =>
+                        {
+                            return (r.approved, false);
+                        }
+                        // the same id with other content: the old card ends quietly
+                        st if !st.finished() => {
+                            r.state = FileState::Withdrawn;
+                            let token = r.token.clone();
+                            self.save_records(&records);
+                            Some(token)
+                        }
+                        _ => None,
+                    }
                 }
-                // the same id with other content: the old card ends quietly
-                r.state = FileState::Withdrawn;
+                None => None,
             }
+        };
+        if let Some(token) = ended {
+            self.host.changed(&token, false);
         }
         let Some(token) = random_hex() else {
-            return false;
+            return (false, false);
         };
         self.push_record(Record {
             token,
@@ -902,25 +972,36 @@ impl DiskFiles {
             path: None,
             mtime: None,
         });
-        false
+        (false, false)
     }
 
     /// Bytes still to come for every open part but this one.
     fn others_remaining(&self, key: &Key) -> u64 {
-        let slots: Vec<(Key, Arc<Mutex<InSlot>>)> = lock(&self.incoming)
+        lock(&self.rest)
             .iter()
-            .map(|(k, s)| (*k, s.clone()))
-            .collect();
-        slots
-            .into_iter()
-            .filter(|(k, _)| k != key)
-            .filter_map(|(_, s)| {
-                // a slot that is busy right now is one of this call's own peers: skip, not wait
-                let s = s.try_lock().ok()?;
-                let w = s.writing.as_ref()?;
-                Some(s.offer.as_ref()?.size().saturating_sub(w.written))
-            })
+            .filter(|(k, _)| *k != key)
+            .map(|(_, n)| *n)
             .sum()
+    }
+
+    fn set_rest(&self, key: Key, rest: Option<u64>) {
+        let mut map = lock(&self.rest);
+        match rest {
+            Some(n) => {
+                map.insert(key, n);
+            }
+            None => {
+                map.remove(&key);
+            }
+        }
+    }
+
+    /// The target folder and its parts folder are plain folders (never a link into elsewhere).
+    fn plain_dirs(&self) -> bool {
+        let plain = |p: &Path| {
+            fs::symlink_metadata(p).is_ok_and(|m| m.is_dir() && !m.file_type().is_symlink())
+        };
+        plain(&self.folder()) && plain(&self.parts_dir())
     }
 
     /// Bytes in the target folder and its parts (the phone's cap).
@@ -939,6 +1020,21 @@ impl DiskFiles {
         size_of(&self.folder()) + size_of(&self.parts_dir())
     }
 
+    /// Bytes of a part that a new offer of the same file would resume from (already counted).
+    fn kept(&self, peer: &[u8; 32], offer: &Offer) -> u64 {
+        let (part, meta) = self.part_paths(peer, offer.id());
+        let fits = fs::read(&meta)
+            .ok()
+            .and_then(|b| serde_json::from_slice::<PartMeta>(&b).ok())
+            .is_some_and(|m| m.size == offer.size() && m.sha == hex(offer.sha256()));
+        let len = fs::metadata(part).map_or(0, |m| m.len());
+        if fits && len <= offer.size() {
+            len
+        } else {
+            0
+        }
+    }
+
     /// Opens (or resumes) the part and accepts – or refuses when there is no room.
     fn start(&self, slot: &mut InSlot, peer: &[u8; 32], offer: &Offer) -> Decision {
         let id = offer.id();
@@ -949,7 +1045,7 @@ impl DiskFiles {
             });
             Decision::Refuse(RefuseCode::Full)
         };
-        if fs::create_dir_all(self.parts_dir()).is_err() {
+        if fs::create_dir_all(self.parts_dir()).is_err() || !self.plain_dirs() {
             return full(self);
         }
         let (part, meta_path) = self.part_paths(peer, id);
@@ -1009,6 +1105,7 @@ impl DiskFiles {
         };
         let from = writing.written;
         slot.writing = Some(writing);
+        self.set_rest((*peer, *id), Some(offer.size() - from));
         self.update(Direction::In, peer, id, |r| {
             r.state = FileState::Receiving;
             r.reason = None;
@@ -1063,7 +1160,8 @@ impl DiskFiles {
             return false;
         };
         if state == FileState::Asking {
-            if let Some(slot) = lock(&self.incoming).get(&(peer, id)).cloned() {
+            let slot = lock(&self.incoming).get(&(peer, id)).cloned();
+            if let Some(slot) = slot {
                 lock(&slot).answer = Some(yes);
             }
         }
@@ -1087,6 +1185,7 @@ impl DiskFiles {
         slot.owner = session;
         let yes = slot.answer.take()?;
         if !yes {
+            slot.offer = None;
             return Some(Decision::Refuse(RefuseCode::Declined));
         }
         let offer = slot.offer.clone()?;
@@ -1122,6 +1221,8 @@ impl DiskFiles {
                 ResultCode::Failed
             };
             slot.writing = None;
+            slot.offer = None;
+            self.set_rest((*peer, *id), None);
             self.drop_part(peer, id);
             self.save_count();
             self.update(Direction::In, peer, id, |r| {
@@ -1137,6 +1238,7 @@ impl DiskFiles {
         w.written += bytes.len() as u64;
         let done = w.written;
         drop(slot);
+        self.set_rest((*peer, *id), Some(size - done));
         self.count(peer, bytes.len() as u64);
         self.progress(Direction::In, peer, id, done);
         Ok(())
@@ -1157,9 +1259,14 @@ impl DiskFiles {
         if session != slot.owner {
             return ResultCode::Failed;
         }
-        let (Some(w), Some(offer)) = (slot.writing.take(), slot.offer.clone()) else {
+        if std::mem::take(&mut slot.already) {
+            slot.offer = None;
+            return ResultCode::Ok;
+        }
+        let (Some(w), Some(offer)) = (slot.writing.take(), slot.offer.take()) else {
             return ResultCode::Failed;
         };
+        self.set_rest((*peer, *id), None);
         self.save_count();
         let Writing {
             file,
@@ -1189,16 +1296,14 @@ impl DiskFiles {
         let (part, meta) = self.part_paths(peer, id);
         let folder = self.folder();
         let Some((final_name, path)) = Self::place(&part, &folder, &wanted) else {
-            self.drop_part(peer, id);
-            self.update(Direction::In, peer, id, |r| r.state = FileState::Failed);
+            // the checked part stays (a new offer of the same file resumes at its end)
+            self.update(Direction::In, peer, id, |r| r.state = FileState::Paused);
             return ResultCode::Failed;
         };
         let _ = fs::remove_file(meta);
         // the origin mark first; without it the file is never opened by Nemo
         let plain = self.host.mark(&path) && name::risk(&final_name) == Risk::Plain;
-        slot.offer = None;
         drop(slot);
-        lock(&self.incoming).remove(&(*peer, *id));
         self.update(Direction::In, peer, id, |r| {
             r.name = final_name;
             r.path = Some(path);
@@ -1220,11 +1325,20 @@ impl DiskFiles {
             .map(Record::view)
     }
 
-    /// Moves the part to the first free name: each candidate is created new (never an existing
-    /// file), then the part replaces that empty placeholder.
+    /// Puts the part under the first free name, never over an existing file: a hard link is
+    /// created new (then the part goes); where links are not supported (FAT, exFAT) a placeholder
+    /// is created new and the part renamed over it.
     fn place(part: &Path, folder: &Path, wanted: &str) -> Option<(String, PathBuf)> {
         for candidate in name::candidates(wanted) {
             let path = folder.join(&candidate);
+            match fs::hard_link(part, &path) {
+                Ok(()) => {
+                    let _ = fs::remove_file(part);
+                    return Some((candidate, path));
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(_) => {}
+            }
             match OpenOptions::new().write(true).create_new(true).open(&path) {
                 Ok(placeholder) => {
                     drop(placeholder);
@@ -1255,8 +1369,10 @@ impl DiskFiles {
         }
         let had = slot.writing.take();
         slot.answer = None;
+        slot.offer = None;
+        slot.already = false;
         drop(slot);
-        lock(&self.incoming).remove(&(*peer, *id));
+        self.set_rest((*peer, *id), None);
         self.save_count();
         match how {
             Stopped::Lost => {
@@ -1404,6 +1520,25 @@ impl DiskFiles {
         }
     }
 
+    /// A device is no longer paired: what it queued here goes, and its open incoming cards end
+    /// quietly (their parts expire with the sweep).
+    pub fn peer_gone(&self, peer: &[u8; 32]) {
+        self.withdraw_for(peer);
+        let p = hex(peer);
+        let ids: Vec<[u8; 16]> = lock(&self.records)
+            .list
+            .iter()
+            .filter(|r| r.direction == Direction::In && r.peer == p && !r.state.finished())
+            .filter_map(|r| unhex::<16>(&r.id))
+            .collect();
+        for id in ids {
+            self.update(Direction::In, peer, &id, |r| {
+                r.state = FileState::Withdrawn;
+                r.reason = None;
+            });
+        }
+    }
+
     /// The oldest file queued for this device that is not in `skip`.
     pub fn next_offer(&self, to: &[u8; 32], _session: Session, skip: &[[u8; 16]]) -> Option<Offer> {
         let p = hex(to);
@@ -1522,8 +1657,8 @@ impl DiskFiles {
 
     /// How an outgoing file ended (or that it waits for the device's user).
     pub fn sent(&self, to: &[u8; 32], session: Session, id: &[u8; 16], outcome: SendOutcome) {
-        let slot = self.out_slot(to, id);
-        {
+        let slot = lock(&self.outgoing).get(&(*to, *id)).cloned();
+        if let Some(slot) = slot {
             let mut slot = lock(&slot);
             if session < slot.owner {
                 return;

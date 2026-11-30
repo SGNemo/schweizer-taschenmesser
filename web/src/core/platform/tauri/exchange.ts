@@ -76,11 +76,14 @@ export function createExchange(side: 'pc' | 'phone' | null): ExchangeService {
         let live = true;
         const channel = new Channel<Wire>();
         channel.onmessage = (w) => {
+          // a file's last state (paused, queued again) comes as the session ends: always passed
+          if (w.type === 'file') {
+            onEvent({ type: 'file', token: w.token, progress: w.progress });
+            return;
+          }
           if (!live) return;
           if (w.type === 'received') onEvent({ type: 'received' });
           else if (w.type === 'answer') onEvent({ type: 'answer', id: w.id, state: w.state });
-          else if (w.type === 'file')
-            onEvent({ type: 'file', token: w.token, progress: w.progress });
           else {
             live = false;
             onEvent({ type: 'closed', reason: w.reason, minutes: w.minutes });

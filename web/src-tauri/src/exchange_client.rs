@@ -158,6 +158,10 @@ pub(crate) fn wipe<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
         .app_data_dir()
         .map_err(|_| "no-data-dir")?
         .join("exchange");
+    // copies waiting to be sent go too (written by the picker or the share target)
+    if let Ok(cache) = app.path().app_cache_dir() {
+        let _ = std::fs::remove_dir_all(cache.join(crate::exchange_files::CACHE_OUT));
+    }
     match std::fs::remove_dir_all(dir) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
@@ -233,17 +237,6 @@ pub async fn exchange_client_open<R: Runtime>(
         let inbox = inbox(&app)?;
         let (host, files) = disk(&app)?;
         host.set_lang(lang.as_deref().unwrap_or("en"));
-        {
-            // file notes go to this session's page; an older session's channel is dropped
-            let on_event = on_event.clone();
-            host.set_notify(Some(Box::new(move |token: &str, progress: bool| {
-                let _ = on_event.send(EventDto::File {
-                    session: id,
-                    token: token.to_owned(),
-                    progress,
-                });
-            })));
-        }
         let (feed, pending) = device::feed();
         let shared = Arc::new(Shared::default());
         let hub_hex = hex(hub.as_bytes());
@@ -314,6 +307,17 @@ pub async fn exchange_client_open<R: Runtime>(
             if let Ok(mut slot) = shared.files.lock() {
                 *slot = worker;
             }
+        }
+        {
+            // file notes go to this session's page (set only once this `open` won)
+            let on_event = on_event.clone();
+            host.set_notify(Some(Box::new(move |token: &str, progress: bool| {
+                let _ = on_event.send(EventDto::File {
+                    session: id,
+                    token: token.to_owned(),
+                    progress,
+                });
+            })));
         }
         *open = Some((id, shared));
         Ok(id)
