@@ -14,7 +14,7 @@ import type { PlannableItem, PlannableSource } from '@/core/modules/types';
 import { today } from '@/core/time/dates';
 import { t } from '@/strings';
 import { sessionTitle } from './data';
-import { doneToday, sessionMinutes } from './logic';
+import { doneToday, isLogged, sessionMinutes } from './logic';
 import { parsePlanItemId, planDays, planItemId, sessionFromTemplate } from './plan';
 import { sessionRepo, templateRepo } from './repo';
 
@@ -75,6 +75,15 @@ const source: PlannableSource = {
     }
     // Same as „Erledigt“ on the page: it counts today.
     await sessionRepo.update(id, doneToday(today()));
+  },
+  // „Geschafft“ (planner day room 5): the sessions logged on `day`. No `onReopen`: a session may hold logged sets.
+  async listDone(day) {
+    const logged = await sessionRepo.table
+      .where('date')
+      .equals(day)
+      .filter((s) => notDeleted(s) && isLogged(s))
+      .toArray();
+    return logged.map((s) => ({ key: s.id, title: t.fitness.calendar.session(sessionTitle(s)) }));
   },
   async onEstimate(id, minutes) {
     // A plan day has no record of its own; its length stays the template's.

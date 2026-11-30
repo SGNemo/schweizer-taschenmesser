@@ -1476,9 +1476,9 @@ export const de = {
       todoDigest: 'ToDos am Morgen',
       todoDigestHint:
         'Ein Hinweis pro Tag, der die ToDos für heute nennt. Keine Einzelhinweise je Aufgabe.',
-      restReminder: '„Rest verteilen?“ am Abend',
-      restReminderHint:
-        'Um 20 Uhr ein leiser Hinweis, wenn im Planer für heute noch etwas steht. Einmal am Tag, nie wiederholt; verteilt wird erst nach deinem Tipp.',
+      // Planner day room 5 (COPY D11, D11b).
+      restReminder: '„Tag abschließen?“ am Abend',
+      restReminderHint: 'Eine ruhige Erinnerung am Abend. Abgelegt wird erst nach deinem Tipp.',
       digestTime: 'Uhrzeit der Übersicht',
       inAppGroup: 'Karte in der App',
       on: 'An',
@@ -1650,9 +1650,10 @@ export const de = {
         n === 1 ? 'Eine Sache ist noch offen.' : `${n} Sachen sind noch offen.`,
       wrapAction: 'Auf morgen schieben',
       /** With the planner on: its preview of „Rest verteilen“ instead of moving everything to tomorrow. */
-      wrapRest: 'Rest verteilen',
+      // Planner day room 5 (COPY D3, D4b): the card's button opens the sheet „Tag abschließen“.
+      wrapRest: 'Tag abschließen',
       /** With the planner on: no count of what is left, one calm line. */
-      wrapRestLine: 'Was heute offen ist, lässt sich auf die nächsten Tage verteilen.',
+      wrapRestLine: 'Ansehen, was geschafft ist, und das Offene ablegen.',
       wrapDone: 'Auf morgen geschoben. Schönen Abend!',
       wrapClear: 'Alles für heute erledigt. Schönen Abend!',
     },
@@ -10149,6 +10150,12 @@ export const de = {
         passOffer: 'Durchgang anbieten',
         passOfferHelp:
           'Wenn einiges von vorher wartet, bietet der Planer einmal an, es durchzugehen.',
+        // Planner day room, package 5 (COPY D9, D10).
+        showDone: 'Geschafft im Tag zeigen',
+        showDoneHelp: 'Im Tag steht unten, was heute erledigt ist – nur für diesen Tag.',
+        closeOffer: 'Tag abschließen anbieten',
+        closeOfferHelp:
+          'Am Ende des Tages, oder wenn nichts mehr offen ist, bietet der Tag einmal an, ihn abzuschließen.',
         expandRows: 'Zeilen aufklappen',
         expandRowsHelp:
           'Ein Tipp auf den Titel zeigt das Ding im Planer. Aus: der Titel öffnet es in seinem Modul.',
@@ -10508,6 +10515,30 @@ export const de = {
         n === 1 ? '1 Routine steht im Plan.' : `${n} Routinen stehen im Plan.`,
       offerClose: 'Hinweis schließen',
       menu: (title: string) => `Aktionen für ${title}`,
+    },
+    // Planner day room 5: „Geschafft“ and „Tag abschließen“ (COPY D1–D8). Never a count over days.
+    done: {
+      title: 'Geschafft',
+      state: (n: number) => (n === 1 ? '1 Ding' : `${n} Dinge`),
+      stateName: (n: number) => (n === 1 ? 'Geschafft, 1 Ding' : `Geschafft, ${n} Dinge`),
+      reopen: 'Wieder öffnen',
+      reopenName: (title: string) => `${title} wieder öffnen`,
+      reopened: (title: string) => `${title} ist wieder offen.`,
+    },
+    close: {
+      title: 'Tag abschließen',
+      offer: 'Tag abschließen?',
+      offerClose: 'Hinweis schließen',
+      doneHead: 'Das ist heute geschafft.',
+      ask: 'Und das Offene?',
+      spread: 'Auf die nächsten Tage verteilen',
+      noDay: 'Ohne Tag',
+      leave: 'Liegen lassen',
+      leaveNote: 'Es bleibt morgen unter „Noch offen“.',
+      stays: 'Bleibt auf heute:',
+      closed: 'Tag abgeschlossen.',
+      reopenDay: 'Wieder aufmachen',
+      menu: 'Tag abschließen',
     },
     src: {
       task: 'ToDo',
@@ -10949,11 +10980,10 @@ export const de = {
       link: 'Rest verteilen',
       line: 'Was heute offen ist, geht auf die nächsten Tage.',
       done: 'Auf die nächsten Tage verteilt.',
-      notifyTitle: 'Rest verteilen?',
-      notifyBody:
-        'Was heute offen ist, lässt sich auf die nächsten Tage verteilen. Ein Tipp zeigt die Vorschau.',
+      // Planner day room 5 (COPY D3b, D4b): the evening notification opens „Tag abschließen“.
+      notifyTitle: 'Tag abschließen?',
+      notifyBody: 'Ansehen, was geschafft ist, und das Offene ablegen.',
       nothing: 'Für heute bleibt nur, was fest auf heute liegt.',
-      dayEnd: 'Bald ist Tagesende.',
     },
     daySetup: {
       open: 'Tage einteilen',

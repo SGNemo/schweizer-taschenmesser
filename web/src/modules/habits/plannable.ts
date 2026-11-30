@@ -13,7 +13,7 @@ import { notDeleted } from '@/core/db/repo';
 import type { PlanBlock, PlannableSource } from '@/core/modules/types';
 import { addDaysStr, startOfWeekStr } from '@/core/time/dates';
 import { today } from '@/core/time/now';
-import { dailyTarget, goalTurns, isScheduled, weekPart } from './logic';
+import { dailyTarget, dayState, goalTurns, isScheduled, weekPart } from './logic';
 import { entryRepo, goalRepo, setEntry } from './repo';
 import type { Entry, Goal } from './schema';
 
@@ -82,6 +82,21 @@ const source: PlannableSource = {
     const entry = await entryRepo.get(`${id}:${now}`);
     if (entry && notDeleted(entry) && (entry.count ?? 0) >= target) return;
     await setEntry(id, now, { count: target, skipped: undefined });
+  },
+  /**
+   * „Geschafft“ (planner day room 5): the goals in the plan whose target `day` reached (`<id>:<day>`). No `onReopen`: an
+   * entry may hold a count or a note the person entered.
+   */
+  async listDone(day) {
+    const goals = (await goalRepo.active().toArray()).filter(
+      (g) => g.planner === true && !g.archived,
+    );
+    if (goals.length === 0) return [];
+    const entries = (await entryRepo.table.where('date').equals(day).toArray()).filter(notDeleted);
+    const byGoal = new Map(entries.map((e) => [e.goalId, e]));
+    return goals
+      .filter((g) => dayState(g, byGoal.get(g.id), day) === 'done')
+      .map((g) => ({ key: `${g.id}:${day}`, entityId: g.id, title: g.name }));
   },
   async onShowInPlan(id, show) {
     const g = await goalRepo.get(id);

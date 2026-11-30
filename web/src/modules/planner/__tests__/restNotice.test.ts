@@ -1,5 +1,5 @@
 /**
- * „Rest verteilen?“ (use case „Wochenende retten“, package 3): off by default, once a day at 20:00, outside the
+ * „Tag abschließen?“ (was „Rest verteilen?“; use case „Wochenende retten“, package 3): off by default, once a day at 20:00, outside the
  * default quiet hours, soft, no count, never a repeat series; inside custom quiet hours it is left out.
  */
 import { describe, expect, it } from 'vitest';
@@ -27,8 +27,10 @@ describe('restNotices', () => {
     ]);
     expect(out[0]).toMatchObject({
       at: toEpoch('2026-11-14', REST_REMINDER_TIME),
-      title: 'Rest verteilen?',
-      url: '/planner?rest=1',
+      // Planner day room 5: „Tag abschließen?“, and the sheet's address carries no date (a tap next morning opens the
+      // new today's sheet).
+      title: 'Tag abschließen?',
+      url: '/planner?close=1',
       soft: true,
     });
     for (const n of out) {

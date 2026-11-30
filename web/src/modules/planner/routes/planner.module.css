@@ -1594,3 +1594,36 @@ section.sheet .headEnd button[aria-expanded='true'] {
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
+
+/* „Tag abschließen“ (planner day room 5): the sheet's lists and its one choice. */
+.plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.line {
+  margin: 0;
+  color: var(--text-muted);
+}
+.closeSheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.closeWays {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.closeWay {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+}

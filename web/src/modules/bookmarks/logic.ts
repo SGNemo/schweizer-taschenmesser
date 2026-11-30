@@ -1,5 +1,5 @@
 import { compareText } from '@/core/i18n/format';
-import { addDaysStr, toDateString } from '@/core/time/dates';
+import { addDaysStr, today, toDateString } from '@/core/time/dates';
 import { KINDS, type BookmarkItem, type Kind } from './schema';
 import type { Grouping, SortMode } from './settings';
 
@@ -294,3 +294,9 @@ export function lastLetGo<T extends Pick<BookmarkItem, 'letGoAt' | 'done'> & { u
     .filter((i) => i.done && !!i.letGoAt && i.letGoAt >= from && i.letGoAt <= day)
     .sort((a, b) => b.letGoAt!.localeCompare(a.letGoAt!) || b.updatedAt - a.updatedAt)[0];
 }
+
+/** The patch of a done change (planner day room 5): `doneOn` is today while done, gone when open again. */
+export const donePatch = (done: boolean): Pick<BookmarkItem, 'done' | 'doneOn'> => ({
+  done,
+  doneOn: done ? today() : undefined,
+});

@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/core/db/db';
 import { getMeta } from '@/core/db/metaKv';
 import { createCollectionRepo } from '@/core/db/repo';
+import { collectPlanDone } from '@/core/modules/contributions';
 import { getManifest } from '@/core/modules/registry';
 import { setSettings } from '@/core/settings/settings';
 import { FOCUS_SCOPE } from '@/core/settings/focus';
@@ -101,7 +102,7 @@ describe('a document name never reaches the planner’s outward surfaces', () =>
     );
     expect(JSON.stringify([...chips, ...blocks])).not.toMatch(NAME);
 
-    // Notifications: the planner's („Rest verteilen?“) with the reminder on, and the vault's own calendar.
+    // Notifications: the planner’s („Tag abschließen?“) with the reminder on, and the vault's own calendar.
     await setSettings(FOCUS_SCOPE, { restReminder: true, quietHours: false });
     const notes = await plannerNotifications({
       from: toEpoch(TODAY, '00:00'),
@@ -121,5 +122,11 @@ describe('a document name never reaches the planner’s outward surfaces', () =>
     } finally {
       setManifestsForTests(undefined);
     }
+  });
+
+  it('„Geschafft“ (package 5): the vault lists nothing done and reopens nothing', async () => {
+    expect(vaultSource.listDone).toBeUndefined();
+    expect(vaultSource.onReopen).toBeUndefined();
+    expect(await collectPlanDone(TODAY, [vault])).toEqual([]);
   });
 });

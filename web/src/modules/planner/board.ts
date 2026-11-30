@@ -3,7 +3,7 @@
  * one object per day with its capacity line, rows and blockers, plus the waiting list. The engine is
  * not run here; the board shows what the last run stored (`assignment` rows, `LastRun`).
  */
-import type { PlanBlockEntry, PlannableEntry } from '@/core/modules/contributions';
+import type { PlanBlockEntry, PlanDoneEntry, PlannableEntry } from '@/core/modules/contributions';
 import { isPlannerOwned, type CalendarItem } from '@/core/modules/types';
 import { capacity, fixedCharges } from '@/core/plan/capacity';
 import { cmp } from '@/core/plan/dates';
@@ -97,6 +97,11 @@ export interface BoardDay {
   routines: BoardRow[];
   /** Turns of the routines group done on this day (today only: a source lists them `done`, package 2a). */
   routinesDone?: number;
+  /**
+   * „Geschafft“ (planner day room 5, CONCEPT §5): the things finished on this day, from the sources' `listDone` – today
+   * only, read live with the board (`withDone`). Nothing is stored for it; the count is of this day alone.
+   */
+  done?: PlanDoneEntry[];
   /**
    * The week band's bar while a topic is shown (package 11): the topic's planned minutes. Only the bar's fill reads
    * it; `planned`, `free` and `over` stay the whole day's.
@@ -562,4 +567,17 @@ export function buildBoard(input: BoardInput): Board {
   const todayDay = days[0];
   const todayCount = todayDay ? new Set(todayDay.rows.map((r) => r.itemKey)).size : 0;
   return { days, waiting, late, lateFolded, open, todayCount };
+}
+
+/**
+ * Today's „Geschafft“ on the board's days (planner day room 5): pure, a new day object only for today. A done date lies
+ * on today or before, so a later day has none to show (an invoice paid ahead is the one exception and waits for its day).
+ */
+export function withDone<D extends Pick<BoardDay, 'date' | 'done'>>(
+  days: readonly D[],
+  today: string,
+  done: readonly PlanDoneEntry[] | undefined,
+): D[] {
+  if (!done?.length) return [...days];
+  return days.map((d) => (d.date === today ? { ...d, done: [...done] } : d));
 }

@@ -6,7 +6,8 @@ import type { BoardDay, BoardRow } from './board';
  * Pure parts only – the page reads them, nothing here reads or writes the database.
  *
  * - room: `/planner?day=<date>` (today or later), the word stays in the URL;
- * - overview: `/planner?week=<band start>[&span=4][&at=<date>]`.
+ * - overview: `/planner?week=<band start>[&span=4][&at=<date>]`;
+ * - `close=1` (package 5): today's room with the sheet „Tag abschließen“, whatever day the address named.
  */
 
 /** Rows of the room shown before „n weitere“ (CONCEPT §1: the whole day, rows beyond seven fold – on every width). */
@@ -98,6 +99,14 @@ export function modeOf(
   const overviewWord = OVERVIEW_WORDS.some((w) => q.has(w));
   const dayRaw = q.get('day');
   const week = q.get('week');
+
+  // `close` (package 5, `CLOSE_PATH`): the sheet „Tag abschließen“ belongs to today's room – also when the address was
+  // built yesterday or names another day. Read once by the page and removed.
+  if (q.has('close') && dayRaw !== today) {
+    for (const k of ['week', 'at', 'span', ...OVERVIEW_WORDS]) q.delete(k);
+    q.set('day', today);
+    return redirect(order(q));
+  }
 
   if (dayRaw !== null) {
     // An invalid date is today (hand-off „Edge cases“).

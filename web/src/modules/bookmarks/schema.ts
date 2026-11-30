@@ -22,6 +22,8 @@ export const itemSchema = z.object({
   tags: z.array(z.string().min(1)).default([]),
   note: z.string().optional(),
   done: z.boolean().default(false),
+  /** The day it was marked done ('YYYY-MM-DD', since version 6): the planner's „Geschafft“ reads it. */
+  doneOn: z.string().regex(DATE_RE).optional(),
   /** Status "Angefangen" between open and done; `done` wins when both are set. */
   started: z.boolean().default(false),
   /** "In den Plan": the person offered this one to the planner (`plannable.ts`); nothing is planned without it. */

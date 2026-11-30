@@ -8,15 +8,16 @@
  * step (docs/design/planner-hub/CONCEPT-LINKS.md §2, L5–L7). No `onAssign`. A paid invoice simply leaves the list. The links the
  * invoice carries (the mail it came from, the reminder's mail) are handed over for display. Switch: `showInPlan`.
  */
-import { notDeleted } from '@/core/db/repo';
+import { notDeleted, untouchedSinceCreated } from '@/core/db/repo';
 import { linkEntries } from '@/core/entitylinks';
 import { formatMoney } from '@/core/money';
 import type { PlannableItem, PlannableSource } from '@/core/modules/types';
 import { getSettings } from '@/core/settings/settings';
 import { formatDay } from '@/core/time/dates';
 import { t } from '@/strings';
-import { markPaid } from './actions';
+import { markOpen, markPaid } from './actions';
 import { invoiceRepo } from './repo';
+import type { Invoice } from './schema';
 import type { ReturnFrom } from '@/core/entitylinks/returnTo';
 import { settings } from './settings';
 
@@ -74,6 +75,14 @@ const detailOf = (i: Parameters<typeof planDetail>[0]) => {
   return detail ? { detail } : {};
 };
 
+/** An open next invoice of the series changed since it was created: `markOpen` would remove it. */
+const changedSuccessor = (
+  all: readonly (Pick<Invoice, 'repeatOf' | 'status'> &
+    Parameters<typeof untouchedSinceCreated>[0])[],
+  id: string,
+): boolean =>
+  all.some((n) => n.repeatOf === id && n.status === 'open' && !untouchedSinceCreated(n));
+
 const source: PlannableSource = {
   async list(ctx) {
     const prefs = await getSettings('module.invoices', settings.schema, settings.defaults);
@@ -114,6 +123,29 @@ const source: PlannableSource = {
   async onDone(id) {
     const i = await invoiceRepo.get(id);
     if (i && notDeleted(i) && i.status === 'open') await markPaid(id);
+  },
+  // „Geschafft“ (planner day room 5): paid on `day` (`paidAt`). Reopened only without part payments and while the next
+  // invoice it brought is untouched – `markOpen` removes that one.
+  async listDone(day) {
+    const prefs = await getSettings('module.invoices', settings.schema, settings.defaults);
+    if (!prefs.showInPlan) return [];
+    const all = (await invoiceRepo.active().toArray()).filter(notDeleted);
+    return all
+      .filter((i) => i.status === 'paid' && i.paidAt === day)
+      .map((i) => {
+        const keep = !!i.payments?.length || changedSuccessor(all, i.id);
+        return {
+          key: i.id,
+          title: t.invoices.planTitle(i.payee),
+          ...(keep ? { reopen: false as const } : {}),
+        };
+      });
+  },
+  async onReopen(id) {
+    const i = await invoiceRepo.get(id);
+    if (!i || !notDeleted(i) || i.status !== 'paid' || i.payments?.length) return;
+    if (changedSuccessor(await invoiceRepo.active().toArray(), id)) return;
+    await markOpen(id);
   },
   doneNote: () => ({ one: t.invoices.planDoneNote, many: t.invoices.planDoneNoteMany }),
 };

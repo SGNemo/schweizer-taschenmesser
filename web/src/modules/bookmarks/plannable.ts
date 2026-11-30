@@ -5,10 +5,15 @@
  */
 import type { PlannableItem, PlannableSource } from '@/core/modules/types';
 import { t } from '@/strings';
-import { planMinutesOf } from './logic';
+import { donePatch, planMinutesOf } from './logic';
 import { itemRepo } from './repo';
+import type { BookmarkItem } from './schema';
 
 export const BOOKMARK_KIND = 'bookmark';
+
+// "Film/Serie: Dune"; "Sonstiges" says nothing about what to do, so only its title.
+const planTitleOf = (i: Pick<BookmarkItem, 'kind' | 'title'>): string =>
+  t.bookmarks.planTitle(i.kind === 'other' ? '' : (t.bookmarks.kinds[i.kind] ?? ''), i.title);
 
 const source: PlannableSource = {
   async list() {
@@ -19,11 +24,7 @@ const source: PlannableSource = {
     return marked.map((i): PlannableItem => ({
       id: i.id,
       kind: BOOKMARK_KIND,
-      // "Film/Serie: Dune"; "Sonstiges" says nothing about what to do, so only its title.
-      title: t.bookmarks.planTitle(
-        i.kind === 'other' ? '' : (t.bookmarks.kinds[i.kind] ?? ''),
-        i.title,
-      ),
+      title: planTitleOf(i),
       to: `/bookmarks?open=${encodeURIComponent(i.id)}`,
       durationMin: planMinutesOf(i),
       createdAt: i.createdAt,
@@ -31,7 +32,20 @@ const source: PlannableSource = {
   },
   async onDone(id) {
     const item = await itemRepo.get(id);
-    if (item && !item.done) await itemRepo.update(id, { done: true, started: false });
+    if (item && !item.done) await itemRepo.update(id, { ...donePatch(true), started: false });
+  },
+  // „Geschafft“ (planner day room 5): what was offered to the plan and marked done on `day` (`doneOn`) – not one let go
+  // („Doch nicht“).
+  async listDone(day) {
+    const done = (await itemRepo.active().toArray()).filter(
+      (i) => i.inPlan && i.done && i.doneOn === day && !i.letGoAt && i.kind !== 'link',
+    );
+    return done.map((i) => ({ key: i.id, title: planTitleOf(i) }));
+  },
+  // „Wieder öffnen“: back to open, as „Wieder offen“ in the list; nothing else changes.
+  async onReopen(id) {
+    const item = await itemRepo.get(id);
+    if (item && item.done && !item.letGoAt) await itemRepo.update(id, donePatch(false));
   },
   async onEstimate(id, minutes) {
     if (await itemRepo.get(id))

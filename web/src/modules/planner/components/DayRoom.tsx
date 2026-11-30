@@ -46,6 +46,7 @@ export function DayRoom({
   onSwipe,
   stage,
   startActions,
+  closed,
 }: {
   day: BoardDay;
   renderRow: (row: BoardRow, next: boolean) => ReactNode;
@@ -81,11 +82,20 @@ export function DayRoom({
   stage?: { unitId: string; node: ReactNode };
   /** „Anfangen · 5 Min“ / „Los“ under the next step (today only; package 1b). */
   startActions?: ReactNode;
+  /**
+   * „Tag abgeschlossen.“ (package 5, COPY D7/D8): the day was closed on this device. It stands in the next step's
+   * place; rows left on today stay listed and can be ticked, without a next step.
+   */
+  closed?: ReactNode;
 }) {
   const id = useId();
   const laterRef = useRef<HTMLDivElement>(null);
   const start = useRef<{ x: number; y: number } | undefined>(undefined);
-  const base = roomParts(day);
+  const whole = roomParts(day);
+  // A closed day has no next step: every open row stands under „Heute noch“ (view only, nothing is reordered).
+  const base = closed
+    ? { ...whole, next: undefined, later: [...(whole.next ? [whole.next] : []), ...whole.later] }
+    : whole;
   // The row of a round shown is the next step for the round's duration (view only).
   const staged = stage ? base.later.find((r) => r.unitId === stage.unitId) : undefined;
   const parts = staged
@@ -248,6 +258,10 @@ export function DayRoom({
                 <ItemList label={t.planner.room.next}>{renderRow(parts.next, true)}</ItemList>
                 {stage && stage.unitId === parts.next.unitId ? stage.node : startActions}
               </Card>
+            ) : closed ? (
+              <div className={styles.roomEmpty} data-testid="room-closed">
+                {closed}
+              </div>
             ) : (
               <div className={styles.roomEmpty}>{empty}</div>
             )}
