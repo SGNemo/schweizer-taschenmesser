@@ -12,7 +12,7 @@ import { getFocusSettings, type FocusSettings } from '@/core/settings/focus';
 import { eachDay, toDateString, toEpoch } from '@/core/time/dates';
 import { t } from '@/strings';
 import { assignmentRepo } from './repo';
-import { REST_PATH } from './rest';
+import { CLOSE_PATH } from './close';
 
 /** The hour of „Rest verteilen?“: before the default quiet hours (22–07). */
 export const REST_REMINDER_TIME = '20:00';
@@ -43,7 +43,8 @@ export function restNotices(
       at,
       title: t.planner.rest.notifyTitle,
       body: t.planner.rest.notifyBody,
-      url: REST_PATH,
+      // No date in it (package 5): tapped next morning, it opens the new today's sheet.
+      url: CLOSE_PATH,
       soft: true,
       // An extra about the person's own day: it stays on this device (no Web Push upload, not even its key).
       local: true,

@@ -44,7 +44,7 @@ describe('the Merkliste as a source of the planner', () => {
     expect(items[0]!.due).toBeUndefined();
     expect(items[0]!.plannedFor).toBeUndefined();
     expect(validateManifest(manifest)).toEqual([]);
-    expect(manifest.version).toBe(5);
+    expect(manifest.version).toBe(6);
   });
 
   it('ticked in the plan is "Erledigt"; an estimate edited there is kept', async () => {

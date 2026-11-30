@@ -996,17 +996,17 @@ test('H Schlaf: Abendgrenze für den Plan', async ({ page, isMobile }, info) => 
   // The setting must hold the day end for every day; anything else is a detour to the settings page.
   const dayEnd = stored?.dayEnd;
   if (dayEnd !== '23:00') m.detour();
-  // 22:30, half an hour before: one calm sentence in the head's notice slot (planner hub R1: never in the figure,
-  // and it carries no link of its own). „Rest verteilen“ stands at the foot of today's sheet while „Duschen“ is open.
+  // 22:30, half an hour before: today's room offers „Tag abschließen?“ (planner day room 5: the hint replaces the
+  // head's sentence „Bald ist Tagesende.“). The overview keeps „Rest verteilen“ at the foot of today's sheet.
   await page.clock.setFixedTime(new Date(`${SATURDAY}T22:30:00`));
   await page.reload();
-  const line = page.getByTestId('day-end-line');
-  await expect(line).toHaveText('Bald ist Tagesende.');
-  await expect(line.getByRole('button')).toHaveCount(0);
-  await expect(line).toBeVisible();
   await expect(
     page.getByTestId('rest-link').getByRole('button', { name: 'Rest verteilen' }),
   ).toHaveCount(1);
+  await page.goto(`/planner?day=${SATURDAY}`);
+  const line = page.getByTestId('close-offer');
+  await expect(line).toContainText('Tag abschließen?');
+  await expect(line.getByRole('button', { name: 'Tag abschließen' })).toHaveCount(1);
   const said = (await line.innerText()).replace(/\s+/g, ' ').trim();
   // The switch `focus.eveningWrapUp` off: no evening line at all (not counted, the switch is set once).
   await page.evaluate(
@@ -1039,9 +1039,10 @@ test('H Schlaf: Abendgrenze für den Plan', async ({ page, isMobile }, info) => 
       }),
   );
   await page.reload();
-  await expect(page.getByTestId('planner-head')).toBeVisible();
-  await expect(page.getByTestId('day-end-line')).toHaveCount(0);
-  // The link at the sheet's foot is a standing step of the day, no evening line: it stays.
+  await expect(page.getByTestId('room-next')).toBeVisible();
+  await expect(page.getByTestId('close-offer')).toHaveCount(0);
+  // The link at the overview sheet's foot is a standing step of the day, no evening line: it stays.
+  await page.goto(`/planner?week=${SATURDAY}`);
   await expect(page.getByTestId('rest-link')).toHaveCount(1);
   facts(info, 'H', { dayEnd, line: said });
   await record(info, m, name);

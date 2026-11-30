@@ -48,7 +48,7 @@ import {
 } from './run';
 import { ensureAutoReplanOff } from './migrateModel';
 import { getPlannerSettings } from './prefs';
-import { REST_PATH } from './rest';
+import { CLOSE_PATH } from './close';
 
 let chain: Promise<unknown> = Promise.resolve();
 let stopped = false;
@@ -339,7 +339,8 @@ export default function start(): () => void {
       .then(() => undefined, logError('planner.unrequest')),
   );
   // The ToDo widget's evening action: the planner opens its own preview of the evening ops (nothing moves yet).
-  const offRest = bus.on('plan.restRequested', (req) => req.open(REST_PATH));
+  // „Tag abschließen“ on the „Heute“ card (package 5): the sheet in today's room; the name on the bus stays.
+  const offRest = bus.on('plan.restRequested', (req) => req.open(CLOSE_PATH));
   const offDisabling = bus.on('module.disabling', async ({ moduleId, policy }) => {
     if (moduleId !== MODULE_ID) return;
     stopped = true;

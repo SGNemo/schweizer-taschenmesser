@@ -38,7 +38,6 @@ import {
   useMediaQuery,
   useSplitView,
 } from '@/ui';
-import { useHeroTargets } from '@/core/shell/heroContext';
 import { usePageAction } from '@/core/shell/pageAction';
 import { HeroFigure, HeroSlot, SignatureMark } from '@/ui/identity';
 import {
@@ -65,7 +64,9 @@ import {
   planSwitches,
   setAsThing,
   showInPlan,
+  reopenDone,
 } from '../actions';
+import { DoneGroup } from '../components/DoneGroup';
 import { beginPlanFocus, planFocusPath, splitUnit } from '../focus';
 import { useFocusSession } from '@/core/focus/state';
 import { RoundStage } from '../components/RoundStage';
@@ -153,6 +154,8 @@ import {
   PASS_KNOWN_KEY,
 } from '../pass';
 import { PassView } from './PassView';
+import { CloseSheet } from '../components/CloseSheet';
+import { CLOSED_DAY_KEY, closeOffered, closedToday } from '../close';
 import { capacityState, compact } from '../components/capacity';
 import { useUiStore } from '@/stores/ui';
 import { getPlatform } from '@/core/platform';
@@ -291,7 +294,6 @@ function PlannerBoard() {
   // the context column (appointments, what waits) lies beside them, below that width it follows the sheet.
   const wide = useSplitView();
   const phone = useMediaQuery(PHONE_QUERY);
-  const inFrame = !!useHeroTargets();
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const [text, setText] = useState('');
@@ -381,6 +383,14 @@ function PlannerBoard() {
     async () => (await getMeta<string>(ROUTINES_FOLD_KEY)) ?? null,
     [],
   );
+  // „Tag abschließen“ (package 5): the day closed on this device, and the sheet (`?close=1`, the hint, the ⋯).
+  const closedStored = useLiveQuery(
+    async () => (await getMeta<unknown>(CLOSED_DAY_KEY)) ?? null,
+    [],
+  );
+  const [closeOpen, setCloseOpen] = useState(false);
+  // `?close=1` opens the sheet (React's adjust-while-rendering pattern, no effect); the URL effect then removes it.
+  if (params.get('close') !== null && !closeOpen) setCloseOpen(true);
   const routinesOfferClosed = useLiveQuery(
     async () => (await getMeta<boolean>(ROUTINES_OFFER_KEY)) === true,
     [],
@@ -461,7 +471,9 @@ function PlannerBoard() {
   const titles = data?.titles ?? {};
   const board = data?.board;
   // The offer P2 + P1 (hand-off 03 „The offer“): five or more things from before not dismissed, the setting on.
+  const dayClosed = closedToday(closedStored, data?.today ?? now);
   const passOn =
+    !dayClosed &&
     !!board &&
     !!data &&
     passDismissed !== undefined &&
@@ -742,6 +754,9 @@ function PlannerBoard() {
       // Desktop: the field in the page. Phone: the sheet (opened above) focuses its own field when it opens.
       if (!phone) addRef.current?.querySelector('input')?.focus();
       next.delete('new');
+    } else if (params.get('close')) {
+      // `?close=1` (the „Heute“ card, the evening notification): opened during render below; read once, removed.
+      next.delete('close');
     } else if (params.get('rest')) {
       // `?rest=1` (the widgets, „Tag abschließen“ over the bus): the preview of „Rest verteilen“, once the board is there.
       if (!board) return;
@@ -1003,9 +1018,8 @@ function PlannerBoard() {
     dismissedWeek !== undefined &&
     dismissedWeek !== monday;
 
-  // „Bald ist Tagesende.“ under `focus.eveningWrapUp` (REVIEW-FABLE R11): from 30 min before the „Tagesende“, one
-  // sentence in the head's notice slot, never in the figure (P75). „Rest verteilen“ stands at the sheet's foot at
-  // any hour. Never a count. The clock is read once a minute.
+  // The day's end near (`focus.eveningWrapUp`, 30 min before the „Tagesende“): since package 5 it offers „Tag
+  // abschließen?“ in today's room (the hint), no sentence in the head. Never a count. The clock is read once a minute.
   const clock = useNow(60_000, focus.eveningWrapUp);
   const evening = eveningLine(
     focus.eveningWrapUp,
@@ -1013,12 +1027,6 @@ function PlannerBoard() {
     data ? dayEndOf(data.settings) : undefined,
     todayDay,
   );
-  const dayEndNotice =
-    evening?.kind === 'dayEnd' ? (
-      <p className={styles.notice} data-testid="day-end-line">
-        {t.planner.rest.dayEnd}
-      </p>
-    ) : null;
 
   /** The three biggest things of the shown week (all their sessions together). */
   const biggest = (() => {
@@ -1917,6 +1925,10 @@ function PlannerBoard() {
   const pageMenu: RowMenuItem[] = [
     // P1 (planner day room 3): the pass, always reachable from the page's ⋯.
     { id: 'pass', label: t.planner.pass.title, onSelect: openPass },
+    // D3 (package 5): „Tag abschließen“ in today's room, always – until it is closed (D8 opens it again).
+    ...(room === now && !dayClosed
+      ? [{ id: 'close', label: t.planner.close.menu, onSelect: () => setCloseOpen(true) }]
+      : []),
     // The phone in this week's week view (no band row): „4 Wochen zeigen“ lives here.
     ...(!room && phone && !grid && start === thisWeek
       ? [{ id: 'grid', label: t.planner.board.gridViewMenu, onSelect: toggleGrid }]
@@ -2880,11 +2892,26 @@ function PlannerBoard() {
               />
             ),
           },
-          shownDay.isToday &&
-            !!dayEndNotice && {
+          // D3b (package 5): near the day's end, or nothing open any more after something was done – replaces the
+          // day-end sentence.
+          !!data &&
+            closeOffered({
+              isToday: shownDay.isToday,
+              closed: dayClosed,
+              setting: data.settings.closeOffer,
+              dayEndNear: evening?.kind === 'dayEnd',
+              day: shownDay,
+            }) && {
               rank: HINT_RANK.dayEnd,
-              id: 'dayEnd',
-              value: <HintLine icon="sunset" text={t.planner.rest.dayEnd} testId="day-end-line" />,
+              id: 'close',
+              value: (
+                <HintLine
+                  icon="sunset"
+                  testId="close-offer"
+                  text={t.planner.close.offer}
+                  action={{ label: t.planner.close.title, onClick: () => setCloseOpen(true) }}
+                />
+              ),
             },
           shownDay.isToday &&
             !!data && {
@@ -3071,6 +3098,23 @@ function PlannerBoard() {
         unfolded={roomUnfolded(shownDay)}
         onUnfold={() => void setMeta(ROOM_FOLD_KEY, shownDay.date)}
         routines={routinesGroup(shownDay)}
+        {...(shownDay.isToday && dayClosed
+          ? {
+              closed: (
+                <>
+                  <p>{t.planner.close.closed}</p>
+                  <Button variant="ghost" onClick={() => void deleteMeta(CLOSED_DAY_KEY)}>
+                    {t.planner.close.reopenDay}
+                  </Button>
+                </>
+              ),
+            }
+          : {})}
+        done={
+          shownDay.done?.length ? (
+            <DoneGroup done={shownDay.done} onReopen={(d) => void reopenDone(d, titles)} />
+          ) : undefined
+        }
         {...(roomStage ? { stage: roomStage } : {})}
         {...(roomStart ? { startActions: roomStart } : {})}
         {...(phone
@@ -3142,13 +3186,6 @@ function PlannerBoard() {
             )}
           </HeroSlot>
           {/* Outside the app frame (tests, a dialog) there is no notice slot: the sentence then stands in the page. */}
-          {dayEndNotice && !room ? (
-            inFrame ? (
-              <HeroSlot area="notice">{dayEndNotice}</HeroSlot>
-            ) : (
-              dayEndNotice
-            )
-          ) : null}
 
           {/* Day and plan changes for screen readers: the picked day with its capacity, a ticked thing. */}
           <DragGhost />
@@ -3387,6 +3424,15 @@ function PlannerBoard() {
             titles={titles}
             onClose={() => setChoice(undefined)}
           />
+          {closeOpen && todayDay && room === now ? (
+            <CloseSheet
+              day={todayDay}
+              done={todayDay.done ?? []}
+              titles={titles}
+              onClose={() => setCloseOpen(false)}
+              onClosed={() => setCloseOpen(false)}
+            />
+          ) : null}
           <DaySheet
             day={board?.days.find((d) => d.date === sheetDate)}
             titles={titles}

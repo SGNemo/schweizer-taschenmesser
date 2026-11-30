@@ -11,6 +11,7 @@ import { getLang } from '@/core/i18n/lang';
 import {
   activeManifests,
   plannableSource,
+  type PlanDoneEntry,
   type PlannableEntry,
 } from '@/core/modules/contributions';
 import { loadModuleStates } from '@/core/modules/activation';
@@ -851,6 +852,23 @@ export async function doneMany(
   }
 }
 
+/**
+ * „Wieder öffnen“ in „Geschafft“ (planner day room 5): the source's own undo of done (`onReopen`), in one `act` – one
+ * journal entry, one toast. Only for an entry the source may reopen (`reopen`); nothing in the planner's tables.
+ */
+export async function reopenDone(
+  d: PlanDoneEntry,
+  titles: Record<string, string>,
+): Promise<boolean> {
+  if (!d.reopen) return false;
+  const s = await source(d.moduleId);
+  if (!s?.onReopen) return false;
+  const key = d.itemKey.slice(d.moduleId.length + 1);
+  return act(t.planner.done.reopen, t.planner.done.reopened(short(d.title)), titles, async () => {
+    await s.onReopen!(key);
+  });
+}
+
 /** What a „Los“ step ran (package 8): the step's key and minutes, recorded inside the act that ticks it. */
 export type StepRan = { key: string | undefined; minutes: number };
 
@@ -1159,8 +1177,13 @@ const passable = (rows: readonly AssignmentRow[], before: string) =>
  * journal entry, one toast. A row that is „fest“ and the parts of a split thing stay (staysPut); a thing without a
  * row is untouched. The source hears it as with `takeOff`.
  */
-export function takeOffMany(keys: readonly string[], titles: Record<string, string>) {
-  const day = today();
+export function takeOffMany(
+  keys: readonly string[],
+  titles: Record<string, string>,
+  /** Rows on days before this one (the pass: today; „Tag abschließen“: tomorrow, so today's rows too). */
+  before: string = today(),
+) {
+  const day = before;
   let gone = 0;
   return act(
     t.planner.pass.leaveNoDay,
@@ -1192,8 +1215,10 @@ export function spreadRest(
   keys: readonly string[],
   notBefore: string,
   titles: Record<string, string>,
+  /** As `takeOffMany`: rows on days before this one move (the pass: today; „Tag abschließen“: tomorrow). */
+  before: string = today(),
 ) {
-  const day = today();
+  const day = before;
   let still: string[] = [];
   let fixedNow = 0;
   const lineOf = () =>
