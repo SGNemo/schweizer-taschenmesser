@@ -12294,6 +12294,7 @@ export const de = {
           'Diesen Ordner nimmt Nemo nicht – zum Beispiel Autostart- oder Systemordner. Wähle einen anderen.',
         set: 'Neue Dateien landen jetzt dort.',
         busy: 'Der Ordner lässt sich ändern, sobald keine Datei mehr ankommt oder wartet.',
+        resetNone: 'Downloads/Nemo lässt sich gerade nicht nutzen. Der bisherige Ordner bleibt.',
       },
       saveDone: 'Gespeichert.',
       openFailed: 'Ließ sich nicht öffnen. Im Ordner zeigen geht.',

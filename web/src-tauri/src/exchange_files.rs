@@ -227,6 +227,15 @@ pub const SHARE_COPY: &str = "exchange-share";
 /// One preview is decoded at a time: a decode may take a few hundred MB on a large photo.
 pub(crate) static DECODING: Mutex<()> = Mutex::new(());
 
+/// Moves with every wipe (under `DECODING`): a preview whose decode began before a wipe is
+/// not written after it.
+pub(crate) static WIPES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Marks a wipe of the exchange's data (the caller holds `DECODING`).
+pub(crate) fn wiped() {
+    WIPES.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+}
+
 /// A command's short error for the page.
 pub fn queue_error(e: QueueError) -> &'static str {
     match e {
@@ -299,13 +308,17 @@ pub fn thumbnail(files: &DiskFiles, cache: &Path, token: &str) -> Option<Vec<u8>
     if let Ok(bytes) = std::fs::read(&file) {
         return Some(bytes);
     }
+    let wipes = WIPES.load(std::sync::atomic::Ordering::SeqCst);
     let _one = DECODING.lock().unwrap_or_else(|p| p.into_inner());
+    if WIPES.load(std::sync::atomic::Ordering::SeqCst) != wipes {
+        return None;
+    }
     // made by a request that waited before this one
     if let Ok(bytes) = std::fs::read(&file) {
         return Some(bytes);
     }
     let bytes = thumbs::from_file(&received(files, token)?)?;
-    // the card went (or the data was wiped) while it decoded: keep nothing
+    // the card went while it decoded: keep nothing
     files.view(token)?;
     let _ = std::fs::create_dir_all(&dir);
     // whole or not at all: a temporary file renamed into place

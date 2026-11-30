@@ -171,14 +171,15 @@ pub(crate) fn wipe<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
         .app_data_dir()
         .map_err(|_| "no-data-dir")?
         .join("exchange");
+    // no preview is written while the data goes, and none begun before is written after
+    let _one = crate::exchange_files::DECODING
+        .lock()
+        .unwrap_or_else(|p| p.into_inner());
+    crate::exchange_files::wiped();
     // copies waiting to be sent go too (written by the picker or the share target)
     if let Ok(cache) = app.path().app_cache_dir() {
         let _ = std::fs::remove_dir_all(cache.join(crate::exchange_files::CACHE_OUT));
-        // previews of received images and the last shared copy go too (no preview is being
-        // written meanwhile)
-        let _one = crate::exchange_files::DECODING
-            .lock()
-            .unwrap_or_else(|p| p.into_inner());
+        // previews of received images and the last shared copy go too
         let _ = std::fs::remove_dir_all(cache.join(crate::exchange_files::THUMBS));
         let _ = std::fs::remove_dir_all(cache.join(crate::exchange_files::SHARE_COPY));
     }

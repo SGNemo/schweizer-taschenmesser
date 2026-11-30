@@ -442,9 +442,9 @@ export interface ExchangeService {
   dropFiles(peer: string, files: File[]): boolean;
   /**
    * PC: a drag entered the page. The shell takes the remote-control ticket now and queues the
-   * drop only when no phone controlled mouse and keyboard since (fire and forget).
+   * drop only when no phone controlled mouse and keyboard since. The drop waits for it.
    */
-  dragStarted(): void;
+  dragStarted(): Promise<void>;
   /** PC: the outcome of a drop (`error`: as `pickFiles`). */
   onDropped(cb: (outcome: { queued: ExchangeQueued; error: string | null }) => void): () => void;
   /** Both: _Annehmen_ (`yes`) or no for files that ask. Resolves to how many were answered. */

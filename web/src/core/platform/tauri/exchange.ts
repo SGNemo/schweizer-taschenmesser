@@ -86,7 +86,7 @@ export function createExchange(side: 'pc' | 'phone' | null): ExchangeService {
         wv.postMessageWithAdditionalObjects(`nemo-exchange-drop:${peer}`, files);
         return true;
       },
-      dragStarted: () => void call<void>('exchange_drag_start').catch(() => undefined),
+      dragStarted: () => call<void>('exchange_drag_start').catch(() => undefined),
       onDropped: (cb) =>
         on<{ queued: ExchangeQueued; error: string | null }>('exchange://dropped', (p) => cb(p)),
       answerFiles: (tokens, yes) => call<number>('exchange_answer', { tokens, yes }),

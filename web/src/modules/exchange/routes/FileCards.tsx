@@ -85,6 +85,7 @@ export function AskingBar({
       <Button
         variant="primary"
         onClick={() => {
+          onProblem(null);
           const tokens = asking.map((f) => f.token);
           tokens.forEach((tk) => answered.add(tk));
           void ex
@@ -348,27 +349,39 @@ export function FolderLine({ ex }: { ex: ExchangeService }) {
         <div className={styles.actions} id="exchange-folder-change">
           <Button
             variant="secondary"
-            onClick={() =>
+            onClick={() => {
+              setNote(null);
               void ex
                 .chooseFolder()
                 .then((r) => {
                   setNote(r === 'refused' ? s.refused : r === 'set' ? s.set : null);
+                  if (r === 'set') setOpen(false);
                   read();
                 })
-                .catch((e: unknown) => setNote(folderProblem(e)))
-            }
+                .catch((e: unknown) => setNote(folderProblem(e)));
+            }}
           >
             {s.choose}
           </Button>
           {folder.chosen ? (
             <Button
               variant="secondary"
-              onClick={() =>
+              onClick={() => {
+                setNote(null);
                 void ex
                   .resetFolder()
-                  .then(read)
-                  .catch((e: unknown) => setNote(folderProblem(e)))
-              }
+                  .then(() => {
+                    setOpen(false);
+                    read();
+                  })
+                  .catch((e: unknown) =>
+                    setNote(
+                      e instanceof Error && e.message === 'no-folder'
+                        ? s.resetNone
+                        : folderProblem(e),
+                    ),
+                  );
+              }}
             >
               {s.reset}
             </Button>

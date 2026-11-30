@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type DragEvent,
   type KeyboardEvent,
@@ -356,6 +357,7 @@ function Conversation({
   const [problem, setProblem] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const dragTicket = useRef<Promise<void> | null>(null);
   const allFiles = useExchangeView((s) => s.files);
   // the phone has one PC: every file is with it; the PC shows this device's files
   const files = useMemo(
@@ -388,7 +390,7 @@ function Conversation({
     e.preventDefault();
     e.dataTransfer.dropEffect = 'copy';
     // the shell checks at the drop that no phone took over mouse and keyboard since now
-    if (!dragging) ex.dragStarted();
+    if (!dragging) dragTicket.current = ex.dragStarted();
     setDragging(true);
   }
   function onDrop(e: DragEvent) {
@@ -396,8 +398,12 @@ function Conversation({
     e.preventDefault();
     setDragging(false);
     const dropped = Array.from(e.dataTransfer.files);
-    // WebView2 hands the files to the shell (never a path here); elsewhere: the dialog
-    if (!ex.dropFiles(peer, dropped)) pick();
+    // WebView2 hands the files to the shell (never a path here) once the drag's ticket is
+    // stored; elsewhere: the dialog
+    void (dragTicket.current ?? Promise.resolve()).then(() => {
+      dragTicket.current = null;
+      if (!ex.dropFiles(peer, dropped)) pick();
+    });
   }
 
   const streaming = files.some((f) => f.direction === 'in' && f.state === 'receiving');

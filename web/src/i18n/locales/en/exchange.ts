@@ -159,6 +159,7 @@ export const exchange: Strings['exchange'] = {
         'Nemo does not use this folder – for example startup or system folders. Choose another one.',
       set: 'New files go there now.',
       busy: 'The folder can be changed once no file is arriving or waiting.',
+      resetNone: 'Downloads/Nemo cannot be used right now. The current folder stays.',
     },
     saveDone: 'Saved.',
     openFailed: 'Could not be opened. Show in folder works.',

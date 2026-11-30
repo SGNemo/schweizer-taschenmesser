@@ -69,7 +69,9 @@ pub struct ExchangeHost {
     slot: Mutex<Option<Parts>>,
     /// The remote-control ticket taken when a drag entered the page (`exchange_drag_start`): a
     /// drop is queued only when no mouse/keyboard session was open at any moment since.
-    drag: Mutex<Option<(Arc<Remote>, lan_sync::input::remote::Ticket)>>,
+    /// `Some(None)`: a drag began while no hub ran.
+    #[allow(clippy::type_complexity)]
+    drag: Mutex<Option<Option<(Arc<Remote>, lan_sync::input::remote::Ticket)>>>,
     /// A confirmation is on screen; a second one is refused instead of stacked.
     asking: AtomicBool,
 }
@@ -187,7 +189,7 @@ impl ExchangeHost {
 
     /// Whether a received file asks or comes in now: its part lives in the current folder, so the
     /// folder may not change before it ends. A paused file does not hold it (it could for up to a
-    /// day): after a change its part is not found and it ends `failed`/`expired`.
+    /// day): its part goes with the change (`drop_paused_parts`) and the file starts again.
     fn receiving(&self, app: &AppHandle) -> bool {
         self.disk(app).is_some_and(|d| {
             d.views().iter().any(|v| {
@@ -199,6 +201,29 @@ impl ExchangeHost {
                     )
             })
         })
+    }
+
+    /// The parts of paused files in the folder that is being left go (they would lie there
+    /// unswept; the sender's next offer starts the file again from the start).
+    fn drop_paused_parts(&self, app: &AppHandle, old: &std::path::Path) {
+        let Some(disk) = self.disk(app) else {
+            return;
+        };
+        let dir = old.join(lan_sync::exchange::store::INCOMING_DIR);
+        for v in disk.views() {
+            if v.direction != lan_sync::exchange::store::Direction::In
+                || v.state != lan_sync::exchange::store::FileState::Paused
+            {
+                continue;
+            }
+            // only names the store makes: `<peer hex>-<id hex>.part` and `.json`
+            if !(v.peer.len() == 64 && crate::exchange_files::is_token(&v.id)) {
+                continue;
+            }
+            let stem = format!("{}-{}", v.peer, v.id);
+            let _ = std::fs::remove_file(dir.join(format!("{stem}.part")));
+            let _ = std::fs::remove_file(dir.join(format!("{stem}.json")));
+        }
     }
 
     /// Received files go to `folder` from now on. A store that could not open (both folders were
@@ -707,17 +732,19 @@ fn still_uncontrolled(
     }
 }
 
-/// As `still_uncontrolled`, and when no hub ran at the start: one started meanwhile must not have
-/// had a mouse/keyboard session either.
+/// As `still_uncontrolled`, and against the hub that runs now: when it is not the one the ticket
+/// was taken from (none ran, or it was restarted – every start makes a new `Remote`), it must not
+/// have had a mouse/keyboard session at all.
 fn still_uncontrolled_in(
     state: &ExchangeHost,
     guard: Option<(Arc<Remote>, lan_sync::input::remote::Ticket)>,
 ) -> Result<(), String> {
-    if guard.is_none() {
-        if let Ok(parts) = state.parts() {
-            if parts.remote.full_session_open() || parts.remote.full_opened().0 > 0 {
-                return Err("busy-controlled".to_owned());
-            }
+    if let Ok(parts) = state.parts() {
+        let same = guard
+            .as_ref()
+            .is_some_and(|(remote, _)| Arc::ptr_eq(remote, &parts.remote));
+        if !same && (parts.remote.full_session_open() || parts.remote.full_opened().0 > 0) {
+            return Err("busy-controlled".to_owned());
         }
     }
     still_uncontrolled(guard)
@@ -782,10 +809,10 @@ pub(crate) fn dropped(app: &AppHandle, peer: &str, paths: Vec<std::path::PathBuf
         let state = app.state::<ExchangeHost>();
         // the drag's ticket, once: a drop without one (or after a remote session) queues nothing
         let ticket = state.drag.lock().ok().and_then(|mut d| d.take());
-        let checked = match (ticket, state.parts()) {
-            (Some(t), _) => still_uncontrolled(Some(t)),
-            (None, Ok(_)) => Err("busy-controlled".to_owned()),
-            (None, Err(e)) => Err(e),
+        let checked = match ticket {
+            Some(guard) => still_uncontrolled_in(&state, guard),
+            // no drag began on the page (the page waits for its start before it drops)
+            None => Err("failed".to_owned()),
         };
         let outcome = checked
             .and_then(|()| file_target(&state, &peer))
@@ -813,9 +840,13 @@ pub(crate) fn dropped(app: &AppHandle, peer: &str, paths: Vec<std::path::PathBuf
 /// drop (a phone that controls mouse and keyboard must never move files, also not by dragging).
 #[tauri::command(async)]
 pub fn exchange_drag_start(state: State<'_, ExchangeHost>) -> Result<(), String> {
+    // an older drag's ticket never carries over, also not when this one is refused
+    if let Ok(mut d) = state.drag.lock() {
+        *d = None;
+    }
     let guard = uncontrolled(&state)?;
     if let Ok(mut d) = state.drag.lock() {
-        *d = guard;
+        *d = Some(guard);
     }
     Ok(())
 }
@@ -998,7 +1029,11 @@ pub fn exchange_choose_folder(
         return Ok("refused".into());
     };
     let dir = exchange_dir(&app).ok_or("no-data-dir")?;
+    let old = receive_folder(&app).map(|(d, _)| d);
     store_folder(&dir.join("settings.json"), Some(&folder))?;
+    if let Some(old) = old.filter(|o| *o != folder) {
+        state.drop_paused_parts(&app, &old);
+    }
     state.use_folder(&app, folder);
     Ok("set".into())
 }
@@ -1014,7 +1049,11 @@ pub fn exchange_reset_folder(app: AppHandle, state: State<'_, ExchangeHost>) -> 
     let forbidden = forbidden(&app);
     let folder = default_folder(app.path().download_dir().ok(), &forbidden).ok_or("no-folder")?;
     let dir = exchange_dir(&app).ok_or("no-data-dir")?;
+    let old = receive_folder(&app).map(|(d, _)| d);
     store_folder(&dir.join("settings.json"), None)?;
+    if let Some(old) = old.filter(|o| *o != folder) {
+        state.drop_paused_parts(&app, &old);
+    }
     state.use_folder(&app, folder);
     Ok(())
 }

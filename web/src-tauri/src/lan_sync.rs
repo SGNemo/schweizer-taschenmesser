@@ -625,6 +625,7 @@ impl HubWipe for AppHub<'_> {
             let _one = crate::exchange_files::DECODING
                 .lock()
                 .unwrap_or_else(|p| p.into_inner());
+            crate::exchange_files::wiped();
             let _ = std::fs::remove_dir_all(cache.join(crate::exchange_files::THUMBS));
         }
         self.0
