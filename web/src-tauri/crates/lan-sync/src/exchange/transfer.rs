@@ -19,7 +19,7 @@
 //!   [`CHECK_EVERY`]; while a transfer streams, chunks go out without asking more.
 
 use super::control::Exchange;
-use super::files::{Decision, ExchangeFiles, SendOutcome, Stopped};
+use super::files::{Decision, ExchangeFiles, SendOutcome, Session, Stopped};
 use super::session::Step;
 use super::wire::{self, Code, Offer, RefuseCode, ResultCode};
 use crate::noise::PublicKey;
@@ -92,6 +92,8 @@ pub(crate) struct Ctx<'a> {
     pub exchange: &'a Exchange,
     pub files: &'a dyn ExchangeFiles,
     pub peer: &'a PublicKey,
+    /// This connection's number (`files::Session`): the store lets the newest one win.
+    pub session: Session,
 }
 
 impl Transfers {
@@ -163,7 +165,7 @@ impl Transfers {
     /// The shell decides on an offer of the device; the answer goes out.
     fn decide(&mut self, cx: &Ctx<'_>, offer: &Offer) -> Step {
         let id = *offer.id();
-        match cx.files.offered(cx.peer, offer) {
+        match cx.files.offered(cx.peer, cx.session, offer) {
             Decision::Accept { from } if from <= offer.size() => {
                 self.active_in = Some(Incoming {
                     id,
@@ -194,7 +196,7 @@ impl Transfers {
         if offset != inc.next || inc.next.saturating_add(len) > inc.size {
             return Step::Close;
         }
-        match cx.files.write(cx.peer, &id, offset, bytes) {
+        match cx.files.write(cx.peer, cx.session, &id, offset, bytes) {
             Ok(()) => {
                 inc.next += len;
                 Step::Continue
@@ -216,10 +218,10 @@ impl Transfers {
         self.ended_in.push(id);
         // the session knows the length: a short file never reaches `finish`
         if inc.next != inc.size {
-            cx.files.stopped(cx.peer, &id, Stopped::Lost);
+            cx.files.stopped(cx.peer, cx.session, &id, Stopped::Lost);
             return result(&id, ResultCode::Mismatch);
         }
-        let code = cx.files.finish(cx.peer, &id);
+        let code = cx.files.finish(cx.peer, cx.session, &id);
         if code == ResultCode::Ok {
             cx.exchange.record(cx.peer, now);
         }
@@ -232,11 +234,13 @@ impl Transfers {
         };
         if self.active_in.as_ref().is_some_and(|i| i.id == id) {
             self.end_in(id);
-            cx.files.stopped(cx.peer, &id, Stopped::Cancelled);
+            cx.files
+                .stopped(cx.peer, cx.session, &id, Stopped::Cancelled);
         } else if let Some(at) = self.waiting_in.iter().position(|(w, ..)| *w == id) {
             self.waiting_in.remove(at);
             self.ended_in.push(id);
-            cx.files.stopped(cx.peer, &id, Stopped::Withdrawn);
+            cx.files
+                .stopped(cx.peer, cx.session, &id, Stopped::Withdrawn);
         } else if let Some(at) = self.parked_in.iter().position(|p| *p.id() == id) {
             // the shell never saw it
             self.parked_in.remove(at);
@@ -312,7 +316,8 @@ impl Transfers {
                     from: None,
                     answered: true,
                 });
-                cx.files.sent(cx.peer, &id, SendOutcome::Waiting(reason));
+                cx.files
+                    .sent(cx.peer, cx.session, &id, SendOutcome::Waiting(reason));
                 Step::Continue
             }
             // an offer the slot gave up for an accepted one: it waits on this side already
@@ -324,7 +329,8 @@ impl Transfers {
                 if let Some(w) = self.waiting_out.iter_mut().find(|w| w.id == id) {
                     w.answered = true;
                 }
-                cx.files.sent(cx.peer, &id, SendOutcome::Waiting(reason));
+                cx.files
+                    .sent(cx.peer, cx.session, &id, SendOutcome::Waiting(reason));
                 Step::Continue
             }
             None => self.late_out(&id),
@@ -418,7 +424,7 @@ impl Transfers {
             if accepted.is_some() {
                 continue;
             }
-            match cx.files.decided(cx.peer, &id) {
+            match cx.files.decided(cx.peer, cx.session, &id) {
                 Some(Decision::Accept { from }) if from <= size => {
                     self.waiting_in[at].2 = Some(from);
                 }
@@ -453,7 +459,7 @@ impl Transfers {
             }
         }
         // a file the PC took out of its queue while the device was still asked about it
-        let gone = |id: &[u8; 16]| !cx.files.queued(cx.peer, id);
+        let gone = |id: &[u8; 16]| !cx.files.queued(cx.peer, cx.session, id);
         if let Some(o) = self
             .active_out
             .take_if(|o| matches!(o.state, Out::Offered | Out::Streaming(_)) && gone(&o.id))
@@ -474,7 +480,10 @@ impl Transfers {
         let want = left.min(wire::MAX_CHUNK);
         let mut body = vec![0u8; 24 + want];
         body[..24].copy_from_slice(&wire::chunk_header(&id, next));
-        match cx.files.read(cx.peer, &id, next, &mut body[24..]) {
+        match cx
+            .files
+            .read(cx.peer, cx.session, &id, next, &mut body[24..])
+        {
             Ok(n) if n > 0 && n <= want => {
                 body.truncate(24 + n);
                 if let Some(o) = self.active_out.as_mut() {
@@ -508,7 +517,7 @@ impl Transfers {
         }
         let mut skip = self.done_out.clone();
         skip.extend(self.waiting_out.iter().map(|w| w.id));
-        match cx.files.next_offer(cx.peer, &skip) {
+        match cx.files.next_offer(cx.peer, cx.session, &skip) {
             // the shell skips them; this checks it once more
             Some(offer) if !skip.contains(offer.id()) => {
                 self.active_out = Some(Outgoing {
@@ -526,7 +535,8 @@ impl Transfers {
     /// outgoing files stay queued, waiting prompts go).
     pub fn leave(&mut self, cx: &Ctx<'_>) {
         if let Some(inc) = self.active_in.take() {
-            cx.files.stopped(cx.peer, &inc.id, Stopped::Lost);
+            cx.files
+                .stopped(cx.peer, cx.session, &inc.id, Stopped::Lost);
         }
         for (id, _, accepted) in self.waiting_in.drain(..) {
             // a yes of the PC's user that had not started yet keeps what the shell prepared
@@ -535,15 +545,17 @@ impl Transfers {
             } else {
                 Stopped::Withdrawn
             };
-            cx.files.stopped(cx.peer, &id, how);
+            cx.files.stopped(cx.peer, cx.session, &id, how);
         }
         // parked offers never reached the shell
         self.parked_in.clear();
         if let Some(out) = self.active_out.take() {
-            cx.files.sent(cx.peer, &out.id, SendOutcome::Interrupted);
+            cx.files
+                .sent(cx.peer, cx.session, &out.id, SendOutcome::Interrupted);
         }
         for w in self.waiting_out.drain(..) {
-            cx.files.sent(cx.peer, &w.id, SendOutcome::Interrupted);
+            cx.files
+                .sent(cx.peer, cx.session, &w.id, SendOutcome::Interrupted);
         }
     }
 
@@ -557,7 +569,7 @@ impl Transfers {
         if failure {
             self.failures += 1;
         }
-        cx.files.sent(cx.peer, &id, outcome);
+        cx.files.sent(cx.peer, cx.session, &id, outcome);
     }
 
     /// A record for an incoming transfer this side does not run: dropped if this session ended it

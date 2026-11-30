@@ -58,4 +58,30 @@ describe('fake exchange (e2e builds)', () => {
     expect(events).toContainEqual({ type: 'closed', reason: 'paused', minutes: null });
     await expect(s.ping()).rejects.toThrow('closed');
   });
+
+  it('files: arrive in steps, ask above 100 MB, the phone sends a cached copy', async () => {
+    const pc = createFakeExchange('pc');
+    const notes: [string, boolean][] = [];
+    pc.onFile((token, progress) => notes.push([token, progress]));
+    const t = hooks().fileArrives('Foto.jpg', 4000);
+    vi.advanceTimersByTime(1000);
+    const [f] = await pc.files();
+    expect(f).toMatchObject({ token: t, state: 'done', done: 4000, risk: 'plain' });
+    expect(JSON.stringify(f)).not.toMatch(/path/);
+    expect(notes.filter((n) => n[1])).toHaveLength(3);
+    expect((await pc.status()).files).toHaveLength(1);
+    const big = hooks().fileArrives('setup.exe', 200 * 1024 * 1024);
+    const asking = (await pc.files()).find((x) => x.token === big)!;
+    expect(asking).toMatchObject({ state: 'asking', reason: 'large', risk: 'other' });
+
+    const phone = createFakeExchange('phone');
+    await expect(phone.sendFile('../x')).rejects.toThrow('not-found');
+    const queued = await phone.sendFile('d'.repeat(32));
+    expect((await phone.files())[0]).toMatchObject({ token: queued, state: 'queued' });
+    const events: unknown[] = [];
+    await phone.open((e) => events.push(e));
+    vi.advanceTimersByTime(1000);
+    expect((await phone.files())[0]).toMatchObject({ state: 'done', direction: 'out' });
+    expect(events).toContainEqual({ type: 'file', token: queued, progress: false });
+  });
 });

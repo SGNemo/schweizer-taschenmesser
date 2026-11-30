@@ -10,14 +10,22 @@
 //!   immediate. No frame from the network reaches them.
 //! * The web view takes received items over (`exchange_take`, then `exchange_confirm`) and hears
 //!   `exchange://changed` (no payload) when something arrived or a device answered.
+//! * Files (package 2b-2): the hub gets `FEATURE_FILES` through `Exchange::with_files` with the
+//!   disk store (`lan_sync::exchange::store`, state in `exchange/files/`), received files go to
+//!   `Downloads/Nemo` (created on the first file; refused when it is a startup or system folder –
+//!   then the PC offers no files). `exchange_status` lists them as `files` (token, cleaned name,
+//!   size, type, risk, state, progress – never a path); `exchange://file` (`{ token, progress }`)
+//!   says one changed, progress at most four times a second per file.
 //!
 //! Nothing here logs: no text, link, name or size.
 
+use crate::exchange_files::{default_folder, forbidden_folders, ShellHost};
 use crate::exchange_store::{
     hex, id_from_hex, kind_from, unix_ms, Answer, Entry, Inbox, Key, Outbox,
 };
 use crate::texts::{self, Lang};
 use lan_sync::exchange::control::Stored;
+use lan_sync::exchange::store::{DiskFiles, FileView, Limits};
 use lan_sync::exchange::wire::{AckState, Item};
 use lan_sync::exchange::{Exchange, ExchangeInbox, ExchangeOutbox, InboxFull};
 use lan_sync::input::{FileSwitch, MasterSwitch, Remote};
@@ -30,11 +38,22 @@ use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter as _, Manager as _, State};
 
 const CHANGED: &str = "exchange://changed";
+/// One file changed (payload `FileNote`): its state, or only its progress.
+const FILE: &str = "exchange://file";
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct FileNote<'a> {
+    token: &'a str,
+    progress: bool,
+}
 
 /// Managed state: inbox and outbox (they outlive a hub restart) and the running hub's parts.
 #[derive(Default)]
 pub struct ExchangeHost {
     files: Mutex<Option<(Arc<Inbox>, Arc<Outbox>)>>,
+    /// The disk store of files (opened once per run; `None` inside when files are off here).
+    disk: Mutex<Option<Option<Arc<DiskFiles>>>>,
     slot: Mutex<Option<Parts>>,
     /// A confirmation is on screen; a second one is refused instead of stacked.
     asking: AtomicBool,
@@ -124,19 +143,55 @@ impl ExchangeHost {
     }
 
     /// "Alle Daten löschen": inbox and outbox held for the run go, so nothing old is served or
-    /// written back after the wipe.
+    /// written back after the wipe. The file records go too (received files stay in their folder).
     pub(crate) fn forget_files(&self) {
         let mut files = match self.files.lock() {
             Ok(f) => f,
             Err(p) => p.into_inner(),
         };
         *files = None;
+        let mut disk = match self.disk.lock() {
+            Ok(d) => d,
+            Err(p) => p.into_inner(),
+        };
+        *disk = None;
+    }
+
+    /// The disk store of files, opened once per run (its records outlive a hub restart). `None`
+    /// when there is no data folder or the receive folder is refused.
+    fn disk(&self, app: &AppHandle) -> Option<Arc<DiskFiles>> {
+        let mut disk = match self.disk.lock() {
+            Ok(d) => d,
+            Err(p) => p.into_inner(),
+        };
+        if disk.is_none() {
+            *disk = Some(open_disk(app));
+        }
+        disk.clone().flatten()
     }
 
     fn parts(&self) -> Result<Parts, String> {
         let slot = self.slot.lock().map_err(|_| "internal")?;
         Ok(slot.as_ref().ok_or("not-started")?.clone())
     }
+}
+
+fn open_disk(app: &AppHandle) -> Option<Arc<DiskFiles>> {
+    let data = exchange_dir(app)?.join("files");
+    let forbidden = forbidden_folders(
+        crate::capture::app_data_folder(app),
+        app.path().config_dir().ok(),
+    );
+    let folder = default_folder(app.path().download_dir().ok(), &forbidden)?;
+    let host = Arc::new(ShellHost::new(crate::capture::native_lang(app).tag()));
+    let notify = app.clone();
+    host.set_notify(Some(Box::new(move |token: &str, progress: bool| {
+        let _ = notify.emit(FILE, FileNote { token, progress });
+        if !progress {
+            let _ = notify.emit(CHANGED, ());
+        }
+    })));
+    Some(Arc::new(DiskFiles::open(host, Limits::PC, &data, folder)))
 }
 
 fn switch_at(dir: &Path) -> Arc<dyn MasterSwitch> {
@@ -167,7 +222,7 @@ pub fn parts(app: &AppHandle, lan_dir: &Path, trust: Arc<FileTrustStore>) -> Arc
         .collect();
     outbox.keep_only(&active);
     let switch = switch_at(&dir);
-    Arc::new(Exchange::new(
+    let exchange = Exchange::new(
         switch,
         trust,
         Arc::new(HubInbox {
@@ -178,7 +233,12 @@ pub fn parts(app: &AppHandle, lan_dir: &Path, trust: Arc<FileTrustStore>) -> Arc
             outbox,
             app: app.clone(),
         }),
-    ))
+    );
+    // files only with a store and a folder that may take them (`FEATURE_FILES` is offered then)
+    Arc::new(match host.disk(app) {
+        Some(disk) => exchange.with_files(disk),
+        None => exchange,
+    })
 }
 
 /// The PC's controls reach the running hub.
@@ -214,6 +274,15 @@ pub fn keep_only(app: &AppHandle, active: &[PublicKey]) {
     if let Some((_, outbox)) = app.state::<ExchangeHost>().files(app) {
         let keep: Vec<String> = active.iter().map(|k| hex(k.as_bytes())).collect();
         outbox.keep_only(&keep);
+    }
+    // files queued for a device that is no longer paired leave the queue
+    if let Some(disk) = app.state::<ExchangeHost>().disk(app) {
+        let keep: Vec<String> = active.iter().map(|k| hex(k.as_bytes())).collect();
+        for v in disk.views() {
+            if v.direction == lan_sync::exchange::store::Direction::Out && !keep.contains(&v.peer) {
+                disk.withdraw(&v.token);
+            }
+        }
     }
 }
 
@@ -290,6 +359,8 @@ pub struct StatusDto {
     enabled: bool,
     devices: Vec<DeviceDto>,
     queued: Vec<QueuedDto>,
+    /// Files both ways (no path, ever).
+    files: Vec<FileView>,
 }
 
 #[derive(Serialize)]
@@ -310,6 +381,7 @@ pub fn exchange_status(app: AppHandle, state: State<'_, ExchangeHost>) -> Status
         .into_iter()
         .map(|(peer, id, state)| QueuedDto { peer, id, state })
         .collect();
+    let files = state.disk(&app).map(|d| d.views()).unwrap_or_default();
     let Ok(parts) = state.parts() else {
         // the hub is off: the stored switch still says what the module is at this PC
         let enabled = exchange_dir(&app).is_some_and(|d| switch_at(&d).enabled());
@@ -318,6 +390,7 @@ pub fn exchange_status(app: AppHandle, state: State<'_, ExchangeHost>) -> Status
             enabled,
             devices: Vec::new(),
             queued,
+            files,
         };
     };
     let devices = parts
@@ -342,6 +415,7 @@ pub fn exchange_status(app: AppHandle, state: State<'_, ExchangeHost>) -> Status
         enabled: parts.exchange.enabled(),
         devices,
         queued,
+        files,
     }
 }
 
@@ -499,6 +573,9 @@ pub fn exchange_set_device(
         if let Some((_, outbox)) = state.files(&app) {
             outbox.discard_for(&hex(key.as_bytes()));
             let _ = app.emit(CHANGED, ());
+        }
+        if let Some(disk) = state.disk(&app) {
+            disk.withdraw_for(key.as_bytes());
         }
     }
     Ok(())

@@ -52,6 +52,13 @@ serde_json = "1"
 taschenmesser-lan-sync = { path = "crates/lan-sync", default-features = false }
 base64 = "0.22"
 zeroize = "1"
+# Device exchange files (src/exchange_files.rs): the local day for the daily byte count (resets at
+# local midnight). Already in the lockfile (the torrent engine's).
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+
+# Device exchange files: free space before an accept (statvfs; Windows: GetDiskFreeSpaceExW).
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 
 # The desktop updater. Android updates through the apk-installer plugin instead.
 # `minisign-verify` + `base64` re-check the signature of the portable executable before it replaces
@@ -110,6 +117,7 @@ windows = { version = "0.61", features = [
   "Win32_Networking_NetworkListManager",
   "Win32_Networking_WinSock",
   "Win32_System_Com",
+  "Win32_Storage_FileSystem",
   "Win32_System_Registry",
   "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",

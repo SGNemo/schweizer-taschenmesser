@@ -1069,6 +1069,8 @@ fn exchange_commands_sit_on_their_side_only() {
         "exchange_client_close",
         "exchange_client_take",
         "exchange_client_confirm",
+        "exchange_client_files",
+        "exchange_client_send_file",
     ];
     let pc_side = [
         "exchange_status",

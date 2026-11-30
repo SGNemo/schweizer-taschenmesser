@@ -71,6 +71,8 @@ enum Phase {
 pub struct ExchangeConn {
     exchange: Arc<Exchange>,
     peer: PublicKey,
+    /// This connection's number for the file store (`files::Session`).
+    session: super::files::Session,
     phase: Phase,
     /// Counted in the exchange's live sessions (from an accepted `open` until the drop).
     counted: bool,
@@ -87,6 +89,7 @@ impl ExchangeConn {
         ExchangeConn {
             exchange,
             peer,
+            session: super::store::next_session(),
             phase: Phase::AwaitHello,
             counted: false,
             opened: false,
@@ -187,6 +190,7 @@ impl ExchangeConn {
                 exchange,
                 files: store,
                 peer,
+                session: self.session,
             };
             return files.on_frame(&cx, tag, body, now);
         }
@@ -282,6 +286,7 @@ impl ExchangeConn {
             exchange: &self.exchange,
             files: store,
             peer: &self.peer,
+            session: self.session,
         };
         files.poll(&cx, now)
     }
@@ -314,6 +319,7 @@ impl ExchangeConn {
                 exchange: &self.exchange,
                 files: store,
                 peer: &self.peer,
+                session: self.session,
             };
             files.leave(&cx);
         }

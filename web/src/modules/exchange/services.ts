@@ -145,6 +145,8 @@ async function resend(ex: ExchangeService, states: readonly string[]): Promise<v
 function onPhoneEvent(ex: ExchangeService, e: ExchangeEvent, life: Life): void {
   if (e.type === 'received') void pull(ex).catch(() => undefined);
   else if (e.type === 'answer') void serial(() => answered(e.id, e.state)).catch(() => undefined);
+  // file cards come with package 2c; the shell keeps their state meanwhile
+  else if (e.type === 'file') return;
   else {
     life.closed = true;
     // an older session's end (it was replaced or dropped) says nothing about the current one

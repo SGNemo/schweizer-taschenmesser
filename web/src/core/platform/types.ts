@@ -301,6 +301,45 @@ export interface ExchangeDevice {
   connected: boolean;
 }
 
+/** Where a file stands (`src-tauri/crates/lan-sync/src/exchange/store.rs` `FileState`). */
+export type ExchangeFileState =
+  | 'asking'
+  | 'receiving'
+  | 'sending'
+  | 'paused'
+  | 'done'
+  | 'mismatch'
+  | 'full'
+  | 'failed'
+  | 'cancelled'
+  | 'declined'
+  | 'withdrawn'
+  | 'queued'
+  | 'waiting'
+  | 'refused';
+
+/**
+ * One file either way. Never a path: the shell names it by `token` (its commands by token come
+ * in package 2c). `name` is cleaned (in: the final name once in place); `risk` `plain` may be
+ * opened on a click, `other` only shown in its folder; `reason`: `large` / `daily` (asking), a
+ * refuse code (refused), `changed` (failed: the file changed after it was queued).
+ */
+export interface ExchangeFile {
+  token: string;
+  peer: string;
+  id: string;
+  direction: 'in' | 'out';
+  name: string;
+  size: number;
+  mime: string;
+  risk: 'plain' | 'other';
+  state: ExchangeFileState;
+  reason: string | null;
+  /** Bytes written or read so far. */
+  done: number;
+  at: number;
+}
+
 export interface ExchangePcStatus {
   /** The hub runs on this PC. */
   running: boolean;
@@ -309,13 +348,17 @@ export interface ExchangePcStatus {
   devices: ExchangeDevice[];
   /** What this PC queued and the devices have not taken yet (`full`: that device had no room). */
   queued: { peer: string; id: string; state: 'queued' | 'full' }[];
+  /** Files both ways (package 2b-2). */
+  files: ExchangeFile[];
 }
 
 /** What the phone's open session reports. `closed.reason`: `exchange-off`, `not-granted`, `paused`, `limit` (with `minutes`) or `null` (connection gone). */
 export type ExchangeEvent =
   | { type: 'received' }
   | { type: 'answer'; id: string; state: ExchangeAnswerState }
-  | { type: 'closed'; reason: string | null; minutes: number | null };
+  | { type: 'closed'; reason: string | null; minutes: number | null }
+  /** A file changed: its state, or only its progress (at most four times a second). */
+  | { type: 'file'; token: string; progress: boolean };
 
 /** An open session of the phone with its PC. Calls reject with `closed` once it is over. */
 export interface ExchangeSession {
@@ -358,6 +401,16 @@ export interface ExchangeService {
   onChanged(cb: () => void): () => void;
   /** Phone: opens a session with the paired PC (replaces an open one). */
   open(onEvent: (e: ExchangeEvent) => void): Promise<ExchangeSession>;
+  /** Both: the files either way (no paths). */
+  files(): Promise<ExchangeFile[]>;
+  /** PC: a file changed (state, or progress at most four times a second). The phone hears it as a session event. */
+  onFile(cb: (token: string, progress: boolean) => void): () => void;
+  /**
+   * Phone: queues a cached copy (its token from the picker or the share target, package 2c/3)
+   * for the PC; it goes out on the open session or the next. Resolves to the file's token.
+   * Errors: `not-found`, `too-large`, `not-paired`, `storage`.
+   */
+  sendFile(token: string): Promise<string>;
 }
 
 /**
