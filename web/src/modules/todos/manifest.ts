@@ -53,26 +53,23 @@ const manifest: ModuleManifest = {
   widgets: [
     {
       id: 'next',
-      // The "Heute" card (focus audit 2); the key `todos:next` stays, so layouts keep working.
+      // The one ToDo card (pictures round 2): „Jetzt dran“, „Heute“, „Danach“; the key `todos:next` stays, so layouts
+      // keep working, and `todos:open` maps onto it (`LEGACY_WIDGET_KEYS`).
       get title() {
-        return t.focus.plan.title;
+        return t.todos.title;
       },
       defaultSize: 'l',
       sizes: ALL_WIDGET_SIZES,
       component: () => import('./widgets/NextWidget'),
-    },
-    {
-      id: 'open',
-      get title() {
-        return t.todos.meta.widget;
+      // the lake – one boat per thing ticked today; upright at the card's right edge in the wide place, the strip
+      // elsewhere; the fallback sign is the today card
+      picture: {
+        step: 2,
+        spot: 'lake',
+        sign: 'ticks',
+        wide: 'upright',
+        vars: () => import('./picture'),
       },
-      defaultSize: 'm',
-      sizes: ALL_WIDGET_SIZES,
-      // The module's main shape is "fokus" (the Heute card); the open list is the checklist next to it.
-      variant: 'checkliste',
-      component: () => import('./widgets/OpenTasksWidget'),
-      // Living scenes, package 6: the lake – one boat per thing ticked today; the fallback sign is the today card.
-      picture: { step: 2, spot: 'lake', sign: 'ticks', vars: () => import('./picture') },
     },
   ],
   aiSchema,

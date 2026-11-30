@@ -174,3 +174,29 @@ describe('the „Heute“ card reads today’s plan', () => {
     expect(screen.queryByTestId('next-card')).toBeNull();
   });
 });
+
+describe('the one ToDo card (pictures round 2) with the plan leading', () => {
+  it('the plan’s next ToDo stands under „Jetzt dran“ only – never a second time under „Danach“', async () => {
+    await patchFocusSettings({ dayPlan: false });
+    const t = (await taskRepo.active().toArray())[0]!;
+    await taskRepo.create({
+      listId: 'inbox',
+      done: false,
+      priority: 0,
+      order: 1,
+      title: 'Fenster putzen',
+    });
+    plan = {
+      next: { key: `todos:${t.id}`, title: 'Formular ausfüllen' },
+      rows: 1,
+      routinesOpen: 0,
+    };
+    draw();
+    const card = await screen.findByTestId('next-card');
+    expect(card).toHaveAttribute('data-from', 'plan');
+    expect(card).toHaveTextContent('Formular ausfüllen');
+    const after = await screen.findByTestId('todos-after');
+    expect(after).toHaveTextContent('Fenster putzen');
+    expect(after).not.toHaveTextContent('Formular ausfüllen');
+  });
+});

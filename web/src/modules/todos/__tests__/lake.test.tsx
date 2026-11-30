@@ -12,12 +12,12 @@ import manifest from '../manifest';
 import type { PickTask } from '../next';
 import { lakeVars } from '../picture';
 import { taskRepo } from '../repo';
-import OpenTasksWidget from '../widgets/OpenTasksWidget';
+import NextWidget from '../widgets/NextWidget';
 
 /**
- * Package 6 – the lake on "Offene ToDos" (modules/todos.md "Variables", handoff/06-todos; 00-common "Every package
- * proves" 1, 2, 4a, 5, 6): `doneToday` → vars, nothing for what is open, the summary's third part, "Aufgeräumt"
- * as before, and the boat that sails in only after the user's own tick.
+ * Package 6 – the lake (modules/todos.md "Variables", handoff/06-todos; 00-common "Every package proves" 1, 2, 4a, 5,
+ * 6), since pictures round 2 on the one ToDo card: `doneToday` → vars, nothing for what is open, the count in the text,
+ * "Aufgeräumt" without a picture, and the boat that sails in only after the user's own tick.
  */
 const DAY = '2026-10-02';
 const at = (h: number, m = 0, d = 2) => new Date(2026, 9, d, h, m).getTime();
@@ -72,10 +72,14 @@ describe('lakeVars (datum → vars)', () => {
     expect(JSON.stringify(v)).not.toContain('Geheimnis');
   });
 
-  it('the widget declares the lake and its fallback sign; "Heute" keeps no picture', () => {
-    const open = manifest.widgets.find((w) => w.id === 'open')!;
-    expect(open.picture).toMatchObject({ step: 2, spot: 'lake', sign: 'ticks' });
-    expect(manifest.widgets.find((w) => w.id === 'next')!.picture).toBeUndefined();
+  it('the one ToDo card declares the lake, upright in the wide place, and its fallback sign; "todos:open" is gone', () => {
+    expect(manifest.widgets.map((w) => w.id)).toEqual(['next']);
+    expect(manifest.widgets[0]!.picture).toMatchObject({
+      step: 2,
+      spot: 'lake',
+      sign: 'ticks',
+      wide: 'upright',
+    });
   });
 });
 
@@ -93,20 +97,20 @@ function renderCard(kind: PictureKind) {
     <MemoryRouter>
       <PictureKindContext.Provider value={kind}>
         <section data-size="m" data-picture={kind}>
-          <OpenTasksWidget />
+          <NextWidget />
         </section>
       </PictureKindContext.Provider>
     </MemoryRouter>,
   );
 }
-const summary = () => document.querySelector('p[class*="summary"]')?.textContent ?? '';
+const count = () => screen.queryAllByTestId('todos-count').map((e) => e.textContent?.trim());
 const hulls = (el: Element) =>
   [...el.querySelectorAll('[data-part="hull"]')].reduce(
     (n, p) => n + (p.getAttribute('d')?.match(/[Mm]/g) ?? []).length,
     0,
   );
 
-describe('the card "Offene ToDos" with its lake', () => {
+describe('the one ToDo card with its lake', () => {
   beforeEach(async () => {
     setNow(() => at(10));
     await db.table('todos_task').clear();
@@ -126,8 +130,8 @@ describe('the card "Offene ToDos" with its lake', () => {
     });
     useUiStore.getState().setPictures('playful');
     useUiStore.getState().setPictureShown('todos', true);
-    await taskRepo.create({ ...base, title: 'Formular ausfüllen' });
-    await taskRepo.create({ ...base, title: 'Termin vereinbaren' });
+    await taskRepo.create({ ...base, title: 'Formular ausfüllen', order: 0 });
+    await taskRepo.create({ ...base, title: 'Termin vereinbaren', order: 1 });
     await taskRepo.create({ ...base, title: 'Recherche', done: true, completedAt: at(9) });
     await taskRepo.create({ ...base, title: 'Bücher', done: true, completedAt: at(9, 30) });
   });
@@ -143,25 +147,29 @@ describe('the card "Offene ToDos" with its lake', () => {
     const pic = await screen.findByTestId('card-picture');
     await waitFor(() => expect(hulls(pic)).toBe(2));
     expect(pic).toHaveAttribute('aria-hidden', 'true');
-    expect(summary()).toBe('2 offen · 2 heute erledigt');
+    // no text on the picture: the count stands once, after „Heute“
+    expect(pic.textContent).toBe('');
+    expect(pic.querySelector('text')).toBeNull();
+    await waitFor(() => expect(count()).toEqual(['· 2 erledigt']));
   });
 
-  it('nothing open but things ticked: the empty line names them beside the boats', async () => {
+  it('nothing open but things ticked: the count stands once, beside the boats', async () => {
     for (const x of await taskRepo.active().toArray())
       if (!x.done) await taskRepo.update(x.id, { done: true, completedAt: at(9, 45) });
     const { container } = renderCard('scene');
     const pic = await screen.findByTestId('card-picture');
     await waitFor(() => expect(hulls(pic)).toBe(4));
-    expect(container).toHaveTextContent('Keine offenen Aufgaben · 4 heute erledigt');
+    expect(container).toHaveTextContent('Alles erledigt.');
+    expect(count()).toEqual(['· 4 erledigt']);
   });
 
-  it('"Aufgeräumt": the card as before the package – no picture, two-part summary', async () => {
+  it('"Aufgeräumt": no picture, the count in the text all the same', async () => {
     useUiStore.getState().setPictures('tidy');
     // tidy: home gives the card no picture kind
     const { container } = renderCard('none');
-    await waitFor(() => expect(summary()).toBe('2 offen'));
+    await waitFor(() => expect(count()).toEqual(['· 2 erledigt']));
     expect(container.querySelector('[data-card-picture]')).toBeNull();
-    expect(container.querySelector('svg')).toBeNull();
+    expect(container.querySelector('[data-layer]')).toBeNull();
   });
 
   it('a tick lets the new boat sail in; an undo takes it away without one', async () => {
@@ -169,13 +177,13 @@ describe('the card "Offene ToDos" with its lake', () => {
     const pic = await screen.findByTestId('card-picture');
     await waitFor(() => expect(hulls(pic)).toBe(2));
     expect(pic.querySelector('[data-new]')).toBeNull();
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Formular ausfüllen' }));
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Termin vereinbaren' }));
     await waitFor(() => expect(hulls(pic)).toBe(3));
     expect(pic.querySelectorAll('[data-new="sail"]').length).toBeGreaterThan(0);
-    expect(summary()).toBe('1 offen · 3 heute erledigt');
+    await waitFor(() => expect(count()).toEqual(['· 3 erledigt']));
     // the undo of the toast: the boat leaves, nothing plays
     await act(async () => {
-      const t = (await taskRepo.active().toArray()).find((x) => x.title === 'Formular ausfüllen')!;
+      const t = (await taskRepo.active().toArray()).find((x) => x.title === 'Termin vereinbaren')!;
       await taskRepo.update(t.id, { done: false, completedAt: undefined });
     });
     await waitFor(() => expect(hulls(pic)).toBe(2));
@@ -187,7 +195,7 @@ describe('the card "Offene ToDos" with its lake', () => {
     const pic = await screen.findByTestId('card-picture');
     await waitFor(() => expect(hulls(pic)).toBe(2));
     await act(async () => {
-      const t = (await taskRepo.active().toArray()).find((x) => x.title === 'Termin vereinbaren')!;
+      const t = (await taskRepo.active().toArray()).find((x) => x.title === 'Formular ausfüllen')!;
       await taskRepo.update(t.id, { done: true, completedAt: at(10) });
     });
     await waitFor(() => expect(hulls(pic)).toBe(3));

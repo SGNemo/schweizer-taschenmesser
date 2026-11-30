@@ -23,7 +23,7 @@ export const fallingOf = (cond: Cond): '' | 'rain' | 'snow' =>
  * own light and colour book, so each is the very expression the landscape uses (`spotCtx.test.ts` checks that) and
  * declared only when a spot asks for it –, `falling` and the unlit `tok`.
  */
-export function spotCtx(ctx: LayerCtx): SpotCtx {
+export function spotCtx(ctx: LayerCtx, form: SpotCtx['form'] = 'wide'): SpotCtx {
   const s = ctx.state;
   const key = ctx.sky;
   const n = skyOffsets(key, s.theme === 'dark' ? 'dark' : 'light').length;
@@ -56,5 +56,5 @@ export function spotCtx(ctx: LayerCtx): SpotCtx {
       );
     },
   };
-  return { ...ctx, C, falling: fallingOf(s.cond), tok };
+  return { ...ctx, C, falling: fallingOf(s.cond), tok, form };
 }

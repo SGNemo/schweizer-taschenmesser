@@ -36,7 +36,7 @@ test.describe('Heute card (focus audit 2, package 2)', () => {
     await addEvent(page, 'Zahnarzt', '11:30');
     await ready(page, '/');
     const card = page.getByTestId('widget-todos:next');
-    await expect(card.getByRole('heading', { name: 'Heute', level: 2 })).toBeVisible();
+    await expect(card.getByRole('heading', { name: 'ToDos', level: 2 })).toBeVisible();
     await expect(card.getByTestId('today-until')).toContainText('in 1 Std 30 Min');
     await expect(card.getByTestId('today-until')).toContainText('11:30 Zahnarzt');
     await expect(card.getByTestId('next-card')).toContainText('Formular ausfüllen');

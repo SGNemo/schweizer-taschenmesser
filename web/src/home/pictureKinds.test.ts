@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WidgetPicture } from '@/core/modules/types';
-import { pictureKinds, withFoldedPicture, type KindCard, type KindOptions } from './pictureKinds';
+import { pictureKinds, type KindCard, type KindOptions } from './pictureKinds';
 
 const weather: KindCard = {
   key: 'weather:today',
@@ -126,29 +126,34 @@ describe('pictureKinds (CONCEPT-HOME §4)', () => {
   });
 });
 
-describe('withFoldedPicture (package 7: the calendar\'s birds on the "Heute" card)', () => {
-  const today: KindCard = { key: 'todos:next', moduleId: 'todos' };
-  const wire: KindCard = {
+describe("`wide: 'none'` (pictures round 2): no picture in the wide place, the strip elsewhere", () => {
+  const wire = (widePlace?: boolean): KindCard => ({
     key: 'calendar:today',
     moduleId: 'calendar',
-    picture: { step: 2, spot: 'wire', vars: () => Promise.resolve({ default: () => null }) },
-  };
-  it('lends the folded picture to the "Heute" card, which then counts as a scene of the calendar', () => {
-    const cards = withFoldedPicture([today, plain('b')], 'todos:next', wire);
-    expect(cards[0]).toMatchObject({
-      key: 'todos:next',
-      moduleId: 'calendar',
-      picture: wire.picture,
-    });
-    expect(pictureKinds(cards, all)['todos:next']).toBe('scene');
-    // the calendar's "Bild zeigen" off takes it away
-    expect(pictureKinds(cards, { ...all, off: ['calendar'] })['todos:next']).toBe('none');
+    picture: {
+      step: 2,
+      spot: 'wire',
+      sign: 'ring',
+      wide: 'none',
+      vars: () => Promise.resolve({ default: () => null }),
+    } as WidgetPicture,
+    widePlace,
   });
-  it("lends nothing without a folded picture, and never over the card's own", () => {
-    expect(withFoldedPicture([today], 'todos:next', undefined)).toEqual([today]);
-    const own = scene('todos');
-    const withOwn = { ...own, key: 'todos:next' };
-    expect(withFoldedPicture([withOwn], 'todos:next', wire)[0]).toBe(withOwn);
+  it('is none in the wide place and takes no place in the cap', () => {
+    const cards = [wire(true), ...['a', 'b', 'c', 'd', 'e', 'f'].map((id) => scene(id))];
+    expect(kinds(cards)).toEqual(['none', ...Array(6).fill('scene')]);
+  });
+  it('is a scene (its strip) on every other card – the phone, size s – as before', () => {
+    expect(kinds([wire(false)])).toEqual(['scene']);
+    expect(kinds([wire(undefined)])).toEqual(['scene']);
+  });
+  it("leaves 'corner' and 'upright' pictures scenes in the wide place", () => {
+    for (const wide of ['corner', 'upright'] as const) {
+      const c = scene('todos');
+      expect(kinds([{ ...c, widePlace: true, picture: { ...c.picture!, wide } }])).toEqual([
+        'scene',
+      ]);
+    }
   });
 });
 

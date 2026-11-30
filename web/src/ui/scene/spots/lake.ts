@@ -35,6 +35,39 @@ export const LAKE_STARS: readonly (readonly [number, number])[] = [
   [1242, 22],
   [1278, 42],
 ];
+/**
+ * The upright form (pictures round 2, handoff 1 §3; mockup `upright.js` `UP.lake`): the lake's east end by the jetty –
+ * seven places in a zigzag from the near shore outward, seven stars climbing over the far shore in front of the
+ * massif, each with its place on the water.
+ */
+export const LAKE_UP = { x1: 1300, w: 104 } as const;
+export const LAKE_UP_SLOTS: readonly (readonly [number, number])[] = [
+  [1226, 294],
+  [1284, 276],
+  [1247, 279],
+  [1217, 281],
+  [1266, 269],
+  [1229, 268],
+  [1253, 299],
+];
+export const LAKE_UP_STARS: readonly (readonly [number, number])[] = [
+  [1214, 208],
+  [1246, 190],
+  [1280, 200],
+  [1262, 166],
+  [1226, 152],
+  [1254, 128],
+  [1286, 140],
+];
+export const LAKE_UP_MIRROR: readonly (readonly [number, number])[] = [
+  [1214, 300],
+  [1246, 297],
+  [1280, 298.5],
+  [1262, 293.5],
+  [1226, 291.5],
+  [1254, 288],
+  [1286, 289.5],
+];
 export const LAKE_MAX = 7;
 /** How far the new boat sails in from the left (mockup `Cards.stills` "boat": 70 units). */
 export const SAIL_IN = 70;
@@ -45,7 +78,9 @@ const count = (v: { done?: unknown } | undefined): number =>
 export const lake: Spot<LakeVars> = {
   span: [1036, 1300],
   minHeight: 44,
+  up: LAKE_UP,
   layer(vars, X, prev) {
+    const upright = X.form === 'upright';
     const { f } = X;
     const L = X.lit;
     const s = X.state;
@@ -66,9 +101,14 @@ export const lake: Spot<LakeVars> = {
     };
     if (X.dark && s.cover < 3 && !X.falling && !s.fog && n) {
       // the figure stands low over the lake (inside every crop's height) and lies mirrored on the water
+      // (upright: the figure climbs over the far shore at its own places, its mirror at its own places on the water)
       const top = X.view[1] + 10;
-      const st = LAKE_STARS.slice(0, n).map((q) => [q[0], Math.max(top, q[1] + 150)] as const);
-      const mir = LAKE_STARS.slice(0, n).map((q) => [q[0], 300 - (q[1] - 22) * 0.36] as const);
+      const st = upright
+        ? LAKE_UP_STARS.slice(0, n)
+        : LAKE_STARS.slice(0, n).map((q) => [q[0], Math.max(top, q[1] + 150)] as const);
+      const mir = upright
+        ? LAKE_UP_MIRROR.slice(0, n)
+        : LAKE_STARS.slice(0, n).map((q) => [q[0], 300 - (q[1] - 22) * 0.36] as const);
       if (n > 1) {
         o += X.el('path', {
           d: X.pts(st),
@@ -124,8 +164,12 @@ export const lake: Spot<LakeVars> = {
     const lampMirror = ['', ''];
     const jibs = new Map<string, string[]>();
     let glows = '';
-    for (let i = 0; i < n; i++) {
-      const [x, y] = LAKE_SLOTS[i]!;
+    // upright: far boats first (by y), so a nearer sail lies over a farther one; colours stay by index
+    const slots = upright ? LAKE_UP_SLOTS : LAKE_SLOTS;
+    const order = Array.from({ length: n }, (_, i) => i);
+    if (upright) order.sort((a, b) => slots[a]![1] - slots[b]![1]);
+    for (const i of order) {
+      const [x, y] = slots[i]!;
       const k = 1.7 * (0.8 + (y - 274) / 60);
       const j = i === fresh ? 1 : 0;
       hull[j] +=

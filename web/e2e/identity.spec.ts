@@ -14,7 +14,7 @@ test.describe('Module identity', () => {
     await ready(page, '/');
     const widget = page.getByTestId('widget-finance:balance');
     await expect(widget).toHaveAttribute('data-hue', 'teal');
-    await expect(page.getByTestId('widget-todos:open')).toHaveAttribute('data-hue', 'moss');
+    await expect(page.getByTestId('widget-todos:next')).toHaveAttribute('data-hue', 'moss');
     // The chip is decoration: hidden from assistive tech, the title stays the accessible name.
     await expect(widget.getByRole('heading', { level: 2 })).toHaveText('Kontostand');
     const chipColor = await widget

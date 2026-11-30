@@ -9,7 +9,7 @@ import { DESKTOP, PHONE, startSeeded } from './guards';
  */
 const FALLBACKS = [
   ['habits:today', 'ring'],
-  ['todos:open', 'ticks'],
+  ['todos:next', 'ticks'],
 ] as const;
 
 /** The sign's computed colour, the card title's and the module hue's, read inside the card. */

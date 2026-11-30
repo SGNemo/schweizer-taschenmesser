@@ -10,3 +10,12 @@ export const useWidgetSize = (): WidgetSizeName => useContext(WidgetSizeContext)
 /** Rows to show per size, e.g. `rowsFor('m', [3, 5, 8])` → 5. */
 export const rowsFor = (size: WidgetSizeName, rows: readonly [number, number, number]): number =>
   size === 's' ? rows[0] : size === 'm' ? rows[1] : rows[2];
+
+/**
+ * Whether the card stands in the overview's "wide place" (pictures round 2, 0-common "Measures": size m or l, the page
+ * container ≥ 44rem and the viewport ≥ 900 px). `Home` sets it per card before the first paint; outside the overview
+ * (previews, tests) a card is in the wide place. Content and picture place switch on this one flag.
+ */
+export const WidePlaceContext = createContext<boolean>(true);
+
+export const useWidePlace = (): boolean => useContext(WidePlaceContext);

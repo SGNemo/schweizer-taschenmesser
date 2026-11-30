@@ -18,7 +18,7 @@ export function lakeVars(tasks: readonly PickTask[], day: string): LakeVars {
   return { done: Math.min(LAKE_MAX, n), sign: Math.min(TICKS_MAX, n) };
 }
 
-/** The picture hook of `todos:open` (`picture.vars`): `undefined` while the ToDos load. */
+/** The picture hook of `todos:next` (`picture.vars`): `undefined` while the ToDos load. */
 export default function useLakeVars(): LakeVars | undefined {
   // the date as a state, once a minute: the count starts again at midnight with the date, not while one looks
   const day = toDateString(new Date(useNow(60_000)));
