@@ -1023,8 +1023,9 @@ export interface PlanDone {
   /** `false`: listed without „Wieder öffnen“ even though the source has `onReopen`. */
   reopen?: false;
   /**
-   * When it was finished (epoch ms), where the source keeps the moment (a ToDo's `completedAt`); absent where it
-   * keeps only the day. Read by the way picture (living scenes, package 3) to place the cairn; never shown as text.
+   * The moment it was done (epoch ms; a ToDo's `completedAt`), or as a stand-in the row's last write on that day
+   * (`doneAtOn(updatedAt, day)`, `core/plan/doneAt.ts`), which a later edit the same day moves forward; absent only when
+   * that write is on another day. Read by the way picture (living scenes, package 3) to place the cairn; never text.
    */
   doneAt?: number;
   /** How long the thing was, whole minutes (its estimate at the source), where cheap to know: the cairn's height. */
