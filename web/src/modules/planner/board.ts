@@ -182,10 +182,11 @@ export interface BoardInput {
   unplaced: readonly Unplaced[];
   titles?: Record<string, string>;
   /**
-   * The modules whose plan source answered (planner day room 4, L10, `listingSources`): a thing such a source no longer
-   * lists is hidden at once, even while the last run still knows its title. Missing = the old rule only.
+   * The modules whose plan source answered (planner day room 4, L10, `listingSources`) and the days that read covered:
+   * a thing such a source no longer lists is hidden at once – but only on a row inside that window, since a source
+   * lists what is due within it. Missing = the old rule only.
    */
-  listing?: ReadonlySet<string>;
+  listing?: { sources: ReadonlySet<string>; from: string; until: string };
   /**
    * Collective rows (package 2, `piles.ts`): `folded` = member keys drawn inside their pile (not in „Noch ohne Tag“,
    * not in „Frist vorbei“); `idle` = pile keys with nothing to do – an unplaced one is no row, a placed one stays (drawn
@@ -280,7 +281,15 @@ export function buildBoard(input: BoardInput): Board {
   const shown = (a: AssignmentRow): boolean => {
     const entry = entries.get(a.itemKey);
     if (entry) return !entry.done;
-    if (input.listing?.has(moduleOfKey(a.itemKey)) && !OCCURRENCE.test(a.itemKey)) return false;
+    const l = input.listing;
+    if (
+      l &&
+      a.date >= l.from &&
+      a.date <= l.until &&
+      l.sources.has(moduleOfKey(a.itemKey)) &&
+      !OCCURRENCE.test(a.itemKey)
+    )
+      return false;
     return titles[a.itemKey] !== undefined;
   };
   const toRow = (a: AssignmentRow & { id: string }, date: string): BoardRow => {

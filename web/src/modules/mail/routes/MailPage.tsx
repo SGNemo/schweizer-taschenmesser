@@ -330,7 +330,7 @@ const DEVICE_PAGE = 50;
 export default function MailPage() {
   const [params, setParams] = useSearchParams();
   // L6: opened from the plan, the back control returns to that day's room (once).
-  const backToPlan = useBackToPlan();
+  const { back: backToPlan, toPlan } = useBackToPlan();
   const [prefs] = useSettings('module.mail', settings.schema, settings.defaults);
   const live = useLiveQuery(() => listMailAccounts(), []);
   const demoCount = useLiveQuery(
@@ -662,6 +662,7 @@ export default function MailPage() {
       onChanged={box.reload}
       // A forward that finished loading never replaces a compose window the user opened meanwhile.
       onCompose={(state, title) => setCompose((cur) => cur ?? { state, title, account })}
+      {...(toPlan ? { backLabel: t.actions.backToPlan } : {})}
       onBack={() => {
         setStartInvoice(undefined);
         update({ thread: null });

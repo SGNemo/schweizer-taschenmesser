@@ -100,7 +100,7 @@ export default function BookmarksPage() {
   const incoming = ['new', 'title', 'text', 'url'].some((k) => params.get(k));
   const openTarget = target ?? (incoming ? sharedDraft(params) : null);
   // L6: opened from the plan's „Ganz öffnen“, the first close returns to that day's room.
-  const backToPlan = useBackToPlan();
+  const { back: backToPlan } = useBackToPlan();
   const closeEditor = () => {
     setTarget(null);
     if (incoming) setParams({}, { replace: true });

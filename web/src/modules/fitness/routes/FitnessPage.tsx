@@ -126,16 +126,17 @@ export default function FitnessPage() {
     session ?? (wanted === 'session' || (wanted && wanted !== 'meal') ? 'new' : null);
   const mealTarget: MealTarget = meal ?? (wanted === 'meal' && prefs?.nutrition ? 'new' : null);
   // L6: opened from the plan's „Ganz öffnen“, the first close returns to that day's room.
-  const backToPlan = useBackToPlan();
+  const { back: backToPlan } = useBackToPlan();
   const close = () => {
     setSession(null);
     setMeal(null);
-    backToPlan();
     if (wanted) {
       const next = new URLSearchParams(params);
       next.delete('new');
       setParams(next, { replace: true });
     }
+    // Last: the page's own parameters first, so its relative navigation never replaces the way back.
+    backToPlan();
   };
   const setView = (v: View) => {
     const next = new URLSearchParams(params);

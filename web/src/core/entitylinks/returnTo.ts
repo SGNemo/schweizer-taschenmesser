@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
 /**
@@ -15,8 +15,12 @@ const RETURN_ROUTES = {
 export type ReturnFrom = keyof typeof RETURN_ROUTES;
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
+// A real calendar day: `2026-02-31` rolls over in `Date`, so the round trip must give the same string.
 const validDay = (v: string | null | undefined): v is string =>
-  !!v && ISO.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));
+  !!v &&
+  ISO.test(v) &&
+  !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) &&
+  new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;
 
 /**
  * The in-app route `from` names on the allow-list, else `undefined` (stay on the page). With a valid `day` the plan's
@@ -40,7 +44,9 @@ export function withReturn(to: string, day?: string | null): string {
   const hashAt = to.indexOf('#');
   const hash = hashAt >= 0 ? to.slice(hashAt) : '';
   const path = hashAt >= 0 ? to.slice(0, hashAt) : to;
-  const [pathname, query = ''] = path.split('?', 2) as [string, string?];
+  const at = path.indexOf('?');
+  const pathname = at >= 0 ? path.slice(0, at) : path;
+  const query = at >= 0 ? path.slice(at + 1) : '';
   const q = new URLSearchParams(query);
   q.set('from', 'plan');
   if (validDay(day)) q.set('day', day);
@@ -49,15 +55,18 @@ export function withReturn(to: string, day?: string | null): string {
 }
 
 /**
- * A module page's read of the way back (L6). Read once when the page mounts; `from` (and its `day`) then leave the URL so
- * a reload or the browser's back does not hand it on – `day` alone is never touched (a page may own a `day` of its
- * own). Returns `take()`: the route back the first time the page closes what it opened from the plan, then `undefined`
- * (a later close stays on the page).
+ * A module page's read of the way back (L6). Read once when the page mounts, and armed only when the page was opened
+ * with a thing (`open`): „Ganz öffnen“ of a plan row without one (`/fitness`) opens the page, nothing to return from.
+ * `from` (and its `day`) then leave the URL so a reload or the browser's back does not hand it on – `day` alone is never
+ * touched (a page may own a `day` of its own). `take()` hands the route to the first close, then it is spent;
+ * `pending` says it is still there (a back control names the plan while it is).
  */
-export function usePlanReturn(): () => string | undefined {
+export function usePlanReturn(): { pending: boolean; take: () => string | undefined } {
   const [params, setParams] = useSearchParams();
-  const [route] = useState(() => returnRoute(params.get('from'), params.get('day')));
-  const taken = useRef(false);
+  const [route] = useState(() =>
+    params.get('open') ? returnRoute(params.get('from'), params.get('day')) : undefined,
+  );
+  const [taken, setTaken] = useState(false);
   const asked = params.get('from') !== null;
   useEffect(() => {
     if (!asked) return;
@@ -71,22 +80,29 @@ export function usePlanReturn(): () => string | undefined {
       { replace: true },
     );
   }, [asked, setParams]);
-  return () => {
-    if (taken.current || !route) return undefined;
-    taken.current = true;
-    return route;
+  return {
+    pending: !!route && !taken,
+    take: () => {
+      if (taken || !route) return undefined;
+      setTaken(true);
+      return route;
+    },
   };
 }
 
 /**
- * `back()` for a page's existing close or back control (L6): when the page was opened from the plan, the first close
- * returns to that day's room; otherwise nothing happens (the control does what it did).
+ * The way back for a page's existing close or back control (L6): `back()` returns to that day's room the first time
+ * the page closes what the plan opened (replacing the module's entry, so the browser's back does not land there again);
+ * otherwise nothing happens. `toPlan` is true while it would – a back control then says „Zurück zum Plan“.
  */
-export function useBackToPlan(): () => void {
-  const take = usePlanReturn();
+export function useBackToPlan(): { back: () => void; toPlan: boolean } {
+  const { pending, take } = usePlanReturn();
   const navigate = useNavigate();
-  return () => {
-    const to = take();
-    if (to) void navigate(to);
+  return {
+    toPlan: pending,
+    back: () => {
+      const to = take();
+      if (to) void navigate(to, { replace: true });
+    },
   };
 }

@@ -122,15 +122,16 @@ export default function CalendarPage() {
   const draft: EventTarget = { draft: { startDate: date } };
   const openTarget = target ?? (params.get('new') ? draft : null);
   // L6: opened from the plan's „Ganz öffnen“, the first close returns to that day's room.
-  const backToPlan = useBackToPlan();
+  const { back: backToPlan } = useBackToPlan();
   const closeEditor = () => {
     setTarget(null);
-    backToPlan();
     if (params.get('new')) {
       const p = new URLSearchParams(params);
       p.delete('new');
       setParams(p, { replace: true });
     }
+    // Last: the page's own parameters first, so its relative navigation never replaces the way back.
+    backToPlan();
   };
 
   async function openItem(item: CalendarItem) {

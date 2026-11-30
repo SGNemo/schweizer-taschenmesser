@@ -3,22 +3,19 @@ import {
   collectPiles,
   collectPlanBlocks,
   collectPlannable,
-  listingSources,
 } from '@/core/modules/contributions';
 import type { PlanToday } from '@/core/modules/types';
 import { getMeta } from '@/core/db/metaKv';
 import { addDays } from '@/core/plan/dates';
 import { today } from '@/core/time/now';
+import { boardInputs, SOURCE_REACH } from './assemble';
 import { buildBoard } from './board';
-import { foldRows, pileAreas } from './piles';
+import { pileAreas } from './piles';
 import { getPlannerSettings } from './prefs';
 import { assignmentRepo, dayRepo, itemRepo } from './repo';
 import { roomParts } from './room';
 import { LAST_RUN_KEY, requestedIds, type LastRun } from './run';
 import { activeSources } from './services';
-
-/** How far ahead the sources are read – the planner page's reach (`READ_DAYS`). */
-const SOURCE_DAYS = 28;
 
 /**
  * `contributions.planToday` (planner day room 4, CONCEPT-LINKS L7): today's room as the overview's „Heute“ card reads
@@ -28,9 +25,8 @@ const SOURCE_DAYS = 28;
  */
 export default async function planToday(): Promise<PlanToday | undefined> {
   const day = today();
-  // Sources list what is due within their reach of the room (the page reads 28 days ahead): a thing laid on today but
-  // due later must be listed, or it would vanish from today.
-  const ctx = { today: day, until: addDays(day, SOURCE_DAYS - 1) };
+  // The same reach as every board reader (`SOURCE_REACH`): a thing laid on today but due later stays listed.
+  const ctx = { today: day, until: addDays(day, SOURCE_REACH - 1) };
   const [manifests, settings, dayRows, itemRows, assignments, last] = await Promise.all([
     activeSources(),
     getPlannerSettings(),
@@ -48,30 +44,17 @@ export default async function planToday(): Promise<PlanToday | undefined> {
       ? collectPiles(ctx, manifests).then((ps) => ps.filter((p) => areas.has(p.area)))
       : Promise.resolve([]),
   ]);
-  const { folded, idle } = foldRows(
-    parts,
-    entries,
-    areas,
-    itemRows,
-    assignments.map((a) => a.itemKey),
-  );
-  const titles: Record<string, string> = { ...last?.titles };
-  for (const e of entries) titles[`${e.moduleId}:${e.id}`] = e.title;
-  const board = buildBoard({
-    today: day,
-    span: 1,
+  const { input, last: lastRun } = boardInputs({
+    day,
     settings,
-    dayRows,
-    itemRows,
-    assignments,
+    own: { dayRows, itemRows, assignments, last },
     entries,
     calendar,
     blocks,
-    unplaced: last?.unplaced ?? [],
-    titles,
-    piles: { folded, idle },
-    listing: listingSources(manifests, entries),
+    parts,
+    sourceUntil: ctx.until,
   });
+  const board = buildBoard({ ...input, today: day, span: 1, unplaced: lastRun?.unplaced ?? [] });
   const room = board.days.find((d) => d.date === day);
   if (!room) return undefined;
   const { next, later } = roomParts(room);

@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { formatMoney } from '@/core/money';
 import type { Stored } from '@/core/db/types';
@@ -69,7 +69,7 @@ export default function InvoicesPage() {
   // `from` (M-1, L6) is only a key of the fixed list in `core/entitylinks/returnTo.ts` (`plan` → that day's room):
   // after „Bezahlt“, or on closing what the plan opened, the page hands the person back there; any other value means
   // staying here. It leaves the URL by itself.
-  const takeBack = usePlanReturn();
+  const { take: takeBack } = usePlanReturn();
   const doParam = useRef<string | null>(null);
   useEffect(() => {
     doParam.current = params.get('do');
@@ -118,7 +118,7 @@ export default function InvoicesPage() {
     setTarget(null);
     if (params.get('new')) setParams({}, { replace: true });
     const back = takeBack();
-    if (back) void navigate(back);
+    if (back) void navigate(back, { replace: true });
   };
 
   const overview = view === 'overview';
@@ -128,11 +128,10 @@ export default function InvoicesPage() {
     : (invoices ?? []).filter((i) => view === 'all' || i.status === view);
   const shown = inView.filter((i) => matchesQuery(i, query));
   // The plan marks of the open rows shown, read in one go (L9).
-  const markThings = useMemo(
-    () => shown.filter((i) => i.status === 'open').map((i) => ({ id: i.id })),
-    [shown],
+  const planMarks = usePlanMarks(
+    'invoices',
+    shown.filter((i) => i.status === 'open').map((i) => ({ id: i.id })),
   );
-  const planMarks = usePlanMarks('invoices', markThings);
   // Nothing open (or nothing at all): the empty state holds the one verb. A search that finds nothing is no
   // empty module: it says so beside the field.
   const emptyOpen = !!invoices && inView.length === 0 && (view === 'open' || view === 'all');
@@ -505,6 +504,8 @@ export default function InvoicesPage() {
         onClose={() => {
           setPaying(null);
           setReturnTo(undefined);
+          // Cancelled: the step was asked for from the plan, so the way back stays the plan's (L6).
+          if (returnTo) void navigate(returnTo, { replace: true });
         }}
         // Back where the step was asked for (the planner keeps its day): the visit here was a step, not a place,
         // so it gives its history entry to the plan. The toast with the undo stays.

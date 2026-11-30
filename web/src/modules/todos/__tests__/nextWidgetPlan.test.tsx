@@ -83,7 +83,8 @@ describe('the „Heute“ card reads today’s plan', () => {
     );
     expect(within(card).getByTestId('plan-count')).toHaveAttribute('href', `/planner?day=${TODAY}`);
     const start = within(card).getByRole('button', { name: 'Anfangen · 5 Min' });
-    expect(start).toHaveAccessibleDescription(/Stadtwerke bezahlen/);
+    expect(start).toHaveAccessibleDescription('Stadtwerke bezahlen');
+    expect(title).toHaveAccessibleName('Stadtwerke bezahlen. Öffnet den Tag.');
     fireEvent.click(start);
     expect(screen.getByTestId('where')).toHaveTextContent(
       `/planner?day=${TODAY}&item=invoices%3Ai1&run=1`,
@@ -99,7 +100,12 @@ describe('the „Heute“ card reads today’s plan', () => {
     draw();
     const card = await screen.findByTestId('next-card');
     expect(within(card).queryByRole('button', { name: /Anfangen/ })).toBeNull();
-    expect(card).toHaveTextContent('Routinen · 2 offen');
+    // The routines stand in the step's place (CONCEPT §3), once.
+    expect(within(card).getByRole('link', { name: 'Routinen · 2 offen' })).toHaveAttribute(
+      'href',
+      `/planner?day=${TODAY}`,
+    );
+    expect(within(card).queryByTestId('plan-count')).toBeNull();
   });
 
   it('without a plan (planner off) the card is as before: the ToDo is next', async () => {
@@ -108,5 +114,31 @@ describe('the „Heute“ card reads today’s plan', () => {
     const card = await screen.findByTestId('next-card');
     expect(card).not.toHaveAttribute('data-from');
     expect(card).toHaveTextContent('Formular ausfüllen');
+  });
+
+  it('a planned ToDo that is the plan’s next step is not shown twice, and the ToDo pick does not hide the others', async () => {
+    const second = await taskRepo.create({
+      listId: 'inbox',
+      done: false,
+      priority: 0,
+      order: 1,
+      title: 'Wäsche',
+      plannedFor: TODAY,
+    });
+    const first = (await taskRepo.active().toArray()).find(
+      (x) => x.title === 'Formular ausfüllen',
+    )!;
+    await taskRepo.update(first.id, { plannedFor: TODAY });
+    plan = {
+      next: { key: `todos:${first.id}`, title: 'Formular ausfüllen' },
+      rows: 2,
+      routinesOpen: 0,
+    };
+    draw();
+    const card = await screen.findByTestId('next-card');
+    expect(card).toHaveTextContent('Formular ausfüllen');
+    const fold = await screen.findByTestId('day-plan');
+    expect(fold).not.toHaveTextContent('Formular ausfüllen');
+    expect(fold).toHaveTextContent(second.title);
   });
 });

@@ -301,6 +301,8 @@ export const de = {
     duplicated: 'Dupliziert. Die Kopie ist offen.',
     edit: 'Bearbeiten',
     close: 'Schließen',
+    // Planner day room 4 (L6): a back control while it leads to the plan's day.
+    backToPlan: 'Zurück zum Plan',
     enable: 'Aktivieren',
     disable: 'Deaktivieren',
     reload: 'Neu laden',
@@ -1496,7 +1498,7 @@ export const de = {
       // Planner day room 4 (L7, LOOK §5): today's plan on the card.
       planCount: (n: number) => (n === 1 ? '1 Ding heute' : `${n} Dinge heute`),
       planRoutines: (n: number) => (n === 1 ? 'Routinen · 1 offen' : `Routinen · ${n} offen`),
-      planOpens: '. Öffnet den Tag.',
+      planOpens: (title: string) => `${title}. Öffnet den Tag.`,
       later: 'Später',
       other: 'Etwas anderes',
       laterDone: 'Auf morgen verschoben.',

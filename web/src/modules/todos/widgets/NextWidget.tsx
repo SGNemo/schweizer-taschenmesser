@@ -81,6 +81,8 @@ export default function NextWidget() {
   const roomPath = `/planner?day=${day}`;
   const planSteps = fromPlan ? fromPlan.rows + fromPlan.routinesOpen : 0;
   const planTitleId = useId();
+  // With the plan's next step on the card the ToDo pick steps aside – the planned ToDos stay in the fold below.
+  const planLeads = !!fromPlan && planSteps > 0;
   const { next, plan, planRows, until, appointments } = buildToday({
     tasks: all,
     items: items ?? [],
@@ -88,7 +90,7 @@ export default function NextWidget() {
     nowHhmm: `${pad2(clock.getHours())}:${pad2(clock.getMinutes())}`,
     skipped: skipped ?? [],
     planLimit: settings.planLimit,
-    showNext: settings.nextOne,
+    showNext: settings.nextOne && !planLeads,
     // The planner's order counts only while the planner is on (CONCEPT §2: inactive = the mark is ignored).
     planMarks: plannerOn,
   });
@@ -187,17 +189,16 @@ export default function NextWidget() {
         </Link>
       ) : null}
 
-      {settings.nextOne && fromPlan && planSteps > 0 ? (
+      {settings.nextOne && planLeads ? (
         <div className={styles.card} data-testid="next-card" data-from="plan">
           {fromPlan.next ? (
             <>
               <Link
-                className={styles.title}
+                className={`${styles.title} ${styles.planLink}`}
                 to={`${roomPath}&item=${encodeURIComponent(fromPlan.next.key)}`}
-                id={planTitleId}
+                aria-label={t.focus.next.planOpens(fromPlan.next.title)}
               >
-                {mask(fromPlan.next.title)}
-                <span className="sr-only">{t.focus.next.planOpens}</span>
+                <span id={planTitleId}>{mask(fromPlan.next.title)}</span>
               </Link>
               <div className={styles.actions}>
                 <Button
@@ -214,17 +215,30 @@ export default function NextWidget() {
                 </Button>
               </div>
             </>
-          ) : null}
-          <Link to={roomPath} className={styles.meta} data-testid="plan-count">
-            {[
+          ) : (
+            // Only routines open: the next step's place names them (CONCEPT §3), one tap to the room.
+            <Link to={roomPath} className={`${styles.title} ${styles.planLink}`}>
+              {t.focus.next.planRoutines(fromPlan.routinesOpen)}
+            </Link>
+          )}
+          {(() => {
+            // The count under the step: today's things, and the routines when a step stands above them.
+            const count = [
               fromPlan.rows > 0 ? t.focus.next.planCount(fromPlan.rows) : undefined,
-              fromPlan.routinesOpen > 0
+              fromPlan.next && fromPlan.routinesOpen > 0
                 ? t.focus.next.planRoutines(fromPlan.routinesOpen)
                 : undefined,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </Link>
+            ].filter(Boolean);
+            return count.length > 0 ? (
+              <Link
+                to={roomPath}
+                className={`${styles.meta} ${styles.planLink}`}
+                data-testid="plan-count"
+              >
+                {count.join(' · ')}
+              </Link>
+            ) : null;
+          })()}
         </div>
       ) : null}
 
@@ -234,7 +248,7 @@ export default function NextWidget() {
         </p>
       ) : null}
 
-      {settings.nextOne && !noTasks && !(fromPlan && planSteps > 0) ? (
+      {settings.nextOne && !noTasks && !planLeads ? (
         next ? (
           <div className={styles.card} data-testid="next-card">
             <span className={styles.title}>{mask(next.title)}</span>
@@ -290,21 +304,24 @@ export default function NextWidget() {
         <div className={styles.plan} data-testid="day-plan">
           {planRows.length > 0 ? (
             <ul className={styles.rows}>
-              {planRows.map((p) => {
-                const full = all.find((x) => x.id === p.id)!;
-                return (
-                  <li key={p.id} className={styles.row}>
-                    <Checkbox
-                      label={mask(full.title)}
-                      checked={false}
-                      onChange={() => toggle(p.id, true)}
-                    />
-                    {p.estimateMin ? (
-                      <span className={styles.est}>{t.todos.estimateMin(p.estimateMin)}</span>
-                    ) : null}
-                  </li>
-                );
-              })}
+              {planRows
+                // The plan's next step stands above: not a second time in the fold.
+                .filter((p) => `todos:${p.id}` !== fromPlan?.next?.key)
+                .map((p) => {
+                  const full = all.find((x) => x.id === p.id)!;
+                  return (
+                    <li key={p.id} className={styles.row}>
+                      <Checkbox
+                        label={mask(full.title)}
+                        checked={false}
+                        onChange={() => toggle(p.id, true)}
+                      />
+                      {p.estimateMin ? (
+                        <span className={styles.est}>{t.todos.estimateMin(p.estimateMin)}</span>
+                      ) : null}
+                    </li>
+                  );
+                })}
             </ul>
           ) : null}
           {plan.hidden > 0 ? <p className={styles.hint}>{t.focus.plan.more(plan.hidden)}</p> : null}

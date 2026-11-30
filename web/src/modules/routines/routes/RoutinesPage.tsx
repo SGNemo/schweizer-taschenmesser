@@ -58,7 +58,7 @@ export default function RoutinesPage() {
     target ??
     (newParam ? { draft: true as const, start: isStartId(newParam) ? newParam : undefined } : null);
   // L6: opened from the plan's „Ganz öffnen“, the first close returns to that day's room.
-  const backToPlan = useBackToPlan();
+  const { back: backToPlan } = useBackToPlan();
   const close = () => {
     setTarget(null);
     if (params.get('new')) setParams({}, { replace: true });

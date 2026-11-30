@@ -80,13 +80,13 @@ test.describe('the way back on the phone (L6)', () => {
   test.use({ viewport: PHONE, seeded: { scale: 'small', preview: true } });
   test.setTimeout(180_000);
 
-  test('a person opened from the plan: „Alle Personen“ returns to that day’s room', async ({
+  test('a person opened from the plan: its back control says „Zurück zum Plan“ and returns to that day’s room', async ({
     page,
   }) => {
     await startSeeded(page, { phone: true });
     const id = await firstId(page, 'people_person');
     await openPage(page, `/people?open=${encodeURIComponent(id)}&from=plan&day=${DAY}`);
-    await page.getByRole('button', { name: 'Alle Personen' }).click();
+    await page.getByRole('button', { name: 'Zurück zum Plan' }).click();
     await expect(page).toHaveURL(new RegExp(`/planner\\?day=${DAY}`));
   });
 });

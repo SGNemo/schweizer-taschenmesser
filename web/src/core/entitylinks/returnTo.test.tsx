@@ -16,7 +16,15 @@ describe('returnRoute (`?from=` and `?day=`, untrusted)', () => {
   });
 
   it('a day that is no date is dropped, never passed on', () => {
-    for (const day of ['30.11.2026', '2026-13-45', '2026-11-30&x=1', '../x', '', null])
+    for (const day of [
+      '30.11.2026',
+      '2026-13-45',
+      '2026-02-31',
+      '2026-11-30&x=1',
+      '../x',
+      '',
+      null,
+    ])
       expect(returnRoute('plan', day)).toBe('/planner');
   });
 
@@ -58,13 +66,13 @@ describe('withReturn („Ganz öffnen“)', () => {
 });
 
 function Page() {
-  const back = useBackToPlan();
+  const { back, toPlan } = useBackToPlan();
   const loc = useLocation();
   return (
     <>
       <p data-testid="where">{loc.pathname + loc.search}</p>
       <button type="button" onClick={back}>
-        close
+        {toPlan ? 'to plan' : 'close'}
       </button>
     </>
   );
@@ -83,11 +91,19 @@ describe('useBackToPlan (a module page)', () => {
     const before = await Promise.all(db.tables.map((t) => t.count()));
     draw('/todos?open=t1&from=plan&day=2026-11-30&view=all');
     expect(screen.getByTestId('where')).toHaveTextContent('/todos?open=t1&view=all');
+    // While armed the control names the plan.
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'close' }));
+      fireEvent.click(screen.getByRole('button', { name: 'to plan' }));
     });
     expect(screen.getByTestId('where')).toHaveTextContent('/planner?day=2026-11-30');
     expect(await Promise.all(db.tables.map((t) => t.count()))).toEqual(before);
+  });
+
+  it('opened without a thing (`/fitness?from=plan…`, no `open`): nothing to return from – a later close stays', () => {
+    draw('/fitness?from=plan&day=2026-11-30');
+    expect(screen.getByTestId('where')).toHaveTextContent('/fitness');
+    fireEvent.click(screen.getByRole('button', { name: 'close' }));
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/fitness$/);
   });
 
   it('without `from` a `day` of the page is its own: untouched, and closing stays', () => {

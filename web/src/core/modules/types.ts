@@ -996,8 +996,6 @@ export interface PlanToday {
   rows: number;
   /** Open members of today's routines group. */
   routinesOpen: number;
-  /** Things done today (package 5, „Geschafft“). */
-  done?: number;
 }
 export type PlanTodaySource = () => Promise<PlanToday | undefined>;
 

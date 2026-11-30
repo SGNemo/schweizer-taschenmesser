@@ -85,17 +85,17 @@ export type RequestedIds = Readonly<Record<string, readonly string[]>>;
  * each source as `ctx.requested` (its own ids only): a thing without a date is listed only when asked for.
  */
 /**
- * The things of every given source, and (planner day room 4, L10) which sources failed to list: a thing a source that
- * answered does not list is gone from its module; one of a failed source is only unknown for now.
+ * The things of every given source, and (planner day room 4, L10) which sources answered this very read: a thing a
+ * source that answered does not list is gone from its module; one of a failed source is only unknown for now.
  */
-export type PlannableList = PlannableEntry[] & { readonly failed?: readonly string[] };
+export type PlannableList = PlannableEntry[] & { readonly answered?: readonly string[] };
 
 export async function collectPlannable(
   ctx: { today: string; until: string },
   manifests: readonly ModuleManifest[],
   requested?: RequestedIds,
 ): Promise<PlannableList> {
-  const failed: string[] = [];
+  const answered: string[] = [];
   const lists = await Promise.all(
     manifests.map(async (m) => {
       const load = m.contributions?.plannable;
@@ -103,35 +103,35 @@ export async function collectPlannable(
       const asked = requested?.[m.id];
       const own = asked?.length ? { ...ctx, requested: [...asked] } : ctx;
       try {
-        return (await (await load()).default.list(own)).map((i) => ({
+        const listed = (await (await load()).default.list(own)).map((i) => ({
           ...withSteps(i),
           moduleId: m.id,
         }));
+        answered.push(m.id);
+        return listed;
       } catch (e) {
-        console.error(`[plannable] source "${m.id}" failed`, e);
-        failed.push(m.id);
+        // The module id and the error's name only: a source's error may carry a title.
+        console.error(
+          `[plannable] source "${m.id}" failed`,
+          e instanceof Error ? e.name : typeof e,
+        );
         return [];
       }
     }),
   );
   // Not enumerable: the list stays a plain array for every other reader (equality, JSON, the run's hash).
   const out = lists.flat();
-  if (failed.length) Object.defineProperty(out, 'failed', { value: failed, enumerable: false });
+  Object.defineProperty(out, 'answered', { value: answered, enumerable: false });
   return out;
 }
 
 /**
- * The modules whose plan source answered (L10): active, with a `plannable` source, not among `failed`. A row whose
- * thing such a source no longer lists is gone at once – no write, the stored row stays until a run tidies it.
+ * The modules whose plan source answered the read that produced `list` (L10) – taken from the list itself, so a
+ * module switched on while an older list is still shown never counts as „answered with nothing“. A row whose thing
+ * such a source no longer lists is gone at once – no write, the stored row stays until a run tidies it.
  */
-export function listingSources(
-  manifests: readonly ModuleManifest[],
-  list: PlannableList | undefined,
-): ReadonlySet<string> {
-  const failed = new Set(list?.failed ?? []);
-  return new Set(
-    manifests.filter((m) => m.contributions?.plannable && !failed.has(m.id)).map((m) => m.id),
-  );
+export function listingSources(list: PlannableList | undefined): ReadonlySet<string> {
+  return new Set(list?.answered ?? []);
 }
 
 /**
@@ -228,7 +228,8 @@ export function usePiles(
 export async function collectPlanToday(
   manifests: readonly ModuleManifest[],
 ): Promise<PlanToday | undefined> {
-  const m = manifests.find((x) => x.contributions?.planToday && x.id !== 'accounts');
+  // The planner only: the slot carries a plan row's title, so no other module can ever fill it (`accounts` least).
+  const m = manifests.find((x) => x.id === 'planner' && x.contributions?.planToday);
   if (!m) return undefined;
   try {
     return await (await m.contributions!.planToday!()).default();

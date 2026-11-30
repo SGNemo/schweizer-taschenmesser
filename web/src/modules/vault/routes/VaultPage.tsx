@@ -129,10 +129,9 @@ export default function VaultPage() {
 
   const openTarget = target ?? (params.get('new') ? { draft: true as const } : null);
   // L6: opened from the plan's „Ganz öffnen“, the first close returns to that day's room.
-  const backToPlan = useBackToPlan();
+  const { back: backToPlan } = useBackToPlan();
   const closeEditor = () => {
     setTarget(null);
-    backToPlan();
     // Only "new" ends with the editor: the view stays.
     if (params.get('new'))
       setParams(
@@ -143,6 +142,8 @@ export default function VaultPage() {
         },
         { replace: true },
       );
+    // Last: the page's own parameters first, so its relative navigation never replaces the way back.
+    backToPlan();
   };
 
   // Files of documents that were deleted on another device are dead weight here.

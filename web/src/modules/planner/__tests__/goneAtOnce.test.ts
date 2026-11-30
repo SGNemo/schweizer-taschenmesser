@@ -29,7 +29,7 @@ const row = (itemKey: string) => ({
 
 describe('the board: known, unlisted, source alive → gone', () => {
   const keys = ['todos:t1', 'subscriptions:s1:2026-11-09', 'fitness:plan:x:2026-11-09', 'lists:l1'];
-  const board = (listing?: ReadonlySet<string>) =>
+  const board = (sources?: ReadonlySet<string>, until = '2026-12-06') =>
     buildBoard({
       today: MON,
       span: 1,
@@ -42,8 +42,13 @@ describe('the board: known, unlisted, source alive → gone', () => {
       unplaced: [],
       // The last run still knows every title.
       titles: Object.fromEntries(keys.map((k) => [k, k])),
-      ...(listing ? { listing } : {}),
+      ...(sources ? { listing: { sources, from: MON, until } } : {}),
     }).days[0]!.rows.map((r) => r.itemKey);
+
+  it('a row outside the days the sources were read for keeps the old rule: a source lists only within them', () => {
+    // A past room (its day before the read's first day), or a reach that ended before the row.
+    expect(board(new Set(['todos', 'lists']), '2026-11-08')).toEqual(keys);
+  });
 
   it('without `listing` (the old rule) every known row stays until the next run', () => {
     expect(board()).toEqual(keys);

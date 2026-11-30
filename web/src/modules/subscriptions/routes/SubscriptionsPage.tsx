@@ -126,7 +126,7 @@ export default function SubscriptionsPage() {
       { replace: true },
     );
   // L6: opened from the plan's „Ganz öffnen“, the first close returns to that day's room.
-  const backToPlan = useBackToPlan();
+  const { back: backToPlan } = useBackToPlan();
   const closeEditor = () => {
     setTarget(null);
     // Only the dialog's own parameter leaves the URL: the view and the order stay.

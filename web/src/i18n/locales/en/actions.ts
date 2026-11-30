@@ -10,6 +10,7 @@ export const actions: Strings['actions'] = {
   duplicated: 'Duplicated. The copy is open.',
   edit: 'Edit',
   close: 'Close',
+  backToPlan: 'Back to the plan',
   enable: 'Turn on',
   disable: 'Turn off',
   reload: 'Reload',

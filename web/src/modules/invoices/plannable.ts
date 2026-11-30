@@ -17,7 +17,7 @@ import { formatDay } from '@/core/time/dates';
 import { t } from '@/strings';
 import { markPaid } from './actions';
 import { invoiceRepo } from './repo';
-import type { ReturnFrom } from './returnTo';
+import type { ReturnFrom } from '@/core/entitylinks/returnTo';
 import { settings } from './settings';
 
 export const PAY_MINUTES = 10;

@@ -1,10 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import { getMeta } from '@/core/db/metaKv';
-import { useModuleStates } from '@/core/modules/activation';
 import {
-  activeManifests,
-  listingSources,
   useCalendarItems,
   usePlanBlocks,
   usePiles,
@@ -16,6 +13,7 @@ import { useFocusSettings } from '@/core/settings/focus';
 import { useSettings } from '@/core/settings/settings';
 import { today } from '@/core/time/now';
 import type { Folded } from '@/core/modules/pile';
+import { boardInputs, SOURCE_REACH } from './assemble';
 import { buildBoard, type Board } from './board';
 import { OFFER_FROM, pileOfferDismissed } from './pileSwitch';
 import { foldRows, pickOffer, pileAreas, pileUnasked } from './piles';
@@ -64,6 +62,10 @@ export function useBoard(
   const boardEnd = addDays(day, span - 1);
   const viewEnd = view ? addDays(view.from, view.span - 1) : boardEnd;
   const until = viewEnd > boardEnd ? viewEnd : boardEnd;
+  // Every reader of the board takes its sources from the same reach as the room (planner day room 4, L10): a week card
+  // of two days must not miss an invoice laid on today but due later – the room shows it, so does the card.
+  const reach = addDays(day, SOURCE_REACH - 1);
+  const sourceUntil = until > reach ? until : reach;
   const first = view && view.from < day ? view.from : day;
   const viewFrom = view?.from;
   const viewSpan = view?.span;
@@ -71,7 +73,7 @@ export function useBoard(
   const settings = stored ?? DEFAULT_PLANNER_SETTINGS;
   const [focus] = useFocusSettings();
   const calendar = useCalendarItems({ from: first, to: until });
-  const blocks = usePlanBlocks({ today: day, until });
+  const blocks = usePlanBlocks({ today: day, until: sourceUntil });
   const own = useLiveQuery(
     async () => ({
       dayRows: await dayRepo.active().toArray(),
@@ -83,9 +85,7 @@ export function useBoard(
   );
   // As the run reads them: a thing without a date shows only while its item row asks for it.
   const requested = useMemo(() => (own ? requestedIds(own.itemRows) : undefined), [own]);
-  const entries = usePlannable({ today: day, until }, requested);
-  // L10 (planner day room 4): the sources that answered – a thing one of them no longer lists leaves the room at once.
-  const states = useModuleStates();
+  const entries = usePlannable({ today: day, until: sourceUntil }, requested);
   // Collective rows (package 2), read live like the things themselves: the parts of the switched-on areas and of those never asked about (the offer counts what would fold).
   const offerAreas = opts.offer
     ? new Set([...pileUnasked(settings)].filter((a) => !pileOfferDismissed(a)))
@@ -94,61 +94,26 @@ export function useBoard(
   const areas = new Set([...pileAreas(settings), ...offerAreas]);
   const areasKey = [...areas].join(',');
   const parts = usePiles(
-    { today: day, until },
+    { today: day, until: sourceUntil },
     areasKey ? (areasKey.split(',') as PileArea[]) : [],
   );
   return useMemo(() => {
     if (!own || !entries || !calendar || !blocks || !parts) return undefined;
-    const {
-      fold: piles,
-      folded,
-      idle,
-    } = foldRows(
-      parts,
-      entries,
-      pileAreas(settings),
-      own.itemRows,
-      own.assignments.map((a) => a.itemKey),
-    );
-    const fold = { folded, idle };
-    const listing = listingSources(activeManifests(states), entries);
-    const last = own.last ?? undefined;
-    const titles: Record<string, string> = { ...last?.titles };
-    for (const e of entries) titles[`${e.moduleId}:${e.id}`] = e.title;
-    const board = buildBoard({
-      today: day,
-      span,
+    const { input, piles, last, titles } = boardInputs({
+      day,
       settings,
-      dayRows: own.dayRows,
-      itemRows: own.itemRows,
-      assignments: own.assignments,
+      own,
       entries,
       calendar,
       blocks,
-      unplaced: last?.unplaced ?? [],
-      titles,
-      piles: fold,
-      listing,
+      parts,
+      sourceUntil,
     });
+    const board = buildBoard({ ...input, today: day, span, unplaced: last?.unplaced ?? [] });
     const shown =
       viewFrom !== undefined &&
       viewSpan !== undefined &&
-      buildBoard({
-        today: day,
-        from: viewFrom,
-        span: viewSpan,
-        settings,
-        dayRows: own.dayRows,
-        itemRows: own.itemRows,
-        assignments: own.assignments,
-        entries,
-        calendar,
-        blocks,
-        unplaced: [],
-        titles,
-        piles: fold,
-        listing,
-      }).days;
+      buildBoard({ ...input, today: day, from: viewFrom, span: viewSpan, unplaced: [] }).days;
     const unasked = new Set(offerKey ? (offerKey.split(',') as PileArea[]) : []);
     const pileOffer = pickOffer(
       board.waiting.map((w) => w.itemKey),
@@ -178,7 +143,6 @@ export function useBoard(
   }, [
     own,
     entries,
-    states,
     calendar,
     blocks,
     parts,
@@ -189,5 +153,6 @@ export function useBoard(
     span,
     viewFrom,
     viewSpan,
+    sourceUntil,
   ]);
 }

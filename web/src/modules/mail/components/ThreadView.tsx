@@ -484,6 +484,7 @@ export function ThreadView({
   onChanged,
   onCompose,
   onBack,
+  backLabel,
   startInvoice = false,
 }: {
   account: MailAccountRef;
@@ -500,6 +501,8 @@ export function ThreadView({
   onChanged: () => void;
   onCompose: (state: ComposeState, title: string) => void;
   onBack: () => void;
+  /** The back control's words when it leads somewhere else than the list (L6: „Zurück zum Plan“). */
+  backLabel?: string;
   /** The list asked for the invoice sheet of the newest message (its values were unsure). */
   startInvoice?: boolean;
 }) {
@@ -580,7 +583,7 @@ export function ThreadView({
     >
       <div className={styles.row}>
         <Button onClick={onBack}>
-          <Icon name="chevronLeft" /> {t.mail.view.back}
+          <Icon name="chevronLeft" /> {backLabel ?? t.mail.view.back}
         </Button>
         {web && account.key !== DEMO_ACCOUNT ? (
           <Button onClick={() => void getPlatform().app.openUrl(web)}>

@@ -424,7 +424,7 @@ export default function TodosPage() {
   const [adding, setAdding] = useState<{ title: string } | null>(null);
   const [editing, setEditing] = useState<StoredTask | null>(null);
   // L6: opened from the plan's „Ganz öffnen“, the first close returns to that day's room.
-  const backToPlan = useBackToPlan();
+  const { back: backToPlan } = useBackToPlan();
   useOpenParam((id) => taskRepo.get(id), setEditing);
   const [listTarget, setListTarget] = useState<Stored<TodoList> | 'new' | null>(null);
   // Master–detail (layout `split`): on a wide page a task opens in the panel beside the list, below that width
