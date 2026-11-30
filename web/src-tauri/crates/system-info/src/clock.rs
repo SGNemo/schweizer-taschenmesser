@@ -43,8 +43,8 @@ mod imp {
     use windows::core::{w, PCWSTR};
     use windows::Win32::System::Performance::{
         PdhAddEnglishCounterW, PdhCloseQuery, PdhCollectQueryData, PdhGetFormattedCounterValue,
-        PdhOpenQueryW, PDH_CSTATUS_NEW_DATA, PDH_CSTATUS_VALID_DATA, PDH_FMT_COUNTERVALUE,
-        PDH_FMT, PDH_FMT_DOUBLE, PDH_HCOUNTER, PDH_HQUERY,
+        PdhOpenQueryW, PDH_CSTATUS_NEW_DATA, PDH_CSTATUS_VALID_DATA, PDH_FMT, PDH_FMT_COUNTERVALUE,
+        PDH_FMT_DOUBLE, PDH_HCOUNTER, PDH_HQUERY,
     };
 
     /// `PDH_FMT_NOCAP100` (pdh.h): values above 100 % (boost) are not cut at 100.
@@ -95,12 +95,15 @@ mod imp {
         }
         let mut value = PDH_FMT_COUNTERVALUE::default();
         // SAFETY: the counter belongs to the open query; `value` is a live out struct.
-        if unsafe { PdhGetFormattedCounterValue(
+        if unsafe {
+            PdhGetFormattedCounterValue(
                 counter,
                 PDH_FMT(PDH_FMT_DOUBLE.0 | PDH_FMT_NOCAP100),
                 None,
                 &mut value,
-            ) } != 0 {
+            )
+        } != 0
+        {
             return None;
         }
         if value.CStatus != PDH_CSTATUS_VALID_DATA && value.CStatus != PDH_CSTATUS_NEW_DATA {

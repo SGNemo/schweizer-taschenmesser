@@ -319,7 +319,10 @@ mod tests {
 
     #[test]
     fn the_version_comes_from_the_raw_header() {
-        assert_eq!(version(&[0, 3, 4, 0, 0x10, 0, 0, 0]), Some(Version(3, 4, 0)));
+        assert_eq!(
+            version(&[0, 3, 4, 0, 0x10, 0, 0, 0]),
+            Some(Version(3, 4, 0))
+        );
         assert_eq!(version(&[1, 2, 8, 1]), Some(Version(2, 8, 1)));
         assert_eq!(version(&[0, 3, 4]), None);
         assert_eq!(version(&[]), None);
