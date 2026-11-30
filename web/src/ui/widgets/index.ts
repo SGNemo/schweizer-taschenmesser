@@ -14,4 +14,10 @@ export { KennzahlBody, type KennzahlTrend } from './KennzahlBody';
 export { KachelnBody, type Kachel } from './KachelnBody';
 export { FortschrittBody, type FortschrittEntry } from './FortschrittBody';
 export { NotizBody } from './NotizBody';
-export { WidgetSizeContext, useWidgetSize, type WidgetSizeName } from './size';
+export {
+  WidgetSizeContext,
+  useWidgetSize,
+  WidePlaceContext,
+  useWidePlace,
+  type WidgetSizeName,
+} from './size';

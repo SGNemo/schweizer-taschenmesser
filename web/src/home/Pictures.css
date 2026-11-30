@@ -49,45 +49,49 @@
   --page-ink-caps: initial;
 }
 
-/* The picture place of a scene card (00-common "Measures"). Two columns or more: the right 44 %, 8 px from the top
-   and right edge, its own radius, at most 0.8 high to 1 wide – the card never gets taller, its content keeps the left
-   56 %. One column and the phone: a 112 px strip at the card's foot, inset 8 px left, right and below. */
+/* The picture place of a scene card (00-common "Measures"; pictures round 2). Everywhere a 112 px strip at the card's
+   foot, inset 8 px left, right and below. In the overview's "wide place" (`data-wide-place`, set by `Home`: size m or l,
+   the page container ≥ 44rem, the viewport ≥ 900 px – one condition for content and picture) the picture names its
+   place (`data-picture-wide`): `corner` (default) the right 44 %, 8 px from the top and right edge, at most 0.8 high to
+   1 wide; `upright` a band of 184 px, 8 px from the top, right and bottom edge, over the card's whole height. The card
+   never gets taller for a picture; its content keeps the rest. */
 [data-size][data-picture='scene'] [data-card-picture]:not([hidden]) {
   height: 112px;
   margin: var(--space-3) calc(8px - var(--card-pad)) calc(8px - var(--card-pad));
 }
-@container page (min-width: 44rem) {
-  /* only while a picture is there: the weather's own scene and a hidden slot ("nothing to show") leave the card as is */
-  [data-size='m'][data-picture='scene']:has([data-card-picture]:not([hidden])) > section,
-  [data-size='l'][data-picture='scene']:has([data-card-picture]:not([hidden])) > section {
-    padding-inline-end: calc(44% + 8px + var(--card-pad));
-  }
-  /* `:not([hidden])` as in the strip rule above, so this rule outweighs it (package 7: the wide card kept the strip's
-     112 px and its negative margin, and its picture stood out past the card's right edge) */
-  [data-size='m'][data-picture='scene'] [data-card-picture]:not([hidden]),
-  [data-size='l'][data-picture='scene'] [data-card-picture]:not([hidden]) {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    width: 44%;
-    height: auto;
-    aspect-ratio: 5 / 4;
-    max-height: calc(100% - 16px);
-    margin: 0;
-  }
+/* only while a picture is there: the weather's own scene and a hidden slot ("nothing to show") leave the card as is */
+[data-wide-place][data-picture='scene']:not([data-picture-wide='upright']):has(
+    [data-card-picture]:not([hidden])
+  )
+  > section {
+  padding-inline-end: calc(44% + 8px + var(--card-pad));
 }
-@media (max-width: 899px) {
-  [data-size='m'][data-picture='scene']:has([data-card-picture]:not([hidden])) > section,
-  [data-size='l'][data-picture='scene']:has([data-card-picture]:not([hidden])) > section {
-    padding-inline-end: var(--card-pad);
-  }
-  /* relative, not static: the drawing is absolutely placed inside the slot (static let it cover the whole card) */
-  [data-size='m'][data-picture='scene'] [data-card-picture]:not([hidden]),
-  [data-size='l'][data-picture='scene'] [data-card-picture]:not([hidden]) {
-    position: relative;
-    width: auto;
-    height: 112px;
-    aspect-ratio: auto;
-    margin: var(--space-3) calc(8px - var(--card-pad)) calc(8px - var(--card-pad));
-  }
+/* `:not([hidden])` as in the strip rule above, so this rule outweighs it (package 7: the wide card kept the strip's
+   112 px and its negative margin, and its picture stood out past the card's right edge) */
+[data-wide-place][data-picture='scene']:not([data-picture-wide='upright'])
+  [data-card-picture]:not([hidden]) {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 44%;
+  height: auto;
+  aspect-ratio: 5 / 4;
+  max-height: calc(100% - 16px);
+  margin: 0;
+}
+[data-wide-place][data-picture='scene'][data-picture-wide='upright']:has(
+    [data-card-picture]:not([hidden])
+  )
+  > section {
+  padding-inline-end: calc(184px + 8px + var(--card-pad));
+}
+[data-wide-place][data-picture='scene'][data-picture-wide='upright']
+  [data-card-picture]:not([hidden]) {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  bottom: 8px;
+  width: 184px;
+  height: auto;
+  margin: 0;
 }

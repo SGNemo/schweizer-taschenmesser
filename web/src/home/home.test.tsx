@@ -17,9 +17,9 @@ beforeEach(async () => {
 
 describe('home layout storage', () => {
   it('keeps the cockpit layout apart from the overview (own scope, own dense/stats flags)', async () => {
-    await updateLayout({ sizes: { 'todos:open': 'l' } });
+    await updateLayout({ sizes: { 'todos:next': 'l' } });
     await updateLayout({ hidden: ['finance:balance'], dense: true, stats: true }, COCKPIT_SCOPE);
-    expect(await loadLayout()).toMatchObject({ sizes: { 'todos:open': 'l' }, hidden: [] });
+    expect(await loadLayout()).toMatchObject({ sizes: { 'todos:next': 'l' }, hidden: [] });
     expect((await loadLayout()).dense).toBeUndefined();
     expect(await loadLayout(COCKPIT_SCOPE)).toEqual({
       order: [],
@@ -36,24 +36,24 @@ describe('home layout storage', () => {
       sizes: {},
       pinned: [],
     });
-    expect(await settingsRepo.get(HOME_SCOPE)).toMatchObject({ sizes: { 'todos:open': 'l' } });
+    expect(await settingsRepo.get(HOME_SCOPE)).toMatchObject({ sizes: { 'todos:next': 'l' } });
   });
 
   it('migrates the old dashboard record on the first edit and leaves it untouched', async () => {
-    await settingsRepo.upsert('dashboard', { order: ['todos:open'], hidden: ['finance:balance'] });
+    await settingsRepo.upsert('dashboard', { order: ['todos:next'], hidden: ['finance:balance'] });
     expect(await loadLayout()).toEqual({
-      order: ['todos:open'],
+      order: ['todos:next'],
       hidden: ['finance:balance'],
       sizes: {},
       pinned: [],
     });
     expect(await settingsRepo.get(HOME_SCOPE)).toBeUndefined();
 
-    await updateLayout({ sizes: { 'todos:open': 'l' } });
+    await updateLayout({ sizes: { 'todos:next': 'l' } });
     expect(await loadLayout()).toEqual({
-      order: ['todos:open'],
+      order: ['todos:next'],
       hidden: ['finance:balance'],
-      sizes: { 'todos:open': 'l' },
+      sizes: { 'todos:next': 'l' },
       pinned: [],
     });
     expect(await settingsRepo.get('dashboard')).toMatchObject({ hidden: ['finance:balance'] });
@@ -68,28 +68,28 @@ describe('home layout storage', () => {
   it('adds pinning to a record from an older build without losing any field (migration)', async () => {
     // As written before `pinned` existed: three fields only.
     await settingsRepo.upsert(HOME_SCOPE, {
-      order: ['todos:open', 'finance:balance'],
+      order: ['todos:next', 'finance:balance'],
       hidden: ['notes:recent'],
-      sizes: { 'todos:open': 'm' },
+      sizes: { 'todos:next': 'm' },
     });
     expect(await loadLayout()).toEqual({
-      order: ['todos:open', 'finance:balance'],
+      order: ['todos:next', 'finance:balance'],
       hidden: ['notes:recent'],
-      sizes: { 'todos:open': 'm' },
+      sizes: { 'todos:next': 'm' },
       pinned: [],
     });
 
     await updateLayout({ pinned: ['finance:balance'] });
     expect(await loadLayout()).toEqual({
-      order: ['todos:open', 'finance:balance'],
+      order: ['todos:next', 'finance:balance'],
       hidden: ['notes:recent'],
-      sizes: { 'todos:open': 'm' },
+      sizes: { 'todos:next': 'm' },
       pinned: ['finance:balance'],
     });
   });
 
   it('keeps the position and visibility of a module that is switched off', async () => {
-    await updateLayout({ order: ['todos:open', 'gone:w'], hidden: ['gone:w'] });
+    await updateLayout({ order: ['todos:next', 'gone:w'], hidden: ['gone:w'] });
     const layout = await loadLayout();
     expect(layout.order).toContain('gone:w');
     expect(layout.hidden).toContain('gone:w');

@@ -7,7 +7,17 @@ import { pictureCost, PANORAMA_CEILING, SCENE_CEILING, withinCeiling } from '../
 import { panoramaScene, spotScene } from '../pictures';
 import { ticks } from '../signs/ticks';
 import { skyGrid } from '../testing';
-import { lake, LAKE_MAX, type LakeVars } from './lake';
+import { isUpright, upBodyAt, viewUp } from '../view';
+import {
+  lake,
+  LAKE_MAX,
+  LAKE_UP,
+  LAKE_UP_MIRROR,
+  LAKE_UP_SLOTS,
+  LAKE_UP_STARS,
+  SAIL_IN,
+  type LakeVars,
+} from './lake';
 
 /**
  * Package 6 – the lake (handoff/06-todos, modules/todos.md): which parts are drawn for which count under which sky,
@@ -249,5 +259,116 @@ describe('the picture slot on the phone (home/Pictures.css)', () => {
     const slotRules = [...css.matchAll(/\[data-card-picture\][^{]*\{([^}]*)\}/g)].map((m) => m[1]!);
     expect(slotRules.length).toBeGreaterThan(0);
     for (const body of slotRules) expect(body).not.toMatch(/position:\s*static/);
+  });
+});
+
+/**
+ * Pictures round 2, package 1 – the upright form (handoff 1 §3, mockup `upright.js` `UP.lake`, `lakeUp`, `viewUp`): a
+ * box ≥ 1.6 high to 1 wide shows the lake's east end over the landscape's whole height; the same vars, the same parts.
+ */
+describe('the upright form (pictures round 2)', () => {
+  const UP = [184, 480] as const; // the band of a card in the wide place
+  const TALL = [184, 900] as const; // a card taller than 3.1 × 184 px: more sky
+  const LOW = [184, 280] as const; // under 1.6 : 1 (the empty card): the built wide form
+  const up = (s: SceneState, done: number, box: readonly [number, number] = UP, prev?: LakeVars) =>
+    spotScene(s, 'lake', lake, { done }, box, { prev }).inner;
+
+  it('picks the form from the box: from 1.6 high to 1 wide upright, lower the built crop', () => {
+    expect(isUpright(lake.up, [100, 160])).toBe(true);
+    expect(isUpright(lake.up, [100, 159])).toBe(false);
+    expect(up(SKIES.day, 2)).toContain('data-form="upright"');
+    for (const box of [LOW, BOX, STRIP]) expect(up(SKIES.day, 2, box)).not.toContain('data-form');
+  });
+
+  it('viewUp: the whole height, anchored at x1 1300, never narrower than 104 units; taller shows more sky', () => {
+    // 480 px high: scale 1.5 (the height), 184 / 1.5 ≈ 123 units across
+    expect(viewUp(LAKE_UP, UP)).toEqual([1177, 0, 123, 320]);
+    const tall = viewUp(LAKE_UP, TALL);
+    expect(tall[0] + tall[2]).toBe(1300);
+    expect(tall[2]).toBe(104);
+    expect(tall[1]).toBeLessThan(0); // above y 0: the sky fills it
+    expect(tall[1] + tall[3]).toBe(320);
+  });
+
+  for (const name of Object.keys(SKIES) as SkyName[])
+    for (const done of [0, 1, 2, 7, 12]) {
+      const boats = Math.min(LAKE_MAX, done);
+      it(`${name}, ${done} ticked: the same parts as the wide form`, () => {
+        for (const box of [UP, TALL]) {
+          const m = up(SKIES[name], done, box);
+          for (const part of ['hull', 'sail', 'jib', 'wake'])
+            expect(shapes(m, part), part).toBe(boats);
+          expect(shapes(m, 'lantern')).toBe(LANTERNS[name] ? boats : 0);
+          expect(shapes(m, 'lantern-mirror')).toBe(LANTERNS[name] ? boats : 0);
+          const stars = STARS[name] ? boats : 0;
+          expect(parts(m, 'star-glow')).toBe(stars);
+          expect(parts(m, 'done-stars')).toBe(stars ? 1 : 0);
+          expect(parts(m, 'done-stars-mirror')).toBe(stars ? 1 : 0);
+          expect(parts(m, 'figure')).toBe(stars > 1 ? 1 : 0);
+          expect(parts(m, 'figure-mirror')).toBe(stars > 1 ? 1 : 0);
+          if (done === 0) expect(m).not.toContain('data-layer="module"');
+        }
+      });
+    }
+
+  const glows = (m: string, part: string) =>
+    [
+      ...m.matchAll(
+        new RegExp(`cx="([\\d.]+)" cy="([\\d.]+)" r="[\\d.]+"[^>]*data-part="${part}"`, 'g'),
+      ),
+    ].map((x) => [+x[1]!, +x[2]!] as const);
+  it('stands at the upright places: boats far to near, the figure over the far shore and on the water', () => {
+    const m = up(SKIES.clearNight, 7);
+    // one lantern glow per boat at its mast (x, y − 3k), drawn far (small y) to near
+    const byY = [...LAKE_UP_SLOTS].sort((a, b) => a[1] - b[1]);
+    expect(glows(m, 'lantern-glow').map((g) => g[0])).toEqual(byY.map((q) => q[0]));
+    expect(glows(m, 'star-glow')).toEqual(LAKE_UP_STARS.map((q) => [q[0], q[1]]));
+    expect(figureStars(m)).toBe(7);
+    // every place inside the 104 units at the right edge
+    for (const q of [...LAKE_UP_SLOTS, ...LAKE_UP_STARS, ...LAKE_UP_MIRROR])
+      expect(q[0]).toBeGreaterThanOrEqual(LAKE_UP.x1 - LAKE_UP.w);
+  });
+
+  it(
+    'rule 3: the same boats in every sky (only light, lanterns and stars move with time)',
+    { timeout: 60_000 },
+    () => {
+      for (const s of GRID) expect(shapes(up(s, 4), 'hull')).toBe(4);
+    },
+  );
+
+  it('the new boat sails in from beyond the left edge: the kit arrival, the same parts as the wide form', () => {
+    const m = up(SKIES.clearNight, 3, TALL, { done: 2 });
+    expect(m.match(/data-new="sail"/g)).toHaveLength(7);
+    expect(m.match(/data-new="1"/g)).toHaveLength(3);
+    // the third boat starts SAIL_IN (70) units to the left: its sail (x + 13 at most) lies beyond the crop's edge
+    const view = viewUp(LAKE_UP, TALL);
+    expect(LAKE_UP_SLOTS[2]![0] - SAIL_IN + 13).toBeLessThan(view[0]);
+    expect(up(SKIES.day, 2, UP, { done: 3 })).not.toContain('data-new');
+  });
+
+  it(
+    'stays under the scene ceiling in every sky with seven boats, in the band and the tall band',
+    { timeout: 120_000 },
+    () => {
+      for (const s of GRID)
+        for (const box of [UP, TALL]) {
+          const d = spotScene(s, 'lake', lake, { done: 7 }, box);
+          expect(
+            withinCeiling(pictureCost(d), SCENE_CEILING),
+            `${s.phase} ${s.cond} ${s.theme} ${box}`,
+          ).toBe(true);
+        }
+    },
+  );
+
+  it('puts the body in the middle of its sky: min(58, 0.17 × height) from the top', () => {
+    expect(upBodyAt([1184, 0, 116, 320])).toEqual([1242, 54]);
+    expect(upBodyAt([1196, -500, 104, 820])).toEqual([1248, -442]);
+  });
+
+  it('uses tokens only', () => {
+    for (const s of Object.values(SKIES))
+      expect(spotScene(s, 'lake', lake, { done: 7 }, UP).inner).not.toMatch(/="#[0-9a-f]{3,6}"/i);
   });
 });

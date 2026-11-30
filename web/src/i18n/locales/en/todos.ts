@@ -29,7 +29,6 @@ export const todos: Strings['todos'] = {
     name: 'To-dos',
     description: 'Tasks in lists with priorities, due date and subtasks.',
     route: 'To-dos',
-    widget: 'Open to-dos',
     quickAdd: 'To-do',
     settings: {
       showDone: 'Show completed tasks',

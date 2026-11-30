@@ -1502,7 +1502,6 @@ export const de = {
       resetSkipped: 'Vorschläge zurücksetzen',
       empty: 'Noch keine ToDos. Eine Sache reicht.',
       emptyAction: 'Aufgabe eintragen',
-      off: 'Die Vorschläge sind ausgeschaltet.',
       offAction: 'Einstellungen öffnen',
       menu: 'Weitere Optionen',
     },
@@ -1619,7 +1618,6 @@ export const de = {
       planned: 'Für heute eingeplant.',
       title: 'Heute',
       count: (n: number) => (n === 1 ? '1 Ding' : `${n} Dinge`),
-      doneToday: (n: number) => `Erledigt heute: ${n}`,
       free: (n: number) => (n === 1 ? 'Noch Platz für eine Sache.' : `Noch Platz für ${n}.`),
       full: (n: number) => `${n} Dinge reichen für heute.`,
       choose: 'Aus den offenen wählen',
@@ -1681,7 +1679,6 @@ export const de = {
       name: 'ToDos',
       description: 'Aufgaben in Listen mit Prioritäten, Fälligkeitsdatum und Unteraufgaben.',
       route: 'ToDos',
-      widget: 'Offene ToDos',
       quickAdd: 'ToDo',
       settings: {
         showDone: 'Erledigte Aufgaben anzeigen',
@@ -2959,6 +2956,10 @@ export const de = {
       (open === 1 ? '1 offen' : `${open} offen`) + (overdue > 0 ? ` · ${overdue} überfällig` : ''),
     /** The third part of the ToDos summary while its picture shows (living scenes, COPY §2); only for n ≥ 1. */
     todosDoneToday: (n: number) => `${n} heute erledigt`,
+    /** The ToDo card (pictures round 2, COPY §1): the label over the open list, the count after „Heute“, the narrow card's link. */
+    todosAfter: 'Danach',
+    todosDoneShort: (n: number) => `${n} erledigt`,
+    todosAll: 'Alle ToDos',
     shoppingSummary: (open: number) => (open === 1 ? '1 Artikel offen' : `${open} Artikel offen`),
     budgetsSummary: (over: number) =>
       over === 0

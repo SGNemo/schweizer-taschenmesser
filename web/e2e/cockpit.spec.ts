@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { mainNav, ready, showAllWidgets } from './helpers';
 
-/** One open ToDo so the "Offene ToDos" widget has something to tick. */
+/** An open ToDo, so the ToDo card has something to tick. */
 async function addTodo(page: Page, title: string) {
   await ready(page, '/todos');
   await page.locator('[data-page-action]:visible, [data-testid="bottom-plus"]:visible').click();
@@ -67,18 +67,22 @@ test.describe('Cockpit mode', () => {
   test('widgets stay interactive; a widget title opens the module in a panel on top', async ({
     page,
   }) => {
+    // two: one stands under „Jetzt dran“, the other is a row under „Danach“ to tick
     await addTodo(page, 'Kaffee kaufen');
+    await addTodo(page, 'Brot kaufen');
     await ready(page, '/');
     await page.getByTestId('cockpit-enter').click();
-    const widget = page.getByTestId('widget-todos:open');
+    const widget = page.getByTestId('widget-todos:next');
     await expect(widget).toContainText('Kaffee kaufen');
-    await widget.getByLabel('Kaffee kaufen').click();
+    await expect(widget).toContainText('Brot kaufen');
+    await widget.getByTestId('todos-after').getByRole('checkbox').first().click();
     const toast = page.getByRole('status').filter({ hasText: 'Erledigt' });
     await expect(toast).toBeVisible();
     await toast.getByRole('button', { name: 'Rückgängig' }).click();
     await expect(widget).toContainText('Kaffee kaufen');
+    await expect(widget).toContainText('Brot kaufen');
 
-    await widget.getByRole('link', { name: 'Offene ToDos' }).click();
+    await widget.getByRole('link', { name: 'ToDos', exact: true }).first().click();
     await expect(page).toHaveURL(/\/todos$/);
     const panel = page.getByTestId('cockpit-panel');
     await expect(panel).toBeVisible();
@@ -100,7 +104,7 @@ test.describe('Cockpit mode', () => {
     await page.getByRole('button', { name: 'Leiste anzeigen' }).click();
     await page.getByRole('button', { name: 'Cockpit anpassen' }).click();
     await expect(page.getByTestId('cockpit-edit-tools')).toBeVisible();
-    const size = page.getByRole('group', { name: 'Größe von Offene ToDos' });
+    const size = page.getByRole('group', { name: 'Größe von ToDos' });
     await size.getByRole('button', { name: 'L', exact: true }).click();
     await expect(size.getByRole('button', { name: 'L', exact: true })).toHaveAttribute(
       'aria-pressed',
@@ -118,7 +122,7 @@ test.describe('Cockpit mode', () => {
     await page.getByRole('button', { name: 'Anpassen' }).click();
     await expect(
       page
-        .getByRole('group', { name: 'Größe von Offene ToDos' })
+        .getByRole('group', { name: 'Größe von ToDos' })
         .getByRole('button', { name: 'L', exact: true }),
     ).toHaveAttribute('aria-pressed', 'false');
     await expect(page.getByTestId('cockpit-stats')).toHaveCount(0);
@@ -155,7 +159,11 @@ test.describe('Cockpit on a phone', () => {
     await expect(page.getByRole('navigation', { name: 'Hauptnavigation' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Leiste anzeigen' }).tap();
     await expect(page.getByTestId('cockpit-bar')).toHaveAttribute('data-open', 'true');
-    await page.getByTestId('widget-todos:open').getByRole('link', { name: 'Offene ToDos' }).tap();
+    await page
+      .getByTestId('widget-todos:next')
+      .getByRole('link', { name: 'ToDos', exact: true })
+      .first()
+      .tap();
     await expect(page.getByTestId('cockpit-panel')).toBeVisible();
     await page.goBack();
     await expect(page.getByTestId('cockpit-panel')).toHaveCount(0);

@@ -11,6 +11,8 @@ export interface KindCard {
   key: string;
   moduleId: string;
   picture?: WidgetPicture;
+  /** The card stands in the overview's wide place (pictures round 2, `widePlace`); absent: not. */
+  widePlace?: boolean;
 }
 
 export interface KindOptions {
@@ -44,7 +46,14 @@ export function pictureKinds(
       scenes++;
       continue;
     }
-    if (!p || pictures === 'tidy' || off.includes(c.moduleId)) {
+    // a picture that names no place on a wide card (`wide: 'none'`) shows nothing there and takes no place in the cap;
+    // on every other card it is a scene with its strip as before
+    if (
+      !p ||
+      pictures === 'tidy' ||
+      off.includes(c.moduleId) ||
+      (p.wide === 'none' && c.widePlace)
+    ) {
       out[c.key] = 'none';
       continue;
     }
@@ -57,23 +66,4 @@ export function pictureKinds(
     out[c.key] = p.sign ? 'sign' : 'none';
   }
   return out;
-}
-
-/**
- * The "Heute" card (ToDos, `todayKey`) shows the picture of a widget folded into it while it has none of its own
- * (living scenes, package 7: the birds of `calendar:today`, decided by the maintainer until package 3 gives the card
- * its own): the folded widget's module and picture take its place in `pictureKinds`, so that module's "Bild zeigen" and
- * the cap apply. The widget draws it with `<CardPicture widgetKey={folded.key} />`; the panorama keeps one picture per spot.
- */
-export function withFoldedPicture<T extends KindCard>(
-  cards: readonly T[],
-  todayKey: string,
-  folded: KindCard | undefined,
-): T[] {
-  if (!folded?.picture) return [...cards];
-  return cards.map((c) =>
-    c.key === todayKey && !c.picture
-      ? { ...c, moduleId: folded.moduleId, picture: folded.picture }
-      : c,
-  );
 }

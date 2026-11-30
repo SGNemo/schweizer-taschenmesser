@@ -16,7 +16,7 @@ export { useBox, type Box } from './useBox';
 export { useNear } from './useNear';
 export { useSceneEnv, type SceneEnv } from './useSceneEnv';
 export { useSceneMotion } from './useSceneMotion';
-export { viewFor, MAX_R, LAND } from './view';
+export { viewFor, viewUp, isUpright, MAX_R, LAND, UP_R } from './view';
 export { cullMarkup, type ViewBox } from './cull';
 export {
   pictureCost,

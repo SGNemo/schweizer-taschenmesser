@@ -6,19 +6,29 @@ import { db } from '@/core/db/db';
 import { patchFocusSettings } from '@/core/settings/focus';
 import { getFocusSession } from '@/core/focus/state';
 import { setNow } from '@/core/time/now';
+import { WidePlaceContext, WidgetSizeContext } from '@/ui';
+import { PictureKindContext, type PictureKind } from '@/ui/scene';
 import { taskRepo } from '../repo';
 import NextWidget from '../widgets/NextWidget';
 
 const base = { listId: 'inbox', done: false, priority: 0, order: 0 };
 const NOW = new Date(2026, 9, 2, 10, 0).getTime();
 
-function renderWidget() {
+function renderWidget(o: { wide?: boolean; kind?: PictureKind; size?: 's' | 'm' | 'l' } = {}) {
   return render(
     <MemoryRouter>
-      <NextWidget />
+      <WidgetSizeContext.Provider value={o.size ?? 'l'}>
+        <WidePlaceContext.Provider value={o.wide ?? true}>
+          <PictureKindContext.Provider value={o.kind ?? 'none'}>
+            <NextWidget />
+          </PictureKindContext.Provider>
+        </WidePlaceContext.Provider>
+      </WidgetSizeContext.Provider>
     </MemoryRouter>,
   );
 }
+/** How often the day's count stands in the card (any of its three wordings). */
+const counts = (text: string): number => (text.match(/\d+ (heute )?erledigt/g) ?? []).length;
 
 beforeEach(async () => {
   setNow(() => NOW);
@@ -67,7 +77,9 @@ describe('NextWidget (Jetzt dran)', () => {
     renderWidget();
     const plan = await screen.findByTestId('day-plan');
     expect(plan).toHaveTextContent('3 Dinge reichen für heute.');
-    expect(plan).toHaveTextContent('Erledigt heute: 1');
+    // the count once, after the label (no line "Erledigt heute: 1" any more)
+    expect(plan).toHaveTextContent(/^Heute · 1 erledigt/);
+    expect(plan).not.toHaveTextContent('Erledigt heute');
   });
 
   it('does not repeat the suggested task in the plan rows', async () => {
@@ -100,12 +112,96 @@ describe('NextWidget (Jetzt dran)', () => {
     expect(await screen.findByText('Alles erledigt. Zeit für etwas Schönes.')).toBeInTheDocument();
   });
 
-  it('can be switched off completely', async () => {
-    await taskRepo.create({ ...base, title: 'X', dueDate: '2026-10-02' });
+  it('both focus parts off: the card is the open list, five rows', async () => {
+    for (let i = 0; i < 7; i++) await taskRepo.create({ ...base, title: `X${i}`, order: i });
     await patchFocusSettings({ nextOne: false, dayPlan: false });
     renderWidget();
-    expect(await screen.findByText('Die Vorschläge sind ausgeschaltet.')).toBeInTheDocument();
+    const after = await screen.findByTestId('todos-after');
     expect(screen.queryByTestId('next-card')).toBeNull();
+    expect(screen.queryByTestId('day-plan')).toBeNull();
+    expect(within(after).getAllByRole('checkbox')).toHaveLength(5);
+    expect(after).toHaveTextContent(/^Danach · 7 offen/);
+    expect(after).toHaveTextContent('+ 2 weitere');
+    expect(screen.queryByText('Die Vorschläge sind ausgeschaltet.')).toBeNull();
+  });
+
+  it('shows no ToDo twice: „Danach“ leaves out the one under „Jetzt dran“ and every planned one', async () => {
+    await taskRepo.create({ ...base, title: 'Zuerst dies', dueDate: '2026-10-02', order: 0 });
+    for (const title of ['Plan A', 'Plan B', 'Plan C', 'Plan D'])
+      await taskRepo.create({ ...base, title, plannedFor: '2026-10-02', order: 1 });
+    for (let i = 0; i < 5; i++)
+      await taskRepo.create({ ...base, title: `Offen ${i}`, order: 5 + i });
+    renderWidget();
+    const after = await screen.findByTestId('todos-after');
+    const text = document.body.textContent!;
+    for (const title of [
+      'Zuerst dies',
+      'Plan A',
+      'Plan B',
+      'Plan C',
+      'Offen 0',
+      'Offen 1',
+      'Offen 2',
+    ])
+      expect(text.split(title).length - 1, title).toBeLessThanOrEqual(1);
+    expect(after).not.toHaveTextContent('Plan');
+    // „Jetzt dran“ takes a planned one first (Plan A); „Zuerst dies“ is not shown above, so it leads „Danach“
+    expect(screen.getByTestId('next-card')).toHaveTextContent('Plan A');
+    expect(after).toHaveTextContent('Zuerst dies');
+    expect(within(after).getAllByRole('checkbox')).toHaveLength(3);
+    // the summary counts all open ones; „+ 3 weitere“ counts only what the card shows nowhere (planned ones never)
+    expect(after).toHaveTextContent(/^Danach · 10 offen/);
+    expect(after).toHaveTextContent('+ 3 weitere');
+  });
+
+  it('a tick under „Danach“ marks it done and offers „Rückgängig“', async () => {
+    await patchFocusSettings({ nextOne: false, dayPlan: false });
+    await taskRepo.create({ ...base, title: 'Abhaken' });
+    renderWidget();
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Abhaken' }));
+    await waitFor(async () => expect((await taskRepo.active().toArray())[0]!.done).toBe(true));
+  });
+
+  it('narrow: the line, „Jetzt dran“ and one summary line with „Alle ToDos“; no lists', async () => {
+    await taskRepo.create({ ...base, title: 'Eins', dueDate: '2026-10-02' });
+    await taskRepo.create({ ...base, title: 'Zwei', plannedFor: '2026-10-02' });
+    const d = await taskRepo.create({ ...base, title: 'Fertig' });
+    await taskRepo.update(d.id, { done: true, completedAt: NOW });
+    renderWidget({ wide: false });
+    await screen.findByTestId('next-card');
+    const line = screen.getByTestId('todos-summary');
+    expect(line).toHaveTextContent('2 offen · 1 heute erledigt');
+    expect(within(line).getByRole('link', { name: 'Alle ToDos' })).toHaveAttribute(
+      'href',
+      '/todos',
+    );
+    expect(screen.queryByTestId('day-plan')).toBeNull();
+    expect(screen.queryByTestId('todos-after')).toBeNull();
+  });
+
+  describe('the day count: exactly once, never at 0 (A11Y §1)', () => {
+    const kinds: PictureKind[] = ['scene', 'sign', 'none'];
+    for (const kind of kinds)
+      for (const plan of [true, false])
+        for (const open of [true, false])
+          for (const wide of [true, false])
+            for (const done of [0, 3])
+              it(`${kind} · plan ${plan ? 'on' : 'off'} · ${open ? 'open' : 'nothing open'} · ${wide ? 'wide' : 'narrow'} · ${done} done`, async () => {
+                await patchFocusSettings({ dayPlan: plan });
+                if (open) await taskRepo.create({ ...base, title: 'Offen', dueDate: '2026-10-02' });
+                if (open) await taskRepo.create({ ...base, title: 'Auch offen' });
+                for (let i = 0; i < done; i++) {
+                  const x = await taskRepo.create({ ...base, title: `Fertig ${i}` });
+                  await taskRepo.update(x.id, { done: true, completedAt: NOW });
+                }
+                const { container } = renderWidget({ wide, kind });
+                await screen.findByText(/Jetzt dran|Noch keine ToDos/i);
+                await waitFor(() => expect(counts(container.textContent!)).toBe(done ? 1 : 0));
+                if (done)
+                  expect(
+                    screen.getByTestId(wide ? 'todos-count' : 'todos-summary'),
+                  ).toHaveTextContent(new RegExp(`3 (heute )?erledigt`));
+              });
   });
 
   it('can hide only the day plan', async () => {

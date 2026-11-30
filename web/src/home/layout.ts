@@ -54,6 +54,8 @@ export const LEGACY_WIDGET_KEYS: Readonly<Record<string, string>> = {
   'mail:invoices': 'mail:inbox',
   // "Diesen Monat" became the card "Geld" (finance & saving, package 1).
   'finance:month': 'finance:free',
+  // "Offene ToDos" became part of the one ToDo card (pictures round 2, package 1).
+  'todos:open': 'todos:next',
 };
 
 /** The one "Heute" card (ToDos): "Jetzt dran", the plan, the time to the next appointment and today's appointments. */
@@ -74,17 +76,30 @@ export function withoutFolded<T extends { key: string }>(entries: T[]): T[] {
     : entries;
 }
 
+/**
+ * Old keys onto the widgets that took them over (handoff 1 §4.7 for `todos:open`). A key that is already there keeps
+ * its place and its size; an old key takes the place (and gives its size) only where its successor is absent. The
+ * successor is hidden only when nothing of the group is shown (one of them in `order` and not hidden means a card was
+ * wanted); pinned if any was.
+ */
 function mapLegacyKeys(layout: HomeLayout): HomeLayout {
-  const map = (keys: string[]) => [...new Set(keys.map((k) => LEGACY_WIDGET_KEYS[k] ?? k))];
-  const sizes = Object.fromEntries(
-    Object.entries(layout.sizes).map(([k, v]) => [LEGACY_WIDGET_KEYS[k] ?? k, v]),
-  );
+  const to = (k: string) => LEGACY_WIDGET_KEYS[k] ?? k;
+  const map = (keys: string[]) => {
+    const own = new Set(keys.filter((k) => !(k in LEGACY_WIDGET_KEYS)));
+    return [...new Set(keys.filter((k) => !(k in LEGACY_WIDGET_KEYS) || !own.has(to(k))).map(to))];
+  };
+  const sizes: HomeLayout['sizes'] = {};
+  // old keys first, so the successor's own size wins
+  for (const [k, v] of Object.entries(layout.sizes))
+    if (k in LEGACY_WIDGET_KEYS && !(to(k) in sizes)) sizes[to(k)] = v;
+  for (const [k, v] of Object.entries(layout.sizes)) if (!(k in LEGACY_WIDGET_KEYS)) sizes[k] = v;
+  const shownKeys = new Set(layout.order.filter((k) => !layout.hidden.includes(k)).map(to));
   return {
     ...layout,
     order: map(layout.order),
-    hidden: map(layout.hidden),
+    hidden: [...new Set(layout.hidden.map(to))].filter((k) => !shownKeys.has(k)),
     sizes,
-    pinned: map(layout.pinned),
+    pinned: [...new Set(layout.pinned.map(to))],
   };
 }
 

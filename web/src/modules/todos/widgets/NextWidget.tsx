@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { resetSkipped, skipSuggestion, useSkippedToday } from '@/core/focus/state';
 import { useNow } from '@/core/focus/useNow';
@@ -10,6 +10,8 @@ import { useAmountMask } from '@/core/focus/maskAmounts';
 import { bus } from '@/core/events';
 import { useFocusSettings } from '@/core/settings/focus';
 import { addDaysStr, formatDay, today } from '@/core/time/dates';
+import { dueState } from '@/core/time/due';
+import { useUiStore } from '@/stores/ui';
 import { now, pad2 } from '@/core/time/now';
 import { undoableWithToast } from '@/core/undo/withToast';
 import { t } from '@/strings';
@@ -19,10 +21,13 @@ import {
   Checkbox,
   Dialog,
   RowMenu,
+  StateBadge,
   useCardActionVariant,
+  useWidePlace,
   useWidgetSize,
   WidgetBody,
 } from '@/ui';
+import { AFTER_ROWS, AFTER_WIDE_PX, todoCard } from '../card';
 import { beginFocus, focusMinutesFor, focusPath } from '../focus';
 import { nextTier, type PickTask } from '../next';
 import { EVENING_HOUR, leftToday, weekReview, type ProgressTask } from '../progress';
@@ -41,18 +46,40 @@ const untilText = (minutes: number): string =>
       ? t.focus.today.inMinutes(minutes)
       : t.focus.today.inHours(Math.floor(minutes / 60), minutes % 60);
 
+/** The card's width in px (its wrapper on the overview), kept current; 0 before the first measurement. */
+function useCardWidth(ref: RefObject<HTMLElement | null>): number {
+  const [w, setW] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current?.closest<HTMLElement>('[data-size]') ?? ref.current?.parentElement;
+    if (!el) return;
+    const measure = () => setW(Math.round(el.getBoundingClientRect().width));
+    measure();
+    if (typeof ResizeObserver !== 'function') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return w;
+}
+
 /**
- * The "Heute" card of the home screen, one place instead of three overlapping lists: the time to
- * the next appointment, "Jetzt dran" (one main button), the day plan and today's appointments.
- * The parts have switches in Settings → Fokus & Aufmerksamkeit; nothing here is red, nothing
- * counts days.
+ * The one ToDo card of the overview (pictures round 2, handoff 1): what now, what today, what after that – the time to
+ * the next appointment, „Jetzt dran“ (one main button), „Heute“ (the day plan), „Danach“ (the open ToDos that stand
+ * nowhere above) and today's appointments. No ToDo stands twice; the day's count stands in the text exactly once and
+ * never at 0 (the lake carries no text). Narrow (not in the overview's wide place): the line, „Jetzt dran“ and one
+ * summary line. The parts have switches in Settings → Fokus & Aufmerksamkeit; nothing here counts days.
  */
 export default function NextWidget() {
   // Phone: the plus owns the one filled accent (decision #856).
   const startVariant = useCardActionVariant();
   const size = useWidgetSize();
+  const narrow = !useWidePlace() || size === 's';
+  const toast = useUiStore((s) => s.toast);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const cardWidth = useCardWidth(rootRef);
   const navigate = useNavigate();
   const [settings] = useFocusSettings();
+  const calm = settings.calmAttention;
   const day = today();
   const tasks = useLiveQuery(() => taskRepo.active().toArray(), []);
   const lists = useLiveQuery(() => listRepo.active().toArray(), []);
@@ -91,7 +118,29 @@ export default function NextWidget() {
   const dayRows = listAppointments ? appointments.shown.filter((a) => a !== untilShown) : [];
   const noTasks = all.length === 0;
   const openCount = all.filter((x) => !x.done && !x.someday && !x.parentId).length;
-  const showPlan = settings.dayPlan && size !== 's';
+  const showPlan = settings.dayPlan && !narrow && !noTasks;
+  const bothOff = !settings.nextOne && !settings.dayPlan;
+  const card = todoCard({
+    tasks: all as (PickTask & {
+      title: string;
+      listId: string;
+      createdAt: number;
+      priority: number;
+    })[],
+    day,
+    next: settings.nextOne ? next : undefined,
+    planShown: showPlan,
+    narrow,
+    rows: bothOff || cardWidth >= AFTER_WIDE_PX ? AFTER_ROWS.wide : AFTER_ROWS.base,
+    doneToday: plan.doneToday,
+  });
+  const summary =
+    card.open.length > 0
+      ? calm
+        ? t.widgets.todosSummaryCalm(card.open.length, card.overdue)
+        : t.widgets.todosSummary(card.open.length, card.overdue)
+      : undefined;
+  const doneLong = card.countAt ? t.widgets.todosDoneToday(plan.doneToday) : undefined;
   const review = useMemo(
     () => (settings.weekReview ? weekReview(all as unknown as ProgressTask[], day) : undefined),
     [settings.weekReview, all, day],
@@ -126,240 +175,302 @@ export default function NextWidget() {
     const task = all.find((x) => x.id === id);
     if (!task) return;
     const message = done ? t.todos.markedDone : t.todos.markedOpen;
-    // the user's own tick: the lake on "Offene ToDos" may let its new boat sail in (living scenes, package 6)
+    // the user's own tick: the lake may let its new boat sail in (living scenes, package 6)
     if (done) markAct('todos');
     void undoableWithToast(message, message, async () => {
       const full = await taskRepo.get(id);
       if (full) await setDone(full, done);
     });
   };
-
-  if (!settings.nextOne && !settings.dayPlan)
-    return (
-      <WidgetBody loading={false} isEmpty={false}>
-        <p className={styles.hint}>{t.focus.next.off}</p>
-        <Link to="/settings/darstellung#focus">{t.focus.next.offAction}</Link>
-      </WidgetBody>
-    );
+  // a row under „Danach“ ticks as the open list did: „Erledigt“ with „Rückgängig“ (never an act on the un-tick)
+  const tickAfter = async (id: string, done: boolean) => {
+    const full = await taskRepo.get(id);
+    if (!full) return;
+    if (done) markAct('todos');
+    await setDone(full, done);
+    if (done)
+      toast(t.widgets.done, { label: t.widgets.undo, run: () => void tickAfter(id, false) });
+  };
+  const after = card.after;
 
   return (
-    <WidgetBody
-      // The day's appointments belong to the card's first paint: without them it would grow a moment later.
-      loading={!tasks || items === undefined}
-      // Appointments of today are content too: without a single ToDo the card still names them.
-      isEmpty={noTasks && dayRows.length === 0 && !untilShown}
-      empty={t.focus.next.empty}
-      emptyAction={{ label: t.focus.next.emptyAction, to: '/todos?new=1' }}
-    >
-      {settings.timeToNext && until ? (
-        <p className={styles.until} data-testid="today-until">
-          <strong>{untilText(until.minutes)}</strong>
-          {` · ${until.item.time} `}
-          {mask(until.item.title)}
-        </p>
-      ) : null}
+    <div ref={rootRef} className={styles.root}>
+      <WidgetBody
+        // The day's appointments belong to the card's first paint: without them it would grow a moment later.
+        loading={!tasks || items === undefined}
+        // Appointments of today are content too: without a single ToDo the card still names them.
+        isEmpty={noTasks && dayRows.length === 0 && !untilShown}
+        empty={t.focus.next.empty}
+        emptyAction={{ label: t.focus.next.emptyAction, to: '/todos?new=1' }}
+      >
+        {settings.timeToNext && until ? (
+          <p className={styles.until} data-testid="today-until">
+            <strong>{untilText(until.minutes)}</strong>
+            {` · ${until.item.time} `}
+            {mask(until.item.title)}
+          </p>
+        ) : null}
 
-      {dayRows.length > 0 ? (
-        <ul className={styles.dayRows} data-testid="today-appointments">
-          {dayRows.map((a) => (
-            <li key={`${a.source}:${a.id}`} className={styles.row}>
-              <Link to={a.to ?? '/calendar'} className={styles.dayLink}>
-                {mask(a.title)}
-              </Link>
-              <span className={styles.est}>{a.allDay || !a.time ? t.calendar.allDay : a.time}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {listAppointments && appointments.hidden > 0 ? (
-        <Link to="/calendar" className={styles.allLink}>
-          {t.home.agenda.all}
-        </Link>
-      ) : null}
+        {dayRows.length > 0 ? (
+          <ul className={styles.dayRows} data-testid="today-appointments">
+            {dayRows.map((a) => (
+              <li key={`${a.source}:${a.id}`} className={styles.row}>
+                <Link to={a.to ?? '/calendar'} className={styles.dayLink}>
+                  {mask(a.title)}
+                </Link>
+                <span className={styles.est}>
+                  {a.allDay || !a.time ? t.calendar.allDay : a.time}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {listAppointments && appointments.hidden > 0 ? (
+          <Link to="/calendar" className={styles.allLink}>
+            {t.home.agenda.all}
+          </Link>
+        ) : null}
 
-      {noTasks ? (
-        <p className={styles.hint}>
-          {t.focus.next.empty} <Link to="/todos?new=1">{t.focus.next.emptyAction}</Link>
-        </p>
-      ) : null}
+        {noTasks ? (
+          <p className={styles.hint}>
+            {t.focus.next.empty} <Link to="/todos?new=1">{t.focus.next.emptyAction}</Link>
+          </p>
+        ) : null}
 
-      {settings.nextOne && !noTasks ? (
-        next ? (
-          <div className={styles.card} data-testid="next-card">
-            <span className={styles.title}>{mask(next.title)}</span>
-            <span className={styles.meta}>
-              {[
-                listName(next.listId),
-                next.estimateMin ? t.focus.next.about(next.estimateMin) : undefined,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </span>
-            <div className={styles.actions}>
-              <Button variant={startVariant} onClick={() => void start()} data-focus-start>
-                {t.focus.next.startMin(focusMinutesFor(next, settings.focusMinutes))}
-              </Button>
-              <Button variant="ghost" onClick={() => void later()}>
-                {t.focus.next.later}
-              </Button>
-              <RowMenu
-                label={t.focus.next.menu}
-                open={menuOpen}
-                onOpenChange={setMenuOpen}
-                items={[
-                  {
-                    id: 'other',
-                    label: t.focus.next.other,
-                    onSelect: () => void skipSuggestion(next.id, day),
-                  },
-                ]}
-              />
-            </div>
-          </div>
-        ) : (
-          <div className={styles.card}>
-            <span className={styles.title}>
-              {openCount === 0 ? t.focus.next.allDone : t.focus.next.nothingMore}
-            </span>
-            {openCount > 0 ? (
+        {settings.nextOne && !noTasks ? (
+          next ? (
+            <div className={styles.card} data-testid="next-card">
+              <span className={styles.caps}>{t.focus.next.title}</span>
+              <span className={styles.title}>{mask(next.title)}</span>
+              <span className={styles.meta}>
+                {[
+                  listName(next.listId),
+                  next.estimateMin ? t.focus.next.about(next.estimateMin) : undefined,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
               <div className={styles.actions}>
-                <Link to="/todos">{t.todos.title}</Link>
-                {(skipped?.length ?? 0) > 0 ? (
-                  <Button variant="ghost" onClick={() => void resetSkipped()}>
-                    {t.focus.next.resetSkipped}
-                  </Button>
-                ) : null}
+                <Button variant={startVariant} onClick={() => void start()} data-focus-start>
+                  {t.focus.next.startMin(focusMinutesFor(next, settings.focusMinutes))}
+                </Button>
+                <Button variant="ghost" onClick={() => void later()}>
+                  {t.focus.next.later}
+                </Button>
+                <RowMenu
+                  label={t.focus.next.menu}
+                  open={menuOpen}
+                  onOpenChange={setMenuOpen}
+                  items={[
+                    {
+                      id: 'other',
+                      label: t.focus.next.other,
+                      onSelect: () => void skipSuggestion(next.id, day),
+                    },
+                  ]}
+                />
               </div>
-            ) : null}
-          </div>
-        )
-      ) : null}
+            </div>
+          ) : (
+            <div className={styles.card}>
+              <span className={styles.caps}>{t.focus.next.title}</span>
+              <span className={styles.title}>
+                {openCount === 0 ? t.focus.next.allDone : t.focus.next.nothingMore}
+              </span>
+              {openCount > 0 ? (
+                <div className={styles.actions}>
+                  <Link to="/todos">{t.todos.title}</Link>
+                  {(skipped?.length ?? 0) > 0 ? (
+                    <Button variant="ghost" onClick={() => void resetSkipped()}>
+                      {t.focus.next.resetSkipped}
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          )
+        ) : null}
 
-      {showPlan && !noTasks ? (
-        <div className={styles.plan} data-testid="day-plan">
-          {planRows.length > 0 ? (
+        {card.countAt === 'own' ? (
+          <p className={styles.countLine} data-testid="todos-count">
+            {doneLong}
+          </p>
+        ) : null}
+
+        {narrow && !noTasks && (summary || doneLong) ? (
+          <p className={styles.sumLine} data-testid="todos-summary">
+            <span>{[summary, doneLong].filter(Boolean).join(' · ')}</span>
+            <Link to="/todos">{t.widgets.todosAll}</Link>
+          </p>
+        ) : null}
+
+        {showPlan ? (
+          <div className={styles.plan} data-testid="day-plan">
+            <p className={styles.secHead}>
+              <span className={styles.caps}>{t.focus.plan.title}</span>
+              {card.countAt === 'plan' ? (
+                <span className={styles.secRest} data-testid="todos-count">
+                  {` · ${t.widgets.todosDoneShort(plan.doneToday)}`}
+                </span>
+              ) : null}
+            </p>
+            {planRows.length > 0 ? (
+              <ul className={styles.rows}>
+                {planRows.map((p) => {
+                  const full = all.find((x) => x.id === p.id)!;
+                  return (
+                    <li key={p.id} className={styles.row}>
+                      <Checkbox
+                        label={mask(full.title)}
+                        checked={false}
+                        onChange={() => toggle(p.id, true)}
+                      />
+                      {p.estimateMin ? (
+                        <span className={styles.est}>{t.todos.estimateMin(p.estimateMin)}</span>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+            {plan.hidden > 0 ? (
+              <p className={styles.hint}>{t.focus.plan.more(plan.hidden)}</p>
+            ) : null}
+            <p className={styles.hint}>
+              {plan.free > 0 ? (
+                <>
+                  {t.focus.plan.free(plan.free)}{' '}
+                  <button
+                    type="button"
+                    className={styles.linkButton}
+                    onClick={() => setChoosing(true)}
+                  >
+                    {t.focus.plan.choose}
+                  </button>
+                </>
+              ) : (
+                t.focus.plan.full(settings.planLimit)
+              )}
+            </p>
+          </div>
+        ) : null}
+
+        {after ? (
+          <div className={styles.plan} data-testid="todos-after">
+            <p className={styles.secHead}>
+              <span className={styles.caps}>{t.widgets.todosAfter}</span>
+              <span className={styles.secRest}>
+                {summary ? ` · ${summary}` : ''}
+                {card.countAt === 'after' ? (
+                  <span data-testid="todos-count">{` · ${doneLong}`}</span>
+                ) : null}
+              </span>
+            </p>
             <ul className={styles.rows}>
-              {planRows.map((p) => {
-                const full = all.find((x) => x.id === p.id)!;
+              {after.rows.map((task) => {
+                const s = task.dueDate ? dueState(task.dueDate, day) : undefined;
+                // calm: an old date is a plain date, not the overdue tone
+                const waiting = calm && s?.tone === 'overdue' && task.dueDate;
+                const tone = waiting ? ('later' as const) : s?.tone;
+                const label = waiting ? formatDay(task.dueDate!, 'EEE, d. MMM') : s?.label;
                 return (
-                  <li key={p.id} className={styles.row}>
+                  <li key={task.id} className={styles.row}>
                     <Checkbox
-                      label={mask(full.title)}
+                      label={mask(task.title)}
                       checked={false}
-                      onChange={() => toggle(p.id, true)}
+                      onChange={() => void tickAfter(task.id, true)}
                     />
-                    {p.estimateMin ? (
-                      <span className={styles.est}>{t.todos.estimateMin(p.estimateMin)}</span>
-                    ) : null}
+                    {tone && label ? <StateBadge tone={tone} label={label} /> : null}
                   </li>
                 );
               })}
             </ul>
-          ) : null}
-          {plan.hidden > 0 ? <p className={styles.hint}>{t.focus.plan.more(plan.hidden)}</p> : null}
-          <p className={styles.hint}>
-            {plan.free > 0 ? (
+            {after.more > 0 ? <p className={styles.hint}>{t.widgets.more(after.more)}</p> : null}
+          </div>
+        ) : null}
+
+        {evening && !narrow ? (
+          <div className={styles.plan} data-testid="wrap-up">
+            <span className={styles.planTitle}>{t.focus.progress.wrapTitle}</span>
+            {left.length > 0 ? (
               <>
-                {t.focus.plan.free(plan.free)}{' '}
-                <button
-                  type="button"
-                  className={styles.linkButton}
-                  onClick={() => setChoosing(true)}
-                >
-                  {t.focus.plan.choose}
-                </button>
+                <p className={styles.hint}>
+                  {restInPlan
+                    ? t.focus.progress.wrapRestLine
+                    : t.focus.progress.wrapLeft(left.length)}
+                </p>
+                <div className={styles.actions}>
+                  {restInPlan ? (
+                    <Button onClick={() => void askPlanner()}>{t.focus.progress.wrapRest}</Button>
+                  ) : (
+                    <Button onClick={() => void wrapUp()}>{t.focus.progress.wrapAction}</Button>
+                  )}
+                </div>
               </>
             ) : (
-              t.focus.plan.full(settings.planLimit)
+              <p className={styles.hint}>{t.focus.progress.wrapClear}</p>
             )}
-          </p>
-          {plan.doneToday > 0 ? (
-            <p className={styles.done}>{t.focus.plan.doneToday(plan.doneToday)}</p>
-          ) : null}
-        </div>
-      ) : null}
-
-      {evening && size !== 's' ? (
-        <div className={styles.plan} data-testid="wrap-up">
-          <span className={styles.planTitle}>{t.focus.progress.wrapTitle}</span>
-          {left.length > 0 ? (
-            <>
-              <p className={styles.hint}>
-                {restInPlan
-                  ? t.focus.progress.wrapRestLine
-                  : t.focus.progress.wrapLeft(left.length)}
-              </p>
-              <div className={styles.actions}>
-                {restInPlan ? (
-                  <Button onClick={() => void askPlanner()}>{t.focus.progress.wrapRest}</Button>
-                ) : (
-                  <Button onClick={() => void wrapUp()}>{t.focus.progress.wrapAction}</Button>
-                )}
-              </div>
-            </>
-          ) : (
-            <p className={styles.hint}>{t.focus.progress.wrapClear}</p>
-          )}
-        </div>
-      ) : null}
-
-      {review && size !== 's' ? (
-        <div className={styles.plan} data-testid="week-review">
-          <div className={styles.planHead}>
-            <span className={styles.planTitle}>{t.focus.progress.weekTitle}</span>
-            {review.doneThisWeek > 0 ? (
-              <span className={styles.est}>{t.focus.progress.weekDone(review.doneThisWeek)}</span>
-            ) : null}
           </div>
-          <p className={styles.hint}>
-            {review.tone === 'more'
-              ? t.focus.progress.weekMore(review.doneThisWeek - review.donePrevWeek)
-              : review.tone === 'same'
-                ? t.focus.progress.weekSame
-                : review.tone === 'less'
-                  ? t.focus.progress.weekLess
-                  : t.focus.progress.weekNone}
-            {review.bestDay
-              ? ` ${t.focus.progress.weekBest(formatDay(review.bestDay.date, 'EEEE'), review.bestDay.count)}`
-              : ''}
-          </p>
-        </div>
-      ) : null}
+        ) : null}
 
-      <Dialog open={choosing} onClose={() => setChoosing(false)} title={t.focus.plan.chooseTitle}>
-        {(() => {
-          const options = all
-            .filter(
-              (x) => !x.done && !x.someday && !x.parentId && !(x.plannedFor && x.plannedFor <= day),
-            )
-            .sort((a, b) => nextTier(a, day) - nextTier(b, day) || a.order - b.order)
-            .slice(0, 12);
-          return options.length === 0 ? (
-            <p>{t.focus.plan.chooseNone}</p>
-          ) : (
-            <ul className={styles.rows}>
-              {options.map((o) => (
-                <li key={o.id} className={styles.row}>
-                  <span>{mask(o.title)}</span>
-                  <Button
-                    onClick={() => {
-                      void undoableWithToast(t.focus.plan.planned, t.focus.plan.planned, () =>
-                        taskRepo.update(o.id, userPlannedFor(o, day)),
-                      );
-                      if (plan.free <= 1) setChoosing(false);
-                    }}
-                  >
-                    {t.focus.plan.add}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          );
-        })()}
-      </Dialog>
-      {/* the calendar's birds on the wire, folded in with its appointments (living scenes, package 7; shown only where
-          the overview lends this card the calendar's picture) */}
-      <CardPicture widgetKey="calendar:today" />
-    </WidgetBody>
+        {review && !narrow ? (
+          <div className={styles.plan} data-testid="week-review">
+            <div className={styles.planHead}>
+              <span className={styles.planTitle}>{t.focus.progress.weekTitle}</span>
+              {review.doneThisWeek > 0 ? (
+                <span className={styles.est}>{t.focus.progress.weekDone(review.doneThisWeek)}</span>
+              ) : null}
+            </div>
+            <p className={styles.hint}>
+              {review.tone === 'more'
+                ? t.focus.progress.weekMore(review.doneThisWeek - review.donePrevWeek)
+                : review.tone === 'same'
+                  ? t.focus.progress.weekSame
+                  : review.tone === 'less'
+                    ? t.focus.progress.weekLess
+                    : t.focus.progress.weekNone}
+              {review.bestDay
+                ? ` ${t.focus.progress.weekBest(formatDay(review.bestDay.date, 'EEEE'), review.bestDay.count)}`
+                : ''}
+            </p>
+          </div>
+        ) : null}
+
+        <Dialog open={choosing} onClose={() => setChoosing(false)} title={t.focus.plan.chooseTitle}>
+          {(() => {
+            const options = all
+              .filter(
+                (x) =>
+                  !x.done && !x.someday && !x.parentId && !(x.plannedFor && x.plannedFor <= day),
+              )
+              .sort((a, b) => nextTier(a, day) - nextTier(b, day) || a.order - b.order)
+              .slice(0, 12);
+            return options.length === 0 ? (
+              <p>{t.focus.plan.chooseNone}</p>
+            ) : (
+              <ul className={styles.rows}>
+                {options.map((o) => (
+                  <li key={o.id} className={styles.row}>
+                    <span>{mask(o.title)}</span>
+                    <Button
+                      onClick={() => {
+                        void undoableWithToast(t.focus.plan.planned, t.focus.plan.planned, () =>
+                          taskRepo.update(o.id, userPlannedFor(o, day)),
+                        );
+                        if (plan.free <= 1) setChoosing(false);
+                      }}
+                    >
+                      {t.focus.plan.add}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            );
+          })()}
+        </Dialog>
+      </WidgetBody>
+      {/* the lake (pictures round 2): outside the body, so the empty card shows it beside its words */}
+      <CardPicture widgetKey="todos:next" />
+    </div>
   );
 }

@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { openEditor } from './money-helpers';
 import { enable, mainNav, ready, showAllWidgets, openFoldedGroup } from './helpers';
 
-const CORE = ['todos:next', 'todos:open', 'finance:balance', 'invoices:due', 'subscriptions:next'];
+const CORE = ['todos:next', 'finance:balance', 'invoices:due', 'subscriptions:next'];
 
 test.describe('Home screen', () => {
   test.beforeEach(async ({ page }) => {
@@ -77,7 +77,7 @@ test.describe('Home screen', () => {
   test('empty widgets offer a next step', async ({ page }) => {
     await ready(page, '/');
     await expect(
-      page.getByTestId('widget-todos:open').getByRole('link', { name: 'Aufgabe eintragen' }),
+      page.getByTestId('widget-todos:next').getByRole('link', { name: 'Aufgabe eintragen' }),
     ).toBeVisible();
   });
 
@@ -95,14 +95,14 @@ test.describe('Home screen', () => {
     await page.getByRole('button', { name: 'Karten', exact: true }).click();
     const sheet = page.getByRole('dialog', { name: 'Karten der Übersicht' });
     await expect(sheet).toContainText('Ausblenden betrifft nur die Übersicht');
-    const todos = sheet.getByRole('switch', { name: 'Offene ToDos' });
+    const todos = sheet.getByRole('switch', { name: 'ToDos', exact: true });
     await todos.click();
     await expect(todos).toHaveAttribute('aria-checked', 'false');
     await sheet.getByRole('button', { name: 'Schließen' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Fertig' }).click();
-    await expect(page.getByTestId('widget-todos:open')).toHaveCount(0);
+    await expect(page.getByTestId('widget-todos:next')).toHaveCount(0);
     // hiding on the home screen never deactivates the module
     await page.goto('/library');
     await expect(
@@ -119,7 +119,7 @@ test.describe('Home screen', () => {
         .getByRole('group', { name: 'Größe von Kontostand' })
         .getByRole('button', { name: 'S', exact: true }),
     ).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByTestId('widget-todos:open')).toBeVisible();
+    await expect(page.getByTestId('widget-todos:next')).toBeVisible();
     await page.getByRole('button', { name: 'Fertig' }).click();
   });
 
@@ -168,7 +168,9 @@ test.describe('Home screen', () => {
     await expect(items.nth(1)).toHaveAttribute('data-tone', 'accent');
 
     // State is never colour only: the overdue row names the day it was due (N08).
-    const widget = page.getByTestId('widget-todos:open');
+    // the one ToDo card: „Jetzt dran“ takes the one due today, „Danach“ lists the rest with the open list's summary
+    const widget = page.getByTestId('widget-todos:next');
+    await expect(widget.getByTestId('next-card')).toContainText('Müll rausbringen');
     await expect(widget).toContainText('2 offen · 1 überfällig');
     await expect(widget).toContainText('war am Sa. fällig');
     await expect(widget).toContainText('Heute');
@@ -202,7 +204,11 @@ test.describe('Home screen', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await ready(page, '/');
     await expect(page.getByRole('region', { name: 'Jetzt wichtig' })).toBeVisible();
-    await page.getByTestId('widget-todos:open').getByRole('link', { name: 'Offene ToDos' }).click();
+    await page
+      .getByTestId('widget-todos:next')
+      .getByRole('link', { name: 'ToDos', exact: true })
+      .first()
+      .click();
     await expect(page).toHaveURL(/\/todos$/);
 
     await ready(page, '/');

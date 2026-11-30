@@ -128,6 +128,72 @@ describe('home layout: migration of the old dashboard settings', () => {
     });
   });
 
+  describe('"Offene ToDos" onto the one ToDo card (handoff 1 §4.7), on the overview and in the cockpit', () => {
+    type Saved = {
+      order: string[];
+      hidden: string[];
+      sizes: Record<string, 's' | 'm' | 'l'>;
+      pinned: string[];
+    };
+    const cases: [string, Saved, Partial<Saved>][] = [
+      [
+        "both in order: the one card at todos:next's place",
+        { order: ['todos:open', 'a:x', 'todos:next'], hidden: [], sizes: {}, pinned: [] },
+        { order: ['a:x', 'todos:next'] },
+      ],
+      [
+        'only todos:open in order: the one card at its place',
+        { order: ['a:x', 'todos:open', 'b:y'], hidden: [], sizes: {}, pinned: [] },
+        { order: ['a:x', 'todos:next', 'b:y'] },
+      ],
+      [
+        'todos:next hidden, todos:open shown: shown (a ToDo card was wanted)',
+        { order: ['todos:next', 'todos:open'], hidden: ['todos:next'], sizes: {}, pinned: [] },
+        { order: ['todos:next'], hidden: [] },
+      ],
+      [
+        'both hidden: hidden',
+        {
+          order: ['todos:next', 'todos:open'],
+          hidden: ['todos:next', 'todos:open'],
+          sizes: {},
+          pinned: [],
+        },
+        { order: ['todos:next'], hidden: ['todos:next'] },
+      ],
+      [
+        "sizes: todos:next's, else todos:open's",
+        {
+          order: ['todos:open', 'todos:next'],
+          hidden: [],
+          sizes: { 'todos:open': 's', 'todos:next': 'm' },
+          pinned: [],
+        },
+        { sizes: { 'todos:next': 'm' } },
+      ],
+      [
+        "sizes: todos:open's when todos:next has none",
+        {
+          order: ['todos:open', 'todos:next'],
+          hidden: [],
+          sizes: { 'todos:open': 's' },
+          pinned: [],
+        },
+        { sizes: { 'todos:next': 's' } },
+      ],
+      [
+        'pinned if either was',
+        { order: ['todos:open', 'todos:next'], hidden: [], sizes: {}, pinned: ['todos:open'] },
+        { pinned: ['todos:next'] },
+      ],
+    ];
+    it.each(cases)('%s', (_, saved, after) => {
+      // one resolver for both scopes (`loadLayout(HOME_SCOPE | COCKPIT_SCOPE)` → `resolveLayout`)
+      for (const extra of [{}, { dense: true, stats: true }])
+        expect(resolveLayout({ ...saved, ...extra }, undefined)).toMatchObject(after);
+    });
+  });
+
   it("maps mail's three old widgets onto the one inbox widget, once", () => {
     expect(
       resolveLayout(

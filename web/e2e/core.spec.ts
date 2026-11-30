@@ -264,26 +264,28 @@ test.describe('Dashboard', () => {
     await expect(widget.getByTestId('next-card')).toContainText('Bericht senden');
     await expect(page.getByTestId('agenda-today')).toContainText('Teammeeting');
     await expect(page.getByTestId('widget-calendar:today')).toHaveCount(0);
-    await expect(page.getByTestId('widget-todos:open')).toContainText('1 offen');
+    // one ToDo card: the open list is part of it, nothing stands twice
+    await expect(page.getByTestId('widget-todos:open')).toHaveCount(0);
   });
 
   test('widgets can be hidden and the choice persists', async ({ page }) => {
     await ready(page, '/');
     await page.getByRole('button', { name: 'Anpassen' }).click();
-    await page.getByTestId('widget-todos:open').getByRole('button', { name: 'Ausblenden' }).click();
-    await expect(page.getByTestId('widget-todos:open')).toContainText('Ausgeblendet');
+    const card = () => page.getByTestId('widget-finance:balance');
+    await card().getByRole('button', { name: 'Ausblenden' }).click();
+    await expect(card()).toContainText('Ausgeblendet');
     await page.getByRole('button', { name: 'Fertig' }).click();
-    await expect(page.getByTestId('widget-todos:open')).toHaveCount(0);
+    await expect(card()).toHaveCount(0);
 
     await page.reload();
     await expect(page.getByTestId('widget-todos:next')).toBeVisible();
-    await expect(page.getByTestId('widget-todos:open')).toHaveCount(0);
+    await expect(card()).toHaveCount(0);
 
     // Show again
     await page.getByRole('button', { name: 'Anpassen' }).click();
-    await page.getByTestId('widget-todos:open').getByRole('button', { name: 'Einblenden' }).click();
+    await card().getByRole('button', { name: 'Einblenden' }).click();
     await page.getByRole('button', { name: 'Fertig' }).click();
-    await expect(page.getByTestId('widget-todos:open')).toBeVisible();
+    await expect(card()).toBeVisible();
   });
 
   test('widgets can be reordered with the keyboard and the order persists', async ({ page }) => {
@@ -296,7 +298,6 @@ test.describe('Dashboard', () => {
     const before = await order();
     expect(before).toEqual([
       'widget-todos:next',
-      'widget-todos:open',
       'widget-finance:free',
       'widget-finance:balance',
       'widget-weather:today',
