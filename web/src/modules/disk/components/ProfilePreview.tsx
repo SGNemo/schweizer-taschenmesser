@@ -84,7 +84,7 @@ export function ProfilePreview({
         <fieldset className={styles.group}>
           <legend className={styles.legend}>{v.nemo}</legend>
           {plan.planUnread ? (
-            <p className={styles.note}>{o.state.cannotCheck}</p>
+            <p className={styles.note}>{v.planUnknown}</p>
           ) : plan.change ? (
             <>
               <div className={styles.checkRow}>

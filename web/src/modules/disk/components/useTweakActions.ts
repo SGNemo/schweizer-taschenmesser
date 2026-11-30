@@ -92,13 +92,7 @@ export function useTweakActions(reload: () => Promise<void>): TweakActions {
       return run(
         () =>
           getPlatform()
-            .disk.optimize.setTweak(
-              ...((profile ? [tweak.id, target, profile] : [tweak.id, target]) as [
-                string,
-                boolean | string,
-                CareProfile?,
-              ]),
-            )
+            .disk.optimize.setTweak(tweak.id, target, profile)
             .then((entryId) => {
               if (profile) {
                 const p = t.disk.opt.profile;

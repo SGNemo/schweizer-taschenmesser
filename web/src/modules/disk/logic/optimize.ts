@@ -325,7 +325,9 @@ export function profilePlan(id: ProfileId, input: ProfileInput): ProfilePlan {
     else if (tools.includes('gameMode'))
       steps.push({ id: 'gameMode', tool: 'gameMode', state: game });
   }
-  return { id, change, noHighPlan, planUnread: plan === null, steps, fine };
+  // Not read, or read but with no active plan Windows answers for.
+  const planUnread = plan === null || (listed && plan.choice === null);
+  return { id, change, noHighPlan, planUnread, steps, fine };
 }
 
 /** The newest open entry a profile made (the card's "Zuletzt übernommen"), if any. */

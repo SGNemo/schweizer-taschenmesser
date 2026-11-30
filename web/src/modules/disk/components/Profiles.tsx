@@ -19,19 +19,25 @@ import tabStyles from './OptimizeTab.module.css';
 /** The name of a profile (read at render time). */
 export const profileName = (id: ProfileId): string => t.disk.opt.profile[id].name;
 
+/** Short step names in the order the card lists them. */
+const CARD_STEPS = {
+  play: ['capture', 'dnd', 'windowed', 'gameMode'],
+  battery: ['background', 'capture'],
+} as const;
+
 /**
- * The card's description: the plan clause only when the profile changes the plan here, and only
- * the Windows steps this build has.
+ * The card's description: the plan clause only when the profile changes the plan here, then the
+ * Windows steps that are left on this build. `null` when there is nothing to describe – in the
+ * true all-set case the count line says "Alles schon so." once.
  */
-export function description(plan: ProfilePlan): string {
-  const p = t.disk.opt.profile;
-  if (plan.id === 'battery') return plan.change ? p.battery.desc : p.battery.descSteps;
-  const names = (['capture', 'dnd', 'windowed'] as const)
+export function description(plan: ProfilePlan): string | null {
+  const texts = t.disk.opt.profile[plan.id];
+  const names = CARD_STEPS[plan.id]
     .filter((id) => plan.steps.some((s) => s.id === id))
-    .map((id) => p.play.step[id] ?? id)
+    .map((id) => texts.step[id] ?? id)
     .join(', ');
-  if (plan.change) return names ? p.play.desc(names) : p.play.descPlan;
-  return names ? p.play.descSteps(names) : p.allSet;
+  if (plan.change) return names ? texts.desc(names) : texts.descPlan;
+  return names ? texts.descSteps(names) : null;
 }
 
 /**
@@ -123,7 +129,7 @@ function ProfileCard({
           {name}
         </h3>
       </div>
-      <p className={styles.desc}>{description(plan)}</p>
+      {description(plan) ? <p className={styles.desc}>{description(plan)}</p> : null}
       <div className={styles.foot}>
         <span className={styles.meta}>{p.counts(changes, plan.steps.length)}</span>
         <Button ref={previewButton} size="sm" aria-haspopup="dialog" onClick={() => setOpen(true)}>

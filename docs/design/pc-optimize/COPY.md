@@ -55,10 +55,9 @@ Keys live in a new block `disk.opt` in `web/src/strings.ts` (German source) and 
 | `opt.profile.play.desc` | Etwas mehr Spielraum für den Prozessor am Netzteil (auf Desktop-PCs meist wenig), dazu Schritte in Windows: Aufnahme aus, Nicht stören, Spiele im Fenster (nur die auf diesem Windows verfügbaren). | A little more headroom for the processor on mains power (usually small on desktops), plus steps in Windows: recording off, do not disturb, windowed games (only those available on this Windows). |
 | `opt.profile.play.descSteps(steps)` | Schritte in Windows: {steps}. (ohne Planänderung: schon so, kein Plan oder nicht gelesen) | Steps in Windows: {steps}. |
 | `opt.profile.play.descPlan` | Etwas mehr Spielraum für den Prozessor am Netzteil (auf Desktop-PCs meist wenig). (Planänderung, aber kein Schritt auf diesem Windows) | A little more headroom for the processor on mains power (usually small on desktops). |
-| `opt.profile.play.step.*` | capture: Aufnahme aus · dnd: Nicht stören · windowed: Spiele im Fenster (Liste in `desc`/`descSteps`) | capture: recording off · dnd: do not disturb · windowed: windowed games |
+| `opt.profile.play.step.*` | capture: Aufnahme aus · dnd: Nicht stören · windowed: Spiele im Fenster · gameMode: Spielmodus prüfen (Liste in `desc`/`descSteps`, nur verbleibende Schritte; nichts zu tun: keine Beschreibung, `counts` sagt `allSet`) | capture: recording off · dnd: do not disturb · windowed: windowed games · gameMode: check Game Mode |
 | `opt.profile.battery.name` | Akku | Battery |
-| `opt.profile.battery.desc` | Sparsamer Plan, dazu Schritte in Windows: weniger Hintergrund, Aufnahme aus. | Power-saving plan, plus steps in Windows: less in the background, recording off. |
-| `opt.profile.battery.descSteps` | Schritte in Windows: weniger Hintergrund, Aufnahme aus. | Steps in Windows: less in the background, recording off. |
+| `opt.profile.battery.desc(steps)` / `.descSteps(steps)` / `.descPlan` | Sparsamer Plan, dazu Schritte in Windows: {steps}. / Schritte in Windows: {steps}. / Sparsamer Plan. · `step.*`: background: weniger Hintergrund · capture: Aufnahme aus | Power-saving plan, plus steps in Windows: {steps}. / Steps in Windows: {steps}. / Power-saving plan. · background: less in the background · capture: recording off |
 | `opt.profile.counts(changes, hints)` | 1 Änderung / {changes} Änderungen · 1 Hinweis / {hints} Hinweise (0 Änderungen: nur die Hinweise; 0 und 0: `opt.profile.allSet`) | 1 change / {changes} changes · 1 hint / {hints} hints (0 changes: hints only; 0 and 0: `opt.profile.allSet`) |
 | `opt.profile.allSet` | Alles schon so. | All set already. |
 | `opt.profile.preview` | Vorschau | Preview |
@@ -83,6 +82,7 @@ Keys live in a new block `disk.opt` in `web/src/strings.ts` (German source) and 
 | `opt.preview.fromTo(from, to)` | {from} → {to} | {from} → {to} |
 | `opt.preview.open` | Öffnen | Open |
 | `opt.preview.openLabel(step)` | Öffnen: {step} | Open: {step} |
+| `opt.preview.planUnknown` | Den Energiesparplan kann Nemo gerade nicht nachsehen. | Nemo can't check the power plan right now. |
 | `opt.preview.noHighPlan` | Dieser PC hat keinen Plan „Höchstleistung“. Stell in Windows den Energiemodus auf „Beste Leistung“. | This PC has no "High performance" plan. Set the power mode to "Best performance" in Windows. |
 | `opt.preview.after` | Danach steht es im Verlauf und lässt sich zurücknehmen. | It then appears in the history and can be taken back. |
 | `opt.preview.apply(n)` | {n} Änderung übernehmen / {n} Änderungen übernehmen | Apply {n} change / Apply {n} changes |

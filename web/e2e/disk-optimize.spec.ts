@@ -793,7 +793,7 @@ test('group Spielen: states Nemo cannot check, jumps; G3 and G8 hidden below bui
   await expect(page.getByTestId('play-dnd')).toHaveCount(0);
   const card = page.getByRole('article', { name: 'Spielen' });
   await expect(card).not.toContainText('Nicht stören');
-  await expect(card).toContainText('Aufnahme aus.');
+  await expect(card).toContainText('Aufnahme aus, Spielmodus prüfen.');
 });
 
 test('pointer acceleration: off, the history, back via the notice', async ({ page }) => {

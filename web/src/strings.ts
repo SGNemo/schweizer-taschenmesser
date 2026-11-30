@@ -6214,12 +6214,18 @@ export const de = {
             capture: 'Aufnahme aus',
             dnd: 'Nicht stören',
             windowed: 'Spiele im Fenster',
+            gameMode: 'Spielmodus prüfen',
           } as Record<string, string>,
         },
         battery: {
           name: 'Akku',
-          desc: 'Sparsamer Plan, dazu Schritte in Windows: weniger Hintergrund, Aufnahme aus.',
-          descSteps: 'Schritte in Windows: weniger Hintergrund, Aufnahme aus.',
+          desc: (steps: string) => `Sparsamer Plan, dazu Schritte in Windows: ${steps}.`,
+          descSteps: (steps: string) => `Schritte in Windows: ${steps}.`,
+          descPlan: 'Sparsamer Plan.',
+          step: {
+            background: 'weniger Hintergrund',
+            capture: 'Aufnahme aus',
+          } as Record<string, string>,
         },
         counts: (changes: number, hints: number) => {
           const c = changes === 1 ? '1 Änderung' : `${formatNumber(changes)} Änderungen`;
@@ -6253,6 +6259,7 @@ export const de = {
         fromTo: (from: string, to: string) => `${from} → ${to}`,
         open: 'Öffnen',
         openLabel: (step: string) => `Öffnen: ${step}`,
+        planUnknown: 'Den Energiesparplan kann Nemo gerade nicht nachsehen.',
         noHighPlan:
           'Dieser PC hat keinen Plan „Höchstleistung“. Stell in Windows den Energiemodus auf „Beste Leistung“.',
         after: 'Danach steht es im Verlauf und lässt sich zurücknehmen.',

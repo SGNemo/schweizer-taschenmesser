@@ -125,7 +125,11 @@ describe('tab "Optimieren": roles and names (A11Y.md)', () => {
     renderTab();
     fireEvent.click(await screen.findByRole('button', { name: 'Ausbalanciert wählen' }));
     await waitFor(() =>
-      expect(setTweak).toHaveBeenCalledWith('powerPlan', '381b4222-f694-41f0-9685-ff5bb260df2e'),
+      expect(setTweak).toHaveBeenCalledWith(
+        'powerPlan',
+        '381b4222-f694-41f0-9685-ff5bb260df2e',
+        undefined,
+      ),
     );
     fireEvent.click(screen.getByRole('button', { name: 'In Windows öffnen' }));
     expect(openTool).toHaveBeenCalledWith('displayAdvanced');

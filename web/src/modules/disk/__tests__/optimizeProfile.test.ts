@@ -236,9 +236,9 @@ describe('council round 1', () => {
     expect(read.planUnread).toBe(false);
   });
 
-  it('the card names the plan only when it changes it, and only the steps this build has', () => {
+  it('the card names the plan only when it changes it, and only the steps that are left', () => {
     expect(description(profilePlan('play', input()))).toBe(
-      'Etwas mehr Spielraum für den Prozessor am Netzteil (auf Desktop-PCs meist wenig), dazu Schritte in Windows: Aufnahme aus, Nicht stören, Spiele im Fenster.',
+      'Etwas mehr Spielraum für den Prozessor am Netzteil (auf Desktop-PCs meist wenig), dazu Schritte in Windows: Aufnahme aus, Nicht stören, Spiele im Fenster, Spielmodus prüfen.',
     );
     for (const p of [
       profilePlan('play', input({ plan: plan(HIGH_PLAN) })),
@@ -246,16 +246,41 @@ describe('council round 1', () => {
       profilePlan('play', input({ plan: null })),
     ])
       expect(description(p)).toBe(
-        'Schritte in Windows: Aufnahme aus, Nicht stören, Spiele im Fenster.',
+        'Schritte in Windows: Aufnahme aus, Nicht stören, Spiele im Fenster, Spielmodus prüfen.',
       );
     expect(
       description(
         profilePlan('play', input({ tools: { build: 26100, tools: ['powerSettings'] } })),
       ),
     ).toBe('Etwas mehr Spielraum für den Prozessor am Netzteil (auf Desktop-PCs meist wenig).');
+    // True all-set: no description; the count line says it once.
+    const allSet = profilePlan(
+      'play',
+      input({
+        plan: plan(HIGH_PLAN),
+        reads: [{ id: 'gameMode', state: 'on' }],
+        tools: { build: 26100, tools: ['powerSettings'] },
+      }),
+    );
+    expect(allSet.steps).toEqual([]);
+    expect(description(allSet)).toBeNull();
+    expect(t.disk.opt.profile.counts(0, 0)).toBe('Alles schon so.');
     const battery = profilePlan('battery', input({ plan: plan(SAVER_PLAN) }));
     expect(battery.fine).toEqual(['planSaver']);
     expect(description(battery)).toBe('Schritte in Windows: weniger Hintergrund, Aufnahme aus.');
+    expect(description(profilePlan('battery', input()))).toBe(
+      'Sparsamer Plan, dazu Schritte in Windows: weniger Hintergrund, Aufnahme aus.',
+    );
+    expect(
+      description(
+        profilePlan('battery', input({ tools: { build: 26100, tools: ['appsFeatures'] } })),
+      ),
+    ).toBe('Sparsamer Plan, dazu Schritte in Windows: weniger Hintergrund.');
+  });
+
+  it('a read plan list without an active plan counts as not read', () => {
+    const p = profilePlan('play', input({ plan: { ...plan(BALANCED_PLAN), choice: null } }));
+    expect(p).toMatchObject({ change: null, noHighPlan: false, planUnread: true });
   });
 
   it('one undo message for rows, card, notice and history', () => {

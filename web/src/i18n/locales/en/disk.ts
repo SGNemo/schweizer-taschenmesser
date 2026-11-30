@@ -831,12 +831,18 @@ export const disk: Strings['disk'] = {
           capture: 'recording off',
           dnd: 'do not disturb',
           windowed: 'windowed games',
+          gameMode: 'check Game Mode',
         } as Record<string, string>,
       },
       battery: {
         name: 'Battery',
-        desc: 'Power-saving plan, plus steps in Windows: less in the background, recording off.',
-        descSteps: 'Steps in Windows: less in the background, recording off.',
+        desc: (steps: string) => `Power-saving plan, plus steps in Windows: ${steps}.`,
+        descSteps: (steps: string) => `Steps in Windows: ${steps}.`,
+        descPlan: 'Power-saving plan.',
+        step: {
+          background: 'less in the background',
+          capture: 'recording off',
+        } as Record<string, string>,
       },
       counts: (changes: number, hints: number) => {
         const c = changes === 1 ? '1 change' : `${formatNumber(changes)} changes`;
@@ -870,6 +876,7 @@ export const disk: Strings['disk'] = {
       fromTo: (from: string, to: string) => `${from} → ${to}`,
       open: 'Open',
       openLabel: (step: string) => `Open: ${step}`,
+      planUnknown: 'Nemo can’t check the power plan right now.',
       noHighPlan:
         'This PC has no “High performance” plan. Set the power mode to “Best performance” in Windows.',
       after: 'It then appears in the history and can be taken back.',
