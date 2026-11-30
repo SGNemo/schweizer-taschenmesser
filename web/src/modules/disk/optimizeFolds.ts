@@ -13,6 +13,8 @@ export const FOLD_KEYS = {
   spielen: 'disk.optimizeOpen.spielen',
   energie: 'disk.optimizeOpen.energie',
   ruhiger: 'disk.optimizeOpen.ruhiger',
+  windows: 'disk.optimizeOpen.windows',
+  ansehen: 'disk.optimizeOpen.ansehen',
 } as const;
 export type FoldId = keyof typeof FOLD_KEYS;
 

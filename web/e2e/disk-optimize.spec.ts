@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * Tab "Optimieren" of the disk module (PC optimieren, packages 1 and 2) against the invented PC of
+ * Tab "Optimieren" of the disk module (PC optimieren, packages 1–3) against the invented PC of
  * `core/platform/fakeDisk.ts` (E2E builds only): Befund, "Seit deiner ersten Änderung", the
  * autostart list and the Windows settings that used to be the tabs "Autostart" and
  * "Windows-Einstellungen". Nothing here touches a real registry or Windows setting.
@@ -45,6 +45,10 @@ async function enableDisk(page: Page) {
 }
 
 const BEFUND = 'Was Nemo auf diesem PC sieht';
+
+/** The Befund's "Nachsehen" (the rows and cards of package 3 have their own). */
+const befundCheck = (page: Page) =>
+  page.getByRole('region', { name: BEFUND }).getByRole('button', { name: 'Nachsehen' });
 
 async function openOptimize(page: Page, path = '/disk?tab=optimize') {
   await asDesktop(page);
@@ -128,7 +132,7 @@ test('Befund: four findings in order, the first with the primary action', async 
   await plan.getByRole('combobox', { name: 'Energiesparplan wählen' }).selectOption(SAVER);
   await plan.getByRole('button', { name: 'Übernehmen: Energiesparplan' }).click();
   await expect(plan.getByText('Aktiv: Energiesparmodus')).toBeVisible();
-  await page.getByRole('button', { name: 'Nachsehen' }).click();
+  await befundCheck(page).click();
 
   const befund = page.getByRole('list', { name: BEFUND });
   await expect(befund.getByRole('listitem')).toHaveCount(4);
@@ -182,7 +186,7 @@ test('Befund: no saver line on a laptop, fine items named, and the fold is remem
   const plan = page.getByTestId('tweak-powerPlan');
   await plan.getByRole('combobox').selectOption(SAVER);
   await plan.getByRole('button', { name: 'Übernehmen: Energiesparplan' }).click();
-  await page.getByRole('button', { name: 'Nachsehen' }).click();
+  await befundCheck(page).click();
   const befund = page.getByRole('list', { name: BEFUND });
   await expect(befund.locator('[data-befund]')).toHaveCount(2);
   await expect(befund).not.toContainText('Energiesparmodus');
@@ -230,13 +234,13 @@ test('Befund P1: "Ausbalanciert wählen" switches the plan, the notice takes it 
   const select = plan.getByRole('combobox', { name: 'Energiesparplan wählen' });
   await select.selectOption(SAVER);
   await plan.getByRole('button', { name: 'Übernehmen: Energiesparplan' }).click();
-  await page.getByRole('button', { name: 'Nachsehen' }).click();
+  await befundCheck(page).click();
   await page.getByRole('button', { name: 'Ausbalanciert wählen' }).click();
   await expect(page.getByText('Energiesparplan: Ausbalanciert.', { exact: true })).toBeVisible();
   await expect(select).toHaveValue(BALANCED);
   // The line is gone: the focus lands on "Nachsehen", not on the page body.
   await expect(page.getByRole('button', { name: 'Ausbalanciert wählen' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Nachsehen' })).toBeFocused();
+  await expect(befundCheck(page)).toBeFocused();
   await page.getByRole('button', { name: 'Rückgängig', exact: true }).click();
   await expect(plan.getByText('Aktiv: Energiesparmodus')).toBeVisible();
   await expect(select).toHaveValue(SAVER);
@@ -787,7 +791,7 @@ test('group Spielen: states Nemo cannot check, jumps; G3 and G8 hidden below bui
   await page.evaluate(() => {
     (globalThis as { __tmCareBuild?: number }).__tmCareBuild = 19045;
   });
-  await page.getByRole('button', { name: 'Nachsehen' }).click();
+  await befundCheck(page).click();
   await expect(group.getByRole('listitem')).toHaveCount(3);
   await expect(page.getByTestId('play-windowed')).toHaveCount(0);
   await expect(page.getByTestId('play-dnd')).toHaveCount(0);
@@ -828,6 +832,82 @@ test('pointer acceleration is not offered in a remote session', async ({ page })
   await expect(page.getByTestId('tweak-pointerPrecision')).toHaveCount(0);
 });
 
+// ---- package 3: "Macht Windows selbst" and "Nur zum Ansehen" ----
+
+test('guided card: "Nachsehen" reads the autostart list again and says the result', async ({
+  page,
+}) => {
+  await openOptimize(page);
+  const card = page.getByRole('article', { name: 'Autostart für alle Konten' });
+  await expect(card).toContainText('Dieses Programm startet für jedes Konto.');
+  await expect(card.getByRole('listitem')).toHaveCount(3);
+  // Switched off in Windows with an administrator account meanwhile.
+  await page.evaluate(() => {
+    (globalThis as { __tmCareMachineOff?: string[] }).__tmCareMachineOff = [
+      'machine:Druckerhelfer',
+    ];
+  });
+  await card.getByRole('button', { name: 'Nachsehen' }).click();
+  await expect(card.getByRole('status')).toHaveText(
+    'Das Programm startet nicht mehr für alle Konten.',
+  );
+  await expect(card.getByRole('list', { name: 'Autostart für alle Konten' })).toContainText(
+    'DruckerhelferAusgeschaltet',
+  );
+  await card.getByRole('button', { name: 'In Windows öffnen: Autostart für alle Konten' }).click();
+  expect(
+    await page.evaluate(() => (globalThis as { __tmCareTools?: string[] }).__tmCareTools),
+  ).toEqual(['startupApps']);
+});
+
+test('Macht Windows selbst: every jump opens its page by id, G5 only with its steps', async ({
+  page,
+}) => {
+  await openOptimize(page);
+  const group = page.getByRole('group', { name: 'Macht Windows selbst' });
+  await expect(group).toContainText('Ob das schon so ist, kann Nemo hier nicht nachsehen.');
+  const gpu = page.getByRole('article', { name: 'Hardwarebeschleunigte GPU-Planung' });
+  await expect(gpu.getByRole('button', { name: 'Nachsehen' })).toHaveCount(0);
+  const jumps = group.getByRole('button', { name: /^In Windows öffnen: / });
+  await expect(jumps).toHaveCount(10);
+  for (const b of await jumps.all()) await b.click();
+  const opened = await page.evaluate(
+    () => (globalThis as { __tmCareTools?: string[] }).__tmCareTools,
+  );
+  expect([...new Set(opened)].sort()).toEqual(
+    [
+      'appsFeatures',
+      'graphicsSettings',
+      'notifications',
+      'privacyDiagnostics',
+      'privacyGeneral',
+      'startupApps',
+      'storageSettings',
+      'windowsUpdate',
+    ].sort(),
+  );
+});
+
+test('Nur zum Ansehen: memory integrity without any control, the clock only on "Nachsehen"', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    (globalThis as { __tmCareReads?: Record<string, string> }).__tmCareReads = {
+      memoryIntegrity: 'on',
+    };
+  });
+  await openOptimize(page);
+  const vbs = page.getByTestId('ansehen-vbs');
+  await expect(vbs).toContainText('Nemo schlägt nicht vor, sie auszuschalten.');
+  await expect(vbs.locator('button, a, input, select, [role="switch"], [tabindex]')).toHaveCount(0);
+  await expect(page.getByTestId('ansehen-ram')).toHaveCount(0);
+  await expect(page.getByTestId('ansehen-driver')).toContainText('Version 32.0.15.6614 vom');
+  const clock = page.getByTestId('ansehen-clock');
+  await expect(clock).toContainText('„Nachsehen“ zeigt');
+  await clock.getByRole('button', { name: 'Nachsehen' }).click();
+  await expect(clock.getByRole('status')).toContainText('unter seinem Grundtakt');
+});
+
 // ---- accessibility: wide and narrow, light and dark ----
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -864,6 +944,13 @@ for (const scheme of ['light', 'dark'] as const) {
       .click();
     await expect(page.getByRole('dialog', { name: /Vorschau/ })).toBeVisible();
     await audit('preview');
+    await page.keyboard.press('Escape');
+    const card = page.getByRole('article', { name: 'Autostart für alle Konten' });
+    await card.getByRole('button', { name: 'Nachsehen' }).click();
+    await expect(card.getByRole('status')).toContainText('für alle Konten');
+    await page.getByTestId('ansehen-clock').getByRole('button', { name: 'Nachsehen' }).click();
+    await expect(page.getByTestId('ansehen-clock').getByRole('status')).toContainText('Grundtakt');
+    await audit('package 3');
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
