@@ -48,6 +48,7 @@ import { BoardView } from '../components/BoardView';
 import { InboxSorter } from '../components/InboxSorter';
 import { TodayCard } from '../components/TodayCard';
 import { LakePicture, type LakePlace } from '../components/LakePicture';
+import { useActiveTasks } from '../activeTasks';
 import { PlanDayDialog } from '../components/PlanDayDialog';
 import {
   PLAN_FILTERS,
@@ -406,7 +407,7 @@ function toggle(task: StoredTask, done: boolean) {
 
 export default function TodosPage() {
   const lists = useLiveQuery(() => listRepo.active().sortBy('order'), []);
-  const tasks = useLiveQuery(() => taskRepo.active().toArray(), []);
+  const tasks = useActiveTasks();
   const [prefs] = useSettings('module.todos', settings.schema, settings.defaults);
   const [focus] = useFocusSettings();
   // While the planner module is on, it distributes the open things: the ToDo page's „Neu planen“ and „Alle auf heute“
