@@ -188,6 +188,16 @@ describe('NextWidget (Jetzt dran)', () => {
     expect(screen.queryByTestId('todos-count')).toBeNull();
   });
 
+  it('only a sub-task open: the words never say „Alles erledigt.“ beside an open row', async () => {
+    const parent = await taskRepo.create({ ...base, title: 'Umzug' });
+    await taskRepo.update(parent.id, { done: true, completedAt: NOW - 86_400_000 });
+    await taskRepo.create({ ...base, title: 'Kartons holen', parentId: parent.id });
+    renderWidget();
+    const after = await screen.findByTestId('todos-after');
+    expect(after).toHaveTextContent('Kartons holen');
+    expect(document.body).not.toHaveTextContent('Alles erledigt.');
+  });
+
   it('midnight: the count starts again with the date at the minute tick, also without the appointment line', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     try {

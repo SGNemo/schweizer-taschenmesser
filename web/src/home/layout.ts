@@ -78,34 +78,39 @@ export function withoutFolded<T extends { key: string }>(entries: T[]): T[] {
 
 /**
  * Old keys whose successor already stood beside them on the overview (handoff 1 §4.7: "Offene ToDos" next to the
- * ToDo card). For these the successor keeps its own place and size, and it is hidden only while it was hidden itself
- * and no old key of its group was shown. Every other old key simply becomes its successor (first place wins, hidden
- * and pinned carry over), as before.
+ * ToDo card). The successor takes the old key's place only where it has none of its own, and its own size before the
+ * old one's; it stays hidden only while the old key is hidden too – an old key that is not in `hidden` was on the page
+ * (visible by default; hiding writes `hidden` alone). So hiding the successor also stores the old key (`toggleHidden`,
+ * `togglePinned`), and the mapped layout keeps it beside a hidden successor (it names no widget; an older app version
+ * hides its old card too). Every other old key simply becomes its successor (first place wins, hidden and pinned
+ * carry over), as before.
  */
 const BESIDE: ReadonlySet<string> = new Set(['todos:open']);
 
+/** A key and the old keys beside it (`BESIDE`) that are hidden and shown together with it. */
+const withBeside = (key: string): string[] => [
+  key,
+  ...[...BESIDE].filter((k) => LEGACY_WIDGET_KEYS[k] === key),
+];
+
 function mapLegacyKeys(layout: HomeLayout): HomeLayout {
   const to = (k: string) => LEGACY_WIDGET_KEYS[k] ?? k;
-  const there = new Set([...layout.order, ...layout.hidden]);
-  // an old key beside a successor that is in the layout gives way to it (its place, its size)
-  const gives = (k: string) => BESIDE.has(k) && there.has(to(k));
+  // an old key beside a successor that has a place of its own gives way to it
+  const gives = (k: string) => BESIDE.has(k) && layout.order.includes(to(k));
   const map = (keys: string[]) => [...new Set(keys.filter((k) => !gives(k)).map(to))];
   const sizes = Object.fromEntries(
     Object.entries(layout.sizes)
       .filter(([k]) => !(BESIDE.has(k) && to(k) in layout.sizes))
       .map(([k, v]) => [to(k), v]),
   );
-  // the successor stays hidden only while it was hidden itself and no old key beside it was shown
-  const wanted = new Set(
-    layout.order.filter((k) => BESIDE.has(k) && !layout.hidden.includes(k)).map(to),
-  );
+  const shownBeside = new Set([...BESIDE].filter((k) => !layout.hidden.includes(k)).map(to));
   const hidden = [...new Set(layout.hidden.filter((k) => !BESIDE.has(k)).map(to))].filter(
-    (k) => !wanted.has(k),
+    (k) => !shownBeside.has(k),
   );
   return {
     ...layout,
     order: map(layout.order),
-    hidden,
+    hidden: hidden.flatMap((k) => withBeside(k)),
     sizes,
     pinned: [...new Set(layout.pinned.map(to))],
   };
@@ -218,7 +223,8 @@ export function togglePinned(
 ): Pick<HomeLayout, 'pinned' | 'hidden'> {
   if (saved.pinned.includes(key))
     return { pinned: saved.pinned.filter((k) => k !== key), hidden: saved.hidden };
-  return { pinned: [...saved.pinned, key], hidden: saved.hidden.filter((k) => k !== key) };
+  const keys = withBeside(key);
+  return { pinned: [...saved.pinned, key], hidden: saved.hidden.filter((k) => !keys.includes(k)) };
 }
 
 /** The money month card stands in for the "Heute" card when ToDos are off. */
@@ -238,9 +244,10 @@ export const isCalmVisible = (
   (key === CALM_STAND_IN && available !== undefined && !available.includes(TODAY_KEY));
 
 export function toggleHidden(saved: HomeLayout, key: string): string[] {
+  const keys = withBeside(key);
   return saved.hidden.includes(key)
-    ? saved.hidden.filter((k) => k !== key)
-    : [...saved.hidden, key];
+    ? saved.hidden.filter((k) => !keys.includes(k))
+    : [...saved.hidden, ...keys.filter((k) => !saved.hidden.includes(k))];
 }
 
 /** The size to render: the user's choice if the widget still offers it, else its default. */

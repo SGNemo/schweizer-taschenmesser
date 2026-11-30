@@ -120,7 +120,6 @@ export default function NextWidget() {
   const untilShown = settings.timeToNext ? until?.item : undefined;
   const dayRows = listAppointments ? appointments.shown.filter((a) => a !== untilShown) : [];
   const noTasks = all.length === 0;
-  const openCount = all.filter((x) => !x.done && !x.someday && !x.parentId).length;
   const showPlan = settings.dayPlan && !narrow && !noTasks;
   const bothOff = !settings.nextOne && !settings.dayPlan;
   const card = todoCard({
@@ -144,6 +143,8 @@ export default function NextWidget() {
         : t.widgets.todosSummary(card.open.length, card.overdue)
       : undefined;
   const doneLong = card.countAt ? t.widgets.todosDoneToday(plan.doneToday) : undefined;
+  // the open ones as „Danach“ and the summary count them, so the words never contradict the list
+  const openCount = card.open.length;
   const review = useMemo(
     () => (settings.weekReview ? weekReview(all as unknown as ProgressTask[], day) : undefined),
     [settings.weekReview, all, day],
@@ -195,6 +196,16 @@ export default function NextWidget() {
       toast(t.widgets.done, { label: t.widgets.undo, run: () => void tickAfter(id, false) });
   };
   const after = card.after;
+  // nothing else would stand in the card (no „Jetzt dran“, no list, no count, no wrap-up): say so, never an empty card.
+  // Without „Jetzt dran“ and without „Danach“ nothing is open, so the words are always „Alles erledigt.“
+  const clear =
+    !noTasks &&
+    !settings.nextOne &&
+    !showPlan &&
+    !after &&
+    !card.countAt &&
+    !(narrow && summary) &&
+    !(evening && !narrow);
 
   return (
     <div ref={rootRef} className={styles.root}>
@@ -294,15 +305,9 @@ export default function NextWidget() {
           )
         ) : null}
 
-        {!noTasks &&
-        !settings.nextOne &&
-        !showPlan &&
-        !after &&
-        card.countAt !== 'own' &&
-        !(narrow && (summary || doneLong)) ? (
-          // nothing else would stand in the card: say so, never an empty card
+        {clear ? (
           <p className={styles.hint} data-testid="todos-clear">
-            {openCount === 0 ? t.focus.next.allDone : t.focus.next.nothingMore}
+            {t.focus.next.allDone}
           </p>
         ) : null}
 

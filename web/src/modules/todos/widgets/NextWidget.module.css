@@ -26,9 +26,12 @@
   padding-top: var(--space-3);
   border-top: 1px solid var(--border);
 }
-/* a hairline only between two blocks: none over the first one, none under the line to the next appointment */
+/* a hairline only between two blocks: none over the first one, none under the line to the next appointment and the
+   day's appointments (the lead-in) */
 .plan:first-child,
-.until + .plan {
+.until + .plan,
+.dayRows + .plan,
+.allLink + .plan {
   margin-top: 0;
   padding-top: 0;
   border-top: 0;

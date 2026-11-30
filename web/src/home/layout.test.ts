@@ -159,7 +159,7 @@ describe('home layout: migration of the old dashboard settings', () => {
           sizes: {},
           pinned: [],
         },
-        { order: ['todos:next'], hidden: ['todos:next'] },
+        { order: ['todos:next'], hidden: ['todos:next', 'todos:open'] },
       ],
       [
         "sizes: todos:next's, else todos:open's",
@@ -187,9 +187,14 @@ describe('home layout: migration of the old dashboard settings', () => {
         { order: [], hidden: [] },
       ],
       [
-        'todos:next hidden, todos:open not in the layout: hidden',
-        { order: ['a:x'], hidden: ['todos:next'], sizes: {}, pinned: [] },
-        { hidden: ['todos:next'] },
+        'todos:next hidden, todos:open never touched (visible by default, `order` empty): shown',
+        { order: [], hidden: ['todos:next'], sizes: {}, pinned: [] },
+        { order: [], hidden: [] },
+      ],
+      [
+        'todos:open placed first, todos:next hidden without a place: the card takes the first place',
+        { order: ['todos:open', 'a:x'], hidden: ['todos:next'], sizes: {}, pinned: [] },
+        { order: ['todos:next', 'a:x'], hidden: [] },
       ],
       [
         'pinned if either was',
@@ -202,6 +207,18 @@ describe('home layout: migration of the old dashboard settings', () => {
       for (const extra of [{}, { dense: true, stats: true }])
         expect(resolveLayout({ ...saved, ...extra }, undefined)).toMatchObject(after);
     });
+  });
+
+  it('hiding the ToDo card stores the old key beside it, so the card stays hidden; showing it removes both', () => {
+    const base = resolveLayout({ order: [], hidden: [], sizes: {} }, undefined);
+    const hidden = toggleHidden(base, 'todos:next');
+    expect(hidden).toEqual(['todos:next', 'todos:open']);
+    const after = resolveLayout({ ...base, hidden }, undefined);
+    expect(after.hidden).toEqual(['todos:next', 'todos:open']);
+    expect(toggleHidden(after, 'todos:next')).toEqual([]);
+    expect(togglePinned(after, 'todos:next').hidden).toEqual([]);
+    // every other key as before
+    expect(toggleHidden(base, 'finance:free')).toEqual(['finance:free']);
   });
 
   it('keeps the outcomes of the older mappings (mail, finance, system): hidden and first place carry over', () => {
