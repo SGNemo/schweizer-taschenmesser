@@ -244,7 +244,7 @@ mod tests {
         let cache = std::env::temp_dir().join(format!("nemo-cache-{}", std::process::id()));
         let dir = cache.join(CACHE_OUT);
         std::fs::create_dir_all(&dir).unwrap();
-        let token = "0123456789abcdef0123456789abcdef";
+        let token = &"0123456789abcdef".repeat(2);
         std::fs::write(dir.join(token), b"x").unwrap();
         std::fs::write(dir.join(format!("{token}.name")), "Urlaub.jpg").unwrap();
         let (path, name) = cached(&cache, token).unwrap();
