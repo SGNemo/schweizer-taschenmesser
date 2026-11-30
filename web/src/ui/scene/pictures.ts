@@ -181,6 +181,10 @@ export interface TileOptions {
   textBox?: PxBox;
   /** A colour expression (the cover's tone, music): three ribbons of aurora behind the body. */
   aurora?: string;
+  /** No moon, day or night (music, maintainer 2026-11-29): the sun keeps its place, the night sky has no body. */
+  noMoon?: boolean;
+  /** The stars of a dark sky, which "Schlicht" leaves out (music: "Himmel mit Sternen"). */
+  stars?: boolean;
   idPrefix?: string;
 }
 
@@ -227,6 +231,12 @@ export function tileScene(
     thunder: 0,
     fog: 0,
     veil: false,
+    ...(o.noMoon
+      ? {
+          dayMoon: false,
+          body: sky.body.kind === 'moon' ? { kind: 'none', t: sky.body.t } : sky.body,
+        }
+      : {}),
   };
   const t = s.body.t ?? 0.5;
   const r = TILE.r;
@@ -255,6 +265,7 @@ export function tileScene(
     quietX: -2000,
     bodyAt: at,
     idPrefix: o.idPrefix ?? 'tile',
+    stars: o.stars,
   });
   const key = skyKey(drawState);
   const stops = skyOffsets(key, drawState.theme);

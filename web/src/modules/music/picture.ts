@@ -35,3 +35,9 @@ export function auroraVars(current: AuroraSource | undefined, tone: Rgb | undefi
   const c = (n: number): number => Math.max(0, Math.min(255, Math.round(n)));
   return { aurora: [c(tone.r), c(tone.g), c(tone.b)] };
 }
+
+/**
+ * The sky of the music card (maintainer 2026-11-29: "der Mond muss nicht zu sehen sein, nur Himmel mit Sternen"):
+ * never the moon, by day or by night; a dark sky shows its stars, the aurora stays while music plays.
+ */
+export const MUSIC_SKY = { moon: false, stars: true } as const;

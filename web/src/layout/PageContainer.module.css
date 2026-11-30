@@ -20,6 +20,14 @@
     opacity: 0;
   }
 }
+/* Module pages (`AreaFrame`, `data-edge='module'`) share one left edge whatever their width: the edge a wide page has
+   (the gutter, or on a window wider than the wide page the start of the centred wide page). A narrower page (reading,
+   content, narrow) keeps its measure but starts there instead of being centred (maintainer report 2026-11-29: Gerätestatus,
+   Feeds and Chat stood further right than every other page). `full` fills the area and keeps the gutter. A percentage
+   margin is a share of the containing block's width, so the edge needs no measurement. */
+.page[data-edge='module']:not(.full) {
+  margin-inline: max(0px, calc((100% - var(--page-wide)) / 2)) auto;
+}
 .narrow {
   max-width: var(--page-narrow);
 }

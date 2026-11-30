@@ -324,13 +324,22 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
       !!states?.[e.moduleId] &&
       !layout.hidden.includes(e.key),
   );
+  // the cockpit's weather tile (large display): only while no weather card is on the cockpit, like the head's line
+  const weatherTile =
+    cockpit && !editing && layoutRead && !!layout.stats && !!states?.weather && !weatherCard;
   const kinds = pictureKinds(
     withFoldedPicture(
       shown.filter((e) => !layout.hidden.includes(e.key)),
       TODAY_KEY,
       foldedPicture,
     ),
-    { view: cockpit ? 'cockpit' : calmView ? 'calm' : 'all', pictures, off: picturesOff },
+    {
+      view: cockpit ? 'cockpit' : calmView ? 'calm' : 'all',
+      pictures,
+      off: picturesOff,
+      // the weather tile of the large display (`CockpitWeather`) is a scene on the page: it takes one of the cap's places
+      reserved: weatherTile && pictures !== 'tidy' && !sceneEnv.calm ? 1 : 0,
+    },
   );
 
   const editTools =
@@ -419,7 +428,7 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
           {!editing ? <ResumeCard /> : null}
         </>
       )}
-      {cockpit && !editing && layout.stats ? <CockpitStats /> : null}
+      {cockpit && !editing && layout.stats ? <CockpitStats weather={weatherTile} /> : null}
       {blocksReady && stripOn ? <AttentionStrip covers={covers} items={attention} /> : null}
       {blocksReady && agendaOn ? <AgendaBlock items={agendaItems} /> : null}
 
