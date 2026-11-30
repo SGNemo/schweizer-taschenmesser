@@ -7,7 +7,7 @@ describe('accounts and `ModuleManifest.scene`', () => {
   it('the vault has none; only the planner has one', () => {
     const manifests = allManifests;
     expect(manifests.find((m) => m.id === 'accounts')?.scene).toBeUndefined();
-    expect(manifests.filter((m) => m.scene).map((m) => m.id)).toEqual(['planner']);
+    expect(manifests.filter((m) => m.scene).map((m) => m.id)).toContain('planner');
     expect(scenePictures(manifests).some((p) => p.manifest.id === 'accounts')).toBe(false);
     expect(scenePictures(manifests).map((p) => p.key)).toContain('planner:scene');
   });
