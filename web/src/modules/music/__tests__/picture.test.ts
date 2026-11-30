@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { AURORA_TONE } from '@/ui/scene/pictures';
-import { auroraOf, auroraVars } from '../picture';
+import { defaultScene } from '@/core/weather/scene';
+import { AURORA_TONE, tileScene } from '@/ui/scene/pictures';
+import { auroraOf, auroraVars, MUSIC_SKY } from '../picture';
 
 /** Living scenes, package 7: the aurora's tone (modules/extras.md "Musik"). */
 describe('auroraOf – one row of the module page each', () => {
@@ -37,5 +38,38 @@ describe('auroraVars – the panorama gets the same tone as numbers (package 7b)
   });
   it('holds no text', () => {
     expect(JSON.stringify(auroraVars({ playing: true }, tone))).not.toMatch(/"#|[a-f]{6}/);
+  });
+});
+
+/** The music card's sky (maintainer 2026-11-29): never the moon, the stars of a dark sky, the aurora as before. */
+describe('MUSIC_SKY – the rule of the music card', () => {
+  const base = defaultScene('light', 6);
+  const night = {
+    ...base,
+    phase: 'night' as const,
+    mode: 'clear' as const,
+    body: { kind: 'moon' as const, t: 0.5, alt: 40 },
+    moon: { illum: 0.8, tilt: -90, size: 1 },
+  };
+  const opts = { noMoon: !MUSIC_SKY.moon, stars: MUSIC_SKY.stars };
+  const box = [363, 120] as const;
+  it('draws no moon at night, but the stars; the plain tile of other modules keeps its moon and no stars', () => {
+    const music = tileScene(night, box, opts).inner;
+    expect(music).not.toContain('data-part="moon"');
+    expect(music).not.toContain('data-layer="body"');
+    expect(music).toContain('data-layer="stars"');
+    const plain = tileScene(night, box).inner;
+    expect(plain).toContain('data-layer="body"');
+    expect(plain).not.toContain('data-layer="stars"');
+  });
+  it('shows no day moon either, and keeps the aurora while music plays', () => {
+    const day = { ...base, phase: 'day' as const, mode: 'clear' as const, dayMoon: true };
+    expect(tileScene(day, box, opts).inner).not.toContain('data-part="moon"');
+    expect(tileScene(night, box, { ...opts, aurora: '#a98be0' }).inner).toContain(
+      'data-part="aurora"',
+    );
+  });
+  it('is the rule the widget passes to its sky tile', () => {
+    expect(MUSIC_SKY).toEqual({ moon: false, stars: true });
   });
 });

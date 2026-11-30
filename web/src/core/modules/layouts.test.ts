@@ -58,6 +58,32 @@ describe('page layouts', () => {
     );
   });
 
+  it('every module page starts at the one left edge: no layout is centred on its own measure (report 2026-11-29)', () => {
+    // Gerätestatus, Feeds, Chat (layout `reading`) stood right of every other page: the container centred them. Module
+    // pages share the edge of a wide page; only `full` keeps the gutter. A layout or a rule that centres again breaks this.
+    const flat = (css: string | undefined) => (css ?? '').replace(/\s+/g, '');
+    const page = read('layout/PageContainer.module.css');
+    expect(flat(rule(page, ".page[data-edge='module']:not(.full)"))).toContain(
+      'margin-inline:max(0px,calc((100%-var(--page-wide))/2))auto;',
+    );
+    for (const layout of PAGE_LAYOUTS)
+      expect(rule(page, `.${layout}`) ?? '', `.${layout} sets no margin of its own`).not.toMatch(
+        /margin/,
+      );
+    const head = read('layout/AreaFrame.module.css');
+    expect(flat(rule(head, ".inner:not([data-width='full'])"))).toContain(
+      'margin-inline:max(0px,calc((100%-var(--page-wide)-var(--bleed-start)-var(--bleed-end))/2))auto;',
+    );
+    for (const layout of PAGE_LAYOUTS)
+      expect(
+        rule(head, `.inner[data-width='${layout}']`) ?? '',
+        `head ${layout} sets no margin of its own`,
+      ).not.toMatch(/margin/);
+    expect(readFileSync(resolve(SRC, 'layout/AreaFrame.tsx'), 'utf8')).toMatch(
+      /<PageContainer[^>]*edge="module"/,
+    );
+  });
+
   it('the detail panel of a split page is the token of DESIGN-SPEC § 2', () => {
     expect(read('ui/Patterns.module.css')).toMatch(
       /\.splitView \{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) var\(--split-detail\)/,

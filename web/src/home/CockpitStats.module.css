@@ -54,3 +54,61 @@ a.value:hover {
   background: color-mix(in srgb, var(--module-color) 15%, transparent);
   color: var(--module-color);
 }
+/* The weather tile (`CockpitWeather`): the weather card's scene fills the tile behind its text, never moving; the text
+   stands on the scene's quiet left in the scene's ink (A11Y §1, as on the weather card), the rain hint an opaque chip. */
+.weather {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.weather > :not(.weatherBackdrop, .weatherSky) {
+  position: relative;
+  z-index: 1;
+}
+.weatherBackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.weather[data-ink='light'] {
+  --focus: var(--ink-light);
+  --text: var(--ink-light);
+  --text-muted: var(--ink-light);
+  color: var(--ink-light);
+}
+.weather[data-ink='dark'] {
+  --focus: var(--ink-dark);
+  --text: var(--ink-dark);
+  --text-muted: var(--ink-dark);
+  color: var(--ink-dark);
+}
+/* Plain tile ("Ruhig", "Modulfarben: Aus"): the porthole at the top right, beside the figure. */
+.weatherSky {
+  position: absolute;
+  z-index: 1;
+  top: var(--space-3);
+  right: var(--space-4);
+}
+.weatherWord {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.weatherRain {
+  flex: none;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  color: var(--ink-theme);
+  font-weight: var(--weight-semibold);
+}
+/* The tile's text as one box, as wide as its text (the scene measures where it ends). */
+.weatherText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+}

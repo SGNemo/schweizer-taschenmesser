@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { dateTimeFormat } from '@/core/i18n/format';
 import {
@@ -7,6 +7,7 @@ import {
   useCalendarItems,
   useHeadlines,
 } from '@/core/modules/contributions';
+import { lazyComponent } from '@/core/modules/lazy';
 import { getManifest } from '@/core/modules/registry';
 import { Icon } from '@/ui';
 import { useLiveAttention } from '@/core/modules/liveAttention';
@@ -14,6 +15,9 @@ import { now, pad2, today } from '@/core/time/now';
 import { tCockpit } from '@/strings.cockpit';
 import styles from './CockpitStats.module.css';
 import { minutesUntil, nextAppointment } from './cockpitAppointment';
+
+/** Loaded only with the weather module on: its texts and the forecast hook stay off the cockpit's start path. */
+const CockpitWeather = lazyComponent(() => import('./CockpitWeather'));
 
 /** The clock and today's date, re-read every 20 seconds (the minute never lags by more than that). */
 function useNow(): { time: string; date: string; hhmm: string } {
@@ -32,10 +36,15 @@ function useNow(): { time: string; date: string; hhmm: string } {
 
 /**
  * "Großanzeige" of the cockpit: three large figures from core sources – the time, the next
- * appointment and how many things need attention. Each number carries a context line; no colour
+ * appointment and how many things need attention – and, with the weather module on, the weather tile on its scene. Each number carries a context line; no colour
  * (the "Jetzt wichtig" strip below already tells what is overdue).
  */
-export function CockpitStats() {
+export function CockpitStats({
+  weather = false,
+}: {
+  /** The weather tile: the weather module is on and its card is not on the cockpit (`Home`). */
+  weather?: boolean;
+}) {
   const tx = tCockpit.use();
   const { time, date, hhmm } = useNow();
   const day = today();
@@ -52,6 +61,11 @@ export function CockpitStats() {
         <time className={styles.value}>{time}</time>
         <span className={styles.context}>{date}</span>
       </div>
+      {weather ? (
+        <Suspense fallback={null}>
+          <CockpitWeather />
+        </Suspense>
+      ) : null}
       <div className={styles.tile}>
         <span className={styles.label}>{tx.next}</span>
         {next ? (
