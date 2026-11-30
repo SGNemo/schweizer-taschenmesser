@@ -87,4 +87,39 @@ describe('exchange bridge', () => {
     mocks.channels[1]!.onmessage?.({ type: 'received', session: 8 });
     expect(later).toEqual([]);
   });
+
+  it('files: listed without paths, file notes forwarded, the phone queues by token', async () => {
+    const pc = createExchange('pc');
+    mocks.invoke.mockResolvedValueOnce({ files: [{ token: 't1' }] });
+    expect(await pc.files()).toEqual([{ token: 't1' }]);
+    expect(mocks.invoke).toHaveBeenLastCalledWith('exchange_status', undefined);
+    const heard: unknown[] = [];
+    pc.onFile((token, progress) => heard.push([token, progress]));
+    const [name, cb] = mocks.listen.mock.calls.at(-1)!;
+    expect(name).toBe('exchange://file');
+    (cb as unknown as (e: { payload: unknown }) => void)({
+      payload: { token: 't1', progress: true },
+    });
+    expect(heard).toEqual([['t1', true]]);
+    await expect(pc.sendFile('a'.repeat(32))).rejects.toThrow('unsupported');
+
+    const phone = createExchange('phone');
+    mocks.invoke.mockResolvedValueOnce(9);
+    const events: unknown[] = [];
+    await phone.open((e) => events.push(e));
+    expect(mocks.invoke).toHaveBeenLastCalledWith(
+      'exchange_client_open',
+      expect.objectContaining({ lang: expect.stringMatching(/^(de|en)$/) }),
+    );
+    mocks.channels.at(-1)!.onmessage?.({ type: 'file', session: 9, token: 't2', progress: false });
+    expect(events).toEqual([{ type: 'file', token: 't2', progress: false }]);
+    mocks.invoke.mockResolvedValueOnce('t3');
+    expect(await phone.sendFile('c'.repeat(32))).toBe('t3');
+    expect(mocks.invoke).toHaveBeenLastCalledWith('exchange_client_send_file', {
+      token: 'c'.repeat(32),
+    });
+    mocks.invoke.mockResolvedValueOnce([]);
+    expect(await phone.files()).toEqual([]);
+    expect(mocks.invoke).toHaveBeenLastCalledWith('exchange_client_files', undefined);
+  });
 });

@@ -19,6 +19,8 @@
     "allow-exchange-client-ping",
     "allow-exchange-client-close",
     "allow-exchange-client-take",
-    "allow-exchange-client-confirm"
+    "allow-exchange-client-confirm",
+    "allow-exchange-client-files",
+    "allow-exchange-client-send-file"
   ]
 }

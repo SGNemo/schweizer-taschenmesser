@@ -21,94 +21,63 @@
 //!
 //! **Two sessions.** When a device opens a new exchange session, the old one is closed, but its
 //! thread may still be inside a call or deliver a late `stopped`/`sent` after the new session's
-//! `offered`/`next_offer` for the same file. The store serializes the calls for one (device, id)
-//! and lets the newest transfer win (a late `stopped(Lost)` must not undo a `finish`).
+//! `offered`/`next_offer` for the same file. Every call carries the connection's [`Session`]
+//! number (it only grows): the store serializes the calls for one (device, id) and lets the
+//! newest session win – a call of an older one than the transfer's owner changes nothing (a late
+//! `stopped(Lost)` must not undo a `finish`, a late `write` must not move a resumed part).
 
-use super::wire::{Offer, RefuseCode, ResultCode, WaitReason};
+pub use super::store::{Decision, SendOutcome, Session, Stopped};
+#[cfg(test)]
+use super::wire::RefuseCode;
+use super::wire::{Offer, ResultCode};
 use crate::noise::PublicKey;
 #[cfg(test)]
 use std::collections::{HashMap, VecDeque};
 #[cfg(test)]
 use std::sync::Mutex;
 
-/// The receiver's answer to an offer.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Decision {
-    /// Take it, from this offset (`> 0`: the part of an earlier session is resumed).
-    Accept {
-        from: u64,
-    },
-    /// The user decides first (_Annehmen_); answered later through [`ExchangeFiles::decided`].
-    Wait(WaitReason),
-    Refuse(RefuseCode),
-}
-
-/// Why an incoming transfer or a waiting offer ended before `finish`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Stopped {
-    /// The session ended (connection lost, replaced, closed): keep the part for a resume
-    /// („Pausiert“).
-    Lost,
-    /// The sending device's user cancelled it: the part may go („Abgebrochen“).
-    Cancelled,
-    /// An offer that waited for this side's user is gone (cancelled, or the session ended): drop
-    /// its _Annehmen_ prompt. A later decision for it is not asked for any more; the device offers
-    /// it again on a new session, and `offered` decides again.
-    Withdrawn,
-}
-
-/// How an outgoing file ended, from the PC's side.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SendOutcome {
-    /// The device waits for its user; the file stays queued and the offer stands.
-    Waiting(WaitReason),
-    /// The device refused it.
-    Refused(RefuseCode),
-    /// Every byte went out and the device answered.
-    Done(ResultCode),
-    /// The device's user cancelled it: it leaves the queue.
-    Cancelled,
-    /// The file could not be read (changed, gone, withdrawn at the PC) or the session ended
-    /// first: it stays queued (unless the PC took it out) and is offered again on the next
-    /// session, where the device resumes its part.
-    Interrupted,
-}
-
 /// What the session asks of the files on this PC (see the module's header for timing).
 pub trait ExchangeFiles: Send + Sync {
     /// A device offers a file (already checked by the wire; its name is raw and untrusted).
-    fn offered(&self, from: &PublicKey, offer: &Offer) -> Decision;
+    fn offered(&self, from: &PublicKey, session: Session, offer: &Offer) -> Decision;
     /// The user's later answer to a waiting offer of this device, once (`Wait` is not an answer).
-    fn decided(&self, from: &PublicKey, id: &[u8; 16]) -> Option<Decision>;
+    fn decided(&self, from: &PublicKey, session: Session, id: &[u8; 16]) -> Option<Decision>;
     /// Bytes of an accepted transfer, in order (`offset` is where the part ends). An error is the
     /// `result` the device gets (`Full` or `Failed`); the transfer is over then.
     fn write(
         &self,
         from: &PublicKey,
+        session: Session,
         id: &[u8; 16],
         offset: u64,
         bytes: &[u8],
     ) -> Result<(), ResultCode>;
     /// The sender says every byte is out (the session checked the length): check the hash, put the
     /// file in place.
-    fn finish(&self, from: &PublicKey, id: &[u8; 16]) -> ResultCode;
+    fn finish(&self, from: &PublicKey, session: Session, id: &[u8; 16]) -> ResultCode;
     /// An incoming transfer or a waiting offer ended before `finish`.
-    fn stopped(&self, from: &PublicKey, id: &[u8; 16], how: Stopped);
+    fn stopped(&self, from: &PublicKey, session: Session, id: &[u8; 16], how: Stopped);
 
     /// The oldest file queued for this device that is not in `skip` (what this session has
     /// offered, finished or given up), if any.
-    fn next_offer(&self, to: &PublicKey, skip: &[[u8; 16]]) -> Option<Offer>;
+    fn next_offer(&self, to: &PublicKey, session: Session, skip: &[[u8; 16]]) -> Option<Offer>;
     /// Whether this file is still queued (an offer the PC took back is cancelled at the device).
-    fn queued(&self, to: &PublicKey, id: &[u8; 16]) -> bool;
+    fn queued(&self, to: &PublicKey, session: Session, id: &[u8; 16]) -> bool;
     /// Bytes of a queued file from `offset` into `buf`; `Ok(0)` only at its end. An error (the
     /// file changed, its hash no longer matches the offer, it is gone) cancels the transfer – also
     /// on the last read: `end` follows the last byte without asking again.
-    fn read(&self, to: &PublicKey, id: &[u8; 16], offset: u64, buf: &mut [u8])
-        -> Result<usize, ()>;
+    fn read(
+        &self,
+        to: &PublicKey,
+        session: Session,
+        id: &[u8; 16],
+        offset: u64,
+        buf: &mut [u8],
+    ) -> Result<usize, ()>;
     /// How an outgoing file ended (or that it waits for the device's user). An offer that gave
     /// up the active slot for a file the device accepted meanwhile is reported `Waiting` only once
     /// the device says so; until then it simply stands.
-    fn sent(&self, to: &PublicKey, id: &[u8; 16], outcome: SendOutcome);
+    fn sent(&self, to: &PublicKey, session: Session, id: &[u8; 16], outcome: SendOutcome);
 }
 
 /// One received file in memory.
@@ -196,7 +165,7 @@ impl MemoryFiles {
 
     /// What `next_offer` would hand out for this device.
     pub fn next_offer_for(&self, to: &PublicKey) -> Option<Offer> {
-        self.next_offer(to, &[])
+        self.next_offer(to, 0, &[])
     }
 
     pub fn received(&self) -> Vec<Received> {
@@ -241,7 +210,7 @@ impl MemoryFiles {
 
 #[cfg(test)]
 impl ExchangeFiles for MemoryFiles {
-    fn offered(&self, from: &PublicKey, offer: &Offer) -> Decision {
+    fn offered(&self, from: &PublicKey, _session: Session, offer: &Offer) -> Decision {
         if let Ok(mut s) = self.sizes.lock() {
             s.insert((*from.as_bytes(), *offer.id()), offer.size());
         }
@@ -255,7 +224,7 @@ impl ExchangeFiles for MemoryFiles {
         d
     }
 
-    fn decided(&self, from: &PublicKey, id: &[u8; 16]) -> Option<Decision> {
+    fn decided(&self, from: &PublicKey, _session: Session, id: &[u8; 16]) -> Option<Decision> {
         let d = self.later.lock().ok()?.remove(id)?;
         if let Decision::Accept { from: at } = d {
             self.start(from, id, at);
@@ -266,6 +235,7 @@ impl ExchangeFiles for MemoryFiles {
     fn write(
         &self,
         from: &PublicKey,
+        _session: Session,
         id: &[u8; 16],
         offset: u64,
         bytes: &[u8],
@@ -283,7 +253,7 @@ impl ExchangeFiles for MemoryFiles {
         .unwrap_or(Err(ResultCode::Failed))
     }
 
-    fn finish(&self, from: &PublicKey, id: &[u8; 16]) -> ResultCode {
+    fn finish(&self, from: &PublicKey, _session: Session, id: &[u8; 16]) -> ResultCode {
         let size = self
             .sizes
             .lock()
@@ -301,13 +271,13 @@ impl ExchangeFiles for MemoryFiles {
         .unwrap_or(ResultCode::Failed)
     }
 
-    fn stopped(&self, _from: &PublicKey, id: &[u8; 16], how: Stopped) {
+    fn stopped(&self, _from: &PublicKey, _session: Session, id: &[u8; 16], how: Stopped) {
         if let Ok(mut i) = self.stops.lock() {
             i.push((*id, how));
         }
     }
 
-    fn next_offer(&self, to: &PublicKey, skip: &[[u8; 16]]) -> Option<Offer> {
+    fn next_offer(&self, to: &PublicKey, _session: Session, skip: &[[u8; 16]]) -> Option<Offer> {
         let q = self.outgoing.lock().ok()?;
         q.get(to.as_bytes())?
             .iter()
@@ -315,7 +285,7 @@ impl ExchangeFiles for MemoryFiles {
             .map(|(o, _)| o.clone())
     }
 
-    fn queued(&self, to: &PublicKey, id: &[u8; 16]) -> bool {
+    fn queued(&self, to: &PublicKey, _session: Session, id: &[u8; 16]) -> bool {
         self.outgoing.lock().is_ok_and(|q| {
             q.get(to.as_bytes())
                 .is_some_and(|q| q.iter().any(|(o, _)| o.id() == id))
@@ -325,6 +295,7 @@ impl ExchangeFiles for MemoryFiles {
     fn read(
         &self,
         to: &PublicKey,
+        _session: Session,
         id: &[u8; 16],
         offset: u64,
         buf: &mut [u8],
@@ -341,7 +312,7 @@ impl ExchangeFiles for MemoryFiles {
         Ok(n)
     }
 
-    fn sent(&self, to: &PublicKey, id: &[u8; 16], outcome: SendOutcome) {
+    fn sent(&self, to: &PublicKey, _session: Session, id: &[u8; 16], outcome: SendOutcome) {
         if let Ok(mut o) = self.outcomes.lock() {
             o.push((*id, outcome));
         }

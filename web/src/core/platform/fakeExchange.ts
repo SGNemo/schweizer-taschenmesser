@@ -3,6 +3,8 @@ import type {
   ExchangeAnswerState,
   ExchangeDevice,
   ExchangeEvent,
+  ExchangeFile,
+  ExchangeFileState,
   ExchangeItem,
   ExchangeKind,
   ExchangeService,
@@ -23,7 +25,19 @@ export interface FakeExchangeHooks {
   refuseOpen(code: string | null): void;
   /** Phone: the PC ends the open session. */
   closeSession(reason: string | null, minutes?: number | null): void;
+  /**
+   * A file comes in from the other device: it streams in four steps and lands under `name`
+   * (`risk` from its extension, as the shell's allow-list does for the usual types). Over 100 MB
+   * it asks first (`asking`, reason `large`). Returns its token.
+   */
+  fileArrives(name: string, size: number): string;
+  /** Sets a file's state (a cut connection `paused`, a wrong hash `mismatch` …). */
+  setFileState(token: string, state: ExchangeFileState, reason?: string | null): void;
 }
+
+/** The allow-list of types Nemo may open (the shell's `name::risk`, enough for the fake). */
+const PLAIN =
+  /\.(jpe?g|png|gif|webp|heic|heif|avif|bmp|mp3|m4a|aac|ogg|opus|flac|wav|mp4|m4v|mov|mkv|webm|pdf|txt|md|csv|docx|xlsx|pptx|odt|ods|odp)$/i;
 
 const hex = (n: number): string => n.toString(16).padStart(32, '0');
 
@@ -56,6 +70,28 @@ export function createFakeExchange(side: 'pc' | 'phone'): ExchangeService {
   const listeners = new Set<() => void>();
   let phoneEvents: ((e: ExchangeEvent) => void) | null = null;
   let refuse: string | null = null;
+  const files: ExchangeFile[] = [];
+  const fileListeners = new Set<(token: string, progress: boolean) => void>();
+  const fileChanged = (token: string, progress: boolean) => {
+    if (side === 'pc') for (const l of fileListeners) l(token, progress);
+    else phoneEvents?.({ type: 'file', token, progress });
+  };
+  /** Streams a file in four steps, then it is `done`. */
+  const stream = (f: ExchangeFile) => {
+    f.state = f.direction === 'in' ? 'receiving' : 'sending';
+    fileChanged(f.token, false);
+    for (let step = 1; step <= 4; step++) {
+      setTimeout(() => {
+        if (f.state !== 'receiving' && f.state !== 'sending') return;
+        f.done = Math.round((f.size * step) / 4);
+        if (step < 4) fileChanged(f.token, true);
+        else {
+          f.state = 'done';
+          fileChanged(f.token, false);
+        }
+      }, 150 * step);
+    }
+  };
 
   const changed = () => {
     if (side === 'pc') for (const l of listeners) l();
@@ -106,6 +142,33 @@ export function createFakeExchange(side: 'pc' | 'phone'): ExchangeService {
       phoneEvents = null;
       events?.({ type: 'closed', reason, minutes });
     },
+    fileArrives(name, size) {
+      const f: ExchangeFile = {
+        token: hex(2_000_000 + counter++),
+        peer: FAKE_PEER,
+        id: hex(3_000_000 + counter++),
+        direction: 'in',
+        name,
+        size,
+        mime: '',
+        risk: PLAIN.test(name) ? 'plain' : 'other',
+        state: 'asking',
+        reason: size > 100 * 1024 * 1024 ? 'large' : null,
+        done: 0,
+        at: Date.now(),
+      };
+      files.push(f);
+      if (f.reason) fileChanged(f.token, false);
+      else stream(f);
+      return f.token;
+    },
+    setFileState(token, state, reason = null) {
+      const f = files.find((x) => x.token === token);
+      if (!f) return;
+      f.state = state;
+      f.reason = reason;
+      fileChanged(token, false);
+    },
   };
   try {
     (globalThis as { __exchangeFake?: FakeExchangeHooks }).__exchangeFake = hooks;
@@ -117,7 +180,13 @@ export function createFakeExchange(side: 'pc' | 'phone'): ExchangeService {
     side,
     status: async () => {
       if (side !== 'pc') throw new Error('unsupported');
-      return { running: true, enabled, devices: [{ ...device }], queued: [...queued] };
+      return {
+        running: true,
+        enabled,
+        devices: [{ ...device }],
+        queued: [...queued],
+        files: files.map((f) => ({ ...f })),
+      };
     },
     send: async (peer, item) => {
       if (side !== 'pc') throw new Error('unsupported');
@@ -153,10 +222,39 @@ export function createFakeExchange(side: 'pc' | 'phone'): ExchangeService {
       listeners.add(cb);
       return () => listeners.delete(cb);
     },
+    files: async () => files.map((f) => ({ ...f })),
+    onFile: (cb) => {
+      if (side !== 'pc') return () => undefined;
+      fileListeners.add(cb);
+      return () => fileListeners.delete(cb);
+    },
+    // a cached copy goes out on the open session (as the shell's worker does), else it waits
+    sendFile: async (token) => {
+      if (side !== 'phone') throw new Error('unsupported');
+      if (!/^[0-9a-f]{32}$/.test(token)) throw new Error('not-found');
+      const f: ExchangeFile = {
+        token: hex(4_000_000 + counter++),
+        peer: FAKE_PEER,
+        id: hex(5_000_000 + counter++),
+        direction: 'out',
+        name: 'Foto.jpg',
+        size: 2_000_000,
+        mime: 'image/jpeg',
+        risk: 'plain',
+        state: 'queued',
+        reason: null,
+        done: 0,
+        at: Date.now(),
+      };
+      files.push(f);
+      if (phoneEvents) stream(f);
+      return f.token;
+    },
     open: async (onEvent) => {
       if (side !== 'phone') throw new Error('unsupported');
       if (refuse) throw new Error(refuse);
       phoneEvents = onEvent;
+      for (const f of files) if (f.direction === 'out' && f.state === 'queued') stream(f);
       let closed = false;
       const mine = onEvent;
       const alive = () => !closed && phoneEvents === mine;
