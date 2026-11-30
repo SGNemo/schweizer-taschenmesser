@@ -159,6 +159,41 @@ describe('the celebration: the new cairn settles, and only after an act', () => 
     expect((g.match(/data-part="stone"/g) ?? []).length).toBe(4);
     expect(bySize(m)).toEqual([0, 1, 1, 1]);
   });
+  it('the cairn just added settles, not the one furthest along (a ToDo at 0.47, then a routine)', () => {
+    const todo = vars({ now: 0.6, cairns: [{ at: 0.47, size: 3 }] });
+    const both = vars({
+      now: 0.6,
+      cairns: [
+        { at: 0.077, size: 1 },
+        { at: 0.47, size: 3 },
+      ],
+    });
+    const m = draw(DAY, both, BOX, todo);
+    const groups = [...m.matchAll(/<g data-part="cairn-new" data-new="1">(.*?)<\/g>/g)];
+    expect(groups).toHaveLength(1);
+    // the routine's one stone is new; the ToDo's three stand settled
+    expect((groups[0]![1]!.match(/data-part="stone"/g) ?? []).length).toBe(1);
+    expect(level(m, 2)).toBe(1);
+  });
+  it('several at once („schon erledigt“) settle together, each its own group', () => {
+    const one = vars({ cairns: [{ at: 0.2, size: 2 }] });
+    const three = vars({
+      cairns: [
+        { at: 0.2, size: 2 },
+        { at: 0.3, size: 1 },
+        { at: 0.35, size: 4 },
+      ],
+    });
+    const m = draw(DAY, three, BOX, one);
+    expect(m.match(/data-part="cairn-new" data-new="1"/g)).toHaveLength(2);
+    expect(bySize(m)).toEqual([1, 1, 0, 1]);
+  });
+  it('a dozen at once share one settling group (the ceiling)', () => {
+    const twelve = vars({ cairns: cairns(Array(12).fill(4)) });
+    const m = draw(NIGHT, twelve, BOX, vars());
+    expect(m.match(/data-part="cairn-new" data-new="1"/g)).toHaveLength(1);
+    expect(level(m, 3)).toBe(12);
+  });
   it('un-ticking, the walker moving and a thirteenth thing mark nothing', () => {
     expect(draw(DAY, two, BOX, three)).not.toContain('data-new');
     expect(draw(DAY, { ...three, now: 0.6 }, BOX, three)).not.toContain('data-new');

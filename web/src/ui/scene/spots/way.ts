@@ -32,6 +32,8 @@ export type WayVars = {
 
 /** The most cairns drawn (the text names the number). */
 export const WAY_MAX = 12;
+/** New cairns that settle each in a group of their own; more at once share one. */
+export const OWN_GROUPS = 3;
 
 /** The mockup's `SPOTS.way`: span, lowest crop, the things' scale and the way's line. */
 export const WAY = {
@@ -159,27 +161,34 @@ export const way: Spot<WayVars> = {
           { opacity: 0.7 },
         );
     }
-    // the cairns: one path per layer of stones for all settled cairns; the one new cairn (an act raised the count and
-    // it is drawn) stands apart in a group the kit lets settle once – the one nearest the walker, where he stood
-    const fresh = prev !== undefined && n > cairnsOf(prev).length ? newest(cairns) : -1;
+    // the cairns: one path per layer of stones for all settled cairns; each new cairn (an act raised the count: the
+    // cairns not in the drawing before, by place and height – several at once after „schon erledigt“) stands apart in
+    // a group the kit lets settle once
+    const fresh = prev !== undefined ? added(cairns, cairnsOf(prev)) : new Set<number>();
     // the mockup's stone colours by layer: shade, lit side (`stoneLit` = stone toward wing by 0.42; lit is affine)
     const stoneOf = (j: number) =>
       j % 2 ? X.mix(L('thing-stone'), L('thing-wing'), 0.42) : L('thing-stone');
     const settled = ['', '', '', ''];
-    const added = ['', '', '', ''];
+    // each new cairn settles in its own group (its stones grow from its own foot); more than `OWN_GROUPS` at once share
+    // one group, so a dozen ticked together stays under the ceiling (five elements instead of sixty)
+    const apart = fresh.size <= OWN_GROUPS;
+    const together = ['', '', '', ''];
+    const groups: string[] = [];
+    const group = (layers: readonly string[]) =>
+      `<g data-part="cairn-new" data-new="1">${layers
+        .map((d, j) => (d ? q(d, stoneOf(j), 'stone', { 'data-level': j }) : ''))
+        .join('')}</g>`;
     cairns.forEach((c, i) => {
-      stonesOf(X, c, i).forEach((d, j) => {
-        if (i === fresh) added[j] += d;
-        else settled[j] += d;
-      });
+      const stones = stonesOf(X, c, i);
+      if (!fresh.has(i)) stones.forEach((d, j) => (settled[j] += d));
+      else if (apart) groups.push(group(stones));
+      else stones.forEach((d, j) => (together[j] += d));
     });
     settled.forEach((d, j) => {
       if (d) p(d, stoneOf(j), 'stone', { 'data-level': j });
     });
-    if (added[0])
-      o += `<g data-part="cairn-new" data-new="1">${added
-        .map((d, j) => (d ? q(d, stoneOf(j), 'stone', { 'data-level': j }) : ''))
-        .join('')}</g>`;
+    if (together[0]) groups.push(group(together));
+    o += groups.join('');
     if (rest) {
       // he sits by the fire, the lantern beside him
       thing(
@@ -226,11 +235,18 @@ export const way: Spot<WayVars> = {
   },
 };
 
-/** The cairn furthest along the way (the last of the latest): where the walker stood when it was built. */
-function newest(cairns: readonly WayCairn[]): number {
-  let best = -1;
-  cairns.forEach((c, i) => {
-    if (best < 0 || c.at >= cairns[best]!.at) best = i;
+/**
+ * The cairns an act added: those of `now` that the drawing before had not, matched by place and height (each cairn
+ * of `before` answers one of `now`). None when the count did not rise (an un-tick, the walker moving, a new day).
+ */
+export function added(now: readonly WayCairn[], before: readonly WayCairn[]): Set<number> {
+  const out = new Set<number>();
+  if (now.length <= before.length) return out;
+  const left = before.map((c) => `${c.at}|${c.size}`);
+  now.forEach((c, i) => {
+    const k = left.indexOf(`${c.at}|${c.size}`);
+    if (k >= 0) left.splice(k, 1);
+    else out.add(i);
   });
-  return best;
+  return out;
 }
