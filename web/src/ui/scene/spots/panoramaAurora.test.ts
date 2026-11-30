@@ -17,7 +17,7 @@ const GRID = skyGrid();
 const parts = (m: string, p: string) => (m.match(new RegExp(`data-part="${p}"`, 'g')) ?? []).length;
 const heavy: PanoramaPart[] = [
   { id: 'camp' as const, spot: camp as never, vars: { packed: 1 } },
-  { id: 'party' as const, spot: party as never, vars: { days: 0 } },
+  { id: 'party' as const, spot: party as never, vars: { soon: 6, days: 0 } },
   { id: 'wire' as const, spot: wire as never, vars: { sitting: 8, flown: 3 } },
 ];
 const night = GRID.find((s) => s.phase === 'night' && s.cond === 'clear' && s.theme === 'light')!;

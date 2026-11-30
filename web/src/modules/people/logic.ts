@@ -27,6 +27,19 @@ export function ageOn(b: Birthday, date: string): number | undefined {
 export const daysUntil = (b: Birthday, from: string): number =>
   daysBetween(from, nextBirthday(b, from));
 
+/** Birthdays count for the picture and its texts this many days ahead, today included (pictures round 2, COPY §3). */
+export const SOON_WINDOW = 30;
+
+/** The true number of birthdays within the next 30 days, today included (the card's and the page's texts). */
+export function birthdaysSoon(
+  people: readonly { readonly birthday?: Birthday }[],
+  day: string,
+): number {
+  let n = 0;
+  for (const p of people) if (p.birthday && daysUntil(p.birthday, day) <= SOON_WINDOW) n++;
+  return n;
+}
+
 /** All birthday dates within [from, to]. */
 export function birthdaysInRange(b: Birthday, from: string, to: string): string[] {
   const out: string[] = [];

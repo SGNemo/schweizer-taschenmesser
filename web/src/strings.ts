@@ -5269,6 +5269,15 @@ export const de = {
     calendarGift: (who: string, what: string) => `Geschenk für ${who}: ${what}`,
     widgetEmpty: 'Noch keine Personen.',
     widgetSummary: (n: number) => (n === 1 ? '1 Geschenk offen' : `${n} Geschenke offen`),
+    widgetSoon: (n: number) =>
+      n === 1 ? '1 Geburtstag in 30 Tagen' : `${n} Geburtstage in 30 Tagen`,
+    picture: {
+      soon: (n: number) =>
+        n === 1
+          ? '1 Geburtstag in den nächsten 30 Tagen'
+          : `${n} Geburtstage in den nächsten 30 Tagen`,
+      none: 'In den nächsten 30 Tagen hat niemand Geburtstag.',
+    },
   },
   system: {
     title: 'Systeminfo',

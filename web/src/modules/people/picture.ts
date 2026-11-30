@@ -3,14 +3,14 @@ import { useMemo } from 'react';
 import { today } from '@/core/time/now';
 import { useMinuteNow } from '@/core/time/useMinuteNow';
 import type { PartyVars } from '@/ui/scene/spots/party';
-import { daysUntil } from './logic';
+import { birthdaysSoon, daysUntil } from './logic';
 import { personRepo } from './repo';
 import type { Person } from './schema';
 
 /**
- * The lampions' variables (living scenes, package 7, modules/extras.md): the days to the nearest next birthday
- * (`nextBirthday`; today = 0), `{ days: null }` when nobody has one – the plain cabin. Whose birthday, the age and how
- * many never reach the picture.
+ * The lampions' variables (pictures round 2, handoff 3 §1): `soon` = birthdays within the next 30 days, capped at six
+ * (one lampion each), `days` to the nearest next birthday (`nextBirthday`; today = 0), `null` when nobody has one.
+ * Two numbers: whose birthday, the age and the date never reach the picture.
  */
 export function partyVars(people: readonly Pick<Person, 'birthday'>[], day: string): PartyVars {
   let days: number | null = null;
@@ -19,7 +19,7 @@ export function partyVars(people: readonly Pick<Person, 'birthday'>[], day: stri
     const d = daysUntil(p.birthday, day);
     if (days === null || d < days) days = d;
   }
-  return { days };
+  return { soon: Math.min(6, birthdaysSoon(people, day)), days };
 }
 
 /** The birthday widget's picture vars (`picture.vars`): re-read at the minute tick, so the lampions light at midnight. */

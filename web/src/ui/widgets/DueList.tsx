@@ -27,6 +27,7 @@ export function DueList({
   summary,
   entries,
   moreLabel,
+  foot,
   ...emptyProps
 }: WidgetEmpty & {
   loading: boolean;
@@ -34,11 +35,16 @@ export function DueList({
   entries: DueEntry[];
   /** "+ 4 weitere" style text builder for hidden rows. */
   moreLabel?: (n: number) => string;
+  /** Extra text for the last line, after the "+ 4 weitere" part (joined with " · "), or alone when nothing is hidden. */
+  foot?: string;
 }) {
   const size = useWidgetSize();
   const limit = rowsFor(size, [3, 5, 8]);
   const shown = entries.slice(0, limit);
   const rest = entries.length - shown.length;
+  const last = [rest > 0 && moreLabel ? moreLabel(rest) : '', foot ?? '']
+    .filter(Boolean)
+    .join(' · ');
   return (
     <WidgetBody loading={loading} isEmpty={entries.length === 0} {...emptyProps}>
       {summary ? <p className={styles.summary}>{summary}</p> : null}
@@ -59,7 +65,7 @@ export function DueList({
           </li>
         ))}
       </ul>
-      {rest > 0 && moreLabel ? <p className={styles.sub}>{moreLabel(rest)}</p> : null}
+      {last ? <p className={styles.sub}>{last}</p> : null}
     </WidgetBody>
   );
 }
