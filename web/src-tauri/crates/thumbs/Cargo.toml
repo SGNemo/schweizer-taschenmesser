@@ -1,0 +1,16 @@
+[package]
+name = "taschenmesser-thumbs"
+version = "0.1.0"
+authors = ["SGNemo"]
+description = "Small previews of received images (device exchange): JPEG, PNG, WebP and GIF only, sniffed by their first bytes, with hard decoder limits. Pure Rust, no unsafe, no logging."
+edition = "2021"
+rust-version = "1.77"
+publish = false
+
+[lib]
+name = "thumbs"
+
+[dependencies]
+# The decoders the app already locks for `png` (through Tauri's icons) plus JPEG (zune-jpeg, already
+# locked), GIF and WebP (pure Rust). No SVG, no HEIC, no TIFF, no codecs in C.
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "gif", "webp"] }
