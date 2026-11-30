@@ -68,8 +68,9 @@ type Figures = Record<string, number | string>;
  * 3 → 1, `screens` 8 → 4, `parked` 10 → 0 (no park step: the rest is spread from tomorrow on); `tapsToFirstDone` 10 and
  * `todayThings` 3 stand under their `PRICE` (ticking is bulk; step 2 lays the three picks on today). Two things from
  * before find no room in the horizon and stay on their passed day – the preview names them (P17).
- * Package M (chore/plan-day-room-measure) set the targets the design round left open from the measured layout and asserts
- * every `TARGET`; the facts carry `growth` (the planner's rows after the pass, for the clean-up question).
+ * Package M (chore/plan-day-room-measure) takes the rows in view from the design chat (planner-day-look/TARGETS.md) as
+ * lower bounds and asserts every `TARGET` (reference figures excepted); `todayThings` stays a price named in ANALYSIS
+ * §1. The facts carry `growth` (the planner's rows after the pass, for the clean-up question).
  */
 // prettier-ignore
 const IST: Figures = {
@@ -109,19 +110,20 @@ const TARGET: Record<string, number | string | null> = {
   perThingMedian: 0,
   // §4: the pass stays in the planner.
   moduleSwitches: 0,
-  // Layout (package M): the design round set no number; today's own rows wholly in view, as measured after the round.
+  // Layout (design chat, docs/design/planner-day-look/TARGETS.md): 1920 shows every row up to the fold (≤ 8) – here
+  // all of today's rows. A lower bound (HIGHER).
   rowsViewport1920: 2,
-  // §1/§3: the day room holds only its day – the rows of today itself (rowsDomToday1920 as measured).
+  // §1/§3: the day room holds only its day – at most today's own rows.
   rowsDom1920: 6,
-  // A reference figure of today itself (package M: today's own rows after the round).
+  // A reference figure of today itself (`REFERENCE`: recorded, not asserted as a target).
   rowsDomToday1920: 2,
-  // Layout (package M): as 1920 – the room is the same on every width.
+  // Layout (TARGETS.md): 412 shows at least four of today's rows on a full day – min(4, today's rows), here 2. HIGHER.
   rowsViewport412: 2,
   // §1/§3: the day room holds only its day – today's own rows. The design round counted 5: one of today's six rows lay
   // behind the phone's folded „Danach“, a fold hand-off 01a removes (the room is the same on every width). Package 1a
   // set it to today's own rows as the room draws them (rowsDom412 = rowsDomToday412 = 6).
   rowsDom412: 6,
-  // A reference figure of today itself (package M).
+  // A reference figure of today itself (`REFERENCE`).
   rowsDomToday412: 2,
   // §4: open the pass 1, „Alle offenen zeigen“ 1, seven ticks 7, „abhaken“ 1 – the first write is the confirm. A named
   // PRICE (IST 2, see `PRICE`).
@@ -140,7 +142,16 @@ const TARGET: Record<string, number | string | null> = {
 };
 
 /** Higher is better for these; every other count is better lower. */
-const HIGHER = ['routinesVisible1920', 'routinesVisible412', 'doneInSource'];
+const HIGHER = [
+  'routinesVisible1920',
+  'routinesVisible412',
+  'doneInSource',
+  'rowsViewport1920',
+  'rowsViewport412',
+];
+
+/** Reference figures of the scene itself: recorded beside the others, not asserted as targets. */
+const REFERENCE = ['rowsDomToday1920', 'rowsDomToday412'];
 
 /**
  * Named prices (as in planner-hub-2): `figure` may reach `max`, never more, as long as `IST[until[0]]` still equals
@@ -744,8 +755,8 @@ test.describe('Wiedereinstieg – zehn Tage nicht geöffnet', () => {
         .length +
       invoices.filter((i) => PAID_OUTSIDE.includes(i.payee) && i.status === 'paid').length;
     const parked = tasks.filter((x) => x.someday && !x.done).length;
-    // Growth check (package M, hand-off M 3): the planner keeps no row of a finished thing by design (planner rethink);
-    // how many of its rows belong to things already done at their source after one pass.
+    // Growth check (package M, hand-off M 3): rows of finished things are never tidied (planner rethink); count how many
+    // of the planner's rows belong to things already done at their source after one pass.
     const [items, assigned, dayRows] = await Promise.all([
       rows<{ source: { module: string; id: string } }>(page, 'planner_item'),
       rows<{ itemKey: string; date: string }>(page, 'planner_assignment'),
@@ -800,7 +811,7 @@ test.describe('Wiedereinstieg – zehn Tage nicht geöffnet', () => {
     if (process.env.MEASURE !== '1')
       for (const [k, target] of Object.entries(TARGET)) {
         expect(target, `Wiedereinstieg TARGET unset: ${k}`).not.toBeNull();
-        if (typeof target !== 'number') continue;
+        if (typeof target !== 'number' || REFERENCE.includes(k)) continue;
         if (HIGHER.includes(k))
           expect(figures[k], `Wiedereinstieg TARGET: ${k}`).toBeGreaterThanOrEqual(target);
         else expect(figures[k], `Wiedereinstieg TARGET: ${k}`).toBeLessThanOrEqual(target);
