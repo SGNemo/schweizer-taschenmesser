@@ -96,8 +96,10 @@
 
 .preview {
   display: block;
-  max-width: min(100%, 16rem);
-  max-height: 16rem;
+  width: auto;
+  height: auto;
+  inline-size: min(100%, 16rem);
+  max-block-size: 16rem;
   border-radius: var(--radius-sm);
   object-fit: contain;
 }
