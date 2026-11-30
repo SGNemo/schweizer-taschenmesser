@@ -504,8 +504,6 @@ export default function InvoicesPage() {
         onClose={() => {
           setPaying(null);
           setReturnTo(undefined);
-          // Cancelled: the step was asked for from the plan, so the way back stays the plan's (L6).
-          if (returnTo) void navigate(returnTo, { replace: true });
         }}
         // Back where the step was asked for (the planner keeps its day): the visit here was a step, not a place,
         // so it gives its history entry to the plan. The toast with the undo stays.
