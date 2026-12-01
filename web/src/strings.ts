@@ -9151,6 +9151,24 @@ export const de = {
       generic: 'Die Mails konnten nicht geladen werden.',
       action: 'Zu den Verbindungen',
     } as Record<string, string>,
+    /** The mail page's keys as the `?` sheet lists them (`contributions.shortcuts`, `useMailKeys.ts`). */
+    keys: {
+      title: 'E-Mail (auf der Mail-Seite)',
+      compose: 'Neue Mail',
+      search: 'Mails durchsuchen',
+      back: 'Zurück zur Liste',
+      select: 'Zeile auswählen',
+      open: 'Zeile öffnen',
+      archive: 'Archivieren',
+      trash: 'In den Papierkorb (fragt nach)',
+      spam: 'Als Spam melden (fragt nach)',
+      star: 'Stern setzen oder entfernen',
+      reply: 'Antworten',
+      replyAll: 'Allen antworten',
+      forward: 'Weiterleiten',
+      read: 'Als gelesen markieren',
+      unread: 'Als ungelesen markieren',
+    },
     view: {
       back: 'Zur Liste',
       from: 'Von',
@@ -9164,6 +9182,19 @@ export const de = {
       previewLabel: 'Ansehen',
       preview: (name: string) => `${name} ansehen`,
       previewFailed: 'Das Bild konnte nicht geladen werden.',
+      pdfFailed: 'Die PDF konnte nicht geladen werden.',
+      pdfLoading: 'PDF wird geöffnet …',
+      pdfPassword:
+        'Diese PDF ist mit einem Passwort geschützt. Lade sie herunter, um sie zu öffnen.',
+      pdfBroken: 'Diese PDF lässt sich hier nicht anzeigen. Herunterladen geht trotzdem.',
+      pdfPage: (n: number, of: number) => `Seite ${formatNumber(n)} von ${formatNumber(of)}`,
+      pdfMore: (shown: number) =>
+        `Den Rest (ab Seite ${formatNumber(shown + 1)}) siehst du nach dem Herunterladen.`,
+      pdfPages: 'Seiten der PDF',
+      pdfNote: (pages: number) =>
+        `${pages === 1 ? '1 Seite' : `${formatNumber(pages)} Seiten`} · Nur zur Ansicht: Links und Formulare der PDF sind hier ausgeschaltet.`,
+      pdfPageFailed: (n: number) =>
+        `Seite ${formatNumber(n)} konnte hier nicht gezeigt werden. Nach dem Herunterladen siehst du sie.`,
       unsubscribe: 'Newsletter abbestellen …',
       unsubscribeTitle: 'Newsletter abbestellen?',
       unsubscribeBody: (host: string) =>

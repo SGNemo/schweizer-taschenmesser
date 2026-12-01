@@ -1076,6 +1076,30 @@ export interface PlanPanelProps {
   onDone?: () => void;
 }
 
+/** One key of a module page, as the `?` sheet shows it. `keys` = key caps, read at render time like `text`. */
+export interface ModuleShortcut {
+  /** Stable within the module (the handler's own name, e.g. mail's `MailKey`), so a test can match both. */
+  id: string;
+  keys: readonly string[];
+  text: string;
+}
+
+/**
+ * The keys a module's own pages answer to, listed as one group in the global `?` sheet
+ * (`layout/ShortcutSheet.tsx`). Static and synchronous: texts only, no data, no handler. Shown while the
+ * module is active and, with `setting`, while that boolean of the module's own settings is not `false`.
+ */
+export interface ModuleShortcuts {
+  /** Group heading (a getter, so it follows the language). */
+  readonly title: string;
+  /**
+   * Key of a boolean in the module's settings that switches the keys off (mail: `shortcuts`). Not type-checked:
+   * the module's own test must pin it (mail: `mail.keys.test.tsx`).
+   */
+  setting?: string;
+  items: () => readonly ModuleShortcut[];
+}
+
 export interface ModuleContributions {
   /**
    * Start-data importers of the module ("Startdaten einrichten"). **Required** so new modules think
@@ -1083,6 +1107,8 @@ export interface ModuleContributions {
    */
   onboarding?: OnboardingDef;
   quickAdd?: QuickAddAction[];
+  /** Keys of the module's own pages for the `?` sheet (texts only). */
+  shortcuts?: ModuleShortcuts;
   /** Lazy so manifests stay free of database imports. */
   calendarItems?: () => Promise<{ default: CalendarSource }>;
   notifications?: () => Promise<{ default: NotificationSource }>;

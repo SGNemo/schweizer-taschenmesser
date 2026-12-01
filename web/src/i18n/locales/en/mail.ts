@@ -177,6 +177,23 @@ export const mail: Strings['mail'] = {
     generic: 'The mail could not be loaded.',
     action: 'Go to Connections',
   },
+  keys: {
+    title: 'Mail (on the mail page)',
+    compose: 'New mail',
+    search: 'Search mail',
+    back: 'Back to the list',
+    select: 'Select row',
+    open: 'Open row',
+    archive: 'Archive',
+    trash: 'Move to trash (asks)',
+    spam: 'Report spam (asks)',
+    star: 'Star or unstar',
+    reply: 'Reply',
+    replyAll: 'Reply all',
+    forward: 'Forward',
+    read: 'Mark as read',
+    unread: 'Mark as unread',
+  },
   view: {
     back: 'Back to list',
     from: 'From',
@@ -189,6 +206,18 @@ export const mail: Strings['mail'] = {
     previewLabel: 'View',
     preview: (name: string) => `View ${name}`,
     previewFailed: 'The image could not be loaded.',
+    pdfFailed: 'The PDF could not be loaded.',
+    pdfLoading: 'Opening PDF …',
+    pdfPassword: 'This PDF is protected by a password. Download it to open it.',
+    pdfBroken: 'This PDF cannot be shown here. You can still download it.',
+    pdfPage: (n: number, of: number) => `Page ${formatNumber(n)} of ${formatNumber(of)}`,
+    pdfMore: (shown: number) =>
+      `Download it to see the rest (from page ${formatNumber(shown + 1)}).`,
+    pdfPages: 'PDF pages',
+    pdfNote: (pages: number) =>
+      `${pages === 1 ? '1 page' : `${formatNumber(pages)} pages`} · View only: links and forms in the PDF are switched off here.`,
+    pdfPageFailed: (n: number) =>
+      `Page ${formatNumber(n)} could not be shown here. Download the file to see it.`,
     unsubscribe: 'Unsubscribe from newsletter …',
     unsubscribeTitle: 'Unsubscribe from this newsletter?',
     unsubscribeBody: (host: string) =>
