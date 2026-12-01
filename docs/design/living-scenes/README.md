@@ -2,22 +2,19 @@
 
 Brief (maintainer, 2026-11-27): "Wetter gefällt mir mittlerweile sehr gut … Ich will mehr davon in der App: mehr Variablen, die sich aufgrund des Standes aus dem Modul verändern. Mehr Verspieltheit wie beim Wetter, ohne Daten und Infos zu verlieren. Gerade im Überblick fehlt mir Farbe und Abwechslung. Nicht zu viel bei Info-Modulen, aber andere können verspielter sein." Design round only – **nothing here is product code.** The drawing language is the weather's ([weather-scenes-2](../weather-scenes-2/README.md), direction B "Facetten").
 
-**State: designed; ready for package 1** ([PACKAGES](PACKAGES.md)). The maintainer answered the stop on 2026-11-27 and a second round on the pictures on 2026-11-28 ([PILOTS §8, §9](PILOTS.md)).
+**State: closed** (package 9, 2026-12-01). The rules are the section "Pictures" of [MODULE-IDENTITY](../MODULE-IDENTITY.md#pictures); decisions in [ui-shell](../../decisions/ui-shell.md). What stays here is what code, tests and later rounds cite: the concepts, the module pages, the common handoff and the cited module handoffs, "as built", the mockups. Analysis, the record of the stop (the maintainer's answers of 2026-11-27 and 2026-11-28), the draft rules, the prompts and the other handoffs were deleted (read them with `git show b2dfd5b:docs/design/living-scenes/<file>`).
 
 | File | What |
 | --- | --- |
-| [ANALYSIS](ANALYSIS.md) | critique of the overview, every module with its changing data, its step and why, what became of the brief's ideas |
-| [PILOTS](PILOTS.md) | the record of the stop: overview and three pilots as shown, the questions, the maintainer's answers |
 | [CONCEPT-KIT](CONCEPT-KIT.md) | the scene kit: what leaves the weather, the shared sky, the contract for a module's picture, settings, behaviour |
 | [CONCEPT-HOME](CONCEPT-HOME.md) | the overview: the sky behind the cards, the panorama "Mein Tag", the rule for loud and quiet cards |
 | `modules/` | one page per picture: [planner](modules/planner.md) (way), [habits](modules/habits.md) (garden), [clock](modules/clock.md) (sky tiles), [todos](modules/todos.md) (lake), [extras](modules/extras.md) (camp, lampions, birds, aurora), [signs](modules/signs.md) |
-| [RULES-DRAFT](RULES-DRAFT.md) | the section "Pictures" for MODULE-IDENTITY (steps, the nevers, budgets, checklist) – not yet in force |
 | [COPY](COPY.md), [A11Y](A11Y.md) | every word (de, en); contrast, motion, ceilings, stimulus numbers |
-| `handoff/` | `00-common` first, then one per package |
-| [PACKAGES](PACKAGES.md), [PACKAGES-PROMPTS](PACKAGES-PROMPTS.md) | order, what may run side by side, the common block, the prompts, "as built" |
+| `handoff/` | `00-common` first, then the module handoffs cited by tests (03 planner, 04 habits, 05 clock, 06 ToDos, 07 extras) |
+| [PACKAGES](PACKAGES.md) | order, the common block, "as built" |
 | `mockups/` | `world.js` (the drawing: the panorama, spots `way`, `lake`, `garden`, `camp`, `party`, `wire`, sky tiles), `signs.js`, `cards.js`, `shell.js`, `icons.js`, `mock.css`, pages `p2-*`, `p3-*`, `render.mjs`, `measure.mjs` (pictures and numbers go to `web/.screens/living-scenes/`, never into the repo) |
 
-The mockups load the weather round's drawing (`../weather-scenes-2/mockups/scene.js`, `palette.js`) – one world means one drawing. Those two files must stay until this round closes.
+The mockups load the weather round's drawing (`../weather-scenes-2/mockups/scene.js`, `palette.js`) – one world means one drawing. Those two files stay as long as these mockups do (pictures round 2 and the planner day look load them too).
 
 ## The ten sentences (set by the brief)
 
