@@ -114,6 +114,7 @@ const PAGES = [
   ['planner open', '/planner?tab=open'],
   ['habits', '/habits'],
   ['clock', '/clock'],
+  ['clock plan', '/clock?view=plan'],
   ['fitness', '/fitness'],
   ['fitness food', '/fitness?view=food'],
   ['fitness week', '/fitness?view=week'],

@@ -46,7 +46,15 @@ import { changeWithUndo, deleteWithUndo, undoableWithToast } from '@/core/undo/w
 
 export type EventTarget =
   | Stored<CalendarEvent>
-  | { draft: { startDate: string; kind?: EventKind; startTime?: string; endTime?: string } }
+  | {
+      draft: {
+        startDate: string;
+        kind?: EventKind;
+        startTime?: string;
+        endTime?: string;
+        title?: string;
+      };
+    }
   | null;
 
 export { NOTIFY_LEADS } from './LeadRow';
@@ -114,7 +122,7 @@ function Form({
   const dr = tDraft.use();
   const startDay = existing?.startDate ?? ('draft' in target ? target.draft.startDate : '');
   const draft = useFormDraft(`calendar:event:${existing?.id ?? `new:${kind}:${startDay}`}`, {
-    title: existing?.title ?? '',
+    title: existing?.title ?? ('draft' in target ? (target.draft.title ?? '') : ''),
     allDay: !reminder && (existing?.allDay ?? false),
     startDate: startDay,
     startTime:

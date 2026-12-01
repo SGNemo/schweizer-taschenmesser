@@ -50,8 +50,8 @@ test('a place gets its own name; removing it can be undone', async ({ page }) =>
   await expect(row).toContainText('−6 h');
 
   await row.getByRole('button', { name: 'Aktionen für New York' }).click();
-  await page.getByRole('menuitem', { name: 'Umbenennen' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Ort umbenennen' });
+  await page.getByRole('menuitem', { name: 'Bearbeiten' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Ort bearbeiten' });
   await dialog.getByLabel('Name').fill('Tante Ines');
   await dialog.getByRole('button', { name: /^(Speichern|.+ eintragen)$/ }).click();
   await expect(row).toContainText('Tante Ines');
@@ -139,6 +139,37 @@ test('the clock next to the logo opens the module while it is on', async ({ page
   await expect(page.locator('main h1')).toHaveText('Uhr');
 });
 
+test('the meeting planner finds the hours that fit here and in New York and fills a calendar event', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await enable(page, 'clock');
+  await enable(page, 'calendar');
+  await addPlace(page, 'New York', 'New York');
+  await addPlace(page, 'Tokio', 'Tokio');
+  await page
+    .getByRole('navigation', { name: 'Ansicht der Uhr' })
+    .getByRole('button', { name: 'Planen' })
+    .click();
+  await expect(page).toHaveURL(/view=plan/);
+  const table = page.getByTestId('clock-plan-table');
+  await expect(table.getByRole('rowheader', { name: 'Bei dir' })).toBeVisible();
+  // Tokyo 9–17 is 1–9 here: with New York nothing fits on 15 January.
+  await expect(page.getByTestId('clock-plan-none')).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Tokio' }).uncheck();
+  // Berlin 9–17 and New York 9–17 (−6 h) share 15:00 and 16:00 here.
+  const picks = page.getByTestId('clock-plan-pick');
+  await expect(picks).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Termin um 15:00 anlegen' })).toBeVisible();
+  await page.getByRole('button', { name: 'Termin um 15:00 anlegen' }).click();
+
+  await expect(page).toHaveURL(/\/calendar/);
+  const editor = page.getByRole('dialog', { name: 'Termin eintragen' });
+  await expect(editor.getByLabel('Titel')).toHaveValue('Besprechung: New York');
+  await expect(editor.getByLabel('Beginn')).toHaveValue('15:00');
+  await expect(editor.getByRole('textbox', { name: 'Ende' })).toHaveValue('16:00');
+});
+
 test.describe('phone (412 px)', () => {
   test.use({ viewport: { width: 412, height: 915 } });
 
@@ -148,7 +179,7 @@ test.describe('phone (412 px)', () => {
     await addPlace(page, 'Asia/Kolkata', 'Kolkata');
     const row = page.getByTestId('clock-place').first();
     await row.getByRole('button', { name: /Aktionen für/ }).click();
-    await page.getByRole('menuitem', { name: 'Umbenennen' }).click();
+    await page.getByRole('menuitem', { name: 'Bearbeiten' }).click();
     await page
       .getByRole('dialog')
       .getByLabel('Name')
@@ -183,5 +214,21 @@ test.describe('phone (412 px)', () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(width).toBeLessThanOrEqual(0);
+  });
+
+  test('the meeting planner shows the fitting hours as a list without overflow', async ({
+    page,
+  }) => {
+    await enable(page, 'clock');
+    await addPlace(page, 'New York', 'New York');
+    await page.goto('/clock?view=plan');
+    const list = page.getByTestId('clock-plan-list');
+    await expect(list.getByRole('listitem')).toHaveCount(2);
+    await expect(list.getByRole('listitem').first()).toContainText('New York 09:00');
+    await expect(page.getByTestId('clock-plan-table')).toHaveCount(0);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
   });
 });

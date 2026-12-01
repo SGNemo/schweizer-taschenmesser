@@ -1,6 +1,7 @@
 import { createRepo } from '@/core/db/repo';
 import { tableName } from '@/core/db/schema';
 import type { Stored } from '@/core/db/types';
+import { DEFAULT_WORK } from './planner';
 import { placeSchema, type Place } from './schema';
 
 export const placeRepo = createRepo(tableName('clock', 'place'), placeSchema);
@@ -17,7 +18,13 @@ export const listPlaces = (): Promise<StoredPlace[]> => placeRepo.active().sortB
 export async function addPlace(label: string, zone: string): Promise<StoredPlace> {
   const all = await listPlaces();
   const order = all.reduce((max, p) => Math.max(max, p.order + 1), 0);
-  return placeRepo.create({ label: label.trim(), zone, order });
+  return placeRepo.create({
+    label: label.trim(),
+    zone,
+    order,
+    workFrom: DEFAULT_WORK.from,
+    workTo: DEFAULT_WORK.to,
+  });
 }
 
 /** Stores a new order (ids first to last); only rows whose position changed are written. */

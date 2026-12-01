@@ -258,3 +258,146 @@
   width: 100%;
   height: 100%;
 }
+
+/* Meeting planner (package 3): choices on top, then the hour table (desktop) or the fitting hours (phone). */
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.planControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+.planPlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.planPlaces legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+}
+.planPlaces .note {
+  flex-basis: 100%;
+  margin: 0;
+}
+.planDay {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+/* The table scrolls inside its own box on a narrow window; the page never does. */
+.planScroll {
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.planTable {
+  border-collapse: collapse;
+  font-variant-numeric: var(--font-num);
+  font-size: var(--text-sm);
+  width: 100%;
+  /* Even hour columns; the place names take a fixed first column. */
+  table-layout: fixed;
+  min-width: 40rem;
+}
+.planTable col:first-child,
+.planTable tr > :first-child {
+  width: 8rem;
+}
+.planTable th,
+.planTable td {
+  padding: var(--space-1);
+  text-align: center;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-weight: var(--weight-light);
+}
+.planTable tr + tr > *,
+.planTable tbody tr:first-child > *,
+.planTable tfoot tr > * {
+  border-top: 1px solid var(--border);
+}
+.planTable th[scope='row'] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  text-align: start;
+  padding-inline: var(--space-3) var(--space-2);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* In the working hours: weight and a soft ground, never the colour alone. */
+.planTable [data-work] {
+  color: var(--text);
+  font-weight: var(--weight-bold);
+  background: var(--accent-soft);
+}
+.planTable [data-minutes] {
+  font-size: var(--text-xs);
+  padding-inline: 0;
+}
+.planTable sup {
+  font-size: var(--text-xs);
+  margin-inline-start: 1px;
+}
+.planTable tfoot td {
+  color: var(--success-ink);
+}
+.planActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.planList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.planList > li + li {
+  border-top: 1px solid var(--border);
+}
+.planItem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  padding: var(--space-2) var(--space-3);
+}
+.planBody {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-hair);
+}
+.planLine {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.planOwn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
