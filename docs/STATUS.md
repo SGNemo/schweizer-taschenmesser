@@ -4,32 +4,27 @@ Letztes Release: `v0.3.1` am 2026-10-01 (stabil, auf `main`; `releases/latest` z
 
 ## Nächste eine Sache
 
-UI-Audit 4.0 ist abgenommen: Identity 4.0 gilt seit 0b-8 (2026-11-14, [REPORT „Abschlussmessung 2“](design/ui-audit-2026-11/REPORT.md#abschlussmessung-2-2026-11-14): 8 × erfüllt, 2 × teils, 0 × nicht). Als Nächstes neue Bilder für README und Social Preview (Prompt in #845), dann die Folgepunkte dort.
+UI-Audit 4.0 und Lebendige Bilder sind abgeschlossen. Als Nächstes die Paket-Kette: Dependabot-Triage (11 offene Dependabot-PRs), U41 Kopfbandhöhen, „Werte ausblenden“ für alle Geld-Karten, Mail-Reste, Uhr 03/04, Sicherheits-Reste, Website-Bilder, README + Social Preview.
 
 ## Laufende Runden
 
-- **Modul-Runde „Tiefe & Politur“** (Scribble `rounds/2026-11-tiefe/`): Diagramm-Bausteine `@/ui/charts` auf `develop` (#934, [Rezept](howto/charts.md)); Budgets, Abos, Rechnungen, Finanzen (#998–#1003) bauen darauf.
-- **Mail „Tiefe & Politur“** ([decisions/features-mail.md](decisions/features-mail.md)): #926 (Stapel-Aktionen, Labels), #959 (Suchfilter, Tastenkürzel), #965 (Weiterleiten, Textbausteine, Abbestellen) auf `develop`. Offen: Modul-Kürzel in der `?`-Übersicht, PDF-Vorschau (CSP).
-- **UI-Audit 4.0** ([design/ui-audit-2026-11/](design/ui-audit-2026-11/REPORT.md), Entscheidungen [decisions/ui-shell.md](decisions/ui-shell.md)): Paket 0a (Wächter, Ratsche, Lade-Robustheit, Hauptthread), V-1, AE1, AE4 und 0b-1 Fundament und 0b-2 (Kopf, Navigation) sind auf `develop`; 0b-3 (Geld, #714), G-b (Vermögen, #736) und von 0b-4 (Planen, drei Teile) 0b-4a (Kalender, ToDos, #746) und 0b-4b Teil 1 (Personen, Gewohnheiten, Zeiterfassung, Uhr, #753) ebenso; Teil 2 (Planer, Karten, Wetter) folgt. Offen für 0b-8 aus der Design-Durchsicht von G-b: Lesemaß für Reiter mit Betragsspalte (Verlauf, Konten), ein Minuszeichen in allen Geldbeträgen, Monatskurve der Übersicht mit Fläche ohne Nullpunkt (Tooltip-Escape erledigt in #800); technische Reste im [LEDGER](design/ui-audit-2026-11/LEDGER.md). 0b-6 (Wissen + System) ist geteilt: 0b-6a (Merkliste, Notizen, Chat, Feeds, Mail, Musik, Bibliothek, #759) ist auf `develop`, 0b-6b (Browser, Dieser PC, Downloads, Status-Zeile der Einstellungen) folgt.
-- **UI-Audit 4.0, Zusatzpaket 0b-E** (Einstellungen + Werkzeuge, Spezifikation #757): Teil E-1 Einstellungen ist auf `develop` (#758); Teil E-2 Werkzeuge (`/tools`, Werkzeugkasten-Reiter, `tools/**`) in #763 ist auf `develop`. Folgepunkte aus E-1 (Council) erledigt (9c69cf253).
-- **App-Rahmen 0b-R** (Seitenleiste, eingeklappte Leiste, obere Leiste auf Tonstufen; #761, Spec #760) und der Nachtrag #772 (Modul-Icons der Seitenleiste wieder in ihrer Farbe) sind auf `develop`. Folgepunkte daraus erledigt (9c69cf253).
-- **Fernsteuerung des PCs vom Handy** ([design/remote-control/PACKAGES.md](design/remote-control/PACKAGES.md), Regel [rules/remote-control.md](rules/remote-control.md), Nutzer-Doku [user/remote-control.de.md](user/remote-control.de.md)): Pakete 0–5 sind auf `develop` (Medien, Touchpad, Tastatur, Lautstärketasten, Karte auf der Übersicht mit „Wiedergabe / Pause“, Nutzer-Doku). Modul und Einstellungs-Abschnitt bleiben `preview`, bis die Handtests FB1–FB19 (ohne FB13: Latenzmessung am 2026-11-11 bestanden, `design/remote-control/CONCEPT.md` §3) in [MANUAL-TESTS.md](MANUAL-TESTS.md) auf echtem Handy und Windows-PC bestanden sind (die übrigen sind noch nicht gelaufen).
+- **Mail „Tiefe & Politur“** ([decisions/features-mail.md](decisions/features-mail.md)): #926, #959, #965 und „Mail finden“ (#1082) auf `develop`. Offen: Modul-Kürzel in der `?`-Übersicht, PDF-Vorschau (CSP; heute wird ein PDF gespeichert, `ThreadView.tsx`).
+- **Fernsteuerung des PCs vom Handy** ([design/remote-control/PACKAGES.md](design/remote-control/PACKAGES.md), Regel [rules/remote-control.md](rules/remote-control.md), Nutzer-Doku [user/remote-control.de.md](user/remote-control.de.md)): Pakete 0–5 sind auf `develop`. Modul und Einstellungs-Abschnitt bleiben `preview`, bis die Handtests FB1–FB19 (ohne FB13, Latenz am 2026-11-11 bestanden) in [MANUAL-TESTS.md](MANUAL-TESTS.md) auf echtem Handy und Windows-PC bestanden sind.
 - **Fernsteuerung: PC ausschalten, Präsentation, Programme** ([PLAN](design/remote-power-deep/PLAN.md)): #920–#972 auf `develop`; Handtests FS-P0–FS-P7 stehen aus.
-- **PC optimieren** ([design/pc-optimize](design/pc-optimize/README.md)): gebaut; Handtests offen, dann Paket M.
-- **Austausch Handy ↔ PC** ([Konzept](design/device-exchange/CONCEPT.md)): gebaut (Vorschau); Reife nach Handtests AX5–AX15.
-- **Website neu gedacht** ([design/site/RETHINK.md](design/site/RETHINK.md), PR #694): Richtung „Ein Tag“ mit der Tabelle „Was ins Netz geht“, Aussage „Eine Sache zuerst.“; Start, `/module`, `/daten`, `/unterstuetzen`, `/install` und Rechtliches in neuer Form, de und en, ohne ein App-Bild. Sechs Bild-Slots sind gezeichnet gefüllt; echte Bilder kommen über [design/site/SLOTS.md](design/site/SLOTS.md), sobald die App steht (ersetzt Runde 5, Paket 1).
-- **Modul Uhr** ([features/clock.md](features/clock.md)): Paket 1 und Folgepunkte auf `develop`; Paket 2 (Erinnern nach Ortszeit, Timer-Link) ist auf `develop` (#896); 03/04 nicht gestartet.
-- **CI aufräumen, Runde 3** ([perf/CI-2026-11.md](perf/CI-2026-11.md)): Ursache ist die Warteschlange (20 Runner, 22 % der Zeit voll); kleine Workflow-Änderungen in #692, fünf Übergabe-Pakete in [perf/CI-2026-11-PACKAGES.md](perf/CI-2026-11-PACKAGES.md); messen: `node scripts/ci/measure.mjs`.
-- **UI schärfen, Runde 6** ([qa/round-6/STATUS.md](qa/round-6/STATUS.md)): alle Fix-PRs und der Sammel-PR (#877) auf `develop`; offen U41 Kopfbandhöhen (nicht begonnen); übrige Restpunkte: Ernte [qa/harvest-2026-11.md](qa/harvest-2026-11.md).
-- **Modul-Runde „Tiefe & Politur“, Routinen** (Plan `design/routines-deep/PLAN.md`): Routinen = der eine Ort für „Routine“ (Schritte, Vorlagen, „Los“); #936, #954, #957 auf `develop`.
-- **Modul-Runde „Tiefe & Politur“, Übersicht** (#955, Plan `design/home-deep/PLAN.md`): Reihen gleicher Höhe, Kopf-Symbole bündig, leere Karten ohne Fisch; auf `develop`.
+- **Website neu gedacht** ([design/site/RETHINK.md](design/site/RETHINK.md), #694): alle Seiten neu, de und en, ohne App-Bild; sechs Bild-Slots gezeichnet gefüllt, echte Bilder über [design/site/SLOTS.md](design/site/SLOTS.md).
+- **Modul Uhr** ([features/clock.md](features/clock.md)): Paket 1 (#615), Folgepunkte, Paket 2 (#896) und der Himmel je Ort (#1160) auf `develop`; 03 Besprechungsplaner und 04 Wetter je Ort nicht gebaut (kein Branch, Prompts in [product/clock/](product/clock/00-README.md)).
+- **CI aufräumen, Runde 3** ([perf/CI-2026-11.md](perf/CI-2026-11.md)): kleine Workflow-Änderungen in #692, fünf Übergabe-Pakete in [perf/CI-2026-11-PACKAGES.md](perf/CI-2026-11-PACKAGES.md); messen: `node scripts/ci/measure.mjs`.
+- **UI schärfen, Runde 6** ([qa/round-6/STATUS.md](qa/round-6/STATUS.md)): alle Fix-PRs und #877 auf `develop`; offen U41 Kopfbandhöhen (nicht begonnen); Restpunkte: [qa/harvest-2026-11.md](qa/harvest-2026-11.md).
 
 ## Abgeschlossene Runden (je eine Zeile, auf `develop`)
 
 - [Finanzen und Sparen](design/finance-saving/README.md) #1141–#1179.
 - Planer neu gedacht (Pakete 1–7, #1034–#1055): nichts wandert von selbst; „Tag kippt“ #1070–#1072; gemessen gegen `TARGET` ([plan-rethink](decisions/plan-rethink.md)).
-- Planer-Zentrale 2 gebaut (#1132); Lebendige Bilder #1137/#1154–#1169 (offen: P3, P9).
-- Rechnungen „Tiefe“: Überblick mit Torte, Suche, mehrere bezahlen (#999, #1000).
+- Planer-Zentrale 2 (#1132); Lebendige Bilder Pakete 0–9 (#1137–#1220, Weg #1211/#1213, ein Board-Read #1224), Regeln in [MODULE-IDENTITY](design/MODULE-IDENTITY.md) „Pictures“; Bilder Runde 2 (#1189–#1216).
+- Austausch Handy ↔ PC ([Konzept](design/device-exchange/CONCEPT.md), #1212–#1225): gebaut, Vorschau bis Handtests AX5–AX15.
+- [PC optimieren](design/pc-optimize/README.md) (#1192, #1195, #1205, #1209): gebaut; Handtests offen, dann Paket M.
+- UI-Audit 4.0 ([REPORT](design/ui-audit-2026-11/REPORT.md)): 0a, V-1, 0b-1 bis 0b-8 (Planen Teil 2 #764, 0b-6b #768, 0b-7 #784, 0b-8 #790–#835), Einstellungen/Werkzeuge #758/#763, App-Rahmen #761/#772; Identity 4.0 gilt seit 2026-11-14; Reste im [LEDGER](design/ui-audit-2026-11/LEDGER.md).
+- „Tiefe & Politur“: Diagramme `@/ui/charts` (#934), Budgets (#997), Rechnungen (#999, #1000), Finanzen (#998, #1002, #1003), Routinen (#936, #954, #957), Übersicht (#955).
 - Gerätestatus „Tiefe“ (#927–#929) und Dieser PC „Tiefe“ (#933–#968); offen: Handtests GS-10–14, PC-A, DO-A, DO3, PC-E.
 - Use case „Wochenende retten“ ([wochenende](design/usecases/wochenende/), #940): Samstagmorgen A–G 29 statt 56 Taps, ≈ 176 statt 240 s; nicht gebaut W08, W15, W16, neue Reibung W23–W25; offen: Handtest FU-W1 ([MANUAL-TESTS](MANUAL-TESTS.md)).
 - Merkliste „Tiefe & Politur“: Rolle, neue Arten, „Schon gemerkt“, „In den Plan“, Widget (#950–#952, [design/bookmarks-deep/PLAN.md](design/bookmarks-deep/PLAN.md)); drei Ja/Nein-Fragen an Sven in #951/#952.
@@ -95,7 +90,7 @@ Was nur du tun kannst, dauerhaft bis zum Launch. Offene PRs, Entscheidungen und 
 - Release-Dateinamen: Die Rust-/TS-Allowlists (`PORTABLE_ASSETS`, `APK_ASSET_PAIRS`) nennen den Altnamen noch, harmlos, später entfernbar. Optional: MCP-Variablen `NEMO_TOKEN/NEMO_URL` als Alias zu `TASCHENMESSER_*`.
 - Vorschlag offen (aus PR #3): ToDo-Board mit Listen als Spalten.
 - Vor dem nächsten Release: Docker-Image des Sync-Servers einmal bauen und starten (Node 26 als Toolchain, [decisions/distribution.md](decisions/distribution.md)).
-- Versionsnummern: Git-Tags enden bei `v0.3.1`; `web/package.json` und `CHANGELOG.md` nennen `1.0.0`. Vor dem nächsten Release klären, welche Nummer gilt.
+- Versionsnummern (Stand 2026-12-01): Git-Tags und `releases/latest` enden bei `v0.3.1`; `web/package.json` und `CHANGELOG.md` nennen `1.0.0` (2026-10-07, ohne Tag; Branches `release/1.0.0*` nicht auf `main`). Vor dem nächsten Release klären, welche Nummer gilt.
 
 ## Modul-Review 2026-10-01
 
