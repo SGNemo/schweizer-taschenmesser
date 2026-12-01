@@ -30,7 +30,7 @@ Not stored in this file: `npm run chats:sync` prints the list from GitHub (`chat
 7. Merkliste und Unterlagen mit demselben Kopf lassen? Akzent-Varianten statt festem 25°-Abstand der Modulfarben? (#485)
 8. „Open questions“ in den PR-Texten von #656 (`disk_delete` nur per Attribut `async`?), #632, #490, #492, #1070, #1139.
 9. Planer-Zentrale ([planner-hub](design/planner-hub/README.md) „Waits on the maintainer“): D2/D3, Reiz-Budget R1. (so lassen)
-10. Austausch Handy ↔ PC: Regelzeile mergen (PR „Austausch – Abschluss der Runde“; diese Zeile geht mit dem Merge). Handtests AX5–AX15: [MANUAL-TESTS](MANUAL-TESTS.md).
+10. Austausch Handy ↔ PC: Regelzeile mergen (PR `docs/exchange-close`), danach diesen Punkt löschen; offen bleiben die Handtests AX5–AX15 inkl. AX-T1, AX-F1–F3 ([MANUAL-TESTS](MANUAL-TESTS.md)), dann `maturity` → `stable` (eigener PR).
 11. „Werte ausblenden“ (DESIGN-CHECK K2): nur Kopfzahl + Zeile darunter (so gebaut, #752) oder alle Beträge der Geld-Seiten und Karten? (alle Geld-Karten, Wunsch aus Budgets; eigener kleiner PR)
 
 **Handgriffe:**

@@ -1,6 +1,6 @@
 # Device exchange – packages (prompts)
 
-> **Built (packages 1a–4, as of 2026-12-01);** package R (rule line) and the close are done in the round's last PR. The prompts below stay as an archive – do not run them again. Open: hand tests AX5–AX15 ([MANUAL-TESTS](../../MANUAL-TESTS.md)), then maturity `preview` → `stable` as its own small PR.
+> **Built (packages 1a–4, as of 2026-12-01);** package R (rule line) and the close are done in the PR from `docs/exchange-close`. The prompts below stay as an archive – do not run them again. Open: hand tests AX5–AX15 ([MANUAL-TESTS](../../MANUAL-TESTS.md)), then maturity `preview` → `stable` as its own small PR.
 
 Decisions: [CONCEPT.md](CONCEPT.md) §11 and [`docs/decisions/core-device-exchange.md`](../../decisions/core-device-exchange.md). One package = one chat, one branch, one PR against `develop`; paste one prompt per chat. Order R ∥ 1a → 1b → 2 → 3 → 4, a stop after each. **Never parallel to an open LAN-sync or remote-control package or PR** (`crates/lan-sync`, `src/lan_*.rs`, `src/remote*.rs` are shared); check `npm run chats:status` and the notes repo (`rounds/`, `board/`) first and write a heads-up there.
 
