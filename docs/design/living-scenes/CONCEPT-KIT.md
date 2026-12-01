@@ -85,7 +85,7 @@ interface WidgetDef {
 
 ## 5. Settings
 
-One setting, built first of all (package 0, [handoff/00-look](handoff/00-look.md)); words in [COPY §1](COPY.md).
+One setting, built first of all (package 0; built as "as built" 0 in [PACKAGES](PACKAGES.md)); words in [COPY §1](COPY.md).
 
 | Setting | Values | Stored | Effect |
 | --- | --- | --- | --- |
