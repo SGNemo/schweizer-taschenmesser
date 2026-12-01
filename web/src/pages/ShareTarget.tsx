@@ -8,10 +8,10 @@ import {
   useDeviceTargets,
   waitingLine,
 } from '@/core/exchange/send';
+import { sharedFilesLines } from '@/core/exchange/lines';
 import { enableModule, useModuleStates } from '@/core/modules/activation';
 import { getPlatform } from '@/core/platform';
 import { settingsPath } from '@/core/settings/registry/paths';
-import type { ExchangeQueued } from '@/core/platform/types';
 import { getManifest } from '@/core/modules/registry';
 import { ADDRESS_TOKENS, trimTrailing, webAddress } from '@/core/net/webAddress';
 import { secondStage } from '@/quickCapture/targets';
@@ -256,21 +256,6 @@ export function shareNote(
 function countParam(params: URLSearchParams, key: string): number {
   const n = Number(params.get(key) ?? 0);
   return Number.isInteger(n) && n > 0 ? Math.min(n, 1000) : 0;
-}
-
-/**
- * The calm lines after „An deinen PC senden“ of shared files (what is ready, what could not go); `waiting`: what
- * the PC holds back, said instead of the usual line.
- */
-export function sharedFilesLines(q: ExchangeQueued, waiting: string | null = null): string[] {
-  const s = t.exchange.send;
-  const lines: string[] = [];
-  if (q.tokens.length)
-    lines.push(s.sentFiles(q.tokens.length), waiting ?? t.exchange.files.queued('pc'));
-  else if (!q.tooLarge && !q.unreadable) lines.push(s.nothingHeld);
-  if (q.tooLarge) lines.push(s.tooLarge(q.tooLarge));
-  if (q.unreadable) lines.push(s.unreadable(q.unreadable));
-  return lines;
 }
 
 /**

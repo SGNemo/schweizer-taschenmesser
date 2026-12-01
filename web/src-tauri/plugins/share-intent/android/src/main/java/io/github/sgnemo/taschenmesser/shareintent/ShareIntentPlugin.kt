@@ -163,12 +163,17 @@ class ShareIntentPlugin(private val activity: Activity) : Plugin(activity) {
         // consumed, so recreating the activity does not hold the same files twice
         intent.removeExtra(Intent.EXTRA_STREAM)
         val foreign = uris.filter { IntakeRules.acceptUri(it.scheme, it.authority, activity.packageName) }
+        holdForExchange(foreign, uris.size)
+        return true
+    }
+
+    /** Holds [foreign] URIs for „An deinen PC senden“ (memory only, nothing read); [total] counts those left out too. */
+    private fun holdForExchange(foreign: List<Uri>, total: Int) {
         synchronized(lock) {
             exchange = foreign.take(IntakeRules.MAX_EXCHANGE)
-            exchangeLeft = uris.size - exchange.size
+            exchangeLeft = total - exchange.size
             exchangeNew = true
         }
-        return true
     }
 
     /** A shared or opened file; `true` when the intent was a file (handled or dropped). */
@@ -188,10 +193,18 @@ class ShareIntentPlugin(private val activity: Activity) : Plugin(activity) {
         intent.removeExtra(Intent.EXTRA_STREAM)
         if (intent.action == Intent.ACTION_VIEW) intent.data = null
         if (!foreign) return true
-        // A text/plain stream needs its name now (text share or bank file); every other one is described in the
-        // copy thread, so a slow provider (a cloud drive) never holds the app's main thread.
-        val early = if (textType) describe(uri) else null
-        if (early != null && !IntakeRules.fittingName(early.first)) return false
+        // A text/plain stream needs its name now (text share or bank file), and so does a single share of a generic
+        // type (a bank file or any other file, package 4); every other one is described in the copy thread, so a slow
+        // provider (a cloud drive) never holds the app's main thread for it. Accepted: a generic share asks its
+        // provider for the name on the main thread, as `text/plain` always did.
+        val generic = intent.action == Intent.ACTION_SEND && IntakeRules.genericType(intent.type)
+        val early = if (textType || generic) describe(uri) else null
+        if (generic && early != null && IntakeRules.exchangeInstead(intent.type, early.first)) {
+            // not a bank export by its name: the device exchange takes it (or says what it needs)
+            holdForExchange(listOf(uri), 1)
+            return true
+        }
+        if (textType && early != null && !IntakeRules.fittingName(early.first)) return false
         synchronized(lock) { copying++ }
         Thread {
             try {

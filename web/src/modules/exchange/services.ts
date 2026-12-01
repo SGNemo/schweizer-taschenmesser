@@ -2,7 +2,12 @@ import { bus } from '@/core/events';
 import { setDeviceTargets } from '@/core/exchange/send';
 import { loadStoredModuleState } from '@/core/modules/activation';
 import { getPlatform } from '@/core/platform';
-import type { ExchangeEvent, ExchangeService, ExchangeSession } from '@/core/platform/types';
+import type {
+  ExchangeEvent,
+  ExchangeFile,
+  ExchangeService,
+  ExchangeSession,
+} from '@/core/platform/types';
 import {
   HISTORY_PER_DEVICE,
   UNDO_KEEP_MS,
@@ -18,6 +23,7 @@ import { now } from '@/core/time/now';
 import { itemRepo } from './repo';
 import { useExchangeView } from './state';
 import { pruneAnswered } from './files';
+import { noteArrival } from './notice';
 
 /**
  * The module's background work, started with the app (`contributions.services`):
@@ -48,6 +54,39 @@ interface Life {
 }
 let pulling: Promise<void> = Promise.resolve();
 
+/** PC: incoming files this run has seen (`null` until the first list: what is there at start is not new). */
+let seenIn: Set<string> | null = null;
+
+/** The exchange page is in front: what arrives is in view, no notification (package 4). */
+function pageInView(): boolean {
+  if (typeof document === 'undefined') return false;
+  return document.visibilityState === 'visible' && location.pathname.startsWith('/exchange');
+}
+
+/** PC (package 4): new arrivals go into the notification's burst (counts only; off unless switched on). */
+function arrived(ex: ExchangeService, got: { items: number; files: number; asking: number }): void {
+  if (ex.side !== 'pc' || got.items + got.files === 0 || pageInView()) return;
+  void noteArrival(got, now()).catch(() => undefined);
+}
+
+/** PC: incoming files not seen before, for the notification. */
+function newFiles(ex: ExchangeService, files: readonly ExchangeFile[]): void {
+  if (ex.side !== 'pc') return;
+  const incoming = files.filter((f) => f.direction === 'in' && f.state !== 'withdrawn');
+  if (seenIn === null) {
+    seenIn = new Set(incoming.map((f) => f.token));
+    return;
+  }
+  const seen = seenIn;
+  const fresh = incoming.filter((f) => !seen.has(f.token));
+  for (const f of fresh) seen.add(f.token);
+  arrived(ex, {
+    items: 0,
+    files: fresh.length,
+    asking: fresh.filter((f) => f.state === 'asking').length,
+  });
+}
+
 /**
  * The files either way, read again from the shell (package 2c). Many notes in a row (progress at
  * most four times a second per file) are read once per 200 ms.
@@ -56,6 +95,7 @@ export async function refreshFiles(ex: ExchangeService): Promise<void> {
   try {
     const files = await ex.files();
     pruneAnswered(files);
+    newFiles(ex, files);
     useExchangeView.setState({ files });
   } catch {
     // the shell's list stays as it was; the next note reads it again
@@ -90,6 +130,7 @@ function serial(work: () => Promise<void>): Promise<void> {
 async function pullOnce(ex: ExchangeService): Promise<void> {
   const { items, answers } = await ex.take();
   const keep: { peer: string; id: string }[] = [];
+  let fresh = 0;
   for (const item of items) {
     // removed cards count too: a confirm that did not land must not bring one back
     const known = await itemRepo.table
@@ -105,9 +146,11 @@ async function pullOnce(ex: ExchangeService): Promise<void> {
         state: 'received',
         unseen: true,
       });
+      fresh++;
     }
     keep.push({ peer: item.peer, id: item.id });
   }
+  arrived(ex, { items: fresh, files: 0, asking: 0 });
   for (const a of answers) await answered(a.id, a.state, a.peer);
   if (keep.length || answers.length) {
     await ex.confirm(
@@ -274,6 +317,7 @@ export async function refreshPc(ex: ExchangeService): Promise<void> {
   try {
     const pc = await ex.status();
     pruneAnswered(pc.files);
+    newFiles(ex, pc.files);
     useExchangeView.setState({ pc, files: pc.files });
   } catch {
     useExchangeView.setState({ pc: null });
@@ -313,9 +357,10 @@ export function publishTargets(ex: ExchangeService): void {
  */
 export async function sendRequested(
   ex: ExchangeService,
-  req: { body: string; peer?: string },
+  req: { body: string; peer?: string; clip?: true },
 ): Promise<'queued' | 'too-long' | 'failed'> {
-  const kind = kindOf(req.body);
+  // the clipboard (package 4) stays a clipboard card: copy only at the other end, never opened as a link
+  const kind = req.clip ? 'clip' : kindOf(req.body);
   const body = bodyOf(req.body, kind);
   if (!fits(body)) return 'too-long';
   let peer: string | undefined;
@@ -357,6 +402,9 @@ export default function start(): () => void {
     bus.on('exchange.sendRequested', async (req) => req.reply(await sendRequested(ex, req))),
     useExchangeView.subscribe(() => publishTargets(ex)),
     () => setDeviceTargets(null, []),
+    () => {
+      seenIn = null;
+    },
     () => {
       if (filesTimer) clearTimeout(filesTimer);
       filesTimer = null;

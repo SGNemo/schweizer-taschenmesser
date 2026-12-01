@@ -11,7 +11,8 @@ import { setPlatform } from '@/core/platform';
 import { createFakeExchange, type FakeExchangeHooks } from '@/core/platform/fakeExchange';
 import { createWebPlatform } from '@/core/platform/web';
 import { t } from '@/strings';
-import { ShareTarget, sharedFilesLines } from './ShareTarget';
+import { ShareTarget } from './ShareTarget';
+import { sharedFilesLines } from '@/core/exchange/lines';
 
 vi.setConfig({ testTimeout: 20_000 });
 const hooks = () => (globalThis as { __exchangeFake?: FakeExchangeHooks }).__exchangeFake!;
@@ -47,7 +48,7 @@ describe('share target → device exchange (package 3)', () => {
     await user.click(await screen.findByRole('button', { name: t.exchange.send.toPc }));
     await waitFor(() =>
       expect(screen.getByTestId('share-files-note')).toHaveTextContent(
-        t.exchange.send.sentFiles(3),
+        t.exchange.files.group.going(3, 'pc'),
       ),
     );
     expect(screen.getByTestId('share-files-note')).toHaveTextContent(t.exchange.files.queued('pc'));
@@ -102,18 +103,27 @@ describe('share target → device exchange (package 3)', () => {
   it('a PC that holds back is named after sending, not the usual line', () => {
     expect(
       sharedFilesLines({ tokens: ['a'], tooLarge: 0, unreadable: 0 }, t.exchange.phone.paused),
-    ).toEqual([t.exchange.send.sentFiles(1), t.exchange.phone.paused]);
+    ).toEqual([t.exchange.files.group.going(1, 'pc'), t.exchange.phone.paused]);
   });
 
   it('words what could not go', () => {
     expect(sharedFilesLines({ tokens: [], tooLarge: 0, unreadable: 0 })).toEqual([
       t.exchange.send.nothingHeld,
     ]);
+    // package 4: one group line, then one line that sums up what did not go
     expect(sharedFilesLines({ tokens: ['a'], tooLarge: 1, unreadable: 2 })).toEqual([
-      t.exchange.send.sentFiles(1),
+      t.exchange.files.group.going(1, 'pc'),
+      t.exchange.files.queued('pc'),
+      t.exchange.files.group.notAll(3, 1, 2, 'pc'),
+    ]);
+    expect(sharedFilesLines({ tokens: ['a', 'b'], tooLarge: 1, unreadable: 0 })).toEqual([
+      t.exchange.files.group.going(2, 'pc'),
       t.exchange.files.queued('pc'),
       t.exchange.send.tooLarge(1),
-      t.exchange.send.unreadable(2),
+    ]);
+    // nothing went: no group line, only what did not
+    expect(sharedFilesLines({ tokens: [], tooLarge: 0, unreadable: 1 })).toEqual([
+      t.exchange.send.unreadable(1),
     ]);
   });
 });

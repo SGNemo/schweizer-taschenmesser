@@ -239,6 +239,16 @@
       }
     }
   },
+  "exchange": {
+    "scope": "module.exchange",
+    "fields": {
+      "notify": {
+        "type": "boolean",
+        "label": "Bei Eingang benachrichtigen",
+        "default": false
+      }
+    }
+  },
   "feeds": {
     "scope": "module.feeds",
     "fields": {

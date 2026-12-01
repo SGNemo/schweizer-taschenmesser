@@ -11,6 +11,7 @@ import type {
   ExchangePcStatus,
   ExchangeQueued,
   ExchangeService,
+  ExchangeSpace,
 } from '../types';
 
 /** Rust answers with a short code string on failure; keep it as the error message. */
@@ -122,6 +123,7 @@ export function createExchange(side: 'pc' | 'phone' | null): ExchangeService {
       shareFile: (token) => call<void>('exchange_client_share', { token }),
       saveFileAs: (token) => call<boolean>('exchange_client_save', { token }),
       thumbnail: (token) => thumb('exchange_client_thumb', token),
+      space: () => call<ExchangeSpace>('exchange_client_space'),
       open: async (onEvent: (e: ExchangeEvent) => void) => {
         // every `open` has its own channel; once its session is closed (or never opened) the
         // channel says nothing more

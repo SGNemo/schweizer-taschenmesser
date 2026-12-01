@@ -34,9 +34,7 @@ test('phone: three shared photos go to the PC in one tap from the share page', a
   await expect(page.getByTestId('shared-files')).toHaveText('3 Dateien');
   await audit(page, 'share files');
   await page.getByRole('button', { name: 'An deinen PC senden' }).click();
-  await expect(page.getByTestId('share-files-note')).toContainText(
-    '3 Dateien liegen für deinen PC bereit.',
-  );
+  await expect(page.getByTestId('share-files-note')).toContainText('3 Dateien gehen an deinen PC.');
   await expect(page.getByRole('button', { name: 'An deinen PC senden' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Austausch öffnen' }).click();
   for (const n of ['Foto-1.jpg', 'Foto-2.jpg', 'Foto-3.jpg'])
@@ -59,6 +57,8 @@ test('phone: a shared link goes to the PC first of the ways, as a link card', as
 test('PC: „An Pixel 7 senden“ from a note, a bookmark and the browser lays a card each', async ({
   page,
 }) => {
+  // a PC window also in the touch project (the phone layout has no page action), like the phone tests set theirs
+  await page.setViewportSize({ width: 1280, height: 900 });
   await pcOn(page, ['notes', 'bookmarks', 'browser']);
 
   // the fake shell lives in the page: every step navigates inside the app (a reload starts it afresh)

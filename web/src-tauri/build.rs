@@ -114,6 +114,8 @@ const COMMANDS: &[&str] = &[
     "exchange_client_thumb",
     "exchange_client_share",
     "exchange_client_save",
+    "exchange_client_clip",
+    "exchange_client_space",
     "local_api_start",
     "local_api_stop",
     "local_api_set_tokens",

@@ -30,6 +30,8 @@
     "allow-exchange-client-resend",
     "allow-exchange-client-thumb",
     "allow-exchange-client-share",
-    "allow-exchange-client-save"
+    "allow-exchange-client-save",
+    "allow-exchange-client-clip",
+    "allow-exchange-client-space"
   ]
 }

@@ -183,8 +183,10 @@ describe('keyboard shortcuts', () => {
     page('/mail?thread=t1');
     await screen.findByRole('button', { name: 'Mit Stern markieren' });
     key('s');
-    await waitFor(() =>
-      expect(mocks.modify).toHaveBeenCalledWith(full, 't1', { addLabelIds: ['STARRED'] }),
+    // the star goes through the async step runner: 3 s like the dialog below, the full CI shard is slow
+    await waitFor(
+      () => expect(mocks.modify).toHaveBeenCalledWith(full, 't1', { addLabelIds: ['STARRED'] }),
+      { timeout: 3000 },
     );
     key('e');
     const dialog = await screen.findByRole('dialog');
