@@ -61,6 +61,7 @@ export { useViewParam } from './useViewParam';
 export { WidgetList, type WidgetEntry } from './WidgetList';
 export { FolderTabs, type FolderTab } from './FolderTabs';
 export * from './widgets';
+export { Amount } from './Amount';
 export { SensitiveValue } from './SensitiveValue';
 
 export { KeyRecorder } from './KeyRecorder';

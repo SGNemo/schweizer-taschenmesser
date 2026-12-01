@@ -1399,7 +1399,7 @@ export const de = {
         'Die Suche zeigt zuerst, was du zuletzt benutzt hast. Der Verlauf bleibt auf diesem Gerät.',
       hideValues: 'Werte ausblenden',
       hideValuesHint:
-        'Die große Zahl im Kopf der Geld-Seiten, ihre Aufschlüsselung und die Kontostand-Karte zeigen ein neutrales Muster. Listen und Budgets bleiben sichtbar. Ein Tipp blendet ein, bis du die Ansicht verlässt. Gilt nur auf diesem Gerät.',
+        'Jeder Betrag auf den Geld-Seiten, in ihren Karten und Diagrammen und im Kalender zeigt ein neutrales Muster. Ein Tipp auf das Muster blendet die Beträge dieser Ansicht ein, bis du sie verlässt. Eingabefelder beim Bearbeiten bleiben sichtbar. Gilt nur auf diesem Gerät.',
       more: 'Weitere Einstellungen',
       aids: 'Hilfen',
       aidsOn: (n: number, total: number) => `${n} von ${total} an`,
