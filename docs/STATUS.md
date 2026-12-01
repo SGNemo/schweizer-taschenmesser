@@ -4,12 +4,12 @@ Letztes Release: `v0.3.1` am 2026-10-01 (stabil, auf `main`; `releases/latest` z
 
 ## Nächste eine Sache
 
-UI-Audit 4.0 und Lebendige Bilder sind abgeschlossen. Als Nächstes die Paket-Kette: Dependabot-Triage (11 offene Dependabot-PRs), U41 Kopfbandhöhen, „Werte ausblenden“ für alle Geld-Karten, Mail-Reste, Uhr 03/04, Sicherheits-Reste, Website-Bilder, README + Social Preview.
+UI-Audit 4.0 und Lebendige Bilder sind abgeschlossen. Als Nächstes die Dependabot-Triage (11 offene Dependabot-PRs). Danach in Svens Reihenfolge: U41 Kopfbandhöhen, „Werte ausblenden“ für alle Geld-Karten, Mail-Reste, Uhr 03/04, offene Punkte aus [LAUNCH-REVIEW-2026-11](security/LAUNCH-REVIEW-2026-11.md), Website-Bilder, README + Social Preview (Prompt in #845).
 
 ## Laufende Runden
 
 - **Mail „Tiefe & Politur“** ([decisions/features-mail.md](decisions/features-mail.md)): #926, #959, #965 und „Mail finden“ (#1082) auf `develop`. Offen: Modul-Kürzel in der `?`-Übersicht, PDF-Vorschau (CSP; heute wird ein PDF gespeichert, `ThreadView.tsx`).
-- **Fernsteuerung des PCs vom Handy** ([design/remote-control/PACKAGES.md](design/remote-control/PACKAGES.md), Regel [rules/remote-control.md](rules/remote-control.md), Nutzer-Doku [user/remote-control.de.md](user/remote-control.de.md)): Pakete 0–5 sind auf `develop`. Modul und Einstellungs-Abschnitt bleiben `preview`, bis die Handtests FB1–FB19 (ohne FB13, Latenz am 2026-11-11 bestanden) in [MANUAL-TESTS.md](MANUAL-TESTS.md) auf echtem Handy und Windows-PC bestanden sind.
+- **Fernsteuerung des PCs vom Handy** ([design/remote-control/PACKAGES.md](design/remote-control/PACKAGES.md), Regel [rules/remote-control.md](rules/remote-control.md), Nutzer-Doku [user/remote-control.de.md](user/remote-control.de.md)): Pakete 0–5 sind auf `develop`. Modul und Einstellungs-Abschnitt bleiben `preview`, bis die Handtests FB1–FB19 (ohne FB13: Latenz am 2026-11-11 bestanden, `design/remote-control/CONCEPT.md` §3; die übrigen sind noch nicht gelaufen) in [MANUAL-TESTS.md](MANUAL-TESTS.md) auf echtem Handy und Windows-PC bestanden sind.
 - **Fernsteuerung: PC ausschalten, Präsentation, Programme** ([PLAN](design/remote-power-deep/PLAN.md)): #920–#972 auf `develop`; Handtests FS-P0–FS-P7 stehen aus.
 - **Website neu gedacht** ([design/site/RETHINK.md](design/site/RETHINK.md), #694): alle Seiten neu, de und en, ohne App-Bild; sechs Bild-Slots gezeichnet gefüllt, echte Bilder über [design/site/SLOTS.md](design/site/SLOTS.md).
 - **Modul Uhr** ([features/clock.md](features/clock.md)): Paket 1 (#615), Folgepunkte, Paket 2 (#896) und der Himmel je Ort (#1160) auf `develop`; 03 Besprechungsplaner und 04 Wetter je Ort nicht gebaut (kein Branch, Prompts in [product/clock/](product/clock/00-README.md)).
@@ -20,10 +20,10 @@ UI-Audit 4.0 und Lebendige Bilder sind abgeschlossen. Als Nächstes die Paket-Ke
 
 - [Finanzen und Sparen](design/finance-saving/README.md) #1141–#1179.
 - Planer neu gedacht (Pakete 1–7, #1034–#1055): nichts wandert von selbst; „Tag kippt“ #1070–#1072; gemessen gegen `TARGET` ([plan-rethink](decisions/plan-rethink.md)).
-- Planer-Zentrale 2 (#1132); Lebendige Bilder Pakete 0–9 (#1137–#1220, Weg #1211/#1213, ein Board-Read #1224), Regeln in [MODULE-IDENTITY](design/MODULE-IDENTITY.md) „Pictures“; Bilder Runde 2 (#1189–#1216).
-- Austausch Handy ↔ PC ([Konzept](design/device-exchange/CONCEPT.md), #1212–#1225): gebaut, Vorschau bis Handtests AX5–AX15.
+- Planer-Zentrale 2 (#1132); Lebendige Bilder Pakete 0–9 (#1137–#1220, Weg #1211/#1213, ein Board-Read #1224), Regeln in [MODULE-IDENTITY](design/MODULE-IDENTITY.md) „Pictures“; [Bilder Runde 2](design/pictures-round-2/PACKAGES.md) gebaut (#1189–#1217), Abschluss-PR (Arbeitsordner aufräumen) offen.
+- Austausch Handy ↔ PC ([Konzept](design/device-exchange/CONCEPT.md), #1011–#1225): gebaut, Vorschau bis Handtests AX5–AX15 inkl. AX-T1, AX-F1–F3, dann `maturity` → `stable` (eigener PR).
 - [PC optimieren](design/pc-optimize/README.md) (#1192, #1195, #1205, #1209): gebaut; Handtests offen, dann Paket M.
-- UI-Audit 4.0 ([REPORT](design/ui-audit-2026-11/REPORT.md)): 0a, V-1, 0b-1 bis 0b-8 (Planen Teil 2 #764, 0b-6b #768, 0b-7 #784, 0b-8 #790–#835), Einstellungen/Werkzeuge #758/#763, App-Rahmen #761/#772; Identity 4.0 gilt seit 2026-11-14; Reste im [LEDGER](design/ui-audit-2026-11/LEDGER.md).
+- UI-Audit 4.0 ([REPORT](design/ui-audit-2026-11/REPORT.md)): 0a, V-1, AE1, AE4, 0b-1 bis 0b-8 (G-b #736, Planen Teil 2 #764, 0b-6b #768, 0b-7 #784, 0b-8 #787–#845), Einstellungen/Werkzeuge #758/#763, App-Rahmen #761/#772; Identity 4.0 gilt seit 2026-11-14; Reste im [LEDGER](design/ui-audit-2026-11/LEDGER.md).
 - „Tiefe & Politur“: Diagramme `@/ui/charts` (#934), Budgets (#997), Rechnungen (#999, #1000), Finanzen (#998, #1002, #1003), Routinen (#936, #954, #957), Übersicht (#955).
 - Gerätestatus „Tiefe“ (#927–#929) und Dieser PC „Tiefe“ (#933–#968); offen: Handtests GS-10–14, PC-A, DO-A, DO3, PC-E.
 - Use case „Wochenende retten“ ([wochenende](design/usecases/wochenende/), #940): Samstagmorgen A–G 29 statt 56 Taps, ≈ 176 statt 240 s; nicht gebaut W08, W15, W16, neue Reibung W23–W25; offen: Handtest FU-W1 ([MANUAL-TESTS](MANUAL-TESTS.md)).
@@ -90,7 +90,7 @@ Was nur du tun kannst, dauerhaft bis zum Launch. Offene PRs, Entscheidungen und 
 - Release-Dateinamen: Die Rust-/TS-Allowlists (`PORTABLE_ASSETS`, `APK_ASSET_PAIRS`) nennen den Altnamen noch, harmlos, später entfernbar. Optional: MCP-Variablen `NEMO_TOKEN/NEMO_URL` als Alias zu `TASCHENMESSER_*`.
 - Vorschlag offen (aus PR #3): ToDo-Board mit Listen als Spalten.
 - Vor dem nächsten Release: Docker-Image des Sync-Servers einmal bauen und starten (Node 26 als Toolchain, [decisions/distribution.md](decisions/distribution.md)).
-- Versionsnummern (Stand 2026-12-01): Git-Tags und `releases/latest` enden bei `v0.3.1`; `web/package.json` und `CHANGELOG.md` nennen `1.0.0` (2026-10-07, ohne Tag; Branches `release/1.0.0*` nicht auf `main`). Vor dem nächsten Release klären, welche Nummer gilt.
+- Versionsnummern (Stand 2026-12-01): Git-Tags und `releases/latest` enden bei `v0.3.1`; `web/package.json` und `CHANGELOG.md` nennen `1.0.0` (1.0.0 ist seit 2026-10-07/08 auf `main` gemergt, aber ohne Tag und ohne Release). Vor dem nächsten Release klären, welche Nummer gilt.
 
 ## Modul-Review 2026-10-01
 
