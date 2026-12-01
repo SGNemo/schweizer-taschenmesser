@@ -125,9 +125,9 @@ export const tLegal = defineBundle(
       },
       'clock-weather': {
         title: 'Uhr: Wetter bei Orten (optional)',
-        what: 'Für jeden Ort der Uhr aus Nemos Städteliste dessen auf etwa zehn Kilometer gerundete Position (aus der Liste, ohne Ortssuche im Netz), um Temperatur und Wetterlage von jetzt abzufragen. Nicht der Name, den du dem Ort gibst, keine Einträge; open-meteo.com sieht deine IP-Adresse und die üblichen Verbindungsdaten. Die Werte bleiben auf diesem Gerät.',
+        what: 'Für jeden Ort der Uhr mit einer Position (aus Nemos Städteliste, ohne Ortssuche im Netz, oder beim Import mitgegeben) diese Position, auf etwa zehn Kilometer gerundet, um Temperatur und Wetterlage von jetzt abzufragen. Nicht der Name, den du dem Ort gibst, keine Einträge; open-meteo.com sieht deine IP-Adresse und die üblichen Verbindungsdaten. Die Werte bleiben auf diesem Gerät.',
         to: 'open-meteo.com (Vorhersage; kostenlos, ohne Schlüssel).',
-        when: 'Nur wenn du „Wetter bei Orten zeigen“ in den Einstellungen der Uhr einschaltest (standardmäßig aus; der Schalter gilt mit Sync auf all deinen Geräten, jedes zeigt vorher einmal den Hinweis) und die Wetter-Abfrage unter Verbindungen → Wetter an ist: höchstens einmal pro Stunde und Ort, nur solange die Seite der Uhr offen ist, nie im Hintergrund.',
+        when: 'Nur wenn du „Wetter bei Orten zeigen“ in den Einstellungen der Uhr einschaltest (standardmäßig aus; der Schalter gilt mit Sync auf all deinen Geräten, jedes zeigt vorher einmal den Hinweis) und der Schalter „Wetter auf der Übersicht“ unter Verbindungen → Wetter an ist: höchstens einmal pro Stunde und Ort, nur solange die Seite der Uhr offen ist, nie im Hintergrund.',
       },
       maps: {
         title: 'Karten & Orte (optional)',
@@ -436,9 +436,9 @@ export const tLegal = defineBundle(
         },
         'clock-weather': {
           title: 'Clock: weather at places (optional)',
-          what: 'For every clock place from Nemo’s city list, its position rounded to about ten kilometres (from the list, no online place search), to ask for the temperature and conditions right now. Not the name you give the place, no entries; open-meteo.com sees your IP address and the usual connection data. The values stay on this device.',
+          what: 'For every clock place with a position (from Nemo’s city list, no online place search, or given on import), that position rounded to about ten kilometres, to ask for the temperature and conditions right now. Not the name you give the place, no entries; open-meteo.com sees your IP address and the usual connection data. The values stay on this device.',
           to: 'open-meteo.com (forecast; free, no key).',
-          when: 'Only when you switch on “Show weather at places” in the clock settings (off by default; with sync the switch applies to all your devices, each shows the notice once first) and weather requests are on under Connections → Weather: at most once an hour per place, only while the clock page is open, never in the background.',
+          when: 'Only when you switch on “Show weather at places” in the clock settings (off by default; with sync the switch applies to all your devices, each shows the notice once first) and the switch “Weather on the Overview” is on under Connections → Weather: at most once an hour per place, only while the clock page is open, never in the background.',
         },
         maps: {
           title: 'Maps & places (optional)',

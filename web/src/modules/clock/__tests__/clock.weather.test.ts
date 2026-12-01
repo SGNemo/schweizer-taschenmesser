@@ -68,10 +68,13 @@ describe('clock: weather at places (package 4)', () => {
       kind: 'value',
       value,
     });
-    expect(
-      rowWeather(tokyo, { [key]: { at: T, value, failed: T } }, T + SHOW_OLD_MS, true),
-    ).toEqual({
+    // too old to pass for "now": a recent failure says so, an old one shows nothing while the next request runs
+    const old = T + SHOW_OLD_MS;
+    expect(rowWeather(tokyo, { [key]: { at: T, value, failed: old - 1000 } }, old, true)).toEqual({
       kind: 'unavailable',
     });
+    expect(rowWeather(tokyo, { [key]: { at: T, value, failed: T } }, old, true)).toBeUndefined();
+    // the device clock set back: a value from the "future" is not shown as now
+    expect(rowWeather(tokyo, { [key]: { at: T, value } }, T - 60_000, true)).toBeUndefined();
   });
 });

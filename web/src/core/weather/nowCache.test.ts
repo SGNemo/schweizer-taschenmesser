@@ -34,6 +34,9 @@ describe('nowCache (the clock weather, per place)', () => {
     expect(nowDue({ at: T, value }, T + NOW_TTL_MS, true)).toBe(true);
     expect(nowDue({ failed: T }, T + WEATHER_RETRY_MS - 1, true)).toBe(false);
     expect(nowDue({ failed: T }, T + WEATHER_RETRY_MS, true)).toBe(true);
+    // a stored time in the future (clock set back) never blocks a request
+    expect(nowDue({ at: T, value }, T - 60_000, true)).toBe(true);
+    expect(nowDue({ failed: T }, T - 60_000, true)).toBe(true);
   });
 
   it('keeps the old value after a failed request', () => {

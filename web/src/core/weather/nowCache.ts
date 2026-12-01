@@ -83,7 +83,9 @@ export function clearNowStore(): void {
 }
 
 /** A request is due: online, no value younger than an hour, and no failure within the last 5 minutes. */
+/** A time in the future (the device clock was set back) never blocks a request. */
+const within = (since: number | undefined, at: number, ms: number): boolean =>
+  since !== undefined && at - since >= 0 && at - since < ms;
+
 export const nowDue = (entry: NowEntry | undefined, at: number, online: boolean): boolean =>
-  online &&
-  !(entry?.at !== undefined && at - entry.at < NOW_TTL_MS) &&
-  !(entry?.failed !== undefined && at - entry.failed < WEATHER_RETRY_MS);
+  online && !within(entry?.at, at, NOW_TTL_MS) && !within(entry?.failed, at, WEATHER_RETRY_MS);

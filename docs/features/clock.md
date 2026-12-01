@@ -39,13 +39,13 @@ Not in it: repeating reminders in the place's zone (needs a zone field on calend
 
 Decided by Sven: plan as recommended ([decisions/modules-zeit.md](../decisions/modules-zeit.md), 2026-12-01).
 
-| Part                                                                                                                                                                       | Where                                                          |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Setting „Wetter bei Orten zeigen“, off by default; also needs Verbindungen → Wetter on; one-time notice `clock-weather`                                                    | `settings.ts`, `core/legal/notices.ts`                         |
-| Offline positions of the city table (0.1°); `clock_place.lat`/`lon` (optional, set on add, migration 2 for older places)                                                   | `core/time/cityCoords.ts`, `repo.ts`, `migrations.ts`          |
-| Lean request (temperature, code, day/night now) and own per-place cache: ≤ 1×/h, page open only, 5 min pause after a failure, one at a time                                | `core/weather/api.ts` (`fetchNow`), `core/weather/nowCache.ts` |
-| Row: icon + „7° · bedeckt“, calm lines „Kein Wetter für diesen Ort – nur für Orte aus der Städteliste“ / „Wetter gerade nicht abrufbar“, part of the row's accessible name | `components/PlaceWeather.tsx`                                  |
-| Connection log reason „Uhr: Wetter bei Orten“, data flow `clock-weather`                                                                                                   | `core/net/netlog.ts`, `docs/legal/DATA-FLOWS.md`               |
+| Part                                                                                                                                        | Where                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Setting „Wetter bei Orten zeigen“, off by default; also needs Verbindungen → Wetter on; one-time notice `clock-weather`                     | `settings.ts`, `core/legal/notices.ts`                         |
+| Offline positions of the city table (0.1°); `clock_place.lat`/`lon` (optional, set on add, migration 2 for older places)                    | `core/time/cityCoords.ts`, `repo.ts`, `migrations.ts`          |
+| Lean request (temperature, code, day/night now) and own per-place cache: ≤ 1×/h, page open only, 5 min pause after a failure, one at a time | `core/weather/api.ts` (`fetchNow`), `core/weather/nowCache.ts` |
+| Row: icon + „7° · bedeckt“, calm lines „Kein Wetter für diesen Ort“ / „Wetter gerade nicht abrufbar“, part of the row's accessible name     | `components/PlaceWeather.tsx`                                  |
+| Connection log reason „Uhr: Wetter bei Orten“, data flow `clock-weather`                                                                    | `core/net/netlog.ts`, `docs/legal/DATA-FLOWS.md`               |
 
 Not in it: forecast, warnings, air per place, weather on the widget, maps. Temperatures are °C: the weather has no unit setting yet.
 

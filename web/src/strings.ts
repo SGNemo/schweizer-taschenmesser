@@ -11556,13 +11556,13 @@ export const de = {
       showZoneHelp: 'Zeigt auf der Seite unter jedem Ort seine Zeitzone, zum Beispiel Asia/Tokyo.',
       weather: 'Wetter bei Orten zeigen',
       weatherHelp:
-        'Zeigt neben jedem Ort aus der Städteliste Temperatur und Wetter von jetzt. Dafür geht seine ungefähre Position (auf etwa 10 km gerundet) an open-meteo.com, nie der Name, den du ihm gibst. Höchstens einmal pro Stunde und nur, solange die Seite offen ist. Braucht die Wetter-Abfrage unter Verbindungen → Wetter.',
+        'Zeigt neben jedem Ort aus der Städteliste Temperatur und Wetter von jetzt. Dafür geht seine ungefähre Position (auf etwa 10 km gerundet) an open-meteo.com, nie der Name, den du ihm gibst. Höchstens einmal pro Stunde und nur, solange die Seite offen ist. Braucht den Schalter „Wetter auf der Übersicht“ unter Verbindungen → Wetter (ein Ort ist dort nicht nötig).',
     },
     weather: {
       // no-break space before the dot: a narrow row wraps after it, never leaves it alone at a line end
       now: (temp: string, word: string) => `${temp}\u00a0· ${word}`,
       aria: (temp: string, word: string) => `Wetter: ${temp}, ${word}`,
-      none: 'Kein Wetter für diesen Ort – nur für Orte aus der Städteliste',
+      none: 'Kein Wetter für diesen Ort',
       unavailable: 'Wetter gerade nicht abrufbar',
     },
     title: 'Uhr',

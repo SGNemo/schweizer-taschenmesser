@@ -76,9 +76,7 @@ test('on: a city shows icon, temperature and word; a zone gets the calm line', a
   await expect(tokyo.getByTestId('clock-weather')).toHaveText('7° · bedeckt');
   await expect(tokyo.getByTestId('clock-weather').locator('svg')).toHaveCount(1);
   const zone = page.getByTestId('clock-place').filter({ hasText: 'Boise' });
-  await expect(zone.getByTestId('clock-weather')).toHaveText(
-    'Kein Wetter für diesen Ort – nur für Orte aus der Städteliste',
-  );
+  await expect(zone.getByTestId('clock-weather')).toHaveText('Kein Wetter für diesen Ort');
 
   // One lean request: the rounded position only, nothing hourly, never the place's name.
   expect(asked).toHaveLength(1);
