@@ -3,6 +3,7 @@
  * "Erfassen". The confirmation replaces the row for 8 s or until the next entry; its text goes into the card's live
  * region (passed in as `announce`), which exists before the message. Reused by the finance page in package 6.
  */
+import { useHideValues } from '@/core/focus/hideValues';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { deleteMeta, getMeta, setMeta } from '@/core/db/metaKv';
 import { formatMoney } from '@/core/money';
@@ -58,6 +59,7 @@ export function CaptureRow({
   const [text, setText] = useState('');
   const [error, setError] = useState('');
   const [done, setDone] = useState<Done | null>(null);
+  const hideSetting = useHideValues();
   const [draftShown, setDraftShown] = useState(!hide);
   const field = useRef<HTMLInputElement>(null);
   const row = useRef<HTMLDivElement>(null);
@@ -281,8 +283,9 @@ export function CaptureRow({
   return (
     <form className={styles.capture} onSubmit={(e) => void submit(e)} noValidate>
       <div className={styles.captureField}>
-        {/* A kept draft stays covered while values are hidden, until the field is focused (A11Y §3). */}
-        {hide && text && !draftShown ? <SensitiveValue>{fieldEl}</SensitiveValue> : fieldEl}
+        {/* A kept draft stays covered while values are hidden, until the field is focused (A11Y §3). The wrapper follows
+            the setting, not the view's reveal: it stays mounted as the reveal's owner and offers "Wieder ausblenden". */}
+        {hideSetting && text && !draftShown ? <SensitiveValue>{fieldEl}</SensitiveValue> : fieldEl}
       </div>
       <span className={styles.captureActs}>
         <Button

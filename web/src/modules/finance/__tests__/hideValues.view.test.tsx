@@ -16,6 +16,7 @@ import { AMOUNT_IN_TEXT } from '@/core/focus/maskAmounts';
 import { RevealScope } from '@/core/focus/reveal';
 import { formatMoney } from '@/core/money';
 import { setNow } from '@/core/time/now';
+import { CARD_DRAFT_KEY } from '../components/CaptureRow';
 import { FORMULA_OPEN_KEY } from '../components/FormulaBlock';
 import { FormulaSheet } from '../components/FormulaSheet';
 import { NetWorthTab } from '../components/NetWorthTab';
@@ -121,6 +122,34 @@ describe('"Werte ausblenden" on the finance views', () => {
     fireEvent.click(masks[masks.length - 1]!);
     await waitFor(() => expect(visible()).toMatch(new RegExp(AMOUNT_IN_TEXT.source, 'i')));
     expect(screen.getByTestId('free-figure').textContent).toMatch(/€/);
+  });
+
+  it('card "Geld": a tap on the kept draft reveals the card and keeps "Wieder ausblenden"', async () => {
+    await accountRepo.create(
+      { name: 'Girokonto', openingBalanceMinor: 123_456, order: 0, kind: 'checking' },
+      { id: 'giro' },
+    );
+    await transactionRepo.create(
+      { accountId: 'giro', kind: 'expense', amountMinor: SHOP, date: '2026-11-03', payee: 'Laden' },
+      { id: 'shop' },
+    );
+    await setMeta(CARD_DRAFT_KEY, '12,34 Bäcker');
+    await setHideValues(true);
+    wrap(<FreeWidget />);
+    await screen.findByTestId('free-card');
+    // The draft's cover: the placeholder inside the capture form.
+    const cover = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>('form [data-testid="sensitive-value"]');
+      expect(el).toBeTruthy();
+      return el!;
+    });
+    expectNoAmount();
+    fireEvent.click(cover);
+    await waitFor(() => expect(screen.getByTestId('free-figure').textContent).toMatch(/€/));
+    // A way back stays: the draft's cover is the reveal's owner.
+    fireEvent.click(screen.getByTestId('sensitive-rehide'));
+    await waitFor(() => expect(screen.queryByTestId('free-figure')).toBeNull());
+    expectNoAmount();
   });
 
   it('"So entsteht die Zahl" sheet', async () => {

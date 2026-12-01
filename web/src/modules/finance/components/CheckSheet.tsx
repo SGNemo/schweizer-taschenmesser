@@ -196,7 +196,7 @@ function CheckBody({
   const states = useModuleStates();
   // The view's reveal ("Werte ausblenden"): the sheet's own "show" reveals the page or card it was opened from.
   const hide = useValuesMasked();
-  const { revealed, reveal } = useReveal();
+  const { reveal } = useReveal();
   const toast = useUiStore((s) => s.toast);
   const [amountText, setAmountText] = useState(
     initialCents && initialCents > 0 ? formatMoneyInput(initialCents) : '',
@@ -242,7 +242,7 @@ function CheckBody({
     : undefined;
   const result =
     res && amount !== undefined ? checkAfford(res.input, amount, { budget }) : undefined;
-  const masked = hide && !revealed;
+  const masked = hide;
   const weights = checkButtons(result?.answer, masked);
   const income = incomeName(
     incomeCategoryName(res?.free.mainIncome?.categoryId, data?.categories ?? []),

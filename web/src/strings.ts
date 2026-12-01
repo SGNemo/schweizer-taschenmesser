@@ -1399,7 +1399,7 @@ export const de = {
         'Die Suche zeigt zuerst, was du zuletzt benutzt hast. Der Verlauf bleibt auf diesem Gerät.',
       hideValues: 'Werte ausblenden',
       hideValuesHint:
-        'Jeder Betrag auf den Geld-Seiten, in ihren Karten und Diagrammen und im Kalender zeigt ein neutrales Muster. Ein Tipp auf das Muster blendet die Beträge dieser Ansicht ein, bis du sie verlässt. Eingabefelder beim Bearbeiten bleiben sichtbar. Gilt nur auf diesem Gerät.',
+        'Jeder Betrag auf den Geld-Seiten, in ihren Karten und Diagrammen und im Kalender zeigt ein neutrales Muster. Auf einer Geld-Seite oder -Karte blendet ein Tipp auf das Muster ihre Beträge ein, bis du sie verlässt; im Kalender bleiben sie verdeckt. Eingabefelder beim Bearbeiten bleiben sichtbar. Gilt nur auf diesem Gerät.',
       more: 'Weitere Einstellungen',
       aids: 'Hilfen',
       aidsOn: (n: number, total: number) => `${n} von ${total} an`,

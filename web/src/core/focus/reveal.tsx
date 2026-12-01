@@ -2,8 +2,10 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -42,6 +44,18 @@ export function useReveal() {
   const id = useId();
   const [own, setOwn] = useState(false);
   const revealed = scope ? scope.by !== undefined : own;
+  // The control that revealed the scope alone offers "Wieder ausblenden": when it goes (another tab, a closed sheet),
+  // the view it was part of is left, so the scope hides again; never a reveal without a way back.
+  const latest = useRef(scope);
+  useEffect(() => {
+    latest.current = scope;
+  });
+  useEffect(
+    () => () => {
+      if (latest.current?.by === id) latest.current.set(undefined);
+    },
+    [id],
+  );
   return {
     revealed,
     owner: scope ? scope.by === id : own,

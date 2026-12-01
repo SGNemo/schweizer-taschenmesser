@@ -118,6 +118,25 @@ describe('RevealScope and Amount ("Werte ausblenden")', () => {
     expect(screen.getByTestId('a').textContent).not.toMatch(/\d/);
   });
 
+  it('when the control that revealed goes (another tab, a closed sheet), the scope hides again', async () => {
+    await setHideValues(true);
+    const { rerender, container } = render(
+      <RevealScope>
+        <Card />
+      </RevealScope>,
+    );
+    await userEvent.click(await screen.findByTestId('sensitive-value'));
+    expect(container.textContent).toContain('800,00 €');
+    rerender(
+      <RevealScope>
+        <p>
+          <Amount>800,00 €</Amount>
+        </p>
+      </RevealScope>,
+    );
+    expect(container.textContent).not.toMatch(/\d/);
+  });
+
   it('outside a scope a placeholder reveals only itself', async () => {
     await setHideValues(true);
     const { container } = render(<Card />);
