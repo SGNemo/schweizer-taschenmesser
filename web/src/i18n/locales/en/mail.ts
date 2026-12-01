@@ -179,7 +179,6 @@ export const mail: Strings['mail'] = {
   },
   keys: {
     title: 'Mail (on the mail page)',
-    shift: 'Shift',
     compose: 'New mail',
     search: 'Search mail',
     back: 'Back to the list',
@@ -214,7 +213,9 @@ export const mail: Strings['mail'] = {
     pdfPage: (n: number, of: number) => `Page ${n} of ${of}`,
     pdfMore: (shown: number, of: number) =>
       `Showing the first ${shown} of ${of} pages. Download it to see the rest.`,
-    pdfNote: 'View only: links and forms in the PDF are off here.',
+    pdfNote: (pages: number) =>
+      `${pages === 1 ? '1 page' : `${formatNumber(pages)} pages`} · View only: links and forms in the PDF are switched off here.`,
+    pdfPageFailed: (n: number) => `Page ${n} could not be shown.`,
     unsubscribe: 'Unsubscribe from newsletter …',
     unsubscribeTitle: 'Unsubscribe from this newsletter?',
     unsubscribeBody: (host: string) =>

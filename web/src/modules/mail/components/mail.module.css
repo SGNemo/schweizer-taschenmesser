@@ -480,12 +480,18 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  max-height: 65vh;
+  max-height: 65dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .pdfPage {
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 1 / 1.414; /* A4 until the page is drawn and sets its own */
+  flex-shrink: 0;
   background: var(--surface-raised);
   border-radius: var(--radius-md);
 }

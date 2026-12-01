@@ -1092,7 +1092,10 @@ export interface ModuleShortcut {
 export interface ModuleShortcuts {
   /** Group heading (a getter, so it follows the language). */
   readonly title: string;
-  /** Key of a boolean in the module's settings that switches the keys off (mail: `shortcuts`). */
+  /**
+   * Key of a boolean in the module's settings that switches the keys off (mail: `shortcuts`). Not type-checked:
+   * the module's own test must pin it (mail: `mail.keys.test.tsx`).
+   */
   setting?: string;
   items: () => readonly ModuleShortcut[];
 }

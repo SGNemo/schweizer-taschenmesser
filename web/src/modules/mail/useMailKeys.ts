@@ -16,8 +16,6 @@ import { PLAIN_MAIL_KEYS, SHIFT_MAIL_KEYS, type MailKey } from './keys';
  * Ctrl/Alt/Meta, or while a dialog is open; every key does what its button does, so whatever asks first
  * still asks first.
  */
-export type { MailKey };
-
 type KeyLike = Pick<
   KeyboardEvent,
   'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey' | 'target' | 'defaultPrevented'

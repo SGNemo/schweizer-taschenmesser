@@ -1,17 +1,21 @@
 /**
- * How the mail PDF preview opens a document (decision: docs/decisions/features-mail.md „PDF-Vorschau“).
+ * How the mail PDF preview opens a document (decision: docs/decisions/features-mail-view.md „PDF-Vorschau“).
  * Pure, so the security switches are pinned by a test (`pdf/options.test.ts`):
  *
  * - bytes in, never a URL: PDF.js has nothing to fetch and no base for relative links;
- * - no scripting, no XFA forms, no annotation or text layer: a PDF's scripts never run and its links are not
- *   clickable, so nothing opens without asking;
+ * - no XFA forms, and the preview builds no annotation or text layer (`render.ts`): a PDF's scripts never run
+ *   and its links are not clickable, so nothing opens without asking;
  * - glyphs drawn as paths (`disableFontFace`): the PDF's own fonts never reach the system font engine;
- * - fonts and decoders only from the app's own origin (`/pdfjs/…`, CSP `connect-src 'self'`);
+ * - fonts and decoders only from fixed URLs on the app's own origin (`/pdfjs/…`). These options are the only
+ *   guard here: the desktop CSP allows `connect-src https: http:` (sync servers, feeds);
  * - errors only (`verbosity: 0`), so PDF.js puts no file detail into the console a bug report might read.
  */
 export const PDF_PREVIEW_MAX_PAGES = 30;
 /** Pixels per image inside the PDF (width × height); bigger images are skipped instead of decoded. */
 export const PDF_MAX_IMAGE_PIXELS = 40_000_000;
+/** Pixels of one drawn page; a page with an absurd size is drawn smaller instead of filling the memory. */
+export const PDF_MAX_PAGE_PIXELS = 8_000_000;
+const MAX_DPR = 1.5;
 
 export interface PdfOpenOptions {
   data: Uint8Array;
@@ -25,11 +29,11 @@ export interface PdfOpenOptions {
   standardFontDataUrl: string;
   wasmUrl: string;
   maxImageSize: number;
+  canvasMaxAreaInBytes: number;
   verbosity: 0;
-  disableWorkerRendering: true;
 }
 
-/** `base` = the app's base path (`import.meta.env.BASE_URL`, trailing slash). */
+/** `base` = the app's base as an absolute URL with a trailing slash (`render.ts`). */
 export function pdfOpenOptions(data: Uint8Array, base: string): PdfOpenOptions {
   const root = `${base.endsWith('/') ? base : `${base}/`}pdfjs/`;
   return {
@@ -44,9 +48,16 @@ export function pdfOpenOptions(data: Uint8Array, base: string): PdfOpenOptions {
     standardFontDataUrl: `${root}standard_fonts/`,
     wasmUrl: `${root}wasm/`,
     maxImageSize: PDF_MAX_IMAGE_PIXELS,
+    canvasMaxAreaInBytes: PDF_MAX_PAGE_PIXELS * 4,
     verbosity: 0,
-    disableWorkerRendering: true,
   };
+}
+
+/** Scale for a page of `w`×`h` points shown `cssWidth` wide: sharp up to 1.5× DPR, never over the pixel budget. */
+export function pageScale(w: number, h: number, cssWidth: number, dpr: number): number {
+  const want = (cssWidth / w) * Math.min(Math.max(dpr, 1), MAX_DPR);
+  const cap = Math.sqrt(PDF_MAX_PAGE_PIXELS / (w * h));
+  return Math.min(want, cap);
 }
 
 /** Why a PDF did not open: protected by a password, or not readable. Carries no file detail. */

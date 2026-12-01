@@ -1,7 +1,7 @@
 /**
  * The PDF.js data files the mail PDF preview needs, served from the app's own origin under fixed names
- * (`/pdfjs/<dir>/<file>`), so PDF.js can ask for them by name without a CSP change (`connect-src 'self'`,
- * wasm under `'wasm-unsafe-eval'`). Decision: docs/decisions/features-mail.md („PDF-Vorschau“).
+ * (`/pdfjs/<dir>/<file>`), so PDF.js can ask for them by name without a CSP change (fixed
+ * URLs in `pdf/options.ts`, wasm under `'wasm-unsafe-eval'`). Decision: docs/decisions/features-mail-view.md („PDF-Vorschau“).
  *
  * Shipped: the standard fonts (PDFs that name Helvetica & co. without embedding them) and the three image
  * and colour decoders. Left out on purpose: the scripting engine (`quickjs-eval`, the preview never runs a

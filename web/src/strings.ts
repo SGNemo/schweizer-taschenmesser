@@ -9154,7 +9154,6 @@ export const de = {
     /** The mail page's keys as the `?` sheet lists them (`contributions.shortcuts`, `useMailKeys.ts`). */
     keys: {
       title: 'E-Mail (auf der Mail-Seite)',
-      shift: 'Umschalt',
       compose: 'Neue Mail',
       search: 'Mails durchsuchen',
       back: 'Zurück zur Liste',
@@ -9191,7 +9190,9 @@ export const de = {
       pdfPage: (n: number, of: number) => `Seite ${n} von ${of}`,
       pdfMore: (shown: number, of: number) =>
         `Gezeigt werden die ersten ${shown} von ${of} Seiten. Den Rest siehst du nach dem Herunterladen.`,
-      pdfNote: 'Nur angesehen: Links und Formulare in der PDF sind hier aus.',
+      pdfNote: (pages: number) =>
+        `${pages === 1 ? '1 Seite' : `${formatNumber(pages)} Seiten`} · Nur zur Ansicht: Links und Formulare der PDF sind hier ausgeschaltet.`,
+      pdfPageFailed: (n: number) => `Seite ${n} konnte nicht gezeigt werden.`,
       unsubscribe: 'Newsletter abbestellen …',
       unsubscribeTitle: 'Newsletter abbestellen?',
       unsubscribeBody: (host: string) =>

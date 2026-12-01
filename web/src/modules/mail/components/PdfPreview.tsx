@@ -11,16 +11,18 @@ type State =
 
 /**
  * A PDF attachment drawn page by page onto canvases by PDF.js (`pdf/render.ts`, lazy). Look only: no text or
- * link layer, so nothing in the PDF can be clicked, filled in or run. Rules and threats:
- * docs/decisions/features-mail.md „PDF-Vorschau“.
+ * link layer, so nothing in the PDF can be clicked, filled in or run. The pages scroll in their own box so the
+ * dialog's „Herunterladen“ stays in view, and a page is drawn only once it comes near that box (memory).
+ * Rules and threats: docs/decisions/features-mail-view.md.
  */
 export function PdfPreview({ bytes }: { bytes: Uint8Array }) {
   const [state, setState] = useState<State>({ phase: 'loading' });
   useEffect(() => {
     let gone = false;
     let doc: PdfDoc | undefined;
+    const stop = new AbortController();
     import('../pdf/render')
-      .then((m) => m.openPdf(bytes))
+      .then((m) => m.openPdf(bytes, stop.signal))
       .then(
         (d) => {
           doc = d;
@@ -37,9 +39,11 @@ export function PdfPreview({ bytes }: { bytes: Uint8Array }) {
       );
     return () => {
       gone = true;
+      stop.abort();
       doc?.close();
     };
   }, [bytes]);
+  const box = useRef<HTMLDivElement>(null);
 
   if (state.phase === 'loading')
     return (
@@ -55,26 +59,49 @@ export function PdfPreview({ bytes }: { bytes: Uint8Array }) {
     );
   const { doc } = state;
   return (
-    <div className={styles.pdf}>
-      <p className={styles.meta}>{t.mail.view.pdfNote}</p>
-      {Array.from({ length: doc.shown }, (_, i) => (
-        <PdfPage key={i} doc={doc} n={i + 1} />
-      ))}
-      {doc.shown < doc.pages ? (
-        <p className={styles.meta}>{t.mail.view.pdfMore(doc.shown, doc.pages)}</p>
-      ) : null}
-    </div>
+    <>
+      <p className={styles.meta}>{t.mail.view.pdfNote(doc.pages)}</p>
+      <div ref={box} className={styles.pdf}>
+        {Array.from({ length: doc.shown }, (_, i) => (
+          <PdfPage key={i} doc={doc} n={i + 1} box={box} />
+        ))}
+        {doc.shown < doc.pages ? (
+          <p className={styles.meta}>{t.mail.view.pdfMore(doc.shown, doc.pages)}</p>
+        ) : null}
+      </div>
+    </>
   );
 }
 
-function PdfPage({ doc, n }: { doc: PdfDoc; n: number }) {
+function PdfPage({
+  doc,
+  n,
+  box,
+}: {
+  doc: PdfDoc;
+  n: number;
+  box: React.RefObject<HTMLDivElement | null>;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
-    // A page that fails to draw stays an empty frame; the others still show.
-    doc.draw(n, canvas, canvas.clientWidth || 600).catch(() => undefined);
-  }, [doc, n]);
+    const draw = () =>
+      void doc.draw(n, canvas, canvas.clientWidth || 600).catch(() => setFailed(true));
+    if (typeof IntersectionObserver === 'undefined') return draw();
+    const seen = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        seen.disconnect();
+        draw();
+      },
+      { root: box.current, rootMargin: '400px 0px' },
+    );
+    seen.observe(canvas);
+    return () => seen.disconnect();
+  }, [doc, n, box]);
+  if (failed) return <p className={styles.meta}>{t.mail.view.pdfPageFailed(n)}</p>;
   return (
     <canvas
       ref={ref}

@@ -1,9 +1,10 @@
-import { PdfOpenError, pdfOpenOptions, PDF_PREVIEW_MAX_PAGES } from './options';
+import { PdfOpenError, pdfOpenOptions, pageScale, PDF_PREVIEW_MAX_PAGES } from './options';
 
 /**
  * Opens PDF bytes with PDF.js in its own worker (bundled, `worker-src 'self'`) and hands out pages to draw onto
  * a canvas. Loaded only when a PDF preview opens (`PdfPreview` imports it lazily; an online root in
- * `scripts/lib/precacheSplit.ts`, so the PWA precache never carries PDF.js).
+ * `scripts/lib/precacheSplit.ts`, so the PWA precache never carries PDF.js). Only `getDocument` and
+ * `page.render` are used: no annotation, text or XFA layer (pinned by `pdf/options.test.ts`).
  */
 export interface PdfDoc {
   /** All pages of the file. */
@@ -15,14 +16,20 @@ export interface PdfDoc {
   close(): void;
 }
 
-export async function openPdf(bytes: Uint8Array): Promise<PdfDoc> {
+/** `signal`: aborting it while the file still loads ends the worker (a file that keeps the parser busy). */
+export async function openPdf(bytes: Uint8Array, signal?: AbortSignal): Promise<PdfDoc> {
   const [pdfjs, worker] = await Promise.all([
     import('pdfjs-dist'),
     import('pdfjs-dist/build/pdf.worker.min.mjs?worker&url'),
   ]);
+  if (signal?.aborted) throw new PdfOpenError('broken');
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-  // The worker takes ownership of the buffer; a copy keeps the caller's bytes (e.g. for „Speichern“).
-  const task = pdfjs.getDocument(pdfOpenOptions(bytes.slice(), import.meta.env.BASE_URL));
+  // Absolute: the worker resolves relative URLs against its own script, not the page.
+  const base = new URL(import.meta.env.BASE_URL, document.baseURI).href;
+  // The worker takes ownership of the buffer; a copy keeps the caller's bytes (e.g. for „Herunterladen“).
+  const task = pdfjs.getDocument(pdfOpenOptions(bytes.slice(), base));
+  const abort = () => void task.destroy();
+  signal?.addEventListener('abort', abort, { once: true });
   let doc: Awaited<typeof task.promise>;
   try {
     doc = await task.promise;
@@ -31,6 +38,8 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfDoc> {
     throw new PdfOpenError(
       (e as { name?: string } | null)?.name === 'PasswordException' ? 'password' : 'broken',
     );
+  } finally {
+    signal?.removeEventListener('abort', abort);
   }
   const running = new Set<{ cancel(): void }>();
   let closed = false;
@@ -38,8 +47,9 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfDoc> {
     if (closed) throw new Error('closed');
     const page = await doc.getPage(n);
     const base = page.getViewport({ scale: 1 });
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    const viewport = page.getViewport({ scale: (cssWidth / base.width) * ratio });
+    const viewport = page.getViewport({
+      scale: pageScale(base.width, base.height, cssWidth, window.devicePixelRatio || 1),
+    });
     canvas.width = Math.floor(viewport.width);
     canvas.height = Math.floor(viewport.height);
     canvas.style.aspectRatio = `${base.width} / ${base.height}`;
@@ -52,7 +62,7 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfDoc> {
       page.cleanup();
     }
   }
-  // One page at a time: a long file never decodes thirty pages at once.
+  // One page at a time: a long file never decodes many pages at once.
   let queue: Promise<unknown> = Promise.resolve();
   return {
     pages: doc.numPages,

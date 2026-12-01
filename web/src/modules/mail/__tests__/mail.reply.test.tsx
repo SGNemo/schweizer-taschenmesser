@@ -223,9 +223,12 @@ describe('attachment preview', () => {
     expect(within(dialog).getAllByRole('img')).toHaveLength(30);
     expect(within(dialog).getByText(/ersten 30 von 40 Seiten/)).toBeInTheDocument();
     expect(
-      within(dialog).getByText(/Links und Formulare in der PDF sind hier aus/),
+      within(dialog).getByText(/40 Seiten · Nur zur Ansicht/),
     ).toBeInTheDocument();
-    expect(mocks.openPdf).toHaveBeenCalledWith(new Uint8Array([37, 80, 68, 70]));
+    expect(mocks.openPdf).toHaveBeenCalledWith(
+      new Uint8Array([37, 80, 68, 70]),
+      expect.any(AbortSignal),
+    );
     await waitFor(() => expect(draw).toHaveBeenCalledTimes(30));
     expect(dialog.querySelector('iframe, object, embed, a[href]')).toBeNull();
     await user.click(within(dialog).getByRole('button', { name: 'Schließen' }));

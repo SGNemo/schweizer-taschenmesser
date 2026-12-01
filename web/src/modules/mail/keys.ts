@@ -1,4 +1,5 @@
 import type { ModuleShortcut, ModuleShortcuts } from '@/core/modules/types';
+import { keyCaps } from '@/core/voice/keys';
 import { t } from '@/strings';
 
 /**
@@ -62,7 +63,7 @@ function caps(key: MailKey): string[] {
   const plain = Object.entries(PLAIN_MAIL_KEYS).find(([, k]) => k === key)?.[0];
   if (plain) return [/^[a-z]$/.test(plain) ? plain.toUpperCase() : plain];
   const shifted = Object.entries(SHIFT_MAIL_KEYS).find(([, k]) => k === key)?.[0];
-  return shifted ? [t.mail.keys.shift, shifted.toUpperCase()] : [];
+  return shifted ? keyCaps(`Shift+${shifted.toUpperCase()}`) : [];
 }
 
 /** The sheet's rows; texts are read when called (render time). */

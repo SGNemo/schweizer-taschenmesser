@@ -97,18 +97,18 @@ function moduleReport(): Plugin {
 /** The PDF.js fonts and decoders under `/pdfjs/…` (scripts/lib/pdfjsAssets.ts): served in dev, emitted in a build. */
 function pdfjsAssets(): Plugin {
   const root = fileURLToPath(new URL('./node_modules/pdfjs-dist/', import.meta.url));
-  const files = () =>
-    Object.keys(PDFJS_FILES).flatMap((dir) =>
-      readdirSync(`${root}${dir}`)
-        .filter((f) => isPdfjsFile(dir, f))
-        .map((f) => `${dir}/${f}`),
-    );
+  // Computed once: the shipped list is fixed for a run.
+  const files = Object.keys(PDFJS_FILES).flatMap((dir) =>
+    readdirSync(`${root}${dir}`)
+      .filter((f) => isPdfjsFile(dir, f))
+      .map((f) => `${dir}/${f}`),
+  );
   return {
     name: 'nemo-pdfjs-assets',
     configureServer(server) {
       server.middlewares.use(`/${PDFJS_PUBLIC_DIR}/`, (req, res, next) => {
-        const path = decodeURIComponent((req.url ?? '').split('?')[0]!.replace(/^\//, ''));
-        if (!files().includes(path)) return next();
+        const path = (req.url ?? '').split('?')[0]!.replace(/^\//, '');
+        if (!files.includes(path)) return next();
         res.setHeader(
           'Content-Type',
           path.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream',
@@ -117,7 +117,7 @@ function pdfjsAssets(): Plugin {
       });
     },
     generateBundle() {
-      for (const path of files())
+      for (const path of files)
         this.emitFile({
           type: 'asset',
           fileName: `${PDFJS_PUBLIC_DIR}/${path}`,
