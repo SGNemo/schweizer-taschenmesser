@@ -1,5 +1,5 @@
 import { numberFormat } from '@/core/i18n/format';
-import type { ExchangeFile, ExchangeQueued } from '@/core/platform/types';
+import type { ExchangeFile } from '@/core/platform/types';
 import { t } from '@/strings';
 
 /**
@@ -127,13 +127,8 @@ export function fileLine(
   }
 }
 
-/** What a pick or a drop gave, as calm lines (nothing when every file went). */
-export function queuedLines(q: ExchangeQueued): string[] {
-  const lines: string[] = [];
-  if (q.tooLarge > 0) lines.push(t.exchange.files.tooLarge(q.tooLarge));
-  if (q.unreadable > 0) lines.push(t.exchange.files.unreadable(q.unreadable));
-  return lines;
-}
+/** What a pick or a drop gave (package 4: one group line and one line for what did not go). */
+export { queuedLines } from '@/core/exchange/lines';
 
 /** Tokens this page said yes to that still ask (another file comes in first). Memory only. */
 export const answered = new Set<string>();

@@ -65,7 +65,12 @@ export function canSendToDevice(): boolean {
 export type SendOutcome = 'queued' | 'too-long' | 'failed' | 'unavailable';
 
 /** Asks the `exchange` module to send; resolves with what it did (`unavailable`: nobody listens). */
-export async function sendToDevice(req: { body: string; peer?: string }): Promise<SendOutcome> {
+export async function sendToDevice(req: {
+  body: string;
+  peer?: string;
+  /** „Zwischenablage senden“ (package 4): the text read on the tap goes as a clipboard card. */
+  clip?: true;
+}): Promise<SendOutcome> {
   if (!canSendToDevice() || !req.body.trim()) return 'unavailable';
   let outcome: SendOutcome = 'unavailable';
   await bus.emit('exchange.sendRequested', {

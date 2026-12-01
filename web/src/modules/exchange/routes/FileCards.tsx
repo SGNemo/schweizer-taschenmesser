@@ -37,7 +37,8 @@ export async function pickAndSend(ex: ExchangeService, peer: string): Promise<st
   try {
     const q = await ex.pickFiles(peer);
     await refreshFiles(ex);
-    return queuedLines(q);
+    // several files: one group line („3 Dateien gehen an deinen PC.“), the cards show the rest
+    return queuedLines(q, { to: ex.side === 'pc' ? 'phone' : 'pc' });
   } catch (e) {
     const line = pickProblem(e instanceof Error ? e.message : 'failed');
     return line ? [line] : [];

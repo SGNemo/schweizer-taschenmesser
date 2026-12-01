@@ -24,6 +24,12 @@
 //! * Package 3, the share target: `exchange_client_send_shared` has the files another app shared
 //!   (held by `tauri-plugin-share-intent`) copied into `<cache>/exchange-out/` and queues them; a
 //!   copy that cannot be queued is deleted at once.
+//! * Package 4: `exchange_client_clip` reads the clipboard once on the user's tap („Zwischenablage
+//!   senden“; text and the source app's „vertraulich“ mark, never in the background);
+//!   `exchange_client_space` says how full the 2 GB of received files are. At the store's first
+//!   open, copies in `exchange-out` that no record needs any more go (`sweep_out`); removing a
+//!   received card on the phone deletes its file (it lies in the app's own storage, where nothing
+//!   else reaches it).
 //! * Only one session at a time; a new `open` replaces the old one. Nothing is logged.
 
 // compiled on the desktop for the unit tests only; no command of it is registered there
@@ -154,6 +160,10 @@ fn disk<R: Runtime>(app: &AppHandle<R>) -> Result<(Arc<ShellHost>, Arc<DiskFiles
         &dir.join("state"),
         dir.join("files"),
     ));
+    // once per run, before any command can copy into it (each takes the store first, behind this lock)
+    if let Ok(cache) = app.path().app_cache_dir() {
+        sweep_out(&files, &cache);
+    }
     *slot = Some((host.clone(), files.clone()));
     Ok((host, files))
 }
@@ -608,7 +618,8 @@ pub async fn exchange_client_withdraw<R: Runtime>(
     .map_err(|_| "internal".to_owned())?
 }
 
-/// Removes finished cards; a sent copy in the cache goes with its card, received files stay.
+/// Removes finished cards; a sent copy in the cache goes with its card, and so does a received file
+/// (on the phone it lies in the app's own storage, reachable only through its card).
 #[tauri::command]
 pub async fn exchange_client_forget<R: Runtime>(
     app: AppHandle<R>,
@@ -617,7 +628,8 @@ pub async fn exchange_client_forget<R: Runtime>(
     tauri::async_runtime::spawn_blocking(move || {
         let (_, files) = disk(&app)?;
         let cache = app.path().app_cache_dir().ok();
-        crate::exchange_files::forget(&files, cache.as_deref(), &tokens);
+        let root = exchange_dir(&app)?.join("files");
+        forget_here(&files, cache.as_deref(), &root, &tokens);
         Ok(())
     })
     .await
@@ -714,6 +726,132 @@ pub async fn exchange_client_save<R: Runtime>(
     .map_err(|_| "internal".to_owned())?
 }
 
+/// Package 4, at the store's first open: copies in `<cache>/exchange-out/` that no record needs any
+/// more go – one a process death left mid-copy (no record), one whose record went past the 500 the
+/// store keeps, and one of a file the PC has (`done`: „Nochmal senden“ is offered only for a file
+/// that did not arrive). Only names the shell makes (`<32 hex>`, `<32 hex>.name`), only plain
+/// files directly in that folder; a link or anything else is left alone. Returns how many went.
+pub(crate) fn sweep_out(files: &DiskFiles, cache: &std::path::Path) -> usize {
+    use lan_sync::exchange::store::{Direction, FileState};
+    let out = cache.join(crate::exchange_files::CACHE_OUT);
+    let Ok(entries) = std::fs::read_dir(&out) else {
+        return 0;
+    };
+    let needed: Vec<std::path::PathBuf> = files
+        .views()
+        .into_iter()
+        .filter(|v| v.direction == Direction::Out && v.state != FileState::Done)
+        .filter_map(|v| files.path_of(&v.token))
+        .collect();
+    let mut gone = 0;
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let token = name.strip_suffix(".name").unwrap_or(&name);
+        if !crate::exchange_files::is_token(token) {
+            continue;
+        }
+        if !std::fs::symlink_metadata(entry.path()).is_ok_and(|m| m.is_file()) {
+            continue;
+        }
+        if needed.contains(&out.join(token)) {
+            continue;
+        }
+        if std::fs::remove_file(entry.path()).is_ok() {
+            gone += 1;
+        }
+    }
+    gone
+}
+
+/// The phone's „Entfernen“: the cards go (as on the PC), and with a received card its file, when it
+/// lies directly in `root` (the phone's `exchange/files`; nothing else is ever deleted).
+fn forget_here(
+    files: &DiskFiles,
+    cache: Option<&std::path::Path>,
+    root: &std::path::Path,
+    tokens: &[String],
+) {
+    let received: Vec<(String, std::path::PathBuf)> = tokens
+        .iter()
+        .filter_map(|t| Some((t.clone(), crate::exchange_files::received(files, t)?)))
+        .collect();
+    crate::exchange_files::forget(files, cache, tokens);
+    let left: Vec<String> = files.views().into_iter().map(|v| v.token).collect();
+    for (token, path) in received {
+        if left.contains(&token) || path.parent() != Some(root) {
+            continue;
+        }
+        let _ = std::fs::remove_file(path);
+    }
+}
+
+/// Bytes of received files on the phone: its folder and the parts still coming in.
+fn used_bytes(root: &std::path::Path) -> u64 {
+    let size_of = |dir: &std::path::Path| -> u64 {
+        std::fs::read_dir(dir)
+            .map(|es| {
+                es.flatten()
+                    .filter_map(|e| std::fs::symlink_metadata(e.path()).ok())
+                    .filter(|m| m.is_file())
+                    .map(|m| m.len())
+                    .sum()
+            })
+            .unwrap_or(0)
+    };
+    size_of(root) + size_of(&root.join(".nemo-incoming"))
+}
+
+/// How full the phone's room for received files is (it takes at most `cap` bytes).
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SpaceDto {
+    used: u64,
+    cap: u64,
+}
+
+/// The room of received files on the phone, for a calm line when it gets tight.
+#[tauri::command]
+pub async fn exchange_client_space<R: Runtime>(app: AppHandle<R>) -> Result<SpaceDto, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let root = exchange_dir(&app)?.join("files");
+        Ok(SpaceDto {
+            used: used_bytes(&root),
+            cap: Limits::PHONE.cap.unwrap_or(0),
+        })
+    })
+    .await
+    .map_err(|_| "internal".to_owned())?
+}
+
+/// The clipboard as „Zwischenablage senden“ reads it: once, on the user's tap.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClipDto {
+    text: String,
+    sensitive: bool,
+}
+
+/// „Zwischenablage senden“ (package 4): the clipboard's text, read now because the user tapped –
+/// never in the background, never kept here. `None`: no text on it (or no access).
+#[tauri::command]
+pub async fn exchange_client_clip<R: Runtime>(
+    app: AppHandle<R>,
+) -> Result<Option<ClipDto>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        use tauri_plugin_exchange_files::ExchangeFilesExt as _;
+        let clip = app
+            .exchange_files()
+            .read_clip()
+            .map_err(|_| "unavailable")?;
+        Ok(clip.text.filter(|t| !t.is_empty()).map(|text| ClipDto {
+            text,
+            sensitive: clip.sensitive,
+        }))
+    })
+    .await
+    .map_err(|_| "internal".to_owned())?
+}
+
 /// What arrived and is not taken over yet (off the main thread: the file can be large).
 #[tauri::command]
 pub async fn exchange_client_take<R: Runtime>(app: AppHandle<R>) -> Result<Vec<Entry>, String> {
@@ -783,5 +921,131 @@ mod tests {
             f,
             r#"{"type":"file","session":3,"token":"ab","progress":true}"#
         );
+    }
+
+    // ---- package 4: the phone's cleanup ----
+
+    use lan_sync::exchange::store::{next_session, Decision, SendOutcome};
+    use lan_sync::exchange::wire::{Offer, ResultCode};
+    use sha2::{Digest, Sha256};
+    use std::path::{Path, PathBuf};
+
+    fn scratch(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("nemo-4-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn phone_store(dir: &Path) -> DiskFiles {
+        DiskFiles::open(
+            Arc::new(ShellHost::new("de")),
+            Limits::PHONE,
+            &dir.join("state"),
+            dir.join("files"),
+        )
+    }
+
+    fn raw_id(hex_id: &str) -> [u8; 16] {
+        let mut raw = [0u8; 16];
+        for (i, b) in raw.iter_mut().enumerate() {
+            *b = u8::from_str_radix(&hex_id[i * 2..i * 2 + 2], 16).unwrap();
+        }
+        raw
+    }
+
+    /// A copy the picker or the share target wrote: `<out>/<token>` plus `<token>.name`.
+    fn copy(out: &Path, n: u8) -> String {
+        let token = format!("{:032x}", u128::from(n) * 0x1111);
+        std::fs::write(out.join(&token), b"bytes").unwrap();
+        std::fs::write(out.join(format!("{token}.name")), "Foto.jpg").unwrap();
+        token
+    }
+
+    #[test]
+    fn the_sweep_keeps_what_waits_and_takes_orphans_and_delivered_copies() {
+        let dir = scratch("sweep");
+        let cache = dir.join("cache");
+        let out = cache.join(crate::exchange_files::CACHE_OUT);
+        std::fs::create_dir_all(&out).unwrap();
+        let files = phone_store(&dir);
+        let pc = [7u8; 32];
+        let waiting = copy(&out, 1);
+        let delivered = copy(&out, 2);
+        let orphan = copy(&out, 3);
+        let first = files
+            .queue(&pc, &out.join(&waiting), Some("Foto.jpg"))
+            .unwrap();
+        let first_id = raw_id(&files.view(&first).unwrap().id);
+        let sent = files
+            .queue(&pc, &out.join(&delivered), Some("Foto.jpg"))
+            .unwrap();
+        let id = raw_id(&files.view(&sent).unwrap().id);
+        let s = next_session();
+        // offered, then the PC took every byte
+        let offer = files.next_offer(&pc, s, &[first_id]).unwrap();
+        assert_eq!(*offer.id(), id);
+        files.sent(&pc, s, &id, SendOutcome::Done(ResultCode::Ok));
+        assert_eq!(
+            files.view(&sent).unwrap().state,
+            lan_sync::exchange::store::FileState::Done
+        );
+        // never anything that is not the shell's own name, never a folder
+        std::fs::write(out.join("notes.txt"), b"x").unwrap();
+        std::fs::create_dir_all(out.join(format!("{:032x}", 9))).unwrap();
+        let gone = sweep_out(&files, &cache);
+        assert_eq!(gone, 4);
+        assert!(out.join(&waiting).exists() && out.join(format!("{waiting}.name")).exists());
+        assert!(!out.join(&delivered).exists() && !out.join(format!("{delivered}.name")).exists());
+        assert!(!out.join(&orphan).exists() && !out.join(format!("{orphan}.name")).exists());
+        assert!(out.join("notes.txt").exists() && out.join(format!("{:032x}", 9)).exists());
+        // the delivered card stays: only its copy went
+        assert!(files.view(&sent).is_some());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn removing_a_received_card_on_the_phone_deletes_its_file() {
+        let dir = scratch("forget-in");
+        let files = phone_store(&dir);
+        let pc = [8u8; 32];
+        let bytes = b"photo";
+        let sha: [u8; 32] = Sha256::digest(bytes).into();
+        let id = [3u8; 16];
+        let offer =
+            Offer::new(id, bytes.len() as u64, sha, "IMG.jpg".into(), String::new()).unwrap();
+        let s = next_session();
+        assert_eq!(files.offered(&pc, s, &offer), Decision::Accept { from: 0 });
+        files.write(&pc, s, &id, 0, bytes).unwrap();
+        assert_eq!(files.finish(&pc, s, &id), ResultCode::Ok);
+        let token = files.views().last().unwrap().token.clone();
+        let path = crate::exchange_files::received(&files, &token).unwrap();
+        assert!(used_bytes(&dir.join("files")) >= bytes.len() as u64);
+        // a file outside the folder is never deleted, even when a card names it
+        forget_here(
+            &files,
+            None,
+            &dir.join("elsewhere"),
+            std::slice::from_ref(&token),
+        );
+        assert!(path.exists());
+        let _ = std::fs::remove_dir_all(&dir);
+        let dir = scratch("forget-in2");
+        let files = phone_store(&dir);
+        let s = next_session();
+        assert_eq!(files.offered(&pc, s, &offer), Decision::Accept { from: 0 });
+        files.write(&pc, s, &id, 0, bytes).unwrap();
+        assert_eq!(files.finish(&pc, s, &id), ResultCode::Ok);
+        let token = files.views().last().unwrap().token.clone();
+        let path = crate::exchange_files::received(&files, &token).unwrap();
+        forget_here(
+            &files,
+            None,
+            &dir.join("files"),
+            std::slice::from_ref(&token),
+        );
+        assert!(files.view(&token).is_none() && !path.exists());
+        assert_eq!(used_bytes(&dir.join("files")), 0);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

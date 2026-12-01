@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ExchangeFile } from '@/core/platform/types';
+import { t } from '@/strings';
 import {
   folderProblem,
   fileLine,
@@ -108,8 +109,21 @@ describe('file cards (package 2c)', () => {
     expect(hasGuard('notes_')).toBe(false);
     expect(percentOf({ done: 2000, size: 1000 })).toBe(100);
     expect(percentOf({ done: 5, size: 0 })).toBe(0);
-    expect(queuedLines({ tokens: ['a'], tooLarge: 0, unreadable: 0 })).toEqual([]);
-    expect(queuedLines({ tokens: [], tooLarge: 2, unreadable: 1 })).toHaveLength(2);
+    // on the page a single file's card says enough; two or more get one group line (package 4)
+    expect(queuedLines({ tokens: ['a'], tooLarge: 0, unreadable: 0 }, { to: 'phone' })).toEqual([]);
+    expect(
+      queuedLines({ tokens: ['a', 'b', 'c'], tooLarge: 0, unreadable: 0 }, { to: 'pc' }),
+    ).toEqual(['3 Dateien gehen an deinen PC.']);
+    expect(queuedLines({ tokens: [], tooLarge: 2, unreadable: 1 }, { to: 'phone' })).toEqual([
+      '3 Dateien gehen nicht mit: 2 zu groß, 1 nicht lesbar.',
+    ]);
+    expect(
+      queuedLines({ tokens: ['a', 'b'], tooLarge: 1, unreadable: 0 }, { to: 'phone' }),
+    ).toEqual(['2 Dateien gehen an dein Handy.', t.exchange.files.tooLarge(1)]);
+    // a dropped folder: said once with the way out, not as an unreadable file
+    expect(
+      queuedLines({ tokens: ['a', 'b'], tooLarge: 0, unreadable: 1 }, { to: 'phone', folders: 1 }),
+    ).toEqual(['2 Dateien gehen an dein Handy.', t.exchange.files.group.folder]);
     expect(pickProblem('cancelled')).toBeNull();
     expect(pickProblem('busy-controlled')).toContain('steuert ein Handy');
     expect(folderProblem(new Error('busy'))).toContain('sobald keine Datei mehr ankommt');

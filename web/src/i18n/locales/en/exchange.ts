@@ -6,6 +6,9 @@ export const exchange: Strings['exchange'] = {
     description:
       'Send notes, links, images and files between phone and PC – on your home network, over the existing pairing.',
     widget: 'Device drop',
+    notify: 'Notify when something arrives',
+    notifyHelp:
+      'PC only: one calm notice when something arrives from the phone – several in a short time count as one. Without contents or file names.',
   },
   peer: {
     pc: 'Your PC',
@@ -40,6 +43,16 @@ export const exchange: Strings['exchange'] = {
     send: 'Send',
     failed: 'Could not be saved. Please send it again.',
     tooLong: 'That is too long for one card. Shorten the text or split it up.',
+  },
+  clip: {
+    send: 'Send clipboard',
+    empty: 'There is no text on the clipboard right now.',
+    own: 'Nemo copied this itself as confidential. This button does not pass it on.',
+    sensitive: 'The app marked this as confidential. Send it?',
+    confirm: 'Send',
+    cancel: 'Do not send',
+    cancelled: 'Nothing sent.',
+    unreadable: 'The clipboard could not be read just now.',
   },
   actions: {
     copy: 'Copy',
@@ -163,11 +176,35 @@ export const exchange: Strings['exchange'] = {
     },
     saveDone: 'Saved.',
     openFailed: 'Could not be opened. Show in folder works.',
+    group: {
+      going: (n: number, to: 'pc' | 'phone') =>
+        n === 1
+          ? to === 'pc'
+            ? 'The file goes to your PC.'
+            : 'The file goes to your phone.'
+          : to === 'pc'
+            ? `${n} files go to your PC.`
+            : `${n} files go to your phone.`,
+      notAll: (n: number, tooLarge: number, unreadable: number) =>
+        `${n} files do not go along: ${tooLarge} too large, ${unreadable} unreadable.`,
+      folder: 'Folders do not work yet. Pack it as a ZIP and send the file.',
+    },
+    spaceTight: (used: string, cap: string) =>
+      `Received files take ${used} on the phone, there is room for ${cap}. What you want to keep: “Save as …”, then remove the card – that makes room.`,
   },
   widget: {
     nothing: 'Nothing new',
     fresh: (n: number) => (n === 1 ? '1 new' : `${n} new`),
+    asking: (n: number) =>
+      n === 1 ? '1 file waits to be accepted' : `${n} files wait to be accepted`,
     open: 'Open Device drop',
+  },
+  notice: {
+    title: 'New from your phone',
+    items: (n: number) => (n === 1 ? '1 message' : `${n} messages`),
+    files: (n: number) => (n === 1 ? '1 file' : `${n} files`),
+    asking: (n: number) =>
+      n === 1 ? '1 file waits to be accepted.' : `${n} files wait to be accepted.`,
   },
   send: {
     toPhone: 'Send to your phone',
@@ -195,8 +232,6 @@ export const exchange: Strings['exchange'] = {
     unreadable: (n: number) =>
       n === 1 ? 'One file could not be read.' : `${n} files could not be read.`,
     preparing: 'Getting ready …',
-    sentFiles: (n: number) =>
-      n === 1 ? 'The file is ready for your PC.' : `${n} files are ready for your PC.`,
     nothingHeld: 'The shared files are no longer there. Please share them again.',
     filesNeedExchange:
       'Nemo sends images and files to your PC. For that, switch on Device drop and pair the phone with the PC.',

@@ -5,7 +5,7 @@ import { createFakeVaultBridge } from './fakeVaultBridge';
 import { createFakeLanHub, noLanHub } from './fakeLanHub';
 import { createFakeRemoteHost } from './fakeRemoteHost';
 import { createFakeRemote } from './fakeRemote';
-import { createFakeExchange } from './fakeExchange';
+import { createFakeExchange, readFakeClipboard } from './fakeExchange';
 import { noExchange } from './noExchange';
 import { noRemote } from './noRemote';
 import { noRemoteHost } from './noRemoteHost';
@@ -63,6 +63,8 @@ export function onPageHidden(callback: () => void): () => void {
 export interface SensitiveClipboard {
   writeSensitive(text: string, clearAfterMs: number): Promise<void>;
   clearSensitive(): Promise<void>;
+  /** Whether `text` is the secret Nemo copied last and has not cleared yet („Zwischenablage senden“ never sends it). */
+  isOwnSensitive(text: string): boolean;
 }
 
 /** Clipboard helper on top of any pair of read/write/clear primitives. */
@@ -97,6 +99,29 @@ export function sensitiveClipboard(io: {
       timer = setTimeout(() => void clearIfUnchanged(), clearAfterMs);
     },
     clearSensitive: clearIfUnchanged,
+    isOwnSensitive: (text) => pending !== undefined && pending === text,
+  };
+}
+
+/**
+ * The clipboard service from its parts: plain copy, the sensitive copy, and – where the phone sends the clipboard
+ * (package 4) – `readOnTap`, which never offers what Nemo itself copied as a secret (`own`).
+ */
+export function clipboardService(
+  writeText: (text: string) => Promise<void>,
+  sensitive: SensitiveClipboard,
+  readRaw?: () => Promise<{ text: string; sensitive: boolean } | null>,
+): PlatformService['clipboard'] {
+  const { isOwnSensitive, writeSensitive, clearSensitive } = sensitive;
+  const base: PlatformService['clipboard'] = { writeText, writeSensitive, clearSensitive };
+  if (!readRaw) return base;
+  return {
+    ...base,
+    async readOnTap() {
+      const raw = await readRaw();
+      if (!raw?.text) return null;
+      return { text: raw.text, sensitive: raw.sensitive, own: isOwnSensitive(raw.text) };
+    },
   };
 }
 
@@ -237,14 +262,16 @@ export function createWebPlatform(): PlatformService {
       browserDownload(req);
       return 'saved';
     },
-    clipboard: {
-      writeText: (text) => navigator.clipboard.writeText(text),
-      ...sensitiveClipboard({
+    clipboard: clipboardService(
+      (text) => navigator.clipboard.writeText(text),
+      sensitiveClipboard({
         write: (text) => navigator.clipboard.writeText(text),
         read: () => navigator.clipboard.readText(),
         clear: () => navigator.clipboard.writeText(''),
       }),
-    },
+      // E2E phone only: the fake's clipboard (`__exchangeFake.setClipboard`); the PWA never sends it
+      isE2eBuild() && e2eKind() === 'android' ? readFakeClipboard : undefined,
+    ),
     app: {
       version: async () => (typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.0.0'),
       async openUrl(url) {

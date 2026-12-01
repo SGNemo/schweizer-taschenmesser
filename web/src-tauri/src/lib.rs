@@ -399,7 +399,9 @@ pub fn run() {
         exchange_client::exchange_client_resend,
         exchange_client::exchange_client_thumb,
         exchange_client::exchange_client_share,
-        exchange_client::exchange_client_save
+        exchange_client::exchange_client_save,
+        exchange_client::exchange_client_clip,
+        exchange_client::exchange_client_space
     ]);
 
     // Windows creates the main window itself (portable data folder); every desktop OS then sets up

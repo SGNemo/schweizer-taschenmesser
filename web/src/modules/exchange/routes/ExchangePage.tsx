@@ -37,6 +37,7 @@ import { refreshFiles, refreshPc, sendRequested } from '../services';
 import { useExchangeView } from '../state';
 import { pickProblem, queuedLines, shown } from '../files';
 import { AskingBar, FileCard, FolderLine, askingOf, pickAndSend } from './FileCards';
+import { ClipSend, SpaceLine } from './ClipSend';
 import styles from '../exchange.module.css';
 
 type Stored = NonNullable<Awaited<ReturnType<typeof itemRepo.get>>>;
@@ -359,6 +360,8 @@ function Conversation({
   const [sending, setSending] = useState(false);
   const [dragging, setDragging] = useState(false);
   const dragTicket = useRef<Promise<void> | null>(null);
+  /** Folders in the last drop (the shell counts them as unreadable; the page says „als ZIP“). */
+  const droppedFolders = useRef(0);
   const allFiles = useExchangeView((s) => s.files);
   // the phone has one PC: every file is with it; the PC shows this device's files
   const files = useMemo(
@@ -379,10 +382,16 @@ function Conversation({
     () =>
       ex.onDropped((o) => {
         const problem = pickProblem(o.error);
-        setLines(problem ? [problem] : queuedLines(o.queued));
+        const folders = droppedFolders.current;
+        droppedFolders.current = 0;
+        setLines(
+          problem
+            ? [problem]
+            : queuedLines(o.queued, { to: side === 'pc' ? 'phone' : 'pc', folders }),
+        );
         void refreshFiles(ex);
       }),
-    [ex, setLines],
+    [ex, setLines, side],
   );
 
   const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes('Files');
@@ -399,6 +408,10 @@ function Conversation({
     e.preventDefault();
     setDragging(false);
     const dropped = Array.from(e.dataTransfer.files);
+    // a folder comes as an entry that is a directory: it cannot go, the line says how it can
+    droppedFolders.current = Array.from(e.dataTransfer.items ?? []).filter(
+      (i) => i.kind === 'file' && i.webkitGetAsEntry?.()?.isDirectory,
+    ).length;
     // WebView2 hands the files to the shell (never a path here) once the drag's ticket is
     // stored; elsewhere: the dialog
     void (dragTicket.current ?? Promise.resolve()).then(() => {
@@ -513,6 +526,8 @@ function Conversation({
           {t.exchange.compose.send}
         </Button>
       </div>
+      {side === 'phone' ? <ClipSend ex={ex} /> : null}
+      {side === 'phone' ? <SpaceLine ex={ex} files={files} /> : null}
       {problem ? (
         <p role="status" className={styles.note}>
           {problem}
@@ -588,8 +603,9 @@ function Card({ row, side }: { row: Stored; side: 'pc' | 'phone' }) {
         ? t.exchange.from.phone
         : t.exchange.from.pc;
   const state = row.direction === 'out' ? stateLine(row, side) : null;
-  // a received text can be kept as a ToDo or a note (package 3); named by its first words for screen readers
-  const keepable = row.direction === 'in' && row.kind !== 'link';
+  // a received text can be kept as a ToDo or a note (package 3); named by its first words for screen readers. The
+  // clipboard of the phone only gets „Kopieren“ (package 4): it is the user's paste, not a note.
+  const keepable = row.direction === 'in' && row.kind === 'text';
   const lead = row.body.trim().split(/\s+/).slice(0, 4).join(' ');
   return (
     <li className={`${styles.card} ${row.direction === 'out' ? styles.out : styles.in}`}>

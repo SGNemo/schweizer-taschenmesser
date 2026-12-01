@@ -1080,6 +1080,8 @@ fn exchange_commands_sit_on_their_side_only() {
         "exchange_client_thumb",
         "exchange_client_share",
         "exchange_client_save",
+        "exchange_client_clip",
+        "exchange_client_space",
     ];
     let pc_side = [
         "exchange_status",

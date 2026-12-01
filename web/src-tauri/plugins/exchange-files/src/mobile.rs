@@ -4,7 +4,7 @@ use tauri::{
     AppHandle, Runtime,
 };
 
-use crate::{FileRequest, PickRequest, Picked, Result, Saved};
+use crate::{Clip, FileRequest, PickRequest, Picked, Result, Saved};
 
 const ANDROID_PACKAGE: &str = "io.github.sgnemo.taschenmesser.exchangefiles";
 
@@ -25,6 +25,13 @@ impl<R: Runtime> ExchangeFiles<R> {
     pub fn pick(&self, request: PickRequest) -> Result<Picked> {
         self.0
             .run_mobile_plugin("pick", request)
+            .map_err(Into::into)
+    }
+
+    /// The clipboard's text, read once on the user's tap (never in the background).
+    pub fn read_clip(&self) -> Result<Clip> {
+        self.0
+            .run_mobile_plugin("readClip", ())
             .map_err(Into::into)
     }
 

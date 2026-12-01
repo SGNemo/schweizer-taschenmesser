@@ -192,6 +192,8 @@ export interface EventMap {
     /** A plain `http(s)` address goes as a link card, anything else as text (the module decides, `kindOf`). */
     body: string;
     peer?: string;
+    /** „Zwischenablage senden“ (package 4, the exchange page only): a clipboard card, never a link card. */
+    clip?: true;
     reply: (outcome: 'queued' | 'too-long' | 'failed') => void;
   };
   'module.enabled': { moduleId: string };

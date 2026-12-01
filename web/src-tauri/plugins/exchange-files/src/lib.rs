@@ -1,5 +1,5 @@
 //! Android only, device exchange (package 2c): the system file picker, the share sheet and
-//! „Speichern unter“. **No command:** the web view cannot call this plugin; the shell does, from
+//! „Speichern unter“; package 4: the clipboard's text on the user's tap („Zwischenablage senden“). **No command:** the web view cannot call this plugin; the shell does, from
 //! Rust, with paths that only Rust knows (`src/exchange_client.rs`): the picker copies into a
 //! folder of the app's cache that Rust names, the share sheet and the save dialog read one received
 //! file Rust looked up by its token. Kotlin checks each path again (inside the app's own folders).
@@ -63,6 +63,17 @@ pub struct PickRequest {
     pub dir: String,
     /// The most bytes all copies together may take.
     pub cap: u64,
+}
+
+/// The clipboard as read on the user's tap: its text (none: empty, an image, no access) and whether
+/// the app that copied it marked it sensitive (`ClipDescription.EXTRA_IS_SENSITIVE`).
+#[derive(Debug, Default, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Clip {
+    #[serde(default)]
+    pub text: Option<String>,
+    #[serde(default)]
+    pub sensitive: bool,
 }
 
 #[derive(Debug, Default, Clone, Deserialize)]

@@ -265,3 +265,38 @@ review-loop (council, falls eine Regel berührt wird: Zwischenablage, Benachrich
 ## Ende: Prompt für den Abschluss der Runde
 Gib als letzten Teil deiner Schlussnachricht den fertigen Prompt für den **Abschluss der Runde „Austausch“** aus (`docs/exchange-close`), im selben Format (Kopfzeilen Git/Routing, Lies zuerst, Schnitt, Pflichtliste, Abnahme, Docs, Skills), auf dem gebauten Stand von 4: Regelzeile R prüfen (root `CLAUDE.md`, `docs/rules/device-exchange.md` gegen den gebauten Stand), STATUS-Zeile als eigener `docs(status)`-PR, README der Runde auf „built“, Arbeitsdokumente (CONCEPT/PACKAGES) aufräumen oder als gebaut markieren, CHATS-Zeile entfernen. Schreib denselben Prompt auch in PACKAGES.md als „Prompt – close (as built)“.
 ```
+
+**As built 4** (`feat/exchange-polish`): „Zwischenablage senden“ on the phone (`clipboard.readOnTap` → `exchange_client_clip` → Kotlin `readClip`, Rust only; the app's „vertraulich“ mark asks first, Nemo's own secret is never offered; kind `clip`, the PC has „Kopieren“ only), one group line for several files (`core/exchange/lines.ts` for page and share target; a dropped folder says „als ZIP“), a single generic share without a bank name goes to the exchange (`IntakeRules.exchangeInstead`), the PC notification per 30 s burst (module setting `notify`, also in „Ruhige Erinnerungen“, off by default, counts only, `local`; no action button – the platform has none, the click opens the page), the phone's cleanup (`sweep_out` at start; a removed received card deletes its file there; `exchange_client_space` and a calm line from 80 %), the widget's waiting files, user docs `docs/user/exchange(.de).md`, hand tests AX13–AX15. Maturity stays `preview` until the hand tests pass. Decisions: `docs/decisions/core-device-exchange-share.md` (package 4).
+
+#### Prompt – close (as built)
+
+```
+Git: docs/PROMPT-TEMPLATES.md#git · Rules: #hard-rules · Docs: #knowledge · Closing: #closing · PR: #pr-text
+Routing: Claude Code · Austausch – Abschluss der Runde · Sonnet
+
+# Aufgabe: Austausch – Abschluss der Runde (Regelzeile, STATUS, Arbeitsdokumente)
+Branch `docs/exchange-close` von frischem `develop` (nur Doku, Label `no-changelog`). Die STATUS-Zeile geht als **eigener** `docs(status)`-PR (Branch `docs/status-exchange`). Kein Code; findet sich eine Abweichung zwischen Doku und Code, wird sie als Befund notiert (Board/Notizen), nicht hier gefixt.
+
+Lies zuerst: docs/decisions/core-device-exchange-share.md (Bullet „package 4“ ganz, dazu **For the close**), docs/decisions/core-device-exchange.md (Konzept-Entscheidungen), docs/design/device-exchange/CONCEPT.md §6 („Proposed hard-rule line“, Schreiber-Liste) und §11, docs/design/device-exchange/PACKAGES.md (Kopf und Tabelle), root `CLAUDE.md` „Hard rules“, docs/RULES.md (Index), docs/STATUS.md Zeile „Austausch Handy ↔ PC“, docs/CHATS.md („Wartet auf Sven“, Punkt 10 Austausch), docs/MANUAL-TESTS.md (AX1–AX15, AX-T1, AX-F1–F3).
+
+## Schnitt (fest)
+- 1a–4 sind gemergt: Sitzung im Hub (Modus 4), Text/Link/Zwischenablage-Karten, Dateien per Token beidseitig, Teilen-Ziel, „An … senden“ aus Modulen, Gruppenzeile, Benachrichtigung am PC (aus, nur Anzahl), Aufräumen am Handy (`sweep_out`, entfernte Empfangskarte nimmt ihre Datei mit), Nutzer-Doku `docs/user/exchange(.de).md`.
+- **Dieser Chat:** Regelzeile R gegen den gebauten Stand, Arbeitsdokumente als gebaut markieren, CHATS-Punkt entfernen; der STATUS-PR getrennt.
+- Reife (`maturity`) ist nicht Teil davon: sie geht erst auf `stable`, wenn Sven AX5–AX15 abgehakt hat (eigener kleiner PR danach).
+
+## Pflichtliste
+- **Regelzeile R:** Paket R wurde nie gebaut (kein `docs/rules/device-exchange.md`, keine Zeile in root `CLAUDE.md`). Neu anlegen nach CONCEPT §6 „Proposed hard-rule line“, geprüft gegen den Code: Hub-Sitzung Modus 4 (`crates/lan-sync` `exchange/`), Freigabe nur am PC im nativen Dialog (`exchange_set_device`, `exchange_set_enabled`), Dateien und Vorschauen nur auf der Platte, Pfade nur in Rust (`exchange_file_commands_take_tokens_never_paths`), Öffnen nur Erlaubnis-Liste (`exchange_files::openable`), Zwischenablage nur auf Tipp gelesen (`exchange_client_clip`, `readOnTap`), nie von selbst geschrieben, Nemos eigenes Geheimnis nie angeboten; nie aus `accounts` (`exclusion.test.ts`); kein `aiSchema`/Suche/Daten-API (`privacy.test.ts`); nie Inhalte oder Namen loggen; dazu aus 4: Benachrichtigung nur am PC, nur Anzahl, `local`, Standard aus. Volltext in `docs/rules/device-exchange.md` (mit Datei-/Testverweisen), eine Zeile in root `CLAUDE.md` „Hard rules“, Indexzeile in `docs/RULES.md`. Sven merged (Regeländerung).
+- **Arbeitsdokumente:** CONCEPT.md und PACKAGES.md oben als „built (Paket 1a–4, Stand <Datum>)“ markieren; was davon noch gilt (Bedrohungstabelle §6, UI §7) bleibt, Prompts in PACKAGES.md bleiben als Archiv; §11 „Noch offen“ gegen den Stand abgleichen (beantwortete Punkte als erledigt). Ein README der Runde gibt es nicht – `docs/design/device-exchange/` bekommt keins, der Kopf von CONCEPT.md genügt.
+- **CHATS:** Punkt 10 „Austausch Handy ↔ PC“ unter „Wartet auf Sven“ entfernen; offen bleiben nur die Handtests (stehen in MANUAL-TESTS) und „Regelzeile mergen“ als eine Zeile, bis der R-PR gemergt ist.
+- **STATUS (eigener PR `docs(status)`):** Zeile „Austausch Handy ↔ PC“ auf „gebaut (Vorschau): Text, Links, Zwischenablage, Dateien, Teilen-Ziel, Benachrichtigung am PC; Reife nach Handtests AX5–AX15“.
+- `For the close` aus 4 abarbeiten: Hinweis „entfernte Empfangskarte löscht ihre Datei am Handy (nicht am PC)“ in `docs/rules/device-exchange.md`, falls sie aufzählt, was Nemo löscht; der e2e-Befund zu `exchange-share` auf `pixel-7` als Board-Eintrag, falls er noch besteht.
+
+## Abnahme
+In `web/`: `npm run check:docs`, `check:readme`; die Regel-Datei verweist nur auf existierende Dateien und Tests (`rg` je Verweis); root `CLAUDE.md` bleibt im Budget. Kein Code geändert.
+
+## Docs
+Ein Bullet „close“ in `docs/decisions/core-device-exchange-share.md` (was markiert, was offen bleibt: Reife, Handtests). Notizen ins Notizen-Repo (`notes/claude-device-exchange.md`: Runde abgeschlossen, offen nur Handtests und Reife).
+
+## Skills
+council (Regeländerung), file-pr, babysit-pr. Full stop.
+```

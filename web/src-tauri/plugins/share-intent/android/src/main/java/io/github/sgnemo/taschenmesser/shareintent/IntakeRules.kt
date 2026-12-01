@@ -92,6 +92,20 @@ internal object IntakeRules {
         return t !in BANK_TYPES
     }
 
+    /** Types any app may send any file as, a bank export among them (package 4). */
+    private val GENERIC_TYPES = setOf("application/octet-stream", "application/xml", "text/xml")
+
+    /** Whether a single shared stream has one of the [GENERIC_TYPES] (its name decides where it goes). */
+    fun genericType(type: String?): Boolean =
+        type?.lowercase()?.substringBefore(';')?.trim() in GENERIC_TYPES
+
+    /**
+     * A single shared file of a generic type whose name is no bank export (package 4): it goes to the device
+     * exchange instead of the bank intake's „kenne ich nicht“ line. A fitting name stays with the bank intake,
+     * every other type as built.
+     */
+    fun exchangeInstead(type: String?, name: String?): Boolean = genericType(type) && !fittingName(name)
+
     /** The name kept beside an exchange copy: no control characters, at most 255 bytes UTF-8, never half a character. */
     fun fitName(name: String?): String {
         val clean = (name ?: "").filter { !it.isISOControl() }

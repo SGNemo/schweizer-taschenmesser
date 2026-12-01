@@ -9,6 +9,9 @@ import {
 } from '@/core/settings/focus';
 import type { ReactNode } from 'react';
 import { useModuleStates } from '@/core/modules/activation';
+import { getPlatform } from '@/core/platform';
+import { useSettings } from '@/core/settings/settings';
+import { z } from 'zod';
 import { t } from '@/strings';
 import { Chip, Chips, Segmented, SettingRow, SettingsGroup, Switch, TextField } from '@/ui';
 import { FoldedGroup } from './FoldedGroup';
@@ -27,7 +30,10 @@ export function CalmRemindersSection() {
   const [v, patch] = useFocusSettings();
   const s = t.focus.reminders;
   // „Rest verteilen?“ belongs to the planner: offered only while it is on.
-  const plannerOn = useModuleStates()?.planner === true;
+  const states = useModuleStates();
+  const plannerOn = states?.planner === true;
+  // the device exchange notifies at the PC only (package 4)
+  const exchangeOn = states?.exchange === true && getPlatform().exchange.side === 'pc';
   const toggle = (key: BoolKey, label: string, hint: string) => (
     <SettingRow id={`calm-reminders--${key}`} label={label} description={hint}>
       <Switch
@@ -227,6 +233,37 @@ export function CalmRemindersSection() {
             toggle('restReminder', s.restReminder, s.restReminderHint),
           )
         : null}
+      {exchangeOn ? <ExchangeNotify group={group} /> : null}
     </SettingsGroup>
+  );
+}
+
+/** The device exchange's own switch (module scope, synced), read here without importing the module. */
+const exchangeNotifySchema = z.object({ notify: z.boolean() });
+
+/**
+ * „Bei Eingang benachrichtigen“ of the device exchange (package 4): the same switch as in its module settings, shown
+ * here only at the PC (the phone gets no system notification) while the module is on. Off by default.
+ */
+function ExchangeNotify({
+  group,
+}: {
+  group: (id: string, title: string, current: string[], body: ReactNode) => ReactNode;
+}) {
+  const s = t.focus.reminders;
+  const [v, patch] = useSettings('module.exchange', exchangeNotifySchema, { notify: false });
+  const label = t.exchange.meta.notify;
+  const on = v?.notify === true;
+  return group(
+    'exchange',
+    `${t.exchange.meta.name}: ${label}`,
+    [on ? s.on : s.off],
+    <SettingRow
+      id="calm-reminders--exchangeNotify"
+      label={label}
+      description={t.exchange.meta.notifyHelp}
+    >
+      <Switch label={label} labelHidden checked={on} onChange={(x) => void patch({ notify: x })} />
+    </SettingRow>,
   );
 }

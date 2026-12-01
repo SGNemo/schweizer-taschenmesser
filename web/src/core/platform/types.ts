@@ -353,6 +353,21 @@ export interface ExchangePcStatus {
 }
 
 /** What queuing picked or dropped files gave: their tokens, and how many could not go. */
+/** The clipboard as read on a tap (package 4). */
+export interface ClipboardRead {
+  text: string;
+  /** The app that copied it marked it sensitive (Android 13+ `EXTRA_IS_SENSITIVE`). */
+  sensitive: boolean;
+  /** Nemo copied it itself as a secret (`writeSensitive`) and it is still there: never sent. */
+  own: boolean;
+}
+
+/** How full the phone's room for received files is (bytes; it takes at most `cap`). */
+export interface ExchangeSpace {
+  used: number;
+  cap: number;
+}
+
 export interface ExchangeQueued {
   tokens: string[];
   /** Over 4 GB (or, on the phone, over what its queue has room for). */
@@ -479,6 +494,8 @@ export interface ExchangeService {
   resetFolder(): Promise<void>;
   /** PC: opens the receive folder. */
   revealFolder(): Promise<void>;
+  /** Phone (package 4): how full its room for received files is; absent where there is none. */
+  space?(): Promise<ExchangeSpace>;
 }
 
 /**
@@ -1049,6 +1066,12 @@ export interface PlatformService {
      * and cancels the pending timer. A no-op when nothing sensitive was copied or it was replaced.
      */
     clearSensitive(): Promise<void>;
+    /**
+     * Device exchange („Zwischenablage senden“, package 4): reads the clipboard's text once, because the user just
+     * tapped – never in the background. `null`: no text on it (or no access). Only where the phone sends it (the
+     * Android app; the e2e fake).
+     */
+    readOnTap?(): Promise<ClipboardRead | null>;
   };
   app: {
     version(): Promise<string>;
