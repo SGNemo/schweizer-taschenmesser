@@ -27,9 +27,16 @@ export async function addPlace(label: string, zone: string): Promise<StoredPlace
   });
 }
 
-/** The position of a place: stored, or looked up offline by its zone and name; `undefined` for a bare zone. */
-export function placeCoords(p: Pick<StoredPlace, 'lat' | 'lon' | 'zone' | 'label'>) {
-  if (p.lat !== undefined && p.lon !== undefined) return [p.lat, p.lon] as const;
+const tenth = (n: number): number => Math.round(n * 10) / 10;
+
+/**
+ * The position of a place: stored, or looked up offline by its zone and name; `undefined` for a bare zone. Always
+ * rounded to 0.1° (about 10 km): a position imported or synced with more digits never leaves the device as it is.
+ */
+export function placeCoords(
+  p: Pick<StoredPlace, 'lat' | 'lon' | 'zone' | 'label'>,
+): readonly [number, number] | undefined {
+  if (p.lat !== undefined && p.lon !== undefined) return [tenth(p.lat), tenth(p.lon)];
   return coordsOf(p.zone, p.label);
 }
 

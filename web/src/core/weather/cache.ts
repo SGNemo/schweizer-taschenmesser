@@ -31,7 +31,7 @@ export const CACHE_VERSION = 2;
 /** Cache key of a position (already rounded by the settings). */
 export const cacheKey = (lat: number, lon: number): string => `${lat},${lon}`;
 
-const groupSchema = z.custom<CodeGroup>(
+export const groupSchema = z.custom<CodeGroup>(
   (v) => typeof v === 'string' && Object.hasOwn(tWeather.de.codes, v),
 );
 const num = z.number().finite().optional();

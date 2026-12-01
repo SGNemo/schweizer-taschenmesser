@@ -167,7 +167,7 @@ const HOST_REASONS: [RegExp, NetReason][] = [
 /**
  * "Wetter bei Orten" in the clock asks the same provider as the weather, but only for the weather now (`fetchNow`:
  * `current` = these fields, nothing hourly or daily). Kept as a literal: `core/weather/api` loads the platform, which
- * loads this file (`netlog.test.ts` pins both lists to each other).
+ * loads this file (`catalogue.test.ts` pins both lists to each other).
  */
 export const CLOCK_WEATHER_FIELDS = 'temperature_2m,weather_code,is_day';
 const isClockWeather = (host: string, url: URL): boolean =>

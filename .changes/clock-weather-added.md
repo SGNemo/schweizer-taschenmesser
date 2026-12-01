@@ -2,6 +2,6 @@
 type: added
 area: clock
 breaking: false
-de: Uhr: Auf Wunsch steht neben jedem Ort das Wetter von jetzt, mit Symbol, Temperatur und Wort. Standardmäßig aus, einschalten in den Einstellungen der Uhr.
-en: Clock: if you like, each place shows the weather right now, with icon, temperature and a word. Off by default; switch it on in the clock settings.
+de: Uhr: Orte aus der Städteliste können jetzt ihr Wetter zeigen (Symbol, Temperatur, Wort). Standardmäßig aus; dafür geht die ungefähre Position an open-meteo.com.
+en: Clock: places from the city list can now show their weather (icon, temperature, word). Off by default; for this the rough position goes to open-meteo.com.
 ---

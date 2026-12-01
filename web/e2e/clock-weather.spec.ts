@@ -50,6 +50,22 @@ test('off by default: the clock asks nothing and shows no weather', async ({ pag
   expect(asked).toHaveLength(0);
 });
 
+test('on, but the weather requests are off (Verbindungen → Wetter): still nothing is asked', async ({
+  page,
+}) => {
+  await addPlace(page, 'Tokio', 'Tokio');
+  await ready(page, '/settings/verbindungen');
+  const weather = page.getByRole('switch', { name: 'Wetter auf der Übersicht' });
+  await weather.click();
+  await expect(weather).not.toBeChecked();
+  await weatherOn(page);
+  await page.goto('/clock');
+  await expect(page.getByTestId('clock-place')).toContainText('Tokio');
+  await page.waitForTimeout(500);
+  await expect(page.getByTestId('clock-weather')).toHaveCount(0);
+  expect(asked).toHaveLength(0);
+});
+
 test('on: a city shows icon, temperature and word; a zone gets the calm line', async ({ page }) => {
   await addPlace(page, 'Tokio', 'Tokio');
   await addPlace(page, 'America/Boise', 'Boise');
@@ -60,7 +76,9 @@ test('on: a city shows icon, temperature and word; a zone gets the calm line', a
   await expect(tokyo.getByTestId('clock-weather')).toHaveText('7° · bedeckt');
   await expect(tokyo.getByTestId('clock-weather').locator('svg')).toHaveCount(1);
   const zone = page.getByTestId('clock-place').filter({ hasText: 'Boise' });
-  await expect(zone.getByTestId('clock-weather')).toHaveText('Kein Wetter für Zeitzonen');
+  await expect(zone.getByTestId('clock-weather')).toHaveText(
+    'Kein Wetter für diesen Ort – nur für Orte aus der Städteliste',
+  );
 
   // One lean request: the rounded position only, nothing hourly, never the place's name.
   expect(asked).toHaveLength(1);

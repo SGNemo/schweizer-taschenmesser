@@ -10,12 +10,12 @@ export const clock: Strings['clock'] = {
     showZoneHelp: 'Shows the time zone under each place on the page, for example Asia/Tokyo.',
     weather: 'Show weather at places',
     weatherHelp:
-      'Shows the temperature and weather right now next to each place from the city list. For this its rough position (rounded to about 10 km) goes to open-meteo.com, never its name. At most once an hour and only while the page is open.',
+      'Shows the temperature and weather right now next to each place from the city list. For this its rough position (rounded to about 10 km) goes to open-meteo.com, never the name you give it. At most once an hour and only while the page is open. Needs weather requests on under Connections → Weather.',
   },
   weather: {
-    now: (temp, word) => `${temp} · ${word}`,
+    now: (temp, word) => `${temp}\u00a0· ${word}`,
     aria: (temp, word) => `Weather: ${temp}, ${word}`,
-    zoneOnly: 'No weather for time zones',
+    none: 'No weather for this place – only for places from the city list',
     unavailable: 'Weather not available right now',
   },
   title: 'Clock',

@@ -5,9 +5,7 @@
  */
 import { z } from 'zod';
 import type { NowShort } from './api';
-import { cacheKey, WEATHER_RETRY_MS } from './cache';
-import { tWeather } from '@/strings.weather';
-import type { CodeGroup } from './logic';
+import { cacheKey, groupSchema, WEATHER_RETRY_MS } from './cache';
 
 export const NOW_CACHE_KEY = 'tm-clock-weather';
 /** A place's value stays fresh for an hour. */
@@ -23,14 +21,12 @@ export interface NowEntry {
   failed?: number;
 }
 
-const groupOk = (v: unknown): v is CodeGroup =>
-  typeof v === 'string' && Object.hasOwn(tWeather.de.codes, v);
 const entrySchema = z.object({
   at: z.number().optional(),
   value: z
     .object({
       temp: z.number().finite(),
-      group: z.custom<CodeGroup>(groupOk),
+      group: groupSchema,
       night: z.boolean(),
     })
     .optional(),
@@ -71,7 +67,7 @@ export function storeNow(lat: number, lon: number, value: NowShort, at: number):
   writeNowStore({ ...readNowStore(), [cacheKey(lat, lon)]: { at, value } });
 }
 
-/** Notes a failed request; the stored value (if any) stays and is still shown with its age. */
+/** Notes a failed request; the stored value (if any) stays and is still shown for a short while (`SHOW_OLD_MS`). */
 export function noteNowFailed(lat: number, lon: number, at: number): void {
   const store = readNowStore();
   const key = cacheKey(lat, lon);

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { changeWithUndo } from '@/core/undo/withToast';
 import { t } from '@/strings';
 import { Button, Dialog, TextField } from '@/ui';
-import { placeRepo, type StoredPlace } from '../repo';
+import { placeCoords, placeRepo, type StoredPlace } from '../repo';
 
 /** Gives a place the person's own name ("Mama", "Büro Tokio"); the zone stays. Keyed by the place, so it starts fresh. */
 export function RenameDialog({
@@ -16,8 +16,12 @@ export function RenameDialog({
   const value = label.trim();
   const save = () => {
     if (!place || !value) return;
-    if (value !== place.label)
-      void changeWithUndo(() => placeRepo.update(place.id, { label: value }), t.clock.renamed);
+    if (value !== place.label) {
+      // A city found by its name keeps its weather position under the new name (`placeCoords` looks up by name).
+      const at = place.lat === undefined ? placeCoords(place) : undefined;
+      const patch = at ? { label: value, lat: at[0], lon: at[1] } : { label: value };
+      void changeWithUndo(() => placeRepo.update(place.id, patch), t.clock.renamed);
+    }
     onClose();
   };
   return (

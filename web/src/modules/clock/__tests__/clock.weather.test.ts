@@ -35,6 +35,12 @@ describe('clock: weather at places (package 4)', () => {
     expect(placeCoords({ label: 'Mama', zone: 'Asia/Tokyo' })).toBeUndefined();
   });
 
+  it('never sends more than 0.1°, also for a position imported with more digits', () => {
+    expect(
+      placeCoords({ label: 'Zuhause', zone: 'Europe/Berlin', lat: 52.51234, lon: 13.38765 }),
+    ).toEqual([52.5, 13.4]);
+  });
+
   it('migration 2 fills the position of table cities and leaves the rest', async () => {
     expect(manifest.version).toBe(2);
     const rows: Record<string, unknown>[] = [
