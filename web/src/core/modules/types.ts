@@ -295,6 +295,9 @@ export interface WidgetDef {
   picture?: WidgetPicture;
 }
 
+/** The lazy hook of a picture's vars (a widget's `picture.vars`, a module's `scene.vars`): one type for both. */
+export type PictureVarsLoader = () => Promise<{ default: () => unknown }>;
+
 /**
  * How a widget shows a picture. Modules never hold drawing code: they give variables, the kit (`ui/scene`) owns
  * every drawing and decides where it shows. `accounts` never sets it (`exclusion.test.ts`).
@@ -310,7 +313,7 @@ export interface WidgetPicture {
    * The lazy hook that reads the module's own data and returns the spot's vars (and the sign's value), `null` for
    * nothing to show, `undefined` while it still loads. Loaded only when a picture is shown (`usePictureVars`).
    */
-  vars?: () => Promise<{ default: () => unknown }>;
+  vars?: PictureVarsLoader;
   /** The weather card only: it draws its own scene (as built) and is untouched by "Bilder". */
   own?: true;
   /**
@@ -319,6 +322,19 @@ export interface WidgetPicture {
    * the card's whole height) or `none` (no picture there). Every other card has the strip at its foot, whatever this says.
    */
   wide?: 'corner' | 'upright' | 'none';
+}
+
+/**
+ * A module's panorama-only picture (living scenes, package 3b; the planner's way): its things at `spot` in the
+ * overview's panorama „Mein Tag“ – never a card, never a sign, so it takes no place among the scene cards. Keyed
+ * `<moduleId>:scene` (`ui/scene/usePictureVars.tsx`; the widget id `scene` is reserved, `check:modules`); obeys
+ * „Bilder“ (only „Verspielt“ shows the panorama) and the module's „Bild zeigen“. `accounts` never has one
+ * (`core/modules/sceneExclusion.test.ts`).
+ */
+export interface ModuleScene {
+  spot: SpotId;
+  /** The lazy hook that returns the spot's vars (`null`: nothing to show, `undefined`: still loading), as `WidgetPicture.vars`. */
+  vars: PictureVarsLoader;
 }
 
 /* ---- Money contributions (finance & saving, docs/design/finance-saving/handoff/00-common.md) ---- */
@@ -1153,6 +1169,8 @@ export interface ModuleManifest {
   /** Key = target version; runs once when the stored version is lower. */
   migrations: Record<number, (ctx: ModuleContext) => Promise<void>>;
   widgets: WidgetDef[];
+  /** A panorama-only picture (`ModuleScene`): the module's things in „Mein Tag“, without a card. */
+  scene?: ModuleScene;
   /**
    * Compact description for the assistant. **Optional on purpose:** a module without one does not
    * exist for the AI – not in the prompt, the full-text search, the parser or the executor

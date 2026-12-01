@@ -4,12 +4,13 @@
  * current occurrence is listed). The write-back is the ownership rule of §2: `plannedFor` is the
  * planner's only while `planMark.date === plannedFor`; `prior` carries the user's own date it overwrote.
  */
+import { doneAtOn } from '@/core/plan/doneAt';
 import { untouchedSinceCreated } from '@/core/db/repo';
 import { linkEntries } from '@/core/entitylinks';
 import { fromLegacy } from '@/core/entitylinks/types';
 import { webAddress } from '@/core/net/webAddress';
 import { type PlanDone, type PlannableItem, type PlannableSource } from '@/core/modules/types';
-import { toDateString, today } from '@/core/time/now';
+import { today } from '@/core/time/now';
 import { nextInstanceId } from './logic';
 import { restorePatch } from './planMark';
 import { createNextInstance, deleteTask, setChecklistLine, setDone, taskRepo } from './repo';
@@ -190,14 +191,15 @@ const source: PlannableSource = {
     );
     const out: PlanDone[] = [];
     for (const t of done) {
-      if (toDateString(new Date(t.completedAt!)) !== day) continue;
+      // the way picture's cairn (living scenes, package 3): the moment of that local day, the same rule as every source
+      const at = doneAtOn(t.completedAt, day);
+      if (at === undefined) continue;
       const keep = await changedNextTurn(t);
       out.push({
         key: t.id,
         title: t.title,
         ...(keep ? { reopen: false as const } : {}),
-        // the way picture's cairn (living scenes, package 3): when and how long, numbers only
-        doneAt: t.completedAt!,
+        doneAt: at,
         ...(t.estimateMin ? { minutes: t.estimateMin } : {}),
       });
     }

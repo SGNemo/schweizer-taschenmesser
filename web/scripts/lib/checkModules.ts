@@ -168,6 +168,41 @@ export function checkPictures(id: string, block: string): string[] {
   return errors;
 }
 
+/**
+ * A module's panorama-only picture (living scenes, package 3b): `scene: { spot, vars }` outside the widgets – a spot
+ * from the kit's registry and its vars hook, never a sign (it is no card), never in `accounts`.
+ */
+export function checkScene(id: string, manifest: string): string[] {
+  const block = widgetsBlock(manifest);
+  const errors: string[] = [];
+  const fail = (msg: string) => errors.push(`${id}: scene ${msg}`);
+  // the key `<id>:scene` is the scene's: no widget may take the id `scene`
+  if (block !== undefined && /\bid:\s*['"]scene['"]/.test(block))
+    errors.push(`${id}: widget id "scene" is reserved (a module's panorama-only picture)`);
+  const rest = block === undefined ? manifest : manifest.replace(block, '');
+  const at = rest.search(/\bscene\s*:/);
+  if (at < 0) return errors;
+  if (id === 'accounts')
+    return [...errors, `${id}: scene is not allowed (the vault never shows a picture)`];
+  // written inline, so it can be checked: `scene: { spot: '…', vars: () => import('./…') }`
+  if (!/^scene\s*:\s*\{/.test(rest.slice(at))) {
+    fail('must be written inline as `scene: { spot, vars }`');
+    return errors;
+  }
+  const scene = objectsOf(rest.slice(at))[0] ?? '';
+  const keys = [...scene.slice(1, -1).matchAll(/(?:^|[,{\s])([a-zA-Z_$][\w$]*)\s*:/g)]
+    .map((m) => m[1]!)
+    // only the scene's own keys, not those inside its vars arrow
+    .filter((k, i, all) => all.indexOf(k) === i);
+  for (const k of keys)
+    if (k !== 'spot' && k !== 'vars') fail(`has no \`${k}\` (only \`spot\` and \`vars\`)`);
+  const spot = /\bspot:\s*['"]([^'"]+)['"]/.exec(scene)?.[1];
+  if (!spot) fail('needs a `spot`');
+  else if (!SPOT_IDS.includes(spot)) fail(`spot "${spot}" is not one of ${SPOT_IDS.join(', ')}`);
+  if (!/\bvars:/.test(scene)) fail('needs `vars`');
+  return errors;
+}
+
 const MATURITIES = ['stable', 'preview'];
 
 /**
@@ -215,6 +250,7 @@ export function checkModule({ id, manifest, fileExists }: ModuleSource): string[
     }
     errors.push(...checkPictures(id, block));
   }
+  errors.push(...checkScene(id, manifest));
 
   const devOnly = /\bdevOnly:\s*true/.test(manifest);
   const layout = /\blayout:\s*['"]([a-z]+)['"]/.exec(manifest)?.[1];

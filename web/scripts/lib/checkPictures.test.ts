@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkModule, checkPictures, SIGN_IDS, SPOT_IDS } from './checkModules';
+import { checkModule, checkPictures, checkScene, SIGN_IDS, SPOT_IDS } from './checkModules';
 
 describe('checkPictures (living scenes, CONCEPT-KIT §4)', () => {
   const w = (pic: string, id = 'a') =>
@@ -80,5 +80,52 @@ describe('checkPictures (living scenes, CONCEPT-KIT §4)', () => {
     expect(checkPictures('x', w('{ step: 3 }'))[0]).toMatch(/step: 1 \| 2/);
     expect(checkPictures('x', w('{ step: 2, own: true }'))[0]).toMatch(/weather card/);
     expect(checkPictures('accounts', w('{ step: 1 }'))[0]).toMatch(/not allowed/);
+  });
+});
+
+describe('checkScene (package 3b: the panorama-only picture of a module)', () => {
+  const m = (scene: string, id = 'planner') =>
+    `export const m = { id: '${id}', widgets: [ { id: 'week', component: () => import('./widgets/W') } ], ${scene} };`;
+  it('accepts a spot of the registry with its vars hook, and a manifest without one', () => {
+    expect(
+      checkScene('planner', m("scene: { spot: 'way', vars: () => import('./wayScene') }")),
+    ).toEqual([]);
+    expect(checkScene('planner', m(''))).toEqual([]);
+  });
+  it('rejects a bad spot, missing vars, a sign, and any scene in accounts', () => {
+    expect(
+      checkScene('planner', m("scene: { spot: 'moon', vars: () => import('./p') }"))[0],
+    ).toMatch(/spot "moon"/);
+    expect(checkScene('planner', m("scene: { spot: 'way' }"))[0]).toMatch(/needs `vars`/);
+    expect(checkScene('planner', m("scene: { vars: () => import('./p') }"))[0]).toMatch(
+      /needs a `spot`/,
+    );
+    expect(
+      checkScene(
+        'planner',
+        m("scene: { spot: 'way', sign: 'ring', vars: () => import('./p') }"),
+      )[0],
+    ).toMatch(/no `sign`/);
+    expect(
+      checkScene('accounts', m("scene: { spot: 'way', vars: () => import('./p') }", 'accounts'))[0],
+    ).toMatch(/not allowed/);
+  });
+  it('accepts only `spot` and `vars`, written inline', () => {
+    for (const key of ['step: 2', 'own: true'])
+      expect(
+        checkScene('planner', m(`scene: { spot: 'way', ${key}, vars: () => import('./p') }`)).join(
+          '\n',
+        ),
+      ).toMatch(/has no `(step|own)`/);
+    expect(checkScene('planner', m('scene: wayScene'))[0]).toMatch(/inline/);
+  });
+  it('reserves the widget id `scene` for it', () => {
+    const own = `export const m = { widgets: [ { id: 'scene', component: () => import('./widgets/S') } ] };`;
+    expect(checkScene('demo', own)[0]).toMatch(/widget id "scene" is reserved/);
+  });
+  it('the planner names its way here (no widget is counted for it)', () => {
+    const src = readFileSync(resolve(__dirname, '../../src/modules/planner/manifest.ts'), 'utf8');
+    expect(checkScene('planner', src)).toEqual([]);
+    expect(src).toMatch(/\bscene:\s*\{\s*spot:\s*'way'/);
   });
 });
