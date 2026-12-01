@@ -1,6 +1,6 @@
 # Living scenes – the overview (package 2)
 
-Mockup: `mockups/p2-overview.html` (`?sky=day|golden|dusk|night|overcast|rain`, `?bilder=aus|ruhig|verspielt`). Kit: [CONCEPT-KIT](CONCEPT-KIT.md). Numbers: [A11Y](A11Y.md). Decided with the maintainer in two rounds ([PILOTS §8, §9](PILOTS.md)).
+Mockup: `mockups/p2-overview.html` (`?sky=day|golden|dusk|night|overcast|rain`, `?bilder=aus|ruhig|verspielt`). Kit: [CONCEPT-KIT](CONCEPT-KIT.md). Numbers: [A11Y](A11Y.md). Decided with the maintainer in two rounds (2026-11-27, 2026-11-28; the record: `git show b2dfd5b:docs/design/living-scenes/PILOTS.md`).
 
 ## 1. What stays
 
