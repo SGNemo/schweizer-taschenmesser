@@ -82,10 +82,18 @@ export function clearNowStore(): void {
   }
 }
 
-/** A request is due: online, no value younger than an hour, and no failure within the last 5 minutes. */
-/** A time in the future (the device clock was set back) never blocks a request. */
+/** `since` lies less than `ms` before `at`; a time in the future (the device clock was set back) never does. */
 const within = (since: number | undefined, at: number, ms: number): boolean =>
   since !== undefined && at - since >= 0 && at - since < ms;
 
+/** The last request of this place failed within the retry pause (5 minutes). */
+export const recentlyFailed = (entry: NowEntry | undefined, at: number): boolean =>
+  within(entry?.failed, at, WEATHER_RETRY_MS);
+
+/** A value younger than `ms` (a future time counts as old). */
+export const youngerThan = (entry: NowEntry | undefined, at: number, ms: number): boolean =>
+  within(entry?.at, at, ms);
+
+/** A request is due: online, no value younger than an hour, and no failure within the last 5 minutes. */
 export const nowDue = (entry: NowEntry | undefined, at: number, online: boolean): boolean =>
-  online && !within(entry?.at, at, NOW_TTL_MS) && !within(entry?.failed, at, WEATHER_RETRY_MS);
+  online && !youngerThan(entry, at, NOW_TTL_MS) && !recentlyFailed(entry, at);

@@ -4,7 +4,7 @@ import { useSettings } from '@/core/settings/settings';
 import { isNetworkBlocked } from '@/core/net/netlog';
 import { now } from '@/core/time/now';
 import { fetchNow, type NowShort } from '@/core/weather/api';
-import { cacheKey, WEATHER_RETRY_MS } from '@/core/weather/cache';
+import { cacheKey } from '@/core/weather/cache';
 import { weatherIcon } from '@/core/weather/icon';
 import {
   noteNowFailed,
@@ -12,6 +12,8 @@ import {
   readNowStore,
   storeNow,
   type NowStore,
+  recentlyFailed,
+  youngerThan,
 } from '@/core/weather/nowCache';
 import { useWeatherSettings } from '@/core/weather/settings';
 import { tWeather } from '@/strings.weather';
@@ -33,7 +35,8 @@ export type RowWeather =
 
 /**
  * A value is shown up to this age: the hour it is fresh plus a short grace for the refresh (or one failed try).
- * Older, the row says "not available" instead of passing an old value off as "now".
+ * Older, it is never passed off as "now": "not available" after a recent failure or offline, else nothing while the
+ * refresh runs.
  */
 export const SHOW_OLD_MS = 75 * 60 * 1000;
 
@@ -53,13 +56,12 @@ export function rowWeather(
   const c = placeCoords(p);
   if (!c) return { kind: 'zone' };
   const entry = store[cacheKey(c[0], c[1])];
-  // A negative age (the device clock was set back) counts as old.
-  const age = entry?.at === undefined ? -1 : at - entry.at;
-  if (entry?.value && age >= 0 && age < SHOW_OLD_MS) return { kind: 'value', value: entry.value };
+  // A future time (the device clock was set back) counts as old.
+  if (entry?.value && youngerThan(entry, at, SHOW_OLD_MS))
+    return { kind: 'value', value: entry.value };
   // Only a recent failure (no new try due yet) or offline reads as "not available"; an old failure while the next
   // request runs shows nothing, like any loading row.
-  const failedAgo = entry?.failed === undefined ? -1 : at - entry.failed;
-  if ((failedAgo >= 0 && failedAgo < WEATHER_RETRY_MS) || !isOnline) return { kind: 'unavailable' };
+  if (recentlyFailed(entry, at) || !isOnline) return { kind: 'unavailable' };
   return undefined;
 }
 

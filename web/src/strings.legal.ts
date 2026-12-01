@@ -246,8 +246,8 @@ export const tLegal = defineBundle(
       'clock-weather': {
         title: 'Die Uhr fragt das Wetter deiner Orte ab',
         body: [
-          'Für jeden Ort aus Nemos Städteliste geht dessen auf etwa zehn Kilometer gerundete Position an open-meteo.com, höchstens einmal pro Stunde und nur solange die Seite offen ist. Nie die Namen deiner Orte, nie deine Einträge.',
-          'Orte, die nicht aus der Städteliste kommen (etwa nur eine Zeitzone), bekommen kein Wetter. Ausschalten kannst du es jederzeit in den Einstellungen der Uhr.',
+          'Für jeden Ort mit einer Position (aus Nemos Städteliste oder beim Import mitgegeben) geht diese Position, auf etwa zehn Kilometer gerundet, an open-meteo.com, höchstens einmal pro Stunde und nur solange die Seite offen ist. Nie die Namen deiner Orte, nie deine Einträge.',
+          'Orte ohne Position (etwa nur eine Zeitzone) bekommen kein Wetter. Ausschalten kannst du es jederzeit in den Einstellungen der Uhr.',
         ],
       },
       maps: {
@@ -557,8 +557,8 @@ export const tLegal = defineBundle(
         'clock-weather': {
           title: 'The clock asks for the weather at your places',
           body: [
-            'For every place from Nemo’s city list, its position rounded to about ten kilometres goes to open-meteo.com, at most once an hour and only while the page is open. Never the names of your places, never your entries.',
-            'Places that do not come from the city list (such as a bare time zone) get no weather. You can switch it off any time in the clock settings.',
+            'For every place with a position (from Nemo’s city list or given on import), that position, rounded to about ten kilometres, goes to open-meteo.com, at most once an hour and only while the page is open. Never the names of your places, never your entries.',
+            'Places without a position (such as a bare time zone) get no weather. You can switch it off any time in the clock settings.',
           ],
         },
         maps: {
