@@ -25,7 +25,7 @@ const manifest: ModuleManifest = {
     head: 'standard',
     signature: 'dial',
   },
-  version: 1,
+  version: 2,
   get description() {
     return t.clock.meta.description;
   },

@@ -8,6 +8,15 @@ export const clock: Strings['clock'] = {
     widget: 'Time elsewhere',
     showZone: 'Show the time zone under the place',
     showZoneHelp: 'Shows the time zone under each place on the page, for example Asia/Tokyo.',
+    weather: 'Show weather at places',
+    weatherHelp:
+      'Shows the temperature and weather right now next to each place from the city list. For this its rough position (rounded to about 10 km) goes to open-meteo.com, never its name. At most once an hour and only while the page is open.',
+  },
+  weather: {
+    now: (temp, word) => `${temp} · ${word}`,
+    aria: (temp, word) => `Weather: ${temp}, ${word}`,
+    zoneOnly: 'No weather for time zones',
+    unavailable: 'Weather not available right now',
   },
   title: 'Clock',
   here: 'Here',

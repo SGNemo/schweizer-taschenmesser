@@ -15,6 +15,7 @@ import { HeroFigure, HeroSlot, SignatureMark } from '@/ui/identity';
 import { AddPlaceDialog } from '../components/AddPlaceDialog';
 import { RemindDialog } from '../components/RemindDialog';
 import { RenameDialog } from '../components/RenameDialog';
+import { PlaceWeatherLine, usePlaceWeather, weatherAria } from '../components/PlaceWeather';
 import { SkyPanel, useClockSkies, usePlaceScene } from '../components/PlaceSky';
 import { MAX_PLACES, listPlaces, placeRepo, reorderPlaces, type StoredPlace } from '../repo';
 import { settings, type ClockPrefs } from '../settings';
@@ -43,6 +44,7 @@ export default function ClockPage() {
   useOpenParam((id) => placeRepo.get(id), setRenaming);
   const skies = useClockSkies();
   const sceneOf = usePlaceScene();
+  const weatherOf = usePlaceWeather(places, at);
 
   // `?new=1` (Quick-Add, widget, palette) opens the search; closing drops the parameter.
   const addOpen = adding || !!params.get('new');
@@ -126,6 +128,8 @@ export default function ClockPage() {
               onReorder={(ids) => void changeWithUndo(() => reorderPlaces(ids), t.clock.moved)}
               renderItem={(p, index, handle) => {
                 const line = placeLine(at, p.zone, here);
+                const weather = weatherOf?.(p);
+                const weatherPart = weatherAria(weather);
                 return (
                   <div
                     className={`${styles.row} ${skies ? styles.skyRow : ''}`}
@@ -139,7 +143,7 @@ export default function ClockPage() {
                       aria-label={t.clock.aria(
                         p.label,
                         line.shown,
-                        `${line.dayPart}, ${line.context}`,
+                        `${line.dayPart}, ${line.context}${weatherPart ? `, ${weatherPart}` : ''}`,
                       )}
                       role="group"
                     >
@@ -149,6 +153,7 @@ export default function ClockPage() {
                         <Icon name={line.night ? 'moon' : 'sun'} size={16} />
                         {line.dayPart} · {line.context}
                       </span>
+                      <PlaceWeatherLine weather={weather} />
                     </div>
                     <time className={styles.time} dateTime={`${line.date}T${line.time}`}>
                       {line.shown}

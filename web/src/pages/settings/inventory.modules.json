@@ -196,6 +196,11 @@
         "type": "boolean",
         "label": "Zeitzone unter dem Ort zeigen",
         "default": true
+      },
+      "weather": {
+        "type": "boolean",
+        "label": "Wetter bei Orten zeigen",
+        "default": false
       }
     }
   },

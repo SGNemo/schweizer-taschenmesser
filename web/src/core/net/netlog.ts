@@ -21,6 +21,7 @@ export type NetReason =
   | 'connector'
   | 'ai'
   | 'weather'
+  | 'clock'
   | 'maps'
   | 'currency'
   | 'ip'
@@ -163,6 +164,18 @@ const HOST_REASONS: [RegExp, NetReason][] = [
   ],
 ];
 
+/**
+ * "Wetter bei Orten" in the clock asks the same provider as the weather, but only for the weather now (`fetchNow`:
+ * `current` = these fields, nothing hourly or daily). Kept as a literal: `core/weather/api` loads the platform, which
+ * loads this file (`netlog.test.ts` pins both lists to each other).
+ */
+export const CLOCK_WEATHER_FIELDS = 'temperature_2m,weather_code,is_day';
+const isClockWeather = (host: string, url: URL): boolean =>
+  host === 'api.open-meteo.com' &&
+  url.searchParams.get('current') === CLOCK_WEATHER_FIELDS &&
+  !url.searchParams.has('hourly') &&
+  !url.searchParams.has('daily');
+
 /** Host (with port) and reason of a URL. Pure, so the log never needs a caller to name the reason. */
 export function describeRequest(url: string): { host: string; reason: NetReason } {
   let parsed: URL;
@@ -172,6 +185,7 @@ export function describeRequest(url: string): { host: string; reason: NetReason 
     return { host: '?', reason: 'other' };
   }
   const host = parsed.host.toLowerCase();
+  if (isClockWeather(host, parsed)) return { host, reason: 'clock' };
   const hit = HOST_REASONS.find(([re]) => re.test(host));
   if (hit) return { host, reason: hit[1] };
   // The user's own sync server is recognised by its API paths, whatever its address is.

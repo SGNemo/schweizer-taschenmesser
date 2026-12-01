@@ -11554,6 +11554,15 @@ export const de = {
       widget: 'Uhrzeit anderswo',
       showZone: 'Zeitzone unter dem Ort zeigen',
       showZoneHelp: 'Zeigt auf der Seite unter jedem Ort seine Zeitzone, zum Beispiel Asia/Tokyo.',
+      weather: 'Wetter bei Orten zeigen',
+      weatherHelp:
+        'Zeigt neben jedem Ort aus der Städteliste Temperatur und Wetter von jetzt. Dafür geht seine ungefähre Position (auf etwa 10 km gerundet) an open-meteo.com, nie sein Name. Höchstens einmal pro Stunde und nur, solange die Seite offen ist.',
+    },
+    weather: {
+      now: (temp: string, word: string) => `${temp} · ${word}`,
+      aria: (temp: string, word: string) => `Wetter: ${temp}, ${word}`,
+      zoneOnly: 'Kein Wetter für Zeitzonen',
+      unavailable: 'Wetter gerade nicht abrufbar',
     },
     title: 'Uhr',
     here: 'Hier',
