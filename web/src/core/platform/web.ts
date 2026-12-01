@@ -168,6 +168,11 @@ export function clipboardService(
   };
 }
 
+/** E2E phone only: it reads the fake's clipboard on a tap and keeps the secret time mark (package 4). */
+function fakePhoneReadsClip(): boolean {
+  return isE2eBuild() && e2eKind() === 'android';
+}
+
 /** `--mode e2e` and the seeded Dev-Preview build `--mode e2e-seed` (screenshots) use the fakes. */
 function isE2eBuild(): boolean {
   return import.meta.env.MODE === 'e2e' || import.meta.env.MODE === 'e2e-seed';
@@ -313,10 +318,10 @@ export function createWebPlatform(): PlatformService {
           read: () => navigator.clipboard.readText(),
           clear: () => navigator.clipboard.writeText(''),
         },
-        { mark: isE2eBuild() && e2eKind() === 'android' },
+        { mark: fakePhoneReadsClip() },
       ),
       // E2E phone only: the fake's clipboard (`__exchangeFake.setClipboard`); the PWA never sends it
-      isE2eBuild() && e2eKind() === 'android' ? readFakeClipboard : undefined,
+      fakePhoneReadsClip() ? readFakeClipboard : undefined,
     ),
     app: {
       version: async () => (typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.0.0'),

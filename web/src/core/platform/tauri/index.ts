@@ -245,6 +245,8 @@ const inAppData = { baseDir: BaseDirectory.AppData } as const;
 
 export async function createTauriPlatform(): Promise<PlatformService> {
   const kind = detectKind();
+  // „Zwischenablage senden“ (device exchange, package 4): only the phone reads its clipboard on a tap
+  const phoneReadsClip = kind === 'android';
   const fetchFn: typeof fetch = loggedFetch((input, init) =>
     nativeFetch(input as string | URL | Request, nativeInit(init)).then((res) =>
       checkRedirect(res, init),
@@ -277,11 +279,11 @@ export async function createTauriPlatform(): Promise<PlatformService> {
           clear: () => clear(),
         },
         // the phone keeps the time of its last secret copy for „Zwischenablage senden“ (package 4)
-        { mark: kind === 'android' },
+        { mark: phoneReadsClip },
       ),
       // „Zwischenablage senden“ (device exchange, package 4): the phone only, read by the shell on the tap with the
       // source app's „vertraulich“ mark
-      kind === 'android'
+      phoneReadsClip
         ? () => invoke<{ text: string; sensitive: boolean } | null>('exchange_client_clip')
         : undefined,
     ),
