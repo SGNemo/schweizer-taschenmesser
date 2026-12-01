@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { DueTone } from '@/core/time/due';
 import { IconButton } from '../Button';
 import { Icon } from '../icons';
@@ -12,8 +13,8 @@ export interface DueEntry {
   /** State from `dueState()`: label on the right plus tone. */
   tone: DueTone;
   label: string;
-  /** Optional amount shown before the state ("12,99 €"). */
-  amount?: string;
+  /** Optional amount shown before the state ("12,99 €"); a node, so a money card can pass `<Amount>`. */
+  amount?: ReactNode;
   /** One-tap action on the row ("bezahlt", "erledigt"); the label names the entry for screen readers. */
   action?: { label: string; run: () => void };
 }
@@ -31,7 +32,8 @@ export function DueList({
   ...emptyProps
 }: WidgetEmpty & {
   loading: boolean;
-  summary?: string;
+  /** A node, so a money card can pass a `SensitiveValue` (its reveal) for "Werte ausblenden". */
+  summary?: ReactNode;
   entries: DueEntry[];
   /** "+ 4 weitere" style text builder for hidden rows. */
   moreLabel?: (n: number) => string;
@@ -47,7 +49,7 @@ export function DueList({
     .join(' · ');
   return (
     <WidgetBody loading={loading} isEmpty={entries.length === 0} {...emptyProps}>
-      {summary ? <p className={styles.summary}>{summary}</p> : null}
+      {summary ? <div className={styles.summary}>{summary}</div> : null}
       <ul className={styles.rows}>
         {shown.map((e) => (
           <li key={e.key} className={styles.dueRow} data-tone={e.tone}>

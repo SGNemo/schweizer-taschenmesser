@@ -32,6 +32,16 @@ describe('SensitiveValue', () => {
     expect(screen.getByTestId('sensitive-value')).toBeTruthy();
   });
 
+  it('keeps the keyboard focus: on "Wieder ausblenden" after the reveal, on the placeholder after hiding again', async () => {
+    await setHideValues(true);
+    render(<SensitiveValue>1.234,56 €</SensitiveValue>);
+    (await screen.findByTestId('sensitive-value')).focus();
+    await userEvent.keyboard('{Enter}');
+    expect(document.activeElement).toBe(screen.getByTestId('sensitive-rehide'));
+    await userEvent.keyboard('{Enter}');
+    expect(document.activeElement).toBe(screen.getByTestId('sensitive-value'));
+  });
+
   it('persists the setting', async () => {
     expect(await getHideValues()).toBe(false);
     await setHideValues(true);

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useHideValues } from '@/core/focus/hideValues';
 import { useReveal } from '@/core/focus/reveal';
 import { NoReadAid } from '@/core/text/ReadableText';
@@ -30,6 +30,15 @@ export function SensitiveValue({
 }) {
   const hide = useHideValues();
   const { revealed, owner, reveal, rehide } = useReveal();
+  // The tapped control is replaced: keep the keyboard focus on its counterpart (WCAG 2.4.3), only after a tap here.
+  const moved = useRef(false);
+  const again = useRef<HTMLButtonElement>(null);
+  const mask = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    (revealed ? again : mask).current?.focus();
+  }, [revealed]);
   if (!hide) return <>{children}</>;
   if (revealed)
     return (
@@ -39,7 +48,11 @@ export function SensitiveValue({
           <button
             type="button"
             className={styles.again}
-            onClick={rehide}
+            ref={again}
+            onClick={() => {
+              moved.current = true;
+              rehide();
+            }}
             data-testid="sensitive-rehide"
           >
             <Icon name="eyeOff" size={16} />
@@ -53,7 +66,11 @@ export function SensitiveValue({
       <button
         type="button"
         className={`${styles.mask} ${className ?? ''}`}
-        onClick={reveal}
+        ref={mask}
+        onClick={() => {
+          moved.current = true;
+          reveal();
+        }}
         aria-label={`${t.widgets.valueHidden}. ${t.widgets.valueReveal}`}
         title={compact ? t.widgets.valueReveal : undefined}
         data-testid="sensitive-value"

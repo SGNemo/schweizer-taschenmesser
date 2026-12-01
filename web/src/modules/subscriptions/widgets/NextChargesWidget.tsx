@@ -3,7 +3,7 @@ import { currencyOf, formatMoney, formatTotals } from '@/core/money';
 import { formatDay, today } from '@/core/time/dates';
 import { dueState } from '@/core/time/due';
 import { t } from '@/strings';
-import { DueList, SensitiveValue } from '@/ui';
+import { Amount, DueList, SensitiveValue } from '@/ui';
 import { nextCharge, pickTotals, sortSubscriptions, totalsByCurrency } from '../logic';
 import { subscriptionRepo } from '../repo';
 
@@ -18,7 +18,17 @@ export default function NextChargesWidget() {
     charge: nextCharge(s, day),
   }));
   const first = rows.find((r) => r.charge);
-  const list = (
+  // "Werte ausblenden": the sum line is the card's figure to reveal (its note names the count and the next charge
+  // without amounts); every row keeps its name and state, only its amount is the dots.
+  const note = [
+    t.subscriptions.ext.head.context(subs?.length ?? 0, 0),
+    first?.charge
+      ? `${t.subscriptions.nextCharge}: ${first.s.name} · ${formatDay(first.charge, 'd. MMM')}`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return (
     <DueList
       loading={!subs}
       empty={t.subscriptions.widgetEmpty}
@@ -26,20 +36,22 @@ export default function NextChargesWidget() {
       summary={
         // The sum of what still runs (an ended one no longer counts) and the next charge by name; when nothing
         // runs any more there is no sum to name.
-        first?.charge
-          ? t.subscriptions.ext.widgetSummary(
+        first?.charge ? (
+          <SensitiveValue compact note={note}>
+            {t.subscriptions.ext.widgetSummary(
               formatTotals(pickTotals(totalsByCurrency(subs ?? [], day), 'monthly')),
               first.s.name,
               formatDay(first.charge, 'd. MMM'),
-            )
-          : undefined
+            )}
+          </SensitiveValue>
+        ) : undefined
       }
       entries={rows.map(({ s, charge }) => {
         const state = charge ? dueState(charge, day) : undefined;
         return {
           key: s.id,
           title: s.name,
-          amount: formatMoney(s.amountMinor, currencyOf(s)),
+          amount: <Amount>{formatMoney(s.amountMinor, currencyOf(s))}</Amount>,
           tone: state?.tone ?? 'none',
           label: state?.label ?? '–',
         };
@@ -47,16 +59,4 @@ export default function NextChargesWidget() {
       moreLabel={t.widgets.more}
     />
   );
-  // "Werte ausblenden": the list's sum and row amounts are plain text, so the card is one figure to reveal (as the
-  // finance card); its note names the count and the next charge without amounts. Never the loading or empty state.
-  if (!subs || subs.length === 0) return list;
-  const note = [
-    t.subscriptions.ext.head.context(subs.length, 0),
-    first?.charge
-      ? `${t.subscriptions.nextCharge}: ${first.s.name} · ${formatDay(first.charge, 'd. MMM')}`
-      : '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  return <SensitiveValue note={note}>{list}</SensitiveValue>;
 }
