@@ -12175,7 +12175,7 @@ export const de = {
     clip: {
       send: 'Zwischenablage senden',
       empty: 'In der Zwischenablage ist gerade kein Text.',
-      own: 'Das hat Nemo selbst als vertraulich kopiert. Das schickt der Knopf nicht weiter.',
+      own: 'Das könnte ein Passwort sein, das Nemo selbst kopiert hat. Das schickt der Knopf nicht weiter – wenn nicht, füg den Text ins Feld ein.',
       sensitive: 'Die App hat das als vertraulich markiert. Senden?',
       confirm: 'Senden',
       cancel: 'Nicht senden',
@@ -12188,6 +12188,8 @@ export const de = {
       open: 'Öffnen',
       remove: 'Karte entfernen',
       copied: 'Kopiert',
+      /** A clipboard card from the phone is copied as a secret (package 4): it leaves the clipboard after a minute. */
+      copiedMinute: 'Kopiert – für 1 Minute',
       copyFailed: 'Kopieren ging nicht',
     },
     empty: 'Noch nichts hier. Schick dir eine Notiz, einen Link oder eine Datei.',
@@ -12327,7 +12329,7 @@ export const de = {
               : `${n} Dateien gehen an dein Handy.`,
         /** `to`: where the files go (towards the PC „zu groß“ also means the phone's 2 GB are full). */
         notAll: (n: number, tooLarge: number, unreadable: number, to: 'pc' | 'phone') =>
-          `${n} Dateien gehen nicht mit: ${tooLarge} ${to === 'pc' ? 'passen gerade nicht hinein' : 'zu groß'}, ${unreadable} nicht lesbar.`,
+          `${n} Dateien gehen nicht mit: ${tooLarge} ${to === 'pc' ? (tooLarge === 1 ? 'passt gerade nicht hinein' : 'passen gerade nicht hinein') : 'zu groß'}, ${unreadable} nicht lesbar.`,
         folder: (n: number) =>
           n === 1
             ? 'Ordner gehen noch nicht. Pack ihn als ZIP und schick die Datei.'
@@ -12335,7 +12337,7 @@ export const de = {
       },
       /** Package 4: the phone's room for received files (2 GB) gets tight. */
       spaceTight: (used: string, cap: string) =>
-        `Auf dem Handy liegen ${used} empfangene Dateien, Platz ist für ${cap}. Was du behalten willst: „Speichern unter …“, dann die Karte entfernen – das macht Platz.`,
+        `Auf dem Handy liegen ${used} empfangene Dateien, Platz ist für ${cap}. Was du behalten willst: „Speichern unter …“, dann „Karte und Datei entfernen“ – das macht Platz.`,
     },
     widget: {
       nothing: 'Nichts Neues',

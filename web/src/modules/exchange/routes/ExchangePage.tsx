@@ -651,7 +651,9 @@ function Card({ row, side }: { row: Stored; side: 'pc' | 'phone' }) {
           }}
         >
           {copied === 'yes'
-            ? t.exchange.actions.copied
+            ? row.kind === 'clip'
+              ? t.exchange.actions.copiedMinute
+              : t.exchange.actions.copied
             : copied === 'no'
               ? t.exchange.actions.copyFailed
               : t.exchange.actions.copy}

@@ -96,11 +96,15 @@ function writeSecretMark(at: number | null): void {
 }
 
 /** Clipboard helper on top of any pair of read/write/clear primitives. */
-export function sensitiveClipboard(io: {
-  write(text: string): Promise<void>;
-  read(): Promise<string | undefined>;
-  clear(): Promise<void>;
-}): SensitiveClipboard {
+export function sensitiveClipboard(
+  io: {
+    write(text: string): Promise<void>;
+    read(): Promise<string | undefined>;
+    clear(): Promise<void>;
+  },
+  /** Keep the time mark of the last secret copy (only where the phone reads the clipboard on a tap, package 4). */
+  opts: { mark?: boolean } = {},
+): SensitiveClipboard {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pending: string | undefined;
 
@@ -115,7 +119,7 @@ export function sensitiveClipboard(io: {
       const current = await io.read().catch(() => text);
       if (current === undefined || current === text) await io.clear();
       // cleared, or replaced by the user: Nemo's secret is no longer on the clipboard
-      writeSecretMark(null);
+      if (opts.mark) writeSecretMark(null);
     } catch {
       // Clipboard access can be denied (page not focused); nothing more we can do.
     }
@@ -126,13 +130,13 @@ export function sensitiveClipboard(io: {
       clearTimeout(timer);
       await io.write(text);
       pending = text;
-      writeSecretMark(now());
+      if (opts.mark) writeSecretMark(now());
       timer = setTimeout(() => void clearIfUnchanged(), clearAfterMs);
     },
     clearSensitive: clearIfUnchanged,
     isOwnSensitive(text, marked) {
       if (pending !== undefined) return pending === text;
-      const at = readSecretMark();
+      const at = opts.mark ? readSecretMark() : null;
       return marked && at !== null && now() - at < SECRET_MARK_MS;
     },
   };
@@ -303,11 +307,14 @@ export function createWebPlatform(): PlatformService {
     },
     clipboard: clipboardService(
       (text) => navigator.clipboard.writeText(text),
-      sensitiveClipboard({
-        write: (text) => navigator.clipboard.writeText(text),
-        read: () => navigator.clipboard.readText(),
-        clear: () => navigator.clipboard.writeText(''),
-      }),
+      sensitiveClipboard(
+        {
+          write: (text) => navigator.clipboard.writeText(text),
+          read: () => navigator.clipboard.readText(),
+          clear: () => navigator.clipboard.writeText(''),
+        },
+        { mark: isE2eBuild() && e2eKind() === 'android' },
+      ),
       // E2E phone only: the fake's clipboard (`__exchangeFake.setClipboard`); the PWA never sends it
       isE2eBuild() && e2eKind() === 'android' ? readFakeClipboard : undefined,
     ),

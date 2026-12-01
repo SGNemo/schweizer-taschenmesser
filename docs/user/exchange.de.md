@@ -47,5 +47,5 @@ Am PC kann der Austausch Bescheid geben, wenn etwas ankommt: _Bei Eingang benach
 ## Was nie passiert
 
 - Nemo öffnet oder startet eine empfangene Datei nie von selbst. Programme, Skripte, Verknüpfungen und unbekannte Arten bekommen nur _Im Ordner zeigen_.
-- Die Zwischenablage wird nur gelesen, wenn du _Zwischenablage senden_ tippst – nie im Hintergrund. Hat die App, aus der du kopiert hast, sie als vertraulich markiert, fragt Nemo erst. Ein Passwort, das Nemo selbst kopiert hat, geht nie raus. Der PC schreibt seine Zwischenablage nie von selbst: Du klickst _Kopieren_.
+- Die Zwischenablage wird nur gelesen, wenn du _Zwischenablage senden_ tippst – nie im Hintergrund. Hat die App, aus der du kopiert hast, sie als vertraulich markiert, fragt Nemo erst. Ein Passwort, das Nemo selbst kopiert hat, geht nie raus. Der PC schreibt seine Zwischenablage nie von selbst: Du klickst _Kopieren_. Kopierter Handy-Text bleibt dort eine Minute und kommt nicht in den Zwischenablage-Verlauf.
 - Nichts geht über einen Server, das Internet oder mobile Daten. Aus dem Passwort-Tresor lässt sich nichts senden. Inhalte und Dateinamen kommen nie in ein Log, einen Fehlerbericht oder zum KI-Assistenten.

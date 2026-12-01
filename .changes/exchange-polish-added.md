@@ -2,8 +2,8 @@
 type: added
 area: exchange
 breaking: false
-de: „Austausch“ am Handy: „Zwischenablage senden“ schickt kopierten Text mit einem Tipp an den PC – was eine App als vertraulich markiert hat, erst nach Rückfrage.
-en: "Device drop" on the phone: "Send clipboard" sends copied text to the PC with one tap – what an app marked confidential only after asking.
+de: „Austausch“: „Zwischenablage senden“ schickt kopierten Text vom Handy an den PC (Vertrauliches erst nach Rückfrage); dort bleibt er nach „Kopieren“ eine Minute.
+en: "Device drop": "Send clipboard" sends copied text from the phone to the PC (confidential text only after asking); after "Copy" it stays there for a minute.
 ---
 ---
 type: changed

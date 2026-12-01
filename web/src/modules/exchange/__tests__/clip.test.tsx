@@ -15,6 +15,7 @@ import {
   SECRET_MARK_MS,
   sensitiveClipboard,
 } from '@/core/platform/web';
+import { now } from '@/core/time/now';
 import { t } from '@/strings';
 import { itemRepo } from '../repo';
 import { ClipSend, SpaceLine } from '../routes/ClipSend';
@@ -25,15 +26,18 @@ const hooks = () => (globalThis as { __exchangeFake?: FakeExchangeHooks }).__exc
 function phone() {
   const ex = createFakeExchange('phone');
   let board = '';
-  const sensitive = sensitiveClipboard({
-    write: async (text) => {
-      board = text;
+  const sensitive = sensitiveClipboard(
+    {
+      write: async (text) => {
+        board = text;
+      },
+      read: async () => board,
+      clear: async () => {
+        board = '';
+      },
     },
-    read: async () => board,
-    clear: async () => {
-      board = '';
-    },
-  });
+    { mark: true },
+  );
   const clipboard = clipboardService(async () => undefined, sensitive, readFakeClipboard);
   setPlatform({ ...createWebPlatform(), exchange: ex, clipboard });
   return { ex, clipboard };
@@ -107,11 +111,14 @@ describe('sending the clipboard (phone)', () => {
 
   it('after a restart, a confidential clip within an hour of Nemo’s own secret copy is never sent', async () => {
     // the run that copied the secret is gone (Android ended it before its clear ran): only the time mark is left
-    const before = sensitiveClipboard({
-      write: async () => undefined,
-      read: async () => undefined,
-      clear: async () => undefined,
-    });
+    const before = sensitiveClipboard(
+      {
+        write: async () => undefined,
+        read: async () => undefined,
+        clear: async () => undefined,
+      },
+      { mark: true },
+    );
     await before.writeSensitive('pa55wort', 30_000);
     const { ex } = phone();
     hooks().setClipboard('pa55wort', true);
@@ -124,7 +131,7 @@ describe('sending the clipboard (phone)', () => {
     await user.click(screen.getByRole('button', { name: t.exchange.clip.send }));
     await waitFor(async () => expect(await cards()).toHaveLength(1));
     // an hour later the clipboard has been cleared by Android: a marked clip is another app's again
-    localStorage.setItem('__tmSecretCopiedAt', String(Date.now() - SECRET_MARK_MS - 1));
+    localStorage.setItem('__tmSecretCopiedAt', String(now() - SECRET_MARK_MS - 1));
     hooks().setClipboard('PIN 1', true);
     await user.click(screen.getByRole('button', { name: t.exchange.clip.send }));
     expect(await screen.findByText(t.exchange.clip.sensitive)).toBeInTheDocument();

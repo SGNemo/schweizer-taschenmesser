@@ -799,7 +799,7 @@ pub async fn exchange_client_space<R: Runtime>(app: AppHandle<R>) -> Result<Spac
     tauri::async_runtime::spawn_blocking(move || {
         let (_, files) = disk(&app)?;
         Ok(SpaceDto {
-            used: files.used_bytes(),
+            used: files.used(),
             cap: Limits::PHONE.cap.unwrap_or(0),
         })
     })
@@ -1004,7 +1004,7 @@ mod tests {
         assert_eq!(files.finish(&pc, s, &id), ResultCode::Ok);
         let token = files.views().last().unwrap().token.clone();
         let path = crate::exchange_files::received(&files, &token).unwrap();
-        assert!(files.used_bytes() >= bytes.len() as u64);
+        assert!(files.used() >= bytes.len() as u64);
         // a file outside the folder is never deleted, even when a card names it
         forget_here(
             &files,
@@ -1029,7 +1029,7 @@ mod tests {
             std::slice::from_ref(&token),
         );
         assert!(files.view(&token).is_none() && !path.exists());
-        assert_eq!(files.used_bytes(), 0);
+        assert_eq!(files.used(), 0);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

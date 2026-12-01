@@ -269,12 +269,16 @@ export async function createTauriPlatform(): Promise<PlatformService> {
     },
     clipboard: clipboardService(
       (text) => writeText(text),
-      sensitiveClipboard({
-        // NS8: marked sensitive (Android: no preview; Windows: not in history or cloud clipboard)
-        write: (text) => writeSecret(text),
-        read: () => readText().catch(() => undefined),
-        clear: () => clear(),
-      }),
+      sensitiveClipboard(
+        {
+          // NS8: marked sensitive (Android: no preview; Windows: not in history or cloud clipboard)
+          write: (text) => writeSecret(text),
+          read: () => readText().catch(() => undefined),
+          clear: () => clear(),
+        },
+        // the phone keeps the time of its last secret copy for „Zwischenablage senden“ (package 4)
+        { mark: kind === 'android' },
+      ),
       // „Zwischenablage senden“ (device exchange, package 4): the phone only, read by the shell on the tap with the
       // source app's „vertraulich“ mark
       kind === 'android'

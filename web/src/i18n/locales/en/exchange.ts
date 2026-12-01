@@ -47,7 +47,7 @@ export const exchange: Strings['exchange'] = {
   clip: {
     send: 'Send clipboard',
     empty: 'There is no text on the clipboard right now.',
-    own: 'Nemo copied this itself as confidential. This button does not pass it on.',
+    own: 'This may be a password Nemo copied itself. The button does not send it on – if it is not, paste the text into the field.',
     sensitive: 'The app marked this as confidential. Send it?',
     confirm: 'Send',
     cancel: 'Do not send',
@@ -60,6 +60,7 @@ export const exchange: Strings['exchange'] = {
     open: 'Open',
     remove: 'Remove card',
     copied: 'Copied',
+    copiedMinute: 'Copied – for 1 minute',
     copyFailed: 'Could not copy',
   },
   empty: 'Nothing here yet. Send yourself a note, a link or a file.',
@@ -188,14 +189,14 @@ export const exchange: Strings['exchange'] = {
             ? `${n} files go to your PC.`
             : `${n} files go to your phone.`,
       notAll: (n: number, tooLarge: number, unreadable: number, to: 'pc' | 'phone') =>
-        `${n} files do not go along: ${tooLarge} ${to === 'pc' ? 'do not fit right now' : 'too large'}, ${unreadable} unreadable.`,
+        `${n} files do not go along: ${tooLarge} ${to === 'pc' ? (tooLarge === 1 ? 'does not fit right now' : 'do not fit right now') : 'too large'}, ${unreadable} unreadable.`,
       folder: (n: number) =>
         n === 1
           ? 'Folders do not work yet. Pack it as a ZIP and send the file.'
           : 'Folders do not work yet. Pack them as ZIPs and send the files.',
     },
     spaceTight: (used: string, cap: string) =>
-      `Received files take ${used} on the phone, there is room for ${cap}. What you want to keep: “Save as …”, then remove the card – that makes room.`,
+      `Received files take ${used} on the phone, there is room for ${cap}. What you want to keep: “Save as …”, then “Remove card and file” – that makes room.`,
   },
   widget: {
     nothing: 'Nothing new',

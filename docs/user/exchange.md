@@ -47,5 +47,5 @@ On the PC Device drop can tell you when something arrives: _Notify when somethin
 ## What never happens
 
 - Nemo never opens or runs a received file by itself. Programs, scripts, shortcuts and unknown types only get _Show in folder_.
-- The clipboard is read only when you tap _Send clipboard_ – never in the background. If the app you copied from marked it confidential, Nemo asks first. A password Nemo copied itself is never sent. The PC never writes its clipboard by itself: you click _Copy_.
+- The clipboard is read only when you tap _Send clipboard_ – never in the background. If the app you copied from marked it confidential, Nemo asks first. A password Nemo copied itself is never sent. The PC never writes its clipboard by itself: you click _Copy_. Copied phone text stays there for one minute and stays out of the clipboard history.
 - Nothing goes over a server, the internet or mobile data. Nothing from the password vault can be sent. Contents and file names never go into a log, a bug report or the AI assistant.
