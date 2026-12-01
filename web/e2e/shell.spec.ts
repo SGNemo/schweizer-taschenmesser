@@ -271,6 +271,19 @@ test.describe('shell: the plus never covers the end of a page (G17, phone 390 px
     );
     const fab = page.getByTestId('bottom-plus');
     await expect(fab).toBeVisible();
+    // The board lays the last thing after the field has cleared (the run writes, the board reads again): measure the
+    // page only once it has stopped growing, or the scroll below lands before the last row.
+    let height = -1;
+    await expect
+      .poll(
+        async () => {
+          const before = height;
+          height = await page.evaluate(() => document.documentElement.scrollHeight);
+          return height === before;
+        },
+        { intervals: [500] },
+      )
+      .toBe(true);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     // The lowest content of the page (inside <main>) against the top of the plus.
     const contentBottom = await page.evaluate(() =>
