@@ -216,10 +216,12 @@ test.describe('Weather module', () => {
     const frame = page.getByTestId('module-frame');
     await expect(frame.getByTestId('sky')).toBeAttached();
     await expect(frame.getByTestId('weather-now')).toContainText('fühlt sich an wie 12°');
-    // The facts fill the stage's signature slot; the frame's default mark is not drawn beside them.
+    // Desktop: the facts fill the stage's signature slot; phone: they stand directly under the stage, in the page
+    // (weather-scenes-2, CONCEPT-INFO §1). The frame's default mark is not drawn beside them.
     const slot = frame.getByTestId('module-signature');
-    await expect(slot.getByTestId('weather-keys')).toContainText('Regen ab 15 Uhr');
-    await expect(slot.getByTestId('weather-keys')).toContainText('Wind 14 km/h');
+    const facts = isMobile ? page.getByTestId('weather-facts') : slot;
+    await expect(facts.getByTestId('weather-keys')).toContainText('Regen ab 15 Uhr');
+    await expect(facts.getByTestId('weather-keys')).toContainText('Wind 14 km/h');
     await expect(slot.locator('span[data-signature]')).toHaveCount(0);
     const preview = page.getByTestId('weather-preview');
     await expect(preview.getByTestId('weather-hours').locator('label')).toHaveCount(24);
@@ -482,7 +484,10 @@ test.describe('Weather scene in the head (package 1b)', () => {
     await expect(page.getByTestId('weather-rain-soon')).toHaveCount(0);
   });
 
-  test('the hint lives in the stage as a pill, nothing above the head', async ({ page }) => {
+  test('the hint is a pill in the stage (phone: right under it), nothing above the head', async ({
+    page,
+    isMobile,
+  }) => {
     await mockScene(page, { night: true, hints: 2 });
     await chooseLindenau(page);
     await ready(page, '/weather');
@@ -492,7 +497,9 @@ test.describe('Weather scene in the head (package 1b)', () => {
     await expect(scene).toHaveAttribute('data-cond', 'mostlyClear');
     await expect(scene).toHaveAttribute('data-ink', 'light');
     await expect(frame.getByTestId('sky')).toBeAttached();
-    const pill = frame.getByTestId('weather-warning');
+    const pill = (isMobile ? page.getByTestId('weather-facts') : frame).getByTestId(
+      'weather-warning',
+    );
     await expect(pill).toHaveCount(1);
     await expect(pill).toHaveAttribute('role', 'note');
     await expect(pill).toHaveAccessibleName('Wetterhinweis');
@@ -519,8 +526,10 @@ test.describe('Weather scene in the head (package 1b)', () => {
         await expect(page.getByTestId('weather-keys')).toBeVisible();
         await expect(page.getByTestId('weather-warning')).toHaveCount(hints > 0 ? 1 : 0);
         const box = (await page.getByTestId('module-frame').boundingBox())!;
-        const base = phone ? 272 : 280;
-        const most = hints === 2 ? (phone ? 300 : 290) : base;
+        // weather-scenes-2 CONCEPT §5: desktop 320 px fixed, also with two hints; phone: the picture is 256 px
+        // (hints stand under it), a wrapped detail line may grow it a little.
+        const base = phone ? 256 : 320;
+        const most = phone ? 300 : 320;
         expect(box.height, `stage at ${w} px, ${hints} hint(s)`).toBeGreaterThanOrEqual(base - 1);
         expect(box.height, `stage at ${w} px, ${hints} hint(s)`).toBeLessThanOrEqual(most + 1);
       });
@@ -594,13 +603,15 @@ test.describe('Sky events (package 3)', () => {
       await page.setViewportSize({ width: w, height: h });
       await eclipseDay(page, 2);
       const frame = page.getByTestId('module-frame');
-      await expect(frame.getByTestId('weather-safety')).toContainText('Sonnenfinsternis-Brille');
-      // Desktop: one hint beside the safety pill, the second under the head; phone: both hints under the head.
+      // Phone: the safety pill and the hints stand directly under the stage (weather-scenes-2, CONCEPT-INFO §1).
+      const near = phone ? page.getByTestId('weather-facts') : frame;
+      await expect(near.getByTestId('weather-safety')).toContainText('Sonnenfinsternis-Brille');
+      // Desktop: one hint beside the safety pill, the second under the head; phone: no hint in the stage.
       await expect(frame.getByTestId('weather-warning')).toHaveCount(phone ? 0 : 1);
       await expect(
         page.getByTestId('weather-late-warning').getByTestId('weather-warning'),
       ).toHaveCount(1);
-      const keys = frame.getByTestId('weather-keys');
+      const keys = near.getByTestId('weather-keys');
       await expect(keys).toContainText(/Sonnenfinsternis \d\d:\d\d–\d\d:\d\d/);
       // Phone: the event takes the wind chip's place; the wind goes to the line under the stage.
       if (phone) {
@@ -608,7 +619,7 @@ test.describe('Sky events (package 3)', () => {
         await expect(keys).not.toContainText('Wind');
       }
       const box = (await frame.boundingBox())!;
-      expect(box.height).toBeLessThanOrEqual((phone ? 300 : 290) + 1);
+      expect(box.height).toBeLessThanOrEqual((phone ? 300 : 320) + 1);
       await expect(page.getByTestId('weather-sky-next')).toContainText('Als Nächstes');
     });
 
@@ -688,7 +699,9 @@ test.describe('Official warnings and aurora (package 3b)', () => {
       await chooseLindenau(page);
       await ready(page, '/weather');
       const frame = page.getByTestId('module-frame');
-      const pill = frame.getByTestId('weather-official');
+      const pill = (phone ? page.getByTestId('weather-facts') : frame).getByTestId(
+        'weather-official',
+      );
       await expect(pill).toContainText('Amtliche Unwetterwarnung: Orkanartige Böen');
       await expect(pill.getByRole('listitem')).toHaveCount(2);
       await expect(pill).toContainText('+ 1 weitere');
@@ -697,7 +710,7 @@ test.describe('Official warnings and aurora (package 3b)', () => {
         page.getByTestId('weather-late-warning').getByTestId('weather-official'),
       ).toHaveCount(1);
       const box = (await frame.boundingBox())!;
-      expect(box.height).toBeLessThanOrEqual((phone ? 300 : 290) + 1);
+      expect(box.height).toBeLessThanOrEqual((phone ? 300 : 320) + 1);
       // Only the rounded position of the main place leaves the device.
       expect(asked.length).toBeGreaterThan(0);
       expect(new URL(asked[0]!).searchParams.get('CQL_FILTER')).toBe(

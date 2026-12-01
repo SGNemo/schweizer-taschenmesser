@@ -40,7 +40,13 @@ test.describe('Visible progress without pressure', () => {
     ).toBeVisible();
   });
 
-  test('the week review is positive, and ticking something off updates it', async ({ page }) => {
+  test('the week review is positive, and ticking something off updates it', async ({
+    page,
+    isMobile,
+  }) => {
+    // The day plan, the week review and the wrap-up stand only in the wide ToDo card; the phone's narrow card shows
+    // „Jetzt dran“ only (feat(todos): one ToDo card).
+    test.skip(isMobile, 'wide ToDo card only');
     await page.clock.setFixedTime(new Date('2026-09-29T10:00:00'));
     await switchOn(page, ['Rückblick auf die Woche']);
     // Two planned ToDos: the first is the suggestion ("Jetzt dran"), the other one is a plan row.
@@ -60,7 +66,11 @@ test.describe('Visible progress without pressure', () => {
 
   test('in the evening "Tag abschließen" moves what is left to tomorrow; morning has no such card', async ({
     page,
+    isMobile,
   }) => {
+    // The day plan, the week review and the wrap-up stand only in the wide ToDo card; the phone's narrow card shows
+    // „Jetzt dran“ only (feat(todos): one ToDo card).
+    test.skip(isMobile, 'wide ToDo card only');
     await page.clock.setFixedTime(new Date('2026-09-29T10:00:00'));
     await addTodo(page, 'Wäsche aufhängen');
     await ready(page, '/');
@@ -80,7 +90,13 @@ test.describe('Visible progress without pressure', () => {
     await expect(wrap).toContainText('Alles für heute erledigt');
   });
 
-  test('every aid has a switch in Settings and goes away when it is off', async ({ page }) => {
+  test('every aid has a switch in Settings and goes away when it is off', async ({
+    page,
+    isMobile,
+  }) => {
+    // The day plan, the week review and the wrap-up stand only in the wide ToDo card; the phone's narrow card shows
+    // „Jetzt dran“ only (feat(todos): one ToDo card).
+    test.skip(isMobile, 'wide ToDo card only');
     await page.clock.setFixedTime(new Date('2026-09-29T10:00:00'));
     await addTodo(page, 'Etwas Kleines');
     await switchOn(page, ['Rückblick auf die Woche', '„n in Folge“ bei Wiederholungen']);
