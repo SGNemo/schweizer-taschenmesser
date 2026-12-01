@@ -197,7 +197,7 @@ describe('weather widget (overview)', () => {
     await chooseWeatherPlace('Bern, Schweiz', 46.95, 7.45);
     renderWidget();
     await waitFor(() =>
-      expect(screen.getByTestId('weather-widget')).toHaveTextContent(/9°.*Regen.*Stand 0?9:05/),
+      expect(screen.getByTestId('weather-widget')).toHaveTextContent(/9°.*Regen.*Stand 0?8:05/),
     );
     expect(f).not.toHaveBeenCalled();
   });
@@ -538,7 +538,7 @@ describe('weather page', () => {
         forecast: {
           temp: 9,
           group: 'rain',
-          time: '2026-10-19T11:05',
+          time: '2026-10-19T10:05',
           hours: [{ time: '2026-10-19T12:00', temp: 9, group: 'rain', rain: 90 }],
           days: [{ date: '2026-10-19', min: 4, max: 11, group: 'rain', rain: 90 }],
         },
@@ -547,7 +547,7 @@ describe('weather page', () => {
     await chooseWeatherPlace('Bern, Schweiz', 46.95, 7.45);
     renderPage();
     const now = await screen.findByTestId('weather-now');
-    expect(now).toHaveTextContent(/Stand 0?11:05/);
+    expect(now).toHaveTextContent(/Stand 0?10:05/);
     expect(screen.getByTestId('weather-hours').querySelectorAll('label')).toHaveLength(1);
     expect(f).not.toHaveBeenCalled();
   });

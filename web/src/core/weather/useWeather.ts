@@ -4,20 +4,21 @@ import { fetchForecast, type Forecast } from './api';
 import {
   cacheKey,
   CACHE_VERSION,
-  isFresh,
+  isStale,
   noteTried,
   readCache,
   readTried,
   shouldFetch,
   writeCache,
 } from './cache';
+import { pageVisible, useWeatherBeat } from './clock';
 import { isWeatherActive, officialOn, useWeatherSettings } from './settings';
 import { refreshOfficial } from './warningsOfficial';
 
 export interface WeatherView {
   place: string;
   forecast: Forecast;
-  /** Epoch ms of the values; the line shows "Stand hh:mm" when they are older than the cache lifetime. */
+  /** Epoch ms of the values; the line shows "Stand hh:mm" when the hourly request was missed (`WEATHER_STALE_MS`). */
   at: number;
   stale: boolean;
 }
@@ -39,6 +40,8 @@ function request(key: string, lat: number, lon: number): Promise<Forecast> {
  * loading, nothing cached and not reachable). Never an error state: the line then simply is not there.
  * An older cached forecast of the same place is kept (marked stale) when offline or a request fails.
  * `needsPreview`: the preview is open, so a cached value without preview data is asked for once more.
+ * While the app is open it looks again at every beat of the weather clock (`clock.ts`): the caller re-renders (its sky
+ * follows the clock), and the forecast is asked again once it is an hour old – one request for all views.
  */
 export function useWeather(needsPreview = false): WeatherView | undefined {
   return useWeatherRequest(needsPreview).view;
@@ -67,12 +70,19 @@ export function useWeatherRequest(needsPreview = false): {
   const lat = settings?.lat ?? 0;
   const lon = settings?.lon ?? 0;
   const key = cacheKey(lat, lon);
-  const cached = useMemo(() => (active ? readCache() : undefined), [active, key]);
+  // the weather clock's beat: re-read the stored value (another view may have stored a newer one) and look again
+  const beat = useWeatherBeat();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `beat` is the reason to read the storage again
+  const cached = useMemo(() => (active ? readCache() : undefined), [active, key, beat]);
 
-  const hit = fetched?.key === key ? fetched : cached?.key === key ? cached : undefined;
+  // the newer of what this mount fetched and what is stored: the old value stays until the new one is there
+  const own = fetched?.key === key ? fetched : undefined;
+  const stored = cached?.key === key ? cached : undefined;
+  const hit = own && (!stored || own.at >= stored.at) ? own : stored;
   const [failedKey, setFailedKey] = useState<string>();
 
-  // One request per place (and preview need) per mount: a re-render that only swaps the cached object must not ask again.
+  // One request per place, preview need and stored value per mount: a re-render that only swaps the cached object must
+  // not ask again; a new value (the next hour) may.
   // The answer is kept even if the effect re-ran meanwhile; only an unmounted hook stops listening.
   const mounted = useRef(true);
   useEffect(() => {
@@ -84,8 +94,10 @@ export function useWeatherRequest(needsPreview = false): {
   const asked = useRef<string | undefined>(undefined);
   useEffect(() => {
     const online = typeof navigator === 'undefined' || navigator.onLine !== false;
-    if (!active || !shouldFetch(hit, key, now(), online, readTried(), needsPreview)) return;
-    const token = `${key}|${needsPreview}`;
+    // a hidden page asks nothing; the clock's beat on its return looks again at once
+    if (!active || !pageVisible()) return;
+    if (!shouldFetch(hit, key, now(), online, readTried(), needsPreview)) return;
+    const token = `${key}|${needsPreview}|${hit?.at ?? ''}`;
     if (asked.current === token) return;
     asked.current = token;
     request(key, lat, lon)
@@ -99,7 +111,7 @@ export function useWeatherRequest(needsPreview = false): {
         noteTried({ key, at: now() });
         if (mounted.current) setFailedKey(key);
       });
-  }, [active, key, lat, lon, hit, needsPreview]);
+  }, [active, key, lat, lon, hit, needsPreview, beat]);
 
   // Official warnings of the main place (package 3b): asked with the forecast, on their own key and schedule; nothing
   // leaves the device outside Germany, with the switch off or offline (`refreshOfficial` checks all of it).
@@ -119,7 +131,7 @@ export function useWeatherRequest(needsPreview = false): {
         (inflight?.key === key || shouldFetch(hit, key, now(), online, readTried(), needsPreview)),
     };
   return {
-    view: { place, forecast: hit.forecast, at: hit.at, stale: !isFresh(hit, key, now()) },
+    view: { place, forecast: hit.forecast, at: hit.at, stale: isStale(hit.at, now()) },
     coming: false,
   };
 }
