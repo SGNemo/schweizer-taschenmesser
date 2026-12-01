@@ -298,7 +298,7 @@
 }
 /* The table scrolls inside its own box on a narrow window; the page never does. */
 .planScroll {
-  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
   border-radius: var(--radius-lg);
   background: var(--surface-raised);
