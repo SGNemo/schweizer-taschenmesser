@@ -111,4 +111,25 @@ describe('OverviewHead', () => {
     // The weather link keeps its own label; the marks add no semantics.
     expect(await screen.findByRole('link', { name: /^Wetter: 14°/ })).toBeTruthy();
   });
+
+  it('the cockpit strip: the same head with the place in the weather line, no greeting, no tools', async () => {
+    weather.value = sunny;
+    draw(<OverviewHead cockpit weather />);
+    expect(screen.getByTestId('cockpit-head').hasAttribute('data-cockpit')).toBe(true);
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+    expect(screen.getByText('Dienstag, 29. September').tagName).toBe('TIME');
+    const link = await screen.findByRole('link', {
+      name: 'Wetter: Bern · 14° · leicht bewölkt · ab 15 Uhr Regen',
+    });
+    expect(link.getAttribute('href')).toBe('/weather');
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('the cockpit strip without the picture ("Aufgeräumt") is the plain line', async () => {
+    weather.value = sunny;
+    const { container } = draw(<OverviewHead cockpit weather panorama={false} />);
+    expect(container.querySelector('[data-testid="panorama"]')).toBeNull();
+    expect(container.querySelector('header')?.hasAttribute('data-panorama')).toBe(false);
+    expect(await screen.findByRole('link', { name: /^Wetter: Bern · 14°/ })).toBeTruthy();
+  });
 });

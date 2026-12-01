@@ -327,9 +327,6 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // the home view "Ruhig" never takes the tone, also not while its cards are being edited
   const skyTone = !calmView && pictures !== 'tidy' && !sceneEnv.calm ? skyToneOf(sky) : undefined;
   // a few cards and a short loop: computed on each render, like `shown` itself
-  // the cockpit's weather tile (large display): only while no weather card is on the cockpit, like the head's line
-  const weatherTile =
-    cockpit && !editing && layoutRead && !!layout.stats && !!states?.weather && !weatherCard;
   const kinds = pictureKinds(
     shown
       .filter((e) => !layout.hidden.includes(e.key))
@@ -338,8 +335,6 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
       view: cockpit ? 'cockpit' : calmView ? 'calm' : 'all',
       pictures,
       off: picturesOff,
-      // the weather tile of the large display (`CockpitWeather`) is a scene on the page: it takes one of the cap's places
-      reserved: weatherTile && pictures !== 'tidy' && !sceneEnv.calm ? 1 : 0,
     },
   );
 
@@ -371,7 +366,15 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
               {t.homeEdit.done}
             </Button>
           </div>
-        ) : null
+        ) : (
+          // the overview's head as the cockpit's strip: the panorama under "Verspielt", else the plain line; the
+          // weather line only while no weather card is on the cockpit (never the same weather twice, as on the overview)
+          <OverviewHead
+            cockpit
+            weather={layoutRead && !!states?.weather && !weatherCard}
+            panorama={pictures === 'playful'}
+          />
+        )
       ) : (
         <OverviewHead
           weather={layoutRead && !!states?.weather && !weatherCard}
@@ -429,7 +432,7 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
           {!editing ? <ResumeCard /> : null}
         </>
       )}
-      {cockpit && !editing && layout.stats ? <CockpitStats weather={weatherTile} /> : null}
+      {cockpit && !editing && layout.stats ? <CockpitStats /> : null}
       {blocksReady && stripOn ? <AttentionStrip covers={covers} items={attention} /> : null}
       {blocksReady && agendaOn ? <AgendaBlock items={agendaItems} /> : null}
 

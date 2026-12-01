@@ -107,6 +107,24 @@
   border-radius: var(--radius-lg);
 }
 
+/* The cockpit's strip (maintainer 2026-12-02): the same head on the same panorama, lower for the cockpit's density –
+   the date and the weather line (with the place) in one row on the picture's quiet third, no greeting, no tools. */
+.head[data-cockpit] {
+  margin-bottom: var(--space-4);
+}
+.head[data-cockpit] .panorama {
+  height: 136px;
+}
+.head[data-cockpit] .panoramaPhone {
+  height: 112px;
+}
+.head[data-cockpit] .onPicture {
+  padding: var(--space-3) var(--space-4) 0;
+}
+.head[data-cockpit] .meta {
+  margin-top: 0;
+}
+
 /* Phone: the tools stay one row (the "Cockpit" button shows its icon only), and the date is plain text again, so the
    head is three short lines. */
 @media (max-width: 40rem) {

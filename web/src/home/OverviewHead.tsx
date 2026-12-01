@@ -25,6 +25,7 @@ export function OverviewHead({
   tools,
   compactTools = false,
   panorama = false,
+  cockpit = false,
 }: {
   /** The weather module is on: show the short weather line. */
   weather?: boolean;
@@ -33,23 +34,31 @@ export function OverviewHead({
   compactTools?: boolean;
   /** Show the panorama "Mein Tag" (the caller decides: home view "Ausführlich", "Bilder: Verspielt"). */
   panorama?: boolean;
+  /**
+   * The cockpit's strip (maintainer 2026-12-02: "Wetter soll im Cockpit oben eine Leiste sein, so wie in der
+   * Übersicht"): the same head and panorama, lower to fit the cockpit's density, without the greeting (the cockpit has
+   * none) and with the place in the weather line; without the picture it is the same plain line.
+   */
+  cockpit?: boolean;
 }) {
   const to = tOverview.use();
   const phone = useMediaQuery(PHONE_QUERY);
   const day = today();
   const lead = (
     <div className={styles.lead}>
-      <h1 className={styles.greeting}>
-        <span className="sr-only">{t.home.title}:</span>{' '}
-        {to.greeting[dayPart(new Date(now()).getHours())]}
-      </h1>
+      {cockpit ? null : (
+        <h1 className={styles.greeting}>
+          <span className="sr-only">{t.home.title}:</span>{' '}
+          {to.greeting[dayPart(new Date(now()).getHours())]}
+        </h1>
+      )}
       <div className={styles.meta}>
         <time dateTime={day} className={styles.date}>
           {formatDay(day, 'EEEE, d. MMMM')}
         </time>
         {weather ? (
           <Suspense fallback={null}>
-            <WeatherGlance />
+            <WeatherGlance place={cockpit} />
           </Suspense>
         ) : null}
       </div>
@@ -64,9 +73,12 @@ export function OverviewHead({
       {tools}
     </div>
   ) : null;
+  const mark = cockpit
+    ? { 'data-testid': 'cockpit-head', 'data-cockpit': '' }
+    : { 'data-testid': 'overview-head' };
   if (panorama && phone)
     return (
-      <header className={styles.head} data-testid="overview-head" data-panorama="phone">
+      <header className={styles.head} {...mark} data-panorama="phone">
         {lead}
         <Panorama phone className={styles.panoramaPhone} />
         {toolRow}
@@ -74,7 +86,7 @@ export function OverviewHead({
     );
   if (panorama)
     return (
-      <header className={styles.head} data-testid="overview-head" data-panorama="wide">
+      <header className={styles.head} {...mark} data-panorama="wide">
         <Panorama className={styles.panorama}>
           <div className={styles.onPicture}>
             {lead}
@@ -84,7 +96,7 @@ export function OverviewHead({
       </header>
     );
   return (
-    <header className={styles.head} data-testid="overview-head">
+    <header className={styles.head} {...mark}>
       {lead}
       {toolRow}
     </header>
