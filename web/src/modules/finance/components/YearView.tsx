@@ -2,7 +2,7 @@ import { formatMoney } from '@/core/money';
 import { formatDay, monthOf } from '@/core/time/dates';
 import { today } from '@/core/time/now';
 import { t } from '@/strings';
-import { Card } from '@/ui';
+import { Amount, Card } from '@/ui';
 import { rollupYear, yearSummary } from '../analysis';
 import { useCurrency } from '../currency';
 import type { FinanceData } from '../types';
@@ -27,19 +27,19 @@ export function YearView({ data, year }: { data: FinanceData; year: number }) {
         <Card className={styles.kpi}>
           <span className={styles.kpiLabel}>{t.finance.income}</span>
           <span className={styles.kpiValue} data-testid="year-income">
-            {money(sum.income)}
+            <Amount>{money(sum.income)}</Amount>
           </span>
         </Card>
         <Card className={styles.kpi}>
           <span className={styles.kpiLabel}>{t.finance.expense}</span>
           <span className={styles.kpiValue} data-testid="year-expense">
-            {money(sum.expense)}
+            <Amount>{money(sum.expense)}</Amount>
           </span>
         </Card>
         <Card className={styles.kpi}>
           <span className={styles.kpiLabel}>{t.finance.net}</span>
           <span className={`${styles.kpiValue} ${sum.net < 0 ? styles.negative : ''}`}>
-            {money(sum.net)}
+            <Amount>{money(sum.net)}</Amount>
           </span>
           <span className={styles.muted} data-testid="year-rate">
             {sum.savingsRate === undefined ? e.noIncome : e.savingsRate(String(sum.savingsRate))}

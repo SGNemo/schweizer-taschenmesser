@@ -5,7 +5,7 @@
  */
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useHideValues } from '@/core/focus/hideValues';
+import { useValuesMasked } from '@/core/focus/reveal';
 import { useMoneyRows } from '@/core/modules/contributions';
 import { getPlatform } from '@/core/platform';
 import { useSettings } from '@/core/settings/settings';
@@ -92,7 +92,7 @@ export default function FreeWidget() {
   const res = useFree();
   const data = useFinanceData();
   const rows = useMoneyRows();
-  const hide = useHideValues();
+  const hide = useValuesMasked();
   const size = useWidgetSize();
   const day = today();
   const view = useFreeView();
@@ -208,7 +208,6 @@ export default function FreeWidget() {
           view={view}
           figureMinor={figureMinor}
           income={income}
-          hide={hide}
           money={money}
         />
       </div>

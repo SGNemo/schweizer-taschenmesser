@@ -7,7 +7,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import { bus } from '@/core/events';
-import { useHideValues } from '@/core/focus/hideValues';
+import { useReveal, useValuesMasked } from '@/core/focus/reveal';
 import { useModuleStates } from '@/core/modules/activation';
 import { useMoneyRows } from '@/core/modules/contributions';
 import { whenServicesSettled } from '@/core/modules/servicesReady';
@@ -194,14 +194,15 @@ function CheckBody({
   const data = useFinanceData();
   const moneyRows = useMoneyRows();
   const states = useModuleStates();
-  const hide = useHideValues();
+  // The view's reveal ("Werte ausblenden"): the sheet's own "show" reveals the page or card it was opened from.
+  const hide = useValuesMasked();
+  const { revealed, reveal } = useReveal();
   const toast = useUiStore((s) => s.toast);
   const [amountText, setAmountText] = useState(
     initialCents && initialCents > 0 ? formatMoneyInput(initialCents) : '',
   );
   const [what, setWhat] = useState(initialTitle ?? '');
   const [picked, setPicked] = useState<string | undefined>();
-  const [revealed, setRevealed] = useState(false);
   const [rules, setRules] = useState<BankRule[]>([]);
   const [busy, setBusy] = useState(false);
   const [announced, setAnnounced] = useState('');
@@ -369,7 +370,7 @@ function CheckBody({
           <button
             type="button"
             className={styles.reveal}
-            onClick={() => setRevealed(true)}
+            onClick={reveal}
             data-testid="check-hidden"
           >
             {t.finance.check.hiddenAnswer}

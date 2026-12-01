@@ -4,7 +4,7 @@
  * of its own: one switch per page (A11Y §9). Every figure comes from the one `useFree()` result, as on the card.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useHideValues } from '@/core/focus/hideValues';
+import { useValuesMasked } from '@/core/focus/reveal';
 import { formatMoney } from '@/core/money';
 import { useSettings } from '@/core/settings/settings';
 import { t } from '@/strings';
@@ -44,7 +44,7 @@ export function FreeBlock({
   /** The page's one switch, when it stands in this block (phone) instead of the head. */
   viewSwitch?: ReactNode;
 }) {
-  const hide = useHideValues();
+  const hide = useValuesMasked();
   const view = useFreeView();
   const [message, setMessage] = useState('');
   const [check, setCheck] = useState(false);
@@ -120,7 +120,6 @@ export function FreeBlock({
             view={view}
             figureMinor={freeFigure(free, view)}
             income={income}
-            hide={hide}
             money={money}
           />
         </div>
