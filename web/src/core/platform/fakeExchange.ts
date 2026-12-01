@@ -47,6 +47,21 @@ export interface FakeExchangeHooks {
   shareFiles(n: number, names?: string[]): void;
   /** Sets a file's state (a cut connection `paused`, a wrong hash `mismatch` …). */
   setFileState(token: string, state: ExchangeFileState, reason?: string | null): void;
+  /**
+   * Package 4: what the phone's clipboard holds for the next tap on „Zwischenablage senden“ (`null`: nothing);
+   * `sensitive`: the source app marked it so.
+   */
+  setClipboard(text: string | null, sensitive?: boolean): void;
+  /** Phone: the bytes its received files take (of 2 GB). */
+  setUsed(bytes: number): void;
+}
+
+/** The fake phone's clipboard (E2E builds only; set through the hooks). */
+let fakeClip: { text: string; sensitive: boolean } | null = null;
+
+/** The clipboard as the fake phone reads it on a tap. */
+export async function readFakeClipboard(): Promise<{ text: string; sensitive: boolean } | null> {
+  return fakeClip ? { ...fakeClip } : null;
 }
 
 /** A 2×2 PNG: the fake's preview of every image. */
@@ -118,6 +133,7 @@ export function createFakeExchange(side: 'pc' | 'phone'): ExchangeService {
   };
 
   let nextPick: string[] = ['Bericht.pdf'];
+  let used = 0;
   let shared: string[] = [];
   const calls = {
     open: [] as string[],
@@ -248,6 +264,12 @@ export function createFakeExchange(side: 'pc' | 'phone'): ExchangeService {
       if (f.reason) fileChanged(f.token, false);
       else stream(f);
       return f.token;
+    },
+    setClipboard(text, sensitive = false) {
+      fakeClip = text === null ? null : { text, sensitive };
+    },
+    setUsed(bytes) {
+      used = bytes;
     },
     setFileState(token, state, reason = null) {
       const f = files.find((x) => x.token === token);
@@ -424,6 +446,7 @@ export function createFakeExchange(side: 'pc' | 'phone'): ExchangeService {
     chooseFolder: async () => 'cancelled',
     resetFolder: async () => undefined,
     revealFolder: async () => undefined,
+    ...(side === 'phone' ? { space: async () => ({ used, cap: 2048 * 1024 * 1024 }) } : {}),
     open: async (onEvent) => {
       if (side !== 'phone') throw new Error('unsupported');
       if (refuse) throw new Error(refuse);

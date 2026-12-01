@@ -3,6 +3,8 @@ package io.github.sgnemo.taschenmesser.exchangefiles
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -43,6 +45,8 @@ class FileArgs {
  *  * `share`: the share sheet for one received file, as a read grant on a copy in
  *    `cacheDir/exchange-share/` (the received file itself stays where it is).
  *  * `save`: the system's „Speichern unter“ dialog; the file is copied where the user chose.
+ *  * `readClip` (package 4): the clipboard's text, read once on the user's tap on „Zwischenablage
+ *    senden“ (never in the background), with the source app's „vertraulich“ mark.
  * Nothing is logged; copies run off the main thread.
  */
 @TauriPlugin
@@ -56,6 +60,32 @@ class ExchangeFilesPlugin(private val activity: Activity) : Plugin(activity) {
         val f = file.canonicalPath
         val r = root.canonicalPath
         return f.startsWith(r + File.separator)
+    }
+
+    /**
+     * The clipboard's text and whether the app that copied it marked it sensitive
+     * (`ClipDescription.EXTRA_IS_SENSITIVE`, Android 13+; read by its key so older versions answer `false`).
+     * Called by Rust only, on the user's tap; nothing is kept here. At most [MAX_CLIP] characters
+     * (the page refuses more than a card holds anyway). No text (empty, an image or file, nothing): `text` absent.
+     */
+    @Command
+    fun readClip(invoke: Invoke) {
+        val out = JSObject()
+        try {
+            val cm = activity.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            val clip = cm?.primaryClip
+            val item = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)
+            // only text the user copied as text: a copied file or image (`content://`) or an intent is never read
+            // or sent as its address
+            val text = item?.text?.toString()
+            if (!text.isNullOrEmpty()) out.put("text", text.take(MAX_CLIP))
+            val extras = clip?.description?.extras
+            out.put("sensitive", extras?.getBoolean(SENSITIVE_KEY, false) == true)
+        } catch (_: Exception) {
+            // no access (the app is not in front): nothing to send
+            out.put("sensitive", false)
+        }
+        invoke.resolve(out)
     }
 
     @Command
@@ -296,5 +326,11 @@ class ExchangeFilesPlugin(private val activity: Activity) : Plugin(activity) {
     private companion object {
         const val MAX_FILES = 20
         const val MAX_FILE = 4L * 1024 * 1024 * 1024
+
+        /** `ClipDescription.EXTRA_IS_SENSITIVE` (API 33); the key itself, so older SDK levels compile and read `false`. */
+        const val SENSITIVE_KEY = "android.content.extra.IS_SENSITIVE"
+
+        /** More than a card can carry (16 KiB UTF-8) is cut here; the page says it is too long. */
+        const val MAX_CLIP = 20_000
     }
 }

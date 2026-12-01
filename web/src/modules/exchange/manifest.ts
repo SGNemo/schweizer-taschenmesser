@@ -69,6 +69,8 @@ const manifest: ModuleManifest = {
     onboarding: noOnboarding,
     services: () => import('./services'),
     servicesOff: () => import('./servicesOff'),
+    // package 4: one calm notification per burst at the PC, off until switched on (module settings, „Ruhige Erinnerungen“)
+    notifications: () => import('./notifications'),
   },
 };
 

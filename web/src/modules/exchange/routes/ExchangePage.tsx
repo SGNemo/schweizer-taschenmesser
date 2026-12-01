@@ -18,6 +18,7 @@ import { useUiStore } from '@/stores/ui';
 import type { ExchangeDevice, ExchangeService } from '@/core/platform/types';
 import { settingsPath } from '@/core/settings/registry/paths';
 import { deleteWithUndo } from '@/core/undo/withToast';
+import { queuedLines } from '@/core/exchange/lines';
 import { t } from '@/strings';
 import {
   Button,
@@ -35,8 +36,9 @@ import { now } from '@/core/time/now';
 import { itemRepo } from '../repo';
 import { refreshFiles, refreshPc, sendRequested } from '../services';
 import { useExchangeView } from '../state';
-import { pickProblem, queuedLines, shown } from '../files';
+import { pickProblem, shown } from '../files';
 import { AskingBar, FileCard, FolderLine, askingOf, pickAndSend } from './FileCards';
+import { ClipSend, SpaceLine } from './ClipSend';
 import styles from '../exchange.module.css';
 
 type Stored = NonNullable<Awaited<ReturnType<typeof itemRepo.get>>>;
@@ -359,6 +361,8 @@ function Conversation({
   const [sending, setSending] = useState(false);
   const [dragging, setDragging] = useState(false);
   const dragTicket = useRef<Promise<void> | null>(null);
+  /** Folders in the last drop (the shell counts them as unreadable; the page says „als ZIP“). */
+  const droppedFolders = useRef(0);
   const allFiles = useExchangeView((s) => s.files);
   // the phone has one PC: every file is with it; the PC shows this device's files
   const files = useMemo(
@@ -379,10 +383,16 @@ function Conversation({
     () =>
       ex.onDropped((o) => {
         const problem = pickProblem(o.error);
-        setLines(problem ? [problem] : queuedLines(o.queued));
+        const folders = droppedFolders.current;
+        droppedFolders.current = 0;
+        setLines(
+          problem
+            ? [problem]
+            : queuedLines(o.queued, { to: side === 'pc' ? 'phone' : 'pc', folders }),
+        );
         void refreshFiles(ex);
       }),
-    [ex, setLines],
+    [ex, setLines, side],
   );
 
   const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes('Files');
@@ -399,6 +409,10 @@ function Conversation({
     e.preventDefault();
     setDragging(false);
     const dropped = Array.from(e.dataTransfer.files);
+    // a folder comes as an entry that is a directory: it cannot go, the line says how it can
+    droppedFolders.current = Array.from(e.dataTransfer.items ?? []).filter(
+      (i) => i.kind === 'file' && i.webkitGetAsEntry?.()?.isDirectory,
+    ).length;
     // WebView2 hands the files to the shell (never a path here) once the drag's ticket is
     // stored; elsewhere: the dialog
     void (dragTicket.current ?? Promise.resolve()).then(() => {
@@ -513,6 +527,8 @@ function Conversation({
           {t.exchange.compose.send}
         </Button>
       </div>
+      {side === 'phone' ? <ClipSend ex={ex} /> : null}
+      {side === 'phone' ? <SpaceLine ex={ex} files={files} /> : null}
       {problem ? (
         <p role="status" className={styles.note}>
           {problem}
@@ -521,6 +537,9 @@ function Conversation({
     </div>
   );
 }
+
+/** A copied clipboard card is cleared after this (unless something else was copied meanwhile). */
+const CLIP_CLEAR_MS = 60_000;
 
 function stateLine(row: Stored, side: 'pc' | 'phone'): string | null {
   switch (row.state) {
@@ -588,8 +607,9 @@ function Card({ row, side }: { row: Stored; side: 'pc' | 'phone' }) {
         ? t.exchange.from.phone
         : t.exchange.from.pc;
   const state = row.direction === 'out' ? stateLine(row, side) : null;
-  // a received text can be kept as a ToDo or a note (package 3); named by its first words for screen readers
-  const keepable = row.direction === 'in' && row.kind !== 'link';
+  // a received text can be kept as a ToDo or a note (package 3); named by its first words for screen readers. The
+  // clipboard of the phone only gets „Kopieren“ (package 4): it is the user's paste, not a note.
+  const keepable = row.direction === 'in' && row.kind === 'text';
   const lead = row.body.trim().split(/\s+/).slice(0, 4).join(' ');
   return (
     <li className={`${styles.card} ${row.direction === 'out' ? styles.out : styles.in}`}>
@@ -617,15 +637,23 @@ function Card({ row, side }: { row: Stored; side: 'pc' | 'phone' }) {
         ) : null}
         <Button
           variant="secondary"
-          onClick={() =>
-            void getPlatform()
-              .clipboard.writeText(row.body)
+          onClick={() => {
+            const board = getPlatform().clipboard;
+            // a phone's clipboard may hold what its app marked confidential (package 4): copied as a secret (NS8: not
+            // in the clipboard history, cleared after a while), never as plain text
+            void (
+              row.kind === 'clip'
+                ? board.writeSensitive(row.body, CLIP_CLEAR_MS)
+                : board.writeText(row.body)
+            )
               .then(() => setCopied('yes'))
-              .catch(() => setCopied('no'))
-          }
+              .catch(() => setCopied('no'));
+          }}
         >
           {copied === 'yes'
-            ? t.exchange.actions.copied
+            ? row.kind === 'clip'
+              ? t.exchange.actions.copiedMinute
+              : t.exchange.actions.copied
             : copied === 'no'
               ? t.exchange.actions.copyFailed
               : t.exchange.actions.copy}

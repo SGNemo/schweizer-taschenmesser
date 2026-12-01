@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { dateTimeFormat } from '@/core/i18n/format';
 import type { ExchangeFile, ExchangeFolder, ExchangeService } from '@/core/platform/types';
 import { now } from '@/core/time/now';
+import { queuedLines } from '@/core/exchange/lines';
 import { t } from '@/strings';
 import { Button, Icon, IconButton, Progress } from '@/ui';
 import {
@@ -15,7 +16,6 @@ import {
   answerProblem,
   folderProblem,
   pickProblem,
-  queuedLines,
   splitName,
   type Side,
 } from '../files';
@@ -37,7 +37,8 @@ export async function pickAndSend(ex: ExchangeService, peer: string): Promise<st
   try {
     const q = await ex.pickFiles(peer);
     await refreshFiles(ex);
-    return queuedLines(q);
+    // several files: one group line („3 Dateien gehen an deinen PC.“), the cards show the rest
+    return queuedLines(q, { to: ex.side === 'pc' ? 'phone' : 'pc' });
   } catch (e) {
     const line = pickProblem(e instanceof Error ? e.message : 'failed');
     return line ? [line] : [];
@@ -300,7 +301,10 @@ export function FileCard({
         ) : null}
         {finished(file) ? (
           <IconButton
-            label={named(s.actions.remove)}
+            // on the phone a received file lies in Nemo's own storage: its card takes it along (package 4)
+            label={named(
+              incoming && side === 'phone' ? s.actions.removeWithFile : s.actions.remove,
+            )}
             onClick={() => act(() => ex.forgetFiles([file.token]))}
           >
             <Icon name="trash" />

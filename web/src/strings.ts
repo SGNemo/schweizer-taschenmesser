@@ -12135,6 +12135,9 @@ export const de = {
       description:
         'Notizen, Links, Bilder und Dateien zwischen Handy und PC hin- und herschicken – im Heimnetz, über die bestehende Kopplung.',
       widget: 'Austausch',
+      notify: 'Bei Eingang benachrichtigen',
+      notifyHelp:
+        'Nur am PC: eine ruhige Mitteilung, wenn vom Handy etwas ankommt – mehreres kurz hintereinander zählt als eine. Ohne Inhalte und Dateinamen.',
     },
     peer: {
       pc: 'Dein PC',
@@ -12170,11 +12173,25 @@ export const de = {
       failed: 'Konnte nicht gespeichert werden. Bitte nochmal senden.',
       tooLong: 'Das ist zu lang für eine Karte. Kürze den Text oder teile ihn auf.',
     },
+    /** Package 4: „Zwischenablage senden“ on the phone (read only on the tap). */
+    clip: {
+      send: 'Zwischenablage senden',
+      empty: 'In der Zwischenablage ist gerade kein Text.',
+      own: 'Das könnte ein Passwort sein, das Nemo selbst kopiert hat. Das schickt der Knopf nicht weiter. Ist es kein Passwort, füg den Text ins Feld ein.',
+      sensitive: 'Die App hat das als vertraulich markiert. Senden?',
+      confirm: 'Senden',
+      cancel: 'Nicht senden',
+      cancelled: 'Nichts gesendet.',
+      unreadable: 'Die Zwischenablage ließ sich gerade nicht lesen.',
+      tooLong: 'Das ist zu lang für eine Karte. Füg den Text ins Feld ein und kürze ihn.',
+    },
     actions: {
       copy: 'Kopieren',
       open: 'Öffnen',
       remove: 'Karte entfernen',
       copied: 'Kopiert',
+      /** A clipboard card from the phone is copied as a secret (package 4): it leaves the clipboard after a minute. */
+      copiedMinute: 'Kopiert – für 1 Minute',
       copyFailed: 'Kopieren ging nicht',
     },
     empty: 'Noch nichts hier. Schick dir eine Notiz, einen Link oder eine Datei.',
@@ -12283,6 +12300,8 @@ export const de = {
         withdraw: 'Zurückziehen',
         resend: 'Nochmal senden',
         remove: 'Entfernen',
+        /** Phone: a received card takes its file along (it lies in Nemo's own storage). */
+        removeWithFile: 'Karte und Datei entfernen',
       },
       asking: (n: number) => `${n} Dateien warten auf deine Antwort.`,
       folder: {
@@ -12300,11 +12319,41 @@ export const de = {
       },
       saveDone: 'Gespeichert.',
       openFailed: 'Ließ sich nicht öffnen. Im Ordner zeigen geht.',
+      /** Package 4: one line for a whole pick, drop or share, never one per file. */
+      group: {
+        going: (n: number, to: 'pc' | 'phone') =>
+          n === 1
+            ? to === 'pc'
+              ? 'Die Datei geht an deinen PC.'
+              : 'Die Datei geht an dein Handy.'
+            : to === 'pc'
+              ? `${n} Dateien gehen an deinen PC.`
+              : `${n} Dateien gehen an dein Handy.`,
+        /** `to`: where the files go (towards the PC „zu groß“ also means the phone's 2 GB are full). */
+        notAll: (n: number, tooLarge: number, unreadable: number, to: 'pc' | 'phone') =>
+          `${n} Dateien gehen nicht mit: ${tooLarge} ${to === 'pc' ? (tooLarge === 1 ? 'passt gerade nicht hinein' : 'passen gerade nicht hinein') : 'zu groß'}, ${unreadable} nicht lesbar.`,
+        folder: (n: number) =>
+          n === 1
+            ? 'Ordner gehen noch nicht. Pack ihn als ZIP und schick die Datei.'
+            : 'Ordner gehen noch nicht. Pack sie als ZIP und schick die Dateien.',
+      },
+      /** Package 4: the phone's room for received files (2 GB) gets tight. */
+      spaceTight: (used: string, cap: string) =>
+        `Auf dem Handy liegen ${used} empfangene Dateien, Platz ist für ${cap}. Was du behalten willst: „Speichern unter …“, dann „Karte und Datei entfernen“ – das macht Platz.`,
     },
     widget: {
       nothing: 'Nichts Neues',
       fresh: (n: number) => (n === 1 ? '1 Neues' : `${n} Neue`),
+      /** Files that wait for _Annehmen_ (calm: no colour, no counter in red). */
+      asking: (n: number) =>
+        n === 1 ? '1 Datei wartet aufs Annehmen' : `${n} Dateien warten aufs Annehmen`,
       open: 'Austausch öffnen',
+    },
+    /** Package 4: the PC's notification, one per burst; counts only, never contents or names. */
+    notice: {
+      title: 'Neu vom Handy',
+      items: (n: number) => (n === 1 ? '1 Nachricht' : `${n} Nachrichten`),
+      files: (n: number) => (n === 1 ? '1 Datei' : `${n} Dateien`),
     },
     /** Package 3: sending from other modules and from the share target. */
     send: {
@@ -12335,10 +12384,6 @@ export const de = {
       unreadable: (n: number) =>
         n === 1 ? 'Eine Datei ließ sich nicht lesen.' : `${n} Dateien ließen sich nicht lesen.`,
       preparing: 'Wird vorbereitet …',
-      sentFiles: (n: number) =>
-        n === 1
-          ? 'Die Datei liegt für deinen PC bereit.'
-          : `${n} Dateien liegen für deinen PC bereit.`,
       nothingHeld: 'Die geteilten Dateien sind nicht mehr da. Teile sie bitte nochmal.',
       filesNeedExchange:
         'Bilder und Dateien schickt Nemo an deinen PC. Dafür Austausch einschalten und das Handy mit dem PC koppeln.',

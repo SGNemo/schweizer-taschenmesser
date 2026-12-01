@@ -112,6 +112,27 @@ class IntakeRulesTest {
     }
 
     @Test
+    fun aGenericFileWithoutABankNameGoesToTheExchange() {
+        // package 4: a single generic share is a bank file only by its name; anything else is for the exchange
+        for (type in listOf("application/octet-stream", "application/xml", "text/xml", "TEXT/XML; charset=utf-8")) {
+            assertTrue(type, IntakeRules.genericType(type))
+            assertTrue(type, IntakeRules.exchangeInstead(type, "Urlaub.mov"))
+            assertTrue(type, IntakeRules.exchangeInstead(type, "Vertrag.pages"))
+            assertTrue(type, IntakeRules.exchangeInstead(type, null))
+            assertTrue(type, IntakeRules.exchangeInstead(type, ".csv"))
+            assertFalse(type, IntakeRules.exchangeInstead(type, "Umsaetze.CSV"))
+            assertFalse(type, IntakeRules.exchangeInstead(type, "camt053.xml"))
+            assertFalse(type, IntakeRules.exchangeInstead(type, "konto.ofx"))
+            assertFalse(type, IntakeRules.exchangeInstead(type, "konto.qif"))
+        }
+        // other types stay as built: text/plain is text or a bank file, the rest goes to the exchange anyway
+        for (type in listOf("text/plain", "text/csv", "application/x-ofx", "image/jpeg", null)) {
+            assertFalse("$type", IntakeRules.genericType(type))
+            assertFalse("$type", IntakeRules.exchangeInstead(type, "Urlaub.mov"))
+        }
+    }
+
+    @Test
     fun exchangeNamesFit255BytesAndNeverHalfACharacter() {
         assertEquals("IMG_2041.jpg", IntakeRules.fitName("IMG_2041.jpg"))
         assertEquals("ab.jpg", IntakeRules.fitName("a\u0000b\n.jpg"))

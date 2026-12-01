@@ -1,11 +1,12 @@
 import { createFakeDisk } from './fakeDisk';
 import { loggedFetch } from '@/core/net/netlog';
+import { now } from '@/core/time/now';
 import { createFakeLocalApi } from './fakeLocalApi';
 import { createFakeVaultBridge } from './fakeVaultBridge';
 import { createFakeLanHub, noLanHub } from './fakeLanHub';
 import { createFakeRemoteHost } from './fakeRemoteHost';
 import { createFakeRemote } from './fakeRemote';
-import { createFakeExchange } from './fakeExchange';
+import { createFakeExchange, readFakeClipboard } from './fakeExchange';
 import { noExchange } from './noExchange';
 import { noRemote } from './noRemote';
 import { noRemoteHost } from './noRemoteHost';
@@ -63,14 +64,47 @@ export function onPageHidden(callback: () => void): () => void {
 export interface SensitiveClipboard {
   writeSensitive(text: string, clearAfterMs: number): Promise<void>;
   clearSensitive(): Promise<void>;
+  /**
+   * Whether `text` may be the secret Nemo copied itself („Zwischenablage senden“ never sends it): the one still pending
+   * here, or – after Android ended the app before its clear ran – any clip marked sensitive within an hour of Nemo's
+   * last secret copy (`marked`: the source's `EXTRA_IS_SENSITIVE`; Android 13+ clears the clipboard after an hour).
+   */
+  isOwnSensitive(text: string, marked: boolean): boolean;
+}
+
+/** When Nemo last copied a secret – the time only, never the text or a hash of it (device-local). */
+const SECRET_MARK = '__tmSecretCopiedAt';
+/** Android 13+ (the only one that marks a clip sensitive) clears the clipboard by itself after an hour. */
+export const SECRET_MARK_MS = 60 * 60 * 1000;
+
+function readSecretMark(): number | null {
+  try {
+    const at = Number(localStorage.getItem(SECRET_MARK));
+    return Number.isFinite(at) && at > 0 ? at : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSecretMark(at: number | null): void {
+  try {
+    if (at === null) localStorage.removeItem(SECRET_MARK);
+    else localStorage.setItem(SECRET_MARK, String(at));
+  } catch {
+    // storage blocked: only the in-memory check is left
+  }
 }
 
 /** Clipboard helper on top of any pair of read/write/clear primitives. */
-export function sensitiveClipboard(io: {
-  write(text: string): Promise<void>;
-  read(): Promise<string | undefined>;
-  clear(): Promise<void>;
-}): SensitiveClipboard {
+export function sensitiveClipboard(
+  io: {
+    write(text: string): Promise<void>;
+    read(): Promise<string | undefined>;
+    clear(): Promise<void>;
+  },
+  /** Keep the time mark of the last secret copy (only where the phone reads the clipboard on a tap, package 4). */
+  opts: { mark?: boolean } = {},
+): SensitiveClipboard {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pending: string | undefined;
 
@@ -84,6 +118,8 @@ export function sensitiveClipboard(io: {
     try {
       const current = await io.read().catch(() => text);
       if (current === undefined || current === text) await io.clear();
+      // cleared, or replaced by the user: Nemo's secret is no longer on the clipboard
+      if (opts.mark) writeSecretMark(null);
     } catch {
       // Clipboard access can be denied (page not focused); nothing more we can do.
     }
@@ -94,10 +130,47 @@ export function sensitiveClipboard(io: {
       clearTimeout(timer);
       await io.write(text);
       pending = text;
+      if (opts.mark) writeSecretMark(now());
       timer = setTimeout(() => void clearIfUnchanged(), clearAfterMs);
     },
     clearSensitive: clearIfUnchanged,
+    isOwnSensitive(text, marked) {
+      if (pending !== undefined) return pending === text;
+      const at = opts.mark ? readSecretMark() : null;
+      return marked && at !== null && now() - at < SECRET_MARK_MS;
+    },
   };
+}
+
+/**
+ * The clipboard service from its parts: plain copy, the sensitive copy, and – where the phone sends the clipboard
+ * (package 4) – `readOnTap`, which never offers what Nemo itself copied as a secret (`own`).
+ */
+export function clipboardService(
+  writeText: (text: string) => Promise<void>,
+  sensitive: SensitiveClipboard,
+  readRaw?: () => Promise<{ text: string; sensitive: boolean } | null>,
+): PlatformService['clipboard'] {
+  const { isOwnSensitive, writeSensitive, clearSensitive } = sensitive;
+  const base: PlatformService['clipboard'] = { writeText, writeSensitive, clearSensitive };
+  if (!readRaw) return base;
+  return {
+    ...base,
+    async readOnTap() {
+      const raw = await readRaw();
+      if (!raw?.text) return null;
+      return {
+        text: raw.text,
+        sensitive: raw.sensitive,
+        own: isOwnSensitive(raw.text, raw.sensitive),
+      };
+    },
+  };
+}
+
+/** E2E phone only: it reads the fake's clipboard on a tap and keeps the secret time mark (package 4). */
+function fakePhoneReadsClip(): boolean {
+  return isE2eBuild() && e2eKind() === 'android';
 }
 
 /** `--mode e2e` and the seeded Dev-Preview build `--mode e2e-seed` (screenshots) use the fakes. */
@@ -237,14 +310,19 @@ export function createWebPlatform(): PlatformService {
       browserDownload(req);
       return 'saved';
     },
-    clipboard: {
-      writeText: (text) => navigator.clipboard.writeText(text),
-      ...sensitiveClipboard({
-        write: (text) => navigator.clipboard.writeText(text),
-        read: () => navigator.clipboard.readText(),
-        clear: () => navigator.clipboard.writeText(''),
-      }),
-    },
+    clipboard: clipboardService(
+      (text) => navigator.clipboard.writeText(text),
+      sensitiveClipboard(
+        {
+          write: (text) => navigator.clipboard.writeText(text),
+          read: () => navigator.clipboard.readText(),
+          clear: () => navigator.clipboard.writeText(''),
+        },
+        { mark: fakePhoneReadsClip() },
+      ),
+      // E2E phone only: the fake's clipboard (`__exchangeFake.setClipboard`); the PWA never sends it
+      fakePhoneReadsClip() ? readFakeClipboard : undefined,
+    ),
     app: {
       version: async () => (typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.0.0'),
       async openUrl(url) {

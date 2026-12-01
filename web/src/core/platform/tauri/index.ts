@@ -37,7 +37,7 @@ import type {
   NotificationService,
   ScheduledNotification,
 } from '@/core/notifications/service';
-import { onPageHidden, sensitiveClipboard } from '../web';
+import { clipboardService, onPageHidden, sensitiveClipboard } from '../web';
 import type { PlatformKind, PlatformService, SaveFileRequest } from '../types';
 import { createDesktopService } from './desktop';
 import { createDisplay } from './display';
@@ -245,6 +245,8 @@ const inAppData = { baseDir: BaseDirectory.AppData } as const;
 
 export async function createTauriPlatform(): Promise<PlatformService> {
   const kind = detectKind();
+  // „Zwischenablage senden“ (device exchange, package 4): only the phone reads its clipboard on a tap
+  const phoneReadsClip = kind === 'android';
   const fetchFn: typeof fetch = loggedFetch((input, init) =>
     nativeFetch(input as string | URL | Request, nativeInit(init)).then((res) =>
       checkRedirect(res, init),
@@ -267,15 +269,24 @@ export async function createTauriPlatform(): Promise<PlatformService> {
       await writeFile(path, await toBytes(req.data));
       return 'saved';
     },
-    clipboard: {
-      writeText: (text) => writeText(text),
-      ...sensitiveClipboard({
-        // NS8: marked sensitive (Android: no preview; Windows: not in history or cloud clipboard)
-        write: (text) => writeSecret(text),
-        read: () => readText().catch(() => undefined),
-        clear: () => clear(),
-      }),
-    },
+    clipboard: clipboardService(
+      (text) => writeText(text),
+      sensitiveClipboard(
+        {
+          // NS8: marked sensitive (Android: no preview; Windows: not in history or cloud clipboard)
+          write: (text) => writeSecret(text),
+          read: () => readText().catch(() => undefined),
+          clear: () => clear(),
+        },
+        // the phone keeps the time of its last secret copy for „Zwischenablage senden“ (package 4)
+        { mark: phoneReadsClip },
+      ),
+      // „Zwischenablage senden“ (device exchange, package 4): the phone only, read by the shell on the tap with the
+      // source app's „vertraulich“ mark
+      phoneReadsClip
+        ? () => invoke<{ text: string; sensitive: boolean } | null>('exchange_client_clip')
+        : undefined,
+    ),
     app: {
       version: () => getVersion(),
       openUrl: (url) => openUrl(url),
