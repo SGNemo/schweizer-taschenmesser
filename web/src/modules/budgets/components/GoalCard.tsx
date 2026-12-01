@@ -6,7 +6,7 @@
 import { useId, useState } from 'react';
 import type { Stored } from '@/core/db/types';
 import { useAmountMask } from '@/core/focus/maskAmounts';
-import { useHideValues } from '@/core/focus/hideValues';
+import { useValuesMasked } from '@/core/focus/reveal';
 import { currencyOf, formatMoney } from '@/core/money';
 import { formatDay } from '@/core/time/dates';
 import { t } from '@/strings';
@@ -70,7 +70,7 @@ export function GoalCard({
   onWithdraw: () => void;
   onHistory: () => void;
 }) {
-  const hide = useHideValues();
+  const hide = useValuesMasked();
   const mask = useAmountMask();
   const [menu, setMenu] = useState(false);
   const cur = currencyOf(goal);

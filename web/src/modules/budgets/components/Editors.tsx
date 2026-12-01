@@ -15,6 +15,7 @@ import { loadHistory } from '../data';
 import styles from '../routes/budgets.module.css';
 import { t } from '@/strings';
 import {
+  Amount,
   AdvancedFields,
   CurrencyField,
   Button,
@@ -240,30 +241,33 @@ function BudgetHistory({
   return (
     <section aria-label={e.history.title} data-testid="budget-history">
       <h3 className={styles.historyTitle}>{e.history.title}</h3>
-      <table className={styles.table}>
-        <thead>
-          <tr>
-            <th scope="col">{e.history.period}</th>
-            <th scope="col">{e.history.spent}</th>
-            <th scope="col">{e.history.limit}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.info.months[0]}>
-              <th scope="row">
-                {r.info.period === 'quarter'
-                  ? e.period.quarterLabel(r.info.index, r.info.year)
-                  : r.info.period === 'year'
-                    ? String(r.info.year)
-                    : formatMonth(r.month)}
-              </th>
-              <td>{formatMoney(r.spent, cur)}</td>
-              <td>{formatMoney(budget.monthlyLimitMinor, cur)}</td>
+      {/* A view inside the form: with "Werte ausblenden" one placeholder for the table, a tap reveals the page. */}
+      <SensitiveValue>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th scope="col">{e.history.period}</th>
+              <th scope="col">{e.history.spent}</th>
+              <th scope="col">{e.history.limit}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.info.months[0]}>
+                <th scope="row">
+                  {r.info.period === 'quarter'
+                    ? e.period.quarterLabel(r.info.index, r.info.year)
+                    : r.info.period === 'year'
+                      ? String(r.info.year)
+                      : formatMonth(r.month)}
+                </th>
+                <td>{formatMoney(r.spent, cur)}</td>
+                <td>{formatMoney(budget.monthlyLimitMinor, cur)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </SensitiveValue>
       <Link
         to={`/finance?tab=transactions&month=${rows[rows.length - 1]?.info.months.at(-1) ?? month}&category=${encodeURIComponent(budget.categoryId)}`}
       >
@@ -617,25 +621,39 @@ export function HistoryDialog({
         deposits.length === 0 ? (
           <p>{t.budgets.noDeposits}</p>
         ) : (
-          <ul className={patternStyles.plainList}>
-            {deposits.map((d) => (
-              <li key={d.id} className={styles.depositRow}>
-                <span className={patternStyles.grow}>
-                  {formatDay(d.date, 'P')}
-                  {d.amountMinor < 0 ? ` · ${t.budgets.saving.goal.withdrawn}` : ''}
-                </span>
-                <span className={styles.depositAmount}>
-                  {formatMoney(d.amountMinor, currencyOf(goal))}
-                </span>
-                <IconButton
-                  label={`${t.actions.delete}: ${d.date}`}
-                  onClick={() => void deleteWithUndo(() => removeDeposit(d.id))}
-                >
-                  <Icon name="trash" />
-                </IconButton>
-              </li>
-            ))}
-          </ul>
+          <>
+            {/* The dialog's figure: with "Werte ausblenden" its tap reveals the amounts of the list below. */}
+            <p className={patternStyles.muted} data-testid="history-figure">
+              <SensitiveValue>
+                {t.budgets.saving.goal.progress(
+                  formatMoney(
+                    deposits.reduce((sum, d) => sum + d.amountMinor, 0),
+                    currencyOf(goal),
+                  ),
+                  formatMoney(goal.targetMinor, currencyOf(goal)),
+                )}
+              </SensitiveValue>
+            </p>
+            <ul className={patternStyles.plainList}>
+              {deposits.map((d) => (
+                <li key={d.id} className={styles.depositRow}>
+                  <span className={patternStyles.grow}>
+                    {formatDay(d.date, 'P')}
+                    {d.amountMinor < 0 ? ` · ${t.budgets.saving.goal.withdrawn}` : ''}
+                  </span>
+                  <Amount className={styles.depositAmount}>
+                    {formatMoney(d.amountMinor, currencyOf(goal))}
+                  </Amount>
+                  <IconButton
+                    label={`${t.actions.delete}: ${d.date}`}
+                    onClick={() => void deleteWithUndo(() => removeDeposit(d.id))}
+                  >
+                    <Icon name="trash" />
+                  </IconButton>
+                </li>
+              ))}
+            </ul>
+          </>
         )
       ) : null}
     </Dialog>

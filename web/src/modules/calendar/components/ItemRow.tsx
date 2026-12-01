@@ -3,6 +3,7 @@ import { formatDay, today } from '@/core/time/dates';
 import { dueTone } from '@/core/time/due';
 import { t } from '@/strings';
 import type { CSSProperties } from 'react';
+import { ItemTitle, useTitleLabel } from './ItemTitle';
 import { sourceHue } from './sourceHue';
 import styles from '../routes/calendar.module.css';
 
@@ -54,6 +55,7 @@ function timeLabel(item: CalendarItem): string | null {
 /** One calendar entry: time (or "ganztägig"), kind badge and title. */
 export function ItemRow({ item, onOpen, compact, person }: Props) {
   const time = timeLabel(item);
+  const label = useTitleLabel();
   const content = (
     <>
       <span className={styles.time}>{time ?? (compact ? '' : t.calendar.allDay)}</span>
@@ -63,11 +65,14 @@ export function ItemRow({ item, onOpen, compact, person }: Props) {
       >
         {badgeLabel(item)}
       </span>
-      <span className={`${styles.itemTitle} ${item.done ? styles.done : ''}`} title={item.title}>
+      <span
+        className={`${styles.itemTitle} ${item.done ? styles.done : ''}`}
+        title={label(item.title)}
+      >
         {item.color ? (
           <span className={styles.colorDot} style={{ background: item.color }} aria-hidden="true" />
         ) : null}
-        {item.title}
+        <ItemTitle title={item.title} />
         {person ? <span className={styles.person}>{` · ${t.assign.forName(person)}`}</span> : null}
       </span>
     </>

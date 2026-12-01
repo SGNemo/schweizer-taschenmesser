@@ -7,6 +7,7 @@ import { pad2, today } from '@/core/time/now';
 import { t } from '@/strings';
 import { Button, KpiWidget, WidgetBody } from '@/ui';
 import { kindLabel } from '../components/ItemRow';
+import { useTitleLabel } from '../components/ItemTitle';
 import { minutesUntil, nextToday, untilLabel } from '../until';
 import styles from './widgets.module.css';
 
@@ -16,6 +17,8 @@ export default function NextWidget() {
   const day = today();
   const items = useCalendarItems({ from: day, to: day });
   const tick = useNow(30_000, settings.timeToNext);
+  // The context line is a string: an entry's amount becomes "Ausgeblendet" with "Werte ausblenden".
+  const label = useTitleLabel();
   const d = new Date(tick);
   const hhmm = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 
@@ -34,7 +37,7 @@ export default function NextWidget() {
         loading={!items}
         label={t.widgets.next}
         value={next ? untilLabel(minutesUntil(hhmm, next.time!)) : undefined}
-        context={next ? `${next.time} ${next.title} · ${kindLabel(next.kind)}` : undefined}
+        context={next ? `${next.time} ${label(next.title)} · ${kindLabel(next.kind)}` : undefined}
         empty={t.calendar.untilNext.empty}
         emptyAction={{ label: t.homeEmpty.calendar, to: '/calendar?new=1' }}
       />
