@@ -104,7 +104,6 @@ export function panoramaScene(
   box: readonly [number, number],
   phone: boolean,
   idPrefix = 'pano',
-  aurora?: string,
 ): SceneSvg {
   const view = panoramaView(box, phone);
   // the body at the mockup's fixed spot (cards.js `panorama`): right of the text, left of the tools, in the sky
@@ -112,7 +111,7 @@ export function panoramaScene(
     ? [Math.round(view[0] + view[2] * 0.8), view[1] + 44]
     : [Math.round(view[0] + view[2] * 0.62), view[1] + 46];
   const ordered = [...parts].sort((a, b) => SPOT_ORDER.indexOf(a.id) - SPOT_ORDER.indexOf(b.id));
-  const drawn = sceneSvg(
+  return sceneSvg(
     { ...sky, motion: false },
     {
       crop: view,
@@ -126,55 +125,6 @@ export function panoramaScene(
         : undefined,
     },
   );
-  const dark = !(sky.phase === 'day' || sky.phase === 'golden');
-  return aurora ? withPanoramaAurora(drawn, aurora, view, phone, dark, idPrefix) : drawn;
-}
-
-/**
- * The music's aurora in the panorama's sky (modules/extras.md "Musik": "in the panorama the same ribbons hang in the
- * sky while music plays"): the three ribbons of the sky tile in the upper part of the view, behind sun, moon and the
- * massif, as a faint veil (maintainer: not loud on the overview): no rays, no blur, high in the sky. On the desktop they
- * keep right of the head's text (its quiet third stays plain sky, A11Y §2). A tone other than a token or `#rrggbb` draws none.
- */
-function withPanoramaAurora(
-  drawn: SceneSvg,
-  tone: string,
-  view: ViewBox,
-  phone: boolean,
-  dark: boolean,
-  idp: string,
-): SceneSvg {
-  if (!AURORA_TONE.test(tone)) return drawn;
-  const [vx, vy, vw, vh] = view;
-  // desktop: from the end of the quiet third on, with the ribbons' own 4 % overhang kept out of the text
-  const x0 = phone ? vx : vx + vw * PANORAMA.quietShare + vw * 0.05;
-  const w = vx + vw - x0;
-  // the upper 45 %: high in the sky, away from the things of the day
-  const h = vh * 0.45;
-  const vars: Record<string, string> = { ...drawn.vars };
-  const behind = auroraRibbons(tone, [x0, vy, w, h], dark, `${idp}-au`, vars, true);
-  // behind sun and moon (the tile's rule); without a body (overcast) before the first layer after the sky
-  const bi = drawn.inner.indexOf('data-layer="body"');
-  const at =
-    bi >= 0 ? bi : drawn.inner.indexOf('data-layer=', drawn.inner.indexOf('data-layer="sky"') + 1);
-  const gi = at < 0 ? -1 : drawn.inner.lastIndexOf('<g', at);
-  const inner =
-    gi < 0
-      ? drawn.inner.replace(/<\/g>$/, `${behind}</g>`)
-      : drawn.inner.slice(0, gi) + behind + drawn.inner.slice(gi);
-  return { ...drawn, vars, inner };
-}
-
-/** A colour `[r, g, b]` (0 … 255) as `#rrggbb` – how a module hands the kit a tone through its vars (no text). */
-export function rgbHex(rgb: readonly number[]): string | undefined {
-  if (rgb.length !== 3 || !rgb.every((n) => Number.isFinite(n))) return undefined;
-  return `#${rgb
-    .map((n) =>
-      Math.max(0, Math.min(255, Math.round(n)))
-        .toString(16)
-        .padStart(2, '0'),
-    )
-    .join('')}`;
 }
 
 /** A box in px inside a picture: `[x, y, w, h]`. */
