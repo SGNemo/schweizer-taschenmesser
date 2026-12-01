@@ -19,6 +19,8 @@ export const ONLINE_ROOTS: readonly RegExp[] = [
   /node_modules[\\/]@zxcvbn-ts[\\/]/,
   // The calculator engine; offline before its first use the plain arithmetic parser answers instead.
   /node_modules[\\/]mathjs[\\/]/,
+  // PDF.js for the mail PDF preview (desktop only, needs the network for the attachment anyway).
+  /(^|[\\/])src[\\/]modules[\\/]mail[\\/]pdf[\\/]render\.ts$/,
 ];
 
 export const isOnlineRoot = (moduleId: string | null | undefined): boolean =>

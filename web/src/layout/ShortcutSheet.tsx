@@ -1,6 +1,10 @@
 import { actionLabel, shortcutActions } from '@/core/keyboard/labels';
 import { chordLetterOf, resolveKeys } from '@/core/keyboard/map';
 import { useShortcutPrefs } from '@/core/keyboard/prefs';
+import { useModuleStates } from '@/core/modules/activation';
+import { activeManifests } from '@/core/modules/contributions';
+import type { ModuleManifest } from '@/core/modules/types';
+import { useSettings } from '@/core/settings/settings';
 import { useTools } from '@/core/tools/state';
 import { keyCaps } from '@/core/voice/keys';
 import { useVoicePrefs } from '@/core/voice/settings';
@@ -47,13 +51,41 @@ export function orderFKeys(fkeys: readonly Item[], speak: readonly Item[]): Item
   return [...fkeys, ...speak].sort((a, b) => rank(a) - rank(b));
 }
 
-/** `?` – everything a key reaches: the fixed keys, the `T` chords, the F-keys (as set) and the voice key. */
+/** Active modules that list keys of their own pages, in manifest order. */
+export function shortcutModules(manifests: readonly ModuleManifest[]): ModuleManifest[] {
+  return manifests.filter((m) => m.contributions?.shortcuts);
+}
+
+/** One module's group; hidden while the module's own switch (`shortcuts.setting`) is off. */
+function ModuleKeys({ manifest }: { manifest: ModuleManifest }) {
+  const def = manifest.contributions!.shortcuts!;
+  const [prefs] = useSettings(
+    `module.${manifest.id}`,
+    manifest.settings.schema,
+    manifest.settings.defaults,
+  );
+  if (def.setting && (prefs as Record<string, unknown> | undefined)?.[def.setting] === false)
+    return null;
+  const items = def
+    .items()
+    .map((i) => ({ id: `${manifest.id}:${i.id}`, keys: i.keys, text: i.text }));
+  if (items.length === 0) return null;
+  return (
+    <>
+      <h3 className={styles.group}>{def.title}</h3>
+      <Rows items={items} />
+    </>
+  );
+}
+
+/** `?` – everything a key reaches: the fixed keys, the `T` chords, the F-keys (as set), the voice key and the keys of active modules' pages. */
 export function ShortcutSheet() {
   const open = useUiStore((s) => s.shortcutsOpen);
   const setOpen = useUiStore((s) => s.setShortcutsOpen);
   const prefs = useShortcutPrefs();
   const voice = useVoicePrefs();
   const tools = useTools();
+  const modules = shortcutModules(activeManifests(useModuleStates()));
   const tx = tKeys.get();
 
   const fixed = t.shortcuts.items.map((i) => ({ id: i.text, keys: i.keys, text: i.text }));
@@ -91,6 +123,9 @@ export function ShortcutSheet() {
           <p className={styles.hint}>{tCockpit.get().shortcutEsc}</p>
         </>
       ) : null}
+      {modules.map((m) => (
+        <ModuleKeys key={m.id} manifest={m} />
+      ))}
     </Dialog>
   );
 }

@@ -1,6 +1,7 @@
 import { t } from '@/strings';
 import { noOnboarding } from '@/core/importer/types';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
+import { mailShortcuts } from './keys';
 import { migrations } from './migrations';
 import { bodySchema, linkSchema, threadSchema } from './schema';
 import { settings } from './settings';
@@ -83,6 +84,7 @@ const manifest: ModuleManifest = {
   area: 'knowledge',
   automation: () => import('./automation'),
   contributions: {
+    shortcuts: mailShortcuts,
     // The planned mail's panel under its ToDo's plan row, and the send window at the planner's foot (planner hub 2,
     // package 4c); mounted by `core/modules/PlanPanelHost` only.
     planPanel: () => import('./components/PlanPanel'),

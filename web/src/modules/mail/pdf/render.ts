@@ -1,0 +1,74 @@
+import { PdfOpenError, pdfOpenOptions, PDF_PREVIEW_MAX_PAGES } from './options';
+
+/**
+ * Opens PDF bytes with PDF.js in its own worker (bundled, `worker-src 'self'`) and hands out pages to draw onto
+ * a canvas. Loaded only when a PDF preview opens (`PdfPreview` imports it lazily; an online root in
+ * `scripts/lib/precacheSplit.ts`, so the PWA precache never carries PDF.js).
+ */
+export interface PdfDoc {
+  /** All pages of the file. */
+  pages: number;
+  /** Pages the preview draws (at most `PDF_PREVIEW_MAX_PAGES`). */
+  shown: number;
+  /** Draws page `n` (1-based) to fit `cssWidth`; resolves when done, rejects on a broken page or `close()`. */
+  draw(n: number, canvas: HTMLCanvasElement, cssWidth: number): Promise<void>;
+  close(): void;
+}
+
+export async function openPdf(bytes: Uint8Array): Promise<PdfDoc> {
+  const [pdfjs, worker] = await Promise.all([
+    import('pdfjs-dist'),
+    import('pdfjs-dist/build/pdf.worker.min.mjs?worker&url'),
+  ]);
+  pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
+  // The worker takes ownership of the buffer; a copy keeps the caller's bytes (e.g. for „Speichern“).
+  const task = pdfjs.getDocument(pdfOpenOptions(bytes.slice(), import.meta.env.BASE_URL));
+  let doc: Awaited<typeof task.promise>;
+  try {
+    doc = await task.promise;
+  } catch (e) {
+    void task.destroy();
+    throw new PdfOpenError(
+      (e as { name?: string } | null)?.name === 'PasswordException' ? 'password' : 'broken',
+    );
+  }
+  const running = new Set<{ cancel(): void }>();
+  let closed = false;
+  async function drawNow(n: number, canvas: HTMLCanvasElement, cssWidth: number) {
+    if (closed) throw new Error('closed');
+    const page = await doc.getPage(n);
+    const base = page.getViewport({ scale: 1 });
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const viewport = page.getViewport({ scale: (cssWidth / base.width) * ratio });
+    canvas.width = Math.floor(viewport.width);
+    canvas.height = Math.floor(viewport.height);
+    canvas.style.aspectRatio = `${base.width} / ${base.height}`;
+    const job = page.render({ canvas, viewport });
+    running.add(job);
+    try {
+      await job.promise;
+    } finally {
+      running.delete(job);
+      page.cleanup();
+    }
+  }
+  // One page at a time: a long file never decodes thirty pages at once.
+  let queue: Promise<unknown> = Promise.resolve();
+  return {
+    pages: doc.numPages,
+    shown: Math.min(doc.numPages, PDF_PREVIEW_MAX_PAGES),
+    draw(n, canvas, cssWidth) {
+      const next = queue.then(
+        () => drawNow(n, canvas, cssWidth),
+        () => drawNow(n, canvas, cssWidth),
+      );
+      queue = next.catch(() => undefined);
+      return next;
+    },
+    close() {
+      closed = true;
+      for (const job of running) job.cancel();
+      void task.destroy();
+    },
+  };
+}

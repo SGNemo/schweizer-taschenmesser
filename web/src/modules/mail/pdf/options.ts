@@ -1,0 +1,58 @@
+/**
+ * How the mail PDF preview opens a document (decision: docs/decisions/features-mail.md „PDF-Vorschau“).
+ * Pure, so the security switches are pinned by a test (`pdf/options.test.ts`):
+ *
+ * - bytes in, never a URL: PDF.js has nothing to fetch and no base for relative links;
+ * - no scripting, no XFA forms, no annotation or text layer: a PDF's scripts never run and its links are not
+ *   clickable, so nothing opens without asking;
+ * - glyphs drawn as paths (`disableFontFace`): the PDF's own fonts never reach the system font engine;
+ * - fonts and decoders only from the app's own origin (`/pdfjs/…`, CSP `connect-src 'self'`);
+ * - errors only (`verbosity: 0`), so PDF.js puts no file detail into the console a bug report might read.
+ */
+export const PDF_PREVIEW_MAX_PAGES = 30;
+/** Pixels per image inside the PDF (width × height); bigger images are skipped instead of decoded. */
+export const PDF_MAX_IMAGE_PIXELS = 40_000_000;
+
+export interface PdfOpenOptions {
+  data: Uint8Array;
+  enableXfa: false;
+  disableFontFace: true;
+  useSystemFonts: false;
+  disableRange: true;
+  disableStream: true;
+  disableAutoFetch: true;
+  useWorkerFetch: true;
+  standardFontDataUrl: string;
+  wasmUrl: string;
+  maxImageSize: number;
+  verbosity: 0;
+  disableWorkerRendering: true;
+}
+
+/** `base` = the app's base path (`import.meta.env.BASE_URL`, trailing slash). */
+export function pdfOpenOptions(data: Uint8Array, base: string): PdfOpenOptions {
+  const root = `${base.endsWith('/') ? base : `${base}/`}pdfjs/`;
+  return {
+    data,
+    enableXfa: false,
+    disableFontFace: true,
+    useSystemFonts: false,
+    disableRange: true,
+    disableStream: true,
+    disableAutoFetch: true,
+    useWorkerFetch: true,
+    standardFontDataUrl: `${root}standard_fonts/`,
+    wasmUrl: `${root}wasm/`,
+    maxImageSize: PDF_MAX_IMAGE_PIXELS,
+    verbosity: 0,
+    disableWorkerRendering: true,
+  };
+}
+
+/** Why a PDF did not open: protected by a password, or not readable. Carries no file detail. */
+export class PdfOpenError extends Error {
+  constructor(readonly kind: 'password' | 'broken') {
+    super(kind);
+    this.name = 'PdfOpenError';
+  }
+}

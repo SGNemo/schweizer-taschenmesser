@@ -9,6 +9,7 @@ import { useUiStore } from '@/stores/ui';
 import type * as PlatformModule from '@/core/platform';
 
 const mocks = {
+  openPdf: vi.fn(),
   thread: vi.fn(),
   attachment: vi.fn(),
   openUrl: vi.fn(),
@@ -33,7 +34,13 @@ vi.mock('@/core/platform', async (orig) => {
   };
 });
 
+vi.mock('../pdf/render', async (orig) => ({
+  ...(await orig<Record<string, unknown>>()),
+  openPdf: (...a: unknown[]) => mocks.openPdf(...a),
+}));
+
 import { ComposeDialog } from '../components/ComposeDialog';
+import { PdfOpenError } from '../pdf/options';
 import { ThreadView } from '../components/ThreadView';
 import { emptyCompose, type ComposeState } from '../composeState';
 import { addSnippet, insertSnippet, ownText, readSnippets, snippetName } from '../snippets';
@@ -192,15 +199,58 @@ describe('newsletter unsubscribe', () => {
   });
 });
 
-describe('image preview', () => {
-  it('images can be viewed in the app; a PDF only saved', async () => {
+describe('attachment preview', () => {
+  it('images can be viewed in the app', async () => {
     mocks.thread.mockResolvedValue({ id: 't1', messages: [message()] });
     const user = userEvent.setup();
     view();
     await user.click(await screen.findByRole('button', { name: 'plan.png ansehen' }));
     const img = await screen.findByRole('img', { name: 'plan.png' });
     expect(img.getAttribute('src')).toBe('blob:preview');
-    expect(screen.queryByRole('button', { name: 'vertrag.pdf ansehen' })).toBeNull();
+  });
+
+  it('a PDF is drawn page by page from its bytes, with no frame, no link and a cap on pages', async () => {
+    mocks.thread.mockResolvedValue({ id: 't1', messages: [message()] });
+    mocks.attachment.mockResolvedValue(new Uint8Array([37, 80, 68, 70]));
+    const draw = vi.fn(async () => undefined);
+    const close = vi.fn();
+    mocks.openPdf.mockResolvedValue({ pages: 40, shown: 30, draw, close });
+    const user = userEvent.setup();
+    view();
+    await user.click(await screen.findByRole('button', { name: 'vertrag.pdf ansehen' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByRole('img', { name: 'Seite 1 von 40' })).toBeInTheDocument();
+    expect(within(dialog).getAllByRole('img')).toHaveLength(30);
+    expect(within(dialog).getByText(/ersten 30 von 40 Seiten/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/Links und Formulare in der PDF sind hier aus/),
+    ).toBeInTheDocument();
+    expect(mocks.openPdf).toHaveBeenCalledWith(new Uint8Array([37, 80, 68, 70]));
+    await waitFor(() => expect(draw).toHaveBeenCalledTimes(30));
+    expect(dialog.querySelector('iframe, object, embed, a[href]')).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: 'Schließen' }));
+    await waitFor(() => expect(close).toHaveBeenCalled());
+  });
+
+  it('a PDF sent as octet-stream counts by its name; a locked one says so and still downloads', async () => {
+    mocks.thread.mockResolvedValue({
+      id: 't1',
+      messages: [
+        message({
+          attachments: [
+            { id: 'a3', filename: 'rechnung.PDF', mime: 'application/octet-stream', size: 4096 },
+            { id: 'a4', filename: 'daten.bin', mime: 'application/octet-stream', size: 4096 },
+          ],
+        }),
+      ],
+    });
+    mocks.attachment.mockResolvedValue(new Uint8Array([1]));
+    mocks.openPdf.mockRejectedValue(new PdfOpenError('password'));
+    const user = userEvent.setup();
+    view();
+    await user.click(await screen.findByRole('button', { name: 'rechnung.PDF ansehen' }));
+    expect(await screen.findByText(/mit einem Passwort geschützt/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'daten.bin ansehen' })).toBeNull();
   });
 });
 

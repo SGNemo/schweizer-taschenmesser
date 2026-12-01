@@ -474,3 +474,18 @@
   font-size: var(--text-sm);
   font-variant-numeric: var(--font-num);
 }
+
+/* PDF preview (PdfPreview.tsx): pages one below the other, each fitted to the dialog's width. */
+.pdf {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.pdfPage {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--surface-raised);
+  border-radius: var(--radius-md);
+}

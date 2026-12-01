@@ -9151,6 +9151,25 @@ export const de = {
       generic: 'Die Mails konnten nicht geladen werden.',
       action: 'Zu den Verbindungen',
     } as Record<string, string>,
+    /** The mail page's keys as the `?` sheet lists them (`contributions.shortcuts`, `useMailKeys.ts`). */
+    keys: {
+      title: 'E-Mail (auf der Mail-Seite)',
+      shift: 'Umschalt',
+      compose: 'Neue Mail',
+      search: 'Mails durchsuchen',
+      back: 'Zurück zur Liste',
+      select: 'Zeile auswählen',
+      open: 'Zeile öffnen',
+      archive: 'Archivieren',
+      trash: 'In den Papierkorb (fragt nach)',
+      spam: 'Als Spam melden (fragt nach)',
+      star: 'Stern setzen oder entfernen',
+      reply: 'Antworten',
+      replyAll: 'Allen antworten',
+      forward: 'Weiterleiten',
+      read: 'Als gelesen markieren',
+      unread: 'Als ungelesen markieren',
+    },
     view: {
       back: 'Zur Liste',
       from: 'Von',
@@ -9164,6 +9183,15 @@ export const de = {
       previewLabel: 'Ansehen',
       preview: (name: string) => `${name} ansehen`,
       previewFailed: 'Das Bild konnte nicht geladen werden.',
+      pdfFailed: 'Die PDF konnte nicht geladen werden.',
+      pdfLoading: 'PDF wird geöffnet …',
+      pdfPassword:
+        'Diese PDF ist mit einem Passwort geschützt. Lade sie herunter, um sie zu öffnen.',
+      pdfBroken: 'Diese PDF lässt sich hier nicht anzeigen. Herunterladen geht trotzdem.',
+      pdfPage: (n: number, of: number) => `Seite ${n} von ${of}`,
+      pdfMore: (shown: number, of: number) =>
+        `Gezeigt werden die ersten ${shown} von ${of} Seiten. Den Rest siehst du nach dem Herunterladen.`,
+      pdfNote: 'Nur angesehen: Links und Formulare in der PDF sind hier aus.',
       unsubscribe: 'Newsletter abbestellen …',
       unsubscribeTitle: 'Newsletter abbestellen?',
       unsubscribeBody: (host: string) =>

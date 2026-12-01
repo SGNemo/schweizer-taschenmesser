@@ -12,7 +12,7 @@ Direct keys for what you reach all day. Code: `web/src/core/keyboard/` (`map.ts`
 - **One key, one action.** A taken key is refused with a text naming the holder (no sound, nothing moves silently); the voice key counts as a holder. "Standard" per row, "Entfernen" for no key. A tool action whose tool is off shows a toast instead of staying silent.
 - **F7 "Fokus starten"** never starts a timer by itself: it returns to a running round, else opens Heute with the start button focused (`data-focus-start` on the "Nächste eine Sache" card); one Enter starts.
 - **Storage:** device-local `localStorage` `tm-shortcuts` = `{ keys: { <action>: 'F9' | '' } }`, only differences from the defaults. Not synced (keyboards differ). Settings: Allgemein → Tastenkürzel.
-- **Shown:** `?` sheet (fixed keys, chords of tools that are on, F-keys as set, voice key), palette (key behind `Heute`, `Einstellungen`, tools: `F8` and `T T`), settings table.
+- **Shown:** `?` sheet (fixed keys, chords of tools that are on, F-keys as set, voice key, one group per active module with `contributions.shortcuts`, e.g. mail, hidden while the module's own switch is off), palette (key behind `Heute`, `Einstellungen`, tools: `F8` and `T T`), settings table.
 - **Recorder:** `ui/KeyRecorder` is the shared button (also used by the voice key and the global hotkeys); while it records it carries `data-hotkey-recording`, which every global handler respects.
 - Global (system-wide) keys stay in `core/platform`; not part of this map.
 - Tests: `core/keyboard/*.test.ts`, `ui/KeyRecorder.test.tsx`, `pages/settings/ShortcutsSection.test.tsx`, `e2e/shortcuts.spec.ts` (desktop; pixel-7 operates the section by tapping).
