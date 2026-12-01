@@ -4,7 +4,7 @@
  * The payload is opaque to the server – with end-to-end encryption the client encrypts it.
  */
 import { createECDH } from 'node:crypto';
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import type { ScheduledPush, Store } from './store.js';
 import { lookup as dnsLookup } from 'node:dns';
 import { Agent } from 'node:https';
