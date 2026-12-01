@@ -392,6 +392,7 @@ pub fn run() {
         exchange_client::exchange_client_files,
         exchange_client::exchange_client_send_file,
         exchange_client::exchange_client_pick,
+        exchange_client::exchange_client_send_shared,
         exchange_client::exchange_client_answer,
         exchange_client::exchange_client_withdraw,
         exchange_client::exchange_client_forget,

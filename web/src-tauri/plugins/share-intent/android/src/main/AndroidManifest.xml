@@ -8,7 +8,9 @@
           the stable id and to the Dev-Preview id alike. Accepted: plain text and links, and bank
           files (finance, package 4b: CSV, CAMT-XML, OFX, QIF – the plugin still checks the name's
           extension and the size before copying, and takes only content:// from another app).
-          Images and other files are not offered to this app. No permission is added.
+          Images and other files (device exchange, package 3: one or several, any type) are held as
+          content:// URIs of other apps and copied only after „An deinen PC senden“. No permission
+          is added.
         -->
         <activity
             android:name="${applicationId}.MainActivity"
@@ -28,6 +30,19 @@
                 <data android:mimeType="text/xml" />
                 <data android:mimeType="application/x-ofx" />
                 <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <!-- Device exchange (package 3): images and other files, one or several, to the paired PC. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="*/*" />
             </intent-filter>
             <!-- "Öffnen mit" of a bank file: content:// only (a file:// path is never offered). -->
             <intent-filter>

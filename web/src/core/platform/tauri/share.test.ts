@@ -32,6 +32,16 @@ describe('share service', () => {
     expect(await s.takePending()).toEqual({ title: '', text: '' });
   });
 
+  it('passes on only counts of files for the device exchange, never names or paths', async () => {
+    const s = createShare(true);
+    invoke.mockResolvedValueOnce({ title: '', text: '', files: 3, left: 1, path: '/x' });
+    expect(await s.takePending()).toEqual({ title: '', text: '', files: 3, left: 1 });
+    invoke.mockResolvedValueOnce({ title: '', text: '', files: 'drei', left: -2 });
+    expect(await s.takePending()).toEqual({ title: '', text: '' });
+    invoke.mockResolvedValueOnce({ title: '', text: '', files: 99 });
+    expect((await s.takePending())?.files).toBe(20);
+  });
+
   it('hands over a shared bank file once, its bytes and its release', async () => {
     const s = createShare(true);
     invoke.mockResolvedValueOnce({

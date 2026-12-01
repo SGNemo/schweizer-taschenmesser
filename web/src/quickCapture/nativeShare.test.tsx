@@ -33,6 +33,19 @@ describe('useNativeShare', () => {
     );
   });
 
+  it('opens /share with the count of shared files (device exchange, package 3)', async () => {
+    const takePending = vi.fn(async () => ({ title: '', text: '', files: 3, left: 1 }));
+    setPlatform({ ...createWebPlatform(), share: { supported: true, takePending } });
+    render(
+      <MemoryRouter>
+        <Probe />
+      </MemoryRouter>,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('where')).toHaveTextContent('/share?files=3&left=1'),
+    );
+  });
+
   it('stays put when nothing was shared or the platform has no share service', async () => {
     const takePending = vi.fn(async () => undefined);
     setPlatform({ ...createWebPlatform(), share: { supported: true, takePending } });

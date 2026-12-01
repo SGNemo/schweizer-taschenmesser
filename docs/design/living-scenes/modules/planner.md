@@ -19,7 +19,7 @@ Asked for by the maintainer on 2026-11-28 ("der Planer verdient auch so eine gra
 
 ## Card and page
 
-> As built (2026-11-30): the maintainer dropped the card – PR #1193 puts the lake on `todos:next` – so the way stands only in today's room; the panorama waits for the kit wish (a panorama-only picture), see [decisions/ui-shell](../../../decisions/ui-shell.md).
+> As built (2026-11-30): the maintainer dropped the card – PR #1193 puts the lake on `todos:next` – so the way stands only in today's room; the panorama shows it since package 3b through the kit's panorama-only picture (`manifest.scene`), see [decisions/ui-shell](../../../decisions/ui-shell.md). In the panorama a cairn settles only on the planner's own tick (`markAct('planner')`); a tick on the „Heute“ card makes it appear without settling (one thing per act).
 
 - Overview card "Heute" (`todos:next`, size l) is the planner's doorway: the picture in the card's picture place ([CONCEPT-HOME §4](../CONCEPT-HOME.md)), cropped close ("näher ran", 2026-11-28) – posts, flags and walker are the picture, the forest only its rim. Its texts ("in 3 Std · 13:00 Friseur", the next thing, "Anfangen") stay as they are. Fallback sign: none new (the card keeps its mark).
 - "Wochenlast" gets its sign independently and earlier ([signs](signs.md)).

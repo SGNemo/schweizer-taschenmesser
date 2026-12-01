@@ -77,6 +77,8 @@ const manifest: ModuleManifest = {
       picture: { step: 1, sign: 'weekBars', vars: signVars },
     },
   ],
+  // Living scenes 3b: the way of today in the overview's panorama „Mein Tag“ – never a card (the week card keeps its sign).
+  scene: { spot: 'way', vars: () => import('./wayScene') },
   settings,
   // One event for rules (`planner.overloaded`); no `watch`, no `actions` (docs/decisions/plan.md).
   automation: () => import('./automation'),

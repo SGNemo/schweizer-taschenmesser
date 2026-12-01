@@ -11,9 +11,11 @@ import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
+import app.tauri.plugin.JSArray
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 import java.io.File
+import java.security.SecureRandom
 import java.util.UUID
 
 /** Longest shared text we hand to the web view; anything beyond is cut off. */
@@ -35,6 +37,12 @@ class PathArgs {
     lateinit var path: String
 }
 
+@InvokeArg
+class CopyArgs {
+    lateinit var dir: String
+    var cap: Long = 0
+}
+
 /**
  * Keeps the latest text or link another app shared (ACTION_SEND, text/plain) until the web app
  * fetches it with `takePending`. The launching intent is read in `load`, later shares (the
@@ -49,6 +57,15 @@ class PathArgs {
  * `takePendingFile`, reads it with `readFile` and deletes it with `releaseFile` once the line is
  * answered. A refused file is handed over without a path (the line says why). Copies left from an
  * earlier run are deleted at start. Nothing is logged; no network.
+ *
+ * Images and other files for the device exchange (package 3: `ACTION_SEND` of any type the bank intake does
+ * not own, `ACTION_SEND_MULTIPLE`): only the `content://` URIs of other apps are held (at most 20, in memory,
+ * nothing read); `takePending` says how many (`files`) and how many were left out (`left`). Nothing is
+ * copied until the user taps „An deinen PC senden“: then Rust – never the web view, this command has no
+ * permission – calls `copyShared` with the folder it names (`<cache>/exchange-out`, checked here again) and
+ * the room the exchange queue has left; each file is copied off the main thread as `<32 hex>` plus
+ * `<32 hex>.name`, a copy over the room is deleted, and Rust queues the tokens. A new share replaces the held
+ * URIs; the app's end forgets them.
  */
 @TauriPlugin
 class ShareIntentPlugin(private val activity: Activity) : Plugin(activity) {
@@ -57,6 +74,10 @@ class ShareIntentPlugin(private val activity: Activity) : Plugin(activity) {
     private val files = ArrayDeque<JSObject>()
     private val lock = Any()
     @Volatile private var copying = 0
+    /** Files held for the device exchange (package 3); nothing of them is read before `copyShared`. */
+    private var exchange: List<Uri> = emptyList()
+    private var exchangeLeft = 0
+    private var exchangeNew = false
 
     private val intake: File get() = File(activity.filesDir, "intake")
 
@@ -79,9 +100,21 @@ class ShareIntentPlugin(private val activity: Activity) : Plugin(activity) {
             if (open in OPEN_TARGETS) pendingOpen = open
             return
         }
+        // Any new share (text, bank file, files) drops files still held for the exchange: an abandoned share of
+        // files can never go out later. (A text not yet taken stays, as before.)
+        if (intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE ||
+            intent.action == Intent.ACTION_VIEW
+        ) {
+            synchronized(lock) {
+                exchange = emptyList()
+                exchangeLeft = 0
+                exchangeNew = false
+            }
+        }
+        if (rememberExchange(intent)) return
         if (rememberFile(intent)) return
         if (intent.action != Intent.ACTION_SEND) return
-        if (intent.type?.startsWith("text/") != true) return
+        // Text of any type (the `*/*` filter of package 3 also brings e.g. `application/json` with only a text).
         val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.take(MAX_CHARS) ?: ""
         val title = (intent.getStringExtra(Intent.EXTRA_SUBJECT)
             ?: intent.getStringExtra(Intent.EXTRA_TITLE) ?: "").take(MAX_CHARS)
@@ -103,6 +136,40 @@ class ShareIntentPlugin(private val activity: Activity) : Plugin(activity) {
         } else {
             intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
         }
+
+    @Suppress("DEPRECATION")
+    private fun streamsOf(intent: Intent): List<Uri> {
+        val list: List<Uri>? = if (Build.VERSION.SDK_INT >= 33) {
+            intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
+        }
+        return list.orEmpty()
+    }
+
+    /**
+     * Files for the device exchange (package 3); `true` when the intent was one (held or dropped). Only
+     * `content://` URIs of other apps, at most [IntakeRules.MAX_EXCHANGE]; nothing is read here.
+     */
+    private fun rememberExchange(intent: Intent): Boolean {
+        val uris = when (intent.action) {
+            Intent.ACTION_SEND_MULTIPLE -> streamsOf(intent)
+            Intent.ACTION_SEND ->
+                if (IntakeRules.forExchange(intent.type)) listOfNotNull(streamOf(intent)) else return false
+            else -> return false
+        }
+        // a single share without a stream is a text share (as before)
+        if (uris.isEmpty()) return intent.action == Intent.ACTION_SEND_MULTIPLE
+        // consumed, so recreating the activity does not hold the same files twice
+        intent.removeExtra(Intent.EXTRA_STREAM)
+        val foreign = uris.filter { IntakeRules.acceptUri(it.scheme, it.authority, activity.packageName) }
+        synchronized(lock) {
+            exchange = foreign.take(IntakeRules.MAX_EXCHANGE)
+            exchangeLeft = uris.size - exchange.size
+            exchangeNew = true
+        }
+        return true
+    }
 
     /** A shared or opened file; `true` when the intent was a file (handled or dropped). */
     private fun rememberFile(intent: Intent): Boolean {
@@ -227,6 +294,13 @@ class ShareIntentPlugin(private val activity: Activity) : Plugin(activity) {
     fun takePending(invoke: Invoke) {
         val shared = pending ?: JSObject()
         pendingOpen?.let { shared.put("open", it) }
+        synchronized(lock) {
+            if (exchangeNew) {
+                exchangeNew = false
+                shared.put("files", exchange.size)
+                shared.put("left", exchangeLeft)
+            }
+        }
         pending = null
         pendingOpen = null
         invoke.resolve(shared)
@@ -267,5 +341,92 @@ class ShareIntentPlugin(private val activity: Activity) : Plugin(activity) {
     fun releaseFile(invoke: Invoke) {
         val args = invoke.parseArgs(PathArgs::class.java)
         if (release(args.path)) invoke.resolve() else invoke.reject("path")
+    }
+
+    /**
+     * Rust only (no permission grants it to the web view): copies the held exchange files into [CopyArgs.dir]
+     * (`exchange-out` inside the app's cache, checked here), together at most [CopyArgs.cap] bytes, off the
+     * main thread. Answers the tokens and how many did not fit (`tooLarge`) or could not be read
+     * (`unreadable`). The held files go with the call: a second tap copies nothing twice.
+     */
+    @Command
+    fun copyShared(invoke: Invoke) {
+        val args = invoke.parseArgs(CopyArgs::class.java)
+        val dir = File(args.dir)
+        if (!IntakeRules.exchangeDir(dir, activity.cacheDir)) {
+            invoke.reject("dir")
+            return
+        }
+        val uris = synchronized(lock) {
+            val held = exchange
+            exchange = emptyList()
+            held
+        }
+        Thread {
+            dir.mkdirs()
+            val tokens = JSArray()
+            var tooLarge = 0
+            var unreadable = 0
+            var used = 0L
+            for (uri in uris) {
+                val token = randomToken()
+                val target = File(dir, token)
+                val room = minOf(args.cap - used, IntakeRules.MAX_EXCHANGE_FILE)
+                val ok: Boolean? = try {
+                    if (room < 0) {
+                        false
+                    } else {
+                        activity.contentResolver.openInputStream(uri)?.use { input ->
+                            target.outputStream().use { out -> IntakeRules.copyLimited(input, out, room) }
+                        }
+                    }
+                } catch (_: Exception) {
+                    null
+                }
+                when (ok) {
+                    true -> {
+                        try {
+                            File(dir, "$token.name").writeText(IntakeRules.fitName(displayName(uri)))
+                            tokens.put(token)
+                            used += target.length()
+                        } catch (_: Exception) {
+                            target.delete()
+                            File(dir, "$token.name").delete()
+                            unreadable++
+                        }
+                    }
+                    false -> {
+                        target.delete()
+                        tooLarge++
+                    }
+                    null -> {
+                        target.delete()
+                        unreadable++
+                    }
+                }
+            }
+            invoke.resolve(JSObject().apply {
+                put("tokens", tokens)
+                put("tooLarge", tooLarge)
+                put("unreadable", unreadable)
+            })
+        }.start()
+    }
+
+    /** The provider's display name (Rust cleans it before it is shown or sent); never a document id of the URI. */
+    private fun displayName(uri: Uri): String {
+        return try {
+            activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null }
+                ?: ""
+        } catch (_: Exception) {
+            ""
+        }
+    }
+
+    private fun randomToken(): String {
+        val b = ByteArray(16)
+        SecureRandom().nextBytes(b)
+        return b.joinToString("") { "%02x".format(it) }
     }
 }

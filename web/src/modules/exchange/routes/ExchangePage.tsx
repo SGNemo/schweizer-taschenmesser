@@ -10,7 +10,11 @@ import {
 } from 'react';
 import { Link } from 'react-router';
 import { dateTimeFormat } from '@/core/i18n/format';
+import { useModuleStates } from '@/core/modules/activation';
 import { getPlatform } from '@/core/platform';
+import { saveCapture } from '@/quickCapture/targets';
+import { announceSaved } from '@/quickCapture/ui/announceSaved';
+import { useUiStore } from '@/stores/ui';
 import type { ExchangeDevice, ExchangeService } from '@/core/platform/types';
 import { settingsPath } from '@/core/settings/registry/paths';
 import { deleteWithUndo } from '@/core/undo/withToast';
@@ -26,19 +30,16 @@ import {
   SelectField,
   TextArea,
 } from '@/ui';
-import { bodyOf, fits, hostOf, kindOf, newItemId, openable } from '../logic';
+import { hostOf, openable, PHONE_PEER } from '../logic';
 import { now } from '@/core/time/now';
 import { itemRepo } from '../repo';
-import { deliver, refreshFiles, refreshPc } from '../services';
+import { refreshFiles, refreshPc, sendRequested } from '../services';
 import { useExchangeView } from '../state';
 import { pickProblem, queuedLines, shown } from '../files';
 import { AskingBar, FileCard, FolderLine, askingOf, pickAndSend } from './FileCards';
 import styles from '../exchange.module.css';
 
 type Stored = NonNullable<Awaited<ReturnType<typeof itemRepo.get>>>;
-
-/** On the phone every card is with the one paired PC; its outgoing cards name it so. */
-const PHONE_PEER = 'pc';
 
 /**
  * Device exchange: one conversation with a paired device (cards, newest at the bottom), a field
@@ -424,29 +425,17 @@ function Conversation({
 
   async function send() {
     if (!text.trim() || sending) return;
-    const kind = kindOf(text);
-    const body = bodyOf(text, kind);
     setProblem(null);
-    if (!fits(body)) {
-      setProblem(t.exchange.compose.tooLong);
-      return;
-    }
     setSending(true);
     try {
-      const row = await itemRepo.create({
-        peer,
-        itemId: newItemId(),
-        direction: 'out',
-        kind,
-        body,
-        state: 'waiting',
-        unseen: false,
-      });
-      setText('');
-      // on the PC it is queued now; on the phone it goes into the open session (or waits)
-      await deliver(ex, row.id).catch(() => undefined);
-    } catch {
-      setProblem(t.exchange.compose.failed);
+      // the same card other modules lay (package 3): on the PC it is queued now; on the phone it goes into the
+      // open session (or waits)
+      const sent = text;
+      const outcome = await sendRequested(ex, { body: sent, peer });
+      // what was typed meanwhile stays
+      if (outcome === 'queued') setText((now) => (now === sent ? '' : now));
+      else
+        setProblem(outcome === 'too-long' ? t.exchange.compose.tooLong : t.exchange.compose.failed);
     } finally {
       setSending(false);
     }
@@ -550,7 +539,32 @@ function stateLine(row: Stored, side: 'pc' | 'phone'): string | null {
   }
 }
 
+/**
+ * „Als ToDo“ / „Als Notiz“ on a text card (package 3): through the quick-capture targets (no module is imported);
+ * the capture toast carries the undo. The first line is the title; a note keeps the whole text.
+ */
+async function keepAs(type: 'todo' | 'note', body: string): Promise<void> {
+  const first =
+    body
+      .split('\n')
+      .map((l) => l.trim())
+      .find(Boolean) ?? '';
+  const title = first.length > 120 ? `${first.slice(0, 119)}…` : first;
+  try {
+    void announceSaved(
+      // a ToDo keeps a longer text as its note, a note the whole text
+      await saveCapture(
+        type,
+        type === 'note' || body.trim() !== first ? { title, note: body } : { title },
+      ),
+    );
+  } catch {
+    useUiStore.getState().toast(t.exchange.send.saveFailed);
+  }
+}
+
 function Card({ row, side }: { row: Stored; side: 'pc' | 'phone' }) {
+  const states = useModuleStates();
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null);
   useEffect(() => {
     if (!copied) return;
@@ -574,6 +588,9 @@ function Card({ row, side }: { row: Stored; side: 'pc' | 'phone' }) {
         ? t.exchange.from.phone
         : t.exchange.from.pc;
   const state = row.direction === 'out' ? stateLine(row, side) : null;
+  // a received text can be kept as a ToDo or a note (package 3); named by its first words for screen readers
+  const keepable = row.direction === 'in' && row.kind !== 'link';
+  const lead = row.body.trim().split(/\s+/).slice(0, 4).join(' ');
   return (
     <li className={`${styles.card} ${row.direction === 'out' ? styles.out : styles.in}`}>
       <span className={styles.meta}>
@@ -613,6 +630,24 @@ function Card({ row, side }: { row: Stored; side: 'pc' | 'phone' }) {
               ? t.exchange.actions.copyFailed
               : t.exchange.actions.copy}
         </Button>
+        {keepable && states?.todos ? (
+          <Button
+            variant="secondary"
+            aria-label={`${t.exchange.send.asTodo}: ${lead}`}
+            onClick={() => void keepAs('todo', row.body)}
+          >
+            {t.exchange.send.asTodo}
+          </Button>
+        ) : null}
+        {keepable && states?.notes ? (
+          <Button
+            variant="secondary"
+            aria-label={`${t.exchange.send.asNote}: ${lead}`}
+            onClick={() => void keepAs('note', row.body)}
+          >
+            {t.exchange.send.asNote}
+          </Button>
+        ) : null}
         <IconButton
           label={t.exchange.actions.remove}
           onClick={() => void deleteWithUndo(() => itemRepo.remove(row.id))}
