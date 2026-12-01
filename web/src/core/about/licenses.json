@@ -3,9 +3,9 @@
   "npm": [
     {
       "name": "@anthropic-ai/sdk",
-      "version": "1.6.0",
+      "version": "1.14.0",
       "license": "Apache-2.0",
-      "url": "https://www.npmjs.com/package/@anthropic-ai/sdk/v/1.6.0"
+      "url": "https://www.npmjs.com/package/@anthropic-ai/sdk/v/1.14.0"
     },
     {
       "name": "@babel/runtime",
@@ -147,213 +147,213 @@
     },
     {
       "name": "@tiptap/core",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/core/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/core/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-blockquote",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-blockquote/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-blockquote/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-bold",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-bold/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-bold/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-bubble-menu",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-bubble-menu/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-bubble-menu/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-bullet-list",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-bullet-list/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-bullet-list/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-code",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-code/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-code/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-code-block",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-code-block/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-code-block/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-code-block-lowlight",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-code-block-lowlight/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-code-block-lowlight/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-document",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-document/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-document/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-dropcursor",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-dropcursor/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-dropcursor/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-floating-menu",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-floating-menu/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-floating-menu/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-gapcursor",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-gapcursor/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-gapcursor/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-hard-break",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-hard-break/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-hard-break/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-heading",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-heading/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-heading/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-highlight",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-highlight/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-highlight/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-horizontal-rule",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-horizontal-rule/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-horizontal-rule/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-image",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-image/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-image/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-italic",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-italic/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-italic/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-link",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-link/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-link/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-list",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-list/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-list/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-list-item",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-list-item/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-list-item/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-list-keymap",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-list-keymap/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-list-keymap/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-ordered-list",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-ordered-list/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-ordered-list/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-paragraph",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-paragraph/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-paragraph/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-strike",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-strike/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-strike/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-table",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-table/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-table/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-task-item",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-task-item/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-task-item/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-task-list",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-task-list/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-task-list/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-text",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-text/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-text/v/3.35.1"
     },
     {
       "name": "@tiptap/extension-underline",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extension-underline/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extension-underline/v/3.35.1"
     },
     {
       "name": "@tiptap/extensions",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/extensions/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/extensions/v/3.35.1"
     },
     {
       "name": "@tiptap/markdown",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/markdown/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/markdown/v/3.35.1"
     },
     {
       "name": "@tiptap/pm",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/pm/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/pm/v/3.35.1"
     },
     {
       "name": "@tiptap/react",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/react/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/react/v/3.35.1"
     },
     {
       "name": "@tiptap/starter-kit",
-      "version": "3.33.0",
+      "version": "3.35.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@tiptap/starter-kit/v/3.33.0"
+      "url": "https://www.npmjs.com/package/@tiptap/starter-kit/v/3.35.1"
     },
     {
       "name": "@types/hast",
@@ -363,9 +363,9 @@
     },
     {
       "name": "@types/react",
-      "version": "19.3.0",
+      "version": "19.3.3",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@types/react/v/19.3.0"
+      "url": "https://www.npmjs.com/package/@types/react/v/19.3.3"
     },
     {
       "name": "@types/react-dom",
@@ -393,9 +393,9 @@
     },
     {
       "name": "@zxcvbn-ts/core",
-      "version": "4.2.0",
+      "version": "4.3.0",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@zxcvbn-ts/core/v/4.2.0"
+      "url": "https://www.npmjs.com/package/@zxcvbn-ts/core/v/4.3.0"
     },
     {
       "name": "@zxcvbn-ts/dictionary-compression",
@@ -405,27 +405,27 @@
     },
     {
       "name": "@zxcvbn-ts/language-common",
-      "version": "4.1.3",
+      "version": "4.2.0",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@zxcvbn-ts/language-common/v/4.1.3"
+      "url": "https://www.npmjs.com/package/@zxcvbn-ts/language-common/v/4.2.0"
     },
     {
       "name": "@zxcvbn-ts/language-de",
-      "version": "4.1.1",
+      "version": "4.1.2",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@zxcvbn-ts/language-de/v/4.1.1"
+      "url": "https://www.npmjs.com/package/@zxcvbn-ts/language-de/v/4.1.2"
     },
     {
       "name": "@zxcvbn-ts/language-en",
-      "version": "4.1.1",
+      "version": "4.1.2",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@zxcvbn-ts/language-en/v/4.1.1"
+      "url": "https://www.npmjs.com/package/@zxcvbn-ts/language-en/v/4.1.2"
     },
     {
       "name": "complex.js",
-      "version": "2.4.3",
+      "version": "2.4.2",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/complex.js/v/2.4.3"
+      "url": "https://www.npmjs.com/package/complex.js/v/2.4.2"
     },
     {
       "name": "cookie-es",
@@ -477,9 +477,9 @@
     },
     {
       "name": "dompurify",
-      "version": "3.4.17",
+      "version": "3.5.0",
       "license": "(MPL-2.0 OR Apache-2.0)",
-      "url": "https://www.npmjs.com/package/dompurify/v/3.4.17"
+      "url": "https://www.npmjs.com/package/dompurify/v/3.5.0"
     },
     {
       "name": "escape-latex",
@@ -489,9 +489,9 @@
     },
     {
       "name": "fast-equals",
-      "version": "5.4.5",
+      "version": "5.4.6",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/fast-equals/v/5.4.5"
+      "url": "https://www.npmjs.com/package/fast-equals/v/5.4.6"
     },
     {
       "name": "fast-sha256",
@@ -513,15 +513,15 @@
     },
     {
       "name": "fraction.js",
-      "version": "5.3.4",
+      "version": "5.2.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/fraction.js/v/5.3.4"
+      "url": "https://www.npmjs.com/package/fraction.js/v/5.2.1"
     },
     {
       "name": "hash-wasm",
-      "version": "4.12.0",
+      "version": "4.13.0",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/hash-wasm/v/4.12.0"
+      "url": "https://www.npmjs.com/package/hash-wasm/v/4.13.0"
     },
     {
       "name": "highlight.js",
@@ -534,12 +534,6 @@
       "version": "11.12.0",
       "license": "BSD-3-Clause",
       "url": "https://www.npmjs.com/package/highlight.js/v/11.12.0"
-    },
-    {
-      "name": "immer",
-      "version": "11.1.18",
-      "license": "MIT",
-      "url": "https://www.npmjs.com/package/immer/v/11.1.18"
     },
     {
       "name": "javascript-natural-sort",
@@ -573,9 +567,9 @@
     },
     {
       "name": "lucide-react",
-      "version": "1.69.0",
+      "version": "1.81.0",
       "license": "ISC",
-      "url": "https://www.npmjs.com/package/lucide-react/v/1.69.0"
+      "url": "https://www.npmjs.com/package/lucide-react/v/1.81.0"
     },
     {
       "name": "marked",
@@ -585,9 +579,9 @@
     },
     {
       "name": "mathjs",
-      "version": "15.2.0",
+      "version": "15.3.0",
       "license": "Apache-2.0",
-      "url": "https://www.npmjs.com/package/mathjs/v/15.2.0"
+      "url": "https://www.npmjs.com/package/mathjs/v/15.3.0"
     },
     {
       "name": "minisearch",
@@ -621,9 +615,9 @@
     },
     {
       "name": "prosemirror-changeset",
-      "version": "2.4.5",
+      "version": "2.4.6",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/prosemirror-changeset/v/2.4.5"
+      "url": "https://www.npmjs.com/package/prosemirror-changeset/v/2.4.6"
     },
     {
       "name": "prosemirror-commands",
@@ -645,15 +639,15 @@
     },
     {
       "name": "prosemirror-history",
-      "version": "1.5.1",
+      "version": "1.5.2",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/prosemirror-history/v/1.5.1"
+      "url": "https://www.npmjs.com/package/prosemirror-history/v/1.5.2"
     },
     {
       "name": "prosemirror-inputrules",
-      "version": "1.5.1",
+      "version": "1.7.0",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/prosemirror-inputrules/v/1.5.1"
+      "url": "https://www.npmjs.com/package/prosemirror-inputrules/v/1.7.0"
     },
     {
       "name": "prosemirror-keymap",
@@ -663,15 +657,15 @@
     },
     {
       "name": "prosemirror-model",
-      "version": "1.25.12",
+      "version": "1.25.13",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/prosemirror-model/v/1.25.12"
+      "url": "https://www.npmjs.com/package/prosemirror-model/v/1.25.13"
     },
     {
       "name": "prosemirror-schema-list",
-      "version": "1.6.0",
+      "version": "1.6.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/prosemirror-schema-list/v/1.6.0"
+      "url": "https://www.npmjs.com/package/prosemirror-schema-list/v/1.6.1"
     },
     {
       "name": "prosemirror-state",
@@ -687,15 +681,15 @@
     },
     {
       "name": "prosemirror-transform",
-      "version": "1.12.4",
+      "version": "1.12.7",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/prosemirror-transform/v/1.12.4"
+      "url": "https://www.npmjs.com/package/prosemirror-transform/v/1.12.7"
     },
     {
       "name": "prosemirror-view",
-      "version": "1.42.9",
+      "version": "1.44.0",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/prosemirror-view/v/1.42.9"
+      "url": "https://www.npmjs.com/package/prosemirror-view/v/1.44.0"
     },
     {
       "name": "qrcode-generator",
@@ -717,9 +711,9 @@
     },
     {
       "name": "react-router",
-      "version": "8.5.1",
+      "version": "8.5.3",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/react-router/v/8.5.1"
+      "url": "https://www.npmjs.com/package/react-router/v/8.5.3"
     },
     {
       "name": "rope-sequence",
@@ -753,15 +747,15 @@
     },
     {
       "name": "tldts",
-      "version": "7.4.19",
+      "version": "7.6.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/tldts/v/7.4.19"
+      "url": "https://www.npmjs.com/package/tldts/v/7.6.1"
     },
     {
       "name": "tldts-core",
-      "version": "7.4.19",
+      "version": "7.6.4",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/tldts-core/v/7.4.19"
+      "url": "https://www.npmjs.com/package/tldts-core/v/7.6.4"
     },
     {
       "name": "ts-algebra",
@@ -783,9 +777,9 @@
     },
     {
       "name": "typed-function",
-      "version": "4.2.2",
+      "version": "4.2.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/typed-function/v/4.2.2"
+      "url": "https://www.npmjs.com/package/typed-function/v/4.2.1"
     },
     {
       "name": "use-sync-external-store",
@@ -807,9 +801,9 @@
     },
     {
       "name": "zustand",
-      "version": "5.0.16",
+      "version": "5.1.0",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/zustand/v/5.0.16"
+      "url": "https://www.npmjs.com/package/zustand/v/5.1.0"
     }
   ],
   "cargo": [
