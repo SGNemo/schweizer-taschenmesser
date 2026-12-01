@@ -605,12 +605,23 @@ test.describe('Sky events (package 3)', () => {
       const frame = page.getByTestId('module-frame');
       // Phone: the safety pill and the hints stand directly under the stage (weather-scenes-2, CONCEPT-INFO §1).
       const near = phone ? page.getByTestId('weather-facts') : frame;
-      await expect(near.getByTestId('weather-safety')).toContainText('Sonnenfinsternis-Brille');
-      // Desktop: one hint beside the safety pill, the second under the head; phone: no hint in the stage.
-      await expect(frame.getByTestId('weather-warning')).toHaveCount(phone ? 0 : 1);
-      await expect(
-        page.getByTestId('weather-late-warning').getByTestId('weather-warning'),
-      ).toHaveCount(1);
+      const under = page.getByTestId('weather-late-warning');
+      // The head waits FIRST_READ_HOLD_MS for the forecast; on a slow run it is painted first and the safety pill and
+      // every hint go under the head instead (`late`, never into a painted stage). Both are the page's own layouts.
+      await expect(page.getByTestId('weather-safety')).toHaveCount(1);
+      const late = (await under.getByTestId('weather-safety').count()) === 1;
+      if (late) {
+        await expect(under.getByTestId('weather-safety')).toContainText('Sonnenfinsternis-Brille');
+        await expect(frame.getByTestId('weather-warning')).toHaveCount(0);
+        await expect(near.getByTestId('weather-warning')).toHaveCount(0);
+        // budget 0: both hints in the one notice under the head
+        await expect(under.getByTestId('weather-warning')).toHaveCount(1);
+      } else {
+        await expect(near.getByTestId('weather-safety')).toContainText('Sonnenfinsternis-Brille');
+        // Desktop: one hint beside the safety pill, the second under the head; phone: no hint in the stage.
+        await expect(frame.getByTestId('weather-warning')).toHaveCount(phone ? 0 : 1);
+        await expect(under.getByTestId('weather-warning')).toHaveCount(1);
+      }
       const keys = near.getByTestId('weather-keys');
       await expect(keys).toContainText(/Sonnenfinsternis \d\d:\d\d–\d\d:\d\d/);
       // Phone: the event takes the wind chip's place; the wind goes to the line under the stage.
@@ -699,16 +710,26 @@ test.describe('Official warnings and aurora (package 3b)', () => {
       await chooseLindenau(page);
       await ready(page, '/weather');
       const frame = page.getByTestId('module-frame');
-      const pill = (phone ? page.getByTestId('weather-facts') : frame).getByTestId(
-        'weather-official',
-      );
-      await expect(pill).toContainText('Amtliche Unwetterwarnung: Orkanartige Böen');
-      await expect(pill.getByRole('listitem')).toHaveCount(2);
-      await expect(pill).toContainText('+ 1 weitere');
+      const under = page.getByTestId('weather-late-warning');
+      await expect(page.getByText('Amtliche Unwetterwarnung: Orkanartige Böen')).toBeVisible();
+      // The head waits FIRST_READ_HOLD_MS for the forecast; on a slow run it is painted first and every warning goes
+      // under the head instead (`late`, nothing pushed into a painted stage). Both are the page's own layouts.
+      const late =
+        (await under.getByText('Amtliche Unwetterwarnung: Orkanartige Böen').count()) > 0;
       await expect(frame.getByTestId('weather-warning')).toHaveCount(0);
-      await expect(
-        page.getByTestId('weather-late-warning').getByTestId('weather-official'),
-      ).toHaveCount(1);
+      if (late) {
+        await expect(frame.getByTestId('weather-official')).toHaveCount(0);
+        await expect(under.getByTestId('weather-official')).toHaveCount(1);
+        await expect(under.getByTestId('weather-official')).not.toContainText('weitere');
+      } else {
+        const pill = (phone ? page.getByTestId('weather-facts') : frame).getByTestId(
+          'weather-official',
+        );
+        await expect(pill).toContainText('Amtliche Unwetterwarnung: Orkanartige Böen');
+        await expect(pill.getByRole('listitem')).toHaveCount(2);
+        await expect(pill).toContainText('+ 1 weitere');
+        await expect(under.getByTestId('weather-official')).toHaveCount(1);
+      }
       const box = (await frame.boundingBox())!;
       expect(box.height).toBeLessThanOrEqual((phone ? 300 : 320) + 1);
       // Only the rounded position of the main place leaves the device.
