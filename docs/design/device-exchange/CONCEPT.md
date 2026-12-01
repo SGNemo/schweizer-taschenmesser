@@ -1,5 +1,7 @@
 # Device exchange – messages, links, images and files between phone and PC (concept)
 
+> **Built (packages 1a–4, as of 2026-12-01).** This is the design working document; the product is built and in `preview` (maturity only after hand tests AX5–AX15). What still holds: the threat table and rules (§6), the UI (§7), the wire and storage (§4, §5). The rule line **is** in root `CLAUDE.md` and [rules/device-exchange.md](../../rules/device-exchange.md) (checked against the code). Where this text and the code differ, the code and the decisions ([core-device-exchange*](../../decisions/core-device-exchange.md)) win; known differences: the writer list in §6 names `exchange_set_folder`, built as `exchange_choose_folder` / `exchange_reset_folder`; the diagnostics line „Austausch: an, n Geräte freigegeben“ was never built (diagnostics carry nothing of the exchange).
+
 Branch `design/device-exchange`, 2026-11-16. Status: **concept; the chat decided everything needed to build** (§11 „Entschieden“); three points stay open for Sven with a recommendation each (§11 „Noch offen“, same list in [CHATS](../../CHATS.md)) – none blocks package 1. Council rounds 1–3 worked in. No product code; prototype in [`proto/`](proto/). Packages and prompts: [PACKAGES.md](PACKAGES.md). Rules it builds on: root `CLAUDE.md` "LAN sync", "Remote control", "AI privacy", "Platform", "Local API"; [RULES.md](../../RULES.md); [rules/remote-control.md](../../rules/remote-control.md); [sync-lan/CONCEPT.md](../sync-lan/CONCEPT.md); [remote-control/CONCEPT.md](../remote-control/CONCEPT.md).
 
 Sven's wish: „Eine Möglichkeit, Daten von Handy und PC hin- und herzuschicken, plus Chat: Nachrichten vom PC ans Handy, Bilder, alles. Vielleicht beim Chat mit einbauen, sonst neues Modul.“
@@ -234,10 +236,10 @@ Package 2c (2026-11-30): the preview decoder (`crates/thumbs`: `image` 0.25, JPE
 7. Zwischenablage nur auf Tipp senden, am PC nie automatisch übernehmen (§6, §9).
 8. Benachrichtigung bei Eingang: nur PC, Standard aus (Fokus-Regel); Widget und Tray-Zeile tragen die Nachricht (§7).
 
-**Noch offen (Empfehlung zuerst; blockiert kein Paket):**
+**Noch offen – erledigt (Stand 2026-12-01, so gebaut wie empfohlen; Sven bestätigt mit dem Merge der Regelzeile):**
 
-1. **Handy bei geschlossener App:** nichts, beim Öffnen holen (empfohlen für v1) · Hintergrund-Abruf über WorkManager wie LAN-Sync-Paket 5 (Akku, eigener Paket-Aufwand).
-2. **Unterwegs:** nur Heimnetz (empfohlen, wie LAN-Sync) · über den eigenen Sync-Server weiterleiten (Ende-zu-Ende, aber Dateien auf dem Server – eigene Regel nötig).
-3. **Name:** „Austausch“ (empfohlen) · „An mich“ · „Hin & her“.
+1. ✔ **Handy bei geschlossener App:** nichts, beim Öffnen holen (empfohlen für v1) · Hintergrund-Abruf über WorkManager wie LAN-Sync-Paket 5 (Akku, eigener Paket-Aufwand).
+2. ✔ **Unterwegs:** nur Heimnetz (empfohlen, wie LAN-Sync) · über den eigenen Sync-Server weiterleiten (Ende-zu-Ende, aber Dateien auf dem Server – eigene Regel nötig).
+3. ✔ **Name:** „Austausch“ (empfohlen) · „An mich“ · „Hin & her“.
 
-**Im Nachhinein klären:** die Hard-Rule-Zeile (§6) als eigener Doku-PR (Paket R), den Sven merged; bis dahin halten sich die Pakete an den Vorschlag (er verschärft nur, er lockert keine bestehende Regel). Ordner als ZIP automatisch packen.
+**Im Nachhinein klären:** ~~die Hard-Rule-Zeile (§6)~~ erledigt (Stand 2026-12-01): `docs/rules/device-exchange.md` und die Zeile in `CLAUDE.md`, Sven merged den PR; der Vorschlag oben ist durch die Zeile ersetzt. Offen: Ordner als ZIP automatisch packen (die Seite sagt „als ZIP“, packt nicht).
