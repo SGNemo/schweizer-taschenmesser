@@ -7,10 +7,10 @@ import { availableManifests, useCatalogManifests } from '@/core/modules/availabl
 import { t } from '@/strings';
 import { tComfort } from '@/strings.comfort';
 import { tLibraryV3 } from '@/strings.libraryV3';
-import { Badge, Card, EmptyState, Icon, Switch } from '@/ui';
+import { Badge, Card, EmptyState, Switch } from '@/ui';
 import { STATUS_LOOK } from '../settings/categoryLook';
 import { hasModulePage } from '../settings/hasModulePage';
-import { PageHead } from '../settings/PageHead';
+import { SettingsTitle } from '../settings/components/SettingsTitle';
 import { useModuleSwitch } from './useModuleSwitch';
 import { WidgetMiniature } from './WidgetMiniature';
 import styles from './LibraryDetail.module.css';
@@ -36,7 +36,7 @@ export function LibraryDetail() {
   if (!manifest) {
     return (
       <>
-        <PageHead
+        <SettingsTitle
           {...STATUS_LOOK}
           icon="grid"
           eyebrow={v3.eyebrow}
@@ -58,18 +58,17 @@ export function LibraryDetail() {
     : d.allPlatforms;
   return (
     <div data-testid="library-detail" data-module={m.id}>
-      <Link to="/library" className={styles.back}>
-        <Icon name="chevronLeft" />
-        {d.back}
-      </Link>
-      <PageHead
+      {/* The way back takes the plate's place beside the title (U41: no back row above the head, so the head starts at
+          the edge every page head starts at). The module's description is the page's first paragraph, whole. */}
+      <SettingsTitle
         hue={m.identity.hue}
-        hue2={m.identity.hue2}
         area={m.area ?? 'system'}
         icon={m.icon}
         eyebrow={v3.eyebrow}
         title={m.name}
         description={m.description}
+        wholeDescription
+        back={{ to: '/library', label: d.back }}
         testId="library-detail-head"
       />
       <div className={styles.body}>

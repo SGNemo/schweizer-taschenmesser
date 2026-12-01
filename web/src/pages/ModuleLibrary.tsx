@@ -22,7 +22,7 @@ import {
   Toolbar,
   useHashTarget,
 } from '@/ui';
-import { PageHead } from './settings/PageHead';
+import { SettingsTitle } from './settings/components/SettingsTitle';
 import { useModuleSwitch } from './library/useModuleSwitch';
 import { WidgetMiniature } from './library/WidgetMiniature';
 import library from './library/Library.module.css';
@@ -105,31 +105,29 @@ export function ModuleLibrary() {
 
   return (
     <>
-      <PageHead
+      <SettingsTitle
         hue="slate"
         area="system"
         icon="grid"
         eyebrow={v3.eyebrow}
         title={t.library.title}
         description={t.library.intro}
-        size="tall"
         testId="library-head"
         actions={<SetupLink />}
-      >
-        <ul className={library.figures} aria-label={v3.figures.label} data-testid="library-figures">
+      />
+      <ul className={library.figures} aria-label={v3.figures.label} data-testid="library-figures">
+        <li>
+          <strong>{activeCount}</strong> {v3.figures.active}
+        </li>
+        <li>
+          <strong>{catalog.length}</strong> {v3.figures.available}
+        </li>
+        {newsCount > 0 ? (
           <li>
-            <strong>{activeCount}</strong> {v3.figures.active}
+            <strong>{newsCount}</strong> {v3.figures.news}
           </li>
-          <li>
-            <strong>{catalog.length}</strong> {v3.figures.available}
-          </li>
-          {newsCount > 0 ? (
-            <li>
-              <strong>{newsCount}</strong> {v3.figures.news}
-            </li>
-          ) : null}
-        </ul>
-      </PageHead>
+        ) : null}
+      </ul>
       <Toolbar>
         <div role="search" className={library.toolbarSearch}>
           <TextField

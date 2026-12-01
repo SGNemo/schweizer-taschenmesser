@@ -372,11 +372,10 @@ describe('design tokens', () => {
       }
     });
 
-    it('head zone: the band, the settings head, the tool stage and the signature blocks write text only in --text or --text-on-tint', () => {
+    it('head zone: the band, the tool stage and the signature blocks write text only in --text or --text-on-tint', () => {
       const files = [
         'layout/AreaFrame.module.css',
         'layout/tools/ToolStage.module.css',
-        'pages/settings/PageHead.module.css',
         ...cssFiles().filter(
           (f) => f.startsWith('ui/identity/') || f === 'ui/HeadSurface.module.css',
         ),
@@ -434,7 +433,7 @@ describe('design tokens', () => {
       // Foundation files are clean; what is left sits in module and tool CSS for the module packages.
       for (const rel of [...Object.keys(weights), ...Object.keys(stacks)])
         expect(rel, 'raw type values in a foundation file').not.toMatch(
-          /^(layout\/(?!assistant)|ui\/(?!HelpHint)|home\/|pages\/settings\/PageHead|pages\/library)/,
+          /^(layout\/(?!assistant)|ui\/(?!HelpHint)|home\/|pages\/settings\/components\/SettingsTitle|pages\/library)/,
         );
     });
   });

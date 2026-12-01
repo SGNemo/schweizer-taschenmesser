@@ -1,20 +1,21 @@
-/* Libraries in identity v3: head figures, tinted area sections, details link. Tokens only; hairlines all around,
-   no edge stripe; text is --text / --text-muted. */
+/* Libraries in identity v3: the context line under the head, tinted area sections, details link. Tokens only;
+   hairlines all around, no edge stripe; text is --text / --text-muted. */
+/* How many are on, of how many: one calm line under the head (U41: no figures in the head, the head keeps its
+   height), the same as on the tools page. */
 .figures {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-5);
+  gap: 0 var(--space-4);
   list-style: none;
-  margin: var(--space-2) 0 0;
+  margin: 0 0 var(--space-3);
   padding: 0;
-  color: var(--text);
+  color: var(--text-muted);
   font-size: var(--text-label);
 }
 .figures strong {
-  font-size: var(--text-2xl);
+  color: var(--text);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
-  margin-inline-end: var(--space-1);
 }
 .group {
   position: relative;

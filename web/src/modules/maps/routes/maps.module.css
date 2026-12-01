@@ -143,11 +143,7 @@
   color: var(--text);
 }
 
-/* Phone: the page's content starts right under the head (≤ 220 px), not a gap lower. */
 @media (max-width: 899px) {
-  .placesBar {
-    margin-top: calc(-1 * var(--space-1));
-  }
   .routesTop {
     margin-top: calc(-1 * var(--space-3));
   }
