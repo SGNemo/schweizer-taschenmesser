@@ -99,6 +99,8 @@ export default function ClockPage() {
             onChange={setView}
           />
         }
+        // Phone: the "⋯" (Timer) lies beside the view's short first row, not in a row of its own.
+        besideContent={!!timer && list.length > 0}
       >
         <PageAction
           short={t.nav.plusThings.place}
@@ -154,7 +156,10 @@ export default function ClockPage() {
       ) : null}
 
       {view === 'places' && list.length > 0 ? (
-        <section aria-label={t.clock.list}>
+        <section aria-labelledby="clock-list-head">
+          <h2 id="clock-list-head" className={styles.listHead}>
+            {t.clock.list}
+          </h2>
           {full ? <p className={styles.note}>{t.clock.full(MAX_PLACES)}</p> : null}
           {/* SortableList wraps each row in a div, so the list semantics are roles. */}
           <div className={styles.list} role="list" data-testid="clock-list">

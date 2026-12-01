@@ -405,6 +405,8 @@ test('page: clock meeting planner with a place, light and dark', async ({ page }
   await dialog.getByLabel('Stadt oder Zeitzone').fill('New York');
   await dialog.getByTestId('clock-hit').first().click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  // Closing drops `?new=1` with its own navigation; a goto before it lands is aborted.
+  await expect(page).not.toHaveURL(/new=1/);
   await page.goto('/clock?view=plan');
   await expect(page.getByTestId('clock-plan')).toBeVisible();
   for (const scheme of ['light', 'dark'] as const) {

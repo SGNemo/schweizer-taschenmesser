@@ -20,6 +20,8 @@ async function addPlace(page: Page, query: string, hit: string) {
   await dialog.getByLabel('Stadt oder Zeitzone').fill(query);
   await dialog.getByTestId('clock-hit').filter({ hasText: hit }).first().click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  // Closing drops `?new=1` with its own navigation; a goto before it lands is aborted.
+  await expect(page).not.toHaveURL(/new=1/);
 }
 
 test('a place added by search shows on the page and on the overview with its offset', async ({

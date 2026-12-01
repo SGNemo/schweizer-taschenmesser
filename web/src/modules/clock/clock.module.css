@@ -281,10 +281,8 @@
   min-width: 0;
 }
 .planPlaces legend {
-  padding: 0;
-  margin-bottom: var(--space-1);
-  font-size: var(--text-label);
-  font-weight: var(--weight-semibold);
+  padding-block: 0;
+  padding-inline-start: 0;
 }
 .planPlaces .note {
   flex-basis: 100%;
@@ -400,4 +398,19 @@
   gap: var(--space-1);
   font-size: var(--text-md);
   font-weight: var(--weight-semibold);
+}
+
+/* The view's first row: short and at the left, so on the phone the head's "⋯" lies beside it (`besideContent`). */
+.listHead,
+.planPlaces legend {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  margin: 0;
+  padding-inline-end: calc(var(--touch) + var(--space-3));
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+}
+.listHead {
+  color: var(--text-muted);
 }
