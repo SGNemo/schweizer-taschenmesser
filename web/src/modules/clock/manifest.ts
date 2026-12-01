@@ -8,7 +8,8 @@ import { settings } from './settings';
 
 /**
  * Uhr: places whose time is always in view (widget on the overview, list page). Offline: the zones come from `Intl`,
- * the city names from `core/time/cities.ts`. No alarms, timers or meeting planner (decision: docs/decisions/modules.md).
+ * the city names from `core/time/cities.ts`. A meeting planner over the places (`?view=plan`, package 3); no own alarms
+ * or timers (decisions: docs/decisions/modules.md, modules-zeit.md).
  */
 const manifest: ModuleManifest = {
   id: 'clock',
@@ -24,8 +25,10 @@ const manifest: ModuleManifest = {
     widget: 'kacheln',
     head: 'standard',
     signature: 'dial',
+    // the page's views „Orte | Planen“ (meeting planner, package 3): the frame holds their row from the first paint
+    tabs: true,
   },
-  version: 1,
+  version: 2,
   get description() {
     return t.clock.meta.description;
   },

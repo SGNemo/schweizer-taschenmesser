@@ -196,6 +196,16 @@
         "type": "boolean",
         "label": "Zeitzone unter dem Ort zeigen",
         "default": true
+      },
+      "workFrom": {
+        "type": "select",
+        "label": "Deine Arbeitszeit ab",
+        "default": "9"
+      },
+      "workTo": {
+        "type": "select",
+        "label": "Deine Arbeitszeit bis",
+        "default": "17"
       }
     }
   },

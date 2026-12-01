@@ -46,7 +46,15 @@ import { changeWithUndo, deleteWithUndo, undoableWithToast } from '@/core/undo/w
 
 export type EventTarget =
   | Stored<CalendarEvent>
-  | { draft: { startDate: string; kind?: EventKind; startTime?: string; endTime?: string } }
+  | {
+      draft: {
+        startDate: string;
+        kind?: EventKind;
+        startTime?: string;
+        endTime?: string;
+        title?: string;
+      };
+    }
   | null;
 
 export { NOTIFY_LEADS } from './LeadRow';
@@ -113,33 +121,39 @@ function Form({
   // "Abbrechen" drop it. A new entry from another day starts with its own draft.
   const dr = tDraft.use();
   const startDay = existing?.startDate ?? ('draft' in target ? target.draft.startDate : '');
-  const draft = useFormDraft(`calendar:event:${existing?.id ?? `new:${kind}:${startDay}`}`, {
-    title: existing?.title ?? '',
-    allDay: !reminder && (existing?.allDay ?? false),
-    startDate: startDay,
-    startTime:
-      existing?.startTime ??
-      ('draft' in target && target.draft.startTime
-        ? target.draft.startTime
-        : existing
-          ? ''
-          : '09:00'),
-    endDate: existing?.endDate ?? '',
-    endTime: existing?.endTime ?? ('draft' in target ? (target.draft.endTime ?? '') : ''),
-    location: existing?.location ?? '',
-    note: existing?.note ?? '',
-    personId: existing?.personId ?? '',
-    recurrence: existing?.recurrence as Recurrence | undefined,
-    notifyChoice: (existing?.notify?.enabled || (reminder && !existing)
-      ? String(existing?.notify?.minutesBefore ?? 0)
-      : existing?.notify && reminder
-        ? String(existing.notify.minutesBefore)
-        : 'none') as string,
-    active: existing?.notify?.enabled ?? true,
-    taken: existing?.taken ?? false,
-    calendarId: existing?.calendarId ?? '',
-    extra: (existing?.notify?.extraMinutes ?? []).map(String),
-  });
+  // A start filled from outside (the clock's planner) is its own draft, so another hour of the same day starts fresh.
+  const filledAt =
+    !existing && 'draft' in target && target.draft.title ? `:${target.draft.startTime ?? ''}` : '';
+  const draft = useFormDraft(
+    `calendar:event:${existing?.id ?? `new:${kind}:${startDay}${filledAt}`}`,
+    {
+      title: existing?.title ?? ('draft' in target ? (target.draft.title ?? '') : ''),
+      allDay: !reminder && (existing?.allDay ?? false),
+      startDate: startDay,
+      startTime:
+        existing?.startTime ??
+        ('draft' in target && target.draft.startTime
+          ? target.draft.startTime
+          : existing
+            ? ''
+            : '09:00'),
+      endDate: existing?.endDate ?? '',
+      endTime: existing?.endTime ?? ('draft' in target ? (target.draft.endTime ?? '') : ''),
+      location: existing?.location ?? '',
+      note: existing?.note ?? '',
+      personId: existing?.personId ?? '',
+      recurrence: existing?.recurrence as Recurrence | undefined,
+      notifyChoice: (existing?.notify?.enabled || (reminder && !existing)
+        ? String(existing?.notify?.minutesBefore ?? 0)
+        : existing?.notify && reminder
+          ? String(existing.notify.minutesBefore)
+          : 'none') as string,
+      active: existing?.notify?.enabled ?? true,
+      taken: existing?.taken ?? false,
+      calendarId: existing?.calendarId ?? '',
+      extra: (existing?.notify?.extraMinutes ?? []).map(String),
+    },
+  );
   const { title, allDay, startDate, startTime, endDate, endTime, location, note, personId } =
     draft.values;
   const { recurrence, notifyChoice, active, taken, calendarId, extra } = draft.values;

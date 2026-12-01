@@ -11585,6 +11585,10 @@ export const de = {
       widget: 'Uhrzeit anderswo',
       showZone: 'Zeitzone unter dem Ort zeigen',
       showZoneHelp: 'Zeigt auf der Seite unter jedem Ort seine Zeitzone, zum Beispiel Asia/Tokyo.',
+      workFrom: 'Deine Arbeitszeit ab',
+      workTo: 'Deine Arbeitszeit bis',
+      workHelp:
+        'Der Besprechungsplaner sucht Stunden, die in deiner Arbeitszeit und in der Arbeitszeit jedes Ortes liegen.',
     },
     title: 'Uhr',
     here: 'Hier',
@@ -11605,13 +11609,17 @@ export const de = {
       results: 'Treffer',
     },
     rename: {
-      title: 'Ort umbenennen',
+      title: 'Ort bearbeiten',
       label: 'Name',
       hint: (zone: string) => `Zum Beispiel „Mama“ oder „Büro“. Zeitzone: ${zone}`,
+      workFrom: 'Arbeitszeit dort ab',
+      workTo: 'Arbeitszeit dort bis',
+      workHint: 'In der Uhrzeit des Ortes. Liegt „bis“ vor „ab“, geht sie über Mitternacht.',
+      workSame: 'Anfang und Ende dürfen nicht gleich sein.',
     },
     menu: {
       label: (name: string) => `Aktionen für ${name}`,
-      rename: 'Umbenennen',
+      rename: 'Bearbeiten',
       up: 'Nach oben',
       down: 'Nach unten',
       remove: 'Entfernen',
@@ -11640,7 +11648,7 @@ export const de = {
     },
     added: (name: string) => `${name} hinzugefügt.`,
     removed: (name: string) => `${name} entfernt.`,
-    renamed: 'Name geändert.',
+    renamed: 'Ort geändert.',
     moved: 'Reihenfolge geändert.',
     /** The four day parts (COPY §3, the bands of the tile's sky): "Früh", not "Morgen" – the line carries "morgen". */
     night: 'Nacht',
@@ -11655,6 +11663,37 @@ export const de = {
     widget: {
       empty: 'Noch keine Orte.',
       add: 'Ort eintragen',
+    },
+    /** The page's two views (`?view=plan`). */
+    views: { label: 'Ansicht der Uhr', places: 'Orte', plan: 'Planen' },
+    /** Meeting planner (package 3): one hour that suits every chosen place. */
+    plan: {
+      places: 'Welche Orte?',
+      max: (n: number) => `Höchstens ${n} Orte auf einmal.`,
+      day: 'Tag',
+      hint: 'Fett heißt: in der Arbeitszeit. Die Arbeitszeit eines Ortes stellst du unter ⋯ → Bearbeiten ein, deine eigene in den Einstellungen.',
+      table: (day: string) => `Stunden am ${day}, in der Uhrzeit jedes Ortes`,
+      own: 'Bei dir',
+      fits: 'Passt überall',
+      fitsShort: 'passt',
+      inWork: 'in der Arbeitszeit',
+      outWork: 'außerhalb der Arbeitszeit',
+      nextDay: 'am nächsten Tag',
+      prevDay: 'am Vortag',
+      /** Screen reader text of one cell: "Tokio 22:00, am nächsten Tag, außerhalb der Arbeitszeit". */
+      cell: (place: string, time: string, parts: string) => `${place} ${time}, ${parts}`,
+      list: 'Stunden, die überall passen',
+      /** One line of the phone's list: "Tokio 23:00". */
+      at: (place: string, time: string) => `${place} ${time}`,
+      create: 'Termin anlegen',
+      createAt: (time: string) => `Termin anlegen um ${time}`,
+      none: 'An diesem Tag passt keine Stunde überall. Probier einen anderen Tag, weniger Orte oder andere Arbeitszeiten.',
+      pickOne: 'Wähle mindestens einen Ort.',
+      calendarOff:
+        'Termine liegen im Kalender, der gerade aus ist. Schalte ihn in der Bibliothek ein, dann geht es hier weiter.',
+      /** The new calendar entry's title: "Besprechung: Tokio, New York". */
+      title: (places: string) => `Besprechung: ${places}`,
+      endOfDay: 'Mitternacht',
     },
   },
   remote: {
