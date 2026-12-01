@@ -104,8 +104,14 @@ pub fn local_day() -> String {
 }
 
 /// The name a received file gets when its own says nothing (only German and English are live).
+/// Kept here, not in `texts`: that module is desktop-only, this one also builds for Android.
+/// Read at every such file, so a language switch counts at once.
 pub fn fallback_name(lang: &str) -> &'static str {
-    crate::texts::file_fallback(lang)
+    if lang.starts_with("de") {
+        "Datei"
+    } else {
+        "File"
+    }
 }
 
 /// Free bytes for this user on the volume of `dir` (or of its nearest existing parent).

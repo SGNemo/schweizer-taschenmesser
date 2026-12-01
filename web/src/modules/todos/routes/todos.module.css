@@ -490,3 +490,24 @@
   gap: var(--space-2);
   margin: var(--space-3) 0;
 }
+
+/* The lake (pictures round 2, handoff 2) – the habits page's `.today` and `.asideStack`: a strip after „Als Nächstes“,
+   a 340 × 250 panel beside the list, or above the open ToDo's detail in the same column. */
+.lakeStrip {
+  margin-bottom: var(--space-4);
+}
+.withLake {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+.withLake:has(> [data-place='beside']) {
+  grid-template-columns: minmax(0, 1fr) 340px;
+}
+.lakeMain {
+  min-width: 0;
+}
+.asideStack {
+  display: grid;
+  gap: var(--space-4);
+}

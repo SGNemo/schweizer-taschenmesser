@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
 
 export const todos: Strings['todos'] = {
+  picture: { link: "See what's done" },
   inPlan: (day: string) => `in the plan: ${day}`,
   plan: {
     today: 'today',
