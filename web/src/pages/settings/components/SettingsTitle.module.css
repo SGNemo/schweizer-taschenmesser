@@ -82,6 +82,7 @@
   margin: 0;
   color: var(--text-muted);
   font-size: var(--text-label);
+  line-height: var(--head-line);
   /* One line under the title (a module's description can be long): the head keeps its height; the whole text is the
      line's `title`. A description that explains the page's switches stands whole under the head instead (`.intro`). */
   overflow: hidden;

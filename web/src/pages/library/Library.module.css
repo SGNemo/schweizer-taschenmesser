@@ -7,10 +7,18 @@
   flex-wrap: wrap;
   gap: 0 var(--space-4);
   list-style: none;
-  margin: 0 0 var(--space-3);
+  margin: 0;
   padding: 0;
   color: var(--text-muted);
   font-size: var(--text-label);
+}
+.contextRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-3);
 }
 .figures strong {
   color: var(--text);

@@ -142,9 +142,3 @@
   background: var(--surface-sunken);
   color: var(--text);
 }
-
-@media (max-width: 899px) {
-  .routesTop {
-    margin-top: calc(-1 * var(--space-3));
-  }
-}

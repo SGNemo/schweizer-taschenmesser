@@ -113,21 +113,25 @@ export function ModuleLibrary() {
         title={t.library.title}
         description={t.library.intro}
         testId="library-head"
-        actions={<SetupLink />}
       />
-      <ul className={library.figures} aria-label={v3.figures.label} data-testid="library-figures">
-        <li>
-          <strong>{activeCount}</strong> {v3.figures.active}
-        </li>
-        <li>
-          <strong>{catalog.length}</strong> {v3.figures.available}
-        </li>
-        {newsCount > 0 ? (
+      {/* The context line under the head: the counts, and the way into the setup at its end (a button does not fit
+          the head's one line, U41). */}
+      <div className={library.contextRow}>
+        <ul className={library.figures} aria-label={v3.figures.label} data-testid="library-figures">
           <li>
-            <strong>{newsCount}</strong> {v3.figures.news}
+            <strong>{activeCount}</strong> {v3.figures.active}
           </li>
-        ) : null}
-      </ul>
+          <li>
+            <strong>{catalog.length}</strong> {v3.figures.available}
+          </li>
+          {newsCount > 0 ? (
+            <li>
+              <strong>{newsCount}</strong> {v3.figures.news}
+            </li>
+          ) : null}
+        </ul>
+        <SetupLink />
+      </div>
       <Toolbar>
         <div role="search" className={library.toolbarSearch}>
           <TextField

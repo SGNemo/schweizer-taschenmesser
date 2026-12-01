@@ -157,11 +157,9 @@
 .starts .tile:hover {
   background: var(--surface-2);
 }
-/* Phone: the dial starts right under the head and "Start" at the dial's top edge (content from y ≤ 220 px); the
-   dial is never drawn under the head's lower edge. */
+/* Phone: "Start" at the dial's top edge; the dial starts the head's one gap under it (content from y ≤ 220 px). */
 @media (max-width: 899px) {
   .timerHead {
-    margin-top: calc(-1 * var(--space-3));
     align-items: flex-start;
   }
 }

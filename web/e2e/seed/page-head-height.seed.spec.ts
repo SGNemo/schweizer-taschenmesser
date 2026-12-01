@@ -52,6 +52,8 @@ interface Head {
   /** Room from the head's lower edge to the first block of the page under it (null: nothing under it). */
   gap: number | null;
   first: string;
+  /** Blocks after the head that reach up into its box (a page-own negative margin under the head). */
+  under: string[];
 }
 
 /** Runs in the page. */
@@ -71,12 +73,23 @@ function readHead(): Head | null {
   // nothing hidden from assistive tech, nothing beside the head's column (the settings navigation on the desktop).
   let top = Infinity;
   let first = '';
+  const under: string[] = [];
   for (const el of Array.from(document.querySelectorAll<HTMLElement>('main *'))) {
     if (head.contains(el) || el.contains(head) || !(el instanceof HTMLElement)) continue;
     if (el.closest('svg, [aria-hidden="true"]')) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 4 || r.height < 4 || r.right <= left || r.left >= box.right) continue;
-    if (r.top < box.bottom - 1 || !shown(el)) continue;
+    if (!shown(el)) continue;
+    const after = head.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING;
+    const position = getComputedStyle(el).position;
+    if (
+      after &&
+      r.top < box.bottom - 1 &&
+      r.bottom > box.top &&
+      (position === 'static' || position === 'relative')
+    )
+      under.push(`${el.tagName.toLowerCase()}.${el.className.toString().slice(0, 40)}`);
+    if (r.top < box.bottom - 1) continue;
     if (r.top < top) {
       top = r.top;
       first = `${el.tagName.toLowerCase()}.${el.className.toString().slice(0, 40)}`;
@@ -100,6 +113,7 @@ function readHead(): Head | null {
       (head.querySelector('nav[data-module-row]')?.getBoundingClientRect().height ?? 0) > 0,
     gap: top === Infinity ? null : Math.round(top - box.bottom),
     first,
+    under: under.slice(0, 5),
   };
 }
 
@@ -140,6 +154,7 @@ async function check(page: Page, phone: boolean) {
         .soft(head.hasLine && head.hasTabs, `${path}: one row under the title, not two`)
         .toBe(false);
     }
+    expect.soft(head.under, `${path}: nothing after the head reaches up into it`).toEqual([]);
     if (head.gap !== null)
       expect.soft(head.gap, `${path}: room to the first block (${head.first})`).toBe(size.gap);
     seen[path] = `${head.top}+${head.height}/${head.gap}`;
