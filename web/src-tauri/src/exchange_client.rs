@@ -21,6 +21,9 @@
 //!   `exchange_client_resend`, `exchange_client_thumb` (preview bytes), `exchange_client_share`
 //!   (share sheet) and `exchange_client_save` (_Speichern unter_). The plugin has no command of its
 //!   own: only these reach it, with paths Rust looked up.
+//! * Package 3, the share target: `exchange_client_send_shared` has the files another app shared
+//!   (held by `tauri-plugin-share-intent`) copied into `<cache>/exchange-out/` and queues them; a
+//!   copy that cannot be queued is deleted at once.
 //! * Only one session at a time; a new `open` replaces the old one. Nothing is logged.
 
 // compiled on the desktop for the unit tests only; no command of it is registered there
@@ -454,6 +457,54 @@ pub struct QueuedDto {
     unreadable: u32,
 }
 
+/// The room the phone's queue has left (it holds at most 2 GB): the cap of every copy into the cache.
+fn queue_room(files: &DiskFiles) -> u64 {
+    use lan_sync::exchange::store::{Direction, FileState};
+    let pending: u64 = files
+        .views()
+        .iter()
+        .filter(|v| {
+            v.direction == Direction::Out
+                && matches!(
+                    v.state,
+                    FileState::Queued | FileState::Sending | FileState::Waiting
+                )
+        })
+        .map(|v| v.size)
+        .sum();
+    Limits::PHONE.cap.unwrap_or(0).saturating_sub(pending)
+}
+
+/// Queues fresh copies in `<cache>/exchange-out/` by their cache tokens; a copy that cannot be
+/// queued is deleted at once (it is of no use any more), so no copy stays without a record.
+fn queue_copies(
+    files: &DiskFiles,
+    hub: &[u8; 32],
+    cache: &std::path::Path,
+    copied: Vec<String>,
+    out: &mut QueuedDto,
+) {
+    let dir = cache.join(crate::exchange_files::CACHE_OUT);
+    for token in copied {
+        let Some((path, name)) = cached(cache, &token) else {
+            out.unreadable += 1;
+            continue;
+        };
+        match files.queue(hub, &path, name.as_deref()) {
+            Ok(t) => out.tokens.push(t),
+            Err(e) => {
+                let _ = std::fs::remove_file(&path);
+                let _ = std::fs::remove_file(dir.join(format!("{token}.name")));
+                if e == lan_sync::exchange::store::QueueError::TooLarge {
+                    out.too_large += 1;
+                } else {
+                    out.unreadable += 1;
+                }
+            }
+        }
+    }
+}
+
 /// The system picker; the chosen files are copied into the cache and queued for the PC (offered
 /// at once on an open session). Nothing chosen: no tokens.
 #[tauri::command]
@@ -465,27 +516,11 @@ pub async fn exchange_client_pick<R: Runtime>(app: AppHandle<R>) -> Result<Queue
         let cache = app.path().app_cache_dir().map_err(|_| "no-data-dir")?;
         let dir = cache.join(crate::exchange_files::CACHE_OUT);
         std::fs::create_dir_all(&dir).map_err(|_| "storage")?;
-        // the room the phone's queue has left (it holds at most 2 GB)
-        let pending: u64 = files
-            .views()
-            .iter()
-            .filter(|v| {
-                v.direction == lan_sync::exchange::store::Direction::Out
-                    && matches!(
-                        v.state,
-                        lan_sync::exchange::store::FileState::Queued
-                            | lan_sync::exchange::store::FileState::Sending
-                            | lan_sync::exchange::store::FileState::Waiting
-                    )
-            })
-            .map(|v| v.size)
-            .sum();
-        let cap = Limits::PHONE.cap.unwrap_or(0).saturating_sub(pending);
         let picked = app
             .exchange_files()
             .pick(PickRequest {
                 dir: dir.to_string_lossy().into_owned(),
-                cap,
+                cap: queue_room(&files),
             })
             .map_err(|_| "unavailable")?;
         let mut out = QueuedDto {
@@ -493,25 +528,45 @@ pub async fn exchange_client_pick<R: Runtime>(app: AppHandle<R>) -> Result<Queue
             unreadable: picked.unreadable,
             ..QueuedDto::default()
         };
-        for token in picked.tokens {
-            let Some((path, name)) = cached(&cache, &token) else {
-                out.unreadable += 1;
-                continue;
-            };
-            match files.queue(hub.as_bytes(), &path, name.as_deref()) {
-                Ok(t) => out.tokens.push(t),
-                Err(e) => {
-                    // the copy is of no use any more
-                    let _ = std::fs::remove_file(&path);
-                    let _ = std::fs::remove_file(dir.join(format!("{token}.name")));
-                    if e == lan_sync::exchange::store::QueueError::TooLarge {
-                        out.too_large += 1;
-                    } else {
-                        out.unreadable += 1;
-                    }
-                }
-            }
+        queue_copies(&files, hub.as_bytes(), &cache, picked.tokens, &mut out);
+        if !out.tokens.is_empty() {
+            kick(&app);
         }
+        Ok(out)
+    })
+    .await
+    .map_err(|_| "internal".to_owned())?
+}
+
+/// „An deinen PC senden“ from the share target (package 3): the files another app shared (held by
+/// `tauri-plugin-share-intent` as URIs, nothing read yet) are copied into the cache folder Rust
+/// names here, within the queue's room, and queued for the PC like picked files (offered at once on
+/// an open session). The page never sees a path or a cache token: it gets the files' tokens in the
+/// list. Not paired: `not-paired`, before anything is copied (the held files stay for a retry).
+#[tauri::command]
+pub async fn exchange_client_send_shared<R: Runtime>(
+    app: AppHandle<R>,
+) -> Result<QueuedDto, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        use tauri_plugin_share_intent::{CopyRequest, ShareIntentExt as _};
+        let hub = crate::lan_client::hub_key(&app)?;
+        let (_, files) = disk(&app)?;
+        let cache = app.path().app_cache_dir().map_err(|_| "no-data-dir")?;
+        let dir = cache.join(crate::exchange_files::CACHE_OUT);
+        std::fs::create_dir_all(&dir).map_err(|_| "storage")?;
+        let copied = app
+            .share_intent()
+            .copy_shared(CopyRequest {
+                dir: dir.to_string_lossy().into_owned(),
+                cap: queue_room(&files),
+            })
+            .map_err(|_| "unavailable")?;
+        let mut out = QueuedDto {
+            too_large: copied.too_large,
+            unreadable: copied.unreadable,
+            ..QueuedDto::default()
+        };
+        queue_copies(&files, hub.as_bytes(), &cache, copied.tokens, &mut out);
         if !out.tokens.is_empty() {
             kick(&app);
         }

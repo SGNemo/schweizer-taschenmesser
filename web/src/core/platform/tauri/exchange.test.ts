@@ -151,6 +151,10 @@ describe('exchange bridge', () => {
     mocks.invoke.mockResolvedValue({ tokens: [], tooLarge: 0, unreadable: 0 });
     await phone.pickFiles('');
     expect(mocks.invoke).toHaveBeenLastCalledWith('exchange_client_pick', undefined);
+    // package 3: the share target's files go by the shell alone – no argument, no path
+    await phone.sendShared();
+    expect(mocks.invoke).toHaveBeenLastCalledWith('exchange_client_send_shared', undefined);
+    await expect(pc.sendShared()).rejects.toThrow('unsupported');
     await phone.shareFile('t9');
     expect(mocks.invoke).toHaveBeenLastCalledWith('exchange_client_share', { token: 't9' });
     await phone.saveFileAs('t9');

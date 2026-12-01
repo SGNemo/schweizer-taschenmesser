@@ -26,6 +26,7 @@ import {
 } from '@/ui';
 import { usePlanMarks } from '@/core/entitylinks/PlanMark';
 import { BookmarkCard } from '../components/BookmarkCard';
+import { useDeviceTargets } from '@/core/exchange/send';
 import { BookmarkRow, bookmarkMenu } from '../components/BookmarkRow';
 import { LetGoLine, ThinkRow } from '../components/ThinkRow';
 import { ItemEditor, type ItemTarget } from '../components/ItemEditor';
@@ -78,6 +79,8 @@ function sharedDraft(params: URLSearchParams): {
 const useModuleStatesOn = (id: string): boolean => useModuleStates()?.[id] === true;
 
 export default function BookmarksPage() {
+  // the „⋯“ menus offer „An dein Handy senden“ once a device may take it (device exchange, package 3)
+  useDeviceTargets((s) => s.targets);
   const items = useLiveQuery(() => itemRepo.active().toArray(), []);
   const [stored, setPrefs] = useSettings(
     'module.bookmarks',

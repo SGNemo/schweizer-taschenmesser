@@ -4,29 +4,30 @@ import { showPreview } from './helpers';
 
 /** Shared by the device-exchange specs: the fake shell of `core/platform/fakeExchange.ts`. */
 
-export async function enable(page: Page, kind: 'desktop' | 'android') {
+export async function enable(page: Page, kind: 'desktop' | 'android', also: string[] = []) {
   await page.addInitScript((k) => localStorage.setItem('__tmPlatformKind', k), kind);
   await showPreview(page);
   await page.goto('/');
   await expect(page.locator('main h1')).toBeVisible();
   await page.evaluate(
-    () =>
+    (ids) =>
       new Promise<void>((resolve, reject) => {
         const open = indexedDB.open('taschenmesser');
         open.onerror = () => reject(open.error);
         open.onsuccess = () => {
           const db = open.result;
           const tx = db.transaction('_modules', 'readwrite');
-          tx.objectStore('_modules').put({
-            id: 'exchange',
-            enabled: true,
-            dataPolicy: null,
-            createdAt: 1,
-            updatedAt: 1,
-            deviceId: 'e2e',
-            deletedAt: null,
-            _f: {},
-          });
+          for (const id of ['exchange', ...ids])
+            tx.objectStore('_modules').put({
+              id,
+              enabled: true,
+              dataPolicy: null,
+              createdAt: 1,
+              updatedAt: 1,
+              deviceId: 'e2e',
+              deletedAt: null,
+              _f: {},
+            });
           tx.oncomplete = () => {
             db.close();
             resolve();
@@ -34,6 +35,7 @@ export async function enable(page: Page, kind: 'desktop' | 'android') {
           tx.onerror = () => reject(tx.error);
         };
       }),
+    also,
   );
   // the module's background work starts with the app
   await page.reload();

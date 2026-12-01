@@ -40,6 +40,11 @@ export interface FakeExchangeHooks {
   pickNext(names: string[]): void;
   /** What the page asked the shell to open, show, share or save (tokens, in order). */
   readonly calls: { open: string[]; reveal: string[]; share: string[]; save: string[] };
+  /**
+   * Phone (package 3): another app shares `n` files with Nemo (`Foto-1.jpg` …); the share page's
+   * „An deinen PC senden“ queues them (`sendShared`). Names starting with `huge` are too large.
+   */
+  shareFiles(n: number, names?: string[]): void;
   /** Sets a file's state (a cut connection `paused`, a wrong hash `mismatch` …). */
   setFileState(token: string, state: ExchangeFileState, reason?: string | null): void;
 }
@@ -113,6 +118,7 @@ export function createFakeExchange(side: 'pc' | 'phone'): ExchangeService {
   };
 
   let nextPick: string[] = ['Bericht.pdf'];
+  let shared: string[] = [];
   const calls = {
     open: [] as string[],
     reveal: [] as string[],
@@ -220,6 +226,9 @@ export function createFakeExchange(side: 'pc' | 'phone'): ExchangeService {
     pickNext(names) {
       nextPick = names;
     },
+    shareFiles(n, names) {
+      shared = names ?? Array.from({ length: n }, (_, i) => `Foto-${i + 1}.jpg`);
+    },
     fileArrives(name, size, reason) {
       const f: ExchangeFile = {
         token: hex(2_000_000 + counter++),
@@ -314,6 +323,13 @@ export function createFakeExchange(side: 'pc' | 'phone'): ExchangeService {
       files.push(f);
       sendQueued();
       return f.token;
+    },
+    // as the shell: the held files go with the call (a second tap sends nothing twice)
+    sendShared: async () => {
+      if (side !== 'phone') throw new Error('unsupported');
+      const names = shared;
+      shared = [];
+      return queueNames(names);
     },
     pickFiles: async (peer) => {
       if (side === 'pc') {

@@ -1072,6 +1072,7 @@ fn exchange_commands_sit_on_their_side_only() {
         "exchange_client_files",
         "exchange_client_send_file",
         "exchange_client_pick",
+        "exchange_client_send_shared",
         "exchange_client_answer",
         "exchange_client_withdraw",
         "exchange_client_forget",
@@ -1556,6 +1557,25 @@ fn exchange_file_commands_take_tokens_never_paths() {
             !permissions_of(cap)
                 .iter()
                 .any(|p| p.starts_with("exchange-files:")),
+            "{cap}"
+        );
+    }
+    // package 3: the share target's copy is Rust's call alone – no command, no permission for it
+    let share_build = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins/share-intent/build.rs"),
+    )
+    .unwrap();
+    assert!(!share_build.contains("copy_shared") && !share_build.contains("copyShared"));
+    for cap in [
+        "capabilities/default.json",
+        "capabilities/desktop.json",
+        "capabilities/mobile.json",
+        "capabilities/capture.json",
+    ] {
+        assert!(
+            !permissions_of(cap)
+                .iter()
+                .any(|p| p.contains("copy-shared")),
             "{cap}"
         );
     }

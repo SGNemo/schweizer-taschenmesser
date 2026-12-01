@@ -1,7 +1,19 @@
+import { bus } from '@/core/events';
+import { setDeviceTargets } from '@/core/exchange/send';
 import { loadStoredModuleState } from '@/core/modules/activation';
 import { getPlatform } from '@/core/platform';
 import type { ExchangeEvent, ExchangeService, ExchangeSession } from '@/core/platform/types';
-import { HISTORY_PER_DEVICE, UNDO_KEEP_MS, expired, problemOf } from './logic';
+import {
+  HISTORY_PER_DEVICE,
+  UNDO_KEEP_MS,
+  bodyOf,
+  expired,
+  fits,
+  kindOf,
+  newItemId,
+  PHONE_PEER,
+  problemOf,
+} from './logic';
 import { now } from '@/core/time/now';
 import { itemRepo } from './repo';
 import { useExchangeView } from './state';
@@ -268,6 +280,72 @@ export async function refreshPc(ex: ExchangeService): Promise<void> {
   }
 }
 
+/**
+ * Where other modules may send to (package 3, `core/exchange/send.ts`): the PC's granted, unpaused phones
+ * while the hub runs and the module is on at this PC; the phone's PC unless it is not paired.
+ */
+export function publishTargets(ex: ExchangeService): void {
+  const v = useExchangeView.getState();
+  if (ex.side === 'pc') {
+    const pc = v.pc;
+    const targets =
+      pc?.running && pc.enabled
+        ? pc.devices.filter((d) => d.on && !d.paused).map((d) => ({ id: d.id, name: d.name }))
+        : [];
+    setDeviceTargets('pc', targets);
+  } else if (ex.side === 'phone') {
+    // what the PC holds back is said after sending (never the usual „sobald du im Heimnetz bist“)
+    const waiting =
+      v.problem === 'exchangeOff' || v.problem === 'notGranted' || v.problem === 'paused'
+        ? v.problem
+        : null;
+    setDeviceTargets(
+      'phone',
+      v.problem === 'notPaired' ? [] : [{ id: PHONE_PEER, name: '' }],
+      waiting,
+    );
+  }
+}
+
+/**
+ * One outgoing card from a text or a link – the page's field and other modules (`exchange.sendRequested`) both
+ * lay it here – then sent (on the phone it waits for the session). Cut nothing: too long is said.
+ */
+export async function sendRequested(
+  ex: ExchangeService,
+  req: { body: string; peer?: string },
+): Promise<'queued' | 'too-long' | 'failed'> {
+  const kind = kindOf(req.body);
+  const body = bodyOf(req.body, kind);
+  if (!fits(body)) return 'too-long';
+  let peer: string | undefined;
+  if (ex.side === 'phone') peer = PHONE_PEER;
+  else {
+    // a named device must be granted (paused: the card waits there, as the page's field does); none named: the
+    // first one that takes it now
+    const granted = (useExchangeView.getState().pc?.devices ?? []).filter((d) => d.on);
+    peer = req.peer
+      ? granted.find((d) => d.id === req.peer)?.id
+      : granted.find((d) => !d.paused)?.id;
+  }
+  if (!peer) return 'failed';
+  try {
+    const row = await itemRepo.create({
+      peer,
+      itemId: newItemId(),
+      direction: 'out',
+      kind,
+      body,
+      state: 'waiting',
+      unseen: false,
+    });
+    await deliver(ex, row.id).catch(() => undefined);
+    return 'queued';
+  } catch {
+    return 'failed';
+  }
+}
+
 export default function start(): () => void {
   const ex = getPlatform().exchange;
   if (!ex.side) return () => undefined;
@@ -275,11 +353,16 @@ export default function start(): () => void {
   const sweeper = setInterval(() => void sweep().catch(() => undefined), SWEEP_EVERY_MS);
   const stops: (() => void)[] = [
     () => clearInterval(sweeper),
+    // package 3: other modules send through the bus, never by importing this one
+    bus.on('exchange.sendRequested', async (req) => req.reply(await sendRequested(ex, req))),
+    useExchangeView.subscribe(() => publishTargets(ex)),
+    () => setDeviceTargets(null, []),
     () => {
       if (filesTimer) clearTimeout(filesTimer);
       filesTimer = null;
     },
   ];
+  publishTargets(ex);
   if (ex.side === 'pc') {
     const changed = () => {
       // one take at a time is enough: the next tick picks up what came meanwhile
