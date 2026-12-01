@@ -59,6 +59,8 @@ test('phone: a shared link goes to the PC first of the ways, as a link card', as
 test('PC: „An Pixel 7 senden“ from a note, a bookmark and the browser lays a card each', async ({
   page,
 }) => {
+  // a PC window also in the touch project (the phone layout has no page action), like the phone tests set theirs
+  await page.setViewportSize({ width: 1280, height: 900 });
   await pcOn(page, ['notes', 'bookmarks', 'browser']);
 
   // the fake shell lives in the page: every step navigates inside the app (a reload starts it afresh)

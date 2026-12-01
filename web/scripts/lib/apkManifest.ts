@@ -93,6 +93,12 @@ export const APK_ALLOW_LIST: ManifestAllowList = {
     // + bank files (finance package 4b): "Teilen" and "Öffnen mit", only content:// for VIEW
     ...BANK_TYPES.map((type) => `MainActivity SEND * ${type}`),
     ...BANK_TYPES.map((type) => `MainActivity VIEW content ${type}`),
+    // + device exchange package 3 (maintainer's yes, 2026-12-01): photos and any other file, one or several, shared
+    // to Nemo to go to the paired PC. Read only after the person picks „An deinen PC senden“ on the share page.
+    'MainActivity SEND * image/*',
+    'MainActivity SEND * */*',
+    'MainActivity SEND_MULTIPLE * image/*',
+    'MainActivity SEND_MULTIPLE * */*',
   ],
   queries: PAYMENT_NOTE_PACKAGES,
 };
