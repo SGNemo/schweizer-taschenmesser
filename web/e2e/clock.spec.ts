@@ -160,8 +160,8 @@ test('the meeting planner finds the hours that fit here and in New York and fill
   // Berlin 9–17 and New York 9–17 (−6 h) share 15:00 and 16:00 here.
   const picks = page.getByTestId('clock-plan-pick');
   await expect(picks).toHaveCount(2);
-  await expect(page.getByRole('button', { name: 'Termin um 15:00 anlegen' })).toBeVisible();
-  await page.getByRole('button', { name: 'Termin um 15:00 anlegen' }).click();
+  await expect(page.getByRole('button', { name: 'Termin anlegen um 15:00' })).toBeVisible();
+  await page.getByRole('button', { name: 'Termin anlegen um 15:00' }).click();
 
   await expect(page).toHaveURL(/\/calendar/);
   const editor = page.getByRole('dialog', { name: 'Termin eintragen' });

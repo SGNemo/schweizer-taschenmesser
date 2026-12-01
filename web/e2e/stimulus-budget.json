@@ -91,14 +91,14 @@
     },
     "d1920--clock": {
       "height": 1080,
-      "buttons": 36,
+      "buttons": 33,
       "links": 19,
       "icons": 63,
-      "firstScreenActions": 54,
+      "firstScreenActions": 51,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 3,
+      "colouredAboveFold": 2,
       "signatureBlocks": 0
     },
     "d1920--device": {
@@ -726,15 +726,15 @@
       "signatureBlocks": 0
     },
     "p412--clock": {
-      "height": 1216,
+      "height": 1168,
       "buttons": 20,
       "links": 14,
       "icons": 35,
-      "firstScreenActions": 31,
+      "firstScreenActions": 30,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 2,
+      "colouredAboveFold": 1,
       "signatureBlocks": 0
     },
     "p412--device": {

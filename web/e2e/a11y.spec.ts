@@ -114,7 +114,6 @@ const PAGES = [
   ['planner open', '/planner?tab=open'],
   ['habits', '/habits'],
   ['clock', '/clock'],
-  ['clock plan', '/clock?view=plan'],
   ['fitness', '/fitness'],
   ['fitness food', '/fitness?view=food'],
   ['fitness week', '/fitness?view=week'],
@@ -397,4 +396,19 @@ test('the audit really detects problems', async ({ page }) => {
   expect(results.violations.map((v) => v.id)).toEqual(
     expect.arrayContaining(['image-alt', 'button-name']),
   );
+});
+
+test('page: clock meeting planner with a place, light and dark', async ({ page }) => {
+  await enableAll(page);
+  await page.goto('/clock?new=1');
+  const dialog = page.getByRole('dialog', { name: 'Ort eintragen' });
+  await dialog.getByLabel('Stadt oder Zeitzone').fill('New York');
+  await dialog.getByTestId('clock-hit').first().click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.goto('/clock?view=plan');
+  await expect(page.getByTestId('clock-plan')).toBeVisible();
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await audit(page, `clock plan (${scheme})`);
+  }
 });

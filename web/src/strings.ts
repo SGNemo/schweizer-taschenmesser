@@ -11655,7 +11655,7 @@ export const de = {
       /** One line of the phone's list: "Tokio 23:00". */
       at: (place: string, time: string) => `${place} ${time}`,
       create: 'Termin anlegen',
-      createAt: (time: string) => `Termin um ${time} anlegen`,
+      createAt: (time: string) => `Termin anlegen um ${time}`,
       none: 'An diesem Tag passt keine Stunde überall. Probier einen anderen Tag, weniger Orte oder andere Arbeitszeiten.',
       pickOne: 'Wähle mindestens einen Ort.',
       calendarOff:
