@@ -25,6 +25,8 @@ const manifest: ModuleManifest = {
     widget: 'kacheln',
     head: 'standard',
     signature: 'dial',
+    // the page's views „Orte | Planen“ (meeting planner, package 3): the frame holds their row from the first paint
+    tabs: true,
   },
   version: 2,
   get description() {
