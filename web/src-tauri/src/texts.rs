@@ -391,16 +391,6 @@ pub fn exchange_folder_title(lang: Lang) -> &'static str {
     }
 }
 
-/// The word a received file gets when its own name says nothing (only German and English are
-/// live). Read at every such file, so a language switch counts at once.
-pub fn file_fallback(lang: &str) -> &'static str {
-    if lang.starts_with("de") {
-        "Datei"
-    } else {
-        "File"
-    }
-}
-
 /// The confirmation before an entry joins the program list: (title, allow, cancel).
 pub fn remote_program_dialog(lang: Lang) -> (&'static str, &'static str, &'static str) {
     if german(lang) {
