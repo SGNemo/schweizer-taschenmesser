@@ -17,9 +17,7 @@
   position: relative;
   z-index: var(--z-raised);
   height: var(--touch);
-  /* Top bar 69 px + head ≤ 144 px + the head's 12 px gap would start the content at 222 px: the row gives 4 px
-     back, so the first row lies at 218 px. */
-  margin-top: calc(-1 * var(--space-1));
+  /* The row takes no room: the page's first row keeps the head's one gap (`--head-gap`, U41). */
   margin-bottom: calc(-1 * var(--touch));
   pointer-events: none;
 }

@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { formatMoney } from '@/core/money';
 import { useCurrency } from '../currency';
 import { t } from '@/strings';
-import { Card } from '@/ui';
+import { Amount, Card } from '@/ui';
 import { monthSummary, monthlyTrend } from '../logic';
 import { compareMonths, topCategoryTotals, type Delta } from '../analysis';
 import { ForecastCard } from './ForecastCard';
@@ -17,7 +17,7 @@ import {
   MonthTable,
 } from './MoneyCharts';
 import { today } from '@/core/time/dates';
-import { useHideValues } from '@/core/focus/hideValues';
+import { useValuesMasked } from '@/core/focus/reveal';
 import type { MoneyNotice, MoneyRow } from '@/core/modules/types';
 import type { FreeInput, FreeResult } from '../free';
 import { incomeCategoryName, incomeName } from '../incomeName';
@@ -25,6 +25,7 @@ import { FreeBlock } from './FreeBlock';
 import { FormulaBlock } from './FormulaBlock';
 import { ComingList } from './ComingList';
 import { MoneyRowsBlock } from './MoneyRowsBlock';
+import { sentence, slot } from './Amounts';
 import styles from '../routes/finance.module.css';
 import blocks from './pageBlocks.module.css';
 
@@ -35,6 +36,8 @@ import blocks from './pageBlocks.module.css';
  * names the month once.
  */
 function DeltaLine({ d, money }: { d: Delta; money: (m: number) => string }) {
+  // "Werte ausblenden": the amount is masked, the arrow and the percent stay (they carry no sum).
+  const masked = useValuesMasked();
   if (d.diffMinor === 0)
     return <span className={styles.delta}>{t.finance.ext.compare.unchanged}</span>;
   const arrow = d.diffMinor > 0 ? '▲' : '▼';
@@ -47,11 +50,18 @@ function DeltaLine({ d, money }: { d: Delta; money: (m: number) => string }) {
   return (
     <span className={styles.delta}>
       <span className={styles.deltaFull}>
-        {t.finance.ext.compare.vsPrevious(`${arrow} ${amount}${percent}`)}
+        {sentence(
+          t.finance.ext.compare.vsPrevious(`${arrow} ${slot(0)}${percent}`),
+          [amount],
+          masked,
+        )}
       </span>
       {/* Wraps after the arrow when a long amount does not fit the card; the amount itself never breaks. */}
       <span className={styles.deltaShort} aria-hidden="true">
-        {arrow} <span className={styles.nowrap}>{value}</span>
+        {arrow}{' '}
+        <span className={styles.nowrap}>
+          <Amount>{value}</Amount>
+        </span>
       </span>
     </span>
   );
@@ -79,7 +89,7 @@ export function LookAhead({
   /** The page's switch when it stands in the block "Noch frei" (phone). */
   viewSwitch?: ReactNode;
 }) {
-  const hide = useHideValues();
+  const hide = useValuesMasked();
   if (!res) return null;
   // Another currency: no free money, the curve of that currency stays.
   if (res.input.currency !== currency)
@@ -181,14 +191,14 @@ export function OverviewTab({
         <Card className={styles.kpi}>
           <span className={styles.kpiLabel}>{t.finance.income}</span>
           <span className={styles.kpiValue} data-testid="kpi-income">
-            {money(sum.income)}
+            <Amount>{money(sum.income)}</Amount>
           </span>
           {hasPrevious ? <DeltaLine d={cmp.income} money={money} /> : null}
         </Card>
         <Card className={styles.kpi}>
           <span className={styles.kpiLabel}>{t.finance.expense}</span>
           <span className={styles.kpiValue} data-testid="kpi-expense">
-            {money(sum.expense)}
+            <Amount>{money(sum.expense)}</Amount>
           </span>
           {hasPrevious ? <DeltaLine d={cmp.expense} money={money} /> : null}
         </Card>
@@ -198,7 +208,7 @@ export function OverviewTab({
             className={`${styles.kpiValue} ${sum.net < 0 ? styles.negative : ''}`}
             data-testid="kpi-net"
           >
-            {money(sum.net)}
+            <Amount>{money(sum.net)}</Amount>
           </span>
           {hasPrevious ? <DeltaLine d={cmp.net} money={money} /> : null}
         </Card>

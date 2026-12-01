@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openMoreFocus, ready, showAllWidgets } from './helpers';
+import { enable, openMoreFocus, ready, showAllWidgets } from './helpers';
 
 /** Deterministic "today": Tuesday 2026-09-29, 10:00 local time (the head's "Noch frei" depends on the days left). */
 test.beforeEach(async ({ page }) => {
@@ -218,4 +218,173 @@ test('the net worth on the tab "Verlauf" is hidden: head, rows by kind and the a
   // One tap shows a row's amount again.
   await page.getByTestId('net-worth-savings').getByTestId('sensitive-value').click();
   await expect(page.getByTestId('net-worth-savings')).toContainText(/5\.000,00\s€/);
+});
+
+// Package "hide values on every money card" (decision 11): with the switch on, no page of the money modules and no
+// calendar row shows an amount, in the text or in the accessibility tree; the switch survives a reload, and one tap on
+// the head shows the page's amounts until the page is left.
+test('every money page and the calendar show no amount while "Werte ausblenden" is on, after a reload too', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-09-29T10:00:00'));
+  for (const id of ['invoices', 'subscriptions', 'budgets']) await enable(page, id);
+  await page.goto('/');
+  await expect(page.locator('main h1')).toBeVisible();
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('taschenmesser');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const stores = [
+            'finance_account',
+            'finance_category',
+            'finance_transaction',
+            'invoices_invoice',
+            'subscriptions_subscription',
+            'budgets_budget',
+            'budgets_goal',
+            'budgets_deposit',
+          ];
+          const tx = db.transaction(stores, 'readwrite');
+          const row = { createdAt: 1, updatedAt: 1, deviceId: 'e2e', deletedAt: null, _f: {} };
+          tx.objectStore('finance_account').put({
+            ...row,
+            id: 'g',
+            name: 'Giro',
+            openingBalanceMinor: 123456,
+            order: 0,
+          });
+          tx.objectStore('finance_category').put({
+            ...row,
+            id: 'food',
+            name: 'Essen',
+            kind: 'expense',
+          });
+          tx.objectStore('finance_transaction').put({
+            ...row,
+            id: 't1',
+            accountId: 'g',
+            categoryId: 'food',
+            kind: 'expense',
+            amountMinor: 3456,
+            date: '2026-09-10',
+            note: 'Markt',
+          });
+          tx.objectStore('finance_transaction').put({
+            ...row,
+            id: 't2',
+            accountId: 'g',
+            categoryId: 'food',
+            kind: 'expense',
+            amountMinor: 2190,
+            date: '2026-08-12',
+            note: 'Markt',
+          });
+          tx.objectStore('invoices_invoice').put({
+            ...row,
+            id: 'inv1',
+            payee: 'Stadtwerke',
+            amountMinor: 8740,
+            dueDate: '2026-10-05',
+            status: 'open',
+          });
+          tx.objectStore('subscriptions_subscription').put({
+            ...row,
+            id: 'sub1',
+            name: 'Musikdienst',
+            amountMinor: 1099,
+            recurrence: { freq: 'monthly', interval: 1 },
+            startDate: '2026-09-03',
+          });
+          tx.objectStore('budgets_budget').put({
+            ...row,
+            id: 'b1',
+            categoryId: 'food',
+            monthlyLimitMinor: 40000,
+          });
+          tx.objectStore('budgets_goal').put({
+            ...row,
+            id: 'goal1',
+            name: 'Fahrrad',
+            targetMinor: 90000,
+          });
+          tx.objectStore('budgets_deposit').put({
+            ...row,
+            id: 'd1',
+            goalId: 'goal1',
+            amountMinor: 15000,
+            date: '2026-09-01',
+          });
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+  );
+
+  const AMOUNT = /\d[\d.]*,\d\d\s?[€$]/;
+  const pages = [
+    '/finance',
+    '/finance?tab=transactions',
+    '/finance?tab=trend',
+    '/finance?tab=accounts',
+    '/finance?tab=categories',
+    '/invoices',
+    '/subscriptions',
+    '/budgets',
+    '/budgets?tab=goals',
+    '/calendar?view=month&date=2026-10-01',
+    '/calendar?view=agenda&date=2026-09-29',
+  ];
+  // Off: the amounts are there (the guard below would pass on empty pages otherwise).
+  await page.goto('/finance?tab=transactions');
+  await expect(page.locator('main')).toContainText(/34,56\s€/);
+  await page.goto('/subscriptions');
+  await expect(page.locator('main')).toContainText(/10,99\s€/);
+
+  await page.goto('/settings/barrierefreiheit');
+  await expect(page.locator('main h1')).toBeVisible();
+  await openMoreFocus(page);
+  const toggle = page.getByRole('switch', { name: 'Werte ausblenden' });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
+  // The setting is stored: a reload keeps it.
+  await page.reload();
+  await openMoreFocus(page);
+  await expect(page.getByRole('switch', { name: 'Werte ausblenden' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+
+  const main = page.locator('main');
+  for (const url of pages) {
+    await page.goto(url);
+    await expect(page.locator('main h1')).toBeVisible();
+    // Wait for the page's data: the head's mask or a row's dots stand once it is read.
+    // The calendar: the invoice's name is there once read (the phone's month grid shows dots, not titles).
+    if (url.startsWith('/calendar')) await expect(main).toContainText('Stadtwerke');
+    else await expect(main.getByTestId(/^(sensitive-value|amount-hidden)$/).first()).toBeAttached();
+    await expect(main, url).not.toContainText(AMOUNT);
+    expect(await main.ariaSnapshot(), url).not.toMatch(AMOUNT);
+    const attrs = await main.evaluate((el) =>
+      [...el.querySelectorAll('[title],[aria-label]')]
+        .map((n) => `${n.getAttribute('title') ?? ''} ${n.getAttribute('aria-label') ?? ''}`)
+        .join('\n'),
+    );
+    expect(attrs, url).not.toMatch(AMOUNT);
+  }
+
+  // One tap on the head shows every amount of the page, until it is left.
+  await page.goto('/finance?tab=transactions');
+  await page.getByTestId('module-title-row').getByTestId('sensitive-value').click();
+  await expect(main).toContainText(/34,56\s€/);
+  await page.goto('/invoices');
+  await expect(page.locator('main h1')).toBeVisible();
+  await page.goto('/finance?tab=transactions');
+  await expect(main.getByTestId(/^(sensitive-value|amount-hidden)$/).first()).toBeVisible();
+  await expect(main).not.toContainText(AMOUNT);
 });

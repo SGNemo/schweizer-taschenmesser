@@ -2,7 +2,8 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { execSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createReadStream, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { isPdfjsFile, PDFJS_FILES, PDFJS_PUBLIC_DIR } from './scripts/lib/pdfjsAssets.ts';
 import type { Plugin } from 'vite';
 import { buildChangelogData, wantsUnreleased } from './scripts/lib/changelogBuild.ts';
 import { onlineOnlyFiles } from './scripts/lib/precacheSplit.ts';
@@ -93,6 +94,39 @@ function moduleReport(): Plugin {
   };
 }
 
+/** The PDF.js fonts and decoders under `/pdfjs/…` (scripts/lib/pdfjsAssets.ts): served in dev, emitted in a build. */
+function pdfjsAssets(): Plugin {
+  const root = fileURLToPath(new URL('./node_modules/pdfjs-dist/', import.meta.url));
+  // Computed once: the shipped list is fixed for a run.
+  const files = Object.keys(PDFJS_FILES).flatMap((dir) =>
+    readdirSync(`${root}${dir}`)
+      .filter((f) => isPdfjsFile(dir, f))
+      .map((f) => `${dir}/${f}`),
+  );
+  return {
+    name: 'nemo-pdfjs-assets',
+    configureServer(server) {
+      server.middlewares.use(`/${PDFJS_PUBLIC_DIR}/`, (req, res, next) => {
+        const path = (req.url ?? '').split('?')[0]!.replace(/^\//, '');
+        if (!files.includes(path)) return next();
+        res.setHeader(
+          'Content-Type',
+          path.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream',
+        );
+        createReadStream(`${root}${path}`).pipe(res);
+      });
+    },
+    generateBundle() {
+      for (const path of files)
+        this.emitFile({
+          type: 'asset',
+          fileName: `${PDFJS_PUBLIC_DIR}/${path}`,
+          source: readFileSync(`${root}${path}`),
+        });
+    },
+  };
+}
+
 /** Short commit id of this build ('' outside a git checkout); shown in Settings → Über Nemo. */
 function gitSha(): string {
   try {
@@ -138,6 +172,7 @@ export default defineConfig({
     ...(bundleReport ? [moduleReport()] : []),
     precacheSplit(),
     changelogData(),
+    pdfjsAssets(),
     react({ jsxImportSource: '@/core/text/readjsx' }),
     VitePWA({
       disable: native,

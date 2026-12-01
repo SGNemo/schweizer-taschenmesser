@@ -5,7 +5,7 @@
  * from the toast. The merchant is plain text, never markup. Nothing here books by itself.
  */
 import { useEffect, useRef, useState } from 'react';
-import { useHideValues } from '@/core/focus/hideValues';
+import { useValuesMasked } from '@/core/focus/reveal';
 import { formatMoney } from '@/core/money';
 import { addDaysStr } from '@/core/time/dates';
 import { today } from '@/core/time/now';
@@ -31,7 +31,7 @@ export function dayWord(day: string, now: string = today()): string {
 export function SuggestionGroup({ data }: { data: FinanceData }) {
   const stored = useSuggestions();
   const currency = useCurrency();
-  const hide = useHideValues();
+  const hide = useValuesMasked();
   const box = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

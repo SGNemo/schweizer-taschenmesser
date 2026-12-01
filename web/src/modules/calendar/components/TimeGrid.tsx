@@ -25,6 +25,7 @@ import {
   type GridScrollMemo,
 } from '../views';
 import { kindLabel } from './ItemRow';
+import { ItemTitle, useTitleLabel } from './ItemTitle';
 import { KindMark } from './KindMark';
 import styles from '../routes/calendar.module.css';
 
@@ -99,6 +100,7 @@ const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.sl
  */
 export function TimeGrid({ days, items, onPickDay, onOpenItem, onMoveItem, onCreateSlot }: Props) {
   const bodyRef = useRef<HTMLDivElement>(null);
+  const label = useTitleLabel();
   const [drag, setDrag] = useState<Drag | null>(null);
   // A drag ends in a click event on the same element; this swallows exactly that one.
   const swallowClick = useRef(false);
@@ -290,12 +292,14 @@ export function TimeGrid({ days, items, onPickDay, onOpenItem, onMoveItem, onCre
                     <button
                       type="button"
                       className={`${styles.line} ${i.kind === 'event' && !repeats.has(repeatKey(i)) ? styles.lineOwn : ''} ${repeats.has(repeatKey(i)) ? styles.lineRepeat : ''} ${i.done ? styles.done : ''}`}
-                      title={`${kindLabel(i.kind)}: ${i.title}`}
+                      title={label(`${kindLabel(i.kind)}: ${i.title}`)}
                       style={i.color ? ({ '--cal': i.color } as CSSProperties) : undefined}
                       onClick={() => onOpenItem(i)}
                     >
                       <KindMark item={i} />
-                      <span className={styles.lineTitle}>{i.title}</span>
+                      <span className={styles.lineTitle}>
+                        <ItemTitle title={i.title} />
+                      </span>
                     </button>
                   </li>
                 ))}
@@ -382,7 +386,7 @@ export function TimeGrid({ days, items, onPickDay, onOpenItem, onMoveItem, onCre
                       data-dragging={active ? 'true' : undefined}
                       onPointerDown={(e) => startItemDrag(e, item, 'move')}
                       onKeyDown={(e) => onItemKey(e, item)}
-                      title={blockTitle(item, lanes > 1)}
+                      title={label(blockTitle(item, lanes > 1))}
                       onClick={() => {
                         if (swallowClick.current) {
                           swallowClick.current = false;
@@ -402,7 +406,7 @@ export function TimeGrid({ days, items, onPickDay, onOpenItem, onMoveItem, onCre
                           { '--lines': short ? lines : Math.max(1, lines - 1) } as CSSProperties
                         }
                       >
-                        {item.title}
+                        <ItemTitle title={item.title} />
                       </span>
                       {lanes > 1 ? (
                         <span className={styles.srOnly}>{`, ${t.calendar.overlaps}`}</span>
@@ -444,14 +448,16 @@ export function TimeGrid({ days, items, onPickDay, onOpenItem, onMoveItem, onCre
                             style={
                               item.color ? ({ '--cal': item.color } as CSSProperties) : undefined
                             }
-                            title={blockTitle(item, true)}
+                            title={label(blockTitle(item, true))}
                             onClick={() => onOpenItem(item)}
                           >
                             <span className={styles.tgLead}>
                               <KindMark item={item} />
                               <span className={styles.tgTime}>{item.time}</span>
                             </span>{' '}
-                            <span className={styles.tgTitle}>{item.title}</span>
+                            <span className={styles.tgTitle}>
+                              <ItemTitle title={item.title} />
+                            </span>
                             <span className={styles.srOnly}>{`, ${t.calendar.overlaps}`}</span>
                           </button>
                           {hidden > 0 && index === shown.length - 1 ? (

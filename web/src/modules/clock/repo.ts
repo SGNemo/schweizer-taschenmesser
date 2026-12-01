@@ -2,6 +2,7 @@ import { createRepo } from '@/core/db/repo';
 import { coordsOf } from '@/core/time/cityCoords';
 import { tableName } from '@/core/db/schema';
 import type { Stored } from '@/core/db/types';
+import { DEFAULT_WORK } from './planner';
 import { placeSchema, type Place } from './schema';
 
 export const placeRepo = createRepo(tableName('clock', 'place'), placeSchema);
@@ -23,6 +24,8 @@ export async function addPlace(label: string, zone: string): Promise<StoredPlace
     label: label.trim(),
     zone,
     order,
+    workFrom: DEFAULT_WORK.from,
+    workTo: DEFAULT_WORK.to,
     ...(at ? { lat: at[0], lon: at[1] } : {}),
   });
 }

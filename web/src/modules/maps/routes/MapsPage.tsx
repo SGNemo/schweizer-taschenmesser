@@ -743,7 +743,7 @@ export default function MapsPage() {
             <Button onClick={() => setRouteTarget({ draft: true })}>{t.maps.add.route}</Button>
           </EmptyState>
         ) : (
-          <div className={styles.routesTop}>
+          <div>
             <ItemList>
               {(routes ?? []).map((r) => (
                 <ItemRow

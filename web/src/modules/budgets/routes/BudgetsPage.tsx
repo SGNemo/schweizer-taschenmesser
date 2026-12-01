@@ -6,6 +6,7 @@ import { loadModuleStates } from '@/core/modules/activation';
 import { listAccounts } from '@/modules/finance/public';
 import { useSearchParams } from 'react-router';
 import type { Stored } from '@/core/db/types';
+import { useAmountMask } from '@/core/focus/maskAmounts';
 import { currencyOf, formatMoney } from '@/core/money';
 import { addMonthsToMonth, formatDay, formatMonth, monthOf, today } from '@/core/time/dates';
 import { useSettings } from '@/core/settings/settings';
@@ -185,6 +186,8 @@ export default function BudgetsPage() {
   // An empty view holds the one filled step itself (U26); the head's action steps back then.
   const emptyBudgets = !!data && budgets.length === 0 && Boolean(financeOn);
   const emptyGoals = !!goals && goals.length === 0;
+  // "Werte ausblenden": the cards' amount lines hide their amounts (the head figure reveals the page).
+  const mask = useAmountMask();
 
   return (
     <>
@@ -344,14 +347,16 @@ export default function BudgetsPage() {
                               s.tone === 'over' ? patternStyles.overdue : patternStyles.muted
                             }
                           >
-                            {t.budgets.spentOf(
-                              formatMoney(s.spent, cur),
-                              formatMoney(s.limit, cur),
+                            {mask(
+                              `${t.budgets.spentOf(
+                                formatMoney(s.spent, cur),
+                                formatMoney(s.limit, cur),
+                              )} · ${
+                                s.remaining >= 0
+                                  ? t.budgets.left(formatMoney(s.remaining, cur))
+                                  : t.budgets.over(formatMoney(-s.remaining, cur))
+                              }`,
                             )}
-                            {' · '}
-                            {s.remaining >= 0
-                              ? t.budgets.left(formatMoney(s.remaining, cur))
-                              : t.budgets.over(formatMoney(-s.remaining, cur))}
                           </span>
                         </button>
                         <span>{s.pct} %</span>
@@ -367,12 +372,12 @@ export default function BudgetsPage() {
                       )}
                       {periodText || carryText || rateText ? (
                         <p className={styles.note} data-testid="budget-card-note">
-                          {[periodText, carryText, rateText].filter(Boolean).join(' · ')}
+                          {mask([periodText, carryText, rateText].filter(Boolean).join(' · '))}
                         </p>
                       ) : null}
                       {forecast ? (
                         <p className={styles.warnNote} data-testid="forecast-line">
-                          {forecast}
+                          {mask(forecast)}
                         </p>
                       ) : null}
                     </Card>

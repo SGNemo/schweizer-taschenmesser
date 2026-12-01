@@ -8,6 +8,7 @@ import { t } from '@/strings';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
 import { usePageWidthAtLeast } from '@/ui/pageWidth';
 import { kindLabel } from './ItemRow';
+import { ItemTitle, useTitleLabel } from './ItemTitle';
 import { minutesUntil, nextToday, untilLabel } from '../until';
 import styles from '../routes/calendar.module.css';
 
@@ -30,6 +31,7 @@ export function NextEventLine() {
     (i) => !i.done && i.kind !== 'plan' && (!forPerson || i.personId === forPerson),
   );
   const tick = useNow(30_000, settings.timeToNext);
+  const label = useTitleLabel();
   // U01: the entries come after the first paint. Until then the line holds the room of "Heute frei" (a figure with
   // its detail line), unseen: that is what a calendar without an appointment left today shows, a first visit most of
   // all. Without it the head grows by that much once the entries are read and everything below moves down.
@@ -51,7 +53,9 @@ export function NextEventLine() {
       <HeroSlot area="figure">
         <p className={styles.nextLine} data-testid="calendar-next">
           <strong>{untilLabel(minutesUntil(hhmm, next.time))}</strong>
-          {` · ${next.time} ${next.title} · ${kindLabel(next.kind)}`}
+          {` · ${next.time} `}
+          <ItemTitle title={next.title} />
+          {` · ${kindLabel(next.kind)}`}
         </p>
       </HeroSlot>
     );
@@ -69,7 +73,7 @@ export function NextEventLine() {
             upcoming
               ? h.next(
                   `${formatDay(upcoming.date, 'EEE, d. MMM')}${upcoming.time ? `, ${upcoming.time}` : ''}`,
-                  `${upcoming.title} · ${kindLabel(upcoming.kind)}`,
+                  `${label(upcoming.title)} · ${kindLabel(upcoming.kind)}`,
                 )
               : h.none
           }

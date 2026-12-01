@@ -9,16 +9,26 @@ import { useTools } from '@/core/tools/state';
 import { changeWithUndo, undoableWithToast } from '@/core/undo/withToast';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
-import { Button, EmptyState, Icon, PageAction, PageHeader, RowMenu, useOpenParam } from '@/ui';
+import {
+  Button,
+  EmptyState,
+  Icon,
+  PageAction,
+  PageHeader,
+  RowMenu,
+  Tabs,
+  useOpenParam,
+} from '@/ui';
 import { SortableList } from '@/ui/SortableList';
 import { HeroFigure, HeroSlot, SignatureMark } from '@/ui/identity';
 import { AddPlaceDialog } from '../components/AddPlaceDialog';
+import { MeetingPlanner } from '../components/MeetingPlanner';
 import { RemindDialog } from '../components/RemindDialog';
 import { RenameDialog } from '../components/RenameDialog';
 import { PlaceWeatherLine, usePlaceWeather, weatherAria } from '../components/PlaceWeather';
 import { SkyPanel, useClockSkies, usePlaceScene } from '../components/PlaceSky';
 import { MAX_PLACES, listPlaces, placeRepo, reorderPlaces, type StoredPlace } from '../repo';
-import { settings, type ClockPrefs } from '../settings';
+import { ownWork, settings, type ClockPrefs } from '../settings';
 import { formatZoneTime, placeLine } from '../view';
 import styles from '../clock.module.css';
 
@@ -34,6 +44,14 @@ export default function ClockPage() {
   const [prefs] = useSettings('module.clock', settings.schema, settings.defaults);
   const showZone = (prefs as ClockPrefs | undefined)?.showZone ?? true;
   const [params, setParams] = useSearchParams();
+  // Two views (package 3): the places, and the meeting planner over them (`?view=plan`, kept in the URL).
+  const view: 'places' | 'plan' = params.get('view') === 'plan' ? 'plan' : 'places';
+  const setView = (next: 'places' | 'plan') => {
+    const p = new URLSearchParams(params);
+    if (next === 'plan') p.set('view', 'plan');
+    else p.delete('view');
+    setParams(p, { replace: true });
+  };
   const [adding, setAdding] = useState(false);
   const [renaming, setRenaming] = useState<StoredPlace | null>(null);
   const [reminding, setReminding] = useState<StoredPlace | null>(null);
@@ -70,7 +88,22 @@ export default function ClockPage() {
 
   return (
     <>
-      <PageHeader title={t.clock.title}>
+      <PageHeader
+        title={t.clock.title}
+        views={
+          <Tabs
+            label={t.clock.views.label}
+            value={view}
+            options={[
+              { value: 'places', label: t.clock.views.places },
+              { value: 'plan', label: t.clock.views.plan },
+            ]}
+            onChange={setView}
+          />
+        }
+        // Phone: the "⋯" (Timer) lies beside the view's short first row, not in a row of its own.
+        besideContent={!!timer && list.length > 0}
+      >
         <PageAction
           short={t.nav.plusThings.place}
           variant={places && list.length === 0 ? 'secondary' : 'primary'}
@@ -116,8 +149,19 @@ export default function ClockPage() {
         </EmptyState>
       ) : null}
 
-      {list.length > 0 ? (
-        <section aria-label={t.clock.list}>
+      {view === 'plan' && list.length > 0 ? (
+        <MeetingPlanner
+          places={list}
+          here={here}
+          ownWork={ownWork(prefs as ClockPrefs | undefined)}
+        />
+      ) : null}
+
+      {view === 'places' && list.length > 0 ? (
+        <section aria-labelledby="clock-list-head">
+          <h2 id="clock-list-head" className={styles.listHead}>
+            {t.clock.list}
+          </h2>
           {full ? <p className={styles.note}>{t.clock.full(MAX_PLACES)}</p> : null}
           {/* SortableList wraps each row in a div, so the list semantics are roles. */}
           <div className={styles.list} role="list" data-testid="clock-list">

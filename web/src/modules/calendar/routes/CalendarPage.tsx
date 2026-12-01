@@ -10,6 +10,7 @@ import { useUiStore } from '@/stores/ui';
 import type { CalendarItem } from '@/core/modules/types';
 import { useWeekStart } from '@/core/settings/core';
 import { useSettings } from '@/core/settings/settings';
+import { newDraftParams } from '../newParams';
 import { addDaysStr, DATE_RE, eachDay, isoWeekday, today } from '@/core/time/dates';
 import { useModuleStates } from '@/core/modules/activation';
 import { t } from '@/strings';
@@ -118,8 +119,9 @@ export default function CalendarPage() {
     setParams(p, { replace: true });
   }
 
-  // `?new=1` (Quick-Add) opens the create dialog; derived from the URL.
-  const draft: EventTarget = { draft: { startDate: date } };
+  // `?new=1` (Quick-Add) opens the create dialog; derived from the URL. Another module may fill it (`&time=HH:mm`,
+  // `&end=HH:mm`, `&title=`; the clock's meeting planner): untrusted, so only a valid time and a short title get in.
+  const draft: EventTarget = { draft: { startDate: date, ...newDraftParams(params) } };
   const openTarget = target ?? (params.get('new') ? draft : null);
   // L6: opened from the plan's „Ganz öffnen“, the first close returns to that day's room.
   const { back: backToPlan } = useBackToPlan();
@@ -127,7 +129,7 @@ export default function CalendarPage() {
     setTarget(null);
     if (params.get('new')) {
       const p = new URLSearchParams(params);
-      p.delete('new');
+      for (const key of ['new', 'time', 'end', 'title']) p.delete(key);
       setParams(p, { replace: true });
     }
     // Last: the page's own parameters first, so its relative navigation never replaces the way back.

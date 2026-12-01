@@ -39,7 +39,7 @@ import { currenciesOf, filterByCurrency } from '../logic';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { addBankFile } from '../intake/line';
-import { useHideValues } from '@/core/focus/hideValues';
+import { useValuesMasked } from '@/core/focus/reveal';
 import { PHONE_QUERY } from '@/ui/Patterns';
 import { freeFigure, setFreeView, useFreeView, type FreeView } from '../freeView';
 import { FreeBlock, freeViewLabel } from '../components/FreeBlock';
@@ -173,7 +173,7 @@ export default function FinancePage() {
   const moneyRows = useMoneyRows();
   const free = freeData && freeData.input.currency === currency ? freeData.free : undefined;
   const freeView = useFreeView();
-  const hide = useHideValues();
+  const hide = useValuesMasked();
   const phone = useMediaQuery(PHONE_QUERY);
   const [switchMessage, setSwitchMessage] = useState('');
   const chooseView = (next: FreeView) => {

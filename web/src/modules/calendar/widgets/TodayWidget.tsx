@@ -8,10 +8,15 @@ import { CardPicture } from '@/ui/scene';
 import { dateTimeFormat } from '@/core/i18n/format';
 import styles from './widgets.module.css';
 import { kindLabel } from '../components/ItemRow';
+import { useTitleLabel } from '../components/ItemTitle';
 
-const toTimeline = (i: NonNullable<ReturnType<typeof useCalendarItems>>[number]): TimelineItem => ({
+/** `title`: the entry's title as the card shows it (amounts hidden with "Werte ausblenden", `useTitleLabel`). */
+const toTimeline = (
+  i: NonNullable<ReturnType<typeof useCalendarItems>>[number],
+  title: (text: string) => string,
+): TimelineItem => ({
   key: `${i.source}:${i.id}:${i.date}`,
-  title: i.title,
+  title: title(i.title),
   time: i.time,
   endTime: i.endTime,
   allDay: i.allDay,
@@ -29,6 +34,8 @@ export default function TodayWidget() {
   const d = new Date(now());
   const hhmm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   const size = useWidgetSize();
+  const label = useTitleLabel();
+  const row = (i: (typeof open)[number]) => toTimeline(i, label);
   const date = new Date(`${day}T12:00:00`);
   return (
     <>
@@ -46,8 +53,8 @@ export default function TodayWidget() {
             loading={!items}
             empty={t.calendar.widgetEmpty}
             emptyAction={{ label: t.homeEmpty.calendar, to: '/calendar?new=1' }}
-            today={open.filter((i) => i.date === day).map(toTimeline)}
-            tomorrow={open.filter((i) => i.date === next).map(toTimeline)}
+            today={open.filter((i) => i.date === day).map(row)}
+            tomorrow={open.filter((i) => i.date === next).map(row)}
             now={hhmm}
           />
         </div>

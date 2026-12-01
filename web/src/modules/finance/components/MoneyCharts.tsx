@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { formatMoney, formatMoneyAxis } from '@/core/money';
 import { dateTimeFormat } from '@/core/i18n/format';
 import { formatDay, formatMonth, parseDate } from '@/core/time/dates';
-import { useHideValues } from '@/core/focus/hideValues';
+import { useValuesMasked } from '@/core/focus/reveal';
 import { HIDDEN_AMOUNT } from '@/core/focus/maskAmounts';
 import { t } from '@/strings';
 import { Button, Card, SensitiveValue } from '@/ui';
@@ -33,7 +33,7 @@ export const monthLabel = (month: string, index: number): string =>
  */
 export function useMoneyCell() {
   const money = useMoney();
-  const hide = useHideValues();
+  const hide = useValuesMasked();
   return (minor: number): ReactNode =>
     hide ? (
       <>

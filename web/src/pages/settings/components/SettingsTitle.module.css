@@ -1,16 +1,19 @@
-/* Title line of a settings tab (Identity 4.0, rule 2): no card and no tint; sizes are the module head's tokens. */
+/* Title line of a settings tab, the tools and the library (Identity 4.0, rule 2; U41): no card and no tint; every
+   height is a module head token. It starts at the edge a module head starts at (it reaches up through the shell's top
+   padding, `--frame-bleed-top`, like layout/AreaFrame), then the title row (--head-row) and at most one line
+   (--head-line), so the head has one height per shape whatever its text is. */
 .head {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
   min-width: 0;
-  margin-bottom: var(--space-4);
+  margin: calc(-1 * var(--frame-bleed-top, 0px)) 0 var(--head-gap);
+  padding-top: var(--head-pad);
 }
 .row {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: var(--head-row);
+  height: var(--head-row);
   min-width: 0;
 }
 .block {
@@ -58,13 +61,13 @@
 .back:hover {
   background: var(--surface-2);
 }
-/* The line under the title: the description, and a link at its end where there is room. */
+/* The line under the title: the description, and a link at its end where there is room. One line of a fixed height. */
 .below {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0 var(--space-4);
+  gap: var(--space-4);
+  height: var(--head-line);
   min-width: 0;
 }
 .actions {
@@ -79,23 +82,17 @@
   margin: 0;
   color: var(--text-muted);
   font-size: var(--text-label);
-  /* Two lines at most under the title (a module's description can be long): the head keeps its height. */
-  display: -webkit-box;
+  line-height: var(--head-line);
+  /* One line under the title (a module's description can be long): the head keeps its height; the whole text is the
+     line's `title`. A description that explains the page's switches stands whole under the head instead (`.intro`). */
   overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-@media (max-width: 899px) {
-  .head {
-    margin-bottom: var(--space-3);
-  }
-  /* A long module or category name wraps on the phone instead of being cut. */
-  .title {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-}
-.description[data-whole='true'] {
-  display: block;
-  overflow: visible;
+/* `wholeDescription`: the description is the page's first paragraph, under the head, and wraps. */
+.intro {
+  max-width: 48rem;
+  margin: 0 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-label);
 }

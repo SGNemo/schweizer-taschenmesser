@@ -1,10 +1,11 @@
 import { useNavigate } from 'react-router';
 import type { Stored } from '@/core/db/types';
+import { useAmountMask } from '@/core/focus/maskAmounts';
 import { formatMoney } from '@/core/money';
 import { formatDay, today } from '@/core/time/dates';
 import { dueState } from '@/core/time/due';
 import { t } from '@/strings';
-import { Button, DetailPanel, NoReadAid } from '@/ui';
+import { Button, DetailPanel, NoReadAid, SensitiveValue } from '@/ui';
 import { remainingMinor } from '../logic';
 import type { Invoice } from '../schema';
 import { InvoicePlanMark, useInvoiceLinkFacts } from './InvoiceLinks';
@@ -31,6 +32,7 @@ export function InvoiceDetail({
   const state = dueState(i.dueDate, today(), { done: !open });
   const rest = remainingMinor(i);
   const money = (minor: number) => formatMoney(minor, i.currency);
+  const mask = useAmountMask();
   const linkFacts = useInvoiceLinkFacts(i.id);
   const facts = [
     open
@@ -44,7 +46,7 @@ export function InvoiceDetail({
         }
       : { label: t.invoices.paidAt, value: formatDay(i.paidAt ?? i.dueDate, 'd. MMMM yyyy') },
     ...(open && rest !== i.amountMinor
-      ? [{ label: e.state.partial, value: e.detail.rest(money(rest), money(i.amountMinor)) }]
+      ? [{ label: e.state.partial, value: mask(e.detail.rest(money(rest), money(i.amountMinor))) }]
       : []),
     // Reference and account number are read character by character: no reading aid on them.
     ...(i.reference
@@ -61,7 +63,11 @@ export function InvoiceDetail({
       testId="invoice-detail"
       eyebrow={e.detail.eyebrow}
       title={i.payee}
-      figure={<span data-testid="invoice-detail-amount">{money(open ? rest : i.amountMinor)}</span>}
+      figure={
+        <span data-testid="invoice-detail-amount">
+          <SensitiveValue compact>{money(open ? rest : i.amountMinor)}</SensitiveValue>
+        </span>
+      }
       facts={facts}
       // „Im Plan · Mi“ (package 10b): its own line under the title; nothing while the invoice is not in the plan.
       mark={<InvoicePlanMark invoiceId={i.id} done={!open} />}

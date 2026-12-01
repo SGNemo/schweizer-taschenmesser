@@ -22,7 +22,7 @@ import {
   Toolbar,
   useHashTarget,
 } from '@/ui';
-import { PageHead } from './settings/PageHead';
+import { SettingsTitle } from './settings/components/SettingsTitle';
 import { useModuleSwitch } from './library/useModuleSwitch';
 import { WidgetMiniature } from './library/WidgetMiniature';
 import library from './library/Library.module.css';
@@ -105,17 +105,18 @@ export function ModuleLibrary() {
 
   return (
     <>
-      <PageHead
+      <SettingsTitle
         hue="slate"
         area="system"
         icon="grid"
         eyebrow={v3.eyebrow}
         title={t.library.title}
         description={t.library.intro}
-        size="tall"
         testId="library-head"
-        actions={<SetupLink />}
-      >
+      />
+      {/* The context line under the head: the counts, and the way into the setup at its end (a button does not fit
+          the head's one line, U41). */}
+      <div className={library.contextRow}>
         <ul className={library.figures} aria-label={v3.figures.label} data-testid="library-figures">
           <li>
             <strong>{activeCount}</strong> {v3.figures.active}
@@ -129,7 +130,8 @@ export function ModuleLibrary() {
             </li>
           ) : null}
         </ul>
-      </PageHead>
+        <SetupLink />
+      </div>
       <Toolbar>
         <div role="search" className={library.toolbarSearch}>
           <TextField

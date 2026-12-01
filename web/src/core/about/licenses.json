@@ -62,6 +62,12 @@
       "url": "https://www.npmjs.com/package/@fontsource-variable/inter/v/5.3.0"
     },
     {
+      "name": "@napi-rs/canvas",
+      "version": "1.2.1",
+      "license": "MIT",
+      "url": "https://www.npmjs.com/package/@napi-rs/canvas/v/1.2.1"
+    },
+    {
       "name": "@noble/curves",
       "version": "2.4.0",
       "license": "MIT",
@@ -618,6 +624,12 @@
       "version": "1.17.1",
       "license": "MIT",
       "url": "https://www.npmjs.com/package/pdf-lib/v/1.17.1"
+    },
+    {
+      "name": "pdfjs-dist",
+      "version": "6.5.438",
+      "license": "Apache-2.0",
+      "url": "https://www.npmjs.com/package/pdfjs-dist/v/6.5.438"
     },
     {
       "name": "prosemirror-changeset",

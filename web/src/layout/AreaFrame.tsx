@@ -15,6 +15,7 @@ import {
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
 import { logLine } from '@/core/diagnostics/errorLog';
+import { RevealScope } from '@/core/focus/reveal';
 import { isFocusPath } from '@/core/focus/path';
 import { areaOfPath } from '@/core/modules/areas';
 import { availableManifests } from '@/core/modules/available';
@@ -283,102 +284,108 @@ export function AreaFrame({
       data-hold={expectTabs ? 'true' : undefined}
     />
   );
+  // "Werte ausblenden": the page is one reveal scope (head figure, rows, tiles, charts, dialogs); a new path hides again.
   return (
-    <HeroContext.Provider value={framed ? targets : undefined}>
-      <HeroControlsContext.Provider value={framed ? controls : undefined}>
-        {framed ? (
-          <div className={`${styles.notice} ${firstReadHeld ? styles.held : ''}`} ref={setNotice} />
-        ) : null}
-        {framed && !stage ? (
-          <header
-            className={`${styles.head} ${firstReadHeld ? styles.held : ''}`}
-            aria-busy={firstReadHeld || undefined}
-            data-head="standard"
-            data-hue={id?.hue}
-            data-hue2={id?.hue2}
-            data-area={area?.id}
-            data-type={id?.type}
-            data-signature={id?.signature}
-            data-slot={slot}
-            data-testid="module-frame"
-          >
-            <div className={styles.inner} data-width={variant}>
-              {titleRow}
-              {moduleRow}
-              {tabs}
-            </div>
-          </header>
-        ) : null}
-        {framed && stage ? (
-          <HeadSurface
-            as="header"
-            bleed
-            className={`${styles.stage} ${firstReadHeld ? styles.held : ''}`}
-            busy={firstReadHeld}
-            hue={id?.hue}
-            hue2={id?.hue2}
-            area={area?.id}
-            head="stage"
-            shape={id?.shape}
-            type={id?.type}
-            signature={id?.signature}
-            slot={slot}
-            backdropRef={setBackdrop}
-            testId="module-frame"
-          >
-            <div className={styles.inner} data-width={variant}>
-              {titleRow}
-              {moduleRow}
-              <div
-                className={styles.stageBody}
-                ref={stageRef}
-                data-hold={holdRoom ? 'true' : undefined}
-                style={
-                  holdRoom ? ({ '--head-room': `${remembered}rem` } as CSSProperties) : undefined
-                }
-              >
-                {figure}
-                {id && slot !== 'none' && (id.signature !== 'none' || claimed('signature')) ? (
-                  <div
-                    className={styles.signature}
-                    data-slot={slot}
-                    data-default={claimed('signature') ? undefined : 'true'}
-                    data-testid="module-signature"
-                  >
-                    <div className={styles.target} ref={setSignature} />
-                    {claimed('signature') ? null : (
-                      <DefaultSignature id={id.signature} size={slot} />
-                    )}
-                  </div>
-                ) : null}
-                <div className={styles.extra} ref={setExtra} />
-              </div>
-              {tabs}
-            </div>
-          </HeadSurface>
-        ) : null}
-        <PageContainer variant={variant} hue={hue} held={firstReadHeld} edge="module">
-          {framed && !stage ? (
-            // Under a standard head: what a page still brings for the signature slot and its strips lies in the
-            // page (the area packages decide what stays), never in the head.
+    <RevealScope resetKey={pathname}>
+      <HeroContext.Provider value={framed ? targets : undefined}>
+        <HeroControlsContext.Provider value={framed ? controls : undefined}>
+          {framed ? (
             <div
-              className={styles.below}
-              data-testid="module-below"
+              className={`${styles.notice} ${firstReadHeld ? styles.held : ''}`}
+              ref={setNotice}
+            />
+          ) : null}
+          {framed && !stage ? (
+            <header
+              className={`${styles.head} ${firstReadHeld ? styles.held : ''}`}
+              aria-busy={firstReadHeld || undefined}
+              data-head="standard"
               data-hue={id?.hue}
               data-hue2={id?.hue2}
+              data-area={area?.id}
+              data-type={id?.type}
+              data-signature={id?.signature}
+              data-slot={slot}
+              data-testid="module-frame"
             >
-              <div className={styles.target} ref={setSignature} data-slot="signature" />
-              <div className={styles.target} ref={setExtra} data-slot="extra" />
-            </div>
+              <div className={styles.inner} data-width={variant}>
+                {titleRow}
+                {moduleRow}
+                {tabs}
+              </div>
+            </header>
           ) : null}
-          {/* The fallback (U01) and the page both sit inside both providers. */}
-          <ModuleIdentityContext.Provider value={dialogIdentity}>
-            <PageLoadingContext.Provider value={setPageLoading}>
-              {children}
-            </PageLoadingContext.Provider>
-          </ModuleIdentityContext.Provider>
-        </PageContainer>
-      </HeroControlsContext.Provider>
-    </HeroContext.Provider>
+          {framed && stage ? (
+            <HeadSurface
+              as="header"
+              bleed
+              className={`${styles.stage} ${firstReadHeld ? styles.held : ''}`}
+              busy={firstReadHeld}
+              hue={id?.hue}
+              hue2={id?.hue2}
+              area={area?.id}
+              head="stage"
+              shape={id?.shape}
+              type={id?.type}
+              signature={id?.signature}
+              slot={slot}
+              backdropRef={setBackdrop}
+              testId="module-frame"
+            >
+              <div className={styles.inner} data-width={variant}>
+                {titleRow}
+                {moduleRow}
+                <div
+                  className={styles.stageBody}
+                  ref={stageRef}
+                  data-hold={holdRoom ? 'true' : undefined}
+                  style={
+                    holdRoom ? ({ '--head-room': `${remembered}rem` } as CSSProperties) : undefined
+                  }
+                >
+                  {figure}
+                  {id && slot !== 'none' && (id.signature !== 'none' || claimed('signature')) ? (
+                    <div
+                      className={styles.signature}
+                      data-slot={slot}
+                      data-default={claimed('signature') ? undefined : 'true'}
+                      data-testid="module-signature"
+                    >
+                      <div className={styles.target} ref={setSignature} />
+                      {claimed('signature') ? null : (
+                        <DefaultSignature id={id.signature} size={slot} />
+                      )}
+                    </div>
+                  ) : null}
+                  <div className={styles.extra} ref={setExtra} />
+                </div>
+                {tabs}
+              </div>
+            </HeadSurface>
+          ) : null}
+          <PageContainer variant={variant} hue={hue} held={firstReadHeld} edge="module">
+            {framed && !stage ? (
+              // Under a standard head: what a page still brings for the signature slot and its strips lies in the
+              // page (the area packages decide what stays), never in the head.
+              <div
+                className={styles.below}
+                data-testid="module-below"
+                data-hue={id?.hue}
+                data-hue2={id?.hue2}
+              >
+                <div className={styles.target} ref={setSignature} data-slot="signature" />
+                <div className={styles.target} ref={setExtra} data-slot="extra" />
+              </div>
+            ) : null}
+            {/* The fallback (U01) and the page both sit inside both providers. */}
+            <ModuleIdentityContext.Provider value={dialogIdentity}>
+              <PageLoadingContext.Provider value={setPageLoading}>
+                {children}
+              </PageLoadingContext.Provider>
+            </ModuleIdentityContext.Provider>
+          </PageContainer>
+        </HeroControlsContext.Provider>
+      </HeroContext.Provider>
+    </RevealScope>
   );
 }

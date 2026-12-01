@@ -41,15 +41,15 @@ describe('clock: weather at places (package 4)', () => {
     ).toEqual([52.5, 13.4]);
   });
 
-  it('migration 2 fills the position of table cities and leaves the rest', async () => {
-    expect(manifest.version).toBe(2);
+  it('migration 3 fills the position of table cities and leaves the rest', async () => {
+    expect(manifest.version).toBe(3);
     const rows: Record<string, unknown>[] = [
       { label: 'Wien', zone: 'Europe/Vienna' },
       { label: 'Mama', zone: 'Asia/Tokyo' },
       { label: 'Paris', zone: 'Europe/Paris', lat: 1, lon: 2 },
     ];
     const patches: unknown[] = [];
-    await migrations![2]!({
+    await migrations![3]!({
       moduleId: 'clock',
       forEachRecord: async (_c, fn) => {
         for (const r of rows) patches.push(fn(r));

@@ -727,7 +727,7 @@
     },
     "p412--clock": {
       "height": 1168,
-      "buttons": 17,
+      "buttons": 20,
       "links": 14,
       "icons": 35,
       "firstScreenActions": 30,
