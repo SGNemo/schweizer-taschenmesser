@@ -785,22 +785,6 @@ fn forget_here(
     }
 }
 
-/// Bytes of received files on the phone: its folder and the parts still coming in.
-fn used_bytes(root: &std::path::Path) -> u64 {
-    let size_of = |dir: &std::path::Path| -> u64 {
-        std::fs::read_dir(dir)
-            .map(|es| {
-                es.flatten()
-                    .filter_map(|e| std::fs::symlink_metadata(e.path()).ok())
-                    .filter(|m| m.is_file())
-                    .map(|m| m.len())
-                    .sum()
-            })
-            .unwrap_or(0)
-    };
-    size_of(root) + size_of(&root.join(".nemo-incoming"))
-}
-
 /// How full the phone's room for received files is (it takes at most `cap` bytes).
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -813,9 +797,9 @@ pub struct SpaceDto {
 #[tauri::command]
 pub async fn exchange_client_space<R: Runtime>(app: AppHandle<R>) -> Result<SpaceDto, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let root = exchange_dir(&app)?.join("files");
+        let (_, files) = disk(&app)?;
         Ok(SpaceDto {
-            used: used_bytes(&root),
+            used: files.used_bytes(),
             cap: Limits::PHONE.cap.unwrap_or(0),
         })
     })
@@ -1020,7 +1004,7 @@ mod tests {
         assert_eq!(files.finish(&pc, s, &id), ResultCode::Ok);
         let token = files.views().last().unwrap().token.clone();
         let path = crate::exchange_files::received(&files, &token).unwrap();
-        assert!(used_bytes(&dir.join("files")) >= bytes.len() as u64);
+        assert!(files.used_bytes() >= bytes.len() as u64);
         // a file outside the folder is never deleted, even when a card names it
         forget_here(
             &files,
@@ -1045,7 +1029,7 @@ mod tests {
             std::slice::from_ref(&token),
         );
         assert!(files.view(&token).is_none() && !path.exists());
-        assert_eq!(used_bytes(&dir.join("files")), 0);
+        assert_eq!(files.used_bytes(), 0);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

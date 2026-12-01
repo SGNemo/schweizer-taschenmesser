@@ -615,6 +615,11 @@ impl DiskFiles {
         self.folder().join(INCOMING_DIR)
     }
 
+    /// Bytes the received files take: the target folder and its parts (what the phone's cap counts).
+    pub fn used_bytes(&self) -> u64 {
+        self.used()
+    }
+
     /// Every file this store knows, newest last – as the web view may see them.
     pub fn views(&self) -> Vec<FileView> {
         lock(&self.records).list.iter().map(Record::view).collect()

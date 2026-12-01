@@ -32,7 +32,7 @@ Was noch nicht rausgehen kann, wartet: Die Karte sagt, wann es geht („sobald d
 ## Wo Dateien landen
 
 - **PC:** in `Downloads\Nemo` (ein anderer Ordner: auf der Seite _Ordner ändern …_). _Im Ordner zeigen_ geht immer; _Öffnen_ nur für übliche Arten wie Fotos, Musik, Videos, PDF und Office-Dateien.
-- **Handy:** in Nemo. _Teilen_ gibt eine Datei an eine andere App, _Speichern unter …_ legt sie ab, wo du willst. Empfangene Dateien dürfen am Handy bis zu 2 GB belegen; wird es eng, sagt die Seite das. Entfernst du am Handy eine Karte, geht ihre Datei dort mit – speichere vorher, was du behalten willst.
+- **Handy:** in Nemo. _Teilen_ gibt eine Datei an eine andere App, _Speichern unter …_ legt sie ab, wo du willst. Empfangene Dateien dürfen am Handy bis zu 2 GB belegen; wird es eng, sagt die Seite das. _Karte und Datei entfernen_ löscht die Datei am Handy – speichere vorher, was du behalten willst.
 
 ## Benachrichtigungen
 
@@ -47,5 +47,5 @@ Am PC kann der Austausch Bescheid geben, wenn etwas ankommt: _Bei Eingang benach
 ## Was nie passiert
 
 - Nemo öffnet oder startet eine empfangene Datei nie von selbst. Programme, Skripte, Verknüpfungen und unbekannte Arten bekommen nur _Im Ordner zeigen_.
-- Die Zwischenablage wird nur gelesen, wenn du _Zwischenablage senden_ tippst – nie im Hintergrund. Hat die App, aus der du kopiert hast, sie als vertraulich markiert, fragt Nemo erst. Ein Passwort, das Nemo selbst kopiert hat, geht nie raus. Der PC schreibt seine Zwischenablage nie von selbst: Du tippst _Kopieren_.
+- Die Zwischenablage wird nur gelesen, wenn du _Zwischenablage senden_ tippst – nie im Hintergrund. Hat die App, aus der du kopiert hast, sie als vertraulich markiert, fragt Nemo erst. Ein Passwort, das Nemo selbst kopiert hat, geht nie raus. Der PC schreibt seine Zwischenablage nie von selbst: Du klickst _Kopieren_.
 - Nichts geht über einen Server, das Internet oder mobile Daten. Aus dem Passwort-Tresor lässt sich nichts senden. Inhalte und Dateinamen kommen nie in ein Log, einen Fehlerbericht oder zum KI-Assistenten.

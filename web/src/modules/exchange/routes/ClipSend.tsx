@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getPlatform } from '@/core/platform';
 import type { ExchangeFile, ExchangeService } from '@/core/platform/types';
 import { t } from '@/strings';
@@ -19,6 +19,19 @@ export function ClipSend({ ex }: { ex: ExchangeService }) {
   /** A confidential text waiting for „Senden“ / „Nicht senden“ (memory only, gone with either answer). */
   const [held, setHeld] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const decline = useRef<HTMLButtonElement>(null);
+  /** The question took the button's place: focus moves to „Nicht senden“, and back to the button after the answer. */
+  const asked = useRef(false);
+  useEffect(() => {
+    if (held !== null) {
+      asked.current = true;
+      decline.current?.focus();
+    } else if (asked.current) {
+      asked.current = false;
+      button.current?.focus();
+    }
+  }, [held]);
   if (!read) return null;
 
   async function send(body: string) {
@@ -28,7 +41,7 @@ export function ClipSend({ ex }: { ex: ExchangeService }) {
       outcome === 'queued'
         ? null
         : outcome === 'too-long'
-          ? t.exchange.compose.tooLong
+          ? t.exchange.clip.tooLong
           : t.exchange.compose.failed,
     );
   }
@@ -55,6 +68,7 @@ export function ClipSend({ ex }: { ex: ExchangeService }) {
     <div className={styles.clip}>
       {held === null ? (
         <Button
+          ref={button}
           variant="secondary"
           disabled={busy}
           onClick={() => void tap()}
@@ -69,8 +83,8 @@ export function ClipSend({ ex }: { ex: ExchangeService }) {
           </p>
           <div className={styles.actions}>
             <Button
+              ref={decline}
               variant="secondary"
-              data-autofocus
               onClick={() => {
                 setHeld(null);
                 setLine(t.exchange.clip.cancelled);

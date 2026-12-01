@@ -9,8 +9,8 @@ en: "Device drop" on the phone: "Send clipboard" sends copied text to the PC wit
 type: changed
 area: exchange
 breaking: false
-de: Mehrere Dateien auf einmal bekommen eine Zeile („3 Dateien gehen an deinen PC.“) statt einer je Datei; ein Ordner sagt, dass er als ZIP geht.
-en: Several files at once get one line ("3 files go to your PC.") instead of one per file; a folder says it can go as a ZIP.
+de: Mehrere Dateien auf einmal bekommen eine Zeile („3 Dateien gehen an deinen PC.“) statt einer je Datei; ein Ordner sagt, wie er doch geht: als ZIP packen.
+en: Several files at once get one line ("3 files go to your PC.") instead of one per file; a dropped folder says how to send it: pack it as a ZIP.
 ---
 ---
 type: added
@@ -23,8 +23,8 @@ en: On the PC, if you like, one calm notice when something arrives from the phon
 type: changed
 area: exchange
 breaking: false
-de: Am Handy räumt der Austausch gesendete Kopien selbst auf, sagt ruhig, wenn der Platz für empfangene Dateien eng wird, und eine entfernte Karte nimmt ihre Datei mit.
-en: On the phone Device drop cleans up sent copies by itself, says calmly when room for received files gets tight, and a removed card takes its file along.
+de: Am Handy räumt der Austausch gesendete Kopien selbst auf und sagt ruhig, wenn der Platz für empfangene Dateien eng wird; „Karte und Datei entfernen“ löscht dort die empfangene Datei.
+en: On the phone Device drop cleans up sent copies by itself and says calmly when room for received files gets tight; "Remove card and file" deletes the received file there.
 ---
 ---
 type: changed

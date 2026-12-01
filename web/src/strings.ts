@@ -12181,6 +12181,7 @@ export const de = {
       cancel: 'Nicht senden',
       cancelled: 'Nichts gesendet.',
       unreadable: 'Die Zwischenablage ließ sich gerade nicht lesen.',
+      tooLong: 'Das ist zu lang für eine Karte. Füg den Text ins Feld ein und kürze ihn.',
     },
     actions: {
       copy: 'Kopieren',
@@ -12295,6 +12296,8 @@ export const de = {
         withdraw: 'Zurückziehen',
         resend: 'Nochmal senden',
         remove: 'Entfernen',
+        /** Phone: a received card takes its file along (it lies in Nemo's own storage). */
+        removeWithFile: 'Karte und Datei entfernen',
       },
       asking: (n: number) => `${n} Dateien warten auf deine Antwort.`,
       folder: {
@@ -12322,9 +12325,13 @@ export const de = {
             : to === 'pc'
               ? `${n} Dateien gehen an deinen PC.`
               : `${n} Dateien gehen an dein Handy.`,
-        notAll: (n: number, tooLarge: number, unreadable: number) =>
-          `${n} Dateien gehen nicht mit: ${tooLarge} zu groß, ${unreadable} nicht lesbar.`,
-        folder: 'Ordner gehen noch nicht. Pack ihn als ZIP und schick die Datei.',
+        /** `to`: where the files go (towards the PC „zu groß“ also means the phone's 2 GB are full). */
+        notAll: (n: number, tooLarge: number, unreadable: number, to: 'pc' | 'phone') =>
+          `${n} Dateien gehen nicht mit: ${tooLarge} ${to === 'pc' ? 'passen gerade nicht hinein' : 'zu groß'}, ${unreadable} nicht lesbar.`,
+        folder: (n: number) =>
+          n === 1
+            ? 'Ordner gehen noch nicht. Pack ihn als ZIP und schick die Datei.'
+            : 'Ordner gehen noch nicht. Pack sie als ZIP und schick die Dateien.',
       },
       /** Package 4: the phone's room for received files (2 GB) gets tight. */
       spaceTight: (used: string, cap: string) =>
@@ -12343,8 +12350,6 @@ export const de = {
       title: 'Neu vom Handy',
       items: (n: number) => (n === 1 ? '1 Nachricht' : `${n} Nachrichten`),
       files: (n: number) => (n === 1 ? '1 Datei' : `${n} Dateien`),
-      asking: (n: number) =>
-        n === 1 ? '1 Datei wartet aufs Annehmen.' : `${n} Dateien warten aufs Annehmen.`,
     },
     /** Package 3: sending from other modules and from the share target. */
     send: {

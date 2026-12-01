@@ -352,7 +352,6 @@ export interface ExchangePcStatus {
   files: ExchangeFile[];
 }
 
-/** What queuing picked or dropped files gave: their tokens, and how many could not go. */
 /** The clipboard as read on a tap (package 4). */
 export interface ClipboardRead {
   text: string;
@@ -368,6 +367,7 @@ export interface ExchangeSpace {
   cap: number;
 }
 
+/** What queuing picked or dropped files gave: their tokens, and how many could not go. */
 export interface ExchangeQueued {
   tokens: string[];
   /** Over 4 GB (or, on the phone, over what its queue has room for). */

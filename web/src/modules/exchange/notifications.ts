@@ -18,8 +18,8 @@ export function burstText(b: Burst): { title: string; body: string } {
   const parts: string[] = [];
   if (b.items > 0) parts.push(s.items(b.items));
   if (b.files > 0) parts.push(s.files(b.files));
-  const body = parts.join(' · ');
-  return { title: s.title, body: b.asking > 0 ? `${body}. ${s.asking(b.asking)}` : body };
+  if (b.asking > 0) parts.push(t.exchange.widget.asking(b.asking));
+  return { title: s.title, body: parts.join(' · ') };
 }
 
 const source: NotificationSource = async (range) => {

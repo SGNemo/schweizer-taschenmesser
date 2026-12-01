@@ -114,7 +114,7 @@ describe('share target → device exchange (package 3)', () => {
     expect(sharedFilesLines({ tokens: ['a'], tooLarge: 1, unreadable: 2 })).toEqual([
       t.exchange.files.group.going(1, 'pc'),
       t.exchange.files.queued('pc'),
-      t.exchange.files.group.notAll(3, 1, 2),
+      t.exchange.files.group.notAll(3, 1, 2, 'pc'),
     ]);
     expect(sharedFilesLines({ tokens: ['a', 'b'], tooLarge: 1, unreadable: 0 })).toEqual([
       t.exchange.files.group.going(2, 'pc'),

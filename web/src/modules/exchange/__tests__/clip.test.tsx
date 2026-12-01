@@ -9,7 +9,12 @@ import {
   readFakeClipboard,
   type FakeExchangeHooks,
 } from '@/core/platform/fakeExchange';
-import { clipboardService, createWebPlatform, sensitiveClipboard } from '@/core/platform/web';
+import {
+  clipboardService,
+  createWebPlatform,
+  SECRET_MARK_MS,
+  sensitiveClipboard,
+} from '@/core/platform/web';
 import { t } from '@/strings';
 import { itemRepo } from '../repo';
 import { ClipSend, SpaceLine } from '../routes/ClipSend';
@@ -44,6 +49,7 @@ const cards = () =>
 describe('sending the clipboard (phone)', () => {
   beforeEach(async () => {
     await db.table('exchange_item').clear();
+    localStorage.clear();
   });
   afterEach(() => {
     hooks().setClipboard(null);
@@ -68,10 +74,15 @@ describe('sending the clipboard (phone)', () => {
     render(<ClipSend ex={ex} />);
     await user.click(screen.getByRole('button', { name: t.exchange.clip.send }));
     expect(await screen.findByText(t.exchange.clip.sensitive)).toBeInTheDocument();
+    // keyboard and screen reader land on the safe answer
+    expect(screen.getByRole('button', { name: t.exchange.clip.cancel })).toHaveFocus();
     // the text itself is never shown
     expect(screen.queryByText(/geheim/)).toBeNull();
     await user.click(screen.getByRole('button', { name: t.exchange.clip.cancel }));
     expect(await screen.findByText(t.exchange.clip.cancelled)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: t.exchange.clip.send })).toHaveFocus(),
+    );
     expect(await cards()).toHaveLength(0);
     await user.click(screen.getByRole('button', { name: t.exchange.clip.send }));
     await user.click(await screen.findByRole('button', { name: t.exchange.clip.confirm }));
@@ -94,12 +105,38 @@ describe('sending the clipboard (phone)', () => {
     await clipboard.clearSensitive();
   });
 
+  it('after a restart, a confidential clip within an hour of Nemo’s own secret copy is never sent', async () => {
+    // the run that copied the secret is gone (Android ended it before its clear ran): only the time mark is left
+    const before = sensitiveClipboard({
+      write: async () => undefined,
+      read: async () => undefined,
+      clear: async () => undefined,
+    });
+    await before.writeSensitive('pa55wort', 30_000);
+    const { ex } = phone();
+    hooks().setClipboard('pa55wort', true);
+    const user = userEvent.setup();
+    render(<ClipSend ex={ex} />);
+    await user.click(screen.getByRole('button', { name: t.exchange.clip.send }));
+    expect(await screen.findByText(t.exchange.clip.own)).toBeInTheDocument();
+    // nothing marked sensitive: another app's plain text goes
+    hooks().setClipboard('Einkauf');
+    await user.click(screen.getByRole('button', { name: t.exchange.clip.send }));
+    await waitFor(async () => expect(await cards()).toHaveLength(1));
+    // an hour later the clipboard has been cleared by Android: a marked clip is another app's again
+    localStorage.setItem('__tmSecretCopiedAt', String(Date.now() - SECRET_MARK_MS - 1));
+    hooks().setClipboard('PIN 1', true);
+    await user.click(screen.getByRole('button', { name: t.exchange.clip.send }));
+    expect(await screen.findByText(t.exchange.clip.sensitive)).toBeInTheDocument();
+    await before.clearSensitive();
+  });
+
   it('too long for a card: said, nothing cut', async () => {
     const { ex } = phone();
     hooks().setClipboard('ä'.repeat(9000));
     render(<ClipSend ex={ex} />);
     await userEvent.click(screen.getByRole('button', { name: t.exchange.clip.send }));
-    expect(await screen.findByText(t.exchange.compose.tooLong)).toBeInTheDocument();
+    expect(await screen.findByText(t.exchange.clip.tooLong)).toBeInTheDocument();
     expect(await cards()).toHaveLength(0);
   });
 

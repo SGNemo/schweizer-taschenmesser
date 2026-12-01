@@ -42,13 +42,16 @@ describe('the PC notification', () => {
   it('says counts only – never a text, a name or a size', () => {
     expect(burstText({ at: 0, items: 1, files: 3, asking: 2 })).toEqual({
       title: 'Neu vom Handy',
-      body: '1 Nachricht · 3 Dateien. 2 Dateien warten aufs Annehmen.',
+      body: '1 Nachricht · 3 Dateien · 2 Dateien warten aufs Annehmen',
     });
     expect(burstText({ at: 0, items: 0, files: 1, asking: 0 }).body).toBe('1 Datei');
   });
 
-  it('is off by default: nothing is noted, nothing is due', async () => {
+  it('is off by default: nothing is noted, nothing is due; switching off drops what was noted', async () => {
     await noteArrival({ items: 1, files: 0, asking: 0 }, T0);
+    expect(await loadBursts()).toEqual([]);
+    await setLocal('exchange.notice', [{ at: T0, items: 1, files: 0, asking: 0 }]);
+    await noteArrival({ items: 1, files: 0, asking: 0 }, T0 + 1);
     expect(await loadBursts()).toEqual([]);
     setPlatform({ ...createWebPlatform(), exchange: createFakeExchange('pc') });
     await setLocal('exchange.notice', [{ at: T0, items: 1, files: 0, asking: 0 }]);
@@ -66,7 +69,7 @@ describe('the PC notification', () => {
         key: `exchange-new:${T0 + BURST_MS}`,
         at: T0 + BURST_MS,
         title: 'Neu vom Handy',
-        body: '2 Nachrichten · 1 Datei. 1 Datei wartet aufs Annehmen.',
+        body: '2 Nachrichten · 1 Datei · 1 Datei wartet aufs Annehmen',
         url: '/exchange',
         soft: true,
         local: true,

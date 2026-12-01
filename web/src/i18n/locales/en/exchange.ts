@@ -53,6 +53,7 @@ export const exchange: Strings['exchange'] = {
     cancel: 'Do not send',
     cancelled: 'Nothing sent.',
     unreadable: 'The clipboard could not be read just now.',
+    tooLong: 'That is too long for one card. Paste the text into the field and shorten it.',
   },
   actions: {
     copy: 'Copy',
@@ -159,6 +160,7 @@ export const exchange: Strings['exchange'] = {
       withdraw: 'Withdraw',
       resend: 'Send again',
       remove: 'Remove',
+      removeWithFile: 'Remove card and file',
     },
     asking: (n: number) => `${n} files are waiting for your answer.`,
     folder: {
@@ -185,9 +187,12 @@ export const exchange: Strings['exchange'] = {
           : to === 'pc'
             ? `${n} files go to your PC.`
             : `${n} files go to your phone.`,
-      notAll: (n: number, tooLarge: number, unreadable: number) =>
-        `${n} files do not go along: ${tooLarge} too large, ${unreadable} unreadable.`,
-      folder: 'Folders do not work yet. Pack it as a ZIP and send the file.',
+      notAll: (n: number, tooLarge: number, unreadable: number, to: 'pc' | 'phone') =>
+        `${n} files do not go along: ${tooLarge} ${to === 'pc' ? 'do not fit right now' : 'too large'}, ${unreadable} unreadable.`,
+      folder: (n: number) =>
+        n === 1
+          ? 'Folders do not work yet. Pack it as a ZIP and send the file.'
+          : 'Folders do not work yet. Pack them as ZIPs and send the files.',
     },
     spaceTight: (used: string, cap: string) =>
       `Received files take ${used} on the phone, there is room for ${cap}. What you want to keep: “Save as …”, then remove the card – that makes room.`,
@@ -203,8 +208,6 @@ export const exchange: Strings['exchange'] = {
     title: 'New from your phone',
     items: (n: number) => (n === 1 ? '1 message' : `${n} messages`),
     files: (n: number) => (n === 1 ? '1 file' : `${n} files`),
-    asking: (n: number) =>
-      n === 1 ? '1 file waits to be accepted.' : `${n} files wait to be accepted.`,
   },
   send: {
     toPhone: 'Send to your phone',

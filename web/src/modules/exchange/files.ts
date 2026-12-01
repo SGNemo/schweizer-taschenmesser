@@ -127,9 +127,6 @@ export function fileLine(
   }
 }
 
-/** What a pick or a drop gave (package 4: one group line and one line for what did not go). */
-export { queuedLines } from '@/core/exchange/lines';
-
 /** Tokens this page said yes to that still ask (another file comes in first). Memory only. */
 export const answered = new Set<string>();
 

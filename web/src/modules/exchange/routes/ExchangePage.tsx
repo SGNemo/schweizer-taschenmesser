@@ -18,6 +18,7 @@ import { useUiStore } from '@/stores/ui';
 import type { ExchangeDevice, ExchangeService } from '@/core/platform/types';
 import { settingsPath } from '@/core/settings/registry/paths';
 import { deleteWithUndo } from '@/core/undo/withToast';
+import { queuedLines } from '@/core/exchange/lines';
 import { t } from '@/strings';
 import {
   Button,
@@ -35,7 +36,7 @@ import { now } from '@/core/time/now';
 import { itemRepo } from '../repo';
 import { refreshFiles, refreshPc, sendRequested } from '../services';
 import { useExchangeView } from '../state';
-import { pickProblem, queuedLines, shown } from '../files';
+import { pickProblem, shown } from '../files';
 import { AskingBar, FileCard, FolderLine, askingOf, pickAndSend } from './FileCards';
 import { ClipSend, SpaceLine } from './ClipSend';
 import styles from '../exchange.module.css';
@@ -537,6 +538,9 @@ function Conversation({
   );
 }
 
+/** A copied clipboard card is cleared after this (unless something else was copied meanwhile). */
+const CLIP_CLEAR_MS = 60_000;
+
 function stateLine(row: Stored, side: 'pc' | 'phone'): string | null {
   switch (row.state) {
     case 'waiting':
@@ -633,12 +637,18 @@ function Card({ row, side }: { row: Stored; side: 'pc' | 'phone' }) {
         ) : null}
         <Button
           variant="secondary"
-          onClick={() =>
-            void getPlatform()
-              .clipboard.writeText(row.body)
+          onClick={() => {
+            const board = getPlatform().clipboard;
+            // a phone's clipboard may hold what its app marked confidential (package 4): copied as a secret (NS8: not
+            // in the clipboard history, cleared after a while), never as plain text
+            void (
+              row.kind === 'clip'
+                ? board.writeSensitive(row.body, CLIP_CLEAR_MS)
+                : board.writeText(row.body)
+            )
               .then(() => setCopied('yes'))
-              .catch(() => setCopied('no'))
-          }
+              .catch(() => setCopied('no'));
+          }}
         >
           {copied === 'yes'
             ? t.exchange.actions.copied

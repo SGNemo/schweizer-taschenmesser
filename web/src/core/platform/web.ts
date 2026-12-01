@@ -1,5 +1,6 @@
 import { createFakeDisk } from './fakeDisk';
 import { loggedFetch } from '@/core/net/netlog';
+import { now } from '@/core/time/now';
 import { createFakeLocalApi } from './fakeLocalApi';
 import { createFakeVaultBridge } from './fakeVaultBridge';
 import { createFakeLanHub, noLanHub } from './fakeLanHub';
@@ -63,8 +64,35 @@ export function onPageHidden(callback: () => void): () => void {
 export interface SensitiveClipboard {
   writeSensitive(text: string, clearAfterMs: number): Promise<void>;
   clearSensitive(): Promise<void>;
-  /** Whether `text` is the secret Nemo copied last and has not cleared yet („Zwischenablage senden“ never sends it). */
-  isOwnSensitive(text: string): boolean;
+  /**
+   * Whether `text` may be the secret Nemo copied itself („Zwischenablage senden“ never sends it): the one still pending
+   * here, or – after Android ended the app before its clear ran – any clip marked sensitive within an hour of Nemo's
+   * last secret copy (`marked`: the source's `EXTRA_IS_SENSITIVE`; Android 13+ clears the clipboard after an hour).
+   */
+  isOwnSensitive(text: string, marked: boolean): boolean;
+}
+
+/** When Nemo last copied a secret – the time only, never the text or a hash of it (device-local). */
+const SECRET_MARK = '__tmSecretCopiedAt';
+/** Android 13+ (the only one that marks a clip sensitive) clears the clipboard by itself after an hour. */
+export const SECRET_MARK_MS = 60 * 60 * 1000;
+
+function readSecretMark(): number | null {
+  try {
+    const at = Number(localStorage.getItem(SECRET_MARK));
+    return Number.isFinite(at) && at > 0 ? at : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSecretMark(at: number | null): void {
+  try {
+    if (at === null) localStorage.removeItem(SECRET_MARK);
+    else localStorage.setItem(SECRET_MARK, String(at));
+  } catch {
+    // storage blocked: only the in-memory check is left
+  }
 }
 
 /** Clipboard helper on top of any pair of read/write/clear primitives. */
@@ -86,6 +114,8 @@ export function sensitiveClipboard(io: {
     try {
       const current = await io.read().catch(() => text);
       if (current === undefined || current === text) await io.clear();
+      // cleared, or replaced by the user: Nemo's secret is no longer on the clipboard
+      writeSecretMark(null);
     } catch {
       // Clipboard access can be denied (page not focused); nothing more we can do.
     }
@@ -96,10 +126,15 @@ export function sensitiveClipboard(io: {
       clearTimeout(timer);
       await io.write(text);
       pending = text;
+      writeSecretMark(now());
       timer = setTimeout(() => void clearIfUnchanged(), clearAfterMs);
     },
     clearSensitive: clearIfUnchanged,
-    isOwnSensitive: (text) => pending !== undefined && pending === text,
+    isOwnSensitive(text, marked) {
+      if (pending !== undefined) return pending === text;
+      const at = readSecretMark();
+      return marked && at !== null && now() - at < SECRET_MARK_MS;
+    },
   };
 }
 
@@ -120,7 +155,11 @@ export function clipboardService(
     async readOnTap() {
       const raw = await readRaw();
       if (!raw?.text) return null;
-      return { text: raw.text, sensitive: raw.sensitive, own: isOwnSensitive(raw.text) };
+      return {
+        text: raw.text,
+        sensitive: raw.sensitive,
+        own: isOwnSensitive(raw.text, raw.sensitive),
+      };
     },
   };
 }

@@ -66,7 +66,7 @@ class ExchangeFilesPlugin(private val activity: Activity) : Plugin(activity) {
      * The clipboard's text and whether the app that copied it marked it sensitive
      * (`ClipDescription.EXTRA_IS_SENSITIVE`, Android 13+; read by its key so older versions answer `false`).
      * Called by Rust only, on the user's tap; nothing is kept here. At most [MAX_CLIP] characters
-     * (the page refuses more than a card holds anyway). No text (empty, an image, nothing): `text` absent.
+     * (the page refuses more than a card holds anyway). No text (empty, an image or file, nothing): `text` absent.
      */
     @Command
     fun readClip(invoke: Invoke) {
@@ -75,7 +75,9 @@ class ExchangeFilesPlugin(private val activity: Activity) : Plugin(activity) {
             val cm = activity.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
             val clip = cm?.primaryClip
             val item = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)
-            val text = item?.coerceToText(activity)?.toString()
+            // only text the user copied as text: a copied file or image (`content://`) or an intent is never read
+            // or sent as its address
+            val text = item?.text?.toString()
             if (!text.isNullOrEmpty()) out.put("text", text.take(MAX_CLIP))
             val extras = clip?.description?.extras
             out.put("sensitive", extras?.getBoolean(SENSITIVE_KEY, false) == true)

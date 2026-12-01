@@ -66,7 +66,8 @@ export function noteArrival(
       settings.schema,
       settings.defaults,
     )) as ExchangeSettings;
-    if (!prefs.notify) return;
+    // switched off: what was noted goes too
+    if (!prefs.notify) return setLocal(KEY, undefined);
     await setLocal(KEY, addArrival(await loadBursts(), got, at));
   });
   queue = run.catch(() => undefined);

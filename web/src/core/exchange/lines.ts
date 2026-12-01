@@ -29,7 +29,7 @@ export function queuedLines(q: ExchangeQueued, opts: QueuedLinesOptions): string
   // the phone's queue holds at most 2 GB: there „too large“ also means „no room left now“
   const fromPhone = opts.to === 'pc';
   if (tooLarge > 0 && unreadable > 0)
-    lines.push(s.notAll(tooLarge + unreadable, tooLarge, unreadable));
+    lines.push(s.notAll(tooLarge + unreadable, tooLarge, unreadable, opts.to));
   else if (tooLarge > 0)
     lines.push(
       fromPhone ? t.exchange.send.tooLarge(tooLarge) : t.exchange.files.tooLarge(tooLarge),
@@ -38,7 +38,7 @@ export function queuedLines(q: ExchangeQueued, opts: QueuedLinesOptions): string
     lines.push(
       fromPhone ? t.exchange.send.unreadable(unreadable) : t.exchange.files.unreadable(unreadable),
     );
-  if (folders > 0) lines.push(s.folder);
+  if (folders > 0) lines.push(s.folder(folders));
   return lines;
 }
 

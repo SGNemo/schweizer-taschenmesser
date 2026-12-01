@@ -238,7 +238,10 @@ export function CalmRemindersSection() {
   );
 }
 
-/** The device exchange's own switch (module scope, synced), read here without importing the module. */
+/**
+ * The device exchange's own switch (module scope, synced), read here without importing the module. Source of the shape:
+ * `modules/exchange/settings.ts` – change both together.
+ */
 const exchangeNotifySchema = z.object({ notify: z.boolean() });
 
 /**
