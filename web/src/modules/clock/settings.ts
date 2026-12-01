@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { dateTimeFormat } from '@/core/i18n/format';
 import type { ModuleSettings, SettingField } from '@/core/modules/types';
 import { t } from '@/strings';
+import { workOf, type WorkHours } from './planner';
 
 /**
  * 24 h or 12 h follows the format region (Settings → Sprache & Format); seconds are never shown, so neither is a
@@ -70,8 +71,5 @@ export const settings: ModuleSettings = {
 };
 
 /** The own working hours from the settings; a broken or equal pair falls back to 9–17. */
-export function ownWork(prefs: Partial<ClockPrefs> | undefined): { from: number; to: number } {
-  const from = Number(prefs?.workFrom ?? 9);
-  const to = Number(prefs?.workTo ?? 17);
-  return from === to || from > 23 || to < 1 ? { from: 9, to: 17 } : { from, to };
-}
+export const ownWork = (prefs: Partial<ClockPrefs> | undefined): WorkHours =>
+  workOf(Number(prefs?.workFrom ?? 9), Number(prefs?.workTo ?? 17));

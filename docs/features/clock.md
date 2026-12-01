@@ -39,14 +39,14 @@ Not in it: repeating reminders in the place's zone (needs a zone field on calend
 
 Decided by Sven: 1a 2a 3a 4a ([decisions/modules-zeit.md](../decisions/modules-zeit.md), 2026-12-01).
 
-| Part                                                                                                                         | Where                                                       |
-| ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| Tabs „Orte \| Planen“ (`?view=plan`); places (max. 4, ticked), day (field + Heute/Morgen chips)                              | `routes/ClockPage.tsx`, `components/MeetingPlanner.tsx`     |
-| Hours of the day on the own clock (23/25 on a DST day), each place's wall time, fits = whole hour inside everyone's hours    | `planner.ts`, `__tests__/clock.planner.test.ts`             |
-| Working hours per place (`workFrom`, `workTo`, default 9–17, over midnight allowed; version 2 + migration) in ⋯ → Bearbeiten | `schema.ts`, `migrations.ts`, `components/RenameDialog.tsx` |
-| Own working hours: two clock settings                                                                                        | `settings.ts`                                               |
-| Desktop table (head row = own time, bold + tint = in working hours, „Passt überall“ row with buttons); phone: list           | `components/MeetingPlanner.tsx`, `clock.module.css`         |
-| „Termin anlegen“ → `/calendar?new=1&date&time&end&title` (own time, one hour, „Besprechung: Tokio, New York“)                | `calendar/newParams.ts`, `CalendarPage.tsx`                 |
+| Part                                                                                                                                                  | Where                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Tabs „Orte \| Planen“ (`?view=plan`); places (max. 4, ticked), day (field + Heute/Morgen chips)                                                       | `routes/ClockPage.tsx`, `components/MeetingPlanner.tsx`     |
+| Hours of the day on the own clock (23/25 on a DST day), each place's wall time, fits = whole hour inside everyone's hours                             | `planner.ts`, `__tests__/clock.planner.test.ts`             |
+| Working hours per place (`workFrom`, `workTo`, default 9–17, over midnight allowed; version 2, nothing rewritten, `workOf` on read) in ⋯ → Bearbeiten | `schema.ts`, `migrations.ts`, `components/RenameDialog.tsx` |
+| Own working hours: two clock settings                                                                                                                 | `settings.ts`                                               |
+| Desktop table (head row = own time, bold + tint = in working hours, „Passt überall“ row with buttons); phone: list                                    | `components/MeetingPlanner.tsx`, `clock.module.css`         |
+| „Termin anlegen“ → `/calendar?new=1&date&time&end&title` (own time, one hour, „Besprechung: Tokio, New York“)                                         | `calendar/newParams.ts`, `CalendarPage.tsx`                 |
 
 Not in it: invitations, participants, other people's calendars.
 

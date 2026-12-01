@@ -14,6 +14,16 @@ export interface WorkHours {
 
 export const DEFAULT_WORK: WorkHours = { from: 9, to: 17 };
 
+/**
+ * The working hours of a stored place. A row synced from a device without the fields, or merged field by field into
+ * equal hours, gets 9–17 instead of never (or always) fitting.
+ */
+export function workOf(from: unknown, to: unknown): WorkHours {
+  const ok = (h: unknown, min: number, max: number): h is number =>
+    Number.isInteger(h) && (h as number) >= min && (h as number) <= max;
+  return ok(from, 0, 23) && ok(to, 1, 24) && from !== to ? { from, to } : DEFAULT_WORK;
+}
+
 /** At most this many places next to the own row: more would no longer be readable at a glance. */
 export const MAX_PLANNED = 4;
 

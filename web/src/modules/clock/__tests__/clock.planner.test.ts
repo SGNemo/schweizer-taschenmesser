@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { calendarLink, hourInWork, meetingDraft, planDay, type PlannerRow } from '../planner';
-import { migrations } from '../migrations';
+import {
+  calendarLink,
+  hourInWork,
+  meetingDraft,
+  planDay,
+  workOf,
+  type PlannerRow,
+} from '../planner';
 import { placeSchema } from '../schema';
 
 const work = { from: 9, to: 17 };
@@ -108,19 +114,9 @@ describe('working hours on the place', () => {
     ).toBe(true);
   });
 
-  it('migration 2 gives every stored place 9–17 and keeps set hours', () => {
-    const rows: Record<string, unknown>[] = [
-      { label: 'A', zone: 'Asia/Tokyo' },
-      { label: 'B', zone: 'Asia/Tokyo', workFrom: 7, workTo: 15 },
-    ];
-    const ctx = {
-      forEachRecord: (_c: string, fn: (r: Record<string, unknown>) => Record<string, unknown>) => {
-        rows.forEach((r, i) => (rows[i] = { ...r, ...fn(r) }));
-        return Promise.resolve();
-      },
-    };
-    void migrations![2]!(ctx as never);
-    expect(rows[0]).toMatchObject({ workFrom: 9, workTo: 17 });
-    expect(rows[1]).toMatchObject({ workFrom: 7, workTo: 15 });
+  it('a synced row without hours, or with equal ones, plans as 9–17', () => {
+    expect(workOf(undefined, undefined)).toEqual({ from: 9, to: 17 });
+    expect(workOf(8, 8)).toEqual({ from: 9, to: 17 });
+    expect(workOf(22, 6)).toEqual({ from: 22, to: 6 });
   });
 });

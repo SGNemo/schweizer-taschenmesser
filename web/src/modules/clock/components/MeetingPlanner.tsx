@@ -16,6 +16,7 @@ import {
   type PlannerRow,
   type PlannerSlot,
   type WorkHours,
+  workOf,
 } from '../planner';
 import styles from '../clock.module.css';
 
@@ -78,7 +79,7 @@ export function MeetingPlanner({
     ...chosen.map((p) => ({
       label: p.label,
       zone: p.zone,
-      work: { from: p.workFrom, to: p.workTo },
+      work: workOf(p.workFrom, p.workTo),
     })),
   ];
   const slots = planDay(date, here, rows);
