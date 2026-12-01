@@ -54,22 +54,24 @@ export async function openPdf(bytes: Uint8Array, signal?: AbortSignal): Promise<
   async function drawNow(n: number, canvas: HTMLCanvasElement, cssWidth: number) {
     if (closed) throw new Error('closed');
     const page = await doc.getPage(n);
-    const base = page.getViewport({ scale: 1 });
-    const viewport = page.getViewport({
-      scale: pageScale(base.width, base.height, cssWidth, window.devicePixelRatio || 1),
-    });
-    const pixels = Math.floor(viewport.width) * Math.floor(viewport.height);
-    if (spent + pixels > PDF_MAX_FILE_PIXELS) throw new Error('budget');
-    spent += pixels;
-    canvas.width = Math.floor(viewport.width);
-    canvas.height = Math.floor(viewport.height);
-    canvas.style.aspectRatio = `${base.width} / ${base.height}`;
-    const job = page.render({ canvas, viewport });
-    running.add(job);
+    let job: { promise: Promise<void>; cancel(): void } | undefined;
     try {
+      const base = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({
+        scale: pageScale(base.width, base.height, cssWidth, window.devicePixelRatio || 1),
+      });
+      const pixels = Math.floor(viewport.width) * Math.floor(viewport.height);
+      // Charged before drawing on purpose: a cancelled page still counts (the budget ends with the file).
+      if (spent + pixels > PDF_MAX_FILE_PIXELS) throw new Error('budget');
+      spent += pixels;
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+      canvas.style.aspectRatio = `${base.width} / ${base.height}`;
+      job = page.render({ canvas, viewport });
+      running.add(job);
       await job.promise;
     } finally {
-      running.delete(job);
+      if (job) running.delete(job);
       page.cleanup();
     }
   }

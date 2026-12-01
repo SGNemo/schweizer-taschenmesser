@@ -9187,13 +9187,14 @@ export const de = {
       pdfPassword:
         'Diese PDF ist mit einem Passwort geschützt. Lade sie herunter, um sie zu öffnen.',
       pdfBroken: 'Diese PDF lässt sich hier nicht anzeigen. Herunterladen geht trotzdem.',
-      pdfPage: (n: number, of: number) => `Seite ${n} von ${of}`,
+      pdfPage: (n: number, of: number) => `Seite ${formatNumber(n)} von ${formatNumber(of)}`,
       pdfMore: (shown: number) =>
         `Den Rest (ab Seite ${formatNumber(shown + 1)}) siehst du nach dem Herunterladen.`,
       pdfPages: 'Seiten der PDF',
       pdfNote: (pages: number) =>
         `${pages === 1 ? '1 Seite' : `${formatNumber(pages)} Seiten`} · Nur zur Ansicht: Links und Formulare der PDF sind hier ausgeschaltet.`,
-      pdfPageFailed: (n: number) => `Seite ${n} konnte nicht gezeigt werden.`,
+      pdfPageFailed: (n: number) =>
+        `Seite ${formatNumber(n)} konnte hier nicht gezeigt werden. Nach dem Herunterladen siehst du sie.`,
       unsubscribe: 'Newsletter abbestellen …',
       unsubscribeTitle: 'Newsletter abbestellen?',
       unsubscribeBody: (host: string) =>
