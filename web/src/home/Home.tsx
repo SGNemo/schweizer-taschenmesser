@@ -21,6 +21,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { useModuleStates } from '@/core/modules/activation';
 import { useAttentionItems, useCalendarItems } from '@/core/modules/contributions';
 import { useHideValuesSetting } from '@/core/focus/hideValues';
+import { RevealScope } from '@/core/focus/reveal';
 import { useSetupState } from '@/core/setup/hooks';
 import { useFocusSettings } from '@/core/settings/focus';
 import { today } from '@/core/time/dates';
@@ -771,7 +772,10 @@ function SortableWidget({
               <WidgetSizeContext.Provider value={size}>
                 <WidePlaceContext.Provider value={widePlace}>
                   <PictureKindContext.Provider value={kind}>
-                    <Widget />
+                    {/* "Werte ausblenden": one tap shows the amounts of this card only. */}
+                    <RevealScope>
+                      <Widget />
+                    </RevealScope>
                   </PictureKindContext.Provider>
                 </WidePlaceContext.Provider>
               </WidgetSizeContext.Provider>

@@ -86,7 +86,10 @@ describe('subscriptions overview', () => {
       sub({ name: `Abo ${i + 1}`, amountMinor: 100 * (i + 1) }),
     );
     render(<OverviewView subs={many} day={DAY} onOpen={() => {}} />);
-    await screen.findByText('Dazu 2 weitere Abos: zusammen ••••');
+    const line = await screen.findByText((_, el) =>
+      Boolean(el?.tagName === 'P' && el.textContent?.startsWith('Dazu 2 weitere Abos: zusammen')),
+    );
+    expect(line.textContent).toBe('Dazu 2 weitere Abos: zusammen ••••Ausgeblendet');
   });
 
   it('says so when nothing runs', () => {

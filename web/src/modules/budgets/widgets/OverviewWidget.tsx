@@ -1,9 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useAmountLabel } from '@/core/focus/maskAmounts';
 import { currencyOf, formatMoney } from '@/core/money';
 import { useSettings } from '@/core/settings/settings';
 import { monthOf, today } from '@/core/time/dates';
 import { t } from '@/strings';
-import { FortschrittBody, Skeleton, useWidgetSize, WidgetBody } from '@/ui';
+import { FortschrittBody, SensitiveValue, Skeleton, useWidgetSize, WidgetBody } from '@/ui';
 import { Spark } from '@/ui/charts';
 import { useBudgetData, useBudgetInsights } from '../data';
 import styles from './OverviewWidget.module.css';
@@ -24,6 +25,8 @@ export default function OverviewWidget() {
   const insights = useBudgetInsights(month, data, showTrend);
   const goals = useLiveQuery(() => goalRepo.active().toArray(), []);
   const deposits = useLiveQuery(() => depositRepo.active().toArray(), []);
+  // "Werte ausblenden": an overrun's amount becomes "Ausgeblendet" (the body takes plain strings).
+  const label = useAmountLabel();
   const trend =
     insights && trendValues(insights.months, insights.spentPerMonth, insights.hasSpending, month);
   if (!data || !goals || !deposits) return <Skeleton width="60%" height="1.25rem" />;
@@ -40,7 +43,7 @@ export default function OverviewWidget() {
     detail: `${r.status.pct} %`,
     overText:
       r.status.tone === 'over'
-        ? t.budgets.over(formatMoney(-r.status.remaining, currencyOf(r.budget)))
+        ? label(t.budgets.over(formatMoney(-r.status.remaining, currencyOf(r.budget))))
         : undefined,
   }));
   const goalEntries = goals.map((g) => {
@@ -66,6 +69,8 @@ export default function OverviewWidget() {
           entries={[...budgetEntries, ...goalEntries]}
         />
       </WidgetBody>
+      {/* The card's one reveal while an overrun's amount is hidden: the placeholder alone, no extra figure when shown. */}
+      {over.length > 0 ? <SensitiveValue>{null}</SensitiveValue> : null}
       {/* The last six months as a shape (no values to read; the rows above carry the numbers), from size m on. */}
       {showTrend && budgetEntries.length > 0 && trend?.some((v) => v !== null) ? (
         <p className={styles.trend} data-testid="budgets-widget-trend">

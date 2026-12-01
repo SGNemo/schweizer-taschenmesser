@@ -10,7 +10,7 @@ import type { MoneyRow } from '@/core/modules/types';
 import { formatMoney } from '@/core/money';
 import { addDaysStr } from '@/core/time/dates';
 import { t } from '@/strings';
-import { Button, Dialog, Icon } from '@/ui';
+import { Button, Dialog, Icon, SensitiveValue } from '@/ui';
 import type { FreeGoing, FreeResult } from '../free';
 import type { Account } from '../schema';
 import type { FinanceData } from '../types';
@@ -129,6 +129,12 @@ export function FormulaBody({
   const money = (m: number) => formatMoney(m, currency);
   const amount = (m: number): ReactNode => (hide ? <Masked /> : <Num>{money(m)}</Num>);
   const srAmount = (m: number) => (hide ? t.finance.sr.hiddenAmount : money(m));
+  // The sheet's main figure: with "Werte ausblenden" the one tappable placeholder that reveals the whole view.
+  const total = (m: number): ReactNode => (
+    <SensitiveValue>
+      <Num>{money(m)}</Num>
+    </SensitiveValue>
+  );
   const minus = (m: number): ReactNode =>
     hide ? <Masked /> : <Num>{money(m === 0 ? 0 : -m)}</Num>;
   const name = (id: string) => data.accounts.find((a) => a.id === id)?.name ?? '';
@@ -253,13 +259,13 @@ export function FormulaBody({
           {waiting ? (
             <div className={`${styles.fxRow} ${styles.fxTotalRow}`}>
               <span className={styles.fxStrong}>{t.finance.sheet.waitingTotal}</span>
-              <span className={styles.fxValue}>{amount(free.stillThereMinor ?? 0)}</span>
+              <span className={styles.fxValue}>{total(free.stillThereMinor ?? 0)}</span>
             </div>
           ) : (
             <>
               <div className={`${styles.fxRow} ${styles.fxTotalRow}`}>
                 <span className={styles.fxStrong}>{t.finance.sheet.total(horizonText)}</span>
-                <span className={styles.fxValue}>{amount(free.freeMinor)}</span>
+                <span className={styles.fxValue}>{total(free.freeMinor)}</span>
               </div>
               <div className={styles.fxRow}>
                 <span>{arrowLine(t.finance.sheet.perDay(free.days))}</span>

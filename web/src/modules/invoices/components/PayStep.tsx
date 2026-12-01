@@ -1,14 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Stored } from '@/core/db/types';
-import { useHideValuesSetting } from '@/core/focus/hideValues';
+import { useAmountLabel } from '@/core/focus/maskAmounts';
+import { useValuesMasked } from '@/core/focus/reveal';
 import { useSubmitOnce } from '@/core/forms/submitOnce';
 import { PlanPanelFoot } from '@/core/modules/PlanPanelHost';
 import { formatMoney, formatMoneyInput, parseMoney } from '@/core/money';
 import { today } from '@/core/time/dates';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
-import { Button, DayField, Dialog, FormActions, TextField } from '@/ui';
+import { Button, DayField, Dialog, FormActions, SensitiveValue, TextField } from '@/ui';
 import { addPayment, removePayment } from '../actions';
 import { remainingMinor } from '../logic';
 import { payWithUndo } from '../quickActions';
@@ -61,8 +62,9 @@ function notOpenMessage(invoice: Stored<Invoice> | undefined): string {
  * The pay step's form. `layout="dialog"` is the page's step (above). `layout="panel"` is the same form as one line in
  * the invoice's plan panel (planner hub 2, package 4b; hand-off 04): the visible small labels „Bezahlt am“ and
  * „Betrag“, the day and the sum, and „Bezahlt“ (secondary) in the panel's foot beside „Ganz öffnen“ – no „Offen: …“
- * line (the row says the sum) and no cancel button (closing the row is the way out). While „Werte ausblenden“ is on,
- * the panel's sum starts empty: an empty sum pays what is open, a typed one is a part payment as on the page.
+ * line (the row says the sum) and no cancel button (closing the row is the way out). While „Werte ausblenden“ is on
+ * (and the view is not revealed), the sum starts empty in both layouts: an empty sum pays what is open, a typed one
+ * is a part payment.
  */
 export function PayForm({
   invoice: initial,
@@ -76,9 +78,10 @@ export function PayForm({
   layout?: 'dialog' | 'panel';
 }) {
   const panel = layout === 'panel';
-  // `undefined` while the switch is read: the panel shows no sum until it knows values may show.
-  const hideSetting = useHideValuesSetting();
-  const hide = hideSetting !== false;
+  // "Werte ausblenden" (and while the switch is read): no sum is prefilled until values may show here; the view's
+  // reveal (the open line's `SensitiveValue`, the page's head figure) lets them show.
+  const hide = useValuesMasked();
+  const label = useAmountLabel();
   const id = initial.id;
   // `null` while the first read is under way; `undefined` once the invoice is gone (deleted or missing).
   const live = useLiveQuery(() => invoiceRepo.get(id), [id], null);
@@ -86,11 +89,11 @@ export function PayForm({
   const rest = remainingMinor(invoice);
   const money = (minor: number) => formatMoney(minor, invoice.currency);
   const [date, setDate] = useState(today());
-  // Untouched (`undefined`): the open sum – in the panel only once values may show, never for a moment before.
+  // Untouched (`undefined`): the open sum – only once values may show, never for a moment before.
   const [typed, setAmount] = useState<string | undefined>(undefined);
   const [prefill] = useState(() => formatMoneyInput(remainingMinor(initial)));
   // The panel stays open after a part payment: its prefill follows what is still open.
-  const amount = typed ?? (panel ? (hide ? '' : formatMoneyInput(rest)) : prefill);
+  const amount = typed ?? (hide ? '' : panel ? formatMoneyInput(rest) : prefill);
   const [error, setError] = useState('');
   // Set once this step writes (or decides not to): its own change must not read as „paid elsewhere“.
   const settled = useRef(false);
@@ -107,8 +110,8 @@ export function PayForm({
   async function pay(e: FormEvent) {
     e.preventDefault();
     if (settled.current) return;
-    // The panel's empty sum (values hidden) is the whole open rest.
-    const minor = panel && amount.trim() === '' ? rest : parseMoney(amount);
+    // The empty sum while values are hidden (the panel's always) is the whole open rest.
+    const minor = (panel || hide) && amount.trim() === '' ? rest : parseMoney(amount);
     if (!minor || minor < 1) return setError(t.money.invalidAmount(formatMoneyInput(1250)));
     if (minor > rest) return setError(t.invoices.ext.payment.tooMuch(money(rest)));
     settled.current = true;
@@ -158,7 +161,7 @@ export function PayForm({
               setAmount(e.target.value);
               setError('');
             }}
-            error={error}
+            error={label(error)}
             required={!hide}
             className={styles.payAmount}
           />
@@ -173,7 +176,7 @@ export function PayForm({
   return (
     <form onSubmit={payOnce} className={styles.form}>
       <p className={styles.muted} data-testid="pay-step-open">
-        {p.open(money(rest))}
+        <SensitiveValue compact>{p.open(money(rest))}</SensitiveValue>
       </p>
       <div className={styles.split}>
         <DayField label={t.invoices.paidAt} value={date} onChange={setDate} required />
@@ -185,9 +188,9 @@ export function PayForm({
             setAmount(e.target.value);
             setError('');
           }}
-          error={error}
+          error={label(error)}
           hint={p.amountHint}
-          required
+          required={!hide}
         />
       </div>
       <FormActions>

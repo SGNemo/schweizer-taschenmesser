@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
-import { useHideValues } from '@/core/focus/hideValues';
+import { useValuesMasked } from '@/core/focus/reveal';
 import { relativeDays } from '@/core/i18n/format';
 import { currencyOf, formatMoney, formatTotals } from '@/core/money';
 import { addDaysStr, formatDay } from '@/core/time/dates';
 import { PlanMarkLink } from '@/core/entitylinks/PlanMark';
 import type { PlanMarkState } from '@/core/entitylinks/planMarkRead';
 import { t } from '@/strings';
-import { Button, Card, Icon } from '@/ui';
+import { Amount, Button, Card, Icon } from '@/ui';
 import { cancelTone, changePercent } from '../logic';
 import { recentPriceChanges, unusedRows, upcomingDeadlines, UPCOMING_DAYS } from '../overview';
 import type { Subscription } from '../schema';
@@ -14,16 +14,14 @@ import styles from './OverviewView.module.css';
 
 type Row = Subscription & { id: string };
 
-/** „Werte ausblenden“: amounts become dots (screen readers hear „ausgeblendet“), names and dates stay. */
-function useAmount() {
-  const hide = useHideValues();
-  const mask = <span aria-label={t.widgets.valueHidden}>••••</span>;
-  return {
-    money: (minor: number, currency: string): ReactNode =>
-      hide ? mask : formatMoney(minor, currency),
-    totals: (sums: Map<string, number>): ReactNode => (hide ? mask : formatTotals(sums)),
-  };
-}
+/**
+ * „Werte ausblenden“: amounts become dots (screen readers hear „ausgeblendet“), names and dates stay; the view's
+ * reveal (the page's head figure) shows them.
+ */
+const money = (minor: number, currency: string): ReactNode => (
+  <Amount>{formatMoney(minor, currency)}</Amount>
+);
+const totals = (sums: Map<string, number>): ReactNode => <Amount>{formatTotals(sums)}</Amount>;
 
 /** One row of a card: the name opens the subscription, `children` is the second line, `end` sits right. */
 function CardRow({
@@ -68,7 +66,6 @@ export function DeadlinesCard<R extends Row>({
   marks?: ReadonlyMap<string, PlanMarkState>;
 }) {
   const w = t.subscriptions.ext.deadlines;
-  const { money } = useAmount();
   if (!subs.some((s) => s.active && s.cancelNoticeDays !== undefined && !s.recurrence.until))
     return null;
   const rows = upcomingDeadlines(subs, day);
@@ -153,7 +150,8 @@ export function PricesCard<R extends Row>({
   onOpen: (s: R) => void;
 }) {
   const w = t.subscriptions.ext.prices;
-  const hide = useHideValues();
+  // Hidden: the change as a percentage only (no amount), the yearly difference left out.
+  const hide = useValuesMasked();
   const rows = recentPriceChanges(subs, day);
   if (rows.length === 0) return null;
   return (
@@ -203,7 +201,6 @@ export function UnusedCard<R extends Row>({
   onOpen: (s: R) => void;
 }) {
   const w = t.subscriptions.ext.unused;
-  const { money, totals } = useAmount();
   const { rows, sums } = unusedRows(subs, day);
   if (rows.length === 0) return null;
   return (

@@ -13,6 +13,7 @@ import { formatDay, today } from '@/core/time/dates';
 import { t } from '@/strings';
 import { changeWithUndo, deleteWithUndo } from '@/core/undo/withToast';
 import {
+  Amount,
   Button,
   EmptyState,
   Icon,
@@ -334,8 +335,10 @@ export function TransactionsTab({
                       <span
                         className={`${styles.amount} ${x.kind === 'income' && !isTr ? styles.income : ''}`}
                       >
-                        {x.kind === 'income' ? '+' : '−'}
-                        {formatMoney(Math.abs(signed(x)), currency)}
+                        <Amount>
+                          {x.kind === 'income' ? '+' : '−'}
+                          {formatMoney(Math.abs(signed(x)), currency)}
+                        </Amount>
                       </span>
                     }
                   />
@@ -424,7 +427,7 @@ export function AccountsTab({ data }: { data: FinanceData }) {
             }
             end={
               <span className={styles.amount} data-testid={`balance-${a.name}`}>
-                {formatMoney(map.get(a.id) ?? 0, currencyOf(a))}
+                <Amount>{formatMoney(map.get(a.id) ?? 0, currencyOf(a))}</Amount>
               </span>
             }
           />

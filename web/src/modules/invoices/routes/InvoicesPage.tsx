@@ -10,6 +10,7 @@ import { t } from '@/strings';
 import { deleteWithUndo } from '@/core/undo/withToast';
 import { isTypingTarget } from '@/core/keyboard/typing';
 import {
+  Amount,
   Button,
   EmptyState,
   GroupedList,
@@ -224,7 +225,7 @@ export default function InvoicesPage() {
           i.status === 'paid' ? (
             narrow ? (
               <>
-                <span className={styles.amount}>{formatMoney(i.amountMinor, i.currency)}</span>
+                <Amount className={styles.amount}>{formatMoney(i.amountMinor, i.currency)}</Amount>
                 {` · ${t.invoices.paidAt}: ${formatDay(i.paidAt ?? i.dueDate, 'd. MMM yyyy')}`}
               </>
             ) : (
@@ -237,7 +238,9 @@ export default function InvoicesPage() {
             // 0b-8 follow-up 4: the amount opens this line (paid rows too) instead of standing beside the name,
             // so the payee has the row's width ("Stadtwerke…" before).
             <>
-              <span className={styles.amount}>{formatMoney(remainingMinor(i), i.currency)}</span>
+              <Amount className={styles.amount}>
+                {formatMoney(remainingMinor(i), i.currency)}
+              </Amount>
               {' · '}
               {badge ?? formatDay(i.dueDate, 'EEE, d. MMM')}
               {extra ? ` · ${extra}` : ''}
@@ -317,9 +320,9 @@ export default function InvoicesPage() {
           <>
             {narrow ? null : badge}
             {narrow ? null : (
-              <span className={styles.amount}>
+              <Amount className={styles.amount}>
                 {formatMoney(i.status === 'open' ? remainingMinor(i) : i.amountMinor, i.currency)}
-              </span>
+              </Amount>
             )}
             {i.status === 'open' ? (
               // Phone (G4): only the first open row keeps its pay button (the next one to pay); the others pay
@@ -395,7 +398,9 @@ export default function InvoicesPage() {
 
       {/* The open sum stands in the head; this copy is a hook for tests only. */}
       <div className={styles.srOnly} aria-hidden="true">
-        <span data-testid="open-total">{openTotalText(invoices ?? [])}</span>
+        <span data-testid="open-total">
+          <Amount>{openTotalText(invoices ?? [])}</Amount>
+        </span>
       </div>
 
       {overview ? (

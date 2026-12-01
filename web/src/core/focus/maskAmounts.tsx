@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
 import { t } from '@/strings';
-import { useHideValues } from './hideValues';
+import { useValuesMasked } from './reveal';
 
 const SPACE = '[\\s\\u00a0\\u202f]';
 const DIGITS = "\\d[\\d.,'’]*";
@@ -33,10 +33,10 @@ function maskedNodes(text: string): ReactNode {
     <Fragment key={i}>
       {part}
       {i < parts.length - 1 ? (
-        <>
+        <span data-testid="amount-hidden">
           <span aria-hidden="true">{HIDDEN_AMOUNT}</span>
           <span className="sr-only">{t.widgets.valueHidden}</span>
-        </>
+        </span>
       ) : null}
     </Fragment>
   ));
@@ -44,9 +44,18 @@ function maskedNodes(text: string): ReactNode {
 
 /**
  * For lines that carry an amount inside other text (a title, a context line) and so cannot use `SensitiveValue`:
- * returns a function that hides the amounts while "Werte ausblenden" is on (and while the setting loads).
+ * returns a function that hides the amounts while "Werte ausblenden" is on (and while the setting loads) and the
+ * view's `RevealScope` is not revealed.
  */
 export function useAmountMask(): (text: string) => ReactNode {
-  const hide = useHideValues();
-  return hide ? maskedNodes : (text) => text;
+  return useValuesMasked() ? maskedNodes : (text) => text;
+}
+
+/** `text` with every amount replaced by the word "Ausgeblendet": for an `aria-label` or a `title`. */
+export const maskAmountsForLabel = (text: string): string =>
+  text.replace(AMOUNT_IN_TEXT, t.widgets.valueHidden);
+
+/** For attribute strings (`aria-label`, `title`) that carry an amount: hidden like `useAmountMask`. */
+export function useAmountLabel(): (text: string) => string {
+  return useValuesMasked() ? maskAmountsForLabel : (text) => text;
 }

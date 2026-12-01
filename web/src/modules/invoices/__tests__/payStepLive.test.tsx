@@ -31,7 +31,10 @@ const openStep = async (id: string) => {
       <InvoicesPage />
     </MemoryRouter>,
   );
-  return screen.findByRole('dialog', { name: 'Stadtwerke bezahlt?' });
+  const dialog = await screen.findByRole('dialog', { name: 'Stadtwerke bezahlt?' });
+  // „Werte ausblenden“ read (off): the open line shows the amount and the sum is prefilled.
+  await waitFor(() => expect(within(dialog).getByTestId('pay-step-open')).toHaveTextContent(/€/));
+  return dialog;
 };
 const closed = () =>
   waitFor(() => expect(screen.queryByRole('dialog', { name: 'Stadtwerke bezahlt?' })).toBeNull());

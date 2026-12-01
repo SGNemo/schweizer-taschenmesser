@@ -157,28 +157,23 @@ export function MoneyRowItem({
   );
 }
 
-/** The big figure of "Noch frei" with its spoken form ("Noch frei heute: 54,43 €"); masked while values are hidden. */
+/**
+ * The big figure of "Noch frei" with its spoken form ("Noch frei heute: 54,43 €"). With "Werte ausblenden" the view's
+ * `SensitiveValue` stands in its place: one tap reveals every amount of the page or card (and offers "Wieder ausblenden").
+ */
 export function FreeFigure({
   free,
   view,
   figureMinor,
   income,
-  hide,
   money,
 }: {
   free: FreeResult;
   view: FreeView;
   figureMinor: number;
   income: string;
-  hide: boolean;
   money: (m: number) => string;
 }) {
-  if (hide)
-    return (
-      <SensitiveValue>
-        <p className={styles.figure}>{money(figureMinor)}</p>
-      </SensitiveValue>
-    );
   const periodWord =
     view === 'today'
       ? t.finance.free.srPeriodToday
@@ -186,13 +181,15 @@ export function FreeFigure({
         ? t.finance.free.srPeriodWeek
         : t.finance.free.srPeriodUntil(shortDate(free.horizon));
   return (
-    <p className={styles.figure} data-testid="free-figure">
-      <span className="sr-only">
-        {free.state === 'waiting'
-          ? t.finance.free.srWaiting(money(figureMinor), income)
-          : t.finance.free.srFigure(periodWord, money(figureMinor))}
-      </span>
-      <span aria-hidden="true">{money(figureMinor)}</span>
-    </p>
+    <SensitiveValue>
+      <p className={styles.figure} data-testid="free-figure">
+        <span className="sr-only">
+          {free.state === 'waiting'
+            ? t.finance.free.srWaiting(money(figureMinor), income)
+            : t.finance.free.srFigure(periodWord, money(figureMinor))}
+        </span>
+        <span aria-hidden="true">{money(figureMinor)}</span>
+      </p>
+    </SensitiveValue>
   );
 }
