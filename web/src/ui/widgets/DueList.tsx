@@ -49,7 +49,12 @@ export function DueList({
     .join(' · ');
   return (
     <WidgetBody loading={loading} isEmpty={entries.length === 0} {...emptyProps}>
-      {summary ? <div className={styles.summary}>{summary}</div> : null}
+      {/* A node may hold a block (the note of a `SensitiveValue`): a `div` then, never a `p` inside a `p`. */}
+      {typeof summary === 'string' ? (
+        <p className={styles.summary}>{summary}</p>
+      ) : summary ? (
+        <div className={styles.summary}>{summary}</div>
+      ) : null}
       <ul className={styles.rows}>
         {shown.map((e) => (
           <li key={e.key} className={styles.dueRow} data-tone={e.tone}>

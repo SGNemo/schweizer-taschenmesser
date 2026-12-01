@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openMoreFocus, ready, showAllWidgets } from './helpers';
+import { enable, openMoreFocus, ready, showAllWidgets } from './helpers';
 
 /** Deterministic "today": Tuesday 2026-09-29, 10:00 local time (the head's "Noch frei" depends on the days left). */
 test.beforeEach(async ({ page }) => {
@@ -227,6 +227,7 @@ test('every money page and the calendar show no amount while "Werte ausblenden" 
   page,
 }) => {
   await page.clock.setFixedTime(new Date('2026-09-29T10:00:00'));
+  for (const id of ['invoices', 'subscriptions', 'budgets']) await enable(page, id);
   await page.goto('/');
   await expect(page.locator('main h1')).toBeVisible();
   await page.evaluate(
@@ -364,7 +365,9 @@ test('every money page and the calendar show no amount while "Werte ausblenden" 
     await page.goto(url);
     await expect(page.locator('main h1')).toBeVisible();
     // Wait for the page's data: the head's mask or a row's dots stand once it is read.
-    await expect(main.getByTestId(/^(sensitive-value|amount-hidden)$/).first()).toBeVisible();
+    // The calendar: the invoice's name is there once read (the phone's month grid shows dots, not titles).
+    if (url.startsWith('/calendar')) await expect(main).toContainText('Stadtwerke');
+    else await expect(main.getByTestId(/^(sensitive-value|amount-hidden)$/).first()).toBeAttached();
     await expect(main, url).not.toContainText(AMOUNT);
     expect(await main.ariaSnapshot(), url).not.toMatch(AMOUNT);
     const attrs = await main.evaluate((el) =>
