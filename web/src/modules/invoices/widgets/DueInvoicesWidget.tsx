@@ -3,7 +3,7 @@ import { formatMoney } from '@/core/money';
 import { today } from '@/core/time/dates';
 import { dueState } from '@/core/time/due';
 import { t } from '@/strings';
-import { DueList } from '@/ui';
+import { DueList, SensitiveValue } from '@/ui';
 import { openTotalText, remainingMinor, sortInvoices } from '../logic';
 import { payWithUndo } from '../quickActions';
 import { invoiceRepo } from '../repo';
@@ -17,7 +17,7 @@ export default function DueInvoicesWidget() {
   const day = today();
   const rows = (open ?? []).map((i) => ({ i, s: dueState(i.dueDate, day) }));
   const overdue = rows.filter((r) => r.s.tone === 'overdue').length;
-  return (
+  const list = (
     <DueList
       loading={!open}
       empty={t.invoices.widgetEmpty}
@@ -38,5 +38,11 @@ export default function DueInvoicesWidget() {
       }))}
       moreLabel={t.widgets.more}
     />
+  );
+  // "Werte ausblenden": the list's sum and row amounts are plain text, so the card is one figure to reveal (as the
+  // finance card); its note keeps what matters without amounts. Never the loading or empty state.
+  if (!open || open.length === 0) return list;
+  return (
+    <SensitiveValue note={t.invoices.ext.head.context(open.length, overdue)}>{list}</SensitiveValue>
   );
 }
