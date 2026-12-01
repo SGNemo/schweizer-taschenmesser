@@ -367,11 +367,11 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
             </Button>
           </div>
         ) : (
-          // the overview's head as the cockpit's strip: the panorama under "Verspielt", else the plain line; the
-          // weather line only while no weather card is on the cockpit (never the same weather twice, as on the overview)
+          // the overview's head as the cockpit's strip: the panorama under "Verspielt", else the plain line; it is the
+          // cockpit's weather, so its line stays also beside a weather card the person keeps on the cockpit
           <OverviewHead
             cockpit
-            weather={layoutRead && !!states?.weather && !weatherCard}
+            weather={layoutRead && !!states?.weather}
             panorama={pictures === 'playful'}
           />
         )

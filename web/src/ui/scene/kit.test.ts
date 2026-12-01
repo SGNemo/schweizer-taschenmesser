@@ -249,6 +249,8 @@ describe('the panorama (CONCEPT-HOME §3)', () => {
   );
   it('shows the right 1240 units on desktop and the right part at scale 0.52 on the phone', () => {
     expect(panoramaView([1240, 240], false)).toEqual([360, 80, 1240, 240]);
+    // a lower strip (the cockpit's) keeps the middle of the 240-unit band, not only the foreground
+    expect(panoramaView([1600, 152], false)).toEqual([0, 124, 1600, 152]);
     const v = panoramaView([412, 168], true);
     expect(v[0] + v[2]).toBe(LAND.W);
     expect(v[2]).toBe(Math.round(412 / 0.52));
