@@ -30,9 +30,7 @@ impl<R: Runtime> ExchangeFiles<R> {
 
     /// The clipboard's text, read once on the user's tap (never in the background).
     pub fn read_clip(&self) -> Result<Clip> {
-        self.0
-            .run_mobile_plugin("readClip", ())
-            .map_err(Into::into)
+        self.0.run_mobile_plugin("readClip", ()).map_err(Into::into)
     }
 
     /// The share sheet for one received file.
