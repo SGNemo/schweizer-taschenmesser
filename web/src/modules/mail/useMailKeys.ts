@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { isTypingTarget } from '@/core/keyboard/typing';
 
 /**
@@ -74,10 +74,13 @@ export function useMailKeys(
   handlers: Partial<Record<MailKey, () => void>>,
 ): void {
   const latest = useRef(handlers);
-  useEffect(() => {
+  // Layout effects, not passive ones: the listener must be in place in the same commit that shows the
+  // buttons. A passive effect runs a moment after paint, and React only flushes pending ones before events
+  // that pass its own root listener; this one sits on the window (capture), so the first key could be lost.
+  useLayoutEffect(() => {
     latest.current = handlers;
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!enabled) return;
     const onKey = (e: KeyboardEvent) => {
       const key = mailKeyOf(e);

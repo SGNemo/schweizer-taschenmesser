@@ -10,6 +10,7 @@ import type {
   MailPage as ThreadPage,
   MailThreadSummary,
 } from '@/core/mail/types';
+import { useLayoutEffect } from 'react';
 import { useUiStore } from '@/stores/ui';
 
 const full: MailAccountRef = {
@@ -42,7 +43,7 @@ vi.mock('@/core/mail/service', async (orig) => ({
 
 import MailPage from '../routes/MailPage';
 import { forgetSearch, hasFilter, readSaved, saveSearch, toggleFilter } from '../searchHistory';
-import { mailKeyOf } from '../useMailKeys';
+import { mailKeyOf, useMailKeys } from '../useMailKeys';
 import { createShortcutHandler } from '@/core/keyboard/shortcuts';
 
 const summary = (id: string, subject: string, labelIds = ['INBOX']): MailThreadSummary => ({
@@ -167,6 +168,30 @@ describe('keyboard shortcuts', () => {
     expect(mailKeyOf({ ...base, key: 'e', repeat: true })).toBeUndefined();
     const input = document.createElement('input');
     expect(mailKeyOf({ ...base, key: 'e', target: input })).toBeUndefined();
+  });
+
+  it('listens from the commit that shows the buttons: a key at once is not lost', () => {
+    // A sibling's layout effect runs right after the commit, before any passive effect: a key that comes
+    // that early (a person pressing as the mail appears) must already reach the handler.
+    const star = vi.fn();
+    const Keys = () => {
+      useMailKeys(true, { star });
+      return null;
+    };
+    const PressAtOnce = () => {
+      useLayoutEffect(() => {
+        fireEvent.keyDown(document.body, { key: 's' });
+      }, []);
+      return null;
+    };
+    const { unmount } = render(
+      <>
+        <Keys />
+        <PressAtOnce />
+      </>,
+    );
+    expect(star).toHaveBeenCalledTimes(1);
+    unmount();
   });
 
   it('c opens a new mail, / goes to the search', async () => {
