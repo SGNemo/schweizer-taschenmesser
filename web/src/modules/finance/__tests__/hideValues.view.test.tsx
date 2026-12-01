@@ -146,6 +146,13 @@ describe('"Werte ausblenden" on the finance views', () => {
     expectNoAmount();
     fireEvent.click(cover);
     await waitFor(() => expect(screen.getByTestId('free-figure').textContent).toMatch(/€/));
+    // Editing the revealed draft keeps the same input, its focus and the reveal.
+    const input = screen.getByTestId('capture-field');
+    input.focus();
+    fireEvent.focus(input);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('capture-field')));
+    expect(screen.getByTestId('capture-field')).toBe(input);
+    expect(screen.getByTestId('free-figure').textContent).toMatch(/€/);
     // A way back stays: the draft's cover is the reveal's owner.
     fireEvent.click(screen.getByTestId('sensitive-rehide'));
     await waitFor(() => expect(screen.queryByTestId('free-figure')).toBeNull());

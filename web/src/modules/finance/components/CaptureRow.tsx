@@ -284,8 +284,13 @@ export function CaptureRow({
     <form className={styles.capture} onSubmit={(e) => void submit(e)} noValidate>
       <div className={styles.captureField}>
         {/* A kept draft stays covered while values are hidden, until the field is focused (A11Y §3). The wrapper follows
-            the setting, not the view's reveal: it stays mounted as the reveal's owner and offers "Wieder ausblenden". */}
-        {hideSetting && text && !draftShown ? <SensitiveValue>{fieldEl}</SensitiveValue> : fieldEl}
+            the setting and stays while the view is revealed: the reveal's owner keeps "Wieder ausblenden", and focusing the
+            revealed draft never swaps the input (its focus and the reveal would be lost). */}
+        {hideSetting && text && (!draftShown || !hide) ? (
+          <SensitiveValue>{fieldEl}</SensitiveValue>
+        ) : (
+          fieldEl
+        )}
       </div>
       <span className={styles.captureActs}>
         <Button
