@@ -1,4 +1,10 @@
-import { PdfOpenError, pdfOpenOptions, pageScale, PDF_PREVIEW_MAX_PAGES } from './options';
+import {
+  PdfOpenError,
+  pdfOpenOptions,
+  pageScale,
+  PDF_MAX_FILE_PIXELS,
+  PDF_PREVIEW_MAX_PAGES,
+} from './options';
 
 /**
  * Opens PDF bytes with PDF.js in its own worker (bundled, `worker-src 'self'`) and hands out pages to draw onto
@@ -22,7 +28,7 @@ export async function openPdf(bytes: Uint8Array, signal?: AbortSignal): Promise<
     import('pdfjs-dist'),
     import('pdfjs-dist/build/pdf.worker.min.mjs?worker&url'),
   ]);
-  if (signal?.aborted) throw new PdfOpenError('broken');
+  signal?.throwIfAborted();
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
   // Absolute: the worker resolves relative URLs against its own script, not the page.
   const base = new URL(import.meta.env.BASE_URL, document.baseURI).href;
@@ -43,6 +49,8 @@ export async function openPdf(bytes: Uint8Array, signal?: AbortSignal): Promise<
   }
   const running = new Set<{ cancel(): void }>();
   let closed = false;
+  // Drawn canvases stay while the dialog is open: one budget for the whole file, past it a page is not drawn.
+  let spent = 0;
   async function drawNow(n: number, canvas: HTMLCanvasElement, cssWidth: number) {
     if (closed) throw new Error('closed');
     const page = await doc.getPage(n);
@@ -50,6 +58,9 @@ export async function openPdf(bytes: Uint8Array, signal?: AbortSignal): Promise<
     const viewport = page.getViewport({
       scale: pageScale(base.width, base.height, cssWidth, window.devicePixelRatio || 1),
     });
+    const pixels = Math.floor(viewport.width) * Math.floor(viewport.height);
+    if (spent + pixels > PDF_MAX_FILE_PIXELS) throw new Error('budget');
+    spent += pixels;
     canvas.width = Math.floor(viewport.width);
     canvas.height = Math.floor(viewport.height);
     canvas.style.aspectRatio = `${base.width} / ${base.height}`;

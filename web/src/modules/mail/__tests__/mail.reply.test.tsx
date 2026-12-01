@@ -221,10 +221,8 @@ describe('attachment preview', () => {
     const dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findByRole('img', { name: 'Seite 1 von 40' })).toBeInTheDocument();
     expect(within(dialog).getAllByRole('img')).toHaveLength(30);
-    expect(within(dialog).getByText(/ersten 30 von 40 Seiten/)).toBeInTheDocument();
-    expect(
-      within(dialog).getByText(/40 Seiten · Nur zur Ansicht/),
-    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/ab Seite 31/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/40 Seiten · Nur zur Ansicht/)).toBeInTheDocument();
     expect(mocks.openPdf).toHaveBeenCalledWith(
       new Uint8Array([37, 80, 68, 70]),
       expect.any(AbortSignal),

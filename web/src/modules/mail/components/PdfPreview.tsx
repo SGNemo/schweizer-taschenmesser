@@ -61,12 +61,18 @@ export function PdfPreview({ bytes }: { bytes: Uint8Array }) {
   return (
     <>
       <p className={styles.meta}>{t.mail.view.pdfNote(doc.pages)}</p>
-      <div ref={box} className={styles.pdf}>
+      <div
+        ref={box}
+        className={styles.pdf}
+        tabIndex={0}
+        role="region"
+        aria-label={t.mail.view.pdfPages}
+      >
         {Array.from({ length: doc.shown }, (_, i) => (
           <PdfPage key={i} doc={doc} n={i + 1} box={box} />
         ))}
         {doc.shown < doc.pages ? (
-          <p className={styles.meta}>{t.mail.view.pdfMore(doc.shown, doc.pages)}</p>
+          <p className={styles.meta}>{t.mail.view.pdfMore(doc.shown)}</p>
         ) : null}
       </div>
     </>

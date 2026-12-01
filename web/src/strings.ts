@@ -9188,8 +9188,9 @@ export const de = {
         'Diese PDF ist mit einem Passwort geschützt. Lade sie herunter, um sie zu öffnen.',
       pdfBroken: 'Diese PDF lässt sich hier nicht anzeigen. Herunterladen geht trotzdem.',
       pdfPage: (n: number, of: number) => `Seite ${n} von ${of}`,
-      pdfMore: (shown: number, of: number) =>
-        `Gezeigt werden die ersten ${shown} von ${of} Seiten. Den Rest siehst du nach dem Herunterladen.`,
+      pdfMore: (shown: number) =>
+        `Den Rest (ab Seite ${formatNumber(shown + 1)}) siehst du nach dem Herunterladen.`,
+      pdfPages: 'Seiten der PDF',
       pdfNote: (pages: number) =>
         `${pages === 1 ? '1 Seite' : `${formatNumber(pages)} Seiten`} · Nur zur Ansicht: Links und Formulare der PDF sind hier ausgeschaltet.`,
       pdfPageFailed: (n: number) => `Seite ${n} konnte nicht gezeigt werden.`,

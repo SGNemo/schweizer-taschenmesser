@@ -211,8 +211,9 @@ export const mail: Strings['mail'] = {
     pdfPassword: 'This PDF is protected by a password. Download it to open it.',
     pdfBroken: 'This PDF cannot be shown here. You can still download it.',
     pdfPage: (n: number, of: number) => `Page ${n} of ${of}`,
-    pdfMore: (shown: number, of: number) =>
-      `Showing the first ${shown} of ${of} pages. Download it to see the rest.`,
+    pdfMore: (shown: number) =>
+      `Download it to see the rest (from page ${formatNumber(shown + 1)}).`,
+    pdfPages: 'PDF pages',
     pdfNote: (pages: number) =>
       `${pages === 1 ? '1 page' : `${formatNumber(pages)} pages`} · View only: links and forms in the PDF are switched off here.`,
     pdfPageFailed: (n: number) => `Page ${n} could not be shown.`,

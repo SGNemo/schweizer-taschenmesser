@@ -23,7 +23,6 @@ describe('mail PDF preview: how PDF.js opens a file', () => {
     expect(opts.wasmUrl).toBe('tauri://localhost/pdfjs/wasm/');
     expect(opts.verbosity).toBe(0);
     expect(opts.maxImageSize).toBeGreaterThan(0);
-    expect(opts.canvasMaxAreaInBytes).toBeGreaterThan(0);
   });
 
   it('draws a page sharp, but a page with an absurd size never over the pixel budget', () => {
@@ -31,6 +30,8 @@ describe('mail PDF preview: how PDF.js opens a file', () => {
     expect(pageScale(595, 842, 600, 2)).toBeCloseTo((600 / 595) * 1.5);
     const tall = pageScale(100, 6000, 600, 2);
     expect(100 * tall * (6000 * tall)).toBeLessThanOrEqual(PDF_MAX_PAGE_PIXELS + 1);
+    expect(14000 * pageScale(100, 14000, 600, 2)).toBeLessThanOrEqual(16_384);
+    expect(pageScale(0, 842, 600, 1)).toBe(1);
     const huge = pageScale(14400, 14400, 600, 1);
     expect(14400 * huge * 14400 * huge).toBeLessThanOrEqual(PDF_MAX_PAGE_PIXELS + 1);
   });
@@ -55,7 +56,7 @@ describe('mail PDF preview: how PDF.js opens a file', () => {
         e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)],
       );
     const mail = join(__dirname, '..');
-    for (const f of files(mail).filter((f) => /\.tsx?$/.test(f) && !f.endsWith('.test.ts'))) {
+    for (const f of files(mail).filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))) {
       const src = readFileSync(f, 'utf8');
       expect(src, f).not.toMatch(/AnnotationLayer|TextLayer|XfaLayer|pdf_viewer|enableScripting/);
     }

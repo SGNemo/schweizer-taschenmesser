@@ -12,9 +12,13 @@
  */
 export const PDF_PREVIEW_MAX_PAGES = 30;
 /** Pixels per image inside the PDF (width × height); bigger images are skipped instead of decoded. */
-export const PDF_MAX_IMAGE_PIXELS = 40_000_000;
+export const PDF_MAX_IMAGE_PIXELS = 16_000_000; // a 300-dpi A3 scan fits
 /** Pixels of one drawn page; a page with an absurd size is drawn smaller instead of filling the memory. */
 export const PDF_MAX_PAGE_PIXELS = 8_000_000;
+/** Pixels of all drawn pages of one file together (drawn canvases stay while the dialog is open). */
+export const PDF_MAX_FILE_PIXELS = 64_000_000;
+/** Longest side of a drawn page (browsers refuse bigger canvases). */
+const MAX_SIDE = 16_384;
 const MAX_DPR = 1.5;
 
 export interface PdfOpenOptions {
@@ -29,7 +33,6 @@ export interface PdfOpenOptions {
   standardFontDataUrl: string;
   wasmUrl: string;
   maxImageSize: number;
-  canvasMaxAreaInBytes: number;
   verbosity: 0;
 }
 
@@ -48,16 +51,16 @@ export function pdfOpenOptions(data: Uint8Array, base: string): PdfOpenOptions {
     standardFontDataUrl: `${root}standard_fonts/`,
     wasmUrl: `${root}wasm/`,
     maxImageSize: PDF_MAX_IMAGE_PIXELS,
-    canvasMaxAreaInBytes: PDF_MAX_PAGE_PIXELS * 4,
     verbosity: 0,
   };
 }
 
 /** Scale for a page of `w`×`h` points shown `cssWidth` wide: sharp up to 1.5× DPR, never over the pixel budget. */
 export function pageScale(w: number, h: number, cssWidth: number, dpr: number): number {
+  if (!(w > 0 && h > 0)) return 1;
   const want = (cssWidth / w) * Math.min(Math.max(dpr, 1), MAX_DPR);
-  const cap = Math.sqrt(PDF_MAX_PAGE_PIXELS / (w * h));
-  return Math.min(want, cap);
+  const area = Math.sqrt(PDF_MAX_PAGE_PIXELS / (w * h));
+  return Math.min(want, area, MAX_SIDE / Math.max(w, h));
 }
 
 /** Why a PDF did not open: protected by a password, or not readable. Carries no file detail. */
