@@ -138,6 +138,20 @@ describe('sending the clipboard (phone)', () => {
     await before.clearSensitive();
   });
 
+  it('without the mark (PC, browser) no time is kept and a leftover one is ignored', async () => {
+    localStorage.setItem('__tmSecretCopiedAt', String(now()));
+    const board = sensitiveClipboard({
+      write: async () => undefined,
+      read: async () => undefined,
+      clear: async () => undefined,
+    });
+    expect(board.isOwnSensitive('PIN 1', true)).toBe(false);
+    localStorage.clear();
+    await board.writeSensitive('pa55wort', 30_000);
+    expect(localStorage.getItem('__tmSecretCopiedAt')).toBeNull();
+    await board.clearSensitive();
+  });
+
   it('too long for a card: said, nothing cut', async () => {
     const { ex } = phone();
     hooks().setClipboard('ä'.repeat(9000));

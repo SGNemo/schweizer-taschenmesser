@@ -47,7 +47,7 @@ export const exchange: Strings['exchange'] = {
   clip: {
     send: 'Send clipboard',
     empty: 'There is no text on the clipboard right now.',
-    own: 'This may be a password Nemo copied itself. The button does not send it on – if it is not, paste the text into the field.',
+    own: 'This may be a password Nemo copied itself. The button does not send it on. If it is not a password, paste the text into the field.',
     sensitive: 'The app marked this as confidential. Send it?',
     confirm: 'Send',
     cancel: 'Do not send',

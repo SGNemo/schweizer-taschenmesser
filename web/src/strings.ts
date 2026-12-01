@@ -12175,7 +12175,7 @@ export const de = {
     clip: {
       send: 'Zwischenablage senden',
       empty: 'In der Zwischenablage ist gerade kein Text.',
-      own: 'Das könnte ein Passwort sein, das Nemo selbst kopiert hat. Das schickt der Knopf nicht weiter – wenn nicht, füg den Text ins Feld ein.',
+      own: 'Das könnte ein Passwort sein, das Nemo selbst kopiert hat. Das schickt der Knopf nicht weiter. Ist es kein Passwort, füg den Text ins Feld ein.',
       sensitive: 'Die App hat das als vertraulich markiert. Senden?',
       confirm: 'Senden',
       cancel: 'Nicht senden',
