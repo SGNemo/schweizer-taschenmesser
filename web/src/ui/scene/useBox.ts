@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
 
 export interface Box {
   /** The element's size, px (0 before the first measurement). */
@@ -39,12 +40,25 @@ export function useBox(ref: RefObject<Element | null>, enabled = true): Box {
       measure();
       return;
     }
+    // The first notification of each run is rendered at once (`flushSync`): an update from an observer callback has
+    // default priority and would render after the paint – one frame without the picture (a sky tile's text would
+    // flash in the wrong ink). Later resizes take the normal, batched path.
+    // (A callback that runs inside `observe()` itself – test stubs – is already inside this layout effect.)
+    let first = true;
+    let observing = true;
     const ro = new ResizeObserver((entries) => {
       const size = entrySize(entries?.find((e) => e.target === el) ?? entries?.[0]);
-      if (size) set(size);
-      else measure();
+      const apply = () => (size ? set(size) : measure());
+      if (first && !observing) {
+        first = false;
+        flushSync(apply);
+      } else {
+        first = false;
+        apply();
+      }
     });
     ro.observe(el);
+    observing = false;
     return () => ro.disconnect();
   }, [ref, enabled]);
   return box;
