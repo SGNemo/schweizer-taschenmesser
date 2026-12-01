@@ -49,6 +49,23 @@ describe('useBox', () => {
     expect(rect).not.toHaveBeenCalled();
   });
 
+  it('a callback inside observe() (test stubs) sets the box without flushSync and without a warning', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private cb: (entries: unknown[]) => void) {}
+        observe(target: Element) {
+          this.cb([{ target, borderBoxSize: [{ inlineSize: 184, blockSize: 400 }] }]);
+        }
+        disconnect() {}
+      },
+    );
+    render(<Probe />);
+    expect(screen.getByTestId('box')).toHaveTextContent('184×400');
+    expect(errors).not.toHaveBeenCalled();
+  });
+
   it('without ResizeObserver it measures the element once', () => {
     vi.stubGlobal('ResizeObserver', undefined);
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
