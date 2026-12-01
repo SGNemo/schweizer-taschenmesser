@@ -1,0 +1,35 @@
+/* The lake on the ToDos page (pictures round 2, handoff 2): the habits page's pattern (`.today`, `.asideStack`). A strip
+   of 120 px after "Als Nächstes"; beside the list a 340 × 250 panel; above the open ToDo the column's width × 250. The
+   caption 12 px under it: 14 px, muted ink, text left and link right. */
+.box {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.picture {
+  height: 120px;
+  border-radius: var(--radius-lg);
+}
+.box[data-place='aside'] .picture,
+.box[data-place='beside'] .picture {
+  height: 250px;
+}
+.caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  /* a 44 px target that keeps the line's own height: the mockup's 12 px to the picture and 16 px to the detail */
+  min-height: 44px;
+  margin-block: calc((44px - 1lh) / -2);
+  color: var(--text);
+  white-space: nowrap;
+}
