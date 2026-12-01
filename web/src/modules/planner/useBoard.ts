@@ -1,4 +1,3 @@
-import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import { getMeta } from '@/core/db/metaKv';
 import {
@@ -9,6 +8,7 @@ import {
   usePlannable,
   type PlannableEntry,
 } from '@/core/modules/contributions';
+import { useSharedLiveQuery } from '@/core/modules/sharedQuery';
 import { addDays } from '@/core/plan/dates';
 import { useFocusSettings } from '@/core/settings/focus';
 import { useSettings } from '@/core/settings/settings';
@@ -27,6 +27,32 @@ import {
   plannerSettingsSchema,
   type PlannerSettings,
 } from './settings';
+
+const OWN_KEY = 'planner|own';
+const readOwn = async () => ({
+  dayRows: await dayRepo.active().toArray(),
+  itemRows: await itemRepo.active().toArray(),
+  assignments: await assignmentRepo.active().toArray(),
+  last: (await getMeta<LastRun>(LAST_RUN_KEY)) ?? null,
+});
+
+/**
+ * The last board built and what it was built from (one slot): readers mounted with the same arguments share every
+ * read, so the second and third reader take the first one's board instead of building it again.
+ */
+let lastBuilt: { inputs: readonly unknown[]; data: BoardData } | undefined;
+function builtOnce(inputs: readonly unknown[], build: () => BoardData): BoardData {
+  const had = lastBuilt;
+  if (
+    had &&
+    had.inputs.length === inputs.length &&
+    had.inputs.every((x, i) => Object.is(x, inputs[i]))
+  )
+    return had.data;
+  const data = build();
+  lastBuilt = { inputs, data };
+  return data;
+}
 
 export interface BoardData {
   board: Board;
@@ -75,15 +101,9 @@ export function useBoard(
   const [focus] = useFocusSettings();
   const calendar = useCalendarItems({ from: first, to: until });
   const blocks = usePlanBlocks({ today: day, until: sourceUntil });
-  const own = useLiveQuery(
-    async () => ({
-      dayRows: await dayRepo.active().toArray(),
-      itemRows: await itemRepo.active().toArray(),
-      assignments: await assignmentRepo.active().toArray(),
-      last: (await getMeta<LastRun>(LAST_RUN_KEY)) ?? null,
-    }),
-    [],
-  );
+  // One read of the planner's own rows for every reader mounted at once (the overview's week card, its sign and the
+  // panorama's way; the page and its pass view): the same rows, so one live query.
+  const own = useSharedLiveQuery(OWN_KEY, readOwn);
   // As the run reads them: a thing without a date shows only while its item row asks for it.
   const requested = useMemo(() => (own ? requestedIds(own.itemRows) : undefined), [own]);
   const entries = usePlannable({ today: day, until: sourceUntil }, requested);
@@ -102,51 +122,70 @@ export function useBoard(
   );
   return useMemo(() => {
     if (!own || !entries || !calendar || !blocks || !parts || !done) return undefined;
-    const { input, piles, last, titles } = boardInputs({
-      day,
-      settings,
+    // Readers with the same arguments see the same shared reads: the first one builds, the others take its board.
+    const inputs = [
       own,
       entries,
       calendar,
       blocks,
       parts,
-    });
-    const built = buildBoard({ ...input, today: day, span, unplaced: last?.unplaced ?? [] });
-    const board = { ...built, days: withDone(built.days, day, done) };
-    const shown =
-      viewFrom !== undefined &&
-      viewSpan !== undefined &&
-      withDone(
-        buildBoard({ ...input, today: day, from: viewFrom, span: viewSpan, unplaced: [] }).days,
+      done,
+      offerKey,
+      JSON.stringify(settings),
+      focus.planLimit,
+      day,
+      span,
+      viewFrom,
+      viewSpan,
+    ];
+    return builtOnce(inputs, () => {
+      const { input, piles, last, titles } = boardInputs({
         day,
-        done,
-      );
-    const unasked = new Set(offerKey ? (offerKey.split(',') as PileArea[]) : []);
-    const pileOffer = pickOffer(
-      board.waiting.map((w) => w.itemKey),
-      foldRows(
-        parts,
+        settings,
+        own,
         entries,
+        calendar,
+        blocks,
+        parts,
+      });
+      const built = buildBoard({ ...input, today: day, span, unplaced: last?.unplaced ?? [] });
+      const board = { ...built, days: withDone(built.days, day, done) };
+      const shown =
+        viewFrom !== undefined &&
+        viewSpan !== undefined &&
+        withDone(
+          buildBoard({ ...input, today: day, from: viewFrom, span: viewSpan, unplaced: [] }).days,
+          day,
+          done,
+        );
+      const unasked = new Set(offerKey ? (offerKey.split(',') as PileArea[]) : []);
+      const pileOffer = pickOffer(
+        board.waiting.map((w) => w.itemKey),
+        foldRows(
+          parts,
+          entries,
+          unasked,
+          own.itemRows,
+          own.assignments.map((a) => a.itemKey),
+        ).fold.folded,
         unasked,
-        own.itemRows,
-        own.assignments.map((a) => a.itemKey),
-      ).fold.folded,
-      unasked,
-      pileOfferDismissed,
-      OFFER_FROM,
-    );
-    return {
-      board,
-      piles,
-      ...(pileOffer ? { pileOffer } : {}),
-      entries: new Map(entries.map((e) => [`${e.moduleId}:${e.id}`, e])),
-      ...(shown ? { view: shown } : {}),
-      settings,
-      planLimit: focus.planLimit,
-      last,
-      titles,
-      today: day,
-    };
+        pileOfferDismissed,
+        OFFER_FROM,
+      );
+      const data: BoardData = {
+        board,
+        piles,
+        ...(pileOffer ? { pileOffer } : {}),
+        entries: new Map(entries.map((e) => [`${e.moduleId}:${e.id}`, e])),
+        ...(shown ? { view: shown } : {}),
+        settings,
+        planLimit: focus.planLimit,
+        last,
+        titles,
+        today: day,
+      };
+      return data;
+    });
   }, [
     own,
     entries,

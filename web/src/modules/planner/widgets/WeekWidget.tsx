@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { useNow } from '@/core/focus/useNow';
 import { formatMinutes } from '@/core/i18n/format';
@@ -9,7 +10,7 @@ import { rowsFor } from '@/ui/widgets/size';
 import type { BoardDay } from '../board';
 import { capacityState } from '../components/capacity';
 import { REST_PATH, restOffered } from '../rest';
-import { useBoard } from '../useBoard';
+import { useOverviewBoard } from '../overviewBoard';
 import styles from './WeekWidget.module.css';
 
 const compact = (min: number) => formatMinutes(min, { compact: true });
@@ -64,10 +65,11 @@ export function weekSummary(days: readonly BoardDay[]): string | undefined {
 export default function WeekWidget() {
   const size = useWidgetSize();
   const span = rowsFor(size, [2, 4, 6]);
-  const data = useBoard(span);
+  // The overview's one board read (today to the band's end), shared with the sign and the panorama's way.
+  const data = useOverviewBoard();
   const [focus] = useFocusSettings();
   const clock = useNow(60_000, focus.eveningWrapUp);
-  const days = data?.board.days ?? [];
+  const days = useMemo(() => data?.days.slice(0, span) ?? [], [data, span]);
   const hasPlan = days.some((d) => d.planned > 0);
   // Not on the smallest card (as the ToDo widget's evening card): its two rows stay alone there.
   const rest = size !== 's' && restOffered(focus.eveningWrapUp, clock, days[0]);
