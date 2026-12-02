@@ -232,7 +232,8 @@ export function ModuleLibrary() {
                     <LibraryCard
                       key={m.id}
                       id={`module-${m.id}`}
-                      testId={`module-${m.id}`}
+                      // Not `module-…`: that test id names a card with its switch, this one has none.
+                      testId={`pc-only-${m.id}`}
                       icon={m.icon}
                       name={m.name}
                       description={m.description}
