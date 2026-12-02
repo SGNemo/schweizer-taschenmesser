@@ -1,6 +1,6 @@
 import { t } from '@/strings';
 import { useUiStore } from '@/stores/ui';
-import { enableModule } from './activation';
+import { enableModule, loadModuleStates } from './activation';
 import { getManifest } from './registry';
 import { whenServicesSettled } from './servicesReady';
 
@@ -22,6 +22,12 @@ export function offerEnableModule(
     label: t.actions.enable,
     run: () => {
       void (async () => {
+        // What the module needs comes on first (the planner needs the ToDos), as in the welcome card; nothing goes off.
+        const states = await loadModuleStates();
+        for (const id of manifest.requires ?? []) {
+          const needed = getManifest(id);
+          if (needed && !states[id]) await enableModule(needed);
+        }
         await enableModule(manifest);
         toast(t.library.nowActive(manifest.name), undefined, 'check');
         if (then) {

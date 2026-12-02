@@ -398,7 +398,7 @@
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 4,
+      "colouredAboveFold": 2,
       "signatureBlocks": 0
     },
     "d1920--settings-allgemein": {
@@ -410,7 +410,7 @@
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 6,
+      "colouredAboveFold": 4,
       "signatureBlocks": 0
     },
     "d1920--settings-barrierefreiheit": {
@@ -422,7 +422,7 @@
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 6,
+      "colouredAboveFold": 4,
       "signatureBlocks": 0
     },
     "d1920--settings-benachrichtigungen": {
@@ -434,11 +434,11 @@
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 5,
+      "colouredAboveFold": 3,
       "signatureBlocks": 0
     },
     "d1920--settings-darstellung": {
-      "height": 1138,
+      "height": 1499,
       "buttons": 14,
       "links": 31,
       "icons": 36,
@@ -446,7 +446,7 @@
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 17,
+      "colouredAboveFold": 14,
       "signatureBlocks": 0
     },
     "d1920--settings-einrichtung": {
@@ -458,7 +458,7 @@
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 5,
+      "colouredAboveFold": 3,
       "signatureBlocks": 0
     },
     "d1920--settings-entwickler": {
@@ -470,7 +470,7 @@
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 5,
+      "colouredAboveFold": 3,
       "signatureBlocks": 0
     },
     "d1920--settings-ki": {
@@ -482,7 +482,7 @@
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 8,
+      "colouredAboveFold": 6,
       "signatureBlocks": 0
     },
     "d1920--settings-module": {
@@ -494,7 +494,7 @@
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 19,
+      "colouredAboveFold": 17,
       "signatureBlocks": 0
     },
     "d1920--settings-schnellerfassung": {
@@ -506,7 +506,7 @@
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 6,
+      "colouredAboveFold": 4,
       "signatureBlocks": 0
     },
     "d1920--settings-sicherheit": {
@@ -518,7 +518,7 @@
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 6,
+      "colouredAboveFold": 3,
       "signatureBlocks": 0
     },
     "d1920--settings-sync": {
@@ -530,7 +530,7 @@
       "borders": 1,
       "shadows": 0,
       "surfaceLanguages": 1,
-      "colouredAboveFold": 6,
+      "colouredAboveFold": 4,
       "signatureBlocks": 0
     },
     "d1920--settings-ueber": {
@@ -542,7 +542,7 @@
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 8,
+      "colouredAboveFold": 6,
       "signatureBlocks": 0
     },
     "d1920--settings-updates": {
@@ -554,7 +554,7 @@
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 4,
+      "colouredAboveFold": 2,
       "signatureBlocks": 0
     },
     "d1920--settings-verbindungen": {
@@ -566,7 +566,7 @@
       "borders": 1,
       "shadows": 0,
       "surfaceLanguages": 1,
-      "colouredAboveFold": 6,
+      "colouredAboveFold": 4,
       "signatureBlocks": 0
     },
     "d1920--settings-werkzeuge": {
@@ -837,7 +837,7 @@
       "height": 8540,
       "buttons": 50,
       "links": 28,
-      "icons": 34,
+      "icons": 39,
       "firstScreenActions": 18,
       "borders": 0,
       "shadows": 0,
@@ -1002,15 +1002,15 @@
       "signatureBlocks": 0
     },
     "p412--settings-darstellung": {
-      "height": 1280,
+      "height": 1801,
       "buttons": 9,
       "links": 6,
-      "icons": 11,
-      "firstScreenActions": 13,
+      "icons": 14,
+      "firstScreenActions": 11,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 8,
+      "colouredAboveFold": 0,
       "signatureBlocks": 0
     },
     "p412--settings-einrichtung": {

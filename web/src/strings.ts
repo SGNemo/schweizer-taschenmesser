@@ -346,6 +346,9 @@ export const de = {
     deleteData: 'Daten löschen',
     deleteDataHint: 'Alle Einträge dieses Moduls werden entfernt.',
     devOnly: 'Entwickler',
+    pcOnly: 'Nur am PC',
+    pcOnlyHint: 'Gibt es in der App für Windows.',
+    pcOnlyAddress: (name: string) => `„${name}“ gibt es nur in der App für Windows.`,
   },
   settings: {
     title: 'Einstellungen',
