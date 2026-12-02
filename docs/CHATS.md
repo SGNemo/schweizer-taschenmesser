@@ -31,6 +31,7 @@ Not stored in this file: `npm run chats:sync` prints the list from GitHub (`chat
 8. „Open questions“ in den Texten der gemergten PRs #656 (`disk_delete` nur per Attribut `async`?), #632, #490, #492, #1070, #1139: beantworten (Bullet in `decisions/`) oder streichen.
 9. Planer-Zentrale ([planner-hub](design/planner-hub/README.md) „Waits on the maintainer“): D2/D3, Reiz-Budget R1. (so lassen)
 10. „Werte ausblenden“ (DESIGN-CHECK K2): nur Kopfzahl + Zeile darunter (so gebaut, #752) oder alle Beträge der Geld-Seiten und Karten? (alle Geld-Karten, Wunsch aus Budgets; eigener kleiner PR)
+11. QA 7 – Plan freigeben: [qa/round-7/PLAN.md](qa/round-7/PLAN.md) „Fragen an Sven“ (alle Empfehlungen; „ok“ reicht)
 
 **Handgriffe:**
 
