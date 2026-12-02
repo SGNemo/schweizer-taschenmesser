@@ -140,13 +140,12 @@ test.describe('Weather module', () => {
   }) => {
     const seen = await mockWeather(page);
     await ready(page, '/');
-    const widget = page.getByTestId('widget-weather:today');
-    await expect(widget).toBeVisible();
-    await expect(widget).toContainText('Noch kein Ort gewählt.');
-    await expect(widget.getByRole('link', { name: 'Ort wählen' })).toHaveAttribute(
-      'href',
-      '/weather',
-    );
+    // not set up: one entry of „Noch einzurichten“ with its step instead of a card (QA round 7 H1)
+    const entry = page.getByTestId('home-setup-weather:today');
+    await expect(entry).toBeVisible();
+    await expect(page.getByTestId('widget-weather:today')).toHaveCount(0);
+    await entry.getByRole('button', { name: 'Wetter heute: Ort wählen' }).click();
+    await expect(page).toHaveURL(/\/weather/);
     expect(seen).toEqual([]);
   });
 
