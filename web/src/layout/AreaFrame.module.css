@@ -247,9 +247,6 @@
 .stageTabs {
   background: var(--bg);
 }
-.stageTitle > .inner {
-  padding-bottom: var(--space-2);
-}
 .stageTabs > .inner {
   padding-top: 0;
 }
@@ -266,7 +263,7 @@
 }
 /* The picture starts under the title row: its first line (the temperature) keeps some sky above it. */
 .stage .inner {
-  padding-top: var(--space-4);
+  padding-top: var(--space-2);
 }
 /* The weather's head (signature `sky`, round 2 CONCEPT §5): 320 px with the title row, the scene fills what the row
    leaves; one column of text, and two hint rows still fit inside the 320 px. */
