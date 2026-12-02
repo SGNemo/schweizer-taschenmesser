@@ -29,7 +29,7 @@
   align-self: stretch;
   /* Bleeds through the page gutters up to the shell's edges; the hairline below it is the one line of the head. The
      right gutter is narrower by a classic scrollbar's width where the shell sets `--frame-bleed-end` (AppShell). */
-  margin: 0 calc(-1 * var(--frame-bleed-end, var(--frame-bleed-x, 0px))) var(--space-4)
+  margin: 0 calc(-1 * var(--frame-bleed-end, var(--frame-bleed-x, 0px))) var(--head-gap)
     calc(-1 * var(--frame-bleed-x, 0px));
   background: var(--bg);
   border-bottom: 1px solid var(--border);
@@ -177,7 +177,7 @@
 .tabs {
   display: flex;
   align-items: flex-end;
-  height: calc(var(--touch) + var(--space-1));
+  height: var(--head-tabs);
   min-width: 0;
 }
 .tabs:empty:not([data-hold='true']) {
@@ -346,7 +346,6 @@
   .head {
     --head-fold: calc(var(--head-pad) + var(--head-row));
     top: calc(var(--topbar-h, 0px) - var(--head-fold));
-    margin-bottom: var(--space-3);
   }
   .head:has(nav[data-module-row]) {
     --head-fold: calc(var(--head-pad) + var(--head-row) + var(--touch));

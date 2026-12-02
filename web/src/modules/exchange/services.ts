@@ -1,10 +1,29 @@
+import { bus } from '@/core/events';
+import { setDeviceTargets } from '@/core/exchange/send';
 import { loadStoredModuleState } from '@/core/modules/activation';
 import { getPlatform } from '@/core/platform';
-import type { ExchangeEvent, ExchangeService, ExchangeSession } from '@/core/platform/types';
-import { HISTORY_PER_DEVICE, UNDO_KEEP_MS, expired, problemOf } from './logic';
+import type {
+  ExchangeEvent,
+  ExchangeFile,
+  ExchangeService,
+  ExchangeSession,
+} from '@/core/platform/types';
+import {
+  HISTORY_PER_DEVICE,
+  UNDO_KEEP_MS,
+  bodyOf,
+  expired,
+  fits,
+  kindOf,
+  newItemId,
+  PHONE_PEER,
+  problemOf,
+} from './logic';
 import { now } from '@/core/time/now';
 import { itemRepo } from './repo';
 import { useExchangeView } from './state';
+import { pruneAnswered } from './files';
+import { noteArrival } from './notice';
 
 /**
  * The module's background work, started with the app (`contributions.services`):
@@ -35,6 +54,63 @@ interface Life {
 }
 let pulling: Promise<void> = Promise.resolve();
 
+/** PC: incoming files this run has seen (`null` until the first list: what is there at start is not new). */
+let seenIn: Set<string> | null = null;
+
+/** The exchange page is in front: what arrives is in view, no notification (package 4). */
+function pageInView(): boolean {
+  if (typeof document === 'undefined') return false;
+  return document.visibilityState === 'visible' && location.pathname.startsWith('/exchange');
+}
+
+/** PC (package 4): new arrivals go into the notification's burst (counts only; off unless switched on). */
+function arrived(ex: ExchangeService, got: { items: number; files: number; asking: number }): void {
+  if (ex.side !== 'pc' || got.items + got.files === 0 || pageInView()) return;
+  void noteArrival(got, now()).catch(() => undefined);
+}
+
+/** PC: incoming files not seen before, for the notification. */
+function newFiles(ex: ExchangeService, files: readonly ExchangeFile[]): void {
+  if (ex.side !== 'pc') return;
+  const incoming = files.filter((f) => f.direction === 'in' && f.state !== 'withdrawn');
+  if (seenIn === null) {
+    seenIn = new Set(incoming.map((f) => f.token));
+    return;
+  }
+  const seen = seenIn;
+  const fresh = incoming.filter((f) => !seen.has(f.token));
+  for (const f of fresh) seen.add(f.token);
+  arrived(ex, {
+    items: 0,
+    files: fresh.length,
+    asking: fresh.filter((f) => f.state === 'asking').length,
+  });
+}
+
+/**
+ * The files either way, read again from the shell (package 2c). Many notes in a row (progress at
+ * most four times a second per file) are read once per 200 ms.
+ */
+export async function refreshFiles(ex: ExchangeService): Promise<void> {
+  try {
+    const files = await ex.files();
+    pruneAnswered(files);
+    newFiles(ex, files);
+    useExchangeView.setState({ files });
+  } catch {
+    // the shell's list stays as it was; the next note reads it again
+  }
+}
+
+let filesTimer: ReturnType<typeof setTimeout> | null = null;
+function filesSoon(ex: ExchangeService): void {
+  if (filesTimer) return;
+  filesTimer = setTimeout(() => {
+    filesTimer = null;
+    void refreshFiles(ex);
+  }, 200);
+}
+
 /**
  * Takes received items and answers over into the history (stored, then confirmed). One run at a
  * time: the shell hands out the same items until they are confirmed, so two runs side by side
@@ -54,6 +130,7 @@ function serial(work: () => Promise<void>): Promise<void> {
 async function pullOnce(ex: ExchangeService): Promise<void> {
   const { items, answers } = await ex.take();
   const keep: { peer: string; id: string }[] = [];
+  let fresh = 0;
   for (const item of items) {
     // removed cards count too: a confirm that did not land must not bring one back
     const known = await itemRepo.table
@@ -69,9 +146,11 @@ async function pullOnce(ex: ExchangeService): Promise<void> {
         state: 'received',
         unseen: true,
       });
+      fresh++;
     }
     keep.push({ peer: item.peer, id: item.id });
   }
+  arrived(ex, { items: fresh, files: 0, asking: 0 });
   for (const a of answers) await answered(a.id, a.state, a.peer);
   if (keep.length || answers.length) {
     await ex.confirm(
@@ -145,10 +224,12 @@ async function resend(ex: ExchangeService, states: readonly string[]): Promise<v
 function onPhoneEvent(ex: ExchangeService, e: ExchangeEvent, life: Life): void {
   if (e.type === 'received') void pull(ex).catch(() => undefined);
   else if (e.type === 'answer') void serial(() => answered(e.id, e.state)).catch(() => undefined);
-  // file cards come with package 2c; the shell keeps their state meanwhile
-  else if (e.type === 'file') return;
+  // a file's state or progress (also after `closed`: its last state comes as the session ends)
+  else if (e.type === 'file') filesSoon(ex);
   else {
     life.closed = true;
+    // once after the end: what paused or went back into the queue
+    void refreshFiles(ex);
     // an older session's end (it was replaced or dropped) says nothing about the current one
     if (life.session !== null && life.session !== session) return;
     session = null;
@@ -234,9 +315,79 @@ export async function sweep(at = now()): Promise<void> {
 
 export async function refreshPc(ex: ExchangeService): Promise<void> {
   try {
-    useExchangeView.setState({ pc: await ex.status() });
+    const pc = await ex.status();
+    pruneAnswered(pc.files);
+    newFiles(ex, pc.files);
+    useExchangeView.setState({ pc, files: pc.files });
   } catch {
     useExchangeView.setState({ pc: null });
+  }
+}
+
+/**
+ * Where other modules may send to (package 3, `core/exchange/send.ts`): the PC's granted, unpaused phones
+ * while the hub runs and the module is on at this PC; the phone's PC unless it is not paired.
+ */
+export function publishTargets(ex: ExchangeService): void {
+  const v = useExchangeView.getState();
+  if (ex.side === 'pc') {
+    const pc = v.pc;
+    const targets =
+      pc?.running && pc.enabled
+        ? pc.devices.filter((d) => d.on && !d.paused).map((d) => ({ id: d.id, name: d.name }))
+        : [];
+    setDeviceTargets('pc', targets);
+  } else if (ex.side === 'phone') {
+    // what the PC holds back is said after sending (never the usual „sobald du im Heimnetz bist“)
+    const waiting =
+      v.problem === 'exchangeOff' || v.problem === 'notGranted' || v.problem === 'paused'
+        ? v.problem
+        : null;
+    setDeviceTargets(
+      'phone',
+      v.problem === 'notPaired' ? [] : [{ id: PHONE_PEER, name: '' }],
+      waiting,
+    );
+  }
+}
+
+/**
+ * One outgoing card from a text or a link – the page's field and other modules (`exchange.sendRequested`) both
+ * lay it here – then sent (on the phone it waits for the session). Cut nothing: too long is said.
+ */
+export async function sendRequested(
+  ex: ExchangeService,
+  req: { body: string; peer?: string; clip?: true },
+): Promise<'queued' | 'too-long' | 'failed'> {
+  // the clipboard (package 4) stays a clipboard card: copy only at the other end, never opened as a link
+  const kind = req.clip ? 'clip' : kindOf(req.body);
+  const body = bodyOf(req.body, kind);
+  if (!fits(body)) return 'too-long';
+  let peer: string | undefined;
+  if (ex.side === 'phone') peer = PHONE_PEER;
+  else {
+    // a named device must be granted (paused: the card waits there, as the page's field does); none named: the
+    // first one that takes it now
+    const granted = (useExchangeView.getState().pc?.devices ?? []).filter((d) => d.on);
+    peer = req.peer
+      ? granted.find((d) => d.id === req.peer)?.id
+      : granted.find((d) => !d.paused)?.id;
+  }
+  if (!peer) return 'failed';
+  try {
+    const row = await itemRepo.create({
+      peer,
+      itemId: newItemId(),
+      direction: 'out',
+      kind,
+      body,
+      state: 'waiting',
+      unseen: false,
+    });
+    await deliver(ex, row.id).catch(() => undefined);
+    return 'queued';
+  } catch {
+    return 'failed';
   }
 }
 
@@ -245,7 +396,21 @@ export default function start(): () => void {
   if (!ex.side) return () => undefined;
   void sweep().catch(() => undefined);
   const sweeper = setInterval(() => void sweep().catch(() => undefined), SWEEP_EVERY_MS);
-  const stops: (() => void)[] = [() => clearInterval(sweeper)];
+  const stops: (() => void)[] = [
+    () => clearInterval(sweeper),
+    // package 3: other modules send through the bus, never by importing this one
+    bus.on('exchange.sendRequested', async (req) => req.reply(await sendRequested(ex, req))),
+    useExchangeView.subscribe(() => publishTargets(ex)),
+    () => setDeviceTargets(null, []),
+    () => {
+      seenIn = null;
+    },
+    () => {
+      if (filesTimer) clearTimeout(filesTimer);
+      filesTimer = null;
+    },
+  ];
+  publishTargets(ex);
   if (ex.side === 'pc') {
     const changed = () => {
       // one take at a time is enough: the next tick picks up what came meanwhile
@@ -268,6 +433,8 @@ export default function start(): () => void {
     let taking = false;
     changed();
     stops.push(ex.onChanged(changed));
+    // a state change comes with `exchange://changed` too (read above); progress alone reads the list
+    stops.push(ex.onFile((_token, progress) => (progress ? filesSoon(ex) : undefined)));
     // the service stops when the module goes off (here or by sync) and when the app quits: only
     // the first switches the PC's exchange off, so phones hear `exchange-off` (narrowing, no dialog)
     stops.push(() => {
@@ -280,6 +447,7 @@ export default function start(): () => void {
   } else {
     running = true;
     let catchingUp = false;
+    void refreshFiles(ex);
     void connect(ex);
     const retry = setInterval(() => void connect(ex), RETRY_EVERY_MS);
     const ping = setInterval(() => {

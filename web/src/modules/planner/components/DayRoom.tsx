@@ -346,13 +346,14 @@ export function RoomHint({
 }
 
 /**
- * One hint line of the room (planner-day-look LOOK §1 „Hint“): 44 px, sunken; an icon, the sentence, at most one text
- * action. Overload keeps the warning ink with its icon – never colour alone.
+ * One hint line of the room (planner-day-look LOOK §1 „Hint“): 44 px, sunken; an icon, the sentence, one text action
+ * (the overload line: two). Overload keeps the warning ink with its icon – never colour alone.
  */
 export function HintLine({
   icon,
   text,
   action,
+  second,
   close,
   warn,
   testId,
@@ -360,6 +361,8 @@ export function HintLine({
   icon: IconName;
   text: string;
   action?: { label: string; onClick: () => void };
+  /** A second text action after the first (QA 7 P5: „Rest verteilen · Nur das hier …“ on the overload line). */
+  second?: { label: string; onClick: () => void };
   /** ✕ at the line's end (the routines offer, package 2a): ends the hint on this device. */
   close?: { label: string; onClick: () => void };
   warn?: boolean;
@@ -378,6 +381,14 @@ export function HintLine({
             <span aria-hidden="true"> · </span>
             <button type="button" className={styles.textLink} onClick={action.onClick}>
               {action.label}
+            </button>
+          </>
+        ) : null}
+        {second ? (
+          <>
+            <span aria-hidden="true"> · </span>
+            <button type="button" className={styles.textLink} onClick={second.onClick}>
+              {second.label}
             </button>
           </>
         ) : null}

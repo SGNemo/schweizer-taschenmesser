@@ -6,9 +6,23 @@ import type { ModuleManifest, WidgetDef, WidgetPicture } from '@/core/modules/ty
 export interface PictureWidget {
   key: string;
   manifest: ModuleManifest;
-  widget: WidgetDef;
+  /** Absent for a module's panorama-only picture (`ModuleManifest.scene`, key `<moduleId>:scene`). */
+  widget?: WidgetDef;
   picture: WidgetPicture;
 }
+
+/** The widget id of a module's panorama-only picture (`<moduleId>:scene`). */
+export const SCENE_ID = 'scene';
+
+/** A module's panorama-only picture as the panorama reads it: step 2 at its spot, no sign, never a card. */
+const scenePicture = (manifest: ModuleManifest): PictureWidget | undefined =>
+  manifest.scene && manifest.id !== 'accounts'
+    ? {
+        key: `${manifest.id}:${SCENE_ID}`,
+        manifest,
+        picture: { step: 2, spot: manifest.scene.spot, vars: manifest.scene.vars },
+      }
+    : undefined;
 
 /** The widget behind `<moduleId>:<widgetId>` when it has a picture. */
 export function pictureWidget(
@@ -20,24 +34,31 @@ export function pictureWidget(
   if (moduleId === 'accounts') return undefined;
   const manifest = manifests.find((m) => m.id === moduleId);
   const widget = manifest?.widgets.find((w) => w.id === widgetId);
+  if (manifest && !widget && widgetId === SCENE_ID) return scenePicture(manifest);
   if (!manifest || !widget?.picture) return undefined;
   return { key: widgetKey, manifest, widget, picture: widget.picture };
 }
 
-/** Every step-2 picture of these modules that draws in the landscape (not the weather's own scene). */
+/**
+ * Every step-2 picture of these modules that draws in the landscape (not the weather's own scene): the widgets' and the
+ * modules' panorama-only ones (`ModuleManifest.scene`, after the module's widgets).
+ */
 export function scenePictures(manifests: readonly ModuleManifest[]): PictureWidget[] {
-  return manifests.flatMap((manifest) =>
-    manifest.id === 'accounts'
-      ? []
-      : manifest.widgets
-          .filter((w) => w.picture?.step === 2 && !w.picture.own && w.picture.spot)
-          .map((widget) => ({
-            key: `${manifest.id}:${widget.id}`,
-            manifest,
-            widget,
-            picture: widget.picture!,
-          })),
-  );
+  return manifests.flatMap((manifest) => {
+    if (manifest.id === 'accounts') return [];
+    const own = scenePicture(manifest);
+    return [
+      ...manifest.widgets
+        .filter((w) => w.picture?.step === 2 && !w.picture.own && w.picture.spot)
+        .map((widget) => ({
+          key: `${manifest.id}:${widget.id}`,
+          manifest,
+          widget,
+          picture: widget.picture!,
+        })),
+      ...(own ? [own] : []),
+    ];
+  });
 }
 
 /**

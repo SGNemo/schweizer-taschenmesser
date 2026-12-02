@@ -17,9 +17,21 @@
 //!   size, type, risk, state, progress – never a path); `exchange://file` (`{ token, progress }`)
 //!   says one changed, progress at most four times a second per file.
 //!
+//! * Package 2c, commands by token (never a path in or out): `exchange_pick_files` (Rust's file
+//!   dialog), the drop on the page (`exchange_drop`, Windows: WebView2 hands the dropped files to
+//!   Rust, the page never sees a path), `exchange_answer` (_Annehmen_ / no), `exchange_withdraw`,
+//!   `exchange_forget`, `exchange_resend`, `exchange_open_file` (only `plain`, checked here),
+//!   `exchange_reveal` (_Im Ordner zeigen_), `exchange_thumb` (preview bytes of a received image),
+//!   and the receive folder (`exchange_folder`, `exchange_choose_folder`, `exchange_reset_folder`,
+//!   `exchange_reveal_folder`; stored device-local in `exchange/settings.json`). Picking, dropping
+//!   and choosing the folder are refused while a phone controls mouse and keyboard (remote control
+//!   never moves files).
+//!
 //! Nothing here logs: no text, link, name or size.
 
-use crate::exchange_files::{default_folder, forbidden_folders, ShellHost};
+use crate::exchange_files::{
+    checked_folder, default_folder, forbidden_folders, store_folder, stored_folder, ShellHost,
+};
 use crate::exchange_store::{
     hex, id_from_hex, kind_from, unix_ms, Answer, Entry, Inbox, Key, Outbox,
 };
@@ -55,6 +67,11 @@ pub struct ExchangeHost {
     /// The disk store of files (opened once per run; `None` inside when files are off here).
     disk: Mutex<Option<Option<Arc<DiskFiles>>>>,
     slot: Mutex<Option<Parts>>,
+    /// The remote-control ticket taken when a drag entered the page (`exchange_drag_start`): a
+    /// drop is queued only when no mouse/keyboard session was open at any moment since.
+    /// `Some(None)`: a drag began while no hub ran.
+    #[allow(clippy::type_complexity)]
+    drag: Mutex<Option<Option<(Arc<Remote>, lan_sync::input::remote::Ticket)>>>,
     /// A confirmation is on screen; a second one is refused instead of stacked.
     asking: AtomicBool,
 }
@@ -170,20 +187,94 @@ impl ExchangeHost {
         disk.clone().flatten()
     }
 
+    /// Whether a received file asks or comes in now: its part lives in the current folder, so the
+    /// folder may not change before it ends. A paused file does not hold it (it could for up to a
+    /// day): its part goes with the change (`drop_paused_parts`) and the file starts again.
+    fn receiving(&self, app: &AppHandle) -> bool {
+        self.disk(app).is_some_and(|d| {
+            d.views().iter().any(|v| {
+                v.direction == lan_sync::exchange::store::Direction::In
+                    && matches!(
+                        v.state,
+                        lan_sync::exchange::store::FileState::Asking
+                            | lan_sync::exchange::store::FileState::Receiving
+                    )
+            })
+        })
+    }
+
+    /// The parts of paused files in the folder that is being left go (they would lie there
+    /// unswept; the sender's next offer starts the file again from the start).
+    fn drop_paused_parts(&self, app: &AppHandle, old: &std::path::Path) {
+        let Some(disk) = self.disk(app) else {
+            return;
+        };
+        let dir = old.join(lan_sync::exchange::store::INCOMING_DIR);
+        for v in disk.views() {
+            if v.direction != lan_sync::exchange::store::Direction::In
+                || v.state != lan_sync::exchange::store::FileState::Paused
+            {
+                continue;
+            }
+            // only names the store makes: `<peer hex>-<id hex>.part` and `.json`
+            if crate::exchange_files::peer_of(&v.peer).is_none()
+                || !v.peer.bytes().all(|b| b.is_ascii_hexdigit())
+                || !crate::exchange_files::is_token(&v.id)
+            {
+                continue;
+            }
+            let stem = format!("{}-{}", v.peer, v.id);
+            let _ = std::fs::remove_file(dir.join(format!("{stem}.part")));
+            let _ = std::fs::remove_file(dir.join(format!("{stem}.json")));
+        }
+    }
+
+    /// Received files go to `folder` from now on. A store that could not open (both folders were
+    /// refused) opens at the next use; the hub offers files from its next start.
+    fn use_folder(&self, app: &AppHandle, folder: std::path::PathBuf) {
+        match self.disk(app) {
+            Some(disk) => disk.set_folder(folder),
+            None => {
+                if let Ok(mut d) = self.disk.lock() {
+                    *d = None;
+                }
+            }
+        }
+    }
+
     fn parts(&self) -> Result<Parts, String> {
         let slot = self.slot.lock().map_err(|_| "internal")?;
         Ok(slot.as_ref().ok_or("not-started")?.clone())
     }
 }
 
-fn open_disk(app: &AppHandle) -> Option<Arc<DiskFiles>> {
-    let data = exchange_dir(app)?.join("files");
-    let forbidden = forbidden_folders(
+fn forbidden(app: &AppHandle) -> Vec<std::path::PathBuf> {
+    forbidden_folders(
         crate::capture::app_data_folder(app),
         app.path().config_dir().ok(),
-    );
-    let folder = default_folder(app.path().download_dir().ok(), &forbidden)?;
-    let host = Arc::new(ShellHost::new(crate::capture::native_lang(app).tag()));
+    )
+}
+
+/// The receive folder: the one chosen at this PC (if it still may take files), else
+/// `Downloads/Nemo`; `None` when both are refused.
+fn receive_folder(app: &AppHandle) -> Option<(std::path::PathBuf, bool)> {
+    let forbidden = forbidden(app);
+    if let Some(dir) = exchange_dir(app) {
+        if let Some(chosen) = stored_folder(&dir.join("settings.json"), &forbidden) {
+            return Some((chosen, true));
+        }
+    }
+    default_folder(app.path().download_dir().ok(), &forbidden).map(|d| (d, false))
+}
+
+fn open_disk(app: &AppHandle) -> Option<Arc<DiskFiles>> {
+    let data = exchange_dir(app)?.join("files");
+    let (folder, _) = receive_folder(app)?;
+    // the word a nameless file gets follows the page's language as it is now
+    let lang_app = app.clone();
+    let host = Arc::new(ShellHost::with_live_lang(Box::new(move || {
+        crate::capture::native_lang(&lang_app).tag().to_owned()
+    })));
     let notify = app.clone();
     host.set_notify(Some(Box::new(move |token: &str, progress: bool| {
         let _ = notify.emit(FILE, FileNote { token, progress });
@@ -583,6 +674,403 @@ pub fn exchange_set_device(
         }
     }
     Ok(())
+}
+
+// ---- files by token (package 2c) ----
+
+/// What queuing picked or dropped files gave: their tokens, and how many could not go.
+#[derive(Clone, Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct QueuedFiles {
+    tokens: Vec<String>,
+    /// Over 4 GB.
+    too_large: u32,
+    /// Not a readable file (a folder, gone, no access).
+    unreadable: u32,
+}
+
+/// The device a file may be queued for now: paired, granted and not paused; never while a phone
+/// controls mouse and keyboard (remote control never moves files).
+fn file_target(state: &ExchangeHost, peer: &str) -> Result<PublicKey, String> {
+    let parts = state.parts()?;
+    if parts.remote.full_session_open() {
+        return Err("busy-controlled".to_owned());
+    }
+    let key = PublicKey::from_bytes(lan_sync::trust::file::from_hex32(peer).ok_or("bad-peer")?);
+    parts
+        .trust
+        .find_by_key(&key)
+        .filter(|d| !d.revoked)
+        .ok_or("not-found")?;
+    if !parts.exchange.enabled() || !parts.exchange.grant_of(&key).effective() {
+        return Err("paused".to_owned());
+    }
+    Ok(key)
+}
+
+/// A dialog or an answer that a phone controlling mouse and keyboard could click: the ticket is
+/// taken first, and `confirm` after the dialog refuses when such a session was open at any moment
+/// in between (the same guard as `ask`). Without a running hub no phone can control this PC.
+fn uncontrolled(
+    state: &ExchangeHost,
+) -> Result<Option<(Arc<Remote>, lan_sync::input::remote::Ticket)>, String> {
+    let Ok(parts) = state.parts() else {
+        return Ok(None);
+    };
+    let ticket = parts.remote.ticket();
+    if parts.remote.full_session_open() {
+        return Err("busy-controlled".to_owned());
+    }
+    Ok(Some((parts.remote.clone(), ticket)))
+}
+
+fn still_uncontrolled(
+    guard: Option<(Arc<Remote>, lan_sync::input::remote::Ticket)>,
+) -> Result<(), String> {
+    match guard {
+        Some((remote, ticket)) => remote
+            .confirm(ticket)
+            .map_err(|_| "busy-controlled".to_owned()),
+        None => Ok(()),
+    }
+}
+
+/// As `still_uncontrolled`, and against the hub that runs now: when it is not the one the ticket
+/// was taken from (none ran, or it was restarted – every start makes a new `Remote`), it must not
+/// have had a mouse/keyboard session at all.
+fn still_uncontrolled_in(
+    state: &ExchangeHost,
+    guard: Option<(Arc<Remote>, lan_sync::input::remote::Ticket)>,
+) -> Result<(), String> {
+    if let Ok(parts) = state.parts() {
+        let same = guard
+            .as_ref()
+            .is_some_and(|(remote, _)| Arc::ptr_eq(remote, &parts.remote));
+        if !same && (parts.remote.full_session_open() || parts.remote.full_opened().0 > 0) {
+            return Err("busy-controlled".to_owned());
+        }
+    }
+    still_uncontrolled(guard)
+}
+
+/// Queues files Rust got from the dialog or the drop (hashes each: never on the main thread).
+fn queue_paths(disk: &DiskFiles, key: &PublicKey, paths: &[std::path::PathBuf]) -> QueuedFiles {
+    let mut out = QueuedFiles::default();
+    for path in paths.iter().take(MAX_PICK) {
+        match disk.queue(key.as_bytes(), path, None) {
+            Ok(token) => out.tokens.push(token),
+            Err(lan_sync::exchange::store::QueueError::TooLarge) => out.too_large += 1,
+            Err(_) => out.unreadable += 1,
+        }
+    }
+    out.unreadable += paths.len().saturating_sub(MAX_PICK) as u32;
+    out
+}
+
+/// At most this many files per pick or drop.
+const MAX_PICK: usize = 20;
+
+/// Rust's own file dialog: the chosen files are queued for `peer`. `cancelled` when nothing was
+/// chosen.
+#[tauri::command(async)]
+pub fn exchange_pick_files(
+    app: AppHandle,
+    state: State<'_, ExchangeHost>,
+    peer: String,
+) -> Result<QueuedFiles, String> {
+    use tauri_plugin_dialog::DialogExt as _;
+    let key = file_target(&state, &peer)?;
+    let disk = state.disk(&app).ok_or("no-folder")?;
+    let guard = uncontrolled(&state)?;
+    let lang = crate::capture::native_lang(&app);
+    let mut dialog = app
+        .dialog()
+        .file()
+        .set_title(texts::exchange_pick_title(lang));
+    if let Some(window) = app.get_webview_window("main") {
+        dialog = dialog.set_parent(&window);
+    }
+    let picked = dialog.blocking_pick_files().ok_or("cancelled")?;
+    let paths: Vec<std::path::PathBuf> = picked
+        .into_iter()
+        .filter_map(|f| f.into_path().ok())
+        .collect();
+    // checked again after the dialog: a remote session (even one already closed again) or a
+    // pause may have started meanwhile
+    still_uncontrolled_in(&state, guard)?;
+    file_target(&state, &peer)?;
+    Ok(queue_paths(&disk, &key, &paths))
+}
+
+/// Files dropped on the page (Windows: handed to Rust by WebView2, see `exchange_drop`); queued
+/// on a worker thread, the page hears `exchange://dropped` with the outcome.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn dropped(app: &AppHandle, peer: &str, paths: Vec<std::path::PathBuf>) {
+    let app = app.clone();
+    let peer = peer.to_owned();
+    std::thread::spawn(move || {
+        let state = app.state::<ExchangeHost>();
+        // the drag's ticket, once: a drop without one (or after a remote session) queues nothing
+        let ticket = state.drag.lock().ok().and_then(|mut d| d.take());
+        let checked = match ticket {
+            Some(guard) => still_uncontrolled_in(&state, guard),
+            // no drag began on the page (the page waits for its start before it drops)
+            None => Err("failed".to_owned()),
+        };
+        let outcome = checked
+            .and_then(|()| file_target(&state, &peer))
+            .and_then(|key| {
+                let disk = state.disk(&app).ok_or("no-folder")?;
+                Ok(queue_paths(&disk, &key, &paths))
+            });
+        let _ = app.emit(
+            DROPPED,
+            match outcome {
+                Ok(q) => DropNote {
+                    queued: q,
+                    error: None,
+                },
+                Err(e) => DropNote {
+                    queued: QueuedFiles::default(),
+                    error: Some(e),
+                },
+            },
+        );
+    });
+}
+
+/// A drag entered the exchange page: the remote-control ticket is taken now and checked at the
+/// drop (a phone that controls mouse and keyboard must never move files, also not by dragging).
+#[tauri::command(async)]
+pub fn exchange_drag_start(state: State<'_, ExchangeHost>) -> Result<(), String> {
+    // an older drag's ticket never carries over, also not when this one is refused
+    if let Ok(mut d) = state.drag.lock() {
+        *d = None;
+    }
+    let guard = uncontrolled(&state)?;
+    if let Ok(mut d) = state.drag.lock() {
+        *d = Some(guard);
+    }
+    Ok(())
+}
+
+/// The outcome of a drop (no path, no name).
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DropNote {
+    queued: QueuedFiles,
+    error: Option<String>,
+}
+
+const DROPPED: &str = "exchange://dropped";
+
+fn disk_of(app: &AppHandle, state: &ExchangeHost) -> Result<Arc<DiskFiles>, String> {
+    state.disk(app).ok_or_else(|| "no-folder".to_owned())
+}
+
+/// _Annehmen_ (`yes`) or no for files that ask; a yes after the session ended counts for the
+/// next offer of the same file. Returns how many were answered.
+#[tauri::command(async)]
+pub fn exchange_answer(
+    app: AppHandle,
+    state: State<'_, ExchangeHost>,
+    tokens: Vec<String>,
+    yes: bool,
+) -> Result<u32, String> {
+    let disk = disk_of(&app, &state)?;
+    // a controlling phone must not approve its own large file past the PC owner's question
+    if yes {
+        still_uncontrolled_in(&state, uncontrolled(&state)?)?;
+    }
+    Ok(tokens.iter().filter(|t| disk.answer(t, yes)).count() as u32)
+}
+
+/// Takes an outgoing file out of the queue (cancelled at the device if it was offered).
+#[tauri::command(async)]
+pub fn exchange_withdraw(
+    app: AppHandle,
+    state: State<'_, ExchangeHost>,
+    token: String,
+) -> Result<bool, String> {
+    Ok(disk_of(&app, &state)?.withdraw(&token))
+}
+
+/// Removes finished cards; received files stay in their folder.
+#[tauri::command(async)]
+pub fn exchange_forget(
+    app: AppHandle,
+    state: State<'_, ExchangeHost>,
+    tokens: Vec<String>,
+) -> Result<(), String> {
+    let disk = disk_of(&app, &state)?;
+    let cache = app.path().app_cache_dir().ok();
+    crate::exchange_files::forget(&disk, cache.as_deref(), &tokens);
+    let _ = app.emit(CHANGED, ());
+    Ok(())
+}
+
+/// „Nochmal senden“: a finished outgoing file is queued again (new token). `gone`: the file is
+/// no longer where it was – the page asks to choose it again.
+#[tauri::command(async)]
+pub fn exchange_resend(
+    app: AppHandle,
+    state: State<'_, ExchangeHost>,
+    token: String,
+) -> Result<String, String> {
+    let disk = disk_of(&app, &state)?;
+    let peer = disk.view(&token).ok_or("not-found")?.peer;
+    file_target(&state, &peer)?;
+    crate::exchange_files::resend(&disk, &token).map_err(str::to_owned)
+}
+
+/// _Öffnen_: only a received `plain` file (checked here, never trusted from the page); „andere“
+/// never.
+#[tauri::command(async)]
+pub fn exchange_open_file(
+    app: AppHandle,
+    state: State<'_, ExchangeHost>,
+    token: String,
+) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt as _;
+    let disk = disk_of(&app, &state)?;
+    // remote control never touches files: a click of a controlling phone opens nothing
+    still_uncontrolled_in(&state, uncontrolled(&state)?)?;
+    let path = crate::exchange_files::openable(&disk, &token).ok_or("not-openable")?;
+    app.opener()
+        .open_path(path.to_string_lossy(), None::<&str>)
+        .map_err(|_| "failed".to_owned())
+}
+
+/// _Im Ordner zeigen_: the received file selected in its folder (every risk class). Showing runs
+/// nothing and moves nothing, so it needs no remote-control guard (unlike _Öffnen_).
+#[tauri::command(async)]
+pub fn exchange_reveal(
+    app: AppHandle,
+    state: State<'_, ExchangeHost>,
+    token: String,
+) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt as _;
+    let disk = disk_of(&app, &state)?;
+    let path = crate::exchange_files::received(&disk, &token).ok_or("gone")?;
+    app.opener()
+        .reveal_item_in_dir(path)
+        .map_err(|_| "failed".to_owned())
+}
+
+/// The files either way (the list of `exchange_status` alone, for progress notes).
+#[tauri::command(async)]
+pub fn exchange_files(app: AppHandle, state: State<'_, ExchangeHost>) -> Vec<FileView> {
+    state.disk(&app).map(|d| d.views()).unwrap_or_default()
+}
+
+/// The preview of a received image (JPEG bytes), made here on first use; empty when there is none.
+#[tauri::command(async)]
+pub fn exchange_thumb(
+    app: AppHandle,
+    state: State<'_, ExchangeHost>,
+    token: String,
+) -> Result<tauri::ipc::Response, String> {
+    let since = crate::exchange_files::wipes();
+    let disk = disk_of(&app, &state)?;
+    let cache = app.path().app_cache_dir().map_err(|_| "no-data-dir")?;
+    let bytes = crate::exchange_files::thumbnail(&disk, &cache, &token, since).unwrap_or_default();
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
+/// The receive folder as the page may see it: its last name only, whether it was chosen here,
+/// and whether files can come in at all.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FolderDto {
+    name: Option<String>,
+    chosen: bool,
+}
+
+#[tauri::command(async)]
+pub fn exchange_folder(app: AppHandle) -> FolderDto {
+    match receive_folder(&app) {
+        Some((dir, chosen)) => FolderDto {
+            name: dir.file_name().map(|n| n.to_string_lossy().into_owned()),
+            chosen,
+        },
+        None => FolderDto {
+            name: None,
+            chosen: false,
+        },
+    }
+}
+
+/// Rust's folder dialog: `set`, `refused` (a startup, system or linked folder; nothing stored) or
+/// `cancelled`. Received files go there from the next file on.
+#[tauri::command(async)]
+pub fn exchange_choose_folder(
+    app: AppHandle,
+    state: State<'_, ExchangeHost>,
+) -> Result<String, String> {
+    use tauri_plugin_dialog::DialogExt as _;
+    let guard = uncontrolled(&state)?;
+    // a part of a file that is still coming in lives in the current folder
+    if state.receiving(&app) {
+        return Err("busy".to_owned());
+    }
+    let lang = crate::capture::native_lang(&app);
+    let mut dialog = app
+        .dialog()
+        .file()
+        .set_title(texts::exchange_folder_title(lang));
+    if let Some(window) = app.get_webview_window("main") {
+        dialog = dialog.set_parent(&window);
+    }
+    let Some(chosen) = dialog.blocking_pick_folder() else {
+        return Ok("cancelled".into());
+    };
+    still_uncontrolled_in(&state, guard)?;
+    if state.receiving(&app) {
+        return Err("busy".to_owned());
+    }
+    let chosen = chosen.into_path().map_err(|_| "dir")?;
+    let Some(folder) = checked_folder(&chosen, &forbidden(&app)) else {
+        return Ok("refused".into());
+    };
+    let dir = exchange_dir(&app).ok_or("no-data-dir")?;
+    let old = receive_folder(&app).map(|(d, _)| d);
+    store_folder(&dir.join("settings.json"), Some(&folder))?;
+    if let Some(old) = old.filter(|o| *o != folder) {
+        state.drop_paused_parts(&app, &old);
+    }
+    state.use_folder(&app, folder);
+    Ok("set".into())
+}
+
+/// Back to `Downloads/Nemo`. (An offer that arrives between the `busy` check and the switch
+/// still writes its part to the old folder and ends `failed`; accepted – the window is one call.)
+#[tauri::command(async)]
+pub fn exchange_reset_folder(app: AppHandle, state: State<'_, ExchangeHost>) -> Result<(), String> {
+    still_uncontrolled_in(&state, uncontrolled(&state)?)?;
+    if state.receiving(&app) {
+        return Err("busy".to_owned());
+    }
+    let forbidden = forbidden(&app);
+    let folder = default_folder(app.path().download_dir().ok(), &forbidden).ok_or("no-folder")?;
+    let dir = exchange_dir(&app).ok_or("no-data-dir")?;
+    let old = receive_folder(&app).map(|(d, _)| d);
+    store_folder(&dir.join("settings.json"), None)?;
+    if let Some(old) = old.filter(|o| *o != folder) {
+        state.drop_paused_parts(&app, &old);
+    }
+    state.use_folder(&app, folder);
+    Ok(())
+}
+
+/// Opens the receive folder in the file manager (created when it is not there yet).
+#[tauri::command(async)]
+pub fn exchange_reveal_folder(app: AppHandle) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt as _;
+    let (dir, _) = receive_folder(&app).ok_or("no-folder")?;
+    std::fs::create_dir_all(&dir).map_err(|_| "io")?;
+    app.opener()
+        .open_path(dir.to_string_lossy(), None::<&str>)
+        .map_err(|_| "failed".to_owned())
 }
 
 /// The native question, never while a phone controls mouse and keyboard (it could click it).

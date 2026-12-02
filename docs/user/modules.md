@@ -11,7 +11,7 @@ In the **module library** you turn modules on and off (when turning one off: kee
 | Area | Module | What it does | Status |
 |---|---|---|---|
 | **Plan** | Calendar | Events in month, week and day view | on by default |
-|  | Planner | Spreads your open to-dos over the coming days | optional |
+|  | Planner | Spreads your open to-dos over the coming days | on for new installations |
 |  | To-dos | Tasks in lists with priorities, due date and subtasks | on by default |
 |  | Habits | Daily and weekly goals with rings | optional |
 |  | Time tracking | Start and stop with one click, projects and clients with colour and hourly rate | optional |
@@ -34,7 +34,7 @@ In the **module library** you turn modules on and off (when turning one off: kee
 |  | Feeds | Your subscribed feeds (news, blogs, podcasts) in one place, sorted by group | optional |
 |  | Mail | Inbox, search and reading mail | preview, Windows app only |
 |  | Music | Spotify on one page | preview |
-|  | Device drop | Send notes and links between phone and PC | preview, Windows and Android apps only |
+|  | Device drop | Send notes, links, images and files between phone and PC | preview, Windows and Android apps only |
 | **Vault** | Documents | IDs, contracts, insurance and warranties with end date, notice period and an attached file | optional |
 |  | Passwords | Password vault | optional |
 | **System** | Device status | Backup, sync, storage and updates of this device on one page, plus a backup to download | on for new installations |

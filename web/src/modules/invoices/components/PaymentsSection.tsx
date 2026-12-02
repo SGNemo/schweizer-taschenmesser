@@ -1,10 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
+import { useAmountLabel, useAmountMask } from '@/core/focus/maskAmounts';
+import { useValuesMasked } from '@/core/focus/reveal';
 import { formatMoney, formatMoneyInput, parseMoney } from '@/core/money';
 import { formatDay, today } from '@/core/time/dates';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
-import { Button, Icon, TextField } from '@/ui';
+import { Button, Icon, SensitiveValue, TextField } from '@/ui';
 import { addPayment, removePayment } from '../actions';
 import { paidSum, remainingMinor } from '../logic';
 import { invoiceRepo } from '../repo';
@@ -29,6 +31,11 @@ export function PaymentsSection({
   const [date, setDate] = useState(today());
   const [error, setError] = useState('');
   const e = t.invoices.ext.payment;
+  // "Werte ausblenden": the part payments are a view (the rest line is its figure to reveal); the editor's own
+  // fields around them stay readable.
+  const masked = useValuesMasked();
+  const mask = useAmountMask();
+  const label = useAmountLabel();
   if (!invoice) return null;
   const rest = remainingMinor(invoice);
   const money = (m: number) => formatMoney(m, currency);
@@ -61,11 +68,11 @@ export function PaymentsSection({
         <ul className={styles.paymentList}>
           {(invoice.payments ?? []).map((p) => (
             <li key={p.id}>
-              <span>{e.row(money(p.amountMinor), formatDay(p.date, 'P'))}</span>
+              <span>{mask(e.row(money(p.amountMinor), formatDay(p.date, 'P')))}</span>
               <Button
                 variant="ghost"
                 size="sm"
-                aria-label={`${e.remove}: ${money(p.amountMinor)}`}
+                aria-label={label(`${e.remove}: ${money(p.amountMinor)}`)}
                 onClick={() => void removePayment(invoiceId, p.id)}
               >
                 <Icon name="trash" size={16} />
@@ -76,14 +83,14 @@ export function PaymentsSection({
       )}
       {paidSum(invoice) > 0 ? (
         <p className={styles.muted} data-testid="payment-rest">
-          {t.invoices.ext.state.rest(money(rest))}
+          <SensitiveValue compact>{t.invoices.ext.state.rest(money(rest))}</SensitiveValue>
         </p>
       ) : null}
       <div className={styles.split}>
         <TextField
           label={e.amount}
           inputMode="decimal"
-          placeholder={formatMoneyInput(rest)}
+          placeholder={masked ? undefined : formatMoneyInput(rest)}
           value={amount}
           onChange={(ev) => {
             setAmount(ev.target.value);
@@ -95,7 +102,7 @@ export function PaymentsSection({
             ev.preventDefault();
             void add();
           }}
-          error={error}
+          error={label(error)}
         />
         <TextField
           label={e.date}

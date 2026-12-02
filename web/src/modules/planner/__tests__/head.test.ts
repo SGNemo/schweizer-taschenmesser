@@ -9,16 +9,32 @@ const row = (key: string, title = key): BoardRow =>
 const day = (
   date: string,
   rows: BoardRow[] = [],
-  cap: { free?: number; over?: number } = {},
+  cap: { free?: number; over?: number; appointments?: number } = {},
   isToday = false,
-) => ({ date, isToday, free: cap.free ?? 0, over: cap.over ?? 0, rows });
+) => ({
+  date,
+  isToday,
+  free: cap.free ?? 0,
+  over: cap.over ?? 0,
+  rows,
+  blockers: [
+    ...Array.from({ length: cap.appointments ?? 0 }, (_, i) => ({
+      id: `cal${i}`,
+      label: `Termin ${i}`,
+      min: 30,
+      calendar: true,
+    })),
+    // A habit's kept time is no appointment.
+    { id: 'habit', label: 'Laufen', min: 20, calendar: false, module: 'habits' },
+  ],
+});
 
 // Sunday 2026-11-15 is today; Monday follows.
 const SUN = '2026-11-15';
 const MON = '2026-11-16';
 const WED = '2026-11-18';
 
-describe('planner head: the next day that asks for something', () => {
+describe('planner head: today, calmly, one figure (QA 7 P3/P4)', () => {
   it('rule 1: today has things → today’s free time and „heute · n Dinge“ (no „heute“ in the figure)', () => {
     const days = [
       day(SUN, [row('a'), row('b'), row('c')], { free: 80 }, true),
@@ -27,41 +43,62 @@ describe('planner head: the next day that asks for something', () => {
     expect(plannerHead(days)).toEqual({ value: '1 h 20 frei', detail: 'heute · 3 Dinge' });
   });
 
-  it('rule 1: over and full are said in words; a thing in two parts counts once', () => {
+  it('rule 1: more than fits is said calmly, never as a number; a thing in two parts counts once', () => {
     const two = [row('a'), { ...row('a'), unitId: 'a#1', k: 1 }, row('b')];
-    expect(plannerHead([day(SUN, two, { over: 40 }, true)])).toEqual({
-      value: '40 Min mehr als planbar',
+    expect(plannerHead([day(SUN, two, { over: 216 }, true)])).toEqual({
+      value: 'Heute ziemlich voll',
       detail: 'heute · 2 Dinge',
     });
+    expect(plannerHead([day(SUN, two, { over: 216 }, true)])!.value).not.toMatch(/\d/);
     expect(plannerHead([day(SUN, two, {}, true)])!.value).toBe('Für heute ist genug geplant.');
   });
 
-  it('rule 1: exactly one thing today → „Das reicht für heute.“ as the context (P13)', () => {
+  it('P3: today is reported even when tomorrow holds more than fits – one figure, today’s', () => {
+    const days = [
+      day(SUN, [row('a'), row('b')], { free: 43 }, true),
+      day(MON, [row('c')], { over: 4 }),
+    ];
+    expect(plannerHead(days)).toEqual({ value: '43 Min frei', detail: 'heute · 2 Dinge' });
+  });
+
+  it('rule 1: appointments count in the context', () => {
+    const days = [day(SUN, [row('a', 'Steuer')], { free: 30, appointments: 2 }, true)];
+    expect(plannerHead(days)!.detail).toBe('heute · 1 Ding · 2 Termine');
+  });
+
+  it('rule 1: exactly one thing and no appointment → „Das reicht für heute.“ as the context (P13)', () => {
     expect(plannerHead([day(SUN, [row('a', 'Steuer')], { free: 30 }, true)])!.detail).toBe(
       'Heute: Steuer. Das reicht für heute.',
     );
   });
 
-  it('rule 2: today empty → the next day’s figure, the context names it; the phone gets the first half', () => {
+  it('P4: no things but three appointments today → „Heute keine ToDos geplant.“, never „frei“', () => {
+    const days = [day(SUN, [], { free: 90, appointments: 3 }, true), day(MON, [row('a')])];
+    const head = plannerHead(days)!;
+    expect(head).toEqual({ value: 'Heute keine ToDos geplant.', detail: 'heute · 3 Termine' });
+    expect(`${head.value} ${head.detail}`).not.toMatch(/frei/);
+  });
+
+  it('rule 2: today empty → no figure of another day; the context names the next day (phone: short)', () => {
     const days = [day(SUN, [], { free: 0 }, true), day(MON, [row('a'), row('b')], { free: 37 })];
     expect(plannerHead(days)).toEqual({
-      value: '37 Min frei',
-      detail: 'morgen, Mo. 16. · heute ist frei',
+      value: 'Heute keine ToDos geplant.',
+      detail: 'als Nächstes: morgen, Mo. 16.',
     });
     expect(plannerHead(days, { short: true })!.detail).toBe('morgen, Mo. 16.');
-  });
-
-  it('rule 2: a later day is named by its date; a full next day says so for that day', () => {
     const later = [day(SUN, [], {}, true), day(MON), day('2026-11-17'), day(WED, [row('a')])];
-    expect(plannerHead(later)).toEqual({
-      value: 'Für Mittwoch ist genug geplant.',
-      detail: 'Mi. 18. · heute ist frei',
-    });
-    const tomorrow = [day(SUN, [], {}, true), day(MON, [row('a')])];
-    expect(plannerHead(tomorrow)!.value).toBe('Für morgen ist genug geplant.');
+    expect(plannerHead(later)!.detail).toBe('als Nächstes: Mi. 18.');
   });
 
-  it('rule 4: no rows anywhere → no figure', () => {
+  it('rule 2: only late money → its group as the context', () => {
+    const late = [{ entry: { kind: 'invoice' } }, { entry: { kind: 'invoice' } }];
+    expect(plannerHead([day(SUN, [], {}, true)], { late })).toEqual({
+      value: 'Heute keine ToDos geplant.',
+      detail: 'Frist vorbei: 2 Rechnungen',
+    });
+  });
+
+  it('rule 3: nothing anywhere → no head', () => {
     expect(plannerHead([day(SUN, [], { free: 120 }, true), day(MON)])).toBeUndefined();
     expect(plannerHead([])).toBeUndefined();
   });

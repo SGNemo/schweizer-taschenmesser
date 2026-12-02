@@ -15,7 +15,7 @@ Not stored in this file: `npm run chats:sync` prints the list from GitHub (`chat
 
 ## Wartet auf Sven
 
-**Handtests:** alle in [MANUAL-TESTS.md](MANUAL-TESTS.md), eine Liste je Gerät; im PR #704 die Liste „möglicherweise veraltet“ bestätigen.
+**Handtests:** alle in [MANUAL-TESTS.md](MANUAL-TESTS.md), eine Liste je Gerät.
 
 **Sicherheitskontrolle:** Urteil und Blocker in [LAUNCH-REVIEW-2026-11](security/LAUNCH-REVIEW-2026-11.md); SC1 zuerst (private Notiz).
 
@@ -28,20 +28,20 @@ Not stored in this file: `npm run chats:sync` prints the list from GitHub (`chat
 5. Unterlagen: Titel auf der Übersicht als Opt-in? (nein; #489)
 6. Backup: „Was ging wohin?“ auch ohne „In Arbeit anzeigen“? (#566)
 7. Merkliste und Unterlagen mit demselben Kopf lassen? Akzent-Varianten statt festem 25°-Abstand der Modulfarben? (#485)
-8. „Open questions“ in den PR-Texten von #656 (`disk_delete` nur per Attribut `async`?), #632, #490, #492, #1070, #1139.
-9. Planer-Zentrale ([planner-hub](design/planner-hub/README.md) „Waits on the maintainer“): D2/D3, Reiz-Budget R1. (so lassen)
-10. Austausch Handy ↔ PC ([CONCEPT §11](design/device-exchange/CONCEPT.md)): Handy holt erst beim Öffnen? (ja, v1) · nur Heimnetz? (ja) · Name „Austausch“? (ja) · Regelzeile (Paket R) mergen.
-11. „Werte ausblenden“ (DESIGN-CHECK K2): nur Kopfzahl + Zeile darunter (so gebaut, #752) oder alle Beträge der Geld-Seiten und Karten? (alle Geld-Karten, Wunsch aus Budgets; eigener kleiner PR)
+8. „Open questions“ in den Texten der gemergten PRs #656 (`disk_delete` nur per Attribut `async`?), #632, #490, #492, #1070, #1139: beantworten (Bullet in `decisions/`) oder streichen.
+9. Planer-Zentrale ([planner-hub](design/planner-hub/README.md) „Waits on the maintainer“): Reiz-Budget R1. (so lassen)
+10. „Werte ausblenden“ (DESIGN-CHECK K2): nur Kopfzahl + Zeile darunter (so gebaut, #752) oder alle Beträge der Geld-Seiten und Karten? (alle Geld-Karten, Wunsch aus Budgets; eigener kleiner PR)
 
 **Handgriffe:**
 
-- PRs: #1035 Ratschen-Treffer `a11y.spec.ts` freigeben; #1027 zwei Ratschen-Treffer (`checkModules`, geschützt) freigeben (ja; Ernte H25); #606 mergen, wenn grün; #542 vor dem Launch entscheiden (Dev-Preview- und Dev-Keystore-Teil offen; Repo-Secrets bis dahin unverändert).
+- PRs: #542 vor dem Launch entscheiden (Dev-Preview- und Dev-Keystore-Teil offen; Repo-Secrets bis dahin unverändert).
 - `ci.yml`-Patch aus #653 einspielen (`GITHUB_TOKEN` nur am Ratschen-Schritt statt im Job-`env` von `stimulus-budget`).
 - Dezember: `nemo-merge` (`meta/agents-v3/nemo-merge.json`) anlegen, Probelauf `ratchet.mjs --pr` mit Wegwerf-PR, Treffer von #640/#642 ansehen (`decisions/meta.md`).
 - Agenten v3.1: `ant apply` der sieben, `--prune` der 16 alten, dann `claude-lock.json` committen ([SETUP](meta/agents-v3/SETUP.md) §2a).
 - Fernsteuerung: Handtests FB1–FB19 ohne FB13 ([MANUAL-TESTS.md](MANUAL-TESTS.md), echtes Handy und Windows-PC); danach Modul und Einstellungs-Abschnitt auf `stable` stellen lassen.
 - `qa/round-5/<x>/MESSAGE.md` an A–D mit Dev-Preview-Link schicken.
-- Chats starten: Bilder Runde 2 Paket 1 (Paket 3 im PR `feat/people-picture`), nach Paket 1 die Pakete 2 und 4 ([Prompts](design/pictures-round-2/PACKAGES.md)); Lebendige Bilder Paket 3 erst nach neuem Prompt (ebd.); `fix/ui6-head-heights` (U41); nach 0b-8 Bildschirmfotos neu.
+- Chats starten: QA 7 nach [qa/round-7/PLAN.md](qa/round-7/PLAN.md) „Startplan“ (Stufe 1 sofort nach Merge von #1249); Planer-Wege W1–W6 nach [qa7-planner-ways/PLAN.md](design/qa7-planner-ways/PLAN.md) (W1, sobald 3 und 9 gemergt sind).
+- Chats starten: `fix/ui6-head-heights` (U41); nach 0b-8 Bildschirmfotos neu.
 - Website – Bilder, sobald die App steht: Chat nach [design/site/SLOTS.md](design/site/SLOTS.md) starten (sechs Slots).
 - HN-L9 b: Zeit bis zum Einfrieren in `design/sync-lan/CONCEPT.md` §9 nachtragen.
 

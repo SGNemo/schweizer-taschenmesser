@@ -1,5 +1,5 @@
-/* Module settings page: the head is `PageHead` (module hues, area pattern, signature in small; grey in "Ruhig"),
-   text always --text, tokens only. */
+/* Module settings page: the head is `SettingsTitle` (the module's plate in its hue, one line of description); tokens
+   only. */
 .page {
   display: flex;
   flex-direction: column;

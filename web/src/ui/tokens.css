@@ -100,6 +100,12 @@
      and the hairline and their row a head is 117 px on the desktop (≤ 120) and, with the phone's module row, 141 px (≤ 144). */
   --head-row: 3.5rem;
   --head-pad: var(--space-3);
+  /* U41: one height logic for every page head (modules, settings, tools, library). Under the title row comes at most
+     one more row: the page's tabs (--head-tabs) or one line of description (--head-line, never wraps). --head-gap is
+     the room between a head and the page's first block, the same on every page. */
+  --head-tabs: calc(var(--touch) + var(--space-1));
+  --head-line: 1.5rem;
+  --head-gap: var(--space-4);
   --slot-s: 4rem;
   --slot-l-min: 20rem;
   --slot-extra: 12rem;
@@ -800,6 +806,9 @@
     --row-h: 3rem;
     --head-row: 2.75rem;
     --head-pad: var(--space-1);
+    --head-line: 1.25rem;
+    /* 8 px: the page's first row starts at y 218 under a full phone head (69 + 141), within the 220 px of B1. */
+    --head-gap: var(--space-2);
     --head-h-tall: 8.5rem;
     --head-h-compact: 5rem;
   }

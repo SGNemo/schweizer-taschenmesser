@@ -177,7 +177,9 @@ test.describe('Role of the Merkliste (round 2026-11)', () => {
     );
     await add(page, 'Kopfhörer', '', '', 'Kaufen');
     await add(page, 'Sauerteig ansetzen', '', '', 'Ausprobieren');
-    await expect(rowOf(page, 'Kopfhörer')).toContainText('Kaufen');
+    // A thing to buy gets the default Bedenkzeit and stands in its own group (finance & saving package 2).
+    await expect(page.getByTestId('bookmarks-think')).toContainText('Kopfhörer');
+    await expect(rowOf(page, 'Kopfhörer')).toContainText('Bedenkzeit bis');
     await expect(rowOf(page, 'Sauerteig ansetzen')).toContainText('Ausprobieren');
   });
 });

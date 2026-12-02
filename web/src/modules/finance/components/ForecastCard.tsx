@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useHideValues } from '@/core/focus/hideValues';
+import { useValuesMasked } from '@/core/focus/reveal';
 import { formatMoney } from '@/core/money';
 import { useSettings } from '@/core/settings/settings';
 import { formatDay } from '@/core/time/dates';
@@ -38,7 +38,7 @@ export function ForecastCard({ data }: { data: FinanceData }) {
 
 function ForecastBody({ data }: { data: FinanceData }) {
   const currency = useCurrency();
-  const hide = useHideValues();
+  const hide = useValuesMasked();
   const [prefs] = useSettings('module.finance', settings.schema, settings.defaults);
   const preferred = ((prefs as { forecastHorizon?: ForecastHorizon } | undefined)
     ?.forecastHorizon ?? 'month') as ForecastHorizon;

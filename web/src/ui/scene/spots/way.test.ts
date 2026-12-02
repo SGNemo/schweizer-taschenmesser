@@ -244,8 +244,10 @@ describe('cost, tokens, the panorama and the type', () => {
           }
     },
   );
-  it('the way adds at most 24 elements of its own', () => {
-    const m = draw(NIGHT, heavy(true));
+  it('the way adds at most 24 elements of its own, the arrival group included', () => {
+    const v = heavy(true);
+    const m = draw(NIGHT, v, BOX, { ...v, cairns: v.cairns.slice(0, 9) });
+    expect(m).toContain('data-new="1"');
     const own = /data-spot="way"[^>]*>(.*)<\/g>/s.exec(m)?.[1] ?? m;
     expect(own.match(/<[a-zA-Z]/g)!.length).toBeLessThanOrEqual(24);
   });

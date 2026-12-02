@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useModuleStates } from '@/core/modules/activation';
-import { availableManifests, useCatalogManifests } from '@/core/modules/available';
+import { availableManifests, pcOnlyManifests, useCatalogManifests } from '@/core/modules/available';
 import { libraryBadges, markLibrarySeen } from '@/core/modules/librarySeen';
 import { normalize } from '@/core/text/normalize';
 import { hasStartData } from '@/core/dataapi/onboarding';
@@ -22,7 +22,8 @@ import {
   Toolbar,
   useHashTarget,
 } from '@/ui';
-import { PageHead } from './settings/PageHead';
+import { useUiStore } from '@/stores/ui';
+import { SettingsTitle } from './settings/components/SettingsTitle';
 import { useModuleSwitch } from './library/useModuleSwitch';
 import { WidgetMiniature } from './library/WidgetMiniature';
 import library from './library/Library.module.css';
@@ -101,21 +102,30 @@ export function ModuleLibrary() {
   const allGroups = libraryGroups(pool);
   // An area that no longer exists in the list (its only module left the catalogue) counts as "all".
   const area = allGroups.some((g) => g.id === areaFilter) ? areaFilter : 'all';
-  const groups = libraryGroups(shown).filter((g) => area === 'all' || g.id === area);
+  // Modules of the desktop app this platform has not got (M13): listed as „Nur am PC“ under „Alle“, never counted.
+  const showPreview = useUiStore((s) => s.showPreview);
+  const pcOnly = useMemo(() => pcOnlyManifests({ showPreview }), [showPreview]);
+  const pcShown =
+    filter === 'all' ? pcOnly.filter((m) => tokens.every((tok) => haystack(m).includes(tok))) : [];
+  const isPcOnly = (m: ModuleManifest) => pcOnly.includes(m);
+  const groups = libraryGroups([...shown, ...pcShown]).filter(
+    (g) => area === 'all' || g.id === area,
+  );
 
   return (
     <>
-      <PageHead
+      <SettingsTitle
         hue="slate"
         area="system"
         icon="grid"
         eyebrow={v3.eyebrow}
         title={t.library.title}
         description={t.library.intro}
-        size="tall"
         testId="library-head"
-        actions={<SetupLink />}
-      >
+      />
+      {/* The context line under the head: the counts, and the way into the setup at its end (a button does not fit
+          the head's one line, U41). */}
+      <div className={library.contextRow}>
         <ul className={library.figures} aria-label={v3.figures.label} data-testid="library-figures">
           <li>
             <strong>{activeCount}</strong> {v3.figures.active}
@@ -129,7 +139,8 @@ export function ModuleLibrary() {
             </li>
           ) : null}
         </ul>
-      </PageHead>
+        <SetupLink />
+      </div>
       <Toolbar>
         <div role="search" className={library.toolbarSearch}>
           <TextField
@@ -198,7 +209,7 @@ export function ModuleLibrary() {
         ) : null}
       </div>
       {groups.map((g) => {
-        const total = allGroups.find((x) => x.id === g.id)?.manifests ?? g.manifests;
+        const total = allGroups.find((x) => x.id === g.id)?.manifests ?? [];
         return (
           <section
             key={g.id}
@@ -208,12 +219,38 @@ export function ModuleLibrary() {
           >
             <h2 id={`lib-${g.id}`} className={library.groupHead}>
               {g.label}
-              <span className={library.groupCount}>
-                {v3.section(total.filter(isOn).length, total.length)}
-              </span>
+              {total.length > 0 ? (
+                <span className={library.groupCount}>
+                  {v3.section(total.filter(isOn).length, total.length)}
+                </span>
+              ) : null}
             </h2>
             <ul className={library.cards}>
               {g.manifests.map((m) => {
+                if (isPcOnly(m)) {
+                  return (
+                    <LibraryCard
+                      key={m.id}
+                      id={`module-${m.id}`}
+                      // Not `module-…`: that test id names a card with its switch, this one has none.
+                      testId={`pc-only-${m.id}`}
+                      icon={m.icon}
+                      name={m.name}
+                      description={m.description}
+                      hue={m.identity.hue}
+                      plainHead
+                      preview={
+                        <WidgetMiniature
+                          variant={m.identity.widget}
+                          signature={m.identity.signature}
+                        />
+                      }
+                      badges={<Badge>{t.library.pcOnly}</Badge>}
+                    >
+                      <span className={library.pcOnly}>{t.library.pcOnlyHint}</span>
+                    </LibraryCard>
+                  );
+                }
                 const enabled = isOn(m);
                 return (
                   <LibraryCard

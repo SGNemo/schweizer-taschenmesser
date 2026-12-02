@@ -1,7 +1,17 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
+import {
+  sendLabel,
+  sendLine,
+  sendToDevice,
+  useDeviceTargets,
+  waitingLine,
+} from '@/core/exchange/send';
+import { sharedFilesLines } from '@/core/exchange/lines';
 import { enableModule, useModuleStates } from '@/core/modules/activation';
+import { getPlatform } from '@/core/platform';
+import { settingsPath } from '@/core/settings/registry/paths';
 import { getManifest } from '@/core/modules/registry';
 import { ADDRESS_TOKENS, trimTrailing, webAddress } from '@/core/net/webAddress';
 import { secondStage } from '@/quickCapture/targets';
@@ -242,9 +252,142 @@ export function shareNote(
   return { ...(note ? { note } : {}), cut: kept.length < own.length };
 }
 
+/** A count from the address (`files`, `left`): a whole number, else 0. */
+function countParam(params: URLSearchParams, key: string): number {
+  const n = Number(params.get(key) ?? 0);
+  return Number.isInteger(n) && n > 0 ? Math.min(n, 1000) : 0;
+}
+
+/**
+ * Images and files another app shared (device exchange, package 3): „An deinen PC senden“ first and alone –
+ * Teilen → Nemo → this button is three taps. Only counts come here; the shell copies and queues the files, the
+ * page never sees a path. Without the exchange (off, or the phone not paired) it says what makes it go.
+ */
+function SharedFiles({ files, left }: { files: number; left: number }) {
+  const navigate = useNavigate();
+  const states = useModuleStates();
+  const side = useDeviceTargets((s) => s.side);
+  const targets = useDeviceTargets((s) => s.targets);
+  const waiting = useDeviceTargets((s) => s.waiting);
+  const ex = getPlatform().exchange;
+  const on = states?.exchange === true;
+  // targets exist only while the module's service runs (module on) and the PC is paired
+  const can = ex.side === 'phone' && side === 'phone' && targets.length > 0;
+  const [busy, setBusy] = useState(false);
+  const [lines, setLines] = useState<string[]>([]);
+  const [done, setDone] = useState(false);
+  const s = t.exchange.send;
+
+  async function send() {
+    setBusy(true);
+    setLines([]);
+    try {
+      setLines(sharedFilesLines(await ex.sendShared(), waitingLine(waiting)));
+      setDone(true);
+    } catch (e) {
+      setLines([e instanceof Error && e.message === 'not-paired' ? s.notPaired : s.failed]);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card title={s.filesTitle}>
+      {files > 0 ? <p data-testid="shared-files">{s.files(files)}</p> : null}
+      {left > 0 ? <p className={styles.lead}>{s.left(left)}</p> : null}
+      {done ? null : can && files > 0 ? (
+        <Button
+          variant="primary"
+          disabled={busy}
+          onClick={() => void send()}
+          data-testid="share-files-send"
+        >
+          {busy ? s.preparing : sendLabel(side, targets[0]!)}
+        </Button>
+      ) : files > 0 && states && (!on || side === 'phone') ? (
+        <>
+          {/* the one next step: switch it on, or (on, and the service said no PC) pair the phone */}
+          <p className={styles.lead}>{on ? s.notPaired : s.filesNeedExchange}</p>
+          {on ? (
+            <Link to={settingsPath('sync', 'sync')}>{t.exchange.phone.pair}</Link>
+          ) : (
+            <Button
+              onClick={() => {
+                const m = getManifest('exchange');
+                if (m) void enableModule(m);
+              }}
+            >
+              {`${t.actions.enable}: ${t.exchange.meta.name}`}
+            </Button>
+          )}
+        </>
+      ) : null}
+      {/* one live region: the outcome is read once */}
+      <p role="status" className={styles.lead} data-testid="share-files-note">
+        {lines.join(' ')}
+      </p>
+      {done ? (
+        <div className={styles.savedActions}>
+          <Link replace className={styles.viewLink} to="/exchange">
+            {s.openExchange}
+          </Link>
+          <Button variant="primary" onClick={() => void navigate('/', { replace: true })}>
+            {s.done}
+          </Button>
+        </div>
+      ) : null}
+    </Card>
+  );
+}
+
+/**
+ * Shared text or a link to the paired device (package 3), first of the ways: the same item path as the exchange
+ * page's field (`exchange.sendRequested` → an outgoing card). One button per device that may take it.
+ */
+function SendToDevice({ body }: { body: string }) {
+  const side = useDeviceTargets((s) => s.side);
+  const targets = useDeviceTargets((s) => s.targets);
+  const [busy, setBusy] = useState(false);
+  const [line, setLine] = useState('');
+  const [sent, setSent] = useState(false);
+  if (targets.length === 0 || !body.trim()) return null;
+  return (
+    <Card>
+      {sent ? null : (
+        <div className={styles.savedActions}>
+          {targets.map((d) => (
+            <Button
+              key={d.id}
+              variant="secondary"
+              disabled={busy}
+              data-testid="share-to-device"
+              onClick={() => {
+                setBusy(true);
+                void sendToDevice({ body, peer: d.id })
+                  .then((o) => {
+                    setLine(sendLine(side, o));
+                    if (o === 'queued') setSent(true);
+                  })
+                  .finally(() => setBusy(false));
+              }}
+            >
+              <Icon name="swap" size={18} /> {sendLabel(side, d)}
+            </Button>
+          ))}
+        </div>
+      )}
+      <p role="status" className={styles.lead} data-testid="share-device-note">
+        {line}
+      </p>
+    </Card>
+  );
+}
+
 /** `/share`: the neutral target of the PWA share sheet – you choose where the content goes. */
 export function ShareTarget() {
   const [params] = useSearchParams();
+  const sharedFiles = countParam(params, 'files');
+  const sharedLeft = countParam(params, 'left');
   const states = useModuleStates();
   const navigate = useNavigate();
   const plannerOnNow = states?.planner === true;
@@ -310,7 +453,9 @@ export function ShareTarget() {
           <p className={styles.lead}>{t.share.intro}</p>
         </div>
       </div>
-      {!has ? (
+      {sharedFiles || sharedLeft ? (
+        <SharedFiles files={sharedFiles} left={sharedLeft} />
+      ) : !has ? (
         <EmptyState title={t.share.nothing} />
       ) : (
         <>
@@ -319,6 +464,16 @@ export function ShareTarget() {
               {parts.join('\n')}
             </p>
           </Card>
+          {/* a shared page (its title and the address as text) goes as a link card: _Öffnen_ on the other side */}
+          {saved ? null : (
+            <SendToDevice
+              body={
+                content.url && (!content.text || content.text === content.url)
+                  ? content.url
+                  : parts.join('\n')
+              }
+            />
+          )}
           {/* One live region for the whole visit: empty until „Speichern“, so S8 and S14 are both announced. */}
           <p className="sr-only" role="status">
             {saved ? (alive ? t.planner.share.saved : t.planner.share.undone) : ''}

@@ -3,6 +3,7 @@
  * "Erfassen". The confirmation replaces the row for 8 s or until the next entry; its text goes into the card's live
  * region (passed in as `announce`), which exists before the message. Reused by the finance page in package 6.
  */
+import { useHideValues } from '@/core/focus/hideValues';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { deleteMeta, getMeta, setMeta } from '@/core/db/metaKv';
 import { formatMoney } from '@/core/money';
@@ -19,6 +20,7 @@ import { transactionRepo } from '../repo';
 import { loadRules } from '../rulesStore';
 import type { FinanceData } from '../types';
 import { sentence, slot } from './Amounts';
+import { figureText } from './FreeParts';
 import styles from '../widgets/FreeWidget.module.css';
 
 export const CARD_DRAFT_KEY = 'finance.cardDraft';
@@ -58,6 +60,7 @@ export function CaptureRow({
   const [text, setText] = useState('');
   const [error, setError] = useState('');
   const [done, setDone] = useState<Done | null>(null);
+  const hideSetting = useHideValues();
   const [draftShown, setDraftShown] = useState(!hide);
   const field = useRef<HTMLInputElement>(null);
   const row = useRef<HTMLDivElement>(null);
@@ -107,7 +110,10 @@ export function CaptureRow({
   async function freeTodayText(): Promise<string> {
     if (hide) return t.finance.sr.hiddenAmount;
     const { free } = await loadFree(today());
-    return money(free.state === 'waiting' ? (free.stillThereMinor ?? 0) : free.todayMinor);
+    // Past 0 it says "… über" like the figure (QA 7 G2); waiting: what is still there.
+    return free.state === 'waiting'
+      ? money(free.stillThereMinor ?? 0)
+      : figureText(free, 'today', money).text;
   }
 
   async function submit(e?: FormEvent) {
@@ -258,7 +264,7 @@ export function CaptureRow({
       label={t.finance.capture.placeholder}
       labelHidden
       inputMode={phone ? 'decimal' : 'text'}
-      placeholder={phone ? t.finance.capture.placeholder : t.finance.capture.placeholderText}
+      placeholder={phone ? t.finance.capture.placeholderPhone : t.finance.capture.placeholderText}
       suffix="€"
       value={text}
       autoComplete="off"
@@ -281,8 +287,14 @@ export function CaptureRow({
   return (
     <form className={styles.capture} onSubmit={(e) => void submit(e)} noValidate>
       <div className={styles.captureField}>
-        {/* A kept draft stays covered while values are hidden, until the field is focused (A11Y §3). */}
-        {hide && text && !draftShown ? <SensitiveValue>{fieldEl}</SensitiveValue> : fieldEl}
+        {/* A kept draft stays covered while values are hidden, until the field is focused (A11Y §3). The wrapper follows
+            the setting and stays while the view is revealed: the reveal's owner keeps "Wieder ausblenden", and focusing the
+            revealed draft never swaps the input (its focus and the reveal would be lost). */}
+        {hideSetting && text && (!draftShown || !hide) ? (
+          <SensitiveValue>{fieldEl}</SensitiveValue>
+        ) : (
+          fieldEl
+        )}
       </div>
       <span className={styles.captureActs}>
         <Button

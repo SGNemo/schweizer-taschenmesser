@@ -346,6 +346,9 @@ export const de = {
     deleteData: 'Daten löschen',
     deleteDataHint: 'Alle Einträge dieses Moduls werden entfernt.',
     devOnly: 'Entwickler',
+    pcOnly: 'Nur am PC',
+    pcOnlyHint: 'Gibt es in der App für Windows.',
+    pcOnlyAddress: (name: string) => `„${name}“ gibt es nur in der App für Windows.`,
   },
   settings: {
     title: 'Einstellungen',
@@ -467,7 +470,7 @@ export const de = {
         'Dazu das große Bild „Mein Tag“ und Szenen wie Garten, See und Weg – höchstens sechs auf der Übersicht.',
       module: 'Bild zeigen',
       moduleHint: 'Zeigt das Bild dieses Moduls auf seiner Karte, seiner Seite und im großen Bild.',
-      weatherNote: '„Aufgeräumt“ ist an: Das Wetter zeigt nur den schlichten Himmel.',
+      weatherNote: '„Dezent“ oder „Aufgeräumt“ ist an: Das Wetter zeigt nur den schlichten Himmel.',
     },
     appearanceGroups: {
       change: 'Ändern',
@@ -1399,7 +1402,7 @@ export const de = {
         'Die Suche zeigt zuerst, was du zuletzt benutzt hast. Der Verlauf bleibt auf diesem Gerät.',
       hideValues: 'Werte ausblenden',
       hideValuesHint:
-        'Die große Zahl im Kopf der Geld-Seiten, ihre Aufschlüsselung und die Kontostand-Karte zeigen ein neutrales Muster. Listen und Budgets bleiben sichtbar. Ein Tipp blendet ein, bis du die Ansicht verlässt. Gilt nur auf diesem Gerät.',
+        'Jeder Betrag auf den Geld-Seiten, in ihren Karten und Diagrammen und im Kalender zeigt ein neutrales Muster. Auf einer Geld-Seite oder -Karte blendet ein Tipp auf das Muster ihre Beträge ein, bis du sie verlässt; im Kalender bleiben sie verdeckt. Eingabefelder beim Bearbeiten bleiben sichtbar. Gilt nur auf diesem Gerät.',
       more: 'Weitere Einstellungen',
       aids: 'Hilfen',
       aidsOn: (n: number, total: number) => `${n} von ${total} an`,
@@ -1657,6 +1660,8 @@ export const de = {
     },
   },
   todos: {
+    /** The lake on the ToDos page (pictures round 2, COPY §2): the link at the end of the caption, to the tab „Erledigt“. */
+    picture: { link: 'Erledigt ansehen' },
     /** Bald view while the planner is on: the planner put the thing on this day. */
     inPlan: (day: string) => `im Plan: ${day}`,
     /** Where a task stands in the plan (todos-plan-state): marks, filter, „In den Plan …“ – the planner's words. */
@@ -3900,6 +3905,17 @@ export const de = {
       lineLastDayNoIncome: (amount: string) => `Letzter Tag des Monats · ${amount} für heute`,
       lineUsedUp: (amount: string) => `Heute ist nichts mehr frei · diese Woche noch ${amount}`,
       lineUsedUpWeekEnd: (day: string) => `Heute ist nichts mehr frei · ab ${day} geht es weiter`,
+      /* QA 7 G1: the line speaks of the view the switch shows ("Woche", "bis …"). */
+      lineWeek: (day: string, amount: string) => `Bis ${day} · ${amount} am Tag`,
+      lineWeekFromTomorrow: (day: string) => `Bis ${day} · ab morgen geht es weiter`,
+      lineWeekUsedUp: (day: string) =>
+        `Diese Woche ist nichts mehr frei · ab ${day} geht es weiter`,
+      lineUntil: (income: string, date: string, n: number) =>
+        `${income} kommt am ${date} · für ${n === 1 ? '1 Tag' : `${n} Tage`}`,
+      lineUntilNoIncome: (n: number) =>
+        `Gerechnet bis Monatsende · für ${n === 1 ? '1 Tag' : `${n} Tage`}`,
+      /** QA 7 G2: the figure past 0, instead of a clamped 0,00 €. */
+      over: (amount: string) => `${amount} über`,
       lineZero: (date: string) => `Bis zum ${date} ist alles verplant.`,
       lineBelow: (date: string, amount: string) =>
         `Bis zum ${date} ist ${amount} mehr verplant, als da ist.`,
@@ -3976,7 +3992,9 @@ export const de = {
     },
     capture: {
       placeholder: 'Betrag',
-      placeholderText: 'Betrag, z. B. 12,90 Bäcker',
+      /** QA 7 G5: the phone's number keypad takes no word, so its example is the amount alone. */
+      placeholderPhone: 'z. B. 62,40',
+      placeholderText: 'z. B. Tanken 62,40',
       submit: 'Erfassen',
       unreadable: 'Das habe ich nicht als Betrag gelesen. Ein Betrag wie 12,90 reicht.',
       done: (amount: string, category: string) => `${amount} erfasst · ${category}`,
@@ -4004,10 +4022,10 @@ export const de = {
       srComing: (name: string, date: string, amount: string) => `${name}, ${date}, ${amount}`,
     },
     settings: {
-      check: '„Geht das?“ auf der Karte',
+      check: '„Passt das?“ auf der Karte',
       checkHint: 'Ein Knopf neben „Erfassen“, um vor einem Kauf kurz nachzurechnen.',
       group: 'Hilfen vor dem Ausgeben',
-      focusLink: 'Geld: „Geht das?“, Bedenkzeit und Sparvorschlag',
+      focusLink: 'Geld: „Passt das?“, Bedenkzeit und Sparvorschlag',
       kept: 'Zeile „Zuletzt nicht gekauft“',
       keptHint: 'Zeigt in der Merkliste das zuletzt Behaltene. Nie eine Summe.',
       thinkReminder: 'Erinnern, wenn die Bedenkzeit vorbei ist',
@@ -4017,13 +4035,13 @@ export const de = {
       inBudgets: 'In den Einstellungen von Budgets',
     },
     check: {
-      title: 'Geht das?',
+      title: 'Passt das?',
       amount: 'Betrag',
       what: 'Wofür? (optional)',
       chip: (category: string) => `${category}, ändern`,
       categoryMenu: 'Kategorie',
-      prompt: 'Ein Betrag reicht für die Antwort.',
-      fits: (amount: string) => `Geht. Danach sind heute noch ${amount} frei.`,
+      prompt: 'Passt ein Kauf noch in „Noch frei“? Ein Betrag reicht für die Antwort.',
+      fits: (amount: string) => `Passt. Danach sind heute noch ${amount} frei.`,
       week: (amount: string) =>
         `Mehr als heute frei ist. Die Woche trägt es: danach bleiben ${amount}.`,
       horizon: (date: string, amount: string) =>
@@ -6488,7 +6506,7 @@ export const de = {
           'Ab diesem Anteil zeigt ein Limit „fast aufgebraucht“. Rot wird nur, was das Limit überschreitet.',
         showForecast: 'Prognose bis Zeitraumende zeigen',
         showForecastHelp:
-          'Eine Zeile je Limit: wo die Ausgaben im bisherigen Tempo landen, inklusive geplanter wiederkehrender Buchungen.',
+          'Eine Zeile je Limit: wo die Ausgaben im bisherigen Tempo landen, inklusive geplanter wiederkehrender Buchungen. Erst ab dem 10. Tag, vorher sagt das Tempo noch nichts.',
       },
       charts: {
         section: 'Überblick',
@@ -9149,6 +9167,24 @@ export const de = {
       generic: 'Die Mails konnten nicht geladen werden.',
       action: 'Zu den Verbindungen',
     } as Record<string, string>,
+    /** The mail page's keys as the `?` sheet lists them (`contributions.shortcuts`, `useMailKeys.ts`). */
+    keys: {
+      title: 'E-Mail (auf der Mail-Seite)',
+      compose: 'Neue Mail',
+      search: 'Mails durchsuchen',
+      back: 'Zurück zur Liste',
+      select: 'Zeile auswählen',
+      open: 'Zeile öffnen',
+      archive: 'Archivieren',
+      trash: 'In den Papierkorb (fragt nach)',
+      spam: 'Als Spam melden (fragt nach)',
+      star: 'Stern setzen oder entfernen',
+      reply: 'Antworten',
+      replyAll: 'Allen antworten',
+      forward: 'Weiterleiten',
+      read: 'Als gelesen markieren',
+      unread: 'Als ungelesen markieren',
+    },
     view: {
       back: 'Zur Liste',
       from: 'Von',
@@ -9162,6 +9198,19 @@ export const de = {
       previewLabel: 'Ansehen',
       preview: (name: string) => `${name} ansehen`,
       previewFailed: 'Das Bild konnte nicht geladen werden.',
+      pdfFailed: 'Die PDF konnte nicht geladen werden.',
+      pdfLoading: 'PDF wird geöffnet …',
+      pdfPassword:
+        'Diese PDF ist mit einem Passwort geschützt. Lade sie herunter, um sie zu öffnen.',
+      pdfBroken: 'Diese PDF lässt sich hier nicht anzeigen. Herunterladen geht trotzdem.',
+      pdfPage: (n: number, of: number) => `Seite ${formatNumber(n)} von ${formatNumber(of)}`,
+      pdfMore: (shown: number) =>
+        `Den Rest (ab Seite ${formatNumber(shown + 1)}) siehst du nach dem Herunterladen.`,
+      pdfPages: 'Seiten der PDF',
+      pdfNote: (pages: number) =>
+        `${pages === 1 ? '1 Seite' : `${formatNumber(pages)} Seiten`} · Nur zur Ansicht: Links und Formulare der PDF sind hier ausgeschaltet.`,
+      pdfPageFailed: (n: number) =>
+        `Seite ${formatNumber(n)} konnte hier nicht gezeigt werden. Nach dem Herunterladen siehst du sie.`,
       unsubscribe: 'Newsletter abbestellen …',
       unsubscribeTitle: 'Newsletter abbestellen?',
       unsubscribeBody: (host: string) =>
@@ -10410,6 +10459,9 @@ export const de = {
         bookmark: 'Auf der Merkliste.',
         steps: (n: number, day: string) => `Aufgabe mit ${n} Schritten angelegt, liegt auf ${day}.`,
       },
+      /** QA 7 P30: an appointment says where it landed, and offers to show that day. */
+      eventOn: (when: string) => `Termin eingetragen: ${when}.`,
+      show: 'Anzeigen',
       /** K4: the note's offer. */
       toPlan: 'In den Plan',
     },
@@ -10504,16 +10556,25 @@ export const de = {
       free: (min: string) => `${min} frei`,
       full: 'Für heute ist genug geplant.',
       over: (min: string) => `${min} mehr als planbar`,
+      /** QA 7 P3: more planned than fits is said calmly in the head, never as a growing number. */
+      busy: 'Heute ziemlich voll',
       first: (title: string) => `Heute: ${title}. Das reicht für heute.`,
       menu: 'Weitere Optionen',
       // Package 6 (CONCEPT-COPY): the proposal for the things without a day – „Neu verteilen“ sounded like moving.
       replan: 'Woche vorschlagen',
-      ctxToday: (n: number) => `heute · ${n === 1 ? '1 Ding' : `${n} Dinge`}`,
+      ctxToday: (n: number, appointments = 0) =>
+        [
+          'heute',
+          ...(n > 0 ? [n === 1 ? '1 Ding' : `${n} Dinge`] : []),
+          ...(appointments > 0
+            ? [appointments === 1 ? '1 Termin' : `${appointments} Termine`]
+            : []),
+        ].join(' · '),
       ctxNext: (day: string, tomorrow: boolean) =>
-        tomorrow ? `morgen, ${day} · heute ist frei` : `${day} · heute ist frei`,
+        tomorrow ? `als Nächstes: morgen, ${day}` : `als Nächstes: ${day}`,
       ctxNextShort: (day: string, tomorrow: boolean) => (tomorrow ? `morgen, ${day}` : day),
-      fullNext: (day: string) => `Für ${day} ist genug geplant.`,
-      dayFree: 'Heute ist frei.',
+      /** QA 7 P4: today holds no things – never „frei“, appointments may fill it. */
+      noTodos: 'Heute keine ToDos geplant.',
       ctxLate: (count: string) => `Frist vorbei: ${count}`,
     },
     board: {
@@ -10564,8 +10625,9 @@ export const de = {
       then: (n: number, min: string) => `Danach · ${n} · ${min}`,
       thenFold: (n: number) => `Danach · ${n === 1 ? '1 Ding' : `${n} Dinge`}`,
       more: (n: number) => `${n} weitere`,
-      dayOffNext: (day: string) => `Heute ist frei. Der nächste Tag mit Dingen ist ${day}.`,
-      emptyDay: 'Für diesen Tag ist nichts geplant.',
+      dayOffNext: (day: string) =>
+        `Heute sind keine ToDos geplant. Die nächsten liegen auf ${day}.`,
+      emptyDay: 'Für diesen Tag sind keine ToDos geplant.',
       onlyLate: 'Die Woche ist leer. Offen sind nur die Rechnungen unter „Frist vorbei“.',
       onlyLateThings: 'Die Woche ist leer. Offen ist nur, was unter „Frist vorbei“ steht.',
       onlyOpen: 'Diese Woche ist leer. Was von früher offen ist, steht unter „Noch offen“.',
@@ -10666,6 +10728,9 @@ export const de = {
       label: 'Rund um die Woche',
       appointments: 'Termine',
       deadlines: 'Nächste Fristen',
+      /** QA 7 P10: the room's one line for the nearest deadline. */
+      nextOne: (title: string, date: string) => `Nächste Frist: ${title} · ${date}`,
+      open: 'Ansehen',
     },
     late: {
       title: 'Frist vorbei',
@@ -10879,6 +10944,11 @@ export const de = {
       reading: 'Wird gelesen …',
       empty: 'Darin stehen noch keine Dinge.',
       skipped: 'Sätze aus dem Chat bleiben weg.',
+      /** QA 7 P8: ticked lines („- [x] …“) are counted and named, never dropped without a word. */
+      ticked: (n: number) =>
+        n === 1
+          ? '1 Zeile ist abgehakt: schon erledigt, bleibt weg.'
+          : `${n} Zeilen sind abgehakt: schon erledigt, bleiben weg.`,
       past: 'Tage, die schon vorbei sind',
       pastToday: 'Auf heute',
       pastNone: 'Ohne Tag',
@@ -10960,6 +11030,11 @@ export const de = {
           : `${n} sind fest und bleiben auf ihrem Tag.`,
       late: (n: number) =>
         n === 1 ? '1 steht unter „Frist vorbei“.' : `${n} stehen unter „Frist vorbei“.`,
+      /** QA 7 P20: late things step 1 cannot tick (a cancellation) – named, so „Von vorher“ and „Frist vorbei“ agree. */
+      lateElse: (n: number) =>
+        n === 1
+          ? '1 weiteres steht unter „Frist vorbei“ – erledigt wird es dort.'
+          : `${n} weitere stehen unter „Frist vorbei“ – erledigt werden sie dort.`,
       onToday: 'Schon auf heute',
       doneSelected: (n: number) => `${n} erledigt`,
       pickFirst: 'Erst etwas auswählen.',
@@ -10968,6 +11043,9 @@ export const de = {
       laidToday: (n: number) =>
         n === 1 ? '1 Ding liegt auf heute' : `${n} Dinge liegen auf heute`,
       free: (time: string) => `${time} frei`,
+      /** QA 7 P12: a day card in step 3 names the room the spread leaves, not the room before it. */
+      freeAfter: (time: string) => `danach ${time} frei`,
+      overAfter: (time: string) => `danach ${time} mehr als planbar`,
       tookOff: (n: number) =>
         n === 1 ? '1 Ding ist jetzt ohne Tag' : `${n} Dinge sind jetzt ohne Tag`,
       close: 'Durchgang schließen',
@@ -10995,6 +11073,9 @@ export const de = {
         n === 1 ? 'Liegt unter „Noch ohne Tag“' : `${n} Dinge liegen unter „Noch ohne Tag“`,
       laidLocked: (title: string, day: string) => `${title} liegt auf ${day} · fest`,
       laidOver: (day: string) => `Liegt auf ${day}. Jetzt ist mehr geplant als planbar.`,
+      /** QA 7 P2: the shown day had no room, the new thing lies on the next day that has. */
+      laidFull: (day: string, full: string) => `Liegt auf ${day} – ${full} ist voll`,
+      dayFull: (full: string) => `${full} ist voll.`,
       overNow: 'Jetzt ist mehr geplant als planbar.',
       keptFree: (day: string) => `${day} ist frei gehalten. Liegt trotzdem dort.`,
       heldBack: (n: number) =>
@@ -11064,6 +11145,10 @@ export const de = {
       tooLong: 'passt an keinen Tag am Stück',
       split: 'In Teile aufteilen …',
       splitName: (title: string) => `In Teile aufteilen: ${title}`,
+      /** QA 7 P11: a proposal that changes nothing says so, and points at the weeks after the plan's days. */
+      full: 'In den nächsten Wochen ist kein Platz mehr – der Vorschlag ändert nichts.',
+      laterWeeks: 'Spätere Wochen ansehen',
+      close: 'Schließen',
     },
     ops: {
       block: (day: string, label: string, from: string, to: string) =>
@@ -11552,6 +11637,10 @@ export const de = {
       widget: 'Uhrzeit anderswo',
       showZone: 'Zeitzone unter dem Ort zeigen',
       showZoneHelp: 'Zeigt auf der Seite unter jedem Ort seine Zeitzone, zum Beispiel Asia/Tokyo.',
+      workFrom: 'Deine Arbeitszeit ab',
+      workTo: 'Deine Arbeitszeit bis',
+      workHelp:
+        'Der Besprechungsplaner sucht Stunden, die in deiner Arbeitszeit und in der Arbeitszeit jedes Ortes liegen.',
     },
     title: 'Uhr',
     here: 'Hier',
@@ -11572,13 +11661,17 @@ export const de = {
       results: 'Treffer',
     },
     rename: {
-      title: 'Ort umbenennen',
+      title: 'Ort bearbeiten',
       label: 'Name',
       hint: (zone: string) => `Zum Beispiel „Mama“ oder „Büro“. Zeitzone: ${zone}`,
+      workFrom: 'Arbeitszeit dort ab',
+      workTo: 'Arbeitszeit dort bis',
+      workHint: 'In der Uhrzeit des Ortes. Liegt „bis“ vor „ab“, geht sie über Mitternacht.',
+      workSame: 'Anfang und Ende dürfen nicht gleich sein.',
     },
     menu: {
       label: (name: string) => `Aktionen für ${name}`,
-      rename: 'Umbenennen',
+      rename: 'Bearbeiten',
       up: 'Nach oben',
       down: 'Nach unten',
       remove: 'Entfernen',
@@ -11607,7 +11700,7 @@ export const de = {
     },
     added: (name: string) => `${name} hinzugefügt.`,
     removed: (name: string) => `${name} entfernt.`,
-    renamed: 'Name geändert.',
+    renamed: 'Ort geändert.',
     moved: 'Reihenfolge geändert.',
     /** The four day parts (COPY §3, the bands of the tile's sky): "Früh", not "Morgen" – the line carries "morgen". */
     night: 'Nacht',
@@ -11622,6 +11715,37 @@ export const de = {
     widget: {
       empty: 'Noch keine Orte.',
       add: 'Ort eintragen',
+    },
+    /** The page's two views (`?view=plan`). */
+    views: { label: 'Ansicht der Uhr', places: 'Orte', plan: 'Planen' },
+    /** Meeting planner (package 3): one hour that suits every chosen place. */
+    plan: {
+      places: 'Welche Orte?',
+      max: (n: number) => `Höchstens ${n} Orte auf einmal.`,
+      day: 'Tag',
+      hint: 'Fett heißt: in der Arbeitszeit. Die Arbeitszeit eines Ortes stellst du unter ⋯ → Bearbeiten ein, deine eigene in den Einstellungen.',
+      table: (day: string) => `Stunden am ${day}, in der Uhrzeit jedes Ortes`,
+      own: 'Bei dir',
+      fits: 'Passt überall',
+      fitsShort: 'passt',
+      inWork: 'in der Arbeitszeit',
+      outWork: 'außerhalb der Arbeitszeit',
+      nextDay: 'am nächsten Tag',
+      prevDay: 'am Vortag',
+      /** Screen reader text of one cell: "Tokio 22:00, am nächsten Tag, außerhalb der Arbeitszeit". */
+      cell: (place: string, time: string, parts: string) => `${place} ${time}, ${parts}`,
+      list: 'Stunden, die überall passen',
+      /** One line of the phone's list: "Tokio 23:00". */
+      at: (place: string, time: string) => `${place} ${time}`,
+      create: 'Termin anlegen',
+      createAt: (time: string) => `Termin anlegen um ${time}`,
+      none: 'An diesem Tag passt keine Stunde überall. Probier einen anderen Tag, weniger Orte oder andere Arbeitszeiten.',
+      pickOne: 'Wähle mindestens einen Ort.',
+      calendarOff:
+        'Termine liegen im Kalender, der gerade aus ist. Schalte ihn in der Bibliothek ein, dann geht es hier weiter.',
+      /** The new calendar entry's title: "Besprechung: Tokio, New York". */
+      title: (places: string) => `Besprechung: ${places}`,
+      endOfDay: 'Mitternacht',
     },
   },
   remote: {
@@ -12131,8 +12255,11 @@ export const de = {
     meta: {
       name: 'Austausch',
       description:
-        'Notizen und Links zwischen Handy und PC hin- und herschicken – im Heimnetz, über die bestehende Kopplung.',
+        'Notizen, Links, Bilder und Dateien zwischen Handy und PC hin- und herschicken – im Heimnetz, über die bestehende Kopplung.',
       widget: 'Austausch',
+      notify: 'Bei Eingang benachrichtigen',
+      notifyHelp:
+        'Nur am PC: eine ruhige Mitteilung, wenn vom Handy etwas ankommt – mehreres kurz hintereinander zählt als eine. Ohne Inhalte und Dateinamen.',
     },
     peer: {
       pc: 'Dein PC',
@@ -12168,14 +12295,28 @@ export const de = {
       failed: 'Konnte nicht gespeichert werden. Bitte nochmal senden.',
       tooLong: 'Das ist zu lang für eine Karte. Kürze den Text oder teile ihn auf.',
     },
+    /** Package 4: „Zwischenablage senden“ on the phone (read only on the tap). */
+    clip: {
+      send: 'Zwischenablage senden',
+      empty: 'In der Zwischenablage ist gerade kein Text.',
+      own: 'Das könnte ein Passwort sein, das Nemo selbst kopiert hat. Das schickt der Knopf nicht weiter. Ist es kein Passwort, füg den Text ins Feld ein.',
+      sensitive: 'Die App hat das als vertraulich markiert. Senden?',
+      confirm: 'Senden',
+      cancel: 'Nicht senden',
+      cancelled: 'Nichts gesendet.',
+      unreadable: 'Die Zwischenablage ließ sich gerade nicht lesen.',
+      tooLong: 'Das ist zu lang für eine Karte. Füg den Text ins Feld ein und kürze ihn.',
+    },
     actions: {
       copy: 'Kopieren',
       open: 'Öffnen',
       remove: 'Karte entfernen',
       copied: 'Kopiert',
+      /** A clipboard card from the phone is copied as a secret (package 4): it leaves the clipboard after a minute. */
+      copiedMinute: 'Kopiert – für 1 Minute',
       copyFailed: 'Kopieren ging nicht',
     },
-    empty: 'Noch nichts hier. Schick dir eine Notiz oder einen Link.',
+    empty: 'Noch nichts hier. Schick dir eine Notiz, einen Link oder eine Datei.',
     footer: 'Karten bleiben 30 Tage, je Gerät die neuesten 1000.',
     unsupported: 'Austausch geht in der Desktop-App und auf dem Handy.',
     pc: {
@@ -12212,10 +12353,167 @@ export const de = {
       limit: (minutes: number) =>
         `Gerade zu viel auf einmal. Der Rest geht in ${minutes} Minuten weiter.`,
     },
+    files: {
+      kind: { image: 'Bild', file: 'Datei' },
+      pick: 'Datei',
+      pickName: 'Datei senden',
+      pickFailed: 'Die Dateiauswahl ging gerade nicht auf. Bitte nochmal versuchen.',
+      tooLarge: (n: number) =>
+        n === 1
+          ? 'Eine Datei ist zu groß zum Senden (höchstens 4 GB).'
+          : `${n} Dateien sind zu groß zum Senden (höchstens 4 GB).`,
+      unreadable: (n: number) =>
+        n === 1
+          ? 'Eine Datei ließ sich nicht lesen. Ordner gehen nicht – nur einzelne Dateien.'
+          : `${n} Dateien ließen sich nicht lesen. Ordner gehen nicht – nur einzelne Dateien.`,
+      paused: 'Austausch ist für dieses Gerät gerade aus. Dateien gehen, sobald es wieder an ist.',
+      busyControlled: 'Gerade steuert ein Handy diesen PC. Dateien wählst du danach.',
+      dropHere: 'Loslassen zum Senden',
+      gone: 'Die Datei ist nicht mehr da – wähle sie nochmal aus.',
+      /** `other`: the device on the other end. */
+      pausedIn: (other: 'pc' | 'phone') =>
+        other === 'pc'
+          ? 'Pausiert – geht weiter, sobald dein PC wieder da ist.'
+          : 'Pausiert – geht weiter, sobald dein Handy wieder da ist.',
+      queued: (other: 'pc' | 'phone') =>
+        other === 'pc'
+          ? 'Geht raus, sobald du im Heimnetz bist und Nemo auf deinem PC läuft.'
+          : 'Geht raus, sobald Nemo auf deinem Handy offen ist.',
+      waiting: (other: 'pc' | 'phone') =>
+        other === 'pc' ? 'Wartet auf deinen PC.' : 'Wartet auf dein Handy.',
+      receiving: (percent: number) => `Kommt an … ${percent} %`,
+      sending: (percent: number) => `Wird gesendet … ${percent} %`,
+      startsNext: 'Startet, sobald die laufende Datei da ist.',
+      accepted: 'Angenommen.',
+      askLarge: 'Größer als 100 MB. Annehmen?',
+      askDaily: 'Heute kam von diesem Gerät schon mehr als 1 GB. Annehmen?',
+      askOther: 'Annehmen?',
+      delivered: 'Angekommen',
+      full: (where: 'pc' | 'phone') =>
+        where === 'pc' ? 'Kein Platz auf deinem PC.' : 'Kein Platz auf deinem Handy.',
+      declined: 'Nicht angenommen.',
+      tooLargeFor: (other: 'pc' | 'phone') =>
+        other === 'pc'
+          ? 'Für deinen PC ist diese Datei zu groß.'
+          : 'Für dein Handy ist diese Datei zu groß.',
+      rejected: 'Das andere Gerät konnte mit dieser Datei nichts anfangen.',
+      notGranted: 'Dein PC nimmt noch nichts an. Am PC: Austausch → Einschalten.',
+      cancelled: 'Abgebrochen.',
+      changed:
+        'Die Datei hat sich beim Senden geändert. Sende sie nochmal, dann geht die neue Fassung.',
+      expired:
+        'Der angefangene Teil war zu alt und ist weg. Kommt die Datei nochmal, startet sie neu.',
+      failed: 'Das hat nicht geklappt.',
+      mismatchIn: 'Kam nicht vollständig an und wurde nicht gespeichert.',
+      mismatchOut: 'Kam nicht vollständig an. Sende sie nochmal.',
+      other: 'Diese Datei öffnet Nemo nicht. Öffne sie nur, wenn du sie selbst geschickt hast.',
+      underscore:
+        'Nemo hat ein „_“ an den Namen gehängt, damit sie sich nicht von allein öffnet oder ausführt.',
+      preview: (name: string) => `Vorschau von ${name}`,
+      progress: (name: string) => `Fortschritt: ${name}`,
+      actions: {
+        open: 'Öffnen',
+        reveal: 'Im Ordner zeigen',
+        share: 'Teilen',
+        save: 'Speichern unter …',
+        accept: 'Annehmen',
+        decline: 'Ablehnen',
+        acceptAll: (n: number) => `Alle ${n} annehmen`,
+        withdraw: 'Zurückziehen',
+        resend: 'Nochmal senden',
+        remove: 'Entfernen',
+        /** Phone: a received card takes its file along (it lies in Nemo's own storage). */
+        removeWithFile: 'Karte und Datei entfernen',
+      },
+      asking: (n: number) => `${n} Dateien warten auf deine Antwort.`,
+      folder: {
+        lead: (name: string) => `Empfangene Dateien landen im Ordner „${name}“.`,
+        none: 'Kein Ordner für empfangene Dateien. Wähle einen, dann kann dein Handy Dateien schicken.',
+        show: 'Ordner öffnen',
+        change: 'Ordner ändern …',
+        choose: 'Anderen Ordner wählen',
+        reset: 'Zurück zu Downloads/Nemo',
+        refused:
+          'Diesen Ordner nimmt Nemo nicht – zum Beispiel Autostart- oder Systemordner. Wähle einen anderen.',
+        set: 'Neue Dateien landen jetzt dort.',
+        busy: 'Der Ordner lässt sich ändern, sobald keine Datei mehr ankommt oder wartet.',
+        resetNone: 'Downloads/Nemo lässt sich gerade nicht nutzen. Der bisherige Ordner bleibt.',
+      },
+      saveDone: 'Gespeichert.',
+      openFailed: 'Ließ sich nicht öffnen. Im Ordner zeigen geht.',
+      /** Package 4: one line for a whole pick, drop or share, never one per file. */
+      group: {
+        going: (n: number, to: 'pc' | 'phone') =>
+          n === 1
+            ? to === 'pc'
+              ? 'Die Datei geht an deinen PC.'
+              : 'Die Datei geht an dein Handy.'
+            : to === 'pc'
+              ? `${n} Dateien gehen an deinen PC.`
+              : `${n} Dateien gehen an dein Handy.`,
+        /** `to`: where the files go (towards the PC „zu groß“ also means the phone's 2 GB are full). */
+        notAll: (n: number, tooLarge: number, unreadable: number, to: 'pc' | 'phone') =>
+          `${n} Dateien gehen nicht mit: ${tooLarge} ${to === 'pc' ? (tooLarge === 1 ? 'passt gerade nicht hinein' : 'passen gerade nicht hinein') : 'zu groß'}, ${unreadable} nicht lesbar.`,
+        folder: (n: number) =>
+          n === 1
+            ? 'Ordner gehen noch nicht. Pack ihn als ZIP und schick die Datei.'
+            : 'Ordner gehen noch nicht. Pack sie als ZIP und schick die Dateien.',
+      },
+      /** Package 4: the phone's room for received files (2 GB) gets tight. */
+      spaceTight: (used: string, cap: string) =>
+        `Auf dem Handy liegen ${used} empfangene Dateien, Platz ist für ${cap}. Was du behalten willst: „Speichern unter …“, dann „Karte und Datei entfernen“ – das macht Platz.`,
+    },
     widget: {
       nothing: 'Nichts Neues',
       fresh: (n: number) => (n === 1 ? '1 Neues' : `${n} Neue`),
+      /** Files that wait for _Annehmen_ (calm: no colour, no counter in red). */
+      asking: (n: number) =>
+        n === 1 ? '1 Datei wartet aufs Annehmen' : `${n} Dateien warten aufs Annehmen`,
       open: 'Austausch öffnen',
+    },
+    /** Package 4: the PC's notification, one per burst; counts only, never contents or names. */
+    notice: {
+      title: 'Neu vom Handy',
+      items: (n: number) => (n === 1 ? '1 Nachricht' : `${n} Nachrichten`),
+      files: (n: number) => (n === 1 ? '1 Datei' : `${n} Dateien`),
+    },
+    /** Package 3: sending from other modules and from the share target. */
+    send: {
+      toPhone: 'An dein Handy senden',
+      toPc: 'An deinen PC senden',
+      /** A name the user gave, used whole, never declined. */
+      toNamed: (name: string) => `An ${name} senden`,
+      group: 'An Gerät senden …',
+      queued: (other: 'pc' | 'phone') =>
+        other === 'pc'
+          ? 'Liegt für deinen PC bereit. Geht raus, sobald du im Heimnetz bist und Nemo auf deinem PC läuft.'
+          : 'Liegt für dein Handy bereit. Kommt an, sobald Nemo auf deinem Handy offen ist.',
+      tooLong: 'Das ist zu lang zum Senden. Kürze den Text oder teile ihn auf.',
+      failed: 'Das hat nicht geklappt. Bitte nochmal versuchen.',
+      ready: 'Liegt für deinen PC bereit.',
+      notPaired:
+        'Noch nicht mit deinem PC gekoppelt. Kopple ihn, dann gehen Bilder und Dateien an ihn.',
+      files: (n: number) => (n === 1 ? '1 Datei' : `${n} Dateien`),
+      filesTitle: 'Geteilte Dateien',
+      left: (n: number) =>
+        n === 1
+          ? 'Eine Datei konnte Nemo nicht übernehmen. Höchstens 20 gehen auf einmal.'
+          : `${n} Dateien konnte Nemo nicht übernehmen. Höchstens 20 gehen auf einmal.`,
+      tooLarge: (n: number) =>
+        n === 1
+          ? 'Eine Datei passt gerade nicht mehr hinein – auf dem Handy warten höchstens 2 GB auf einmal.'
+          : `${n} Dateien passen gerade nicht mehr hinein – auf dem Handy warten höchstens 2 GB auf einmal.`,
+      unreadable: (n: number) =>
+        n === 1 ? 'Eine Datei ließ sich nicht lesen.' : `${n} Dateien ließen sich nicht lesen.`,
+      preparing: 'Wird vorbereitet …',
+      nothingHeld: 'Die geteilten Dateien sind nicht mehr da. Teile sie bitte nochmal.',
+      filesNeedExchange:
+        'Bilder und Dateien schickt Nemo an deinen PC. Dafür Austausch einschalten und das Handy mit dem PC koppeln.',
+      openExchange: 'Austausch öffnen',
+      done: 'Fertig',
+      asTodo: 'Als ToDo',
+      asNote: 'Als Notiz',
+      saveFailed: 'Ließ sich gerade nicht speichern.',
     },
   },
 } as const;

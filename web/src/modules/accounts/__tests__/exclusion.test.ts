@@ -294,3 +294,18 @@ it('the vault never shows a picture: no widget has `picture`, and the scene kit 
   expect(pictureWidget(`accounts:${forged.widgets[0]!.id}`, [forged])).toBeUndefined();
   expect(scenePictures([forged])).toEqual([]);
 }, 60_000);
+
+it('never sends anything to a paired device: no „An dein Handy senden“ entry, no send event (device exchange, package 3)', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const root = new URL('../', import.meta.url);
+  const sources = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter(
+    (f) => /\.tsx?$/.test(f) && !f.includes('__tests__'),
+  );
+  expect(sources.length).toBeGreaterThan(0);
+  for (const file of sources) {
+    const src = readFileSync(new URL(file.replaceAll('\\', '/'), root), 'utf8');
+    expect(src, file).not.toMatch(
+      /core\/exchange|exchange\.sendRequested|sendToDevice|getPlatform\(\)\.exchange/,
+    );
+  }
+});

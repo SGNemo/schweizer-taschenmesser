@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { useHideValues } from '@/core/focus/hideValues';
+import { useAmountMask } from '@/core/focus/maskAmounts';
 import { formatMoney, formatTotals } from '@/core/money';
 import { daysBetween, formatDay } from '@/core/time/dates';
 import { relativeDays } from '@/core/i18n/format';
 import { t } from '@/strings';
-import { Card, Segmented } from '@/ui';
+import { Amount, Card, Segmented } from '@/ui';
 import { Bars, Donut } from '@/ui/charts';
 import type { PlanMarkState } from '@/core/entitylinks/planMarkRead';
 import type { Subscription } from '../schema';
@@ -51,7 +51,7 @@ export function OverviewView<R extends Row>({
 }) {
   const v = t.subscriptions.ext.overview;
   const [by, setBy] = useState<ShareBy>('category');
-  const hide = useHideValues();
+  const mask = useAmountMask();
   const currency = mainCurrency(subs, day);
   const money = (c: number) => formatMoney(c, currency);
   const others = currency ? otherCurrencyCount(subs, day, currency) : 0;
@@ -104,10 +104,7 @@ export function OverviewView<R extends Row>({
         />
         {rest.length > 0 ? (
           <p className={styles.note}>
-            {v.moreInYear(
-              rest.length,
-              hide ? '••••' : money(rest.reduce((sum, r) => sum + r.yearly, 0)),
-            )}
+            {mask(v.moreInYear(rest.length, money(rest.reduce((sum, r) => sum + r.yearly, 0))))}
           </p>
         ) : null}
       </Card>
@@ -128,12 +125,9 @@ function UpcomingCard<R extends Row>({
   onOpen: (s: R) => void;
 }) {
   const v = t.subscriptions.ext.overview;
-  const hide = useHideValues();
   const charges = upcomingCharges(subs, day);
   const groups = byDay(charges);
   // „Werte ausblenden“: amounts become dots (screen readers hear „ausgeblendet“), names and dates stay.
-  const mask = <span aria-label={t.widgets.valueHidden}>••••</span>;
-  const amount = (minor: number, currency: string) => (hide ? mask : formatMoney(minor, currency));
   const byId = new Map(subs.map((s) => [s.id, s]));
   return (
     <Card title={v.upcomingTitle} className={styles.card} data-testid="subscriptions-upcoming">
@@ -143,7 +137,9 @@ function UpcomingCard<R extends Row>({
         <>
           <p className={styles.sum}>
             {v.upcomingSum(charges.length)}{' '}
-            <b data-testid="upcoming-sum">{hide ? mask : formatTotals(sumByCurrency(charges))}</b>
+            <b data-testid="upcoming-sum">
+              <Amount>{formatTotals(sumByCurrency(charges))}</Amount>
+            </b>
           </p>
           <ol className={styles.days}>
             {groups.map((g) => {
@@ -164,9 +160,9 @@ function UpcomingCard<R extends Row>({
                             onClick={() => s && onOpen(s)}
                           >
                             <span className={styles.name}>{c.name}</span>
-                            <span className={styles.amount}>
-                              {amount(c.amountMinor, c.currency)}
-                            </span>
+                            <Amount className={styles.amount}>
+                              {formatMoney(c.amountMinor, c.currency)}
+                            </Amount>
                           </button>
                         </li>
                       );

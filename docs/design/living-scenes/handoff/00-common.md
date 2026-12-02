@@ -1,6 +1,6 @@
 # Handoff – common to every package
 
-Read first: [README](../README.md) (the ten sentences), [RULES-DRAFT](../RULES-DRAFT.md), [CONCEPT-KIT](../CONCEPT-KIT.md), [COPY](../COPY.md), [A11Y](../A11Y.md). The mockup is the specification: **port it shape by shape, do not redesign.** Pictures of the mockups: `PR=1 node docs/design/living-scenes/mockups/render.mjs` → `web/.screens/living-scenes/`.
+Read first: [README](../README.md) (the ten sentences), [MODULE-IDENTITY "Pictures"](../../MODULE-IDENTITY.md#pictures), [CONCEPT-KIT](../CONCEPT-KIT.md), [COPY](../COPY.md), [A11Y](../A11Y.md). The mockup is the specification: **port it shape by shape, do not redesign.** Pictures of the mockups: `PR=1 node docs/design/living-scenes/mockups/render.mjs` → `web/.screens/living-scenes/`.
 
 ## Measures
 

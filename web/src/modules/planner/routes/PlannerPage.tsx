@@ -88,7 +88,7 @@ import { MeasureShown } from '../components/measureShown';
 import { PileContext } from '../components/pileContext';
 import { PileOffer } from '../components/PileOffer';
 import { hasOpenSteps, STEPS_FRESH, stepsPath } from '../components/steps';
-import { appointmentsOf, Context, nextDeadlinesOf } from '../components/Context';
+import { appointmentsOf, Context, deadlineText, nextDeadlinesOf } from '../components/Context';
 import { BlockRow, DayPage, DayPageLoading } from '../components/DayPage';
 import { LeadChip, TopicLeadChip } from '../components/LeadChip';
 import { TopicChooser } from '../components/TopicChooser';
@@ -194,6 +194,10 @@ interface Pending {
 const GRID_DAYS = 28;
 /** The board always reads four weeks from today (the move dialog's days, a later week's sheet). */
 const READ_DAYS = 28;
+/** QA 7 P10: the room names a deadline of the next two weeks (a calm line, never a count). */
+const DEADLINE_HINT_DAYS = 14;
+/** Every deadline in reach, so the room can skip those whose thing lies on the shown day. */
+const NEXT_DEADLINES_ALL = 50;
 
 /** How long a moved row keeps taking the focus back while it falls to the page (UI timing only). */
 const holdUntil = () => performance.now() + 2000;
@@ -867,6 +871,7 @@ function PlannerBoard() {
         tab === 'open' ? undefined : shownDate,
         lead,
         fieldTopic,
+        (date) => openDay(date),
       );
       // Only a task with steps took the chip; any other kind left it standing.
       if (ok && kindReading.kind === 'steps') setLead(undefined);
@@ -1744,6 +1749,13 @@ function PlannerBoard() {
 
   // A row a drag or „Auswählen“ can move: a thing of a source that is not a fixed block or left out.
   const canMove = (r: BoardRow) => !!r.entry && !r.fixed && r.item?.excluded !== true;
+  /** „Nur das hier …“ (use case „Tag kippt“): tick what stays on the day, the rest goes in one move. */
+  const startKeep = (date: string) => {
+    setDayChosen(new Set());
+    setKeeping(true);
+    setDayPicking(date);
+    if (sayLine === t.planner.keep.fromSentence) setSayLine(undefined);
+  };
   // The day selection belongs to the shown day of the tab „Plan“: another day or the other tab ends it (adjusting
   // state during render).
   if (dayPicking && (tab !== 'plan' || (shownDay && shownDay.date !== dayPicking))) {
@@ -1970,16 +1982,7 @@ function PlannerBoard() {
             },
           },
           // „Nur das hier …“ (use case „Tag kippt“): tick what stays, the rest goes in one move.
-          {
-            id: 'keep',
-            label: t.planner.keep.menu,
-            onSelect: () => {
-              setDayChosen(new Set());
-              setKeeping(true);
-              setDayPicking(shownDay.date);
-              if (sayLine === t.planner.keep.fromSentence) setSayLine(undefined);
-            },
-          },
+          { id: 'keep', label: t.planner.keep.menu, onSelect: () => startKeep(shownDay.date) },
         ]
       : []),
     // T3 (package 11): once a topic exists.
@@ -2464,6 +2467,18 @@ function PlannerBoard() {
           busy={busy}
           onApply={() => void apply()}
           onDiscard={discard}
+          // QA 7 P11: the four weeks after the plan's days, where there is room again.
+          {...(data
+            ? {
+                onLater: () => {
+                  discard();
+                  setView({
+                    span4: true,
+                    week: weekOf(addDaysStr(now, Number(data.settings.horizonDays))),
+                  });
+                },
+              }
+            : {})}
           onSplit={(key) =>
             void showPreview(
               [...pending.ops, { op: 'split', key }],
@@ -2590,11 +2605,21 @@ function PlannerBoard() {
 
   // „Frist vorbei“ is the first card of the context column where there is one (wide); elsewhere it is one row
   // above the day's sheet.
-  // „Nächste Fristen“ (R2): a card of the column beside the sheet only – the phone's context is the waiting group
-  // (CONCEPT-DESIGN §4).
+  // „Nächste Fristen“ (R2): a card of the context – beside the sheet on a wide page, under it on the phone (QA 7 P10).
   // The room's own column holds its day's appointments (LOOK §1 „Feste Zeiten“): no context column beside it.
   const contextDays = room ? undefined : viewWeek;
-  const deadlines = wide && viewWeek && !room ? nextDeadlinesOf(viewWeek, waiting) : [];
+  // QA 7 P10: the deadlines from today over the days the board reads (not only the week in view: a thing waiting
+  // without a day and due next week is named too), on every width; the room names the nearest in a hint line.
+  const fromToday = days?.filter((d) => d.date >= (data?.today ?? now));
+  const deadlines = fromToday && !room ? nextDeadlinesOf(fromToday, waiting) : [];
+  const roomDeadline =
+    room && fromToday
+      ? nextDeadlinesOf(
+          fromToday.filter((d) => d.date <= addDaysStr(data?.today ?? now, DEADLINE_HINT_DAYS - 1)),
+          waiting,
+          NEXT_DEADLINES_ALL,
+        ).find((d) => !shownDay?.rows.some((r) => r.itemKey === d.itemKey))
+      : undefined;
   const context = contextDays ? (
     <Context
       days={contextDays}
@@ -2902,6 +2927,14 @@ function PlannerBoard() {
                       },
                     }
                   : {})}
+                {...(tab === 'plan' && shownDay.rows.some(canMove)
+                  ? {
+                      second: {
+                        label: t.planner.keep.menu,
+                        onClick: () => startKeep(shownDay.date),
+                      },
+                    }
+                  : {})}
               />
             ),
           },
@@ -2963,6 +2996,22 @@ function PlannerBoard() {
                 />
               ),
             },
+          // QA 7 P10: the next deadline of a thing not on this day, one quiet line that opens the thing.
+          !!roomDeadline && {
+            rank: HINT_RANK.deadline,
+            id: 'deadline',
+            value: (
+              <HintLine
+                icon="calendar"
+                testId="room-deadline"
+                text={t.planner.ctx.nextOne(roomDeadline.title, deadlineText(roomDeadline))}
+                action={{
+                  label: t.planner.ctx.open,
+                  onClick: () => void navigate(roomDeadline.entry.to),
+                }}
+              />
+            ),
+          },
         ]
       : [];
   // The room's empty states: COPY R10 (today, nothing at all), R10b (only fixed times), R10c (a later day); the
@@ -3357,6 +3406,12 @@ function PlannerBoard() {
                         // Only where something can go: a day over its time by fixed blocks, turns or locks alone has no link.
                         onSpread={
                           shownDay.rows.some(movable) ? () => void showSpread(shownDay) : undefined
+                        }
+                        // QA 7 P5: „Nur das hier …“ where the over line is, not only in the day's ⋯.
+                        onKeep={
+                          tab === 'plan' && shownDay.rows.some(canMove)
+                            ? () => startKeep(shownDay.date)
+                            : undefined
                         }
                         hints={dayHints(shownDay)}
                         {...(shownDay.date >= now ? { titleRef } : {})}

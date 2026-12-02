@@ -4,14 +4,14 @@
  * of its own: one switch per page (A11Y §9). Every figure comes from the one `useFree()` result, as on the card.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useHideValues } from '@/core/focus/hideValues';
+import { useValuesMasked } from '@/core/focus/reveal';
 import { formatMoney } from '@/core/money';
 import { useSettings } from '@/core/settings/settings';
 import { t } from '@/strings';
 import { Button, Card } from '@/ui';
 import { CHECK_READY } from '../flags';
 import type { FreeInput, FreeResult } from '../free';
-import { freeFigure, useFreeView, type FreeView } from '../freeView';
+import { useFreeView, type FreeView } from '../freeView';
 import { incomeCategoryName, incomeName } from '../incomeName';
 import { settings as moduleSettings, settingsSchema, type FinanceSettings } from '../settings';
 import type { FinanceData } from '../types';
@@ -44,7 +44,7 @@ export function FreeBlock({
   /** The page's one switch, when it stands in this block (phone) instead of the head. */
   viewSwitch?: ReactNode;
 }) {
-  const hide = useHideValues();
+  const hide = useValuesMasked();
   const view = useFreeView();
   const [message, setMessage] = useState('');
   const [check, setCheck] = useState(false);
@@ -85,7 +85,7 @@ export function FreeBlock({
 
   const income = incomeName(incomeCategoryName(free.mainIncome?.categoryId, data.categories), true);
   const waiting = free.state === 'waiting';
-  const line = freeLine(free, income, money);
+  const line = freeLine(free, view, income, money);
   const checkOn = CHECK_READY && prefs?.checkOnCard !== false;
 
   return (
@@ -115,14 +115,7 @@ export function FreeBlock({
           )}
         </div>
         <div role="group" aria-labelledby="free-block-title" className={cardStyles.figureBox}>
-          <FreeFigure
-            free={free}
-            view={view}
-            figureMinor={freeFigure(free, view)}
-            income={income}
-            hide={hide}
-            money={money}
-          />
+          <FreeFigure free={free} view={view} income={income} money={money} />
         </div>
         <p className={cardStyles.meta} data-testid="free-line">
           {sentence(line.text, line.amounts, hide)}

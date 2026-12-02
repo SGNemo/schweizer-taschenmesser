@@ -374,6 +374,23 @@ pub fn remote_program_pick(lang: Lang) -> (&'static str, &'static str) {
     }
 }
 
+/// Device exchange (package 2c): the titles of Rust's own dialogs at the PC.
+pub fn exchange_pick_title(lang: Lang) -> &'static str {
+    if german(lang) {
+        "Dateien zum Senden auswählen"
+    } else {
+        "Choose files to send"
+    }
+}
+
+pub fn exchange_folder_title(lang: Lang) -> &'static str {
+    if german(lang) {
+        "Ordner für empfangene Dateien"
+    } else {
+        "Folder for received files"
+    }
+}
+
 /// The confirmation before an entry joins the program list: (title, allow, cancel).
 pub fn remote_program_dialog(lang: Lang) -> (&'static str, &'static str, &'static str) {
     if german(lang) {

@@ -34,7 +34,7 @@ export type WayVars = {
 
 /** The most cairns drawn (the text names the number). */
 export const WAY_MAX = 12;
-/** New cairns that settle (the nearest the walker, in one group); more ticked at once just stand. */
+/** New cairns that settle, in one group: the furthest along (one act's cairns share his place); more ticked at once just stand. */
 export const OWN_GROUPS = 3;
 
 /** The mockup's `SPOTS.way`: span, lowest crop, the things' scale and the way's line. */
@@ -179,8 +179,8 @@ export const way: Spot<WayVars> = {
     }
     // the cairns' stones by tone: all shade stones (layers 0 and 2) in one path, all lit ones (layers 1 and 3) in another
     // – `data-stones` counts them per layer. The new cairns (an act raised the count: those not in the drawing before,
-    // by place and height) stand in one group the kit lets settle once: at most `OWN_GROUPS`, the ones nearest the
-    // walker – one act's cairns share his place, so the group does not fan out; more ticked at once just stand.
+    // by place and height) stand in one group the kit lets settle once: at most `OWN_GROUPS`, the furthest along
+    // (one act's cairns share his place), so the group does not fan out; more ticked at once just stand.
     const fresh = prev !== undefined ? added(cairns, cairnsOf(prev)) : new Set<number>();
     const animated = new Set(
       [...fresh].sort((a, b) => cairns[b]!.at - cairns[a]!.at || b - a).slice(0, OWN_GROUPS),

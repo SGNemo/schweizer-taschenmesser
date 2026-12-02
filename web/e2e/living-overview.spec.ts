@@ -35,8 +35,11 @@ test('"Verspielt": the tone behind the cards and the panorama in the head, cards
   ]);
   expect(main).not.toBe(card);
   expect(card).toBe('rgb(255, 255, 255)');
-  // no card shows a scene yet (every spot is a stub), and none has a border or a shadow
-  await expect(page.locator('[data-card-picture]')).toHaveCount(0);
+  // spots are drawn by now (home pictures): a picture slot only ever sits on a card in scene mode
+  const pictures = page.locator('[data-card-picture]');
+  await expect(pictures).toHaveCount(
+    await page.locator('[data-picture="scene"] [data-card-picture]').count(),
+  );
 });
 
 for (const [name, choice] of [

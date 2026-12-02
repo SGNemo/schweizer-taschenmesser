@@ -7,8 +7,10 @@ import { describeRecurrence } from '@/core/recurrence/describe';
 import { relativeDays } from '@/core/i18n/format';
 import { formatDay, today } from '@/core/time/dates';
 import { changeWithUndo, deleteWithUndo } from '@/core/undo/withToast';
+import { useAmountMask } from '@/core/focus/maskAmounts';
 import { t } from '@/strings';
 import {
+  Amount,
   Badge,
   Button,
   EmptyState,
@@ -70,6 +72,7 @@ export default function SubscriptionsPage() {
     [],
   );
   const [target, setTarget] = useState<SubscriptionTarget>(null);
+  const mask = useAmountMask();
   const [params, setParams] = useSearchParams();
   // A price from finance's hint (`?open=<id>&newprice=<cents>`) is offered for that subscription only.
   const [suggestion, setSuggestion] = useState<{ id: string; amountMinor: number } | undefined>();
@@ -228,12 +231,16 @@ export default function SubscriptionsPage() {
         <div className={styles.listBar}>
           <p className={styles.totals}>
             {t.subscriptions.perYear}{' '}
-            <b data-testid="total-year">{formatTotals(pickTotals(sums, 'yearly'))}</b>
+            <b data-testid="total-year">
+              <Amount>{formatTotals(pickTotals(sums, 'yearly'))}</Amount>
+            </b>
             {otherMonthly.length > 0 ? (
               <>
                 {' · '}
                 {t.subscriptions.ext.head.alsoMonthly}{' '}
-                <b data-testid="total-month-other">{formatTotals(new Map(otherMonthly))}</b>
+                <b data-testid="total-month-other">
+                  <Amount>{formatTotals(new Map(otherMonthly))}</Amount>
+                </b>
               </>
             ) : null}
           </p>
@@ -355,7 +362,7 @@ export default function SubscriptionsPage() {
                         ? ` · ${t.subscriptions.cancelledBadge(formatDay(s.recurrence.until, 'd. MMM'))}`
                         : null}
                       {increase ? ` · ${t.subscriptions.priceUp(changePercent(increase))}` : null}
-                      {yearly ? ` · ${yearly}` : null}
+                      {yearly ? <> · {mask(yearly)}</> : null}
                       {cancel && soon?.tone === 'soon' ? (
                         <span
                           className={`${styles.cancelLine} ${styles.warn}`}
@@ -379,7 +386,7 @@ export default function SubscriptionsPage() {
                         <Badge>{t.subscriptions.ext.status.ended}</Badge>
                       ) : null}
                       {unused || !s.active || status === 'trial' || status === 'ended' ? ' ' : null}
-                      {facts.join(' · ')}
+                      {mask(facts.join(' · '))}
                       {missed ? (
                         <span className={styles.missed} title={tDeadline.get().missedNote}>
                           {' · '}
@@ -434,9 +441,9 @@ export default function SubscriptionsPage() {
                 }
                 end={
                   <>
-                    <span className={styles.amount}>
+                    <Amount className={styles.amount}>
                       {formatMoney(s.amountMinor, currencyOf(s))}
-                    </span>
+                    </Amount>
                     {/* Desktop only: on the phone "Pausieren" is in the row's menu (one control less per row). */}
                     <span className={styles.rowSwitch}>
                       <Switch

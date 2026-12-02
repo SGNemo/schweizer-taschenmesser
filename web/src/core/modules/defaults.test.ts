@@ -7,6 +7,7 @@ import device from '@/modules/device/manifest';
 import downloads from '@/modules/downloads/manifest';
 import finance from '@/modules/finance/manifest';
 import lists from '@/modules/lists/manifest';
+import planner from '@/modules/planner/manifest';
 import routines from '@/modules/routines/manifest';
 import todos from '@/modules/todos/manifest';
 import { createTestDb } from '@/test-utils';
@@ -302,9 +303,8 @@ describe('default set of a fresh installation', () => {
 
   // Set 6 (module package S-b): device status joins the set of installations from then on. Set 5 was shipped with
   // routines, so `device` could not join it: a device keeps the set it started with.
-  it('9a: a fresh installation notes set 6 and shows device status without a row, on the phone too', async () => {
-    await markFreshDefaults(true, db);
-    expect(await meta(db, DEFAULTS_VERSION_KEY)).toBe(6);
+  it('9a: a device with set 6 shows device status without a row, on the phone too', async () => {
+    await db.table('_meta').put({ key: DEFAULTS_VERSION_KEY, value: 6 });
     expect(await loadModuleStates([...DESKTOP, routines, device], db)).toMatchObject({
       routines: true,
       device: true,
@@ -334,6 +334,40 @@ describe('default set of a fresh installation', () => {
       lists: true,
       routines: false,
       device: false,
+    });
+  });
+
+  // Set 7 (QA round 7, P1): the planner joins the set of new installations; it needs the ToDos.
+  it('10a: a fresh installation notes set 7 and shows the planner without a row, phone and desktop', async () => {
+    await markFreshDefaults(true, db);
+    expect(await meta(db, DEFAULTS_VERSION_KEY)).toBe(7);
+    expect(await loadModuleStates([...DESKTOP, routines, device, planner], db)).toMatchObject({
+      routines: true,
+      device: true,
+      planner: true,
+    });
+    expect(await loadModuleStates([...PHONE, planner], db)).toMatchObject({ planner: true });
+    expect(await rows(db)).toEqual([]);
+  });
+
+  it('10b: existing installations keep the planner off (sets 4–6 and before the sets), and nothing is written', async () => {
+    await markFreshDefaults(false, db);
+    expect(await loadModuleStates([...DESKTOP, planner], db)).toMatchObject({ planner: false });
+    for (const version of [4, 5, 6]) {
+      await db.table('_meta').put({ key: DEFAULTS_VERSION_KEY, value: version });
+      await markFreshDefaults(true, db);
+      expect(await meta(db, DEFAULTS_VERSION_KEY)).toBe(version);
+      expect(await loadModuleStates([...DESKTOP, planner], db)).toMatchObject({ planner: false });
+    }
+    expect(await rows(db)).toEqual([]);
+  });
+
+  it('10c: with the ToDos switched off the planner of set 7 stays off', async () => {
+    await markFreshDefaults(true, db);
+    await disableModule(todos, 'keep', db);
+    expect(await loadModuleStates([...DESKTOP, planner], db)).toMatchObject({
+      todos: false,
+      planner: false,
     });
   });
 

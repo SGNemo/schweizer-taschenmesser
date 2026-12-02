@@ -1,8 +1,12 @@
-/* Status lines inside the settings head (Identity 4.0, package 0b-6b): the grid of the status lines; the line itself is
-   `core/status/StatusLineLink` (shared with the page "Gerätestatus"). Tokens only. */
+/* Status lines of the settings start page (Identity 4.0, package 0b-6b; since U41 the page's first card, not the head):
+   the grid of the status lines; the line itself is `core/status/StatusLineLink` (shared with the page "Gerätestatus").
+   Tokens only. */
+.card {
+  margin-bottom: var(--space-4);
+}
 .tiles {
   list-style: none;
-  margin: var(--space-2) 0 0;
+  margin: 0;
   padding: 0;
   display: grid;
   /* Six states in three columns beside the navigation (the cards of the overview below use the same columns). */
@@ -18,6 +22,5 @@
      lines where one is too short). */
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin-top: var(--space-1);
   }
 }

@@ -10,6 +10,7 @@ import type { Slot } from '../dragMath';
 import type { HolidayId } from '../holidays';
 import { dailyRepeats, groupByDate, monthWeeks, repeatKey, weekNumberOf } from '../views';
 import { ItemRow, kindLabel } from './ItemRow';
+import { ItemTitle, useTitleLabel } from './ItemTitle';
 import { KindMark } from './KindMark';
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { TimeGrid } from './TimeGrid';
@@ -89,6 +90,7 @@ export function MonthView({ date, items, onPickDay, onOpenItem, holidays }: View
   const byDate = groupByDate(items);
   const now = today();
   const limit = useLineLimit();
+  const label = useTitleLabel();
   const repeats = dailyRepeats(items);
   // A phone cell has room for marks, not for lines: narrow below 700 px, a narrow page or a finger, whichever says so.
   const wideViewport = useMediaQuery(MONTH_LINES_QUERY);
@@ -176,7 +178,7 @@ export function MonthView({ date, items, onPickDay, onOpenItem, holidays }: View
                               <button
                                 type="button"
                                 className={`${styles.line} ${i.kind === 'event' && !repeats.has(repeatKey(i)) ? styles.lineOwn : ''} ${repeats.has(repeatKey(i)) ? styles.lineRepeat : ''} ${i.done ? styles.done : ''}`}
-                                title={`${i.title}, ${about}`}
+                                title={label(`${i.title}, ${about}`)}
                                 style={
                                   i.color ? ({ '--cal': i.color } as CSSProperties) : undefined
                                 }
@@ -184,7 +186,9 @@ export function MonthView({ date, items, onPickDay, onOpenItem, holidays }: View
                               >
                                 <KindMark item={i} />
                                 {i.time ? <span className={styles.lineTime}>{i.time}</span> : null}
-                                <span className={styles.lineTitle}>{i.title}</span>
+                                <span className={styles.lineTitle}>
+                                  <ItemTitle title={i.title} />
+                                </span>
                                 {/* Behind the title, so the line's name still starts with it. */}
                                 <span className={styles.srOnly}>{`, ${about}`}</span>
                               </button>
@@ -205,7 +209,7 @@ export function MonthView({ date, items, onPickDay, onOpenItem, holidays }: View
                       </ul>
                     ) : list.length > 0 ? (
                       <>
-                        <FitText className={styles.cellLabel}>{list[0]!.title}</FitText>
+                        <FitText className={styles.cellLabel}>{label(list[0]!.title)}</FitText>
                         <span className={styles.dots} aria-hidden="true">
                           {list.slice(0, 3).map((i) => (
                             <KindMark key={`${i.source}:${i.id}`} item={i} />

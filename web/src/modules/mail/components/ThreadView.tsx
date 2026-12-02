@@ -31,6 +31,7 @@ import { fromOf, planMail, plannedThreads } from '../planMail';
 import { LocalSummary } from './LocalSummary';
 import { ThreadActions, ThreadLabels } from './ThreadActions';
 import { useMailKeys } from '../useMailKeys';
+import { PdfPreview } from './PdfPreview';
 import { applyChange } from '../mailActions';
 import { LinkMenu } from './LinkMenu';
 import { LinkedEntries } from './LinkedEntries';
@@ -54,22 +55,34 @@ const size = (n: number) =>
 function Attachments({ account, message }: { account: MailAccountRef; message: MailMessage }) {
   const toast = useUiStore((st) => st.toast);
   const [busy, setBusy] = useState<string | undefined>();
-  const [preview, setPreview] = useState<{ id: string; name: string; src: string } | undefined>();
+  const [preview, setPreview] = useState<
+    | { id: string; name: string; kind: 'image'; src: string }
+    | { id: string; name: string; kind: 'pdf'; bytes: Uint8Array }
+    | undefined
+  >();
   // The object URL lives as long as the preview is open.
-  useEffect(() => (preview ? () => URL.revokeObjectURL(preview.src) : undefined), [preview]);
+  useEffect(
+    () => (preview?.kind === 'image' ? () => URL.revokeObjectURL(preview.src) : undefined),
+    [preview],
+  );
   if (message.attachments.length === 0) return null;
-  async function view(id: string, name: string, mime: string) {
+  async function view(id: string, name: string, mime: string, pdf: boolean) {
     setBusy(id);
     try {
       const data = await mailAttachment(account, message.id, id);
       if (data.length > PREVIEW_MAX) throw new Error('too large');
-      setPreview({
-        id,
-        name,
-        src: URL.createObjectURL(new Blob([new Uint8Array(data)], { type: mime })),
-      });
+      setPreview(
+        pdf
+          ? { id, name, kind: 'pdf', bytes: new Uint8Array(data) }
+          : {
+              id,
+              name,
+              kind: 'image',
+              src: URL.createObjectURL(new Blob([new Uint8Array(data)], { type: mime })),
+            },
+      );
     } catch {
-      toast(t.mail.view.previewFailed);
+      toast(pdf ? t.mail.view.pdfFailed : t.mail.view.previewFailed);
     } finally {
       setBusy(undefined);
     }
@@ -108,7 +121,7 @@ function Attachments({ account, message }: { account: MailAccountRef; message: M
                     variant="ghost"
                     disabled={busy !== undefined}
                     aria-label={t.mail.view.preview(name)}
-                    onClick={() => void view(a.id, name, a.mime)}
+                    onClick={() => void view(a.id, name, a.mime, isPdf(a))}
                   >
                     {t.mail.view.previewLabel}
                   </Button>
@@ -143,19 +156,30 @@ function Attachments({ account, message }: { account: MailAccountRef; message: M
           ) : undefined
         }
       >
-        {preview ? <img className={styles.preview} src={preview.src} alt={preview.name} /> : null}
+        {preview?.kind === 'image' ? (
+          <img className={styles.preview} src={preview.src} alt={preview.name} />
+        ) : preview?.kind === 'pdf' ? (
+          <PdfPreview bytes={preview.bytes} />
+        ) : null}
       </Dialog>
     </section>
   );
 }
 
 /**
- * Images the app can show itself (a data URL inside the app's own CSP, never in the mail frame). SVG stays
- * out: it can carry script and links; PDF cannot be framed (the app allows no frames), it is saved instead.
+ * What the app can show itself, inside its own CSP and never in the mail frame: images as an object URL, PDFs
+ * drawn by PDF.js onto canvases (`PdfPreview`, no frame, no links, no scripts). SVG stays out: it can carry
+ * script and links.
  */
-const PREVIEW_MIMES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
+const PDF_MIME = 'application/pdf';
+const PREVIEW_MIMES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', PDF_MIME]);
 const PREVIEW_MAX = 8 * 1_048_576;
-const canPreview = (a: MailAttachment) => PREVIEW_MIMES.has(a.mime) && a.size <= PREVIEW_MAX;
+/** Mailers often send a PDF as `application/octet-stream`; the name decides then (PDF.js checks the bytes). */
+const isPdf = (a: Pick<MailAttachment, 'mime' | 'filename'>) =>
+  a.mime === PDF_MIME ||
+  (a.mime === 'application/octet-stream' && /\.pdf$/i.test(a.filename.trim()));
+const canPreview = (a: MailAttachment) =>
+  (PREVIEW_MIMES.has(a.mime) || isPdf(a)) && a.size <= PREVIEW_MAX;
 
 /**
  * Forward with the original attachments: they are fetched and put into the compose window, where each one

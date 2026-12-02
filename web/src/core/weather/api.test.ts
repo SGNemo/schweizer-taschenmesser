@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { FORECAST_URL, fetchForecast, HOURLY_ADDED, searchPlaces, WeatherError } from './api';
+import {
+  FORECAST_URL,
+  fetchForecast,
+  HOURLY_ADDED,
+  searchPlaces,
+  TIMEOUT_MS,
+  WeatherError,
+} from './api';
 import forecastFixture from './fixtures/forecast-bern.json';
 import geocodingEmpty from './fixtures/geocoding-empty.json';
 import geocodingFixture from './fixtures/geocoding-bern.json';
@@ -37,6 +44,26 @@ describe('searchPlaces', () => {
     await expect(searchPlaces('Bern', down)).rejects.toBeInstanceOf(WeatherError);
     const bad = vi.fn(async () => new Response('x', { status: 500 })) as unknown as typeof fetch;
     await expect(searchPlaces('Bern', bad)).rejects.toBeInstanceOf(WeatherError);
+  });
+});
+
+describe('searchPlaces – a request that never answers (QA round 7, W2)', () => {
+  it('fails with WeatherError after the time limit even when the fetch ignores its signal', async () => {
+    vi.useFakeTimers();
+    try {
+      // headers come, the body never does, and the signal is ignored (a native fetch, a stalled stream)
+      const stalled = vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: () => new Promise<never>(() => undefined),
+      })) as unknown as typeof fetch;
+      const out = searchPlaces('Bern', stalled);
+      const seen = expect(out).rejects.toMatchObject({ name: 'WeatherError', message: 'timeout' });
+      await vi.advanceTimersByTimeAsync(TIMEOUT_MS);
+      await seen;
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

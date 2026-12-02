@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { isTypingTarget } from '@/core/keyboard/typing';
+import { PLAIN_MAIL_KEYS, SHIFT_MAIL_KEYS, type MailKey } from './keys';
 
 /**
  * Keyboard shortcuts of the mail page, close to Gmail's (module setting „Tastenkürzel“, on by default):
@@ -9,46 +10,17 @@ import { isTypingTarget } from '@/core/keyboard/typing';
  *  s  star / unstar         r  reply               a  reply all               f  forward
  *  Shift+I  mark read       Shift+U  mark unread
  *
+ * The table lives in `keys.ts` (the `?` sheet lists it from there).
+ *
  * J/K (next/previous row) and ? (shortcut sheet) stay the app's own. Nothing fires while typing, with
  * Ctrl/Alt/Meta, or while a dialog is open; every key does what its button does, so whatever asks first
  * still asks first.
  */
-export type MailKey =
-  | 'compose'
-  | 'search'
-  | 'back'
-  | 'select'
-  | 'open'
-  | 'archive'
-  | 'trash'
-  | 'spam'
-  | 'star'
-  | 'reply'
-  | 'replyAll'
-  | 'forward'
-  | 'read'
-  | 'unread';
-
 type KeyLike = Pick<
   KeyboardEvent,
   'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey' | 'target' | 'defaultPrevented'
 > &
   Partial<Pick<KeyboardEvent, 'isComposing' | 'repeat'>>;
-
-const PLAIN: Record<string, MailKey> = {
-  c: 'compose',
-  '/': 'search',
-  u: 'back',
-  x: 'select',
-  o: 'open',
-  e: 'archive',
-  '#': 'trash',
-  '!': 'spam',
-  s: 'star',
-  r: 'reply',
-  a: 'replyAll',
-  f: 'forward',
-};
 
 /** Which mail action a key press asks for; `undefined` for anything that is not a mail shortcut here. */
 export function mailKeyOf(e: KeyLike): MailKey | undefined {
@@ -56,12 +28,12 @@ export function mailKeyOf(e: KeyLike): MailKey | undefined {
     return undefined;
   if (isTypingTarget(e.target)) return undefined;
   if (typeof document !== 'undefined' && document.querySelector('dialog[open]')) return undefined;
-  if (e.shiftKey && (e.key === 'I' || e.key === 'i')) return 'read';
-  if (e.shiftKey && (e.key === 'U' || e.key === 'u')) return 'unread';
+  if (e.shiftKey && SHIFT_MAIL_KEYS[e.key.toLowerCase()])
+    return SHIFT_MAIL_KEYS[e.key.toLowerCase()];
   // `#`, `!` and `/` need Shift on many layouts (German: Shift+7 is `/`); letters must come without it.
-  if (e.key === '#' || e.key === '!' || e.key === '/') return PLAIN[e.key];
+  if (e.key === '#' || e.key === '!' || e.key === '/') return PLAIN_MAIL_KEYS[e.key];
   if (e.shiftKey) return undefined;
-  return PLAIN[e.key.toLowerCase()];
+  return PLAIN_MAIL_KEYS[e.key.toLowerCase()];
 }
 
 /**
@@ -74,10 +46,13 @@ export function useMailKeys(
   handlers: Partial<Record<MailKey, () => void>>,
 ): void {
   const latest = useRef(handlers);
-  useEffect(() => {
+  // Layout effects, not passive ones: the listener must be in place in the same commit that shows the
+  // buttons. A passive effect runs a moment after paint, and React only flushes pending ones before events
+  // that pass its own root listener; this one sits on the window (capture), so the first key could be lost.
+  useLayoutEffect(() => {
     latest.current = handlers;
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!enabled) return;
     const onKey = (e: KeyboardEvent) => {
       const key = mailKeyOf(e);

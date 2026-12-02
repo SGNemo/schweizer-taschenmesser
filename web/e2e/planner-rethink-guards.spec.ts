@@ -130,7 +130,7 @@ for (const scheme of ['light', 'dark'] as const) {
     // The room's hint line (planner-day-look LOOK §1 „Hint“, COPY L6): the sentence, the amount, one action; the
     // warning ink keeps its icon, so the state is never colour alone.
     await expect(line).toHaveText(
-      /^Heute ist mehr geplant, als Zeit ist\. \(1 h 48 mehr als planbar\) · Rest verteilen$/,
+      /^Heute ist mehr geplant, als Zeit ist\. \(1 h 48 mehr als planbar\) · Rest verteilen · Nur das hier …$/,
     );
     await expect(line.locator('svg')).toHaveCount(1);
     // Direction A: the warm box (a semi-transparent tint) – axe weighs the text against the blended background.

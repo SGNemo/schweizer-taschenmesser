@@ -173,7 +173,7 @@ describe('merged APK manifest (NS4)', () => {
     });
 
     it('fails on any other type, and on VIEW for file://', () => {
-      const other = `<intent-filter><action android:name="android.intent.action.SEND" />${data(['image/*', 'application/pdf'])}</intent-filter>
+      const other = `<intent-filter><action android:name="android.intent.action.SEND" />${data(['video/*', 'application/pdf'])}</intent-filter>
       <intent-filter><action android:name="android.intent.action.VIEW" />${data(['text/csv'], 'file')}</intent-filter>
       <intent-filter><action android:name="android.intent.action.SEND_MULTIPLE" />${data(['text/csv'])}</intent-filter>`;
       expect(
@@ -181,7 +181,7 @@ describe('merged APK manifest (NS4)', () => {
           .filter((f) => f.rule === 'filter-not-allowed')
           .map((f) => f.detail),
       ).toEqual([
-        'MainActivity SEND * image/*',
+        'MainActivity SEND * video/*',
         'MainActivity SEND * application/pdf',
         'MainActivity VIEW file text/csv',
         'MainActivity SEND_MULTIPLE * text/csv',

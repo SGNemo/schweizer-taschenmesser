@@ -1,11 +1,9 @@
 import type { PlanDoneEntry } from '@/core/modules/contributions';
-import { today } from '@/core/time/now';
 import type { Phase } from '@/core/weather/scene';
 import { WAY_MAX, type CairnSize, type WayCairn, type WayVars } from '@/ui/scene/spots/way';
 import type { BoardDay } from './board';
 import { measureKey } from './measure';
-import { bandStart } from './room';
-import { useBoard } from './useBoard';
+import { useOverviewBoard } from './overviewBoard';
 import { weekLoads } from './weekLoad';
 
 /**
@@ -13,11 +11,10 @@ import { weekLoads } from './weekLoad';
  * page shows it (Monday to Sunday; on Saturday and Sunday from today). `undefined` while loading.
  */
 export default function usePlannerSign(): { sign: number[] | null } | undefined {
-  const day = today();
-  const from = bandStart(day);
-  const data = useBoard(7, from === day ? undefined : { from, span: 7 });
+  // The overview's one board read, shared with the week card and the panorama's way.
+  const data = useOverviewBoard();
   if (!data) return undefined;
-  return { sign: weekLoads(data.view ?? data.board.days) };
+  return { sign: weekLoads(data.week) };
 }
 
 /* ---- the way (living scenes, package 3; docs/design/living-scenes/modules/planner.md "Variables") ---- */

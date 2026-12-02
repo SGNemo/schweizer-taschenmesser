@@ -77,6 +77,15 @@ export function useNativeShare(): void {
       void share.takePending().then(
         (shared) => {
           if (!alive || !shared) return;
+          // Files for the device exchange (package 3): the share page offers „An deinen PC senden“.
+          if (shared.files || shared.left) {
+            const q = new URLSearchParams({
+              files: String(shared.files ?? 0),
+              left: String(shared.left ?? 0),
+            });
+            void navigate(`/share?${q.toString()}`);
+            return;
+          }
           // A shortcut alone carries no text; should a share wait as well, the share wins.
           if (shared.open && !shared.title.trim() && !shared.text.trim()) {
             openShortcut(shared.open, navigate);

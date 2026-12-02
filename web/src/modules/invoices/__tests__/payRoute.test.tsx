@@ -45,6 +45,14 @@ const snapshot = async () =>
         .map(async (x) => [x.name, await x.toArray()]),
     ),
   );
+/** The step once „Werte ausblenden“ is read (off): its open line and its prefilled sum show the amount. */
+const findStep = async () => {
+  const dialog = await screen.findByRole('dialog', { name: 'Stadtwerke bezahlt?' });
+  await waitFor(() =>
+    expect(within(dialog).getByTestId('pay-step-open')).toHaveTextContent(/84,30/),
+  );
+  return dialog;
+};
 const events: string[] = [];
 const stripped = () => waitFor(() => expect(screen.getByTestId('search')).toHaveTextContent(/^$/));
 
@@ -70,8 +78,7 @@ describe('`?open=<id>&do=pay`', () => {
     const i = await add();
     const before = await snapshot();
     open(`/invoices?open=${i.id}&do=pay`);
-    const dialog = await screen.findByRole('dialog', { name: 'Stadtwerke bezahlt?' });
-    expect(within(dialog).getByTestId('pay-step-open')).toHaveTextContent(/84,30/);
+    const dialog = await findStep();
     await stripped();
     expect(await snapshot()).toBe(before);
     expect(events).toEqual([]);
@@ -101,7 +108,7 @@ describe('`?open=<id>&do=pay`', () => {
   it('less than what is open is a part payment, never „paid“', async () => {
     const i = await add();
     open(`/invoices?open=${i.id}&do=pay`);
-    const dialog = await screen.findByRole('dialog', { name: 'Stadtwerke bezahlt?' });
+    const dialog = await findStep();
     const amount = within(dialog).getByLabelText(/Gezahlte Summe/);
     await userEvent.clear(amount);
     await userEvent.type(amount, '10');
@@ -203,7 +210,7 @@ describe('`&from=plan`: „Bezahlt“ hands the person back to the plan (M-1)', 
     cleanup();
 
     openWithPlanner(`/invoices?open=${i.id}&do=pay&from=plan`);
-    dialog = await screen.findByRole('dialog', { name: 'Stadtwerke bezahlt?' });
+    dialog = await findStep();
     const amount = within(dialog).getByLabelText(/Gezahlte Summe/);
     await userEvent.clear(amount);
     await userEvent.type(amount, '10');

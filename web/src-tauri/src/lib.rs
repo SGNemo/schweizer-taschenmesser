@@ -41,6 +41,9 @@ mod portable;
 mod exchange;
 #[cfg(any(mobile, test))]
 mod exchange_client;
+// Windows: files dropped on the exchange page reach Rust as paths through WebView2 (package 2c).
+#[cfg(windows)]
+mod exchange_drop;
 mod exchange_files;
 mod exchange_store;
 #[cfg(desktop)]
@@ -151,6 +154,10 @@ pub fn run() {
     // default: an empty allow-list; rules in docs/rules/payment-notifications.md).
     #[cfg(target_os = "android")]
     let builder = builder.plugin(tauri_plugin_payment_notes::init());
+    // Device exchange (package 2c): the picker, share sheet and „Speichern unter“ – reached from Rust
+    // only (src/exchange_client.rs), the plugin has no command.
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(tauri_plugin_exchange_files::init());
 
     // The device side of home-network sync (pairing by QR, requests to the hub PC): the phone, and a
     // second PC (one path per device, see lan_client.rs). The QR is scanned in the app (camera or
@@ -258,6 +265,20 @@ pub fn run() {
             exchange::exchange_confirm,
             exchange::exchange_set_enabled,
             exchange::exchange_set_device,
+            exchange::exchange_files,
+            exchange::exchange_drag_start,
+            exchange::exchange_pick_files,
+            exchange::exchange_answer,
+            exchange::exchange_withdraw,
+            exchange::exchange_forget,
+            exchange::exchange_resend,
+            exchange::exchange_open_file,
+            exchange::exchange_reveal,
+            exchange::exchange_thumb,
+            exchange::exchange_folder,
+            exchange::exchange_choose_folder,
+            exchange::exchange_reset_folder,
+            exchange::exchange_reveal_folder,
             lan_client::lan_client_pair,
             lan_client::lan_client_pair_cancel,
             lan_client::lan_client_request,
@@ -369,7 +390,18 @@ pub fn run() {
         exchange_client::exchange_client_take,
         exchange_client::exchange_client_confirm,
         exchange_client::exchange_client_files,
-        exchange_client::exchange_client_send_file
+        exchange_client::exchange_client_send_file,
+        exchange_client::exchange_client_pick,
+        exchange_client::exchange_client_send_shared,
+        exchange_client::exchange_client_answer,
+        exchange_client::exchange_client_withdraw,
+        exchange_client::exchange_client_forget,
+        exchange_client::exchange_client_resend,
+        exchange_client::exchange_client_thumb,
+        exchange_client::exchange_client_share,
+        exchange_client::exchange_client_save,
+        exchange_client::exchange_client_clip,
+        exchange_client::exchange_client_space
     ]);
 
     // Windows creates the main window itself (portable data folder); every desktop OS then sets up
@@ -378,6 +410,8 @@ pub fn run() {
     let builder = builder.setup(|app| {
         #[cfg(windows)]
         create_main_window(app)?;
+        #[cfg(windows)]
+        exchange_drop::hook(app.handle());
         // From here on a panic leaves a line in `<data folder>/logs/panic.log` (diagnostics export).
         if let Some(dir) = capture::app_data_folder(app.handle()) {
             panic_log::install(dir.join("logs"));

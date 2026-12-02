@@ -98,6 +98,79 @@ class IntakeRulesTest {
         }
     }
 
+    @Test
+    fun bankAndTextTypesStayWhereTheyWereEverythingElseGoesToTheExchange() {
+        for (own in listOf(
+            "text/plain", "text/csv", "text/comma-separated-values", "application/xml", "text/xml",
+            "application/x-ofx", "application/octet-stream", "TEXT/PLAIN", "text/csv; charset=utf-8",
+        )) {
+            assertFalse(own, IntakeRules.forExchange(own))
+        }
+        for (ex in listOf("image/jpeg", "image/*", "application/pdf", "application/zip", "video/mp4", "*/*", null)) {
+            assertTrue("$ex", IntakeRules.forExchange(ex))
+        }
+    }
+
+    @Test
+    fun aGenericFileWithoutABankNameGoesToTheExchange() {
+        // package 4: a single generic share is a bank file only by its name; anything else is for the exchange
+        for (type in listOf("application/octet-stream", "application/xml", "text/xml", "TEXT/XML; charset=utf-8")) {
+            assertTrue(type, IntakeRules.genericType(type))
+            assertTrue(type, IntakeRules.exchangeInstead(type, "Urlaub.mov"))
+            assertTrue(type, IntakeRules.exchangeInstead(type, "Vertrag.pages"))
+            assertTrue(type, IntakeRules.exchangeInstead(type, null))
+            assertTrue(type, IntakeRules.exchangeInstead(type, ".csv"))
+            assertFalse(type, IntakeRules.exchangeInstead(type, "Umsaetze.CSV"))
+            assertFalse(type, IntakeRules.exchangeInstead(type, "camt053.xml"))
+            assertFalse(type, IntakeRules.exchangeInstead(type, "konto.ofx"))
+            assertFalse(type, IntakeRules.exchangeInstead(type, "konto.qif"))
+        }
+        // other types stay as built: text/plain is text or a bank file, the rest goes to the exchange anyway
+        for (type in listOf("text/plain", "text/csv", "application/x-ofx", "image/jpeg", null)) {
+            assertFalse("$type", IntakeRules.genericType(type))
+            assertFalse("$type", IntakeRules.exchangeInstead(type, "Urlaub.mov"))
+        }
+    }
+
+    @Test
+    fun exchangeNamesFit255BytesAndNeverHalfACharacter() {
+        assertEquals("IMG_2041.jpg", IntakeRules.fitName("IMG_2041.jpg"))
+        assertEquals("ab.jpg", IntakeRules.fitName("a\u0000b\n.jpg"))
+        assertEquals("", IntakeRules.fitName(null))
+        val long = "ä".repeat(200) // 400 bytes
+        val cut = IntakeRules.fitName(long)
+        assertTrue(cut.toByteArray(Charsets.UTF_8).size <= 255)
+        assertEquals(127, cut.length)
+        val emoji = "😀".repeat(100) // 4 bytes each
+        val cutEmoji = IntakeRules.fitName(emoji)
+        assertEquals(63 * 2, cutEmoji.length)
+        assertFalse(Character.isHighSurrogate(cutEmoji.last()))
+    }
+
+    @Test
+    fun exchangeCopiesGoOnlyIntoTheCachesExchangeOut() {
+        val root = Files.createTempDirectory("exchange-test").toFile()
+        try {
+            val cache = File(root, "cache").apply { mkdirs() }
+            assertTrue(IntakeRules.exchangeDir(File(cache, "exchange-out"), cache))
+            assertFalse(IntakeRules.exchangeDir(cache, cache))
+            assertFalse(IntakeRules.exchangeDir(File(cache, "intake"), cache))
+            // only directly in the cache, not deeper
+            assertFalse(IntakeRules.exchangeDir(File(cache, "exchange-thumbs/exchange-out"), cache))
+            assertFalse(IntakeRules.exchangeDir(File(root, "exchange-out"), cache))
+            assertFalse(IntakeRules.exchangeDir(File(cache, "../exchange-out"), cache))
+            assertFalse(IntakeRules.exchangeDir(File("/data/data/other/cache/exchange-out"), cache))
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun exchangeHoldsAtMostTwentyFiles() {
+        assertEquals(20, IntakeRules.MAX_EXCHANGE)
+        assertEquals(4L * 1024 * 1024 * 1024, IntakeRules.MAX_EXCHANGE_FILE)
+    }
+
     /** The plugin has no network code (CONCEPT-INTAKE §4.3 rule 6 applies to 4b too). */
     @Test
     fun noNetworkCode() {

@@ -90,9 +90,9 @@ describe('exchange bridge', () => {
 
   it('files: listed without paths, file notes forwarded, the phone queues by token', async () => {
     const pc = createExchange('pc');
-    mocks.invoke.mockResolvedValueOnce({ files: [{ token: 't1' }] });
+    mocks.invoke.mockResolvedValueOnce([{ token: 't1' }]);
     expect(await pc.files()).toEqual([{ token: 't1' }]);
-    expect(mocks.invoke).toHaveBeenLastCalledWith('exchange_status', undefined);
+    expect(mocks.invoke).toHaveBeenLastCalledWith('exchange_files', undefined);
     const heard: unknown[] = [];
     pc.onFile((token, progress) => heard.push([token, progress]));
     const [name, cb] = mocks.listen.mock.calls.at(-1)!;
@@ -121,5 +121,46 @@ describe('exchange bridge', () => {
     mocks.invoke.mockResolvedValueOnce([]);
     expect(await phone.files()).toEqual([]);
     expect(mocks.invoke).toHaveBeenLastCalledWith('exchange_client_files', undefined);
+  });
+
+  it('package 2c: every file command names a token, never a path', async () => {
+    const pc = createExchange('pc');
+    mocks.invoke.mockResolvedValue({ tokens: ['t'], tooLarge: 0, unreadable: 0 });
+    await pc.pickFiles('aa');
+    expect(mocks.invoke).toHaveBeenLastCalledWith('exchange_pick_files', { peer: 'aa' });
+    await pc.answerFiles(['t1', 't2'], true);
+    expect(mocks.invoke).toHaveBeenLastCalledWith('exchange_answer', {
+      tokens: ['t1', 't2'],
+      yes: true,
+    });
+    await pc.openFile('t1');
+    expect(mocks.invoke).toHaveBeenLastCalledWith('exchange_open_file', { token: 't1' });
+    await pc.revealFile('t1');
+    expect(mocks.invoke).toHaveBeenLastCalledWith('exchange_reveal', { token: 't1' });
+    await pc.forgetFiles(['t1']);
+    expect(mocks.invoke).toHaveBeenLastCalledWith('exchange_forget', { tokens: ['t1'] });
+    // no WebView2 here: a drop cannot be handed over, the page opens the dialog instead
+    expect(pc.dropFiles('aa', [new File(['x'], 'a.txt')])).toBe(false);
+    mocks.invoke.mockResolvedValue(new Uint8Array([0xff, 0xd8]).buffer);
+    const blob = await pc.thumbnail('t1');
+    expect(blob?.type).toBe('image/jpeg');
+    mocks.invoke.mockResolvedValue(new ArrayBuffer(0));
+    expect(await pc.thumbnail('t1')).toBeNull();
+
+    const phone = createExchange('phone');
+    mocks.invoke.mockResolvedValue({ tokens: [], tooLarge: 0, unreadable: 0 });
+    await phone.pickFiles('');
+    expect(mocks.invoke).toHaveBeenLastCalledWith('exchange_client_pick', undefined);
+    // package 3: the share target's files go by the shell alone – no argument, no path
+    await phone.sendShared();
+    expect(mocks.invoke).toHaveBeenLastCalledWith('exchange_client_send_shared', undefined);
+    await expect(pc.sendShared()).rejects.toThrow('unsupported');
+    await phone.shareFile('t9');
+    expect(mocks.invoke).toHaveBeenLastCalledWith('exchange_client_share', { token: 't9' });
+    await phone.saveFileAs('t9');
+    expect(mocks.invoke).toHaveBeenLastCalledWith('exchange_client_save', { token: 't9' });
+    await phone.withdrawFile('t9');
+    expect(mocks.invoke).toHaveBeenLastCalledWith('exchange_client_withdraw', { token: 't9' });
+    await expect(phone.openFile('t9')).rejects.toThrow('unsupported');
   });
 });

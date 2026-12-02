@@ -7,7 +7,6 @@ import { t } from '@/strings';
 import { useUiStore } from '@/stores/ui';
 import { isFocusPath } from '@/core/focus/path';
 import { OnboardingHost } from '@/core/importer/host';
-import { isDevBuild } from '@/core/update/buildInfo';
 import { areaOfPath, rememberAreaModule } from '@/core/modules/areas';
 import { Toaster, useMediaQuery } from '@/ui';
 import { NoticeHost } from './NoticeHost';
@@ -20,6 +19,7 @@ import { SetupHost } from './setup/SetupHost';
 import { ToolsPanel } from './tools/ToolsPanel';
 import { PendingImports } from './PendingImports';
 import { UpdateBanner } from './UpdateBanner';
+import { DevNotice } from './DevNotice';
 import { SeedBanner } from './devTools';
 import { QuickAdd } from './QuickAdd';
 import { ShortcutSheet } from './ShortcutSheet';
@@ -39,8 +39,6 @@ import { PageContainer } from './PageContainer';
 import { useVoiceKey } from './voice/useVoiceKey';
 import { VoiceStatus } from './voice/VoiceStatus';
 import styles from './AppShell.module.css';
-
-let devNoticeShown = false;
 
 // The palette (search, assistant, settings index) loads when it is opened for the first time.
 const CommandPalette = lazy(() =>
@@ -66,12 +64,6 @@ export function AppShell() {
   // A classic scrollbar's width, so the content keeps the top bar's right edge (core/shell/scrollbars.ts).
   useEffect(() => watchScrollbarWidth(), []);
 
-  // Dev-Preview builds say so once per start (a module flag survives StrictMode's double effect).
-  useEffect(() => {
-    if (!isDevBuild() || devNoticeShown) return;
-    devNoticeShown = true;
-    useUiStore.getState().toast(t.devPreview.notice);
-  }, []);
   const [moreOpen, setMoreOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -165,6 +157,8 @@ export function AppShell() {
         {focusing ? null : (
           <>
             <TopBar />
+            {/* Dev-Preview: once per session, in the flow (X1); afterwards only the badge in the top bar. */}
+            <DevNotice />
             <SafeModeBanner />
             <UpdateBanner />
             <PendingImports />

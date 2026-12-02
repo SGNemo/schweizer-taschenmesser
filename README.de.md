@@ -42,7 +42,7 @@ Nemo ist eine Sammlung kleiner Module für den Alltag. Was du brauchst, schaltes
 | Bereich | Modul | Was es tut | Status |
 |---|---|---|---|
 | **Planen** | Kalender | Termine in Monats-, Wochen- und Tagesansicht | standardmäßig an |
-|  | Planer | Verteilt deine offenen ToDos auf die nächsten Tage | optional |
+|  | Planer | Verteilt deine offenen ToDos auf die nächsten Tage | bei Neuinstallationen an |
 |  | ToDos | Aufgaben in Listen mit Prioritäten, Fälligkeitsdatum und Unteraufgaben | standardmäßig an |
 |  | Gewohnheiten | Tägliche und wöchentliche Ziele mit Ringen | optional |
 |  | Zeiterfassung | Start und Stopp mit einem Klick, Projekte und Kunden mit Farbe und Stundensatz | optional |
@@ -65,7 +65,7 @@ Nemo ist eine Sammlung kleiner Module für den Alltag. Was du brauchst, schaltes
 |  | Feeds | Deine abonnierten Feeds (Nachrichten, Blogs, Podcasts) an einem Ort | optional |
 |  | E-Mail | Posteingang, Suche und Mails lesen | Vorschau, nur Windows-App |
 |  | Musik | Spotify auf einer Seite | Vorschau |
-|  | Austausch | Notizen und Links zwischen Handy und PC hin- und herschicken | Vorschau, nur Windows- und Android-App |
+|  | Austausch | Notizen, Links, Bilder und Dateien zwischen Handy und PC hin- und herschicken | Vorschau, nur Windows- und Android-App |
 | **Tresor** | Unterlagen | Ausweise, Verträge, Versicherungen und Garantien mit Ende, Kündigungsfrist und angehängter Datei | optional |
 |  | Passwörter | Passwort-Tresor | optional |
 | **System** | Gerätestatus | Backup, Sync, Speicher und Updates dieses Geräts auf einer Seite, dazu ein Backup zum Herunterladen | bei Neuinstallationen an |

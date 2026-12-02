@@ -33,6 +33,7 @@ import {
 } from '../logic';
 import type { Note, Notebook } from '../schema';
 import { TEMPLATE_IDS, type TemplateId } from '../templates';
+import { useDeviceTargets } from '@/core/exchange/send';
 import { pageMenuItems } from './pageMenu';
 import { SignatureMark } from '@/ui/identity';
 import styles from './PageList.module.css';
@@ -328,6 +329,8 @@ function PageRow({
   mark?: PlanMarkState | undefined;
 }) {
   const [open, setOpen] = useState(false);
+  // „An dein Handy senden“ appears once a device may take it (device exchange, package 3)
+  useDeviceTargets((s) => s.targets);
   const items = pageMenuItems(page, p);
   return (
     <Row

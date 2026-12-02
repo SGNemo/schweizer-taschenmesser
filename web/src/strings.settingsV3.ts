@@ -37,6 +37,8 @@ export const tSettingsV3 = defineBundle(
       app: 'App',
     },
     differs: 'Weicht vom Standard ab',
+    /** The visible word beside a changed category (QA round 7, E2: a dot alone said nothing). */
+    differsShort: 'geändert',
   },
   {
     en: {
@@ -70,6 +72,7 @@ export const tSettingsV3 = defineBundle(
         app: 'App',
       },
       differs: 'Differs from the default',
+      differsShort: 'changed',
     },
     es: {
       eyebrow: 'Ajustes',

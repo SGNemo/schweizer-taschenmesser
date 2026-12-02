@@ -21,6 +21,17 @@
     "allow-exchange-client-take",
     "allow-exchange-client-confirm",
     "allow-exchange-client-files",
-    "allow-exchange-client-send-file"
+    "allow-exchange-client-send-file",
+    "allow-exchange-client-pick",
+    "allow-exchange-client-send-shared",
+    "allow-exchange-client-answer",
+    "allow-exchange-client-withdraw",
+    "allow-exchange-client-forget",
+    "allow-exchange-client-resend",
+    "allow-exchange-client-thumb",
+    "allow-exchange-client-share",
+    "allow-exchange-client-save",
+    "allow-exchange-client-clip",
+    "allow-exchange-client-space"
   ]
 }

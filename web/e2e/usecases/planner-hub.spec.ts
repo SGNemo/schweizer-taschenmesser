@@ -1519,11 +1519,11 @@ test('M Designmaße: die Woche des Sonntags, wie sie öffnet, und heute', async 
   const board = await boardOf(page);
   // R2 (PACKAGES acceptance): the six late invoices sit in the group, on no day, and Monday's sum is without
   // them – 155 of 192 minutes planned, so 37 min free (with their 60 minutes the day would be 23 min over); the
-  // head says the same.
+  // head stays on today (QA 7 P3): Sunday holds no to-dos.
   if (!isMobile) expect(board.shown).toHaveLength(9);
   expect(board.shown.join(' ')).not.toMatch(/bezahlen/);
   await expect(day(page, MONDAY)).toContainText('37 Min frei von 3 h 12');
-  expect(board.head).toBe('37 Min frei');
+  expect(board.head).toBe('Heute keine ToDos geplant.');
   expect(board.week[1]).toMatch(/37 Min frei von 3 h 12 · 9 Dinge$/);
   const placed = (await rows<{ itemKey: string; date: string }>(page, 'planner_assignment')).map(
     (a) => `${a.itemKey} ${a.date}`,
@@ -1587,7 +1587,7 @@ test('M Designmaße: die Woche des Sonntags, wie sie öffnet, und heute', async 
   // (2) Today picked (Sunday, free): one calm line that says where the things are.
   await dayPick(page, SUNDAY).click();
   await expect(day(page, SUNDAY)).toContainText(
-    'Heute ist frei. Der nächste Tag mit Dingen ist Montag.',
+    'Heute sind keine ToDos geplant. Die nächsten liegen auf Montag.',
   );
   const today = await design(page, info, 'M2 Sonntag, heute gewählt', 'dark');
   await design(page, info, 'M2 Sonntag, heute gewählt', 'light');

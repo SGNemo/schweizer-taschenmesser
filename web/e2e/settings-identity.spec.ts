@@ -106,7 +106,7 @@ test.describe('settings in identity v3', () => {
     await expect(page).toHaveURL(/\/settings\/darstellung$/);
   });
 
-  test('a changed setting shows the quiet dot in the list, with words for assistive tech', async ({
+  test('a changed setting says so in a quiet word in the list (QA 7, E2)', async ({
     page,
   }, info) => {
     test.skip(isPhone(info), 'desktop navigation');
@@ -114,15 +114,10 @@ test.describe('settings in identity v3', () => {
     await expect(page.getByTestId('differs-darstellung')).toHaveCount(0);
     await page.evaluate(() => localStorage.setItem('tm-density', 'compact'));
     await page.reload();
-    const dot = page.getByTestId('differs-darstellung');
-    await expect(dot).toBeVisible();
-    // the dot has a real colour (an undefined token would paint it transparent)
-    await expect
-      .poll(() => dot.evaluate((el) => getComputedStyle(el).backgroundColor))
-      .not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
-    await expect(categoryNav(page).getByTestId('differs-legend')).toContainText(
-      'Weicht vom Standard ab',
-    );
+    const word = page.getByTestId('differs-darstellung');
+    await expect(word).toBeVisible();
+    await expect(word).toHaveText('geändert');
+    await expect(word).toHaveAttribute('title', 'Weicht vom Standard ab');
   });
 
   test('phone: two levels, the list first and the category with its head and a way back', async ({

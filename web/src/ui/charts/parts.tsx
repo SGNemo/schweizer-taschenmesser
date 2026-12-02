@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react';
-import { useHideValues } from '@/core/focus/hideValues';
 import { HIDDEN_AMOUNT } from '@/core/focus/maskAmounts';
+import { useValuesMasked } from '@/core/focus/reveal';
 import { formatNumber } from '@/core/i18n/format';
 import { t } from '@/strings';
 import styles from './charts.module.css';
@@ -16,7 +16,7 @@ export const defaultFormat: ValueFormat = (n) => formatNumber(n);
  * so an amount never flashes.
  */
 export function useValueText(format: ValueFormat, sensitive: boolean) {
-  const hidden = useHideValues() && sensitive;
+  const hidden = useValuesMasked() && sensitive;
   return {
     hidden,
     /** Visible text (aria-hidden places). */

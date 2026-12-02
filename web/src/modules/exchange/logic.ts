@@ -47,6 +47,9 @@ export function fits(body: string): boolean {
   return body.trim().length > 0 && new TextEncoder().encode(body).length <= MAX_BODY_BYTES;
 }
 
+/** On the phone every card is with the one paired PC: its cards name it so. */
+export const PHONE_PEER = 'pc';
+
 /** 32 random hex digits (the id both devices know the item by). */
 export function newItemId(): string {
   const bytes = new Uint8Array(16);

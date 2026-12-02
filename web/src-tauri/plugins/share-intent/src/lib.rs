@@ -4,8 +4,10 @@
 //! the web app's job (`web/src/quickCapture`). Bank files (finance, package 4b) are copied by the
 //! Kotlin side into the app's private `filesDir/intake/` after its checks; `take_pending_file`
 //! hands over the oldest one (path, name, size – no path when it was refused), `read_file` its
-//! bytes and `release_file` deletes it; both refuse any path outside that folder. On other
-//! platforms the plugin reports nothing.
+//! bytes and `release_file` deletes it; both refuse any path outside that folder. Images and
+//! other files for the device exchange (package 3) are held as URIs; `take_pending` only counts
+//! them, and the shell (never the web view: `copy_shared` is no command here) has them copied into
+//! the folder it names. On other platforms the plugin reports nothing.
 
 use tauri::{
     plugin::{Builder, TauriPlugin},

@@ -2125,10 +2125,10 @@ mod exchange_disk_over_socket {
         }
     }
 
-    fn slow_rig(idle: Duration) -> (Rig, Arc<SlowFiles>) {
+    fn slow_rig(idle: Duration, delay: Duration) -> (Rig, Arc<SlowFiles>) {
         let slow = Arc::new(SlowFiles {
             inner: MemoryFiles::new(),
-            delay: Duration::from_millis(25),
+            delay,
             first_reads: Mutex::default(),
         });
         let r = rig_files(
@@ -2144,10 +2144,16 @@ mod exchange_disk_over_socket {
 
     #[test]
     fn a_pc_file_that_outlasts_the_idle_timeout_arrives_on_the_phone() {
-        let idle = Duration::from_secs(1);
-        let (r, slow) = slow_rig(idle);
+        // The phone pings every 200 ms, but only between its events: the accept (a fresh part
+        // file, two synced JSON files) and the finish (a synced 4 MB file) run on the same
+        // worker thread and send nothing. An idle time of 1 s left 0.8 s for those, which a
+        // busy Windows runner overran once: the hub closed before the transfer began and the
+        // phone, as designed, did not open again. 3 s leaves room for a slow disk; the transfer
+        // still outlasts it many pings over.
+        let idle = Duration::from_secs(3);
+        let (r, slow) = slow_rig(idle, Duration::from_millis(60));
         let key = granted(&r);
-        // 4 MB at 25 ms per chunk: about 1.6 s, longer than the hub's idle time
+        // 4 MB at 60 ms per chunk (64 KB): about 3.9 s, longer than the hub's idle time
         let bytes = data(4 * 1024 * 1024);
         slow.inner.queue(
             &key.public(),
@@ -2174,7 +2180,7 @@ mod exchange_disk_over_socket {
 
     #[test]
     fn a_cut_transfer_resumes_and_a_wrong_hash_is_thrown_away() {
-        let (r, slow) = slow_rig(Duration::from_secs(120));
+        let (r, slow) = slow_rig(Duration::from_secs(120), Duration::from_millis(25));
         let key = granted(&r);
         let bytes = data(3 * 1024 * 1024);
         slow.inner.queue(

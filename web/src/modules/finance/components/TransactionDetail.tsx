@@ -2,7 +2,7 @@ import type { Stored } from '@/core/db/types';
 import { formatMoney } from '@/core/money';
 import { formatDay } from '@/core/time/dates';
 import { t } from '@/strings';
-import { Button, DetailPanel } from '@/ui';
+import { Button, DetailPanel, SensitiveValue } from '@/ui';
 import { useCurrency } from '../currency';
 import { signed } from '../logic';
 import type { Transaction } from '../schema';
@@ -46,10 +46,13 @@ export function TransactionDetail({
       eyebrow={e.eyebrow(formatDay(tx.date, 'EEEE, d. MMMM yyyy'))}
       title={title}
       figure={
-        <span data-testid="booking-detail-amount">
-          {tx.kind === 'income' ? '+' : '−'}
-          {formatMoney(Math.abs(signed(tx)), currency)}
-        </span>
+        // "Werte ausblenden": the panel's figure is the view's placeholder; one tap reveals the page.
+        <SensitiveValue>
+          <span data-testid="booking-detail-amount">
+            {tx.kind === 'income' ? '+' : '−'}
+            {formatMoney(Math.abs(signed(tx)), currency)}
+          </span>
+        </SensitiveValue>
       }
       facts={facts}
       onClose={onClose}

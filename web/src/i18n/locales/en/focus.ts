@@ -41,7 +41,7 @@ export const focus: Strings['focus'] = {
     searchHistoryHint: 'Search shows what you used last first. The history stays on this device.',
     hideValues: 'Hide amounts',
     hideValuesHint:
-      'The large figure in the head of the money pages, its breakdown and the balance card show a neutral pattern. Lists and budgets stay visible. A tap reveals them until you leave the view. This device only.',
+      'Every amount on the money pages, in their cards and charts and in the calendar shows a neutral pattern. On a money page or card a tap on the pattern reveals its amounts until you leave it; in the calendar they stay hidden. Input fields while editing stay visible. This device only.',
     more: 'More settings',
     aids: 'Aids',
     aidsOn: (n: number, total: number) => `${n} of ${total} on`,

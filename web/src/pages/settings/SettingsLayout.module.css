@@ -14,7 +14,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  /* No gap: the head keeps the one room to the page under it (`--head-gap`, U41), like every page head. */
   /* A page that is still loading must not collapse the column: the navigation beside it stays where it is. */
   min-height: 70dvh;
 }
@@ -101,14 +101,12 @@
   background: color-mix(in srgb, var(--module-color, var(--accent)) 14%, var(--surface));
   color: var(--module-color, var(--accent));
 }
-.dot {
-  display: inline-block;
-  width: 0.4375rem;
-  height: 0.4375rem;
+.changed {
   margin-inline-start: var(--space-2);
-  border-radius: 50%;
-  background: var(--text-muted);
-  vertical-align: middle;
+  /* The link's own ink: AA on the active and hovered row too. */
+  color: inherit;
+  font-size: var(--text-meta);
+  font-weight: normal;
 }
 /* Small headings between the groups of the category list (like the sidebar's area blocks). */
 .navGroup + .navGroup,
@@ -123,18 +121,6 @@
   font-weight: var(--weight-semibold);
   letter-spacing: 0.06em;
   text-transform: uppercase;
-}
-.legend {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: var(--space-3) 0 0;
-  padding: 0 var(--space-3);
-  color: var(--text-3);
-  font-size: var(--text-meta);
-}
-.legend .dot {
-  margin: 0;
 }
 .listGroups {
   display: flex;

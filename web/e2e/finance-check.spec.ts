@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { ready, showAllWidgets } from './helpers';
 
 /**
- * "Geht das?" and Bedenkzeit (finance & saving, package 2): the card's button opens the sheet, 60 € gets answer 2
+ * "Passt das?" and Bedenkzeit (finance & saving, package 2): the card's button opens the sheet, 60 € gets answer 2
  * ("Die Woche trägt es"), "Auf die Bedenkzeit-Liste" puts it on the Merkliste as a thing to buy with its Bedenkzeit; a
  * `/finance?check=…&title=…` link opens the sheet prefilled. Invented data.
  */
@@ -88,13 +88,13 @@ test.beforeEach(async ({ page }) => {
   await putFinance(page, [GIRO], [salary('2026-11-01')]);
 });
 
-test('card "Geht das?" → 60 → answer 2 → "Auf die Bedenkzeit-Liste" → the Merkliste shows the row', async ({
+test('card "Passt das?" → 60 → answer 2 → "Auf die Bedenkzeit-Liste" → the Merkliste shows the row', async ({
   page,
 }) => {
   await ready(page, '/');
   const card = page.getByTestId('widget-finance:free');
-  await card.getByRole('button', { name: 'Geht das?', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Geht das?' });
+  await card.getByRole('button', { name: 'Passt das?', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Passt das?' });
   const amount = dialog.getByLabel('Betrag', { exact: true });
   await expect(amount).toBeFocused();
   await amount.fill('60');
@@ -134,7 +134,7 @@ test('a /finance?check=6000&title=Kopfhörer link opens the sheet prefilled, and
   page,
 }) => {
   await ready(page, '/finance?check=6000&title=Kopfh%C3%B6rer');
-  const dialog = page.getByRole('dialog', { name: 'Geht das?' });
+  const dialog = page.getByRole('dialog', { name: 'Passt das?' });
   await expect(dialog.getByLabel('Betrag', { exact: true })).toHaveValue('60,00');
   await expect(dialog.getByLabel('Wofür? (optional)')).toHaveValue('Kopfhörer');
   await expect(dialog.getByTestId('check-sentence')).toContainText('Die Woche trägt es');
@@ -146,8 +146,8 @@ test('a /finance?check=6000&title=Kopfhörer link opens the sheet prefilled, and
 test('"Ausgeben und buchen" books like the card and the card confirms it', async ({ page }) => {
   await ready(page, '/');
   const card = page.getByTestId('widget-finance:free');
-  await card.getByRole('button', { name: 'Geht das?', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Geht das?' });
+  await card.getByRole('button', { name: 'Passt das?', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Passt das?' });
   await dialog.getByLabel('Betrag', { exact: true }).fill('12,90');
   // Fits today: the one primary.
   await expect(dialog.getByTestId('check-spend')).toHaveAttribute('data-variant', 'primary');

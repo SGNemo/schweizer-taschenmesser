@@ -1071,6 +1071,17 @@ fn exchange_commands_sit_on_their_side_only() {
         "exchange_client_confirm",
         "exchange_client_files",
         "exchange_client_send_file",
+        "exchange_client_pick",
+        "exchange_client_send_shared",
+        "exchange_client_answer",
+        "exchange_client_withdraw",
+        "exchange_client_forget",
+        "exchange_client_resend",
+        "exchange_client_thumb",
+        "exchange_client_share",
+        "exchange_client_save",
+        "exchange_client_clip",
+        "exchange_client_space",
     ];
     let pc_side = [
         "exchange_status",
@@ -1079,6 +1090,20 @@ fn exchange_commands_sit_on_their_side_only() {
         "exchange_confirm",
         "exchange_set_enabled",
         "exchange_set_device",
+        "exchange_files",
+        "exchange_drag_start",
+        "exchange_pick_files",
+        "exchange_answer",
+        "exchange_withdraw",
+        "exchange_forget",
+        "exchange_resend",
+        "exchange_open_file",
+        "exchange_reveal",
+        "exchange_thumb",
+        "exchange_folder",
+        "exchange_choose_folder",
+        "exchange_reset_folder",
+        "exchange_reveal_folder",
     ];
     let mobile = mobile_handler_commands();
     let desktop = handler_commands();
@@ -1483,4 +1508,81 @@ fn optimize_commands_take_only_ids_closed_enums_or_catalogue_checked_text() {
             "{name} takes arguments"
         );
     }
+}
+
+/// Device exchange, package 2c: no file command takes or gives a path – only tokens. Every file
+/// command runs off the main thread (dialogs, hashing, copying). The phone's picker/share plugin
+/// has no command of its own and is granted nowhere: only Rust reaches it.
+#[test]
+fn exchange_file_commands_take_tokens_never_paths() {
+    for (file, prefix) in [
+        ("exchange.rs", "exchange_"),
+        ("exchange_client.rs", "exchange_client_"),
+    ] {
+        let src = source(file);
+        let mut at = 0;
+        let mut seen = 0;
+        while let Some(found) = src[at..].find("#[tauri::command") {
+            let start = at + found;
+            let attr_end = start + src[start..].find(']').unwrap();
+            let attr = &src[start..=attr_end];
+            let sig_end = start + src[start..].find('{').unwrap();
+            let sig = &src[start..sig_end];
+            at = sig_end;
+            if !sig.contains(&format!("fn {prefix}")) {
+                continue;
+            }
+            seen += 1;
+            assert!(
+                !sig.contains("PathBuf") && !sig.contains("path:") && !sig.contains("&Path"),
+                "{file}: a command takes or gives a path: {sig}"
+            );
+            assert!(
+                attr.contains("async") || sig.contains("async fn"),
+                "{file}: a command runs on the main thread: {sig}"
+            );
+        }
+        assert!(seen >= 8, "{file}: commands not found");
+    }
+    let build = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins/exchange-files/build.rs"),
+    )
+    .unwrap();
+    assert!(build.contains("const COMMANDS: &[&str] = &[];"));
+    for cap in [
+        "capabilities/default.json",
+        "capabilities/desktop.json",
+        "capabilities/mobile.json",
+        "capabilities/capture.json",
+    ] {
+        assert!(
+            !permissions_of(cap)
+                .iter()
+                .any(|p| p.starts_with("exchange-files:")),
+            "{cap}"
+        );
+    }
+    // package 3: the share target's copy is Rust's call alone – no command, no permission for it
+    let share_build = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins/share-intent/build.rs"),
+    )
+    .unwrap();
+    assert!(!share_build.contains("copy_shared") && !share_build.contains("copyShared"));
+    for cap in [
+        "capabilities/default.json",
+        "capabilities/desktop.json",
+        "capabilities/mobile.json",
+        "capabilities/capture.json",
+    ] {
+        assert!(
+            !permissions_of(cap)
+                .iter()
+                .any(|p| p.contains("copy-shared")),
+            "{cap}"
+        );
+    }
+    // _Öffnen_ is checked in Rust (risk class and the name on disk), never trusted from the page
+    let src = source("exchange.rs");
+    let open = &src[src.find("pub fn exchange_open_file(").unwrap()..];
+    assert!(open[..open.find("\n}\n").unwrap()].contains("exchange_files::openable("));
 }

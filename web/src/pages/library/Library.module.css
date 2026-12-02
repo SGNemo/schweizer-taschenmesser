@@ -1,20 +1,29 @@
-/* Libraries in identity v3: head figures, tinted area sections, details link. Tokens only; hairlines all around,
-   no edge stripe; text is --text / --text-muted. */
+/* Libraries in identity v3: the context line under the head, tinted area sections, details link. Tokens only;
+   hairlines all around, no edge stripe; text is --text / --text-muted. */
+/* How many are on, of how many: one calm line under the head (U41: no figures in the head, the head keeps its
+   height), the same as on the tools page. */
 .figures {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-5);
+  gap: 0 var(--space-4);
   list-style: none;
-  margin: var(--space-2) 0 0;
+  margin: 0;
   padding: 0;
-  color: var(--text);
+  color: var(--text-muted);
   font-size: var(--text-label);
 }
+.contextRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-3);
+}
 .figures strong {
-  font-size: var(--text-2xl);
+  color: var(--text);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
-  margin-inline-end: var(--space-1);
 }
 .group {
   position: relative;
@@ -153,4 +162,13 @@
   .group {
     padding: var(--space-2);
   }
+}
+/* M13: a module of the desktop app on the web or the phone – a quiet line instead of the switch. */
+.pcOnly {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 var(--space-2);
+  color: var(--text-3);
+  font-size: var(--text-sm);
 }

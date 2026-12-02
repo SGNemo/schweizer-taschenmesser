@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { bus } from '@/core/events';
+import { sendLabel, sendLine, sendToDevice, useDeviceTargets } from '@/core/exchange/send';
 import { useModuleStates } from '@/core/modules/activation';
 import { offerEnableModule } from '@/core/modules/offerEnable';
 import { getPlatform } from '@/core/platform';
@@ -91,6 +92,9 @@ export default function BrowserPage() {
   const previews = useTabPreviews(tabs, prefs.tabPreview && view === 'tabs');
   const template = engineTemplate(prefs.engine, prefs.customUrl);
   const current = tab && tab.opened ? tab.url : '';
+  // „An dein Handy senden“ (device exchange, package 3): the page's address, never from a private tab
+  const deviceSide = useDeviceTargets((s) => s.side);
+  const deviceTargets = useDeviceTargets((s) => s.targets);
   const marked = marks?.find((m) => m.url === current);
   // Reader mode needs an https page in a normal tab (the text is fetched without the tab's cookies).
   const canRead = !!tab && !tab.isPrivate && current.startsWith('https://');
@@ -378,6 +382,20 @@ export default function BrowserPage() {
               lead={<Icon name="note" />}
               onOpen={saveAsNote}
             />
+            {tab && !tab.isPrivate && isWebUrl(current)
+              ? deviceTargets.map((d) => (
+                  <ItemRow
+                    key={`send-${d.id}`}
+                    title={sendLabel(deviceSide, d)}
+                    lead={<Icon name="swap" />}
+                    onOpen={() =>
+                      void sendToDevice({ body: current, peer: d.id }).then((o) =>
+                        toast(sendLine(deviceSide, o)),
+                      )
+                    }
+                  />
+                ))
+              : null}
             <ItemRow
               title={t.browser.menu.openSystem}
               lead={<Icon name="external" />}

@@ -39,9 +39,10 @@ import { currenciesOf, filterByCurrency } from '../logic';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { addBankFile } from '../intake/line';
-import { useHideValues } from '@/core/focus/hideValues';
+import { useValuesMasked } from '@/core/focus/reveal';
 import { PHONE_QUERY } from '@/ui/Patterns';
-import { freeFigure, setFreeView, useFreeView, type FreeView } from '../freeView';
+import { setFreeView, useFreeView, type FreeView } from '../freeView';
+import { figureText } from '../components/FreeParts';
 import { FreeBlock, freeViewLabel } from '../components/FreeBlock';
 import { shortDate } from '../components/Amounts';
 import blocks from '../components/pageBlocks.module.css';
@@ -173,7 +174,7 @@ export default function FinancePage() {
   const moneyRows = useMoneyRows();
   const free = freeData && freeData.input.currency === currency ? freeData.free : undefined;
   const freeView = useFreeView();
-  const hide = useHideValues();
+  const hide = useValuesMasked();
   const phone = useMediaQuery(PHONE_QUERY);
   const [switchMessage, setSwitchMessage] = useState('');
   const chooseView = (next: FreeView) => {
@@ -182,7 +183,9 @@ export default function FinancePage() {
     setSwitchMessage(
       t.finance.free.srSwitched(
         freeViewLabel(free, next),
-        hide ? t.finance.sr.hiddenAmount : formatMoney(freeFigure(free, next), currency),
+        hide
+          ? t.finance.sr.hiddenAmount
+          : figureText(free, next, (m) => formatMoney(m, currency)).text,
       ),
     );
   };
@@ -409,9 +412,9 @@ export default function FinancePage() {
             <div className={blocks.headFigure}>
               {/* Desktop: the switch beside the figure; the phone puts it in its own row under the head. */}
               {phone ? null : switchBox}
-              {/* Never red: a minus is not a judgement (CONCEPT §1.3); Heute is never below 0,00 €. */}
+              {/* Never red: a minus is not a judgement (CONCEPT §1.3); past 0 it says "… über" (QA 7 G2). */}
               <HeroFigure
-                value={formatMoney(freeFigure(free, freeView), currency)}
+                value={figureText(free, freeView, (m) => formatMoney(m, currency)).text}
                 detail={
                   free.state === 'waiting' ? t.finance.free.waitingLabel : t.finance.free.label
                 }

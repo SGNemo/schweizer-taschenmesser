@@ -55,7 +55,7 @@ export const budgets: Strings['budgets'] = {
         'From this share a limit shows “nearly used up”. Only what exceeds the limit turns red.',
       showForecast: 'Show the forecast to the end of the period',
       showForecastHelp:
-        'One line per limit: where the spending ends up at the pace so far, including planned repeating bookings.',
+        'One line per limit: where the spending ends up at the pace so far, including planned repeating bookings. From the 10th day on; before that the pace says nothing yet.',
     },
     charts: {
       section: 'Overview',
