@@ -14,6 +14,7 @@ import { Button, Card, Checkbox, Icon, IconButton, PageHeader } from '@/ui';
 import { doneMany, moveMany, spreadRest, takeOffMany } from '../actions';
 import { useAbilities } from '../components/rowMenu';
 import {
+  lateNote,
   leftKeys,
   listedKeys,
   passLists,
@@ -49,6 +50,22 @@ const entriesOf = (rows: readonly PassRow[]) =>
 const movable = (r: PassRow, today: string) =>
   !r.date || (r.date < today && r.row.of === 1 && !('pinned' in r.row && r.row.pinned));
 
+/**
+ * QA 7 P12: the room a day card names – after the spread when things land there („danach 20 Min frei“, or a deadline
+ * that ate the buffer: „danach 13 Min mehr als planbar“), else the day's room as it is.
+ */
+export function afterText(
+  day: { free: number },
+  after: { free: number; over: number } | undefined,
+  lands: boolean,
+): string {
+  const p = t.planner.pass;
+  if (!after || !lands) return p.free(formatMinutes(day.free));
+  return after.over > 0
+    ? p.overAfter(formatMinutes(after.over))
+    : p.freeAfter(formatMinutes(after.free));
+}
+
 interface Preview {
   /** The keys it was made for: a preview of another set (the board moved meanwhile) is not offered. */
   key: string;
@@ -58,6 +75,8 @@ interface Preview {
   landing: Map<string, string[]>;
   /** Keys the engine found no room for: they stay where they are (P17) and are seen and left, like the rest. */
   heldBack: string[];
+  /** QA 7 P12: each day's room as the spread would leave it (the card says that, not the room before it). */
+  load: Record<string, { free: number; over: number }>;
 }
 
 /**
@@ -138,7 +157,6 @@ export function PassView() {
   const shown1 = open1 ? [...open1.left, ...open1.fresh, ...open1.onDay, ...open1.noDay] : [];
   // Nothing tickable: step 1 skips itself (derived, nothing written; „Zurück“ then has nowhere to go).
   const skip1 = ready && !showAll && shown1.length === 0;
-  const step = draft?.step === 1 && skip1 ? 2 : (draft?.step ?? 1);
   const late = lists?.left.filter((r) => r.late) ?? [];
   // Step 2 and 3 work on what is still open of the lists step 1 showed (all of them after „Alle offenen zeigen“) –
   // late money only gets its line (P21).
@@ -152,6 +170,18 @@ export function PassView() {
   const notToday = pile.filter((r) => r.date !== today);
   const todayDay = board?.days.find((d) => d.date === today);
   const restRows = pile.filter((r) => !r.date || r.date < today);
+  const step = draft?.step === 1 && skip1 ? 2 : (draft?.step ?? 1);
+  // Step 1 seen in this view: ticking all of it empties it later, but it stays the first step shown.
+  const [saw1, setSaw1] = useState(false);
+  if (ready && step === 1 && !saw1) setSaw1(true);
+  /** The first step the pass shows: „Frist vorbei“ is named there once, never in every step (QA 7 P19). */
+  const firstStep = skip1 && !saw1 ? 2 : 1;
+  const lateText = lateNote(step, firstStep, late, open1?.left ?? []);
+  const lateLine = lateText ? (
+    <p className={styles.line} data-testid="pass-late">
+      {lateText}
+    </p>
+  ) : null;
 
   // What the end writes (hand-off „End“): `known` refreshed, the draft cleared, what he saw and left not offered again.
   async function finish(handled: readonly string[] = []) {
@@ -167,8 +197,10 @@ export function PassView() {
     navigate(`/planner?day=${today}`);
   }
 
-  // Nothing left at all after step 1: the pass ends at once and lands in the room.
-  const autoEnd = ready && step > 1 && pile.length === 0 && late.length === 0;
+  // Nothing left at all after step 1: the pass ends at once and lands in the room. QA 7 P19: nothing that is not on
+  // today any more – step 2 would only show what lies there and step 3 has no rest: the pass ends as well.
+  const autoEnd =
+    ready && step > 1 && ((pile.length === 0 && late.length === 0) || notToday.length === 0);
   useEffect(() => {
     if (autoEnd) void finish();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the condition turns true
@@ -260,7 +292,13 @@ export function PassView() {
           if (!list.includes(title)) list.push(title);
           landing.set(x.to, list);
         }
-        setPreview({ key: looseKey, loose, landing, heldBack: out.result.heldBack ?? [] });
+        setPreview({
+          key: looseKey,
+          loose,
+          landing,
+          heldBack: out.result.heldBack ?? [],
+          load: out.result.load,
+        });
       })
       .catch((e: unknown) => {
         // No preview (the planner switched off, a source failed): nothing is spread blind. The choice is not changed
@@ -359,6 +397,7 @@ export function PassView() {
             {t.planner.pass.showAll}
           </Button>
         )}
+        {lateLine}
       </>
     );
     confirm = {
@@ -419,7 +458,7 @@ export function PassView() {
           ticked,
           tick2,
         )}
-        {late.length > 0 ? <p className={styles.line}>{t.planner.pass.late(late.length)}</p> : null}
+        {lateLine}
         {tooMuch ? (
           <p className={styles.line} data-testid="pass-too-much">
             {t.planner.pass.tooMuch}
@@ -465,8 +504,8 @@ export function PassView() {
                   <h3 className={styles.dayHead}>
                     {dayName(d)} {formatDay(d, 'd.')}
                     {day ? (
-                      <span className={styles.meta}>
-                        {t.planner.pass.free(formatMinutes(day.free))}
+                      <span className={styles.meta} data-testid="pass-day-free">
+                        {afterText(day, shownPreview?.load[d], landing.length > 0)}
                       </span>
                     ) : null}
                   </h3>
@@ -504,7 +543,7 @@ export function PassView() {
           <p className={styles.line}>{t.planner.pass.noFit(shownPreview.heldBack.length)}</p>
         ) : null}
         {fixedCount > 0 ? <p className={styles.line}>{t.planner.pass.fixed(fixedCount)}</p> : null}
-        {late.length > 0 ? <p className={styles.line}>{t.planner.pass.late(late.length)}</p> : null}
+        {lateLine}
       </>
     );
     confirm = {
@@ -548,7 +587,7 @@ export function PassView() {
       <div className={styles.foot} data-pass-foot>
         <Button
           variant="ghost"
-          disabled={step === 1 || (step === 2 && skip1)}
+          disabled={step === firstStep}
           // Back starts the earlier step fresh: what it confirmed is written already (one undo each).
           onClick={() => keep({ step: (step - 1) as 1 | 2, ticked: [], ...wide })}
         >

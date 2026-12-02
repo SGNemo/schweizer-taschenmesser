@@ -10459,6 +10459,9 @@ export const de = {
         bookmark: 'Auf der Merkliste.',
         steps: (n: number, day: string) => `Aufgabe mit ${n} Schritten angelegt, liegt auf ${day}.`,
       },
+      /** QA 7 P30: an appointment says where it landed, and offers to show that day. */
+      eventOn: (when: string) => `Termin eingetragen: ${when}.`,
+      show: 'Anzeigen',
       /** K4: the note's offer. */
       toPlan: 'In den Plan',
     },
@@ -10553,16 +10556,25 @@ export const de = {
       free: (min: string) => `${min} frei`,
       full: 'Für heute ist genug geplant.',
       over: (min: string) => `${min} mehr als planbar`,
+      /** QA 7 P3: more planned than fits is said calmly in the head, never as a growing number. */
+      busy: 'Heute ziemlich voll',
       first: (title: string) => `Heute: ${title}. Das reicht für heute.`,
       menu: 'Weitere Optionen',
       // Package 6 (CONCEPT-COPY): the proposal for the things without a day – „Neu verteilen“ sounded like moving.
       replan: 'Woche vorschlagen',
-      ctxToday: (n: number) => `heute · ${n === 1 ? '1 Ding' : `${n} Dinge`}`,
+      ctxToday: (n: number, appointments = 0) =>
+        [
+          'heute',
+          ...(n > 0 ? [n === 1 ? '1 Ding' : `${n} Dinge`] : []),
+          ...(appointments > 0
+            ? [appointments === 1 ? '1 Termin' : `${appointments} Termine`]
+            : []),
+        ].join(' · '),
       ctxNext: (day: string, tomorrow: boolean) =>
-        tomorrow ? `morgen, ${day} · heute ist frei` : `${day} · heute ist frei`,
+        tomorrow ? `als Nächstes: morgen, ${day}` : `als Nächstes: ${day}`,
       ctxNextShort: (day: string, tomorrow: boolean) => (tomorrow ? `morgen, ${day}` : day),
-      fullNext: (day: string) => `Für ${day} ist genug geplant.`,
-      dayFree: 'Heute ist frei.',
+      /** QA 7 P4: today holds no things – never „frei“, appointments may fill it. */
+      noTodos: 'Heute keine ToDos geplant.',
       ctxLate: (count: string) => `Frist vorbei: ${count}`,
     },
     board: {
@@ -10613,8 +10625,9 @@ export const de = {
       then: (n: number, min: string) => `Danach · ${n} · ${min}`,
       thenFold: (n: number) => `Danach · ${n === 1 ? '1 Ding' : `${n} Dinge`}`,
       more: (n: number) => `${n} weitere`,
-      dayOffNext: (day: string) => `Heute ist frei. Der nächste Tag mit Dingen ist ${day}.`,
-      emptyDay: 'Für diesen Tag ist nichts geplant.',
+      dayOffNext: (day: string) =>
+        `Heute sind keine ToDos geplant. Die nächsten liegen auf ${day}.`,
+      emptyDay: 'Für diesen Tag sind keine ToDos geplant.',
       onlyLate: 'Die Woche ist leer. Offen sind nur die Rechnungen unter „Frist vorbei“.',
       onlyLateThings: 'Die Woche ist leer. Offen ist nur, was unter „Frist vorbei“ steht.',
       onlyOpen: 'Diese Woche ist leer. Was von früher offen ist, steht unter „Noch offen“.',
@@ -10715,6 +10728,9 @@ export const de = {
       label: 'Rund um die Woche',
       appointments: 'Termine',
       deadlines: 'Nächste Fristen',
+      /** QA 7 P10: the room's one line for the nearest deadline. */
+      nextOne: (title: string, date: string) => `Nächste Frist: ${title} · ${date}`,
+      open: 'Ansehen',
     },
     late: {
       title: 'Frist vorbei',
@@ -10928,6 +10944,11 @@ export const de = {
       reading: 'Wird gelesen …',
       empty: 'Darin stehen noch keine Dinge.',
       skipped: 'Sätze aus dem Chat bleiben weg.',
+      /** QA 7 P8: ticked lines („- [x] …“) are counted and named, never dropped without a word. */
+      ticked: (n: number) =>
+        n === 1
+          ? '1 Zeile ist abgehakt: schon erledigt, bleibt weg.'
+          : `${n} Zeilen sind abgehakt: schon erledigt, bleiben weg.`,
       past: 'Tage, die schon vorbei sind',
       pastToday: 'Auf heute',
       pastNone: 'Ohne Tag',
@@ -11009,6 +11030,11 @@ export const de = {
           : `${n} sind fest und bleiben auf ihrem Tag.`,
       late: (n: number) =>
         n === 1 ? '1 steht unter „Frist vorbei“.' : `${n} stehen unter „Frist vorbei“.`,
+      /** QA 7 P20: late things step 1 cannot tick (a cancellation) – named, so „Von vorher“ and „Frist vorbei“ agree. */
+      lateElse: (n: number) =>
+        n === 1
+          ? '1 weiteres steht unter „Frist vorbei“ – erledigt wird es dort.'
+          : `${n} weitere stehen unter „Frist vorbei“ – erledigt werden sie dort.`,
       onToday: 'Schon auf heute',
       doneSelected: (n: number) => `${n} erledigt`,
       pickFirst: 'Erst etwas auswählen.',
@@ -11017,6 +11043,9 @@ export const de = {
       laidToday: (n: number) =>
         n === 1 ? '1 Ding liegt auf heute' : `${n} Dinge liegen auf heute`,
       free: (time: string) => `${time} frei`,
+      /** QA 7 P12: a day card in step 3 names the room the spread leaves, not the room before it. */
+      freeAfter: (time: string) => `danach ${time} frei`,
+      overAfter: (time: string) => `danach ${time} mehr als planbar`,
       tookOff: (n: number) =>
         n === 1 ? '1 Ding ist jetzt ohne Tag' : `${n} Dinge sind jetzt ohne Tag`,
       close: 'Durchgang schließen',
@@ -11044,6 +11073,9 @@ export const de = {
         n === 1 ? 'Liegt unter „Noch ohne Tag“' : `${n} Dinge liegen unter „Noch ohne Tag“`,
       laidLocked: (title: string, day: string) => `${title} liegt auf ${day} · fest`,
       laidOver: (day: string) => `Liegt auf ${day}. Jetzt ist mehr geplant als planbar.`,
+      /** QA 7 P2: the shown day had no room, the new thing lies on the next day that has. */
+      laidFull: (day: string, full: string) => `Liegt auf ${day} – ${full} ist voll`,
+      dayFull: (full: string) => `${full} ist voll.`,
       overNow: 'Jetzt ist mehr geplant als planbar.',
       keptFree: (day: string) => `${day} ist frei gehalten. Liegt trotzdem dort.`,
       heldBack: (n: number) =>
@@ -11113,6 +11145,10 @@ export const de = {
       tooLong: 'passt an keinen Tag am Stück',
       split: 'In Teile aufteilen …',
       splitName: (title: string) => `In Teile aufteilen: ${title}`,
+      /** QA 7 P11: a proposal that changes nothing says so, and points at the weeks after the plan's days. */
+      full: 'In den nächsten Wochen ist kein Platz mehr – der Vorschlag ändert nichts.',
+      laterWeeks: 'Spätere Wochen ansehen',
+      close: 'Schließen',
     },
     ops: {
       block: (day: string, label: string, from: string, to: string) =>
