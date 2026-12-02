@@ -1,8 +1,0 @@
-{
-  "name": "nemo-mods",
-  "owner": { "name": "Nemo" },
-  "plugins": [
-    { "name": "limit-guard", "source": "./tools/claude-mods/claude-mods/limit-guard" },
-    { "name": "nemo-helper", "source": "./tools/claude-mods/claude-mods/nemo-helper" }
-  ]
-}
