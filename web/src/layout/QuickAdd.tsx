@@ -42,7 +42,8 @@ export function QuickAdd() {
       {open ? (
         <CaptureForm
           keepDraft
-          initialType={startType}
+          // A draft kept from before is read by the parser, not forced into this page's type.
+          initialType={readCaptureDraft() ? undefined : startType}
           onSaved={onSaved}
           onCancel={() => setOpen(false)}
           onOpenFull={(path) => {

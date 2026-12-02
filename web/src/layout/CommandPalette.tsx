@@ -591,17 +591,16 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
       if (exact && row.to && squash(row.title) === exact) exactHits.push(hit);
       else otherHits.push(hit);
     }
-    if (capture && exactHits.length > 0) list.splice(list.indexOf(capture), 0, ...exactHits);
     // Entries come before "Neu eintragen", the questions and the settings: what was searched for is shown first.
     // A "?" question and a write sentence keep their order (their entry stays first), the hits then precede
     // only the settings.
-    const stays = writeIntent || read.explicit;
+    // A question (with or without "?") keeps its "Fragen" entry first, as does a write sentence.
+    const stays = writeIntent || read.explicit || read.asks;
     const at = list.findIndex(
       (o) => o.kind === 'setting' || (!stays && (o.kind === 'capture' || o.kind === 'ask')),
     );
-    const firstHit = list.findIndex((o) => o.kind === 'hit');
-    const insertAt = firstHit >= 0 ? firstHit : at >= 0 ? at : list.length;
-    list.splice(insertAt, 0, ...otherHits);
+    // An exact title comes first of all, so Enter opens it instead of creating a second one.
+    list.splice(at >= 0 ? at : list.length, 0, ...exactHits, ...otherHits);
     return list;
   }, [
     commands,
@@ -628,6 +627,8 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
   const nothingFound =
     hitsSettled &&
     query.trim().length >= 2 &&
+    !query.trim().startsWith('=') &&
+    options.length > 0 &&
     !options.some((o) => o.kind !== 'capture' && o.kind !== 'ask');
 
   const remember = (entry: RecentEntry) => {
@@ -765,14 +766,9 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
                   {o.kind === 'hit' && o.row.subtitle ? (
                     <span className={styles.optionMeta}>{o.row.subtitle}</span>
                   ) : null}
-                  {o.kind === 'hit' && o.row.fields.length > 0 ? (
+                  {o.kind === 'hit' && o.row.meta ? (
                     // Same title, told apart by date or amount.
-                    <span className={styles.optionMeta}>
-                      {o.row.fields
-                        .slice(0, 2)
-                        .map((f) => f.value)
-                        .join(' · ')}
-                    </span>
+                    <span className={styles.optionMeta}>{o.row.meta}</span>
                   ) : null}
                   {o.recent ? <span className={styles.optionMeta}>{t.palette.recent}</span> : null}
                 </span>
