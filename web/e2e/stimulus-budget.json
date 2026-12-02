@@ -1206,10 +1206,10 @@
       "signatureBlocks": 34
     },
     "p412--weather": {
-      "height": 3400,
-      "buttons": 9,
+      "height": 3844,
+      "buttons": 11,
       "links": 17,
-      "icons": 64,
+      "icons": 72,
       "firstScreenActions": 20,
       "borders": 0,
       "shadows": 0,

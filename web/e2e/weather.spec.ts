@@ -196,14 +196,36 @@ test.describe('Weather module', () => {
     await expect(page.getByTestId('widget-weather:today')).toContainText('Noch kein Ort gewählt.');
   });
 
-  test('the page without a place: one calm next step to the settings', async ({ page }) => {
+  test('the page without a place: the place is chosen on the page (QA round 7 W1)', async ({
+    page,
+  }) => {
     const seen = await mockWeather(page);
     await ready(page, '/weather');
     const empty = page.getByTestId('weather-empty');
     await expect(empty).toContainText('Wähle deinen Ort');
-    await empty.getByRole('link').click();
-    await expect(page).toHaveURL(/\/settings\/verbindungen/);
     expect(seen).toEqual([]);
+    await empty.getByRole('textbox', { name: 'Ort suchen' }).fill('Bern');
+    await empty.getByRole('button', { name: 'Suchen', exact: true }).click();
+    await page.getByRole('button', { name: 'Bern, Schweiz wählen' }).click();
+    await expect(page).toHaveURL(/\/weather/);
+    await expect(page.getByTestId('weather-preview')).toBeVisible();
+  });
+
+  test('a place search that never answers ends with a message (QA round 7 W2)', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.route('**://geocoding-api.open-meteo.com/**', () => undefined);
+    await ready(page, '/weather');
+    const empty = page.getByTestId('weather-empty');
+    await empty.getByRole('textbox', { name: 'Ort suchen' }).fill('Bern');
+    await empty.getByRole('button', { name: 'Suchen', exact: true }).click();
+    await expect(empty.getByRole('button', { name: 'Suche …' })).toBeDisabled();
+    await page.clock.runFor(8_000);
+    await expect(page.getByTestId('weather-empty-results-status')).toHaveText(
+      'Gerade nicht erreichbar. Probier es später noch einmal.',
+    );
+    await expect(empty.getByRole('button', { name: 'Suchen', exact: true })).toBeEnabled();
   });
 
   test('the page: head with sky and the three facts, 24 hour cards, 7 days, air in the aside', async ({

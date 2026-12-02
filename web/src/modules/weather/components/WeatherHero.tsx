@@ -8,14 +8,15 @@ import { compassIndex } from '@/core/weather/air';
 import { bestWindow, hourRows, placeNowIso, dayRows, rainsNow } from '@/core/weather/logic';
 import {
   conditionId,
-  defaultScene,
   sceneAddition,
   sceneHourOf,
   sceneOf,
   type SceneAddition,
   type SceneState,
 } from '@/core/weather/scene';
-import { sceneModeOf, useWeatherSettings } from '@/core/weather/settings';
+import { sceneModeOf, skyOn, useWeatherSettings } from '@/core/weather/settings';
+import { clockSky } from '@/core/scene/sharedSky';
+import { useMinuteNow } from '@/core/time/useMinuteNow';
 import type { WeatherView } from '@/core/weather/useWeather';
 import { now } from '@/core/time/now';
 import { useKeepHeadRoom } from '@/core/shell/heroContext';
@@ -27,6 +28,7 @@ import { Icon, PHONE_QUERY, useMediaQuery, type IconName } from '@/ui';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
 import { EventGlyph, MoonGlyph, useSceneEnv, WeatherScene } from '@/ui/weather-scene';
 import { usePictures } from '@/stores/ui';
+import { pictureGate } from '@/ui/scene';
 import styles from '../routes/weather.module.css';
 import { dec } from './parts';
 import { lineBuilders } from './lines';
@@ -34,13 +36,14 @@ import { OfficialNotice, SafetyNotice, WarningNotice } from './WarningNotice';
 import type { WeatherWarning } from '../warnings';
 
 /**
- * The scene's mode from the setting "Bild im Wetter-Kopf" (`motion`, `still`, `plain`); "Bilder: Aufgeräumt" draws
- * the head at "Schlicht" whatever that setting says.
+ * The scene's mode from the setting "Bild im Wetter-Kopf" (`motion`, `still`, `plain`); "Bilder: Dezent" and
+ * "Aufgeräumt" (no scenes, `pictureGate`) draw the head at "Schlicht" whatever that setting
+ * says (QA round 7, W5/B3).
  */
 function useSceneMode() {
   const [settings] = useWeatherSettings();
-  const tidy = usePictures() === 'tidy';
-  const mode = tidy ? 'plain' : sceneModeOf(settings);
+  const scenes = pictureGate(usePictures()).scene;
+  const mode = scenes ? sceneModeOf(settings) : 'plain';
   return {
     level: mode === 'plain' ? ('plain' as const) : ('full' as const),
     motion: mode === 'motion',
@@ -48,17 +51,20 @@ function useSceneMode() {
 }
 
 /**
- * The scene behind a stage without a forecast (no place yet, or the forecast still on its way): a calm clear day of
- * the device's season, no body (handoff 01b "States").
+ * The scene behind a stage without a forecast (no place yet, or the forecast still on its way): the clock's clear sky
+ * of the device's time and season (`clockSky`, the overview's sky without weather), so 23:30 is night here too
+ * (QA round 7, W7); the moon only while "Mond und Himmelsereignisse" is on.
  */
 export function WeatherSceneDefault() {
   const env = useSceneEnv();
   const { level } = useSceneMode();
+  const [settings] = useWeatherSettings();
+  const moon = skyOn(settings);
   const phone = useMediaQuery(PHONE_QUERY);
-  const month = new Date(now()).getMonth() + 1;
+  const minute = Math.floor(useMinuteNow() / 60_000) * 60_000;
   const state = useMemo<SceneState>(
-    () => ({ ...defaultScene(env.theme, month, env.calm), level }),
-    [env.theme, env.calm, month, level],
+    () => ({ ...clockSky(minute, env.theme, env.calm, moon), level }),
+    [minute, env.theme, env.calm, moon, level],
   );
   return (
     <HeroSlot area="backdrop">

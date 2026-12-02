@@ -110,7 +110,7 @@ export const settings: Strings['settings'] = {
       'Plus the big picture “My day” and scenes like the garden, the lake and the way – six at most on the overview.',
     module: 'Show picture',
     moduleHint: "Shows this module's picture on its card, its page and in the big picture.",
-    weatherNote: '“Tidy” is on: the weather shows the plain sky only.',
+    weatherNote: '“Subtle” or “Tidy” is on: the weather shows the plain sky only.',
   },
   appearanceGroups: {
     change: 'Change',
