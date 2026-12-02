@@ -8,6 +8,8 @@ describe('readCapture', () => {
     ['12,90', 1290, undefined],
     ['12.90', 1290, undefined],
     ['12,90 Bäcker', 1290, 'Bäcker'],
+    // The field's example (QA 7 G5): the word may come first.
+    ['Tanken 62,40', 6240, 'Tanken'],
     ['1.234,56', 123456, undefined],
   ])('%s', (text, amount, payee) => {
     const r = readCapture(text, TODAY);

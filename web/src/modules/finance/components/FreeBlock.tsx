@@ -11,7 +11,7 @@ import { t } from '@/strings';
 import { Button, Card } from '@/ui';
 import { CHECK_READY } from '../flags';
 import type { FreeInput, FreeResult } from '../free';
-import { freeFigure, useFreeView, type FreeView } from '../freeView';
+import { useFreeView, type FreeView } from '../freeView';
 import { incomeCategoryName, incomeName } from '../incomeName';
 import { settings as moduleSettings, settingsSchema, type FinanceSettings } from '../settings';
 import type { FinanceData } from '../types';
@@ -85,7 +85,7 @@ export function FreeBlock({
 
   const income = incomeName(incomeCategoryName(free.mainIncome?.categoryId, data.categories), true);
   const waiting = free.state === 'waiting';
-  const line = freeLine(free, income, money);
+  const line = freeLine(free, view, income, money);
   const checkOn = CHECK_READY && prefs?.checkOnCard !== false;
 
   return (
@@ -115,13 +115,7 @@ export function FreeBlock({
           )}
         </div>
         <div role="group" aria-labelledby="free-block-title" className={cardStyles.figureBox}>
-          <FreeFigure
-            free={free}
-            view={view}
-            figureMinor={freeFigure(free, view)}
-            income={income}
-            money={money}
-          />
+          <FreeFigure free={free} view={view} income={income} money={money} />
         </div>
         <p className={cardStyles.meta} data-testid="free-line">
           {sentence(line.text, line.amounts, hide)}

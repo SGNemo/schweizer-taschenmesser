@@ -284,7 +284,7 @@
       },
       "checkOnCard": {
         "type": "boolean",
-        "label": "„Geht das?“ auf der Karte",
+        "label": "„Passt das?“ auf der Karte",
         "default": true
       }
     }

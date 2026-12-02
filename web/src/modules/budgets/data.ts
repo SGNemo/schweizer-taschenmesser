@@ -16,6 +16,7 @@ import {
   carryIn,
   effectiveLimit,
   familyOf,
+  forecastReady,
   projectedSpend,
   spentInMonths,
   type BudgetStatus,
@@ -119,7 +120,7 @@ export async function loadBudgetRows(
     const warnAt = budget.warnAtPercent ?? prefs.warnAtPercent;
     const { total, elapsed, running } = elapsedIn(info, day);
     let projected: number | undefined;
-    if (running && prefs.showForecast) {
+    if (running && prefs.showForecast && forecastReady(elapsed)) {
       const planned = spentInMonths(
         [await plannedIn(day, info.to, currency)],
         categories,
