@@ -146,7 +146,7 @@ describe('„Noch einzurichten“ (QA round 7 H1)', () => {
   });
 
   it('the vault says "not set up" from its header only, never from an entry', async () => {
-    const src = (await import('../modules/accounts/widgets/setup.ts?raw')).default;
+    const src = (await import('../modules/accounts/widgetSetup.ts?raw')).default;
     expect(src).toMatch(/useHeaderState/);
     expect(src).not.toMatch(/entr(y|ies)Repo|decrypt|session/i);
   });

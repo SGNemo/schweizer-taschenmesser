@@ -2,7 +2,7 @@ import { useConnectorStatus } from '@/core/connectors/state';
 import type { WidgetSetupStep } from '@/core/modules/types';
 import { settingsPath } from '@/core/settings/registry/paths';
 import { tMusicPage } from '@/strings.musicPage';
-import { def } from '../useNowPlaying';
+import { def } from './useNowPlaying';
 
 /**
  * `WidgetDef.setup` of the mini player: not set up while no player is connected with "Anzeigen" (the same test as

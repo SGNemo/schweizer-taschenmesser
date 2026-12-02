@@ -7,7 +7,9 @@ test.beforeEach(async ({ page }) => {
 
 /** The setup line on the overview folds its steps (QA round 7, Ü3): opens them unless they are open. */
 async function openSteps(checklist: Locator) {
-  const toggle = checklist.getByRole('button', { name: /Offene Schritte zeigen|Schritte zuklappen/ });
+  const toggle = checklist.getByRole('button', {
+    name: /Offene Schritte zeigen|Schritte zuklappen/,
+  });
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
 }
 

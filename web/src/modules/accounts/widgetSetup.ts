@@ -1,6 +1,6 @@
 import type { WidgetSetupStep } from '@/core/modules/types';
 import { t } from '@/strings';
-import { useHeaderState } from '../hooks';
+import { useHeaderState } from './hooks';
 
 /**
  * `WidgetDef.setup` of the vault's status card: not set up while no vault exists. Reads the header's state only

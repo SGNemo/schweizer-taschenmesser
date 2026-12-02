@@ -7,6 +7,7 @@ en: Overview: the money card stands beside the Today card (right after it on a p
 ---
 
 ---
+
 type: changed
 area: home
 breaking: false
@@ -15,6 +16,7 @@ en: Overview: cards that are not set up yet (weather without a place, music, vau
 ---
 
 ---
+
 type: changed
 area: home
 breaking: false
@@ -23,6 +25,7 @@ en: Overview: cards are as high as their content; setup is one slim line that go
 ---
 
 ---
+
 type: changed
 area: home
 breaking: false
@@ -31,6 +34,7 @@ en: Overview: "Can wait" shows one line per topic, "Add card…" is a button, an
 ---
 
 ---
+
 type: changed
 area: home
 breaking: false
@@ -39,6 +43,7 @@ en: Cockpit: a fixed "Leave cockpit" button at the top right; "Today" on the ove
 ---
 
 ---
+
 type: changed
 area: planner
 breaking: false

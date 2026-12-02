@@ -56,7 +56,7 @@ const manifest: ModuleManifest = {
       defaultSize: 's',
       sizes: ALL_WIDGET_SIZES,
       component: () => import('./widgets/StatusWidget'),
-      setup: () => import('./widgets/setup'),
+      setup: () => import('./widgetSetup'),
     },
   ],
   settings,
