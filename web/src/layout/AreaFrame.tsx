@@ -334,6 +334,7 @@ export function AreaFrame({
               data-hue2={id?.hue2}
               data-area={area?.id}
               data-type={id?.type}
+              data-signature={id?.signature}
               data-slot={slot}
               data-testid="module-frame"
             >
