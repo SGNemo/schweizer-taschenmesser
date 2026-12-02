@@ -1,6 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { ready, suggestWeek } from '../helpers';
+import { ready } from '../helpers';
+import { suggestWeek } from '../suggestWeek';
 
 /**
  * Use case „Planer neu gedacht“ (docs/design/planner-rethink/ANALYSIS.md): the maintainer lays out a week by

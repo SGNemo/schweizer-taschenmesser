@@ -1,6 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { dismissNotices, ready, showPreview, suggestWeek } from '../helpers';
+import { dismissNotices, ready, showPreview } from '../helpers';
+import { suggestWeek } from '../suggestWeek';
 
 /**
  * Use case „Kopf leer“ (docs/design/usecases/kopf-leer/ANALYSIS.md): an overwhelmed person wants everything out
