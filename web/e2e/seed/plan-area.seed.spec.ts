@@ -17,9 +17,11 @@ const PAGES: PageRule[] = [
   { path: '/calendar?view=week', colouredMax: 24, tabsMin: 2, figure: false, action: true },
   { path: '/calendar?view=agenda', colouredMax: 24, tabsMin: 2, figure: false, action: true },
   { path: '/calendar?tab=reminders', colouredMax: 10, tabsMin: 2, figure: false, action: true },
-  { path: '/todos', colouredMax: 10, tabsMin: 2, figure: true, action: true },
-  { path: '/todos?view=today', colouredMax: 10, tabsMin: 2, figure: true, action: true },
-  { path: '/todos?view=board', colouredMax: 10, tabsMin: 2, figure: true, action: true },
+  // No figure on the seed's day: the seeded planner laid every thing of today on a later day, and what is left in the
+  // Heute view waits with a passed date – never part of today's number (QA 7 Ü6/T3); an empty day shows no zero.
+  { path: '/todos', colouredMax: 10, tabsMin: 2, figure: false, action: true },
+  { path: '/todos?view=today', colouredMax: 10, tabsMin: 2, figure: false, action: true },
+  { path: '/todos?view=board', colouredMax: 10, tabsMin: 2, figure: false, action: true },
 ];
 
 for (const theme of process.env.PLAN_SHOTS ? (['light', 'dark'] as const) : (['light'] as const)) {
@@ -96,8 +98,8 @@ test.describe('click paths: one click, a title, Enter', () => {
       const panel = page.getByTestId('task-detail');
       await expect(panel).toBeVisible();
       await expect(page.locator('main [data-row][aria-current="true"]')).toHaveCount(1);
-      // Another row: the panel follows, no dialog opens.
-      const second = page.locator('main [data-row]').nth(1);
+      // Another row: the panel follows, no dialog opens (a visible one: „Wartet noch“ starts folded below „Heute“).
+      const second = page.locator('main [data-row]:visible').nth(1);
       const title = (await second.locator('span').first().innerText()).trim();
       await second.click();
       await expect(panel.getByRole('heading', { level: 2 })).toHaveText(title);
