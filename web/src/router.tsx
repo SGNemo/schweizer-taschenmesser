@@ -1,8 +1,24 @@
-import { lazy, Suspense, useEffect, useMemo, type ReactElement, type ReactNode } from 'react';
-import { Navigate, useParams, useRoutes, type RouteObject } from 'react-router';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
+import {
+  Navigate,
+  useLocation,
+  useNavigate,
+  useParams,
+  useRoutes,
+  type RouteObject,
+} from 'react-router';
 import { lazyComponent, preloadComponent } from '@/core/modules/lazy';
 import { useModuleStates, type ModuleStates } from '@/core/modules/activation';
-import { availableManifests } from '@/core/modules/available';
+import { offerEnableModule } from '@/core/modules/offerEnable';
+import { availableManifests, pcOnlyManifests } from '@/core/modules/available';
 import { areaTarget, buildNavTree, type NavArea } from '@/core/modules/areas';
 import { t } from '@/strings';
 import { useUiStore } from '@/stores/ui';
@@ -66,11 +82,33 @@ const ShareTarget = lazyOnline<object>(() =>
 
 const page = (node: ReactNode) => <Suspense fallback={<PageFallback />}>{node}</Suspense>;
 
-function ModuleDisabled() {
-  const toast = useUiStore((s) => s.toast);
+/**
+ * A switched-off module's address: to the library, with the one toast „Dieses Modul ist nicht aktiv.“ – which can
+ * switch it on right there and then opens the address that was asked for (QA round 7, E3).
+ */
+function ModuleDisabled({ moduleId }: { moduleId: string }) {
+  const navigate = useNavigate();
+  const { pathname, search, hash } = useLocation();
+  const shown = useRef(false);
   useEffect(() => {
-    toast(t.errors.moduleDisabled);
-  }, [toast]);
+    // StrictMode runs the effect twice on the same component; the ref keeps it to one toast.
+    if (shown.current) return;
+    shown.current = true;
+    const target = `${pathname}${search}${hash}`;
+    offerEnableModule(moduleId, t.errors.moduleDisabled, () => void navigate(target));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the address that was asked for
+  }, []);
+  return <Navigate to="/library" replace />;
+}
+
+/** The address of a module only the desktop app has (on the web, Android): to the library, with a toast saying so (M13). */
+function PcOnly({ name }: { name: string }) {
+  const shown = useRef(false);
+  useEffect(() => {
+    if (shown.current) return;
+    shown.current = true;
+    useUiStore.getState().toast(t.library.pcOnlyAddress(name));
+  }, [name]);
   return <Navigate to="/library" replace />;
 }
 
@@ -131,7 +169,7 @@ export function buildRoutes(states: ModuleStates): RouteObject[] {
             ),
           } satisfies RouteObject;
         })
-      : [{ path: `${m.id}/*`, element: <ModuleDisabled /> } satisfies RouteObject],
+      : [{ path: `${m.id}/*`, element: <ModuleDisabled moduleId={m.id} /> } satisfies RouteObject],
   );
 
   const areaRoutes = buildNavTree(availableManifests(), states, undefined).areas.map((area) => ({
@@ -223,6 +261,9 @@ export function buildRoutes(states: ModuleStates): RouteObject[] {
           : []),
         ...areaRoutes,
         ...moduleRoutes,
+        ...pcOnlyManifests({ showPreview: true }).map(
+          (m) => ({ path: `${m.id}/*`, element: <PcOnly name={m.name} /> }) satisfies RouteObject,
+        ),
         ...Object.entries(LEGACY_REDIRECTS).flatMap(([from, to]) => [
           { path: from, element: <Navigate to={to} replace /> },
           { path: `${from}/*`, element: <Navigate to={to} replace /> },

@@ -227,7 +227,7 @@ function CategoryLink({
 }) {
   const c = categoryDef(id);
   const look = CATEGORY_LOOK[id];
-  const differs = tSettingsV3.use().differs;
+  const { differs, differsShort } = tSettingsV3.use();
   return (
     <>
       <NavLink
@@ -244,8 +244,9 @@ function CategoryLink({
             {changed ? (
               <>
                 {' '}
-                <span className={styles.dot} aria-hidden="true" data-testid={`differs-${id}`} />
-                <span className="sr-only">{differs}</span>
+                <span className={styles.changed} title={differs} data-testid={`differs-${id}`}>
+                  {differsShort}
+                </span>
               </>
             ) : null}
           </span>
@@ -308,7 +309,6 @@ export function CategoryNav({ list }: { list?: boolean }) {
   const ids = visibleCategoryIds(sections);
   const overviewTitle = tSettings2.use().overview.title;
   const groupTitles = tSettingsV3.use().navGroups;
-  const differsLegend = tSettingsV3.use().differs;
   const changed = useChangedCategories();
   const groups = NAV_GROUPS.map((g) => ({
     id: g.id,
@@ -349,12 +349,6 @@ export function CategoryNav({ list }: { list?: boolean }) {
             </ul>
           </div>
         ))}
-        {changed.size > 0 ? (
-          <p className={styles.legend} data-testid="differs-legend">
-            <span className={styles.dot} aria-hidden="true" />
-            {differsLegend}
-          </p>
-        ) : null}
       </nav>
     </div>
   );

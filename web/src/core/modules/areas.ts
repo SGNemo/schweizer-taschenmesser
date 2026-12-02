@@ -130,8 +130,18 @@ export function rememberAreaModule(area: AreaId, to: string): void {
   }
 }
 
-/** Where an area page leads: the module last used there if still enabled, else the first one. */
+/**
+ * An area whose page always opens one module while it is on (QA round 7, P1): „Planen“ opens the planner, the hub of
+ * the area, not whatever was looked at last (the calendar is a favourite of its own).
+ */
+const AREA_HOME: Partial<Record<AreaId, string>> = { plan: 'planner' };
+
+/** Where an area page leads: its home module if on, else the module last used there if still enabled, else the first one. */
 export function areaTarget(area: NavArea): string {
+  const home = area.items.find(
+    (i) => i.moduleId !== undefined && i.moduleId === AREA_HOME[area.id],
+  );
+  if (home) return home.to;
   const last = readLast()[area.id];
   return area.items.find((i) => i.to === last)?.to ?? area.items[0]!.to;
 }

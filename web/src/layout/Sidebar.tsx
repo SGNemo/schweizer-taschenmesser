@@ -36,13 +36,14 @@ function FavouriteBar({ items }: { items: NavItem[] }) {
               to={i.to}
               className={styles.favLink}
               data-hue={i.hue}
-              aria-label={i.label}
               title={i.label}
               aria-current={
                 pathname === i.to || pathname.startsWith(`${i.to}/`) ? 'page' : undefined
               }
             >
               <Icon name={i.icon} size={20} />
+              {/* The name under the icon (QA round 7, E5): without a mouse a bare icon said nothing. */}
+              <span className={styles.favName}>{i.label}</span>
             </Link>
           </li>
         ))}
@@ -337,7 +338,12 @@ export function Sidebar({ tree, rail, canExpand }: Props) {
           <NavLink to="/settings" className={styles.link}>
             <Icon name="settings" />
             <span>{t.nav.settings}</span>
-            {newChanges ? <NewDot /> : null}
+            {/* A word, not a dot (QA round 7, E2): the dot alone did not say what is new. */}
+            {newChanges ? (
+              <span className={styles.newWord} data-testid="settings-new">
+                {t.about.changes.fresh}
+              </span>
+            ) : null}
           </NavLink>
         </li>
         <li className={styles.row}>
