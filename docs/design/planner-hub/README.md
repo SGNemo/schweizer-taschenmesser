@@ -16,7 +16,6 @@ Split-off files (docs budget): `ANALYSIS-LINKS.md`, `ANALYSIS-DESIGN-SYSTEM.md`,
 
 ## Waits on the maintainer (moved from `PACKAGES.md`)
 
-- D2 and D3 (they revise the split layout of 2026-11-12 and „the field is the last row“); mockups in the PR text of #922. A „no“ reverts R1, nothing else.
 - Stimulus budget: R1 raised the planner views' counts; the approval is the maintainer's signature (until 2026-11-22 the proxy comment, `docs/howto/ci.md`).
 - Two phone bounds R2 raised (C2, F on pixel-7: the folded „Frist vorbei“ row), see `MAX` in the spec.
 - Planner on by default or in a setup profile (L11): only if wanted.
