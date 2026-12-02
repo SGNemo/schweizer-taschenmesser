@@ -9,6 +9,7 @@ import { tWeatherPage } from '@/strings.weatherPage';
 import { KpiWidget } from '@/ui';
 import { CARD_QUIET_SHARE, ScenePorthole, useSmallScene, WeatherScene } from '@/ui/weather-scene';
 import { usePictures } from '@/stores/ui';
+import { pictureGate } from '@/ui/scene';
 import { useMoon } from '../useMoon';
 import styles from '../routes/weather.module.css';
 
@@ -17,7 +18,7 @@ import styles from '../routes/weather.module.css';
  * module. With a forecast the card carries the weather scene as its background (variant B, the one named exception
  * to "a widget is a tone step", MODULE-IDENTITY "Widgets"): the text on the quiet left in the scene's ink, the rain
  * hint as an opaque chip, never moving; the picture fills the room under the text at every size (`cardFit`). "Ruhig",
- * "Modulfarben: Aus" and "Bilder: Aufgeräumt" keep the plain card with the 64 px porthole (variant A). No place yet: one calm next step. Reads the cached forecast of the main place, never asks more than the
+ * "Modulfarben: Aus" and "Bilder: Dezent"/"Aufgeräumt" keep the plain card with the 64 px porthole (variant A). No place yet: one calm next step. Reads the cached forecast of the main place, never asks more than the
  * page does; the moon is the page's (`useMoon`), absent while "Mond und Himmelsereignisse" is off.
  */
 export default function WeatherWidget() {
@@ -29,8 +30,9 @@ export default function WeatherWidget() {
   const lat = settings?.lat ?? 0;
   const moon = useMoon(lat, settings?.lon ?? 0, weather?.forecast.tz, !!weather);
   const scene = useSmallScene(weather, lat, moon);
-  // "Bilder: Aufgeräumt" keeps the plain card with the porthole (variant A), in colour.
-  const tidy = usePictures() === 'tidy';
+  // Without scenes ("Bilder: Dezent" or "Aufgeräumt") the plain card with the porthole (variant A),
+  // in colour (QA round 7, B3).
+  const scenes = pictureGate(usePictures()).scene;
   const stale = weather?.stale
     ? tx.asOf(dateTimeFormat({ hour: '2-digit', minute: '2-digit' }).format(weather.at))
     : undefined;
@@ -50,7 +52,7 @@ export default function WeatherWidget() {
       : weather.forecast.rainFrom && !weather.stale
         ? tp.widgetRain(weather.forecast.rainFrom)
         : tp.widgetDry;
-  if (weather && scene && !scene.calm && !tidy)
+  if (weather && scene && !scene.calm && scenes)
     return (
       <div
         className={styles.widgetScene}

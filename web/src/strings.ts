@@ -467,7 +467,7 @@ export const de = {
         'Dazu das große Bild „Mein Tag“ und Szenen wie Garten, See und Weg – höchstens sechs auf der Übersicht.',
       module: 'Bild zeigen',
       moduleHint: 'Zeigt das Bild dieses Moduls auf seiner Karte, seiner Seite und im großen Bild.',
-      weatherNote: '„Aufgeräumt“ ist an: Das Wetter zeigt nur den schlichten Himmel.',
+      weatherNote: '„Dezent“ oder „Aufgeräumt“ ist an: Das Wetter zeigt nur den schlichten Himmel.',
     },
     appearanceGroups: {
       change: 'Ändern',
