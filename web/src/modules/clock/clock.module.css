@@ -27,6 +27,14 @@
   min-height: var(--touch);
   padding: var(--space-2) var(--space-3);
 }
+/* Without a sky ("Aufgeräumt", "Bild zeigen" off) the night rows are quieter (QA round 7, T2#12): the sunken surface
+   and a lighter time, so day and night part at a glance; the words and the moon icon still say it. */
+.row:not(.skyRow)[data-band='night'] {
+  background: var(--surface-sunken);
+}
+.row:not(.skyRow)[data-band='night'] .time {
+  font-weight: var(--weight-light);
+}
 .body {
   min-width: 0;
   display: flex;

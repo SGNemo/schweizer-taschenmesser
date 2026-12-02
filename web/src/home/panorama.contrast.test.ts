@@ -187,8 +187,11 @@ function tonesUnderText(
 
 const CASES_PANO = CASES.filter(([, , , over]) => !over?.event);
 const BOX = [1240, 240] as const;
-/** The overview's head and the cockpit's lower strip (2026-12-01): the same text on the same picture. */
-const BOXES = [BOX, [1600, 152] as const];
+/**
+ * The overview's head (160 px since QA round 7; the old 240 stays as a wider case) and the cockpit's lower strip
+ * (2026-12-01): the same text on the same picture.
+ */
+const BOXES = [BOX, [1240, 160] as const, [1600, 152] as const];
 
 describe('greeting and date on the panorama ≥ 4.5 : 1 (A11Y §2)', () => {
   for (const box of BOXES)

@@ -159,8 +159,12 @@ export async function loadGarden(day: string): Promise<GardenVars> {
   return gardenVars(goals, todays, day, steps);
 }
 
-/** The picture's hook (`picture.vars` of the widget `today`). */
-export default function useGardenVars(): GardenVars | undefined {
+/**
+ * The picture's hook (`picture.vars` of the widget `today`): `undefined` while loading, `null` (no picture) unless
+ * every goal of the day is done – as the ToDo card's lake (QA round 7: beside a list only when nothing is open).
+ */
+export default function useGardenVars(): GardenVars | null | undefined {
   const day = today();
-  return useLiveQuery(() => loadGarden(day), [day]);
+  const vars = useLiveQuery(() => loadGarden(day), [day]);
+  return vars === undefined ? undefined : vars.allDone ? vars : null;
 }

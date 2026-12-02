@@ -274,6 +274,13 @@
 .stage[data-signature='sky'] {
   min-height: 20rem;
 }
+/* Without a place (QA round 7): a low stage, ≈ 160 px as the overview's head – the page marks it (`data-low-stage`). */
+.stage[data-signature='sky']:has([data-low-stage]) {
+  min-height: 10rem;
+}
+.stage[data-signature='sky']:has([data-low-stage]) .stageBody {
+  display: none;
+}
 .stage[data-signature='sky'] .inner {
   padding-top: 0;
 }
@@ -301,7 +308,9 @@
   min-width: 0;
   padding-block: var(--space-2) var(--space-4);
 }
-.stageBody:not(:has(.target:not(:empty), .signature, .figure > :not(.target))) {
+/* A signature the page claimed counts only once it holds something (music not connected claims it empty: QA round 7,
+   the band without content stays low). */
+.stageBody:not(:has(.target:not(:empty), .signature[data-default], .figure > :not(.target))) {
   display: none;
 }
 /* U01: while the page loads, the stage keeps the room it took on the last visit (--head-room, set by the frame). */

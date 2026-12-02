@@ -21,7 +21,6 @@ import {
 } from '@/ui';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
-import { CardPicture } from '@/ui/scene';
 import { GoalCard } from '../components/GoalCard';
 import { GoalEditor, type GoalTarget } from '../components/GoalEditor';
 import { HabitsMotif } from '../components/HabitsMotif';
@@ -142,9 +141,8 @@ export default function HabitsPage() {
 
       {view === 'today' && goals && goals.length > 0 ? (
         planned.length === 0 ? (
-          // a free day: the quiet garden (every goal a closed bud) beside the line
+          // a free day: the line alone (QA round 7: no garden on the page, the card keeps it)
           <div className={styles.today}>
-            <CardPicture widgetKey="habits:today" kind="scene" className={styles.garden} />
             <p>{t.habits.today.nothing}</p>
           </div>
         ) : (
@@ -153,43 +151,30 @@ export default function HabitsPage() {
             asideLabel={t.habits.detail.label}
             aside={
               detail ? (
-                // the garden stays in view while a goal is open: above its detail, in the same column
-                <div className={styles.asideStack}>
-                  <CardPicture
-                    widgetKey="habits:today"
-                    kind="scene"
-                    className={styles.asideGarden}
+                <DetailPanel
+                  testId="habit-detail"
+                  eyebrow={t.habits.meta.quickAdd}
+                  title={detail.name}
+                  onClose={() => setPicked('closed')}
+                  actions={
+                    <Button onClick={() => setTarget(detail)} data-row-edit>
+                      {t.actions.edit}
+                    </Button>
+                  }
+                >
+                  <GoalHistory
+                    goal={detail}
+                    entries={entries ?? []}
+                    weekStart={weekStart}
+                    compact
                   />
-                  <DetailPanel
-                    testId="habit-detail"
-                    eyebrow={t.habits.meta.quickAdd}
-                    title={detail.name}
-                    onClose={() => setPicked('closed')}
-                    actions={
-                      <Button onClick={() => setTarget(detail)} data-row-edit>
-                        {t.actions.edit}
-                      </Button>
-                    }
-                  >
-                    <GoalHistory
-                      goal={detail}
-                      entries={entries ?? []}
-                      weekStart={weekStart}
-                      compact
-                    />
-                  </DetailPanel>
-                </div>
+                </DetailPanel>
               ) : null
             }
           >
             {/* The day the list is about; on the phone it is the page's first line. */}
             <p className={styles.dayLine}>{formatDay(day, 'EEEE, d. MMMM')}</p>
             <div className={styles.today}>
-              {/* the garden (living scenes, package 4): a panel beside the list, a strip above it on a narrow page;
-                  while a goal's detail is open it stands above the detail instead */}
-              {detail === undefined ? (
-                <CardPicture widgetKey="habits:today" kind="scene" className={styles.garden} />
-              ) : null}
               <ul className={styles.cards} aria-label={t.habits.tabs.today}>
                 {planned.map((g) => (
                   <GoalCard

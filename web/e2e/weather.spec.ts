@@ -204,6 +204,9 @@ test.describe('Weather module', () => {
     const empty = page.getByTestId('weather-empty');
     await expect(empty).toContainText('Wähle deinen Ort');
     expect(seen).toEqual([]);
+    // QA round 7 B3: without a place the stage is low (≈ 160 px, as the overview's head), not 320 px
+    const stage = await page.getByTestId('module-frame').boundingBox();
+    expect(stage!.height).toBeLessThanOrEqual(180);
     await empty.getByRole('textbox', { name: 'Ort suchen' }).fill('Bern');
     await empty.getByRole('button', { name: 'Suchen', exact: true }).click();
     await page.getByRole('button', { name: 'Bern, Schweiz wählen' }).click();

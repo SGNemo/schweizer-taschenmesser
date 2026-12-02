@@ -14,7 +14,7 @@ import styles from '../clock.module.css';
  * The places as tiles: the time large, the name, and "Nacht · morgen · +8 h" as the context line (the day part in
  * words, never colour alone). 2 / 4 / 6 places by size; the minute turns once, nothing ticks in between.
  * Living scenes (package 5): each tile is the sky of its place's hour over a horizon; "Bilder: Aufgeräumt" or the
- * clock's "Bild zeigen" off keep today's plain tiles (`KachelnBody`).
+ * clock's "Bild zeigen" off keep today's plain tiles (`KachelnBody`), the night places quieter (QA round 7).
  */
 export default function ClockWidget() {
   useFormatLocale();
@@ -62,6 +62,8 @@ export default function ClockWidget() {
               label: p.label,
               state: `${line.dayPart} · ${line.context}`,
               to: '/clock',
+              // without a sky the night places are quieter (QA round 7): Tag/Nacht not by the icon alone
+              quiet: line.night,
             };
           })}
         />
