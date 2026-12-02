@@ -82,7 +82,7 @@ export function useRowMenu(ctx: {
       tick?: boolean;
       late?: boolean;
       open?: boolean;
-      /** The row shows no lock control (phone, not „fest“): „Fest an diesem Tag“ stays in ⋯. */
+      /** The row shows no lock control (phone, not „fest“): „Bleibt am {Tag}“ stays in ⋯ (behind „Mehr …“). */
       lockInMenu?: boolean;
     } = {},
   ): RowMenuItem[] => {

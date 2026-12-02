@@ -137,3 +137,35 @@ describe('RowMenu second level (QA 7 P14)', () => {
     expect(screen.queryByRole('menuitem', { name: 'Zurück' })).toBeNull();
   });
 });
+
+describe('RowMenu second level: Escape', () => {
+  it('Esc on the second level goes back one level; a second Esc closes', async () => {
+    const user = userEvent.setup();
+    render(
+      <ItemList>
+        <ItemRow
+          title="Steuer"
+          onOpen={() => undefined}
+          menu={[
+            {
+              id: 'more',
+              label: 'Mehr …',
+              onSelect: vi.fn(),
+              items: [{ id: 'open', label: 'Öffnen', onSelect: vi.fn() }],
+            },
+          ]}
+        />
+      </ItemList>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Weitere Aktionen' }));
+    expect(screen.getByRole('menuitem', { name: 'Mehr …' })).toHaveAttribute(
+      'aria-haspopup',
+      'menu',
+    );
+    await user.click(screen.getByRole('menuitem', { name: 'Mehr …' }));
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('menuitem', { name: 'Mehr …' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+});

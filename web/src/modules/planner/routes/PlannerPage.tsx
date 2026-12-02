@@ -2338,103 +2338,103 @@ function PlannerBoard() {
     </button>
   );
   const laterRows = laterList ?? [];
-  const waitingBlock =
-    waiting.length > 0 || laterRows.length > 0 ? (
-      <div className={styles.waiting}>
-        {/* „Woche vorschlagen“ (package 6): reachable with the group folded – a dumped pile is two taps from its days
+  // The room shows „Noch ohne Tag“ only (QA 7 P15); the groups of later things stay the overview's.
+  const waitingBlock = (room ? noDay.length > 0 : waiting.length > 0 || laterRows.length > 0) ? (
+    <div className={styles.waiting}>
+      {/* „Woche vorschlagen“ (package 6): reachable with the group folded – a dumped pile is two taps from its days
             (the link, then „Übernehmen“ in the preview); nothing moves before that. On the phone the link stands
             inside the open group (the page keeps its height: planner-hub M-3, the field whole on arrival). */}
-        {!phone && noDay.some(proposable) ? (
-          <p className={styles.waitSuggest}>{suggestWeek}</p>
-        ) : null}
-        <GroupedList
-          listId="planner"
-          groups={[
-            ...(noDay.length
-              ? [
-                  {
-                    // Folded by default (Q4 a); a new id, so an old „closed“ choice is not read as „open“.
-                    id: 'wait',
-                    defaultClosed: true,
-                    label: t.planner.wait.title,
-                    count: noDay.length,
-                    detail: t.planner.wait.calm,
-                    // The overload figure once the group is open: neutral text, no tone (CONCEPT §7); on the phone
-                    // „Woche vorschlagen“ beside it (the phone's page keeps its height: its field stays whole).
-                    ...(overflow > 0 || (phone && noDay.some(proposable))
-                      ? {
-                          action: (
-                            <span className={styles.waitActions}>
-                              {overflow > 0 ? (
-                                <p className={styles.reason} data-testid="planner-overload">
-                                  {overloadText(overflow)}
-                                </p>
-                              ) : null}
-                              {phone && noDay.some(proposable) ? suggestWeek : null}
-                            </span>
-                          ),
-                        }
-                      : {}),
-                    children: (
-                      <>
-                        {/* P5 (package 2): one quiet offer under the group's head, money before mail. */}
-                        {data?.pileOffer ? (
-                          <PileOffer
-                            key={data.pileOffer.area}
-                            area={data.pileOffer.area}
-                            n={data.pileOffer.n}
-                          />
-                        ) : null}
-                        {waitRows(noDay)}
-                      </>
-                    ),
-                  },
-                ]
-              : []),
-            ...(laidLater.length
-              ? [
-                  {
-                    id: 'later',
-                    defaultClosed: true,
-                    label: t.planner.wait.laterTitle,
-                    count: laidLater.length,
-                    children: waitRows(laidLater),
-                  },
-                ]
-              : []),
-            // „Nächste Wochen“ (use case „Tag kippt“): kept for later, not crossed out; back only by his tap.
-            ...(laterRows.length
-              ? [
-                  {
-                    id: 'nextWeeks',
-                    defaultClosed: true,
-                    label: t.planner.keep.laterGroup,
-                    count: laterRows.length,
-                    detail: t.planner.keep.laterHint,
-                    children: (
-                      <ul className={styles.laterList} data-testid="planner-later">
-                        {laterRows.map((e) => (
-                          <li key={`${e.moduleId}:${e.id}`}>
-                            <span>{e.title}</span>
-                            <button
-                              type="button"
-                              className={styles.textLink}
-                              aria-label={t.planner.keep.backName(e.title)}
-                              onClick={() => void bringBack(e, titles)}
-                            >
-                              {t.planner.keep.back}
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    ),
-                  },
-                ]
-              : []),
-          ]}
-        />
-      </div>
-    ) : null;
+      {!phone && noDay.some(proposable) ? (
+        <p className={styles.waitSuggest}>{suggestWeek}</p>
+      ) : null}
+      <GroupedList
+        listId="planner"
+        groups={[
+          ...(noDay.length
+            ? [
+                {
+                  // Folded by default (Q4 a); a new id, so an old „closed“ choice is not read as „open“.
+                  id: 'wait',
+                  defaultClosed: true,
+                  label: t.planner.wait.title,
+                  count: noDay.length,
+                  detail: t.planner.wait.calm,
+                  // The overload figure once the group is open: neutral text, no tone (CONCEPT §7); on the phone
+                  // „Woche vorschlagen“ beside it (the phone's page keeps its height: its field stays whole).
+                  ...(overflow > 0 || (phone && noDay.some(proposable))
+                    ? {
+                        action: (
+                          <span className={styles.waitActions}>
+                            {overflow > 0 ? (
+                              <p className={styles.reason} data-testid="planner-overload">
+                                {overloadText(overflow)}
+                              </p>
+                            ) : null}
+                            {phone && noDay.some(proposable) ? suggestWeek : null}
+                          </span>
+                        ),
+                      }
+                    : {}),
+                  children: (
+                    <>
+                      {/* P5 (package 2): one quiet offer under the group's head, money before mail. */}
+                      {data?.pileOffer ? (
+                        <PileOffer
+                          key={data.pileOffer.area}
+                          area={data.pileOffer.area}
+                          n={data.pileOffer.n}
+                        />
+                      ) : null}
+                      {waitRows(noDay)}
+                    </>
+                  ),
+                },
+              ]
+            : []),
+          ...(laidLater.length && !room
+            ? [
+                {
+                  id: 'later',
+                  defaultClosed: true,
+                  label: t.planner.wait.laterTitle,
+                  count: laidLater.length,
+                  children: waitRows(laidLater),
+                },
+              ]
+            : []),
+          // „Nächste Wochen“ (use case „Tag kippt“): kept for later, not crossed out; back only by his tap.
+          ...(laterRows.length && !room
+            ? [
+                {
+                  id: 'nextWeeks',
+                  defaultClosed: true,
+                  label: t.planner.keep.laterGroup,
+                  count: laterRows.length,
+                  detail: t.planner.keep.laterHint,
+                  children: (
+                    <ul className={styles.laterList} data-testid="planner-later">
+                      {laterRows.map((e) => (
+                        <li key={`${e.moduleId}:${e.id}`}>
+                          <span>{e.title}</span>
+                          <button
+                            type="button"
+                            className={styles.textLink}
+                            aria-label={t.planner.keep.backName(e.title)}
+                            onClick={() => void bringBack(e, titles)}
+                          >
+                            {t.planner.keep.back}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ),
+                },
+              ]
+            : []),
+        ]}
+      />
+    </div>
+  ) : null;
 
   const previewNode = pending ? (
     <PlanPreview

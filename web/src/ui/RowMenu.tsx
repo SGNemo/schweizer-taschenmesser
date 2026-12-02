@@ -50,11 +50,14 @@ export function RowMenu({
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const [side, setSide] = useState<MenuSide>('down');
-  // The second level shown (its entry on the first level), or none; a closed menu opens on the first level again.
-  const [level, setLevel] = useState<RowMenuItem | undefined>();
+  // The second level shown (the id of its entry on the first level), or none; read from the current `items` on every
+  // render, so a re-render while it is open shows the entries as they are now. A closed menu opens on the first level.
+  const [levelId, setLevel] = useState<string | undefined>();
+  const level =
+    levelId === undefined ? undefined : items.find((i) => i.id === levelId && i.items?.length);
   // Where the focus goes after a level change: the first entry (opened), or the entry that opened it (back).
   const focusNext = useRef<string | undefined>(undefined);
-  if (!open && level) setLevel(undefined);
+  if (!open && levelId !== undefined) setLevel(undefined);
 
   // Near the bottom bar the menu opens upwards (thumb zone); measured before paint, so it never jumps.
   useLayoutEffect(() => {
@@ -106,7 +109,7 @@ export function RowMenu({
 
   function enter(item: RowMenuItem) {
     focusNext.current = '';
-    setLevel(item);
+    setLevel(item.id);
   }
   function back() {
     focusNext.current = level?.id;
@@ -129,6 +132,8 @@ export function RowMenu({
     }
     if (e.key === 'Escape') {
       e.stopPropagation();
+      // On the second level Esc goes back one level first.
+      if (level) return back();
       onOpenChange(false);
       button.current?.focus();
       return;
@@ -177,6 +182,7 @@ export function RowMenu({
           aria-checked={item.checked}
           aria-disabled={item.disabled || undefined}
           aria-keyshortcuts={item.shortcut}
+          aria-haspopup={item.items?.length ? 'menu' : undefined}
           data-entry={item.id}
           className={`${styles.item} ${item.danger ? styles.danger : ''}`}
           onClick={() => {
