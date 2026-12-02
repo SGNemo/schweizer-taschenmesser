@@ -1294,7 +1294,14 @@ test('C1 Bündel Haushalt', async ({ page, isMobile }, info) => {
   ).toBeVisible();
   const proposed = await minutesOf(page, 'Wäsche anstellen');
   await page.getByRole('button', { name: 'Aktionen für Wäsche anstellen', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Fokus starten' }).click();
+  // Behind „Mehr …“ (QA 7 P14); the next step's row says „Anfangen“ under it instead.
+  await page.getByRole('menuitem', { name: 'Mehr …' }).click();
+  const focus = page.getByRole('menuitem', { name: 'Fokus starten' });
+  if (await focus.count()) await focus.click();
+  else {
+    await page.keyboard.press('Escape');
+    await page.getByTestId('room-start').getByRole('button').click();
+  }
   await expect(page.getByRole('timer')).toBeVisible();
   await page.clock.setFixedTime(new Date(`${TODAY}T09:12:00`));
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();

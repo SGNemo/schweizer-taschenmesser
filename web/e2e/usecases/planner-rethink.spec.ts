@@ -1,6 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { ready } from '../helpers';
+import { ready, suggestWeek } from '../helpers';
 
 /**
  * Use case „Planer neu gedacht“ (docs/design/planner-rethink/ANALYSIS.md): the maintainer lays out a week by
@@ -109,6 +109,8 @@ const PRICE: Record<string, Figures> = {
 };
 const PHONE_PRICE: Record<string, Figures> = {
   'U1 Woche legen, zwei Tage verpassen, zurücklegen': { layTaps: 32 },
+  // QA 7 P14 (qa7-planner-ways W1+W3): „Bleibt am …“ stands behind „Mehr …“ – ⋯, „Mehr …“, the entry.
+  'U6 Ding fest machen': { taps: 3 },
 };
 const PHONE_IST: Record<string, Figures> = {
   'U1 Woche legen, zwei Tage verpassen, zurücklegen': { layTaps: 31 },
@@ -648,8 +650,8 @@ async function spread(page: Page) {
   await expect(toWeek.or(page.locator('[data-testid^="week-"]').first())).toBeVisible();
   if (await toWeek.isVisible()) await toWeek.click();
   await expect(page).toHaveURL(/[?&]week=/);
-  await page.getByRole('button', { name: 'Weitere Optionen', exact: true }).first().click();
-  await page.getByRole('menuitem', { name: 'Woche vorschlagen' }).click();
+  // QA 7 P15: „Vorschlag ansehen“ at „Noch ohne Tag“ (on the phone inside the group).
+  await suggestWeek(page);
   await page.getByRole('button', { name: 'Übernehmen' }).click();
   await expect(page.getByRole('button', { name: 'Übernehmen' })).toBeHidden();
   await expect.poll(async () => Object.keys(await layout(page)).length).toBe(SIX.length);
@@ -775,12 +777,14 @@ test('U6 Ding fest machen', async ({ page }, info) => {
   const hand = new Hand(page);
   const at = before['Steuer']!.split('+')[0]!;
   await hand.show(at);
-  const lock = page.getByRole('button', { name: 'Fest an diesem Tag: Steuer', exact: true });
+  const lock = page.getByRole('button', { name: 'Bleibt an diesem Tag: Steuer', exact: true });
   // The phone shows the lock only on rows that are „fest“ (its stimulus budget, package 2): ⋯, then the entry.
   if (await lock.count()) await hand.tap(lock);
   else {
     await hand.tap(page.getByRole('button', { name: 'Aktionen für Steuer', exact: true }).first());
-    await hand.tap(page.getByRole('menuitem', { name: 'Fest an diesem Tag' }));
+    // Behind „Mehr …“ since QA 7 P14 (the row ⋯ keeps the day's steps first): one tap more, a named price.
+    await hand.tap(page.getByRole('menuitem', { name: 'Mehr …' }));
+    await hand.tap(page.getByRole('menuitem', { name: /^Bleibt am / }));
   }
   await expect(page.getByRole('status').filter({ hasText: /^Fest am / })).toBeVisible();
   const after = await settled(page);

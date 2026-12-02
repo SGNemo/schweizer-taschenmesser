@@ -76,3 +76,64 @@ describe('DateChips', () => {
     expect(onChange).toHaveBeenCalledWith('2026-10-05');
   });
 });
+
+describe('RowMenu second level (QA 7 P14)', () => {
+  const nested = (pick = vi.fn()) => [
+    { id: 'move', label: 'Verschieben …', onSelect: vi.fn() },
+    {
+      id: 'more',
+      label: 'Mehr …',
+      onSelect: vi.fn(),
+      items: [
+        { id: 'why', label: 'Warum hier?', onSelect: pick },
+        { id: 'open', label: 'Öffnen', onSelect: vi.fn() },
+      ],
+    },
+  ];
+
+  it('„Mehr …“ opens the second level in place, led by „Zurück“; a pick there acts and closes', async () => {
+    const user = userEvent.setup();
+    const pick = vi.fn();
+    render(
+      <ItemList>
+        <ItemRow title="Steuer" onOpen={() => undefined} menu={nested(pick)} />
+      </ItemList>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Weitere Aktionen' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Mehr …' }));
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual([
+      'Zurück',
+      'Warum hier?',
+      'Öffnen',
+    ]);
+    expect(screen.getByRole('menuitem', { name: 'Zurück' })).toHaveFocus();
+    await user.click(screen.getByRole('menuitem', { name: 'Zurück' }));
+    expect(screen.getByRole('menuitem', { name: 'Mehr …' })).toHaveFocus();
+    await user.click(screen.getByRole('menuitem', { name: 'Mehr …' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Warum hier?' }));
+    expect(pick).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('menu')).toBeNull();
+    // Opened again, it starts on the first level.
+    await user.click(screen.getByRole('button', { name: 'Weitere Aktionen' }));
+    expect(screen.getByRole('menuitem', { name: 'Mehr …' })).toBeInTheDocument();
+  });
+
+  it('→ on „Mehr …“ opens it with the focus on the first entry, ← goes back', async () => {
+    const user = userEvent.setup();
+    render(
+      <ItemList>
+        <ItemRow title="Steuer" onOpen={() => undefined} menu={nested()} />
+      </ItemList>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Weitere Aktionen' }));
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Mehr …' })).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('menuitem', { name: 'Zurück' })).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Warum hier?' })).toHaveFocus();
+    await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('menuitem', { name: 'Mehr …' })).toHaveFocus();
+    expect(screen.queryByRole('menuitem', { name: 'Zurück' })).toBeNull();
+  });
+});

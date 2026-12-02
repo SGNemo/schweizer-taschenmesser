@@ -458,7 +458,7 @@ export const planner: Strings['planner'] = {
     why: 'Why here?',
     done: 'Done',
     later: 'Later',
-    pin: 'Fixed on this day',
+    pin: (day: string) => `Stays on ${day}`,
     move: 'Move …',
     moveTitle: (title: string) => `Move: ${title}`,
     moveHint: 'It then sits on that day. Nothing else moves.',
@@ -477,9 +477,10 @@ export const planner: Strings['planner'] = {
     openMail: 'Go to mail',
     blocker: 'Blocker',
     doneName: (title: string) => `Done: ${title}`,
-    fixed: 'fixed',
-    lockName: (title: string) => `Fixed on this day: ${title}`,
+    fixed: 'stays',
+    lockName: (title: string) => `Stays on this day: ${title}`,
     more: 'More',
+    moreMenu: 'More …',
     focus: 'Start focus',
     asBreak: 'As a break …',
     asBreakTitle: (title: string) => `${title} as a break`,
@@ -520,7 +521,7 @@ export const planner: Strings['planner'] = {
     part: (part: string) => `${part}, as you chose`,
   },
   wait: {
-    suggestName: 'Suggest a week for everything without a day',
+    suggestName: 'See proposal for everything without a day',
     title: 'No day yet',
     calm: 'None of it has to be today.',
     over: (min: string) => `${min} more to do than there is free time`,
@@ -568,15 +569,15 @@ export const planner: Strings['planner'] = {
     paste: (goal: string, days: string) => `Goal: ${goal} · for ${days}`,
   },
   smaller: {
-    menu: 'Make it smaller …',
-    title: (title: string) => `Make it smaller: ${title}`,
+    menu: 'Split …',
+    title: (title: string) => `Split: ${title}`,
     field: 'Today only',
     hint: 'The first step stays here. The rest becomes a thing of its own.',
     same: 'That is the whole step already.',
     rest: 'The rest',
     week: 'This week, no day yet',
     later: 'The coming weeks',
-    apply: 'Make it smaller',
+    apply: 'Split',
     done: (title: string, where: string) => `Today only: ${title} · Rest: ${where}`,
     doneWeek: 'this week',
     doneLater: 'the coming weeks',
@@ -668,7 +669,7 @@ export const planner: Strings['planner'] = {
   },
   // Planner day room 3: the pass (COPY P1–P22).
   pass: {
-    title: 'Go through once',
+    title: 'Go through',
     offer: 'A few things are waiting.',
     step: (n: number) => `Step ${n} of 3`,
     askDone: 'Which of these are already done?',
@@ -838,6 +839,10 @@ export const planner: Strings['planner'] = {
     notifyBody: 'See what is done and put away what is open.',
     nothing: 'All that stays today is what is pinned to today.',
   },
+  suggest: {
+    look: 'See proposal',
+    leave: 'Leave it',
+  },
   daySetup: {
     open: 'Plan my days',
     title: 'Plan my days',
@@ -875,7 +880,14 @@ export const planner: Strings['planner'] = {
   spread: {
     line: 'What is not fixed goes to this day or later ones.',
     done: 'Spread.',
-    fixed: (n: number) => (n === 1 ? '1 stays: fixed' : `${n} stay: fixed`),
+    fixed: (n: number, day?: string) =>
+      day
+        ? n === 1
+          ? `1 stays on ${day}`
+          : `${n} stay on ${day}`
+        : n === 1
+          ? '1 stays on its day'
+          : `${n} stay on their day`,
   },
   chip: {
     title: (planned: string, n: number) =>

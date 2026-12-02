@@ -132,7 +132,7 @@ describe('the offer', () => {
     await settle();
     expect(screen.queryByTestId('pass-offer')).toBeNull();
     fireEvent.click(screen.getAllByRole('button', { name: 'Weitere Optionen' })[0]!);
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Einmal durchgehen' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Durchgehen' }));
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/planner?pass=1'));
     await screen.findByTestId('planner-pass');
   });

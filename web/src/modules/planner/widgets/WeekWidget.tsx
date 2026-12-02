@@ -84,7 +84,7 @@ export default function WeekWidget() {
       />
       {rest ? (
         <p className={styles.rest} data-testid="week-rest">
-          <Link to={REST_PATH}>{t.planner.rest.link}</Link>
+          <Link to={REST_PATH}>{t.planner.suggest.look}</Link>
         </p>
       ) : null}
     </>

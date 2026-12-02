@@ -411,16 +411,14 @@ async function keepOnly(
 ): Promise<boolean> {
   const sheet = page.getByTestId(`day-${date}`);
   const start = page.getByRole('button', { name: 'Nur das hier', exact: true });
-  const menu = page.getByRole('button', { name: 'Weitere Optionen', exact: true }).first();
-  // The page's ⋯ offers „Nur das hier …“ once the day's rows are drawn (not counted: the person sees them first).
+  // „Nur das hier …“ stands in the over line (QA 7 P5, P15), once the day's rows are drawn (not counted: the person
+  // sees them first).
   await expect(sheet.getByRole('button', { name: /^Aktionen für / }).first()).toBeVisible();
-  await hand.tap(menu);
-  if (!(await page.getByRole('menuitem', { name: 'Nur das hier …' }).count())) {
-    hand.taps -= 1;
-    await page.keyboard.press('Escape');
-    return false;
-  }
-  await hand.tap(page.getByRole('menuitem', { name: 'Nur das hier …' }));
+  const entry = page
+    .getByTestId('planner-over-line')
+    .getByRole('button', { name: 'Nur das hier …' });
+  if (!(await entry.count())) return false;
+  await hand.tap(entry);
   for (const title of keep) await hand.tap(checkOf(sheet, title));
   await hand.tap(start);
   const dialog = page.getByRole('dialog', { name: /^Der Rest/ });
@@ -563,13 +561,13 @@ test('T1 Samstag 16:00 – ab jetzt neu', async ({ page }, info) => {
   await small.tap(
     page.getByRole('button', { name: 'Aktionen für Pfand wegbringen', exact: true }).first(),
   );
-  const entry = page.getByRole('menuitem', { name: 'Kleiner machen …' });
+  const entry = page.getByRole('menuitem', { name: 'Aufteilen …' });
   let smaller = 'nein';
   if (await entry.count()) {
     await small.tap(entry);
-    const dialog = page.getByRole('dialog', { name: 'Kleiner machen: Pfand wegbringen' });
+    const dialog = page.getByRole('dialog', { name: 'Aufteilen: Pfand wegbringen' });
     await small.fill(dialog.getByRole('textbox', { name: 'Heute nur' }), 'Pfand sammeln');
-    await small.tap(dialog.getByRole('button', { name: 'Kleiner machen', exact: true }));
+    await small.tap(dialog.getByRole('button', { name: 'Aufteilen', exact: true }));
     await expect(dialog).toHaveCount(0);
     await expect.poll(async () => (await where(page))['Pfand sammeln']).toBe(SA);
     smaller = (await where(page))['Pfand wegbringen'] === 'ohne Tag' ? 'ja' : 'nein';

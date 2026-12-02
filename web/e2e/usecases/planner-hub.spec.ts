@@ -1355,7 +1355,8 @@ test('D Rest verteilen', async ({ page, isMobile }, info) => {
   await toWeek(page, m);
   await settledCount(things(page, MONDAY));
   const before = await boardOf(page);
-  await m.tap(page.getByTestId('rest-link').getByRole('button', { name: 'Rest verteilen' }));
+  // QA 7 P15: the same link and price under the one word „Vorschlag ansehen“.
+  await m.tap(page.getByTestId('rest-link').getByRole('button', { name: 'Vorschlag ansehen' }));
   const preview = page.getByTestId('plan-preview');
   await expect(preview).toBeVisible();
   m.dialog();
@@ -1385,6 +1386,37 @@ test('D Rest verteilen', async ({ page, isMobile }, info) => {
     after: await boardOf(page),
   });
   await record(info, m, name);
+});
+
+/**
+ * QA 7 P15 (docs/design/qa7-planner-ways PLAN W1): distributing has one word, „Vorschlag ansehen“, and stands only
+ * where something can be distributed. Counted on the week of the scene at 1440 × 900 and on the phone (412): the
+ * entries on the screen (≤ 3 each) and the page's ⋯ on the desktop (≤ 5) – none of the old words left.
+ */
+test('W Vorschlag ansehen: Einstiege je Ansicht', async ({ page, isMobile }, info) => {
+  await prepare(page, 'week');
+  if (!isMobile) await page.setViewportSize({ width: 1440, height: 900 });
+  await page.clock.setFixedTime(new Date(`${MONDAY}T10:00:00`));
+  await ready(page, `/planner?week=${MONDAY}`);
+  await expect(things(page, MONDAY)).not.toHaveCount(0);
+  await settledCount(things(page, MONDAY));
+  const main = page.getByRole('main');
+  const entries = main
+    .getByRole('button', { name: /^Vorschlag ansehen/ })
+    .or(main.getByRole('link', { name: /^Vorschlag ansehen/ }));
+  const shown = (await entries.evaluateAll((els) => els.filter((e) => e.checkVisibility()))).length;
+  expect(shown, 'entries on the week').toBeLessThanOrEqual(3);
+  expect(shown, 'the rest of today at its foot').toBeGreaterThanOrEqual(1);
+  const old = /^(Rest verteilen|Woche vorschlagen|Verteilen …|Tage einteilen|Einmal durchgehen)$/;
+  await expect(main.getByRole('button', { name: old })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Weitere Optionen', exact: true }).first().click();
+  await expect(page.getByRole('menuitem').first()).toBeVisible();
+  const menu = await page.getByRole('menuitem').allInnerTexts();
+  expect(menu).toContain('Durchgehen');
+  expect(menu.filter((item) => old.test(item) || item === 'Nur das hier …')).toEqual([]);
+  // The phone's week adds „4 Wochen zeigen“ (no band row there): one more, as priced in the README (B: 5 / 6).
+  expect(menu.length, 'page ⋯ of the week').toBeLessThanOrEqual(isMobile ? 6 : 5);
+  facts(info, 'W', { shown, menu });
 });
 
 test('E Ding über das Planer-Feld', async ({ page, isMobile }, info) => {

@@ -1,6 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { dismissNotices, ready, showPreview } from '../helpers';
+import { dismissNotices, ready, showPreview, suggestWeek } from '../helpers';
 
 /**
  * Use case „Kopf leer“ (docs/design/usecases/kopf-leer/ANALYSIS.md): an overwhelmed person wants everything out
@@ -578,8 +578,8 @@ test('D Planer öffnen bei Überlast', async ({ page, isMobile }, info) => {
   });
   const onDays = page.locator('main [data-testid^="day-"] li');
   await expect(onDays).toHaveCount(0);
-  await page.getByRole('button', { name: 'Weitere Optionen', exact: true }).first().click();
-  await page.getByRole('menuitem', { name: 'Woche vorschlagen' }).click();
+  // QA 7 P15: „Vorschlag ansehen“ at „Noch ohne Tag“ (on the phone inside the group).
+  await suggestWeek(page);
   await page.getByTestId('plan-preview').getByRole('button', { name: 'Übernehmen' }).click();
   await expect(page.getByTestId('plan-preview')).toHaveCount(0);
   await expect(onDays).not.toHaveCount(0);

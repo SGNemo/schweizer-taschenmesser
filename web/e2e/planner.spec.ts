@@ -224,6 +224,7 @@ test.describe('Planer (week board, package 1)', () => {
     // The reason sits behind „Warum hier?“ (⋯ → „Mehr“).
     await expect(today(page)).not.toContainText('neu, nach Priorität');
     await today(page).getByRole('button', { name: 'Aktionen für Steuer' }).first().click();
+    await page.getByRole('menuitem', { name: 'Mehr …' }).click();
     await page.getByRole('menuitemcheckbox', { name: 'Warum hier?' }).click();
     await expect(today(page)).toContainText('neu, nach Priorität');
   });
@@ -478,10 +479,10 @@ test.describe('Planer (week board, package 1)', () => {
     await expect(keller).toBeVisible();
     await expect(keller).not.toContainText('fest');
     // The lock is one tap on the row (package 2): a toggle named „Fest an diesem Tag: Keller“; the menu has no entry.
-    const lock = keller.getByRole('button', { name: 'Fest an diesem Tag: Keller' });
+    const lock = keller.getByRole('button', { name: 'Bleibt an diesem Tag: Keller' });
     await expect(lock).toHaveAttribute('aria-pressed', 'false');
     await keller.getByRole('button', { name: 'Aktionen für Keller' }).click();
-    await expect(page.getByRole('menuitem', { name: 'Fest an diesem Tag' })).toHaveCount(0);
+    await expect(page.getByRole('menuitem', { name: /^Bleibt am / })).toHaveCount(0);
     await expect(page.getByRole('menuitem', { name: 'Nicht mehr fest' })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await lock.click();
@@ -493,7 +494,7 @@ test.describe('Planer (week board, package 1)', () => {
     await page.getByRole('menuitem', { name: 'Später' }).click();
     await expect(toast(page)).toContainText('Keller liegt auf Do · fest');
     const kellerThu = (await day(page, '2026-11-12')).locator('li', { hasText: 'Keller' });
-    const lockThu = kellerThu.getByRole('button', { name: 'Fest an diesem Tag: Keller' });
+    const lockThu = kellerThu.getByRole('button', { name: 'Bleibt an diesem Tag: Keller' });
     await expect(lockThu).toHaveAttribute('aria-pressed', 'true');
     await expect(kellerThu).toContainText('fest');
     await lockThu.click();
@@ -905,6 +906,7 @@ test.describe('Planer (more sources, overload – package 3)', () => {
     await expect(day.getByRole('checkbox', { name: 'Stadtwerke bezahlen' })).toHaveCount(0);
     await day.getByRole('button', { name: 'Aktionen für Stadtwerke bezahlen' }).click();
     await expect(page.getByRole('menuitem', { name: 'Erledigt' })).toHaveCount(0);
+    await page.getByRole('menuitem', { name: 'Mehr …' }).click();
     await page.getByRole('menuitemcheckbox', { name: 'Warum hier?' }).click();
     await expect(day.locator('li')).toContainText(/muss bis Do fertig sein|neu, nach Priorität/);
     await ready(page, '/settings/module/invoices');
@@ -1056,8 +1058,8 @@ test.describe('Planer (package 3 of „Wochenende retten“: „Rest verteilen�
     // Both things fit today (Monday 4 h); the board shows them once the runs have settled.
     const rows = 2;
     await expect(today(page).locator('li')).toHaveCount(rows);
-    // The overview keeps „Rest verteilen“ at the foot of today's sheet (planner hub R1: at any hour).
-    await expect(page.getByTestId('rest-link')).toHaveText('Rest verteilen');
+    // The overview keeps the rest of today at the foot of today's sheet (planner hub R1: at any hour; QA 7 P15).
+    await expect(page.getByTestId('rest-link')).toHaveText('Vorschlag ansehen');
 
     // The overview's „Heute“ card: with the planner on its evening action is „Tag abschließen“ (package 5, COPY D3).
     await ready(page, '/');
@@ -1172,16 +1174,16 @@ test.describe('Planer (planner rethink, package 2: lock words, overbooking, chip
     await enter(page, 'Keller 1 Std heute');
     await expect(toast(page)).toContainText('Liegt auf Mo. Jetzt ist mehr geplant als planbar.');
     const over = page.getByTestId('planner-over-line');
-    await expect(over).toHaveText(/^58 Min mehr als planbarRest verteilenNur das hier …$/);
+    await expect(over).toHaveText(/^58 Min mehr als planbarVorschlag ansehenNur das hier …$/);
     await expect(over.locator('svg')).toHaveCount(0);
     await expect(page.getByTestId('week-2026-11-09')).toContainText('+ 58 Min mehr');
     // „Rest verteilen“ of this day: a preview of what is not „fest“; the lock keeps Strom on Monday.
-    await today(page).getByRole('button', { name: 'Fest an diesem Tag: Strom bezahlen' }).click();
+    await today(page).getByRole('button', { name: 'Bleibt an diesem Tag: Strom bezahlen' }).click();
     await expect(toast(page)).toContainText('Fest am Mo');
-    await over.getByRole('button', { name: 'Rest verteilen' }).click();
+    await over.getByRole('button', { name: 'Vorschlag ansehen' }).click();
     const preview = page.getByTestId('plan-preview');
     await expect(preview).toContainText('Was nicht fest ist, geht auf diesen oder spätere Tage.');
-    await expect(preview).toContainText('1 bleibt: fest');
+    await expect(preview).toContainText('1 bleibt am Mo');
     await expect(today(page)).toContainText('Umzug');
     await preview.getByRole('button', { name: 'Übernehmen' }).click();
     await expect(toast(page)).toContainText('Verteilt.');
@@ -1197,16 +1199,14 @@ test.describe('Planer (planner rethink, package 2: lock words, overbooking, chip
     await enter(page, 'Zahnarzt Do fest');
     await expect(toast(page)).toContainText('Zahnarzt liegt auf Do · fest');
     const thu = await day(page, '2026-11-12');
-    await expect(thu.getByRole('button', { name: 'Fest an diesem Tag: Zahnarzt' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    await expect(
+      thu.getByRole('button', { name: 'Bleibt an diesem Tag: Zahnarzt' }),
+    ).toHaveAttribute('aria-pressed', 'true');
     await enter(page, 'Bin fest');
     await expect(toast(page)).toContainText('Liegt auf Do');
-    await expect(thu.getByRole('button', { name: 'Fest an diesem Tag: Bin fest' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
+    await expect(
+      thu.getByRole('button', { name: 'Bleibt an diesem Tag: Bin fest' }),
+    ).toHaveAttribute('aria-pressed', 'false');
   });
 });
 
@@ -1236,7 +1236,9 @@ test.describe('Planer (planner rethink, package 3: „Noch offen“ in one move)
     const open = await missedWeek(page);
     const keller = open.locator('li', { hasText: 'Keller' });
     await expect(keller.getByRole('checkbox', { name: 'Erledigt: Keller' })).toBeVisible();
-    await expect(keller.getByRole('button', { name: 'Fest an diesem Tag: Keller' })).toBeVisible();
+    await expect(
+      keller.getByRole('button', { name: 'Bleibt an diesem Tag: Keller' }),
+    ).toBeVisible();
     await expect(keller.getByRole('button', { name: 'Verschieben: Keller' })).toBeVisible();
     await expect(keller.getByRole('button', { name: 'Aktionen für Keller' })).toHaveCount(0);
     await open.getByRole('button', { name: 'Alle auf heute' }).click();
@@ -1254,14 +1256,14 @@ test.describe('Planer (planner rethink, package 3: „Noch offen“ in one move)
     page,
   }) => {
     const open = await missedWeek(page);
-    await open.getByRole('button', { name: 'Fest an diesem Tag: Steuer' }).click();
+    await open.getByRole('button', { name: 'Bleibt an diesem Tag: Steuer' }).click();
     await expect(toast(page)).toContainText('Fest am Mo');
     // The fixed one comes first, in its own group.
     await expect(open.locator('h2').first()).toContainText('Fest – braucht einen neuen Tag');
-    await open.getByRole('button', { name: 'Verteilen …' }).click();
+    await open.getByRole('button', { name: 'Vorschlag ansehen' }).click();
     const preview = page.getByTestId('plan-preview');
     await expect(preview).toContainText('Was offen ist, geht auf heute oder die nächsten Tage.');
-    await expect(preview).toContainText('1 bleibt: fest');
+    await expect(preview).toContainText('1 bleibt an seinem Tag');
     // Nothing moved yet.
     await expect(open.locator('li')).toHaveCount(4);
     await preview.getByRole('button', { name: 'Verwerfen' }).click();

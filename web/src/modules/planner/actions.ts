@@ -1151,7 +1151,7 @@ export async function layHere(e: PlannableEntry, date: string, titles: Record<st
 /**
  * „Rest verteilen“ of one day (the line „2 h 10 mehr als planbar“): the things of that day that are not „fest“ go to the
  * proposer – that day first, else a later one; nothing before it. The preview showed exactly this; one undo. The toast
- * says what stayed: the fixed ones („1 bleibt: fest“), a thing without room („… kein Platz“).
+ * says what stayed: the fixed ones („1 bleibt am Mi“), a thing without room („… kein Platz“).
  */
 export function spreadDay(
   date: string,
@@ -1165,10 +1165,10 @@ export function spreadDay(
   const lineOf = () =>
     still.length === 0
       ? fixedNow > 0
-        ? t.planner.spread.fixed(fixedNow)
+        ? t.planner.spread.fixed(fixedNow, dayName(date))
         : t.planner.preview.nothing
       : fixedNow > 0
-        ? `${t.planner.spread.done}\n${t.planner.spread.fixed(fixedNow)}`
+        ? `${t.planner.spread.done}\n${t.planner.spread.fixed(fixedNow, dayName(date))}`
         : t.planner.spread.done;
   return act(
     t.planner.rest.link,
@@ -1578,7 +1578,8 @@ export async function keepOnly(
     },
     {
       leadOnly: true,
-      leadAfter: async () => (fixed > 0 ? `${lead}\n${t.planner.spread.fixed(fixed)}` : undefined),
+      leadAfter: async () =>
+        fixed > 0 ? `${lead}\n${t.planner.spread.fixed(fixed, dayName(date))}` : undefined,
     },
   );
   if (ok && keep[0]) await setStartPoint(date, keep[0]);
@@ -1618,7 +1619,7 @@ export async function setLocked(
   // Nothing lies anywhere: nothing to lock, no toast, no undo entry.
   if (on === undefined) return false;
   return act(
-    locked ? t.planner.row.pin : t.planner.row.unpin,
+    locked ? t.planner.row.pin(dayName(on)) : t.planner.row.unpin,
     locked ? t.planner.toast.pinned(dayName(on ?? today())) : t.planner.toast.unpinned,
     titles,
     async () => {

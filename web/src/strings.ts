@@ -186,6 +186,8 @@ export const de = {
     undo: 'Rückgängig',
     undone: 'Rückgängig gemacht.',
     rowMenu: 'Weitere Aktionen',
+    /** The first entry of a ⋯ second level: back to the first one (← does the same). */
+    rowMenuBack: 'Zurück',
     datePresetsLabel: 'Schnell wählen',
     datePresets: { today: 'Heute', tomorrow: 'Morgen', nextWeek: 'Nächste Woche' },
     deleted: 'Gelöscht.',
@@ -10821,7 +10823,8 @@ export const de = {
       why: 'Warum hier?',
       done: 'Erledigt',
       later: 'Später',
-      pin: 'Fest an diesem Tag',
+      /** QA 7 P27: the lock says what it does – the thing stays on its day. */
+      pin: (day: string) => `Bleibt am ${day}`,
       move: 'Verschieben …',
       moveTitle: (title: string) => `Verschieben: ${title}`,
       moveHint: 'Es liegt dann an diesem Tag. Sonst bewegt sich nichts.',
@@ -10840,9 +10843,11 @@ export const de = {
       openMail: 'Zur Mail',
       blocker: 'Blocker',
       doneName: (title: string) => `Erledigt: ${title}`,
-      fixed: 'fest',
-      lockName: (title: string) => `Fest an diesem Tag: ${title}`,
+      fixed: 'bleibt',
+      lockName: (title: string) => `Bleibt an diesem Tag: ${title}`,
       more: 'Mehr',
+      /** QA 7 P14: the row ⋯'s second level. */
+      moreMenu: 'Mehr …',
       focus: 'Fokus starten',
       asBreak: 'Als Pause …',
       asBreakTitle: (title: string) => `${title} als Pause`,
@@ -10883,7 +10888,7 @@ export const de = {
       part: (part: string) => `${part}, wie gewählt`,
     },
     wait: {
-      suggestName: 'Woche vorschlagen für alles noch ohne Tag',
+      suggestName: 'Vorschlag ansehen für alles noch ohne Tag',
       title: 'Noch ohne Tag',
       calm: 'Nichts davon muss heute sein.',
       over: (min: string) => `${min} mehr zu tun, als Zeit frei ist`,
@@ -10931,15 +10936,15 @@ export const de = {
       paste: (goal: string, days: string) => `Ziel: ${goal} · für ${days}`,
     },
     smaller: {
-      menu: 'Kleiner machen …',
-      title: (title: string) => `Kleiner machen: ${title}`,
+      menu: 'Aufteilen …',
+      title: (title: string) => `Aufteilen: ${title}`,
       field: 'Heute nur',
       hint: 'Der erste Schritt bleibt hier. Der Rest wird ein eigenes Ding.',
       same: 'Das ist schon der ganze Schritt.',
       rest: 'Der Rest',
       week: 'Diese Woche, ohne Tag',
       later: 'Nächste Wochen',
-      apply: 'Kleiner machen',
+      apply: 'Aufteilen',
       done: (title: string, where: string) => `Heute nur: ${title} · Rest: ${where}`,
       doneWeek: 'diese Woche',
       doneLater: 'nächste Wochen',
@@ -11033,7 +11038,7 @@ export const de = {
     },
     // Planner day room 3: the pass „Einmal durchgehen“ (COPY P1–P22).
     pass: {
-      title: 'Einmal durchgehen',
+      title: 'Durchgehen',
       offer: 'Einiges wartet.',
       step: (n: number) => `Schritt ${n} von 3`,
       askDone: 'Was davon ist schon erledigt?',
@@ -11215,6 +11220,11 @@ export const de = {
       notifyBody: 'Ansehen, was geschafft ist, und das Offene ablegen.',
       nothing: 'Für heute bleibt nur, was fest auf heute liegt.',
     },
+    // QA 7 P15: the one word for every proposal, only where something can be distributed.
+    suggest: {
+      look: 'Vorschlag ansehen',
+      leave: 'Lassen',
+    },
     daySetup: {
       open: 'Tage einteilen',
       title: 'Tage einteilen',
@@ -11253,7 +11263,15 @@ export const de = {
     spread: {
       line: 'Was nicht fest ist, geht auf diesen oder spätere Tage.',
       done: 'Verteilt.',
-      fixed: (n: number) => (n === 1 ? '1 bleibt: fest' : `${n} bleiben: fest`),
+      /** QA 7 P27: what stays, and where; without one day (the tab „Noch offen“) on its own day. */
+      fixed: (n: number, day?: string) =>
+        day
+          ? n === 1
+            ? `1 bleibt am ${day}`
+            : `${n} bleiben am ${day}`
+          : n === 1
+            ? '1 bleibt an seinem Tag'
+            : `${n} bleiben an ihrem Tag`,
     },
     chip: {
       title: (planned: string, n: number) =>

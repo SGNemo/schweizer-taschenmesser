@@ -20,6 +20,11 @@ export interface RowMenuItem {
   disabled?: boolean;
   /** The entry's keyboard key on the focused row („M“): shown beside the label (not on touch), `aria-keyshortcuts`. */
   shortcut?: string;
+  /**
+   * A second level (QA 7 P14, „Mehr …“): picking the entry, or → on it, shows these in place of the first level, led
+   * by „Zurück“ (← does the same). `onSelect` is not called for such an entry.
+   */
+  items?: RowMenuItem[];
 }
 
 /**
@@ -45,6 +50,11 @@ export function RowMenu({
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const [side, setSide] = useState<MenuSide>('down');
+  // The second level shown (its entry on the first level), or none; a closed menu opens on the first level again.
+  const [level, setLevel] = useState<RowMenuItem | undefined>();
+  // Where the focus goes after a level change: the first entry (opened), or the entry that opened it (back).
+  const focusNext = useRef<string | undefined>(undefined);
+  if (!open && level) setLevel(undefined);
 
   // Near the bottom bar the menu opens upwards (thumb zone); measured before paint, so it never jumps.
   useLayoutEffect(() => {
@@ -68,7 +78,7 @@ export function RowMenu({
         bottomReserve: bar && bar.height > 0 ? Math.max(0, bottom - bar.top) : 0,
       }),
     );
-  }, [open]);
+  }, [open, level]);
 
   useBackClose(open, () => onOpenChange(false));
 
@@ -83,8 +93,40 @@ export function RowMenu({
     return () => document.removeEventListener('pointerdown', away);
   }, [open, onOpenChange]);
 
+  // A level change moves the focus: to its first entry, or back to „Mehr …“.
+  useEffect(() => {
+    if (!open || focusNext.current === undefined) return;
+    const id = focusNext.current;
+    focusNext.current = undefined;
+    const all = [
+      ...(root.current?.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]') ?? []),
+    ];
+    (all.find((b) => b.dataset.entry === id) ?? all[0])?.focus();
+  }, [open, level]);
+
+  function enter(item: RowMenuItem) {
+    focusNext.current = '';
+    setLevel(item);
+  }
+  function back() {
+    focusNext.current = level?.id;
+    setLevel(undefined);
+  }
+
   function onKeyDown(e: React.KeyboardEvent) {
     if (!open) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      const id = (document.activeElement as HTMLElement | null)?.dataset.entry;
+      const item = items.find((i) => i.id === id);
+      if (e.key === 'ArrowRight' && !level && item?.items?.length) {
+        e.preventDefault();
+        enter(item);
+      } else if (e.key === 'ArrowLeft' && level) {
+        e.preventDefault();
+        back();
+      }
+      return;
+    }
     if (e.key === 'Escape') {
       e.stopPropagation();
       onOpenChange(false);
@@ -103,7 +145,22 @@ export function RowMenu({
 
   let lastGroup: string | undefined;
   const entries: ReactNode[] = [];
-  for (const item of items) {
+  if (level)
+    entries.push(
+      <li key="back" role="none">
+        <button
+          type="button"
+          role="menuitem"
+          data-entry=""
+          className={`${styles.item} ${styles.back}`}
+          onClick={back}
+        >
+          <Icon name="chevronLeft" size={16} />
+          <span className={styles.label}>{t.ui.rowMenuBack}</span>
+        </button>
+      </li>,
+    );
+  for (const item of level?.items ?? items) {
     if (item.group && item.group !== lastGroup) {
       entries.push(
         <li key={`g-${item.group}`} role="presentation" className={styles.group}>
@@ -120,9 +177,11 @@ export function RowMenu({
           aria-checked={item.checked}
           aria-disabled={item.disabled || undefined}
           aria-keyshortcuts={item.shortcut}
+          data-entry={item.id}
           className={`${styles.item} ${item.danger ? styles.danger : ''}`}
           onClick={() => {
             if (item.disabled) return;
+            if (item.items?.length) return enter(item);
             onOpenChange(false);
             item.onSelect();
           }}
@@ -134,6 +193,7 @@ export function RowMenu({
             </kbd>
           ) : null}
           {item.checked ? <Icon name="check" size={16} /> : null}
+          {item.items?.length ? <Icon name="chevronRight" size={16} /> : null}
         </button>
       </li>,
     );

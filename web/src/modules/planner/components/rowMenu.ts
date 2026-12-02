@@ -56,9 +56,9 @@ export type Abilities = ReturnType<typeof useAbilities>;
 
 /**
  * Builds the ⋯ menu of a row; `date` = the row's day (a waiting row has none: then today, named). The steps of
- * every day come first („Verschieben …“, „Später“, „Dauer …“, „Tagesabschnitt …“), the rest under „Mehr“. `tick`: the row's lead is
- * the tick, so „Erledigt“ is not said twice. The row adds its action's word in front and its links under
- * „Verknüpft“ (`ThingRow`, K1b) – the links are no longer hard-coded entries here.
+ * every day come first („Los“, „Verschieben …“, „Später“, „Dauer …“, „Aufteilen …“), the rest under „Mehr“ (QA 7
+ * P14: a second level „Mehr …“, nested by `withLinks`). `tick`: the row's lead is the tick, so „Erledigt“ is not said
+ * twice. The row adds its action's word in front and its links under „Verknüpft“ (`ThingRow`, K1b).
  */
 export function useRowMenu(ctx: {
   today: string | undefined;
@@ -113,7 +113,7 @@ export function useRowMenu(ctx: {
           ? [
               {
                 id: 'pin',
-                label: t.planner.row.pin,
+                label: t.planner.row.pin(dayName(date)),
                 onSelect: () => void setLocked(e, true, titles),
               },
             ]
@@ -218,7 +218,7 @@ export function useRowMenu(ctx: {
             },
           ]
         : []),
-      // „Kleiner machen …“ (use case „Tag kippt“, P1): the first step today, the rest its own thing.
+      // „Aufteilen …“ (use case „Tag kippt“, P1; was „Kleiner machen …“): the first step today, the rest its own thing.
       ...(abilities.canSplit(e.moduleId)
         ? [
             {
@@ -228,7 +228,11 @@ export function useRowMenu(ctx: {
             },
           ]
         : []),
-      // „Tagesabschnitt …“ (package 4b): one entry, the choice opens in `RowChoice`; only on a row of a day
+    ];
+    const more: RowMenuItem[] = [
+      // T12 „Thema: Umzug“ and T1 „Thema …“ (package 11) lead „Mehr“.
+      ...(ctx.topic?.(e) ?? []),
+      // „Tagesabschnitt …“ (package 4b; behind „Mehr …“ since QA 7 P14): one entry, the choice opens in `RowChoice`; only on a row of a day
       // (a waiting row has no day to order in yet).
       ...(date
         ? [
@@ -244,10 +248,6 @@ export function useRowMenu(ctx: {
             },
           ]
         : []),
-    ];
-    const more: RowMenuItem[] = [
-      // T12 „Thema: Umzug“ and T1 „Thema …“ (package 11) lead „Mehr“.
-      ...(ctx.topic?.(e) ?? []),
       ...(excluded
         ? [{ id: 'include', label: t.planner.row.include, onSelect: () => void include(e, titles) }]
         : [
@@ -257,7 +257,7 @@ export function useRowMenu(ctx: {
               ? [
                   {
                     id: 'pin',
-                    label: t.planner.row.pin,
+                    label: t.planner.row.pin(dayName(day)),
                     onSelect: () =>
                       void setLocked(
                         e,
