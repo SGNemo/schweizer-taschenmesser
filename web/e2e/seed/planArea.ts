@@ -28,6 +28,8 @@ export interface PageRule {
   figure: boolean;
   /** The page has an entry: one filled action in the head on the desktop, the named plus on the phone. */
   action: boolean;
+  /** A page's own limit for the first content on the phone instead of `CONTENT_Y_PHONE` (named exception). */
+  contentYMax?: number;
 }
 
 interface Read {
@@ -186,8 +188,11 @@ export async function checkPlanPage(
     // Rule 5: the page starts on the first screen.
     expect.soft(r.contentY, `${path}: first content below the head`).not.toBeNull();
     expect
-      .soft(r.contentY ?? 9999, `${path}: content starts at y ≤ ${CONTENT_Y_PHONE} px`)
-      .toBeLessThanOrEqual(CONTENT_Y_PHONE);
+      .soft(
+        r.contentY ?? 9999,
+        `${path}: content starts at y ≤ ${rule.contentYMax ?? CONTENT_Y_PHONE} px`,
+      )
+      .toBeLessThanOrEqual(rule.contentYMax ?? CONTENT_Y_PHONE);
   } else {
     if (rule.action)
       expect.soft(r.primaries, `${path}: exactly one filled action in the head`).toHaveLength(1);
