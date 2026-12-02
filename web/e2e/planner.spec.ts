@@ -403,9 +403,10 @@ test.describe('Planer (week board, package 1)', () => {
       .getByRole('button', { name: 'Aufgabe eintragen', exact: true })
       .click();
     await expect(page.getByRole('button', { name: /Alte Sache/ }).first()).toBeVisible();
-    // Without the plan the overdue thing is on today.
-    // The count of today is the head's figure, named by its context line ("heute · etwa 60 Min").
-    await expect(page.getByTestId('today-count')).toHaveText('1');
+    // Without the plan the overdue thing waits under „Wartet noch“: one „heute“ for head, section and card (QA 7 Ü6/T3)
+    // keeps a passed due date out of today's figure.
+    await expect(page.locator('[data-group="overdue"]')).toHaveCount(1);
+    await expect(page.getByTestId('today-count')).toHaveCount(0);
     // The planner places nothing by itself (planner rethink, package 1): the thing dated in ToDos sits under
     // „Noch ohne Tag“, on no day. The person lays it on Tuesday: ⋯ → „Verschieben …“ → „Di 10.“.
     await page.goto(OVERVIEW);
@@ -509,7 +510,7 @@ test.describe('Planer (week board, package 1)', () => {
     await expect(toast(page)).toContainText('Liegt auf Di');
     await expect(await day(page, '2026-11-10')).toContainText('Angebot');
     await ready(page, '/todos?view=soon');
-    await expect(page.getByTestId('plan-mark').first()).toHaveText('Im Plan · Di');
+    await expect(page.getByTestId('plan-mark').first()).toHaveText('Im Plan · Di 10.11.');
     await expect(page.getByRole('button', { name: 'Neu planen' })).toHaveCount(0);
   });
 

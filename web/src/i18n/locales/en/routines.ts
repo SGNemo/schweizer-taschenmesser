@@ -4,7 +4,7 @@ export const routines: Strings['routines'] = {
   meta: {
     name: 'Routines',
     description:
-      'Routines for the day and the household: steps to tick off, when they are due and whose turn it is. No backlog.',
+      'Recurring routines with steps to tick off – for the day and the household, also taking turns. No backlog. Goals to count are Habits.',
     quickAdd: 'Routine',
     widget: 'Due today',
   },

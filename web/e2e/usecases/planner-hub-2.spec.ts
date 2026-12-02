@@ -886,15 +886,11 @@ test('A2 Jedes Ding als richtige Art', async ({ page, isMobile }, info) => {
   }
   await hand.tap(page.getByRole('button', { name: /^Alle speichern/ }), 'Alle speichern');
   await expect(page.getByText(/Dinge gespeichert/)).toBeVisible();
-  // The shopping list into the plan: Listen · the list's ⋯ · „In den Plan“ (one row for the list).
+  // The shopping list into the plan: Listen · „In den Plan“ in the list's first line (P23; one row for the list).
   await go(hand, page, isMobile, 'lists');
   await expect(page.getByText('Milch', { exact: true }).first()).toBeVisible();
-  await hand.tap(
-    page.locator('main').getByRole('button', { name: 'Weitere Aktionen' }).first(),
-    'Liste ⋯',
-  );
-  await hand.tap(page.getByRole('menuitem', { name: 'In den Plan', exact: true }), 'In den Plan');
-  await expect(page.getByRole('menuitem')).toHaveCount(0);
+  await hand.tap(page.getByTestId('lists-to-plan'), 'In den Plan');
+  await expect(page.getByTestId('lists-to-plan')).toHaveCount(0);
   // The note into the plan: Notizen · the page's ⋯ · „In den Plan“ · its dialog (a ToDo that links the note).
   const note = 'Idee: Regal im Flur';
   await go(hand, page, isMobile, 'notes', note);

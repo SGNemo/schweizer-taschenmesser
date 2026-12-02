@@ -368,7 +368,22 @@ export default function ListsPage() {
   const planState = useSharedLiveQuery(`planMark|lists:${planId}|00`, () =>
     planId ? planMarkOf('lists', { id: planId }) : undefined,
   );
-  const plan = planState ? <PlanMarkLink state={planState} /> : undefined;
+  // P23 (planner ways W6): „In den Plan“ is a visible control in the list's first line, at the place of the mark – a
+  // button while the list is not in the plan, the mark once it is, never both. „Nicht mehr planen“ stays in the ⋯.
+  const toPlan = planEntries.find((e) => e.id === 'to-plan');
+  const plan = planState ? (
+    <PlanMarkLink state={planState} />
+  ) : toPlan ? (
+    <Button
+      variant="ghost"
+      size="sm"
+      className={styles.planButton}
+      onClick={toPlan.onSelect}
+      data-testid="lists-to-plan"
+    >
+      {toPlan.label}
+    </Button>
+  ) : undefined;
   const pageMenu = current
     ? [
         // On an empty list the field stands right under the empty state: no second way to it.
@@ -376,7 +391,7 @@ export default function ListsPage() {
         ...(isShopping && doneCount > 0
           ? [{ id: 'clear-bought', label: t.lists.clearBought(doneCount), onSelect: clearBought }]
           : []),
-        ...planEntries,
+        ...planEntries.filter((e) => e.id !== 'to-plan'),
         { id: 'templates', label: t.lists.routines.title, onSelect: () => setTemplates(true) },
         { id: 'edit-list', label: t.lists.editList, onSelect: () => setListTarget(current) },
         { id: 'manage', label: t.lists.manage, onSelect: () => setManage(true) },

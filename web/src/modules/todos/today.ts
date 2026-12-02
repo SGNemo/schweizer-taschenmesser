@@ -1,6 +1,6 @@
 /**
  * The "Heute" card of the home screen: what is on today in one place, built from the ToDos and the
- * calendar items other modules contribute. Pure selection on top of `next.ts`; nothing here writes.
+ * calendar items other modules contribute (never a person's birthday). Pure selection on top of `next.ts`; nothing here writes.
  * Order on the card: time to the next appointment, "Jetzt dran", the plan, today's appointments.
  */
 import type { CalendarItem } from '@/core/modules/types';
@@ -9,6 +9,9 @@ import { dayPlan, pickNext, type DayPlan, type PickTask } from './next';
 
 /** The planner's day chip (`kind: 'plan'`): the card lists the planned ToDos already, so it is skipped. */
 const PLAN_KIND = 'plan';
+
+/** A person's day (birthday, gift): no appointment of the ToDo card (QA 7 Ü6 – „Anna wird 29“ stood among the ToDos). */
+const PEOPLE_SOURCE = 'people';
 
 /** Appointments listed on the card before "all appointments". */
 export const APPOINTMENT_LIMIT = 4;
@@ -49,6 +52,7 @@ export function todayAppointments(
       (i) =>
         i.date === day &&
         i.source !== 'todos' &&
+        i.source !== PEOPLE_SOURCE &&
         i.kind !== PLAN_KIND &&
         !i.done &&
         // Over once its end time has passed, unless it ends on a later day (overnight).

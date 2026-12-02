@@ -139,26 +139,29 @@ test.describe('Calm ToDo page (focus audit 2, package 2b)', () => {
     expect(small).toEqual([]);
   });
 
-  test('"Später" is in every open row menu: out of today in one step, with undo', async ({
+  test('"Auf morgen" is the first entry of every open row menu (QA 7 T10): out of today in one step, with undo', async ({
     page,
   }) => {
     await addTodo(page, 'Wäsche falten');
-    // Adding is answered with one line and an undo.
-    await expect(page.getByRole('status').filter({ hasText: 'ToDo hinzugefügt.' })).toBeVisible();
+    // Adding is answered by the new row itself (QA 7 T1): marked and in view, no toast over it.
+    await expect(
+      page.locator('li[class*="fresh"]').filter({ hasText: 'Wäsche falten' }),
+    ).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'ToDo hinzugefügt.' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Weitere Aktionen' }).first().click();
-    await page.getByRole('menuitem', { name: 'Später', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Auf morgen', exact: true }).click();
     await expect(page.getByText('Auf morgen verschoben.')).toBeVisible();
     // Planned for tomorrow, so it is in "Später"... and not suggested for today.
     await ready(page, '/');
     await expect(page.getByTestId('widget-todos:next')).not.toContainText('Wäsche falten');
   });
 
-  test('"Später" on a task that is due today also moves the date; undo brings it back', async ({
+  test('"Auf morgen" on a task that is due today also moves the date; undo brings it back', async ({
     page,
   }) => {
     await addTodo(page, 'Steuer vorbereiten', '2026-09-29');
     await page.getByRole('button', { name: 'Weitere Aktionen' }).first().click();
-    await page.getByRole('menuitem', { name: 'Später', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Auf morgen', exact: true }).click();
     await expect(page.getByText('Auf morgen verschoben.')).toBeVisible();
     await expect(page.getByRole('button', { name: /^Steuer vorbereiten/ })).toContainText('Morgen');
     await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();

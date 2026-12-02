@@ -1758,6 +1758,11 @@ export const de = {
     startHint: 'Bis dahin steht die Aufgabe unter „Demnächst“.',
     startsOn: (date: string) => `ab ${date}`,
     moveTomorrow: 'Auf morgen',
+    /** T7: the rows' swipes, said once on a touch screen. */
+    swipeHint: {
+      text: 'Tipp: Nach rechts wischen hakt ab, nach links legt auf morgen.',
+      ok: 'Verstanden',
+    },
     allToday: 'Alle auf heute',
     allTodayDone: (n: number) =>
       n === 1 ? '1 ToDo auf heute gelegt.' : `${n} ToDos auf heute gelegt.`,
@@ -1766,6 +1771,10 @@ export const de = {
     projectProgress: (done: number, total: number) => `${done} von ${total} erledigt`,
     todayCard: {
       label: 'Heute',
+      /** T6: the row's ⋯ – tick the suggested task. */
+      markDone: 'Erledigt',
+      /** T6: the name of its ⋯ – its own words, never mistaken for a row's „Weitere Aktionen“. */
+      menu: (title: string) => `Mehr zu „${title}“`,
       /** The context line under the head's number names it: "heute" or "heute · etwa 45 Min". */
       detail: (minutes: number) => (minutes > 0 ? `heute · etwa ${minutes} Min` : 'heute'),
       count: (n: number) => (n === 0 ? 'Nichts offen' : n === 1 ? '1 Aufgabe' : `${n} Aufgaben`),
@@ -2925,7 +2934,7 @@ export const de = {
       `${name} kostet jetzt ${to} statt ${from}`,
     subscriptionPriceSince: (date: string) => `Neuer Preis seit ${date}`,
     todosOverdue: (n: number) => (n === 1 ? '1 ToDo überfällig' : `${n} ToDos überfällig`),
-    todosToday: (n: number) => (n === 1 ? '1 ToDo heute fällig' : `${n} ToDos heute fällig`),
+    todosToday: (n: number) => (n === 1 ? '1 ToDo für heute' : `${n} ToDos für heute`),
     eventNext: (title: string) => title,
     eventAt: (time: string) => `heute um ${time}`,
     budgetOver: (name: string) => `Budget „${name}“ überschritten`,
@@ -10047,7 +10056,7 @@ export const de = {
     meta: {
       name: 'Gewohnheiten',
       description:
-        'Tägliche und wöchentliche Ziele mit Ringen – ein Haken oder eine Zahl wie „8 Gläser“, mit Pausentagen, Verlauf und Erinnerungen, die aufhören, sobald das Tagesziel erreicht ist.',
+        'Ziele zum Zählen, täglich oder wöchentlich – ein Haken oder eine Zahl wie „8 Gläser“, mit Ringen, Pausentagen und Verlauf. Abläufe mit Schritten sind Routinen.',
       quickAdd: 'Gewohnheit',
       widget: 'Heute geschafft',
       settings: {
@@ -11968,7 +11977,7 @@ export const de = {
     meta: {
       name: 'Routinen',
       description:
-        'Routinen für den Tag und den Haushalt: Schritte zum Abhaken, wann sie dran sind und wer an der Reihe ist. Ohne Rückstand.',
+        'Abläufe mit Schritten zum Abhaken, die wiederkehren – für den Tag und den Haushalt, auch reihum. Ohne Rückstand. Ziele zum Zählen sind Gewohnheiten.',
       quickAdd: 'Routine',
       widget: 'Heute dran',
     },

@@ -224,4 +224,48 @@ describe('the plan state in ToDos', () => {
     await waitFor(() => expect(seen).toHaveLength(1));
     expect(seen[0]).toMatchObject({ refs: [{ module: 'todos', id: 'e' }], day: null });
   });
+
+  it('QA 7 T9/T10: with the planner the row menu has one plan entry, „Auf morgen“ first, „Heute“ before „Morgen“', async () => {
+    await planner(true);
+    await seed();
+    draw('/todos');
+    for (const title of ['Freitag im Plan', 'Lose eins', 'War Montag']) {
+      const row = await waitFor(() => rowOf(title));
+      await userEvent.click(within(row).getAllByRole('button', { name: 'Weitere Aktionen' })[0]!);
+      const items = (await screen.findAllByRole('menuitem')).map((m) => m.textContent ?? '');
+      expect(items[0], title).toBe('Auf morgen');
+      const planEntries = items.filter((x) => x === 'Im Planer zeigen' || x === 'In den Plan …');
+      expect(planEntries, title).toHaveLength(1);
+      expect(items, title).not.toContain('Auf heute');
+      expect(items.indexOf('Heute'), title).toBe(items.indexOf('Morgen') - 1);
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryAllByRole('menuitem')).toHaveLength(0));
+    }
+  });
+
+  it('QA 7 T4: while „Auswählen“ runs a row has one control – the selection box, no tick', async () => {
+    await planner(true);
+    await seed();
+    draw('/todos');
+    await userEvent.click(await screen.findByTestId('todos-select'));
+    const row = rowOf('Lose zwei');
+    expect(within(row).getAllByRole('checkbox')).toHaveLength(1);
+    expect(within(row).getByRole('checkbox', { name: '„Lose zwei“ auswählen' })).toBeVisible();
+  });
+
+  it('QA 7 T2/Ü6: „Heute“ leads, a waiting row is folded under „Wartet noch“ below it', async () => {
+    await planner(false);
+    await taskRepo.create({ ...base, title: 'Für heute', plannedFor: '2026-11-18' }, { id: 'x' });
+    await taskRepo.create({ ...base, title: 'Alt', dueDate: '2026-11-01' }, { id: 'y' });
+    const { container } = draw('/todos');
+    await waitFor(() => rowOf('Für heute'));
+    const groups = [...container.querySelectorAll('[data-group]')].map((g) =>
+      g.getAttribute('data-group'),
+    );
+    expect(groups.slice(0, 2)).toEqual(['today', 'overdue']);
+    expect(screen.getByRole('button', { name: 'Wartet noch ausklappen' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+  });
 });

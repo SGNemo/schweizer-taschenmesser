@@ -131,7 +131,7 @@ test('20 imported, 5 laid in the planner → 15 not in the plan; three into the 
   await expect(unplanned(page)).toHaveText('Noch nicht im Plan · 15');
   // The shared mark (package 10b), read from the planner: only the five laid things carry one.
   await expect(rowMarks(page)).toHaveCount(5);
-  await expect(rowMarks(page).first()).toHaveText('Im Plan · Mi');
+  await expect(rowMarks(page).first()).toHaveText(/^Im Plan · Mi \d+\.\d+\.$/);
 
   // Only what still needs a day.
   await unplanned(page).click();

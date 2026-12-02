@@ -1,24 +1,30 @@
 import { t } from '@/strings';
-import { Button } from '@/ui';
+import { useState } from 'react';
+import { Button, RowMenu } from '@/ui';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
 import { usePageWidthAtLeast } from '@/ui/pageWidth';
 import { focusMinutesFor } from '../focus';
 import { pickNext, type PickTask } from '../next';
-import { viewOf } from '../views';
+import { isToday, viewOf } from '../views';
 import { toDateString } from '@/core/time/now';
 import type { Task } from '../schema';
 import styles from '../routes/todos.module.css';
 
 type CardTask = PickTask & Pick<Task, 'title' | 'startDate'> & { id: string };
 
-/** What is on today (top-level tasks of the Heute view) and their summed estimate: the head's figure and its line. */
+/**
+ * What is on today (top-level tasks `isToday` counts – the same rule as the list's section „Heute“ and „Jetzt wichtig“,
+ * QA 7 Ü6/T3) and their summed estimate: the head's figure and its line. `pool` is the whole Heute view (with the
+ * waiting ones), where „Als Nächstes“ picks from.
+ */
 export function todayFigure(
   tasks: readonly CardTask[],
   day: string,
   planner = false,
-): { today: CardTask[]; minutes: number } {
-  const today = tasks.filter((x) => !x.parentId && viewOf(x, day, planner) === 'today');
-  return { today, minutes: today.reduce((sum, x) => sum + (x.estimateMin ?? 0), 0) };
+): { today: CardTask[]; minutes: number; pool: CardTask[] } {
+  const pool = tasks.filter((x) => !x.parentId && viewOf(x, day, planner) === 'today');
+  const today = pool.filter((x) => isToday(x, day, planner));
+  return { today, minutes: today.reduce((sum, x) => sum + (x.estimateMin ?? 0), 0), pool };
 }
 
 /**
@@ -33,6 +39,8 @@ export function TodayCard({
   focusMinutes = 25,
   onStart,
   onLater,
+  onOpen,
+  onDone,
   planner = false,
   quiet = false,
 }: {
@@ -44,6 +52,9 @@ export function TodayCard({
   /** "Anfangen" / "Später" for the suggested task; the page owns navigation and the repo. */
   onStart?: (task: CardTask) => void;
   onLater?: (task: CardTask) => void;
+  /** T6: the row's ⋯ – the task's dialog and its tick, as every other row has them. */
+  onOpen?: (task: CardTask) => void;
+  onDone?: (task: CardTask) => void;
   /** The planner module is on: it counts what the plan counts (a later plan day wins over an older due date, N02). */
   planner?: boolean;
   /** The view below is empty and says so itself: without a next task the row keeps only its room, no sentence. */
@@ -52,9 +63,12 @@ export function TodayCard({
   // C22/F15: a narrow page (phone) keeps the task title on one line and both buttons; the label and the estimate
   // step back. The page container decides, not the window.
   const narrow = usePageWidthAtLeast(40) === false;
+  const [menuOpen, setMenuOpen] = useState(false);
+  // T6: 32 px row buttons are for a mouse; the phone gets the full touch height.
+  const size = narrow ? undefined : 'sm';
   const tasks = loaded ?? [];
-  const { today, minutes } = todayFigure(tasks, day, planner);
-  const next = pickNext(today, day, [], planner);
+  const { today, minutes, pool } = todayFigure(tasks, day, planner);
+  const next = pickNext(pool, day, [], planner);
   const detail = next
     ? next.estimateMin
       ? t.focus.next.about(next.estimateMin)
@@ -115,7 +129,7 @@ export function TodayCard({
           <div className={styles.nextActions}>
             {/* Not filled: the page's one filled action is "Aufgabe eintragen" in the head (rule 4). */}
             <Button
-              size="sm"
+              size={size}
               onClick={() => onStart(next)}
               aria-label={t.todos.todayCard.named(
                 narrow ? t.focus.next.start : startLabel,
@@ -127,12 +141,33 @@ export function TodayCard({
             {onLater ? (
               <Button
                 variant="ghost"
-                size="sm"
+                size={size}
                 onClick={() => onLater(next)}
                 aria-label={t.todos.todayCard.named(t.focus.next.later, next.title)}
               >
                 {t.focus.next.later}
               </Button>
+            ) : null}
+            {onOpen || onDone ? (
+              <RowMenu
+                label={t.todos.todayCard.menu(next.title)}
+                open={menuOpen}
+                onOpenChange={setMenuOpen}
+                items={[
+                  ...(onOpen
+                    ? [{ id: 'open', label: t.actions.edit, onSelect: () => onOpen(next) }]
+                    : []),
+                  ...(onDone
+                    ? [
+                        {
+                          id: 'done',
+                          label: t.todos.todayCard.markDone,
+                          onSelect: () => onDone(next),
+                        },
+                      ]
+                    : []),
+                ]}
+              />
             ) : null}
           </div>
         ) : null}

@@ -223,8 +223,10 @@ export default function NextWidget() {
   const after = card.after;
   // nothing else would stand in the card (no „Jetzt dran“, no list, no count, no wrap-up): say so, never an empty card.
   // Without „Jetzt dran“ and without „Danach“ nothing is open, so the words are always „Alles erledigt.“
+  // Ü6: „Alles erledigt“ only when nothing is open – never beside „3 offen“.
   const clear =
     !noTasks &&
+    openCount === 0 &&
     !settings.nextOne &&
     !showPlan &&
     !after &&
