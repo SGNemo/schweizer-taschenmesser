@@ -14,6 +14,7 @@ export function FoldedGroup({
   testId,
   title,
   current,
+  defaultOpen = false,
   onToggle,
   children,
 }: {
@@ -24,16 +25,19 @@ export function FoldedGroup({
   title: string;
   /** The values chosen right now, in the order of the pickers. */
   current: string[];
+  /** Open on arrival (the choice is the point of the page: „Bilder“, QA round 7 E1); it still folds. */
+  defaultOpen?: boolean;
   /** Called with the new state whenever the group opens or closes (lazy loading of a picker). */
   onToggle?: (open: boolean) => void;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const g = t.settings.appearanceGroups;
   const value = current.join(' · ');
   return (
     <details
       className={styles.group}
+      open={defaultOpen || undefined}
       data-testid={testId ?? `${section}-group-${id}`}
       onToggle={(e) => {
         setOpen(e.currentTarget.open);

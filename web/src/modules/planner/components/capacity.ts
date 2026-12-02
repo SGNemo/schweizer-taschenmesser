@@ -20,7 +20,7 @@ export function capacityState(day: Capacity): CapacityState {
   return 'free';
 }
 
-/** The capacity phrase of a day (sheet, dialog): „frei“, „keine freie Zeit“, „x mehr als planbar“, „voll“ or „x frei von y“. */
+/** The capacity phrase of a day (sheet, dialog): „frei“, „keine freie Zeit“, „x mehr als planbar“, „voll“ or „x frei von y“ (an untouched day: „x frei“). */
 export function capacityLabel(day: Capacity): string {
   switch (capacityState(day)) {
     case 'off':
@@ -32,7 +32,10 @@ export function capacityLabel(day: Capacity): string {
     case 'full':
       return t.planner.board.full;
     case 'free':
-      return t.planner.board.freeOf(compact(day.free), compact(day.usable));
+      // QA 7 P26: an untouched day says its time once („3 h 12 frei“), not „3 h 12 frei von 3 h 12“.
+      return day.free === day.usable
+        ? t.planner.board.freeShort(compact(day.free))
+        : t.planner.board.freeOf(compact(day.free), compact(day.usable));
   }
 }
 

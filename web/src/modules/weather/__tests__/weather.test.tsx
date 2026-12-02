@@ -206,18 +206,31 @@ describe('weather widget (overview)', () => {
 describe('weather page', () => {
   const at1205 = () => setNow(() => new Date(2026, 9, 19, 12, 5).getTime());
 
-  it('without a place: one calm next step to the settings, nothing is asked', async () => {
+  it('without a place: the place search right on the page (QA round 7 W1), nothing is asked', async () => {
     const f = vi.fn();
     vi.stubGlobal('fetch', f);
     renderPage();
     const empty = await screen.findByTestId('weather-empty');
     expect(empty).toHaveTextContent('Wähle deinen Ort');
-    expect(within(empty).getByRole('link')).toHaveAttribute(
-      'href',
-      '/settings/verbindungen#weather',
-    );
+    expect(within(empty).getByRole('textbox', { name: 'Ort suchen' })).toBeInTheDocument();
+    expect(within(empty).getByRole('button', { name: 'Suchen' })).toBeInTheDocument();
+    expect(within(empty).queryByRole('link')).toBeNull();
     await new Promise((r) => setTimeout(r, 50));
     expect(f).not.toHaveBeenCalled();
+  });
+
+  it('without a place the sky follows the clock: night at 23:36, day at noon (QA round 7, W7)', async () => {
+    setNow(() => new Date(2026, 10, 26, 23, 36).getTime());
+    renderPage();
+    await waitFor(() =>
+      expect(screen.getByTestId('weather-scene')).toHaveAttribute('data-phase', 'night'),
+    );
+    cleanup();
+    setNow(() => new Date(2026, 10, 26, 12, 0).getTime());
+    renderPage();
+    await waitFor(() =>
+      expect(screen.getByTestId('weather-scene')).toHaveAttribute('data-phase', 'day'),
+    );
   });
 
   it('the title (h1) is the place, in the module head; the sky is behind it', async () => {

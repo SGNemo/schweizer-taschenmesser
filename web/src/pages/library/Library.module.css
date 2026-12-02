@@ -163,3 +163,12 @@
     padding: var(--space-2);
   }
 }
+/* M13: a module of the desktop app on the web or the phone – a quiet line instead of the switch. */
+.pcOnly {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 var(--space-2);
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}

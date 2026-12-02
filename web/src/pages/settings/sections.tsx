@@ -1305,7 +1305,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
       },
     ],
     render: () => (
-      <SettingsGroup id="weather" title={tWeather.get().title} bare>
+      <SettingsGroup id="weather" title={tWeather.get().title}>
         <WeatherSection />
       </SettingsGroup>
     ),

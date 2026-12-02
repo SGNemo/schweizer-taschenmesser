@@ -380,14 +380,14 @@ test.describe('Planer (week board, package 1)', () => {
     await expect(preview).toContainText('Was heute offen ist, geht auf die nächsten Tage.');
     await expect(today(page)).toContainText('Blogpost');
     await preview.getByRole('button', { name: 'Übernehmen' }).click();
-    // Now the head follows the thing to the next day that holds it and says that today is free.
-    await expect(headContext(page)).toContainText('morgen, Di. 10. · heute ist frei');
+    // Now the head stays on today (QA 7 P3): no to-dos today, the next day with things is named.
+    await expect(headContext(page)).toContainText('als Nächstes: morgen, Di. 10.');
     await expect(today(page)).toContainText(
-      'Heute ist frei. Der nächste Tag mit Dingen ist Dienstag.',
+      'Heute sind keine ToDos geplant. Die nächsten liegen auf Dienstag.',
     );
     await expect(await day(page, '2026-11-10')).toContainText('Blogpost');
     await page.getByRole('button', { name: 'Rückgängig' }).last().click();
-    await expect(headContext(page)).not.toContainText('heute ist frei');
+    await expect(headContext(page)).not.toContainText('als Nächstes');
     await expect(await day(page, '2026-11-09')).toContainText('Blogpost');
   });
 
@@ -541,7 +541,7 @@ test.describe('Planer (week board, package 1)', () => {
     await page.clock.setFixedTime(new Date('2026-11-11T10:00:00'));
     await ready(page, OVERVIEW);
     await expect(await day(page, '2026-11-11')).toContainText(
-      'Der nächste Tag mit Dingen ist Donnerstag.',
+      'Die nächsten liegen auf Donnerstag.',
     );
     await expect(page.locator('main')).not.toContainText('Keller');
     expect(await laid()).toEqual({ '60 min': '2026-11-09', '45 min': '2026-11-12' });
@@ -646,7 +646,9 @@ test.describe('Planer (week board, package 1)', () => {
     await dialog.getByRole('button', { name: 'Passt so' }).click();
     await expect(page.getByText('Woche bestätigt.')).toBeVisible();
     // Nothing is planned, so the head has no figure: the day's own capacity line says the new time.
-    await expect(today(page)).toContainText('3 h 36 frei von 3 h 36');
+    await expect(today(page)).toContainText('3 h 36 frei');
+    // QA 7 P26: an untouched day says its time once.
+    await expect(today(page)).not.toContainText('frei von');
   });
 });
 
@@ -721,7 +723,7 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
     await ready(page, OVERVIEW);
     await enter(page, 'Blogpost 90min');
     const thursday = await day(page, '2026-11-12');
-    await expect(thursday).toContainText('frei von');
+    await expect(thursday).toContainText(/\d frei/);
     const requests: string[] = [];
     const origin = new URL(page.url()).origin;
     page.on('request', (r) => {
@@ -734,12 +736,12 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
     const preview = page.getByTestId('plan-preview');
     await expect(preview).toContainText('Do ist frei.');
     // Nothing is stored before „Übernehmen“.
-    await expect(thursday).toContainText('frei von');
+    await expect(thursday).toContainText(/\d frei/);
     await preview.getByRole('button', { name: 'Übernehmen' }).click();
     await expect(preview).toHaveCount(0);
-    await expect(thursday).not.toContainText('frei von');
+    await expect(thursday).not.toContainText(/\d frei/);
     await page.getByRole('button', { name: 'Rückgängig' }).last().click();
-    await expect(thursday).toContainText('frei von');
+    await expect(thursday).toContainText(/\d frei/);
     // No ToDo came from the sentence, and nothing left the device.
     expect((await rows(page, 'todos_task')).map((r) => r.title)).toEqual(['Blogpost']);
     expect(requests).toEqual([]);
@@ -757,7 +759,7 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
     await ready(page, OVERVIEW);
     await enter(page, 'Blogpost 90min');
     const friday = await day(page, '2026-11-13');
-    await expect(friday).toContainText('frei von');
+    await expect(friday).toContainText(/\d frei/);
     const requests: string[] = [];
     const origin = new URL(page.url()).origin;
     page.on('request', (r) => {
@@ -774,7 +776,7 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
     await expect(preview).not.toContainText('Modell');
     await preview.getByRole('button', { name: 'Übernehmen' }).click();
     await expect(preview).toHaveCount(0);
-    await expect(friday).not.toContainText('frei von');
+    await expect(friday).not.toContainText(/\d frei/);
     // A sentence the rules cannot read gets the calm line, no model, no ToDo.
     await field.fill('schieb das irgendwie');
     await field.press('Enter');
@@ -1165,10 +1167,11 @@ test.describe('Planer (planner rethink, package 2: lock words, overbooking, chip
     await enter(page, 'Umzug 3 Std');
     await expect(toast(page)).toContainText('Liegt auf Mo');
     await expect(page.getByTestId('planner-over-line')).toHaveCount(0);
-    await enter(page, 'Keller 1 Std');
+    // Without a day word it would go to the next day with room (QA 7 P2); „heute“ lays it on the full day.
+    await enter(page, 'Keller 1 Std heute');
     await expect(toast(page)).toContainText('Liegt auf Mo. Jetzt ist mehr geplant als planbar.');
     const over = page.getByTestId('planner-over-line');
-    await expect(over).toHaveText(/^58 Min mehr als planbarRest verteilen$/);
+    await expect(over).toHaveText(/^58 Min mehr als planbarRest verteilenNur das hier …$/);
     await expect(over.locator('svg')).toHaveCount(0);
     await expect(page.getByTestId('week-2026-11-09')).toContainText('+ 58 Min mehr');
     // „Rest verteilen“ of this day: a preview of what is not „fest“; the lock keeps Strom on Monday.

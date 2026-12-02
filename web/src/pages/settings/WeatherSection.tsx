@@ -1,6 +1,4 @@
-import { useState, type FormEvent } from 'react';
-import { requireNotice } from '@/core/legal/notices';
-import { searchPlaces, type Place } from '@/core/weather/api';
+import { PlaceSearch } from '@/core/weather/PlaceSearch';
 import {
   chooseWeatherPlace,
   clearWeatherPlace,
@@ -16,8 +14,9 @@ import {
 } from '@/core/weather/settings';
 import { tWeather } from '@/strings.weather';
 import { tWeatherPage } from '@/strings.weatherPage';
-import { Button, SelectField, Switch, TextField, SettingRow } from '@/ui';
+import { Button, SelectField, Switch, SettingRow } from '@/ui';
 import { usePictures } from '@/stores/ui';
+import { pictureGate } from '@/ui/scene';
 import { t } from '@/strings';
 import styles from './settings.module.css';
 
@@ -26,33 +25,8 @@ export function WeatherSection() {
   const tx = tWeather.use();
   const tp = tWeatherPage.use();
   const [settings] = useWeatherSettings();
-  const tidy = usePictures() === 'tidy';
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState<Place[] | undefined>();
-  const [status, setStatus] = useState<'idle' | 'busy' | 'none' | 'down'>('idle');
-
-  async function search(e: FormEvent) {
-    e.preventDefault();
-    if (query.trim().length < 2) return;
-    await requireNotice('weather');
-    setStatus('busy');
-    try {
-      const found = await searchPlaces(query);
-      setResults(found);
-      setStatus(found.length === 0 ? 'none' : 'idle');
-    } catch {
-      setResults(undefined);
-      setStatus('down');
-    }
-  }
-
-  async function pick(place: Place) {
-    await chooseWeatherPlace(place.label, place.lat, place.lon);
-    setResults(undefined);
-    setQuery('');
-    setStatus('idle');
-  }
-
+  // "Bilder: Dezent" and "Aufgeräumt" draw the head without a scene whatever the setting says (QA round 7, W5).
+  const noScene = !pictureGate(usePictures()).scene;
   if (!settings) return null;
   return (
     <>
@@ -65,51 +39,37 @@ export function WeatherSection() {
         />
       </SettingRow>
       <SettingRow id="weather--place" label={tx.placeLabel} description={tx.privacy} stacked>
-        <p data-testid="weather-place">{settings.place || tx.placeNone}</p>
+        <p data-testid="weather-place" className={styles.placeName}>
+          {settings.place || tx.placeNone}
+        </p>
         {settings.place ? (
           <Button variant="ghost" onClick={() => void clearWeatherPlace()}>
             {tx.remove}
           </Button>
         ) : null}
-        <form onSubmit={(e) => void search(e)} className={styles.inlineForm}>
-          <TextField
-            label={tx.search}
-            hint={tx.searchHint}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <Button type="submit" disabled={status === 'busy'}>
-            {status === 'busy' ? tx.searching : tx.searchButton}
-          </Button>
-        </form>
-        {status === 'none' ? <p role="status">{tx.noResults}</p> : null}
-        {status === 'down' ? <p role="status">{tx.unavailable}</p> : null}
-        {results && results.length > 0 ? (
-          <ul aria-label={tx.search} data-testid="weather-results">
-            {results.map((r) => (
-              <li key={`${r.lat},${r.lon}`}>
-                <Button onClick={() => void pick(r)} aria-label={tx.pick(r.label)}>
-                  {r.label}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <p data-testid="weather-attribution">
-          {tx.attribution}{' '}
-          <a href="https://open-meteo.com/" target="_blank" rel="noreferrer noopener">
-            {tx.attributionLink}
-          </a>
-          {' · '}
-          {tx.creditWarnings} · {tx.creditAurora}
-        </p>
+        <PlaceSearch
+          testId="weather-results"
+          onPick={(r) => chooseWeatherPlace(r.label, r.lat, r.lon)}
+          footer={
+            <p data-testid="weather-attribution" className={styles.muted}>
+              {tx.attribution}{' '}
+              <a href="https://open-meteo.com/" target="_blank" rel="noreferrer noopener">
+                {tx.attributionLink}
+              </a>
+              {' · '}
+              {tx.creditWarnings} · {tx.creditAurora}
+            </p>
+          }
+        />
       </SettingRow>
       <SettingRow
         id="weather--scene"
         label={tp.sceneSetting}
-        // "Bilder: Aufgeräumt" draws the head at "Schlicht" whatever this says: the row says so.
+        // Without scenes ("Bilder: Dezent" or "Aufgeräumt") the head is "Schlicht" whatever this says: the row says so.
         description={
-          tidy ? `${tp.sceneSettingHelp} ${t.settings.pictures.weatherNote}` : tp.sceneSettingHelp
+          noScene
+            ? `${tp.sceneSettingHelp} ${t.settings.pictures.weatherNote}`
+            : tp.sceneSettingHelp
         }
       >
         <SelectField
