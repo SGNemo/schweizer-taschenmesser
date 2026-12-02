@@ -11019,6 +11019,9 @@ export const de = {
       laidToday: (n: number) =>
         n === 1 ? '1 Ding liegt auf heute' : `${n} Dinge liegen auf heute`,
       free: (time: string) => `${time} frei`,
+      /** QA 7 P12: a day card in step 3 names the room the spread leaves, not the room before it. */
+      freeAfter: (time: string) => `danach ${time} frei`,
+      overAfter: (time: string) => `danach ${time} mehr als planbar`,
       tookOff: (n: number) =>
         n === 1 ? '1 Ding ist jetzt ohne Tag' : `${n} Dinge sind jetzt ohne Tag`,
       close: 'Durchgang schließen',

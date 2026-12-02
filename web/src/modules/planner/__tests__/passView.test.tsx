@@ -17,6 +17,7 @@ import { PASS_DISMISSED_KEY, PASS_DRAFT_KEY, PASS_KNOWN_KEY } from '../pass';
 import { assignmentRepo } from '../repo';
 import { rememberRoom } from '../room';
 import PlannerPage from '../routes/PlannerPage';
+import { afterText } from '../routes/PassView';
 import { LAST_RUN_KEY } from '../run';
 import { setManifestsForTests } from '../services';
 import { DEFAULT_PLANNER_SETTINGS, PLANNER_SCOPE } from '../settings';
@@ -184,6 +185,12 @@ describe('the pass', () => {
     // Step 3: the preview is dry; „Übernehmen“ spreads from tomorrow on.
     await screen.findByTestId('pass-preview');
     await waitFor(() => expect(screen.getByTestId('pass-confirm')).not.toBeDisabled());
+    // QA 7 P12: a day that gets things names the room the spread leaves, not the room before it.
+    await waitFor(() =>
+      expect(
+        screen.getAllByTestId('pass-day-free').some((e) => /^danach /.test(e.textContent ?? '')),
+      ).toBe(true),
+    );
     fireEvent.click(screen.getByTestId('pass-confirm'));
     await waitFor(() =>
       expect(screen.getByTestId('where')).toHaveTextContent(`/planner?day=${TODAY}`),
@@ -241,5 +248,16 @@ describe('the pass', () => {
     expect(rows.find((r) => r.itemKey === `todos:${ids['Heute schon']}`)?.date).toBe(TODAY);
     // What he saw and left (the „fest“ one) is not offered again.
     expect(await getMeta(PASS_DISMISSED_KEY)).toEqual([`todos:${ids['Paket']}`]);
+  });
+});
+
+describe('QA 7 P12: the day card of step 3', () => {
+  it('names the room before the spread without landings, after it with them; an eaten buffer is said', () => {
+    expect(afterText({ free: 45 }, undefined, false)).toBe('45 Min frei');
+    expect(afterText({ free: 45 }, { free: 0, over: 0 }, false)).toBe('45 Min frei');
+    expect(afterText({ free: 45 }, { free: 20, over: 0 }, true)).toBe('danach 20 Min frei');
+    expect(afterText({ free: 0 }, { free: 0, over: 13 }, true)).toBe(
+      'danach 13 Min mehr als planbar',
+    );
   });
 });

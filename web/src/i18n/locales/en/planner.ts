@@ -700,6 +700,8 @@ export const planner: Strings['planner'] = {
     spreadDown: 'Spreading does not work right now.',
     laidToday: (n: number) => (n === 1 ? '1 thing is on today' : `${n} things are on today`),
     free: (time: string) => `${time} free`,
+    freeAfter: (time: string) => `then ${time} free`,
+    overAfter: (time: string) => `then ${time} more than fits`,
     tookOff: (n: number) =>
       n === 1 ? '1 thing is now without a day' : `${n} things are now without a day`,
     close: 'Close the pass',

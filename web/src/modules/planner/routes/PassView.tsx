@@ -49,6 +49,22 @@ const entriesOf = (rows: readonly PassRow[]) =>
 const movable = (r: PassRow, today: string) =>
   !r.date || (r.date < today && r.row.of === 1 && !('pinned' in r.row && r.row.pinned));
 
+/**
+ * QA 7 P12: the room a day card names – after the spread when things land there („danach 20 Min frei“, or a deadline
+ * that ate the buffer: „danach 13 Min mehr als planbar“), else the day's room as it is.
+ */
+export function afterText(
+  day: { free: number },
+  after: { free: number; over: number } | undefined,
+  lands: boolean,
+): string {
+  const p = t.planner.pass;
+  if (!after || !lands) return p.free(formatMinutes(day.free));
+  return after.over > 0
+    ? p.overAfter(formatMinutes(after.over))
+    : p.freeAfter(formatMinutes(after.free));
+}
+
 interface Preview {
   /** The keys it was made for: a preview of another set (the board moved meanwhile) is not offered. */
   key: string;
@@ -58,6 +74,8 @@ interface Preview {
   landing: Map<string, string[]>;
   /** Keys the engine found no room for: they stay where they are (P17) and are seen and left, like the rest. */
   heldBack: string[];
+  /** QA 7 P12: each day's room as the spread would leave it (the card says that, not the room before it). */
+  load: Record<string, { free: number; over: number }>;
 }
 
 /**
@@ -260,7 +278,13 @@ export function PassView() {
           if (!list.includes(title)) list.push(title);
           landing.set(x.to, list);
         }
-        setPreview({ key: looseKey, loose, landing, heldBack: out.result.heldBack ?? [] });
+        setPreview({
+          key: looseKey,
+          loose,
+          landing,
+          heldBack: out.result.heldBack ?? [],
+          load: out.result.load,
+        });
       })
       .catch((e: unknown) => {
         // No preview (the planner switched off, a source failed): nothing is spread blind. The choice is not changed
@@ -465,8 +489,8 @@ export function PassView() {
                   <h3 className={styles.dayHead}>
                     {dayName(d)} {formatDay(d, 'd.')}
                     {day ? (
-                      <span className={styles.meta}>
-                        {t.planner.pass.free(formatMinutes(day.free))}
+                      <span className={styles.meta} data-testid="pass-day-free">
+                        {afterText(day, shownPreview?.load[d], landing.length > 0)}
                       </span>
                     ) : null}
                   </h3>
