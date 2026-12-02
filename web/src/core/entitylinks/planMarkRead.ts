@@ -391,9 +391,6 @@ export async function planMarkOf(
   return map ? (map.get(thing.id) ?? null) : undefined;
 }
 
-/** How far a day is named by its weekday alone („Mi“); later ones carry the date („Mi 2.12.“). */
-export const WEEKDAY_SPAN = 6;
-
 /**
  * „heute“ or „Mi 2.12.“ – every other day with its date (QA 7 T8: „Im Plan · Mo“ beside „Im Plan · Mo 14.12.“ read as
  * two different Mondays).

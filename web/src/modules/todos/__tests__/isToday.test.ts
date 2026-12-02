@@ -10,7 +10,9 @@ describe('one „heute“ (QA 7 Ü6/T3)', () => {
     expect(isToday({ ...open, plannedFor: DAY }, DAY)).toBe(true);
     expect(isToday({ ...open, plannedFor: DAY, dueDate: '2026-12-09' }, DAY)).toBe(true);
     expect(isToday({ ...open, dueDate: '2026-11-20' }, DAY)).toBe(false);
-    expect(isToday({ ...open, dueDate: '2026-11-20', plannedFor: DAY }, DAY)).toBe(false);
+    // laid on today on purpose (board, „+ für heute“, the planner) beats the old due date
+    expect(isToday({ ...open, dueDate: '2026-11-20', plannedFor: DAY }, DAY)).toBe(true);
+    expect(isToday({ ...open, dueDate: '2026-11-20', plannedFor: '2026-11-30' }, DAY)).toBe(false);
     expect(isToday({ ...open, dueDate: '2026-12-03' }, DAY)).toBe(false);
     expect(isToday({ ...open, someday: true, dueDate: DAY }, DAY)).toBe(false);
     expect(isToday({ done: true, dueDate: DAY }, DAY)).toBe(false);

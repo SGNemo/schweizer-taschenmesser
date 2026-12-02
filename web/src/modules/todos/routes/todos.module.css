@@ -515,14 +515,14 @@
 /* T1: a new row is marked for a moment – an accent wash that fades out (opacity only, no layout). */
 .fresh {
   position: relative;
-  isolation: isolate;
 }
+/* Above the row (a swipeable row paints its own opaque surface), see-through so the text stays readable. */
 .fresh::before {
   content: '';
   position: absolute;
   inset: 0;
-  z-index: -1;
-  background: var(--accent-soft);
+  z-index: 1;
+  background: color-mix(in srgb, var(--accent-soft) 60%, transparent);
   opacity: 0;
   pointer-events: none;
   animation: fresh-row 1600ms ease-out;

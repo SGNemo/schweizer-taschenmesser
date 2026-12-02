@@ -51,11 +51,12 @@ export function viewOf(task: V, day: string, planner = false): TodoView {
 /**
  * The one meaning of „heute“ (QA 7 Ü6/T3): the page's head, its section „Heute“, „Jetzt wichtig“ and the card count the
  * same things – open, on today's list (`viewOf` = `today`), and not waiting with a passed due date (those stand under
- * „Wartet noch“ / „Überfällig“ and are never part of today's number).
+ * „Wartet noch“ / „Überfällig“ and are never part of today's number) unless laid on today itself (`plannedFor`).
  */
 export function isToday(task: V, day: string, planner = false): boolean {
   if (viewOf(task, day, planner) !== 'today') return false;
-  return !(task.dueDate && task.dueDate < day);
+  // laid on today on purpose (by the person, the board or the planner) beats an old due date
+  return task.plannedFor === day || !(task.dueDate && task.dueDate < day);
 }
 
 /**

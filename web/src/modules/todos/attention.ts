@@ -16,7 +16,10 @@ const source: AttentionSource = async ({ today }) => {
   const { calmAttention } = await getFocusSettings();
   // „Neu planen möglich“ only points at the ToDo page's „Neu planen“, which is hidden while the planner is on.
   const plannerOn = (await loadModuleStates()).planner === true;
-  const overdue = open.filter((x) => x.dueDate && x.dueDate < today).length;
+  // a passed due date waits – unless the thing was laid on today itself (then it counts as „heute“ below)
+  const overdue = open.filter(
+    (x) => x.dueDate && x.dueDate < today && !isToday(x, today, plannerOn),
+  ).length;
   // Ü6/T3: the same „heute“ as the page's head and its section (`isToday`), not only the due date.
   const due = open.filter((x) => isToday(x, today, plannerOn)).length;
   return [

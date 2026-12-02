@@ -237,7 +237,7 @@ function TaskRow({
       onSwipeRight={() => onToggle(task, !task.done)}
       swipeRightLabel={task.done ? t.todos.markedOpen : t.todos.markedDone}
       onSwipeLeft={task.done ? undefined : () => postpone(task, day)}
-      swipeLeftLabel={t.focus.next.later}
+      swipeLeftLabel={t.todos.moveTomorrow}
       menu={[
         // On a wide page the row shows the task in the panel: its dialog is also one entry here.
         ...(onEdit
@@ -775,11 +775,15 @@ export default function TodosPage() {
     fresh,
   ]);
   // T1: the new row into view once it is drawn (smooth only without reduced motion; `nearest` never jumps a visible row).
+  // Once per new task: a later regroup during the mark never pulls back someone who scrolled away.
+  const scrolled = useRef<string | null>(null);
   useEffect(() => {
-    if (!fresh) return;
+    if (!fresh || scrolled.current === fresh) return;
     const row = document.querySelector(`[data-row-key="todos:${CSS.escape(fresh)}"]`);
+    if (!row) return;
+    scrolled.current = fresh;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    row?.scrollIntoView?.({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+    row.scrollIntoView?.({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
   }, [fresh, groups]);
   useEffect(() => () => clearTimeout(freshTimer.current), []);
   const inboxOpen = useMemo(

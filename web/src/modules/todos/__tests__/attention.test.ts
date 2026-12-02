@@ -43,7 +43,7 @@ describe('todos attention', () => {
     ]);
   });
 
-  it('Ü6/T3: counts „heute“ as the page does – a ToDo planned for today too, never a waiting one', async () => {
+  it('Ü6/T3: counts „heute“ as the page does – a ToDo planned for today too, even with an old due date', async () => {
     await taskRepo.create({ ...base, title: 'für heute geplant', plannedFor: TODAY });
     await taskRepo.create({
       ...base,
@@ -53,8 +53,8 @@ describe('todos attention', () => {
     });
     const items = await attention({ today: TODAY });
     expect(items.map((i) => [i.id, i.title])).toEqual([
-      ['todos:waiting', '3 ToDos warten'],
-      ['todos:today', '2 ToDos für heute'],
+      ['todos:waiting', '2 ToDos warten'],
+      ['todos:today', '3 ToDos für heute'],
     ]);
   });
 });
