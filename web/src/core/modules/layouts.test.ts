@@ -50,12 +50,16 @@ describe('page layouts', () => {
     expect(rule(css, '.split')).toMatch(/max-width:\s*var\(--page-wide\)/);
   });
 
-  it('the module head follows the container for both new layouts', () => {
+  it('the module head spans the frame whatever the layout: a reading page ends where a wide one does (QA 7 K2)', () => {
     const css = read('layout/AreaFrame.module.css');
-    expect(rule(css, ".inner[data-width='reading']")).toMatch(/var\(--page-reading\)/);
-    expect(css).toMatch(
-      /\.inner\[data-width='wide'\],\s*\.inner\[data-width='split'\]\s*\{[^}]*var\(--page-wide\)/,
+    expect(rule(css, ".inner:not([data-width='full'])")).toMatch(
+      /--head-max:\s*calc\(var\(--page-wide\)/,
     );
+    // No layout gets a measure of its own in the head (the page keeps its own column).
+    for (const layout of PAGE_LAYOUTS)
+      expect(rule(css, `.inner[data-width='${layout}']`) ?? '', `head ${layout}`).not.toMatch(
+        /--head-max/,
+      );
   });
 
   it('every module page starts at the one left edge: no layout is centred on its own measure (report 2026-11-29)', () => {

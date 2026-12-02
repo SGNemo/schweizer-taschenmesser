@@ -45,7 +45,6 @@ import { useFigureHold } from './figureHold';
 import { readHeadRoom, writeHeadRoom } from './headRoom';
 import { useFirstReadHold } from './firstReadHold';
 import { PageContainer, PageFallback } from './PageContainer';
-import { DefaultSignature } from './signatures';
 import { useModuleHeadline } from './useModuleHeadline';
 import { useNavTree } from './useNavItems';
 import styles from './AreaFrame.module.css';
@@ -61,13 +60,17 @@ function useTarget(
   );
 }
 
-/** The gear of the module whose page this is: straight to its settings section. */
+/**
+ * The gear of the module whose page this is: straight to its settings section; a module without one (Gerätestatus,
+ * Dieser PC) leads to its card in the library, where it is switched on and off. Every module has the gear, so it
+ * stands at one place in every head (QA 7 K1).
+ */
 function ModuleSettingsLink({ pathname }: { pathname: string }) {
   const manifest = availableManifests().find(
     (m) => pathname === `/${m.id}` || pathname.startsWith(`/${m.id}/`),
   );
-  const to = manifest ? moduleSettingsPath(manifest) : undefined;
-  if (!manifest || !to) return null;
+  if (!manifest) return null;
+  const to = moduleSettingsPath(manifest) ?? `/library#module-${manifest.id}`;
   return <SettingsLink to={to} label={tComfort.get().gear.module} />;
 }
 
@@ -253,7 +256,11 @@ export function AreaFrame({
       {stage ? null : figure}
       <div className={styles.actions} data-testid="module-actions">
         <div className={styles.target} ref={setActions} />
-        {/* The phone's head holds no control (rule 4); a module's settings stay under Einstellungen → Module. */}
+        {/* The phone's head holds no control (rule 4); a module's settings stay under Einstellungen → Module. On the
+            desktop the places are fixed from the right: gear · ⋯ (kept free when the page has none) · action. */}
+        {phone ? null : (
+          <span className={styles.morePlace} aria-hidden="true" data-testid="module-more-place" />
+        )}
         {phone ? null : <ModuleSettingsLink pathname={pathname} />}
       </div>
     </div>
@@ -316,52 +323,71 @@ export function AreaFrame({
             </header>
           ) : null}
           {framed && stage ? (
-            <HeadSurface
-              as="header"
-              bleed
-              className={`${styles.stage} ${firstReadHeld ? styles.held : ''}`}
-              busy={firstReadHeld}
-              hue={id?.hue}
-              hue2={id?.hue2}
-              area={area?.id}
-              head="stage"
-              shape={id?.shape}
-              type={id?.type}
-              signature={id?.signature}
-              slot={slot}
-              backdropRef={setBackdrop}
-              testId="module-frame"
+            // The stage (weather, music; QA 7 W6): the title row stands on the page's plain ground like every head, at
+            // the same place (gear and ⋯ at their fixed places); the picture lies below it and carries no row, also
+            // not on the phone. The frame draws no mark of its own on the stage: an empty slot takes no room.
+            <header
+              className={`${styles.stageHead} ${firstReadHeld ? styles.held : ''}`}
+              aria-busy={firstReadHeld || undefined}
+              data-head="stage"
+              data-hue={id?.hue}
+              data-hue2={id?.hue2}
+              data-area={area?.id}
+              data-type={id?.type}
+              data-slot={slot}
+              data-testid="module-frame"
             >
-              <div className={styles.inner} data-width={variant}>
-                {titleRow}
-                {moduleRow}
-                <div
-                  className={styles.stageBody}
-                  ref={stageRef}
-                  data-hold={holdRoom ? 'true' : undefined}
-                  style={
-                    holdRoom ? ({ '--head-room': `${remembered}rem` } as CSSProperties) : undefined
-                  }
-                >
-                  {figure}
-                  {id && slot !== 'none' && (id.signature !== 'none' || claimed('signature')) ? (
-                    <div
-                      className={styles.signature}
-                      data-slot={slot}
-                      data-default={claimed('signature') ? undefined : 'true'}
-                      data-testid="module-signature"
-                    >
-                      <div className={styles.target} ref={setSignature} />
-                      {claimed('signature') ? null : (
-                        <DefaultSignature id={id.signature} size={slot} />
-                      )}
-                    </div>
-                  ) : null}
-                  <div className={styles.extra} ref={setExtra} />
+              <div className={styles.stageTitle}>
+                <div className={styles.inner} data-width={variant}>
+                  {titleRow}
+                  {moduleRow}
                 </div>
-                {tabs}
               </div>
-            </HeadSurface>
+              <HeadSurface
+                bleed
+                className={styles.stage}
+                hue={id?.hue}
+                hue2={id?.hue2}
+                area={area?.id}
+                head="stage"
+                shape={id?.shape}
+                type={id?.type}
+                signature={id?.signature}
+                slot={slot}
+                backdropRef={setBackdrop}
+                testId="module-stage"
+              >
+                <div className={styles.inner} data-width={variant}>
+                  <div
+                    className={styles.stageBody}
+                    ref={stageRef}
+                    data-hold={holdRoom ? 'true' : undefined}
+                    style={
+                      holdRoom
+                        ? ({ '--head-room': `${remembered}rem` } as CSSProperties)
+                        : undefined
+                    }
+                  >
+                    {figure}
+                    {slot !== 'none' ? (
+                      <div
+                        className={styles.signature}
+                        data-slot={slot}
+                        data-testid="module-signature"
+                      >
+                        <div className={styles.target} ref={setSignature} />
+                      </div>
+                    ) : null}
+                    <div className={styles.extra} ref={setExtra} />
+                  </div>
+                </div>
+              </HeadSurface>
+              <div className={styles.stageTabs}>
+                <div className={styles.inner} data-width={variant}>
+                  {tabs}
+                </div>
+              </div>
+            </header>
           ) : null}
           <PageContainer variant={variant} hue={hue} held={firstReadHeld} edge="module">
             {framed && !stage ? (
