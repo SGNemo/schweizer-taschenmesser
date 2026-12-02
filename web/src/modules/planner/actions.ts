@@ -1136,6 +1136,22 @@ async function laidLine(e: Pick<PlannableEntry, 'moduleId' | 'id' | 'title'>, da
 }
 
 /**
+ * „Verschieben …“ of an appointment (QA 7 P28): the calendar lays its event on `to` (`calendar.moveRequested`); the
+ * planner writes nothing of its own. The toast names it and carries the undo – the same request back.
+ */
+export async function moveAppointment(title: string, eventId: string, from: string, to: string) {
+  await bus.emit('calendar.moveRequested', { eventId, from, to });
+  useUiStore.getState().toast(t.planner.appointment.moved(short(title), dayName(to)), {
+    label: t.ui.undo,
+    run: () => {
+      void bus
+        .emit('calendar.moveRequested', { eventId, from: to, to: from })
+        .then(() => useUiStore.getState().toast(t.ui.undone));
+    },
+  });
+}
+
+/**
  * „Hierher legen“ (the muted row „In ToDos: Do“) and „Übernehmen“ of a chip „Vorschlag: Do“: the thing lies on that
  * day. The same move as „Verschieben …“ – one row, one undo; the ToDo hears the day as for every laid thing.
  */

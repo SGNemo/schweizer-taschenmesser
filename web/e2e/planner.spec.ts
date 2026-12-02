@@ -456,8 +456,13 @@ test.describe('Planer (week board, package 1)', () => {
     await expect(page.getByRole('menuitem', { name: /Festnageln/ })).toHaveCount(0);
     await page.getByRole('menuitem', { name: 'Verschieben …' }).click();
     const move = page.getByRole('dialog', { name: 'Verschieben: Keller' });
-    // Four weeks from today, a row per week (package 4); ‹ › page by four weeks.
+    // „Heute · Morgen · Wochenende“ first, then one week from today (QA 7 P31); ‹ › page by a week.
     await expect(move.getByRole('group').first().getByRole('button')).toHaveText([
+      'Heute',
+      'Morgen',
+      'Wochenende',
+    ]);
+    await expect(move.getByRole('group').last().getByRole('button')).toHaveText([
       'Mo 9.',
       'Di 10.',
       'Mi 11.',
@@ -466,8 +471,7 @@ test.describe('Planer (week board, package 1)', () => {
       'Sa 14.',
       'So 15.',
     ]);
-    await expect(move.getByRole('group')).toHaveCount(4);
-    await expect(move.getByRole('group').last().getByRole('button').last()).toHaveText('So 6.');
+    await expect(move.getByRole('group')).toHaveCount(2);
     await move.getByRole('button', { name: 'Mi 11.', exact: true }).click();
     await expect(toast(page)).toContainText('Liegt auf Mi');
     // Nothing else moved: Angebot is still on Monday, alone.

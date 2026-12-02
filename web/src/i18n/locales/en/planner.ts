@@ -127,6 +127,7 @@ export const planner: Strings['planner'] = {
     notIn: (title: string) => `Not in topic “${title}”`,
   },
   appointment: {
+    moved: (title: string, day: string) => `${title} is on ${day}`,
     prepare: 'Prepare …',
     afterwards: 'Afterwards …',
     chipBefore: (title: string, day: string) => `before ${title}, ${day}`,
@@ -456,12 +457,19 @@ export const planner: Strings['planner'] = {
     partAria: (k: number, of: number) => `Part ${k} of ${of}`,
     approx: (min: string) => `~${min}`,
     why: 'Why here?',
+    whyFrom: (name: string) => `From ${name}`,
     done: 'Done',
     later: 'Later',
     pin: 'Fixed on this day',
     move: 'Move …',
     moveTitle: (title: string) => `Move: ${title}`,
     moveHint: 'It then sits on that day. Nothing else moves.',
+    moveAppointmentHint:
+      'The appointment then sits on that day, the time stays. The calendar changes it.',
+    moveQuick: 'Quick pick',
+    moveQuickDay: { today: 'Today', tomorrow: 'Tomorrow', weekend: 'Weekend' },
+    moveWeekPrev: 'Previous week',
+    moveWeekNext: 'Next week',
     unpin: 'No longer fixed',
     exclude: 'Do not plan',
     include: 'Plan again',
@@ -519,8 +527,20 @@ export const planner: Strings['planner'] = {
     others: 'others',
     part: (part: string) => `${part}, as you chose`,
   },
+  keys: {
+    title: 'Planner (on the planner page)',
+    space: 'Space',
+    rows: 'Next / previous row',
+    done: 'Tick the row (done)',
+    open: 'Open the row',
+    move: 'Move … (pick a day, arrow keys, Enter)',
+    next: 'Next day; in the overview: next week',
+    prev: 'Previous day; in the overview: previous week',
+    back: 'From the day back to the overview',
+  },
   wait: {
     suggestName: 'Suggest a week for everything without a day',
+    selectName: 'Select things without a day',
     title: 'No day yet',
     calm: 'None of it has to be today.',
     over: (min: string) => `${min} more to do than there is free time`,
@@ -634,10 +654,18 @@ export const planner: Strings['planner'] = {
     fixedTime: 'set time',
     nothingTicked: 'Nothing ticked.',
     minutes: (min: string) => `about ${min}`,
-    missing: 'Not in the pasted plan',
-    missingHint: 'Stays as it is.',
+    things: (n: number) => (n === 1 ? '1 thing' : `${n} things`),
+    missing: (n: number) =>
+      n === 1
+        ? 'Not in the text · 1 thing · stays as it is'
+        : `Not in the text · ${n} things · stay as they are`,
     laterHint: 'Not crossed out – just for later.',
-    missingLater: 'Keep these for the coming weeks too',
+    missingLater: 'Put what is not in the text off until later',
+    missingLaterHint: (n: number) =>
+      n === 1
+        ? '1 thing moves to “The coming weeks”. What stays on a day stays.'
+        : `${n} things move to “The coming weeks”. What stays on a day stays.`,
+    noWrites: 'Nothing to place yet.',
     apply: 'Apply',
     nothing: 'Everything is already in place.',
     done: 'Plan applied.',

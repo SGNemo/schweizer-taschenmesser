@@ -592,12 +592,12 @@ section.lateFold {
   width: 100%;
   min-height: var(--touch);
 }
-/* The tick is drawn at 24 px; the box itself answers on the whole 44 px slot. */
+/* The tick is drawn at 28 px (QA 7 P32: 24 read small beside the 40 px ⋯); the box answers on the whole 44 px slot. */
 .lead input::before {
   content: '';
   position: absolute;
-  /* 44 px around the box's 24 (its 1 px frame counted) */
-  inset: calc((var(--space-5) - var(--touch)) / 2 - 1px);
+  /* 44 px around the box's 28 (its 1 px frame counted) */
+  inset: calc((1.75rem - var(--touch)) / 2 - 1px);
 }
 /* The main action in the lead slot (K1b, „Bezahlt …“, „Zur Liste“): the tick's outlined slot with the glyph of the
    step inside – drawn at 28 px, answering on the whole 44 px slot. A route: nothing is written. */
@@ -958,6 +958,17 @@ section.sheet .headEnd button[aria-expanded='true'] {
   align-items: center;
   gap: var(--space-2);
 }
+/* „Verschieben …“ (QA 7 P31): quick days, the week's paging and one week; every chip a whole touch target. */
+.pickDays {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.pickDays [role='group'] button {
+  min-width: var(--touch);
+  min-height: var(--touch);
+  justify-content: center;
+}
 .pickRange {
   color: var(--text-muted);
   font-size: var(--text-meta);
@@ -1028,7 +1039,14 @@ section.sheet .headEnd button[aria-expanded='true'] {
 }
 /* The tick is a circle (a thing to do, not a form field). */
 .lead :global(input[type='checkbox']) {
+  width: 1.75rem;
+  height: 1.75rem;
   border-radius: 50%;
+}
+/* The mark centred in the larger box (the shared box draws it for 24 px). */
+.lead :global(input[type='checkbox'])::after {
+  left: 10px;
+  top: 5px;
 }
 /* An overbooked day: the warm box with its line and „Rest verteilen“ (direction A). */
 .overLine .textLink {
