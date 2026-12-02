@@ -646,7 +646,9 @@ test.describe('Planer (week board, package 1)', () => {
     await dialog.getByRole('button', { name: 'Passt so' }).click();
     await expect(page.getByText('Woche bestätigt.')).toBeVisible();
     // Nothing is planned, so the head has no figure: the day's own capacity line says the new time.
-    await expect(today(page)).toContainText('3 h 36 frei von 3 h 36');
+    await expect(today(page)).toContainText('3 h 36 frei');
+    // QA 7 P26: an untouched day says its time once.
+    await expect(today(page)).not.toContainText('frei von');
   });
 });
 
@@ -721,7 +723,7 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
     await ready(page, OVERVIEW);
     await enter(page, 'Blogpost 90min');
     const thursday = await day(page, '2026-11-12');
-    await expect(thursday).toContainText('frei von');
+    await expect(thursday).toContainText(/\d frei/);
     const requests: string[] = [];
     const origin = new URL(page.url()).origin;
     page.on('request', (r) => {
@@ -734,12 +736,12 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
     const preview = page.getByTestId('plan-preview');
     await expect(preview).toContainText('Do ist frei.');
     // Nothing is stored before „Übernehmen“.
-    await expect(thursday).toContainText('frei von');
+    await expect(thursday).toContainText(/\d frei/);
     await preview.getByRole('button', { name: 'Übernehmen' }).click();
     await expect(preview).toHaveCount(0);
-    await expect(thursday).not.toContainText('frei von');
+    await expect(thursday).not.toContainText(/\d frei/);
     await page.getByRole('button', { name: 'Rückgängig' }).last().click();
-    await expect(thursday).toContainText('frei von');
+    await expect(thursday).toContainText(/\d frei/);
     // No ToDo came from the sentence, and nothing left the device.
     expect((await rows(page, 'todos_task')).map((r) => r.title)).toEqual(['Blogpost']);
     expect(requests).toEqual([]);
@@ -757,7 +759,7 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
     await ready(page, OVERVIEW);
     await enter(page, 'Blogpost 90min');
     const friday = await day(page, '2026-11-13');
-    await expect(friday).toContainText('frei von');
+    await expect(friday).toContainText(/\d frei/);
     const requests: string[] = [];
     const origin = new URL(page.url()).origin;
     page.on('request', (r) => {
@@ -774,7 +776,7 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
     await expect(preview).not.toContainText('Modell');
     await preview.getByRole('button', { name: 'Übernehmen' }).click();
     await expect(preview).toHaveCount(0);
-    await expect(friday).not.toContainText('frei von');
+    await expect(friday).not.toContainText(/\d frei/);
     // A sentence the rules cannot read gets the calm line, no model, no ToDo.
     await field.fill('schieb das irgendwie');
     await field.press('Enter');

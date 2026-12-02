@@ -44,11 +44,11 @@ describe('week band', () => {
     expect(tiles.map((b) => b.querySelector('.sr-only')!.textContent)).toEqual([
       'Heute, Sonntag, 15. November: frei',
       'Morgen, Montag, 16. November: 37 Min frei von 3 h 12 · 2 Dinge',
-      'Dienstag, 17. November: 3 h 12 frei von 3 h 12',
+      'Dienstag, 17. November: 3 h 12 frei',
       'Mittwoch, 18. November: 40 Min mehr als planbar · 1 Ding',
-      'Donnerstag, 19. November: 3 h 12 frei von 3 h 12',
-      'Freitag, 20. November: 3 h 12 frei von 3 h 12',
-      'Samstag, 21. November: 3 h 12 frei von 3 h 12',
+      'Donnerstag, 19. November: 3 h 12 frei',
+      'Freitag, 20. November: 3 h 12 frei',
+      'Samstag, 21. November: 3 h 12 frei',
     ]);
     expect(tiles[1]).toHaveAccessibleName(tileName(DAYS[1]!, true));
   });
