@@ -693,6 +693,10 @@ export const planner: Strings['planner'] = {
       n === 1 ? '1 is fixed and stays on its day.' : `${n} are fixed and stay on their day.`,
     late: (n: number) =>
       n === 1 ? '1 is under “Deadline passed”.' : `${n} are under “Deadline passed”.`,
+    lateElse: (n: number) =>
+      n === 1
+        ? '1 more is under “Deadline passed” – it is done there.'
+        : `${n} more are under “Deadline passed” – they are done there.`,
     onToday: 'Already on today',
     doneSelected: (n: number) => `${n} done`,
     pickFirst: 'Choose something first.',

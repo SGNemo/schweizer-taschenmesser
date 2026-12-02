@@ -11011,6 +11011,11 @@ export const de = {
           : `${n} sind fest und bleiben auf ihrem Tag.`,
       late: (n: number) =>
         n === 1 ? '1 steht unter „Frist vorbei“.' : `${n} stehen unter „Frist vorbei“.`,
+      /** QA 7 P20: late things step 1 cannot tick (a cancellation) – named, so „Von vorher“ and „Frist vorbei“ agree. */
+      lateElse: (n: number) =>
+        n === 1
+          ? '1 weiteres steht unter „Frist vorbei“ – erledigt wird es dort.'
+          : `${n} weitere stehen unter „Frist vorbei“ – erledigt werden sie dort.`,
       onToday: 'Schon auf heute',
       doneSelected: (n: number) => `${n} erledigt`,
       pickFirst: 'Erst etwas auswählen.',

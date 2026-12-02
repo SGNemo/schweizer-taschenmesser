@@ -261,3 +261,16 @@ describe('QA 7 P12: the day card of step 3', () => {
     );
   });
 });
+
+describe('QA 7 P19: step 2 without anything to lay on today', () => {
+  it('the pass ends instead of showing only what lies on today', async () => {
+    for (const name of ['Steuer sortieren', 'Keller', 'Fahrrad', 'Arzt anrufen', 'Paket'])
+      await assignmentRepo.update(`todos:${ids[name]}#0`, { date: TODAY } as never);
+    await db.table('_meta').put({ key: PASS_DRAFT_KEY, value: { step: 2, ticked: [] } });
+    draw('/planner?pass=1');
+    await waitFor(() =>
+      expect(screen.getByTestId('where')).toHaveTextContent(`/planner?day=${TODAY}`),
+    );
+    expect(screen.queryByRole('heading', { name: /Was ist heute dran\?/ })).toBeNull();
+  });
+});
