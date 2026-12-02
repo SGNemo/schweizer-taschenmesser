@@ -969,6 +969,15 @@ section.sheet .headEnd button[aria-expanded='true'] {
   min-height: var(--touch);
   justify-content: center;
 }
+/* The week in one row of seven, never wrapped 5 + 2 (QA 7 P31): each day a 44 px target, the label centred. */
+.pickWeek [role='group'] {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(var(--touch), 1fr));
+  gap: var(--space-1);
+}
+.pickWeek [role='group'] button {
+  padding-inline: 0;
+}
 .pickRange {
   color: var(--text-muted);
   font-size: var(--text-meta);

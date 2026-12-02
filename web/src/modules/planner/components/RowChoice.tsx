@@ -148,7 +148,7 @@ function DayPick({
           <Icon name="chevronRight" size={16} />
         </IconButton>
       </div>
-      <div onKeyDown={onArrows}>
+      <div className={styles.pickWeek} onKeyDown={onArrows}>
         <Chips label={label}>
           {dates.map((date) => (
             <Chip
