@@ -477,7 +477,7 @@ test.describe('Planer (week board, package 1)', () => {
     const wednesday = await day(page, '2026-11-11');
     const keller = wednesday.locator('li', { hasText: 'Keller' });
     await expect(keller).toBeVisible();
-    await expect(keller).not.toContainText('fest');
+    await expect(keller).not.toContainText('bleibt');
     // The lock is one tap on the row (package 2): a toggle named „Fest an diesem Tag: Keller“; the menu has no entry.
     const lock = keller.getByRole('button', { name: 'Bleibt an diesem Tag: Keller' });
     await expect(lock).toHaveAttribute('aria-pressed', 'false');
@@ -488,7 +488,7 @@ test.describe('Planer (week board, package 1)', () => {
     await lock.click();
     await expect(toast(page)).toContainText('Fest am Mi');
     await expect(lock).toHaveAttribute('aria-pressed', 'true');
-    await expect(keller).toContainText('fest');
+    await expect(keller).toContainText('bleibt');
     // „Später“ moves the row to the next day; the lock stays with it and the toast says so.
     await keller.getByRole('button', { name: 'Aktionen für Keller' }).click();
     await page.getByRole('menuitem', { name: 'Später' }).click();
@@ -496,7 +496,7 @@ test.describe('Planer (week board, package 1)', () => {
     const kellerThu = (await day(page, '2026-11-12')).locator('li', { hasText: 'Keller' });
     const lockThu = kellerThu.getByRole('button', { name: 'Bleibt an diesem Tag: Keller' });
     await expect(lockThu).toHaveAttribute('aria-pressed', 'true');
-    await expect(kellerThu).toContainText('fest');
+    await expect(kellerThu).toContainText('bleibt');
     await lockThu.click();
     await expect(toast(page)).toContainText('Nicht mehr fest');
     await expect(lockThu).toHaveAttribute('aria-pressed', 'false');
@@ -1266,7 +1266,7 @@ test.describe('Planer (planner rethink, package 3: „Noch offen“ in one move)
     await expect(preview).toContainText('1 bleibt an seinem Tag');
     // Nothing moved yet.
     await expect(open.locator('li')).toHaveCount(4);
-    await preview.getByRole('button', { name: 'Verwerfen' }).click();
+    await preview.getByRole('button', { name: 'Lassen' }).click();
     await expect(open.locator('li')).toHaveCount(4);
 
     // „Auswählen“: Monday's two things that are not fest onto Friday – one day pick, one undo.

@@ -2898,11 +2898,22 @@ function PlannerBoard() {
             value: (
               <HintLine
                 icon="sun"
+                testId="planner-off-line"
                 text={t.planner.room.dayOff}
                 action={{
                   label: t.planner.room.setWindow,
                   onClick: () => setSheetDate(shownDay.date),
                 }}
+                // QA 7 W1: a day off that still holds things has more than its time – „Nur das hier …“ stands here
+                // too (it left the page's ⋯; the over line is the over-full day's).
+                {...(tab === 'plan' && shownDay.rows.some(canMove)
+                  ? {
+                      second: {
+                        label: t.planner.keep.menu,
+                        onClick: () => startKeep(shownDay.date),
+                      },
+                    }
+                  : {})}
               />
             ),
           },

@@ -1315,10 +1315,13 @@ test('C3 Quelle öffnen: Mail', async ({ page, isMobile }, info) => {
   await row
     .getByRole('button', { name: 'Aktionen für Angebot Fahrradladen prüfen', exact: true })
     .click();
+  // Behind „Mehr …“ since QA 7 P14 (the second level of the row ⋯).
+  await page.getByRole('menuitem', { name: 'Mehr …' }).click();
   await expect(page.getByRole('menuitem').first()).toBeVisible();
   const menu = await page.getByRole('menuitem').allInnerTexts();
   expect(menu).toContain('Aus Mail: Angebot');
   expect(menu).not.toContain('Zur Mail');
+  await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('menuitem')).toHaveCount(0);
   await m.nav(chip, /E-Mail/);

@@ -603,7 +603,9 @@ test('D Planer öffnen bei Überlast', async ({ page, isMobile }, info) => {
     last = now;
   }
   const s = await stimulus(page);
-  await expect(page.getByText(/Noch ohne Tag/)).toHaveCount(0);
+  // QA 7 P15 (W1): „Noch ohne Tag“ also stands in the room (folded by default; the phone opened it above for the
+  // proposal, and the group keeps that choice).
+  await expect(page.locator('[data-group="wait"] h2').getByRole('button')).toHaveCount(1);
   // Rows outside the day columns = the waiting group (folded since package 1: only its head is a row).
   const waitingCount = await page.evaluate(() => {
     const all = document.querySelectorAll('main li').length;

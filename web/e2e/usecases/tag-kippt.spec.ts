@@ -414,9 +414,13 @@ async function keepOnly(
   // „Nur das hier …“ stands in the over line (QA 7 P5, P15), once the day's rows are drawn (not counted: the person
   // sees them first).
   await expect(sheet.getByRole('button', { name: /^Aktionen für / }).first()).toBeVisible();
+  // (A day off that holds things says so in its own hint line, with the same entry.)
   const entry = page
     .getByTestId('planner-over-line')
+    .or(page.getByTestId('planner-off-line'))
     .getByRole('button', { name: 'Nur das hier …' });
+  // „Nur das hier …“ stands in the over line only (QA 7 P15: it left the page's ⋯): a day that is not over-full has
+  // none.
   if (!(await entry.count())) return false;
   await hand.tap(entry);
   for (const title of keep) await hand.tap(checkOf(sheet, title));

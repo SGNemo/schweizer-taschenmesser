@@ -190,8 +190,11 @@ export async function suggestWeek(page: Page) {
   const link = page.getByTestId('suggest-week');
   const group = page.locator('[data-group="wait"] h2').getByRole('button');
   await expect(link.or(group).first()).toBeVisible();
-  if (!(await link.isVisible()) && (await group.getAttribute('aria-expanded')) !== 'true')
-    await group.click();
+  const opened =
+    !(await link.isVisible()) && (await group.getAttribute('aria-expanded')) !== 'true';
+  if (opened) await group.click();
   await link.click();
   await expect(page.getByTestId('plan-preview')).toBeVisible();
+  // The group folds again as it was (a scene step: the group keeps its choice on the device).
+  if (opened) await group.click();
 }
