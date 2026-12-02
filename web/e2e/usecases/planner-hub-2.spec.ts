@@ -160,6 +160,7 @@ type Price = { figure: string; max: number; until: [string, number | string] };
 // back into the plan from a module). Package 4 re-measured D1: closing what „Ganz öffnen“ opened returns to the room by
 // itself (L6), so the way through the navigation is left for the list and the note only – 17 → 14 (desktop), 16 → 13
 // (phone); the price is tightened to that.
+// QA 7 W3 (P14): D4's topic entries moved behind „Mehr …“ (desktop 23 → 29, phone 23 → 30), named for the maintainer.
 const PRICE: Record<string, Price[]> = {
   'B Finanzen und Mails abarbeiten · desktop-chrome': [
     { figure: 'taps', max: 18, until: ['taps', 17] },
@@ -171,7 +172,15 @@ const PRICE: Record<string, Price[]> = {
   'D1 Steht es im Plan, und wann · pixel-7': [{ figure: 'taps', max: 13, until: ['taps', 11] }],
   'D3 Vor einem Termin · desktop-chrome': [{ figure: 'taps', max: 5, until: ['taps', 4] }],
   'D3 Vor einem Termin · pixel-7': [{ figure: 'taps', max: 5, until: ['taps', 4] }],
-  'D4 Ein Thema · desktop-chrome': [{ figure: 'taps', max: 23, until: ['taps', 22] }],
+  'D4 Ein Thema · desktop-chrome': [
+    { figure: 'taps', max: 29, until: ['taps', 22] },
+    { figure: 'perThing', max: 21, until: ['taps', 22] },
+  ],
+  // QA 7 W3 (P14), maintainer to confirm: „Thema …“ / „Thema: Umzug“ stand behind „Mehr …“ – one tap more per thing.
+  'D4 Ein Thema · pixel-7': [
+    { figure: 'taps', max: 30, until: ['taps', 22] },
+    { figure: 'perThing', max: 21, until: ['taps', 22] },
+  ],
 };
 
 const base = { createdAt: 1, updatedAt: 1, deviceId: 'e2e', deletedAt: null, _f: {} };
@@ -1294,7 +1303,14 @@ test('C1 Bündel Haushalt', async ({ page, isMobile }, info) => {
   ).toBeVisible();
   const proposed = await minutesOf(page, 'Wäsche anstellen');
   await page.getByRole('button', { name: 'Aktionen für Wäsche anstellen', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Fokus starten' }).click();
+  // Behind „Mehr …“ (QA 7 P14); the next step's row says „Anfangen“ under it instead.
+  await page.getByRole('menuitem', { name: 'Mehr …' }).click();
+  const focus = page.getByRole('menuitem', { name: 'Fokus starten' });
+  if (await focus.count()) await focus.click();
+  else {
+    await page.keyboard.press('Escape');
+    await page.getByTestId('room-start').getByRole('button').click();
+  }
   await expect(page.getByRole('timer')).toBeVisible();
   await page.clock.setFixedTime(new Date(`${TODAY}T09:12:00`));
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
@@ -1874,6 +1890,9 @@ test('D4 Ein Thema', async ({ page, isMobile }, info) => {
     page.getByRole('button', { name: `Aktionen für ${title}`, exact: true }).first();
   const give = async (title: string, thing: string, first = false) => {
     await hand.tap(menuOf(title), `⋯ ${title}`, thing);
+    // The topic stands behind „Mehr …“ since QA 7 P14 (a blocker's ⋯ has no second level).
+    const more = page.getByRole('menuitem', { name: 'Mehr …' });
+    if (await more.count()) await hand.tap(more, 'Mehr …', thing);
     if (first) {
       await hand.tap(
         page.getByRole('menuitem', { name: 'Thema …', exact: true }),

@@ -150,6 +150,8 @@ describe('planner page', () => {
     expect(screen.queryByText('neu, nach Priorität')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Warum hier?' })).toBeNull();
     fireEvent.click(screen.getAllByRole('button', { name: 'Aktionen für Steuer' })[0]!);
+    // Behind „Mehr …“ (QA 7 P14).
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Mehr …' }));
     fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Warum hier?' }));
     // „Warum hier?“ names the source first (QA 7 P24).
     await waitFor(() =>
@@ -164,6 +166,7 @@ describe('planner page', () => {
     fireEvent.click(screen.getByRole('button', { name: /Noch ohne Tag/ }));
     expect(screen.queryByText('nicht im Plan')).toBeNull();
     fireEvent.click(screen.getAllByRole('button', { name: 'Aktionen für Keller' })[0]!);
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Mehr …' }));
     fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Warum hier?' }));
     await waitFor(() => expect(screen.getByText('Aus ToDos · nicht im Plan')).toBeInTheDocument());
   });
@@ -200,6 +203,7 @@ describe('planner page', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: '15 Min' }));
     await waitFor(async () => expect((await taskRepo.get(a.id))!.estimateMin).toBe(15));
     await open();
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Mehr …' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Als Pause …' }));
     const pause = await screen.findByRole('dialog', { name: 'Duschen als Pause' });
     fireEvent.click(within(pause).getByRole('button', { name: '1 h' }));
@@ -520,9 +524,9 @@ describe('planner page', () => {
     await waitFor(() => expect(then).toHaveAttribute('aria-expanded', 'false'));
     expect(rows()).toHaveLength(3);
     expect(await getMeta(THEN_WIDE_KEY)).toBe(false);
-    // The foot offers the two steps of a day; the day head opens the room.
-    expect(within(sheet).getByRole('button', { name: 'Rest verteilen' })).toBeInTheDocument();
-    expect(within(sheet).getByRole('button', { name: 'Tage einteilen' })).toBeInTheDocument();
+    // The foot offers the rest of today (QA 7 P15: „Vorschlag ansehen“, no „Tage einteilen“); the head opens the room.
+    expect(within(sheet).getByRole('button', { name: 'Vorschlag ansehen' })).toBeInTheDocument();
+    expect(within(sheet).queryByRole('button', { name: 'Tage einteilen' })).toBeNull();
     expect(within(sheet).getByRole('button', { name: 'Tag öffnen' })).toBeInTheDocument();
   });
 
@@ -633,7 +637,7 @@ describe('planner page', () => {
       const sheet = await screen.findByTestId('day-2026-11-09');
       await within(sheet).findByText('Ding 1');
       expect(within(sheet).getByRole('button', { name: 'Weitere Optionen' })).toBeInTheDocument();
-      expect(within(sheet).getByRole('button', { name: 'Rest verteilen' })).toBeInTheDocument();
+      expect(within(sheet).getByRole('button', { name: 'Vorschlag ansehen' })).toBeInTheDocument();
       expect(within(sheet).queryByRole('button', { name: 'Tage einteilen' })).toBeNull();
       // „Danach“ is folded on the phone until the user opens it.
       const then = within(sheet).getByRole('button', { name: /Danach · 2 Dinge/ });

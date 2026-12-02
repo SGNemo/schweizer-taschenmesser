@@ -228,7 +228,6 @@ export function DayPage({
   onThenToggle,
   empty,
   onRest,
-  onSetup,
   headEnd,
   onSwipe,
   dayEnd,
@@ -255,8 +254,6 @@ export function DayPage({
   empty: ReactNode;
   /** „Rest verteilen“ – only where it has something to act on (today). */
   onRest?: () => void;
-  /** „Tage einteilen“ as a link of the foot; left out where the foot's ⋯ already offers it (phone). */
-  onSetup?: () => void;
   /** Beside the day title (the page's ⋯ on the phone). */
   headEnd?: ReactNode;
   /** Phone: a sideways swipe on the sheet, not started on a row (`1` = the next day). */
@@ -398,7 +395,7 @@ export function DayPage({
             <span>{t.planner.head.over(compact(day.over))}</span>
             {onSpread ? (
               <button type="button" className={styles.textLink} onClick={onSpread}>
-                {t.planner.rest.link}
+                {t.planner.suggest.look}
               </button>
             ) : null}
             {onKeep ? (
@@ -480,21 +477,15 @@ export function DayPage({
 
         {hints}
 
-        {anyThing && (onRest || onSetup) ? (
+        {/* The rest of today („Vorschlag ansehen“, QA 7 P15; was „Rest verteilen“): an overbooked day offers it once,
+            on its line above (that day's things that are not fest). „Tage einteilen“ is the first start's only. */}
+        {anyThing && onRest && !(state === 'over' && onSpread) ? (
           <div className={styles.sheetFoot}>
-            {/* An overbooked day offers „Rest verteilen“ once: on its line above (that day's things that are not fest). */}
-            {anyThing && onRest && !(state === 'over' && onSpread) ? (
-              <span data-testid="rest-link">
-                <button type="button" className={styles.textLink} onClick={onRest}>
-                  {t.planner.rest.link}
-                </button>
-              </span>
-            ) : null}
-            {anyThing && onSetup ? (
-              <button type="button" className={styles.textLink} onClick={onSetup}>
-                {t.planner.daySetup.open}
+            <span data-testid="rest-link">
+              <button type="button" className={styles.textLink} onClick={onRest}>
+                {t.planner.suggest.look}
               </button>
-            ) : null}
+            </span>
           </div>
         ) : null}
       </div>

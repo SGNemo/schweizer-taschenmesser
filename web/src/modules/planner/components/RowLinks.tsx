@@ -269,8 +269,10 @@ export function useActionMenu(action: { label: string; to: string } | undefined)
 }
 
 /**
- * The row's ⋯ in its order: the action's word, the day's steps („Verschieben …“, „Später“, „Dauer …“ …), the links
- * under „Verknüpft“, then the group „Mehr“ (the first entry that carries a heading).
+ * The row's ⋯ in its order (QA 7 P14): the action's word and the day's steps („Los“, „Verschieben …“, „Später“,
+ * „Dauer …“, „Aufteilen …“) on the first level; everything from the group „Mehr“ on (the first entry that carries a
+ * heading) and the links under „Verknüpft“ behind „Mehr …“, a second level. The flat list stays the callers' (their
+ * filters by id); only what the ⋯ shows is nested.
  */
 export function withLinks(
   menu: RowMenuItem[],
@@ -279,5 +281,18 @@ export function withLinks(
 ): RowMenuItem[] {
   const at = menu.findIndex((item) => item.group !== undefined);
   const split = at < 0 ? menu.length : at;
-  return [...action, ...menu.slice(0, split), ...links, ...menu.slice(split)];
+  // The second level needs no heading „Mehr“: „Mehr …“ leads into it.
+  const rest = menu.slice(split).map((item, i) => {
+    if (i > 0) return item;
+    const { group: _heading, ...plain } = item;
+    return plain;
+  });
+  const more = [...rest, ...links];
+  return [
+    ...action,
+    ...menu.slice(0, split),
+    ...(more.length
+      ? [{ id: 'more', label: t.planner.row.moreMenu, onSelect: () => undefined, items: more }]
+      : []),
+  ];
 }

@@ -117,7 +117,7 @@ for (const scheme of ['light', 'dark'] as const)
     await expect(offer).toContainText('Einiges wartet.');
     await shot(page, `pass-offer-${scheme}`);
     await axe(page);
-    await offer.getByRole('button', { name: 'Einmal durchgehen' }).click();
+    await offer.getByRole('button', { name: 'Durchgehen' }).click();
     const pass = page.getByTestId('planner-pass');
     const head = pass.getByRole('heading', { name: /Was davon ist schon erledigt\?/ });
     await expect(head).toBeFocused();
@@ -151,7 +151,7 @@ test('Esc leaves the pass for the surface it was opened from; what was confirmed
   await seed(page);
   await page.goto(`/planner?week=${TODAY}`);
   await expect(page.getByTestId('pass-offer')).toBeVisible();
-  await page.getByTestId('pass-offer').getByRole('button', { name: 'Einmal durchgehen' }).click();
+  await page.getByTestId('pass-offer').getByRole('button', { name: 'Durchgehen' }).click();
   await expect(page.getByTestId('planner-pass')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page).toHaveURL(new RegExp(`[?&]week=${TODAY}`));

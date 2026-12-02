@@ -483,9 +483,14 @@ function PlannerBoard() {
   const { canDone, canAssign, canLater } = abilities;
 
   const answered = !!pending || !!ask || !!sayLine;
+  // QA 7 P15: a proposal opened at its place („Vorschlag ansehen“) stands above the day; a sentence's preview stays
+  // under the field that asked for it. The desktop's overview has the field above the day already.
+  const previewUp = !!pending && !pending.fromField && (!!room || phone);
+  const previewRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (answered) answerRef.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [answered]);
+    if (answered)
+      (previewUp ? previewRef : answerRef).current?.scrollIntoView?.({ block: 'nearest' });
+  }, [answered, previewUp]);
 
   const titles = data?.titles ?? {};
   const board = data?.board;
@@ -601,7 +606,7 @@ function PlannerBoard() {
   /**
    * „Rest verteilen“ on the line „2 h 10 mehr als planbar“ of a day: the day's things that are not „fest“ (and not a
    * fixed block or a source's dated turn) go to the proposer, that day first, nothing before it – as a preview. The
-   * fixed ones stay and are named („1 bleibt: fest“).
+   * fixed ones stay and are named („1 bleibt am Mi“).
    */
   async function showSpread(day: BoardDay) {
     // With a topic shown the sheet lists only its things, but the day is over-full as a whole: all of it is spread.
@@ -621,7 +626,7 @@ function PlannerBoard() {
     setAsk(undefined);
     if (loose.length === 0) {
       setPending(undefined);
-      setSayLine(t.planner.spread.fixed(fixed));
+      setSayLine(t.planner.spread.fixed(fixed, open ? undefined : dayName(from)));
       return;
     }
     setSayLine(undefined);
@@ -634,7 +639,7 @@ function PlannerBoard() {
         data: {
           lines: [
             open ? t.planner.open.spreadLine : t.planner.spread.line,
-            ...(fixed > 0 ? [t.planner.spread.fixed(fixed)] : []),
+            ...(fixed > 0 ? [t.planner.spread.fixed(fixed, open ? undefined : dayName(from))] : []),
           ],
           noCounts: true,
           dues: board ? duesOf(board) : {},
@@ -1398,7 +1403,10 @@ function PlannerBoard() {
         ]
       : noStart
         ? full.filter((m) => m.id !== 'go' && m.id !== 'focus')
-        : full;
+        : // QA 7 P14: the row that shows „Anfangen“ under it says „Fokus starten“ no second time.
+          roomStart && roomNext?.unitId === row.unitId && !hasOpenSteps(roomNext.entry)
+          ? full.filter((m) => m.id !== 'focus')
+          : full;
     return (
       <ThingRow
         key={row.unitId}
@@ -1576,7 +1584,7 @@ function PlannerBoard() {
             {t.planner.open.allToday}
           </Button>
           <Button variant="ghost" onClick={() => void showSpreadOpen()}>
-            {t.planner.open.spread}
+            {t.planner.suggest.look}
           </Button>
           <Button variant="ghost" onClick={() => setSelecting(true)}>
             {t.planner.open.select}
@@ -1974,16 +1982,8 @@ function PlannerBoard() {
     ...(!room && phone && !grid && start === thisWeek
       ? [{ id: 'grid', label: t.planner.board.gridViewMenu, onSelect: toggleGrid }]
       : []),
-    // „Woche vorschlagen“ lays things on other days: the overview's.
-    ...(room
-      ? []
-      : [
-          {
-            id: 'replan',
-            label: t.planner.head.replan,
-            onSelect: () => void showPreview([{ op: 'replan', reshuffle: false }]),
-          },
-        ]),
+    // QA 7 P15: no proposal in ⋯ – „Vorschlag ansehen“ stands where something can be distributed (the over-full
+    // day, today's foot, „Noch ohne Tag“, the tab „Noch offen“, the week widget).
     // „Auswählen“ (package 5): several things of the shown day onto one day – where something can move.
     ...(tab === 'plan' && shownDay && shownDay.rows.some(canMove)
       ? [
@@ -1997,8 +1997,7 @@ function PlannerBoard() {
               if (sayLine === t.planner.keep.fromSentence) setSayLine(undefined);
             },
           },
-          // „Nur das hier …“ (use case „Tag kippt“): tick what stays, the rest goes in one move.
-          { id: 'keep', label: t.planner.keep.menu, onSelect: () => startKeep(shownDay.date) },
+          // „Nur das hier …“ stands in the over line only (QA 7 P5, P15).
         ]
       : []),
     // T3 (package 11): once a topic exists.
@@ -2024,13 +2023,10 @@ function PlannerBoard() {
     { id: 'paste', label: t.planner.paste.menu, onSelect: () => setPasting('') },
     // „Plan als Text kopieren“ (P3): only on his tap, only to the clipboard, only titles, days, minutes and the goal.
     { id: 'copy', label: t.planner.copy.menu, onSelect: () => void copyPlan() },
-    // „Woche prüfen“ and „Tage einteilen“ belong to the overview (its words `check`, `start`).
+    // „Woche prüfen“ belongs to the overview; „Tage einteilen“ only as the first start (empty state, welcome card).
     ...(room
       ? []
-      : [
-          { id: 'check', label: t.planner.check.title, onSelect: () => setChecking(true) },
-          { id: 'days', label: t.planner.daySetup.open, onSelect: () => setSettingUp(true) },
-        ]),
+      : [{ id: 'check', label: t.planner.check.title, onSelect: () => setChecking(true) }]),
   ];
   // The page's ⋯: in the head's title row on the desktop; on the phone (no action in the module head) beside the
   // sheet's day title.
@@ -2413,109 +2409,137 @@ function PlannerBoard() {
       aria-label={t.planner.wait.suggestName}
       onClick={() => void showPreview([{ op: 'replan', reshuffle: false }])}
     >
-      {t.planner.head.replan}
+      {t.planner.suggest.look}
     </button>
   );
   const laterRows = laterList ?? [];
-  const waitingBlock =
-    waiting.length > 0 || laterRows.length > 0 ? (
-      <div className={styles.waiting}>
-        {/* „Woche vorschlagen“ (package 6): reachable with the group folded – a dumped pile is two taps from its days
+  // The room shows „Noch ohne Tag“ only (QA 7 P15); the groups of later things stay the overview's.
+  const waitingBlock = (room ? noDay.length > 0 : waiting.length > 0 || laterRows.length > 0) ? (
+    <div className={styles.waiting}>
+      {/* „Woche vorschlagen“ (package 6): reachable with the group folded – a dumped pile is two taps from its days
             (the link, then „Übernehmen“ in the preview); nothing moves before that. On the phone the link stands
             inside the open group (the page keeps its height: planner-hub M-3, the field whole on arrival). */}
-        {!phone && noDay.some(proposable) ? (
-          <p className={styles.waitSuggest}>{suggestWeek}</p>
-        ) : null}
-        <GroupedList
-          listId="planner"
-          groups={[
-            ...(noDay.length
-              ? [
-                  {
-                    // Folded by default (Q4 a); a new id, so an old „closed“ choice is not read as „open“.
-                    id: 'wait',
-                    defaultClosed: true,
-                    label: t.planner.wait.title,
-                    count: noDay.length,
-                    detail: t.planner.wait.calm,
-                    // The overload figure once the group is open: neutral text, no tone (CONCEPT §7); on the phone
-                    // „Woche vorschlagen“ beside it (the phone's page keeps its height: its field stays whole).
-                    ...(overflow > 0 || (phone && noDay.some(proposable)) || waitSelect
-                      ? {
-                          action: (
-                            <span className={styles.waitActions}>
-                              {overflow > 0 ? (
-                                <p className={styles.reason} data-testid="planner-overload">
-                                  {overloadText(overflow)}
-                                </p>
-                              ) : null}
-                              {phone && noDay.some(proposable) ? suggestWeek : null}
-                              {waitSelect}
-                            </span>
-                          ),
-                        }
-                      : {}),
-                    children: (
-                      <>
-                        {/* P5 (package 2): one quiet offer under the group's head, money before mail. */}
-                        {data?.pileOffer ? (
-                          <PileOffer
-                            key={data.pileOffer.area}
-                            area={data.pileOffer.area}
-                            n={data.pileOffer.n}
-                          />
-                        ) : null}
-                        {waitSelectBar}
-                        {waitRows(noDay, true)}
-                      </>
-                    ),
-                  },
-                ]
-              : []),
-            ...(laidLater.length
-              ? [
-                  {
-                    id: 'later',
-                    defaultClosed: true,
-                    label: t.planner.wait.laterTitle,
-                    count: laidLater.length,
-                    children: waitRows(laidLater),
-                  },
-                ]
-              : []),
-            // „Nächste Wochen“ (use case „Tag kippt“): kept for later, not crossed out; back only by his tap.
-            ...(laterRows.length
-              ? [
-                  {
-                    id: 'nextWeeks',
-                    defaultClosed: true,
-                    label: t.planner.keep.laterGroup,
-                    count: laterRows.length,
-                    detail: t.planner.keep.laterHint,
-                    children: (
-                      <ul className={styles.laterList} data-testid="planner-later">
-                        {laterRows.map((e) => (
-                          <li key={`${e.moduleId}:${e.id}`}>
-                            <span>{e.title}</span>
-                            <button
-                              type="button"
-                              className={styles.textLink}
-                              aria-label={t.planner.keep.backName(e.title)}
-                              onClick={() => void bringBack(e, titles)}
-                            >
-                              {t.planner.keep.back}
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    ),
-                  },
-                ]
-              : []),
-          ]}
-        />
-      </div>
-    ) : null;
+      {!phone && noDay.some(proposable) ? (
+        <p className={styles.waitSuggest}>{suggestWeek}</p>
+      ) : null}
+      <GroupedList
+        listId="planner"
+        groups={[
+          ...(noDay.length
+            ? [
+                {
+                  // Folded by default (Q4 a); a new id, so an old „closed“ choice is not read as „open“.
+                  id: 'wait',
+                  defaultClosed: true,
+                  label: t.planner.wait.title,
+                  count: noDay.length,
+                  detail: t.planner.wait.calm,
+                  // The overload figure once the group is open: neutral text, no tone (CONCEPT §7); on the phone
+                  // „Woche vorschlagen“ beside it (the phone's page keeps its height: its field stays whole).
+                  ...(overflow > 0 || (phone && noDay.some(proposable)) || waitSelect
+                    ? {
+                        action: (
+                          <span className={styles.waitActions}>
+                            {overflow > 0 ? (
+                              <p className={styles.reason} data-testid="planner-overload">
+                                {overloadText(overflow)}
+                              </p>
+                            ) : null}
+                            {phone && noDay.some(proposable) ? suggestWeek : null}
+                            {waitSelect}
+                          </span>
+                        ),
+                      }
+                    : {}),
+                  children: (
+                    <>
+                      {/* P5 (package 2): one quiet offer under the group's head, money before mail. */}
+                      {data?.pileOffer ? (
+                        <PileOffer
+                          key={data.pileOffer.area}
+                          area={data.pileOffer.area}
+                          n={data.pileOffer.n}
+                        />
+                      ) : null}
+                      {waitSelectBar}
+                      {waitRows(noDay, true)}
+                    </>
+                  ),
+                },
+              ]
+            : []),
+          ...(laidLater.length && !room
+            ? [
+                {
+                  id: 'later',
+                  defaultClosed: true,
+                  label: t.planner.wait.laterTitle,
+                  count: laidLater.length,
+                  children: waitRows(laidLater),
+                },
+              ]
+            : []),
+          // „Nächste Wochen“ (use case „Tag kippt“): kept for later, not crossed out; back only by his tap.
+          ...(laterRows.length && !room
+            ? [
+                {
+                  id: 'nextWeeks',
+                  defaultClosed: true,
+                  label: t.planner.keep.laterGroup,
+                  count: laterRows.length,
+                  detail: t.planner.keep.laterHint,
+                  children: (
+                    <ul className={styles.laterList} data-testid="planner-later">
+                      {laterRows.map((e) => (
+                        <li key={`${e.moduleId}:${e.id}`}>
+                          <span>{e.title}</span>
+                          <button
+                            type="button"
+                            className={styles.textLink}
+                            aria-label={t.planner.keep.backName(e.title)}
+                            onClick={() => void bringBack(e, titles)}
+                          >
+                            {t.planner.keep.back}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ),
+                },
+              ]
+            : []),
+        ]}
+      />
+    </div>
+  ) : null;
+
+  const previewNode = pending ? (
+    <PlanPreview
+      data={pending.data}
+      nameOf={nameOf}
+      busy={busy}
+      onApply={() => void apply()}
+      onDiscard={discard}
+      // QA 7 P11: the four weeks after the plan's days, where there is room again.
+      {...(data
+        ? {
+            onLater: () => {
+              discard();
+              setView({
+                span4: true,
+                week: weekOf(addDaysStr(now, Number(data.settings.horizonDays))),
+              });
+            },
+          }
+        : {})}
+      onSplit={(key) =>
+        void showPreview([...pending.ops, { op: 'split', key }], pending.fromField, pending.local)
+      }
+      // A proposal is looked at, then taken or left („Lassen“); a sentence's preview is discarded.
+      {...(pending.fromField ? {} : { discardLabel: t.planner.suggest.leave })}
+    />
+  ) : null;
+  const previewAbove = previewUp ? <div ref={previewRef}>{previewNode}</div> : null;
 
   // What the planner understood, or asks back: right under the field it answers (on the phone, where the page has
   // no field, above the week).
@@ -2536,34 +2560,7 @@ function PlannerBoard() {
           ))}
         </div>
       ) : null}
-      {pending ? (
-        <PlanPreview
-          data={pending.data}
-          nameOf={nameOf}
-          busy={busy}
-          onApply={() => void apply()}
-          onDiscard={discard}
-          // QA 7 P11: the four weeks after the plan's days, where there is room again.
-          {...(data
-            ? {
-                onLater: () => {
-                  discard();
-                  setView({
-                    span4: true,
-                    week: weekOf(addDaysStr(now, Number(data.settings.horizonDays))),
-                  });
-                },
-              }
-            : {})}
-          onSplit={(key) =>
-            void showPreview(
-              [...pending.ops, { op: 'split', key }],
-              pending.fromField,
-              pending.local,
-            )
-          }
-        />
-      ) : null}
+      {pending && !previewUp ? previewNode : null}
     </div>
   );
 
@@ -3022,11 +3019,22 @@ function PlannerBoard() {
             value: (
               <HintLine
                 icon="sun"
+                testId="planner-off-line"
                 text={t.planner.room.dayOff}
                 action={{
                   label: t.planner.room.setWindow,
                   onClick: () => setSheetDate(shownDay.date),
                 }}
+                // QA 7 W1: a day off that still holds things has more than its time – „Nur das hier …“ stands here
+                // too (it left the page's ⋯; the over line is the over-full day's).
+                {...(tab === 'plan' && shownDay.rows.some(canMove)
+                  ? {
+                      second: {
+                        label: t.planner.keep.menu,
+                        onClick: () => startKeep(shownDay.date),
+                      },
+                    }
+                  : {})}
               />
             ),
           },
@@ -3042,7 +3050,7 @@ function PlannerBoard() {
                 {...(shownDay.rows.some(movable)
                   ? {
                       action: {
-                        label: t.planner.rest.link,
+                        label: t.planner.suggest.look,
                         onClick: () => void showSpread(shownDay),
                       },
                     }
@@ -3318,6 +3326,8 @@ function PlannerBoard() {
         }
         {...(roomStage ? { stage: roomStage } : {})}
         {...(roomStart ? { startActions: roomStart } : {})}
+        preview={previewAbove}
+        waiting={waitingBlock}
         {...(phone
           ? {
               onSwipe: (dir: 1 | -1) => {
@@ -3440,6 +3450,7 @@ function PlannerBoard() {
                   </p>
                 ) : null}
 
+                {room ? null : previewAbove}
                 {room ? null : tab === 'open' ? (
                   openBlock
                 ) : (
@@ -3528,8 +3539,6 @@ function PlannerBoard() {
                         }
                         hints={dayHints(shownDay)}
                         {...(shownDay.date >= now ? { titleRef } : {})}
-                        // On the phone the page's ⋯ stands in the sheet's head and holds „Tage einteilen“: said once.
-                        onSetup={phone ? undefined : () => setSettingUp(true)}
                         // „Tag öffnen“ in the day's head (LOOK §2), the phone's page ⋯ beside it.
                         headEnd={
                           shownDay.date >= now || phone ? (

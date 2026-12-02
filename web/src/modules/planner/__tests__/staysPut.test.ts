@@ -260,7 +260,7 @@ const cases: Case[] = [
     },
   },
   {
-    name: 'setLocked („Fest an diesem Tag“)',
+    name: 'setLocked („Bleibt am …“)',
     run: async () => setLocked(await entryOf('p3'), true, {}),
     named: ['p3'],
     did: async () => {
@@ -444,7 +444,7 @@ const cases: Case[] = [
     to: TUE,
     did: async () => {
       expect(await assignmentRepo.get(`${key('p2')}#0`)).toMatchObject({ date: MON, locked: true });
-      expect(lastToast()).toBe('Verteilt.\n1 bleibt: fest');
+      expect(lastToast()).toBe('Verteilt.\n1 bleibt am Mo');
     },
   },
   // Package 3 (planner rethink): the tab „Noch offen“ in one move – each action names its things, one undo.
@@ -481,7 +481,7 @@ const cases: Case[] = [
     toAtLeast: WED,
     did: async () => {
       expect(await assignmentRepo.get(`${key('p2')}#0`)).toMatchObject({ date: MON, locked: true });
-      expect(lastToast()).toBe('Verteilt.\n1 bleibt: fest');
+      expect(lastToast()).toBe('Verteilt.\n1 bleibt an seinem Tag');
     },
   },
   {

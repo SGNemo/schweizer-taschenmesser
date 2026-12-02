@@ -64,3 +64,10 @@
     display: none;
   }
 }
+/* „Zurück“ of a second level: the arrow leads, the word follows. */
+.back {
+  justify-content: flex-start;
+}
+.label {
+  flex: 1;
+}
