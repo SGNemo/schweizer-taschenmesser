@@ -1744,6 +1744,13 @@ function PlannerBoard() {
 
   // A row a drag or „Auswählen“ can move: a thing of a source that is not a fixed block or left out.
   const canMove = (r: BoardRow) => !!r.entry && !r.fixed && r.item?.excluded !== true;
+  /** „Nur das hier …“ (use case „Tag kippt“): tick what stays on the day, the rest goes in one move. */
+  const startKeep = (date: string) => {
+    setDayChosen(new Set());
+    setKeeping(true);
+    setDayPicking(date);
+    if (sayLine === t.planner.keep.fromSentence) setSayLine(undefined);
+  };
   // The day selection belongs to the shown day of the tab „Plan“: another day or the other tab ends it (adjusting
   // state during render).
   if (dayPicking && (tab !== 'plan' || (shownDay && shownDay.date !== dayPicking))) {
@@ -1970,16 +1977,7 @@ function PlannerBoard() {
             },
           },
           // „Nur das hier …“ (use case „Tag kippt“): tick what stays, the rest goes in one move.
-          {
-            id: 'keep',
-            label: t.planner.keep.menu,
-            onSelect: () => {
-              setDayChosen(new Set());
-              setKeeping(true);
-              setDayPicking(shownDay.date);
-              if (sayLine === t.planner.keep.fromSentence) setSayLine(undefined);
-            },
-          },
+          { id: 'keep', label: t.planner.keep.menu, onSelect: () => startKeep(shownDay.date) },
         ]
       : []),
     // T3 (package 11): once a topic exists.
@@ -2902,6 +2900,14 @@ function PlannerBoard() {
                       },
                     }
                   : {})}
+                {...(tab === 'plan' && shownDay.rows.some(canMove)
+                  ? {
+                      second: {
+                        label: t.planner.keep.menu,
+                        onClick: () => startKeep(shownDay.date),
+                      },
+                    }
+                  : {})}
               />
             ),
           },
@@ -3357,6 +3363,12 @@ function PlannerBoard() {
                         // Only where something can go: a day over its time by fixed blocks, turns or locks alone has no link.
                         onSpread={
                           shownDay.rows.some(movable) ? () => void showSpread(shownDay) : undefined
+                        }
+                        // QA 7 P5: „Nur das hier …“ where the over line is, not only in the day's ⋯.
+                        onKeep={
+                          tab === 'plan' && shownDay.rows.some(canMove)
+                            ? () => startKeep(shownDay.date)
+                            : undefined
                         }
                         hints={dayHints(shownDay)}
                         {...(shownDay.date >= now ? { titleRef } : {})}

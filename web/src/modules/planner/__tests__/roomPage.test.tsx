@@ -213,3 +213,14 @@ describe('the overview', () => {
     expect(w.meta).toEqual([]);
   });
 });
+
+describe('QA 7 P5: „Nur das hier …“ on the overload line', () => {
+  it('the room’s overload line offers „Rest verteilen“ and „Nur das hier …“; the second starts choosing what stays', async () => {
+    await assignmentRepo.update(`${keys['Heute B']}#0`, { minutes: 400 } as never);
+    draw(`/planner?day=${TODAY}`);
+    const line = await screen.findByTestId('planner-over-line');
+    expect(within(line).getByRole('button', { name: 'Rest verteilen' })).toBeInTheDocument();
+    fireEvent.click(within(line).getByRole('button', { name: 'Nur das hier …' }));
+    expect(await screen.findByText('Tipp an, was heute bleibt.')).toBeInTheDocument();
+  });
+});

@@ -1165,10 +1165,11 @@ test.describe('Planer (planner rethink, package 2: lock words, overbooking, chip
     await enter(page, 'Umzug 3 Std');
     await expect(toast(page)).toContainText('Liegt auf Mo');
     await expect(page.getByTestId('planner-over-line')).toHaveCount(0);
-    await enter(page, 'Keller 1 Std');
+    // Without a day word it would go to the next day with room (QA 7 P2); „heute“ lays it on the full day.
+    await enter(page, 'Keller 1 Std heute');
     await expect(toast(page)).toContainText('Liegt auf Mo. Jetzt ist mehr geplant als planbar.');
     const over = page.getByTestId('planner-over-line');
-    await expect(over).toHaveText(/^58 Min mehr als planbarRest verteilen$/);
+    await expect(over).toHaveText(/^58 Min mehr als planbarRest verteilenNur das hier …$/);
     await expect(over.locator('svg')).toHaveCount(0);
     await expect(page.getByTestId('week-2026-11-09')).toContainText('+ 58 Min mehr');
     // „Rest verteilen“ of this day: a preview of what is not „fest“; the lock keeps Strom on Monday.
