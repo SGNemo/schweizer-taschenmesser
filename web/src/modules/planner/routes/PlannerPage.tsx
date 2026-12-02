@@ -3364,9 +3364,11 @@ function PlannerBoard() {
       <AppointmentLinks.Provider value={appointmentLinks}>
         <MeasureShown.Provider value={data?.settings.measurePropose !== false}>
           <PageHeader title={t.planner.title}>
+            {/* While today's room offers „Anfangen“/„Los“, that is the view's one filled step and this steps back. */}
             <PageAction
               short={t.planner.add.short}
               onClick={startCapture}
+              variant={roomStart ? 'secondary' : 'primary'}
               testId="planner-head-add"
             >
               {t.planner.add.headAction}

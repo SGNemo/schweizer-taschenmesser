@@ -96,10 +96,11 @@ function readFigure(): Figure | null {
 }
 
 /** Desktop main action (null: deliberately none) and ⋯ of the modules the plan names (HD3). */
-/** `action` undefined: the module keeps the action it has, only its ⋯ is checked. */
-const HEAD_ACTIONS: Record<string, { action?: string | null; more: boolean }> = {
+/** `action` undefined: the module keeps the action it has; `more` undefined: the ⋯ is not checked here. */
+const HEAD_ACTIONS: Record<string, { action?: string | null; more?: boolean }> = {
   planner: { action: 'Einplanen', more: true },
-  accounts: { action: null, more: true },
+  // The seeded vault is locked: no ⋯ then (nothing to lock); the open vault's ⋯ is checked in `e2e/accounts.spec.ts`.
+  accounts: { action: null },
   chat: { action: 'Neuer Chat', more: true },
   maps: { more: true },
   downloads: { more: true },
@@ -149,7 +150,7 @@ async function check(page: Page, phone: boolean) {
     if (!phone && want) {
       if (want.action !== undefined)
         expect.soft(f.action, `${path}: main action in the head`).toBe(want.action);
-      expect.soft(f.more, `${path}: ⋯ in the head`).toBe(want.more);
+      if (want.more !== undefined) expect.soft(f.more, `${path}: ⋯ in the head`).toBe(want.more);
     }
   }
   console.log(
