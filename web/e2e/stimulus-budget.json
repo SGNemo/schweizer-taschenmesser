@@ -116,7 +116,7 @@
     "d1920--disk": {
       "height": 1080,
       "buttons": 24,
-      "links": 11,
+      "links": 13,
       "icons": 31,
       "firstScreenActions": 35,
       "borders": 0,
@@ -128,7 +128,7 @@
     "d1920--disk-scan": {
       "height": 1080,
       "buttons": 24,
-      "links": 11,
+      "links": 13,
       "icons": 31,
       "firstScreenActions": 35,
       "borders": 0,

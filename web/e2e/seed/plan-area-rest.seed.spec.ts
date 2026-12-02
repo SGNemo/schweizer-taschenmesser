@@ -73,20 +73,15 @@ test.describe('plan area, Planer and Karten on tone steps (package 0b-4b, part 2
       expect(field!.y + field!.height).toBeLessThanOrEqual(week!.y);
     });
 
-    test('Wetter: the stage draws its default signature without a surface (design check K7)', async ({
+    test('Wetter: the stage draws no lone mark under the title (QA 7 W6, was design check K7)', async ({
       page,
     }) => {
       await startSeeded(page);
       await openPage(page, '/weather');
-      const mark = page.locator(
-        '[data-testid="module-signature"][data-default="true"] span[data-signature]',
-      );
-      await expect(mark).toBeVisible();
-      const drawn = await mark.evaluate((el) => {
-        const s = getComputedStyle(el);
-        return { background: s.backgroundColor, shadow: s.boxShadow };
-      });
-      expect(drawn).toEqual({ background: 'rgba(0, 0, 0, 0)', shadow: 'none' });
+      await expect(page.locator('[data-testid="module-frame"] h1')).toBeVisible();
+      await expect(
+        page.locator('[data-testid="module-signature"] span[data-signature]'),
+      ).toHaveCount(0);
     });
 
     test('Karten: an empty list of routes offers its one step', async ({ page }) => {
