@@ -1,6 +1,6 @@
 # Overview after QA round 7 (D2) – directions and fix packages
 
-Design round, no product code. Findings: `docs/qa/round-7/FINDINGS.md` (Ü1, Ü11, Ü12, G7; arrives with #1249). Mockups and screenshots: PR text of `design/qa7-home` only. Rules it stays inside: [MODULE-IDENTITY](../MODULE-IDENTITY.md) (stripe rule, "Cards stay plain", Loudness), [FOCUS-GUIDELINES](../FOCUS-GUIDELINES.md). **State: waits for the maintainer's choice; nothing below is decided.**
+Design round, no product code. Findings: [round 7](../../qa/round-7/FINDINGS.md) (Ü1, Ü11, Ü12, G7); packages named below: [round-7 plan](../../qa/round-7/PLAN.md). Mockups and screenshots: PR text of `design/qa7-home` only. Rules it stays inside: [MODULE-IDENTITY](../MODULE-IDENTITY.md) (stripe rule, "Cards stay plain", Loudness), [FOCUS-GUIDELINES](../FOCUS-GUIDELINES.md). **State: waits for the maintainer's choice; nothing below is decided.**
 
 ## Ist (seeded Dev-Preview, medium, 2026-12-02, 1440 × 900 and 412 × 915)
 
