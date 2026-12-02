@@ -53,7 +53,7 @@ test.describe('UI round 6 – desktop 1920', () => {
     seeded: { scale: 'small', desktop: true, preview: true },
   });
 
-  test('U19: the detailed overview has no holes between widgets, and every row is flush', async ({
+  test('U19 + QA round 7 Ü2: the cards of a row start on one line and are as high as their content (no stretching)', async ({
     page,
   }) => {
     await page.addInitScript(() => localStorage.setItem('tm-home-view', 'all'));
@@ -74,26 +74,29 @@ test.describe('UI round 6 – desktop 1920', () => {
             h: r.height,
           };
         });
-        const top = Math.min(...boxes.map((b) => b.y));
-        // Above every card, in the columns it covers, the nearest card ends one gap higher (or the grid starts).
-        const free = boxes
-          .map((b) => {
-            const above = boxes
-              .filter((o) => o.y < b.y && o.x < b.x + b.w - 1 && o.x + o.w > b.x + 1)
-              .map((o) => o.y + o.h);
-            return { id: b.id, free: Math.round(b.y - (above.length ? Math.max(...above) : top)) };
+        // Ü2 (QA round 7): a card is never pulled down to its row's tallest card – its frame ends where its content
+        // ends. Rows still start flush: the next row begins one gap under the tallest card of the row above.
+        // the frame is never stretched: the grid aligns at the start and no card grows in its cell
+        const stretched = Array.from(g.children)
+          .filter((c) => {
+            const card = c.querySelector(':scope > section');
+            return (
+              getComputedStyle(g).alignItems !== 'start' ||
+              (card !== null && getComputedStyle(card).flexGrow !== '0')
+            );
           })
-          .filter((x) => x.free > gap + 2);
-        // Round "Tiefe" (fix/home-polish): cards that start on one line end on one line.
-        const rows = new Map<number, number[]>();
-        for (const b of boxes)
-          rows.set(Math.round(b.y), [...(rows.get(Math.round(b.y)) ?? []), b.y + b.h]);
-        const ragged = [...rows.values()].filter(
-          (ends) => Math.max(...ends) - Math.min(...ends) > 1,
-        );
-        return { free, ragged: ragged.length };
+          .map((c) => c.getAttribute('data-testid'));
+        const rows = [...new Set(boxes.map((b) => Math.round(b.y)))].sort((a, b) => a - b);
+        const gaps = rows
+          .slice(1)
+          .map((y, i) => {
+            const above = boxes.filter((b) => Math.round(b.y) === rows[i]);
+            return Math.round(y - Math.max(...above.map((b) => b.y + b.h)));
+          })
+          .filter((d) => d > gap + 2 || d < 0);
+        return { stretched, gaps };
       });
-    await expect.poll(holes, { timeout: 15_000 }).toEqual({ free: [], ragged: 0 });
+    await expect.poll(holes, { timeout: 15_000 }).toEqual({ stretched: [], gaps: [] });
   });
 
   test('U19: editing shows the same grid in the saved order; Fertig keeps it', async ({ page }) => {
@@ -113,10 +116,10 @@ test.describe('UI round 6 – desktop 1920', () => {
 
   test('U49: the calm overview ends flush with the "Heute" card', async ({ page }) => {
     await start(page, '/');
-    // The seeded calm view shows the one "Heute" card (no pins); wait for it before measuring. Since package 0b-7
-    // "Ruhig" has no agenda (strip + "Heute" card + pins): the strip ends where the card ends.
+    // The seeded calm view shows the "Heute" card, "Heute geschafft" and "Heute dran" (QA round 7 H1; no pins); wait
+    // for them before measuring. Since package 0b-7 "Ruhig" has no agenda: the strip ends where the cards end.
     const widgets = page.locator('[data-testid="home-grid"] > [data-testid^="widget-"]');
-    await expect(widgets).toHaveCount(1);
+    await expect(widgets).toHaveCount(3);
     await expect(page.getByTestId('agenda')).toHaveCount(0);
     const strip = page.locator('section[aria-label="Jetzt wichtig"] > ul').first();
     await expect(strip).toBeVisible();
@@ -129,9 +132,8 @@ test.describe('UI round 6 – desktop 1920', () => {
     // The cards share the full width: the last one ends where the card below ends.
     expect(cards.length).toBeGreaterThan(0);
     expect(Math.abs(Math.max(...cards) - grid!.x - grid!.width)).toBeLessThan(2);
-    // The single calm card takes the full width.
-    const w = await widgets.first().boundingBox();
-    expect(Math.abs(w!.width - grid!.width)).toBeLessThan(2);
+    // The "Heute" card comes first.
+    await expect(widgets.first()).toHaveAttribute('data-testid', 'widget-todos:next');
   });
 
   test('U03 + U31: settings cards never break inside a word and line up; the nav state keeps its line', async ({
@@ -254,7 +256,8 @@ test.describe('UI round 6 – empty app 1920', () => {
           Math.round(e.getBoundingClientRect().height),
         ]),
       );
-      return { many: heights.length > 3, tall: heights.filter(([, h]) => Number(h) > 160) };
+      // as tall as its content: one line and its step – two lines where a narrow card wraps its sentence
+      return { many: heights.length > 3, tall: heights.filter(([, h]) => Number(h) > 210) };
     };
     await expect.poll(tall).toEqual({ many: true, tall: [] });
   });

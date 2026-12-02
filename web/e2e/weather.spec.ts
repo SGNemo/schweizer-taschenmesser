@@ -140,13 +140,12 @@ test.describe('Weather module', () => {
   }) => {
     const seen = await mockWeather(page);
     await ready(page, '/');
-    const widget = page.getByTestId('widget-weather:today');
-    await expect(widget).toBeVisible();
-    await expect(widget).toContainText('Noch kein Ort gewählt.');
-    await expect(widget.getByRole('link', { name: 'Ort wählen' })).toHaveAttribute(
-      'href',
-      '/weather',
-    );
+    // not set up: one entry of „Noch einzurichten“ with its step instead of a card (QA round 7 H1)
+    const entry = page.getByTestId('home-setup-weather:today');
+    await expect(entry).toBeVisible();
+    await expect(page.getByTestId('widget-weather:today')).toHaveCount(0);
+    await entry.getByRole('button', { name: 'Wetter heute: Ort wählen' }).click();
+    await expect(page).toHaveURL(/\/weather/);
     expect(seen).toEqual([]);
   });
 
@@ -193,7 +192,11 @@ test.describe('Weather module', () => {
     await page.getByRole('button', { name: 'Ort entfernen' }).click();
     await expect(page.getByTestId('weather-place')).toHaveText('Noch kein Ort gewählt.');
     await ready(page, '/');
-    await expect(page.getByTestId('widget-weather:today')).toContainText('Noch kein Ort gewählt.');
+    // without a place the card is not set up: it stands in the row „Noch einzurichten“ (QA round 7 H1)
+    await expect(page.getByTestId('widget-weather:today')).toHaveCount(0);
+    await expect(
+      page.getByTestId('home-setup-weather:today').getByRole('button', { name: /Ort wählen/ }),
+    ).toBeVisible();
   });
 
   test('the page without a place: the place is chosen on the page (QA round 7 W1)', async ({

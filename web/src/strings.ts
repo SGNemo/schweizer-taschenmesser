@@ -322,6 +322,11 @@ export const de = {
     emptyText: 'Aktiviere Module in der Bibliothek, um hier Karten zu sehen.',
     toLibrary: 'Module auswählen',
     noWidgets: 'Die aktiven Module bieten keine Karten an.',
+    /** QA round 7 H1: the one row of cards that are not set up yet (name + next step each). */
+    setupRow: {
+      title: 'Noch einzurichten',
+      hint: 'Diese Karten zeigen etwas, sobald ein Schritt getan ist.',
+    },
     agenda: {
       title: 'Heute · Morgen · diese Woche',
       today: 'Heute',
@@ -693,6 +698,8 @@ export const de = {
     checklistProgress: (done: number, total: number) => `${done} von ${total} Schritten erledigt`,
     moreOpen: (n: number) => `… und ${n} weitere`,
     hideChecklist: 'Ausblenden',
+    showSteps: 'Offene Schritte zeigen',
+    hideSteps: 'Schritte zuklappen',
     restLater: 'Rest später',
     allSteps: 'Alle Schritte ansehen',
     questionOf: (n: number, total: number) => `Frage ${n} von ${total}`,
@@ -11263,11 +11270,11 @@ export const de = {
     widget: {
       today: (free: string) => `Heute · ${free} frei`,
       todayFull: 'Heute · voll',
-      todayOff: 'Heute · frei',
+      todayOff: 'Heute · Ruhetag',
       todayNoTime: 'Heute · keine freie Zeit',
       day: (day: string, free: string) => `${day} · ${free} frei`,
       dayFull: (day: string) => `${day} · voll`,
-      dayOff: (day: string) => `${day} · frei`,
+      dayOff: (day: string) => `${day} · Ruhetag`,
       dayNoTime: (day: string) => `${day} · keine freie Zeit`,
       planned: (min: string) => `${min} geplant`,
       nothing: 'nichts geplant',

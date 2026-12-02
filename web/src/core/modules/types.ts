@@ -293,7 +293,25 @@ export interface WidgetDef {
   headAction?: LazyComponent;
   /** The widget's picture (living scenes, CONCEPT-KIT §4); absent = no picture, the card stays as it is. */
   picture?: WidgetPicture;
+  /**
+   * The lazy hook that says whether the widget is not set up yet (weather without a place, music without a connection,
+   * no vault yet). Not set up: the overview's "Ausführlich" lists it in the one row „Noch einzurichten“ (name + this
+   * step) instead of a card (QA round 7 H1). Never reads entries; a flag and a step only.
+   */
+  setup?: WidgetSetupLoader;
 }
+
+/** The next step of a widget that is not set up yet: the button's words and where it leads. */
+export interface WidgetSetupStep {
+  action: string;
+  to: string;
+  /** The setup assistant's step for the same thing: while the overview's setup line names it, the row leaves it out. */
+  stepId?: string;
+}
+/** `WidgetDef.setup`'s hook: the step while not set up, `null` once set up, `undefined` while it still reads. */
+export type WidgetSetupLoader = () => Promise<{
+  default: () => WidgetSetupStep | null | undefined;
+}>;
 
 /** The lazy hook of a picture's vars (a widget's `picture.vars`, a module's `scene.vars`): one type for both. */
 export type PictureVarsLoader = () => Promise<{ default: () => unknown }>;

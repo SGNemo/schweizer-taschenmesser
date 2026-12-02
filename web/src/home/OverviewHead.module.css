@@ -88,10 +88,18 @@
 .onPicture .weather {
   color: inherit;
 }
-.tools[data-on-picture] > * {
+.tools[data-on-picture] > *,
+.tools[data-on-picture] > [data-cockpit-tool] > button {
   /* each tool on its own chip: the surface behind it, no border, no shadow */
   background: var(--surface-raised);
   border-radius: var(--radius-md);
+}
+/* "Cockpit" and its rule (Ü8): the chip sits on the button only, the rule stands on the picture between the chips */
+.tools[data-on-picture] > [data-cockpit-tool] {
+  background: none;
+}
+.tools[data-on-picture] > [data-cockpit-tool]::after {
+  background: var(--surface-raised);
 }
 /* QA round 7 (T1#11): on the picture the chosen view was a raised button on a raised chip – the active one is a pill in
    the accent's soft tint with a ring, so "Ruhig" / "Ausführlich" reads at a glance; the text stays --text (AA). */

@@ -885,11 +885,11 @@ export const planner: Strings['planner'] = {
   widget: {
     today: (free: string) => `Today · ${free} free`,
     todayFull: 'Today · full',
-    todayOff: 'Today · off',
+    todayOff: 'Today · day off',
     todayNoTime: 'Today · no free time',
     day: (day: string, free: string) => `${day} · ${free} free`,
     dayFull: (day: string) => `${day} · full`,
-    dayOff: (day: string) => `${day} · off`,
+    dayOff: (day: string) => `${day} · day off`,
     dayNoTime: (day: string) => `${day} · no free time`,
     planned: (min: string) => `${min} planned`,
     nothing: 'nothing planned',

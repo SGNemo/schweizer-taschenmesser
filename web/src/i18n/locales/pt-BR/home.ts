@@ -6,6 +6,10 @@ export const home: Strings['home'] = {
   emptyText: 'Ative módulos na biblioteca para ver cartões aqui.',
   toLibrary: 'Ir para a biblioteca',
   noWidgets: 'Os módulos ativos não oferecem cartões.',
+  setupRow: {
+    title: 'Ainda a configurar',
+    hint: 'Estes cartões mostram algo assim que um passo for feito.',
+  },
   agenda: {
     title: 'Hoje · Amanhã · esta semana',
     today: 'Hoje',
