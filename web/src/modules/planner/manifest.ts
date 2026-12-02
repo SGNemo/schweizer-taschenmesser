@@ -4,6 +4,7 @@ import { t } from '@/strings';
 import { migrations } from './migrations';
 import { assignmentSchema, daySchema, itemSchema, measureSchema, topicSchema } from './schema';
 import { settings } from './settings';
+import { plannerShortcuts } from './keys';
 
 /**
  * Planer (docs/design/plan/CONCEPT.md): distributes the open things of the sources
@@ -90,6 +91,8 @@ const manifest: ModuleManifest = {
   area: 'plan',
   requires: ['todos'],
   contributions: {
+    // Its keys in the `?` sheet (QA 7 P17): texts only, the handlers stay on the page.
+    shortcuts: plannerShortcuts,
     // Only its topics are link targets (package 11): `planner:t_<id>` → a thing, rel `topic`.
     linkTarget: () => import('./linkTarget'),
     notifications: () => import('./notifications'),

@@ -17,6 +17,7 @@ import { getSettings } from '@/core/settings/settings';
 import { formatDay } from '@/core/time/dates';
 import { t } from '@/strings';
 import { markOpen, markPaid } from './actions';
+import { remainingMinor } from './logic';
 import { invoiceRepo } from './repo';
 import type { Invoice } from './schema';
 import type { ReturnFrom } from '@/core/entitylinks/returnTo';
@@ -71,9 +72,21 @@ export function planDetail(i: {
   return t.invoices.planDunned(last.startsWith(prefix) ? last.slice(prefix.length) : undefined);
 }
 
-const detailOf = (i: Parameters<typeof planDetail>[0]) => {
-  const detail = planDetail(i);
-  return detail ? { detail } : {};
+/**
+ * The plan row's detail (QA 7 P22): a noted reminder as before; else the amount – „132,50 €“, after a part payment
+ * „82,50 € offen von 132,50 €“ as on the invoice itself. The planner hides it with the other amounts (reading aid).
+ */
+const detailOf = (i: Parameters<typeof planDetail>[0] & Parameters<typeof remainingMinor>[0]) => {
+  const dunned = planDetail(i);
+  if (dunned) return { detail: dunned };
+  const money = (minor: number) => formatMoney(minor, i.currency);
+  const rest = remainingMinor(i);
+  return {
+    detail:
+      rest < i.amountMinor
+        ? t.invoices.ext.detail.rest(money(rest), money(i.amountMinor))
+        : money(i.amountMinor),
+  };
 };
 
 /** An open next invoice of the series changed since it was created: `markOpen` would remove it. */

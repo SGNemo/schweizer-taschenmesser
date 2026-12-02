@@ -476,6 +476,9 @@ function PlannerBoard() {
   const [keeping, setKeeping] = useState(false);
   const navigate = useNavigate();
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  // „Auswählen“ in „Noch ohne Tag“ (QA 7 P18): its own selection, apart from the tab „Noch offen“.
+  const [waitSelecting, setWaitSelecting] = useState(false);
+  const [waitSelected, setWaitSelected] = useState<Set<string>>(() => new Set());
   const abilities = useAbilities();
   const { canDone, canAssign, canLater } = abilities;
 
@@ -1298,9 +1301,23 @@ function PlannerBoard() {
   };
   const renderBlocker = (b: BoardBlocker, day: BoardDay) => {
     const ref = b.ref;
+    // QA 7 P28: a single appointment of the calendar moves to another day („Verschieben …“ first, key M as on a thing);
+    // the calendar writes it (`calendar.moveRequested`). A series, an outside event or a passed day: no entry.
+    const movable = !!ref && ref.module === 'calendar' && !ref.series && day.date >= now;
+    const moveItem: RowMenuItem[] = movable
+      ? [
+          {
+            id: 'move',
+            label: t.planner.row.move,
+            onSelect: () =>
+              setChoice({ kind: 'moveAppointment', title: b.label, eventId: ref.id, on: day.date }),
+          },
+        ]
+      : [];
     // An appointment takes a topic like a thing (package 11): its event, as its links store it.
-    const menu =
-      ref && isLinkable(ref.module) ? topicItems({ module: ref.module, id: ref.id }) : undefined;
+    const topicMenu =
+      ref && isLinkable(ref.module) ? topicItems({ module: ref.module, id: ref.id }) : [];
+    const menu = moveItem.length || topicMenu.length ? [...moveItem, ...topicMenu] : undefined;
     if (!expandOn || !ref) return <BlockRow blocker={b} {...(menu ? { menu } : {})} />;
     const unit = `block:${b.id}`;
     const isOpen = openRow.open === unit;
@@ -2100,10 +2117,11 @@ function PlannerBoard() {
     const next = addDaysStr(start, dir * step);
     setWeekStart(next < thisWeek ? thisWeek : next);
   }
+  // QA 7 P21: the four weeks' head names both months („30. Nov. – 27. Dez.“), the weekday says nothing there.
   const bandRange = bandDays?.length
     ? t.planner.board.range(
-        `${dayName(bandDays[0]!.date)} ${formatDay(bandDays[0]!.date, 'd.')}`,
-        `${dayName(bandDays.at(-1)!.date)} ${formatDay(bandDays.at(-1)!.date, 'd. MMM')}`,
+        formatDay(bandDays[0]!.date, 'd. MMM'),
+        formatDay(bandDays.at(-1)!.date, 'd. MMM'),
       )
     : '';
   // The band's row (direction A): „KW 47“ (the grid: its four weeks, with ‹ ›), „Heute“ once paged away, and the
@@ -2277,7 +2295,49 @@ function PlannerBoard() {
   /** A thing „Woche vorschlagen“ can give a day: listed by a source, not left out, not laid on a later day. */
   const proposable = (w: (typeof waiting)[number]) =>
     !!w.entry && w.reason !== 'excluded' && w.reason !== 'later';
-  const waitRows = (list: typeof waiting) => (
+  // „Auswählen“ in „Noch ohne Tag“ (QA 7 P18): several things onto one day in one move, one undo – as in „Noch offen“.
+  // Only things a source lists can be chosen (a row without an entry has nothing to move).
+  const waitChosen = noDay.filter((w) => !!w.entry && waitSelected.has(w.unitId));
+  const waitEntries = [...new Map(waitChosen.map((w) => [w.itemKey, w.entry!] as const)).values()];
+  const endWaitSelection = () => {
+    setWaitSelecting(false);
+    setWaitSelected(new Set());
+  };
+  const waitSelectBar = waitSelecting ? (
+    waitChosen.length > 0 ? (
+      <SelectionBar count={waitEntries.length} onCancel={endWaitSelection}>
+        <Button
+          onClick={() =>
+            setChoice({ kind: 'moveMany', entries: waitEntries, onDone: endWaitSelection })
+          }
+        >
+          {t.planner.open.moveSelected}
+        </Button>
+      </SelectionBar>
+    ) : (
+      <p className={styles.openActions}>
+        <Button variant="ghost" onClick={endWaitSelection}>
+          {t.actions.cancel}
+        </Button>
+      </p>
+    )
+  ) : null;
+  const waitSelect =
+    !waitSelecting && noDay.filter((w) => !!w.entry).length > 1 ? (
+      <button
+        type="button"
+        className={styles.textLink}
+        data-testid="wait-select"
+        aria-label={t.planner.wait.selectName}
+        onClick={() => {
+          openRow.close();
+          setWaitSelecting(true);
+        }}
+      >
+        {t.planner.open.select}
+      </button>
+    ) : null;
+  const waitRows = (list: typeof waiting, selectable = false) => (
     <ItemList>
       {list.map((w) => {
         const reason =
@@ -2296,7 +2356,22 @@ function PlannerBoard() {
             menu={menu}
             chip={chipOf(w)}
             draggable={mover(w, menu)}
-            expand={expandOf(w.unitId, w.entry)}
+            {...(selectable && waitSelecting
+              ? w.entry
+                ? {
+                    select: {
+                      selected: waitSelected.has(w.unitId),
+                      onChange: (on: boolean) =>
+                        setWaitSelected((cur) => {
+                          const next = new Set(cur);
+                          if (on) next.add(w.unitId);
+                          else next.delete(w.unitId);
+                          return next;
+                        }),
+                    },
+                  }
+                : {}
+              : { expand: expandOf(w.unitId, w.entry) })}
           />
         );
       })}
@@ -2361,7 +2436,7 @@ function PlannerBoard() {
                   detail: t.planner.wait.calm,
                   // The overload figure once the group is open: neutral text, no tone (CONCEPT §7); on the phone
                   // „Woche vorschlagen“ beside it (the phone's page keeps its height: its field stays whole).
-                  ...(overflow > 0 || (phone && noDay.some(proposable))
+                  ...(overflow > 0 || (phone && noDay.some(proposable)) || waitSelect
                     ? {
                         action: (
                           <span className={styles.waitActions}>
@@ -2371,6 +2446,7 @@ function PlannerBoard() {
                               </p>
                             ) : null}
                             {phone && noDay.some(proposable) ? suggestWeek : null}
+                            {waitSelect}
                           </span>
                         ),
                       }
@@ -2385,7 +2461,8 @@ function PlannerBoard() {
                           n={data.pileOffer.n}
                         />
                       ) : null}
-                      {waitRows(noDay)}
+                      {waitSelectBar}
+                      {waitRows(noDay, true)}
                     </>
                   ),
                 },
@@ -2828,6 +2905,50 @@ function PlannerBoard() {
         e.preventDefault();
         void navigate(`/planner${overviewSearch(room, now)}`);
       }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  });
+
+  // Space = Erledigt on every planner row (QA 7 P16): a row with its own tick is ticked by the global key (`data-row-tick`);
+  // an overview row (a link into its day) or a thing „Noch ohne Tag“ has no tick – there Space marks it done all the
+  // same, instead of unfolding it, when its source can do that. The toast carries the undo; a day-bound turn is the room's.
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== ' ' || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      const at = e.target instanceof HTMLElement ? e.target : null;
+      const item = at?.closest('main li[data-row-key]');
+      if (!at?.closest('[data-row]') || !item || item.querySelector('[data-row-tick]')) return;
+      const entry = data?.entries.get(item.getAttribute('data-row-key') ?? '');
+      if (!entry || !canDone(entry.moduleId) || isDayBound(entry)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      // A held key ticks once (a recurring ToDo must not move on twice).
+      if (e.repeat) return;
+      void markDone(entry, titles).then((ok) => {
+        if (ok) setStatus(t.planner.row.doneName(entry.title));
+      });
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  });
+
+  // The overview's keys (QA 7 P16): `]` the next week (the grid: four weeks), `[` the one before – never before this
+  // week, as ‹ › of the band. The same guards as the room's keys: no text field, no open dialog or menu.
+  useEffect(() => {
+    if (room || tab !== 'plan') return;
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key !== ']' && e.key !== '[') return;
+      const at = e.target instanceof HTMLElement ? e.target : null;
+      if (at?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (
+        document.querySelector('dialog[open], [role="dialog"], [role="menu"], [role="alertdialog"]')
+      )
+        return;
+      if (e.key === '[' && !canPrev) return;
+      e.preventDefault();
+      page(e.key === ']' ? 1 : -1);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);

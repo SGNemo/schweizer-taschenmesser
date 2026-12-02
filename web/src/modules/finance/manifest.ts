@@ -54,7 +54,7 @@ const manifest: ModuleManifest = {
       get title() {
         return t.finance.card.title;
       },
-      defaultSize: 'm',
+      defaultSize: 's',
       sizes: ALL_WIDGET_SIZES,
       component: () => import('./widgets/FreeWidget'),
       headAction: hideValuesButton,

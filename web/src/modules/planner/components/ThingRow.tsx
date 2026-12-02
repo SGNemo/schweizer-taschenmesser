@@ -173,6 +173,18 @@ export function Part({ k, of }: { k: number; of: number }) {
   );
 }
 
+/**
+ * „Warum hier?“ names where the thing comes from (QA 7 P24): „Aus Rechnungen · Frist Sa“ – an invoice comes into the plan
+ * by its deadline by itself, the person never laid it. The module's own name, read at render time.
+ */
+export function whyWithSource(
+  reason: string,
+  entry: Pick<PlannableEntry, 'moduleId'> | undefined,
+): string {
+  const name = entry ? getManifest(entry.moduleId)?.name : undefined;
+  return name ? `${t.planner.row.whyFrom(name)} · ${reason}` : reason;
+}
+
 /** The source of a thing in a word and an icon („ToDo“, „Rechnung“ …); an unknown kind is named by its module. */
 export function sourceOf(entry: Pick<PlannableEntry, 'kind' | 'moduleId'>): {
   word: string;
@@ -430,7 +442,7 @@ export function ThingRow({
                 {duration}
               </span>
             )}
-            {whyOpen ? <span className={styles.reason}>{reason}</span> : null}
+            {whyOpen ? <span className={styles.reason}>{whyWithSource(reason, entry)}</span> : null}
           </span>
         )
       }
@@ -533,6 +545,7 @@ export function WaitRow({
   chip,
   draggable,
   expand,
+  select,
 }: {
   row: WaitingRow;
   reason: string;
@@ -545,6 +558,8 @@ export function WaitRow({
   draggable?: boolean;
   /** „Zeilen aufklappen“ (package 4a): the title opens the compartment. */
   expand?: RowExpand;
+  /** „Auswählen“ in „Noch ohne Tag“ (QA 7 P18): a checkbox instead of the row's own steps. */
+  select?: { selected: boolean; onChange: (selected: boolean) => void };
 }) {
   const links = useRowLinks(row.entry);
   const linkMenu = useLinkMenu(links);
@@ -572,18 +587,18 @@ export function WaitRow({
           }
         : {})}
       title={
-        <span data-drag-unit={draggable ? row.unitId : undefined}>
+        <span data-drag-unit={draggable && !select ? row.unitId : undefined}>
           {row.title}
           {row.of > 1 ? <Part k={row.k} of={row.of} /> : null}
         </span>
       }
       titleFull
-      {...(opens ? { onOpen: opens.onOpen, disclosure: opens.disclosure } : {})}
+      {...(opens && !select ? { onOpen: opens.onOpen, disclosure: opens.disclosure } : {})}
       // The reason only behind „Warum hier?“, like on the board (U12). A row without a menu (no entry) keeps its
       // reason in sight.
       meta={
         why || !row.entry ? (
-          reason
+          whyWithSource(reason, row.entry)
         ) : stepsWord && !pile ? (
           <span className={styles.meta}>{stepsWord}</span>
         ) : pileMeta?.length ? (
@@ -606,8 +621,12 @@ export function WaitRow({
         ) : undefined
       }
       end={<span className={styles.minutes}>{compact(row.minutes)}</span>}
-      menu={withLinks(menu, [], linkMenu)}
+      menu={select ? [] : withLinks(menu, [], linkMenu)}
       menuLabel={t.planner.row.menu(row.title)}
+      selectable={select ? true : undefined}
+      selectName={select ? row.title : undefined}
+      selected={select?.selected}
+      onSelectChange={select ? (on) => select.onChange(on) : undefined}
     >
       {opens?.compartment}
     </ItemRow>

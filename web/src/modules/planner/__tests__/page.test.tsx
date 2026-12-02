@@ -153,7 +153,10 @@ describe('planner page', () => {
     // Behind „Mehr …“ (QA 7 P14).
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Mehr …' }));
     fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Warum hier?' }));
-    await waitFor(() => expect(screen.getByText('neu, nach Priorität')).toBeInTheDocument());
+    // „Warum hier?“ names the source first (QA 7 P24).
+    await waitFor(() =>
+      expect(screen.getByText('Aus ToDos · neu, nach Priorität')).toBeInTheDocument(),
+    );
     // The waiting group starts folded with its calming sentence (Q4 a); its rows keep the reason
     // behind „Warum hier?“ too. Excluded things carry a state, not a verb.
     expect(screen.getByText('· Nichts davon muss heute sein.')).toBeInTheDocument();
@@ -165,7 +168,7 @@ describe('planner page', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Aktionen für Keller' })[0]!);
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Mehr …' }));
     fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Warum hier?' }));
-    await waitFor(() => expect(screen.getByText('nicht im Plan')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Aus ToDos · nicht im Plan')).toBeInTheDocument());
   });
 
   it('the row ⋯ has „Dauer …“ and „Als Pause …“: each opens its choice, one tap acts', async () => {

@@ -147,7 +147,8 @@ describe('the plan row of a dunned invoice (step 3)', () => {
       priority: 2,
       due: { date: '2026-11-10', hard: true },
     });
-    expect(items.find((x) => x.id === plain.id)?.detail).toBeUndefined();
+    // Not dunned: the amount stands as the row's detail (QA 7 P22).
+    expect(items.find((x) => x.id === plain.id)?.detail).toMatch(/^\d+,\d{2}\s€$/);
     const row = items.find((x) => x.id === dunned.id)!;
     expect(row).toMatchObject({
       // One thing, one key: the title and the id stay; the reminder is its detail.
