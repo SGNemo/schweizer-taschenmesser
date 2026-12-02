@@ -21,6 +21,18 @@ beforeEach(async () => {
 });
 
 describe('invoices as a planner source', () => {
+  it('the plan row carries the amount, after a part payment the open rest (QA 7 P22)', async () => {
+    const whole = await add({ payee: 'Zahnarzt', amountMinor: 13250 });
+    const part = await add({
+      payee: 'Praxis',
+      amountMinor: 13250,
+      payments: [{ id: 'p1', date: '2026-11-01', amountMinor: 5000 }],
+    });
+    const items = await source.list(ctx);
+    expect(items.find((i) => i.id === whole.id)?.detail).toMatch(/^132,50\s€$/);
+    expect(items.find((i) => i.id === part.id)?.detail).toMatch(/^82,50\s€ offen von 132,50\s€$/);
+  });
+
   it('lists open invoices due within the plan as „<Empfänger> bezahlen“, 10 Min, prio 2, hard due', async () => {
     const a = await add();
     const late = await add({ payee: 'Vermieter', dueDate: '2026-11-01' });

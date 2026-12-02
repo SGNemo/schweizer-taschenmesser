@@ -10446,6 +10446,8 @@ export const de = {
     },
     /** Before and after an appointment (package 9, COPY A1–A4, A6, A7, K7, K7b). */
     appointment: {
+      /** QA 7 P28: the appointment on another day (the calendar moves it). */
+      moved: (title: string, day: string) => `${title} liegt auf ${day}`,
       /** A1 */
       prepare: 'Vorbereiten …',
       afterwards: 'Danach …',
@@ -10826,12 +10828,19 @@ export const de = {
       partAria: (k: number, of: number) => `Teil ${k} von ${of}`,
       approx: (min: string) => `~${min}`,
       why: 'Warum hier?',
+      whyFrom: (name: string) => `Aus ${name}`,
       done: 'Erledigt',
       later: 'Später',
       pin: 'Fest an diesem Tag',
       move: 'Verschieben …',
       moveTitle: (title: string) => `Verschieben: ${title}`,
       moveHint: 'Es liegt dann an diesem Tag. Sonst bewegt sich nichts.',
+      moveAppointmentHint:
+        'Der Termin liegt dann an diesem Tag, die Uhrzeit bleibt. Der Kalender ändert ihn.',
+      moveQuick: 'Schnell wählen',
+      moveQuickDay: { today: 'Heute', tomorrow: 'Morgen', weekend: 'Wochenende' },
+      moveWeekPrev: 'Woche davor',
+      moveWeekNext: 'Woche danach',
       unpin: 'Nicht mehr fest',
       exclude: 'Nicht planen',
       include: 'Wieder planen',
@@ -10889,8 +10898,20 @@ export const de = {
       others: 'andere',
       part: (part: string) => `${part}, wie gewählt`,
     },
+    keys: {
+      title: 'Planer (auf der Planer-Seite)',
+      space: 'Leertaste',
+      rows: 'Nächste / vorige Zeile',
+      done: 'Zeile abhaken (Erledigt)',
+      open: 'Zeile aufklappen',
+      move: 'Verschieben … (Tag wählen, Pfeiltasten, Enter)',
+      next: 'Nächster Tag; in der Übersicht: nächste Woche (4 Wochen: die nächsten vier)',
+      prev: 'Voriger Tag; in der Übersicht: vorige Woche (4 Wochen: die vorigen vier)',
+      back: 'Vom Tag zurück zur Übersicht',
+    },
     wait: {
       suggestName: 'Woche vorschlagen für alles noch ohne Tag',
+      selectName: 'Dinge noch ohne Tag auswählen',
       title: 'Noch ohne Tag',
       calm: 'Nichts davon muss heute sein.',
       over: (min: string) => `${min} mehr zu tun, als Zeit frei ist`,
@@ -11005,10 +11026,19 @@ export const de = {
       fixedTime: 'feste Zeit',
       nothingTicked: 'Nichts angehakt.',
       minutes: (min: string) => `etwa ${min}`,
-      missing: 'Nicht im eingefügten Plan',
-      missingHint: 'Bleibt, wie es ist.',
+      /** W5: the count of a target's folding row. */
+      things: (n: number) => (n === 1 ? '1 Ding' : `${n} Dinge`),
+      missing: (n: number) =>
+        n === 1
+          ? 'Steht nicht im Text · 1 Ding · bleibt, wie es ist'
+          : `Steht nicht im Text · ${n} Dinge · bleiben, wie sie sind`,
       laterHint: 'Nicht gestrichen – nur für später.',
-      missingLater: 'Diese auch für die nächsten Wochen',
+      missingLater: 'Was nicht im Text steht, auf später legen',
+      missingLaterHint: (n: number) =>
+        n === 1
+          ? '1 Ding wandert zu „Nächste Wochen“. Was am Tag bleibt, bleibt.'
+          : `${n} Dinge wandern zu „Nächste Wochen“. Was am Tag bleibt, bleibt.`,
+      noWrites: 'Noch nichts zu legen.',
       apply: 'Übernehmen',
       nothing: 'Es ist schon alles so.',
       done: 'Plan übernommen.',

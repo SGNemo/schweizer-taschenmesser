@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { formatMinutes } from '@/core/i18n/format';
 import { dayName } from '@/core/plan/explain';
 import { addDaysStr, formatDay } from '@/core/time/dates';
 import { today } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
-import { Button, Checkbox, Dialog, Segmented, TextArea } from '@/ui';
+import { Button, Checkbox, Dialog, Icon, Segmented, TextArea } from '@/ui';
 import { applyPaste, pasteKnown } from '../actions';
 import {
   goalDays,
@@ -32,6 +32,45 @@ const placeLabel = (p: Place, day: string) =>
     : p.kind === 'week'
       ? t.planner.paste.week
       : t.planner.paste.later;
+
+/** The fold of „Steht nicht im Text“ (no target of its own). */
+const MISSING = 'missing';
+
+/**
+ * One folding row of the preview (W5): a disclosure button with the target and its count – „Heute · Mi 2. · 2 Dinge“ –
+ * and, while open, what lies under it. Enter and Space toggle; the focus stays on the button.
+ */
+function Fold({
+  id,
+  title,
+  open,
+  onToggle,
+  children,
+}: {
+  id: string;
+  title: string;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <section className={styles.group}>
+      <button
+        type="button"
+        className={styles.fold}
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={onToggle}
+      >
+        <Icon name={open ? 'chevronDown' : 'chevronRight'} size={16} />
+        <span>{title}</span>
+      </button>
+      <div id={id} hidden={!open} className={styles.foldBody}>
+        {open ? children : null}
+      </div>
+    </section>
+  );
+}
 
 /** A „fest“ thing that would move: off until he ticks it (a chat does not know the lock). */
 const offByDefault = (line: PasteLine) => line.known?.locked === true && line.change === 'move';
@@ -94,6 +133,8 @@ export function PasteDialog({
   // The lines whose box he flipped against its default (keyed by thing, so editing the text keeps them).
   const [flipped, setFlipped] = useState<Set<string>>(() => new Set());
   const [missingLater, setMissingLater] = useState(false);
+  // The folding rows whose state he flipped against the default (the first target open, the rest closed).
+  const [toggled, setToggled] = useState<Set<string>>(() => new Set());
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   // The paste's goal line (P2): on by default, for the days the paste names (else today).
@@ -189,29 +230,46 @@ export function PasteDialog({
                 : p.nothing
               : '';
 
+  const blocked = !preview || writes === 0;
   const footer = (
     <>
+      {/* W5: a disabled „Übernehmen“ says why beside it (P9: it only read grey). */}
+      {blocked && !busy ? (
+        <span className={styles.why} data-testid="paste-why">
+          {p.noWrites}
+        </span>
+      ) : null}
       <Button variant="ghost" onClick={onClose}>
         {t.actions.cancel}
       </Button>
-      <Button
-        variant="primary"
-        disabled={!preview || writes === 0 || busy}
-        onClick={() => void apply()}
-      >
+      <Button variant="primary" disabled={blocked || busy} onClick={() => void apply()}>
         {p.apply}
       </Button>
     </>
   );
+  // W5 (QA 7 P9): one folding row per target, the first one open; the lines only inside. Keyed by target, so a row
+  // he opened or closed stays so while he edits the text. „Steht nicht im Text“ is folded unless he opens it.
+  // The target open first is the first one read; editing the text later does not close it behind his back.
+  const [firstKey, setFirstKey] = useState<string>();
+  if (firstKey === undefined && groups[0]) setFirstKey(placeKey(groups[0].place));
+  const isOpen = (key: string) => (key === firstKey) !== toggled.has(key);
+  const toggle = (key: string) =>
+    setToggled((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
 
   return (
     <Dialog open onClose={onClose} title={p.title} footer={footer} askAfterTyping>
       <div className={styles.body} data-testid="paste-plan">
         <TextArea
           label={p.label}
-          hint={p.hint}
+          // W5: the format hint until a plan is read; then the preview shows what it read.
+          hint={plan.things.length ? undefined : p.hint}
           value={text}
-          rows={initial ? 4 : 8}
+          rows={initial ? 3 : 8}
           onChange={(e) => {
             setText(e.target.value);
             setFailed(false);
@@ -248,58 +306,72 @@ export function PasteDialog({
             onChange={(e) => setGoalOn(e.target.checked)}
           />
         ) : null}
-        {groups.map((g) => (
-          <fieldset key={placeKey(g.place)} className={styles.group}>
-            <legend>{placeLabel(g.place, day)}</legend>
-            {g.place.kind === 'later' ? <p className={styles.note}>{p.laterHint}</p> : null}
-            <ul className={styles.list}>
-              {g.lines.map((line) => (
-                <li key={line.id}>
-                  <Checkbox
-                    label={line.title}
-                    description={detailOf(line)}
-                    tone="neutral"
-                    checked={ticked(line)}
-                    onChange={() =>
-                      setFlipped((prev) => {
-                        const next = new Set(prev);
-                        if (next.has(line.id)) next.delete(line.id);
-                        else next.add(line.id);
-                        return next;
-                      })
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
-          </fieldset>
-        ))}
-        {preview && preview.missing.length > 0 ? (
-          <fieldset className={styles.group} data-testid="paste-missing">
-            <legend>{p.missing}</legend>
-            <p className={styles.note}>{p.missingHint}</p>
-            <ul className={styles.plain}>
-              {preview.missing.map((k) => (
-                <li key={k.key}>
-                  {[
-                    k.title,
-                    k.place.kind === 'day' ? dayLabel(k.place.date) : '',
-                    k.locked ? p.fixed : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </li>
-              ))}
-            </ul>
-            {laterOk ? (
-              <Checkbox
-                label={p.missingLater}
-                checked={missingLater}
-                onChange={(e) => setMissingLater(e.target.checked)}
-              />
-            ) : null}
-          </fieldset>
-        ) : null}
+        <div className={styles.folds}>
+          {groups.map((g) => (
+            <Fold
+              key={placeKey(g.place)}
+              id={`paste-${placeKey(g.place).replace(':', '-')}`}
+              title={`${placeLabel(g.place, day)} · ${p.things(g.lines.length)}`}
+              open={isOpen(placeKey(g.place))}
+              onToggle={() => toggle(placeKey(g.place))}
+            >
+              {g.place.kind === 'later' ? <p className={styles.note}>{p.laterHint}</p> : null}
+              <ul className={styles.list} aria-label={placeLabel(g.place, day)}>
+                {g.lines.map((line) => (
+                  <li key={line.id}>
+                    {/* One line per thing (W5): „Pfand wegbringen · neu“ – the detail after the title, one row high. */}
+                    <Checkbox
+                      label={`${line.title} · ${detailOf(line)}`}
+                      tone="neutral"
+                      checked={ticked(line)}
+                      onChange={() =>
+                        setFlipped((prev) => {
+                          const next = new Set(prev);
+                          if (next.has(line.id)) next.delete(line.id);
+                          else next.add(line.id);
+                          return next;
+                        })
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+            </Fold>
+          ))}
+          {preview && preview.missing.length > 0 ? (
+            <div className={styles.missing} data-testid="paste-missing">
+              <Fold
+                id="paste-missing"
+                title={p.missing(preview.missing.length)}
+                open={toggled.has(MISSING)}
+                onToggle={() => toggle(MISSING)}
+              >
+                <ul className={styles.plain}>
+                  {preview.missing.map((k) => (
+                    <li key={k.key}>
+                      {[
+                        k.title,
+                        k.place.kind === 'day' ? dayLabel(k.place.date) : '',
+                        k.locked ? p.fixed : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </li>
+                  ))}
+                </ul>
+              </Fold>
+              {/* Outside the fold: what the box does and how many it moves is read without opening the list. */}
+              {laterOk ? (
+                <Checkbox
+                  label={p.missingLater}
+                  description={p.missingLaterHint(movable.length)}
+                  checked={missingLater}
+                  onChange={(e) => setMissingLater(e.target.checked)}
+                />
+              ) : null}
+            </div>
+          ) : null}
+        </div>
       </div>
     </Dialog>
   );
