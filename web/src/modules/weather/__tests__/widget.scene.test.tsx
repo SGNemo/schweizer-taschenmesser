@@ -217,7 +217,7 @@ describe('weather widget: scene as the background (variant B) or the porthole (v
 
   it('no forecast yet: no scene, no porthole (the calm empty step)', async () => {
     renderWidget();
-    expect(await screen.findByText(/^Noch kein Ort gewählt\./)).toBeTruthy();
+    expect(await screen.findByText('Noch kein Ort gewählt.')).toBeTruthy();
     expect(screen.queryByTestId('weather-scene')).toBeNull();
     expect(screen.queryByTestId('scene-porthole')).toBeNull();
   });

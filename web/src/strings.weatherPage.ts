@@ -7,7 +7,7 @@ export const tWeatherPage = defineBundle(
     description:
       'Eine eigene Seite für das Wetter deines Ortes: jetzt, die nächsten Stunden, sieben Tage, Luft und Pollen, auf Wunsch mehrere Orte.',
     widget: 'Wetter heute',
-    widgetEmpty: 'Noch kein Ort gewählt. Mit Ort stehen hier Temperatur und Regen.',
+    widgetEmpty: 'Noch kein Ort gewählt.',
     widgetAction: 'Ort wählen',
     widgetRain: (hour: string) => `ab ${hour} Uhr Regen`,
     widgetDry: 'Kein Regen in Sicht',
@@ -319,7 +319,7 @@ export const tWeatherPage = defineBundle(
       description:
         'A page of its own for the weather at your place: now, the next hours, seven days, air and pollen, several places if you like.',
       widget: 'Weather today',
-      widgetEmpty: 'No place chosen yet. With a place, temperature and rain show here.',
+      widgetEmpty: 'No place chosen yet.',
       widgetAction: 'Choose a place',
       widgetRain: (hour: string) => `rain from ${hour}`,
       widgetDry: 'No rain in sight',

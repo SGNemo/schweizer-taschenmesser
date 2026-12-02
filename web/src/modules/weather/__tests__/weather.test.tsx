@@ -101,9 +101,7 @@ describe('weather widget (overview)', () => {
     const f = vi.fn();
     vi.stubGlobal('fetch', f);
     renderWidget();
-    expect(
-      await screen.findByText('Noch kein Ort gewählt. Mit Ort stehen hier Temperatur und Regen.'),
-    ).toBeTruthy();
+    expect(await screen.findByText('Noch kein Ort gewählt.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Ort wählen' })).toHaveAttribute('href', '/weather');
     await new Promise((r) => setTimeout(r, 50));
     expect(f).not.toHaveBeenCalled();

@@ -15,6 +15,6 @@ en: A place search that gets no answer now ends after a few seconds with a messa
 type: fixed
 area: weather
 breaking: false
-de: Mit „Bilder: Dezent“ zeigt das Wetter keine Landschaft mehr, ohne Ort folgt der Himmel der Uhrzeit, und die Wetterkarte ohne Ort sagt, was sie mit Ort zeigt.
-en: With "Pictures: Subtle" the weather shows no landscape, without a place its sky follows the time of day, and the empty weather card says what it shows once you choose a place.
+de: Mit „Bilder: Dezent“ zeigt das Wetter keine Landschaft mehr, die Wetterkarte nennt Temperatur und Regen als Text, und ohne Ort folgt der Himmel der Uhrzeit.
+en: With "Pictures: Subtle" the weather shows no landscape, the weather card names temperature and rain as text, and without a place its sky follows the time of day.
 ---
