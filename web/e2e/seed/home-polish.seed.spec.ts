@@ -4,7 +4,7 @@ import { DESKTOP, PHONE, startSeeded } from './guards';
 
 /**
  * Overview polish (round "Tiefe", `fix/home-polish`), measured on the seeded Dev-Preview with every module on, in the
- * detailed view: every row of cards is flush (same top, same bottom), the signature mark ends where the card's content
+ * detailed view: the cards of a row start on one line and are as high as their content (QA round 7, Ü2), the signature mark ends where the card's content
  * ends and stands on the title's line, a context line breaks only between its parts, the notiz paper's rules sit under
  * the text instead of crossing it, a due list never breaks a name into single syllables, and an empty widget is one
  * quiet line without the fish.
@@ -23,27 +23,12 @@ async function openDetailed(page: Page, phone: boolean) {
 test.describe('overview polish – desktop 1920', () => {
   test.use({ viewport: DESKTOP, seeded: { scale: 'medium', desktop: true, preview: true } });
 
-  test('rows are flush: cards that start on one line end on one line', async ({ page }) => {
+  test('QA round 7 Ü2: cards stand at the top of their row and are as high as their content', async ({
+    page,
+  }) => {
     const grid = await openDetailed(page, false);
-    const ragged = () =>
-      grid.evaluate((g) => {
-        const rows = new Map<number, { id: string | null; end: number }[]>();
-        for (const c of Array.from(g.children)) {
-          const r = c.getBoundingClientRect();
-          const key = Math.round(r.top);
-          rows.set(key, [
-            ...(rows.get(key) ?? []),
-            { id: c.getAttribute('data-testid'), end: Math.round(r.bottom) },
-          ]);
-        }
-        return [...rows.values()]
-          .filter((row) => row.length > 1)
-          .filter(
-            (row) => Math.max(...row.map((x) => x.end)) - Math.min(...row.map((x) => x.end)) > 1,
-          )
-          .map((row) => row.map((x) => `${x.id}:${x.end}`).join(' '));
-      });
-    await expect.poll(ragged, { timeout: 10_000 }).toEqual([]);
+    // the row is not stretched to its tallest card any more (half-empty cards of 300–600 px, Ü2)
+    expect(await grid.evaluate((g) => getComputedStyle(g).alignItems)).toBe('start');
     // And the card's own surface fills its cell (the frame, not only the cell, is flush).
     const unfilled = await grid.evaluate((g) =>
       Array.from(g.children)
