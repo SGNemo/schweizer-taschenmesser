@@ -1,6 +1,6 @@
 # QA 7 · D3 – planner ways (design round, no product code)
 
-Brief: [qa/round-7/PLAN.md](../../qa/round-7/PLAN.md) D3 – findings P15, P14, P7, P9, P27, T9, P6, P23, M4 of [FINDINGS](../../qa/round-7/FINDINGS.md), and the two decisions [planner-hub](../planner-hub/README.md) left open (D2, D3). Three directions, measured against the findings; recommendation **B**; fix packages as prompts in [PLAN.md](PLAN.md). Mockups (1440 and 412, dark, invented data, Wednesday 2026-12-02) are in the PR text only (picture branch `shots/qa7-planner-ways`). **State: waits for the maintainer's choice.**
+Brief: [qa/round-7/PLAN.md](../../qa/round-7/PLAN.md) D3 – findings P15, P14, P7, P9, P27, T9, P6, P23, M4 of [FINDINGS](../../qa/round-7/FINDINGS.md), and the two decisions [planner-hub](../planner-hub/README.md) left open (D2, D3). Three directions, measured against the findings; recommendation **B**; fix packages as prompts in [PLAN.md](PLAN.md). Mockups (1440 and 412, dark, invented data, Wednesday 2026-12-02) are in the PR text only (picture branch `shots/qa7-planner-ways`). **State: answered 2026-12-02 (all four as recommended); packages W1–W6 wait for their start conditions.**
 
 ## Today, measured (seeded build, 2026-12-02, 1440 × 900 and 412 × 915)
 
@@ -24,7 +24,7 @@ Brief: [qa/round-7/PLAN.md](../../qa/round-7/PLAN.md) D3 – findings P15, P14, 
 - **P27:** label „Was steht an?“ with the example as placeholder („z. B. Steuer 2 Std bis Do“); „Kleiner machen …“ → „Aufteilen …“; the lock reads „Bleibt am Mi“ and the mark „bleibt“ (a timed block keeps „fest“).
 - **T9:** while the planner is on, a ToDo row has one plan entry by state – „In den Plan …“ (its first choice is today) or „Im Planer zeigen“; „Auf heute“ becomes „Heute“ among the due dates.
 - **P23:** „In den Plan“ becomes a visible control in the head of a shopping or packing list with open entries; no new source.
-- **M4:** see question 4.
+- **M4:** see answer 4.
 - **D2** (sheet, band, context column) stays in all three; no finding of round 7 speaks against it.
 
 ## Directions
@@ -68,9 +68,11 @@ Figures for A–C are counted on the mockups; today's are measured on the seeded
 
 FOCUS checklist for B: stimulus – two controls in, six menu rows and two foot links out; off switch – „Durchgehen“ keeps its setting `passOffer`, hints stay one by rank; next step – one filled button per view; wording – checked against [FOCUS-WORDING](../FOCUS-WORDING.md), no counter that only grows; interruption – a preview writes nothing until „Übernehmen“; removed instead (item 9) – „Woche vorschlagen“, „Rest verteilen“, „Tage einteilen“ as commands, „Fokus starten“ in the row menu, the field as the phone's last row.
 
-## Questions for the maintainer (asked in the PR; the packages write the answers as bullets into `decisions/plan-hub.md`)
+## Answers (2026-12-02, maintainer) – bullet in [decisions/plan-hub](../../decisions/plan-hub.md)
 
-1. **Direction:** B „Am Ort“ (recommended) · A · C.
-2. **D2 / D3:** D2 stays; D3 as designed – field first on the PC, on the phone only the plus with a sheet that stays open (recommended; raises path E by one tap and one sheet) · field stays the phone's last row, with clearance · docked at the bottom everywhere.
-3. **Steps (P7):** tick and add in the planner – one new optional method on the source contract (recommended) · only repair „Aufteilen“ (duration and deadline) · leave as it is.
-4. **Routinen and Gewohnheiten (M4):** both stay where they are, the two descriptions name the difference and point at each other (recommended: moving Routinen makes „Planen“ ten modules long, finding K4) · move Routinen to „Planen“.
+1. **Direction: B „Am Ort“.**
+2. **D2 stays; D3 as designed:** field first on the PC in room and week, on the phone only the plus with a sheet that stays open (path E: + 1 tap, + 1 sheet).
+3. **Steps: tick and add in the planner** – one new optional method on the source contract (package W4, a decision PR).
+4. **Routinen and Gewohnheiten stay where they are;** the two descriptions name the difference and point at each other.
+
+Asked with: 1 A „Zwei Befehle“ · C „Einteilen als Ort“; 2 the field stays the phone's last row · docked at the bottom everywhere; 3 only repair „Aufteilen“ · leave; 4 move Routinen to „Planen“.
