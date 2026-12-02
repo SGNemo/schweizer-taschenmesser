@@ -2,7 +2,7 @@
 
 Design round for the head findings of [QA round 7](../../qa/round-7/FINDINGS.md): K1–K4, P33, W6, T5, X5, M8, M10, M14. It continues U41 (`fix/ui6-head-heights`, merged 2026-12-01): one top edge, one height per shape and one gap are done and guarded (`web/e2e/seed/page-head-height.seed.spec.ts`). Open is what stands **in** the head and how much of the phone it takes. No product code here; mockups are in the pull request of `design/qa7-heads`. Fix packages: [PLAN.md](PLAN.md).
 
-State: **waits for the maintainer's choice** (questions at the end).
+State: **decided 2026-12-02** (answers at the end): direction B. Next: package H1 in [PLAN.md](PLAN.md).
 
 ## Measured today
 
@@ -71,7 +71,14 @@ Against the findings:
 - B's cost: switching the module on the phone is two taps (title, entry) instead of one. The bottom bar's area buttons and "Mehr" stay.
 - FOCUS checklist: fewer elements per screen (module row 9 pills → 0, notes 8 → 3 controls), nothing new that moves, one primary action per view, wording unchanged. What goes: the phone's module row.
 
-## Questions for the maintainer
+## Answers (2026-12-02, maintainer)
+
+1. Direction: **B · short head**.
+2. Weather and music: **the stage stays**; title row on plain ground above the picture, the lone icon goes.
+3. Planner: **a filled "Einplanen" in the head**; weather, music, device, disk, browser, exchange and passwords deliberately none.
+4. Search: **first row of the "Mehr" sheet**, and it stays at the top.
+
+## Questions (asked and answered, see above)
 
 1. **Direction:** B (recommended) · A · C.
 2. **Weather and music (W6):** the stage stays, as the picture verdict of round 7 says ("Wetter-Kopf mit Ort bleibt"); its title row stands on plain ground above the picture like every head, the lone icon goes (recommended; in B the module row no longer lies on the picture) · or the picture becomes a band in the page (desktop ≤ 200 px, phone 132 px), which ends the `stage` head variant. The low empty stage is `fix/qa7-pictures` either way.

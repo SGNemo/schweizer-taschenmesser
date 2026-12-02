@@ -1,6 +1,6 @@
 # QA 7 · D1 – fix packages
 
-Packages for the direction recommended in [README.md](README.md) (B, with the recommended answers 2–4). Each prompt block is pasted as it stands. **Start nothing before the maintainer has answered the four questions there**; the list under "If the answer differs" says what changes. One package = one branch = one pull request, with a stop between them.
+Packages for direction B with the maintainer's answers of 2026-12-02 ([README.md](README.md) "Answers"). Each prompt block is pasted as it stands. One package = one branch = one pull request, with a stop between them; each rule change gets its bullet in `docs/decisions/ui-shell.md` in the package that builds it.
 
 | # | Branch | Content | Size | After |
 | --- | --- | --- | --- | --- |
@@ -80,11 +80,3 @@ Pflicht: Die Bühne bleibt (Wetter-Kopf mit Ort bleibt, Urteil Runde 7). Ihre Ti
 Abnahme: check, test, e2e, e2e:seed grün; Wetterbilder nach docs/howto/pr-screenshots.md (1440 und 412, hell/dunkel, mit und ohne Ort) im PR.
 Skills: review loop, file-pr, babysit-pr. Full stop.
 ```
-
-## If the answer differs
-
-- **Direction A:** H4 becomes "fade, chevron and a cut entry of 40–60 % on every strip" (S, review loop); H5 targets y ≤ 400.
-- **Direction C:** H4 also moves the tabs and the search into a bar above the bottom bar and the desktop tabs into the title row (L, two packages: phone, desktop); the toast, keyboard and Dev-Preview hint positions are part of it.
-- **Question 2, band in the page:** H6 becomes a decision PR (council): weather and music take the standard head, the picture is a band in the page (desktop ≤ 200 px, phone 132 px), `HEAD_VARIANTS` loses `stage`, guards and `checkIdentity` follow, bullet in `docs/decisions/ui-shell.md`; it must say how that fits the verdict "Wetter-Kopf mit Ort bleibt".
-- **Question 3, no planner button:** H3 without "Einplanen".
-- **Question 4, search stays:** H5 without the "Mehr" row.

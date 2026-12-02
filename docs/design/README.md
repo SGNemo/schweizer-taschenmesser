@@ -12,7 +12,7 @@ Nothing here is imported by the app. Mockups are standalone HTML with invented d
 | [site/](site/ROUND-5.md) | website rounds | running |
 | [identity-v3/](identity-v3/) | concept and mockups behind MODULE-IDENTITY (code comments cite it) | reference |
 | [identity-v3-audit/](identity-v3-audit/03-acceptance.md) | findings and acceptance of v3.1 | finished, reference |
-| [qa7-heads/](qa7-heads/README.md) | QA 7 design round D1: what stands in a module head, phone density; three directions, fix packages as prompts | waits for the maintainer |
+| [qa7-heads/](qa7-heads/README.md) | QA 7 design round D1: what stands in a module head, phone density; three directions, direction B chosen, fix packages H1–H6 as prompts | running |
 | [planner-hub/](planner-hub/README.md) | planner as the hub: analysis, link contract, redesign directions, packages | running |
 | [plan/](plan/CONCEPT.md) | planner concept and engine prototype (code and tests cite it) | finished, reference |
 | [sync-lan/](sync-lan/CONCEPT.md) | LAN sync concept, notes, review, prototype | finished, reference |
