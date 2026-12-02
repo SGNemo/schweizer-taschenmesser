@@ -609,7 +609,7 @@ export const planner: Strings['planner'] = {
     reading: 'Reading …',
     empty: 'No things found in it yet.',
     skipped: 'Sentences from the chat are left out.',
-    done: (n: number) =>
+    ticked: (n: number) =>
       n === 1
         ? '1 line is ticked: already done, left out.'
         : `${n} lines are ticked: already done, left out.`,

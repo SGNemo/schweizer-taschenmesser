@@ -10547,7 +10547,9 @@ export const de = {
         [
           'heute',
           ...(n > 0 ? [n === 1 ? '1 Ding' : `${n} Dinge`] : []),
-          ...(appointments > 0 ? [appointments === 1 ? '1 Termin' : `${appointments} Termine`] : []),
+          ...(appointments > 0
+            ? [appointments === 1 ? '1 Termin' : `${appointments} Termine`]
+            : []),
         ].join(' · '),
       ctxNext: (day: string, tomorrow: boolean) =>
         tomorrow ? `als Nächstes: morgen, ${day}` : `als Nächstes: ${day}`,
@@ -10604,7 +10606,8 @@ export const de = {
       then: (n: number, min: string) => `Danach · ${n} · ${min}`,
       thenFold: (n: number) => `Danach · ${n === 1 ? '1 Ding' : `${n} Dinge`}`,
       more: (n: number) => `${n} weitere`,
-      dayOffNext: (day: string) => `Heute sind keine ToDos geplant. Die nächsten liegen auf ${day}.`,
+      dayOffNext: (day: string) =>
+        `Heute sind keine ToDos geplant. Die nächsten liegen auf ${day}.`,
       emptyDay: 'Für diesen Tag sind keine ToDos geplant.',
       onlyLate: 'Die Woche ist leer. Offen sind nur die Rechnungen unter „Frist vorbei“.',
       onlyLateThings: 'Die Woche ist leer. Offen ist nur, was unter „Frist vorbei“ steht.',
@@ -10920,8 +10923,10 @@ export const de = {
       empty: 'Darin stehen noch keine Dinge.',
       skipped: 'Sätze aus dem Chat bleiben weg.',
       /** QA 7 P8: ticked lines („- [x] …“) are counted and named, never dropped without a word. */
-      done: (n: number) =>
-        n === 1 ? '1 Zeile ist abgehakt: schon erledigt, bleibt weg.' : `${n} Zeilen sind abgehakt: schon erledigt, bleiben weg.`,
+      ticked: (n: number) =>
+        n === 1
+          ? '1 Zeile ist abgehakt: schon erledigt, bleibt weg.'
+          : `${n} Zeilen sind abgehakt: schon erledigt, bleiben weg.`,
       past: 'Tage, die schon vorbei sind',
       pastToday: 'Auf heute',
       pastNone: 'Ohne Tag',

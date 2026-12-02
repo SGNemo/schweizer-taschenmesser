@@ -227,7 +227,7 @@ export function PasteDialog({
         ) : null}
         {plan.done ? (
           <p className={styles.note} data-testid="paste-done">
-            {p.done(plan.done)}
+            {p.ticked(plan.done)}
           </p>
         ) : null}
         {preview?.hasPast ? (
