@@ -45,13 +45,34 @@ Wann was startet: [Startplan](#startplan).
 | ----- | --------------------------------------------- | ---------------------------------------- | -------------------------------------------------- |
 | 1     | 1 Wetter · 2 Geld · 3 Planer ruhig · 4 Rahmen | sofort                                   | –                                                  |
 | 1     | D1 Köpfe · D2 Übersicht · D3 Planer-Wege      | sofort                                   | nur Docs/Mockups                                   |
-| 2     | 5 ToDos                                       | 2 gemergt                                | Platz frei                                         |
+| 2     | 5 ToDos (→ B1)                                | 2 gemergt                                | Platz frei                                         |
 | 2     | 6 Suche und Neu                               | 4 gemergt                                | beide ändern `layout/` (Mittelknopf, Seitenleiste) |
 | 3     | 8 Bilder                                      | 1 gemergt                                | beide ändern `WeatherHero.tsx`                     |
 | 3     | 7 Übersicht                                   | 3 gemergt                                | Wochenlast und Cockpit lesen den Plan              |
 | 3     | 9 Planer-Tastatur                             | 3 und 4 gemergt                          | gleiche Planer-Dateien, `planner/manifest.ts`      |
 | 4     | 10 kleine Modulfunde                          | 5 gemergt                                | Leerzustände (E4) berühren ToDos                   |
 | 5     | Fix-Pakete aus D1–D3                          | Sven hat im jeweiligen Design-PR gewählt | Prompts entstehen dort                             |
+
+**Bündel (2026-12-02, ersetzt Stufe 2–5).** Weniger Chats: Pakete, die dieselben Dateien ändern und ohnehin nacheinander laufen, gehen als ein Chat und ein PR (Abweichung von „ein Thema je PR“ auf Svens Wunsch). Der Bündel-Prompt zeigt auf die fertigen Prompt-Abschnitte; deren Pflicht und Abnahme gelten, Bedingungen innerhalb des Bündels entfallen. Höchstens drei Chats gleichzeitig.
+
+| Bündel | Enthält                                       | Start, wenn        | Modell / Review      |
+| ------ | --------------------------------------------- | ------------------ | -------------------- |
+| B1     | 5 ToDos + W6 Plan-Einträge                    | 2 gemergt          | Opus / review loop   |
+| B2     | 6 Suche und Neu                               | 4 gemergt          | Sonnet / review loop |
+| B3     | 8 Bilder                                      | 1 gemergt          | Opus / review loop   |
+| B4     | 7 Übersicht + H1 Reihenfolge                  | 3 gemergt          | Opus / review loop   |
+| B5     | 9 Planer-Tastatur + W5 Plan einfügen          | 3 und 4 gemergt    | Opus / review loop   |
+| B6     | HD1 Kopf-Plätze + HD6 Bühnen-Kopf             | 1 und B3 gemergt   | Opus / review loop   |
+| B7     | W1 Vorschlag + W3 Zeilenmenü                  | B5 gemergt         | Opus / review loop   |
+| B8     | HD2 Kennzahl + HD3 Hauptknopf/⋯ (mit M9, M11) | B6 und 3 gemergt   | Opus / review loop   |
+| B9     | H3 Karte „Heute“                              | B1, B3, B4 gemergt | Opus / review loop   |
+| B10    | W2 Eingabefeld                                | B7 gemergt         | Opus / review loop   |
+| B11    | HD4 Handy-Kopf + HD5 Handy-Dichte             | B1, B3, B6 gemergt | Opus / council       |
+| B12    | H2 Bereiche                                   | B9 gemergt         | Opus / review loop   |
+| B13    | W4 Schritte                                   | B10 gemergt        | Opus / council       |
+| B14    | 10 kleine Modulfunde ohne M9, M11 (optional)  | B1 gemergt         | Sonnet / review loop |
+
+Quellen: Pakete 5–10 hier; HD1–HD6 [qa7-heads/PLAN.md](../../design/qa7-heads/PLAN.md); H1–H3 [qa7-home/PLAN.md](../../design/qa7-home/PLAN.md); W1–W6 [qa7-planner-ways/PLAN.md](../../design/qa7-planner-ways/PLAN.md).
 
 Jeder Prompt: Repro (Test oder Seed-Bild) vor dem Fix, Tokens, de/en, Fokus-Checkliste, `.changes/`-Notiz, Funde-Ids im PR-Text, Vorher/Nachher-Bilder nur im PR-Text.
 
