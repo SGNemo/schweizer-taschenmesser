@@ -36,6 +36,7 @@ function FavouriteBar({ items }: { items: NavItem[] }) {
               to={i.to}
               className={styles.favLink}
               data-hue={i.hue}
+              aria-label={i.label}
               title={i.label}
               aria-current={
                 pathname === i.to || pathname.startsWith(`${i.to}/`) ? 'page' : undefined

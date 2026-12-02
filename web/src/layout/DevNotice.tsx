@@ -35,10 +35,19 @@ const sessionStore = (): Storage | undefined => {
 };
 
 /**
+ * The test builds (`e2e`, `e2e-seed`; the latter is a Dev-Preview build) leave the line out, as `defaults.ts` does
+ * with the default set: their specs measure positions from the top of the page, which a line in the flow would move.
+ */
+const testBuild = (): boolean => {
+  const mode = import.meta.env.MODE;
+  return mode === 'e2e' || mode === 'e2e-seed';
+};
+
+/**
  * Dev-Preview builds say what they are once per session (QA round 7, X1): a line in the flow under the top bar, never
  * over the content, with one button to close it. Afterwards only the „Dev“ badge in the top bar remains.
  */
-export function DevNotice({ dev = isDevBuild() }: { dev?: boolean }) {
+export function DevNotice({ dev = isDevBuild() && !testBuild() }: { dev?: boolean }) {
   const [open, setOpen] = useState(() => dev && takeDevNotice(sessionStore()));
   if (!open) return null;
   return (
