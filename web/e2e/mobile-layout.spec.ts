@@ -148,7 +148,7 @@ test.describe('shopping list on a phone', () => {
     // Identity 4.0: the plus of the bottom bar is the page's entry (here: a new list); there is no round button.
     const plus = page.getByTestId('bottom-plus');
     await expect(plus).toHaveAccessibleName('Neue Liste');
-    await expect(plus).toHaveText('Liste');
+    await expect(plus).toHaveText('Neu');
     await expect(page.getByRole('button', { name: 'Schnell hinzufügen', exact: true })).toHaveCount(
       0,
     );
