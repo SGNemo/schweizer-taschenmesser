@@ -13,7 +13,9 @@ import { checkPlanPage, visibleFields, type PageRule } from './planArea';
  * its own and only says "not more than today"; every other mark, line and badge is neutral.
  */
 const PAGES: PageRule[] = [
-  { path: '/calendar', colouredMax: 24, tabsMin: 2, figure: false, action: true },
+  // 27 (maintainer, 2026-12-02, #1268): QA round 7 Ü14 – a ToDo the plan put off past its deadline stands on its plan
+  // day, so the month shows a few more marks
+  { path: '/calendar', colouredMax: 27, tabsMin: 2, figure: false, action: true },
   { path: '/calendar?view=week', colouredMax: 24, tabsMin: 2, figure: false, action: true },
   { path: '/calendar?view=agenda', colouredMax: 24, tabsMin: 2, figure: false, action: true },
   { path: '/calendar?tab=reminders', colouredMax: 10, tabsMin: 2, figure: false, action: true },
