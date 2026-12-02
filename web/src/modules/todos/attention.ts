@@ -3,20 +3,22 @@ import type { AttentionSource } from '@/core/modules/types';
 import { getFocusSettings } from '@/core/settings/focus';
 import { t } from '@/strings';
 import { taskRepo } from './repo';
+import { isToday } from './views';
 
 /**
- * ToDos due today (accent, `due`) and ToDos whose date passed. By default ("ruhiges Jetzt wichtig") the
+ * ToDos for today (`isToday`, accent, `due`) and ToDos whose date passed. By default ("ruhiges Jetzt wichtig") the
  * old ones are "waiting" (warning tone, no day counter); with the setting off they are overdue (danger).
  */
 const source: AttentionSource = async ({ today }) => {
   const open = (await taskRepo.active().toArray()).filter(
-    (x) => !x.done && x.dueDate && !x.someday && !x.parentId,
+    (x) => !x.done && !x.someday && !x.parentId,
   );
-  const overdue = open.filter((x) => x.dueDate! < today).length;
-  const due = open.filter((x) => x.dueDate === today).length;
   const { calmAttention } = await getFocusSettings();
   // „Neu planen möglich“ only points at the ToDo page's „Neu planen“, which is hidden while the planner is on.
   const plannerOn = (await loadModuleStates()).planner === true;
+  const overdue = open.filter((x) => x.dueDate && x.dueDate < today).length;
+  // Ü6/T3: the same „heute“ as the page's head and its section (`isToday`), not only the due date.
+  const due = open.filter((x) => isToday(x, today, plannerOn)).length;
   return [
     ...(overdue
       ? [

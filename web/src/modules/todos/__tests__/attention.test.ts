@@ -21,7 +21,7 @@ describe('todos attention', () => {
     const items = await attention({ today: TODAY });
     expect(items.map((i) => [i.id, i.tone, i.title])).toEqual([
       ['todos:waiting', 'warning', '2 ToDos warten'],
-      ['todos:today', 'accent', '1 ToDo heute fällig'],
+      ['todos:today', 'accent', '1 ToDo für heute'],
     ]);
     expect(JSON.stringify(items)).not.toMatch(/überfällig|seit \d+ Tagen/);
   });
@@ -31,7 +31,7 @@ describe('todos attention', () => {
     const items = await attention({ today: TODAY });
     expect(items.map((i) => [i.id, i.tone, i.title])).toEqual([
       ['todos:overdue', 'danger', '2 ToDos überfällig'],
-      ['todos:today', 'accent', '1 ToDo heute fällig'],
+      ['todos:today', 'accent', '1 ToDo für heute'],
     ]);
   });
 
@@ -40,6 +40,21 @@ describe('todos attention', () => {
     expect(items.map((i) => [i.id, i.due, i.coveredBy])).toEqual([
       ['todos:waiting', undefined, undefined],
       ['todos:today', 'today', undefined],
+    ]);
+  });
+
+  it('Ü6/T3: counts „heute“ as the page does – a ToDo planned for today too, never a waiting one', async () => {
+    await taskRepo.create({ ...base, title: 'für heute geplant', plannedFor: TODAY });
+    await taskRepo.create({
+      ...base,
+      title: 'alt, heute geplant',
+      dueDate: '2026-09-02',
+      plannedFor: TODAY,
+    });
+    const items = await attention({ today: TODAY });
+    expect(items.map((i) => [i.id, i.title])).toEqual([
+      ['todos:waiting', '3 ToDos warten'],
+      ['todos:today', '2 ToDos für heute'],
     ]);
   });
 });

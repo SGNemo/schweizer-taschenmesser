@@ -164,7 +164,7 @@ test.describe('Home screen', () => {
     const items = strip.getByRole('link');
     await expect(items.first()).toContainText('1 ToDo überfällig');
     await expect(items.first()).toHaveAttribute('data-tone', 'danger');
-    await expect(items.nth(1)).toContainText('1 ToDo heute fällig');
+    await expect(items.nth(1)).toContainText('1 ToDo für heute');
     await expect(items.nth(1)).toHaveAttribute('data-tone', 'accent');
 
     // State is never colour only: the overdue row names the day it was due (N08).

@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useBackToPlan } from '@/core/entitylinks/returnTo';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { copyData } from '@/core/db/copy';
 import type { Stored } from '@/core/db/types';
@@ -71,6 +71,7 @@ import { personName, usePeople } from '@/core/people/people';
 import { readQuickAdd } from '../quickAdd';
 import { tagCounts } from '../tags';
 import {
+  listDate,
   movePatch,
   overdueTasks,
   TODO_VIEWS,
@@ -81,12 +82,17 @@ import {
 import { deleteTask, ensureInbox, INBOX_ID, listRepo, setDone, taskRepo } from '../repo';
 import type { Task, TodoList } from '../schema';
 import { settings } from '../settings';
+import { SwipeHint } from '../components/SwipeHint';
+import { rowPlanEntry } from '../rowPlan';
 import styles from './todos.module.css';
 import { useStartDataItems } from '@/core/importer/StartDataMenu';
 import { SignatureMark } from '@/ui/identity';
 import { markAct } from '@/ui/scene';
 
 type StoredTask = Stored<Task>;
+
+/** T1: how long a new row stays marked (its fade is in `todos.module.css` `.fresh`). */
+const FRESH_MS = 1600;
 
 const ALL = 'all';
 const SOMEDAY = 'someday';
@@ -122,6 +128,10 @@ interface RowProps {
   onSelectChange?: (task: StoredTask, extend: boolean) => void;
   /** "n in Folge" of the task's series (shown on the open instance only). */
   streaks?: Map<string, Streak>;
+  /** T1: the task was just added here – a short mark (opacity only) while it scrolls into view. */
+  fresh?: boolean;
+  /** The planner module is on: the menu offers one plan entry and „Heute“ among the due dates (QA 7 T9). */
+  plannerOn?: boolean;
   onToggle: (task: StoredTask, done: boolean) => void;
   onOpen: (task: StoredTask) => void;
   /** Master–detail (wide page): the id of the task shown in the panel, and the way into its dialog. */
@@ -147,6 +157,8 @@ function TaskRow({
   selected,
   onSelectChange,
   streaks,
+  fresh,
+  plannerOn,
   onToggle,
   onOpen,
   currentId,
@@ -157,15 +169,18 @@ function TaskRow({
   const tone = dueTone(task.dueDate, task.done, day);
   const waiting = calm && tone === 'overdue';
   const streak = !task.done && task.recurrence ? streaks?.get(seriesKey(task.id)) : undefined;
-  const laterItem: RowMenuItem = {
+  // T10: „Auf morgen“ (the calm „Später“ rule, as the swipe) is the menu's first entry for every open task – no setting.
+  const tomorrowItem: RowMenuItem = {
     id: 'later',
-    label: t.focus.next.later,
+    label: t.todos.moveTomorrow,
     onSelect: () => postpone(task, day),
   };
-  // "Auf heute" is the first entry of the row's menu (the phone's sheet) for every task that is not due today yet:
-  // one tap after "⋯" (UI audit 2026-11, click path "ToDo auf heute"). Swiping stays.
+  const notToday = task.dueDate !== day;
+  // Without the planner „Auf heute“ follows it (UI audit 2026-11, click path "ToDo auf heute"). While the planner is on
+  // it distributes the day, so the menu has exactly one way into the plan (T9) and „Heute“ is only a due date: the first
+  // of „Fälligkeit“, directly before „Morgen“ – it still sets nothing but the date.
   const todayItem: RowMenuItem[] =
-    task.dueDate !== day
+    notToday && !plannerOn
       ? [
           {
             id: 'today',
@@ -174,7 +189,9 @@ function TaskRow({
           },
         ]
       : [];
-  const dueMenu: RowMenuItem[] = DATE_PRESETS.filter((p) => p !== 'today').map((p) => ({
+  const dueMenu: RowMenuItem[] = DATE_PRESETS.filter(
+    (p) => p !== 'today' || (plannerOn && notToday),
+  ).map((p) => ({
     id: `due-${p}`,
     group: t.todos.due,
     label: t.ui.datePresets[p],
@@ -196,14 +213,12 @@ function TaskRow({
       onSelect: () =>
         void changeWithUndo(() => taskRepo.update(task.id, { priority: p }), t.todos.changed),
     }));
-  const planItem: RowMenuItem[] = [
-    ...(mark && onPlanShow
-      ? [{ id: 'in-planner', label: t.todos.plan.showIn, onSelect: () => onPlanShow(mark) }]
-      : []),
-    ...(plan && plan.kind !== 'none' && onPlanChoose
-      ? [{ id: 'to-plan', label: t.todos.plan.action, onSelect: () => onPlanChoose(task) }]
-      : []),
-  ];
+  const planItem = rowPlanEntry({
+    mark,
+    plan,
+    onPlanShow,
+    onPlanChoose: onPlanChoose && (() => onPlanChoose(task)),
+  });
   return (
     <ItemRow
       title={task.title}
@@ -214,7 +229,10 @@ function TaskRow({
       onSelectChange={onSelectChange ? (_, extend) => onSelectChange(task, extend) : undefined}
 
       tone={tone === 'overdue' && !waiting ? 'overdue' : tone === 'today' ? 'today' : undefined}
-      className={sub ? styles.sub : undefined}
+      className={
+        [sub ? styles.sub : '', fresh ? styles.fresh : ''].filter(Boolean).join(' ') || undefined
+      }
+      rowKey={`todos:${task.id}`}
       onOpen={() => onOpen(task)}
       onSwipeRight={() => onToggle(task, !task.done)}
       swipeRightLabel={task.done ? t.todos.markedOpen : t.todos.markedDone}
@@ -225,10 +243,10 @@ function TaskRow({
         ...(onEdit
           ? [{ id: 'edit', label: t.actions.edit, onSelect: () => onEdit(task) } as RowMenuItem]
           : []),
-        // „Auf heute“ stays the first entry (UI audit click path, `seed/plan-area.seed.spec.ts`); the plan's two follow.
-        ...(task.done ? [] : todayItem),
+        // „Auf morgen“ first (T10), then „Auf heute“ (planner off) or the one plan entry (planner on, T9).
+        ...(task.done ? [] : [tomorrowItem, ...todayItem]),
         ...planItem,
-        ...(task.done ? [] : [laterItem, ...dueMenu]),
+        ...(task.done ? [] : dueMenu),
         ...(task.done ? [] : prioMenu),
         {
           id: 'duplicate',
@@ -274,21 +292,24 @@ function TaskRow({
           </Button>
         ) : undefined
       }
+      // T4: while „Auswählen“ runs the row has one control – the selection box; the tick waits until it ends.
       lead={
-        <input
-          type="checkbox"
-          className={`${styles.check} ${popped ? styles.tickPop : ''}`}
-          aria-label={task.title}
-          data-row-tick
-          checked={task.done}
-          onChange={(e) => {
-            if (e.target.checked) {
-              setPopped(true);
-              setTimeout(() => setPopped(false), 250);
-            }
-            onToggle(task, e.target.checked);
-          }}
-        />
+        selectable ? undefined : (
+          <input
+            type="checkbox"
+            className={`${styles.check} ${popped ? styles.tickPop : ''}`}
+            aria-label={task.title}
+            data-row-tick
+            checked={task.done}
+            onChange={(e) => {
+              if (e.target.checked) {
+                setPopped(true);
+                setTimeout(() => setPopped(false), 250);
+              }
+              onToggle(task, e.target.checked);
+            }}
+          />
+        )
       }
       meta={
         <span className={styles.meta}>
@@ -427,6 +448,9 @@ export default function TodosPage() {
   // The page's one entry: the head's action, the plus on the phone, `?new=1` (quick add) and a shared title
   // (`/todos?new=1&title=…`, from the share page) all open the same small dialog.
   const [adding, setAdding] = useState<{ title: string } | null>(null);
+  // T1: the task just added here – marked for a moment and brought into view (cleared after the mark).
+  const [fresh, setFresh] = useState<string | null>(null);
+  const freshTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [editing, setEditing] = useState<StoredTask | null>(null);
   // L6: opened from the plan's „Ganz öffnen“, the first close returns to that day's room.
   const { back: backToPlan } = useBackToPlan();
@@ -570,7 +594,7 @@ export default function TodosPage() {
     if (!title.trim() || !targetListId) return;
     const typed = readQuickAdd(title, new Date(now()));
     // One line of feedback; Ctrl+Z still takes it back (no second "Rückgängig" next to the next action's).
-    await undoable(t.todos.added, () =>
+    const { result: created } = await undoable(t.todos.added, () =>
       taskRepo.create({
         listId: targetListId,
         title: typed.title,
@@ -588,6 +612,9 @@ export default function TodosPage() {
       }),
     );
     toast(t.todos.added);
+    clearTimeout(freshTimer.current);
+    setFresh(created.id);
+    freshTimer.current = setTimeout(() => setFresh(null), FRESH_MS);
   }
 
   function setParam(key: 'view' | 'tag', value: string | null) {
@@ -608,8 +635,10 @@ export default function TodosPage() {
   // The panel shows the picked task, else the first row as the list shows it (open tasks by time, then done ones).
   const firstShown = useMemo(() => {
     const open = top.filter((x) => !x.done);
-    return groupByTime(open, (x) => x.dueDate, day)[0]?.items[0] ?? top.find((x) => x.done);
-  }, [top, day]);
+    const byTime = groupByTime(open, (x) => listDate(x, day, plannerOn), day);
+    const first = byTime.find((g) => g.id === 'today') ?? byTime[0];
+    return first?.items[0] ?? top.find((x) => x.done);
+  }, [top, day, plannerOn]);
   const detail = !split
     ? undefined
     : picked === 'closed'
@@ -671,13 +700,22 @@ export default function TodosPage() {
         selected={selection.isSelected(task.id)}
         onSelectChange={(x, extend) => selection.toggle(x.id, extend)}
         streaks={streaks}
+        fresh={fresh === task.id}
+        plannerOn={plannerOn}
         onToggle={toggle}
         onOpen={openRow}
         currentId={detail?.id}
         onEdit={split ? setEditing : undefined}
       />
     );
-    const timed = groupByTime(open, (x) => x.dueDate, day).map((g) => ({
+    // Ü6/T3: „Heute“ is what the head counts (`isToday`); T2: it comes first, the waiting ones follow (folded while
+    // calm: „Wartet noch“ is there to look at, not to start the day with).
+    const byTime = groupByTime(open, (x) => listDate(x, day, plannerOn), day);
+    const hasToday = byTime.some((g) => g.id === 'today');
+    const timed = [
+      ...byTime.filter((g) => g.id === 'today'),
+      ...byTime.filter((g) => g.id !== 'today'),
+    ].map((g) => ({
       id: g.id,
       label:
         g.id === 'overdue' && focus.calmAttention
@@ -685,6 +723,8 @@ export default function TodosPage() {
           : (t.groups[g.id as keyof typeof t.groups] as string),
       count: g.items.length,
       tone: g.id === 'overdue' && !focus.calmAttention ? ('overdue' as const) : undefined,
+      // folded only below a „Heute“ that leads the page: alone it is the work at hand, never hidden
+      defaultClosed: g.id === 'overdue' && focus.calmAttention && hasToday,
       action:
         g.id === 'overdue' && focus.calmAttention && !plannerOn ? (
           <div className={styles.waiting} data-testid="todos-waiting">
@@ -732,7 +772,16 @@ export default function TodosPage() {
     marks,
     selecting,
     selection.selected,
+    fresh,
   ]);
+  // T1: the new row into view once it is drawn (smooth only without reduced motion; `nearest` never jumps a visible row).
+  useEffect(() => {
+    if (!fresh) return;
+    const row = document.querySelector(`[data-row-key="todos:${CSS.escape(fresh)}"]`);
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    row?.scrollIntoView?.({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+  }, [fresh, groups]);
+  useEffect(() => () => clearTimeout(freshTimer.current), []);
   const inboxOpen = useMemo(
     () =>
       ((tasks ?? []) as StoredTask[])
@@ -908,6 +957,14 @@ export default function TodosPage() {
         onLater={(x) => {
           const full = tasks?.find((y) => y.id === x.id);
           if (full) postpone(full, day);
+        }}
+        onOpen={(x) => {
+          const full = tasks?.find((y) => y.id === x.id);
+          if (full) openRow(full);
+        }}
+        onDone={(x) => {
+          const full = tasks?.find((y) => y.id === x.id);
+          if (full) toggle(full, true);
         }}
       />
       {lakePlace === 'strip' ? <div className={styles.lakeStrip}>{lake('strip')}</div> : null}
@@ -1088,6 +1145,7 @@ export default function TodosPage() {
                       {t.todos.plan.filterEmpty}
                     </p>
                   ) : null}
+                  {top.length > 0 ? <SwipeHint /> : null}
                   {top.length > 0 ? (
                     <GroupedList
                       listId={`todos-${selected}`}

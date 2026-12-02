@@ -153,12 +153,11 @@ test.describe('click paths: one click, a title, Enter', () => {
       ).toBeVisible();
     });
 
-    test('"Auf heute" is the first entry of a task\'s menu', async ({ page }) => {
+    test('"Auf morgen" is the first entry of a task\'s menu (QA 7 T10)', async ({ page }) => {
       await startSeeded(page, { phone: true });
       await openPage(page, '/todos');
-      // The first task of the list waits since last week: not due today.
       await page.locator('main').getByRole('button', { name: 'Weitere Aktionen' }).first().tap();
-      await expect(page.getByRole('menuitem').first()).toHaveText('Auf heute');
+      await expect(page.getByRole('menuitem').first()).toHaveText('Auf morgen');
     });
 
     test('the plus opens the appointment sheet; its foot with "Speichern" stays on screen while the fields scroll', async ({
