@@ -16,7 +16,7 @@ import {
   type RouteObject,
 } from 'react-router';
 import { lazyComponent, preloadComponent } from '@/core/modules/lazy';
-import { useModuleStates, type ModuleStates } from '@/core/modules/activation';
+import { loadModuleStates, useModuleStates, type ModuleStates } from '@/core/modules/activation';
 import { offerEnableModule } from '@/core/modules/offerEnable';
 import { availableManifests, pcOnlyManifests } from '@/core/modules/available';
 import { areaTarget, buildNavTree, type NavArea } from '@/core/modules/areas';
@@ -95,7 +95,10 @@ function ModuleDisabled({ moduleId }: { moduleId: string }) {
     if (shown.current) return;
     shown.current = true;
     const target = `${pathname}${search}${hash}`;
-    offerEnableModule(moduleId, t.errors.moduleDisabled, () => void navigate(target));
+    // Only once the module really is on (never in safe mode, where everything stays off): no loop back to here.
+    offerEnableModule(moduleId, t.errors.moduleDisabled, async () => {
+      if ((await loadModuleStates())[moduleId]) void navigate(target);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the address that was asked for
   }, []);
   return <Navigate to="/library" replace />;

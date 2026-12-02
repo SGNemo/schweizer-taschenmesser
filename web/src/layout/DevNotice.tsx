@@ -44,7 +44,14 @@ export function DevNotice({ dev = isDevBuild() }: { dev?: boolean }) {
   return (
     <div className={styles.notice} role="status" data-testid="dev-notice">
       <span className={styles.text}>{t.devPreview.notice}</span>
-      <Button variant="ghost" onClick={() => setOpen(false)}>
+      <Button
+        variant="ghost"
+        onClick={() => {
+          // Closed stays closed for this start too: the shell remounts the line after the cockpit or a focus page.
+          decided = false;
+          setOpen(false);
+        }}
+      >
         {t.actions.close}
       </Button>
     </div>

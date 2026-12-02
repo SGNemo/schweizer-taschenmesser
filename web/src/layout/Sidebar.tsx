@@ -59,7 +59,11 @@ function FavouritesPending() {
       <p className={styles.heading}>{t.nav.favourites}</p>
       <div className={styles.favbar}>
         <span className={styles.fav}>
-          <span className={styles.favLink} />
+          {/* The same height as a named chip (icon + name), so nothing moves when the favourites come. */}
+          <span className={styles.favLink}>
+            <span className={styles.favIconRoom} />
+            <span className={styles.favName}>&nbsp;</span>
+          </span>
         </span>
       </div>
     </div>

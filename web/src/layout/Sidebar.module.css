@@ -97,6 +97,10 @@
   /* The icon in the module's hue (grey in "Ruhig" and with "Modulfarben: Aus"); the chip itself has no tint. */
   color: var(--module-color, var(--text-muted));
 }
+.favIconRoom {
+  width: 20px;
+  height: 20px;
+}
 .favName {
   max-width: 100%;
   overflow: hidden;
@@ -117,7 +121,8 @@
 }
 .newWord {
   margin-inline-start: auto;
-  color: var(--text-3);
+  /* The link's own ink: AA on the active and hovered row too. */
+  color: inherit;
   font-size: var(--text-meta);
 }
 .row {

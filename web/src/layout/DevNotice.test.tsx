@@ -19,6 +19,14 @@ describe('DevNotice (QA round 7, X1)', () => {
     expect(screen.queryByTestId('dev-notice')).toBeNull();
   });
 
+  it('stays closed when the shell mounts it again in the same start (cockpit, focus page)', () => {
+    const first = render(<DevNotice dev />);
+    fireEvent.click(screen.getByRole('button', { name: t.actions.close }));
+    first.unmount();
+    render(<DevNotice dev />);
+    expect(screen.queryByTestId('dev-notice')).toBeNull();
+  });
+
   it('does not come back after a reload in the same session', () => {
     sessionStorage.setItem(DEV_NOTICE_KEY, '1');
     render(<DevNotice dev />);
