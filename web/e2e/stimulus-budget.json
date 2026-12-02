@@ -254,7 +254,7 @@
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 30,
+      "colouredAboveFold": 32,
       "signatureBlocks": 0
     },
     "d1920--lists": {
@@ -438,7 +438,7 @@
       "signatureBlocks": 0
     },
     "d1920--settings-darstellung": {
-      "height": 1138,
+      "height": 1499,
       "buttons": 14,
       "links": 31,
       "icons": 36,
@@ -837,8 +837,8 @@
       "height": 8540,
       "buttons": 50,
       "links": 28,
-      "icons": 34,
-      "firstScreenActions": 16,
+      "icons": 39,
+      "firstScreenActions": 18,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
@@ -982,7 +982,7 @@
       "buttons": 15,
       "links": 9,
       "icons": 11,
-      "firstScreenActions": 19,
+      "firstScreenActions": 21,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
@@ -1002,10 +1002,10 @@
       "signatureBlocks": 0
     },
     "p412--settings-darstellung": {
-      "height": 1280,
+      "height": 1801,
       "buttons": 9,
       "links": 6,
-      "icons": 11,
+      "icons": 14,
       "firstScreenActions": 13,
       "borders": 0,
       "shadows": 0,
@@ -1018,7 +1018,7 @@
       "buttons": 12,
       "links": 6,
       "icons": 10,
-      "firstScreenActions": 16,
+      "firstScreenActions": 18,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
@@ -1058,7 +1058,7 @@
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 6,
+      "colouredAboveFold": 8,
       "signatureBlocks": 0
     },
     "p412--settings-schnellerfassung": {
@@ -1142,7 +1142,7 @@
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 7,
+      "colouredAboveFold": 9,
       "signatureBlocks": 0
     },
     "p412--subscriptions": {
