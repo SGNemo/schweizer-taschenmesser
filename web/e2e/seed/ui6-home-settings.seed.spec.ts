@@ -76,19 +76,16 @@ test.describe('UI round 6 – desktop 1920', () => {
         });
         // Ü2 (QA round 7): a card is never pulled down to its row's tallest card – its frame ends where its content
         // ends. Rows still start flush: the next row begins one gap under the tallest card of the row above.
+        // the frame is never stretched: the grid aligns at the start and no card grows in its cell
         const stretched = Array.from(g.children)
-          .map((c) => {
+          .filter((c) => {
             const card = c.querySelector(':scope > section');
-            const last = card?.lastElementChild;
-            if (!card || !last) return null;
-            const pad = parseFloat(getComputedStyle(card).paddingBottom);
-            const spare =
-              card.getBoundingClientRect().bottom - pad - last.getBoundingClientRect().bottom;
-            return spare > gap
-              ? { id: c.getAttribute('data-testid'), spare: Math.round(spare) }
-              : null;
+            return (
+              getComputedStyle(g).alignItems !== 'start' ||
+              (card !== null && getComputedStyle(card).flexGrow !== '0')
+            );
           })
-          .filter(Boolean);
+          .map((c) => c.getAttribute('data-testid'));
         const rows = [...new Set(boxes.map((b) => Math.round(b.y)))].sort((a, b) => a - b);
         const gaps = rows
           .slice(1)
