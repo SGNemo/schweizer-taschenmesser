@@ -171,8 +171,11 @@ export function PassView() {
   const todayDay = board?.days.find((d) => d.date === today);
   const restRows = pile.filter((r) => !r.date || r.date < today);
   const step = draft?.step === 1 && skip1 ? 2 : (draft?.step ?? 1);
+  // Step 1 seen in this view: ticking all of it empties it later, but it stays the first step shown.
+  const [saw1, setSaw1] = useState(false);
+  if (ready && step === 1 && !saw1) setSaw1(true);
   /** The first step the pass shows: „Frist vorbei“ is named there once, never in every step (QA 7 P19). */
-  const firstStep = skip1 ? 2 : 1;
+  const firstStep = skip1 && !saw1 ? 2 : 1;
   const lateText = lateNote(step, firstStep, late, open1?.left ?? []);
   const lateLine = lateText ? (
     <p className={styles.line} data-testid="pass-late">

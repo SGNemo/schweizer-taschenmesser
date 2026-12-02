@@ -858,7 +858,8 @@ export function roomOn(
 
 /**
  * QA 7 P2 (Sven, 2026-12-02): a thing laid without a day word lies on `from` while it fits there, else on the next day
- * of the horizon with room for it (a day kept free never). No day has room: it stays on `from` (the toast says so).
+ * of the horizon with room for it (a day kept free never; a shown day kept free keeps it). No day has room: it stays
+ * on `from` (the toast says so).
  */
 export function dayWithRoom(
   inputs: RoomInputs,
@@ -866,6 +867,8 @@ export function dayWithRoom(
   from: string,
   minutes: number,
 ): string {
+  // A shown day kept free is his word for that day: the thing stays there (the toast says it is kept free).
+  if (inputs.days.find((d) => d.date === from)?.availableMin === 0) return from;
   for (const d of inputs.days) {
     if (d.date < from || d.availableMin === 0) continue;
     const room = roomOn(inputs, stored, d.date);

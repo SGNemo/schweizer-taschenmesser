@@ -1269,4 +1269,13 @@ describe('QA 7 P2: laying without a day fills today only while it fits', () => {
     await runsSettled();
     expect(await dayOf('Neu')).toBeUndefined();
   });
+
+  it('a shown day kept free keeps the new thing (its toast says so), it does not roam', async () => {
+    expect(await setAvailable(TUE, 0, {})).toBe(true);
+    await runsSettled();
+    expect(await addFromField('Neu 45 Min', {}, TUE)).toBe(true);
+    await runsSettled();
+    expect(await dayOf('Neu')).toBe(TUE);
+    expect(lastToast()).toMatch(/frei gehalten/);
+  });
 });

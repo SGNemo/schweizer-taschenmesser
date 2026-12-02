@@ -53,4 +53,27 @@ describe('QA 7 P11: an empty proposal', () => {
     expect(screen.getByRole('button', { name: 'Übernehmen' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Spätere Wochen ansehen' })).toBeNull();
   });
+
+  it('without the later weeks offered (the day setup) or with only too-long things, „Übernehmen“ stays', () => {
+    const { unmount } = render(
+      <PlanPreview
+        data={empty}
+        nameOf={(id) => id}
+        onApply={() => undefined}
+        onDiscard={() => undefined}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Übernehmen' })).toBeInTheDocument();
+    unmount();
+    render(
+      <PlanPreview
+        data={{ ...empty, noDay: [{ key: 'todos:a', title: 'Umzug', tooLong: true }] }}
+        nameOf={(id) => id}
+        onApply={() => undefined}
+        onDiscard={() => undefined}
+        onLater={() => undefined}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Übernehmen' })).toBeInTheDocument();
+  });
 });

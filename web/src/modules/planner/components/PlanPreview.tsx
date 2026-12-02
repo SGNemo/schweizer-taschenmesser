@@ -111,8 +111,14 @@ export function PlanPreview({
   const added = data.diff.added;
   const waits = data.diff.removed.filter((r) => r.reason !== 'done');
   // QA 7 P11: nothing moves, nothing is added, only things stay without a day – no „Übernehmen“ for nothing.
+  // Only where the caller offers the later weeks (the week proposal), and only for want of room (a thing too long for
+  // any day keeps „In Teile aufteilen …“).
   const empty =
-    moved.length === 0 && added.length === 0 && waits.length === 0 && !!data.noDay?.length;
+    !!onLater &&
+    moved.length === 0 &&
+    added.length === 0 &&
+    waits.length === 0 &&
+    !!data.noDay?.some((n) => !n.tooLong);
   const groups: GroupedListGroup[] = [
     ...(moved.length
       ? [
@@ -243,17 +249,10 @@ export function PlanPreview({
       {empty ? <p className={styles.previewLine}>{p.full}</p> : null}
       {empty ? (
         <div className={styles.previewActions}>
-          {onLater ? (
-            <Button variant="secondary" onClick={onLater} disabled={busy} data-autofocus>
-              {p.laterWeeks}
-            </Button>
-          ) : null}
-          <Button
-            variant="ghost"
-            onClick={onDiscard}
-            disabled={busy}
-            {...(onLater ? {} : { 'data-autofocus': true })}
-          >
+          <Button variant="secondary" onClick={onLater} disabled={busy} data-autofocus>
+            {p.laterWeeks}
+          </Button>
+          <Button variant="ghost" onClick={onDiscard} disabled={busy}>
             {p.close}
           </Button>
         </div>
