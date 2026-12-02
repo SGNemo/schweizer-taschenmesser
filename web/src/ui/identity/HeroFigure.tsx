@@ -9,11 +9,14 @@ import styles from './HeroFigure.module.css';
  * `sensitive` marks a money figure: with "Werte ausblenden" on, the value is a placeholder until it is tapped
  * (`SensitiveValue`), in the head as in the widgets; the context line stays (it must not carry an amount then).
  */
-/** The unit after a real space, so the value reads „9 offen“, never „9offen“ (copy, screen reader, find in page). */
+/**
+ * The unit after a real space, so the value reads „9 offen“, never „9offen“ (copy, screen reader, find in page); a
+ * degree sign stays at the number („14°“).
+ */
 function Unit({ unit }: { unit: string }) {
   return (
     <>
-      {' '}
+      {unit.startsWith('°') ? null : ' '}
       <small className={styles.unit} data-part="unit">
         {unit}
       </small>

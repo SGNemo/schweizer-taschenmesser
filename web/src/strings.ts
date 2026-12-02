@@ -4969,7 +4969,6 @@ export const de = {
       cards: 'Karten',
     },
     /** The ⋯ menu in the page list head: templates and the sort order. */
-    moreMenu: 'Vorlagen und Sortierung',
     templates: {
       button: 'Vorlage wählen',
       blank: 'Leere Seite',
@@ -5007,7 +5006,6 @@ export const de = {
     saving: 'Speichert …',
     words: (n: number) => (n === 1 ? '1 Wort' : `${n} Wörter`),
     writingMode: 'Schreibmodus',
-    writingModeOff: 'Schreibmodus beenden',
     fullscreen: 'Vollbild',
     pages: 'Seiten',
     back: 'Zurück zur Liste',
@@ -9803,7 +9801,6 @@ export const de = {
     },
     folder: {
       show: 'Zielordner zeigen',
-      help: 'Zeigt den zuletzt gestarteten Download in seinem Ordner.',
     },
     add: {
       button: 'Download eintragen',

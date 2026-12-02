@@ -69,7 +69,7 @@ describe('identity building blocks', () => {
         testId="v"
       />,
     );
-    expect(screen.getByTestId('v')).toHaveTextContent('14°');
+    expect(screen.getByTestId('v')).toHaveTextContent(/^14°$/);
     expect(screen.getByText('fühlt sich an wie 12°')).toBeInTheDocument();
   });
 });

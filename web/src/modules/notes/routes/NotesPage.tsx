@@ -356,7 +356,7 @@ export default function NotesPage() {
     <>
       {/* The page's one entry: the head's button on the desktop, the plus of the bottom bar on the phone; everything rare
           in the ⋯ beside it (QA 7 M8). */}
-      <PageHeader title={t.notes.title} besideContent>
+      <PageHeader title={t.notes.title}>
         <PageAction
           short={t.nav.plusThings.page}
           plusName={t.notes.newPage}
@@ -371,10 +371,7 @@ export default function NotesPage() {
         <StartDataMenu
           moduleId="notes"
           items={headMenuItems({
-            onHistory:
-              subject && sel?.kind !== 'new'
-                ? () => paneCommands.current?.openHistory?.()
-                : undefined,
+            onHistory: subject ? () => paneCommands.current?.openHistory?.() : undefined,
             writing: wide
               ? { on: focusMode, toggle: () => setFocusMode((v) => !v), fullscreen }
               : undefined,

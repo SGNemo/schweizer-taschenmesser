@@ -26,6 +26,7 @@ export function Capture({
   preview,
   onAsTask,
   previewAbove,
+  quietSubmit = false,
   lead,
 }: {
   value: string;
@@ -55,6 +56,8 @@ export function Capture({
   onAsTask?: () => void;
   /** The phone's last row: the line stands above the field, never under the keyboard. */
   previewAbove?: boolean;
+  /** The desktop's head holds the filled „Einplanen“ (QA 7 HD3): „Eintragen“ stays secondary, one filled button. */
+  quietSubmit?: boolean;
   /**
    * The lead chip before the input (A2, package 9): drawn by the page, given the kind K1 shows when it is no task
    * (the chip is then struck through and not applied). Backspace in the empty field removes it.
@@ -120,7 +123,7 @@ export function Capture({
         {/* Filled only with text to enter: at rest the room's start is the one filled button (planner-day-look LOOK §1.1). */}
         <Button
           type="submit"
-          variant={value.trim() ? 'primary' : 'secondary'}
+          variant={value.trim() && !quietSubmit ? 'primary' : 'secondary'}
           disabled={!value.trim() || reading}
         >
           {t.planner.add.submit}

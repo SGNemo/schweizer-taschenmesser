@@ -24,7 +24,6 @@ export const notes: Strings['notes'] = {
     list: 'List',
     cards: 'Cards',
   },
-  moreMenu: 'Templates and sorting',
   templates: {
     button: 'Choose template',
     blank: 'Blank page',
@@ -62,7 +61,6 @@ export const notes: Strings['notes'] = {
   saving: 'Saving …',
   words: (n: number) => (n === 1 ? '1 word' : `${n} words`),
   writingMode: 'Writing mode',
-  writingModeOff: 'Leave writing mode',
   fullscreen: 'Full screen',
   pages: 'Pages',
   back: 'Back to the list',

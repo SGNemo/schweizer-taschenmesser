@@ -2590,6 +2590,7 @@ function PlannerBoard() {
         void add(undefined, { plain: true });
       }}
       previewAbove={phone && !inDialog}
+      quietSubmit={!phone}
       {...(lead || topicChip
         ? {
             lead: {
