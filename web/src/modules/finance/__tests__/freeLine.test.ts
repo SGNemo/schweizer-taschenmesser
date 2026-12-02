@@ -38,8 +38,9 @@ describe('freeLine – one sentence per view (G1)', () => {
   it('today used up: "nichts mehr frei" only under Heute (T1#3, T2#6)', () => {
     const r = computeFree(e1({ extra: [spend(50)] }));
     expect(r.state).toBe('todayUsedUp');
-    expect(nbsp(line(r, 'today'))).toMatch(/^Heute ist nichts mehr frei · diese Woche noch .+ €$/);
-    expect(nbsp(line(r, 'week'))).toMatch(/^Bis So\., 15\. Nov\. · ab morgen wieder .+ € am Tag$/);
+    expect(nbsp(line(r, 'today'))).toBe('Heute ist nichts mehr frei · diese Woche noch 95,68 €');
+    // No rate: tomorrow's is computed tomorrow (review S1).
+    expect(line(r, 'week')).toBe('Bis So., 15. Nov. · ab morgen geht es weiter');
     expect(line(r, 'until')).toBe('Gehalt kommt am 1. Dez. · für 19 Tage');
     for (const v of ['week', 'until'] as const) expect(line(r, v)).not.toMatch(/Heute/);
   });
@@ -108,7 +109,7 @@ describe('the figure past 0 (G2)', () => {
     expect([fine.todayOverMinor, fine.weekOverMinor]).toEqual([0, 0]);
   });
 
-  it('0,00 € before, "12,90 € über" after an expense (T2#2), the danger colour only for a real overdraft', () => {
+  it('0,00 € before, "12,90 € über" after an expense (T2#2)', () => {
     const at = (extra: TxSpec[]) =>
       computeFree(
         scenario({ today: TODAY1, accounts: [{ id: 'giro', name: 'Giro', balance: 0 }], extra }),
@@ -122,13 +123,13 @@ describe('the figure past 0 (G2)', () => {
     const after = at([spend(12.9)]);
     for (const v of VIEWS) {
       expect(nbsp(figureText(after, v, money).text)).toBe('12,90 € über');
-      expect(figureText(after, v, money)).toMatchObject({ over: true, real: true });
+      expect(figureText(after, v, money).over).toBe(true);
     }
   });
 
-  it('today used up is calm: "… über" under Heute, never the danger colour', () => {
+  it('today used up: "… über" under Heute only', () => {
     const r = computeFree(e1({ extra: [spend(50)] }));
-    expect(figureText(r, 'today', money)).toMatchObject({ over: true, real: false });
+    expect(figureText(r, 'today', money).over).toBe(true);
     expect(nbsp(figureText(r, 'today', money).text)).toBe('13,58 € über');
     expect(figureText(r, 'week', money).over).toBe(false);
     expect(figureText(r, 'until', money).over).toBe(false);

@@ -412,7 +412,7 @@ export default function FinancePage() {
             <div className={blocks.headFigure}>
               {/* Desktop: the switch beside the figure; the phone puts it in its own row under the head. */}
               {phone ? null : switchBox}
-              {/* Never red in the head: a minus is not a judgement (CONCEPT §1.3); past 0 it says "… über" (QA 7 G2). */}
+              {/* Never red: a minus is not a judgement (CONCEPT §1.3); past 0 it says "… über" (QA 7 G2). */}
               <HeroFigure
                 value={figureText(free, freeView, (m) => formatMoney(m, currency)).text}
                 detail={

@@ -9,8 +9,8 @@ en: The line under "Left to spend" now matches the chosen tab: "Nothing left for
 type: changed
 area: finance
 breaking: false
-de: Ist „Noch frei“ aufgebraucht, zeigt die Karte „12,90 € über“ statt 0,00 €; rot nur, wenn mehr verplant ist, als da ist.
-en: When "Left to spend" is used up, the card shows "€12.90 over" instead of €0.00; red only when more is planned than you have.
+de: Ist „Noch frei“ aufgebraucht, zeigt die Zahl ruhig „12,90 € über“ statt 0,00 €, damit jede Ausgabe sichtbar zählt.
+en: When "Left to spend" is used up, the figure calmly shows "€12.90 over" instead of €0.00, so every expense visibly counts.
 ---
 ---
 type: changed
@@ -23,8 +23,8 @@ en: "Can I afford it?" is now "Does it fit?" and says what it checks; the catego
 type: changed
 area: finance
 breaking: false
-de: Das Erfassungsfeld zeigt ein Beispiel: „z. B. Tanken 62,40“.
-en: The add field shows an example: "e.g. Fuel 62.40".
+de: Das Erfassungsfeld zeigt ein Beispiel: „z. B. Tanken 62,40“, am Handy „z. B. 62,40“.
+en: The add field shows an example: "e.g. Fuel 62.40", on the phone "e.g. 62.40".
 ---
 ---
 type: changed

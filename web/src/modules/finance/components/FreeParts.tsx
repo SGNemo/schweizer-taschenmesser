@@ -43,12 +43,9 @@ export function freeLine(
     const weekEnd = addDaysStr(day, free.weekDays - 1);
     if (free.weekMinor <= 0)
       return { text: L.lineWeekUsedUp(weekdayDate(addDaysStr(weekEnd, 1))), amounts: [] };
-    return {
-      text: usedUp
-        ? L.lineWeekFromTomorrow(weekdayDate(weekEnd), slot(0))
-        : L.lineWeek(weekdayDate(weekEnd), slot(0)),
-      amounts: [money(free.dayRateMinor)],
-    };
+    // Used up today: tomorrow's rate is computed tomorrow, so the line names no amount (the figure has the week's).
+    if (usedUp) return { text: L.lineWeekFromTomorrow(weekdayDate(weekEnd)), amounts: [] };
+    return { text: L.lineWeek(weekdayDate(weekEnd), slot(0)), amounts: [money(free.dayRateMinor)] };
   }
   if (view === 'until')
     return {
@@ -72,17 +69,16 @@ export function freeLine(
 
 /**
  * The figure as words: the amount, or "12,90 € über" where the view went past 0 (QA 7 G2) instead of a clamped
- * 0,00 €. `real` = a real overdraft (`belowZero`), the only case the figure takes the danger colour.
+ * 0,00 €. Normal ink, card and page alike (CONCEPT §1.3: a minus is not a judgement); the word carries it.
  */
 export function figureText(
   free: FreeResult,
   view: FreeView,
   money: (m: number) => string,
-): { text: string; over: boolean; real: boolean } {
+): { text: string; over: boolean } {
   const over = freeOver(free, view);
-  if (over > 0)
-    return { text: t.finance.free.over(money(over)), over: true, real: free.state === 'belowZero' };
-  return { text: money(freeFigure(free, view)), over: false, real: false };
+  if (over > 0) return { text: t.finance.free.over(money(over)), over: true };
+  return { text: money(freeFigure(free, view)), over: false };
 }
 
 function RowBar({
@@ -220,11 +216,7 @@ export function FreeFigure({
         : t.finance.free.srPeriodUntil(shortDate(free.horizon));
   return (
     <SensitiveValue>
-      <p
-        className={`${styles.figure} ${fig.real ? styles.figureOver : ''}`}
-        data-testid="free-figure"
-        data-over={fig.over ? (fig.real ? 'real' : 'calm') : undefined}
-      >
+      <p className={styles.figure} data-testid="free-figure" data-over={fig.over || undefined}>
         <span className="sr-only">
           {free.state === 'waiting'
             ? t.finance.free.srWaiting(fig.text, income)

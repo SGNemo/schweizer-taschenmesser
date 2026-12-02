@@ -386,8 +386,7 @@ export const finance: Strings['finance'] = {
     lineUsedUp: (amount: string) => `Nothing left for today · ${amount} left this week`,
     lineUsedUpWeekEnd: (day: string) => `Nothing left for today · more from ${day}`,
     lineWeek: (day: string, amount: string) => `Until ${day} · ${amount} a day`,
-    lineWeekFromTomorrow: (day: string, amount: string) =>
-      `Until ${day} · ${amount} a day again from tomorrow`,
+    lineWeekFromTomorrow: (day: string) => `Until ${day} · more from tomorrow`,
     lineWeekUsedUp: (day: string) => `Nothing left this week · more from ${day}`,
     lineUntil: (income: string, date: string, n: number) =>
       `${income} on ${date} · for ${n === 1 ? '1 day' : `${n} days`}`,

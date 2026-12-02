@@ -27,10 +27,6 @@
 .figureBox {
   margin: 0;
 }
-/* A real overdraft only (more planned than there, QA 7 G2): the words "… über" carry it, the colour repeats it. */
-.figureOver {
-  color: var(--danger-ink);
-}
 .figure {
   margin: 0;
   font-size: var(--text-3xl);

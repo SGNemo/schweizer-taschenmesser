@@ -20,6 +20,7 @@ import { transactionRepo } from '../repo';
 import { loadRules } from '../rulesStore';
 import type { FinanceData } from '../types';
 import { sentence, slot } from './Amounts';
+import { figureText } from './FreeParts';
 import styles from '../widgets/FreeWidget.module.css';
 
 export const CARD_DRAFT_KEY = 'finance.cardDraft';
@@ -109,7 +110,10 @@ export function CaptureRow({
   async function freeTodayText(): Promise<string> {
     if (hide) return t.finance.sr.hiddenAmount;
     const { free } = await loadFree(today());
-    return money(free.state === 'waiting' ? (free.stillThereMinor ?? 0) : free.todayMinor);
+    // Past 0 it says "… über" like the figure (QA 7 G2); waiting: what is still there.
+    return free.state === 'waiting'
+      ? money(free.stillThereMinor ?? 0)
+      : figureText(free, 'today', money).text;
   }
 
   async function submit(e?: FormEvent) {

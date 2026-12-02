@@ -3904,8 +3904,7 @@ export const de = {
       lineUsedUpWeekEnd: (day: string) => `Heute ist nichts mehr frei · ab ${day} geht es weiter`,
       /* QA 7 G1: the line speaks of the view the switch shows ("Woche", "bis …"). */
       lineWeek: (day: string, amount: string) => `Bis ${day} · ${amount} am Tag`,
-      lineWeekFromTomorrow: (day: string, amount: string) =>
-        `Bis ${day} · ab morgen wieder ${amount} am Tag`,
+      lineWeekFromTomorrow: (day: string) => `Bis ${day} · ab morgen geht es weiter`,
       lineWeekUsedUp: (day: string) =>
         `Diese Woche ist nichts mehr frei · ab ${day} geht es weiter`,
       lineUntil: (income: string, date: string, n: number) =>
