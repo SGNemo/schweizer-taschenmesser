@@ -75,7 +75,7 @@ test.describe('Calm ToDo page (focus audit 2, package 2b)', () => {
     await expect(plus).toHaveCount(1);
     // Identity 4.0: the page declares its one action, the plus carries it.
     await expect(plus).toHaveAttribute('data-plus', 'page');
-    await expect(plus).toHaveAttribute('aria-label', 'Aufgabe eintragen');
+    await expect(plus).toHaveAttribute('aria-label', 'Neu: Aufgabe');
     await ready(page, '/');
     await expect(fab).toHaveCount(0);
     await expect(plus).toHaveAttribute('data-plus', 'capture');

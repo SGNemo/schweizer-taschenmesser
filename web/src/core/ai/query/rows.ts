@@ -1,6 +1,6 @@
 import type { ModuleManifest } from '@/core/modules/types';
 import { t } from '@/strings';
-import { fieldLabel, formatFieldValue } from './format';
+import { collectionLabel, fieldLabel, formatFieldValue } from './format';
 import type { ResultRow } from './types';
 
 /** Fields shown per result row besides the title. */
@@ -25,7 +25,9 @@ export function toResultRow(
   return {
     id: row.id,
     title: String(row[schema.titleField] ?? '') || t.ai.untitled,
-    subtitle: opts.withSubtitle ? `${manifest.name} · ${schema.label}` : undefined,
+    subtitle: opts.withSubtitle
+      ? `${manifest.name} · ${collectionLabel(manifest.id, collection, schema.label)}`
+      : undefined,
     fields,
     // `?open=<id>`: the module page opens the record itself (`useOpenParam`), not just the list.
     to: manifest.routes[0]

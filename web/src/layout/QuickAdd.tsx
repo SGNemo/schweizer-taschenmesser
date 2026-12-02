@@ -15,6 +15,7 @@ import styles from './SheetList.module.css';
 export function QuickAdd() {
   const open = useUiStore((s) => s.quickAddOpen);
   const setOpen = useUiStore((s) => s.setQuickAddOpen);
+  const startType = useUiStore((s) => s.quickAddType);
   const actions = useQuickAddActions();
   const navigate = useNavigate();
   const openWritePalette = useUiStore((s) => s.openWritePalette);
@@ -41,6 +42,7 @@ export function QuickAdd() {
       {open ? (
         <CaptureForm
           keepDraft
+          initialType={startType}
           onSaved={onSaved}
           onCancel={() => setOpen(false)}
           onOpenFull={(path) => {

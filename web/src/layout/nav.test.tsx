@@ -300,11 +300,15 @@ describe('bottom navigation', () => {
     expect(useUiStore.getState().quickAddOpen).toBe(true);
     useUiStore.setState({ quickAddOpen: false });
     home.view.unmount();
-    // A module page whose page declared its action: the thing it adds, named "<thing> eintragen".
+    // A module page whose page declared its action: always "Neu", named after the thing it adds.
     let ran = 0;
     usePageActionStore.getState().set({ short: 'Buchung', disabled: false, run: () => ran++ });
     const finance = plusOn('/finance');
-    expect(finance).toMatchObject({ visible: 'Buchung', name: 'Buchung eintragen', kind: 'page' });
+    expect(finance).toMatchObject({
+      visible: t.nav.create,
+      name: t.nav.plusModule('Buchung'),
+      kind: 'page',
+    });
     await user.click(finance.plus);
     expect(ran).toBe(1);
     expect(useUiStore.getState().quickAddOpen).toBe(false);

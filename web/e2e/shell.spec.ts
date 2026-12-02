@@ -180,8 +180,8 @@ test.describe('shell: phone', () => {
     await expect(page).toHaveURL(/\/finance$/);
     await expect(nav.getByRole('link', { name: 'Geld' })).toHaveAttribute('aria-current', 'page');
     // On a module page the plus is the module's action, named after the thing it adds.
-    const add = nav.getByRole('button', { name: 'Buchung eintragen', exact: true });
-    await expect(add).toHaveText('Buchung');
+    const add = nav.getByRole('button', { name: 'Neu: Buchung', exact: true });
+    await expect(add).toHaveText('Neu');
     // The head of the phone holds no control: the plus is the one entry.
     const row = page.getByTestId('module-title-row');
     await expect(row.getByRole('button')).toHaveCount(0);
