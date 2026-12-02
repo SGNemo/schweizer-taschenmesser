@@ -225,6 +225,11 @@ export function PasteDialog({
         {plan.format === 'text' && plan.skipped > 0 && plan.things.length > 0 ? (
           <p className={styles.note}>{p.skipped}</p>
         ) : null}
+        {plan.done ? (
+          <p className={styles.note} data-testid="paste-done">
+            {p.done(plan.done)}
+          </p>
+        ) : null}
         {preview?.hasPast ? (
           <Segmented
             label={p.past}

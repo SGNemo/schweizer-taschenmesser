@@ -61,8 +61,9 @@ describe('readPastedPlan – text', () => {
       { title: 'Pfand wegbringen', when: { kind: 'week' } },
       { title: 'Steuerordner sortieren', when: { kind: 'later' } },
     ]);
-    // The chat's sentence is no thing; the goal line and the ticked line are left out quietly.
+    // The chat's sentence is no thing; the goal line is left out quietly, the ticked line is counted (QA 7 P8).
     expect(plan.skipped).toBe(1);
+    expect(plan.done).toBe(1);
   });
 
   it('resolves heute, morgen, weekday names (today or the next one) and dates', () => {
@@ -126,6 +127,17 @@ describe('readPastedPlan – council round 1', () => {
     const plan = readPastedPlan('Samstag\n[x] erledigt\n- Wäsche\nViel Erfolg! 💪', SA);
     expect(plan.things.map((x) => x.title)).toEqual(['Wäsche']);
     expect(plan.skipped).toBe(1);
+    expect(plan.done).toBe(1);
+  });
+
+  it('QA 7 P8: only ticked lines → no thing, but the count says they are done (the preview is not silent)', () => {
+    const plan = readPastedPlan('- [x] Steuer
+- [X] Bad
+- [ ] Wäsche', SA);
+    expect(plan.things.map((x) => x.title)).toEqual(['Wäsche']);
+    expect(plan.done).toBe(2);
+    expect(readPastedPlan('- Wäsche
+- Bad', SA).done).toBeUndefined();
   });
 
   it('a very long line of digits is read at once (no runaway pattern)', () => {

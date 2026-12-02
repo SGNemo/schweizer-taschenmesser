@@ -10919,6 +10919,9 @@ export const de = {
       reading: 'Wird gelesen …',
       empty: 'Darin stehen noch keine Dinge.',
       skipped: 'Sätze aus dem Chat bleiben weg.',
+      /** QA 7 P8: ticked lines („- [x] …“) are counted and named, never dropped without a word. */
+      done: (n: number) =>
+        n === 1 ? '1 Zeile ist abgehakt: schon erledigt, bleibt weg.' : `${n} Zeilen sind abgehakt: schon erledigt, bleiben weg.`,
       past: 'Tage, die schon vorbei sind',
       pastToday: 'Auf heute',
       pastNone: 'Ohne Tag',
