@@ -34,12 +34,13 @@ export default function NowPlayingWidget() {
     np?.readAt ?? 0,
   );
   // living scenes, package 7: a sky tile in the picture place – the cover's tone as an aurora while it plays, the
-  // plain sky of the moment when paused, idle or not connected (the place never stays empty); only where the overview
-  // gives the card a scene (a step-2 picture: the cap, never under "Ruhig"), under "Verspielt" with "Bild zeigen" on
+  // plain sky of the moment when paused or idle; only where the overview gives the card a scene (a step-2 picture: the
+  // cap, never under "Ruhig"), under "Verspielt" with "Bild zeigen" on. Not connected: none (QA round 7: the picture
+  // comes with the connection, the empty card is the calm next step alone)
   const sky = useSharedSky();
   const kind = usePictureKind();
   const gate = pictureGate(useSceneEnv().pictures, usePictureShown('music'));
-  const pictured = kind === 'scene' && gate.scene;
+  const pictured = kind === 'scene' && gate.scene && !!np;
   // the same picture the mini cover shows (one fetch, shared by `coverLoader`), asked for only while it plays
   const toneUrl = pictured && current?.playing ? coverFor(current, COVER_PX.widget) : undefined;
   const tone = useCoverTone(useCover(np?.ctx, toneUrl), toneUrl);

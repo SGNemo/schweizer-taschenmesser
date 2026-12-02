@@ -5,7 +5,6 @@ import { useSearchParams } from 'react-router';
 import type { Stored } from '@/core/db/types';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { SignatureMark } from '@/ui/identity';
-import { CardPicture } from '@/ui/scene';
 import { formatMoney } from '@/core/money';
 import { getPlatform } from '@/core/platform';
 import { formatDay, today } from '@/core/time/dates';
@@ -35,7 +34,6 @@ import { GiftEditor, type GiftTarget } from '../components/GiftEditor';
 import { PersonEditor, type PersonTarget } from '../components/PersonEditor';
 import {
   ageOn,
-  birthdaysSoon,
   budgetLeft,
   congratsLinks,
   daysUntil,
@@ -143,22 +141,6 @@ function PeopleTabs({ value, onChange }: { value: PeopleView; onChange: (v: Peop
   );
 }
 
-/**
- * The lampions (pictures round 2, handoff 3 §3): the party picture in the built wide form with its caption, the true
- * number of birthdays within 30 days (or none) – the only words a screen reader meets here, the picture is
- * `aria-hidden`. The caption stays when the picture is off ("Aufgeräumt", "Bild zeigen" off): it is the count as text.
- */
-function PeoplePicture({ soon, place }: { soon: number; place: 'aside' | 'beside' | 'strip' }) {
-  return (
-    <div className={styles.pictureBox} data-place={place} data-testid="people-picture">
-      <CardPicture widgetKey="people:next" kind="scene" className={styles.picture} />
-      <p className={styles.caption}>
-        {soon > 0 ? t.people.picture.soon(soon) : t.people.picture.none}
-      </p>
-    </div>
-  );
-}
-
 /** One tap: "Verschenkt", undoable. */
 function markGiven(id: string) {
   void changeWithUndo(() => giftRepo.update(id, { status: 'given' }), t.people.giftGiven);
@@ -259,7 +241,6 @@ function PeopleList({
     [people, day],
   );
   const soonestDays = soonest?.birthday ? daysUntil(soonest.birthday, day) : 0;
-  const soonCount = useMemo(() => birthdaysSoon(people ?? [], day), [people, day]);
   const q = fold(query.trim());
   const shown = useMemo(
     () =>
@@ -275,14 +256,6 @@ function PeopleList({
     !wide || closed || view !== 'people'
       ? undefined
       : ((selectedId ? shown.find((p) => p.id === selectedId) : undefined) ?? shown[0]);
-  // The picture's three places (handoff 3 §3): above the open person's panel; else at the list – beside it as a
-  // 340 × 250 panel from a content width of 1100 px, a 120 px strip above it on a narrower page. On the phone the
-  // strip comes after the search row: that row carries the page's "⋯" menu (`besideContent`), and no control may lie
-  // on the picture. No picture without people (the empty state).
-  const atList = !!people && people.length > 0 && detail === undefined;
-  const listPicture = atList ? (
-    <PeoplePicture soon={soonCount} place={wide ? 'beside' : 'strip'} />
-  ) : null;
   const pick = (id: string) => {
     // From "Offene Geschenke" too: the person's panel belongs to the list of people.
     if (wide) setView('people');
@@ -322,8 +295,7 @@ function PeopleList({
         />
       ) : null}
       {view === 'gifts' ? (
-        <div className={styles.withPicture}>
-          {listPicture}
+        <div>
           {pending.length === 0 ? (
             <p className={styles.firstRow}>{t.people.giftsNoneOpen}</p>
           ) : (
@@ -377,10 +349,7 @@ function PeopleList({
       ) : null}
       {view === 'people' && people && people.length > 0 && shown.length === 0 ? (
         // a search without a hit keeps the picture (it shows everyone's count, not the hits)
-        <div className={styles.withPicture}>
-          {listPicture}
-          <p>{t.people.emptyFiltered}</p>
-        </div>
+        <p>{t.people.emptyFiltered}</p>
       ) : null}
       {/* No list without a row: an empty list surface draws a bare strip under the empty state (phone). */}
       {view === 'people' && shown.length > 0 ? (
@@ -389,65 +358,58 @@ function PeopleList({
           asideLabel={t.people.detailLabel}
           aside={
             detail ? (
-              // the lampions stay in view while a person is open: above the panel, in the same column
-              <div className={styles.asideStack}>
-                <PeoplePicture soon={soonCount} place="aside" />
-                <PersonPanel
-                  key={detail.id}
-                  person={detail}
-                  gifts={(gifts ?? []).filter((g) => g.personId === detail.id)}
-                  onClose={() => {
-                    setClosed(true);
-                    onClosePanel();
-                  }}
-                />
-              </div>
+              <PersonPanel
+                key={detail.id}
+                person={detail}
+                gifts={(gifts ?? []).filter((g) => g.personId === detail.id)}
+                onClose={() => {
+                  setClosed(true);
+                  onClosePanel();
+                }}
+              />
             ) : null
           }
         >
-          <div className={styles.withPicture}>
-            {listPicture}
-            <ItemList label={t.people.title}>
-              {shown.map((p) => {
-                const b = p.birthday;
-                const next = b ? nextBirthday(b, day) : undefined;
-                const age = b && next ? ageOn(b, next) : undefined;
-                const gifting = open.get(p.id) ?? 0;
-                return (
-                  <ItemRow
-                    key={p.id}
-                    title={p.name}
-                    lead={
-                      <PersonRing
-                        name={p.name}
-                        days={b ? daysUntil(b, day) : undefined}
-                        size={2.25}
-                      />
-                    }
-                    // U47: the line breaks between phrases only ("in 75 / Tagen" read as two facts).
-                    meta={metaLine([
-                      next ? formatDay(next, 'EEE, d. MMMM') : undefined,
-                      age !== undefined ? t.people.turns(age) : undefined,
-                      b ? whenLabel(daysUntil(b, day)) : undefined,
-                      gifting ? t.people.giftsOpen(gifting) : undefined,
-                    ])}
-                    current={detail?.id === p.id}
-                    onOpen={() => pick(p.id)}
-                    end={
-                      b ? (
-                        <IconButton
-                          label={t.people.congratulate(p.name)}
-                          onClick={() => congratulate(p)}
-                        >
-                          <Icon name="external" size={18} />
-                        </IconButton>
-                      ) : undefined
-                    }
-                  />
-                );
-              })}
-            </ItemList>
-          </div>
+          <ItemList label={t.people.title}>
+            {shown.map((p) => {
+              const b = p.birthday;
+              const next = b ? nextBirthday(b, day) : undefined;
+              const age = b && next ? ageOn(b, next) : undefined;
+              const gifting = open.get(p.id) ?? 0;
+              return (
+                <ItemRow
+                  key={p.id}
+                  title={p.name}
+                  lead={
+                    <PersonRing
+                      name={p.name}
+                      days={b ? daysUntil(b, day) : undefined}
+                      size={2.25}
+                    />
+                  }
+                  // U47: the line breaks between phrases only ("in 75 / Tagen" read as two facts).
+                  meta={metaLine([
+                    next ? formatDay(next, 'EEE, d. MMMM') : undefined,
+                    age !== undefined ? t.people.turns(age) : undefined,
+                    b ? whenLabel(daysUntil(b, day)) : undefined,
+                    gifting ? t.people.giftsOpen(gifting) : undefined,
+                  ])}
+                  current={detail?.id === p.id}
+                  onOpen={() => pick(p.id)}
+                  end={
+                    b ? (
+                      <IconButton
+                        label={t.people.congratulate(p.name)}
+                        onClick={() => congratulate(p)}
+                      >
+                        <Icon name="external" size={18} />
+                      </IconButton>
+                    ) : undefined
+                  }
+                />
+              );
+            })}
+          </ItemList>
         </SplitView>
       ) : null}
       <PersonEditor target={openTarget} onClose={closeEditor} />

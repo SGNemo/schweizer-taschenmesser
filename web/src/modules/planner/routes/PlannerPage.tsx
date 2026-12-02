@@ -144,7 +144,6 @@ import {
   type Mode,
 } from '../room';
 import { DayRoom, HintLine, RoomHint, RoundLine } from '../components/DayRoom';
-import { WayStrip } from '../components/WayStrip';
 import {
   leftKeys,
   listedKeys,
@@ -3164,13 +3163,6 @@ function PlannerBoard() {
         unfolded={roomUnfolded(shownDay)}
         onUnfold={() => void setMeta(ROOM_FOLD_KEY, shownDay.date)}
         routines={routinesGroup(shownDay)}
-        // the way (living scenes, package 3): today's room only – never a later or a passed day, never the overviews;
-        // `date === now` guards a board left open over midnight (its `isToday` is still yesterday's)
-        picture={
-          shownDay.isToday && shownDay.date === now ? (
-            <WayStrip day={shownDay} closed={dayClosed} />
-          ) : undefined
-        }
         {...(shownDay.isToday && dayClosed
           ? {
               closed: (

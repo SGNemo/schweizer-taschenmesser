@@ -29,6 +29,12 @@ const SOON_DAYS = 3;
 const isOpenTop = (t: PickTask): boolean => !t.done && !t.someday && !t.parentId;
 
 /**
+ * Whether everything is done (QA round 7, "pictures only where they show state"): no open top-level ToDo outside
+ * „Irgendwann“. Only then the lake shows beside the list; while anything is open the list carries the day.
+ */
+export const allDone = (tasks: readonly PickTask[]): boolean => !tasks.some(isOpenTop);
+
+/**
  * 0 planned for today (or an earlier day) · 1 due today · 2 due soon · 3 overdue · 4 anything else.
  * Overdue comes after "soon": an old date must not drown what fits the day.
  */

@@ -45,6 +45,10 @@
   background-size: var(--area-pattern-size, auto);
   opacity: var(--pattern-head);
 }
+/* A module stage carries no pattern (QA round 7): on music it showed half-visible stars and no state. */
+.surface[data-head='stage'] > .pattern {
+  display: none;
+}
 .backdrop:empty {
   display: none;
 }

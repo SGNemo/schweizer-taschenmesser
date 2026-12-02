@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * Living scenes, package 3: the way stands in the room of today only – right at the top of its right column (the
- * picture's place of planner-day-look) – never in a later day's room, nor in „Woche“. Monday 2026-11-09, invented data.
+ * Living scenes, package 3, and QA round 7: the way left the day room (its room goes to fixed times and deadlines);
+ * no room shows it – today, a later day, „Woche“ – also under "Verspielt". Monday 2026-11-09, invented data.
  */
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
@@ -65,14 +65,13 @@ beforeEach(async () => {
 });
 afterEach(() => setNow());
 
-describe('the way in the day room', () => {
-  it('today: at the top of the right column', async () => {
+describe('no way in the day room (QA round 7)', () => {
+  it('today: none', async () => {
     draw(`/planner?day=${TODAY}`);
     const room = await screen.findByTestId(`day-${TODAY}`);
     await within(room).findByText('Heute A');
-    const way = within(room).getByTestId('room-way');
-    expect(way).toHaveAttribute('aria-hidden', 'true');
-    expect(way.parentElement!.firstElementChild).toBe(way);
+    expect(screen.queryByTestId('room-way')).toBeNull();
+    expect(room.querySelector('[data-card-picture]')).toBeNull();
   });
   it('a later day: none', async () => {
     draw('/planner?day=2026-11-10');

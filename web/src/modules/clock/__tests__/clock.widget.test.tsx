@@ -116,6 +116,7 @@ describe('clock widget', () => {
                   label: p.label,
                   state: `${line.dayPart} · ${line.context}`,
                   to: '/clock',
+                  quiet: line.night,
                 };
               })}
             />
@@ -126,4 +127,19 @@ describe('clock widget', () => {
         before.container.querySelector('ul')!.outerHTML,
       );
     });
+
+  it('"Aufgeräumt" quiets the night places, never the others (QA round 7)', async () => {
+    // 21:30 UTC: 06:30 in Tokyo (morning), 03:00 in Kolkata (night)
+    await addPlace('Büro Tokio', 'Asia/Tokyo');
+    await addPlace('Kalkutta', 'Asia/Kolkata');
+    document.documentElement.dataset.pictures = 'tidy';
+    view();
+    expect(await screen.findByText('Kalkutta')).toBeInTheDocument();
+    const quiet = (name: string) =>
+      screen.getByText(name).closest('li')!.hasAttribute('data-quiet');
+    expect(quiet('Kalkutta')).toBe(true);
+    expect(quiet('Büro Tokio')).toBe(false);
+    // the words still say it: colour is never the only cue
+    expect(screen.getByText('Kalkutta').closest('li')!.textContent).toContain('Nacht');
+  });
 });

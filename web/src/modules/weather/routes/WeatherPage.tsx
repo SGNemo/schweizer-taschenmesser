@@ -53,7 +53,7 @@ import {
   type HeroView,
 } from '../components/WeatherHero';
 import { weatherWarnings } from '../warnings';
-import { SignatureMark } from '@/ui/identity';
+import { HeroSlot, SignatureMark } from '@/ui/identity';
 import { useMoon } from '../useMoon';
 import { useAurora } from '../useAurora';
 import { useOfficial } from '../useOfficial';
@@ -164,6 +164,11 @@ export default function WeatherPage() {
         <PageTitle title={tx.title} />
         {/* C26: the scene stays in the head without a place (a calm day); the next step sits in the body. */}
         <WeatherSceneDefault />
+        {/* QA round 7: without a place the stage is low (≈ 160 px, as the overview's head): the marker lowers the
+            stage's 320 px and draws the frame's mark small (AreaFrame.module.css). */}
+        <HeroSlot area="extra">
+          <span hidden data-low-stage="" />
+        </HeroSlot>
         <div className={styles.empty} data-testid="weather-empty">
           <EmptyState title={tp.emptyTitle} motif={<SignatureMark id="sky" size={64} />}>
             <p>{tp.emptyText}</p>

@@ -29,7 +29,7 @@ import {
 } from '@/ui';
 import { AFTER_ROWS, AFTER_WIDE_PX, todoCard } from '../card';
 import { beginFocus, focusMinutesFor, focusPath } from '../focus';
-import { nextTier, type PickTask } from '../next';
+import { allDone, nextTier, type PickTask } from '../next';
 import { EVENING_HOUR, leftToday, weekReview, type ProgressTask } from '../progress';
 import { listRepo, setDone, taskRepo } from '../repo';
 import { postponePatch } from '../postpone';
@@ -572,8 +572,9 @@ export default function NextWidget() {
           })()}
         </Dialog>
       </WidgetBody>
-      {/* the lake (pictures round 2): outside the body, so the empty card shows it beside its words */}
-      <CardPicture widgetKey="todos:next" />
+      {/* the lake (pictures round 2): outside the body, so the empty card shows it beside its words; beside the list
+          only once nothing is open (QA round 7) – the vars stay as they are, so the sign and the panorama keep it */}
+      {tasks && allDone(all) ? <CardPicture widgetKey="todos:next" /> : null}
     </div>
   );
 }
