@@ -300,7 +300,7 @@ test.describe('Dashboard', () => {
       'widget-todos:next',
       'widget-finance:free',
       'widget-finance:balance',
-      'widget-weather:today',
+      // the weather without a place stands in „Noch einzurichten“ (QA round 7 H1)
       'widget-invoices:due',
       'widget-subscriptions:next',
     ]);

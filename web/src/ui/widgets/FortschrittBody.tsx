@@ -43,7 +43,8 @@ export function FortschrittBody({
   const pct = (e: FortschrittEntry) => (e.max > 0 ? (100 * e.value) / e.max : 0);
   const head = summary ? <p className={styles.summary}>{summary}</p> : null;
   // an action whose ring the card has no room for stands under the rings, so the one tap never goes missing
-  const restAction = entries.slice(shown.length).find((e) => e.action)?.action;
+  // (with the habit's name beside it, so the tap says what it counts)
+  const rest = entries.slice(shown.length).find((e) => e.action);
   if (kind === 'rings')
     return (
       <>
@@ -75,7 +76,12 @@ export function FortschrittBody({
             </li>
           ))}
         </ul>
-        {restAction}
+        {rest ? (
+          <p className={own.ringRest}>
+            <span>{rest.title}</span>
+            {rest.action}
+          </p>
+        ) : null}
       </>
     );
   return (

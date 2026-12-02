@@ -37,7 +37,7 @@ async function holdsData(database: TaschenmesserDB, tables: string[]): Promise<b
  * A row the person (or "Testdaten laden") made: a generated id (UUID) or a seed id. Rows the app creates by itself
  * carry fixed readable ids (`acc-main`, `cat-food`, `inbox`, `shopping-default`) and never count.
  */
-const MADE_ID = /^(seed-|[0-9a-f]{8}-[0-9a-f]{4}-)/i;
+const MADE_ID = /^(seed-|(?:[a-z]+_)?[0-9a-f]{8}-[0-9a-f]{4}-)/i;
 
 /**
  * "Does the person keep anything in a module yet?" – live entries only (no module switches, settings, imports or

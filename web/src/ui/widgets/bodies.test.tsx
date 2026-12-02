@@ -117,6 +117,8 @@ describe('widget bodies (identity v3.1)', () => {
     wrap('s', <FortschrittBody kind="rings" entries={[ring('a'), ring('b'), ring('c', act)]} />);
     const button = screen.getByRole('button', { name: '+1' });
     expect(button.closest('li')).toBeNull();
+    // the name stands beside it, so the tap says what it counts
+    expect(button.parentElement).toHaveTextContent('c');
   });
 
   it('FortschrittBody: a bar row without a target (max 0) keeps its words and draws no bar', () => {
