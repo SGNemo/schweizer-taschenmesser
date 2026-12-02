@@ -82,7 +82,7 @@ export function nextDeadlinesOf(
 }
 
 /** „Do., 19.11.“ (with its hour when the deadline has one) – in the app's date format. */
-function deadlineText(d: Pick<NextDeadline, 'date' | 'time'>): string {
+export function deadlineText(d: Pick<NextDeadline, 'date' | 'time'>): string {
   const date = dateTimeFormat({ weekday: 'short', day: 'numeric', month: 'numeric' }).format(
     parseDate(d.date),
   );

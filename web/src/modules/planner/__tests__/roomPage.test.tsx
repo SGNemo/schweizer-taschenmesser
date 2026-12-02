@@ -8,7 +8,7 @@ import { createCollectionRepo } from '@/core/db/repo';
 import { getManifest } from '@/core/modules/registry';
 import { setSettings } from '@/core/settings/settings';
 import { setNow } from '@/core/time/now';
-import { assignmentRepo } from '../repo';
+import { assignmentRepo, itemRepo } from '../repo';
 import { modeOf, rememberRoom, ROOM_FOLD_KEY } from '../room';
 import { PASS_KNOWN_KEY } from '../pass';
 import PlannerPage from '../routes/PlannerPage';
@@ -222,5 +222,26 @@ describe('QA 7 P5: „Nur das hier …“ on the overload line', () => {
     expect(within(line).getByRole('button', { name: 'Rest verteilen' })).toBeInTheDocument();
     fireEvent.click(within(line).getByRole('button', { name: 'Nur das hier …' }));
     expect(await screen.findByText('Tipp an, was heute bleibt.')).toBeInTheDocument();
+  });
+});
+
+describe('QA 7 P10: the next deadline in the day room', () => {
+  it('a thing of another day, due in nine days, is named in one quiet line that opens it', async () => {
+    await itemRepo.upsert(keys['Morgen C']!, {
+      source: { module: 'todos', id: keys['Morgen C']!.slice('todos:'.length) },
+      due: { date: '2026-11-18', hard: true },
+      order: 0,
+    } as never);
+    draw(`/planner?day=${TODAY}`);
+    const line = await screen.findByTestId('room-deadline');
+    expect(line).toHaveTextContent(/^Nächste Frist: Morgen C · Mi\., 18\.11\./);
+    fireEvent.click(within(line).getByRole('button', { name: 'Ansehen' }));
+    await waitFor(() => expect(at()).toMatch(/^\/todos/));
+  });
+
+  it('no deadline in the next two weeks → no line', async () => {
+    draw(`/planner?day=${TODAY}`);
+    await screen.findByTestId(`day-${TODAY}`);
+    expect(screen.queryByTestId('room-deadline')).toBeNull();
   });
 });

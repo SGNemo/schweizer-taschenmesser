@@ -10709,6 +10709,9 @@ export const de = {
       label: 'Rund um die Woche',
       appointments: 'Termine',
       deadlines: 'Nächste Fristen',
+      /** QA 7 P10: the room's one line for the nearest deadline. */
+      nextOne: (title: string, date: string) => `Nächste Frist: ${title} · ${date}`,
+      open: 'Ansehen',
     },
     late: {
       title: 'Frist vorbei',

@@ -397,6 +397,8 @@ export const planner: Strings['planner'] = {
     label: 'Around the week',
     appointments: 'Appointments',
     deadlines: 'Next deadlines',
+    nextOne: (title: string, date: string) => `Next deadline: ${title} · ${date}`,
+    open: 'View',
   },
   late: {
     title: 'Deadline passed',
