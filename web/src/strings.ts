@@ -11118,6 +11118,10 @@ export const de = {
       tooLong: 'passt an keinen Tag am Stück',
       split: 'In Teile aufteilen …',
       splitName: (title: string) => `In Teile aufteilen: ${title}`,
+      /** QA 7 P11: a proposal that changes nothing says so, and points at the weeks after the plan's days. */
+      full: 'In den nächsten Wochen ist kein Platz mehr – der Vorschlag ändert nichts.',
+      laterWeeks: 'Spätere Wochen ansehen',
+      close: 'Schließen',
     },
     ops: {
       block: (day: string, label: string, from: string, to: string) =>

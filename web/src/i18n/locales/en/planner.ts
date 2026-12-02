@@ -794,6 +794,9 @@ export const planner: Strings['planner'] = {
     tooLong: 'fits no day in one piece',
     split: 'Split into parts …',
     splitName: (title: string) => `Split into parts: ${title}`,
+    full: 'There is no room left in the next weeks – the proposal changes nothing.',
+    laterWeeks: 'See later weeks',
+    close: 'Close',
   },
   ops: {
     block: (day: string, label: string, from: string, to: string) =>

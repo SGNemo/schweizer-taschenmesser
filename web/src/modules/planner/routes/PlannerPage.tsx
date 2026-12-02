@@ -88,12 +88,7 @@ import { MeasureShown } from '../components/measureShown';
 import { PileContext } from '../components/pileContext';
 import { PileOffer } from '../components/PileOffer';
 import { hasOpenSteps, STEPS_FRESH, stepsPath } from '../components/steps';
-import {
-  appointmentsOf,
-  Context,
-  deadlineText,
-  nextDeadlinesOf,
-} from '../components/Context';
+import { appointmentsOf, Context, deadlineText, nextDeadlinesOf } from '../components/Context';
 import { BlockRow, DayPage, DayPageLoading } from '../components/DayPage';
 import { LeadChip, TopicLeadChip } from '../components/LeadChip';
 import { TopicChooser } from '../components/TopicChooser';
@@ -2471,6 +2466,18 @@ function PlannerBoard() {
           busy={busy}
           onApply={() => void apply()}
           onDiscard={discard}
+          // QA 7 P11: the four weeks after the plan's days, where there is room again.
+          {...(data
+            ? {
+                onLater: () => {
+                  discard();
+                  setView({
+                    span4: true,
+                    week: weekOf(addDaysStr(now, Number(data.settings.horizonDays))),
+                  });
+                },
+              }
+            : {})}
           onSplit={(key) =>
             void showPreview(
               [...pending.ops, { op: 'split', key }],

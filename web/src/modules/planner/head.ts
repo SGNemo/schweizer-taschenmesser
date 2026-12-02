@@ -55,8 +55,7 @@ export function plannerHead(
   const things = thingsOf(today);
   const appointments = appointmentsOf(today);
   if (things > 0) {
-    const value =
-      today.free > 0 ? h.free(compact(today.free)) : today.over > 0 ? h.busy : h.full;
+    const value = today.free > 0 ? h.free(compact(today.free)) : today.over > 0 ? h.busy : h.full;
     return {
       value,
       detail:
