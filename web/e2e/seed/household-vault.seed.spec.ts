@@ -190,7 +190,10 @@ async function check(page: Page, phone: boolean, theme: string) {
         .soft(r.contentY ?? 9999, `${path}: content starts at y ≤ ${CONTENT_Y_PHONE} px`)
         .toBeLessThanOrEqual(CONTENT_Y_PHONE);
     } else {
-      expect.soft(r.primaries, `${path}: exactly one filled action in the head`).toHaveLength(1);
+      // QA 7 HD3: the passwords page has no main action in its head on purpose (only its ⋯ with "Sperren").
+      expect
+        .soft(r.primaries, `${path}: filled actions in the head`)
+        .toHaveLength(path === '/accounts' ? 0 : 1);
       // The filled action and the "⋯" menu, nothing else.
       expect
         .soft(r.headControls.length, `${path}: ${r.headControls.join(' | ')}`)
