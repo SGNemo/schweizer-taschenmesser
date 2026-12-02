@@ -1,7 +1,7 @@
 {
   "extraKnownMarketplaces": {
     "nemo-mods": {
-      "source": { "source": "github", "repo": "SGNemo/schweizer-taschenmesser" }
+      "source": { "source": "github", "repo": "SGNemo/nemo-claude-mods" }
     }
   },
   "enabledPlugins": {
