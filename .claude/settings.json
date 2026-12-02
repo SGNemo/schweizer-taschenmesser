@@ -1,0 +1,11 @@
+{
+  "extraKnownMarketplaces": {
+    "nemo-mods": {
+      "source": { "source": "github", "repo": "SGNemo/nemo-claude-mods" }
+    }
+  },
+  "enabledPlugins": {
+    "limit-guard@nemo-mods": true,
+    "nemo-helper@nemo-mods": true
+  }
+}
