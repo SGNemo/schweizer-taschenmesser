@@ -1045,8 +1045,8 @@ section.sheet .headEnd button[aria-expanded='true'] {
 }
 /* The mark centred in the larger box (the shared box draws it for 24 px). */
 .lead :global(input[type='checkbox'])::after {
-  left: 10px;
-  top: 5px;
+  left: 9px;
+  top: 4px;
 }
 /* An overbooked day: the warm box with its line and „Rest verteilen“ (direction A). */
 .overLine .textLink {

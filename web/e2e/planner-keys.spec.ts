@@ -98,6 +98,25 @@ test.describe('Planer: Tastatur (QA 7 P16, P17)', () => {
     await expect(row.getByRole('checkbox')).toBeChecked();
   });
 
+  test('in the overview and „Noch ohne Tag“: Space ticks the focused row instead of opening it', async ({
+    page,
+  }) => {
+    await enablePlanner(page, { tasks: ['Steuer'] });
+    await ready(page, '/planner?week=2026-11-30');
+    await enter(page, 'Keller 30min');
+    await rowOf(page, 'Keller').locator('[data-row]').focus();
+    await page.keyboard.press(' ');
+    await expect(page.getByRole('status').filter({ hasText: 'Erledigt' }).first()).toBeVisible();
+    await expect(rowOf(page, 'Keller')).toHaveCount(0);
+    const toggle = page.locator('[data-group="wait"] h2').getByRole('button');
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    const steuer = page.locator('[data-group="wait"] li').filter({ hasText: 'Steuer' }).first();
+    const main = steuer.locator('[data-row]');
+    await main.focus();
+    await page.keyboard.press(' ');
+    await expect(steuer).toHaveCount(0);
+  });
+
   test('M on a row: the move sheet opens with the focus on today', async ({ page }) => {
     await enablePlanner(page);
     await ready(page, '/planner?week=2026-11-30');

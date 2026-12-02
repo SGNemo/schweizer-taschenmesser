@@ -249,7 +249,9 @@ export function PasteDialog({
   );
   // W5 (QA 7 P9): one folding row per target, the first one open; the lines only inside. Keyed by target, so a row
   // he opened or closed stays so while he edits the text. „Steht nicht im Text“ is folded unless he opens it.
-  const firstKey = groups[0] ? placeKey(groups[0].place) : undefined;
+  // The target open first is the first one read; editing the text later does not close it behind his back.
+  const [firstKey, setFirstKey] = useState<string>();
+  if (firstKey === undefined && groups[0]) setFirstKey(placeKey(groups[0].place));
   const isOpen = (key: string) => (key === firstKey) !== toggled.has(key);
   const toggle = (key: string) =>
     setToggled((prev) => {
@@ -317,7 +319,7 @@ export function PasteDialog({
               <ul className={styles.list} aria-label={placeLabel(g.place, day)}>
                 {g.lines.map((line) => (
                   <li key={line.id}>
-                    {/* One line per thing (W5): „Pfand wegbringen · neu“ – the detail muted after the title. */}
+                    {/* One line per thing (W5): „Pfand wegbringen · neu“ – the detail after the title, one row high. */}
                     <Checkbox
                       label={`${line.title} · ${detailOf(line)}`}
                       tone="neutral"

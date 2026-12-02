@@ -534,8 +534,8 @@ export const planner: Strings['planner'] = {
     done: 'Tick the row (done)',
     open: 'Open the row',
     move: 'Move … (pick a day, arrow keys, Enter)',
-    next: 'Next day; in the overview: next week',
-    prev: 'Previous day; in the overview: previous week',
+    next: 'Next day; in the overview: next week (4 weeks: the next four)',
+    prev: 'Previous day; in the overview: previous week (4 weeks: the previous four)',
     back: 'From the day back to the overview',
   },
   wait: {

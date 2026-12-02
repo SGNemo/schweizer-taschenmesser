@@ -1137,7 +1137,8 @@ async function laidLine(e: Pick<PlannableEntry, 'moduleId' | 'id' | 'title'>, da
 
 /**
  * „Verschieben …“ of an appointment (QA 7 P28): the calendar lays its event on `to` (`calendar.moveRequested`); the
- * planner writes nothing of its own. The toast names it and carries the undo – the same request back.
+ * planner writes nothing of its own. The toast names it and carries the undo – the same request back. The calendar may
+ * decline (the event moved or went meanwhile); the menu offers single events of today or later only, so that is rare.
  */
 export async function moveAppointment(title: string, eventId: string, from: string, to: string) {
   await bus.emit('calendar.moveRequested', { eventId, from, to });

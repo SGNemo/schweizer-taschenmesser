@@ -2913,6 +2913,27 @@ function PlannerBoard() {
     return () => document.removeEventListener('keydown', onKey);
   });
 
+  // Space = Erledigt on every planner row (QA 7 P16): a row with its own tick is ticked by the global key (`data-row-tick`);
+  // an overview row (a link into its day) or a thing „Noch ohne Tag“ has no tick – there Space marks it done all the
+  // same, instead of unfolding it, when its source can do that. The toast carries the undo; a day-bound turn is the room's.
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== ' ' || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      const at = e.target instanceof HTMLElement ? e.target : null;
+      const item = at?.closest('main li[data-row-key]');
+      if (!at?.closest('[data-row]') || !item || item.querySelector('[data-row-tick]')) return;
+      const entry = data?.entries.get(item.getAttribute('data-row-key') ?? '');
+      if (!entry || !canDone(entry.moduleId) || isDayBound(entry)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      void markDone(entry, titles).then((ok) => {
+        if (ok) setStatus(t.planner.row.doneName(entry.title));
+      });
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  });
+
   // The overview's keys (QA 7 P16): `]` the next week (the grid: four weeks), `[` the one before – never before this
   // week, as ‹ › of the band. The same guards as the room's keys: no text field, no open dialog or menu.
   useEffect(() => {

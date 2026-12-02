@@ -173,7 +173,6 @@ export function Part({ k, of }: { k: number; of: number }) {
   );
 }
 
-/** The source of a thing in a word and an icon („ToDo“, „Rechnung“ …); an unknown kind is named by its module. */
 /**
  * „Warum hier?“ names where the thing comes from (QA 7 P24): „Aus Rechnungen · Frist Sa“ – an invoice comes into the plan
  * by its deadline by itself, the person never laid it. The module's own name, read at render time.
@@ -186,6 +185,7 @@ export function whyWithSource(
   return name ? `${t.planner.row.whyFrom(name)} · ${reason}` : reason;
 }
 
+/** The source of a thing in a word and an icon („ToDo“, „Rechnung“ …); an unknown kind is named by its module. */
 export function sourceOf(entry: Pick<PlannableEntry, 'kind' | 'moduleId'>): {
   word: string;
   icon: IconName;

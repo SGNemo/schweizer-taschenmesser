@@ -10898,8 +10898,8 @@ export const de = {
       done: 'Zeile abhaken (Erledigt)',
       open: 'Zeile aufklappen',
       move: 'Verschieben … (Tag wählen, Pfeiltasten, Enter)',
-      next: 'Nächster Tag; in der Übersicht: nächste Woche',
-      prev: 'Voriger Tag; in der Übersicht: vorige Woche',
+      next: 'Nächster Tag; in der Übersicht: nächste Woche (4 Wochen: die nächsten vier)',
+      prev: 'Voriger Tag; in der Übersicht: vorige Woche (4 Wochen: die vorigen vier)',
       back: 'Vom Tag zurück zur Übersicht',
     },
     wait: {
