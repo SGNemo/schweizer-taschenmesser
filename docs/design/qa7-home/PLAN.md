@@ -1,6 +1,6 @@
 # Overview after QA round 7 (D2) – directions and fix packages
 
-Design round, no product code. Findings: [round 7](../../qa/round-7/FINDINGS.md) (Ü1, Ü11, Ü12, G7); packages named below: [round-7 plan](../../qa/round-7/PLAN.md). Mockups and screenshots: PR text of `design/qa7-home` only. Rules it stays inside: [MODULE-IDENTITY](../MODULE-IDENTITY.md) (stripe rule, "Cards stay plain", Loudness), [FOCUS-GUIDELINES](../FOCUS-GUIDELINES.md). **State: waits for the maintainer's choice; nothing below is decided.**
+Design round, no product code. Findings: [round 7](../../qa/round-7/FINDINGS.md) (Ü1, Ü11, Ü12, G7); packages named below: [round-7 plan](../../qa/round-7/PLAN.md). Mockups and screenshots: PR text of `design/qa7-home` only. Rules it stays inside: [MODULE-IDENTITY](../MODULE-IDENTITY.md) (stripe rule, "Cards stay plain", Loudness), [FOCUS-GUIDELINES](../FOCUS-GUIDELINES.md). **State: the maintainer chose direction A on 2026-12-02 (all four answers as recommended, see "Chosen"); packages H1–H3 are ready to start in their order.**
 
 ## Ist (seeded Dev-Preview, medium, 2026-12-02, 1440 × 900 and 412 × 915)
 
@@ -31,15 +31,17 @@ Numbers for A–C are measured on the mockups (same card set, invented data); th
 | Cost | – | largest build: the merged card needs a contribution from routines and habits; one fold button per section; drag order works inside an area, so a saved order across areas is shown regrouped | widget actions (tick, capture) of unchosen modules are one tap further; a second card form (line) | a third control level beside Cockpit and Ruhig/Ausführlich; „Alles“ stays 27 cards; 27 coloured edges raise the stimulus load |
 | FOCUS check | – | fewer cards at once, one next step in „Heute“; adds a fold per section (no setting) | fewest elements; one more decision (which 6) | adds a control and colour, removes nothing |
 
-**Recommendation: A.** It is the only direction that answers all four findings in the default view with no new mode or filter (its one new control is the fold of a section): the day stands in one card, money is on the first screen, the length halves on the phone, and cards are found by area instead of by colour. B is the shortest and a good fallback if lines are acceptable instead of cards. C is the cheapest and leaves „Alles“ as long as today.
+**Recommendation, and chosen: A.** It is the only direction that answers all four findings in the default view with no new mode or filter (its one new control is the fold of a section): the day stands in one card, money is on the first screen, the length halves on the phone, and cards are found by area instead of by colour. B is the shortest and a good fallback if lines are acceptable instead of cards. C is the cheapest and leaves „Alles“ as long as today.
 
 **The card „Heute“ (A).** The ToDos card `todos:next` under the title „Heute“, four groups, each at most three rows and absent when its module is off: Termine (no birthdays: package 5 takes them out of this card) · Jetzt dran (one thing, „Anfangen“, „Später“) · Heute dran (routines, tick in place) · Gewohnheiten (chips with „+1“, no percent). Its picture follows package 8 (only when everything is done). „Heute dran“ and „Heute geschafft“ stay as cards for those who pin them and are not repeated beside the merged card.
 
 ## Fix packages for A (one PR each, stop between them)
 
-Order: 1 → 2 → 3. Package 1 alone already answers Ü12 and G7; 3 replaces its two default cards. All three wait for the choice in the design PR and for package 7 `fix/qa7-home` (same files, its setup line); H3 also for package 5 `fix/qa7-todos` and package 8 `fix/qa7-pictures` (same card).
+Order: 1 → 2 → 3. Package 1 alone already answers Ü12 and G7; 3 replaces its two default cards. All three wait for package 7 `fix/qa7-home` (same files, its setup line); H3 also for package 5 `fix/qa7-todos` and package 8 `fix/qa7-pictures` (same card).
 
-**Existing layouts (asked in the PR):** the new default order reaches only layouts without a saved position for the card (`FRONT_WIDGETS` in `home/layout.ts`); an install with a saved order keeps Geld where it is until „Zurücksetzen“. The two default cards in „Ruhig“ apply to every layout; `hidden` wins.
+**Chosen (2026-12-02).** Direction A · the new order only where nothing was saved · cards stay inside their area (no "own order" switch) · on the phone the first two areas open.
+
+**Existing layouts:** the new default order reaches only layouts without a saved position for the card (`FRONT_WIDGETS` in `home/layout.ts`); an install with a saved order keeps Geld where it is until „Zurücksetzen“. The two default cards in „Ruhig“ apply to every layout; `hidden` wins.
 
 ### H1 · Reihenfolge und Standard · `fix/qa7-home-order`
 
@@ -74,9 +76,6 @@ Abnahme: check, test, e2e grün; check:modules; Karte ≤ 520 px hoch bei 1440 u
 Skills: review loop, file-pr, babysit-pr. Full stop.
 ```
 
-## If B or C is chosen
+## Not chosen
 
-Prompts are written after the choice; H1 stays as it is in both.
-
-- **B:** H2-B line form of a card (`state` line per widget, needs one short text per module) and the section „Alles Weitere“; H3-B „Deine Karten“ (up to 6, chosen in the edit mode, default Geld, Fällige Rechnungen, Einkauf).
-- **C:** H2-C chips above the grid (a widget says whether it has something for today) and the top edge in the module hue; "Cards stay plain" in MODULE-IDENTITY then needs an exception, which is a rule change for the maintainer.
+B (up to 6 cards and one line per other module) and C (filter chips and a top edge in the module hue) are not built; their mockups stay in the PR text of `design/qa7-home`.
