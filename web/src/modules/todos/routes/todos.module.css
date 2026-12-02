@@ -515,6 +515,8 @@
 /* T1: a new row is marked for a moment – an accent wash that fades out (opacity only, no layout). */
 .fresh {
   position: relative;
+  /* brought into view clear of the phone's bottom bar and the toast that says „ToDo hinzugefügt.“ */
+  scroll-margin-block-end: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + 6rem);
 }
 /* Above the row (a swipeable row paints its own opaque surface), see-through so the text stays readable. */
 .fresh::before {

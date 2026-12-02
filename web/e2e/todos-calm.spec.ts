@@ -143,8 +143,11 @@ test.describe('Calm ToDo page (focus audit 2, package 2b)', () => {
     page,
   }) => {
     await addTodo(page, 'Wäsche falten');
-    // Adding is answered with one line and an undo.
-    await expect(page.getByRole('status').filter({ hasText: 'ToDo hinzugefügt.' })).toBeVisible();
+    // Adding is answered by the new row itself (QA 7 T1): marked and in view, no toast over it.
+    await expect(
+      page.locator('li[class*="fresh"]').filter({ hasText: 'Wäsche falten' }),
+    ).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'ToDo hinzugefügt.' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Weitere Aktionen' }).first().click();
     await page.getByRole('menuitem', { name: 'Auf morgen', exact: true }).click();
     await expect(page.getByText('Auf morgen verschoben.')).toBeVisible();

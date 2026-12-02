@@ -93,6 +93,8 @@ type StoredTask = Stored<Task>;
 
 /** T1: how long a new row stays marked (its fade is in `todos.module.css` `.fresh`). */
 const FRESH_MS = 1600;
+/** T1: after this long a new row that is still not drawn is not in this view: then the toast says it was added. */
+const FRESH_CHECK_MS = 500;
 
 const ALL = 'all';
 const SOMEDAY = 'someday';
@@ -611,10 +613,15 @@ export default function TodosPage() {
         ...(pageView === 'today' && !typed.dueDate ? userPlannedFor({}, day) : {}),
       }),
     );
-    toast(t.todos.added);
+    // T1: the new row says it itself (marked, in view); the line „ToDo hinzugefügt.“ only when this view does not
+    // show it (another list, a filter, a view it does not belong to) – never a toast over the row it announces.
     clearTimeout(freshTimer.current);
     setFresh(created.id);
     freshTimer.current = setTimeout(() => setFresh(null), FRESH_MS);
+    setTimeout(() => {
+      if (!document.querySelector(`[data-row-key="todos:${CSS.escape(created.id)}"]`))
+        toast(t.todos.added);
+    }, FRESH_CHECK_MS);
   }
 
   function setParam(key: 'view' | 'tag', value: string | null) {
