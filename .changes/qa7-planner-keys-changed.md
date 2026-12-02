@@ -2,8 +2,16 @@
 type: changed
 area: app
 breaking: false
-de: Planer mit der Tastatur – „Verschieben …“ beginnt bei „Heute“ und zeigt „Heute · Morgen · Wochenende“ und eine Woche in großen Knöpfen, [ und ] blättern auch die Woche, „?“ listet die Planer-Kürzel. Unter „Noch ohne Tag“ wählst du mehrere Dinge aus und legst sie auf einen Tag.
-en: Planner by keyboard – “Move …” starts on “Today” and shows “Today · Tomorrow · Weekend” and one week in large buttons, [ and ] page the week too, “?” lists the planner keys. Under “No day yet” you select several things and lay them on one day.
+de: Planer mit der Tastatur – „Verschieben …“ beginnt bei „Heute“ und zeigt „Heute · Morgen · Wochenende“ und eine Woche, [ und ] blättern die Woche, „?“ listet die Planer-Kürzel.
+en: Planner by keyboard – “Move …” starts on “Today” and shows “Today · Tomorrow · Weekend” and one week, [ and ] page the week, “?” lists the planner keys.
+---
+
+---
+type: added
+area: app
+breaking: false
+de: Unter „Noch ohne Tag“ wählst du mehrere Dinge aus und legst sie auf einen Tag.
+en: Under “No day yet” you select several things and lay them on one day.
 ---
 
 ---
