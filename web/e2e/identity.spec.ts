@@ -75,6 +75,8 @@ test.describe('Module identity', () => {
   test('Identity 4.0: a standard head has no signature slot (a block the page brings lies in the page), the stage keeps its slot; nothing of either disappears on the phone', async ({
     page,
   }) => {
+    // picking the weather place adds a settings round trip to the many page visits below
+    test.setTimeout(90_000);
     // The weather's stage with a place: without one it is low and draws no mark (QA round 7, weather.spec.ts).
     await mockWeather(page);
     expect(await pickWeatherPlace(page)).toBe(true);
