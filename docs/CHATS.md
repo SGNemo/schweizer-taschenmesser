@@ -63,6 +63,7 @@ Not stored in this file: `npm run chats:sync` prints the list from GitHub (`chat
 | `docs/STATUS.md`                                                                         | only in a `docs(status)` PR of its own (docs only), never in a feature PR                   |
 | `docs/DECISIONS.md`, `docs/HOW-TO.md`, `docs/ARCHITECTURE-MAP.md`, `README.md`           | touch only on real change; one line / one block, no reformatting                            |
 | `web/src/modules/mail/**`, `web/src/core/mail/**`, `strings.ts` (mail block)             | `feat/mail-find-overview` (+ follow-up `feat/mail-*`)                                       |
+| `home/{Home,OverviewHead}.tsx`, `Home.module.css`, `music/{picture,pictureVars,manifest}.ts` | `fix/cockpit-weather-strip` (+ `core/weather/cache.ts`)                                     |
 
 ## Hand-over conventions
 
