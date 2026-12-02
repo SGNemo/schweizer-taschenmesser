@@ -7,6 +7,7 @@ export const palette: Strings['palette'] = {
   title: 'Search',
   placeholder: 'Search, jump or ask …',
   empty: 'No results',
+  nothingFound: 'Nothing found',
   hint: 'Ctrl+K',
   newEntry: (what: string) => `New: ${what}`,
   helpCommand: 'Open help and guide',

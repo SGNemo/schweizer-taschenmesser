@@ -113,7 +113,7 @@ test.describe('plan area, Planer and Karten on tone steps (package 0b-4b, part 2
         seen[rule.path] = await checkPlanPage(page, rule, { phone: true, theme: 'light' });
       console.log(`plan rest phone: ${JSON.stringify(seen)}`);
       await openPage(page, '/maps');
-      await expect(page.getByTestId('bottom-plus')).toHaveAccessibleName('Ort eintragen');
+      await expect(page.getByTestId('bottom-plus')).toHaveAccessibleName('Neu: Ort');
     });
   });
 });

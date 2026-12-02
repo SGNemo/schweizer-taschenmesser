@@ -71,15 +71,15 @@ test("on a module page the plus is the module's action, not the quick capture", 
 }) => {
   await ready(page, '/finance');
   await expect(capturePlus(page)).toHaveCount(0);
-  const plus = page.getByRole('button', { name: 'Buchung eintragen', exact: true });
-  await expect(plus).toHaveText('Buchung');
+  const plus = page.getByRole('button', { name: 'Neu: Buchung', exact: true });
+  await expect(plus).toHaveText('Neu');
   await expect(page.getByTestId('bottom-plus')).toHaveAttribute('data-plus', 'page');
   await plus.tap();
   // The module's own dialog, not the capture sheet.
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'Neu eintragen' })).toHaveCount(0);
   await ready(page, '/calendar');
-  await page.getByRole('button', { name: 'Termin eintragen', exact: true }).tap();
+  await page.getByRole('button', { name: 'Neu: Termin', exact: true }).tap();
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'Neu eintragen' })).toHaveCount(0);
 });

@@ -249,7 +249,7 @@ test.describe('Karten & Orte', () => {
     // One primary per tab, and it follows the tab; "Navigieren" sits in the row menu (round 6, U14).
     if ((page.viewportSize()?.width ?? 1280) < 900) {
       // Identity 4.0: the phone's one action is the plus of the bottom bar.
-      await expect(page.getByTestId('bottom-plus')).toHaveAccessibleName('Ort eintragen');
+      await expect(page.getByTestId('bottom-plus')).toHaveAccessibleName('Neu: Ort');
       await expect.poll(() => primaryActions(page)).toEqual([]);
     } else await expect.poll(() => primaryActions(page)).toEqual(['Ort eintragen']);
     await expect(page.getByRole('button', { name: 'Zu Schloss navigieren' })).toHaveCount(0);
@@ -260,7 +260,7 @@ test.describe('Karten & Orte', () => {
     await page.getByRole('button', { name: 'Routen', exact: true }).click();
     if ((page.viewportSize()?.width ?? 1280) < 900) {
       // Identity 4.0: the phone's one action is the plus of the bottom bar.
-      await expect(page.getByTestId('bottom-plus')).toHaveAccessibleName('Route eintragen');
+      await expect(page.getByTestId('bottom-plus')).toHaveAccessibleName('Neu: Route');
       await expect.poll(() => primaryActions(page)).toEqual([]);
     } else await expect.poll(() => primaryActions(page)).toEqual(['Route eintragen']);
     await page.getByRole('button', { name: 'Karte', exact: true }).click();

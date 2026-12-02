@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { CaptureType } from '@/quickCapture/parser';
 import type { IconName } from '@/ui/icons';
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
@@ -313,7 +314,9 @@ interface UiState {
   paletteWrite: boolean;
   openWritePalette(): void;
   quickAddOpen: boolean;
-  setQuickAddOpen(open: boolean): void;
+  /** The type the "Neu" sheet starts with (set by the page it was opened from; cleared on close). */
+  quickAddType: CaptureType | undefined;
+  setQuickAddOpen(open: boolean, type?: CaptureType): void;
   shortcutsOpen: boolean;
   setShortcutsOpen(open: boolean): void;
   /** The toolbar sheet and the tool shown in it (`null` = the tile grid). */
@@ -506,7 +509,9 @@ export const useUiStore = create<UiState>((set) => ({
   paletteWrite: false,
   openWritePalette: () => set({ paletteOpen: true, paletteWrite: true }),
   quickAddOpen: false,
-  setQuickAddOpen: (quickAddOpen) => set({ quickAddOpen }),
+  quickAddType: undefined,
+  setQuickAddOpen: (quickAddOpen, type) =>
+    set({ quickAddOpen, quickAddType: quickAddOpen ? type : undefined }),
   shortcutsOpen: false,
   setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
   toolsOpen: false,

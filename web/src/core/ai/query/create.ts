@@ -7,7 +7,7 @@ import type { z } from 'zod';
 import { createRepo } from '@/core/db/repo';
 import { tableName } from '@/core/db/schema';
 import { recurrenceSchema } from '@/core/recurrence/types';
-import { formatFieldValue, fieldLabel } from './format';
+import { collectionLabel, formatFieldValue, fieldLabel } from './format';
 import { AiQueryError, type ExecContext, type PreparedCreate } from './types';
 import { coerceValue, findField, resolveCollection } from './validate';
 
@@ -55,7 +55,7 @@ export async function prepareCreate(
     module: manifest.id,
     moduleName: manifest.name,
     collection,
-    label: schema.label,
+    label: collectionLabel(manifest.id, collection, schema.label),
     data: clean,
     preview,
   };

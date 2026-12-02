@@ -143,7 +143,7 @@ test.describe('click paths: one click, a title, Enter', () => {
     test('the plus opens the task sheet; a title and Enter save it', async ({ page }) => {
       await startSeeded(page, { phone: true });
       await openPage(page, '/todos');
-      await expect(page.getByTestId('bottom-plus')).toHaveAccessibleName('Aufgabe eintragen');
+      await expect(page.getByTestId('bottom-plus')).toHaveAccessibleName('Neu: Aufgabe');
       await page.getByTestId('bottom-plus').tap();
       const dialog = page.getByRole('dialog', { name: 'Aufgabe eintragen' });
       await expect(dialog).toBeVisible();
@@ -167,7 +167,7 @@ test.describe('click paths: one click, a title, Enter', () => {
     }) => {
       await startSeeded(page, { phone: true });
       await openPage(page, '/calendar');
-      await expect(page.getByTestId('bottom-plus')).toHaveAccessibleName('Termin eintragen');
+      await expect(page.getByTestId('bottom-plus')).toHaveAccessibleName('Neu: Termin');
       await page.getByTestId('bottom-plus').tap();
       const dialog = page.getByRole('dialog', { name: 'Termin eintragen' });
       await expect(dialog).toBeVisible();
