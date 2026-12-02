@@ -2,7 +2,7 @@
 
 Design round for the head findings of [QA round 7](../../qa/round-7/FINDINGS.md): K1–K4, P33, W6, T5, X5, M8, M10, M14. It continues U41 (`fix/ui6-head-heights`, merged 2026-12-01): one top edge, one height per shape and one gap are done and guarded (`web/e2e/seed/page-head-height.seed.spec.ts`). Open is what stands **in** the head and how much of the phone it takes. No product code here; mockups are in the pull request of `design/qa7-heads`. Fix packages: [PLAN.md](PLAN.md).
 
-State: **decided 2026-12-02** (answers at the end): direction B. Next: package H1 in [PLAN.md](PLAN.md).
+State: **decided 2026-12-02** (answers at the end): direction B. Next: package HD1 in [PLAN.md](PLAN.md).
 
 ## Measured today
 
