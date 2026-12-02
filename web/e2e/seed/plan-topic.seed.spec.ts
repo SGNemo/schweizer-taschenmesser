@@ -87,6 +87,8 @@ const menuOf = (page: Page, title: string) =>
 
 async function giveUmzug(page: Page) {
   await menuOf(page, 'Umzugskartons holen').click();
+  // Behind „Mehr …“ since QA 7 P14.
+  await page.getByRole('menuitem', { name: 'Mehr …' }).click();
   await page.getByRole('menuitem', { name: 'Thema …', exact: true }).click();
   const chooser = page.getByRole('dialog', { name: 'Thema wählen oder neu eintippen' });
   await expect(
@@ -99,6 +101,8 @@ async function giveUmzug(page: Page) {
   await expect(page.getByText('1 Ding gehört jetzt zu „Umzug“.')).toBeVisible();
   // T12: the next row offers the last used topic directly.
   await menuOf(page, 'Strom ummelden').click();
+  // Behind „Mehr …“ since QA 7 P14.
+  await page.getByRole('menuitem', { name: 'Mehr …' }).click();
   await page.getByRole('menuitem', { name: 'Thema: Umzug', exact: true }).click();
   await expect(page.getByText('1 Ding gehört jetzt zu „Umzug“.').last()).toBeVisible();
 }
@@ -182,6 +186,8 @@ test.describe('topic (11), a long name on a small phone', () => {
     const long = 'Steuererklärung und Nebenkostenabrechnung 2026';
     await prepare(page);
     await menuOf(page, 'Umzugskartons holen').click();
+    // Behind „Mehr …“ since QA 7 P14.
+    await page.getByRole('menuitem', { name: 'Mehr …' }).click();
     await page.getByRole('menuitem', { name: 'Thema …', exact: true }).click();
     const field = page.getByRole('combobox', { name: 'Thema' });
     await field.fill(long);
@@ -225,6 +231,8 @@ for (const scheme of ['light', 'dark'] as const)
           .analyze()
       ).violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(' ')}`);
     await menuOf(page, 'Umzugskartons holen').click();
+    // Behind „Mehr …“ since QA 7 P14.
+    await page.getByRole('menuitem', { name: 'Mehr …' }).click();
     await page.getByRole('menuitem', { name: 'Thema …', exact: true }).click();
     await page.getByRole('combobox', { name: 'Thema' }).fill('Umz');
     expect(await axe()).toEqual([]);
