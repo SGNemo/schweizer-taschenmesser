@@ -32,10 +32,11 @@ import { PULL_COMPLETE_KEY } from '@/core/storage/dexie';
 import { LAST_SYNC_KEY, syncSettled } from '@/core/sync/service';
 import { now, today } from '@/core/time/now';
 import { forgetUndo, undoable, type UndoEntry } from '@/core/undo';
-import { assignmentRepo, dayRepo, itemRepo, MODULE_ID } from './repo';
+import { assignmentRepo, dayRepo, itemRepo, MODULE_ID, plannerRepos } from './repo';
 import type { PlanOp } from '@/core/plan/instructions';
 import type { PlanItem } from '@/core/plan/types';
 import {
+  buildInputs,
   LAST_RUN_KEY,
   previewPlanner,
   proposeDays,
@@ -44,6 +45,7 @@ import {
   runPlanner,
   type PreviewOutcome,
   type RunDeps,
+  type RunInputs,
   type RunOutcome,
 } from './run';
 import { ensureAutoReplanOff } from './migrateModel';
@@ -201,6 +203,14 @@ export function runUser(
       return { outcome: result, ...(entry ? { entry } : {}) };
     }),
   );
+}
+
+/**
+ * The run's inputs as they are now, read inside a user action (no queue of its own: the action already holds it).
+ * QA 7 P2: the field reads the room of the days before it lays a new thing.
+ */
+export async function inputsNow(): Promise<RunInputs> {
+  return buildInputs(await depsNow(false), plannerRepos());
 }
 
 /**

@@ -380,14 +380,14 @@ test.describe('Planer (week board, package 1)', () => {
     await expect(preview).toContainText('Was heute offen ist, geht auf die nächsten Tage.');
     await expect(today(page)).toContainText('Blogpost');
     await preview.getByRole('button', { name: 'Übernehmen' }).click();
-    // Now the head follows the thing to the next day that holds it and says that today is free.
-    await expect(headContext(page)).toContainText('morgen, Di. 10. · heute ist frei');
+    // Now the head stays on today (QA 7 P3): no to-dos today, the next day with things is named.
+    await expect(headContext(page)).toContainText('als Nächstes: morgen, Di. 10.');
     await expect(today(page)).toContainText(
-      'Heute ist frei. Der nächste Tag mit Dingen ist Dienstag.',
+      'Heute sind keine ToDos geplant. Die nächsten liegen auf Dienstag.',
     );
     await expect(await day(page, '2026-11-10')).toContainText('Blogpost');
     await page.getByRole('button', { name: 'Rückgängig' }).last().click();
-    await expect(headContext(page)).not.toContainText('heute ist frei');
+    await expect(headContext(page)).not.toContainText('als Nächstes');
     await expect(await day(page, '2026-11-09')).toContainText('Blogpost');
   });
 

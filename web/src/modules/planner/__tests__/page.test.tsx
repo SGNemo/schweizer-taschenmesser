@@ -479,7 +479,7 @@ describe('planner page', () => {
     );
     await waitFor(() => expect(tiles[0]).toHaveAttribute('aria-pressed', 'true'));
     expect(await screen.findByTestId('planner-empty-day')).toHaveTextContent(
-      'Heute ist frei. Der nächste Tag mit Dingen ist Mittwoch.',
+      'Heute sind keine ToDos geplant. Die nächsten liegen auf Mittwoch.',
     );
     expect(screen.queryByTestId('planner-empty')).toBeNull();
     fireEvent.click(tiles[2]!);
@@ -489,7 +489,7 @@ describe('planner page', () => {
     );
     fireEvent.click(tiles[1]!);
     expect(screen.getByTestId('planner-empty-day')).toHaveTextContent(
-      'Für diesen Tag ist nichts geplant.',
+      'Für diesen Tag sind keine ToDos geplant.',
     );
   });
 

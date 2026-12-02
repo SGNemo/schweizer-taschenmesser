@@ -239,15 +239,22 @@ export const planner: Strings['planner'] = {
     free: (min: string) => `${min} free`,
     full: 'Enough is planned for today.',
     over: (min: string) => `${min} more than fits`,
+    busy: 'Today is fairly full',
     first: (title: string) => `Today: ${title}. That's enough for today.`,
     menu: 'More options',
     replan: 'Suggest a week',
-    ctxToday: (n: number) => `today · ${n === 1 ? '1 thing' : `${n} things`}`,
+    ctxToday: (n: number, appointments = 0) =>
+      [
+        'today',
+        ...(n > 0 ? [n === 1 ? '1 thing' : `${n} things`] : []),
+        ...(appointments > 0
+          ? [appointments === 1 ? '1 appointment' : `${appointments} appointments`]
+          : []),
+      ].join(' · '),
     ctxNext: (day: string, tomorrow: boolean) =>
-      tomorrow ? `tomorrow, ${day} · today is free` : `${day} · today is free`,
+      tomorrow ? `next: tomorrow, ${day}` : `next: ${day}`,
     ctxNextShort: (day: string, tomorrow: boolean) => (tomorrow ? `tomorrow, ${day}` : day),
-    fullNext: (day: string) => `Enough is planned for ${day}.`,
-    dayFree: 'Today is free.',
+    noTodos: 'No to-dos planned today.',
     ctxLate: (count: string) => `Deadline passed: ${count}`,
   },
   board: {
@@ -296,8 +303,8 @@ export const planner: Strings['planner'] = {
     then: (n: number, min: string) => `Then · ${n} · ${min}`,
     thenFold: (n: number) => `Then · ${n === 1 ? '1 thing' : `${n} things`}`,
     more: (n: number) => `${n} more`,
-    dayOffNext: (day: string) => `Today is free. The next day with things is ${day}.`,
-    emptyDay: 'Nothing is planned for this day.',
+    dayOffNext: (day: string) => `No to-dos planned today. The next ones are on ${day}.`,
+    emptyDay: 'No to-dos are planned for this day.',
     onlyLate: 'The week is empty. Only the invoices under “Deadline passed” are open.',
     onlyLateThings: 'The week is empty. Only what stands under “Deadline passed” is open.',
     onlyOpen: 'This week is empty. What is open from earlier is under “Still open”.',
@@ -711,6 +718,8 @@ export const planner: Strings['planner'] = {
     noDayMany: (n: number) => (n === 1 ? 'Under “No day yet”' : `${n} things under “No day yet”`),
     laidLocked: (title: string, day: string) => `${title} is on ${day} · fixed`,
     laidOver: (day: string) => `On ${day}. More is planned now than fits.`,
+    laidFull: (day: string, full: string) => `On ${day} – ${full} is full`,
+    dayFull: (full: string) => `${full} is full.`,
     overNow: 'More is planned now than fits.',
     keptFree: (day: string) => `${day} is kept free. It sits there anyway.`,
     heldBack: (n: number) =>

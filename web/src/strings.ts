@@ -10537,16 +10537,23 @@ export const de = {
       free: (min: string) => `${min} frei`,
       full: 'Für heute ist genug geplant.',
       over: (min: string) => `${min} mehr als planbar`,
+      /** QA 7 P3: more planned than fits is said calmly in the head, never as a growing number. */
+      busy: 'Heute ziemlich voll',
       first: (title: string) => `Heute: ${title}. Das reicht für heute.`,
       menu: 'Weitere Optionen',
       // Package 6 (CONCEPT-COPY): the proposal for the things without a day – „Neu verteilen“ sounded like moving.
       replan: 'Woche vorschlagen',
-      ctxToday: (n: number) => `heute · ${n === 1 ? '1 Ding' : `${n} Dinge`}`,
+      ctxToday: (n: number, appointments = 0) =>
+        [
+          'heute',
+          ...(n > 0 ? [n === 1 ? '1 Ding' : `${n} Dinge`] : []),
+          ...(appointments > 0 ? [appointments === 1 ? '1 Termin' : `${appointments} Termine`] : []),
+        ].join(' · '),
       ctxNext: (day: string, tomorrow: boolean) =>
-        tomorrow ? `morgen, ${day} · heute ist frei` : `${day} · heute ist frei`,
+        tomorrow ? `als Nächstes: morgen, ${day}` : `als Nächstes: ${day}`,
       ctxNextShort: (day: string, tomorrow: boolean) => (tomorrow ? `morgen, ${day}` : day),
-      fullNext: (day: string) => `Für ${day} ist genug geplant.`,
-      dayFree: 'Heute ist frei.',
+      /** QA 7 P4: today holds no things – never „frei“, appointments may fill it. */
+      noTodos: 'Heute keine ToDos geplant.',
       ctxLate: (count: string) => `Frist vorbei: ${count}`,
     },
     board: {
@@ -10597,8 +10604,8 @@ export const de = {
       then: (n: number, min: string) => `Danach · ${n} · ${min}`,
       thenFold: (n: number) => `Danach · ${n === 1 ? '1 Ding' : `${n} Dinge`}`,
       more: (n: number) => `${n} weitere`,
-      dayOffNext: (day: string) => `Heute ist frei. Der nächste Tag mit Dingen ist ${day}.`,
-      emptyDay: 'Für diesen Tag ist nichts geplant.',
+      dayOffNext: (day: string) => `Heute sind keine ToDos geplant. Die nächsten liegen auf ${day}.`,
+      emptyDay: 'Für diesen Tag sind keine ToDos geplant.',
       onlyLate: 'Die Woche ist leer. Offen sind nur die Rechnungen unter „Frist vorbei“.',
       onlyLateThings: 'Die Woche ist leer. Offen ist nur, was unter „Frist vorbei“ steht.',
       onlyOpen: 'Diese Woche ist leer. Was von früher offen ist, steht unter „Noch offen“.',
@@ -11028,6 +11035,9 @@ export const de = {
         n === 1 ? 'Liegt unter „Noch ohne Tag“' : `${n} Dinge liegen unter „Noch ohne Tag“`,
       laidLocked: (title: string, day: string) => `${title} liegt auf ${day} · fest`,
       laidOver: (day: string) => `Liegt auf ${day}. Jetzt ist mehr geplant als planbar.`,
+      /** QA 7 P2: the shown day had no room, the new thing lies on the next day that has. */
+      laidFull: (day: string, full: string) => `Liegt auf ${day} – ${full} ist voll`,
+      dayFull: (full: string) => `${full} ist voll.`,
       overNow: 'Jetzt ist mehr geplant als planbar.',
       keptFree: (day: string) => `${day} ist frei gehalten. Liegt trotzdem dort.`,
       heldBack: (n: number) =>

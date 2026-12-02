@@ -353,12 +353,19 @@ describe('the run: late money is no item of the engine', () => {
 });
 
 describe('head rule 3: only late money', () => {
-  const free = (date: string, isToday = false) => ({ date, isToday, free: 0, over: 0, rows: [] });
+  const free = (date: string, isToday = false) => ({
+    date,
+    isToday,
+    free: 0,
+    over: 0,
+    rows: [],
+    blockers: [],
+  });
 
-  it('„Heute ist frei.“ with the group named in the context; other kinds are counted as things', () => {
+  it('„Heute keine ToDos geplant.“ with the group named in the context; other kinds are counted as things', () => {
     const board = buildBoard(input({ entries: [lateA, lateB], assignments: [] }));
     expect(plannerHead(board.days, { late: board.late })).toEqual({
-      value: 'Heute ist frei.',
+      value: 'Heute keine ToDos geplant.',
       detail: 'Frist vorbei: 2 Rechnungen',
     });
     const one = buildBoard(input({ entries: [lateA], assignments: [] }));
@@ -370,7 +377,7 @@ describe('head rule 3: only late money', () => {
   it('a day with things wins (rules 1 and 2); nothing at all is still no figure (rule 4)', () => {
     const board = buildBoard(input());
     expect(plannerHead(board.days, { late: board.late })!.detail).toBe(
-      'morgen, Mo. 16. · heute ist frei',
+      'als Nächstes: morgen, Mo. 16.',
     );
     expect(plannerHead([free(SUN, true), free(MON)], { late: [] })).toBeUndefined();
     expect(plannerHead([free(SUN, true), free(MON)])).toBeUndefined();

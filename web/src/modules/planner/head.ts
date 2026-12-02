@@ -1,9 +1,8 @@
 /**
- * The head of the planner page (planner hub R1, CONCEPT-DESIGN §5): it reports the next day that asks for
- * something – today while today holds things, else the first later day that does. One figure, one context line.
+ * The head of the planner page (planner hub R1, CONCEPT-DESIGN §5; QA 7 P3/P4): it reports today, calmly. At most one
+ * figure, one context line.
  * Pure; the texts are read at call time.
  */
-import { relativeDays } from '@/core/i18n/format';
 import { formatDay } from '@/core/time/dates';
 import { t } from '@/strings';
 import type { BoardDay } from './board';
@@ -14,7 +13,7 @@ export interface PlannerHead {
   detail: string;
 }
 
-type HeadDay = Pick<BoardDay, 'date' | 'isToday' | 'free' | 'over' | 'rows'>;
+type HeadDay = Pick<BoardDay, 'date' | 'isToday' | 'free' | 'over' | 'rows' | 'blockers'>;
 
 /** The first day of the board that holds planned things (the day the page opens on). */
 export function firstDayWithRows<T extends Pick<BoardDay, 'rows'>>(
@@ -35,39 +34,47 @@ export function lateCount(late: readonly LateThing[]): string {
 /** Open things of a day (a thing cut into parts counts once). */
 const thingsOf = (day: HeadDay): number => new Set(day.rows.map((r) => r.itemKey)).size;
 
+/** Appointments of a day: the calendar's blockers (a habit's kept time or a break is none). */
+const appointmentsOf = (day: HeadDay): number => day.blockers.filter((b) => b.calendar).length;
+
 /**
- * Rule 1: today has rows → today's free time, context „heute · 3 Dinge“ (exactly one thing: „Heute: … Das reicht
- * für heute.“). Rule 2: else the first day with rows → its figure, context „morgen, Mo. 16. · heute ist frei“
- * (`short`: the first half, for the phone). Rule 3 (R2): no rows, only late money (`late`) → „Heute ist frei.“, context
- * „Frist vorbei: 6 Rechnungen“. Rule 4: nothing at all → no figure.
+ * QA 7 P3/P4: the head speaks of today only, with at most one figure. Rule 1: today has things → its free time, or in
+ * words when it holds more than fits („Heute ziemlich voll“, never a growing number); the context counts things and
+ * appointments („heute · 3 Dinge · 2 Termine“; exactly one thing and no appointment: „Heute: … Das reicht für heute.“).
+ * Rule 2: today holds no things → „Heute keine ToDos geplant.“ (never „frei“ over appointments); the context names
+ * today's appointments, else the next day with things (`short`: without „als Nächstes“, for the phone), else late money.
+ * Rule 3: no things on any day and no late money → no head (appointments alone make none, W13).
  */
 export function plannerHead(
   days: readonly HeadDay[],
   opts: { short?: boolean; late?: readonly LateThing[] } = {},
 ): PlannerHead | undefined {
-  const day = firstDayWithRows(days);
   const h = t.planner.head;
-  if (!day) {
-    // Rule 3: nothing on any day, only money past its deadline – the day is free, the context names the group.
-    const late = opts.late ?? [];
-    return late.length > 0 ? { value: h.dayFree, detail: h.ctxLate(lateCount(late)) } : undefined;
+  const today = days.find((d) => d.isToday) ?? days[0];
+  if (!today) return undefined;
+  const things = thingsOf(today);
+  const appointments = appointmentsOf(today);
+  if (things > 0) {
+    const value =
+      today.free > 0 ? h.free(compact(today.free)) : today.over > 0 ? h.busy : h.full;
+    return {
+      value,
+      detail:
+        things === 1 && appointments === 0
+          ? h.first(today.rows[0]!.title)
+          : h.ctxToday(things, appointments),
+    };
   }
-  const tomorrow = days[1]?.date === day.date;
-  const value =
-    day.free > 0
-      ? h.free(compact(day.free))
-      : day.over > 0
-        ? h.over(compact(day.over))
-        : day.isToday
-          ? h.full
-          : h.fullNext(tomorrow ? relativeDays(1) : formatDay(day.date, 'EEEE'));
-  if (day.isToday) {
-    const things = thingsOf(day);
-    return { value, detail: things === 1 ? h.first(day.rows[0]!.title) : h.ctxToday(things) };
-  }
-  const name = formatDay(day.date, 'EEE d.');
+  // A board without things (only appointments, or nothing) has no head (W13); late money names its group.
+  const next = firstDayWithRows(days);
+  const late = opts.late ?? [];
+  if (!next && late.length === 0) return undefined;
+  if (appointments > 0) return { value: h.noTodos, detail: h.ctxToday(0, appointments) };
+  if (!next) return { value: h.noTodos, detail: h.ctxLate(lateCount(late)) };
+  const tomorrow = days[1]?.date === next.date;
+  const name = formatDay(next.date, 'EEE d.');
   return {
-    value,
+    value: h.noTodos,
     detail: opts.short ? h.ctxNextShort(name, tomorrow) : h.ctxNext(name, tomorrow),
   };
 }
