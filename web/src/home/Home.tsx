@@ -30,12 +30,18 @@ import { OverviewBlocksContext } from '@/core/modules/overviewBlocks';
 import { isWidgetVisible, widgetMaturity } from './maturity';
 import { availableManifests } from '@/core/modules/available';
 import { allManifests } from '@/core/modules/registry';
-import type { Maturity, WidgetDef, WidgetSize, WidgetVariant } from '@/core/modules/types';
+import type {
+  Maturity,
+  WidgetDef,
+  WidgetSetupStep,
+  WidgetSize,
+  WidgetVariant,
+} from '@/core/modules/types';
 import { moduleSettingsPath } from '@/pages/settings/modulePath';
 import { t } from '@/strings';
 import { tComfort } from '@/strings.comfort';
 import { tCockpit } from '@/strings.cockpit';
-import { enterCockpit } from '@/layout/useCockpit';
+import { enterCockpit, exitCockpit } from '@/layout/useCockpit';
 import { HOME_VIEWS, usePictures, useUiStore } from '@/stores/ui';
 import { skyToneOf, useSharedSky } from '@/core/scene/sharedSky';
 import type { PictureKind } from '@/ui/scene/gate';
@@ -80,6 +86,8 @@ import {
 import { CockpitStats } from './CockpitStats';
 import { OverviewHead } from './OverviewHead';
 import { ResumeCard } from './ResumeCard';
+import { SetupProbe } from './setupProbe';
+import { SetupRow, type SetupRowItem } from './SetupRow';
 import { gridColumns, SETTLE_CAP_MS, stagedCards, useGridBuildUp } from './masonry';
 
 import styles from './Home.module.css';
@@ -188,6 +196,22 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   const homeView = useUiStore((s) => s.homeView);
   const setHomeView = useUiStore((s) => s.setHomeView);
   const calm = homeView === 'calm' && !editing && !cockpit;
+  // „Noch einzurichten“ (QA round 7 H1): widgets that say they are not set up yet (`WidgetDef.setup`) stand in one row
+  // under the cards instead of as an empty card – on the overview outside the edit mode; the cockpit keeps its cards.
+  const probed = cockpit ? [] : ordered.filter((e) => e.setup && !layout.hidden.includes(e.key));
+  const [setupStates, setSetupStates] = useState<Record<string, WidgetSetupStep | null>>({});
+  const onSetupState = useCallback(
+    (key: string, state: WidgetSetupStep | null) =>
+      setSetupStates((m) =>
+        m[key] === state ||
+        (m[key] && state && m[key].action === state.action && m[key].to === state.to)
+          ? m
+          : { ...m, [key]: state },
+      ),
+    [],
+  );
+  const setupKnown = probed.every((e) => setupStates[e.key] !== undefined);
+  const notSetUp = (key: string) => !editing && !!setupStates[key];
   const hiddenByUser = ordered.filter((e) => layout.hidden.includes(e.key));
   // Keys the calm view may show; a Heute card the user hid lets the month card stand in.
   const available = ordered.filter((e) => !layout.hidden.includes(e.key)).map((e) => e.key);
@@ -223,6 +247,7 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     (waited ||
       ((cockpit || setup !== undefined) &&
         hideValuesRead &&
+        setupKnown &&
         (!stripOn || attention !== undefined) &&
         (!agendaOn || agendaItems !== undefined)));
   const shown = !blocksReady
@@ -231,9 +256,25 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
       ? ordered
       : ordered.filter(
           (e) =>
-            !layout.hidden.includes(e.key) && (!calm || isCalmVisible(e.key, layout, available)),
+            !layout.hidden.includes(e.key) &&
+            !notSetUp(e.key) &&
+            (!calm || isCalmVisible(e.key, layout, available)),
         );
-  const folded = calm && blocksReady ? ordered.length - hiddenByUser.length - shown.length : 0;
+  const setupItems: SetupRowItem[] =
+    blocksReady && !calm && !editing && !cockpit
+      ? ordered.flatMap((e) => {
+          const step = layout.hidden.includes(e.key) ? null : setupStates[e.key];
+          const m = availableManifests().find((x) => x.id === e.moduleId);
+          return step && m
+            ? [{ key: e.key, title: e.title, hue: m.identity.hue, icon: m.icon, step }]
+            : [];
+        })
+      : [];
+  const unsetCount = ordered.filter(
+    (e) => !layout.hidden.includes(e.key) && notSetUp(e.key),
+  ).length;
+  const folded =
+    calm && blocksReady ? ordered.length - hiddenByUser.length - unsetCount - shown.length : 0;
   // One answer to "which block lists what", read by the strip and by the "Heute" card (never while editing:
   // the edit mode shows the cards only).
   const cardShown = cardLists && shown.some((e) => e.key === TODAY_KEY);
@@ -373,6 +414,13 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
             cockpit
             weather={layoutRead && !!states?.weather}
             panorama={pictures === 'playful'}
+            tools={
+              // Ü7 (QA round 7): the way back stands on the page, not only in the toast and the hidden bar
+              <Button variant="secondary" onClick={exitCockpit} data-testid="cockpit-leave">
+                <Icon name="minimize" size={18} />
+                {tx.exit}
+              </Button>
+            }
           />
         )
       ) : (
@@ -385,14 +433,18 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
               <>
                 {editTools}
                 {editing ? null : (
-                  <Button
-                    variant="ghost"
-                    onClick={() => enterCockpit((to) => void navigate(to), pathname)}
-                    data-testid="cockpit-enter"
-                  >
-                    <Icon name="maximize" size={18} />
-                    <span className={styles.toolLabel}>{tx.enter}</span>
-                  </Button>
+                  // Ü8 (QA round 7): set apart from the view switch beside it (a gap and a rule), so it never reads as
+                  // its third value – it leaves the page, the switch changes what the page shows
+                  <span className={styles.cockpitTool} data-cockpit-tool="">
+                    <Button
+                      variant="ghost"
+                      onClick={() => enterCockpit((to) => void navigate(to), pathname)}
+                      data-testid="cockpit-enter"
+                    >
+                      <Icon name="maximize" size={18} />
+                      <span className={styles.toolLabel}>{tx.enter}</span>
+                    </Button>
+                  </span>
                 )}
                 {editing ? null : (
                   <Segmented
@@ -508,11 +560,22 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
           <Button variant="secondary" onClick={() => setHomeView('all')}>
             {t.homeEdit.showMore(folded)}
           </Button>
-          <Button variant="ghost" onClick={() => setEditing(true)}>
+          {/* Ü13 (QA round 7): a button, not a bare line of text */}
+          <Button variant="secondary" onClick={() => setEditing(true)} data-testid="home-calm-add">
+            <Icon name="plus" size={18} />
             {t.homeEdit.pinStart}
           </Button>
         </div>
       ) : null}
+
+      {setupItems.length > 0 && !staged ? (
+        <div className={styles.after}>
+          <SetupRow items={setupItems} />
+        </div>
+      ) : null}
+      {probed.map((e) => (
+        <SetupProbe key={e.key} widgetKey={e.key} load={e.setup!} onState={onSetupState} />
+      ))}
 
       <Dialog open={sheetOpen} onClose={() => setSheetOpen(false)} title={t.homeEdit.widgetsTitle}>
         <p className={styles.hint}>{t.homeEdit.widgetsNote}</p>

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Icon } from '../icons';
 import { Progress } from '../Patterns';
 import { Ring } from './Ring';
@@ -15,6 +16,8 @@ export interface FortschrittEntry {
   detail: string;
   /** Set for an overrun, e.g. "27,50 € drüber": danger colour + icon + this text. */
   overText?: string;
+  /** Rings only: one small control right under this ring ("+1" of the next open habit, QA round 7 Ü10). */
+  action?: ReactNode;
 }
 
 /**
@@ -63,6 +66,7 @@ export function FortschrittBody({
                   {e.detail}
                 </span>
               )}
+              {e.action}
             </li>
           ))}
         </ul>

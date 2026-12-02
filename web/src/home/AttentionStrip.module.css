@@ -130,6 +130,19 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.foldHead,
+.foldItem,
+.foldMore {
+  display: block;
+}
+/* one kind of thing per line, a small dash in front like a list (a button holds no list element) */
+.foldItem {
+  padding-inline-start: var(--space-3);
+  text-indent: calc(-1 * var(--space-3));
+}
+.foldItem::before {
+  content: '– ' / '';
+}
 .foldTitle {
   font-weight: var(--weight-semibold);
   color: var(--text);

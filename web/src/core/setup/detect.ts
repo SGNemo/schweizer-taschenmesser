@@ -33,6 +33,21 @@ async function holdsData(database: TaschenmesserDB, tables: string[]): Promise<b
   return false;
 }
 
+/**
+ * "Does the person keep anything in a module yet?" – entries only (no module switches, settings, imports or keys).
+ * The overview's setup line goes away once there are some (QA round 7, Ü3).
+ */
+export async function appHasEntries(
+  database: TaschenmesserDB = defaultDb,
+  manifests: readonly ModuleManifest[] = allManifests,
+): Promise<boolean> {
+  const tables = dataTables(manifests).filter((n) => !GENERAL.includes(n));
+  return readTransaction(database, tables, async () => {
+    for (const name of tables) if ((await database.table(name).count()) > 0) return true;
+    return false;
+  });
+}
+
 export async function appHasData(
   database: TaschenmesserDB = defaultDb,
   manifests: readonly ModuleManifest[] = allManifests,

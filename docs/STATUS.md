@@ -8,6 +8,7 @@ UI-Audit 4.0 und Lebendige Bilder sind abgeschlossen. Als Nächstes die Dependab
 
 ## Laufende Runden
 
+- **QA-Runde 7** ([PLAN](qa/round-7/PLAN.md)): Paket 7 Übersicht zusammen mit H1 ([qa7-home](design/qa7-home/PLAN.md)) in `fix/qa7-home`; H2, H3 folgen.
 - **Mail „Tiefe & Politur“** ([decisions/features-mail.md](decisions/features-mail.md)): #926, #959, #965 und „Mail finden“ (#1082) auf `develop`. Offen: Modul-Kürzel in der `?`-Übersicht, PDF-Vorschau (CSP; heute wird ein PDF gespeichert, `ThreadView.tsx`).
 - **Fernsteuerung des PCs vom Handy** ([design/remote-control/PACKAGES.md](design/remote-control/PACKAGES.md), Regel [rules/remote-control.md](rules/remote-control.md), Nutzer-Doku [user/remote-control.de.md](user/remote-control.de.md)): Pakete 0–5 sind auf `develop`. Modul und Einstellungs-Abschnitt bleiben `preview`, bis die Handtests FB1–FB19 (ohne FB13: Latenz am 2026-11-11 bestanden, `design/remote-control/CONCEPT.md` §3; die übrigen sind noch nicht gelaufen) in [MANUAL-TESTS.md](MANUAL-TESTS.md) auf echtem Handy und Windows-PC bestanden sind.
 - **Fernsteuerung: PC ausschalten, Präsentation, Programme** ([PLAN](design/remote-power-deep/PLAN.md)): #920–#972 auf `develop`; Handtests FS-P0–FS-P7 stehen aus.

@@ -2,31 +2,38 @@ import type { CalendarItem, CalendarSource } from '@/core/modules/types';
 import { notDeleted } from '@/core/db/repo';
 import { datesInRange } from '@/core/recurrence/expand';
 import { taskRepo } from './repo';
+import type { Task } from './schema';
 
 /**
- * Tasks with a due date appear on the calendar. An open recurring task also shows its later
- * occurrences (the task itself exists once; ticking it off creates the next one).
+ * The day a task with a due date stands on: an open task the plan laid on another day stands there (QA round 7, Ü14:
+ * the cockpit's and the overview's "Heute" said "Fenster putzen" while the planner had it on Monday); else its due date.
+ */
+export const calendarDate = (
+  t: Pick<Task, 'dueDate' | 'plannedFor' | 'done'>,
+): string | undefined => (!t.done && t.dueDate && t.plannedFor ? t.plannedFor : t.dueDate);
+
+/**
+ * Tasks with a due date appear on the calendar, on the plan's day when they have one (`calendarDate`). An open
+ * recurring task also shows its later occurrences (the task itself exists once; ticking it off creates the next one).
  */
 const source: CalendarSource = async (range) => {
-  const tasks = await taskRepo.table
-    .where('dueDate')
-    .between(range.from, range.to, true, true)
-    .filter((t) => notDeleted(t) && !t.someday)
-    .toArray();
+  const inRange = (d: string | undefined) => !!d && d >= range.from && d <= range.to;
+  // one read: the plan can move a task into the range from a due date outside it (no index on `plannedFor`), and the
+  // recurring ones below need every open task anyway
+  const all = (await taskRepo.table.filter(notDeleted).toArray()).filter((t) => !t.someday);
+  const tasks = all.filter((t) => inRange(calendarDate(t)));
   const items: CalendarItem[] = tasks.map((t) => ({
     id: t.id,
     source: 'todos',
     kind: 'task',
     title: t.title,
-    date: t.dueDate!,
+    date: calendarDate(t)!,
     allDay: true,
     done: t.done,
     ...(t.personId ? { personId: t.personId } : {}),
     to: '/todos',
   }));
-  const recurring = (await taskRepo.table.filter(notDeleted).toArray()).filter(
-    (t) => !t.done && !t.someday && t.dueDate && t.recurrence,
-  );
+  const recurring = all.filter((t) => !t.done && t.dueDate && t.recurrence);
   for (const t of recurring) {
     for (const date of datesInRange(t.dueDate!, t.recurrence, range.from, range.to)) {
       if (date === t.dueDate) continue; // the task itself, listed above

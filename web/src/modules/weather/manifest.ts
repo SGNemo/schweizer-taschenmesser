@@ -52,6 +52,7 @@ const manifest: ModuleManifest = {
       sizes: ALL_WIDGET_SIZES,
       to: '/weather',
       component: () => import('./widgets/WeatherWidget'),
+      setup: () => import('./widgets/setup'),
       // the built exception (CONCEPT-KIT §4): always its own scene, untouched by "Bilder"
       picture: { step: 2, own: true },
     },
