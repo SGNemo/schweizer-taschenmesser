@@ -66,6 +66,13 @@ const settle = () =>
     await new Promise((r) => setTimeout(r, 50));
   });
 
+// The round moves the focus onto „Fertig“ a moment after it appears; Esc sent earlier hits `body` and is lost,
+// so the wait for the timer then runs into the test timeout on a loaded machine.
+async function foldWithEsc() {
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Fertig' })).toHaveFocus());
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+}
+
 beforeEach(async () => {
   clockAt = new Date(2026, 10, 9, 10, 0).getTime();
   setNow(() => clockAt);
@@ -109,10 +116,7 @@ describe('the round in the room', () => {
       const round = await within(next).findByRole('group', { name: /Fokus/ });
       expect(within(round).getByRole('timer')).toHaveTextContent('05:00');
       // The filled button has the focus; Esc folds the view and never ends the round.
-      await waitFor(() =>
-        expect(within(round).getByRole('button', { name: 'Fertig' })).toHaveFocus(),
-      );
-      fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+      await foldWithEsc();
       await waitFor(() => expect(within(next).queryByRole('timer')).toBeNull());
       // The focus goes back to the row, never `body`.
       await waitFor(() =>
@@ -175,7 +179,7 @@ describe('the round in the room', () => {
   it('another round running: starting here asks to replace or keep, in place', async () => {
     draw(`/planner?day=${TODAY}&item=${encodeURIComponent(`todos:${ids['Dann B']}`)}&run=1`);
     await screen.findByRole('timer');
-    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    await foldWithEsc();
     await waitFor(() => expect(screen.queryByRole('timer')).toBeNull());
     fireEvent.click(await screen.findByRole('button', { name: 'Anfangen · 5 Min: Erst A' }));
     const next = screen.getByRole('region', { name: 'Als Nächstes' });
@@ -213,7 +217,7 @@ describe('the round in the room', () => {
     await within(next).findByText('Erst A');
     fireEvent.click(screen.getByRole('button', { name: 'Anfangen · 5 Min: Erst A' }));
     await within(next).findByRole('timer');
-    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    await foldWithEsc();
     await waitFor(() => expect(within(next).queryByRole('timer')).toBeNull());
     fireEvent.click(screen.getByRole('button', { name: 'Zur Woche' }));
     const sheet = await screen.findByTestId(`day-${TODAY}`);
