@@ -251,6 +251,8 @@ describe('the panorama (CONCEPT-HOME §3)', () => {
     expect(panoramaView([1240, 240], false)).toEqual([360, 80, 1240, 240]);
     // a lower strip (the cockpit's) keeps the middle of the 240-unit band, not only the foreground
     expect(panoramaView([1600, 152], false)).toEqual([0, 124, 1600, 152]);
+    // the overview's head on a content wider than the landscape stays anchored at the bottom
+    expect(panoramaView([2000, 240], false)).toEqual([0, 128, 1600, 192]);
     const v = panoramaView([412, 168], true);
     expect(v[0] + v[2]).toBe(LAND.W);
     expect(v[2]).toBe(Math.round(412 / 0.52));

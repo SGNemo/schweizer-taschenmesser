@@ -187,13 +187,16 @@ describe('weather refresh while the app is open', () => {
   });
 
   it('keeps the old value on a failure and tries again at the next beat', async () => {
-    fetchForecast.mockRejectedValueOnce(new Error('down'));
+    // the service answers a few seconds after the beat that asked, with an error
+    fetchForecast.mockImplementationOnce(
+      () => new Promise((_, fail) => setTimeout(() => fail(new Error('down')), 3000)),
+    );
     render(<Probe />);
-    await advance(HOUR);
+    await advance(HOUR + 3000);
     expect(fetchForecast).toHaveBeenCalledTimes(1);
     expect(probe().getAttribute('data-temp')).toBe('4');
-    // the next beat, past the retry window
-    await advance(WEATHER_TICK_MS);
+    // the very next beat, although the failure came 3 s after the beat that asked
+    await advance(WEATHER_TICK_MS - 3000);
     expect(fetchForecast).toHaveBeenCalledTimes(2);
     expect(probe().getAttribute('data-temp')).toBe('12');
     expect(seen.every((s) => s.temp !== undefined)).toBe(true);

@@ -82,13 +82,16 @@ export function panoramaView(box: readonly [number, number], phone: boolean): Vi
     : Math.min(LAND.W, Math.max(PANORAMA.desktopUnits, w));
   const k = w / vw;
   const vh = Math.min(LAND.H + 200, h / k);
-  // a strip lower than the overview's 240 units (the cockpit's, 2026-12-01) keeps the middle of that band – sky,
-  // summits and the lake – instead of only the foreground at the bottom
-  const y = !phone && vh < STRIP_UNITS ? LAND.H - STRIP_UNITS + (STRIP_UNITS - vh) / 2 : LAND.H - vh;
+  // a strip lower than the overview's 240 px (the cockpit's, 2026-12-01) keeps the middle of the 240-unit band – sky,
+  // summits and the lake – instead of only the foreground at the bottom; the overview's head is never lower
+  const y =
+    !phone && h < STRIP_UNITS && vh < STRIP_UNITS
+      ? LAND.H - STRIP_UNITS + (STRIP_UNITS - vh) / 2
+      : LAND.H - vh;
   return [Math.round(LAND.W - vw), Math.round(y), Math.round(vw), Math.round(vh)];
 }
 
-/** The height in units the desktop panorama shows at 240 px (the overview's head). */
+/** The overview head's panorama: 240 px high, at least 240 units of the landscape up to 1600 px wide. */
 const STRIP_UNITS = 240;
 
 /** What the panorama draws for one spot: the spot and the vars of every module picture placed there. */

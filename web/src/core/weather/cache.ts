@@ -21,8 +21,11 @@ export const WEATHER_TTL_MS = 60 * 60 * 1000;
  * – between the hour and the next beat the value is still the current one, so no hint flickers in each hour.
  */
 export const WEATHER_STALE_MS = 90 * 60 * 1000;
-/** After a failed request the line waits this long before it asks again. */
-export const WEATHER_RETRY_MS = 5 * 60 * 1000;
+/**
+ * After a failed request the line waits this long before it asks again: a little less than the weather clock's beat
+ * (5 minutes), so the next beat retries even when the failure came some seconds after the beat that asked.
+ */
+export const WEATHER_RETRY_MS = 4 * 60 * 1000;
 
 export interface Cached {
   key: string;

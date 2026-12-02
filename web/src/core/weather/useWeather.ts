@@ -4,6 +4,7 @@ import { fetchForecast, type Forecast } from './api';
 import {
   cacheKey,
   CACHE_VERSION,
+  isFresh,
   isStale,
   noteTried,
   readCache,
@@ -23,14 +24,27 @@ export interface WeatherView {
   stale: boolean;
 }
 
-/** One request per place at a time: a second mount while it runs shares it instead of asking again. */
-let inflight: { key: string; promise: Promise<Forecast> } | undefined;
+/**
+ * One request per place at a time: a second mount while it runs shares it instead of asking again. The answer is
+ * stored once (one write, one beat of the weather clock), whatever number of views asked.
+ */
+let inflight: { key: string; promise: Promise<{ forecast: Forecast; at: number }> } | undefined;
 
-function request(key: string, lat: number, lon: number): Promise<Forecast> {
+function request(
+  key: string,
+  lat: number,
+  lon: number,
+): Promise<{ forecast: Forecast; at: number }> {
   if (inflight?.key === key) return inflight.promise;
-  const promise = fetchForecast(lat, lon).finally(() => {
-    if (inflight?.promise === promise) inflight = undefined;
-  });
+  const promise = fetchForecast(lat, lon)
+    .then((forecast) => {
+      const at = now();
+      writeCache({ key, at, forecast });
+      return { forecast, at };
+    })
+    .finally(() => {
+      if (inflight?.promise === promise) inflight = undefined;
+    });
   inflight = { key, promise };
   return promise;
 }
@@ -97,13 +111,13 @@ export function useWeatherRequest(needsPreview = false): {
     // a hidden page asks nothing; the clock's beat on its return looks again at once
     if (!active || !pageVisible()) return;
     if (!shouldFetch(hit, key, now(), online, readTried(), needsPreview)) return;
+    // never ask again for an answer this mount has just received (no loop on an answer without preview data)
+    if (hit && hit === fetched && isFresh(hit, key, now())) return;
     const token = `${key}|${needsPreview}|${hit?.at ?? ''}`;
     if (asked.current === token) return;
     asked.current = token;
     request(key, lat, lon)
-      .then((f) => {
-        const at = now();
-        writeCache({ key, at, forecast: f });
+      .then(({ forecast: f, at }) => {
         if (mounted.current) setFetched({ key, forecast: f, at, v: CACHE_VERSION });
       })
       .catch(() => {
@@ -111,7 +125,7 @@ export function useWeatherRequest(needsPreview = false): {
         noteTried({ key, at: now() });
         if (mounted.current) setFailedKey(key);
       });
-  }, [active, key, lat, lon, hit, needsPreview, beat]);
+  }, [active, key, lat, lon, hit, fetched, needsPreview, beat]);
 
   // Official warnings of the main place (package 3b): asked with the forecast, on their own key and schedule; nothing
   // leaves the device outside Germany, with the switch off or offline (`refreshOfficial` checks all of it).
@@ -127,6 +141,7 @@ export function useWeatherRequest(needsPreview = false): {
       coming:
         active &&
         !!place &&
+        pageVisible() &&
         failedKey !== key &&
         (inflight?.key === key || shouldFetch(hit, key, now(), online, readTried(), needsPreview)),
     };
