@@ -31,7 +31,6 @@ Not stored in this file: `npm run chats:sync` prints the list from GitHub (`chat
 8. „Open questions“ in den Texten der gemergten PRs #656 (`disk_delete` nur per Attribut `async`?), #632, #490, #492, #1070, #1139: beantworten (Bullet in `decisions/`) oder streichen.
 9. Planer-Zentrale ([planner-hub](design/planner-hub/README.md) „Waits on the maintainer“): D2/D3, Reiz-Budget R1. (so lassen)
 10. „Werte ausblenden“ (DESIGN-CHECK K2): nur Kopfzahl + Zeile darunter (so gebaut, #752) oder alle Beträge der Geld-Seiten und Karten? (alle Geld-Karten, Wunsch aus Budgets; eigener kleiner PR)
-11. QA 7 – Plan freigeben: [qa/round-7/PLAN.md](qa/round-7/PLAN.md) „Fragen an Sven“ (alle Empfehlungen; „ok“ reicht)
 
 **Handgriffe:**
 
@@ -41,6 +40,7 @@ Not stored in this file: `npm run chats:sync` prints the list from GitHub (`chat
 - Agenten v3.1: `ant apply` der sieben, `--prune` der 16 alten, dann `claude-lock.json` committen ([SETUP](meta/agents-v3/SETUP.md) §2a).
 - Fernsteuerung: Handtests FB1–FB19 ohne FB13 ([MANUAL-TESTS.md](MANUAL-TESTS.md), echtes Handy und Windows-PC); danach Modul und Einstellungs-Abschnitt auf `stable` stellen lassen.
 - `qa/round-5/<x>/MESSAGE.md` an A–D mit Dev-Preview-Link schicken.
+- Chats starten: QA 7 Welle 1 (Pakete 1–4) und D1–D3, Prompts in [qa/round-7/PLAN.md](qa/round-7/PLAN.md) (Antworten 2026-12-02).
 - Chats starten: `fix/ui6-head-heights` (U41); nach 0b-8 Bildschirmfotos neu.
 - Website – Bilder, sobald die App steht: Chat nach [design/site/SLOTS.md](design/site/SLOTS.md) starten (sechs Slots).
 - HN-L9 b: Zeit bis zum Einfrieren in `design/sync-lan/CONCEPT.md` §9 nachtragen.

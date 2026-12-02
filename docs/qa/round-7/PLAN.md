@@ -162,7 +162,14 @@ Abnahme: check:docs; höchstens vier Fragen an Sven, Empfehlung zuerst.
 Skills: review loop, file-pr. Full stop.
 ```
 
-## Fragen an Sven
+## Antworten (2026-12-02, Sven)
+
+1. Bilder: **Urteil je Bild wie in FINDINGS** (Paket 8; die drei Stellen sieht Sven selbst an).
+2. Planer-Zugang: **an für neue Installationen, in der Seitenleiste, „Planen“ am Handy öffnet ihn** (Paket 4, P1 Variante a).
+3. Abladen ohne Tag: **heute bis Platz, Rest auf den nächsten freien Tag mit „Liegt auf Mi – heute ist voll“** (Paket 3, P2).
+4. Umfang: **zehn Pakete in drei Wellen und drei Fable-Aufträge.**
+
+## Fragen an Sven (gestellt, beantwortet – siehe oben)
 
 1. **Bilder:** (a) Urteil je Bild wie in FINDINGS – **empfohlen**; vorher siehst du dir die drei Stellen an; (b) nur „Dezent“ reparieren (B3), Motive bleiben; (c) Paket 8 wartet.
 2. **Planer-Zugang (P1, planner-hub L11):** (a) Planer für neue Installationen an, in der Seitenleiste, „Planen“ am Handy öffnet ihn – **empfohlen**; (b) bleibt aus, nur „Einschalten“ im bestehenden Toast (E3).
