@@ -37,6 +37,14 @@ describe('settings group "Bilder"', () => {
     );
   });
 
+  it('is open on arrival, the others stay folded (QA 7, E1)', () => {
+    renderAppearance();
+    const groups = screen.getAllByTestId(/^appearance-group-/);
+    expect(groups[0]).toHaveAttribute('open');
+    expect(groups.slice(1).some((g) => g.hasAttribute('open'))).toBe(false);
+    expect(screen.getByRole('radio', { name: t.settings.pictures.tidy })).toBeVisible();
+  });
+
   it('radio semantics: one tab stop, arrows move and apply, each hint is the description', async () => {
     const user = userEvent.setup();
     renderAppearance();

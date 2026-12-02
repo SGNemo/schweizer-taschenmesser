@@ -4,7 +4,7 @@
  * The payload is opaque to the server – with end-to-end encryption the client encrypts it.
  */
 import { createECDH } from 'node:crypto';
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import type { ScheduledPush, Store } from './store.js';
 import { lookup as dnsLookup } from 'node:dns';
 import { Agent } from 'node:https';
@@ -69,7 +69,8 @@ type LookupFn = (host: string, options: object, callback: LookupCallback) => voi
  * R8 (launch review 2026-11): the endpoint was checked for private addresses only when it was
  * stored, so a name that resolves differently later (DNS rebinding) reached the home network at
  * send time. This lookup sits in the push agent's connection: every answer must be public, or the
- * connection is not made. (An IP literal never gets here; it was checked when it was stored.)
+ * connection is not made. (An IP literal was checked when it was stored; an IPv6 literal reaches this
+ * lookup in brackets since web-push 4 and fails here, closed.)
  */
 export function publicOnlyLookup(lookup: LookupFn = dnsLookup as unknown as LookupFn) {
   return (host: string, options: { all?: boolean } | undefined, callback: LookupCallback) => {

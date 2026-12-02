@@ -1,6 +1,6 @@
 import { createECDH, randomBytes } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createPushService,

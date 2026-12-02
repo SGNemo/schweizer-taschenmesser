@@ -233,6 +233,7 @@ export function DayPage({
   onSwipe,
   dayEnd,
   onSpread,
+  onKeep,
   hints,
   top,
   foot,
@@ -264,6 +265,8 @@ export function DayPage({
   dayEnd?: string;
   /** „Rest verteilen“ of this day beside its overbooking line (a preview of the day's things that are not „fest“). */
   onSpread?: () => void;
+  /** QA 7 P5: „Nur das hier …“ beside the overbooking line – tick what stays, the rest goes in one move. */
+  onKeep?: () => void;
   /** The muted rows „In ToDos: Do · Hierher legen“ of this day (never counted). */
   hints?: ReactNode;
   /** Inside the card, above the day's head (direction A: „Von Mo, Di ist noch etwas offen.“). */
@@ -396,6 +399,11 @@ export function DayPage({
             {onSpread ? (
               <button type="button" className={styles.textLink} onClick={onSpread}>
                 {t.planner.rest.link}
+              </button>
+            ) : null}
+            {onKeep ? (
+              <button type="button" className={styles.textLink} onClick={onKeep}>
+                {t.planner.keep.menu}
               </button>
             ) : null}
           </p>

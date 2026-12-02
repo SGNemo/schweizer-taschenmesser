@@ -19,7 +19,7 @@ import { backSettled, dismissNotices } from '../helpers';
  *    „Geld“ plus Enter once that card exists (the design), else today's global „Neu“,
  *  - B „Was ist heute frei?“: the designed card „Geld“ (label „Noch frei“, switch on „Heute“) counts as „ja“; without it
  *    the word „nicht möglich“, and measured is the nearest figure, „Frei bis Monatsende“ (the month card),
- *  - C „Kann ich mir 60 € leisten?“: the entry „Geht das?“ on the card „Geld“ (package 2) counts as „ja“; measured is
+ *  - C „Kann ich mir 60 € leisten?“: the entry „Passt das?“ on the card „Geld“ (package 2) counts as „ja“; measured is
  *    opening it and typing 60 up to the answer; „Wofür?“ then brings the Freizeit budget row (checked, not counted),
  *  - D „Kontoauszug einlesen“: a CSV of six rows (two of them bookings already stored) through today's import up to
  *    the bookings being saved; `duplicates` = rows the preview names as already there,
@@ -75,7 +75,7 @@ const IST: Record<string, Figures> = {
  * The designed path, counted from „Ausführlich“ (`taps`); from „Ruhig“ (`tapsFromCalm`) the tap on „Mehr anzeigen“
  * comes first, since the calm view keeps one card: A type the amount into the field of the overview's card „Geld“,
  * press Enter (two handles, no dialog, no module); B the card „Geld“ shows „Noch frei“ with „Heute“ chosen, no handle;
- * C open „Geht das?“, type the amount; D both stored bookings recognised, counted per project: the desktop drops the
+ * C open „Passt das?“, type the amount; D both stored bookings recognised, counted per project: the desktop drops the
  * file on the finance page and confirms „Übernehmen“ (two handles), the phone taps „Datei einlesen“, picks the file and
  * confirms „Übernehmen“ (three handles; sharing from the banking app would be two, but the measured path is the picker).
  */
@@ -469,11 +469,11 @@ async function designedFreeToday(page: Page): Promise<boolean> {
   );
 }
 
-/** The designed entry „Geht das?“ (a button or a link). */
+/** The designed entry „Passt das?“ (a button or a link). */
 const canIAffordEntry = (page: Page) =>
   page
-    .getByRole('button', { name: 'Geht das?', exact: true })
-    .or(page.getByRole('link', { name: 'Geht das?', exact: true }));
+    .getByRole('button', { name: 'Passt das?', exact: true })
+    .or(page.getByRole('link', { name: 'Passt das?', exact: true }));
 
 /** The calm overview's fold: one tap shows the other cards (the money cards among them). */
 async function unfoldHome(hand: Hand, page: Page) {
@@ -725,18 +725,18 @@ test('B Heute frei', async ({ page, isMobile }, info) => {
   );
 });
 
-/** Path C once, from the given view: "Geht das?" on the card, 60 €, what for – the answer in the sheet (package 2). */
+/** Path C once, from the given view: "Passt das?" on the card, 60 €, what for – the answer in the sheet (package 2). */
 async function affordPath(page: Page, isMobile: boolean) {
   const hand = new Hand(page, isMobile);
   hand.start();
-  // The designed entry „Geht das?“, on the overview as it opens (or behind the fold).
+  // The designed entry „Passt das?“, on the overview as it opens (or behind the fold).
   let entry = (await canIAffordEntry(page).count()) > 0;
   if (!entry) await unfoldHome(hand, page);
   entry ||= await appears(canIAffordEntry(page).first());
   const canIAfford = entry ? 'ja' : 'nicht möglich';
   const free = await freeShown(page);
-  await hand.tap(canIAffordEntry(page).first(), 'Karte Geld: Geht das?');
-  const dialog = page.getByRole('dialog', { name: 'Geht das?' });
+  await hand.tap(canIAffordEntry(page).first(), 'Karte Geld: Passt das?');
+  const dialog = page.getByRole('dialog', { name: 'Passt das?' });
   // The amount field has the focus; the typed amount is one handle. The answer stands at once: no page change.
   const amount = dialog.getByLabel('Betrag', { exact: true });
   await expect(amount).toBeFocused();

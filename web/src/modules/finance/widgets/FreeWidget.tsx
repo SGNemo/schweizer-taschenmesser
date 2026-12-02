@@ -24,8 +24,8 @@ import { settings as moduleSettings, settingsSchema, type FinanceSettings } from
 import { FormulaSheet } from '../components/FormulaSheet';
 import { IncomeNote } from '../components/IncomeNote';
 import { plain, sentence, shortDate } from '../components/Amounts';
-import { FreeFigure, freeLine, MoneyRowItem } from '../components/FreeParts';
-import { freeFigure, setFreeView, useFreeView, type FreeView } from '../freeView';
+import { figureText, FreeFigure, freeLine, MoneyRowItem } from '../components/FreeParts';
+import { setFreeView, useFreeView, type FreeView } from '../freeView';
 import styles from './FreeWidget.module.css';
 
 /** Package 5: the line to the waiting payment suggestions, in its own chunk (Android APK only). */
@@ -146,9 +146,8 @@ export default function FreeWidget() {
 
   const income = incomeName(incomeCategoryName(free.mainIncome?.categoryId, data.categories), true);
   const waiting = free.state === 'waiting';
-  const figureMinor = freeFigure(free, view);
   const until = shortDate(free.horizon);
-  const line = freeLine(free, income, money);
+  const line = freeLine(free, view, income, money);
   const allRows = (rows?.rows ?? []).filter((r) => r.currency === currency);
   const nBudgets = size === 's' ? 0 : size === 'l' ? 4 : 2;
   const nGoals = size === 's' ? 0 : size === 'l' ? 2 : 1;
@@ -159,14 +158,18 @@ export default function FreeWidget() {
 
   function choose(next: FreeView) {
     void setFreeView(next);
-    const m = freeFigure(free, next);
     const label =
       next === 'today'
         ? t.finance.free.today
         : next === 'week'
           ? t.finance.free.week
           : t.finance.free.until(until);
-    setMessage(t.finance.free.srSwitched(label, hide ? t.finance.sr.hiddenAmount : money(m)));
+    setMessage(
+      t.finance.free.srSwitched(
+        label,
+        hide ? t.finance.sr.hiddenAmount : figureText(free, next, money).text,
+      ),
+    );
   }
 
   const labelId = 'free-label';
@@ -203,13 +206,7 @@ export default function FreeWidget() {
         )}
       </div>
       <div role="group" aria-labelledby={labelId} className={styles.figureBox}>
-        <FreeFigure
-          free={free}
-          view={view}
-          figureMinor={figureMinor}
-          income={income}
-          money={money}
-        />
+        <FreeFigure free={free} view={view} income={income} money={money} />
       </div>
       <p className={styles.meta} data-testid="free-line">
         {sentence(line.text, line.amounts, hide)}

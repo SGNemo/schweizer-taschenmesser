@@ -6,7 +6,7 @@
 import { recordWrite } from '@/core/db/recorder';
 import { getMeta, setMeta } from '@/core/db/metaKv';
 import { randomId } from '@/core/db/util';
-import { formatMinutes } from '@/core/i18n/format';
+import { capitalize, formatMinutes, relativeDays } from '@/core/i18n/format';
 import { getLang } from '@/core/i18n/lang';
 import {
   activeManifests,
@@ -48,9 +48,16 @@ import { assignmentRepo, dayRepo, itemKeyOf, itemRepo, putRow } from './repo';
 import { planLength, type AssignmentRow, type PlanDayRow, type PlanItemRow } from './schema';
 import { overloadLine } from './overload';
 import { GOAL_MAX, type Known, type PasteLine, type Place } from './pastePlan';
-import { requestedIds } from './run';
+import { requestedIds, type RunInputs } from './run';
 import { getPlannerSettings } from './prefs';
-import { activeSources, PlannerOffError, runUser, type RunScope, type UserRun } from './services';
+import {
+  activeSources,
+  inputsNow,
+  PlannerOffError,
+  runUser,
+  type RunScope,
+  type UserRun,
+} from './services';
 import { dayEndLabel, DEFAULT_PLANNER_SETTINGS, PLANNER_SCOPE } from './settings';
 import { runToast } from './toast';
 import { measureKey, proposedMinutes, recordMeasure } from './measure';
@@ -531,22 +538,30 @@ export async function addFromField(
   const fixedOn = lockDay ?? pin;
   // A day word he types wins over the chip's day; the link stays.
   const chipDay = appointment && leadDay(appointment) >= day ? leadDay(appointment) : undefined;
-  const target = fixedOn ?? dated ?? chipDay ?? (shown && shown >= day ? shown : day);
-  const lead = hardDue
-    ? t.planner.toast.addedWithDue(dayName(hardDue))
-    : fixedOn
-      ? t.planner.toast.laidLocked(short(fields.title ?? ''), dayName(target))
-      : part && fields.title
-        ? t.planner.toast.part(short(fields.title), partWord(part))
-        : steps?.length
-          ? t.planner.kinds.toast.steps(steps.length, dayName(target))
-          : appointment
-            ? (appointment.rel === 'before'
-                ? t.planner.appointment.laidBefore
-                : t.planner.appointment.laidAfter)(dayName(target), short(appointment.title))
-            : field.topic
-              ? t.planner.topic.laidIn(dayName(target), short(field.topic.title))
-              : t.planner.toast.laid(dayName(target));
+  // QA 7 P2: without a day word the new thing lies on the shown day only while it fits; else on the next day with room.
+  const asked = fixedOn ?? dated ?? chipDay;
+  const shownDay = shown && shown >= day ? shown : day;
+  let target = asked ?? shownDay;
+  const roams = !asked && !hardDue && !part;
+  const leadOf = (on: string): string =>
+    hardDue
+      ? t.planner.toast.addedWithDue(dayName(hardDue))
+      : fixedOn
+        ? t.planner.toast.laidLocked(short(fields.title ?? ''), dayName(on))
+        : part && fields.title
+          ? t.planner.toast.part(short(fields.title), partWord(part))
+          : steps?.length
+            ? t.planner.kinds.toast.steps(steps.length, dayName(on))
+            : appointment
+              ? (appointment.rel === 'before'
+                  ? t.planner.appointment.laidBefore
+                  : t.planner.appointment.laidAfter)(dayName(on), short(appointment.title))
+              : field.topic
+                ? t.planner.topic.laidIn(dayName(on), short(field.topic.title))
+                : t.planner.toast.laid(dayName(on));
+  const lead = leadOf(target);
+  /** „Liegt auf Mi – heute ist voll“: the day it moved on from, named as the field names days. */
+  const fullWord = fieldDayWord;
   return act(
     t.planner.toast.added,
     k9(lead),
@@ -579,6 +594,11 @@ export async function addFromField(
           rel: 'topic',
           label: field.topic.title,
         });
+      if (roams) {
+        const minutes = fields.estimateMin ?? measured ?? DEFAULT_MIN;
+        const stored = await assignmentRepo.active().toArray();
+        target = dayWithRoom(await inputsNow(), stored, shownDay, minutes);
+      }
       const scope = await layOn(
         { moduleId: saved.moduleId, id: saved.id, durationMin: fields.estimateMin ?? measured },
         target,
@@ -604,17 +624,29 @@ export async function addFromField(
       ...(hardDue || (part && !fixedOn)
         ? {}
         : {
-            leadAfter: (run: UserRun) =>
-              dayNote(
-                target,
-                run,
-                fixedOn || steps?.length || appointment || field.topic || notIn
-                  ? k9(lead)
-                  : undefined,
-              ),
+            leadAfter: async (run: UserRun) => {
+              const keeps = fixedOn || steps?.length || appointment || field.topic || notIn;
+              if (target !== shownDay && !asked) {
+                const full = fullWord(shownDay);
+                return keeps
+                  ? k9(`${leadOf(target)}\n${t.planner.toast.dayFull(capitalize(full))}`)
+                  : t.planner.toast.laidFull(dayName(target), full);
+              }
+              return dayNote(target, run, keeps ? k9(lead) : undefined);
+            },
           }),
     },
   );
+}
+
+/** A day as the field says it: „heute“, „morgen“, else its short name („Mi“). */
+function fieldDayWord(date: string): string {
+  const day = today();
+  return date === day
+    ? relativeDays(0)
+    : date === addDays(day, 1)
+      ? relativeDays(1)
+      : dayName(date);
 }
 
 /** What the field knows of the shown topic (package 11): the chip T11 taken, or only the filter. */
@@ -641,6 +673,8 @@ export async function addKindFromField(
   appointment?: FieldLead,
   /** Package 11: only a task with steps takes T11; any other kind made while a topic is shown gets K9. */
   field: FieldTopic = {},
+  /** QA 7 P30: „Anzeigen“ in the toast of an appointment on another day than the shown one opens that day. */
+  onShow?: (date: string) => void,
 ): Promise<boolean> {
   if (reading.kind === 'steps')
     return addFromField(reading.title, titles, shown, reading.steps, appointment, field);
@@ -729,12 +763,22 @@ export async function addKindFromField(
     : undefined;
   // K9 (package 11): this kind takes no topic – while one is shown, the toast says so and offers to show everything (that
   // offer takes the toast's one action slot, before the note's „In den Plan“).
-  const line = shownTopic
-    ? `${t.planner.kinds.toast[reading.kind]}\n${t.planner.topic.notIn(shownTopic.title)}`
-    : t.planner.kinds.toast[reading.kind];
+  // QA 7 P30: an appointment names its day and hour („Termin eingetragen: morgen 18:00“); on another day than the one
+  // shown, „Anzeigen“ opens that day.
+  const eventDay = reading.kind === 'event' ? reading.fields.date : undefined;
+  const said =
+    reading.kind === 'event' && eventDay
+      ? t.planner.kinds.eventOn(
+          [fieldDayWord(eventDay), reading.fields.time].filter(Boolean).join(' '),
+        )
+      : t.planner.kinds.toast[reading.kind];
+  const elsewhere = eventDay && onShow && eventDay !== (shown ?? today()) ? eventDay : undefined;
+  const line = shownTopic ? `${said}\n${t.planner.topic.notIn(shownTopic.title)}` : said;
   const action = shownTopic
     ? { label: t.planner.topic.showAll, run: () => void setTopicFilter(null) }
-    : offer;
+    : elsewhere
+      ? { label: t.planner.kinds.show, run: () => onShow!(elsewhere) }
+      : offer;
   toast(withOverload(line, await overloadNotice(run)), run, action);
   return true;
 }
@@ -768,13 +812,33 @@ async function dayNote(
     return keep
       ? `${keep}\n${t.planner.toast.keptFree(dayName(date))}`
       : t.planner.toast.keptFree(dayName(date));
+  const room = roomOn(inputs, await assignmentRepo.active().toArray(), date);
+  if (room === undefined || room >= 0) return undefined;
+  return keep ? `${keep}\n${t.planner.toast.overNow}` : t.planner.toast.laidOver(dayName(date));
+}
+
+type RoomInputs = Pick<
+  RunInputs,
+  'days' | 'entries' | 'removeKeys' | 'turns' | 'items' | 'settings'
+>;
+
+/**
+ * The minutes a day still holds (negative: more planned than plannable), counted as the board counts: a fixed block only
+ * what no timed blocker covers, a dated turn on its day. `undefined`: the day is outside the horizon.
+ */
+export function roomOn(
+  inputs: RoomInputs,
+  stored: readonly AssignmentRow[],
+  date: string,
+): number | undefined {
+  const plan = inputs.days.find((d) => d.date === date);
+  if (!plan) return undefined;
   const open = new Set(
     inputs.entries.filter((e) => !e.done).map((e) => itemKeyOf(e.moduleId, e.id)),
   );
-  const rows = ((await assignmentRepo.active().toArray()) as AssignmentRow[]).filter(
+  const rows = stored.filter(
     (r) => r.date === date && open.has(r.itemKey) && !inputs.removeKeys.has(r.itemKey),
   );
-  // As the board counts: a fixed block only what no timed blocker covers, a dated turn on its day.
   const timed = rows.filter((r) => r.from && r.to);
   const charges = fixedCharges(
     timed.map((r) => ({ minutes: r.minutes, from: r.from, to: r.to })),
@@ -789,8 +853,28 @@ async function dayNote(
     rows.filter((r) => !(r.from && r.to)).reduce((n, r) => n + r.minutes, 0) +
     charges.reduce((n, c) => n + c, 0) +
     turnMin;
-  if (planned <= capacity(plan, inputs.settings).usable) return undefined;
-  return keep ? `${keep}\n${t.planner.toast.overNow}` : t.planner.toast.laidOver(dayName(date));
+  return capacity(plan, inputs.settings).usable - planned;
+}
+
+/**
+ * QA 7 P2 (Sven, 2026-12-02): a thing laid without a day word lies on `from` while it fits there, else on the next day
+ * of the horizon with room for it (a day kept free never; a shown day kept free keeps it). No day has room: it stays
+ * on `from` (the toast says so).
+ */
+export function dayWithRoom(
+  inputs: RoomInputs,
+  stored: readonly AssignmentRow[],
+  from: string,
+  minutes: number,
+): string {
+  // A shown day kept free is his word for that day: the thing stays there (the toast says it is kept free).
+  if (inputs.days.find((d) => d.date === from)?.availableMin === 0) return from;
+  for (const d of inputs.days) {
+    if (d.date < from || d.availableMin === 0) continue;
+    const room = roomOn(inputs, stored, d.date);
+    if (room !== undefined && room >= minutes) return d.date;
+  }
+  return from;
 }
 
 /** The toast of one tick: „Erledigt“, or what the source says happened beyond it (an invoice: P18c). */

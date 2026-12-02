@@ -385,6 +385,14 @@ export const finance: Strings['finance'] = {
     lineLastDayNoIncome: (amount: string) => `Last day of the month · ${amount} for today`,
     lineUsedUp: (amount: string) => `Nothing left for today · ${amount} left this week`,
     lineUsedUpWeekEnd: (day: string) => `Nothing left for today · more from ${day}`,
+    lineWeek: (day: string, amount: string) => `Until ${day} · ${amount} a day`,
+    lineWeekFromTomorrow: (day: string) => `Until ${day} · more from tomorrow`,
+    lineWeekUsedUp: (day: string) => `Nothing left this week · more from ${day}`,
+    lineUntil: (income: string, date: string, n: number) =>
+      `${income} on ${date} · for ${n === 1 ? '1 day' : `${n} days`}`,
+    lineUntilNoIncome: (n: number) =>
+      `Counted to the end of the month · for ${n === 1 ? '1 day' : `${n} days`}`,
+    over: (amount: string) => `${amount} over`,
     lineZero: (date: string) => `Everything until ${date} is already planned.`,
     lineBelow: (date: string, amount: string) =>
       `Until ${date}, ${amount} more is planned than you have.`,
@@ -459,7 +467,8 @@ export const finance: Strings['finance'] = {
   },
   capture: {
     placeholder: 'Amount',
-    placeholderText: 'Amount, e.g. 12.90 bakery',
+    placeholderPhone: 'e.g. 62.40',
+    placeholderText: 'e.g. Fuel 62.40',
     submit: 'Add',
     unreadable: "I couldn't read that as an amount. Something like 12.90 is enough.",
     done: (amount: string, category: string) => `${amount} added · ${category}`,
@@ -485,10 +494,10 @@ export const finance: Strings['finance'] = {
     srComing: (name: string, date: string, amount: string) => `${name}, ${date}, ${amount}`,
   },
   settings: {
-    check: '"Can I afford it?" on the card',
+    check: '"Does it fit?" on the card',
     checkHint: 'A button beside "Add" to check quickly before buying.',
     group: 'Help before spending',
-    focusLink: 'Money: "Can I afford it?", thinking list and saving prompt',
+    focusLink: 'Money: "Does it fit?", thinking list and saving prompt',
     kept: 'Line "Recently not bought"',
     keptHint: 'Shows what you recently kept in Saved. Never a total.',
     thinkReminder: 'Remind me when thinking time is over',
@@ -497,13 +506,13 @@ export const finance: Strings['finance'] = {
     inBudgets: 'In the settings of Budgets',
   },
   check: {
-    title: 'Can I afford it?',
+    title: 'Does it fit?',
     amount: 'Amount',
     what: 'What for? (optional)',
     chip: (category: string) => `${category}, change`,
     categoryMenu: 'Category',
-    prompt: 'An amount is enough for an answer.',
-    fits: (amount: string) => `Yes. That leaves ${amount} for today.`,
+    prompt: 'Does a purchase still fit in "Left to spend"? An amount is enough for an answer.',
+    fits: (amount: string) => `It fits. That leaves ${amount} for today.`,
     week: (amount: string) => `That's more than today's share. The week covers it: ${amount} left.`,
     horizon: (date: string, amount: string) =>
       `That's more than today's share. ${amount} left until ${date}.`,

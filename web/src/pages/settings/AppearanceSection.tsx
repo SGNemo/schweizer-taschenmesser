@@ -99,9 +99,10 @@ export function AppearanceSection() {
   const paletteOn = (previewPalette ?? (tier !== 'none' ? chosenPalette : null)) !== null;
   return (
     <SettingsGroup id="appearance" title={t.settings.appearance}>
-      {/* First (living scenes, package 0): the one switch that turns every picture off. */}
+      {/* First (living scenes, package 0): the one switch that turns every picture off; open from the start (QA 7, E1). */}
       <FoldedGroup
         id="pictures"
+        defaultOpen
         title={t.settings.pictures.title}
         current={[t.settings.pictures[pictures]]}
       >
