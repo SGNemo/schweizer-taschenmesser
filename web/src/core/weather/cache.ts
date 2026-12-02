@@ -1,6 +1,7 @@
 /**
  * Device-local cache of the last forecast (localStorage `tm-weather`, never synced): at most one request
- * per place and 30 minutes, nothing requested while offline, an older value is still shown with its time.
+ * per place and hour (asked again on the hour while the app is open, `clock.ts`), nothing requested while offline or
+ * hidden, an older value is still shown with its time.
  */
 import { z } from 'zod';
 import { tWeather } from '@/strings.weather';
@@ -8,14 +9,23 @@ import { POLLEN_TYPES } from './air';
 import { clearOfficial } from './warningsOfficial';
 import type { Forecast } from './api';
 import type { CodeGroup } from './logic';
+import { weatherBeat } from './clock';
 
 export const CACHE_KEY = 'tm-weather';
 /** The last failed request (localStorage, device-local): no retry storm while the service is down. */
 export const TRIED_KEY = 'tm-weather-tried';
-/** A forecast stays fresh for this long. */
-export const WEATHER_TTL_MS = 30 * 60 * 1000;
-/** After a failed request the line waits this long before it asks again. */
-export const WEATHER_RETRY_MS = 5 * 60 * 1000;
+/** A forecast stays fresh for this long; then the next beat of the weather clock asks again (maintainer 2026-12-02). */
+export const WEATHER_TTL_MS = 60 * 60 * 1000;
+/**
+ * A value older than this says "Stand hh:mm": the hourly request was missed (offline, failing service), not merely due
+ * – between the hour and the next beat the value is still the current one, so no hint flickers in each hour.
+ */
+export const WEATHER_STALE_MS = 90 * 60 * 1000;
+/**
+ * After a failed request the line waits this long before it asks again: a little less than the weather clock's beat
+ * (5 minutes), so the next beat retries even when the failure came some seconds after the beat that asked.
+ */
+export const WEATHER_RETRY_MS = 4 * 60 * 1000;
 
 export interface Cached {
   key: string;
@@ -152,6 +162,8 @@ export function writeCache(value: Cached): void {
   } catch {
     // Storage blocked: the line just asks again next time.
   }
+  // every view of the weather shows the new value, also one that did not ask itself
+  weatherBeat();
 }
 
 export function clearCache(): void {
@@ -183,9 +195,12 @@ export function noteTried(value: Tried): void {
   }
 }
 
-/** True while the cached value of this place is younger than 30 minutes. */
+/** True while the cached value of this place is younger than an hour. */
 export const isFresh = (cached: Cached | undefined, key: string, at: number): boolean =>
   !!cached && cached.key === key && at - cached.at < WEATHER_TTL_MS;
+
+/** True when a value is so old that the hourly request was missed: the views say "Stand hh:mm". */
+export const isStale = (at: number, nowMs: number): boolean => nowMs - at >= WEATHER_STALE_MS;
 
 /**
  * A request is due when the value is not fresh (or, when the preview is open, has no preview data yet or was

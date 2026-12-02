@@ -16,9 +16,10 @@ import styles from './OverviewHead.module.css';
  * The weather as one short line next to the date: the scene as a 28 px porthole (same state as the weather head, never
  * moving), temperature, the word, the rain hint. It only exists when the weather module is on and a place is chosen
  * (`useWeather` is `undefined` otherwise), and it asks nothing the widget does not. The moon is calculated on the
- * device (`core/sky`) for the main place, only while "Mond und Himmelsereignisse" is on.
+ * device (`core/sky`) for the main place, only while "Mond und Himmelsereignisse" is on. With `place` (the cockpit's
+ * strip) the line starts with the place's name.
  */
-export default function WeatherGlance() {
+export default function WeatherGlance({ place = false }: { place?: boolean }) {
   const tx = tWeather.use();
   const to = tOverview.use();
   const weather = useWeather();
@@ -36,6 +37,7 @@ export default function WeatherGlance() {
   if (!weather || !scene) return null;
   const f = weather.forecast;
   const text = [
+    place ? weather.place.split(',')[0] : undefined,
     tx.temp(f.temp),
     tx.conditions[conditionId(f.code, f.group, sceneHourOf(f, placeNowIso(f, weather.at, now())))],
     f.rainFrom && !weather.stale ? tx.rainFrom(f.rainFrom) : undefined,
