@@ -2926,6 +2926,8 @@ function PlannerBoard() {
       if (!entry || !canDone(entry.moduleId) || isDayBound(entry)) return;
       e.preventDefault();
       e.stopPropagation();
+      // A held key ticks once (a recurring ToDo must not move on twice).
+      if (e.repeat) return;
       void markDone(entry, titles).then((ok) => {
         if (ok) setStatus(t.planner.row.doneName(entry.title));
       });
