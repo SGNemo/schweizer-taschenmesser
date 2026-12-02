@@ -40,6 +40,9 @@ a.kachelLink:hover {
 .kachel[data-quiet] .kachelLink {
   background: var(--surface-sunken);
 }
+.kachel[data-quiet] a.kachelLink:hover {
+  background: color-mix(in srgb, var(--module-color, var(--text-3)) 10%, var(--surface-sunken));
+}
 .kachel[data-quiet] .kachelValue {
   font-weight: var(--weight-medium);
 }

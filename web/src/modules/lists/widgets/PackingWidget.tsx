@@ -36,8 +36,9 @@ export default function PackingWidget() {
           detail: `${p.done}/${p.total}`,
         }))}
       />
-      {/* the camp on the near shore (living scenes, package 7): shown only where the overview gives the card a scene */}
-      <CardPicture widgetKey="lists:packing" />
+      {/* the camp on the near shore (living scenes, package 7): shown only where the overview gives the card a scene,
+          and only in the empty state (QA round 7: beside a list only when nothing is there) */}
+      {data && data.length === 0 ? <CardPicture widgetKey="lists:packing" /> : null}
     </>
   );
 }

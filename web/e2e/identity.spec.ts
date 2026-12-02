@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { enable, openAppearanceGroup, ready, showAllWidgets, showPreview } from './helpers';
+import { mockWeather, pickWeatherPlace } from './weather-mock';
 
 /** Every module wears its identity: hue on the widget card and the module frame, icon chip next to the title. */
 test.describe('Module identity', () => {
@@ -74,6 +75,9 @@ test.describe('Module identity', () => {
   test('Identity 4.0: a standard head has no signature slot (a block the page brings lies in the page), the stage keeps its slot; nothing of either disappears on the phone', async ({
     page,
   }) => {
+    // The weather's stage with a place: without one it is low and draws no mark (QA round 7, weather.spec.ts).
+    await mockWeather(page);
+    expect(await pickWeatherPlace(page)).toBe(true);
     // Left edge of an element, measured from the page container's left edge, in rem of the current root size.
     const startOf = (selector: string) =>
       page.evaluate((sel) => {
@@ -136,7 +140,9 @@ test.describe('Module identity', () => {
       await ready(page, path);
       const frame = page.getByTestId('module-frame');
       const stage = (await frame.getAttribute('data-head')) === 'stage';
-      if (stage) await expect(frame.getByTestId('module-signature'), `${path} @412`).toBeVisible();
+      // the stage keeps its slot; on the phone the weather fills it with an empty block (its facts lie under the
+      // picture), so the slot is there, not necessarily painted
+      if (stage) await expect(frame.getByTestId('module-signature'), `${path} @412`).toHaveCount(1);
       else await expect(frame.getByTestId('module-signature'), `${path} @412`).toHaveCount(0);
       // Empty slot targets are hidden by design; anything with content must stay.
       const hidden = await page.evaluate(() =>

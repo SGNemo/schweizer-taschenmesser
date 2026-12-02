@@ -28,20 +28,13 @@ export function campVars(
   return { packed: pick ? pick.p.done / pick.p.total : null };
 }
 
-/**
- * The packing widget's picture vars (`picture.vars`): `undefined` while loading; the shore only in the empty state
- * (QA round 7: beside a list only when nothing is there), `null` (no picture) while a packing list is under way.
- */
-export default function useCampVars(): CampVars | null | undefined {
+/** The packing widget's picture vars (`picture.vars`): `undefined` while loading. */
+export default function useCampVars(): CampVars | undefined {
   const data = useLiveQuery(
     () => Promise.all([listRepo.active().toArray(), itemRepo.active().toArray()]),
     [],
   );
   useMinuteNow();
   const day = today();
-  return useMemo(() => {
-    if (!data) return undefined;
-    const v = campVars(data[0], data[1], day);
-    return v.packed === null ? v : null;
-  }, [data, day]);
+  return useMemo(() => (data ? campVars(data[0], data[1], day) : undefined), [data, day]);
 }

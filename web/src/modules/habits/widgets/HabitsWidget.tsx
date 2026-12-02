@@ -73,7 +73,8 @@ export default function HabitsWidget() {
         </Button>
       ) : null}
       {/* the garden: the right 44 % of a wide card, a strip at the foot of a narrow one (home places the slot) */}
-      <CardPicture widgetKey="habits:today" />
+      {/* the garden only once every goal of the day is done (QA round 7: beside a list only when nothing is open) */}
+      {goals.length > 0 && done === goals.length ? <CardPicture widgetKey="habits:today" /> : null}
     </>
   );
 }

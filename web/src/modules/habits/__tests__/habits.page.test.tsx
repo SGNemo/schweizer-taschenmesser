@@ -195,7 +195,7 @@ describe('Habits page', () => {
   });
 });
 
-/** Living scenes, package 4: the garden on the tab "Heute" (a strip above the list on a narrow page). */
+/** Living scenes, package 4; QA round 7 took the garden off the page (the card keeps it once all is done). */
 describe('Habits page: the garden', () => {
   class RO {
     constructor(private cb: () => void) {}
@@ -225,27 +225,12 @@ describe('Habits page: the garden', () => {
     vi.unstubAllGlobals();
   });
 
-  it('shows on "Heute" before the list, not on "Verlauf", and not under "Aufgeräumt"', async () => {
+  it('no garden on the page under "Verspielt": not beside the list, not on a free day (QA round 7)', async () => {
     await water();
     const page = draw();
-    const pic = await screen.findByTestId('card-picture');
-    await waitFor(() => expect(pic.querySelectorAll('[data-part="stem"]')).toHaveLength(1));
-    expect(
-      pic.compareDocumentPosition(screen.getByTestId('habit-card')) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    page.unmount();
-    draw('/habits?view=history');
-    expect(await screen.findByText('Wasser trinken')).toBeInTheDocument();
-    expect(screen.queryByTestId('card-picture')).toBeNull();
-    cleanup();
-    useUiStore.getState().setPictures('tidy');
-    draw();
     expect(await screen.findByTestId('habit-card')).toBeVisible();
     expect(screen.queryByTestId('card-picture')).toBeNull();
-  });
-
-  it('a free day shows the quiet garden (a new goal is a sprout)', async () => {
+    page.unmount();
     await goalRepo.create({
       name: 'Dehnen',
       kind: 'yesno',
@@ -253,11 +238,10 @@ describe('Habits page: the garden', () => {
       period: 'day',
       weeklyTimes: 3,
       weekdays: [1],
-      order: 0,
+      order: 1,
     });
     draw();
-    expect(await screen.findByText('Heute ist nichts geplant.')).toBeVisible();
-    const pic = await screen.findByTestId('card-picture');
-    await waitFor(() => expect(pic.querySelector('[data-part="stem"]')).not.toBeNull());
+    expect(await screen.findByTestId('habit-card')).toBeVisible();
+    expect(screen.queryByTestId('card-picture')).toBeNull();
   });
 });
