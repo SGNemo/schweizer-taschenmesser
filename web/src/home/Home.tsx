@@ -22,7 +22,8 @@ import { useModuleStates } from '@/core/modules/activation';
 import { useAttentionItems, useCalendarItems } from '@/core/modules/contributions';
 import { useHideValuesSetting } from '@/core/focus/hideValues';
 import { RevealScope } from '@/core/focus/reveal';
-import { useSetupState } from '@/core/setup/hooks';
+import { useAppHasEntries, useSetupState } from '@/core/setup/hooks';
+import { showChecklistLine, useChecklist } from '@/core/setup/checklist';
 import { useFocusSettings } from '@/core/settings/focus';
 import { today } from '@/core/time/dates';
 import { lazyComponent } from '@/core/modules/lazy';
@@ -204,14 +205,19 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     (key: string, state: WidgetSetupStep | null) =>
       setSetupStates((m) =>
         m[key] === state ||
-        (m[key] && state && m[key].action === state.action && m[key].to === state.to)
+        (m[key] &&
+          state &&
+          m[key].action === state.action &&
+          m[key].to === state.to &&
+          m[key].stepId === state.stepId)
           ? m
           : { ...m, [key]: state },
       ),
     [],
   );
   const setupKnown = probed.every((e) => setupStates[e.key] !== undefined);
-  const notSetUp = (key: string) => !editing && !!setupStates[key];
+  // only „Ausführlich“ has the row; „Ruhig“ keeps a card the person pinned there as a card
+  const notSetUp = (key: string) => !editing && !calm && !!setupStates[key];
   const hiddenByUser = ordered.filter((e) => layout.hidden.includes(e.key));
   // Keys the calm view may show; a Heute card the user hid lets the month card stand in.
   const available = ordered.filter((e) => !layout.hidden.includes(e.key)).map((e) => e.key);
@@ -230,6 +236,16 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   const stripOn = !editing && !layout.hidden.includes(ATTENTION_KEY);
   // The welcome card of an empty app lies above them: its answer (shown or not) is waited for too.
   const setup = useSetupState();
+  // the welcome card and the setup line hide once modules hold entries: their answer is waited for too (no shift)
+  const hasEntries = useAppHasEntries();
+  // „Noch einzurichten“ leaves out what the setup line above already names (QA round 7 H1)
+  const checklist = useChecklist();
+  const lineSteps =
+    checklist &&
+    hasEntries !== undefined &&
+    showChecklistLine(checklist.state, checklist.list, hasEntries)
+      ? checklist.list.open.map((i) => i.id)
+      : [];
   // "Werte ausblenden" is read before the first paint: amounts are dots until it is known (fail closed), and
   // nobody should see them turn into figures a moment later.
   const hideValuesRead = useHideValuesSetting() !== undefined;
@@ -245,7 +261,7 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     layoutRead &&
     states !== undefined &&
     (waited ||
-      ((cockpit || setup !== undefined) &&
+      ((cockpit || (setup !== undefined && hasEntries !== undefined)) &&
         hideValuesRead &&
         setupKnown &&
         (!stripOn || attention !== undefined) &&
@@ -260,12 +276,13 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
             !notSetUp(e.key) &&
             (!calm || isCalmVisible(e.key, layout, available)),
         );
+  const manifestOf = new Map(availableManifests().map((m) => [m.id, m]));
   const setupItems: SetupRowItem[] =
     blocksReady && !calm && !editing && !cockpit
       ? ordered.flatMap((e) => {
           const step = layout.hidden.includes(e.key) ? null : setupStates[e.key];
-          const m = availableManifests().find((x) => x.id === e.moduleId);
-          return step && m
+          const m = manifestOf.get(e.moduleId);
+          return step && m && !(step.stepId && lineSteps.includes(step.stepId))
             ? [{ key: e.key, title: e.title, hue: m.identity.hue, icon: m.icon, step }]
             : [];
         })

@@ -50,9 +50,16 @@ function Run({
   const state = useSetup();
   const action = state?.action;
   const to = state?.to;
+  const stepId = state?.stepId;
   const known = state !== undefined;
   useEffect(() => {
-    if (known) onState(widgetKey, action !== undefined && to !== undefined ? { action, to } : null);
-  }, [known, action, to, onState, widgetKey]);
+    if (known)
+      onState(
+        widgetKey,
+        action !== undefined && to !== undefined
+          ? { action, to, ...(stepId ? { stepId } : {}) }
+          : null,
+      );
+  }, [known, action, to, stepId, onState, widgetKey]);
   return null;
 }

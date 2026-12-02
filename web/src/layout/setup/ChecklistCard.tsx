@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { showChecklist, useChecklist } from '@/core/setup/checklist';
+import { showChecklistLine, useChecklist } from '@/core/setup/checklist';
 import { useAppHasEntries } from '@/core/setup/hooks';
 import { useSetupHost } from '@/core/setup/host';
 import { MIGRATE_STEP_ID, setManualDone } from '@/core/setup/migrate';
@@ -24,10 +24,13 @@ export function ChecklistCard() {
   const open = useSetupHost((s) => s.openWizard);
   const [expanded, setExpanded] = useState(false);
   const listId = useId();
-  if (!checklist || !showChecklist(checklist.state, checklist.list) || hasEntries === undefined)
+  if (
+    !checklist ||
+    hasEntries === undefined ||
+    !showChecklistLine(checklist.state, checklist.list, hasEntries)
+  )
     return null;
   const { list } = checklist;
-  if (hasEntries && !list.open.some((i) => i.id === MIGRATE_STEP_ID)) return null;
   // Same number of rows as always; the "Umzug" row takes the last place when it would be folded away.
   const head = list.open.slice(0, MAX_SHOWN);
   const move = list.open.find((i) => i.id === MIGRATE_STEP_ID);

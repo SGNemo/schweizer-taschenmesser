@@ -17,5 +17,11 @@ export default function useMusicSetup(): WidgetSetupStep | null | undefined {
     status.state !== 'disconnected' &&
     status.state !== 'expired' &&
     status.features.includes('show');
-  return on ? null : { action: tm.widgetConnect, to: settingsPath('verbindungen') };
+  return on
+    ? null
+    : {
+        action: tm.widgetConnect,
+        to: settingsPath('verbindungen'),
+        stepId: 'core.connectors',
+      };
 }

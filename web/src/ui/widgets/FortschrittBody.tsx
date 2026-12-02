@@ -16,7 +16,10 @@ export interface FortschrittEntry {
   detail: string;
   /** Set for an overrun, e.g. "27,50 € drüber": danger colour + icon + this text. */
   overText?: string;
-  /** Rings only: one small control right under this ring ("+1" of the next open habit, QA round 7 Ü10). */
+  /**
+   * Rings only: one small control right under this ring ("+1" of the next open habit, QA round 7 Ü10); under the
+   * rings when the card's size leaves this ring out.
+   */
   action?: ReactNode;
 }
 
@@ -39,6 +42,8 @@ export function FortschrittBody({
   const shown = entries.slice(0, rowsFor(size, [2, 4, 6]));
   const pct = (e: FortschrittEntry) => (e.max > 0 ? (100 * e.value) / e.max : 0);
   const head = summary ? <p className={styles.summary}>{summary}</p> : null;
+  // an action whose ring the card has no room for stands under the rings, so the one tap never goes missing
+  const restAction = entries.slice(shown.length).find((e) => e.action)?.action;
   if (kind === 'rings')
     return (
       <>
@@ -70,6 +75,7 @@ export function FortschrittBody({
             </li>
           ))}
         </ul>
+        {restAction}
       </>
     );
   return (

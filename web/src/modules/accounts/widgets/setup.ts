@@ -9,5 +9,7 @@ import { useHeaderState } from '../hooks';
 export default function useVaultSetup(): WidgetSetupStep | null | undefined {
   const header = useHeaderState();
   if (!header) return undefined;
-  return header.state === 'none' ? { action: t.accountsWidget.setUp, to: '/accounts' } : null;
+  return header.state === 'none'
+    ? { action: t.accountsWidget.setUp, to: '/accounts', stepId: 'accounts.vault' }
+    : null;
 }

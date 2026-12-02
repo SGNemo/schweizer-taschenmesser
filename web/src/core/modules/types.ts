@@ -305,6 +305,8 @@ export interface WidgetDef {
 export interface WidgetSetupStep {
   action: string;
   to: string;
+  /** The setup assistant's step for the same thing: while the overview's setup line names it, the row leaves it out. */
+  stepId?: string;
 }
 /** `WidgetDef.setup`'s hook: the step while not set up, `null` once set up, `undefined` while it still reads. */
 export type WidgetSetupLoader = () => Promise<{
