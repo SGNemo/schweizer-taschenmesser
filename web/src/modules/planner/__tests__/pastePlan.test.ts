@@ -131,13 +131,10 @@ describe('readPastedPlan – council round 1', () => {
   });
 
   it('QA 7 P8: only ticked lines → no thing, but the count says they are done (the preview is not silent)', () => {
-    const plan = readPastedPlan('- [x] Steuer
-- [X] Bad
-- [ ] Wäsche', SA);
+    const plan = readPastedPlan('- [x] Steuer\n- [X] Bad\n- [ ] Wäsche', SA);
     expect(plan.things.map((x) => x.title)).toEqual(['Wäsche']);
     expect(plan.done).toBe(2);
-    expect(readPastedPlan('- Wäsche
-- Bad', SA).done).toBeUndefined();
+    expect(readPastedPlan('- Wäsche\n- Bad', SA).done).toBeUndefined();
   });
 
   it('a very long line of digits is read at once (no runaway pattern)', () => {
