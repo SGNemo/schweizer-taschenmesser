@@ -6,7 +6,7 @@ import { tWeatherPage } from '@/strings.weatherPage';
 import { Icon } from '@/ui';
 import styles from '../routes/weather.module.css';
 import { localDate } from './parts';
-import { weatherIcon } from './weatherIcon';
+import { weatherIcon } from '@/core/weather/icon';
 
 /**
  * "Wochenende" directly under the next hours (QA round 7, W3): Saturday and Sunday as one line each – short weekday,

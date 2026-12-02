@@ -206,6 +206,11 @@
         "type": "select",
         "label": "Deine Arbeitszeit bis",
         "default": "17"
+      },
+      "weather": {
+        "type": "boolean",
+        "label": "Wetter bei Orten zeigen",
+        "default": false
       }
     }
   },

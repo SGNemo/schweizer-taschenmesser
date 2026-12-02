@@ -472,3 +472,46 @@ export async function fetchForecast(
     soon: soonOf(minutely_15, c.time),
   };
 }
+
+/** The weather at a place right now: what a clock row shows (clock package 4). `night` from the provider's `is_day`. */
+export interface NowShort {
+  /** °C, rounded. */
+  temp: number;
+  group: CodeGroup;
+  night: boolean;
+}
+
+/** The `current` list of `fetchNow`: the connection log tells the clock's request from the weather's by it. */
+export const NOW_SHORT_FIELDS = 'temperature_2m,weather_code,is_day';
+
+const nowShortSchema = z.object({
+  current: z.object({
+    temperature_2m: z.number().finite(),
+    weather_code: z.number().int(),
+    is_day: z.number().optional(),
+  }),
+});
+
+/**
+ * The lean request of "Wetter bei Orten" in the clock: only temperature, weather code and day/night now, nothing
+ * hourly or daily (the connection log names it by that: `describeRequest`). Sends the rounded position only.
+ */
+export async function fetchNow(
+  lat: number,
+  lon: number,
+  f: Fetch = platformFetch,
+): Promise<NowShort> {
+  const url = `${FORECAST_URL}?${new URLSearchParams({
+    latitude: String(lat),
+    longitude: String(lon),
+    current: NOW_SHORT_FIELDS,
+    timezone: 'auto',
+    forecast_days: '1',
+  })}`;
+  const { current: c } = parse(nowShortSchema, await getJson(url, f));
+  return {
+    temp: Math.round(c.temperature_2m),
+    group: codeGroup(c.weather_code),
+    night: c.is_day === 0,
+  };
+}

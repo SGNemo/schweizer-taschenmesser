@@ -23,6 +23,7 @@ export const DATA_FLOW_IDS = [
   'weather',
   'weather-warnings',
   'weather-aurora',
+  'clock-weather',
   'maps',
   'browser',
   'breach',

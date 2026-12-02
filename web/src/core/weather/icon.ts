@@ -1,5 +1,5 @@
 import type { CodeGroup } from '@/core/weather/logic';
-import type { IconName } from '@/ui';
+import type { IconName } from '@/ui/icons';
 
 /** The icon of a weather word; at night a clear sky is the moon. */
 export function weatherIcon(group: CodeGroup, night = false): IconName {

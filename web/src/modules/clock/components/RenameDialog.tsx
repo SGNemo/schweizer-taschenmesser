@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { changeWithUndo } from '@/core/undo/withToast';
 import { t } from '@/strings';
 import { Button, Dialog, Split, SelectField, TextField } from '@/ui';
-import { placeRepo, type StoredPlace } from '../repo';
+import { placeCoords, placeRepo, type StoredPlace } from '../repo';
 import { hourOptions } from '../settings';
 
 /**
@@ -23,8 +23,11 @@ export function RenameDialog({
   const same = from === to;
   const save = () => {
     if (!place || !value || same) return;
+    // A city found by its name keeps its weather position under a new name (`placeCoords` looks up by name).
+    const at = value !== place.label && place.lat === undefined ? placeCoords(place) : undefined;
     const patch = {
       ...(value !== place.label ? { label: value } : {}),
+      ...(at ? { lat: at[0], lon: at[1] } : {}),
       ...(from !== place.workFrom || to !== place.workTo ? { workFrom: from, workTo: to } : {}),
     };
     if (Object.keys(patch).length > 0)

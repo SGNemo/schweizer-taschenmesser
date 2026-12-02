@@ -50,6 +50,20 @@
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
+/* Wetter bei Orten (package 4): as quiet as the context line, icon with the word, never colour alone. A narrow row
+   wraps the words; the icon stays on the first line. */
+.weather {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.weather > svg {
+  flex-shrink: 0;
+  /* centred on the first line of the words */
+  margin-block-start: calc((1lh - 16px) / 2);
+}
 .time {
   font-size: var(--text-2xl);
   font-weight: var(--weight-medium);
