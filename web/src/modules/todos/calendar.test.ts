@@ -19,8 +19,13 @@ describe('calendarDate (QA round 7, Ü14: "Heute" from the plan)', () => {
     expect(calendarDate({ plannedFor: '2026-12-14', done: false }, D)).toBeUndefined();
   });
   it('a plan day that has passed counts as today, as the plan reads it', () => {
-    expect(calendarDate({ dueDate: '2026-12-04', plannedFor: '2026-11-30', done: false }, D)).toBe(
+    expect(calendarDate({ dueDate: '2026-11-20', plannedFor: '2026-11-30', done: false }, D)).toBe(
       D,
+    );
+  });
+  it('a plan that pulls a task forward leaves it on its deadline', () => {
+    expect(calendarDate({ dueDate: '2026-12-10', plannedFor: '2026-12-03', done: false }, D)).toBe(
+      '2026-12-10',
     );
   });
 });

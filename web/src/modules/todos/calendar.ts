@@ -6,18 +6,23 @@ import { taskRepo } from './repo';
 import type { Task } from './schema';
 
 /**
- * The day a task with a due date stands on: an open task the plan laid on another day stands there (QA round 7, Ü14:
- * the cockpit's and the overview's "Heute" said "Fenster putzen" while the planner had it on Monday) – a plan day that
- * has passed counts as today, as the plan reads it (`next.ts`); else its due date.
+ * The day a task with a due date stands on: an open task the plan put off to a later day stands there (QA round 7,
+ * Ü14: the cockpit's and the overview's "Heute" said "Fenster putzen" while the planner had it on Monday) – a plan day
+ * that has passed counts as today, as the plan reads it (`next.ts`). Else, also when the plan pulls it forward, its
+ * due date (the calendar keeps its deadlines).
  */
 export const calendarDate = (
   t: Pick<Task, 'dueDate' | 'plannedFor' | 'done'>,
   day: string,
 ): string | undefined =>
-  !t.done && t.dueDate && t.plannedFor ? (t.plannedFor < day ? day : t.plannedFor) : t.dueDate;
+  !t.done && t.dueDate && t.plannedFor && t.plannedFor > t.dueDate
+    ? t.plannedFor < day
+      ? day
+      : t.plannedFor
+    : t.dueDate;
 
 /**
- * Tasks with a due date appear on the calendar, on the plan's day when they have one (`calendarDate`). An open
+ * Tasks with a due date appear on the calendar, on the plan's later day when it put them off (`calendarDate`). An open
  * recurring task also shows its later occurrences (the task itself exists once; ticking it off creates the next one).
  */
 const source: CalendarSource = async (range) => {
