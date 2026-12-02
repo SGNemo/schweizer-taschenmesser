@@ -419,7 +419,7 @@ it('palette wiring: the search field feeds only the local full-text search, and 
   const { readFileSync } = await import('node:fs');
   const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
   const hook = read('../../layout/assistant/useAssistant.ts');
-  const liveHits = hook.slice(hook.indexOf('export function useSearchState'));
+  const liveHits = hook.slice(hook.indexOf('export function useSearchHits'));
   expect(liveHits).toMatch(/\bsearchEntries\(/);
   expect(liveHits).not.toMatch(/\bask\(|Provider|createLocalStage|\bfetch\b/);
 

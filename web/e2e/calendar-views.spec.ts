@@ -292,7 +292,7 @@ test.describe('Calendar: month lines, all-day pane, phone toolbar (UI round 6: S
       // Identity 4.0: the phone has no "Termin eintragen" button in the page; the plus of the bottom bar adds one.
       await expect(main.getByRole('button', { name: 'Termin eintragen' })).toHaveCount(0);
       await expect(
-        page.getByRole('button', { name: 'Termin eintragen', exact: true }),
+        page.getByRole('button', { name: 'Neu: Termin', exact: true }),
       ).toBeVisible();
       const controls = [main.getByRole('button', { name: 'Heute', exact: true }), views];
       const tops = new Set<number>();
