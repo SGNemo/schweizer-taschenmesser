@@ -260,7 +260,7 @@ export function CaptureRow({
       label={t.finance.capture.placeholder}
       labelHidden
       inputMode={phone ? 'decimal' : 'text'}
-      placeholder={phone ? t.finance.capture.placeholder : t.finance.capture.placeholderText}
+      placeholder={phone ? t.finance.capture.placeholderPhone : t.finance.capture.placeholderText}
       suffix="€"
       value={text}
       autoComplete="off"

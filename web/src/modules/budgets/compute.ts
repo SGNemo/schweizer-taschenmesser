@@ -70,6 +70,14 @@ export function budgetStatus(
 }
 
 /**
+ * The forecast waits for the period's 10th day (QA 7 G6): on the 1st, one rent booked made "spent ÷ 1 day × 31" a
+ * five-figure overrun beside a calm rest. Before that day there is no forecast at all, not a smaller one.
+ */
+export const FORECAST_FROM_DAY = 10;
+
+export const forecastReady = (elapsed: number): boolean => elapsed >= FORECAST_FROM_DAY;
+
+/**
  * Where the period ends up: the larger of the run rate so far (spent / days gone × days in the
  * period) and what is spent plus what is already planned (repeating bookings not yet booked), so a
  * planned rent is not counted twice. Only for the running period; a past period is what it spent.

@@ -3902,6 +3902,18 @@ export const de = {
       lineLastDayNoIncome: (amount: string) => `Letzter Tag des Monats · ${amount} für heute`,
       lineUsedUp: (amount: string) => `Heute ist nichts mehr frei · diese Woche noch ${amount}`,
       lineUsedUpWeekEnd: (day: string) => `Heute ist nichts mehr frei · ab ${day} geht es weiter`,
+      /* QA 7 G1: the line speaks of the view the switch shows ("Woche", "bis …"). */
+      lineWeek: (day: string, amount: string) => `Bis ${day} · ${amount} am Tag`,
+      lineWeekFromTomorrow: (day: string, amount: string) =>
+        `Bis ${day} · ab morgen wieder ${amount} am Tag`,
+      lineWeekUsedUp: (day: string) =>
+        `Diese Woche ist nichts mehr frei · ab ${day} geht es weiter`,
+      lineUntil: (income: string, date: string, n: number) =>
+        `${income} kommt am ${date} · für ${n === 1 ? '1 Tag' : `${n} Tage`}`,
+      lineUntilNoIncome: (n: number) =>
+        `Gerechnet bis Monatsende · für ${n === 1 ? '1 Tag' : `${n} Tage`}`,
+      /** QA 7 G2: the figure past 0, instead of a clamped 0,00 €. */
+      over: (amount: string) => `${amount} über`,
       lineZero: (date: string) => `Bis zum ${date} ist alles verplant.`,
       lineBelow: (date: string, amount: string) =>
         `Bis zum ${date} ist ${amount} mehr verplant, als da ist.`,
@@ -3978,7 +3990,9 @@ export const de = {
     },
     capture: {
       placeholder: 'Betrag',
-      placeholderText: 'Betrag, z. B. 12,90 Bäcker',
+      /** QA 7 G5: the phone's number keypad takes no word, so its example is the amount alone. */
+      placeholderPhone: 'z. B. 62,40',
+      placeholderText: 'z. B. Tanken 62,40',
       submit: 'Erfassen',
       unreadable: 'Das habe ich nicht als Betrag gelesen. Ein Betrag wie 12,90 reicht.',
       done: (amount: string, category: string) => `${amount} erfasst · ${category}`,
@@ -4006,10 +4020,10 @@ export const de = {
       srComing: (name: string, date: string, amount: string) => `${name}, ${date}, ${amount}`,
     },
     settings: {
-      check: '„Geht das?“ auf der Karte',
+      check: '„Passt das?“ auf der Karte',
       checkHint: 'Ein Knopf neben „Erfassen“, um vor einem Kauf kurz nachzurechnen.',
       group: 'Hilfen vor dem Ausgeben',
-      focusLink: 'Geld: „Geht das?“, Bedenkzeit und Sparvorschlag',
+      focusLink: 'Geld: „Passt das?“, Bedenkzeit und Sparvorschlag',
       kept: 'Zeile „Zuletzt nicht gekauft“',
       keptHint: 'Zeigt in der Merkliste das zuletzt Behaltene. Nie eine Summe.',
       thinkReminder: 'Erinnern, wenn die Bedenkzeit vorbei ist',
@@ -4019,13 +4033,13 @@ export const de = {
       inBudgets: 'In den Einstellungen von Budgets',
     },
     check: {
-      title: 'Geht das?',
+      title: 'Passt das?',
       amount: 'Betrag',
       what: 'Wofür? (optional)',
       chip: (category: string) => `${category}, ändern`,
       categoryMenu: 'Kategorie',
-      prompt: 'Ein Betrag reicht für die Antwort.',
-      fits: (amount: string) => `Geht. Danach sind heute noch ${amount} frei.`,
+      prompt: 'Passt ein Kauf noch in „Noch frei“? Ein Betrag reicht für die Antwort.',
+      fits: (amount: string) => `Passt. Danach sind heute noch ${amount} frei.`,
       week: (amount: string) =>
         `Mehr als heute frei ist. Die Woche trägt es: danach bleiben ${amount}.`,
       horizon: (date: string, amount: string) =>
@@ -6490,7 +6504,7 @@ export const de = {
           'Ab diesem Anteil zeigt ein Limit „fast aufgebraucht“. Rot wird nur, was das Limit überschreitet.',
         showForecast: 'Prognose bis Zeitraumende zeigen',
         showForecastHelp:
-          'Eine Zeile je Limit: wo die Ausgaben im bisherigen Tempo landen, inklusive geplanter wiederkehrender Buchungen.',
+          'Eine Zeile je Limit: wo die Ausgaben im bisherigen Tempo landen, inklusive geplanter wiederkehrender Buchungen. Erst ab dem 10. Tag, vorher sagt das Tempo noch nichts.',
       },
       charts: {
         section: 'Überblick',
