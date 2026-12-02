@@ -187,11 +187,8 @@ function tonesUnderText(
 
 const CASES_PANO = CASES.filter(([, , , over]) => !over?.event);
 const BOX = [1240, 240] as const;
-/**
- * The overview's head (160 px since QA round 7; the old 240 stays as a wider case) and the cockpit's lower strip
- * (2026-12-01): the same text on the same picture.
- */
-const BOXES = [BOX, [1240, 160] as const, [1600, 152] as const];
+/** The overview's head and the cockpit's lower strip (2026-12-01): the same text on the same picture. */
+const BOXES = [BOX, [1600, 152] as const];
 
 describe('greeting and date on the panorama ≥ 4.5 : 1 (A11Y §2)', () => {
   for (const box of BOXES)
@@ -229,4 +226,22 @@ describe('the text box keeps plain sky', () => {
     expect(kept).toBeLessThan(all);
     expect(stars({ view, quietX: 600, textBox: [0, -400, G.W, 1000] })).toBe(0);
   });
+});
+
+it('QA round 7: the overview head at 160 px keeps greeting and date ≥ 4.5 : 1', () => {
+  const box = [1240, 160] as const;
+  for (const theme of ['light', 'dark'] as const)
+    for (const season of ['summer', 'winter'] as const)
+      for (const [key, time, h, over = {}] of CASES_PANO) {
+        const s = asShared(stateOf(time, h, over, theme, season));
+        const d = panoramaScene(s, [], box, false);
+        const view = panoramaView(box, false);
+        const quietX = Math.round(view[0] + view[2] / 3);
+        const ink = hexRgb(light[d.ink === 'light' ? '--ink-light' : '--ink-dark']!);
+        for (const t of tonesUnderText(d, s, theme, false, quietX))
+          expect(
+            ratio(ink, t.c),
+            `${key} ${theme} ${season} ${t.what} rgb(${t.c.join(',')})`,
+          ).toBeGreaterThanOrEqual(4.5);
+      }
 });

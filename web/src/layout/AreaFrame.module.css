@@ -278,7 +278,15 @@
 .stage[data-signature='sky']:has([data-low-stage]) {
   min-height: 10rem;
 }
+.stage[data-signature='sky']:has([data-low-stage]) .signature[data-default='true'] {
+  zoom: 0.4;
+}
+/* no picture room under an empty figure (the phone keeps 6.5 rem for it otherwise) */
 .stage[data-signature='sky']:has([data-low-stage]) .stageBody {
+  padding-bottom: var(--space-3);
+}
+/* the marker's own slot takes no room (in the stage's column its flex basis would become a height) */
+.stage[data-signature='sky'] .extra:has(> [data-low-stage]:only-child) {
   display: none;
 }
 .stage[data-signature='sky'] .inner {

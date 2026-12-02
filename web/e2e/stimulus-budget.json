@@ -218,7 +218,7 @@
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 17,
+      "colouredAboveFold": 20,
       "signatureBlocks": 0
     },
     "d1920--home-calm": {
@@ -910,7 +910,7 @@
       "buttons": 64,
       "links": 14,
       "icons": 39,
-      "firstScreenActions": 35,
+      "firstScreenActions": 39,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,

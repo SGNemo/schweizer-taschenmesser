@@ -164,9 +164,8 @@ export default function WeatherPage() {
         <PageTitle title={tx.title} />
         {/* C26: the scene stays in the head without a place (a calm day); the next step sits in the body. */}
         <WeatherSceneDefault />
-        {/* QA round 7: without a place the stage is low (≈ 160 px, as the overview's head) – no default signature,
-            and the marker lowers the stage's 320 px (AreaFrame.module.css). */}
-        <HeroSlot area="signature">{null}</HeroSlot>
+        {/* QA round 7: without a place the stage is low (≈ 160 px, as the overview's head): the marker lowers the
+            stage's 320 px and draws the frame's mark small (AreaFrame.module.css). */}
         <HeroSlot area="extra">
           <span hidden data-low-stage="" />
         </HeroSlot>
