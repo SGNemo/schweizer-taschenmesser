@@ -4968,7 +4968,7 @@ export const de = {
       list: 'Liste',
       cards: 'Karten',
     },
-    /** The ⋯ menu in the page list head: templates and the sort order. */
+    /** Templates: a group of the head's ⋯ (QA 7 M8). */
     templates: {
       button: 'Vorlage wählen',
       blank: 'Leere Seite',
