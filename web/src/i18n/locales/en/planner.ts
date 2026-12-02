@@ -164,6 +164,8 @@ export const planner: Strings['planner'] = {
       bookmark: 'Bookmarked.',
       steps: (n: number, day: string) => `Task with ${n} steps created, on ${day}.`,
     },
+    eventOn: (when: string) => `Appointment added: ${when}.`,
+    show: 'Show',
     toPlan: 'Add to plan',
   },
   share: {

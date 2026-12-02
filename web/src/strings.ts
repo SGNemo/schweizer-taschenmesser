@@ -10443,6 +10443,9 @@ export const de = {
         bookmark: 'Auf der Merkliste.',
         steps: (n: number, day: string) => `Aufgabe mit ${n} Schritten angelegt, liegt auf ${day}.`,
       },
+      /** QA 7 P30: an appointment says where it landed, and offers to show that day. */
+      eventOn: (when: string) => `Termin eingetragen: ${when}.`,
+      show: 'Anzeigen',
       /** K4: the note's offer. */
       toPlan: 'In den Plan',
     },

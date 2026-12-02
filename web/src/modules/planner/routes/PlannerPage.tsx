@@ -871,6 +871,7 @@ function PlannerBoard() {
         tab === 'open' ? undefined : shownDate,
         lead,
         fieldTopic,
+        (date) => openDay(date),
       );
       // Only a task with steps took the chip; any other kind left it standing.
       if (ok && kindReading.kind === 'steps') setLead(undefined);

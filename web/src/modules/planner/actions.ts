@@ -561,8 +561,7 @@ export async function addFromField(
                 : t.planner.toast.laid(dayName(on));
   const lead = leadOf(target);
   /** „Liegt auf Mi – heute ist voll“: the day it moved on from, named as the field names days. */
-  const fullWord = (from: string) =>
-    from === day ? relativeDays(0) : from === addDays(day, 1) ? relativeDays(1) : dayName(from);
+  const fullWord = fieldDayWord;
   return act(
     t.planner.toast.added,
     k9(lead),
@@ -640,6 +639,16 @@ export async function addFromField(
   );
 }
 
+/** A day as the field says it: „heute“, „morgen“, else its short name („Mi“). */
+function fieldDayWord(date: string): string {
+  const day = today();
+  return date === day
+    ? relativeDays(0)
+    : date === addDays(day, 1)
+      ? relativeDays(1)
+      : dayName(date);
+}
+
 /** What the field knows of the shown topic (package 11): the chip T11 taken, or only the filter. */
 export interface FieldTopic {
   topic?: { id: string; title: string };
@@ -664,6 +673,8 @@ export async function addKindFromField(
   appointment?: FieldLead,
   /** Package 11: only a task with steps takes T11; any other kind made while a topic is shown gets K9. */
   field: FieldTopic = {},
+  /** QA 7 P30: „Anzeigen“ in the toast of an appointment on another day than the shown one opens that day. */
+  onShow?: (date: string) => void,
 ): Promise<boolean> {
   if (reading.kind === 'steps')
     return addFromField(reading.title, titles, shown, reading.steps, appointment, field);
@@ -752,12 +763,22 @@ export async function addKindFromField(
     : undefined;
   // K9 (package 11): this kind takes no topic – while one is shown, the toast says so and offers to show everything (that
   // offer takes the toast's one action slot, before the note's „In den Plan“).
-  const line = shownTopic
-    ? `${t.planner.kinds.toast[reading.kind]}\n${t.planner.topic.notIn(shownTopic.title)}`
-    : t.planner.kinds.toast[reading.kind];
+  // QA 7 P30: an appointment names its day and hour („Termin eingetragen: morgen 18:00“); on another day than the one
+  // shown, „Anzeigen“ opens that day.
+  const eventDay = reading.kind === 'event' ? reading.fields.date : undefined;
+  const said =
+    reading.kind === 'event' && eventDay
+      ? t.planner.kinds.eventOn(
+          [fieldDayWord(eventDay), reading.fields.time].filter(Boolean).join(' '),
+        )
+      : t.planner.kinds.toast[reading.kind];
+  const elsewhere = eventDay && onShow && eventDay !== (shown ?? today()) ? eventDay : undefined;
+  const line = shownTopic ? `${said}\n${t.planner.topic.notIn(shownTopic.title)}` : said;
   const action = shownTopic
     ? { label: t.planner.topic.showAll, run: () => void setTopicFilter(null) }
-    : offer;
+    : elsewhere
+      ? { label: t.planner.kinds.show, run: () => onShow!(elsewhere) }
+      : offer;
   toast(withOverload(line, await overloadNotice(run)), run, action);
   return true;
 }
