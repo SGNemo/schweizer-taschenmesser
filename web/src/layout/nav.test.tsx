@@ -42,7 +42,7 @@ beforeEach(async () => {
 });
 
 describe('sidebar', () => {
-  it('shows the favourites as a bar of icon chips, then the areas with their modules; the pin marks favourites', () => {
+  it('shows the favourites as a bar of named chips, then the areas with their modules; the pin marks favourites', () => {
     render(
       <MemoryRouter initialEntries={['/calendar']}>
         <Sidebar tree={tree} rail={false} canExpand />
@@ -50,10 +50,10 @@ describe('sidebar', () => {
     );
     const nav = screen.getByRole('navigation', { name: t.nav.main });
     expect(within(nav).getByRole('heading', { name: t.nav.favourites })).toBeVisible();
-    // A favourite is an icon chip (name and tooltip only) and a row in its area; the pin sits on the row.
+    // A favourite is a chip with icon and name under it (QA 7, E5) and a row in its area; the pin sits on the row.
     const chip = within(nav).getAllByRole('link', { name: 'ToDos' })[0]!;
     expect(chip).toHaveAttribute('title', 'ToDos');
-    expect(chip).toHaveTextContent('');
+    expect(chip).toHaveTextContent('ToDos');
     const pins = within(nav).getAllByRole('button', { name: t.nav.removeFavourite('ToDos') });
     expect(pins).toHaveLength(1);
     expect(pins[0]).toHaveAttribute('aria-pressed', 'true');
