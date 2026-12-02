@@ -89,7 +89,7 @@ test('one filled action per page; checksum and folder lines start where the titl
   const plus = page.getByTestId('bottom-plus');
   if (await plus.isVisible()) {
     expect(primaries).toEqual([]);
-    await expect(plus).toHaveAccessibleName('Download eintragen');
+    await expect(plus).toHaveAccessibleName('Neu: Download');
   } else expect(primaries).toEqual(['Download eintragen']);
   const done = list(page).getByRole('listitem').nth(1);
   const left = async (text: RegExp | string) =>

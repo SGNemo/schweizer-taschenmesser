@@ -38,7 +38,7 @@ test.describe('Finance: transfers, splits, year, outlook', () => {
     // Identity 4.0: on the phone the page's one action is the plus of the bottom bar, no filled button in the page.
     if ((page.viewportSize()?.width ?? 1280) < 900) {
       expect(await primaryActions(page)).toEqual([]);
-      await expect(page.getByTestId('bottom-plus')).toHaveAccessibleName('Buchung eintragen');
+      await expect(page.getByTestId('bottom-plus')).toHaveAccessibleName('Neu: Buchung');
     } else expect(await primaryActions(page)).toEqual(['Buchung eintragen']);
     await page.getByRole('button', { name: 'Umbuchung', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Umbuchung' });

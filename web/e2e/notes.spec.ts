@@ -391,7 +391,7 @@ test.describe('phone viewport', () => {
     // Phone: the plus of the bottom bar is the page's entry ("Neue Seite"). Until the page has registered it, the
     // plus is the general capture ("Neu: Notizen"); a tap in that moment opens the capture sheet instead.
     const plus = page.getByTestId('bottom-plus');
-    await expect(plus).toHaveAccessibleName('Neue Seite');
+    await expect(plus).toHaveAccessibleName('Neu: Seite');
     await plus.click();
     await expect(editor(page)).toBeVisible();
     await page.keyboard.type('Unterwegs notiert');
