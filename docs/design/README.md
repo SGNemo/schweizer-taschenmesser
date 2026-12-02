@@ -12,6 +12,7 @@ Nothing here is imported by the app. Mockups are standalone HTML with invented d
 | [site/](site/ROUND-5.md) | website rounds | running |
 | [identity-v3/](identity-v3/) | concept and mockups behind MODULE-IDENTITY (code comments cite it) | reference |
 | [identity-v3-audit/](identity-v3-audit/03-acceptance.md) | findings and acceptance of v3.1 | finished, reference |
+| [qa7-heads/](qa7-heads/README.md) | QA 7 design round D1: what stands in a module head, phone density; three directions, direction B chosen, fix packages HD1–HD6 as prompts | running |
 | [qa7-home/](qa7-home/PLAN.md) | overview after QA round 7: three directions measured, direction A chosen, fix packages H1–H3 | running |
 | [planner-hub/](planner-hub/README.md) | planner as the hub: analysis, link contract, redesign directions, packages | running |
 | [qa7-planner-ways/](qa7-planner-ways/README.md) | QA 7 · D3: three directions for the planner's ways (distribute, row menu, field, steps), fix packages as prompts | answered, packages wait |
