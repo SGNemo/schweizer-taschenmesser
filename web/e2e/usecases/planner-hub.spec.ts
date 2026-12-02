@@ -1558,7 +1558,7 @@ test('M Designmaße: die Woche des Sonntags, wie sie öffnet, und heute', async 
   if (!isMobile) expect(board.shown).toHaveLength(9);
   expect(board.shown.join(' ')).not.toMatch(/bezahlen/);
   await expect(day(page, MONDAY)).toContainText('37 Min frei von 3 h 12');
-  expect(board.head).toBe('Heute keine ToDos geplant.');
+  expect(board.head).toBe('0 ToDos');
   expect(board.week[1]).toMatch(/37 Min frei von 3 h 12 · 9 Dinge$/);
   const placed = (await rows<{ itemKey: string; date: string }>(page, 'planner_assignment')).map(
     (a) => `${a.itemKey} ${a.date}`,

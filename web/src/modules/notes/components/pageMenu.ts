@@ -3,6 +3,8 @@ import { sendToDeviceItems } from '@/core/exchange/send';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { markdownToPlain } from '../editor/markdown';
+import { SORT_MODES, type SortMode } from '../logic';
+import { TEMPLATE_IDS, type TemplateId } from '../templates';
 import type { Stored } from '@/core/db/types';
 import type { Note } from '../schema';
 
@@ -42,5 +44,67 @@ export function pageMenuItems(page: Stored<Note>, a: PageMenuActions): RowMenuIt
       (line) => useUiStore.getState().toast(line),
     ),
     { id: 'delete', label: t.actions.delete, danger: true, onSelect: () => a.onDelete(page) },
+  ];
+}
+
+export interface HeadMenuOptions {
+  /** „Verlauf“ of the open page; absent while no stored page is open. */
+  onHistory?: () => void;
+  /** Writing mode and full screen: only where the list and the page stand side by side. */
+  writing?: { on: boolean; toggle: () => void; fullscreen: () => void };
+  /** „Schmierzettel leeren“ while the scratch pad is open. */
+  onClearScratch?: () => void;
+  onNewPage: () => void;
+  onTemplate: (id: TemplateId) => void;
+  sort: SortMode;
+  onSort: (mode: SortMode) => void;
+}
+
+/**
+ * The head's "⋯" beside the gear (QA 7 M8, HD3): everything rare of the page in one menu – history, writing mode, full
+ * screen and „Schmierzettel leeren“ first, then the templates and the sort order. In the page stay only „Liste/Karten“
+ * and the search.
+ */
+export function headMenuItems(o: HeadMenuOptions): RowMenuItem[] {
+  return [
+    ...(o.onHistory ? [{ id: 'history', label: t.notes.history, onSelect: o.onHistory }] : []),
+    ...(o.writing
+      ? [
+          {
+            id: 'writing',
+            label: t.notes.writingMode,
+            checked: o.writing.on,
+            onSelect: o.writing.toggle,
+          },
+          { id: 'fullscreen', label: t.notes.fullscreen, onSelect: o.writing.fullscreen },
+        ]
+      : []),
+    ...(o.onClearScratch
+      ? [{ id: 'clear', label: t.notes.scratchClear, onSelect: o.onClearScratch }]
+      : []),
+    {
+      id: 'blank',
+      label: t.notes.templates.blank,
+      onSelect: o.onNewPage,
+      group: t.notes.templates.button,
+    },
+    ...TEMPLATE_IDS.map((id) => ({
+      id,
+      label: t.notes.templates[id],
+      onSelect: () => o.onTemplate(id),
+      group: t.notes.templates.button,
+    })),
+    ...SORT_MODES.map((m) => ({
+      id: `sort-${m}`,
+      label:
+        m === 'recent'
+          ? t.notes.sortRecent
+          : m === 'title'
+            ? t.notes.sortTitle
+            : t.notes.sortManual,
+      onSelect: () => o.onSort(m),
+      checked: o.sort === m,
+      group: t.notes.sort,
+    })),
   ];
 }

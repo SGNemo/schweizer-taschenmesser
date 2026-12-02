@@ -240,9 +240,18 @@ export const planner: Strings['planner'] = {
   },
   head: {
     free: (min: string) => `${min} free`,
-    full: 'Enough is planned for today.',
+    full: 'enough planned',
     over: (min: string) => `${min} more than fits`,
-    busy: 'Today is fairly full',
+    busy: 'fairly full',
+    thingsUnit: (n: number) => (n === 1 ? 'thing' : 'things'),
+    ctxState: (state: string, appointments = 0) =>
+      [
+        'today',
+        state,
+        ...(appointments > 0
+          ? [appointments === 1 ? '1 appointment' : `${appointments} appointments`]
+          : []),
+      ].join(' · '),
     first: (title: string) => `Today: ${title}. That's enough for today.`,
     menu: 'More options',
     replan: 'Suggest a week',
@@ -257,7 +266,7 @@ export const planner: Strings['planner'] = {
     ctxNext: (day: string, tomorrow: boolean) =>
       tomorrow ? `next: tomorrow, ${day}` : `next: ${day}`,
     ctxNextShort: (day: string, tomorrow: boolean) => (tomorrow ? `tomorrow, ${day}` : day),
-    noTodos: 'No to-dos planned today.',
+    noTodos: 'to-dos',
     ctxLate: (count: string) => `Deadline passed: ${count}`,
   },
   board: {
@@ -794,6 +803,7 @@ export const planner: Strings['planner'] = {
     placeholder: 'What is coming up?',
     submit: 'Add',
     short: 'Thing',
+    headAction: 'Plan',
     examplesLead: 'For example',
     examples: {
       entry: 'Taxes 2 h by Thu',

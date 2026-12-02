@@ -1,5 +1,7 @@
+import { t } from '@/strings';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
-import { closeness, monogram } from '../logic';
+import { ageOn, closeness, daysUntil, monogram, nextBirthday, whenLabel } from '../logic';
+import type { Birthday } from '../schema';
 import styles from './PersonRing.module.css';
 
 /**
@@ -33,14 +35,30 @@ export function PersonRing({
 }
 
 /**
- * The `fokus` head of the people page: the next birthday is the one thing – the name large, when and the age as its
- * context line. The frame draws the `avatarRing` mark beside it (slot S).
+ * The `fokus` head of the people page: the next birthday is the one thing. QA 7 K3: the figure is a number, never the
+ * name – the age the person turns („29 Jahre“), or the days until the birthday when the year is unknown; the name and
+ * when stand in the context line („Anna Beispiel · Heute“). The frame draws the `avatarRing` mark beside it (slot S).
  */
-export function NextBirthdayHead({ name, label }: { name: string; label: string }) {
+export function NextBirthdayHead({
+  name,
+  birthday,
+  today,
+}: {
+  name: string;
+  birthday: Birthday;
+  today: string;
+}) {
+  const days = daysUntil(birthday, today);
+  const age = ageOn(birthday, nextBirthday(birthday, today));
   return (
     <HeroSlot area="figure">
       <div data-testid="avatar-signature">
-        <HeroFigure value={name} detail={label} />
+        <HeroFigure
+          label={t.people.headLabel}
+          value={String(age ?? days)}
+          unit={age !== undefined ? t.people.yearsUnit(age) : t.people.daysUnit(days)}
+          detail={`${name} · ${whenLabel(days)}`}
+        />
       </div>
     </HeroSlot>
   );

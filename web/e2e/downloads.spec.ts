@@ -112,7 +112,9 @@ test('the head counts what runs, the filter shows the history, the folder button
   await expect(page.getByText('Nichts in dieser Ansicht.')).toBeVisible();
   await page.getByRole('button', { name: 'Alle', exact: true }).click();
   await expect(rows).toHaveCount(3);
-  await page.getByTestId('show-folder').click();
+  // QA 7 (HD3): the target folder is an entry of the head's ⋯, no second text button.
+  await page.getByRole('button', { name: 'Weitere Aktionen' }).first().click();
+  await page.getByRole('menuitem', { name: 'Zielordner zeigen' }).click();
   expect(await calls(page)).toEqual(['reveal:3']);
 });
 

@@ -240,7 +240,6 @@ function PeopleList({
     () => sortByNext(people ?? [], day).find((p) => p.birthday),
     [people, day],
   );
-  const soonestDays = soonest?.birthday ? daysUntil(soonest.birthday, day) : 0;
   const q = fold(query.trim());
   const shown = useMemo(
     () =>
@@ -282,17 +281,7 @@ function PeopleList({
         <StartDataMenu moduleId="people" items={[advancedItem]} />
       </PageHeader>
       {soonest ? (
-        <NextBirthdayHead
-          name={soonest.name}
-          label={[
-            whenLabel(soonestDays),
-            ageOn(soonest.birthday!, nextBirthday(soonest.birthday!, day)) !== undefined
-              ? t.people.turns(ageOn(soonest.birthday!, nextBirthday(soonest.birthday!, day))!)
-              : undefined,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        />
+        <NextBirthdayHead name={soonest.name} birthday={soonest.birthday!} today={day} />
       ) : null}
       {view === 'gifts' ? (
         <div>
@@ -467,7 +456,7 @@ function PersonDetail({
   const b = person.birthday;
   return (
     <>
-      {b ? <NextBirthdayHead name={person.name} label={whenLabel(daysUntil(b, day))} /> : null}
+      {b ? <NextBirthdayHead name={person.name} birthday={b} today={day} /> : null}
       <PageHeader title={person.name} views={<PeopleTabs value="people" onChange={onView} />}>
         <Button onClick={onBack}>{backLabel ?? t.people.back}</Button>
         <Button onClick={() => setEditing(person)}>

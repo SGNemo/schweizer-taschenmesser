@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router';
 import { getPlatform } from '@/core/platform';
 import type { DownloadJob } from '@/core/platform/downloads';
 import { useSettings } from '@/core/settings/settings';
+import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { t } from '@/strings';
 import {
   Button,
@@ -124,17 +125,21 @@ export default function DownloadsPage() {
           <Icon name="plus" size={18} />
           {t.downloads.add.button}
         </PageAction>
-        {/* One click to the target folder, as before: a neutral button beside the page's one filled action. */}
-        {latest ? (
-          <Button
-            onClick={() => void platform.reveal(latest.id)}
-            title={t.downloads.folder.help}
-            data-testid="show-folder"
-          >
-            <Icon name="external" size={18} />
-            {t.downloads.folder.show}
-          </Button>
-        ) : null}
+        {/* QA 7 (HD3): the way to the target folder is rare – in the head's ⋯ beside the gear, no second text button. */}
+        <StartDataMenu
+          moduleId="downloads"
+          items={
+            latest
+              ? [
+                  {
+                    id: 'folder',
+                    label: t.downloads.folder.show,
+                    onSelect: () => void platform.reveal(latest.id),
+                  },
+                ]
+              : []
+          }
+        />
       </PageHeader>
       <p className={styles.hint}>{t.downloads.hint}</p>
       {all.length > 0 ? (

@@ -47,10 +47,19 @@ describe('ChatPage', () => {
     expect(await threadRepo.active().count()).toBe(0);
   });
 
-  it('uses the shared checkbox for „Archivierte anzeigen“ (U52)', async () => {
+  it('keeps „Archivierte anzeigen“ in the page’s ⋯, not as a control above the list (QA 7 HD3)', async () => {
     view();
-    const box = await screen.findByRole('checkbox', { name: c.showArchived });
-    expect(box.closest('label')?.className).toMatch(/check/);
+    await screen.findByText(c.empty);
+    expect(screen.queryByRole('checkbox', { name: c.showArchived })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: t.onboarding.pageMenu }));
+    const item = await screen.findByRole('menuitemcheckbox', { name: c.showArchived });
+    expect(item).toHaveAttribute('aria-checked', 'false');
+    await userEvent.click(item);
+    await userEvent.click(screen.getByRole('button', { name: t.onboarding.pageMenu }));
+    expect(await screen.findByRole('menuitemcheckbox', { name: c.showArchived })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
   });
 
   it('keeps the search one step below the setup hint (U52)', async () => {

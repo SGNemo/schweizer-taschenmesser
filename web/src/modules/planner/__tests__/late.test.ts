@@ -362,10 +362,11 @@ describe('head rule 3: only late money', () => {
     blockers: [],
   });
 
-  it('„Heute keine ToDos geplant.“ with the group named in the context; other kinds are counted as things', () => {
+  it('„0 ToDos“ with the group named in the context; other kinds are counted as things', () => {
     const board = buildBoard(input({ entries: [lateA, lateB], assignments: [] }));
     expect(plannerHead(board.days, { late: board.late })).toEqual({
-      value: 'Heute keine ToDos geplant.',
+      value: '0',
+      unit: 'ToDos',
       detail: 'Frist vorbei: 2 Rechnungen',
     });
     const one = buildBoard(input({ entries: [lateA], assignments: [] }));

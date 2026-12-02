@@ -9,7 +9,6 @@ import { t } from '@/strings';
 import {
   Badge,
   Button,
-  Checkbox,
   EmptyState,
   Icon,
   ItemList,
@@ -20,6 +19,7 @@ import {
 } from '@/ui';
 import { SignatureMark } from '@/ui/identity';
 import { SetupHint, useChatSetup } from '../components/SetupHint';
+import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { ThreadView } from '../components/ThreadView';
 import { expiredThreads, searchThreads, sortThreads } from '../logic';
 import { messageRepo, threadRepo } from '../repo';
@@ -140,6 +140,18 @@ export default function ChatPage() {
           <Icon name="plus" size={18} />
           {c.newChat}
         </PageAction>
+        {/* QA 7 (HD3): the rare view in the head's ⋯ beside the gear, not as a control above the list. */}
+        <StartDataMenu
+          moduleId="chat"
+          items={[
+            {
+              id: 'archived',
+              label: c.showArchived,
+              checked: archived,
+              onSelect: () => setArchived(!archived),
+            },
+          ]}
+        />
       </PageHeader>
       <SetupHint setup={setup} />
       {setupRead ? (
@@ -151,11 +163,6 @@ export default function ChatPage() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-          />
-          <Checkbox
-            label={c.showArchived}
-            checked={archived}
-            onChange={(e) => setArchived(e.target.checked)}
           />
           {threads && shown.length === 0 ? (
             // No chat yet: one verb. While the set-up hint shows, that one is the next step and this stays a title.

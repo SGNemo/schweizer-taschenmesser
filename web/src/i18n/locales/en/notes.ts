@@ -45,6 +45,8 @@ export const notes: Strings['notes'] = {
   scratch: 'Scratchpad',
   scratchHint: 'For quick jottings, always at the top.',
   scratchClear: 'Clear scratchpad',
+  scratchCleared: 'Scratchpad cleared',
+  scratchMenu: 'Scratchpad: more actions',
   search: 'Search notes',
   empty: 'No notes yet.',
   emptyFiltered: 'Nothing found.',

@@ -86,7 +86,7 @@ export function LookAhead({
   data: FinanceData;
   currency: string;
   withForecast?: boolean;
-  /** The page's switch when it stands in the block "Noch frei" (phone). */
+  /** The page's switch, in the block "Noch frei" (desktop and phone; QA 7 K3). */
   viewSwitch?: ReactNode;
 }) {
   const hide = useValuesMasked();

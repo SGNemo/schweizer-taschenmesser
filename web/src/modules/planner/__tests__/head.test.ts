@@ -43,14 +43,21 @@ describe('planner head: today, calmly, one figure (QA 7 P3/P4)', () => {
     expect(plannerHead(days)).toEqual({ value: '1 h 20 frei', detail: 'heute · 3 Dinge' });
   });
 
-  it('rule 1: more than fits is said calmly, never as a number; a thing in two parts counts once', () => {
+  it('rule 1: more than fits is said calmly, never as minutes over; the figure counts things (K3: no sentence)', () => {
     const two = [row('a'), { ...row('a'), unitId: 'a#1', k: 1 }, row('b')];
     expect(plannerHead([day(SUN, two, { over: 216 }, true)])).toEqual({
-      value: 'Heute ziemlich voll',
-      detail: 'heute · 2 Dinge',
+      value: '2',
+      unit: 'Dinge',
+      detail: 'heute · ziemlich voll',
     });
-    expect(plannerHead([day(SUN, two, { over: 216 }, true)])!.value).not.toMatch(/\d/);
-    expect(plannerHead([day(SUN, two, {}, true)])!.value).toBe('Für heute ist genug geplant.');
+    expect(plannerHead([day(SUN, two, {}, true)])).toEqual({
+      value: '2',
+      unit: 'Dinge',
+      detail: 'heute · genug geplant',
+    });
+    expect(plannerHead([day(SUN, two, { appointments: 1 }, true)])!.detail).toBe(
+      'heute · genug geplant · 1 Termin',
+    );
   });
 
   it('P3: today is reported even when tomorrow holds more than fits – one figure, today’s', () => {
@@ -72,17 +79,18 @@ describe('planner head: today, calmly, one figure (QA 7 P3/P4)', () => {
     );
   });
 
-  it('P4: no things but three appointments today → „Heute keine ToDos geplant.“, never „frei“', () => {
+  it('P4: no things but three appointments today → „0 ToDos“, never „frei“', () => {
     const days = [day(SUN, [], { free: 90, appointments: 3 }, true), day(MON, [row('a')])];
     const head = plannerHead(days)!;
-    expect(head).toEqual({ value: 'Heute keine ToDos geplant.', detail: 'heute · 3 Termine' });
+    expect(head).toEqual({ value: '0', unit: 'ToDos', detail: 'heute · 3 Termine' });
     expect(`${head.value} ${head.detail}`).not.toMatch(/frei/);
   });
 
   it('rule 2: today empty → no figure of another day; the context names the next day (phone: short)', () => {
     const days = [day(SUN, [], { free: 0 }, true), day(MON, [row('a'), row('b')], { free: 37 })];
     expect(plannerHead(days)).toEqual({
-      value: 'Heute keine ToDos geplant.',
+      value: '0',
+      unit: 'ToDos',
       detail: 'als Nächstes: morgen, Mo. 16.',
     });
     expect(plannerHead(days, { short: true })!.detail).toBe('morgen, Mo. 16.');
@@ -93,7 +101,8 @@ describe('planner head: today, calmly, one figure (QA 7 P3/P4)', () => {
   it('rule 2: only late money → its group as the context', () => {
     const late = [{ entry: { kind: 'invoice' } }, { entry: { kind: 'invoice' } }];
     expect(plannerHead([day(SUN, [], {}, true)], { late })).toEqual({
-      value: 'Heute keine ToDos geplant.',
+      value: '0',
+      unit: 'ToDos',
       detail: 'Frist vorbei: 2 Rechnungen',
     });
   });
