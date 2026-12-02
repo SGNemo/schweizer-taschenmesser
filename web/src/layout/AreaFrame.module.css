@@ -261,8 +261,11 @@
   /* No overflow clipping: menus opened from the stage (the player's device list) reach over the page. */
   max-height: none;
 }
-/* The picture starts under the title row: its first line (the temperature) keeps some sky above it. */
+/* The picture starts under the title row; the weather's first line (the temperature) keeps some sky above it. */
 .stage .inner {
+  padding-top: 0;
+}
+.stage[data-signature='sky'] .inner {
   padding-top: var(--space-2);
 }
 /* The weather's head (signature `sky`, round 2 CONCEPT §5): 320 px with the title row, the scene fills what the row
