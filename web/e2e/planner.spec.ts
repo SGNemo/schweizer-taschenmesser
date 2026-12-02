@@ -541,7 +541,7 @@ test.describe('Planer (week board, package 1)', () => {
     await page.clock.setFixedTime(new Date('2026-11-11T10:00:00'));
     await ready(page, OVERVIEW);
     await expect(await day(page, '2026-11-11')).toContainText(
-      'Der nächste Tag mit Dingen ist Donnerstag.',
+      'Die nächsten liegen auf Donnerstag.',
     );
     await expect(page.locator('main')).not.toContainText('Keller');
     expect(await laid()).toEqual({ '60 min': '2026-11-09', '45 min': '2026-11-12' });
