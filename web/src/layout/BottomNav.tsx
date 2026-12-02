@@ -39,8 +39,10 @@ export function usePlusTarget(): PlusTarget {
   if (manifest && action)
     return {
       label: t.nav.create,
-      // The name holds the visible "Neu" (WCAG 2.5.3) and says what is added.
-      name: action.name?.includes(t.nav.create) ? action.name : t.nav.plusModule(action.short),
+      // The name starts with the visible "Neu:" (WCAG 2.5.3, axe label-content-name-mismatch) and says what is added.
+      name: action.name?.startsWith(`${t.nav.create}:`)
+        ? action.name
+        : t.nav.plusModule(action.short),
       kind: 'page',
       disabled: action.disabled,
       run: action.run,
