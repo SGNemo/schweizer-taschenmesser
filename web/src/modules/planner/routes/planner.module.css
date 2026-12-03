@@ -1462,7 +1462,6 @@ section.sheet .headEnd button[aria-expanded='true'] {
   min-height: var(--touch);
   color: inherit;
 }
-/* The room's field: last in the DOM, it sticks to the viewport's foot on the desktop. */
 @media (max-width: 899px) {
   .roomBar {
     gap: 0;
