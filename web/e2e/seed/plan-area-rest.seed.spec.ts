@@ -66,7 +66,7 @@ test.describe('plan area, Planer and Karten on tone steps (package 0b-4b, part 2
         id.replace('day-', 'week-'),
       );
       // The sheet lies under the band; the inline field (D3, revising rule 4 for the planner) above both.
-      const field = await page.getByLabel('Eintragen oder sagen').boundingBox();
+      const field = await page.getByLabel('Was steht an?').boundingBox();
       const week = await band.boundingBox();
       const sheet = await page.locator('main').getByTestId(id).boundingBox();
       expect(sheet!.y).toBeGreaterThanOrEqual(week!.y + week!.height);

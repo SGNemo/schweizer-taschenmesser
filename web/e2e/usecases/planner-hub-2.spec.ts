@@ -1,6 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { dismissNotices } from '../helpers';
+import { closePlanField, dismissNotices, planEnter } from '../helpers';
 
 /**
  * Use case „Planer als Ablage, kurze Wege“ (planner hub, round 2): one person dumps everything into the planner and
@@ -122,18 +122,21 @@ const IST: Record<string, Figures> = {
 // plan from the field by its name, 2026-11-27): its rows, create and per-thing figures are lasting prices (header), not
 // design figures. 5b stays parked – its figures (rows 1, create 14 / 13, work 6, per thing 7, switches 2) are in
 // docs/design/planner-hub-2/FIGURES.md for the day it is built.
+// QA 7 W2 (2026-12-03), lasting prices of the phone, named for the maintainer: the field is in the plus's sheet only –
+// the plus is a handle (A1 12 → 13), and where the path goes on in the page „Fertig“ is one too (C1 create 1 → 3,
+// C2 create 1 → 3).
 // prettier-ignore
 const TARGET: Record<string, Figures> = {
   'A1 Alles ins Planer-Feld · desktop-chrome': { rows: 7, moduleSwitches: 0, taps: 12, perThing: 0, rightKind: 12, linkedToPlan: 10 },
-  'A1 Alles ins Planer-Feld · pixel-7': { rows: 7, moduleSwitches: 0, taps: 12, perThing: 0, rightKind: 12, linkedToPlan: 10 },
+  'A1 Alles ins Planer-Feld · pixel-7': { rows: 7, moduleSwitches: 0, taps: 13, perThing: 0, rightKind: 12, linkedToPlan: 10 },
   'A2 Jedes Ding als richtige Art · desktop-chrome': { rows: 8, moduleSwitches: 3, taps: 33, perThing: 13, forms: 2, fields: 5, rightKind: 12, linkedToPlan: 11 },
   'A2 Jedes Ding als richtige Art · pixel-7': { rows: 8, moduleSwitches: 5, taps: 34, perThing: 14, forms: 2, fields: 5, rightKind: 12, linkedToPlan: 11 },
   'B Finanzen und Mails abarbeiten · desktop-chrome': { rowsBefore: 2, taps: 17, perThing: 12, moduleSwitches: 0, doneInPlanner: 9, rowsAfter: 0, mails: 4, replySwitches: 0 },
   'B Finanzen und Mails abarbeiten · pixel-7': { rowsBefore: 1, taps: 10, perThing: 8, moduleSwitches: 0, doneInPlanner: 5, rowsAfter: 0, mails: 'nicht möglich', replySwitches: 'nicht möglich' },
   'C1 Bündel Haushalt · desktop-chrome': { rows: 1, createTaps: 1, workTaps: 7, taps: 8, perThing: 7, moduleSwitches: 0, nextStepOnly: 'ja', savedAsRoutine: 'ja', durationProposed: 30, learned: 'ja' },
-  'C1 Bündel Haushalt · pixel-7': { rows: 1, createTaps: 1, workTaps: 7, taps: 8, perThing: 7, moduleSwitches: 0, nextStepOnly: 'ja', savedAsRoutine: 'ja', durationProposed: 30, learned: 'ja' },
+  'C1 Bündel Haushalt · pixel-7': { rows: 1, createTaps: 3, workTaps: 7, taps: 9, perThing: 7, moduleSwitches: 0, nextStepOnly: 'ja', savedAsRoutine: 'ja', durationProposed: 30, learned: 'ja' },
   'C2 Besorgung · desktop-chrome': { rows: 3, createTaps: 1, workTaps: 6, perThing: 6, moduleSwitches: 0, oneRow: 'nein', mapShown: 'nicht möglich' },
-  'C2 Besorgung · pixel-7': { rows: 3, createTaps: 1, workTaps: 6, perThing: 6, moduleSwitches: 0, oneRow: 'nein', mapShown: 'nicht möglich' },
+  'C2 Besorgung · pixel-7': { rows: 3, createTaps: 3, workTaps: 6, perThing: 6, moduleSwitches: 0, oneRow: 'nein', mapShown: 'nicht möglich' },
   'D1 Steht es im Plan, und wann · desktop-chrome': { taps: 15, perThing: 9, moduleSwitches: 10, markVisible: 5, markAgrees: 5, tripsToPlanner: 0 },
   'D1 Steht es im Plan, und wann · pixel-7': { taps: 15, perThing: 9, moduleSwitches: 10, markVisible: 5, markAgrees: 5, tripsToPlanner: 0 },
   'D2 Geteilter Link in den Planer · desktop-chrome': { taps: 2, moduleSwitches: 1, forms: 1, inPlanner: 'ja', wayBack: 'ja' },
@@ -802,13 +805,24 @@ async function kinds(page: Page) {
   };
 }
 
+/** QA 7 P6: the phone's field is in the plus's sheet – opening it and „Fertig“ are handles of their own. */
+async function openField(hand: Hand, page: Page, isMobile: boolean) {
+  if (isMobile) await hand.tap(page.getByTestId('bottom-plus'), 'Plus: Feld');
+}
+async function closeField(hand: Hand, page: Page, isMobile: boolean) {
+  if (!isMobile) return;
+  const sheet = page.getByRole('dialog', { name: 'Was steht an?' });
+  await hand.tap(sheet.getByRole('button', { name: 'Fertig' }), 'Fertig');
+  await expect(sheet).toBeHidden();
+}
+
 test('A1 Alles ins Planer-Feld', async ({ page, isMobile }, info) => {
   const name = 'A1 Alles ins Planer-Feld';
   await prepare(page, isMobile, KNOWN_NAMES);
   await planner(page);
   const hand = new Hand(page, isMobile);
   hand.start();
-  const field = page.getByRole('textbox', { name: 'Eintragen oder sagen' });
+  const field = page.getByRole('textbox', { name: 'Was steht an?' });
   // Package 3: a line can land as another kind, so the wait is for any stored thing, not a ToDo.
   const stored = async () =>
     (
@@ -823,12 +837,15 @@ test('A1 Alles ins Planer-Feld', async ({ page, isMobile }, info) => {
         ].map((table) => rows(page, table)),
       )
     ).reduce((n, r) => n + r.length, 0);
+  await openField(hand, page, isMobile);
   for (const [i, line] of DUMP.entries()) {
     await hand.fill(field, line, `Feld: ${line}`);
     await field.press('Enter');
     await expect(field).toHaveValue('');
     await expect.poll(stored).toBe(i + 1);
   }
+  // The path ends with the last line: closing the sheet to read the figures is the script's own, not counted.
+  await closePlanField(page);
   const after = await plannerRows(page);
   const switches = hand.moduleSwitches;
   const k = await kinds(page);
@@ -1248,13 +1265,15 @@ test('C1 Bündel Haushalt', async ({ page, isMobile }, info) => {
   hand.start();
   // Package 3: the thing with steps is typed as one line – „Haushalt: a, b, c, d, e“ is an Aufgabe mit Schritten (K1),
   // one ToDo with its checklist on today's sheet. Making a thing names no thing (FIGURES §1).
-  const field = page.getByRole('textbox', { name: 'Eintragen oder sagen' });
+  const field = page.getByRole('textbox', { name: 'Was steht an?' });
+  await openField(hand, page, isMobile);
   await hand.fill(field, `Haushalt: ${HOUSEHOLD.join(', ')}`, 'Haushalt: fünf Schritte');
   await expect(page.getByTestId('planner-kind')).toContainText('Aufgabe mit Schritten');
   await field.press('Enter');
   await expect(
     page.getByTestId(`day-${TODAY}`).locator('li').filter({ hasText: 'Haushalt' }).first(),
   ).toBeVisible();
+  await closeField(hand, page, isMobile);
   const created = await plannerRows(page);
   const createTaps = hand.taps;
   const createSwitches = hand.moduleSwitches;
@@ -1296,8 +1315,7 @@ test('C1 Bündel Haushalt', async ({ page, isMobile }, info) => {
   // The duration the planner proposes for a new thing, and whether one round with „Fokus starten“ (12 minutes,
   // „Fertig“) changes the next proposal for the same thing. Not counted in the figures above. With package 8 the
   // „Los“ step above (8 minutes) and this round are the two records: the second proposal is their median, 10.
-  await field.fill('Wäsche anstellen');
-  await field.press('Enter');
+  await planEnter(page, 'Wäsche anstellen');
   await expect(
     page.getByRole('checkbox', { name: 'Erledigt: Wäsche anstellen', exact: true }),
   ).toBeVisible();
@@ -1323,8 +1341,7 @@ test('C1 Bündel Haushalt', async ({ page, isMobile }, info) => {
         ).length,
     )
     .toBe(1);
-  await field.fill('Wäsche anstellen');
-  await field.press('Enter');
+  await planEnter(page, 'Wäsche anstellen');
   await expect(
     page.getByRole('checkbox', { name: 'Erledigt: Wäsche anstellen', exact: true }),
   ).toBeVisible();
@@ -1404,11 +1421,13 @@ test('C2 Besorgung', async ({ page, isMobile }, info) => {
   hand.start();
   // V1 (after planner hub 2; 5b stays parked): the list is asked into the plan from the field by its name – „Drogerie“
   // reads as „Liste im Plan“ (K1), Enter does what „In den Plan“ in Listen does: its one row on today. No trip to Listen.
-  const field = page.getByRole('textbox', { name: 'Eintragen oder sagen' });
+  const field = page.getByRole('textbox', { name: 'Was steht an?' });
+  await openField(hand, page, isMobile);
   await hand.fill(field, 'Drogerie', 'Feld: Drogerie');
   await expect(page.getByTestId('planner-kind')).toContainText('Liste im Plan');
   await field.press('Enter');
   await expect(page.getByText('Im Plan: Einkaufen · 3 Dinge · Mo')).toBeVisible();
+  await closeField(hand, page, isMobile);
   const created = await plannerRows(page);
   const createTaps = hand.taps;
   // Working the round on today's sheet: the list's row opens, its three entries are ticked in the compartment, then
@@ -1789,13 +1808,15 @@ test('D3 Vor einem Termin', async ({ page, isMobile }, info) => {
     'Vorbereiten …',
   );
   await expect(page.getByTestId('planner-lead')).toBeVisible();
-  const field = page.getByRole('textbox', { name: 'Eintragen oder sagen' });
+  const field = page.getByRole('textbox', { name: 'Was steht an?' });
   await hand.fill(field, 'Bargeld holen', 'Bargeld holen');
   await field.press('Enter');
   await expect.poll(async () => (await rows<Task>(page, 'todos_task')).length).toBe(1);
   await expect
     .poll(async () => (await rows<{ date: string }>(page, 'planner_assignment')).length)
     .toBeGreaterThan(0);
+  // As in A1: the path ends with the entry.
+  await closePlanField(page);
   const placed = await rows<{ itemKey: string; date: string }>(page, 'planner_assignment');
   const [todo] = await rows<Task & { dueDate?: string; plannedFor?: string }>(page, 'todos_task');
   // Linked (package 9 reads the link store): `before` from the ToDo to the appointment; `todo.links[]` stays empty.

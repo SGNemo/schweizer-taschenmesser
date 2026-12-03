@@ -1,6 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { ready } from '../helpers';
+import { closePlanField, openPlanField, ready } from '../helpers';
 import { suggestWeek } from '../suggestWeek';
 
 /**
@@ -625,10 +625,12 @@ test('U1 Woche legen, zwei Tage verpassen, zurücklegen', async ({ page }, info)
 async function enter(page: Page, hand: Hand, shown: string, text: string, title: string) {
   await hand.show(shown);
   const before = await settled(page);
-  await hand.type(page.getByRole('textbox', { name: 'Eintragen oder sagen' }), text);
+  // The phone's field is in the plus's sheet (QA 7 P6).
+  await hand.type(await openPlanField(page), text);
   await expect
     .poll(async () => (await layout(page))[title] ?? (await waits(page, title)))
     .toBeTruthy();
+  await closePlanField(page);
   const after = await settled(page);
   return { landed: after[title] ?? 'wartet', collateral: changed(before, after, [title]) };
 }
@@ -699,7 +701,7 @@ test('U4 Neues an einem freien Tag', async ({ page }, info) => {
   await expect(page.locator('main h1')).toContainText('Planer');
   await spread(page);
   await settled(page);
-  const field = page.getByRole('textbox', { name: 'Eintragen oder sagen' });
+  const field = await openPlanField(page);
   await field.fill('Donnerstag frei');
   await field.press('Enter');
   await page.getByRole('button', { name: 'Übernehmen' }).click();
@@ -727,13 +729,13 @@ test('U5 Ding auf einen Tag in drei Wochen', async ({ page }, info) => {
   const byMenu = await hand.move('Angebot', IN_THREE_WEEKS);
   let sentence = '';
   if (!byMenu) {
-    const field = page.getByRole('textbox', { name: 'Eintragen oder sagen' });
+    const field = await openPlanField(page);
     await hand.type(field, 'schieb Angebot auf 7.12.');
     const apply = page.getByRole('button', { name: 'Übernehmen' });
     if (await apply.isVisible().catch(() => false)) {
       sentence = (await page.getByTestId('plan-preview').innerText()).replace(/\s+/g, ' ');
       await hand.tap(apply);
-    }
+    } else await closePlanField(page);
     await page.waitForTimeout(800);
   }
   const after = await settled(page);
