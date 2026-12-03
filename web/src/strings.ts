@@ -11205,9 +11205,13 @@ export const de = {
       off: 'Der Planer ist aus.',
     },
     add: {
-      label: 'Eintragen oder sagen',
-      placeholder: 'Was steht an?',
+      label: 'Was steht an?',
+      placeholder: 'z. B. Steuer 2 Std bis Do',
       submit: 'Eintragen',
+      /** The phone's capture sheet: it stays open, „Fertig“ closes it. */
+      done: 'Fertig',
+      logLabel: 'Eingetragen',
+      undoOf: (text: string) => `Rückgängig: ${text}`,
       short: 'Ding',
       /** QA 7 P33: the desktop's filled action in the head; it brings the field into focus. */
       headAction: 'Einplanen',

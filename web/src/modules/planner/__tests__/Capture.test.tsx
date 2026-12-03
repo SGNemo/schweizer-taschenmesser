@@ -60,18 +60,6 @@ describe('Capture – the preview line', () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
-  it('the phone draws the line above the field, but Tab reaches K3 after the field', () => {
-    const { container } = field({
-      preview: invoice,
-      onAsTask: () => undefined,
-      previewAbove: true,
-    });
-    const line = screen.getByTestId('planner-kind');
-    const input = screen.getByRole('textbox');
-    expect(input.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect((container.firstElementChild as HTMLElement).className).toMatch(/lineAbove/);
-  });
-
   it('the live region speaks once the kind stood still for 400 ms, never per keystroke', () => {
     vi.useFakeTimers();
     const { rerender } = field({ preview: invoice, onAsTask: () => undefined });

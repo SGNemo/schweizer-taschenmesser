@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
-import { dismissNotices } from '../helpers';
+import { dismissNotices, planEnter } from '../helpers';
 import { test } from './helpers';
 import { DESKTOP, PHONE } from './guards';
 
@@ -54,9 +54,7 @@ async function prepare(page: Page) {
 
 /** Types the thing anew; returns its row. */
 async function addWash(page: Page) {
-  const field = page.getByRole('textbox', { name: 'Eintragen oder sagen' });
-  await field.fill('Wäsche anstellen');
-  await field.press('Enter');
+  await planEnter(page, 'Wäsche anstellen');
   const row = page
     .getByTestId(`day-${TODAY}`)
     .locator('li')
