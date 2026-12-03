@@ -235,15 +235,17 @@ export function togglePinned(
 export const CALM_STAND_IN = 'finance:free';
 
 /**
- * Cards "Ruhig" shows beside the "Heute" card in every layout (QA round 7 H1, Ü12): "Heute dran" (routines) and
+ * Cards "Ruhig" shows in every layout when there is no "Heute" card (QA round 7 H1, Ü12): "Heute dran" (routines) and
  * "Heute geschafft" (habits). Only when their module is on (the widget is available); a card the person hid stays away.
+ * Beside the "Heute" card they are not repeated: it holds their rows as its groups (H3) – except at size s, which shows
+ * no groups; a pinned one stays.
  */
 export const CALM_DEFAULTS: readonly string[] = ['routines:due', 'habits:today'];
 
 /**
- * What the calm view shows: the "Heute" card (or, without it, the month card), "Heute dran" and "Heute geschafft"
- * (`CALM_DEFAULTS`), the user's pins; the rest waits behind "Mehr anzeigen". `available` = keys of the widgets that
- * can be shown.
+ * What the calm view shows: the "Heute" card (or, without it, the month card, "Heute dran" and "Heute geschafft" –
+ * `CALM_DEFAULTS`), the user's pins; the rest waits behind "Mehr anzeigen". `available` = keys of the widgets that
+ * can be shown (missing: the "Heute" card counts as there).
  */
 export const isCalmVisible = (
   key: string,
@@ -251,7 +253,9 @@ export const isCalmVisible = (
   available?: readonly string[],
 ): boolean =>
   key === TODAY_KEY ||
-  CALM_DEFAULTS.includes(key) ||
+  (CALM_DEFAULTS.includes(key) &&
+    ((available !== undefined && !available.includes(TODAY_KEY)) ||
+      saved.sizes[TODAY_KEY] === 's')) ||
   saved.pinned.includes(key) ||
   (key === CALM_STAND_IN && available !== undefined && !available.includes(TODAY_KEY));
 

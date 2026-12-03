@@ -49,23 +49,17 @@ test.describe('Calm display, capture and finding things again', () => {
     expect(await html(page, 'data-text-size')).toBeNull();
   });
 
-  test('QA round 7 H1 (Ü12): "Ruhig" shows "Heute dran" and "Heute geschafft" beside the Heute card; a hidden one stays away', async ({
+  test('QA round 7 H3: "Ruhig" shows routines and habits inside the Heute card, not as cards beside it; a pinned one stays', async ({
     page,
   }) => {
     await enable(page, 'routines');
     await enable(page, 'habits');
     await ready(page, '/');
-    await expect(page.getByTestId('widget-todos:next')).toBeVisible();
-    await expect(page.getByTestId('widget-routines:due')).toBeVisible();
-    await expect(page.getByTestId('widget-habits:today')).toBeVisible();
-    // hidden in the edit mode: away in "Ruhig" too
-    await page.getByRole('button', { name: 'Anpassen' }).click();
-    await page
-      .getByTestId('widget-habits:today')
-      .getByRole('button', { name: 'Ausblenden' })
-      .click();
-    await page.getByRole('button', { name: 'Fertig' }).click();
-    await expect(page.getByTestId('widget-routines:due')).toBeVisible();
+    const card = page.getByTestId('widget-todos:next');
+    await expect(card).toBeVisible();
+    // nothing due yet in a fresh install: no group stands empty (the rows themselves: nextWidgetToday.test.tsx)
+    await expect(card.getByTestId('today-due')).toHaveCount(0);
+    await expect(page.getByTestId('widget-routines:due')).toHaveCount(0);
     await expect(page.getByTestId('widget-habits:today')).toHaveCount(0);
   });
 

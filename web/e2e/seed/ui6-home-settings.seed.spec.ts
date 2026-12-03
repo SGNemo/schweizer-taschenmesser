@@ -116,10 +116,10 @@ test.describe('UI round 6 – desktop 1920', () => {
 
   test('U49: the calm overview ends flush with the "Heute" card', async ({ page }) => {
     await start(page, '/');
-    // The seeded calm view shows the "Heute" card, "Heute geschafft" and "Heute dran" (QA round 7 H1; no pins); wait
-    // for them before measuring. Since package 0b-7 "Ruhig" has no agenda: the strip ends where the cards end.
+    // The seeded calm view shows the "Heute" card alone: it holds "Heute dran" and "Gewohnheiten" (QA round 7 H3; no
+    // pins); wait for it before measuring. Since package 0b-7 "Ruhig" has no agenda: the strip ends where the cards end.
     const widgets = page.locator('[data-testid="home-grid"] > [data-testid^="widget-"]');
-    await expect(widgets).toHaveCount(3);
+    await expect(widgets).toHaveCount(1);
     await expect(page.getByTestId('agenda')).toHaveCount(0);
     const strip = page.locator('section[aria-label="Jetzt wichtig"] > ul').first();
     await expect(strip).toBeVisible();
