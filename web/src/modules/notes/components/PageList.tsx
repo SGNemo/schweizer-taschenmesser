@@ -29,10 +29,8 @@ import {
   searchNotes,
   type SortMode,
   sortPages,
-  SORT_MODES,
 } from '../logic';
 import type { Note, Notebook } from '../schema';
-import { TEMPLATE_IDS, type TemplateId } from '../templates';
 import { useDeviceTargets } from '@/core/exchange/send';
 import { pageMenuItems } from './pageMenu';
 import { SignatureMark } from '@/ui/identity';
@@ -47,7 +45,6 @@ export interface PageListProps {
   filter: NotebookFilter;
   onFilter: (f: NotebookFilter) => void;
   sort: SortMode;
-  onSort: (s: SortMode) => void;
   query: string;
   onQuery: (q: string) => void;
   activeId: string | null;
@@ -57,7 +54,8 @@ export interface PageListProps {
   onOpen: (page: Page) => void;
   onCloseTab: (id: string) => void;
   onNewPage: () => void;
-  onNewFromTemplate: (id: TemplateId) => void;
+  /** „Schmierzettel leeren“ from the scratch pad's row (QA 7 M9: every row has its ⋯). */
+  onClearScratch: () => void;
   view: 'list' | 'cards';
   onView: (v: 'list' | 'cards') => void;
   onNewNotebook: () => void;
@@ -77,7 +75,6 @@ const titleOf = (n: Page) => (isScratch(n) ? t.notes.scratch : displayTitle(n) |
 
 export function PageList(p: PageListProps) {
   const { pages, books, filter, sort, query } = p;
-  const [tplOpen, setTplOpen] = useState(false);
   // The search waits behind its icon until it is wanted; an active search keeps the field open.
   const [searchOpen, setSearchOpen] = useState(false);
   const showSearch = searchOpen || query !== '';
@@ -109,8 +106,8 @@ export function PageList(p: PageListProps) {
   return (
     <nav className={styles.list} aria-label={t.notes.pages}>
       <div className={styles.head}>
-        {/* The page's entry ("Neue Seite") is the head's action and the plus of the phone; this row holds the list's own
-            controls. */}
+        {/* The page's entry ("Neue Seite") is the head's action and the plus of the phone, templates and sort order are in
+            the head's ⋯ (QA 7 M8); this row holds only the view and the search. */}
         <div className={styles.viewSwitch}>
           <Segmented
             label={t.notes.view.label}
@@ -127,37 +124,6 @@ export function PageList(p: PageListProps) {
             <Icon name="search" size={18} />
           </IconButton>
         )}
-        <RowMenu
-          label={t.notes.moreMenu}
-          open={tplOpen}
-          onOpenChange={setTplOpen}
-          items={[
-            {
-              id: 'blank',
-              label: t.notes.templates.blank,
-              onSelect: p.onNewPage,
-              group: t.notes.templates.button,
-            },
-            ...TEMPLATE_IDS.map((id) => ({
-              id,
-              label: t.notes.templates[id],
-              onSelect: () => p.onNewFromTemplate(id),
-              group: t.notes.templates.button,
-            })),
-            ...SORT_MODES.map((m) => ({
-              id: `sort-${m}`,
-              label:
-                m === 'recent'
-                  ? t.notes.sortRecent
-                  : m === 'title'
-                    ? t.notes.sortTitle
-                    : t.notes.sortManual,
-              onSelect: () => p.onSort(m),
-              checked: sort === m,
-              group: t.notes.sort,
-            })),
-          ]}
-        />
       </div>
       {showSearch ? (
         <TextField
@@ -257,6 +223,7 @@ export function PageList(p: PageListProps) {
             pinned
             active={p.activeId === 'scratch'}
             onOpen={() => p.onOpen({ id: 'scratch' } as Page)}
+            menu={<ScratchMenu empty onClear={p.onClearScratch} />}
           />
         ) : null}
         {scratch ? (
@@ -267,6 +234,7 @@ export function PageList(p: PageListProps) {
             pinned
             active={p.activeId === scratch.id}
             onOpen={() => p.onOpen(scratch)}
+            menu={<ScratchMenu empty={!scratch.body?.trim()} onClear={p.onClearScratch} />}
           />
         ) : null}
         {manual ? (
@@ -313,6 +281,19 @@ export function PageList(p: PageListProps) {
         </Button>
       </div>
     </nav>
+  );
+}
+
+/** The scratch pad's ⋯ (QA 7 M9): the one thing to do with it from the list, said but not offered while it is empty. */
+function ScratchMenu({ empty, onClear }: { empty: boolean; onClear: () => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <RowMenu
+      label={t.notes.scratchMenu}
+      items={[{ id: 'clear', label: t.notes.scratchClear, onSelect: onClear, disabled: empty }]}
+      open={open}
+      onOpenChange={setOpen}
+    />
   );
 }
 

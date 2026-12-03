@@ -74,7 +74,7 @@
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 22,
+      "colouredAboveFold": 27,
       "signatureBlocks": 0
     },
     "d1920--chat": {
@@ -116,7 +116,7 @@
     "d1920--disk": {
       "height": 1080,
       "buttons": 24,
-      "links": 11,
+      "links": 13,
       "icons": 31,
       "firstScreenActions": 35,
       "borders": 0,
@@ -128,7 +128,7 @@
     "d1920--disk-scan": {
       "height": 1080,
       "buttons": 24,
-      "links": 11,
+      "links": 13,
       "icons": 31,
       "firstScreenActions": 35,
       "borders": 0,
@@ -210,23 +210,23 @@
       "signatureBlocks": 0
     },
     "d1920--home-all": {
-      "height": 5127,
+      "height": 4553,
       "buttons": 50,
       "links": 99,
       "icons": 192,
-      "firstScreenActions": 46,
+      "firstScreenActions": 53,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 20,
+      "colouredAboveFold": 16,
       "signatureBlocks": 0
     },
     "d1920--home-calm": {
       "height": 1080,
-      "buttons": 21,
-      "links": 19,
-      "icons": 28,
-      "firstScreenActions": 35,
+      "buttons": 24,
+      "links": 20,
+      "icons": 29,
+      "firstScreenActions": 43,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
@@ -710,7 +710,7 @@
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 16,
+      "colouredAboveFold": 18,
       "signatureBlocks": 0
     },
     "p412--chat": {
@@ -810,11 +810,11 @@
       "signatureBlocks": 0
     },
     "p412--home-calm": {
-      "height": 1168,
-      "buttons": 13,
-      "links": 17,
-      "icons": 20,
-      "firstScreenActions": 23,
+      "height": 1488,
+      "buttons": 18,
+      "links": 16,
+      "icons": 21,
+      "firstScreenActions": 24,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,

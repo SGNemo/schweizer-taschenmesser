@@ -13,6 +13,12 @@ export interface EventMap {
    * password. No payload.
    */
   'app.locked': Record<string, never>;
+  /**
+   * „Verschieben …“ of an appointment in the planner (QA 7 P28): the calendar lays its own single event from `from` to
+   * `to` (a multi-day event keeps its length; the times stay). Nothing happens when the event no longer starts on
+   * `from`, repeats, or is gone. The undo is the same request back (`from` and `to` swapped).
+   */
+  'calendar.moveRequested': { eventId: string; from: string; to: string };
   /** An invoice was marked as paid (or a paid invoice was edited). Finance books an expense. */
   'invoice.paid': {
     invoiceId: string;

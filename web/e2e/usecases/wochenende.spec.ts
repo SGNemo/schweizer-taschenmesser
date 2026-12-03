@@ -1,6 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { dismissNotices, ready, showPreview } from '../helpers';
+import { suggestWeek } from '../suggestWeek';
 
 /**
  * Use case „Wochenende retten“ (docs/design/usecases/wochenende/ANALYSIS.md): Saturday morning, first use of the
@@ -530,8 +531,8 @@ test('B Kopf leeren: zwölf Dinge auf einmal', async ({ page, isMobile }, info) 
   expect(gaming).toBeTruthy();
   // The row needs a day first: the person takes the page's proposal (⋯ → „Woche vorschlagen“ → „Übernehmen“; not
   // counted like the rest of this check – what Saturday (2 h) and the next days make of it).
-  await page.getByRole('button', { name: 'Weitere Optionen', exact: true }).first().click();
-  await page.getByRole('menuitem', { name: 'Woche vorschlagen' }).click();
+  // QA 7 P15: „Vorschlag ansehen“ at „Noch ohne Tag“ (on the phone inside the group).
+  await suggestWeek(page);
   await page.getByTestId('plan-preview').getByRole('button', { name: 'Übernehmen' }).click();
   await expect(page.getByTestId('plan-preview')).toHaveCount(0);
   await expect(page.getByTestId('planner-head')).toBeVisible();
@@ -547,6 +548,7 @@ test('B Kopf leeren: zwölf Dinge auf einmal', async ({ page, isMobile }, info) 
   if (!(await gamingMenu.isVisible()))
     await placedDay.getByRole('button', { name: /^Danach/ }).click();
   await gamingMenu.click();
+  await page.getByRole('menuitem', { name: 'Mehr …' }).click();
   await page.getByRole('menuitem', { name: 'Als Pause …' }).click();
   const asBreakSheet = page.getByRole('dialog', { name: 'Zocken als Pause' });
   // W24 (fixed): the plan put „Zocken“ on another day; the small sheet offers „Heute“ beside the row's day, and
@@ -611,8 +613,10 @@ test('C Wochenende einteilen', async ({ page, isMobile }, info) => {
   // Package 2: „Tage einteilen“ from the planner ⋯ – the things are already there (step 1 „Weiter“), time for
   // Saturday and Sunday as chips (step 2), the preview (step 3) and „Übernehmen“. Time comes before the
   // distribution, so Sunday takes things (W10).
-  await m.tap(page.getByRole('button', { name: 'Weitere Optionen', exact: true }).first());
-  await m.tap(page.getByRole('menuitem', { name: 'Tage einteilen' }));
+  // QA 7 P15: „Tage einteilen“ is the first start's only (empty state, welcome card); the welcome card's address
+  // opens the sheet here, counted as that card's one tap.
+  m.taps += 1;
+  await page.goto('/planner?start=1');
   const setup = page.getByRole('dialog', { name: 'Tage einteilen' });
   await expect(setup).toBeVisible();
   m.dialog();
@@ -665,6 +669,7 @@ test('C Wochenende einteilen', async ({ page, isMobile }, info) => {
   expect(before.length).toBeGreaterThan(1);
   const first = before[0]!;
   await sat.getByRole('button', { name: `Aktionen für ${first}`, exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Mehr …' }).click();
   await page.getByRole('menuitem', { name: 'Tagesabschnitt …' }).click();
   await page
     .getByRole('dialog', { name: `Tagesabschnitt: ${first}` })
@@ -676,8 +681,9 @@ test('C Wochenende einteilen', async ({ page, isMobile }, info) => {
   // W23 (fixed), checked but not counted: the sheet reads a line exactly as the quick capture's many lines do – a
   // ToDo with its deadline and hour, a reminder (`once`), a Termin and a break, each on the day typed. The preview
   // says what becomes what with the capture's kinds line.
-  await page.getByRole('button', { name: 'Weitere Optionen', exact: true }).first().click();
-  await page.getByRole('menuitem', { name: 'Tage einteilen' }).click();
+  // QA 7 P15: „Tage einteilen“ is the first start's only (empty state, welcome card); the welcome card's address
+  // opens the sheet here (not counted).
+  await page.goto('/planner?start=1');
   await expect(setup).toBeVisible();
   await setup.getByLabel('Eine Zeile je Ding').fill(W23_LINES.join('\n'));
   await setup.getByRole('button', { name: 'Weiter' }).click();
@@ -869,7 +875,7 @@ test('F Abend: Rest auf andere Tage', async ({ page, isMobile }, info) => {
   // of the day is the overview's (`ROOM_PRICE`).
   await expect(page.getByTestId('rest-link')).toHaveCount(0);
   await toWeek(page, m);
-  await m.tap(page.getByTestId('rest-link').getByRole('button', { name: 'Rest verteilen' }));
+  await m.tap(page.getByTestId('rest-link').getByRole('button', { name: 'Vorschlag ansehen' }));
   const apply = page.getByRole('button', { name: 'Übernehmen' });
   await expect(page.getByTestId('plan-preview')).toContainText(
     'Was heute offen ist, geht auf die nächsten Tage.',
@@ -977,8 +983,9 @@ test('H Schlaf: Abendgrenze für den Plan', async ({ page, isMobile }, info) => 
   // Package 6 (TARGET F6, REVIEW-FABLE R4): the day end rides on path C's sheet – „Tage einteilen“ is open anyway in
   // the morning, so only what the day end adds is counted: „Tagesende festlegen“ and the chip. Opening the sheet,
   // „Weiter“ and „Übernehmen“ are path C's taps.
-  await page.getByRole('button', { name: 'Weitere Optionen', exact: true }).first().click();
-  await page.getByRole('menuitem', { name: 'Tage einteilen' }).click();
+  // QA 7 P15: „Tage einteilen“ is the first start's only (empty state, welcome card); the welcome card's address
+  // opens the sheet here (not counted).
+  await page.goto('/planner?start=1');
   const setup = page.getByRole('dialog', { name: 'Tage einteilen' });
   await setup.getByRole('button', { name: 'Weiter' }).click();
   await m.tap(setup.getByRole('button', { name: 'Tagesende festlegen' }));
@@ -1001,7 +1008,7 @@ test('H Schlaf: Abendgrenze für den Plan', async ({ page, isMobile }, info) => 
   await page.clock.setFixedTime(new Date(`${SATURDAY}T22:30:00`));
   await page.reload();
   await expect(
-    page.getByTestId('rest-link').getByRole('button', { name: 'Rest verteilen' }),
+    page.getByTestId('rest-link').getByRole('button', { name: 'Vorschlag ansehen' }),
   ).toHaveCount(1);
   await page.goto(`/planner?day=${SATURDAY}`);
   const line = page.getByTestId('close-offer');

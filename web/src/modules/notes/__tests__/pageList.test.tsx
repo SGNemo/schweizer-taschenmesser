@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { FolderTabs } from '@/ui/FolderTabs';
 import { PageList, type PageListProps } from '../components/PageList';
+import { headMenuItems } from '../components/pageMenu';
 
 const props = (over: Partial<PageListProps> = {}): PageListProps => ({
   pages: [],
@@ -11,7 +12,6 @@ const props = (over: Partial<PageListProps> = {}): PageListProps => ({
   filter: 'all',
   onFilter: vi.fn(),
   sort: 'recent',
-  onSort: vi.fn(),
   query: '',
   onQuery: vi.fn(),
   activeId: null,
@@ -20,7 +20,7 @@ const props = (over: Partial<PageListProps> = {}): PageListProps => ({
   onOpen: vi.fn(),
   onCloseTab: vi.fn(),
   onNewPage: vi.fn(),
-  onNewFromTemplate: vi.fn(),
+  onClearScratch: vi.fn(),
   view: 'list',
   onView: vi.fn(),
   onNewNotebook: vi.fn(),
@@ -56,17 +56,59 @@ describe('PageList controls (U22: fewer rows before the first note)', () => {
     expect(screen.getByRole('searchbox')).toHaveFocus();
   });
 
-  it('sorts from the ⋯ menu instead of an own select row', async () => {
-    const onSort = vi.fn();
-    render(<PageList {...props({ onSort })} />);
+  it('holds no ⋯ of its own: templates and sort order are in the head’s ⋯ (QA 7 M8)', () => {
+    render(<PageList {...props()} />);
     expect(screen.queryByRole('combobox', { name: 'Sortierung' })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Vorlagen und Sortierung' }));
-    expect(screen.getByRole('menuitemcheckbox', { name: /Zuletzt geändert/ })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
-    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: /Titel/ }));
+    expect(screen.queryByRole('button', { name: 'Vorlagen und Sortierung' })).toBeNull();
+  });
+
+  it('gives the scratch pad’s row its ⋯ with „Schmierzettel leeren“ (QA 7 M9)', async () => {
+    const onClearScratch = vi.fn();
+    const scratch = {
+      id: 'scratch',
+      title: 'Schmierzettel',
+      body: 'Paket abholen',
+      pinned: true,
+      notebookId: null,
+      order: 0,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      deviceId: 'd',
+      deletedAt: null,
+      _f: {},
+    } as unknown as NonNullable<PageListProps['pages']>[number];
+    render(<PageList {...props({ pages: [scratch], onClearScratch })} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Schmierzettel: weitere Aktionen' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Schmierzettel leeren' }));
+    expect(onClearScratch).toHaveBeenCalledOnce();
+  });
+
+  it('the head’s ⋯: page tools first, then templates and the sort order (QA 7 M8)', () => {
+    const onSort = vi.fn();
+    const items = headMenuItems({
+      onHistory: vi.fn(),
+      writing: { on: true, toggle: vi.fn(), fullscreen: vi.fn() },
+      onClearScratch: vi.fn(),
+      onNewPage: vi.fn(),
+      onTemplate: vi.fn(),
+      sort: 'recent',
+      onSort,
+    });
+    expect(items.slice(0, 4).map((i) => i.label)).toEqual([
+      'Verlauf',
+      'Schreibmodus',
+      'Vollbild',
+      'Schmierzettel leeren',
+    ]);
+    expect(items.find((i) => i.id === 'writing')?.checked).toBe(true);
+    expect(items.find((i) => i.id === 'sort-recent')?.checked).toBe(true);
+    items.find((i) => i.id === 'sort-title')!.onSelect();
     expect(onSort).toHaveBeenCalledWith('title');
+    // Without an open page, on a narrow page: only templates and sort order.
+    const bare = headMenuItems({ onNewPage: vi.fn(), onTemplate: vi.fn(), sort: 'title', onSort });
+    expect(bare.some((i) => ['history', 'writing', 'fullscreen', 'clear'].includes(i.id))).toBe(
+      false,
+    );
   });
 });
 

@@ -35,17 +35,21 @@ export default function StatusPage() {
       {/* Head and lines wait for the first reads and then come together (no line fills in, no "Kein Backup" first). */}
       {ready ? (
         <HeroSlot area="figure">
-          {/* One short figure: calm words while all is well (or while only the backup is missing: said, never red),
-              else how many lines need a look and which. */}
-          <HeroFigure
-            value={
-              look.length > 0 ? String(look.length) : noBackup ? d.summary.noBackup : d.summary.ok
-            }
-            unit={look.length === 0 ? undefined : d.page.figureUnit(look.length)}
-            // All well: the words say it. Otherwise the names of the lines that need a look (short, never cut).
-            detail={look.length === 0 ? undefined : look.map((l) => l.title).join(', ')}
-            testId="device-summary"
-          />
+          {/* QA 7 K3: the figure is always the count of lines that need a look; the context line says the rest – the
+              calm words while all is well (or while only the backup is missing: said, never red), else which lines. */}
+          <div data-testid="device-summary">
+            <HeroFigure
+              value={String(look.length)}
+              unit={d.page.figureUnit(look.length)}
+              detail={
+                look.length > 0
+                  ? look.map((l) => l.title).join(', ')
+                  : noBackup
+                    ? d.summary.noBackup
+                    : d.summary.ok
+              }
+            />
+          </div>
         </HeroSlot>
       ) : null}
       <div className={styles.page} data-testid="device-status" aria-busy={!ready}>

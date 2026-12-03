@@ -8,7 +8,7 @@ import { t } from '@/strings';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
 import { usePageWidthAtLeast } from '@/ui/pageWidth';
 import { kindLabel } from './ItemRow';
-import { ItemTitle, useTitleLabel } from './ItemTitle';
+import { useTitleLabel } from './ItemTitle';
 import { minutesUntil, nextToday, untilLabel } from '../until';
 import styles from '../routes/calendar.module.css';
 
@@ -16,9 +16,11 @@ import styles from '../routes/calendar.module.css';
 const AHEAD_DAYS = 14;
 
 /**
- * Head line of the calendar. With an appointment left today: the countdown line ("in 20 Min · 10:00 Teammeeting",
- * follows the focus setting). Without one the head is not left empty: "Heute frei" with what comes next in the coming
- * two weeks, or "nothing planned". The page's one verb ("Termin eintragen") stays in the toolbar only (U15).
+ * Head figure of the calendar (QA 7 K3, M11: a value and one context line, never a sentence as the value). With an
+ * appointment left today: its time as the value, the countdown (follows the focus setting) and the title as the
+ * context ("10:00" / "in 20 Min · Teammeeting · Termin"). Without one the head is not left empty: "0 Termine heute"
+ * with what comes next in the coming two weeks (on a narrow page only the day, so the line is never cut), or "nothing
+ * planned". The page's one verb ("Termin eintragen") stays in the toolbar only (U15).
  */
 export function NextEventLine() {
   const [settings] = useFocusSettings();
@@ -51,12 +53,17 @@ export function NextEventLine() {
     if (narrow || !settings.timeToNext) return null;
     return (
       <HeroSlot area="figure">
-        <p className={styles.nextLine} data-testid="calendar-next">
-          <strong>{untilLabel(minutesUntil(hhmm, next.time))}</strong>
-          {` · ${next.time} `}
-          <ItemTitle title={next.title} />
-          {` · ${kindLabel(next.kind)}`}
-        </p>
+        <div data-testid="calendar-next">
+          <HeroFigure
+            value={next.time}
+            detail={[
+              untilLabel(minutesUntil(hhmm, next.time)),
+              label(next.title),
+              kindLabel(next.kind),
+            ].join(' · ')}
+            type="mono"
+          />
+        </div>
       </HeroSlot>
     );
   }
@@ -68,13 +75,16 @@ export function NextEventLine() {
     <HeroSlot area="figure">
       <div data-testid="calendar-free">
         <HeroFigure
-          value={todays.length > 0 ? h.rest : h.today}
+          value="0"
+          unit={todays.length > 0 ? h.rest : h.today}
           detail={
             upcoming
-              ? h.next(
-                  `${formatDay(upcoming.date, 'EEE, d. MMM')}${upcoming.time ? `, ${upcoming.time}` : ''}`,
-                  `${label(upcoming.title)} · ${kindLabel(upcoming.kind)}`,
-                )
+              ? narrow
+                ? h.nextDay(formatDay(upcoming.date, 'EEE, d. MMM'))
+                : h.next(
+                    `${formatDay(upcoming.date, 'EEE, d. MMM')}${upcoming.time ? `, ${upcoming.time}` : ''}`,
+                    `${label(upcoming.title)} · ${kindLabel(upcoming.kind)}`,
+                  )
               : h.none
           }
         />

@@ -33,6 +33,34 @@ async function holdsData(database: TaschenmesserDB, tables: string[]): Promise<b
   return false;
 }
 
+/**
+ * A row the person (or "Testdaten laden") made: a generated id (UUID) or a seed id. Rows the app creates by itself
+ * carry fixed readable ids (`acc-main`, `cat-food`, `inbox`, `shopping-default`) and never count.
+ */
+const MADE_ID = /^(seed-|(?:[a-z]+_)?[0-9a-f]{8}-[0-9a-f]{4}-)/i;
+
+/**
+ * "Does the person keep anything in a module yet?" – live entries only (no module switches, settings, imports or
+ * keys, no tombstones, no defaults the app made itself). The overview's setup line goes away once there are some
+ * (QA round 7, Ü3).
+ */
+export async function appHasEntries(
+  database: TaschenmesserDB = defaultDb,
+  manifests: readonly ModuleManifest[] = allManifests,
+): Promise<boolean> {
+  const tables = dataTables(manifests).filter((n) => !GENERAL.includes(n));
+  return readTransaction(database, tables, async () => {
+    for (const name of tables) {
+      const hit = await database
+        .table<{ id: string; deletedAt?: unknown }>(name)
+        .filter((r) => !r.deletedAt && MADE_ID.test(String(r.id)))
+        .first();
+      if (hit) return true;
+    }
+    return false;
+  });
+}
+
 export async function appHasData(
   database: TaschenmesserDB = defaultDb,
   manifests: readonly ModuleManifest[] = allManifests,

@@ -6,6 +6,8 @@ import {
   migrateLegacyLayout,
   moveKey,
   orderWidgets,
+  CALM_DEFAULTS,
+  FRONT_WIDGETS,
   resolveLayout,
   FOLDED_INTO_TODAY,
   isCalmVisible,
@@ -31,6 +33,24 @@ const layout = (order: string[], hidden: string[] = [], pinned: string[] = []) =
 describe('home layout', () => {
   it('keeps manifest order without a saved layout', () => {
     expect(orderWidgets(w('a', 'b', 'c'), layout([])).map((x) => x.key)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('QA round 7 H1 (G7): "Geld" follows the Heute card unless the person saved a place for it', () => {
+    expect(FRONT_WIDGETS).toEqual(['todos:next', 'calendar:next', 'finance:free']);
+    const keys = w('a', 'finance:free', 'b', 'todos:next');
+    expect(orderWidgets(keys, layout([])).map((x) => x.key)).toEqual([
+      'todos:next',
+      'finance:free',
+      'a',
+      'b',
+    ]);
+    // a saved place wins; a saved order without the card puts it first among the unsaved ones
+    expect(orderWidgets(keys, layout(['a', 'b', 'finance:free'])).map((x) => x.key)).toEqual([
+      'a',
+      'b',
+      'finance:free',
+      'todos:next',
+    ]);
   });
 
   it('applies the saved order; new widgets go last in manifest order', () => {
@@ -295,6 +315,26 @@ describe('home layout: pinned widgets (additive field)', () => {
     expect(isCalmVisible(TODAY_KEY, saved)).toBe(true);
     expect(isCalmVisible('finance:balance', saved)).toBe(true);
     expect(isCalmVisible('todos:open', saved)).toBe(false);
+    // QA round 7 H3: the Heute card holds the routines' and habits' rows – their cards are not repeated beside it
+    expect(CALM_DEFAULTS).toEqual(['routines:due', 'habits:today']);
+    const all = [TODAY_KEY, ...CALM_DEFAULTS];
+    for (const key of CALM_DEFAULTS) {
+      expect(isCalmVisible(key, layout(['a:x'], [], []))).toBe(false);
+      expect(isCalmVisible(key, layout(['a:x'], [], []), all)).toBe(false);
+      // pinned ones stay
+      expect(isCalmVisible(key, layout([], [], [key]), all)).toBe(true);
+      // the card at size s shows no groups: the cards come back
+      expect(isCalmVisible(key, { ...layout([], [], []), sizes: { [TODAY_KEY]: 's' } }, all)).toBe(
+        true,
+      );
+    }
+  });
+
+  it('shows "Heute dran" and "Heute geschafft" in every layout without the Heute card (QA round 7 H1, Ü12)', () => {
+    for (const key of CALM_DEFAULTS)
+      expect(isCalmVisible(key, layout(['a:x'], [], []), [...CALM_DEFAULTS, CALM_STAND_IN])).toBe(
+        true,
+      );
   });
 
   // B04 (round 5, person B): the Finanz-Fokus profile switches ToDos off, so the calm view was empty.

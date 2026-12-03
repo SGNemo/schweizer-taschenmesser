@@ -1,0 +1,36 @@
+/* „Noch einzurichten“ (QA round 7 H1): one quiet row under the cards, no card frame of its own. */
+.row {
+  margin-top: var(--space-5);
+}
+.title {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--page-ink-muted, var(--text-muted));
+}
+.hint {
+  margin: var(--space-1) 0 var(--space-3);
+  color: var(--page-ink-muted, var(--text-muted));
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+.name {
+  font-weight: var(--weight-medium);
+}

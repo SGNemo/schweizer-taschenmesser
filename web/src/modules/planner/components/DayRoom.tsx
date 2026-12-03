@@ -47,6 +47,8 @@ export function DayRoom({
   stage,
   startActions,
   closed,
+  preview,
+  waiting,
 }: {
   day: BoardDay;
   renderRow: (row: BoardRow, next: boolean) => ReactNode;
@@ -87,6 +89,10 @@ export function DayRoom({
    * place; rows left on today stay listed and can be ticked, without a next step.
    */
   closed?: ReactNode;
+  /** A proposal's preview („Vorschlag ansehen“, QA 7 P15): above the day, under its bar. */
+  preview?: ReactNode;
+  /** „Noch ohne Tag“, folded (QA 7 P15, direction B): under the day's rows, its „Vorschlag ansehen“ with it. */
+  waiting?: ReactNode;
 }) {
   const id = useId();
   const laterRef = useRef<HTMLDivElement>(null);
@@ -245,6 +251,7 @@ export function DayRoom({
         {headEnd}
       </div>
       {selection}
+      {preview}
       <div className={styles.roomCols}>
         <div className={styles.roomCol}>
           {top}
@@ -300,6 +307,7 @@ export function DayRoom({
             </section>
           ) : null}
           {hints}
+          {waiting}
         </div>
         <div className={styles.roomCol}>
           {/* No picture here (QA round 7): the column's room goes to the fixed times and deadlines. */}

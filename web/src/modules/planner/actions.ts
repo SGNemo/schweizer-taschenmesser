@@ -1136,6 +1136,23 @@ async function laidLine(e: Pick<PlannableEntry, 'moduleId' | 'id' | 'title'>, da
 }
 
 /**
+ * „Verschieben …“ of an appointment (QA 7 P28): the calendar lays its event on `to` (`calendar.moveRequested`); the
+ * planner writes nothing of its own. The toast names it and carries the undo – the same request back. The calendar may
+ * decline (the event moved or went meanwhile); the menu offers single events of today or later only, so that is rare.
+ */
+export async function moveAppointment(title: string, eventId: string, from: string, to: string) {
+  await bus.emit('calendar.moveRequested', { eventId, from, to });
+  useUiStore.getState().toast(t.planner.appointment.moved(short(title), dayName(to)), {
+    label: t.ui.undo,
+    run: () => {
+      void bus
+        .emit('calendar.moveRequested', { eventId, from: to, to: from })
+        .then(() => useUiStore.getState().toast(t.ui.undone));
+    },
+  });
+}
+
+/**
  * „Hierher legen“ (the muted row „In ToDos: Do“) and „Übernehmen“ of a chip „Vorschlag: Do“: the thing lies on that
  * day. The same move as „Verschieben …“ – one row, one undo; the ToDo hears the day as for every laid thing.
  */
@@ -1151,7 +1168,7 @@ export async function layHere(e: PlannableEntry, date: string, titles: Record<st
 /**
  * „Rest verteilen“ of one day (the line „2 h 10 mehr als planbar“): the things of that day that are not „fest“ go to the
  * proposer – that day first, else a later one; nothing before it. The preview showed exactly this; one undo. The toast
- * says what stayed: the fixed ones („1 bleibt: fest“), a thing without room („… kein Platz“).
+ * says what stayed: the fixed ones („1 bleibt am Mi“), a thing without room („… kein Platz“).
  */
 export function spreadDay(
   date: string,
@@ -1165,10 +1182,10 @@ export function spreadDay(
   const lineOf = () =>
     still.length === 0
       ? fixedNow > 0
-        ? t.planner.spread.fixed(fixedNow)
+        ? t.planner.spread.fixed(fixedNow, dayName(date))
         : t.planner.preview.nothing
       : fixedNow > 0
-        ? `${t.planner.spread.done}\n${t.planner.spread.fixed(fixedNow)}`
+        ? `${t.planner.spread.done}\n${t.planner.spread.fixed(fixedNow, dayName(date))}`
         : t.planner.spread.done;
   return act(
     t.planner.rest.link,
@@ -1578,7 +1595,8 @@ export async function keepOnly(
     },
     {
       leadOnly: true,
-      leadAfter: async () => (fixed > 0 ? `${lead}\n${t.planner.spread.fixed(fixed)}` : undefined),
+      leadAfter: async () =>
+        fixed > 0 ? `${lead}\n${t.planner.spread.fixed(fixed, dayName(date))}` : undefined,
     },
   );
   if (ok && keep[0]) await setStartPoint(date, keep[0]);
@@ -1618,7 +1636,7 @@ export async function setLocked(
   // Nothing lies anywhere: nothing to lock, no toast, no undo entry.
   if (on === undefined) return false;
   return act(
-    locked ? t.planner.row.pin : t.planner.row.unpin,
+    locked ? t.planner.row.pin(dayName(on)) : t.planner.row.unpin,
     locked ? t.planner.toast.pinned(dayName(on ?? today())) : t.planner.toast.unpinned,
     titles,
     async () => {

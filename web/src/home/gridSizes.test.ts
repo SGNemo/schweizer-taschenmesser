@@ -11,13 +11,13 @@ function rule(selector: string, from = 0): string {
 }
 
 describe('home grid size classes', () => {
-  it('rows of equal height: every card reaches the tallest card of its row; no row quantum, no minimum height per size class', () => {
+  it('cards as high as their content, flush at the top of their row (QA round 7, Ü2); no row quantum, no minimum height', () => {
     const grid = rule('.grid');
     expect(grid).toContain('grid-auto-rows: auto');
-    expect(grid).toContain('align-items: stretch');
-    expect(grid).not.toContain('align-items: start');
-    // The card fills its cell, so the row is flush at the bottom too.
-    expect(rule('.widget > section')).toContain('flex: 1');
+    expect(grid).toContain('align-items: start');
+    expect(grid).not.toContain('align-items: stretch');
+    // The card no longer stretches to its row's tallest card.
+    expect(css).not.toMatch(/\.widget > section\s*\{[^}]*flex: 1/);
     // No masonry spans any more (they made rows ragged).
     expect(css).not.toContain('--rows');
     expect(css).not.toContain('data-packed');

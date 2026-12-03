@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import type { Stored } from '@/core/db/types';
 import { bus } from '@/core/events';
@@ -8,7 +8,8 @@ import { offerEnableModule } from '@/core/modules/offerEnable';
 import { useSettings } from '@/core/settings/settings';
 import { useUiStore } from '@/stores/ui';
 import { now } from '@/core/time/now';
-import { deleteWithUndo } from '@/core/undo/withToast';
+import { changeWithUndo, deleteWithUndo } from '@/core/undo/withToast';
+import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { t } from '@/strings';
 import { Icon, PageAction, PageHeader, useMediaQuery, useOpenParam } from '@/ui';
 import { usePageWidthAtLeast } from '@/ui/pageWidth';
@@ -17,7 +18,8 @@ import { ImportDialog } from '../components/ImportDialog';
 import { MoveDialog } from '../components/MoveDialog';
 import { PlanDialog } from '../components/PlanDialog';
 import { NotebookDialog } from '../components/NotebookDialog';
-import { NotePane } from '../components/NotePane';
+import { NotePane, type NotePaneCommands } from '../components/NotePane';
+import { headMenuItems } from '../components/pageMenu';
 import { PageList } from '../components/PageList';
 import { TabBar } from '../components/TabBar';
 import { TrashDialog } from '../components/TrashDialog';
@@ -123,6 +125,7 @@ export default function NotesPage() {
       : 'all';
   const [sort, setSortState] = useState<SortMode>(readSort);
   const [focusMode, setFocusMode] = useState(false);
+  const paneCommands = useRef<NotePaneCommands | null>(null);
   const [paneKey, setPaneKey] = useState(0);
   const [picked, setPicked] = useState<Sel | null>(() => (wantsNew ? { kind: 'new' } : recall()));
   const [seenNew, setSeenNew] = useState(wantsNew);
@@ -329,12 +332,30 @@ export default function NotesPage() {
     setTemplate(null);
     open({ kind: 'new' });
   };
+  const newFromTemplate = (id: TemplateId) => {
+    const made = buildTemplate(id);
+    open({ kind: 'new' });
+    setTemplate(made); // after open(), which clears a previous template
+  };
+  /**
+   * „Schmierzettel leeren“ (QA 7 M8, M9): in the open pad the editor empties itself (Ctrl+Z steps back); from the list's
+   * row the stored pad is emptied with „Rückgängig“ in the toast.
+   */
+  const clearScratch = () => {
+    if (sel?.kind === 'scratch' && showPane && paneCommands.current) paneCommands.current.clear();
+    else if (scratchNote)
+      void changeWithUndo(
+        () => noteRepo.update(scratchNote.id, { body: '' }),
+        t.notes.scratchCleared,
+      );
+  };
   // A stored page is shown once the list has loaded (the pane keeps the text it opened with).
   const waiting = sel?.kind !== 'new' && notes === undefined;
   const loadingPane = waiting || (sel?.kind === 'note' && !current);
   return (
     <>
-      {/* The page's one entry: the head's button on the desktop, the plus of the bottom bar on the phone. */}
+      {/* The page's one entry: the head's button on the desktop, the plus of the bottom bar on the phone; everything rare
+          in the ⋯ beside it (QA 7 M8). */}
       <PageHeader title={t.notes.title}>
         <PageAction
           short={t.nav.plusThings.page}
@@ -347,6 +368,21 @@ export default function NotesPage() {
           <Icon name="plus" size={18} />
           {t.notes.newPage}
         </PageAction>
+        <StartDataMenu
+          moduleId="notes"
+          items={headMenuItems({
+            onHistory: subject ? () => paneCommands.current?.openHistory?.() : undefined,
+            writing: wide
+              ? { on: focusMode, toggle: () => setFocusMode((v) => !v), fullscreen }
+              : undefined,
+            onClearScratch:
+              showPane && sel?.kind === 'scratch' ? () => paneCommands.current?.clear() : undefined,
+            onNewPage: newPage,
+            onTemplate: newFromTemplate,
+            sort,
+            onSort: setSort,
+          })}
+        />
       </PageHeader>
       <div
         className={focusMode ? `${styles.root} ${styles.focus}` : styles.root}
@@ -359,7 +395,6 @@ export default function NotesPage() {
             filter={filter}
             onFilter={setFilter}
             sort={sort}
-            onSort={setSort}
             query={query}
             onQuery={setQuery}
             activeId={activeId}
@@ -368,11 +403,7 @@ export default function NotesPage() {
             onOpen={(p) => (p.id === 'scratch' ? open({ kind: 'scratch' }) : openPage(p))}
             onCloseTab={closeTab}
             onNewPage={newPage}
-            onNewFromTemplate={(id: TemplateId) => {
-              const made = buildTemplate(id);
-              open({ kind: 'new' });
-              setTemplate(made); // after open(), which clears a previous template
-            }}
+            onClearScratch={clearScratch}
             view={prefs.view}
             onView={(view) => void setPrefs({ view })}
             onNewNotebook={() => setBookDialog({ open: true, book: null })}
@@ -429,8 +460,9 @@ export default function NotesPage() {
                 const page = notes?.find((n) => n.id === id);
                 if (page) openPage(page);
               }}
-              onToggleFocus={() => setFocusMode((v) => !v)}
-              onFullscreen={fullscreen}
+              onCommands={(c) => {
+                paneCommands.current = c;
+              }}
               onBack={
                 wide
                   ? undefined

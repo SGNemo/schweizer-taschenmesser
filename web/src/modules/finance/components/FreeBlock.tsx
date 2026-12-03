@@ -41,7 +41,7 @@ export function FreeBlock({
 }: {
   res: { input: FreeInput; free: FreeResult };
   data: FinanceData;
-  /** The page's one switch, when it stands in this block (phone) instead of the head. */
+  /** The page's one switch (Heute/Woche/bis …): it stands in this block, never in the head's figure (QA 7 K3). */
   viewSwitch?: ReactNode;
 }) {
   const hide = useValuesMasked();

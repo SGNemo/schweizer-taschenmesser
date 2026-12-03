@@ -9,7 +9,7 @@
 .notice:empty {
   display: none;
 }
-.notice:empty + :is(.head, .stage) {
+.notice:empty + :is(.head, .stageHead) {
   margin-top: calc(-1 * var(--frame-bleed-top, 0px));
 }
 /* While the frame waits for the page's first read (`identity.firstRead`, `firstReadHold.ts`): laid out, not painted, so the
@@ -47,26 +47,16 @@
   padding: var(--head-pad) var(--bleed-end) 0 var(--bleed-start);
 }
 /* The head starts where the page does (`PageContainer` `data-edge='module'`): at the left edge of a wide page, also for a
-   narrower layout, never centred on its own measure. `full` keeps the gutter like its page. */
+   narrower layout, never centred on its own measure. It also ends where a wide page's head ends, whatever the layout
+   (QA 7 K2): a `reading` page keeps its narrow column for the text, its title row and gear stand where every other
+   module's do. `full` keeps the gutter like its page. */
 .inner:not([data-width='full']) {
+  --head-max: calc(var(--page-wide) + var(--bleed-start) + var(--bleed-end));
   margin-inline: max(
       0px,
       calc((100% - var(--page-wide) - var(--bleed-start) - var(--bleed-end)) / 2)
     )
     auto;
-}
-.inner[data-width='narrow'] {
-  --head-max: calc(var(--page-narrow) + var(--bleed-start) + var(--bleed-end));
-}
-.inner[data-width='content'] {
-  --head-max: calc(var(--page-content) + var(--bleed-start) + var(--bleed-end));
-}
-.inner[data-width='reading'] {
-  --head-max: calc(var(--page-reading) + var(--bleed-start) + var(--bleed-end));
-}
-.inner[data-width='wide'],
-.inner[data-width='split'] {
-  --head-max: calc(var(--page-wide) + var(--bleed-start) + var(--bleed-end));
 }
 
 /* The title row: plate · eyebrow + h1 · figure (pushed to the right) · actions. One line, never wraps. */
@@ -172,6 +162,20 @@
   gap: var(--space-2);
   min-width: 0;
 }
+/* Fixed places from the right (QA 7 K1): gear · ⋯ · action · figure. The page's ⋯ (a menu button, `RowMenu`) is the
+   last of what the page brings, right beside the gear, whatever order the page wrote; a page without one keeps its
+   place empty (`.morePlace`, the size of an icon button), so the gear and the action never move. */
+.actions > .target > :is([aria-haspopup='menu'], :has([aria-haspopup='menu'])) {
+  order: 1;
+}
+.morePlace {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.actions > .target:has([aria-haspopup='menu']) + .morePlace {
+  display: none;
+}
 /* The views of the page (`PageHeader views`): the head's lower edge, one row of a fixed height (the tabs' own
    hairline is the head's). `data-hold`: the row is kept before the page has put its views in (U01). */
 .tabs {
@@ -227,59 +231,51 @@
   align-items: center;
 }
 
-/* ---- Stage (weather, music): the title row on the stage's surface, the stage below it; not sticky ---- */
+/* ---- Stage (weather, music; QA 7 W6): the title row on the page's plain ground, as in every head, the stage's picture
+   below it; not sticky. The whole head (title row + picture) keeps the stage's limit of 320 px. ---- */
+/* The head bleeds through the page gutters like a standard head; the title row on plain ground, the picture below. */
+.stageHead {
+  flex: none;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  margin: 0 calc(-1 * var(--frame-bleed-end, var(--frame-bleed-x, 0px))) var(--head-gap)
+    calc(-1 * var(--frame-bleed-x, 0px));
+  color: var(--text);
+}
+.stageTitle,
+.stageTabs {
+  background: var(--bg);
+}
+.stageTabs > .inner {
+  padding-top: 0;
+}
+.stageTabs:not(:has(.tabs:not(:empty), .tabs[data-hold='true'])) {
+  display: none;
+}
+.stageHead > .stage {
+  flex: 1 0 auto;
+  margin: 0;
+}
 .stage {
   /* No overflow clipping: menus opened from the stage (the player's device list) reach over the page. */
   max-height: none;
 }
-.stage .plate {
-  background: var(--module-color);
-  color: var(--surface);
+/* The picture starts under the title row; the weather's first line (the temperature) keeps some sky above it. */
+.stage .inner {
+  padding-top: 0;
 }
-/* Design check K7: until the page fills the slot, the stage draws its default signature without a surface. The
-   tile with a surface and a ring looked like a button and is none; the mark alone is a drawing. */
-.stage .signature[data-default='true'] [data-signature] {
-  width: auto;
-  height: auto;
-  background: none;
-  box-shadow: none;
-  /* the plate's ink was chosen for its filled surface; the bare mark is drawn in the text colour */
-  color: var(--text);
+.stage[data-signature='sky'] .inner {
+  padding-top: var(--space-2);
 }
-:global(:root[data-theme='dark']) .stage .plate {
-  color: var(--bg);
-}
-@media (prefers-color-scheme: dark) {
-  :global(:root:not([data-theme='light'])) .stage .plate {
-    color: var(--bg);
-  }
-}
-/* The phone's module row lies on the stage's backdrop (a scene, a cover): an opaque backing with the theme's own ink,
-   whatever ink the stage set for the text on its picture (weather scenes, A11Y §1). */
-.stage nav[data-module-row] {
-  --text: var(--ink-theme);
-  --text-muted: var(--ink-theme-muted);
-  --text-on-tint: var(--ink-theme);
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  border-radius: var(--radius-md);
-  color: var(--text);
-}
-/* The stage's actions (the gear) sit on the picture with their own backing: they keep the theme's ink. */
-.stage .actions {
-  --text: var(--ink-theme);
-  --text-muted: var(--ink-theme-muted);
-}
-/* The weather's stage (signature `sky`, round 2 CONCEPT §5): 320 px for the scene, one column of text; the title row
-   starts at the top edge (the scene's sky is above it), and two hint rows still fit inside the 320 px. */
-.stage[data-signature='sky'] {
+/* The weather's head (signature `sky`, round 2 CONCEPT §5): 320 px with the title row, the scene fills what the row
+   leaves; one column of text, and two hint rows still fit inside the 320 px. */
+.stageHead:has(> .stage[data-signature='sky']) {
   min-height: 20rem;
 }
-/* Without a place (QA round 7): a low stage, ≈ 160 px as the overview's head – the page marks it (`data-low-stage`). */
-.stage[data-signature='sky']:has([data-low-stage]) {
+/* Without a place (QA round 7): a low head, ≈ 160 px as the overview's – the page marks it (`data-low-stage`). */
+.stageHead:has(> .stage[data-signature='sky'] [data-low-stage]) {
   min-height: 10rem;
-}
-.stage[data-signature='sky']:has([data-low-stage]) .signature[data-default='true'] {
-  zoom: 0.4;
 }
 /* no picture room under an empty figure (the phone keeps 6.5 rem for it otherwise) */
 .stage[data-signature='sky']:has([data-low-stage]) .stageBody {
@@ -288,9 +284,6 @@
 /* the marker's own slot takes no room (in the stage's column its flex basis would become a height) */
 .stage[data-signature='sky'] .extra:has(> [data-low-stage]:only-child) {
   display: none;
-}
-.stage[data-signature='sky'] .inner {
-  padding-top: 0;
 }
 .stage[data-signature='sky'] .stageBody {
   flex-direction: column;
@@ -318,7 +311,7 @@
 }
 /* A signature the page claimed counts only once it holds something (music not connected claims it empty: QA round 7,
    the band without content stays low). */
-.stageBody:not(:has(.target:not(:empty), .signature[data-default], .figure > :not(.target))) {
+.stageBody:not(:has(.target:not(:empty), .figure > :not(.target))) {
   display: none;
 }
 /* U01: while the page loads, the stage keeps the room it took on the last visit (--head-room, set by the frame). */
@@ -341,7 +334,8 @@
   gap: var(--space-3);
   min-width: 0;
 }
-.signature > .target:not(:empty) ~ * {
+/* The frame draws no mark of its own (QA 7 W6: the lone icon under the title went): an empty slot takes no room. */
+.signature:not(:has(> .target:not(:empty))) {
   display: none;
 }
 .extra {
@@ -378,14 +372,9 @@
     align-items: flex-start;
     gap: var(--space-3);
   }
-  /* Only the frame's own decoration shrinks (layout-true zoom, not transform); a page's own content in the slot keeps
-     its size, so its controls stay ≥ 44 px. */
-  .signature[data-default='true'] {
-    zoom: 0.7;
-  }
-  /* the weather's stage on the phone is the picture: 256 px (title row 44 + module row 44 + 168); hints, chips and the
-     line of further values stand under it, in the page (round 2, CONCEPT §5) */
-  .stage[data-signature='sky'] {
+  /* the weather's head on the phone: 256 px (title row and module row on plain ground, the picture below); hints,
+     chips and the line of further values stand under it, in the page (round 2, CONCEPT §5) */
+  .stageHead:has(> .stage[data-signature='sky']) {
     min-height: 16rem;
   }
   /* the picture's room under the temperature and the detail line: a line that wraps grows the stage instead of
@@ -393,10 +382,6 @@
   .stage[data-signature='sky'] .stageBody {
     gap: var(--space-1);
     padding-bottom: 6.5rem;
-  }
-  /* the stage's bare mark: icon size, so the stage with data keeps room under its 320 px (K3) */
-  .stage .signature[data-default='true'] {
-    zoom: 0.6;
   }
 
   .signature {

@@ -15,7 +15,7 @@ import type { PlanBlock, PlannableSource } from '@/core/modules/types';
 import { addDaysStr, startOfWeekStr } from '@/core/time/dates';
 import { today } from '@/core/time/now';
 import { dailyTarget, dayState, goalTurns, isScheduled, weekPart } from './logic';
-import { entryRepo, goalRepo, setEntry } from './repo';
+import { bump, entryId, entryRepo, goalRepo, setEntry } from './repo';
 import type { Entry, Goal } from './schema';
 
 type GoalLike = Pick<
@@ -107,6 +107,39 @@ const source: PlannableSource = {
           ...(at !== undefined ? { doneAt: at } : {}),
         };
       });
+  },
+  /**
+   * The card „Heute“'s group „Gewohnheiten“ (QA round 7 H3): every goal scheduled on `day`, open ones first, as chips –
+   * „+1“ for a count goal, „Erledigt“ for a yes/no goal; a goal reached today stays as a calm chip. No count, no percent.
+   */
+  async todayRows(day) {
+    const goals = (await goalRepo.active().sortBy('order')).filter(
+      (g) => !g.archived && isScheduled(g, day),
+    );
+    const rows = await Promise.all(
+      goals.map(async (g) => {
+        const entry = await entryRepo.get(entryId(g.id, day));
+        const done = dayState(g, entry && notDeleted(entry) ? entry : undefined, day) === 'done';
+        return {
+          id: g.id,
+          group: 'habits' as const,
+          title: g.name,
+          tap: g.kind === 'count' ? ('plus' as const) : ('mark' as const),
+          ...(done ? { done: true } : {}),
+          to: `/habits?open=${encodeURIComponent(g.id)}`,
+        };
+      }),
+    );
+    return [...rows.filter((r) => !r.done), ...rows.filter((r) => r.done)];
+  },
+  /** The chip's tap on `day`: „+1“ on a count goal, „Erledigt“ on a yes/no goal; a goal reached meanwhile writes nothing. */
+  async onTodayTap(id, day) {
+    const goal = await goalRepo.get(id);
+    if (!goal || !notDeleted(goal) || goal.archived) return;
+    const entry = await entryRepo.get(entryId(id, day));
+    if (dayState(goal, entry && notDeleted(entry) ? entry : undefined, day) === 'done') return;
+    if (goal.kind === 'count') await bump(id, day, 1);
+    else await setEntry(id, day, { count: 1, skipped: undefined });
   },
   async onShowInPlan(id, show) {
     const g = await goalRepo.get(id);

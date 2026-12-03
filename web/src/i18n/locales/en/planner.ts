@@ -127,6 +127,7 @@ export const planner: Strings['planner'] = {
     notIn: (title: string) => `Not in topic “${title}”`,
   },
   appointment: {
+    moved: (title: string, day: string) => `${title} is on ${day}`,
     prepare: 'Prepare …',
     afterwards: 'Afterwards …',
     chipBefore: (title: string, day: string) => `before ${title}, ${day}`,
@@ -239,9 +240,18 @@ export const planner: Strings['planner'] = {
   },
   head: {
     free: (min: string) => `${min} free`,
-    full: 'Enough is planned for today.',
+    full: 'enough planned',
     over: (min: string) => `${min} more than fits`,
-    busy: 'Today is fairly full',
+    busy: 'fairly full',
+    thingsUnit: (n: number) => (n === 1 ? 'thing' : 'things'),
+    ctxState: (state: string, appointments = 0) =>
+      [
+        'today',
+        state,
+        ...(appointments > 0
+          ? [appointments === 1 ? '1 appointment' : `${appointments} appointments`]
+          : []),
+      ].join(' · '),
     first: (title: string) => `Today: ${title}. That's enough for today.`,
     menu: 'More options',
     replan: 'Suggest a week',
@@ -256,7 +266,7 @@ export const planner: Strings['planner'] = {
     ctxNext: (day: string, tomorrow: boolean) =>
       tomorrow ? `next: tomorrow, ${day}` : `next: ${day}`,
     ctxNextShort: (day: string, tomorrow: boolean) => (tomorrow ? `tomorrow, ${day}` : day),
-    noTodos: 'No to-dos planned today.',
+    noTodos: 'to-dos',
     ctxLate: (count: string) => `Deadline passed: ${count}`,
   },
   board: {
@@ -456,12 +466,19 @@ export const planner: Strings['planner'] = {
     partAria: (k: number, of: number) => `Part ${k} of ${of}`,
     approx: (min: string) => `~${min}`,
     why: 'Why here?',
+    whyFrom: (name: string) => `From ${name}`,
     done: 'Done',
     later: 'Later',
-    pin: 'Fixed on this day',
+    pin: (day: string) => `Stays on ${day}`,
     move: 'Move …',
     moveTitle: (title: string) => `Move: ${title}`,
     moveHint: 'It then sits on that day. Nothing else moves.',
+    moveAppointmentHint:
+      'The appointment then sits on that day, the time stays. The calendar changes it.',
+    moveQuick: 'Quick pick',
+    moveQuickDay: { today: 'Today', tomorrow: 'Tomorrow', weekend: 'Weekend' },
+    moveWeekPrev: 'Previous week',
+    moveWeekNext: 'Next week',
     unpin: 'No longer fixed',
     exclude: 'Do not plan',
     include: 'Plan again',
@@ -477,9 +494,10 @@ export const planner: Strings['planner'] = {
     openMail: 'Go to mail',
     blocker: 'Blocker',
     doneName: (title: string) => `Done: ${title}`,
-    fixed: 'fixed',
-    lockName: (title: string) => `Fixed on this day: ${title}`,
+    fixed: 'stays',
+    lockName: (title: string) => `Stays on this day: ${title}`,
     more: 'More',
+    moreMenu: 'More …',
     focus: 'Start focus',
     asBreak: 'As a break …',
     asBreakTitle: (title: string) => `${title} as a break`,
@@ -519,8 +537,20 @@ export const planner: Strings['planner'] = {
     others: 'others',
     part: (part: string) => `${part}, as you chose`,
   },
+  keys: {
+    title: 'Planner (on the planner page)',
+    space: 'Space',
+    rows: 'Next / previous row',
+    done: 'Tick the row (done)',
+    open: 'Open the row',
+    move: 'Move … (pick a day, arrow keys, Enter)',
+    next: 'Next day; in the overview: next week (4 weeks: the next four)',
+    prev: 'Previous day; in the overview: previous week (4 weeks: the previous four)',
+    back: 'From the day back to the overview',
+  },
   wait: {
-    suggestName: 'Suggest a week for everything without a day',
+    suggestName: 'See proposal for everything without a day',
+    selectName: 'Select things without a day',
     title: 'No day yet',
     calm: 'None of it has to be today.',
     over: (min: string) => `${min} more to do than there is free time`,
@@ -568,15 +598,15 @@ export const planner: Strings['planner'] = {
     paste: (goal: string, days: string) => `Goal: ${goal} · for ${days}`,
   },
   smaller: {
-    menu: 'Make it smaller …',
-    title: (title: string) => `Make it smaller: ${title}`,
+    menu: 'Split …',
+    title: (title: string) => `Split: ${title}`,
     field: 'Today only',
     hint: 'The first step stays here. The rest becomes a thing of its own.',
     same: 'That is the whole step already.',
     rest: 'The rest',
     week: 'This week, no day yet',
     later: 'The coming weeks',
-    apply: 'Make it smaller',
+    apply: 'Split',
     done: (title: string, where: string) => `Today only: ${title} · Rest: ${where}`,
     doneWeek: 'this week',
     doneLater: 'the coming weeks',
@@ -634,10 +664,18 @@ export const planner: Strings['planner'] = {
     fixedTime: 'set time',
     nothingTicked: 'Nothing ticked.',
     minutes: (min: string) => `about ${min}`,
-    missing: 'Not in the pasted plan',
-    missingHint: 'Stays as it is.',
+    things: (n: number) => (n === 1 ? '1 thing' : `${n} things`),
+    missing: (n: number) =>
+      n === 1
+        ? 'Not in the text · 1 thing · stays as it is'
+        : `Not in the text · ${n} things · stay as they are`,
     laterHint: 'Not crossed out – just for later.',
-    missingLater: 'Keep these for the coming weeks too',
+    missingLater: 'Put what is not in the text off until later',
+    missingLaterHint: (n: number) =>
+      n === 1
+        ? '1 thing moves to “The coming weeks”. What stays on a day stays.'
+        : `${n} things move to “The coming weeks”. What stays on a day stays.`,
+    noWrites: 'Nothing to place yet.',
     apply: 'Apply',
     nothing: 'Everything is already in place.',
     done: 'Plan applied.',
@@ -668,7 +706,7 @@ export const planner: Strings['planner'] = {
   },
   // Planner day room 3: the pass (COPY P1–P22).
   pass: {
-    title: 'Go through once',
+    title: 'Go through',
     offer: 'A few things are waiting.',
     step: (n: number) => `Step ${n} of 3`,
     askDone: 'Which of these are already done?',
@@ -765,6 +803,7 @@ export const planner: Strings['planner'] = {
     placeholder: 'What is coming up?',
     submit: 'Add',
     short: 'Thing',
+    headAction: 'Plan',
     examplesLead: 'For example',
     examples: {
       entry: 'Taxes 2 h by Thu',
@@ -838,6 +877,10 @@ export const planner: Strings['planner'] = {
     notifyBody: 'See what is done and put away what is open.',
     nothing: 'All that stays today is what is pinned to today.',
   },
+  suggest: {
+    look: 'See proposal',
+    leave: 'Leave it',
+  },
   daySetup: {
     open: 'Plan my days',
     title: 'Plan my days',
@@ -875,7 +918,14 @@ export const planner: Strings['planner'] = {
   spread: {
     line: 'What is not fixed goes to this day or later ones.',
     done: 'Spread.',
-    fixed: (n: number) => (n === 1 ? '1 stays: fixed' : `${n} stay: fixed`),
+    fixed: (n: number, day?: string) =>
+      day
+        ? n === 1
+          ? `1 stays on ${day}`
+          : `${n} stay on ${day}`
+        : n === 1
+          ? '1 stays on its day'
+          : `${n} stay on their day`,
   },
   chip: {
     title: (planned: string, n: number) =>
@@ -885,11 +935,11 @@ export const planner: Strings['planner'] = {
   widget: {
     today: (free: string) => `Today · ${free} free`,
     todayFull: 'Today · full',
-    todayOff: 'Today · off',
+    todayOff: 'Today · day off',
     todayNoTime: 'Today · no free time',
     day: (day: string, free: string) => `${day} · ${free} free`,
     dayFull: (day: string) => `${day} · full`,
-    dayOff: (day: string) => `${day} · off`,
+    dayOff: (day: string) => `${day} · day off`,
     dayNoTime: (day: string) => `${day} · no free time`,
     planned: (min: string) => `${min} planned`,
     nothing: 'nothing planned',

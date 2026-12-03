@@ -213,15 +213,15 @@ test.describe('Planer: Bewegen (package 5)', () => {
       await page.keyboard.press('m');
       const dialog = page.getByRole('dialog', { name: 'Verschieben: Keller' });
       await expect(dialog).toBeVisible();
+      // The focus starts on „Heute“ (QA 7 P16); the week's days follow one week (P31).
+      await expect(dialog.getByRole('button', { name: 'Heute', exact: true })).toBeFocused();
       await dialog.getByRole('button', { name: 'Mo 9.', exact: true }).focus();
       await page.keyboard.press('ArrowRight');
       await page.keyboard.press('ArrowRight');
       await expect(dialog.getByRole('button', { name: 'Mi 11.', exact: true })).toBeFocused();
-      await page.keyboard.press('ArrowDown');
-      await expect(dialog.getByRole('button', { name: 'Mi 18.', exact: true })).toBeFocused();
       await page.keyboard.press('Enter');
       await expect(dialog).toHaveCount(0);
-      await expect.poll(() => rowDays(page)).toEqual({ ...before, Keller: '2026-11-18' });
+      await expect.poll(() => rowDays(page)).toEqual({ ...before, Keller: '2026-11-11' });
     });
 
     test('„Auswählen“ on the day sheet: one day for all, one undo', async ({ page }) => {

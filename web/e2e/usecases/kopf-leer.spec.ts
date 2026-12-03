@@ -1,6 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { dismissNotices, ready, showPreview } from '../helpers';
+import { suggestWeek } from '../suggestWeek';
 
 /**
  * Use case „Kopf leer“ (docs/design/usecases/kopf-leer/ANALYSIS.md): an overwhelmed person wants everything out
@@ -578,8 +579,8 @@ test('D Planer öffnen bei Überlast', async ({ page, isMobile }, info) => {
   });
   const onDays = page.locator('main [data-testid^="day-"] li');
   await expect(onDays).toHaveCount(0);
-  await page.getByRole('button', { name: 'Weitere Optionen', exact: true }).first().click();
-  await page.getByRole('menuitem', { name: 'Woche vorschlagen' }).click();
+  // QA 7 P15: „Vorschlag ansehen“ at „Noch ohne Tag“ (on the phone inside the group).
+  await suggestWeek(page);
   await page.getByTestId('plan-preview').getByRole('button', { name: 'Übernehmen' }).click();
   await expect(page.getByTestId('plan-preview')).toHaveCount(0);
   await expect(onDays).not.toHaveCount(0);
@@ -603,7 +604,9 @@ test('D Planer öffnen bei Überlast', async ({ page, isMobile }, info) => {
     last = now;
   }
   const s = await stimulus(page);
-  await expect(page.getByText(/Noch ohne Tag/)).toHaveCount(0);
+  // QA 7 P15 (W1): „Noch ohne Tag“ also stands in the room (folded by default; the phone opened it above for the
+  // proposal, and the group keeps that choice).
+  await expect(page.locator('[data-group="wait"] h2').getByRole('button')).toHaveCount(1);
   // Rows outside the day columns = the waiting group (folded since package 1: only its head is a row).
   const waitingCount = await page.evaluate(() => {
     const all = document.querySelectorAll('main li').length;

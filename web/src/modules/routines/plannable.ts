@@ -16,6 +16,8 @@ import {
   donePatch,
   doneSteps,
   isDaily,
+  isDue,
+  sortRoutines,
   type StoredRoutine,
   stepsOf,
   toggleStepPatch,
@@ -116,6 +118,30 @@ const source: PlannableSource = {
     if (r && r.dueDate === due) await routineRepo.update(id, donePatch(r, today()));
   },
   onStepDone: setTurnStep,
+  /**
+   * The card „Heute“'s group „Heute dran“ (QA round 7 H3): every routine due on `day` – as the routines card, also those
+   * not shown in the plan – in the card's order, ticked in place.
+   */
+  async todayRows(day) {
+    const all = await routineRepo.active().toArray();
+    return sortRoutines(all, day)
+      .filter((r) => isDue(r, day))
+      .map((r) => {
+        const who = whoseTurn(r);
+        return {
+          id: r.id,
+          group: 'due' as const,
+          title: who ? `${r.name} · ${who}` : r.name,
+          tap: 'tick' as const,
+          to: `/routines?open=${encodeURIComponent(r.id)}`,
+        };
+      });
+  },
+  /** A tick on the card „Heute“: „Erledigt“ as on the page (next day, next name); a turn done meanwhile writes nothing. */
+  async onTodayTap(id, day) {
+    const r = await routineRepo.get(id);
+    if (r && notDeleted(r) && isDue(r, day)) await routineRepo.update(id, donePatch(r, day));
+  },
   // „Geschafft“ (planner day room 5): the routines last done on `day` (`lastDoneOn`) – no `onReopen`: a routine keeps
   // no due day it had, so a tick is taken back on its page or by the plan's own undo.
   async listDone(day) {

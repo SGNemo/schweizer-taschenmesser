@@ -12,12 +12,18 @@ import { DESKTOP, MODULE_IDS, moduleRoutes, openPage, PHONE, startSeeded } from 
  * manifest says `head: 'stage'`: weather, music) may be up to 320 px and stays above the fold. Nothing in the head
  * runs past its edge, and on the phone the head holds no button of its own: the plus in the bottom bar is the entry.
  *
+ * QA 7 (K1, K2, W6): on the desktop the places are fixed from the right – gear · ⋯ · action · figure: the gear is in every
+ * module at one x per page width (at 1440 and at 1920; a `reading` page's head ends where a `wide` page's does, `full`
+ * keeps its gutter), the ⋯ stands right left of it or its place is kept free. A stage's rows stand on plain ground,
+ * never on its picture.
+ *
  * The pages come from the manifests (`guards.ts`), so a new module is measured without an edit here. The height is
  * the head's own box (`[data-testid="module-frame"]`); the notice above it (a weather hint) is not part of the head.
  */
 const STANDARD_DESKTOP = 120;
 const STANDARD_PHONE = 144;
 const STAGE = 320;
+const LAPTOP = { width: 1440, height: 900 } as const;
 
 const MODULES = join(dirname(fileURLToPath(import.meta.url)), '../../src/modules');
 /** The modules whose manifest declares the stage head. */
@@ -49,6 +55,14 @@ interface Head {
   hasTabs: boolean;
   /** The frame keeps that row from the first paint (`identity.tabs` in the manifest). */
   holdsTabs: boolean;
+  /** Desktop places (QA 7 K1): left edge of the gear, of the page's ⋯ and of the kept-free ⋯ place (null: none). */
+  gearX: number | null;
+  moreX: number | null;
+  morePlaceX: number | null;
+  /** Layout of the page (`manifest.layout`, the head's `data-width`). */
+  width: string | null;
+  /** A row of the head (title row, module row, tabs) lies on the stage's picture. */
+  rowOnPicture: boolean;
 }
 
 /** Runs in the page. */
@@ -101,6 +115,31 @@ function readHead(): Head | null {
       .some((el) => el.scrollWidth > el.clientWidth + 1),
     hasTabs: (head.querySelector('[data-slot="tabs"]')?.childElementCount ?? 0) > 0,
     holdsTabs: head.querySelector('[data-slot="tabs"]')?.getAttribute('data-hold') === 'true',
+    ...(() => {
+      const actions = titleRow?.querySelector('[data-testid="module-actions"]');
+      const x = (el: Element | null | undefined) => {
+        const r = el?.getBoundingClientRect();
+        return r && r.width > 0 ? Math.round(r.left) : null;
+      };
+      const more = Array.from(actions?.querySelectorAll('[aria-haspopup="menu"]') ?? []).at(-1);
+      return {
+        gearX: x(actions?.querySelector('[data-testid="settings-link"]')),
+        moreX: x(more),
+        morePlaceX: x(actions?.querySelector('[data-testid="module-more-place"]')),
+      };
+    })(),
+    width: head.querySelector('[data-width]')?.getAttribute('data-width') ?? null,
+    rowOnPicture: (() => {
+      const picture = head.querySelector('[data-testid="module-stage"]')?.getBoundingClientRect();
+      if (!picture) return false;
+      return Array.from(
+        head.querySelectorAll(
+          '[data-testid="module-title-row"], nav[data-module-row], [data-slot="tabs"]',
+        ),
+      )
+        .map((el) => el.getBoundingClientRect())
+        .some((r) => r.height > 0 && r.bottom > picture.top + 1 && r.top < picture.bottom - 1);
+    })(),
   };
 }
 
@@ -110,6 +149,8 @@ async function check(page: Page, phone: boolean, theme: string) {
   // Every module of this window is measured: the list comes from the manifests, never from a number in here.
   expect(routes.length).toBeGreaterThan(STAGE_IDS.length);
   const seen: Record<string, number> = {};
+  /** Desktop: the gear's x per page width (QA 7 K1, K2). */
+  const gears: Record<string, Record<string, number | null>> = {};
   for (const path of routes) {
     await openPage(page, path);
     const id = path.slice(1);
@@ -126,6 +167,25 @@ async function check(page: Page, phone: boolean, theme: string) {
       .toBeLessThanOrEqual(head.clientWidth);
     if (phone)
       expect.soft(head.buttons, `${path}: the phone's title row holds no control`).toEqual([]);
+    // QA 7 W6: the stage's picture carries no row (title row, module row, tabs stand on plain ground).
+    expect.soft(head.rowOnPicture, `${path}: a row of the head lies on the picture`).toBe(false);
+    if (!phone) {
+      // QA 7 K1: fixed places from the right – the gear in every module, the ⋯ right beside it or its place kept free.
+      expect.soft(head.gearX, `${path}: the head has its gear`).not.toBeNull();
+      const more = head.moreX ?? head.morePlaceX;
+      expect.soft(more, `${path}: the ⋯ or its free place`).not.toBeNull();
+      if (head.gearX !== null && more !== null)
+        expect.soft(head.gearX - more, `${path}: the ⋯ place is right left of the gear`).toBe(48);
+      expect
+        .soft(
+          head.moreX !== null && head.morePlaceX !== null,
+          `${path}: the free ⋯ place stays hidden beside a ⋯`,
+        )
+        .toBe(false);
+      // Every layout but `full` (which keeps its gutter, like its page) shares the wide head's edge.
+      const group = head.width === 'full' ? 'full' : 'module';
+      (gears[group] ??= {})[path] = head.gearX;
+    }
     expect.soft(head.hasTitleRow, `${path}: the head has a title row`).toBe(true);
     // The title is the head's orientation: the figure beside it gives way first, the h1 is never cut.
     expect.soft(head.titleCut, `${path}: the h1 is cut off`).toBe(false);
@@ -150,8 +210,14 @@ async function check(page: Page, phone: boolean, theme: string) {
       });
     }
   }
+  // QA 7 K1, K2: one x of the gear in every module of a page width (reading pages included).
+  for (const [group, xs] of Object.entries(gears))
+    expect
+      .soft(new Set(Object.values(xs)).size, `gear x of every ${group} page: ${JSON.stringify(xs)}`)
+      .toBe(1);
   // The numbers of this run, for the pull request text.
   console.log(`head heights ${phone ? 'phone' : 'desktop'}: ${JSON.stringify(seen)}`);
+  if (!phone) console.log(`gear x at ${page.viewportSize()?.width}: ${JSON.stringify(gears)}`);
 }
 
 for (const theme of SHOTS ? (['light', 'dark'] as const) : (['light'] as const)) {
@@ -159,15 +225,17 @@ for (const theme of SHOTS ? (['light', 'dark'] as const) : (['light'] as const))
     test.use({ colorScheme: theme });
     test.setTimeout(240_000);
 
-    test.describe('desktop', () => {
-      test.use({ viewport: DESKTOP, seeded: { scale: 'small', desktop: true, preview: true } });
+    // 1920 (the guards' desktop) and 1440 (the common laptop of QA 7): the gear at one x in each.
+    for (const viewport of [DESKTOP, LAPTOP])
+      test.describe(`desktop ${viewport.width}`, () => {
+        test.use({ viewport, seeded: { scale: 'small', desktop: true, preview: true } });
 
-      test(`every module head ≤ ${STANDARD_DESKTOP} px, a stage ≤ ${STAGE} px`, async ({
-        page,
-      }) => {
-        await check(page, false, theme);
+        test(`every module head ≤ ${STANDARD_DESKTOP} px, a stage ≤ ${STAGE} px, the gear at one x`, async ({
+          page,
+        }) => {
+          await check(page, false, theme);
+        });
       });
-    });
 
     test.describe('phone', () => {
       test.use({
@@ -217,6 +285,7 @@ test.describe('weather stage with weather data (K3)', () => {
           STAGE,
         );
         expect(head?.outside, 'nothing in the stage leaves its box').toEqual([]);
+        expect(head?.rowOnPicture, 'no row of the head lies on the picture (QA 7 W6)').toBe(false);
         if (SHOTS) {
           mkdirSync(SHOTS, { recursive: true });
           await page.screenshot({

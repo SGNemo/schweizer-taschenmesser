@@ -186,6 +186,8 @@ export const de = {
     undo: 'Rückgängig',
     undone: 'Rückgängig gemacht.',
     rowMenu: 'Weitere Aktionen',
+    /** The first entry of a ⋯ second level: back to the first one (← does the same). */
+    rowMenuBack: 'Zurück',
     datePresetsLabel: 'Schnell wählen',
     datePresets: { today: 'Heute', tomorrow: 'Morgen', nextWeek: 'Nächste Woche' },
     deleted: 'Gelöscht.',
@@ -322,6 +324,11 @@ export const de = {
     emptyText: 'Aktiviere Module in der Bibliothek, um hier Karten zu sehen.',
     toLibrary: 'Module auswählen',
     noWidgets: 'Die aktiven Module bieten keine Karten an.',
+    /** QA round 7 H1: the one row of cards that are not set up yet (name + next step each). */
+    setupRow: {
+      title: 'Noch einzurichten',
+      hint: 'Diese Karten zeigen etwas, sobald ein Schritt getan ist.',
+    },
     agenda: {
       title: 'Heute · Morgen · diese Woche',
       today: 'Heute',
@@ -693,6 +700,8 @@ export const de = {
     checklistProgress: (done: number, total: number) => `${done} von ${total} Schritten erledigt`,
     moreOpen: (n: number) => `… und ${n} weitere`,
     hideChecklist: 'Ausblenden',
+    showSteps: 'Offene Schritte zeigen',
+    hideSteps: 'Schritte zuklappen',
     restLater: 'Rest später',
     allSteps: 'Alle Schritte ansehen',
     questionOf: (n: number, total: number) => `Frage ${n} von ${total}`,
@@ -1625,6 +1634,19 @@ export const de = {
       appointments: 'Termine',
       allAppointments: 'Alle Termine',
     },
+    /** The card „Heute“ (QA round 7 H3): its title and the two groups the modules fill. */
+    todayCard: {
+      title: 'Heute',
+      due: 'Heute dran',
+      habits: 'Gewohnheiten',
+      plus: '+1',
+      mark: 'Erledigt',
+      plusFor: (name: string) => `+1 ${name}`,
+      markFor: (name: string) => `${name}: erledigt`,
+      reached: (name: string) => `${name}: für heute geschafft`,
+      ticked: (name: string) => `„${name}“ erledigt.`,
+      more: (n: number) => (n === 1 ? '1 weitere' : `${n} weitere`),
+    },
     plan: {
       planned: 'Für heute eingeplant.',
       title: 'Heute',
@@ -1971,10 +1993,12 @@ export const de = {
     next: 'Weiter',
     newEvent: 'Termin eintragen',
     /** Head without an appointment left today (Sven's shot: the head looked empty): what is next, or one step. */
+    /** QA 7 K3: the unit beside „0“ when no appointment is left today; the context says what comes next. */
     headFree: {
-      today: 'Heute frei',
-      rest: 'Heute nichts mehr',
+      today: 'Termine heute',
+      rest: 'weitere heute',
       next: (when: string, title: string) => `Als Nächstes: ${when} · ${title}`,
+      nextDay: (when: string) => `Als Nächstes: ${when}`,
       none: 'Zwei Wochen frei.',
     },
     endsAt: (time: string) => `bis ${time}`,
@@ -4957,8 +4981,7 @@ export const de = {
       list: 'Liste',
       cards: 'Karten',
     },
-    /** The ⋯ menu in the page list head: templates and the sort order. */
-    moreMenu: 'Vorlagen und Sortierung',
+    /** Templates: a group of the head's ⋯ (QA 7 M8). */
     templates: {
       button: 'Vorlage wählen',
       blank: 'Leere Seite',
@@ -4979,6 +5002,8 @@ export const de = {
     scratch: 'Schmierzettel',
     scratchHint: 'Für Zwischendurch, immer oben.',
     scratchClear: 'Schmierzettel leeren',
+    scratchCleared: 'Schmierzettel geleert',
+    scratchMenu: 'Schmierzettel: weitere Aktionen',
     search: 'Notizen durchsuchen',
     empty: 'Noch keine Notizen.',
     emptyFiltered: 'Nichts gefunden.',
@@ -4994,7 +5019,6 @@ export const de = {
     saving: 'Speichert …',
     words: (n: number) => (n === 1 ? '1 Wort' : `${n} Wörter`),
     writingMode: 'Schreibmodus',
-    writingModeOff: 'Schreibmodus beenden',
     fullscreen: 'Vollbild',
     pages: 'Seiten',
     back: 'Zurück zur Liste',
@@ -5277,6 +5301,10 @@ export const de = {
     tags: 'Tags (mit Komma getrennt)',
     note: 'Notiz (optional)',
     turns: (age: number) => `wird ${age}`,
+    /** QA 7 K3: the head's figure – the age turned at the next birthday, or the days until it. */
+    headLabel: 'Nächster Geburtstag',
+    yearsUnit: (age: number) => (age === 1 ? 'Jahr' : 'Jahre'),
+    daysUnit: (days: number) => (days === 1 ? 'Tag' : 'Tage'),
     today: 'Heute',
     inDays: (n: number) => `In ${n} Tagen`,
     congratulate: (name: string) => `${name} per WhatsApp gratulieren`,
@@ -9786,7 +9814,6 @@ export const de = {
     },
     folder: {
       show: 'Zielordner zeigen',
-      help: 'Zeigt den zuletzt gestarteten Download in seinem Ordner.',
     },
     add: {
       button: 'Download eintragen',
@@ -10439,6 +10466,8 @@ export const de = {
     },
     /** Before and after an appointment (package 9, COPY A1–A4, A6, A7, K7, K7b). */
     appointment: {
+      /** QA 7 P28: the appointment on another day (the calendar moves it). */
+      moved: (title: string, day: string) => `${title} liegt auf ${day}`,
       /** A1 */
       prepare: 'Vorbereiten …',
       afterwards: 'Danach …',
@@ -10586,10 +10615,20 @@ export const de = {
     },
     head: {
       free: (min: string) => `${min} frei`,
-      full: 'Für heute ist genug geplant.',
+      /** QA 7 K3: the state beside the count of today's things, in the context line („heute · genug geplant“). */
+      full: 'genug geplant',
       over: (min: string) => `${min} mehr als planbar`,
       /** QA 7 P3: more planned than fits is said calmly in the head, never as a growing number. */
-      busy: 'Heute ziemlich voll',
+      busy: 'ziemlich voll',
+      thingsUnit: (n: number) => (n === 1 ? 'Ding' : 'Dinge'),
+      ctxState: (state: string, appointments = 0) =>
+        [
+          'heute',
+          state,
+          ...(appointments > 0
+            ? [appointments === 1 ? '1 Termin' : `${appointments} Termine`]
+            : []),
+        ].join(' · '),
       first: (title: string) => `Heute: ${title}. Das reicht für heute.`,
       menu: 'Weitere Optionen',
       // Package 6 (CONCEPT-COPY): the proposal for the things without a day – „Neu verteilen“ sounded like moving.
@@ -10605,8 +10644,8 @@ export const de = {
       ctxNext: (day: string, tomorrow: boolean) =>
         tomorrow ? `als Nächstes: morgen, ${day}` : `als Nächstes: ${day}`,
       ctxNextShort: (day: string, tomorrow: boolean) => (tomorrow ? `morgen, ${day}` : day),
-      /** QA 7 P4: today holds no things – never „frei“, appointments may fill it. */
-      noTodos: 'Heute keine ToDos geplant.',
+      /** QA 7 P4, K3: today holds no things – „0 ToDos“, never „frei“, appointments may fill it. */
+      noTodos: 'ToDos',
       ctxLate: (count: string) => `Frist vorbei: ${count}`,
     },
     board: {
@@ -10819,12 +10858,20 @@ export const de = {
       partAria: (k: number, of: number) => `Teil ${k} von ${of}`,
       approx: (min: string) => `~${min}`,
       why: 'Warum hier?',
+      whyFrom: (name: string) => `Aus ${name}`,
       done: 'Erledigt',
       later: 'Später',
-      pin: 'Fest an diesem Tag',
+      /** QA 7 P27: the lock says what it does – the thing stays on its day. */
+      pin: (day: string) => `Bleibt am ${day}`,
       move: 'Verschieben …',
       moveTitle: (title: string) => `Verschieben: ${title}`,
       moveHint: 'Es liegt dann an diesem Tag. Sonst bewegt sich nichts.',
+      moveAppointmentHint:
+        'Der Termin liegt dann an diesem Tag, die Uhrzeit bleibt. Der Kalender ändert ihn.',
+      moveQuick: 'Schnell wählen',
+      moveQuickDay: { today: 'Heute', tomorrow: 'Morgen', weekend: 'Wochenende' },
+      moveWeekPrev: 'Woche davor',
+      moveWeekNext: 'Woche danach',
       unpin: 'Nicht mehr fest',
       exclude: 'Nicht planen',
       include: 'Wieder planen',
@@ -10840,9 +10887,11 @@ export const de = {
       openMail: 'Zur Mail',
       blocker: 'Blocker',
       doneName: (title: string) => `Erledigt: ${title}`,
-      fixed: 'fest',
-      lockName: (title: string) => `Fest an diesem Tag: ${title}`,
+      fixed: 'bleibt',
+      lockName: (title: string) => `Bleibt an diesem Tag: ${title}`,
       more: 'Mehr',
+      /** QA 7 P14: the row ⋯'s second level. */
+      moreMenu: 'Mehr …',
       focus: 'Fokus starten',
       asBreak: 'Als Pause …',
       asBreakTitle: (title: string) => `${title} als Pause`,
@@ -10882,8 +10931,20 @@ export const de = {
       others: 'andere',
       part: (part: string) => `${part}, wie gewählt`,
     },
+    keys: {
+      title: 'Planer (auf der Planer-Seite)',
+      space: 'Leertaste',
+      rows: 'Nächste / vorige Zeile',
+      done: 'Zeile abhaken (Erledigt)',
+      open: 'Zeile aufklappen',
+      move: 'Verschieben … (Tag wählen, Pfeiltasten, Enter)',
+      next: 'Nächster Tag; in der Übersicht: nächste Woche (4 Wochen: die nächsten vier)',
+      prev: 'Voriger Tag; in der Übersicht: vorige Woche (4 Wochen: die vorigen vier)',
+      back: 'Vom Tag zurück zur Übersicht',
+    },
     wait: {
-      suggestName: 'Woche vorschlagen für alles noch ohne Tag',
+      suggestName: 'Vorschlag ansehen für alles noch ohne Tag',
+      selectName: 'Dinge noch ohne Tag auswählen',
       title: 'Noch ohne Tag',
       calm: 'Nichts davon muss heute sein.',
       over: (min: string) => `${min} mehr zu tun, als Zeit frei ist`,
@@ -10931,15 +10992,15 @@ export const de = {
       paste: (goal: string, days: string) => `Ziel: ${goal} · für ${days}`,
     },
     smaller: {
-      menu: 'Kleiner machen …',
-      title: (title: string) => `Kleiner machen: ${title}`,
+      menu: 'Aufteilen …',
+      title: (title: string) => `Aufteilen: ${title}`,
       field: 'Heute nur',
       hint: 'Der erste Schritt bleibt hier. Der Rest wird ein eigenes Ding.',
       same: 'Das ist schon der ganze Schritt.',
       rest: 'Der Rest',
       week: 'Diese Woche, ohne Tag',
       later: 'Nächste Wochen',
-      apply: 'Kleiner machen',
+      apply: 'Aufteilen',
       done: (title: string, where: string) => `Heute nur: ${title} · Rest: ${where}`,
       doneWeek: 'diese Woche',
       doneLater: 'nächste Wochen',
@@ -10998,10 +11059,19 @@ export const de = {
       fixedTime: 'feste Zeit',
       nothingTicked: 'Nichts angehakt.',
       minutes: (min: string) => `etwa ${min}`,
-      missing: 'Nicht im eingefügten Plan',
-      missingHint: 'Bleibt, wie es ist.',
+      /** W5: the count of a target's folding row. */
+      things: (n: number) => (n === 1 ? '1 Ding' : `${n} Dinge`),
+      missing: (n: number) =>
+        n === 1
+          ? 'Steht nicht im Text · 1 Ding · bleibt, wie es ist'
+          : `Steht nicht im Text · ${n} Dinge · bleiben, wie sie sind`,
       laterHint: 'Nicht gestrichen – nur für später.',
-      missingLater: 'Diese auch für die nächsten Wochen',
+      missingLater: 'Was nicht im Text steht, auf später legen',
+      missingLaterHint: (n: number) =>
+        n === 1
+          ? '1 Ding wandert zu „Nächste Wochen“. Was am Tag bleibt, bleibt.'
+          : `${n} Dinge wandern zu „Nächste Wochen“. Was am Tag bleibt, bleibt.`,
+      noWrites: 'Noch nichts zu legen.',
       apply: 'Übernehmen',
       nothing: 'Es ist schon alles so.',
       done: 'Plan übernommen.',
@@ -11033,7 +11103,7 @@ export const de = {
     },
     // Planner day room 3: the pass „Einmal durchgehen“ (COPY P1–P22).
     pass: {
-      title: 'Einmal durchgehen',
+      title: 'Durchgehen',
       offer: 'Einiges wartet.',
       step: (n: number) => `Schritt ${n} von 3`,
       askDone: 'Was davon ist schon erledigt?',
@@ -11139,6 +11209,8 @@ export const de = {
       placeholder: 'Was steht an?',
       submit: 'Eintragen',
       short: 'Ding',
+      /** QA 7 P33: the desktop's filled action in the head; it brings the field into focus. */
+      headAction: 'Einplanen',
       examplesLead: 'Zum Beispiel',
       examples: {
         entry: 'Steuer 2 Std bis Do',
@@ -11215,6 +11287,11 @@ export const de = {
       notifyBody: 'Ansehen, was geschafft ist, und das Offene ablegen.',
       nothing: 'Für heute bleibt nur, was fest auf heute liegt.',
     },
+    // QA 7 P15: the one word for every proposal, only where something can be distributed.
+    suggest: {
+      look: 'Vorschlag ansehen',
+      leave: 'Lassen',
+    },
     daySetup: {
       open: 'Tage einteilen',
       title: 'Tage einteilen',
@@ -11253,7 +11330,15 @@ export const de = {
     spread: {
       line: 'Was nicht fest ist, geht auf diesen oder spätere Tage.',
       done: 'Verteilt.',
-      fixed: (n: number) => (n === 1 ? '1 bleibt: fest' : `${n} bleiben: fest`),
+      /** QA 7 P27: what stays, and where; without one day (the tab „Noch offen“) on its own day. */
+      fixed: (n: number, day?: string) =>
+        day
+          ? n === 1
+            ? `1 bleibt am ${day}`
+            : `${n} bleiben am ${day}`
+          : n === 1
+            ? '1 bleibt an seinem Tag'
+            : `${n} bleiben an ihrem Tag`,
     },
     chip: {
       title: (planned: string, n: number) =>
@@ -11263,11 +11348,11 @@ export const de = {
     widget: {
       today: (free: string) => `Heute · ${free} frei`,
       todayFull: 'Heute · voll',
-      todayOff: 'Heute · frei',
+      todayOff: 'Heute · Ruhetag',
       todayNoTime: 'Heute · keine freie Zeit',
       day: (day: string, free: string) => `${day} · ${free} frei`,
       dayFull: (day: string) => `${day} · voll`,
-      dayOff: (day: string) => `${day} · frei`,
+      dayOff: (day: string) => `${day} · Ruhetag`,
       dayNoTime: (day: string) => `${day} · keine freie Zeit`,
       planned: (min: string) => `${min} geplant`,
       nothing: 'nichts geplant',

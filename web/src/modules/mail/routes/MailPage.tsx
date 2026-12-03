@@ -9,6 +9,7 @@ import { useSettings } from '@/core/settings/settings';
 import { settingsPath } from '@/core/settings/registry/paths';
 import { useUiStore } from '@/stores/ui';
 import { PlanMarkLink, usePlanMarks } from '@/core/entitylinks/PlanMark';
+import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { t } from '@/strings';
 import { useModuleStates } from '@/core/modules/activation';
 import {
@@ -597,11 +598,12 @@ export default function MailPage() {
             {t.mail.write.newMail}
           </PageAction>
         ) : null}
-        {/* In the head, so the panel (it alone clears the mail cache) opens in every state of the page: no account,
-            loading, an open mail in a narrow window. Named in words: the gear beside it is the module's. */}
-        <Button variant="ghost" onClick={() => setPanel(true)}>
-          {t.mail.page.settings}
-        </Button>
+        {/* In the head's ⋯ (QA 7 HD3), so the panel (it alone clears the mail cache) opens in every state of the page:
+            no account, loading, an open mail in a narrow window. Named in words: the gear beside it is the module's. */}
+        <StartDataMenu
+          moduleId="mail"
+          items={[{ id: 'settings', label: t.mail.page.settings, onSelect: () => setPanel(true) }]}
+        />
       </PageHeader>
     </>
   );

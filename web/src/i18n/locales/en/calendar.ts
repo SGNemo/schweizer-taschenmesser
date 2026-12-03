@@ -113,9 +113,10 @@ export const calendar: Strings['calendar'] = {
   next: 'Next',
   newEvent: 'Add event',
   headFree: {
-    today: 'Free today',
-    rest: 'Nothing more today',
+    today: 'appointments today',
+    rest: 'more today',
     next: (when: string, title: string) => `Next: ${when} · ${title}`,
+    nextDay: (when: string) => `Next: ${when}`,
     none: 'Two weeks free.',
   },
   endsAt: (time: string) => `until ${time}`,

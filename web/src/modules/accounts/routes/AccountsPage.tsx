@@ -39,7 +39,7 @@ import { ToolsDialog } from '../components/ToolsDialog';
 import { useEntries, useHeaderState } from '../hooks';
 import { useSession } from '../session';
 import { preloadStrength } from '../strength';
-import { deleteEntry, type DecryptedEntry } from '../vault';
+import { deleteEntry, lockVault, type DecryptedEntry } from '../vault';
 import styles from '../accounts.module.css';
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -153,18 +153,15 @@ function Unlocked() {
   return (
     <>
       <PageHeader title={t.accounts.title}>
-        {/* A plain button, never the page action of other modules: the phone's plus stays the plain capture on this page
-            (`exclusion.test.ts`). While the vault is empty, the empty state holds the one filled step. */}
-        <Button variant={none ? 'secondary' : 'primary'} onClick={() => setForm({ draft: true })}>
-          <Icon name="plus" size={18} />
-          {t.accounts.add}
-        </Button>
-        {/* Occasional tools: one menu instead of a row of buttons. Locking stays one click, beside the state. */}
+        {/* QA 7 (HD3): the head holds only the ⋯ beside the gear – deliberately no main action, no page action, no
+            figure: the vault is no target of the plus or the palette (`exclusion.test.ts`). The ⋯ starts with
+            „Sperren“; locking also stays one click beside the state in the page (`AccountsHead`). */}
         <RowMenu
           label={t.onboarding.pageMenu}
           open={menu}
           onOpenChange={setMenu}
           items={[
+            { id: 'lock', label: t.accounts.lock.lockNow, onSelect: lockVault },
             {
               id: 'generator',
               label: t.accounts.generator.newPassword,
@@ -191,15 +188,23 @@ function Unlocked() {
       </PageHeader>
       {/* The search stays while the vault is empty: the vault search key leads to it. */}
       <div className={styles.filters}>
-        <TextField
-          label={t.accounts.search}
-          labelHidden
-          placeholder={t.accounts.search}
-          type="search"
-          ref={searchBox}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
+        <div className={styles.searchRow}>
+          <TextField
+            label={t.accounts.search}
+            labelHidden
+            placeholder={t.accounts.search}
+            type="search"
+            ref={searchBox}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {/* A plain button in the page, never in the head and never the page action (see above). While the vault is
+              empty, the empty state holds the one filled step. */}
+          <Button variant={none ? 'secondary' : 'primary'} onClick={() => setForm({ draft: true })}>
+            <Icon name="plus" size={18} />
+            {t.accounts.add}
+          </Button>
+        </div>
         {tags.length > 0 || hasFavorites ? (
           <Segmented
             label={t.accounts.groups.label}
