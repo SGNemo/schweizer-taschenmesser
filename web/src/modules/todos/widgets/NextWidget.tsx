@@ -23,6 +23,7 @@ import {
   RowMenu,
   StateBadge,
   useCardActionVariant,
+  useHiddenWidgets,
   useWidePlace,
   useWidgetSize,
   WidgetBody,
@@ -37,7 +38,7 @@ import { userPlannedFor } from '../views';
 import { buildToday } from '../today';
 import { CardPicture } from '@/ui/scene';
 import styles from './NextWidget.module.css';
-import { hasTodayRows, TODAY_GROUP_ROWS, TodayGroupsPart } from './TodayGroups';
+import { GROUP_CARD, hasTodayRows, TODAY_GROUP_ROWS, TodayGroupsPart } from './TodayGroups';
 
 /** The round a plan step starts with (the room's „Anfangen · 5 Min“, planner day room 1b). */
 const PLAN_ROUND_MIN = 5;
@@ -100,7 +101,16 @@ export default function NextWidget() {
   const clock = new Date(tick);
   const items = useCalendarItems({ from: day, to: day });
   // „Heute dran“ and „Gewohnheiten“ (QA round 7 H3): the routines' and habits' rows of the day, through `plannable`
-  const groups = useTodayGroups(day);
+  const allGroups = useTodayGroups(day);
+  // a group whose own card the person hid („Ausblenden“) stays away here too: that is its off switch
+  const hiddenCards = useHiddenWidgets();
+  const groups = useMemo(() => {
+    if (!allGroups) return allGroups;
+    const out = { ...allGroups };
+    if (hiddenCards.includes(GROUP_CARD.due)) delete out.due;
+    if (hiddenCards.includes(GROUP_CARD.habits)) delete out.habits;
+    return out;
+  }, [allGroups, hiddenCards]);
 
   const all = useMemo(
     () => (tasks ?? []) as (PickTask & { title: string; listId: string })[],
@@ -118,9 +128,13 @@ export default function NextWidget() {
   const planSteps = fromPlan ? fromPlan.rows + fromPlan.routinesOpen : 0;
   const planTitleId = useId();
   // With the plan's next step on the card the ToDo pick steps aside – the planned ToDos stay in the fold below.
-  // Only routines open in the plan: the group „Heute dran“ lists them, so „Jetzt dran“ is the ToDo pick (QA round 7 H3).
+  // The plan's next is a routine (or only routines are open): the group „Heute dran“ lists them, so „Jetzt dran“ is
+  // the ToDo pick (QA round 7 H3).
   const routinesInCard = size !== 's' && (groups?.due?.length ?? 0) > 0;
-  const planLeads = !!fromPlan && planSteps > 0 && !(routinesInCard && !fromPlan.next);
+  const planLeads =
+    !!fromPlan &&
+    planSteps > 0 &&
+    !(routinesInCard && (!fromPlan.next || fromPlan.next.key.startsWith('routines:')));
   const { next, plan, planRows, until, appointments } = buildToday({
     tasks: all,
     items: items ?? [],

@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
 import type { TodayEntry, TodayGroups } from '@/core/modules/contributions';
 import { setNow } from '@/core/time/now';
+import { HiddenWidgetsContext } from '@/ui';
 import { taskRepo } from '../repo';
 import NextWidget from '../widgets/NextWidget';
 
@@ -82,6 +83,19 @@ describe('the card „Heute“ with the modules’ groups', () => {
     } else expect(screen.queryByText(/weitere/)).toBeNull();
     // no percent, no „0 von n“
     expect(habits.textContent).not.toMatch(/%|von/);
+  });
+
+  it('a group whose own card is hidden stays away (its off switch)', async () => {
+    groups = { due: rows(1, 'due'), habits: rows(1, 'habits') };
+    render(
+      <MemoryRouter>
+        <HiddenWidgetsContext.Provider value={['habits:today']}>
+          <NextWidget />
+        </HiddenWidgetsContext.Provider>
+      </MemoryRouter>,
+    );
+    await screen.findByTestId('today-due');
+    expect(screen.queryByTestId('today-habits')).toBeNull();
   });
 
   it('a module that is off gives no group', async () => {

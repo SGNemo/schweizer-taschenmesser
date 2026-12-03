@@ -10,6 +10,9 @@ import styles from './NextWidget.module.css';
 /** At most this many rows (chips) per group on the card „Heute“ (QA round 7 H3); the rest is one link away. */
 export const TODAY_GROUP_ROWS = 3;
 
+/** The module card each group stands for: hidden there („Ausblenden“), the group stays away from the card „Heute“. */
+export const GROUP_CARD = { due: 'routines:due', habits: 'habits:today' } as const;
+
 /** True when the card has a group to show (a group with no row of the day stays away). */
 export const hasTodayRows = (g: TodayGroups | undefined): boolean =>
   (g?.due?.length ?? 0) > 0 || (g?.habits?.length ?? 0) > 0;

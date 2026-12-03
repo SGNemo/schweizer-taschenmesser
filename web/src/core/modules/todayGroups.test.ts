@@ -25,14 +25,14 @@ const fake = (id: string, todayRows?: PlannableSource['todayRows']): ModuleManif
   }) as unknown as ModuleManifest;
 
 describe('collectTodayGroups', () => {
-  it('gathers the rows by group; a module that is on keeps its group even with no row', async () => {
+  it('gathers the rows by group; a group without a row stays away', async () => {
     const out = await collectTodayGroups(DAY, [
       fake('routines', async () => [row('r1', 'due')]),
       fake('habits', async () => []),
       fake('todos'),
     ]);
     expect(out.due?.map((r) => [r.moduleId, r.id])).toEqual([['routines', 'r1']]);
-    expect(out.habits).toEqual([]);
+    expect(out.habits).toBeUndefined();
   });
 
   it('a module that is off (not passed) gives no group', async () => {

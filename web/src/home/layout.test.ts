@@ -323,6 +323,10 @@ describe('home layout: pinned widgets (additive field)', () => {
       expect(isCalmVisible(key, layout(['a:x'], [], []), all)).toBe(false);
       // pinned ones stay
       expect(isCalmVisible(key, layout([], [], [key]), all)).toBe(true);
+      // the card at size s shows no groups: the cards come back
+      expect(isCalmVisible(key, { ...layout([], [], []), sizes: { [TODAY_KEY]: 's' } }, all)).toBe(
+        true,
+      );
     }
   });
 
