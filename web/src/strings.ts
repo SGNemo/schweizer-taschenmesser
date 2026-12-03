@@ -1634,6 +1634,19 @@ export const de = {
       appointments: 'Termine',
       allAppointments: 'Alle Termine',
     },
+    /** The card „Heute“ (QA round 7 H3): its title and the two groups the modules fill. */
+    todayCard: {
+      title: 'Heute',
+      due: 'Heute dran',
+      habits: 'Gewohnheiten',
+      plus: '+1',
+      mark: 'Erledigt',
+      plusFor: (name: string) => `+1 ${name}`,
+      markFor: (name: string) => `${name}: erledigt`,
+      reached: (name: string) => `${name}: für heute geschafft`,
+      ticked: (name: string) => `„${name}“ erledigt.`,
+      more: (n: number) => (n === 1 ? '1 weitere' : `${n} weitere`),
+    },
     plan: {
       planned: 'Für heute eingeplant.',
       title: 'Heute',

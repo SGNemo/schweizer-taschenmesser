@@ -223,6 +223,18 @@ export const focus: Strings['focus'] = {
     appointments: 'Events',
     allAppointments: 'All events',
   },
+  todayCard: {
+    title: 'Today',
+    due: 'Due today',
+    habits: 'Habits',
+    plus: '+1',
+    mark: 'Done',
+    plusFor: (name: string) => `+1 ${name}`,
+    markFor: (name: string) => `${name}: done`,
+    reached: (name: string) => `${name}: done for today`,
+    ticked: (name: string) => `“${name}” done.`,
+    more: (n: number) => (n === 1 ? '1 more' : `${n} more`),
+  },
   plan: {
     planned: 'Planned for today.',
     title: 'Today',

@@ -22,6 +22,7 @@ import type {
   PlannableItem,
   PlanToday,
   Reserve,
+  TodayRow,
   ResolvedState,
 } from './types';
 
@@ -341,6 +342,79 @@ export function usePlanToday(): PlanToday | null | undefined {
         preload('pile', list)(),
       ]),
   );
+}
+
+/** A row of the card „Heute“ with the module that offered it (QA round 7 H3). */
+export type TodayEntry = TodayRow & { moduleId: string };
+
+/** The card „Heute“'s groups from the modules: present only while a module of the group is on and has `todayRows`. */
+export interface TodayGroups {
+  due?: TodayEntry[];
+  habits?: TodayEntry[];
+}
+
+/**
+ * The card „Heute“'s rows of `day` (QA round 7 H3) from the given (active) modules' `plannable.todayRows`, in manifest
+ * order – never `accounts`. A group is present (maybe empty) once one module that answered offers rows for it; a
+ * module that has `todayRows` opens both of its groups only by its rows. A failing source never breaks the others.
+ */
+export async function collectTodayGroups(
+  day: string,
+  manifests: readonly ModuleManifest[],
+): Promise<TodayGroups> {
+  const lists = await Promise.all(
+    manifests.map(async (m): Promise<{ id: string; rows: TodayRow[] } | undefined> => {
+      const load = m.contributions?.plannable;
+      if (!load || m.id === 'accounts') return undefined;
+      try {
+        const source = (await load()).default;
+        if (!source.todayRows) return undefined;
+        return { id: m.id, rows: await source.todayRows(day) };
+      } catch (e) {
+        console.error(`[today] source "${m.id}" failed`, e instanceof Error ? e.name : typeof e);
+        return undefined;
+      }
+    }),
+  );
+  const out: TodayGroups = {};
+  for (const l of lists) {
+    if (!l) continue;
+    // The module's group stands even with nothing today, so the card knows the module is on.
+    const group = TODAY_GROUP_OF[l.id];
+    if (group) out[group] ??= [];
+    for (const r of l.rows) (out[r.group] ??= []).push({ ...r, moduleId: l.id });
+  }
+  return out;
+}
+
+/** The group a module's rows belong to by default (its group stands while the module is on). */
+const TODAY_GROUP_OF: Readonly<Record<string, keyof TodayGroups>> = {
+  routines: 'due',
+  habits: 'habits',
+};
+
+/** `collectTodayGroups` of today for the active modules, live (the card „Heute“ only). `undefined` while loading. */
+export function useTodayGroups(day: string): TodayGroups | undefined {
+  const states = useModuleStates();
+  const list = activeManifests(states);
+  const ids = list.map((m) => m.id).join(',');
+  return useSharedLiveQuery(
+    `todayGroups|${day}|${ids}|${states === undefined}`,
+    async () => (states ? collectTodayGroups(day, list) : undefined),
+    preload('plannable', list),
+  );
+}
+
+/**
+ * A tap on a row of the card „Heute“ (`onTodayTap`): the module's own write. Resolves without a write when the module
+ * is not active or has no `onTodayTap`.
+ */
+export async function tapTodayRow(entry: TodayEntry, day: string): Promise<void> {
+  if (entry.moduleId === 'accounts') return;
+  const m = activeManifests(await loadModuleStates()).find((x) => x.id === entry.moduleId);
+  const load = m?.contributions?.plannable;
+  if (!load) return;
+  await (await load()).default.onTodayTap?.(entry.id, day);
 }
 
 /** A block of time a module keeps free (`PlannableSource.blocks`), with the module that asked for it. */

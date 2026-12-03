@@ -87,7 +87,8 @@ test.describe('Cockpit mode', () => {
       await expect(widget).toContainText('Brot kaufen');
     }
 
-    await widget.getByRole('link', { name: 'ToDos', exact: true }).first().click();
+    // the card is titled „Heute“ (QA round 7 H3); its title still opens the ToDos
+    await widget.getByRole('link', { name: 'Heute', exact: true }).first().click();
     await expect(page).toHaveURL(/\/todos$/);
     const panel = page.getByTestId('cockpit-panel');
     await expect(panel).toBeVisible();
@@ -167,7 +168,7 @@ test.describe('Cockpit on a phone', () => {
     await expect(page.getByTestId('cockpit-bar')).toHaveAttribute('data-open', 'true');
     await page
       .getByTestId('widget-todos:next')
-      .getByRole('link', { name: 'ToDos', exact: true })
+      .getByRole('link', { name: 'Heute', exact: true })
       .first()
       .tap();
     await expect(page.getByTestId('cockpit-panel')).toBeVisible();

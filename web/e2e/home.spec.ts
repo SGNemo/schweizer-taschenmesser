@@ -239,7 +239,7 @@ test.describe('Home screen', () => {
     await expect(page.getByRole('region', { name: 'Jetzt wichtig' })).toBeVisible();
     await page
       .getByTestId('widget-todos:next')
-      .getByRole('link', { name: 'ToDos', exact: true })
+      .getByRole('link', { name: 'Heute', exact: true })
       .first()
       .click();
     await expect(page).toHaveURL(/\/todos$/);
