@@ -19,7 +19,7 @@ function More({ rows }: { rows: readonly TodayEntry[] }) {
   const n = rows.length - TODAY_GROUP_ROWS;
   if (n <= 0) return null;
   return (
-    <Link to={`/${rows[0]!.moduleId}`} className={styles.moreLink}>
+    <Link to={`/${rows[0]!.moduleId}`} className={styles.headLink}>
       {t.focus.todayCard.more(n)}
     </Link>
   );
@@ -30,7 +30,16 @@ function More({ rows }: { rows: readonly TodayEntry[] }) {
  * (chips „+1“ / „Erledigt“; no count, no percent). The rows come from the modules' `plannable.todayRows`; a group shows
  * only with a row of the day, at most three.
  */
-export function TodayGroupsPart({ groups, day }: { groups: TodayGroups; day: string }) {
+export function TodayGroupsPart({
+  groups,
+  day,
+  narrow,
+}: {
+  groups: TodayGroups;
+  day: string;
+  /** One column (phone): the chips stay on one line and scroll sideways. */
+  narrow?: boolean;
+}) {
   const mask = useAmountMask();
   const due = groups.due ?? [];
   const habits = groups.habits ?? [];
@@ -49,8 +58,9 @@ export function TodayGroupsPart({ groups, day }: { groups: TodayGroups; day: str
     <>
       {due.length > 0 ? (
         <div className={styles.group} data-testid="today-due">
-          <p className={styles.secHead}>
+          <p className={styles.groupHead}>
             <span className={styles.caps}>{t.focus.todayCard.due}</span>
+            <More rows={due} />
           </p>
           <ul className={styles.rows}>
             {due.slice(0, TODAY_GROUP_ROWS).map((r) => (
@@ -59,15 +69,15 @@ export function TodayGroupsPart({ groups, day }: { groups: TodayGroups; day: str
               </li>
             ))}
           </ul>
-          <More rows={due} />
         </div>
       ) : null}
       {habits.length > 0 ? (
         <div className={styles.group} data-testid="today-habits">
-          <p className={styles.secHead}>
+          <p className={styles.groupHead}>
             <span className={styles.caps}>{t.focus.todayCard.habits}</span>
+            <More rows={habits} />
           </p>
-          <ul className={styles.chips}>
+          <ul className={narrow ? `${styles.chips} ${styles.chipsLine}` : styles.chips}>
             {habits.slice(0, TODAY_GROUP_ROWS).map((r) => (
               <li key={`${r.moduleId}:${r.id}`}>
                 {r.done ? (
@@ -96,7 +106,6 @@ export function TodayGroupsPart({ groups, day }: { groups: TodayGroups; day: str
               </li>
             ))}
           </ul>
-          <More rows={habits} />
         </div>
       ) : null}
     </>

@@ -118,7 +118,9 @@ export default function NextWidget() {
   const planSteps = fromPlan ? fromPlan.rows + fromPlan.routinesOpen : 0;
   const planTitleId = useId();
   // With the plan's next step on the card the ToDo pick steps aside – the planned ToDos stay in the fold below.
-  const planLeads = !!fromPlan && planSteps > 0;
+  // Only routines open in the plan: the group „Heute dran“ lists them, so „Jetzt dran“ is the ToDo pick (QA round 7 H3).
+  const routinesInCard = size !== 's' && (groups?.due?.length ?? 0) > 0;
+  const planLeads = !!fromPlan && planSteps > 0 && !(routinesInCard && !fromPlan.next);
   const { next, plan, planRows, until, appointments } = buildToday({
     tasks: all,
     items: items ?? [],
@@ -148,7 +150,10 @@ export default function NextWidget() {
   const noTasks = all.length === 0;
   // the size s card stays the one line it is
   const showGroups = size !== 's' && hasTodayRows(groups);
-  const showPlan = settings.dayPlan && !narrow && !noTasks;
+  // With the modules' groups the card is the four groups (QA round 7 H3): the ToDos beside them stay as compact as the
+  // narrow card – „Jetzt dran“ and one summary line to the rest; the day plan and „Danach“ live on the ToDos page.
+  const compact = narrow || showGroups;
+  const showPlan = settings.dayPlan && !compact && !noTasks;
   const bothOff = !settings.nextOne && !settings.dayPlan;
   const card = todoCard({
     tasks: all as (PickTask & {
@@ -165,7 +170,7 @@ export default function NextWidget() {
         ? all.find((x) => fromPlan?.next?.key === `todos:${x.id}`)
         : next,
     planShown: showPlan,
-    narrow,
+    narrow: compact,
     rows: bothOff || cardWidth >= AFTER_WIDE_PX ? AFTER_ROWS.wide : AFTER_ROWS.base,
     doneToday: plan.doneToday,
   });
@@ -229,6 +234,17 @@ export default function NextWidget() {
       toast(t.widgets.done, { label: t.widgets.undo, run: () => void tickAfter(id, false) });
   };
   const after = card.after;
+  // Beside the modules' groups the summary and „Alle ToDos“ stand on „Jetzt dran“'s heading line (QA round 7 H3).
+  const sumInHead =
+    showGroups && !planLeads && settings.nextOne && !noTasks && (summary || doneLong) ? (
+      <span className={styles.headRest} data-testid="todos-summary">
+        <span>{[summary, doneLong].filter(Boolean).join(' · ')}</span>
+        <Link to="/todos" className={styles.headLink}>
+          {t.widgets.todosAll}
+        </Link>
+      </span>
+    ) : undefined;
+
   // nothing else would stand in the card (no „Jetzt dran“, no list, no count, no wrap-up): say so, never an empty card.
   // Without „Jetzt dran“ and without „Danach“ nothing is open, so the words are always „Alles erledigt.“
   // Ü6: „Alles erledigt“ only when nothing is open – never beside „3 offen“.
@@ -239,8 +255,8 @@ export default function NextWidget() {
     !showPlan &&
     !after &&
     !card.countAt &&
-    !(narrow && summary) &&
-    !(evening && !narrow);
+    !(compact && summary) &&
+    !(evening && !compact);
 
   return (
     <div ref={rootRef} className={styles.root}>
@@ -269,8 +285,14 @@ export default function NextWidget() {
             ) : null}
 
             {dayRows.length > 0 ? (
-              <p className={styles.secHead}>
+              <p className={styles.groupHead}>
                 <span className={styles.caps}>{t.focus.today.appointments}</span>
+                {/* the rest one link away, on the heading's line (QA round 7 H3: the card stays short) */}
+                {moreAppointments ? (
+                  <Link to="/calendar" className={styles.headLink}>
+                    {t.home.agenda.all}
+                  </Link>
+                ) : null}
               </p>
             ) : null}
             {dayRows.length > 0 ? (
@@ -287,7 +309,7 @@ export default function NextWidget() {
                 ))}
               </ul>
             ) : null}
-            {listAppointments && moreAppointments ? (
+            {listAppointments && moreAppointments && dayRows.length === 0 ? (
               <Link to="/calendar" className={styles.allLink}>
                 {t.home.agenda.all}
               </Link>
@@ -358,7 +380,14 @@ export default function NextWidget() {
             {settings.nextOne && !noTasks && !planLeads ? (
               next ? (
                 <div className={styles.card} data-testid="next-card">
-                  <span className={styles.caps}>{t.focus.next.title}</span>
+                  {sumInHead ? (
+                    <p className={styles.groupHead}>
+                      <span className={styles.caps}>{t.focus.next.title}</span>
+                      {sumInHead}
+                    </p>
+                  ) : (
+                    <span className={styles.caps}>{t.focus.next.title}</span>
+                  )}
                   <span className={styles.title}>{mask(next.title)}</span>
                   <span className={styles.meta}>
                     {[
@@ -421,7 +450,7 @@ export default function NextWidget() {
               </p>
             ) : null}
 
-            {narrow && !noTasks && (summary || doneLong) ? (
+            {compact && !noTasks && (summary || doneLong) && !(sumInHead && next) ? (
               <p className={styles.sumLine} data-testid="todos-summary">
                 <span>{[summary, doneLong].filter(Boolean).join(' · ')}</span>
                 <Link to="/todos">{t.widgets.todosAll}</Link>
@@ -515,7 +544,7 @@ export default function NextWidget() {
               </div>
             ) : null}
 
-            {evening && !narrow ? (
+            {evening && !compact ? (
               <div className={styles.plan} data-testid="wrap-up">
                 <span className={styles.planTitle}>{t.focus.progress.wrapTitle}</span>
                 {left.length > 0 ? (
@@ -541,7 +570,7 @@ export default function NextWidget() {
               </div>
             ) : null}
 
-            {review && !narrow ? (
+            {review && !compact ? (
               <div className={styles.plan} data-testid="week-review">
                 <div className={styles.planHead}>
                   <span className={styles.planTitle}>{t.focus.progress.weekTitle}</span>
@@ -608,7 +637,7 @@ export default function NextWidget() {
           </div>
           {showGroups && groups ? (
             <div className={narrow ? styles.stack : styles.side}>
-              <TodayGroupsPart groups={groups} day={day} />
+              <TodayGroupsPart groups={groups} day={day} narrow={narrow} />
             </div>
           ) : null}
         </div>

@@ -243,10 +243,38 @@ button.chip:hover {
   background: transparent;
   color: var(--text-muted);
 }
-.moreLink {
+.chipsLine {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.chipsLine > li {
+  flex: none;
+}
+/* A group's heading line: the label left, its one link (the rest, „Alle ToDos“) right. */
+.groupHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-1);
+}
+.headRest {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  font-variant-numeric: var(--font-num);
+}
+/* a 44 px target that does not make the heading line taller */
+.headLink {
   display: inline-flex;
   align-items: center;
   min-height: var(--touch);
+  margin-block: calc((var(--touch) - 1lh) / -2);
   font-size: var(--text-sm);
   color: var(--text-muted);
+  white-space: nowrap;
 }

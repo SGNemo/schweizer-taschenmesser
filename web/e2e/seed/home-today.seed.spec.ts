@@ -50,10 +50,9 @@ for (const c of cases)
       // wide: the groups stand beside the day's ToDos; narrow: below them
       if (c.phone) expect(d.y).toBeGreaterThan(m.y);
       else expect(d.x).toBeGreaterThan(m.x + 100);
-      expect(box.height).toBeLessThanOrEqual(c.max);
-      await page.screenshot({
+      await card.screenshot({
         path: test.info().outputPath(`home-today-${c.phone ? '412' : '1440'}.png`),
-        clip: { x: box.x, y: box.y, width: box.width, height: box.height },
       });
+      expect(box.height).toBeLessThanOrEqual(c.max);
     });
   });
