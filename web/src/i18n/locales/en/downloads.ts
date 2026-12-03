@@ -49,7 +49,6 @@ export const downloads: Strings['downloads'] = {
   },
   folder: {
     show: 'Show target folder',
-    help: 'Shows the most recently started download in its folder.',
   },
   add: {
     button: 'Add a download',

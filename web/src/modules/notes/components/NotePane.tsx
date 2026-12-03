@@ -5,7 +5,7 @@ import { now } from '@/core/time/now';
 import { deleteWithUndo } from '@/core/undo/withToast';
 import { t } from '@/strings';
 import { saveStatusText } from '../saveStatus';
-import { Button, Icon, IconButton, Skeleton } from '@/ui';
+import { Icon, IconButton, Skeleton } from '@/ui';
 import { randomId } from '@/core/db/util';
 import { useUiStore } from '@/stores/ui';
 import { createAutosaver } from '../editor/autosave';
@@ -29,8 +29,8 @@ export interface NotePaneProps {
   prefill?: { title?: string; body?: string };
   prefs: NotesSettings;
   focusMode: boolean;
-  onToggleFocus: () => void;
-  onFullscreen: () => void;
+  /** The pane's commands for the head's ⋯ (QA 7 M8): set while the pane is mounted. */
+  onCommands?: (commands: NotePaneCommands | null) => void;
   /** Narrow screens: back to the page list. */
   onBack?: () => void;
   /** Notebook a new page is created in (the notebook currently shown); `null` = "Allgemein". */
@@ -51,11 +51,19 @@ export interface NotePaneProps {
   focusOnOpen: boolean;
 }
 
+/** What the head's ⋯ can do in the open pane. */
+export interface NotePaneCommands {
+  /** „Verlauf“; null while the page is not stored yet. */
+  openHistory: (() => void) | null;
+  /** Empties the editor (Ctrl+Z steps back); the scratch pad's „Schmierzettel leeren“. */
+  clear: () => void;
+}
+
 type Snapshot = { title: string; body: string };
 
 /** One open page: title, rich-text surface, autosave (no save button), crash draft, word count. */
 export function NotePane(props: NotePaneProps) {
-  const { existing, scratch, prefill, prefs, focusMode } = props;
+  const { existing, scratch, prefill, prefs } = props;
   const [pageId, setPageId] = useState<string | null>(
     existing?.id ?? (scratch ? SCRATCH_ID : null),
   );
@@ -216,6 +224,17 @@ export function NotePane(props: NotePaneProps) {
     useUiStore.getState().toast(t.notes.historyRestored);
   }
 
+  // The head's ⋯ reaches the pane through these (QA 7 M8: no row of controls above the text).
+  const { onCommands } = props;
+  useEffect(() => {
+    if (!onCommands) return;
+    onCommands({
+      openHistory: pageId ? () => void openHistory() : null,
+      clear: () => apiRef.current?.clear(),
+    });
+    return () => onCommands(null);
+  });
+
   async function togglePin() {
     if (!pageId) return;
     await noteRepo.update(pageId, { pinned: !pinned });
@@ -257,36 +276,12 @@ export function NotePane(props: NotePaneProps) {
           />
         )}
         <div className={styles.actions}>
-          {scratch ? (
-            <Button variant="ghost" onClick={() => apiRef.current?.clear()}>
-              {t.notes.scratchClear}
-            </Button>
-          ) : null}
-          {pageId ? (
-            <IconButton label={t.notes.history} onClick={() => void openHistory()}>
-              <Icon name="clock" size={20} />
-            </IconButton>
-          ) : null}
+          {/* History, writing mode, full screen and „Schmierzettel leeren“ are in the head's ⋯ (QA 7 M8). */}
           {!scratch && pageId ? (
             <IconButton label={t.notes.pin} aria-pressed={pinned} onClick={() => void togglePin()}>
               <Icon name="pin" size={20} />
             </IconButton>
           ) : null}
-          <IconButton
-            label={focusMode ? t.notes.writingModeOff : t.notes.writingMode}
-            aria-pressed={focusMode}
-            className={styles.wideOnly}
-            onClick={props.onToggleFocus}
-          >
-            <Icon name={focusMode ? 'close' : 'eye'} size={20} />
-          </IconButton>
-          <IconButton
-            label={t.notes.fullscreen}
-            className={styles.wideOnly}
-            onClick={props.onFullscreen}
-          >
-            <Icon name="monitor" size={20} />
-          </IconButton>
           {!scratch && pageId ? (
             <IconButton
               label={t.actions.delete}

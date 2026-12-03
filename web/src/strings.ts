@@ -1980,10 +1980,12 @@ export const de = {
     next: 'Weiter',
     newEvent: 'Termin eintragen',
     /** Head without an appointment left today (Sven's shot: the head looked empty): what is next, or one step. */
+    /** QA 7 K3: the unit beside „0“ when no appointment is left today; the context says what comes next. */
     headFree: {
-      today: 'Heute frei',
-      rest: 'Heute nichts mehr',
+      today: 'Termine heute',
+      rest: 'weitere heute',
       next: (when: string, title: string) => `Als Nächstes: ${when} · ${title}`,
+      nextDay: (when: string) => `Als Nächstes: ${when}`,
       none: 'Zwei Wochen frei.',
     },
     endsAt: (time: string) => `bis ${time}`,
@@ -4966,8 +4968,7 @@ export const de = {
       list: 'Liste',
       cards: 'Karten',
     },
-    /** The ⋯ menu in the page list head: templates and the sort order. */
-    moreMenu: 'Vorlagen und Sortierung',
+    /** Templates: a group of the head's ⋯ (QA 7 M8). */
     templates: {
       button: 'Vorlage wählen',
       blank: 'Leere Seite',
@@ -4988,6 +4989,8 @@ export const de = {
     scratch: 'Schmierzettel',
     scratchHint: 'Für Zwischendurch, immer oben.',
     scratchClear: 'Schmierzettel leeren',
+    scratchCleared: 'Schmierzettel geleert',
+    scratchMenu: 'Schmierzettel: weitere Aktionen',
     search: 'Notizen durchsuchen',
     empty: 'Noch keine Notizen.',
     emptyFiltered: 'Nichts gefunden.',
@@ -5003,7 +5006,6 @@ export const de = {
     saving: 'Speichert …',
     words: (n: number) => (n === 1 ? '1 Wort' : `${n} Wörter`),
     writingMode: 'Schreibmodus',
-    writingModeOff: 'Schreibmodus beenden',
     fullscreen: 'Vollbild',
     pages: 'Seiten',
     back: 'Zurück zur Liste',
@@ -5286,6 +5288,10 @@ export const de = {
     tags: 'Tags (mit Komma getrennt)',
     note: 'Notiz (optional)',
     turns: (age: number) => `wird ${age}`,
+    /** QA 7 K3: the head's figure – the age turned at the next birthday, or the days until it. */
+    headLabel: 'Nächster Geburtstag',
+    yearsUnit: (age: number) => (age === 1 ? 'Jahr' : 'Jahre'),
+    daysUnit: (days: number) => (days === 1 ? 'Tag' : 'Tage'),
     today: 'Heute',
     inDays: (n: number) => `In ${n} Tagen`,
     congratulate: (name: string) => `${name} per WhatsApp gratulieren`,
@@ -9795,7 +9801,6 @@ export const de = {
     },
     folder: {
       show: 'Zielordner zeigen',
-      help: 'Zeigt den zuletzt gestarteten Download in seinem Ordner.',
     },
     add: {
       button: 'Download eintragen',
@@ -10597,10 +10602,20 @@ export const de = {
     },
     head: {
       free: (min: string) => `${min} frei`,
-      full: 'Für heute ist genug geplant.',
+      /** QA 7 K3: the state beside the count of today's things, in the context line („heute · genug geplant“). */
+      full: 'genug geplant',
       over: (min: string) => `${min} mehr als planbar`,
       /** QA 7 P3: more planned than fits is said calmly in the head, never as a growing number. */
-      busy: 'Heute ziemlich voll',
+      busy: 'ziemlich voll',
+      thingsUnit: (n: number) => (n === 1 ? 'Ding' : 'Dinge'),
+      ctxState: (state: string, appointments = 0) =>
+        [
+          'heute',
+          state,
+          ...(appointments > 0
+            ? [appointments === 1 ? '1 Termin' : `${appointments} Termine`]
+            : []),
+        ].join(' · '),
       first: (title: string) => `Heute: ${title}. Das reicht für heute.`,
       menu: 'Weitere Optionen',
       // Package 6 (CONCEPT-COPY): the proposal for the things without a day – „Neu verteilen“ sounded like moving.
@@ -10616,8 +10631,8 @@ export const de = {
       ctxNext: (day: string, tomorrow: boolean) =>
         tomorrow ? `als Nächstes: morgen, ${day}` : `als Nächstes: ${day}`,
       ctxNextShort: (day: string, tomorrow: boolean) => (tomorrow ? `morgen, ${day}` : day),
-      /** QA 7 P4: today holds no things – never „frei“, appointments may fill it. */
-      noTodos: 'Heute keine ToDos geplant.',
+      /** QA 7 P4, K3: today holds no things – „0 ToDos“, never „frei“, appointments may fill it. */
+      noTodos: 'ToDos',
       ctxLate: (count: string) => `Frist vorbei: ${count}`,
     },
     board: {
@@ -11181,6 +11196,8 @@ export const de = {
       placeholder: 'Was steht an?',
       submit: 'Eintragen',
       short: 'Ding',
+      /** QA 7 P33: the desktop's filled action in the head; it brings the field into focus. */
+      headAction: 'Einplanen',
       examplesLead: 'Zum Beispiel',
       examples: {
         entry: 'Steuer 2 Std bis Do',

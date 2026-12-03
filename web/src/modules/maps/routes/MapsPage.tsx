@@ -8,6 +8,7 @@ import { requireNotice } from '@/core/legal/notices';
 import { getPlatform } from '@/core/platform';
 import { useSettings } from '@/core/settings/settings';
 import { deleteWithUndo } from '@/core/undo/withToast';
+import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { t } from '@/strings';
 import {
   Button,
@@ -656,6 +657,21 @@ export default function MapsPage() {
             {t.maps.add.route}
           </PageAction>
         )}
+        {/* QA 7 (HD3): the other way to add, and the import, in the head's ⋯ beside the gear. */}
+        <StartDataMenu
+          moduleId="maps"
+          items={
+            tab === 'places'
+              ? [
+                  {
+                    id: 'route',
+                    label: t.maps.add.route,
+                    onSelect: () => setRouteTarget({ draft: true }),
+                  },
+                ]
+              : [{ id: 'place', label: t.maps.add.place, onSelect: addPlace }]
+          }
+        />
       </PageHeader>
 
       {tab === 'places' ? (

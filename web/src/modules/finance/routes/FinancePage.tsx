@@ -409,19 +409,19 @@ export default function FinancePage() {
       ) : free && free.state !== 'noAccount' ? (
         <>
           <HeroSlot area="figure">
-            <div className={blocks.headFigure}>
-              {/* Desktop: the switch beside the figure; the phone puts it in its own row under the head. */}
-              {phone ? null : switchBox}
-              {/* Never red: a minus is not a judgement (CONCEPT §1.3); past 0 it says "… über" (QA 7 G2). */}
-              <HeroFigure
-                value={figureText(free, freeView, (m) => formatMoney(m, currency)).text}
-                detail={
-                  free.state === 'waiting' ? t.finance.free.waitingLabel : t.finance.free.label
-                }
-                sensitive
-                testId="hero"
-              />
-            </div>
+            {/* QA 7 K3: no control in the figure – the switch Heute/Woche/bis … stands in the block "Noch frei" under
+                the head (desktop and phone); the context line names the view it shows. Never red: a minus is not a
+                judgement (CONCEPT §1.3); past 0 it says "… über" (QA 7 G2). */}
+            <HeroFigure
+              value={figureText(free, freeView, (m) => formatMoney(m, currency)).text}
+              detail={
+                free.state === 'waiting'
+                  ? t.finance.free.waitingLabel
+                  : `${t.finance.free.label} · ${freeViewLabel(free, freeView)}`
+              }
+              sensitive
+              testId="hero"
+            />
           </HeroSlot>
         </>
       ) : balance !== undefined && accountCount > 0 && freeData ? (
@@ -529,7 +529,7 @@ export default function FinancePage() {
                   free={freeData}
                   rows={moneyRows}
                   // Phone: the switch stands in the block, so the page starts right under the head (y ≤ 220).
-                  viewSwitch={phone ? switchBox : undefined}
+                  viewSwitch={switchBox}
                   monthNav={phone ? undefined : monthNav}
                 />
               )
@@ -537,7 +537,7 @@ export default function FinancePage() {
             {/* The year view keeps "Noch frei" on top: it is about now, not about the year. */}
             {tab === 'overview' && period === 'year' && freeData && free ? (
               <div className={blocks.ahead}>
-                <FreeBlock res={freeData} data={view} viewSwitch={phone ? switchBox : undefined} />
+                <FreeBlock res={freeData} data={view} viewSwitch={switchBox} />
               </div>
             ) : null}
             {tab === 'overview' && period === 'year' && freeData ? (

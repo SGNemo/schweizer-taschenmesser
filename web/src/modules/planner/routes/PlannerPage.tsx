@@ -29,6 +29,7 @@ import {
   Segmented,
   GroupedList,
   ItemList,
+  PageAction,
   PageHeader,
   Tabs,
   PHONE_QUERY,
@@ -38,7 +39,6 @@ import {
   useMediaQuery,
   useSplitView,
 } from '@/ui';
-import { usePageAction } from '@/core/shell/pageAction';
 import { HeroFigure, HeroSlot, SignatureMark } from '@/ui/identity';
 import {
   addFromField,
@@ -317,7 +317,14 @@ function PlannerBoard() {
   // Adjusting state during render: `?new=1` opens the sheet on the phone, also when the page is already there
   // (the effect below then takes the parameter away).
   if (phone && params.get('new') === '1' && !capturing) setCapturing(true);
-  usePageAction({ short: t.planner.add.short, onClick: () => setCapturing(true) }, phone);
+  // QA 7 P33 (HD3): the page's one action – the phone's plus opens the field as a sheet, the desktop's filled
+  // „Einplanen“ in the head brings the field that is already on the page into view and into focus.
+  const startCapture = () => {
+    if (phone) return setCapturing(true);
+    const input = addRef.current?.querySelector('input');
+    input?.scrollIntoView({ block: 'nearest' });
+    input?.focus({ preventScroll: true });
+  };
   // The entry was not stored (the planner was switched off meanwhile): the field says so, the text is still there.
   const [addError, setAddError] = useState(false);
   // The overview's day below the band: `&at=` (a tile, a swipe, „Zur Woche“ of a room).
@@ -2583,6 +2590,7 @@ function PlannerBoard() {
         void add(undefined, { plain: true });
       }}
       previewAbove={phone && !inDialog}
+      quietSubmit={!phone}
       {...(lead || topicChip
         ? {
             lead: {
@@ -3355,7 +3363,18 @@ function PlannerBoard() {
     <PileContext.Provider value={pileData}>
       <AppointmentLinks.Provider value={appointmentLinks}>
         <MeasureShown.Provider value={data?.settings.measurePropose !== false}>
-          <PageHeader title={t.planner.title}>{phone ? null : pageMenuButton}</PageHeader>
+          <PageHeader title={t.planner.title}>
+            {/* While today's room offers „Anfangen“/„Los“, that is the view's one filled step and this steps back. */}
+            <PageAction
+              short={t.planner.add.short}
+              onClick={startCapture}
+              variant={roomStart ? 'secondary' : 'primary'}
+              testId="planner-head-add"
+            >
+              {t.planner.add.headAction}
+            </PageAction>
+            {phone ? null : pageMenuButton}
+          </PageHeader>
           {/* U01: the figure has no caps label, the frame's placeholder for a `kennzahl` head has one. Until the board is
           read – and while no day holds a thing – the page holds the row itself, in the figure's own shape, unseen, so
           the head keeps its height. */}
@@ -3382,6 +3401,7 @@ function PlannerBoard() {
             ) : head ? (
               <HeroFigure
                 value={head.value}
+                unit={head.unit}
                 detail={head.detail}
                 type="sans"
                 testId="planner-head"
