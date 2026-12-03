@@ -123,7 +123,7 @@ test.describe('Home screen', () => {
     await page.getByRole('button', { name: 'Karten', exact: true }).click();
     const sheet = page.getByRole('dialog', { name: 'Karten der Übersicht' });
     await expect(sheet).toContainText('Ausblenden betrifft nur die Übersicht');
-    const todos = sheet.getByRole('switch', { name: 'ToDos', exact: true });
+    const todos = sheet.getByRole('switch', { name: 'Heute', exact: true });
     await todos.click();
     await expect(todos).toHaveAttribute('aria-checked', 'false');
     await sheet.getByRole('button', { name: 'Schließen' }).click();

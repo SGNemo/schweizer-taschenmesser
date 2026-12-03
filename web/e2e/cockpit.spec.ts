@@ -111,7 +111,7 @@ test.describe('Cockpit mode', () => {
     await page.getByRole('button', { name: 'Cockpit anpassen' }).click();
     await expect(page.getByTestId('cockpit-edit-tools')).toBeVisible();
     // the ToDo card is L by default: the cockpit makes it M
-    const size = page.getByRole('group', { name: 'Größe von ToDos' });
+    const size = page.getByRole('group', { name: 'Größe von Heute' });
     await size.getByRole('button', { name: 'M', exact: true }).click();
     await expect(size.getByRole('button', { name: 'M', exact: true })).toHaveAttribute(
       'aria-pressed',
@@ -129,7 +129,7 @@ test.describe('Cockpit mode', () => {
     await page.getByRole('button', { name: 'Anpassen' }).click();
     await expect(
       page
-        .getByRole('group', { name: 'Größe von ToDos' })
+        .getByRole('group', { name: 'Größe von Heute' })
         .getByRole('button', { name: 'M', exact: true }),
     ).toHaveAttribute('aria-pressed', 'false');
     await expect(page.getByTestId('cockpit-stats')).toHaveCount(0);
