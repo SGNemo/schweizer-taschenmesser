@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
-import { dismissNotices, openPlanField } from '../helpers';
+import { closePlanField, dismissNotices, openPlanField } from '../helpers';
 import { test } from './helpers';
 import { DESKTOP, PHONE } from './guards';
 
@@ -205,14 +205,15 @@ test.describe('topic (11), a long name on a small phone', () => {
     const button = page.getByRole('button', { name: 'Alles zeigen', exact: true });
     await expect(button).toBeInViewport({ ratio: 1 });
     expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    // The field (the phone's last row) with the chip T11 stays usable: the chip is cut, the field on screen and wide enough to type in.
-    const input = page.getByRole('textbox', { name: 'Was steht an?' });
+    // The field (on the phone in the plus's sheet) with the chip T11 stays usable: the chip is cut, the field on screen and wide enough to type in.
+    const input = await openPlanField(page);
     await expect(page.getByTestId('planner-topic-chip')).toBeVisible();
     await expect(input).toBeInViewport({ ratio: 1 });
     expect((await input.boundingBox())!.width).toBeGreaterThanOrEqual(120);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
+    await closePlanField(page);
     await button.click();
     await expect(page.getByTestId('planner-topic-head')).toHaveCount(0);
   });
