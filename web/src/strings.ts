@@ -771,7 +771,7 @@ export const de = {
         currentState: 'Aktueller Zustand bleibt, bis du ein Profil wählst oder etwas umschaltest.',
         choose: 'Profil wählen',
         modules: 'Module',
-        requires: (names: string) => `Baut auf auf: ${names}`,
+        requires: (names: string) => `Setzt voraus: ${names}`,
         viaDependency: (names: string) => `Automatisch dabei wegen: ${names}`,
         diffTitle: 'Das ändert sich',
         diffNone: 'Keine Änderung.',
