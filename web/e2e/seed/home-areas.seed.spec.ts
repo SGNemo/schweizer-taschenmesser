@@ -36,7 +36,7 @@ for (const c of cases)
       const height = await grid.evaluate((g) => {
         // the page scrolls in its main area on the desktop, in the document on the phone
         let h = document.documentElement.scrollHeight;
-        for (let e: HTMLElement | null = g; e; e = e.parentElement)
+        for (let e: Element | null = g; e; e = e.parentElement)
           if (e.scrollHeight > e.clientHeight + 1) h = Math.max(h, e.scrollHeight);
         return h;
       });
