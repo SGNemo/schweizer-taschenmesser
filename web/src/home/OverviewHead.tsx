@@ -1,4 +1,4 @@
-import { Suspense, type ReactNode } from 'react';
+import { Suspense, type ComponentType, type ReactNode } from 'react';
 import { lazyComponent } from '@/core/modules/lazy';
 import { now, today } from '@/core/time/now';
 import { formatDay } from '@/core/time/dates';
@@ -6,11 +6,17 @@ import { dayPart, tOverview } from '@/strings.overview';
 import { t } from '@/strings';
 import { useMediaQuery } from '@/ui';
 import { PHONE_QUERY } from '@/ui/Patterns';
-import { Panorama } from '@/ui/scene/Panorama';
 import styles from './OverviewHead.module.css';
 
 /** Loaded only with the weather module on: its texts and the forecast hook stay off the start path. */
 const WeatherGlance = lazyComponent(() => import('./WeatherGlance'));
+/**
+ * Only with "Ausführlich" under "Bilder: Verspielt": the scene kit (~30 KB gzip) stays off the start path. Until it
+ * is loaded the head shows its plain layout (fallback), never an empty frame.
+ */
+const Panorama = lazyComponent(() =>
+  import('@/ui/scene/Panorama').then((m) => ({ default: m.Panorama as ComponentType })),
+);
 
 /**
  * Head of the overview (identity 4.0): a greeting by the time of day, the date with the weather, and the calm tools on the right.
@@ -80,19 +86,30 @@ export function OverviewHead({
     return (
       <header className={styles.head} {...mark} data-panorama="phone">
         {lead}
-        <Panorama phone className={styles.panoramaPhone} />
+        <Suspense fallback={null}>
+          <Panorama phone className={styles.panoramaPhone} />
+        </Suspense>
         {toolRow}
       </header>
     );
   if (panorama)
     return (
       <header className={styles.head} {...mark} data-panorama="wide">
-        <Panorama className={styles.panorama}>
-          <div className={styles.onPicture}>
-            {lead}
-            {toolRow}
-          </div>
-        </Panorama>
+        <Suspense
+          fallback={
+            <>
+              {lead}
+              {toolRow}
+            </>
+          }
+        >
+          <Panorama className={styles.panorama}>
+            <div className={styles.onPicture}>
+              {lead}
+              {toolRow}
+            </div>
+          </Panorama>
+        </Suspense>
       </header>
     );
   return (
