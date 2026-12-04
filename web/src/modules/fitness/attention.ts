@@ -1,8 +1,8 @@
 import type { AttentionSource } from '@/core/modules/types';
 import { notDeleted } from '@/core/db/repo';
-import { t } from '@/strings';
 import { sessionTitle } from './data';
 import { sessionRepo } from './repo';
+import { tFitness } from '@/strings.fitness';
 
 /**
  * Only what the user set: a session planned for today *with a time* („Heute 18:00 · Training: Beine“), one
@@ -20,7 +20,7 @@ const source: AttentionSource = async ({ today }) => {
       id: `fitness:planned:${s.id}`,
       tone: 'accent' as const,
       icon: 'dumbbell' as const,
-      title: t.fitness.planned.attention(s.time!, sessionTitle(s)),
+      title: tFitness.planned.attention(s.time!, sessionTitle(s)),
       to: `/fitness?open=${encodeURIComponent(s.id)}`,
       rank: 8,
       due: 'today' as const,

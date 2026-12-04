@@ -1,7 +1,7 @@
 import { daysBetween } from '@/core/time/dates';
-import { t } from '@/strings';
 import { Badge } from '@/ui';
 import type { DateKind, Status } from '../logic';
+import { tVault } from '@/strings.vault';
 
 /**
  * What a document's next date is, in words: the one vocabulary of "Fristen" and "Ablage". What is near or over
@@ -27,7 +27,7 @@ export function DeadlineKind({
    */
   folder?: boolean;
 }) {
-  const k = t.vault.timeline.kinds;
+  const k = tVault.timeline.kinds;
   if (state === 'expired') return <Badge tone="warning">{k.expired}</Badge>;
   if (state === 'missed') return folder ? null : <>{k.missed}</>;
   if (state === 'act-now') return <Badge tone="accent">{k.cancelIn(daysBetween(day, date))}</Badge>;

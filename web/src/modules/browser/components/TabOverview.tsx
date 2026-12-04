@@ -1,11 +1,11 @@
-import { t } from '@/strings';
 import { Button, Icon, IconButton } from '@/ui';
 import { displayUrl, hostOf } from '../lib/urlPolicy';
 import type { Tab } from '../tabsStore';
 import styles from './TabOverview.module.css';
+import { tBrowser } from '@/strings.browser';
 
 const label = (tab: Tab): string =>
-  tab.title || (tab.opened ? displayUrl(tab.url) : t.browser.toolbar.untitled);
+  tab.title || (tab.opened ? displayUrl(tab.url) : tBrowser.toolbar.untitled);
 
 const monogram = (tab: Tab): string =>
   (hostOf(tab.url) ?? label(tab))
@@ -35,8 +35,8 @@ export function TabOverview({
 }) {
   return (
     <div className={styles.wrap}>
-      <h2>{t.browser.tabs.title}</h2>
-      {tabs.length === 0 ? <p className={styles.muted}>{t.browser.tabs.none}</p> : null}
+      <h2>{tBrowser.tabs.title}</h2>
+      {tabs.length === 0 ? <p className={styles.muted}>{tBrowser.tabs.none}</p> : null}
       <ul className={styles.grid}>
         {tabs.map((x) => (
           <li
@@ -59,13 +59,13 @@ export function TabOverview({
               </span>
               <span className={styles.title}>{label(x)}</span>
               <span className={styles.meta}>
-                {[x.isPrivate ? t.browser.tabs.private : undefined, hostOf(x.url)]
+                {[x.isPrivate ? tBrowser.tabs.private : undefined, hostOf(x.url)]
                   .filter(Boolean)
                   .join(' · ')}
               </span>
             </button>
             <span className={styles.close}>
-              <IconButton label={t.browser.tabs.close(label(x))} onClick={() => onClose(x.id)}>
+              <IconButton label={tBrowser.tabs.close(label(x))} onClick={() => onClose(x.id)}>
                 <Icon name="close" />
               </IconButton>
             </span>
@@ -75,7 +75,7 @@ export function TabOverview({
       <div>
         <Button onClick={onNew}>
           <Icon name="plus" size={18} />
-          {t.browser.tabs.new}
+          {tBrowser.tabs.new}
         </Button>
       </div>
     </div>

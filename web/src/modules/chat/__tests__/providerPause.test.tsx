@@ -13,10 +13,10 @@ import type * as ConfigModule from '@/core/ai/config';
 import { AiError, type CompletionRequest } from '@/core/ai/providers/types';
 import { switchAiOn } from '@/core/ai/switch';
 import { db } from '@/core/db/db';
-import { t } from '@/strings';
 import { messagesOf } from '../engine';
 import { messageRepo, threadRepo } from '../repo';
 import { ThreadView } from '../components/ThreadView';
+import { tChat } from '@/strings.chat';
 
 const seen: CompletionRequest[] = [];
 vi.mock('@/core/ai/config', async (importOriginal) => {
@@ -47,8 +47,6 @@ vi.mock('@/core/ai/config', async (importOriginal) => {
     }),
   };
 });
-
-const c = t.chat;
 
 beforeEach(async () => {
   for (const name of ['chat_thread', 'chat_message', '_aiUsage', '_settings'])
@@ -83,25 +81,25 @@ describe('chat: a paused provider', () => {
         <ThreadView threadId={thread.id} onBack={() => {}} />
       </MemoryRouter>,
     );
-    await user.type(await screen.findByPlaceholderText(c.placeholder), 'Und weiter?');
-    await user.click(screen.getByRole('button', { name: c.send }));
+    await user.type(await screen.findByPlaceholderText(tChat.placeholder), 'Und weiter?');
+    await user.click(screen.getByRole('button', { name: tChat.send }));
 
     const alert = await screen.findByTestId('chat-error');
-    expect(alert).toHaveTextContent(c.provider.paused('Claude Test'));
+    expect(alert).toHaveTextContent(tChat.provider.paused('Claude Test'));
     expect(seen).toHaveLength(1); // nothing went anywhere else
-    await user.click(within(alert).getByRole('button', { name: c.provider.choose }));
+    await user.click(within(alert).getByRole('button', { name: tChat.provider.choose }));
 
-    const dialog = await screen.findByRole('dialog', { name: c.provider.chooseTitle });
-    expect(dialog).toHaveTextContent(c.provider.chooseBody);
+    const dialog = await screen.findByRole('dialog', { name: tChat.provider.chooseTitle });
+    expect(dialog).toHaveTextContent(tChat.provider.chooseBody);
     // Only the other configured providers are offered; one that may train on inputs says so.
     expect(
       within(dialog)
         .getAllByRole('option')
         .map((o) => o.textContent),
-    ).toEqual(['Mistral Test', c.provider.mayTrain('Gemini Test')]);
-    await user.click(within(dialog).getByRole('button', { name: c.provider.chooseConfirm }));
+    ).toEqual(['Mistral Test', tChat.provider.mayTrain('Gemini Test')]);
+    await user.click(within(dialog).getByRole('button', { name: tChat.provider.chooseConfirm }));
 
-    expect(await screen.findByText(c.stageCloudBy('Mistral Test'))).toBeInTheDocument();
+    expect(await screen.findByText(tChat.stageCloudBy('Mistral Test'))).toBeInTheDocument();
     expect(seen[1]!.pin).toMatchObject({ providerId: 'mistral' });
     expect(seen[1]!.pin?.ref).toMatch(/^[0-9a-f]{8}$/);
     expect(await threadRepo.get(thread.id)).toMatchObject({
@@ -139,19 +137,19 @@ describe('chat: an older chat without a pin', () => {
         <ThreadView threadId={thread.id} onBack={() => {}} />
       </MemoryRouter>,
     );
-    await user.type(await screen.findByPlaceholderText(c.placeholder), 'Neu');
-    await user.click(screen.getByRole('button', { name: c.send }));
+    await user.type(await screen.findByPlaceholderText(tChat.placeholder), 'Neu');
+    await user.click(screen.getByRole('button', { name: tChat.send }));
     const alert = await screen.findByTestId('chat-error');
-    expect(alert).toHaveTextContent(c.provider.missing());
-    expect(within(alert).queryByRole('button', { name: c.retry })).toBeNull();
+    expect(alert).toHaveTextContent(tChat.provider.missing());
+    expect(within(alert).queryByRole('button', { name: tChat.retry })).toBeNull();
     expect(seen).toHaveLength(0);
-    await user.click(within(alert).getByRole('button', { name: c.provider.pick }));
-    const dialog = await screen.findByRole('dialog', { name: c.provider.pickTitle });
+    await user.click(within(alert).getByRole('button', { name: tChat.provider.pick }));
+    const dialog = await screen.findByRole('dialog', { name: tChat.provider.pickTitle });
     // Both configured providers are offered; the one that may train on inputs says so.
     expect(
       within(dialog)
         .getAllByRole('option')
         .map((o) => o.textContent),
-    ).toEqual(['Claude Test', 'Mistral Test', c.provider.mayTrain('Gemini Test')]);
+    ).toEqual(['Claude Test', 'Mistral Test', tChat.provider.mayTrain('Gemini Test')]);
   });
 });

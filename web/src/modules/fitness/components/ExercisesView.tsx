@@ -19,6 +19,7 @@ import {
 import type { Session } from '../schema';
 import { ExercisePicto } from './ExercisePicto';
 import styles from '../fitness.module.css';
+import { tFitness } from '@/strings.fitness';
 
 const ORDER: readonly (Group | 'other')[] = [...GROUPS, 'other'];
 /** The history in the dialog stops here; the rest is counted. */
@@ -26,7 +27,7 @@ const HISTORY_ROWS = 30;
 
 /** „Bestwert 85 kg × 6“, „Bestwert 12 Wdh.“, „Am längsten 45 Min“. */
 export function bestText(best: Best): string {
-  const x = t.fitness.exercises;
+  const x = tFitness.exercises;
   if (best.kind === 'weight') return x.bestWeight(formatNumber(best.kg), best.reps);
   if (best.kind === 'reps') return x.bestReps(best.reps);
   return x.bestMinutes(formatMinutes(best.minutes, { compact: true }));
@@ -42,7 +43,7 @@ export function ExercisesView({ day }: { day: string }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const all = useMemo(() => exerciseOverview(sessions ?? []), [sessions]);
-  const x = t.fitness.exercises;
+  const x = tFitness.exercises;
   if (!sessions) return null;
   if (all.length === 0)
     return (
@@ -98,7 +99,7 @@ export function ExercisesView({ day }: { day: string }) {
               ? [
                   {
                     id: g,
-                    label: t.fitness.catalog.groups[g],
+                    label: tFitness.catalog.groups[g],
                     count: items.length,
                     children: <ItemList>{items.map(row)}</ItemList>,
                   },
@@ -132,7 +133,7 @@ function ExerciseDialog({
   summary: ExerciseSummary | undefined;
   onClose: () => void;
 }) {
-  const x = t.fitness.exercises;
+  const x = tFitness.exercises;
   const history = name ? exerciseHistory(sessions, name) : [];
   const trend = trendOf(history);
   const unit = (n: number) =>

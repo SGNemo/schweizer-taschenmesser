@@ -15,7 +15,6 @@
 import type { PlannableItem, PlannableSource } from '@/core/modules/types';
 import { getSettings } from '@/core/settings/settings';
 import { addDaysStr } from '@/core/time/dates';
-import { t } from '@/strings';
 import {
   cancelDeadlinesInRange,
   missedDeadline,
@@ -24,6 +23,7 @@ import {
 } from './logic';
 import { subscriptionRepo } from './repo';
 import { settings } from './settings';
+import { tSubscriptions } from '@/strings.subscriptions';
 
 export const CANCEL_MINUTES = 15;
 export const CANCEL_PRIORITY = 3;
@@ -92,13 +92,13 @@ function item(s: { id: string; name: string; createdAt: number }, first: Deadlin
     // The row is one deadline of the subscription: a link from or to it stores the subscription.
     entityId: s.id,
     kind: 'cancel',
-    title: first.trial ? t.subscriptions.planTrialTitle(s.name) : t.subscriptions.planTitle(s.name),
+    title: first.trial ? tSubscriptions.planTrialTitle(s.name) : tSubscriptions.planTitle(s.name),
     to: `/subscriptions?open=${encodeURIComponent(s.id)}`,
     durationMin: CANCEL_MINUTES,
     priority: CANCEL_PRIORITY,
     // A passed deadline keeps its date: the planner reads it as „Frist vorbei“, it is never moved forward.
     due: { date: first.date, hard: true },
-    action: { label: t.subscriptions.planAction, to: cancelRoute(s.id) },
+    action: { label: tSubscriptions.planAction, to: cancelRoute(s.id) },
     createdAt: s.createdAt,
   };
 }

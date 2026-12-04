@@ -1,7 +1,7 @@
 import { notDeleted } from '@/core/db/repo';
 import type { CalendarItem, CalendarSource } from '@/core/modules/types';
-import { t } from '@/strings';
 import { itemRepo } from './repo';
+import { tPantry } from '@/strings.pantry';
 
 /** Best-before dates of items that are still in stock. */
 const source: CalendarSource = async (range) => {
@@ -12,7 +12,7 @@ const source: CalendarSource = async (range) => {
     id: i.id,
     source: 'pantry',
     kind: 'expiry',
-    title: t.pantry.calendarTitle(i.name),
+    title: tPantry.calendarTitle(i.name),
     date: i.expires!,
     allDay: true,
     to: '/pantry',

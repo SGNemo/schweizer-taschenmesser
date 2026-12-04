@@ -1,12 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { today } from '@/core/time/dates';
 import { undoable } from '@/core/undo';
-import { t } from '@/strings';
 import { Button, FortschrittBody, WidgetBody } from '@/ui';
 import { CardPicture } from '@/ui/scene';
 import { markAct } from '@/ui/scene/act';
 import { dailyTarget, dayState, isScheduled } from '../logic';
 import { entryRepo, goalRepo, bump, entryId, setEntry } from '../repo';
+import { tHabits } from '@/strings.habits';
 
 /** Today's rings (`FortschrittBody` rings, G10: the same shape as the head), and one tap for the first open goal ("+1 Wasser trinken"). */
 export default function HabitsWidget() {
@@ -35,8 +35,8 @@ export default function HabitsWidget() {
       size="sm"
       aria-label={
         next.kind === 'count'
-          ? t.habits.widget.plusFor(next.name)
-          : `${next.name}: ${t.habits.today.markDone}`
+          ? tHabits.widget.plusFor(next.name)
+          : `${next.name}: ${tHabits.today.markDone}`
       }
       data-testid="habits-widget-act"
       onClick={() => {
@@ -49,7 +49,7 @@ export default function HabitsWidget() {
         );
       }}
     >
-      {next.kind === 'count' ? '+1' : t.habits.today.markDone}
+      {next.kind === 'count' ? '+1' : tHabits.today.markDone}
     </Button>
   ) : null;
   return (
@@ -57,12 +57,12 @@ export default function HabitsWidget() {
       <WidgetBody
         loading={!data}
         isEmpty={goals.length === 0}
-        empty={t.habits.widget.empty}
-        emptyAction={{ label: t.habits.widget.addAction, to: '/habits?new=1' }}
+        empty={tHabits.widget.empty}
+        emptyAction={{ label: tHabits.widget.addAction, to: '/habits?new=1' }}
       >
         <FortschrittBody
           kind="rings"
-          summary={goals.length ? t.habits.widget.summary(done, goals.length) : undefined}
+          summary={goals.length ? tHabits.widget.summary(done, goals.length) : undefined}
           entries={goals.map((g) => ({
             key: g.id,
             title: g.name,
@@ -70,9 +70,9 @@ export default function HabitsWidget() {
             max: dailyTarget(g),
             detail:
               g.kind === 'count'
-                ? t.habits.widget.detail(entries?.get(g.id)?.count ?? 0, g.target, g.unit)
+                ? tHabits.widget.detail(entries?.get(g.id)?.count ?? 0, g.target, g.unit)
                 : (entries?.get(g.id)?.count ?? 0) >= 1
-                  ? t.habits.today.done
+                  ? tHabits.today.done
                   : '',
             ...(g.id === next?.id ? { action } : {}),
           }))}

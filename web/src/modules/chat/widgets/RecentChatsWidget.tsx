@@ -7,6 +7,7 @@ import { NotizBody, WidgetBody } from '@/ui';
 import { sortThreads } from '../logic';
 import { threadRepo } from '../repo';
 import styles from './RecentChatsWidget.module.css';
+import { tChat } from '@/strings.chat';
 
 /**
  * Widget variant `notiz` (`NotizBody`): the first chat of the list (pinned ones first, then the latest) as the title
@@ -27,7 +28,7 @@ export default function RecentChatsWidget() {
     <WidgetBody
       loading={!threads}
       isEmpty={!first}
-      empty={t.chat.widget.empty}
+      empty={tChat.widget.empty}
       emptyAction={{ label: t.homeEmpty.chat, to: '/chat?new=1' }}
     >
       {first ? (
@@ -35,7 +36,7 @@ export default function RecentChatsWidget() {
           <NotizBody
             title={first.title}
             lines={rest.map((x) => x.title)}
-            meta={t.chat.widget.context(threads!.length, when)}
+            meta={tChat.widget.context(threads!.length, when)}
           />
         </Link>
       ) : null}

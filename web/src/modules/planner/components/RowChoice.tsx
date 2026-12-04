@@ -24,6 +24,7 @@ import { BOARD_DAYS } from '../calendar';
 import { measureKey, recordsOf } from '../measure';
 import { compact } from './capacity';
 import styles from '../routes/planner.module.css';
+import { tPlanner } from '@/strings.planner';
 
 /**
  * Which choice of a row is open: „Als Pause …“ (`date` = the row's day on the board; a waiting thing has none and
@@ -135,7 +136,7 @@ function DayPick({
           <Icon name="chevronLeft" size={16} />
         </IconButton>
         <span className={styles.pickRange}>
-          {t.planner.board.range(
+          {tPlanner.board.range(
             `${dayName(dates[0]!)} ${formatDay(dates[0]!, 'd.')}`,
             `${dayName(dates.at(-1)!)} ${formatDay(dates.at(-1)!, 'd. MMM')}`,
           )}
@@ -182,7 +183,7 @@ export function RowChoice({
   if (choice.kind === 'smaller')
     return <SmallerDialog entry={choice.entry} titles={titles} onClose={onClose} />;
   if (choice.kind === 'rest') {
-    const k = t.planner.keep;
+    const k = tPlanner.keep;
     const next = addDaysStr(choice.date, 1);
     const nextLabel = `${dayName(next)} ${formatDay(next, 'd.')}`;
     const go = (to: RestTarget) => {
@@ -220,7 +221,7 @@ export function RowChoice({
       </Dialog>
     );
   if (choice.kind === 'moveMany') {
-    const heading = t.planner.open.moveManyTitle(choice.entries.length);
+    const heading = tPlanner.open.moveManyTitle(choice.entries.length);
     return (
       <Dialog open onClose={onClose} title={heading}>
         <p className={styles.capacity}>{r.moveHint}</p>
@@ -331,7 +332,7 @@ function MeasuredLine({ entry }: { entry: PlannableEntry }) {
     [key],
   );
   if (!minutes?.length) return null;
-  return <p className={styles.measuredLine}>{t.planner.measure.last(minutes)}</p>;
+  return <p className={styles.measuredLine}>{tPlanner.measure.last(minutes)}</p>;
 }
 
 /**
@@ -390,7 +391,7 @@ function SmallerDialog({
   titles: Record<string, string>;
   onClose: () => void;
 }) {
-  const m = t.planner.smaller;
+  const m = tPlanner.smaller;
   const [step, setStep] = useState('');
   const [rest, setRest] = useState<'week' | 'later'>('week');
   const trimmed = step.trim();

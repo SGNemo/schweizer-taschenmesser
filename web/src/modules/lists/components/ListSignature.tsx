@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
-import { t } from '@/strings';
 import styles from './ListSignature.module.css';
+import { tLists } from '@/strings.lists';
 
 /**
  * Head figure of a shopping list (Identity 4.0): the open count with one context line (the store sections). The
@@ -21,7 +21,7 @@ export function ListFigure({
       <HeroFigure
         label={name}
         value={String(open)}
-        unit={t.lists.figureUnit}
+        unit={tLists.figureUnit}
         detail={detail}
         testId="lists-open"
       />

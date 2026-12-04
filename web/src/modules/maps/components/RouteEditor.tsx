@@ -18,6 +18,7 @@ import {
 import { routeRepo } from '../repo';
 import { ROUTE_MODES, type Endpoint, type Place, type Route, type RouteMode } from '../schema';
 import { EndpointPicker } from './EndpointPicker';
+import { tMaps } from '@/strings.maps';
 
 export type RouteTarget =
   Stored<Route> | { draft: true; from?: Endpoint; to?: Endpoint; name?: string } | null;
@@ -39,7 +40,7 @@ export function RouteEditor({
       askAfterTyping
       open={target !== null}
       onClose={onClose}
-      title={existing ? t.maps.route.titleEdit : t.maps.route.titleAdd}
+      title={existing ? tMaps.route.titleEdit : tMaps.route.titleAdd}
       size="roomy"
     >
       {target ? (
@@ -83,7 +84,7 @@ function Fields({
   const notice = () => requireNotice('maps');
 
   async function save() {
-    if (!from || !to) return setError(t.maps.route.needEnds);
+    if (!from || !to) return setError(tMaps.route.needEnds);
     const data = {
       name: name.trim() || `${from.label} → ${to.label}`,
       mode,
@@ -106,24 +107,24 @@ function Fields({
   return (
     <Form onSubmit={save}>
       <TextField
-        label={t.maps.route.name}
+        label={tMaps.route.name}
         value={name}
         onChange={(e) => setName(e.target.value)}
         data-autofocus
       />
       <SelectField
-        label={t.maps.route.mode}
+        label={tMaps.route.mode}
         value={mode}
         onChange={(e) => setMode(e.target.value as RouteMode)}
       >
         {ROUTE_MODES.map((m) => (
           <option key={m} value={m}>
-            {t.maps.modes[m]}
+            {tMaps.modes[m]}
           </option>
         ))}
       </SelectField>
       <EndpointPicker
-        label={t.maps.route.from}
+        label={tMaps.route.from}
         value={from}
         places={places}
         onChange={setFrom}
@@ -131,15 +132,15 @@ function Fields({
         onSearch={notice}
       />
       <div>
-        <Button variant="ghost" onClick={swap} aria-label={t.maps.route.swap}>
+        <Button variant="ghost" onClick={swap} aria-label={tMaps.route.swap}>
           <Icon name="swap" size={18} />
-          {t.maps.route.swap}
+          {tMaps.route.swap}
         </Button>
       </div>
       {via.map((v, i) => (
         <div key={i} style={{ display: 'grid', gap: 'var(--space-2)' }}>
           <EndpointPicker
-            label={`${t.maps.route.via} ${i + 1}`}
+            label={`${tMaps.route.via} ${i + 1}`}
             value={v}
             places={places}
             onChange={(e) => setVia(via.map((x, j) => (j === i ? e : x)))}
@@ -148,13 +149,13 @@ function Fields({
           />
           <div>
             <Button variant="ghost" onClick={() => setVia(via.filter((_, j) => j !== i))}>
-              {t.maps.route.removeVia}
+              {tMaps.route.removeVia}
             </Button>
           </div>
         </div>
       ))}
       <EndpointPicker
-        label={t.maps.route.to}
+        label={tMaps.route.to}
         value={to}
         places={places}
         onChange={setTo}
@@ -165,12 +166,12 @@ function Fields({
         <div>
           <Button variant="ghost" onClick={() => setVia([...via, undefined])}>
             <Icon name="plus" size={18} />
-            {t.maps.route.addVia}
+            {tMaps.route.addVia}
           </Button>
         </div>
       ) : null}
-      <TextArea label={t.maps.route.note} value={note} onChange={(e) => setNote(e.target.value)} />
-      <Switch label={t.maps.route.pinned} checked={pinned} onChange={() => setPinned(!pinned)} />
+      <TextArea label={tMaps.route.note} value={note} onChange={(e) => setNote(e.target.value)} />
+      <Switch label={tMaps.route.pinned} checked={pinned} onChange={() => setPinned(!pinned)} />
       {error ? (
         <p role="alert" style={{ margin: 0, color: 'var(--danger-ink)' }}>
           {error}
@@ -193,7 +194,7 @@ function Fields({
       >
         <Button onClick={onClose}>{t.actions.cancel}</Button>
         <Button type="submit" variant="primary">
-          {existing ? t.actions.save : t.maps.route.titleAdd}
+          {existing ? t.actions.save : tMaps.route.titleAdd}
         </Button>
       </FormActions>
     </Form>

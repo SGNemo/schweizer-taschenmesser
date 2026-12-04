@@ -33,12 +33,12 @@ import {
   type OpenInvoice,
   type SavedCapture,
 } from '@/quickCapture/targets';
-import { t } from '@/strings';
 import { findOpenInvoice } from '@/quickCapture/targets/lookup';
 import { useUiStore } from '@/stores/ui';
 import { DEMO_ACCOUNT } from './cache';
 import { linkInvoiceToThread, saveLink } from './links';
 import { linkRepo } from './repo';
+import { tMail } from '@/strings.mail';
 
 /** What a list row knows: enough to read an invoice and to key it on the message. */
 export interface InvoiceThread {
@@ -282,7 +282,7 @@ const day = (d: string) => formatDay(d, 'd. MMM');
 /** „heute“, a weekday within this week, else the date: never two Wednesdays that read the same. */
 export function planDayLabel(d: string): string {
   const now = today();
-  if (d === now) return t.mail.invoice.today;
+  if (d === now) return tMail.invoice.today;
   return d <= addDaysStr(now, 6) ? dayName(d) : day(d);
 }
 
@@ -295,7 +295,7 @@ export function offerText(offer: InvoiceOffer, todayStr: string): { text: string
       text: [
         read.payee,
         money,
-        read.date ? t.mail.invoice.debit(day(read.date)) : t.mail.invoice.debitNoDay,
+        read.date ? tMail.invoice.debit(day(read.date)) : tMail.invoice.debitNoDay,
       ]
         .filter(Boolean)
         .join(' · '),
@@ -304,8 +304,8 @@ export function offerText(offer: InvoiceOffer, todayStr: string): { text: string
     const m = offer.match;
     return {
       text: [
-        t.mail.invoice.reminderFor(m.payee, day(m.dueDate), formatMoney(m.restMinor)),
-        money && read.date ? t.mail.invoice.reminderNew(money, day(read.date)) : money,
+        tMail.invoice.reminderFor(m.payee, day(m.dueDate), formatMoney(m.restMinor)),
+        money && read.date ? tMail.invoice.reminderNew(money, day(read.date)) : money,
       ]
         .filter(Boolean)
         .join(' · '),
@@ -313,7 +313,7 @@ export function offerText(offer: InvoiceOffer, todayStr: string): { text: string
   }
   // A reminder that makes a new invoice says so: the tap also writes its level („Mahnung“).
   const head = [
-    read.dunning ? t.mail.invoice.reminderWord(read.dunning) : undefined,
+    read.dunning ? tMail.invoice.reminderWord(read.dunning) : undefined,
     read.payee,
     money,
   ]
@@ -321,8 +321,8 @@ export function offerText(offer: InvoiceOffer, todayStr: string): { text: string
     .join(' · ');
   if (offer.kind === 'check' || !read.date) return { text: head };
   // After the due day the line says so in a warning tone (never red: nothing is overdue in mail).
-  if (read.date < todayStr) return { text: head, late: t.mail.invoice.late(day(read.date)) };
-  return { text: `${head} · ${t.mail.invoice.due(day(read.date))}` };
+  if (read.date < todayStr) return { text: head, late: tMail.invoice.late(day(read.date)) };
+  return { text: `${head} · ${tMail.invoice.due(day(read.date))}` };
 }
 
 const toast = (...a: Parameters<ReturnType<typeof useUiStore.getState>['toast']>) =>
@@ -389,7 +389,7 @@ export async function createInvoice(
         // Filed on another device, or before S1: the tap leaves the way back to this mail (no undo, as the mark).
         await linkTo(tried.id);
         onChanged();
-        return void toast(t.mail.invoice.already);
+        return void toast(tMail.invoice.already);
       }
       if (!tried.existed) {
         saved = tried;
@@ -405,8 +405,8 @@ export async function createInvoice(
     const unlink = await linkTo(saved.id);
     onChanged();
     const done = saved;
-    toast(t.mail.invoice.created, {
-      label: t.mail.write.undo,
+    toast(tMail.invoice.created, {
+      label: tMail.write.undo,
       run: () =>
         void (async () => {
           // Each part on its own: a failing entry undo must not leave the link rows behind.
@@ -416,11 +416,11 @@ export async function createInvoice(
             ...(link ? [linkRepo.remove(link)] : []),
           ]);
           onChanged();
-          toast(t.mail.write.undone);
+          toast(tMail.write.undone);
         })(),
     });
   } catch {
-    toast(t.mail.invoice.failed);
+    toast(tMail.invoice.failed);
   }
 }
 
@@ -439,7 +439,7 @@ export async function noteReminder(
 ): Promise<void> {
   try {
     const saved = await amendCapture('invoice', reminderFields(offer.read), offer.match);
-    if (saved.existed) return void toast(t.mail.invoice.alreadyNoted);
+    if (saved.existed) return void toast(tMail.invoice.alreadyNoted);
     const link = await linkOnce(account, th, saved);
     const unlink = await linkInvoiceToThread(
       saved.id,
@@ -452,10 +452,10 @@ export async function noteReminder(
     // The invoice keeps its plan row and day (one thing, CONCEPT-LINKS §2 L5): the toast says where it stands.
     const planned = await plannedOn('invoices', saved.id).catch(() => undefined);
     const text = planned
-      ? `${t.mail.invoice.noted} · ${t.mail.invoice.inPlan(planDayLabel(planned))}`
-      : t.mail.invoice.noted;
+      ? `${tMail.invoice.noted} · ${tMail.invoice.inPlan(planDayLabel(planned))}`
+      : tMail.invoice.noted;
     toast(text, {
-      label: t.mail.write.undo,
+      label: tMail.write.undo,
       run: () =>
         void (async () => {
           // Each part on its own: a failing entry undo must not leave the link rows behind.
@@ -465,15 +465,13 @@ export async function noteReminder(
             ...(link ? [linkRepo.remove(link)] : []),
           ]);
           onChanged();
-          toast(t.mail.write.undone);
+          toast(tMail.write.undone);
         })(),
     });
   } catch (e) {
     onChanged();
     toast(
-      e instanceof CaptureError && e.code === 'stale'
-        ? t.mail.invoice.stale
-        : t.mail.invoice.failed,
+      e instanceof CaptureError && e.code === 'stale' ? tMail.invoice.stale : tMail.invoice.failed,
     );
   }
 }

@@ -1,5 +1,6 @@
 import { t } from '@/strings';
 import type { StatusLine } from './lines';
+import { tDevice } from '@/strings.device';
 
 /** Route of the page "Gerätestatus" (module `device`); the core names it so the settings can lead there. */
 export const DEVICE_STATUS_PATH = '/device';
@@ -32,7 +33,7 @@ export const calmPoint = (lines: readonly StatusLine[]): StatusLine | undefined 
  */
 export function summaryText(lines: readonly StatusLine[]): string {
   const look = needingLook(lines);
-  const s = t.device.summary;
+  const s = tDevice.summary;
   if (look.length === 0) return calmPoint(lines) ? s.noBackup : s.ok;
   if (look.length === 1) return withTitle(look[0]!);
   return s.look(look.length);
@@ -49,7 +50,7 @@ export function deviceStatusLine(lines: readonly StatusLine[]): StatusLine {
     icon: 'activity',
     title: t.device.meta.name,
     status: summaryText(lines),
-    context: t.device.summary.settingsContext,
+    context: tDevice.summary.settingsContext,
     attention: needingLook(lines).length > 0,
     testId: 'overview-device',
   };

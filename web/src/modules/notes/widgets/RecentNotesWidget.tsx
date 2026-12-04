@@ -5,6 +5,7 @@ import { WidgetBody } from '@/ui';
 import { displayTitle, excerpt, isScratch, sortNotes } from '../logic';
 import { noteRepo } from '../repo';
 import styles from './RecentNotesWidget.module.css';
+import { tNotes } from '@/strings.notes';
 
 /**
  * Widget variant `notiz`: the scratch pad as a little sheet (serif title, the first lines), the pages changed last
@@ -13,7 +14,7 @@ import styles from './RecentNotesWidget.module.css';
 export default function RecentNotesWidget() {
   const notes = useLiveQuery(async () => sortNotes(await noteRepo.active().toArray()), []);
   const scratch = notes?.find(isScratch);
-  const scratchText = scratch ? excerpt({ title: t.notes.scratch, body: scratch.body }, 120) : '';
+  const scratchText = scratch ? excerpt({ title: tNotes.scratch, body: scratch.body }, 120) : '';
   const recent = (notes ?? [])
     .filter((n) => !isScratch(n))
     .sort((a, b) => b.updatedAt - a.updatedAt)
@@ -22,12 +23,12 @@ export default function RecentNotesWidget() {
     <WidgetBody
       loading={!notes}
       isEmpty={!scratchText && recent.length === 0}
-      empty={t.notes.widgetEmpty}
+      empty={tNotes.widgetEmpty}
       emptyAction={{ label: t.homeEmpty.notes, to: '/notes?new=1' }}
     >
       {scratchText ? (
         <Link to="/notes" className={styles.sheet}>
-          <span className={styles.title}>{t.notes.scratch}</span>
+          <span className={styles.title}>{tNotes.scratch}</span>
           <span className={styles.text}>{scratchText}</span>
         </Link>
       ) : null}

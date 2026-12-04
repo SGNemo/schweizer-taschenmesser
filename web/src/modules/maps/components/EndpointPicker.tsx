@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import type { Stored } from '@/core/db/types';
 import { getLang } from '@/core/i18n/lang';
-import { t } from '@/strings';
 import { Button, SelectField, TextField } from '@/ui';
 import { searchPlaces, type Hit } from '../geocode';
 import type { Endpoint, Place } from '../schema';
+import { tMaps } from '@/strings.maps';
 
 /**
  * One end of a route: pick a saved place, or search for one (the search runs when you press the button,
@@ -51,17 +51,17 @@ export function EndpointPicker({
       <legend style={{ fontWeight: 'var(--weight-medium)', marginBottom: 'var(--space-1)' }}>
         {label}
       </legend>
-      {value ? <p style={{ margin: 0 }}>{t.maps.route.chosen(value.label)}</p> : null}
+      {value ? <p style={{ margin: 0 }}>{tMaps.route.chosen(value.label)}</p> : null}
       {places.length > 0 ? (
         <SelectField
-          label={t.maps.route.pick}
+          label={tMaps.route.pick}
           value=""
           onChange={(e) => {
             const p = places.find((x) => x.id === e.target.value);
             if (p) onChange({ label: p.name, lat: p.lat, lon: p.lon });
           }}
         >
-          <option value="">{t.maps.route.pickNone}</option>
+          <option value="">{tMaps.route.pickNone}</option>
           {places.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
@@ -72,7 +72,7 @@ export function EndpointPicker({
       <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'flex-end' }}>
         <div style={{ flex: 1 }}>
           <TextField
-            label={t.maps.route.search}
+            label={tMaps.route.search}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
@@ -85,11 +85,11 @@ export function EndpointPicker({
           />
         </div>
         <Button onClick={() => void run()} disabled={query.trim().length < 2 || state === 'busy'}>
-          {state === 'busy' ? t.maps.map.searching : t.maps.route.searchButton}
+          {state === 'busy' ? tMaps.map.searching : tMaps.route.searchButton}
         </Button>
       </div>
-      {state === 'error' ? <p style={{ margin: 0 }}>{t.maps.map.unreachable}</p> : null}
-      {hits && hits.length === 0 ? <p style={{ margin: 0 }}>{t.maps.map.noResults}</p> : null}
+      {state === 'error' ? <p style={{ margin: 0 }}>{tMaps.map.unreachable}</p> : null}
+      {hits && hits.length === 0 ? <p style={{ margin: 0 }}>{tMaps.map.noResults}</p> : null}
       {hits && hits.length > 0 ? (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
           {hits.map((h) => (

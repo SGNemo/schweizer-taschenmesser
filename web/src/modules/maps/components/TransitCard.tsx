@@ -1,8 +1,8 @@
 import { dateTimeFormat, formatNumber } from '@/core/i18n/format';
-import { t } from '@/strings';
 import { Button, Icon } from '@/ui';
 import type { Connection, Leg } from '../transit';
 import styles from '../routes/maps.module.css';
+import { tMaps } from '@/strings.maps';
 
 export interface Trip {
   name: string;
@@ -18,10 +18,10 @@ const clock = (iso: string): string => {
     : dateTimeFormat({ hour: '2-digit', minute: '2-digit' }).format(d);
 };
 const minutes = (seconds: number): string =>
-  `${formatNumber(Math.max(1, Math.round(seconds / 60)))} ${t.maps.plan.minutes}`;
+  `${formatNumber(Math.max(1, Math.round(seconds / 60)))} ${tMaps.plan.minutes}`;
 
 function legText(l: Leg): string {
-  const k = t.maps.transit.kinds[l.kind];
+  const k = tMaps.transit.kinds[l.kind];
   const label = l.kind === 'walk' ? k : [k, l.line].filter(Boolean).join(' ');
   return l.kind === 'walk' || !l.headsign ? label : `${label} → ${l.headsign}`;
 }
@@ -36,7 +36,7 @@ export function TransitCard({
   onPick: (index: number) => void;
   onHide: () => void;
 }) {
-  const p = t.maps.transit;
+  const p = tMaps.transit;
   const message =
     trip.status === 'busy'
       ? p.busy

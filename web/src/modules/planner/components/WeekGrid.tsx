@@ -1,12 +1,12 @@
 import { type KeyboardEvent, useRef } from 'react';
 import { dayName } from '@/core/plan/explain';
 import { addDaysStr, formatDay } from '@/core/time/dates';
-import { t } from '@/strings';
 import type { BoardDay } from '../board';
 import { capacityShort, capacityState } from './capacity';
 import { droppedOn, useDragState, withDropped } from './dragMove';
 import { isPassed, thingCount, tileName } from './WeekBand';
 import styles from './WeekGrid.module.css';
+import { tPlanner } from '@/strings.planner';
 
 /**
  * „4 Wochen“ (planner rethink, package 4): four weeks from a Monday as a grid of days. A cell names its date, its
@@ -59,7 +59,7 @@ export function WeekGrid({
       ref={box}
       className={styles.grid}
       role="grid"
-      aria-label={t.planner.board.gridLabel}
+      aria-label={tPlanner.board.gridLabel}
       onKeyDown={onKeyDown}
       data-testid="week-grid"
     >
@@ -74,7 +74,7 @@ export function WeekGrid({
             const over = !passed && capacityState(shown) === 'over';
             const word = passed
               ? d.rows.length > 0
-                ? t.planner.board.open
+                ? tPlanner.board.open
                 : ''
               : over
                 ? capacityShort(shown)
@@ -105,7 +105,7 @@ export function WeekGrid({
                     <span className={styles.number}>{formatDay(d.date, 'd.')}</span>
                   </span>
                   <span aria-hidden="true" className={styles.facts}>
-                    {n > 0 && !passed ? <span>{t.planner.board.things(n)}</span> : null}
+                    {n > 0 && !passed ? <span>{tPlanner.board.things(n)}</span> : null}
                     {word ? <span>{word}</span> : null}
                   </span>
                 </button>

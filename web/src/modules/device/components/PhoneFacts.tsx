@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react';
 import { getPlatform } from '@/core/platform';
-import { t } from '@/strings';
 import { Ring } from '@/ui';
 import { androidVersion, formatPercent, type Fact } from '../system';
 import { usePhoneBattery } from '../useLive';
 import { PassportSection } from './Passport';
 import styles from './Facts.module.css';
+import { tDevice } from '@/strings.device';
 
 /**
  * The phone's part of Gerätestatus: its battery (level and charging, from the WebView) and a short passport
  * (Android version, Nemo version) to copy for support. Nothing is polled: the battery tells when it changes.
  */
 export default function PhoneFacts() {
-  const l = t.device.live;
-  const p = t.device.passport;
+  const l = tDevice.live;
+  const p = tDevice.passport;
   const battery = usePhoneBattery(true);
   const [version, setVersion] = useState<string | null>(null);
   useEffect(() => {

@@ -10,6 +10,7 @@ import { t } from '@/strings';
 import { Button, Dialog } from '@/ui';
 import { linkDecision } from '../linkCheck';
 import styles from './mail.module.css';
+import { tMail } from '@/strings.mail';
 
 /**
  * Shows one mail body. The HTML is sanitised (`sanitizeMailHtml`), then rendered in an iframe with
@@ -41,7 +42,7 @@ export function MailFrame({
   const source = html ?? (text ? textToHtml(text) : '');
   const result = useMemo(() => sanitizeMailHtml(source, { images, cid }), [source, images, cid]);
   const doc = useMemo(
-    () => mailDocument(result.html || `<p>${t.mail.view.noBody}</p>`),
+    () => mailDocument(result.html || `<p>${tMail.view.noBody}</p>`),
     [result.html],
   );
 
@@ -90,18 +91,18 @@ export function MailFrame({
     <div className={styles.frameBox}>
       {missing > 0 || result.trackers > 0 ? (
         <div className={styles.imageBar} role="status">
-          {missing > 0 ? <span>{t.mail.view.blockedImages(missing)}</span> : null}
-          {result.trackers > 0 ? <span>{t.mail.view.trackers(result.trackers)}</span> : null}
+          {missing > 0 ? <span>{tMail.view.blockedImages(missing)}</span> : null}
+          {result.trackers > 0 ? <span>{tMail.view.trackers(result.trackers)}</span> : null}
           {result.blocked > 0 ? (
             <Button disabled={loadingImages} onClick={() => void loadImages()}>
-              {loadingImages ? t.mail.view.loadingImages : t.mail.view.loadImages}
+              {loadingImages ? tMail.view.loadingImages : tMail.view.loadImages}
             </Button>
           ) : null}
         </div>
       ) : null}
       <iframe
         ref={frame}
-        title={t.mail.view.frameTitle(subject)}
+        title={tMail.view.frameTitle(subject)}
         className={styles.frame}
         style={{ height }}
         sandbox="allow-same-origin"
@@ -112,7 +113,7 @@ export function MailFrame({
       <Dialog
         open={asking !== undefined}
         onClose={() => setAsking(undefined)}
-        title={t.mail.view.linkAskTitle}
+        title={tMail.view.linkAskTitle}
         footer={
           <>
             <Button onClick={() => setAsking(undefined)} data-autofocus>
@@ -125,12 +126,12 @@ export function MailFrame({
                 if (href) void getPlatform().app.openUrl(href);
               }}
             >
-              {t.mail.view.linkAskOpen}
+              {tMail.view.linkAskOpen}
             </Button>
           </>
         }
       >
-        <p>{asking ? t.mail.view.linkAsk(asking.host) : null}</p>
+        <p>{asking ? tMail.view.linkAsk(asking.host) : null}</p>
       </Dialog>
     </div>
   );

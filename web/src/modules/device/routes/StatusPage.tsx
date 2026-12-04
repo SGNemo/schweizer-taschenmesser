@@ -11,6 +11,8 @@ import DesktopFacts from '../components/DesktopFacts';
 import PhoneFacts from '../components/PhoneFacts';
 import { useDeviceStatus } from '../useDeviceStatus';
 import styles from './StatusPage.module.css';
+import { tBackup } from '@/strings.backup';
+import { tDevice } from '@/strings.device';
 
 /**
  * `/device`: how this device is doing, as lines in four groups. Every line is a link to the settings page where the
@@ -21,7 +23,6 @@ import styles from './StatusPage.module.css';
  * hardware passport on the PC (`DesktopFacts`), battery and a short passport on the phone (`PhoneFacts`).
  */
 export default function StatusPage() {
-  const d = t.device;
   const { groups, look, noBackup, ready } = useDeviceStatus();
   // This page shows and explains (live load, drives, passport); acting – cleaning up, finding big folders – is
   // "Dieser PC"'s job, so the desktop page points there.
@@ -31,7 +32,7 @@ export default function StatusPage() {
   const [exporting, setExporting] = useState(false);
   return (
     <>
-      <PageHeader title={d.meta.name} />
+      <PageHeader title={t.device.meta.name} />
       {/* Head and lines wait for the first reads and then come together (no line fills in, no "Kein Backup" first). */}
       {ready ? (
         <HeroSlot area="figure">
@@ -40,13 +41,13 @@ export default function StatusPage() {
           <div data-testid="device-summary">
             <HeroFigure
               value={String(look.length)}
-              unit={d.page.figureUnit(look.length)}
+              unit={tDevice.page.figureUnit(look.length)}
               detail={
                 look.length > 0
                   ? look.map((l) => l.title).join(', ')
                   : noBackup
-                    ? d.summary.noBackup
-                    : d.summary.ok
+                    ? tDevice.summary.noBackup
+                    : tDevice.summary.ok
               }
             />
           </div>
@@ -77,18 +78,18 @@ export default function StatusPage() {
                 <div key={group.id} className={styles.group}>
                   {list}
                   <Button onClick={() => setExporting(true)} data-testid="device-backup-export">
-                    {t.backup.export}
+                    {tBackup.export}
                   </Button>
                 </div>
               );
             })}
-            <p className={styles.more}>{d.page.note}</p>
+            <p className={styles.more}>{tDevice.page.note}</p>
             {desktop ? <DesktopFacts /> : kind === 'android' ? <PhoneFacts /> : null}
             {desktop ? (
               <p className={styles.more} data-testid="device-pc">
-                {d.page.pc}{' '}
+                {tDevice.page.pc}{' '}
                 <Link to={diskOn ? '/disk?tab=system' : '/library'}>
-                  {diskOn ? d.page.pcOpen : d.page.pcLibrary}
+                  {diskOn ? tDevice.page.pcOpen : tDevice.page.pcLibrary}
                 </Link>
               </p>
             ) : null}

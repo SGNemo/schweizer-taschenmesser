@@ -18,6 +18,7 @@ import { isEan, parseCount } from '../logic';
 import { itemRepo } from '../repo';
 import { PLACES, type PantryItem, type Place } from '../schema';
 import { deleteWithUndo } from '@/core/undo/withToast';
+import { tPantry } from '@/strings.pantry';
 
 export type ItemTarget = Stored<PantryItem> | { draft: true; ean?: string } | null;
 
@@ -28,7 +29,7 @@ export function ItemEditor({ target, onClose }: { target: ItemTarget; onClose: (
       askAfterTyping
       open={target !== null}
       onClose={onClose}
-      title={existing ? t.pantry.edit : t.pantry.add}
+      title={existing ? tPantry.edit : tPantry.add}
     >
       {target ? (
         <Fields
@@ -71,13 +72,13 @@ function Fields({
   }>({});
 
   async function save() {
-    if (ean.trim() && !isEan(ean.trim())) return setErrors({ ean: t.pantry.scan.badCode });
+    if (ean.trim() && !isEan(ean.trim())) return setErrors({ ean: tPantry.scan.badCode });
     const c = parseCount(count);
     const m = minCount.trim() === '' ? null : parseCount(minCount);
     const next = {
       name: name.trim() ? undefined : t.form.required,
-      count: c === undefined ? t.pantry.badCount : undefined,
-      minCount: m === undefined ? t.pantry.badCount : undefined,
+      count: c === undefined ? tPantry.badCount : undefined,
+      minCount: m === undefined ? tPantry.badCount : undefined,
     };
     setErrors(next);
     if (next.name || next.count || next.minCount || c === undefined || m === undefined) return;
@@ -99,51 +100,51 @@ function Fields({
   return (
     <Form onSubmit={save}>
       <TextField
-        label={t.pantry.name}
+        label={tPantry.name}
         value={name}
         onChange={(e) => setName(e.target.value)}
         error={errors.name}
         data-autofocus
       />
       <SelectField
-        label={t.pantry.place}
+        label={tPantry.place}
         value={place}
         onChange={(e) => setPlace(e.target.value as Place)}
       >
         {PLACES.map((p) => (
           <option key={p} value={p}>
-            {t.pantry.places[p]}
+            {tPantry.places[p]}
           </option>
         ))}
       </SelectField>
       <Split>
         <TextField
-          label={t.pantry.count}
+          label={tPantry.count}
           value={count}
           onChange={(e) => setCount(e.target.value)}
           error={errors.count}
           inputMode="numeric"
         />
         <TextField
-          label={t.pantry.unit}
-          hint={t.pantry.unitHint}
+          label={tPantry.unit}
+          hint={tPantry.unitHint}
           value={unit}
           onChange={(e) => setUnit(e.target.value)}
           maxLength={12}
         />
       </Split>
-      <DayField label={t.pantry.expires} value={expires} onChange={setExpires} />
+      <DayField label={tPantry.expires} value={expires} onChange={setExpires} />
       <AdvancedFields moduleId="pantry" hasData={!!minCount || !!note || !!ean}>
         <TextField
-          label={t.pantry.minCount}
-          hint={t.pantry.minCountHint}
+          label={tPantry.minCount}
+          hint={tPantry.minCountHint}
           value={minCount}
           onChange={(e) => setMinCount(e.target.value)}
           error={errors.minCount}
           inputMode="numeric"
         />
         <TextField
-          label={t.pantry.ean}
+          label={tPantry.ean}
           value={ean}
           onChange={(e) => setEan(e.target.value)}
           error={errors.ean}
@@ -168,7 +169,7 @@ function Fields({
       >
         <Button onClick={onClose}>{t.actions.cancel}</Button>
         <Button type="submit" variant="primary">
-          {existing ? t.actions.save : t.pantry.add}
+          {existing ? t.actions.save : tPantry.add}
         </Button>
       </FormActions>
     </Form>

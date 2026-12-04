@@ -18,9 +18,9 @@ import { entityRefOf, refKey, type EntityRef } from '@/core/entitylinks/types';
 import type { PlannableEntry } from '@/core/modules/contributions';
 import { undoableWithToast } from '@/core/undo/withToast';
 import { useUiStore } from '@/stores/ui';
-import { t } from '@/strings';
 import { MODULE_ID, topicRepo } from './repo';
 import { TOPIC_TITLE_MAX } from './schema';
+import { tPlanner } from '@/strings.planner';
 
 export const TOPIC_FILTER_KEY = 'planner.topic.filter';
 export const TOPIC_LAST_KEY = 'planner.topic.last';
@@ -124,7 +124,7 @@ export async function setTopic(
     const topic = await topicRepo.get(choice.id);
     // Deleted meanwhile (another device, or a stale T12): say so instead of doing nothing.
     if (!topic) {
-      useUiStore.getState().toast(t.planner.topic.gone);
+      useUiStore.getState().toast(tPlanner.topic.gone);
       return undefined;
     }
     topicId = choice.id;
@@ -134,8 +134,8 @@ export async function setTopic(
     if (!named) return undefined;
     title = named;
   }
-  const message = choice ? t.planner.topic.given(things.length, title) : t.planner.topic.removed;
-  await undoableWithToast(t.planner.topic.give, message, async () => {
+  const message = choice ? tPlanner.topic.given(things.length, title) : tPlanner.topic.removed;
+  await undoableWithToast(tPlanner.topic.give, message, async () => {
     if (choice && !('id' in choice)) {
       topicId = newTopicId();
       await topicRepo.create({ title }, { id: topicId });
@@ -156,15 +156,11 @@ export async function setTopic(
 export async function deleteTopic(id: string): Promise<void> {
   const topic = await topicRepo.get(id);
   if (!topic) return;
-  await undoableWithToast(
-    t.planner.topic.delete,
-    t.planner.topic.deleted(topic.title),
-    async () => {
-      for (const l of await linksTo(await membersOf(id), ['topic']))
-        if (l.link.from.module === MODULE_ID && l.link.from.id === id) await removeLink(l.id);
-      await topicRepo.remove(id);
-    },
-  );
+  await undoableWithToast(tPlanner.topic.delete, tPlanner.topic.deleted(topic.title), async () => {
+    for (const l of await linksTo(await membersOf(id), ['topic']))
+      if (l.link.from.module === MODULE_ID && l.link.from.id === id) await removeLink(l.id);
+    await topicRepo.remove(id);
+  });
   // The filter and the last used topic stay as they are: the view reads a gone topic as none (no filter, no T12),
   // and „Rückgängig“ brings the topic back with the page as it was.
 }
@@ -173,7 +169,7 @@ export async function deleteTopic(id: string): Promise<void> {
 export async function renameTopic(id: string, raw: string): Promise<boolean> {
   const title = topicTitle(raw);
   if (!title || !(await topicRepo.get(id))) return false;
-  await undoableWithToast(t.planner.topic.rename, t.planner.topic.renamed(title), () =>
+  await undoableWithToast(tPlanner.topic.rename, tPlanner.topic.renamed(title), () =>
     topicRepo.update(id, { title }),
   );
   return true;

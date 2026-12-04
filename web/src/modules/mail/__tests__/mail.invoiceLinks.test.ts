@@ -12,7 +12,6 @@ import { MemoryServer } from '@/core/sync/testing';
 import { setNow } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
 import { createTestDb } from '@/test-utils';
-import { t } from '@/strings';
 import {
   createInvoice,
   invoiceIds,
@@ -22,6 +21,7 @@ import {
   type InvoiceThread,
 } from '../invoiceRow';
 import { loadLinks } from '../links';
+import { tMail } from '@/strings.mail';
 
 /**
  * Planner hub S1, the dunning chain (docs/design/planner-hub/CONCEPT-LINKS.md §2 steps 1, 2, 5; §1.4): the tap
@@ -105,7 +105,7 @@ describe('step 1: „Anlegen“ writes the link invoice → mail', () => {
     const id = await file();
     const toast = lastToast()!;
     await file();
-    expect(lastToast()?.message).toBe(t.mail.invoice.already);
+    expect(lastToast()?.message).toBe(tMail.invoice.already);
     expect(await liveRows()).toHaveLength(1);
 
     toast.action!.run();
@@ -144,14 +144,14 @@ describe('step 2: „Mahnung vermerken“ – one tap', () => {
       ['dunning', 'thr-dun-2', '2026-11-03', 'Zahlungserinnerung'],
     ]);
     const noted = lastToast()!;
-    expect(noted.message).toBe(t.mail.invoice.noted);
+    expect(noted.message).toBe(tMail.invoice.noted);
 
     // Noting the same reminder twice writes nothing – neither the fields nor a link.
     const before = JSON.stringify([await invoices(), await rows()]);
     const again = await offerOf(reminder);
     expect(again).toMatchObject({ kind: 'note', noted: true });
     await noteReminder(account, reminder, again as never, () => {});
-    expect(lastToast()?.message).toBe(t.mail.invoice.alreadyNoted);
+    expect(lastToast()?.message).toBe(tMail.invoice.alreadyNoted);
     expect(JSON.stringify([await invoices(), await rows()])).toBe(before);
 
     noted.action!.run();

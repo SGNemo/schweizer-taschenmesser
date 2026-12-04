@@ -4,7 +4,6 @@ import { getPlatform } from '@/core/platform';
 import type { VaultBridgeRegistration } from '@/core/platform';
 import { useBridgeConfig } from '@/core/vaultbridge/config';
 import { useUiStore } from '@/stores/ui';
-import { t } from '@/strings';
 import { Badge, Button, Dialog, Switch } from '@/ui';
 import {
   bridgeRegistration,
@@ -18,8 +17,9 @@ import {
 } from '../bridge/control';
 import { usePairingRequest } from '../bridge/pairing';
 import styles from '../accounts.module.css';
+import { tAccounts } from '@/strings.accounts';
 
-const b = t.accounts.bridge;
+const b = tAccounts.bridge;
 
 /** Desktop only: switch the extension connection on, see its registration, manage confirmed extensions. */
 export function BridgeDialog({ open, onClose }: { open: boolean; onClose: () => void }) {

@@ -6,6 +6,7 @@ import type { CSSProperties } from 'react';
 import { ItemTitle, useTitleLabel } from './ItemTitle';
 import { sourceHue } from './sourceHue';
 import styles from '../routes/calendar.module.css';
+import { tCalendar } from '@/strings.calendar';
 
 interface Props {
   item: CalendarItem;
@@ -16,13 +17,13 @@ interface Props {
 }
 
 export function kindLabel(kind: string): string {
-  return t.calendar.kinds[kind] ?? kind;
+  return tCalendar.kinds[kind] ?? kind;
 }
 
 /** Badge text: the kind, or for a deadline whose day passed one word for both ("Abgelaufen", not "Ablauf · Überfällig"). */
 export function badgeLabel(item: CalendarItem, day?: string): string {
   if (!isOverdue(item, day)) return kindLabel(item.kind);
-  return t.calendar.overdueKinds[item.kind] ?? `${kindLabel(item.kind)} · ${t.meanings.overdue}`;
+  return tCalendar.overdueKinds[item.kind] ?? `${kindLabel(item.kind)} · ${t.meanings.overdue}`;
 }
 
 /**
@@ -44,7 +45,7 @@ export function kindClass(item: CalendarItem, day?: string): string {
 
 /** "09:00–10:30", "21:30 → Mo 06:30" (ends on a later day), "bis 06:30" (second day of a night shift). */
 function timeLabel(item: CalendarItem): string | null {
-  if (item.allDay) return item.continued && item.endTime ? t.calendar.endsAt(item.endTime) : null;
+  if (item.allDay) return item.continued && item.endTime ? tCalendar.endsAt(item.endTime) : null;
   const start = item.time ?? '';
   if (item.endDate && item.endDate > item.date) {
     return `${start} → ${formatDay(item.endDate, 'EEE')}${item.endTime ? ` ${item.endTime}` : ''}`;

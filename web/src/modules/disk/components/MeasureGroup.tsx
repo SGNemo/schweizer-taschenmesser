@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { t } from '@/strings';
 import { Chip, Icon, ListSurface } from '@/ui';
 import styles from './Measures.module.css';
+import { tDisk } from '@/strings.disk';
 
 /**
  * One group of "Alle Maßnahmen" (`#start`, `#energie`, `#ruhiger`): a header with its disclosure
@@ -25,7 +25,7 @@ export function MeasureGroup({
   busy?: boolean;
   children: ReactNode;
 }) {
-  const g = t.disk.opt.group;
+  const g = tDisk.opt.group;
   const panel = `disk-opt-group-${id}`;
   const head = `${panel}-head`;
   return (
@@ -64,7 +64,7 @@ export function MeasureFacts({
   cost?: string;
   forText?: string;
 }) {
-  const l = t.disk.opt.label;
+  const l = tDisk.opt.label;
   return (
     <>
       {gain ? (

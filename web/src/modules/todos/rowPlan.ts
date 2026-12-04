@@ -4,9 +4,9 @@
  * dialog's first choice is today). Without the planner (no mark, plan state `none`) there is none. Pure.
  */
 import type { PlanMarkState } from '@/core/entitylinks/planMarkRead';
-import { t } from '@/strings';
 import type { RowMenuItem } from '@/ui';
 import type { PlanState } from './planState';
+import { tTodos } from '@/strings.todos';
 
 export function rowPlanEntry({
   mark,
@@ -20,8 +20,8 @@ export function rowPlanEntry({
   onPlanChoose?: () => void;
 }): RowMenuItem[] {
   if (mark && onPlanShow)
-    return [{ id: 'in-planner', label: t.todos.plan.showIn, onSelect: () => onPlanShow(mark) }];
+    return [{ id: 'in-planner', label: tTodos.plan.showIn, onSelect: () => onPlanShow(mark) }];
   if (plan && plan.kind !== 'none' && onPlanChoose)
-    return [{ id: 'to-plan', label: t.todos.plan.action, onSelect: onPlanChoose }];
+    return [{ id: 'to-plan', label: tTodos.plan.action, onSelect: onPlanChoose }];
   return [];
 }

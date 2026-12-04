@@ -9,6 +9,7 @@ import { Button, DetailPanel, NoReadAid, SensitiveValue } from '@/ui';
 import { remainingMinor } from '../logic';
 import type { Invoice } from '../schema';
 import { InvoicePlanMark, useInvoiceLinkFacts } from './InvoiceLinks';
+import { tInvoices } from '@/strings.invoices';
 
 /**
  * The invoice picked in the list, in the panel of the wide page (master–detail): payee, what is still open, the
@@ -27,7 +28,7 @@ export function InvoiceDetail({
   onClose: () => void;
 }) {
   const navigate = useNavigate();
-  const e = t.invoices.ext;
+  const e = tInvoices.ext;
   const open = i.status === 'open';
   const state = dueState(i.dueDate, today(), { done: !open });
   const rest = remainingMinor(i);
@@ -37,14 +38,14 @@ export function InvoiceDetail({
   const facts = [
     open
       ? {
-          label: t.invoices.dueDate,
+          label: tInvoices.dueDate,
           // The row carries the coloured badge ("war am … fällig"); here the same fact is plain text, once.
           value:
             state.tone !== 'later'
               ? `${formatDay(i.dueDate, 'EEEE, d. MMMM yyyy')} · ${state.label}`
               : formatDay(i.dueDate, 'EEEE, d. MMMM yyyy'),
         }
-      : { label: t.invoices.paidAt, value: formatDay(i.paidAt ?? i.dueDate, 'd. MMMM yyyy') },
+      : { label: tInvoices.paidAt, value: formatDay(i.paidAt ?? i.dueDate, 'd. MMMM yyyy') },
     ...(open && rest !== i.amountMinor
       ? [{ label: e.state.partial, value: mask(e.detail.rest(money(rest), money(i.amountMinor))) }]
       : []),
@@ -53,7 +54,7 @@ export function InvoiceDetail({
       ? [{ label: e.pay.reference, value: <NoReadAid>{i.reference}</NoReadAid> }]
       : []),
     ...(i.iban ? [{ label: e.pay.iban, value: <NoReadAid>{i.iban}</NoReadAid> }] : []),
-    ...(i.repeat ? [{ label: t.invoices.repeat, value: t.invoices.repeatOptions[i.repeat] }] : []),
+    ...(i.repeat ? [{ label: tInvoices.repeat, value: tInvoices.repeatOptions[i.repeat] }] : []),
     ...(i.dunningLevel ? [{ label: e.dunning.label, value: e.dunning.level(i.dunningLevel) }] : []),
     ...(i.note ? [{ label: t.form.note, value: i.note }] : []),
     ...linkFacts,

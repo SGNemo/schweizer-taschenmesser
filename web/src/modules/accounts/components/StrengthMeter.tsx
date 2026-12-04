@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { OfflineNotice, page } from '@/core/net/OnlineChunk';
-import { t } from '@/strings';
 import { tOffline } from '@/strings.offline';
 import {
   formatCrackTime,
@@ -10,6 +9,7 @@ import {
   type Strength,
 } from '../strength';
 import styles from '../accounts.module.css';
+import { tAccounts } from '@/strings.accounts';
 
 /** Pattern-based strength (zxcvbn) of `password`, debounced; hidden for an empty value. */
 export function StrengthMeter({
@@ -73,21 +73,21 @@ export function StrengthMeter({
     );
   if (!password || result?.password !== password) return null;
   const { score, crackSeconds, warning } = result.strength;
-  const warningText = warning ? t.accounts.strength.warnings[warning] : undefined;
+  const warningText = warning ? tAccounts.strength.warnings[warning] : undefined;
   return (
     <div className={styles.meter} data-testid="strength" data-score={score}>
       <span>
-        {t.accounts.strength.label}: <strong>{t.accounts.strength.levels[score]}</strong> ·{' '}
-        {t.accounts.strength.crack(formatCrackTime(crackSeconds))}
+        {tAccounts.strength.label}: <strong>{tAccounts.strength.levels[score]}</strong> ·{' '}
+        {tAccounts.strength.crack(formatCrackTime(crackSeconds))}
       </span>
       <div
         className={styles.meterBar}
         role="progressbar"
-        aria-label={t.accounts.strength.label}
+        aria-label={tAccounts.strength.label}
         aria-valuemin={0}
         aria-valuemax={4}
         aria-valuenow={score}
-        aria-valuetext={t.accounts.strength.levels[score]}
+        aria-valuetext={tAccounts.strength.levels[score]}
       >
         <div className={styles.meterFill} style={{ ['--fill' as string]: (score + 1) / 5 }} />
       </div>

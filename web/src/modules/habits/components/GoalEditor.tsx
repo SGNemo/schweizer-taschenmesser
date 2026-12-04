@@ -25,6 +25,7 @@ import { entryRepo, goalRepo } from '../repo';
 import { nextTurn } from '../logic';
 import { goalSchema, type Goal } from '../schema';
 import styles from '../habits.module.css';
+import { tHabits } from '@/strings.habits';
 
 export type GoalTarget = Stored<Goal> | 'new' | null;
 
@@ -57,7 +58,7 @@ export function GoalEditor({
       askAfterTyping
       open={target !== null}
       onClose={onClose}
-      title={target === 'new' || target === null ? t.habits.add : t.habits.edit}
+      title={target === 'new' || target === null ? tHabits.add : tHabits.edit}
     >
       {target ? (
         <Fields
@@ -115,8 +116,8 @@ function Fields({
 
   function template(id: TemplateId) {
     const tpl = TEMPLATES[id];
-    setName(t.habits.templates[id].name);
-    setUnit(t.habits.templates[id].unit);
+    setName(tHabits.templates[id].name);
+    setUnit(tHabits.templates[id].unit);
     setKind(tpl.kind ?? 'yesno');
     setGoal(String(tpl.target ?? 1));
     setPeriod(tpl.period ?? 'day');
@@ -140,7 +141,7 @@ function Fields({
       keep === 'other' &&
       (keepOther.trim() === '' || !Number.isInteger(other) || other < 5 || other > 240)
     )
-      return setKeepError(t.habits.form.keepFreeRange);
+      return setKeepError(tHabits.form.keepFreeRange);
     setKeepError('');
     const data = {
       name: name.trim(),
@@ -203,33 +204,33 @@ function Fields({
         />
       ) : null}
       {existing ? null : (
-        <div className={styles.days} role="group" aria-label={t.habits.form.templates}>
+        <div className={styles.days} role="group" aria-label={tHabits.form.templates}>
           {(['water', 'walk', 'stretch', 'pill'] as const).map((id) => (
             <Button key={id} variant="secondary" size="sm" onClick={() => template(id)}>
-              {t.habits.templates[id].name}
+              {tHabits.templates[id].name}
             </Button>
           ))}
         </div>
       )}
       <TextField
-        label={t.habits.form.name}
+        label={tHabits.form.name}
         value={name}
         onChange={(e) => setName(e.target.value)}
         required
         data-autofocus
       />
       <SelectField
-        label={t.habits.form.kind}
+        label={tHabits.form.kind}
         value={kind}
         onChange={(e) => setKind(e.target.value as Goal['kind'])}
       >
-        <option value="yesno">{t.habits.form.yesno}</option>
-        <option value="count">{t.habits.form.count}</option>
+        <option value="yesno">{tHabits.form.yesno}</option>
+        <option value="count">{tHabits.form.count}</option>
       </SelectField>
       {kind === 'count' ? (
         <div className={styles.split}>
           <TextField
-            label={t.habits.form.target}
+            label={tHabits.form.target}
             type="number"
             inputMode="numeric"
             min={1}
@@ -237,31 +238,31 @@ function Fields({
             onChange={(e) => setGoal(e.target.value)}
           />
           <TextField
-            label={t.habits.form.unit}
+            label={tHabits.form.unit}
             value={unit}
             onChange={(e) => setUnit(e.target.value)}
           />
         </div>
       ) : null}
       <SelectField
-        label={t.habits.form.reminder}
+        label={tHabits.form.reminder}
         value={remKind}
         onChange={(e) => setRemKind(e.target.value as 'off' | 'time' | 'window')}
-        hint={remKind === 'window' ? t.habits.form.reminderHint : undefined}
+        hint={remKind === 'window' ? tHabits.form.reminderHint : undefined}
       >
-        <option value="off">{t.habits.form.reminderOff}</option>
-        <option value="time">{t.habits.form.reminderTime}</option>
-        <option value="window">{t.habits.form.reminderWindow}</option>
+        <option value="off">{tHabits.form.reminderOff}</option>
+        <option value="time">{tHabits.form.reminderTime}</option>
+        <option value="window">{tHabits.form.reminderWindow}</option>
       </SelectField>
       {remKind === 'time' ? (
-        <TimeField label={t.habits.form.at} value={time} onChange={setTime} />
+        <TimeField label={tHabits.form.at} value={time} onChange={setTime} />
       ) : null}
       {remKind === 'window' ? (
         <div className={styles.split}>
-          <TimeField label={t.habits.form.from} value={from} onChange={setFrom} />
-          <TimeField label={t.habits.form.to} value={to} onChange={setTo} />
+          <TimeField label={tHabits.form.from} value={from} onChange={setFrom} />
+          <TimeField label={tHabits.form.to} value={to} onChange={setTo} />
           <TextField
-            label={t.habits.form.every}
+            label={tHabits.form.every}
             type="number"
             inputMode="numeric"
             min={15}
@@ -275,16 +276,16 @@ function Fields({
         hasData={period === 'week' || weekdays.length > 0 || keep !== 'none'}
       >
         <SelectField
-          label={t.habits.form.period}
+          label={tHabits.form.period}
           value={period}
           onChange={(e) => setPeriod(e.target.value as Goal['period'])}
         >
-          <option value="day">{t.habits.form.day}</option>
-          <option value="week">{t.habits.form.week}</option>
+          <option value="day">{tHabits.form.day}</option>
+          <option value="week">{tHabits.form.week}</option>
         </SelectField>
         {period === 'week' ? (
           <TextField
-            label={t.habits.form.weeklyTimes}
+            label={tHabits.form.weeklyTimes}
             type="number"
             inputMode="numeric"
             min={1}
@@ -293,9 +294,9 @@ function Fields({
             onChange={(e) => setWeekly(e.target.value)}
           />
         ) : (
-          <div role="group" aria-label={t.habits.form.weekdays}>
+          <div role="group" aria-label={tHabits.form.weekdays}>
             <p className={styles.meta}>
-              {t.habits.form.weekdays} · {t.habits.form.weekdaysHint}
+              {tHabits.form.weekdays} · {tHabits.form.weekdaysHint}
             </p>
             <div className={styles.days}>
               {[1, 2, 3, 4, 5, 6, 7].map((d) => (
@@ -316,8 +317,8 @@ function Fields({
         )}
         {plannerOn ? (
           <Switch
-            label={t.habits.form.inPlan}
-            hint={t.habits.form.inPlanHint}
+            label={tHabits.form.inPlan}
+            hint={tHabits.form.inPlanHint}
             checked={inPlan}
             onChange={setInPlan}
           />
@@ -325,22 +326,22 @@ function Fields({
         {period === 'day' ? (
           <>
             <SelectField
-              label={t.habits.form.keepFree}
-              hint={t.habits.form.keepFreeHint}
+              label={tHabits.form.keepFree}
+              hint={tHabits.form.keepFreeHint}
               value={keep}
               onChange={(e) => setKeep(e.target.value)}
             >
-              <option value="none">{t.habits.form.keepFreeNone}</option>
+              <option value="none">{tHabits.form.keepFreeNone}</option>
               {KEEP_FREE.map((m) => (
                 <option key={m} value={String(m)}>
                   {formatMinutes(m)}
                 </option>
               ))}
-              <option value="other">{t.habits.form.keepFreeOther}</option>
+              <option value="other">{tHabits.form.keepFreeOther}</option>
             </SelectField>
             {keep === 'other' ? (
               <TextField
-                label={t.habits.form.keepFreeMinutes}
+                label={tHabits.form.keepFreeMinutes}
                 type="number"
                 inputMode="numeric"
                 min={5}
@@ -382,7 +383,7 @@ function Fields({
       >
         <Button onClick={onClose}>{t.actions.cancel}</Button>
         <Button type="submit" variant="primary">
-          {existing ? t.actions.save : t.habits.add}
+          {existing ? t.actions.save : tHabits.add}
         </Button>
       </FormActions>
     </Form>

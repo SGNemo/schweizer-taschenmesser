@@ -4,13 +4,13 @@ import { dateTimeFormat } from '@/core/i18n/format';
 import type { PlannableEntry } from '@/core/modules/contributions';
 import { dayName } from '@/core/plan/explain';
 import { parseDate } from '@/core/time/dates';
-import { t } from '@/strings';
 import { Card, Icon, ItemList, ItemRow } from '@/ui';
 import type { BoardDay, WaitingRow } from '../board';
 import { compact } from './capacity';
 import { ActionLead, LinkChips, useRowLinks } from './RowLinks';
 import { sourceOf } from './ThingRow';
 import styles from '../routes/planner.module.css';
+import { tPlanner } from '@/strings.planner';
 
 /** The appointments of the board's days that block time (from the calendar), in day order. */
 export function appointmentsOf(days: readonly BoardDay[]) {
@@ -135,9 +135,9 @@ function NextDeadlines({ rows }: { rows: readonly NextDeadline[] }) {
   return (
     <Card className={styles.sheet} aria-labelledby={id} data-testid="planner-deadlines">
       <h2 id={id} className={styles.cardHead}>
-        {t.planner.ctx.deadlines}
+        {tPlanner.ctx.deadlines}
       </h2>
-      <ItemList label={t.planner.ctx.deadlines}>
+      <ItemList label={tPlanner.ctx.deadlines}>
         {rows.map((d) => (
           <DeadlineRow key={d.itemKey} d={d} />
         ))}
@@ -172,9 +172,9 @@ export function Context({
       {appointments.length > 0 ? (
         <Card className={styles.sheet} aria-labelledby={id} data-testid="planner-appointments">
           <h2 id={id} className={styles.cardHead}>
-            {t.planner.ctx.appointments}
+            {tPlanner.ctx.appointments}
           </h2>
-          <ItemList label={t.planner.ctx.appointments}>
+          <ItemList label={tPlanner.ctx.appointments}>
             {appointments.map((a) => (
               <ItemRow
                 key={`${a.date}-${a.id}`}

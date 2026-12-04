@@ -3,7 +3,6 @@ import { formatTimestamp } from '@/core/i18n/format';
 import { getPlatform } from '@/core/platform';
 import type { CareTool, CleanupPlace } from '@/core/platform/optimize';
 import { useUiStore } from '@/stores/ui';
-import { t } from '@/strings';
 import { Button, Card, Checkbox, EmptyState } from '@/ui';
 import { useCleanupStore } from '../cleanupStore';
 import { formatBytes } from '../format';
@@ -18,12 +17,13 @@ import {
 } from '../logic/cleanup';
 import { DeleteDialog } from './DeleteDialog';
 import styles from './CleanupTab.module.css';
+import { tDisk } from '@/strings.disk';
 
 const day = (sec: number): string =>
   sec > 0 ? formatTimestamp(sec * 1000, { day: 'numeric', month: 'numeric', year: 'numeric' }) : '';
 
 const nameOf = (p: CleanupPlace): string =>
-  t.disk.tidy.placeName(t.disk.tidy.category[p.category]!, t.disk.tidy.source[p.source] ?? '');
+  tDisk.tidy.placeName(tDisk.tidy.category[p.category]!, tDisk.tidy.source[p.source] ?? '');
 
 interface Props {
   /** "Genauer ansehen": the ordinary scan of that folder. */
@@ -49,7 +49,7 @@ export function CleanupTab({ onScan, onDrives, focusHeading = false }: Props) {
   const cancel = useCleanupStore((s) => s.cancel);
   const refresh = useCleanupStore((s) => s.refresh);
   const [deleting, setDeleting] = useState<{ scanId: number; ids: number[] } | null>(null);
-  const x = t.disk.tidy;
+  const x = tDisk.tidy;
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (focusHeading) heading.current?.focus();
@@ -69,7 +69,7 @@ export function CleanupTab({ onScan, onDrives, focusHeading = false }: Props) {
   return (
     <div className={styles.tab}>
       <h2 ref={heading} tabIndex={-1} className="sr-only">
-        {t.disk.tabs.tidy}
+        {tDisk.tabs.tidy}
       </h2>
       <p className={styles.lead}>{x.lead}</p>
       <div className={styles.bar}>
@@ -141,7 +141,7 @@ function Suggestion({
   const toggle = useCleanupStore((s) => s.toggle);
   const toggleRest = useCleanupStore((s) => s.toggleRest);
   const toggleAll = useCleanupStore((s) => s.toggleAll);
-  const x = t.disk.tidy;
+  const x = tDisk.tidy;
   const name = nameOf(place);
   const ids = selectedIds(place, selection);
   const rest = restIds(place);
@@ -216,7 +216,7 @@ function WindowsTools() {
   const optimize = getPlatform().disk.optimize;
   const toast = useUiStore((s) => s.toast);
   const [recycle, setRecycle] = useState<number | null>(null);
-  const w = t.disk.tidy.windows;
+  const w = tDisk.tidy.windows;
 
   useEffect(() => {
     let alive = true;

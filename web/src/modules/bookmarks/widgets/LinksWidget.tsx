@@ -1,10 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { getPlatform } from '@/core/platform';
-import { t } from '@/strings';
 import { TileGrid } from '@/ui';
 import { groupLinks, linkOf } from '../logic';
 import { itemRepo } from '../repo';
 import styles from './LinksWidget.module.css';
+import { tBookmarks } from '@/strings.bookmarks';
 
 /** Lesezeichen as quick-launch tiles (one tap opens the address) and one context line: how many, in how many groups. */
 export default function LinksWidget() {
@@ -24,8 +24,8 @@ export default function LinksWidget() {
       <div className={styles.tiles}>
         <TileGrid
           loading={!links}
-          empty={t.bookmarks.linksWidgetEmpty}
-          emptyAction={{ label: t.bookmarks.addLink, to: '/bookmarks?view=links' }}
+          empty={tBookmarks.linksWidgetEmpty}
+          emptyAction={{ label: tBookmarks.addLink, to: '/bookmarks?view=links' }}
           entries={(links ?? []).map((l) => ({
             key: l.id,
             label: l.title,
@@ -37,7 +37,7 @@ export default function LinksWidget() {
         />
       </div>
       {links && links.length > 0 ? (
-        <p className={styles.context}>{t.bookmarks.linksContext(links.length, data.groups)}</p>
+        <p className={styles.context}>{tBookmarks.linksContext(links.length, data.groups)}</p>
       ) : null}
     </>
   );

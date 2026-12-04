@@ -16,10 +16,10 @@ import { markAct } from '@/ui/scene/act';
 import { addDays } from '@/core/plan/dates';
 import type { PlannableItem, PlannableSource } from '@/core/modules/types';
 import { getSettings } from '@/core/settings/settings';
-import { t } from '@/strings';
 import { itemRepo, itemsOf, listRepo } from './repo';
 import { SHOPPING_LIST_ID } from './schema';
 import { settings } from './settings';
+import { tLists } from '@/strings.lists';
 
 export const SHOP_MINUTES = 45;
 export const PACK_MINUTES = 20;
@@ -48,11 +48,11 @@ const source: PlannableSource = {
       items.push({
         id: l.id,
         kind: l.kind,
-        title: l.kind === 'packing' ? t.lists.plan.packing(l.name) : t.lists.plan.shopping(open),
+        title: l.kind === 'packing' ? tLists.plan.packing(l.name) : tLists.plan.shopping(open),
         // A second shopping list says which one it is; the default one is simply „Einkaufen“.
         ...(l.kind === 'shopping' && l.id !== SHOPPING_LIST_ID ? { detail: l.name } : {}),
         to,
-        action: { label: t.lists.plan.toList, to },
+        action: { label: tLists.plan.toList, to },
         durationMin: l.kind === 'packing' ? PACK_MINUTES : SHOP_MINUTES,
         ...(packBy ? { due: { date: packBy < ctx.today ? ctx.today : packBy, hard: true } } : {}),
         // Its entries as steps (package 5a): ticked ones stay in place, so the order never jumps.

@@ -16,9 +16,9 @@ import {
   sensitiveClipboard,
 } from '@/core/platform/web';
 import { now } from '@/core/time/now';
-import { t } from '@/strings';
 import { itemRepo } from '../repo';
 import { ClipSend, SpaceLine } from '../routes/ClipSend';
+import { tExchange } from '@/strings.exchange';
 
 const hooks = () => (globalThis as { __exchangeFake?: FakeExchangeHooks }).__exchangeFake!;
 
@@ -66,7 +66,7 @@ describe('sending the clipboard (phone)', () => {
     render(<ClipSend ex={ex} />);
     // nothing is read before the tap
     expect(await cards()).toHaveLength(0);
-    await userEvent.click(screen.getByRole('button', { name: t.exchange.clip.send }));
+    await userEvent.click(screen.getByRole('button', { name: tExchange.clip.send }));
     await waitFor(async () => expect(await cards()).toHaveLength(1));
     expect((await cards())[0]).toMatchObject({ kind: 'clip', body: 'https://example.org/x' });
   });
@@ -76,20 +76,20 @@ describe('sending the clipboard (phone)', () => {
     hooks().setClipboard('geheim 123', true);
     const user = userEvent.setup();
     render(<ClipSend ex={ex} />);
-    await user.click(screen.getByRole('button', { name: t.exchange.clip.send }));
-    expect(await screen.findByText(t.exchange.clip.sensitive)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: tExchange.clip.send }));
+    expect(await screen.findByText(tExchange.clip.sensitive)).toBeInTheDocument();
     // keyboard and screen reader land on the safe answer
-    expect(screen.getByRole('button', { name: t.exchange.clip.cancel })).toHaveFocus();
+    expect(screen.getByRole('button', { name: tExchange.clip.cancel })).toHaveFocus();
     // the text itself is never shown
     expect(screen.queryByText(/geheim/)).toBeNull();
-    await user.click(screen.getByRole('button', { name: t.exchange.clip.cancel }));
-    expect(await screen.findByText(t.exchange.clip.cancelled)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: tExchange.clip.cancel }));
+    expect(await screen.findByText(tExchange.clip.cancelled)).toBeInTheDocument();
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: t.exchange.clip.send })).toHaveFocus(),
+      expect(screen.getByRole('button', { name: tExchange.clip.send })).toHaveFocus(),
     );
     expect(await cards()).toHaveLength(0);
-    await user.click(screen.getByRole('button', { name: t.exchange.clip.send }));
-    await user.click(await screen.findByRole('button', { name: t.exchange.clip.confirm }));
+    await user.click(screen.getByRole('button', { name: tExchange.clip.send }));
+    await user.click(await screen.findByRole('button', { name: tExchange.clip.confirm }));
     await waitFor(async () => expect(await cards()).toHaveLength(1));
     expect((await cards())[0]).toMatchObject({ kind: 'clip', body: 'geheim 123' });
   });
@@ -100,11 +100,11 @@ describe('sending the clipboard (phone)', () => {
     hooks().setClipboard('pa55wort');
     const user = userEvent.setup();
     render(<ClipSend ex={ex} />);
-    await user.click(screen.getByRole('button', { name: t.exchange.clip.send }));
-    expect(await screen.findByText(t.exchange.clip.own)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: tExchange.clip.send }));
+    expect(await screen.findByText(tExchange.clip.own)).toBeInTheDocument();
     hooks().setClipboard(null);
-    await user.click(screen.getByRole('button', { name: t.exchange.clip.send }));
-    expect(await screen.findByText(t.exchange.clip.empty)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: tExchange.clip.send }));
+    expect(await screen.findByText(tExchange.clip.empty)).toBeInTheDocument();
     expect(await cards()).toHaveLength(0);
     await clipboard.clearSensitive();
   });
@@ -124,17 +124,17 @@ describe('sending the clipboard (phone)', () => {
     hooks().setClipboard('pa55wort', true);
     const user = userEvent.setup();
     render(<ClipSend ex={ex} />);
-    await user.click(screen.getByRole('button', { name: t.exchange.clip.send }));
-    expect(await screen.findByText(t.exchange.clip.own)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: tExchange.clip.send }));
+    expect(await screen.findByText(tExchange.clip.own)).toBeInTheDocument();
     // nothing marked sensitive: another app's plain text goes
     hooks().setClipboard('Einkauf');
-    await user.click(screen.getByRole('button', { name: t.exchange.clip.send }));
+    await user.click(screen.getByRole('button', { name: tExchange.clip.send }));
     await waitFor(async () => expect(await cards()).toHaveLength(1));
     // an hour later the clipboard has been cleared by Android: a marked clip is another app's again
     localStorage.setItem('__tmSecretCopiedAt', String(now() - SECRET_MARK_MS - 1));
     hooks().setClipboard('PIN 1', true);
-    await user.click(screen.getByRole('button', { name: t.exchange.clip.send }));
-    expect(await screen.findByText(t.exchange.clip.sensitive)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: tExchange.clip.send }));
+    expect(await screen.findByText(tExchange.clip.sensitive)).toBeInTheDocument();
     await before.clearSensitive();
   });
 
@@ -156,8 +156,8 @@ describe('sending the clipboard (phone)', () => {
     const { ex } = phone();
     hooks().setClipboard('ä'.repeat(9000));
     render(<ClipSend ex={ex} />);
-    await userEvent.click(screen.getByRole('button', { name: t.exchange.clip.send }));
-    expect(await screen.findByText(t.exchange.clip.tooLong)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: tExchange.clip.send }));
+    expect(await screen.findByText(tExchange.clip.tooLong)).toBeInTheDocument();
     expect(await cards()).toHaveLength(0);
   });
 

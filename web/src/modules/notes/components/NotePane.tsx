@@ -19,6 +19,7 @@ import type { Note } from '../schema';
 import type { NotesSettings } from '../settings';
 import { HistoryDialog } from './HistoryDialog';
 import styles from './NotePane.module.css';
+import { tNotes } from '@/strings.notes';
 
 const EditorSurface = lazy(() => import('../editor/EditorSurface'));
 
@@ -106,7 +107,7 @@ export function NotePane(props: NotePaneProps) {
     async ({ title: rawTitle, body }: Snapshot) => {
       const id = idRef.current;
       if (scratch) {
-        const data = { title: t.notes.scratch, body, pinned: true, notebookId: null, order: 0 };
+        const data = { title: tNotes.scratch, body, pinned: true, notebookId: null, order: 0 };
         if (id && (await noteRepo.table.get(id))) await noteRepo.update(id, data);
         else if (body.trim()) {
           await noteRepo.create(data, { id: SCRATCH_ID });
@@ -133,7 +134,7 @@ export function NotePane(props: NotePaneProps) {
       setWords(wordCount(body));
       const savedId = idRef.current;
       if (savedId) {
-        const title = scratch ? t.notes.scratch : rawTitle.trim();
+        const title = scratch ? tNotes.scratch : rawTitle.trim();
         void recordVersion(savedId, { title, body, at: now() });
       }
     },
@@ -221,7 +222,7 @@ export function NotePane(props: NotePaneProps) {
     }
     apiRef.current?.setMarkdown(v.body);
     setHistoryOpen(false);
-    useUiStore.getState().toast(t.notes.historyRestored);
+    useUiStore.getState().toast(tNotes.historyRestored);
   }
 
   // The head's ⋯ reaches the pane through these (QA 7 M8: no row of controls above the text).
@@ -242,22 +243,22 @@ export function NotePane(props: NotePaneProps) {
   }
 
   return (
-    <section className={styles.pane} aria-label={t.notes.edit}>
+    <section className={styles.pane} aria-label={tNotes.edit}>
       <div className={styles.bar}>
         {props.onBack ? (
-          <IconButton label={t.notes.back} onClick={() => void saver.flush().then(props.onBack)}>
+          <IconButton label={tNotes.back} onClick={() => void saver.flush().then(props.onBack)}>
             <Icon name="menu" size={20} />
           </IconButton>
         ) : null}
         {scratch ? (
           <h2 className={styles.scratchTitle}>
-            <Icon name="pin" size={16} /> {t.notes.scratch}
+            <Icon name="pin" size={16} /> {tNotes.scratch}
           </h2>
         ) : (
           <input
             className={styles.title}
-            aria-label={t.notes.titleLabel}
-            placeholder={t.notes.titlePlaceholder}
+            aria-label={tNotes.titleLabel}
+            placeholder={tNotes.titlePlaceholder}
             value={title}
             onChange={(e) => {
               setTitle(e.target.value);
@@ -278,7 +279,7 @@ export function NotePane(props: NotePaneProps) {
         <div className={styles.actions}>
           {/* History, writing mode, full screen and „Schmierzettel leeren“ are in the head's ⋯ (QA 7 M8). */}
           {!scratch && pageId ? (
-            <IconButton label={t.notes.pin} aria-pressed={pinned} onClick={() => void togglePin()}>
+            <IconButton label={tNotes.pin} aria-pressed={pinned} onClick={() => void togglePin()}>
               <Icon name="pin" size={20} />
             </IconButton>
           ) : null}
@@ -305,7 +306,7 @@ export function NotePane(props: NotePaneProps) {
       ) : null}
       {initial.restored ? (
         <p className={styles.note} role="status">
-          {t.notes.restored}
+          {tNotes.restored}
         </p>
       ) : null}
       {error ? (
@@ -337,8 +338,8 @@ export function NotePane(props: NotePaneProps) {
         />
       </Suspense>
       {props.backlinks.length > 0 ? (
-        <nav className={styles.backlinks} aria-label={t.notes.links.backlinks}>
-          <span className={styles.backlinksLabel}>{t.notes.links.backlinks}</span>
+        <nav className={styles.backlinks} aria-label={tNotes.links.backlinks}>
+          <span className={styles.backlinksLabel}>{tNotes.links.backlinks}</span>
           {props.backlinks.map((b) => (
             <button
               key={b.id}
@@ -361,7 +362,7 @@ export function NotePane(props: NotePaneProps) {
       ) : null}
       <footer className={styles.foot} aria-live="polite">
         <span>{saveStatusText(status, scratch)}</span>
-        {prefs.wordCount ? <span>{t.notes.words(words)}</span> : null}
+        {prefs.wordCount ? <span>{tNotes.words(words)}</span> : null}
       </footer>
     </section>
   );

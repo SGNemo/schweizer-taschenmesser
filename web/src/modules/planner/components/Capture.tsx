@@ -1,9 +1,9 @@
 import { type FormEvent, type ReactNode, type Ref, useId } from 'react';
-import { t } from '@/strings';
 import { Button, Chip, TextField } from '@/ui';
 import type { FieldKind } from '../fieldKind';
 import styles from '../routes/planner.module.css';
 import { KindAnnouncer, KindPreview } from './KindPreview';
+import { tPlanner } from '@/strings.planner';
 
 /**
  * The planner's one field (planner hub R1): a thing to enter, or a sentence the planner reads („Donnerstag frei“).
@@ -61,7 +61,7 @@ export function Capture({
    */
   lead?: { chip: (struckFor?: string) => ReactNode; onRemove: () => void };
 }) {
-  const examples = Object.values(t.planner.add.examples);
+  const examples = Object.values(tPlanner.add.examples);
   const errorId = useId();
   const kindId = useId();
   const line =
@@ -78,14 +78,14 @@ export function Capture({
       >
         {lead
           ? lead.chip(
-              preview && preview.kind !== 'steps' ? t.planner.kinds.name[preview.kind] : undefined,
+              preview && preview.kind !== 'steps' ? tPlanner.kinds.name[preview.kind] : undefined,
             )
           : null}
         <div className={styles.grow}>
           <TextField
-            label={t.planner.add.label}
+            label={tPlanner.add.label}
             labelHidden={labelHidden}
-            placeholder={t.planner.add.placeholder}
+            placeholder={tPlanner.add.placeholder}
             value={value}
             onChange={(e) => onChange(e.target.value)}
             onPaste={(e) => {
@@ -122,19 +122,19 @@ export function Capture({
           variant={value.trim() && !quietSubmit ? 'primary' : 'secondary'}
           disabled={!value.trim() || reading}
         >
-          {t.planner.add.submit}
+          {tPlanner.add.submit}
         </Button>
       </form>
       {error ? (
         <p id={errorId} className={styles.addError} role="alert" data-testid="planner-add-error">
-          {t.planner.add.error}
+          {tPlanner.add.error}
         </p>
       ) : null}
       {line}
       {withExamples && !line ? (
-        <div className={styles.examples} role="group" aria-label={t.planner.add.examplesLead}>
+        <div className={styles.examples} role="group" aria-label={tPlanner.add.examplesLead}>
           <span className={styles.examplesLead} aria-hidden="true">
-            {t.planner.add.examplesLead}
+            {tPlanner.add.examplesLead}
           </span>
           {examples.map((example) => (
             <Chip

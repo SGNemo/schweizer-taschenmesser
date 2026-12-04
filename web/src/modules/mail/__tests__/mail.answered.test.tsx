@@ -11,7 +11,7 @@ import { disableModule } from '@/core/modules/activation';
 import { getManifest } from '@/core/modules/registry';
 import { setNow } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
-import { t } from '@/strings';
+import { tMail } from '@/strings.mail';
 
 // „Wochenende retten“ F5 (b): the device-local „last message is mine“ flag and „Beantwortet? · Erledigt“.
 // Invented data only.
@@ -160,7 +160,7 @@ describe('„Beantwortet? · Erledigt“', () => {
     await closeAnswered(id);
     expect(asked).toEqual([{ id }]);
     expect((await taskRepo().get(id))?.done).toBe(true);
-    expect(lastToast()?.message).toBe(t.mail.answered.closed);
+    expect(lastToast()?.message).toBe(tMail.answered.closed);
     lastToast()!.action!.run();
     await vi.waitFor(async () => expect((await taskRepo().get(id))?.done).toBe(false));
   });
@@ -176,6 +176,6 @@ describe('„Beantwortet? · Erledigt“', () => {
     bus.on('todo.doneRequested', () => Promise.reject(new Error('x')));
     await closeAnswered(id);
     quiet.mockRestore();
-    expect(lastToast()?.message).toBe(t.mail.answered.failed);
+    expect(lastToast()?.message).toBe(tMail.answered.failed);
   });
 });

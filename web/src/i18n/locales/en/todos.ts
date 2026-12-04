@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { TodosStrings } from '@/strings.todos';
 
-export const todos: Strings['todos'] = {
+export const todos: Strings['todos'] & TodosStrings = {
   picture: { link: "See what's done" },
   inPlan: (day: string) => `in the plan: ${day}`,
   plan: {

@@ -1,0 +1,114 @@
+import { localizeArea } from '@/core/i18n/area';
+import type { Shape } from '@/core/i18n/shape';
+
+/**
+ * German source of the `downloads` texts that only pages loaded on demand read, so they stay off the start path. The parts the start needs (`meta`, `settings`, `torrent`) stay in `t.downloads` (`strings.ts`).
+ * English stays in the catalog part `i18n/locales/en/downloads.ts`.
+ */
+export const deDownloads = {
+  unsupported: {
+    title: 'Den Download-Manager gibt es nur in der Desktop-App',
+    body: 'Auf diesem Gerät lädt der Browser deines Geräts Dateien herunter.',
+  },
+  hint: 'Dateien landen nur im gewählten Ordner. Nemo öffnet oder startet sie nie.',
+  filter: {
+    label: 'Anzeige',
+    all: 'Alle',
+    active: 'Läuft',
+    done: 'Fertig',
+    problems: 'Probleme',
+    none: 'Nichts in dieser Ansicht.',
+  },
+  band: {
+    idle: 'Nichts läuft',
+    one: '1 läuft',
+    many: (n: number) => `${n} laufen`,
+    unit: (n: number) => (n === 1 ? 'läuft' : 'laufen'),
+    short: 'Download',
+    context: (speed: string) => `mit ${speed}/s`,
+    contextIdle: 'Neue Downloads erscheinen hier.',
+  },
+  folder: {
+    show: 'Zielordner zeigen',
+  },
+  add: {
+    button: 'Download eintragen',
+    title: 'Download eintragen',
+    url: 'Adresse (http:// oder https://)',
+    folder: 'Ordner',
+    pick: 'Ordner wählen',
+    hash: 'Prüfsumme (optional, SHA-256 oder SHA-512)',
+    hashHelp: 'Nach dem Download wird die Datei damit verglichen.',
+    folderHelp: 'Ändern mit „Ordner wählen“.',
+    submit: 'Herunterladen',
+    cancel: 'Abbrechen',
+    http: 'Diese Adresse ist nicht verschlüsselt (HTTP).',
+  },
+  errors: {
+    scheme: 'Nur Adressen mit http:// oder https:// gehen.',
+    url: 'Das ist keine gültige Adresse.',
+    dir: 'Nemo speichert nur in Ordnern, die du mit „Ordner wählen“ ausgesucht hast. Wähle den Ordner dort aus.',
+    blocked: 'Von Adressen im Heimnetz oder auf diesem PC lädt Nemo nichts herunter.',
+    hash: 'Die Prüfsumme muss 64 (SHA-256) oder 128 (SHA-512) Zeichen aus 0–9 und a–f haben.',
+    other: 'Das hat nicht geklappt.',
+  },
+  state: {
+    queued: 'Wartet',
+    running: 'Lädt',
+    paused: 'Pausiert',
+    done: 'Fertig',
+    failed: 'Fehlgeschlagen',
+  },
+  failed: {
+    http: 'Der Server hat die Datei nicht geliefert.',
+    io: 'Die Datei konnte nicht geschrieben werden.',
+    checksum: 'Die Prüfsumme stimmt nicht. Die Datei wurde gelöscht.',
+    size: 'Die Datei ist unvollständig angekommen.',
+    blocked:
+      'Die Adresse führt ins Heimnetz oder auf diesen PC. Von dort lädt Nemo nichts. Prüfe die Adresse.',
+    redirect:
+      'Die Adresse leitet zu oft weiter oder auf eine unverschlüsselte Adresse. Prüfe die Adresse oder hole die Datei direkt von der Seite des Anbieters.',
+    url: 'Die gespeicherte Adresse ist ungültig.',
+    scheme: 'Nur Adressen mit http:// oder https:// gehen.',
+  },
+  row: {
+    eta: (d: string) => `noch ${d}`,
+    progress: (done: string, total: string) => `${done} von ${total}`,
+    unknownTotal: (done: string) => `${done} geladen`,
+    speed: (perSecond: string) => `${perSecond}/s`,
+    limited: (perSecond: string) => `Limit ${perSecond}/s`,
+  },
+  actions: {
+    pause: 'Pausieren',
+    resume: 'Fortsetzen',
+    retry: 'Erneut versuchen',
+    reveal: 'Im Ordner zeigen',
+    remove: 'Aus der Liste entfernen',
+    removeData: 'Mit Datei löschen',
+    more: 'Mehr',
+  },
+  checksum: {
+    label: 'SHA-256',
+    verify: 'Prüfsumme vergleichen',
+    verifyTitle: 'Prüfsumme vergleichen',
+    field: 'Prüfsumme (SHA-256 oder SHA-512)',
+    match: 'Stimmt überein',
+    mismatch: 'Stimmt nicht überein',
+    submit: 'Vergleichen',
+  },
+  deleteData: {
+    title: 'Datei löschen?',
+    body: (name: string) => `„${name}“ wird vom Datenträger gelöscht, auch eine unfertige Datei.`,
+    confirm: 'Löschen',
+  },
+  empty: {
+    title: 'Noch keine Downloads',
+    body: 'Füge eine Adresse ein oder lade im Browser etwas herunter. Nichts wird automatisch geöffnet.',
+  },
+} as const;
+
+/** Shape of these texts in every language. */
+export type DownloadsStrings = Shape<typeof deDownloads>;
+
+/** `downloads` page texts in the current language (catalog part `downloads`, then German). */
+export const tDownloads: typeof deDownloads = localizeArea(deDownloads, 'downloads');

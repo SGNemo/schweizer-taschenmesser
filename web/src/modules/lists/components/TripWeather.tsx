@@ -4,8 +4,8 @@ import { daysBetween, today } from '@/core/time/dates';
 import { fetchForecast, searchPlaces, type DayRow } from '@/core/weather/api';
 import { conditionId } from '@/core/weather/scene';
 import { tWeather } from '@/strings.weather';
-import { t } from '@/strings';
 import { Button } from '@/ui';
+import { tLists } from '@/strings.lists';
 
 /** Days ahead the forecast reaches (today plus six). */
 export const FORECAST_DAYS = 7;
@@ -20,7 +20,7 @@ export const inForecastRange = (tripDate: string, day: string): boolean => {
 export function packingHint(
   day: Pick<DayRow, 'min' | 'max' | 'rain' | 'group'>,
 ): string | undefined {
-  const h = t.lists.tripWeather;
+  const h = tLists.tripWeather;
   if (day.rain >= 50 || ['rain', 'showers', 'drizzle', 'thunder'].includes(day.group))
     return h.rain;
   if (day.max >= 27) return h.hot;
@@ -41,7 +41,7 @@ type State =
 export function TripWeather({ place, tripDate }: { place: string; tripDate: string }) {
   const [state, setState] = useState<State>({ kind: 'idle' });
   const w = tWeather.get();
-  const h = t.lists.tripWeather;
+  const h = tLists.tripWeather;
 
   async function check() {
     setState({ kind: 'loading' });

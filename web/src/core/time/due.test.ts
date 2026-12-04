@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadCatalog } from '@/core/i18n/catalogs';
 import { setLang, type Lang } from '@/core/i18n/lang';
-import { t } from '@/strings';
 import { dueState, dueTone, pastDay } from './due';
+import { tPantry } from '@/strings.pantry';
 
 afterEach(() => setLang('de'));
 
@@ -51,7 +51,7 @@ describe('overdue wording in every active language (N08)', () => {
     const yesterday = dueState('2026-09-28', TODAY).label;
     expect(yesterday).toBe(week);
     expect(dueState('2026-09-17', TODAY).label).toBe(older);
-    expect(t.pantry.expiredOn(pastDay('2026-09-28', TODAY))).toBe(pantry);
+    expect(tPantry.expiredOn(pastDay('2026-09-28', TODAY))).toBe(pantry);
     expect(`${yesterday} ${older}`).not.toMatch(
       /\d+ (Tagen|days|días|jours|dias)|gestern|yesterday/,
     );

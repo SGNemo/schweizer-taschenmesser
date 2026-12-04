@@ -10,6 +10,7 @@ import { loadPrefs, savePrefs, type UpdatePrefs } from '@/core/update/prefs';
 import { t } from '@/strings';
 import { useUiStore } from '@/stores/ui';
 import { Button, patternStyles, SelectField, Switch } from '@/ui';
+import { tBackup } from '@/strings.backup';
 
 const s = t.setup.steps.backupupdates;
 
@@ -41,7 +42,7 @@ export default function BackupUpdatesStep({ registerCommit }: SetupStepProps) {
       backupFileName(),
       await serializeSealedBackup(await createBackup()),
     );
-    if (result === 'saved') toast(t.backup.exported);
+    if (result === 'saved') toast(tBackup.exported);
   }
 
   const values = draft ?? prefs;

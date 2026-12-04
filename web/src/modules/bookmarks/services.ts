@@ -10,6 +10,7 @@ import { fetchPreviewFor, previewEnabled } from './preview';
 import { itemRepo } from './repo';
 import { KINDS, type Kind } from './schema';
 import { getThinkLength, thinkUntilFrom } from './thinkLength';
+import { tBookmarks } from '@/strings.bookmarks';
 
 /** "Do., 19. Nov." – the day a Bedenkzeit ends, in toasts and row meta. */
 export const thinkDay = (d: string): string =>
@@ -49,8 +50,8 @@ export async function addRequested(req: {
       if (same.thinkUntil && !same.done)
         useUiStore
           .getState()
-          .toast(t.bookmarks.think.toast(thinkDay(same.thinkUntil)), undefined, 'check', {
-            label: t.bookmarks.think.view,
+          .toast(tBookmarks.think.toast(thinkDay(same.thinkUntil)), undefined, 'check', {
+            label: tBookmarks.think.view,
             run: () => openRoute('/bookmarks'),
           });
       return;
@@ -58,7 +59,7 @@ export async function addRequested(req: {
     const price =
       Number.isInteger(req.priceCents) && (req.priceCents ?? 0) >= 1 ? req.priceCents : undefined;
     const thinkUntil = req.thinkUntil ?? thinkUntilFrom(today(), await getThinkLength());
-    const { entry } = await undoable(t.bookmarks.think.group, () =>
+    const { entry } = await undoable(tBookmarks.think.group, () =>
       itemRepo.create({
         title,
         kind: kindOf(req.kind, 'buy'),
@@ -72,7 +73,7 @@ export async function addRequested(req: {
     );
     const { toast } = useUiStore.getState();
     toast(
-      thinkUntil ? t.bookmarks.think.toast(thinkDay(thinkUntil)) : t.bookmarks.think.group,
+      thinkUntil ? tBookmarks.think.toast(thinkDay(thinkUntil)) : tBookmarks.think.group,
       entry
         ? {
             label: t.ui.undo,
@@ -81,7 +82,7 @@ export async function addRequested(req: {
           }
         : undefined,
       'check',
-      { label: t.bookmarks.think.view, run: () => openRoute('/bookmarks') },
+      { label: tBookmarks.think.view, run: () => openRoute('/bookmarks') },
     );
     return;
   }

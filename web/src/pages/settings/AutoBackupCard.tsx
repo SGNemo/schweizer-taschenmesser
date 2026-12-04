@@ -17,10 +17,10 @@ import {
 } from '@/core/backup/auto';
 import { AUTO_PASSPHRASE_SECRET } from '@/core/backup/safety';
 import { getPlatform } from '@/core/platform';
-import { t } from '@/strings';
 import { useUiStore } from '@/stores/ui';
 import { Button, Card, SelectField, Switch, TextField } from '@/ui';
 import styles from './settings.module.css';
+import { tBackup } from '@/strings.backup';
 
 const stampToText = (stamp: string): string =>
   `${stamp.slice(6, 8)}.${stamp.slice(4, 6)}.${stamp.slice(0, 4)} ${stamp.slice(9, 11)}:${stamp.slice(11, 13)}`;
@@ -65,8 +65,8 @@ export function AutoBackupCard({ onOpen }: { onOpen: (text: string, passphrase: 
     return (
       <Card>
         <div className={styles.form}>
-          <p className={styles.legend}>{t.backup.autoTitle}</p>
-          <p className={styles.muted}>{t.backup.autoUnsupported}</p>
+          <p className={styles.legend}>{tBackup.autoTitle}</p>
+          <p className={styles.muted}>{tBackup.autoUnsupported}</p>
         </div>
       </Card>
     );
@@ -81,7 +81,7 @@ export function AutoBackupCard({ onOpen }: { onOpen: (text: string, passphrase: 
 
   async function savePassphrase() {
     setError(undefined);
-    if (!(await setAutoPassphrase(pass))) return setError(t.backup.passphraseTooShort);
+    if (!(await setAutoPassphrase(pass))) return setError(tBackup.passphraseTooShort);
     setPass('');
     setHasPass(true);
   }
@@ -91,20 +91,20 @@ export function AutoBackupCard({ onOpen }: { onOpen: (text: string, passphrase: 
     setError(undefined);
     const outcome = await runAutoBackup({ force: true });
     setBusy(false);
-    if (outcome.status === 'created') toast(t.backup.autoCreated);
+    if (outcome.status === 'created') toast(tBackup.autoCreated);
     else if (outcome.status === 'skipped' && outcome.reason === 'no-passphrase')
-      setError(t.backup.autoNeedPassphrase);
-    else if (outcome.status === 'failed') setError(t.backup.autoLastFailed);
+      setError(tBackup.autoNeedPassphrase);
+    else if (outcome.status === 'failed') setError(tBackup.autoLastFailed);
     await refresh();
   }
 
   async function open(name: string) {
     const passphrase = await platform.secrets.get(AUTO_PASSPHRASE_SECRET);
-    if (!passphrase) return setError(t.backup.autoNeedPassphrase);
+    if (!passphrase) return setError(tBackup.autoNeedPassphrase);
     try {
       onOpen(await readAutoBackup(name), passphrase);
     } catch {
-      setError(t.backup.errors.invalid);
+      setError(tBackup.errors.invalid);
     }
   }
 
@@ -116,32 +116,32 @@ export function AutoBackupCard({ onOpen }: { onOpen: (text: string, passphrase: 
         mime: 'application/json',
       });
     } catch {
-      setError(t.backup.errors.invalid);
+      setError(tBackup.errors.invalid);
     }
   }
 
   return (
     <Card>
       <div className={styles.form}>
-        <p className={styles.legend}>{t.backup.autoTitle}</p>
-        <p className={styles.muted}>{t.backup.autoIntro}</p>
+        <p className={styles.legend}>{tBackup.autoTitle}</p>
+        <p className={styles.muted}>{tBackup.autoIntro}</p>
         <Switch
-          label={t.backup.autoEnable}
+          label={tBackup.autoEnable}
           checked={config.enabled}
           onChange={(enabled) => void update({ enabled })}
         />
         <SelectField
-          label={t.backup.autoInterval}
+          label={tBackup.autoInterval}
           value={config.interval}
           onChange={(e) =>
             void update({ interval: e.target.value as AutoBackupConfig['interval'] })
           }
         >
-          <option value="daily">{t.backup.autoDaily}</option>
-          <option value="weekly">{t.backup.autoWeekly}</option>
+          <option value="daily">{tBackup.autoDaily}</option>
+          <option value="weekly">{tBackup.autoWeekly}</option>
         </SelectField>
         <TextField
-          label={t.backup.autoKeep}
+          label={tBackup.autoKeep}
           type="number"
           min={MIN_KEEP}
           max={MAX_KEEP}
@@ -149,8 +149,8 @@ export function AutoBackupCard({ onOpen }: { onOpen: (text: string, passphrase: 
           onChange={(e) => void update({ keep: Number(e.target.value) })}
         />
         <TextField
-          label={t.backup.autoPassphrase}
-          hint={hasPass ? t.backup.autoPassphraseSet : t.backup.autoPassphraseHint}
+          label={tBackup.autoPassphrase}
+          hint={hasPass ? tBackup.autoPassphraseSet : tBackup.autoPassphraseHint}
           type="password"
           autoComplete="new-password"
           value={pass}
@@ -158,10 +158,10 @@ export function AutoBackupCard({ onOpen }: { onOpen: (text: string, passphrase: 
         />
         <div className={styles.row}>
           <Button onClick={() => void savePassphrase()} disabled={!pass}>
-            {t.backup.autoSavePassphrase}
+            {tBackup.autoSavePassphrase}
           </Button>
           <Button onClick={() => void runNow()} disabled={busy}>
-            {t.backup.autoRunNow}
+            {tBackup.autoRunNow}
           </Button>
         </div>
         {error ? (
@@ -170,19 +170,19 @@ export function AutoBackupCard({ onOpen }: { onOpen: (text: string, passphrase: 
           </p>
         ) : null}
         <p className={styles.muted} data-testid="auto-backup-last">
-          {t.backup.autoLast}:{' '}
+          {tBackup.autoLast}:{' '}
           {last
             ? formatTimestamp(new Date(last.at).getTime(), DATE_TIME_NUMERIC)
-            : t.backup.autoNever}
-          {last && !last.ok ? ` – ${t.backup.autoLastFailed}` : ''}
+            : tBackup.autoNever}
+          {last && !last.ok ? ` – ${tBackup.autoLastFailed}` : ''}
         </p>
-        <p className={styles.legend}>{t.backup.autoFiles}</p>
-        {files.length === 0 ? <p className={styles.muted}>{t.backup.autoNoFiles}</p> : null}
+        <p className={styles.legend}>{tBackup.autoFiles}</p>
+        {files.length === 0 ? <p className={styles.muted}>{tBackup.autoNoFiles}</p> : null}
         {files.map((f) => (
           <div key={f.name} className={styles.row}>
             <span>{stampToText(f.stamp)}</span>
-            <Button onClick={() => void open(f.name)}>{t.backup.autoUse}</Button>
-            <Button onClick={() => void saveAs(f.name)}>{t.backup.autoSaveAs}</Button>
+            <Button onClick={() => void open(f.name)}>{tBackup.autoUse}</Button>
+            <Button onClick={() => void saveAs(f.name)}>{tBackup.autoSaveAs}</Button>
           </div>
         ))}
       </div>

@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { ExchangeStrings } from '@/strings.exchange';
 
-export const exchange: Strings['exchange'] = {
+export const exchange: Strings['exchange'] & ExchangeStrings = {
   meta: {
     name: 'Device drop',
     description:

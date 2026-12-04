@@ -20,6 +20,7 @@ import { hardDue } from '../plannable';
 import { payWithUndo } from '../quickActions';
 import { invoiceRepo } from '../repo';
 import { PayForm } from './PayStep';
+import { tInvoices } from '@/strings.invoices';
 
 export default function InvoicePlanPanel({ id, compact }: PlanPanelProps) {
   const invoice = useLiveQuery(async () => (await invoiceRepo.get(id)) ?? null, [id]);
@@ -28,7 +29,7 @@ export default function InvoicePlanPanel({ id, compact }: PlanPanelProps) {
   if (invoice.status !== 'open')
     return (
       <>
-        <PanelNote>{t.invoices.payStep.alreadyPaid}</PanelNote>
+        <PanelNote>{tInvoices.payStep.alreadyPaid}</PanelNote>
         <PlanPanelFoot />
       </>
     );
@@ -49,7 +50,7 @@ export default function InvoicePlanPanel({ id, compact }: PlanPanelProps) {
           }
           action={
             <Button variant="ghost" onClick={() => void payWithUndo(invoice.id)}>
-              {t.invoices.paid}
+              {tInvoices.paid}
             </Button>
           }
         >
@@ -58,7 +59,7 @@ export default function InvoicePlanPanel({ id, compact }: PlanPanelProps) {
       </PanelLines>
     );
   }
-  const d = t.invoices.ext.dunning;
+  const d = tInvoices.ext.dunning;
   return (
     <>
       {invoice.dunningLevel ? (

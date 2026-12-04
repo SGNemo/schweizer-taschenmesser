@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getSettings } from '@/core/settings/settings';
 import { today } from '@/core/time/dates';
-import { t } from '@/strings';
 import { Button, Dialog } from '@/ui';
 import { findOld, findReused } from '../audit';
 import { findBreached } from '../breach';
 import { defaultSettings, settingsSchema } from '../settings';
 import { measureStrength, StrengthUnavailable } from '../strength';
 import type { DecryptedEntry } from '../vault';
+import { tAccounts } from '@/strings.accounts';
 
 /** Entries checked for strength per run (zxcvbn is slow for very large vaults). */
 const MAX_CHECKED = 400;
@@ -28,7 +28,7 @@ export function AuditDialog({
   onOpenEntry: (id: string) => void;
 }) {
   return (
-    <Dialog open={open} onClose={onClose} title={t.accounts.audit.title}>
+    <Dialog open={open} onClose={onClose} title={tAccounts.audit.title}>
       {open ? <Body entries={entries} onOpenEntry={(id) => (onClose(), onOpenEntry(id))} /> : null}
     </Dialog>
   );
@@ -41,7 +41,7 @@ function Body({
   entries: readonly DecryptedEntry[];
   onOpenEntry: (id: string) => void;
 }) {
-  const a = t.accounts.audit;
+  const a = tAccounts.audit;
   const [weak, setWeak] = useState<string[]>();
   const [progress, setProgress] = useState(0);
   const [unavailable, setUnavailable] = useState(false);

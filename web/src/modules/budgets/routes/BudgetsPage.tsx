@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { getMeta, setMeta } from '@/core/db/metaKv';
 import { loadModuleStates } from '@/core/modules/activation';
+import { tBudgets } from '@/strings.budgets';
 // Sanctioned cross-module read access (see CLAUDE.md): finance/public only.
 import { listAccounts } from '@/modules/finance/public';
 import { useSearchParams } from 'react-router';
@@ -168,7 +169,7 @@ export default function BudgetsPage() {
 
   const categories = data?.categories ?? [];
   const categoryName = (id: string) =>
-    categories.find((c) => c.id === id)?.name ?? t.budgets.unknownCategory;
+    categories.find((c) => c.id === id)?.name ?? tBudgets.unknownCategory;
   const taken = new Set((data?.budgets ?? []).map((b) => b.categoryId));
   const rows = [...(data?.rows ?? [])].sort((a, b) =>
     categoryName(a.budget.categoryId).localeCompare(categoryName(b.budget.categoryId), 'de'),
@@ -192,16 +193,16 @@ export default function BudgetsPage() {
   return (
     <>
       <PageHeader
-        title={t.budgets.title}
+        title={tBudgets.title}
         // The month switch is a short first row; the goals start with cards.
         besideContent={tab === 'budgets'}
         views={
           <Tabs
-            label={t.budgets.tabs}
+            label={tBudgets.tabs}
             value={tab}
             options={[
-              { value: 'budgets', label: t.budgets.tabBudgets },
-              { value: 'goals', label: t.budgets.tabGoals },
+              { value: 'budgets', label: tBudgets.tabBudgets },
+              { value: 'goals', label: tBudgets.tabGoals },
             ]}
             onChange={setTab}
           />
@@ -215,7 +216,7 @@ export default function BudgetsPage() {
             onClick={() => setBudgetTarget({ draft: true })}
           >
             <Icon name="plus" size={18} />
-            {t.budgets.addBudget}
+            {tBudgets.addBudget}
           </PageAction>
         ) : (
           <PageAction
@@ -224,7 +225,7 @@ export default function BudgetsPage() {
             onClick={() => setGoalTarget({ draft: true })}
           >
             <Icon name="plus" size={18} />
-            {t.budgets.addGoal}
+            {tBudgets.addGoal}
           </PageAction>
         )}
         <StartDataMenu moduleId="budgets" items={[advancedItem]} />
@@ -245,10 +246,10 @@ export default function BudgetsPage() {
         <>
           {!loading && !financeOn ? (
             <EmptyState
-              title={t.budgets.needFinance}
+              title={tBudgets.needFinance}
               motif={<SignatureMark id="envelope" size={64} />}
             >
-              <p>{t.budgets.needFinanceHint}</p>
+              <p>{tBudgets.needFinanceHint}</p>
             </EmptyState>
           ) : (
             <>
@@ -257,11 +258,11 @@ export default function BudgetsPage() {
               <div
                 className={styles.monthNav}
                 role="group"
-                aria-label={t.budgets.month}
+                aria-label={tBudgets.month}
                 data-testid="budget-month-nav"
               >
                 <IconButton
-                  label={t.budgets.prevMonth}
+                  label={tBudgets.prevMonth}
                   onClick={() => setMonth(addMonthsToMonth(month, -1))}
                 >
                   <span aria-hidden="true">‹</span>
@@ -270,7 +271,7 @@ export default function BudgetsPage() {
                   {formatMonth(month)}
                 </strong>
                 <IconButton
-                  label={t.budgets.nextMonth}
+                  label={tBudgets.nextMonth}
                   onClick={() => setMonth(addMonthsToMonth(month, 1))}
                 >
                   <span aria-hidden="true">›</span>
@@ -288,19 +289,19 @@ export default function BudgetsPage() {
               ) : null}
               {data && budgets.length === 0 ? (
                 <EmptyState
-                  title={t.budgets.emptyBudgets}
+                  title={tBudgets.emptyBudgets}
                   testId="budgets-empty"
                   motif={<SignatureMark id="envelope" size={64} />}
                 >
                   {canAddBudget ? (
                     <Button variant="primary" onClick={() => setBudgetTarget({ draft: true })}>
-                      {t.budgets.emptyBudgetAction}
+                      {tBudgets.emptyBudgetAction}
                     </Button>
                   ) : null}
                   <ExampleBars />
                 </EmptyState>
               ) : null}
-              <ItemList layout="grid" label={t.budgets.listBudgets}>
+              <ItemList layout="grid" label={tBudgets.listBudgets}>
                 {rows.map((r) => {
                   const b = r.budget;
                   const s = r.status;
@@ -348,13 +349,13 @@ export default function BudgetsPage() {
                             }
                           >
                             {mask(
-                              `${t.budgets.spentOf(
+                              `${tBudgets.spentOf(
                                 formatMoney(s.spent, cur),
                                 formatMoney(s.limit, cur),
                               )} · ${
                                 s.remaining >= 0
-                                  ? t.budgets.left(formatMoney(s.remaining, cur))
-                                  : t.budgets.over(formatMoney(-s.remaining, cur))
+                                  ? tBudgets.left(formatMoney(s.remaining, cur))
+                                  : tBudgets.over(formatMoney(-s.remaining, cur))
                               }`,
                             )}
                           </span>
@@ -410,7 +411,7 @@ export default function BudgetsPage() {
             </EmptyState>
           ) : null}
           {/* Two columns on a wide screen, one below 900 px (hand-off 03 "Layout"). */}
-          <ul className={styles.goalGrid} aria-label={t.budgets.tabGoals}>
+          <ul className={styles.goalGrid} aria-label={tBudgets.tabGoals}>
             {openGoals.map((g) => goalCard(g))}
           </ul>
           {reachedGoals.length > 0 ? (

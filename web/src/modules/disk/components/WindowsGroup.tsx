@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import type { CareTool, CareTools } from '@/core/platform/optimize';
-import { t } from '@/strings';
 import { Button, Icon } from '@/ui';
 import {
   GPU_SCHED_BUILD,
@@ -12,6 +11,7 @@ import { GuidedCard } from './GuidedCard';
 import { MeasureFacts, MeasureGroup } from './MeasureGroup';
 import { stateText } from './ProfilePreview';
 import styles from './Measures.module.css';
+import { tDisk } from '@/strings.disk';
 
 type Fold = [boolean, (open: boolean) => void];
 
@@ -44,9 +44,9 @@ export function WindowsGroup({
   /** Reads the gated values again ("Nachsehen" of a verified row). */
   onCheckReads: () => Promise<void>;
 }) {
-  const o = t.disk.opt;
+  const o = tDisk.opt;
   const g = o.guide;
-  const s = t.disk.startup;
+  const s = tDisk.startup;
   const [machineFailed, setMachineFailed] = useState(false);
   const has = (tool: CareTool) => tools?.tools.includes(tool) ?? false;
   const showMachine = machine !== null && has('startupApps');

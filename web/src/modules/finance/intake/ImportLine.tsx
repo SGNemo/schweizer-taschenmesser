@@ -7,7 +7,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ImportPreview } from '@/core/importer/ImportPreview';
 import { getPlatform } from '@/core/platform';
-import { t } from '@/strings';
 import { Button, Dialog, Icon, ListSurface } from '@/ui';
 import { BANK_ACCEPT } from './checkFile';
 import {
@@ -22,13 +21,14 @@ import {
 import { useImportLines, type HeldFile } from './lineStore';
 import { countParts, refusalText, selectedCounts, splitSentence, titleOf } from './lineText';
 import styles from './ImportLine.module.css';
+import { tFinance } from '@/strings.finance';
 
 /**
  * Package 4b: the other ways in, named once under "Datei einlesen" (COPY §7): "Teilen → Nemo" in the Android app, and
  * in the installed PWA where its share target exists (Chromium, `display-mode: standalone`); elsewhere nothing.
  */
 export function shareHint(): string {
-  const i = t.finance.import;
+  const i = tFinance.import;
   if (getPlatform().share.takePendingFile) return i.shareAndroid;
   if (getPlatform().kind !== 'web' || typeof window === 'undefined') return '';
   const standalone = window.matchMedia?.('(display-mode: standalone)').matches === true;
@@ -41,7 +41,7 @@ export function shareHint(): string {
  * (bound to the button, polite) and the focus stays on the button (A11Y §7).
  */
 export function PickBankFile() {
-  const i = t.finance.import;
+  const i = tFinance.import;
   const input = useRef<HTMLInputElement>(null);
   const [refused, setRefused] = useState('');
   const [hint] = useState(shareHint);
@@ -129,7 +129,7 @@ function ImportLine({
   /** More than one line: each names its file (A11Y §7). */
   several: boolean;
 }) {
-  const i = t.finance.import;
+  const i = tFinance.import;
   const s = file.state;
   const titleRef = useRef<HTMLSpanElement>(null);
   const undoRef = useRef<HTMLSpanElement>(null);
@@ -177,7 +177,7 @@ function ImportLine({
       setFailed(true);
       // Said again on a second failure in a row (a region speaks only when its text changes).
       useImportLines.setState({ say: '' });
-      setTimeout(() => useImportLines.setState({ say: t.finance.import.failed }), 50);
+      setTimeout(() => useImportLines.setState({ say: tFinance.import.failed }), 50);
       // The pressed button was disabled while it ran: the focus goes to the line's title, never to <body>.
       titleRef.current?.focus();
     } finally {

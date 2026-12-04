@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { RemoteStrings } from '@/strings.remote';
 
-export const remote: Strings['remote'] = {
+export const remote: Strings['remote'] & RemoteStrings = {
   meta: {
     name: 'Remote',
     description:

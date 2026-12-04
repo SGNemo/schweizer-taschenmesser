@@ -2,12 +2,12 @@ import { useState } from 'react';
 import type { Stored } from '@/core/db/types';
 import { formatMoney } from '@/core/money';
 import { formatDay, today } from '@/core/time/dates';
-import { t } from '@/strings';
 import { Card, Icon, Segmented, SensitiveValue } from '@/ui';
 import { Bars, Donut } from '@/ui/charts';
 import { invoiceOverview } from '../overview';
 import type { Invoice } from '../schema';
 import styles from './InvoicesOverview.module.css';
+import { tInvoices } from '@/strings.invoices';
 
 type Shown = 'open' | 'paid';
 
@@ -27,7 +27,7 @@ export function InvoicesOverview({
   /** Opens the list with the invoices past their date (the late figure's count is the link). */
   onShowLate?: () => void;
 }) {
-  const o = t.invoices.ext.overview;
+  const o = tInvoices.ext.overview;
   const day = today();
   const ov = invoiceOverview(invoices, day);
   const [shown, setShown] = useState<Shown>('open');

@@ -8,17 +8,17 @@
 import type { DueNotification, NotificationSource } from '@/core/modules/types';
 import { getPlatform } from '@/core/platform';
 import { getSettings } from '@/core/settings/settings';
-import { t } from '@/strings';
 import { loadBursts, type Burst } from './notice';
 import { settings, type ExchangeSettings } from './settings';
+import { tExchange } from '@/strings.exchange';
 
 /** The words of one burst (counts only). */
 export function burstText(b: Burst): { title: string; body: string } {
-  const s = t.exchange.notice;
+  const s = tExchange.notice;
   const parts: string[] = [];
   if (b.items > 0) parts.push(s.items(b.items));
   if (b.files > 0) parts.push(s.files(b.files));
-  if (b.asking > 0) parts.push(t.exchange.widget.asking(b.asking));
+  if (b.asking > 0) parts.push(tExchange.widget.asking(b.asking));
   return { title: s.title, body: parts.join(' · ') };
 }
 

@@ -32,6 +32,7 @@ import {
   Switch,
   TextField,
 } from '@/ui';
+import { tBudgets } from '@/strings.budgets';
 // Sanctioned cross-module read access (see CLAUDE.md): finance/public only.
 import { listAccounts } from '@/modules/finance/public';
 import { loadModuleStates } from '@/core/modules/activation';
@@ -80,7 +81,7 @@ export function BudgetEditor({
       askAfterTyping
       open={target !== null}
       onClose={onClose}
-      title={existing ? t.budgets.editBudget : t.budgets.addBudget}
+      title={existing ? tBudgets.editBudget : tBudgets.addBudget}
     >
       {target ? (
         <BudgetFields
@@ -146,7 +147,7 @@ function BudgetFields({
   return (
     <Form onSubmit={save}>
       <SelectField
-        label={t.budgets.category}
+        label={tBudgets.category}
         value={categoryId}
         onChange={(e) => setCategoryId(e.target.value)}
         required
@@ -159,7 +160,7 @@ function BudgetFields({
         ))}
       </SelectField>
       <TextField
-        label={t.budgets.limit[period]}
+        label={tBudgets.limit[period]}
         inputMode="decimal"
         placeholder="0,00"
         value={limit}
@@ -214,7 +215,7 @@ function BudgetFields({
       >
         <Button onClick={onClose}>{t.actions.cancel}</Button>
         <Button type="submit" variant="primary" disabled={!categoryId}>
-          {existing ? t.actions.save : t.budgets.addBudget}
+          {existing ? t.actions.save : tBudgets.addBudget}
         </Button>
       </FormActions>
     </Form>
@@ -289,7 +290,7 @@ export function GoalEditor({ target, onClose }: { target: GoalTarget; onClose: (
       askAfterTyping
       open={target !== null}
       onClose={onClose}
-      title={existing ? t.budgets.editGoal : t.budgets.addGoal}
+      title={existing ? tBudgets.editGoal : tBudgets.addGoal}
     >
       {target ? (
         <GoalFields
@@ -362,7 +363,7 @@ function GoalFields({
   return (
     <Form onSubmit={save}>
       <TextField
-        label={t.budgets.goalName}
+        label={tBudgets.goalName}
         value={name}
         onChange={(e) => setName(e.target.value)}
         required
@@ -370,7 +371,7 @@ function GoalFields({
       />
       <Split>
         <TextField
-          label={t.budgets.target}
+          label={tBudgets.target}
           inputMode="decimal"
           placeholder="0,00"
           value={target}
@@ -382,7 +383,7 @@ function GoalFields({
           required
         />
         <TextField
-          label={t.budgets.deadline}
+          label={tBudgets.deadline}
           type="date"
           value={deadline}
           onChange={(e) => setDeadline(e.target.value)}
@@ -440,7 +441,7 @@ function GoalFields({
       >
         <Button onClick={onClose}>{t.actions.cancel}</Button>
         <Button type="submit" variant="primary">
-          {existing ? t.actions.save : t.budgets.addGoal}
+          {existing ? t.actions.save : tBudgets.addGoal}
         </Button>
       </FormActions>
     </Form>
@@ -615,11 +616,11 @@ export function HistoryDialog({
       askAfterTyping
       open={goal !== null}
       onClose={onClose}
-      title={goal ? t.budgets.historyTitle(goal.name) : ''}
+      title={goal ? tBudgets.historyTitle(goal.name) : ''}
     >
       {goal ? (
         deposits.length === 0 ? (
-          <p>{t.budgets.noDeposits}</p>
+          <p>{tBudgets.noDeposits}</p>
         ) : (
           <>
             {/* The dialog's figure: with "Werte ausblenden" its tap reveals the amounts of the list below. */}

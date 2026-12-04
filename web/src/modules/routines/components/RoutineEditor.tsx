@@ -41,6 +41,7 @@ import { routineRepo } from '../repo';
 import { DAYPARTS, type Daypart } from '../schema';
 import { ROUTINE_START_IDS, ROUTINE_STARTS, type RoutineStartId } from '../starts';
 import styles from './RoutineEditor.module.css';
+import { tRoutines } from '@/strings.routines';
 
 /** A new routine (optionally filled from a start) or one to edit; null = closed. */
 export type RoutineTarget = StoredRoutine | { draft: true; start?: RoutineStartId } | null;
@@ -66,7 +67,7 @@ export function RoutineEditor({
     <Dialog
       open={target !== null}
       onClose={onClose}
-      title={existing ? t.routines.edit : t.routines.add}
+      title={existing ? tRoutines.edit : tRoutines.add}
       askAfterTyping
     >
       {target ? (
@@ -96,7 +97,7 @@ function Fields({
   const day = today();
   const initialRule = existing?.repeat ?? (start ? ROUTINE_STARTS[start].repeat : WEEKLY);
   const [chosen, setChosen] = useState<RoutineStartId | undefined>(start);
-  const [name, setName] = useState(existing?.name ?? (start ? t.routines.starts[start].name : ''));
+  const [name, setName] = useState(existing?.name ?? (start ? tRoutines.starts[start].name : ''));
   const [room, setRoom] = useState(existing?.room ?? '');
   const [rhythm, setRhythm] = useState<Rhythm>(rhythmOf(initialRule));
   const [days, setDays] = useState<number[]>(initialRule.byWeekday ?? []);
@@ -106,11 +107,7 @@ function Fields({
     existing ? existing.daypart : start ? ROUTINE_STARTS[start].daypart : undefined,
   );
   const [steps, setSteps] = useState(
-    existing
-      ? stepsText(stepsOf(existing))
-      : start
-        ? t.routines.starts[start].steps.join('\n')
-        : '',
+    existing ? stepsText(stepsOf(existing)) : start ? tRoutines.starts[start].steps.join('\n') : '',
   );
   const [people, setPeople] = useState((existing?.people ?? []).join(', '));
   // "Nächstes Mal": the day it is due next. A new routine starts today.
@@ -136,16 +133,16 @@ function Fields({
 
   /** A start fills the form; the name only when it is empty or still the name of another start. */
   function choose(id: RoutineStartId | undefined) {
-    const startNames: string[] = ROUTINE_START_IDS.map((s) => t.routines.starts[s].name);
+    const startNames: string[] = ROUTINE_START_IDS.map((s) => tRoutines.starts[s].name);
     const keepName = name.trim() !== '' && !startNames.includes(name.trim());
     const rule = id ? ROUTINE_STARTS[id].repeat : WEEKLY;
     setChosen(id);
-    if (!keepName) setName(id ? t.routines.starts[id].name : '');
+    if (!keepName) setName(id ? tRoutines.starts[id].name : '');
     setRhythm(rhythmOf(rule));
     setDays(rule.byWeekday ? [...rule.byWeekday] : []);
     setCustom(rule);
     setDaypart(id ? ROUTINE_STARTS[id].daypart : undefined);
-    setSteps(id ? t.routines.starts[id].steps.join('\n') : '');
+    setSteps(id ? tRoutines.starts[id].steps.join('\n') : '');
     setMinutes(id ? String(ROUTINE_STARTS[id].minutes) : '');
     setPlanner(id ? ROUTINE_STARTS[id].planner : true);
     setError('');
@@ -219,7 +216,7 @@ function Fields({
       ) : null}
       {existing ? null : (
         <fieldset className={styles.fieldset}>
-          <legend className={styles.legend}>{t.routines.starts.label}</legend>
+          <legend className={styles.legend}>{tRoutines.starts.label}</legend>
           <div className={styles.chips}>
             {ROUTINE_START_IDS.map((id) => (
               <button
@@ -230,7 +227,7 @@ function Fields({
                 onClick={() => choose(id)}
               >
                 {chosen === id ? <Icon name="check" size={16} /> : null}
-                {t.routines.starts[id].label}
+                {tRoutines.starts[id].label}
               </button>
             ))}
             <button
@@ -240,14 +237,14 @@ function Fields({
               onClick={() => choose(undefined)}
             >
               {chosen === undefined ? <Icon name="check" size={16} /> : null}
-              {t.routines.starts.blank}
+              {tRoutines.starts.blank}
             </button>
           </div>
         </fieldset>
       )}
       <TextField
-        label={t.routines.fields.name}
-        placeholder={t.routines.fields.namePlaceholder}
+        label={tRoutines.fields.name}
+        placeholder={tRoutines.fields.namePlaceholder}
         value={name}
         onChange={(e) => {
           setName(e.target.value);
@@ -258,32 +255,32 @@ function Fields({
       />
       <div className={styles.row}>
         <SelectField
-          label={t.routines.fields.rhythm}
+          label={tRoutines.fields.rhythm}
           value={rhythm}
           onChange={(e) => changeRhythm(e.target.value as Rhythm)}
         >
           {RHYTHMS.map((r) => (
             <option key={r} value={r}>
-              {t.routines.fields.rhythms[r]}
+              {tRoutines.fields.rhythms[r]}
             </option>
           ))}
         </SelectField>
         <SelectField
-          label={t.routines.fields.daypart}
+          label={tRoutines.fields.daypart}
           value={daypart ?? ''}
           onChange={(e) => setDaypart((e.target.value || undefined) as Daypart | undefined)}
         >
-          <option value="">{t.routines.fields.daypartAny}</option>
+          <option value="">{tRoutines.fields.daypartAny}</option>
           {DAYPARTS.map((d) => (
             <option key={d} value={d}>
-              {t.routines.fields.dayparts[d]}
+              {tRoutines.fields.dayparts[d]}
             </option>
           ))}
         </SelectField>
       </div>
       {rhythm === 'weekdays' ? (
         <fieldset className={styles.fieldset}>
-          <legend className={styles.legend}>{t.routines.fields.days}</legend>
+          <legend className={styles.legend}>{tRoutines.fields.days}</legend>
           <div className={styles.chips}>
             {[1, 2, 3, 4, 5, 6, 7].map((wd) => (
               <button
@@ -304,7 +301,7 @@ function Fields({
           </div>
           {last !== undefined ? (
             <span id={lastDayHintId} className={styles.hint}>
-              {t.routines.fields.lastDay}
+              {tRoutines.fields.lastDay}
             </span>
           ) : null}
         </fieldset>
@@ -319,15 +316,15 @@ function Fields({
         />
       ) : null}
       <TextArea
-        label={t.routines.fields.steps}
-        hint={t.routines.fields.stepsHint}
+        label={tRoutines.fields.steps}
+        hint={tRoutines.fields.stepsHint}
         rows={4}
         value={steps}
         onChange={(e) => setSteps(e.target.value)}
       />
       <TimeField
-        label={t.routines.fields.remindAt}
-        hint={t.routines.fields.remindAtHint}
+        label={tRoutines.fields.remindAt}
+        hint={tRoutines.fields.remindAtHint}
         value={remindAt}
         onChange={setRemindAt}
       />
@@ -336,8 +333,8 @@ function Fields({
         <div className={styles.remindHint} role="note" data-testid="remind-permission-hint">
           <span>
             {permission === 'denied'
-              ? t.routines.fields.remindPermissionDenied
-              : t.routines.fields.remindPermissionMissing}
+              ? tRoutines.fields.remindPermissionDenied
+              : tRoutines.fields.remindPermissionMissing}
           </span>
           {permission === 'default' ? (
             <Button
@@ -346,15 +343,15 @@ function Fields({
                 setPermission(await getPlatform().notifications.requestPermission())
               }
             >
-              {t.routines.fields.remindAllow}
+              {tRoutines.fields.remindAllow}
             </Button>
           ) : null}
         </div>
       ) : null}
       {plannerOn ? (
         <Checkbox
-          label={t.routines.fields.planner}
-          description={t.routines.fields.plannerHint}
+          label={tRoutines.fields.planner}
+          description={tRoutines.fields.plannerHint}
           checked={planner}
           onChange={(e) => setPlanner(e.target.checked)}
         />
@@ -365,10 +362,10 @@ function Fields({
           !!existing &&
           (!!existing.room || existing.people.length > 0 || !!existing.minutes || !!existing.note)
         }
-        summary={t.routines.fields.moreSummary}
+        summary={tRoutines.fields.moreSummary}
       >
         <TextField
-          label={t.routines.fields.room}
+          label={tRoutines.fields.room}
           value={room}
           onChange={(e) => setRoom(e.target.value)}
           list="routines-rooms"
@@ -380,21 +377,21 @@ function Fields({
           ))}
         </datalist>
         <TextField
-          label={t.routines.fields.people}
-          hint={t.routines.fields.peopleHint}
+          label={tRoutines.fields.people}
+          hint={tRoutines.fields.peopleHint}
           value={people}
           onChange={(e) => setPeople(e.target.value)}
           autoComplete="off"
         />
         <DayField
-          label={t.routines.fields.dueDate}
-          hint={dueDate < day ? t.routines.fields.dueDatePast : undefined}
+          label={tRoutines.fields.dueDate}
+          hint={dueDate < day ? tRoutines.fields.dueDatePast : undefined}
           value={dueDate}
           onChange={setDueDate}
           required
         />
         <TextField
-          label={t.routines.fields.minutes}
+          label={tRoutines.fields.minutes}
           inputMode="numeric"
           value={minutes}
           onChange={(e) => setMinutes(e.target.value)}
@@ -423,7 +420,7 @@ function Fields({
       >
         <Button onClick={onClose}>{t.actions.cancel}</Button>
         <Button type="submit" variant="primary">
-          {existing ? t.actions.save : t.routines.add}
+          {existing ? t.actions.save : tRoutines.add}
         </Button>
       </FormActions>
     </Form>

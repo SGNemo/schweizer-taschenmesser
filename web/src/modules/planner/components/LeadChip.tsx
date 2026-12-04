@@ -7,13 +7,13 @@
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import { dayName } from '@/core/plan/explain';
-import { t } from '@/strings';
 import { Icon } from '@/ui';
 import { leadDay, type FieldLead } from '../actions';
 import styles from '../routes/planner.module.css';
+import { tPlanner } from '@/strings.planner';
 
 export function leadLabel(lead: FieldLead, day = dayName(leadDay(lead))): string {
-  const a = t.planner.appointment;
+  const a = tPlanner.appointment;
   return (lead.rel === 'before' ? a.chipBefore : a.chipAfter)(lead.title, day);
 }
 
@@ -31,7 +31,7 @@ export function LeadChip({
   /** The kind K1 shows when it is no task: the chip is not applied. */
   struckFor?: string;
 }) {
-  const a = t.planner.appointment;
+  const a = tPlanner.appointment;
   const id = useId();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLSpanElement>(null);
@@ -135,7 +135,7 @@ export function TopicLeadChip({
   struckFor?: string;
 }) {
   const id = useId();
-  const label = t.planner.topic.chip(title);
+  const label = tPlanner.topic.chip(title);
   return (
     <span className={styles.leadWrap} data-testid="planner-topic-chip">
       <span
@@ -148,7 +148,7 @@ export function TopicLeadChip({
       <button
         type="button"
         className={styles.leadRemove}
-        aria-label={`${label}. ${t.planner.appointment.remove}`}
+        aria-label={`${label}. ${tPlanner.appointment.remove}`}
         aria-describedby={struckFor ? `${id}-not` : undefined}
         onClick={onRemove}
       >
@@ -156,7 +156,7 @@ export function TopicLeadChip({
       </button>
       {struckFor ? (
         <span id={`${id}-not`} className="sr-only">
-          {t.planner.appointment.notFor(label, struckFor)}
+          {tPlanner.appointment.notFor(label, struckFor)}
         </span>
       ) : null}
     </span>

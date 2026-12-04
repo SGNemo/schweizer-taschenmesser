@@ -1,11 +1,11 @@
 import type { Stored } from '@/core/db/types';
 import { formatDay } from '@/core/time/dates';
-import { t } from '@/strings';
 import { Button, DatedTimeline, EmptyState, type DatedRow } from '@/ui';
 import { canRenew, deadlineRows } from '../logic';
 import type { VaultDocument } from '../schema';
 import { DeadlineKind } from './DeadlineKind';
 import styles from './Deadlines.module.css';
+import { tVault } from '@/strings.vault';
 
 type Doc = Stored<VaultDocument>;
 
@@ -33,10 +33,10 @@ export function DeadlineTimeline({
     return (
       // Dated documents that all ran out long ago are not "no date": the title says what is true.
       <EmptyState
-        title={older > 0 ? t.vault.timeline.noneAhead : t.vault.timeline.empty}
+        title={older > 0 ? tVault.timeline.noneAhead : tVault.timeline.empty}
         testId="vault-timeline-empty"
       >
-        <p>{older > 0 ? t.vault.timeline.older(older) : t.vault.timeline.emptyHint}</p>
+        <p>{older > 0 ? tVault.timeline.older(older) : tVault.timeline.emptyHint}</p>
       </EmptyState>
     );
   const dated: DatedRow[] = rows.map((r) => ({
@@ -56,16 +56,16 @@ export function DeadlineTimeline({
     ),
     kind: <DeadlineKind state={r.state} kind={r.kind} date={r.date} day={day} />,
     end: canRenew(r.doc, r.state, day) ? (
-      <Button size="sm" aria-label={t.vault.renewAria(r.doc.title)} onClick={() => onRenew(r.doc)}>
-        {t.vault.renew}
+      <Button size="sm" aria-label={tVault.renewAria(r.doc.title)} onClick={() => onRenew(r.doc)}>
+        {tVault.renew}
       </Button>
     ) : undefined,
   }));
   return (
     <div data-testid="vault-timeline">
       {/* The oldest first: what is hidden stands above the rail, where the past begins. */}
-      {older > 0 ? <p className={styles.older}>{t.vault.timeline.older(older)}</p> : null}
-      <DatedTimeline label={t.vault.timeline.label} rows={dated} marker={t.vault.timeline.today} />
+      {older > 0 ? <p className={styles.older}>{tVault.timeline.older(older)}</p> : null}
+      <DatedTimeline label={tVault.timeline.label} rows={dated} marker={tVault.timeline.today} />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { isToday, viewOf } from '../views';
 import { toDateString } from '@/core/time/now';
 import type { Task } from '../schema';
 import styles from '../routes/todos.module.css';
+import { tTodos } from '@/strings.todos';
 
 type CardTask = PickTask & Pick<Task, 'title' | 'startDate'> & { id: string };
 
@@ -79,8 +80,8 @@ export function TodayCard({
           (x) =>
             x.done && x.completedAt !== undefined && toDateString(new Date(x.completedAt)) === day,
         )
-        ? t.todos.todayCard.done
-        : t.todos.todayCard.nothing
+        ? tTodos.todayCard.done
+        : tTodos.todayCard.nothing
       : undefined;
   const startLabel = next
     ? t.focus.next.startMin(focusMinutesFor(next, focusMinutes))
@@ -94,7 +95,7 @@ export function TodayCard({
         <HeroSlot area="figure">
           <HeroFigure
             value={String(today.length)}
-            detail={t.todos.todayCard.detail(minutes)}
+            detail={tTodos.todayCard.detail(minutes)}
             testId="today-count"
           />
         </HeroSlot>
@@ -110,9 +111,9 @@ export function TodayCard({
             <span aria-hidden="true">{'\u00a0'}</span>
           ) : next ? (
             <>
-              <span className="sr-only">{t.todos.todayCard.next(next.title)}</span>
+              <span className="sr-only">{tTodos.todayCard.next(next.title)}</span>
               <span className={styles.nextLabel} aria-hidden="true">
-                {t.todos.todayCard.next('').trim()}
+                {tTodos.todayCard.next('').trim()}
               </span>
               <strong className={styles.nextTitle} aria-hidden="true" title={next.title}>
                 {next.title}
@@ -131,7 +132,7 @@ export function TodayCard({
             <Button
               size={size}
               onClick={() => onStart(next)}
-              aria-label={t.todos.todayCard.named(
+              aria-label={tTodos.todayCard.named(
                 narrow ? t.focus.next.start : startLabel,
                 next.title,
               )}
@@ -143,14 +144,14 @@ export function TodayCard({
                 variant="ghost"
                 size={size}
                 onClick={() => onLater(next)}
-                aria-label={t.todos.todayCard.named(t.focus.next.later, next.title)}
+                aria-label={tTodos.todayCard.named(t.focus.next.later, next.title)}
               >
                 {t.focus.next.later}
               </Button>
             ) : null}
             {onOpen || onDone ? (
               <RowMenu
-                label={t.todos.todayCard.menu(next.title)}
+                label={tTodos.todayCard.menu(next.title)}
                 open={menuOpen}
                 onOpenChange={setMenuOpen}
                 items={[
@@ -161,7 +162,7 @@ export function TodayCard({
                     ? [
                         {
                           id: 'done',
-                          label: t.todos.todayCard.markDone,
+                          label: tTodos.todayCard.markDone,
                           onSelect: () => onDone(next),
                         },
                       ]
@@ -171,7 +172,7 @@ export function TodayCard({
             ) : null}
           </div>
         ) : null}
-        {loaded ? <span className="sr-only">{t.todos.todayCard.count(today.length)}</span> : null}
+        {loaded ? <span className="sr-only">{tTodos.todayCard.count(today.length)}</span> : null}
       </div>
     </>
   );

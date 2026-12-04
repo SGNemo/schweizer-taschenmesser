@@ -10,9 +10,9 @@
  * - `onDay` / `noDay` = every other open thing, shown only after „Alle offenen zeigen“.
  * Members of the routines group (recurring turns, a habit's day-bound turn) are in none: they are no pile.
  */
-import { t } from '@/strings';
 import { isDayBound } from './days';
 import type { Board, BoardRow, WaitingRow } from './board';
+import { tPlanner } from '@/strings.planner';
 
 export const PASS_KNOWN_KEY = 'planner.passKnown';
 export const PASS_DRAFT_KEY = 'planner.passDraft';
@@ -169,7 +169,7 @@ export function lateNote(
   shownLeft: readonly PassRow[],
 ): string | undefined {
   if (step !== firstStep || late.length === 0) return undefined;
-  if (step > 1) return t.planner.pass.late(late.length);
+  if (step > 1) return tPlanner.pass.late(late.length);
   const unticked = late.filter((r) => !shownLeft.includes(r)).length;
-  return unticked > 0 ? t.planner.pass.lateElse(unticked) : undefined;
+  return unticked > 0 ? tPlanner.pass.lateElse(unticked) : undefined;
 }
