@@ -34,6 +34,7 @@ export const BUDGET = {
   // Never auto-loaded, long by nature (reports, user docs and their German copies, checklists, ideas, generated notes).
   exemptDirs: [
     'docs/user/',
+    'docs/manual-tests/',
     'docs/archive/',
     'docs/security/',
     'docs/perf/',
