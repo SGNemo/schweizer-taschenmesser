@@ -211,9 +211,9 @@
     },
     "d1920--home-all": {
       "height": 4553,
-      "buttons": 50,
+      "buttons": 59,
       "links": 99,
-      "icons": 192,
+      "icons": 168,
       "firstScreenActions": 53,
       "borders": 0,
       "shadows": 0,
@@ -798,10 +798,10 @@
       "signatureBlocks": 0
     },
     "p412--home-all": {
-      "height": 10598,
+      "height": 6548,
       "buttons": 40,
-      "links": 86,
-      "icons": 160,
+      "links": 52,
+      "icons": 99,
       "firstScreenActions": 21,
       "borders": 0,
       "shadows": 0,

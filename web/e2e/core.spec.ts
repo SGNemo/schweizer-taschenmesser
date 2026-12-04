@@ -314,10 +314,10 @@ test.describe('Dashboard', () => {
     // dnd-kit announces every step in a live region; waiting for it keeps the keyboard steps reliable.
     const live = page.locator('[id^="DndLiveRegion"]');
     await page.keyboard.press('Space');
-    await expect(live).toContainText('Position 3 verschoben'); // picked up (starts at position 3, after "Geld")
+    await expect(live).toContainText('Position 3 verschoben'); // picked up (starts at position 3, after "Geld"); a card moves inside its area section only (QA 7 H2), so it goes down past the next money card
     // dnd-kit needs a moment to measure the drop targets; keep pressing until the item moved.
     await expect(async () => {
-      await page.keyboard.press('ArrowUp');
+      await page.keyboard.press('ArrowDown');
       await expect(live).not.toContainText('Position 3', { timeout: 500 });
     }).toPass();
     await page.keyboard.press('Space');
@@ -325,7 +325,7 @@ test.describe('Dashboard', () => {
 
     await expect.poll(order).not.toEqual(editing);
     const after = await order();
-    expect(after.indexOf('widget-finance:balance')).toBeLessThan(
+    expect(after.indexOf('widget-finance:balance')).toBeGreaterThan(
       editing.indexOf('widget-finance:balance'),
     );
 
