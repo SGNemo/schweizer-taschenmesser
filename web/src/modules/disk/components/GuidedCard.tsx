@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
-import { t } from '@/strings';
 import { Button, Icon, type IconName } from '@/ui';
 import styles from './GuidedCard.module.css';
+import { tDisk } from '@/strings.disk';
 
 export type GuidedState = 'idle' | 'checking' | 'done';
 
@@ -38,7 +38,7 @@ export function GuidedCard({
   details?: ReactNode;
   testId?: string;
 }) {
-  const g = t.disk.opt.guide;
+  const g = tDisk.opt.guide;
   const id = useId();
   const [state, setState] = useState<GuidedState>('idle');
   const running = useRef(false);
@@ -90,14 +90,14 @@ export function GuidedCard({
       </p>
       {details ?? null}
       <div className={styles.actions}>
-        <Button size="sm" aria-label={t.disk.opt.openInWindowsLabel(title)} onClick={onOpen}>
+        <Button size="sm" aria-label={tDisk.opt.openInWindowsLabel(title)} onClick={onOpen}>
           {g.open}
           <Icon name="external" size={16} />
         </Button>
         {onCheck ? (
           <Button
             size="sm"
-            aria-label={t.disk.opt.checkLabel(title)}
+            aria-label={tDisk.opt.checkLabel(title)}
             disabled={state === 'checking'}
             onClick={check}
           >

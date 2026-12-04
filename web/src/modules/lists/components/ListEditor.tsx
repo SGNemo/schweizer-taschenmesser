@@ -21,6 +21,7 @@ import { KINDS, type List, type ListKind } from '../schema';
 import { fillFromStarter, STARTERS, starterKind, starterName, type StarterId } from '../templates';
 import { useUiStore } from '@/stores/ui';
 import styles from './ListManage.module.css';
+import { tLists } from '@/strings.lists';
 
 export type ListTarget = Stored<List> | 'new' | null;
 
@@ -45,7 +46,7 @@ export function ListEditor({
       askAfterTyping
       open={target !== null}
       onClose={onClose}
-      title={list ? t.lists.editList : t.lists.newList}
+      title={list ? tLists.editList : tLists.newList}
     >
       {target ? (
         <Fields
@@ -62,12 +63,12 @@ export function ListEditor({
 
 /** Deletes a list (with its entries) behind "Rückgängig"; afterwards it waits in "Zuletzt gelöscht". */
 export function deleteListWithUndo(id: string): void {
-  void undoableWithToast(t.lists.listDeleted, t.lists.listDeleted, () => deleteList(id));
+  void undoableWithToast(tLists.listDeleted, tLists.listDeleted, () => deleteList(id));
 }
 
 /** Archives a list or brings it back behind "Rückgängig". */
 export function archiveWithUndo(list: Stored<List>, archived: boolean): void {
-  const message = archived ? t.lists.archivedDone(list.name) : t.lists.unarchivedDone(list.name);
+  const message = archived ? tLists.archivedDone(list.name) : tLists.unarchivedDone(list.name);
   void undoableWithToast(message, message, () => setArchived(list.id, archived));
 }
 
@@ -127,7 +128,7 @@ function Fields({
       const created = await listRepo.create({ ...data, order: nextOrder(inUse) });
       if (starter) {
         const n = await fillFromStarter(created.id, starter);
-        void toast(t.lists.startedFrom(trimmed, n));
+        void toast(tLists.startedFrom(trimmed, n));
       }
       onSaved(created.id);
     }
@@ -138,12 +139,12 @@ function Fields({
     <Form onSubmit={save}>
       {!list ? (
         <SelectField
-          label={t.lists.starters.label}
-          hint={t.lists.starters.hint}
+          label={tLists.starters.label}
+          hint={tLists.starters.hint}
           value={starter}
           onChange={(e) => pickStarter(e.target.value as StarterId | '')}
         >
-          <option value="">{t.lists.starters.none}</option>
+          <option value="">{tLists.starters.none}</option>
           {STARTERS.map((id) => (
             <option key={id} value={id}>
               {starterName(id)}
@@ -152,7 +153,7 @@ function Fields({
         </SelectField>
       ) : null}
       <TextField
-        label={t.lists.listName}
+        label={tLists.listName}
         value={name}
         onChange={(e) => {
           setName(e.target.value);
@@ -162,27 +163,27 @@ function Fields({
         data-autofocus
       />
       <SelectField
-        label={t.lists.kind}
+        label={tLists.kind}
         value={kind}
         onChange={(e) => setKind(e.target.value as ListKind)}
       >
         {KINDS.map((k) => (
           <option key={k} value={k}>
-            {t.lists.kinds[k]}
+            {tLists.kinds[k]}
           </option>
         ))}
       </SelectField>
       <div className={styles.field} role="group" aria-labelledby="list-colour-legend">
         <span className={styles.legend} id="list-colour-legend">
-          {t.lists.listColour}
+          {tLists.listColour}
         </span>
         <div className={styles.choices}>
           <button
             type="button"
             className={`${styles.choice} ${styles.swatch}`}
             aria-pressed={tone === undefined}
-            aria-label={t.lists.noColour}
-            title={t.lists.noColour}
+            aria-label={tLists.noColour}
+            title={tLists.noColour}
             onClick={() => setTone(undefined)}
           >
             <span className={`${styles.dot} ${styles.dotNone}`} />
@@ -193,8 +194,8 @@ function Fields({
               type="button"
               className={`${styles.choice} ${styles.swatch}`}
               aria-pressed={tone === i}
-              aria-label={t.lists.colourN(i + 1)}
-              title={t.lists.colourN(i + 1)}
+              aria-label={tLists.colourN(i + 1)}
+              title={tLists.colourN(i + 1)}
               onClick={() => setTone(i)}
             >
               <span className={styles.dot} style={{ background: categoryColor(i) }} />
@@ -204,7 +205,7 @@ function Fields({
       </div>
       <div className={styles.field} role="group" aria-labelledby="list-icon-legend">
         <span className={styles.legend} id="list-icon-legend">
-          {t.lists.listIcon}
+          {tLists.listIcon}
         </span>
         <div className={styles.choices}>
           {LIST_ICONS.map((id) => (
@@ -213,8 +214,8 @@ function Fields({
               type="button"
               className={styles.choice}
               aria-pressed={shownIcon === id}
-              aria-label={t.lists.iconNames[id]}
-              title={t.lists.iconNames[id]}
+              aria-label={tLists.iconNames[id]}
+              title={tLists.iconNames[id]}
               onClick={() => setIcon(id)}
             >
               <Icon name={id} size={20} />
@@ -225,15 +226,15 @@ function Fields({
       {kind === 'packing' ? (
         <>
           <TextField
-            label={t.lists.tripPlace}
+            label={tLists.tripPlace}
             value={place}
             onChange={(e) => setPlace(e.target.value)}
           />
-          <DayField label={t.lists.tripDate} value={tripDate} onChange={setTripDate} />
+          <DayField label={tLists.tripDate} value={tripDate} onChange={setTripDate} />
         </>
       ) : null}
       <TextArea
-        label={t.lists.note}
+        label={tLists.note}
         rows={3}
         value={note}
         onChange={(e) => setNote(e.target.value)}
@@ -248,7 +249,7 @@ function Fields({
                 onClose();
               }}
             >
-              {t.lists.deleteList}
+              {tLists.deleteList}
             </Button>
           ) : undefined
         }

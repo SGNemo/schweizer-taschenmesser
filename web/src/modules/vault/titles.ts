@@ -4,14 +4,14 @@
  * name or a custom category's name (the person typed it). A document with a notice period reads as its
  * cancellation, every other one as its end. Pure: no database, no settings.
  */
-import { t } from '@/strings';
 import { isBuiltin } from './categories';
 import { cancelDeadline } from './logic';
+import { tVault } from '@/strings.vault';
 
 /** The wording key of a category: a built-in key, else '' (a custom category's name is the person's text). */
 const wordingOf = (category: string): string => (isBuiltin(category) ? category : '');
 
 export const docTitle = (d: Parameters<typeof cancelDeadline>[0] & { category: string }): string =>
   cancelDeadline(d) !== undefined
-    ? t.vault.planCancel(wordingOf(d.category))
-    : t.vault.planRenew(wordingOf(d.category));
+    ? tVault.planCancel(wordingOf(d.category))
+    : tVault.planRenew(wordingOf(d.category));

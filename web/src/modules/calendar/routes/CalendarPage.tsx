@@ -53,16 +53,17 @@ import {
 } from '../views';
 import styles from './calendar.module.css';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
+import { tCalendar } from '@/strings.calendar';
 
 const VIEW_LABEL: Record<CalendarView, string> = {
   get month() {
-    return t.calendar.month;
+    return tCalendar.month;
   },
   get week() {
-    return t.calendar.week;
+    return tCalendar.week;
   },
   get day() {
-    return t.calendar.day;
+    return tCalendar.day;
   },
   get agenda() {
     return t.calendar.agenda;
@@ -152,7 +153,7 @@ export default function CalendarPage() {
     if (!ev) return;
     // A series is changed in the editor, where "only this one" is a deliberate choice.
     if (ev.recurrence) {
-      useUiStore.getState().toast(t.calendar.dragRecurring);
+      useUiStore.getState().toast(tCalendar.dragRecurring);
       return;
     }
     await changeWithUndo(
@@ -164,7 +165,7 @@ export default function CalendarPage() {
           // A one-day timed event keeps no end date.
           endDate: undefined,
         }),
-      t.calendar.movedToast,
+      tCalendar.movedToast,
     );
   }
 
@@ -188,11 +189,11 @@ export default function CalendarPage() {
   // The two views of the page are tabs at the head's lower edge; month, week … choose the range inside "Termine".
   const tabs = (
     <Tabs
-      label={t.calendar.tabsLabel}
+      label={tCalendar.tabsLabel}
       value={tab}
       options={[
-        { value: 'calendar', label: t.calendar.tabCalendar },
-        { value: 'reminders', label: t.calendar.tabReminders },
+        { value: 'calendar', label: tCalendar.tabCalendar },
+        { value: 'reminders', label: tCalendar.tabReminders },
       ]}
       onChange={pickTab}
     />
@@ -208,14 +209,14 @@ export default function CalendarPage() {
     return (
       <>
         {/* Phone: the "⋯" menu lies beside the tab's first row (the time ring's line or the empty state). */}
-        <PageHeader title={t.calendar.title} views={tabs} besideContent>
+        <PageHeader title={tCalendar.title} views={tabs} besideContent>
           <PageAction
-            short={t.calendar.reminders.short}
+            short={tCalendar.reminders.short}
             variant={hasReminders ? 'primary' : 'secondary'}
             onClick={() => setNew(true)}
           >
             <Icon name="plus" size={18} />
-            {t.calendar.reminders.add}
+            {tCalendar.reminders.add}
           </PageAction>
           <StartDataMenu moduleId="calendar" items={[advancedItem]} />
         </PageHeader>
@@ -227,13 +228,13 @@ export default function CalendarPage() {
 
   return (
     <>
-      <PageHeader title={t.calendar.title} views={tabs} besideContent>
+      <PageHeader title={tCalendar.title} views={tabs} besideContent>
         <PageAction
           short={t.calendar.meta.quickAdd}
           onClick={() => setTarget({ draft: { startDate: date } })}
         >
           <Icon name="plus" size={18} />
-          {t.calendar.newEvent}
+          {tCalendar.newEvent}
         </PageAction>
         <StartDataMenu moduleId="calendar" items={[advancedItem]} />
       </PageHeader>
@@ -244,18 +245,15 @@ export default function CalendarPage() {
       <div className={styles.toolbar}>
         <div className={styles.navBtns}>
           <IconButton
-            label={t.calendar.prev}
+            label={tCalendar.prev}
             onClick={() => go({ date: shiftDate(view, date, -1) })}
           >
             <span aria-hidden="true">‹</span>
           </IconButton>
           <Button variant="ghost" onClick={() => go({ date: today() })}>
-            {t.calendar.today}
+            {tCalendar.today}
           </Button>
-          <IconButton
-            label={t.calendar.next}
-            onClick={() => go({ date: shiftDate(view, date, 1) })}
-          >
+          <IconButton label={tCalendar.next} onClick={() => go({ date: shiftDate(view, date, 1) })}>
             <span aria-hidden="true">›</span>
           </IconButton>
         </div>
@@ -265,11 +263,11 @@ export default function CalendarPage() {
         {/* U25: views and calendar chips share one row; on the phone it scrolls sideways as a whole. */}
         <div ref={viewRow} className={styles.viewRow}>
           <Segmented<CalendarView | typeof PLAN_LINK>
-            label={t.calendar.view}
+            label={tCalendar.view}
             value={view}
             options={[
               ...VIEWS.map((v) => ({ value: v, label: VIEW_LABEL[v] })),
-              ...(plannerOn ? [{ value: PLAN_LINK, label: t.calendar.planLink }] : []),
+              ...(plannerOn ? [{ value: PLAN_LINK, label: tCalendar.planLink }] : []),
             ]}
             onChange={(v) => {
               if (v !== PLAN_LINK) return go({ view: v });

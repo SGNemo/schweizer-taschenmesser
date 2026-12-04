@@ -6,6 +6,7 @@ import { Button, Dialog, RowMenu, SelectionBar } from '@/ui';
 import { asksFirst, doneText, runStep, STEPS, type MailAction, type Target } from '../mailActions';
 import { MailError } from './MailError';
 import styles from './mail.module.css';
+import { tMail } from '@/strings.mail';
 
 type Asking = Extract<MailAction, 'archive' | 'trash' | 'spam'>;
 
@@ -73,19 +74,19 @@ export function BatchBar({
 
   const text: Record<Asking, { title: string; body: string; confirm: string }> = {
     archive: {
-      title: t.mail.batch.confirm.archiveTitle(n),
-      body: t.mail.batch.confirm.archiveBody,
-      confirm: t.mail.write.archive,
+      title: tMail.batch.confirm.archiveTitle(n),
+      body: tMail.batch.confirm.archiveBody,
+      confirm: tMail.write.archive,
     },
     trash: {
-      title: t.mail.batch.confirm.trashTitle(n),
-      body: t.mail.batch.confirm.trashBody,
-      confirm: t.mail.write.trash,
+      title: tMail.batch.confirm.trashTitle(n),
+      body: tMail.batch.confirm.trashBody,
+      confirm: tMail.write.trash,
     },
     spam: {
-      title: t.mail.batch.confirm.spamTitle(n),
-      body: t.mail.batch.confirm.spamBody,
-      confirm: t.mail.write.spam,
+      title: tMail.batch.confirm.spamTitle(n),
+      body: tMail.batch.confirm.spamBody,
+      confirm: tMail.write.spam,
     },
   };
 
@@ -99,38 +100,38 @@ export function BatchBar({
       <SelectionBar count={n} onCancel={onCancel}>
         {inTrash ? (
           <Button onClick={() => void act('untrash')} disabled={busy}>
-            {t.mail.write.untrash}
+            {tMail.write.untrash}
           </Button>
         ) : inSpam ? (
           <Button onClick={() => void act('notSpam')} disabled={busy}>
-            {t.mail.write.notSpam}
+            {tMail.write.notSpam}
           </Button>
         ) : (
           <>
             {canArchive ? (
               <Button onClick={() => ask('archive')} disabled={busy}>
-                {t.mail.write.archive}
+                {tMail.write.archive}
               </Button>
             ) : null}
             <Button onClick={() => ask('trash')} disabled={busy}>
-              {t.mail.write.trash}
+              {tMail.write.trash}
             </Button>
           </>
         )}
         <RowMenu
-          label={t.mail.batch.more}
+          label={tMail.batch.more}
           open={menu}
           onOpenChange={setMenu}
           items={[
-            item('read', t.mail.write.markRead),
-            item('unread', t.mail.write.markUnread),
-            item('star', t.mail.write.star),
-            item('unstar', t.mail.write.unstar),
-            item('important', t.mail.write.important),
-            item('unimportant', t.mail.write.unimportant),
+            item('read', tMail.write.markRead),
+            item('unread', tMail.write.markUnread),
+            item('star', tMail.write.star),
+            item('unstar', tMail.write.unstar),
+            item('important', tMail.write.important),
+            item('unimportant', tMail.write.unimportant),
             ...(inTrash || inSpam
               ? []
-              : [{ id: 'spam', label: t.mail.write.spam, onSelect: () => ask('spam') }]),
+              : [{ id: 'spam', label: tMail.write.spam, onSelect: () => ask('spam') }]),
           ]}
         />
       </SelectionBar>

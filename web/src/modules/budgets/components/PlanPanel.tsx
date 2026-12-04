@@ -13,6 +13,7 @@ import { t } from '@/strings';
 import { Button, PanelLine, PanelLines, SensitiveValue } from '@/ui';
 import { overBudgets } from '../over';
 import { OVER_PANEL } from '../pile';
+import { tPlanner } from '@/strings.planner';
 
 const STEP = 5;
 
@@ -35,7 +36,7 @@ export default function BudgetPlanPanel({ id }: PlanPanelProps) {
       </PanelLines>
       {rest > 0 ? (
         <Button variant="ghost" onClick={() => setShown((n) => n + STEP)}>
-          {t.planner.panel.more(rest)}
+          {tPlanner.panel.more(rest)}
         </Button>
       ) : null}
     </>

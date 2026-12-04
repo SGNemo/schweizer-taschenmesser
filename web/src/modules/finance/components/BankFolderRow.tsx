@@ -6,13 +6,13 @@
  */
 import { useId, useRef, useState } from 'react';
 import { getPlatform } from '@/core/platform';
-import { t } from '@/strings';
 import { Button, Icon, SettingRow } from '@/ui';
 import { chooseFolder, forgetFolder, useBankFolder } from '../intake/folderWatch';
 import styles from './BankFolderRow.module.css';
+import { tFinance } from '@/strings.finance';
 
 export default function BankFolderRow() {
-  const i = t.finance.import;
+  const i = tFinance.import;
   const { folder, gone } = useBankFolder();
   const [refused, setRefused] = useState(false);
   const [busy, setBusy] = useState(false);

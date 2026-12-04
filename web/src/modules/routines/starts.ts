@@ -3,7 +3,7 @@ import type { Daypart } from './schema';
 
 /**
  * The starts offered when a routine is set up („Womit anfangen?“): a filled form, nothing is saved before
- * „Speichern“. Name and steps are texts (`t.routines.starts`); rhythm, time of day and duration live here.
+ * „Speichern“. Name and steps are texts (`tRoutines.starts`); rhythm, time of day and duration live here.
  */
 export interface RoutineStart {
   repeat: Recurrence;

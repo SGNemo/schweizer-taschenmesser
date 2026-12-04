@@ -7,6 +7,7 @@ import { FortschrittBody, WidgetBody } from '@/ui';
 import { percent } from '../format';
 import { driveAttention } from '../logic/attention';
 import { fillLevel, formatCapacity } from '../logic/drives';
+import { tDisk } from '@/strings.disk';
 
 const SOURCE = 'disk:drives';
 /** Drives change slowly; a minute is plenty for the home screen. */
@@ -56,8 +57,8 @@ export default function DrivesWidget() {
           .map((d) => {
             const used = Math.max(0, d.totalBytes - d.freeBytes);
             const level = fillLevel(percent(used, d.totalBytes), d.freeBytes);
-            const free = t.disk.free(formatCapacity(d.freeBytes));
-            const state = t.disk.head.state[level];
+            const free = tDisk.free(formatCapacity(d.freeBytes));
+            const state = tDisk.head.state[level];
             return {
               key: d.root,
               title: d.root,

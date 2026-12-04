@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { generatePassphrase, loadWordlist } from '@nemo/vault-core';
-import { t } from '@/strings';
 import { Button, NoReadAid, Switch } from '@/ui';
 import type { Score } from '../strength';
 import styles from '../accounts.module.css';
+import { tAccounts } from '@/strings.accounts';
 
 /** Below "Mittel" a master password is called weak. It only asks for a second look, nothing is forced. */
 export const isWeakScore = (score: Score | undefined): boolean => score !== undefined && score <= 1;
@@ -23,7 +23,7 @@ export function WeakPasswordHelp({
   /** Receives the suggested phrase; the parent puts it into both password fields. */
   onSuggest: (phrase: string) => void;
 }) {
-  const s = t.accounts.setup;
+  const s = tAccounts.setup;
   const [suggestion, setSuggestion] = useState('');
 
   async function suggest() {

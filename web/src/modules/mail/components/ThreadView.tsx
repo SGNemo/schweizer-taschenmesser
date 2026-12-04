@@ -38,6 +38,7 @@ import { LinkedEntries } from './LinkedEntries';
 import { MailFrame } from './MailFrame';
 import { MailError } from './MailError';
 import styles from './mail.module.css';
+import { tMail } from '@/strings.mail';
 
 const INLINE_LIMIT = 300_000;
 const INLINE_MAX = 8;
@@ -82,7 +83,7 @@ function Attachments({ account, message }: { account: MailAccountRef; message: M
             },
       );
     } catch {
-      toast(pdf ? t.mail.view.pdfFailed : t.mail.view.previewFailed);
+      toast(pdf ? tMail.view.pdfFailed : tMail.view.previewFailed);
     } finally {
       setBusy(undefined);
     }
@@ -96,16 +97,16 @@ function Attachments({ account, message }: { account: MailAccountRef; message: M
         data,
         mime,
       });
-      if (outcome === 'saved') toast(t.mail.view.saved);
+      if (outcome === 'saved') toast(tMail.view.saved);
     } catch {
-      toast(t.mail.view.downloadFailed);
+      toast(tMail.view.downloadFailed);
     } finally {
       setBusy(undefined);
     }
   }
   return (
     <section>
-      <p className={styles.meta}>{t.mail.view.attachments}</p>
+      <p className={styles.meta}>{tMail.view.attachments}</p>
       <ul className={styles.attachments}>
         {message.attachments.map((a) => {
           // One clean name for the list, the labels, the preview and the save dialog.
@@ -120,18 +121,18 @@ function Attachments({ account, message }: { account: MailAccountRef; message: M
                   <Button
                     variant="ghost"
                     disabled={busy !== undefined}
-                    aria-label={t.mail.view.preview(name)}
+                    aria-label={tMail.view.preview(name)}
                     onClick={() => void view(a.id, name, a.mime, isPdf(a))}
                   >
-                    {t.mail.view.previewLabel}
+                    {tMail.view.previewLabel}
                   </Button>
                 ) : null}
                 <Button
                   disabled={busy !== undefined}
-                  aria-label={t.mail.view.download(name)}
+                  aria-label={tMail.view.download(name)}
                   onClick={() => void download(a.id, a.filename, a.mime)}
                 >
-                  <Icon name="download" /> {t.mail.view.downloadLabel}
+                  <Icon name="download" /> {tMail.view.downloadLabel}
                 </Button>
               </span>
             </li>
@@ -151,7 +152,7 @@ function Attachments({ account, message }: { account: MailAccountRef; message: M
                 if (a) void download(a.id, a.filename, a.mime);
               }}
             >
-              <Icon name="download" /> {t.mail.view.downloadLabel}
+              <Icon name="download" /> {tMail.view.downloadLabel}
             </Button>
           ) : undefined
         }
@@ -218,9 +219,9 @@ async function forwardWithAttachments(
   const failed = fits.filter((a) => !keptIds.has(a.id));
   // A lasting line in the compose window, not only a toast that the window could cover.
   const notes = [
-    tooLarge.length ? t.mail.write.compose.forwardTooLarge(names(tooLarge)) : '',
-    together.length ? t.mail.write.compose.forwardTogether(names(together)) : '',
-    failed.length ? t.mail.write.compose.forwardFailed(names(failed)) : '',
+    tooLarge.length ? tMail.write.compose.forwardTooLarge(names(tooLarge)) : '',
+    together.length ? tMail.write.compose.forwardTogether(names(together)) : '',
+    failed.length ? tMail.write.compose.forwardFailed(names(failed)) : '',
   ].filter(Boolean);
   if (notes.length) state.forwardNote = notes.join(' ');
   return [state, title];
@@ -247,7 +248,7 @@ function useForward(account: MailAccountRef, onCompose: (s: ComposeState, title:
     running.current = true;
     setBusy(message.id);
     // Also for the F key, whose card may be folded: the wait is said once.
-    useUiStore.getState().toast(t.mail.write.compose.forwardLoading);
+    useUiStore.getState().toast(tMail.write.compose.forwardLoading);
     void forwardWithAttachments(message, account)
       .then((r) => {
         if (alive.current) onCompose(...r);
@@ -270,16 +271,16 @@ function Unsubscribe({ url }: { url: string }) {
   return (
     <>
       <Button variant="ghost" onClick={() => setAsking(true)}>
-        {t.mail.view.unsubscribe}
+        {tMail.view.unsubscribe}
       </Button>
       <Dialog
         open={asking}
         onClose={() => setAsking(false)}
-        title={t.mail.view.unsubscribeTitle}
+        title={tMail.view.unsubscribeTitle}
         footer={<Button onClick={() => setAsking(false)}>{t.actions.cancel}</Button>}
       >
         <div className={styles.panel}>
-          <p>{t.mail.view.unsubscribeBody(host)}</p>
+          <p>{tMail.view.unsubscribeBody(host)}</p>
           <Button
             variant="primary"
             data-autofocus
@@ -288,7 +289,7 @@ function Unsubscribe({ url }: { url: string }) {
               void getPlatform().app.openUrl(url);
             }}
           >
-            {t.mail.view.unsubscribeOpen}
+            {tMail.view.unsubscribeOpen}
           </Button>
         </div>
       </Dialog>
@@ -310,7 +311,7 @@ export function composeOf(
     return [
       withPrefill(
         forwardFields(message, {
-          header: t.mail.write.compose.forwardHeader(
+          header: tMail.write.compose.forwardHeader(
             formatAddress(message.from),
             fullWhen(message.date),
             message.subject,
@@ -318,21 +319,21 @@ export function composeOf(
           body,
         }),
       ),
-      t.mail.write.compose.titleForward,
+      tMail.write.compose.titleForward,
     ];
   return [
     withPrefill(
       replyFields(message, {
         all: kind === 'replyAll',
         me: account.email,
-        quoteHeader: t.mail.write.compose.quoteHeader(
+        quoteHeader: tMail.write.compose.quoteHeader(
           fullWhen(message.date),
           personName(message.from),
         ),
         body,
       }),
     ),
-    t.mail.write.compose.titleReply,
+    tMail.write.compose.titleReply,
   ];
 }
 
@@ -389,7 +390,7 @@ function MessageCard({
         // A reopened draft may hold a quote in any layout (Gmail web, mobile, HTML): never a snippet source.
         fromDraft: true,
       }),
-      t.mail.write.compose.titleDraft,
+      tMail.write.compose.titleDraft,
     );
   }
 
@@ -427,7 +428,7 @@ function MessageCard({
         type="button"
         className={styles.messageHead}
         aria-expanded={open}
-        aria-label={open ? undefined : t.mail.view.expand(who)}
+        aria-label={open ? undefined : tMail.view.expand(who)}
         onClick={onToggle}
       >
         <span className={styles.who}>{who}</span>
@@ -436,16 +437,16 @@ function MessageCard({
       {open ? (
         <div className={styles.body}>
           <p className={styles.meta}>
-            {t.mail.view.from}:{' '}
+            {tMail.view.from}:{' '}
             {message.from.name
               ? `${message.from.name} <${message.from.email}>`
               : message.from.email}
             <br />
-            {t.mail.view.to}: {message.to.map(personName).join(', ')}
+            {tMail.view.to}: {message.to.map(personName).join(', ')}
             {message.cc.length > 0 ? (
               <>
                 <br />
-                {t.mail.view.cc}: {message.cc.map(personName).join(', ')}
+                {tMail.view.cc}: {message.cc.map(personName).join(', ')}
               </>
             ) : null}
           </p>
@@ -461,19 +462,19 @@ function MessageCard({
           {canCompose ? (
             <div className={styles.row} data-testid="mail-reply">
               {isDraft ? (
-                <Button onClick={() => void editDraft()}>{t.mail.write.editDraft}</Button>
+                <Button onClick={() => void editDraft()}>{tMail.write.editDraft}</Button>
               ) : (
                 <>
                   <Button onClick={() => onCompose(...composeOf('reply', message, account))}>
-                    {t.mail.write.reply}
+                    {tMail.write.reply}
                   </Button>
                   {message.to.length + message.cc.length > 1 ? (
                     <Button onClick={() => onCompose(...composeOf('replyAll', message, account))}>
-                      {t.mail.write.replyAll}
+                      {tMail.write.replyAll}
                     </Button>
                   ) : null}
                   <Button disabled={forwardBlocked} onClick={() => onForward(message)}>
-                    {forwarding ? t.mail.write.compose.forwardLoading : t.mail.write.forward}
+                    {forwarding ? tMail.write.compose.forwardLoading : tMail.write.forward}
                   </Button>
                 </>
               )}
@@ -607,11 +608,11 @@ export function ThreadView({
     >
       <div className={styles.row}>
         <Button onClick={onBack}>
-          <Icon name="chevronLeft" /> {backLabel ?? t.mail.view.back}
+          <Icon name="chevronLeft" /> {backLabel ?? tMail.view.back}
         </Button>
         {web && account.key !== DEMO_ACCOUNT ? (
           <Button onClick={() => void getPlatform().app.openUrl(web)}>
-            {t.mail.view.openInGmail}
+            {tMail.view.openInGmail}
           </Button>
         ) : null}
         {states?.todos && messages?.length ? (
@@ -622,7 +623,7 @@ export function ThreadView({
             ) : (
               // Without a day yet: the thread's own words, as before 10b.
               <span className={styles.planMark} data-testid="mail-in-plan">
-                {states.planner ? t.mail.plan.thread : t.mail.plan.todo.thread}
+                {states.planner ? tMail.plan.thread : tMail.plan.todo.thread}
               </span>
             )
           ) : (
@@ -640,7 +641,7 @@ export function ThreadView({
                 )
               }
             >
-              {states.planner ? t.mail.plan.action : t.mail.plan.asTodo}
+              {states.planner ? tMail.plan.action : tMail.plan.asTodo}
             </Button>
           )
         ) : null}
@@ -679,7 +680,7 @@ export function ThreadView({
       ) : null}
       {error ? <MailError code={error} /> : null}
       {messages?.length === 0 && !error ? (
-        <p className={styles.hint}>{t.mail.view.loadFailed}</p>
+        <p className={styles.hint}>{tMail.view.loadFailed}</p>
       ) : null}
       {messages?.map((m) => (
         <MessageCard
@@ -707,7 +708,7 @@ export function ThreadView({
       ))}
       <LinkedEntries accountKey={account.key} threadId={threadId} />
       {hasFeature(account, 'mail-modify') ? null : (
-        <p className={styles.hint}>{t.mail.view.readOnly}</p>
+        <p className={styles.hint}>{tMail.view.readOnly}</p>
       )}
     </div>
   );

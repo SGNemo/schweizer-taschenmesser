@@ -22,6 +22,7 @@ import { invoiceRepo } from './repo';
 import type { Invoice } from './schema';
 import type { ReturnFrom } from '@/core/entitylinks/returnTo';
 import { settings } from './settings';
+import { tInvoices } from '@/strings.invoices';
 
 export const PAY_MINUTES = 10;
 export const PAY_PRIORITY = 2;
@@ -59,17 +60,17 @@ export function planDetail(i: {
   if (i.dunnedDueDate || i.dunnedAmountMinor) {
     const amount = i.dunnedAmountMinor ? formatMoney(i.dunnedAmountMinor, i.currency) : undefined;
     const until = i.dunnedDueDate ? formatDay(i.dunnedDueDate, 'd. MMM') : undefined;
-    return t.invoices.planDunned(
+    return tInvoices.planDunned(
       amount && until
-        ? t.invoices.planDunnedUntil(amount, until)
-        : (amount ?? t.invoices.planDunnedBy(until!)),
+        ? tInvoices.planDunnedUntil(amount, until)
+        : (amount ?? tInvoices.planDunnedBy(until!)),
     );
   }
   const prefix = t.quickCapture
     .dunningNote(formatDay(i.dunnedAt, 'dd.MM.yyyy'), '\u0000')
     .split('\u0000')[0]!;
   const last = (i.note ?? '').split('\n').at(-1) ?? '';
-  return t.invoices.planDunned(last.startsWith(prefix) ? last.slice(prefix.length) : undefined);
+  return tInvoices.planDunned(last.startsWith(prefix) ? last.slice(prefix.length) : undefined);
 }
 
 /**
@@ -84,7 +85,7 @@ const detailOf = (i: Parameters<typeof planDetail>[0] & Parameters<typeof remain
   return {
     detail:
       rest < i.amountMinor
-        ? t.invoices.ext.detail.rest(money(rest), money(i.amountMinor))
+        ? tInvoices.ext.detail.rest(money(rest), money(i.amountMinor))
         : money(i.amountMinor),
   };
 };
@@ -115,14 +116,14 @@ const source: PlannableSource = {
       items.push({
         id: i.id,
         kind: 'invoice',
-        title: t.invoices.planTitle(i.payee),
+        title: tInvoices.planTitle(i.payee),
         ...detailOf(i),
         to: `/invoices?open=${encodeURIComponent(i.id)}`,
         durationMin: PAY_MINUTES,
         priority: i.dunningLevel ? DUNNED_PRIORITY : PAY_PRIORITY,
         // The planner takes the earlier of this and a hard deadline the person set on the plan row.
         due: { date: hardDue(i), hard: true },
-        action: { label: t.invoices.planAction, to: payRoute(i.id, 'plan') },
+        action: { label: tInvoices.planAction, to: payRoute(i.id, 'plan') },
         ...(links.length ? { links } : {}),
         createdAt: i.createdAt,
       });
@@ -151,7 +152,7 @@ const source: PlannableSource = {
         const at = doneAtOn(i.updatedAt, day);
         return {
           key: i.id,
-          title: t.invoices.planTitle(i.payee),
+          title: tInvoices.planTitle(i.payee),
           ...(keep ? { reopen: false as const } : {}),
           // the way's cairn (living scenes, package 3): the paid row's own time, when it is of that day
           ...(at !== undefined ? { doneAt: at } : {}),
@@ -164,7 +165,7 @@ const source: PlannableSource = {
     if (changedSuccessor(await invoiceRepo.active().toArray(), id)) return;
     await markOpen(id);
   },
-  doneNote: () => ({ one: t.invoices.planDoneNote, many: t.invoices.planDoneNoteMany }),
+  doneNote: () => ({ one: tInvoices.planDoneNote, many: tInvoices.planDoneNoteMany }),
 };
 
 export default source;

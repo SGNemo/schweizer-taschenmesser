@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { formatTimestamp } from '@/core/i18n/format';
 import { getPlatform } from '@/core/platform';
 import type { SystemHealth } from '@/core/platform/system';
-import { t } from '@/strings';
 import { Icon } from '@/ui';
 import { batteryWear } from '../system';
 import styles from './Facts.module.css';
+import { tDevice } from '@/strings.device';
 
 /**
  * "Zustand": how worn the battery is and when the PC last went down without shutting down (30 days). Read once per
@@ -13,7 +13,7 @@ import styles from './Facts.module.css';
  * abgenutzt", never red), a crash is a time and a stop code – no count that grows, no message text, no driver.
  */
 export default function Health() {
-  const h = t.device.health;
+  const h = tDevice.health;
   const [health, setHealth] = useState<SystemHealth | null>(null);
   useEffect(() => {
     const read = getPlatform().system.health;

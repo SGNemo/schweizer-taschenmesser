@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { PeopleStrings } from '@/strings.people';
 
-export const people: Strings['people'] = {
+export const people: Strings['people'] & PeopleStrings = {
   turnsAge: (name: string, age: number) => `${name} turns ${age}`,
   birthdayOf: (name: string) => `Birthday: ${name}`,
   planTitle: (name: string) => `Gift for ${name}`,

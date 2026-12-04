@@ -29,6 +29,7 @@ import { invoiceRepo } from '../repo';
 import { INVOICE_REPEATS, type Invoice, type InvoiceRepeat } from '../schema';
 import styles from '../routes/invoices.module.css';
 import { deleteWithUndo, undoableWithToast } from '@/core/undo/withToast';
+import { tInvoices } from '@/strings.invoices';
 
 export type InvoiceTarget = Stored<Invoice> | { draft: true } | null;
 
@@ -48,7 +49,7 @@ export function InvoiceEditor({
       askAfterTyping
       open={target !== null}
       onClose={onClose}
-      title={existing ? t.invoices.edit : t.invoices.add}
+      title={existing ? tInvoices.edit : tInvoices.add}
     >
       {target ? (
         <Form
@@ -110,7 +111,7 @@ function Form({
     const payments = existing ? (await invoiceRepo.get(existing.id))?.payments : undefined;
     const paidParts = (payments ?? []).reduce((sum, p) => sum + p.amountMinor, 0);
     if (amountMinor < paidParts) {
-      setError(t.invoices.ext.payment.tooMuch(formatMoneyInput(paidParts)));
+      setError(tInvoices.ext.payment.tooMuch(formatMoneyInput(paidParts)));
       return;
     }
     const file = attachment.kind === 'new' ? attachment.file : undefined;
@@ -157,7 +158,7 @@ function Form({
   return (
     <form onSubmit={saveOnce} className={styles.form}>
       <TextField
-        label={t.invoices.payee}
+        label={tInvoices.payee}
         value={payee}
         onChange={(e) => setPayee(e.target.value)}
         required
@@ -176,20 +177,20 @@ function Form({
           error={error}
           required
         />
-        <DayField label={t.invoices.dueDate} value={dueDate} onChange={setDueDate} required />
+        <DayField label={tInvoices.dueDate} value={dueDate} onChange={setDueDate} required />
       </div>
       <DateChips value={dueDate} onChange={setDueDate} />
-      {isPaid ? <DayField label={t.invoices.paidAt} value={paidAt} onChange={setPaidAt} /> : null}
+      {isPaid ? <DayField label={tInvoices.paidAt} value={paidAt} onChange={setPaidAt} /> : null}
       <SelectField
-        label={t.invoices.repeat}
+        label={tInvoices.repeat}
         value={repeat}
         onChange={(e) => setRepeat(e.target.value as InvoiceRepeat | '')}
-        hint={t.invoices.repeatHint}
+        hint={tInvoices.repeatHint}
       >
-        <option value="">{t.invoices.repeatOptions.none}</option>
+        <option value="">{tInvoices.repeatOptions.none}</option>
         {INVOICE_REPEATS.map((r) => (
           <option key={r} value={r}>
-            {t.invoices.repeatOptions[r]}
+            {tInvoices.repeatOptions[r]}
           </option>
         ))}
       </SelectField>
@@ -211,12 +212,12 @@ function Form({
       >
         <CurrencyField label={t.money.currency} value={currency} onChange={setCurrency} />
         <TextField
-          label={t.invoices.reference}
+          label={tInvoices.reference}
           value={reference}
           onChange={(e) => setReference(e.target.value)}
         />
         <TextField
-          label={t.invoices.ext.pay.iban}
+          label={tInvoices.ext.pay.iban}
           value={iban}
           onChange={(e) => setIban(e.target.value)}
           autoComplete="off"
@@ -224,11 +225,11 @@ function Form({
         />
         {iban.trim() && !ibanValid(iban) ? (
           <p role="status" className={styles.muted}>
-            {t.invoices.ext.pay.ibanCheck}
+            {tInvoices.ext.pay.ibanCheck}
           </p>
         ) : null}
         <TextField
-          label={t.invoices.ext.pay.bic}
+          label={tInvoices.ext.pay.bic}
           value={bic}
           onChange={(e) => setBic(e.target.value)}
           autoComplete="off"
@@ -250,30 +251,30 @@ function Form({
                 })
               }
             >
-              {t.invoices.ext.pay.copyAll}
+              {tInvoices.ext.pay.copyAll}
             </Button>
             {iban.trim() ? (
               <Button variant="ghost" onClick={() => void copyIban(iban)}>
-                {t.invoices.ext.pay.copyIban}
+                {tInvoices.ext.pay.copyIban}
               </Button>
             ) : null}
           </div>
         ) : null}
         <div className={styles.split}>
           <SelectField
-            label={t.invoices.ext.dunning.label}
+            label={tInvoices.ext.dunning.label}
             value={dunning}
             onChange={(e) => setDunning(e.target.value)}
           >
-            <option value="0">{t.invoices.ext.dunning.none}</option>
+            <option value="0">{tInvoices.ext.dunning.none}</option>
             {[1, 2, 3].map((n) => (
               <option key={n} value={String(n)}>
-                {t.invoices.ext.dunning.level(n)}
+                {tInvoices.ext.dunning.level(n)}
               </option>
             ))}
           </SelectField>
           {Number(dunning) > 0 ? (
-            <DayField label={t.invoices.ext.dunning.date} value={dunnedAt} onChange={setDunnedAt} />
+            <DayField label={tInvoices.ext.dunning.date} value={dunnedAt} onChange={setDunnedAt} />
           ) : null}
         </div>
         <AttachmentSection
@@ -330,7 +331,7 @@ function Form({
       >
         <Button onClick={onClose}>{t.actions.cancel}</Button>
         <Button type="submit" variant="primary">
-          {existing ? t.actions.save : t.invoices.add}
+          {existing ? t.actions.save : tInvoices.add}
         </Button>
       </FormActions>
     </form>

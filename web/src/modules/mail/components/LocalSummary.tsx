@@ -3,9 +3,9 @@ import { Link } from 'react-router';
 import { summarizeMail, type LocalAnswer } from '@/core/mail/localAssist';
 import type { MailMessage } from '@/core/mail/types';
 import { settingsPath } from '@/core/settings/registry/paths';
-import { t } from '@/strings';
 import { Button } from '@/ui';
 import styles from './mail.module.css';
+import { tMail } from '@/strings.mail';
 
 type State =
   | { phase: 'idle' }
@@ -41,14 +41,14 @@ export function LocalSummary({ message }: { message: MailMessage }) {
   if (state.phase === 'idle')
     return (
       <div className={styles.row}>
-        <Button onClick={() => void run()}>{t.mail.local.summarize}</Button>
-        <span className={styles.hint}>{t.mail.local.privacy}</span>
+        <Button onClick={() => void run()}>{tMail.local.summarize}</Button>
+        <span className={styles.hint}>{tMail.local.privacy}</span>
       </div>
     );
   if (state.phase === 'working')
     return (
       <p className={styles.hint} role="status">
-        {t.mail.local.working}
+        {tMail.local.working}
       </p>
     );
   return (
@@ -56,22 +56,22 @@ export function LocalSummary({ message }: { message: MailMessage }) {
       {state.phase === 'done' ? (
         <>
           <strong>
-            {t.mail.local.title(
-              state.answer.source === 'built-in' ? t.mail.local.builtIn : t.mail.local.ollama,
+            {tMail.local.title(
+              state.answer.source === 'built-in' ? tMail.local.builtIn : tMail.local.ollama,
             )}
           </strong>
           <p>{state.answer.text}</p>
-          <p className={styles.hint}>{t.mail.local.notStored}</p>
+          <p className={styles.hint}>{tMail.local.notStored}</p>
         </>
       ) : state.phase === 'none' ? (
         <>
-          <p>{t.mail.local.none}</p>
-          <Link to={settingsPath('ki', 'ai-local')}>{t.mail.local.noneAction}</Link>
+          <p>{tMail.local.none}</p>
+          <Link to={settingsPath('ki', 'ai-local')}>{tMail.local.noneAction}</Link>
         </>
       ) : (
-        <p role="alert">{t.mail.local.failed}</p>
+        <p role="alert">{tMail.local.failed}</p>
       )}
-      <Button onClick={() => setState({ phase: 'idle' })}>{t.mail.local.close}</Button>
+      <Button onClick={() => setState({ phase: 'idle' })}>{tMail.local.close}</Button>
     </section>
   );
 }

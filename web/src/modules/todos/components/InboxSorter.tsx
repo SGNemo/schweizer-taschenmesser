@@ -2,12 +2,12 @@ import { useState } from 'react';
 import type { Stored } from '@/core/db/types';
 import { today } from '@/core/time/dates';
 import { undoableWithToast } from '@/core/undo/withToast';
-import { t } from '@/strings';
 import { Button, Dialog, SelectField } from '@/ui';
 import { deleteTask, setDone, taskRepo } from '../repo';
 import { userPlannedFor } from '../views';
 import type { Task, TodoList } from '../schema';
 import styles from './InboxSorter.module.css';
+import { tTodos } from '@/strings.todos';
 
 interface Props {
   open: boolean;
@@ -36,11 +36,11 @@ export function InboxSorter({ open, tasks, lists, onClose }: Props) {
         setSkipped([]);
         onClose();
       }}
-      title={t.todos.sort.title}
+      title={tTodos.sort.title}
     >
       {current ? (
         <div className={styles.card} data-testid="inbox-sorter">
-          <span className={styles.progress}>{t.todos.sort.progress(position, total)}</span>
+          <span className={styles.progress}>{tTodos.sort.progress(position, total)}</span>
           <span className={styles.title}>{current.title}</span>
           {current.note ? <span className={styles.note}>{current.note}</span> : null}
           <div className={styles.actions}>
@@ -49,24 +49,22 @@ export function InboxSorter({ open, tasks, lists, onClose }: Props) {
               data-autofocus
               onClick={() => void taskRepo.update(current.id, userPlannedFor(current, today()))}
             >
-              {t.todos.sort.today}
+              {tTodos.sort.today}
             </Button>
             <Button onClick={() => void taskRepo.update(current.id, { someday: true })}>
-              {t.todos.someday}
+              {tTodos.someday}
             </Button>
-            <Button onClick={() => setSkipped([...skipped, current.id])}>
-              {t.todos.sort.skip}
-            </Button>
+            <Button onClick={() => setSkipped([...skipped, current.id])}>{tTodos.sort.skip}</Button>
           </div>
           {targets.length > 0 ? (
             <SelectField
-              label={t.todos.sort.toList}
+              label={tTodos.sort.toList}
               value=""
               onChange={(e) => {
                 if (e.target.value) void taskRepo.update(current.id, { listId: e.target.value });
               }}
             >
-              <option value="">{t.todos.sort.pickList}</option>
+              <option value="">{tTodos.sort.pickList}</option>
               {targets.map((l) => (
                 <option key={l.id} value={l.id}>
                   {l.name}
@@ -78,22 +76,22 @@ export function InboxSorter({ open, tasks, lists, onClose }: Props) {
             <Button
               variant="ghost"
               onClick={() =>
-                void undoableWithToast(t.todos.markedDone, t.todos.markedDone, () =>
+                void undoableWithToast(tTodos.markedDone, tTodos.markedDone, () =>
                   setDone(current, true),
                 )
               }
             >
-              {t.todos.sort.done}
+              {tTodos.sort.done}
             </Button>
             <Button
               variant="ghost"
               onClick={() =>
-                void undoableWithToast(t.todos.taskDeleted, t.todos.taskDeleted, () =>
+                void undoableWithToast(tTodos.taskDeleted, tTodos.taskDeleted, () =>
                   deleteTask(current.id),
                 )
               }
             >
-              {t.todos.sort.remove}
+              {tTodos.sort.remove}
             </Button>
           </div>
         </div>
@@ -101,15 +99,15 @@ export function InboxSorter({ open, tasks, lists, onClose }: Props) {
         <div className={styles.card} data-testid="inbox-sorter-done">
           <span className={styles.title}>
             {total === 0 || skipped.length === 0
-              ? t.todos.sort.empty
-              : t.todos.sort.skippedLeft(skipped.length)}
+              ? tTodos.sort.empty
+              : tTodos.sort.skippedLeft(skipped.length)}
           </span>
           <div className={styles.actions}>
             {skipped.length > 0 ? (
-              <Button onClick={() => setSkipped([])}>{t.todos.sort.again}</Button>
+              <Button onClick={() => setSkipped([])}>{tTodos.sort.again}</Button>
             ) : null}
             <Button variant="primary" onClick={onClose}>
-              {t.todos.sort.close}
+              {tTodos.sort.close}
             </Button>
           </div>
         </div>

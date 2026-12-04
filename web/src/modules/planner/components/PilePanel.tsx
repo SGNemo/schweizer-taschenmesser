@@ -16,6 +16,7 @@ import { Button, Icon, PanelLine, PanelLines, SensitiveValue } from '@/ui';
 import styles from '../routes/planner.module.css';
 import { carrierOf } from './carrier';
 import { MONEY } from './ThingRow';
+import { tPlanner } from '@/strings.planner';
 
 /** Members shown before X19 „{n} weitere“; each tap shows this many more. */
 const STEP = 5;
@@ -67,7 +68,7 @@ function Member({
           className={styles.pileExpand}
           aria-expanded={open}
           aria-controls={id}
-          aria-label={`${entry.title}${open ? t.planner.panel.collapseHint : t.planner.panel.expandHint}`}
+          aria-label={`${entry.title}${open ? tPlanner.panel.collapseHint : tPlanner.panel.expandHint}`}
           onClick={onToggle}
         >
           <Icon name={open ? 'chevronDown' : 'chevronRight'} size={16} />
@@ -191,7 +192,7 @@ export function PilePanel({
                 variant="ghost"
                 onClick={() => setShown((s) => ({ ...s, [partKey]: limit + STEP }))}
               >
-                {t.planner.panel.more(rest)}
+                {tPlanner.panel.more(rest)}
               </Button>
             ) : null}
             {pile.head ? <span className={styles.pileJumpNarrow}>{jump}</span> : null}

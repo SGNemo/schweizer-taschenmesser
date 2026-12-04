@@ -1,9 +1,9 @@
 import { formatMinutes } from '@/core/i18n/format';
 import { useWeekStart } from '@/core/settings/core';
-import { t } from '@/strings';
 import { FortschrittBody, WidgetBody, type FortschrittEntry } from '@/ui';
 import { kcalLine, useFitnessSettings } from '../data';
 import { useFitness } from './useFitness';
+import { tFitness } from '@/strings.fitness';
 
 /**
  * This week's training and today's kcal as two bars (`fortschritt`). Calm by design: a bar fills only
@@ -14,7 +14,7 @@ export default function FitnessWidget() {
   const weekStart = useWeekStart();
   const data = useFitness(weekStart);
   const prefs = useFitnessSettings();
-  const w = t.fitness.widget;
+  const w = tFitness.widget;
   const entries: FortschrittEntry[] = [];
   // Rows only from the stored preferences: with defaults a switched-off kcal row would flash.
   if (data && prefs) {
@@ -49,7 +49,7 @@ export default function FitnessWidget() {
       loading={!data || !prefs}
       isEmpty={isEmpty}
       empty={w.empty}
-      emptyAction={{ label: t.fitness.addSession, to: '/fitness?new=session' }}
+      emptyAction={{ label: tFitness.addSession, to: '/fitness?new=session' }}
     >
       <FortschrittBody kind="bars" entries={entries} />
     </WidgetBody>

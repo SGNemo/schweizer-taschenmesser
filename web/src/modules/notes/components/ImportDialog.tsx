@@ -8,13 +8,14 @@ import { noteKey, parseImport, TEXT_FILE, type ImportedPage } from '../exchange'
 import { nextNotebookOrder } from '../logic';
 import { noteRepo, notebookRepo } from '../repo';
 import styles from './Dialogs.module.css';
+import { tNotes } from '@/strings.notes';
 
 type Result = { pages: ImportedPage[]; fresh: ImportedPage[]; skipped: number };
 
 /** Import `.md` / `.txt` files (several at once) or a folder: the folder becomes a notebook. */
 export function ImportDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [result, setResult] = useState<Result | null>(null);
-  const s = t.notes.importMenu;
+  const s = tNotes.importMenu;
 
   const close = () => {
     setResult(null);

@@ -7,17 +7,17 @@
  */
 import { useEffect, useState } from 'react';
 import { getPlatform } from '@/core/platform';
-import { t } from '@/strings';
 import { Button, Checkbox, Icon, SettingRow, Switch } from '@/ui';
 import styles from '../components/BankFolderRow.module.css';
 import { appName } from './appNames';
 import { NotesSetup, type NotesApp } from './NotesSetup';
 import { clearSuggestions, drain } from './suggestions';
+import { tFinance } from '@/strings.finance';
 
 type State = { granted: boolean; apps: NotesApp[] };
 
 export default function NotesRow() {
-  const n = t.finance.notes;
+  const n = tFinance.notes;
   const service = getPlatform().paymentNotes;
   const [state, setState] = useState<State | null>(null);
   const [sheet, setSheet] = useState(false);

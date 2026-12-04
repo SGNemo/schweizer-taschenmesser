@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { getPlatform } from '@/core/platform';
 import type { DiskNode, DupGroup } from '@/core/platform/disk';
-import { t } from '@/strings';
 import { Button, Checkbox } from '@/ui';
 import { formatBytes } from '../format';
 import { joinPath } from '../logic/tree';
 import { useDiskStore } from '../store';
 import styles from './Duplicates.module.css';
+import { tDisk } from '@/strings.disk';
 
 type State = 'idle' | 'searching' | 'done' | 'failed';
 
@@ -50,25 +50,25 @@ export function Duplicates({
 
   return (
     <div className={styles.root} data-testid="duplicates">
-      <p className={styles.hint}>{t.disk.dupes.hint}</p>
+      <p className={styles.hint}>{tDisk.dupes.hint}</p>
       <div className={styles.actions}>
         {state === 'searching' ? (
           <>
-            <span aria-live="polite">{t.disk.dupes.searching}</span>
-            <Button onClick={() => void disk.cancelDuplicates(scanId)}>{t.disk.dupes.stop}</Button>
+            <span aria-live="polite">{tDisk.dupes.searching}</span>
+            <Button onClick={() => void disk.cancelDuplicates(scanId)}>{tDisk.dupes.stop}</Button>
           </>
         ) : (
           <Button variant="primary" onClick={() => void search()}>
-            {t.disk.dupes.search}
+            {tDisk.dupes.search}
           </Button>
         )}
       </div>
-      {state === 'failed' ? <p role="alert">{t.disk.dupes.failed}</p> : null}
-      {state === 'done' && groups.length === 0 ? <p role="status">{t.disk.dupes.none}</p> : null}
+      {state === 'failed' ? <p role="alert">{tDisk.dupes.failed}</p> : null}
+      {state === 'done' && groups.length === 0 ? <p role="status">{tDisk.dupes.none}</p> : null}
       {groups.map((g, gi) => (
-        <section key={`${g.size}-${gi}`} className={styles.group} aria-label={t.disk.dupes.title}>
+        <section key={`${g.size}-${gi}`} className={styles.group} aria-label={tDisk.dupes.title}>
           <h3 className={styles.title}>
-            {t.disk.dupes.group(g.files.length, formatBytes(g.size), formatBytes(g.wasted))}
+            {tDisk.dupes.group(g.files.length, formatBytes(g.size), formatBytes(g.wasted))}
           </h3>
           <ul className={styles.files}>
             {g.files.map((n) => (
@@ -82,7 +82,7 @@ export function Duplicates({
                       </span>
                     </span>
                   }
-                  aria-label={t.disk.dupes.select(n.name)}
+                  aria-label={tDisk.dupes.select(n.name)}
                   checked={inBasket(n)}
                   disabled={!inBasket(n) && g.files.filter((f) => !inBasket(f)).length <= 1}
                   onChange={() => toggle(g, n)}
@@ -90,7 +90,7 @@ export function Duplicates({
               </li>
             ))}
           </ul>
-          <p className={styles.hint}>{t.disk.dupes.keepOne}</p>
+          <p className={styles.hint}>{tDisk.dupes.keepOne}</p>
         </section>
       ))}
     </div>

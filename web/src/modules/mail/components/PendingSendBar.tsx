@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import type { MailAccountRef } from '@/core/mail/types';
 import { now } from '@/core/time/now';
-import { t } from '@/strings';
 import { Button } from '@/ui';
 import type { ComposeState } from '../composeState';
 import { sendNow, usePendingSends, withdraw } from '../pendingSend';
 import { MailError } from './MailError';
 import styles from './mail.module.css';
+import { tMail } from '@/strings.mail';
 
 /** The send window: what is about to go out, how long it waits, "Zurückziehen" and "Jetzt senden". */
 export function PendingSendBar({
@@ -35,28 +35,28 @@ export function PendingSendBar({
           <div key={i.id} className={styles.pending}>
             {i.phase === 'failed' ? (
               <>
-                <span>{t.mail.write.pending.failed(i.to)}</span>
+                <span>{tMail.write.pending.failed(i.to)}</span>
                 {i.error ? <MailError code={i.error} /> : null}
                 <div className={styles.row}>
                   <Button variant="primary" onClick={() => sendNow(i.id)}>
-                    {t.mail.write.pending.retry}
+                    {tMail.write.pending.retry}
                   </Button>
-                  <Button onClick={back}>{t.mail.write.pending.edit}</Button>
+                  <Button onClick={back}>{tMail.write.pending.edit}</Button>
                 </div>
               </>
             ) : (
               <>
                 <span>
                   {i.phase === 'sending'
-                    ? t.mail.write.pending.sending(i.to)
-                    : t.mail.write.pending.waiting(i.to, left)}
+                    ? tMail.write.pending.sending(i.to)
+                    : tMail.write.pending.waiting(i.to, left)}
                 </span>
                 {i.phase === 'waiting' ? (
                   <div className={styles.row}>
                     <Button onClick={back} data-autofocus>
-                      {t.mail.write.pending.withdraw}
+                      {tMail.write.pending.withdraw}
                     </Button>
-                    <Button onClick={() => sendNow(i.id)}>{t.mail.write.pending.sendNow}</Button>
+                    <Button onClick={() => sendNow(i.id)}>{tMail.write.pending.sendNow}</Button>
                   </div>
                 ) : null}
               </>

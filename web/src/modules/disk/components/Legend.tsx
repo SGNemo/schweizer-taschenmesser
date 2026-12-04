@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import { FILE_KINDS, type FileKind } from '@/core/platform/disk';
-import { t } from '@/strings';
 import { AGE_VAR } from '../logic/age';
 import {
   KIND_PATTERN,
@@ -12,6 +11,7 @@ import {
 import type { ColorMode } from './TreemapView';
 import { useThemeKey } from './useThemeKey';
 import styles from './Legend.module.css';
+import { tDisk } from '@/strings.disk';
 
 /** A legend swatch: the colour of `cssVar` plus the same hatch pattern the map uses. */
 function ColorSwatch({ cssVar, pattern }: { cssVar: string; pattern: PatternId }) {
@@ -46,30 +46,30 @@ export const AgeSwatch = ({ index }: { index: number }) => (
 /** `byUse`: the age colours count from the last use (opened or changed), not the last change. */
 export function Legend({ colorBy, byUse = false }: { colorBy: ColorMode; byUse?: boolean }) {
   return (
-    <div className={styles.legend} aria-label={t.disk.map.legend} role="group">
+    <div className={styles.legend} aria-label={tDisk.map.legend} role="group">
       {colorBy === 'type' ? (
         <ul className={styles.list}>
           {FILE_KINDS.map((k) => (
             <li key={k} className={styles.item}>
               <Swatch kind={k} />
-              {t.disk.map.kind[k]}
+              {tDisk.map.kind[k]}
             </li>
           ))}
         </ul>
       ) : colorBy === 'age' ? (
         <>
           <ul className={styles.list}>
-            {t.disk.age.buckets.map((label, i) => (
+            {tDisk.age.buckets.map((label, i) => (
               <li key={label} className={styles.item}>
                 <AgeSwatch index={i} />
                 {label}
               </li>
             ))}
           </ul>
-          <p className={styles.text}>{byUse ? t.disk.map.ageLegendUse : t.disk.map.ageLegend}</p>
+          <p className={styles.text}>{byUse ? tDisk.map.ageLegendUse : tDisk.map.ageLegend}</p>
         </>
       ) : (
-        <p className={styles.text}>{t.disk.map.depthLegend}</p>
+        <p className={styles.text}>{tDisk.map.depthLegend}</p>
       )}
     </div>
   );

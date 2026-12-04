@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { t } from '@/strings';
 import { en } from '@/i18n/locales/en';
+import { tFinance } from '@/strings.finance';
 
 const AMOUNT = /\d[.,]\d\d|€|\$/;
 
 describe('context line of the net worth', () => {
-  const n = t.finance.netWorth;
+  const n = tFinance.netWorth;
 
   it('counts, the invoices first, and only the subscriptions are "until month end"', () => {
     // The line says that the figure above it does not deduct these.

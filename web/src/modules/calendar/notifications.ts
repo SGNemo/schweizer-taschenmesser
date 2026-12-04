@@ -6,9 +6,9 @@ import { datesInRange } from '@/core/recurrence/expand';
 import { getFocusSettings } from '@/core/settings/focus';
 import { getSettings } from '@/core/settings/settings';
 import { addDaysStr, toDateString, toEpoch } from '@/core/time/dates';
-import { t } from '@/strings';
 import { eventRepo } from './repo';
 import { settings, settingsSchema } from './settings';
+import { tCalendar } from '@/strings.calendar';
 
 /** Longest lead a notification can have, in days (`notifySchema` allows 7 days). */
 const MAX_LEAD_DAYS = 7;
@@ -60,7 +60,7 @@ const source: NotificationSource = async ({ from, to }) => {
             key: `${key}:x${extra}`,
             at: extraAt,
             title: e.title,
-            body: t.calendar.stageBody(extra, time),
+            body: tCalendar.stageBody(extra, time),
             url,
           });
       }
@@ -73,7 +73,7 @@ const source: NotificationSource = async ({ from, to }) => {
               key: `${key}:s${stage}`,
               at: stageAt,
               title: e.title,
-              body: t.calendar.stageBody(stage, time),
+              body: tCalendar.stageBody(stage, time),
               url,
               soft: true,
             });
@@ -86,8 +86,8 @@ const source: NotificationSource = async ({ from, to }) => {
             acked.has(key),
             { from, to },
             (_n, last) => ({
-              title: t.calendar.followUpTitle(e.title),
-              body: last ? t.calendar.followUpLast : e.note,
+              title: tCalendar.followUpTitle(e.title),
+              body: last ? tCalendar.followUpLast : e.note,
               taken: e.taken,
             }),
           ),

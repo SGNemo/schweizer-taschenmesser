@@ -7,7 +7,7 @@
  */
 import type { ZxcvbnResult } from '@zxcvbn-ts/core';
 import { numberFormat } from '@/core/i18n/format';
-import { t } from '@/strings';
+import { tAccounts } from '@/strings.accounts';
 
 export type Score = 0 | 1 | 2 | 3 | 4;
 
@@ -33,7 +33,7 @@ const UNITS: [number, Intl.NumberFormatOptions['unit']][] = [
 
 /** "3 hours" / "2 Jahre" in the format locale; very short and very long times are words from the catalog. */
 export function formatCrackTime(seconds: number): string {
-  const s = t.accounts.strength;
+  const s = tAccounts.strength;
   if (seconds < 1) return s.lessThanSecond;
   if (seconds >= 100 * 365 * 86400) return s.centuries;
   const [size, unit] = UNITS.find(([n]) => seconds >= n)!;

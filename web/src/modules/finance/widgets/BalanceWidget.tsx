@@ -5,6 +5,7 @@ import { KpiWidget, SensitiveValue, useWidgetSize } from '@/ui';
 import { BankCard } from '@/ui/identity';
 import { balances, currenciesOf, filterByCurrency, monthlyTrend, sortAccounts } from '../logic';
 import { totalBalance, useFinanceData } from '../summary';
+import { tFinance } from '@/strings.finance';
 
 export default function BalanceWidget() {
   const all = useFinanceData();
@@ -37,7 +38,7 @@ export default function BalanceWidget() {
     : undefined;
   const firstBalance =
     first && data ? (balances(data.accounts, data.txs, day).get(first.id) ?? 0) : 0;
-  const accountsLabel = t.finance.headline.accounts(data?.accounts.length ?? 0);
+  const accountsLabel = tFinance.headline.accounts(data?.accounts.length ?? 0);
   const body = (
     <>
       {/* The module's signature in small (identity v2): the first account as a card; the figure below is the total. */}
@@ -48,13 +49,13 @@ export default function BalanceWidget() {
       <KpiWidget
         loading={loading && !noAccounts}
         value={noAccounts || balance === undefined ? undefined : formatMoney(balance, currency)}
-        empty={t.finance.noAccounts}
-        emptyAction={{ label: t.finance.title, to: '/finance?tab=accounts' }}
+        empty={tFinance.noAccounts}
+        emptyAction={{ label: tFinance.title, to: '/finance?tab=accounts' }}
         // The figure is the net worth ("Vermögen", what the accounts hold; tab "Verlauf"): the context line names it
         // first instead of showing it as a second number. The second money card (after "Geld"): the net worth in the smaller figure; free money is the card "Geld".
         figure="secondary"
         context={[
-          t.finance.netWorth.widget,
+          tFinance.netWorth.widget,
           others,
           // No comparison of the month's spending here: mid-month it set a part month against a whole one (the page's
           // cards and the card "Geld" carry the month). What the figure is, then how many accounts it covers.
@@ -81,7 +82,7 @@ export default function BalanceWidget() {
       {loading || noAccounts ? (
         body
       ) : (
-        <SensitiveValue note={t.finance.netWorth.named(data?.accounts.length ?? 0)}>
+        <SensitiveValue note={tFinance.netWorth.named(data?.accounts.length ?? 0)}>
           {body}
         </SensitiveValue>
       )}

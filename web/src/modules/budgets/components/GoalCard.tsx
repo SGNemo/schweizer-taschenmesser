@@ -17,6 +17,7 @@ import { goalRepo } from '../repo';
 import { ELSEWHERE, type Deposit, type Goal } from '../schema';
 import type { Account } from '../saving';
 import styles from '../routes/budgets.module.css';
+import { tBudgets } from '@/strings.budgets';
 
 /** The plan line of COPY §6: "150 € im Monat · im Februar erreicht", or "ohne festen Betrag". */
 export function planLine(goal: Goal, saved: number, today: string): string {
@@ -107,7 +108,7 @@ export function GoalCard({
           items={[
             { id: 'edit', label: t.actions.edit, onSelect: onEdit },
             { id: 'out', label: t.budgets.saving.goal.withdraw, onSelect: onWithdraw },
-            { id: 'history', label: t.budgets.history, onSelect: onHistory },
+            { id: 'history', label: tBudgets.history, onSelect: onHistory },
           ]}
         />
       </div>
@@ -142,7 +143,7 @@ export function GoalCard({
           {mask(
             // A deadline without a planned rate: what it takes per month to make it (as before package 3).
             !goal.monthlyRateMinor && p.perMonth !== undefined
-              ? t.budgets.perMonth(formatMoney(p.perMonth, cur))
+              ? tBudgets.perMonth(formatMoney(p.perMonth, cur))
               : planLine(goal, p.saved, today),
           )}
         </p>

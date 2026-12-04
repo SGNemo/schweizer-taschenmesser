@@ -1,6 +1,5 @@
 import type { DriveInfo } from '@/core/platform/disk';
 import type { DiskIo } from '@/core/platform/system';
-import { t } from '@/strings';
 import { Badge, Button, Card, HelpHint, Icon, Ring, Sparkline } from '@/ui';
 import { percent } from '../format';
 import {
@@ -18,6 +17,7 @@ import { growthSinceScan, useDriveHistory } from '../history';
 import { useDiskStore } from '../store';
 import { ScanStatusLine, soFarOf } from './ScanStatusLine';
 import styles from './DriveCard.module.css';
+import { tDisk } from '@/strings.disk';
 
 /**
  * The module's one scan while it is this drive's: running (Pause, Abbrechen, Zum Scan), ended or
@@ -36,10 +36,10 @@ function DriveScanLine({ root }: { root: string }) {
     return (
       <ScanStatusLine
         inline
-        state={paused ? t.disk.scan.paused : t.disk.scan.scanning}
+        state={paused ? tDisk.scan.paused : tDisk.scan.scanning}
         detail={soFarOf(progress)}
         to="/disk/scan"
-        linkText={t.disk.scan.toScan}
+        linkText={tDisk.scan.toScan}
         actions={{ paused, onPause: () => void togglePause(), onCancel: () => void cancel() }}
       />
     );
@@ -47,18 +47,18 @@ function DriveScanLine({ root }: { root: string }) {
     return (
       <ScanStatusLine
         inline
-        state={t.disk.scan.failed(error ?? '')}
+        state={tDisk.scan.failed(error ?? '')}
         to="/disk/scan"
-        linkText={t.disk.scan.toScan}
+        linkText={tDisk.scan.toScan}
       />
     );
   if (phase === 'done')
     return (
       <ScanStatusLine
         inline
-        state={cancelled ? t.disk.scan.cancelledShort : t.disk.scan.endedShort}
+        state={cancelled ? tDisk.scan.cancelledShort : tDisk.scan.endedShort}
         to="/disk/scan"
-        linkText={t.disk.scan.toResult}
+        linkText={tDisk.scan.toResult}
       />
     );
   return null;
@@ -93,8 +93,8 @@ export function DriveCard({
   const used = Math.max(0, d.totalBytes - d.freeBytes);
   const pct = percent(used, d.totalBytes);
   const level = fillLevel(pct, d.freeBytes);
-  const name = t.disk.driveName(d.root, d.label);
-  const c = t.disk.card;
+  const name = tDisk.driveName(d.root, d.label);
+  const c = tDisk.card;
   const bus = busLabel(d.bus);
   const health = healthView(d.health);
   const growth = growthSinceScan(lastScan, points?.at(-1));
@@ -120,8 +120,8 @@ export function DriveCard({
             {d.isSystem ? <Badge tone="neutral">{c.systemDrive}</Badge> : null}
           </div>
           <p className={styles.numbers}>
-            {t.disk.usedOf(formatCapacity(used), formatCapacity(d.totalBytes))}
-            <span className={styles.meta}> · {t.disk.free(formatCapacity(d.freeBytes))}</span>
+            {tDisk.usedOf(formatCapacity(used), formatCapacity(d.totalBytes))}
+            <span className={styles.meta}> · {tDisk.free(formatCapacity(d.freeBytes))}</span>
           </p>
           <p className={styles.advice} data-level={level}>
             {level === 'full' ? <Icon name="alert" size={16} /> : null}
@@ -142,7 +142,7 @@ export function DriveCard({
       <div className={styles.foot}>
         {scanning ? null : (
           <div className={styles.steps}>
-            <Button variant="secondary" aria-label={t.disk.open(name)} onClick={onScan}>
+            <Button variant="secondary" aria-label={tDisk.open(name)} onClick={onScan}>
               {c.scan}
             </Button>
             {/* The advice line above says "Aufräumen empfohlen": here is that step. */}

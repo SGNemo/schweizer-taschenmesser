@@ -18,6 +18,7 @@ import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { trimTrailing } from '@/core/net/webAddress';
 import { SHARE_NOTE_MAX, ShareTarget, screenLine, shareNote } from './ShareTarget';
+import { tPlanner } from '@/strings.planner';
 
 vi.setConfig({ testTimeout: 20_000 });
 
@@ -66,8 +67,8 @@ describe('shareNote', () => {
 describe('ShareTarget with the planner on', () => {
   it('starts with the kind `plan`, says S2 and S16, writes nothing before „Speichern“', async () => {
     open({ title: 'Fahrradträger', text: URL_ });
-    await waitFor(() => expect(lines()).toHaveTextContent(t.planner.share.lands));
-    expect(lines()).toHaveTextContent(t.planner.share.linkSaved('example.org'));
+    await waitFor(() => expect(lines()).toHaveTextContent(tPlanner.share.lands));
+    expect(lines()).toHaveTextContent(tPlanner.share.linkSaved('example.org'));
     expect(screen.getByRole('radio', { checked: true })).toBeInTheDocument();
     // Never the vault.
     expect(screen.queryByRole('radio', { name: /Konten|Passw/ })).toBeNull();
@@ -94,7 +95,7 @@ describe('ShareTarget with the planner on', () => {
   it('an address without http/https or over 2 048 characters: S19, nothing of it stored', async () => {
     const user = userEvent.setup();
     const { unmount } = open({ title: 'Seite', url: 'www.example.org/x' });
-    await waitFor(() => expect(lines()).toHaveTextContent(t.planner.share.linkNotSaved));
+    await waitFor(() => expect(lines()).toHaveTextContent(tPlanner.share.linkNotSaved));
     expect(screen.getByTestId('shared-content')).toHaveTextContent('www.example.org/x');
     await user.click(screen.getByRole('button', { name: t.quickCapture.save }));
     await waitFor(async () => expect(await tasks()).toHaveLength(1));
@@ -102,7 +103,7 @@ describe('ShareTarget with the planner on', () => {
     unmount();
     await db.table('todos_task').clear();
     open({ title: 'Lang', url: `https://example.org/${'a'.repeat(2100)}` });
-    await waitFor(() => expect(lines()).toHaveTextContent(t.planner.share.linkNotSaved));
+    await waitFor(() => expect(lines()).toHaveTextContent(tPlanner.share.linkNotSaved));
   });
 
   it('another kind (Notiz, ToDo): S2 and S16 go, the note is exactly the ticked rest', async () => {
@@ -143,23 +144,23 @@ describe('ShareTarget with the planner on', () => {
     await waitFor(() => expect(lines()).not.toBeNull());
     await user.click(screen.getByRole('button', { name: t.quickCapture.save }));
     const status = await screen.findByTestId('share-saved');
-    expect(status).toHaveTextContent(t.planner.share.saved);
+    expect(status).toHaveTextContent(tPlanner.share.saved);
     const [task] = await tasks();
     const card = status.parentElement!;
-    expect(await within(card).findByRole('link', { name: t.planner.share.view })).toHaveAttribute(
+    expect(await within(card).findByRole('link', { name: tPlanner.share.view })).toHaveAttribute(
       'href',
       `/planner?item=${encodeURIComponent(`todos:${task!.id}`)}`,
     );
     await user.click(within(card).getByRole('button', { name: t.ui.undo }));
-    await waitFor(() => expect(status).toHaveTextContent(t.planner.share.undone));
-    expect(within(card).queryByRole('link', { name: t.planner.share.view })).toBeNull();
+    await waitFor(() => expect(status).toHaveTextContent(tPlanner.share.undone));
+    expect(within(card).queryByRole('link', { name: tPlanner.share.view })).toBeNull();
     expect(
       await db
         .table('todos_task')
         .filter((r) => r.deletedAt === null)
         .count(),
     ).toBe(0);
-    await user.click(within(card).getByRole('button', { name: t.planner.share.done }));
+    await user.click(within(card).getByRole('button', { name: tPlanner.share.done }));
     expect(await screen.findByText('Planer-Seite')).toBeInTheDocument();
   });
 
@@ -171,7 +172,7 @@ describe('ShareTarget with the planner on', () => {
     const status = await screen.findByTestId('share-saved');
     await waitFor(() => expect(useUiStore.getState().toasts.at(-1)?.action).toBeTruthy());
     useUiStore.getState().toasts.at(-1)!.action!.run();
-    await waitFor(() => expect(status).toHaveTextContent(t.planner.share.undone));
+    await waitFor(() => expect(status).toHaveTextContent(tPlanner.share.undone));
   });
 });
 
@@ -190,7 +191,7 @@ describe('council round 1', () => {
     const user = userEvent.setup();
     for (const bad of ['javascript:alert(1)', 'intent://scan#Intent;end', 'file:///etc/hosts']) {
       const { unmount } = open({ title: 'Seite', url: bad });
-      await waitFor(() => expect(lines()).toHaveTextContent(t.planner.share.linkNotSaved));
+      await waitFor(() => expect(lines()).toHaveTextContent(tPlanner.share.linkNotSaved));
       expect(screen.getByTestId('shared-content')).toHaveTextContent(bad);
       await user.click(screen.getByRole('button', { name: t.quickCapture.save }));
       await waitFor(async () => expect(await tasks()).toHaveLength(1));
@@ -208,13 +209,13 @@ describe('council round 1', () => {
     open({ title: 'Fahrradträger', text: URL_ });
     await waitFor(() => expect(lines()).not.toBeNull());
     await user.click(screen.getByRole('button', { name: t.quickCapture.save }));
-    const done = await screen.findByRole('button', { name: t.planner.share.done });
+    const done = await screen.findByRole('button', { name: tPlanner.share.done });
     await waitFor(() => expect(done).toHaveFocus());
     // One live region for the visit, filled after „Speichern“.
-    expect(screen.getByRole('status')).toHaveTextContent(t.planner.share.saved);
+    expect(screen.getByRole('status')).toHaveTextContent(tPlanner.share.saved);
     await user.click(screen.getByRole('button', { name: t.ui.undo }));
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus());
-    expect(screen.getByRole('status')).toHaveTextContent(t.planner.share.undone);
+    expect(screen.getByRole('status')).toHaveTextContent(tPlanner.share.undone);
     // The capture toast's „Rückgängig“ goes with it; the other ways to save are gone since „Speichern“.
     await waitFor(() =>
       expect(
@@ -241,7 +242,7 @@ describe('council round 2', () => {
       'https://good.example@evil.example/x',
     ]) {
       const { unmount } = open({ text: bad });
-      await waitFor(() => expect(lines()).toHaveTextContent(t.planner.share.linkNotSaved));
+      await waitFor(() => expect(lines()).toHaveTextContent(tPlanner.share.linkNotSaved));
       const box = await screen.findByRole('textbox', { name: t.quickCapture.inputLabel });
       await user.type(box, 'Seite merken');
       await user.click(screen.getByRole('button', { name: t.quickCapture.save }));
@@ -267,11 +268,11 @@ describe('council round 2', () => {
   it('a ticked rest led by another address is named on the page (S16) before „Speichern“', async () => {
     const user = userEvent.setup();
     open({ title: 'Seite', url: 'www.example.org/x', text: 'https://other.example/a\nmehr' });
-    await waitFor(() => expect(lines()).toHaveTextContent(t.planner.share.linkNotSaved));
+    await waitFor(() => expect(lines()).toHaveTextContent(tPlanner.share.linkNotSaved));
     expect(lines()).not.toHaveTextContent('other.example');
     await user.click(screen.getByRole('checkbox', { name: t.quickCapture.share.asNote }));
     await waitFor(() =>
-      expect(lines()).toHaveTextContent(t.planner.share.linkSaved('other.example')),
+      expect(lines()).toHaveTextContent(tPlanner.share.linkSaved('other.example')),
     );
   });
 });
@@ -289,7 +290,7 @@ describe('council round 3', () => {
   it('an upper-case address in the text is named S19 and never stored', async () => {
     const user = userEvent.setup();
     open({ text: 'Merken HTTPS://good@evil.example/x' });
-    await waitFor(() => expect(lines()).toHaveTextContent(t.planner.share.linkNotSaved));
+    await waitFor(() => expect(lines()).toHaveTextContent(tPlanner.share.linkNotSaved));
     await user.click(screen.getByRole('button', { name: t.quickCapture.save }));
     await waitFor(async () => expect(await tasks()).toHaveLength(1));
     const [task] = await tasks();
@@ -321,7 +322,7 @@ describe('council round 5', () => {
   it('a ticked rest is screened too: a rejected address on line 2 is never stored, S19 says so', async () => {
     const user = userEvent.setup();
     open({ text: 'Hallo\nhttps://user@evil.example/x\nmehr' });
-    await waitFor(() => expect(lines()).toHaveTextContent(t.planner.share.linkNotSaved));
+    await waitFor(() => expect(lines()).toHaveTextContent(tPlanner.share.linkNotSaved));
     await user.click(screen.getByRole('checkbox', { name: t.quickCapture.share.asNote }));
     await user.click(screen.getByRole('button', { name: t.quickCapture.save }));
     await waitFor(async () => expect(await tasks()).toHaveLength(1));

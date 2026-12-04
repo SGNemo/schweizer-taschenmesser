@@ -21,6 +21,7 @@ import {
 import type { BoardRow, WaitingRow } from '../board';
 import { beginPlanFocus, planFocusPath } from '../focus';
 import type { RowChoiceState } from './RowChoice';
+import { tPlanner } from '@/strings.planner';
 
 /** Which sources take a tick, „Später“, „Als Pause …“ or „Dauer …“ (an invoice, a cancellation: no – that stays in its module). */
 /** The length „Dauer …“ starts on: the one the row shows (a measured one too, package 8). */
@@ -174,7 +175,7 @@ export function useRowMenu(ctx: {
         ? [
             {
               id: 'go',
-              label: t.planner.steps.go,
+              label: tPlanner.steps.go,
               onSelect: () => void navigate(stepsPath(row.unitId), STEPS_FRESH),
             },
           ]
@@ -223,7 +224,7 @@ export function useRowMenu(ctx: {
         ? [
             {
               id: 'smaller',
-              label: t.planner.smaller.menu,
+              label: tPlanner.smaller.menu,
               onSelect: () => setChoice({ kind: 'smaller', entry: e }),
             },
           ]

@@ -18,6 +18,7 @@ import {
 import { deletePerson, personRepo } from '../repo';
 import { personSchema, type Person } from '../schema';
 import { deleteWithUndo } from '@/core/undo/withToast';
+import { tPeople } from '@/strings.people';
 
 export type PersonTarget = Stored<Person> | { draft: true } | null;
 
@@ -48,7 +49,7 @@ export function PersonEditor({
       askAfterTyping
       open={target !== null}
       onClose={onClose}
-      title={existing ? t.people.edit : t.people.add}
+      title={existing ? tPeople.edit : tPeople.add}
     >
       {target ? (
         <Fields
@@ -109,7 +110,7 @@ function Fields({
       (budget.trim() !== '' && cents === undefined) ||
       (leadDays !== undefined && !Number.isInteger(leadDays))
     )
-      return setExtraError(t.people.invalidExtra);
+      return setExtraError(tPeople.invalidExtra);
     const parsed = personSchema.safeParse({
       name: name.trim(),
       birthday: hasBirthday ? { month: m, day: d, year: yearUnknown ? undefined : y } : undefined,
@@ -120,7 +121,7 @@ function Fields({
       remindDaysBefore: leadDays,
       giftBudgetCents: cents,
     });
-    if (!parsed.success) return setDateError(t.people.invalidDate);
+    if (!parsed.success) return setDateError(tPeople.invalidDate);
     if (existing)
       await personRepo.update(existing.id, changedFields(opened ?? existing, parsed.data));
     else await personRepo.create(parsed.data);
@@ -130,7 +131,7 @@ function Fields({
   return (
     <Form onSubmit={save}>
       <TextField
-        label={t.people.name}
+        label={tPeople.name}
         value={name}
         onChange={(e) => {
           setName(e.target.value);
@@ -141,14 +142,14 @@ function Fields({
         data-autofocus
       />
       <Checkbox
-        label={t.people.hasBirthday}
+        label={tPeople.hasBirthday}
         checked={hasBirthday}
         onChange={(e) => setHasBirthday(e.target.checked)}
       />
       {hasBirthday ? (
         <>
           <DayField
-            label={t.people.birthdayDate}
+            label={tPeople.birthdayDate}
             value={date}
             onChange={(value) => {
               setDate(value);
@@ -160,7 +161,7 @@ function Fields({
             required
           />
           <Checkbox
-            label={t.people.yearUnknown}
+            label={tPeople.yearUnknown}
             checked={yearUnknown}
             onChange={(e) => setYearUnknown(e.target.checked)}
           />
@@ -171,33 +172,33 @@ function Fields({
         hasData={!!tags || !!note || !!phone || !!email || !!lead || !!budget}
       >
         <TextField
-          label={t.people.phone}
+          label={tPeople.phone}
           type="tel"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
         />
         <TextField
-          label={t.people.email}
+          label={tPeople.email}
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
         <TextField
-          label={t.people.remindOwn}
-          hint={t.people.remindOwnHint}
+          label={tPeople.remindOwn}
+          hint={tPeople.remindOwnHint}
           value={lead}
           onChange={(e) => setLead(e.target.value)}
           inputMode="numeric"
         />
         <TextField
-          label={t.people.budget}
+          label={tPeople.budget}
           value={budget}
           onChange={(e) => setBudget(e.target.value)}
           error={extraError}
           inputMode="decimal"
         />
-        <TextField label={t.people.tags} value={tags} onChange={(e) => setTags(e.target.value)} />
-        <TextField label={t.people.note} value={note} onChange={(e) => setNote(e.target.value)} />
+        <TextField label={tPeople.tags} value={tags} onChange={(e) => setTags(e.target.value)} />
+        <TextField label={tPeople.note} value={note} onChange={(e) => setNote(e.target.value)} />
       </AdvancedFields>
       <FormActions
         start={
@@ -217,7 +218,7 @@ function Fields({
       >
         <Button onClick={onClose}>{t.actions.cancel}</Button>
         <Button type="submit" variant="primary">
-          {existing ? t.actions.save : t.people.add}
+          {existing ? t.actions.save : tPeople.add}
         </Button>
       </FormActions>
     </Form>

@@ -1,8 +1,8 @@
 import type { Stored } from '@/core/db/types';
-import { t } from '@/strings';
 import { categoryColor, Dialog } from '@/ui';
 import type { Notebook } from '../schema';
 import styles from './Dialogs.module.css';
+import { tNotes } from '@/strings.notes';
 
 /** Pick the notebook a page moves to ("Allgemein" = none). */
 export function MoveDialog({
@@ -19,8 +19,8 @@ export function MoveDialog({
   onClose: () => void;
 }) {
   return (
-    <Dialog open={open} onClose={onClose} title={t.notes.moveTitle}>
-      <ul className={styles.choiceList} aria-label={t.notes.notebooks}>
+    <Dialog open={open} onClose={onClose} title={tNotes.moveTitle}>
+      <ul className={styles.choiceList} aria-label={tNotes.notebooks}>
         <li>
           <button
             type="button"
@@ -28,7 +28,7 @@ export function MoveDialog({
             aria-current={current === null}
             onClick={() => onPick(null)}
           >
-            {t.notes.general}
+            {tNotes.general}
           </button>
         </li>
         {books.map((b) => (

@@ -27,6 +27,7 @@ import { plain, sentence, shortDate } from '../components/Amounts';
 import { figureText, FreeFigure, freeLine, MoneyRowItem } from '../components/FreeParts';
 import { setFreeView, useFreeView, type FreeView } from '../freeView';
 import styles from './FreeWidget.module.css';
+import { tFinance } from '@/strings.finance';
 
 /** Package 5: the line to the waiting payment suggestions, in its own chunk (Android APK only). */
 const SuggestionLine = lazy(() => import('../notes/CardLine'));
@@ -167,7 +168,7 @@ export default function FreeWidget() {
     setMessage(
       t.finance.free.srSwitched(
         label,
-        hide ? t.finance.sr.hiddenAmount : figureText(free, next, money).text,
+        hide ? tFinance.sr.hiddenAmount : figureText(free, next, money).text,
       ),
     );
   }

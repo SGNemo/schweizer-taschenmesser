@@ -7,7 +7,7 @@ import { SETTINGS_CATEGORIES } from '@/core/settings/registry/categories';
 import { allSetupSteps } from '@/core/setup/registry';
 import { allTools } from '@/core/tools/registry';
 import { CORE_SECTIONS } from '@/pages/settings/sections';
-import { de } from '@/strings';
+import { source as de } from '@/i18n/source';
 import { en } from './locales/en';
 import { pseudoCatalog } from './pseudo';
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkCatalog } from '../../scripts/lib/i18nCheck';
-import { de } from '@/strings';
+import { source as de } from '@/i18n/source';
 import { en } from './locales/en';
 import { ACTIVE_LOCALES, type Lang } from '@/core/i18n/lang';
 import sameAsSource from './same-as-source.json';

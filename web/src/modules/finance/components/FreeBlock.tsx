@@ -23,6 +23,7 @@ import { FreeFigure, freeLine } from './FreeParts';
 import { IncomeNote } from './IncomeNote';
 import cardStyles from '../widgets/FreeWidget.module.css';
 import styles from './pageBlocks.module.css';
+import { tFinance } from '@/strings.finance';
 
 /** The visible name of a view ("Heute", "Woche", "bis 1. Dez."). */
 export function freeViewLabel(free: FreeResult, view: FreeView): string {
@@ -72,7 +73,7 @@ export function FreeBlock({
   if (free.state === 'noAccount')
     return (
       <Card data-testid="free-block" data-state={free.state}>
-        <h2 className={styles.blockH}>{t.finance.page.freeBlock}</h2>
+        <h2 className={styles.blockH}>{tFinance.page.freeBlock}</h2>
         <p className={cardStyles.meta}>{t.finance.card.empty}</p>
         <div>
           <Button variant="primary" onClick={() => setAccount({ draft: true, order: 0 })}>
@@ -104,7 +105,7 @@ export function FreeBlock({
         ) : null}
         <div className={cardStyles.freeHead}>
           <h2 className={styles.blockH} id="free-block-title" ref={title} tabIndex={-1}>
-            {waiting ? t.finance.free.waitingLabel : t.finance.page.freeBlock}
+            {waiting ? t.finance.free.waitingLabel : tFinance.page.freeBlock}
           </h2>
           {waiting ? null : viewSwitch ? (
             <div className={cardStyles.seg}>{viewSwitch}</div>

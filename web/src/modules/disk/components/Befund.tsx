@@ -1,9 +1,9 @@
 import { useId } from 'react';
 import { formatList } from '@/core/i18n/format';
-import { t } from '@/strings';
 import { Button, Icon, ListSurface, type IconName } from '@/ui';
 import type { Befund as BefundData, BefundLine } from '../logic/optimize';
 import styles from './OptimizeTab.module.css';
+import { tDisk } from '@/strings.disk';
 
 export interface BefundActions {
   /** A1: opens the autostart block and moves the focus to its disclosure. */
@@ -24,7 +24,7 @@ interface Shown {
 }
 
 function shown(line: BefundLine, a: BefundActions): Shown {
-  const b = t.disk.opt.befund;
+  const b = tDisk.opt.befund;
   switch (line.id) {
     case 'autostart':
       return {
@@ -89,7 +89,7 @@ export function Befund({
   onToggle: (open: boolean) => void;
   actions: BefundActions;
 }) {
-  const b = t.disk.opt.befund;
+  const b = tDisk.opt.befund;
   const id = useId();
   const title = ids.title;
   const body = `${id}-body`;
@@ -110,7 +110,7 @@ export function Befund({
           {readAt ? <span>{b.readAt(readAt)}</span> : null}
           {readAt ? <span aria-hidden="true">·</span> : null}
           <Button id={ids.check} variant="ghost" size="sm" onClick={onCheck}>
-            {t.disk.opt.check}
+            {tDisk.opt.check}
           </Button>
           <button
             type="button"

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { getPlatform } from '@/core/platform';
-import { t } from '@/strings';
 import { percentOf, uptimeParts } from '../system';
 import { usePhoneBattery } from '../useLive';
+import { tDevice } from '@/strings.device';
 
 /**
  * The widget's core numbers in one line: memory and uptime on the PC, the battery on the phone. The PC is read once
@@ -26,8 +26,8 @@ export function useCoreFacts(): string | null {
           const up = uptimeParts(info.uptimeSecs);
           setLine(
             [
-              t.device.widget.memory(percentOf(info.memory.usedBytes, info.memory.totalBytes)),
-              t.device.widget.uptime(t.device.live.uptimeValue(up.days, up.hours, up.minutes)),
+              tDevice.widget.memory(percentOf(info.memory.usedBytes, info.memory.totalBytes)),
+              tDevice.widget.uptime(tDevice.live.uptimeValue(up.days, up.hours, up.minutes)),
             ].join(' · '),
           );
         },
@@ -45,7 +45,7 @@ export function useCoreFacts(): string | null {
   }, [pc]);
   if (phone)
     return battery
-      ? [t.device.widget.battery(battery.percent), battery.charging ? t.device.widget.charging : '']
+      ? [tDevice.widget.battery(battery.percent), battery.charging ? tDevice.widget.charging : '']
           .filter(Boolean)
           .join(' · ')
       : null;

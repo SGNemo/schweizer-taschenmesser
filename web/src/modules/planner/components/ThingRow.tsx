@@ -29,6 +29,7 @@ import { usePileOf, type PileData } from './pileContext';
 import { useMeasured } from './measureShown';
 import { stepsFact, useRoutineMenu, useStepsFoot, type StepsFoot } from './steps';
 import styles from '../routes/planner.module.css';
+import { tPlanner } from '@/strings.planner';
 
 /**
  * The row opens instead of jumping (planner hub 2, package 4a): the title toggles the compartment, „Ganz öffnen“ in it
@@ -63,7 +64,7 @@ function expandParts(
     disclosure: {
       open: expand.open,
       controls: id,
-      hint: expand.open ? t.planner.panel.collapseHint : t.planner.panel.expandHint,
+      hint: expand.open ? tPlanner.panel.collapseHint : tPlanner.panel.expandHint,
     },
     onOpen: expand.onToggle,
     compartment: expand.open ? (
@@ -190,7 +191,7 @@ export function sourceOf(entry: Pick<PlannableEntry, 'kind' | 'moduleId'>): {
   word: string;
   icon: IconName;
 } {
-  const words: Record<string, string> = t.planner.src;
+  const words: Record<string, string> = tPlanner.src;
   const manifest = getManifest(entry.moduleId);
   return {
     word: words[entry.kind] ?? manifest?.name ?? entry.moduleId,
@@ -320,9 +321,9 @@ export function ThingRow({
     <>
       <span aria-hidden="true">
         {compact(row.minutes)}
-        <span className={styles.asLast}>{` · ${t.planner.measure.asLast}`}</span>
+        <span className={styles.asLast}>{` · ${tPlanner.measure.asLast}`}</span>
       </span>
-      <span className="sr-only">{t.planner.measure.asLastFull(compact(row.minutes))}</span>
+      <span className="sr-only">{tPlanner.measure.asLastFull(compact(row.minutes))}</span>
     </>
   ) : row.approx ? (
     t.planner.row.approx(compact(row.minutes))
@@ -337,14 +338,14 @@ export function ThingRow({
   // Without the lock control (a row of „Frist vorbei“) the state is said in the meta; with it, the control says it.
   else if (row.pinned && !lock)
     facts.push(<span className={styles.chipFest}>{t.planner.row.fixed}</span>);
-  if (was) facts.push(<span>{t.planner.open.was(dayName(was))}</span>);
+  if (was) facts.push(<span>{tPlanner.open.was(dayName(was))}</span>);
   // A pile (package 2): its parts (P3), late money (P4), the earliest deadline; on the phone P12 „{n} Dinge“ instead
   // of the parts. Muted text like every fact – never a badge, never a colour.
   const idle = !!pile && !pile.group?.alive;
   if (pile?.group && !idle) facts.push(...pileFacts(pile.group, pile.data, dueClock));
   // G5 (2b): a weekly turn's count this week, formatted when drawn.
   if (entry?.week)
-    facts.push(<span>{t.planner.routines.weekOf(entry.week.done, entry.week.of)}</span>);
+    facts.push(<span>{tPlanner.routines.weekOf(entry.week.done, entry.week.of)}</span>);
   if (entry?.detail)
     facts.push(
       MONEY.test(entry.detail) ? (
@@ -415,7 +416,7 @@ export function ThingRow({
         </span>
       }
       onOpen={opens ? opens.onOpen : entry ? () => void navigate(entry.to) : undefined}
-      {...(overview && !select ? { link: { to: overview.to, hint: t.planner.room.rowHint } } : {})}
+      {...(overview && !select ? { link: { to: overview.to, hint: tPlanner.room.rowHint } } : {})}
       {...(opens ? { disclosure: opens.disclosure } : {})}
       meta={
         facts.length === 0 && !whyOpen ? (
@@ -486,10 +487,10 @@ export function ThingRow({
               <button
                 type="button"
                 className={styles.textLink}
-                aria-label={t.planner.open.takeOffName(row.title)}
+                aria-label={tPlanner.open.takeOffName(row.title)}
                 onClick={onTakeOff}
               >
-                {t.planner.open.takeOff}
+                {tPlanner.open.takeOff}
               </button>
             ) : null}
             {lock && !row.fixed && !select ? (
@@ -659,12 +660,12 @@ export function TodoHintRow({
       // The phone hides the end slot: there the chip stands in the meta line.
       meta={
         <span className={`${styles.meta} ${styles.metaPhoneOnly}`}>
-          <span className={styles.chipHint}>{t.planner.chips.inTodos(dayName(date))}</span>
+          <span className={styles.chipHint}>{tPlanner.chips.inTodos(dayName(date))}</span>
         </span>
       }
       end={
         <span className={styles.endFacts}>
-          <span className={styles.chipHint}>{t.planner.chips.inTodos(dayName(date))}</span>
+          <span className={styles.chipHint}>{tPlanner.chips.inTodos(dayName(date))}</span>
         </span>
       }
       controls="always"
@@ -672,11 +673,11 @@ export function TodoHintRow({
         <button
           type="button"
           className={styles.textLink}
-          aria-label={t.planner.chips.placeName(title, dayName(date))}
+          aria-label={tPlanner.chips.placeName(title, dayName(date))}
           onClick={onPlace}
           data-testid="todo-hint-place"
         >
-          {t.planner.chips.place}
+          {tPlanner.chips.place}
         </button>
       }
     />

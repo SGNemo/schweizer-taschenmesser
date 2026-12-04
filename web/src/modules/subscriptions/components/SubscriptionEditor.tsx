@@ -37,6 +37,7 @@ import { subscriptionRepo } from '../repo';
 import { SUBSCRIPTION_CATEGORIES, type Subscription, type SubscriptionCategory } from '../schema';
 import styles from '../routes/subscriptions.module.css';
 import { deleteWithUndo } from '@/core/undo/withToast';
+import { tSubscriptions } from '@/strings.subscriptions';
 
 /** The deadline asked into the plan from this module is still the next one (as the planner source reads it). */
 export const plannedNow = (s: Subscription, day: string = today()): boolean =>
@@ -63,7 +64,7 @@ export function SubscriptionEditor({
     <Dialog
       open={target !== null}
       onClose={onClose}
-      title={existing ? t.subscriptions.edit : t.subscriptions.add}
+      title={existing ? tSubscriptions.edit : tSubscriptions.add}
     >
       {/* The plan mark „Im Plan · Mi“ under the title (hand-off 10): read from the planner, with the deadline asked
           in from here (`plannedDeadline`) as its fallback while the planner has no row yet. */}
@@ -221,7 +222,7 @@ function Form({
         </p>
       ) : null}
       <TextField
-        label={t.subscriptions.name}
+        label={tSubscriptions.name}
         value={name}
         onChange={(e) => setName(e.target.value)}
         required
@@ -238,11 +239,11 @@ function Form({
             setError('');
           }}
           error={error}
-          hint={monthly ? t.subscriptions.monthlyCost(formatMoney(monthly, currency)) : undefined}
+          hint={monthly ? tSubscriptions.monthlyCost(formatMoney(monthly, currency)) : undefined}
           required
         />
         <DayField
-          label={t.subscriptions.firstCharge}
+          label={tSubscriptions.firstCharge}
           value={startDate}
           onChange={(value) => {
             // A monthly rule that followed the old day keeps following the first-charge date.
@@ -275,22 +276,22 @@ function Form({
       />
       {existing ? (
         <DayField
-          label={t.subscriptions.cancelledTo}
+          label={tSubscriptions.cancelledTo}
           value={recurrence.until ?? ''}
           onChange={(value) => {
             setRecurrence({ ...recurrence, until: value || undefined, count: undefined });
           }}
-          hint={t.subscriptions.cancelledToHint}
+          hint={tSubscriptions.cancelledToHint}
           min={startDate}
         />
       ) : null}
       {existing && existing.priceHistory?.length ? (
         <div data-testid="price-history">
-          <h3>{t.subscriptions.priceHistory}</h3>
+          <h3>{tSubscriptions.priceHistory}</h3>
           <ul>
             {[...existing.priceHistory].reverse().map((c) => (
               <li key={`${c.date}-${c.toMinor}`}>
-                {t.subscriptions.priceChange(
+                {tSubscriptions.priceChange(
                   formatDay(c.date, 'd. MMM yyyy'),
                   formatMoney(c.fromMinor, currencyOf(existing)),
                   formatMoney(c.toMinor, currencyOf(existing)),
@@ -362,7 +363,7 @@ function Form({
         <TextArea label={t.form.note} value={note} onChange={(e) => setNote(e.target.value)} />
       </AdvancedFields>
       {existing ? (
-        <Switch label={t.subscriptions.active} checked={active} onChange={setActive} />
+        <Switch label={tSubscriptions.active} checked={active} onChange={setActive} />
       ) : null}
       {existing ? (
         <Switch
@@ -390,7 +391,7 @@ function Form({
       >
         <Button onClick={cancel}>{t.actions.cancel}</Button>
         <Button type="submit" variant="primary">
-          {existing ? t.actions.save : t.subscriptions.add}
+          {existing ? t.actions.save : tSubscriptions.add}
         </Button>
       </FormActions>
     </form>

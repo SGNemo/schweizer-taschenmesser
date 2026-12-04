@@ -3,6 +3,7 @@ import { t } from '@/strings';
 import { Button, Checkbox, Dialog } from '@/ui';
 import type { CachedThreadView } from '../cache';
 import styles from './mail.module.css';
+import { tMail } from '@/strings.mail';
 
 /**
  * „Alle in den Plan…“: the mails of the folder or filter with a tick each – personal senders ticked, bulk
@@ -48,10 +49,10 @@ export function PlanAllDialog({
     <Dialog
       open
       onClose={onClose}
-      title={plannerOn ? t.mail.plan.allTitle : t.mail.plan.todo.allTitle}
+      title={plannerOn ? tMail.plan.allTitle : tMail.plan.todo.allTitle}
       size="roomy"
     >
-      <p className={styles.hint}>{plannerOn ? t.mail.plan.allIntro : t.mail.plan.todo.allIntro}</p>
+      <p className={styles.hint}>{plannerOn ? tMail.plan.allIntro : tMail.plan.todo.allIntro}</p>
       <ul className={styles.planList} data-testid="mail-plan-all">
         {threads.map((th, i) => (
           <li key={th.id}>
@@ -59,9 +60,9 @@ export function PlanAllDialog({
               data-autofocus={i === 0 || undefined}
               label={
                 planned.has(th.id)
-                  ? `${titleOf(th)} · ${plannerOn ? t.mail.plan.mark : t.mail.plan.todo.mark}`
+                  ? `${titleOf(th)} · ${plannerOn ? tMail.plan.mark : tMail.plan.todo.mark}`
                   : deleted.has(th.id)
-                    ? `${titleOf(th)} · ${plannerOn ? t.mail.plan.wasMark : t.mail.plan.todo.wasMark}`
+                    ? `${titleOf(th)} · ${plannerOn ? tMail.plan.wasMark : tMail.plan.todo.wasMark}`
                     : titleOf(th)
               }
               checked={ticked.has(th.id)}
@@ -73,7 +74,7 @@ export function PlanAllDialog({
       <div className={styles.row}>
         <Button onClick={onClose}>{t.actions.cancel}</Button>
         <Button variant="primary" disabled={picked.length === 0} onClick={() => onPlan(picked)}>
-          {plannerOn ? t.mail.plan.allSave(picked.length) : t.mail.plan.todo.allSave(picked.length)}
+          {plannerOn ? tMail.plan.allSave(picked.length) : tMail.plan.todo.allSave(picked.length)}
         </Button>
       </div>
     </Dialog>

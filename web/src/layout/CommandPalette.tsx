@@ -58,6 +58,7 @@ import { tComfort } from '@/strings.comfort';
 import styles from './CommandPalette.module.css';
 import { loadDevCommands } from './devTools';
 import answerStyles from './assistant/assistant.module.css';
+import { tImporters } from '@/strings.importers';
 
 export interface Command {
   id: string;
@@ -335,7 +336,7 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
       { id: 'setup', label: t.setup.paletteCommand, icon: 'check', run: () => openSetup() },
       {
         id: 'import-app',
-        label: t.importers.paletteCommand,
+        label: tImporters.paletteCommand,
         icon: 'download',
         keywords: [
           'import',

@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { CalendarStrings } from '@/strings.calendar';
 
-export const calendar: Strings['calendar'] = {
+export const calendar: Strings['calendar'] & CalendarStrings = {
   dayLabel: (day: string, n: number) =>
     n === 0 ? day : n === 1 ? `${day}, 1 entry` : `${day}, ${n} entries`,
   meta: {

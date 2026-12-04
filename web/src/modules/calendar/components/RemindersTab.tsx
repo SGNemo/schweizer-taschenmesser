@@ -26,12 +26,13 @@ import calendarStyles from '../routes/calendar.module.css';
 import { settings } from '../settings';
 import { BellRing, HORIZON_MINUTES } from './BellRing';
 import { EventEditor, type EventTarget } from './EventEditor';
+import { tCalendar } from '@/strings.calendar';
 
 /** Pause or resume the notification; the reminder stays in the list (undoable). */
 function setEnabled(
   r: Stored<CalendarEvent>,
   enabled: boolean,
-  message: string = enabled ? t.calendar.reminders.resumedToast : t.calendar.reminders.pausedToast,
+  message: string = enabled ? tCalendar.reminders.resumedToast : tCalendar.reminders.pausedToast,
 ) {
   return changeWithUndo(
     () =>
@@ -70,7 +71,7 @@ export function reminderMenu(r: Stored<CalendarEvent>, onEdit: () => void): RowM
   }
   items.push({
     id: 'toggle',
-    label: isActive(r) ? t.calendar.reminders.pause : t.calendar.reminders.resume,
+    label: isActive(r) ? tCalendar.reminders.pause : tCalendar.reminders.resume,
     onSelect: () => void setEnabled(r, !isActive(r)),
   });
   items.push({ id: 'edit', label: t.actions.edit, onSelect: onEdit });
@@ -101,21 +102,21 @@ export function ReminderRow({ r, onOpen }: { r: Stored<CalendarEvent>; onOpen: (
       meta={
         <>
           {recurrence ? `${recurrence} · ` : null}
-          {r.once ? `${t.calendar.reminders.once} · ` : null}
+          {r.once ? `${tCalendar.reminders.once} · ` : null}
           {next
-            ? `${t.calendar.reminders.next}: ${formatDay(next.date, 'EEE, d. MMM yyyy')} · ${next.time}`
+            ? `${tCalendar.reminders.next}: ${formatDay(next.date, 'EEE, d. MMM yyyy')} · ${next.time}`
             : null}
-          {status === 'ended' ? <Badge>{t.calendar.reminders.ended}</Badge> : null}
-          {status === 'paused' ? <Badge>{t.calendar.reminders.paused}</Badge> : null}
+          {status === 'ended' ? <Badge>{tCalendar.reminders.ended}</Badge> : null}
+          {status === 'paused' ? <Badge>{tCalendar.reminders.paused}</Badge> : null}
         </>
       }
       end={
         status === 'upcoming' && !r.recurrence ? (
           <Button
             size="sm"
-            onClick={() => void setEnabled(r, false, t.calendar.reminders.markedDone)}
+            onClick={() => void setEnabled(r, false, tCalendar.reminders.markedDone)}
           >
-            {t.calendar.reminders.markDone}
+            {tCalendar.reminders.markDone}
           </Button>
         ) : null
       }
@@ -175,8 +176,8 @@ export function RemindersTab({
         <HeroSlot area="figure">
           <p className={calendarStyles.nextLine} data-testid="reminders-next">
             {minutesUntilNext !== null && minutesUntilNext <= HORIZON_MINUTES
-              ? t.calendar.reminders.ringLabel(t.calendar.reminders.ringIn(minutesUntilNext))
-              : t.calendar.reminders.ringNone}
+              ? tCalendar.reminders.ringLabel(tCalendar.reminders.ringIn(minutesUntilNext))
+              : tCalendar.reminders.ringNone}
           </p>
         </HeroSlot>
       ) : null}
@@ -195,19 +196,19 @@ export function RemindersTab({
 
       {reminders && reminders.length === 0 ? (
         <EmptyState
-          title={t.calendar.reminders.empty}
+          title={tCalendar.reminders.empty}
           motif={<SignatureMark id="calendarLeaf" size={64} />}
         >
           {/* The view's one filled button while it is empty (the head's action steps back, as on ToDos). */}
           <Button variant="primary" onClick={() => setTarget(draft)}>
-            {t.calendar.reminders.emptyAction}
+            {tCalendar.reminders.emptyAction}
           </Button>
         </EmptyState>
       ) : null}
       {groups.length > 0 ? (
         <GroupedList
           listId="calendar-reminders"
-          label={t.calendar.reminders.title}
+          label={tCalendar.reminders.title}
           groups={groups.map((g) => ({
             id: g.id,
             label: t.groups[g.id],
@@ -232,11 +233,11 @@ export function RemindersTab({
               void deleteWithUndo(
                 // One transaction: all of them go, or (a failure) none.
                 () => eventRepo.removeMany(finished.map((r) => r.id)),
-                t.calendar.reminders.clearedToast(finished.length),
+                tCalendar.reminders.clearedToast(finished.length),
               )
             }
           >
-            {t.calendar.reminders.clearDone}
+            {tCalendar.reminders.clearDone}
           </Button>
         </div>
       ) : null}

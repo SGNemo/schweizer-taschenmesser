@@ -1,8 +1,8 @@
 import { notDeleted } from '@/core/db/repo';
 import type { CalendarItem, CalendarSource } from '@/core/modules/types';
-import { t } from '@/strings';
 import { birthdaysInRange, birthdayTitle } from './logic';
 import { giftRepo, personRepo } from './repo';
+import { tPeople } from '@/strings.people';
 
 /** Birthdays repeat every year; the day of a gift occasion shows until the gift has been given. */
 const source: CalendarSource = async (range) => {
@@ -30,7 +30,7 @@ const source: CalendarSource = async (range) => {
       id: g.id,
       source: 'people',
       kind: 'gift',
-      title: t.people.calendarGift(names.get(g.personId) ?? '', g.title),
+      title: tPeople.calendarGift(names.get(g.personId) ?? '', g.title),
       date: g.date,
       allDay: true,
       to: `/people?person=${g.personId}`,

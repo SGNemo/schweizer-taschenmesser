@@ -51,6 +51,7 @@ import { ImportLines } from '../intake/ImportLine';
 import { SuggestionGroup } from '../notes/SuggestionGroup';
 import { useImportLines } from '../intake/lineStore';
 import styles from './finance.module.css';
+import { tFinance } from '@/strings.finance';
 
 const TABS = ['overview', 'transactions', 'trend', 'accounts', 'categories'] as const;
 type Tab = (typeof TABS)[number];
@@ -184,7 +185,7 @@ export default function FinancePage() {
       t.finance.free.srSwitched(
         freeViewLabel(free, next),
         hide
-          ? t.finance.sr.hiddenAmount
+          ? tFinance.sr.hiddenAmount
           : figureText(free, next, (m) => formatMoney(m, currency)).text,
       ),
     );
@@ -303,9 +304,9 @@ export default function FinancePage() {
 
   // The month's navigation: at the top of "Buchungen"; on "Monat" above the look back (OverviewTab), on the phone on top.
   const monthNav = (
-    <div className={styles.filter} role="group" aria-label={t.finance.month}>
+    <div className={styles.filter} role="group" aria-label={tFinance.month}>
       <IconButton
-        label={t.finance.prevMonth}
+        label={tFinance.prevMonth}
         onClick={() => go({ month: addMonthsToMonth(month, -1) })}
       >
         <span aria-hidden="true">‹</span>
@@ -314,14 +315,14 @@ export default function FinancePage() {
         {formatMonth(month)}
       </span>
       <IconButton
-        label={t.finance.nextMonth}
+        label={tFinance.nextMonth}
         onClick={() => go({ month: addMonthsToMonth(month, 1) })}
       >
         <span aria-hidden="true">›</span>
       </IconButton>
       {month !== monthOf(today()) ? (
         <Button variant="ghost" onClick={() => go({ month: monthOf(today()) })}>
-          {t.finance.currentMonth}
+          {tFinance.currentMonth}
         </Button>
       ) : null}
     </div>
@@ -334,26 +335,26 @@ export default function FinancePage() {
         <div className={styles.dropLayer} aria-hidden="true" data-testid="finance-drop">
           <span className={styles.dropZone}>
             <Icon name="upload" size={32} />
-            {t.finance.import.drop}
+            {tFinance.import.drop}
           </span>
         </div>
       ) : null}
       <PageHeader
-        title={t.finance.title}
+        title={tFinance.title}
         // The month switch is a short first row, and so is the context line of "Verlauf"; the other tabs start with
         // wider content.
         besideContent={tab === 'overview' || tab === 'transactions' || tab === 'trend'}
         views={
           <Tabs
-            label={t.finance.tabsLabel}
+            label={tFinance.tabsLabel}
             value={tab}
             options={tabs.map((k) => ({
               value: k,
               // The first tab names what it shows: "Monat", or "Jahr" while the year is open (no "Monat" above "Jahr").
               label:
                 k === 'overview' && period === 'year'
-                  ? t.finance.tabs.overviewYear
-                  : t.finance.tabs[k],
+                  ? tFinance.tabs.overviewYear
+                  : tFinance.tabs[k],
             }))}
             onChange={(k) => go({ tab: k })}
           />
@@ -361,7 +362,7 @@ export default function FinancePage() {
       >
         {/* While nothing is booked, or "Verlauf" has no curve yet, the empty state holds the one filled step (U26). */}
         <PageAction
-          short={t.finance.addTransactionShort}
+          short={tFinance.addTransactionShort}
           variant={
             (firstUse && (tab === 'overview' || tab === 'transactions')) ||
             trendEmpty ||
@@ -374,7 +375,7 @@ export default function FinancePage() {
           disabled={!canAdd}
         >
           <Icon name="plus" size={18} />
-          {t.finance.addTransaction}
+          {tFinance.addTransaction}
         </PageAction>
         <StartDataMenu
           moduleId="finance"
@@ -400,7 +401,7 @@ export default function FinancePage() {
           <HeroSlot area="figure">
             <HeroFigure
               value={formatMoney(balance, currency)}
-              detail={t.finance.netWorth.named(accountCount)}
+              detail={tFinance.netWorth.named(accountCount)}
               sensitive
               testId="hero"
             />
@@ -428,7 +429,7 @@ export default function FinancePage() {
         <HeroSlot area="figure">
           <HeroFigure
             value={formatMoney(balance, currency)}
-            detail={t.finance.headline.named(false, accountCount)}
+            detail={tFinance.headline.named(false, accountCount)}
             sensitive
             testId="hero"
           />
@@ -497,7 +498,7 @@ export default function FinancePage() {
                 (tab === 'transactions' && detail !== undefined))
             }
             asideLabel={
-              tab === 'transactions' ? t.finance.ext.detail.label : t.finance.tabs.transactions
+              tab === 'transactions' ? t.finance.ext.detail.label : tFinance.tabs.transactions
             }
             // Beside "Monat" the month's bookings scroll with the page; the last one is never cut (ANALYSIS §3).
             flow={tab === 'overview'}
@@ -510,8 +511,8 @@ export default function FinancePage() {
                   onClose={() => setPicked(null)}
                 />
               ) : (
-                <section aria-label={t.finance.tabs.transactions}>
-                  <h2 className={styles.asideTitle}>{t.finance.tabs.transactions}</h2>
+                <section aria-label={tFinance.tabs.transactions}>
+                  <h2 className={styles.asideTitle}>{tFinance.tabs.transactions}</h2>
                   <TransactionsTab data={view} month={month} onOpen={setTarget} />
                 </section>
               )

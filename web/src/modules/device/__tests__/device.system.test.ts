@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { DriveInfo } from '@/core/platform/disk';
 import { createFakeSystem } from '@/core/platform/fakeSystem';
 import type { NetIface } from '@/core/platform/system';
-import { t } from '@/strings';
 import {
   LIVE_POINTS,
   androidVersion,
@@ -18,6 +17,7 @@ import {
   totalRates,
   uptimeParts,
 } from '../system';
+import { tDevice } from '@/strings.device';
 
 const GB = 1024 ** 3;
 const iface = (over: Partial<NetIface>): NetIface => ({
@@ -33,7 +33,7 @@ const iface = (over: Partial<NetIface>): NetIface => ({
   upBytesPerSec: 10,
   ...over,
 });
-const labels = () => ({ ...t.device.passport, cores: t.device.live.cores });
+const labels = () => ({ ...tDevice.passport, cores: tDevice.live.cores });
 
 describe('live history', () => {
   it('keeps the last two minutes and skips readings that are no number', () => {
@@ -144,7 +144,7 @@ describe('hardware passport', () => {
   it('names what the machine is, never an address, a network, an adapter or an audio device', async () => {
     const info = await createFakeSystem().info();
     const facts = passport(info, '1.2.3', labels());
-    const text = passportText(t.device.passport.textTitle, facts);
+    const text = passportText(tDevice.passport.textTitle, facts);
     expect(text).toContain('Beispiel-Prozessor 3000');
     expect(text).toContain('8 Kerne, 16 Threads');
     expect(text).toContain('Beispiel-Grafik 4000');

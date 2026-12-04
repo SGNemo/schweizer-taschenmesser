@@ -1,9 +1,9 @@
 import { notDeleted } from '@/core/db/repo';
 import type { DueNotification, NotificationSource } from '@/core/modules/types';
 import { toDateString, toEpoch } from '@/core/time/dates';
-import { t } from '@/strings';
 import { reminderDays, stepsOf } from './logic';
 import { routineRepo } from './repo';
+import { tRoutines } from '@/strings.routines';
 
 /**
  * Reminders of the routines that have a time (`remindAt`): one on each day the routine comes round while its turn
@@ -25,7 +25,7 @@ const source: NotificationSource = async ({ from, to }) => {
         key: `routine:${r.id}:${date}T${time}`,
         at,
         title: r.name,
-        body: steps ? t.routines.stepCount(steps) : undefined,
+        body: steps ? tRoutines.stepCount(steps) : undefined,
         url: `/routines?open=${encodeURIComponent(r.id)}`,
       });
     }

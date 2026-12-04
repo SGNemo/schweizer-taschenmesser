@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { bus } from '@/core/events';
-import { t } from '@/strings';
 import type { RowMenuItem } from '@/ui';
+import { tExchange } from '@/strings.exchange';
 
 /**
  * „An dein Handy senden“ / „An deinen PC senden“ from other modules (device exchange, package 3). Modules never
@@ -17,12 +17,12 @@ export interface DeviceTarget {
   name: string;
 }
 
-/** Why the phone's PC takes nothing right now (the keys of `t.exchange.phone`). */
+/** Why the phone's PC takes nothing right now (the keys of `tExchange.phone`). */
 export type PcHolds = 'exchangeOff' | 'notGranted' | 'paused';
 
 /** The sentence for what the PC holds back, or `null`. */
 export function waitingLine(waiting: PcHolds | null): string | null {
-  return waiting ? t.exchange.phone[waiting] : null;
+  return waiting ? tExchange.phone[waiting] : null;
 }
 
 interface DeviceTargets {
@@ -79,8 +79,8 @@ export async function sendToDevice(req: { body: string; peer?: string }): Promis
 
 /** The entry's words for one target: the given name whole, else the fixed form of its side. */
 export function sendLabel(side: 'pc' | 'phone' | null, target: DeviceTarget): string {
-  if (target.name.trim()) return t.exchange.send.toNamed(target.name.trim());
-  return side === 'phone' ? t.exchange.send.toPc : t.exchange.send.toPhone;
+  if (target.name.trim()) return tExchange.send.toNamed(target.name.trim());
+  return side === 'phone' ? tExchange.send.toPc : tExchange.send.toPhone;
 }
 
 /** A calm line for the outcome (the module's toast); a waiting card says what makes it go. */
@@ -89,11 +89,11 @@ export function sendLine(side: 'pc' | 'phone' | null, outcome: SendOutcome): str
     // kept first, then what makes it go (`waiting` is published by the phone only, so „für deinen PC“)
     const held = waitingLine(useDeviceTargets.getState().waiting);
     return held
-      ? `${t.exchange.send.ready} ${held}`
-      : t.exchange.send.queued(side === 'phone' ? 'pc' : 'phone');
+      ? `${tExchange.send.ready} ${held}`
+      : tExchange.send.queued(side === 'phone' ? 'pc' : 'phone');
   }
-  if (outcome === 'too-long') return t.exchange.send.tooLong;
-  return t.exchange.send.failed;
+  if (outcome === 'too-long') return tExchange.send.tooLong;
+  return tExchange.send.failed;
 }
 
 /**
@@ -108,11 +108,11 @@ export function sendToDeviceItems(
   const { side, targets } = useDeviceTargets.getState();
   return targets.map((d) => ({
     id: `send-device-${d.id}`,
-    ...(targets.length > 1 ? { group: t.exchange.send.group } : {}),
+    ...(targets.length > 1 ? { group: tExchange.send.group } : {}),
     // under the heading a device is named by itself (an unnamed one by its side)
     label:
       targets.length > 1
-        ? d.name.trim() || (side === 'phone' ? t.exchange.peer.pc : t.exchange.peer.phone)
+        ? d.name.trim() || (side === 'phone' ? tExchange.peer.pc : tExchange.peer.phone)
         : sendLabel(side, d),
     onSelect: () => {
       const body = content();

@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { dateTimeFormat } from '@/core/i18n/format';
-import { t } from '@/strings';
 import { Button, ItemList, ItemRow } from '@/ui';
 import type { FeedPreview, LookUpResult } from '../discover';
 import { feedKey, hostOf } from '../logic';
 import styles from './feeds.module.css';
+import { tFeeds } from '@/strings.feeds';
 
 const WHEN: Intl.DateTimeFormatOptions = {
   day: 'numeric',
@@ -37,7 +37,7 @@ export function FeedPreviewView({
   onAnyway: () => void;
   onBack: () => void;
 }) {
-  const s = t.feeds.preview;
+  const s = tFeeds.preview;
   const back = <Button onClick={onBack}>{s.back}</Button>;
   // The control that was pressed is gone: once there is a result, focus moves to its first line, so
   // keyboard users keep their place and screen readers read what was found.
@@ -80,7 +80,7 @@ export function FeedPreviewView({
           {back}
           {has ? (
             <span className={styles.muted} data-testid="feeds-preview-has">
-              {t.feeds.catalog.added}
+              {tFeeds.catalog.added}
             </span>
           ) : (
             <Button variant="primary" onClick={() => onSubscribe(feed)}>
@@ -109,7 +109,7 @@ export function FeedPreviewView({
                   aria-label={s.previewOf(link.title || hostOf(link.url))}
                   onClick={() => onPick(link.url)}
                 >
-                  {t.feeds.find.preview}
+                  {tFeeds.find.preview}
                 </Button>
               }
             />

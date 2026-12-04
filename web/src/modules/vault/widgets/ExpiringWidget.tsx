@@ -4,6 +4,7 @@ import { t } from '@/strings';
 import { KennzahlBody, WidgetBody } from '@/ui';
 import { stateGroup, statusOf } from '../logic';
 import { documentRepo } from '../repo';
+import { tVault } from '@/strings.vault';
 
 /**
  * `kennzahl` (identity v3.1, G03/F04): the most pressing state as the figure ("Abgelaufen 3"), the other states and
@@ -20,17 +21,17 @@ export default function ExpiringWidget() {
     expired > 0
       ? {
           value: expired,
-          label: t.vault.stateGroups.expired,
-          context: t.vault.widgetRest(due, total),
+          label: tVault.stateGroups.expired,
+          context: tVault.widgetRest(due, total),
         }
       : due > 0
-        ? { value: due, label: t.vault.stateGroups.due, context: t.vault.widgetRest(0, total) }
-        : { value: total, label: t.vault.figureUnit, context: t.vault.widgetEmpty };
+        ? { value: due, label: tVault.stateGroups.due, context: tVault.widgetRest(0, total) }
+        : { value: total, label: tVault.figureUnit, context: tVault.widgetEmpty };
   return (
     <WidgetBody
       loading={!docs}
       isEmpty={total === 0}
-      empty={t.vault.widgetEmpty}
+      empty={tVault.widgetEmpty}
       emptyAction={{ label: t.homeEmpty.vault, to: '/vault?new=1' }}
     >
       <KennzahlBody value={String(figure.value)} label={figure.label} context={figure.context} />

@@ -33,6 +33,7 @@ import { useTabPreviews } from '../tabPreviews';
 import { useBrowserTabs } from '../tabsStore';
 import ExternalBrowser from './ExternalBrowser';
 import styles from './BrowserPage.module.css';
+import { tBrowser } from '@/strings.browser';
 
 type View = 'page' | 'menu' | 'bookmarks' | 'history' | 'blocker' | 'clear' | 'tabs' | 'reader';
 
@@ -177,18 +178,18 @@ export default function BrowserPage() {
   async function toggleBookmark() {
     if (!tab || !isWebUrl(current)) return;
     if (marked) {
-      await deleteWithUndo(() => bookmarkRepo.remove(marked.id), t.browser.bookmarks.removed);
+      await deleteWithUndo(() => bookmarkRepo.remove(marked.id), tBrowser.bookmarks.removed);
     } else {
       await bookmarkRepo.create({ title: tab.title || displayUrl(current), url: current });
-      toast(t.browser.bookmarks.added);
+      toast(tBrowser.bookmarks.added);
     }
   }
 
   function saveToList() {
     if (!tab || !isWebUrl(current)) return;
-    if (!states?.bookmarks) return void toast(t.browser.listOff);
+    if (!states?.bookmarks) return void toast(tBrowser.listOff);
     void bus.emit('bookmark.requested', { title: tab.title || displayUrl(current), url: current });
-    toast(t.browser.savedToList);
+    toast(tBrowser.savedToList);
     setView('page');
   }
 
@@ -209,12 +210,12 @@ export default function BrowserPage() {
       void navigate(`/downloads?add=${encodeURIComponent(offer.url)}`);
     };
     if (states?.downloads) go();
-    else offerEnableModule('downloads', t.browser.download.needModule, go);
+    else offerEnableModule('downloads', tBrowser.download.needModule, go);
   }
 
   async function blockHost(host: string) {
     await blockruleRepo.create({ kind: 'domain', value: host });
-    toast(t.browser.blocker.ruleAdded);
+    toast(tBrowser.blocker.ruleAdded);
   }
 
   if (!platform.supported && getPlatform().customTabs.supported) return <ExternalBrowser />;
@@ -224,24 +225,24 @@ export default function BrowserPage() {
       <>
         <PageTitle title={t.browser.meta.name} />
         <EmptyState
-          title={t.browser.unsupported.title}
+          title={tBrowser.unsupported.title}
           testId="browser-empty"
           motif={<SignatureMark id="addressBar" size={64} />}
         >
-          {t.browser.unsupported.body}
+          {tBrowser.unsupported.body}
         </EmptyState>
       </>
     );
   }
 
   const mark = tab?.isPrivate ? (
-    <span className={styles.private}>{t.browser.toolbar.privateTab}</span>
+    <span className={styles.private}>{tBrowser.toolbar.privateTab}</span>
   ) : null;
 
   return (
     <div className={styles.root}>
       <PageTitle title={t.browser.meta.name} />
-      <nav className={styles.tabs} aria-label={t.browser.toolbar.tabs} data-testid="tab-strip">
+      <nav className={styles.tabs} aria-label={tBrowser.toolbar.tabs} data-testid="tab-strip">
         {tabs.map((x) => (
           <div key={x.id} className={`${styles.tab} ${x.id === activeId ? styles.tabActive : ''}`}>
             <button
@@ -254,10 +255,10 @@ export default function BrowserPage() {
               }}
             >
               {x.isPrivate ? '◐ ' : ''}
-              {x.title || (x.opened ? displayUrl(x.url) : t.browser.toolbar.untitled)}
+              {x.title || (x.opened ? displayUrl(x.url) : tBrowser.toolbar.untitled)}
             </button>
             <IconButton
-              label={t.browser.toolbar.closeTab}
+              label={tBrowser.toolbar.closeTab}
               onClick={() => void useBrowserTabs.getState().closeTab(x.id)}
             >
               <Icon name="close" />
@@ -265,7 +266,7 @@ export default function BrowserPage() {
           </div>
         ))}
         <IconButton
-          label={t.browser.toolbar.newTab}
+          label={tBrowser.toolbar.newTab}
           onClick={() => {
             useBrowserTabs.getState().newTab();
             setView('page');
@@ -275,7 +276,7 @@ export default function BrowserPage() {
         </IconButton>
         {tabs.length > 0 ? (
           <IconButton
-            label={view === 'tabs' ? t.browser.tabs.back : t.browser.tabs.openAll}
+            label={view === 'tabs' ? tBrowser.tabs.back : tBrowser.tabs.openAll}
             onClick={() => setView(view === 'tabs' ? 'page' : 'tabs')}
           >
             <Icon name="grid" />
@@ -291,21 +292,21 @@ export default function BrowserPage() {
         }}
       >
         <IconButton
-          label={t.browser.toolbar.back}
+          label={tBrowser.toolbar.back}
           disabled={!tab?.opened}
           onClick={() => tab && void platform.back(tab.id)}
         >
           <Icon name="chevronLeft" />
         </IconButton>
         <IconButton
-          label={t.browser.toolbar.forward}
+          label={tBrowser.toolbar.forward}
           disabled={!tab?.opened}
           onClick={() => tab && void platform.forward(tab.id)}
         >
           <Icon name="chevronRight" />
         </IconButton>
         <IconButton
-          label={t.browser.toolbar.reload}
+          label={tBrowser.toolbar.reload}
           disabled={!tab?.opened}
           onClick={() => tab && void platform.reload(tab.id)}
         >
@@ -313,25 +314,25 @@ export default function BrowserPage() {
         </IconButton>
         <div className={styles.address}>
           <TextField
-            label={t.browser.toolbar.address}
+            label={tBrowser.toolbar.address}
             labelHidden
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onFocus={(e) => e.target.select()}
-            placeholder={t.browser.toolbar.address}
+            placeholder={tBrowser.toolbar.address}
             data-autofocus
           />
         </div>
         {mark}
         <IconButton
-          label={marked ? t.browser.toolbar.removeBookmark : t.browser.toolbar.addBookmark}
+          label={marked ? tBrowser.toolbar.removeBookmark : tBrowser.toolbar.addBookmark}
           disabled={!isWebUrl(current)}
           onClick={() => void toggleBookmark()}
         >
           <Icon name="star" />
         </IconButton>
         <IconButton
-          label={t.browser.toolbar.menu}
+          label={tBrowser.toolbar.menu}
           onClick={() => setView(view === 'menu' ? 'page' : 'menu')}
         >
           <Icon name="more" />
@@ -340,8 +341,8 @@ export default function BrowserPage() {
 
       {prefs.hint && hintOpen ? (
         <div className={styles.hint}>
-          <span>{t.browser.hint}</span>
-          <IconButton label={t.browser.hintClose} onClick={() => setHintOpen(false)}>
+          <span>{tBrowser.hint}</span>
+          <IconButton label={tBrowser.hintClose} onClick={() => setHintOpen(false)}>
             <Icon name="close" />
           </IconButton>
         </div>
@@ -349,14 +350,14 @@ export default function BrowserPage() {
 
       {offer ? (
         <div className={styles.offer} role="status">
-          <span>{t.browser.download.offer(offerName(offer.url))}</span>
+          <span>{tBrowser.download.offer(offerName(offer.url))}</span>
           <span className={styles.actions}>
-            <Button onClick={sendToManager}>{t.browser.download.toManager}</Button>
+            <Button onClick={sendToManager}>{tBrowser.download.toManager}</Button>
             <Button onClick={() => void getPlatform().app.openUrl(offer.url)}>
-              {t.browser.download.openSystem}
+              {tBrowser.download.openSystem}
             </Button>
             <Button onClick={() => useBrowserTabs.getState().dismissOffer()}>
-              {t.browser.download.dismiss}
+              {tBrowser.download.dismiss}
             </Button>
           </span>
         </div>
@@ -364,21 +365,21 @@ export default function BrowserPage() {
 
       <div ref={area} className={`${styles.area} ${showing ? styles.native : ''}`}>
         {view === 'menu' ? (
-          <ItemList label={t.browser.toolbar.menu}>
+          <ItemList label={tBrowser.toolbar.menu}>
             <ItemRow
-              title={t.browser.menu.saveToList}
+              title={tBrowser.menu.saveToList}
               lead={<Icon name="bookmark" />}
               onOpen={saveToList}
             />
             {canRead ? (
               <ItemRow
-                title={t.browser.menu.reader}
+                title={tBrowser.menu.reader}
                 lead={<Icon name="eye" />}
                 onOpen={() => setView('reader')}
               />
             ) : null}
             <ItemRow
-              title={t.browser.menu.saveAsNote}
+              title={tBrowser.menu.saveAsNote}
               lead={<Icon name="note" />}
               onOpen={saveAsNote}
             />
@@ -397,32 +398,32 @@ export default function BrowserPage() {
                 ))
               : null}
             <ItemRow
-              title={t.browser.menu.openSystem}
+              title={tBrowser.menu.openSystem}
               lead={<Icon name="external" />}
               onOpen={() => {
                 if (isWebUrl(current)) void getPlatform().app.openUrl(current);
               }}
             />
             <ItemRow
-              title={t.browser.menu.zoom(Math.round((tab?.zoom ?? 1) * 100))}
-              meta={t.browser.menu.findHint}
+              title={tBrowser.menu.zoom(Math.round((tab?.zoom ?? 1) * 100))}
+              meta={tBrowser.menu.findHint}
               lead={<Icon name="search" />}
               end={
                 <span className={styles.actions}>
                   <IconButton
-                    label={t.browser.menu.zoomOut}
+                    label={tBrowser.menu.zoomOut}
                     onClick={() => tab && void useBrowserTabs.getState().zoomBy(tab.id, -0.1)}
                   >
                     <Icon name="minus" />
                   </IconButton>
                   <IconButton
-                    label={t.browser.menu.zoomIn}
+                    label={tBrowser.menu.zoomIn}
                     onClick={() => tab && void useBrowserTabs.getState().zoomBy(tab.id, 0.1)}
                   >
                     <Icon name="plus" />
                   </IconButton>
                   <IconButton
-                    label={t.browser.menu.zoomReset}
+                    label={tBrowser.menu.zoomReset}
                     onClick={() => tab && void useBrowserTabs.getState().zoomBy(tab.id, 'reset')}
                   >
                     <Icon name="reset" />
@@ -431,7 +432,7 @@ export default function BrowserPage() {
               }
             />
             <ItemRow
-              title={t.browser.menu.newPrivate}
+              title={tBrowser.menu.newPrivate}
               lead={<Icon name="lock" />}
               onOpen={() => {
                 useBrowserTabs.getState().newTab(true);
@@ -439,23 +440,23 @@ export default function BrowserPage() {
               }}
             />
             <ItemRow
-              title={t.browser.menu.bookmarks}
+              title={tBrowser.menu.bookmarks}
               lead={<Icon name="star" />}
               onOpen={() => setView('bookmarks')}
             />
             <ItemRow
-              title={t.browser.menu.history}
+              title={tBrowser.menu.history}
               lead={<Icon name="clock" />}
               onOpen={() => setView('history')}
             />
             <ItemRow
-              title={t.browser.menu.blocker}
-              meta={tab?.blocked ? t.browser.blocker.blockedCount(tab.blocked) : undefined}
+              title={tBrowser.menu.blocker}
+              meta={tab?.blocked ? tBrowser.blocker.blockedCount(tab.blocked) : undefined}
               lead={<Icon name="eye" />}
               onOpen={() => setView('blocker')}
             />
             <ItemRow
-              title={t.browser.menu.clearData}
+              title={tBrowser.menu.clearData}
               lead={<Icon name="trash" />}
               onOpen={() => setView('clear')}
             />
@@ -480,19 +481,19 @@ export default function BrowserPage() {
             <ReaderPanel url={current} onBack={() => setView('page')} />
           ) : (
             <div className={styles.panel}>
-              <p className={styles.muted}>{t.browser.reader.unavailable}</p>
+              <p className={styles.muted}>{tBrowser.reader.unavailable}</p>
               <div className={styles.actions}>
-                <Button onClick={() => setView('page')}>{t.browser.reader.back}</Button>
+                <Button onClick={() => setView('page')}>{tBrowser.reader.back}</Button>
               </div>
             </div>
           )
         ) : view === 'bookmarks' ? (
           <div className={styles.panel}>
-            <h2>{t.browser.bookmarks.title}</h2>
+            <h2>{tBrowser.bookmarks.title}</h2>
             {marks && marks.length === 0 ? (
-              <p className={styles.muted}>{t.browser.bookmarks.empty}</p>
+              <p className={styles.muted}>{tBrowser.bookmarks.empty}</p>
             ) : null}
-            <ItemList label={t.browser.bookmarks.title}>
+            <ItemList label={tBrowser.bookmarks.title}>
               {(marks ?? []).map((m) => (
                 <ItemRow
                   key={m.id}
@@ -505,7 +506,7 @@ export default function BrowserPage() {
                       onClick={() =>
                         void deleteWithUndo(
                           () => bookmarkRepo.remove(m.id),
-                          t.browser.bookmarks.removed,
+                          tBrowser.bookmarks.removed,
                         )
                       }
                     >
@@ -518,12 +519,12 @@ export default function BrowserPage() {
           </div>
         ) : view === 'history' ? (
           <div className={styles.panel}>
-            <h2>{t.browser.history.title}</h2>
-            {!prefs.history ? <p className={styles.muted}>{t.browser.history.off}</p> : null}
+            <h2>{tBrowser.history.title}</h2>
+            {!prefs.history ? <p className={styles.muted}>{tBrowser.history.off}</p> : null}
             {visits && visits.length === 0 ? (
-              <p className={styles.muted}>{t.browser.history.empty}</p>
+              <p className={styles.muted}>{tBrowser.history.empty}</p>
             ) : null}
-            <ItemList label={t.browser.history.title}>
+            <ItemList label={tBrowser.history.title}>
               {(visits ?? []).map((v) => (
                 <ItemRow
                   key={v.id}
@@ -542,60 +543,60 @@ export default function BrowserPage() {
                     void deleteWithUndo(async () => {
                       for (const v of await historyRepo.active().toArray())
                         await historyRepo.remove(v.id);
-                    }, t.browser.history.cleared);
+                    }, tBrowser.history.cleared);
                   }}
                 >
-                  {t.browser.history.clear}
+                  {tBrowser.history.clear}
                 </Button>
               </div>
             ) : null}
           </div>
         ) : view === 'blocker' ? (
           <div className={styles.panel}>
-            <h2>{t.browser.blocker.title}</h2>
-            <p className={styles.muted}>{t.browser.blocker.intro}</p>
-            {!prefs.blocker ? <p>{t.browser.blocker.off}</p> : null}
+            <h2>{tBrowser.blocker.title}</h2>
+            <p className={styles.muted}>{tBrowser.blocker.intro}</p>
+            {!prefs.blocker ? <p>{tBrowser.blocker.off}</p> : null}
             {tab?.opened ? (
               <>
-                <p>{t.browser.blocker.blockedCount(tab.blocked)}</p>
+                <p>{tBrowser.blocker.blockedCount(tab.blocked)}</p>
                 {hostOf(current) ? (
                   <div className={styles.actions}>
                     <Button onClick={() => useBrowserTabs.getState().togglePause(hostOf(current))}>
                       {pausedHosts.includes(hostOf(current))
-                        ? t.browser.blocker.resumeSite
-                        : t.browser.blocker.pauseSite}
+                        ? tBrowser.blocker.resumeSite
+                        : tBrowser.blocker.pauseSite}
                     </Button>
                   </div>
                 ) : null}
-                <h3>{t.browser.blocker.thirdParties}</h3>
+                <h3>{tBrowser.blocker.thirdParties}</h3>
                 {hosts.length === 0 ? (
-                  <p className={styles.muted}>{t.browser.blocker.none}</p>
+                  <p className={styles.muted}>{tBrowser.blocker.none}</p>
                 ) : null}
-                <ItemList label={t.browser.blocker.thirdParties}>
+                <ItemList label={tBrowser.blocker.thirdParties}>
                   {hosts.map((h) => (
                     <ItemRow
                       key={h}
                       title={h}
                       end={
-                        <Button onClick={() => void blockHost(h)}>{t.browser.blocker.block}</Button>
+                        <Button onClick={() => void blockHost(h)}>{tBrowser.blocker.block}</Button>
                       }
                     />
                   ))}
                 </ItemList>
               </>
             ) : null}
-            <h3>{t.browser.blocker.rules}</h3>
+            <h3>{tBrowser.blocker.rules}</h3>
             {rules && rules.length === 0 ? (
-              <p className={styles.muted}>{t.browser.blocker.noRules}</p>
+              <p className={styles.muted}>{tBrowser.blocker.noRules}</p>
             ) : null}
-            <ItemList label={t.browser.blocker.rules}>
+            <ItemList label={tBrowser.blocker.rules}>
               {(rules ?? []).map((r) => (
                 <ItemRow
                   key={r.id}
                   title={r.value}
                   actions={
                     <IconButton
-                      label={t.browser.blocker.removeRule}
+                      label={tBrowser.blocker.removeRule}
                       onClick={() => void deleteWithUndo(() => blockruleRepo.remove(r.id))}
                     >
                       <Icon name="trash" />
@@ -607,8 +608,8 @@ export default function BrowserPage() {
           </div>
         ) : view === 'clear' ? (
           <div className={styles.panel}>
-            <h2>{t.browser.clear.title}</h2>
-            <p>{t.browser.clear.body}</p>
+            <h2>{tBrowser.clear.title}</h2>
+            <p>{tBrowser.clear.body}</p>
             <div className={styles.actions}>
               <Button onClick={() => setView('page')}>{t.actions.cancel}</Button>
               <Button
@@ -617,12 +618,12 @@ export default function BrowserPage() {
                   void (async () => {
                     await useBrowserTabs.getState().closeAll();
                     await platform.clearData();
-                    toast(t.browser.clear.done);
+                    toast(tBrowser.clear.done);
                     setView('page');
                   })();
                 }}
               >
-                {t.browser.clear.confirm}
+                {tBrowser.clear.confirm}
               </Button>
             </div>
           </div>
@@ -630,38 +631,38 @@ export default function BrowserPage() {
           <div className={styles.panel} role="alert" data-testid="browser-failed">
             <h2>
               {tab.error === 'gone'
-                ? t.browser.failed.gone
-                : t.browser.failed.title(t.browser.failed[tab.error])}
+                ? tBrowser.failed.gone
+                : tBrowser.failed.title(tBrowser.failed[tab.error])}
             </h2>
-            <p className={styles.muted}>{t.browser.failed.body}</p>
+            <p className={styles.muted}>{tBrowser.failed.body}</p>
             <div className={styles.actions}>
               {isWebUrl(tab.url) ? (
                 <Button onClick={() => void getPlatform().app.openUrl(tab.url)}>
-                  {t.browser.failed.openSystem}
+                  {tBrowser.failed.openSystem}
                 </Button>
               ) : null}
               <Button variant="primary" onClick={() => void open(tab.url, tab.id)}>
-                {tab.error === 'gone' ? t.browser.failed.reopen : t.browser.failed.retry}
+                {tab.error === 'gone' ? tBrowser.failed.reopen : tBrowser.failed.retry}
               </Button>
             </div>
           </div>
         ) : tab?.held ? (
           <div className={styles.panel}>
-            <h2>{t.browser.http.title}</h2>
-            <p>{t.browser.http.body(hostOf(tab.held))}</p>
+            <h2>{tBrowser.http.title}</h2>
+            <p>{tBrowser.http.body(hostOf(tab.held))}</p>
             <div className={styles.actions}>
               <Button onClick={() => useBrowserTabs.getState().dismissHeld(tab.id)}>
-                {t.browser.http.back}
+                {tBrowser.http.back}
               </Button>
               <Button variant="primary" onClick={() => void open(tab.held!, tab.id, true)}>
-                {t.browser.http.proceed}
+                {tBrowser.http.proceed}
               </Button>
             </div>
           </div>
         ) : !tab?.opened ? (
           <div className={styles.panel}>
-            <h2>{t.browser.start.title}</h2>
-            <p className={styles.muted}>{t.browser.start.body}</p>
+            <h2>{tBrowser.start.title}</h2>
+            <p className={styles.muted}>{tBrowser.start.body}</p>
             {/* Tabs live in memory only: after a restart, or after closing the last tab, the page that was open is one
                 click away (never a private tab; with the history off only the tab closed in this session). */}
             {reopen ? (
@@ -672,18 +673,18 @@ export default function BrowserPage() {
                     void open(reopen.url);
                   }}
                 >
-                  {t.browser.start.reopen}
+                  {tBrowser.start.reopen}
                 </Button>
                 <span className={styles.muted}>
-                  {t.browser.start.reopenHint(reopen.title || displayUrl(reopen.url))}
+                  {tBrowser.start.reopenHint(reopen.title || displayUrl(reopen.url))}
                 </span>
               </div>
             ) : null}
-            <h3>{t.browser.start.bookmarks}</h3>
+            <h3>{tBrowser.start.bookmarks}</h3>
             {marks && marks.length === 0 ? (
-              <p className={styles.muted}>{t.browser.start.none}</p>
+              <p className={styles.muted}>{tBrowser.start.none}</p>
             ) : null}
-            <ul className={styles.tiles} aria-label={t.browser.start.bookmarks}>
+            <ul className={styles.tiles} aria-label={tBrowser.start.bookmarks}>
               {(marks ?? []).slice(0, 12).map((m) => (
                 <li key={m.id}>
                   <button
@@ -705,8 +706,8 @@ export default function BrowserPage() {
             </ul>
             {recentRows.length > 0 ? (
               <>
-                <h3>{t.browser.start.recent}</h3>
-                <ItemList label={t.browser.start.recent}>
+                <h3>{tBrowser.start.recent}</h3>
+                <ItemList label={tBrowser.start.recent}>
                   {recentRows.map((v) => (
                     <ItemRow
                       key={v.id}
@@ -724,7 +725,7 @@ export default function BrowserPage() {
                   useBrowserTabs.getState().newTab(true);
                 }}
               >
-                {t.browser.start.newPrivate}
+                {tBrowser.start.newPrivate}
               </Button>
             </div>
           </div>

@@ -6,13 +6,13 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { loadUsageRows } from '@/core/ai/usage';
 import { dateTimeFormat, numberFormat } from '@/core/i18n/format';
-import { t } from '@/strings';
 import { cloudByMonth } from '../usageMonths';
 import styles from '../chat.module.css';
+import { tChat } from '@/strings.chat';
 
 export default function UsageOverview() {
   const rows = useLiveQuery(() => loadUsageRows(), []);
-  const u = t.chat.usageMonths;
+  const u = tChat.usageMonths;
   if (!rows) return null;
   const months = cloudByMonth(rows);
   const int = numberFormat({ maximumFractionDigits: 0 });

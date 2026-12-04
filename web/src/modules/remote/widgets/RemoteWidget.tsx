@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { getPlatform } from '@/core/platform';
 import { useSyncStatus } from '@/core/sync/status';
-import { t } from '@/strings';
 import { StatusWidget } from '@/ui';
 import { remoteSession, useLastPc, useRemoteView } from '../session';
 import { describe, stepLink } from '../view';
+import { tRemote } from '@/strings.remote';
 
 /**
  * The remote control on the home screen: one action, "Wiedergabe / Pause".
@@ -50,10 +50,10 @@ export default function RemoteWidget() {
     };
   }, []);
 
-  if (!supported) return <StatusWidget icon="monitor" state={t.remote.phoneOnly} />;
+  if (!supported) return <StatusWidget icon="monitor" state={tRemote.phoneOnly} />;
   if (!paired) {
     return (
-      <StatusWidget icon="monitor" state={t.remote.state.notPaired} action={stepLink('pair')} />
+      <StatusWidget icon="monitor" state={tRemote.state.notPaired} action={stepLink('pair')} />
     );
   }
 
@@ -63,7 +63,7 @@ export default function RemoteWidget() {
     const action =
       line.step === 'pair' || line.step === 'disable'
         ? stepLink(line.step)
-        : { to: '/remote', label: t.remote.open };
+        : { to: '/remote', label: tRemote.open };
     return (
       <>
         <p className="sr-only" aria-live="polite">
@@ -90,21 +90,21 @@ export default function RemoteWidget() {
   const state =
     view.kind === 'connected'
       ? missed
-        ? t.remote.widgetMissed
+        ? tRemote.widgetMissed
         : line.text
       : tapped && view.kind === 'connecting'
-        ? t.remote.widgetConnecting
-        : t.remote.widgetIdle;
+        ? tRemote.widgetConnecting
+        : tRemote.widgetIdle;
   return (
     <>
       <p className="sr-only" aria-live="polite">
-        {view.kind === 'connected' && missed ? t.remote.widgetMissed : ''}
+        {view.kind === 'connected' && missed ? tRemote.widgetMissed : ''}
       </p>
       <StatusWidget
         icon="monitor"
         state={state}
-        hint={t.remote.widgetHint}
-        action={{ label: t.remote.playPause, onClick: tap }}
+        hint={tRemote.widgetHint}
+        action={{ label: tRemote.playPause, onClick: tap }}
       />
     </>
   );

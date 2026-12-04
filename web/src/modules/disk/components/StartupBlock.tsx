@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { getPlatform } from '@/core/platform';
 import type { StartupItem } from '@/core/platform/optimize';
 import { useUiStore } from '@/stores/ui';
-import { t } from '@/strings';
 import { Button, Card, EmptyState, Skeleton, Switch } from '@/ui';
 import { detailOf, enabledCount, groupStartup, withEnabled } from '../logic/startup';
 import styles from './StartupBlock.module.css';
+import { tDisk } from '@/strings.disk';
 
 /**
  * The autostart list of "Optimieren" (group Start, behind its disclosure): what starts with
@@ -34,17 +34,17 @@ export function StartupBlock({
     setShown(items);
   }
   const [busy, setBusy] = useState<string | null>(null);
-  const x = t.disk.startup;
+  const x = tDisk.startup;
   const load = onChanged;
 
   const takeBack = (entryId: number) => {
     optimize
       .undo(entryId)
-      .then(() => toast(t.disk.history.undoDone))
+      .then(() => toast(tDisk.history.undoDone))
       .catch((e: unknown) =>
         toast(
           e instanceof Error && e.message === 'changed-elsewhere'
-            ? t.disk.history.changedElsewhere
+            ? tDisk.history.changedElsewhere
             : x.undoFailed,
         ),
       )

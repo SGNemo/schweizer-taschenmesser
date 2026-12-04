@@ -5,6 +5,7 @@ import { t } from '@/strings';
 import { loadLinks } from '../links';
 import { linkRepo } from '../repo';
 import styles from './mail.module.css';
+import { tMail } from '@/strings.mail';
 
 /**
  * The way back: what was created from this thread, each linking to the entry itself (`?open=<id>`). Read from
@@ -23,15 +24,15 @@ export function LinkedEntries({ accountKey, threadId }: { accountKey: string; th
   const shown = (links ?? []).filter((l) => !l.dead);
   if (shown.length === 0) return null;
   return (
-    <section aria-label={t.mail.link.created} data-testid="mail-linked">
-      <p className={styles.meta}>{t.mail.link.created}</p>
+    <section aria-label={tMail.link.created} data-testid="mail-linked">
+      <p className={styles.meta}>{tMail.link.created}</p>
       <ul className={styles.attachments}>
         {shown.map((l) => {
           const what = t.quickCapture.type[l.type];
           return (
             <li key={l.id}>
               {l.to ? (
-                <Link to={l.to} aria-label={t.mail.link.open(what, l.title)}>
+                <Link to={l.to} aria-label={tMail.link.open(what, l.title)}>
                   {what}: {l.title}
                 </Link>
               ) : (

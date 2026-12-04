@@ -1,9 +1,9 @@
 import { type ReactNode, useId, useState } from 'react';
-import { t } from '@/strings';
 import { Card, Icon, ItemList } from '@/ui';
 import type { BoardRow } from '../board';
 import { lateCount } from '../head';
 import styles from '../routes/planner.module.css';
+import { tPlanner } from '@/strings.planner';
 
 /** The danger tone of the page stands here once: one icon, beside the words that say it (D9). */
 function LateIcon() {
@@ -24,8 +24,8 @@ function LateRows({
 }) {
   return (
     <>
-      <p className={styles.lateLine}>{t.planner.late.line}</p>
-      <ItemList label={t.planner.late.title}>{rows.map((row) => renderRow(row))}</ItemList>
+      <p className={styles.lateLine}>{tPlanner.late.line}</p>
+      <ItemList label={tPlanner.late.title}>{rows.map((row) => renderRow(row))}</ItemList>
     </>
   );
 }
@@ -48,7 +48,7 @@ export function LateGroup({
       <div className={styles.lateHead}>
         <LateIcon />
         <h2 id={id} className={styles.lateTitle}>
-          <span>{t.planner.late.title}</span>
+          <span>{tPlanner.late.title}</span>
           <span className={styles.lateCount}>{lateCount(rows)}</span>
         </h2>
       </div>
@@ -85,7 +85,7 @@ export function LateRow({
           onClick={() => setOpen((cur) => !cur)}
         >
           <LateIcon />
-          <span className={styles.lateRowText}>{t.planner.late.row(lateCount(rows))}</span>
+          <span className={styles.lateRowText}>{tPlanner.late.row(lateCount(rows))}</span>
           <Icon name={open ? 'chevronDown' : 'chevronRight'} size={20} />
         </button>
       </h2>

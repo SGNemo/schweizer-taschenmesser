@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { PlannerStrings } from '@/strings.planner';
 
-export const planner: Strings['planner'] = {
+export const planner: Strings['planner'] & PlannerStrings = {
   meta: {
     name: 'Planner',
     description:

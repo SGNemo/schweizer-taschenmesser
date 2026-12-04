@@ -5,7 +5,6 @@ import { useUiStore } from '@/stores/ui';
 import type { DriveInfo } from '@/core/platform/disk';
 import type { CareHealth } from '@/core/platform/optimize';
 import type { DiskIo } from '@/core/platform/system';
-import { t } from '@/strings';
 import { EmptyState, PageHeader, Skeleton, Tabs } from '@/ui';
 import SystemTab from '../components/SystemTab';
 import { Advice } from '../components/Advice';
@@ -20,6 +19,7 @@ import { ScanStatusLine, soFarOf } from '../components/ScanStatusLine';
 import { useDriveHistory } from '../history';
 import { useDiskStore } from '../store';
 import styles from './DrivesPage.module.css';
+import { tDisk } from '@/strings.disk';
 
 /** Drives are re-read while the tab is open: the history and the live speed need fresh numbers. */
 const REFRESH_MS = 5000;
@@ -57,12 +57,12 @@ export default function ThisPcPage() {
     <>
       <DiskHead drives={list.drives} failed={list.failed} />
       <PageHeader
-        title={t.disk.title}
+        title={tDisk.title}
         views={
           <Tabs
-            label={t.disk.tabsLabel}
+            label={tDisk.tabsLabel}
             value={tab}
-            options={TABS.map((k) => ({ value: k, label: t.disk.tabs[k] }))}
+            options={TABS.map((k) => ({ value: k, label: tDisk.tabs[k] }))}
             onChange={setTab}
           />
         }
@@ -107,10 +107,10 @@ function ScanLine() {
   if (phase === 'scanning')
     return (
       <ScanStatusLine
-        state={paused ? t.disk.scan.pausedOf(root) : t.disk.scan.runningOf(root)}
+        state={paused ? tDisk.scan.pausedOf(root) : tDisk.scan.runningOf(root)}
         detail={soFarOf(progress)}
         to="/disk/scan"
-        linkText={t.disk.scan.toScan}
+        linkText={tDisk.scan.toScan}
         actions={{ paused, onPause: () => void togglePause(), onCancel: () => void cancel() }}
       />
     );
@@ -118,17 +118,17 @@ function ScanLine() {
   if (phase === 'failed')
     return (
       <ScanStatusLine
-        state={t.disk.scan.failedOf(root)}
-        detail={t.disk.scan.failed(error ?? '')}
+        state={tDisk.scan.failedOf(root)}
+        detail={tDisk.scan.failed(error ?? '')}
         to="/disk/scan"
-        linkText={t.disk.scan.toScan}
+        linkText={tDisk.scan.toScan}
       />
     );
   return (
     <ScanStatusLine
-      state={cancelled ? t.disk.scan.cancelledOf(root) : t.disk.scan.endedOf(root)}
+      state={cancelled ? tDisk.scan.cancelledOf(root) : tDisk.scan.endedOf(root)}
       to="/disk/scan"
-      linkText={t.disk.scan.toResult}
+      linkText={tDisk.scan.toResult}
     />
   );
 }
@@ -188,7 +188,7 @@ function useStartScan(): (root: string) => void {
     const { phase, root: scanRoot } = useDiskStore.getState();
     if (phase === 'scanning') {
       // A second scan would drop the running one: lead to it instead, nothing is lost.
-      if (root !== scanRoot) toast(t.disk.scan.alreadyRunning);
+      if (root !== scanRoot) toast(tDisk.scan.alreadyRunning);
       void navigate('/disk/scan');
       return;
     }
@@ -231,17 +231,17 @@ function DrivesTab({
   return (
     <>
       {drives && drives.length > 0 ? <Advice drives={drives} /> : null}
-      <p className={styles.lead}>{t.disk.lead}</p>
+      <p className={styles.lead}>{tDisk.lead}</p>
       {scanOnCard ? null : <ScanLine />}
-      {failed ? <p role="alert">{t.disk.failedDrives}</p> : null}
+      {failed ? <p role="alert">{tDisk.failedDrives}</p> : null}
       {!drives && !failed ? (
-        <div role="status" aria-label={t.disk.loading}>
+        <div role="status" aria-label={tDisk.loading}>
           <Skeleton width="60%" height="1.25rem" />
         </div>
       ) : null}
-      {drives && drives.length === 0 ? <EmptyState title={t.disk.empty} /> : null}
+      {drives && drives.length === 0 ? <EmptyState title={tDisk.empty} /> : null}
       {drives && drives.length > 0 ? (
-        <ul className={styles.grid} aria-label={t.disk.tabs.drives}>
+        <ul className={styles.grid} aria-label={tDisk.tabs.drives}>
           {drives.map((d) => (
             <li key={d.root}>
               <DriveCard

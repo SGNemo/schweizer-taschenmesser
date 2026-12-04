@@ -21,6 +21,7 @@ import type { ParsedMeal, ParsedSet, ParsedWorkout } from '@/importers/workouts'
 import { t } from '@/strings';
 import { mealRepo, sessionRepo } from './repo';
 import type { Exercise, Meal, Session } from './schema';
+import { tFitness } from '@/strings.fitness';
 
 /** More rows than this in one import are left out (counted), the preview stays usable. */
 export const MAX_CANDIDATES = 5000;
@@ -81,8 +82,8 @@ function sessionCandidate(w: ParsedWorkout): ImportCandidate {
   return {
     collection: 'session',
     data,
-    label: data.title ?? t.fitness.untitled,
-    detail: [w.date, t.fitness.list.exercises(exercises.length)].join(' · '),
+    label: data.title ?? tFitness.untitled,
+    detail: [w.date, tFitness.list.exercises(exercises.length)].join(' · '),
     dedupeKey: sessionKey(data),
   };
 }

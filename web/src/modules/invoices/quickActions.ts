@@ -1,13 +1,13 @@
-import { t } from '@/strings';
 import { useUiStore } from '@/stores/ui';
 import { markOpen, markPaid } from './actions';
 import { invoiceRepo } from './repo';
+import { tInvoices } from '@/strings.invoices';
 
 /** Marks an invoice as paid (today, or on the given day) and offers "Rückgängig" (reopens it and removes the booking). Used by the list, the swipe and the home widget. */
 export async function payWithUndo(id: string, paidAt?: string): Promise<void> {
   await markPaid(id, paidAt);
-  useUiStore.getState().toast(t.invoices.markedPaid, {
-    label: t.invoices.undo,
+  useUiStore.getState().toast(tInvoices.markedPaid, {
+    label: tInvoices.undo,
     run: () => void markOpen(id),
   });
 }
@@ -26,8 +26,8 @@ export async function payManyWithUndo(ids: readonly string[]): Promise<void> {
     paid.push(id);
   }
   if (paid.length === 0) return;
-  useUiStore.getState().toast(t.invoices.ext.batch.paid(paid.length), {
-    label: t.invoices.undo,
+  useUiStore.getState().toast(tInvoices.ext.batch.paid(paid.length), {
+    label: tInvoices.undo,
     run: () =>
       void (async () => {
         // In the order they were paid (the list's order: oldest due first). Reopening an invoice removes the open

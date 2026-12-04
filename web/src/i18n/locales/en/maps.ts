@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { MapsStrings } from '@/strings.maps';
 
-export const maps: Strings['maps'] = {
+export const maps: Strings['maps'] & MapsStrings = {
   meta: {
     name: 'Maps & places',
     description:

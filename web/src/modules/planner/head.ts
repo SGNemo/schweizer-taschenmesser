@@ -4,9 +4,9 @@
  * Pure; the texts are read at call time.
  */
 import { formatDay } from '@/core/time/dates';
-import { t } from '@/strings';
 import type { BoardDay } from './board';
 import { compact } from './components/capacity';
+import { tPlanner } from '@/strings.planner';
 
 export interface PlannerHead {
   value: string;
@@ -29,8 +29,8 @@ type LateThing = { entry?: { kind: string } };
 /** „6 Rechnungen“ – the things of „Frist vorbei“ counted in their own word; mixed kinds are „6 Dinge“. */
 export function lateCount(late: readonly LateThing[]): string {
   return late.every((r) => r.entry?.kind === 'invoice')
-    ? t.planner.late.invoices(late.length)
-    : t.planner.board.things(late.length);
+    ? tPlanner.late.invoices(late.length)
+    : tPlanner.board.things(late.length);
 }
 
 /** Open things of a day (a thing cut into parts counts once). */
@@ -52,7 +52,7 @@ export function plannerHead(
   days: readonly HeadDay[],
   opts: { short?: boolean; late?: readonly LateThing[] } = {},
 ): PlannerHead | undefined {
-  const h = t.planner.head;
+  const h = tPlanner.head;
   const today = days.find((d) => d.isToday) ?? days[0];
   if (!today) return undefined;
   const things = thingsOf(today);

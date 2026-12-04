@@ -11,6 +11,7 @@ import type { FreeResult } from '../free';
 import { freeFigure, freeOver, type FreeView } from '../freeView';
 import { Masked, Num, sentence, shortDate, slot, weekdayDate } from './Amounts';
 import styles from '../widgets/FreeWidget.module.css';
+import { tBudgets } from '@/strings.budgets';
 
 /** Today's date as the result holds it: the horizon is its last day, `days` counts today. */
 const dayOf = (free: FreeResult): string => addDaysStr(free.horizon, -(free.days - 1));
@@ -172,7 +173,7 @@ export function MoneyRowItem({
                   <>
                     <span aria-hidden="true"> · </span>
                     <span className="sr-only">, </span>
-                    <span className={styles.warnText}>{t.budgets.almostUsed}</span>
+                    <span className={styles.warnText}>{tBudgets.almostUsed}</span>
                   </>
                 ) : null}
               </>
