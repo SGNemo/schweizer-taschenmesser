@@ -1,11 +1,31 @@
 {
   "extraKnownMarketplaces": {
     "nemo-mods": {
-      "source": { "source": "github", "repo": "SGNemo/nemo-claude-mods" }
+      "source": {
+        "source": "github",
+        "repo": "SGNemo/nemo-claude-mods"
+      }
     }
   },
   "enabledPlugins": {
     "limit-guard@nemo-mods": true,
     "nemo-helper@nemo-mods": true
+  },
+  "env": {
+    "BASH_MAX_OUTPUT_LENGTH": "8000",
+    "MAX_MCP_OUTPUT_TOKENS": "8000"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/trim-output.py\""
+          }
+        ]
+      }
+    ]
   }
 }
