@@ -3082,6 +3082,9 @@ export const de = {
     moved: (title: string, pos: number) => `${title} auf Position ${pos} verschoben.`,
     dropped: (title: string, pos: number) => `${title} auf Position ${pos} abgelegt.`,
     cancelled: 'Verschieben abgebrochen.',
+    areaOther: 'Weitere',
+    areaToggle: (area: string, n: number, open: boolean) =>
+      `${area}, ${n === 1 ? '1 Karte' : `${n} Karten`}, ${open ? 'zuklappen' : 'aufklappen'}`,
     widgets: 'Karten',
     widgetsTitle: 'Karten der Übersicht',
     widgetsNote:

@@ -91,7 +91,7 @@ The frame (`home/Home.module.css`, `data-widget`, `data-hue`; Identity 4.0, pack
 | `faellig` | due list with badges | `DueList` |
 | `checkliste` | checkboxes | `ChecklistWidget` |
 
-Default order: saved positions first, then the manifest order (no spreading by shape since v3.1).
+Default order: saved positions first, then the manifest order (no spreading by shape since v3.1). **Overview „Ausführlich“ (QA 7 H2):** row 1 holds „Heute“ and „Noch frei“; every other card stands in one section per area (`AREAS` order, cards without an area last) under a heading with the card count in the neutral group tint; the order inside a section follows the saved order, the saved record is not rewritten. Sections fold (device-local); on a wide page all are open except Tresor and System, on the phone only the first two.
 
 ## Sidebar, scrollbars, overview head
 

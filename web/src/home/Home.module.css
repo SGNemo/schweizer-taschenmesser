@@ -102,6 +102,53 @@
   gap: var(--space-2);
   margin-bottom: var(--space-3);
 }
+/* Sections by area (QA round 7 H2): no dense packing (a card must not climb above its heading); the heading is a full-row
+   bar in the neutral group tint of the library; cards stay plain (no module colour, edge or stripe on them). */
+.sectioned {
+  grid-auto-flow: row;
+}
+.areaHead {
+  grid-column: 1 / -1;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--text-3) var(--group-tint, 6%), var(--surface));
+}
+.areaTitle {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+.areaToggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--touch, 44px);
+  padding: 0 var(--space-3);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  border-radius: inherit;
+}
+span.areaToggle {
+  cursor: default;
+}
+.areaCount {
+  color: var(--text-2);
+  font-weight: var(--weight-regular, 400);
+  font-variant-numeric: tabular-nums;
+}
+.areaSummary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
+  font-weight: var(--weight-regular, 400);
+}
 .widget {
   position: relative;
   min-width: 0;
