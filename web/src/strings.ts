@@ -771,7 +771,7 @@ export const de = {
         currentState: 'Aktueller Zustand bleibt, bis du ein Profil wählst oder etwas umschaltest.',
         choose: 'Profil wählen',
         modules: 'Module',
-        requires: (names: string) => `Baut auf auf: ${names}`,
+        requires: (names: string) => `Setzt voraus: ${names}`,
         viaDependency: (names: string) => `Automatisch dabei wegen: ${names}`,
         diffTitle: 'Das ändert sich',
         diffNone: 'Keine Änderung.',
@@ -1633,6 +1633,19 @@ export const de = {
       inHours: (h: number, m: number) => (m === 0 ? `in ${h} Std` : `in ${h} Std ${m} Min`),
       appointments: 'Termine',
       allAppointments: 'Alle Termine',
+    },
+    /** The card „Heute“ (QA round 7 H3): its title and the two groups the modules fill. */
+    todayCard: {
+      title: 'Heute',
+      due: 'Heute dran',
+      habits: 'Gewohnheiten',
+      plus: '+1',
+      mark: 'Erledigt',
+      plusFor: (name: string) => `+1 ${name}`,
+      markFor: (name: string) => `${name}: erledigt`,
+      reached: (name: string) => `${name}: für heute geschafft`,
+      ticked: (name: string) => `„${name}“ erledigt.`,
+      more: (n: number) => (n === 1 ? '1 weitere' : `${n} weitere`),
     },
     plan: {
       planned: 'Für heute eingeplant.',
@@ -11192,9 +11205,13 @@ export const de = {
       off: 'Der Planer ist aus.',
     },
     add: {
-      label: 'Eintragen oder sagen',
-      placeholder: 'Was steht an?',
+      label: 'Was steht an?',
+      placeholder: 'z. B. Steuer 2 Std bis Do',
       submit: 'Eintragen',
+      /** The phone's capture sheet: it stays open, „Fertig“ closes it. */
+      done: 'Fertig',
+      logLabel: 'Eingetragen',
+      undoOf: (text: string) => `Rückgängig: ${text}`,
       short: 'Ding',
       /** QA 7 P33: the desktop's filled action in the head; it brings the field into focus. */
       headAction: 'Einplanen',

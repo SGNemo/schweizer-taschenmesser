@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ready, showPreview } from './helpers';
+import { planEnter, ready, showPreview } from './helpers';
 
 /**
  * QA 7 package 9 (P16, P17): the planner by keyboard. `M` opens „Verschieben …“ with the focus on today, Space ticks
@@ -69,7 +69,7 @@ async function enablePlanner(
 }
 
 async function enter(page: Page, text: string) {
-  const field = page.getByRole('textbox', { name: 'Eintragen oder sagen', exact: true });
+  const field = page.getByRole('textbox', { name: 'Was steht an?', exact: true });
   await field.fill(text);
   await field.press('Enter');
   await expect(page.getByRole('status').filter({ hasText: 'Liegt auf' })).toBeVisible();
@@ -240,7 +240,7 @@ test.describe('Plan einfügen: kurz und klar (W5)', () => {
       '- Dachboden',
       '- Fahrrad',
     ].join('\n');
-    const field = page.getByRole('textbox', { name: 'Eintragen oder sagen', exact: true });
+    const field = page.getByRole('textbox', { name: 'Was steht an?', exact: true });
     await field.click();
     await field.evaluate((el, text) => {
       const data = new DataTransfer();
@@ -292,12 +292,8 @@ test.describe('Planer am Handy: kein leeres Band (P29)', () => {
     test.skip(!isMobile, 'phone');
     await enablePlanner(page);
     await ready(page, '/planner?day=2026-12-02');
-    const field = page.getByRole('textbox', { name: 'Eintragen oder sagen', exact: true });
-    for (const line of ['Keller 2h heute', 'Steuer 3h heute', 'Fenster 3h heute']) {
-      await field.fill(line);
-      await field.press('Enter');
-      await expect(field).toHaveValue('');
-    }
+    for (const line of ['Keller 2h heute', 'Steuer 3h heute', 'Fenster 3h heute'])
+      await planEnter(page, line);
     const head = page.getByRole('heading', { name: 'Mittwoch, 2. Dezember', level: 2 });
     const over = page.getByTestId('planner-over-line');
     await expect(over).toBeVisible();

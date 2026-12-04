@@ -43,12 +43,11 @@ async function enablePlanner(page: Page, extra: string[] = []) {
 }
 
 /**
- * A ToDo through the planner's own field; the run follows and the row appears on the board. On the desktop the
- * field is the first thing in the page (planner hub R1); on the phone it is the page's last row (and the plus of
- * the bottom bar opens it as a sheet: the phone test below goes that way).
+ * A ToDo through the planner's own field; the run follows and the row appears on the board. The field is the first
+ * thing in the desktop's column; the phone has none in the page (QA 7 P6: the phone test below uses the plus's sheet).
  */
 async function enter(page: Page, text: string) {
-  const field = page.getByRole('textbox', { name: 'Eintragen oder sagen', exact: true });
+  const field = page.getByRole('textbox', { name: 'Was steht an?', exact: true });
   await expect(field).toBeVisible();
   await field.focus();
   await page.keyboard.insertText(text);
@@ -281,11 +280,11 @@ test.describe('Planer (week board, package 1)', () => {
     await enablePlanner(page);
     await page.setViewportSize({ width: 1920, height: 1080 });
     await ready(page, OVERVIEW);
-    const field = page.getByLabel('Eintragen oder sagen', { exact: true });
+    const field = page.getByLabel('Was steht an?', { exact: true });
     await expect(field).toBeVisible();
     // Field first (planner hub R1, D3): it is the first control of the page, focused on arrival, above the week.
     await expect(field).toBeFocused();
-    await expect(field).toHaveAttribute('placeholder', 'Was steht an?');
+    await expect(field).toHaveAttribute('placeholder', 'z. B. Steuer 2 Std bis Do');
     const input = (await field.boundingBox())!;
     expect(input.y).toBeLessThanOrEqual(260);
     const band = (await page.getByRole('group', { name: 'Woche' }).boundingBox())!;
@@ -592,15 +591,54 @@ test.describe('Planer (week board, package 1)', () => {
     const plus = page.getByTestId('bottom-plus');
     await expect(plus).toHaveAccessibleName('Neu: Ding');
     await plus.click();
-    const sheet = page.getByRole('dialog', { name: 'Eintragen oder sagen' });
-    const field = sheet.getByRole('textbox', { name: 'Eintragen oder sagen' });
+    const sheet = page.getByRole('dialog', { name: 'Was steht an?' });
+    const field = sheet.getByRole('textbox', { name: 'Was steht an?' });
     await expect(field).toBeFocused();
     await field.fill('Fenster putzen 30min');
     await page.keyboard.press('Enter');
     await expect(field).toHaveValue('');
     await expect(sheet).toBeVisible();
-    await page.keyboard.press('Escape');
+    // Twelve lines one after another (QA 7 P6): the sheet stays, each line says where it lies.
+    const lines = sheet.getByTestId('capture-log').getByRole('listitem');
+    for (let n = 2; n <= 12; n += 1) {
+      await field.fill(`Zeile ${n} 5min`);
+      await page.keyboard.press('Enter');
+      await expect(lines).toHaveCount(n);
+      await expect(field).toHaveValue('');
+    }
+    await expect(lines.first()).toContainText('Zeile 12');
+    await expect(lines.first()).toContainText('Liegt auf');
+    await expect(lines.last()).toContainText('Fenster putzen');
+    // Nothing the sheet needs lies under the bottom bar or off the screen, and nothing covers the field.
+    const done = sheet.getByRole('button', { name: 'Fertig' });
+    // („Eintragen“ waits for text, so it is only looked at.)
+    await expect(sheet.getByRole('button', { name: 'Eintragen' })).toBeInViewport({ ratio: 1 });
+    for (const control of [field, done]) {
+      await expect(control).toBeInViewport({ ratio: 1 });
+      await control.click({ trial: true });
+    }
+    // The oldest line comes clear of the sheet's foot.
+    await lines.last().scrollIntoViewIfNeeded();
+    await expect(lines.last()).toBeInViewport({ ratio: 1 });
+    await sheet.getByRole('button', { name: 'Rückgängig: Zeile 12 5min' }).click();
+    await expect(lines.first()).toContainText('Rückgängig gemacht');
+    await done.click();
     await expect(sheet).toBeHidden();
+    // No field in the page; scrolled to its end, no control of the page stays under the bottom bar.
+    await expect(page.getByRole('textbox', { name: 'Was steht an?' })).toHaveCount(0);
+    const underBar = await page.evaluate(() => {
+      for (const el of [document.scrollingElement!, ...document.querySelectorAll('*')])
+        if (el.scrollHeight > el.clientHeight) el.scrollTop = el.scrollHeight;
+      const plus = document.querySelector('[data-testid="bottom-plus"]')!;
+      const top = plus.closest('nav')!.getBoundingClientRect().top;
+      return [...document.querySelectorAll('main :is(button, a, input, select)')]
+        .filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 1 && r.height > 1 && r.bottom > top + 1;
+        })
+        .map((el) => el.textContent?.trim() || el.getAttribute('aria-label') || el.tagName);
+    });
+    expect(underBar).toEqual([]);
     const strip = page.getByRole('group', { name: 'Woche' });
     await expect(strip).toBeVisible();
     await expect(strip.getByRole('button')).toHaveCount(7);
@@ -615,7 +653,8 @@ test.describe('Planer (week board, package 1)', () => {
     expect(Math.min(...tiles.map((t) => t.width))).toBeGreaterThanOrEqual(44);
     expect(Math.min(...tiles.map((t) => t.height))).toBeGreaterThanOrEqual(56);
     await expect(strip.getByRole('button').first()).toHaveAttribute('aria-current', 'date');
-    await expect(today(page)).toContainText('Fenster putzen');
+    // Today holds what was entered (the first line may lie in the folded „Danach“).
+    await expect(today(page)).toContainText('Zeile');
     await strip.getByRole('button').nth(1).click();
     await expect(page.getByTestId('day-2026-11-10')).toBeVisible();
     await expect(strip.getByRole('button').nth(1)).toHaveAttribute('aria-pressed', 'true');
@@ -736,7 +775,7 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
       if (['fetch', 'xhr', 'websocket'].includes(r.resourceType()) || !r.url().startsWith(origin))
         requests.push(r.url());
     });
-    const field = page.getByLabel('Eintragen oder sagen', { exact: true });
+    const field = page.getByLabel('Was steht an?', { exact: true });
     await field.fill('Donnerstag frei');
     await field.press('Enter');
     const preview = page.getByTestId('plan-preview');
@@ -772,7 +811,7 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
       if (['fetch', 'xhr', 'websocket'].includes(r.resourceType()) || !r.url().startsWith(origin))
         requests.push(r.url());
     });
-    const field = page.getByLabel('Eintragen oder sagen', { exact: true });
+    const field = page.getByLabel('Was steht an?', { exact: true });
     // No hint of a model anywhere near the field.
     await expect(page.locator('form', { has: field })).not.toContainText('Modell');
     await field.fill('Freitag frei');
@@ -796,7 +835,7 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
   }) => {
     await enablePlanner(page);
     await ready(page, OVERVIEW);
-    await expect(page.getByLabel('Eintragen oder sagen', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Was steht an?', { exact: true })).toBeVisible();
     await expect(page.getByTestId('week-check-link')).toHaveCount(0);
     await ready(page, '/settings/barrierefreiheit');
     await openMoreFocus(page);
@@ -814,7 +853,7 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
     await line.getByRole('button', { name: 'Für diese Woche ausblenden' }).click();
     await expect(page.getByTestId('week-check-link')).toHaveCount(0);
     await page.reload();
-    await expect(page.getByLabel('Eintragen oder sagen', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Was steht an?', { exact: true })).toBeVisible();
     await expect(page.getByTestId('week-check-link')).toHaveCount(0);
     // Switched off: no line, the sheet stays in ⋯.
     await ready(page, '/settings/barrierefreiheit');
@@ -919,7 +958,7 @@ test.describe('Planer (more sources, overload – package 3)', () => {
     await sw.click();
     await expect(sw).toHaveAttribute('aria-checked', 'false');
     await ready(page, OVERVIEW);
-    await expect(page.getByLabel('Eintragen oder sagen', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Was steht an?', { exact: true })).toBeVisible();
     await expect(page.getByText('Stadtwerke bezahlen')).toHaveCount(0);
   });
 

@@ -643,8 +643,10 @@ test('D Planer öffnen bei Überlast', async ({ page, isMobile }, info) => {
   // (compared element by element against a develop build); named in the PR for the maintainer's veto.
   // Planner day room package 1a (2026-11-29): the planner opens in today's room – PC 23 · 78 · 4 · 31 px, phone 22 ·
   // 71 · 4 · 0 px; the bounds stay (a later package may add the routines group and „Geschafft“ under them).
+  // QA 7 W2 (2026-12-03): the phone's field left the page (decisions/plan-hub.md) – measured 21, the bound is back
+  // at the 25 from before it.
   const bound = isMobile
-    ? { interactive: 28, words: 200, rows: 5, scroll: 800 }
+    ? { interactive: 25, words: 200, rows: 5, scroll: 800 }
     : { interactive: 40, words: 280, rows: 13, scroll: 700 };
   expect(s.interactive, 'interactive elements').toBeLessThanOrEqual(bound.interactive);
   expect(s.words, 'words').toBeLessThanOrEqual(bound.words);

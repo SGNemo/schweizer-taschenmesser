@@ -903,7 +903,7 @@ test('G Sonntag-Frist und Montag früh', async ({ page, isMobile }, info) => {
   const m = new Meter(page, false);
   await m.go('/planner');
   // The planner's own field: „bis So 18:00“ makes a hard due with its hour (package 5b).
-  const field = page.getByRole('textbox', { name: 'Eintragen oder sagen' });
+  const field = page.getByRole('textbox', { name: 'Was steht an?' });
   await m.type(field, 'Team-Sachen lesen bis So 18:00');
   await m.enter(field);
   await expect(page.getByText(/Eingetragen/).first()).toBeVisible();

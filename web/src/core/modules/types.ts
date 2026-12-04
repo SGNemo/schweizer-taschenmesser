@@ -954,6 +954,33 @@ export interface PlannableSource {
    * every day. Read by the planner's own surfaces only – never an export, data-API or AI path.
    */
   planSwitches?(): Promise<{ entityId: string; title: string; shown: boolean; daily: boolean }[]>;
+  /**
+   * The overview's card „Heute“ (QA round 7 H3): this module's rows of `day` for one of the card's groups – „Heute dran“
+   * (routines, ticked in place) or „Gewohnheiten“ (chips „+1“ / „Erledigt“). Every row of the day, not only those shown
+   * in the plan; the card shows at most three per group. Read by the card alone – never an export, data-API or AI path;
+   * never `accounts`. Comes with `onTodayTap`.
+   */
+  todayRows?(day: string): Promise<TodayRow[]>;
+  /**
+   * A row's one tap on the card „Heute“ (`TodayRow.tap`) on `day`: the module writes through its own repo, read fresh (a
+   * row done elsewhere meanwhile writes nothing). The card wraps the call in its undoable action („Rückgängig“).
+   */
+  onTodayTap?(id: string, day: string): Promise<void>;
+}
+
+/** One row of the card „Heute“ (`PlannableSource.todayRows`, QA round 7 H3). Words only: no count, no percent. */
+export interface TodayRow {
+  /** Unique within the module; passed back to `onTodayTap`. */
+  id: string;
+  /** `due`: the group „Heute dran“ (a checkbox); `habits`: the group „Gewohnheiten“ (a chip). */
+  group: 'due' | 'habits';
+  title: string;
+  /** What the tap does: `tick` a checkbox, `plus` the chip „+1“, `mark` the chip „Erledigt“. */
+  tap: 'tick' | 'plus' | 'mark';
+  /** Already reached today: the chip stays, calm, without a tap. */
+  done?: boolean;
+  /** Route that opens the thing. */
+  to: string;
 }
 
 /**
