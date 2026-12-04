@@ -1,11 +1,43 @@
 {
   "extraKnownMarketplaces": {
     "nemo-mods": {
-      "source": { "source": "github", "repo": "SGNemo/nemo-claude-mods" }
+      "source": {
+        "source": "github",
+        "repo": "SGNemo/nemo-claude-mods"
+      }
     }
   },
   "enabledPlugins": {
     "limit-guard@nemo-mods": true,
     "nemo-helper@nemo-mods": true
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/gate-pre.mjs\""
+          }
+        ]
+      },
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/read-guard.mjs\""
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "deny": [
+      "Read(**/package-lock.json)",
+      "Read(**/Cargo.lock)",
+      "Read(web/src/core/about/licenses.json)"
+    ]
   }
 }
