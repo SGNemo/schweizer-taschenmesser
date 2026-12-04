@@ -31,6 +31,7 @@ import { deFitness } from '@/strings.fitness';
 import { deCalendar } from '@/strings.calendar';
 import { deTodos } from '@/strings.todos';
 import { deDownloads } from '@/strings.downloads';
+import { deHelp } from '@/strings.help';
 
 /**
  * The whole German source of the language catalogs: the main `de` object merged with every `strings.<area>.ts`
@@ -71,6 +72,7 @@ export const source = {
   calendar: { ...de.calendar, ...deCalendar },
   todos: { ...de.todos, ...deTodos },
   downloads: { ...de.downloads, ...deDownloads },
+  help: { ...de.help, ...deHelp },
 } as const;
 
 /** Shape every language catalog must have (`i18n/locales/<lang>/index.ts`). */

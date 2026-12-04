@@ -14,6 +14,7 @@ import {
   REMINDER_RESET_KEYS,
 } from '@/core/settings/reset';
 import { t } from '@/strings';
+import { tHelp } from '@/strings.help';
 import { tClock } from '@/strings.clock';
 import { tDiag } from '@/strings.diagnostics';
 import { tLegal } from '@/strings.legal';
@@ -730,13 +731,13 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
       return t.sync.title;
     },
     get hint() {
-      return t.help.sync;
+      return tHelp.sync;
     },
     get keywords() {
       return s.searchWords.sync;
     },
     render: () => (
-      <SettingsGroup id="sync" title={t.sync.title} hint={t.help.sync} bare>
+      <SettingsGroup id="sync" title={t.sync.title} hint={tHelp.sync} bare>
         <SyncSection />
       </SettingsGroup>
     ),
@@ -797,7 +798,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
       return t.ai.writeSettings.description;
     },
     get hint() {
-      return t.help.aiWrite;
+      return tHelp.aiWrite;
     },
     get keywords() {
       return s.searchWords['ai-write'];
@@ -840,7 +841,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
       return t.ai.local.title;
     },
     get hint() {
-      return t.help.aiLocal;
+      return tHelp.aiLocal;
     },
     get keywords() {
       return s.searchWords['ai-local'];
@@ -873,14 +874,14 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
       return t.ai.title;
     },
     get hint() {
-      return t.help.aiRouter;
+      return tHelp.aiRouter;
     },
     get keywords() {
       return s.searchWords.ai;
     },
     visibleWhen: (ctx) => ctx.aiOn !== false,
     render: () => (
-      <SettingsGroup id="ai" title={t.ai.title} hint={t.help.aiRouter} bare>
+      <SettingsGroup id="ai" title={t.ai.title} hint={tHelp.aiRouter} bare>
         <AiSection />
       </SettingsGroup>
     ),
@@ -894,13 +895,13 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
       return t.connectors.title;
     },
     get hint() {
-      return t.help.connectors;
+      return tHelp.connectors;
     },
     get keywords() {
       return s.searchWords.connectors;
     },
     render: () => (
-      <SettingsGroup id="connectors" title={t.connectors.title} hint={t.help.connectors} bare>
+      <SettingsGroup id="connectors" title={t.connectors.title} hint={tHelp.connectors} bare>
         <ConnectorsSection />
       </SettingsGroup>
     ),
@@ -1320,7 +1321,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
       return t.localApi.title;
     },
     get hint() {
-      return t.help.localApi;
+      return tHelp.localApi;
     },
     get keywords() {
       return s.searchWords.localapi;
@@ -1341,7 +1342,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     ],
     visibleWhen: (ctx) => ctx.aiOn !== false,
     render: () => (
-      <SettingsGroup id="localapi" title={t.localApi.title} hint={t.help.localApi} bare>
+      <SettingsGroup id="localapi" title={t.localApi.title} hint={tHelp.localApi} bare>
         <LocalApiSection />
       </SettingsGroup>
     ),
@@ -1465,7 +1466,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
       return t.update.title;
     },
     get hint() {
-      return t.help.updateChannel;
+      return tHelp.updateChannel;
     },
     get keywords() {
       return s.searchWords.updates;
@@ -1491,7 +1492,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
       },
     ],
     render: () => (
-      <SettingsGroup id="updates" title={t.update.title} hint={t.help.updateChannel} bare>
+      <SettingsGroup id="updates" title={t.update.title} hint={tHelp.updateChannel} bare>
         <UpdateSection />
       </SettingsGroup>
     ),

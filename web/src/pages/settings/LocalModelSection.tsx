@@ -18,6 +18,7 @@ import { today } from '@/core/time/dates';
 import { BUILD_CHANNEL } from '@/core/update/buildInfo';
 import { STABLE_RELEASE_PAGE } from '@/core/update/github';
 import { t } from '@/strings';
+import { tHelp } from '@/strings.help';
 import { Badge, Button, Dialog, SettingRow, SettingsGroup, Switch } from '@/ui';
 import { PendingSection } from './SettingsLayout';
 import styles from './settings.module.css';
@@ -168,7 +169,7 @@ export function LocalModelSection({
         id="ai-local"
         title={l.title}
         description={l.description}
-        hint={t.help.aiLocal}
+        hint={tHelp.aiLocal}
       >
         <p data-testid="local-unavailable">{l.unavailable[gap]}</p>
         {gap === 'testBuild' ? (
@@ -193,7 +194,7 @@ export function LocalModelSection({
   );
 
   return (
-    <SettingsGroup id="ai-local" title={l.title} description={l.description} hint={t.help.aiLocal}>
+    <SettingsGroup id="ai-local" title={l.title} description={l.description} hint={tHelp.aiLocal}>
       <section aria-labelledby="ai-local-next" data-testid="local-next">
         <h3 id="ai-local-next">{l.next.title}</h3>
         {downloading ? (

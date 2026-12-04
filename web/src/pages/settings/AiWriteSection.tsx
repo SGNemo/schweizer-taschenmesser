@@ -4,6 +4,7 @@ import { cloudAllowed, useAiWriteSettings } from '@/core/ai/write/settings';
 import { useModuleStates } from '@/core/modules/activation';
 import { availableManifests } from '@/core/modules/available';
 import { t } from '@/strings';
+import { tHelp } from '@/strings.help';
 import { SettingRow, SettingsGroup, Switch } from '@/ui';
 
 /** Settings → KI → "Eintragen per KI": global switch, cloud fallback, asking, per-module switches. */
@@ -21,7 +22,7 @@ export function AiWriteSection() {
       modulesOff: on ? v.modulesOff.filter((x) => x !== id) : [...new Set([...v.modulesOff, id])],
     });
   return (
-    <SettingsGroup id="ai-write" title={s.title} description={s.description} hint={t.help.aiWrite}>
+    <SettingsGroup id="ai-write" title={s.title} description={s.description} hint={tHelp.aiWrite}>
       <SettingRow id="ai-write--enabled" label={s.enabled} description={s.enabledHint}>
         <Switch
           label={s.enabled}
@@ -36,7 +37,7 @@ export function AiWriteSection() {
             id="ai-write--cloud"
             label={s.cloud}
             description={s.cloudHint}
-            hint={t.help.aiCloudWrite}
+            hint={tHelp.aiCloudWrite}
           >
             <Switch
               label={s.cloud}
@@ -45,7 +46,7 @@ export function AiWriteSection() {
               onChange={(cloud) => void patch({ cloud })}
             />
           </SettingRow>
-          <SettingRow id="ai-write--askMissing" label={s.askMissing} hint={t.help.aiAskMissing}>
+          <SettingRow id="ai-write--askMissing" label={s.askMissing} hint={tHelp.aiAskMissing}>
             <Switch
               label={s.askMissing}
               labelHidden

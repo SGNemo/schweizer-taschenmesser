@@ -19,6 +19,7 @@ import type { PresetId } from '@/core/ai/providers/presets';
 import { testConnection, type ConnectionTest } from '@/core/ai/testConnection';
 import type { SetupStepProps } from '@/core/setup/types';
 import { t } from '@/strings';
+import { tHelp } from '@/strings.help';
 import { Button, Card, HelpHint, patternStyles, SelectField, TextField } from '@/ui';
 
 const s = t.setup.steps.ai;
@@ -202,7 +203,7 @@ function AiProviders({ registerCommit }: SetupStepProps) {
         </Button>
       </p>
       <p className={patternStyles.muted}>
-        {t.ai.settings.privacy} <HelpHint text={t.help.aiRouter} label={t.help.label} />
+        {t.ai.settings.privacy} <HelpHint text={tHelp.aiRouter} label={t.help.label} />
       </p>
 
       {localModelOffered(localStatus) && localStatus?.models.length === 0 ? (

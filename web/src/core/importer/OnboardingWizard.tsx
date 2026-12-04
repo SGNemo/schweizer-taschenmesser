@@ -18,6 +18,7 @@ import { isAbort, runJob } from '@/importers/run';
 import { today } from '@/core/time/now';
 import { formatDay } from '@/core/time/dates';
 import { t } from '@/strings';
+import { tHelp } from '@/strings.help';
 import { useUiStore } from '@/stores/ui';
 import { Badge, Button, Checkbox, Dialog, HelpHint, SelectField, TextArea, TextField } from '@/ui';
 import {
@@ -507,7 +508,7 @@ function Wizard({
     return (
       <div className={styles.stack}>
         <p className={styles.lead}>
-          {t.onboarding.chooseIntro} <HelpHint text={t.help.startData} label={t.help.label} />
+          {t.onboarding.chooseIntro} <HelpHint text={tHelp.startData} label={t.help.label} />
         </p>
         <ul className={styles.choices}>
           {importers.map((meta) => (
