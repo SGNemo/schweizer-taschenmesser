@@ -37,6 +37,9 @@ import { threadRepo } from '../repo';
 import type { ChatEngine, Thread } from '../schema';
 import styles from '../chat.module.css';
 import { MAX_TOKEN_OPTIONS as MAX_TOKEN_STRINGS } from '../settings';
+import { chatKeyAction } from '../keys';
+import { Markdown } from '../markdown';
+import { useStickToBottom } from '../scroll';
 import { MessageView } from './MessageView';
 
 const c = t.chat;
@@ -60,8 +63,36 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
   const [otherModel, setOtherModel] = useState<string[]>();
   const aiConfig = useAiConfig();
   const controller = useRef<AbortController | undefined>(undefined);
+  const [editRequest, setEditRequest] = useState(0);
+  // Follows the live answer only while the reader is at the bottom.
+  const live = useStickToBottom<HTMLDivElement>(streaming, busy);
 
   useEffect(() => () => controller.current?.abort(), []);
+
+  // Esc stops the answer; ↑ in the empty composer edits the last question.
+  const lastQuestionId = messages?.findLast((m) => m.role === 'user')?.id;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const inComposer = !!target?.closest('[data-chat-composer]');
+      const action = chatKeyAction(e, {
+        busy,
+        dialogOpen: !!document.querySelector('dialog[open]'),
+        composerEmpty: inComposer && (target as HTMLTextAreaElement).value === '',
+        canEditLast: !!lastQuestionId,
+        canCreate: false,
+      });
+      if (action === 'stop') {
+        e.preventDefault();
+        controller.current?.abort();
+      } else if (action === 'editLast') {
+        e.preventDefault();
+        setEditRequest((n) => n + 1);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [busy, lastQuestionId]);
 
   if (!thread || !messages) return null;
 
@@ -241,6 +272,7 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
             message={m}
             busy={busy}
             isLastAnswer={m.id === lastAnswerId}
+            editRequest={m.id === lastQuestionId ? editRequest : 0}
             onRegenerate={() => void dropLastAnswer(threadId).then(() => reply())}
             onRegenerateWith={
               m.stage === 'cloud' && thread.engine === 'router' && thread.providerId && pinnedEntry
@@ -253,12 +285,14 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
           />
         ))}
         {busy && streaming ? (
-          <article className={styles.msg}>
-            <div className={styles.body} style={{ whiteSpace: 'pre-wrap' }}>
-              {streaming}
+          // The same safe renderer as a finished answer (no HTML, safe links); an open code fence stays a code block.
+          <article className={styles.msg} data-testid="msg-streaming">
+            <div className={styles.body}>
+              <Markdown text={streaming} />
             </div>
           </article>
         ) : null}
+        <div ref={live} aria-hidden="true" />
         {error ? (
           <div className={styles.error} role="alert" data-testid="chat-error">
             <span>
@@ -298,6 +332,7 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
             placeholder={c.placeholder}
             value={text}
             rows={2}
+            data-chat-composer
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {

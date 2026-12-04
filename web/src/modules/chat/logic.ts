@@ -2,7 +2,9 @@
 import type { Stored } from '@/core/db/types';
 import type { Turn } from '@/core/ai/local/prompts/chat';
 import { EFFORTS } from '@/core/ai/providers/types';
+import { numberFormat } from '@/core/i18n/format';
 import { formatDay } from '@/core/time/dates';
+import { t } from '@/strings';
 import type { Message, Thread } from './schema';
 
 /** Oldest first; a question comes before its answer when both carry the same millisecond. */
@@ -108,4 +110,20 @@ export function agentDefaults(prefs: unknown): Pick<Thread, 'effort' | 'maxToken
   const effort = EFFORTS.find((e) => e === p.defaultEffort);
   const maxTokens = Number(p.defaultLength) || undefined;
   return { ...(effort ? { effort } : {}), ...(maxTokens ? { maxTokens } : {}) };
+}
+
+/** "1.234 Token · ca. 0,0123 $" of a chat in the list; nothing before its first answer. */
+export function threadUsage(x: {
+  tokensIn: number;
+  tokensOut: number;
+  costUsd: number;
+}): string | undefined {
+  const tokens = x.tokensIn + x.tokensOut;
+  if (tokens === 0) return undefined;
+  const int = numberFormat({ maximumFractionDigits: 0 });
+  const usd =
+    x.costUsd > 0
+      ? numberFormat({ minimumFractionDigits: 4, maximumFractionDigits: 4 }).format(x.costUsd)
+      : undefined;
+  return t.chat.listUsage(int.format(tokens), usd);
 }
