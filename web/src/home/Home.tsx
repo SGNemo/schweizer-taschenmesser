@@ -69,6 +69,7 @@ import {
   Skeleton,
   Switch,
   useMediaQuery,
+  HiddenWidgetsContext,
   WidePlaceContext,
   WidgetSizeContext,
 } from '@/ui';
@@ -531,42 +532,44 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
         >
           {editing ? <p className={styles.hint}>{t.homeEdit.pinNote}</p> : null}
           <OverviewBlocksContext.Provider value={blocks}>
-            <SortableContext items={mounted.map((e) => e.key)} strategy={rectSortingStrategy}>
-              <div
-                ref={gridRef}
-                className={[
-                  styles.grid,
-                  editing ? styles.editing : '',
-                  cockpit ? styles.cockpit : '',
-                  cockpit && layout.dense ? styles.dense : '',
-                  calm && shown.length === 1 ? styles.single : '',
-                ].join(' ')}
-                data-testid={cockpit ? 'cockpit-grid' : 'home-grid'}
-              >
-                {mounted.map((e) => (
-                  <SortableWidget
-                    key={e.key}
-                    entry={e}
-                    editing={editing}
-                    size={effectiveSize(e, e.key, layout)}
-                    hidden={layout.hidden.includes(e.key)}
-                    kind={kinds[e.key] ?? 'none'}
-                    widePlace={wideOf(e)}
-                    pinned={layout.pinned.includes(e.key)}
-                    onTogglePinned={() => void updateLayout(togglePinned(layout, e.key), scope)}
-                    onToggleHidden={() =>
-                      void updateLayout({ hidden: toggleHidden(layout, e.key) }, scope)
-                    }
-                    onSize={(size) =>
-                      void updateLayout(
-                        { sizes: withSize(layout, e.key, size, e.defaultSize) },
-                        scope,
-                      )
-                    }
-                  />
-                ))}
-              </div>
-            </SortableContext>
+            <HiddenWidgetsContext.Provider value={layout.hidden}>
+              <SortableContext items={mounted.map((e) => e.key)} strategy={rectSortingStrategy}>
+                <div
+                  ref={gridRef}
+                  className={[
+                    styles.grid,
+                    editing ? styles.editing : '',
+                    cockpit ? styles.cockpit : '',
+                    cockpit && layout.dense ? styles.dense : '',
+                    calm && shown.length === 1 ? styles.single : '',
+                  ].join(' ')}
+                  data-testid={cockpit ? 'cockpit-grid' : 'home-grid'}
+                >
+                  {mounted.map((e) => (
+                    <SortableWidget
+                      key={e.key}
+                      entry={e}
+                      editing={editing}
+                      size={effectiveSize(e, e.key, layout)}
+                      hidden={layout.hidden.includes(e.key)}
+                      kind={kinds[e.key] ?? 'none'}
+                      widePlace={wideOf(e)}
+                      pinned={layout.pinned.includes(e.key)}
+                      onTogglePinned={() => void updateLayout(togglePinned(layout, e.key), scope)}
+                      onToggleHidden={() =>
+                        void updateLayout({ hidden: toggleHidden(layout, e.key) }, scope)
+                      }
+                      onSize={(size) =>
+                        void updateLayout(
+                          { sizes: withSize(layout, e.key, size, e.defaultSize) },
+                          scope,
+                        )
+                      }
+                    />
+                  ))}
+                </div>
+              </SortableContext>
+            </HiddenWidgetsContext.Provider>
           </OverviewBlocksContext.Provider>
         </DndContext>
       )}

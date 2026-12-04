@@ -6,6 +6,7 @@ import {
   ready,
   openAppearanceGroup,
   openFoldedGroup,
+  planEnter,
 } from './helpers';
 
 test.describe('shell: sidebar, areas, favourites (desktop)', () => {
@@ -259,12 +260,8 @@ test.describe('shell: the plus never covers the end of a page (G17, phone 390 px
       ['todos', 'planner'],
     );
     await ready(page, '/planner');
-    const field = page.getByLabel('Eintragen oder sagen', { exact: true });
-    for (const text of ['Steuer 30min', 'Keller 30min', 'Blogpost 30min', 'Anrufen 20min']) {
-      await field.fill(text);
-      await field.press('Enter');
-      await expect(field).toHaveValue('');
-    }
+    for (const text of ['Steuer 30min', 'Keller 30min', 'Blogpost 30min', 'Anrufen 20min'])
+      await planEnter(page, text);
     // Identity 4.0: no floating button any more; the plus sits in the bottom bar and rises a little above it.
     await expect(page.getByRole('button', { name: 'Schnell hinzufügen', exact: true })).toHaveCount(
       0,

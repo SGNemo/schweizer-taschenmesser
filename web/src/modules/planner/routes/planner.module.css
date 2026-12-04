@@ -34,6 +34,37 @@
   flex: 1 1 10rem;
   min-width: 0;
 }
+/* The phone's capture sheet: one row per entered line – what was typed, where it lies, „Rückgängig“. */
+.sheetLog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sheetEntry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-1);
+}
+.sheetEntryText {
+  display: flex;
+  flex: 1 1 10rem;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* A second line of the toast's words (overload, topic) stays a line of its own. */
+.sheetEntrySaid {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  white-space: pre-line;
+}
 /* Nothing was stored: said under the row, in words and in the danger ink (an error, the one place for it here). */
 .addError {
   margin: var(--space-1) 0 0;
@@ -77,15 +108,6 @@
 .kindAsTask {
   margin-inline-start: auto;
   min-height: var(--touch);
-}
-/* The phone's last row: the line drawn above the field, after it in the DOM (Tab order). */
-.lineAbove {
-  display: flex;
-  flex-direction: column;
-}
-.lineAbove > .kindLine {
-  order: -1;
-  margin: 0 0 var(--space-1);
 }
 /* A4 on a row (package 9): the appointment it is for, as quiet text – no link, no colour. */
 .chipAppointment {
@@ -1440,15 +1462,6 @@ section.sheet .headEnd button[aria-expanded='true'] {
   min-height: var(--touch);
   color: inherit;
 }
-/* The room's field: last in the DOM, it sticks to the viewport's foot on the desktop. */
-.roomField {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  margin-top: var(--space-2);
-  padding: var(--space-3) 0 var(--space-4);
-  background: var(--bg);
-}
 @media (max-width: 899px) {
   .roomBar {
     gap: 0;
@@ -1484,10 +1497,6 @@ section.sheet .headEnd button[aria-expanded='true'] {
   }
   .roomHero .thingTitle {
     font-size: var(--text-lg);
-  }
-  .roomField {
-    position: static;
-    padding: var(--space-1) 0 0;
   }
 }
 .rowChevron {

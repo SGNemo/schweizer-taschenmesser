@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
-import { dismissNotices } from '../helpers';
+import { closePlanField, dismissNotices, openPlanField } from '../helpers';
 import { test } from './helpers';
 import { DESKTOP, PHONE } from './guards';
 
@@ -132,9 +132,9 @@ for (const [name, viewport, mobile] of [
       await expect(sheet(page).getByText('Fenster putzen')).toHaveCount(0);
       await expect(sheet(page).getByText('Zahnarzt')).toHaveCount(0);
       await expect(sheet(page).getByText('Strom ummelden').first()).toBeVisible();
-      // T11 before the field: a new ToDo goes into the topic (K8).
+      // T11 before the field: a new ToDo goes into the topic (K8). The phone's field is in the plus's sheet.
+      const field = await openPlanField(page);
       await expect(page.getByTestId('planner-topic-chip')).toContainText('Thema: Umzug');
-      const field = page.getByRole('textbox', { name: 'Eintragen oder sagen' });
       await field.fill('Helfer fragen');
       await field.press('Enter');
       await expect(page.getByText(/^Liegt auf Mo, in „Umzug“\./)).toBeVisible();
@@ -205,14 +205,15 @@ test.describe('topic (11), a long name on a small phone', () => {
     const button = page.getByRole('button', { name: 'Alles zeigen', exact: true });
     await expect(button).toBeInViewport({ ratio: 1 });
     expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    // The field (the phone's last row) with the chip T11 stays usable: the chip is cut, the field on screen and wide enough to type in.
-    const input = page.getByRole('textbox', { name: 'Eintragen oder sagen' });
+    // The field (on the phone in the plus's sheet) with the chip T11 stays usable: the chip is cut, the field on screen and wide enough to type in.
+    const input = await openPlanField(page);
     await expect(page.getByTestId('planner-topic-chip')).toBeVisible();
     await expect(input).toBeInViewport({ ratio: 1 });
     expect((await input.boundingBox())!.width).toBeGreaterThanOrEqual(120);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
+    await closePlanField(page);
     await button.click();
     await expect(page.getByTestId('planner-topic-head')).toHaveCount(0);
   });
