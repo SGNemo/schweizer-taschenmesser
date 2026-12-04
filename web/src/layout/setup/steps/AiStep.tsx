@@ -19,6 +19,7 @@ import type { PresetId } from '@/core/ai/providers/presets';
 import { testConnection, type ConnectionTest } from '@/core/ai/testConnection';
 import type { SetupStepProps } from '@/core/setup/types';
 import { t } from '@/strings';
+import { tAi } from '@/strings.ai';
 import { tHelp } from '@/strings.help';
 import { Button, Card, HelpHint, patternStyles, SelectField, TextField } from '@/ui';
 
@@ -144,9 +145,9 @@ function AiProviders({ registerCommit }: SetupStepProps) {
   if (!aiOn) {
     return (
       <p className={patternStyles.muted} data-testid="setup-ai-off">
-        {t.ai.off.isOffDevice}{' '}
+        {tAi.off.isOffDevice}{' '}
         <Button variant="ghost" onClick={() => void switchAiOn()}>
-          {t.ai.off.on}
+          {tAi.off.on}
         </Button>
       </p>
     );
@@ -193,13 +194,13 @@ function AiProviders({ registerCommit }: SetupStepProps) {
   return (
     <>
       <p className={patternStyles.muted}>
-        {t.ai.off.setupSkipHint}{' '}
+        {tAi.off.setupSkipHint}{' '}
         <Button
           variant="ghost"
           data-testid="setup-ai-skip"
           onClick={() => void switchAiOff('device')}
         >
-          {t.ai.off.setupSkip}
+          {tAi.off.setupSkip}
         </Button>
       </p>
       <p className={patternStyles.muted}>

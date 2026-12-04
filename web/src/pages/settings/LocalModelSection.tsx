@@ -17,13 +17,13 @@ import { getPlatform } from '@/core/platform';
 import { today } from '@/core/time/dates';
 import { BUILD_CHANNEL } from '@/core/update/buildInfo';
 import { STABLE_RELEASE_PAGE } from '@/core/update/github';
-import { t } from '@/strings';
+import { tAi } from '@/strings.ai';
 import { tHelp } from '@/strings.help';
 import { Badge, Button, Dialog, SettingRow, SettingsGroup, Switch } from '@/ui';
 import { PendingSection } from './SettingsLayout';
 import styles from './settings.module.css';
 
-const l = t.ai.local;
+const l = tAi.local;
 const gb = (bytes: number): string => (bytes / 1024 ** 3).toFixed(2).replace('.', ',');
 const gbShort = (bytes: number): string => (bytes / 1024 ** 3).toFixed(1).replace('.', ',');
 

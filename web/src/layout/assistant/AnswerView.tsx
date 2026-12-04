@@ -10,6 +10,7 @@ import { getManifest } from '@/core/modules/registry';
 import type { CalendarItem } from '@/core/modules/types';
 import { formatDay, relativeDayLabel } from '@/core/time/dates';
 import { t } from '@/strings';
+import { tAi } from '@/strings.ai';
 import { useUiStore } from '@/stores/ui';
 import { Badge, Button, ReadableText } from '@/ui';
 import { WritePreview } from './WritePreview';
@@ -121,7 +122,7 @@ function CreateCard({ prepared, onDone }: { prepared: PreparedCreate; onDone: ()
     setFailed(false);
     try {
       await commitCreate(prepared, { known: availableManifests(), database: db });
-      toast(t.ai.create.done(prepared.label));
+      toast(tAi.create.done(prepared.label));
       onDone();
     } catch (e) {
       console.error('[assistant] create failed', e);
@@ -132,9 +133,9 @@ function CreateCard({ prepared, onDone }: { prepared: PreparedCreate; onDone: ()
 
   return (
     <>
-      <h3 className={styles.heading}>{t.ai.create.title(prepared.label)}</h3>
+      <h3 className={styles.heading}>{tAi.create.title(prepared.label)}</h3>
       <p className={styles.note}>
-        <ReadableText text={t.ai.create.intro} />
+        <ReadableText text={tAi.create.intro} />
       </p>
       <dl className={styles.lines} data-testid="ai-create-preview">
         <dt>{prepared.moduleName}</dt>
@@ -148,15 +149,15 @@ function CreateCard({ prepared, onDone }: { prepared: PreparedCreate; onDone: ()
       </dl>
       {failed ? (
         <p role="alert" className={styles.error}>
-          {t.ai.create.failed}
+          {tAi.create.failed}
         </p>
       ) : null}
       <div className={styles.actions}>
         <Button variant="primary" onClick={() => void confirm()} disabled={busy} data-autofocus>
-          {t.ai.create.confirm}
+          {tAi.create.confirm}
         </Button>
         <Button onClick={onDone} disabled={busy}>
-          {t.ai.create.cancel}
+          {tAi.create.cancel}
         </Button>
       </div>
     </>
@@ -222,9 +223,9 @@ function Result({
 
 export function tierLabel(response: Extract<AskResponse, { ok: true }>): string {
   if (response.tier === 'model' && response.usage) {
-    return t.ai.tier.model(response.usage.inputTokens, response.usage.outputTokens);
+    return tAi.tier.model(response.usage.inputTokens, response.usage.outputTokens);
   }
-  return t.ai.tier[response.tier === 'model' ? 'local' : response.tier];
+  return tAi.tier[response.tier === 'model' ? 'local' : response.tier];
 }
 
 /** The error text; for a module that is switched off it offers to switch it on. */
@@ -237,7 +238,7 @@ function ErrorView({ response }: { response: Extract<AskResponse, { ok: false }>
       <p role="alert" className={styles.error} data-testid="ai-error">
         {enabled
           ? t.ai.palette.moduleEnabled
-          : (t.ai.errors[response.error] ?? t.ai.errors.fallback)}
+          : (tAi.errors[response.error] ?? tAi.errors.fallback)}
       </p>
       {manifest && !enabled ? (
         <Button

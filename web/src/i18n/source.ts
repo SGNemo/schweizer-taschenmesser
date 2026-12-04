@@ -31,6 +31,7 @@ import { deFitness } from '@/strings.fitness';
 import { deCalendar } from '@/strings.calendar';
 import { deTodos } from '@/strings.todos';
 import { deDownloads } from '@/strings.downloads';
+import { deAi } from '@/strings.ai';
 import { deHelp } from '@/strings.help';
 
 /**
@@ -72,6 +73,7 @@ export const source = {
   calendar: { ...de.calendar, ...deCalendar },
   todos: { ...de.todos, ...deTodos },
   downloads: { ...de.downloads, ...deDownloads },
+  ai: { ...de.ai, ...deAi },
   help: { ...de.help, ...deHelp },
 } as const;
 

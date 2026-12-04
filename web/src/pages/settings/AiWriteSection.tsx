@@ -3,7 +3,7 @@ import { localModelActive } from '@/core/ai/local/state';
 import { cloudAllowed, useAiWriteSettings } from '@/core/ai/write/settings';
 import { useModuleStates } from '@/core/modules/activation';
 import { availableManifests } from '@/core/modules/available';
-import { t } from '@/strings';
+import { tAi } from '@/strings.ai';
 import { tHelp } from '@/strings.help';
 import { SettingRow, SettingsGroup, Switch } from '@/ui';
 
@@ -12,7 +12,7 @@ export function AiWriteSection() {
   const [v, patch] = useAiWriteSettings();
   useLocalPrefs(); // the default of the cloud switch follows the local model choice
   const states = useModuleStates();
-  const s = t.ai.writeSettings;
+  const s = tAi.writeSettings;
   if (!v) return null;
   const modules = availableManifests().filter(
     (m) => Object.keys(m.aiSchema?.actions ?? {}).length > 0 && states?.[m.id],

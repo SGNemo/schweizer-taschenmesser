@@ -1,5 +1,5 @@
 import type { ModuleManifest } from '@/core/modules/types';
-import { t } from '@/strings';
+import { tAi } from '@/strings.ai';
 import { collectionLabel, fieldLabel, formatFieldValue } from './format';
 import type { ResultRow } from './types';
 
@@ -29,7 +29,7 @@ export function toResultRow(
     .join(' · ');
   return {
     id: row.id,
-    title: String(row[schema.titleField] ?? '') || t.ai.untitled,
+    title: String(row[schema.titleField] ?? '') || tAi.untitled,
     subtitle: opts.withSubtitle
       ? `${manifest.name} · ${collectionLabel(manifest.id, collection, schema.label)}`
       : undefined,

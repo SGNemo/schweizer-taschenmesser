@@ -7,7 +7,7 @@ import {
 } from '@/core/ai/usage';
 import { dateTimeFormat } from '@/core/i18n/format';
 import { parseDate, today } from '@/core/time/dates';
-import { t } from '@/strings';
+import { tAi } from '@/strings.ai';
 import { Button, SettingRow, SettingsGroup } from '@/ui';
 
 const STAGES: readonly StageName[] = ['rule', 'local', 'cloud', 'cache'];
@@ -16,7 +16,7 @@ const usd = (n: number) => n.toFixed(4).replace('.', ',');
 /** Settings → KI → Statistik: answers per stage (rules / local / cloud / cache), tokens and cost, per day. */
 export function AiStatsSection() {
   const rows = useUsageRows();
-  const s = t.ai.stats;
+  const s = tAi.stats;
   const stages = totalsByStage(rows ?? []);
   const total = STAGES.reduce((n, k) => n + stages[k].answers, 0);
   const pct = (n: number) => (total === 0 ? 0 : Math.round((n / total) * 100));

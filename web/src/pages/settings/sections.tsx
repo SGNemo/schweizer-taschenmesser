@@ -14,6 +14,7 @@ import {
   REMINDER_RESET_KEYS,
 } from '@/core/settings/reset';
 import { t } from '@/strings';
+import { tAi } from '@/strings.ai';
 import { tHelp } from '@/strings.help';
 import { tClock } from '@/strings.clock';
 import { tDiag } from '@/strings.diagnostics';
@@ -765,10 +766,10 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 5,
     get title() {
-      return t.ai.off.title;
+      return tAi.off.title;
     },
     get description() {
-      return t.ai.off.description;
+      return tAi.off.description;
     },
     get keywords() {
       return s.searchWords['ai-switch'];
@@ -777,10 +778,10 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
       {
         key: 'off',
         get label() {
-          return t.ai.off.switchLabel;
+          return tAi.off.switchLabel;
         },
         get description() {
-          return t.ai.off.hint;
+          return tAi.off.hint;
         },
       },
     ],
@@ -792,10 +793,10 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 15,
     get title() {
-      return t.ai.writeSettings.title;
+      return tAi.writeSettings.title;
     },
     get description() {
-      return t.ai.writeSettings.description;
+      return tAi.writeSettings.description;
     },
     get hint() {
       return tHelp.aiWrite;
@@ -807,25 +808,25 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
       {
         key: 'enabled',
         get label() {
-          return t.ai.writeSettings.enabled;
+          return tAi.writeSettings.enabled;
         },
       },
       {
         key: 'cloud',
         get label() {
-          return t.ai.writeSettings.cloud;
+          return tAi.writeSettings.cloud;
         },
       },
       {
         key: 'askMissing',
         get label() {
-          return t.ai.writeSettings.askMissing;
+          return tAi.writeSettings.askMissing;
         },
       },
       {
         key: 'modules',
         get label() {
-          return t.ai.writeSettings.modules;
+          return tAi.writeSettings.modules;
         },
       },
     ],
@@ -838,7 +839,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 16,
     get title() {
-      return t.ai.local.title;
+      return tAi.local.title;
     },
     get hint() {
       return tHelp.aiLocal;
@@ -854,10 +855,10 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 17,
     get title() {
-      return t.ai.stats.title;
+      return tAi.stats.title;
     },
     get description() {
-      return t.ai.stats.description;
+      return tAi.stats.description;
     },
     get keywords() {
       return s.searchWords['ai-stats'];
@@ -871,7 +872,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 10,
     get title() {
-      return t.ai.title;
+      return tAi.title;
     },
     get hint() {
       return tHelp.aiRouter;
@@ -881,7 +882,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     },
     visibleWhen: (ctx) => ctx.aiOn !== false,
     render: () => (
-      <SettingsGroup id="ai" title={t.ai.title} hint={tHelp.aiRouter} bare>
+      <SettingsGroup id="ai" title={tAi.title} hint={tHelp.aiRouter} bare>
         <AiSection />
       </SettingsGroup>
     ),
@@ -1524,7 +1525,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 55,
     get title() {
-      return t.ai.local.licensesTitle;
+      return tAi.local.licensesTitle;
     },
     get keywords() {
       return s.searchWords['model-licenses'];
