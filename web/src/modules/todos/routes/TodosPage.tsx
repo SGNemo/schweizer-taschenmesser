@@ -88,6 +88,7 @@ import styles from './todos.module.css';
 import { useStartDataItems } from '@/core/importer/StartDataMenu';
 import { SignatureMark } from '@/ui/identity';
 import { markAct } from '@/ui/scene';
+import { tTodos } from '@/strings.todos';
 
 type StoredTask = Stored<Task>;
 
@@ -174,7 +175,7 @@ function TaskRow({
   // T10: „Auf morgen“ (the calm „Später“ rule, as the swipe) is the menu's first entry for every open task – no setting.
   const tomorrowItem: RowMenuItem = {
     id: 'later',
-    label: t.todos.moveTomorrow,
+    label: tTodos.moveTomorrow,
     onSelect: () => postpone(task, day),
   };
   const notToday = task.dueDate !== day;
@@ -186,7 +187,7 @@ function TaskRow({
       ? [
           {
             id: 'today',
-            label: t.todos.moveToday,
+            label: tTodos.moveToday,
             onSelect: () => moveDue(task, presetDate('today', day)),
           },
         ]
@@ -195,25 +196,25 @@ function TaskRow({
     (p) => p !== 'today' || (plannerOn && notToday),
   ).map((p) => ({
     id: `due-${p}`,
-    group: t.todos.due,
+    group: tTodos.due,
     label: t.ui.datePresets[p],
     onSelect: () => moveDue(task, presetDate(p, day)),
   }));
   if (task.dueDate)
     dueMenu.push({
       id: 'due-none',
-      group: t.todos.due,
-      label: t.todos.noDue,
+      group: tTodos.due,
+      label: tTodos.noDue,
       onSelect: () => moveDue(task, undefined),
     });
   const prioMenu: RowMenuItem[] = ([3, 0] as const)
     .filter((p) => p !== task.priority)
     .map((p) => ({
       id: `prio-${p}`,
-      group: t.todos.priority,
-      label: t.todos.prio[p],
+      group: tTodos.priority,
+      label: tTodos.prio[p],
       onSelect: () =>
-        void changeWithUndo(() => taskRepo.update(task.id, { priority: p }), t.todos.changed),
+        void changeWithUndo(() => taskRepo.update(task.id, { priority: p }), tTodos.changed),
     }));
   const planItem = rowPlanEntry({
     mark,
@@ -237,9 +238,9 @@ function TaskRow({
       rowKey={`todos:${task.id}`}
       onOpen={() => onOpen(task)}
       onSwipeRight={() => onToggle(task, !task.done)}
-      swipeRightLabel={task.done ? t.todos.markedOpen : t.todos.markedDone}
+      swipeRightLabel={task.done ? tTodos.markedOpen : tTodos.markedDone}
       onSwipeLeft={task.done ? undefined : () => postpone(task, day)}
-      swipeLeftLabel={t.todos.moveTomorrow}
+      swipeLeftLabel={tTodos.moveTomorrow}
       menu={[
         // On a wide page the row shows the task in the panel: its dialog is also one entry here.
         ...(onEdit
@@ -268,7 +269,7 @@ function TaskRow({
           id: 'delete',
           label: t.actions.delete,
           danger: true,
-          onSelect: () => void deleteWithUndo(() => deleteTask(task.id), t.todos.taskDeleted),
+          onSelect: () => void deleteWithUndo(() => deleteTask(task.id), tTodos.taskDeleted),
         },
       ]}
       end={
@@ -280,7 +281,7 @@ function TaskRow({
             onClick={() => moveDue(task, presetDate('today', day))}
             data-testid="move-today"
           >
-            {t.todos.moveToday}
+            {tTodos.moveToday}
           </Button>
         ) : quickTomorrow && !task.done ? (
           <Button
@@ -290,7 +291,7 @@ function TaskRow({
             onClick={() => postpone(task, day)}
             data-testid="move-tomorrow"
           >
-            {t.todos.moveTomorrow}
+            {tTodos.moveTomorrow}
           </Button>
         ) : undefined
       }
@@ -320,7 +321,7 @@ function TaskRow({
           {task.priority >= 2 ? (
             <span className={task.priority === 3 ? styles.prio3 : styles.prio2}>
               {task.priority === 3 ? <span aria-hidden="true">▲</span> : null}{' '}
-              {t.todos.prio[task.priority]}
+              {tTodos.prio[task.priority]}
             </span>
           ) : null}
           {task.dueDate ? (
@@ -335,12 +336,12 @@ function TaskRow({
                       : ''
               }
             >
-              {tone === 'overdue' && !waiting ? `${t.todos.overdue}: ` : ''}
+              {tone === 'overdue' && !waiting ? `${tTodos.overdue}: ` : ''}
               {(() => {
                 const label = waiting
                   ? formatDay(task.dueDate, 'EEE, d. MMM')
                   : relativeDayLabel(task.dueDate, day);
-                return task.dueTime ? t.todos.dueAt(label, task.dueTime) : label;
+                return task.dueTime ? tTodos.dueAt(label, task.dueTime) : label;
               })()}
             </span>
           ) : null}
@@ -349,13 +350,13 @@ function TaskRow({
               day room 4 measured L8 again: links 19 → 39, icons 87 → 107 at 1920 – held back). */}
           {mark ? <PlanMarkWords state={mark} /> : null}
           {task.startDate && task.startDate > day ? (
-            <span>{t.todos.startsOn(formatDay(task.startDate, 'EEE, d. MMM'))}</span>
+            <span>{tTodos.startsOn(formatDay(task.startDate, 'EEE, d. MMM'))}</span>
           ) : null}
           {task.recurrence ? <span>↻ {describeRecurrence(task.recurrence)}</span> : null}
           {task.tags?.length ? <span>{task.tags.map((x) => `#${x}`).join(' ')}</span> : null}
           {task.checklist?.length ? (
             <span>
-              {t.todos.checklist.progress(
+              {tTodos.checklist.progress(
                 task.checklist.filter((c) => c.done).length,
                 task.checklist.length,
               )}
@@ -377,7 +378,7 @@ function TaskRow({
                   label={task.title}
                 />
               </span>
-              {t.todos.progress(allSubs.filter((x) => x.done).length, allSubs.length)}
+              {tTodos.progress(allSubs.filter((x) => x.done).length, allSubs.length)}
             </span>
           ) : null}
         </span>
@@ -410,7 +411,7 @@ function TaskRow({
 
 /** Moves the due date ("Morgen", "Nächste Woche", none) as one undoable change. */
 function moveDue(task: StoredTask, dueDate: string | undefined) {
-  void changeWithUndo(() => taskRepo.update(task.id, { dueDate }), t.todos.changed);
+  void changeWithUndo(() => taskRepo.update(task.id, { dueDate }), tTodos.changed);
 }
 
 /** "Später": out of today in one step, with the same toast and undo as the card. */
@@ -423,7 +424,7 @@ function postpone(task: StoredTask, day: string) {
 function toggle(task: StoredTask, done: boolean) {
   // a tick on the page lets the lake's new boat sail in (as the card's ticks do); an un-tick never does
   if (done && !task.parentId) markAct('todos');
-  const message = done ? t.todos.markedDone : t.todos.markedOpen;
+  const message = done ? tTodos.markedDone : tTodos.markedOpen;
   void undoableWithToast(message, message, () => setDone(task, done));
 }
 
@@ -475,7 +476,7 @@ export default function TodosPage() {
   usePageChrome({ writeInMenu: true });
 
   useEffect(() => {
-    if (lists && lists.length === 0) void ensureInbox(t.todos.inbox);
+    if (lists && lists.length === 0) void ensureInbox(tTodos.inbox);
   }, [lists]);
 
   // `?new=1` (Quick-Add) opens the dialog; derived from the URL, as the calendar does it.
@@ -597,7 +598,7 @@ export default function TodosPage() {
     if (!title.trim() || !targetListId) return;
     const typed = readQuickAdd(title, new Date(now()));
     // One line of feedback; Ctrl+Z still takes it back (no second "Rückgängig" next to the next action's).
-    const { result: created } = await undoable(t.todos.added, () =>
+    const { result: created } = await undoable(tTodos.added, () =>
       taskRepo.create({
         listId: targetListId,
         title: typed.title,
@@ -622,7 +623,7 @@ export default function TodosPage() {
     clearTimeout(addedCheckTimer.current);
     addedCheckTimer.current = setTimeout(() => {
       if (!document.querySelector(`[data-row-key="todos:${CSS.escape(created.id)}"]`))
-        toast(t.todos.added);
+        toast(tTodos.added);
     }, FRESH_CHECK_MS);
   }
 
@@ -704,7 +705,7 @@ export default function TodosPage() {
         plan={planOf(task)}
         mark={marks?.get(task.id)}
         onPlanShow={showInPlanner}
-        onPlanChoose={(x) => setPlanFor({ ids: [x.id], title: t.todos.plan.title(x.title) })}
+        onPlanChoose={(x) => setPlanFor({ ids: [x.id], title: tTodos.plan.title(x.title) })}
         selectable={selecting && planOf(task).kind !== 'none'}
         selected={selection.isSelected(task.id)}
         onSelectChange={(x, extend) => selection.toggle(x.id, extend)}
@@ -745,7 +746,7 @@ export default function TodosPage() {
         ) : g.id === 'overdue' && !plannerOn ? (
           <div className={styles.waiting}>
             <Button onClick={moveOverdueToday} data-testid="all-today">
-              {t.todos.allToday}
+              {tTodos.allToday}
             </Button>
           </div>
         ) : undefined,
@@ -814,8 +815,8 @@ export default function TodosPage() {
   function moveOverdueToday() {
     const list = overdueTasks((tasks ?? []) as StoredTask[], day);
     void undoableWithToast(
-      t.todos.allTodayDone(list.length),
-      t.todos.allTodayDone(list.length),
+      tTodos.allTodayDone(list.length),
+      tTodos.allTodayDone(list.length),
       async () => {
         for (const x of list) await taskRepo.update(x.id, { dueDate: day });
       },
@@ -824,7 +825,7 @@ export default function TodosPage() {
 
   /** Board / menu move into a column; "Erledigt" ticks off (a repeat creates its next instance). */
   function moveTo(task: StoredTask, to: TodoView) {
-    void undoableWithToast(t.todos.changed, t.todos.changed, async () => {
+    void undoableWithToast(tTodos.changed, tTodos.changed, async () => {
       if (to === 'done') {
         await setDone(task, true);
         return;
@@ -878,67 +879,67 @@ export default function TodosPage() {
   const pageMenu: RowMenuItem[] = [
     {
       id: 'list-all',
-      group: t.todos.listGroup,
-      label: t.todos.allOpen,
+      group: tTodos.listGroup,
+      label: tTodos.allOpen,
       checked: selected === ALL,
       onSelect: () => select(ALL),
     },
     {
       id: 'list-someday',
-      group: t.todos.listGroup,
-      label: t.todos.someday,
+      group: tTodos.listGroup,
+      label: tTodos.someday,
       checked: selected === SOMEDAY,
       onSelect: () => select(SOMEDAY),
     },
     ...(lists ?? []).map((l) => ({
       id: `list-${l.id}`,
-      group: t.todos.listGroup,
+      group: tTodos.listGroup,
       label: l.name,
       checked: selected === l.id,
       onSelect: () => select(l.id),
     })),
     {
       id: 'new-list',
-      group: t.todos.moreOptions,
-      label: t.todos.newList,
+      group: tTodos.moreOptions,
+      label: tTodos.newList,
       onSelect: () => setListTarget('new'),
     },
     ...(currentList
       ? [
           {
             id: 'rename-list',
-            group: t.todos.moreOptions,
-            label: t.todos.renameList,
+            group: tTodos.moreOptions,
+            label: tTodos.renameList,
             onSelect: () => setListTarget(currentList),
           },
         ]
       : []),
-    { ...advancedItem, group: t.todos.moreOptions },
+    { ...advancedItem, group: tTodos.moreOptions },
     ...(writeAvailable
       ? [
           {
             id: 'write',
-            group: t.todos.moreOptions,
+            group: tTodos.moreOptions,
             label: writeLabel.label,
             onSelect: openWrite,
           },
         ]
       : []),
     // C23: import and setup live here, not in the empty state.
-    ...startItems.map((i) => ({ ...i, group: t.todos.moreOptions })),
+    ...startItems.map((i) => ({ ...i, group: tTodos.moreOptions })),
   ];
 
   return (
     <>
       <PageHeader
-        title={t.todos.title}
+        title={tTodos.title}
         views={
           <Tabs
-            label={t.todos.views.label}
+            label={tTodos.views.label}
             value={pageView}
             options={PAGE_VIEWS.map((v) => ({
               value: v,
-              label: v === 'list' ? t.todos.views.all : t.todos.views[v],
+              label: v === 'list' ? tTodos.views.all : tTodos.views[v],
             }))}
             onChange={(v) => setParam('view', v === 'list' ? null : v)}
           />
@@ -947,16 +948,16 @@ export default function TodosPage() {
       >
         {/* While nothing is there the empty state owns the filled button of the view. */}
         <PageAction
-          short={t.todos.addShort}
+          short={tTodos.addShort}
           variant={isEmpty ? 'secondary' : 'primary'}
           disabled={!targetListId}
           onClick={() => setAdding({ title: '' })}
         >
           <Icon name="plus" size={18} />
-          {t.todos.newTask}
+          {tTodos.newTask}
         </PageAction>
         <RowMenu
-          label={t.todos.moreOptions}
+          label={tTodos.moreOptions}
           open={menuOpen}
           onOpenChange={setMenuOpen}
           items={pageMenu}
@@ -990,11 +991,11 @@ export default function TodosPage() {
 
       {selected !== ALL ? (
         <p className={styles.filterNote} data-testid="todos-filter">
-          {t.todos.showingList(
-            selected === SOMEDAY ? t.todos.someday : (currentList?.name ?? t.todos.allOpen),
+          {tTodos.showingList(
+            selected === SOMEDAY ? tTodos.someday : (currentList?.name ?? tTodos.allOpen),
           )}{' '}
           <button type="button" className={styles.filterReset} onClick={() => select(ALL)}>
-            {t.todos.allOpen}
+            {tTodos.allOpen}
           </button>
         </p>
       ) : null}
@@ -1004,7 +1005,7 @@ export default function TodosPage() {
         <div className={styles.main}>
           {plannerOn && !isEmpty ? (
             <div className={styles.planBar}>
-              <div className={styles.planFilter} role="group" aria-label={t.todos.plan.filter}>
+              <div className={styles.planFilter} role="group" aria-label={tTodos.plan.filter}>
                 {PLAN_FILTERS.map((f) => (
                   <button
                     key={f}
@@ -1015,8 +1016,8 @@ export default function TodosPage() {
                     data-testid={`plan-filter-${f}`}
                   >
                     {f === 'unplanned'
-                      ? `${t.todos.plan.filters[f]} · ${unplannedCount}`
-                      : t.todos.plan.filters[f]}
+                      ? `${tTodos.plan.filters[f]} · ${unplannedCount}`
+                      : tTodos.plan.filters[f]}
                   </button>
                 ))}
               </div>
@@ -1028,7 +1029,7 @@ export default function TodosPage() {
                   onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
                   data-testid="todos-select"
                 >
-                  {t.todos.plan.select}
+                  {tTodos.plan.select}
                 </Button>
               ) : null}
             </div>
@@ -1038,29 +1039,29 @@ export default function TodosPage() {
               <Button
                 variant="primary"
                 onClick={() =>
-                  setPlanFor({ ids: chosen, title: t.todos.plan.titleMany(chosen.length) })
+                  setPlanFor({ ids: chosen, title: tTodos.plan.titleMany(chosen.length) })
                 }
                 data-testid="todos-to-plan"
               >
-                {t.todos.plan.action}
+                {tTodos.plan.action}
               </Button>
               {chosen.length < pickable.length ? (
                 <Button variant="ghost" onClick={selection.selectAll}>
-                  {t.todos.plan.selectAll}
+                  {tTodos.plan.selectAll}
                 </Button>
               ) : null}
             </SelectionBar>
           ) : null}
           {/* Tags are an advanced feature: the chips show in "Mehr Felder" mode or while a tag filters. */}
           {tagList.length > 0 && (advanced || tag) ? (
-            <div className={styles.tagBar} role="group" aria-label={t.todos.tags.filter}>
+            <div className={styles.tagBar} role="group" aria-label={tTodos.tags.filter}>
               <button
                 type="button"
                 className={styles.tagChip}
                 aria-pressed={tag === ''}
                 onClick={() => setParam('tag', null)}
               >
-                {t.todos.tags.all}
+                {tTodos.tags.all}
               </button>
               {tagList.map(([name, n]) => (
                 <button
@@ -1090,22 +1091,22 @@ export default function TodosPage() {
                   style={{ width: `${project.total ? (project.done / project.total) * 100 : 0}%` }}
                 />
               </div>
-              <span>{t.todos.projectProgress(project.done, project.total)}</span>
+              <span>{tTodos.projectProgress(project.done, project.total)}</span>
             </div>
           ) : null}
 
           {inboxOpen.length > 0 && (selected === ALL || selected === INBOX_ID) ? (
             <div className={styles.waiting} data-testid="todos-inbox">
               <span className={styles.waitingText}>
-                <strong>{t.todos.sort.hint(inboxOpen.length)}</strong>
+                <strong>{tTodos.sort.hint(inboxOpen.length)}</strong>
               </span>
-              <Button onClick={() => setSorting(true)}>{t.todos.sort.title}</Button>
+              <Button onClick={() => setSorting(true)}>{tTodos.sort.title}</Button>
             </div>
           ) : null}
 
           <SplitView
             enabled={split && detail !== undefined}
-            asideLabel={t.todos.detail.label}
+            asideLabel={tTodos.detail.label}
             aside={
               detail ? (
                 // the lake stays in view while a ToDo is open: above its detail, in the same column
@@ -1145,7 +1146,7 @@ export default function TodosPage() {
                 <div className={styles.lakeMain}>
                   {isEmpty ? (
                     <EmptyState
-                      title={t.todos.empty}
+                      title={tTodos.empty}
                       testId="todos-empty"
                       motif={<SignatureMark id="todayCard" size={64} />}
                     >
@@ -1155,13 +1156,13 @@ export default function TodosPage() {
                         onClick={() => setAdding({ title: '' })}
                         data-testid="todos-empty-add"
                       >
-                        {t.todos.emptyAction}
+                        {tTodos.emptyAction}
                       </Button>
                     </EmptyState>
                   ) : null}
                   {filteredOut ? (
                     <p className={styles.planHint} data-testid="plan-filter-empty">
-                      {t.todos.plan.filterEmpty}
+                      {tTodos.plan.filterEmpty}
                     </p>
                   ) : null}
                   {top.length > 0 ? <SwipeHint /> : null}
@@ -1169,7 +1170,7 @@ export default function TodosPage() {
                     <GroupedList
                       listId={`todos-${selected}`}
                       groups={groups}
-                      label={t.todos.title}
+                      label={tTodos.title}
                     />
                   ) : null}
                 </div>

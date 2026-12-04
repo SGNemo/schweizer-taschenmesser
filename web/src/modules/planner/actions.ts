@@ -64,6 +64,7 @@ import { measureKey, proposedMinutes, recordMeasure } from './measure';
 import type { FieldKind } from './fieldKind';
 import { setTopicFilter, topicRef } from './topic';
 import { markAct } from '@/ui/scene';
+import { tPlanner } from '@/strings.planner';
 
 /**
  * Where the line after an entry goes: the toast, or – from the phone's capture sheet – the sheet's own list (a toast
@@ -123,7 +124,7 @@ export async function act(
     run = await runUser(label, fn, opts);
   } catch (e) {
     if (!(e instanceof PlannerOffError)) throw e;
-    toast(t.planner.toast.off);
+    toast(tPlanner.toast.off);
     return false;
   }
   const titleOf = (unitId: string) => {
@@ -138,7 +139,7 @@ export async function act(
     after ?? (opts.leadOnly || !proposes ? lead : runToast(run.outcome.result, titleOf, lead));
   // A proposal that found no room for a thing says so after „Übernehmen“ too (the thing kept its day).
   const held = proposes ? (run.outcome.result?.heldBack?.length ?? 0) : 0;
-  const line = held > 0 ? `${first}\n${t.planner.toast.heldBack(held)}` : first;
+  const line = held > 0 ? `${first}\n${tPlanner.toast.heldBack(held)}` : first;
   (opts.say ?? toast)(withOverload(line, await overloadNotice(run)), run, opts.view);
   return true;
 }
@@ -187,7 +188,7 @@ export async function addRequested(req: EventMap['plan.requested']): Promise<boo
   let saved: SavedCapture | undefined;
   let run: UserRun;
   try {
-    run = await runUser(t.planner.toast.added, async () => {
+    run = await runUser(tPlanner.toast.added, async () => {
       saved = await saveCapture('plan', fields);
       // Asked into the plan: it lies on today (a deadline is no day).
       return layOn(
@@ -197,7 +198,7 @@ export async function addRequested(req: EventMap['plan.requested']): Promise<boo
     });
   } catch (e) {
     if (!(e instanceof PlannerOffError)) throw e;
-    toast(t.planner.toast.off);
+    toast(tPlanner.toast.off);
     return false;
   }
   const key = saved ? itemKeyOf(saved.moduleId, saved.id) : undefined;
@@ -205,8 +206,8 @@ export async function addRequested(req: EventMap['plan.requested']): Promise<boo
     .filter((a) => a.itemKey === key)
     .sort((a, b) => a.date.localeCompare(b.date))[0];
   const line = first
-    ? t.planner.toast.requested(short(title), dayName(first.date))
-    : t.planner.toast.requestedWaits(short(title));
+    ? tPlanner.toast.requested(short(title), dayName(first.date))
+    : tPlanner.toast.requestedWaits(short(title));
   toast(withOverload(line, await overloadNotice(run)), run);
   return true;
 }
@@ -229,7 +230,7 @@ export async function placeRequested(
   const key = itemKeyOf(ref.module, ref.id);
   let run: UserRun;
   try {
-    run = await runUser(t.planner.toast.added, async () => {
+    run = await runUser(tPlanner.toast.added, async () => {
       await itemPatch(
         { moduleId: ref.module, id: ref.id },
         {
@@ -243,7 +244,7 @@ export async function placeRequested(
     });
   } catch (e) {
     if (!(e instanceof PlannerOffError)) throw e;
-    toast(t.planner.toast.off);
+    toast(tPlanner.toast.off);
     return false;
   }
   const title = run.outcome.inputs.titles[key];
@@ -256,8 +257,8 @@ export async function placeRequested(
     .filter((a) => a.itemKey === key)
     .sort((a, b) => a.date.localeCompare(b.date))[0];
   const line = first
-    ? t.planner.toast.requested(short(title), dayName(first.date))
-    : t.planner.toast.requestedWaits(short(title));
+    ? tPlanner.toast.requested(short(title), dayName(first.date))
+    : tPlanner.toast.requestedWaits(short(title));
   report(withOverload(line, await overloadNotice(run)), run);
   return true;
 }
@@ -289,7 +290,7 @@ export async function placeMany(refs: readonly EntityRef[], day: string | null):
   if (valid.length === 0) return false;
   const n = valid.length;
   const line =
-    day === null ? t.planner.toast.noDayMany(n) : t.planner.open.movedMany(n, dayName(day));
+    day === null ? tPlanner.toast.noDayMany(n) : tPlanner.open.movedMany(n, dayName(day));
   let run: UserRun;
   try {
     run = await runUser(t.planner.row.move, async () => {
@@ -311,7 +312,7 @@ export async function placeMany(refs: readonly EntityRef[], day: string | null):
     });
   } catch (e) {
     if (!(e instanceof PlannerOffError)) throw e;
-    toast(t.planner.toast.off);
+    toast(tPlanner.toast.off);
     return false;
   }
   if (
@@ -336,7 +337,7 @@ export async function unrequest(req: EventMap['plan.unrequested']): Promise<bool
   const entry = { moduleId: ref.module, id: ref.id };
   return act(
     t.planner.row.exclude,
-    t.planner.toast.excluded,
+    tPlanner.toast.excluded,
     { [itemKeyOf(ref.module, ref.id)]: req.title },
     () => itemPatch(entry, { excluded: true }),
   );
@@ -490,9 +491,9 @@ export async function addFromField(
   // K9: „Nicht im Thema „Umzug“ · Alles zeigen“ – the line and the button that ends the filter. A break never takes
   // the topic (it is no linkable thing), so it gets K9 with the chip on as well.
   const k9For = (outside?: { title: string }) => ({
-    line: (line: string) => (outside ? `${line}\n${t.planner.topic.notIn(outside.title)}` : line),
+    line: (line: string) => (outside ? `${line}\n${tPlanner.topic.notIn(outside.title)}` : line),
     action: outside
-      ? { view: { label: t.planner.topic.showAll, run: () => void setTopicFilter(null) } }
+      ? { view: { label: tPlanner.topic.showAll, run: () => void setTopicFilter(null) } }
       : {},
   });
   const notIn = field.filtered && !field.topic ? field.filtered : undefined;
@@ -528,9 +529,9 @@ export async function addFromField(
     const b = breakOf(fields, { today: day });
     const brk = k9For(inTopic);
     return act(
-      t.planner.day.addBlocker,
+      tPlanner.day.addBlocker,
       brk.line(
-        t.planner.toast.asBreak(
+        tPlanner.toast.asBreak(
           short(b.label),
           dayName(b.date),
           formatMinutes(b.min, { compact: true }),
@@ -563,25 +564,25 @@ export async function addFromField(
   const roams = !asked && !hardDue && !part;
   const leadOf = (on: string): string =>
     hardDue
-      ? t.planner.toast.addedWithDue(dayName(hardDue))
+      ? tPlanner.toast.addedWithDue(dayName(hardDue))
       : fixedOn
-        ? t.planner.toast.laidLocked(short(fields.title ?? ''), dayName(on))
+        ? tPlanner.toast.laidLocked(short(fields.title ?? ''), dayName(on))
         : part && fields.title
-          ? t.planner.toast.part(short(fields.title), partWord(part))
+          ? tPlanner.toast.part(short(fields.title), partWord(part))
           : steps?.length
-            ? t.planner.kinds.toast.steps(steps.length, dayName(on))
+            ? tPlanner.kinds.toast.steps(steps.length, dayName(on))
             : appointment
               ? (appointment.rel === 'before'
-                  ? t.planner.appointment.laidBefore
-                  : t.planner.appointment.laidAfter)(dayName(on), short(appointment.title))
+                  ? tPlanner.appointment.laidBefore
+                  : tPlanner.appointment.laidAfter)(dayName(on), short(appointment.title))
               : field.topic
-                ? t.planner.topic.laidIn(dayName(on), short(field.topic.title))
-                : t.planner.toast.laid(dayName(on));
+                ? tPlanner.topic.laidIn(dayName(on), short(field.topic.title))
+                : tPlanner.toast.laid(dayName(on));
   const lead = leadOf(target);
   /** „Liegt auf Mi – heute ist voll“: the day it moved on from, named as the field names days. */
   const fullWord = fieldDayWord;
   return act(
-    t.planner.toast.added,
+    tPlanner.toast.added,
     k9(lead),
     titles,
     async () => {
@@ -648,8 +649,8 @@ export async function addFromField(
               if (target !== shownDay && !asked) {
                 const full = fullWord(shownDay);
                 return keeps
-                  ? k9(`${leadOf(target)}\n${t.planner.toast.dayFull(capitalize(full))}`)
-                  : t.planner.toast.laidFull(dayName(target), full);
+                  ? k9(`${leadOf(target)}\n${tPlanner.toast.dayFull(capitalize(full))}`)
+                  : tPlanner.toast.laidFull(dayName(target), full);
               }
               return dayNote(target, run, keeps ? k9(lead) : undefined);
             },
@@ -706,7 +707,7 @@ export async function addKindFromField(
       { module: 'lists', id: reading.listId },
       { title: reading.name },
       shownTopic
-        ? (line, run) => report(`${line}\n${t.planner.topic.notIn(shownTopic.title)}`, run)
+        ? (line, run) => report(`${line}\n${tPlanner.topic.notIn(shownTopic.title)}`, run)
         : report,
     );
   }
@@ -718,7 +719,7 @@ export async function addKindFromField(
   // nothing was stored.
   let run: UserRun;
   try {
-    run = await runUser(t.planner.toast.added, async () => {
+    run = await runUser(tPlanner.toast.added, async () => {
       switch (reading.kind) {
         case 'invoice': {
           const saved = await saveCapture('invoice', reading.fields);
@@ -751,7 +752,7 @@ export async function addKindFromField(
     });
   } catch (e) {
     if (e instanceof PlannerOffError) {
-      toast(t.planner.toast.off);
+      toast(tPlanner.toast.off);
       return false;
     }
     // The target refused (its module went off, an impossible date): nothing stays stored, the field says so. Should
@@ -769,7 +770,7 @@ export async function addKindFromField(
   const note = noteRef;
   const offer = note
     ? {
-        label: t.planner.kinds.toPlan,
+        label: tPlanner.kinds.toPlan,
         // A later tap: only while the note is still there (not undone meanwhile).
         run: () =>
           void captureLive('note', note.id).then((live) =>
@@ -789,16 +790,16 @@ export async function addKindFromField(
   const eventDay = reading.kind === 'event' ? reading.fields.date : undefined;
   const said =
     reading.kind === 'event' && eventDay
-      ? t.planner.kinds.eventOn(
+      ? tPlanner.kinds.eventOn(
           [fieldDayWord(eventDay), reading.fields.time].filter(Boolean).join(' '),
         )
-      : t.planner.kinds.toast[reading.kind];
+      : tPlanner.kinds.toast[reading.kind];
   const elsewhere = eventDay && onShow && eventDay !== (shown ?? today()) ? eventDay : undefined;
-  const line = shownTopic ? `${said}\n${t.planner.topic.notIn(shownTopic.title)}` : said;
+  const line = shownTopic ? `${said}\n${tPlanner.topic.notIn(shownTopic.title)}` : said;
   const action = shownTopic
-    ? { label: t.planner.topic.showAll, run: () => void setTopicFilter(null) }
+    ? { label: tPlanner.topic.showAll, run: () => void setTopicFilter(null) }
     : elsewhere
-      ? { label: t.planner.kinds.show, run: () => onShow!(elsewhere) }
+      ? { label: tPlanner.kinds.show, run: () => onShow!(elsewhere) }
       : offer;
   report(withOverload(line, await overloadNotice(run)), run, action);
   return true;
@@ -831,11 +832,11 @@ async function dayNote(
   if (!plan) return undefined;
   if (plan.availableMin === 0)
     return keep
-      ? `${keep}\n${t.planner.toast.keptFree(dayName(date))}`
-      : t.planner.toast.keptFree(dayName(date));
+      ? `${keep}\n${tPlanner.toast.keptFree(dayName(date))}`
+      : tPlanner.toast.keptFree(dayName(date));
   const room = roomOn(inputs, await assignmentRepo.active().toArray(), date);
   if (room === undefined || room >= 0) return undefined;
-  return keep ? `${keep}\n${t.planner.toast.overNow}` : t.planner.toast.laidOver(dayName(date));
+  return keep ? `${keep}\n${tPlanner.toast.overNow}` : tPlanner.toast.laidOver(dayName(date));
 }
 
 type RoomInputs = Pick<
@@ -900,7 +901,7 @@ export function dayWithRoom(
 
 /** The toast of one tick: „Erledigt“, or what the source says happened beyond it (an invoice: P18c). */
 const doneLine = (s: { doneNote?: () => { one: string } }): string =>
-  s.doneNote ? t.planner.toast.doneNote(s.doneNote().one) : t.planner.toast.done;
+  s.doneNote ? tPlanner.toast.doneNote(s.doneNote().one) : tPlanner.toast.done;
 
 /**
  * „Erledigt“: only for a source with `onDone` (a ToDo, a routine, an invoice – paid as of today since planner day room
@@ -914,7 +915,7 @@ export async function markDone(
 ): Promise<boolean> {
   const s = await source(e.moduleId);
   if (!s?.onDone) return false;
-  return act(t.planner.toast.done, doneLine(s), titles, async () => {
+  return act(tPlanner.toast.done, doneLine(s), titles, async () => {
     await s.onDone!(e.id);
     if (ran !== undefined) await recordMeasure(measureKey(e), ran);
     // the person's own tick, once its writes succeeded: the way's new cairn may settle (living scenes, package 3)
@@ -946,8 +947,8 @@ export async function doneMany(
     able.length === 1
       ? doneLine(able[0]!.s!)
       : notes.length
-        ? t.planner.toast.doneManyNotes(able.length, notes.join(', '))
-        : t.planner.toast.doneMany(able.length);
+        ? tPlanner.toast.doneManyNotes(able.length, notes.join(', '))
+        : tPlanner.toast.doneMany(able.length);
   try {
     return await act(lead, lead, titles, async () => {
       for (const { e, s } of able) await s!.onDone!(e.id);
@@ -955,7 +956,7 @@ export async function doneMany(
     });
   } catch (err) {
     // The rollback of `undoable` took the recorded writes back; should taking one back fail, the toast says so.
-    toast(err instanceof UndoReplayError ? t.ui.undoFailed : t.planner.toast.doneManyFailed);
+    toast(err instanceof UndoReplayError ? t.ui.undoFailed : tPlanner.toast.doneManyFailed);
     console.error('[planner] doneMany failed', err instanceof Error ? err.name : 'error');
     return false;
   }
@@ -973,7 +974,7 @@ export async function reopenDone(
   const s = await source(d.moduleId);
   if (!s?.onReopen) return false;
   const key = d.itemKey.slice(d.moduleId.length + 1);
-  return act(t.planner.done.reopen, t.planner.done.reopened(short(d.title)), titles, async () => {
+  return act(tPlanner.done.reopen, tPlanner.done.reopened(short(d.title)), titles, async () => {
     await s.onReopen!(key);
   });
 }
@@ -995,8 +996,8 @@ export async function markStep(
   const s = await source(e.moduleId);
   if (!s?.onStepDone) return false;
   return act(
-    t.planner.steps.stepDone,
-    t.planner.steps.stepDone,
+    tPlanner.steps.stepDone,
+    tPlanner.steps.stepDone,
     titles,
     async () => {
       await s.onStepDone!(e.id, stepId, done);
@@ -1019,7 +1020,7 @@ export async function finishSteps(
 ): Promise<boolean> {
   const s = await source(e.moduleId);
   if (!s?.onStepDone) return false;
-  const label = s.onDone ? t.planner.toast.done : t.planner.steps.stepDone;
+  const label = s.onDone ? tPlanner.toast.done : tPlanner.steps.stepDone;
   return act(label, s.onDone ? doneLine(s) : label, titles, async () => {
     await s.onStepDone!(e.id, stepId, true);
     if (s.onDone) await s.onDone(e.id);
@@ -1041,7 +1042,7 @@ export async function later(e: PlannableEntry, titles: Record<string, string>): 
   // A dated turn without a row lies on its source's day.
   const on = (await rowsOf(itemKeyOf(e.moduleId, e.id))).map((r) => r.date).sort()[0] ?? e.day;
   const to = addDays(on && on > today() ? on : today(), 1);
-  return act(t.planner.toast.later, await laidLine(e, to), titles, () => layOn(e, to));
+  return act(tPlanner.toast.later, await laidLine(e, to), titles, () => layOn(e, to));
 }
 
 /** The lengths „Als Pause …“ offers (minutes): 1 h · 2 h · 3 h. */
@@ -1066,7 +1067,7 @@ export async function asBreak(
   const length = formatMinutes(min, { compact: true });
   return act(
     t.planner.row.asBreak,
-    t.planner.toast.asBreak(short(e.title), dayName(date), length),
+    tPlanner.toast.asBreak(short(e.title), dayName(date), length),
     titles,
     async () => {
       // The thing goes first: a second tap or a thing removed on another device adds no second blocker.
@@ -1094,7 +1095,7 @@ export async function setEstimate(
   if (e.moduleId === PLANNER)
     return act(
       t.planner.row.estimate,
-      t.planner.toast.estimate(short(e.title), formatMinutes(min, { compact: true })),
+      tPlanner.toast.estimate(short(e.title), formatMinutes(min, { compact: true })),
       titles,
       () => itemPatch(e, { durationMin: min, measured: undefined }),
     );
@@ -1102,7 +1103,7 @@ export async function setEstimate(
   if (!s?.onEstimate) return false;
   return act(
     t.planner.row.estimate,
-    t.planner.toast.estimate(short(e.title), formatMinutes(min, { compact: true })),
+    tPlanner.toast.estimate(short(e.title), formatMinutes(min, { compact: true })),
     titles,
     async () => {
       await s.onEstimate!(e.id, min);
@@ -1126,8 +1127,8 @@ export const setPart = (
   act(
     t.planner.row.dayPart,
     part
-      ? t.planner.toast.part(short(e.title), partWord(part))
-      : t.planner.toast.partCleared(short(e.title)),
+      ? tPlanner.toast.part(short(e.title), partWord(part))
+      : tPlanner.toast.partCleared(short(e.title)),
     titles,
     () => itemPatch(e, { part }),
     { leadOnly: true },
@@ -1139,7 +1140,7 @@ export const setPart = (
  */
 export async function moveTo(e: PlannableEntry, date: string, titles: Record<string, string>) {
   const line = await laidLine(e, date);
-  const plain = line === t.planner.toast.laid(dayName(date));
+  const plain = line === tPlanner.toast.laid(dayName(date));
   return act(t.planner.row.move, line, titles, () => layOn(e, date), {
     leadAfter: (run) => dayNote(date, run, plain ? undefined : line),
   });
@@ -1152,8 +1153,8 @@ export async function moveTo(e: PlannableEntry, date: string, titles: Record<str
 async function laidLine(e: Pick<PlannableEntry, 'moduleId' | 'id' | 'title'>, date: string) {
   const locked = (await rowsOf(itemKeyOf(e.moduleId, e.id))).some((r) => r.locked);
   return locked
-    ? t.planner.toast.laidLocked(short(e.title), dayName(date))
-    : t.planner.toast.laid(dayName(date));
+    ? tPlanner.toast.laidLocked(short(e.title), dayName(date))
+    : tPlanner.toast.laid(dayName(date));
 }
 
 /**
@@ -1163,7 +1164,7 @@ async function laidLine(e: Pick<PlannableEntry, 'moduleId' | 'id' | 'title'>, da
  */
 export async function moveAppointment(title: string, eventId: string, from: string, to: string) {
   await bus.emit('calendar.moveRequested', { eventId, from, to });
-  useUiStore.getState().toast(t.planner.appointment.moved(short(title), dayName(to)), {
+  useUiStore.getState().toast(tPlanner.appointment.moved(short(title), dayName(to)), {
     label: t.ui.undo,
     run: () => {
       void bus
@@ -1179,9 +1180,9 @@ export async function moveAppointment(title: string, eventId: string, from: stri
  */
 export async function layHere(e: PlannableEntry, date: string, titles: Record<string, string>) {
   const line = await laidLine(e, date);
-  const plain = line === t.planner.toast.laid(dayName(date));
+  const plain = line === tPlanner.toast.laid(dayName(date));
   // A full or kept-free day says so, as when entering in the field.
-  return act(t.planner.chips.place, line, titles, () => layOn(e, date), {
+  return act(tPlanner.chips.place, line, titles, () => layOn(e, date), {
     leadAfter: (run) => dayNote(date, run, plain ? undefined : line),
   });
 }
@@ -1203,14 +1204,14 @@ export function spreadDay(
   const lineOf = () =>
     still.length === 0
       ? fixedNow > 0
-        ? t.planner.spread.fixed(fixedNow, dayName(date))
-        : t.planner.preview.nothing
+        ? tPlanner.spread.fixed(fixedNow, dayName(date))
+        : tPlanner.preview.nothing
       : fixedNow > 0
-        ? `${t.planner.spread.done}\n${t.planner.spread.fixed(fixedNow, dayName(date))}`
-        : t.planner.spread.done;
+        ? `${tPlanner.spread.done}\n${tPlanner.spread.fixed(fixedNow, dayName(date))}`
+        : tPlanner.spread.done;
   return act(
-    t.planner.rest.link,
-    t.planner.spread.done,
+    tPlanner.rest.link,
+    tPlanner.spread.done,
     titles,
     async () => {
       // As it is now, not as the preview found it: a thing locked, moved or cut into parts meanwhile is not handed
@@ -1237,7 +1238,7 @@ export function moveMany(
   entries: readonly PlannableEntry[],
   date: string,
   titles: Record<string, string>,
-  lead = t.planner.open.movedMany(entries.length, dayName(date)),
+  lead = tPlanner.open.movedMany(entries.length, dayName(date)),
 ) {
   return act(t.planner.row.move, lead, titles, async () => {
     const touched: string[] = [];
@@ -1248,7 +1249,7 @@ export function moveMany(
 
 /** „Alle auf heute“: every thing of the tab „Noch offen“ lies on today – one tap, one undo (CONCEPT §3). */
 export const allToday = (entries: readonly PlannableEntry[], titles: Record<string, string>) =>
-  moveMany(entries, today(), titles, t.planner.open.allTodayDone);
+  moveMany(entries, today(), titles, tPlanner.open.allTodayDone);
 
 /**
  * „Verteilen …“ of the tab „Noch offen“: its things that are not „fest“ go to the proposer – today first, nothing
@@ -1262,14 +1263,14 @@ export function spreadOpen(keys: readonly string[], fixed: number, titles: Recor
   const lineOf = () =>
     still.length === 0
       ? fixedNow > 0
-        ? t.planner.spread.fixed(fixedNow)
-        : t.planner.preview.nothing
+        ? tPlanner.spread.fixed(fixedNow)
+        : tPlanner.preview.nothing
       : fixedNow > 0
-        ? `${t.planner.spread.done}\n${t.planner.spread.fixed(fixedNow)}`
-        : t.planner.spread.done;
+        ? `${tPlanner.spread.done}\n${tPlanner.spread.fixed(fixedNow)}`
+        : tPlanner.spread.done;
   return act(
-    t.planner.open.spread,
-    t.planner.spread.done,
+    tPlanner.open.spread,
+    tPlanner.spread.done,
     titles,
     async () => {
       still = [];
@@ -1290,7 +1291,7 @@ export function spreadOpen(keys: readonly string[], fixed: number, titles: Recor
  * The source hears it (a date the planner wrote goes with the row, the person's own date stays). One undo.
  */
 export const takeOff = (e: PlannableEntry, titles: Record<string, string>) =>
-  act(t.planner.open.takeOff, t.planner.open.takenOff(short(e.title)), titles, async () => {
+  act(tPlanner.open.takeOff, tPlanner.open.takenOff(short(e.title)), titles, async () => {
     const key = itemKeyOf(e.moduleId, e.id);
     for (const r of await rowsOf(key)) await assignmentRepo.remove(r.id);
     return { touched: [key] };
@@ -1314,8 +1315,8 @@ export function takeOffMany(
   const day = before;
   let gone = 0;
   return act(
-    t.planner.pass.leaveNoDay,
-    t.planner.pass.tookOff(keys.length),
+    tPlanner.pass.leaveNoDay,
+    tPlanner.pass.tookOff(keys.length),
     titles,
     async () => {
       gone = 0;
@@ -1329,7 +1330,7 @@ export function takeOffMany(
       }
       return { touched };
     },
-    { leadOnly: true, leadAfter: async () => t.planner.pass.tookOff(gone) },
+    { leadOnly: true, leadAfter: async () => tPlanner.pass.tookOff(gone) },
   );
 }
 
@@ -1352,14 +1353,14 @@ export function spreadRest(
   const lineOf = () =>
     still.length === 0
       ? fixedNow > 0
-        ? t.planner.pass.fixed(fixedNow)
-        : t.planner.preview.nothing
+        ? tPlanner.pass.fixed(fixedNow)
+        : tPlanner.preview.nothing
       : fixedNow > 0
-        ? `${t.planner.spread.done}\n${t.planner.pass.fixed(fixedNow)}`
-        : t.planner.spread.done;
+        ? `${tPlanner.spread.done}\n${tPlanner.pass.fixed(fixedNow)}`
+        : tPlanner.spread.done;
   return act(
-    t.planner.pass.spread,
-    t.planner.spread.done,
+    tPlanner.pass.spread,
+    tPlanner.spread.done,
     titles,
     async () => {
       still = [];
@@ -1477,8 +1478,8 @@ export async function applyPaste(
   const toLaterAny =
     toLater.length > 0 || lines.some((l) => l.change !== 'same' && l.to.kind === 'later');
   return act(
-    t.planner.paste.title,
-    toLaterAny ? t.planner.paste.doneLater : t.planner.paste.done,
+    tPlanner.paste.title,
+    toLaterAny ? tPlanner.paste.doneLater : tPlanner.paste.done,
     titles,
     async () => {
       const touched: string[] = [];
@@ -1515,8 +1516,8 @@ export function setGoal(
 ) {
   const text = goal?.trim().slice(0, GOAL_MAX) || undefined;
   return act(
-    t.planner.goal.title,
-    text ? t.planner.goal.set(short(text)) : t.planner.goal.removed,
+    tPlanner.goal.title,
+    text ? tPlanner.goal.set(short(text)) : tPlanner.goal.removed,
     titles,
     async () => {
       for (const date of dates) await dayPatch(date, { note: text });
@@ -1539,7 +1540,7 @@ export async function makeSmaller(
   const s = await source(e.moduleId);
   const step = todayTitle.trim();
   if (!s?.onSplitOff || !step || step === e.title.trim()) return false;
-  const m = t.planner.smaller;
+  const m = tPlanner.smaller;
   let split = false;
   return act(
     m.menu,
@@ -1553,7 +1554,7 @@ export async function makeSmaller(
       return { touched: [itemKeyOf(e.moduleId, e.id), itemKeyOf(e.moduleId, id)] };
     },
     // Done or gone meanwhile: nothing was split, the toast says so instead of the step.
-    { leadOnly: true, leadAfter: async () => (split ? undefined : t.planner.preview.nothing) },
+    { leadOnly: true, leadAfter: async () => (split ? undefined : tPlanner.preview.nothing) },
   );
 }
 
@@ -1587,7 +1588,7 @@ export async function keepOnly(
   titles: Record<string, string>,
 ): Promise<boolean> {
   const next = addDays(date, 1);
-  const k = t.planner.keep;
+  const k = tPlanner.keep;
   const lead = to === 'next' ? k.toNext(dayName(next)) : to === 'week' ? k.toWeek : k.toLater;
   const place: Place =
     to === 'next'
@@ -1617,7 +1618,7 @@ export async function keepOnly(
     {
       leadOnly: true,
       leadAfter: async () =>
-        fixed > 0 ? `${lead}\n${t.planner.spread.fixed(fixed, dayName(date))}` : undefined,
+        fixed > 0 ? `${lead}\n${tPlanner.spread.fixed(fixed, dayName(date))}` : undefined,
     },
   );
   if (ok && keep[0]) await setStartPoint(date, keep[0]);
@@ -1639,7 +1640,7 @@ export async function laterThings(
 
 /** „Diese Woche“ on a thing of „Nächste Wochen“: it is back under „Noch ohne Tag“. One undo. */
 export const bringBack = (e: PlannableEntry, titles: Record<string, string>) =>
-  act(t.planner.keep.back, t.planner.keep.backDone(short(e.title)), titles, async () => {
+  act(tPlanner.keep.back, tPlanner.keep.backDone(short(e.title)), titles, async () => {
     await (await source(e.moduleId))?.onLater?.(e.id, false);
     return { touched: [itemKeyOf(e.moduleId, e.id)] };
   });
@@ -1658,7 +1659,7 @@ export async function setLocked(
   if (on === undefined) return false;
   return act(
     locked ? t.planner.row.pin(dayName(on)) : t.planner.row.unpin,
-    locked ? t.planner.toast.pinned(dayName(on ?? today())) : t.planner.toast.unpinned,
+    locked ? tPlanner.toast.pinned(dayName(on ?? today())) : tPlanner.toast.unpinned,
     titles,
     async () => {
       const key = itemKeyOf(e.moduleId, e.id);
@@ -1684,8 +1685,8 @@ export async function setLocked(
  */
 export const setAsThing = (e: PlannableEntry, date: string, titles: Record<string, string>) =>
   act(
-    t.planner.routines.asNext,
-    t.planner.routines.asNextDone(short(e.title), date === today() ? undefined : dayName(date)),
+    tPlanner.routines.asNext,
+    tPlanner.routines.asNextDone(short(e.title), date === today() ? undefined : dayName(date)),
     titles,
     () => itemPatch(e, { asThing: date }),
     { leadOnly: true },
@@ -1728,12 +1729,12 @@ export async function showInPlan(
   if (able.length === 0) return false;
   const lead =
     able.length > 1
-      ? t.planner.routines.offerShown(able.length)
+      ? tPlanner.routines.offerShown(able.length)
       : show
-        ? t.planner.routines.shown(short(able[0]!.x.title))
-        : t.planner.routines.hidden(short(able[0]!.x.title));
+        ? tPlanner.routines.shown(short(able[0]!.x.title))
+        : tPlanner.routines.hidden(short(able[0]!.x.title));
   return act(
-    show ? t.planner.routines.chooser : t.planner.routines.hide,
+    show ? tPlanner.routines.chooser : tPlanner.routines.hide,
     lead,
     titles,
     async () => {
@@ -1744,7 +1745,7 @@ export async function showInPlan(
 }
 
 export const exclude = (e: PlannableEntry, titles: Record<string, string>) =>
-  act(t.planner.row.exclude, t.planner.toast.excluded, titles, () =>
+  act(t.planner.row.exclude, tPlanner.toast.excluded, titles, () =>
     itemPatch(e, { excluded: true }),
   );
 
@@ -1754,8 +1755,8 @@ export const exclude = (e: PlannableEntry, titles: Record<string, string>) =>
  */
 export const skipPassed = (e: PlannableEntry, date: string, titles: Record<string, string>) =>
   act(
-    t.planner.passed.skip,
-    t.planner.passed.skipped,
+    tPlanner.passed.skip,
+    tPlanner.passed.skipped,
     titles,
     () => itemPatch(e, { skipped: date }),
     {
@@ -1764,12 +1765,12 @@ export const skipPassed = (e: PlannableEntry, date: string, titles: Record<strin
   );
 
 export const include = (e: PlannableEntry, titles: Record<string, string>) =>
-  act(t.planner.row.include, t.planner.toast.included, titles, () =>
+  act(t.planner.row.include, tPlanner.toast.included, titles, () =>
     itemPatch(e, { excluded: undefined }),
   );
 
 export const markDue = (e: PlannableEntry, date: string, titles: Record<string, string>) =>
-  act(t.planner.row.markDue, t.planner.toast.markedDue(dayName(date)), titles, () =>
+  act(t.planner.row.markDue, tPlanner.toast.markedDue(dayName(date)), titles, () =>
     // The source's own hour of that day comes along („Frist So 18:00“); another day has none.
     itemPatch(e, {
       due: {
@@ -1781,7 +1782,7 @@ export const markDue = (e: PlannableEntry, date: string, titles: Record<string, 
   );
 
 export const unmarkDue = (e: PlannableEntry, titles: Record<string, string>) =>
-  act(t.planner.row.unmarkDue, t.planner.toast.unmarkedDue, titles, () =>
+  act(t.planner.row.unmarkDue, tPlanner.toast.unmarkedDue, titles, () =>
     itemPatch(e, { due: undefined }),
   );
 
@@ -1826,10 +1827,10 @@ export function applyDaySetup(
   const onlyDayEnd =
     dayEnd !== undefined && days.length === 0 && things.length === 0 && !reshuffle && !proposes;
   const lead = !onlyDayEnd
-    ? t.planner.toast.planned(shown.map(dayName).join(', '))
+    ? tPlanner.toast.planned(shown.map(dayName).join(', '))
     : dayEnd
-      ? t.planner.daySetup.dayEndSet(dayEndLabel(dayEnd))
-      : t.planner.daySetup.dayEndCleared;
+      ? tPlanner.daySetup.dayEndSet(dayEndLabel(dayEnd))
+      : tPlanner.daySetup.dayEndCleared;
   return act(
     lead,
     lead,
@@ -1881,17 +1882,17 @@ export function applyDaySetup(
 
 export const setAvailable = (date: string, min: number, titles: Record<string, string>) =>
   act(
-    t.planner.day.available,
+    tPlanner.day.available,
     min === 0
-      ? t.planner.toast.dayOff(dayName(date))
-      : t.planner.toast.available(dayName(date), formatMinutes(min, { compact: true })),
+      ? tPlanner.toast.dayOff(dayName(date))
+      : tPlanner.toast.available(dayName(date), formatMinutes(min, { compact: true })),
     titles,
     () => dayPatch(date, { availableMin: Math.max(0, Math.min(1440, min)) }),
   );
 
 /** „Zeit wieder einplanen“: drops the day's own value, the weekday setting applies again. */
 export const clearAvailable = (date: string, titles: Record<string, string>) =>
-  act(t.planner.day.dayOn, t.planner.toast.dayOn(dayName(date)), titles, () =>
+  act(tPlanner.day.dayOn, tPlanner.toast.dayOn(dayName(date)), titles, () =>
     dayPatch(date, { availableMin: undefined }),
   );
 
@@ -1903,7 +1904,7 @@ export const addBlocker = (
   titles: Record<string, string>,
   times?: { from: string; to: string },
 ) =>
-  act(t.planner.day.addBlocker, t.planner.toast.blockerAdded, titles, async () => {
+  act(tPlanner.day.addBlocker, tPlanner.toast.blockerAdded, titles, async () => {
     const row = await dayRepo.get(date);
     const span = times ? spanMin(times) : undefined;
     const blocker =
@@ -1915,18 +1916,18 @@ export const addBlocker = (
 
 /** The day's own time window (package 5); the minutes stay as they are. */
 export const setWindow = (date: string, window: TimeWindow, titles: Record<string, string>) =>
-  act(t.planner.day.window, t.planner.toast.window(dayName(date), windowText(window)), titles, () =>
+  act(tPlanner.day.window, tPlanner.toast.window(dayName(date), windowText(window)), titles, () =>
     dayPatch(date, { from: window.from, to: window.to }),
   );
 
 /** Drops the day's own window: the weekday's window of the settings (or none) applies again. */
 export const clearWindow = (date: string, titles: Record<string, string>) =>
-  act(t.planner.day.windowDefault, t.planner.toast.windowCleared(dayName(date)), titles, () =>
+  act(tPlanner.day.windowDefault, tPlanner.toast.windowCleared(dayName(date)), titles, () =>
     dayPatch(date, { from: undefined, to: undefined }),
   );
 
 export const removeBlocker = (date: string, id: string, titles: Record<string, string>) =>
-  act(t.planner.day.removeBlocker(''), t.planner.toast.blockerRemoved, titles, async () => {
+  act(tPlanner.day.removeBlocker(''), tPlanner.toast.blockerRemoved, titles, async () => {
     const row = await dayRepo.get(date);
     await dayPatch(date, { blockers: (row?.blockers ?? []).filter((b) => b.id !== id) });
   });
@@ -1946,8 +1947,8 @@ export const confirmWeek = (
   template?: WeekTemplate,
 ) =>
   act(
-    t.planner.check.title,
-    template ? t.planner.check.done[template] : t.planner.toast.weekChecked,
+    tPlanner.check.title,
+    template ? tPlanner.check.done[template] : tPlanner.toast.weekChecked,
     titles,
     async () => {
       for (const v of values) {

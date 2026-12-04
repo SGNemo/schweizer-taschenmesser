@@ -22,6 +22,7 @@ import {
   restInto,
   undoRecent,
 } from './saving';
+import { tBudgets } from '@/strings.budgets';
 
 /** An amount slot in a notice's text (`MoneyNotice.text`): the card swaps it for the amount or the mask. */
 const slot = (i: number): string => `\u2063${i}\u2063`;
@@ -117,7 +118,7 @@ const source: MoneyRowsSource = {
     const states = await loadModuleStates();
     const data = await loadBudgetRows(monthOf(today), today, Boolean(states.finance));
     const name = (id: string) =>
-      data.categories.find((c) => c.id === id)?.name ?? t.budgets.unknownCategory;
+      data.categories.find((c) => c.id === id)?.name ?? tBudgets.unknownCategory;
     const rows: MoneyRow[] = data.rows.map((r) => ({
       kind: 'budget',
       key: `b-${r.budget.id}`,

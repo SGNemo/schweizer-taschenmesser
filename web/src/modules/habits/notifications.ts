@@ -2,11 +2,11 @@ import { notDeleted } from '@/core/db/repo';
 import type { DueNotification, NotificationSource } from '@/core/modules/types';
 import { getSettings } from '@/core/settings/settings';
 import { addDaysStr, eachDay, toDateString, toEpoch } from '@/core/time/dates';
-import { t } from '@/strings';
 import { byDate, dayState, weekDone } from './logic';
 import { entryRepo, goalRepo } from './repo';
 import type { Goal } from './schema';
 import { settings, settingsSchema } from './settings';
+import { tHabits } from '@/strings.habits';
 
 const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -55,7 +55,7 @@ const source: NotificationSource = async ({ from, to }) => {
           title: goal.name,
           body:
             goal.kind === 'count'
-              ? t.habits.notify.body(entry?.count ?? 0, goal.target, goal.unit)
+              ? tHabits.notify.body(entry?.count ?? 0, goal.target, goal.unit)
               : undefined,
           url: '/habits',
         });

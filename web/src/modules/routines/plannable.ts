@@ -10,7 +10,6 @@ import { notDeleted } from '@/core/db/repo';
 import { recordAs } from '@/core/db/recorder';
 import { type PlannableItem, type PlannableSource } from '@/core/modules/types';
 import { today } from '@/core/time/dates';
-import { t } from '@/strings';
 import {
   DEFAULT_MINUTES,
   donePatch,
@@ -25,6 +24,7 @@ import {
 } from './logic';
 import { routineRepo } from './repo';
 import { DAYPARTS } from './schema';
+import { tRoutines } from '@/strings.routines';
 
 /** `<id>:<due day>` → its parts, split at the last colon. */
 export const split = (key: string): { id: string; due: string } => {
@@ -89,7 +89,7 @@ const source: PlannableSource = {
       // The row is one turn of the routine: a link from or to it stores the routine.
       entityId: r.id,
       kind: 'routine',
-      title: t.routines.planTitle(r.name, whoseTurn(r)),
+      title: tRoutines.planTitle(r.name, whoseTurn(r)),
       to: `/routines?open=${encodeURIComponent(r.id)}`,
       durationMin: r.minutes ?? DEFAULT_MINUTES,
       earliest: r.dueDate > ctx.today ? r.dueDate : ctx.today,

@@ -1,8 +1,8 @@
 import { HeroFigure, HeroSlot } from '@/ui/identity';
-import { t } from '@/strings';
 import { stateGroup, statusOf, type StateGroup } from '../logic';
 import type { Stored } from '@/core/db/types';
 import type { VaultDocument } from '../schema';
+import { tVault } from '@/strings.vault';
 
 /**
  * Head of the documents (Identity 4.0): the count with one context line that names what needs a look. What needs
@@ -15,10 +15,10 @@ export function VaultHead({ docs, day }: { docs: Stored<VaultDocument>[]; day: s
   return (
     <HeroSlot area="figure">
       <HeroFigure
-        label={t.vault.figureLabel}
+        label={tVault.figureLabel}
         value={String(docs.length)}
-        unit={t.vault.figureUnit}
-        detail={t.vault.figureDetail(count('expired'), count('due')) || t.vault.widgetEmpty}
+        unit={tVault.figureUnit}
+        detail={tVault.figureDetail(count('expired'), count('due')) || tVault.widgetEmpty}
         testId="vault-total"
       />
     </HeroSlot>

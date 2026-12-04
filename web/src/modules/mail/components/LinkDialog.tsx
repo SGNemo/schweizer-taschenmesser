@@ -12,6 +12,7 @@ import { sheetInvoiceId } from '../invoiceRow';
 import { linkInvoiceToThread, mailDay, saveLink } from '../links';
 import { useUiStore } from '@/stores/ui';
 import styles from './mail.module.css';
+import { tMail } from '@/strings.mail';
 
 /**
  * Create something from a mail: the capture sheet opens prefilled (what the mail's text suggests) and
@@ -80,12 +81,12 @@ export function LinkDialog({
       await saveLink(account.key, threadId, message.id, saved).catch(() => undefined);
       useUiStore
         .getState()
-        .toast(saved.amended ? t.mail.invoice.alreadyNoted : t.mail.invoice.already);
+        .toast(saved.amended ? tMail.invoice.alreadyNoted : tMail.invoice.already);
       return;
     }
     // Not expected (the sheet saves the shown values anew over a deleted entry); if ever, nothing was written.
     if (saved.existed === 'tombstone')
-      return void useUiStore.getState().toast(t.mail.invoice.failed);
+      return void useUiStore.getState().toast(tMail.invoice.failed);
     await saveLink(account.key, threadId, message.id, saved).catch(() => undefined);
     await announceSaved(
       unlink
@@ -136,17 +137,17 @@ export function LinkDialog({
     <Dialog
       open={type !== undefined}
       onClose={close}
-      title={type ? t.mail.link.title(t.quickCapture.type[type]) : ''}
+      title={type ? tMail.link.title(t.quickCapture.type[type]) : ''}
       size="roomy"
       askAfterTyping
     >
       {prefill && type ? (
         <div className={styles.panel}>
-          <p className={styles.hint}>{t.mail.link.intro}</p>
+          <p className={styles.hint}>{tMail.link.intro}</p>
           {type === 'note' && prefill.excerpt ? (
             <>
               <Checkbox
-                label={t.mail.link.excerpt}
+                label={tMail.link.excerpt}
                 checked={excerpt}
                 onChange={(e) => setExcerpt(e.target.checked)}
               />
@@ -160,7 +161,7 @@ export function LinkDialog({
               {suggestion.phase === 'done' ? (
                 <>
                   <p>
-                    <strong>{t.mail.local.suggestion}:</strong> {suggestion.text}
+                    <strong>{tMail.local.suggestion}:</strong> {suggestion.text}
                   </p>
                   <div className={styles.row}>
                     <Button
@@ -170,10 +171,10 @@ export function LinkDialog({
                         setSuggestion({ phase: 'idle' });
                       }}
                     >
-                      {t.mail.local.apply}
+                      {tMail.local.apply}
                     </Button>
                     <Button onClick={() => setSuggestion({ phase: 'idle' })}>
-                      {t.mail.local.discard}
+                      {tMail.local.discard}
                     </Button>
                   </div>
                 </>
@@ -183,10 +184,10 @@ export function LinkDialog({
                     disabled={suggestion.phase === 'working'}
                     onClick={() => void suggest(type)}
                   >
-                    {suggestion.phase === 'working' ? t.mail.local.working : t.mail.local.suggest}
+                    {suggestion.phase === 'working' ? tMail.local.working : tMail.local.suggest}
                   </Button>
                   <span className={styles.hint}>
-                    {suggestion.phase === 'none' ? t.mail.local.none : t.mail.local.privacy}
+                    {suggestion.phase === 'none' ? tMail.local.none : tMail.local.privacy}
                   </span>
                 </div>
               )}
@@ -204,7 +205,7 @@ export function LinkDialog({
               onSaved={(saved) => void filed(saved).finally(close)}
             />
           ) : null}
-          <p className={styles.hint}>{link ? t.mail.link.stores : t.mail.link.storesNothing}</p>
+          <p className={styles.hint}>{link ? tMail.link.stores : tMail.link.storesNothing}</p>
         </div>
       ) : null}
     </Dialog>

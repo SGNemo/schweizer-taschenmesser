@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { ChatStrings } from '@/strings.chat';
 
-export const chat: Strings['chat'] = {
+export const chat: Strings['chat'] & ChatStrings = {
   meta: {
     name: 'Chat',
     description:

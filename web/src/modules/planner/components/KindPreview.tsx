@@ -8,10 +8,10 @@ import { useEffect, useRef, useState } from 'react';
 import { formatMoney } from '@/core/money';
 import { dayName } from '@/core/plan/explain';
 import { formatDay } from '@/core/time/dates';
-import { t } from '@/strings';
 import { Button, Icon, SensitiveValue, type IconName } from '@/ui';
 import type { FieldKind, FieldKindName } from '../fieldKind';
 import styles from '../routes/planner.module.css';
+import { tPlanner } from '@/strings.planner';
 
 /** The kind's module glyph (as its manifest names it). */
 const GLYPH: Record<FieldKindName, IconName> = {
@@ -38,12 +38,12 @@ function partsOf(r: FieldKind): { before: string[]; amount?: string; after: stri
       return {
         before: [r.fields.title],
         amount: formatMoney(r.fields.amountMinor ?? 0),
-        after: [t.planner.kinds.deadline(day(r.deadline)), ...(r.host ? [r.host] : [])],
+        after: [tPlanner.kinds.deadline(day(r.deadline)), ...(r.host ? [r.host] : [])],
       };
     case 'list': {
       const shown = r.names.slice(0, NAMES_SHOWN).join(', ');
       const more = r.names.length - NAMES_SHOWN;
-      return { before: [more > 0 ? `${shown} ${t.planner.kinds.more(more)}` : shown], after: [] };
+      return { before: [more > 0 ? `${shown} ${tPlanner.kinds.more(more)}` : shown], after: [] };
     }
     case 'listRow':
       return { before: [r.name], after: [] };
@@ -61,7 +61,7 @@ function partsOf(r: FieldKind): { before: string[]; amount?: string; after: stri
     case 'bookmark':
       return { before: [r.host], after: [] };
     case 'steps':
-      return { before: [r.title, t.planner.kinds.stepCount(r.steps.length)], after: [] };
+      return { before: [r.title, tPlanner.kinds.stepCount(r.steps.length)], after: [] };
   }
 }
 
@@ -69,8 +69,8 @@ function partsOf(r: FieldKind): { before: string[]; amount?: string; after: stri
 export const spokenLine = (r: FieldKind): string => {
   const p = partsOf(r);
   return [
-    t.planner.kinds.becomes,
-    [t.planner.kinds.name[r.kind], ...p.before, ...p.after].join(' · '),
+    tPlanner.kinds.becomes,
+    [tPlanner.kinds.name[r.kind], ...p.before, ...p.after].join(' · '),
   ].join(' ');
 };
 
@@ -92,8 +92,8 @@ export function KindPreview({
         <span className={styles.kindGlyph}>
           <Icon name={GLYPH[reading.kind]} size={16} />
         </span>
-        <span className={styles.kindLead}>{t.planner.kinds.becomes}</span>{' '}
-        <strong className={styles.kindName}>{t.planner.kinds.name[reading.kind]}</strong>
+        <span className={styles.kindLead}>{tPlanner.kinds.becomes}</span>{' '}
+        <strong className={styles.kindName}>{tPlanner.kinds.name[reading.kind]}</strong>
         {p.before.map((part, i) => (
           <span key={`b${i}`}>
             {sep}
@@ -119,7 +119,7 @@ export function KindPreview({
         onClick={onAsTask}
         aria-keyshortcuts="Alt+Enter"
       >
-        {t.planner.kinds.asTask}
+        {tPlanner.kinds.asTask}
       </Button>
     </div>
   );

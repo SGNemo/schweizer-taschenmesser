@@ -9,9 +9,9 @@
  */
 import type { PlannableItem, PlannableSource } from '@/core/modules/types';
 import { getSettings } from '@/core/settings/settings';
-import { t } from '@/strings';
 import { giftRepo, personRepo } from './repo';
 import { settings } from './settings';
+import { tPeople } from '@/strings.people';
 
 export const GIFT_MINUTES = 20;
 
@@ -35,12 +35,12 @@ const source: PlannableSource = {
       items.push({
         id: g.id,
         kind: 'gift',
-        title: t.people.planTitle(person.name),
+        title: tPeople.planTitle(person.name),
         to: personRoute(person.id),
         durationMin: GIFT_MINUTES,
         priority: 1,
         due: { date: g.date, hard: true },
-        action: { label: t.people.planAction, to: personRoute(person.id) },
+        action: { label: tPeople.planAction, to: personRoute(person.id) },
         createdAt: g.createdAt,
       });
     }

@@ -6,7 +6,6 @@ import type {
   StartupItem,
   TweakState,
 } from '@/core/platform/optimize';
-import { t } from '@/strings';
 import { Button, Icon } from '@/ui';
 import type { AnsehenRow, MachineGuide, PlayRow, PlayState, WindowsRow } from '../logic/optimize';
 import { enabledCount, groupStartup } from '../logic/startup';
@@ -19,6 +18,7 @@ import type { TweakActions } from './useTweakActions';
 import { WindowsGroup } from './WindowsGroup';
 import styles from './Measures.module.css';
 import tabStyles from './OptimizeTab.module.css';
+import { tDisk } from '@/strings.disk';
 
 type Fold = [boolean, (open: boolean) => void];
 
@@ -82,7 +82,7 @@ export function Measures({
   onCheckMachine: () => Promise<boolean>;
   onReadClock: () => Promise<ClockState | null>;
 }) {
-  const o = t.disk.opt;
+  const o = tDisk.opt;
   const id = useId();
   const title = `${id}-title`;
   const panel = `${id}-autostart`;

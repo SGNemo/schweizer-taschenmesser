@@ -4,10 +4,10 @@ import { useState, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { DriveInfo } from '@/core/platform/disk';
 import { HeroContext, type HeroTargets } from '@/core/shell/heroContext';
-import { t } from '@/strings';
 import { FortschrittBody } from '@/ui';
 import { DiskHead } from '../components/DiskHead';
 import { headDrive } from '../logic/drives';
+import { tDisk } from '@/strings.disk';
 
 const GB = 1024 ** 3;
 const drive = (root: string, totalGb: number, freeGb: number, isSystem = false): DriveInfo => ({
@@ -113,12 +113,12 @@ describe('widget rings', () => {
             title: 'C:\\',
             value: 92,
             max: 100,
-            detail: `38,2 GB frei · ${t.disk.head.state.full}`,
+            detail: `38,2 GB frei · ${tDisk.head.state.full}`,
           },
         ]}
       />,
     );
     expect(container.querySelector('[data-level]')?.getAttribute('data-level')).toBe('ok');
-    expect(container).toHaveTextContent(t.disk.head.state.full!);
+    expect(container).toHaveTextContent(tDisk.head.state.full!);
   });
 });

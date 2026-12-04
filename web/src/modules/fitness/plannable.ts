@@ -13,11 +13,11 @@ import { doneAtOn } from '@/core/plan/doneAt';
 import { notDeleted } from '@/core/db/repo';
 import type { PlannableItem, PlannableSource } from '@/core/modules/types';
 import { today } from '@/core/time/dates';
-import { t } from '@/strings';
 import { sessionTitle } from './data';
 import { doneToday, isLogged, sessionMinutes } from './logic';
 import { parsePlanItemId, planDays, planItemId, sessionFromTemplate } from './plan';
 import { sessionRepo, templateRepo } from './repo';
+import { tFitness } from '@/strings.fitness';
 
 /** A planned session without any duration still takes some time in the plan. */
 export const DEFAULT_MINUTES = 45;
@@ -39,7 +39,7 @@ const source: PlannableSource = {
       ({ date, template }): PlannableItem => ({
         id: planItemId(template.id, date),
         kind: 'training',
-        title: t.fitness.calendar.session(template.title),
+        title: tFitness.calendar.session(template.title),
         to: '/fitness',
         durationMin: template.durationMin ?? DEFAULT_MINUTES,
         earliest: date,
@@ -53,7 +53,7 @@ const source: PlannableSource = {
       ...planned.map((s): PlannableItem => ({
         id: s.id,
         kind: 'training',
-        title: t.fitness.calendar.session(sessionTitle(s)),
+        title: tFitness.calendar.session(sessionTitle(s)),
         to: `/fitness?open=${encodeURIComponent(s.id)}`,
         durationMin: sessionMinutes(s) || DEFAULT_MINUTES,
         earliest: s.date,
@@ -89,7 +89,7 @@ const source: PlannableSource = {
       const at = doneAtOn(s.updatedAt, day);
       return {
         key: s.id,
-        title: t.fitness.calendar.session(sessionTitle(s)),
+        title: tFitness.calendar.session(sessionTitle(s)),
         ...(s.durationMin ? { minutes: s.durationMin } : {}),
         ...(at !== undefined ? { doneAt: at } : {}),
       };

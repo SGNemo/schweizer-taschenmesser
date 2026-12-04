@@ -7,9 +7,9 @@ import { db } from '@/core/db/db';
 import { bus } from '@/core/events';
 import { setHideValues } from '@/core/focus/hideValues';
 import { setNow } from '@/core/time/now';
-import { t } from '@/strings';
 import { invoiceRepo } from '../repo';
 import InvoicesPage from '../routes/InvoicesPage';
+import { tInvoices } from '@/strings.invoices';
 
 beforeEach(async () => {
   bus.clear();
@@ -90,7 +90,7 @@ it('"Werte ausblenden" hides every amount of the overview', async () => {
 
 it('the head line uses the calm words of the overview', () => {
   // The head renders into the frame (not in this test); its line is the shared string.
-  expect(t.invoices.ext.head.context(2, 1)).toBe('Frist vorbei: 1 · 2 Rechnungen');
+  expect(tInvoices.ext.head.context(2, 1)).toBe('Frist vorbei: 1 · 2 Rechnungen');
 });
 
 it('the count of late invoices opens the open list', async () => {

@@ -37,6 +37,7 @@ import type { Note } from '../schema';
 import { type NotesSettings, settings as moduleSettings, settingsSchema } from '../settings';
 import { buildTemplate, type TemplateId } from '../templates';
 import styles from './NotesPage.module.css';
+import { tNotes } from '@/strings.notes';
 
 type Sel = { kind: 'note'; id: string } | { kind: 'scratch' } | { kind: 'new' } | { kind: 'list' };
 
@@ -235,7 +236,7 @@ export default function NotesPage() {
   const newPageBook = filter !== 'all' && filter !== 'none' ? filter : null;
 
   const titleOf = (n: Stored<Note>) =>
-    isScratch(n) ? t.notes.scratch : displayTitle(n) || t.notes.untitled;
+    isScratch(n) ? tNotes.scratch : displayTitle(n) || tNotes.untitled;
   const openTabs = tabIds
     .map((id) => (id === SCRATCH_ID ? scratchNote : notes?.find((n) => n.id === id)))
     .filter((n): n is Stored<Note> => !!n);
@@ -273,7 +274,7 @@ export default function NotesPage() {
       notebookId: newPageBook,
       order: 0,
     });
-    useUiStore.getState().toast(t.notes.links.created);
+    useUiStore.getState().toast(tNotes.links.created);
     open({ kind: 'note', id: created.id });
   }
   function sendTodo(text: string) {
@@ -283,10 +284,9 @@ export default function NotesPage() {
         'todo.requested',
         todoRequest(text, subject ? { id: subject.id, label: titleOf(subject) } : null),
       );
-      useUiStore.getState().toast(t.notes.links.todoAdded);
+      useUiStore.getState().toast(tNotes.links.todoAdded);
     };
-    if (moduleStates?.todos !== true)
-      return offerEnableModule('todos', t.notes.links.todoOff, send);
+    if (moduleStates?.todos !== true) return offerEnableModule('todos', tNotes.links.todoOff, send);
     void send();
   }
   const created = sel?.kind === 'new' && createdId ? notes?.find((n) => n.id === createdId) : null;
@@ -303,7 +303,7 @@ export default function NotesPage() {
       ? [
           {
             id: 'page',
-            label: t.notes.exportMenu.scopePage,
+            label: tNotes.exportMenu.scopePage,
             name: titleOf(subject),
             pages: [subject],
           },
@@ -313,13 +313,13 @@ export default function NotesPage() {
       ? [
           {
             id: 'book',
-            label: `${t.notes.exportMenu.scopeNotebook}: ${exportBook.name}`,
+            label: `${tNotes.exportMenu.scopeNotebook}: ${exportBook.name}`,
             name: exportBook.name,
             pages: (notes ?? []).filter((n) => n.notebookId === exportBook.id),
           },
         ]
       : []),
-    { id: 'all', label: t.notes.exportMenu.scopeAll, name: t.notes.title, pages: notes ?? [] },
+    { id: 'all', label: tNotes.exportMenu.scopeAll, name: tNotes.title, pages: notes ?? [] },
   ];
 
   const fullscreen = () => {
@@ -346,7 +346,7 @@ export default function NotesPage() {
     else if (scratchNote)
       void changeWithUndo(
         () => noteRepo.update(scratchNote.id, { body: '' }),
-        t.notes.scratchCleared,
+        tNotes.scratchCleared,
       );
   };
   // A stored page is shown once the list has loaded (the pane keeps the text it opened with).
@@ -356,17 +356,17 @@ export default function NotesPage() {
     <>
       {/* The page's one entry: the head's button on the desktop, the plus of the bottom bar on the phone; everything rare
           in the ⋯ beside it (QA 7 M8). */}
-      <PageHeader title={t.notes.title}>
+      <PageHeader title={tNotes.title}>
         <PageAction
           short={t.nav.plusThings.page}
-          plusName={t.notes.newPage}
+          plusName={tNotes.newPage}
           // No page yet: the empty state of the list holds the filled button.
           variant={notes && !notes.some((n) => !isScratch(n)) ? 'secondary' : 'primary'}
           onClick={newPage}
-          title={t.notes.shortcutNew}
+          title={tNotes.shortcutNew}
         >
           <Icon name="plus" size={18} />
-          {t.notes.newPage}
+          {tNotes.newPage}
         </PageAction>
         <StartDataMenu
           moduleId="notes"

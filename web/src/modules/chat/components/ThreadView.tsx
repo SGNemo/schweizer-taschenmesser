@@ -41,8 +41,7 @@ import { chatKeyAction } from '../keys';
 import { Markdown } from '../markdown';
 import { useStickToBottom } from '../scroll';
 import { MessageView } from './MessageView';
-
-const c = t.chat;
+import { tChat } from '@/strings.chat';
 
 export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () => void }) {
   const thread = useLiveQuery(() => threadRepo.get(threadId), [threadId]);
@@ -155,7 +154,7 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
   const paused = error?.code === 'provider-paused' ? error.detail : undefined;
   // Retrying cannot help while the provider is missing or the user's own limit holds.
   const canRetry = paused !== 'not-set-up' && paused !== 'limit';
-  const choose = thread.providerId ? c.provider.choose : c.provider.pick;
+  const choose = thread.providerId ? tChat.provider.choose : tChat.provider.pick;
 
   /** Only providers the router would really use (usable, key present), minus the current one. */
   async function openChooser() {
@@ -184,7 +183,7 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
       exportMarkdown(
         thread!,
         messages!,
-        { user: c.you, assistant: c.assistant, thinking: c.thinkingShown },
+        { user: tChat.you, assistant: tChat.assistant, thinking: tChat.thinkingShown },
         withThinking,
       ),
       'text/markdown',
@@ -209,7 +208,7 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
   return (
     <section aria-label={thread.title}>
       <div className={styles.head}>
-        <IconButton label={c.back} onClick={onBack}>
+        <IconButton label={tChat.back} onClick={onBack}>
           <Icon name="chevronLeft" size={20} />
         </IconButton>
         {renaming !== undefined ? (
@@ -223,7 +222,7 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
             }}
           >
             <TextField
-              label={c.rename}
+              label={tChat.rename}
               labelHidden
               value={renaming}
               onChange={(e) => setRenaming(e.target.value)}
@@ -233,20 +232,20 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
         ) : (
           <h2 className={styles.headTitle}>{thread.title}</h2>
         )}
-        <IconButton label={c.rename} onClick={() => setRenaming(thread.title)}>
+        <IconButton label={tChat.rename} onClick={() => setRenaming(thread.title)}>
           <Icon name="edit" size={18} />
         </IconButton>
         <IconButton
-          label={thread.pinned ? c.unpin : c.pin}
+          label={thread.pinned ? tChat.unpin : tChat.pin}
           onClick={() => void threadRepo.update(threadId, { pinned: !thread.pinned })}
         >
           <Icon name="pin" size={18} />
         </IconButton>
-        <IconButton label={c.systemPrompt} onClick={() => setSettingsOpen(true)}>
+        <IconButton label={tChat.systemPrompt} onClick={() => setSettingsOpen(true)}>
           <Icon name="settings" size={18} />
         </IconButton>
         <IconButton
-          label={c.export}
+          label={tChat.export}
           onClick={() =>
             // Thinking goes into the export only when the user says so.
             messages.some((m) => m.thinking) ? setAskExport(true) : exportChat(false)
@@ -255,12 +254,12 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
           <Icon name="download" size={18} />
         </IconButton>
         <IconButton
-          label={thread.archived ? c.unarchive : c.archive}
+          label={thread.archived ? tChat.unarchive : tChat.archive}
           onClick={() => void threadRepo.update(threadId, { archived: !thread.archived })}
         >
           <Icon name="package" size={18} />
         </IconButton>
-        <IconButton label={c.delete} onClick={() => setConfirmDelete(true)}>
+        <IconButton label={tChat.delete} onClick={() => setConfirmDelete(true)}>
           <Icon name="trash" size={18} />
         </IconButton>
       </div>
@@ -297,12 +296,12 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
           <div className={styles.error} role="alert" data-testid="chat-error">
             <span>
               {paused === 'not-set-up'
-                ? c.provider.missing(providerName)
+                ? tChat.provider.missing(providerName)
                 : paused === 'limit'
-                  ? c.provider.limit(providerName)
+                  ? tChat.provider.limit(providerName)
                   : paused !== undefined
-                    ? c.provider.paused(providerName)
-                    : (c.errors[error.code] ?? c.errors.fallback)}
+                    ? tChat.provider.paused(providerName)
+                    : (tChat.errors[error.code] ?? tChat.errors.fallback)}
             </span>
             {fromProvider ? (
               <Button
@@ -313,10 +312,12 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
                 {choose}
               </Button>
             ) : null}
-            {canRetry ? <Button onClick={() => void reply()}>{c.retry}</Button> : null}
+            {canRetry ? <Button onClick={() => void reply()}>{tChat.retry}</Button> : null}
           </div>
         ) : null}
-        {awaitingReply && !error ? <Button onClick={() => void reply()}>{c.retry}</Button> : null}
+        {awaitingReply && !error ? (
+          <Button onClick={() => void reply()}>{tChat.retry}</Button>
+        ) : null}
       </div>
 
       <form
@@ -328,8 +329,8 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
       >
         <div className={styles.composerRow}>
           <TextArea
-            label={c.placeholder}
-            placeholder={c.placeholder}
+            label={tChat.placeholder}
+            placeholder={tChat.placeholder}
             value={text}
             rows={2}
             data-chat-composer
@@ -343,16 +344,16 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
             data-autofocus
           />
           {busy ? (
-            <Button onClick={() => controller.current?.abort()}>{c.stop}</Button>
+            <Button onClick={() => controller.current?.abort()}>{tChat.stop}</Button>
           ) : (
             <Button type="submit" variant="primary" disabled={!text.trim()}>
-              {c.send}
+              {tChat.send}
             </Button>
           )}
         </div>
         {thread.contextModules.length > 0 ? (
           <Checkbox
-            label={`${c.context.attach} – ${c.context.attachHint}`}
+            label={`${tChat.context.attach} – ${tChat.context.attachHint}`}
             checked={attach}
             onChange={(e) => setAttach(e.target.checked)}
           />
@@ -371,7 +372,7 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
           </div>
         ) : null}
         <span className={styles.usage}>
-          {c.usage(thread.tokensIn, thread.tokensOut, thread.costUsd, thread.tokensCached ?? 0)}
+          {tChat.usage(thread.tokensIn, thread.tokensOut, thread.costUsd, thread.tokensCached ?? 0)}
         </span>
       </form>
 
@@ -379,10 +380,10 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
         <Dialog
           open
           onClose={() => setPreview(undefined)}
-          title={c.context.previewTitle}
+          title={tChat.context.previewTitle}
           footer={
             <>
-              <Button onClick={() => setPreview(undefined)}>{c.cancel}</Button>
+              <Button onClick={() => setPreview(undefined)}>{tChat.cancel}</Button>
               <Button
                 onClick={() => {
                   const q = preview.question;
@@ -390,7 +391,7 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
                   void ask(q);
                 }}
               >
-                {c.context.previewWithout}
+                {tChat.context.previewWithout}
               </Button>
               {preview.context ? (
                 <Button
@@ -402,7 +403,7 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
                     void ask(question, context);
                   }}
                 >
-                  {c.context.previewSend}
+                  {tChat.context.previewSend}
                 </Button>
               ) : null}
             </>
@@ -410,8 +411,8 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
         >
           <p>
             {preview.context
-              ? c.context.previewIntro(thread.engine === 'router')
-              : c.context.nothing}
+              ? tChat.context.previewIntro(thread.engine === 'router')
+              : tChat.context.nothing}
           </p>
           {preview.context ? (
             <pre className={styles.contextBox} data-testid="chat-context-preview">
@@ -424,9 +425,9 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
       {choosing ? (
         <ChooseProvider
           options={choosing}
-          title={thread.providerId ? c.provider.chooseTitle : c.provider.pickTitle}
-          confirm={thread.providerId ? c.provider.chooseConfirm : c.provider.pickConfirm}
-          none={thread.providerId ? c.provider.chooseNone : c.provider.pickNone}
+          title={thread.providerId ? tChat.provider.chooseTitle : tChat.provider.pickTitle}
+          confirm={thread.providerId ? tChat.provider.chooseConfirm : tChat.provider.pickConfirm}
+          none={thread.providerId ? tChat.provider.chooseNone : tChat.provider.pickNone}
           onOpenSettings={() => void navigate(settingsPath('ki', 'ai'))}
           onClose={() => setChoosing(undefined)}
           onChoose={(picked) => {
@@ -443,7 +444,7 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
         <Dialog
           open
           onClose={() => setAskExport(false)}
-          title={c.exportThinking.title}
+          title={tChat.exportThinking.title}
           footer={
             <>
               <Button
@@ -452,7 +453,7 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
                   exportChat(true);
                 }}
               >
-                {c.exportThinking.with}
+                {tChat.exportThinking.with}
               </Button>
               <Button
                 variant="primary"
@@ -462,12 +463,12 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
                   exportChat(false);
                 }}
               >
-                {c.exportThinking.without}
+                {tChat.exportThinking.without}
               </Button>
             </>
           }
         >
-          <p>{c.exportThinking.body}</p>
+          <p>{tChat.exportThinking.body}</p>
         </Dialog>
       ) : null}
 
@@ -475,7 +476,7 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
         <OtherModel
           models={otherModel}
           current={last?.role === 'assistant' ? last.model : undefined}
-          provider={providerName ?? c.stageCloud}
+          provider={providerName ?? tChat.stageCloud}
           onClose={() => setOtherModel(undefined)}
           onPick={(model) => {
             setOtherModel(undefined);
@@ -491,21 +492,21 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
       <Dialog
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}
-        title={c.deleteTitle}
+        title={tChat.deleteTitle}
         footer={
           <>
-            <Button onClick={() => setConfirmDelete(false)}>{c.cancel}</Button>
+            <Button onClick={() => setConfirmDelete(false)}>{tChat.cancel}</Button>
             <Button
               variant="danger"
               onClick={() => void deleteThread(threadId).then(onBack)}
               data-testid="chat-delete-confirm"
             >
-              {c.deleteConfirm}
+              {tChat.deleteConfirm}
             </Button>
           </>
         }
       >
-        <p>{c.deleteBody}</p>
+        <p>{tChat.deleteBody}</p>
       </Dialog>
     </section>
   );
@@ -545,10 +546,10 @@ function ChooseProvider({
       title={title}
       footer={
         <>
-          <Button onClick={onClose}>{c.cancel}</Button>
+          <Button onClick={onClose}>{tChat.cancel}</Button>
           {options.length === 0 ? (
             <Button variant="primary" onClick={onOpenSettings}>
-              {c.provider.openSettings}
+              {tChat.provider.openSettings}
             </Button>
           ) : null}
           {choice ? (
@@ -567,15 +568,15 @@ function ChooseProvider({
         <p>{none}</p>
       ) : (
         <div className={styles.facts}>
-          <p>{c.provider.chooseBody}</p>
+          <p>{tChat.provider.chooseBody}</p>
           <SelectField
-            label={c.provider.chooseField}
+            label={tChat.provider.chooseField}
             value={picked}
             onChange={(e) => setPicked(e.target.value)}
           >
             {options.map((o) => (
               <option key={o.id} value={o.id}>
-                {o.mayTrain ? c.provider.mayTrain(o.label) : o.label}
+                {o.mayTrain ? tChat.provider.mayTrain(o.label) : o.label}
               </option>
             ))}
           </SelectField>
@@ -605,25 +606,25 @@ function OtherModel({
     <Dialog
       open
       onClose={onClose}
-      title={c.regenerateTitle}
+      title={tChat.regenerateTitle}
       footer={
         <>
-          <Button onClick={onClose}>{c.cancel}</Button>
+          <Button onClick={onClose}>{tChat.cancel}</Button>
           <Button
             variant="primary"
             disabled={!picked}
             onClick={() => onPick(picked)}
             data-testid="chat-regenerate-confirm"
           >
-            {c.regenerateConfirm}
+            {tChat.regenerateConfirm}
           </Button>
         </>
       }
     >
       <div className={styles.facts}>
-        <p>{c.regenerateBody(provider)}</p>
+        <p>{tChat.regenerateBody(provider)}</p>
         <TextField
-          label={c.regenerateModel}
+          label={tChat.regenerateModel}
           value={model}
           maxLength={100}
           list="chat-regenerate-models"
@@ -662,28 +663,28 @@ function ThreadSettings({ thread, onClose }: { thread: Stored<Thread>; onClose: 
         });
         onClose();
       }}
-      title={c.systemPrompt}
+      title={tChat.systemPrompt}
     >
       <div className={styles.facts}>
         <SelectField
-          label={c.engine}
+          label={tChat.engine}
           value={thread.engine}
-          hint={thread.engine === 'local' ? c.engineHintLocal : c.engineHintRouter}
+          hint={thread.engine === 'local' ? tChat.engineHintLocal : tChat.engineHintRouter}
           onChange={(e) =>
             void threadRepo.update(thread.id, { engine: e.target.value as ChatEngine })
           }
         >
-          <option value="router">{c.engineRouter}</option>
-          <option value="local">{c.engineLocal}</option>
+          <option value="router">{t.chat.engineRouter}</option>
+          <option value="local">{t.chat.engineLocal}</option>
         </SelectField>
         {thread.engine === 'router' ? (
           <fieldset className={styles.modules} data-testid="chat-agent-options">
-            <legend>{c.agent.title}</legend>
-            <p className={styles.usage}>{c.agent.hint}</p>
+            <legend>{t.chat.agent.title}</legend>
+            <p className={styles.usage}>{t.chat.agent.hint}</p>
             <TextField
-              label={c.agent.model}
-              hint={c.agent.modelHint}
-              placeholder={c.agent.modelDefault}
+              label={t.chat.agent.model}
+              hint={t.chat.agent.modelHint}
+              placeholder={t.chat.agent.modelDefault}
               value={model}
               maxLength={100}
               list="chat-model-suggestions"
@@ -697,8 +698,8 @@ function ThreadSettings({ thread, onClose }: { thread: Stored<Thread>; onClose: 
               ))}
             </datalist>
             <SelectField
-              label={c.agent.effort}
-              hint={c.agent.effortHint}
+              label={t.chat.agent.effort}
+              hint={t.chat.agent.effortHint}
               value={thread.effort ?? ''}
               onChange={(e) =>
                 void threadRepo.update(thread.id, {
@@ -706,23 +707,23 @@ function ThreadSettings({ thread, onClose }: { thread: Stored<Thread>; onClose: 
                 })
               }
             >
-              <option value="">{c.agent.default}</option>
+              <option value="">{t.chat.agent.default}</option>
               {EFFORTS.map((level) => (
                 <option key={level} value={level}>
-                  {c.agent.effortLevel[level]}
+                  {t.chat.agent.effortLevel[level]}
                 </option>
               ))}
             </SelectField>
             <Checkbox
-              label={`${c.agent.thinking} – ${c.agent.thinkingHint}`}
+              label={`${t.chat.agent.thinking} – ${t.chat.agent.thinkingHint}`}
               checked={!!thread.thinking}
               onChange={(e) =>
                 void threadRepo.update(thread.id, { thinking: e.target.checked || undefined })
               }
             />
             <SelectField
-              label={c.agent.maxTokens}
-              hint={c.agent.maxTokensHint}
+              label={t.chat.agent.maxTokens}
+              hint={t.chat.agent.maxTokensHint}
               value={String(thread.maxTokens ?? '')}
               onChange={(e) =>
                 void threadRepo.update(thread.id, {
@@ -730,25 +731,25 @@ function ThreadSettings({ thread, onClose }: { thread: Stored<Thread>; onClose: 
                 })
               }
             >
-              <option value="">{c.agent.default}</option>
+              <option value="">{t.chat.agent.default}</option>
               {MAX_TOKEN_OPTIONS.map((n) => (
                 <option key={n} value={n}>
-                  {c.agent.tokens(n)}
+                  {t.chat.agent.tokens(n)}
                 </option>
               ))}
             </SelectField>
           </fieldset>
         ) : null}
         <TextArea
-          label={c.systemPrompt}
-          hint={c.systemPromptHint}
+          label={tChat.systemPrompt}
+          hint={tChat.systemPromptHint}
           value={prompt}
           rows={3}
           onChange={(e) => setPrompt(e.target.value)}
         />
         <fieldset className={styles.modules}>
-          <legend>{c.context.title}</legend>
-          <p className={styles.usage}>{c.context.hint}</p>
+          <legend>{tChat.context.title}</legend>
+          <p className={styles.usage}>{tChat.context.hint}</p>
           {modules.map((m) => (
             <Checkbox
               key={m.id}

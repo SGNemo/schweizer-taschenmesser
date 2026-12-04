@@ -30,6 +30,7 @@ import { dayProgress, isScheduled } from '../logic';
 import { archiveGoal, goalRepo } from '../repo';
 import type { Entry } from '../schema';
 import styles from '../habits.module.css';
+import { tHabits } from '@/strings.habits';
 
 const VIEWS = ['today', 'history', 'archive'] as const;
 type View = (typeof VIEWS)[number];
@@ -96,14 +97,14 @@ export default function HabitsPage() {
   return (
     <>
       <PageHeader
-        title={t.habits.title}
+        title={tHabits.title}
         // Phone: the "⋯" menu lies beside the day line or the goal chips, not on a row of its own.
         besideContent={view !== 'archive' && !!goals && goals.length > 0}
         views={
           <Tabs
-            label={t.habits.tabs.label}
+            label={tHabits.tabs.label}
             value={view}
-            options={VIEWS.map((v) => ({ value: v, label: t.habits.tabs[v] }))}
+            options={VIEWS.map((v) => ({ value: v, label: tHabits.tabs[v] }))}
             onChange={setView}
           />
         }
@@ -115,26 +116,26 @@ export default function HabitsPage() {
           onClick={() => setTarget('new')}
         >
           <Icon name="plus" size={18} />
-          {t.habits.add}
+          {tHabits.add}
         </PageAction>
         <StartDataMenu moduleId="habits" items={[advancedItem]} />
       </PageHeader>
       {goals && planned.length > 0 ? (
         <HeroSlot area="figure">
           <HeroFigure
-            label={t.habits.tabs.today}
+            label={tHabits.tabs.today}
             value={String(planned.filter((g) => dayProgress(g, todayMap.get(g.id)) >= 1).length)}
             unit={`/ ${planned.length}`}
             // The standard head draws no label: the context line names the number.
-            detail={t.habits.tabs.today}
+            detail={tHabits.tabs.today}
             testId="habit-done"
           />
         </HeroSlot>
       ) : null}
       {goals && goals.length === 0 && view !== 'archive' ? (
-        <EmptyState title={t.habits.empty} testId="habits-empty" motif={<HabitsMotif />}>
+        <EmptyState title={tHabits.empty} testId="habits-empty" motif={<HabitsMotif />}>
           <Button variant="primary" onClick={() => setTarget('new')}>
-            {t.habits.addFirst}
+            {tHabits.addFirst}
           </Button>
         </EmptyState>
       ) : null}
@@ -143,12 +144,12 @@ export default function HabitsPage() {
         planned.length === 0 ? (
           // a free day: the line alone (QA round 7: no garden on the page, the card keeps it)
           <div className={styles.today}>
-            <p>{t.habits.today.nothing}</p>
+            <p>{tHabits.today.nothing}</p>
           </div>
         ) : (
           <SplitView
             enabled={detail !== undefined}
-            asideLabel={t.habits.detail.label}
+            asideLabel={tHabits.detail.label}
             aside={
               detail ? (
                 <DetailPanel
@@ -175,7 +176,7 @@ export default function HabitsPage() {
             {/* The day the list is about; on the phone it is the page's first line. */}
             <p className={styles.dayLine}>{formatDay(day, 'EEEE, d. MMMM')}</p>
             <div className={styles.today}>
-              <ul className={styles.cards} aria-label={t.habits.tabs.today}>
+              <ul className={styles.cards} aria-label={tHabits.tabs.today}>
                 {planned.map((g) => (
                   <GoalCard
                     key={g.id}
@@ -201,7 +202,7 @@ export default function HabitsPage() {
 
       {view === 'archive' ? (
         archived && archived.length === 0 ? (
-          <p>{t.habits.archive.empty}</p>
+          <p>{tHabits.archive.empty}</p>
         ) : (
           <ItemList>
             {(archived ?? []).map((g) => (
@@ -214,10 +215,10 @@ export default function HabitsPage() {
                     variant="secondary"
                     size="sm"
                     onClick={() =>
-                      void changeWithUndo(() => archiveGoal(g.id, false), t.habits.archive.restored)
+                      void changeWithUndo(() => archiveGoal(g.id, false), tHabits.archive.restored)
                     }
                   >
-                    {t.habits.archive.restoreAction}
+                    {tHabits.archive.restoreAction}
                   </Button>
                 }
               />

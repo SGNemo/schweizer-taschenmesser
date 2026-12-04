@@ -9,6 +9,7 @@ import { useOpenUntilMonthEnd } from '../summary';
 import type { FinanceData } from '../types';
 import styles from '../routes/finance.module.css';
 import { NetWorthChart } from './MoneyCharts';
+import { tFinance } from '@/strings.finance';
 
 /**
  * "Verlauf": the net worth ("Vermögen", the head's figure on this tab) with its context line, split by the kind of
@@ -32,7 +33,7 @@ export function NetWorthTab({
   const shown = worth.find((w) => w.currency === currency);
   const others = worth.filter((w) => w !== shown);
   const open = useOpenUntilMonthEnd(currency);
-  const n = t.finance.netWorth;
+  const n = tFinance.netWorth;
   // One kind is the head's figure again: no row repeats it (B2). Another currency keeps its own row.
   const parts = shown && shown.parts.length > 1 ? shown.parts : [];
   return (
@@ -58,7 +59,7 @@ export function NetWorthTab({
                 key={p.kind}
                 title={t.finance.ext.accountKind[p.kind]}
                 // One account of a kind is the row itself; only several are worth a count.
-                meta={p.accounts > 1 ? t.finance.headline.accounts(p.accounts) : undefined}
+                meta={p.accounts > 1 ? tFinance.headline.accounts(p.accounts) : undefined}
                 end={
                   <span className={styles.amount} data-testid={`net-worth-${p.kind}`}>
                     <SensitiveValue>{formatMoney(p.valueMinor, shown.currency)}</SensitiveValue>
@@ -70,7 +71,7 @@ export function NetWorthTab({
               <ItemRow
                 key={w.currency}
                 title={n.otherCurrency(w.currency)}
-                meta={`${t.finance.headline.accounts(w.accounts)} · ${n.notConverted}`}
+                meta={`${tFinance.headline.accounts(w.accounts)} · ${n.notConverted}`}
                 end={
                   <span className={styles.amount} data-testid={`net-worth-${w.currency}`}>
                     <SensitiveValue>{formatMoney(w.totalMinor, w.currency)}</SensitiveValue>
@@ -82,19 +83,19 @@ export function NetWorthTab({
         </div>
       ) : null}
       {points.length < 2 ? (
-        <EmptyState title={t.finance.netWorthEmpty} testId="net-worth-empty">
-          {t.finance.netWorthEmptyHint}
+        <EmptyState title={tFinance.netWorthEmpty} testId="net-worth-empty">
+          {tFinance.netWorthEmptyHint}
           <Button
             variant="primary"
             onClick={() =>
               navigate(data.accounts.length === 0 ? '/finance?tab=accounts' : '/finance?new=1')
             }
           >
-            {data.accounts.length === 0 ? t.finance.addAccount : t.finance.addTransaction}
+            {data.accounts.length === 0 ? tFinance.addAccount : tFinance.addTransaction}
           </Button>
         </EmptyState>
       ) : (
-        <NetWorthChart points={points} title={t.finance.netWorthTitle} />
+        <NetWorthChart points={points} title={tFinance.netWorthTitle} />
       )}
     </>
   );

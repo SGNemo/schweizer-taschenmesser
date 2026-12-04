@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { t } from '@/strings';
 import { NoteImage } from '../editor/imageNode';
+import { tNotes } from '@/strings.notes';
 
 // Q2 (launch review 2026-11): a note with a remote image called home when opened in the PWA (the
 // desktop CSP blocks it, a browser does not). A remote picture is never loaded; the note says so.
@@ -17,7 +17,7 @@ describe('note images', () => {
     ]) {
       const { dom } = view({ node: { attrs: { src, alt: 'Bild' } } });
       expect(dom.querySelector('img'), src).toBeNull();
-      expect(dom.textContent).toContain(t.notes.imageRemote);
+      expect(dom.textContent).toContain(tNotes.imageRemote);
     }
   });
 

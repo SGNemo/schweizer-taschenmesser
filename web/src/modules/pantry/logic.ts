@@ -1,8 +1,8 @@
 import { capitalize, compareText } from '@/core/i18n/format';
 import { daysBetween, formatDay } from '@/core/time/dates';
 import { pastDay } from '@/core/time/due';
-import { t } from '@/strings';
 import type { PantryItem } from './schema';
+import { tPantry } from '@/strings.pantry';
 
 export type ExpiryState = 'expired' | 'soon' | 'ok' | 'none';
 
@@ -24,13 +24,13 @@ export function expiryText(
 ): string | null {
   const d = daysLeft(item, today);
   if (d === undefined) return null;
-  if (d < 0) return capitalize(t.pantry.expiredOn(pastDay(item.expires!, today)));
-  if (d === 0) return t.pantry.today;
-  if (d <= soonDays) return t.pantry.inDays(d);
+  if (d < 0) return capitalize(tPantry.expiredOn(pastDay(item.expires!, today)));
+  if (d === 0) return tPantry.today;
+  if (d <= soonDays) return tPantry.inDays(d);
   // Short weekday date like every other list; the year only when it is not this one.
   const day = item.expires!.slice(0, 4) === today.slice(0, 4) ? 'd. MMM' : 'd. MMM yyyy';
   const pattern = opts.weekday === false ? day : `EEE, ${day}`;
-  return t.pantry.until(formatDay(item.expires!, pattern));
+  return tPantry.until(formatDay(item.expires!, pattern));
 }
 
 /** Empty stock never expires: there is nothing left that could spoil. */

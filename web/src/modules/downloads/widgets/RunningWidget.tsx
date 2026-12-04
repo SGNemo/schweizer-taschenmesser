@@ -4,6 +4,7 @@ import { t } from '@/strings';
 import { ProgressList } from '@/ui';
 import { formatBytes, isActive, percent } from '../lib/format';
 import { ensureWatching, useJobs } from '../store';
+import { tDownloads } from '@/strings.downloads';
 
 /** Downloads that are still to do: bar, percent and speed per file; names are the user's own. */
 export default function RunningWidget() {
@@ -28,8 +29,8 @@ export default function RunningWidget() {
         detail:
           `${j.total ? `${percent(j.done, j.total)} %` : formatBytes(j.done)}` +
           (j.state === 'running' && j.speedBps > 0
-            ? ` · ${t.downloads.row.speed(formatBytes(j.speedBps))}`
-            : ` · ${t.downloads.state[j.state]}`),
+            ? ` · ${tDownloads.row.speed(formatBytes(j.speedBps))}`
+            : ` · ${tDownloads.state[j.state]}`),
       }))}
     />
   );

@@ -2,11 +2,11 @@ import type { Editor } from '@tiptap/core';
 import { useEditorState } from '@tiptap/react';
 import { BubbleMenu } from '@tiptap/react/menus';
 import { useEffect, useRef, useState } from 'react';
-import { t } from '@/strings';
 import { Icon } from '@/ui';
 import { toneLabel } from './commands';
 import styles from './Editor.module.css';
 import { HIGHLIGHT_TONES, toneAttrs } from './extensions';
+import { tNotes } from '@/strings.notes';
 
 const URL_HINT = 'https://';
 
@@ -62,32 +62,32 @@ export function BubbleToolbar({
         e.isEditable && !state.selection.empty && !e.isActive('codeBlock')
       }
     >
-      <div className={styles.bubble} role="toolbar" aria-label={t.notes.fmt.slash}>
+      <div className={styles.bubble} role="toolbar" aria-label={tNotes.fmt.slash}>
         {mode === 'main' ? (
           <>
-            {btn(t.notes.fmt.bold, on.bold, () => void chain().toggleBold().run(), <b>B</b>)}
-            {btn(t.notes.fmt.italic, on.italic, () => void chain().toggleItalic().run(), <i>I</i>)}
-            {btn(t.notes.fmt.strike, on.strike, () => void chain().toggleStrike().run(), <s>S</s>)}
+            {btn(tNotes.fmt.bold, on.bold, () => void chain().toggleBold().run(), <b>B</b>)}
+            {btn(tNotes.fmt.italic, on.italic, () => void chain().toggleItalic().run(), <i>I</i>)}
+            {btn(tNotes.fmt.strike, on.strike, () => void chain().toggleStrike().run(), <s>S</s>)}
             {btn(
-              t.notes.fmt.code,
+              tNotes.fmt.code,
               on.code,
               () => void chain().toggleCode().run(),
               <code>{'</>'}</code>,
             )}
             {btn(
-              t.notes.fmt.highlight,
+              tNotes.fmt.highlight,
               on.highlight,
               () => setMode('tone'),
               <Icon name="star" size={18} />,
             )}
             {onTodo
-              ? btn(t.notes.links.toTodo, false, onTodo, <Icon name="checklist" size={18} />)
+              ? btn(tNotes.links.toTodo, false, onTodo, <Icon name="checklist" size={18} />)
               : null}
             {onMove
-              ? btn(t.notes.moveSelection, false, onMove, <Icon name="plus" size={18} />)
+              ? btn(tNotes.moveSelection, false, onMove, <Icon name="plus" size={18} />)
               : null}
             {btn(
-              t.notes.fmt.link,
+              tNotes.fmt.link,
               on.link,
               () => {
                 setUrl((editor.getAttributes('link') as { href?: string }).href ?? '');
@@ -115,7 +115,7 @@ export function BubbleToolbar({
               </button>
             ))}
             {btn(
-              t.notes.fmt.highlightOff,
+              tNotes.fmt.highlightOff,
               false,
               () => {
                 void chain().unsetHighlight().run();
@@ -140,7 +140,7 @@ export function BubbleToolbar({
               className={styles.linkInput}
               type="url"
               inputMode="url"
-              aria-label={t.notes.fmt.linkUrl}
+              aria-label={tNotes.fmt.linkUrl}
               placeholder={URL_HINT}
               value={url}
               onChange={(e) => setUrl(e.target.value)}
@@ -148,7 +148,7 @@ export function BubbleToolbar({
               data-autofocus
             />
             <button type="submit" className={styles.tool}>
-              {t.notes.fmt.linkApply}
+              {tNotes.fmt.linkApply}
             </button>
             {on.link ? (
               <button
@@ -159,7 +159,7 @@ export function BubbleToolbar({
                   setMode('main');
                 }}
               >
-                {t.notes.fmt.linkRemove}
+                {tNotes.fmt.linkRemove}
               </button>
             ) : null}
           </form>

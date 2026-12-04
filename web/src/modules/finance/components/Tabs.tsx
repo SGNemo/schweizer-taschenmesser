@@ -41,6 +41,7 @@ import styles from '../routes/finance.module.css';
 import { SignatureMark } from '@/ui/identity';
 import { Spark } from '@/ui/charts';
 import { netWorthSeries } from '../netWorth';
+import { tFinance } from '@/strings.finance';
 
 export function TransactionsTab({
   data,
@@ -143,7 +144,7 @@ export function TransactionsTab({
         ) : null}
         {/* C23: one verb – the head's "Buchung eintragen"; import and setup sit in the page's ⋯ menu, transfers on "Konten". */}
         <EmptyState
-          title={t.finance.noTransactions}
+          title={tFinance.noTransactions}
           testId="finance-empty"
           motif={<SignatureMark id="bankCard" size={64} />}
         >
@@ -151,7 +152,7 @@ export function TransactionsTab({
               (the phone's plus) is right there and stays the one entry. */}
           {onAdd && data.txs.length === 0 ? (
             <Button variant="primary" onClick={onAdd}>
-              {t.finance.emptyAction}
+              {tFinance.emptyAction}
             </Button>
           ) : null}
         </EmptyState>
@@ -165,7 +166,7 @@ export function TransactionsTab({
     <div>
       <div className={intake ? styles.searchRow : undefined}>
         <TextField
-          label={t.finance.searchBookings}
+          label={tFinance.searchBookings}
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -255,19 +256,19 @@ export function TransactionsTab({
       ) : null}
       <TransferEditor target={transfer} data={data} onClose={() => setTransfer(null)} />
       <Segmented
-        label={t.finance.filterKind}
+        label={tFinance.filterKind}
         value={kind}
         options={[
-          { value: 'all' as const, label: t.finance.filterAll },
-          { value: 'expense' as const, label: t.finance.expenseOne },
-          { value: 'income' as const, label: t.finance.incomeOne },
+          { value: 'all' as const, label: tFinance.filterAll },
+          { value: 'expense' as const, label: tFinance.expenseOne },
+          { value: 'income' as const, label: tFinance.incomeOne },
         ]}
         onChange={setKind}
       />
       {searching ? (
-        <p className={styles.muted}>{t.finance.searchAllMonths(inMonth.length)}</p>
+        <p className={styles.muted}>{tFinance.searchAllMonths(inMonth.length)}</p>
       ) : null}
-      {filtering && inMonth.length === 0 ? <p>{t.finance.noMatches}</p> : null}
+      {filtering && inMonth.length === 0 ? <p>{tFinance.noMatches}</p> : null}
       {days.map((d) => (
         <section key={d} aria-label={formatDay(d, dayFormat)}>
           <h3 className={styles.dayHead}>{formatDay(d, dayFormat)}</h3>
@@ -289,7 +290,7 @@ export function TransactionsTab({
                     : (account.get(x.accountId) ?? '–')
                   : x.splits?.length
                     ? t.finance.ext.split.parts(x.splits.length)
-                    : (x.categoryId && category.get(x.categoryId)) || t.finance.noCategory;
+                    : (x.categoryId && category.get(x.categoryId)) || tFinance.noCategory;
                 const remove = () =>
                   void deleteWithUndo(() =>
                     pair
@@ -309,7 +310,7 @@ export function TransactionsTab({
                       </span>
                     }
                     title={title}
-                    meta={`${metaCategory}${isTr ? '' : ` · ${account.get(x.accountId) ?? '–'}`}${x.repeat ? ` · ${t.finance.repeatMeta(t.finance.repeatOptions[x.repeat])}` : ''}`}
+                    meta={`${metaCategory}${isTr ? '' : ` · ${account.get(x.accountId) ?? '–'}`}${x.repeat ? ` · ${tFinance.repeatMeta(tFinance.repeatOptions[x.repeat])}` : ''}`}
                     onOpen={() => (pair ? setTransfer(pair) : onOpen(x))}
                     onSwipeLeft={remove}
                     swipeLeftLabel={t.actions.delete}
@@ -322,7 +323,7 @@ export function TransactionsTab({
                         .sort((a, b) => compareText(a.name, b.name))
                         .map((c) => ({
                           id: `cat-${c.id}`,
-                          group: t.finance.changeCategory,
+                          group: tFinance.changeCategory,
                           label: c.name,
                           onSelect: () =>
                             void changeWithUndo(() =>
@@ -384,7 +385,7 @@ export function AccountsTab({ data }: { data: FinanceData }) {
         {/* Secondary: the page's primary is "Buchung eintragen" in the head (one primary per view). */}
         <Button onClick={() => setTarget({ draft: true, order: data.accounts.length })}>
           <Icon name="plus" size={18} />
-          {t.finance.addAccount}
+          {tFinance.addAccount}
         </Button>
         {data.accounts.length > 1 ? (
           <Button variant="ghost" onClick={() => setTransfer({ draft: true })}>
@@ -394,12 +395,9 @@ export function AccountsTab({ data }: { data: FinanceData }) {
         ) : null}
       </div>
       {data.accounts.length === 0 ? (
-        <EmptyState
-          title={t.finance.noAccounts}
-          motif={<SignatureMark id="bankCard" size={64} />}
-        />
+        <EmptyState title={tFinance.noAccounts} motif={<SignatureMark id="bankCard" size={64} />} />
       ) : null}
-      <ItemList label={t.finance.tabs.accounts}>
+      <ItemList label={tFinance.tabs.accounts}>
         {data.accounts.map((a) => (
           <ItemRow
             key={a.id}
@@ -412,7 +410,7 @@ export function AccountsTab({ data }: { data: FinanceData }) {
                 <>
                   {kindMeta(a)}
                   <span className={blocks.notCounted} data-testid={`not-counted-${a.name}`}>
-                    {t.finance.page.notCounted}
+                    {tFinance.page.notCounted}
                   </span>
                 </>
               )
@@ -442,8 +440,8 @@ export function AccountsTab({ data }: { data: FinanceData }) {
 export function CategoriesTab({ data }: { data: FinanceData }) {
   const [target, setTarget] = useState<CategoryTarget>(null);
   const groups = [
-    { kind: 'expense' as const, title: t.finance.expenseCategories },
-    { kind: 'income' as const, title: t.finance.incomeCategories },
+    { kind: 'expense' as const, title: tFinance.expenseCategories },
+    { kind: 'income' as const, title: tFinance.incomeCategories },
   ];
   const byName = (a: { name: string }, b: { name: string }) => compareText(a.name, b.name);
   const row = (c: FinanceData['categories'][number], child: boolean) => (
@@ -481,7 +479,7 @@ export function CategoriesTab({ data }: { data: FinanceData }) {
             <div className={`${patternStyles.hstack} ${styles.groupFoot}`}>
               <Button onClick={() => setTarget({ draft: true, kind: g.kind })}>
                 <Icon name="plus" size={18} />
-                {t.finance.addCategory}
+                {tFinance.addCategory}
               </Button>
             </div>
           </section>

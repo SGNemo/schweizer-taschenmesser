@@ -2,12 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { getPlatform } from '@/core/platform';
 import type { TweakState } from '@/core/platform/optimize';
 import { useUiStore } from '@/stores/ui';
-import { t } from '@/strings';
 import { Button, Dialog, EmptyState, SelectField, Skeleton, Switch } from '@/ui';
 import { changedHere, choiceLabel, isMicrosoftSource, switchState } from '../logic/tweaks';
 import { MeasureFacts, MeasureGroup } from './MeasureGroup';
 import { tweakTitle, type TweakActions } from './useTweakActions';
 import styles from './TweakGroups.module.css';
+import { tDisk } from '@/strings.disk';
 
 /** Focus wish for the foot of the groups (no setting has this id). */
 const TOP = ':top';
@@ -51,8 +51,8 @@ export function TweakGroups({
   const foot = useRef<HTMLParagraphElement>(null);
   const resetWrap = useRef<HTMLDivElement>(null);
   const focusWish = useRef<string | null>(null);
-  const x = t.disk.tweaks;
-  const o = t.disk.opt;
+  const x = tDisk.tweaks;
+  const o = tDisk.opt;
 
   // A change can replace the very control that had the focus (two buttons become a switch, the
   // reset button leaves with the last change). The focus then goes to what stands in its place,
@@ -91,7 +91,7 @@ export function TweakGroups({
   };
 
   const openRestorePoint = () => {
-    optimize.openTool('systemProtection').catch(() => toast(t.disk.tidy.windows.openFailed));
+    optimize.openTool('systemProtection').catch(() => toast(tDisk.tidy.windows.openFailed));
   };
 
   const shown = list ? list.filter((s) => s.applicable) : [];
@@ -215,7 +215,7 @@ function Choice({
   title: string;
   onApply: (id: string) => void;
 }) {
-  const x = t.disk.tweaks;
+  const x = tDisk.tweaks;
   const [picked, setPicked] = useState<string | null>(null);
   // Whenever the active plan changes (applied, taken back, reset) the select shows it again.
   const [seen, setSeen] = useState(tweak.choice);
@@ -269,8 +269,8 @@ function Row({
   tweak: TweakState;
   onChange: (target: boolean | string) => void;
 }) {
-  const x = t.disk.tweaks;
-  const o = t.disk.opt;
+  const x = tDisk.tweaks;
+  const o = tDisk.opt;
   const title = tweakTitle(tweak.id);
   const state = switchState(tweak);
   const plan = isPlan(tweak);

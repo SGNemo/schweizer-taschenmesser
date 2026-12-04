@@ -3,6 +3,7 @@ import { UNDO_LIMIT } from '@/core/undo';
 import { t } from '@/strings';
 import { Button, Dialog } from '@/ui';
 import styles from '../routes/planner.module.css';
+import { tPlanner } from '@/strings.planner';
 
 /** One line entered in the open sheet. */
 export interface SheetEntry {
@@ -47,10 +48,10 @@ export function CaptureDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title={t.planner.add.label}
+      title={tPlanner.add.label}
       footer={
         <Button variant="secondary" onClick={onClose}>
-          {t.planner.add.done}
+          {tPlanner.add.done}
         </Button>
       }
     >
@@ -61,7 +62,7 @@ export function CaptureDialog({
           <ul
             ref={listRef}
             className={styles.sheetLog}
-            aria-label={t.planner.add.logLabel}
+            aria-label={tPlanner.add.logLabel}
             data-testid="capture-log"
           >
             {entries.map((entry, index) => (
@@ -79,7 +80,7 @@ export function CaptureDialog({
                 {entry.undo && !entry.state && index < UNDO_LIMIT ? (
                   <Button
                     variant="ghost"
-                    aria-label={t.planner.add.undoOf(entry.text)}
+                    aria-label={tPlanner.add.undoOf(entry.text)}
                     onClick={() => {
                       // The button goes: the focus stays at its line (never `body`, no keyboard sliding in).
                       (listRef.current?.children[index] as HTMLElement | undefined)?.focus();

@@ -67,6 +67,7 @@ import {
   VoiceSection,
   WeatherSection,
 } from './sectionChunks';
+import { tBackup } from '@/strings.backup';
 // Sync and Backup are the sections a person opens offline on purpose (e.g. to see why a change is
 // queued): they stay in the start bundle, every other section loads when it is opened.
 import { BackupSection } from './BackupSection';
@@ -746,13 +747,13 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 20,
     get title() {
-      return t.backup.title;
+      return tBackup.title;
     },
     get keywords() {
       return s.searchWords.backup;
     },
     render: () => (
-      <SettingsGroup id="backup" title={t.backup.title} bare>
+      <SettingsGroup id="backup" title={tBackup.title} bare>
         <BackupSection />
       </SettingsGroup>
     ),

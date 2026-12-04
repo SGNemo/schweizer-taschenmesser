@@ -49,6 +49,7 @@ import { planMarkText } from '@/core/entitylinks/planMarkRead';
 import type { Invoice } from '../schema';
 import styles from './invoices.module.css';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
+import { tInvoices } from '@/strings.invoices';
 
 type View = 'open' | 'paid' | 'all' | 'overview';
 
@@ -204,8 +205,8 @@ export default function InvoicesPage() {
     // the link stays in the detail (the page's stimulus budget).
     const onDay = i.status === 'open' ? planMarks?.get(i.id) : undefined;
     const extra = [
-      inv.partial ? t.invoices.ext.state.partial : '',
-      i.dunningLevel ? t.invoices.ext.dunning.level(i.dunningLevel) : '',
+      inv.partial ? tInvoices.ext.state.partial : '',
+      i.dunningLevel ? tInvoices.ext.dunning.level(i.dunningLevel) : '',
       onDay?.kind === 'day' ? planMarkText(onDay, day) : '',
     ]
       .filter(Boolean)
@@ -226,10 +227,10 @@ export default function InvoicesPage() {
             narrow ? (
               <>
                 <Amount className={styles.amount}>{formatMoney(i.amountMinor, i.currency)}</Amount>
-                {` · ${t.invoices.paidAt}: ${formatDay(i.paidAt ?? i.dueDate, 'd. MMM yyyy')}`}
+                {` · ${tInvoices.paidAt}: ${formatDay(i.paidAt ?? i.dueDate, 'd. MMM yyyy')}`}
               </>
             ) : (
-              `${t.invoices.paidAt}: ${formatDay(i.paidAt ?? i.dueDate, 'd. MMM yyyy')}${i.reference ? ` · ${i.reference}` : ''}`
+              `${tInvoices.paidAt}: ${formatDay(i.paidAt ?? i.dueDate, 'd. MMM yyyy')}${i.reference ? ` · ${i.reference}` : ''}`
             )
           ) : narrow ? (
             // Phone (design check G4): one meta line. The state says when it is due ("war am 17. Sep. fällig",
@@ -246,7 +247,7 @@ export default function InvoicesPage() {
               {extra ? ` · ${extra}` : ''}
             </>
           ) : (
-            `${t.invoices.dueDate}: ${formatDay(i.dueDate, 'EEE, d. MMM')}${i.reference ? ` · ${i.reference}` : ''}${i.repeat ? ` · ${t.invoices.repeatMeta(t.invoices.repeatOptions[i.repeat])}` : ''}${extra ? ` · ${extra}` : ''}`
+            `${tInvoices.dueDate}: ${formatDay(i.dueDate, 'EEE, d. MMM')}${i.reference ? ` · ${i.reference}` : ''}${i.repeat ? ` · ${tInvoices.repeatMeta(tInvoices.repeatOptions[i.repeat])}` : ''}${extra ? ` · ${extra}` : ''}`
           )
         }
         lead={
@@ -262,11 +263,11 @@ export default function InvoicesPage() {
         onSelectChange={(_, extend) => selection.toggle(i.id, extend)}
         onOpen={() => openRow(i)}
         onSwipeRight={i.status === 'open' ? () => void pay(i.id) : undefined}
-        swipeRightLabel={t.invoices.markPaid}
+        swipeRightLabel={tInvoices.markPaid}
         menu={
           i.status === 'open'
             ? [
-                { id: 'pay', label: t.invoices.markPaid, onSelect: () => void pay(i.id) },
+                { id: 'pay', label: tInvoices.markPaid, onSelect: () => void pay(i.id) },
                 // Master–detail: the row only picks the entry there; this opens its dialog at once.
                 ...(wide
                   ? [{ id: 'edit', label: t.actions.edit, onSelect: () => setTarget(i) }]
@@ -275,7 +276,7 @@ export default function InvoicesPage() {
                   ? [
                       {
                         id: 'copy',
-                        label: t.invoices.ext.pay.copyAll,
+                        label: tInvoices.ext.pay.copyAll,
                         onSelect: () => void copyPaymentData(i),
                       },
                     ]
@@ -284,7 +285,7 @@ export default function InvoicesPage() {
                   ? [
                       {
                         id: 'booking',
-                        label: t.invoices.ext.openBooking,
+                        label: tInvoices.ext.openBooking,
                         onSelect: () =>
                           void navigate(`/finance?open=inv-${i.id}-${i.payments![0]!.id}`),
                       },
@@ -298,14 +299,14 @@ export default function InvoicesPage() {
                 },
               ]
             : [
-                { id: 'open', label: t.invoices.reopen, onSelect: () => void markOpen(i.id) },
+                { id: 'open', label: tInvoices.reopen, onSelect: () => void markOpen(i.id) },
                 // Master–detail: the row only picks the entry there; this opens its dialog at once.
                 ...(wide
                   ? [{ id: 'edit', label: t.actions.edit, onSelect: () => setTarget(i) }]
                   : []),
                 {
                   id: 'booking',
-                  label: t.invoices.ext.openBooking,
+                  label: tInvoices.ext.openBooking,
                   onSelect: () => void navigate(`/finance?open=inv-${i.id}`),
                 },
                 {
@@ -329,18 +330,18 @@ export default function InvoicesPage() {
               // from the swipe and the row's menu, so the name keeps the row's width.
               narrow && i.id !== firstOpenId ? null : narrow ||
                 (wide && detail !== undefined && !roomy) ? (
-                <IconButton label={t.invoices.markPaid} onClick={() => void pay(i.id)}>
+                <IconButton label={tInvoices.markPaid} onClick={() => void pay(i.id)}>
                   <Icon name="check" />
                 </IconButton>
               ) : (
                 <Button size="sm" onClick={() => void pay(i.id)}>
-                  {t.invoices.markPaid}
+                  {tInvoices.markPaid}
                 </Button>
               )
             ) : narrow ? null : (
               // Phone: "Wieder öffnen" is in the row's menu, the payee keeps the row's width.
               <Button size="sm" variant="ghost" onClick={() => void markOpen(i.id)}>
-                {t.invoices.reopen}
+                {tInvoices.reopen}
               </Button>
             )}
           </>
@@ -364,19 +365,19 @@ export default function InvoicesPage() {
   return (
     <>
       <PageHeader
-        title={t.invoices.title}
+        title={tInvoices.title}
         // A list starts with its search row (room left for the menu at its end); an empty open view with its empty
         // state; the overview and the empty paid list start with something that needs the width.
         besideContent={inView.length > 0 || view === 'open'}
         views={
           <Tabs
-            label={t.invoices.view}
+            label={tInvoices.view}
             value={view}
             options={[
-              { value: 'open', label: t.invoices.open },
-              { value: 'paid', label: t.invoices.paid },
-              { value: 'all', label: t.invoices.ext.views.all },
-              { value: 'overview', label: t.invoices.ext.overview.tab },
+              { value: 'open', label: tInvoices.open },
+              { value: 'paid', label: tInvoices.paid },
+              { value: 'all', label: tInvoices.ext.views.all },
+              { value: 'overview', label: tInvoices.ext.overview.tab },
             ]}
             onChange={setView}
           />
@@ -389,7 +390,7 @@ export default function InvoicesPage() {
           onClick={() => setTarget({ draft: true })}
         >
           <Icon name="plus" size={18} />
-          {t.invoices.add}
+          {tInvoices.add}
         </PageAction>
         <StartDataMenu moduleId="invoices" items={[advancedItem]} />
       </PageHeader>
@@ -417,7 +418,7 @@ export default function InvoicesPage() {
       ) : (
         <SplitView
           enabled={wide && detail !== undefined}
-          asideLabel={t.invoices.ext.detail.label}
+          asideLabel={tInvoices.ext.detail.label}
           aside={
             detail ? (
               <InvoiceDetail
@@ -431,10 +432,10 @@ export default function InvoicesPage() {
           {inView.length > 0 ? (
             <div className={styles.listBar}>
               <TextField
-                label={t.invoices.ext.search.label}
+                label={tInvoices.ext.search.label}
                 labelHidden
                 type="search"
-                placeholder={t.invoices.ext.search.placeholder}
+                placeholder={tInvoices.ext.search.placeholder}
                 data-list-search
                 value={query}
                 onChange={(e) => {
@@ -451,7 +452,7 @@ export default function InvoicesPage() {
                   onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
                   data-testid="invoices-select"
                 >
-                  {t.invoices.ext.batch.select}
+                  {tInvoices.ext.batch.select}
                 </Button>
               ) : null}
             </div>
@@ -459,32 +460,32 @@ export default function InvoicesPage() {
           {selecting ? (
             <SelectionBar count={ticked.length} onCancel={stopSelecting}>
               <Button variant="primary" onClick={() => void payPicked()}>
-                {t.invoices.markPaid}
+                {tInvoices.markPaid}
               </Button>
               {ticked.length < selectable.length ? (
                 <Button variant="ghost" onClick={selection.selectAll}>
-                  {t.invoices.ext.batch.selectAll}
+                  {tInvoices.ext.batch.selectAll}
                 </Button>
               ) : null}
             </SelectionBar>
           ) : null}
           {noMatch ? (
             <p className={styles.noMatch} data-testid="invoices-no-match">
-              {t.invoices.ext.search.none(query.trim())}{' '}
+              {tInvoices.ext.search.none(query.trim())}{' '}
               <Button variant="ghost" size="sm" onClick={() => setQuery('')}>
-                {t.invoices.ext.search.clear}
+                {tInvoices.ext.search.clear}
               </Button>
             </p>
           ) : null}
           {invoices && inView.length === 0 ? (
             <EmptyState
-              title={view === 'paid' ? t.invoices.emptyPaid : t.invoices.empty}
+              title={view === 'paid' ? tInvoices.emptyPaid : tInvoices.empty}
               testId="invoices-empty"
               motif={<SignatureMark id="bill" size={64} />}
             >
               {emptyOpen ? (
                 <Button variant="primary" onClick={() => setTarget({ draft: true })}>
-                  {t.invoices.add}
+                  {tInvoices.add}
                 </Button>
               ) : null}
             </EmptyState>
@@ -498,9 +499,9 @@ export default function InvoicesPage() {
             </div>
           ) : null}
           {view === 'open' ? (
-            <GroupedList listId="invoices" groups={openGroups} label={t.invoices.title} />
+            <GroupedList listId="invoices" groups={openGroups} label={tInvoices.title} />
           ) : (
-            <ItemList label={t.invoices.title}>{shown.map((i) => renderRow(i))}</ItemList>
+            <ItemList label={tInvoices.title}>{shown.map((i) => renderRow(i))}</ItemList>
           )}
         </SplitView>
       )}

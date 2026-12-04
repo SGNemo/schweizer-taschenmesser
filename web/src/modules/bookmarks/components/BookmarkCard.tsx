@@ -3,13 +3,13 @@ import type { Stored } from '@/core/db/types';
 import { PlanMarkLink } from '@/core/entitylinks/PlanMark';
 import type { PlanMarkState } from '@/core/entitylinks/planMarkRead';
 import { useModuleStates } from '@/core/modules/activation';
-import { t } from '@/strings';
 import { RowMenu } from '@/ui';
 import { hostOf, linkOf, statusOf } from '../logic';
 import { usePreviewImage } from '../preview';
 import type { BookmarkItem } from '../schema';
 import { bookmarkMenu } from './BookmarkRow';
 import styles from './BookmarkCard.module.css';
+import { tBookmarks } from '@/strings.bookmarks';
 
 /** First letter of the site (or the title) on a tile in the module hue: the card's "picture" without a preview. */
 const monogramOf = (item: BookmarkItem): string =>
@@ -80,8 +80,8 @@ export function BookmarkCard({
         )}
         <p className={styles.meta}>
           {[
-            t.bookmarks.kinds[item.kind],
-            status === 'open' ? undefined : t.bookmarks.statuses[status],
+            tBookmarks.kinds[item.kind],
+            status === 'open' ? undefined : tBookmarks.statuses[status],
             site,
           ]
             .filter(Boolean)
@@ -102,7 +102,7 @@ export function BookmarkCard({
       </div>
       <div className={styles.menu}>
         <RowMenu
-          label={`${t.bookmarks.moreOptions}: ${item.title}`}
+          label={`${tBookmarks.moreOptions}: ${item.title}`}
           open={menuOpen}
           onOpenChange={setMenuOpen}
           items={bookmarkMenu(item, {

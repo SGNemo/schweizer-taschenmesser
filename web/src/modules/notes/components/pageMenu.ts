@@ -7,6 +7,7 @@ import { SORT_MODES, type SortMode } from '../logic';
 import { TEMPLATE_IDS, type TemplateId } from '../templates';
 import type { Stored } from '@/core/db/types';
 import type { Note } from '../schema';
+import { tNotes } from '@/strings.notes';
 
 export interface PageMenuActions {
   onTogglePin: (page: Stored<Note>) => void;
@@ -25,13 +26,13 @@ export function pageMenuItems(page: Stored<Note>, a: PageMenuActions): RowMenuIt
   return [
     {
       id: 'pin',
-      label: page.pinned ? t.notes.unpin : t.notes.pin,
+      label: page.pinned ? tNotes.unpin : tNotes.pin,
       onSelect: () => a.onTogglePin(page),
     },
-    { id: 'move', label: t.notes.moveTo, onSelect: () => a.onMove(page) },
+    { id: 'move', label: tNotes.moveTo, onSelect: () => a.onMove(page) },
     // New page actions go here (before delete).
     ...(a.onPlan
-      ? [{ id: 'plan', label: t.notes.plan.action, onSelect: () => a.onPlan!(page) }]
+      ? [{ id: 'plan', label: tNotes.plan.action, onSelect: () => a.onPlan!(page) }]
       : []),
     // „An dein Handy senden“ (device exchange, package 3): the page as plain text; only while a device may take it
     ...sendToDeviceItems(
@@ -67,44 +68,40 @@ export interface HeadMenuOptions {
  */
 export function headMenuItems(o: HeadMenuOptions): RowMenuItem[] {
   return [
-    ...(o.onHistory ? [{ id: 'history', label: t.notes.history, onSelect: o.onHistory }] : []),
+    ...(o.onHistory ? [{ id: 'history', label: tNotes.history, onSelect: o.onHistory }] : []),
     ...(o.writing
       ? [
           {
             id: 'writing',
-            label: t.notes.writingMode,
+            label: tNotes.writingMode,
             checked: o.writing.on,
             onSelect: o.writing.toggle,
           },
-          { id: 'fullscreen', label: t.notes.fullscreen, onSelect: o.writing.fullscreen },
+          { id: 'fullscreen', label: tNotes.fullscreen, onSelect: o.writing.fullscreen },
         ]
       : []),
     ...(o.onClearScratch
-      ? [{ id: 'clear', label: t.notes.scratchClear, onSelect: o.onClearScratch }]
+      ? [{ id: 'clear', label: tNotes.scratchClear, onSelect: o.onClearScratch }]
       : []),
     {
       id: 'blank',
-      label: t.notes.templates.blank,
+      label: tNotes.templates.blank,
       onSelect: o.onNewPage,
-      group: t.notes.templates.button,
+      group: tNotes.templates.button,
     },
     ...TEMPLATE_IDS.map((id) => ({
       id,
-      label: t.notes.templates[id],
+      label: tNotes.templates[id],
       onSelect: () => o.onTemplate(id),
-      group: t.notes.templates.button,
+      group: tNotes.templates.button,
     })),
     ...SORT_MODES.map((m) => ({
       id: `sort-${m}`,
       label:
-        m === 'recent'
-          ? t.notes.sortRecent
-          : m === 'title'
-            ? t.notes.sortTitle
-            : t.notes.sortManual,
+        m === 'recent' ? tNotes.sortRecent : m === 'title' ? tNotes.sortTitle : tNotes.sortManual,
       onSelect: () => o.onSort(m),
       checked: o.sort === m,
-      group: t.notes.sort,
+      group: tNotes.sort,
     })),
   ];
 }

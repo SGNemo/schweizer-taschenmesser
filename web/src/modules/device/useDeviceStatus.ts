@@ -1,6 +1,5 @@
 import { anyLoading, useDeviceLines, useSettled, type StatusLine } from '@/core/status/lines';
 import { calmPoint, needingLook } from '@/core/status/summary';
-import { t } from '@/strings';
 import {
   useAutostartLine,
   useDriveLine,
@@ -8,6 +7,7 @@ import {
   useNetworkLine,
   useNextBackupLine,
 } from './lines';
+import { tDevice } from '@/strings.device';
 
 export interface StatusGroup {
   id: 'backup' | 'sync' | 'storage' | 'app';
@@ -33,7 +33,7 @@ export function useDeviceStatus(): {
   ready: boolean;
 } {
   const core = useDeviceLines();
-  const g = t.device.groups;
+  const g = tDevice.groups;
   const groups: StatusGroup[] = [
     { id: 'backup', title: g.backup, lines: present([core.backup, useNextBackupLine()]) },
     { id: 'sync', title: g.sync, lines: present([core.sync, useLanHubLine()]) },

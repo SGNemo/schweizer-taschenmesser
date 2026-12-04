@@ -10,15 +10,15 @@ import {
   peekVaultEntry,
   type VaultEntryHandoff,
 } from '@/core/handoff/vaultEntry';
-import { t } from '@/strings';
 import AccountsPage from '../routes/AccountsPage';
 import { createVault, decryptAll, isReadable, lockVault, resetAttempts } from '../vault';
+import { tAccounts } from '@/strings.accounts';
 
 configure({ asyncUtilTimeout: 8000 });
 
 const FAST = { m: 64, t: 1, p: 1 };
 const MASTER = 'Master-Passwort-Nr-1'; // gitleaks:allow (test fixture)
-const f = t.accounts.fields;
+const f = tAccounts.fields;
 const entry: VaultEntryHandoff = {
   title: 'Anonyme Persona: Anna Beispiel',
   username: 'anna.beispiel42',
@@ -56,7 +56,7 @@ describe('vault: entry handed over by a tool', () => {
   it('opens the new-entry form with everything filled in, takes the entry and drops the flag', async () => {
     offerVaultEntry(entry);
     page('/accounts?handoff=1');
-    const dialog = await screen.findByRole('dialog', { name: t.accounts.add });
+    const dialog = await screen.findByRole('dialog', { name: tAccounts.add });
     expect(screen.getByLabelText(f.title)).toHaveValue(entry.title);
     expect(screen.getByLabelText(f.username)).toHaveValue(entry.username);
     expect(screen.getByLabelText(f.password, { exact: true })).toHaveValue(entry.password);
@@ -72,9 +72,9 @@ describe('vault: entry handed over by a tool', () => {
     const user = userEvent.setup();
     offerVaultEntry(entry);
     page('/accounts?handoff=1');
-    const dialog = await screen.findByRole('dialog', { name: t.accounts.add });
-    await user.click(within(dialog).getByRole('button', { name: t.accounts.add }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: t.accounts.add })).toBeNull());
+    const dialog = await screen.findByRole('dialog', { name: tAccounts.add });
+    await user.click(within(dialog).getByRole('button', { name: tAccounts.add }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: tAccounts.add })).toBeNull());
     const saved = (await decryptAll()).filter(isReadable);
     expect(saved).toHaveLength(1);
     expect(saved[0]!.data).toMatchObject({
@@ -92,13 +92,13 @@ describe('vault: entry handed over by a tool', () => {
   it('does nothing without the flag, and nothing once the entry has expired or is gone', async () => {
     offerVaultEntry(entry);
     page('/accounts');
-    await screen.findByRole('button', { name: t.accounts.add });
-    expect(screen.queryByRole('dialog', { name: t.accounts.add })).toBeNull();
+    await screen.findByRole('button', { name: tAccounts.add });
+    expect(screen.queryByRole('dialog', { name: tAccounts.add })).toBeNull();
     cleanup();
     clearVaultEntry();
     page('/accounts?handoff=1');
-    await screen.findByRole('button', { name: t.accounts.add });
-    expect(screen.queryByRole('dialog', { name: t.accounts.add })).toBeNull();
+    await screen.findByRole('button', { name: tAccounts.add });
+    expect(screen.queryByRole('dialog', { name: tAccounts.add })).toBeNull();
   });
 
   it('waits behind the unlock while the vault is locked', async () => {
@@ -106,20 +106,20 @@ describe('vault: entry handed over by a tool', () => {
     lockVault();
     offerVaultEntry(entry);
     page('/accounts?handoff=1');
-    const master = await screen.findByLabelText(t.accounts.lock.password);
-    expect(screen.queryByRole('dialog', { name: t.accounts.add })).toBeNull();
+    const master = await screen.findByLabelText(tAccounts.lock.password);
+    expect(screen.queryByRole('dialog', { name: tAccounts.add })).toBeNull();
     expect(peekVaultEntry()).toEqual(entry);
     await user.type(master, MASTER);
-    await user.click(screen.getByRole('button', { name: t.accounts.lock.unlock }));
-    await screen.findByRole('dialog', { name: t.accounts.add });
+    await user.click(screen.getByRole('button', { name: tAccounts.lock.unlock }));
+    await screen.findByRole('dialog', { name: tAccounts.add });
     expect(screen.getByLabelText(f.username)).toHaveValue(entry.username);
   });
 
   it('a normal new entry is still empty', async () => {
     const user = userEvent.setup();
     page('/accounts');
-    await user.click(await screen.findByRole('button', { name: t.accounts.add }));
-    await screen.findByRole('dialog', { name: t.accounts.add });
+    await user.click(await screen.findByRole('button', { name: tAccounts.add }));
+    await screen.findByRole('dialog', { name: tAccounts.add });
     expect(screen.getByLabelText(f.title)).toHaveValue('');
     expect(screen.getByLabelText(f.username)).toHaveValue('');
     expect(screen.getByLabelText(f.password, { exact: true })).toHaveValue('');

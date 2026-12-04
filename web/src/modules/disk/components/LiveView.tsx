@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DiskNode } from '@/core/platform/disk';
-import { t } from '@/strings';
 import { Segmented } from '@/ui';
 import { formatBytes, formatCount } from '../format';
 import { minBytesFor, sortNodes } from '../logic/tree';
@@ -10,6 +9,7 @@ import { NodeList } from './NodeList';
 import { TreemapView } from './TreemapView';
 import palette from './Palette.module.css';
 import styles from './LiveView.module.css';
+import { tDisk } from '@/strings.disk';
 
 const noop = () => undefined;
 
@@ -58,43 +58,43 @@ export function LiveView({ scanId }: { scanId: number }) {
   );
   // The map's name counts the top-level tiles, so the pending note counts the same entries.
   const pendingTop = useMemo(() => topLevel.filter((n) => n.pending).length, [topLevel]);
-  const mapLabel = `${t.disk.scan.liveMapLabel(topLevel.length)}${
-    pendingTop > 0 ? ` ${t.disk.scan.pendingCount(pendingTop)}` : ''
+  const mapLabel = `${tDisk.scan.liveMapLabel(topLevel.length)}${
+    pendingTop > 0 ? ` ${tDisk.scan.pendingCount(pendingTop)}` : ''
   }`;
   const pendingNote = useCallback(
-    (n: DiskNode) => (n.pending ? t.disk.scan.pendingShort : undefined),
+    (n: DiskNode) => (n.pending ? tDisk.scan.pendingShort : undefined),
     [],
   );
   const tooltip = useCallback(
     (n: DiskNode) => (
       <>
-        <strong>{n.kind === 'small' ? t.disk.scan.smallFiles(n.files) : n.name}</strong>
+        <strong>{n.kind === 'small' ? tDisk.scan.smallFiles(n.files) : n.name}</strong>
         <dl>
-          <dt>{t.disk.details.used}</dt>
+          <dt>{tDisk.details.used}</dt>
           <dd>{formatBytes(n.bytes)}</dd>
-          <dt>{t.disk.details.files}</dt>
+          <dt>{tDisk.details.files}</dt>
           <dd>{formatCount(n.files)}</dd>
         </dl>
-        {n.pending ? <p className={styles.pending}>{t.disk.scan.pendingNote}</p> : null}
+        {n.pending ? <p className={styles.pending}>{tDisk.scan.pendingNote}</p> : null}
       </>
     ),
     [],
   );
 
   return (
-    <section className={`${palette.palette} ${styles.live}`} aria-label={t.disk.scan.liveLabel}>
+    <section className={`${palette.palette} ${styles.live}`} aria-label={tDisk.scan.liveLabel}>
       <Segmented
-        label={t.disk.views.label}
+        label={tDisk.views.label}
         value={view}
         options={[
-          { value: 'map', label: t.disk.views.map },
-          { value: 'list', label: t.disk.views.list },
+          { value: 'map', label: tDisk.views.map },
+          { value: 'list', label: tDisk.views.list },
         ]}
         onChange={setView}
       />
       {!root ? (
         <p className={styles.waiting} role="status">
-          {t.disk.scan.liveEmpty}
+          {tDisk.scan.liveEmpty}
         </p>
       ) : view === 'map' ? (
         <>
@@ -108,7 +108,7 @@ export function LiveView({ scanId }: { scanId: number }) {
             onSelect={noop}
             onUp={noop}
             tooltip={tooltip}
-            emptyText={t.disk.scan.liveEmpty}
+            emptyText={tDisk.scan.liveEmpty}
             ariaLabel={mapLabel}
             testId="live-map"
           />
@@ -120,12 +120,12 @@ export function LiveView({ scanId }: { scanId: number }) {
           total={root.bytes}
           selectedId={null}
           note={pendingNote}
-          label={t.disk.scan.liveList}
+          label={tDisk.scan.liveList}
         />
       )}
       <p className={styles.hint} id="disk-map-help">
-        {view === 'map' && root ? `${t.disk.scan.pendingLegend} · ` : ''}
-        {t.disk.scan.liveHint}
+        {view === 'map' && root ? `${tDisk.scan.pendingLegend} · ` : ''}
+        {tDisk.scan.liveHint}
       </p>
     </section>
   );

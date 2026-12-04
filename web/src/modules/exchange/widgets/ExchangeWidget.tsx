@@ -1,9 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { getPlatform } from '@/core/platform';
-import { t } from '@/strings';
 import { StatusWidget } from '@/ui';
 import { itemRepo } from '../repo';
 import { useExchangeView } from '../state';
+import { tExchange } from '@/strings.exchange';
 
 /**
  * Home screen: what is new from the other device (not looked at since the page was open), never
@@ -29,8 +29,8 @@ export default function ExchangeWidget() {
     return (
       <StatusWidget
         icon="swap"
-        state={t.exchange.unsupported}
-        action={{ label: t.exchange.widget.open, to: '/exchange' }}
+        state={tExchange.unsupported}
+        action={{ label: tExchange.widget.open, to: '/exchange' }}
       />
     );
   }
@@ -39,13 +39,13 @@ export default function ExchangeWidget() {
       icon="swap"
       state={
         fresh
-          ? t.exchange.widget.fresh(fresh)
+          ? tExchange.widget.fresh(fresh)
           : asking
-            ? t.exchange.widget.asking(asking)
-            : t.exchange.widget.nothing
+            ? tExchange.widget.asking(asking)
+            : tExchange.widget.nothing
       }
-      hint={fresh && asking ? t.exchange.widget.asking(asking) : undefined}
-      action={{ label: t.exchange.widget.open, to: '/exchange' }}
+      hint={fresh && asking ? tExchange.widget.asking(asking) : undefined}
+      action={{ label: tExchange.widget.open, to: '/exchange' }}
     />
   );
 }

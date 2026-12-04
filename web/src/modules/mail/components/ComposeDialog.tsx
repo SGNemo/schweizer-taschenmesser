@@ -21,15 +21,14 @@ import {
 } from '../snippets';
 import { MailError } from './MailError';
 import styles from './mail.module.css';
+import { tMail } from '@/strings.mail';
 
 const size = (n: number) =>
   n >= 1_048_576 ? `${(n / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
 
 function problemText(p: ComposeProblem): string {
-  if (p.code === 'bad-address') return t.mail.write.compose.invalidAddress(p.invalid.join(', '));
-  return p.code === 'no-recipient'
-    ? t.mail.write.compose.noRecipient
-    : t.mail.write.compose.tooLarge;
+  if (p.code === 'bad-address') return tMail.write.compose.invalidAddress(p.invalid.join(', '));
+  return p.code === 'no-recipient' ? tMail.write.compose.noRecipient : tMail.write.compose.tooLarge;
 }
 
 /**
@@ -82,7 +81,7 @@ export function ComposeDialog({
     try {
       const saved = await mailSaveDraft(account, mail, s.draftId);
       set({ draftId: saved.id });
-      toast(t.mail.write.compose.draftSaved);
+      toast(tMail.write.compose.draftSaved);
       onClose();
     } catch {
       setDraftError(true);
@@ -96,7 +95,7 @@ export function ComposeDialog({
     if (files.length > 0)
       set({ attachments: [...s.attachments, ...files], forwardNote: undefined });
     setProblem(
-      tooLarge.length > 0 ? t.mail.write.compose.fileTooLarge(tooLarge.join(', ')) : undefined,
+      tooLarge.length > 0 ? tMail.write.compose.fileTooLarge(tooLarge.join(', ')) : undefined,
     );
   }
 
@@ -107,68 +106,68 @@ export function ComposeDialog({
     <Dialog
       open
       onClose={onClose}
-      title={step === 'review' ? t.mail.write.review.title : title}
+      title={step === 'review' ? tMail.write.review.title : title}
       size="roomy"
       askAfterTyping={step === 'edit' && dirty}
     >
       {step === 'review' && mail ? (
         <div className={styles.panel} data-testid="mail-review">
           <dl className={styles.review}>
-            <dt>{t.mail.write.compose.to}</dt>
+            <dt>{tMail.write.compose.to}</dt>
             <dd>
               {[...mail.to, ...mail.cc, ...mail.bcc]
                 .map((a) => (a.name ? `${a.name} <${a.email}>` : a.email))
                 .join(', ')}
             </dd>
-            <dt>{t.mail.write.compose.subject}</dt>
-            <dd>{mail.subject || t.mail.write.review.noSubject}</dd>
-            <dt>{t.mail.write.compose.body}</dt>
+            <dt>{tMail.write.compose.subject}</dt>
+            <dd>{mail.subject || tMail.write.review.noSubject}</dd>
+            <dt>{tMail.write.compose.body}</dt>
             <dd className={styles.reviewBody}>
-              {mail.text.trim() || t.mail.write.review.emptyBody}
+              {mail.text.trim() || tMail.write.review.emptyBody}
             </dd>
             {mail.attachments.length > 0 ? (
               <>
-                <dt>{t.mail.write.compose.attachments}</dt>
+                <dt>{tMail.write.compose.attachments}</dt>
                 <dd>{mail.attachments.map((a) => a.filename).join(', ')}</dd>
               </>
             ) : null}
           </dl>
-          <p className={styles.hint}>{t.mail.write.review.hint}</p>
+          <p className={styles.hint}>{tMail.write.review.hint}</p>
           <div className={styles.row}>
-            <Button onClick={() => setStep('edit')}>{t.mail.write.review.back}</Button>
+            <Button onClick={() => setStep('edit')}>{tMail.write.review.back}</Button>
             <Button variant="primary" data-autofocus onClick={confirmSend}>
-              {t.mail.write.review.confirm}
+              {tMail.write.review.confirm}
             </Button>
           </div>
         </div>
       ) : (
         <div className={styles.panel}>
           <TextField
-            label={t.mail.write.compose.to}
+            label={tMail.write.compose.to}
             value={s.to}
             onChange={(e) => set({ to: e.target.value })}
             data-autofocus={!s.to}
           />
           <TextField
-            label={t.mail.write.compose.cc}
+            label={tMail.write.compose.cc}
             value={s.cc}
             onChange={(e) => set({ cc: e.target.value })}
           />
           <details>
-            <summary>{t.mail.write.compose.moreRecipients}</summary>
+            <summary>{tMail.write.compose.moreRecipients}</summary>
             <TextField
-              label={t.mail.write.compose.bcc}
+              label={tMail.write.compose.bcc}
               value={s.bcc}
               onChange={(e) => set({ bcc: e.target.value })}
             />
           </details>
           <TextField
-            label={t.mail.write.compose.subject}
+            label={tMail.write.compose.subject}
             value={s.subject}
             onChange={(e) => set({ subject: e.target.value })}
           />
           <TextArea
-            label={t.mail.write.compose.body}
+            label={tMail.write.compose.body}
             rows={10}
             value={s.text}
             onChange={(e) => set({ text: e.target.value })}
@@ -176,9 +175,9 @@ export function ComposeDialog({
           />
           {/* Folded: a quiet way to the user's own texts; nothing is inserted by itself. */}
           <details className={styles.snippets}>
-            <summary>{t.mail.write.compose.snippets}</summary>
+            <summary>{tMail.write.compose.snippets}</summary>
             {snippets.length === 0 ? (
-              <p className={styles.hint}>{t.mail.write.compose.snippetsEmpty}</p>
+              <p className={styles.hint}>{tMail.write.compose.snippetsEmpty}</p>
             ) : (
               <ul className={styles.attachments}>
                 {snippets.map((sn, i) => (
@@ -188,20 +187,20 @@ export function ComposeDialog({
                     </span>
                     <span className={styles.row}>
                       <Button
-                        aria-label={t.mail.write.compose.snippetInsert(sn.name)}
+                        aria-label={tMail.write.compose.snippetInsert(sn.name)}
                         onClick={() => {
                           set({ text: insertSnippet(s.text, sn, s.prefill) });
                           setSnippetNote(undefined);
                         }}
                       >
-                        {t.mail.write.compose.snippetInsertLabel}
+                        {tMail.write.compose.snippetInsertLabel}
                       </Button>
                       <IconButton
-                        label={t.mail.write.compose.snippetRemove(sn.name)}
+                        label={tMail.write.compose.snippetRemove(sn.name)}
                         onClick={() => {
                           setSnippets(removeSnippet(sn.text));
                           setSnippetNote({
-                            text: t.mail.write.compose.snippetRemoved(sn.name),
+                            text: tMail.write.compose.snippetRemoved(sn.name),
                             undo: { snippet: sn, at: i },
                           });
                         }}
@@ -219,17 +218,15 @@ export function ComposeDialog({
               disabled={s.fromDraft || ownText(s.text, s.prefill).trim() === ''}
               onClick={() => {
                 if (snippets.length >= SNIPPETS_MAX)
-                  return setSnippetNote({ text: t.mail.write.compose.snippetsFull });
+                  return setSnippetNote({ text: tMail.write.compose.snippetsFull });
                 const { list, added } = addSnippet(ownText(s.text, s.prefill));
                 setSnippets(list);
                 setSnippetNote({
-                  text: added
-                    ? t.mail.write.compose.snippetSaved
-                    : t.mail.write.compose.snippetKnown,
+                  text: added ? tMail.write.compose.snippetSaved : tMail.write.compose.snippetKnown,
                 });
               }}
             >
-              {t.mail.write.compose.snippetSave}
+              {tMail.write.compose.snippetSave}
             </Button>
             {/* Said here, not in a toast: the compose window is modal and would cover it. */}
             <p className={styles.hint} aria-live="polite">
@@ -248,17 +245,17 @@ export function ComposeDialog({
                         setSnippetNote(
                           list.some((x) => x.text === snippet.text)
                             ? undefined
-                            : { text: t.mail.write.compose.snippetsFull },
+                            : { text: tMail.write.compose.snippetsFull },
                         );
                       }}
                     >
-                      {t.mail.write.undo}
+                      {tMail.write.undo}
                     </Button>
                   ) : null}
                 </>
               ) : null}
             </p>
-            <p className={styles.hint}>{t.mail.write.compose.snippetsHint}</p>
+            <p className={styles.hint}>{tMail.write.compose.snippetsHint}</p>
           </details>
           <div>
             {s.attachments.length > 0 ? (
@@ -269,7 +266,7 @@ export function ComposeDialog({
                       {a.filename} <span className={styles.meta}>({size(a.data.length)})</span>
                     </span>
                     <Button
-                      aria-label={t.mail.write.compose.removeAttachment(a.filename)}
+                      aria-label={tMail.write.compose.removeAttachment(a.filename)}
                       onClick={() =>
                         set({
                           attachments: s.attachments.filter((_, j) => j !== i),
@@ -288,8 +285,8 @@ export function ComposeDialog({
                 {s.forwardNote}
               </p>
             ) : null}
-            <Button onClick={() => void attach()}>{t.mail.write.compose.attach}</Button>
-            <p className={styles.hint}>{t.mail.write.compose.attachNote}</p>
+            <Button onClick={() => void attach()}>{tMail.write.compose.attach}</Button>
+            <p className={styles.hint}>{tMail.write.compose.attachNote}</p>
           </div>
           {problem ? (
             <p className={styles.problem} role="alert">
@@ -299,22 +296,22 @@ export function ComposeDialog({
           {draftError ? <MailError code="denied" /> : null}
           {!canSend ? (
             <p className={styles.hint}>
-              {t.mail.write.compose.noSendPermission}{' '}
+              {tMail.write.compose.noSendPermission}{' '}
               <Link to={settingsPath('verbindungen', 'connectors')} onClick={onClose}>
                 {t.mail.panel.manage}
               </Link>
             </p>
           ) : null}
           <div className={styles.row}>
-            <Button onClick={onClose}>{t.mail.write.compose.discard}</Button>
+            <Button onClick={onClose}>{tMail.write.compose.discard}</Button>
             {canDraft ? (
               <Button disabled={busy} onClick={() => void saveDraft()}>
-                {t.mail.write.compose.saveDraft}
+                {tMail.write.compose.saveDraft}
               </Button>
             ) : null}
             {canSend ? (
               <Button variant="primary" onClick={review}>
-                {t.mail.write.compose.send}
+                {tMail.write.compose.send}
               </Button>
             ) : null}
           </div>

@@ -24,7 +24,6 @@ import {
 } from '@/core/modules/PlanPanelHost';
 import type { PlanPanelProps } from '@/core/modules/types';
 import { useSettings } from '@/core/settings/settings';
-import { t } from '@/strings';
 import { Button } from '@/ui';
 import { closeAnswered } from '../answered';
 import { DEMO_ACCOUNT, DEMO_EMAIL, loadPlanThread, type CachedThreadView } from '../cache';
@@ -35,6 +34,8 @@ import { openPlanCompose } from '../planCompose';
 import { PlanQueue } from './PlanQueue';
 import { settings } from '../settings';
 import { composeOf } from './ThreadView';
+import { tMail } from '@/strings.mail';
+import { tPlanner } from '@/strings.planner';
 
 const DEMO_REF: MailAccountRef = { key: DEMO_ACCOUNT, connectorId: 'demo', email: DEMO_EMAIL };
 
@@ -75,7 +76,7 @@ function replyOf(
       subject: withPrefix('Re', th.subject),
       threadId: th.id,
     }),
-    t.mail.write.compose.titleReply,
+    tMail.write.compose.titleReply,
   ];
 }
 
@@ -94,7 +95,7 @@ function ThreadPanel({ id }: PlanPanelProps) {
   if (read === null)
     return (
       <>
-        <PanelNote>{t.planner.panel.unavailable}</PanelNote>
+        <PanelNote>{tPlanner.panel.unavailable}</PanelNote>
         <PlanPanelFoot />
       </>
     );
@@ -126,7 +127,7 @@ function ThreadPanel({ id }: PlanPanelProps) {
         {answered ? (
           <>
             <PanelText kind="meta" as="span">
-              {t.mail.answered.question}
+              {tMail.answered.question}
             </PanelText>
             <Button
               variant="secondary"
@@ -134,9 +135,9 @@ function ThreadPanel({ id }: PlanPanelProps) {
               disabled={busy}
               onClick={done}
               // As on the mail row: which mail is done, for a list of buttons (starts with the visible word).
-              aria-label={t.mail.answered.doneFor(subjectOf(th.subject))}
+              aria-label={tMail.answered.doneFor(subjectOf(th.subject))}
             >
-              {t.mail.answered.done}
+              {tMail.answered.done}
             </Button>
           </>
         ) : (
@@ -147,7 +148,7 @@ function ThreadPanel({ id }: PlanPanelProps) {
               openPlanCompose({ state, title, account });
             }}
           >
-            {t.mail.write.reply}
+            {tMail.write.reply}
           </Button>
         )}
       </PlanPanelFoot>

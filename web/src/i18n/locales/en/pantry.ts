@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { PantryStrings } from '@/strings.pantry';
 
-export const pantry: Strings['pantry'] = {
+export const pantry: Strings['pantry'] & PantryStrings = {
   meta: {
     name: 'Pantry',
     description:

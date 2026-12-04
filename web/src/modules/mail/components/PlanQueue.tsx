@@ -16,6 +16,7 @@ import type { CachedThreadView } from '../cache';
 import { deletedThreads, planMany, plannedThreads, planTitle } from '../planMail';
 import { QUEUE_ROUTE, waitingQueue } from '../queue';
 import { PlanAllDialog } from './PlanAllDialog';
+import { tMail } from '@/strings.mail';
 
 async function readQueue() {
   const accounts = await Promise.all(
@@ -78,7 +79,7 @@ export function PlanQueue() {
             setOpen(nextWaiting(at));
             // A failed save says so in mail's own words (no content); nothing half-written stays (planMany's undo).
             planMany(dialog.account, picked, () => undefined, dialog.deleted).catch(() =>
-              useUiStore.getState().toast(t.mail.plan.failed),
+              useUiStore.getState().toast(tMail.plan.failed),
             );
           }}
         />

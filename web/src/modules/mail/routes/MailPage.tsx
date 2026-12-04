@@ -86,6 +86,7 @@ import { useLocalSearch } from '../useLocalSearch';
 import type { HitLine } from '../searchIndex';
 import { Highlight } from '../components/Highlight';
 import { useMailSummary } from '../useSummary';
+import { tMail } from '@/strings.mail';
 
 const GROUPS: DayGroup[] = ['today', 'yesterday', 'week', 'older'];
 const DEFAULT_LABELS: MailLabel[] = ['INBOX', 'STARRED', 'IMPORTANT', 'SENT'].map((id) => ({
@@ -200,7 +201,7 @@ function ThreadList({
                     the meta line instead. */}
                 {planned.has(th.id) && !(plannerOn && dayOf(th.id)) ? (
                   <span className={styles.planMark} data-testid="mail-in-plan">
-                    {plannerOn ? t.mail.plan.mark : t.mail.plan.todo.mark} ·{' '}
+                    {plannerOn ? tMail.plan.mark : tMail.plan.todo.mark} ·{' '}
                   </span>
                 ) : null}
                 {shortWhen(th.date)}
@@ -233,7 +234,7 @@ function ThreadList({
               <Button
                 size="sm"
                 variant="ghost"
-                aria-label={t.mail.plan.actionFor(planLabel, titleOf(th))}
+                aria-label={tMail.plan.actionFor(planLabel, titleOf(th))}
                 onClick={() => onPlan(th)}
                 data-testid="mail-plan-row"
               >
@@ -246,7 +247,7 @@ function ThreadList({
         >
           {hitLines?.get(th.id) ? (
             <p className={styles.hitLine} data-testid="mail-hit-line">
-              {hitLines.get(th.id)!.kind === 'file' ? t.mail.find.inFile : t.mail.find.inText}
+              {hitLines.get(th.id)!.kind === 'file' ? tMail.find.inFile : tMail.find.inText}
               {': '}
               <Highlight text={hitLines.get(th.id)!.text} terms={terms} />
             </p>
@@ -286,7 +287,7 @@ function ThreadList({
               {sec.more ? (
                 <div className={styles.row}>
                   <Button variant="ghost" onClick={sec.more.onShow}>
-                    {t.mail.find.onDeviceMore(sec.more.count)}
+                    {tMail.find.onDeviceMore(sec.more.count)}
                   </Button>
                 </div>
               ) : null}
@@ -310,14 +311,9 @@ const NO_PLANS: ReadonlyMap<string, string> = new Map();
 function AnsweredLine({ title, onDone }: { title: string; onDone: () => void }) {
   return (
     <p className={styles.invoiceLine} data-testid="mail-answered">
-      <span className={styles.invoiceText}>{t.mail.answered.question}</span>
-      <Button
-        size="sm"
-        variant="ghost"
-        aria-label={t.mail.answered.doneFor(title)}
-        onClick={onDone}
-      >
-        {t.mail.answered.done}
+      <span className={styles.invoiceText}>{tMail.answered.question}</span>
+      <Button size="sm" variant="ghost" aria-label={tMail.answered.doneFor(title)} onClick={onDone}>
+        {tMail.answered.done}
       </Button>
     </p>
   );
@@ -368,7 +364,7 @@ export default function MailPage() {
     setParams(p, { replace: true });
   }, [viewParam, params, setParams]);
   const states = useModuleStates();
-  const planLabel = states?.planner ? t.mail.plan.action : t.mail.plan.asTodo;
+  const planLabel = states?.planner ? tMail.plan.action : tMail.plan.asTodo;
   const canPlan = !!states?.todos;
   const planned =
     useLiveQuery(
@@ -531,7 +527,7 @@ export default function MailPage() {
       if (known) p.set('thread', id!);
       // Not on this device (another device's entry, an old cache): say so instead of a silent inbox.
       // A malformed value is dropped without a word: it names no mail.
-      else if (id) useUiStore.getState().toast(t.mail.plan.notHere);
+      else if (id) useUiStore.getState().toast(tMail.plan.notHere);
       setParams(p, { replace: true });
     })();
   }, [openParam, account, params, setParams]);
@@ -563,7 +559,7 @@ export default function MailPage() {
   useMailKeys(shortcuts && !!account, {
     compose: () => {
       if (canWrite && account)
-        setCompose({ state: emptyCompose(), title: t.mail.write.compose.titleNew, account });
+        setCompose({ state: emptyCompose(), title: tMail.write.compose.titleNew, account });
     },
     search: () => searchForm.current?.querySelector<HTMLInputElement>('input')?.focus(),
     back: () => {
@@ -588,14 +584,14 @@ export default function MailPage() {
       <PageHeader title={t.mail.meta.name}>
         {canWrite && account ? (
           <PageAction
-            short={t.mail.write.short}
-            plusName={t.mail.write.newMail}
+            short={tMail.write.short}
+            plusName={tMail.write.newMail}
             onClick={() =>
-              setCompose({ state: emptyCompose(), title: t.mail.write.compose.titleNew, account })
+              setCompose({ state: emptyCompose(), title: tMail.write.compose.titleNew, account })
             }
           >
             <Icon name="plus" size={18} />
-            {t.mail.write.newMail}
+            {tMail.write.newMail}
           </PageAction>
         ) : null}
         {/* In the head's ⋯ (QA 7 HD3), so the panel (it alone clears the mail cache) opens in every state of the page:
@@ -613,12 +609,12 @@ export default function MailPage() {
       <>
         {header}
         <EmptyState
-          title={t.mail.connect.title}
+          title={tMail.connect.title}
           testId="mail-empty"
           motif={<SignatureMark id="stamp" size={64} />}
         >
-          <p>{t.mail.connect.body}</p>
-          <Link to={settingsPath('verbindungen', 'connectors')}>{t.mail.connect.action}</Link>
+          <p>{tMail.connect.body}</p>
+          <Link to={settingsPath('verbindungen', 'connectors')}>{tMail.connect.action}</Link>
         </EmptyState>
         <MailSettingsPanel open={panel} onClose={() => setPanel(false)} />
       </>
@@ -636,7 +632,7 @@ export default function MailPage() {
     <>
       <PendingSendBar
         onReopen={(state, acc) =>
-          setCompose({ state, title: t.mail.write.compose.titleNew, account: acc })
+          setCompose({ state, title: tMail.write.compose.titleNew, account: acc })
         }
       />
       {compose ? (
@@ -682,44 +678,44 @@ export default function MailPage() {
     setWalking(false);
     update({ thread: null });
     // After a mark its undo notice stays (one notice at a time); the end of the walk speaks for itself then.
-    if (!marked) useUiStore.getState().toast(t.mail.queue.walkEnd);
+    if (!marked) useUiStore.getState().toast(tMail.queue.walkEnd);
   };
   const doneWith = (th: CachedThreadView, how: 'done' | 'later') => {
     setMarks(how === 'done' ? markDone(account.key, th.id) : markLater(account.key, th.id));
-    useUiStore.getState().toast(how === 'done' ? t.mail.queue.doneToast : t.mail.queue.laterToast, {
+    useUiStore.getState().toast(how === 'done' ? tMail.queue.doneToast : tMail.queue.laterToast, {
       label: t.ui.undo,
       run: () => setMarks(unmark(account.key, th.id)),
     });
   };
   const stepBar =
     walkIndex >= 0 ? (
-      <div className={styles.stepBar} role="group" aria-label={t.mail.queue.stepBar}>
-        <span className={styles.stepText}>{t.mail.queue.step(walkIndex + 1, waiting.length)}</span>
+      <div className={styles.stepBar} role="group" aria-label={tMail.queue.stepBar}>
+        <span className={styles.stepText}>{tMail.queue.step(walkIndex + 1, waiting.length)}</span>
         <Button
           size="sm"
-          aria-label={t.mail.queue.doneFor(planTitle(account, waiting[walkIndex]!))}
+          aria-label={tMail.queue.doneFor(planTitle(account, waiting[walkIndex]!))}
           onClick={() => {
             const th = waiting[walkIndex]!;
             doneWith(th, 'done');
             walkOn(walkIndex, true);
           }}
         >
-          {t.mail.queue.done}
+          {tMail.queue.done}
         </Button>
         <Button
           size="sm"
           variant="ghost"
-          aria-label={t.mail.queue.laterFor(planTitle(account, waiting[walkIndex]!))}
+          aria-label={tMail.queue.laterFor(planTitle(account, waiting[walkIndex]!))}
           onClick={() => {
             const th = waiting[walkIndex]!;
             doneWith(th, 'later');
             walkOn(walkIndex, true);
           }}
         >
-          {t.mail.queue.later}
+          {tMail.queue.later}
         </Button>
         <Button size="sm" variant="ghost" onClick={() => walkOn(walkIndex, false)}>
-          {t.mail.queue.next}
+          {tMail.queue.next}
         </Button>
         <Button
           size="sm"
@@ -729,7 +725,7 @@ export default function MailPage() {
             update({ thread: null });
           }}
         >
-          {t.mail.queue.leave}
+          {tMail.queue.leave}
         </Button>
       </div>
     ) : null;
@@ -755,8 +751,8 @@ export default function MailPage() {
       ? (th: (typeof box.threads)[number]): RowMenuItem[] => [
           ...(inQueue
             ? [
-                { id: 'done', label: t.mail.queue.done, onSelect: () => doneWith(th, 'done') },
-                { id: 'later', label: t.mail.queue.later, onSelect: () => doneWith(th, 'later') },
+                { id: 'done', label: tMail.queue.done, onSelect: () => doneWith(th, 'done') },
+                { id: 'later', label: tMail.queue.later, onSelect: () => doneWith(th, 'later') },
               ]
             : []),
           ...(onPlan && !planned.has(th.id)
@@ -822,10 +818,10 @@ export default function MailPage() {
     const there = shown.filter((th) => !localIds.has(th.id));
     const device: ListSection = {
       id: 'device',
-      label: t.mail.find.onDevice,
+      label: tMail.find.onDevice,
       detail:
         local && local.unsupported.length === 0
-          ? t.mail.find.onDeviceDetail(local.searched)
+          ? tMail.find.onDeviceDetail(local.searched)
           : undefined,
       threads: here,
       total: local ? Math.max(here.length, local.hits.length) : undefined,
@@ -837,31 +833,31 @@ export default function MailPage() {
             }
           : undefined,
       note: !local
-        ? t.mail.find.onDeviceSearching
+        ? tMail.find.onDeviceSearching
         : local.unsupported.length > 0
           ? demo
-            ? t.mail.find.onDeviceOnlyDemo(local.unsupported[0]!)
-            : t.mail.find.onDeviceOnly(local.unsupported[0]!)
+            ? tMail.find.onDeviceOnlyDemo(local.unsupported[0]!)
+            : tMail.find.onDeviceOnly(local.unsupported[0]!)
           : here.length === 0
             ? demo
-              ? t.mail.find.onDeviceNoneDemo
-              : t.mail.find.onDeviceNone
+              ? tMail.find.onDeviceNoneDemo
+              : tMail.find.onDeviceNone
             : undefined,
     };
     if (demo) return [device];
     const mailbox: ListSection = {
       id: 'mailbox',
-      label: t.mail.find.inMailbox,
+      label: tMail.find.inMailbox,
       threads: there,
       note:
         box.error === 'network'
-          ? t.mail.find.inMailboxOffline
+          ? tMail.find.inMailboxOffline
           : box.loading && there.length === 0
-            ? t.mail.find.inMailboxLoading
+            ? tMail.find.inMailboxLoading
             : there.length === 0 && box.error
-              ? t.mail.find.inMailboxError
+              ? tMail.find.inMailboxError
               : there.length === 0
-                ? t.mail.find.inMailboxNone
+                ? tMail.find.inMailboxNone
                 : undefined,
     };
     return [device, mailbox];
@@ -912,7 +908,7 @@ export default function MailPage() {
             >
               {waitingRule !== 'off' ? (
                 <option value="view:waiting">
-                  {t.mail.queue.title}
+                  {tMail.queue.title}
                   {waiting.length ? ` (${waiting.length})` : ''}
                 </option>
               ) : null}
@@ -923,7 +919,7 @@ export default function MailPage() {
                 </option>
               ))}
               {saved.length > 0 ? (
-                <optgroup label={t.mail.find.saved}>
+                <optgroup label={tMail.find.saved}>
                   {saved.map((q) => (
                     <option key={q} value={`q:${q}`}>
                       {q}
@@ -960,22 +956,22 @@ export default function MailPage() {
           <Button
             variant="ghost"
             onClick={() => {
-              if (saved.length >= 10) return useUiStore.getState().toast(t.mail.find.savedFull);
+              if (saved.length >= 10) return useUiStore.getState().toast(tMail.find.savedFull);
               setSaved(saveSearch(query));
-              useUiStore.getState().toast(t.mail.find.savedDone);
+              useUiStore.getState().toast(tMail.find.savedDone);
             }}
           >
-            {t.mail.find.save}
+            {tMail.find.save}
           </Button>
         ) : query ? (
           <Button
             variant="ghost"
             onClick={() => {
               setSaved(forgetSearch(query));
-              useUiStore.getState().toast(t.mail.find.forgotten);
+              useUiStore.getState().toast(tMail.find.forgotten);
             }}
           >
-            {t.mail.find.forgetThis}
+            {tMail.find.forgetThis}
           </Button>
         ) : null}
         <IconButton label={t.mail.page.refresh} onClick={box.reload} disabled={box.loading}>
@@ -984,12 +980,12 @@ export default function MailPage() {
       </form>
       {/* Quick filters write Gmail operators into the search; shown once a search is typed or running. */}
       {draft.trim() || query ? (
-        <div className={styles.row} role="group" aria-label={t.mail.find.filters}>
+        <div className={styles.row} role="group" aria-label={tMail.find.filters}>
           <Chips>
             {FILTERS.map((f) => (
               <Chip
                 key={f}
-                label={t.mail.find.filter[f] ?? f}
+                label={tMail.find.filter[f] ?? f}
                 selected={hasFilter(draft, f)}
                 onClick={() => {
                   const next = toggleFilter(draft, f);
@@ -1006,9 +1002,9 @@ export default function MailPage() {
       {inQueue ? (
         <div className={styles.queueHead}>
           <p className={styles.hint}>
-            {waitingRule === 'starred' ? t.mail.queue.ruleStarred : t.mail.queue.ruleReply}{' '}
+            {waitingRule === 'starred' ? tMail.queue.ruleStarred : tMail.queue.ruleReply}{' '}
             <Link to={settingsPath('module', 'module-mail', 'waitingRule')}>
-              {t.mail.queue.change}
+              {tMail.queue.change}
             </Link>
           </p>
           {waiting.length > 0 ? (
@@ -1020,7 +1016,7 @@ export default function MailPage() {
               }}
               data-testid="mail-queue-walk"
             >
-              {t.mail.queue.walk}
+              {tMail.queue.walk}
             </Button>
           ) : null}
         </div>
@@ -1032,7 +1028,7 @@ export default function MailPage() {
             // One quiet choice instead of a row of chips (stimulus budget): all, from people, invoices, newsletters.
             <div className={styles.picker}>
               <SelectField
-                label={t.mail.kind.show}
+                label={tMail.kind.show}
                 labelHidden
                 value={kind ?? (personalOnly ? 'personal' : 'all')}
                 onChange={(e) => {
@@ -1044,11 +1040,11 @@ export default function MailPage() {
                   });
                 }}
               >
-                <option value="all">{t.mail.kind.all}</option>
-                <option value="personal">{t.mail.plan.personal}</option>
+                <option value="all">{tMail.kind.all}</option>
+                <option value="personal">{tMail.plan.personal}</option>
                 {KIND_FILTERS.map((k) => (
                   <option key={k} value={k}>
-                    {t.mail.kind[k]}
+                    {tMail.kind[k]}
                   </option>
                 ))}
               </SelectField>
@@ -1065,7 +1061,7 @@ export default function MailPage() {
               }
               data-testid="mail-plan-all-open"
             >
-              {states?.planner ? t.mail.plan.all : t.mail.plan.todo.all}
+              {states?.planner ? tMail.plan.all : tMail.plan.todo.all}
             </Button>
           ) : null}
           {canModify && shown.length > 0 ? (
@@ -1078,11 +1074,11 @@ export default function MailPage() {
                 }}
                 data-testid="mail-select"
               >
-                {selecting ? t.mail.batch.selectEnd : t.mail.batch.select}
+                {selecting ? tMail.batch.selectEnd : tMail.batch.select}
               </Button>
               {selecting && selected.length < shown.length ? (
                 <Button variant="ghost" onClick={selection.selectAll}>
-                  {t.mail.batch.selectAll}
+                  {tMail.batch.selectAll}
                 </Button>
               ) : null}
             </>
@@ -1162,16 +1158,16 @@ export default function MailPage() {
           title={
             inQueue
               ? waitingRule === 'off'
-                ? t.mail.queue.off
-                : t.mail.queue.empty
+                ? tMail.queue.off
+                : tMail.queue.empty
               : query
                 ? t.mail.page.emptySearch
                 : filteredOut
                   ? kind === 'invoice'
-                    ? t.mail.kind.emptyInvoice
+                    ? tMail.kind.emptyInvoice
                     : kind === 'newsletter'
-                      ? t.mail.kind.emptyNewsletter
-                      : t.mail.plan.emptyPersonal
+                      ? tMail.kind.emptyNewsletter
+                      : tMail.plan.emptyPersonal
                   : t.mail.page.empty
           }
           testId="mail-empty"
@@ -1179,7 +1175,7 @@ export default function MailPage() {
         >
           {filteredOut ? (
             <Button onClick={() => update({ personal: null, kind: null })}>
-              {kind ? t.mail.kind.clear : t.mail.plan.clearPersonal}
+              {kind ? tMail.kind.clear : tMail.plan.clearPersonal}
             </Button>
           ) : null}
         </EmptyState>
@@ -1229,7 +1225,7 @@ export default function MailPage() {
                 }}
                 data-testid="mail-queue"
               >
-                <span>{t.mail.queue.title}</span>
+                <span>{tMail.queue.title}</span>
                 {/* A calm count, like a folder's: no colour, no badge that grows louder. */}
                 {waiting.length ? (
                   <span className={styles.labelCount}>{waiting.length}</span>
@@ -1253,7 +1249,7 @@ export default function MailPage() {
             ))}
             {saved.length > 0 ? (
               <>
-                <p className={styles.savedHead}>{t.mail.find.saved}</p>
+                <p className={styles.savedHead}>{tMail.find.saved}</p>
                 {saved.map((q) => (
                   <div key={q} className={styles.savedRow}>
                     <button
@@ -1265,7 +1261,7 @@ export default function MailPage() {
                       <span className={styles.savedText}>{q}</span>
                     </button>
                     <IconButton
-                      label={t.mail.find.forget(q)}
+                      label={tMail.find.forget(q)}
                       onClick={() => setSaved(forgetSearch(q))}
                     >
                       <Icon name="close" size={16} />
@@ -1276,7 +1272,7 @@ export default function MailPage() {
             ) : null}
           </nav>
           <div className={styles.listCol}>{listPane}</div>
-          <section className={styles.reading} aria-label={t.mail.view.back}>
+          <section className={styles.reading} aria-label={tMail.view.back}>
             {stepBar}
             {threadView ?? <p className={styles.hint}>{t.mail.page.pickThread}</p>}
           </section>

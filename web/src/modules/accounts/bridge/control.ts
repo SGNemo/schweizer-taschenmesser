@@ -17,12 +17,12 @@ import {
   setBridgeEnabled,
 } from '@/core/vaultbridge/config';
 import { useUiStore } from '@/stores/ui';
-import { t } from '@/strings';
 import { defaultSettings, settingsSchema } from '../settings';
 import { isUnlocked } from '../session';
 import { decryptAll, isReadable, saveEntry } from '../vault';
 import { createBridgeHandler, type BridgeDeps, type BridgeHandler } from './handler';
 import { usePairingRequest } from './pairing';
+import { tAccounts } from '@/strings.accounts';
 
 const SCOPE = 'module.accounts';
 
@@ -68,7 +68,7 @@ const defaultDeps: BridgeDeps = {
   onPairingChange(pending) {
     usePairingRequest.setState({ pending });
     if (pending) {
-      useUiStore.getState().toast(t.accounts.bridge.pairingToast);
+      useUiStore.getState().toast(tAccounts.bridge.pairingToast);
       showVault();
     }
   },
@@ -167,7 +167,7 @@ export async function resumeBridge(): Promise<void> {
   if (!service.supported || !(await loadBridgeConfig()).enabled) return;
   const error = await startBridge();
   if (error) {
-    useUiStore.getState().toast(t.accounts.bridge.startErrors[error]);
+    useUiStore.getState().toast(tAccounts.bridge.startErrors[error]);
     return;
   }
   if (needsReregistration(await bridgeRegistration())) {

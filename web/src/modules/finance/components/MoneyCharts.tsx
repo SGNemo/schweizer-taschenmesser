@@ -11,6 +11,7 @@ import { useCurrency } from '../currency';
 import type { CategoryTotal, MonthPoint as IncomePoint } from '../logic';
 import { changeOver, type MonthPoint as WorthPoint } from '../netWorth';
 import styles from '../routes/finance.module.css';
+import { tFinance } from '@/strings.finance';
 
 /**
  * The finance charts, all drawn by the shared blocks of `@/ui/charts` (round "Tiefe & Politur", p2): one chart per
@@ -72,7 +73,7 @@ export function DayBalanceChart({
       title={title}
       labels={points.map((p) => days.format(parseDate(p.date)))}
       series={[
-        { id: 'balance', label: t.finance.balance, values: points.map((p) => p.balanceMinor) },
+        { id: 'balance', label: tFinance.balance, values: points.map((p) => p.balanceMinor) },
       ]}
       format={money}
       formatAxis={formatMoneyAxis}
@@ -101,10 +102,10 @@ export function CategoryDonut({
         label: r.name,
         value: r.amountMinor,
       }))}
-      centreLabel={t.finance.expense}
+      centreLabel={tFinance.expense}
       format={money}
       sensitive
-      emptyText={t.finance.noExpenses}
+      emptyText={tFinance.noExpenses}
       data-testid={testId}
     />
   );
@@ -134,12 +135,12 @@ export function IncomeExpenseChart({
       series={[
         {
           id: 'income',
-          label: t.finance.income,
+          label: tFinance.income,
           values: points.map((p) => (known(p) ? p.income : null)),
         },
         {
           id: 'expense',
-          label: t.finance.expense,
+          label: tFinance.expense,
           values: points.map((p) => (known(p) ? p.expense : null)),
         },
       ]}
@@ -159,15 +160,15 @@ export function MonthTable({ points }: { points: readonly IncomePoint[] }) {
     <table className={styles.table} data-testid="table-trend">
       <thead>
         <tr>
-          <th scope="col">{t.finance.month_}</th>
+          <th scope="col">{tFinance.month_}</th>
           <th scope="col" className={styles.num}>
-            {t.finance.income}
+            {tFinance.income}
           </th>
           <th scope="col" className={styles.num}>
-            {t.finance.expense}
+            {tFinance.expense}
           </th>
           <th scope="col" className={styles.num}>
-            {t.finance.net}
+            {tFinance.net}
           </th>
         </tr>
       </thead>
@@ -203,10 +204,10 @@ export function ChartCard({
         <Button
           variant="ghost"
           size="sm"
-          aria-label={asTable ? t.finance.showChart : t.finance.showTable}
+          aria-label={asTable ? tFinance.showChart : tFinance.showTable}
           onClick={() => setAsTable(!asTable)}
         >
-          {asTable ? t.finance.chartShort : t.finance.tableShort}
+          {asTable ? tFinance.chartShort : tFinance.tableShort}
         </Button>
       </div>
       {asTable ? table : chart}
@@ -231,7 +232,7 @@ export function NetWorthChart({ points, title }: { points: readonly WorthPoint[]
         series={[
           {
             id: 'worth',
-            label: t.finance.netWorth.widget,
+            label: tFinance.netWorth.widget,
             values: points.map((p) => p.valueMinor),
           },
         ]}
@@ -243,10 +244,10 @@ export function NetWorthChart({ points, title }: { points: readonly WorthPoint[]
       {change ? (
         <p className={styles.curveFoot} data-testid="net-worth-chart-change">
           {change.diffMinor === 0 ? (
-            t.finance.netWorthUnchanged(since)
+            tFinance.netWorthUnchanged(since)
           ) : (
             <SensitiveValue compact>
-              {t.finance.netWorthChange(
+              {tFinance.netWorthChange(
                 `${change.diffMinor > 0 ? '+' : '−'}${money(Math.abs(change.diffMinor))}`,
                 since,
               )}

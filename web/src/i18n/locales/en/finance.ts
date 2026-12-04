@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { FinanceStrings } from '@/strings.finance';
 
-export const finance: Strings['finance'] = {
+export const finance: Strings['finance'] & FinanceStrings = {
   chartLegend: 'Legend',
   emptyAction: 'Add your first transaction',
   ext: {

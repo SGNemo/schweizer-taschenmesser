@@ -8,6 +8,7 @@ import { Button, Dialog, Form, FormActions, SelectField, TextField, categoryColo
 import { clientRepo, jobRepo } from '../repo';
 import { jobSchema, type Client, type Job } from '../schema';
 import styles from '../timetrack.module.css';
+import { tTimetrack } from '@/strings.timetrack';
 
 export type JobTarget = Stored<Job> | 'new' | null;
 
@@ -28,7 +29,7 @@ export function JobEditor({
       askAfterTyping
       open={target !== null}
       onClose={onClose}
-      title={target === 'new' || target === null ? t.timetrack.job.add : t.timetrack.job.edit}
+      title={target === 'new' || target === null ? tTimetrack.job.add : tTimetrack.job.edit}
     >
       {target ? (
         <Fields
@@ -92,18 +93,18 @@ function Fields({
   return (
     <Form onSubmit={save}>
       <TextField
-        label={t.timetrack.job.name}
+        label={tTimetrack.job.name}
         value={name}
         onChange={(e) => setName(e.target.value)}
         required
         data-autofocus
       />
       <SelectField
-        label={t.timetrack.job.client}
+        label={tTimetrack.job.client}
         value={clientId}
         onChange={(e) => setClientId(e.target.value)}
       >
-        <option value="">{t.timetrack.noClient}</option>
+        <option value="">{tTimetrack.noClient}</option>
         {clients.map((c) => (
           <option key={c.id} value={c.id}>
             {c.name}
@@ -111,22 +112,22 @@ function Fields({
         ))}
       </SelectField>
       <TextField
-        label={t.timetrack.job.newClient}
+        label={tTimetrack.job.newClient}
         value={newClient}
         onChange={(e) => setNewClient(e.target.value)}
       />
       <TextField
-        label={t.timetrack.job.rate}
+        label={tTimetrack.job.rate}
         inputMode="decimal"
         value={rate}
         onChange={(e) => setRate(e.target.value)}
       />
       <label>
         <input type="checkbox" checked={billable} onChange={(e) => setBillable(e.target.checked)} />{' '}
-        {t.timetrack.job.billable}
+        {tTimetrack.job.billable}
       </label>
-      <div role="group" aria-label={t.timetrack.job.colour}>
-        <p className={styles.meta}>{t.timetrack.job.colour}</p>
+      <div role="group" aria-label={tTimetrack.job.colour}>
+        <p className={styles.meta}>{tTimetrack.job.colour}</p>
         <div className={styles.swatches}>
           {[0, 1, 2, 3, 4, 5].map((n) => (
             <button
@@ -134,7 +135,7 @@ function Fields({
               type="button"
               className={styles.chip}
               aria-pressed={tone === n}
-              aria-label={t.timetrack.job.colourN(n + 1)}
+              aria-label={tTimetrack.job.colourN(n + 1)}
               onClick={() => setTone(n)}
             >
               <span
@@ -166,7 +167,7 @@ function Fields({
       >
         <Button onClick={onClose}>{t.actions.cancel}</Button>
         <Button type="submit" variant="primary">
-          {existing ? t.actions.save : t.timetrack.job.add}
+          {existing ? t.actions.save : tTimetrack.job.add}
         </Button>
       </FormActions>
     </Form>

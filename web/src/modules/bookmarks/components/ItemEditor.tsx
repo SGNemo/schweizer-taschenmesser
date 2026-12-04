@@ -30,6 +30,7 @@ import {
 } from '../thinkLength';
 import { deleteWithUndo } from '@/core/undo/withToast';
 import styles from './ItemEditor.module.css';
+import { tBookmarks } from '@/strings.bookmarks';
 
 export type ItemTarget =
   | Stored<BookmarkItem>
@@ -53,7 +54,7 @@ export function ItemEditor({
       askAfterTyping
       open={target !== null}
       onClose={onClose}
-      title={existing ? t.bookmarks.edit : t.bookmarks.add}
+      title={existing ? tBookmarks.edit : tBookmarks.add}
     >
       {target ? (
         <Fields
@@ -112,12 +113,12 @@ function Fields({
 
   async function save() {
     const address = url.trim() ? normalizeUrl(url) : undefined;
-    if (url.trim() && !address) return setError(t.bookmarks.urlInvalid);
+    if (url.trim() && !address) return setError(tBookmarks.urlInvalid);
     // A text of only spaces passes the field's `required` but not the schema: say so (QA X34).
     if (!title.trim() && !address) return setError(t.form.required);
     const priceCents = price.trim() ? parseMoney(price) : undefined;
     if (kind === 'buy' && price.trim() && !(priceCents && priceCents > 0))
-      return setPriceError(t.bookmarks.think.priceInvalid);
+      return setPriceError(tBookmarks.think.priceInvalid);
     const chosen = length ?? 'week';
     const think =
       kind !== 'buy'
@@ -165,7 +166,7 @@ function Fields({
         data-autofocus
       />
       <TextField
-        label={t.bookmarks.url}
+        label={tBookmarks.url}
         type="text"
         inputMode="url"
         autoComplete="off"
@@ -179,42 +180,42 @@ function Fields({
       {duplicate ? (
         <p className={styles.duplicate} role="status" data-testid="bookmark-duplicate">
           <span>
-            {t.bookmarks.duplicate(
+            {tBookmarks.duplicate(
               duplicate.title,
-              statusOf(duplicate) === 'open' ? '' : t.bookmarks.statuses[statusOf(duplicate)],
+              statusOf(duplicate) === 'open' ? '' : tBookmarks.statuses[statusOf(duplicate)],
             )}
           </span>
           {onOpenExisting ? (
             <Button variant="ghost" onClick={() => onOpenExisting(duplicate)}>
-              {t.bookmarks.duplicateOpen}
+              {tBookmarks.duplicateOpen}
             </Button>
           ) : null}
         </p>
       ) : null}
       {shared ? (
         <Checkbox
-          label={t.bookmarks.sharedPreview}
-          description={t.bookmarks.sharedPreviewHint}
+          label={tBookmarks.sharedPreview}
+          description={tBookmarks.sharedPreviewHint}
           checked={withPreview}
           onChange={(e) => setWithPreview(e.target.checked)}
         />
       ) : null}
       <AdvancedFields moduleId="bookmarks" hasData={kind !== 'link' || !!tags || !!note}>
         <SelectField
-          label={t.bookmarks.kind}
+          label={tBookmarks.kind}
           value={kind}
           onChange={(e) => setKind(e.target.value as Kind)}
         >
           {KINDS.map((k) => (
             <option key={k} value={k}>
-              {t.bookmarks.kinds[k]}
+              {tBookmarks.kinds[k]}
             </option>
           ))}
         </SelectField>
         {kind === 'buy' ? (
           <>
             <TextField
-              label={t.bookmarks.think.price}
+              label={tBookmarks.think.price}
               inputMode="decimal"
               autoComplete="off"
               suffix="€"
@@ -227,7 +228,7 @@ function Fields({
               data-testid="bookmark-price"
             />
             <SelectField
-              label={t.bookmarks.think.time}
+              label={tBookmarks.think.time}
               value={length ?? 'week'}
               onChange={(e) => {
                 setLength(e.target.value as ThinkLength | 'keep');
@@ -237,20 +238,20 @@ function Fields({
             >
               {existing?.thinkUntil ? (
                 <option value="keep">
-                  {t.bookmarks.think.until(thinkDay(existing.thinkUntil))}
+                  {tBookmarks.think.until(thinkDay(existing.thinkUntil))}
                 </option>
               ) : null}
               {THINK_LENGTHS.map((l) => (
                 <option key={l} value={l}>
-                  {t.bookmarks.think.options[l]}
+                  {tBookmarks.think.options[l]}
                 </option>
               ))}
             </SelectField>
           </>
         ) : null}
         <TextField
-          label={t.bookmarks.tags}
-          hint={t.bookmarks.tagsHint}
+          label={tBookmarks.tags}
+          hint={tBookmarks.tagsHint}
           value={tags}
           onChange={(e) => setTags(e.target.value)}
         />
@@ -273,7 +274,7 @@ function Fields({
       >
         <Button onClick={onClose}>{t.actions.cancel}</Button>
         <Button type="submit" variant="primary">
-          {existing ? t.actions.save : t.bookmarks.add}
+          {existing ? t.actions.save : tBookmarks.add}
         </Button>
       </FormActions>
     </Form>

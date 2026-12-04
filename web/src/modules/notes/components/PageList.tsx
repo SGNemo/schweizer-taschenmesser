@@ -35,6 +35,7 @@ import { useDeviceTargets } from '@/core/exchange/send';
 import { pageMenuItems } from './pageMenu';
 import { SignatureMark } from '@/ui/identity';
 import styles from './PageList.module.css';
+import { tNotes } from '@/strings.notes';
 
 type Page = Stored<Note>;
 type Book = Stored<Notebook>;
@@ -71,7 +72,7 @@ export interface PageListProps {
   onImport: () => void;
 }
 
-const titleOf = (n: Page) => (isScratch(n) ? t.notes.scratch : displayTitle(n) || t.notes.untitled);
+const titleOf = (n: Page) => (isScratch(n) ? tNotes.scratch : displayTitle(n) || tNotes.untitled);
 
 export function PageList(p: PageListProps) {
   const { pages, books, filter, sort, query } = p;
@@ -104,7 +105,7 @@ export function PageList(p: PageListProps) {
   const activeBook = bookOf.get(filter);
 
   return (
-    <nav className={styles.list} aria-label={t.notes.pages}>
+    <nav className={styles.list} aria-label={tNotes.pages}>
       <div className={styles.head}>
         {/* The page's entry ("Neue Seite") is the head's action and the plus of the phone, templates and sort order are in
             the head's ⋯ (QA 7 M8); this row holds only the view and the search. */}
@@ -120,16 +121,16 @@ export function PageList(p: PageListProps) {
           />
         </div>
         {showSearch ? null : (
-          <IconButton label={t.notes.search} onClick={() => setSearchOpen(true)}>
+          <IconButton label={tNotes.search} onClick={() => setSearchOpen(true)}>
             <Icon name="search" size={18} />
           </IconButton>
         )}
       </div>
       {showSearch ? (
         <TextField
-          label={t.notes.search}
+          label={tNotes.search}
           labelHidden
-          placeholder={t.notes.search}
+          placeholder={tNotes.search}
           type="search"
           value={query}
           ref={searchRef}
@@ -140,8 +141,8 @@ export function PageList(p: PageListProps) {
       ) : null}
 
       {p.showOpenList && openPages.length > 0 ? (
-        <section aria-label={t.notes.openPages} className={styles.open}>
-          <h2 className={styles.heading}>{t.notes.openPages}</h2>
+        <section aria-label={tNotes.openPages} className={styles.open}>
+          <h2 className={styles.heading}>{tNotes.openPages}</h2>
           <ul className={styles.plain}>
             {openPages.map((n) => (
               <li key={n.id} className={styles.openRow}>
@@ -153,7 +154,7 @@ export function PageList(p: PageListProps) {
                 >
                   {titleOf(n)}
                 </button>
-                <IconButton label={t.notes.closeTab(titleOf(n))} onClick={() => p.onCloseTab(n.id)}>
+                <IconButton label={tNotes.closeTab(titleOf(n))} onClick={() => p.onCloseTab(n.id)}>
                   <Icon name="close" size={18} />
                 </IconButton>
               </li>
@@ -164,13 +165,13 @@ export function PageList(p: PageListProps) {
 
       <div className={styles.tabsRow}>
         <FolderTabs
-          label={t.notes.notebooks}
+          label={tNotes.notebooks}
           value={filter}
           onChange={p.onFilter}
           nowrap
           tabs={[
-            { id: 'all', label: t.notes.allPages, count: total },
-            { id: 'none', label: t.notes.general, count: counts.get(null) ?? 0 },
+            { id: 'all', label: tNotes.allPages, count: total },
+            { id: 'none', label: tNotes.general, count: counts.get(null) ?? 0 },
             ...books.map((b) => ({
               id: b.id,
               label: b.name,
@@ -180,11 +181,11 @@ export function PageList(p: PageListProps) {
             })),
           ]}
         >
-          <IconButton label={t.notes.newNotebook} onClick={p.onNewNotebook}>
+          <IconButton label={tNotes.newNotebook} onClick={p.onNewNotebook}>
             <Icon name="plus" size={18} />
           </IconButton>
           {activeBook ? (
-            <IconButton label={t.notes.editNotebook} onClick={() => p.onEditNotebook(activeBook)}>
+            <IconButton label={tNotes.editNotebook} onClick={() => p.onEditNotebook(activeBook)}>
               <Icon name="edit" size={18} />
             </IconButton>
           ) : null}
@@ -193,33 +194,33 @@ export function PageList(p: PageListProps) {
 
       {pages && rest.length === 0 && (query.trim() || filter !== 'all') ? (
         <EmptyState
-          title={t.notes.emptyFiltered}
+          title={tNotes.emptyFiltered}
           testId="notes-empty"
           motif={<SignatureMark id="notePaper" size={64} />}
         />
       ) : null}
       {pages && total === 0 && !query.trim() && filter === 'all' ? (
         <EmptyState
-          title={t.notes.empty}
+          title={tNotes.empty}
           testId="notes-empty"
           motif={<SignatureMark id="notePaper" size={64} />}
         >
           <Button variant="primary" onClick={p.onNewPage}>
-            {t.notes.newPage}
+            {tNotes.newPage}
           </Button>
         </EmptyState>
       ) : null}
 
       <div
         role="group"
-        aria-label={t.notes.title}
+        aria-label={tNotes.title}
         className={p.view === 'cards' ? `${styles.rows} ${styles.cards}` : styles.rows}
       >
         {!query.trim() && !scratch && pages ? (
           <Row
             id="scratch-new"
-            title={t.notes.scratch}
-            meta={t.notes.scratchHint}
+            title={tNotes.scratch}
+            meta={tNotes.scratchHint}
             pinned
             active={p.activeId === 'scratch'}
             onOpen={() => p.onOpen({ id: 'scratch' } as Page)}
@@ -229,7 +230,7 @@ export function PageList(p: PageListProps) {
         {scratch ? (
           <Row
             id={scratch.id}
-            title={t.notes.scratch}
+            title={tNotes.scratch}
             meta={excerpt(scratch)}
             pinned
             active={p.activeId === scratch.id}
@@ -269,15 +270,15 @@ export function PageList(p: PageListProps) {
       <div className={styles.foot}>
         <Button variant="ghost" onClick={p.onOpenTrash}>
           <Icon name="trash" size={16} />
-          {t.notes.trash}
+          {tNotes.trash}
         </Button>
         <Button variant="ghost" onClick={p.onExport} data-testid="notes-export">
           <Icon name="download" size={16} />
-          {t.notes.exportMenu.button}
+          {tNotes.exportMenu.button}
         </Button>
         <Button variant="ghost" onClick={p.onImport} data-testid="notes-import">
           <Icon name="upload" size={16} />
-          {t.notes.importMenu.button}
+          {tNotes.importMenu.button}
         </Button>
       </div>
     </nav>
@@ -289,8 +290,8 @@ function ScratchMenu({ empty, onClear }: { empty: boolean; onClear: () => void }
   const [open, setOpen] = useState(false);
   return (
     <RowMenu
-      label={t.notes.scratchMenu}
-      items={[{ id: 'clear', label: t.notes.scratchClear, onSelect: onClear, disabled: empty }]}
+      label={tNotes.scratchMenu}
+      items={[{ id: 'clear', label: tNotes.scratchClear, onSelect: onClear, disabled: empty }]}
       open={open}
       onOpenChange={setOpen}
     />
@@ -324,7 +325,7 @@ function PageRow({
       handle={handle}
       mark={mark}
       onOpen={() => p.onOpen(page)}
-      menu={<RowMenu label={t.notes.pageMenu} items={items} open={open} onOpenChange={setOpen} />}
+      menu={<RowMenu label={tNotes.pageMenu} items={items} open={open} onOpenChange={setOpen} />}
     />
   );
 }

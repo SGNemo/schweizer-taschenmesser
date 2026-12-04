@@ -4,10 +4,10 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/core/db/db';
-import { t } from '@/strings';
 import { feedRepo } from '../repo';
 import { typedAddress } from '../routes/AddDialog';
 import MainPage from '../routes/MainPage';
+import { tFeeds } from '@/strings.feeds';
 
 const view = (url = '/feeds') =>
   render(
@@ -32,7 +32,7 @@ describe('feeds page: adding made easy', () => {
     const [feed] = await feedRepo.active().toArray();
     expect(feed).toMatchObject({
       title: 'tagesschau.de',
-      category: t.feeds.catalog.categories.news,
+      category: tFeeds.catalog.categories.news,
       url: 'https://www.tagesschau.de/index~rss2.xml',
     });
   });
@@ -67,7 +67,7 @@ describe('feeds page: adding made easy', () => {
     });
     const user = userEvent.setup();
     view('/feeds?new=1');
-    const field = await screen.findByRole('searchbox', { name: t.feeds.find.query });
+    const field = await screen.findByRole('searchbox', { name: tFeeds.find.query });
     await user.type(field, 'heise');
     expect(await screen.findByTestId('feeds-catalog-added-heise')).toBeInTheDocument();
     await user.clear(field);
@@ -78,8 +78,8 @@ describe('feeds page: adding made easy', () => {
   it('a shared address opens the dialog with it and goes on to the form', async () => {
     const user = userEvent.setup();
     view(`/feeds?add=${encodeURIComponent('https://blog.example.org/')}`);
-    await user.click(await screen.findByRole('button', { name: t.feeds.find.addAddress }));
-    expect(await screen.findByRole('textbox', { name: t.feeds.fields.url })).toHaveValue(
+    await user.click(await screen.findByRole('button', { name: tFeeds.find.addAddress }));
+    expect(await screen.findByRole('textbox', { name: tFeeds.fields.url })).toHaveValue(
       'https://blog.example.org/',
     );
   });

@@ -2,11 +2,11 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
 import { getBlob } from '@/core/blobs';
 import { getPlatform } from '@/core/platform';
-import { t } from '@/strings';
 import { Button, FileField } from '@/ui';
 import { ATTACHMENT_ACCEPT, attachmentKey, isAttachable, MAX_ATTACHMENT_BYTES } from '../pay';
 import type { Invoice } from '../schema';
 import styles from '../routes/invoices.module.css';
+import { tInvoices } from '@/strings.invoices';
 
 export type AttachmentChoice = { kind: 'keep' } | { kind: 'remove' } | { kind: 'new'; file: File };
 
@@ -27,7 +27,7 @@ export function AttachmentSection({
   onChoice: (c: AttachmentChoice) => void;
 }) {
   const [error, setError] = useState('');
-  const e = t.invoices.ext.attachment;
+  const e = tInvoices.ext.attachment;
 
   // The file to show: the one just chosen, else the stored one (none on another device).
   const stored = useLiveQuery(

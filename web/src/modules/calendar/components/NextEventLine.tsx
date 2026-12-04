@@ -4,13 +4,13 @@ import { usePersonFilter } from '@/core/people/PersonFilter';
 import { useFocusSettings } from '@/core/settings/focus';
 import { addDaysStr, formatDay } from '@/core/time/dates';
 import { pad2, today } from '@/core/time/now';
-import { t } from '@/strings';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
 import { usePageWidthAtLeast } from '@/ui/pageWidth';
 import { kindLabel } from './ItemRow';
 import { useTitleLabel } from './ItemTitle';
 import { minutesUntil, nextToday, untilLabel } from '../until';
 import styles from '../routes/calendar.module.css';
+import { tCalendar } from '@/strings.calendar';
 
 /** How far the free head looks ahead for "Als Nächstes". */
 const AHEAD_DAYS = 14;
@@ -67,7 +67,7 @@ export function NextEventLine() {
       </HeroSlot>
     );
   }
-  const h = t.calendar.headFree;
+  const h = tCalendar.headFree;
   const upcoming = items
     .filter((i) => i.date > day)
     .sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? ''))[0];

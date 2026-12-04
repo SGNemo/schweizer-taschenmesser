@@ -2,10 +2,10 @@ import type { CalendarItem } from '@/core/modules/types';
 import { formatDay, today } from '@/core/time/dates';
 import { weekdayShort } from '@/core/recurrence/describe';
 import { useWeekStart } from '@/core/settings/core';
-import { t } from '@/strings';
 import type { HolidayId } from '../holidays';
 import { groupByDate, monthWeeks, weekNumberOf } from '../views';
 import styles from '../routes/calendar.module.css';
+import { tCalendar } from '@/strings.calendar';
 
 interface Props {
   /** Any date of the year to show. */
@@ -40,7 +40,7 @@ export function YearView({ date, items, holidays, onPickDay }: Props) {
               <thead>
                 <tr>
                   <th scope="col" className={styles.weekNo}>
-                    {t.calendar.weekNoShort}
+                    {tCalendar.weekNoShort}
                   </th>
                   {order.map((wd) => (
                     <th key={wd} scope="col">
@@ -65,8 +65,8 @@ export function YearView({ date, items, holidays, onPickDay }: Props) {
                             type="button"
                             className={`${styles.miniDay} ${d === now ? styles.miniToday : ''} ${holiday ? styles.miniHoliday : ''}`}
                             aria-label={
-                              t.calendar.dayLabel(formatDay(d, 'EEEE, d. MMMM'), n) +
-                              (holiday ? `, ${t.calendar.holidays[holiday]}` : '')
+                              tCalendar.dayLabel(formatDay(d, 'EEEE, d. MMMM'), n) +
+                              (holiday ? `, ${tCalendar.holidays[holiday]}` : '')
                             }
                             onClick={() => onPickDay(d)}
                           >

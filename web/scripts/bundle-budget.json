@@ -1,8 +1,8 @@
 {
   "version": 1,
   "tolerancePercent": 5,
-  "criticalGzip": 819431,
-  "criticalRequests": 103,
-  "precacheFiles": 730,
-  "precacheBytes": 7975726
+  "criticalGzip": 752543,
+  "criticalRequests": 104,
+  "precacheFiles": 759,
+  "precacheBytes": 7968471
 }

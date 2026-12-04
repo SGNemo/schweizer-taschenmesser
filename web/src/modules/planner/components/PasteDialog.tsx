@@ -16,6 +16,7 @@ import {
   type Place,
 } from '../pastePlan';
 import styles from './PasteDialog.module.css';
+import { tPlanner } from '@/strings.planner';
 
 /** Days first in date order, then this week, then later: the plan reads from now on, not from what is put off. */
 const placeKey = (p: Place) =>
@@ -25,13 +26,13 @@ const dayLabel = (date: string) => `${dayName(date)} ${formatDay(date, 'd.')}`;
 const placeLabel = (p: Place, day: string) =>
   p.kind === 'day'
     ? p.date === day
-      ? t.planner.paste.today(dayLabel(p.date))
+      ? tPlanner.paste.today(dayLabel(p.date))
       : p.date === addDaysStr(day, 1)
-        ? t.planner.paste.tomorrow(dayLabel(p.date))
+        ? tPlanner.paste.tomorrow(dayLabel(p.date))
         : dayLabel(p.date)
     : p.kind === 'week'
-      ? t.planner.paste.week
-      : t.planner.paste.later;
+      ? tPlanner.paste.week
+      : tPlanner.paste.later;
 
 /** The fold of „Steht nicht im Text“ (no target of its own). */
 const MISSING = 'missing';
@@ -77,7 +78,7 @@ const offByDefault = (line: PasteLine) => line.known?.locked === true && line.ch
 
 /** The quiet second line of a preview line: new, stays, or where it was – plus the effort read from the text. */
 function detailOf(line: PasteLine): string {
-  const p = t.planner.paste;
+  const p = tPlanner.paste;
   const from = line.known?.place;
   const what =
     line.change === 'new'
@@ -125,7 +126,7 @@ export function PasteDialog({
   titles: Record<string, string>;
   onClose: () => void;
 }) {
-  const p = t.planner.paste;
+  const p = tPlanner.paste;
   const [text, setText] = useState(initial);
   // What the plan holds; `null`: it could not be read – then nothing is matched against nothing (no doubles).
   const [known, setKnown] = useState<Known[] | null>();
@@ -205,7 +206,7 @@ export function PasteDialog({
       const later = now.missing.filter((k) => seen.has(k.key) && !k.locked && k.canLater);
       // Nothing left to write (a sync or another tab did it): say so, then close.
       if (!(await applyPaste(lines, later, titles, goal)))
-        useUiStore.getState().toast(t.planner.paste.nothing);
+        useUiStore.getState().toast(tPlanner.paste.nothing);
       onClose();
     } catch {
       setFailed(true);
@@ -301,7 +302,7 @@ export function PasteDialog({
         ) : null}
         {plan.goal && preview && plan.things.length > 0 ? (
           <Checkbox
-            label={t.planner.goal.paste(plan.goal, goalDates.map(dayLabel).join(', '))}
+            label={tPlanner.goal.paste(plan.goal, goalDates.map(dayLabel).join(', '))}
             checked={goalOn}
             onChange={(e) => setGoalOn(e.target.checked)}
           />

@@ -3,6 +3,7 @@ import { t } from '@/strings';
 import { Button, Dialog, Form, FormActions, TextField } from '@/ui';
 import { isEan } from '../logic';
 import styles from './ScanDialog.module.css';
+import { tPantry } from '@/strings.pantry';
 
 interface DetectorLike {
   detect(source: CanvasImageSource): Promise<{ rawValue: string }[]>;
@@ -29,14 +30,14 @@ export function ScanDialog({
   onCode: (code: string) => void;
 }) {
   return (
-    <Dialog open={open} onClose={onClose} title={t.pantry.scan.title}>
+    <Dialog open={open} onClose={onClose} title={tPantry.scan.title}>
       {open ? <Body onCode={onCode} onClose={onClose} /> : null}
     </Dialog>
   );
 }
 
 function Body({ onCode, onClose }: { onCode: (code: string) => void; onClose: () => void }) {
-  const s = t.pantry.scan;
+  const s = tPantry.scan;
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const [active, setActive] = useState(false);

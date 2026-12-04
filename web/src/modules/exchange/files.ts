@@ -1,6 +1,6 @@
 import { numberFormat } from '@/core/i18n/format';
 import type { ExchangeFile } from '@/core/platform/types';
-import { t } from '@/strings';
+import { tExchange } from '@/strings.exchange';
 
 /**
  * File cards (package 2c): what a card says about a file, worded calmly (FOCUS-GUIDELINES: no
@@ -79,7 +79,7 @@ export function fileLine(
   answered = false,
   streaming = false,
 ): string | null {
-  const s = t.exchange.files;
+  const s = tExchange.files;
   const peer = other(side);
   const incoming = f.direction === 'in';
   switch (f.state) {
@@ -140,14 +140,14 @@ export function pruneAnswered(all: readonly ExchangeFile[]): void {
 /** Why an answer did not go through, as a calm line. */
 export function answerProblem(e: unknown): string {
   const code = e instanceof Error ? e.message : 'failed';
-  return code === 'busy-controlled' ? t.exchange.files.busyControlled : t.exchange.files.failed;
+  return code === 'busy-controlled' ? tExchange.files.busyControlled : tExchange.files.failed;
 }
 
 /** Why the receive folder did not change, as a calm line. */
 export function folderProblem(e: unknown): string {
   const code = e instanceof Error ? e.message : 'failed';
-  if (code === 'busy') return t.exchange.files.folder.busy;
-  return pickProblem(code) ?? t.exchange.files.failed;
+  if (code === 'busy') return tExchange.files.folder.busy;
+  return pickProblem(code) ?? tExchange.files.failed;
 }
 
 /** A pick's or a drop's error as a calm line; `null` for a cancelled dialog. */
@@ -157,12 +157,12 @@ export function pickProblem(code: string | null): string | null {
     case 'cancelled':
       return null;
     case 'paused':
-      return t.exchange.files.paused;
+      return tExchange.files.paused;
     case 'busy-controlled':
-      return t.exchange.files.busyControlled;
+      return tExchange.files.busyControlled;
     case 'no-folder':
-      return t.exchange.files.folder.none;
+      return tExchange.files.folder.none;
     default:
-      return t.exchange.files.pickFailed;
+      return tExchange.files.pickFailed;
   }
 }

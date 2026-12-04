@@ -11,9 +11,9 @@ import { getManifest } from './registry';
 import type { ModuleManifest } from './types';
 
 const SRC = join(__dirname, '..', '..');
-// The contribution kind, its type and its readers – not the ToDos editor's own words `t.todos.planToday`.
+// The contribution kind, its type and its readers – not the ToDos editor's own words `tTodos.planToday`.
 const NAMES =
-  /usePlanToday|collectPlanToday|\bPlanToday(Source)?\b|planToday:\s*\(\)|(?<!todos)\.planToday\b|'planToday'/;
+  /usePlanToday|collectPlanToday|\bPlanToday(Source)?\b|planToday:\s*\(\)|(?<![tT]odos)\.planToday\b|'planToday'/;
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);

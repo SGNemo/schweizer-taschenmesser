@@ -164,6 +164,7 @@ import { capacityState, compact } from '../components/capacity';
 import { useUiStore } from '@/stores/ui';
 import { getPlatform } from '@/core/platform';
 import styles from './planner.module.css';
+import { tPlanner } from '@/strings.planner';
 
 /** A thing open this many days gets the quiet offer „Vom Tag nehmen“ (CONCEPT §3). */
 const TAKE_OFF_AFTER = 14;
@@ -645,7 +646,7 @@ function PlannerBoard() {
     setAsk(undefined);
     if (loose.length === 0) {
       setPending(undefined);
-      setSayLine(t.planner.spread.fixed(fixed, open ? undefined : dayName(from)));
+      setSayLine(tPlanner.spread.fixed(fixed, open ? undefined : dayName(from)));
       return;
     }
     setSayLine(undefined);
@@ -653,25 +654,25 @@ function PlannerBoard() {
       const out = await previewUser([], [], { loose, notBefore: from });
       setPending({
         ops: [],
-        lead: t.planner.spread.done,
+        lead: tPlanner.spread.done,
         spread: { date: from, loose, fixed, ...(open ? { open: true as const } : {}) },
         data: {
           lines: [
-            open ? t.planner.open.spreadLine : t.planner.spread.line,
-            ...(fixed > 0 ? [t.planner.spread.fixed(fixed, open ? undefined : dayName(from))] : []),
+            open ? tPlanner.open.spreadLine : tPlanner.spread.line,
+            ...(fixed > 0 ? [tPlanner.spread.fixed(fixed, open ? undefined : dayName(from))] : []),
           ],
           noCounts: true,
           dues: board ? duesOf(board) : {},
           diff: out.result.diff,
           ...(out.result.heldBack?.length
-            ? { note: t.planner.toast.heldBack(out.result.heldBack.length) }
+            ? { note: tPlanner.toast.heldBack(out.result.heldBack.length) }
             : {}),
         },
         fromField: false,
       });
     } catch (e) {
       if (!(e instanceof PlannerOffError)) throw e;
-      useUiStore.getState().toast(t.planner.toast.off);
+      useUiStore.getState().toast(tPlanner.toast.off);
     }
   }
 
@@ -679,7 +680,7 @@ function PlannerBoard() {
   function previewRest(ops: PlanOp[], fromField: boolean) {
     if (restIsEmpty(ops)) {
       setPending(undefined);
-      setSayLine(t.planner.rest.nothing);
+      setSayLine(tPlanner.rest.nothing);
       return;
     }
     return showPreview(ops, fromField, undefined, true);
@@ -700,7 +701,7 @@ function PlannerBoard() {
       : { ops: said, held: undefined };
     if (held !== undefined && ops.length === 0) {
       setPending(undefined);
-      setSayLine(t.planner.say.fixed(held));
+      setSayLine(tPlanner.say.fixed(held));
       return;
     }
     try {
@@ -710,10 +711,10 @@ function PlannerBoard() {
       const proposal =
         ops.length > 0 && ops.every((o) => (o.op === 'replan' && !o.reshuffle) || o.op === 'split');
       const lines = rest
-        ? [t.planner.rest.line]
+        ? [tPlanner.rest.line]
         : proposal
           ? [
-              t.planner.preview.head,
+              tPlanner.preview.head,
               ...opLines(
                 ops.filter((o) => o.op === 'split'),
                 titleOf,
@@ -727,15 +728,15 @@ function PlannerBoard() {
         ops,
         // The head of a proposal is for the preview only: after „Übernehmen“ the toast and the undo say what was done.
         lead: rest
-          ? t.planner.rest.done
+          ? tPlanner.rest.done
           : proposal
-            ? t.planner.ops.replan
-            : (lines[0] ?? t.planner.ops.replan),
+            ? tPlanner.ops.replan
+            : (lines[0] ?? tPlanner.ops.replan),
         ...(rest ? { rest: true } : {}),
         // A sentence the local model read says so above the lines: its reading is checked here, by the user.
         data: {
           lines,
-          ...(local ? { note: t.planner.say.localRead } : {}),
+          ...(local ? { note: tPlanner.say.localRead } : {}),
           ...(rest ? { noCounts: true } : {}),
           dues: board ? duesOf(board) : {},
           diff: out.result.diff,
@@ -746,7 +747,7 @@ function PlannerBoard() {
       });
     } catch (e) {
       if (!(e instanceof PlannerOffError)) throw e;
-      useUiStore.getState().toast(t.planner.toast.off);
+      useUiStore.getState().toast(tPlanner.toast.off);
     }
   }
 
@@ -837,9 +838,9 @@ function PlannerBoard() {
    */
   function fallBackToRules(sentence: string, rules: Instruction, stopped: boolean) {
     declinedRef.current = sentence;
-    if (rules.kind === 'explain') setSayLine(t.planner.say.explain);
-    else if (rules.kind === 'missing') setSayLine(t.planner.say.missing(rules.query));
-    else setSayLine(stopped ? t.planner.say.stoppedLocal : t.planner.say.discardedLocal);
+    if (rules.kind === 'explain') setSayLine(tPlanner.say.explain);
+    else if (rules.kind === 'missing') setSayLine(tPlanner.say.missing(rules.query));
+    else setSayLine(stopped ? tPlanner.say.stoppedLocal : tPlanner.say.discardedLocal);
   }
 
   /** „Verwerfen“: the text stays; a discarded model reading is not asked again for the same sentence. */
@@ -922,7 +923,7 @@ function PlannerBoard() {
         setText('');
         // The ticks are on the day: the sheet gives the page back.
         setCapturing(false);
-        setSayLine(t.planner.keep.fromSentence);
+        setSayLine(tPlanner.keep.fromSentence);
         return;
       }
     }
@@ -974,7 +975,7 @@ function PlannerBoard() {
             model: !skipModel,
             onModel: () => {
               asked = true;
-              setSayLine(t.planner.say.reading);
+              setSayLine(tPlanner.say.reading);
             },
           },
         );
@@ -1012,15 +1013,15 @@ function PlannerBoard() {
         return;
       }
       if (said.kind === 'explain') {
-        setSayLine(t.planner.say.explain);
+        setSayLine(tPlanner.say.explain);
         return;
       }
       if (said.kind === 'missing') {
-        setSayLine(t.planner.say.missing(said.query));
+        setSayLine(tPlanner.say.missing(said.query));
         return;
       }
       if (said.kind === 'fixed') {
-        setSayLine(t.planner.say.fixed(said.title));
+        setSayLine(tPlanner.say.fixed(said.title));
         return;
       }
     }
@@ -1085,7 +1086,7 @@ function PlannerBoard() {
         to?.focus({ preventScroll: true });
       }}
     >
-      {t.planner.topic.showAll}
+      {tPlanner.topic.showAll}
     </Button>
   );
   const head = board
@@ -1165,12 +1166,12 @@ function PlannerBoard() {
             ? [
                 {
                   id: 'topicLast',
-                  label: t.planner.topic.last(topics.last.title),
+                  label: tPlanner.topic.last(topics.last.title),
                   onSelect: () => void setTopic([ref], { id: topics.last!.id }),
                 },
               ]
             : []),
-          { id: 'topic', label: t.planner.topic.menu, onSelect: () => void giveTopic([ref]) },
+          { id: 'topic', label: tPlanner.topic.menu, onSelect: () => void giveTopic([ref]) },
         ]
       : [];
   const rowMenu = useRowMenu({
@@ -1227,7 +1228,7 @@ function PlannerBoard() {
           })
         }
       >
-        {t.planner.pass.doneSelected(ticks.length)}
+        {tPlanner.pass.doneSelected(ticks.length)}
       </Button>
     ) : null;
   };
@@ -1402,10 +1403,10 @@ function PlannerBoard() {
                 actions={
                   <>
                     <Button variant="ghost" onClick={() => startLead(b, day, 'before')}>
-                      {t.planner.appointment.prepare}
+                      {tPlanner.appointment.prepare}
                     </Button>
                     <Button variant="ghost" onClick={() => startLead(b, day, 'after')}>
-                      {t.planner.appointment.afterwards}
+                      {tPlanner.appointment.afterwards}
                     </Button>
                   </>
                 }
@@ -1448,7 +1449,7 @@ function PlannerBoard() {
             ? [
                 {
                   id: 'hideInPlan',
-                  label: t.planner.routines.hide,
+                  label: tPlanner.routines.hide,
                   onSelect: () =>
                     void switchRoutines(
                       [
@@ -1599,10 +1600,10 @@ function PlannerBoard() {
       <button
         type="button"
         className={styles.textLink}
-        aria-label={t.planner.open.selectGroup(label)}
+        aria-label={tPlanner.open.selectGroup(label)}
         onClick={() => selectAll(rows)}
       >
-        {t.planner.open.selectGroupShort}
+        {tPlanner.open.selectGroupShort}
       </button>
     ) : undefined;
   // One entry per thing (a thing in parts has several rows; it moves whole).
@@ -1618,7 +1619,7 @@ function PlannerBoard() {
   const openBlock = (
     <div data-testid="planner-open" ref={openRef}>
       {openRows.length === 0 ? (
-        <p className={styles.reason}>{t.planner.open.empty}</p>
+        <p className={styles.reason}>{tPlanner.open.empty}</p>
       ) : selecting ? (
         <SelectionBar count={new Set(chosen.map((r) => r.itemKey)).size} onCancel={endSelection}>
           <Button
@@ -1627,7 +1628,7 @@ function PlannerBoard() {
               setChoice({ kind: 'moveMany', entries: openEntries(rows), onDone: endSelection });
             }}
           >
-            {t.planner.open.moveSelected}
+            {tPlanner.open.moveSelected}
           </Button>
           {doneButton(openEntries(chosen), endSelection)}
           {(() => {
@@ -1636,7 +1637,7 @@ function PlannerBoard() {
               .filter((r): r is EntityRef => !!r);
             return refs.length ? (
               <Button variant="secondary" onClick={() => void giveTopic(refs, endSelection)}>
-                {t.planner.topic.menu}
+                {tPlanner.topic.menu}
               </Button>
             ) : null;
           })()}
@@ -1644,13 +1645,13 @@ function PlannerBoard() {
       ) : (
         <div className={styles.openActions} data-testid="open-actions">
           <Button onClick={() => void allToday(openEntries(openRows), titles)}>
-            {t.planner.open.allToday}
+            {tPlanner.open.allToday}
           </Button>
           <Button variant="ghost" onClick={() => void showSpreadOpen()}>
-            {t.planner.suggest.look}
+            {tPlanner.suggest.look}
           </Button>
           <Button variant="ghost" onClick={() => setSelecting(true)}>
-            {t.planner.open.select}
+            {tPlanner.open.select}
           </Button>
         </div>
       )}
@@ -1670,11 +1671,11 @@ function PlannerBoard() {
               ? [
                   {
                     id: 'fixed',
-                    label: t.planner.open.fixedGroup,
+                    label: tPlanner.open.fixedGroup,
                     count: openFixed.length,
                     countHidden: true,
                     ...(selecting
-                      ? { action: groupAction(openFixed, t.planner.open.fixedGroup) }
+                      ? { action: groupAction(openFixed, tPlanner.open.fixedGroup) }
                       : {}),
                     children: <ItemList>{openFixed.map(renderOpen)}</ItemList>,
                   },
@@ -1700,14 +1701,14 @@ function PlannerBoard() {
   // The tab says that something is there by naming the days, never with a count.
   const tabs = (
     <Tabs
-      label={t.planner.tabs.label}
+      label={tPlanner.tabs.label}
       value={tab}
       options={[
-        { value: 'plan', label: t.planner.tabs.plan },
+        { value: 'plan', label: tPlanner.tabs.plan },
         {
           value: 'open',
           // That something is there: a quiet dot, never a count; the name says it in words („… Dinge von Mo, Di“).
-          label: t.planner.tabs.open,
+          label: tPlanner.tabs.open,
           ...(openRows.length ? { mark: true, name: openTabName(openRows) } : {}),
         },
       ]}
@@ -1841,7 +1842,7 @@ function PlannerBoard() {
     setDayChosen(new Set());
     setKeeping(true);
     setDayPicking(date);
-    if (sayLine === t.planner.keep.fromSentence) setSayLine(undefined);
+    if (sayLine === tPlanner.keep.fromSentence) setSayLine(undefined);
   };
   // The day selection belongs to the shown day of the tab „Plan“: another day or the other tab ends it (adjusting
   // state during render).
@@ -1849,14 +1850,14 @@ function PlannerBoard() {
     setDayPicking(undefined);
     setDayChosen(new Set());
     setKeeping(false);
-    if (sayLine === t.planner.keep.fromSentence) setSayLine(undefined);
+    if (sayLine === tPlanner.keep.fromSentence) setSayLine(undefined);
   }
   const endDayPick = () => {
     setDayPicking(undefined);
     setDayChosen(new Set());
     setKeeping(false);
     // The sentence's hint („Mit „Nur das hier“ wählst du …“) goes with the selection it pointed to.
-    if (sayLine === t.planner.keep.fromSentence) setSayLine(undefined);
+    if (sayLine === tPlanner.keep.fromSentence) setSayLine(undefined);
   };
   /** „Auswählen“ on the day sheet: the bar (count, „Auf einen Tag …“, cancel) or, while nothing is chosen, „Alle“. */
   const daySelection = (day: BoardDay) => {
@@ -1877,8 +1878,8 @@ function PlannerBoard() {
       ];
       return (
         <p className={styles.openActions} data-testid="day-keep">
-          {rows.length === 0 ? <span>{t.planner.keep.hint}</span> : null}
-          {rows.length > 0 && rest.length === 0 ? <span>{t.planner.keep.all}</span> : null}
+          {rows.length === 0 ? <span>{tPlanner.keep.hint}</span> : null}
+          {rows.length > 0 && rest.length === 0 ? <span>{tPlanner.keep.all}</span> : null}
           {rows.length > 0 && rest.length > 0 ? (
             <Button
               variant="primary"
@@ -1893,7 +1894,7 @@ function PlannerBoard() {
                 })
               }
             >
-              {t.planner.keep.apply}
+              {tPlanner.keep.apply}
             </Button>
           ) : null}
           <Button variant="ghost" onClick={endDayPick}>
@@ -1905,14 +1906,14 @@ function PlannerBoard() {
     return rows.length > 0 ? (
       <SelectionBar count={entries.length} onCancel={endDayPick}>
         <Button onClick={() => setChoice({ kind: 'moveMany', entries, onDone: endDayPick })}>
-          {t.planner.open.moveSelected}
+          {tPlanner.open.moveSelected}
         </Button>
         {doneButton(entries, endDayPick)}
         {(() => {
           const refs = entries.map(topicRefOf).filter((r): r is EntityRef => !!r);
           return refs.length ? (
             <Button variant="secondary" onClick={() => void giveTopic(refs, endDayPick)}>
-              {t.planner.topic.menu}
+              {tPlanner.topic.menu}
             </Button>
           ) : null;
         })()}
@@ -1921,10 +1922,10 @@ function PlannerBoard() {
       <p className={styles.openActions} data-testid="day-select">
         <Button
           variant="ghost"
-          aria-label={t.planner.open.selectGroup(label)}
+          aria-label={tPlanner.open.selectGroup(label)}
           onClick={() => setDayChosen(new Set(day.rows.filter(canMove).map((r) => r.unitId)))}
         >
-          {t.planner.open.selectGroupShort}
+          {tPlanner.open.selectGroupShort}
         </Button>
         <Button variant="ghost" onClick={endDayPick}>
           {t.actions.cancel}
@@ -1937,14 +1938,14 @@ function PlannerBoard() {
    * back (`copyInput` decides what goes in). Nothing is sent anywhere: the text goes to the clipboard on his tap.
    */
   async function copyPlan() {
-    const c = t.planner.copy;
+    const c = tPlanner.copy;
     const toast = useUiStore.getState().toast;
     const from = data?.today ?? today();
     // The days he looks at: the week band, or the grid's four weeks – from today on.
     const to = bandDays?.at(-1)?.date ?? board?.days.at(-1)?.date ?? from;
     const input = copyInput(board?.days ?? [], board?.waiting ?? [], laterList ?? [], { from, to });
     const text = planAsText(input, {
-      goal: t.planner.goal.line,
+      goal: tPlanner.goal.line,
       day: (date) => `${dayName(date)} ${formatDay(date, 'd.M.')}`,
       fixed: c.fixed,
       week: c.week,
@@ -1965,8 +1966,8 @@ function PlannerBoard() {
         ...(input.days.some((d) => d.fixed.length) ? [c.whatFixed] : []),
         // The goal line is the text's first line when it went in.
         ...(input.goal &&
-        (text === t.planner.goal.line(input.goal) ||
-          text.startsWith(`${t.planner.goal.line(input.goal)}\n`))
+        (text === tPlanner.goal.line(input.goal) ||
+          text.startsWith(`${tPlanner.goal.line(input.goal)}\n`))
           ? [c.whatGoal]
           : []),
       ]);
@@ -1986,9 +1987,9 @@ function PlannerBoard() {
     const same = (board?.days ?? []).filter((d) => d.row?.note === goal).map((d) => d.date);
     return (
       <p className={styles.goalLine} data-testid="day-goal">
-        <span>{t.planner.goal.line(goal)}</span>
+        <span>{tPlanner.goal.line(goal)}</span>
         <IconButton
-          label={t.planner.goal.removeName(goal)}
+          label={tPlanner.goal.removeName(goal)}
           onClick={() => void setGoal(same.length ? same : [day.date], undefined, titles)}
         >
           <Icon name="close" size={16} />
@@ -2008,7 +2009,7 @@ function PlannerBoard() {
     return (
       <p className={styles.startPoint} data-testid="start-point">
         <span>
-          {t.planner.keep.start}: <strong>{row.title}</strong>
+          {tPlanner.keep.start}: <strong>{row.title}</strong>
         </span>
         <Button
           size="sm"
@@ -2023,10 +2024,10 @@ function PlannerBoard() {
                 }).then(() => navigate(planFocusPath(row.unitId)))
           }
         >
-          {t.planner.keep.startFocus}
+          {tPlanner.keep.startFocus}
         </Button>
         <IconButton
-          label={t.planner.keep.startHide}
+          label={tPlanner.keep.startHide}
           onClick={() => void setStartPoint(day.date, undefined)}
         >
           <Icon name="close" size={16} />
@@ -2036,14 +2037,14 @@ function PlannerBoard() {
   };
   const pageMenu: RowMenuItem[] = [
     // P1 (planner day room 3): the pass, always reachable from the page's ⋯.
-    { id: 'pass', label: t.planner.pass.title, onSelect: openPass },
+    { id: 'pass', label: tPlanner.pass.title, onSelect: openPass },
     // D3 (package 5): „Tag abschließen“ in today's room, always – until it is closed (D8 opens it again).
     ...(room === now && !dayClosed
-      ? [{ id: 'close', label: t.planner.close.menu, onSelect: () => setCloseOpen(true) }]
+      ? [{ id: 'close', label: tPlanner.close.menu, onSelect: () => setCloseOpen(true) }]
       : []),
     // The phone in this week's week view (no band row): „4 Wochen zeigen“ lives here.
     ...(!room && phone && !grid && start === thisWeek
-      ? [{ id: 'grid', label: t.planner.board.gridViewMenu, onSelect: toggleGrid }]
+      ? [{ id: 'grid', label: tPlanner.board.gridViewMenu, onSelect: toggleGrid }]
       : []),
     // QA 7 P15: no proposal in ⋯ – „Vorschlag ansehen“ stands where something can be distributed (the over-full
     // day, today's foot, „Noch ohne Tag“, the tab „Noch offen“, the week widget).
@@ -2052,12 +2053,12 @@ function PlannerBoard() {
       ? [
           {
             id: 'select',
-            label: t.planner.open.select,
+            label: tPlanner.open.select,
             onSelect: () => {
               setDayChosen(new Set());
               setKeeping(false);
               setDayPicking(shownDay.date);
-              if (sayLine === t.planner.keep.fromSentence) setSayLine(undefined);
+              if (sayLine === tPlanner.keep.fromSentence) setSayLine(undefined);
             },
           },
           // „Nur das hier …“ stands in the over line only (QA 7 P5, P15).
@@ -2068,7 +2069,7 @@ function PlannerBoard() {
       ? [
           {
             id: 'topicFilter',
-            label: t.planner.topic.filterMenu,
+            label: tPlanner.topic.filterMenu,
             onSelect: () => setChooser({ mode: 'filter' }),
           },
         ]
@@ -2078,24 +2079,24 @@ function PlannerBoard() {
       ? [
           {
             id: 'routinesChoose',
-            label: t.planner.routines.choose,
+            label: tPlanner.routines.choose,
             onSelect: () => setChoosingRoutines(true),
           },
         ]
       : []),
-    { id: 'paste', label: t.planner.paste.menu, onSelect: () => setPasting('') },
+    { id: 'paste', label: tPlanner.paste.menu, onSelect: () => setPasting('') },
     // „Plan als Text kopieren“ (P3): only on his tap, only to the clipboard, only titles, days, minutes and the goal.
-    { id: 'copy', label: t.planner.copy.menu, onSelect: () => void copyPlan() },
+    { id: 'copy', label: tPlanner.copy.menu, onSelect: () => void copyPlan() },
     // „Woche prüfen“ belongs to the overview; „Tage einteilen“ only as the first start (empty state, welcome card).
     ...(room
       ? []
-      : [{ id: 'check', label: t.planner.check.title, onSelect: () => setChecking(true) }]),
+      : [{ id: 'check', label: tPlanner.check.title, onSelect: () => setChecking(true) }]),
   ];
   // The page's ⋯: in the head's title row on the desktop; on the phone (no action in the module head) beside the
   // sheet's day title.
   const pageMenuButton = (
     <RowMenu
-      label={t.planner.head.menu}
+      label={tPlanner.head.menu}
       items={pageMenu}
       open={menuOpen}
       onOpenChange={setMenuOpen}
@@ -2182,7 +2183,7 @@ function PlannerBoard() {
   }
   // QA 7 P21: the four weeks' head names both months („30. Nov. – 27. Dez.“), the weekday says nothing there.
   const bandRange = bandDays?.length
-    ? t.planner.board.range(
+    ? tPlanner.board.range(
         formatDay(bandDays[0]!.date, 'd. MMM'),
         formatDay(bandDays.at(-1)!.date, 'd. MMM'),
       )
@@ -2199,19 +2200,19 @@ function PlannerBoard() {
         {(grid || phone) && canPrev ? (
           <IconButton
             className={styles.bandControl}
-            label={grid ? t.planner.board.gridPrev : t.planner.board.prev}
+            label={grid ? tPlanner.board.gridPrev : tPlanner.board.prev}
             onClick={() => page(-1)}
           >
             <Icon name="chevronLeft" size={16} />
           </IconButton>
         ) : null}
         <span className={styles.bandLabel}>
-          {grid ? bandRange : t.planner.board.weekNo(isoWeekOf(addDaysStr(start, SPAN - 1)))}
+          {grid ? bandRange : tPlanner.board.weekNo(isoWeekOf(addDaysStr(start, SPAN - 1)))}
         </span>
         {grid || phone ? (
           <IconButton
             className={styles.bandControl}
-            label={grid ? t.planner.board.gridNext : t.planner.board.next}
+            label={grid ? tPlanner.board.gridNext : tPlanner.board.next}
             onClick={() => page(1)}
           >
             <Icon name="chevronRight" size={16} />
@@ -2223,16 +2224,16 @@ function PlannerBoard() {
             className={`${styles.textLink} ${styles.bandControl}`}
             onClick={() => setWeekStart(thisWeek)}
           >
-            {t.planner.board.today}
+            {tPlanner.board.today}
           </button>
         ) : null}
         <span className={styles.bandSwitch} data-testid="grid-switch">
           <Segmented
-            label={t.planner.board.viewSwitch}
+            label={tPlanner.board.viewSwitch}
             value={grid ? 'grid' : 'week'}
             options={[
-              { value: 'week', label: t.planner.board.weekView },
-              { value: 'grid', label: t.planner.board.gridView },
+              { value: 'week', label: tPlanner.board.weekView },
+              { value: 'grid', label: tPlanner.board.gridView },
             ]}
             onChange={(v) => {
               if ((v === 'grid') !== grid) toggleGrid();
@@ -2321,16 +2322,16 @@ function PlannerBoard() {
         <span className={styles.hintRow} data-testid="proposal-chip">
           <span>
             {w.hardDue
-              ? t.planner.chips.proposalDue(dayName(proposed), dayName(w.hardDue))
-              : t.planner.chips.proposal(dayName(proposed))}
+              ? tPlanner.chips.proposalDue(dayName(proposed), dayName(w.hardDue))
+              : tPlanner.chips.proposal(dayName(proposed))}
           </span>
           <button
             type="button"
             className={styles.textLink}
-            aria-label={t.planner.chips.takeName(w.title, dayName(proposed))}
+            aria-label={tPlanner.chips.takeName(w.title, dayName(proposed))}
             onClick={() => void layHere(e, proposed, titles)}
           >
-            {t.planner.chips.take}
+            {tPlanner.chips.take}
           </button>
         </span>
       );
@@ -2339,15 +2340,15 @@ function PlannerBoard() {
       const ahead = data !== undefined && w.todoDate >= data.today;
       return (
         <span className={styles.hintRow} data-testid="todo-chip">
-          <span>{t.planner.chips.inTodos(when)}</span>
+          <span>{tPlanner.chips.inTodos(when)}</span>
           {ahead ? (
             <button
               type="button"
               className={styles.textLink}
-              aria-label={t.planner.chips.placeName(w.title, when)}
+              aria-label={tPlanner.chips.placeName(w.title, when)}
               onClick={() => void layHere(e, w.todoDate!, titles)}
             >
-              {t.planner.chips.place}
+              {tPlanner.chips.place}
             </button>
           ) : null}
         </span>
@@ -2374,7 +2375,7 @@ function PlannerBoard() {
             setChoice({ kind: 'moveMany', entries: waitEntries, onDone: endWaitSelection })
           }
         >
-          {t.planner.open.moveSelected}
+          {tPlanner.open.moveSelected}
         </Button>
       </SelectionBar>
     ) : (
@@ -2397,7 +2398,7 @@ function PlannerBoard() {
           setWaitSelecting(true);
         }}
       >
-        {t.planner.open.select}
+        {tPlanner.open.select}
       </button>
     ) : null;
   const waitRows = (list: typeof waiting, selectable = false) => (
@@ -2460,7 +2461,7 @@ function PlannerBoard() {
             )
           }
         >
-          {t.planner.open.show}
+          {tPlanner.open.show}
         </button>
       </p>
     ) : null;
@@ -2472,7 +2473,7 @@ function PlannerBoard() {
       aria-label={t.planner.wait.suggestName}
       onClick={() => void showPreview([{ op: 'replan', reshuffle: false }])}
     >
-      {t.planner.suggest.look}
+      {tPlanner.suggest.look}
     </button>
   );
   const laterRows = laterList ?? [];
@@ -2548,9 +2549,9 @@ function PlannerBoard() {
                 {
                   id: 'nextWeeks',
                   defaultClosed: true,
-                  label: t.planner.keep.laterGroup,
+                  label: tPlanner.keep.laterGroup,
                   count: laterRows.length,
-                  detail: t.planner.keep.laterHint,
+                  detail: tPlanner.keep.laterHint,
                   children: (
                     <ul className={styles.laterList} data-testid="planner-later">
                       {laterRows.map((e) => (
@@ -2559,10 +2560,10 @@ function PlannerBoard() {
                           <button
                             type="button"
                             className={styles.textLink}
-                            aria-label={t.planner.keep.backName(e.title)}
+                            aria-label={tPlanner.keep.backName(e.title)}
                             onClick={() => void bringBack(e, titles)}
                           >
-                            {t.planner.keep.back}
+                            {tPlanner.keep.back}
                           </button>
                         </li>
                       ))}
@@ -2599,7 +2600,7 @@ function PlannerBoard() {
         void showPreview([...pending.ops, { op: 'split', key }], pending.fromField, pending.local)
       }
       // A proposal is looked at, then taken or left („Lassen“); a sentence's preview is discarded.
-      {...(pending.fromField ? {} : { discardLabel: t.planner.suggest.leave })}
+      {...(pending.fromField ? {} : { discardLabel: tPlanner.suggest.leave })}
     />
   ) : null;
   const previewAbove = previewUp ? <div ref={previewRef}>{previewNode}</div> : null;
@@ -2614,8 +2615,8 @@ function PlannerBoard() {
         </p>
       ) : null}
       {ask ? (
-        <div className={styles.say} role="group" aria-label={t.planner.say.askLabel}>
-          <span>{t.planner.say.ask(ask.options[0]!.title, ask.options[1]!.title)}</span>
+        <div className={styles.say} role="group" aria-label={tPlanner.say.askLabel}>
+          <span>{tPlanner.say.ask(ask.options[0]!.title, ask.options[1]!.title)}</span>
           {ask.options.map((o) => (
             <Button key={o.key} size="sm" onClick={() => void showPreview(ask.ops(o.key), true)}>
               {o.title}
@@ -2704,37 +2705,37 @@ function PlannerBoard() {
   const emptySheet =
     topics.filter && topicCount === 0 ? (
       <p className={styles.emptyDay} data-testid="planner-topic-empty">
-        {t.planner.topic.empty}
+        {tPlanner.topic.empty}
       </p>
     ) : boardEmpty ? (
       <EmptyState
-        title={t.planner.empty}
+        title={tPlanner.empty}
         testId="planner-empty"
         motif={<SignatureMark id="weekBars" size={64} />}
       >
-        <p className={styles.emptyNext}>{phone ? t.planner.emptyNextPhone : t.planner.emptyNext}</p>
+        <p className={styles.emptyNext}>{phone ? tPlanner.emptyNextPhone : tPlanner.emptyNext}</p>
         {/* Its one action (TARGET F1): the three-step sheet. Secondary: „Eintragen“ stays the page's one filled button. */}
         <Button onClick={() => setSettingUp(true)} data-testid="planner-days-setup">
-          {t.planner.daySetup.open}
+          {tPlanner.daySetup.open}
         </Button>
       </EmptyState>
     ) : (
       <p className={styles.emptyDay} data-testid="planner-empty-day">
         {shownDay?.isToday && firstFull
-          ? t.planner.sheet.dayOffNext(formatDay(firstFull.date, 'EEEE'))
+          ? tPlanner.sheet.dayOffNext(formatDay(firstFull.date, 'EEEE'))
           : nothingPlanned && openCount > 0 && !(shownDay?.isToday && focus.openLine)
             ? // Everything he had lies on passed days: say where it is (the tab), not that nothing is there – unless
               // the line over today's sheet says it already.
-              t.planner.sheet.onlyOpen
+              tPlanner.sheet.onlyOpen
             : nothingPlanned && waiting.some((w) => w.reason === 'no-day')
               ? // Nothing lies on a day yet, things wait without one: name the one next step (also beside late
                 // money – „only the invoices are open“ would be untrue).
-                t.planner.sheet.noDayNext
+                tPlanner.sheet.noDayNext
               : nothingPlanned && late.length > 0
                 ? late.every((r) => r.entry?.kind === 'invoice')
-                  ? t.planner.sheet.onlyLate
-                  : t.planner.sheet.onlyLateThings
-                : t.planner.sheet.emptyDay}
+                  ? tPlanner.sheet.onlyLate
+                  : tPlanner.sheet.onlyLateThings
+                : tPlanner.sheet.emptyDay}
       </p>
     );
 
@@ -2770,7 +2771,7 @@ function PlannerBoard() {
   /** The muted rows „In ToDos: Do · Hierher legen“ of a day (never counted). */
   const dayHints = (day: BoardDay) =>
     day.hints?.length ? (
-      <ItemList label={t.planner.chips.todoList}>
+      <ItemList label={tPlanner.chips.todoList}>
         {day.hints.map((h) => (
           <TodoHintRow
             key={h.itemKey}
@@ -2785,7 +2786,7 @@ function PlannerBoard() {
   /** „Tag öffnen“ in the overview's day head (a day of today or later; a passed day has no room). */
   const openDayButton = (day: BoardDay) => (
     <Button variant="ghost" data-testid="open-day" onClick={() => openDay(day.date)}>
-      {t.planner.room.openDay}
+      {tPlanner.room.openDay}
     </Button>
   );
 
@@ -2806,8 +2807,8 @@ function PlannerBoard() {
     const range = bandDays?.[0]?.date ?? start;
     setStatus(
       room
-        ? t.planner.room.saidDay(formatDay(room, 'EEEE, d. MMMM'))
-        : t.planner.room.saidWeek(formatDay(range, 'd. MMMM')),
+        ? tPlanner.room.saidDay(formatDay(room, 'EEEE, d. MMMM'))
+        : tPlanner.room.saidWeek(formatDay(range, 'd. MMMM')),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- said once per change of the mode, not per render
   }, [modeKey]);
@@ -3033,12 +3034,12 @@ function PlannerBoard() {
             variant={typing ? 'secondary' : 'primary'}
             onClick={() => openSteps(roomNext.unitId, true)}
           >
-            {t.planner.steps.go}
+            {tPlanner.steps.go}
           </Button>
         ) : (
           <Button
             variant={typing ? 'secondary' : 'primary'}
-            aria-label={t.planner.room.startName(roundTitle(roomNext))}
+            aria-label={tPlanner.room.startName(roundTitle(roomNext))}
             onClick={() => startShort(roomNext)}
           >
             {t.focus.next.startMin(5)}
@@ -3074,9 +3075,9 @@ function PlannerBoard() {
                 <HintLine
                   icon="checklist"
                   testId="pass-offer"
-                  text={t.planner.pass.offer}
-                  action={{ label: t.planner.pass.title, onClick: openPass }}
-                  close={{ label: t.planner.routines.offerClose, onClick: dismissPass }}
+                  text={tPlanner.pass.offer}
+                  action={{ label: tPlanner.pass.title, onClick: openPass }}
+                  close={{ label: tPlanner.routines.offerClose, onClick: dismissPass }}
                 />
               ),
             },
@@ -3087,9 +3088,9 @@ function PlannerBoard() {
               <HintLine
                 icon="sun"
                 testId="planner-off-line"
-                text={t.planner.room.dayOff}
+                text={tPlanner.room.dayOff}
                 action={{
-                  label: t.planner.room.setWindow,
+                  label: tPlanner.room.setWindow,
                   onClick: () => setSheetDate(shownDay.date),
                 }}
                 // QA 7 W1: a day off that still holds things has more than its time – „Nur das hier …“ stands here
@@ -3097,7 +3098,7 @@ function PlannerBoard() {
                 {...(tab === 'plan' && shownDay.rows.some(canMove)
                   ? {
                       second: {
-                        label: t.planner.keep.menu,
+                        label: tPlanner.keep.menu,
                         onClick: () => startKeep(shownDay.date),
                       },
                     }
@@ -3113,11 +3114,11 @@ function PlannerBoard() {
                 warn
                 icon="alert"
                 testId="planner-over-line"
-                text={`${t.planner.room.overload} (${t.planner.head.over(compact(shownDay.over))})`}
+                text={`${tPlanner.room.overload} (${tPlanner.head.over(compact(shownDay.over))})`}
                 {...(shownDay.rows.some(movable)
                   ? {
                       action: {
-                        label: t.planner.suggest.look,
+                        label: tPlanner.suggest.look,
                         onClick: () => void showSpread(shownDay),
                       },
                     }
@@ -3125,7 +3126,7 @@ function PlannerBoard() {
                 {...(tab === 'plan' && shownDay.rows.some(canMove)
                   ? {
                       second: {
-                        label: t.planner.keep.menu,
+                        label: tPlanner.keep.menu,
                         onClick: () => startKeep(shownDay.date),
                       },
                     }
@@ -3149,10 +3150,10 @@ function PlannerBoard() {
                 <HintLine
                   icon="sunset"
                   testId="close-offer"
-                  text={t.planner.close.offer}
-                  action={{ label: t.planner.close.title, onClick: () => setCloseOpen(true) }}
+                  text={tPlanner.close.offer}
+                  action={{ label: tPlanner.close.title, onClick: () => setCloseOpen(true) }}
                   close={{
-                    label: t.planner.close.offerClose,
+                    label: tPlanner.close.offerClose,
                     onClick: () => void setMeta(CLOSE_OFFER_KEY, shownDay.date),
                   }}
                 />
@@ -3175,9 +3176,9 @@ function PlannerBoard() {
                 <HintLine
                   icon="repeat"
                   testId="routines-offer"
-                  text={t.planner.routines.offer(switches.filter((x) => isOffered(x)).length)}
+                  text={tPlanner.routines.offer(switches.filter((x) => isOffered(x)).length)}
                   action={{
-                    label: t.planner.routines.offerShow,
+                    label: tPlanner.routines.offerShow,
                     onClick: () =>
                       void switchRoutines(
                         switches.filter((x) => isOffered(x)),
@@ -3185,7 +3186,7 @@ function PlannerBoard() {
                       ),
                   }}
                   close={{
-                    label: t.planner.routines.offerClose,
+                    label: tPlanner.routines.offerClose,
                     onClick: () => void setMeta(ROUTINES_OFFER_KEY, true),
                   }}
                 />
@@ -3199,9 +3200,9 @@ function PlannerBoard() {
               <HintLine
                 icon="calendar"
                 testId="room-deadline"
-                text={t.planner.ctx.nextOne(roomDeadline.title, deadlineText(roomDeadline))}
+                text={tPlanner.ctx.nextOne(roomDeadline.title, deadlineText(roomDeadline))}
                 action={{
-                  label: t.planner.ctx.open,
+                  label: tPlanner.ctx.open,
                   onClick: () => void navigate(roomDeadline.entry.to),
                 }}
               />
@@ -3229,7 +3230,7 @@ function PlannerBoard() {
             );
           }}
         >
-          {t.planner.routines.nextPlace(day.routines.length)}
+          {tPlanner.routines.nextPlace(day.routines.length)}
           <Icon name="chevronRight" size={18} />
         </button>
       );
@@ -3238,10 +3239,10 @@ function PlannerBoard() {
     return (
       <p className={styles.emptyDay} data-testid="planner-empty-day">
         {kind === 'today'
-          ? t.planner.room.empty
+          ? tPlanner.room.empty
           : kind === 'onlyFixed'
-            ? t.planner.room.emptyFixed
-            : t.planner.room.emptyLater}
+            ? tPlanner.room.emptyFixed
+            : tPlanner.room.emptyLater}
       </p>
     );
   };
@@ -3251,7 +3252,7 @@ function PlannerBoard() {
     (!!revealThen && day.routines.some((r) => r.itemKey === revealThen));
   const routinesChoose: RowMenuItem = {
     id: 'routinesChoose',
-    label: t.planner.routines.choose,
+    label: tPlanner.routines.choose,
     onSelect: () => setChoosingRoutines(true),
   };
   /**
@@ -3278,13 +3279,13 @@ function PlannerBoard() {
           ...keep.filter((m) => m.id === 'go'),
           {
             id: 'asNext',
-            label: t.planner.routines.asNext,
+            label: tPlanner.routines.asNext,
             onSelect: () => void setAsThing(e, day.date, titles),
           },
           ...keep.filter((m) => m.id === 'move'),
           {
             id: 'hideInPlan',
-            label: t.planner.routines.hide,
+            label: tPlanner.routines.hide,
             onSelect: () =>
               void switchRoutines(
                 [{ moduleId: e.moduleId, entityId: e.entityId ?? e.id, title: e.title }],
@@ -3363,7 +3364,7 @@ function PlannerBoard() {
           ? {
               closed: (
                 <>
-                  <p>{t.planner.close.closed}</p>
+                  <p>{tPlanner.close.closed}</p>
                   <Button
                     variant="ghost"
                     onClick={() =>
@@ -3371,7 +3372,7 @@ function PlannerBoard() {
                       void storeClosedDay(undefined).then(() => titleRef.current?.focus())
                     }
                   >
-                    {t.planner.close.reopenDay}
+                    {tPlanner.close.reopenDay}
                   </Button>
                 </>
               ),
@@ -3413,7 +3414,7 @@ function PlannerBoard() {
   if (mode.kind === 'redirect')
     return (
       <>
-        <PageHeader title={t.planner.title} />
+        <PageHeader title={tPlanner.title} />
         <DayPageLoading />
       </>
     );
@@ -3422,15 +3423,15 @@ function PlannerBoard() {
     <PileContext.Provider value={pileData}>
       <AppointmentLinks.Provider value={appointmentLinks}>
         <MeasureShown.Provider value={data?.settings.measurePropose !== false}>
-          <PageHeader title={t.planner.title}>
+          <PageHeader title={tPlanner.title}>
             {/* While today's room offers „Anfangen“/„Los“, that is the view's one filled step and this steps back. */}
             <PageAction
-              short={t.planner.add.short}
+              short={tPlanner.add.short}
               onClick={startCapture}
               variant={roomStart || typing ? 'secondary' : 'primary'}
               testId="planner-head-add"
             >
-              {t.planner.add.headAction}
+              {tPlanner.add.headAction}
             </PageAction>
             {phone ? null : pageMenuButton}
           </PageHeader>
@@ -3447,12 +3448,12 @@ function PlannerBoard() {
                   <span
                     className={styles.topicHeadName}
                     data-testid="planner-head"
-                    title={t.planner.topic.headTitle(topics.filter.title)}
+                    title={tPlanner.topic.headTitle(topics.filter.title)}
                   >
-                    {t.planner.topic.headTitle(topics.filter.title)}
+                    {tPlanner.topic.headTitle(topics.filter.title)}
                   </span>
                   <span className={styles.topicHeadCount}>
-                    {t.planner.topic.headCount(topicCount)}
+                    {tPlanner.topic.headCount(topicCount)}
                   </span>
                 </span>
                 {phone ? null : showAll}
@@ -3485,11 +3486,7 @@ function PlannerBoard() {
 
           {/* Package 5: rows of the sheet, the tab and „Noch ohne Tag“ (beside, when wide) drag onto the band's days. */}
           <div ref={dragHost} className={styles.dragHost}>
-            <SplitView
-              enabled={wide && hasContext}
-              asideLabel={t.planner.ctx.label}
-              aside={context}
-            >
+            <SplitView enabled={wide && hasContext} asideLabel={tPlanner.ctx.label} aside={context}>
               {/* Wide and nothing beside it (no appointment, nothing waits): the main column keeps the width it has
             beside the context column, left-aligned with the head's title – rows do not stretch over the page. */}
               <div
@@ -3519,10 +3516,10 @@ function PlannerBoard() {
                       className={styles.textLink}
                       onClick={() => setChecking(true)}
                     >
-                      {t.planner.weekLink.label}
+                      {tPlanner.weekLink.label}
                     </button>
                     <IconButton
-                      label={t.planner.weekLink.dismiss}
+                      label={tPlanner.weekLink.dismiss}
                       onClick={() => void setMeta(WEEK_CHECK_KEY, monday)}
                     >
                       <Icon name="close" size={16} />
@@ -3541,9 +3538,9 @@ function PlannerBoard() {
                           <HintLine
                             icon="checklist"
                             testId="pass-offer"
-                            text={t.planner.pass.offer}
-                            action={{ label: t.planner.pass.title, onClick: openPass }}
-                            close={{ label: t.planner.routines.offerClose, onClick: dismissPass }}
+                            text={tPlanner.pass.offer}
+                            action={{ label: tPlanner.pass.title, onClick: openPass }}
+                            close={{ label: tPlanner.routines.offerClose, onClick: dismissPass }}
                           />
                         ) : null}
                         {bandRow}
@@ -3656,7 +3653,7 @@ function PlannerBoard() {
 
                 {/* Not wide: the context follows the sheet in the one column. */}
                 {!wide && hasContext && tab !== 'open' ? (
-                  <aside aria-label={t.planner.ctx.label}>{context}</aside>
+                  <aside aria-label={tPlanner.ctx.label}>{context}</aside>
                 ) : null}
               </div>
             </SplitView>
@@ -3686,9 +3683,9 @@ function PlannerBoard() {
           {/* T4 said once when a topic is shown (always mounted, no button inside, no count that changes with every add). */}
           <p role="status" className="sr-only">
             {topics.filter
-              ? t.planner.topic.headTitle(topics.filter.title)
+              ? tPlanner.topic.headTitle(topics.filter.title)
               : topicEnded
-                ? t.planner.topic.allShown
+                ? tPlanner.topic.allShown
                 : ''}
           </p>
           <TopicChooser

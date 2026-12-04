@@ -16,6 +16,7 @@ import { payWithUndo } from '../quickActions';
 import { invoiceRepo } from '../repo';
 import type { Invoice } from '../schema';
 import styles from '../routes/invoices.module.css';
+import { tInvoices } from '@/strings.invoices';
 
 /**
  * The invoice's own pay step (planner hub S1, CONCEPT-LINKS §2 L7): what the plan row's „Bezahlt …“ and the
@@ -44,7 +45,7 @@ export function PayStep({
     <Dialog
       open={invoice !== null}
       onClose={onClose}
-      title={invoice ? t.invoices.payStep.title(invoice.payee) : ''}
+      title={invoice ? tInvoices.payStep.title(invoice.payee) : ''}
     >
       {invoice ? (
         <PayForm key={invoice.id} invoice={invoice} onClose={onClose} onPaid={onPaid} />
@@ -55,7 +56,7 @@ export function PayStep({
 
 /** The calm word for an invoice that is no longer open (paid elsewhere, deleted, gone). */
 function notOpenMessage(invoice: Stored<Invoice> | undefined): string {
-  return invoice?.status === 'paid' ? t.invoices.payStep.alreadyPaid : t.invoices.links.gone;
+  return invoice?.status === 'paid' ? tInvoices.payStep.alreadyPaid : tInvoices.links.gone;
 }
 
 /**
@@ -97,7 +98,7 @@ export function PayForm({
   const [error, setError] = useState('');
   // Set once this step writes (or decides not to): its own change must not read as „paid elsewhere“.
   const settled = useRef(false);
-  const p = t.invoices.payStep;
+  const p = tInvoices.payStep;
 
   const stale = live === undefined || (live !== null && live.status !== 'open');
   useEffect(() => {
@@ -113,7 +114,7 @@ export function PayForm({
     // The empty sum while values are hidden (the panel's always) is the whole open rest.
     const minor = (panel || hide) && amount.trim() === '' ? rest : parseMoney(amount);
     if (!minor || minor < 1) return setError(t.money.invalidAmount(formatMoneyInput(1250)));
-    if (minor > rest) return setError(t.invoices.ext.payment.tooMuch(money(rest)));
+    if (minor > rest) return setError(tInvoices.ext.payment.tooMuch(money(rest)));
     settled.current = true;
     const toast = useUiStore.getState().toast;
     let through = false;
@@ -127,8 +128,8 @@ export function PayForm({
       } else {
         const payment = await addPayment(id, minor, date || today());
         if (payment)
-          toast(t.invoices.ext.payment.added, {
-            label: t.invoices.undo,
+          toast(tInvoices.ext.payment.added, {
+            label: tInvoices.undo,
             run: () => void removePayment(id, payment.id),
           });
         else toast(notOpenMessage(await invoiceRepo.get(id)));
@@ -152,9 +153,9 @@ export function PayForm({
     return (
       <form onSubmit={payOnce} data-testid="pay-panel">
         <div className={styles.payLine}>
-          <DayField label={t.invoices.paidAt} value={date} onChange={setDate} required />
+          <DayField label={tInvoices.paidAt} value={date} onChange={setDate} required />
           <TextField
-            label={t.invoices.ext.payment.amount}
+            label={tInvoices.ext.payment.amount}
             inputMode="decimal"
             value={amount}
             onChange={(e) => {
@@ -168,7 +169,7 @@ export function PayForm({
         </div>
         <PlanPanelFoot>
           <Button type="submit" variant="secondary" data-testid="pay-panel-confirm">
-            {t.invoices.paid}
+            {tInvoices.paid}
           </Button>
         </PlanPanelFoot>
       </form>
@@ -179,9 +180,9 @@ export function PayForm({
         <SensitiveValue compact>{p.open(money(rest))}</SensitiveValue>
       </p>
       <div className={styles.split}>
-        <DayField label={t.invoices.paidAt} value={date} onChange={setDate} required />
+        <DayField label={tInvoices.paidAt} value={date} onChange={setDate} required />
         <TextField
-          label={t.invoices.ext.payment.amount}
+          label={tInvoices.ext.payment.amount}
           inputMode="decimal"
           value={amount}
           onChange={(e) => {

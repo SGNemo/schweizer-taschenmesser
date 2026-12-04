@@ -3,6 +3,7 @@ import type { MoveReason, PlanDiff, PlanResult } from '@/core/plan/types';
 import { t } from '@/strings';
 import { Button, GroupedList, ItemList, ItemRow, type GroupedListGroup } from '@/ui';
 import styles from '../routes/planner.module.css';
+import { tPlanner } from '@/strings.planner';
 
 export interface PreviewData {
   /** What the sentence asks for, one calm line each („Do ist frei.“). */
@@ -69,9 +70,9 @@ function cause(
     case 'capacity':
       return r.capacity;
     case 'pulled':
-      return t.planner.preview.earlier;
+      return tPlanner.preview.earlier;
     case 'carried':
-      return t.planner.preview.later;
+      return tPlanner.preview.later;
     case 'pinned':
       return r.pinned;
     case 'done':
@@ -106,7 +107,7 @@ export function PlanPreview({
   /** QA 7 P11: an empty proposal points at the weeks after the plan's days (the four-week view). */
   onLater?: () => void;
 }) {
-  const p = t.planner.preview;
+  const p = tPlanner.preview;
   const moved = data.diff.moved;
   const added = data.diff.added;
   const waits = data.diff.removed.filter((r) => r.reason !== 'done');

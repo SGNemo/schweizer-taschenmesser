@@ -16,7 +16,7 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useModuleStates } from '@/core/modules/activation';
 import { useAttentionItems, useCalendarItems } from '@/core/modules/contributions';
@@ -90,6 +90,13 @@ import { OverviewHead } from './OverviewHead';
 import { ResumeCard } from './ResumeCard';
 import { SetupProbe } from './setupProbe';
 import { SetupRow, type SetupRowItem } from './SetupRow';
+import {
+  groupByArea,
+  openSections,
+  readSectionState,
+  writeSectionState,
+  type SectionId,
+} from './areaSections';
 import { gridColumns, SETTLE_CAP_MS, stagedCards, useGridBuildUp } from './masonry';
 
 import styles from './Home.module.css';
@@ -98,6 +105,7 @@ import {
   DEFAULT_LAYOUT,
   HOME_SCOPE,
   effectiveSize,
+  FRONT_WIDGETS,
   isCalmVisible,
   mergeOrder,
   moveKey,
@@ -267,7 +275,8 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
         setupKnown &&
         (!stripOn || attention !== undefined) &&
         (!agendaOn || agendaItems !== undefined)));
-  const shown = !blocksReady
+  const desktop = useMediaQuery(WIDE_QUERY);
+  const shownAll = !blocksReady
     ? []
     : editing
       ? ordered
@@ -278,6 +287,35 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
             (!calm || isCalmVisible(e.key, layout, available)),
         );
   const manifestOf = new Map(availableManifests().map((m) => [m.id, m]));
+  // "Ausführlich" in sections (QA round 7 H2): row 1 ("Heute", "Noch frei"), then one section per area; the saved order
+  // is only shown grouped (the order inside an area stays). The fold state is this device's (areaSections.ts).
+  const sectioned = !calm && !cockpit;
+  const [foldStored, setFoldStored] = useState(readSectionState);
+  const grouped = sectioned
+    ? groupByArea(shownAll, (e) => manifestOf.get(e.moduleId)?.area)
+    : undefined;
+  const sectionOpen = grouped
+    ? openSections(
+        grouped.sections.map((x) => x.id),
+        foldStored,
+        !desktop,
+      )
+    : {};
+  // the edit mode shows every card (dragging needs them all)
+  const isOpen = (id: SectionId) => editing || sectionOpen[id] !== false;
+  const shown = grouped
+    ? [...grouped.front, ...grouped.sections.flatMap((x) => (isOpen(x.id) ? x.entries : []))]
+    : shownAll;
+  const toggleSection = (id: SectionId) =>
+    setFoldStored((m) => {
+      const next = { ...m, [id]: !isOpen(id) };
+      writeSectionState(next);
+      return next;
+    });
+  const groupOf = (key: string): string =>
+    FRONT_WIDGETS.includes(key)
+      ? 'front'
+      : (manifestOf.get(ordered.find((e) => e.key === key)?.moduleId ?? '')?.area ?? 'other');
   const setupItems: SetupRowItem[] =
     blocksReady && !calm && !editing && !cockpit
       ? ordered.flatMap((e) => {
@@ -345,7 +383,6 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // Each card's "wide place" (0-common "Measures"), known before the first paint and kept current: the page
   // container's width, the viewport and the card's size – one flag for the wrapper, `pictureKinds`, the CSS and the widget.
   const pageWide = usePageWide(gridEl);
-  const desktop = useMediaQuery(WIDE_QUERY);
   const wideOf = (e: Entry) => isWidePlace(effectiveSize(e, e.key, layout), pageWide, desktop);
 
   const sensors = useSensors(
@@ -357,6 +394,8 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
 
   function onDragEnd({ active, over }: DragEndEvent) {
     if (!over || active.id === over.id) return;
+    // a card moves inside its section only ("Ziehen innerhalb eines Bereichs")
+    if (grouped && groupOf(String(active.id)) !== groupOf(String(over.id))) return;
     const keys = moveKey(
       ordered.map((e) => e.key),
       String(active.id),
@@ -395,6 +434,25 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
       pictures,
       off: picturesOff,
     },
+  );
+
+  const mountedKeys = new Set(mounted.map((e) => e.key));
+  const renderCard = (e: Entry) => (
+    <SortableWidget
+      key={e.key}
+      entry={e}
+      editing={editing}
+      size={effectiveSize(e, e.key, layout)}
+      hidden={layout.hidden.includes(e.key)}
+      kind={kinds[e.key] ?? 'none'}
+      widePlace={wideOf(e)}
+      pinned={layout.pinned.includes(e.key)}
+      onTogglePinned={() => void updateLayout(togglePinned(layout, e.key), scope)}
+      onToggleHidden={() => void updateLayout({ hidden: toggleHidden(layout, e.key) }, scope)}
+      onSize={(size) =>
+        void updateLayout({ sizes: withSize(layout, e.key, size, e.defaultSize) }, scope)
+      }
+    />
   );
 
   const editTools =
@@ -540,33 +598,35 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
                     styles.grid,
                     editing ? styles.editing : '',
                     cockpit ? styles.cockpit : '',
+                    grouped ? styles.sectioned : '',
                     cockpit && layout.dense ? styles.dense : '',
                     calm && shown.length === 1 ? styles.single : '',
                   ].join(' ')}
                   data-testid={cockpit ? 'cockpit-grid' : 'home-grid'}
                 >
-                  {mounted.map((e) => (
-                    <SortableWidget
-                      key={e.key}
-                      entry={e}
-                      editing={editing}
-                      size={effectiveSize(e, e.key, layout)}
-                      hidden={layout.hidden.includes(e.key)}
-                      kind={kinds[e.key] ?? 'none'}
-                      widePlace={wideOf(e)}
-                      pinned={layout.pinned.includes(e.key)}
-                      onTogglePinned={() => void updateLayout(togglePinned(layout, e.key), scope)}
-                      onToggleHidden={() =>
-                        void updateLayout({ hidden: toggleHidden(layout, e.key) }, scope)
-                      }
-                      onSize={(size) =>
-                        void updateLayout(
-                          { sizes: withSize(layout, e.key, size, e.defaultSize) },
-                          scope,
-                        )
-                      }
-                    />
-                  ))}
+                  {grouped
+                    ? [
+                        ...grouped.front.filter((e) => mountedKeys.has(e.key)).map(renderCard),
+                        ...grouped.sections.map((x) => {
+                          const cards = x.entries.filter((e) => mountedKeys.has(e.key));
+                          // a heading shows with its cards, or once the page is complete (no late shift)
+                          if (cards.length === 0 && mounted.length !== shown.length) return null;
+                          const open = isOpen(x.id);
+                          return (
+                            <Fragment key={x.id}>
+                              <AreaHead
+                                id={x.id}
+                                titles={x.entries.map((e) => e.title)}
+                                open={open}
+                                locked={editing}
+                                onToggle={() => toggleSection(x.id)}
+                              />
+                              {open ? cards.map(renderCard) : null}
+                            </Fragment>
+                          );
+                        }),
+                      ]
+                    : mounted.map(renderCard)}
                 </div>
               </SortableContext>
             </HiddenWidgetsContext.Provider>
@@ -697,6 +757,50 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
       >
         <p>{t.homeEdit.resetText}</p>
       </Dialog>
+    </div>
+  );
+}
+
+/** The heading of an area section: a tinted bar with the count and the fold button; folded it adds one line. */
+function AreaHead({
+  id,
+  titles,
+  open,
+  locked,
+  onToggle,
+}: {
+  id: SectionId;
+  titles: string[];
+  open: boolean;
+  locked: boolean;
+  onToggle: () => void;
+}) {
+  const label = id === 'other' ? t.homeEdit.areaOther : t.nav.areas[id];
+  const inner = (
+    <>
+      {locked ? null : <Icon name={open ? 'chevronDown' : 'chevronRight'} size={18} />}
+      <span className={styles.areaName}>{label}</span>
+      <span className={styles.areaCount}>{titles.length}</span>
+      {open ? null : <span className={styles.areaSummary}>{titles.slice(0, 2).join(' · ')}</span>}
+    </>
+  );
+  return (
+    <div className={styles.areaHead} data-testid={`home-area-${id}`} data-open={open}>
+      <h2 className={styles.areaTitle}>
+        {locked ? (
+          <span className={styles.areaToggle}>{inner}</span>
+        ) : (
+          <button
+            type="button"
+            className={styles.areaToggle}
+            aria-expanded={open}
+            aria-label={t.homeEdit.areaToggle(label, titles.length, open)}
+            onClick={onToggle}
+          >
+            {inner}
+          </button>
+        )}
+      </h2>
     </div>
   );
 }

@@ -5,9 +5,9 @@
  * day, and a passed plan day simply disappears (never „verpasst“). Pure functions, no clock.
  */
 import { addDaysStr, parseDate } from '@/core/time/dates';
-import { t } from '@/strings';
 import { catalogName, type CatalogId } from './catalog';
 import type { Session, Template } from './schema';
+import { tFitness } from '@/strings.fitness';
 
 /** ISO weekday of a date: 1 = Monday … 7 = Sunday. */
 export function isoWeekday(date: string): number {
@@ -163,7 +163,7 @@ export type PresetId = keyof typeof PRESETS;
 /** A preset's templates in the UI language. */
 export function presetTemplates(id: PresetId): Template[] {
   return PRESETS[id].map((d) => ({
-    title: t.fitness.plan.days[d.key],
+    title: tFitness.plan.days[d.key],
     durationMin: d.durationMin,
     weekdays: [...d.weekdays],
     exercises: d.lines.map((l: PresetLine) => ({

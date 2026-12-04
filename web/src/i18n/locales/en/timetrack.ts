@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { TimetrackStrings } from '@/strings.timetrack';
 
-export const timetrack: Strings['timetrack'] = {
+export const timetrack: Strings['timetrack'] & TimetrackStrings = {
   meta: {
     name: 'Time tracking',
     description:

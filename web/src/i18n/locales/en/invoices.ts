@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { InvoicesStrings } from '@/strings.invoices';
 
-export const invoices: Strings['invoices'] = {
+export const invoices: Strings['invoices'] & InvoicesStrings = {
   ext: {
     views: { all: 'All' },
     state: {
