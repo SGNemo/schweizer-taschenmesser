@@ -90,4 +90,6 @@ export const settings: ModuleSettings = {
       },
     },
   ],
+  // Cloud use per month below the chat's own settings (Komfort package 3).
+  extra: { after: 'defaultLength', component: () => import('./components/UsageOverview') },
 };

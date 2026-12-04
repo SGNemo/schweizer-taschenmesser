@@ -83,6 +83,7 @@ export function MessageView({
   onRegenerate,
   onRegenerateWith,
   onEdit,
+  editRequest = 0,
 }: {
   message: Stored<Message>;
   busy: boolean;
@@ -91,9 +92,23 @@ export function MessageView({
   /** Only for the last cloud answer of a chat pinned to a provider. */
   onRegenerateWith?: () => void;
   onEdit: (text: string) => void;
+  /** Counts up when ↑ in the empty composer asks to edit this question. */
+  editRequest?: number;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(message.content);
+  const [seenRequest, setSeenRequest] = useState(editRequest);
+  /** The editor was opened by key: its field takes the focus once. */
+  const [byKey, setByKey] = useState(false);
+  // Adjusting state while rendering (React's pattern for "a prop changed"), no effect needed.
+  if (editRequest !== seenRequest) {
+    setSeenRequest(editRequest);
+    if (editRequest > 0 && message.role === 'user') {
+      setDraft(message.content);
+      setEditing(true);
+      setByKey(true);
+    }
+  }
   const user = message.role === 'user';
   const meta = answerMeta(message);
 
@@ -159,11 +174,27 @@ export function MessageView({
         </span>
       </div>
       {editing ? (
-        <>
+        <div
+          className={styles.editor}
+          ref={(el) => {
+            // Once per opened editor (a fresh element each time), so typing never moves the caret.
+            if (!el || !byKey || el.dataset.focused) return;
+            el.dataset.focused = '1';
+            const field = el.querySelector('textarea');
+            field?.focus();
+            field?.setSelectionRange(field.value.length, field.value.length);
+          }}
+        >
           <TextArea
             label={c.edit}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                setEditing(false);
+              }
+            }}
             rows={3}
           />
           <div>
@@ -181,7 +212,7 @@ export function MessageView({
               {c.cancel}
             </Button>
           </div>
-        </>
+        </div>
       ) : (
         <div className={styles.body}>
           {!user && message.thinking ? (

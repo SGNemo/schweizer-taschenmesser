@@ -8652,6 +8652,24 @@ export const de = {
         usd > 0 ? ` · ca. ${usd.toFixed(4).replace('.', ',')} $` : ''
       }`,
     pinned: 'Angeheftet',
+    listUsage: (tokens: string, usd?: string) => `${tokens} Token${usd ? ` · ca. ${usd} $` : ''}`,
+    keys: {
+      title: 'Chat',
+      newChat: 'Neuer Chat',
+      stop: 'Antwort stoppen',
+      editLast: 'Letzte Frage bearbeiten (im leeren Eingabefeld)',
+    },
+    usageMonths: {
+      title: 'Cloud-Nutzung pro Monat',
+      hint: 'Antworten deiner KI-Anbieter aus Chat und Assistent, geschätzt nach Listenpreis. Den genauen Betrag zeigt die Konsole deines Anbieters.',
+      none: 'Noch keine Cloud-Antworten.',
+      month: 'Monat',
+      answers: 'Antworten',
+      tokens: 'Token (gesendet → empfangen)',
+      cost: 'Kosten',
+      inOut: (sent: string, received: string) => `${sent} → ${received}`,
+      usd: (amount: string) => `ca. ${amount} $`,
+    },
     context: {
       title: 'Daten aus Modulen',
       hint: 'Standardmäßig sieht der Chat keine Daten aus der App. Wähle Module, aus denen er Fragen beantworten darf; du siehst vorher genau, was mitgeschickt wird.',

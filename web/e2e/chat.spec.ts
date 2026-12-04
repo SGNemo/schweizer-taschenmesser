@@ -233,6 +233,60 @@ test.describe('Chat', () => {
     expect(sent[1]!.body.model).toBe('claude-haiku-5-5');
   });
 
+  test('comfort: live Markdown, keys, usage in the list and per month', async ({ page }) => {
+    const sent = await mockClaude(page, ['Eine **fette** Antwort', 'Neu gefragt']);
+    await setUp(page);
+    await page.goto('/chat');
+    // Ctrl+N starts a chat (Alt+N is the browser-safe twin).
+    await page.getByRole('heading', { name: 'Chat' }).first().click();
+    await page.keyboard.press('Alt+N');
+    const input = page.getByPlaceholder('Nachricht schreiben …');
+    await expect(input).toBeVisible();
+    await input.fill('Erste Frage');
+    await input.press('Enter');
+    const answer = page.getByTestId('msg-assistant').first();
+    await expect(answer.locator('strong', { hasText: 'fette' })).toBeVisible();
+
+    // ↑ in the empty composer edits the last question.
+    await input.focus();
+    await input.press('ArrowUp');
+    const editor = page.getByRole('textbox', { name: 'Bearbeiten' });
+    await expect(editor).toBeFocused();
+    await editor.fill('Geänderte Frage');
+    await page.getByRole('button', { name: 'Speichern und neu fragen' }).click();
+    await expect(page.getByTestId('msg-assistant').first()).toContainText('Neu gefragt');
+    expect(JSON.stringify(sent[1]!.body.messages)).toContain('Geänderte Frage');
+
+    // The list shows tokens and cost of the chat.
+    await page.getByRole('button', { name: 'Zur Chat-Liste' }).click();
+    await expect(page.getByText(/Token · ca\. .* \$/).first()).toBeVisible();
+
+    // The settings show the month.
+    await page.goto('/settings/module/chat');
+    const months = page.getByTestId('chat-usage-months');
+    await expect(months.getByRole('row')).toHaveCount(2);
+  });
+
+  test('Esc stops a live answer', async ({ page }) => {
+    await setUp(page);
+    // An answer that never ends: only the first piece arrives.
+    await page.route(API, async (route) => {
+      if (route.request().method() === 'OPTIONS')
+        return route.fulfill({ status: 204, headers: CORS });
+      await new Promise((r) => setTimeout(r, 30_000));
+      return route.abort();
+    });
+    await page.goto('/chat?new=1');
+    const input = page.getByPlaceholder('Nachricht schreiben …');
+    await input.fill('Lange Antwort bitte');
+    await input.press('Enter');
+    await expect(page.getByRole('button', { name: 'Stoppen' })).toBeVisible();
+    // A first-run notice may open meanwhile: clicking the field lets the notice handler run first.
+    await input.click();
+    await input.press('Escape');
+    await expect(page.getByRole('button', { name: 'Senden' })).toBeVisible();
+  });
+
   test('deleting asks first and removes the chat', async ({ page }) => {
     await mockClaude(page, ['ok']);
     await setUp(page);

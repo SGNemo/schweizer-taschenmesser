@@ -118,6 +118,24 @@ export const chat: Strings['chat'] = {
       usd > 0 ? ` · approx. $${usd.toFixed(4)}` : ''
     }`,
   pinned: 'Pinned',
+  listUsage: (tokens: string, usd?: string) => `${tokens} tokens${usd ? ` · approx. $${usd}` : ''}`,
+  keys: {
+    title: 'Chat',
+    newChat: 'New chat',
+    stop: 'Stop the answer',
+    editLast: 'Edit the last question (in the empty message field)',
+  },
+  usageMonths: {
+    title: 'Cloud use per month',
+    hint: 'Answers of your AI providers from chat and assistant, estimated at list price. The exact amount is in your provider’s console.',
+    none: 'No cloud answers yet.',
+    month: 'Month',
+    answers: 'Answers',
+    tokens: 'Tokens (sent → received)',
+    cost: 'Cost',
+    inOut: (sent: string, received: string) => `${sent} → ${received}`,
+    usd: (amount: string) => `approx. $${amount}`,
+  },
   context: {
     title: 'Data from modules',
     hint: 'By default, the chat sees no data from the app. Choose modules it may use to answer questions; you see exactly what will be sent beforehand.',
