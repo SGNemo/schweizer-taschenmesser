@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EFFORTS } from '@/core/ai/providers/types';
 
 /** Which engine answers a chat: the built-in local model or the configured providers (router). */
 export const engineSchema = z.enum(['local', 'router']);
@@ -32,6 +33,18 @@ export const threadSchema = z.object({
   providerLabel: z.string().optional(),
   /** Its fingerprint (`providerRef`): the same id on another device or re-created is not the same. */
   providerRef: z.string().optional(),
+  /*
+   * Agent options (cloud only, all optional: absent = the provider entry's own setting). They change
+   * how the provider answers, never what is sent – the privacy rules above stay the same.
+   */
+  /** Model for this chat instead of the provider entry's model. */
+  model: z.string().trim().min(1).max(100).optional(),
+  /** Claude: effort level (`output_config.effort`). */
+  effort: z.enum(EFFORTS).optional(),
+  /** Claude: think before answering. */
+  thinking: z.boolean().optional(),
+  /** Output limit per answer. */
+  maxTokens: z.number().int().min(256).max(64_000).optional(),
 });
 export type Thread = z.output<typeof threadSchema>;
 

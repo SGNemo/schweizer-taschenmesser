@@ -9,6 +9,7 @@ import {
   useAiConfig,
 } from '@/core/ai/config';
 import { useLocalModel } from '@/core/ai/local/state';
+import { EFFORTS, type Effort } from '@/core/ai/providers/types';
 import { downloadTextFile } from '@/core/backup/download';
 import { availableManifests } from '@/core/modules/available';
 import { activeManifests } from '@/core/modules/contributions';
@@ -470,16 +471,24 @@ function ChooseProvider({
   );
 }
 
-/** Engine, own instruction and the modules this chat may read. */
+/** Suggestions only (free text wins): model names change often, the Console has the full list. */
+const MODEL_SUGGESTIONS = ['claude-haiku-4-5', 'claude-sonnet-4-6', 'claude-opus-4-7'] as const;
+const MAX_TOKEN_OPTIONS = [1024, 4096, 16_000, 32_000] as const;
+
+/** Engine, agent options, own instruction and the modules this chat may read. */
 function ThreadSettings({ thread, onClose }: { thread: Stored<Thread>; onClose: () => void }) {
   const states = useLiveQuery(() => loadModuleStates(), []);
   const modules = states ? contextModules(activeManifests(states)) : [];
   const [prompt, setPrompt] = useState(thread.systemPrompt ?? '');
+  const [model, setModel] = useState(thread.model ?? '');
   return (
     <Dialog
       open
       onClose={() => {
-        void threadRepo.update(thread.id, { systemPrompt: prompt.trim() || undefined });
+        void threadRepo.update(thread.id, {
+          systemPrompt: prompt.trim() || undefined,
+          model: model.trim().slice(0, 100) || undefined,
+        });
         onClose();
       }}
       title={c.systemPrompt}
@@ -496,6 +505,69 @@ function ThreadSettings({ thread, onClose }: { thread: Stored<Thread>; onClose: 
           <option value="router">{c.engineRouter}</option>
           <option value="local">{c.engineLocal}</option>
         </SelectField>
+        {thread.engine === 'router' ? (
+          <fieldset className={styles.modules} data-testid="chat-agent-options">
+            <legend>{c.agent.title}</legend>
+            <p className={styles.usage}>{c.agent.hint}</p>
+            <TextField
+              label={c.agent.model}
+              hint={c.agent.modelHint}
+              placeholder={c.agent.modelDefault}
+              value={model}
+              maxLength={100}
+              list="chat-model-suggestions"
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(e) => setModel(e.target.value)}
+            />
+            <datalist id="chat-model-suggestions">
+              {MODEL_SUGGESTIONS.map((m) => (
+                <option key={m} value={m} />
+              ))}
+            </datalist>
+            <SelectField
+              label={c.agent.effort}
+              hint={c.agent.effortHint}
+              value={thread.effort ?? ''}
+              onChange={(e) =>
+                void threadRepo.update(thread.id, {
+                  effort: (e.target.value || undefined) as Effort | undefined,
+                })
+              }
+            >
+              <option value="">{c.agent.default}</option>
+              {EFFORTS.map((level) => (
+                <option key={level} value={level}>
+                  {c.agent.effortLevel[level]}
+                </option>
+              ))}
+            </SelectField>
+            <Checkbox
+              label={`${c.agent.thinking} – ${c.agent.thinkingHint}`}
+              checked={!!thread.thinking}
+              onChange={(e) =>
+                void threadRepo.update(thread.id, { thinking: e.target.checked || undefined })
+              }
+            />
+            <SelectField
+              label={c.agent.maxTokens}
+              hint={c.agent.maxTokensHint}
+              value={String(thread.maxTokens ?? '')}
+              onChange={(e) =>
+                void threadRepo.update(thread.id, {
+                  maxTokens: e.target.value ? Number(e.target.value) : undefined,
+                })
+              }
+            >
+              <option value="">{c.agent.default}</option>
+              {MAX_TOKEN_OPTIONS.map((n) => (
+                <option key={n} value={n}>
+                  {c.agent.tokens(n)}
+                </option>
+              ))}
+            </SelectField>
+          </fieldset>
+        ) : null}
         <TextArea
           label={c.systemPrompt}
           hint={c.systemPromptHint}

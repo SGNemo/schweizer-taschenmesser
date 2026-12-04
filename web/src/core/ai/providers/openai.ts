@@ -124,7 +124,7 @@ export function createOpenAiCompatibleProvider(opts: OpenAiCompatibleOptions): A
       const signal = req.signal ? AbortSignal.any([req.signal, timeout]) : timeout;
       const useTools = req.tools.length > 0;
       const body: Record<string, unknown> = {
-        model: opts.model,
+        model: req.model || opts.model,
         [opts.maxTokensParam ?? 'max_tokens']: req.maxTokens ?? MAX_TOKENS,
         messages: [
           {

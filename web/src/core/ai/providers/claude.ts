@@ -20,6 +20,30 @@ export interface ClaudeOptions {
   maxRetries?: number;
 }
 
+/** Claude 4.0–4.5 generation (and older): no adaptive thinking; effort only on Opus 4.5. */
+const LEGACY = /^claude-(?:3|(?:haiku|sonnet|opus)-4(?:-[0-5])?(?:-\d{8})?$)/;
+const MIN_THINKING_BUDGET = 1024;
+
+/** Effort and thinking parameters a model accepts; nothing for models that reject them. */
+export function reasoningParams(
+  model: string,
+  req: Pick<CompletionRequest, 'effort' | 'thinking'>,
+  maxTokens: number,
+): Record<string, unknown> {
+  const legacy = LEGACY.test(model);
+  const out: Record<string, unknown> = {};
+  if (req.effort && (!legacy || /^claude-opus-4-5/.test(model))) {
+    out.output_config = { effort: req.effort };
+  }
+  if (req.thinking) {
+    if (!legacy) out.thinking = { type: 'adaptive' };
+    else if (maxTokens > MIN_THINKING_BUDGET * 2) {
+      out.thinking = { type: 'enabled', budget_tokens: Math.floor(maxTokens / 2) };
+    }
+  }
+  return out;
+}
+
 export function createClaudeProvider(opts: ClaudeOptions): AiProvider {
   const model = opts.model || DEFAULT_CLAUDE_MODEL;
   return {
@@ -35,12 +59,41 @@ export function createClaudeProvider(opts: ClaudeOptions): AiProvider {
         timeout: TIMEOUT_MS,
         maxRetries: opts.maxRetries ?? 1,
       });
+      const callModel = req.model || model;
+      const maxTokens = req.maxTokens ?? MAX_TOKENS;
+      const history = req.history ?? [];
+      // Prompt caching (chat only): breakpoint after the system prompt and after the last earlier
+      // turn, so every follow-up question reads the whole conversation from the cache.
+      const system = req.cache
+        ? [
+            {
+              type: 'text' as const,
+              text: req.system,
+              cache_control: { type: 'ephemeral' as const },
+            },
+          ]
+        : req.system;
+      const turns = history.map((turn, i) =>
+        req.cache && i === history.length - 1
+          ? {
+              role: turn.role,
+              content: [
+                {
+                  type: 'text' as const,
+                  text: turn.content,
+                  cache_control: { type: 'ephemeral' as const },
+                },
+              ],
+            }
+          : turn,
+      );
       try {
         const res = await client.messages.create(
           {
-            model,
-            max_tokens: req.maxTokens ?? MAX_TOKENS,
-            system: req.system,
+            model: callModel,
+            max_tokens: maxTokens,
+            system,
+            ...reasoningParams(callModel, req, maxTokens),
             // `auto` (the default): forcing a tool is rejected by newer models, so the
             // system prompt asks for exactly one tool call instead.
             ...(req.tools.length > 0
@@ -52,7 +105,7 @@ export function createClaudeProvider(opts: ClaudeOptions): AiProvider {
                   })),
                 }
               : {}),
-            messages: [...(req.history ?? []), { role: 'user' as const, content: req.user }],
+            messages: [...turns, { role: 'user' as const, content: req.user }],
           },
           { signal: req.signal },
         );
@@ -63,11 +116,18 @@ export function createClaudeProvider(opts: ClaudeOptions): AiProvider {
           if (block.type === 'tool_use') toolCalls.push({ name: block.name, input: block.input });
           else if (block.type === 'text') text += block.text;
         }
+        const cacheRead = res.usage.cache_read_input_tokens ?? 0;
+        const cacheWrite = res.usage.cache_creation_input_tokens ?? 0;
         return {
           toolCalls,
           text: text.trim(),
-          usage: { inputTokens: res.usage.input_tokens, outputTokens: res.usage.output_tokens },
-          model: res.model || model,
+          usage: {
+            inputTokens: res.usage.input_tokens + cacheRead + cacheWrite,
+            outputTokens: res.usage.output_tokens,
+            ...(cacheRead ? { cacheReadTokens: cacheRead } : {}),
+            ...(cacheWrite ? { cacheWriteTokens: cacheWrite } : {}),
+          },
+          model: res.model || callModel,
         };
       } catch (e) {
         throw mapClaudeError(e, Anthropic);
