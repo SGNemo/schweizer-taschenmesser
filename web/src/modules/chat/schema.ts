@@ -61,6 +61,17 @@ export const messageSchema = z.object({
   providerLabel: z.string().optional(),
   tokensIn: z.number().int().nonnegative().optional(),
   tokensOut: z.number().int().nonnegative().optional(),
+  /** Answers: part of `tokensIn` read from the provider's prompt cache. */
+  tokensCached: z.number().int().nonnegative().optional(),
+  /** Answers: estimated cost in USD (providers with a known price only). */
+  costUsd: z.number().nonnegative().optional(),
+  /** Answers (Claude): the effort level the answer was asked with. */
+  effort: z.enum(EFFORTS).optional(),
+  /**
+   * Answers (Claude): summary of the model's thinking. Shown folded on the answer; the Markdown
+   * export includes it only when the user says so.
+   */
+  thinking: z.string().optional(),
   /** Questions: the text of the user's own data that was attached to this message (as sent). */
   context: z.string().optional(),
   editedAt: z.number().optional(),

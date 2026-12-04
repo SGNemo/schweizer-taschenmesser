@@ -44,8 +44,13 @@ export interface ReplyOptions {
   /** The configured providers as a router; undefined = none set up. */
   provider?: AiProvider;
   signal?: AbortSignal;
-  /** Pieces of the answer while the local model writes (the cloud answers in one piece). */
+  /** Pieces of the answer while the model writes (local model, and providers that stream). */
   onToken?: (piece: string) => void;
+  /**
+   * "Mit anderem Modell neu generieren": model for this one answer instead of the chat's. The chat
+   * stays with its provider (pin) – only a model of that provider is asked.
+   */
+  model?: string;
 }
 
 /** Messages of a chat in order. */
@@ -82,6 +87,8 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
   let stage: 'local' | 'cloud';
   let costUsd: number | undefined;
   let providerLabel: string | undefined;
+  let thinking: string | undefined;
+  let effort: Thread['effort'];
 
   try {
     if (thread.engine === 'local') {
@@ -114,9 +121,12 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
         user: last.content,
         tools: [],
         signal: opts.signal,
+        ...(opts.onToken ? { onToken: opts.onToken } : {}),
         maxTokens: cloudMaxTokens(thread),
         // Agent options of this chat; a provider ignores what it does not support.
-        ...(thread.model ? { model: thread.model } : {}),
+        ...(opts.model?.trim() || thread.model
+          ? { model: opts.model?.trim() || thread.model }
+          : {}),
         ...(thread.effort ? { effort: thread.effort } : {}),
         ...(thread.thinking ? { thinking: true } : {}),
         cache: true,
@@ -128,6 +138,8 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
       stage = 'cloud';
       costUsd = response.costUsd;
       providerLabel = response.providerLabel;
+      thinking = response.thinking;
+      effort = thread.effort;
       if (
         response.providerId &&
         (response.providerId !== thread.providerId || response.providerRef !== thread.providerRef)
@@ -191,6 +203,10 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
     ...(providerLabel ? { providerLabel } : {}),
     tokensIn: usage.inputTokens,
     tokensOut: usage.outputTokens,
+    ...(usage.cacheReadTokens ? { tokensCached: usage.cacheReadTokens } : {}),
+    ...(costUsd !== undefined ? { costUsd } : {}),
+    ...(effort ? { effort } : {}),
+    ...(thinking ? { thinking } : {}),
   });
   const first = stored.find((m) => m.role === 'user');
   await threadRepo.update(threadId, {

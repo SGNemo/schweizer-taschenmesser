@@ -110,6 +110,9 @@ export function createRouter(opts: RouterOptions): AiProvider {
       let skippedCooling = 0;
       const singleProvider = req.history !== undefined || req.pin !== undefined;
       const pin = req.pin;
+      // Pieces of an answer only from the one provider a conversation goes to (AI1): in the fallback
+      // chain a provider that streamed and then failed would leave text of an answer nobody gets.
+      const forward: CompletionRequest = singleProvider ? req : { ...req, onToken: undefined };
       const candidates =
         pin === undefined
           ? members
@@ -146,7 +149,7 @@ export function createRouter(opts: RouterOptions): AiProvider {
         }
 
         try {
-          const result = await provider.complete(req);
+          const result = await provider.complete(forward);
           req.check?.(result);
           return {
             ...result,

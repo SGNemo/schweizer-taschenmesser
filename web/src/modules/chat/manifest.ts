@@ -24,7 +24,7 @@ const manifest: ModuleManifest = {
     head: 'standard',
     signature: 'bubble',
   },
-  version: 1,
+  version: 2,
   dataApi: false,
   get description() {
     return t.chat.meta.description;
