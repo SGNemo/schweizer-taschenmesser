@@ -42,19 +42,50 @@ export interface UsageTotals {
 
 /** USD per million tokens (input, output) for models we know when the provider has no price set. */
 const PRICES: { match: RegExp; input: number; output: number }[] = [
+  // Current generation (prices from Anthropic's price sheet; prompts up to 100k tokens for Haiku 5.5).
+  { match: /^claude-haiku-5/, input: 0.1, output: 0.5 },
+  { match: /^claude-sonnet-5/, input: 2, output: 10 },
+  { match: /^claude-opus-5/, input: 4, output: 20 },
+  { match: /^claude-fable-5/, input: 8, output: 40 },
   { match: /^claude-haiku-4-5/, input: 1, output: 5 },
+  { match: /^claude-sonnet-4/, input: 3, output: 15 },
+  { match: /^claude-opus-4-(?:[5-9]|\d{2})/, input: 5, output: 25 },
+  { match: /^claude-opus-4/, input: 15, output: 75 },
 ];
+/**
+ * A Claude model the table does not know (newer family, preview): priced high on purpose, so the
+ * user's monthly limit holds rather than being undercounted. The real price is in the Console.
+ */
+const UNKNOWN_CLAUDE = { input: 15, output: 75 };
+
+/** Built-in price of a model chosen per request (chat agent options); undefined = not priced. */
+export function modelPrice(model: string): Price | undefined {
+  const p =
+    PRICES.find((x) => x.match.test(model)) ??
+    (/^claude-/.test(model) ? UNKNOWN_CLAUDE : undefined);
+  return p ? { inputPerMTok: p.input, outputPerMTok: p.output } : undefined;
+}
+
+/** Cache reads cost ~10 % of the input price, cache writes (5-minute cache) ~125 %. */
+const CACHE_READ = 0.1;
+const CACHE_WRITE = 1.25;
 
 export function estimateCostUsd(
   model: string,
   inputTokens: number,
   outputTokens: number,
   price?: Price,
+  cache: { readTokens?: number; writeTokens?: number } = {},
 ): number | undefined {
   const p = price
     ? { input: price.inputPerMTok, output: price.outputPerMTok }
     : PRICES.find((x) => x.match.test(model));
-  return p ? (inputTokens * p.input + outputTokens * p.output) / 1_000_000 : undefined;
+  if (!p) return undefined;
+  const read = cache.readTokens ?? 0;
+  const write = cache.writeTokens ?? 0;
+  const plain = Math.max(0, inputTokens - read - write);
+  const input = plain + read * CACHE_READ + write * CACHE_WRITE;
+  return (input * p.input + outputTokens * p.output) / 1_000_000;
 }
 
 const table = (database: TaschenmesserDB) => database.table<UsageRow, number>('_aiUsage');

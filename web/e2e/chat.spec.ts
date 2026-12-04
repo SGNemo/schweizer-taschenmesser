@@ -16,29 +16,88 @@ const CORS = {
 };
 
 interface Sent {
-  body: { system?: string; tools?: unknown; messages: { role: string; content: unknown }[] };
+  body: {
+    model?: string;
+    stream?: boolean;
+    system?: string;
+    tools?: unknown;
+    messages: { role: string; content: unknown }[];
+  };
 }
 
-async function mockClaude(page: Page, answers: string[]): Promise<Sent[]> {
+interface Answer {
+  text: string;
+  thinking?: string;
+}
+
+/** The chat streams: one Messages API answer as server-sent events, text in two pieces. */
+function claudeSse(answer: Answer, model: string): string {
+  const ev = (type: string, data: Record<string, unknown>) =>
+    `event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`;
+  const blocks: string[] = [];
+  let index = 0;
+  if (answer.thinking) {
+    blocks.push(
+      ev('content_block_start', {
+        index,
+        content_block: { type: 'thinking', thinking: '', signature: '' },
+      }),
+      ev('content_block_delta', {
+        index,
+        delta: { type: 'thinking_delta', thinking: answer.thinking },
+      }),
+      ev('content_block_stop', { index }),
+    );
+    index += 1;
+  }
+  const half = Math.ceil(answer.text.length / 2);
+  blocks.push(
+    ev('content_block_start', { index, content_block: { type: 'text', text: '' } }),
+    ev('content_block_delta', {
+      index,
+      delta: { type: 'text_delta', text: answer.text.slice(0, half) },
+    }),
+    ev('content_block_delta', {
+      index,
+      delta: { type: 'text_delta', text: answer.text.slice(half) },
+    }),
+    ev('content_block_stop', { index }),
+  );
+  return [
+    ev('message_start', {
+      message: {
+        id: 'msg_e2e',
+        type: 'message',
+        role: 'assistant',
+        model,
+        content: [],
+        stop_reason: null,
+        stop_sequence: null,
+        usage: { input_tokens: 40, output_tokens: 1, cache_read_input_tokens: 80 },
+      },
+    }),
+    ...blocks,
+    ev('message_delta', {
+      delta: { stop_reason: 'end_turn', stop_sequence: null },
+      usage: { output_tokens: 30 },
+    }),
+    ev('message_stop', {}),
+  ].join('');
+}
+
+async function mockClaude(page: Page, answers: (string | Answer)[]): Promise<Sent[]> {
   const sent: Sent[] = [];
   await page.route(API, async (route: Route) => {
     const req = route.request();
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     sent.push({ body: req.postDataJSON() as Sent['body'] });
-    const text = answers[Math.min(sent.length - 1, answers.length - 1)]!;
+    const next = answers[Math.min(sent.length - 1, answers.length - 1)]!;
+    const answer = typeof next === 'string' ? { text: next } : next;
+    const model = sent[sent.length - 1]!.body.model ?? 'claude-sonnet-5-5';
     return route.fulfill({
       status: 200,
-      headers: { ...CORS, 'content-type': 'application/json' },
-      body: JSON.stringify({
-        id: 'msg_e2e',
-        type: 'message',
-        role: 'assistant',
-        model: 'claude-haiku-4-5-20251001',
-        stop_reason: 'end_turn',
-        stop_sequence: null,
-        content: [{ type: 'text', text }],
-        usage: { input_tokens: 120, output_tokens: 30 },
-      }),
+      headers: { ...CORS, 'content-type': 'text/event-stream' },
+      body: claudeSse(answer, model),
     });
   });
   return sent;
@@ -95,6 +154,7 @@ test.describe('Chat', () => {
     // Privacy: only the chat text leaves the device, no tools, history alternates.
     expect(sent).toHaveLength(2);
     expect(sent[0]!.body.tools).toBeUndefined();
+    expect(sent[0]!.body.stream).toBe(true);
     expect(sent[1]!.body.messages.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
     expect(JSON.stringify(sent[1]!.body)).not.toMatch(/Stadtwerke|Girokonto|Passwort/);
 
@@ -135,6 +195,96 @@ test.describe('Chat', () => {
     await expect(page.getByText(/Gespeichert in/)).toBeVisible();
     await page.goto('/notes');
     await expect(page.getByText('Rezept für Linsensuppe:').first()).toBeVisible();
+  });
+
+  test('a streamed answer shows its facts and thinking, and regenerates with another model of the same provider', async ({
+    page,
+  }) => {
+    const sent = await mockClaude(page, [
+      { text: 'Erste Fassung', thinking: 'Ich überlege kurz.' },
+      { text: 'Zweite Fassung' },
+    ]);
+    await setUp(page);
+    await page.goto('/chat?new=1');
+    await page.getByPlaceholder('Nachricht schreiben …').fill('Erklär mir Zinseszins');
+    await page.getByRole('button', { name: 'Senden' }).click();
+
+    const answer = page.getByTestId('msg-assistant').first();
+    await expect(answer).toContainText('Erste Fassung');
+    // Model · tokens · cache share (80 of 120 sent) · cost.
+    const meta = answer.getByTestId('msg-meta');
+    await expect(meta).toContainText('claude-sonnet-5-5');
+    await expect(meta).toContainText('120 → 30 Token');
+    await expect(meta).toContainText('67');
+    await expect(meta).toContainText('aus dem Cache');
+    // Thinking is folded until opened.
+    const thinking = answer.getByTestId('msg-thinking');
+    await expect(thinking.getByText('Ich überlege kurz.')).toBeHidden();
+    await thinking.getByText('Nachdenken').click();
+    await expect(thinking.getByText('Ich überlege kurz.')).toBeVisible();
+
+    await answer.getByRole('button', { name: 'Mit anderem Modell neu generieren' }).click();
+    await page.getByRole('combobox', { name: 'Modell', exact: true }).fill('claude-haiku-5-5');
+    await page.getByTestId('chat-regenerate-confirm').click();
+    await expect(page.getByTestId('msg-assistant')).toHaveCount(1);
+    await expect(page.getByTestId('msg-assistant').first()).toContainText('Zweite Fassung');
+    await expect(page.getByTestId('msg-meta').first()).toContainText('claude-haiku-5-5');
+    expect(sent).toHaveLength(2);
+    expect(sent[1]!.body.model).toBe('claude-haiku-5-5');
+  });
+
+  test('comfort: live Markdown, keys, usage in the list and per month', async ({ page }) => {
+    const sent = await mockClaude(page, ['Eine **fette** Antwort', 'Neu gefragt']);
+    await setUp(page);
+    await page.goto('/chat');
+    // Ctrl+N starts a chat (Alt+N is the browser-safe twin).
+    await page.getByRole('heading', { name: 'Chat' }).first().click();
+    await page.keyboard.press('Alt+N');
+    const input = page.getByPlaceholder('Nachricht schreiben …');
+    await expect(input).toBeVisible();
+    await input.fill('Erste Frage');
+    await input.press('Enter');
+    const answer = page.getByTestId('msg-assistant').first();
+    await expect(answer.locator('strong', { hasText: 'fette' })).toBeVisible();
+
+    // ↑ in the empty composer edits the last question.
+    await input.focus();
+    await input.press('ArrowUp');
+    const editor = page.getByRole('textbox', { name: 'Bearbeiten' });
+    await expect(editor).toBeFocused();
+    await editor.fill('Geänderte Frage');
+    await page.getByRole('button', { name: 'Speichern und neu fragen' }).click();
+    await expect(page.getByTestId('msg-assistant').first()).toContainText('Neu gefragt');
+    expect(JSON.stringify(sent[1]!.body.messages)).toContain('Geänderte Frage');
+
+    // The list shows tokens and cost of the chat.
+    await page.getByRole('button', { name: 'Zur Chat-Liste' }).click();
+    await expect(page.getByText(/Token · ca\. .* \$/).first()).toBeVisible();
+
+    // The settings show the month.
+    await page.goto('/settings/module/chat');
+    const months = page.getByTestId('chat-usage-months');
+    await expect(months.getByRole('row')).toHaveCount(2);
+  });
+
+  test('Esc stops a live answer', async ({ page }) => {
+    await setUp(page);
+    // An answer that never ends: only the first piece arrives.
+    await page.route(API, async (route) => {
+      if (route.request().method() === 'OPTIONS')
+        return route.fulfill({ status: 204, headers: CORS });
+      await new Promise((r) => setTimeout(r, 30_000));
+      return route.abort();
+    });
+    await page.goto('/chat?new=1');
+    const input = page.getByPlaceholder('Nachricht schreiben …');
+    await input.fill('Lange Antwort bitte');
+    await input.press('Enter');
+    await expect(page.getByRole('button', { name: 'Stoppen' })).toBeVisible();
+    // A first-run notice may open meanwhile: clicking the field lets the notice handler run first.
+    await input.click();
+    await input.press('Escape');
+    await expect(page.getByRole('button', { name: 'Senden' })).toBeVisible();
   });
 
   test('deleting asks first and removes the chat', async ({ page }) => {

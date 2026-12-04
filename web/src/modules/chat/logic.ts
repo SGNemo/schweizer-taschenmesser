@@ -1,7 +1,10 @@
 /** Pure helpers of the chat module: turns for the engines, titles, export, clean-up. */
 import type { Stored } from '@/core/db/types';
 import type { Turn } from '@/core/ai/local/prompts/chat';
+import { EFFORTS } from '@/core/ai/providers/types';
+import { numberFormat } from '@/core/i18n/format';
 import { formatDay } from '@/core/time/dates';
+import { t } from '@/strings';
 import type { Message, Thread } from './schema';
 
 /** Oldest first; a question comes before its answer when both carry the same millisecond. */
@@ -68,12 +71,24 @@ export function searchThreads(
 export function exportMarkdown(
   thread: Pick<Thread, 'title'>,
   messages: readonly Stored<Message>[],
-  names = { user: 'Du', assistant: 'Assistent' },
+  names: { user: string; assistant: string; thinking?: string } = {
+    user: 'Du',
+    assistant: 'Assistent',
+  },
+  /** Thinking summaries only when the user chose to include them. */
+  withThinking = false,
 ): string {
   const sorted = [...messages].sort(byTime);
   const parts = sorted.map((m) => {
     const day = formatDay(new Date(m.createdAt).toISOString().slice(0, 10), 'dd.MM.yyyy');
-    return `**${names[m.role]}** · ${day}\n\n${m.content}`;
+    const thought =
+      withThinking && m.thinking
+        ? `> **${names.thinking ?? 'Nachdenken'}**\n>\n${m.thinking
+            .split('\n')
+            .map((l) => `> ${l}`.trimEnd())
+            .join('\n')}\n\n`
+        : '';
+    return `**${names[m.role]}** · ${day}\n\n${thought}${m.content}`;
   });
   return `# ${thread.title}\n\n${parts.join('\n\n---\n\n')}\n`;
 }
@@ -87,4 +102,28 @@ export function expiredThreads(
   if (days <= 0) return [];
   const limit = at - days * 86_400_000;
   return threads.filter((t) => !t.pinned && t.updatedAt < limit);
+}
+
+/** Agent options a new chat starts with, from the module settings ('' = provider default). */
+export function agentDefaults(prefs: unknown): Pick<Thread, 'effort' | 'maxTokens'> {
+  const p = (prefs ?? {}) as { defaultEffort?: string; defaultLength?: string };
+  const effort = EFFORTS.find((e) => e === p.defaultEffort);
+  const maxTokens = Number(p.defaultLength) || undefined;
+  return { ...(effort ? { effort } : {}), ...(maxTokens ? { maxTokens } : {}) };
+}
+
+/** "1.234 Token · ca. 0,0123 $" of a chat in the list; nothing before its first answer. */
+export function threadUsage(x: {
+  tokensIn: number;
+  tokensOut: number;
+  costUsd: number;
+}): string | undefined {
+  const tokens = x.tokensIn + x.tokensOut;
+  if (tokens === 0) return undefined;
+  const int = numberFormat({ maximumFractionDigits: 0 });
+  const usd =
+    x.costUsd > 0
+      ? numberFormat({ minimumFractionDigits: 4, maximumFractionDigits: 4 }).format(x.costUsd)
+      : undefined;
+  return t.chat.listUsage(int.format(tokens), usd);
 }

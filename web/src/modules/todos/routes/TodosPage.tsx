@@ -453,6 +453,7 @@ export default function TodosPage() {
   // T1: the task just added here – marked for a moment and brought into view (cleared after the mark).
   const [fresh, setFresh] = useState<string | null>(null);
   const freshTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const addedCheckTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [editing, setEditing] = useState<StoredTask | null>(null);
   // L6: opened from the plan's „Ganz öffnen“, the first close returns to that day's room.
   const { back: backToPlan } = useBackToPlan();
@@ -618,7 +619,8 @@ export default function TodosPage() {
     clearTimeout(freshTimer.current);
     setFresh(created.id);
     freshTimer.current = setTimeout(() => setFresh(null), FRESH_MS);
-    setTimeout(() => {
+    clearTimeout(addedCheckTimer.current);
+    addedCheckTimer.current = setTimeout(() => {
       if (!document.querySelector(`[data-row-key="todos:${CSS.escape(created.id)}"]`))
         toast(t.todos.added);
     }, FRESH_CHECK_MS);
@@ -792,7 +794,13 @@ export default function TodosPage() {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     row.scrollIntoView?.({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
   }, [fresh, groups]);
-  useEffect(() => () => clearTimeout(freshTimer.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(freshTimer.current);
+      clearTimeout(addedCheckTimer.current);
+    },
+    [],
+  );
   const inboxOpen = useMemo(
     () =>
       ((tasks ?? []) as StoredTask[])

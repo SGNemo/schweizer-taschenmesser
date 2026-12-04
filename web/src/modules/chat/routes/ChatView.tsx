@@ -21,7 +21,8 @@ import { SignatureMark } from '@/ui/identity';
 import { SetupHint, useChatSetup } from '../components/SetupHint';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { ThreadView } from '../components/ThreadView';
-import { expiredThreads, searchThreads, sortThreads } from '../logic';
+import { chatKeyAction } from '../keys';
+import { agentDefaults, threadUsage, expiredThreads, searchThreads, sortThreads } from '../logic';
 import { messageRepo, threadRepo } from '../repo';
 import { settings } from '../settings';
 import styles from '../chat.module.css';
@@ -68,9 +69,31 @@ export default function ChatPage() {
       tokensIn: 0,
       tokensOut: 0,
       costUsd: 0,
+      ...agentDefaults(prefs),
     });
     setParams({ t: row.id }, { replace: false });
   }
+
+  // Ctrl+N / Alt+N: a new chat, from the list and from an open chat.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const action = chatKeyAction(e, {
+        busy: false,
+        dialogOpen: !!document.querySelector('dialog[open]'),
+        composerEmpty: false,
+        canEditLast: false,
+        canCreate: aiOn && !!prefs && setup?.needed !== true && !creating.current,
+      });
+      if (action !== 'newChat') return;
+      e.preventDefault();
+      creating.current = true;
+      void create().finally(() => {
+        creating.current = false;
+      });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   // `?new=1` (quick add) starts a chat.
   useEffect(() => {
@@ -183,6 +206,7 @@ export default function ChatPage() {
                 <ItemRow
                   key={x.id}
                   title={x.title}
+                  meta={threadUsage(x)}
                   lead={x.pinned ? <Icon name="pin" size={16} /> : undefined}
                   end={
                     <Badge tone="neutral">

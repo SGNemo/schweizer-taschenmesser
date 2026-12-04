@@ -9,6 +9,7 @@ import {
   useAiConfig,
 } from '@/core/ai/config';
 import { useLocalModel } from '@/core/ai/local/state';
+import { EFFORTS, type Effort } from '@/core/ai/providers/types';
 import { downloadTextFile } from '@/core/backup/download';
 import { availableManifests } from '@/core/modules/available';
 import { activeManifests } from '@/core/modules/contributions';
@@ -35,6 +36,10 @@ import { exportMarkdown } from '../logic';
 import { threadRepo } from '../repo';
 import type { ChatEngine, Thread } from '../schema';
 import styles from '../chat.module.css';
+import { MAX_TOKEN_OPTIONS as MAX_TOKEN_STRINGS } from '../settings';
+import { chatKeyAction } from '../keys';
+import { Markdown } from '../markdown';
+import { useStickToBottom } from '../scroll';
 import { MessageView } from './MessageView';
 
 const c = t.chat;
@@ -54,14 +59,45 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [renaming, setRenaming] = useState<string>();
   const [choosing, setChoosing] = useState<ProviderOption[]>();
+  const [askExport, setAskExport] = useState(false);
+  const [otherModel, setOtherModel] = useState<string[]>();
   const aiConfig = useAiConfig();
   const controller = useRef<AbortController | undefined>(undefined);
+  const [editRequest, setEditRequest] = useState(0);
+  // Follows the live answer only while the reader is at the bottom.
+  const live = useStickToBottom<HTMLDivElement>(streaming, busy);
 
   useEffect(() => () => controller.current?.abort(), []);
 
+  // Esc stops the answer; ↑ in the empty composer edits the last question.
+  const lastQuestionId = messages?.findLast((m) => m.role === 'user')?.id;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const inComposer = !!target?.closest('[data-chat-composer]');
+      const action = chatKeyAction(e, {
+        busy,
+        dialogOpen: !!document.querySelector('dialog[open]'),
+        composerEmpty: inComposer && (target as HTMLTextAreaElement).value === '',
+        canEditLast: !!lastQuestionId,
+        canCreate: false,
+      });
+      if (action === 'stop') {
+        e.preventDefault();
+        controller.current?.abort();
+      } else if (action === 'editLast') {
+        e.preventDefault();
+        setEditRequest((n) => n + 1);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [busy, lastQuestionId]);
+
   if (!thread || !messages) return null;
 
-  async function reply() {
+  /** `model`: "Mit anderem Modell neu generieren" – for this one answer, same provider. */
+  async function reply(model?: string) {
     const ctl = new AbortController();
     controller.current = ctl;
     setBusy(true);
@@ -72,6 +108,7 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
     const result = await generateReply(threadId, {
       provider,
       signal: ctl.signal,
+      ...(model ? { model } : {}),
       onToken: (piece) => setStreaming((s) => s + piece),
     });
     setBusy(false);
@@ -141,6 +178,30 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
     );
   }
 
+  function exportChat(withThinking: boolean) {
+    void downloadTextFile(
+      `${thread!.title.replace(/[^\w.-]+/g, '-').slice(0, 40) || 'chat'}.md`,
+      exportMarkdown(
+        thread!,
+        messages!,
+        { user: c.you, assistant: c.assistant, thinking: c.thinkingShown },
+        withThinking,
+      ),
+      'text/markdown',
+    );
+  }
+
+  const pinnedEntry = aiConfig?.providers.find((p) => p.id === thread.providerId);
+  /** Models of the chat's own provider only: regenerating never moves the chat (AI1). */
+  function modelsOfProvider(): string[] {
+    const own = [
+      thread!.model,
+      pinnedEntry?.model,
+      ...(pinnedEntry?.kind === 'anthropic' ? MODEL_SUGGESTIONS : []),
+    ];
+    return [...new Set(own.filter((m): m is string => !!m))];
+  }
+
   const last = messages[messages.length - 1];
   const awaitingReply = last?.role === 'user' && !busy;
   const lastAnswerId = last?.role === 'assistant' ? last.id : undefined;
@@ -187,11 +248,8 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
         <IconButton
           label={c.export}
           onClick={() =>
-            void downloadTextFile(
-              `${thread.title.replace(/[^\w.-]+/g, '-').slice(0, 40) || 'chat'}.md`,
-              exportMarkdown(thread, messages, { user: c.you, assistant: c.assistant }),
-              'text/markdown',
-            )
+            // Thinking goes into the export only when the user says so.
+            messages.some((m) => m.thinking) ? setAskExport(true) : exportChat(false)
           }
         >
           <Icon name="download" size={18} />
@@ -214,17 +272,27 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
             message={m}
             busy={busy}
             isLastAnswer={m.id === lastAnswerId}
-            onRegenerate={() => void dropLastAnswer(threadId).then(reply)}
-            onEdit={(content) => void editQuestion(threadId, m.id, content, now()).then(reply)}
+            editRequest={m.id === lastQuestionId ? editRequest : 0}
+            onRegenerate={() => void dropLastAnswer(threadId).then(() => reply())}
+            onRegenerateWith={
+              m.stage === 'cloud' && thread.engine === 'router' && thread.providerId && pinnedEntry
+                ? () => setOtherModel(modelsOfProvider())
+                : undefined
+            }
+            onEdit={(content) =>
+              void editQuestion(threadId, m.id, content, now()).then(() => reply())
+            }
           />
         ))}
         {busy && streaming ? (
-          <article className={styles.msg}>
-            <div className={styles.body} style={{ whiteSpace: 'pre-wrap' }}>
-              {streaming}
+          // The same safe renderer as a finished answer (no HTML, safe links); an open code fence stays a code block.
+          <article className={styles.msg} data-testid="msg-streaming">
+            <div className={styles.body}>
+              <Markdown text={streaming} />
             </div>
           </article>
         ) : null}
+        <div ref={live} aria-hidden="true" />
         {error ? (
           <div className={styles.error} role="alert" data-testid="chat-error">
             <span>
@@ -264,6 +332,7 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
             placeholder={c.placeholder}
             value={text}
             rows={2}
+            data-chat-composer
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {
@@ -302,7 +371,7 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
           </div>
         ) : null}
         <span className={styles.usage}>
-          {c.usage(thread.tokensIn, thread.tokensOut, thread.costUsd)}
+          {c.usage(thread.tokensIn, thread.tokensOut, thread.costUsd, thread.tokensCached ?? 0)}
         </span>
       </form>
 
@@ -362,9 +431,55 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
           onClose={() => setChoosing(undefined)}
           onChoose={(picked) => {
             setChoosing(undefined);
-            chooseProvider(threadId, picked).then(reply, () =>
-              setError({ code: 'invalid-response' }),
+            chooseProvider(threadId, picked).then(
+              () => reply(),
+              () => setError({ code: 'invalid-response' }),
             );
+          }}
+        />
+      ) : null}
+
+      {askExport ? (
+        <Dialog
+          open
+          onClose={() => setAskExport(false)}
+          title={c.exportThinking.title}
+          footer={
+            <>
+              <Button
+                onClick={() => {
+                  setAskExport(false);
+                  exportChat(true);
+                }}
+              >
+                {c.exportThinking.with}
+              </Button>
+              <Button
+                variant="primary"
+                data-autofocus
+                onClick={() => {
+                  setAskExport(false);
+                  exportChat(false);
+                }}
+              >
+                {c.exportThinking.without}
+              </Button>
+            </>
+          }
+        >
+          <p>{c.exportThinking.body}</p>
+        </Dialog>
+      ) : null}
+
+      {otherModel ? (
+        <OtherModel
+          models={otherModel}
+          current={last?.role === 'assistant' ? last.model : undefined}
+          provider={providerName ?? c.stageCloud}
+          onClose={() => setOtherModel(undefined)}
+          onPick={(model) => {
+            setOtherModel(undefined);
+            void dropLastAnswer(threadId).then(() => reply(model));
           }}
         />
       ) : null}
@@ -470,16 +585,81 @@ function ChooseProvider({
   );
 }
 
-/** Engine, own instruction and the modules this chat may read. */
+/** "Mit anderem Modell neu generieren": a model of the chat's own provider for this one answer. */
+function OtherModel({
+  models,
+  current,
+  provider,
+  onClose,
+  onPick,
+}: {
+  models: string[];
+  current?: string;
+  provider: string;
+  onClose: () => void;
+  onPick: (model: string) => void;
+}) {
+  const [model, setModel] = useState(models.find((m) => m !== current) ?? models[0] ?? '');
+  const picked = model.trim().slice(0, 100);
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={c.regenerateTitle}
+      footer={
+        <>
+          <Button onClick={onClose}>{c.cancel}</Button>
+          <Button
+            variant="primary"
+            disabled={!picked}
+            onClick={() => onPick(picked)}
+            data-testid="chat-regenerate-confirm"
+          >
+            {c.regenerateConfirm}
+          </Button>
+        </>
+      }
+    >
+      <div className={styles.facts}>
+        <p>{c.regenerateBody(provider)}</p>
+        <TextField
+          label={c.regenerateModel}
+          value={model}
+          maxLength={100}
+          list="chat-regenerate-models"
+          autoComplete="off"
+          spellCheck={false}
+          onChange={(e) => setModel(e.target.value)}
+          data-autofocus
+        />
+        <datalist id="chat-regenerate-models">
+          {models.map((m) => (
+            <option key={m} value={m} />
+          ))}
+        </datalist>
+      </div>
+    </Dialog>
+  );
+}
+
+/** Suggestions only (free text wins): model names change often, the Console has the full list. */
+const MODEL_SUGGESTIONS = ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'] as const;
+const MAX_TOKEN_OPTIONS = MAX_TOKEN_STRINGS.map(Number);
+
+/** Engine, agent options, own instruction and the modules this chat may read. */
 function ThreadSettings({ thread, onClose }: { thread: Stored<Thread>; onClose: () => void }) {
   const states = useLiveQuery(() => loadModuleStates(), []);
   const modules = states ? contextModules(activeManifests(states)) : [];
   const [prompt, setPrompt] = useState(thread.systemPrompt ?? '');
+  const [model, setModel] = useState(thread.model ?? '');
   return (
     <Dialog
       open
       onClose={() => {
-        void threadRepo.update(thread.id, { systemPrompt: prompt.trim() || undefined });
+        void threadRepo.update(thread.id, {
+          systemPrompt: prompt.trim() || undefined,
+          model: model.trim().slice(0, 100) || undefined,
+        });
         onClose();
       }}
       title={c.systemPrompt}
@@ -496,6 +676,69 @@ function ThreadSettings({ thread, onClose }: { thread: Stored<Thread>; onClose: 
           <option value="router">{c.engineRouter}</option>
           <option value="local">{c.engineLocal}</option>
         </SelectField>
+        {thread.engine === 'router' ? (
+          <fieldset className={styles.modules} data-testid="chat-agent-options">
+            <legend>{c.agent.title}</legend>
+            <p className={styles.usage}>{c.agent.hint}</p>
+            <TextField
+              label={c.agent.model}
+              hint={c.agent.modelHint}
+              placeholder={c.agent.modelDefault}
+              value={model}
+              maxLength={100}
+              list="chat-model-suggestions"
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(e) => setModel(e.target.value)}
+            />
+            <datalist id="chat-model-suggestions">
+              {MODEL_SUGGESTIONS.map((m) => (
+                <option key={m} value={m} />
+              ))}
+            </datalist>
+            <SelectField
+              label={c.agent.effort}
+              hint={c.agent.effortHint}
+              value={thread.effort ?? ''}
+              onChange={(e) =>
+                void threadRepo.update(thread.id, {
+                  effort: (e.target.value || undefined) as Effort | undefined,
+                })
+              }
+            >
+              <option value="">{c.agent.default}</option>
+              {EFFORTS.map((level) => (
+                <option key={level} value={level}>
+                  {c.agent.effortLevel[level]}
+                </option>
+              ))}
+            </SelectField>
+            <Checkbox
+              label={`${c.agent.thinking} – ${c.agent.thinkingHint}`}
+              checked={!!thread.thinking}
+              onChange={(e) =>
+                void threadRepo.update(thread.id, { thinking: e.target.checked || undefined })
+              }
+            />
+            <SelectField
+              label={c.agent.maxTokens}
+              hint={c.agent.maxTokensHint}
+              value={String(thread.maxTokens ?? '')}
+              onChange={(e) =>
+                void threadRepo.update(thread.id, {
+                  maxTokens: e.target.value ? Number(e.target.value) : undefined,
+                })
+              }
+            >
+              <option value="">{c.agent.default}</option>
+              {MAX_TOKEN_OPTIONS.map((n) => (
+                <option key={n} value={n}>
+                  {c.agent.tokens(n)}
+                </option>
+              ))}
+            </SelectField>
+          </fieldset>
+        ) : null}
         <TextArea
           label={c.systemPrompt}
           hint={c.systemPromptHint}

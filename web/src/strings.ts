@@ -771,7 +771,7 @@ export const de = {
         currentState: 'Aktueller Zustand bleibt, bis du ein Profil wählst oder etwas umschaltest.',
         choose: 'Profil wählen',
         modules: 'Module',
-        requires: (names: string) => `Baut auf auf: ${names}`,
+        requires: (names: string) => `Setzt voraus: ${names}`,
         viaDependency: (names: string) => `Automatisch dabei wegen: ${names}`,
         diffTitle: 'Das ändert sich',
         diffNone: 'Keine Änderung.',
@@ -8592,6 +8592,23 @@ export const de = {
       'Der Text dieses Chats geht an deinen eingestellten Anbieter. Ein Chat bleibt bei dem Anbieter, der ihn zuerst bekommen hat.',
     systemPrompt: 'Eigene Anweisung für diesen Chat',
     systemPromptHint: 'Zum Beispiel: „Antworte kurz und in einfachen Sätzen.“',
+    agent: {
+      title: 'Agent-Optionen',
+      hint: 'Gelten nur für Antworten deiner Anbieter. Mehr Aufwand und Nachdenken geben gründlichere Antworten, kosten aber mehr Token.',
+      model: 'Modell',
+      modelHint:
+        'Leer = Modell aus den Einstellungen. Der Name muss zum Anbieter dieses Chats passen; die Kosten werden für dieses Modell geschätzt.',
+      modelDefault: 'Wie in den Einstellungen',
+      default: 'Standard',
+      effort: 'Aufwand',
+      effortHint: 'Nur Claude, bei Modellen, die es unterstützen.',
+      effortLevel: { low: 'Niedrig', medium: 'Mittel', high: 'Hoch', max: 'Maximal' },
+      thinking: 'Nachdenken',
+      thinkingHint: 'Nur Claude: denkt vor der Antwort nach (braucht mindestens 8 192 Token).',
+      maxTokens: 'Länge einer Antwort',
+      maxTokensHint: 'Obergrenze an Token pro Antwort.',
+      tokens: (n: number) => `bis ${n} Token`,
+    },
     rename: 'Umbenennen',
     pin: 'Anheften',
     unpin: 'Lösen',
@@ -8610,14 +8627,52 @@ export const de = {
     noteOff: 'Das Notizen-Modul ist aus. Schalte es in der Bibliothek ein.',
     noteFailed: 'Das ließ sich nicht als Notiz speichern.',
     regenerate: 'Neu generieren',
+    regenerateWith: 'Mit anderem Modell neu generieren',
+    regenerateTitle: 'Mit anderem Modell neu generieren',
+    regenerateBody: (provider: string) =>
+      `Die letzte Antwort wird ersetzt. Gefragt wird wieder ${provider}, nur mit einem anderen Modell; der Chat bleibt beim Anbieter.`,
+    regenerateModel: 'Modell',
+    regenerateConfirm: 'Neu generieren',
+    thinkingShown: 'Nachdenken',
+    answerMeta: {
+      label: 'Angaben zur Antwort',
+      effort: (level: string) => `Aufwand ${level}`,
+      tokens: (inTokens: string, outTokens: string) => `${inTokens} → ${outTokens} Token`,
+      cached: (percent: string) => `${percent} aus dem Cache`,
+      cost: (usd: string) => `ca. ${usd} $`,
+    },
+    exportThinking: {
+      title: 'Nachdenken mitexportieren?',
+      body: 'Einige Antworten enthalten eine Zusammenfassung des Nachdenkens. Sie ist im Export nur, wenn du das willst.',
+      without: 'Ohne Nachdenken',
+      with: 'Mit Nachdenken',
+    },
     edit: 'Bearbeiten',
     editSave: 'Speichern und neu fragen',
     retry: 'Erneut versuchen',
-    usage: (inTokens: number, outTokens: number, usd: number) =>
-      `${inTokens} Token gesendet · ${outTokens} empfangen${
+    usage: (inTokens: number, outTokens: number, usd: number, cached = 0) =>
+      `${inTokens} Token gesendet${cached > 0 ? ` (davon ${cached} aus dem Cache)` : ''} · ${outTokens} empfangen${
         usd > 0 ? ` · ca. ${usd.toFixed(4).replace('.', ',')} $` : ''
       }`,
     pinned: 'Angeheftet',
+    listUsage: (tokens: string, usd?: string) => `${tokens} Token${usd ? ` · ca. ${usd} $` : ''}`,
+    keys: {
+      title: 'Chat',
+      newChat: 'Neuer Chat',
+      stop: 'Antwort stoppen',
+      editLast: 'Letzte Frage bearbeiten (im leeren Eingabefeld)',
+    },
+    usageMonths: {
+      title: 'Cloud-Nutzung pro Monat',
+      hint: 'Antworten deiner KI-Anbieter aus Chat und Assistent, geschätzt nach Listenpreis. Den genauen Betrag zeigt die Konsole deines Anbieters.',
+      none: 'Noch keine Cloud-Antworten.',
+      month: 'Monat',
+      answers: 'Antworten',
+      tokens: 'Token (gesendet → empfangen)',
+      cost: 'Kosten',
+      inOut: (sent: string, received: string) => `${sent} → ${received}`,
+      usd: (amount: string) => `ca. ${amount} $`,
+    },
     context: {
       title: 'Daten aus Modulen',
       hint: 'Standardmäßig sieht der Chat keine Daten aus der App. Wähle Module, aus denen er Fragen beantworten darf; du siehst vorher genau, was mitgeschickt wird.',
@@ -8663,6 +8718,8 @@ export const de = {
       keepForever: 'Nie',
       keepDaysOption: (n: number) => `${n} Tagen`,
       keepHint: 'Angeheftete Chats bleiben. Gelöscht wird beim Öffnen des Chat-Moduls.',
+      defaultEffort: 'Aufwand neuer Chats',
+      defaultLength: 'Antwortlänge neuer Chats',
     },
     widget: {
       empty: 'Noch kein Chat.',
@@ -11208,9 +11265,13 @@ export const de = {
       off: 'Der Planer ist aus.',
     },
     add: {
-      label: 'Eintragen oder sagen',
-      placeholder: 'Was steht an?',
+      label: 'Was steht an?',
+      placeholder: 'z. B. Steuer 2 Std bis Do',
       submit: 'Eintragen',
+      /** The phone's capture sheet: it stays open, „Fertig“ closes it. */
+      done: 'Fertig',
+      logLabel: 'Eingetragen',
+      undoOf: (text: string) => `Rückgängig: ${text}`,
       short: 'Ding',
       /** QA 7 P33: the desktop's filled action in the head; it brings the field into focus. */
       headAction: 'Einplanen',
