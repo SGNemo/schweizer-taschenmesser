@@ -77,7 +77,7 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
     : BASE_SYSTEM;
 
   let text: string;
-  let usage: { inputTokens: number; outputTokens: number };
+  let usage: { inputTokens: number; outputTokens: number; cacheReadTokens?: number };
   let model: string;
   let stage: 'local' | 'cloud';
   let costUsd: number | undefined;
@@ -196,6 +196,9 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
   await threadRepo.update(threadId, {
     tokensIn: thread.tokensIn + usage.inputTokens,
     tokensOut: thread.tokensOut + usage.outputTokens,
+    ...(usage.cacheReadTokens
+      ? { tokensCached: (thread.tokensCached ?? 0) + usage.cacheReadTokens }
+      : {}),
     costUsd: thread.costUsd + (costUsd ?? 0),
     ...(thread.autoTitle && first ? { title: autoTitle(first.content) } : {}),
   });

@@ -93,8 +93,8 @@ export const chat: Strings['chat'] = {
   edit: 'Edit',
   editSave: 'Save and ask again',
   retry: 'Try again',
-  usage: (inTokens: number, outTokens: number, usd: number) =>
-    `${inTokens} tokens sent · ${outTokens} received${
+  usage: (inTokens: number, outTokens: number, usd: number, cached = 0) =>
+    `${inTokens} tokens sent${cached > 0 ? ` (${cached} from the cache)` : ''} · ${outTokens} received${
       usd > 0 ? ` · approx. $${usd.toFixed(4)}` : ''
     }`,
   pinned: 'Pinned',
@@ -142,6 +142,8 @@ export const chat: Strings['chat'] = {
     keepForever: 'Never',
     keepDaysOption: (n: number) => (n === 1 ? '1 day' : `${n} days`),
     keepHint: 'Pinned chats stay. Deletion happens when you open the Chat module.',
+    defaultEffort: 'Effort of new chats',
+    defaultMaxTokens: 'Answer length of new chats',
   },
   widget: {
     empty: 'No chat yet.',

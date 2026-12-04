@@ -42,6 +42,11 @@ export interface UsageTotals {
 
 /** USD per million tokens (input, output) for models we know when the provider has no price set. */
 const PRICES: { match: RegExp; input: number; output: number }[] = [
+  // Current generation (prices from Anthropic's price sheet; prompts up to 100k tokens for Haiku 5.5).
+  { match: /^claude-haiku-5/, input: 0.1, output: 0.5 },
+  { match: /^claude-sonnet-5/, input: 2, output: 10 },
+  { match: /^claude-opus-5/, input: 4, output: 20 },
+  { match: /^claude-fable-5/, input: 8, output: 40 },
   { match: /^claude-haiku-4-5/, input: 1, output: 5 },
   { match: /^claude-sonnet-4/, input: 3, output: 15 },
   { match: /^claude-opus-4-(?:[5-9]|\d{2})/, input: 5, output: 25 },

@@ -186,6 +186,16 @@
         "type": "select",
         "label": "Alte Chats löschen nach",
         "default": "0"
+      },
+      "defaultEffort": {
+        "type": "select",
+        "label": "Aufwand neuer Chats",
+        "default": ""
+      },
+      "defaultMaxTokens": {
+        "type": "select",
+        "label": "Antwortlänge neuer Chats",
+        "default": ""
       }
     }
   },

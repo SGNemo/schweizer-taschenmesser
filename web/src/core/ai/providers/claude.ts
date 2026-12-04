@@ -5,7 +5,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { AiError, type AiProvider, type CompletionRequest, type CompletionResult } from './types';
 
-export const DEFAULT_CLAUDE_MODEL = 'claude-haiku-4-5';
+export const DEFAULT_CLAUDE_MODEL = 'claude-sonnet-5-5';
 const MAX_TOKENS = 1024;
 const TIMEOUT_MS = 30_000;
 

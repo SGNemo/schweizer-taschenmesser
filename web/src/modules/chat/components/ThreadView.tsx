@@ -36,6 +36,7 @@ import { exportMarkdown } from '../logic';
 import { threadRepo } from '../repo';
 import type { ChatEngine, Thread } from '../schema';
 import styles from '../chat.module.css';
+import { MAX_TOKEN_OPTIONS as MAX_TOKEN_STRINGS } from '../settings';
 import { MessageView } from './MessageView';
 
 const c = t.chat;
@@ -303,7 +304,7 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
           </div>
         ) : null}
         <span className={styles.usage}>
-          {c.usage(thread.tokensIn, thread.tokensOut, thread.costUsd)}
+          {c.usage(thread.tokensIn, thread.tokensOut, thread.costUsd, thread.tokensCached ?? 0)}
         </span>
       </form>
 
@@ -472,8 +473,8 @@ function ChooseProvider({
 }
 
 /** Suggestions only (free text wins): model names change often, the Console has the full list. */
-const MODEL_SUGGESTIONS = ['claude-haiku-4-5', 'claude-sonnet-4-6', 'claude-opus-4-7'] as const;
-const MAX_TOKEN_OPTIONS = [1024, 4096, 16_000, 32_000] as const;
+const MODEL_SUGGESTIONS = ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'] as const;
+const MAX_TOKEN_OPTIONS = MAX_TOKEN_STRINGS.map(Number);
 
 /** Engine, agent options, own instruction and the modules this chat may read. */
 function ThreadSettings({ thread, onClose }: { thread: Stored<Thread>; onClose: () => void }) {

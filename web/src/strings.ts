@@ -8627,8 +8627,8 @@ export const de = {
     edit: 'Bearbeiten',
     editSave: 'Speichern und neu fragen',
     retry: 'Erneut versuchen',
-    usage: (inTokens: number, outTokens: number, usd: number) =>
-      `${inTokens} Token gesendet · ${outTokens} empfangen${
+    usage: (inTokens: number, outTokens: number, usd: number, cached = 0) =>
+      `${inTokens} Token gesendet${cached > 0 ? ` (davon ${cached} aus dem Cache)` : ''} · ${outTokens} empfangen${
         usd > 0 ? ` · ca. ${usd.toFixed(4).replace('.', ',')} $` : ''
       }`,
     pinned: 'Angeheftet',
@@ -8677,6 +8677,8 @@ export const de = {
       keepForever: 'Nie',
       keepDaysOption: (n: number) => `${n} Tagen`,
       keepHint: 'Angeheftete Chats bleiben. Gelöscht wird beim Öffnen des Chat-Moduls.',
+      defaultEffort: 'Aufwand neuer Chats',
+      defaultMaxTokens: 'Antwortlänge neuer Chats',
     },
     widget: {
       empty: 'Noch kein Chat.',

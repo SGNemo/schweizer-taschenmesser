@@ -22,6 +22,8 @@ export const threadSchema = z.object({
   contextModules: z.array(z.string()).default([]),
   tokensIn: z.number().int().nonnegative().default(0),
   tokensOut: z.number().int().nonnegative().default(0),
+  /** Part of `tokensIn` read from the provider's prompt cache (optional: older chats have none). */
+  tokensCached: z.number().int().nonnegative().optional(),
   /** USD, only answers of providers with a known price. */
   costUsd: z.number().nonnegative().default(0),
   /**

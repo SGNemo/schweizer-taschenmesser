@@ -1,6 +1,7 @@
 /** Pure helpers of the chat module: turns for the engines, titles, export, clean-up. */
 import type { Stored } from '@/core/db/types';
 import type { Turn } from '@/core/ai/local/prompts/chat';
+import { EFFORTS } from '@/core/ai/providers/types';
 import { formatDay } from '@/core/time/dates';
 import type { Message, Thread } from './schema';
 
@@ -87,4 +88,12 @@ export function expiredThreads(
   if (days <= 0) return [];
   const limit = at - days * 86_400_000;
   return threads.filter((t) => !t.pinned && t.updatedAt < limit);
+}
+
+/** Agent options a new chat starts with, from the module settings ('' = provider default). */
+export function agentDefaults(prefs: unknown): Pick<Thread, 'effort' | 'maxTokens'> {
+  const p = (prefs ?? {}) as { defaultEffort?: string; defaultMaxTokens?: string };
+  const effort = EFFORTS.find((e) => e === p.defaultEffort);
+  const maxTokens = Number(p.defaultMaxTokens) || undefined;
+  return { ...(effort ? { effort } : {}), ...(maxTokens ? { maxTokens } : {}) };
 }

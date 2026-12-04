@@ -86,6 +86,8 @@ describe('cost with per-chat models and caching', () => {
   it('prices known and unknown Claude models, never leaves a Claude model unpriced', () => {
     expect(modelPrice('claude-sonnet-4-6')).toEqual({ inputPerMTok: 3, outputPerMTok: 15 });
     expect(modelPrice('claude-opus-4-7')).toEqual({ inputPerMTok: 5, outputPerMTok: 25 });
+    expect(modelPrice('claude-sonnet-5-5')).toEqual({ inputPerMTok: 2, outputPerMTok: 10 });
+    expect(modelPrice('claude-haiku-5-5')).toEqual({ inputPerMTok: 0.1, outputPerMTok: 0.5 });
     expect(modelPrice('claude-something-9')).toEqual({ inputPerMTok: 15, outputPerMTok: 75 });
     expect(modelPrice('gpt-4o-mini')).toBeUndefined();
   });
