@@ -15,12 +15,12 @@ const schema = z.object({
   keepDays: z.enum(KEEP_OPTIONS),
   /** Agent options new chats start with ('' = provider default); each chat can change them. */
   defaultEffort: z.enum(['', ...EFFORTS]).default(''),
-  defaultMaxTokens: z.enum(['', ...MAX_TOKEN_OPTIONS]).default(''),
+  defaultLength: z.enum(['', ...MAX_TOKEN_OPTIONS]).default(''),
 });
 
 export const settings: ModuleSettings = {
   schema,
-  defaults: { defaultEngine: 'router', keepDays: '0', defaultEffort: '', defaultMaxTokens: '' },
+  defaults: { defaultEngine: 'router', keepDays: '0', defaultEffort: '', defaultLength: '' },
   fields: [
     {
       key: 'defaultEngine',
@@ -74,9 +74,9 @@ export const settings: ModuleSettings = {
       },
     },
     {
-      key: 'defaultMaxTokens',
+      key: 'defaultLength',
       get label() {
-        return s.defaultMaxTokens;
+        return s.defaultLength;
       },
       type: 'select',
       get options() {
@@ -84,6 +84,9 @@ export const settings: ModuleSettings = {
           { value: '', label: t.chat.agent.default },
           ...MAX_TOKEN_OPTIONS.map((n) => ({ value: n, label: t.chat.agent.tokens(Number(n)) })),
         ];
+      },
+      get help() {
+        return t.chat.agent.maxTokensHint;
       },
     },
   ],

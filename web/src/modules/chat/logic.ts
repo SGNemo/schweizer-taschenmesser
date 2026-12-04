@@ -92,8 +92,8 @@ export function expiredThreads(
 
 /** Agent options a new chat starts with, from the module settings ('' = provider default). */
 export function agentDefaults(prefs: unknown): Pick<Thread, 'effort' | 'maxTokens'> {
-  const p = (prefs ?? {}) as { defaultEffort?: string; defaultMaxTokens?: string };
+  const p = (prefs ?? {}) as { defaultEffort?: string; defaultLength?: string };
   const effort = EFFORTS.find((e) => e === p.defaultEffort);
-  const maxTokens = Number(p.defaultMaxTokens) || undefined;
+  const maxTokens = Number(p.defaultLength) || undefined;
   return { ...(effort ? { effort } : {}), ...(maxTokens ? { maxTokens } : {}) };
 }

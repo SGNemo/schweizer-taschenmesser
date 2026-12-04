@@ -192,7 +192,7 @@
         "label": "Aufwand neuer Chats",
         "default": ""
       },
-      "defaultMaxTokens": {
+      "defaultLength": {
         "type": "select",
         "label": "Antwortlänge neuer Chats",
         "default": ""

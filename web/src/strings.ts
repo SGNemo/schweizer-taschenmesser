@@ -8678,7 +8678,7 @@ export const de = {
       keepDaysOption: (n: number) => `${n} Tagen`,
       keepHint: 'Angeheftete Chats bleiben. Gelöscht wird beim Öffnen des Chat-Moduls.',
       defaultEffort: 'Aufwand neuer Chats',
-      defaultMaxTokens: 'Antwortlänge neuer Chats',
+      defaultLength: 'Antwortlänge neuer Chats',
     },
     widget: {
       empty: 'Noch kein Chat.',

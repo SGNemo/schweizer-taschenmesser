@@ -143,7 +143,7 @@ export const chat: Strings['chat'] = {
     keepDaysOption: (n: number) => (n === 1 ? '1 day' : `${n} days`),
     keepHint: 'Pinned chats stay. Deletion happens when you open the Chat module.',
     defaultEffort: 'Effort of new chats',
-    defaultMaxTokens: 'Answer length of new chats',
+    defaultLength: 'Answer length of new chats',
   },
   widget: {
     empty: 'No chat yet.',

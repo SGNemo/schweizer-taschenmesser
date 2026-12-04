@@ -70,11 +70,11 @@ describe('message order', () => {
 
 describe('agentDefaults', () => {
   it("turns the module settings into a new chat's agent options", () => {
-    expect(agentDefaults({ defaultEffort: 'high', defaultMaxTokens: '4096' })).toEqual({
+    expect(agentDefaults({ defaultEffort: 'high', defaultLength: '4096' })).toEqual({
       effort: 'high',
       maxTokens: 4096,
     });
-    expect(agentDefaults({ defaultEffort: '', defaultMaxTokens: '' })).toEqual({});
+    expect(agentDefaults({ defaultEffort: '', defaultLength: '' })).toEqual({});
     expect(agentDefaults(undefined)).toEqual({});
     expect(agentDefaults({ defaultEffort: 'bogus' })).toEqual({});
   });
