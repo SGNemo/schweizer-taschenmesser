@@ -14,6 +14,7 @@ import {
   REMINDER_RESET_KEYS,
 } from '@/core/settings/reset';
 import { t } from '@/strings';
+import { tConnectors } from '@/strings.connectors';
 import { tLocalApi } from '@/strings.localApi';
 import { tSync } from '@/strings.sync';
 import { tFocus } from '@/strings.focus';
@@ -896,7 +897,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 10,
     get title() {
-      return t.connectors.title;
+      return tConnectors.title;
     },
     get hint() {
       return tHelp.connectors;
@@ -905,7 +906,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
       return s.searchWords.connectors;
     },
     render: () => (
-      <SettingsGroup id="connectors" title={t.connectors.title} hint={tHelp.connectors} bare>
+      <SettingsGroup id="connectors" title={tConnectors.title} hint={tHelp.connectors} bare>
         <ConnectorsSection />
       </SettingsGroup>
     ),

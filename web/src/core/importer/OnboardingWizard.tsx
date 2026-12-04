@@ -18,6 +18,7 @@ import { isAbort, runJob } from '@/importers/run';
 import { today } from '@/core/time/now';
 import { formatDay } from '@/core/time/dates';
 import { t } from '@/strings';
+import { tConnectors } from '@/strings.connectors';
 import { tHelp } from '@/strings.help';
 import { useUiStore } from '@/stores/ui';
 import { Badge, Button, Checkbox, Dialog, HelpHint, SelectField, TextArea, TextField } from '@/ui';
@@ -417,11 +418,11 @@ function Wizard({
         setProgress({ done, total }),
       );
       if (!alive.current) return;
-      const summary = t.connectors.scan.summary(read, n);
+      const summary = tConnectors.scan.summary(read, n);
       setBusy(false);
       if (findings.length === 0) {
         setNotes([summary]);
-        setError(t.connectors.scan.none);
+        setError(tConnectors.scan.none);
         return;
       }
       await runParse({ kind: 'connector', findings }, [summary]);
@@ -552,7 +553,7 @@ function Wizard({
           </section>
         ) : null}
         {hiddenConnectors.length > 0 ? (
-          <p className={styles.muted}>{t.connectors.scan.notConnected}</p>
+          <p className={styles.muted}>{tConnectors.scan.notConnected}</p>
         ) : null}
         <div className={styles.bar}>
           <span className={styles.muted}>{t.onboarding.skipHint}</span>
@@ -642,23 +643,23 @@ function Wizard({
         ) : null}
         {importer.kind === 'connector' ? (
           <div className={styles.fields}>
-            <p className={styles.lead}>{t.connectors.scan.intro}</p>
+            <p className={styles.lead}>{tConnectors.scan.intro}</p>
             <SelectField
-              label={t.connectors.scan.period}
+              label={tConnectors.scan.period}
               value={months}
               onChange={(e) => setMonths(e.target.value)}
             >
               {SCAN_MONTHS.map((n) => (
                 <option key={n} value={String(n)}>
-                  {t.connectors.scan.months(n)}
+                  {tConnectors.scan.months(n)}
                 </option>
               ))}
             </SelectField>
             <div className={styles.bar}>
               <Button variant="primary" disabled={busy} onClick={() => void scan()}>
                 {progress
-                  ? t.connectors.scan.reading(progress.done, progress.total)
-                  : t.connectors.scan.start}
+                  ? tConnectors.scan.reading(progress.done, progress.total)
+                  : tConnectors.scan.start}
               </Button>
             </div>
           </div>

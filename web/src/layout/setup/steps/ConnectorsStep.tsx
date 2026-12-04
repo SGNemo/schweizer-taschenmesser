@@ -1,6 +1,7 @@
 import { connectors } from '@/core/connectors/registry';
 import type { SetupStepProps } from '@/core/setup/types';
 import { t } from '@/strings';
+import { tConnectors } from '@/strings.connectors';
 import { tHelp } from '@/strings.help';
 import { ConnectorCard } from '@/pages/settings/ConnectorsSection';
 import { HelpHint, patternStyles } from '@/ui';
@@ -17,7 +18,7 @@ export default function ConnectorsStep(_props: SetupStepProps) {
   return (
     <>
       <p className={patternStyles.muted}>
-        {t.connectors.intro} <HelpHint text={tHelp.connectors} label={t.help.label} />
+        {tConnectors.intro} <HelpHint text={tHelp.connectors} label={t.help.label} />
       </p>
       {connectors.map((def) => (
         <section

@@ -1,5 +1,5 @@
 import type { ConnectorDef } from '@/core/connectors/types';
-import { t } from '@/strings';
+import { tConnectors } from '@/strings.connectors';
 
 /**
  * The disconnect dialog's promise (M7, launch review 2026-11): only a service with a revoke endpoint
@@ -7,7 +7,7 @@ import { t } from '@/strings';
  * the app's access instead.
  */
 export function disconnectText(def: Pick<ConnectorDef, 'oauth'>): string {
-  return def.oauth?.revokeUrl ? t.connectors.disconnectBody : t.connectors.disconnectBodyNoRevoke;
+  return def.oauth?.revokeUrl ? tConnectors.disconnectBody : tConnectors.disconnectBodyNoRevoke;
 }
 
 /** The dialog's buttons: keep/delete imported events only for a connector that imports some. */
