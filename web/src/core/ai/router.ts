@@ -26,7 +26,7 @@ import {
   type CompletionRequest,
   type CompletionResult,
 } from './providers/types';
-import { estimateCostUsd, usageWindow } from './usage';
+import { estimateCostUsd, modelPrice, usageWindow } from './usage';
 
 export interface RouterMember {
   entry: Pick<ProviderEntry, 'id' | 'label' | 'limits' | 'price'>;
@@ -157,7 +157,12 @@ export function createRouter(opts: RouterOptions): AiProvider {
               result.model,
               result.usage.inputTokens,
               result.usage.outputTokens,
-              entry.price,
+              // A model chosen per chat is not the one the entry's price belongs to.
+              req.model && req.model !== provider.model ? modelPrice(req.model) : entry.price,
+              {
+                readTokens: result.usage.cacheReadTokens,
+                writeTokens: result.usage.cacheWriteTokens,
+              },
             ),
             attempts,
           };

@@ -9,6 +9,7 @@ import {
   useAiConfig,
 } from '@/core/ai/config';
 import { useLocalModel } from '@/core/ai/local/state';
+import { EFFORTS, type Effort } from '@/core/ai/providers/types';
 import { downloadTextFile } from '@/core/backup/download';
 import { availableManifests } from '@/core/modules/available';
 import { activeManifests } from '@/core/modules/contributions';
@@ -35,6 +36,7 @@ import { exportMarkdown } from '../logic';
 import { threadRepo } from '../repo';
 import type { ChatEngine, Thread } from '../schema';
 import styles from '../chat.module.css';
+import { MAX_TOKEN_OPTIONS as MAX_TOKEN_STRINGS } from '../settings';
 import { MessageView } from './MessageView';
 
 const c = t.chat;
@@ -302,7 +304,7 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
           </div>
         ) : null}
         <span className={styles.usage}>
-          {c.usage(thread.tokensIn, thread.tokensOut, thread.costUsd)}
+          {c.usage(thread.tokensIn, thread.tokensOut, thread.costUsd, thread.tokensCached ?? 0)}
         </span>
       </form>
 
@@ -470,16 +472,24 @@ function ChooseProvider({
   );
 }
 
-/** Engine, own instruction and the modules this chat may read. */
+/** Suggestions only (free text wins): model names change often, the Console has the full list. */
+const MODEL_SUGGESTIONS = ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'] as const;
+const MAX_TOKEN_OPTIONS = MAX_TOKEN_STRINGS.map(Number);
+
+/** Engine, agent options, own instruction and the modules this chat may read. */
 function ThreadSettings({ thread, onClose }: { thread: Stored<Thread>; onClose: () => void }) {
   const states = useLiveQuery(() => loadModuleStates(), []);
   const modules = states ? contextModules(activeManifests(states)) : [];
   const [prompt, setPrompt] = useState(thread.systemPrompt ?? '');
+  const [model, setModel] = useState(thread.model ?? '');
   return (
     <Dialog
       open
       onClose={() => {
-        void threadRepo.update(thread.id, { systemPrompt: prompt.trim() || undefined });
+        void threadRepo.update(thread.id, {
+          systemPrompt: prompt.trim() || undefined,
+          model: model.trim().slice(0, 100) || undefined,
+        });
         onClose();
       }}
       title={c.systemPrompt}
@@ -496,6 +506,69 @@ function ThreadSettings({ thread, onClose }: { thread: Stored<Thread>; onClose: 
           <option value="router">{c.engineRouter}</option>
           <option value="local">{c.engineLocal}</option>
         </SelectField>
+        {thread.engine === 'router' ? (
+          <fieldset className={styles.modules} data-testid="chat-agent-options">
+            <legend>{c.agent.title}</legend>
+            <p className={styles.usage}>{c.agent.hint}</p>
+            <TextField
+              label={c.agent.model}
+              hint={c.agent.modelHint}
+              placeholder={c.agent.modelDefault}
+              value={model}
+              maxLength={100}
+              list="chat-model-suggestions"
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(e) => setModel(e.target.value)}
+            />
+            <datalist id="chat-model-suggestions">
+              {MODEL_SUGGESTIONS.map((m) => (
+                <option key={m} value={m} />
+              ))}
+            </datalist>
+            <SelectField
+              label={c.agent.effort}
+              hint={c.agent.effortHint}
+              value={thread.effort ?? ''}
+              onChange={(e) =>
+                void threadRepo.update(thread.id, {
+                  effort: (e.target.value || undefined) as Effort | undefined,
+                })
+              }
+            >
+              <option value="">{c.agent.default}</option>
+              {EFFORTS.map((level) => (
+                <option key={level} value={level}>
+                  {c.agent.effortLevel[level]}
+                </option>
+              ))}
+            </SelectField>
+            <Checkbox
+              label={`${c.agent.thinking} – ${c.agent.thinkingHint}`}
+              checked={!!thread.thinking}
+              onChange={(e) =>
+                void threadRepo.update(thread.id, { thinking: e.target.checked || undefined })
+              }
+            />
+            <SelectField
+              label={c.agent.maxTokens}
+              hint={c.agent.maxTokensHint}
+              value={String(thread.maxTokens ?? '')}
+              onChange={(e) =>
+                void threadRepo.update(thread.id, {
+                  maxTokens: e.target.value ? Number(e.target.value) : undefined,
+                })
+              }
+            >
+              <option value="">{c.agent.default}</option>
+              {MAX_TOKEN_OPTIONS.map((n) => (
+                <option key={n} value={n}>
+                  {c.agent.tokens(n)}
+                </option>
+              ))}
+            </SelectField>
+          </fieldset>
+        ) : null}
         <TextArea
           label={c.systemPrompt}
           hint={c.systemPromptHint}
