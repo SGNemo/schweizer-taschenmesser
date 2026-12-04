@@ -69,12 +69,24 @@ export function searchThreads(
 export function exportMarkdown(
   thread: Pick<Thread, 'title'>,
   messages: readonly Stored<Message>[],
-  names = { user: 'Du', assistant: 'Assistent' },
+  names: { user: string; assistant: string; thinking?: string } = {
+    user: 'Du',
+    assistant: 'Assistent',
+  },
+  /** Thinking summaries only when the user chose to include them. */
+  withThinking = false,
 ): string {
   const sorted = [...messages].sort(byTime);
   const parts = sorted.map((m) => {
     const day = formatDay(new Date(m.createdAt).toISOString().slice(0, 10), 'dd.MM.yyyy');
-    return `**${names[m.role]}** · ${day}\n\n${m.content}`;
+    const thought =
+      withThinking && m.thinking
+        ? `> **${names.thinking ?? 'Nachdenken'}**\n>\n${m.thinking
+            .split('\n')
+            .map((l) => `> ${l}`.trimEnd())
+            .join('\n')}\n\n`
+        : '';
+    return `**${names[m.role]}** · ${day}\n\n${thought}${m.content}`;
   });
   return `# ${thread.title}\n\n${parts.join('\n\n---\n\n')}\n`;
 }

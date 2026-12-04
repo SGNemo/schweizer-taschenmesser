@@ -88,39 +88,52 @@ export function createClaudeProvider(opts: ClaudeOptions): AiProvider {
           : turn,
       );
       try {
-        const res = await client.messages.create(
-          {
-            model: callModel,
-            max_tokens: maxTokens,
-            system,
-            ...reasoningParams(callModel, req, maxTokens),
-            // `auto` (the default): forcing a tool is rejected by newer models, so the
-            // system prompt asks for exactly one tool call instead.
-            ...(req.tools.length > 0
-              ? {
-                  tools: req.tools.map((t) => ({
-                    name: t.name,
-                    description: t.description,
-                    input_schema: t.input_schema as { type: 'object' },
-                  })),
-                }
-              : {}),
-            messages: [...turns, { role: 'user' as const, content: req.user }],
-          },
-          { signal: req.signal },
-        );
+        const params = {
+          model: callModel,
+          max_tokens: maxTokens,
+          system,
+          ...reasoningParams(callModel, req, maxTokens),
+          // `auto` (the default): forcing a tool is rejected by newer models, so the
+          // system prompt asks for exactly one tool call instead.
+          ...(req.tools.length > 0
+            ? {
+                tools: req.tools.map((t) => ({
+                  name: t.name,
+                  description: t.description,
+                  input_schema: t.input_schema as { type: 'object' },
+                })),
+              }
+            : {}),
+          messages: [...turns, { role: 'user' as const, content: req.user }],
+        };
+        const onToken = req.onToken;
+        // Streaming only for a caller that shows pieces (the chat); the answer is the same message.
+        let res: Anthropic.Message;
+        if (onToken) {
+          const stream = client.messages.stream(params, { signal: req.signal });
+          stream.on('text', (piece) => {
+            if (piece) onToken(piece);
+          });
+          res = await stream.finalMessage();
+        } else {
+          res = await client.messages.create(params, { signal: req.signal });
+        }
         if (res.stop_reason === 'refusal') throw new AiError('refusal');
         const toolCalls: CompletionResult['toolCalls'] = [];
         let text = '';
+        let thinking = '';
         for (const block of res.content) {
           if (block.type === 'tool_use') toolCalls.push({ name: block.name, input: block.input });
           else if (block.type === 'text') text += block.text;
+          else if (block.type === 'thinking')
+            thinking += `${thinking ? '\n\n' : ''}${block.thinking}`;
         }
         const cacheRead = res.usage.cache_read_input_tokens ?? 0;
         const cacheWrite = res.usage.cache_creation_input_tokens ?? 0;
         return {
           toolCalls,
           text: text.trim(),
+          ...(thinking.trim() ? { thinking: thinking.trim() } : {}),
           usage: {
             inputTokens: res.usage.input_tokens + cacheRead + cacheWrite,
             outputTokens: res.usage.output_tokens,

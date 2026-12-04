@@ -56,6 +56,8 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [renaming, setRenaming] = useState<string>();
   const [choosing, setChoosing] = useState<ProviderOption[]>();
+  const [askExport, setAskExport] = useState(false);
+  const [otherModel, setOtherModel] = useState<string[]>();
   const aiConfig = useAiConfig();
   const controller = useRef<AbortController | undefined>(undefined);
 
@@ -63,7 +65,8 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
 
   if (!thread || !messages) return null;
 
-  async function reply() {
+  /** `model`: "Mit anderem Modell neu generieren" – for this one answer, same provider. */
+  async function reply(model?: string) {
     const ctl = new AbortController();
     controller.current = ctl;
     setBusy(true);
@@ -74,6 +77,7 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
     const result = await generateReply(threadId, {
       provider,
       signal: ctl.signal,
+      ...(model ? { model } : {}),
       onToken: (piece) => setStreaming((s) => s + piece),
     });
     setBusy(false);
@@ -143,6 +147,30 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
     );
   }
 
+  function exportChat(withThinking: boolean) {
+    void downloadTextFile(
+      `${thread!.title.replace(/[^\w.-]+/g, '-').slice(0, 40) || 'chat'}.md`,
+      exportMarkdown(
+        thread!,
+        messages!,
+        { user: c.you, assistant: c.assistant, thinking: c.thinkingShown },
+        withThinking,
+      ),
+      'text/markdown',
+    );
+  }
+
+  const pinnedEntry = aiConfig?.providers.find((p) => p.id === thread.providerId);
+  /** Models of the chat's own provider only: regenerating never moves the chat (AI1). */
+  function modelsOfProvider(): string[] {
+    const own = [
+      thread!.model,
+      pinnedEntry?.model,
+      ...(pinnedEntry?.kind === 'anthropic' ? MODEL_SUGGESTIONS : []),
+    ];
+    return [...new Set(own.filter((m): m is string => !!m))];
+  }
+
   const last = messages[messages.length - 1];
   const awaitingReply = last?.role === 'user' && !busy;
   const lastAnswerId = last?.role === 'assistant' ? last.id : undefined;
@@ -189,11 +217,8 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
         <IconButton
           label={c.export}
           onClick={() =>
-            void downloadTextFile(
-              `${thread.title.replace(/[^\w.-]+/g, '-').slice(0, 40) || 'chat'}.md`,
-              exportMarkdown(thread, messages, { user: c.you, assistant: c.assistant }),
-              'text/markdown',
-            )
+            // Thinking goes into the export only when the user says so.
+            messages.some((m) => m.thinking) ? setAskExport(true) : exportChat(false)
           }
         >
           <Icon name="download" size={18} />
@@ -216,8 +241,15 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
             message={m}
             busy={busy}
             isLastAnswer={m.id === lastAnswerId}
-            onRegenerate={() => void dropLastAnswer(threadId).then(reply)}
-            onEdit={(content) => void editQuestion(threadId, m.id, content, now()).then(reply)}
+            onRegenerate={() => void dropLastAnswer(threadId).then(() => reply())}
+            onRegenerateWith={
+              m.stage === 'cloud' && thread.engine === 'router' && thread.providerId && pinnedEntry
+                ? () => setOtherModel(modelsOfProvider())
+                : undefined
+            }
+            onEdit={(content) =>
+              void editQuestion(threadId, m.id, content, now()).then(() => reply())
+            }
           />
         ))}
         {busy && streaming ? (
@@ -364,9 +396,55 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
           onClose={() => setChoosing(undefined)}
           onChoose={(picked) => {
             setChoosing(undefined);
-            chooseProvider(threadId, picked).then(reply, () =>
-              setError({ code: 'invalid-response' }),
+            chooseProvider(threadId, picked).then(
+              () => reply(),
+              () => setError({ code: 'invalid-response' }),
             );
+          }}
+        />
+      ) : null}
+
+      {askExport ? (
+        <Dialog
+          open
+          onClose={() => setAskExport(false)}
+          title={c.exportThinking.title}
+          footer={
+            <>
+              <Button
+                onClick={() => {
+                  setAskExport(false);
+                  exportChat(true);
+                }}
+              >
+                {c.exportThinking.with}
+              </Button>
+              <Button
+                variant="primary"
+                data-autofocus
+                onClick={() => {
+                  setAskExport(false);
+                  exportChat(false);
+                }}
+              >
+                {c.exportThinking.without}
+              </Button>
+            </>
+          }
+        >
+          <p>{c.exportThinking.body}</p>
+        </Dialog>
+      ) : null}
+
+      {otherModel ? (
+        <OtherModel
+          models={otherModel}
+          current={last?.role === 'assistant' ? last.model : undefined}
+          provider={providerName ?? c.stageCloud}
+          onClose={() => setOtherModel(undefined)}
+          onPick={(model) => {
+            setOtherModel(undefined);
+            void dropLastAnswer(threadId).then(() => reply(model));
           }}
         />
       ) : null}
@@ -468,6 +546,63 @@ function ChooseProvider({
           </SelectField>
         </div>
       )}
+    </Dialog>
+  );
+}
+
+/** "Mit anderem Modell neu generieren": a model of the chat's own provider for this one answer. */
+function OtherModel({
+  models,
+  current,
+  provider,
+  onClose,
+  onPick,
+}: {
+  models: string[];
+  current?: string;
+  provider: string;
+  onClose: () => void;
+  onPick: (model: string) => void;
+}) {
+  const [model, setModel] = useState(models.find((m) => m !== current) ?? models[0] ?? '');
+  const picked = model.trim().slice(0, 100);
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={c.regenerateTitle}
+      footer={
+        <>
+          <Button onClick={onClose}>{c.cancel}</Button>
+          <Button
+            variant="primary"
+            disabled={!picked}
+            onClick={() => onPick(picked)}
+            data-testid="chat-regenerate-confirm"
+          >
+            {c.regenerateConfirm}
+          </Button>
+        </>
+      }
+    >
+      <div className={styles.facts}>
+        <p>{c.regenerateBody(provider)}</p>
+        <TextField
+          label={c.regenerateModel}
+          value={model}
+          maxLength={100}
+          list="chat-regenerate-models"
+          autoComplete="off"
+          spellCheck={false}
+          onChange={(e) => setModel(e.target.value)}
+          data-autofocus
+        />
+        <datalist id="chat-regenerate-models">
+          {models.map((m) => (
+            <option key={m} value={m} />
+          ))}
+        </datalist>
+      </div>
     </Dialog>
   );
 }

@@ -43,6 +43,12 @@ export interface CompletionRequest {
    * the answer as unusable, so the router tries the next provider instead of surfacing it.
    */
   check?: (result: CompletionResult) => void;
+  /**
+   * Pieces of the answer text while the provider writes (streaming). Only a request that goes to one
+   * provider gets it (the router drops it for its fallback chain); without streaming support the
+   * provider answers in one piece and never calls it.
+   */
+  onToken?: (piece: string) => void;
 }
 
 export const EFFORTS = ['low', 'medium', 'high', 'max'] as const;
@@ -62,6 +68,8 @@ export interface CompletionResult {
   toolCalls: { name: string; input: unknown }[];
   /** Plain text answer, if the model wrote one. */
   text: string;
+  /** Claude: summary of the model's thinking, if it thought before answering. */
+  thinking?: string;
   usage: TokenUsage;
   model: string;
   /** Set by the router: which configured provider answered … */
