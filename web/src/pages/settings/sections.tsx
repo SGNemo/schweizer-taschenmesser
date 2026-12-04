@@ -14,6 +14,7 @@ import {
   REMINDER_RESET_KEYS,
 } from '@/core/settings/reset';
 import { t } from '@/strings';
+import { tFocus } from '@/strings.focus';
 import { tAi } from '@/strings.ai';
 import { tHelp } from '@/strings.help';
 import { tClock } from '@/strings.clock';
@@ -374,124 +375,124 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 30,
     get title() {
-      return t.focus.settings.title;
+      return tFocus.settings.title;
     },
     get description() {
-      return t.focus.settings.description;
+      return tFocus.settings.description;
     },
     get keywords() {
-      return t.focus.settings.keywords;
+      return tFocus.settings.keywords;
     },
     fields: [
       {
         key: 'nextOne',
         get label() {
-          return t.focus.settings.nextOne;
+          return tFocus.settings.nextOne;
         },
         get description() {
-          return t.focus.settings.nextOneHint;
+          return tFocus.settings.nextOneHint;
         },
       },
       {
         key: 'dayPlan',
         get label() {
-          return t.focus.settings.dayPlan;
+          return tFocus.settings.dayPlan;
         },
         get description() {
-          return t.focus.settings.dayPlanHint;
+          return tFocus.settings.dayPlanHint;
         },
       },
       {
         key: 'planLimit',
         get label() {
-          return t.focus.settings.planLimit;
+          return tFocus.settings.planLimit;
         },
       },
       {
         key: 'calmAttention',
         get label() {
-          return t.focus.settings.calmAttention;
+          return tFocus.settings.calmAttention;
         },
       },
       {
         key: 'moduleNow',
         get label() {
-          return t.focus.settings.moduleNow;
+          return tFocus.settings.moduleNow;
         },
       },
       {
         key: 'timeToNext',
         get label() {
-          return t.focus.settings.timeToNext;
+          return tFocus.settings.timeToNext;
         },
       },
       {
         key: 'focusMinutes',
         get label() {
-          return t.focus.settings.focusMinutes;
+          return tFocus.settings.focusMinutes;
         },
       },
       {
         key: 'focusSound',
         get label() {
-          return t.focus.settings.focusSound;
+          return tFocus.settings.focusSound;
         },
       },
       {
         key: 'focusIndicator',
         get label() {
-          return t.focus.settings.focusIndicator;
+          return tFocus.settings.focusIndicator;
         },
       },
       {
         key: 'resumeCard',
         get label() {
-          return t.focus.settings.resumeCard;
+          return tFocus.settings.resumeCard;
         },
       },
       {
         key: 'streaks',
         get label() {
-          return t.focus.settings.streaks;
+          return tFocus.settings.streaks;
         },
       },
       {
         key: 'weekReview',
         get label() {
-          return t.focus.settings.weekReview;
+          return tFocus.settings.weekReview;
         },
       },
       {
         key: 'eveningWrapUp',
         get label() {
-          return t.focus.settings.eveningWrapUp;
+          return tFocus.settings.eveningWrapUp;
         },
       },
       {
         key: 'searchHistory',
         get label() {
-          return t.focus.settings.searchHistory;
+          return tFocus.settings.searchHistory;
         },
       },
       {
         key: 'clearHistory',
         get label() {
-          return t.focus.settings.clearHistory;
+          return tFocus.settings.clearHistory;
         },
       },
       {
         key: 'colors',
         get label() {
-          return t.focus.settings.colors;
+          return tFocus.settings.colors;
         },
         get description() {
-          return t.focus.settings.colorsHint;
+          return tFocus.settings.colorsHint;
         },
       },
       {
         key: 'pictures',
         get label() {
-          return t.focus.settings.picturesLink;
+          return tFocus.settings.picturesLink;
         },
         get description() {
           return t.settings.pictures.hint;
@@ -627,73 +628,73 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 20,
     get title() {
-      return t.focus.reminders.title;
+      return tFocus.reminders.title;
     },
     get description() {
-      return t.focus.reminders.description;
+      return tFocus.reminders.description;
     },
     get keywords() {
-      return t.focus.reminders.keywords;
+      return tFocus.reminders.keywords;
     },
     fields: [
       {
         key: 'inAppPrompt',
         get label() {
-          return t.focus.reminders.inAppPrompt;
+          return tFocus.reminders.inAppPrompt;
         },
       },
       {
         key: 'inAppPosition',
         get label() {
-          return t.focus.reminders.inAppPosition;
+          return tFocus.reminders.inAppPosition;
         },
       },
       {
         key: 'inAppSeconds',
         get label() {
-          return t.focus.reminders.inAppSeconds;
+          return tFocus.reminders.inAppSeconds;
         },
       },
       {
         key: 'quietHours',
         get label() {
-          return t.focus.reminders.quietHours;
+          return tFocus.reminders.quietHours;
         },
       },
       {
         key: 'maxPerHour',
         get label() {
-          return t.focus.reminders.maxPerHour;
+          return tFocus.reminders.maxPerHour;
         },
       },
       {
         key: 'staggered',
         get label() {
-          return t.focus.reminders.staggered;
+          return tFocus.reminders.staggered;
         },
       },
       {
         key: 'leadHint',
         get label() {
-          return t.focus.reminders.leadHintTitle;
+          return tFocus.reminders.leadHintTitle;
         },
       },
       {
         key: 'followUp',
         get label() {
-          return t.focus.reminders.followUp;
+          return tFocus.reminders.followUp;
         },
       },
       {
         key: 'todoDigest',
         get label() {
-          return t.focus.reminders.todoDigest;
+          return tFocus.reminders.todoDigest;
         },
       },
       {
         key: 'restReminder',
         get label() {
-          return t.focus.reminders.restReminder;
+          return tFocus.reminders.restReminder;
         },
       },
     ],
