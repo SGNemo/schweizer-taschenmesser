@@ -21,6 +21,15 @@
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/gate-pre.mjs\""
           }
         ]
+      },
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/read-guard.mjs\""
+          }
+        ]
       }
     ]
   },
