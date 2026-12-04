@@ -31,6 +31,7 @@ import { deFitness } from '@/strings.fitness';
 import { deCalendar } from '@/strings.calendar';
 import { deTodos } from '@/strings.todos';
 import { deDownloads } from '@/strings.downloads';
+import { deLocalApi } from '@/strings.localApi';
 import { deSync } from '@/strings.sync';
 import { deFocus } from '@/strings.focus';
 import { deAi } from '@/strings.ai';
@@ -75,6 +76,7 @@ export const source = {
   calendar: { ...de.calendar, ...deCalendar },
   todos: { ...de.todos, ...deTodos },
   downloads: { ...de.downloads, ...deDownloads },
+  localApi: { ...de.localApi, ...deLocalApi },
   sync: { ...de.sync, ...deSync },
   focus: { ...de.focus, ...deFocus },
   ai: { ...de.ai, ...deAi },

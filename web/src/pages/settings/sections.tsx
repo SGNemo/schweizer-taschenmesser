@@ -14,6 +14,7 @@ import {
   REMINDER_RESET_KEYS,
 } from '@/core/settings/reset';
 import { t } from '@/strings';
+import { tLocalApi } from '@/strings.localApi';
 import { tSync } from '@/strings.sync';
 import { tFocus } from '@/strings.focus';
 import { tAi } from '@/strings.ai';
@@ -1321,7 +1322,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'preview',
     order: 20,
     get title() {
-      return t.localApi.title;
+      return tLocalApi.title;
     },
     get hint() {
       return tHelp.localApi;
@@ -1333,19 +1334,19 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
       {
         key: 'enable',
         get label() {
-          return t.localApi.enable;
+          return tLocalApi.enable;
         },
       },
       {
         key: 'port',
         get label() {
-          return t.localApi.port;
+          return tLocalApi.port;
         },
       },
     ],
     visibleWhen: (ctx) => ctx.aiOn !== false,
     render: () => (
-      <SettingsGroup id="localapi" title={t.localApi.title} hint={tHelp.localApi} bare>
+      <SettingsGroup id="localapi" title={tLocalApi.title} hint={tHelp.localApi} bare>
         <LocalApiSection />
       </SettingsGroup>
     ),
