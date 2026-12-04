@@ -15,6 +15,17 @@ async function add(page: Page, title: string) {
   await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
 }
 
+/** Opens a view of the page: on a narrow phone a view that does not fit the row is behind „Mehr ▾“ (QA 7 HD4). */
+async function openView(page: Page, name: string) {
+  const tab = page.getByRole('button', { name, exact: true });
+  if (!(await tab.isVisible())) {
+    await page.getByTestId('tabs-more').click();
+    await page.getByRole('dialog').getByRole('button', { name, exact: true }).click();
+    return;
+  }
+  await tab.click();
+}
+
 test.describe('ToDos: views and board (plan group)', () => {
   test('a new task without a date is under Irgendwann and moves to Heute on the board', async ({
     page,
@@ -22,10 +33,10 @@ test.describe('ToDos: views and board (plan group)', () => {
     await ready(page, '/todos');
     await add(page, 'Regal aufbauen');
 
-    await page.getByRole('button', { name: 'Irgendwann', exact: true }).click();
+    await openView(page, 'Irgendwann');
     await expect(page.getByText('Regal aufbauen', { exact: true }).first()).toBeVisible();
 
-    await page.getByRole('button', { name: 'Board', exact: true }).click();
+    await openView(page, 'Board');
     const someday = page.getByRole('region', { name: 'Irgendwann' });
     await expect(someday.getByText('Regal aufbauen')).toBeVisible();
     await someday.getByRole('button', { name: 'Weitere Optionen' }).click();

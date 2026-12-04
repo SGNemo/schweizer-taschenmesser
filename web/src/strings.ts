@@ -144,6 +144,10 @@ export const de = {
     areasHeading: 'Bereiche',
     favourites: 'Favoriten',
     areaTabs: (area: string) => `${area}: Module`,
+    /** Phone (QA 7 HD4): the title is the module switch; its name says both what is open and what it does. */
+    switchModule: (module: string) => `${module}, Modul wechseln`,
+    /** Phone: the views that did not fit the row of tabs, behind „Mehr ▾“. */
+    moreViews: 'Weitere Ansichten',
     addFavourite: (name: string) => `${name} zu den Favoriten hinzufügen`,
     removeFavourite: (name: string) => `${name} aus den Favoriten entfernen`,
     collapseSidebar: 'Einklappen',
