@@ -771,7 +771,7 @@ export const de = {
         currentState: 'Aktueller Zustand bleibt, bis du ein Profil wählst oder etwas umschaltest.',
         choose: 'Profil wählen',
         modules: 'Module',
-        requires: (names: string) => `Baut auf auf: ${names}`,
+        requires: (names: string) => `Setzt voraus: ${names}`,
         viaDependency: (names: string) => `Automatisch dabei wegen: ${names}`,
         diffTitle: 'Das ändert sich',
         diffNone: 'Keine Änderung.',
@@ -1633,6 +1633,19 @@ export const de = {
       inHours: (h: number, m: number) => (m === 0 ? `in ${h} Std` : `in ${h} Std ${m} Min`),
       appointments: 'Termine',
       allAppointments: 'Alle Termine',
+    },
+    /** The card „Heute“ (QA round 7 H3): its title and the two groups the modules fill. */
+    todayCard: {
+      title: 'Heute',
+      due: 'Heute dran',
+      habits: 'Gewohnheiten',
+      plus: '+1',
+      mark: 'Erledigt',
+      plusFor: (name: string) => `+1 ${name}`,
+      markFor: (name: string) => `${name}: erledigt`,
+      reached: (name: string) => `${name}: für heute geschafft`,
+      ticked: (name: string) => `„${name}“ erledigt.`,
+      more: (n: number) => (n === 1 ? '1 weitere' : `${n} weitere`),
     },
     plan: {
       planned: 'Für heute eingeplant.',
@@ -8576,6 +8589,23 @@ export const de = {
       'Der Text dieses Chats geht an deinen eingestellten Anbieter. Ein Chat bleibt bei dem Anbieter, der ihn zuerst bekommen hat.',
     systemPrompt: 'Eigene Anweisung für diesen Chat',
     systemPromptHint: 'Zum Beispiel: „Antworte kurz und in einfachen Sätzen.“',
+    agent: {
+      title: 'Agent-Optionen',
+      hint: 'Gelten nur für Antworten deiner Anbieter. Mehr Aufwand und Nachdenken geben gründlichere Antworten, kosten aber mehr Token.',
+      model: 'Modell',
+      modelHint:
+        'Leer = Modell aus den Einstellungen. Der Name muss zum Anbieter dieses Chats passen; die Kosten werden für dieses Modell geschätzt.',
+      modelDefault: 'Wie in den Einstellungen',
+      default: 'Standard',
+      effort: 'Aufwand',
+      effortHint: 'Nur Claude, bei Modellen, die es unterstützen.',
+      effortLevel: { low: 'Niedrig', medium: 'Mittel', high: 'Hoch', max: 'Maximal' },
+      thinking: 'Nachdenken',
+      thinkingHint: 'Nur Claude: denkt vor der Antwort nach (braucht mindestens 8 192 Token).',
+      maxTokens: 'Länge einer Antwort',
+      maxTokensHint: 'Obergrenze an Token pro Antwort.',
+      tokens: (n: number) => `bis ${n} Token`,
+    },
     rename: 'Umbenennen',
     pin: 'Anheften',
     unpin: 'Lösen',
@@ -8597,8 +8627,8 @@ export const de = {
     edit: 'Bearbeiten',
     editSave: 'Speichern und neu fragen',
     retry: 'Erneut versuchen',
-    usage: (inTokens: number, outTokens: number, usd: number) =>
-      `${inTokens} Token gesendet · ${outTokens} empfangen${
+    usage: (inTokens: number, outTokens: number, usd: number, cached = 0) =>
+      `${inTokens} Token gesendet${cached > 0 ? ` (davon ${cached} aus dem Cache)` : ''} · ${outTokens} empfangen${
         usd > 0 ? ` · ca. ${usd.toFixed(4).replace('.', ',')} $` : ''
       }`,
     pinned: 'Angeheftet',
@@ -8647,6 +8677,8 @@ export const de = {
       keepForever: 'Nie',
       keepDaysOption: (n: number) => `${n} Tagen`,
       keepHint: 'Angeheftete Chats bleiben. Gelöscht wird beim Öffnen des Chat-Moduls.',
+      defaultEffort: 'Aufwand neuer Chats',
+      defaultLength: 'Antwortlänge neuer Chats',
     },
     widget: {
       empty: 'Noch kein Chat.',
@@ -11192,9 +11224,13 @@ export const de = {
       off: 'Der Planer ist aus.',
     },
     add: {
-      label: 'Eintragen oder sagen',
-      placeholder: 'Was steht an?',
+      label: 'Was steht an?',
+      placeholder: 'z. B. Steuer 2 Std bis Do',
       submit: 'Eintragen',
+      /** The phone's capture sheet: it stays open, „Fertig“ closes it. */
+      done: 'Fertig',
+      logLabel: 'Eingetragen',
+      undoOf: (text: string) => `Rückgängig: ${text}`,
       short: 'Ding',
       /** QA 7 P33: the desktop's filled action in the head; it brings the field into focus. */
       headAction: 'Einplanen',

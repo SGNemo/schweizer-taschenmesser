@@ -310,14 +310,31 @@ describe('home layout: pinned widgets (additive field)', () => {
     });
   });
 
-  it('shows the Heute card, "Heute dran", "Heute geschafft" and the pins in the calm view, nothing else', () => {
+  it('shows the Heute card and the pins in the calm view, nothing else', () => {
     const saved = layout([], [], ['finance:balance']);
     expect(isCalmVisible(TODAY_KEY, saved)).toBe(true);
     expect(isCalmVisible('finance:balance', saved)).toBe(true);
     expect(isCalmVisible('todos:open', saved)).toBe(false);
-    // QA round 7 H1 (Ü12): routines and habits in every layout, also one that was saved before
+    // QA round 7 H3: the Heute card holds the routines' and habits' rows – their cards are not repeated beside it
     expect(CALM_DEFAULTS).toEqual(['routines:due', 'habits:today']);
-    for (const key of CALM_DEFAULTS) expect(isCalmVisible(key, layout(['a:x'], [], []))).toBe(true);
+    const all = [TODAY_KEY, ...CALM_DEFAULTS];
+    for (const key of CALM_DEFAULTS) {
+      expect(isCalmVisible(key, layout(['a:x'], [], []))).toBe(false);
+      expect(isCalmVisible(key, layout(['a:x'], [], []), all)).toBe(false);
+      // pinned ones stay
+      expect(isCalmVisible(key, layout([], [], [key]), all)).toBe(true);
+      // the card at size s shows no groups: the cards come back
+      expect(isCalmVisible(key, { ...layout([], [], []), sizes: { [TODAY_KEY]: 's' } }, all)).toBe(
+        true,
+      );
+    }
+  });
+
+  it('shows "Heute dran" and "Heute geschafft" in every layout without the Heute card (QA round 7 H1, Ü12)', () => {
+    for (const key of CALM_DEFAULTS)
+      expect(isCalmVisible(key, layout(['a:x'], [], []), [...CALM_DEFAULTS, CALM_STAND_IN])).toBe(
+        true,
+      );
   });
 
   // B04 (round 5, person B): the Finanz-Fokus profile switches ToDos off, so the calm view was empty.

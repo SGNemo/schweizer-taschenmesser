@@ -21,7 +21,7 @@ import { SignatureMark } from '@/ui/identity';
 import { SetupHint, useChatSetup } from '../components/SetupHint';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { ThreadView } from '../components/ThreadView';
-import { expiredThreads, searchThreads, sortThreads } from '../logic';
+import { agentDefaults, expiredThreads, searchThreads, sortThreads } from '../logic';
 import { messageRepo, threadRepo } from '../repo';
 import { settings } from '../settings';
 import styles from '../chat.module.css';
@@ -68,6 +68,7 @@ export default function ChatPage() {
       tokensIn: 0,
       tokensOut: 0,
       costUsd: 0,
+      ...agentDefaults(prefs),
     });
     setParams({ t: row.id }, { replace: false });
   }

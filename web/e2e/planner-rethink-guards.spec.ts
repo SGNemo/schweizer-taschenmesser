@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { enable, ready, showPreview } from './helpers';
+import { enable, planEnter as enter, ready, showPreview } from './helpers';
 
 /**
  * Planner rethink package 2 – accessibility, contrast and touch of the new states: the lock on a row, the over line
@@ -57,13 +57,6 @@ async function plannerOn(page: Page) {
   await expect(page.locator('main h1')).toBeVisible();
   for (const id of ['todos', 'planner', 'invoices'])
     await putRecord(page, '_modules', { id, enabled: true, dataPolicy: null });
-}
-
-async function enter(page: Page, line: string) {
-  const field = page.getByRole('textbox', { name: 'Eintragen oder sagen', exact: true });
-  await field.fill(line);
-  await field.press('Enter');
-  await expect(field).toHaveValue('');
 }
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -194,7 +187,9 @@ for (const scheme of ['light', 'dark'] as const) {
     await plannerOn(page);
     await page.goto('/planner');
     await enter(page, 'Keller 30 Min');
-    await expect(page.getByRole('status').filter({ hasText: 'Liegt auf Di' })).toBeVisible();
+    // The phone's line was read inside the sheet (`planEnter`).
+    if (!isMobile)
+      await expect(page.getByRole('status').filter({ hasText: 'Liegt auf Di' })).toBeVisible();
     // Sunday: the grid starts on Monday 28 Sep, so whatever was placed this week has passed.
     await page.clock.setFixedTime(new Date('2026-10-04T10:00:00'));
     // The overview of this week (the room has no band, package 1a).

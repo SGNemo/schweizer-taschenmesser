@@ -11,7 +11,7 @@ Chats: root [CLAUDE.md](../CLAUDE.md) first, then only the row you need. Budgets
 | [HOW-TO.md](HOW-TO.md) → [howto/](howto/) | commands, tests, recipes, gotchas | doing a known task |
 | [CHATS.md](CHATS.md) | open PRs, what waits on the maintainer, running work, hotspots | first and last step of every chat |
 | [STATUS.md](STATUS.md) | current state, running rounds, known limits, "Offen – macht Sven" (German) | planning, hand-over |
-| [MANUAL-TESTS.md](MANUAL-TESTS.md), [LAUNCH-CHECKLIST.md](LAUNCH-CHECKLIST.md) | hardware checklists (German) | device testing |
+| [MANUAL-TESTS.md](MANUAL-TESTS.md) (index; lists in `manual-tests/`), [LAUNCH-CHECKLIST.md](LAUNCH-CHECKLIST.md) | hardware checklists (German) | device testing |
 | [ROADMAP.md](ROADMAP.md) | ideas, not built | proposing features |
 | [PROMPT-TEMPLATES.md](PROMPT-TEMPLATES.md), [meta/WORK-ROUTING.md](meta/WORK-ROUTING.md) | prompt blocks; Claude Code or agents? | writing a prompt |
 | [meta/](meta/DOCS-GUIDE.md) | docs guide, agent team ([AGENTS](meta/AGENTS.md), `agents-v3/`), reports | changing docs or agents |

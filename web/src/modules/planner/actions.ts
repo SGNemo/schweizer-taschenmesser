@@ -65,7 +65,17 @@ import type { FieldKind } from './fieldKind';
 import { setTopicFilter, topicRef } from './topic';
 import { markAct } from '@/ui/scene';
 
-const toast = (message: string, run?: UserRun, lead?: { label: string; run: () => void }) =>
+/**
+ * Where the line after an entry goes: the toast, or – from the phone's capture sheet – the sheet's own list (a toast
+ * would lie behind the modal).
+ */
+export type Report = (
+  message: string,
+  run?: UserRun,
+  lead?: { label: string; run: () => void },
+) => void;
+
+const toast: Report = (message, run, lead) => {
   useUiStore.getState().toast(
     message,
     run?.entry
@@ -81,6 +91,10 @@ const toast = (message: string, run?: UserRun, lead?: { label: string; run: () =
     undefined,
     lead,
   );
+};
+
+/** The default `Report`, for a caller that falls back to it. */
+export const entryToast = toast;
 
 /**
  * Runs `act` as one undoable user action with its run and shows the one toast line. False when the
@@ -100,6 +114,8 @@ export async function act(
     proposes?: boolean;
     /** A second action before „Rückgängig“ („Ansehen“ of B16, package 5a). */
     view?: { label: string; run: () => void };
+    /** Where the line goes instead of the toast. */
+    say?: Report;
   } & RunScope = {},
 ): Promise<boolean> {
   let run: UserRun;
@@ -123,7 +139,7 @@ export async function act(
   // A proposal that found no room for a thing says so after „Übernehmen“ too (the thing kept its day).
   const held = proposes ? (run.outcome.result?.heldBack?.length ?? 0) : 0;
   const line = held > 0 ? `${first}\n${t.planner.toast.heldBack(held)}` : first;
-  toast(withOverload(line, await overloadNotice(run)), run, opts.view);
+  (opts.say ?? toast)(withOverload(line, await overloadNotice(run)), run, opts.view);
   return true;
 }
 
@@ -206,6 +222,7 @@ export async function addRequested(req: EventMap['plan.requested']): Promise<boo
 export async function placeRequested(
   ref: EntityRef,
   req: Pick<EventMap['plan.requested'], 'title' | 'due'>,
+  report: Report = toast,
 ): Promise<boolean> {
   if (ref.module === NEVER_LINKED || !ref.id || ref.id.length > 128) return false;
   if (!(await source(ref.module).catch(() => undefined))) return false;
@@ -241,7 +258,7 @@ export async function placeRequested(
   const line = first
     ? t.planner.toast.requested(short(title), dayName(first.date))
     : t.planner.toast.requestedWaits(short(title));
-  toast(withOverload(line, await overloadNotice(run)), run);
+  report(withOverload(line, await overloadNotice(run)), run);
   return true;
 }
 
@@ -468,6 +485,7 @@ export async function addFromField(
    * while the chip was not taken: the toast ends with K9 so the thing does not vanish without a word.
    */
   field: FieldTopic = {},
+  report: Report = toast,
 ): Promise<boolean> {
   // K9: „Nicht im Thema „Umzug“ · Alles zeigen“ – the line and the button that ends the filter. A break never takes
   // the topic (it is no linkable thing), so it gets K9 with the chip on as well.
@@ -522,7 +540,7 @@ export async function addFromField(
       async () => {
         await saveCapture('break', fields);
       },
-      { leadOnly: true, ...brk.action },
+      { leadOnly: true, say: report, ...brk.action },
     );
   }
   // „p Zahnarzt Donnerstag“: the plan capture's pin – the day, „fest“ (the global capture's pin becomes the same).
@@ -620,6 +638,7 @@ export async function addFromField(
     },
     // A deadline or a part says its own fact; otherwise a full or kept-free day says so in the one line.
     {
+      say: report,
       ...showAll,
       ...(hardDue || (part && !fixedOn)
         ? {}
@@ -675,19 +694,21 @@ export async function addKindFromField(
   field: FieldTopic = {},
   /** QA 7 P30: „Anzeigen“ in the toast of an appointment on another day than the shown one opens that day. */
   onShow?: (date: string) => void,
+  report: Report = toast,
 ): Promise<boolean> {
   if (reading.kind === 'steps')
-    return addFromField(reading.title, titles, shown, reading.steps, appointment, field);
+    return addFromField(reading.title, titles, shown, reading.steps, appointment, field, report);
   // A list by its name (V1): exactly „In den Plan“ in Listen – its row, „Nicht planen“ lifted, a list without a day
   // laid on today, one undo, the toast says where it lies. It takes no topic: K9 then follows as its own line.
   if (reading.kind === 'listRow') {
-    const ok = await placeRequested(
+    const shownTopic = field.filtered ?? field.topic;
+    return placeRequested(
       { module: 'lists', id: reading.listId },
       { title: reading.name },
+      shownTopic
+        ? (line, run) => report(`${line}\n${t.planner.topic.notIn(shownTopic.title)}`, run)
+        : report,
     );
-    const shownTopic = field.filtered ?? field.topic;
-    if (ok && shownTopic) toast(t.planner.topic.notIn(shownTopic.title));
-    return ok;
   }
   const shownTopic = field.filtered ?? field.topic;
   let key: string | undefined;
@@ -779,7 +800,7 @@ export async function addKindFromField(
     : elsewhere
       ? { label: t.planner.kinds.show, run: () => onShow!(elsewhere) }
       : offer;
-  toast(withOverload(line, await overloadNotice(run)), run, action);
+  report(withOverload(line, await overloadNotice(run)), run, action);
   return true;
 }
 

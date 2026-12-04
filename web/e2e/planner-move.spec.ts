@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { ready, showPreview } from './helpers';
+import { planEnter, ready, showPreview } from './helpers';
 
 /**
  * Planner rethink, package 5 – moving: drag a row onto a day of the band or the grid (mouse; touch after a long
@@ -48,11 +48,10 @@ async function enablePlanner(page: Page) {
 }
 
 async function enter(page: Page, text: string) {
-  const field = page.getByRole('textbox', { name: 'Eintragen oder sagen', exact: true });
-  await field.fill(text);
-  await field.press('Enter');
-  await expect(page.getByRole('status').filter({ hasText: 'Liegt auf' })).toBeVisible();
-  await expect(field).toHaveValue('');
+  await planEnter(page, text);
+  // The desktop's toast; the phone's line was read inside the sheet (`planEnter`).
+  if ((page.viewportSize()?.width ?? 1280) >= 900)
+    await expect(page.getByRole('status').filter({ hasText: 'Liegt auf' })).toBeVisible();
 }
 
 /** `date` of every stored planner row, by the title of its ToDo. */

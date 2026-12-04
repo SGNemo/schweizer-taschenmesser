@@ -44,7 +44,7 @@ export function createOllamaProvider(opts: OllamaOptions = {}): AiProvider {
           headers: { 'content-type': 'application/json' },
           signal,
           body: JSON.stringify({
-            model,
+            model: req.model || model,
             stream: false,
             messages: [
               { role: 'system', content: req.system },

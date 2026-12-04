@@ -5,6 +5,7 @@ import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } 
 import { useSearchParams } from 'react-router';
 import { deleteMeta, getMeta, setMeta } from '@/core/db/metaKv';
 import { getLang } from '@/core/i18n/lang';
+import { undoEntry } from '@/core/undo';
 import { useModuleStates } from '@/core/modules/activation';
 import { knownLists, knownShoppingNames } from '@/quickCapture/targets/lookup';
 import { dayName, explainAssignment, explainWait } from '@/core/plan/explain';
@@ -43,6 +44,8 @@ import { HeroFigure, HeroSlot, SignatureMark } from '@/ui/identity';
 import {
   addFromField,
   addKindFromField,
+  entryToast,
+  type Report,
   type FieldLead,
   allToday,
   applyOps,
@@ -79,7 +82,7 @@ import { readKeepSentence } from '../keepSentence';
 import type { PlannableEntry } from '@/core/modules/contributions';
 import { type BoardBlocker, type BoardDay, type BoardRow, type OpenRow } from '../board';
 import { Capture } from '../components/Capture';
-import { CaptureDialog } from '../components/CaptureDialog';
+import { CaptureDialog, type SheetEntry } from '../components/CaptureDialog';
 import { useAbilities, useRowMenu } from '../components/rowMenu';
 import { type RowExpand, ThingRow, TodoHintRow, WaitRow } from '../components/ThingRow';
 import { compartmentId, RowCompartment, useOpenRow } from '../components/RowCompartment';
@@ -314,11 +317,20 @@ function PlannerBoard() {
   // Phone: the plus of the bottom bar („Ding“) opens the field as a sheet; `?new=1` (quick add, a tap of the
   // user) opens it too.
   const [capturing, setCapturing] = useState(false);
+  // What was entered in the open sheet (newest first); it goes with the sheet.
+  const [sheetLog, setSheetLog] = useState<SheetEntry[]>([]);
+  if (!capturing && sheetLog.length > 0) setSheetLog([]);
+  // Read after an entry's run: a sheet closed meanwhile cannot show the line, the toast then does.
+  const sheetOpen = useRef(false);
+  const sheetEntries = useRef(0);
+  useEffect(() => {
+    sheetOpen.current = phone && capturing;
+  }, [phone, capturing]);
   // Adjusting state during render: `?new=1` opens the sheet on the phone, also when the page is already there
   // (the effect below then takes the parameter away).
   if (phone && params.get('new') === '1' && !capturing) setCapturing(true);
   // QA 7 P33 (HD3): the page's one action – the phone's plus opens the field as a sheet, the desktop's filled
-  // „Einplanen“ in the head brings the field that is already on the page into view and into focus.
+  // „Einplanen“ in the head brings the field at the top of the column into view and into focus.
   const startCapture = () => {
     if (phone) return setCapturing(true);
     const input = addRef.current?.querySelector('input');
@@ -852,6 +864,44 @@ function PlannerBoard() {
     return () => document.removeEventListener('keydown', onKey, true);
   }, [reading]);
 
+  /** The line after an entry from the phone's sheet stays in the sheet; elsewhere the toast says it (`undefined`). */
+  const reportFor = (typed: string): Report | undefined =>
+    phone && capturing
+      ? (said, run, action) => {
+          if (!sheetOpen.current) return entryToast(said, run, action);
+          const undo = run?.entry;
+          const id = (sheetEntries.current += 1);
+          setSheetLog((log) => [
+            {
+              id,
+              text: typed,
+              said,
+              ...(undo ? { undo: () => undoEntry(undo.id) } : {}),
+              ...(action ? { action } : {}),
+            },
+            ...log,
+          ]);
+        }
+      : undefined;
+
+  const setEntryState = (id: number, state: NonNullable<SheetEntry['state']>) =>
+    setSheetLog((log) => log.map((e) => (e.id === id ? { ...e, state } : e)));
+
+  const undoSheetEntry = (entry: SheetEntry) => {
+    setEntryState(entry.id, 'undoing');
+    void entry.undo?.().then((ok) => setEntryState(entry.id, ok ? 'undone' : 'failed'));
+  };
+
+  /** „Fertig“, Esc, the X, a swipe: what the field was answering goes with the sheet (the page has no field). */
+  const closeSheet = () => {
+    readingRef.current?.abort();
+    setCapturing(false);
+    setAsk(undefined);
+    setSayLine(undefined);
+    setAddError(false);
+    if (pending?.fromField) setPending(undefined);
+  };
+
   async function add(e: FormEvent | undefined, opts: { plain?: boolean } = {}) {
     e?.preventDefault();
     const value = text.trim();
@@ -870,6 +920,8 @@ function PlannerBoard() {
         setKeeping(true);
         setDayPicking(shownDay.date);
         setText('');
+        // The ticks are on the day: the sheet gives the page back.
+        setCapturing(false);
         setSayLine(t.planner.keep.fromSentence);
         return;
       }
@@ -886,6 +938,7 @@ function PlannerBoard() {
         lead,
         fieldTopic,
         (date) => openDay(date),
+        reportFor(value),
       );
       // Only a task with steps took the chip; any other kind left it standing.
       if (ok && kindReading.kind === 'steps') setLead(undefined);
@@ -980,6 +1033,7 @@ function PlannerBoard() {
       undefined,
       lead,
       fieldTopic,
+      reportFor(value),
     );
     // K3 held for this entry only: the next one is read afresh; the chip was used.
     if (ok) {
@@ -1304,7 +1358,9 @@ function PlannerBoard() {
       shift: false,
       ...(b.ref.series ? { series: true as const } : {}),
     });
-    addRef.current?.querySelector('input')?.focus({ preventScroll: true });
+    // The phone's field is in the sheet: it opens with the chip and takes the focus.
+    if (phone) setCapturing(true);
+    else addRef.current?.querySelector('input')?.focus({ preventScroll: true });
   };
   const renderBlocker = (b: BoardBlocker, day: BoardDay) => {
     const ref = b.ref;
@@ -2134,7 +2190,7 @@ function PlannerBoard() {
   // The band's row (direction A): „KW 47“ (the grid: its four weeks, with ‹ ›), „Heute“ once paged away, and the
   // switch „Woche | 4 Wochen“ on the right – on the phone too. In the week view ‹ › stand at the band's ends.
   const canPrev = start > thisWeek;
-  // The phone in this week's week view has no row (its page keeps the field whole on arrival, planner-hub M-3): the
+  // The phone in this week's week view has no row (it keeps the first screen short, planner-hub M-3): the
   // sheet's swipe pages, ⋯ holds „4 Wochen zeigen“; paged away or in the grid the row is there.
   const bandRow =
     phone && !grid && !canPrev ? null : (
@@ -2425,7 +2481,7 @@ function PlannerBoard() {
     <div className={styles.waiting}>
       {/* „Woche vorschlagen“ (package 6): reachable with the group folded – a dumped pile is two taps from its days
             (the link, then „Übernehmen“ in the preview); nothing moves before that. On the phone the link stands
-            inside the open group (the page keeps its height: planner-hub M-3, the field whole on arrival). */}
+            inside the open group (the page keeps its height, planner-hub M-3). */}
       {!phone && noDay.some(proposable) ? (
         <p className={styles.waitSuggest}>{suggestWeek}</p>
       ) : null}
@@ -2442,7 +2498,7 @@ function PlannerBoard() {
                   count: noDay.length,
                   detail: t.planner.wait.calm,
                   // The overload figure once the group is open: neutral text, no tone (CONCEPT §7); on the phone
-                  // „Woche vorschlagen“ beside it (the phone's page keeps its height: its field stays whole).
+                  // „Woche vorschlagen“ beside it (the phone's page keeps its height).
                   ...(overflow > 0 || (phone && noDay.some(proposable)) || waitSelect
                     ? {
                         action: (
@@ -2549,7 +2605,7 @@ function PlannerBoard() {
   const previewAbove = previewUp ? <div ref={previewRef}>{previewNode}</div> : null;
 
   // What the planner understood, or asks back: right under the field it answers (on the phone, where the page has
-  // no field, above the week).
+  // no field, at the top of the column).
   const answer = (
     <div ref={answerRef}>
       {sayLine ? (
@@ -2571,7 +2627,7 @@ function PlannerBoard() {
     </div>
   );
 
-  // The one field: in the page on the desktop, in the plus's sheet on the phone.
+  // The one field: first in the column on the desktop, in the plus's sheet on the phone (QA 7 P6).
   const capture = (inDialog: boolean) => (
     <Capture
       value={text}
@@ -2589,8 +2645,7 @@ function PlannerBoard() {
         declinedRef.current = text.trim();
         void add(undefined, { plain: true });
       }}
-      previewAbove={phone && !inDialog}
-      quietSubmit={!phone}
+      quietSubmit={!!pending}
       {...(lead || topicChip
         ? {
             lead: {
@@ -2628,12 +2683,11 @@ function PlannerBoard() {
         : {})}
       error={addError}
       focusOnOpen={inDialog}
-      // The phone's last row is the field alone, its label for screen readers (placeholder and „Eintragen“ say
-      // it; M-3: the row fits above the bottom bar on arrival); its examples stand in the plus's sheet.
-      labelHidden={inDialog || phone}
+      // In the sheet the dialog's title says the label.
+      labelHidden={inDialog}
       // The examples help the first entries; once the week holds things they step back (package 4: the band's row
-      // keeps the page's stimulus budget). The phone's plus sheet always has them.
-      examples={inDialog || (!phone && nothingPlanned)}
+      // keeps the page's stimulus budget). In the sheet they make room for the lines entered there.
+      examples={inDialog ? sheetLog.length === 0 : nothingPlanned}
       formRef={addRef}
       onPastePlan={(pasted) => {
         if (!looksLikePlan(pasted)) return false;
@@ -2964,6 +3018,8 @@ function PlannerBoard() {
 
   // Under the next step, today only: „Los“ for a thing with steps, else „Anfangen · 5 Min“ (COPY R9).
   const roomNext = room && shownDay ? roomParts(shownDay).next : undefined;
+  // With text in the page's field „Eintragen“ is the one filled button (QA 7 P6); the phone's field is in a sheet.
+  const typing = !phone && !!text.trim();
   const roomStart =
     roomNext?.entry &&
     shownDay?.isToday &&
@@ -2973,12 +3029,15 @@ function PlannerBoard() {
     !isDayBound(roomNext.entry) ? (
       <div className={styles.roomStart} data-testid="room-start">
         {hasOpenSteps(roomNext.entry) ? (
-          <Button variant="primary" onClick={() => openSteps(roomNext.unitId, true)}>
+          <Button
+            variant={typing ? 'secondary' : 'primary'}
+            onClick={() => openSteps(roomNext.unitId, true)}
+          >
             {t.planner.steps.go}
           </Button>
         ) : (
           <Button
-            variant="primary"
+            variant={typing ? 'secondary' : 'primary'}
             aria-label={t.planner.room.startName(roundTitle(roomNext))}
             onClick={() => startShort(roomNext)}
           >
@@ -3368,7 +3427,7 @@ function PlannerBoard() {
             <PageAction
               short={t.planner.add.short}
               onClick={startCapture}
-              variant={roomStart ? 'secondary' : 'primary'}
+              variant={roomStart || typing ? 'secondary' : 'primary'}
               testId="planner-head-add"
             >
               {t.planner.add.headAction}
@@ -3438,10 +3497,11 @@ function PlannerBoard() {
                   wide && !hasContext && !room ? `${styles.main} ${styles.mainAlone}` : styles.main
                 }
               >
-                {/* Reading order = DOM order: field → band → sheet → context. The field is there from the first paint
-              and never moves under the typing hand (U01). */}
-                {phone || room ? null : capture(false)}
-                {phone || room ? null : answer}
+                {/* Reading order = DOM order: field → room, or field → band → sheet → context. The field is first in the
+              column in both, there from the first paint, and never moves under the typing hand (U01, QA 7 P6). The
+              phone has no field in the page: only what the planner answers stands here while the sheet is closed. */}
+                {phone ? null : capture(false)}
+                {phone && capturing ? null : answer}
                 {/* T4's „Alles zeigen“ on the phone: its own line right under the head, first in the column. */}
                 {phone && topics.filter ? (
                   <div className={styles.topicShowAll}>{showAll}</div>
@@ -3594,20 +3654,10 @@ function PlannerBoard() {
                   </>
                 )}
 
-                {/* The room: the field lays on its day and follows the day in reading order (A11Y „Structure“). */}
-                {room && !phone ? answer : null}
-                {room && !phone ? <div className={styles.roomField}>{capture(false)}</div> : null}
-
                 {/* Not wide: the context follows the sheet in the one column. */}
                 {!wide && hasContext && tab !== 'open' ? (
                   <aside aria-label={t.planner.ctx.label}>{context}</aside>
                 ) : null}
-
-                {/* Phone: the first screen is band and sheet; the plus of the bottom bar opens the field as a sheet.
-              The field also stays where it was before R1, as the page's last row: without it every entry on
-              the phone costs one tap and one sheet more than before (e2e/usecases, paths B and E). */}
-                {phone && !capturing ? capture(false) : null}
-                {phone && !capturing ? answer : null}
               </div>
             </SplitView>
           </div>
@@ -3618,7 +3668,17 @@ function PlannerBoard() {
             onSwitch={switchRoutines}
           />
           {phone ? (
-            <CaptureDialog open={capturing} onClose={() => setCapturing(false)}>
+            <CaptureDialog
+              open={capturing}
+              onClose={closeSheet}
+              entries={sheetLog}
+              onUndo={undoSheetEntry}
+              onAction={(entry) => {
+                // What it does shows in the page (a day, a toast): the sheet gives it back first.
+                setCapturing(false);
+                entry.action?.run();
+              }}
+            >
               {capture(true)}
               {answer}
             </CaptureDialog>

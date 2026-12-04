@@ -55,6 +55,23 @@ export const chat: Strings['chat'] = {
     'The text of this chat goes to your chosen provider. A chat stays with the provider that got it first.',
   systemPrompt: 'Custom instruction for this chat',
   systemPromptHint: 'For example: “Answer briefly and in simple sentences.”',
+  agent: {
+    title: 'Agent options',
+    hint: 'Only for answers from your providers. More effort and thinking give more thorough answers but use more tokens.',
+    model: 'Model',
+    modelHint:
+      'Empty = the model from the settings. The name must fit this chat’s provider; costs are estimated for this model.',
+    modelDefault: 'As in the settings',
+    default: 'Default',
+    effort: 'Effort',
+    effortHint: 'Claude only, on models that support it.',
+    effortLevel: { low: 'Low', medium: 'Medium', high: 'High', max: 'Maximum' },
+    thinking: 'Thinking',
+    thinkingHint: 'Claude only: thinks before answering (needs at least 8,192 tokens).',
+    maxTokens: 'Answer length',
+    maxTokensHint: 'Upper limit of tokens per answer.',
+    tokens: (n: number) => `up to ${n} tokens`,
+  },
   rename: 'Rename',
   pin: 'Pin',
   unpin: 'Unpin',
@@ -76,8 +93,8 @@ export const chat: Strings['chat'] = {
   edit: 'Edit',
   editSave: 'Save and ask again',
   retry: 'Try again',
-  usage: (inTokens: number, outTokens: number, usd: number) =>
-    `${inTokens} tokens sent · ${outTokens} received${
+  usage: (inTokens: number, outTokens: number, usd: number, cached = 0) =>
+    `${inTokens} tokens sent${cached > 0 ? ` (${cached} from the cache)` : ''} · ${outTokens} received${
       usd > 0 ? ` · approx. $${usd.toFixed(4)}` : ''
     }`,
   pinned: 'Pinned',
@@ -125,6 +142,8 @@ export const chat: Strings['chat'] = {
     keepForever: 'Never',
     keepDaysOption: (n: number) => (n === 1 ? '1 day' : `${n} days`),
     keepHint: 'Pinned chats stay. Deletion happens when you open the Chat module.',
+    defaultEffort: 'Effort of new chats',
+    defaultLength: 'Answer length of new chats',
   },
   widget: {
     empty: 'No chat yet.',

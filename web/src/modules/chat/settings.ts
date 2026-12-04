@@ -1,20 +1,26 @@
 import { z } from 'zod';
 import type { ModuleSettings } from '@/core/modules/types';
+import { EFFORTS } from '@/core/ai/providers/types';
 import { t } from '@/strings';
 
 const s = t.chat.settings;
 
 export const KEEP_OPTIONS = ['0', '30', '90', '365'] as const;
+/** Output limits a chat can choose (tokens per answer). */
+export const MAX_TOKEN_OPTIONS = ['1024', '4096', '16000', '32000'] as const;
 
 const schema = z.object({
   defaultEngine: z.enum(['local', 'router']),
   /** Days after which unused, unpinned chats are deleted; '0' = never. */
   keepDays: z.enum(KEEP_OPTIONS),
+  /** Agent options new chats start with ('' = provider default); each chat can change them. */
+  defaultEffort: z.enum(['', ...EFFORTS]).default(''),
+  defaultLength: z.enum(['', ...MAX_TOKEN_OPTIONS]).default(''),
 });
 
 export const settings: ModuleSettings = {
   schema,
-  defaults: { defaultEngine: 'router', keepDays: '0' },
+  defaults: { defaultEngine: 'router', keepDays: '0', defaultEffort: '', defaultLength: '' },
   fields: [
     {
       key: 'defaultEngine',
@@ -49,6 +55,38 @@ export const settings: ModuleSettings = {
       })),
       get help() {
         return s.keepHint;
+      },
+    },
+    {
+      key: 'defaultEffort',
+      get label() {
+        return s.defaultEffort;
+      },
+      type: 'select',
+      get options() {
+        return [
+          { value: '', label: t.chat.agent.default },
+          ...EFFORTS.map((level) => ({ value: level, label: t.chat.agent.effortLevel[level] })),
+        ];
+      },
+      get help() {
+        return t.chat.agent.effortHint;
+      },
+    },
+    {
+      key: 'defaultLength',
+      get label() {
+        return s.defaultLength;
+      },
+      type: 'select',
+      get options() {
+        return [
+          { value: '', label: t.chat.agent.default },
+          ...MAX_TOKEN_OPTIONS.map((n) => ({ value: n, label: t.chat.agent.tokens(Number(n)) })),
+        ];
+      },
+      get help() {
+        return t.chat.agent.maxTokensHint;
       },
     },
   ],
