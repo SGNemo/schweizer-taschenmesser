@@ -39,5 +39,9 @@
       "Read(**/Cargo.lock)",
       "Read(web/src/core/about/licenses.json)"
     ]
+  },
+  "env": {
+    "BASH_MAX_OUTPUT_LENGTH": "8000",
+    "MAX_MCP_OUTPUT_TOKENS": "8000"
   }
 }
