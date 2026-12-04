@@ -14,6 +14,7 @@ import {
   REMINDER_RESET_KEYS,
 } from '@/core/settings/reset';
 import { t } from '@/strings';
+import { tNotifications } from '@/strings.notifications';
 import { tConnectors } from '@/strings.connectors';
 import { tLocalApi } from '@/strings.localApi';
 import { tSync } from '@/strings.sync';
@@ -618,7 +619,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 10,
     get title() {
-      return t.notifications.title;
+      return tNotifications.title;
     },
     get keywords() {
       return s.searchWords.notifications;
