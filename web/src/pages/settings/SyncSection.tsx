@@ -15,6 +15,7 @@ import { getPlatform } from '@/core/platform';
 import { formatDateTime } from '@/core/time/dates';
 import { isInsecureRemoteUrl } from '@/core/net/publicUrl';
 import { t } from '@/strings';
+import { tSync } from '@/strings.sync';
 import { tSettingsConnect } from '@/strings.settingsConnect';
 import { Badge, Button, Card, Dialog, Switch, TextField } from '@/ui';
 import { Actions, Facts, StateBanner, Step } from './ConnectParts';
@@ -24,7 +25,7 @@ import { FoldedGroup } from './FoldedGroup';
 import { tLanSync } from '@/strings.lanSync';
 import styles from './settings.module.css';
 
-const formatTime = (at: number | undefined): string => (at ? formatDateTime(at) : t.sync.never);
+const formatTime = (at: number | undefined): string => (at ? formatDateTime(at) : tSync.never);
 
 /**
  * Desktop app only (the hub lives in the native shell): loaded on demand, so the QR generator and
@@ -49,7 +50,7 @@ export function SyncSection() {
   const [encrypt, setEncrypt] = useState(ENCRYPT_BY_DEFAULT);
   const [passphrase, setPassphrase] = useState('');
   const [deviceName, setDeviceName] = useState(
-    () => t.sync.deviceNames[getPlatform().kind] ?? t.sync.deviceNames.web!,
+    () => tSync.deviceNames[getPlatform().kind] ?? tSync.deviceNames.web!,
   );
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<ConnectFailure | undefined>();
@@ -111,7 +112,7 @@ export function SyncSection() {
       {connected || lan ? null : (
         <StateBanner icon="cloudOff" title={c.off} line={c.offLine} testId="sync-off" />
       )}
-      <p className={styles.muted}>{t.sync.intro}</p>
+      <p className={styles.muted}>{tSync.intro}</p>
 
       {connected ? (
         <>
@@ -119,18 +120,18 @@ export function SyncSection() {
             icon={status.phase === 'error' ? 'alert' : 'sync'}
             tone={status.phase === 'error' ? 'attention' : 'ok'}
             title={t.sync.state[status.phase]}
-            line={t.sync.connected(status.server ?? '')}
+            line={tSync.connected(status.server ?? '')}
             tinted={!lan}
             testId="sync-status"
           >
             <Badge tone={status.encrypted ? 'accent' : 'neutral'}>
-              {status.encrypted ? t.sync.encryptedBadge : t.sync.plainBadge}
+              {status.encrypted ? tSync.encryptedBadge : tSync.plainBadge}
             </Badge>
           </StateBanner>
           <Facts
             label={c.facts}
             items={[
-              { label: t.sync.lastSync, value: formatTime(status.lastSyncAt) },
+              { label: tSync.lastSync, value: formatTime(status.lastSyncAt) },
               {
                 label: c.factPending,
                 value: t.sync.pending(status.pending),
@@ -139,8 +140,8 @@ export function SyncSection() {
               ...(status.lastResult
                 ? [
                     {
-                      label: t.sync.detailsTitle,
-                      value: t.sync.lastResult(status.lastResult.applied, status.lastResult.pushed),
+                      label: tSync.detailsTitle,
+                      value: tSync.lastResult(status.lastResult.applied, status.lastResult.pushed),
                       testId: 'sync-last-result',
                     },
                   ]
@@ -148,8 +149,8 @@ export function SyncSection() {
               ...(status.serverStats
                 ? [
                     {
-                      label: t.sync.serverSize,
-                      value: t.sync.serverSizeValue(
+                      label: tSync.serverSize,
+                      value: tSync.serverSizeValue(
                         status.serverStats.records,
                         Math.max(1, Math.round(status.serverStats.bytes / 1024)),
                       ),
@@ -161,17 +162,17 @@ export function SyncSection() {
           />
           {status.rejected > 0 ? (
             <p role="alert" className={styles.error}>
-              {t.sync.rejected(status.rejected)}
+              {tSync.rejected(status.rejected)}
             </p>
           ) : null}
           {status.phase === 'error' ? (
             <p role="alert" className={styles.error}>
-              {t.sync.errors[status.error ?? 'unknown']}
+              {tSync.errors[status.error ?? 'unknown']}
             </p>
           ) : null}
           {status.phase === 'error' && status.failures > 1 ? (
             <p className={styles.muted} data-testid="sync-failures">
-              {t.sync.failuresInRow(status.failures)}
+              {tSync.failuresInRow(status.failures)}
             </p>
           ) : null}
           <Actions>
@@ -180,28 +181,28 @@ export function SyncSection() {
               onClick={() => void syncNow()}
               disabled={status.phase === 'syncing'}
             >
-              {t.sync.syncNow}
+              {tSync.syncNow}
             </Button>
           </Actions>
           <Step title={c.stepConnection}>
             <Actions>
-              <Button onClick={() => void disconnect()}>{t.sync.disconnect}</Button>
+              <Button onClick={() => void disconnect()}>{tSync.disconnect}</Button>
               <Button
                 variant="danger"
                 onClick={() =>
                   void signOutThisDevice()
                     .then((r) => {
                       if (r === 'token-missing')
-                        useUiStore.getState().toast(t.sync.signOutTokenMissing);
+                        useUiStore.getState().toast(tSync.signOutTokenMissing);
                     })
-                    .catch(() => useUiStore.getState().toast(t.sync.signOutFailed))
+                    .catch(() => useUiStore.getState().toast(tSync.signOutFailed))
                 }
               >
-                {t.sync.signOut}
+                {tSync.signOut}
               </Button>
             </Actions>
-            <p className={styles.muted}>{t.sync.disconnectHint}</p>
-            <p className={styles.muted}>{t.sync.signOutHint}</p>
+            <p className={styles.muted}>{tSync.disconnectHint}</p>
+            <p className={styles.muted}>{tSync.signOutHint}</p>
           </Step>
           <SyncDevices />
           <SyncConflicts />
@@ -210,8 +211,8 @@ export function SyncSection() {
         <form onSubmit={submit} className={styles.form}>
           <Step n={1} title={c.stepServer} hint={c.stepServerHint}>
             <TextField
-              label={t.sync.serverUrl}
-              hint={t.sync.serverUrlHint}
+              label={tSync.serverUrl}
+              hint={tSync.serverUrlHint}
               type="url"
               inputMode="url"
               autoComplete="off"
@@ -221,11 +222,11 @@ export function SyncSection() {
             />
             {isInsecureRemoteUrl(url) ? (
               <p role="note" className={styles.error} data-testid="sync-http-warning">
-                {t.sync.httpWarning}
+                {tSync.httpWarning}
               </p>
             ) : null}
             <TextField
-              label={t.sync.token}
+              label={tSync.token}
               type="password"
               autoComplete="off"
               value={token}
@@ -235,27 +236,27 @@ export function SyncSection() {
           </Step>
           <Step n={2} title={c.stepDevice} hint={c.stepDeviceHint}>
             <TextField
-              label={t.sync.deviceName}
-              hint={t.sync.deviceNameHint}
+              label={tSync.deviceName}
+              hint={tSync.deviceNameHint}
               maxLength={64}
               autoComplete="off"
               value={deviceName}
               onChange={(e) => setDeviceName(e.target.value)}
             />
             <Switch
-              label={t.sync.encrypt}
-              hint={t.sync.encryptHint}
+              label={tSync.encrypt}
+              hint={tSync.encryptHint}
               checked={encrypt}
               onChange={setEncrypt}
             />
             {!encrypt ? (
               <p className={styles.muted} data-testid="sync-plain-warning">
-                {t.sync.plainWarning}
+                {tSync.plainWarning}
               </p>
             ) : null}
             <TextField
-              label={t.sync.passphrase}
-              hint={encrypt ? t.sync.passphraseHint : t.sync.passphraseJoinHint}
+              label={tSync.passphrase}
+              hint={encrypt ? tSync.passphraseHint : tSync.passphraseJoinHint}
               type="password"
               autoComplete="off"
               value={passphrase}
@@ -264,7 +265,7 @@ export function SyncSection() {
           </Step>
           {failure ? (
             <p role="alert" className={styles.error} data-testid="sync-failure">
-              {t.sync.failures[failure]}
+              {tSync.failures[failure]}
             </p>
           ) : null}
           <Actions>
@@ -272,11 +273,11 @@ export function SyncSection() {
                 folded alternative. Once a server is connected, „Jetzt synchronisieren“ stays primary and the home
                 network offers only a plain „switch“ button. */}
             <Button type="submit" variant={lan ? 'secondary' : 'primary'} disabled={busy}>
-              {busy ? t.sync.connecting : t.sync.connect}
+              {busy ? tSync.connecting : tSync.connect}
             </Button>
             {failure === 'server-has-plain-data' || failure === 'vault-outdated' ? (
               <Button variant="danger" onClick={() => setConfirmReset(true)}>
-                {t.sync.resetServer}
+                {tSync.resetServer}
               </Button>
             ) : null}
           </Actions>
@@ -315,17 +316,17 @@ export function SyncSection() {
       <Dialog
         open={confirmReset}
         onClose={() => setConfirmReset(false)}
-        title={t.sync.resetTitle}
+        title={tSync.resetTitle}
         footer={
           <>
             <Button onClick={() => setConfirmReset(false)}>{t.actions.cancel}</Button>
             <Button variant="danger" onClick={() => void resetAndConnect()}>
-              {t.sync.resetConfirm}
+              {tSync.resetConfirm}
             </Button>
           </>
         }
       >
-        <p>{t.sync.resetText}</p>
+        <p>{tSync.resetText}</p>
       </Dialog>
     </Card>
   );

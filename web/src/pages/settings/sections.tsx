@@ -14,6 +14,7 @@ import {
   REMINDER_RESET_KEYS,
 } from '@/core/settings/reset';
 import { t } from '@/strings';
+import { tSync } from '@/strings.sync';
 import { tFocus } from '@/strings.focus';
 import { tAi } from '@/strings.ai';
 import { tHelp } from '@/strings.help';
@@ -730,7 +731,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 10,
     get title() {
-      return t.sync.title;
+      return tSync.title;
     },
     get hint() {
       return tHelp.sync;
@@ -739,7 +740,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
       return s.searchWords.sync;
     },
     render: () => (
-      <SettingsGroup id="sync" title={t.sync.title} hint={tHelp.sync} bare>
+      <SettingsGroup id="sync" title={tSync.title} hint={tHelp.sync} bare>
         <SyncSection />
       </SettingsGroup>
     ),
