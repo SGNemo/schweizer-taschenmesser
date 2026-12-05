@@ -14,6 +14,7 @@ import {
   REMINDER_RESET_KEYS,
 } from '@/core/settings/reset';
 import { t } from '@/strings';
+import { tAbout } from '@/strings.about';
 import { tNotifications } from '@/strings.notifications';
 import { tConnectors } from '@/strings.connectors';
 import { tLocalApi } from '@/strings.localApi';
@@ -1565,7 +1566,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 10,
     get title() {
-      return t.about.title;
+      return tAbout.title;
     },
     get keywords() {
       return s.searchWords.about;
@@ -1574,43 +1575,43 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
       {
         key: 'version',
         get label() {
-          return t.about.version;
+          return tAbout.version;
         },
       },
       {
         key: 'build',
         get label() {
-          return t.about.build;
+          return tAbout.build;
         },
       },
       {
         key: 'channel',
         get label() {
-          return t.about.channel;
+          return tAbout.channel;
         },
       },
       {
         key: 'platform',
         get label() {
-          return t.about.platform;
+          return tAbout.platform;
         },
       },
       {
         key: 'install',
         get label() {
-          return t.about.install;
+          return tAbout.install;
         },
       },
       {
         key: 'dataDir',
         get label() {
-          return t.about.dataDir;
+          return tAbout.dataDir;
         },
       },
       {
         key: 'license',
         get label() {
-          return t.about.license;
+          return tAbout.license;
         },
       },
     ],
@@ -1652,7 +1653,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 20,
     get title() {
-      return t.about.updates.title;
+      return tAbout.updates.title;
     },
     get keywords() {
       return s.searchWords['about-updates'];
@@ -1661,7 +1662,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
       {
         key: 'check',
         get label() {
-          return t.about.updates.lastCheck;
+          return tAbout.updates.lastCheck;
         },
       },
     ],
@@ -1673,7 +1674,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 40,
     get title() {
-      return t.about.links.title;
+      return tAbout.links.title;
     },
     get keywords() {
       return s.searchWords.links;
@@ -1746,10 +1747,10 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 70,
     get title() {
-      return t.about.reset.title;
+      return tAbout.reset.title;
     },
     get description() {
-      return t.about.reset.description;
+      return tAbout.reset.description;
     },
     get keywords() {
       return s.searchWords['device-reset'];
