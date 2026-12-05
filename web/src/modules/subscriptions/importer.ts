@@ -13,6 +13,7 @@ import type {
 } from '@/core/importer/types';
 import { formatDay } from '@/core/time/dates';
 import { t } from '@/strings';
+import { tOnboarding } from '@/strings.onboarding';
 import { subscriptionRepo } from './repo';
 import { tSubscriptions } from '@/strings.subscriptions';
 
@@ -108,7 +109,7 @@ const runtime: ImporterRuntime = {
     const noticeText = (v.notice ?? '').trim();
     const notice = noticeText === '' ? undefined : Number(noticeText);
     const s = t.onboarding.subscriptions;
-    if (!name) return { candidates: [], notes: [t.onboarding.required] };
+    if (!name) return { candidates: [], notes: [tOnboarding.required] };
     if (amount === undefined || amount < 1)
       return { candidates: [], notes: [s.badAmount(formatMoneyInput(999))] };
     if (!next || !recurrence) return { candidates: [], notes: [s.badDate] };

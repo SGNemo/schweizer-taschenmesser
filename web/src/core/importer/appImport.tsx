@@ -16,7 +16,7 @@ import { detectSources, SOURCES } from '@/importers/registry';
 import { isAbort, runJob } from '@/importers/run';
 import type { Detection, SourceDef, SourceFile, SourceSummary } from '@/importers/types';
 
-import { t } from '@/strings';
+import { tOnboarding } from '@/strings.onboarding';
 import { useUiStore } from '@/stores/ui';
 import { Badge, Button, Dialog, EmptyState, HeadSurface, Icon, type IconName } from '@/ui';
 import { SignatureMark } from '@/ui/identity';
@@ -227,7 +227,7 @@ function AppImport({ onClose }: { onClose: () => void }) {
       setRead({
         files: expanded.files,
         binary: expanded.binary,
-        name: raw.length === 1 ? raw[0]!.name : t.onboarding.filesChosen(raw.length),
+        name: raw.length === 1 ? raw[0]!.name : tOnboarding.filesChosen(raw.length),
       });
       // Counted once here: some sources parse their files for it.
       setFound(
@@ -242,8 +242,8 @@ function AppImport({ onClose }: { onClose: () => void }) {
       if (!isAbort(e))
         setError(
           e instanceof Error && e.message === 'file-too-large'
-            ? t.onboarding.fileTooLarge
-            : t.onboarding.readError,
+            ? tOnboarding.fileTooLarge
+            : tOnboarding.readError,
         );
       setPhase(origin && origin !== 'other' ? 'files' : 'where');
     } finally {
@@ -408,7 +408,7 @@ function RunSummary({ groupId, onClose }: { groupId: string; onClose: () => void
     setBusy(true);
     try {
       const { removed, kept } = await undoRun(groupId);
-      toast(t.onboarding.undone(removed, kept));
+      toast(tOnboarding.undone(removed, kept));
       onClose();
     } finally {
       setBusy(false);
@@ -421,7 +421,7 @@ function RunSummary({ groupId, onClose }: { groupId: string; onClose: () => void
         {run.parts.map((p) => (
           <li key={p.batchId}>
             {text.runPart(getManifest(p.moduleId)?.name ?? p.moduleId, p.count)}
-            {p.undone ? ` · ${t.onboarding.recentUndone}` : ''}
+            {p.undone ? ` · ${tOnboarding.recentUndone}` : ''}
           </li>
         ))}
       </ul>
@@ -431,7 +431,7 @@ function RunSummary({ groupId, onClose }: { groupId: string; onClose: () => void
           {text.undoRun}
         </Button>
         <Button variant="primary" data-autofocus onClick={onClose}>
-          {t.onboarding.close}
+          {tOnboarding.close}
         </Button>
       </div>
     </div>

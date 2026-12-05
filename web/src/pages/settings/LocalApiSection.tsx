@@ -23,6 +23,7 @@ import { getManifest } from '@/core/modules/registry';
 import { availableManifests } from '@/core/modules/available';
 import { getPlatform } from '@/core/platform';
 import { t } from '@/strings';
+import { tOnboarding } from '@/strings.onboarding';
 import { tLocalApi } from '@/strings.localApi';
 import { useUiStore } from '@/stores/ui';
 import { Badge, Button, Card, Checkbox, Dialog, SelectField, Switch, TextField } from '@/ui';
@@ -261,11 +262,11 @@ export function LocalApiSection() {
                     <Button
                       onClick={() =>
                         void undoImport(manifest, b.id).then(({ removed, kept }) =>
-                          toast(t.onboarding.undone(removed, kept)),
+                          toast(tOnboarding.undone(removed, kept)),
                         )
                       }
                     >
-                      {t.onboarding.undo}
+                      {tOnboarding.undo}
                     </Button>
                   ) : null}
                 </li>

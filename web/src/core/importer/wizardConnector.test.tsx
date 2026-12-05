@@ -9,6 +9,7 @@ import { db } from '@/core/db/db';
 import { getManifest } from '@/core/modules/registry';
 import { invoiceRepo } from '@/modules/invoices/repo';
 import { t } from '@/strings';
+import { tOnboarding } from '@/strings.onboarding';
 import { tConnectors } from '@/strings.connectors';
 import { OnboardingWizard } from './OnboardingWizard';
 
@@ -88,8 +89,8 @@ describe('wizard: connector scan', () => {
     expect(within(row).getByText(/Stadtwerke Muster/)).toBeInTheDocument();
     expect(screen.getByText(tConnectors.scan.summary(2, 6))).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: t.onboarding.importN(1) }));
-    expect(await screen.findByText(t.onboarding.imported(1))).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: tOnboarding.importN(1) }));
+    expect(await screen.findByText(tOnboarding.imported(1))).toBeInTheDocument();
     const [stored] = await invoiceRepo.active().toArray();
     expect(stored).toMatchObject({
       payee: 'Stadtwerke Muster',
