@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { ModuleSettings } from '@/core/modules/types';
-import { tWeatherPage } from '@/strings.weatherPage';
+import { tWeatherMeta } from '@/strings.weatherMeta';
 
 /**
  * The place and the switch belong to the shared `weather` scope (Einstellungen → Verbindungen), which also feeds the
@@ -19,10 +19,10 @@ export const settings: ModuleSettings = {
     {
       key: 'warnNotify',
       get label() {
-        return tWeatherPage.get().warnNotify;
+        return tWeatherMeta.get().warnNotify;
       },
       get help() {
-        return tWeatherPage.get().warnNotifyHelp;
+        return tWeatherMeta.get().warnNotifyHelp;
       },
       type: 'boolean',
     },

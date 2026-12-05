@@ -3,10 +3,6 @@ import { defineBundle } from '@/core/i18n/bundle';
 /** Texts of the music module's page and widget (the connector and the player's lists stay in `strings.spotify.ts`). */
 export const tMusicPage = defineBundle(
   {
-    name: 'Musik',
-    description:
-      'Spotify auf einer Seite: was läuft, Steuern, Zuletzt gespielt, deine Playlists mit Cover, Suche und Warteschlange. Nemo spielt selbst nichts ab und speichert keine Titel.',
-    widget: 'Musik',
     widgetIdle: 'Gerade läuft nichts.',
     widgetOpen: 'Musik öffnen',
     widgetConnect: 'Spotify verbinden',
@@ -129,10 +125,6 @@ export const tMusicPage = defineBundle(
   },
   {
     en: {
-      name: 'Music',
-      description:
-        'Spotify on one page: what plays, controls, recently played, your playlists with covers, search and the queue. Nemo plays nothing itself and stores no tracks.',
-      widget: 'Music',
       widgetIdle: 'Nothing is playing.',
       widgetOpen: 'Open music',
       widgetConnect: 'Connect Spotify',
@@ -245,10 +237,6 @@ export const tMusicPage = defineBundle(
       lyricsMenu: 'Search lyrics (genius.com)',
     },
     es: {
-      name: 'Música',
-      description:
-        'Spotify en una página: qué suena, controles, escuchado hace poco, tus listas con portada, búsqueda y cola. Nemo no reproduce nada por sí mismo ni guarda títulos.',
-      widget: 'Música',
       widgetIdle: 'No suena nada.',
       widgetOpen: 'Abrir música',
       widgetConnect: 'Conectar Spotify',
@@ -279,10 +267,6 @@ export const tMusicPage = defineBundle(
       start: 'Inicio',
     },
     fr: {
-      name: 'Musique',
-      description:
-        'Spotify sur une page : ce qui joue, commandes, écoutés récemment, tes playlists avec pochette, recherche et file d’attente. Nemo ne joue rien lui-même et ne garde aucun titre.',
-      widget: 'Musique',
       widgetIdle: 'Rien ne joue.',
       widgetOpen: 'Ouvrir la musique',
       widgetConnect: 'Connecter Spotify',
@@ -315,10 +299,6 @@ export const tMusicPage = defineBundle(
       start: 'Accueil',
     },
     'pt-BR': {
-      name: 'Música',
-      description:
-        'Spotify numa página: o que toca, controles, tocadas recentemente, suas playlists com capa, busca e fila. O Nemo não toca nada sozinho e não guarda títulos.',
-      widget: 'Música',
       widgetIdle: 'Nada tocando.',
       widgetOpen: 'Abrir música',
       widgetConnect: 'Conectar Spotify',

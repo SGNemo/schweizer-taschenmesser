@@ -1,6 +1,6 @@
 import { noOnboarding } from '@/core/importer/types';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
-import { tMusicPage } from '@/strings.musicPage';
+import { tMusicMeta } from '@/strings.musicMeta';
 import { settings } from './settings';
 
 /**
@@ -12,7 +12,7 @@ import { settings } from './settings';
 const manifest: ModuleManifest = {
   id: 'music',
   get name() {
-    return tMusicPage.get().name;
+    return tMusicMeta.get().name;
   },
   icon: 'music',
   identity: {
@@ -27,14 +27,14 @@ const manifest: ModuleManifest = {
   },
   version: 1,
   get description() {
-    return tMusicPage.get().description;
+    return tMusicMeta.get().description;
   },
   maturity: 'preview',
   routes: [
     {
       path: '/music',
       get label() {
-        return tMusicPage.get().name;
+        return tMusicMeta.get().name;
       },
       nav: true,
       component: () => import('./routes/MusicPage'),
@@ -46,7 +46,7 @@ const manifest: ModuleManifest = {
     {
       id: 'player',
       get title() {
-        return tMusicPage.get().widget;
+        return tMusicMeta.get().widget;
       },
       defaultSize: 's',
       sizes: ALL_WIDGET_SIZES,
