@@ -27,38 +27,6 @@ export const de = {
       h > 0 ? (m > 0 ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`) : `${m} Min`,
   },
   about: {
-    title: 'Über Nemo',
-    tagline: 'Modulare, lokale Alltags-App',
-    version: 'Version',
-    build: 'Build',
-    commit: 'Commit',
-    channel: 'Kanal',
-    channelStable: 'Stable',
-    channelDev: 'Dev-Preview',
-    platform: 'Plattform',
-    platforms: { web: 'Browser', desktop: 'Windows-App', android: 'Android-App' },
-    install: 'Installationsart',
-    installKinds: {
-      portable: 'Portable (Ordner mit Daten)',
-      installed: 'Installiert',
-      apk: 'Android-App (APK)',
-      pwa: 'Installierte Web-App (PWA)',
-      browser: 'Browser-Tab',
-    },
-    dataDir: 'Datenordner',
-    openDataDir: 'Ordner öffnen',
-    openDataDirFailed: 'Der Ordner konnte nicht geöffnet werden.',
-    license: 'Lizenz',
-    licenseValue: 'MIT-Lizenz',
-    updates: {
-      title: 'Updates und Änderungen',
-      lastCheck: 'Letzte Prüfung',
-      never: 'Noch nie',
-      browser: 'Im Browser aktualisiert sich die App selbst.',
-      current: 'Änderungen dieser Version',
-      available: (version: string) => `Änderungen in Version ${version}`,
-      none: 'Zu dieser Version gibt es keine Angaben.',
-    },
     changes: {
       history: 'Was in den letzten Versionen passiert ist',
       build: (n: number) => `Build ${n}`,
@@ -77,50 +45,6 @@ export const de = {
         'Zeigt ein kleines „Neu“, wenn es Änderungen gibt, die du noch nicht gesehen hast. Kein Pop-up.',
       version: (version: string) => `Version ${version}`,
     },
-    packages: 'Verwendete Bibliotheken',
-    links: {
-      title: 'Links',
-      open: 'Öffnen',
-      repo: 'Quellcode auf GitHub',
-      releases: 'Versionen und Downloads',
-      changelog: 'Alle Änderungen (Changelog)',
-      docs: 'Dokumentation',
-      bugs: 'Fehler melden',
-    },
-    reset: {
-      title: 'Gerät zurücksetzen',
-      label: 'Alle Daten auf diesem Gerät löschen',
-      description:
-        'Löscht Einträge, Einstellungen und Schlüssel auf diesem Gerät. Daten auf dem Sync-Server und Backup-Dateien bleiben bestehen.',
-      dialogTitle: 'Alle Daten auf diesem Gerät löschen?',
-      warning:
-        'Das lässt sich nicht rückgängig machen. Lege vorher ein Backup an (Sync & Backup), wenn du die Daten noch brauchst.',
-      alsoAll:
-        'Ebenfalls weg: Codes für „Mit Partner teilen“ und, falls eingerichtet, Push-Erinnerungen beim Sync-Server.',
-      alsoDesktop: 'Auf diesem PC außerdem:',
-      alsoDesktopItems: [
-        'Heimnetz-Sync, gekoppelte Geräte und ihre Freigaben',
-        'Liste der Downloads und Torrents (die Dateien bleiben)',
-        'Daten des eingebauten Browsers',
-        'Fehlerprotokoll',
-        'Anmeldung der Browser-Erweiterung',
-        'Welcher Ordner für Bank-Exporte beobachtet wird (der Ordner und seine Dateien bleiben)',
-      ],
-      pcCare:
-        'Was „Dieser PC“ noch rückgängig machen kann, bleibt gespeichert. Willst du etwas zurücknehmen, tu es vorher unter Dieser PC → Verlauf.',
-      alsoAndroid:
-        'Auf diesem Handy außerdem: die Kopplung mit dem PC und die vom PC empfangenen Nachrichten und Links.',
-      models: 'Auch heruntergeladene KI-Modelle löschen',
-      modelsHint: 'Die Dateien sind groß. Ohne Haken bleiben sie erhalten.',
-      busy: 'Wird gelöscht …',
-      confirm: 'Endgültig löschen',
-    },
-    licenses: 'Lizenzhinweise',
-    licenseList: [
-      'Schrift „Inter“ – SIL Open Font License 1.1, © The Inter Project Authors.',
-      'Icons „Lucide“ – ISC-Lizenz, © Lucide Contributors.',
-      'Das Nemo-Logo (Clownfisch) ist eine eigene Zeichnung dieses Projekts.',
-    ],
   },
   nav: {
     home: 'Übersicht',
@@ -1369,167 +1293,12 @@ export const de = {
     },
   },
   focus: {
-    settings: {
-      /** Link to Settings → Darstellung → "Bilder" (the off switch for pictures). */
-      picturesLink: 'Bilder ein- oder ausschalten',
-      title: 'Fokus & Aufmerksamkeit',
-      description:
-        'Hilfen für Überblick, Anfangen und Dranbleiben. Jede lässt sich einzeln ausschalten.',
-      keywords: [
-        'Fokus',
-        'Aufmerksamkeit',
-        'Werte ausblenden',
-        'Beträge verstecken',
-        'Timer',
-        'Ruhe',
-        'nächste Aufgabe',
-        'Tagesplan',
-      ],
-      nextOne: 'Nächste eine Sache',
-      nextOneHint: 'Zeigt oben auf der Übersicht eine einzige Aufgabe zum Anfangen.',
-      dayPlan: 'Tagesplan',
-      dayPlanHint: 'Eine kurze Liste für heute und wie viel schon erledigt ist.',
-      planLimit: 'Dinge im Tagesplan',
-      planLimitHint: 'Wie viele Aufgaben der Tagesplan zeigt.',
-      calmAttention: 'Ruhiges „Jetzt wichtig“',
-      calmAttentionHint:
-        'Fasst Wartendes in einem Hinweis zusammen und lässt Rot nur bei Geldfristen. Ohne Tageszähler.',
-      moduleNow: '„Jetzt“ auf Modulseiten',
-      moduleNowHint:
-        'Zeigt oben im Kalender, bei Geld und im Vorrat in einer schmalen Zeile, was gerade ansteht.',
-      timeToNext: 'Zeit bis zum nächsten Termin',
-      timeToNextHint: 'Zeigt groß, wie lange es bis zum nächsten Termin ist.',
-      focusMinutes: 'Länge des Fokus-Timers',
-      focusMinutesHint: 'Gilt für neue Fokus-Runden. Im Fokus lässt sich die Zeit verlängern.',
-      focusMinutesOption: (n: number) => `${n} Min`,
-      focusSound: 'Sanfter Ton am Ende',
-      focusSoundHint: 'Der Hinweis erscheint immer. Der Ton ist zusätzlich und standardmäßig aus.',
-      focusIndicator: 'Fokus-Anzeige oben',
-      focusIndicatorHint: 'Zeigt oben in der Leiste, dass eine Fokus-Runde läuft.',
-      searchHistory: 'Verlauf in der Suche',
-      searchHistoryHint:
-        'Die Suche zeigt zuerst, was du zuletzt benutzt hast. Der Verlauf bleibt auf diesem Gerät.',
-      hideValues: 'Werte ausblenden',
-      hideValuesHint:
-        'Jeder Betrag auf den Geld-Seiten, in ihren Karten und Diagrammen und im Kalender zeigt ein neutrales Muster. Auf einer Geld-Seite oder -Karte blendet ein Tipp auf das Muster ihre Beträge ein, bis du sie verlässt; im Kalender bleiben sie verdeckt. Eingabefelder beim Bearbeiten bleiben sichtbar. Gilt nur auf diesem Gerät.',
-      more: 'Weitere Einstellungen',
-      aids: 'Hilfen',
-      aidsOn: (n: number, total: number) => `${n} von ${total} an`,
-      colors: 'Modulfarben',
-      colorsHint:
-        'Modulfarben und Muster stellst du unter „Darstellung“ ein – dort auch „Ruhig“ für weniger Reize.',
-      colorsLink: 'Zu den Modulfarben',
-      planShort: (n: number) => `Tagesplan ${n}`,
-      timerShort: (n: number) => `Timer ${n} Min`,
-      clearHistory: 'Verlauf löschen',
-      clearHistoryHint: 'Leert die zuletzt benutzten Einträge der Suche.',
-      historyCleared: 'Verlauf gelöscht.',
-      resumeCard: 'Woran war ich?',
-      resumeCardHint:
-        'Nach einer längeren Pause zeigt die Übersicht, wo du zuletzt warst. Mit einem Tipp geht es dort weiter.',
-      streaks: '„n in Folge“ bei Wiederholungen',
-      streaksHint:
-        'Zeigt bei wiederkehrenden ToDos, wie oft du sie nacheinander erledigt hast. Ein Pausentag bricht nichts ab, und es gibt nie einen Verlust.',
-      weekReview: 'Rückblick auf die Woche',
-      weekReviewHint:
-        'Ein freundlicher Blick darauf, was in den letzten sieben Tagen fertig wurde.',
-      weekCheck: '„Zeiten dieser Woche“ am Montag',
-      weekCheckHint:
-        'Montags steht im Planer eine stille Zeile, die zum Wochenzettel führt. Ein × blendet sie für die Woche aus; über ⋯ ist der Zettel immer da.',
-      openLine: '„Noch offen“ auf heute',
-      openLineHint:
-        'Liegt von vergangenen Tagen noch etwas offen, sagt es eine stille Zeile auf dem heutigen Blatt, ohne Zahl. Der Reiter „Noch offen“ bleibt auch ohne die Zeile da.',
-      eveningWrapUp: '„Tag abschließen“ am Abend',
-      eveningWrapUpHint:
-        'Ab dem späten Nachmittag lässt sich Übriges mit einem Tipp auf morgen schieben. Mit dem Planer zeigt erst eine Vorschau, wohin der Rest geht. Mit einem Tagesende sagt der Planer eine halbe Stunde vorher „Bald ist Tagesende.“',
-    },
-    reminders: {
-      title: 'Ruhige Erinnerungen',
-      description:
-        'Weniger Lärm, mehr Wirkung. Ausdrücklich gesetzte Erinnerungen bleiben immer so, wie du sie gesetzt hast.',
-      keywords: ['Ruhezeit', 'Limit', 'Staffel', 'Später', 'Nachfrage', 'Morgens', 'Übersicht'],
-      inAppPrompt: 'Erinnerungen in der App automatisch einblenden',
-      inAppPromptHint:
-        'Aus: Erinnerungen warten im Benachrichtigungs-Zentrum (Glocke oben) und du holst sie dir selbst. Ein: Ist die App offen, erscheint die Erinnerung zusätzlich als Karte mit „Erledigt“ und „Später“.',
-      inAppPosition: 'Position der Karte',
-      inAppPositions: { top: 'Oben rechts', bottom: 'Unten rechts' },
-      inAppSeconds: 'Anzeigedauer der Karte',
-      inAppSecondsOptions: { '0': 'Bis ich antworte', '10': '10 Sek.', '30': '30 Sek.' },
-      quietHours: 'Ruhezeit',
-      quietHoursHint:
-        'In dieser Zeit kommen keine automatischen Zusätze (gestaffelte Hinweise, Nachfrage, Morgen-Übersicht). Sie warten bis zum Ende der Ruhezeit.',
-      quietTimes: 'Ruhezeit von … bis …',
-      from: 'Von',
-      to: 'Bis',
-      maxPerHour: 'Höchstens pro Stunde',
-      maxPerHourHint: 'Alles darüber wird zu einem einzigen Hinweis zusammengefasst.',
-      noLimit: 'Aus',
-      staggered: 'Gestaffelte Erinnerung',
-      staggeredHint:
-        'Zusätzliche Hinweise vor einem Termin, zum Beispiel einen Tag und eine Stunde vorher.',
-      stages: 'Zusätzlich vorher',
-      stageLabel: (m: number) =>
-        m >= 1440
-          ? `${Math.round(m / 1440)} Tag`
-          : m >= 60
-            ? `${Math.round(m / 60)} Std`
-            : `${m} Min`,
-      leadHintTitle: 'Hinweis, wenn Benachrichtigungen aus sind',
-      leadHintHint:
-        'Zeigt ruhig einen Satz im Terminformular und nach dem Speichern einer Erinnerung, wenn Benachrichtigungen nicht erlaubt sind.',
-      followUp: 'Ruhig wiederholen',
-      followUpHint:
-        'Eine Erinnerung, die du selbst gesetzt hast, kommt in Abständen wieder, bis du „Erledigt“ oder „Später“ wählst. Nachts bleibt es still. Erinnerungen aus der Schnellerfassung („einmal“) kommen nur einmal.',
-      repeatEvery: 'Abstand',
-      repeatEveryOption: (m: number) => `${m} min`,
-      repeatMax: 'Höchstens',
-      repeatMaxHint: 'Danach hört es auf; die Erinnerung bleibt in der Benachrichtigungs-Zentrale.',
-      repeatMaxOption: (n: number) => `${n}×`,
-      todoDigest: 'ToDos am Morgen',
-      todoDigestHint:
-        'Ein Hinweis pro Tag, der die ToDos für heute nennt. Keine Einzelhinweise je Aufgabe.',
-      // Planner day room 5 (COPY D11, D11b).
-      restReminder: '„Tag abschließen?“ am Abend',
-      restReminderHint: 'Eine ruhige Erinnerung am Abend. Abgelegt wird erst nach deinem Tipp.',
-      digestTime: 'Uhrzeit der Übersicht',
-      inAppGroup: 'Karte in der App',
-      on: 'An',
-      off: 'Aus',
-    },
     resume: {
       title: 'Woran war ich?',
       last: (where: string) => `Zuletzt: ${where}`,
       focusRunning: (title: string) => `Fokus läuft: ${title}`,
       back: 'Weiter dort',
       dismiss: 'Nein, danke',
-    },
-    next: {
-      title: 'Jetzt dran',
-      start: 'Anfangen',
-      startMin: (n: number) => `Anfangen · ${n} Min`,
-      // Planner day room 4 (L7, LOOK §5): today's plan on the card.
-      planCount: (n: number) => (n === 1 ? '1 Ding heute' : `${n} Dinge heute`),
-      planRoutines: (n: number) => (n === 1 ? 'Routinen · 1 offen' : `Routinen · ${n} offen`),
-      // Read after the step's (masked) title: where the link goes.
-      planOpens: 'Öffnet den Tag.',
-      later: 'Später',
-      other: 'Etwas anderes',
-      laterDone: 'Auf morgen verschoben.',
-      about: (n: number) => `etwa ${n} Min`,
-      allDone: 'Alles erledigt. Zeit für etwas Schönes.',
-      nothingMore: 'Das war es für heute. Mehr findest du in den ToDos.',
-      resetSkipped: 'Vorschläge zurücksetzen',
-      empty: 'Noch keine ToDos. Eine Sache reicht.',
-      emptyAction: 'Aufgabe eintragen',
-      offAction: 'Einstellungen öffnen',
-      menu: 'Weitere Optionen',
-    },
-    waiting: {
-      text: (n: number) => (n === 1 ? '1 ToDo wartet noch.' : `${n} ToDos warten noch.`),
-      replan: 'Neu planen',
-      replanHint:
-        'Schon länger offen, nicht dringend. Neu planen verteilt sie auf die nächsten Tage.',
-      replanned: 'Auf die nächsten Tage verteilt.',
     },
     mode: {
       title: 'Fokus',
@@ -1626,13 +1395,6 @@ export const de = {
       indicatorAria: (title: string, time: string) => `Fokus: ${title}, ${time}. Zurück zum Fokus.`,
       otherRunning: (title: string) => `Gerade läuft eine Runde für „${title}“.`,
     },
-    today: {
-      now: 'Jetzt',
-      inMinutes: (n: number) => `in ${n} Min`,
-      inHours: (h: number, m: number) => (m === 0 ? `in ${h} Std` : `in ${h} Std ${m} Min`),
-      appointments: 'Termine',
-      allAppointments: 'Alle Termine',
-    },
     /** The card „Heute“ (QA round 7 H3): its title and the two groups the modules fill. */
     todayCard: {
       title: 'Heute',
@@ -1645,40 +1407,6 @@ export const de = {
       reached: (name: string) => `${name}: für heute geschafft`,
       ticked: (name: string) => `„${name}“ erledigt.`,
       more: (n: number) => (n === 1 ? '1 weitere' : `${n} weitere`),
-    },
-    plan: {
-      planned: 'Für heute eingeplant.',
-      title: 'Heute',
-      count: (n: number) => (n === 1 ? '1 Ding' : `${n} Dinge`),
-      free: (n: number) => (n === 1 ? 'Noch Platz für eine Sache.' : `Noch Platz für ${n}.`),
-      full: (n: number) => `${n} Dinge reichen für heute.`,
-      choose: 'Aus den offenen wählen',
-      chooseTitle: 'Für heute einplanen',
-      chooseNone: 'Nichts Offenes. Das ist auch schön.',
-      add: 'Einplanen',
-      more: (n: number) => `+ ${n} weitere`,
-    },
-    progress: {
-      streak: (n: number) => `${n} in Folge`,
-      streakRest: (n: number) => `${n} in Folge (mit Pausentag)`,
-      weekTitle: 'Diese Woche',
-      weekDone: (n: number) => (n === 1 ? '1 Aufgabe erledigt' : `${n} Aufgaben erledigt`),
-      weekMore: (n: number) => `${n} mehr als in der Woche davor.`,
-      weekSame: 'So viel wie in der Woche davor.',
-      weekLess: 'Eine ruhigere Woche. Das darf sein.',
-      weekNone: 'Noch nichts erledigt. Eine kleine Sache reicht zum Anfangen.',
-      weekBest: (day: string, n: number) => `Bester Tag: ${day} mit ${n}.`,
-      wrapTitle: 'Tag abschließen',
-      wrapLeft: (n: number) =>
-        n === 1 ? 'Eine Sache ist noch offen.' : `${n} Sachen sind noch offen.`,
-      wrapAction: 'Auf morgen schieben',
-      /** With the planner on: its preview of „Rest verteilen“ instead of moving everything to tomorrow. */
-      // Planner day room 5 (COPY D3, D4b): the card's button opens the sheet „Tag abschließen“.
-      wrapRest: 'Tag abschließen',
-      /** With the planner on: no count of what is left, one calm line. */
-      wrapRestLine: 'Ansehen, was geschafft ist, und das Offene ablegen.',
-      wrapDone: 'Auf morgen geschoben. Schönen Abend!',
-      wrapClear: 'Alles für heute erledigt. Schönen Abend!',
     },
   },
   todos: {
@@ -2508,53 +2236,6 @@ export const de = {
       title: `${count} Erinnerungen`,
       body: titles.slice(0, 3).join(' · ') + (titles.length > 3 ? ' …' : ''),
     }),
-    title: 'Benachrichtigungen',
-    intro:
-      'Erinnerungen erscheinen als Benachrichtigung, solange die App geöffnet ist oder im Hintergrund läuft. Ohne Push kommt bei geschlossener App nichts; was in der Zwischenzeit fällig wurde, siehst du beim nächsten Öffnen in der Glocke. Mit Push (siehe unten) kommen sie auch dann.',
-    introAndroid:
-      'Auf Android plant die App Erinnerungen beim System ein, damit sie auch bei geschlossener App kommen. Das klappt, wenn Nemo Benachrichtigungen und „Wecker & Erinnerungen“ darf und der Akku nicht eingeschränkt ist (Einstellungen → Apps → Nemo).',
-    introDesktop:
-      'Erinnerungen erscheinen als Benachrichtigung, solange Nemo läuft, auch im Hintergrund oder im Infobereich. Ist die App beendet, kommen sie nicht; was in der Zwischenzeit fällig wurde, siehst du beim nächsten Start in der Glocke.',
-    lockScreen: 'Inhalt auf dem Sperrbildschirm zeigen',
-    channelHidden: 'Benachrichtigungen (Sperrbildschirm verborgen)',
-    channelQuietHidden: 'Ruhe (Sperrbildschirm verborgen)',
-    lockScreenHint:
-      'Aus (ab Android 8): Auf dem gesperrten Handy erscheinen Nemo-Benachrichtigungen nicht – sie klingen trotzdem (außer bei „Ruhe“ und im Spielmodus) und stehen nach dem Entsperren in der Benachrichtigungsleiste. An: Android zeigt sie so, wie du es für den Sperrbildschirm eingestellt hast. Gilt nur für dieses Gerät.',
-    enable: 'Benachrichtigungen aktivieren',
-    granted: 'Aktiviert',
-    denied: 'Blockiert – bitte in den Browser-Einstellungen für diese Seite erlauben.',
-    default: 'Noch nicht aktiviert',
-    unsupported: 'Wird von diesem Browser nicht unterstützt.',
-    test: 'Testbenachrichtigung senden',
-    testBody: 'Es funktioniert.',
-    push: {
-      title: 'Push bei geschlossener App',
-      intro:
-        'Optional: Dein Sync-Server schickt Erinnerungen per Web Push, auch wenn die App geschlossen ist. Dafür lädt die App die anstehenden Benachrichtigungen der nächsten zwei Wochen (Titel und Text) zu deinem Server hoch – mit Ende-zu-Ende-Verschlüsselung nur verschlüsselt.',
-      state: {
-        unsupported: 'Dieser Browser unterstützt kein Web Push.',
-        'needs-sync':
-          'Push braucht die Verbindung zu deinem Sync-Server (Einstellungen → Sync & Backup).',
-        denied: 'Benachrichtigungen sind blockiert – bitte in den Browser-Einstellungen erlauben.',
-        off: 'Aus',
-        on: 'Aktiv auf diesem Gerät',
-      } as Record<string, string>,
-      enable: 'Push aktivieren',
-      disable: 'Push deaktivieren',
-      test: 'Test über den Server senden',
-      testSent: 'Gesendet – die Benachrichtigung sollte gleich erscheinen.',
-      testFailed: 'Der Server konnte nicht senden (Push-Dienst nicht erreichbar?).',
-      errors: {
-        unauthorized: 'Das Token des Sync-Servers wurde abgelehnt.',
-        network: 'Der Sync-Server ist nicht erreichbar.',
-        server: 'Der Sync-Server hat einen Fehler gemeldet (ist er auf dem neuesten Stand?).',
-        'subscribe-failed':
-          'Das Abonnement konnte nicht angelegt werden. Push braucht HTTPS und einen Browser mit Push-Dienst.',
-        denied: 'Benachrichtigungen wurden nicht erlaubt.',
-        unsupported: 'Dieser Browser unterstützt kein Web Push.',
-        'needs-sync': 'Bitte zuerst mit dem Sync-Server verbinden.',
-      } as Record<string, string>,
-    },
   },
   attention: {
     title: 'Jetzt wichtig',
@@ -3162,140 +2843,10 @@ export const de = {
   },
   sync: {
     defaultDeviceName: 'Gerät',
-    title: 'Synchronisation',
-    intro:
-      'Optional: gleiche deine Daten über deinen eigenen Sync-Server ab (im Heimnetz oder über ein privates Netzwerk wie Tailscale). Ohne Server bleibt alles lokal auf diesem Gerät.',
-    serverUrl: 'Server-Adresse',
-    serverUrlHint: 'z. B. https://mein-pc.tailnet.ts.net',
-    httpWarning:
-      'Mit „http://“ geht das Token unverschlüsselt über das Netz. Nutze https:// (z. B. Tailscale) – nur für diesen Rechner (localhost) ist http in Ordnung.',
-    token: 'Zugangstoken',
-    deviceName: 'Gerätename',
-    deviceNameHint: 'So erscheint dieses Gerät in der Geräteliste.',
-    deviceNames: { desktop: 'Windows-App', android: 'Android-Handy', web: 'Browser' } as Record<
-      string,
-      string
-    >,
-    encrypt: 'Ende-zu-Ende-Verschlüsselung',
-    encryptHint:
-      'Werte werden auf dem Gerät verschlüsselt, der Server sieht nur verschlüsselte Daten. Nur auf einem leeren Server möglich.',
-    plainWarning:
-      'Ohne Ende-zu-Ende-Verschlüsselung liegen deine Daten auf dem Server im Klartext. Nutze sie, wenn der Server nicht nur dir gehört oder nicht verschlüsselt gespeichert wird.',
-    passphrase: 'Passwortsatz (mehrere Wörter)',
-    passphraseHint:
-      'Mindestens 12 Zeichen, am besten mehrere Wörter. Ohne den Passwortsatz sind die Daten nicht wiederherstellbar.',
-    passphraseJoinHint: 'Nur nötig, wenn der Server verschlüsselt ist.',
-    connect: 'Verbinden',
-    connecting: 'Verbinde …',
-    connected: (host: string) => `Verbunden mit ${host}`,
-    encryptedBadge: 'Verschlüsselt',
-    plainBadge: 'Unverschlüsselt',
-    lastSync: 'Zuletzt abgeglichen',
-    never: 'noch nicht',
     pending: (n: number) =>
       n === 0 ? 'Alles gesendet' : n === 1 ? '1 Änderung wartet' : `${n} Änderungen warten`,
-    syncNow: 'Jetzt synchronisieren',
-    disconnect: 'Trennen',
-    signOut: 'Dieses Gerät abmelden',
-    signOutHint:
-      'Sperrt das Token dieses Geräts auf dem Server und trennt es. Deine lokalen Daten bleiben erhalten.',
-    signOutTokenMissing:
-      'Abmelden ist gerade nicht möglich: Das Server-Token fehlt auf diesem Gerät. Verbinde es neu (Feld „Zugangstoken“) oder sperre es von einem anderen Gerät aus.',
-    signOutFailed: 'Abmelden hat nicht geklappt. Versuche es erneut.',
-    disconnectHint: 'Deine lokalen Daten bleiben erhalten; der Server wird nicht verändert.',
     state: { off: 'Aus', idle: 'Synchronisiert', syncing: 'Synchronisiere …', error: 'Fehler' },
     badge: (state: string) => `Synchronisation: ${state}`,
-    detailsTitle: 'Status',
-    lastResult: (applied: number, pushed: number) =>
-      applied === 0 && pushed === 0
-        ? 'Zuletzt: alles aktuell, nichts Neues'
-        : `Zuletzt: ${applied} Änderungen übernommen, ${pushed} gesendet`,
-    rejected: (n: number) =>
-      `${n} empfangene Änderungen konnten nicht entschlüsselt werden und wurden übersprungen.`,
-    failuresInRow: (n: number) => (n === 1 ? '1 Fehlversuch' : `${n} Fehlversuche in Folge`),
-    serverSize: 'Daten auf dem Server',
-    serverSizeValue: (records: number, kb: number) =>
-      `${records} Einträge, ${kb < 1024 ? `${kb} KB` : `${(kb / 1024).toFixed(1)} MB`}`,
-    devicesTitle: 'Geräte',
-    devicesIntro:
-      'Alle Geräte, die mit diesem Server synchronisieren. Ein gesperrtes Gerät kann nicht mehr synchronisieren; seine bereits gesendeten Daten bleiben erhalten.',
-    devicesUnsupported:
-      'Dieser Server kennt keine Geräteverwaltung (ältere Version). Aktualisiere den Server, um Geräte zu sperren.',
-    deviceThis: 'dieses Gerät',
-    deviceLastSeen: (when: string) => `Zuletzt aktiv: ${when}`,
-    deviceNever: 'noch nie',
-    deviceRevoked: (when: string) => `Gesperrt am ${when}`,
-    deviceStale: (days: number) =>
-      `Seit ${days} Tagen nicht aktiv. Sperre es, wenn du es nicht mehr nutzt: Sehr alte Geräte können gelöschte Einträge zurückbringen.`,
-    deviceLock: 'Sperren',
-    deviceLockTitle: (name: string) => `„${name}“ sperren?`,
-    deviceLockText:
-      'Das Gerät kann danach nicht mehr synchronisieren. Bereits gesendete Daten bleiben auf dem Server. Zum erneuten Verbinden braucht das Gerät das Server-Token.',
-    deviceLocked: 'Gerät gesperrt.',
-    deviceLockFailed: 'Das Gerät konnte nicht gesperrt werden.',
-    deviceId: (id: string) => `Geräte-ID: ${id}`,
-    rotateToken: 'Token dieses Geräts erneuern',
-    rotated: 'Token erneuert.',
-    conflictsTitle: 'Konflikte',
-    conflictsIntro:
-      'Wenn zwei Geräte dasselbe Feld gleichzeitig geändert haben, gewinnt die neuere Änderung. Der überschriebene Wert steht hier und lässt sich wiederherstellen.',
-    conflictsNone: 'Keine offenen Konflikte.',
-    conflictKept: {
-      remote: 'Die Änderung eines anderen Geräts hat deine überschrieben.',
-      local: 'Deine Änderung hat die eines anderen Geräts überschrieben.',
-    } as Record<string, string>,
-    conflictLost: 'Überschrieben',
-    conflictNow: 'Jetzt gilt',
-    conflictEmpty: '(leer)',
-    conflictDeleted: '(gelöscht)',
-    conflictTooLarge: 'Wert zu groß zum Aufbewahren',
-    conflictRestore: 'Wiederherstellen',
-    conflictDismiss: 'Verwerfen',
-    conflictDismissAll: 'Alle verwerfen',
-    conflictRestored: 'Wert wiederhergestellt.',
-    conflictOutcome: {
-      'already-current': 'Der Wert gilt bereits.',
-      'record-gone': 'Der Eintrag existiert nicht mehr.',
-      'not-restorable': 'Dieser Wert lässt sich nicht wiederherstellen.',
-    } as Record<string, string>,
-    errors: {
-      network: 'Server nicht erreichbar.',
-      revoked:
-        'Dieses Gerät wurde gesperrt. Trenne es und verbinde es neu, wenn du es wieder zulassen willst.',
-      'rate-limited': 'Zu viele Anfragen oder Fehlversuche – es wird automatisch erneut versucht.',
-      unauthorized:
-        'Der Server hat das Token abgelehnt. Trenne die Verbindung und verbinde das Gerät neu mit dem aktuellen Server-Token (Feld „Zugangstoken“).',
-      'token-missing':
-        'Das Server-Token ist auf diesem Gerät gerade nicht verfügbar. Falls das so bleibt, trenne die Verbindung und verbinde das Gerät neu mit dem Server-Token (Feld „Zugangstoken“).',
-      server: 'Der Server hat einen Fehler gemeldet.',
-      clock: 'Die Uhr dieses Geräts geht mehr als eine Stunde vor. Bitte Datum und Uhrzeit prüfen.',
-      decrypt: 'Entschlüsselung fehlgeschlagen – stimmt der Passwortsatz?',
-      'no-key':
-        'Die Daten auf dem Server sind verschlüsselt. Bitte trennen und neu mit dem Passwortsatz verbinden.',
-      unsupported: 'Nicht unterstützt.',
-      unknown: 'Unbekannter Fehler.',
-    } as Record<string, string>,
-    failures: {
-      'invalid-url': 'Bitte eine gültige Adresse mit http:// oder https:// eingeben.',
-      unreachable:
-        'Server nicht erreichbar. Wird die App per HTTPS geöffnet, muss auch der Server per HTTPS erreichbar sein (z. B. mit „tailscale serve“).',
-      unauthorized: 'Das Token wurde abgelehnt.',
-      'passphrase-required': 'Dieser Server ist verschlüsselt. Bitte den Passwortsatz eingeben.',
-      'passphrase-too-short': 'Der Passwortsatz braucht mindestens 12 Zeichen.',
-      'wrong-passphrase': 'Falscher Passwortsatz.',
-      'server-has-plain-data':
-        'Auf dem Server liegen bereits unverschlüsselte Daten. Verschlüsselung ist nur auf einem leeren Server möglich.',
-      revoked: 'Dieses Gerät ist auf dem Server gesperrt.',
-      'rate-limited': 'Zu viele Fehlversuche. Bitte in einer Minute erneut versuchen.',
-      'vault-outdated':
-        'Der Server nutzt noch das alte Verschlüsselungsformat. Setze den Server zurück, um es neu aufzubauen.',
-      'server-error': 'Der Server hat einen Fehler gemeldet.',
-    } as Record<string, string>,
-    resetServer: 'Server zurücksetzen und verschlüsselt neu aufbauen',
-    resetTitle: 'Server zurücksetzen?',
-    resetText:
-      'Alle Daten auf dem Server werden gelöscht. Deine lokalen Daten bleiben erhalten und werden erneut hochgeladen; andere Geräte laden ihre Daten beim nächsten Sync ebenfalls wieder hoch.',
-    resetConfirm: 'Zurücksetzen',
   },
   ai: {
     /** Display name of a collection in search hits and answers (`module.collection`). */
@@ -3329,36 +2880,8 @@ export const de = {
     },
     /** Name of the "bring your own endpoint" provider choice (brand names stay as they are). */
     providerCustom: 'Eigener Anbieter (OpenAI-kompatibel)',
-    title: 'KI-Assistent',
-    off: {
-      title: 'KI abschalten',
-      description: 'Entfernt jede KI-Anbindung aus der App, jederzeit umkehrbar',
-      switchLabel: 'KI komplett abschalten',
-      hint: 'Löscht gespeicherte Schlüssel, Zwischenspeicher und Statistik, sperrt den KI-Zugriff (lokale Schnittstelle) und blendet alle KI-Funktionen aus. Die normale Suche und der Taschenrechner bleiben.',
-      scope: 'Gilt für',
-      scopeOptions: { device: 'Nur dieses Gerät', all: 'Alle Geräte dieses Kontos' },
-      scopeHint:
-        'Bei „Alle Geräte“ schalten sich auch die anderen Geräte beim nächsten Abgleich ab und löschen ihre Schlüssel selbst.',
-      confirmTitle: 'KI wirklich abschalten?',
-      confirmText:
-        'Schlüssel, Zwischenspeicher und Statistik werden jetzt gelöscht, der KI-Zugriff wird gesperrt. Wenn du die KI später wieder einschaltest, richtest du sie neu ein.',
-      confirm: 'KI abschalten',
-      isOff: 'KI ist abgeschaltet',
-      isOffDevice:
-        'Auf diesem Gerät ist keine KI aktiv: kein Assistent, kein „Mit KI eintragen“, keine Anbieter.',
-      isOffAll: 'Auf allen Geräten dieses Kontos ist keine KI aktiv.',
-      on: 'KI wieder einschalten',
-      onHint: 'Danach ist die KI eingeschaltet, aber noch nichts eingerichtet.',
-      toastOff: 'KI ist abgeschaltet.',
-      toastOn: 'KI ist wieder eingeschaltet.',
-      statusOff: 'Aus',
-      setupSkip: 'Ich möchte keine KI nutzen',
-      setupSkipHint:
-        'Blendet alle KI-Funktionen aus. Du kannst das jederzeit unter Einstellungen → KI umkehren.',
-    },
     yes: 'Ja',
     no: 'Nein',
-    untitled: '(ohne Titel)',
     fieldLabels: {
       title: 'Titel',
       name: 'Name',
@@ -3422,18 +2945,6 @@ export const de = {
       tax: 'Steuer',
       health: 'Gesundheit',
     } as Record<string, string>,
-    countNote: (n: number) => (n === 1 ? '1 Eintrag' : `${n} Einträge`),
-    sumNote: (field: string, n: number) => `${field}, ${n === 1 ? '1 Eintrag' : `${n} Einträge`}`,
-    searchHeading: (text: string) => `Treffer für „${text}“`,
-    computed: {
-      openInvoices: 'Offene Rechnungen',
-      activeSubs: 'Aktive Abos',
-      perMonth: 'Pro Monat',
-      perYear: 'Pro Jahr',
-      openCount: 'Offene Rechnungen',
-      openTotal: 'Summe offen',
-      nextDue: 'Nächste Fälligkeit',
-    },
     palette: {
       enableModule: (name: string) => `Modul „${name}“ einschalten`,
       moduleEnabled: 'Eingeschaltet. Stelle deine Frage bitte noch einmal.',
@@ -3453,210 +2964,6 @@ export const de = {
       askLocal: 'Frage stellen',
       writePlaceholder: 'z. B. Rechnung Stadtwerke 89,90 € fällig 15.10.',
     },
-    tier: {
-      rule: 'Regeln · 0 Token',
-      local: 'Lokal · 0 Token',
-      cache: 'Aus dem Cache · 0 Token',
-      model: (input: number, output: number) => `KI · ${input} + ${output} Token`,
-    },
-    create: {
-      title: (label: string) => `${label} eintragen?`,
-      intro:
-        'Der Assistent schlägt diesen Eintrag vor. Es wird erst etwas gespeichert, wenn du bestätigst.',
-      confirm: 'Eintragen',
-      cancel: 'Abbrechen',
-      done: (label: string) => `${label} eingetragen.`,
-      failed: 'Der Eintrag konnte nicht gespeichert werden.',
-    },
-    writeSettings: {
-      title: 'Eintragen per KI',
-      description: 'Sätze wie „Rechnung Stadtwerke 89,90 € fällig 15.10.“ werden zum Eintrag.',
-      enabled: 'Einträge per KI vorschlagen',
-      enabledHint: 'Aus: Der Assistent kann nur lesen.',
-      cloud: 'Cloud-Fallback erlauben',
-      cloudHint: 'Letzte Stufe, nur mit Satz, Datum und Feldnamen – nie mit deinen Einträgen.',
-      askMissing: 'Bei fehlenden Angaben nachfragen',
-      modules: 'Module',
-      modulesHint: 'Nur diese Module darf der Assistent ändern.',
-      noModules: 'Kein aktives Modul bietet KI-Aktionen an.',
-    },
-    stats: {
-      title: 'KI-Statistik',
-      description: 'Woher kamen die Antworten: Regeln und lokales Modell sind kostenlos.',
-      stage: { rule: 'Regeln', local: 'Lokales Modell', cloud: 'Cloud', cache: 'Cache' } as Record<
-        string,
-        string
-      >,
-      answers: (n: number) => (n === 1 ? '1 Antwort' : `${n} Antworten`),
-      share: (pct: number) => `${pct} %`,
-      noCloud: (pct: number) => `${pct} % ohne Cloud`,
-      tokens: (n: number) => `${n} Token`,
-      cost: (usd: string) => `${usd} $`,
-      today: 'Heute',
-      perDay: 'Pro Tag',
-      empty: 'Noch keine Antworten.',
-      reset: 'Statistik zurücksetzen',
-    },
-    local: {
-      title: 'Lokales Modell',
-      description: 'Stufe 1 beim Eintragen: kostenlos und offline, vor der Cloud.',
-      unavailable: {
-        browser: 'Im Browser gibt es kein lokales Modell. In der Windows-App schon.',
-        android:
-          'Auf Android gibt es kein lokales Modell. In der Windows-App schon. Hier antwortet die KI über einen Anbieter unter „KI-Assistent“.',
-        testBuild:
-          'In der Testversion ist das lokale Modell nicht eingebaut. Die normale Version von Nemo hat es – dort lädst du hier ein Modell herunter.',
-        build: 'Diese Version wurde ohne lokales Modell gebaut.',
-        cpu: 'Dein Prozessor ist zu alt (er braucht AVX2).',
-      } as Record<string, string>,
-      getStable: 'Normale Version holen',
-      next: {
-        title: 'Nächster Schritt',
-        pick: 'Lade eines dieser Modelle herunter. Danach arbeitet es offline auf diesem Gerät.',
-        downloading: 'Das Modell wird heruntergeladen.',
-        ready: 'Das Modell ist da. Stell ihm eine Testfrage.',
-        ask: 'Testfrage stellen',
-      },
-      status: 'Status',
-      loaded: (label: string, backend: string, memory: string) =>
-        `Geladen: ${label} · ${backend} · ${memory}`,
-      notLoaded: 'Nicht geladen',
-      loading: 'Wird geladen …',
-      load: 'Laden',
-      unload: 'Entladen',
-      first: 'Als erste Stufe verwenden',
-      firstHint: 'Fragt das Modell, bevor die Cloud ins Spiel kommt.',
-      autoLoad: 'Beim ersten Bedarf laden',
-      autoLoadHint:
-        'Laden dauert einige Sekunden und belegt Arbeitsspeicher; deshalb nicht beim Start.',
-      gpu: 'Grafikkarte nutzen',
-      gpuFound: (name: string) => `Erkannt: ${name}`,
-      gpuNone: 'Keine Grafikkarte erkannt – dieser Build rechnet mit dem Prozessor.',
-      backendCpu: 'Prozessor',
-      backendGpu: 'Grafikkarte',
-      models: 'Alle Modelle',
-      profile: { standard: 'Standard', light: 'Leicht' } as Record<string, string>,
-      recommended: 'Empfohlen für dieses Gerät',
-      size: (gb: string) => `${gb} GB`,
-      license: (name: string) => `Lizenz: ${name}`,
-      source: 'Quelle',
-      modelCard: 'Modellkarte',
-      downloaded: 'Heruntergeladen',
-      inUse: 'Wird verwendet',
-      use: 'Verwenden',
-      download: 'Herunterladen …',
-      remove: 'Löschen',
-      noChecksum: 'Die Prüfsumme ist noch nicht eingetragen – der Download ist gesperrt.',
-      cancel: 'Abbrechen',
-      progress: (done: string, total: string) => `${done} von ${total} GB`,
-      consent: {
-        title: (label: string) => `${label} herunterladen?`,
-        intro:
-          'Das Modell läuft danach nur auf diesem Gerät, offline und ohne Telemetrie. Der Download ist die einzige Verbindung.',
-        size: 'Größe',
-        source: 'Quelle',
-        checksum: 'Prüfsumme (SHA-256)',
-        license: 'Lizenz',
-        verify:
-          'Nach dem Download wird die Prüfsumme geprüft; eine abweichende Datei wird gelöscht.',
-        confirm: 'Herunterladen',
-      },
-      folder: 'Speicherort',
-      openFolder: 'Ordner öffnen',
-      test: 'Testen',
-      testHint: 'Schickt einen Beispielsatz durch das Modell (nichts wird gespeichert).',
-      testRunning: 'Das Modell liest den Satz …',
-      testOk: (summary: string, seconds: string) => `Erkannt: ${summary} (${seconds} s)`,
-      testNone: 'Das Modell hat keine gültige Antwort geliefert.',
-      testSentence: 'Rechnung Telekom 39,99 € fällig 20.10.',
-      errors: {
-        checksum: 'Die Prüfsumme stimmt nicht – die Datei wurde gelöscht.',
-        size: 'Die Datei hat nicht die erwartete Größe – sie wurde gelöscht.',
-        network: 'Der Download ist fehlgeschlagen. Bist du online?',
-        cancelled: 'Abgebrochen.',
-        busy: 'Es läuft schon ein Download.',
-        io: 'Die Datei konnte nicht gespeichert werden (genug Platz?).',
-        'not-downloaded': 'Das Modell ist nicht heruntergeladen.',
-        'cpu-unsupported': 'Dein Prozessor ist zu alt (er braucht AVX2).',
-        fallback: 'Das hat nicht geklappt.',
-      } as Record<string, string>,
-      licensesTitle: 'Lizenzen der lokalen Modelle',
-      licensesIntro:
-        'Die Gewichte stammen von den Herstellern und stehen unter freien Lizenzen. Nemo lädt sie nur nach deiner Zustimmung herunter und liefert sie nicht mit.',
-    },
-    write: {
-      heading: (n: number) => (n === 1 ? 'Vorschlag' : `${n} Vorschläge`),
-      intro: 'Es wird erst etwas gespeichert oder geändert, wenn du bestätigst.',
-      confirmCreate: 'Eintragen',
-      confirmChange: 'Übernehmen',
-      confirmDelete: 'Löschen',
-      edit: 'Bearbeiten',
-      editDone: 'Fertig',
-      discard: 'Verwerfen',
-      include: (label: string) => `${label} übernehmen`,
-      missing: 'Noch offen',
-      chooseTarget: 'Welchen Eintrag meinst du?',
-      noTarget: 'Dazu habe ich keinen passenden Eintrag gefunden.',
-      willDelete: 'Wird gelöscht',
-      noChange: 'Dabei würde sich nichts ändern.',
-      full: (module: string) =>
-        `In „${module}“ ist kein Platz mehr. Entferne dort erst einen Eintrag.`,
-      question: 'Rückfrage',
-      choose: 'Bitte wählen',
-      done: (n: number) => (n === 1 ? '1 Änderung gespeichert.' : `${n} Änderungen gespeichert.`),
-      undo: 'Rückgängig',
-      undone: 'Rückgängig gemacht.',
-      undoKept: (n: number) =>
-        n === 1
-          ? '1 Eintrag blieb, weil er inzwischen geändert wurde.'
-          : `${n} Einträge blieben, weil sie inzwischen geändert wurden.`,
-      conflicts: (n: number) =>
-        n === 1
-          ? '1 Eintrag wurde übersprungen, weil er sich geändert hat.'
-          : `${n} Einträge wurden übersprungen, weil sie sich geändert haben.`,
-      failed: 'Das konnte nicht gespeichert werden.',
-      nothingReady: 'Es fehlen noch Angaben.',
-      reminder: {
-        confirm: 'Speichern',
-        edit: 'Ändern',
-        notifies: 'Du bekommst dann eine Benachrichtigung.',
-        defaultTime: (time: string) =>
-          `Keine Uhrzeit genannt – ${time} Uhr vorgeschlagen. Du kannst sie ändern.`,
-        rolledDay: 'Diese Uhrzeit ist heute schon vorbei – darum für morgen vorgeschlagen.',
-        past: 'Dieser Zeitpunkt liegt schon zurück – es kommt keine Benachrichtigung.',
-        askTitle: 'Woran soll ich dich erinnern?',
-      },
-      recurrence: {
-        daily: 'Täglich',
-        weekly: 'Wöchentlich',
-        monthly: 'Monatlich',
-        yearly: 'Jährlich',
-      },
-    },
-    errors: {
-      'unknown-action': 'Diese Aktion gibt es in dem Modul nicht.',
-      auth: 'Der API-Schlüssel wurde abgelehnt. Bitte prüfe ihn in den Einstellungen.',
-      'rate-limit': 'Zu viele Anfragen – bitte in einer Minute noch einmal versuchen.',
-      network: 'Keine Verbindung zum KI-Dienst. Bist du online?',
-      'bad-request': 'Der KI-Dienst hat die Anfrage abgelehnt.',
-      server: 'Der KI-Dienst hat gerade ein Problem. Bitte später noch einmal versuchen.',
-      refusal: 'Dazu kann das Modell nichts sagen.',
-      aborted: 'Abgebrochen.',
-      unavailable:
-        'Das lokale Modell ist nicht erreichbar. Läuft Ollama und ist OLLAMA_ORIGINS gesetzt?',
-      'not-configured': 'Es ist noch kein KI-Modell eingerichtet (Einstellungen → KI-Assistent).',
-      'invalid-response': 'Der KI-Dienst hat in einem unbrauchbaren Format geantwortet.',
-      'limit-reached':
-        'Die eingestellten Limits aller KI-Anbieter sind erreicht (Einstellungen → KI-Assistent).',
-      exhausted:
-        'Kein KI-Anbieter konnte antworten (Limit, Fehler oder nicht erreichbar). Details in den Einstellungen → KI-Assistent.',
-      'inactive-module': 'Dafür muss das passende Modul eingeschaltet sein.',
-      'invalid-entry':
-        'Die Angaben reichen für einen Eintrag nicht aus. Nenne z. B. Titel und Datum genauer.',
-      'invalid-answer': 'Die Antwort des Modells war nicht brauchbar. Bitte anders formulieren.',
-      'no-answer': 'Dazu habe ich keine Antwort.',
-      fallback: 'Diese Frage konnte ich nicht sicher zuordnen. Bitte anders formulieren.',
-    } as Record<string, string>,
     settings: {
       intro:
         'Fragen wie „Was steht morgen an?“ beantwortet die App lokal und ohne Kosten. Nur für schwierigere Fragen kann sie KI-Anbieter fragen – der Reihe nach, bis einer antwortet.',
@@ -4120,30 +3427,8 @@ export const de = {
   },
   help: {
     label: 'Hilfe',
-    sync: 'Der Sync-Server ist dein eigener kleiner Server, der die Daten mehrerer Geräte abgleicht. Auf Wunsch werden die Daten Ende-zu-Ende verschlüsselt: Der Server sieht dann nur unlesbare Werte, und den Passwortsatz kennen nur deine Geräte.',
-    aiLocal:
-      'Ein kleines Sprachmodell läuft nur auf diesem Gerät und versteht Sätze, die die festen Regeln nicht kennen – ohne Token, ohne Internet. Es wird erst nach deiner Zustimmung heruntergeladen (Größe, Quelle und Prüfsumme siehst du vorher) und prüft den Download selbst.',
-    aiWrite:
-      'Erkannte Einträge zeigt Nemo immer erst als Vorschau; gespeichert wird erst nach deiner Bestätigung. Hier legst du fest, ob und wo der Assistent Einträge vorschlagen darf.',
-    aiCloudWrite:
-      'Zuerst versucht Nemo es mit festen Regeln, dann (falls eingerichtet) mit dem lokalen Modell – beides kostet nichts und verlässt das Gerät nicht. Nur wenn beides nicht reicht und du das hier erlaubst, geht der Satz mit dem Datum und den Feldnamen der Module (nie deine Einträge) an einen KI-Anbieter.',
-    aiAskMissing:
-      'An: fehlt z. B. das Fälligkeitsdatum, fragt die Vorschau danach. Aus: solche Sätze werden nicht als Eintrag vorgeschlagen.',
-    aiRouter:
-      'Mehrere KI-Anbieter stehen in einer Reihenfolge. Die App fragt den ersten verfügbaren; ist er überlastet, nicht erreichbar oder sein Limit ist erreicht, springt sie zum nächsten. Es werden nur deine Frage und ein kurzes Schema gesendet, nie deine Daten.',
-    updateChannel:
-      '„Stabil“ bietet nur fertige Versionen an. „Beta“ zeigt auch Vorabversionen, die neue Funktionen früher, aber weniger erprobt enthalten. Vor jedem Update legt die App eine Sicherungskopie an.',
-    vault:
-      'Der Tresor ist mit deinem Master-Passwort verschlüsselt, das nirgends gespeichert wird. Vergisst du es, kann niemand die Einträge wiederherstellen – auch nicht wir. Lege es deshalb an einem sicheren Ort ab.',
-    startData:
-      'Der Assistent liest Text oder Dateien ein und zeigt zuerst eine Vorschau. Erst nach deiner Bestätigung wird gespeichert, und jeder Import lässt sich als Ganzes wieder rückgängig machen.',
-    localApi:
-      'Die Schnittstelle hört nur auf diesem Computer (127.0.0.1) und ist ohne Zugangsschlüssel nutzlos. Jeder Zugang bekommt nur die Rechte, die du ankreuzt. Importe landen zuerst als Vorschau in der App. Den Tresor (Passwörter), Einstellungen und Schlüssel kann sie nie erreichen.',
-    connectors:
-      'Verbindungen lesen nur, sie ändern nichts bei dem Dienst. Zugangsdaten liegen im Schlüsselspeicher dieses Geräts und werden nie synchronisiert oder gesichert. E-Mails werden ausschließlich auf deinem Gerät ausgewertet und nie an eine KI geschickt.',
   },
   connectors: {
-    title: 'Verbindungen',
     errors: {
       expired: 'Die Verbindung ist abgelaufen. Bitte melde dich neu an.',
       'rate-limited': 'Der Dienst hat zu viele Anfragen gemeldet. Es wird später erneut versucht.',
@@ -4164,73 +3449,8 @@ export const de = {
     icsName: 'Kalender-Abo (ICS)',
     icsDescription:
       'Termine aus einer Kalender-Adresse übernehmen (nur lesen). Funktioniert mit Google Kalender, Outlook, Nextcloud und vielen anderen.',
-    intro:
-      'Hole Termine und Vorschläge aus Diensten ein, die du schon nutzt. Alles wird nur gelesen.',
-    statusLabel: 'Status',
-    status: {
-      disconnected: 'Nicht verbunden',
-      connected: 'Verbunden',
-      expired: 'Abgelaufen',
-      'rate-limited': 'Pausiert',
-      error: 'Fehler',
-    } as Record<string, string>,
-    lastSync: (when: string) => `Zuletzt abgeglichen: ${when}`,
-    events: (n: number) => (n === 1 ? '1 Termin übernommen' : `${n} Termine übernommen`),
-    connect: 'Verbinden',
-    reconnect: 'Neu anmelden',
-    cancelLogin: 'Anmeldung abbrechen',
-    connecting: 'Warte auf die Anmeldung im Browser …',
-    disconnect: 'Trennen',
-    syncNow: 'Jetzt abgleichen',
-    syncing: 'Wird abgeglichen …',
-    syncDone: (added: number, updated: number, removed: number) =>
-      `Fertig: ${added} neu, ${updated} geändert, ${removed} entfernt.`,
     desktopOnly:
       'Die Anmeldung funktioniert nur in der Windows-App. Auf dem Handy und im Browser kommen die Termine über die Synchronisierung oder über ein Kalender-Abo (ICS).',
-    features: 'Was soll gelesen werden?',
-    calendars: 'Kalender',
-    calendarsHint: 'Nur die angehakten Kalender werden übernommen.',
-    disconnectTitle: (name: string) => `${name} trennen?`,
-    disconnectBody:
-      'Der Zugriff wird beim Dienst widerrufen und die gespeicherten Anmeldedaten werden von diesem Gerät gelöscht.',
-    disconnectBodyNoRevoke:
-      'Die gespeicherten Anmeldedaten werden von diesem Gerät gelöscht. Der Dienst kennt keinen Widerruf durch die App: Den Zugriff entziehst du in deinem Konto beim Dienst (bei Spotify unter „Apps verwalten“).',
-    keepData: 'Übernommene Termine behalten',
-    deleteData: 'Übernommene Termine löschen',
-    accounts: 'Konten',
-    accountsHint:
-      'Mehrere Google-Konten sind möglich. Jedes Konto wird einzeln angemeldet und lässt sich einzeln entfernen.',
-    addAccount: 'Weiteres Konto hinzufügen',
-    accountUnnamed: (n: number) => `Konto ${n}`,
-    removeAccount: 'Konto entfernen',
-    removeAccountTitle: (name: string) => `${name} entfernen?`,
-    removeAccountBody:
-      'Der Zugriff dieses Kontos wird beim Dienst widerrufen und seine Anmeldedaten werden von diesem Gerät gelöscht. Die anderen Konten bleiben.',
-    client: {
-      title: 'Eigene Google-Anwendung',
-      intro:
-        'Für die Anmeldung brauchst du eine eigene „OAuth-Client-ID“ (Typ Desktop-App) aus der Google Cloud Console. Die Anleitung steht in der docs/MANUAL-TESTS.md unter „Anleitungen für Sven“.',
-      id: 'Client-ID',
-      secret: 'Client-Secret',
-      secretHint: 'Google verlangt es auch bei Desktop-Apps; es gilt dort nicht als vertraulich.',
-      save: 'Speichern',
-      saved: 'Zugangsdaten gespeichert.',
-      missing: 'Trage zuerst die Client-ID ein.',
-    },
-    scan: {
-      title: 'E-Mails durchsuchen',
-      intro:
-        'Die App liest von den letzten Mails nur Absender, Betreff, Datum und die Vorschauzeile und sucht darin lokal nach Rechnungen, Abos, Terminen und Verträgen. Gespeichert wird erst, was du in der Vorschau bestätigst; der Mailtext selbst wird nie gespeichert und nie an eine KI geschickt.',
-      period: 'Zeitraum',
-      months: (n: number) => (n === 1 ? 'Letzter Monat' : `Letzte ${n} Monate`),
-      start: 'Mails lesen',
-      reading: (done: number, total: number) => `Es werden Mails gelesen … ${done} von ${total}`,
-      summary: (n: number, months: number) =>
-        `${n} Mails aus den letzten ${months === 1 ? 'Monat' : `${months} Monaten`} gelesen (Absender, Betreff, Datum, Vorschauzeile).`,
-      notConnected:
-        'Verbinde zuerst Google unter Einstellungen → Verbindungen und schalte „E-Mails“ ein.',
-      none: 'In diesen Mails wurde nichts Passendes erkannt.',
-    },
     ics: {
       listLabel: 'Kalender-Abos',
       name: 'Name (optional)',
@@ -4284,85 +3504,6 @@ export const de = {
     failed: 'Das hat nicht geklappt. Bitte erneut versuchen.',
   },
   localApi: {
-    title: 'KI-Zugriff',
-    intro:
-      'Eine lokale Schnittstelle, über die eine KI auf diesem Computer (z. B. Claude Code, Claude Desktop) Daten in deine Module schreiben und – wenn du es erlaubst – lesen kann. Sie ist nur von diesem Computer aus erreichbar.',
-    unsupported:
-      'Die Schnittstelle gibt es nur in der Windows-App. Im Browser und auf Android nutzt du „JSON einfügen“ unter Importieren.',
-    enable: 'Lokale Schnittstelle aktivieren',
-    enableHint: 'Standardmäßig aus',
-    port: 'Port',
-    portHint: 'Zwischen 1024 und 65535. Standard: 47631.',
-    portInvalid: 'Bitte einen Port zwischen 1024 und 65535 angeben.',
-    applyPort: 'Port übernehmen',
-    statusLabel: 'Status',
-    status: {
-      off: 'Aus',
-      starting: 'Wird gestartet …',
-      running: (port: number) => `Läuft auf http://127.0.0.1:${port}`,
-      unsupported: 'Nicht verfügbar',
-    } as Record<string, string | ((port: number) => string)>,
-    startErrors: {
-      'port-in-use': 'Der Port ist schon belegt. Wähle einen anderen.',
-      'port-denied': 'Dieser Port darf nicht benutzt werden. Wähle einen anderen.',
-      'listen-failed': 'Die Schnittstelle konnte nicht gestartet werden.',
-    } as Record<string, string>,
-    copyPrompt: 'Anleitung für KI kopieren',
-    copyPromptHint:
-      'Fertiger Text für dein KI-Werkzeug (Adresse, Ablauf, Regeln) – ohne Schlüssel und ohne deine Daten. Mehr in docs/AI-IMPORT.md.',
-    promptCopied: 'Anleitung kopiert. Den Schlüssel gibst du der KI getrennt.',
-    tokens: 'Zugänge',
-    noTokens: 'Noch kein Zugang angelegt. Ohne Zugang ist nichts erreichbar.',
-    newToken: 'Zugang anlegen',
-    tokenName: 'Name',
-    tokenNameHint: 'Wofür? Zum Beispiel „Claude Code“.',
-    expiry: 'Gültig',
-    expiryDays: (n: number) => (n === 365 ? '1 Jahr' : `${n} Tage`),
-    expiryNever: 'Unbegrenzt',
-    rights: 'Rechte pro Modul',
-    rightsHint:
-      'Standard ist: nichts. „Lesen“ zeigt der KI deine Einträge – was sie liest, verarbeitet ihr Anbieter.',
-    read: 'Lesen',
-    write: 'Schreiben',
-    noModules: 'Kein passendes Modul eingeschaltet.',
-    autoCommit: 'Automatisch übernehmen',
-    autoCommitWarning:
-      'Achtung: Importe dieses Zugangs werden ohne deine Bestätigung gespeichert. Rückgängig machen bleibt möglich.',
-    create: 'Anlegen',
-    nameMissing: 'Bitte einen Namen angeben.',
-    rightsMissing: 'Bitte mindestens ein Recht vergeben.',
-    shownOnce: 'Dein neuer Zugangsschlüssel – er wird nur jetzt angezeigt:',
-    shownOnceHint:
-      'Trage ihn in dein KI-Werkzeug ein (als Bearer-Token). Die App speichert nur eine Prüfsumme; verlierst du ihn, lege einen neuen an.',
-    copy: 'Kopieren',
-    copied: 'Kopiert. Die Zwischenablage wird nach einer Minute geleert.',
-    done: 'Fertig',
-    revoke: 'Widerrufen',
-    revokeConfirm: (name: string) =>
-      `Zugang „${name}“ widerrufen? Die KI kann sich damit sofort nicht mehr anmelden.`,
-    revoked: 'Zugang widerrufen.',
-    renew: 'Neu erzeugen',
-    renewConfirm: (name: string) =>
-      `Für „${name}“ einen neuen Schlüssel erzeugen? Der alte gilt sofort nicht mehr.`,
-    created: (date: string) => `Angelegt ${date}`,
-    expires: (date: string) => `gültig bis ${date}`,
-    expired: 'Abgelaufen',
-    never: 'unbegrenzt gültig',
-    lastUsed: (date: string) => `zuletzt benutzt ${date}`,
-    unused: 'noch nie benutzt',
-    rightsSummary: (read: boolean, write: boolean) =>
-      [read ? 'lesen' : '', write ? 'schreiben' : ''].filter(Boolean).join(' + '),
-    imports: 'Importe über die Schnittstelle',
-    noImports: 'Noch keine.',
-    importState: {
-      pending: 'wartet auf Bestätigung',
-      committed: (n: number) => (n === 1 ? '1 Eintrag übernommen' : `${n} Einträge übernommen`),
-      rejected: 'abgelehnt',
-      undone: 'rückgängig gemacht',
-    },
-    log: 'Letzte Zugriffe',
-    noLog: 'Noch keine Zugriffe.',
-    clearLog: 'Liste leeren',
     errors: {
       disabled: 'Die Schnittstelle ist ausgeschaltet.',
       'token-invalid': 'Der Zugang ist ungültig, abgelaufen oder widerrufen.',
@@ -4428,31 +3569,7 @@ export const de = {
     outOfRange: 'außerhalb des erlaubten Bereichs',
   },
   onboarding: {
-    button: 'Importieren',
-    pageMenu: 'Weitere Aktionen',
-    title: (module: string) => `Importieren: ${module}`,
-    rowLabel: 'Einträge übernehmen',
-    rowHint:
-      'Aus einer Datei, einem Text oder Vorschlägen. Nichts wird gespeichert, bevor du die Vorschau bestätigt hast.',
-    chooseIntro:
-      'Woher sollen die ersten Einträge kommen? Nichts wird gespeichert, bevor du die Vorschau bestätigt hast.',
-    skip: 'Überspringen',
-    skipHint: 'Später erreichst du den Assistenten wieder über die Einstellungen des Moduls.',
-    back: 'Zurück',
-    preview: 'Vorschau anzeigen',
-    parsing: 'Wird gelesen …',
-    chooseFile: 'Datei wählen …',
-    fileChosen: (name: string) => `Datei: ${name}`,
-    filesChosen: (n: number) => `${n} Dateien`,
-    textLabel: 'Eine Zeile = ein Eintrag',
-    pickTemplates: 'Vorschläge auswählen',
-    noInput: 'Bitte gib etwas ein.',
-    nothingFound: 'Es wurden keine Einträge erkannt.',
-    fileTooLarge: 'Die Datei ist zu groß (höchstens 10 MB).',
-    readError: 'Die Datei konnte nicht gelesen werden.',
     previewTitle: 'Vorschau',
-    previewIntro:
-      'Hier siehst du, was gespeichert würde. Entferne das Häkchen bei Einträgen, die du nicht willst.',
     found: (n: number) => (n === 1 ? '1 Eintrag erkannt' : `${n} Einträge erkannt`),
     previewCounts: (fresh: number, duplicates: number, invalid: number) =>
       [
@@ -4468,25 +3585,6 @@ export const de = {
     change: 'Änderung',
     unchanged: 'Keine Änderung',
     invalid: 'Nicht importierbar',
-    importN: (n: number) => (n === 1 ? '1 Eintrag importieren' : `${n} Einträge importieren`),
-    importing: 'Wird gespeichert …',
-    imported: (n: number) =>
-      n === 1 ? '1 Eintrag wurde importiert.' : `${n} Einträge wurden importiert.`,
-    undo: 'Import rückgängig machen',
-    undone: (removed: number, kept: number) =>
-      kept > 0
-        ? `${removed} Einträge entfernt. ${kept} wurden inzwischen bearbeitet und bleiben erhalten.`
-        : `${removed} Einträge entfernt.`,
-    close: 'Schließen',
-    recent: 'Zuletzt importiert',
-    recentEntry: (source: string, n: number, date: string) => `${source} · ${n} Einträge · ${date}`,
-    recentUndone: 'rückgängig gemacht',
-    errors: {
-      'unknown-collection': 'Der Import passt nicht zu diesem Modul.',
-      'nothing-selected': 'Nichts ausgewählt.',
-      fallback: 'Das hat nicht geklappt.',
-    } as Record<string, string>,
-    required: 'Bitte ausfüllen.',
 
     mail: {
       hint: 'Nur mit verbundenem Google-Konto (Einstellungen → Verbindungen). Vorschläge kommen aus Absender, Betreff, Datum und Vorschauzeile; du bestätigst jeden einzelnen.',
@@ -4505,17 +3603,6 @@ export const de = {
       endsOn: (date: string) => `Ende ${date}`,
       notice: (days: number) => `Kündigungsfrist ${days} Tage`,
     },
-    ics: {
-      exdate: (n: number) =>
-        `${n} wiederkehrende Termine hatten Ausnahmetage (einzelne ausgelassene Tage); diese Ausnahmen werden nicht übernommen.`,
-      rruleUnsupported: (n: number) =>
-        `${n} Termine haben eine Wiederholung, die diese App nicht kennt; sie werden als einzelner Termin importiert.`,
-      override: (n: number) => `${n} geänderte Einzeltermine einer Serie wurden übersprungen.`,
-      cancelled: (n: number) => `${n} abgesagte Termine wurden übersprungen.`,
-      invalid: (n: number) => `${n} Termine ohne gültiges Datum wurden übersprungen.`,
-    },
-    lines: (skipped: number) =>
-      skipped === 1 ? '1 Zeile wurde nicht erkannt.' : `${skipped} Zeilen wurden nicht erkannt.`,
     calendar: {
       ics: 'Kalenderdatei (.ics)',
       icsHint:

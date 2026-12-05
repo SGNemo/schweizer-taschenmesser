@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { AiStrings } from '@/strings.ai';
 
-export const ai: Strings['ai'] = {
+export const ai: Strings['ai'] & AiStrings = {
   collectionLabels: {
     'bookmarks.item': 'Bookmark',
     'budgets.goal': 'Savings goal',

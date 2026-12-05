@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { t } from '@/strings';
+import { tHelp } from '@/strings.help';
 import { Button, Form, HelpHint, TextField } from '@/ui';
 import { createVault, MIN_MASTER_LENGTH, VaultError } from '../vault';
 import styles from '../accounts.module.css';
@@ -53,7 +54,7 @@ export function SetupScreen() {
   return (
     <div className={styles.center}>
       <p className={styles.intro}>
-        {tAccounts.setup.intro} <HelpHint text={t.help.vault} label={t.help.label} />
+        {tAccounts.setup.intro} <HelpHint text={tHelp.vault} label={t.help.label} />
       </p>
       <p className={styles.warning} role="note">
         {tAccounts.setup.warning}

@@ -23,6 +23,8 @@ import { getManifest } from '@/core/modules/registry';
 import { availableManifests } from '@/core/modules/available';
 import { getPlatform } from '@/core/platform';
 import { t } from '@/strings';
+import { tOnboarding } from '@/strings.onboarding';
+import { tLocalApi } from '@/strings.localApi';
 import { useUiStore } from '@/stores/ui';
 import { Badge, Button, Card, Checkbox, Dialog, SelectField, Switch, TextField } from '@/ui';
 import styles from './settings.module.css';
@@ -56,7 +58,7 @@ export function LocalApiSection() {
   if (status.state === 'unsupported') {
     return (
       <Card>
-        <p className={styles.muted}>{t.localApi.unsupported}</p>
+        <p className={styles.muted}>{tLocalApi.unsupported}</p>
       </Card>
     );
   }
@@ -65,15 +67,15 @@ export function LocalApiSection() {
   const modules = states ? apiModules(availableManifests(), states) : [];
   const used = lastUsed(log ?? []);
   const statusText = () => {
-    if (status.state === 'error') return t.localApi.startErrors[status.error ?? 'listen-failed'];
-    const entry = t.localApi.status[status.state];
+    if (status.state === 'error') return tLocalApi.startErrors[status.error ?? 'listen-failed'];
+    const entry = tLocalApi.status[status.state];
     return typeof entry === 'function' ? entry(status.port ?? config.port) : entry;
   };
 
   async function applyPort() {
     const n = Number(port);
     if (!Number.isInteger(n) || n < MIN_PORT || n > MAX_PORT) {
-      setPortError(t.localApi.portInvalid);
+      setPortError(tLocalApi.portInvalid);
       return;
     }
     setPortError('');
@@ -83,9 +85,9 @@ export function LocalApiSection() {
 
   async function submitDraft() {
     if (!draft) return;
-    if (!draft.name.trim()) return setDraftError(t.localApi.nameMissing);
+    if (!draft.name.trim()) return setDraftError(tLocalApi.nameMissing);
     if (!Object.values(draft.grants).some((g) => g.read || g.write))
-      return setDraftError(t.localApi.rightsMissing);
+      return setDraftError(tLocalApi.rightsMissing);
     const { token } = await createToken({
       name: draft.name,
       grants: draft.grants,
@@ -102,7 +104,7 @@ export function LocalApiSection() {
     setPending(null);
     await revokeToken(token.id);
     if (kind === 'revoke') {
-      toast(t.localApi.revoked);
+      toast(tLocalApi.revoked);
       return;
     }
     const days =
@@ -134,30 +136,30 @@ export function LocalApiSection() {
   return (
     <Card>
       <div className={styles.form}>
-        <p>{t.localApi.intro}</p>
+        <p>{tLocalApi.intro}</p>
         <Switch
-          label={t.localApi.enable}
-          hint={t.localApi.enableHint}
+          label={tLocalApi.enable}
+          hint={tLocalApi.enableHint}
           checked={config.enabled}
           onChange={(enabled) => void updateConfig({ enabled })}
         />
         <p>
-          {t.localApi.statusLabel}:{' '}
+          {tLocalApi.statusLabel}:{' '}
           <span role="status" className={status.state === 'error' ? styles.error : undefined}>
             {statusText()}
           </span>
         </p>
         <div className={styles.row}>
           <TextField
-            label={t.localApi.port}
-            hint={t.localApi.portHint}
+            label={tLocalApi.port}
+            hint={tLocalApi.portHint}
             inputMode="numeric"
             value={port ?? String(config.port)}
             placeholder={String(DEFAULT_PORT)}
             onChange={(e) => setPort(e.target.value)}
           />
           {port !== undefined ? (
-            <Button onClick={() => void applyPort()}>{t.localApi.applyPort}</Button>
+            <Button onClick={() => void applyPort()}>{tLocalApi.applyPort}</Button>
           ) : null}
         </div>
         {portError ? (
@@ -172,19 +174,19 @@ export function LocalApiSection() {
               void getPlatform()
                 .clipboard.writeText(buildApiPrompt(config.port))
                 .then(
-                  () => toast(t.localApi.promptCopied),
+                  () => toast(tLocalApi.promptCopied),
                   () => toast(t.dataApi.copyFailed),
                 )
             }
           >
-            {t.localApi.copyPrompt}
+            {tLocalApi.copyPrompt}
           </Button>
-          <span className={styles.muted}>{t.localApi.copyPromptHint}</span>
+          <span className={styles.muted}>{tLocalApi.copyPromptHint}</span>
         </div>
 
-        <h3>{t.localApi.tokens}</h3>
-        {config.tokens.length === 0 ? <p className={styles.muted}>{t.localApi.noTokens}</p> : null}
-        <ul className={styles.providerList} aria-label={t.localApi.tokens}>
+        <h3>{tLocalApi.tokens}</h3>
+        {config.tokens.length === 0 ? <p className={styles.muted}>{tLocalApi.noTokens}</p> : null}
+        <ul className={styles.providerList} aria-label={tLocalApi.tokens}>
           {config.tokens.map((token) => {
             const expired = isExpired(token);
             const last = used.get(token.id);
@@ -193,15 +195,15 @@ export function LocalApiSection() {
                 <div className={styles.providerHead}>
                   <span className={styles.providerTitle}>
                     {token.name}
-                    {expired ? <Badge>{t.localApi.expired}</Badge> : null}
-                    {token.autoCommit ? <Badge tone="accent">{t.localApi.autoCommit}</Badge> : null}
+                    {expired ? <Badge>{tLocalApi.expired}</Badge> : null}
+                    {token.autoCommit ? <Badge tone="accent">{tLocalApi.autoCommit}</Badge> : null}
                   </span>
                   <span className={styles.row}>
                     <Button onClick={() => setPending({ kind: 'renew', token })}>
-                      {t.localApi.renew}
+                      {tLocalApi.renew}
                     </Button>
                     <Button variant="danger" onClick={() => setPending({ kind: 'revoke', token })}>
-                      {t.localApi.revoke}
+                      {tLocalApi.revoke}
                     </Button>
                   </span>
                 </div>
@@ -209,19 +211,19 @@ export function LocalApiSection() {
                   {Object.entries(token.grants)
                     .map(
                       ([id, g]) =>
-                        `${getManifest(id)?.name ?? id}: ${t.localApi.rightsSummary(g.read, g.write)}`,
+                        `${getManifest(id)?.name ?? id}: ${tLocalApi.rightsSummary(g.read, g.write)}`,
                     )
                     .join(' · ')}
                 </span>
                 <span className={styles.muted}>
                   {[
-                    t.localApi.created(date.format(token.createdAt)),
+                    tLocalApi.created(date.format(token.createdAt)),
                     token.expiresAt === null
-                      ? t.localApi.never
-                      : t.localApi.expires(date.format(token.expiresAt)),
+                      ? tLocalApi.never
+                      : tLocalApi.expires(date.format(token.expiresAt)),
                     last === undefined
-                      ? t.localApi.unused
-                      : t.localApi.lastUsed(dateTime.format(last)),
+                      ? tLocalApi.unused
+                      : tLocalApi.lastUsed(dateTime.format(last)),
                   ].join(' · ')}
                 </span>
               </li>
@@ -235,15 +237,15 @@ export function LocalApiSection() {
               setDraft(emptyDraft());
             }}
           >
-            {t.localApi.newToken}
+            {tLocalApi.newToken}
           </Button>
         </div>
 
-        <h3>{t.localApi.imports}</h3>
+        <h3>{tLocalApi.imports}</h3>
         {(batches ?? []).length === 0 ? (
-          <p className={styles.muted}>{t.localApi.noImports}</p>
+          <p className={styles.muted}>{tLocalApi.noImports}</p>
         ) : (
-          <ul className={styles.providerList} aria-label={t.localApi.imports}>
+          <ul className={styles.providerList} aria-label={tLocalApi.imports}>
             {(batches ?? []).slice(0, 10).map((b) => {
               const state = batchStatus(b);
               const manifest = getManifest(b.moduleId);
@@ -253,18 +255,18 @@ export function LocalApiSection() {
                     {dateTime.format(b.createdAt)} · {manifest?.name ?? b.moduleId} · {b.tokenName}{' '}
                     ·{' '}
                     {state === 'committed'
-                      ? t.localApi.importState.committed(countRecords(b))
-                      : t.localApi.importState[state]}
+                      ? tLocalApi.importState.committed(countRecords(b))
+                      : tLocalApi.importState[state]}
                   </span>
                   {state === 'committed' && manifest ? (
                     <Button
                       onClick={() =>
                         void undoImport(manifest, b.id).then(({ removed, kept }) =>
-                          toast(t.onboarding.undone(removed, kept)),
+                          toast(tOnboarding.undone(removed, kept)),
                         )
                       }
                     >
-                      {t.onboarding.undo}
+                      {tOnboarding.undo}
                     </Button>
                   ) : null}
                 </li>
@@ -273,12 +275,12 @@ export function LocalApiSection() {
           </ul>
         )}
 
-        <h3>{t.localApi.log}</h3>
+        <h3>{tLocalApi.log}</h3>
         {(log ?? []).length === 0 ? (
-          <p className={styles.muted}>{t.localApi.noLog}</p>
+          <p className={styles.muted}>{tLocalApi.noLog}</p>
         ) : (
           <>
-            <ul className={styles.providerList} aria-label={t.localApi.log}>
+            <ul className={styles.providerList} aria-label={tLocalApi.log}>
               {(log ?? []).slice(0, 10).map((e, i) => (
                 <li key={`${e.at}-${i}`} className={styles.muted}>
                   {dateTime.format(e.at)} · {e.token} · {e.method} {e.route}
@@ -288,7 +290,7 @@ export function LocalApiSection() {
               ))}
             </ul>
             <div className={styles.row}>
-              <Button onClick={() => void clearLog()}>{t.localApi.clearLog}</Button>
+              <Button onClick={() => void clearLog()}>{tLocalApi.clearLog}</Button>
             </div>
           </>
         )}
@@ -297,12 +299,12 @@ export function LocalApiSection() {
       <Dialog
         open={draft !== null}
         onClose={() => setDraft(null)}
-        title={t.localApi.newToken}
+        title={tLocalApi.newToken}
         footer={
           <>
             <Button onClick={() => setDraft(null)}>{t.actions.cancel}</Button>
             <Button variant="primary" onClick={() => void submitDraft()}>
-              {t.localApi.create}
+              {tLocalApi.create}
             </Button>
           </>
         }
@@ -310,39 +312,39 @@ export function LocalApiSection() {
         {draft ? (
           <div className={styles.form}>
             <TextField
-              label={t.localApi.tokenName}
-              hint={t.localApi.tokenNameHint}
+              label={tLocalApi.tokenName}
+              hint={tLocalApi.tokenNameHint}
               value={draft.name}
               data-autofocus
               onChange={(e) => setDraft({ ...draft, name: e.target.value })}
             />
             <SelectField
-              label={t.localApi.expiry}
+              label={tLocalApi.expiry}
               value={draft.expiry}
               onChange={(e) => setDraft({ ...draft, expiry: e.target.value })}
             >
               {EXPIRY_CHOICES.map((c) => (
                 <option key={c} value={c}>
-                  {c === 'never' ? t.localApi.expiryNever : t.localApi.expiryDays(Number(c))}
+                  {c === 'never' ? tLocalApi.expiryNever : tLocalApi.expiryDays(Number(c))}
                 </option>
               ))}
             </SelectField>
             <fieldset className={styles.fieldset}>
-              <legend className={styles.legend}>{t.localApi.rights}</legend>
-              <p className={styles.muted}>{t.localApi.rightsHint}</p>
-              {modules.length === 0 ? <p className={styles.muted}>{t.localApi.noModules}</p> : null}
+              <legend className={styles.legend}>{tLocalApi.rights}</legend>
+              <p className={styles.muted}>{tLocalApi.rightsHint}</p>
+              {modules.length === 0 ? <p className={styles.muted}>{tLocalApi.noModules}</p> : null}
               {modules.map((m) => (
                 <div key={m.id} className={styles.row}>
                   <span style={{ minWidth: '10rem' }}>{m.name}</span>
                   <Checkbox
-                    label={t.localApi.read}
-                    aria-label={`${m.name}: ${t.localApi.read}`}
+                    label={tLocalApi.read}
+                    aria-label={`${m.name}: ${tLocalApi.read}`}
                     checked={draft.grants[m.id]?.read ?? false}
                     onChange={(e) => setGrant(m.id, 'read', e.target.checked)}
                   />
                   <Checkbox
-                    label={t.localApi.write}
-                    aria-label={`${m.name}: ${t.localApi.write}`}
+                    label={tLocalApi.write}
+                    aria-label={`${m.name}: ${tLocalApi.write}`}
                     checked={draft.grants[m.id]?.write ?? false}
                     onChange={(e) => setGrant(m.id, 'write', e.target.checked)}
                   />
@@ -350,12 +352,12 @@ export function LocalApiSection() {
               ))}
             </fieldset>
             <Checkbox
-              label={t.localApi.autoCommit}
+              label={tLocalApi.autoCommit}
               checked={draft.autoCommit}
               onChange={(e) => setDraft({ ...draft, autoCommit: e.target.checked })}
             />
             {draft.autoCommit ? (
-              <p className={styles.error}>{t.localApi.autoCommitWarning}</p>
+              <p className={styles.error}>{tLocalApi.autoCommitWarning}</p>
             ) : null}
             {draftError ? (
               <p className={styles.error} role="alert">
@@ -369,29 +371,29 @@ export function LocalApiSection() {
       <Dialog
         open={shown !== null}
         onClose={() => setShown(null)}
-        title={t.localApi.newToken}
+        title={tLocalApi.newToken}
         footer={
           <Button variant="primary" onClick={() => setShown(null)}>
-            {t.localApi.done}
+            {tLocalApi.done}
           </Button>
         }
       >
         <div className={styles.form}>
-          <p>{t.localApi.shownOnce}</p>
+          <p>{tLocalApi.shownOnce}</p>
           <code data-testid="new-token" style={{ wordBreak: 'break-all', userSelect: 'all' }}>
             {shown}
           </code>
-          <p className={styles.muted}>{t.localApi.shownOnceHint}</p>
+          <p className={styles.muted}>{tLocalApi.shownOnceHint}</p>
           <div className={styles.row}>
             <Button
               onClick={() => {
                 if (!shown) return;
                 void getPlatform()
                   .clipboard.writeSensitive(shown, 60_000)
-                  .then(() => toast(t.localApi.copied));
+                  .then(() => toast(tLocalApi.copied));
               }}
             >
-              {t.localApi.copy}
+              {tLocalApi.copy}
             </Button>
           </div>
         </div>
@@ -400,12 +402,12 @@ export function LocalApiSection() {
       <Dialog
         open={pending !== null}
         onClose={() => setPending(null)}
-        title={pending?.kind === 'renew' ? t.localApi.renew : t.localApi.revoke}
+        title={pending?.kind === 'renew' ? tLocalApi.renew : tLocalApi.revoke}
         footer={
           <>
             <Button onClick={() => setPending(null)}>{t.actions.cancel}</Button>
             <Button variant="danger" onClick={() => void confirmPending()}>
-              {pending?.kind === 'renew' ? t.localApi.renew : t.localApi.revoke}
+              {pending?.kind === 'renew' ? tLocalApi.renew : tLocalApi.revoke}
             </Button>
           </>
         }
@@ -413,8 +415,8 @@ export function LocalApiSection() {
         <p>
           {pending
             ? pending.kind === 'renew'
-              ? t.localApi.renewConfirm(pending.token.name)
-              : t.localApi.revokeConfirm(pending.token.name)
+              ? tLocalApi.renewConfirm(pending.token.name)
+              : tLocalApi.revokeConfirm(pending.token.name)
             : null}
         </p>
       </Dialog>

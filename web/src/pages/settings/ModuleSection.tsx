@@ -8,6 +8,7 @@ import { warningFor } from '@/core/settings/warnings';
 import { useSettings } from '@/core/settings/settings';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
+import { tOnboarding } from '@/strings.onboarding';
 import { tFieldHelp } from '@/strings.settingsHelp';
 import { tSettings2 } from '@/strings.settings2';
 import { Button, Segmented, SelectField, SettingRow, SettingsGroup, Switch, TextField } from '@/ui';
@@ -162,8 +163,8 @@ export function ModuleSection({ manifest }: { manifest: ModuleManifest }) {
       {startData ? (
         <SettingRow
           id={`${sectionId}--startdata`}
-          label={t.onboarding.rowLabel}
-          description={t.onboarding.rowHint}
+          label={tOnboarding.rowLabel}
+          description={tOnboarding.rowHint}
         >
           <span className={styles.row}>
             {importersOf(manifest).some((i) => i.id === JSON_IMPORTER_ID) ? (

@@ -8,6 +8,7 @@ import { dateTimeFormat } from '@/core/i18n/format';
 import { useLang } from '@/core/i18n/lang';
 import { getPlatform } from '@/core/platform';
 import { t } from '@/strings';
+import { tAbout } from '@/strings.about';
 import { Badge, Button, Card } from '@/ui';
 import styles from './settings.module.css';
 import { VersionNotes } from './VersionNotes';
@@ -119,7 +120,7 @@ export function ChangelogHistory({ version }: { version: string }) {
       ))}
       <div className={styles.row}>
         <Button onClick={() => void getPlatform().app.openUrl(CHANGELOG_URL)}>
-          {t.about.links.changelog}
+          {tAbout.links.changelog}
         </Button>
       </div>
     </section>

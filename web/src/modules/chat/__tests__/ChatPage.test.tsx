@@ -10,7 +10,7 @@ import { db } from '@/core/db/db';
 import { setPlatform } from '@/core/platform';
 import { createFakeLocalModel } from '@/core/platform/fakeLocalModel';
 import { createWebPlatform } from '@/core/platform/web';
-import { t } from '@/strings';
+import { tOnboarding } from '@/strings.onboarding';
 import { tLegal } from '@/strings.legal';
 import { messageRepo, threadRepo } from '../repo';
 import ChatPage from '../routes/ChatView';
@@ -50,11 +50,11 @@ describe('ChatPage', () => {
     view();
     await screen.findByText(tChat.empty);
     expect(screen.queryByRole('checkbox', { name: tChat.showArchived })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: t.onboarding.pageMenu }));
+    await userEvent.click(screen.getByRole('button', { name: tOnboarding.pageMenu }));
     const item = await screen.findByRole('menuitemcheckbox', { name: tChat.showArchived });
     expect(item).toHaveAttribute('aria-checked', 'false');
     await userEvent.click(item);
-    await userEvent.click(screen.getByRole('button', { name: t.onboarding.pageMenu }));
+    await userEvent.click(screen.getByRole('button', { name: tOnboarding.pageMenu }));
     expect(
       await screen.findByRole('menuitemcheckbox', { name: tChat.showArchived }),
     ).toHaveAttribute('aria-checked', 'true');

@@ -13,6 +13,7 @@ import { changedKeys, fieldBlocks } from '@/core/settings/moduleBlocks';
 import { settingsPath } from '@/core/settings/registry/paths';
 import { getSettings, useSettings } from '@/core/settings/settings';
 import { t } from '@/strings';
+import { tOnboarding } from '@/strings.onboarding';
 import { tSettings2 } from '@/strings.settings2';
 import { tSettingsV3 } from '@/strings.settingsV3';
 import { usePictureShown, useUiStore } from '@/stores/ui';
@@ -215,8 +216,8 @@ function ModuleSettingsBody({ manifest }: { manifest: ModuleManifest }) {
             {b.group === 'data' && startData ? (
               <SettingRow
                 id={`${sectionId}--startdata`}
-                label={t.onboarding.rowLabel}
-                description={t.onboarding.rowHint}
+                label={tOnboarding.rowLabel}
+                description={tOnboarding.rowHint}
               >
                 <span className={settingsStyles.row}>
                   {importersOf(manifest).some((i) => i.id === JSON_IMPORTER_ID) ? (

@@ -8,6 +8,7 @@ import { now } from '@/core/time/now';
 import { saveCapture } from '@/quickCapture/targets';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
+import { tNotifications } from '@/strings.notifications';
 import { Button, DayField, Dialog, TextField, TimeField } from '@/ui';
 import { nextFullHour, remindAt } from '../logic';
 import type { StoredPlace } from '../repo';
@@ -136,9 +137,9 @@ export function RemindDialog({
           {/* The same calm line as the calendar's reminders tab when notifications are not allowed yet. */}
           {permission !== 'granted' && permission !== 'unsupported' ? (
             <p className={styles.banner} role="note">
-              <span>{t.notifications.default}.</span>
+              <span>{tNotifications.default}.</span>
               <Link to={settingsPath('benachrichtigungen', 'notifications')}>
-                {t.notifications.enable}
+                {tNotifications.enable}
               </Link>
             </p>
           ) : null}

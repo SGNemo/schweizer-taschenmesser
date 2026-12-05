@@ -3,10 +3,10 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { recordUsage } from '@/core/ai/usage';
 import { db } from '@/core/db/db';
-import { t } from '@/strings';
+import { tAi } from '@/strings.ai';
 import { AiStatsSection } from './AiStatsSection';
 
-const s = t.ai.stats;
+const s = tAi.stats;
 
 beforeEach(async () => {
   await db.table('_aiUsage').clear();
