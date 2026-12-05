@@ -165,12 +165,7 @@ export function LocalModelSection({
   const gap = localModelGap(status, getPlatform().kind, BUILD_CHANNEL);
   if (gap) {
     return (
-      <SettingsGroup
-        id="ai-local"
-        title={l.title}
-        description={l.description}
-        hint={tHelp.aiLocal}
-      >
+      <SettingsGroup id="ai-local" title={l.title} description={l.description} hint={tHelp.aiLocal}>
         <p data-testid="local-unavailable">{l.unavailable[gap]}</p>
         {gap === 'testBuild' ? (
           <p>

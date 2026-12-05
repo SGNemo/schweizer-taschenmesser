@@ -150,8 +150,7 @@ export const deAi = {
       source: 'Quelle',
       checksum: 'Prüfsumme (SHA-256)',
       license: 'Lizenz',
-      verify:
-        'Nach dem Download wird die Prüfsumme geprüft; eine abweichende Datei wird gelöscht.',
+      verify: 'Nach dem Download wird die Prüfsumme geprüft; eine abweichende Datei wird gelöscht.',
       confirm: 'Herunterladen',
     },
     folder: 'Speicherort',

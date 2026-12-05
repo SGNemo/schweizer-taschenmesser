@@ -379,9 +379,7 @@ export function WritePreview({ result, onDone }: { result: WriteResult; onDone: 
           run: () => {
             void undoGroup(res.groupId, { manifests }).then((u) =>
               toast(
-                u.kept > 0
-                  ? `${tAi.write.undone} ${tAi.write.undoKept(u.kept)}`
-                  : tAi.write.undone,
+                u.kept > 0 ? `${tAi.write.undone} ${tAi.write.undoKept(u.kept)}` : tAi.write.undone,
               ),
             );
           },

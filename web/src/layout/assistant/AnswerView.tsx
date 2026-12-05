@@ -236,9 +236,7 @@ function ErrorView({ response }: { response: Extract<AskResponse, { ok: false }>
   return (
     <>
       <p role="alert" className={styles.error} data-testid="ai-error">
-        {enabled
-          ? t.ai.palette.moduleEnabled
-          : (tAi.errors[response.error] ?? tAi.errors.fallback)}
+        {enabled ? t.ai.palette.moduleEnabled : (tAi.errors[response.error] ?? tAi.errors.fallback)}
       </p>
       {manifest && !enabled ? (
         <Button

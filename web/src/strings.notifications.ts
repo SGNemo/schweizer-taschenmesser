@@ -59,4 +59,7 @@ export const deNotifications = {
 export type NotificationsStrings = Shape<typeof deNotifications>;
 
 /** `notifications` page texts in the current language (catalog part `notifications`, then German). */
-export const tNotifications: typeof deNotifications = localizeArea(deNotifications, 'notifications');
+export const tNotifications: typeof deNotifications = localizeArea(
+  deNotifications,
+  'notifications',
+);

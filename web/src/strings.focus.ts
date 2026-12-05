@@ -68,8 +68,7 @@ export const deFocus = {
     streaksHint:
       'Zeigt bei wiederkehrenden ToDos, wie oft du sie nacheinander erledigt hast. Ein Pausentag bricht nichts ab, und es gibt nie einen Verlust.',
     weekReview: 'Rückblick auf die Woche',
-    weekReviewHint:
-      'Ein freundlicher Blick darauf, was in den letzten sieben Tagen fertig wurde.',
+    weekReviewHint: 'Ein freundlicher Blick darauf, was in den letzten sieben Tagen fertig wurde.',
     weekCheck: '„Zeiten dieser Woche“ am Montag',
     weekCheckHint:
       'Montags steht im Planer eine stille Zeile, die zum Wochenzettel führt. Ein × blendet sie für die Woche aus; über ⋯ ist der Zettel immer da.',
