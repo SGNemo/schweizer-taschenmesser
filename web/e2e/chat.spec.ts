@@ -22,6 +22,7 @@ interface Sent {
     system?: string;
     tools?: unknown;
     messages: { role: string; content: unknown }[];
+    output_config?: { effort?: string };
   };
 }
 
@@ -29,6 +30,8 @@ interface Answer {
   text: string;
   thinking?: string;
   stopReason?: string;
+  /** Tokens written to the prompt cache (shown as its own row). */
+  cacheWrite?: number;
 }
 
 /** The chat streams: one Messages API answer as server-sent events, text in two pieces. */
@@ -74,7 +77,12 @@ function claudeSse(answer: Answer, model: string): string {
         content: [],
         stop_reason: null,
         stop_sequence: null,
-        usage: { input_tokens: 40, output_tokens: 1, cache_read_input_tokens: 80 },
+        usage: {
+          input_tokens: 40,
+          output_tokens: 1,
+          cache_read_input_tokens: 80,
+          ...(answer.cacheWrite ? { cache_creation_input_tokens: answer.cacheWrite } : {}),
+        },
       },
     }),
     ...blocks,
@@ -86,7 +94,7 @@ function claudeSse(answer: Answer, model: string): string {
   ].join('');
 }
 
-async function mockClaude(page: Page, answers: (string | Answer)[]): Promise<Sent[]> {
+async function mockClaude(page: Page, answers: (string | Answer)[], delayMs = 0): Promise<Sent[]> {
   const sent: Sent[] = [];
   await page.route(API, async (route: Route) => {
     const req = route.request();
@@ -95,6 +103,7 @@ async function mockClaude(page: Page, answers: (string | Answer)[]): Promise<Sen
     const next = answers[Math.min(sent.length - 1, answers.length - 1)]!;
     const answer = typeof next === 'string' ? { text: next } : next;
     const model = sent[sent.length - 1]!.body.model ?? 'claude-sonnet-5-5';
+    if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
     return route.fulfill({
       status: 200,
       headers: { ...CORS, 'content-type': 'text/event-stream' },
@@ -401,5 +410,137 @@ test.describe('Chat', () => {
     await expect(card).toContainText('Die Antwort passte nicht in die Längengrenze.');
     await expect(card.getByTestId('chat-error-chat-settings')).toBeVisible();
     await expect(page.getByTestId('msg-assistant')).toHaveCount(1);
+  });
+
+  test('head badges show model and effort with their cost class and change them for the next request', async ({
+    page,
+  }) => {
+    const sent = await mockClaude(page, ['Antwort']);
+    await setUp(page);
+    await page.goto('/chat?new=1');
+
+    const model = page.getByTestId('chat-model-badge');
+    const effort = page.getByTestId('chat-effort-badge');
+    await expect(model).toContainText('claude-sonnet-5-5');
+    await expect(model).toContainText('mittel');
+    await expect(model).toHaveAttribute('data-tier', 'medium');
+    await expect(effort).toContainText('Standard (Hoch)');
+
+    await model.click();
+    const choices = page.getByTestId('chat-model-choices');
+    await choices.getByRole('button', { name: /claude-opus-5-5/ }).click();
+    await expect(choices).toHaveCount(0);
+    await expect(model).toContainText('claude-opus-5-5');
+    await expect(model).toContainText('teuer');
+    await expect(model).toHaveAttribute('data-tier', 'high');
+    // Opus 5.5 has its own default effort.
+    await expect(effort).toContainText('Standard (Mittel)');
+
+    await effort.click();
+    await page
+      .getByTestId('chat-effort-choices')
+      .getByRole('button', { name: 'Maximal', exact: true })
+      .click();
+    await expect(effort).toContainText('Aufwand: Maximal');
+    await expect(effort).not.toContainText('Standard');
+
+    const input = page.getByPlaceholder('Nachricht schreiben …');
+    await input.fill('Wie wird das Wetter?');
+    await page.getByRole('button', { name: 'Senden' }).click();
+    await expect(page.getByTestId('msg-assistant').first()).toContainText('Antwort');
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.body.model).toBe('claude-opus-5-5');
+    expect(sent[0]!.body.output_config?.effort).toBe('max');
+  });
+
+  test('every answer shows the provider figures with cache rows and a split marked as estimated; the balance sums them', async ({
+    page,
+  }) => {
+    await mockClaude(page, [
+      { text: 'Erste Antwort', cacheWrite: 20 },
+      { text: 'Zweite Antwort', cacheWrite: 20 },
+    ]);
+    await setUp(page);
+    await send(page, 'Erste Frage');
+    const first = page.getByTestId('msg-assistant').first();
+    await expect(first).toContainText('Erste Antwort');
+
+    // 40 plain + 80 read + 20 written = 140 input, 30 output.
+    const figures = first.getByTestId('msg-figures');
+    await expect(figures).toHaveAttribute('data-figures', 'real');
+    await expect(figures.getByTestId('msg-meta')).toContainText('140 → 30 Token');
+    await expect(figures.getByTestId('msg-meta')).toContainText('ca.');
+    await figures.getByTestId('msg-meta').click();
+    await expect(figures).toContainText('davon aus dem Cache gelesen');
+    await expect(figures).toContainText('80');
+    await expect(figures).toContainText('davon in den Cache geschrieben');
+    await expect(figures).toContainText('Zahlen vom Anbieter.');
+    await expect(figures).toContainText('Woraus die Eingabe besteht (geschätzt)');
+    await expect(figures).toContainText('Verlauf');
+    await expect(figures).toContainText('Deine Frage');
+    await expect(figures).toContainText('geschätzt');
+
+    const balance = page.getByTestId('chat-balance');
+    await expect(balance).toHaveAttribute('data-balance', 'real');
+    await expect(balance).toContainText('140 → 30 Token');
+
+    const input = page.getByPlaceholder('Nachricht schreiben …');
+    await input.fill('Zweite Frage');
+    await page.getByRole('button', { name: 'Senden' }).click();
+    await expect(page.getByTestId('msg-assistant').nth(1)).toContainText('Zweite Antwort');
+    await expect(balance).toContainText('280 → 60 Token');
+    await balance.getByText('Bilanz dieses Chats').click();
+    await expect(balance).toContainText('Eingabe');
+    await expect(balance).toContainText('160'); // cache read, both answers
+    await expect(balance).toContainText('40'); // cache write, both answers
+  });
+
+  test('a skeleton shows before the first token of a slow answer', async ({ page }) => {
+    await mockClaude(page, ['Endlich da'], 2_000);
+    await setUp(page);
+    await send(page, 'Dauert es lange?');
+    await expect(page.getByTestId('chat-waiting')).toBeVisible();
+    await expect(page.getByTestId('msg-assistant')).toHaveCount(0);
+    await expect(page.getByTestId('msg-assistant').first()).toContainText('Endlich da');
+    await expect(page.getByTestId('chat-waiting')).toHaveCount(0);
+  });
+
+  test('the "expensive setup for a short question" tip can be hidden, and switched off for good', async ({
+    page,
+  }) => {
+    await mockClaude(page, ['ok']);
+    await setUp(page);
+    await page.goto('/chat?new=1');
+    await page.getByTestId('chat-model-badge').click();
+    await page
+      .getByTestId('chat-model-choices')
+      .getByRole('button', { name: /claude-opus-5-5/ })
+      .click();
+    await expect(page.getByTestId('chat-model-badge')).toContainText('claude-opus-5-5');
+    // Picking a model counts as having seen the tip; a reload of this chat starts a fresh session.
+    await expect(page).toHaveURL(/[?&]t=/);
+    await page.reload();
+
+    const input = page.getByPlaceholder('Nachricht schreiben …');
+    const tip = page.getByTestId('chat-tip');
+    await expect(page.getByTestId('chat-model-badge')).toContainText('claude-opus-5-5');
+    await expect(tip).toHaveCount(0); // nothing typed yet
+    await input.fill('Kurze Frage');
+    await expect(tip).toHaveAttribute('data-tip', 'pricey-setup');
+    await expect(tip).toContainText('claude-opus-5-5');
+    await tip.getByRole('button', { name: 'Ausblenden' }).click();
+    await expect(tip).toHaveCount(0);
+
+    // "Ausblenden" lasts for this session only; "Spartipps abschalten" is stored.
+    await page.reload();
+    await page.getByPlaceholder('Nachricht schreiben …').fill('Wieder kurz');
+    await expect(tip).toBeVisible();
+    await tip.getByRole('button', { name: 'Spartipps abschalten' }).click();
+    await expect(tip).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.getByTestId('chat-model-badge')).toContainText('claude-opus-5-5');
+    await page.getByPlaceholder('Nachricht schreiben …').fill('Noch einmal kurz');
+    await expect(tip).toHaveCount(0);
   });
 });
