@@ -49,6 +49,7 @@ export function TransactionsTab({
   onOpen,
   onEdit,
   onAdd,
+  firstSentence,
   selectedId,
   onExport,
   intake,
@@ -60,6 +61,8 @@ export function TransactionsTab({
   onEdit?: (tx: Stored<Transaction>) => void;
   /** Opens a new booking: the one verb of the empty list (B6). */
   onAdd?: () => void;
+  /** Nothing booked and nothing under the head's figure (E4): the empty sentence says what the first booking gives. */
+  firstSentence?: boolean;
   /** The booking shown in the detail panel of a wide page: its row is marked. */
   selectedId?: string;
   /**
@@ -144,7 +147,7 @@ export function TransactionsTab({
         ) : null}
         {/* C23: one verb – the head's "Buchung eintragen"; import and setup sit in the page's ⋯ menu, transfers on "Konten". */}
         <EmptyState
-          title={onAdd && data.txs.length === 0 ? tFinance.emptyFirst : tFinance.noTransactions}
+          title={firstSentence ? tFinance.emptyFirst : tFinance.noTransactions}
           testId="finance-empty"
           motif={<SignatureMark id="bankCard" size={64} />}
         >

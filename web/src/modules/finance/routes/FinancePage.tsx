@@ -288,8 +288,10 @@ export default function FinancePage() {
   const addBooking = () => setTarget({ draft: true });
   /** An account, but no booking yet. */
   const firstUse = canAdd && data.txs.length === 0;
-  // QA 7 E4: nothing to base the head's figure on yet: the empty state carries the page alone.
+  // QA 7 E4: nothing to base the head's figure on yet: the empty state carries the page alone. "Verlauf" shows the net
+  // worth, so there the balance of every account decides (a savings account is money too).
   const nothingYet = headFigureHasNoBase(firstUse, free, balance);
+  const noNetWorth = headFigureHasNoBase(firstUse, undefined, balance);
   // "Verlauf" needs two month ends for a curve; until then its empty state holds the one filled step.
   const trendPoints = useMemo(
     () => (tab === 'trend' && view ? netWorthSeries(view.accounts, view.txs, today(), 12) : []),
@@ -397,7 +399,7 @@ export default function FinancePage() {
         />
       </PageHeader>
 
-      {nothingYet ? null : tab === 'trend' ? (
+      {(tab === 'trend' ? noNetWorth : nothingYet) ? null : tab === 'trend' ? (
         // "Verlauf" shows what the accounts hold (net worth): the head's one figure here, named in its context line.
         // No red below zero: a minus sign says it, and there is no notion of debt in the data.
         balance !== undefined && accountCount > 0 ? (
@@ -524,7 +526,13 @@ export default function FinancePage() {
             {tab === 'overview' && period === 'month' ? (
               firstUse ? (
                 // B6: nothing booked yet: no row of zeros and no flat curve, one sentence and one verb.
-                <TransactionsTab data={view} month={month} onOpen={setTarget} onAdd={addBooking} />
+                <TransactionsTab
+                  data={view}
+                  month={month}
+                  onOpen={setTarget}
+                  onAdd={addBooking}
+                  firstSentence={nothingYet}
+                />
               ) : (
                 <OverviewTab
                   data={view}
@@ -559,6 +567,7 @@ export default function FinancePage() {
                 onOpen={openBooking}
                 onEdit={wideScreen ? setTarget : undefined}
                 onAdd={canAdd ? addBooking : undefined}
+                firstSentence={nothingYet}
                 selectedId={wideScreen ? detail?.id : undefined}
                 onExport={takeExport}
                 intake

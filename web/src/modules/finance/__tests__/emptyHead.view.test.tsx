@@ -66,6 +66,11 @@ describe('Finanzen without a booking (E4): the head figure', () => {
     expect(headFigureHasNoBase(true, undefined, 0)).toBe(true);
     expect(headFigureHasNoBase(true, undefined, eur(5))).toBe(false);
   });
+  it('"Verlauf" asks without a result of its own: a savings account with money is a base', () => {
+    // free money says nothing (the savings account does not count), the net worth does
+    expect(headFigureHasNoBase(true, free(0), 0)).toBe(true);
+    expect(headFigureHasNoBase(true, undefined, eur(5000))).toBe(false);
+  });
   it('no account: the head has its own branch', () => {
     expect(headFigureHasNoBase(true, { ...free(0), state: 'noAccount' }, undefined)).toBe(false);
   });
