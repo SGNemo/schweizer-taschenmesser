@@ -46,7 +46,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  max-width: 100%;
+  max-inline-size: 100%;
   min-height: var(--touch);
   padding: 0 var(--space-3);
   border: 1px solid transparent;
@@ -146,7 +146,7 @@ button.setupBadge:focus-visible,
   justify-items: end;
 }
 .bubble {
-  max-width: min(85%, 34rem);
+  max-inline-size: min(85%, 34rem);
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
   background: color-mix(in srgb, var(--module-color) var(--widget-tint), var(--surface));
@@ -175,7 +175,7 @@ button.setupBadge:focus-visible,
   justify-content: flex-end;
   gap: var(--space-1);
   min-width: 0;
-  max-width: 100%;
+  max-inline-size: 100%;
 }
 /* Quiet icon buttons on messages (edit, copy, note, regenerate): no chip, muted ink, the chip only on hover and
    focus; the shared 44 px hit area stays. Doubled class: wins over the icon button's own chip. */
@@ -194,7 +194,7 @@ button.setupBadge:focus-visible,
 }
 /* The answer: open running text, no bubble; a quiet badge above, a muted action row below. */
 .answer {
-  max-width: 68ch;
+  max-inline-size: 68ch;
 }
 .answerHead {
   display: flex;
@@ -205,7 +205,7 @@ button.setupBadge:focus-visible,
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  max-width: 100%;
+  max-inline-size: 100%;
   min-height: var(--touch);
   padding: 0;
   border: 0;
@@ -258,7 +258,7 @@ button.setupBadge:focus-visible,
 }
 .answerFoot .figures > summary {
   width: fit-content;
-  max-width: 100%;
+  max-inline-size: 100%;
   white-space: nowrap;
 }
 .answerFoot > .usage {
