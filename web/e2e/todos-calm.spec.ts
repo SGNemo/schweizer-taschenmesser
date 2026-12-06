@@ -129,6 +129,9 @@ test.describe('Calm ToDo page (focus audit 2, package 2b)', () => {
               r.width > 0 &&
               // Icon and row buttons look smaller and keep a 44 px hit area (ui/Button.module.css).
               !el.matches('[class*="_icon_"], [class*="_sm_"], [data-row]') &&
+              // The phone head's module switch draws a chevron only; its hit area is the whole title block
+              // (checked below, QA 7 HD4).
+              !el.matches('[aria-label$="Modul wechseln"]') &&
               (r.height < 44 || r.width < 44),
           )
           .map(
@@ -137,6 +140,24 @@ test.describe('Calm ToDo page (focus audit 2, package 2b)', () => {
           ),
       );
     expect(small).toEqual([]);
+    // The module switch of the phone head: a tap on the title lands on the switch, and the title row is 44 px high.
+    const switchBtn = page.getByRole('button', { name: /Modul wechseln$/ });
+    if (await switchBtn.count()) {
+      const hit = await page
+        .locator('main h1, header h1')
+        .first()
+        .evaluate((h1) => {
+          const r = h1.getBoundingClientRect();
+          const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          const block = h1.closest('[data-switch="true"]')!.getBoundingClientRect();
+          return {
+            onSwitch: !!at?.closest('[aria-label$="Modul wechseln"]'),
+            blockHeight: block.height,
+          };
+        });
+      expect(hit.onSwitch).toBe(true);
+      expect(hit.blockHeight).toBeGreaterThanOrEqual(44);
+    }
   });
 
   test('"Auf morgen" is the first entry of every open row menu (QA 7 T10): out of today in one step, with undo', async ({

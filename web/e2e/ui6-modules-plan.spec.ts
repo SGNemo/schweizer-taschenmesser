@@ -29,6 +29,17 @@ async function editTodo(
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
+/** Opens a view of the page: on a narrow phone a view that does not fit the row is behind „Mehr ▾“ (QA 7 HD4). */
+async function openView(page: Page, name: string) {
+  const tab = page.getByRole('button', { name, exact: true });
+  if (!(await tab.isVisible())) {
+    await page.getByTestId('tabs-more').click();
+    await page.getByRole('dialog').getByRole('button', { name, exact: true }).click();
+    return;
+  }
+  await tab.click();
+}
+
 /** Text decoration and colour of a row title next to the given checkbox. */
 const titleLook = (page: Page, name: string) =>
   page
@@ -51,7 +62,7 @@ test('U02: an open subtask under a done parent is not struck through', async ({ 
     await expect(dialog.getByRole('checkbox', { name: 'Schritt 2' })).toBeVisible();
   });
   await page.getByRole('checkbox', { name: 'Vorräte prüfen', exact: true }).click();
-  await page.getByRole('button', { name: 'Erledigt', exact: true }).click();
+  await openView(page, 'Erledigt');
   await expect(page.getByRole('checkbox', { name: 'Schritt 2' })).not.toBeChecked();
   expect((await titleLook(page, 'Vorräte prüfen')).line).toBe('line-through');
   expect((await titleLook(page, 'Schritt 2')).line).toBe('none');

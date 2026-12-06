@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, configure, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -10,6 +10,9 @@ import { setNow } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
 import InvoicesPage from '../routes/InvoicesPage';
 import { invoiceRepo } from '../repo';
+
+// The page lazy-loads its dialog and texts; on a loaded CI runner the default 1 s of `findBy*`/`waitFor` is not enough.
+configure({ asyncUtilTimeout: 5000 });
 
 /**
  * Planner hub S1, L7 (docs/design/planner-hub/CONCEPT-LINKS.md §2): `?open=<id>&do=pay` is untrusted input.

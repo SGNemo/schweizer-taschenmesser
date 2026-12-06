@@ -173,6 +173,14 @@ const PRICE: Record<string, Price[]> = {
     { figure: 'taps', max: 14, until: ['taps', 11] },
   ],
   'D1 Steht es im Plan, und wann · pixel-7': [{ figure: 'taps', max: 13, until: ['taps', 11] }],
+  // QA 7 HD4: on the phone the module tabs of the head are the title's switch – the note reached from the Merkliste costs
+  // „Modul wechseln“ and the module, one tap more on that thing.
+  'A2 Jedes Ding als richtige Art · pixel-7': [
+    { figure: 'perThing', max: 15, until: ['perThing', 14] },
+  ],
+  // QA 7 P31: the move sheet shows one week from today and pages by a week – Monday 7th is one „Woche danach“ away.
+  'D5 Warte auf Antwort · desktop-chrome': [{ figure: 'taps', max: 8, until: ['taps', 7] }],
+  'D5 Warte auf Antwort · pixel-7': [{ figure: 'taps', max: 8, until: ['taps', 7] }],
   'D3 Vor einem Termin · desktop-chrome': [{ figure: 'taps', max: 5, until: ['taps', 4] }],
   'D3 Vor einem Termin · pixel-7': [{ figure: 'taps', max: 5, until: ['taps', 4] }],
   'D4 Ein Thema · desktop-chrome': [
@@ -471,9 +479,18 @@ async function go(hand: Hand, page: Page, isMobile: boolean, to: Place, thing?: 
         thing,
       );
     await hand.tap(link, `Navigation ${to}`, thing);
-  } else if (await appears(page.locator(`a[href="${place.path}"]:visible`).first(), 1000)) {
-    // A module of the same area: its tab in the page's head.
-    await hand.tap(page.locator(`a[href="${place.path}"]:visible`).first(), `Reiter ${to}`, thing);
+  } else if (
+    PLACES[placeOf(page.url()) as Place]?.area === place.area &&
+    (await appears(page.getByTestId('module-switch'), 1000))
+  ) {
+    // A module of the same area: the title is the module switch (QA 7 HD4) – the head's button opens the area's
+    // modules, one more tap than the tab row it replaces.
+    await hand.tap(page.getByTestId('module-switch'), `Modul wechseln → ${to}`, thing);
+    await hand.tap(
+      page.getByTestId('module-switch-sheet').locator(`a[href="${place.path}"]`),
+      `Modul ${to}`,
+      thing,
+    );
   } else {
     const before = page.url();
     const bar = page.getByRole('navigation', { name: 'Hauptnavigation' }).last();
@@ -504,8 +521,18 @@ async function go(hand: Hand, page: Page, isMobile: boolean, to: Place, thing?: 
         { intervals: [400] },
       )
       .toBe(true);
-    if (!new URL(page.url()).pathname.startsWith(place.path))
-      await hand.tap(page.locator(`a[href="${place.path}"]:visible`).first(), `Zu ${to}`, thing);
+    if (!new URL(page.url()).pathname.startsWith(place.path)) {
+      // The area stays on the module used last there: the title is its switch (QA 7 HD4); a page of tiles has the link.
+      if (await appears(page.getByTestId('module-switch'), 1000)) {
+        await hand.tap(page.getByTestId('module-switch'), `Modul wechseln → ${to}`, thing);
+        await hand.tap(
+          page.getByTestId('module-switch-sheet').locator(`a[href="${place.path}"]`),
+          `Zu ${to}`,
+          thing,
+        );
+      } else
+        await hand.tap(page.locator(`a[href="${place.path}"]:visible`).first(), `Zu ${to}`, thing);
+    }
   }
   await expect(page).toHaveURL(new RegExp(`${place.path}(\\?|$)`));
   await expect(page.locator('main h1')).toBeVisible();
@@ -538,7 +565,8 @@ async function settled(read: () => Promise<number>): Promise<number> {
         last = now;
         return same;
       },
-      { intervals: [400], timeout: 20_000 },
+      // Each read of a room goes through the overview and back: on a busy machine three of them need more than 20 s.
+      { intervals: [400], timeout: 60_000 },
     )
     .toBe(true);
   return last;
@@ -1550,14 +1578,20 @@ async function roomDay(hand: Hand, page: Page, date: string) {
 
 /** What the open page (and its dialogs) says about the plan: every „im Plan“ with a little of its context. */
 async function planMarks(page: Page): Promise<string[]> {
-  await page.waitForTimeout(800);
-  const text = [
-    await page.locator('main').innerText(),
-    ...(await page.getByRole('dialog').allInnerTexts()),
-  ]
-    .join(' ')
-    .replace(/\s+/g, ' ');
-  return [...new Set(text.match(/.{0,30}\b(im|Im) Plan\b.{0,30}/g) ?? [])];
+  // The plan's rows load a moment after the page: read again (up to ~6 s) until a mark names a day.
+  let marks: string[] = [];
+  for (let i = 0; i < 8; i++) {
+    await page.waitForTimeout(800);
+    const text = [
+      await page.locator('main').innerText(),
+      ...(await page.getByRole('dialog').allInnerTexts()),
+    ]
+      .join(' ')
+      .replace(/\s+/g, ' ');
+    marks = [...new Set(text.match(/.{0,30}\b(im|Im) Plan\b.{0,30}/g) ?? [])];
+    if (marks.some((l) => DAY_MARK.test(l))) break;
+  }
+  return marks;
 }
 
 /** A plan mark that names a day („Im Plan · Mi“, „im Plan: 2. Dez.“). */
@@ -2025,6 +2059,8 @@ test('D5 Warte auf Antwort', async ({ page, isMobile }, info) => {
   }
   await hand.tap(page.getByRole('button', { name: 'Auf einen Tag …' }), 'Auf einen Tag …');
   const dialog = page.getByRole('dialog', { name: /^Verschieben: \d+ Dinge?$/ });
+  // The sheet shows one week from today (QA 7 P31): Monday the 7th is on the next page.
+  await hand.tap(dialog.getByRole('button', { name: 'Woche danach', exact: true }), 'Woche danach');
   await hand.tap(dialog.getByRole('button', { name: 'Mo 7.', exact: true }), 'Mo 7.');
   await expect(dialog).toHaveCount(0);
   await expect.poll(() => onDay(page, TODAY), { timeout: 20_000 }).toBe(before - WAITING.length);
