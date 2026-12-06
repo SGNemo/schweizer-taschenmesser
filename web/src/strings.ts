@@ -4440,6 +4440,7 @@ export const de = {
       'Aus einer Datei, einem Text oder Vorschlägen. Nichts wird gespeichert, bevor du die Vorschau bestätigt hast.',
     chooseIntro:
       'Woher sollen die ersten Einträge kommen? Nichts wird gespeichert, bevor du die Vorschau bestätigt hast.',
+    advanced: 'Erweitert',
     skip: 'Überspringen',
     skipHint: 'Später erreichst du den Assistenten wieder über die Einstellungen des Moduls.',
     back: 'Zurück',

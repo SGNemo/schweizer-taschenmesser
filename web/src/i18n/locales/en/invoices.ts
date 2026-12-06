@@ -177,7 +177,7 @@ export const invoices: Strings['invoices'] & InvoicesStrings = {
   repeatMeta: (every: string) => `↻ ${every}`,
   repeatOptions: { none: 'Never', monthly: 'Monthly', quarterly: 'Quarterly', yearly: 'Yearly' },
   undo: 'Undo',
-  empty: 'No open invoices.',
+  empty: 'No open invoices. Add one with its due date – you get a reminder in time.',
   emptyPaid: 'No paid invoices yet.',
   openTotal: 'Total open',
   overdue: 'Overdue',

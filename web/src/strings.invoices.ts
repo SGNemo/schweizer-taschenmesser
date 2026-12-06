@@ -170,7 +170,7 @@ export const deInvoices = {
     yearly: 'Jährlich',
   },
   undo: 'Rückgängig',
-  empty: 'Keine offenen Rechnungen.',
+  empty: 'Keine offenen Rechnungen. Trag eine mit Frist ein – du wirst rechtzeitig erinnert.',
   emptyPaid: 'Noch keine bezahlten Rechnungen.',
   openTotal: 'Offen gesamt',
   overdue: 'Überfällig',

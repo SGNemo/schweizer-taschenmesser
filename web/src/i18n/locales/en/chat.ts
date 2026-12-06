@@ -155,10 +155,8 @@ export const chat: Strings['chat'] & ChatStrings = {
   },
   setup: {
     title: 'No AI set up yet',
-    bodyLocal:
-      'The chat needs a model. The built-in local model runs only on this device, offline and free; you download it once. This notice goes away once it is set up.',
-    bodyProviders:
-      'The chat needs an AI provider. Set one up under Settings → AI assistant. This notice goes away once it is set up.',
+    bodyLocal: 'The local model runs only on this device, offline and free; you download it once.',
+    bodyProviders: 'Set up an AI provider under Settings → AI assistant.',
     openLocal: 'Download local model',
     openProviders: 'Set up AI provider',
   },

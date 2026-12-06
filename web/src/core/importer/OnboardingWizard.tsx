@@ -5,6 +5,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useId, useRef, useState } from 'react';
 import { CopySchemaButton } from '@/core/dataapi/CopySchemaButton';
+import { JSON_IMPORTER_ID } from '@/core/dataapi/importer';
 import { importersOf, runtimeFor } from '@/core/dataapi/onboarding';
 import { ImportJsonError } from '@/core/dataapi/parse';
 import { getConnector } from '@/core/connectors/registry';
@@ -504,26 +505,36 @@ function Wizard({
   const selectedCount = rows.filter((r) => r.selected && !r.invalid).length;
 
   if (step === 'choose') {
+    // QA 7 M1: the generic JSON paste is the expert way; with a typical starting point beside it, it waits
+    // under "Erweitert". Alone, it is shown as usual.
+    const jsonLast = importers.some((m) => m.id !== JSON_IMPORTER_ID);
+    const mainImporters = jsonLast ? importers.filter((m) => m.id !== JSON_IMPORTER_ID) : importers;
+    const advancedImporters = jsonLast ? importers.filter((m) => m.id === JSON_IMPORTER_ID) : [];
+    const renderChoice = (meta: ImporterMeta) => (
+      <li key={meta.id}>
+        <button
+          type="button"
+          className={styles.choice}
+          disabled={busy}
+          onClick={() => void choose(meta)}
+        >
+          <span className={styles.choiceTitle}>{meta.label}</span>
+          {meta.description ? <span className={styles.muted}>{meta.description}</span> : null}
+        </button>
+      </li>
+    );
     return (
       <div className={styles.stack}>
         <p className={styles.lead}>
           {t.onboarding.chooseIntro} <HelpHint text={t.help.startData} label={t.help.label} />
         </p>
-        <ul className={styles.choices}>
-          {importers.map((meta) => (
-            <li key={meta.id}>
-              <button
-                type="button"
-                className={styles.choice}
-                disabled={busy}
-                onClick={() => void choose(meta)}
-              >
-                <span className={styles.choiceTitle}>{meta.label}</span>
-                {meta.description ? <span className={styles.muted}>{meta.description}</span> : null}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <ul className={styles.choices}>{mainImporters.map(renderChoice)}</ul>
+        {advancedImporters.length > 0 ? (
+          <details className={styles.advanced}>
+            <summary>{t.onboarding.advanced}</summary>
+            <ul className={styles.choices}>{advancedImporters.map(renderChoice)}</ul>
+          </details>
+        ) : null}
         {error ? (
           <p className={styles.error} role="alert">
             {error}

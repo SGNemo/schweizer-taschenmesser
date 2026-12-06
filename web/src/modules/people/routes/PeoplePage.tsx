@@ -15,6 +15,8 @@ import {
   Button,
   DetailPanel,
   EmptyState,
+  GroupedList,
+  type GroupedListGroup,
   Icon,
   IconButton,
   ItemList,
@@ -51,6 +53,11 @@ import { useSettings } from '@/core/settings/settings';
 import type { Gift, Person } from '../schema';
 import styles from './people.module.css';
 import { tPeople } from '@/strings.people';
+
+/** From this many people on, the list is grouped (QA 7 M6). */
+const GROUP_FROM = 8;
+/** "Diese Woche": today and the six days after it. */
+const WEEK_DAYS = 7;
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -263,6 +270,56 @@ function PeopleList({
     onOpen(id);
   };
 
+  const renderRow = (p: Stored<Person>) => {
+    const b = p.birthday;
+    const next = b ? nextBirthday(b, day) : undefined;
+    const age = b && next ? ageOn(b, next) : undefined;
+    const gifting = open.get(p.id) ?? 0;
+    return (
+      <ItemRow
+        key={p.id}
+        title={p.name}
+        lead={<PersonRing name={p.name} days={b ? daysUntil(b, day) : undefined} size={2.25} />}
+        // U47: the line breaks between phrases only ("in 75 / Tagen" read as two facts).
+        meta={metaLine([
+          next ? formatDay(next, 'EEE, d. MMMM') : undefined,
+          age !== undefined ? tPeople.turns(age) : undefined,
+          b ? whenLabel(daysUntil(b, day)) : undefined,
+          gifting ? tPeople.giftsOpen(gifting) : undefined,
+        ])}
+        current={detail?.id === p.id}
+        onOpen={() => pick(p.id)}
+        end={
+          b ? (
+            <IconButton label={tPeople.congratulate(p.name)} onClick={() => congratulate(p)}>
+              <Icon name="external" size={18} />
+            </IconButton>
+          ) : undefined
+        }
+      />
+    );
+  };
+
+  // Only a long list is grouped: a handful of people reads fine as one list.
+  const groups = ((): GroupedListGroup[] | undefined => {
+    if (shown.length <= GROUP_FROM) return undefined;
+    const near = shown.filter((p) => p.birthday && daysUntil(p.birthday, day) < WEEK_DAYS);
+    if (near.length === 0) return undefined;
+    const rest = shown.filter((p) => !near.includes(p));
+    const out: GroupedListGroup[] = [
+      { id: 'week', label: t.groups.week, count: near.length, children: near.map(renderRow) },
+    ];
+    if (rest.length > 0)
+      out.push({
+        id: 'later',
+        label: t.groups.later,
+        count: rest.length,
+        defaultClosed: true,
+        children: rest.map(renderRow),
+      });
+    return out;
+  })();
+
   return (
     <>
       <PageHeader
@@ -360,46 +417,17 @@ function PeopleList({
             ) : null
           }
         >
-          <ItemList label={tPeople.title}>
-            {shown.map((p) => {
-              const b = p.birthday;
-              const next = b ? nextBirthday(b, day) : undefined;
-              const age = b && next ? ageOn(b, next) : undefined;
-              const gifting = open.get(p.id) ?? 0;
-              return (
-                <ItemRow
-                  key={p.id}
-                  title={p.name}
-                  lead={
-                    <PersonRing
-                      name={p.name}
-                      days={b ? daysUntil(b, day) : undefined}
-                      size={2.25}
-                    />
-                  }
-                  // U47: the line breaks between phrases only ("in 75 / Tagen" read as two facts).
-                  meta={metaLine([
-                    next ? formatDay(next, 'EEE, d. MMMM') : undefined,
-                    age !== undefined ? tPeople.turns(age) : undefined,
-                    b ? whenLabel(daysUntil(b, day)) : undefined,
-                    gifting ? tPeople.giftsOpen(gifting) : undefined,
-                  ])}
-                  current={detail?.id === p.id}
-                  onOpen={() => pick(p.id)}
-                  end={
-                    b ? (
-                      <IconButton
-                        label={tPeople.congratulate(p.name)}
-                        onClick={() => congratulate(p)}
-                      >
-                        <Icon name="external" size={18} />
-                      </IconButton>
-                    ) : undefined
-                  }
-                />
-              );
-            })}
-          </ItemList>
+          {/* QA 7 M6: with a long list the near birthdays stand apart; the rest folds. A search shows every hit. */}
+          {groups ? (
+            <GroupedList
+              listId="people"
+              groups={groups}
+              label={tPeople.title}
+              forceOpen={q !== ''}
+            />
+          ) : (
+            <ItemList label={tPeople.title}>{shown.map(renderRow)}</ItemList>
+          )}
         </SplitView>
       ) : null}
       <PersonEditor target={openTarget} onClose={closeEditor} />

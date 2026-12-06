@@ -166,7 +166,7 @@ export const subscriptions: Strings['subscriptions'] & SubscriptionsStrings = {
   paused: 'Paused',
   pause: 'Pause',
   resume: 'Resume',
-  empty: 'No subscriptions yet.',
+  empty: 'No subscriptions yet. Add one to see what it costs and when you can cancel.',
   emptyAction: 'Add your first subscription',
   perMonth: 'Per month',
   perYear: 'Per year',

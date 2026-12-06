@@ -3,7 +3,15 @@ import type { Stored } from '@/core/db/types';
 import { weekdayShort } from '@/core/recurrence/describe';
 import { formatDay, today as todayStr, addDaysStr } from '@/core/time/dates';
 import { useFocusSettings } from '@/core/settings/focus';
-import { byDate, heatmap, longestRun, perWeekday, rate } from '../logic';
+import {
+  byDate,
+  daysTracked,
+  heatmap,
+  HISTORY_AFTER_DAYS,
+  longestRun,
+  perWeekday,
+  rate,
+} from '../logic';
 import type { Entry, Goal } from '../schema';
 import styles from '../habits.module.css';
 import { tHabits } from '@/strings.habits';
@@ -79,6 +87,8 @@ export function GoalHistory({
   const run = longestRun(goal, map, addDaysStr(day, -365), day);
   // In the detail panel the goal's name is the h2; the sections lie one level below it.
   const Heading = compact ? 'h3' : 'h2';
+  // The first week shows no numbers: they would only count the days before the habit existed.
+  const young = daysTracked(goal.createdAt, map, day) < HISTORY_AFTER_DAYS;
   return (
     <>
       {compact ? null : (
@@ -109,19 +119,27 @@ export function GoalHistory({
         </section>
       )}
 
-      <section className={styles.section}>
-        <Heading className={styles.sectionTitle}>{tHabits.history.last30}</Heading>
-        <p data-testid="habit-rate">
-          {last30
-            ? goal.period === 'week'
-              ? tHabits.history.ofWeeks(last30.done, last30.of)
-              : tHabits.history.ofDays(last30.done, last30.of)
-            : tHabits.history.noData}
+      {young ? (
+        <p className={styles.muted} data-testid="habit-young">
+          {tHabits.history.afterWeek}
         </p>
-        {focus.streaks && run > 0 ? <p>{tHabits.history.best(run)}</p> : null}
-      </section>
+      ) : null}
 
-      {goal.period === 'day' ? (
+      {young ? null : (
+        <section className={styles.section}>
+          <Heading className={styles.sectionTitle}>{tHabits.history.last30}</Heading>
+          <p data-testid="habit-rate">
+            {last30
+              ? goal.period === 'week'
+                ? tHabits.history.ofWeeks(last30.done, last30.of)
+                : tHabits.history.ofDays(last30.done, last30.of)
+              : tHabits.history.noData}
+          </p>
+          {focus.streaks && run > 0 ? <p>{tHabits.history.best(run)}</p> : null}
+        </section>
+      )}
+
+      {goal.period === 'day' && !young ? (
         <section className={styles.section}>
           <Heading className={styles.sectionTitle}>{tHabits.history.perWeekday}</Heading>
           <ul className={styles.weekdays}>

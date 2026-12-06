@@ -10,7 +10,8 @@ import { tInvoices } from '@/strings.invoices';
  * The head figure of the invoices page (Identity 4.0): the open sum with one context line. The line leads with what
  * matters – invoices past their date – and then the count, so a line shortened on the phone still says the right
  * thing (finding B2). The invoice due first is the first row of the list, with its own "bezahlt" button: the head
- * repeats neither.
+ * repeats neither. With no invoice at all the page's empty state speaks alone (QA 7 E4: "Nichts offen" + "Keine offenen
+ * Rechnungen" said the same twice).
  */
 export function InvoicesHead({ invoices }: { invoices: Stored<Invoice>[] }) {
   const e = tInvoices.ext.head;
@@ -27,9 +28,9 @@ export function InvoicesHead({ invoices }: { invoices: Stored<Invoice>[] }) {
             detail={e.context(open.length, overdue)}
             sensitive
           />
-        ) : (
+        ) : invoices.length > 0 ? (
           <HeroFigure value={e.nothing} />
-        )}
+        ) : null}
       </div>
     </HeroSlot>
   );

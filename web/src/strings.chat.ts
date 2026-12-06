@@ -127,9 +127,8 @@ export const deChat = {
   setup: {
     title: 'Noch keine KI eingerichtet',
     bodyLocal:
-      'Für den Chat brauchst du ein Modell. Das eingebaute lokale Modell läuft nur auf diesem Gerät, offline und kostenlos; du lädst es einmal herunter. Dieser Hinweis verschwindet, sobald es eingerichtet ist.',
-    bodyProviders:
-      'Für den Chat brauchst du einen KI-Anbieter. Richte einen unter Einstellungen → KI-Assistent ein. Dieser Hinweis verschwindet, sobald es eingerichtet ist.',
+      'Das lokale Modell läuft nur auf diesem Gerät, offline und kostenlos; du lädst es einmal herunter.',
+    bodyProviders: 'Richte einen KI-Anbieter unter Einstellungen → KI-Assistent ein.',
     openLocal: 'Lokales Modell herunterladen',
     openProviders: 'KI-Anbieter einrichten',
   },
