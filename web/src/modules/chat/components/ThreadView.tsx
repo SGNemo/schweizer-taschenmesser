@@ -9,7 +9,9 @@ import {
   useAiConfig,
 } from '@/core/ai/config';
 import { useLocalModel } from '@/core/ai/local/state';
+import { getPreset } from '@/core/ai/providers/presets';
 import { EFFORTS, type Effort } from '@/core/ai/providers/types';
+import { testConnection, type ConnectionTest } from '@/core/ai/testConnection';
 import { downloadTextFile } from '@/core/backup/download';
 import { availableManifests } from '@/core/modules/available';
 import { activeManifests } from '@/core/modules/contributions';
@@ -30,7 +32,6 @@ import {
   editQuestion,
   generateReply,
   messagesOf,
-  type ChatErrorCode,
 } from '../engine';
 import { exportMarkdown } from '../logic';
 import { threadRepo } from '../repo';
@@ -40,10 +41,20 @@ import { MAX_TOKEN_OPTIONS as MAX_TOKEN_STRINGS } from '../settings';
 import { chatKeyAction } from '../keys';
 import { Markdown } from '../markdown';
 import { useStickToBottom } from '../scroll';
+import { ChatError, type ChatFailure } from './ChatError';
 import { MessageView } from './MessageView';
 import { tChat } from '@/strings.chat';
 
-export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () => void }) {
+export function ThreadView({
+  threadId,
+  onBack,
+  onNewChat,
+}: {
+  threadId: string;
+  onBack: () => void;
+  /** Starts a new chat (offered when a conversation got too long for the model). */
+  onNewChat?: () => void;
+}) {
   const thread = useLiveQuery(() => threadRepo.get(threadId), [threadId]);
   const legal = tLegal.use();
   const navigate = useNavigate();
@@ -52,7 +63,7 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
   const [attach, setAttach] = useState(false);
   const [busy, setBusy] = useState(false);
   const [streaming, setStreaming] = useState('');
-  const [error, setError] = useState<{ code: ChatErrorCode; detail?: string }>();
+  const [error, setError] = useState<ChatFailure>();
   const [preview, setPreview] = useState<{ question: string; context: string }>();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -113,7 +124,14 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
     setBusy(false);
     setStreaming('');
     if (!result.ok && result.error !== 'aborted') {
-      setError({ code: result.error, detail: result.detail });
+      setError({
+        code: result.error,
+        detail: result.detail,
+        status: result.status,
+        requestId: result.requestId,
+        retryAfterMs: result.retryAfterMs,
+        model: result.model,
+      });
     }
   }
 
@@ -191,6 +209,27 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
   }
 
   const pinnedEntry = aiConfig?.providers.find((p) => p.id === thread.providerId);
+
+  /**
+   * "Verbindung testen" from the error card: the chat's own provider with exactly the model and
+   * options this chat sends – but only `ping`, never a word of the conversation.
+   */
+  async function testThread(): Promise<ConnectionTest> {
+    const entries = await routerEntries(await loadAiConfig());
+    const found = thread!.providerId
+      ? entries.find(
+          ({ entry }) =>
+            entry.id === thread!.providerId &&
+            (thread!.providerRef === undefined || providerRef(entry) === thread!.providerRef),
+        )
+      : entries[0];
+    if (!found) return { ok: false, code: 'not-configured' };
+    return testConnection(found.entry, found.key, undefined, {
+      model: thread!.model,
+      effort: thread!.effort,
+      thinking: thread!.thinking,
+    });
+  }
   /** Models of the chat's own provider only: regenerating never moves the chat (AI1). */
   function modelsOfProvider(): string[] {
     const own = [
@@ -281,6 +320,7 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
             onEdit={(content) =>
               void editQuestion(threadId, m.id, content, now()).then(() => reply())
             }
+            onIncreaseLength={thread.engine === 'router' ? () => setSettingsOpen(true) : undefined}
           />
         ))}
         {busy && streaming ? (
@@ -293,27 +333,23 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
         ) : null}
         <div ref={live} aria-hidden="true" />
         {error ? (
-          <div className={styles.error} role="alert" data-testid="chat-error">
-            <span>
-              {paused === 'not-set-up'
-                ? tChat.provider.missing(providerName)
-                : paused === 'limit'
-                  ? tChat.provider.limit(providerName)
-                  : paused !== undefined
-                    ? tChat.provider.paused(providerName)
-                    : (tChat.errors[error.code] ?? tChat.errors.fallback)}
-            </span>
-            {fromProvider ? (
-              <Button
-                variant={error.code === 'provider-paused' ? 'primary' : undefined}
-                onClick={() => void openChooser()}
-                data-testid="chat-choose-provider"
-              >
-                {choose}
-              </Button>
-            ) : null}
-            {canRetry ? <Button onClick={() => void reply()}>{tChat.retry}</Button> : null}
-          </div>
+          <ChatError
+            error={error}
+            providerName={providerName}
+            model={thread.model || pinnedEntry?.model}
+            consoleUrl={pinnedEntry ? getPreset(pinnedEntry.preset).keyUrl : undefined}
+            paused={paused}
+            canRetry={canRetry}
+            choose={fromProvider ? choose : undefined}
+            onRetry={() => void reply()}
+            onChoose={() => void openChooser()}
+            onOpenAiSettings={() => void navigate(settingsPath('ki', 'ai'))}
+            onOpenChatSettings={
+              thread.engine === 'router' ? () => setSettingsOpen(true) : undefined
+            }
+            onNewChat={onNewChat}
+            onTest={thread.engine === 'router' ? testThread : undefined}
+          />
         ) : null}
         {awaitingReply && !error ? (
           <Button onClick={() => void reply()}>{tChat.retry}</Button>

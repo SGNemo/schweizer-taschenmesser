@@ -311,7 +311,8 @@ export const deAi = {
     billing: 'Beim KI-Anbieter fehlt Guthaben. Lade es in der Konsole des Anbieters auf.',
     'model-not-found':
       'Dieses Modell gibt es beim KI-Anbieter nicht. Prüfe den Namen unter Einstellungen → KI-Assistent.',
-    overloaded: 'Der KI-Dienst ist gerade überlastet. Bitte in ein paar Minuten noch einmal versuchen.',
+    overloaded:
+      'Der KI-Dienst ist gerade überlastet. Bitte in ein paar Minuten noch einmal versuchen.',
     timeout: 'Der KI-Dienst hat zu lange nicht geantwortet. Bitte noch einmal versuchen.',
     'too-large': 'Die Anfrage ist zu groß für dieses Modell.',
     truncated: 'Die Antwort passte nicht in die Längengrenze.',

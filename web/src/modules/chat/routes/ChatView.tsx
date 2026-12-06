@@ -138,7 +138,11 @@ export default function ChatPage() {
       <>
         <SetupHint setup={setup} />
         {setupRead ? (
-          <ThreadView threadId={selected} onBack={() => setParams({}, { replace: true })} />
+          <ThreadView
+            threadId={selected}
+            onBack={() => setParams({}, { replace: true })}
+            onNewChat={() => void create()}
+          />
         ) : (
           <div aria-busy="true" data-testid="chat-reading" />
         )}

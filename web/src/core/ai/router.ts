@@ -214,7 +214,9 @@ export function createRouter(opts: RouterOptions): AiProvider {
         const only = attempts[0]!;
         throw new AiError(only.error, only.detail, {
           attempts,
-          ...(lastError?.retryAfterMs !== undefined ? { retryAfterMs: lastError.retryAfterMs } : {}),
+          ...(lastError?.retryAfterMs !== undefined
+            ? { retryAfterMs: lastError.retryAfterMs }
+            : {}),
           ...(lastError?.status !== undefined ? { status: lastError.status } : {}),
           ...(lastError?.requestId ? { requestId: lastError.requestId } : {}),
         });

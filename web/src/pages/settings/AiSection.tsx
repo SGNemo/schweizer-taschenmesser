@@ -16,6 +16,7 @@ import {
 import { localModelOffered } from '@/core/ai/local/availability';
 import { useLocalModel } from '@/core/ai/local/state';
 import { detectOllama, type OllamaDetection } from '@/core/ai/detectOllama';
+import { ownFailureText } from '@/core/ai/failureText';
 import { PRESETS, getPreset, type PresetId } from '@/core/ai/providers/presets';
 import { coolingDown, clearCooldown } from '@/core/ai/router';
 import { testConnection, type ConnectionTest } from '@/core/ai/testConnection';
@@ -54,6 +55,23 @@ function ollamaHelp(
   if (!getPlatform().isNative) return t.ai.settings.ollamaHelpWeb(window.location.origin);
   // Only point to "Lokales Modell" when this build can actually download one there.
   return localOffered ? t.ai.settings.ollamaHelpNative : t.ai.settings.ollamaHelpNoLocal;
+}
+
+/**
+ * Title + body of a failed connection test: the shared texts (`failureText`); for a code without
+ * its own text the short label, and for a local Ollama the concrete next step.
+ */
+function testFailureText(
+  entry: ProviderEntry,
+  failure: { code: string },
+  model: string,
+  localOffered: boolean,
+): { title: string; body?: string } {
+  const s = t.ai.settings;
+  const text = ownFailureText(failure.code, { model });
+  const help = ollamaHelp(entry, failure.code, localOffered);
+  if (text) return { title: text.title, body: help ?? text.body };
+  return { title: s.testFailed(s.errors[failure.code] ?? failure.code), body: help };
 }
 
 function ProviderCard({
@@ -156,6 +174,8 @@ function ProviderCard({
   }
 
   const failure = test && test !== 'running' && !test.ok ? test : undefined;
+  /** What is missing and where to fix it – the same words as the chat's error card. */
+  const failed = failure ? testFailureText(entry, failure, draft.model, localOffered) : undefined;
 
   return (
     <li className={styles.provider} data-testid={`provider-${entry.id}`}>
@@ -351,18 +371,32 @@ function ProviderCard({
             {saved ? <span role="status">{s.saved}</span> : null}
           </div>
           {test && test !== 'running' ? (
-            <p
+            <div
               role="status"
               data-testid={`test-${entry.id}`}
               className={failure ? styles.error : undefined}
             >
-              {test.ok
-                ? s.testOk(test.ms)
-                : s.testFailed(
-                    `${s.errors[test.code] ?? test.code}${test.detail && test.detail !== test.code ? ` (${test.detail})` : ''}`,
-                  )}
-              {failure ? ` ${ollamaHelp(entry, failure.code, localOffered) ?? ''}` : ''}
-            </p>
+              {test.ok ? (
+                s.testOkDetail(test.ms, test.model, test.inputTokens, test.outputTokens)
+              ) : (
+                <>
+                  <p>
+                    <strong>{failed!.title}</strong>
+                    {failed!.body ? ` ${failed!.body}` : ''}
+                  </p>
+                  {test.detail && test.detail !== test.code ? (
+                    <details className={styles.testDetails}>
+                      <summary>{s.testDetails}</summary>
+                      <p>
+                        {test.status !== undefined ? `HTTP ${test.status} · ` : ''}
+                        {test.detail}
+                        {test.requestId ? ` · ${test.requestId}` : ''}
+                      </p>
+                    </details>
+                  ) : null}
+                </>
+              )}
+            </div>
           ) : null}
           <div className={styles.row}>
             {confirmRemove ? (

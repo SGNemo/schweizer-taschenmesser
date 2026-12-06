@@ -82,6 +82,7 @@ export function MessageView({
   onRegenerate,
   onRegenerateWith,
   onEdit,
+  onIncreaseLength,
   editRequest = 0,
 }: {
   message: Stored<Message>;
@@ -91,6 +92,8 @@ export function MessageView({
   /** Only for the last cloud answer of a chat pinned to a provider. */
   onRegenerateWith?: () => void;
   onEdit: (text: string) => void;
+  /** Opens the chat settings (answer length); offered under an answer that was cut off. */
+  onIncreaseLength?: () => void;
   /** Counts up when ↑ in the empty composer asks to edit this question. */
   editRequest?: number;
 }) {
@@ -229,6 +232,16 @@ export function MessageView({
           )}
         </div>
       )}
+      {!user && message.truncated && !editing ? (
+        <p className={styles.truncatedHint} data-testid="msg-truncated">
+          <span>{tChat.truncatedHint}</span>
+          {onIncreaseLength ? (
+            <Button variant="ghost" onClick={onIncreaseLength}>
+              {tChat.increaseLength}
+            </Button>
+          ) : null}
+        </p>
+      ) : null}
       {meta ? (
         <p className={styles.usage} aria-label={tChat.answerMeta.label} data-testid="msg-meta">
           {meta}

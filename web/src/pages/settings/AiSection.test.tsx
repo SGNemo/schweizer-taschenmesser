@@ -11,6 +11,7 @@ import { createFakeLocalModel } from '@/core/platform/fakeLocalModel';
 import { createWebPlatform } from '@/core/platform/web';
 import { useLocalModel } from '@/core/ai/local/state';
 import { t } from '@/strings';
+import { tAi } from '@/strings.ai';
 import { AiSection } from './AiSection';
 
 const s = t.ai.settings;
@@ -207,7 +208,11 @@ describe('AI settings', () => {
         return new Response(
           JSON.stringify(
             status === 200
-              ? { choices: [{ message: { content: 'ok' } }] }
+              ? {
+                  model: 'llama-test',
+                  choices: [{ message: { content: 'ok' } }],
+                  usage: { prompt_tokens: 12, completion_tokens: 1 },
+                }
               : { error: { message: 'bad key' } },
           ),
           { status, headers: { 'content-type': 'application/json' } },
@@ -220,7 +225,7 @@ describe('AI settings', () => {
     await user.type(within(card).getByLabelText(s.apiKey), 'gsk-typed');
     await user.click(within(card).getByRole('button', { name: s.test }));
     expect(await within(card).findByTestId('test-groq')).toHaveTextContent(
-      /Verbindung funktioniert/,
+      /^Verbindung steht · \d+ ms · llama-test · 12 \+ 1 Token$/,
     );
     expect(String((calls[0]!.headers as Record<string, string>).authorization)).toBe(
       'Bearer gsk-typed',
@@ -229,11 +234,14 @@ describe('AI settings', () => {
 
     status = 401;
     await user.click(within(card).getByRole('button', { name: s.test }));
+    // The same words as the chat's error card: what happened and where to fix it; the provider's
+    // message stays folded.
     await waitFor(() =>
-      expect(within(card).getByTestId('test-groq')).toHaveTextContent(
-        s.testFailed(`${s.errors.auth!} (HTTP 401: bad key)`),
-      ),
+      expect(within(card).getByTestId('test-groq')).toHaveTextContent(tAi.failure.auth.title),
     );
+    const result = within(card).getByTestId('test-groq');
+    expect(result).toHaveTextContent(tAi.failure.auth.body);
+    expect(result).toHaveTextContent('HTTP 401 · HTTP 401: bad key');
   });
 
   it('removes a provider after confirmation, together with its key', async () => {

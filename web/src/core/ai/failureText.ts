@@ -19,6 +19,11 @@ export interface FailureContext {
 
 /** Title and body for an error code (`AiErrorCode` or a caller's own code); unknown codes get the fallback. */
 export function failureText(code: string, ctx: FailureContext = {}): FailureText {
+  return ownFailureText(code, ctx) ?? tAi.failure.fallback;
+}
+
+/** Like `failureText`, but `undefined` for a code without its own text. */
+export function ownFailureText(code: string, ctx: FailureContext = {}): FailureText | undefined {
   const f = tAi.failure;
   const model = ctx.model?.trim() || undefined;
   switch (code) {
@@ -58,6 +63,6 @@ export function failureText(code: string, ctx: FailureContext = {}): FailureText
     case 'not-configured':
       return f.notConfigured;
     default:
-      return f.fallback;
+      return undefined;
   }
 }
