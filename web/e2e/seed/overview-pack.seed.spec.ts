@@ -189,7 +189,10 @@ const desktops = [
   { width: 1280, height: 800, cols: 2 },
   { width: 1440, height: 900, cols: 2 },
   { width: 1600, height: 900, cols: 2 },
+  // 2560×1440 at 150 % and 125 % Windows scaling
+  { width: 1707, height: 960, cols: 2 },
   { width: 1920, height: 1080, cols: 3 },
+  { width: 2048, height: 1152, cols: 3 },
   { width: 2560, height: 1440, cols: 4 },
 ];
 for (const vp of desktops)
@@ -210,6 +213,7 @@ for (const view of ['calm', 'cockpit'] as const)
   for (const vp of [
     { width: 1280, height: 800 },
     { width: 1920, height: 1080 },
+    { width: 2560, height: 1440 },
   ])
     test.describe(`overview packing – ${view} view ${vp.width}`, () => {
       test.use({ viewport: vp, seeded: { scale: 'medium', desktop: true, preview: true } });
