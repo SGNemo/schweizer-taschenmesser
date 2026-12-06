@@ -1,8 +1,8 @@
 /**
  * Permanent redirects of the old German settings addresses (QA round 7, S5): `/settings/benachrichtigungen`
  * → `/settings/notifications`, `/settings/module/<id>` → `/settings/modules/<id>`. Query and hash
- * (section, field) are kept, the history entry is replaced. Kept small on purpose: it runs before the
- * settings code is loaded. Never remove: bookmarks, shared links and old notifications still carry them.
+ * (section, field) are kept, the history entry is replaced. They sit under the settings layout, so
+ * that code loads first and the redirect follows on the first render. Never remove: bookmarks, shared links and old notifications still carry them.
  */
 import type { ReactNode } from 'react';
 import { Navigate, useLocation, useParams } from 'react-router';

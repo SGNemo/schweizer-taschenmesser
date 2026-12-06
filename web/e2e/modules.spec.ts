@@ -184,7 +184,7 @@ test.describe('shell', () => {
     await page.getByRole('button', { name: 'Suchen' }).click();
     await page.getByRole('combobox').fill('einst');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/settings(\/allgemein)?$/);
+    await expect(page).toHaveURL(/\/settings(\/general)?$/);
   });
 
   test('Ctrl+K opens the palette on desktop', async ({ page }, info) => {

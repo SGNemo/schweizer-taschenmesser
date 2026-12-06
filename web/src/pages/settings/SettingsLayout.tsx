@@ -690,7 +690,7 @@ export function CategoryPage() {
         </Link>
       </EmptyState>
     );
-  // Old links `/settings/modules#module-<id>[--field]` arrive on the module's own page.
+  // Old links `/settings/module#module-<id>[--field]` (now redirected to `/settings/modules#…`) arrive on the module's own page.
   const legacyModule =
     category === 'module' ? /^#module-([^-]+(?:-[^-]+)*?)(?:--(.+))?$/.exec(hash) : null;
   if (legacyModule && sections.some((x) => x.id === `module-${legacyModule[1]}`))

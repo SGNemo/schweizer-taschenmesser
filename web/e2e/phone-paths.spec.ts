@@ -271,7 +271,7 @@ test.describe('ten paths', () => {
         .getByRole('navigation', { name: 'Einstellungs-Kategorien' })
         .getByRole('link', { name: /Darstellung/ }),
     );
-    await expect(page).toHaveURL(/\/settings\/darstellung$/);
+    await expect(page).toHaveURL(/\/settings\/appearance$/);
     const group = page.getByTestId('appearance-group-theme');
     await s.tap(group.locator('summary'));
     await s.tap(page.locator('#appearance--theme').getByRole('button', { name: 'Dunkel' }));

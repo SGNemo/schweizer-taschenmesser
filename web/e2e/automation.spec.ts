@@ -57,6 +57,6 @@ test.describe('Automatisierungen', () => {
       page.getByRole('option', { name: /Letzte Regel-Ausführung rückgängig/ }),
     ).toBeVisible();
     await page.getByRole('option', { name: /Regel-Protokoll öffnen/ }).click();
-    await expect(page).toHaveURL(/benachrichtigungen#automation-log/);
+    await expect(page).toHaveURL(/notifications#automation-log/);
   });
 });

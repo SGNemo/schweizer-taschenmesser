@@ -222,7 +222,7 @@ test.describe('shell: phone', () => {
     await expect(sheet.getByRole('button', { name: 'Werkzeuge' })).toBeVisible();
     await expect(sheet.getByRole('link', { name: 'Modul-Bibliothek' })).toBeVisible();
     await sheet.getByRole('link', { name: 'Einstellungen' }).click();
-    await expect(page).toHaveURL(/\/settings(\/allgemein)?$/);
+    await expect(page).toHaveURL(/\/settings(\/general)?$/);
   });
 });
 
