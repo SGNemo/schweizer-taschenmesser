@@ -22,7 +22,20 @@ import { today } from '@/core/time/dates';
 import { settingsPath } from '@/core/settings/registry/paths';
 import { t } from '@/strings';
 import { tLegal } from '@/strings.legal';
-import { Button, Checkbox, Dialog, Icon, IconButton, SelectField, TextArea, TextField } from '@/ui';
+import {
+  Button,
+  Checkbox,
+  Dialog,
+  HeadSurface,
+  Icon,
+  IconButton,
+  RowMenu,
+  SelectField,
+  Skeleton,
+  TextArea,
+  TextField,
+} from '@/ui';
+import { useModuleIdentity } from '@/core/modules/identityContext';
 import { buildContext, contextModules } from '../context';
 import {
   addQuestion,
@@ -43,6 +56,8 @@ import { Markdown } from '../markdown';
 import { useStickToBottom } from '../scroll';
 import { ChatError, type ChatFailure } from './ChatError';
 import { MessageView } from './MessageView';
+import { SetupBadges } from './SetupBadges';
+import { MODEL_SUGGESTIONS, useThreadSetup } from './useThreadSetup';
 import { tChat } from '@/strings.chat';
 
 export function ThreadView({
@@ -71,7 +86,15 @@ export function ThreadView({
   const [choosing, setChoosing] = useState<ProviderOption[]>();
   const [askExport, setAskExport] = useState(false);
   const [otherModel, setOtherModel] = useState<string[]>();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [modelChoice, setModelChoice] = useState(false);
+  /** Text arrived during the current answer (its stored message then needs no entrance of its own). */
+  const [streamed, setStreamed] = useState(false);
+  /** Ids present when the chat was opened (they never move) and those that appeared later and fade in. */
+  const [motion, setMotion] = useState<{ known: Set<string>; fresh: Set<string> }>();
   const aiConfig = useAiConfig();
+  const identity = useModuleIdentity();
+  const setup = useThreadSetup(thread);
   const controller = useRef<AbortController | undefined>(undefined);
   const [editRequest, setEditRequest] = useState(0);
   // Follows the live answer only while the reader is at the bottom.
@@ -104,6 +127,24 @@ export function ThreadView({
     return () => window.removeEventListener('keydown', onKey);
   }, [busy, lastQuestionId]);
 
+  if (messages) {
+    if (!motion) {
+      setMotion({ known: new Set(messages.map((m) => m.id)), fresh: new Set() });
+    } else {
+      const unseen = messages.filter((m) => !motion.known.has(m.id));
+      if (unseen.length > 0) {
+        const known = new Set(motion.known);
+        const fresh = new Set(motion.fresh);
+        for (const m of unseen) {
+          known.add(m.id);
+          // A streamed answer already came in with its live text: its stored copy does not move again.
+          if (m.role === 'user' || !(streamed || streaming)) fresh.add(m.id);
+        }
+        setMotion({ known, fresh });
+      }
+    }
+  }
+
   if (!thread || !messages) return null;
 
   /** `model`: "Mit anderem Modell neu generieren" – for this one answer, same provider. */
@@ -113,13 +154,17 @@ export function ThreadView({
     setBusy(true);
     setError(undefined);
     setStreaming('');
+    setStreamed(false);
     await useLocalModel.getState().refresh();
     const provider = await createRouterProvider(await loadAiConfig());
     const result = await generateReply(threadId, {
       provider,
       signal: ctl.signal,
       ...(model ? { model } : {}),
-      onToken: (piece) => setStreaming((s) => s + piece),
+      onToken: (piece) => {
+        setStreaming((s) => s + piece);
+        setStreamed(true);
+      },
     });
     setBusy(false);
     setStreaming('');
@@ -246,62 +291,76 @@ export function ThreadView({
 
   return (
     <section aria-label={thread.title}>
-      <div className={styles.head}>
-        <IconButton label={tChat.back} onClick={onBack}>
-          <Icon name="chevronLeft" size={20} />
-        </IconButton>
-        {renaming !== undefined ? (
-          <form
-            style={{ flex: 1 }}
-            onSubmit={(e) => {
-              e.preventDefault();
-              const title = renaming.trim();
-              if (title) void threadRepo.update(threadId, { title, autoTitle: false });
-              setRenaming(undefined);
-            }}
-          >
-            <TextField
-              label={tChat.rename}
-              labelHidden
-              value={renaming}
-              onChange={(e) => setRenaming(e.target.value)}
-              data-autofocus
-            />
-          </form>
-        ) : (
-          <h2 className={styles.headTitle}>{thread.title}</h2>
-        )}
-        <IconButton label={tChat.rename} onClick={() => setRenaming(thread.title)}>
-          <Icon name="edit" size={18} />
-        </IconButton>
-        <IconButton
-          label={thread.pinned ? tChat.unpin : tChat.pin}
-          onClick={() => void threadRepo.update(threadId, { pinned: !thread.pinned })}
-        >
-          <Icon name="pin" size={18} />
-        </IconButton>
-        <IconButton label={tChat.systemPrompt} onClick={() => setSettingsOpen(true)}>
-          <Icon name="settings" size={18} />
-        </IconButton>
-        <IconButton
-          label={tChat.export}
-          onClick={() =>
-            // Thinking goes into the export only when the user says so.
-            messages.some((m) => m.thinking) ? setAskExport(true) : exportChat(false)
-          }
-        >
-          <Icon name="download" size={18} />
-        </IconButton>
-        <IconButton
-          label={thread.archived ? tChat.unarchive : tChat.archive}
-          onClick={() => void threadRepo.update(threadId, { archived: !thread.archived })}
-        >
-          <Icon name="package" size={18} />
-        </IconButton>
-        <IconButton label={tChat.delete} onClick={() => setConfirmDelete(true)}>
-          <Icon name="trash" size={18} />
-        </IconButton>
-      </div>
+      <HeadSurface as="header" hue={identity?.hue} size="compact" className={styles.head}>
+        <div className={styles.headRow}>
+          <IconButton label={tChat.back} onClick={onBack}>
+            <Icon name="chevronLeft" size={20} />
+          </IconButton>
+          {renaming !== undefined ? (
+            <form
+              className={styles.renameForm}
+              onSubmit={(e) => {
+                e.preventDefault();
+                const title = renaming.trim();
+                if (title) void threadRepo.update(threadId, { title, autoTitle: false });
+                setRenaming(undefined);
+              }}
+            >
+              <TextField
+                label={tChat.rename}
+                labelHidden
+                value={renaming}
+                onChange={(e) => setRenaming(e.target.value)}
+                data-autofocus
+              />
+            </form>
+          ) : (
+            <h2 className={styles.headTitle}>{thread.title}</h2>
+          )}
+          <IconButton label={tChat.systemPrompt} onClick={() => setSettingsOpen(true)}>
+            <Icon name="settings" size={18} />
+          </IconButton>
+          <RowMenu
+            label={tChat.more}
+            open={menuOpen}
+            onOpenChange={setMenuOpen}
+            items={[
+              { id: 'rename', label: tChat.rename, onSelect: () => setRenaming(thread.title) },
+              {
+                id: 'pin',
+                label: thread.pinned ? tChat.unpin : tChat.pin,
+                onSelect: () => void threadRepo.update(threadId, { pinned: !thread.pinned }),
+              },
+              {
+                id: 'export',
+                label: tChat.export,
+                // Thinking goes into the export only when the user says so.
+                onSelect: () =>
+                  messages.some((m) => m.thinking) ? setAskExport(true) : exportChat(false),
+              },
+              {
+                id: 'archive',
+                label: thread.archived ? tChat.unarchive : tChat.archive,
+                onSelect: () => void threadRepo.update(threadId, { archived: !thread.archived }),
+              },
+              {
+                id: 'delete',
+                label: tChat.delete,
+                danger: true,
+                onSelect: () => setConfirmDelete(true),
+              },
+            ]}
+          />
+        </div>
+        <SetupBadges
+          thread={thread}
+          threadId={threadId}
+          setup={setup}
+          modelOpen={modelChoice}
+          onModelOpen={setModelChoice}
+          onOtherModel={() => setSettingsOpen(true)}
+        />
+      </HeadSurface>
 
       <div className={styles.messages} aria-live="polite">
         {messages.map((m) => (
@@ -309,6 +368,7 @@ export function ThreadView({
             key={m.id}
             message={m}
             busy={busy}
+            fresh={!!motion?.fresh.has(m.id)}
             isLastAnswer={m.id === lastAnswerId}
             editRequest={m.id === lastQuestionId ? editRequest : 0}
             onRegenerate={() => void dropLastAnswer(threadId).then(() => reply())}
@@ -325,11 +385,27 @@ export function ThreadView({
         ))}
         {busy && streaming ? (
           // The same safe renderer as a finished answer (no HTML, safe links); an open code fence stays a code block.
-          <article className={styles.msg} data-testid="msg-streaming">
+          <article
+            className={`${styles.msg} ${styles.answer} ${styles.fresh}`}
+            data-testid="msg-streaming"
+          >
             <div className={styles.body}>
               <Markdown text={streaming} />
             </div>
           </article>
+        ) : null}
+        {busy && !streaming ? (
+          // Waiting for the first word: three quiet lines where the answer will be.
+          <div
+            className={`${styles.msg} ${styles.answer} ${styles.fresh} ${styles.waiting}`}
+            role="status"
+            data-testid="chat-waiting"
+          >
+            <span className="sr-only">{tChat.waiting}</span>
+            <Skeleton width="92%" height="0.875rem" />
+            <Skeleton width="78%" height="0.875rem" />
+            <Skeleton width="54%" height="0.875rem" />
+          </div>
         ) : null}
         <div ref={live} aria-hidden="true" />
         {error ? (
@@ -679,8 +755,6 @@ function OtherModel({
   );
 }
 
-/** Suggestions only (free text wins): model names change often, the Console has the full list. */
-const MODEL_SUGGESTIONS = ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'] as const;
 const MAX_TOKEN_OPTIONS = MAX_TOKEN_STRINGS.map(Number);
 
 /** Engine, agent options, own instruction and the modules this chat may read. */

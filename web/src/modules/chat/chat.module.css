@@ -6,11 +6,17 @@
 .layout[data-after-hint] {
   margin-top: var(--space-4);
 }
+/* The chat's head (Gesprächsfaden): a band in the module hue (`HeadSurface`, `--head-gradient`; "Ruhig" and
+   "Modulfarben: Aus" flatten it). Row 1: back, title, settings, ⋯; row 2: what the next answer runs with. */
 .head {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+.headRow {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
+  gap: var(--space-1);
 }
 .headTitle {
   flex: 1;
@@ -19,37 +25,225 @@
   font-size: var(--text-lg);
   overflow-wrap: anywhere;
 }
-.messages {
-  display: grid;
-  gap: var(--space-3);
-  margin: var(--space-4) 0;
+.renameForm {
+  flex: 1;
+  min-width: 0;
 }
-/* Speech bubbles on tone steps: the answer sits on the left as a raised surface with a small corner at the lower left,
-   your message on the right as a recess (told by side and tone, not by the accent). */
-.msg {
+/* Setup badges: colour = cost class, always with its word (and an icon for the top step); never red. The soft status
+   backgrounds are mixed over the surface here (not over the tinted band), the pair tokens.test.ts checks. */
+.setupRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-inline-start: calc(var(--touch) + var(--space-1));
+}
+.setupBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  min-height: var(--touch);
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+button.setupBadge {
+  cursor: pointer;
+}
+button.setupBadge:focus-visible,
+.answerBadge:is(button):focus-visible,
+.choice:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.setupBadge[data-tier='low'] {
+  background: color-mix(in srgb, var(--success) 15%, var(--surface));
+  color: var(--success-ink);
+}
+.setupBadge[data-tier='high'] {
+  background: color-mix(in srgb, var(--warning) 15%, var(--surface));
+  color: var(--warning-ink);
+}
+/* The top step: the warning hue one step stronger (its edge) plus the alert icon, never red. */
+.setupBadge[data-tier='top'] {
+  border-color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 15%, var(--surface));
+  color: var(--warning-ink);
+}
+.setupText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.choices {
   display: grid;
   gap: var(--space-1);
-  max-width: min(100%, 48rem);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) var(--radius-sm);
-  background: var(--surface-raised);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.user {
-  margin-left: auto;
-  background: var(--surface-sunken);
-  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
-}
-.msgHead {
+.choice {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-2);
+  width: 100%;
+  min-height: var(--touch);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.choice:hover,
+.choice[aria-pressed='true'] {
+  background: var(--surface-2);
+}
+.choiceText {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.choiceMain {
+  font-weight: var(--weight-medium);
+}
+.choiceSub {
   color: var(--text-muted);
   font-size: var(--text-meta);
 }
-.msgActions {
+/* More air between turns than within one: a question sits close to its answer, the next question steps away. */
+.messages {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-4) 0;
+}
+.messages > .user:not(:first-child) {
+  margin-block-start: var(--space-5);
+}
+.msg {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+/* Your message: a soft bubble on the right in the module hue (`--widget-tint`, flattened by the quiet modes). */
+.user {
+  justify-items: end;
+}
+.bubble {
+  max-width: min(85%, 34rem);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
+  background: color-mix(in srgb, var(--module-color) var(--widget-tint), var(--surface));
+  color: var(--text);
+  overflow-wrap: anywhere;
+  line-height: var(--leading);
+}
+.bubble p {
+  margin: 0;
+}
+.userText {
+  white-space: pre-wrap;
+}
+.attached {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-block-end: var(--space-1);
+  font-size: var(--text-meta);
+}
+.userActions {
+  display: flex;
+  justify-content: flex-end;
+  color: var(--text-muted);
+}
+.user .editor {
+  justify-self: stretch;
+}
+/* The answer: open running text, no bubble; a quiet badge above, a muted action row below. */
+.answer {
+  max-width: 68ch;
+}
+.answerHead {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+}
+.answerBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-meta);
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.answerBadge:is(button) {
+  padding-inline-end: var(--space-2);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.answerBadge:is(button):hover {
+  color: var(--text);
+}
+/* The model's cost class as a small dot beside the words (its word is read out and shown on hover). */
+.tierDot {
+  flex: none;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+}
+.answerBadge[data-tier='low'] .tierDot {
+  background: var(--success);
+}
+.answerBadge[data-tier='high'] .tierDot,
+.answerBadge[data-tier='top'] .tierDot {
+  background: var(--warning);
+}
+.answerBadge[data-tier='top'] .tierDot {
+  background: var(--warning-ink);
+}
+.answerActions {
   display: flex;
   gap: var(--space-1);
-  margin-left: auto;
+  color: var(--text-muted);
+}
+/* Messages that appear after the chat was opened come in softly; the history present at the start stays still. */
+.fresh {
+  animation: msg-in var(--dur) var(--ease-out) both;
+}
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fresh {
+    animation: none;
+  }
+}
+.waiting {
+  gap: var(--space-2);
+  padding-block: var(--space-2);
 }
 .body {
   overflow-wrap: anywhere;

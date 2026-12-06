@@ -169,7 +169,9 @@ test.describe('Chat', () => {
     );
     await expect(answer.getByRole('link', { name: 'böse' })).toHaveCount(0);
     await expect(answer.locator('img')).toHaveCount(0);
-    await expect(answer.getByText('Cloud')).toBeVisible();
+    // The quiet badge above the answer: model and its cost class; the provider stays readable.
+    await expect(answer.getByTestId('msg-badge')).toContainText('claude-sonnet-5-5');
+    await expect(answer.getByTestId('msg-badge')).toContainText('Cloud');
 
     await input.fill('Und danach?');
     await page.getByRole('button', { name: 'Senden' }).click();
@@ -247,12 +249,14 @@ test.describe('Chat', () => {
     await thinking.getByText('Nachdenken').click();
     await expect(thinking.getByText('Ich überlege kurz.')).toBeVisible();
 
-    await answer.getByRole('button', { name: 'Mit anderem Modell neu generieren' }).click();
+    // On the last cloud answer the badge itself opens "Mit anderem Modell neu erzeugen".
+    await expect(answer.getByTestId('msg-badge')).toContainText('claude-sonnet-5-5');
+    await answer.getByRole('button', { name: /Mit anderem Modell neu erzeugen/ }).click();
     await page.getByRole('combobox', { name: 'Modell', exact: true }).fill('claude-haiku-5-5');
     await page.getByTestId('chat-regenerate-confirm').click();
     await expect(page.getByTestId('msg-assistant')).toHaveCount(1);
     await expect(page.getByTestId('msg-assistant').first()).toContainText('Zweite Fassung');
-    await expect(page.getByTestId('msg-meta').first()).toContainText('claude-haiku-5-5');
+    await expect(page.getByTestId('msg-badge').first()).toContainText('claude-haiku-5-5');
     expect(sent).toHaveLength(2);
     expect(sent[1]!.body.model).toBe('claude-haiku-5-5');
   });
@@ -315,7 +319,8 @@ test.describe('Chat', () => {
     await mockClaude(page, ['ok']);
     await setUp(page);
     await page.goto('/chat?new=1');
-    await page.getByRole('button', { name: 'Chat löschen' }).click();
+    await page.getByRole('button', { name: 'Weitere Aktionen' }).click();
+    await page.getByRole('menuitem', { name: 'Chat löschen' }).click();
     await page.getByTestId('chat-delete-confirm').click();
     await expect(page.getByText('Noch kein Chat.', { exact: false })).toBeVisible();
   });
