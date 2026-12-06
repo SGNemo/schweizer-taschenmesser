@@ -103,12 +103,15 @@ test.describe('Calendar polish (UI round 6)', () => {
     expect(t.width).toBeGreaterThan(250);
   });
 
-  test('U15: an empty calendar offers "Termin eintragen" once', async ({ page }) => {
+  test('U15: an empty calendar offers "Termin eintragen" once', async ({ page, isMobile }) => {
     await page.clock.install({ time: new Date('2026-11-03T10:00:00') });
     await ready(page, '/calendar?view=month&date=2026-11-03');
     await expect(page.getByTestId('calendar-free')).toBeVisible();
     // Once on either device: the head's button on the desktop, the plus of the bottom bar on the phone.
-    await expect(page.getByRole('button', { name: /Termin eintragen/ })).toHaveCount(1);
+    // (the phone's plus is named "Neu: Termin", the module's noun after the visible "Neu")
+    await expect(
+      page.getByRole('button', { name: isMobile ? 'Neu: Termin' : /Termin eintragen/ }),
+    ).toHaveCount(1);
   });
 
   test('U16 + U17: one heading size, and the head keeps its height on the reminders tab', async ({
