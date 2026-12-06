@@ -97,6 +97,7 @@ import {
   writeSectionState,
   type SectionId,
 } from './areaSections';
+import { PinnedTools } from './PinnedTools';
 import { gridColumns, SETTLE_CAP_MS, stagedCards, useGridBuildUp, usePackedGrid } from './masonry';
 
 import styles from './Home.module.css';
@@ -559,6 +560,8 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
         />
       )}
 
+      {/* Tools pinned at the tool (`PinnedTools.tsx`): nothing pinned, nothing shown. */}
+      {cockpit || editing ? null : <PinnedTools />}
       {cockpit ? null : (
         <>
           <WelcomeCard />

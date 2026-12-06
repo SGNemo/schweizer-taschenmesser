@@ -26,13 +26,15 @@ interface StageProps {
   heading?: boolean;
   /** Set when the head may offer "In eigenem Fenster öffnen". */
   onDetach?: () => void;
+  /** "An Übersicht anheften" / "Von Übersicht lösen" (the overview's quick bar, `home/PinnedTools.tsx`). */
+  pin?: { pinned: boolean; onToggle: () => void };
 }
 
 /**
  * One tool in its own colours: a head (plate, one line what it does, the signature) on a tinted
  * surface, then the tool. Used by the panel and by the detached window.
  */
-export const ToolStage = ({ tool, heading = false, onDetach }: StageProps) => (
+export const ToolStage = ({ tool, heading = false, onDetach, pin }: StageProps) => (
   <HeadSurface
     as="section"
     className={styles.stage}
@@ -56,11 +58,27 @@ export const ToolStage = ({ tool, heading = false, onDetach }: StageProps) => (
       <span className={styles.signature}>
         <SignatureMark id={tool.identity.signature} size={40} />
       </span>
-      {onDetach ? (
-        <Button variant="ghost" size="sm" className={styles.detach} onClick={onDetach}>
-          <Icon name="external" size={16} />
-          {t.tools.panel.detach}
-        </Button>
+      {pin || onDetach ? (
+        <span className={styles.headActions}>
+          {pin ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={pin.onToggle}
+              data-testid="tool-pin"
+              data-pinned={pin.pinned ? '' : undefined}
+            >
+              <Icon name="pin" size={16} />
+              {pin.pinned ? t.tools.pin.remove : t.tools.pin.add}
+            </Button>
+          ) : null}
+          {onDetach ? (
+            <Button variant="ghost" size="sm" onClick={onDetach}>
+              <Icon name="external" size={16} />
+              {t.tools.panel.detach}
+            </Button>
+          ) : null}
+        </span>
       ) : null}
     </header>
     <div className={styles.body}>

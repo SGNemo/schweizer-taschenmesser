@@ -1496,6 +1496,19 @@ export const de = {
       scratchHint: 'Notizzettel in Notizen',
       number: (n: number) => `Alt+${n}`,
     },
+    pin: {
+      add: 'An Übersicht anheften',
+      remove: 'Von Übersicht lösen',
+      addNamed: (name: string) => `${name} an die Übersicht anheften`,
+      removeNamed: (name: string) => `${name} von der Übersicht lösen`,
+      added: (name: string) => `${name} steht jetzt oben in der Übersicht.`,
+      removed: (name: string) => `${name} ist von der Übersicht gelöst.`,
+      bar: 'Angeheftete Werkzeuge',
+      open: (name: string) => `${name} öffnen`,
+      moveHint: 'Ziehen oder Alt+Pfeiltaste ändert die Reihenfolge.',
+      moved: (name: string, place: number, count: number) =>
+        `${name} steht an Stelle ${place} von ${count}.`,
+    },
     library: {
       title: 'Werkzeuge',
       intro:
