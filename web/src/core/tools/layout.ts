@@ -102,6 +102,18 @@ export const pinnedTools = (
   saved: ToolsSettings,
 ): ToolManifest[] => (saved.pinned ?? []).flatMap((id) => active.filter((tool) => tool.id === id));
 
+/**
+ * The pinned ids of a stored settings row (legacy ids migrated). Read from `pinned` alone: a row holds only what
+ * differs from the defaults, so the whole row does not parse as `ToolsSettings`, and falling back to the defaults
+ * dropped every earlier pin (pin two tools, only the second stayed).
+ */
+export function pinnedOfRow(row: Readonly<Record<string, unknown>>): string[] | undefined {
+  const raw = row.pinned;
+  if (!Array.isArray(raw)) return undefined;
+  const ids = raw.filter((id): id is string => typeof id === 'string');
+  return migrateToolIds({ ...DEFAULT_TOOLS, pinned: ids }).pinned;
+}
+
 /** The pinned ids with `id` added at the end (`on`) or taken out. */
 export function withPinned(
   pinned: readonly string[] | undefined,

@@ -9,7 +9,7 @@ import {
   type DragEndEvent,
 } from '@dnd-kit/core';
 import { arrayMove, rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
+import { CSS as DndCss } from '@dnd-kit/utilities';
 import { useTools } from '@/core/tools/state';
 import type { ToolManifest } from '@/core/tools/types';
 import { ToolPlate } from '@/layout/tools/ToolPlate';
@@ -46,7 +46,9 @@ export function PinnedTools() {
     const id = refocus.current;
     if (!id) return;
     refocus.current = undefined;
-    document.querySelector<HTMLElement>(`[data-pinned-tool="${CSS.escape(id)}"]`)?.focus();
+    Array.from(document.querySelectorAll<HTMLElement>('[data-pinned-tool]'))
+      .find((el) => el.dataset.pinnedTool === id)
+      ?.focus();
   });
   if (!tools || shown.length === 0) return null;
 
@@ -77,7 +79,13 @@ export function PinnedTools() {
   };
 
   return (
-    <nav className={styles.bar} aria-label={t.tools.pin.bar} data-testid="pinned-tools">
+    <nav
+      className={styles.bar}
+      aria-label={t.tools.pin.bar}
+      data-testid="pinned-tools"
+      // A new order is shown at once and stored after it: set until the stored one is the shown one.
+      data-saving={held ? '' : undefined}
+    >
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={ids} strategy={rectSortingStrategy}>
           <ul className={styles.list} aria-describedby={hintId}>
@@ -118,7 +126,7 @@ function Chip({
     <li
       ref={setNodeRef}
       className={styles.item}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
+      style={{ transform: DndCss.Transform.toString(transform), transition }}
       data-dragging={isDragging ? '' : undefined}
     >
       <button

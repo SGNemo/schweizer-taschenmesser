@@ -7,6 +7,7 @@ import {
   migrateToolIds,
   moveTool,
   orderTools,
+  pinnedOfRow,
   pinnedTools,
   reorderPinned,
   toolsSettingsSchema,
@@ -57,9 +58,6 @@ export interface ToolsState {
   reorderPinned(ids: string[]): Promise<void>;
 }
 
-const storedPinned = (v: Readonly<Record<string, unknown>>): string[] | undefined =>
-  migrateToolIds(toolsSettingsSchema.catch(DEFAULT_TOOLS).parse(v)).pinned;
-
 export function useTools(): ToolsState | undefined {
   const [stored, patch] = useSettings(TOOLS_SCOPE, toolsSettingsSchema, DEFAULT_TOOLS);
   const showPreview = useUiStore((s) => s.showPreview);
@@ -80,7 +78,7 @@ export function useTools(): ToolsState | undefined {
     setPinned: (id, on) =>
       updateSettings(
         TOOLS_SCOPE,
-        (v) => ({ pinned: withPinned(storedPinned(v), id, on) }),
+        (v) => ({ pinned: withPinned(pinnedOfRow(v), id, on) }),
         DEFAULT_TOOLS,
       ),
     reorderPinned: (ids) => patch({ pinned: reorderPinned(values.pinned, ids) }),
