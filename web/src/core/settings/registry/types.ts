@@ -96,6 +96,12 @@ export interface SettingsSectionDef {
   group?: string;
   /** `advanced` sections sit behind the category's "Erweitert" fold (default `basic`). */
   level?: SettingsLevel;
+  /**
+   * Far down its tab (below the first screen) and with heavy code (legal texts, licence lists): the tab does not wait
+   * for it (`TabBody`), it appears in place when its code is there. "Über Nemo" waited for all twelve sections and
+   * opened after about 2 s at 4× CPU (fix 2026-12).
+   */
+  deferred?: boolean;
   /** Where the values of the section live; shown as a small label. Default: not shown. */
   scope?: SettingsScope;
   fields?: readonly SettingsFieldRef[];

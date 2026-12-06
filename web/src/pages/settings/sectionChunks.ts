@@ -154,3 +154,17 @@ export const ProtectSection = lazyOnline<object>(() =>
 export const AccessSection = lazyOnline<object>(() =>
   import('./SecuritySections').then((m) => ({ default: m.AccessSection })),
 );
+
+/**
+ * Loads the code of the sections "Über Nemo" shows at once while the settings are open anyway. Its first visit
+ * otherwise suspended twice (the route commit, then the sections' own boundaries) and React held each reveal back
+ * for its fallback throttle (~300 ms): 0.6 s of an empty tab. Deferred sections (licenses, diagnostics …) are left
+ * to their first render, they appear in place below.
+ */
+export const preloadAboutSections = (): Promise<unknown> =>
+  Promise.all([
+    AboutSection.preload(),
+    AboutUpdatesSection.preload(),
+    LinksSection.preload(),
+    SupporterSection.preload(),
+  ]);
