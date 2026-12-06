@@ -14,6 +14,7 @@ import { Button, Dialog, Icon, SensitiveValue } from '@/ui';
 import type { FreeGoing, FreeResult } from '../free';
 import type { Account } from '../schema';
 import type { FinanceData } from '../types';
+import { freeOver } from '../freeView';
 import { AccountEditor } from './Editors';
 import { dayOfMonth, Masked, Num, sentence, shortDate, weekdayName } from './Amounts';
 import styles from '../widgets/FreeWidget.module.css';
@@ -136,6 +137,12 @@ export function FormulaBody({
       <Num>{money(m)}</Num>
     </SensitiveValue>
   );
+  // Per day / per week: "12,90 € über" where the view went past 0, the same words as the figure (QA 7 G2), never 0,00 €.
+  const viewAmount = (view: 'today' | 'week', m: number): ReactNode => {
+    const over = freeOver(free, view);
+    if (over === 0) return amount(m);
+    return hide ? <Masked /> : <Num>{t.finance.free.over(money(over))}</Num>;
+  };
   const minus = (m: number): ReactNode =>
     hide ? <Masked /> : <Num>{money(m === 0 ? 0 : -m)}</Num>;
   const name = (id: string) => data.accounts.find((a) => a.id === id)?.name ?? '';
@@ -270,13 +277,13 @@ export function FormulaBody({
               </div>
               <div className={styles.fxRow}>
                 <span>{arrowLine(tFinance.sheet.perDay(free.days))}</span>
-                <span className={styles.fxValue}>{amount(free.todayMinor)}</span>
+                <span className={styles.fxValue}>{viewAmount('today', free.todayMinor)}</span>
               </div>
               <div className={styles.fxRow}>
                 <span>
                   {arrowLine(tFinance.sheet.perWeek(weekdayName(lastWeekDay), free.weekDays))}
                 </span>
-                <span className={styles.fxValue}>{amount(free.weekMinor)}</span>
+                <span className={styles.fxValue}>{viewAmount('week', free.weekMinor)}</span>
               </div>
             </>
           )}
