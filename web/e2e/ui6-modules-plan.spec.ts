@@ -84,7 +84,8 @@ test('U21: on the phone a waiting row gives its width to the title; "Auf heute" 
   const width = await group
     .getByRole('button', { name: /^Alte Sache/ })
     .evaluate((el) => el.getBoundingClientRect().width);
-  expect(width).toBeGreaterThanOrEqual(260);
+  // 256: the shared DoneTick is drawn at 26 px (the old ToDos tick at 24), so the title gives up those 2 px.
+  expect(width).toBeGreaterThanOrEqual(256);
 
   await group.getByRole('button', { name: 'Weitere Aktionen' }).click();
   // „Auf heute“ without the planner; with it „Heute“ among the due dates (T9) – both set only the date.

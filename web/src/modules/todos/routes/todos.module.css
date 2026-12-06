@@ -43,54 +43,6 @@
     display: none;
   }
 }
-/* The ToDos tick: a round check in the module colour (pantry has squares, habits rings). Still a native checkbox. */
-.check {
-  flex: none;
-  appearance: none;
-  display: grid;
-  place-content: center;
-  /* 24 px: WCAG 2.2 minimum target for inline controls. */
-  width: 1.5rem;
-  height: 1.5rem;
-  margin: 0;
-  border: 2px solid var(--module-color);
-  border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--module-color) 8%, var(--surface));
-  color: var(--accent-contrast);
-  cursor: pointer;
-  position: relative;
-}
-/* 24 px to look at, 44 px to hit (the rule "touch ≥ 44 px"): the area around the mark belongs to the tick. */
-.check::before {
-  content: '';
-  position: absolute;
-  inset: -10px;
-}
-.check::after {
-  content: '';
-  width: 0.55rem;
-  height: 0.3rem;
-  margin-top: -0.12rem;
-  border-left: 2px solid currentcolor;
-  border-bottom: 2px solid currentcolor;
-  transform: rotate(-45deg) scale(0);
-  transition: transform var(--dur-fast) var(--ease);
-}
-.check:checked {
-  background: var(--module-color);
-}
-.check:checked::after {
-  transform: rotate(-45deg) scale(1);
-}
-.check:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .check::after {
-    transition: none;
-  }
-}
 .open {
   flex: 1;
   min-width: 0;
@@ -445,20 +397,6 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.tickPop {
-  animation: tick-pop var(--dur) var(--ease-out);
-}
-@keyframes tick-pop {
-  50% {
-    transform: scale(1.25);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .tickPop {
-    animation: none;
-  }
-}
-
 /* „Erinnern: 1 Std vorher“ without the system's permission (package 5b): the calendar's calm hint. */
 .dueHint {
   display: flex;

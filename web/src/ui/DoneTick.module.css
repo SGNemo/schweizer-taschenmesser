@@ -1,0 +1,182 @@
+/* The one done tick of a list row ("Quiet ring"): a 26 px ring drawn, a 44 × 44 slot to hit. The negative margin
+   gives the slot the drawn ring's footprint, so a compact row (36 px) never grows; the hit area stays 44 px. */
+.slot {
+  --tick-size: 1.625rem;
+  --tick: var(--module-color, var(--calm-ink));
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--touch);
+  height: var(--touch);
+  margin: calc((var(--tick-size) - var(--touch)) / 2);
+}
+/* The native checkbox is the hit area: the whole slot, drawing nothing itself (the box beside it draws). */
+.input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  cursor: pointer;
+}
+.box {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--tick-size);
+  height: var(--tick-size);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--tick);
+  pointer-events: none;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.glyph {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  transform: scale(0.5) rotate(-12deg);
+  transition:
+    transform var(--dur) var(--ease-out),
+    opacity var(--dur-fast) linear;
+}
+/* The feel-good ripple: a disc the size of the ring in the module hue, only while the tick pops. */
+.halo {
+  grid-area: 1 / 1;
+  width: var(--tick-size);
+  height: var(--tick-size);
+  border-radius: var(--radius-full);
+  background: var(--tick);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Done: a quiet tint of the hue, the check in a darker (light) / lighter (dark) step of it – ≥ 4.5:1 on the tint for
+   every module hue and calm ink in both themes. */
+.input:checked + .box {
+  background: color-mix(in srgb, var(--tick) 16%, var(--surface));
+  border-color: color-mix(in srgb, var(--tick) 60%, var(--surface));
+  color: color-mix(in srgb, var(--tick) 85%, var(--text));
+}
+.input:checked + .box .glyph {
+  opacity: 1;
+  transform: none;
+}
+@media (hover: hover) {
+  .input:enabled:not(:checked):hover + .box {
+    border-color: var(--tick);
+  }
+  .input:enabled:not(:checked):hover + .box .glyph {
+    opacity: 0.35;
+    transform: none;
+  }
+}
+.input:enabled:active + .box {
+  transform: scale(0.92);
+}
+.input:focus-visible + .box {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.input:disabled {
+  cursor: not-allowed;
+}
+.input:disabled + .box {
+  border-color: color-mix(in srgb, var(--border-strong) 55%, transparent);
+}
+.input:disabled:checked + .box {
+  background: var(--surface-sunken);
+  color: var(--text-3);
+}
+
+/* Only when the user ticks on (`data-pop`, set by the change handler): the ring gives a small bounce, the halo fades
+   out wider. Already-done rows never animate on mount. */
+.slot[data-pop] .box {
+  animation: done-tick-pop var(--dur-slow) var(--ease-out);
+}
+.slot[data-pop] .halo {
+  animation: done-tick-halo var(--dur-slow) var(--ease-out);
+}
+@keyframes done-tick-pop {
+  0% {
+    transform: scale(0.86);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes done-tick-halo {
+  0% {
+    opacity: 0.28;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+/* With its text beside it: the text ticks too, the line is a touch target. */
+.labelled {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch);
+  cursor: pointer;
+}
+.labelled:has(.input:disabled) {
+  cursor: not-allowed;
+}
+.text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Reduced motion (system or the app's own switch): the state changes at once. */
+@media (prefers-reduced-motion: reduce) {
+  .box,
+  .glyph {
+    transition: none;
+  }
+  .slot[data-pop] .box,
+  .slot[data-pop] .halo {
+    animation: none;
+  }
+}
+:global(:root[data-motion='reduce']) .box,
+:global(:root[data-motion='reduce']) .glyph {
+  transition: none;
+}
+:global(:root[data-motion='reduce']) .slot[data-pop] .box,
+:global(:root[data-motion='reduce']) .slot[data-pop] .halo {
+  animation: none;
+}
+
+@media (forced-colors: active) {
+  .box {
+    border-color: CanvasText;
+  }
+  .input:checked + .box {
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+  .input:disabled + .box {
+    border-color: GrayText;
+  }
+}

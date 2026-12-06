@@ -8,7 +8,7 @@ import { getManifest } from '@/core/modules/registry';
 import { dayName, partWord } from '@/core/plan/explain';
 import { now } from '@/core/time/now';
 import { t } from '@/strings';
-import { Checkbox, Icon, type IconName, ItemRow, type RowMenuItem, SensitiveValue } from '@/ui';
+import { DoneTick, Icon, type IconName, ItemRow, type RowMenuItem, SensitiveValue } from '@/ui';
 import { dueWas, type BoardRow, type WaitingRow } from '../board';
 import { compact } from './capacity';
 import {
@@ -383,10 +383,8 @@ export function ThingRow({
       lead={
         done ? (
           <span className={styles.lead}>
-            <Checkbox
-              tone="neutral"
+            <DoneTick
               label={t.planner.row.doneName(row.title)}
-              labelHidden
               data-row-tick
               checked={leaving}
               onChange={done}

@@ -13,7 +13,7 @@ import {
 } from '@/core/modules/PlanPanelHost';
 import type { PlanPanelProps } from '@/core/modules/types';
 import { undoableWithToast } from '@/core/undo/withToast';
-import { Checkbox, PanelLine, PanelLines } from '@/ui';
+import { DoneTick, PanelLine, PanelLines } from '@/ui';
 import { doneSteps, stepsOf } from '../logic';
 import { setTurnStep, split } from '../plannable';
 import { routineRepo } from '../repo';
@@ -48,12 +48,10 @@ export default function RoutinePlanPanel({ id, compact }: PlanPanelProps) {
               key={s.id}
               done={done.has(s.id)}
               tick={
-                <Checkbox
-                  tone="neutral"
+                <DoneTick
                   label={tPlanner.panel.tick(s.text)}
-                  labelHidden
                   checked={done.has(s.id)}
-                  onChange={(e) => tick(s.id, s.text, e.target.checked)}
+                  onChange={(on) => tick(s.id, s.text, on)}
                 />
               }
             >

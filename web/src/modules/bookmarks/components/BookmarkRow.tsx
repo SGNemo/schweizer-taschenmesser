@@ -11,7 +11,7 @@ import { getPlatform } from '@/core/platform';
 import { deleteWithUndo, undoableWithToast } from '@/core/undo/withToast';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
-import { Checkbox, ItemRow, type RowMenuItem } from '@/ui';
+import { DoneTick, ItemRow, type RowMenuItem } from '@/ui';
 import { usePageWidthAtLeast } from '@/ui/pageWidth';
 import { donePatch, hostOf, linkOf, statusOf } from '../logic';
 import { fetchPreviewNow } from '../preview';
@@ -208,11 +208,11 @@ export function BookmarkRow({
       onOpen={() => onEdit(item)}
       done={item.done}
       lead={
-        <Checkbox
-          aria-label={`${tBookmarks.done}: ${item.title}`}
-          label=""
+        <DoneTick
+          label={`${tBookmarks.done}: ${item.title}`}
+          data-row-tick
           checked={item.done}
-          onChange={(e) => void itemRepo.update(item.id, donePatch(e.target.checked))}
+          onChange={(on) => void itemRepo.update(item.id, donePatch(on))}
         />
       }
       meta={[

@@ -596,30 +596,19 @@ section.lateFold {
   font-variant-numeric: var(--font-num);
 }
 
-/* The thing row. The lead slot is 44 × 44 and always filled (a tick, or the source's icon); it also gives the row
-   its height: one row unit plus breathing room. */
+/* The thing row. The lead slot is 44 wide and always filled (the shared `DoneTick`, or the source's icon); it also
+   gives the row its height: one row unit plus breathing room. Tick and icon sit centred in the row's height (this
+   replaces K1b's top alignment beside the title): the 44 px slot centres the tick's 26 px footprint, so the title
+   starts at the same place whether the row leads with a tick or an icon. */
 .lead {
   flex: none;
-  /* Beside the title and meta, not the middle of a row that also holds a chip line (K1b). */
-  align-self: flex-start;
+  align-self: center;
   display: flex;
   align-items: center;
   justify-content: center;
   width: var(--touch);
   min-height: calc(var(--row-h) + var(--space-4) + var(--space-1));
   color: var(--text-muted);
-}
-.lead > label {
-  justify-content: center;
-  width: 100%;
-  min-height: var(--touch);
-}
-/* The tick is drawn at 28 px (QA 7 P32: 24 read small beside the 40 px ⋯); the box answers on the whole 44 px slot. */
-.lead input::before {
-  content: '';
-  position: absolute;
-  /* 44 px around the box's 28 (its 1 px frame counted) */
-  inset: calc((1.75rem - var(--touch)) / 2 - 1px);
 }
 /* The main action in the lead slot (K1b, „Bezahlt …“, „Zur Liste“): the tick's outlined slot with the glyph of the
    step inside – drawn at 28 px, answering on the whole 44 px slot. A route: nothing is written. */
@@ -1068,17 +1057,6 @@ section.sheet .headEnd button[aria-expanded='true'] {
   align-items: center;
   gap: var(--space-2);
 }
-/* The tick is a circle (a thing to do, not a form field). */
-.lead :global(input[type='checkbox']) {
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: 50%;
-}
-/* The mark centred in the larger box (the shared box draws it for 24 px). */
-.lead :global(input[type='checkbox'])::after {
-  left: 9px;
-  top: 4px;
-}
 /* An overbooked day: the warm box with its line and „Rest verteilen“ (direction A). */
 .overLine .textLink {
   color: inherit;
@@ -1096,8 +1074,9 @@ section.sheet .headEnd button[aria-expanded='true'] {
 }
 .dashedTick {
   display: inline-block;
-  width: 1.5rem;
-  height: 1.5rem;
+  /* The drawn size of the shared DoneTick (its --tick-size), so the hint row lines up with the real ticks. */
+  width: 1.625rem;
+  height: 1.625rem;
   border: 1.5px dashed var(--border-strong);
   border-radius: 50%;
 }

@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { PanelGone, PanelHead, PanelLoading, PlanPanelFoot } from '@/core/modules/PlanPanelHost';
 import type { PlanPanelProps } from '@/core/modules/types';
 import { undoableWithToast } from '@/core/undo/withToast';
-import { Button, Checkbox, PanelLine, PanelLines } from '@/ui';
+import { Button, DoneTick, PanelLine, PanelLines } from '@/ui';
 import { groupItems, type ItemGroup } from '../logic';
 import { clearDone, itemRepo, itemsOf, listRepo } from '../repo';
 import { tLists } from '@/strings.lists';
@@ -155,17 +155,15 @@ export default function ListPlanPanel({ id, compact }: PlanPanelProps) {
                 done={i.done}
                 {...(i.quantity ? { meta: i.quantity } : {})}
                 tick={
-                  <Checkbox
-                    tone="neutral"
+                  <DoneTick
                     label={tPlanner.panel.tick(i.name)}
-                    labelHidden
                     data-item={i.id}
                     checked={i.done || held.has(i.id)}
-                    onChange={(e) => {
+                    onChange={(on) => {
                       // Unticked while held: the box says it at once, as the toast does.
-                      if (e.target.checked) hold(i.id);
+                      if (on) hold(i.id);
                       else release(i.id);
-                      tick(i.id, i.name, e.target.checked);
+                      tick(i.id, i.name, on);
                     }}
                   />
                 }
