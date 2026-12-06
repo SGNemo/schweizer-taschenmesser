@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { fixedConflict } from '@/core/keyboard/fixed';
+import { reportStartKey, useStartKeyIssue, type StartKey } from '@/core/keyboard/hotkeyStart';
 import { getPlatform, type HotkeyError } from '@/core/platform';
+import { tHotkeyStart } from '@/strings.hotkeyStart';
 import { tSettings4 } from '@/strings.settings4';
 import { useFocusSettings } from '@/core/settings/focus';
 import {
@@ -41,6 +43,7 @@ export function HotkeyField({
   apply,
   save,
   testId,
+  startKey,
 }: {
   /** Leave out inside a `SettingRow` (the row shows the label). */
   label?: ReactNode;
@@ -50,13 +53,22 @@ export function HotkeyField({
   apply: (accelerator: string) => Promise<HotkeyError | null>;
   save: (accelerator: string) => void;
   testId: string;
+  /** A key the shell registers by itself: shows once that the stored key could not be taken. */
+  startKey?: StartKey;
 }) {
   const [error, setError] = useState('');
+  const startIssue = useStartKeyIssue(startKey, value);
+  const ts = tHotkeyStart.use();
+  const startText = startIssue
+    ? (startIssue.code === 'taken' ? ts.taken : ts.failed)(hotkeyLabel(startIssue.accelerator))
+    : '';
 
   async function set(accelerator: string) {
     setError('');
     const code = await apply(accelerator);
     if (code) return setError(t.quickCapture.settings.hotkeyErrors[code]);
+    // The same key recorded again after the other program let go: it works now, the line goes.
+    if (startKey) reportStartKey(startKey, accelerator, null);
     save(accelerator);
   }
 
@@ -102,6 +114,10 @@ export function HotkeyField({
       {error ? (
         <p role="alert" className={styles.muted}>
           {error}
+        </p>
+      ) : startText ? (
+        <p className={styles.muted} data-testid={`${testId}-start-issue`}>
+          {startText}
         </p>
       ) : null}
     </div>

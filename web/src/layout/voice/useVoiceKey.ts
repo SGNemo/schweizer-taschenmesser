@@ -5,6 +5,7 @@ import { currentVoicePrefs, useVoicePrefs } from '@/core/voice/settings';
 import { useVoice, voice, voiceUsable } from '@/core/voice/store';
 import { voiceSupport } from '@/core/voice/support';
 import { applyVoiceHotkey } from '@/core/voice/hotkey';
+import { reportStartKey } from '@/core/keyboard/hotkeyStart';
 
 /**
  * Mounts the voice key once: hold to talk, or tap to start and tap again to finish; Esc drops the
@@ -47,14 +48,22 @@ export function useVoiceKey(): void {
     };
   }, [active]);
 
-  // Desktop: the system-wide key (off unless set) and its signal from the shell.
+  // Desktop: the system-wide key (off unless set) and its signal from the shell. A stored key another
+  // program already owns is reported to the settings field instead of silently doing nothing.
   const globalKey = active ? prefs.globalHotkey : '';
   useEffect(() => {
     const desktop = getPlatform().desktop;
     if (!desktop.supported) return;
-    void applyVoiceHotkey(globalKey);
-    return desktop.onVoiceToggle(() => {
+    let current = true;
+    void applyVoiceHotkey(globalKey).then((code) => {
+      if (current) reportStartKey('voice', globalKey, code);
+    });
+    const off = desktop.onVoiceToggle(() => {
       if (voiceUsable()) voice.toggle();
     });
+    return () => {
+      current = false;
+      off();
+    };
   }, [globalKey]);
 }

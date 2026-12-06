@@ -1,10 +1,19 @@
 // @vitest-environment jsdom
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetStartKeys, startKeyIssue } from '@/core/keyboard/hotkeyStart';
 import { setPlatform } from '@/core/platform';
 import { createFakeSnip } from '@/core/platform/fakeSnip';
 import { createWebPlatform } from '@/core/platform/web';
+import * as toolState from '@/core/tools/state';
 import { t } from '@/strings';
-import { applySnipHotkey, readSnipHotkey, snipKeyTexts, writeSnipHotkey } from './hotkey';
+import {
+  applySnipHotkey,
+  readSnipHotkey,
+  snipKeyTexts,
+  useSnipKey,
+  writeSnipHotkey,
+} from './hotkey';
 
 describe('snip hotkey', () => {
   beforeEach(() => {
@@ -50,5 +59,30 @@ describe('snip hotkey', () => {
     setPlatform({ ...createWebPlatform(), snip: undefined });
     expect(await applySnipHotkey('Ctrl+Shift+S')).toBe('failed');
     expect(await applySnipHotkey('')).toBeNull();
+  });
+});
+
+describe('snip key at start', () => {
+  afterEach(() => {
+    setPlatform(undefined);
+    resetStartKeys();
+    localStorage.clear();
+  });
+
+  it('reports a stored key another program owns, and clears it once the key works', async () => {
+    const snip = createFakeSnip();
+    const setHotkey = vi.spyOn(snip, 'setHotkey').mockResolvedValue('taken');
+    setPlatform({ ...createWebPlatform(), snip });
+    vi.spyOn(toolState, 'useTools').mockReturnValue({
+      active: [{ id: 'screenshot' }],
+    } as unknown as ReturnType<typeof toolState.useTools>);
+    writeSnipHotkey('Ctrl+Shift+S');
+    renderHook(() => useSnipKey());
+    await waitFor(() =>
+      expect(startKeyIssue('snip')).toEqual({ accelerator: 'Ctrl+Shift+S', code: 'taken' }),
+    );
+    setHotkey.mockResolvedValue(null);
+    act(() => writeSnipHotkey('Ctrl+Shift+Y'));
+    await waitFor(() => expect(startKeyIssue('snip')).toBeNull());
   });
 });

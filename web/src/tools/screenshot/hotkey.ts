@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { useLang } from '@/core/i18n/lang';
+import { reportStartKey } from '@/core/keyboard/hotkeyStart';
 import { getPlatform, type HotkeyError } from '@/core/platform';
 import type { SnipKeyTexts } from '@/core/platform/types';
 import { useTools } from '@/core/tools/state';
@@ -81,7 +82,8 @@ export function useScreenshotOn(): boolean {
 
 /**
  * Mounted once in the shell: keeps the shell's key in step with the setting, the tool's switch and the
- * language (the texts go along with the key).
+ * language (the texts go along with the key). A stored key another program already owns is reported
+ * to the settings field instead of silently doing nothing.
  */
 export function useSnipKey(): void {
   const key = useSnipHotkey();
@@ -90,6 +92,12 @@ export function useSnipKey(): void {
   const wanted = on ? key : '';
   useEffect(() => {
     if (!getPlatform().snip) return;
-    void applySnipHotkey(wanted);
+    let current = true;
+    void applySnipHotkey(wanted).then((code) => {
+      if (current) reportStartKey('snip', wanted, code);
+    });
+    return () => {
+      current = false;
+    };
   }, [wanted, lang]);
 }
