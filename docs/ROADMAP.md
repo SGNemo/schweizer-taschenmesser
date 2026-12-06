@@ -44,7 +44,7 @@ Sources: [to-do app comparisons 2026](https://blog.toodledo.com/toodledo-vs-thin
 | M8 | Contracts: document attachment, reminder before notice deadline | Completes the module | S (+K3 for files) | low | K3 | PR #8 "warranty and receipts" |
 | M9 | Shopping: recipe → list, price memory, store sections | Daily use | M | low | pantry hand-over (PR #8) | **PR #8 pantry** |
 | M10 | Journal / daily log with mood, prompts, month view | Popular companion to habits | M | low | – | PR #8 idea "journal" |
-| M11 | Finance balance widget: change since the end of last month, from QA round 7 G8 ([FINDINGS](qa/round-7/FINDINGS.md)) – **partly built:** `web/src/modules/finance/widgets/BalanceWidget.tsx` shows a trend chip with this month's net ("+X in diesem Monat", `monthlyTrend` = income − expense); open: name the reference ("seit Ende Oktober") and compute it as `balances(today) − balances(end of last month)` (`finance/logic.ts`), so opening balances of new accounts and bookings later this month count right | See at a glance whether money grew | S | low | `finance/logic` (`balances`) | home overview tile (D2 design) |
+| M11 | ~~Finance balance widget: change since the end of last month, from QA round 7 G8 ([FINDINGS](qa/round-7/FINDINGS.md))~~ – done ([#1328](https://github.com/SGNemo/schweizer-taschenmesser/pull/1328)): the balance widget chip names its reference ("seit Ende <Monat>") and shows `balances(today) − balances(end of last month)` | See at a glance whether money grew | S | low | `finance/logic` (`balances`) | home overview tile (D2 design) |
 
 ## Tools (T)
 | Id | Idea | Benefit | Effort | Risk | Conflicts |
