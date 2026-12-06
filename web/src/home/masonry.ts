@@ -342,7 +342,7 @@ export function usePackedGrid(
         frame = 0;
         packSettled(grid, complete);
       });
-    widths?.observe(probe);
+    if (widths && probe) widths.observe(probe);
     const mutations = new MutationObserver((records) => {
       for (const r of records) {
         for (const n of Array.from(r.addedNodes)) if (n instanceof Element) resizes.observe(n);

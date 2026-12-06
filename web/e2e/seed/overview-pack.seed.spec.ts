@@ -1,7 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from './helpers';
 import { startSeeded } from './guards';
-import { t } from '../../src/strings';
 
 /**
  * The overview packs its cards without any hole (`home/pack.ts`, `usePackedGrid` in `home/masonry.ts`), measured on
@@ -234,25 +233,25 @@ test.describe('overview packing – changing the cards re-packs without holes (1
     await openView(page, false);
     const card = page.getByTestId('home-grid').getByTestId(CARD);
     await check(page, 3, false);
-    await page.getByRole('button', { name: t.homeEdit.customize, exact: true }).click();
-    await card.getByRole('button', { name: t.homeEdit.hide, exact: true }).click();
-    await page.getByRole('button', { name: t.homeEdit.done, exact: true }).click();
+    await page.getByRole('button', { name: 'Anpassen', exact: true }).click();
+    await card.getByRole('button', { name: 'Ausblenden', exact: true }).click();
+    await page.getByRole('button', { name: 'Fertig', exact: true }).click();
     await expect(card).toHaveCount(0);
     await check(page, 3, false);
-    await page.getByRole('button', { name: t.homeEdit.customize, exact: true }).click();
+    await page.getByRole('button', { name: 'Anpassen', exact: true }).click();
     await page
       .getByTestId('home-grid')
       .getByTestId(CARD)
-      .getByRole('button', { name: t.homeEdit.show, exact: true })
+      .getByRole('button', { name: 'Einblenden', exact: true })
       .click();
-    await page.getByRole('button', { name: t.homeEdit.done, exact: true }).click();
+    await page.getByRole('button', { name: 'Fertig', exact: true }).click();
     await expect(card).toHaveCount(1);
     await check(page, 3, false);
   });
 
   test('change a card size', async ({ page }) => {
     await openView(page, false);
-    await page.getByRole('button', { name: t.homeEdit.customize, exact: true }).click();
+    await page.getByRole('button', { name: 'Anpassen', exact: true }).click();
     const card = page.getByTestId('home-grid').getByTestId(CARD);
     const sizes = card.getByRole('group', { name: /^Größe von / });
     // the last option that is not the current one
@@ -266,7 +265,7 @@ test.describe('overview packing – changing the cards re-packs without holes (1
         break;
       }
     }
-    await page.getByRole('button', { name: t.homeEdit.done, exact: true }).click();
+    await page.getByRole('button', { name: 'Fertig', exact: true }).click();
     await check(page, 3, false);
   });
 

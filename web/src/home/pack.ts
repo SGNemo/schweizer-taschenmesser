@@ -120,7 +120,10 @@ export function packGrid(
   const known = recent.get(key);
   if (known) return known.map((p) => ({ ...p }));
   const places = packFresh(items, cols, gap, opts);
-  recent.set(key, places.map((p) => ({ ...p })));
+  recent.set(
+    key,
+    places.map((p) => ({ ...p })),
+  );
   if (recent.size > RECENT) recent.delete(recent.keys().next().value!);
   return places;
 }
@@ -183,9 +186,7 @@ function packFresh(
   const doBand = (band: number[], last: boolean) => {
     const settled = !last || complete;
     const order =
-      search && settled && band.length > 1
-        ? bestOrder(band, spans, rows, heights, n)
-        : band;
+      search && settled && band.length > 1 ? bestOrder(band, spans, rows, heights, n) : band;
     for (const i of order) {
       const at = skyline(heights, spans[i]!);
       put(i, at.col, at.row, spans[i]!);
