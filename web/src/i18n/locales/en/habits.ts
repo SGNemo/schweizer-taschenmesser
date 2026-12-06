@@ -85,6 +85,8 @@ export const habits: Strings['habits'] & HabitsStrings = {
     grid: 'The last year, one column per week',
     legend: { done: 'Done', partial: 'Partly', open: 'Open', rest: 'Rest day', off: 'Not planned' },
     noData: 'Nothing counts in this period yet.',
+    afterWeek:
+      'After the first week, this shows how it is going. Until then, every day stands on its own.',
     cell: (date: string, state: string, count: number) =>
       `${date}: ${state}${count > 0 ? `, ${count}` : ''}`,
   },

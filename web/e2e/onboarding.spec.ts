@@ -53,6 +53,7 @@ test('JSON fallback: paste → preview with a bad entry → import → repeat is
   await page.getByRole('button', { name: 'Weitere Optionen', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Importieren' }).click();
   const dialog = page.getByRole('dialog', { name: /Importieren/ });
+  await dialog.getByText('Erweitert', { exact: true }).click();
   await dialog.getByRole('button', { name: /JSON einfügen/ }).click();
   await expect(dialog.getByRole('button', { name: 'Schema für KI kopieren' })).toBeVisible();
 
@@ -78,6 +79,7 @@ test('JSON fallback: paste → preview with a bad entry → import → repeat is
     .getByRole('button', { name: 'Importieren' })
     .click();
   const again = page.getByRole('dialog', { name: /Importieren/ });
+  await again.getByText('Erweitert', { exact: true }).click();
   await again.getByRole('button', { name: /JSON einfügen/ }).click();
   await again.getByLabel('JSON', { exact: true }).fill(json);
   await again.getByRole('button', { name: 'Vorschau anzeigen' }).click();

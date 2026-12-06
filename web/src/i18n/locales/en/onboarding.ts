@@ -10,6 +10,7 @@ export const onboarding: Strings['onboarding'] & OnboardingStrings = {
   chooseIntro:
     'Where should the first entries come from? Nothing is saved until you confirm the preview.',
   skip: 'Skip',
+  advanced: 'Advanced',
   skipHint: 'You can reach the assistant again later in the module’s settings.',
   back: 'Back',
   preview: 'Show preview',

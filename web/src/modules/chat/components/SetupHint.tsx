@@ -33,10 +33,12 @@ export function SetupHint({ setup }: { setup: ReturnType<typeof useChatSetup> })
   return (
     <Card>
       <div className={styles.usage} data-testid="chat-setup-hint">
-        <h2>{c.title}</h2>
+        {/* QA 7 M12: a hint, not a page of its own: one line of title, one of text, a small button. */}
+        <p className={styles.hintTitle}>{c.title}</p>
         <p>{canDownload ? c.bodyLocal : c.bodyProviders}</p>
         <Button
           variant="primary"
+          size="sm"
           onClick={() => void navigate(settingsPath('ki', canDownload ? 'ai-local' : 'ai'))}
         >
           {canDownload ? c.openLocal : c.openProviders}

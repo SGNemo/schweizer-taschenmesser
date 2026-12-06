@@ -37,7 +37,8 @@ export const deSubscriptions = {
   paused: 'Pausiert',
   pause: 'Pausieren',
   resume: 'Fortsetzen',
-  empty: 'Noch keine Abos.',
+  empty:
+    'Noch keine Abos. Trag eines ein, dann siehst du, was es kostet und bis wann du kündigen kannst.',
   emptyAction: 'Erstes Abo eintragen',
   perMonth: 'Pro Monat',
   perYear: 'Pro Jahr',

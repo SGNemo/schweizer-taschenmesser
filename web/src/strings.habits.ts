@@ -86,6 +86,8 @@ export const deHabits = {
       off: 'Nicht geplant',
     },
     noData: 'In diesem Zeitraum zählt noch nichts.',
+    afterWeek:
+      'Nach der ersten Woche zeigt sich hier, wie es läuft. Bis dahin zählt jeder Tag für sich.',
     cell: (date: string, state: string, count: number) =>
       `${date}: ${state}${count > 0 ? `, ${count}` : ''}`,
   },

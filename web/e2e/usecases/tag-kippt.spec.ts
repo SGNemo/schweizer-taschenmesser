@@ -795,6 +795,7 @@ async function importOld(hand: Hand, page: Page, json: string) {
   await hand.tap(page.getByRole('button', { name: 'Weitere Optionen', exact: true }));
   await hand.tap(page.getByRole('menuitem', { name: 'Importieren' }));
   const dialog = page.getByRole('dialog', { name: /Importieren/ });
+  await hand.tap(dialog.getByText('Erweitert', { exact: true }));
   await hand.tap(dialog.getByRole('button', { name: /JSON einfügen/ }));
   await hand.fill(dialog.getByLabel('JSON', { exact: true }), json);
   await hand.tap(dialog.getByRole('button', { name: 'Vorschau anzeigen' }));

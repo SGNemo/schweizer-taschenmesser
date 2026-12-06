@@ -330,11 +330,11 @@
       "signatureBlocks": 14
     },
     "d1920--people": {
-      "height": 1684,
-      "buttons": 81,
+      "height": 1080,
+      "buttons": 42,
       "links": 19,
-      "icons": 67,
-      "firstScreenActions": 84,
+      "icons": 48,
+      "firstScreenActions": 60,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
@@ -906,11 +906,11 @@
       "signatureBlocks": 14
     },
     "p412--people": {
-      "height": 2279,
-      "buttons": 64,
+      "height": 915,
+      "buttons": 19,
       "links": 5,
-      "icons": 39,
-      "firstScreenActions": 33,
+      "icons": 17,
+      "firstScreenActions": 23,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,

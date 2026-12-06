@@ -153,8 +153,10 @@ export function GoalCard({
             {tHabits.today.plus}
           </Button>
         ) : (
+          // QA 7 M3: "Erledigt" is the open question (secondary); once done, "Zurücknehmen" is a quiet ghost
+          // beside the ring's check, so the two states do not look alike.
           <Button
-            variant="secondary"
+            variant={count >= 1 ? 'ghost' : 'secondary'}
             size="sm"
             aria-pressed={count >= 1}
             aria-label={`${goal.name}: ${count >= 1 ? tHabits.today.undo : tHabits.today.markDone}`}

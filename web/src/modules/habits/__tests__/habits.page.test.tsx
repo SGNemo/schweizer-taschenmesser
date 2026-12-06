@@ -172,11 +172,21 @@ describe('Habits page', () => {
     await setEntry(g.id, '2026-11-02', { count: 8 });
     await setEntry(g.id, '2026-11-01', { count: 0, skipped: true });
     await setEntry(g.id, '2026-10-31', { count: 3 });
+    // The goal's first entry lies before the 30 days: its history is older than a week (QA 7 M2).
+    await setEntry(g.id, '2026-09-20', { count: 8 });
     draw('/habits?view=history');
     // 30 days (4 Oct – 3 Nov), minus the one rest day and today (still open): 28 count, one is done.
     await waitFor(() =>
       expect(screen.getByTestId('habit-rate')).toHaveTextContent('1 von 28 geplanten Tagen'),
     );
+  });
+
+  it('QA 7 M2: a goal younger than a week shows one calm line instead of 0 of 29', async () => {
+    await water();
+    draw('/habits?view=history');
+    expect(await screen.findByTestId('habit-young')).toHaveTextContent('Nach der ersten Woche');
+    expect(screen.queryByTestId('habit-rate')).toBeNull();
+    expect(screen.queryByText('Pro Wochentag')).toBeNull();
   });
 
   it('archives a goal and brings it back from the archive', async () => {

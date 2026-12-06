@@ -1,4 +1,5 @@
-import { addDaysStr, isoWeekday, startOfWeekStr } from '@/core/time/dates';
+import { addDaysStr, daysBetween, isoWeekday, startOfWeekStr } from '@/core/time/dates';
+import { toDateString } from '@/core/time/now';
 import type { PlannableItem } from '@/core/modules/types';
 import type { Entry, Goal } from './schema';
 
@@ -13,6 +14,19 @@ export function byDate(entries: readonly E[], goalId: string): Map<string, E> {
   const map = new Map<string, E>();
   for (const e of entries) if (e.goalId === goalId) map.set(e.date, e);
   return map;
+}
+
+/** The numbers of the history wait for a first week (QA 7 M2): "0 of 29" on day one reads like a debt. */
+export const HISTORY_AFTER_DAYS = 7;
+
+/**
+ * Days since the goal exists: from its creation day, or from its oldest entry when that is earlier
+ * (imported or backdated history counts).
+ */
+export function daysTracked(createdAt: number, map: ReadonlyMap<string, E>, today: string): number {
+  let first = toDateString(new Date(createdAt));
+  for (const d of map.keys()) if (d < first) first = d;
+  return Math.max(0, daysBetween(first, today));
 }
 
 /** Is the goal planned on `date`? "x times a week" goals count on any day. */
