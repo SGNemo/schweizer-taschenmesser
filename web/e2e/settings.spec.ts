@@ -120,6 +120,12 @@ test('a deep link scrolls to its section; old #anchors still arrive', async ({ p
   await page.goto('/settings#ai');
   await expect(page).toHaveURL(/\/settings\/ai#ai$/);
   await expect(page.getByRole('heading', { name: 'KI-Assistent' })).toBeVisible();
+  // Old German addresses (bookmarks) redirect and keep the section.
+  await page.goto('/settings/benachrichtigungen#notifications');
+  await expect(page).toHaveURL(/\/settings\/notifications#notifications$/);
+  await expect(page.getByTestId('notification-status')).toBeVisible();
+  await page.goto('/settings/module/finance');
+  await expect(page).toHaveURL(/\/settings\/modules\/finance$/);
 });
 
 test('a link from another page lands in the right category', async ({ page }) => {
