@@ -59,12 +59,19 @@ describe('scrollbar width (0b-R: the right edge with a classic scrollbar)', () =
     const before = document.body.children.length;
     const stop = watchScrollbarWidth();
     expect(root.style.getPropertyValue('--scrollbar-w')).toBe('11px');
-    // A browser zoom changes the width in CSS pixels.
+    // A plain resize (same pixel ratio) does not measure: the probe would restyle the whole page each step.
+    const probes = vi.spyOn(document.body, 'appendChild');
     width = 9;
+    window.dispatchEvent(new Event('resize'));
+    expect(probes).not.toHaveBeenCalled();
+    expect(root.style.getPropertyValue('--scrollbar-w')).toBe('11px');
+    // A browser zoom changes the pixel ratio and the width in CSS pixels.
+    vi.spyOn(window, 'devicePixelRatio', 'get').mockImplementation(() => 1.25);
     window.dispatchEvent(new Event('resize'));
     expect(root.style.getPropertyValue('--scrollbar-w')).toBe('9px');
     // Overlay scrollbars take no room.
     width = 0;
+    vi.spyOn(window, 'devicePixelRatio', 'get').mockImplementation(() => 1.5);
     window.dispatchEvent(new Event('resize'));
     expect(root.style.getPropertyValue('--scrollbar-w')).toBe('0px');
     // The probe never stays in the page.
