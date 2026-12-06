@@ -31,8 +31,8 @@ Wann was startet: [Startplan](#startplan).
 
 | Was                                                        | Grund                                              | Wohin                                       |
 | ---------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------- |
-| S5 Adressen sprachneutral (`/settings/benachrichtigungen`) | Lesezeichen und Links brechen; braucht Umleitungen | eigener Auftrag nach Runde 7                |
-| G8 Kontostand: Veränderung zum Vormonat                    | neue Funktion, kein Fund im engen Sinn             | ROADMAP-Kandidat                            |
+| S5 Adressen sprachneutral (`/settings/benachrichtigungen`) | Lesezeichen und Links brechen; braucht Umleitungen | erledigt: PR #1323, Umleitungen ohne Layout |
+| G8 Kontostand: Veränderung zum Vormonat                    | neue Funktion, kein Fund im engen Sinn             | in ROADMAP als M11 übernommen              |
 | W8 Sonne hinter Regen                                      | nur mit simuliertem Wetter gesehen                 | Handtest mit echtem Ort (Frage 1, Stelle 3) |
 | P23 Listen → Plan, M13 Mail im Web                         | neue Quelle bzw. Plattformgrenze                   | D3 bzw. Hinweis in Paket 4                  |
 | Funde aus D1–D3                                            | warten auf Svens Wahl im Design-PR                 | je ein Fix-Paket danach                     |
