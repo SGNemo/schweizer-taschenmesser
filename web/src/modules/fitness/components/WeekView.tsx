@@ -12,6 +12,7 @@ import { planDays } from '../plan';
 import type { Meal, Session, Template } from '../schema';
 import { WeekPlates } from './WeekPlates';
 import styles from '../fitness.module.css';
+import { tFitness } from '@/strings.fitness';
 
 /**
  * The week, roughly (package 2): one row per day with logged sessions, planned ones and kcal – plain
@@ -42,19 +43,16 @@ export function WeekView({
   // Only today and later: a passed plan day is never shown as missed.
   const plan = to >= day ? planDays(templates, sessions, from > day ? from : day, to) : [];
   const planned = (date: string) =>
-    plan.filter((p) => p.date === date).map((p) => t.fitness.plan.week(p.template.title));
+    plan.filter((p) => p.date === date).map((p) => tFitness.plan.week(p.template.title));
   const canGoBack = addDaysStr(from, -7) >= weekOf(loadedFrom, weekStart).from;
-  const w = t.fitness.week;
+  const w = tFitness.week;
   const load = loadByGroup(sessions, { from, to }, [...GROUPS, 'other']);
   const setGroups = load.filter((g) => g.sets);
   // Groups with only a duration (a run) stay a line of text: minutes and sets share no axis.
   const minuteGroups = load
     .filter((g) => !g.sets)
     .map((g) =>
-      w.groupMinutes(
-        t.fitness.catalog.groups[g.group],
-        formatMinutes(g.minutes, { compact: true }),
-      ),
+      w.groupMinutes(tFitness.catalog.groups[g.group], formatMinutes(g.minutes, { compact: true })),
     );
   const total = days.reduce(
     (a, d) => ({
@@ -110,7 +108,7 @@ export function WeekView({
             showTitle
             data={setGroups.map((g) => ({
               id: g.group,
-              label: t.fitness.catalog.groups[g.group],
+              label: tFitness.catalog.groups[g.group],
               value: g.sets,
             }))}
             format={(n) => t.fitness.line.sets(n)}

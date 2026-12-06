@@ -9,10 +9,10 @@ import {
   useDeviceTargets,
 } from '@/core/exchange/send';
 import { createFakeExchange, FAKE_PEER } from '@/core/platform/fakeExchange';
-import { t } from '@/strings';
 import { itemRepo } from '../repo';
 import { publishTargets, refreshPc, sendRequested } from '../services';
 import { useExchangeView } from '../state';
+import { tExchange } from '@/strings.exchange';
 
 /** Package 3: other modules send a text or a link through the bus; this module lays the card. */
 describe('sending from other modules', () => {
@@ -86,10 +86,10 @@ describe('sending from other modules', () => {
     useExchangeView.setState({ problem: 'paused' });
     publishTargets(phone);
     // kept first, then what makes it go
-    expect(sendLine('phone', 'queued')).toBe(`${t.exchange.send.ready} ${t.exchange.phone.paused}`);
+    expect(sendLine('phone', 'queued')).toBe(`${tExchange.send.ready} ${tExchange.phone.paused}`);
     useExchangeView.setState({ problem: null });
     publishTargets(phone);
-    expect(sendLine('phone', 'queued')).toBe(t.exchange.send.queued('pc'));
+    expect(sendLine('phone', 'queued')).toBe(tExchange.send.queued('pc'));
     useExchangeView.setState({ problem: 'notPaired' });
     publishTargets(phone);
     expect(canSendToDevice()).toBe(false);

@@ -14,7 +14,6 @@ export const tWeatherPage = defineBundle(
     emptyTitle: 'Wähle deinen Ort',
     emptyText:
       'Das Wetter braucht einen Ort. Nur der Ortsname (beim Suchen) und die ungefähre Position gehen an open-meteo.com, nie deine Einträge.',
-    emptyAction: 'Ort wählen',
     offline: 'Gerade keine Wetterdaten. Sie erscheinen, sobald du wieder online bist.',
     switchedOff:
       'Das Wetter ist ausgeschaltet. Du kannst es in den Einstellungen wieder einschalten.',
@@ -49,6 +48,9 @@ export const tWeatherPage = defineBundle(
     placeAdded: (name: string) => `${name} hinzugefügt.`,
     placeNotAdded: 'Dieser Ort ist schon dabei.',
     hoursTitle: 'Nächste Stunden',
+    weekendTitle: 'Wochenende',
+    weekendToday: (day: string) => `${day} (heute)`,
+    weekendRain: (percent: number) => `Regen ${percent} %`,
     chartTitle: 'Verlauf der nächsten 24 Stunden',
     legendWind: 'Wind',
     legendNight: 'Nacht',
@@ -324,7 +326,6 @@ export const tWeatherPage = defineBundle(
       emptyTitle: 'Choose your place',
       emptyText:
         'The weather needs a place. Only the place name (when searching) and the approximate position go to open-meteo.com, never your entries.',
-      emptyAction: 'Choose a place',
       offline: 'No weather data right now. It appears as soon as you are online again.',
       switchedOff: 'Weather is switched off. You can switch it back on in the settings.',
       feelsLike: (n: number) => `feels like ${n}°`,
@@ -358,6 +359,9 @@ export const tWeatherPage = defineBundle(
       placeAdded: (name: string) => `${name} added.`,
       placeNotAdded: 'That place is already there.',
       hoursTitle: 'Next hours',
+      weekendTitle: 'Weekend',
+      weekendToday: (day: string) => `${day} (today)`,
+      weekendRain: (percent: number) => `Rain ${percent} %`,
       chartTitle: 'The next 24 hours',
       legendWind: 'Wind',
       legendNight: 'Night',

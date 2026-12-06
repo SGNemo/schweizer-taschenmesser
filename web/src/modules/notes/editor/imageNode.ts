@@ -1,6 +1,6 @@
 import Image from '@tiptap/extension-image';
-import { t } from '@/strings';
 import { loadImage } from './images';
+import { tNotes } from '@/strings.notes';
 
 /**
  * Pictures are stored as `![alt](nemo-img:<id>)`; the bytes live in this device's `_blobs`. The node view
@@ -19,7 +19,7 @@ export const NoteImage = Image.extend({
         void loadImage(src).then((blob) => {
           if (gone) return;
           if (!blob) {
-            dom.textContent = t.notes.imageElsewhere;
+            dom.textContent = tNotes.imageElsewhere;
             dom.dataset.missing = 'true';
             return;
           }
@@ -37,7 +37,7 @@ export const NoteImage = Image.extend({
       } else {
         // Q2 (launch review 2026-11): a picture from the net is never loaded – opening a note must
         // not tell anyone that it was opened (the desktop CSP blocks it, a browser would not)
-        dom.textContent = alt ? `${t.notes.imageRemote} (${alt})` : t.notes.imageRemote;
+        dom.textContent = alt ? `${tNotes.imageRemote} (${alt})` : tNotes.imageRemote;
         dom.dataset.missing = 'true';
       }
       return {

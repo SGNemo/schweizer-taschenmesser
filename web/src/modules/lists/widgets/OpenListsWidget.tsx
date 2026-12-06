@@ -6,6 +6,7 @@ import { ChecklistWidget } from '@/ui';
 import { pickWidgetList, sortItems } from '../logic';
 import { itemRepo, listRepo } from '../repo';
 import { SETTINGS_DEFAULTS, SETTINGS_SCOPE, settingsSchema } from '../settings';
+import { tLists } from '@/strings.lists';
 
 /** The open entries of the chosen list (default: the first shopping list in use), ticked off in place. */
 export default function OpenListsWidget() {
@@ -27,16 +28,16 @@ export default function OpenListsWidget() {
   return (
     <ChecklistWidget
       loading={!data}
-      empty={shopping ? t.lists.widgetEmpty : t.lists.widgetEmptyList(list.name)}
+      empty={shopping ? tLists.widgetEmpty : tLists.widgetEmptyList(list.name)}
       emptyAction={{
-        label: t.lists.widgetAction,
+        label: tLists.widgetAction,
         to: list ? `/lists?list=${encodeURIComponent(list.id)}&new=1` : '/lists?new=1',
       }}
       summary={
         list && open.length > 0
           ? shopping
             ? t.widgets.shoppingSummary(open.length)
-            : t.lists.widgetSummary(list.name, open.length)
+            : tLists.widgetSummary(list.name, open.length)
           : undefined
       }
       entries={open.map((i) => ({

@@ -7,6 +7,7 @@ import { Button, DayField, Dialog, Form, FormActions } from '@/ui';
 import { endOf, renewedEarly, renewedEnd, renewPatch } from '../logic';
 import { documentRepo } from '../repo';
 import type { VaultDocument } from '../schema';
+import { tVault } from '@/strings.vault';
 
 /**
  * "Verlängert": the one step after a contract, an insurance or a paper was renewed. The new end is proposed (one
@@ -53,7 +54,7 @@ export function RenewDialog({
     <Dialog
       open={doc !== null}
       onClose={onClose}
-      title={doc ? t.vault.renewAria(doc.title) : t.vault.renewDialog.title}
+      title={doc ? tVault.renewAria(doc.title) : tVault.renewDialog.title}
     >
       {/* A new term from elsewhere (start or end) starts the dialog afresh: field and hint never describe two different terms. */}
       {doc ? (
@@ -85,7 +86,7 @@ function Fields({
   /** Ends the write; true while the dialog is still in the session the write was taken in. */
   release: (session: number, written: boolean) => boolean;
 }) {
-  const r = t.vault.renewDialog;
+  const r = tVault.renewDialog;
   const end = endOf(doc)!;
   const day = today();
   const proposal = renewedEnd(doc, day);
@@ -105,7 +106,7 @@ function Fields({
     try {
       await changeWithUndo(
         () => documentRepo.update(doc.id, renewPatch(doc, value, day)),
-        t.vault.renewed(doc.title, formatDay(value, 'd. MMM yyyy')),
+        tVault.renewed(doc.title, formatDay(value, 'd. MMM yyyy')),
       );
     } catch {
       // Deleted meanwhile (another device): nothing to renew.

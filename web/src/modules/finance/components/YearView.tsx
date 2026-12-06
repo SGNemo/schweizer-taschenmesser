@@ -8,6 +8,7 @@ import { useCurrency } from '../currency';
 import type { FinanceData } from '../types';
 import { CategoryDonut, IncomeExpenseChart, useMoneyCell } from './MoneyCharts';
 import styles from '../routes/finance.module.css';
+import { tFinance } from '@/strings.finance';
 
 /** The year as a table: income, expenses and result per month (numbers right-aligned), the savings rate, where the money went. */
 export function YearView({ data, year }: { data: FinanceData; year: number }) {
@@ -19,25 +20,25 @@ export function YearView({ data, year }: { data: FinanceData; year: number }) {
   // Every category: the donut folds the small ones itself.
   const top = rollupYear(data.txs, year, data.categories);
   const name = (id: string | undefined) =>
-    (id && data.categories.find((c) => c.id === id)?.name) || t.finance.noCategory;
+    (id && data.categories.find((c) => c.id === id)?.name) || tFinance.noCategory;
   const e = t.finance.ext.year;
   return (
     <>
       <div className={styles.kpis}>
         <Card className={styles.kpi}>
-          <span className={styles.kpiLabel}>{t.finance.income}</span>
+          <span className={styles.kpiLabel}>{tFinance.income}</span>
           <span className={styles.kpiValue} data-testid="year-income">
             <Amount>{money(sum.income)}</Amount>
           </span>
         </Card>
         <Card className={styles.kpi}>
-          <span className={styles.kpiLabel}>{t.finance.expense}</span>
+          <span className={styles.kpiLabel}>{tFinance.expense}</span>
           <span className={styles.kpiValue} data-testid="year-expense">
             <Amount>{money(sum.expense)}</Amount>
           </span>
         </Card>
         <Card className={styles.kpi}>
-          <span className={styles.kpiLabel}>{t.finance.net}</span>
+          <span className={styles.kpiLabel}>{tFinance.net}</span>
           <span className={`${styles.kpiValue} ${sum.net < 0 ? styles.negative : ''}`}>
             <Amount>{money(sum.net)}</Amount>
           </span>
@@ -60,13 +61,13 @@ export function YearView({ data, year }: { data: FinanceData; year: number }) {
             <tr>
               <th scope="col">{t.finance.ext.period.month}</th>
               <th scope="col" className={styles.num}>
-                {t.finance.income}
+                {tFinance.income}
               </th>
               <th scope="col" className={styles.num}>
-                {t.finance.expense}
+                {tFinance.expense}
               </th>
               <th scope="col" className={styles.num}>
-                {t.finance.net}
+                {tFinance.net}
               </th>
             </tr>
           </thead>

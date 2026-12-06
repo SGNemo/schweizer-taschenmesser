@@ -16,6 +16,7 @@ import { AppointmentLinks } from './appointmentLinks';
 import { capacityLabel, capacityState, capacityWhy, compact } from './capacity';
 import { sourceOf } from './ThingRow';
 import styles from '../routes/planner.module.css';
+import { tPlanner } from '@/strings.planner';
 
 /** The first rows of a day are „Zuerst“; what follows is „Danach“. */
 export const FIRST_ROWS = 3;
@@ -30,9 +31,9 @@ const SWIPE_PX = 60;
 export function dayTitle(day: Pick<BoardDay, 'date' | 'isToday'>, tomorrow: boolean): string {
   const full = formatDay(day.date, 'EEEE, d. MMMM');
   return day.isToday
-    ? t.planner.board.todayIs(full)
+    ? tPlanner.board.todayIs(full)
     : tomorrow
-      ? t.planner.board.tomorrowIs(full)
+      ? tPlanner.board.tomorrowIs(full)
       : full;
 }
 
@@ -61,7 +62,7 @@ export function BlockRow({
         moduleId: blocker.module,
       })
     : blocker.calendar
-      ? { word: t.planner.src.appointment, icon: 'calendar' as const }
+      ? { word: tPlanner.src.appointment, icon: 'calendar' as const }
       : { word: t.planner.row.blocker, icon: 'circleMinus' as const };
   return (
     <ItemRow
@@ -98,7 +99,7 @@ export function BlockRow({
             disclosure: {
               open: open.open,
               controls: open.controls,
-              hint: open.open ? t.planner.panel.collapseHint : t.planner.panel.expandHint,
+              hint: open.open ? tPlanner.panel.collapseHint : tPlanner.panel.expandHint,
             },
           }
         : {})}
@@ -136,7 +137,7 @@ export function DayHead({
   const id = titleId;
   // „Warum?“: the one line that says what the day's time goes to; closed until asked.
   const [whyOpen, setWhyOpen] = useState(false);
-  const editName = t.planner.board.editDay(formatDay(day.date, 'EEEE'));
+  const editName = tPlanner.board.editDay(formatDay(day.date, 'EEEE'));
   return (
     <div className={styles.sheetHead}>
       <h2
@@ -165,7 +166,7 @@ export function DayHead({
             type="button"
             className={styles.capacityButton}
             data-testid="planner-why"
-            aria-label={t.planner.board.whyName(capacityLabel(day))}
+            aria-label={tPlanner.board.whyName(capacityLabel(day))}
             aria-expanded={whyOpen}
             aria-controls={`${id}-why`}
             onClick={() => setWhyOpen((open) => !open)}
@@ -191,7 +192,7 @@ export function DayHead({
                 aria-label={editName}
                 onClick={onEditDay}
               >
-                {t.planner.board.editTime}
+                {tPlanner.board.editTime}
               </button>
             </>
           ) : null}
@@ -228,11 +229,11 @@ export function DayPage({
   onThenToggle,
   empty,
   onRest,
-  onSetup,
   headEnd,
   onSwipe,
   dayEnd,
   onSpread,
+  onKeep,
   hints,
   top,
   foot,
@@ -254,8 +255,6 @@ export function DayPage({
   empty: ReactNode;
   /** „Rest verteilen“ – only where it has something to act on (today). */
   onRest?: () => void;
-  /** „Tage einteilen“ as a link of the foot; left out where the foot's ⋯ already offers it (phone). */
-  onSetup?: () => void;
   /** Beside the day title (the page's ⋯ on the phone). */
   headEnd?: ReactNode;
   /** Phone: a sideways swipe on the sheet, not started on a row (`1` = the next day). */
@@ -264,6 +263,8 @@ export function DayPage({
   dayEnd?: string;
   /** „Rest verteilen“ of this day beside its overbooking line (a preview of the day's things that are not „fest“). */
   onSpread?: () => void;
+  /** QA 7 P5: „Nur das hier …“ beside the overbooking line – tick what stays, the rest goes in one move. */
+  onKeep?: () => void;
   /** The muted rows „In ToDos: Do · Hierher legen“ of this day (never counted). */
   hints?: ReactNode;
   /** Inside the card, above the day's head (direction A: „Von Mo, Di ist noch etwas offen.“). */
@@ -392,17 +393,22 @@ export function DayPage({
         {/* A day may hold more than its time and says so in one calm line: a fact, no symbol, no tone (CONCEPT §2). */}
         {state === 'over' ? (
           <p className={styles.overLine} data-testid="planner-over-line">
-            <span>{t.planner.head.over(compact(day.over))}</span>
+            <span>{tPlanner.head.over(compact(day.over))}</span>
             {onSpread ? (
               <button type="button" className={styles.textLink} onClick={onSpread}>
-                {t.planner.rest.link}
+                {tPlanner.suggest.look}
+              </button>
+            ) : null}
+            {onKeep ? (
+              <button type="button" className={styles.textLink} onClick={onKeep}>
+                {tPlanner.keep.menu}
               </button>
             ) : null}
           </p>
         ) : null}
 
         {blocks.length > 0 ? (
-          <ItemList label={t.planner.day.blockers}>
+          <ItemList label={tPlanner.day.blockers}>
             {blocks.map((b) => (
               <Fragment key={b.key}>{b.node}</Fragment>
             ))}
@@ -411,7 +417,7 @@ export function DayPage({
 
         {hasRows ? (
           <>
-            <ItemList label={t.planner.sheet.first}>
+            <ItemList label={tPlanner.sheet.first}>
               {first.map((row) => renderRow(row, row.unitId === nextUnit))}
             </ItemList>
           </>
@@ -432,18 +438,18 @@ export function DayPage({
               >
                 <Icon name={thenOpen ? 'chevronDown' : 'chevronRight'} size={16} />
                 <span className={styles.foldWide}>
-                  {t.planner.sheet.then(
+                  {tPlanner.sheet.then(
                     then.length,
                     compact(then.reduce((n, r) => n + r.minutes, 0)),
                   )}
                 </span>
-                <span className={styles.foldNarrow}>{t.planner.sheet.thenFold(then.length)}</span>
+                <span className={styles.foldNarrow}>{tPlanner.sheet.thenFold(then.length)}</span>
               </button>
             </h3>
             <div id={`${id}-then`} ref={thenRef} hidden={!thenOpen}>
               {thenOpen ? (
                 <>
-                  <ItemList label={t.planner.sheet.thenFold(then.length)}>
+                  <ItemList label={tPlanner.sheet.thenFold(then.length)}>
                     {shown.map((row) => renderRow(row, false))}
                   </ItemList>
                   {folded ? (
@@ -461,7 +467,7 @@ export function DayPage({
                       }}
                     >
                       <Icon name="chevronDown" size={16} />
-                      {t.planner.sheet.more(then.length - THEN_ROWS)}
+                      {tPlanner.sheet.more(then.length - THEN_ROWS)}
                     </button>
                   ) : null}
                 </>
@@ -472,21 +478,15 @@ export function DayPage({
 
         {hints}
 
-        {anyThing && (onRest || onSetup) ? (
+        {/* The rest of today („Vorschlag ansehen“, QA 7 P15; was „Rest verteilen“): an overbooked day offers it once,
+            on its line above (that day's things that are not fest). „Tage einteilen“ is the first start's only. */}
+        {anyThing && onRest && !(state === 'over' && onSpread) ? (
           <div className={styles.sheetFoot}>
-            {/* An overbooked day offers „Rest verteilen“ once: on its line above (that day's things that are not fest). */}
-            {anyThing && onRest && !(state === 'over' && onSpread) ? (
-              <span data-testid="rest-link">
-                <button type="button" className={styles.textLink} onClick={onRest}>
-                  {t.planner.rest.link}
-                </button>
-              </span>
-            ) : null}
-            {anyThing && onSetup ? (
-              <button type="button" className={styles.textLink} onClick={onSetup}>
-                {t.planner.daySetup.open}
+            <span data-testid="rest-link">
+              <button type="button" className={styles.textLink} onClick={onRest}>
+                {tPlanner.suggest.look}
               </button>
-            ) : null}
+            </span>
           </div>
         ) : null}
       </div>

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { showPreview } from './helpers';
+import { planEnter as enter, showPreview } from './helpers';
 
 // Planner day room, package 1b: the focus round runs at the next step of the room. Monday 2026-11-09, invented data.
 test.beforeEach(async ({ page }) => {
@@ -38,15 +38,6 @@ async function enable(page: Page) {
         };
       }),
   );
-}
-
-async function enter(page: Page, text: string) {
-  const field = page.getByRole('textbox', { name: 'Eintragen oder sagen', exact: true });
-  await expect(field).toBeVisible();
-  await field.focus();
-  await page.keyboard.insertText(text);
-  await page.keyboard.press('Enter');
-  await expect(field).toHaveValue('');
 }
 
 async function axe(page: Page) {

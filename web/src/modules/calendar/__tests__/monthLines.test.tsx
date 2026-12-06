@@ -52,6 +52,28 @@ describe('calendar month view: lines or marks (H14)', () => {
     expect(screen.queryByRole('button', { name: /Zahnarzt/ })).toBeNull();
   });
 
+  it('marks: one to three, from four on the number alone, never „+n“; the day names the count (QA 7 HD5)', () => {
+    windowWith('coarse', true);
+    const day = (n: number, date: string) =>
+      Array.from({ length: n }, (_, i) => ({ ...items[0]!, id: `${date}-${i}`, date }));
+    render(
+      <MonthView
+        date="2026-11-16"
+        items={[...day(3, '2026-11-10'), ...day(5, '2026-11-12')]}
+        onPickDay={() => {}}
+        onOpenItem={() => {}}
+      />,
+    );
+    const cells = screen.getAllByTestId('month-dots');
+    const three = cells.find((c) => c.textContent === '')!;
+    const five = cells.find((c) => c.textContent !== '')!;
+    expect(three.children).toHaveLength(3);
+    expect(five.textContent).toBe('5');
+    expect(five.children).toHaveLength(1);
+    expect(cells.some((c) => /\+/.test(c.textContent ?? ''))).toBe(false);
+    expect(five.closest('td')?.querySelector('button')?.getAttribute('aria-label')).toMatch(/5/);
+  });
+
   it('shows the phone marks on a touch desktop (mouse first, touch screen besides)', () => {
     windowWith('fine', true);
     draw();

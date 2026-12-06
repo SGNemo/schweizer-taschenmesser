@@ -1,6 +1,6 @@
 import { Ring } from '@/ui/identity';
-import { t } from '@/strings';
 import styles from '../routes/reminders.module.css';
+import { tCalendar } from '@/strings.calendar';
 
 /** The ring covers the next day: the nearer the reminder, the fuller the ring. */
 export const HORIZON_MINUTES = 24 * 60;
@@ -13,16 +13,16 @@ export const HORIZON_MINUTES = 24 * 60;
 export function BellRing({ minutesUntilNext }: { minutesUntilNext: number | null }) {
   const within = minutesUntilNext !== null && minutesUntilNext <= HORIZON_MINUTES;
   const share = within ? 1 - Math.max(0, minutesUntilNext) / HORIZON_MINUTES : 0;
-  const when = within ? t.calendar.reminders.ringIn(Math.max(0, minutesUntilNext)) : null;
+  const when = within ? tCalendar.reminders.ringIn(Math.max(0, minutesUntilNext)) : null;
   return (
     <div className={styles.bell} data-testid="bell-ring">
       <Ring
         size={3.5}
         parts={[{ label: '', share: Math.max(share, 0.02) }]}
-        label={when ? t.calendar.reminders.ringLabel(when) : t.calendar.reminders.ringNone}
+        label={when ? tCalendar.reminders.ringLabel(when) : tCalendar.reminders.ringNone}
       />
       <span className={styles.bellText}>
-        {when ? t.calendar.reminders.ringLabel(when) : t.calendar.reminders.ringNone}
+        {when ? tCalendar.reminders.ringLabel(when) : tCalendar.reminders.ringNone}
       </span>
     </div>
   );

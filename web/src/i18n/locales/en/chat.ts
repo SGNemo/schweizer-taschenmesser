@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { ChatStrings } from '@/strings.chat';
 
-export const chat: Strings['chat'] = {
+export const chat: Strings['chat'] & ChatStrings = {
   meta: {
     name: 'Chat',
     description:
@@ -55,6 +56,23 @@ export const chat: Strings['chat'] = {
     'The text of this chat goes to your chosen provider. A chat stays with the provider that got it first.',
   systemPrompt: 'Custom instruction for this chat',
   systemPromptHint: 'For example: “Answer briefly and in simple sentences.”',
+  agent: {
+    title: 'Agent options',
+    hint: 'Only for answers from your providers. More effort and thinking give more thorough answers but use more tokens.',
+    model: 'Model',
+    modelHint:
+      'Empty = the model from the settings. The name must fit this chat’s provider; costs are estimated for this model.',
+    modelDefault: 'As in the settings',
+    default: 'Default',
+    effort: 'Effort',
+    effortHint: 'Claude only, on models that support it.',
+    effortLevel: { low: 'Low', medium: 'Medium', high: 'High', max: 'Maximum' },
+    thinking: 'Thinking',
+    thinkingHint: 'Claude only: thinks before answering (needs at least 8,192 tokens).',
+    maxTokens: 'Answer length',
+    maxTokensHint: 'Upper limit of tokens per answer.',
+    tokens: (n: number) => `up to ${n} tokens`,
+  },
   rename: 'Rename',
   pin: 'Pin',
   unpin: 'Unpin',
@@ -73,14 +91,52 @@ export const chat: Strings['chat'] = {
   noteOff: 'The Notes module is off. Turn it on in the library.',
   noteFailed: 'That could not be saved as a note.',
   regenerate: 'Regenerate',
+  regenerateWith: 'Regenerate with another model',
+  regenerateTitle: 'Regenerate with another model',
+  regenerateBody: (provider: string) =>
+    `The last answer is replaced. ${provider} is asked again, only with a different model; the chat stays with its provider.`,
+  regenerateModel: 'Model',
+  regenerateConfirm: 'Regenerate',
+  thinkingShown: 'Thinking',
+  answerMeta: {
+    label: 'About this answer',
+    effort: (level: string) => `effort ${level}`,
+    tokens: (inTokens: string, outTokens: string) => `${inTokens} → ${outTokens} tokens`,
+    cached: (percent: string) => `${percent} from the cache`,
+    cost: (usd: string) => `approx. $${usd}`,
+  },
+  exportThinking: {
+    title: 'Include thinking in the export?',
+    body: 'Some answers contain a summary of the model’s thinking. It is in the export only if you want it.',
+    without: 'Without thinking',
+    with: 'With thinking',
+  },
   edit: 'Edit',
   editSave: 'Save and ask again',
   retry: 'Try again',
-  usage: (inTokens: number, outTokens: number, usd: number) =>
-    `${inTokens} tokens sent · ${outTokens} received${
+  usage: (inTokens: number, outTokens: number, usd: number, cached = 0) =>
+    `${inTokens} tokens sent${cached > 0 ? ` (${cached} from the cache)` : ''} · ${outTokens} received${
       usd > 0 ? ` · approx. $${usd.toFixed(4)}` : ''
     }`,
   pinned: 'Pinned',
+  listUsage: (tokens: string, usd?: string) => `${tokens} tokens${usd ? ` · approx. $${usd}` : ''}`,
+  keys: {
+    title: 'Chat',
+    newChat: 'New chat',
+    stop: 'Stop the answer',
+    editLast: 'Edit the last question (in the empty message field)',
+  },
+  usageMonths: {
+    title: 'Cloud use per month',
+    hint: 'Answers of your AI providers from chat and assistant, estimated at list price. The exact amount is in your provider’s console.',
+    none: 'No cloud answers yet.',
+    month: 'Month',
+    answers: 'Answers',
+    tokens: 'Tokens (sent → received)',
+    cost: 'Cost',
+    inOut: (sent: string, received: string) => `${sent} → ${received}`,
+    usd: (amount: string) => `approx. $${amount}`,
+  },
   context: {
     title: 'Data from modules',
     hint: 'By default, the chat sees no data from the app. Choose modules it may use to answer questions; you see exactly what will be sent beforehand.',
@@ -125,6 +181,8 @@ export const chat: Strings['chat'] = {
     keepForever: 'Never',
     keepDaysOption: (n: number) => (n === 1 ? '1 day' : `${n} days`),
     keepHint: 'Pinned chats stay. Deletion happens when you open the Chat module.',
+    defaultEffort: 'Effort of new chats',
+    defaultLength: 'Answer length of new chats',
   },
   widget: {
     empty: 'No chat yet.',

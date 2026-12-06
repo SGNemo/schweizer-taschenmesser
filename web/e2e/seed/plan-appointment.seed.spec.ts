@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
-import { dismissNotices } from '../helpers';
+import { closePlanField, dismissNotices } from '../helpers';
 import { test } from './helpers';
 import { DESKTOP, PHONE } from './guards';
 
@@ -63,7 +63,7 @@ async function prepare(page: Page) {
   await expect(page.locator('main h1')).toBeVisible();
 }
 
-const field = (page: Page) => page.getByRole('textbox', { name: 'Eintragen oder sagen' });
+const field = (page: Page) => page.getByRole('textbox', { name: 'Was steht an?' });
 
 /** The appointment's row opens in its day's room (planner day room, package 1a: the overview's rows are links only). */
 async function openAppointment(page: Page, date: string, title: string) {
@@ -99,6 +99,7 @@ for (const [name, viewport, mobile] of [
       await field(page).press('Enter');
       await expect(page.getByText('Liegt auf Mi, vor Friseur.')).toBeVisible();
       await expect(chip).toHaveCount(0);
+      await closePlanField(page);
       // „Danach …“ with A3: the day after.
       await panel.getByRole('button', { name: 'Danach …' }).click();
       await page.getByRole('button', { name: 'nach Friseur, Mi. Ändern' }).click();
@@ -107,6 +108,7 @@ for (const [name, viewport, mobile] of [
       await field(page).fill('Föhn zurückgeben');
       await field(page).press('Enter');
       await expect(page.getByText('Liegt auf Do, nach Friseur.')).toBeVisible();
+      await closePlanField(page);
       // The row says A4. It is Wednesday's only thing, so the room shows it as the next step (hand-off 01a: the first
       // open row that is no fixed block), before the day's fixed times with the blocker.
       const titles = await sheet

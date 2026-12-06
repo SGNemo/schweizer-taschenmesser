@@ -25,6 +25,7 @@ import { PowerSheet, PowerStatus } from './Power';
 import { Presentation } from './Presentation';
 import { ProgramSheet, ProgramStatus } from './Programs';
 import { Touchpad } from './Touchpad';
+import { tRemote } from '@/strings.remote';
 
 const HOLD_MS = 1000 / HOLD_STEPS_PER_SECOND;
 
@@ -63,7 +64,6 @@ export default function RemotePage() {
   if (chosen === 'present' && !present) setTab('media');
   /** The legend was asked for again from the menu (the stored "seen" stays). */
   const [legendAgain, setLegendAgain] = useState(false);
-  const r = t.remote;
 
   const last = useLastPc();
   // (not before the stored answer is read: a switched-off setting must not take the keys first)
@@ -93,8 +93,8 @@ export default function RemotePage() {
   if (!supported) {
     return (
       <>
-        <PageHeader title={r.meta.name} />
-        <EmptyState title={r.phoneOnly} />
+        <PageHeader title={t.remote.meta.name} />
+        <EmptyState title={tRemote.phoneOnly} />
       </>
     );
   }
@@ -118,44 +118,60 @@ export default function RemotePage() {
 
   return (
     <div className={styles.page} data-testid="remote-page">
-      <PageHeader title={r.meta.name}>
+      <PageHeader title={t.remote.meta.name}>
         <RowMenu
-          label={r.more}
+          label={tRemote.more}
           open={menu}
           onOpenChange={setMenu}
           items={[
-            { id: 'mute', label: muted ? r.unmute : r.mute, onSelect: () => press('mute') },
-            { id: 'lock', label: r.lock, onSelect: () => press('lock') },
+            {
+              id: 'mute',
+              label: muted ? tRemote.unmute : tRemote.mute,
+              onSelect: () => press('mute'),
+            },
+            { id: 'lock', label: tRemote.lock, onSelect: () => press('lock') },
             ...(power.info
-              ? [{ id: 'monitor-off', label: r.monitorOff, onSelect: () => press('monitor-off') }]
+              ? [
+                  {
+                    id: 'monitor-off',
+                    label: tRemote.monitorOff,
+                    onSelect: () => press('monitor-off'),
+                  },
+                ]
               : []),
             ...(power.info?.granted
-              ? [{ id: 'power', label: r.power.open, onSelect: () => setPowerSheet(true) }]
+              ? [{ id: 'power', label: tRemote.power.open, onSelect: () => setPowerSheet(true) }]
               : []),
             // only when the PC sent its list (this phone may start programs)
             ...(programs.list
               ? [
                   {
                     id: 'programs',
-                    label: r.programs.open,
+                    label: tRemote.programs.open,
                     onSelect: () => setProgramSheet(true),
                   },
                 ]
               : []),
             ...(tab === 'touchpad'
-              ? [{ id: 'legend', label: r.pad.legendTitle, onSelect: () => setLegendAgain(true) }]
+              ? [
+                  {
+                    id: 'legend',
+                    label: tRemote.pad.legendTitle,
+                    onSelect: () => setLegendAgain(true),
+                  },
+                ]
               : []),
           ]}
         />
       </PageHeader>
       <Tabs<RemoteTab>
-        label={r.views}
+        label={tRemote.views}
         value={tab}
         options={[
-          { value: 'media', label: r.media },
-          { value: 'touchpad', label: r.touchpad },
-          { value: 'keyboard', label: r.keyboard },
-          ...(present ? [{ value: 'present' as const, label: r.presentation.tab }] : []),
+          { value: 'media', label: tRemote.media },
+          { value: 'touchpad', label: tRemote.touchpad },
+          { value: 'keyboard', label: tRemote.keyboard },
+          ...(present ? [{ value: 'present' as const, label: tRemote.presentation.tab }] : []),
         ]}
         onChange={(next) => {
           setTab(next);
@@ -174,7 +190,7 @@ export default function RemotePage() {
 
       {keysWithPc ? (
         <p className={styles.note} data-testid="remote-volume-keys">
-          {r.volumeKeysNote}
+          {tRemote.volumeKeysNote}
         </p>
       ) : null}
 
@@ -214,7 +230,6 @@ function Media({
   playing: boolean;
   press: (action: RemoteAction, repeat?: boolean) => void;
 }) {
-  const r = t.remote;
   return (
     <>
       {/* Screen readers hear the sentences, never every volume step: one region that is always
@@ -227,7 +242,7 @@ function Media({
         {line.step === 'retry' ? (
           <div>
             <Button onClick={() => void remoteSession.open()} data-testid="remote-retry">
-              {r.retry}
+              {tRemote.retry}
             </Button>
           </div>
         ) : null}
@@ -236,18 +251,18 @@ function Media({
         ) : null}
       </section>
 
-      <div className={styles.pad} role="group" aria-label={r.media}>
+      <div className={styles.pad} role="group" aria-label={tRemote.media}>
         <div className={styles.row}>
           <Key
             icon="skipBack"
-            label={r.previous}
+            label={tRemote.previous}
             disabled={!line.usable}
             onPress={press}
             action="previous"
           />
           <Key
             icon={playing ? 'pause' : 'play'}
-            label={playing ? r.pause : r.play}
+            label={playing ? tRemote.pause : tRemote.play}
             disabled={!line.usable}
             onPress={press}
             action="play-pause"
@@ -255,7 +270,7 @@ function Media({
           />
           <Key
             icon="skipForward"
-            label={r.next}
+            label={tRemote.next}
             disabled={!line.usable}
             onPress={press}
             action="next"
@@ -264,7 +279,7 @@ function Media({
         <div className={styles.row}>
           <Key
             icon="minus"
-            label={r.quieter}
+            label={tRemote.quieter}
             disabled={!line.usable}
             onPress={press}
             action="volume-down"
@@ -272,7 +287,7 @@ function Media({
           />
           <Key
             icon="plus"
-            label={r.louder}
+            label={tRemote.louder}
             disabled={!line.usable}
             onPress={press}
             action="volume-up"

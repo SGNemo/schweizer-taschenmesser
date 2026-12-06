@@ -6,10 +6,10 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import type { PlannableEntry } from '@/core/modules/contributions';
-import { t } from '@/strings';
 import type { RowMenuItem } from '@/ui';
 import { planFocusPath } from '../focus';
 import { canSaveAsRoutine, saveAsRoutine } from '../routineSave';
+import { tPlanner } from '@/strings.planner';
 
 /** „Los“: the steps at the row in today's day room (package 1b). */
 export const stepsPath = (unitId: string): string => `${planFocusPath(unitId)}&step=1`;
@@ -30,8 +30,8 @@ export function stepsFact(
   const steps = entry?.steps;
   if (!steps?.length) return undefined;
   const k = steps.filter((s) => s.done).length;
-  if (k > 0) return t.planner.steps.progress(k, steps.length);
-  return LIST_KINDS.has(entry!.kind) ? undefined : t.planner.steps.count(steps.length);
+  if (k > 0) return tPlanner.steps.progress(k, steps.length);
+  return LIST_KINDS.has(entry!.kind) ? undefined : tPlanner.steps.count(steps.length);
 }
 
 /** Has the thing a step left to do? Only then „Los“ is offered. */
@@ -87,7 +87,7 @@ export function useRoutineMenu(entry: PlannableEntry | undefined): RowMenuItem[]
   return [
     {
       id: 'asRoutine',
-      label: t.planner.steps.asRoutine,
+      label: tPlanner.steps.asRoutine,
       onSelect: () => void saveAsRoutine(entry, {}, (path) => void navigate(path)),
     },
   ];

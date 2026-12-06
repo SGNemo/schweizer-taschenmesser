@@ -1,13 +1,13 @@
 import { useId, useState } from 'react';
 import type { CareTool } from '@/core/platform/optimize';
-import { t } from '@/strings';
 import { Button, Checkbox, Dialog, Icon } from '@/ui';
 import type { PlayState, ProfilePlan } from '../logic/optimize';
 import styles from './Profiles.module.css';
+import { tDisk } from '@/strings.disk';
 
 /** A state as plain text: `jetzt: laut Windows an`; "Nemo kann das nicht nachsehen" stands alone. */
 export function stateText(state: PlayState, inline: boolean): string {
-  const s = t.disk.opt.state;
+  const s = tDisk.opt.state;
   if (state.kind === 'cannotCheck') return s.cannotCheck;
   if (state.kind === 'hz') return s.hz(state.nowHz, state.maxHz);
   const word =
@@ -49,7 +49,7 @@ export function ProfilePreview({
   onApply: (withPlan: boolean) => void;
   onClose: () => void;
 }) {
-  const o = t.disk.opt;
+  const o = tDisk.opt;
   const v = o.preview;
   const id = useId();
   const [planOn, setPlanOn] = useState(true);
@@ -89,7 +89,7 @@ export function ProfilePreview({
             <>
               <div className={styles.checkRow}>
                 <Checkbox
-                  label={t.disk.tweaks.title.powerPlan ?? ''}
+                  label={tDisk.tweaks.title.powerPlan ?? ''}
                   description={v.fromTo(plan.change.fromLabel, plan.change.toLabel)}
                   checked={planOn}
                   onChange={(e) => setPlanOn(e.currentTarget.checked)}

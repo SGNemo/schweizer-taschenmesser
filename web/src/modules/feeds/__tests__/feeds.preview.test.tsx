@@ -5,9 +5,9 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
 import type * as PublicFetch from '@/core/net/fetchPublic';
-import { t } from '@/strings';
 import { feedRepo } from '../repo';
 import MainPage from '../routes/MainPage';
+import { tFeeds } from '@/strings.feeds';
 
 const fetchPublic = vi.hoisted(() => vi.fn());
 vi.mock('@/core/net/fetchPublic', async (orig) => ({
@@ -35,7 +35,7 @@ describe('feeds: look before subscribing', () => {
 
   it('never goes online before a click', async () => {
     view();
-    await screen.findByRole('searchbox', { name: t.feeds.find.query });
+    await screen.findByRole('searchbox', { name: tFeeds.find.query });
     expect(fetchPublic).not.toHaveBeenCalled();
   });
 
@@ -47,17 +47,17 @@ describe('feeds: look before subscribing', () => {
     const user = userEvent.setup();
     view();
     await user.type(
-      await screen.findByRole('searchbox', { name: t.feeds.find.query }),
+      await screen.findByRole('searchbox', { name: tFeeds.find.query }),
       'blog.example.org',
     );
     expect(fetchPublic).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: t.feeds.find.preview }));
+    await user.click(screen.getByRole('button', { name: tFeeds.find.preview }));
     const heading = await screen.findByRole('heading', { name: 'Werkstatt-Blog' });
     // Focus follows the result, so a screen reader reads what was found.
     await waitFor(() => expect(heading).toHaveFocus());
     expect(screen.getByText('Neues Regal')).toBeInTheDocument();
     // A double click subscribes once.
-    await user.dblClick(screen.getByRole('button', { name: t.feeds.preview.subscribe }));
+    await user.dblClick(screen.getByRole('button', { name: tFeeds.preview.subscribe }));
     await waitFor(async () => expect(await feedRepo.active().count()).toBe(1));
     await new Promise((r) => setTimeout(r, 50));
     expect(await feedRepo.active().count()).toBe(1);
@@ -75,12 +75,12 @@ describe('feeds: look before subscribing', () => {
     const user = userEvent.setup();
     view();
     await user.type(
-      await screen.findByRole('searchbox', { name: t.feeds.find.query }),
+      await screen.findByRole('searchbox', { name: tFeeds.find.query }),
       'blog.example.org{Enter}',
     );
-    expect(await screen.findByText(t.feeds.preview.noProxy)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: t.feeds.preview.anyway }));
-    expect(await screen.findByRole('textbox', { name: t.feeds.fields.url })).toHaveValue(
+    expect(await screen.findByText(tFeeds.preview.noProxy)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: tFeeds.preview.anyway }));
+    expect(await screen.findByRole('textbox', { name: tFeeds.fields.url })).toHaveValue(
       'https://blog.example.org/',
     );
   });
@@ -95,11 +95,11 @@ describe('feeds: look before subscribing', () => {
       }),
     );
     await screen.findByTestId('feeds-preview');
-    await user.click(screen.getByRole('button', { name: t.feeds.preview.subscribe }));
+    await user.click(screen.getByRole('button', { name: tFeeds.preview.subscribe }));
     await waitFor(async () => expect(await feedRepo.active().count()).toBe(1));
     expect((await feedRepo.active().toArray())[0]).toMatchObject({
       title: 'heise online',
-      category: t.feeds.catalog.categories.tech,
+      category: tFeeds.catalog.categories.tech,
     });
   });
 });

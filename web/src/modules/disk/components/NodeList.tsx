@@ -2,11 +2,11 @@ import { formatTimestamp } from '@/core/i18n/format';
 import { useRef, useState } from 'react';
 import type { DiskNode } from '@/core/platform/disk';
 import { now } from '@/core/time/now';
-import { t } from '@/strings';
 import { formatBytes, formatCount } from '../format';
 import { ageDays } from '../logic/age';
 import { share, visibleRange, type SortDir, type SortKey } from '../logic/tree';
 import styles from './NodeList.module.css';
+import { tDisk } from '@/strings.disk';
 
 const ROW = 48;
 const VIEWPORT = 448;
@@ -40,7 +40,7 @@ interface Props {
   label: string;
 }
 
-const nameOf = (n: DiskNode) => (n.kind === 'small' ? t.disk.scan.smallFiles(n.files) : n.name);
+const nameOf = (n: DiskNode) => (n.kind === 'small' ? tDisk.scan.smallFiles(n.files) : n.name);
 
 /** Windowed table: only the visible rows are in the DOM, so folders with thousands of entries stay smooth. */
 export function NodeList({
@@ -72,7 +72,7 @@ export function NodeList({
         <button
           type="button"
           className={styles.sort}
-          aria-label={t.disk.list.sortBy(text)}
+          aria-label={tDisk.list.sortBy(text)}
           onClick={() => sort.onChange(key)}
         >
           {text}
@@ -92,24 +92,24 @@ export function NodeList({
           <div role="columnheader" className={styles.check}>
             <input
               type="checkbox"
-              aria-label={t.disk.select.all}
+              aria-label={tDisk.select.all}
               checked={allPicked}
               disabled={nodes.length === 0}
               onChange={select.toggleAll}
             />
           </div>
         ) : null}
-        {head('name', t.disk.list.name)}
-        {head('bytes', t.disk.list.size)}
-        <div role="columnheader">{t.disk.list.share}</div>
-        {head('files', t.disk.list.files)}
+        {head('name', tDisk.list.name)}
+        {head('bytes', tDisk.list.size)}
+        <div role="columnheader">{tDisk.list.share}</div>
+        {head('files', tDisk.list.files)}
         {dateField === 'accessed' ? (
-          <div role="columnheader">{t.disk.list.accessed}</div>
+          <div role="columnheader">{tDisk.list.accessed}</div>
         ) : (
-          head('modified', t.disk.list.modified)
+          head('modified', tDisk.list.modified)
         )}
       </div>
-      {nodes.length === 0 ? <p className={styles.empty}>{t.disk.list.empty}</p> : null}
+      {nodes.length === 0 ? <p className={styles.empty}>{tDisk.list.empty}</p> : null}
       <div
         ref={box}
         className={styles.body}
@@ -129,7 +129,7 @@ export function NodeList({
                   <span className={styles.title}>{nameOf(n)}</span>
                   {at !== undefined ? (
                     <span className={styles.where}>
-                      {t.disk.list.in} {at || '/'}
+                      {tDisk.list.in} {at || '/'}
                     </span>
                   ) : null}
                   {extra ? <span className={styles.where}>{extra}</span> : null}
@@ -156,7 +156,7 @@ export function NodeList({
                   <div role="cell" className={styles.check}>
                     <input
                       type="checkbox"
-                      aria-label={t.disk.select.row(nameOf(n))}
+                      aria-label={tDisk.select.row(nameOf(n))}
                       checked={select.ids.has(n.id)}
                       disabled={n.kind === 'small'}
                       onChange={() => select.toggle(n)}
@@ -187,7 +187,7 @@ export function NodeList({
                 <div role="cell" className={`${styles.num} ${styles.date}`}>
                   <span>{formatDate(date)}</span>
                   {date > 0 ? (
-                    <span className={styles.ago}>{t.disk.age.ago(ageDays(date, nowMs))}</span>
+                    <span className={styles.ago}>{tDisk.age.ago(ageDays(date, nowMs))}</span>
                   ) : null}
                 </div>
               </div>

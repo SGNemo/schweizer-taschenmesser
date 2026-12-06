@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { t } from '@/strings';
 import { Button, Chip, Chips, DateField, Dialog, SelectField, TextField } from '@/ui';
 import styles from './Dialogs.module.css';
+import { tNotes } from '@/strings.notes';
 
 /** Duration steps of the focus guideline (docs/design/FOCUS-GUIDELINES.md), plus a free entry. */
 export const PLAN_STEPS = [5, 15, 30, 60] as const;
@@ -29,7 +29,7 @@ export function PlanDialog({
   onClose: () => void;
 }) {
   return (
-    <Dialog open={title !== null} onClose={onClose} title={t.notes.plan.action}>
+    <Dialog open={title !== null} onClose={onClose} title={tNotes.plan.action}>
       {title !== null ? <PlanForm key={title} onSubmit={onSubmit} /> : null}
     </Dialog>
   );
@@ -52,11 +52,11 @@ function PlanForm({ onSubmit }: { onSubmit: (req: PlanRequest) => void }) {
   };
   return (
     <form className={styles.history} onSubmit={submit}>
-      <Chips label={t.notes.plan.duration}>
+      <Chips label={tNotes.plan.duration}>
         {PLAN_STEPS.map((n) => (
           <Chip
             key={n}
-            label={t.notes.plan.minutes(n)}
+            label={tNotes.plan.minutes(n)}
             selected={!free.trim() && step === n}
             onClick={() => {
               setStep(n);
@@ -67,34 +67,34 @@ function PlanForm({ onSubmit }: { onSubmit: (req: PlanRequest) => void }) {
         ))}
       </Chips>
       <TextField
-        label={t.notes.plan.other}
+        label={tNotes.plan.other}
         inputMode="numeric"
         value={free}
-        error={error ? t.notes.plan.invalid : undefined}
+        error={error ? tNotes.plan.invalid : undefined}
         onChange={(e) => {
           setFree(e.target.value);
           setError(false);
         }}
       />
       <SelectField
-        label={t.notes.plan.priority}
+        label={tNotes.plan.priority}
         value={String(priority)}
         onChange={(e) => setPriority(Number(e.target.value) as 0 | 1 | 2 | 3)}
       >
-        {t.notes.plan.prio.map((label, i) => (
+        {tNotes.plan.prio.map((label, i) => (
           <option key={label} value={i}>
             {label}
           </option>
         ))}
       </SelectField>
       <DateField
-        label={t.notes.plan.due}
-        hint={t.notes.plan.dueHelp}
+        label={tNotes.plan.due}
+        hint={tNotes.plan.dueHelp}
         value={due}
         onChange={(e) => setDue(e.target.value)}
       />
       <Button type="submit" variant="primary" data-autofocus>
-        {t.notes.plan.action}
+        {tNotes.plan.action}
       </Button>
     </form>
   );

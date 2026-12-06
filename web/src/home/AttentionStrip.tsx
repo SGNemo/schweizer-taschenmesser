@@ -121,13 +121,20 @@ export function AttentionStrip({ covers, items: given }: Props = {}) {
               <span className={styles.chevron} aria-hidden="true">
                 <Icon name="chevronRight" size={16} />
               </span>
+              {/* Ü5 (QA round 7): the head in one line, then one line per kind of thing – no run-on sentence of two
+                  topics cut off at the edge */}
               <span className={styles.foldText}>
-                <span className={styles.foldTitle}>{t.attention.canWait(waiting.length)}</span>
-                {' · '}
-                {mask(phrases.join(', '))}
-                {more ? ' …' : ''}
-                {' · '}
-                {t.attention.canWaitNote}
+                <span className={styles.foldHead}>
+                  <span className={styles.foldTitle}>{t.attention.canWait(waiting.length)}</span>
+                  {' · '}
+                  {t.attention.canWaitNote}
+                </span>
+                {phrases.map((p) => (
+                  <span key={p} className={styles.foldItem}>
+                    {mask(p)}
+                  </span>
+                ))}
+                {more ? <span className={styles.foldMore}>…</span> : null}
               </span>
             </button>
           </li>

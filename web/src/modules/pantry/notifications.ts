@@ -2,9 +2,9 @@ import { notDeleted } from '@/core/db/repo';
 import type { DueNotification, NotificationSource } from '@/core/modules/types';
 import { getSettings } from '@/core/settings/settings';
 import { addDaysStr, toEpoch } from '@/core/time/dates';
-import { t } from '@/strings';
 import { itemRepo } from './repo';
 import { settings, settingsSchema } from './settings';
+import { tPantry } from '@/strings.pantry';
 
 /** One reminder per item, `remindDaysBefore` days ahead of its best-before date. */
 const source: NotificationSource = async ({ from, to }) => {
@@ -19,8 +19,8 @@ const source: NotificationSource = async ({ from, to }) => {
     out.push({
       key: `pantry:${i.id}:${i.expires}`,
       at,
-      title: t.pantry.expiresNotice(i.name),
-      body: t.pantry.expiresBody(i.expires!),
+      title: tPantry.expiresNotice(i.name),
+      body: tPantry.expiresBody(i.expires!),
       url: '/pantry',
     });
   }

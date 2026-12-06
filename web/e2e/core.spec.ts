@@ -300,12 +300,15 @@ test.describe('Dashboard', () => {
       'widget-todos:next',
       'widget-finance:free',
       'widget-finance:balance',
-      'widget-weather:today',
+      // the weather without a place stands in „Noch einzurichten“ (QA round 7 H1)
       'widget-invoices:due',
       'widget-subscriptions:next',
     ]);
 
     await page.getByRole('button', { name: 'Anpassen' }).click();
+    // the edit mode shows every card, also those of „Noch einzurichten“: compare within it
+    await expect(page.getByTestId('widget-weather:today')).toBeVisible();
+    const editing = await order();
     const handle = page.getByRole('button', { name: 'Kontostand verschieben' });
     await handle.focus();
     // dnd-kit announces every step in a live region; waiting for it keeps the keyboard steps reliable.
@@ -313,22 +316,24 @@ test.describe('Dashboard', () => {
     await page.keyboard.press('Space');
     await expect(live).toContainText('Position 3 verschoben'); // picked up (starts at position 3, after "Geld")
     // dnd-kit needs a moment to measure the drop targets; keep pressing until the item moved.
+    // Down, within „Geld“: "Ausführlich" groups the cards by area (QA 7 H2), so a step up past the weather
+    // (another area) changes the saved order but not what is shown.
     await expect(async () => {
-      await page.keyboard.press('ArrowUp');
+      await page.keyboard.press('ArrowDown');
       await expect(live).not.toContainText('Position 3', { timeout: 500 });
     }).toPass();
     await page.keyboard.press('Space');
     await expect(live).toContainText('abgelegt');
 
-    await expect.poll(order).not.toEqual(before);
+    await expect.poll(order).not.toEqual(editing);
     const after = await order();
-    expect(after.indexOf('widget-finance:balance')).toBeLessThan(
-      before.indexOf('widget-finance:balance'),
+    expect(after.indexOf('widget-finance:balance')).toBeGreaterThan(
+      editing.indexOf('widget-finance:balance'),
     );
 
     await page.getByRole('button', { name: 'Fertig' }).click();
     await page.reload();
     await expect(page.getByTestId('widget-finance:balance')).toBeVisible();
-    expect(await order()).toEqual(after);
+    expect(await order()).toEqual(after.filter((k) => k !== 'widget-weather:today'));
   });
 });

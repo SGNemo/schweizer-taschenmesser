@@ -18,6 +18,11 @@ export interface NetUse {
   hosts: readonly string[];
   /** Also an address the user enters (own server, feed, AI endpoint). */
   own?: boolean;
+  /**
+   * Hosts of another row this use asks as well; the log tells them apart by the request itself (the clock's weather:
+   * the weather's forecast host, only the weather now). Listed once under their own reason in `hosts`.
+   */
+  shared?: readonly string[];
 }
 
 export const NET_CATALOGUE: readonly NetUse[] = [
@@ -68,6 +73,7 @@ export const NET_CATALOGUE: readonly NetUse[] = [
       'services.swpc.noaa.gov',
     ],
   },
+  { reason: 'clock', when: 'setup', hosts: [], shared: ['api.open-meteo.com'] },
   {
     reason: 'maps',
     when: 'click',

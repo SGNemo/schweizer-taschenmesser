@@ -9,7 +9,6 @@ import {
 } from 'react';
 import type { CalendarItem } from '@/core/modules/types';
 import { formatDay, isoWeekday, nowTime, today } from '@/core/time/dates';
-import { t } from '@/strings';
 import { movedSlot, resizedEnd, slotFromDrag, snap, SNAP_MINUTES, type Slot } from '../dragMath';
 import {
   ALL_DAY_LIMIT,
@@ -28,6 +27,7 @@ import { kindLabel } from './ItemRow';
 import { ItemTitle, useTitleLabel } from './ItemTitle';
 import { KindMark } from './KindMark';
 import styles from '../routes/calendar.module.css';
+import { tCalendar } from '@/strings.calendar';
 
 interface Props {
   days: string[];
@@ -85,7 +85,7 @@ const stackRows = (mins: number, geo: Geo): number =>
 
 /** Tooltip of a block: kind, time and the full title (the block itself may show less). */
 const blockTitle = (item: CalendarItem, overlaps: boolean): string =>
-  `${kindLabel(item.kind)}: ${item.time}${item.endTime ? `–${item.endTime}` : ''} ${item.title}${overlaps ? ` – ${t.calendar.overlaps}` : ''}`;
+  `${kindLabel(item.kind)}: ${item.time}${item.endTime ? `–${item.endTime}` : ''} ${item.title}${overlaps ? ` – ${tCalendar.overlaps}` : ''}`;
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
@@ -264,7 +264,7 @@ export function TimeGrid({ days, items, onPickDay, onOpenItem, onMoveItem, onCre
     <div
       className={`${styles.tg} ${hasUntimed ? styles.tgWithAllDay : ''}`}
       role="group"
-      aria-label={t.calendar.timeGrid}
+      aria-label={tCalendar.timeGrid}
     >
       <div className={styles.tgInner} style={cols}>
         <div className={styles.tgHead}>
@@ -281,7 +281,7 @@ export function TimeGrid({ days, items, onPickDay, onOpenItem, onMoveItem, onCre
           <div
             className={`${styles.tgHead} ${styles.tgAllDay}`}
             role="group"
-            aria-label={t.calendar.allDayRow}
+            aria-label={tCalendar.allDayRow}
           >
             <span className={styles.tgGutter} />
             {perDay.map(({ d, untimed }) => (
@@ -308,10 +308,10 @@ export function TimeGrid({ days, items, onPickDay, onOpenItem, onMoveItem, onCre
                     <button
                       type="button"
                       className={styles.more}
-                      aria-label={`${t.calendar.more(untimed.length - ALL_DAY_LIMIT)}, ${formatDay(d, 'EEEE, d. MMMM')}`}
+                      aria-label={`${tCalendar.more(untimed.length - ALL_DAY_LIMIT)}, ${formatDay(d, 'EEEE, d. MMMM')}`}
                       onClick={() => onPickDay(d)}
                     >
-                      {t.calendar.more(untimed.length - ALL_DAY_LIMIT)}
+                      {tCalendar.more(untimed.length - ALL_DAY_LIMIT)}
                     </button>
                   </li>
                 ) : null}
@@ -324,7 +324,7 @@ export function TimeGrid({ days, items, onPickDay, onOpenItem, onMoveItem, onCre
           className={styles.tgBody}
           ref={bodyRef}
           role="region"
-          aria-label={t.calendar.hoursRegion}
+          aria-label={tCalendar.hoursRegion}
           tabIndex={0}
         >
           <div className={styles.tgHours} aria-hidden="true">
@@ -409,7 +409,7 @@ export function TimeGrid({ days, items, onPickDay, onOpenItem, onMoveItem, onCre
                         <ItemTitle title={item.title} />
                       </span>
                       {lanes > 1 ? (
-                        <span className={styles.srOnly}>{`, ${t.calendar.overlaps}`}</span>
+                        <span className={styles.srOnly}>{`, ${tCalendar.overlaps}`}</span>
                       ) : null}
                       {canDrag ? (
                         <span
@@ -425,7 +425,7 @@ export function TimeGrid({ days, items, onPickDay, onOpenItem, onMoveItem, onCre
                   const rows = stackRows(stack.end - stack.start, geo);
                   const shown = stack.items.slice(0, rows);
                   const hidden = stack.items.length - shown.length;
-                  const more = `${t.calendar.more(hidden)}, ${formatDay(d, 'EEEE, d. MMMM')}`;
+                  const more = `${tCalendar.more(hidden)}, ${formatDay(d, 'EEEE, d. MMMM')}`;
                   return (
                     <div
                       key={`stack:${stack.start}`}
@@ -458,7 +458,7 @@ export function TimeGrid({ days, items, onPickDay, onOpenItem, onMoveItem, onCre
                             <span className={styles.tgTitle}>
                               <ItemTitle title={item.title} />
                             </span>
-                            <span className={styles.srOnly}>{`, ${t.calendar.overlaps}`}</span>
+                            <span className={styles.srOnly}>{`, ${tCalendar.overlaps}`}</span>
                           </button>
                           {hidden > 0 && index === shown.length - 1 ? (
                             <button

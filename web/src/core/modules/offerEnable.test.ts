@@ -30,6 +30,24 @@ describe('offerEnableModule', () => {
     );
   });
 
+  it('switches on what the module needs first (the planner needs the ToDos)', async () => {
+    await db.table('_modules').put({
+      id: 'todos',
+      enabled: false,
+      dataPolicy: 'keep',
+      createdAt: 1,
+      updatedAt: 1,
+      deviceId: 'test',
+      deletedAt: null,
+      _f: {},
+    });
+    const then = vi.fn();
+    offerEnableModule('planner', 'Dieses Modul ist nicht aktiv.', then);
+    useUiStore.getState().toasts[0]!.action!.run();
+    await vi.waitFor(() => expect(then).toHaveBeenCalledTimes(1));
+    expect(await loadModuleStates()).toMatchObject({ todos: true, planner: true });
+  });
+
   it('only shows the message for an unknown module', () => {
     offerEnableModule('does-not-exist', 'Nicht verfügbar.');
     const [toast] = useUiStore.getState().toasts;

@@ -8,7 +8,14 @@ import { dateTimeFormat } from '@/core/i18n/format';
 import { moonNow } from '@/core/sky/moonDay';
 import { conditionId } from '@/core/weather/scene';
 import type { DayRow, Forecast, HourRow } from '@/core/weather/api';
-import { isWeatherActive, officialOn, skyOn, useWeatherSettings } from '@/core/weather/settings';
+import {
+  chooseWeatherPlace,
+  isWeatherActive,
+  officialOn,
+  skyOn,
+  useWeatherSettings,
+} from '@/core/weather/settings';
+import { PlaceSearch } from '@/core/weather/PlaceSearch';
 import { withoutReplaced } from '@/core/weather/warningsOfficial';
 import { tWeather } from '@/strings.weather';
 import { tWeatherPage } from '@/strings.weatherPage';
@@ -27,6 +34,8 @@ import {
 import { useStageSwipe } from '../useStageSwipe';
 import { useViewMoment } from '../useViewMoment';
 import { HourCards } from '../components/HourCards';
+import { WeekendRow } from '../components/WeekendRow';
+import { weekendDays } from '../weekend';
 import { MoreValues } from '../components/MoreValues';
 import { RainSoonCard } from '../components/RainSoonCard';
 import { moreGroups } from '../moreValues';
@@ -44,7 +53,7 @@ import {
   type HeroView,
 } from '../components/WeatherHero';
 import { weatherWarnings } from '../warnings';
-import { SignatureMark } from '@/ui/identity';
+import { HeroSlot, SignatureMark } from '@/ui/identity';
 import { useMoon } from '../useMoon';
 import { useAurora } from '../useAurora';
 import { useOfficial } from '../useOfficial';
@@ -155,12 +164,20 @@ export default function WeatherPage() {
         <PageTitle title={tx.title} />
         {/* C26: the scene stays in the head without a place (a calm day); the next step sits in the body. */}
         <WeatherSceneDefault />
+        {/* QA round 7: without a place the stage is low (≈ 160 px, as the overview's head): the marker lowers the
+            stage's 320 px and draws the frame's mark small (AreaFrame.module.css). */}
+        <HeroSlot area="extra">
+          <span hidden data-low-stage="" />
+        </HeroSlot>
         <div className={styles.empty} data-testid="weather-empty">
           <EmptyState title={tp.emptyTitle} motif={<SignatureMark id="sky" size={64} />}>
             <p>{tp.emptyText}</p>
-            <Link to={SETTINGS}>
-              <Button variant="primary">{tp.emptyAction}</Button>
-            </Link>
+            {/* QA round 7 W1: the place is chosen here, not in the settings (the notice before the first search is
+                the consent); the overview card leads here too. */}
+            <PlaceSearch
+              testId="weather-empty-results"
+              onPick={(r) => chooseWeatherPlace(r.label, r.lat, r.lon)}
+            />
           </EmptyState>
         </div>
       </>
@@ -313,6 +330,12 @@ export default function WeatherPage() {
                     </p>
                   )}
                 </section>
+                <WeekendRow
+                  days={weekendDays(days, today)}
+                  today={today}
+                  checked={isNow ? '' : moment.date}
+                  onPick={(date) => pick({ date, hour: null })}
+                />
                 {chartHours.length >= 2 ? (
                   <Card>
                     <WeatherChart

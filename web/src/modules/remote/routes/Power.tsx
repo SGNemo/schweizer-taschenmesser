@@ -1,10 +1,10 @@
 import { useLang } from '@/core/i18n/lang';
 import type { RemotePowerVerb } from '@/core/remote/session';
-import { t } from '@/strings';
 import { Button, Dialog, Icon, type IconName } from '@/ui';
 import { remoteSession, useRemotePower } from '../session';
 import { POWER_KEY, powerText } from '../view';
 import styles from '../remote.module.css';
+import { tRemote } from '@/strings.remote';
 
 const ICON: Record<RemotePowerVerb, IconName> = {
   'shut-down': 'power',
@@ -31,7 +31,7 @@ export function PowerSheet({
   hibernate: boolean;
 }) {
   const lang = useLang();
-  const p = t.remote.power;
+  const p = tRemote.power;
   const choose = (action: RemotePowerVerb) => {
     onClose();
     void remoteSession.powerAct(action, false, lang);
@@ -81,7 +81,7 @@ export function PowerStatus() {
   const lang = useLang();
   const text = powerText(phase);
   if (text === undefined) return null;
-  const p = t.remote.power;
+  const p = tRemote.power;
   const icon: IconName =
     phase.kind === 'counting' || phase.kind === 'asking'
       ? 'timer'

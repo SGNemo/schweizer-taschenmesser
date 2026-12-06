@@ -40,6 +40,7 @@ import { pickProblem, shown } from '../files';
 import { AskingBar, FileCard, FolderLine, askingOf, pickAndSend } from './FileCards';
 import { ClipSend, SpaceLine } from './ClipSend';
 import styles from '../exchange.module.css';
+import { tExchange } from '@/strings.exchange';
 
 type Stored = NonNullable<Awaited<ReturnType<typeof itemRepo.get>>>;
 
@@ -56,7 +57,7 @@ export default function ExchangePage() {
       {ex.side === null ? (
         <>
           <PageHeader title={t.exchange.meta.name} />
-          <EmptyState title={t.exchange.unsupported} />
+          <EmptyState title={tExchange.unsupported} />
         </>
       ) : null}
     </>
@@ -81,14 +82,14 @@ function Head({
     <PageHeader title={t.exchange.meta.name}>
       {peer !== null ? (
         <PageAction
-          short={t.exchange.files.pick}
-          plusName={t.exchange.files.pickName}
+          short={tExchange.files.pick}
+          plusName={tExchange.files.pickName}
           variant="secondary"
           testId="exchange-pick"
           onClick={() => void pickAndSend(ex, peer).then(onLines)}
         >
           <Icon name="plus" size={18} />
-          {t.exchange.files.pick}
+          {tExchange.files.pick}
         </PageAction>
       ) : null}
     </PageHeader>
@@ -108,8 +109,8 @@ function PcView({ ex }: { ex: ExchangeService }) {
     return (
       <>
         {head(null)}
-        <EmptyState title={t.exchange.pc.hubOff}>
-          <Link to={settingsPath('sync', 'sync')}>{t.exchange.pc.hubOn}</Link>
+        <EmptyState title={tExchange.pc.hubOff}>
+          <Link to={settingsPath('sync', 'sync')}>{tExchange.pc.hubOn}</Link>
         </EmptyState>
       </>
     );
@@ -118,8 +119,8 @@ function PcView({ ex }: { ex: ExchangeService }) {
     return (
       <>
         {head(null)}
-        <EmptyState title={t.exchange.pc.notPaired}>
-          <Link to={settingsPath('sync', 'sync')}>{t.exchange.pc.pair}</Link>
+        <EmptyState title={tExchange.pc.notPaired}>
+          <Link to={settingsPath('sync', 'sync')}>{tExchange.pc.pair}</Link>
         </EmptyState>
       </>
     );
@@ -136,13 +137,13 @@ function PcView({ ex }: { ex: ExchangeService }) {
       {head(device.id)}
       {granted.length > 1 ? (
         <SelectField
-          label={t.exchange.pc.device}
+          label={tExchange.pc.device}
           value={device.id}
           onChange={(e) => setChosen(e.target.value)}
         >
           {granted.map((d) => (
             <option key={d.id} value={d.id}>
-              {d.name || t.exchange.peer.phone}
+              {d.name || tExchange.peer.phone}
             </option>
           ))}
         </SelectField>
@@ -202,16 +203,16 @@ function Setup({
 
   return (
     <section aria-labelledby="exchange-setup">
-      <h2 id="exchange-setup">{t.exchange.pc.setupTitle}</h2>
-      <p>{t.exchange.pc.setupLead}</p>
+      <h2 id="exchange-setup">{tExchange.pc.setupTitle}</h2>
+      <p>{tExchange.pc.setupLead}</p>
       <ul className={styles.devices}>
         {devices.map((d) => (
           <li key={d.id}>
             <Checkbox
-              label={d.name || t.exchange.peer.phone}
+              label={d.name || tExchange.peer.phone}
               description={
                 d.lastSeen
-                  ? t.exchange.pc.lastSeen(fmt.format(new Date(d.lastSeen * 1000)))
+                  ? tExchange.pc.lastSeen(fmt.format(new Date(d.lastSeen * 1000)))
                   : undefined
               }
               checked={picked.includes(d.id)}
@@ -222,13 +223,13 @@ function Setup({
           </li>
         ))}
       </ul>
-      <p className={styles.note}>{t.exchange.pc.setupHint}</p>
+      <p className={styles.note}>{tExchange.pc.setupHint}</p>
       <Button
         variant="primary"
         disabled={busy || picked.length === 0}
         onClick={() => void turnOn()}
       >
-        {t.exchange.pc.setupButton}
+        {tExchange.pc.setupButton}
       </Button>
       {problem ? (
         <p role="status" className={styles.note}>
@@ -243,10 +244,10 @@ function Setup({
 function widenProblem(e: unknown): string {
   const code = e instanceof Error ? e.message : '';
   return code === 'cancelled'
-    ? t.exchange.pc.cancelled
+    ? tExchange.pc.cancelled
     : code === 'busy-controlled'
-      ? t.exchange.pc.busyControlled
-      : t.exchange.pc.failed;
+      ? tExchange.pc.busyControlled
+      : tExchange.pc.failed;
 }
 
 /**
@@ -256,19 +257,19 @@ function widenProblem(e: unknown): string {
 function DeviceLine({ ex, device }: { ex: ExchangeService; device: ExchangeDevice }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const name = device.name || t.exchange.peer.phone;
+  const name = device.name || tExchange.peer.phone;
   const state = !device.on
-    ? t.exchange.pc.deviceOff
+    ? tExchange.pc.deviceOff
     : device.paused
-      ? t.exchange.pc.paused
+      ? tExchange.pc.paused
       : device.connected
-        ? t.exchange.reach.connected
-        : t.exchange.reach.away;
+        ? tExchange.reach.connected
+        : tExchange.reach.away;
   const [label, on, paused] = !device.on
-    ? [t.exchange.pc.enable, true, false]
+    ? [tExchange.pc.enable, true, false]
     : device.paused
-      ? [t.exchange.pc.resume, true, false]
-      : [t.exchange.pc.pause, true, true];
+      ? [tExchange.pc.resume, true, false]
+      : [tExchange.pc.pause, true, true];
 
   function act() {
     setBusy(true);
@@ -300,21 +301,21 @@ function PhoneView({ ex }: { ex: ExchangeService }) {
     return (
       <>
         <PageHeader title={t.exchange.meta.name} />
-        <EmptyState title={t.exchange.phone.notPaired}>
-          <Link to={settingsPath('sync', 'sync')}>{t.exchange.phone.pair}</Link>
+        <EmptyState title={tExchange.phone.notPaired}>
+          <Link to={settingsPath('sync', 'sync')}>{tExchange.phone.pair}</Link>
         </EmptyState>
       </>
     );
   }
   const line =
     problem === 'exchangeOff'
-      ? t.exchange.phone.exchangeOff
+      ? tExchange.phone.exchangeOff
       : problem === 'notGranted'
-        ? t.exchange.phone.notGranted
+        ? tExchange.phone.notGranted
         : problem === 'paused'
-          ? t.exchange.phone.paused
+          ? tExchange.phone.paused
           : problem === 'limit'
-            ? t.exchange.phone.limit(minutes ?? 60)
+            ? tExchange.phone.limit(minutes ?? 60)
             : null;
   return (
     <>
@@ -449,7 +450,7 @@ function Conversation({
       // what was typed meanwhile stays
       if (outcome === 'queued') setText((now) => (now === sent ? '' : now));
       else
-        setProblem(outcome === 'too-long' ? t.exchange.compose.tooLong : t.exchange.compose.failed);
+        setProblem(outcome === 'too-long' ? tExchange.compose.tooLong : tExchange.compose.failed);
     } finally {
       setSending(false);
     }
@@ -475,10 +476,10 @@ function Conversation({
     >
       {dragging ? (
         <p className={styles.dropHint} aria-hidden="true">
-          {t.exchange.files.dropHere}
+          {tExchange.files.dropHere}
         </p>
       ) : null}
-      {rows && entries.length === 0 ? <EmptyState title={t.exchange.empty} /> : null}
+      {rows && entries.length === 0 ? <EmptyState title={tExchange.empty} /> : null}
       {/* only once the cards are there: an empty log that fills up would read them all aloud */}
       {rows ? (
         <div key={peer} role="log" aria-relevant="additions">
@@ -508,12 +509,12 @@ function Conversation({
           {lines.join(' ')}
         </p>
       ) : null}
-      {rows && rows.length > 0 ? <p className={styles.footer}>{t.exchange.footer}</p> : null}
+      {rows && rows.length > 0 ? <p className={styles.footer}>{tExchange.footer}</p> : null}
       <div className={styles.compose}>
         <div className={styles.composeField}>
           <TextArea
-            label={t.exchange.compose.label}
-            placeholder={t.exchange.compose.placeholder}
+            label={tExchange.compose.label}
+            placeholder={tExchange.compose.placeholder}
             value={text}
             rows={2}
             onChange={(e) => {
@@ -524,7 +525,7 @@ function Conversation({
           />
         </div>
         <Button variant="primary" disabled={!text.trim() || sending} onClick={() => void send()}>
-          {t.exchange.compose.send}
+          {tExchange.compose.send}
         </Button>
       </div>
       {side === 'phone' ? <ClipSend ex={ex} /> : null}
@@ -544,15 +545,15 @@ const CLIP_CLEAR_MS = 60_000;
 function stateLine(row: Stored, side: 'pc' | 'phone'): string | null {
   switch (row.state) {
     case 'waiting':
-      return side === 'pc' ? t.exchange.state.waitingPc : t.exchange.state.waitingPhone;
+      return side === 'pc' ? tExchange.state.waitingPc : tExchange.state.waitingPhone;
     case 'sent':
-      return side === 'pc' ? t.exchange.state.waitingPc : t.exchange.state.sent;
+      return side === 'pc' ? tExchange.state.waitingPc : tExchange.state.sent;
     case 'delivered':
-      return t.exchange.state.delivered;
+      return tExchange.state.delivered;
     case 'full':
-      return side === 'pc' ? t.exchange.state.fullPhone : t.exchange.state.fullPc;
+      return side === 'pc' ? tExchange.state.fullPhone : tExchange.state.fullPc;
     case 'rejected':
-      return t.exchange.state.rejected;
+      return tExchange.state.rejected;
     default:
       return null;
   }
@@ -578,7 +579,7 @@ async function keepAs(type: 'todo' | 'note', body: string): Promise<void> {
       ),
     );
   } catch {
-    useUiStore.getState().toast(t.exchange.send.saveFailed);
+    useUiStore.getState().toast(tExchange.send.saveFailed);
   }
 }
 
@@ -602,10 +603,10 @@ function Card({ row, side }: { row: Stored; side: 'pc' | 'phone' }) {
   }, [row.createdAt]);
   const from =
     row.direction === 'out'
-      ? t.exchange.from.you
+      ? tExchange.from.you
       : side === 'pc'
-        ? t.exchange.from.phone
-        : t.exchange.from.pc;
+        ? tExchange.from.phone
+        : tExchange.from.pc;
   const state = row.direction === 'out' ? stateLine(row, side) : null;
   // a received text can be kept as a ToDo or a note (package 3); named by its first words for screen readers. The
   // clipboard of the phone only gets „Kopieren“ (package 4): it is the user's paste, not a note.
@@ -614,7 +615,7 @@ function Card({ row, side }: { row: Stored; side: 'pc' | 'phone' }) {
   return (
     <li className={`${styles.card} ${row.direction === 'out' ? styles.out : styles.in}`}>
       <span className={styles.meta}>
-        {from} · {t.exchange.kind[row.kind]} · {time}
+        {from} · {tExchange.kind[row.kind]} · {time}
       </span>
       {row.kind === 'link' ? (
         <>
@@ -630,9 +631,9 @@ function Card({ row, side }: { row: Stored; side: 'pc' | 'phone' }) {
           <Button
             variant="secondary"
             onClick={() => void getPlatform().app.openUrl(row.body)}
-            aria-label={`${t.exchange.actions.open}: ${hostOf(row.body)}`}
+            aria-label={`${tExchange.actions.open}: ${hostOf(row.body)}`}
           >
-            {t.exchange.actions.open}
+            {tExchange.actions.open}
           </Button>
         ) : null}
         <Button
@@ -652,32 +653,32 @@ function Card({ row, side }: { row: Stored; side: 'pc' | 'phone' }) {
         >
           {copied === 'yes'
             ? row.kind === 'clip'
-              ? t.exchange.actions.copiedMinute
-              : t.exchange.actions.copied
+              ? tExchange.actions.copiedMinute
+              : tExchange.actions.copied
             : copied === 'no'
-              ? t.exchange.actions.copyFailed
-              : t.exchange.actions.copy}
+              ? tExchange.actions.copyFailed
+              : tExchange.actions.copy}
         </Button>
         {keepable && states?.todos ? (
           <Button
             variant="secondary"
-            aria-label={`${t.exchange.send.asTodo}: ${lead}`}
+            aria-label={`${tExchange.send.asTodo}: ${lead}`}
             onClick={() => void keepAs('todo', row.body)}
           >
-            {t.exchange.send.asTodo}
+            {tExchange.send.asTodo}
           </Button>
         ) : null}
         {keepable && states?.notes ? (
           <Button
             variant="secondary"
-            aria-label={`${t.exchange.send.asNote}: ${lead}`}
+            aria-label={`${tExchange.send.asNote}: ${lead}`}
             onClick={() => void keepAs('note', row.body)}
           >
-            {t.exchange.send.asNote}
+            {tExchange.send.asNote}
           </Button>
         ) : null}
         <IconButton
-          label={t.exchange.actions.remove}
+          label={tExchange.actions.remove}
           onClick={() => void deleteWithUndo(() => itemRepo.remove(row.id))}
         >
           <Icon name="trash" />

@@ -153,10 +153,12 @@ for (const [name, viewport, mobile] of [
           ? page.getByRole('dialog')
           : page.locator('main');
         const mark = scope
-          .getByRole('link', { name: /^Im Plan · Mi – Mittwoch, 2\. Dezember\. Im Planer zeigen$/ })
+          .getByRole('link', {
+            name: /^Im Plan · Mi 2\.12\. – Mittwoch, 2\. Dezember\. Im Planer zeigen$/,
+          })
           .first();
         await expect(mark, thing.path).toBeVisible();
-        await expect(mark, thing.path).toHaveText('Im Plan · Mi');
+        await expect(mark, thing.path).toHaveText('Im Plan · Mi 2.12.');
         // Never inside the row's own button: one link of its own.
         await expect(mark.locator('xpath=ancestor::button'), thing.path).toHaveCount(0);
         await mark.click();

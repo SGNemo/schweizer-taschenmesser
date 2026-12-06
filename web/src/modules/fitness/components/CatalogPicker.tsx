@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { t } from '@/strings';
 import { Button, Dialog, TextField } from '@/ui';
 import { CATALOG, GROUPS, catalogName, patternOf } from '../catalog';
 import styles from '../fitness.module.css';
 import { ExercisePicto } from './ExercisePicto';
+import { tFitness } from '@/strings.fitness';
 
 /**
  * The catalogue by group, each exercise with its pictogram (package 4). A tap adds it to the session
@@ -23,7 +23,7 @@ export function CatalogPicker({
   onClose: () => void;
 }) {
   return (
-    <Dialog open={open} onClose={onClose} title={t.fitness.catalog.title}>
+    <Dialog open={open} onClose={onClose} title={tFitness.catalog.title}>
       {/* Remounted on every open: the search starts empty. */}
       {open ? <Picker own={own} onPick={onPick} /> : null}
     </Dialog>
@@ -31,7 +31,7 @@ export function CatalogPicker({
 }
 
 function Picker({ own, onPick }: { own: readonly string[]; onPick: (name: string) => void }) {
-  const c = t.fitness.catalog;
+  const c = tFitness.catalog;
   const [query, setQuery] = useState('');
   const q = query.trim().toLocaleLowerCase();
   const fits = (name: string) => !q || name.toLocaleLowerCase().includes(q);

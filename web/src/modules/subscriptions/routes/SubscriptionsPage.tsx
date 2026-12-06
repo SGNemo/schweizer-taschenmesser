@@ -62,6 +62,7 @@ import { tDeadline } from '@/strings.deadline';
 import styles from './subscriptions.module.css';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { usePageWidthAtLeast } from '@/ui/pageWidth';
+import { tSubscriptions } from '@/strings.subscriptions';
 
 export default function SubscriptionsPage() {
   const day = today();
@@ -179,7 +180,7 @@ export default function SubscriptionsPage() {
   return (
     <>
       <PageHeader
-        title={t.subscriptions.title}
+        title={tSubscriptions.title}
         besideContent
         views={
           hasSubs ? (
@@ -202,7 +203,7 @@ export default function SubscriptionsPage() {
           onClick={() => setTarget({ draft: true })}
         >
           <Icon name="plus" size={18} />
-          {t.subscriptions.add}
+          {tSubscriptions.add}
         </PageAction>
         <StartDataMenu moduleId="subscriptions" items={[advancedItem]} />
       </PageHeader>
@@ -230,7 +231,7 @@ export default function SubscriptionsPage() {
       {hasSubs ? (
         <div className={styles.listBar}>
           <p className={styles.totals}>
-            {t.subscriptions.perYear}{' '}
+            {tSubscriptions.perYear}{' '}
             <b data-testid="total-year">
               <Amount>{formatTotals(pickTotals(sums, 'yearly'))}</Amount>
             </b>
@@ -266,18 +267,18 @@ export default function SubscriptionsPage() {
 
       {empty ? (
         <EmptyState
-          title={t.subscriptions.empty}
+          title={tSubscriptions.empty}
           testId="subscriptions-empty"
           motif={<SignatureMark id="cycle" size={64} />}
         >
           <Button variant="primary" onClick={() => setTarget({ draft: true })}>
-            {t.subscriptions.emptyAction}
+            {tSubscriptions.emptyAction}
           </Button>
         </EmptyState>
       ) : null}
       {/* No list surface without rows: an empty one drew a bare strip below the empty state (design check G6). */}
       {empty || !subs?.length || view === 'overview' ? null : (
-        <ItemList label={t.subscriptions.title}>
+        <ItemList label={tSubscriptions.title}>
           {rows.map((s) => {
             const charge = s.active ? nextCharge(s, day) : undefined;
             const cancel = s.active ? nextCancelDeadline(s, day) : undefined;
@@ -299,14 +300,14 @@ export default function SubscriptionsPage() {
             const facts = [
               describeRecurrence(s.recurrence),
               charge
-                ? `${t.subscriptions.nextCharge}: ${formatDay(charge, 'd. MMM yyyy')}`
+                ? `${tSubscriptions.nextCharge}: ${formatDay(charge, 'd. MMM yyyy')}`
                 : s.active
-                  ? t.subscriptions.ended
-                  : t.subscriptions.paused,
+                  ? tSubscriptions.ended
+                  : tSubscriptions.paused,
               s.recurrence.until
-                ? t.subscriptions.cancelledBadge(formatDay(s.recurrence.until, 'd. MMM yyyy'))
+                ? tSubscriptions.cancelledBadge(formatDay(s.recurrence.until, 'd. MMM yyyy'))
                 : '',
-              increase ? t.subscriptions.priceUp(changePercent(increase)) : '',
+              increase ? tSubscriptions.priceUp(changePercent(increase)) : '',
               yearly ||
                 (plainMonthly
                   ? ''
@@ -337,7 +338,7 @@ export default function SubscriptionsPage() {
                     // only while it is near. A passed deadline and the monthly equivalent are in the dialog;
                     // "Erweitert" keeps the full line.
                     <>
-                      {!s.active ? <Badge>{t.subscriptions.paused}</Badge> : null}
+                      {!s.active ? <Badge>{tSubscriptions.paused}</Badge> : null}
                       {unused ? <Badge>{t.subscriptions.ext.unused.mark}</Badge> : null}
                       {status === 'trial' ? (
                         <Badge tone="info">{t.subscriptions.ext.trial.chip}</Badge>
@@ -354,14 +355,14 @@ export default function SubscriptionsPage() {
                       {s.active && !plainMonthly && charge ? ' · ' : null}
                       {charge ? (
                         <>
-                          <span className="sr-only">{t.subscriptions.nextCharge}: </span>
+                          <span className="sr-only">{tSubscriptions.nextCharge}: </span>
                           {formatDay(charge, 'd. MMM')}
                         </>
                       ) : null}
                       {s.recurrence.until
-                        ? ` · ${t.subscriptions.cancelledBadge(formatDay(s.recurrence.until, 'd. MMM'))}`
+                        ? ` · ${tSubscriptions.cancelledBadge(formatDay(s.recurrence.until, 'd. MMM'))}`
                         : null}
-                      {increase ? ` · ${t.subscriptions.priceUp(changePercent(increase))}` : null}
+                      {increase ? ` · ${tSubscriptions.priceUp(changePercent(increase))}` : null}
                       {yearly ? <> · {mask(yearly)}</> : null}
                       {cancel && soon?.tone === 'soon' ? (
                         <span
@@ -370,14 +371,14 @@ export default function SubscriptionsPage() {
                         >
                           {' · '}
                           <Icon name="clock" size={14} />
-                          {t.subscriptions.cancelBy} {formatDay(cancel.deadline, 'd. MMM')}
+                          {tSubscriptions.cancelBy} {formatDay(cancel.deadline, 'd. MMM')}
                         </span>
                       ) : null}
                     </>
                   ) : (
                     <>
                       {/* Status badges sit in the meta line: the amount column stays put (U56). */}
-                      {!s.active ? <Badge>{t.subscriptions.paused}</Badge> : null}
+                      {!s.active ? <Badge>{tSubscriptions.paused}</Badge> : null}
                       {unused ? <Badge>{t.subscriptions.ext.unused.mark}</Badge> : null}
                       {status === 'trial' ? (
                         <Badge tone="info">{t.subscriptions.ext.trial.chip}</Badge>
@@ -400,7 +401,7 @@ export default function SubscriptionsPage() {
                         >
                           {' · '}
                           {soon?.tone === 'soon' ? <Icon name="clock" size={14} /> : null}
-                          {t.subscriptions.cancelBy}: {formatDay(cancel.deadline, 'd. MMM yyyy')}
+                          {tSubscriptions.cancelBy}: {formatDay(cancel.deadline, 'd. MMM yyyy')}
                           {soon?.tone === 'soon' ? ` · ${relativeDays(soon.days)}` : null}
                         </span>
                       ) : null}
@@ -421,7 +422,7 @@ export default function SubscriptionsPage() {
                     : [
                         {
                           id: 'active',
-                          label: s.active ? t.subscriptions.pause : t.subscriptions.resume,
+                          label: s.active ? tSubscriptions.pause : tSubscriptions.resume,
                           onSelect: () => toggle(!s.active),
                         },
                         {
@@ -447,7 +448,7 @@ export default function SubscriptionsPage() {
                     {/* Desktop only: on the phone "Pausieren" is in the row's menu (one control less per row). */}
                     <span className={styles.rowSwitch}>
                       <Switch
-                        label={`${s.name}: ${t.subscriptions.active}`}
+                        label={`${s.name}: ${tSubscriptions.active}`}
                         labelHidden
                         tone="neutral"
                         checked={s.active}

@@ -13,7 +13,7 @@ import styles from '../routes/weather.module.css';
 import { lineBuilders } from './lines';
 import { localDate, Meta, tone } from './parts';
 import { RatingChip } from './RatingChip';
-import { weatherIcon } from './weatherIcon';
+import { weatherIcon } from '@/core/weather/icon';
 
 /**
  * The next days as range bars: each day's bar sits where its minimum and maximum lie within the week, the gradient (cool → warm)

@@ -3,9 +3,9 @@ import { useNavigate } from 'react-router';
 import { isAiConfigured, useAiConfig } from '@/core/ai/config';
 import { useLocalModel } from '@/core/ai/local/state';
 import { settingsPath } from '@/core/settings/registry/paths';
-import { t } from '@/strings';
 import { Button, Card } from '@/ui';
 import styles from '../chat.module.css';
+import { tChat } from '@/strings.chat';
 
 /**
  * Whether the chat still needs a model: `undefined` while the config or the local-model status is unknown (nothing
@@ -29,7 +29,7 @@ export function SetupHint({ setup }: { setup: ReturnType<typeof useChatSetup> })
   const navigate = useNavigate();
   if (!setup?.needed) return null;
   const { canDownload } = setup;
-  const c = t.chat.setup;
+  const c = tChat.setup;
   return (
     <Card>
       <div className={styles.usage} data-testid="chat-setup-hint">

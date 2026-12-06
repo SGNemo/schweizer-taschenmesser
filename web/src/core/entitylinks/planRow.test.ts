@@ -197,9 +197,9 @@ describe('the plan mark (package 10b)', () => {
     await place('invoices:i1', '2026-11-18', { locked: true });
     const mark = await planMarkOf('invoices', { id: 'i1' });
     expect(mark).toEqual({ kind: 'day', date: '2026-11-18', locked: true, rowKey: 'invoices:i1' });
-    expect(planMarkText(mark!)).toBe('Im Plan · Mi · fest');
+    expect(planMarkText(mark!)).toBe('Im Plan · Mi 18.11. · fest');
     expect(planMarkName(mark!)).toBe(
-      'Im Plan · Mi · fest – Mittwoch, 18. November. Im Planer zeigen',
+      'Im Plan · Mi 18.11. · fest – Mittwoch, 18. November. Im Planer zeigen',
     );
     expect(planMarkPath(mark!)).toBe('/planner?day=2026-11-18&item=invoices%3Ai1');
   });
@@ -267,7 +267,7 @@ describe('the plan mark (package 10b)', () => {
     await place('invoices:i1', '2026-11-13');
     const mark = await planMarkOf('invoices', { id: 'i1' });
     expect(mark).toEqual({ kind: 'passed', date: '2026-11-13', rowKey: 'invoices:i1' });
-    expect(planMarkText(mark!)).toBe('Im Plan · war Fr');
+    expect(planMarkText(mark!)).toBe('Im Plan · war Fr 13.11.');
     expect(planMarkPath(mark!)).toBe('/planner?tab=open&item=invoices%3Ai1');
     expect(await planMarkOf('invoices', { id: 'i1', done: true })).toBeNull();
     // A day from today on wins over a passed one.

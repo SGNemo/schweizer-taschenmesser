@@ -135,3 +135,50 @@ describe('fallback widget', () => {
     expect(countableCollections(getManifest('accounts')!)).toEqual([]);
   });
 });
+
+describe('„Noch einzurichten“ (QA round 7 H1)', () => {
+  it('only the cards that can be empty for a new person say whether they are set up', async () => {
+    const { allManifests } = await import('@/core/modules/registry');
+    const keys = allManifests.flatMap((m) =>
+      m.widgets.filter((w) => w.setup).map((w) => `${m.id}:${w.id}`),
+    );
+    expect(keys.sort()).toEqual(['accounts:status', 'music:player', 'weather:today']);
+  });
+
+  it('the vault says "not set up" from its header only, never from an entry', async () => {
+    const src = (await import('../modules/accounts/widgetSetup.ts?raw')).default;
+    expect(src).toMatch(/useHeaderState/);
+    expect(src).not.toMatch(/entr(y|ies)Repo|decrypt|session/i);
+  });
+
+  it('lists each card with its name and one step of full touch height', async () => {
+    const { SetupRow } = await import('./SetupRow');
+    render(
+      <MemoryRouter>
+        <SetupRow
+          items={[
+            {
+              key: 'weather:today',
+              title: 'Wetter heute',
+              hue: 'moss',
+              icon: 'sun',
+              step: { action: 'Ort wählen', to: '/weather' },
+            },
+          ]}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('heading', { name: 'Noch einzurichten' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Wetter heute: Ort wählen' })).toBeInTheDocument();
+  });
+
+  it('draws nothing without such cards', async () => {
+    const { SetupRow } = await import('./SetupRow');
+    const { container } = render(
+      <MemoryRouter>
+        <SetupRow items={[]} />
+      </MemoryRouter>,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+});

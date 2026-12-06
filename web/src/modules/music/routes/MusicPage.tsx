@@ -6,7 +6,7 @@ import { useHeadReady } from '@/core/shell/heroContext';
 import { tMusicPage } from '@/strings.musicPage';
 import { tSpotify } from '@/strings.spotify';
 import { Button, Card, EmptyState, PageTitle, Tabs } from '@/ui';
-import { SignatureMark } from '@/ui/identity';
+import { HeroSlot, SignatureMark } from '@/ui/identity';
 import { MusicHero } from '../components/MusicHero';
 import { SideLists } from '../components/SideLists';
 import { SourceView } from '../components/SourceView';
@@ -65,6 +65,8 @@ export default function MusicPage() {
     return (
       <>
         <PageTitle title={tm.name} />
+        {/* Not connected: the stage stays low – no signature without a cover to show (QA round 7). */}
+        <HeroSlot area="signature">{null}</HeroSlot>
         <div className={styles.empty} data-testid="music-empty">
           <EmptyState
             title={tm.notConnectedTitle}

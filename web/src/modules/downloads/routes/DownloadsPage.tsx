@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router';
 import { getPlatform } from '@/core/platform';
 import type { DownloadJob } from '@/core/platform/downloads';
 import { useSettings } from '@/core/settings/settings';
+import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { t } from '@/strings';
 import {
   Button,
@@ -39,6 +40,7 @@ import { settings, type DownloadsPrefs } from '../settings';
 import { ensureWatching, useJobs } from '../store';
 import { TorrentSection, asTorrentSource, type TorrentIncoming } from './TorrentSection';
 import styles from './DownloadsPage.module.css';
+import { tDownloads } from '@/strings.downloads';
 
 const ERRORS = ['scheme', 'url', 'dir', 'hash', 'blocked'] as const;
 
@@ -83,8 +85,8 @@ export default function DownloadsPage() {
     return (
       <>
         <PageHeader title={t.downloads.meta.name} />
-        <DownloadsEmpty title={t.downloads.unsupported.title}>
-          {t.downloads.unsupported.body}
+        <DownloadsEmpty title={tDownloads.unsupported.title}>
+          {tDownloads.unsupported.body}
         </DownloadsEmpty>
       </>
     );
@@ -108,8 +110,8 @@ export default function DownloadsPage() {
           <HeroFigure
             label={t.downloads.meta.name}
             value={formatNumber(summary.running)}
-            unit={t.downloads.band.unit(summary.running)}
-            detail={`${summary.percent} % · ${t.downloads.band.context(formatBytes(summary.speedBps))}`}
+            unit={tDownloads.band.unit(summary.running)}
+            detail={`${summary.percent} % · ${tDownloads.band.context(formatBytes(summary.speedBps))}`}
             testId="downloads-running"
           />
         </HeroSlot>
@@ -117,36 +119,40 @@ export default function DownloadsPage() {
       <PageHeader title={t.downloads.meta.name}>
         {/* The page's one entry; an empty page's own button is filled instead. */}
         <PageAction
-          short={t.downloads.band.short}
+          short={tDownloads.band.short}
           variant={jobs && jobs.length === 0 ? 'secondary' : 'primary'}
           onClick={() => setAdding('')}
         >
           <Icon name="plus" size={18} />
-          {t.downloads.add.button}
+          {tDownloads.add.button}
         </PageAction>
-        {/* One click to the target folder, as before: a neutral button beside the page's one filled action. */}
-        {latest ? (
-          <Button
-            onClick={() => void platform.reveal(latest.id)}
-            title={t.downloads.folder.help}
-            data-testid="show-folder"
-          >
-            <Icon name="external" size={18} />
-            {t.downloads.folder.show}
-          </Button>
-        ) : null}
+        {/* QA 7 (HD3): the way to the target folder is rare – in the head's ⋯ beside the gear, no second text button. */}
+        <StartDataMenu
+          moduleId="downloads"
+          items={
+            latest
+              ? [
+                  {
+                    id: 'folder',
+                    label: tDownloads.folder.show,
+                    onSelect: () => void platform.reveal(latest.id),
+                  },
+                ]
+              : []
+          }
+        />
       </PageHeader>
-      <p className={styles.hint}>{t.downloads.hint}</p>
+      <p className={styles.hint}>{tDownloads.hint}</p>
       {all.length > 0 ? (
         <div className={styles.bar}>
           <Segmented
-            label={t.downloads.filter.label}
+            label={tDownloads.filter.label}
             value={filter}
             options={[
-              { value: 'all', label: t.downloads.filter.all },
-              { value: 'active', label: t.downloads.filter.active },
-              { value: 'done', label: t.downloads.filter.done },
-              { value: 'problems', label: t.downloads.filter.problems },
+              { value: 'all', label: tDownloads.filter.all },
+              { value: 'active', label: tDownloads.filter.active },
+              { value: 'done', label: tDownloads.filter.done },
+              { value: 'problems', label: tDownloads.filter.problems },
             ]}
             onChange={(v) => setFilter(v as JobFilter)}
           />
@@ -154,16 +160,16 @@ export default function DownloadsPage() {
       ) : null}
 
       {jobs && jobs.length === 0 ? (
-        <DownloadsEmpty title={t.downloads.empty.title}>
-          <p>{t.downloads.empty.body}</p>
+        <DownloadsEmpty title={tDownloads.empty.title}>
+          <p>{tDownloads.empty.body}</p>
           <Button variant="primary" onClick={() => setAdding('')}>
-            {t.downloads.add.button}
+            {tDownloads.add.button}
           </Button>
         </DownloadsEmpty>
       ) : null}
 
       {jobs && jobs.length > 0 && shown.length === 0 ? (
-        <p className={styles.hint}>{t.downloads.filter.none}</p>
+        <p className={styles.hint}>{tDownloads.filter.none}</p>
       ) : null}
 
       <ItemList label={t.downloads.meta.name}>
@@ -193,10 +199,10 @@ export default function DownloadsPage() {
       <Dialog
         open={deleting !== null}
         onClose={() => setDeleting(null)}
-        title={t.downloads.deleteData.title}
+        title={tDownloads.deleteData.title}
         footer={
           <FormActions>
-            <Button onClick={() => setDeleting(null)}>{t.downloads.add.cancel}</Button>
+            <Button onClick={() => setDeleting(null)}>{tDownloads.add.cancel}</Button>
             <Button
               variant="danger"
               onClick={() => {
@@ -204,12 +210,12 @@ export default function DownloadsPage() {
                 setDeleting(null);
               }}
             >
-              {t.downloads.deleteData.confirm}
+              {tDownloads.deleteData.confirm}
             </Button>
           </FormActions>
         }
       >
-        <p>{deleting ? t.downloads.deleteData.body(deleting.fileName) : null}</p>
+        <p>{deleting ? tDownloads.deleteData.body(deleting.fileName) : null}</p>
       </Dialog>
     </>
   );
@@ -227,17 +233,16 @@ function JobRow({
   const platform = getPlatform().downloads;
   const pct = percent(job.done, job.total);
   const sizes = job.total
-    ? t.downloads.row.progress(formatBytes(job.done), formatBytes(job.total))
-    : t.downloads.row.unknownTotal(formatBytes(job.done));
+    ? tDownloads.row.progress(formatBytes(job.done), formatBytes(job.total))
+    : tDownloads.row.unknownTotal(formatBytes(job.done));
   const eta = etaSeconds(job);
   const speed =
     job.state === 'running' && job.speedBps > 0
-      ? ` · ${t.downloads.row.speed(formatBytes(job.speedBps))}${eta !== null ? ` · ${t.downloads.row.eta(formatEta(eta))}` : ''}`
+      ? ` · ${tDownloads.row.speed(formatBytes(job.speedBps))}${eta !== null ? ` · ${tDownloads.row.eta(formatEta(eta))}` : ''}`
       : '';
   const failed =
     job.state === 'failed'
-      ? ((t.downloads.failed as Record<string, string>)[job.error ?? ''] ??
-        t.downloads.errors.other)
+      ? ((tDownloads.failed as Record<string, string>)[job.error ?? ''] ?? tDownloads.errors.other)
       : null;
   const canPause = job.state === 'running' || job.state === 'queued';
   const canResume = job.state === 'paused' || job.state === 'failed';
@@ -249,19 +254,19 @@ function JobRow({
         job.state === 'done' ? (
           // Checksum and folder sit in the row's main slot, flush with the title (U29).
           <span className={styles.metaLines}>
-            <span>{`${t.downloads.state[job.state]} · ${sizes}${speed}`}</span>
+            <span>{`${tDownloads.state[job.state]} · ${sizes}${speed}`}</span>
             {job.sha256 ? (
               <span>
-                {t.downloads.checksum.label}: <span className={styles.hash}>{job.sha256}</span>
+                {tDownloads.checksum.label}: <span className={styles.hash}>{job.sha256}</span>
                 {job.hashCheck
-                  ? ` · ${job.hashCheck === 'match' ? t.downloads.checksum.match : t.downloads.checksum.mismatch}`
+                  ? ` · ${job.hashCheck === 'match' ? tDownloads.checksum.match : tDownloads.checksum.mismatch}`
                   : ''}
               </span>
             ) : null}
             <span>{job.dir}</span>
           </span>
         ) : (
-          `${t.downloads.state[job.state]} · ${sizes}${speed}`
+          `${tDownloads.state[job.state]} · ${sizes}${speed}`
         )
       }
       lead={<StateIcon state={job.state} />}
@@ -269,7 +274,7 @@ function JobRow({
         <>
           {canPause ? (
             <IconButton
-              label={t.downloads.actions.pause}
+              label={tDownloads.actions.pause}
               onClick={() => void platform.pause(job.id)}
             >
               <Icon name="pause" />
@@ -277,37 +282,35 @@ function JobRow({
           ) : null}
           {canResume ? (
             <IconButton
-              label={
-                job.state === 'failed' ? t.downloads.actions.retry : t.downloads.actions.resume
-              }
+              label={job.state === 'failed' ? tDownloads.actions.retry : tDownloads.actions.resume}
               onClick={() => void platform.resume(job.id)}
             >
               <Icon name="play" />
             </IconButton>
           ) : null}
           <IconButton
-            label={t.downloads.actions.reveal}
+            label={tDownloads.actions.reveal}
             onClick={() => void platform.reveal(job.id)}
           >
             <Icon name="external" />
           </IconButton>
         </>
       }
-      menuLabel={t.downloads.actions.more}
+      menuLabel={tDownloads.actions.more}
       menu={[
         {
           id: 'remove',
-          label: t.downloads.actions.remove,
+          label: tDownloads.actions.remove,
           onSelect: () => void platform.remove(job.id, false),
         },
         {
           id: 'removeData',
-          label: t.downloads.actions.removeData,
+          label: tDownloads.actions.removeData,
           danger: true,
           onSelect: onDeleteData,
         },
         ...(job.state === 'done'
-          ? [{ id: 'verify', label: t.downloads.checksum.verify, onSelect: onVerify }]
+          ? [{ id: 'verify', label: tDownloads.checksum.verify, onSelect: onVerify }]
           : []),
       ]}
     >
@@ -388,28 +391,28 @@ function AddDialog({
       const code = e instanceof Error ? e.message : String(e);
       setError(
         (ERRORS as readonly string[]).includes(code)
-          ? (t.downloads.errors as Record<string, string>)[code]!
-          : t.downloads.errors.other,
+          ? (tDownloads.errors as Record<string, string>)[code]!
+          : tDownloads.errors.other,
       );
     }
   }
 
   return (
-    <Dialog open={open} onClose={onClose} title={t.downloads.add.title}>
+    <Dialog open={open} onClose={onClose} title={tDownloads.add.title}>
       <Form onSubmit={() => void submit()}>
         <TextField
-          label={t.downloads.add.url}
+          label={tDownloads.add.url}
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           data-autofocus
         />
         {url.trim().toLowerCase().startsWith('http://') ? (
-          <p className={styles.sub}>{t.downloads.add.http}</p>
+          <p className={styles.sub}>{tDownloads.add.http}</p>
         ) : null}
         {/* shown only: a folder is chosen in the system dialog, which Nemo remembers (DL6) */}
         <TextField
-          label={t.downloads.add.folder}
-          hint={t.downloads.add.folderHelp}
+          label={tDownloads.add.folder}
+          hint={tDownloads.add.folderHelp}
           value={dir}
           readOnly
         />
@@ -423,12 +426,12 @@ function AddDialog({
               })
             }
           >
-            {t.downloads.add.pick}
+            {tDownloads.add.pick}
           </Button>
         </div>
         <TextField
-          label={t.downloads.add.hash}
-          hint={t.downloads.add.hashHelp}
+          label={tDownloads.add.hash}
+          hint={tDownloads.add.hashHelp}
           value={hash}
           onChange={(e) => setHash(e.target.value)}
         />
@@ -438,9 +441,9 @@ function AddDialog({
           </p>
         ) : null}
         <FormActions>
-          <Button onClick={onClose}>{t.downloads.add.cancel}</Button>
+          <Button onClick={onClose}>{tDownloads.add.cancel}</Button>
           <Button type="submit" variant="primary" disabled={!url.trim() || !dir}>
-            {t.downloads.add.submit}
+            {tDownloads.add.submit}
           </Button>
         </FormActions>
       </Form>
@@ -466,14 +469,14 @@ function VerifyDialog({ job, onClose }: { job: DownloadJob | null; onClose: () =
       await platform.verify(job.id, value.trim());
       onClose();
     } catch {
-      setError(t.downloads.errors.hash);
+      setError(tDownloads.errors.hash);
     }
   }
   return (
-    <Dialog open={job !== null} onClose={onClose} title={t.downloads.checksum.verifyTitle}>
+    <Dialog open={job !== null} onClose={onClose} title={tDownloads.checksum.verifyTitle}>
       <Form onSubmit={() => void submit()}>
         <TextField
-          label={t.downloads.checksum.field}
+          label={tDownloads.checksum.field}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           data-autofocus
@@ -484,9 +487,9 @@ function VerifyDialog({ job, onClose }: { job: DownloadJob | null; onClose: () =
           </p>
         ) : null}
         <FormActions>
-          <Button onClick={onClose}>{t.downloads.add.cancel}</Button>
+          <Button onClick={onClose}>{tDownloads.add.cancel}</Button>
           <Button type="submit" variant="primary" disabled={!value.trim()}>
-            {t.downloads.checksum.submit}
+            {tDownloads.checksum.submit}
           </Button>
         </FormActions>
       </Form>

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
@@ -142,15 +142,10 @@ describe('the one ToDo card with its lake', () => {
     setNow();
   });
 
-  it('shows the lake with one boat per thing ticked today and names them in the summary', async () => {
-    renderCard('scene');
-    const pic = await screen.findByTestId('card-picture');
-    await waitFor(() => expect(hulls(pic)).toBe(2));
-    expect(pic).toHaveAttribute('aria-hidden', 'true');
-    // no text on the picture: the count stands once, after „Heute“
-    expect(pic.textContent).toBe('');
-    expect(pic.querySelector('text')).toBeNull();
+  it('things open: no lake beside the list, the count in the text (QA round 7)', async () => {
+    const { container } = renderCard('scene');
     await waitFor(() => expect(count()).toEqual(['· 2 erledigt']));
+    expect(container.querySelector('[data-card-picture]')).toBeNull();
   });
 
   it('nothing open but things ticked: the count stands once, beside the boats', async () => {
@@ -172,33 +167,34 @@ describe('the one ToDo card with its lake', () => {
     expect(container.querySelector('[data-layer]')).toBeNull();
   });
 
-  it('a tick lets the new boat sail in; an undo takes it away without one', async () => {
-    renderCard('scene');
+  it('the last tick brings the lake while the card is open; an undo takes it away (QA round 7)', async () => {
+    const { container } = renderCard('scene');
+    await waitFor(() => expect(count()).toEqual(['· 2 erledigt']));
+    expect(container.querySelector('[data-card-picture]')).toBeNull();
+    await act(async () => {
+      for (const x of await taskRepo.active().toArray())
+        if (!x.done) await taskRepo.update(x.id, { done: true, completedAt: at(10) });
+    });
     const pic = await screen.findByTestId('card-picture');
-    await waitFor(() => expect(hulls(pic)).toBe(2));
-    expect(pic.querySelector('[data-new]')).toBeNull();
-    fireEvent.click(await screen.findByRole('checkbox', { name: 'Termin vereinbaren' }));
-    await waitFor(() => expect(hulls(pic)).toBe(3));
-    expect(pic.querySelectorAll('[data-new="sail"]').length).toBeGreaterThan(0);
-    await waitFor(() => expect(count()).toEqual(['· 3 erledigt']));
-    // the undo of the toast: the boat leaves, nothing plays
+    await waitFor(() => expect(hulls(pic)).toBe(4));
+    expect(pic.textContent).toBe('');
+    await waitFor(() => expect(count()).toEqual(['· 4 erledigt']));
+    // the undo of the toast: something is open again, the list carries the day
     await act(async () => {
       const t = (await taskRepo.active().toArray()).find((x) => x.title === 'Termin vereinbaren')!;
       await taskRepo.update(t.id, { done: false, completedAt: undefined });
     });
-    await waitFor(() => expect(hulls(pic)).toBe(2));
-    expect(pic.querySelector('[data-new]')).toBeNull();
+    await waitFor(() => expect(container.querySelector('[data-card-picture]')).toBeNull());
   });
 
-  it('a tick from elsewhere (another device, a sync) brings the boat without a celebration', async () => {
+  it('ticks from elsewhere (another device, a sync) bring the lake without a celebration', async () => {
+    await act(async () => {
+      for (const x of await taskRepo.active().toArray())
+        if (!x.done) await taskRepo.update(x.id, { done: true, completedAt: at(10) });
+    });
     renderCard('scene');
     const pic = await screen.findByTestId('card-picture');
-    await waitFor(() => expect(hulls(pic)).toBe(2));
-    await act(async () => {
-      const t = (await taskRepo.active().toArray()).find((x) => x.title === 'Formular ausfüllen')!;
-      await taskRepo.update(t.id, { done: true, completedAt: at(10) });
-    });
-    await waitFor(() => expect(hulls(pic)).toBe(3));
+    await waitFor(() => expect(hulls(pic)).toBe(4));
     expect(pic.querySelector('[data-new]')).toBeNull();
   });
 });

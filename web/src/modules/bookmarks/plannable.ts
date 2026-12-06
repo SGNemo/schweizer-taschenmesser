@@ -5,16 +5,16 @@
  */
 import { doneAtOn } from '@/core/plan/doneAt';
 import type { PlannableItem, PlannableSource } from '@/core/modules/types';
-import { t } from '@/strings';
 import { donePatch, planMinutesOf } from './logic';
 import { itemRepo } from './repo';
 import type { BookmarkItem } from './schema';
+import { tBookmarks } from '@/strings.bookmarks';
 
 export const BOOKMARK_KIND = 'bookmark';
 
 // "Film/Serie: Dune"; "Sonstiges" says nothing about what to do, so only its title.
 const planTitleOf = (i: Pick<BookmarkItem, 'kind' | 'title'>): string =>
-  t.bookmarks.planTitle(i.kind === 'other' ? '' : (t.bookmarks.kinds[i.kind] ?? ''), i.title);
+  tBookmarks.planTitle(i.kind === 'other' ? '' : (tBookmarks.kinds[i.kind] ?? ''), i.title);
 
 const source: PlannableSource = {
   async list() {

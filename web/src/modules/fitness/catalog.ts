@@ -1,9 +1,9 @@
 /**
  * The built-in exercise catalogue (package 4): ~40 common exercises in eight groups, each with the movement
- * pattern its pictogram shows. Names come from the strings (`t.fitness.catalog.names`), so they follow the UI
+ * pattern its pictogram shows. Names come from the strings (`tFitness.catalog.names`), so they follow the UI
  * language; own exercises stay free text. Pure data, no user data.
  */
-import { t } from '@/strings';
+import { tFitness } from '@/strings.fitness';
 
 export const GROUPS = [
   'chest',
@@ -81,7 +81,7 @@ export const CATALOG = [
 export type CatalogId = (typeof CATALOG)[number]['id'];
 
 /** The catalogue name of an entry in the UI language. */
-export const catalogName = (id: CatalogId): string => t.fitness.catalog.names[id];
+export const catalogName = (id: CatalogId): string => tFitness.catalog.names[id];
 
 /** Every catalogue name in the UI language (suggestions in the form). */
 export const catalogNames = (): string[] => CATALOG.map((e) => catalogName(e.id));

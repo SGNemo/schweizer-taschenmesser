@@ -274,8 +274,9 @@ test.describe('Calendar: month lines, all-day pane, phone toolbar (UI round 6: S
         ),
       );
       expect(cut).toEqual([]);
-      // Thursday shows its entries as marks and a count.
-      await expect(thursdayCell(page)).toContainText('+3');
+      // Thursday (six entries) shows the number alone, no marks and no „+n“ (QA 7 HD5).
+      await expect(thursdayCell(page).getByTestId('month-dots')).toHaveText('6');
+      await expect(thursdayCell(page)).not.toContainText('+');
     });
 
     test('the toolbar takes at most three rows; the view switch shows every label in full', async ({
@@ -291,9 +292,7 @@ test.describe('Calendar: month lines, all-day pane, phone toolbar (UI round 6: S
       await expect(main.getByRole('switch', { name: 'Mehr Felder anzeigen' })).toHaveCount(0);
       // Identity 4.0: the phone has no "Termin eintragen" button in the page; the plus of the bottom bar adds one.
       await expect(main.getByRole('button', { name: 'Termin eintragen' })).toHaveCount(0);
-      await expect(
-        page.getByRole('button', { name: 'Termin eintragen', exact: true }),
-      ).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Neu: Termin', exact: true })).toBeVisible();
       const controls = [main.getByRole('button', { name: 'Heute', exact: true }), views];
       const tops = new Set<number>();
       for (const c of controls) {

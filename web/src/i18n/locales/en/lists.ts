@@ -1,7 +1,8 @@
 import { plural } from '@/core/i18n/format';
 import type { Strings } from '@/strings';
+import type { ListsStrings } from '@/strings.lists';
 
-export const lists: Strings['lists'] = {
+export const lists: Strings['lists'] & ListsStrings = {
   copyOf: (name: string) => `Copy of ${name}`,
   panel: {
     doneShopping: 'Done shopping',

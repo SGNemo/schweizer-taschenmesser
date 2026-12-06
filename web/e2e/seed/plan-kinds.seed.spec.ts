@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
-import { dismissNotices } from '../helpers';
+import { dismissNotices, openPlanField } from '../helpers';
 import { test } from './helpers';
 import { DESKTOP, PHONE } from './guards';
 
@@ -81,7 +81,7 @@ async function prepare(page: Page) {
   await expect(page.locator('main h1')).toBeVisible();
 }
 
-const field = (page: Page) => page.getByRole('textbox', { name: 'Eintragen oder sagen' });
+const field = (page: Page) => page.getByRole('textbox', { name: 'Was steht an?' });
 
 for (const [name, viewport, mobile] of [
   ['desktop', DESKTOP, false],
@@ -94,7 +94,8 @@ for (const [name, viewport, mobile] of [
       page,
     }) => {
       await prepare(page);
-      const input = field(page);
+      // The phone's field is in the plus's sheet (QA 7 P6).
+      const input = await openPlanField(page);
       // A date word without a sure kind: no line.
       await input.fill('Wäsche morgen');
       await expect(page.getByTestId('planner-kind')).toHaveCount(0);
@@ -104,11 +105,10 @@ for (const [name, viewport, mobile] of [
       await expect(line).toContainText('Rechnung');
       await expect(line).toContainText('Stadtwerke');
       await expect(line).toContainText(/Frist Fr\.? 4\. Dez/);
-      // The phone's last row: the line stands above the field, never under the keyboard.
+      // Under the field it answers.
       const lineBox = (await line.boundingBox())!;
       const inputBox = (await input.boundingBox())!;
-      if (mobile) expect(lineBox.y).toBeLessThan(inputBox.y);
-      else expect(lineBox.y).toBeGreaterThan(inputBox.y);
+      expect(lineBox.y).toBeGreaterThan(inputBox.y);
       await input.press('Enter');
       await expect(input).toHaveValue('');
       const toast = page.getByText('Rechnung angelegt, liegt unter „Noch ohne Tag“.');

@@ -145,3 +145,19 @@ describe('the planner day chip', () => {
     expect(untilNext([chip], DAY, '09:00')).toBeUndefined();
   });
 });
+
+describe('a birthday (Ü6)', () => {
+  it("never stands among the ToDo card's appointments", () => {
+    const birthday = item({
+      source: 'people',
+      kind: 'birthday',
+      allDay: true,
+      title: 'Anna wird 29',
+    });
+    expect(
+      todayAppointments([birthday, item({ id: 'x', time: '13:00' })], DAY, '09:00').shown.map(
+        (i) => i.id,
+      ),
+    ).toEqual(['x']);
+  });
+});

@@ -62,6 +62,7 @@ import {
 import { mealRepo, sessionRepo } from '../repo';
 import type { Session } from '../schema';
 import styles from '../fitness.module.css';
+import { tFitness } from '@/strings.fitness';
 
 type View = 'training' | 'food' | 'week' | 'exercises';
 /** How far back the lists and the week view go; older entries stay stored. */
@@ -163,7 +164,7 @@ export default function FitnessPage() {
 
   /** A planned session is done: it counts from now on, on today when it was planned for later. */
   async function markDone(s: Stored<Session>) {
-    const done = t.fitness.planned.logged(sessionTitle(s));
+    const done = tFitness.planned.logged(sessionTitle(s));
     await undoableWithToast(done, done, () => sessionRepo.update(s.id, doneToday(day)));
   }
 
@@ -177,7 +178,7 @@ export default function FitnessPage() {
       title={sessionTitle(s)}
       meta={[
         s.planned ? relativeDayLabel(s.date, day) + (s.time ? ` · ${s.time}` : '') : '',
-        s.exercises.length ? t.fitness.list.exercises(s.exercises.length) : '',
+        s.exercises.length ? tFitness.list.exercises(s.exercises.length) : '',
         sessionMinutes(s) ? formatMinutes(sessionMinutes(s), { compact: true }) : '',
         ...s.exercises
           .slice(0, narrow ? 0 : 2)
@@ -192,10 +193,10 @@ export default function FitnessPage() {
           <Button
             size="sm"
             variant="secondary"
-            aria-label={t.fitness.planned.doneFor(sessionTitle(s))}
+            aria-label={tFitness.planned.doneFor(sessionTitle(s))}
             onClick={() => void markDone(s)}
           >
-            {t.fitness.planned.done}
+            {tFitness.planned.done}
           </Button>
         ) : undefined
       }
@@ -203,7 +204,7 @@ export default function FitnessPage() {
   );
   async function repeatLast() {
     if (!last) return;
-    const done = t.fitness.repeated(sessionTitle(last));
+    const done = tFitness.repeated(sessionTitle(last));
     await undoableWithToast(done, done, () => sessionRepo.create(repeatSession(last, day)));
   }
 
@@ -230,9 +231,9 @@ export default function FitnessPage() {
           // The tabs depend on the preferences („Essen“ only with calorie tracking), so they wait for them.
           prefs && view ? (
             <Tabs
-              label={t.fitness.tabs.label}
+              label={tFitness.tabs.label}
               value={view}
-              options={views.map((v) => ({ value: v, label: t.fitness.tabs[v] }))}
+              options={views.map((v) => ({ value: v, label: tFitness.tabs[v] }))}
               onChange={setView}
             />
           ) : undefined
@@ -245,7 +246,7 @@ export default function FitnessPage() {
             onClick={() => setSession('new')}
           >
             <Icon name="plus" size={18} />
-            {t.fitness.addSession}
+            {tFitness.addSession}
           </PageAction>
         ) : (
           <PageAction
@@ -254,7 +255,7 @@ export default function FitnessPage() {
             onClick={() => setMeal('new')}
           >
             <Icon name="plus" size={18} />
-            {t.fitness.addMeal}
+            {tFitness.addMeal}
           </PageAction>
         )}
         {/* ⋯: what is occasional (repeat the last session, the calorie goal), then Importieren and the setup. */}
@@ -265,25 +266,25 @@ export default function FitnessPage() {
               ? [
                   {
                     id: 'start',
-                    label: live ? t.fitness.live.resume : t.fitness.live.start,
+                    label: live ? tFitness.live.resume : tFitness.live.start,
                     onSelect: () => start(),
                   },
                 ]
               : []),
             ...(view === 'training' || view === 'week'
-              ? [{ id: 'plan', label: t.fitness.plan.open, onSelect: () => setPlanOpen(true) }]
+              ? [{ id: 'plan', label: tFitness.plan.open, onSelect: () => setPlanOpen(true) }]
               : []),
             ...(view === 'training' && canRepeat && last
               ? [
                   {
                     id: 'repeat',
-                    label: t.fitness.repeat(sessionTitle(last)),
+                    label: tFitness.repeat(sessionTitle(last)),
                     onSelect: () => void repeatLast(),
                   },
                 ]
               : []),
             ...(view === 'food'
-              ? [{ id: 'goal', label: t.fitness.goal.open, onSelect: () => setGoalOpen(true) }]
+              ? [{ id: 'goal', label: tFitness.goal.open, onSelect: () => setGoalOpen(true) }]
               : []),
             advancedItem,
           ]}
@@ -293,15 +294,15 @@ export default function FitnessPage() {
         <HeroSlot area="figure">
           {view !== 'food' ? (
             <HeroFigure
-              label={t.fitness.figure.week}
+              label={tFitness.figure.week}
               value={String(week.count)}
-              unit={t.fitness.figure.sessions(week.count)}
+              unit={tFitness.figure.sessions(week.count)}
               detail={week.minutes ? formatMinutes(week.minutes, { compact: true }) : undefined}
               testId="fitness-week"
             />
           ) : (
             <HeroFigure
-              label={t.fitness.figure.today}
+              label={tFitness.figure.today}
               value={kcalText(todayKcal)}
               unit="kcal"
               detail={prefs?.kcalGoal ? kcalLine(todayKcal, prefs.kcalGoal) : undefined}
@@ -326,9 +327,9 @@ export default function FitnessPage() {
         <>
           {live && !liveOpen ? (
             <div className={styles.liveBanner} data-testid="fitness-live-banner">
-              <p>{t.fitness.live.banner(live.time)}</p>
+              <p>{tFitness.live.banner(live.time)}</p>
               <Button size="sm" variant="secondary" onClick={() => setLiveOpen(true)}>
-                {t.fitness.live.resume}
+                {tFitness.live.resume}
               </Button>
             </div>
           ) : null}
@@ -339,9 +340,9 @@ export default function FitnessPage() {
                 {todayPlan.map(({ template: tpl }) => (
                   <ItemRow
                     key={tpl.id}
-                    title={t.fitness.plan.today(tpl.title)}
+                    title={tFitness.plan.today(tpl.title)}
                     meta={[
-                      tpl.exercises.length ? t.fitness.list.exercises(tpl.exercises.length) : '',
+                      tpl.exercises.length ? tFitness.list.exercises(tpl.exercises.length) : '',
                       tpl.durationMin ? formatMinutes(tpl.durationMin, { compact: true }) : '',
                     ]
                       .filter(Boolean)
@@ -355,10 +356,10 @@ export default function FitnessPage() {
                       <Button
                         size="sm"
                         variant="secondary"
-                        aria-label={t.fitness.plan.startFor(tpl.title)}
+                        aria-label={tFitness.plan.startFor(tpl.title)}
                         onClick={() => start(tpl)}
                       >
-                        {t.fitness.plan.start}
+                        {tFitness.plan.start}
                       </Button>
                     }
                   />
@@ -368,26 +369,26 @@ export default function FitnessPage() {
           ) : null}
           {noSessions ? (
             <EmptyState
-              title={t.fitness.empty.training}
+              title={tFitness.empty.training}
               testId="fitness-empty"
               motif={<SignatureMark id="dumbbell" size={64} />}
             >
-              <p>{t.fitness.empty.trainingHint}</p>
+              <p>{tFitness.empty.trainingHint}</p>
               <Button variant="primary" onClick={() => setSession('new')}>
-                {t.fitness.empty.trainingAdd}
+                {tFitness.empty.trainingAdd}
               </Button>
             </EmptyState>
           ) : null}
           {sessions && sessions.length > 0 ? (
             <GroupedList
               listId="fitness-sessions"
-              label={t.fitness.list.training}
+              label={tFitness.list.training}
               groups={[
                 ...(planned.length
                   ? [
                       {
                         id: 'planned',
-                        label: t.fitness.planned.group,
+                        label: tFitness.planned.group,
                         count: planned.length,
                         children: <ItemList>{planned.map(sessionRow)}</ItemList>,
                       },
@@ -397,7 +398,7 @@ export default function FitnessPage() {
                   ? [
                       {
                         id: 'waiting',
-                        label: t.fitness.planned.waiting,
+                        label: tFitness.planned.waiting,
                         count: waiting.length,
                         defaultClosed: true,
                         children: <ItemList>{waiting.map(sessionRow)}</ItemList>,
@@ -418,25 +419,25 @@ export default function FitnessPage() {
         <>
           {noMeals ? (
             <EmptyState
-              title={t.fitness.empty.food}
+              title={tFitness.empty.food}
               testId="fitness-food-empty"
               motif={<SignatureMark id="dumbbell" size={64} />}
             >
-              <p>{t.fitness.empty.foodHint}</p>
+              <p>{tFitness.empty.foodHint}</p>
               <Button variant="primary" onClick={() => setMeal('new')}>
-                {t.fitness.empty.foodAdd}
+                {tFitness.empty.foodAdd}
               </Button>
             </EmptyState>
           ) : null}
           {meals && meals.length > 0 ? (
             <GroupedList
               listId="fitness-meals"
-              label={t.fitness.list.food}
+              label={tFitness.list.food}
               groups={byDay(meals).map(([date, items]) => ({
                 id: date,
                 label: relativeDayLabel(date, day),
                 count: items.length,
-                detail: t.fitness.list.dayKcal(kcalText(daySum(items, date))),
+                detail: tFitness.list.dayKcal(kcalText(daySum(items, date))),
                 children: (
                   <ItemList>
                     {items.map((m) => (

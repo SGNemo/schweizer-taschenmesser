@@ -1,5 +1,5 @@
 import type { SeedContext, SeedModule, SeedRows } from '@/core/seed/types';
-import { t } from '@/strings';
+import { tChat } from '@/strings.chat';
 
 /**
  * Test data: one invented chat with a question and an answer (the widget is non-empty). Pure and
@@ -12,7 +12,7 @@ function seed(ctx: SeedContext): SeedRows {
       {
         id: threadId,
         data: {
-          title: t.chat.seed.title,
+          title: tChat.seed.title,
           autoTitle: false,
           pinned: false,
           archived: false,
@@ -27,7 +27,7 @@ function seed(ctx: SeedContext): SeedRows {
     message: [
       {
         id: ctx.id('chat', 'message', 0),
-        data: { threadId, role: 'user', content: t.chat.seed.question },
+        data: { threadId, role: 'user', content: tChat.seed.question },
       },
       {
         id: ctx.id('chat', 'message', 1),
@@ -35,7 +35,7 @@ function seed(ctx: SeedContext): SeedRows {
           threadId,
           role: 'assistant',
           // No `stage`: no model wrote it, and a cloud stage would make the chat ask for a provider (AI1).
-          content: t.chat.seed.answer,
+          content: tChat.seed.answer,
         },
       },
     ],

@@ -95,7 +95,7 @@ describe('week widget', () => {
     view('s');
     expect(await screen.findByText('Heute · 47 Min frei')).toBeInTheDocument();
     expect(screen.getByText('2 h 25 geplant')).toBeInTheDocument();
-    expect(screen.getByText('Di · frei')).toBeInTheDocument();
+    expect(screen.getByText('Di · Ruhetag')).toBeInTheDocument();
     expect(screen.getByText('Bis Di: 2 h 25 geplant · 47 Min frei')).toBeInTheDocument();
     expect(document.querySelector('[class*="over"]')).toBeNull();
   });
@@ -107,8 +107,8 @@ describe('week widget', () => {
       day({ isToday: true, off: true, usable: 0, raw: 0, free: 0, planned: 0 }),
     ]);
     expect(none!.title).toBe('Heute · keine freie Zeit');
-    expect(off!.title).toBe('Mi · frei');
-    expect(todayOff!.title).toBe('Heute · frei');
+    expect(off!.title).toBe('Mi · Ruhetag');
+    expect(todayOff!.title).toBe('Heute · Ruhetag');
   });
 
   it('entries: today, a full day, a day off, an overrun in the detail; the summary sums the shown rows', () => {
@@ -123,7 +123,7 @@ describe('week widget', () => {
       'Heute · 47 Min frei',
       'Di · voll',
       'Mi · voll',
-      'Do · frei',
+      'Do · Ruhetag',
     ]);
     expect(entries.map((e) => e.detail)).toEqual([
       '2 h 25 geplant',
@@ -133,5 +133,20 @@ describe('week widget', () => {
     ]);
     expect(entries.every((e) => e.overText === undefined)).toBe(true);
     expect(weekSummary(days)).toBe('Bis Do: 9 h 09 geplant · 47 Min frei');
+  });
+
+  it('Ü4: the bars share one scale (the busiest shown day), and a day off with something planned is „voll“, never „frei“', () => {
+    const entries = weekEntries([
+      day({ date: '2026-11-09', isToday: true, usable: 192, planned: 96, free: 96 }),
+      day({ date: '2026-11-10', usable: 192, planned: 232, free: 0, over: 40 }),
+      day({ date: '2026-11-13', off: true, usable: 0, raw: 0, planned: 40, free: 0, over: 40 }),
+    ]);
+    expect(entries.map((e) => e.max)).toEqual([232, 232, 232]);
+    expect(entries.map((e) => e.value)).toEqual([96, 232, 40]);
+    expect(entries[2]!.title).toBe('Fr · voll');
+    expect(entries[2]!.detail).toBe('40 Min mehr als planbar');
+    expect(entries.some((e) => e.title.endsWith('frei') && e.detail.includes('mehr als'))).toBe(
+      false,
+    );
   });
 });

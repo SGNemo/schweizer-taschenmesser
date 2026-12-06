@@ -181,3 +181,34 @@ export async function pickTool(page: Page, name: string): Promise<Locator> {
   await expect(page.getByRole('dialog', { name })).toBeVisible();
   return page.getByRole('dialog');
 }
+
+const planSheet = (page: Page) => page.getByRole('dialog', { name: 'Was steht an?' });
+const isPhoneWidth = (page: Page) => (page.viewportSize()?.width ?? 1280) < 900;
+
+/** The planner's field (QA 7 P6): first in the desktop's column; the phone has it only in the plus's sheet. */
+export async function openPlanField(page: Page): Promise<Locator> {
+  const field = page.getByRole('textbox', { name: 'Was steht an?', exact: true });
+  if (isPhoneWidth(page) && !(await planSheet(page).isVisible())) {
+    await expect(page.locator('main h1')).toBeVisible();
+    await page.getByTestId('bottom-plus').click();
+  }
+  await expect(field).toBeVisible();
+  return field;
+}
+
+/** „Fertig“ of the phone's sheet; nothing to do on the desktop. */
+export async function closePlanField(page: Page) {
+  if (!isPhoneWidth(page)) return;
+  await planSheet(page).getByRole('button', { name: 'Fertig' }).click();
+  await expect(planSheet(page)).toBeHidden();
+}
+
+/** One line entered through the planner's field; on the phone the sheet is closed once the line says where it lies. */
+export async function planEnter(page: Page, text: string) {
+  const field = await openPlanField(page);
+  await field.fill(text);
+  await field.press('Enter');
+  await expect(field).toHaveValue('');
+  if (isPhoneWidth(page)) await expect(page.getByTestId('capture-log')).toContainText(text);
+  await closePlanField(page);
+}

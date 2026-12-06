@@ -28,8 +28,8 @@ function pseudoEnglish(): Loader | undefined {
     return undefined;
   }
   return () =>
-    Promise.all([import('@/i18n/pseudo'), import('@/strings')]).then(([p, s]) =>
-      p.pseudoCatalog(s.de),
+    Promise.all([import('@/i18n/pseudo'), import('@/i18n/source')]).then(([p, s]) =>
+      p.pseudoCatalog(s.source),
     );
 }
 

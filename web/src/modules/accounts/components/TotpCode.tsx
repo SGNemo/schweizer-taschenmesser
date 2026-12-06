@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { t } from '@/strings';
 import { IconButton, Icon } from '@/ui';
 import { copySecret } from '../copy';
 import type { TotpConfig } from '../schema';
 import { totpNow, type TotpCode as Code } from '../totp';
 import styles from '../accounts.module.css';
+import { tAccounts } from '@/strings.accounts';
 
 /** Live one-time code with a countdown; recomputed every second from the injectable clock. */
 export function TotpCode({ config }: { config: TotpConfig }) {
@@ -24,16 +24,16 @@ export function TotpCode({ config }: { config: TotpConfig }) {
     <div className={styles.detailRow}>
       <span>
         <TotpRing left={code.secondsLeft} period={config.period} />{' '}
-        <span className={styles.detailLabel}>{t.accounts.fields.totp}</span>
+        <span className={styles.detailLabel}>{tAccounts.fields.totp}</span>
         <span className={[styles.detailValue, styles.code].join(' ')} data-testid="totp-code">
           {grouped}
         </span>{' '}
-        <span className={styles.notice}>{t.accounts.codeExpires(code.secondsLeft)}</span>
+        <span className={styles.notice}>{tAccounts.codeExpires(code.secondsLeft)}</span>
       </span>
       <span className={styles.detailActions}>
         <IconButton
-          label={t.accounts.copyCode}
-          onClick={() => void copySecret(t.accounts.fields.totp, code.code)}
+          label={tAccounts.copyCode}
+          onClick={() => void copySecret(tAccounts.fields.totp, code.code)}
         >
           <Icon name="copy" size={18} />
         </IconButton>

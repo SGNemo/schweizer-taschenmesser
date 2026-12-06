@@ -6,6 +6,7 @@ import { t } from '@/strings';
 import { Button, Checkbox, Dialog, Form, FormActions, TextField } from '@/ui';
 import { formatBytes } from '../lib/format';
 import styles from './DownloadsPage.module.css';
+import { tDownloads } from '@/strings.downloads';
 
 type Step = 'input' | 'looking' | 'files';
 
@@ -150,7 +151,7 @@ export function AddTorrentDialog({
             </p>
           ) : null}
           <FormActions>
-            <Button onClick={onClose}>{t.downloads.add.cancel}</Button>
+            <Button onClick={onClose}>{tDownloads.add.cancel}</Button>
             <Button type="submit" variant="primary" disabled={!source()}>
               {t.downloads.torrent.add.look}
             </Button>
@@ -200,8 +201,8 @@ export function AddTorrentDialog({
           </p>
           {/* shown only: a folder is chosen in the system dialog, which Nemo remembers (DL6) */}
           <TextField
-            label={t.downloads.add.folder}
-            hint={t.downloads.add.folderHelp}
+            label={tDownloads.add.folder}
+            hint={tDownloads.add.folderHelp}
             value={dir}
             readOnly
           />
@@ -217,7 +218,7 @@ export function AddTorrentDialog({
                   })
               }
             >
-              {t.downloads.add.pick}
+              {tDownloads.add.pick}
             </Button>
           </div>
           {chosen.size === 0 ? (

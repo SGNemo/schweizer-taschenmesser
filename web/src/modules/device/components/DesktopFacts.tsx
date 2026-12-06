@@ -3,7 +3,6 @@ import { getPlatform } from '@/core/platform';
 import type { DriveInfo } from '@/core/platform/disk';
 import type { SystemInfo } from '@/core/platform/system';
 import { formatBytes } from '@/core/settings/storageInfo';
-import { t } from '@/strings';
 import { Button, Icon, Progress, Ring, Segmented, Sparkline, type IconName } from '@/ui';
 import {
   connection,
@@ -21,6 +20,7 @@ import { useLiveSystem, usePaused, type LiveState } from '../useLive';
 import styles from './Facts.module.css';
 import Health from './Health';
 import { PassportSection } from './Passport';
+import { tDevice } from '@/strings.device';
 
 const level = (pct: number) => (pct >= 90 ? 'full' : pct >= 75 ? 'tight' : 'ok');
 
@@ -64,7 +64,7 @@ function Tile({
 }
 
 function LiveTiles({ live }: { live: LiveState }) {
-  const l = t.device.live;
+  const l = tDevice.live;
   const info = live.info!;
   const cpu = Math.round(info.cpu.usagePercent);
   const ram = percentOf(info.memory.usedBytes, info.memory.totalBytes);
@@ -146,7 +146,7 @@ function LiveTiles({ live }: { live: LiveState }) {
 }
 
 function Programs({ live }: { live: LiveState }) {
-  const p = t.device.programs;
+  const p = tDevice.programs;
   const [by, setBy] = useState<'cpu' | 'memory'>('cpu');
   const top = topPrograms(live.procs, by);
   return (
@@ -175,7 +175,7 @@ function Programs({ live }: { live: LiveState }) {
             <tr>
               <th scope="col">{p.program}</th>
               <th scope="col" className={styles.num}>
-                {by === 'cpu' ? t.device.live.cpu : t.device.live.memory}
+                {by === 'cpu' ? tDevice.live.cpu : tDevice.live.memory}
               </th>
             </tr>
           </thead>
@@ -214,7 +214,7 @@ function Programs({ live }: { live: LiveState }) {
 }
 
 function DriveItem({ drive, n }: { drive: DriveView; n: number }) {
-  const d = t.device.drives;
+  const d = tDevice.drives;
   const name = drive.system ? d.system : d.other(n);
   const media = d.media[drive.media];
   const state = d.health[drive.health];
@@ -269,7 +269,7 @@ function Drives() {
   return (
     <section className={styles.section} aria-labelledby="device-drives" data-testid="device-drives">
       <h2 id="device-drives" className={styles.head}>
-        {t.device.drives.title}
+        {tDevice.drives.title}
       </h2>
       <ul className={styles.tiles}>
         {drives.map((drive, i) => (
@@ -280,7 +280,7 @@ function Drives() {
   );
 }
 
-export const passportLabels = () => ({ ...t.device.passport, cores: t.device.live.cores });
+export const passportLabels = () => ({ ...tDevice.passport, cores: tDevice.live.cores });
 
 function Passport({ info }: { info: SystemInfo }) {
   const [version, setVersion] = useState<string | null>(null);
@@ -304,7 +304,7 @@ function Passport({ info }: { info: SystemInfo }) {
  * It reads only while the page is open and visible, and only shows: ending a program is the Task Manager's job.
  */
 export default function DesktopFacts() {
-  const l = t.device.live;
+  const l = tDevice.live;
   const [paused, setPaused] = usePaused();
   const supported = getPlatform().system.supported;
   const live = useLiveSystem(supported, paused);

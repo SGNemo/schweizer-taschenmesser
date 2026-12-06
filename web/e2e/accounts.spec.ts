@@ -72,6 +72,14 @@ test('accounts are off until enabled', async ({ page }) => {
 test('set up the vault, add an entry, lock, wrong password, unlock', async ({ page }) => {
   await setUp(page);
   await expect(page.getByText('Noch keine Zugänge.')).toBeVisible();
+  // QA 7 (HD3): the head holds no action and no figure, only the ⋯ beside the gear – „Sperren“ first.
+  const titleRow = page.getByTestId('module-title-row');
+  await expect(titleRow.locator('[data-page-action]')).toHaveCount(0);
+  await expect(titleRow.getByRole('button', { name: 'Zugang eintragen' })).toHaveCount(0);
+  await expect(page.getByTestId('module-headline')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Weitere Aktionen' }).first().click();
+  await expect(page.getByRole('menuitem').first()).toHaveText('Sperren');
+  await page.keyboard.press('Escape');
   await addEntry(page, { totp: 'JBSWY3DPEHPK3PXP' });
 
   // the detail view opens after saving: password hidden until "Anzeigen", TOTP code visible

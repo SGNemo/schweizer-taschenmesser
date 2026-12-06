@@ -61,27 +61,6 @@ export function scenePictures(manifests: readonly ModuleManifest[]): PictureWidg
   });
 }
 
-/**
- * Every step-2 sky scene of these modules that hands the panorama a colour (music's aurora, package 7b): a step-2
- * picture without a spot, with a vars hook (`{ aurora: [r, g, b] }` while it shows, else `null`).
- */
-export function skyPictures(manifests: readonly ModuleManifest[]): PictureWidget[] {
-  return manifests.flatMap((manifest) =>
-    manifest.id === 'accounts'
-      ? []
-      : manifest.widgets
-          .filter(
-            (w) => w.picture?.step === 2 && !w.picture.own && !w.picture.spot && w.picture.vars,
-          )
-          .map((widget) => ({
-            key: `${manifest.id}:${widget.id}`,
-            manifest,
-            widget,
-            picture: widget.picture!,
-          })),
-  );
-}
-
 /** True when a value holds a string anywhere (a title, a name, an amount as text): such vars never reach a picture. */
 export function holdsText(v: unknown, depth = 0): boolean {
   if (typeof v === 'string' || typeof v === 'function' || typeof v === 'symbol') return true;

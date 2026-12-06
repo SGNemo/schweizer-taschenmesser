@@ -42,10 +42,11 @@ import { userPlannedFor } from '../views';
 import type { ChecklistItem, Task, TaskLink, TodoList } from '../schema';
 import { parseTags } from '../tags';
 import styles from '../routes/todos.module.css';
+import { tTodos } from '@/strings.todos';
 
 /** Deleting a task (with its subtasks) is one action: the toast and Ctrl+Z bring it back. */
 function deleteTaskUndoable(id: string) {
-  return undoableWithToast(t.todos.taskDeleted, t.todos.taskDeleted, () => deleteTask(id));
+  return undoableWithToast(tTodos.taskDeleted, tTodos.taskDeleted, () => deleteTask(id));
 }
 
 /** Offered effort estimates in minutes. */
@@ -63,7 +64,7 @@ interface Props {
 
 export function TaskEditor({ task, subtasks, lists, onClose }: Props) {
   return (
-    <Dialog open={task !== null} onClose={onClose} title={t.todos.editTask} askAfterTyping>
+    <Dialog open={task !== null} onClose={onClose} title={tTodos.editTask} askAfterTyping>
       {task ? (
         <EditorForm key={task.id} task={task} subtasks={subtasks} lists={lists} onClose={onClose} />
       ) : null}
@@ -142,7 +143,7 @@ function EditorForm({
     const without = (all: readonly TaskLink[] | undefined) =>
       (all ?? []).filter((x) => !(x.kind === l.kind && x.id === l.id));
     focusLink.current = index;
-    await undoableWithToast(t.todos.links.removed, t.todos.links.removed, async () => {
+    await undoableWithToast(tTodos.links.removed, tTodos.links.removed, async () => {
       const from = { module: 'todos', id: task.id };
       // The row the entry stands for is removed as a tombstone even when this device has none yet (the removal
       // must reach the devices that do); then every other row to that target; each strips the array entry.
@@ -234,11 +235,7 @@ function EditorForm({
         data-autofocus
       />
       {isSub ? null : (
-        <SelectField
-          label={t.todos.list}
-          value={listId}
-          onChange={(e) => setListId(e.target.value)}
-        >
+        <SelectField label={tTodos.list} value={listId} onChange={(e) => setListId(e.target.value)}>
           {lists.map((l) => (
             <option key={l.id} value={l.id}>
               {l.name}
@@ -248,27 +245,27 @@ function EditorForm({
       )}
       {isSub ? null : <PersonField value={personId} onChange={setPersonId} />}
       <SelectField
-        label={t.todos.priority}
+        label={tTodos.priority}
         value={String(priority)}
         onChange={(e) => setPriority(Number(e.target.value))}
       >
-        {t.todos.prio.map((label, i) => (
+        {tTodos.prio.map((label, i) => (
           <option key={label} value={i}>
             {label}
           </option>
         ))}
       </SelectField>
       <TextField
-        label={t.todos.due}
+        label={tTodos.due}
         type="date"
         value={dueDate}
         onChange={(e) => setDueDate(e.target.value)}
       />
-      {dueDate ? <TimeField label={t.todos.dueTime} value={dueTime} onChange={setDueTime} /> : null}
+      {dueDate ? <TimeField label={tTodos.dueTime} value={dueTime} onChange={setDueTime} /> : null}
       {dueDate && dueTime ? (
         <Switch
-          label={t.todos.dueRemind}
-          hint={t.todos.dueRemindHint}
+          label={tTodos.dueRemind}
+          hint={tTodos.dueRemindHint}
           checked={dueRemind}
           onChange={setDueRemind}
         />
@@ -278,8 +275,8 @@ function EditorForm({
         <div className={styles.dueHint} role="note" data-testid="due-permission-hint">
           <span>
             {permission === 'denied'
-              ? t.todos.dueRemindPermissionDenied
-              : t.todos.dueRemindPermissionMissing}
+              ? tTodos.dueRemindPermissionDenied
+              : tTodos.dueRemindPermissionMissing}
           </span>
           {permission === 'default' ? (
             <Button
@@ -288,37 +285,37 @@ function EditorForm({
                 setPermission(await getPlatform().notifications.requestPermission())
               }
             >
-              {t.todos.dueRemindAllow}
+              {tTodos.dueRemindAllow}
             </Button>
           ) : null}
         </div>
       ) : null}
       {isSub ? null : (
         <>
-          <Chips label={t.todos.estimate}>
+          <Chips label={tTodos.estimate}>
             <Chip
-              label={t.todos.estimateNone}
+              label={tTodos.estimateNone}
               selected={estimate === undefined}
               onClick={() => setEstimate(undefined)}
             />
             {ESTIMATES.map((n) => (
               <Chip
                 key={n}
-                label={t.todos.estimateMin(n)}
+                label={tTodos.estimateMin(n)}
                 selected={estimate === n}
                 onClick={() => setEstimate(n)}
               />
             ))}
           </Chips>
           <DateField
-            label={t.todos.planned}
+            label={tTodos.planned}
             value={plannedFor}
             onChange={(e) => setPlannedFor(e.target.value)}
           />
-          <Chips label={t.todos.planned}>
-            <Chip label={t.todos.planToday} onClick={() => setPlannedFor(today())} />
+          <Chips label={tTodos.planned}>
+            <Chip label={tTodos.planToday} onClick={() => setPlannedFor(today())} />
             {plannedFor ? (
-              <Chip label={t.todos.planClear} onClick={() => setPlannedFor('')} />
+              <Chip label={tTodos.planClear} onClick={() => setPlannedFor('')} />
             ) : null}
           </Chips>
           <AdvancedFields
@@ -326,21 +323,21 @@ function EditorForm({
             hasData={someday || !!recurrence || !!startDate || tagsText.trim() !== ''}
           >
             <DateField
-              label={t.todos.startDate}
+              label={tTodos.startDate}
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              hint={t.todos.startHint}
+              hint={tTodos.startHint}
             />
             <TextField
-              label={t.todos.tags.label}
+              label={tTodos.tags.label}
               value={tagsText}
               onChange={(e) => setTagsText(e.target.value)}
-              hint={t.todos.tags.hint}
+              hint={tTodos.tags.hint}
             />
             {dueDate ? (
               <RecurrenceEditor value={recurrence} onChange={setRecurrence} startDate={dueDate} />
             ) : null}
-            <Switch label={t.todos.somedayLabel} checked={someday} onChange={setSomeday} />
+            <Switch label={tTodos.somedayLabel} checked={someday} onChange={setSomeday} />
           </AdvancedFields>
         </>
       )}
@@ -349,9 +346,9 @@ function EditorForm({
       {isSub ? null : (
         <div className={styles.section}>
           <h3 className={styles.sectionTitle}>
-            {t.todos.checklist.title}
+            {tTodos.checklist.title}
             {checklist.length > 0
-              ? ` · ${t.todos.checklist.progress(checklist.filter((c) => c.done).length, checklist.length)}`
+              ? ` · ${tTodos.checklist.progress(checklist.filter((c) => c.done).length, checklist.length)}`
               : ''}
           </h3>
           <ul className={styles.checklist}>
@@ -370,7 +367,7 @@ function EditorForm({
                 />
                 <span style={{ flex: 1 }}>{c.text}</span>
                 <IconButton
-                  label={t.todos.checklist.remove(c.text)}
+                  label={tTodos.checklist.remove(c.text)}
                   onClick={() => setChecklist((all) => all.filter((x) => x.id !== c.id))}
                 >
                   <Icon name="trash" />
@@ -381,7 +378,7 @@ function EditorForm({
           <div className={styles.add} style={{ marginBottom: 0 }}>
             <div className={styles.grow}>
               <TextField
-                label={t.todos.checklist.add}
+                label={tTodos.checklist.add}
                 value={itemText}
                 onChange={(e) => setItemText(e.target.value)}
                 onKeyDown={(e) => {
@@ -396,12 +393,12 @@ function EditorForm({
 
       {links.length > 0 ? (
         <div className={styles.section}>
-          <h3 className={styles.sectionTitle}>{t.todos.links.title}</h3>
+          <h3 className={styles.sectionTitle}>{tTodos.links.title}</h3>
           <ul className={styles.checklist} ref={linkList}>
             {links.map((l, index) => {
               const state = linkStates?.get(refKey(fromLegacy(l).to));
               // An alive target shows its title of today; everywhere else the label of the time stands in.
-              const name = `${t.todos.links.kinds[l.kind]}: ${
+              const name = `${tTodos.links.kinds[l.kind]}: ${
                 state?.state === 'alive' && state.title ? state.title : l.label
               }`;
               // Only a mail has a web address (its module is off, not on this device, or the thread is not cached).
@@ -424,26 +421,26 @@ function EditorForm({
                   ) : (
                     <span className={styles.linkText}>
                       {name}
-                      {state.state === 'gone' ? ` · ${t.todos.links.gone}` : null}
+                      {state.state === 'gone' ? ` · ${tTodos.links.gone}` : null}
                       {/* Only where the way out exists (a mail thread outside this device's cache). */}
-                      {state.state === 'elsewhere' && url ? ` · ${t.todos.links.elsewhere}` : null}
+                      {state.state === 'elsewhere' && url ? ` · ${tTodos.links.elsewhere}` : null}
                     </span>
                   )}
                   {url ? (
                     <Button variant="ghost" onClick={() => void getPlatform().app.openUrl(url)}>
-                      {t.todos.links.inBrowser}
+                      {tTodos.links.inBrowser}
                     </Button>
                   ) : null}
                   {state?.state === 'gone' ? (
                     <Button
-                      aria-label={t.todos.links.remove(l.label)}
+                      aria-label={tTodos.links.remove(l.label)}
                       onClick={() => void removeLink(l, index)}
                     >
-                      {t.todos.links.removeGone}
+                      {tTodos.links.removeGone}
                     </Button>
                   ) : (
                     <IconButton
-                      label={t.todos.links.remove(l.label)}
+                      label={tTodos.links.remove(l.label)}
                       onClick={() => void removeLink(l, index)}
                     >
                       <Icon name="trash" />
@@ -458,7 +455,7 @@ function EditorForm({
 
       {isSub ? null : (
         <div className={styles.section}>
-          <h3 className={styles.sectionTitle}>{t.todos.subtasks}</h3>
+          <h3 className={styles.sectionTitle}>{tTodos.subtasks}</h3>
           <ul className={styles.subs}>
             {subtasks.map((s) => (
               <li key={s.id} className={styles.subRow}>
@@ -486,7 +483,7 @@ function EditorForm({
           <div className={styles.add} style={{ marginBottom: 0 }}>
             <div className={styles.grow}>
               <TextField
-                label={t.todos.addSubtask}
+                label={tTodos.addSubtask}
                 value={subTitle}
                 onChange={(e) => setSubTitle(e.target.value)}
                 onKeyDown={(e) => {

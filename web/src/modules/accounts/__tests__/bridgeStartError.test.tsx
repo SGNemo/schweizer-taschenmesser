@@ -9,10 +9,10 @@ import { db } from '@/core/db/db';
 import { setPlatform, type VaultBridgeService } from '@/core/platform';
 import { createWebPlatform } from '@/core/platform/web';
 import { setBridgeEnabled } from '@/core/vaultbridge/config';
-import { t } from '@/strings';
 import { useUiStore } from '@/stores/ui';
 import { enableBridge, resumeBridge, useBridgeStartError } from '../bridge/control';
 import { BridgeDialog } from '../components/BridgeDialog';
+import { tAccounts } from '@/strings.accounts';
 
 function fakeBridge(start: VaultBridgeService['start'], state?: VaultBridgeService['state']) {
   const reg = { browsers: [], upToDate: true, manifest: 'm.json' };
@@ -45,9 +45,9 @@ describe('bridge start error at app start', () => {
     expect(useBridgeStartError.getState().error).toBe('channel-taken');
     render(<BridgeDialog open onClose={() => {}} />);
     expect(
-      await screen.findByText(t.accounts.bridge.startErrors['channel-taken'], { exact: false }),
+      await screen.findByText(tAccounts.bridge.startErrors['channel-taken'], { exact: false }),
     ).toBeTruthy();
-    expect(screen.queryByText(t.accounts.bridge.statusOn, { exact: false })).toBeNull();
+    expect(screen.queryByText(tAccounts.bridge.statusOn, { exact: false })).toBeNull();
   });
 
   it('a channel taken while running shows in the open dialog', async () => {
@@ -60,7 +60,7 @@ describe('bridge start error at app start', () => {
     expect(useBridgeStartError.getState().error).toBeNull();
     render(<BridgeDialog open onClose={() => {}} />);
     expect(
-      await screen.findByText(t.accounts.bridge.startErrors['channel-taken'], { exact: false }),
+      await screen.findByText(tAccounts.bridge.startErrors['channel-taken'], { exact: false }),
     ).toBeTruthy();
   });
 

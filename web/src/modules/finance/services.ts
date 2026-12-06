@@ -28,6 +28,7 @@ import {
 import { startFolderWatch } from './intake/folderWatch';
 import { startSharedIntake } from './intake/shared';
 import { startPaymentNotes } from './notes/suggestions';
+import { tFinance } from '@/strings.finance';
 
 /** Transaction ids derived from invoice ids make bookings idempotent and convergent across devices. */
 export const invoiceTransactionId = (invoiceId: string, paymentId?: string): string =>
@@ -117,7 +118,7 @@ export async function bookDueRepeats(): Promise<number> {
   const fresh: typeof create = [];
   for (const p of create) if (!(await transactionRepo.table.get(p.id))) fresh.push(p);
   if (fresh.length === 0 && clear.length === 0) return 0;
-  const message = t.finance.repeatBooked(fresh.length);
+  const message = tFinance.repeatBooked(fresh.length);
   const apply = () =>
     keepBooked(async () => {
       for (const id of clear) await transactionRepo.update(id, { repeat: undefined });

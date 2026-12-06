@@ -339,7 +339,7 @@ describe("a pile's ⋯ and the switches", () => {
     expect(items.map((i) => i.label)).toEqual([
       'Verschieben …',
       'Dauer …',
-      'Fest an diesem Tag',
+      'Bleibt am Di',
       'Wieder einzeln zeigen',
     ]);
   });

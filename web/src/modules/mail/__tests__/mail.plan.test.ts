@@ -10,7 +10,6 @@ import { getManifest } from '@/core/modules/registry';
 import { setNow } from '@/core/time/now';
 import { captureId } from '@/quickCapture/targets';
 import { useUiStore } from '@/stores/ui';
-import { t } from '@/strings';
 import {
   deletedThreads,
   fromOf,
@@ -21,6 +20,7 @@ import {
   safeThreadId,
 } from '../planMail';
 import { linkRepo } from '../repo';
+import { tMail } from '@/strings.mail';
 
 // „Kopf leer“ 3a: one tap from a mail into the plan. Invented data.
 const account: MailAccountRef = {
@@ -92,8 +92,8 @@ describe('words and the other party', () => {
     await vi.waitFor(async () => expect(await live('todos_task')).toHaveLength(0));
     expect(await deletedThreads(['t-anna', 't-x'])).toEqual(new Set(['t-anna']));
     await planMail(account, anna, () => undefined);
-    expect(lastToast()?.message).toBe(t.mail.plan.todo.was);
-    expect(lastToast()?.action?.label).toBe(t.mail.plan.todo.reinstate);
+    expect(lastToast()?.message).toBe(tMail.plan.todo.was);
+    expect(lastToast()?.action?.label).toBe(tMail.plan.todo.reinstate);
   });
 });
 
@@ -105,7 +105,7 @@ describe('planMail', () => {
     expect(task.links).toEqual([{ kind: 'mail', id: 't-anna', label: 'Wochenende?' }]);
     const stored = JSON.stringify(task);
     expect(stored).not.toMatch(/@|google#|authuser/);
-    expect(lastToast()?.message).toBe(t.mail.plan.savedTodo);
+    expect(lastToast()?.message).toBe(tMail.plan.savedTodo);
     expect(await plannedThreads(account.key)).toEqual(new Set(['t-anna']));
   });
 
@@ -113,7 +113,7 @@ describe('planMail', () => {
     await planMail(account, anna, () => undefined);
     await planMail(other, anna, () => undefined);
     expect(await live('todos_task')).toHaveLength(1);
-    expect(lastToast()?.message).toBe(t.mail.plan.alreadyTodo);
+    expect(lastToast()?.message).toBe(tMail.plan.alreadyTodo);
     expect(lastToast()?.action).toBeUndefined();
     // Each account key keeps its own link row (device-local); the entry is shared.
     expect((await live('mail_link')).map((r) => r.accountKey).sort()).toEqual([
@@ -127,7 +127,7 @@ describe('planMail', () => {
     lastToast()!.action!.run();
     await vi.waitFor(async () => expect(await live('todos_task')).toHaveLength(0));
     await planMail(account, anna, () => undefined);
-    expect(lastToast()?.message).toBe(t.mail.plan.todo.was);
+    expect(lastToast()?.message).toBe(tMail.plan.todo.was);
     lastToast()!.action!.run();
     await vi.waitFor(async () => expect(await live('todos_task')).toHaveLength(1));
     expect((await live('todos_task'))[0]!.id).toBe(await planMailId('t-anna'));
@@ -137,7 +137,7 @@ describe('planMail', () => {
     await planMail(account, anna, () => undefined);
     await enableModule(getManifest('planner')!);
     await planMail(account, anna, () => undefined);
-    expect(lastToast()?.message).toBe(t.mail.plan.alreadyTodo);
+    expect(lastToast()?.message).toBe(tMail.plan.alreadyTodo);
   });
 
   it('with the planner on, a plan entry is written beside the ToDo', async () => {
@@ -160,9 +160,9 @@ describe('planMany', () => {
     expect(await live('todos_task')).toHaveLength(0);
     await planMany(account, [anna], () => undefined, new Set(['t-anna']));
     expect((await live('todos_task')).map((x) => x.title)).toEqual(['Anna Beispiel · Wochenende?']);
-    expect(lastToast()?.message).toBe(t.mail.plan.todo.allDone(1));
+    expect(lastToast()?.message).toBe(tMail.plan.todo.allDone(1));
     await planMany(account, [anna], () => undefined);
-    expect(lastToast()?.message).toBe(t.mail.plan.alreadyTodo);
+    expect(lastToast()?.message).toBe(tMail.plan.alreadyTodo);
     expect(lastToast()?.action).toBeUndefined();
   });
 
@@ -173,7 +173,7 @@ describe('planMany', () => {
     const tasks = await live('todos_task');
     expect(tasks.map((x) => x.title).sort()).toEqual(['Anna Beispiel · Wochenende?', 'Unterlagen']);
     expect(tasks.find((x) => x.id === before.id)!.updatedAt).toBe(before.updatedAt);
-    expect(lastToast()?.message).toBe(t.mail.plan.todo.allDone(1));
+    expect(lastToast()?.message).toBe(tMail.plan.todo.allDone(1));
     lastToast()!.action!.run();
     await vi.waitFor(async () =>
       expect((await live('todos_task')).map((x) => x.title)).toEqual([
@@ -197,7 +197,7 @@ describe('planMany all or nothing', () => {
     spy.mockRestore();
     expect(await live('todos_task')).toHaveLength(0);
     expect((await live('mail_link')).length).toBe(links);
-    expect(lastToast()?.message).toBe(t.mail.plan.failed);
+    expect(lastToast()?.message).toBe(tMail.plan.failed);
   });
 
   it('undo leaves the link row of an entry that was there before (another device’s)', async () => {

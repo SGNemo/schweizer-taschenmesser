@@ -1,5 +1,5 @@
 import type { ExchangeQueued } from '@/core/platform/types';
-import { t } from '@/strings';
+import { tExchange } from '@/strings.exchange';
 
 /**
  * Device exchange, package 4: what one pick, drop or share queued, as calm lines – one group line for the files that
@@ -19,7 +19,7 @@ export interface QueuedLinesOptions {
 }
 
 export function queuedLines(q: ExchangeQueued, opts: QueuedLinesOptions): string[] {
-  const s = t.exchange.files.group;
+  const s = tExchange.files.group;
   const lines: string[] = [];
   const n = q.tokens.length;
   if (n > 1 || (n === 1 && opts.single)) lines.push(s.going(n, opts.to));
@@ -31,12 +31,10 @@ export function queuedLines(q: ExchangeQueued, opts: QueuedLinesOptions): string
   if (tooLarge > 0 && unreadable > 0)
     lines.push(s.notAll(tooLarge + unreadable, tooLarge, unreadable, opts.to));
   else if (tooLarge > 0)
-    lines.push(
-      fromPhone ? t.exchange.send.tooLarge(tooLarge) : t.exchange.files.tooLarge(tooLarge),
-    );
+    lines.push(fromPhone ? tExchange.send.tooLarge(tooLarge) : tExchange.files.tooLarge(tooLarge));
   else if (unreadable > 0)
     lines.push(
-      fromPhone ? t.exchange.send.unreadable(unreadable) : t.exchange.files.unreadable(unreadable),
+      fromPhone ? tExchange.send.unreadable(unreadable) : tExchange.files.unreadable(unreadable),
     );
   if (folders > 0) lines.push(s.folder(folders));
   return lines;
@@ -48,8 +46,8 @@ export function queuedLines(q: ExchangeQueued, opts: QueuedLinesOptions): string
  * second tap): one sentence.
  */
 export function sharedFilesLines(q: ExchangeQueued, waiting: string | null = null): string[] {
-  if (!q.tokens.length && !q.tooLarge && !q.unreadable) return [t.exchange.send.nothingHeld];
+  if (!q.tokens.length && !q.tooLarge && !q.unreadable) return [tExchange.send.nothingHeld];
   const [group, ...rest] = queuedLines(q, { to: 'pc', single: true });
   if (!q.tokens.length) return [group, ...rest].filter((l): l is string => !!l);
-  return [group!, waiting ?? t.exchange.files.queued('pc'), ...rest];
+  return [group!, waiting ?? tExchange.files.queued('pc'), ...rest];
 }

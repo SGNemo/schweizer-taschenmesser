@@ -5,6 +5,7 @@ import { t } from '@/strings';
 import { WidgetList } from '@/ui';
 import { isWeekendNear, pickNext } from '../logic';
 import { itemRepo } from '../repo';
+import { tBookmarks } from '@/strings.bookmarks';
 
 /**
  * "Als Nächstes" (from Friday: "Fürs Wochenende"): three open Merkzettel to pick from, not a count of what
@@ -21,23 +22,23 @@ export default function RecentWidget() {
     <WidgetList
       emptyAction={{ label: t.homeEmpty.bookmarks, to: '/bookmarks?new=1' }}
       loading={!next}
-      empty={t.bookmarks.widgetEmpty}
+      empty={tBookmarks.widgetEmpty}
       subline={
         next && next.length > 0
           ? isWeekendNear(today())
-            ? t.bookmarks.widgetWeekend
-            : t.bookmarks.widgetNext
+            ? tBookmarks.widgetWeekend
+            : tBookmarks.widgetNext
           : undefined
       }
       entries={(next ?? []).map((i) => ({
         key: i.id,
         title: i.title,
-        meta: [t.bookmarks.kinds[i.kind], planner && i.inPlan ? t.bookmarks.inPlan : undefined]
+        meta: [tBookmarks.kinds[i.kind], planner && i.inPlan ? tBookmarks.inPlan : undefined]
           .filter(Boolean)
           .join(' · '),
       }))}
       to="/bookmarks"
-      linkLabel={t.bookmarks.title}
+      linkLabel={tBookmarks.title}
     />
   );
 }

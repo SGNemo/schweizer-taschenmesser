@@ -1,8 +1,8 @@
 import { today } from '@/core/time/now';
-import { t } from '@/strings';
 import { Button } from '@/ui';
 import { offerText, planDayLabel, type InvoiceOffer } from '../invoiceRow';
 import styles from './mail.module.css';
+import { tMail } from '@/strings.mail';
 
 /**
  * The muted second line of an invoice row („Kopf leer“ 3b): payee, amount and date as text – exactly
@@ -16,16 +16,16 @@ export function InvoiceLine({ offer, onAct }: { offer: InvoiceOffer; onAct: () =
       ? offer.state === 'live'
         ? {
             done: offer.planned
-              ? t.mail.invoice.inPlan(planDayLabel(offer.planned))
-              : t.mail.invoice.createdMark,
+              ? tMail.invoice.inPlan(planDayLabel(offer.planned))
+              : tMail.invoice.createdMark,
           }
-        : { label: t.mail.invoice.create, aria: t.mail.invoice.createFor(line) }
+        : { label: tMail.invoice.create, aria: tMail.invoice.createFor(line) }
       : offer.kind === 'note'
         ? offer.noted
-          ? { done: t.mail.invoice.notedMark }
-          : { label: t.mail.invoice.note, aria: t.mail.invoice.noteFor(line) }
+          ? { done: tMail.invoice.notedMark }
+          : { label: tMail.invoice.note, aria: tMail.invoice.noteFor(line) }
         : offer.kind === 'check'
-          ? { label: t.mail.invoice.check, aria: t.mail.invoice.checkFor(line) }
+          ? { label: tMail.invoice.check, aria: tMail.invoice.checkFor(line) }
           : undefined;
   return (
     <p className={styles.invoiceLine} data-testid="mail-invoice-line">

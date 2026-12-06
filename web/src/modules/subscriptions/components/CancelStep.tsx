@@ -16,6 +16,7 @@ import { t } from '@/strings';
 import { Button, DayField, Dialog, FormActions, PanelLine, PanelLines, SensitiveValue } from '@/ui';
 import { keepRunning, markCancelled, type Deadline } from '../cancelStep';
 import type { Subscription } from '../schema';
+import { tSubscriptions } from '@/strings.subscriptions';
 
 /** „Do 10. Dez.“ */
 export const shortDay = (date: string) => `${dayName(date)} ${formatDay(date, 'd. MMM')}`;
@@ -33,7 +34,7 @@ function Body({
   day: string;
   onDay: (day: string) => void;
 }) {
-  const c = t.subscriptions.cancelStep;
+  const c = tSubscriptions.cancelStep;
   return (
     <>
       <PanelLines>
@@ -70,7 +71,7 @@ export function CancelStep({
   /** The dialog closes after a write or on „Abbrechen“; the panel leaves with its row. */
   onClose?: () => void;
 }) {
-  const c = t.subscriptions.cancelStep;
+  const c = tSubscriptions.cancelStep;
   const [picking, setPicking] = useState(false);
   const [day, setDay] = useState(today());
   const [busy, setBusy] = useState(false);

@@ -43,7 +43,7 @@ The scene is on the widget `calendar:today`; the overview's agenda block gets no
 | nothing playing, paused, or not connected | the plain sky tile of the shared sky (not connected: no picture, the card as today) |
 | playing | three ribbons in the cover's tone (`coverTone`, as the head uses it) wave across that sky behind sun or moon – bright along their lower edge, running out upward in rays; one in the tone, one lightened, one turned toward aurora green; at night strong, by day a pale veil |
 
-The picture is a sky tile (`SkyTile aurora={tone}`) in the card's picture place; it carries no text. The cover's tone is a colour, never the cover itself. In the panorama the same ribbons hang in the sky while music plays. Colour mode "Ruhig": grey ribbons. (Redrawn on 2026-11-28 after the maintainer found the first, blotchy version not good enough.) Not shown: title, artist, progress.
+The picture is a sky tile (`SkyTile aurora={tone}`) in the card's picture place; it carries no text. The cover's tone is a colour, never the cover itself. Only on the card and in the music head, never in the panorama's or the weather's sky (maintainer, 2026-12-02; the panorama veil of 7b is gone). Colour mode "Ruhig": grey ribbons. (Redrawn on 2026-11-28 after the maintainer found the first, blotchy version not good enough.) Not shown: title, artist, progress.
 
 ## Why not more
 

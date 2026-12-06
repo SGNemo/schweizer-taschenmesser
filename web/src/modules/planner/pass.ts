@@ -12,6 +12,7 @@
  */
 import { isDayBound } from './days';
 import type { Board, BoardRow, WaitingRow } from './board';
+import { tPlanner } from '@/strings.planner';
 
 export const PASS_KNOWN_KEY = 'planner.passKnown';
 export const PASS_DRAFT_KEY = 'planner.passDraft';
@@ -155,3 +156,20 @@ export function readDraft(v: unknown): PassDraft | undefined {
 /** A stored key list (`passKnown`, `passDismissed`), checked. */
 export const readKeys = (v: unknown): string[] | undefined =>
   Array.isArray(v) ? v.filter((k): k is string => typeof k === 'string') : undefined;
+
+/**
+ * QA 7 P19/P20: the line about „Frist vorbei“, said once – in the first step the pass shows, never in every step. In
+ * step 1 it names only the late things the step cannot tick (a cancellation): „Von vorher“ and „Frist vorbei“ then
+ * agree. Later as the first step: how many stand there. `undefined`: no line.
+ */
+export function lateNote(
+  step: number,
+  firstStep: number,
+  late: readonly PassRow[],
+  shownLeft: readonly PassRow[],
+): string | undefined {
+  if (step !== firstStep || late.length === 0) return undefined;
+  if (step > 1) return tPlanner.pass.late(late.length);
+  const unticked = late.filter((r) => !shownLeft.includes(r)).length;
+  return unticked > 0 ? tPlanner.pass.lateElse(unticked) : undefined;
+}

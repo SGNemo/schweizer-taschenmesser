@@ -82,7 +82,8 @@ test.describe('desktop layout', () => {
     await ready(page, '/notes');
     // Identity 4.0: no signature block under the head (the note paper is the empty state's motif).
     await expect(page.getByTestId('note-paper')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Vorlagen und Sortierung' }).click();
+    // QA 7 M8: templates and sort order are in the head's ⋯.
+    await page.getByRole('button', { name: 'Weitere Aktionen' }).first().click();
     await page.getByRole('menuitem', { name: 'Besprechung' }).click();
     await expect(editor(page)).toContainText('Beschlüsse');
     await expect(page.getByLabel('Titel der Seite')).toHaveValue(/^Besprechung /);
@@ -101,9 +102,16 @@ test.describe('desktop layout', () => {
     await ready(page, '/notes');
     const list = page.getByRole('navigation', { name: 'Seiten' });
     await expect(list).toBeVisible();
-    await page.getByRole('button', { name: 'Schreibmodus', exact: true }).click();
+    // QA 7 M8: writing mode is a switch in the head's ⋯ (the head stays while the list goes).
+    await page.getByRole('button', { name: 'Weitere Aktionen' }).first().click();
+    await page.getByRole('menuitemcheckbox', { name: 'Schreibmodus' }).click();
     await expect(list).toHaveCount(0);
-    await page.getByRole('button', { name: 'Schreibmodus beenden' }).click();
+    await page.getByRole('button', { name: 'Weitere Aktionen' }).first().click();
+    await expect(page.getByRole('menuitemcheckbox', { name: 'Schreibmodus' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await page.getByRole('menuitemcheckbox', { name: 'Schreibmodus' }).click();
     await expect(list).toBeVisible();
   });
 });
@@ -183,7 +191,8 @@ test.describe('notebook (pages, notebooks, tabs, history, trash)', () => {
     await page.keyboard.press('End');
     await page.keyboard.type(' und mehr');
     await expect(rows(page).filter({ hasText: 'und mehr' })).toBeVisible();
-    await page.getByRole('button', { name: 'Verlauf', exact: true }).click();
+    await page.getByRole('button', { name: 'Weitere Aktionen' }).first().click();
+    await page.getByRole('menuitem', { name: 'Verlauf', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Frühere Stände' });
     await expect(dialog.getByRole('listitem')).toHaveCount(1);
     await expect(dialog.getByText('erste Fassung')).toBeVisible();
@@ -221,7 +230,7 @@ test.describe('notebook (pages, notebooks, tabs, history, trash)', () => {
     await page.keyboard.press('Alt+z');
     await expect(page.getByRole('heading', { name: 'Schmierzettel', level: 2 })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Vorlagen und Sortierung' }).click();
+    await page.getByRole('button', { name: 'Weitere Aktionen' }).first().click();
     await page.getByRole('menuitemcheckbox', { name: 'Titel' }).click();
     const titles = await rows(page)
       .locator('span:not(:has(span))')
@@ -391,7 +400,7 @@ test.describe('phone viewport', () => {
     // Phone: the plus of the bottom bar is the page's entry ("Neue Seite"). Until the page has registered it, the
     // plus is the general capture ("Neu: Notizen"); a tap in that moment opens the capture sheet instead.
     const plus = page.getByTestId('bottom-plus');
-    await expect(plus).toHaveAccessibleName('Neue Seite');
+    await expect(plus).toHaveAccessibleName('Neu: Seite');
     await plus.click();
     await expect(editor(page)).toBeVisible();
     await page.keyboard.type('Unterwegs notiert');

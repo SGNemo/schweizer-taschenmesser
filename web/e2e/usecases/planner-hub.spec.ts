@@ -123,9 +123,10 @@ const MAX: Record<string, Record<Metric | 'seconds', number>> = {
   // as before R1
   // prettier-ignore
   'E Ding über das Planer-Feld · desktop-chrome': { taps: 0, keys: 14, screens: 1, dialogs: 0, detours: 0, seconds: 6 },
-  // as before R1
+  // RAISED in QA 7 W2 (0 taps, 0 dialogs, 8 s → 1, 1, 12 s; the price D3 named, approved by the maintainer on
+  // 2026-12-02): the phone has no field in the flow, the plus opens the sheet (decisions/plan-hub.md).
   // prettier-ignore
-  'E Ding über das Planer-Feld · pixel-7': { taps: 0, keys: 14, screens: 1, dialogs: 0, detours: 0, seconds: 8 },
+  'E Ding über das Planer-Feld · pixel-7': { taps: 1, keys: 14, screens: 1, dialogs: 1, detours: 0, seconds: 12 },
   // M-1: „Bezahlt …“ in the lead slot → the invoice's pay step → „Bezahlt“, which returns to the plan by itself
   // (K1b: 3 taps, 12 s – a back tap; R1: 4 taps, 1 detour, 18 s; before R1: 6 taps, 20 s)
   // prettier-ignore
@@ -203,7 +204,7 @@ const TARGET = {
   rowsOnScreen: 8,
   /** … and thing rows that at least begin on it (3 „Zuerst“ + 6 „Danach“). */
   rowsBegun: 9,
-  /** 1920: the field's top edge (567 before). */
+  /** 1920: the field's top edge, in the week and in the room (567 before). */
   fieldY: 260,
   /** Controls with a hit box under 44 px: 412 (12 of 20 before), since M-5 also 1920 (1 of 62 before). */
   smallTargets: 0,
@@ -1125,8 +1126,9 @@ test('B Ding auf einen anderen Tag', async ({ page, isMobile }, info) => {
   expect(menuMoves, '⋯ offers „Verschieben …“').toBe(true);
   // „Festnageln“ is said in one place only: no second entry that does the same.
   expect(menu.filter((item) => /Festnageln auf/.test(item))).toEqual([]);
-  const field = page.getByRole('textbox', { name: 'Eintragen oder sagen' });
-  const fieldBox = await field.boundingBox();
+  const field = page.getByRole('textbox', { name: 'Was steht an?' });
+  // The phone has no field in the page (QA 7 P6).
+  const fieldBox = isMobile ? null : await field.boundingBox();
   await m.tap(page.getByRole('menuitem', { name: 'Verschieben …', exact: true }));
   const choice = page.getByRole('dialog', { name: 'Verschieben: Wohnung saugen' });
   await expect(choice).toBeVisible();
@@ -1315,10 +1317,13 @@ test('C3 Quelle öffnen: Mail', async ({ page, isMobile }, info) => {
   await row
     .getByRole('button', { name: 'Aktionen für Angebot Fahrradladen prüfen', exact: true })
     .click();
+  // Behind „Mehr …“ since QA 7 P14 (the second level of the row ⋯).
+  await page.getByRole('menuitem', { name: 'Mehr …' }).click();
   await expect(page.getByRole('menuitem').first()).toBeVisible();
   const menu = await page.getByRole('menuitem').allInnerTexts();
   expect(menu).toContain('Aus Mail: Angebot');
   expect(menu).not.toContain('Zur Mail');
+  await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('menuitem')).toHaveCount(0);
   await m.nav(chip, /E-Mail/);
@@ -1355,7 +1360,8 @@ test('D Rest verteilen', async ({ page, isMobile }, info) => {
   await toWeek(page, m);
   await settledCount(things(page, MONDAY));
   const before = await boardOf(page);
-  await m.tap(page.getByTestId('rest-link').getByRole('button', { name: 'Rest verteilen' }));
+  // QA 7 P15: the same link and price under the one word „Vorschlag ansehen“.
+  await m.tap(page.getByTestId('rest-link').getByRole('button', { name: 'Vorschlag ansehen' }));
   const preview = page.getByTestId('plan-preview');
   await expect(preview).toBeVisible();
   m.dialog();
@@ -1387,12 +1393,50 @@ test('D Rest verteilen', async ({ page, isMobile }, info) => {
   await record(info, m, name);
 });
 
+/**
+ * QA 7 P15 (docs/design/qa7-planner-ways PLAN W1): distributing has one word, „Vorschlag ansehen“, and stands only
+ * where something can be distributed. Counted on the week of the scene at 1440 × 900 and on the phone (412): the
+ * entries on the screen (≤ 3 each) and the page's ⋯ on the desktop (≤ 5) – none of the old words left.
+ */
+test('W Vorschlag ansehen: Einstiege je Ansicht', async ({ page, isMobile }, info) => {
+  await prepare(page, 'week');
+  if (!isMobile) await page.setViewportSize({ width: 1440, height: 900 });
+  await page.clock.setFixedTime(new Date(`${MONDAY}T10:00:00`));
+  await ready(page, `/planner?week=${MONDAY}`);
+  await expect(things(page, MONDAY)).not.toHaveCount(0);
+  await settledCount(things(page, MONDAY));
+  const main = page.getByRole('main');
+  const entries = main
+    .getByRole('button', { name: /^Vorschlag ansehen/ })
+    .or(main.getByRole('link', { name: /^Vorschlag ansehen/ }));
+  const shown = (await entries.evaluateAll((els) => els.filter((e) => e.checkVisibility()))).length;
+  expect(shown, 'entries on the week').toBeLessThanOrEqual(3);
+  expect(shown, 'the rest of today at its foot').toBeGreaterThanOrEqual(1);
+  const old = /^(Rest verteilen|Woche vorschlagen|Verteilen …|Tage einteilen|Einmal durchgehen)$/;
+  await expect(main.getByRole('button', { name: old })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Weitere Optionen', exact: true }).first().click();
+  await expect(page.getByRole('menuitem').first()).toBeVisible();
+  const menu = await page.getByRole('menuitem').allInnerTexts();
+  expect(menu).toContain('Durchgehen');
+  expect(menu.filter((item) => old.test(item) || item === 'Nur das hier …')).toEqual([]);
+  // The phone's week adds „4 Wochen zeigen“ (no band row there): one more, as priced in the README (B: 5 / 6).
+  expect(menu.length, 'page ⋯ of the week').toBeLessThanOrEqual(isMobile ? 6 : 5);
+  facts(info, 'W', { shown, menu });
+});
+
 test('E Ding über das Planer-Feld', async ({ page, isMobile }, info) => {
   const name = 'E Ding über das Planer-Feld';
   await prepare(page, 'week');
   const m = new Meter(page, isMobile);
   await m.go('/planner');
-  const field = page.getByRole('textbox', { name: 'Eintragen oder sagen' });
+  // The phone: the plus („Ding“) opens the field as a sheet (QA 7 P6, D3's price: one tap, one sheet).
+  if (isMobile) {
+    await expect(page.getByTestId('day-' + SUNDAY)).toBeVisible();
+    await m.tap(page.getByTestId('bottom-plus'));
+    m.dialog();
+  }
+  const sheet = page.getByRole('dialog', { name: 'Was steht an?' });
+  const field = page.getByRole('textbox', { name: 'Was steht an?' });
   await expect(field).toBeVisible();
   // First visit with things waiting: until the first run has placed them the page shows its empty state, and the
   // field stands lower; both are read as the page arrives and again once the plan is there (not counted).
@@ -1404,13 +1448,16 @@ test('E Ding über das Planer-Feld', async ({ page, isMobile }, info) => {
   await m.type(field, 'Paket abholen');
   await m.enter(field);
   // The field lays on the room's day (package 1a: the planner opens in today's room – Sunday; R1's sheet showed
-  // Monday, the first day with things) and the toast says so – Sunday is a day off, the thing lies there anyway.
-  const toast = page
-    .getByRole('status')
-    .filter({ hasText: /^So ist frei gehalten\. Liegt trotzdem dort\./ })
-    .last();
-  await expect(toast).toBeVisible();
-  const said = await toast.innerText();
+  // Monday, the first day with things) and says so – Sunday is a day off, the thing lies there anyway: the toast on
+  // the desktop, the line in the sheet on the phone (a toast would lie behind it).
+  const line = isMobile
+    ? sheet.getByTestId('capture-log').getByRole('listitem').first()
+    : page
+        .getByRole('status')
+        .filter({ hasText: /^So ist frei gehalten\. Liegt trotzdem dort\./ })
+        .last();
+  await expect(line).toContainText('So ist frei gehalten. Liegt trotzdem dort.');
+  const said = await line.innerText();
   const saved = (await rows<{ title: string }>(page, 'todos_task')).some(
     (t) => t.title === 'Paket abholen',
   );
@@ -1506,6 +1553,9 @@ test('M Designmaße: die Woche des Sonntags, wie sie öffnet, und heute', async 
   expect(room.rows.all, 'the room holds only its day').toBe(0);
   expect(room.targets.unnamed, 'controls without a name').toEqual([]);
   expect(room.targets.small, 'targets under 44 px in the room').toHaveLength(TARGET.smallTargets);
+  // QA 7 P6: the field is first in the room's column too (the PC), and not in the phone's page.
+  if (isMobile) expect(room.field, 'no field in the phone’s room').toBeNull();
+  else expect(room.field?.y, 'field y at 1920 in the room').toBeLessThanOrEqual(TARGET.fieldY);
   // (1) Sunday's week as R1 opened it – the overview with Monday, the first day that holds things, below the band
   // („Zur Woche“ and its tile): its nine things are on the screen, the six late invoices in „Frist vorbei“ (R2:
   // beside the day at 1920, one folded row on the phone). R1's targets hold for this screen.
@@ -1519,11 +1569,11 @@ test('M Designmaße: die Woche des Sonntags, wie sie öffnet, und heute', async 
   const board = await boardOf(page);
   // R2 (PACKAGES acceptance): the six late invoices sit in the group, on no day, and Monday's sum is without
   // them – 155 of 192 minutes planned, so 37 min free (with their 60 minutes the day would be 23 min over); the
-  // head says the same.
+  // head stays on today (QA 7 P3): Sunday holds no to-dos.
   if (!isMobile) expect(board.shown).toHaveLength(9);
   expect(board.shown.join(' ')).not.toMatch(/bezahlen/);
   await expect(day(page, MONDAY)).toContainText('37 Min frei von 3 h 12');
-  expect(board.head).toBe('37 Min frei');
+  expect(board.head).toBe('0 ToDos');
   expect(board.week[1]).toMatch(/37 Min frei von 3 h 12 · 9 Dinge$/);
   const placed = (await rows<{ itemKey: string; date: string }>(page, 'planner_assignment')).map(
     (a) => `${a.itemKey} ${a.date}`,
@@ -1558,8 +1608,9 @@ test('M Designmaße: die Woche des Sonntags, wie sie öffnet, und heute', async 
   for (const m of [landing, landingLight]) {
     expect(m.fonts.sizes.length, 'font sizes').toBeLessThanOrEqual(TARGET.fontSizes);
     expect(m.targets.unnamed, 'controls without a name').toEqual([]);
-    // M-3: the field is never cut by the bottom bar (phone) or the fold on arrival.
-    expect(m.field?.cut, 'field cut on arrival').toBe(false);
+    // QA 7 P6: the phone has no field in the page; the desktop's is never cut by the fold on arrival (M-3).
+    if (isMobile) expect(m.field, 'no field in the phone’s page').toBeNull();
+    else expect(m.field?.cut, 'field cut on arrival').toBe(false);
     if (isMobile) {
       expect(m.targets.small, 'targets under 44 px on the phone').toHaveLength(TARGET.smallTargets);
       // Seven tiles fit the phone and the sheet's first things are on the first screen.
@@ -1581,13 +1632,14 @@ test('M Designmaße: die Woche des Sonntags, wie sie öffnet, und heute', async 
       expect(m.targets.small, 'targets under 44 px at 1920').toHaveLength(TARGET.smallTargets);
     }
   }
-  // The field has the focus on arrival on the desktop, never on the phone.
-  const field = page.getByRole('textbox', { name: 'Eintragen oder sagen' });
-  expect(await field.evaluate((el) => el === document.activeElement)).toBe(!isMobile);
+  // The field has the focus on arrival on the desktop; the phone has none in the page.
+  const field = page.getByRole('textbox', { name: 'Was steht an?' });
+  if (isMobile) await expect(field).toHaveCount(0);
+  else await expect(field).toBeFocused();
   // (2) Today picked (Sunday, free): one calm line that says where the things are.
   await dayPick(page, SUNDAY).click();
   await expect(day(page, SUNDAY)).toContainText(
-    'Heute ist frei. Der nächste Tag mit Dingen ist Montag.',
+    'Heute sind keine ToDos geplant. Die nächsten liegen auf Montag.',
   );
   const today = await design(page, info, 'M2 Sonntag, heute gewählt', 'dark');
   await design(page, info, 'M2 Sonntag, heute gewählt', 'light');
@@ -1610,7 +1662,7 @@ test('M Designmaße: die Woche des Sonntags, wie sie öffnet, und heute', async 
   });
 });
 
-test('N Designmaße: leere Seite', async ({ page }, info) => {
+test('N Designmaße: leere Seite', async ({ page, isMobile }, info) => {
   await prepare(page, 'empty');
   await ready(page, '/planner');
   await expect(page.getByTestId('planner-empty')).toBeVisible();
@@ -1622,7 +1674,8 @@ test('N Designmaße: leere Seite', async ({ page }, info) => {
   // M-5 and M-3 on the empty page too: every control named, all of them ≥ 44 px, the field whole on arrival.
   expect(empty.targets.unnamed, 'controls without a name').toEqual([]);
   expect(empty.targets.small, 'targets under 44 px').toHaveLength(TARGET.smallTargets);
-  expect(empty.field?.cut, 'field cut on arrival').toBe(false);
+  if (isMobile) expect(empty.field, 'no field in the phone’s page').toBeNull();
+  else expect(empty.field?.cut, 'field cut on arrival').toBe(false);
   const board = await boardOf(page);
   facts(info, 'N', {
     head: [board.head, board.headDetail],

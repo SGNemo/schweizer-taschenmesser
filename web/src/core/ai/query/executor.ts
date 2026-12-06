@@ -10,7 +10,7 @@ import { daysBetween } from '@/core/time/dates';
 import { t } from '@/strings';
 import { prepareProposal } from '../write/prepare';
 import { prepareCreate } from './create';
-import { fieldLabel } from './format';
+import { collectionLabel, fieldLabel } from './format';
 import { toResultRow } from './rows';
 import { resolveRange } from './range';
 import type { Agenda, Filter, Intent, Query } from './schema';
@@ -98,7 +98,7 @@ async function runQuery(raw: Query, ctx: ExecContext): Promise<AiResult> {
     });
   }
 
-  const heading = `${schema.label} · ${manifest.name}`;
+  const heading = `${collectionLabel(manifest.id, collection, schema.label)} · ${manifest.name}`;
   if (query.aggregate === 'count') {
     return {
       kind: 'aggregate',

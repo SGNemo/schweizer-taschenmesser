@@ -6,8 +6,8 @@
  * is the entry's own „Erledigt“: a link only reads it.
  */
 import type { LinkTarget } from '@/core/modules/types';
-import { t } from '@/strings';
 import { itemRepo } from './repo';
+import { tBookmarks } from '@/strings.bookmarks';
 
 const target: LinkTarget = {
   async resolve(id) {
@@ -18,7 +18,7 @@ const target: LinkTarget = {
       // An import without a title stores the URL as the title: then the kind's word, never the address.
       title:
         item.url && item.title.trim() === item.url.trim()
-          ? t.bookmarks.kinds[item.kind] || t.bookmarks.title
+          ? tBookmarks.kinds[item.kind] || tBookmarks.title
           : item.title,
       to: `/bookmarks?open=${encodeURIComponent(id)}`,
       done: item.done === true,

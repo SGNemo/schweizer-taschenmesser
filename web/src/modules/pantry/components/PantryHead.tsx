@@ -1,6 +1,6 @@
 import { HeroFigure, HeroSlot } from '@/ui/identity';
-import { t } from '@/strings';
 import { PLACES, type Place } from '../schema';
+import { tPantry } from '@/strings.pantry';
 
 export type ShelfCounts = Record<
   Place,
@@ -17,13 +17,13 @@ export function PantryHead({ counts }: { counts: ShelfCounts }) {
   const total = places.reduce((n, p) => n + counts[p].items, 0);
   const sum = (k: 'expired' | 'soon' | 'low') => places.reduce((n, p) => n + counts[p][k], 0);
   const detail =
-    t.pantry.shelf.summary(sum('expired'), sum('soon'), sum('low')) || t.pantry.shelf.summaryFine;
+    tPantry.shelf.summary(sum('expired'), sum('soon'), sum('low')) || tPantry.shelf.summaryFine;
   return (
     <HeroSlot area="figure">
       <HeroFigure
-        label={t.pantry.shelf.figureLabel}
+        label={tPantry.shelf.figureLabel}
         value={String(total)}
-        unit={t.pantry.shelf.figureUnit}
+        unit={tPantry.shelf.figureUnit}
         detail={detail}
         testId="pantry-total"
       />

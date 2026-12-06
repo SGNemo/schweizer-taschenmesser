@@ -6,6 +6,7 @@ import { t } from '@/strings';
 import { Badge, Button, Dialog, Icon } from '@/ui';
 import { externalRepo } from '../repo';
 import styles from '../routes/calendar.module.css';
+import { tCalendar } from '@/strings.calendar';
 
 const safeUrl = (url: string | undefined) => (url && /^https?:\/\//i.test(url) ? url : undefined);
 
@@ -27,33 +28,33 @@ export function ExternalDetail({ id, onClose }: { id: string | null; onClose: ()
         .join(' · ')
     : '';
   return (
-    <Dialog open={id !== null} onClose={onClose} title={event?.title ?? t.calendar.external.title}>
+    <Dialog open={id !== null} onClose={onClose} title={event?.title ?? tCalendar.external.title}>
       {event ? (
         <div className={styles.detail}>
           <p>
             <Badge>
-              {t.calendar.external.from(t.calendar.external.sources[event.source] ?? event.source)}
+              {tCalendar.external.from(tCalendar.external.sources[event.source] ?? event.source)}
             </Badge>
           </p>
           <p>{when}</p>
           {event.location ? (
             <p>
-              <strong>{t.calendar.location}:</strong> {event.location}{' '}
+              <strong>{tCalendar.location}:</strong> {event.location}{' '}
               <Button
                 variant="ghost"
                 onClick={() => void getPlatform().app.openUrl(mapsUrl(event.location!))}
               >
                 <Icon name="pin" size={16} />
-                {t.calendar.showOnMap}
+                {tCalendar.showOnMap}
               </Button>
             </p>
           ) : null}
           {event.note ? <p className={styles.detailNote}>{event.note}</p> : null}
-          <p className={styles.muted}>{t.calendar.external.readOnly}</p>
+          <p className={styles.muted}>{tCalendar.external.readOnly}</p>
           <div className={styles.detailActions}>
             {link ? (
               <Button onClick={() => void getPlatform().app.openUrl(link)}>
-                {t.calendar.external.open}
+                {tCalendar.external.open}
               </Button>
             ) : (
               <span />

@@ -1,9 +1,17 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /** Deterministic "today": Tuesday 2026-09-29, 10:00 local time. */
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-09-29T10:00:00'));
 });
+
+/** The setup line on the overview folds its steps (QA round 7, Ü3): opens them unless they are open. */
+async function openSteps(checklist: Locator) {
+  const toggle = checklist.getByRole('button', {
+    name: /Offene Schritte zeigen|Schritte zuklappen/,
+  });
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+}
 
 async function ready(page: Page, url = '/') {
   await page.goto(url);
@@ -213,6 +221,7 @@ test('starts from the command palette; ending leaves a checklist on the dashboar
   const checklist = page.getByTestId('setup-checklist');
   await expect(checklist).toBeVisible();
   await expect(checklist.getByText(/1 von \d+ Schritten erledigt/)).toBeVisible();
+  await openSteps(checklist);
   await checklist.getByRole('button', { name: /Sync und Wiederherstellung: Öffnen/ }).click();
   await expect(
     wizard(page).getByRole('heading', { name: 'Sync und Wiederherstellung' }),
@@ -434,6 +443,7 @@ test('"Umzug von einer anderen App": checklist row → Google → ToDos importer
   await overlayGone(page);
   await page.goto('/');
   const checklist = page.getByTestId('setup-checklist');
+  await openSteps(checklist);
   await checklist.getByRole('button', { name: /Umzug von einer anderen App: Öffnen/ }).click();
   const google = wizard(page).getByRole('region', { name: /^Google/ });
   await expect(google.getByText(/ZIP-Datei vorher entpacken/)).toBeVisible();
@@ -459,6 +469,7 @@ test('"Umzug von einer anderen App": checklist row → Google → ToDos importer
   // "Weiter" settles the step; the row stays on the overview because a point is still open.
   await wizard(page).getByRole('button', { name: 'Schließen' }).first().click();
   await wizard(page).getByRole('button', { name: 'Einrichtung beenden' }).click();
+  await openSteps(checklist);
   await expect(checklist.getByText('Kalender als Abo verbinden')).toBeVisible();
   await checklist.getByRole('button', { name: 'Abhaken' }).click();
   await expect(checklist.getByText('Kalender als Abo verbinden')).toContainText('✓');

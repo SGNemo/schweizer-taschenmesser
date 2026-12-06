@@ -680,7 +680,7 @@ test.describe('Wiedereinstieg – zehn Tage nicht geöffnet', () => {
     // late – „Einiges wartet. Einmal durchgehen“).
     const offer = page.getByTestId('pass-offer');
     await expect(offer).toBeVisible();
-    await hand.tap(offer.getByRole('button', { name: 'Einmal durchgehen' }), 'Einmal durchgehen');
+    await hand.tap(offer.getByRole('button', { name: 'Durchgehen' }), 'Durchgehen');
     const pass = page.getByTestId('planner-pass');
     await expect(pass).toBeVisible();
     await expect(page).toHaveURL(/[?&]pass=1/);
@@ -903,7 +903,14 @@ test.describe('Wiedereinstieg – zehn Tage nicht geöffnet', () => {
               .getByRole('button', { name: `Aktionen für ${ROUTINES[0]!.name}`, exact: true })
               .first()
               .click();
-            await page.getByRole('menuitem', { name: 'Fokus starten' }).click();
+            // Behind „Mehr …“ (QA 7 P14); the next step's row says „Anfangen“ under it instead.
+            await page.getByRole('menuitem', { name: 'Mehr …' }).click();
+            const focus = page.getByRole('menuitem', { name: 'Fokus starten' });
+            if (await focus.count()) await focus.click();
+            else {
+              await page.keyboard.press('Escape');
+              await page.getByTestId('room-start').getByRole('button').click();
+            }
           }
         }
         await expect(page.getByRole('timer')).toBeVisible();

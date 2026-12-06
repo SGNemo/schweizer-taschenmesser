@@ -12,7 +12,6 @@ import {
 } from '@/core/platform/disk';
 import { now } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
-import { t } from '@/strings';
 import {
   Button,
   Card,
@@ -47,6 +46,7 @@ import { NodeList, formatDate } from './NodeList';
 import { TreemapView, type ColorMode } from './TreemapView';
 import palette from './Palette.module.css';
 import styles from './ScanView.module.css';
+import { tDisk } from '@/strings.disk';
 
 type FilterKind = 'none' | 'topDirs' | 'topFiles' | 'old' | 'type' | 'empty' | 'dupes' | 'games';
 interface Filter {
@@ -287,30 +287,30 @@ export function ScanView({ summary }: { summary: ScanSummary }) {
   const tooltip = useCallback(
     (n: DiskNode) => (
       <>
-        <strong>{n.kind === 'small' ? t.disk.scan.smallFiles(n.files) : n.name}</strong>
+        <strong>{n.kind === 'small' ? tDisk.scan.smallFiles(n.files) : n.name}</strong>
         <dl>
           {n.kind !== 'small' ? (
             <>
-              <dt>{t.disk.details.path}</dt>
+              <dt>{tDisk.details.path}</dt>
               <dd>{pathOf(n)}</dd>
             </>
           ) : null}
-          <dt>{t.disk.details.used}</dt>
+          <dt>{tDisk.details.used}</dt>
           <dd>{formatBytes(n.bytes)}</dd>
-          <dt>{t.disk.list.share}</dt>
+          <dt>{tDisk.list.share}</dt>
           <dd>{percent(n.bytes, current.bytes)} %</dd>
-          <dt>{t.disk.details.files}</dt>
+          <dt>{tDisk.details.files}</dt>
           <dd>{formatCount(n.files)}</dd>
-          <dt>{t.disk.list.modified}</dt>
+          <dt>{tDisk.list.modified}</dt>
           <dd>
             {formatDate(n.modified)}
-            {n.modified > 0 ? ` · ${t.disk.age.ago(ageDays(n.modified, now()))}` : ''}
+            {n.modified > 0 ? ` · ${tDisk.age.ago(ageDays(n.modified, now()))}` : ''}
           </dd>
           {accessTracked && n.accessed > 0 ? (
             <>
-              <dt>{t.disk.list.accessed}</dt>
+              <dt>{tDisk.list.accessed}</dt>
               <dd>
-                {formatDate(n.accessed)} · {t.disk.age.ago(ageDays(n.accessed, now()))}
+                {formatDate(n.accessed)} · {tDisk.age.ago(ageDays(n.accessed, now()))}
               </dd>
             </>
           ) : null}
@@ -327,11 +327,8 @@ export function ScanView({ summary }: { summary: ScanSummary }) {
       const g = gameOf.get(n.id);
       if (!g) return undefined;
       return g.lastPlayed
-        ? t.disk.games.played(
-            formatDate(g.lastPlayed),
-            t.disk.age.ago(ageDays(g.lastPlayed, now())),
-          )
-        : t.disk.games.unknown;
+        ? tDisk.games.played(formatDate(g.lastPlayed), tDisk.age.ago(ageDays(g.lastPlayed, now())))
+        : tDisk.games.unknown;
     },
     [gameOf],
   );
@@ -369,7 +366,7 @@ export function ScanView({ summary }: { summary: ScanSummary }) {
         files: n.files,
         isDir: n.kind === 'dir',
       });
-    toast(t.disk.basket.added(pickedNodes.length));
+    toast(tDisk.basket.added(pickedNodes.length));
     setPicked(new Set());
   };
   const detailNode = selected ?? current;
@@ -416,7 +413,7 @@ export function ScanView({ summary }: { summary: ScanSummary }) {
   const copyPath = async () => {
     try {
       await getPlatform().clipboard.writeText(await disk.nodePath(scanId, detailNode.id));
-      toast(t.disk.actions.copied);
+      toast(tDisk.actions.copied);
     } catch {
       // Clipboard not available: nothing to report beyond the missing toast.
     }
@@ -463,22 +460,22 @@ export function ScanView({ summary }: { summary: ScanSummary }) {
       <Breadcrumb trail={trail} onJump={jump} />
       <Toolbar>
         <Segmented
-          label={t.disk.views.label}
+          label={tDisk.views.label}
           value={view}
           options={[
-            { value: 'map', label: t.disk.views.map },
-            { value: 'list', label: t.disk.views.list },
+            { value: 'map', label: tDisk.views.map },
+            { value: 'list', label: tDisk.views.list },
           ]}
           onChange={setView}
         />
         {shown === 'map' ? (
           <Segmented
-            label={t.disk.map.colorBy}
+            label={tDisk.map.colorBy}
             value={colorBy}
             options={[
-              { value: 'age', label: t.disk.map.byAge },
-              { value: 'type', label: t.disk.map.byType },
-              { value: 'depth', label: t.disk.map.byDepth },
+              { value: 'age', label: tDisk.map.byAge },
+              { value: 'type', label: tDisk.map.byType },
+              { value: 'depth', label: tDisk.map.byDepth },
             ]}
             onChange={setColorBy}
           />
@@ -486,43 +483,43 @@ export function ScanView({ summary }: { summary: ScanSummary }) {
       </Toolbar>
       <Chips>
         <Chip
-          label={t.disk.filter.none}
+          label={tDisk.filter.none}
           selected={filter.kind === 'none'}
           onClick={() => setKind('none')}
         />
         <Chip
-          label={t.disk.filter.topDirs}
+          label={tDisk.filter.topDirs}
           selected={filter.kind === 'topDirs'}
           onClick={() => setKind('topDirs')}
         />
         <Chip
-          label={t.disk.filter.topFiles}
+          label={tDisk.filter.topFiles}
           selected={filter.kind === 'topFiles'}
           onClick={() => setKind('topFiles')}
         />
         <Chip
-          label={accessTracked ? t.disk.filter.unused : t.disk.filter.old}
+          label={accessTracked ? tDisk.filter.unused : tDisk.filter.old}
           selected={filter.kind === 'old'}
           onClick={() => setKind('old')}
         />
         <Chip
-          label={t.disk.filter.type}
+          label={tDisk.filter.type}
           selected={filter.kind === 'type'}
           onClick={() => setKind('type')}
         />
         <Chip
-          label={t.disk.filter.empty}
+          label={tDisk.filter.empty}
           selected={filter.kind === 'empty'}
           onClick={() => setKind('empty')}
         />
         <Chip
-          label={t.disk.filter.dupes}
+          label={tDisk.filter.dupes}
           selected={filter.kind === 'dupes'}
           onClick={() => setKind('dupes')}
         />
         {games.length > 0 || filter.kind === 'games' ? (
           <Chip
-            label={t.disk.games.filter}
+            label={tDisk.games.filter}
             selected={filter.kind === 'games'}
             onClick={() => setKind('games')}
           />
@@ -532,49 +529,49 @@ export function ScanView({ summary }: { summary: ScanSummary }) {
         <Toolbar>
           {accessTracked ? (
             <Segmented
-              label={t.disk.filter.basis}
+              label={tDisk.filter.basis}
               value={filter.byAccess ? 'accessed' : 'modified'}
               options={[
-                { value: 'modified', label: t.disk.filter.byChange },
-                { value: 'accessed', label: t.disk.filter.byOpen },
+                { value: 'modified', label: tDisk.filter.byChange },
+                { value: 'accessed', label: tDisk.filter.byOpen },
               ]}
               onChange={(v) => setFilter((f) => ({ ...f, byAccess: v === 'accessed' }))}
             />
           ) : null}
           <SelectField
-            label={filter.byAccess ? t.disk.filter.notOpenedSince : t.disk.filter.oldSince}
+            label={filter.byAccess ? tDisk.filter.notOpenedSince : tDisk.filter.oldSince}
             value={filter.months}
             onChange={(e) => setFilter((f) => ({ ...f, months: Number(e.target.value) }))}
           >
             {MONTHS.map((m) => (
               <option key={m} value={m}>
-                {t.disk.filter.months(m)}
+                {tDisk.filter.months(m)}
               </option>
             ))}
           </SelectField>
           <SelectField
-            label={t.disk.filter.minSize}
+            label={tDisk.filter.minSize}
             value={filter.minBytes}
             onChange={(e) => setFilter((f) => ({ ...f, minBytes: Number(e.target.value) }))}
           >
             {MIN_SIZES.map((b) => (
               <option key={b} value={b}>
-                {b === 0 ? t.disk.filter.anySize : t.disk.filter.fromSize(formatBytes(b))}
+                {b === 0 ? tDisk.filter.anySize : tDisk.filter.fromSize(formatBytes(b))}
               </option>
             ))}
           </SelectField>
           <Segmented
-            label={t.disk.filter.scope}
+            label={tDisk.filter.scope}
             value={filter.oldScope}
             options={[
-              { value: 'all', label: t.disk.filter.all },
-              { value: 'dirs', label: t.disk.filter.dirs },
-              { value: 'files', label: t.disk.filter.files },
+              { value: 'all', label: tDisk.filter.all },
+              { value: 'dirs', label: tDisk.filter.dirs },
+              { value: 'files', label: tDisk.filter.files },
             ]}
             onChange={(oldScope) => setFilter((f) => ({ ...f, oldScope }))}
           />
           <Checkbox
-            label={t.disk.filter.topmost}
+            label={tDisk.filter.topmost}
             checked={filter.topmost}
             onChange={(e) => setFilter((f) => ({ ...f, topmost: e.target.checked }))}
           />
@@ -582,22 +579,22 @@ export function ScanView({ summary }: { summary: ScanSummary }) {
       ) : filter.kind === 'type' ? (
         <Toolbar>
           <SelectField
-            label={t.disk.filter.type}
+            label={tDisk.filter.type}
             value={filter.fileKind}
             onChange={(e) => setFilter((f) => ({ ...f, fileKind: e.target.value as FileKind }))}
           >
             {FILE_KINDS.map((k) => (
               <option key={k} value={k}>
-                {t.disk.map.kind[k]}
+                {tDisk.map.kind[k]}
               </option>
             ))}
           </SelectField>
           <Segmented
-            label={t.disk.filter.scope}
+            label={tDisk.filter.scope}
             value={filter.scope}
             options={[
-              { value: 'files', label: t.disk.filter.files },
-              { value: 'dirs', label: t.disk.filter.dirs },
+              { value: 'files', label: tDisk.filter.files },
+              { value: 'dirs', label: tDisk.filter.dirs },
             ]}
             onChange={(scope) => setFilter((f) => ({ ...f, scope }))}
           />
@@ -612,7 +609,7 @@ export function ScanView({ summary }: { summary: ScanSummary }) {
             {detailsCard}
           </>
         }
-        asideLabel={t.disk.details.title}
+        asideLabel={tDisk.details.title}
       >
         <div className={styles.main}>
           {shown === 'map' ? (
@@ -631,7 +628,7 @@ export function ScanView({ summary }: { summary: ScanSummary }) {
               />
               <Legend colorBy={colorBy} byUse={accessTracked} />
               <p id="disk-map-help" className={styles.help}>
-                {t.disk.map.help}
+                {tDisk.map.help}
               </p>
             </>
           ) : filter.kind === 'dupes' ? (
@@ -641,21 +638,21 @@ export function ScanView({ summary }: { summary: ScanSummary }) {
               {filter.kind === 'old' ? (
                 <p className={styles.summary} aria-live="polite" data-testid="old-summary">
                   <span>
-                    {(filter.byAccess ? t.disk.filter.oldSummaryOpened : t.disk.filter.oldSummary)(
+                    {(filter.byAccess ? tDisk.filter.oldSummaryOpened : tDisk.filter.oldSummary)(
                       results.length,
                       formatBytes(disjointBytes(results)),
-                      t.disk.filter.months(filter.months),
+                      tDisk.filter.months(filter.months),
                     )}
-                    {results.length >= LIMIT ? ` ${t.disk.filter.capped(LIMIT)}` : ''}
+                    {results.length >= LIMIT ? ` ${tDisk.filter.capped(LIMIT)}` : ''}
                   </span>
                   <HelpHint
-                    text={filter.byAccess ? t.disk.filter.accessHelp : t.disk.filter.oldHelp}
+                    text={filter.byAccess ? tDisk.filter.accessHelp : tDisk.filter.oldHelp}
                   />
                 </p>
               ) : filter.kind === 'games' ? (
                 <p className={styles.summary} aria-live="polite" data-testid="games-summary">
                   <span>
-                    {t.disk.games.summary(
+                    {tDisk.games.summary(
                       games.length,
                       formatBytes(disjointBytes(results)),
                       games.filter(
@@ -664,32 +661,32 @@ export function ScanView({ summary }: { summary: ScanSummary }) {
                       ).length,
                     )}
                   </span>
-                  <HelpHint text={t.disk.games.help} />
+                  <HelpHint text={tDisk.games.help} />
                 </p>
               ) : null}
               {filter.kind === 'games' ? null : (
                 <p className={styles.help} aria-live="polite">
-                  {t.disk.filter.results(results.length)} ·{' '}
-                  {t.disk.filter.inFolder(current.id === rootNode.id ? root : current.name)}
+                  {tDisk.filter.results(results.length)} ·{' '}
+                  {tDisk.filter.inFolder(current.id === rootNode.id ? root : current.name)}
                 </p>
               )}
               {pickedNodes.length > 0 ? (
-                <div className={styles.selection} role="group" aria-label={t.disk.select.label}>
+                <div className={styles.selection} role="group" aria-label={tDisk.select.label}>
                   <span className={styles.selectionText} aria-live="polite">
-                    {t.disk.select.summary(
+                    {tDisk.select.summary(
                       pickedNodes.length,
                       formatBytes(disjointBytes(pickedNodes)),
                     )}
                   </span>
-                  <Button onClick={pickedToBasket}>{t.disk.select.toBasket}</Button>
+                  <Button onClick={pickedToBasket}>{tDisk.select.toBasket}</Button>
                   <Button
                     variant="danger"
                     onClick={() => setDeleting({ ids: pickedNodes.map((n) => n.id) })}
                   >
-                    {t.disk.select.delete}
+                    {tDisk.select.delete}
                   </Button>
                   <Button variant="ghost" onClick={() => setPicked(new Set())}>
-                    {t.disk.select.clear}
+                    {tDisk.select.clear}
                   </Button>
                 </div>
               ) : null}
@@ -703,7 +700,7 @@ export function ScanView({ summary }: { summary: ScanSummary }) {
                 dateField={filter.kind === 'old' && filter.byAccess ? 'accessed' : 'modified'}
                 note={filter.kind === 'games' ? playedNote : undefined}
                 select={{ ids: picked, toggle: togglePick, toggleAll }}
-                label={filter.kind === 'games' ? t.disk.games.label : t.disk.filter.label}
+                label={filter.kind === 'games' ? tDisk.games.label : tDisk.filter.label}
               />
             </>
           ) : (
@@ -722,7 +719,7 @@ export function ScanView({ summary }: { summary: ScanSummary }) {
                     dir: s.key === key && s.dir === 'desc' ? 'asc' : 'desc',
                   })),
               }}
-              label={t.disk.list.label}
+              label={tDisk.list.label}
             />
           )}
           {split ? null : (

@@ -8,9 +8,9 @@ import { mailDeleteDraft, mailSend, hasFeature } from '@/core/mail/service';
 import { ConnectorError } from '@/core/connectors/types';
 import type { MailAccountRef, MailErrorCode } from '@/core/mail/types';
 import { now } from '@/core/time/now';
-import { t } from '@/strings';
 import { useUiStore } from '@/stores/ui';
 import { toOutgoing, type ComposeState } from './composeState';
+import { tMail } from '@/strings.mail';
 
 export const SEND_WINDOW_MS = 10_000;
 
@@ -83,7 +83,7 @@ async function run(id: number): Promise<void> {
     return;
   }
   remove(id);
-  useUiStore.getState().toast(t.mail.write.pending.sent);
+  useUiStore.getState().toast(tMail.write.pending.sent);
   // A draft that was sent is not needed any more (only possible with the manage permission).
   if (item.state.draftId && hasFeature(item.account, 'mail-modify'))
     await mailDeleteDraft(item.account, item.state.draftId).catch(() => undefined);

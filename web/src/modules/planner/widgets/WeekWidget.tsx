@@ -12,16 +12,23 @@ import { capacityState } from '../components/capacity';
 import { REST_PATH, restOffered } from '../rest';
 import { useOverviewBoard } from '../overviewBoard';
 import styles from './WeekWidget.module.css';
+import { tPlanner } from '@/strings.planner';
 
 const compact = (min: number) => formatMinutes(min, { compact: true });
 
-/** One `ProgressList` row per day; `overText` is never set (an overrun is said in `detail`, never painted red). */
+/**
+ * One `ProgressList` row per day; `overText` is never set (an overrun is said in `detail`, never painted red).
+ * QA round 7, Ü4: the bars share one scale – the planned minutes against the busiest of the shown days (its usable or
+ * planned time) – so a fuller day has the longer bar instead of every overrun reading as the same full bar; and a day
+ * off says „Ruhetag“, never „frei“ beside „x mehr als planbar“ (a day off with something planned reads „voll“).
+ */
 export function weekEntries(days: readonly BoardDay[]): ProgressEntry[] {
+  const scale = Math.max(1, ...days.map((d) => Math.max(d.usable, d.planned)));
   return days.map((d) => {
-    const w = t.planner.widget;
+    const w = tPlanner.widget;
     const name = dayName(d.date);
     // The widget says an overrun in its detail line („x mehr als planbar“); its title keeps „voll“.
-    const read = capacityState(d);
+    const read = d.off && d.planned > 0 ? 'over' : capacityState(d);
     const state = read === 'over' ? 'full' : read;
     const label = d.isToday
       ? state === 'off'
@@ -40,11 +47,11 @@ export function weekEntries(days: readonly BoardDay[]): ProgressEntry[] {
             : w.day(name, compact(d.free));
     const detail =
       d.over > 0
-        ? t.planner.widget.over(compact(d.over))
+        ? tPlanner.widget.over(compact(d.over))
         : d.planned > 0
-          ? t.planner.widget.planned(compact(d.planned))
-          : t.planner.widget.nothing;
-    return { key: d.date, title: label, value: d.planned, max: Math.max(d.usable, 1), detail };
+          ? tPlanner.widget.planned(compact(d.planned))
+          : tPlanner.widget.nothing;
+    return { key: d.date, title: label, value: d.planned, max: scale, detail };
   });
 }
 
@@ -54,7 +61,7 @@ export function weekSummary(days: readonly BoardDay[]): string | undefined {
   if (!last) return undefined;
   const planned = days.reduce((n, d) => n + d.planned, 0);
   const free = days.reduce((n, d) => n + d.free, 0);
-  return t.planner.widget.until(dayName(last.date), compact(planned), compact(free));
+  return tPlanner.widget.until(dayName(last.date), compact(planned), compact(free));
 }
 
 /**
@@ -77,14 +84,14 @@ export default function WeekWidget() {
     <>
       <ProgressList
         loading={!data}
-        empty={t.planner.empty}
+        empty={tPlanner.empty}
         emptyAction={{ label: t.homeEmpty.planner, to: '/planner?new=1' }}
         summary={hasPlan ? weekSummary(days) : undefined}
         entries={hasPlan ? weekEntries(days) : []}
       />
       {rest ? (
         <p className={styles.rest} data-testid="week-rest">
-          <Link to={REST_PATH}>{t.planner.rest.link}</Link>
+          <Link to={REST_PATH}>{tPlanner.suggest.look}</Link>
         </p>
       ) : null}
     </>

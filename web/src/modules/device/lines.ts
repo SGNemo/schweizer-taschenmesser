@@ -16,9 +16,9 @@ import { settingsPath } from '@/core/settings/registry/paths';
 import { formatBytes } from '@/core/settings/storageInfo';
 import { useRead, type StatusLine } from '@/core/status/lines';
 import { now } from '@/core/time/now';
-import { t } from '@/strings';
 import { tLanSync } from '@/strings.lanSync';
 import { hubState, mainDrive, nextBackup, type HubState, type NextBackup } from './logic';
+import { tDevice } from '@/strings.device';
 
 /** A title of the settings ("Windows blockiert den Abgleich.") as a state word: without its full stop. */
 const withoutStop = (text: string): string => text.replace(/\.$/, '');
@@ -49,7 +49,7 @@ const pending = (id: string, icon: StatusLine['icon'], to: string, title: string
 });
 
 export function useNextBackupLine(): StatusLine | undefined {
-  const d = t.device.nextBackup;
+  const d = tDevice.nextBackup;
   const supported = getPlatform().isNative;
   const { value: next, done } = useRead<NextBackup>(async () => {
     // Only a yes/no leaves the core (`hasAutoPassphrase`); a keystore that cannot be read keeps the line as it was.
@@ -85,7 +85,7 @@ export function useNextBackupLine(): StatusLine | undefined {
 }
 
 export function useLanHubLine(): StatusLine | undefined {
-  const d = t.device.hub;
+  const d = tDevice.hub;
   const l = tLanSync.use();
   const platform = getPlatform();
   const here = platform.kind === 'desktop' && platform.lanHub.supported;
@@ -121,7 +121,7 @@ export function useLanHubLine(): StatusLine | undefined {
 }
 
 export function useDriveLine(): StatusLine | undefined {
-  const d = t.device.drive;
+  const d = tDevice.drive;
   const platform = getPlatform();
   const here = platform.kind === 'desktop' && platform.disk.supported;
   const to = settingsPath('allgemein', 'storage');
@@ -142,7 +142,7 @@ export function useDriveLine(): StatusLine | undefined {
 }
 
 export function useAutostartLine(): StatusLine | undefined {
-  const d = t.device.autostart;
+  const d = tDevice.autostart;
   const platform = getPlatform();
   const here = platform.kind === 'desktop' && platform.desktop.supported;
   const to = settingsPath('schnellerfassung', 'quickcapture', 'autostart');
@@ -153,7 +153,7 @@ export function useAutostartLine(): StatusLine | undefined {
 }
 
 export function useNetworkLine(): StatusLine {
-  const d = t.device.network;
+  const d = tDevice.network;
   const blocked = useNetLog((s) => s.blocked);
   return line(
     'network',

@@ -74,6 +74,7 @@ import type { Item } from '../schema';
 import { addRequested } from '../services';
 import { createPackingFromTemplate, createRoutine, ROUTINES } from '../templates';
 import styles from './lists.module.css';
+import { tLists } from '@/strings.lists';
 
 /** A ticked entry keeps its place this long (with "Rückgängig" in the notice) before it moves down. */
 const HOLD_MS = 4000;
@@ -81,7 +82,7 @@ const HOLD_MS = 4000;
 function toggle(item: Stored<Item>, done: boolean) {
   // the user's own act: a tick that crosses a step of the camp may celebrate (living scenes)
   markAct('lists');
-  const message = done ? t.lists.tickedItem(item.name) : t.lists.reopenedItem(item.name);
+  const message = done ? tLists.tickedItem(item.name) : tLists.reopenedItem(item.name);
   void undoableWithToast(message, message, () => itemRepo.update(item.id, { done }));
 }
 
@@ -219,12 +220,12 @@ export default function ListsPage() {
       const d = daysBetween(today(), current.tripDate);
       parts.push(
         d < 0
-          ? t.lists.tripPast
+          ? tLists.tripPast
           : d === 0
-            ? t.lists.tripToday
+            ? tLists.tripToday
             : d === 1
-              ? t.lists.tripTomorrow
-              : t.lists.tripIn(d),
+              ? tLists.tripTomorrow
+              : tLists.tripIn(d),
       );
       parts.push(formatDay(current.tripDate, 'dd.MM.yyyy'));
     }
@@ -239,7 +240,7 @@ export default function ListsPage() {
         await navigator.share({ title: current.name, text });
       else {
         await navigator.clipboard.writeText(text);
-        void toast(t.lists.shareCopied);
+        void toast(tLists.shareCopied);
       }
     } catch {
       // the share sheet was closed: nothing to do
@@ -257,7 +258,7 @@ export default function ListsPage() {
         ...(i.quantity ? { quantity: i.quantity } : {}),
       });
     await clearDone(current.id);
-    void toast(t.lists.toPantryDone(bought.length));
+    void toast(tLists.toPantryDone(bought.length));
   }
 
   async function sendToBuy() {
@@ -265,7 +266,7 @@ export default function ListsPage() {
       await addRequested({ name: i.name, ...(i.quantity ? { quantity: i.quantity } : {}) });
       await itemRepo.update(i.id, { toBuy: undefined });
     }
-    void toast(t.lists.buyMissingDone(toBuy.length));
+    void toast(tLists.buyMissingDone(toBuy.length));
   }
 
   async function add(e: FormEvent) {
@@ -277,7 +278,7 @@ export default function ListsPage() {
 
   const groups = groupItems(shown, isShopping ? 'section' : 'category');
   const groupLabel = (id: string) =>
-    isShopping ? (id ? t.lists.sections[id]! : t.lists.noSection) : id || t.lists.sections.other!;
+    isShopping ? (id ? tLists.sections[id]! : tLists.noSection) : id || tLists.sections.other!;
 
   const renderRow = (i: Stored<Item>) => (
     <ItemRow
@@ -299,8 +300,8 @@ export default function ListsPage() {
       }
       end={
         <span className={styles.meta}>
-          {i.toBuy ? <Badge tone="info">{t.lists.toBuyBadge}</Badge> : null}
-          {i.recurring ? <Badge>{t.lists.recurringBadge}</Badge> : null}
+          {i.toBuy ? <Badge tone="info">{tLists.toBuyBadge}</Badge> : null}
+          {i.recurring ? <Badge>{tLists.recurringBadge}</Badge> : null}
           {i.priceCents !== undefined ? (
             <span className={styles.quantity}>{formatMoney(i.priceCents)}</span>
           ) : null}
@@ -310,15 +311,15 @@ export default function ListsPage() {
       // The whole row ticks; the pencil (and the dialog behind it) edits and deletes.
       onOpen={() => tick(i, !i.done)}
       onSwipeRight={() => tick(i, !i.done)}
-      swipeRightLabel={t.lists.swipeDone}
+      swipeRightLabel={tLists.swipeDone}
       onSwipeLeft={() =>
-        void undoableWithToast(t.lists.removedItem(i.name), t.lists.removedItem(i.name), () =>
+        void undoableWithToast(tLists.removedItem(i.name), tLists.removedItem(i.name), () =>
           itemRepo.remove(i.id),
         )
       }
       swipeLeftLabel={t.actions.delete}
       actions={
-        <IconButton label={t.lists.editItem} onClick={() => setEditingItem(i)}>
+        <IconButton label={tLists.editItem} onClick={() => setEditingItem(i)}>
           <Icon name="edit" />
         </IconButton>
       }
@@ -333,11 +334,11 @@ export default function ListsPage() {
   const isEmpty = !!current && read && items !== undefined && shown.length === 0;
   const submitVariant = !isEmpty ? 'ghost' : phone ? 'secondary' : 'primary';
   // In every state: the phone keeps the field wide with the short verb (the placeholder says what goes in).
-  const submitLabel = isShopping && !phone ? t.lists.emptyAction : t.lists.addSubmit;
+  const submitLabel = isShopping && !phone ? tLists.emptyAction : tLists.addSubmit;
   const clearBought = () => {
     if (!current) return;
     const id = current.id;
-    void undoableWithToast(t.lists.cleared(doneCount), t.lists.cleared(doneCount), () =>
+    void undoableWithToast(tLists.cleared(doneCount), tLists.cleared(doneCount), () =>
       clearDone(id),
     );
   };
@@ -355,10 +356,10 @@ export default function ListsPage() {
   const planEntries = usePlanRowEntries(
     planTarget,
     {
-      add: t.lists.plan.add,
-      placed: t.lists.plan.placed,
-      waits: t.lists.plan.waits,
-      remove: t.lists.plan.remove,
+      add: tLists.plan.add,
+      placed: tLists.plan.placed,
+      waits: tLists.plan.waits,
+      remove: tLists.plan.remove,
     },
     (to) => void navigate(to),
   ).filter((e) => openCount > 0 || e.id === 'not-in-plan');
@@ -368,33 +369,48 @@ export default function ListsPage() {
   const planState = useSharedLiveQuery(`planMark|lists:${planId}|00`, () =>
     planId ? planMarkOf('lists', { id: planId }) : undefined,
   );
-  const plan = planState ? <PlanMarkLink state={planState} /> : undefined;
+  // P23 (planner ways W6): „In den Plan“ is a visible control in the list's first line, at the place of the mark – a
+  // button while the list is not in the plan, the mark once it is, never both. „Nicht mehr planen“ stays in the ⋯.
+  const toPlan = planEntries.find((e) => e.id === 'to-plan');
+  const plan = planState ? (
+    <PlanMarkLink state={planState} />
+  ) : toPlan ? (
+    <Button
+      variant="ghost"
+      size="sm"
+      className={styles.planButton}
+      onClick={toPlan.onSelect}
+      data-testid="lists-to-plan"
+    >
+      {toPlan.label}
+    </Button>
+  ) : undefined;
   const pageMenu = current
     ? [
         // On an empty list the field stands right under the empty state: no second way to it.
-        ...(isEmpty ? [] : [{ id: 'add-item', label: t.lists.addItem, onSelect: focusAdd }]),
+        ...(isEmpty ? [] : [{ id: 'add-item', label: tLists.addItem, onSelect: focusAdd }]),
         ...(isShopping && doneCount > 0
-          ? [{ id: 'clear-bought', label: t.lists.clearBought(doneCount), onSelect: clearBought }]
+          ? [{ id: 'clear-bought', label: tLists.clearBought(doneCount), onSelect: clearBought }]
           : []),
-        ...planEntries,
-        { id: 'templates', label: t.lists.routines.title, onSelect: () => setTemplates(true) },
-        { id: 'edit-list', label: t.lists.editList, onSelect: () => setListTarget(current) },
-        { id: 'manage', label: t.lists.manage, onSelect: () => setManage(true) },
+        ...planEntries.filter((e) => e.id !== 'to-plan'),
+        { id: 'templates', label: tLists.routines.title, onSelect: () => setTemplates(true) },
+        { id: 'edit-list', label: tLists.editList, onSelect: () => setListTarget(current) },
+        { id: 'manage', label: tLists.manage, onSelect: () => setManage(true) },
         ...(!current.archived
           ? [
               {
                 id: 'widget',
-                label: t.lists.showInWidget,
+                label: tLists.showInWidget,
                 checked: widgetList?.id === current.id,
                 onSelect: () => {
                   void setPrefs({ widgetList: current.id }).then(() =>
-                    toast(t.lists.widgetShows(current.name)),
+                    toast(tLists.widgetShows(current.name)),
                   );
                 },
               },
               {
                 id: 'archive',
-                label: t.lists.archiveList,
+                label: tLists.archiveList,
                 onSelect: () => {
                   archiveWithUndo(current, true);
                   leaveArchived(current.id);
@@ -406,19 +422,19 @@ export default function ListsPage() {
           ? [
               {
                 id: 'buy-missing',
-                label: t.lists.buyMissing(toBuy.length),
+                label: tLists.buyMissing(toBuy.length),
                 onSelect: () => void sendToBuy(),
               },
             ]
           : []),
         ...(isShopping && moduleStates?.pantry === true
-          ? [{ id: 'fill-pantry', label: t.lists.fillFromPantry, onSelect: () => setFill(true) }]
+          ? [{ id: 'fill-pantry', label: tLists.fillFromPantry, onSelect: () => setFill(true) }]
           : []),
         ...(isShopping && doneCount > 0 && moduleStates?.pantry === true
           ? [
               {
                 id: 'to-pantry',
-                label: t.lists.toPantry(doneCount),
+                label: tLists.toPantry(doneCount),
                 onSelect: () => void toPantry(),
               },
             ]
@@ -429,9 +445,9 @@ export default function ListsPage() {
                 ? [
                     {
                       id: 'reset',
-                      label: t.lists.reset,
+                      label: tLists.reset,
                       onSelect: () =>
-                        void undoableWithToast(t.lists.resetDone, t.lists.resetDone, () =>
+                        void undoableWithToast(tLists.resetDone, tLists.resetDone, () =>
                           resetList(current.id),
                         ),
                     },
@@ -439,9 +455,9 @@ export default function ListsPage() {
                 : []),
               {
                 id: 'duplicate',
-                label: t.lists.duplicate,
+                label: tLists.duplicate,
                 onSelect: () =>
-                  void undoableWithToast(t.lists.duplicated, t.lists.duplicated, async () => {
+                  void undoableWithToast(tLists.duplicated, tLists.duplicated, async () => {
                     const id = await duplicateList(current.id);
                     setParams({ list: id }, { replace: true });
                   }),
@@ -453,7 +469,7 @@ export default function ListsPage() {
           ? [
               {
                 id: 'as-routine',
-                label: t.lists.asRoutine,
+                label: tLists.asRoutine,
                 // Navigate in the same tick: a later push would race the menu's own `history.back()` on close.
                 onSelect: () => {
                   void bus.emit('routine.requested', {
@@ -465,26 +481,26 @@ export default function ListsPage() {
               },
             ]
           : []),
-        { id: 'share', label: t.lists.share, onSelect: () => void share() },
+        { id: 'share', label: tLists.share, onSelect: () => void share() },
       ]
     : // No list in use (all archived or deleted): the way back to the archive stays in the menu.
       lists && lists.length > 0
-      ? [{ id: 'manage', label: t.lists.manage, onSelect: () => setManage(true) }]
+      ? [{ id: 'manage', label: tLists.manage, onSelect: () => setManage(true) }]
       : [];
 
   return (
     <>
       <PageHeader
-        title={t.lists.title}
+        title={tLists.title}
         // While the items load the menu already sits where it will be (no jump on the phone).
         besideContent={!items || shown.length > 0 || !!tripLine}
         views={
           lists && current ? (
             <Tabs
-              label={t.lists.tabsLabel}
+              label={tLists.tabsLabel}
               items={sorted.map((l) => ({
                 id: l.id,
-                label: l.archived ? t.lists.archivedTab(l.name) : l.name,
+                label: l.archived ? tLists.archivedTab(l.name) : l.name,
                 active: l.id === current.id,
               }))}
               onSelect={(id) => {
@@ -498,12 +514,12 @@ export default function ListsPage() {
             list, as `e2e/mobile-layout.spec.ts` pins it. */}
         <PageAction
           short={t.nav.plusThings.list}
-          plusName={t.lists.newList}
+          plusName={tLists.newList}
           onClick={() => setListTarget('new')}
           variant={isEmpty ? 'secondary' : 'primary'}
         >
           <Icon name="plus" size={18} />
-          {t.lists.newList}
+          {tLists.newList}
         </PageAction>
         {/* Everything occasional: templates, editing, sharing, clearing a packing list. */}
         <StartDataMenu moduleId="lists" items={pageMenu} />
@@ -515,7 +531,7 @@ export default function ListsPage() {
           open={openCount}
           detail={
             namedSectionCount(groups) > 0
-              ? t.lists.sectionsCount(namedSectionCount(groups))
+              ? tLists.sectionsCount(namedSectionCount(groups))
               : undefined
           }
         />
@@ -523,11 +539,11 @@ export default function ListsPage() {
       {lists && current && !read ? <div aria-busy="true" data-testid="lists-reading" /> : null}
       {lists && !current ? (
         <EmptyState
-          title={lists.length > 0 ? t.lists.noListArchived : t.lists.noListInUse}
+          title={lists.length > 0 ? tLists.noListArchived : tLists.noListInUse}
           testId="lists-none"
         >
           {lists.length > 0 ? (
-            <Button onClick={() => setManage(true)}>{t.lists.manage}</Button>
+            <Button onClick={() => setManage(true)}>{tLists.manage}</Button>
           ) : null}
         </EmptyState>
       ) : null}
@@ -535,8 +551,8 @@ export default function ListsPage() {
         <>
           {current.archived ? (
             <div className={styles.suggest} data-testid="lists-archived-note">
-              <span>{t.lists.archivedNote}</span>
-              <Button onClick={() => archiveWithUndo(current, false)}>{t.lists.unarchive}</Button>
+              <span>{tLists.archivedNote}</span>
+              <Button onClick={() => archiveWithUndo(current, false)}>{tLists.unarchive}</Button>
             </div>
           ) : null}
           {/* The first row of the page: on the phone the "⋯" menu lies beside it (`besideContent`). An empty list
@@ -552,19 +568,19 @@ export default function ListsPage() {
               testId="lists-sums"
               mark={mark}
               plan={plan}
-              note={sums.priced > 0 ? t.lists.sumNote : undefined}
+              note={sums.priced > 0 ? tLists.sumNote : undefined}
             >
               {sums.priced > 0 ? (
                 <>
-                  <span>{t.lists.sumOpen(formatMoney(sums.openCents))}</span>
+                  <span>{tLists.sumOpen(formatMoney(sums.openCents))}</span>
                   {' · '}
-                  <span>{t.lists.sumBasket(formatMoney(sums.doneCents))}</span>
+                  <span>{tLists.sumBasket(formatMoney(sums.doneCents))}</span>
                 </>
               ) : // The head's figure is the open count; this line adds what is in the basket.
               doneCount === 0 ? (
-                t.lists.basketEmpty
+                tLists.basketEmpty
               ) : (
-                t.lists.inBasket(doneCount, shown.length)
+                tLists.inBasket(doneCount, shown.length)
               )}
             </ListSummary>
           ) : (
@@ -572,9 +588,9 @@ export default function ListsPage() {
               <ListSummary mark={mark} plan={plan}>
                 {[
                   isPacking
-                    ? t.lists.progressPacked(stats.done, stats.total)
-                    : t.lists.progress(stats.done, stats.total),
-                  stats.complete ? (isPacking ? t.lists.completePacked : t.lists.complete) : '',
+                    ? tLists.progressPacked(stats.done, stats.total)
+                    : tLists.progress(stats.done, stats.total),
+                  stats.complete ? (isPacking ? tLists.completePacked : tLists.complete) : '',
                   tripLine ?? '',
                 ]
                   .filter(Boolean)
@@ -595,7 +611,7 @@ export default function ListsPage() {
             // the empty state from taking the page's free height (it pushed the field to the bottom edge).
             <div className={styles.emptyHold}>
               <EmptyState
-                title={t.lists.empty}
+                title={tLists.empty}
                 testId="lists-empty"
                 motif={
                   // A list with its own icon or colour shows it; otherwise the module's signature.
@@ -632,9 +648,9 @@ export default function ListsPage() {
             {/* Rule 4: the add field stays, as the quiet last row of the list. */}
             <form ref={form} onSubmit={add} className={styles.add} data-testid="lists-add">
               <TextField
-                label={t.lists.addItem}
+                label={tLists.addItem}
                 labelHidden
-                placeholder={t.lists.placeholder[current.kind]}
+                placeholder={tLists.placeholder[current.kind]}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 autoComplete="off"
@@ -642,9 +658,9 @@ export default function ListsPage() {
               />
               {isPacking ? (
                 <TextField
-                  label={t.lists.categoryNow}
+                  label={tLists.categoryNow}
                   labelHidden
-                  placeholder={t.lists.categoryNow}
+                  placeholder={tLists.categoryNow}
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
                   list="lists-categories"
@@ -662,19 +678,19 @@ export default function ListsPage() {
             </datalist>
           </div>
           {suggestions.length > 0 ? (
-            <section aria-label={t.lists.suggestions} className={styles.suggest}>
+            <section aria-label={tLists.suggestions} className={styles.suggest}>
               <Button
                 variant="ghost"
                 aria-expanded={showSuggestions}
                 onClick={() => setShowSuggestions((v) => !v)}
               >
-                {t.lists.suggestionsToggle(suggestions.length)}
+                {tLists.suggestionsToggle(suggestions.length)}
               </Button>
               {(showSuggestions ? suggestions : []).map((name) => (
                 <Button
                   key={name}
                   onClick={() => void addItem(current.id, name, current.kind)}
-                  aria-label={t.lists.suggestAdd(name)}
+                  aria-label={tLists.suggestAdd(name)}
                 >
                   + {name}
                 </Button>
@@ -685,14 +701,14 @@ export default function ListsPage() {
           {isShopping && doneCount > 0 ? (
             <div className={styles.suggest}>
               <Button variant="ghost" onClick={clearBought}>
-                {t.lists.clearBought(doneCount)}
+                {tLists.clearBought(doneCount)}
               </Button>
             </div>
           ) : null}
         </>
       ) : null}
-      <Dialog open={templates} onClose={() => setTemplates(false)} title={t.lists.routines.title}>
-        <p>{t.lists.routines.hint}</p>
+      <Dialog open={templates} onClose={() => setTemplates(false)} title={tLists.routines.title}>
+        <p>{tLists.routines.hint}</p>
         <ul className={styles.templates}>
           {ROUTINES.map((id) =>
             // Focus checklist 9 (planner package 2): with the planner on, its „Woche prüfen“ replaces the
@@ -700,14 +716,14 @@ export default function ListsPage() {
             id === 'week' && moduleStates?.planner ? (
               <li key={id}>
                 <Link to="/planner?check=1" onClick={() => setTemplates(false)}>
-                  {t.lists.routines.weekInPlanner}
+                  {tLists.routines.weekInPlanner}
                 </Link>
               </li>
             ) : id !== 'week' && moduleStates?.routines ? (
               // With the routines module on, morning and evening routines live there (with steps and a start).
               <li key={id}>
                 <Link to={`/routines?new=${id}`} onClick={() => setTemplates(false)}>
-                  {t.lists.routines.inRoutines(t.lists.routines[id].name)}
+                  {tLists.routines.inRoutines(tLists.routines[id].name)}
                 </Link>
               </li>
             ) : (
@@ -717,17 +733,17 @@ export default function ListsPage() {
                     void createRoutine(id).then((listId) => {
                       setTemplates(false);
                       setParams({ list: listId }, { replace: true });
-                      toast(t.lists.routines.created);
+                      toast(tLists.routines.created);
                     });
                   }}
                 >
-                  {t.lists.routines[id].name}
+                  {tLists.routines[id].name}
                 </Button>
               </li>
             ),
           )}
         </ul>
-        <h3>{t.lists.fromTemplate}</h3>
+        <h3>{tLists.fromTemplate}</h3>
         <ul className={styles.templates}>
           {PACKING_TEMPLATES.map((id) => (
             <li key={id}>
@@ -736,7 +752,7 @@ export default function ListsPage() {
                   void createPackingFromTemplate(id).then((listId) => {
                     setTemplates(false);
                     setParams({ list: listId }, { replace: true });
-                    toast(t.lists.routines.created);
+                    toast(tLists.routines.created);
                   });
                 }}
               >

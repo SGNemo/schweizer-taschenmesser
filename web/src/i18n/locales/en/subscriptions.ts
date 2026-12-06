@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { SubscriptionsStrings } from '@/strings.subscriptions';
 
-export const subscriptions: Strings['subscriptions'] = {
+export const subscriptions: Strings['subscriptions'] & SubscriptionsStrings = {
   cancelStep: {
     cancelledOn: 'Cancelled on …',
     dayLabel: 'Cancelled on',

@@ -5,6 +5,7 @@ import { Button, Dialog, EmptyState } from '@/ui';
 import { markdownToPlain } from '../editor/markdown';
 import { loadVersions, type Version } from '../editor/versions';
 import styles from './Dialogs.module.css';
+import { tNotes } from '@/strings.notes';
 
 /** The last 20 saved states of a page (this device only). Restoring goes through the editor, so Ctrl+Z undoes it. */
 export function HistoryDialog({
@@ -36,11 +37,11 @@ export function HistoryDialog({
 
   const current = versions?.[picked];
   return (
-    <Dialog open={open} onClose={onClose} title={t.notes.historyTitle}>
-      {versions && versions.length === 0 ? <EmptyState title={t.notes.historyEmpty} /> : null}
+    <Dialog open={open} onClose={onClose} title={tNotes.historyTitle}>
+      {versions && versions.length === 0 ? <EmptyState title={tNotes.historyEmpty} /> : null}
       {versions && versions.length > 0 ? (
         <div className={styles.history}>
-          <ul className={styles.versionList} aria-label={t.notes.historyTitle}>
+          <ul className={styles.versionList} aria-label={tNotes.historyTitle}>
             {versions.map((v, i) => (
               <li key={v.at}>
                 <button
@@ -50,7 +51,7 @@ export function HistoryDialog({
                   onClick={() => setPicked(i)}
                 >
                   {formatTimestamp(v.at)}
-                  {i === 0 ? ` · ${t.notes.historyCurrent}` : ''}
+                  {i === 0 ? ` · ${tNotes.historyCurrent}` : ''}
                 </button>
               </li>
             ))}
@@ -65,7 +66,7 @@ export function HistoryDialog({
               disabled={!current}
               onClick={() => current && onRestore(current)}
             >
-              {t.notes.historyRestore}
+              {tNotes.historyRestore}
             </Button>
           </div>
         </div>

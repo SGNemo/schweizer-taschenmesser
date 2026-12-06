@@ -138,7 +138,9 @@ test('Notizen: create, pin, search', async ({ page }) => {
   await toList();
   await expect(items.first()).toContainText('Paket abholen');
   await items.first().click();
-  await page.getByRole('button', { name: 'Schmierzettel leeren' }).click();
+  // QA 7 M8: „Schmierzettel leeren“ is an entry of the page's ⋯.
+  await page.getByRole('button', { name: 'Weitere Aktionen' }).first().click();
+  await page.getByRole('menuitem', { name: 'Schmierzettel leeren' }).click();
   await expect(page.getByText('Gespeichert')).toBeVisible();
   await toList();
   await expect(items.first()).toContainText('Schmierzettel');

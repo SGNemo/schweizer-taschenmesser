@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { openMoreFocus, ready, openAppearanceGroup } from './helpers';
+import { enable, openMoreFocus, ready, openAppearanceGroup } from './helpers';
 
 /** Deterministic "today": Tuesday 2026-09-29, 10:00 local time. */
 test.beforeEach(async ({ page }) => {
@@ -49,6 +49,20 @@ test.describe('Calm display, capture and finding things again', () => {
     expect(await html(page, 'data-text-size')).toBeNull();
   });
 
+  test('QA round 7 H3: "Ruhig" shows routines and habits inside the Heute card, not as cards beside it; a pinned one stays', async ({
+    page,
+  }) => {
+    await enable(page, 'routines');
+    await enable(page, 'habits');
+    await ready(page, '/');
+    const card = page.getByTestId('widget-todos:next');
+    await expect(card).toBeVisible();
+    // nothing due yet in a fresh install: no group stands empty (the rows themselves: nextWidgetToday.test.tsx)
+    await expect(card.getByTestId('today-due')).toHaveCount(0);
+    await expect(page.getByTestId('widget-routines:due')).toHaveCount(0);
+    await expect(page.getByTestId('widget-habits:today')).toHaveCount(0);
+  });
+
   test('the calm home view is the default, shows only what starts the day and is undone in one tap', async ({
     page,
   }) => {
@@ -60,6 +74,10 @@ test.describe('Calm display, capture and finding things again', () => {
     await expect(page.getByTestId('widget-finance:balance')).toHaveCount(0);
     await expect(page.getByTestId('widget-todos:open')).toHaveCount(0);
     await expect(page.getByTestId('home-calm-more')).toContainText('Karten');
+    // Ü13 (QA round 7): „Karte hinzufügen…“ is a button
+    await expect(
+      page.getByTestId('home-calm-more').getByRole('button', { name: 'Karte hinzufügen…' }),
+    ).toBeVisible();
 
     await page.getByRole('button', { name: /^Mehr anzeigen · \d+ Karten$/ }).click();
     await expect(page.getByTestId('widget-finance:balance')).toBeVisible();

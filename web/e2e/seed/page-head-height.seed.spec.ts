@@ -9,11 +9,13 @@ import { DESKTOP, moduleRoutes, PHONE, startSeeded } from './guards';
  * room to the page's first block. So the title does not jump between pages and the content starts where it started on
  * the page before. The exact numbers per shape are the tokens of `ui/tokens.css` (`--head-row`, `--head-pad`,
  * `--head-line`, `--head-tabs`, `--head-gap`; the module row and the hairline of a module head), pinned here in px.
- * The heights of a stage head (weather, music) and the phone's module row are guarded by `head-height.seed.spec.ts`.
+ * The heights of a stage head (weather, music) are guarded by `head-height.seed.spec.ts`; the phone has no module row
+ * since QA 7 HD4.
  */
 const SIZES = {
   desktop: { pad: 12, row: 56, line: 24, tabs: 48, moduleRow: 0, gap: 16 },
-  phone: { pad: 4, row: 44, line: 20, tabs: 48, moduleRow: 44, gap: 8 },
+  // QA 7 HD4: the phone's module row is gone (the title is the switch): 0, so a row that came back fails here.
+  phone: { pad: 4, row: 44, line: 20, tabs: 48, moduleRow: 0, gap: 8 },
 } as const;
 
 const SETTINGS = [

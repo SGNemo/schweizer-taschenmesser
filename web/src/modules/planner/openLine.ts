@@ -1,7 +1,7 @@
 /** The line on today's sheet while something of a passed day is open (planner rethink, package 3). Pure. */
 import { dayName } from '@/core/plan/explain';
 import { formatDay } from '@/core/time/dates';
-import { t } from '@/strings';
+import { tPlanner } from '@/strings.planner';
 
 /**
  * „Von Mo, Di ist noch etwas offen.“ – up to three days by their short name; more: „Seit Do, 12. ist noch etwas offen.“
@@ -9,9 +9,9 @@ import { t } from '@/strings';
  */
 export function openLineText(rows: readonly { date: string }[]): string {
   const dates = [...new Set(rows.map((r) => r.date))].sort();
-  if (dates.length <= 3) return t.planner.open.line(dates.map(dayName).join(', '));
+  if (dates.length <= 3) return tPlanner.open.line(dates.map(dayName).join(', '));
   const first = dates[0]!;
-  return t.planner.open.lineSince(`${dayName(first)}, ${formatDay(first, 'd.')}`);
+  return tPlanner.open.lineSince(`${dayName(first)}, ${formatDay(first, 'd.')}`);
 }
 
 /**
@@ -22,6 +22,6 @@ export function openTabName(rows: readonly { date: string }[]): string {
   const dates = [...new Set(rows.map((r) => r.date))].sort();
   const named = (d: string) => `${dayName(d)} ${formatDay(d, 'd.')}`;
   return dates.length <= 3
-    ? t.planner.tabs.openFrom(dates.map(named).join(', '))
-    : t.planner.tabs.openSince(named(dates[0]!));
+    ? tPlanner.tabs.openFrom(dates.map(named).join(', '))
+    : tPlanner.tabs.openSince(named(dates[0]!));
 }

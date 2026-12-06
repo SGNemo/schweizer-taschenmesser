@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createFakeDisk } from '@/core/platform/fakeDisk';
 import type { CareEntry, TweakState } from '@/core/platform/optimize';
 import { en } from '@/i18n/locales/en';
-import { t } from '@/strings';
 import { entryText } from '../components/HistoryTab';
 import {
   changedHere,
@@ -13,6 +12,7 @@ import {
   resetMessage,
   switchState,
 } from '../logic/tweaks';
+import { tDisk } from '@/strings.disk';
 
 const tweak = (over: Partial<TweakState>): TweakState => ({
   id: 'animations',
@@ -75,8 +75,8 @@ describe('tweak logic', () => {
   });
 
   it('folds the outcome of "Alle zurücksetzen" into one notice', () => {
-    const title = (id: string) => t.disk.tweaks.title[id] ?? id;
-    const x = t.disk.tweaks;
+    const title = (id: string) => tDisk.tweaks.title[id] ?? id;
+    const x = tDisk.tweaks;
     const none = { restored: [], failed: [], left: [] };
     expect(resetMessage({ ...none, restored: ['animations', 'powerPlan'] }, title, x)).toBe(
       'Zurückgesetzt: Animationen in Fenstern, Energiesparplan.',
@@ -149,7 +149,7 @@ describe('tweak texts', () => {
       'powerPlan',
     ]);
     for (const x of list) {
-      for (const s of [t.disk.tweaks, en.disk.tweaks]) {
+      for (const s of [tDisk.tweaks, en.disk.tweaks]) {
         expect(s.title[x.id], x.id).toBeTruthy();
         expect(s.what[x.id], x.id).toBeTruthy();
         expect(s.detail[x.id], x.id).toBeTruthy();
@@ -163,7 +163,7 @@ describe('tweak texts', () => {
   });
 
   it('promises nothing and stays calm', () => {
-    for (const s of [t.disk.tweaks, en.disk.tweaks]) {
+    for (const s of [tDisk.tweaks, en.disk.tweaks]) {
       const texts = [
         s.lead,
         s.restorePointHint,
@@ -184,7 +184,7 @@ describe('tweak texts', () => {
   });
 
   it('explains without the names of Windows functions or stored values', () => {
-    for (const s of [t.disk.tweaks, en.disk.tweaks]) {
+    for (const s of [tDisk.tweaks, en.disk.tweaks]) {
       for (const text of [...Object.values(s.what), ...Object.values(s.detail)]) {
         expect(text, text).not.toMatch(
           /SystemParametersInfo|SHGetSetSettings|PowerSetActiveScheme|AdvertisingInfo|Start_TrackProgs|client area|Benutzerwert|user value/i,
@@ -192,12 +192,12 @@ describe('tweak texts', () => {
       }
     }
     // The plan is the one setting that reaches beyond the own account, and says so up front.
-    expect(t.disk.tweaks.what.powerPlan).toContain('alle Konten dieses PCs');
+    expect(tDisk.tweaks.what.powerPlan).toContain('alle Konten dieses PCs');
     expect(en.disk.tweaks.what.powerPlan).toContain('all accounts of this PC');
   });
 
   it('starts every accessible name with the text that is visible', () => {
-    for (const s of [t.disk.tweaks, en.disk.tweaks]) {
+    for (const s of [tDisk.tweaks, en.disk.tweaks]) {
       expect(s.moreLabel('X').startsWith(s.more)).toBe(true);
       expect(s.sourceLabel('X').startsWith(s.source)).toBe(true);
       expect(s.turnOnLabel('X').startsWith(s.turnOn)).toBe(true);

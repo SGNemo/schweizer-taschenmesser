@@ -107,13 +107,6 @@
   color: var(--text-muted);
 }
 
-.headFigure {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
 /* Tab "Konten": the quiet mark of an account that does not count. */
 .notCounted {
   display: inline-block;

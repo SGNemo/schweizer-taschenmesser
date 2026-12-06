@@ -3,6 +3,7 @@ import type { MoveReason, PlanDiff, PlanResult } from '@/core/plan/types';
 import { t } from '@/strings';
 import { Button, GroupedList, ItemList, ItemRow, type GroupedListGroup } from '@/ui';
 import styles from '../routes/planner.module.css';
+import { tPlanner } from '@/strings.planner';
 
 export interface PreviewData {
   /** What the sentence asks for, one calm line each („Do ist frei.“). */
@@ -69,9 +70,9 @@ function cause(
     case 'capacity':
       return r.capacity;
     case 'pulled':
-      return t.planner.preview.earlier;
+      return tPlanner.preview.earlier;
     case 'carried':
-      return t.planner.preview.later;
+      return tPlanner.preview.later;
     case 'pinned':
       return r.pinned;
     case 'done':
@@ -92,6 +93,7 @@ export function PlanPreview({
   onDiscard,
   discardLabel,
   onSplit,
+  onLater,
 }: {
   data: PreviewData;
   nameOf: (unitId: string) => string;
@@ -102,11 +104,22 @@ export function PlanPreview({
   discardLabel?: string;
   /** „In Teile aufteilen …“ of a thing too long for any day: the proposal again with that thing in parts. */
   onSplit?: (key: string) => void;
+  /** QA 7 P11: an empty proposal points at the weeks after the plan's days (the four-week view). */
+  onLater?: () => void;
 }) {
-  const p = t.planner.preview;
+  const p = tPlanner.preview;
   const moved = data.diff.moved;
   const added = data.diff.added;
   const waits = data.diff.removed.filter((r) => r.reason !== 'done');
+  // QA 7 P11: nothing moves, nothing is added, only things stay without a day – no „Übernehmen“ for nothing.
+  // Only where the caller offers the later weeks (the week proposal), and only for want of room (a thing too long for
+  // any day keeps „In Teile aufteilen …“).
+  const empty =
+    !!onLater &&
+    moved.length === 0 &&
+    added.length === 0 &&
+    waits.length === 0 &&
+    !!data.noDay?.some((n) => !n.tooLong);
   const groups: GroupedListGroup[] = [
     ...(moved.length
       ? [
@@ -234,14 +247,26 @@ export function PlanPreview({
       ) : (
         <p className={styles.capacity}>{p.nothing}</p>
       )}
-      <div className={styles.previewActions}>
-        <Button variant="primary" onClick={onApply} disabled={busy} data-autofocus>
-          {p.apply}
-        </Button>
-        <Button variant="ghost" onClick={onDiscard} disabled={busy}>
-          {discardLabel ?? p.discard}
-        </Button>
-      </div>
+      {empty ? <p className={styles.previewLine}>{p.full}</p> : null}
+      {empty ? (
+        <div className={styles.previewActions}>
+          <Button variant="secondary" onClick={onLater} disabled={busy} data-autofocus>
+            {p.laterWeeks}
+          </Button>
+          <Button variant="ghost" onClick={onDiscard} disabled={busy}>
+            {p.close}
+          </Button>
+        </div>
+      ) : (
+        <div className={styles.previewActions}>
+          <Button variant="primary" onClick={onApply} disabled={busy} data-autofocus>
+            {p.apply}
+          </Button>
+          <Button variant="ghost" onClick={onDiscard} disabled={busy}>
+            {discardLabel ?? p.discard}
+          </Button>
+        </div>
+      )}
     </section>
   );
 }

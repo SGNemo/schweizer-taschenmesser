@@ -7,11 +7,11 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { type KeyboardEvent, useId, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { t } from '@/strings';
 import { Button, Dialog, Icon, TextField } from '@/ui';
 import { topicRepo } from '../repo';
 import { topicTitle, type TopicChoice } from '../topic';
 import styles from '../routes/planner.module.css';
+import { tPlanner } from '@/strings.planner';
 
 const fold = (s: string) => s.toLocaleLowerCase('de').normalize('NFKC');
 
@@ -32,7 +32,7 @@ export function TopicChooser({
   onChoose: (choice: TopicChoice) => void;
   onClose: () => void;
 }) {
-  const p = t.planner.topic;
+  const p = tPlanner.topic;
   const navigate = useNavigate();
   const listId = useId();
   const [typed, setTyped] = useState('');

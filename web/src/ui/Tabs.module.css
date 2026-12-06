@@ -4,17 +4,66 @@
   gap: 0 var(--space-4);
   border-bottom: 1px solid var(--border);
 }
-/* Phone: one row that scrolls sideways with a fade at the edge (the scrollbar stays hidden). */
+/* Phone (QA 7 HD4): one row that never scrolls sideways; what does not fit folds into „Mehr ▾“ (Tabs.tsx). */
 @media (max-width: 899px) {
   .tabs {
+    position: relative;
     flex-wrap: nowrap;
-    overflow-x: auto;
+    overflow-x: hidden;
     scrollbar-width: none;
   }
-  /* The fade says "more to the right": only while the row really overflows (two short tabs are never cut). */
-  .tabs[data-overflow='true'] {
-    mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
-  }
+}
+/* The hidden copy of the row the tabs are measured by: no width of its own, so it never widens the row (a scroller of
+   its own, never scrolled: what lies in it is measured, not cut off). */
+.measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  gap: inherit;
+  width: 0;
+  height: 0;
+  overflow: auto;
+  scrollbar-width: none;
+  visibility: hidden;
+  pointer-events: none;
+}
+.measure > .tab {
+  flex: none;
+}
+/* „Mehr ▾“: a drawn chevron (no icon: the fold adds no symbol to the row). */
+.chevron {
+  width: 0.4rem;
+  height: 0.4rem;
+  margin: 0 0.2rem 0.2rem var(--space-2);
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+/* The sheet behind „Mehr ▾“: one 44 px row per view, the open one marked like the current place elsewhere. */
+.sheetList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-hair);
+}
+.sheetEntry {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--touch);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sheetEntry[aria-current] {
+  background: var(--surface-sunken);
+  font-weight: var(--weight-semibold);
 }
 .tabs::-webkit-scrollbar {
   display: none;

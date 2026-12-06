@@ -6,6 +6,7 @@ import { t } from '@/strings';
 import { Button, Checkbox, Dialog, FormActions } from '@/ui';
 import { addItem } from '../repo';
 import styles from './ListManage.module.css';
+import { tLists } from '@/strings.lists';
 
 export type PantryNeed = Parameters<EventMap['pantry.needsRequested']['answer']>[0][number];
 
@@ -37,7 +38,7 @@ export function FillFromPantry({
   onClose: () => void;
 }) {
   return (
-    <Dialog open={open} onClose={onClose} title={t.lists.fillFromPantry}>
+    <Dialog open={open} onClose={onClose} title={tLists.fillFromPantry}>
       {open ? (
         <Fields listId={listId} listName={listName} openNames={openNames} onClose={onClose} />
       ) : null}
@@ -76,18 +77,18 @@ function Fields({
 
   function add() {
     const names = needs?.filter((n) => picked.has(n.name)).map((n) => n.name) ?? [];
-    const message = t.lists.sharedAdded(names.length, listName);
+    const message = tLists.sharedAdded(names.length, listName);
     void undoableWithToast(message, message, async () => {
       for (const name of names) await addItem(listId, name, 'shopping');
     });
     onClose();
   }
 
-  if (!needs) return <p aria-busy="true">{t.lists.pantryAsking}</p>;
+  if (!needs) return <p aria-busy="true">{tLists.pantryAsking}</p>;
   if (needs.length === 0)
     return (
       <>
-        <p>{t.lists.pantryNothing}</p>
+        <p>{tLists.pantryNothing}</p>
         <FormActions>
           <Button onClick={onClose}>{t.actions.close}</Button>
         </FormActions>
@@ -95,12 +96,12 @@ function Fields({
     );
   return (
     <>
-      <p className={styles.hint}>{t.lists.pantryHint}</p>
+      <p className={styles.hint}>{tLists.pantryHint}</p>
       <ul className={styles.picks} data-testid="lists-pantry-needs">
         {needs.map((n) => (
           <li key={n.name}>
             <Checkbox
-              label={`${n.name} · ${t.lists.pantryReasons[n.reason]}`}
+              label={`${n.name} · ${tLists.pantryReasons[n.reason]}`}
               checked={picked.has(n.name)}
               onChange={(e) =>
                 setPicked((s) => {
@@ -117,7 +118,7 @@ function Fields({
       <FormActions>
         <Button onClick={onClose}>{t.actions.cancel}</Button>
         <Button variant="primary" onClick={add} disabled={picked.size === 0}>
-          {t.lists.pantryAdd(picked.size)}
+          {tLists.pantryAdd(picked.size)}
         </Button>
       </FormActions>
     </>

@@ -14,10 +14,11 @@ import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { Button } from '@/ui';
 import styles from './settings.module.css';
+import { tBackup } from '@/strings.backup';
 
 const moduleLabel = (collection: string): string => {
   const id = moduleOfTable(collection);
-  return id === 'core' ? t.backup.core : (allManifests.find((m) => m.id === id)?.name ?? id);
+  return id === 'core' ? tBackup.core : (allManifests.find((m) => m.id === id)?.name ?? id);
 };
 
 function show(value: unknown, field: string, truncated?: boolean): string {

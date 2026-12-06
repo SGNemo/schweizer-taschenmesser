@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { parseReadable, type Readable } from '@/core/io/readable';
 import { fetchPublic } from '@/core/net/fetchPublic';
-import { t } from '@/strings';
 import { Button } from '@/ui';
 import styles from './ReaderPanel.module.css';
+import { tBrowser } from '@/strings.browser';
 
 type State = { url: string; value: 'failed' | Readable } | null;
 
@@ -31,13 +31,13 @@ export function ReaderPanel({ url, onBack }: { url: string; onBack: () => void }
   return (
     <div className={styles.wrap}>
       <div className={styles.bar}>
-        <Button onClick={onBack}>{t.browser.reader.back}</Button>
+        <Button onClick={onBack}>{tBrowser.reader.back}</Button>
       </div>
-      <p className={styles.note}>{t.browser.reader.note}</p>
-      {value === undefined ? <p role="status">{t.browser.reader.loading}</p> : null}
-      {value === 'failed' ? <p role="status">{t.browser.reader.failed}</p> : null}
+      <p className={styles.note}>{tBrowser.reader.note}</p>
+      {value === undefined ? <p role="status">{tBrowser.reader.loading}</p> : null}
+      {value === 'failed' ? <p role="status">{tBrowser.reader.failed}</p> : null}
       {value && value !== 'failed' ? (
-        <article className={styles.text} aria-label={t.browser.reader.title}>
+        <article className={styles.text} aria-label={tBrowser.reader.title}>
           {value.title ? <h2>{value.title}</h2> : null}
           {value.blocks.map((b, i) =>
             b.type === 'h' ? (
