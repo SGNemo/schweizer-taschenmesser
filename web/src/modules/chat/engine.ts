@@ -22,6 +22,8 @@ import { notDeleted } from '@/core/db/repo';
 import type { Stored } from '@/core/db/types';
 import { getPlatform } from '@/core/platform';
 import { autoTitle, byTime, inputCharsOf, toTurns } from './logic';
+import type { Turn } from '@/core/ai/local/prompts/chat';
+import { tChat } from '@/strings.chat';
 import { messageRepo, threadRepo } from './repo';
 import type { Message, Thread } from './schema';
 
@@ -87,35 +89,42 @@ export async function messagesOf(threadId: string): Promise<Stored<Message>[]> {
   return rows.sort(byTime);
 }
 
-/**
- * Answers the last user message of the chat and stores the answer. A failure stores nothing, so
- * "try again" is the same call. The first user message gives an automatic title.
- */
-export async function generateReply(threadId: string, opts: ReplyOptions): Promise<ReplyResult> {
-  // "KI abschalten": no model, no provider, no matter which engine the chat has.
-  if (!(await isAiOn())) return { ok: false, error: 'ai-off' };
-  const thread = await threadRepo.get(threadId);
-  if (!thread) return { ok: false, error: 'no-thread' };
-  const stored = await messagesOf(threadId);
-  const turns = toTurns(stored);
-  const last = turns[turns.length - 1];
-  if (!last) return { ok: false, error: 'no-engine', detail: 'no question' };
-  const system = thread.systemPrompt?.trim()
+/** What one engine call produced (before anything is stored). */
+interface EngineAnswer {
+  text: string;
+  usage: TokenUsage;
+  model: string;
+  stage: 'local' | 'cloud';
+  costUsd?: number;
+  providerLabel?: string;
+  thinking?: string;
+  effort?: Thread['effort'];
+  truncated: boolean;
+}
+
+/** The system prompt of a chat: the base one plus the chat's own instruction. */
+function systemOf(thread: Pick<Thread, 'systemPrompt'>): string {
+  return thread.systemPrompt?.trim()
     ? `${BASE_SYSTEM}\n\n${thread.systemPrompt.trim()}`
     : BASE_SYSTEM;
+}
 
-  let text: string;
-  let usage: TokenUsage;
-  let model: string;
-  let stage: 'local' | 'cloud';
-  let costUsd: number | undefined;
-  let providerLabel: string | undefined;
-  let thinking: string | undefined;
-  let effort: Thread['effort'];
-  let truncated = false;
+/**
+ * Asks the chat's own engine (local model, or the router with the chat's provider pin and agent
+ * options) for an answer to `turns` (ending with the user's turn). Books the provider call in the
+ * usage statistics; stores nothing in the chat.
+ */
+async function askEngine(
+  thread: Stored<Thread>,
+  system: string,
+  turns: Turn[],
+  opts: ReplyOptions,
+): Promise<{ ok: true; answer: EngineAnswer } | ReplyFailure> {
+  const last = turns[turns.length - 1];
+  if (!last) return { ok: false, error: 'no-engine', detail: 'no question' };
   // The model this turn asks for (named in "model not found"); the entry's own when unset.
   const askedModel = opts.model?.trim() || thread.model || undefined;
-
+  let answer: EngineAnswer;
   try {
     if (thread.engine === 'local') {
       const entry = findModelByFile(getLocalPrefs().file);
@@ -130,10 +139,13 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
         { signal: opts.signal, onToken: opts.onToken },
       );
       if (result.stop === 'cancelled') return { ok: false, error: 'aborted' };
-      text = result.text.trim();
-      usage = { inputTokens: result.promptTokens, outputTokens: result.generatedTokens };
-      model = entry.label;
-      stage = 'local';
+      answer = {
+        text: result.text.trim(),
+        usage: { inputTokens: result.promptTokens, outputTokens: result.generatedTokens },
+        model: entry.label,
+        stage: 'local',
+        truncated: false,
+      };
     } else {
       if (!opts.provider) return { ok: false, error: 'no-engine' };
       const pin = await pinOf(thread);
@@ -150,28 +162,28 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
         ...(opts.onToken ? { onToken: opts.onToken } : {}),
         maxTokens: cloudMaxTokens(thread),
         // Agent options of this chat; a provider ignores what it does not support.
-        ...(opts.model?.trim() || thread.model
-          ? { model: opts.model?.trim() || thread.model }
-          : {}),
+        ...(askedModel ? { model: askedModel } : {}),
         ...(thread.effort ? { effort: thread.effort } : {}),
         ...(thread.thinking ? { thinking: true } : {}),
         cache: true,
       });
       await recordAttempts(response.attempts);
-      text = response.text.trim();
-      usage = response.usage;
-      model = response.model;
-      stage = 'cloud';
-      costUsd = response.costUsd;
-      providerLabel = response.providerLabel;
-      thinking = response.thinking;
-      effort = thread.effort;
-      truncated = !!response.truncated;
+      answer = {
+        text: response.text.trim(),
+        usage: response.usage,
+        model: response.model,
+        stage: 'cloud',
+        costUsd: response.costUsd,
+        providerLabel: response.providerLabel,
+        thinking: response.thinking,
+        effort: thread.effort,
+        truncated: !!response.truncated,
+      };
       if (
         response.providerId &&
         (response.providerId !== thread.providerId || response.providerRef !== thread.providerRef)
       ) {
-        await threadRepo.update(threadId, {
+        await threadRepo.update(thread.id, {
           providerId: response.providerId,
           providerLabel: response.providerLabel,
           providerRef: response.providerRef,
@@ -179,15 +191,15 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
       }
       await recordUsage({
         provider: response.providerId ?? opts.provider.id,
-        model,
-        inputTokens: usage.inputTokens,
-        outputTokens: usage.outputTokens,
+        model: answer.model,
+        inputTokens: answer.usage.inputTokens,
+        outputTokens: answer.usage.outputTokens,
         cacheHit: false,
         outcome: 'ok',
         viaFallback: (response.attempts?.length ?? 0) > 0,
-        costUsd,
+        costUsd: answer.costUsd,
         stage: 'cloud',
-        ...(usage.unreported ? { unmetered: true as const } : {}),
+        ...(answer.usage.unreported ? { unmetered: true as const } : {}),
       });
     }
   } catch (e) {
@@ -198,7 +210,7 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
       // when nothing went out (notice declined): the user is only asked to choose.
       const { reached } = e;
       if (thread.engine !== 'local' && !thread.providerId && reached) {
-        await threadRepo.update(threadId, {
+        await threadRepo.update(thread.id, {
           providerId: reached.providerId,
           providerLabel: reached.label,
           providerRef: reached.ref,
@@ -217,26 +229,63 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
     if (opts.signal?.aborted) return { ok: false, error: 'aborted' };
     return { ok: false, error: 'unavailable', detail: e instanceof Error ? e.message : String(e) };
   }
-  if (!text) {
+  if (!answer.text) {
     // Cut off before any answer text (e.g. thinking used the whole limit): say so, not "unreadable".
     return {
       ok: false,
-      error: truncated ? 'truncated' : 'invalid-response',
-      ...(stage === 'cloud' ? { model: askedModel ?? model } : {}),
+      error: answer.truncated ? 'truncated' : 'invalid-response',
+      ...(answer.stage === 'cloud' ? { model: askedModel ?? answer.model } : {}),
     };
   }
-
-  if (stage === 'local') {
+  if (answer.stage === 'local') {
     await recordUsage({
       provider: 'local-model',
-      model,
-      inputTokens: usage.inputTokens,
-      outputTokens: usage.outputTokens,
+      model: answer.model,
+      inputTokens: answer.usage.inputTokens,
+      outputTokens: answer.usage.outputTokens,
       cacheHit: false,
       outcome: 'ok',
       stage: 'local',
     });
   }
+  return { ok: true, answer };
+}
+
+/**
+ * The chat's sums after one more answer: the provider's figures are added; without figures the
+ * answer is counted as unmetered (never as 0 tokens).
+ */
+function sumsAfter(thread: Stored<Thread>, answer: EngineAnswer): Partial<Thread> {
+  const { usage } = answer;
+  if (usage.unreported) return { unmeteredAnswers: (thread.unmeteredAnswers ?? 0) + 1 };
+  const cacheRead = usage.cacheReadTokens ?? 0;
+  const cacheWrite = usage.cacheWriteTokens ?? 0;
+  return {
+    tokensIn: thread.tokensIn + usage.inputTokens,
+    tokensOut: thread.tokensOut + usage.outputTokens,
+    ...(cacheRead ? { tokensCached: (thread.tokensCached ?? 0) + cacheRead } : {}),
+    ...(cacheWrite ? { tokensCacheWrite: (thread.tokensCacheWrite ?? 0) + cacheWrite } : {}),
+    costUsd: thread.costUsd + (answer.costUsd ?? 0),
+  };
+}
+
+/**
+ * Answers the last user message of the chat and stores the answer. A failure stores nothing, so
+ * "try again" is the same call. The first user message gives an automatic title.
+ */
+export async function generateReply(threadId: string, opts: ReplyOptions): Promise<ReplyResult> {
+  // "KI abschalten": no model, no provider, no matter which engine the chat has.
+  if (!(await isAiOn())) return { ok: false, error: 'ai-off' };
+  const thread = await threadRepo.get(threadId);
+  if (!thread) return { ok: false, error: 'no-thread' };
+  const stored = await messagesOf(threadId);
+  const turns = toTurns(stored);
+  const system = systemOf(thread);
+  const asked = await askEngine(thread, system, turns, opts);
+  if (!asked.ok) return asked;
+  const { answer } = asked;
+  const { usage } = answer;
+
   // No figures from the provider: store "unknown", never 0 tokens (and no cost).
   const missing = !!usage.unreported;
   const cacheRead = usage.cacheReadTokens ?? 0;
@@ -244,10 +293,10 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
   const message = await messageRepo.create({
     threadId,
     role: 'assistant',
-    content: text,
-    stage,
-    model,
-    ...(providerLabel ? { providerLabel } : {}),
+    content: answer.text,
+    stage: answer.stage,
+    model: answer.model,
+    ...(answer.providerLabel ? { providerLabel: answer.providerLabel } : {}),
     ...(missing
       ? { usageMissing: true }
       : {
@@ -255,27 +304,87 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
           tokensOut: usage.outputTokens,
           ...(cacheRead ? { tokensCached: cacheRead } : {}),
           ...(cacheWrite ? { tokensCacheWrite: cacheWrite } : {}),
-          ...(costUsd !== undefined ? { costUsd } : {}),
+          ...(answer.costUsd !== undefined ? { costUsd: answer.costUsd } : {}),
         }),
     inputChars: inputCharsOf(system, stored, turns),
-    ...(effort ? { effort } : {}),
-    ...(thinking ? { thinking } : {}),
-    ...(truncated ? { truncated: true } : {}),
+    ...(answer.effort ? { effort: answer.effort } : {}),
+    ...(answer.thinking ? { thinking: answer.thinking } : {}),
+    ...(answer.truncated ? { truncated: true } : {}),
   });
   const first = stored.find((m) => m.role === 'user');
   await threadRepo.update(threadId, {
-    ...(missing
-      ? { unmeteredAnswers: (thread.unmeteredAnswers ?? 0) + 1 }
-      : {
-          tokensIn: thread.tokensIn + usage.inputTokens,
-          tokensOut: thread.tokensOut + usage.outputTokens,
-          ...(cacheRead ? { tokensCached: (thread.tokensCached ?? 0) + cacheRead } : {}),
-          ...(cacheWrite ? { tokensCacheWrite: (thread.tokensCacheWrite ?? 0) + cacheWrite } : {}),
-          costUsd: thread.costUsd + (costUsd ?? 0),
-        }),
+    ...sumsAfter(thread, answer),
     ...(thread.autoTitle && first ? { title: autoTitle(first.content) } : {}),
   });
   return { ok: true, message };
+}
+
+/** What the engine is asked for when a long chat continues in a new one (English, like the system prompt). */
+export const SUMMARY_INSTRUCTION =
+  'Summarise this conversation so it can be continued in a new chat: goals, facts and figures given, decisions, open questions. At most 250 words. Write in the language of the conversation.';
+
+export type SummaryResult = { ok: true; threadId: string } | ReplyFailure;
+
+/**
+ * Saving tip "Neuer Chat mit Zusammenfassung": the chat's own engine (same provider pin, model and
+ * options) summarises the whole conversation once. The call is booked on this chat like an answer
+ * (sums, statistics), but no message is stored here. A new chat with the same setup starts with the
+ * summary as its first (user) message; this one stays as it is.
+ */
+export async function summarizeToNewChat(
+  threadId: string,
+  opts: Pick<ReplyOptions, 'provider' | 'signal'>,
+): Promise<SummaryResult> {
+  if (!(await isAiOn())) return { ok: false, error: 'ai-off' };
+  const thread = await threadRepo.get(threadId);
+  if (!thread) return { ok: false, error: 'no-thread' };
+  const stored = await messagesOf(threadId);
+  // The whole conversation (a trailing answer included), then the instruction as the user's turn.
+  const turns = toTurns(stored);
+  const tail = stored.filter((m) => m.role === 'assistant').at(-1);
+  const lastQuestion = stored.filter((m) => m.role === 'user').at(-1);
+  if (tail && (!lastQuestion || byTime(lastQuestion, tail) < 0)) {
+    turns.push({ role: 'assistant', content: tail.content });
+  }
+  if (turns.length === 0) return { ok: false, error: 'no-engine', detail: 'no question' };
+  const end = turns[turns.length - 1]!;
+  if (end.role === 'user') end.content += `\n\n${SUMMARY_INSTRUCTION}`;
+  else turns.push({ role: 'user', content: SUMMARY_INSTRUCTION });
+
+  const asked = await askEngine(thread, systemOf(thread), turns, opts);
+  if (!asked.ok) return asked;
+  const { answer } = asked;
+  await threadRepo.update(threadId, sumsAfter(thread, answer));
+
+  const created = await threadRepo.create({
+    title: tChat.tips.summaryThreadTitle(thread.title),
+    autoTitle: false,
+    pinned: false,
+    archived: false,
+    engine: thread.engine,
+    contextModules: [...thread.contextModules],
+    tokensIn: 0,
+    tokensOut: 0,
+    costUsd: 0,
+    ...(thread.providerId
+      ? {
+          providerId: thread.providerId,
+          providerLabel: thread.providerLabel,
+          providerRef: thread.providerRef,
+        }
+      : {}),
+    ...(thread.model ? { model: thread.model } : {}),
+    ...(thread.effort ? { effort: thread.effort } : {}),
+    ...(thread.thinking ? { thinking: thread.thinking } : {}),
+    ...(thread.maxTokens ? { maxTokens: thread.maxTokens } : {}),
+    ...(thread.systemPrompt ? { systemPrompt: thread.systemPrompt } : {}),
+  });
+  await messageRepo.create({
+    threadId: created.id,
+    role: 'user',
+    content: `${tChat.tips.summaryPrefix}\n\n${answer.text}`,
+  });
+  return { ok: true, threadId: created.id };
 }
 
 /**

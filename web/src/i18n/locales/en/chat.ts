@@ -106,13 +106,6 @@ export const chat: Strings['chat'] & ChatStrings = {
   regenerateModel: 'Model',
   regenerateConfirm: 'Regenerate',
   thinkingShown: 'Thinking',
-  answerMeta: {
-    label: 'About this answer',
-    effort: (level: string) => `effort ${level}`,
-    tokens: (inTokens: string, outTokens: string) => `${inTokens} → ${outTokens} tokens`,
-    cached: (percent: string) => `${percent} from the cache`,
-    cost: (usd: string) => `approx. $${usd}`,
-  },
   exportThinking: {
     title: 'Include thinking in the export?',
     body: 'Some answers contain a summary of the model’s thinking. It is in the export only if you want it.',
@@ -122,10 +115,6 @@ export const chat: Strings['chat'] & ChatStrings = {
   edit: 'Edit',
   editSave: 'Save and ask again',
   retry: 'Try again',
-  usage: (inTokens: number, outTokens: number, usd: number, cached = 0) =>
-    `${inTokens} tokens sent${cached > 0 ? ` (${cached} from the cache)` : ''} · ${outTokens} received${
-      usd > 0 ? ` · approx. $${usd.toFixed(4)}` : ''
-    }`,
   pinned: 'Pinned',
   listUsage: (tokens: string, usd?: string) => `${tokens} tokens${usd ? ` · approx. $${usd}` : ''}`,
   keys: {
@@ -187,6 +176,58 @@ export const chat: Strings['chat'] & ChatStrings = {
     effortTitle: 'Effort for this chat',
     effortHint: 'More effort means more thorough, but slower and more expensive answers.',
     effortStandard: (level: string) => `Default (${level})`,
+  },
+  figures: {
+    label: 'Tokens and cost',
+    summary: (inT: string, outT: string) => `${inT} → ${outT} tokens`,
+    cost: (usd: string) => `approx. $${usd}`,
+    input: 'Input',
+    cacheRead: 'of which read from cache',
+    cacheWrite: 'of which written to cache',
+    output: 'Output',
+    costLabel: 'Cost',
+    costUnknown: 'unknown (no price on file)',
+    fromProvider: 'Figures from the provider.',
+    splitTitle: 'What the input consists of (estimated)',
+    history: 'History',
+    attachments: 'Attached data',
+    system: 'Instruction',
+    question: 'Your question',
+    splitNote: 'Split estimated by share of characters; the total comes from the provider.',
+    missing: 'The provider sent no token figures for this answer.',
+  },
+  balance: {
+    title: 'This chat’s balance',
+    none: 'No figures from the provider yet.',
+    unmetered: (n: number) =>
+      n === 1
+        ? '1 answer without figures from the provider'
+        : `${n} answers without figures from the provider`,
+    note: 'Includes regenerated answers. Cost estimated at list price; the provider’s console shows the exact amount.',
+  },
+  tips: {
+    hide: 'Hide',
+    off: 'Turn off saving tips',
+    offToast: 'Saving tips are off. Turn them back on in the chat module’s settings.',
+    longTitle: 'This chat has grown long.',
+    longBody: (percent: string) =>
+      `About ${percent} of the input is now history (estimated), and it is sent again with every question. A new chat with a summary avoids that.`,
+    longAction: 'New chat with summary',
+    summaryTitle: 'Start a new chat with a summary?',
+    summaryBody:
+      'Your provider summarises this conversation once; that costs one request with the whole history. The new chat starts with the summary, and this one is kept.',
+    summaryBodyLocal:
+      'The local model summarises this conversation once. The new chat starts with the summary, and this one is kept.',
+    summaryConfirm: 'Summarise and switch',
+    summaryWorking: 'Writing the summary …',
+    summaryPrefix: 'Summary of the previous chat:',
+    summaryThreadTitle: (title: string) => `${title} (continued)`,
+    priceyBody: (setup: string) =>
+      `Short question, big setup: ${setup} is usually more than a simple question needs.`,
+    priceySetup: (model: string, level?: string) => (level ? `${model} at ${level} effort` : model),
+    priceyAction: 'Answer for less',
+    bigBody: (tokens: string) =>
+      `That is about ${tokens} tokens. Attached data stays in the history and is sent again with every further question.`,
   },
   aiOff: 'AI is turned off. You can turn it back on under Settings → AI.',
   errorCard: {

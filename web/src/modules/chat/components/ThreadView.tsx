@@ -45,6 +45,8 @@ import {
   editQuestion,
   generateReply,
   messagesOf,
+  summarizeToNewChat,
+  type ReplyFailure,
 } from '../engine';
 import { exportMarkdown } from '../logic';
 import { threadRepo } from '../repo';
@@ -56,19 +58,39 @@ import { Markdown } from '../markdown';
 import { useStickToBottom } from '../scroll';
 import { ChatError, type ChatFailure } from './ChatError';
 import { MessageView } from './MessageView';
+import { ChatBalance } from './ChatBalance';
+import { SavingTip, useHiddenTips } from './SavingTip';
 import { SetupBadges } from './SetupBadges';
 import { MODEL_SUGGESTIONS, useThreadSetup } from './useThreadSetup';
 import { tChat } from '@/strings.chat';
+import { useSettings } from '@/core/settings/settings';
+import { numberFormat } from '@/core/i18n/format';
+import { useUiStore } from '@/stores/ui';
+import { settings } from '../settings';
+import { answerFigures, estimateTokens, savingTips } from '../tokens';
+
+/** What the error card needs from a failed answer or summary. */
+const failureOf = (result: ReplyFailure): ChatFailure => ({
+  code: result.error,
+  detail: result.detail,
+  status: result.status,
+  requestId: result.requestId,
+  retryAfterMs: result.retryAfterMs,
+  model: result.model,
+});
 
 export function ThreadView({
   threadId,
   onBack,
   onNewChat,
+  onOpenThread,
 }: {
   threadId: string;
   onBack: () => void;
   /** Starts a new chat (offered when a conversation got too long for the model). */
   onNewChat?: () => void;
+  /** Opens another chat (the new one a summary started). */
+  onOpenThread?: (id: string) => void;
 }) {
   const thread = useLiveQuery(() => threadRepo.get(threadId), [threadId]);
   const legal = tLegal.use();
@@ -96,11 +118,25 @@ export function ThreadView({
   const identity = useModuleIdentity();
   const setup = useThreadSetup(thread);
   const controller = useRef<AbortController | undefined>(undefined);
+  const [prefs, patchPrefs] = useSettings('module.chat', settings.schema, settings.defaults);
+  const tipsOn = (prefs as { savingTips?: boolean } | undefined)?.savingTips === true;
+  const hiddenTips = useHiddenTips(threadId);
+  /** „Neuer Chat mit Zusammenfassung“: asked first, then running (Esc / Abbrechen stops it). */
+  const [summary, setSummary] = useState<'confirm' | 'working'>();
+  const summaryController = useRef<AbortController | undefined>(undefined);
+  /** Which call the error card belongs to: its „Erneut versuchen“ repeats that one. */
+  const [errorFrom, setErrorFrom] = useState<'reply' | 'summary'>('reply');
   const [editRequest, setEditRequest] = useState(0);
   // Follows the live answer only while the reader is at the bottom.
   const live = useStickToBottom<HTMLDivElement>(streaming, busy);
 
-  useEffect(() => () => controller.current?.abort(), []);
+  useEffect(
+    () => () => {
+      controller.current?.abort();
+      summaryController.current?.abort();
+    },
+    [],
+  );
 
   // Esc stops the answer; ↑ in the empty composer edits the last question.
   const lastQuestionId = messages?.findLast((m) => m.role === 'user')?.id;
@@ -169,18 +205,45 @@ export function ThreadView({
     setBusy(false);
     setStreaming('');
     if (!result.ok && result.error !== 'aborted') {
-      setError({
-        code: result.error,
-        detail: result.detail,
-        status: result.status,
-        requestId: result.requestId,
-        retryAfterMs: result.retryAfterMs,
-        model: result.model,
-      });
+      setErrorFrom('reply');
+      setError(failureOf(result));
     }
   }
 
+  /** The chat's own engine summarises it once; the new chat with the summary opens. */
+  async function summarize() {
+    const ctl = new AbortController();
+    summaryController.current = ctl;
+    setSummary('working');
+    setError(undefined);
+    await useLocalModel.getState().refresh();
+    const provider = await createRouterProvider(await loadAiConfig());
+    const result = await summarizeToNewChat(threadId, { provider, signal: ctl.signal });
+    summaryController.current = undefined;
+    setSummary(undefined);
+    if (result.ok) {
+      onOpenThread?.(result.threadId);
+      return;
+    }
+    if (result.error !== 'aborted') {
+      setErrorFrom('summary');
+      setError(failureOf(result));
+    }
+  }
+
+  function stopSummary() {
+    summaryController.current?.abort();
+    setSummary(undefined);
+  }
+
+  function tipsOff() {
+    void patchPrefs({ savingTips: false });
+    useUiStore.getState().toast(tChat.tips.offToast);
+  }
+
   async function ask(question: string, context?: string) {
+    // A tip that was shown while this question was written has had its turn.
+    if (tip === 'pricey-setup') hiddenTips.hide('pricey-setup');
     await addQuestion(threadId, question, context);
     setText('');
     setAttach(false);
@@ -285,6 +348,45 @@ export function ThreadView({
     return [...new Set(own.filter((m): m is string => !!m))];
   }
 
+  // Saving tips: at most one at a time, calm and optional (module setting `savingTips`).
+  const lastAnswer = messages.findLast((m) => m.role === 'assistant');
+  const tip = tipsOn
+    ? savingTips({
+        engine: thread.engine,
+        messageCount: messages.length,
+        lastAnswer,
+        draft: text,
+        // Data about to be attached: not a short question (its size shows in the preview).
+        attachmentChars: attach && thread.contextModules.length > 0 ? [0] : [],
+        price: setup.price,
+        effort: setup.effort?.level,
+      }).find((x) => x !== 'big-attachments' && !hiddenTips.isHidden(x))
+    : undefined;
+  const lastFigures = lastAnswer ? answerFigures(lastAnswer) : undefined;
+  const historyShare =
+    lastFigures?.kind === 'real' && lastFigures.split && lastFigures.input > 0
+      ? lastFigures.split.history / lastFigures.input
+      : 0;
+  const bigAttachment =
+    tipsOn &&
+    !!preview?.context &&
+    !hiddenTips.isHidden('big-attachments') &&
+    savingTips({
+      engine: thread.engine,
+      messageCount: messages.length,
+      draft: preview.question,
+      attachmentChars: [preview.context.length],
+    }).includes('big-attachments');
+  const priceySetup =
+    tip === 'pricey-setup' && setup.model
+      ? tChat.tips.priceySetup(
+          setup.model,
+          setup.effort && (setup.effort.level === 'xhigh' || setup.effort.level === 'max')
+            ? t.chat.agent.effortLevel[setup.effort.level]
+            : undefined,
+        )
+      : undefined;
+
   const last = messages[messages.length - 1];
   const awaitingReply = last?.role === 'user' && !busy;
   const lastAnswerId = last?.role === 'assistant' ? last.id : undefined;
@@ -359,6 +461,7 @@ export function ThreadView({
           modelOpen={modelChoice}
           onModelOpen={setModelChoice}
           onOtherModel={() => setSettingsOpen(true)}
+          onPicked={() => hiddenTips.hide('pricey-setup')}
         />
       </HeadSurface>
 
@@ -417,7 +520,7 @@ export function ThreadView({
             paused={paused}
             canRetry={canRetry}
             choose={fromProvider ? choose : undefined}
-            onRetry={() => void reply()}
+            onRetry={errorFrom === 'summary' ? () => setSummary('confirm') : () => void reply()}
             onChoose={() => void openChooser()}
             onOpenAiSettings={() => void navigate(settingsPath('ki', 'ai'))}
             onOpenChatSettings={
@@ -431,6 +534,22 @@ export function ThreadView({
           <Button onClick={() => void reply()}>{tChat.retry}</Button>
         ) : null}
       </div>
+
+      {tip === 'long-history' ? (
+        <SavingTip
+          tip="long-history"
+          title={tChat.tips.longTitle}
+          body={tChat.tips.longBody(
+            numberFormat({ style: 'percent', maximumFractionDigits: 0 }).format(historyShare),
+          )}
+          action={{
+            label: summary === 'working' ? tChat.tips.summaryWorking : tChat.tips.longAction,
+            onClick: () => setSummary(summary ?? 'confirm'),
+          }}
+          onHide={() => hiddenTips.hide('long-history')}
+          onOff={tipsOff}
+        />
+      ) : null}
 
       <form
         className={styles.composer}
@@ -463,6 +582,15 @@ export function ThreadView({
             </Button>
           )}
         </div>
+        {priceySetup ? (
+          <SavingTip
+            tip="pricey-setup"
+            body={tChat.tips.priceyBody(priceySetup)}
+            action={{ label: tChat.tips.priceyAction, onClick: () => setModelChoice(true) }}
+            onHide={() => hiddenTips.hide('pricey-setup')}
+            onOff={tipsOff}
+          />
+        ) : null}
         {thread.contextModules.length > 0 ? (
           <Checkbox
             label={`${tChat.context.attach} – ${tChat.context.attachHint}`}
@@ -483,9 +611,7 @@ export function ThreadView({
             </Button>
           </div>
         ) : null}
-        <span className={styles.usage}>
-          {tChat.usage(thread.tokensIn, thread.tokensOut, thread.costUsd, thread.tokensCached ?? 0)}
-        </span>
+        <ChatBalance thread={thread} />
       </form>
 
       {preview ? (
@@ -530,6 +656,18 @@ export function ThreadView({
             <pre className={styles.contextBox} data-testid="chat-context-preview">
               {preview.context}
             </pre>
+          ) : null}
+          {bigAttachment ? (
+            <SavingTip
+              tip="big-attachments"
+              body={tChat.tips.bigBody(
+                numberFormat({ maximumFractionDigits: 0 }).format(
+                  estimateTokens(preview.context.length),
+                ),
+              )}
+              onHide={() => hiddenTips.hide('big-attachments')}
+              onOff={tipsOff}
+            />
           ) : null}
         </Dialog>
       ) : null}
@@ -595,6 +733,31 @@ export function ThreadView({
             void dropLastAnswer(threadId).then(() => reply(model));
           }}
         />
+      ) : null}
+
+      {summary ? (
+        <Dialog
+          open
+          onClose={stopSummary}
+          title={tChat.tips.summaryTitle}
+          footer={
+            <>
+              <Button onClick={stopSummary}>{tChat.cancel}</Button>
+              <Button
+                variant="primary"
+                data-autofocus
+                disabled={summary === 'working'}
+                aria-busy={summary === 'working' || undefined}
+                data-testid="chat-summary-confirm"
+                onClick={() => void summarize()}
+              >
+                {summary === 'working' ? tChat.tips.summaryWorking : tChat.tips.summaryConfirm}
+              </Button>
+            </>
+          }
+        >
+          <p>{thread.engine === 'local' ? tChat.tips.summaryBodyLocal : tChat.tips.summaryBody}</p>
+        </Dialog>
       ) : null}
 
       {settingsOpen ? (

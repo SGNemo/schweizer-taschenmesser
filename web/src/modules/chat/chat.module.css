@@ -37,6 +37,11 @@
   gap: var(--space-2);
   padding-inline-start: calc(var(--touch) + var(--space-1));
 }
+@media (max-width: 40rem) {
+  .setupRow {
+    padding-inline-start: 0;
+  }
+}
 .setupBadge {
   display: inline-flex;
   align-items: center;
@@ -435,4 +440,81 @@ button.setupBadge:focus-visible,
 .editor {
   display: grid;
   gap: var(--space-2);
+}
+/* Tokens and cost of an answer and of the chat: folded, quiet; the numbers line up (tabular). */
+.figures {
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+}
+.figures > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.figureList {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) max-content;
+  justify-content: start;
+  gap: var(--space-1) var(--space-5);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.figureList dt {
+  color: var(--text-muted);
+}
+.figureList dd {
+  margin: 0;
+  color: var(--text);
+  text-align: end;
+}
+.figureSub {
+  padding-inline-start: var(--space-3);
+}
+.figureSplit {
+  display: grid;
+  gap: var(--space-1);
+  margin-block-start: var(--space-3);
+}
+.figureTitle {
+  margin: 0;
+  color: var(--text);
+  font-weight: var(--weight-medium);
+}
+.figureNote {
+  margin: var(--space-2) 0 0;
+}
+/* A saving tip: a calm note on a tone step with an info icon (no warning colour, nothing blinks). */
+.tip {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text);
+}
+.tip > svg {
+  flex: none;
+  margin-block-start: 0.15em;
+  color: var(--text-muted);
+}
+.tipText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.tipTitle {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+}
+.tipBody {
+  margin: 0;
+}
+.tipActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
 }

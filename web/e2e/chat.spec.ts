@@ -237,12 +237,17 @@ test.describe('Chat', () => {
 
     const answer = page.getByTestId('msg-assistant').first();
     await expect(answer).toContainText('Erste Fassung');
-    // Model · tokens · cache share (80 of 120 sent) · cost.
+    // The provider's sums under the answer (folded): tokens and estimated cost; open, the cache share.
     const meta = answer.getByTestId('msg-meta');
-    await expect(meta).toContainText('claude-sonnet-5-5');
     await expect(meta).toContainText('120 → 30 Token');
-    await expect(meta).toContainText('67');
-    await expect(meta).toContainText('aus dem Cache');
+    await expect(meta).toContainText('ca.');
+    const figures = answer.getByTestId('msg-figures');
+    await meta.click();
+    await expect(figures.getByText('davon aus dem Cache gelesen')).toBeVisible();
+    await expect(figures.locator('dd', { hasText: /^80$/ })).toBeVisible();
+    await expect(figures.getByText('Woraus die Eingabe besteht (geschätzt)')).toBeVisible();
+    // The chat's balance in the composer's foot: the same real sums.
+    await expect(page.getByTestId('chat-balance')).toContainText('120 → 30 Token');
     // Thinking is folded until opened.
     const thinking = answer.getByTestId('msg-thinking');
     await expect(thinking.getByText('Ich überlege kurz.')).toBeHidden();

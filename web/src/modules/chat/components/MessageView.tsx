@@ -6,11 +6,11 @@ import { t } from '@/strings';
 import { Button, Icon, IconButton, Prose, TextArea } from '@/ui';
 import { costTier, modelPrice } from '@/core/ai/usage';
 import type { Stored } from '@/core/db/types';
-import { numberFormat } from '@/core/i18n/format';
 import { Markdown } from '../markdown';
 import type { Message } from '../schema';
 import styles from '../chat.module.css';
 import { tChat } from '@/strings.chat';
+import { AnswerFigures } from './AnswerFigures';
 import { tierWord } from './SetupBadges';
 
 /** Keeps an answer: first line as title, the whole text as body, in the notes (undo in the toast). */
@@ -48,35 +48,6 @@ function CodeBlock({ code }: { code: string }) {
       </IconButton>
     </div>
   );
-}
-
-/** "Modell · Aufwand · Token · Cache-Anteil · Kosten" of a cloud answer; parts that are unknown are left out. */
-export function answerMeta(message: Message): string | undefined {
-  if (message.role !== 'assistant' || message.stage !== 'cloud') return undefined;
-  const m = tChat.answerMeta;
-  const int = numberFormat({ maximumFractionDigits: 0 });
-  const parts: string[] = [];
-  if (message.model) parts.push(message.model);
-  if (message.effort) parts.push(m.effort(t.chat.agent.effortLevel[message.effort]));
-  // The provider reported no figures: tokens and cost are unknown, never shown as 0.
-  if (message.usageMissing) return parts.length > 0 ? parts.join(' · ') : undefined;
-  if (message.tokensIn !== undefined && message.tokensOut !== undefined) {
-    parts.push(m.tokens(int.format(message.tokensIn), int.format(message.tokensOut)));
-  }
-  if (message.tokensCached && message.tokensIn) {
-    const share = numberFormat({ style: 'percent', maximumFractionDigits: 0 });
-    parts.push(m.cached(share.format(message.tokensCached / message.tokensIn)));
-  }
-  if (message.costUsd !== undefined && message.costUsd > 0) {
-    parts.push(
-      m.cost(
-        numberFormat({ minimumFractionDigits: 4, maximumFractionDigits: 4 }).format(
-          message.costUsd,
-        ),
-      ),
-    );
-  }
-  return parts.length > 0 ? parts.join(' · ') : undefined;
 }
 
 /** The provider's name on an answer, shortened on screen when long; the full name stays readable. */
@@ -191,7 +162,6 @@ export function MessageView({
     }
   }
   const user = message.role === 'user';
-  const meta = answerMeta(message);
   const className = [styles.msg, user ? styles.user : styles.answer, fresh ? styles.fresh : '']
     .filter(Boolean)
     .join(' ');
@@ -319,11 +289,7 @@ export function MessageView({
           </IconButton>
         ) : null}
       </div>
-      {meta ? (
-        <p className={styles.usage} aria-label={tChat.answerMeta.label} data-testid="msg-meta">
-          {meta}
-        </p>
-      ) : null}
+      <AnswerFigures message={message} />
     </article>
   );
 }
