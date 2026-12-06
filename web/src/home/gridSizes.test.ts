@@ -18,10 +18,14 @@ describe('home grid size classes', () => {
     expect(grid).not.toContain('align-items: stretch');
     // The card no longer stretches to its row's tallest card.
     expect(css).not.toMatch(/\.widget > section\s*\{[^}]*flex: 1/);
-    // No masonry spans any more (they made rows ragged).
+    // No row spans by CSS variable and no row quantum (the packing places each card in px rows, `pack.ts`).
     expect(css).not.toContain('--rows');
-    expect(css).not.toContain('data-packed');
     expect(css).not.toContain('--widget-unit');
+    // Packed: 1 px rows, no row gap; the gap is each child's bottom margin, so both distances are the same token.
+    const packed = rule('.grid[data-packed]');
+    expect(packed).toContain('grid-auto-rows: 1px');
+    expect(packed).toContain('row-gap: 0');
+    expect(rule('.grid[data-packed] > *')).toContain('margin-bottom: var(--grid-gap)');
     expect(css).not.toMatch(/\.(s|m|l)\s*\{[^}]*min-height/);
   });
 

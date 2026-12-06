@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import misc from '@/ui/Misc.module.css';
+import { packGrid, type PackItem, type PackPlace } from './pack';
 
 /** Longest time a step of cards waits for its slowest card before they show anyway (a card that never loads must not hide the rest). */
 export const SETTLE_CAP_MS = 1500;
@@ -31,8 +32,8 @@ export function stillLoading(cards: readonly HTMLElement[], skeleton: string): b
 }
 
 /**
- * The overview grid's build-up and its empty-card mark. The grid itself is plain CSS (rows of equal height,
- * `Home.module.css`; the masonry packing of U19 gave way to flush rows in round "Tiefe"). A card whose body is only the
+ * The overview grid's build-up and its empty-card mark. Where the cards stand is `usePackedGrid` (below), or plain CSS
+ * flow on one column and in the edit mode. A card whose body is only the
  * compact empty state (it carries `data-empty`, never found by a style class) is marked `data-empty` too. Measurements only write attributes (no React state).
  * `enabled = false` (the overview's edit mode) shows every card at once and holds nothing back.
  * Build-up (decision "Overview builds up in grid order"): a card that mounts waits hidden (`data-wait`,
@@ -127,4 +128,184 @@ export function useGridBuildUp<T extends HTMLElement>(
     };
   }, [enabled, grid, keys, ready, holdNew]);
   return setGrid;
+}
+
+/** The inline placement `usePackedGrid` writes on each child (and removes again). */
+const PACK_PROPS = [
+  'grid-column-start',
+  'grid-column-end',
+  'grid-row-start',
+  'grid-row-end',
+] as const;
+
+/** Removes the packing: the grid flows by its CSS again (one column, edit mode, unmount). */
+export function clearPack(grid: HTMLElement): void {
+  grid.removeAttribute('data-packed');
+  grid.removeAttribute('data-pack-rounds');
+  for (const el of Array.from(grid.children) as HTMLElement[])
+    for (const prop of PACK_PROPS) el.style.removeProperty(prop);
+}
+
+/** A child's span by its CSS (size class, `1 / -1` of a heading), from its computed `grid-column-start/end`. */
+export function cssSpan(start: string, end: string): Pick<PackItem, 'span' | 'full'> {
+  if (end.trim() === '-1') return { span: 1, full: true };
+  const m = /span\s+(\d+)/.exec(end) ?? /span\s+(\d+)/.exec(start);
+  return { span: m ? Number(m[1]) : 1, full: false };
+}
+
+/** Most pack rounds before the dead-space widening is given up for this pack (see `packElement`). */
+export const PACK_ROUNDS = 4;
+
+const spansOf = (places: readonly PackPlace[]) => places.map((p) => p.span);
+const sameSpans = (a: readonly number[], b: readonly number[]) =>
+  a.length === b.length && a.every((x, i) => x === b[i]);
+
+/** The column span written on each child (NaN where none is). */
+function writtenSpans(kids: readonly HTMLElement[]): number[] {
+  return kids.map((el) => Number(/span\s+(\d+)/.exec(el.style.gridColumnEnd)?.[1] ?? NaN));
+}
+
+/** Writes the places (only the properties that change) and `data-packed`. */
+function writePlaces(
+  grid: HTMLElement,
+  kids: readonly HTMLElement[],
+  places: readonly PackPlace[],
+) {
+  if (!grid.hasAttribute('data-packed')) grid.setAttribute('data-packed', '');
+  kids.forEach((el, i) => {
+    const p = places[i]!;
+    const want = [String(p.col + 1), `span ${p.span}`, String(p.row + 1), `span ${p.rows}`];
+    const have = [
+      el.style.gridColumnStart,
+      el.style.gridColumnEnd,
+      el.style.gridRowStart,
+      el.style.gridRowEnd,
+    ];
+    PACK_PROPS.forEach((prop, k) => {
+      if (have[k] !== want[k]) el.style.setProperty(prop, want[k]!);
+    });
+  });
+}
+
+/**
+ * Packs the grid (`pack.ts`) and returns the rounds it took (0: one column, the packing removed). Each round reads
+ * everything (heights), then writes. The rule it keeps: the rows written for a card always come from its height
+ * measured at the column span written for it, so a cell is never shorter than its card.
+ * 1. The spans that do not depend on heights (size class, `widenedSpans`) are put on first, so the result does not
+ *    depend on an earlier layout (another window width, an earlier pack).
+ * 2. A round packs with every rule; when its spans are the ones the heights were measured at, it is final. Else (a card
+ *    takes dead space, so its height changes) it writes them and measures again.
+ * 3. After `PACK_ROUNDS` rounds without agreement the dead-space widening is left out for this pack: put on the plain
+ *    spans, measure, pack once more (those spans never depend on heights, so it agrees).
+ */
+export function packElement(grid: HTMLElement, complete: boolean): number {
+  const kids = (Array.from(grid.children) as HTMLElement[]).filter(
+    (el) => getComputedStyle(el).display !== 'none',
+  );
+  // The CSS span and the grid's own columns, without the inline placement (one pass): take it off, read, put it back.
+  // With it on, places written for more columns (before the window got narrower) would add implicit columns (cards
+  // with a fixed row that overlap in it are put side by side), and the grid would count them as its own.
+  const saved = kids.map((el) => PACK_PROPS.map((prop) => el.style.getPropertyValue(prop)));
+  for (const el of kids) for (const prop of PACK_PROPS) el.style.removeProperty(prop);
+  const natural = kids.map((el) => {
+    const cs = getComputedStyle(el);
+    return cssSpan(cs.gridColumnStart, cs.gridColumnEnd);
+  });
+  const cols = gridColumns(grid);
+  if (cols < 2) {
+    clearPack(grid);
+    return 0;
+  }
+  kids.forEach((el, i) =>
+    PACK_PROPS.forEach((prop, k) => {
+      if (saved[i]![k]) el.style.setProperty(prop, saved[i]![k]!);
+    }),
+  );
+  const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
+  const measure = () => kids.map((el) => el.getBoundingClientRect().height);
+  const pack = (heights: number[], deadSpace = true) =>
+    packGrid(
+      kids.map((_, i) => ({ ...natural[i]!, height: heights[i]! })),
+      cols,
+      gap,
+      { complete, deadSpace },
+    );
+  let heights = measure();
+  const plain = pack(heights, false);
+  let measuredAt = spansOf(plain);
+  // Measured where the written places do not fit these columns (a narrower window) or have other spans: put the plain
+  // ones on and measure there.
+  const fits = kids.every((el) => {
+    const start = Number(el.style.gridColumnStart);
+    const span = Number(/span\s+(\d+)/.exec(el.style.gridColumnEnd)?.[1] ?? NaN);
+    return start >= 1 && start + span - 1 <= cols;
+  });
+  if (!fits || !sameSpans(writtenSpans(kids), measuredAt)) {
+    writePlaces(grid, kids, plain);
+    heights = measure();
+  }
+  for (let round = 1; round <= PACK_ROUNDS; round++) {
+    const places = pack(heights);
+    writePlaces(grid, kids, places);
+    if (sameSpans(spansOf(places), measuredAt)) return round;
+    measuredAt = spansOf(places);
+    heights = measure();
+  }
+  writePlaces(grid, kids, plain);
+  writePlaces(grid, kids, pack(measure(), false));
+  return PACK_ROUNDS + 1;
+}
+
+/** Packs and notes the rounds it took on the grid (`data-pack-rounds`, for the seed specs). */
+function packSettled(grid: HTMLElement, complete: boolean) {
+  const rounds = String(packElement(grid, complete));
+  if (grid.getAttribute('data-pack-rounds') !== rounds)
+    grid.setAttribute('data-pack-rounds', rounds);
+}
+
+/**
+ * Skyline masonry on the overview's CSS grid (fix "home tiles", after U19's packing and the holes of QA round 7): the
+ * cards keep their DOM order (drag and drop, keyboard and tests rely on it; only where a later one-column card closes a
+ * hole does it stand earlier) and their content height, and stand without holes – each in the column where it stands
+ * highest, an area heading below everything before it, a card widened over an empty column beside it (`pack.ts`). The grid gets `data-packed` (1 px rows, the gap as each child's bottom margin, `Home.module.css`) and each
+ * child its inline placement. The first pack runs before the first paint; children that mount or leave re-pack at once
+ * (a mutation callback runs before the paint), sizes that change (content, fonts, the window) once per frame. On one
+ * column, with `enabled = false` (edit mode) and on cleanup the grid flows by its CSS. `complete = false` (the page still
+ * builds up) leaves the last band as it is (no widening, no gap fill), so a band that grows never moves or narrows a
+ * card already shown.
+ */
+export function usePackedGrid(grid: HTMLElement | null, enabled = true, complete = true) {
+  useLayoutEffect(() => {
+    if (!grid) return;
+    if (!enabled) {
+      clearPack(grid);
+      return;
+    }
+    packSettled(grid, complete);
+    if (typeof ResizeObserver === 'undefined') return () => clearPack(grid);
+    let frame = 0;
+    const resizes = new ResizeObserver(() => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        packSettled(grid, complete);
+      });
+    });
+    resizes.observe(grid);
+    for (const el of Array.from(grid.children)) resizes.observe(el);
+    const mutations = new MutationObserver((records) => {
+      for (const r of records) {
+        for (const n of Array.from(r.addedNodes)) if (n instanceof Element) resizes.observe(n);
+        for (const n of Array.from(r.removedNodes)) if (n instanceof Element) resizes.unobserve(n);
+      }
+      packSettled(grid, complete);
+    });
+    mutations.observe(grid, { childList: true });
+    return () => {
+      resizes.disconnect();
+      mutations.disconnect();
+      cancelAnimationFrame(frame);
+      clearPack(grid);
+    };
+  }, [grid, enabled, complete]);
 }

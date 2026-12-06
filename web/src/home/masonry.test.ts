@@ -3,7 +3,16 @@ import { createElement, type ReactNode } from 'react';
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import misc from '@/ui/Misc.module.css';
-import { gridColumns, SETTLE_CAP_MS, stagedCards, stillLoading, useGridBuildUp } from './masonry';
+import {
+  clearPack,
+  gridColumns,
+  PACK_ROUNDS,
+  packElement,
+  SETTLE_CAP_MS,
+  stagedCards,
+  stillLoading,
+  useGridBuildUp,
+} from './masonry';
 
 describe('build-up helpers', () => {
   const card = (loading: boolean) => {
@@ -166,5 +175,82 @@ describe('build-up: cards of a step show together, once', () => {
     );
     rerender(createElement(Grid, { keys: ['a', 'b'], loading: ['b'], holdNew: false }));
     expect(waits(getByTestId('grid'))).toEqual([]);
+  });
+});
+
+describe('packElement: rows always come from heights measured at the written spans', () => {
+  // jsdom lays nothing out: the grid's columns come from its inline template, each child's height from `size`.
+  function gridOf(sizes: ((span: number, call: number) => number)[]) {
+    const grid = document.body.appendChild(document.createElement('div'));
+    grid.style.gridTemplateColumns = '100px 100px 100px';
+    let call = 0;
+    const kids = sizes.map((size) => {
+      const el = grid.appendChild(document.createElement('div'));
+      el.getBoundingClientRect = () => {
+        const span = Number(/span\s+(\d+)/.exec(el.style.gridColumnEnd)?.[1] ?? 1);
+        return { height: size(span, call++) } as DOMRect;
+      };
+      return el;
+    });
+    return { grid, kids };
+  }
+  const spanOf = (el: HTMLElement) => el.style.gridColumnEnd;
+  const rowsOf = (el: HTMLElement) => Number(/span\s+(\d+)/.exec(el.style.gridRowEnd)?.[1]);
+
+  it('a card that takes dead space is measured again at its new span', () => {
+    // A tall card, a wide one beside it, then a card under the wide one with the right column free beside it
+    const wide = (h: number) => (span: number) => (span > 1 ? h : h * 2);
+    const { grid, kids } = gridOf([() => 300, wide(50), (span) => (span > 1 ? 40 : 90)]);
+    // the wide card's class is `span 2` (jsdom: inline before the first pack, as the size class would)
+    kids[1]!.style.gridColumnEnd = 'span 2';
+    // (the CSS span is read with the inline override off: give the class a stand-in)
+    const original = window.getComputedStyle;
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+      const cs = original(el, pseudo);
+      if (el === kids[1])
+        return {
+          ...cs,
+          gridColumnStart: 'auto',
+          gridColumnEnd: 'span 2',
+          display: 'block',
+        } as CSSStyleDeclaration;
+      return cs;
+    });
+    const rounds = packElement(grid, true);
+    expect(rounds).toBe(2);
+    expect(spanOf(kids[2]!)).toBe('span 2');
+    // 40 px measured at span 2 (not the 90 px of one column)
+    expect(rowsOf(kids[2]!)).toBe(40);
+    expect(grid.hasAttribute('data-packed')).toBe(true);
+    clearPack(grid);
+    expect(grid.hasAttribute('data-packed')).toBe(false);
+    expect(kids.every((el) => el.getAttribute('style') === '' || !el.style.gridRowEnd)).toBe(true);
+    vi.restoreAllMocks();
+    grid.remove();
+  });
+
+  it('when the widening keeps flipping, the pack ends without it, measured at the plain spans', () => {
+    // the first card's height changes with every measurement: the third card's place (and its dead space) flips
+    const { grid, kids } = gridOf([
+      (_, call) => (Math.floor(call / 3) % 2 ? 300 : 40),
+      () => 50,
+      () => 30,
+    ]);
+    const original = window.getComputedStyle;
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+      const cs = original(el, pseudo);
+      if (el === kids[1])
+        return {
+          ...cs,
+          gridColumnStart: 'auto',
+          gridColumnEnd: 'span 2',
+          display: 'block',
+        } as CSSStyleDeclaration;
+      return cs;
+    });
+    expect(packElement(grid, true)).toBe(PACK_ROUNDS + 1);
+    expect(kids.map(spanOf)).toEqual(['span 1', 'span 2', 'span 1']);
+    vi.restoreAllMocks();
+    grid.remove();
   });
 });

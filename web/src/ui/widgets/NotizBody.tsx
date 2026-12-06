@@ -3,7 +3,7 @@ import { useWidgetSize, rowsFor } from './size';
 import styles from './Bodies.module.css';
 
 /**
- * The `notiz` widget shape (identity v3.1, F05): a sheet of paper with a serif title and the first lines (notes,
+ * The `notiz` widget shape (identity v3.1, F05): a serif title and the first lines (no sheet, no ruled lines) (notes,
  * chat, the mail inbox). `mark` is the module's signature in small beside the title (a stamp, a bubble), `meta`
  * the context line at the foot ("vor 2 Std · 3 Seiten"). 2 / 3 / 5 lines by size.
  */
