@@ -159,7 +159,7 @@ export function TodayCard({
                 onOpenChange={setMenuOpen}
                 items={[
                   ...(onLater && narrow
-                    ? [{ id: 'later', label: t.focus.next.later, onSelect: () => onLater(next) }]
+                    ? [{ id: 'later', label: tFocus.next.later, onSelect: () => onLater(next) }]
                     : []),
                   ...(onOpen
                     ? [{ id: 'open', label: t.actions.edit, onSelect: () => onOpen(next) }]
