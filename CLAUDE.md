@@ -48,6 +48,11 @@ Code, comments, commits **English**; every UI text in German (source `web/src/st
 
 - **Commits:** Conventional Commits (`feat(scope):`). **Releases** only by the maintainer: tag or manual dispatch, never both (`docs/howto/release-deps.md`).
 
+## Token guard
+- Be concise: no restating the question, no recap of finished work; answer first.
+- Mechanical work (rename, format, summarize, scrape) goes to a Haiku sub-agent (`model: "haiku"`); keep reasoning-heavy work in the main session.
+- Never suggest `/compact` as a cost-saving measure.
+
 ## Where to look
 Everything else: the index [docs/README.md](docs/README.md). Area rules load by themselves: `CLAUDE.md` in `web/src/modules`, `web/src-tauri`, `server`, `extension`.
 Docs are English; README and user docs (`docs/user/`) also German as `*.de.md`, change both (`npm run check:readme`).

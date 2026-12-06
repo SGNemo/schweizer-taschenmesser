@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 
 async function addItem(page: Page, name: string, count: string, min: string) {
   await page
-    .getByRole('button', { name: /Vorrat (hinzufügen|eintragen)/ })
+    .locator('[data-page-action]:visible, [data-testid="bottom-plus"]:visible')
     .first()
     .click();
   const dialog = page.getByRole('dialog', { name: 'Vorrat eintragen' });
