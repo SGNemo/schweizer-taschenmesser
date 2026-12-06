@@ -333,6 +333,7 @@ test.describe('Chat', () => {
     await mockClaude(page, ['ok']);
     await setUp(page);
     await page.goto('/chat?new=1');
+    await expect(page.getByPlaceholder('Nachricht schreiben …')).toBeVisible();
     await page.getByRole('button', { name: 'Weitere Aktionen' }).click();
     await page.getByRole('menuitem', { name: 'Chat löschen' }).click();
     await page.getByTestId('chat-delete-confirm').click();
