@@ -89,7 +89,7 @@
 }
 /* The next step fades in (opacity only; `--dur` is 0 with reduced motion). */
 .fadeIn {
-  animation: stepIn var(--dur) ease-out;
+  animation: stepIn var(--dur) var(--ease-out);
 }
 @keyframes stepIn {
   from {

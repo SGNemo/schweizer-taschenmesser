@@ -95,7 +95,7 @@
 }
 .pop {
   display: inline-flex;
-  animation: ring-pop 200ms ease-out;
+  animation: ring-pop var(--dur) var(--ease-out);
 }
 @keyframes ring-pop {
   50% {
