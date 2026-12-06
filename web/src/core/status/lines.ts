@@ -24,6 +24,7 @@ import { settingsPath } from '@/core/settings/registry/paths';
 import { useSyncStatus } from '@/core/sync/status';
 import { useUpdateStore } from '@/core/update/controller';
 import { tSettings2 } from '@/strings.settings2';
+import { tDevice } from '@/strings.device';
 import { tSettingsV3 } from '@/strings.settingsV3';
 import type { IconName } from '@/ui';
 
@@ -46,7 +47,22 @@ export interface StatusLine {
   missing?: boolean;
   /** `true` while the line's first read has not come back: its words are not the state yet (empty, or a fallback). */
   loading?: boolean;
+  /**
+   * A measurable value behind the state (used share of the system drive, the way to the next backup, Nemo's share of
+   * the space it may use), only where the number is read, never an invented maximum. The page "Gerätestatus" draws it
+   * as a thin bar under the line; the settings start page ignores it. `label` names the bar, `text` says it in words.
+   */
+  meter?: StatusMeter;
   testId: string;
+}
+
+export interface StatusMeter {
+  value: number;
+  max: number;
+  /** Same levels as the drive bars: warning from 85 %, danger from 95 % (never for "needs a look"). */
+  tone?: 'warning' | 'danger';
+  label: string;
+  text?: string;
 }
 
 /**
@@ -182,15 +198,22 @@ export function useStorageLine(): StatusLine {
       : undefined;
   const { value, done } = useRead(estimate);
   const used = value?.usage;
+  const quota = value?.quota;
   const mb = used ? used / (1024 * 1024) : 0;
   const size = `${formatNumber(mb, { maximumFractionDigits: mb < 10 ? 1 : 0 })} MB`;
+  const status = used ? o.storage.used(size) : o.storage.unknown;
   return {
     id: 'storage',
     to: settingsPath('allgemein', 'recently-deleted'),
     icon: 'disk',
     title: v3.tiles.storage,
-    status: used ? o.storage.used(size) : o.storage.unknown,
+    status,
     context: o.storage.context,
+    // Only with the quota the same read reports (the space this origin may use); without it, no bar.
+    meter:
+      used && quota && quota > 0
+        ? { value: used, max: quota, label: tDevice.meters.storage, text: status }
+        : undefined,
     generic: true,
     attention: false,
     loading: !done || undefined,

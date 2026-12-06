@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { getPlatform } from '@/core/platform';
 import type { DriveInfo } from '@/core/platform/disk';
 import type { SystemInfo } from '@/core/platform/system';
 import { formatBytes } from '@/core/settings/storageInfo';
-import { Button, Icon, Progress, Ring, Segmented, Sparkline, type IconName } from '@/ui';
+import { Button, Icon, Progress, Ring, Segmented, type IconName } from '@/ui';
 import {
   connection,
   driveViews,
@@ -16,9 +16,12 @@ import {
   uptimeParts,
   type DriveView,
 } from '../system';
+import { driveTone } from '../lines';
 import { useLiveSystem, usePaused, type LiveState } from '../useLive';
+import board from './Board.module.css';
 import styles from './Facts.module.css';
 import Health from './Health';
+import { AreaSpark, BatteryGlyph, ConnectionGlyph } from './LiveParts';
 import { PassportSection } from './Passport';
 import { tDevice } from '@/strings.device';
 
@@ -27,41 +30,60 @@ const level = (pct: number) => (pct >= 90 ? 'full' : pct >= 75 ? 'tight' : 'ok')
 function Tile({
   id,
   title,
-  ring,
+  icon,
+  figure,
   value,
   sub,
-  series,
-  seriesLabel,
+  full = false,
+  children,
 }: {
   id: string;
   title: string;
-  /** The ring repeats no number: the value stands right next to it (the ring keeps its own label for screen readers). */
-  ring?: { percent: number; label: string };
-  value: string;
-  sub?: string;
-  series?: readonly number[];
-  seriesLabel?: string;
+  /** The tile's own icon in the title (tiles whose picture is no ring or glyph). */
+  icon?: IconName;
+  /** The picture: a ring with the value inside, a battery, signal bars or an icon badge. */
+  figure?: ReactNode;
+  /** The value in words (left out when the ring already writes it). */
+  value?: string;
+  sub?: ReactNode;
+  /** The value is at its limit: a soft warning wash and the alert icon (the ring turns to the warning hue too). */
+  full?: boolean;
+  /** Under the main row: the history curve. */
+  children?: ReactNode;
 }) {
   return (
-    <li className={styles.tile} data-testid={`device-live-${id}`}>
-      <h3 className={styles.tileTitle}>{title}</h3>
+    <li className={styles.tile} data-full={full || undefined} data-testid={`device-live-${id}`}>
+      <h3 className={styles.tileTitle}>
+        {icon ? <Icon name={icon} size={16} /> : null}
+        {title}
+      </h3>
       <div className={styles.tileMain}>
-        {ring ? (
-          <Ring percent={ring.percent} level={level(ring.percent)} size="sm" label={ring.label}>
-            <span />
-          </Ring>
-        ) : null}
+        {figure}
         <div className={styles.tileText}>
-          <span className={styles.value}>{value}</span>
-          {sub ? <p className={styles.sub}>{sub}</p> : null}
+          {value || full ? (
+            <span className={styles.value}>
+              {full ? (
+                <span className={styles.alert}>
+                  <Icon name="alert" size={18} />
+                </span>
+              ) : null}
+              {value}
+            </span>
+          ) : null}
+          {sub ? <div className={styles.sub}>{sub}</div> : null}
         </div>
       </div>
-      {series && series.length > 1 ? (
-        <Sparkline values={series} label={seriesLabel} width={200} height={28} />
-      ) : null}
+      {children}
     </li>
   );
 }
+
+/** A share as a ring with the value written inside; the number is never only a colour. */
+const shareRing = (pct: number, label: string) => (
+  <Ring percent={pct} level={level(pct)} size="md" label={label}>
+    {formatPercent(pct)}
+  </Ring>
+);
 
 function LiveTiles({ live }: { live: LiveState }) {
   const l = tDevice.live;
@@ -79,51 +101,73 @@ function LiveTiles({ live }: { live: LiveState }) {
         ? l.pluggedIn
         : l.onBattery
     : '';
+  const batteryLow = battery?.percent != null && battery.percent <= 10;
   return (
     <ul className={styles.tiles} aria-label={l.title}>
       <Tile
         id="cpu"
         title={l.cpu}
-        ring={{ percent: cpu, label: l.cpu }}
-        value={formatPercent(cpu)}
+        icon="cpu"
+        figure={shareRing(cpu, l.cpu)}
         sub={l.cores(info.cpu.physicalCores, info.cpu.threads)}
-        series={live.cpu}
-        seriesLabel={l.spark.cpu}
-      />
+        full={level(cpu) === 'full'}
+      >
+        <AreaSpark values={live.cpu} label={l.spark.cpu} max={100} />
+      </Tile>
       <Tile
         id="memory"
         title={l.memory}
-        ring={{ percent: ram, label: l.memory }}
-        value={formatPercent(ram)}
+        icon="memory"
+        figure={shareRing(ram, l.memory)}
         sub={l.memoryContext(
           formatBytes(info.memory.usedBytes),
           formatBytes(info.memory.totalBytes),
         )}
-        series={live.ram}
-        seriesLabel={l.spark.memory}
-      />
+        full={level(ram) === 'full'}
+      >
+        <AreaSpark values={live.ram} label={l.spark.memory} max={100} />
+      </Tile>
       <Tile
         id="network"
         title={l.network}
+        icon="network"
         value={rates ? l.down(formatRate(rates.down)) : '–'}
         sub={rates ? l.up(formatRate(rates.up)) : l.noTraffic}
-        series={live.down}
-        seriesLabel={l.spark.network}
-      />
+      >
+        <AreaSpark values={live.down} label={l.spark.network} />
+      </Tile>
       {battery ? (
         <Tile
           id="battery"
           title={l.battery}
-          ring={
-            battery.percent === null ? undefined : { percent: battery.percent, label: l.battery }
+          figure={
+            battery.percent === null ? undefined : (
+              <BatteryGlyph
+                percent={battery.percent}
+                charging={battery.charging}
+                low={batteryLow}
+              />
+            )
           }
           value={battery.percent === null ? '–' : formatPercent(battery.percent)}
-          sub={batteryState}
+          sub={
+            batteryLow ? (
+              <span className={styles.state} data-tone="warning">
+                <Icon name="alert" size={16} />
+                {batteryState}
+              </span>
+            ) : (
+              batteryState
+            )
+          }
         />
       ) : null}
       <Tile
         id="connection"
         title={l.connection}
+        figure={
+          <ConnectionGlyph kind={link ? link.kind : 'offline'} signal={link?.signal ?? null} />
+        }
         value={link ? (link.kind === 'wifi' ? l.wifi : l.cable) : l.offline}
         sub={
           !link
@@ -138,6 +182,11 @@ function LiveTiles({ live }: { live: LiveState }) {
       <Tile
         id="uptime"
         title={l.uptime}
+        figure={
+          <span className={styles.glyphBadge} aria-hidden="true">
+            <Icon name="clock" size={22} />
+          </span>
+        }
         value={l.uptimeValue(up.days, up.hours, up.minutes)}
         sub={l.uptimeContext}
       />
@@ -149,6 +198,10 @@ function Programs({ live }: { live: LiveState }) {
   const p = tDevice.programs;
   const [by, setBy] = useState<'cpu' | 'memory'>('cpu');
   const top = topPrograms(live.procs, by);
+  const amount = (proc: (typeof top)[number]) =>
+    by === 'cpu' ? proc.cpuPercent : proc.memoryBytes;
+  // The data bars share one scale: the busiest program of the list fills its cell.
+  const most = Math.max(0, ...top.map(amount));
   return (
     <section
       className={styles.section}
@@ -170,31 +223,43 @@ function Programs({ live }: { live: LiveState }) {
       {top.length === 0 ? (
         <p className={styles.muted}>{p.empty}</p>
       ) : (
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th scope="col">{p.program}</th>
-              <th scope="col" className={styles.num}>
-                {by === 'cpu' ? tDevice.live.cpu : tDevice.live.memory}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {top.map((proc) => (
-              <tr key={proc.name}>
-                <td>
-                  {proc.name}
-                  {p.instances(proc.instances) ? (
-                    <span className={styles.count}>{p.instances(proc.instances)}</span>
-                  ) : null}
-                </td>
-                <td className={styles.num}>
-                  {by === 'cpu' ? formatPercent(proc.cpuPercent, 1) : formatBytes(proc.memoryBytes)}
-                </td>
+        <div className={styles.card}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th scope="col">{p.program}</th>
+                <th scope="col" className={styles.num}>
+                  {by === 'cpu' ? tDevice.live.cpu : tDevice.live.memory}
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {top.map((proc) => (
+                <tr key={proc.name}>
+                  <td>
+                    <span className={styles.procName}>
+                      {proc.name}
+                      {p.instances(proc.instances) ? (
+                        <span className={styles.count}>{p.instances(proc.instances)}</span>
+                      ) : null}
+                    </span>
+                    <span className={styles.dataBar} aria-hidden="true">
+                      <span
+                        className={styles.dataFill}
+                        style={{ transform: `scaleX(${most > 0 ? amount(proc) / most : 0})` }}
+                      />
+                    </span>
+                  </td>
+                  <td className={styles.num}>
+                    {by === 'cpu'
+                      ? formatPercent(proc.cpuPercent, 1)
+                      : formatBytes(proc.memoryBytes)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       <div className={styles.actions}>
         <p className={styles.muted}>{p.hint}</p>
@@ -220,6 +285,8 @@ function DriveItem({ drive, n }: { drive: DriveView; n: number }) {
   const state = d.health[drive.health];
   const icon: IconName =
     drive.health === 'warning' ? 'alert' : drive.health === 'ok' ? 'ok' : 'help';
+  // The same badges as the status board: a check on the module tint, the alert on the warning wash, else neutral.
+  const mood = drive.health === 'warning' ? 'look' : drive.health === 'ok' ? 'fine' : 'plain';
   const detail =
     drive.health === 'warning'
       ? d.warningContext
@@ -228,22 +295,40 @@ function DriveItem({ drive, n }: { drive: DriveView; n: number }) {
         : null;
   return (
     <li className={styles.tile} data-testid="device-drive-item">
-      <h3 className={styles.tileTitle}>{[name, media].filter(Boolean).join(' · ')}</h3>
+      <h3 className={styles.tileTitle}>
+        <Icon name="disk" size={16} />
+        {[name, media].filter(Boolean).join(' · ')}
+      </h3>
+      <div className={styles.driveState}>
+        <div className={board.badge} data-mood={mood} aria-hidden="true">
+          <Icon name={icon} size={18} />
+        </div>
+        <p className={styles.driveWords}>
+          <span
+            className={styles.state}
+            data-tone={drive.health === 'warning' ? 'warning' : undefined}
+          >
+            {state}
+          </span>
+          {drive.temperatureC !== null ? (
+            <>
+              {' · '}
+              <span className={styles.temp}>
+                <Icon name="thermometer" size={16} />
+                {d.temperature(drive.temperatureC)}
+              </span>
+            </>
+          ) : null}
+        </p>
+      </div>
       <Progress
         value={drive.usedPercent}
         max={100}
         label={d.free(formatBytes(drive.freeBytes), formatBytes(drive.totalBytes))}
-        tone={drive.usedPercent >= 95 ? 'danger' : drive.usedPercent >= 85 ? 'warning' : undefined}
+        tone={driveTone(drive.usedPercent)}
       />
       <p className={styles.sub}>
-        <span
-          className={styles.state}
-          data-tone={drive.health === 'warning' ? 'warning' : undefined}
-        >
-          <Icon name={icon} size={16} />
-          {state}
-        </span>
-        {drive.temperatureC !== null ? ` · ${d.temperature(drive.temperatureC)}` : ''}
+        {d.free(formatBytes(drive.freeBytes), formatBytes(drive.totalBytes))}
       </p>
       {detail ? <p className={styles.muted}>{detail}</p> : null}
     </li>

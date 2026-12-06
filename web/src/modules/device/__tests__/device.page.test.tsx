@@ -305,8 +305,11 @@ describe('page Gerätestatus', () => {
       // Display only: it leads to the section, it never switches; nothing counts it as a point (the widget says the
       // head's sentence; the head's figure needs the module frame).
       expect(hub).toHaveAttribute('href', '/settings/sync');
-      // No backup in this fixture: the calm words for that, never a count.
-      expect(screen.getByText('Noch kein Backup')).toBeInTheDocument();
+      // No backup in this fixture: the calm words for that, never a count (the scene and the widget say the same).
+      const scene = screen.getByTestId('device-scene');
+      expect(scene).toHaveAttribute('data-mood', 'missing');
+      expect(within(scene).getByText('Noch kein Backup')).toBeInTheDocument();
+      expect(screen.getAllByText('Noch kein Backup')).toHaveLength(2);
     });
 
   it('a hub that is simply off still says "Aus"', async () => {
@@ -409,8 +412,11 @@ describe('page Gerätestatus while it loads', () => {
     expect(ids()).not.toContain('device-hub');
     expect(ids()).toContain('overview-backup');
     expect(screen.getByTestId('overview-backup')).toHaveTextContent('Kein Backup');
-    // The widget waited as long, then speaks without the hub (no backup here: said calmly).
-    expect(screen.getByText('Noch kein Backup')).toBeInTheDocument();
+    // The widget waited as long, then speaks without the hub (no backup here: said calmly); the page's scene too.
+    expect(screen.getAllByText('Noch kein Backup')).toHaveLength(2);
+    expect(
+      within(screen.getByTestId('device-scene')).getByText('Noch kein Backup'),
+    ).toBeInTheDocument();
   });
 
   it('the widget says nothing before its reads are back, then one sentence', async () => {

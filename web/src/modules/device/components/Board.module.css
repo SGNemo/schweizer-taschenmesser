@@ -1,0 +1,212 @@
+/* Gerätestatus – the state scene and the rows of the group cards. Tokens only. The look follows the state: the band's
+   ground and the dial's segments; "needs a look" is the warning hue with the alert icon and the words, never red. Text on
+   the band is always --text (4.5:1 on the module gradient, the sunken wash and the warning wash, light and dark). */
+
+/* ---- State scene ---- */
+.scene {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--card-pad);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--text);
+}
+/* Calm: the module's own gradient (flattened to a neutral wash by "Ruhig" and "Modulfarben: Aus"). */
+.scene[data-mood='calm'] {
+  background: var(--head-gradient);
+}
+/* Only the backup is missing: a neutral recess, never a warning. */
+.scene[data-mood='missing'] {
+  background: var(--surface-sunken);
+}
+/* A line needs a look: the soft warning wash over the raised surface. */
+.scene[data-mood='look'] {
+  background: linear-gradient(var(--warning-soft), var(--warning-soft)), var(--surface-raised);
+}
+.dial {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 7.5rem;
+  height: 7.5rem;
+}
+.dial svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: dial-in var(--dur-slow) var(--ease-out) both;
+}
+.segment {
+  fill: none;
+  stroke-width: 10;
+}
+.segment[data-mood='fine'] {
+  stroke: var(--module-color, var(--accent));
+}
+/* A fact (off, by hand, allowed) is fine too: the same hue (the badge on the board tells the two apart). */
+.segment[data-mood='plain'] {
+  stroke: var(--module-color, var(--accent));
+}
+.segment[data-mood='look'] {
+  stroke: var(--warning);
+}
+/* Not made yet: a dashed outline in the neutral ink, no fill, no warning. */
+.segment[data-mood='missing'] {
+  stroke: var(--text-muted);
+  stroke-width: 3;
+  stroke-dasharray: 4 5;
+}
+.dialCentre {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: var(--text);
+}
+.dialCentre[data-mood='look'] {
+  color: var(--warning-ink);
+}
+.sceneText {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.sceneLead {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  padding: 0 var(--space-4) 0 var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  font-size: var(--text-label);
+}
+.chip > svg {
+  flex: none;
+  color: var(--warning-ink);
+}
+.chip:hover .chipState {
+  text-decoration: underline;
+}
+.chipName {
+  color: var(--text-muted);
+}
+.chipState {
+  font-weight: var(--weight-semibold);
+}
+
+/* ---- A line of a group card ---- */
+.line {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  min-height: var(--touch);
+  padding: var(--space-2);
+  margin-inline: calc(-1 * var(--space-2));
+  border-radius: var(--radius-md);
+  color: var(--text);
+  text-decoration: none;
+}
+.line:hover {
+  background: var(--surface-sunken);
+}
+.line:hover .status {
+  text-decoration: underline;
+}
+.badge {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-full);
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+}
+/* Fine: a check on the module's soft tint. */
+.badge[data-mood='fine'] {
+  background: color-mix(in srgb, var(--module-color, var(--accent)) 16%, transparent);
+  color: var(--module-color, var(--accent));
+}
+/* Needs a look: the alert on the soft warning wash, in the warning ink (with the state's words beside it). */
+.badge[data-mood='look'] {
+  background: var(--warning-soft);
+  color: var(--warning-ink);
+}
+/* Not made yet: the line's own icon in a dashed neutral ring. */
+.badge[data-mood='missing'] {
+  background: none;
+  border: 1.5px dashed var(--border-strong);
+}
+.text {
+  display: grid;
+  min-width: 0;
+}
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.status {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: var(--font-num);
+  overflow-wrap: anywhere;
+}
+.context {
+  color: var(--text-3);
+  font-size: var(--text-meta);
+  overflow-wrap: anywhere;
+}
+.meter {
+  margin-top: var(--space-2);
+}
+
+@keyframes dial-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9) rotate(-12deg);
+  }
+}
+
+@media (max-width: 36rem) {
+  /* Phone: the dial over the text. */
+  .scene {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: var(--space-4);
+  }
+  .dial {
+    width: 6rem;
+    height: 6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dial svg {
+    animation: none;
+  }
+}
+:global(:root[data-motion='reduce']) .dial svg {
+  animation: none;
+}

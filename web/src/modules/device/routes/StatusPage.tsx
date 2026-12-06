@@ -3,19 +3,21 @@ import { Link } from 'react-router';
 import { BackupExportDialog } from '@/core/backup/BackupExport';
 import { useModuleStates } from '@/core/modules/activation';
 import { getPlatform } from '@/core/platform';
-import { StatusLineLink } from '@/core/status/StatusLineLink';
 import { t } from '@/strings';
 import { Button, PageHeader } from '@/ui';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
 import DesktopFacts from '../components/DesktopFacts';
 import PhoneFacts from '../components/PhoneFacts';
+import { StateScene } from '../components/StateScene';
+import { StatusCardLine } from '../components/StatusCardLine';
 import { useDeviceStatus } from '../useDeviceStatus';
 import styles from './StatusPage.module.css';
 import { tBackup } from '@/strings.backup';
 import { tDevice } from '@/strings.device';
 
 /**
- * `/device`: how this device is doing, as lines in four groups. Every line is a link to the settings page where the
+ * `/device`: how this device is doing. On top a state scene (a band whose ground follows the state, a dial with one
+ * segment per line, the head's sentence and a link per line that needs a look), then the lines in four group cards. Every line is a link to the settings page where the
  * thing is set; nothing is switched here. The one action is "Backup herunterladen" under the backup lines (follow-up
  * 16 of 0b-8): it opens the settings' export form in a dialog (password recommended, readable file only as the
  * second button there), never a file in one click, and it stays calm (secondary, no colour, no reminder).
@@ -56,33 +58,32 @@ export default function StatusPage() {
       <div className={styles.page} data-testid="device-status" aria-busy={!ready}>
         {ready ? (
           <>
-            {groups.map((group) => {
-              // The line names say what each group is; the space between groups is enough (no heading on top).
-              const list = (
-                <ul
-                  key={group.id}
-                  aria-label={group.title}
-                  className={styles.lines}
-                  data-testid={`device-group-${group.id}`}
-                >
-                  {group.lines.map((line) => (
-                    <li key={line.id}>
-                      <StatusLineLink line={line} layout="columns" />
-                    </li>
-                  ))}
-                </ul>
-              );
-              if (group.id !== 'backup') return list;
-              // The button follows the backup lines in the same group (not a list item: it is no status line).
-              return (
-                <div key={group.id} className={styles.group}>
-                  {list}
-                  <Button onClick={() => setExporting(true)} data-testid="device-backup-export">
-                    {tBackup.export}
-                  </Button>
+            <StateScene lines={groups.flatMap((g) => g.lines)} look={look} noBackup={noBackup} />
+            <div className={styles.board}>
+              {groups.map((group) => (
+                // A card per group: its name as a small heading, the lines as rows with a badge (and a bar where a
+                // line carries a number). The button follows the backup lines in the same card (no status line).
+                <div key={group.id} className={styles.card}>
+                  <h2 className={styles.cardTitle}>{group.title}</h2>
+                  <ul
+                    aria-label={group.title}
+                    className={styles.lines}
+                    data-testid={`device-group-${group.id}`}
+                  >
+                    {group.lines.map((line) => (
+                      <li key={line.id}>
+                        <StatusCardLine line={line} />
+                      </li>
+                    ))}
+                  </ul>
+                  {group.id === 'backup' ? (
+                    <Button onClick={() => setExporting(true)} data-testid="device-backup-export">
+                      {tBackup.export}
+                    </Button>
+                  ) : null}
                 </div>
-              );
-            })}
+              ))}
+            </div>
             <p className={styles.more}>{tDevice.page.note}</p>
             {desktop ? <DesktopFacts /> : kind === 'android' ? <PhoneFacts /> : null}
             {desktop ? (
