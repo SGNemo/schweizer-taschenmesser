@@ -71,7 +71,7 @@ describe('Habits page, wide: no garden (QA round 7)', () => {
     expect(card.querySelector('[aria-current]')).toBeNull();
   });
 
-  it('a click on a row opens the detail alone in its column, a close button closes it again', async () => {
+  it('a click on a row opens the detail alone in its column and marks the row', async () => {
     await goalRepo.create(dehnen);
     render(
       <MemoryRouter initialEntries={['/habits']}>
