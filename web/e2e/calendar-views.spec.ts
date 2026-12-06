@@ -274,8 +274,9 @@ test.describe('Calendar: month lines, all-day pane, phone toolbar (UI round 6: S
         ),
       );
       expect(cut).toEqual([]);
-      // Thursday shows its entries as marks and a count.
-      await expect(thursdayCell(page)).toContainText('+3');
+      // Thursday (six entries) shows the number alone, no marks and no „+n“ (QA 7 HD5).
+      await expect(thursdayCell(page).getByTestId('month-dots')).toHaveText('6');
+      await expect(thursdayCell(page)).not.toContainText('+');
     });
 
     test('the toolbar takes at most three rows; the view switch shows every label in full', async ({
