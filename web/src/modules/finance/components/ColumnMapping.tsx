@@ -7,10 +7,10 @@ import { useMemo, useState } from 'react';
 import { parseDateInput } from '@/core/io/dates';
 import { parseLooseAmount } from '@/core/io/amount';
 import type { BankCsvInspection } from '@/core/io/bank';
-import { t } from '@/strings';
 import { Button, SelectField } from '@/ui';
 import type { StoredMapping } from '../bankMemory';
 import styles from './columnMapping.module.css';
+import { tFinance } from '@/strings.finance';
 
 const NONE = '';
 
@@ -84,7 +84,7 @@ export function ColumnMapping({
   busy: boolean;
   onSubmit: (mapping: StoredMapping) => void;
 }) {
-  const s = t.finance.bankMap;
+  const s = tFinance.bankMap;
   const initial = useMemo(() => guessMapping(inspection), [inspection]);
   const [date, setDate] = useState(initial.date);
   const [amount, setAmount] = useState(initial.amount);

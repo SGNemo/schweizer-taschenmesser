@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { onPageBack } from '@/core/shell/backStack';
-import { t } from '@/strings';
 import { Button, Form, Icon, TextField } from '@/ui';
 import {
   biometricStatus,
@@ -11,6 +10,7 @@ import {
 } from '../biometric';
 import { unlockVault, VaultError } from '../vault';
 import styles from '../accounts.module.css';
+import { tAccounts } from '@/strings.accounts';
 
 export function LockScreen() {
   const [password, setPassword] = useState('');
@@ -42,7 +42,7 @@ export function LockScreen() {
       // The OS refused (keystore gone, stale seal, prompt failure): the master password always works.
       result = 'invalid';
     }
-    if (result === 'invalid') setError(t.accounts.biometric.invalid);
+    if (result === 'invalid') setError(tAccounts.biometric.invalid);
     if (result === 'invalid' || result === 'unavailable') {
       setBio(await biometricStatus().catch(() => ({ available: false, enrolled: false })));
     }
@@ -66,10 +66,10 @@ export function LockScreen() {
       setPassword('');
     } catch (e) {
       setPassword('');
-      if (e instanceof VaultError && e.code === 'wrong-password') setError(t.accounts.lock.wrong);
+      if (e instanceof VaultError && e.code === 'wrong-password') setError(tAccounts.lock.wrong);
       else if (e instanceof VaultError && e.code === 'throttled') {
-        setError(t.accounts.lock.throttled(Math.ceil((e.retryInMs ?? 1000) / 1000)));
-      } else setError(t.accounts.lock.corrupt);
+        setError(tAccounts.lock.throttled(Math.ceil((e.retryInMs ?? 1000) / 1000)));
+      } else setError(tAccounts.lock.corrupt);
     } finally {
       setBusy(false);
     }
@@ -78,11 +78,11 @@ export function LockScreen() {
   return (
     <div className={styles.center} ref={root}>
       <p className={styles.intro}>
-        <Icon name="lock" size={18} /> {t.accounts.lock.intro}
+        <Icon name="lock" size={18} /> {tAccounts.lock.intro}
       </p>
       <Form onSubmit={() => void submit()}>
         <TextField
-          label={t.accounts.lock.password}
+          label={tAccounts.lock.password}
           type="password"
           autoComplete="current-password"
           value={password}
@@ -94,11 +94,11 @@ export function LockScreen() {
           data-autofocus
         />
         <Button type="submit" variant="primary" disabled={busy || password === ''}>
-          {busy ? t.accounts.lock.unlocking : t.accounts.lock.unlock}
+          {busy ? tAccounts.lock.unlocking : tAccounts.lock.unlock}
         </Button>
       </Form>
       {bio?.enrolled ? (
-        <Button onClick={() => void unlockWithBiometric()}>{t.accounts.biometric.unlock}</Button>
+        <Button onClick={() => void unlockWithBiometric()}>{tAccounts.biometric.unlock}</Button>
       ) : null}
     </div>
   );

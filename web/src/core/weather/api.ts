@@ -12,7 +12,7 @@ import { codeGroup, rainFrom, type CodeGroup } from './logic';
 export const GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 export const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
 export const AIR_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality';
-const TIMEOUT_MS = 8000;
+export const TIMEOUT_MS = 8000;
 
 export class WeatherError extends Error {
   constructor(message = 'weather') {
@@ -376,13 +376,28 @@ function parse<T>(schema: z.ZodType<T>, body: unknown): T {
   return out.data;
 }
 
+/**
+ * One GET with a hard deadline over request and body: the signal aborts a standard fetch, the timer also ends a fetch
+ * that ignores it (a native shell's, a stalled body), so a search never shows "Suche …" for ever (QA round 7, W2).
+ */
 async function getJson(url: string, f: Fetch): Promise<unknown> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new WeatherError('timeout')), TIMEOUT_MS);
+  });
   try {
-    const res = await f(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-    if (!res.ok) throw new WeatherError(`http ${res.status}`);
-    return await res.json();
+    return await Promise.race([
+      (async () => {
+        const res = await f(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+        if (!res.ok) throw new WeatherError(`http ${res.status}`);
+        return (await res.json()) as unknown;
+      })(),
+      deadline,
+    ]);
   } catch (e) {
     throw e instanceof WeatherError ? e : new WeatherError('network');
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -455,5 +470,48 @@ export async function fetchForecast(
     now: nowOf(c),
     air: parseAir(await airBody),
     soon: soonOf(minutely_15, c.time),
+  };
+}
+
+/** The weather at a place right now: what a clock row shows (clock package 4). `night` from the provider's `is_day`. */
+export interface NowShort {
+  /** °C, rounded. */
+  temp: number;
+  group: CodeGroup;
+  night: boolean;
+}
+
+/** The `current` list of `fetchNow`: the connection log tells the clock's request from the weather's by it. */
+export const NOW_SHORT_FIELDS = 'temperature_2m,weather_code,is_day';
+
+const nowShortSchema = z.object({
+  current: z.object({
+    temperature_2m: z.number().finite(),
+    weather_code: z.number().int(),
+    is_day: z.number().optional(),
+  }),
+});
+
+/**
+ * The lean request of "Wetter bei Orten" in the clock: only temperature, weather code and day/night now, nothing
+ * hourly or daily (the connection log names it by that: `describeRequest`). Sends the rounded position only.
+ */
+export async function fetchNow(
+  lat: number,
+  lon: number,
+  f: Fetch = platformFetch,
+): Promise<NowShort> {
+  const url = `${FORECAST_URL}?${new URLSearchParams({
+    latitude: String(lat),
+    longitude: String(lon),
+    current: NOW_SHORT_FIELDS,
+    timezone: 'auto',
+    forecast_days: '1',
+  })}`;
+  const { current: c } = parse(nowShortSchema, await getJson(url, f));
+  return {
+    temp: Math.round(c.temperature_2m),
+    group: codeGroup(c.weather_code),
+    night: c.is_day === 0,
   };
 }

@@ -2,8 +2,8 @@ import { Editor } from '@tiptap/core';
 import { noteExtensions } from './extensions';
 import { loadImage } from './images';
 import { pageToMarkdown } from '../exchange';
-import { t } from '@/strings';
 import type { Note } from '../schema';
+import { tNotes } from '@/strings.notes';
 
 type Page = Pick<Note, 'title' | 'body'> & { id: string };
 
@@ -21,7 +21,7 @@ const escapeHtml = (s: string) =>
 /** The editor's words for a picture from the net, with its alt text as there. */
 function remoteText(tag: string): string {
   const alt = /\salt="([^"]*)"/i.exec(tag)?.[1];
-  return alt ? `${t.notes.imageRemote} (${alt})` : t.notes.imageRemote;
+  return alt ? `${tNotes.imageRemote} (${alt})` : tNotes.imageRemote;
 }
 
 /** The page as HTML (rendered by an editor that is never shown); pictures of this device are inlined. */

@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { getPlatform } from '@/core/platform';
 import type { NotificationPermissionState } from '@/core/notifications/service';
 import { patchFocusSettings, useFocusSettings } from '@/core/settings/focus';
-import { t } from '@/strings';
 import { Button, Checkbox, SelectField, Segmented } from '@/ui';
 import styles from '../routes/calendar.module.css';
+import { tCalendar } from '@/strings.calendar';
 
 const QUICK = ['none', '60', '1440'] as const;
 
@@ -12,12 +12,12 @@ const QUICK = ['none', '60', '1440'] as const;
 export const NOTIFY_LEADS = [0, 5, 10, 15, 30, 60, 1440] as const;
 export const leadLabel = (m: number): string =>
   m === 0
-    ? t.calendar.notify.atStart
+    ? tCalendar.notify.atStart
     : m === 60
-      ? t.calendar.notify.hour
+      ? tCalendar.notify.hour
       : m === 1440
-        ? t.calendar.notify.day
-        : t.calendar.notify.minutes(m);
+        ? tCalendar.notify.day
+        : tCalendar.notify.minutes(m);
 
 /**
  * "Erinnern: keine · 1 h · 1 Tag" for an appointment with a time. A choice can be remembered
@@ -30,7 +30,7 @@ export function LeadRow({ value, onChange }: { value: string; onChange: (value: 
     getPlatform().notifications.permission(),
   );
   const [other, setOther] = useState(false);
-  const n = t.calendar.notify;
+  const n = tCalendar.notify;
 
   const quick = (QUICK as readonly string[]).includes(value);
   const showSelect = other || !quick;

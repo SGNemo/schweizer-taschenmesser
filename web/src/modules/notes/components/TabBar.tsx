@@ -1,6 +1,6 @@
-import { t } from '@/strings';
 import { Icon, IconButton } from '@/ui';
 import styles from './TabBar.module.css';
+import { tNotes } from '@/strings.notes';
 
 export interface TabEntry {
   id: string;
@@ -20,7 +20,7 @@ export function TabBar({
 }) {
   if (tabs.length < 2) return null;
   return (
-    <nav className={styles.bar} aria-label={t.notes.tabsLabel}>
+    <nav className={styles.bar} aria-label={tNotes.tabsLabel}>
       {tabs.map((tab) => (
         <span key={tab.id} className={tab.active ? `${styles.tab} ${styles.active}` : styles.tab}>
           <button
@@ -31,7 +31,7 @@ export function TabBar({
           >
             {tab.title}
           </button>
-          <IconButton label={t.notes.closeTab(tab.title)} onClick={() => onClose(tab.id)}>
+          <IconButton label={tNotes.closeTab(tab.title)} onClick={() => onClose(tab.id)}>
             <Icon name="close" size={16} />
           </IconButton>
         </span>

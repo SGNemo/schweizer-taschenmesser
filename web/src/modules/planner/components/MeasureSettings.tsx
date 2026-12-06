@@ -10,11 +10,12 @@ import { t } from '@/strings';
 import { Button, Dialog, SettingRow } from '@/ui';
 import { deleteMeasures } from '../measure';
 import { measureRepo } from '../repo';
+import { tPlanner } from '@/strings.planner';
 
 export default function MeasureSettings() {
   const count = useLiveQuery(() => measureRepo.active().count(), []);
   const [open, setOpen] = useState(false);
-  const m = t.planner.measure;
+  const m = tPlanner.measure;
   const remove = async () => {
     setOpen(false);
     await undoableWithToast(m.deleteAll, m.deleted, deleteMeasures);

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { t } from '@/strings';
 import {
   ageDays,
   ageIndex,
@@ -9,6 +8,7 @@ import {
   oldBytes,
   sumBytes,
 } from '../logic/age';
+import { tDisk } from '@/strings.disk';
 
 const NOW_MS = 1_749_945_600_000;
 const NOW = NOW_MS / 1000;
@@ -26,7 +26,7 @@ describe('age of entries', () => {
     expect([0, 29, 30, 181, 182, 364, 365, 729, 730, 1094, 1095, 9000].map(ageIndex)).toEqual([
       0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5,
     ]);
-    expect(t.disk.age.buckets).toHaveLength(6);
+    expect(tDisk.age.buckets).toHaveLength(6);
   });
 
   it('breaks a folder down by age, oldest first, and sums what is a year or older', () => {
@@ -42,13 +42,13 @@ describe('age of entries', () => {
   });
 
   it('says how long ago in plain German', () => {
-    expect(t.disk.age.ago(0)).toBe('heute');
-    expect(t.disk.age.ago(1)).toBe('gestern');
-    expect(t.disk.age.ago(9)).toBe('vor 9 Tagen');
-    expect(t.disk.age.ago(21)).toBe('vor 3 Wochen');
-    expect(t.disk.age.ago(400)).toBe('vor 13 Monaten');
-    expect(t.disk.age.ago(1100)).toBe('vor 3 Jahren');
-    expect(t.disk.age.short(800)).toBe('2 J.');
+    expect(tDisk.age.ago(0)).toBe('heute');
+    expect(tDisk.age.ago(1)).toBe('gestern');
+    expect(tDisk.age.ago(9)).toBe('vor 9 Tagen');
+    expect(tDisk.age.ago(21)).toBe('vor 3 Wochen');
+    expect(tDisk.age.ago(400)).toBe('vor 13 Monaten');
+    expect(tDisk.age.ago(1100)).toBe('vor 3 Jahren');
+    expect(tDisk.age.short(800)).toBe('2 J.');
   });
 
   it('sums query results without counting an entry inside a listed folder twice', () => {

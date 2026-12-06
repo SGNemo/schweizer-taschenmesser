@@ -11,6 +11,7 @@ import { Button, Icon } from '@/ui';
 import type { FreeGoing, FreeResult } from '../free';
 import { longDate, Masked, sentence, shortDate, slot } from './Amounts';
 import styles from './pageBlocks.module.css';
+import { tFinance } from '@/strings.finance';
 
 /** Rows shown before "Alle ‹n› anzeigen". */
 export const COMING_FIRST = 6;
@@ -54,7 +55,7 @@ export function ComingList({
       </h2>
       {going.length === 0 ? (
         <p className={styles.empty} data-testid="coming-empty">
-          {t.finance.page.comingEmpty(shortDate(free.horizon))}
+          {tFinance.page.comingEmpty(shortDate(free.horizon))}
         </p>
       ) : (
         <>
@@ -62,16 +63,16 @@ export function ComingList({
             {shown.map((g, i) => {
               const name = g.label || sources[g.source];
               const when = g.overdue
-                ? t.finance.sheet.deadlinePassed(longDate(g.due ?? g.date))
+                ? tFinance.sheet.deadlinePassed(longDate(g.due ?? g.date))
                 : longDate(g.date);
               return (
                 <li key={`${g.source}-${g.ref}-${g.date}-${i}`}>
                   <Link to={comingLink(g)} className={styles.urow} data-testid="coming-row">
                     <span className="sr-only">
-                      {t.finance.page.srComing(
+                      {tFinance.page.srComing(
                         name,
                         when,
-                        hide ? t.finance.sr.hiddenAmount : money(g.minor),
+                        hide ? tFinance.sr.hiddenAmount : money(g.minor),
                       )}
                     </span>
                     <span className={styles.main} aria-hidden="true">
@@ -79,7 +80,7 @@ export function ComingList({
                       <span className={styles.meta}>
                         {g.overdue ? (
                           <span className={styles.overdue} data-testid="coming-overdue">
-                            {t.finance.sheet.deadlinePassed(shortDate(g.due ?? g.date))}
+                            {tFinance.sheet.deadlinePassed(shortDate(g.due ?? g.date))}
                           </span>
                         ) : (
                           shortDate(g.date)
@@ -108,12 +109,12 @@ export function ComingList({
                 }}
                 data-testid="coming-all"
               >
-                {t.finance.page.comingAll(going.length)}
+                {tFinance.page.comingAll(going.length)}
               </Button>
             </div>
           ) : null}
           <p className={styles.sumLine} data-testid="coming-sum">
-            {sentence(t.finance.page.comingSum(slot(0)), [money(free.goingMinor)], hide)}
+            {sentence(tFinance.page.comingSum(slot(0)), [money(free.goingMinor)], hide)}
           </p>
         </>
       )}

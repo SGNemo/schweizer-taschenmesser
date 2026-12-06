@@ -1,7 +1,8 @@
 import { formatNumber } from '@/core/i18n/format';
 import type { Strings } from '@/strings';
+import type { MailStrings } from '@/strings.mail';
 
-export const mail: Strings['mail'] = {
+export const mail: Strings['mail'] & MailStrings = {
   meta: {
     name: 'Mail',
     description:

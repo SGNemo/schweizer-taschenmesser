@@ -2,11 +2,11 @@ import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { useLang } from '@/core/i18n/lang';
 import type { RemotePad, RemoteView } from '@/core/remote/session';
-import { t } from '@/strings';
 import { Button } from '@/ui';
 import { remoteSession, useRemotePad } from '../session';
 import { stepLink, type PadLine } from '../view';
 import styles from '../remote.module.css';
+import { tRemote } from '@/strings.remote';
 
 /** How often a view asks for the mouse-and-keyboard level by itself before it waits for a touch. */
 const AUTO_TRIES = 2;
@@ -96,7 +96,6 @@ export function LevelState({
   onMedia: () => void;
   className?: string;
 }) {
-  const r = t.remote;
   return (
     <>
       <p className="sr-only" aria-live="polite" data-testid="remote-announce">
@@ -107,21 +106,21 @@ export function LevelState({
         {line.step === 'retry' ? (
           <div>
             <Button onClick={level.retry} data-testid="remote-retry">
-              {r.retry}
+              {tRemote.retry}
             </Button>
           </div>
         ) : null}
         {line.step === 'media' ? (
           <div>
             <Button onClick={onMedia} data-testid="remote-to-media">
-              {r.pad.toMedia}
+              {tRemote.pad.toMedia}
             </Button>
           </div>
         ) : null}
         {line.step === 'unlock' ? (
           <div>
             <Button onClick={level.unlock} data-testid="remote-unlock">
-              {r.pad.unlockStep}
+              {tRemote.pad.unlockStep}
             </Button>
           </div>
         ) : null}

@@ -7,12 +7,12 @@ import { useWeekStart } from '@/core/settings/core';
 import { today } from '@/core/time/dates';
 import { now } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
-import { t } from '@/strings';
 import { Button, Icon, Progress } from '@/ui';
 import { rangeOf, report, sessionMinutes, shiftPeriod, toCsv, type Period } from '../logic';
 import type { Client, Job, Session } from '../schema';
 import { duration } from './format';
 import styles from '../timetrack.module.css';
+import { tTimetrack } from '@/strings.timetrack';
 
 /** Week / month: totals, bars per project and client, amount, CSV. */
 export function Report({
@@ -31,7 +31,7 @@ export function Report({
   const nowMs = now();
   const jobMap = useMemo(() => new Map(jobs.map((j) => [j.id, j])), [jobs]);
   const clientMap = useMemo(() => new Map(clients.map((c) => [c.id, c])), [clients]);
-  const labels = { noJob: t.timetrack.noJob, noClient: t.timetrack.noClient };
+  const labels = { noJob: tTimetrack.noJob, noClient: tTimetrack.noClient };
   const r = report(sessions, jobMap, clientMap, from, to, nowMs, labels);
   const fmt = dateTimeFormat({ day: 'numeric', month: 'short' });
   const range = `${fmt.format(new Date(`${from}T12:00`))} – ${fmt.format(new Date(`${to}T12:00`))}`;
@@ -63,7 +63,7 @@ export function Report({
       data: toCsv(rows),
       mime: 'text/csv',
     });
-    if (res === 'saved') useUiStore.getState().toast(t.timetrack.report.csvDone);
+    if (res === 'saved') useUiStore.getState().toast(tTimetrack.report.csvDone);
   }
 
   const list = (title: string, lines: typeof r.byJob) => (
@@ -88,7 +88,7 @@ export function Report({
 
   return (
     <div data-testid="report">
-      <div className={styles.periodBar} role="group" aria-label={t.timetrack.report.period}>
+      <div className={styles.periodBar} role="group" aria-label={tTimetrack.report.period}>
         {(['week', 'month'] as const).map((p) => (
           <button
             key={p}
@@ -97,7 +97,7 @@ export function Report({
             aria-pressed={period === p}
             onClick={() => setPeriod(p)}
           >
-            {t.timetrack.report[p]}
+            {tTimetrack.report[p]}
           </button>
         ))}
         {/* One group that never breaks: the arrow after the range must not land on a line of its own. */}
@@ -105,7 +105,7 @@ export function Report({
           <Button
             variant="secondary"
             size="sm"
-            aria-label={t.timetrack.report.prev}
+            aria-label={tTimetrack.report.prev}
             onClick={() => setAnchor((a) => shiftPeriod(period, a, -1))}
           >
             <Icon name="chevronLeft" size={18} />
@@ -114,7 +114,7 @@ export function Report({
           <Button
             variant="secondary"
             size="sm"
-            aria-label={t.timetrack.report.next}
+            aria-label={tTimetrack.report.next}
             onClick={() => setAnchor((a) => shiftPeriod(period, a, 1))}
           >
             <Icon name="chevronRight" size={18} />
@@ -122,33 +122,33 @@ export function Report({
         </span>
       </div>
       {r.minutes === 0 ? (
-        <p>{t.timetrack.report.none}</p>
+        <p>{tTimetrack.report.none}</p>
       ) : (
         <>
           <ul className={styles.totals}>
             <li>
-              <span className={styles.meta}>{t.timetrack.report.total}</span>
+              <span className={styles.meta}>{tTimetrack.report.total}</span>
               <strong data-testid="report-total">{duration(r.minutes)}</strong>
             </li>
             <li>
-              <span className={styles.meta}>{t.timetrack.report.billable}</span>
+              <span className={styles.meta}>{tTimetrack.report.billable}</span>
               <strong>{duration(r.billableMinutes)}</strong>
             </li>
             {hasRates ? (
               <li>
-                <span className={styles.meta}>{t.timetrack.report.amount}</span>
+                <span className={styles.meta}>{tTimetrack.report.amount}</span>
                 <strong data-testid="report-amount">{formatMoney(r.cents)}</strong>
               </li>
             ) : null}
           </ul>
-          {list(t.timetrack.report.byJob, r.byJob)}
+          {list(tTimetrack.report.byJob, r.byJob)}
           {r.byClient.length > 1 || r.byClient[0]?.key
-            ? list(t.timetrack.report.byClient, r.byClient)
+            ? list(tTimetrack.report.byClient, r.byClient)
             : null}
-          {hasRates ? <p className={styles.meta}>{t.timetrack.report.roundNote}</p> : null}
+          {hasRates ? <p className={styles.meta}>{tTimetrack.report.roundNote}</p> : null}
           <Button variant="secondary" onClick={() => void exportCsv()}>
             <Icon name="download" size={18} />
-            {t.timetrack.report.csv}
+            {tTimetrack.report.csv}
           </Button>
         </>
       )}

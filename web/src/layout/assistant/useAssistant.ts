@@ -76,6 +76,11 @@ const DEBOUNCE_MS = 150;
 
 /** Live full text hits while typing (debounced). */
 export function useSearchHits(query: string, limit = 5): ResultRow[] {
+  return useSearchState(query, limit).rows;
+}
+
+/** Hits for the typed text, and whether the search for exactly this text has finished. */
+export function useSearchState(query: string, limit = 5): { rows: ResultRow[]; settled: boolean } {
   const states = useModuleStates();
   const [hits, setHits] = useState<{ query: string; rows: ResultRow[] }>({ query: '', rows: [] });
   const q = query.trim();
@@ -97,5 +102,6 @@ export function useSearchHits(query: string, limit = 5): ResultRow[] {
     };
   }, [q, states, limit]);
 
-  return hits.query === q ? hits.rows : [];
+  const settled = hits.query === q;
+  return { rows: settled ? hits.rows : [], settled: q.length < 2 || settled };
 }

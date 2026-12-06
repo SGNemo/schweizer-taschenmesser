@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EFFORTS } from '@/core/ai/providers/types';
 
 /** Which engine answers a chat: the built-in local model or the configured providers (router). */
 export const engineSchema = z.enum(['local', 'router']);
@@ -21,6 +22,8 @@ export const threadSchema = z.object({
   contextModules: z.array(z.string()).default([]),
   tokensIn: z.number().int().nonnegative().default(0),
   tokensOut: z.number().int().nonnegative().default(0),
+  /** Part of `tokensIn` read from the provider's prompt cache (optional: older chats have none). */
+  tokensCached: z.number().int().nonnegative().optional(),
   /** USD, only answers of providers with a known price. */
   costUsd: z.number().nonnegative().default(0),
   /**
@@ -32,6 +35,18 @@ export const threadSchema = z.object({
   providerLabel: z.string().optional(),
   /** Its fingerprint (`providerRef`): the same id on another device or re-created is not the same. */
   providerRef: z.string().optional(),
+  /*
+   * Agent options (cloud only, all optional: absent = the provider entry's own setting). They change
+   * how the provider answers, never what is sent – the privacy rules above stay the same.
+   */
+  /** Model for this chat instead of the provider entry's model. */
+  model: z.string().trim().min(1).max(100).optional(),
+  /** Claude: effort level (`output_config.effort`). */
+  effort: z.enum(EFFORTS).optional(),
+  /** Claude: think before answering. */
+  thinking: z.boolean().optional(),
+  /** Output limit per answer. */
+  maxTokens: z.number().int().min(256).max(64_000).optional(),
 });
 export type Thread = z.output<typeof threadSchema>;
 
@@ -46,6 +61,17 @@ export const messageSchema = z.object({
   providerLabel: z.string().optional(),
   tokensIn: z.number().int().nonnegative().optional(),
   tokensOut: z.number().int().nonnegative().optional(),
+  /** Answers: part of `tokensIn` read from the provider's prompt cache. */
+  tokensCached: z.number().int().nonnegative().optional(),
+  /** Answers: estimated cost in USD (providers with a known price only). */
+  costUsd: z.number().nonnegative().optional(),
+  /** Answers (Claude): the effort level the answer was asked with. */
+  effort: z.enum(EFFORTS).optional(),
+  /**
+   * Answers (Claude): summary of the model's thinking. Shown folded on the answer; the Markdown
+   * export includes it only when the user says so.
+   */
+  thinking: z.string().optional(),
   /** Questions: the text of the user's own data that was attached to this message (as sent). */
   context: z.string().optional(),
   editedAt: z.number().optional(),

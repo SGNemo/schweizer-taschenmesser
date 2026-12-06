@@ -1,7 +1,7 @@
-import { t } from '@/strings';
 import { Button, Icon, ItemRow } from '@/ui';
 import type { CatalogEntry } from '../catalog';
 import { feedKey, hostOf } from '../logic';
+import { tFeeds } from '@/strings.feeds';
 
 /** One source of the starter catalogue: name, site (and region), and "Hinzufügen" – or "Abonniert" once it is in the list. */
 export function CatalogRow({
@@ -16,7 +16,7 @@ export function CatalogRow({
   /** A tap on the name shows the newest articles (network, on that click only). */
   onPreview?: (entry: CatalogEntry) => void;
 }) {
-  const s = t.feeds.catalog;
+  const s = tFeeds.catalog;
   const has = subscribed.has(feedKey(entry.url));
   return (
     <ItemRow

@@ -1,9 +1,9 @@
 import { type FormEvent, type ReactNode, type Ref, useId } from 'react';
-import { t } from '@/strings';
 import { Button, Chip, TextField } from '@/ui';
 import type { FieldKind } from '../fieldKind';
 import styles from '../routes/planner.module.css';
 import { KindAnnouncer, KindPreview } from './KindPreview';
+import { tPlanner } from '@/strings.planner';
 
 /**
  * The planner's one field (planner hub R1): a thing to enter, or a sentence the planner reads („Donnerstag frei“).
@@ -25,7 +25,7 @@ export function Capture({
   onPastePlan,
   preview,
   onAsTask,
-  previewAbove,
+  quietSubmit = false,
   lead,
 }: {
   value: string;
@@ -39,7 +39,7 @@ export function Capture({
   focusOnOpen?: boolean;
   /** The label is said by what surrounds the field (a dialog's title). */
   labelHidden?: boolean;
-  /** `false`: the field without its example chips (the phone's last row; the plus's sheet carries them). */
+  /** `false`: the field without its example chips. */
   examples?: boolean;
   formRef?: Ref<HTMLFormElement>;
   /**
@@ -53,23 +53,21 @@ export function Capture({
    */
   preview?: FieldKind;
   onAsTask?: () => void;
-  /** The phone's last row: the line stands above the field, never under the keyboard. */
-  previewAbove?: boolean;
+  /** A preview is up: its „Übernehmen“ is the view's one filled button, „Eintragen“ steps back. */
+  quietSubmit?: boolean;
   /**
    * The lead chip before the input (A2, package 9): drawn by the page, given the kind K1 shows when it is no task
    * (the chip is then struck through and not applied). Backspace in the empty field removes it.
    */
   lead?: { chip: (struckFor?: string) => ReactNode; onRemove: () => void };
 }) {
-  const examples = Object.values(t.planner.add.examples);
+  const examples = Object.values(tPlanner.add.examples);
   const errorId = useId();
   const kindId = useId();
   const line =
     preview && onAsTask ? <KindPreview reading={preview} onAsTask={onAsTask} id={kindId} /> : null;
   return (
-    // The phone's last row draws the line above the field (CSS order) – in the DOM it stays after it, so Tab reaches
-    // „Als Aufgabe eintragen“ after the field (A11Y).
-    <div className={previewAbove ? styles.lineAbove : undefined}>
+    <div>
       <KindAnnouncer reading={preview} />
       <form
         ref={formRef}
@@ -80,14 +78,14 @@ export function Capture({
       >
         {lead
           ? lead.chip(
-              preview && preview.kind !== 'steps' ? t.planner.kinds.name[preview.kind] : undefined,
+              preview && preview.kind !== 'steps' ? tPlanner.kinds.name[preview.kind] : undefined,
             )
           : null}
         <div className={styles.grow}>
           <TextField
-            label={t.planner.add.label}
+            label={tPlanner.add.label}
             labelHidden={labelHidden}
-            placeholder={t.planner.add.placeholder}
+            placeholder={tPlanner.add.placeholder}
             value={value}
             onChange={(e) => onChange(e.target.value)}
             onPaste={(e) => {
@@ -117,25 +115,26 @@ export function Capture({
             data-autofocus={focusOnOpen || undefined}
           />
         </div>
-        {/* Filled only with text to enter: at rest the room's start is the one filled button (planner-day-look LOOK §1.1). */}
+        {/* Filled only with text to enter, and then the view's one filled button (head and room start step back). At
+            rest the room's start or the head's „Einplanen“ is (planner-day-look LOOK §1.1, QA 7 HD3). */}
         <Button
           type="submit"
-          variant={value.trim() ? 'primary' : 'secondary'}
+          variant={value.trim() && !quietSubmit ? 'primary' : 'secondary'}
           disabled={!value.trim() || reading}
         >
-          {t.planner.add.submit}
+          {tPlanner.add.submit}
         </Button>
       </form>
       {error ? (
         <p id={errorId} className={styles.addError} role="alert" data-testid="planner-add-error">
-          {t.planner.add.error}
+          {tPlanner.add.error}
         </p>
       ) : null}
       {line}
       {withExamples && !line ? (
-        <div className={styles.examples} role="group" aria-label={t.planner.add.examplesLead}>
+        <div className={styles.examples} role="group" aria-label={tPlanner.add.examplesLead}>
           <span className={styles.examplesLead} aria-hidden="true">
-            {t.planner.add.examplesLead}
+            {tPlanner.add.examplesLead}
           </span>
           {examples.map((example) => (
             <Chip

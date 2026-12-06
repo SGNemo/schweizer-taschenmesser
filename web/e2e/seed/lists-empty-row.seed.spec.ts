@@ -7,7 +7,7 @@ import { DESKTOP, openPage, PHONE, startSeeded } from './guards';
  * 1. An empty list's next step is its first entry (M10, follow-up (a) of "Abschlussmessung 2"): one way in – the add
  *    field right under the empty state, its button with the verb ("Artikel eintragen" on a desktop shopping list,
  *    "Eintragen" on the others and on the phone). On the desktop that button is the filled one and "Neue Liste" steps
- *    back; on the phone the plus stays "Neue Liste" (decided) and the button is outlined. No head figure
+ *    back; on the phone the plus is "Neu: Liste" and the button is outlined. No head figure
  *    ("0 offen · 1 Ladenbereich").
  * 2. On the phone a row keeps its pencil on the same line as the entry, ticked rows included (before, a row with price
  *    and quantity broke the pencil onto a second line and was twice as high).
@@ -15,7 +15,10 @@ import { DESKTOP, openPage, PHONE, startSeeded } from './guards';
 
 async function openEmptyList(page: Page, kind: 'Einkauf' | 'Checkliste') {
   await openPage(page, '/lists');
-  await page.getByRole('button', { name: 'Neue Liste' }).first().click();
+  await page
+    .getByRole('button', { name: /^(Neue Liste|Neu: Liste)$/ })
+    .first()
+    .click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Name der Liste').fill('Leere Liste');
   await dialog.getByLabel('Art').selectOption({ label: kind });

@@ -69,9 +69,37 @@ test.describe('Home screen', () => {
     await enable(page, 'accounts');
     await ready(page, '/');
     for (const key of CORE) await expect(page.getByTestId(`widget-${key}`)).toBeVisible();
-    const vault = page.getByTestId('widget-accounts:status');
-    await expect(vault).toContainText('Noch nicht eingerichtet');
-    await expect(vault.getByRole('link', { name: 'Tresor einrichten' })).toBeVisible();
+    // a vault that does not exist yet is no card but one entry of „Noch einzurichten“ (QA round 7 H1)
+    await expect(page.getByTestId('widget-accounts:status')).toHaveCount(0);
+    const vault = page.getByTestId('home-setup-accounts:status');
+    await vault.getByRole('button', { name: 'Passwort-Tresor: Tresor einrichten' }).click();
+    await expect(page).toHaveURL(/\/accounts/);
+  });
+
+  test('QA round 7 H1: "Geld" follows the Heute card; cards that are not set up stand in one row at the end', async ({
+    page,
+  }) => {
+    await enable(page, 'accounts');
+    await ready(page, '/');
+    await expect(page.getByTestId('widget-finance:free')).toBeVisible();
+    const order = await page
+      .locator('[data-testid^="widget-"]')
+      .evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.testid));
+    expect(order.slice(0, 2)).toEqual(['widget-todos:next', 'widget-finance:free']);
+    // weather without a place and a vault not created yet: no card, one entry each with its step
+    const row = page.getByTestId('home-setup-row');
+    await expect(row.getByRole('heading', { name: 'Noch einzurichten' })).toBeVisible();
+    await expect(row.getByTestId('home-setup-weather:today')).toBeVisible();
+    await expect(row.getByTestId('home-setup-accounts:status')).toBeVisible();
+    await expect(page.getByTestId('widget-weather:today')).toHaveCount(0);
+    for (const button of await row.getByRole('button').all()) {
+      const box = await button.boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+    }
+    // the saved layout is untouched: the edit mode still shows the cards
+    await page.getByRole('button', { name: 'Anpassen' }).click();
+    await expect(page.getByTestId('widget-weather:today')).toBeVisible();
+    await expect(page.getByTestId('home-setup-row')).toHaveCount(0);
   });
 
   test('empty widgets offer a next step', async ({ page }) => {
@@ -95,7 +123,7 @@ test.describe('Home screen', () => {
     await page.getByRole('button', { name: 'Karten', exact: true }).click();
     const sheet = page.getByRole('dialog', { name: 'Karten der Übersicht' });
     await expect(sheet).toContainText('Ausblenden betrifft nur die Übersicht');
-    const todos = sheet.getByRole('switch', { name: 'ToDos', exact: true });
+    const todos = sheet.getByRole('switch', { name: 'Heute', exact: true });
     await todos.click();
     await expect(todos).toHaveAttribute('aria-checked', 'false');
     await sheet.getByRole('button', { name: 'Schließen' }).click();
@@ -164,7 +192,7 @@ test.describe('Home screen', () => {
     const items = strip.getByRole('link');
     await expect(items.first()).toContainText('1 ToDo überfällig');
     await expect(items.first()).toHaveAttribute('data-tone', 'danger');
-    await expect(items.nth(1)).toContainText('1 ToDo heute fällig');
+    await expect(items.nth(1)).toContainText('1 ToDo für heute');
     await expect(items.nth(1)).toHaveAttribute('data-tone', 'accent');
 
     // State is never colour only: the overdue row names the day it was due (N08).
@@ -211,7 +239,7 @@ test.describe('Home screen', () => {
     await expect(page.getByRole('region', { name: 'Jetzt wichtig' })).toBeVisible();
     await page
       .getByTestId('widget-todos:next')
-      .getByRole('link', { name: 'ToDos', exact: true })
+      .getByRole('link', { name: 'Heute', exact: true })
       .first()
       .click();
     await expect(page).toHaveURL(/\/todos$/);

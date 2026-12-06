@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { usePageActionStore } from '@/core/shell/pageAction';
@@ -67,20 +67,22 @@ describe('module frame (Identity 4.0: one title row with tabs)', () => {
     expect(screen.queryByTestId('subnav')).toBeNull();
   });
 
-  it('phone: the modules of the area are the one module row inside the head, under the title row', async () => {
+  it('phone: no module row; the title is the switch to a sheet with the modules of the area (QA 7 HD4)', async () => {
     asPhone();
     page('/finance');
     const frame = await screen.findByTestId('module-frame');
+    expect(screen.queryByTestId('subnav')).toBeNull();
+    const row = within(frame).getByTestId('module-title-row');
+    const toggle = within(row).getByRole('button', { name: t.nav.switchModule('Finanzen') });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
     const nav = await screen.findByRole('navigation', { name: t.nav.areaTabs('Geld') });
-    expect(frame.contains(nav)).toBe(true);
+    expect(frame.contains(nav)).toBe(false);
     expect(within(nav).getByRole('link', { name: 'Finanzen' })).toHaveAttribute(
       'aria-current',
       'page',
     );
     expect(within(nav).getAllByRole('link').length).toBeGreaterThan(1);
-    // Title row first, then the module row.
-    const row = within(frame).getByTestId('module-title-row');
-    expect(row.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('the page title (h1) renders inside the title row, exactly once; the eyebrow names the area', async () => {
@@ -151,7 +153,7 @@ describe('module frame (Identity 4.0: one title row with tabs)', () => {
     expect(screen.queryByTestId('ai-write-button')).toBeNull();
   });
 
-  it('phone: the head holds no control; the page action is declared for the plus in the bottom bar', async () => {
+  it('phone: the head holds no control but the module switch; the page action is declared for the plus in the bottom bar', async () => {
     asPhone();
     let ran = 0;
     page(
@@ -165,7 +167,12 @@ describe('module frame (Identity 4.0: one title row with tabs)', () => {
     );
     const frame = await screen.findByTestId('module-frame');
     const row = within(frame).getByTestId('module-title-row');
-    expect(within(row).queryAllByRole('button')).toEqual([]);
+    // QA 7 HD4: the title as the module switch is the one exception.
+    expect(
+      within(row)
+        .queryAllByRole('button')
+        .map((b) => b.dataset.testid),
+    ).toEqual(['module-switch']);
     expect(within(row).queryAllByRole('link')).toEqual([]);
     expect(screen.queryByRole('button', { name: 'Neue Buchung' })).toBeNull();
     // What is left of the page's actions stays reachable, as a row in the page.
@@ -241,13 +248,19 @@ describe('module frame (Identity 4.0: one title row with tabs)', () => {
     expect(within(frame).queryByTestId('hour-strip')).toBeNull();
   });
 
-  it('stage head: the frame draws the signature on the stage until the page fills the slot', async () => {
+  it('stage head: the title row on plain ground above the picture, no mark of the frame of its own (QA 7 W6)', async () => {
     const { unmount } = page('/weather', <PageHeader title="Wetter" />);
     const frame = await screen.findByTestId('module-frame');
+    expect(frame).toHaveAttribute('data-head', 'stage');
     expect(frame).toHaveAttribute('data-slot', 'L');
-    const slot = within(frame).getByTestId('module-signature');
-    expect(slot).toHaveAttribute('data-default', 'true');
-    expect(slot.querySelector('[data-signature="sky"]')).not.toBeNull();
+    // The title row is not on the picture: it is no part of the stage's surface.
+    const stage = within(frame).getByTestId('module-stage');
+    expect(stage.contains(within(frame).getByTestId('module-title-row'))).toBe(false);
+    // The lone icon is gone: the frame draws no default signature.
+    expect(frame.querySelector('[data-signature="sky"]:not([data-head])')).toBeNull();
+    expect(
+      within(frame).getByTestId('module-signature').querySelector('[data-signature]'),
+    ).toBeNull();
     unmount();
     page(
       '/weather',
@@ -261,8 +274,7 @@ describe('module frame (Identity 4.0: one title row with tabs)', () => {
     const frame2 = await screen.findByTestId('module-frame');
     const slot2 = within(frame2).getByTestId('module-signature');
     expect(await within(slot2).findByTestId('own-signature')).toBeVisible();
-    expect(slot2).not.toHaveAttribute('data-default');
-    expect(slot2.querySelector('[data-signature="sky"]')).toBeNull();
+    expect(within(frame2).getByTestId('module-stage').contains(slot2)).toBe(true);
     // On a stage there is no second place for it in the page.
     expect(screen.queryByTestId('module-below')).toBeNull();
   });

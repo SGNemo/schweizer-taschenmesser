@@ -7,9 +7,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { getPlatform, setPlatform } from '@/core/platform';
 import { getSecurityPrefs, resetSecurityPrefsCache } from '@/core/security/prefs';
 import { BackupExportForm } from '@/core/backup/BackupExport';
-import { t } from '@/strings';
 import { tSecurity } from '@/strings.security';
 import { AccessSection, ProtectSection } from './SecuritySections';
+import { tBackup } from '@/strings.backup';
 
 const s = tSecurity.get();
 const inRouter = (ui: React.ReactNode) => render(<MemoryRouter>{ui}</MemoryRouter>);
@@ -37,12 +37,12 @@ describe('Schutz auf diesem Gerät', () => {
         <BackupExportForm />
       </>,
     );
-    expect(screen.getByRole('button', { name: t.backup.export })).toBeTruthy();
+    expect(screen.getByRole('button', { name: tBackup.export })).toBeTruthy();
     await userEvent.click(screen.getByRole('switch', { name: s.protect.encryptedOnly }));
     expect(getSecurityPrefs().encryptedOnly).toBe(true);
-    expect(screen.queryByRole('button', { name: t.backup.export })).toBeNull();
-    expect(screen.queryByText(t.backup.plainHint)).toBeNull();
-    expect(screen.getByRole('button', { name: t.backup.encryptedExport })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: tBackup.export })).toBeNull();
+    expect(screen.queryByText(tBackup.plainHint)).toBeNull();
+    expect(screen.getByRole('button', { name: tBackup.encryptedExport })).toBeTruthy();
   });
 
   it('leads to the bug-report preview', () => {

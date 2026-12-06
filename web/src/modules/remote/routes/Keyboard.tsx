@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RemotePcState, RemoteKeyAction } from '@/core/platform/types';
 import type { RemoteView, TypeResult } from '@/core/remote/session';
-import { t } from '@/strings';
 import { Button, NoReadAid, TextField, useMediaQuery } from '@/ui';
 import { remoteSession } from '../session';
 import { describePad } from '../view';
 import styles from '../remote.module.css';
 import { LevelState, useMouseLevel } from './level';
+import { tRemote } from '@/strings.remote';
 
 /**
  * Tastatur: type, read, send. One field with the focus – the phone's own keyboard opens at once,
@@ -30,7 +30,7 @@ export function Keyboard({
   tick: () => void;
   onMedia: () => void;
 }) {
-  const k = t.remote.keys;
+  const k = tRemote.keys;
   const level = useMouseLevel(view);
   const line = describePad(view, level.pad, last);
   const [text, setText] = useState('');

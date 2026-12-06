@@ -226,6 +226,9 @@ export const HINT_RANK = {
   // Package 2a: the one-time offer of daily routines not in the plan – before the passed trainings, whose candidate
   // stands on every today (it draws nothing when none passed) and would hide it.
   routinesOffer: 5,
+  // QA 7 P10: the next deadline in the room, a quiet line – after the one-time offer, before the passed trainings
+  // (whose candidate stands on every today).
+  deadline: 5.5,
   trainings: 6,
 } as const;
 

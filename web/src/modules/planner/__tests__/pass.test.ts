@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { PlannableEntry } from '@/core/modules/contributions';
 import type { Board, BoardDay, BoardRow, OpenRow, WaitingRow } from '../board';
 import {
+  lateNote,
   leftKeys,
   listedKeys,
   offered,
@@ -184,5 +185,38 @@ describe('stored values are untrusted', () => {
     expect(readDraft('x')).toBeUndefined();
     expect(readKeys(['a', null])).toEqual(['a']);
     expect(readKeys({})).toBeUndefined();
+  });
+});
+
+describe('QA 7 P19/P20: „Frist vorbei“ is named once, and both lists agree', () => {
+  const l = passLists(
+    board({
+      open: [open('a', '2026-11-05')],
+      late: [
+        row('r1', { late: true }, { moduleId: 'invoices', kind: 'invoice' }),
+        row('r2', { late: true }, { moduleId: 'invoices', kind: 'invoice' }),
+        row('k', { late: true }, { moduleId: 'subscriptions', kind: 'cancel' }),
+      ],
+    }),
+    undefined,
+    TODAY,
+  );
+  const late = l.left.filter((r) => r.late);
+  // Step 1 shows the two payments (a cancellation takes no tick there).
+  const shown = l.left.filter((r) => r.title !== 'k');
+
+  it('step 1 names the late thing it cannot tick, so „Von vorher“ 2 + 1 = „Frist vorbei“ 3', () => {
+    expect(lateNote(1, 1, late, shown)).toBe(
+      '1 weiteres steht unter „Frist vorbei“ – erledigt wird es dort.',
+    );
+    expect(lateNote(1, 1, late, l.left)).toBeUndefined();
+  });
+
+  it('steps 2 and 3 say nothing when step 1 was shown; a skipped step 1 hands the line to step 2', () => {
+    expect(lateNote(2, 1, late, shown)).toBeUndefined();
+    expect(lateNote(3, 1, late, shown)).toBeUndefined();
+    expect(lateNote(2, 2, late, shown)).toBe('3 stehen unter „Frist vorbei“.');
+    expect(lateNote(3, 2, late, shown)).toBeUndefined();
+    expect(lateNote(1, 1, [], [])).toBeUndefined();
   });
 });

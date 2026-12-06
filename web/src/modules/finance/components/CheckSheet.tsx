@@ -26,6 +26,7 @@ import type { BankRule } from '../rules';
 import { useFinanceData, useFree } from '../summary';
 import { Masked, Num, plain, sentence, shortDate, slot } from './Amounts';
 import styles from './CheckSheet.module.css';
+import { tFinance } from '@/strings.finance';
 
 /** Announcements wait until typing pauses (A11Y §4: "12,9" after "1", "12" is one announcement). */
 const ANNOUNCE_MS = 500;
@@ -282,8 +283,8 @@ function CheckBody({
     else
       toast(
         category
-          ? plain(t.finance.capture.done(slot(0), category.name), [money(amount)], hide)
-          : plain(t.finance.capture.doneBare(slot(0)), [money(amount)], hide),
+          ? plain(tFinance.capture.done(slot(0), category.name), [money(amount)], hide)
+          : plain(tFinance.capture.doneBare(slot(0)), [money(amount)], hide),
         created.undoId !== undefined
           ? {
               label: t.ui.undo,

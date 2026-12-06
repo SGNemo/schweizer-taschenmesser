@@ -2,8 +2,8 @@ import { Link } from 'react-router';
 import { refKey, refOfKey } from '@/core/entitylinks/types';
 import { useResolvedLinks } from '@/core/modules/contributions';
 import type { LinkState } from '@/core/modules/types';
-import { t } from '@/strings';
 import styles from '../timetrack.module.css';
+import { tTimetrack } from '@/strings.timetrack';
 
 const NONE: never[] = [];
 
@@ -34,7 +34,7 @@ export function SessionSourceLink({
     <Link
       to={source.to}
       onClick={onLeave}
-      aria-label={t.timetrack.source.open(source.title)}
+      aria-label={tTimetrack.source.open(source.title)}
       data-testid="session-source"
     >
       {source.title}
@@ -54,7 +54,7 @@ export function SessionSourceLine({
   if (!source) return null;
   return (
     <p className={styles.meta}>
-      {t.timetrack.source.label}: <SessionSourceLink source={source} onLeave={onLeave} />
+      {tTimetrack.source.label}: <SessionSourceLink source={source} onLeave={onLeave} />
     </p>
   );
 }

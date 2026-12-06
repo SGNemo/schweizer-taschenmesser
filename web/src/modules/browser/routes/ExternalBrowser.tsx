@@ -12,6 +12,7 @@ import { displayUrl, isWebUrl } from '../lib/urlPolicy';
 import { bookmarkRepo, historyRepo } from '../repo';
 import { settings, type BrowserPrefs } from '../settings';
 import styles from './BrowserPage.module.css';
+import { tBrowser } from '@/strings.browser';
 
 /**
  * Browser on Android: the page itself opens in a Chrome Custom Tab (the system browser inside the
@@ -48,7 +49,7 @@ export default function ExternalBrowser() {
       try {
         await getPlatform().app.openUrl(res.url);
       } catch {
-        toast(t.browser.external.failed);
+        toast(tBrowser.external.failed);
       }
     }
   }
@@ -56,10 +57,10 @@ export default function ExternalBrowser() {
   async function toggleBookmark() {
     if (!isWebUrl(last)) return;
     if (marked) {
-      await deleteWithUndo(() => bookmarkRepo.remove(marked.id), t.browser.bookmarks.removed);
+      await deleteWithUndo(() => bookmarkRepo.remove(marked.id), tBrowser.bookmarks.removed);
     } else {
       await bookmarkRepo.create({ title: displayUrl(last), url: last });
-      toast(t.browser.bookmarks.added);
+      toast(tBrowser.bookmarks.added);
     }
   }
 
@@ -75,33 +76,33 @@ export default function ExternalBrowser() {
       >
         <div className={styles.address}>
           <TextField
-            label={t.browser.toolbar.address}
+            label={tBrowser.toolbar.address}
             labelHidden
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={t.browser.toolbar.address}
+            placeholder={tBrowser.toolbar.address}
             data-autofocus
           />
         </div>
-        <IconButton label={t.browser.toolbar.go} onClick={() => void open(text)}>
+        <IconButton label={tBrowser.toolbar.go} onClick={() => void open(text)}>
           <Icon name="search" />
         </IconButton>
         <IconButton
-          label={marked ? t.browser.toolbar.removeBookmark : t.browser.toolbar.addBookmark}
+          label={marked ? tBrowser.toolbar.removeBookmark : tBrowser.toolbar.addBookmark}
           disabled={!isWebUrl(last)}
           onClick={() => void toggleBookmark()}
         >
           <Icon name="star" />
         </IconButton>
       </form>
-      <p className={styles.muted}>{t.browser.external.hint}</p>
+      <p className={styles.muted}>{tBrowser.external.hint}</p>
 
       <div className={styles.panel}>
-        <h2>{t.browser.bookmarks.title}</h2>
+        <h2>{tBrowser.bookmarks.title}</h2>
         {marks && marks.length === 0 ? (
-          <p className={styles.muted}>{t.browser.external.noBookmarks}</p>
+          <p className={styles.muted}>{tBrowser.external.noBookmarks}</p>
         ) : null}
-        <ItemList label={t.browser.bookmarks.title}>
+        <ItemList label={tBrowser.bookmarks.title}>
           {(marks ?? []).map((m) => (
             <ItemRow
               key={m.id}
@@ -112,10 +113,7 @@ export default function ExternalBrowser() {
                 <IconButton
                   label={t.actions.delete}
                   onClick={() =>
-                    void deleteWithUndo(
-                      () => bookmarkRepo.remove(m.id),
-                      t.browser.bookmarks.removed,
-                    )
+                    void deleteWithUndo(() => bookmarkRepo.remove(m.id), tBrowser.bookmarks.removed)
                   }
                 >
                   <Icon name="trash" />
@@ -126,8 +124,8 @@ export default function ExternalBrowser() {
         </ItemList>
         {visits && visits.length > 0 ? (
           <>
-            <h2>{t.browser.start.recent}</h2>
-            <ItemList label={t.browser.start.recent}>
+            <h2>{tBrowser.start.recent}</h2>
+            <ItemList label={tBrowser.start.recent}>
               {visits.map((v) => (
                 <ItemRow
                   key={v.id}

@@ -25,6 +25,7 @@ import {
 import { createCategory, removeCategory, writeCategory } from '../repo';
 import { CATEGORY_ICONS, NO_CATEGORY, type CategoryIcon } from '../schema';
 import styles from './CategoryDialog.module.css';
+import { tVault } from '@/strings.vault';
 
 type Mode = { kind: 'list' } | { kind: 'edit'; id: string | null } | { kind: 'remove'; id: string };
 
@@ -98,8 +99,8 @@ export function CategoryDialog({
     }
     body.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
   }, [open, mode]);
-  const names = t.vault.categories;
-  const a = t.vault.categoryAdmin;
+  const names = tVault.categories;
+  const a = tVault.categoryAdmin;
   const editing = mode.kind === 'edit' ? cats.find((c) => c.id === mode.id) : undefined;
   const removing = mode.kind === 'remove' ? cats.find((c) => c.id === mode.id) : undefined;
   // Gone meanwhile (another device): back to the list instead of a form about nothing.
@@ -184,8 +185,8 @@ function CategoryList({
   onRemove: (cat: ResolvedCategory) => void;
   onClose: () => void;
 }) {
-  const names = t.vault.categories;
-  const a = t.vault.categoryAdmin;
+  const names = tVault.categories;
+  const a = tVault.categoryAdmin;
   const movable = cats.filter((c) => !c.fixed);
   const list = useRef<HTMLUListElement>(null);
   // One move at a time: a second click before every write of the first has landed would compute from a
@@ -246,9 +247,7 @@ function CategoryList({
               </span>
               <span className={styles.name}>
                 <span>{name}</span>
-                {n === undefined ? null : (
-                  <span className={styles.meta}>{t.vault.docCount(n)}</span>
-                )}
+                {n === undefined ? null : <span className={styles.meta}>{tVault.docCount(n)}</span>}
               </span>
               {c.fixed ? null : (
                 <span className={styles.tools}>
@@ -314,8 +313,8 @@ function EditForm({
   cats: readonly ResolvedCategory[];
   onDone: () => void;
 }) {
-  const names = t.vault.categories;
-  const a = t.vault.categoryAdmin;
+  const names = tVault.categories;
+  const a = tVault.categoryAdmin;
   const [name, setName] = useState(cat ? categoryLabel(cat, names) : '');
   const [tone, setTone] = useState(cat?.tone ?? cats.filter((c) => !c.fixed).length % 6);
   const [icon, setIcon] = useState<CategoryIcon>(cat?.icon ?? 'files');
@@ -352,7 +351,7 @@ function EditForm({
   return (
     <Form
       onSubmit={() =>
-        void save().catch(() => useUiStore.getState().toast(t.vault.categoryAdmin.failed))
+        void save().catch(() => useUiStore.getState().toast(tVault.categoryAdmin.failed))
       }
     >
       <TextField
@@ -423,8 +422,8 @@ function RemoveForm({
   docIds: readonly string[];
   onDone: (removed: boolean) => void;
 }) {
-  const names = t.vault.categories;
-  const a = t.vault.categoryAdmin;
+  const names = tVault.categories;
+  const a = tVault.categoryAdmin;
   const [target, setTarget] = useState<string>(NO_CATEGORY);
   const name = categoryLabel(cat, names);
   const targets = cats.filter((c) => c.id !== cat.id);
@@ -446,7 +445,7 @@ function RemoveForm({
   return (
     <Form
       onSubmit={() =>
-        void remove().catch(() => useUiStore.getState().toast(t.vault.categoryAdmin.failed))
+        void remove().catch(() => useUiStore.getState().toast(tVault.categoryAdmin.failed))
       }
     >
       <p className={styles.lead} data-testid="vault-category-in-use">

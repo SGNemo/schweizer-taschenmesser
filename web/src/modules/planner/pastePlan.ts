@@ -23,6 +23,8 @@ export interface PastedPlan {
   things: PastedThing[];
   /** Lines that are no things (chat prose, other collections, subtasks): the preview says so, without a figure. */
   skipped: number;
+  /** QA 7 P8: ticked lines of a task list („- [x] …“) – already done, kept out and named in the preview. */
+  done?: number;
   /** „Ziel fürs Wochenende: Wohnung frei bekommen“ (P2): the goal of the days the paste names, text only. */
   goal?: string;
 }
@@ -267,6 +269,7 @@ function readText(text: string, today: string): PastedPlan {
   let when: PasteWhen = { kind: 'none' };
   const things: PastedThing[] = [];
   let skipped = 0;
+  let done = 0;
   // The last day heading so far: later weekday names go on from it.
   let lastDay: string | undefined;
   let goal: string | undefined;
@@ -288,9 +291,12 @@ function readText(text: string, today: string): PastedPlan {
       if (heading.kind === 'day') lastDay = heading.date;
       continue;
     }
-    // A task list („- [ ] …“): the box goes, a ticked one („[x]“) is done and stays out.
+    // A task list („- [ ] …“): the box goes, a ticked one („[x]“) is done: it stays out and is counted (P8).
     const body = line.replace(BULLET_RE, '');
-    if (DONE_RE.test(line) || DONE_RE.test(body)) continue;
+    if (DONE_RE.test(line) || DONE_RE.test(body)) {
+      done++;
+      continue;
+    }
     // A remark of a copied plan – a fixed time in brackets, „(18:00–19:30 Training)“ – also when a chat bullets it.
     // Any other line in brackets stays a thing („- (Wäsche, falls Zeit)“).
     if (/^\(\d{1,2}:\d{2}.*\)$/.test(line.replace(BULLET_RE, ''))) continue;
@@ -315,7 +321,13 @@ function readText(text: string, today: string): PastedPlan {
     if (!title) continue;
     things.push({ title, when, ...(minutes ? { minutes } : {}) });
   }
-  return { format: 'text', things: dedupe(things), skipped, ...(goal ? { goal } : {}) };
+  return {
+    format: 'text',
+    things: dedupe(things),
+    skipped,
+    ...(done ? { done } : {}),
+    ...(goal ? { goal } : {}),
+  };
 }
 
 /** One thing per title: the first mention wins (a chat repeats a thing in a summary). */

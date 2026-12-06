@@ -154,7 +154,7 @@ describe('weather widget: scene as the background (variant B) or the porthole (v
     expect(w).toHaveTextContent('klar · ab 15 Uhr Regen');
   });
 
-  it('"Bilder: Aufgeräumt": the plain card with the porthole, in colour; "Verspielt" keeps the scene', async () => {
+  it('"Bilder: Aufgeräumt" and "Dezent": the plain card with the porthole, in colour; "Verspielt" keeps the scene (QA round 7, B3)', async () => {
     await cached();
     useUiStore.getState().setPictures('tidy');
     renderWidget();
@@ -169,18 +169,26 @@ describe('weather widget: scene as the background (variant B) or the porthole (v
     cleanup();
     useUiStore.getState().setPictures('subtle');
     renderWidget();
+    const subtle = await screen.findByTestId('weather-widget');
+    await waitFor(() => expect(subtle).toHaveAttribute('data-variant', 'porthole'));
+    expect(within(subtle).queryByTestId('weather-scene')).toBeNull();
+    cleanup();
+    useUiStore.getState().setPictures('playful');
+    renderWidget();
     const again = await screen.findByTestId('weather-widget');
     await waitFor(() => expect(again).toHaveAttribute('data-variant', 'scene'));
   });
 
-  it('"Bilder: Aufgeräumt" draws the head at "Schlicht" whatever "Bild im Wetter-Kopf" says', async () => {
+  it('"Bilder: Aufgeräumt" and "Dezent" draw the head at "Schlicht" whatever "Bild im Wetter-Kopf" says (W5)', async () => {
     await setWeatherScene('motion');
-    useUiStore.getState().setPictures('tidy');
-    renderHead();
-    const scene = await screen.findByTestId('weather-scene');
-    await waitFor(() => expect(scene).toHaveAttribute('data-level', 'plain'));
-    expect(scene).not.toHaveAttribute('data-motion');
-    cleanup();
+    for (const pictures of ['tidy', 'subtle'] as const) {
+      useUiStore.getState().setPictures(pictures);
+      renderHead();
+      const scene = await screen.findByTestId('weather-scene');
+      await waitFor(() => expect(scene).toHaveAttribute('data-level', 'plain'));
+      expect(scene).not.toHaveAttribute('data-motion');
+      cleanup();
+    }
     useUiStore.getState().setPictures('playful');
     renderHead();
     const full = await screen.findByTestId('weather-scene');

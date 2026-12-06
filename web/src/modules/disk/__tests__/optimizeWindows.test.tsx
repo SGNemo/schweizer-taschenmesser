@@ -6,11 +6,11 @@ import { deleteMeta } from '@/core/db/metaKv';
 import type { DiskService } from '@/core/platform/disk';
 import { createFakeDisk } from '@/core/platform/fakeDisk';
 import type { CareTool, OptRead, StartupItem } from '@/core/platform/optimize';
-import { t } from '@/strings';
 import { GuidedCard } from '../components/GuidedCard';
 import { OptimizeTab } from '../components/OptimizeTab';
 import { ansehenRows, gpuSchedGuide, machineGuide, ramRow, windowsRows } from '../logic/optimize';
 import { FOLD_KEYS } from '../optimizeFolds';
+import { tDisk } from '@/strings.disk';
 
 /**
  * PC optimieren package 3: "Macht Windows selbst" (jumps, the guided cards A3 and G5) and "Nur
@@ -166,19 +166,19 @@ describe('logic: rows of "Nur zum Ansehen"', () => {
 });
 
 describe('words (COPY.md)', () => {
-  const r = t.disk.opt.guide.machine.result;
+  const r = tDisk.opt.guide.machine.result;
   it('A3 result: every form of one and of several programs', () => {
     expect(r(1, 1)).toBe('Das Programm startet weiter für alle Konten.');
     expect(r(0, 1)).toBe('Das Programm startet nicht mehr für alle Konten.');
     expect(r(1, 4)).toBe('Jetzt startet 1 von 4 Programmen für alle Konten.');
     expect(r(2, 4)).toBe('Jetzt starten 2 von 4 Programmen für alle Konten.');
     expect(r(0, 4)).toBe('Keines der 4 Programme startet mehr für alle Konten.');
-    expect(t.disk.opt.guide.machine.lead(1)).toMatch(/^Dieses Programm startet/);
-    expect(t.disk.opt.guide.machine.lead(4)).toMatch(/^Diese 4 Programme starten/);
+    expect(tDisk.opt.guide.machine.lead(1)).toMatch(/^Dieses Programm startet/);
+    expect(tDisk.opt.guide.machine.lead(4)).toMatch(/^Diese 4 Programme starten/);
   });
 
   it('no step says "Administrator" without saying Windows asks itself', () => {
-    const g = t.disk.opt.guide;
+    const g = tDisk.opt.guide;
     for (const text of [...g.machine.steps, ...g.gpuSched.steps])
       expect(text).not.toMatch(/Administrator/);
     expect(g.machine.lead(2)).toMatch(/Windows fragt dann selbst nach/);

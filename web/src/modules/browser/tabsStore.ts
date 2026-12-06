@@ -3,10 +3,10 @@ import { getPlatform } from '@/core/platform';
 import type { BrowserBounds, BrowserEvent } from '@/core/platform/browser';
 import { getSettings } from '@/core/settings/settings';
 import { useUiStore } from '@/stores/ui';
-import { t } from '@/strings';
 import { isWebUrl } from './lib/urlPolicy';
 import { historyRepo } from './repo';
 import { settings } from './settings';
+import { tBrowser } from '@/strings.browser';
 
 export interface Tab {
   id: number;
@@ -143,7 +143,7 @@ function onEvent(e: BrowserEvent): void {
       patch(e.tab, { held: e.url, loading: false });
       break;
     case 'popupBlocked':
-      useUiStore.getState().toast(t.browser.popupBlocked);
+      useUiStore.getState().toast(tBrowser.popupBlocked);
       break;
     case 'download':
       // Never saved by the webview: the address is offered to the Downloads module (a click starts it).
@@ -158,7 +158,7 @@ function onEvent(e: BrowserEvent): void {
         patch(e.tab, { hosts: [...tab.hosts, e.host] });
       break;
     case 'unfiltered':
-      useUiStore.getState().toast(t.browser.unfiltered);
+      useUiStore.getState().toast(tBrowser.unfiltered);
       break;
   }
 }

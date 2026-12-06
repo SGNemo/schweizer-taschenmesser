@@ -7,7 +7,7 @@ import type {
   RemoteView,
 } from '@/core/remote/session';
 import { settingsPath } from '@/core/settings/registry/paths';
-import { t } from '@/strings';
+import { tRemote } from '@/strings.remote';
 
 /** The one step a state offers. */
 export type RemoteStep = 'retry' | 'pair' | 'disable';
@@ -26,7 +26,7 @@ export interface RemoteLine {
  * session keeps showing it quietly instead of an error.
  */
 export function describe(view: RemoteView, last: RemotePcState | undefined): RemoteLine {
-  const r = t.remote.state;
+  const r = tRemote.state;
   switch (view.kind) {
     case 'connected':
       return { text: pcLine(view.pc), usable: true };
@@ -89,7 +89,7 @@ export function describePad(
   const line = describe(view, last);
   if (line.step || view.kind !== 'connected')
     return { text: line.text, step: line.step, live: false, waiting: !line.step && line.usable };
-  const p = t.remote.pad;
+  const p = tRemote.pad;
   switch (pad.kind) {
     case 'not-granted':
       return { text: p.notGranted, step: 'media', live: false, waiting: false };
@@ -100,11 +100,11 @@ export function describePad(
     case 'locked':
       // the PC said so when it was asked; unlocked since, a touch asks again
       if (!view.pc.locked) return { text: line.text, live: false, waiting: true };
-      return { text: t.remote.state.locked, step: 'media', live: false, waiting: false };
+      return { text: tRemote.state.locked, step: 'media', live: false, waiting: false };
     case 'ready':
       // the PC was locked meanwhile: the session stays, nothing moves
       if (view.pc.locked)
-        return { text: t.remote.state.locked, step: 'media', live: false, waiting: false };
+        return { text: tRemote.state.locked, step: 'media', live: false, waiting: false };
       return { text: pad.noLock ? p.noLock : line.text, live: true, waiting: false };
     case 'off':
     case 'opening':
@@ -114,7 +114,7 @@ export function describePad(
 
 /** The PC's state in words: volume (or "Ton aus"), and that it is locked. */
 export function pcLine(pc: RemotePcState): string {
-  const r = t.remote.state;
+  const r = tRemote.state;
   const sound = pc.mute ? r.muted : pc.volume === null ? r.volumeUnknown : r.volume(pc.volume);
   return pc.locked ? `${sound} · ${r.pcLocked}` : sound;
 }
@@ -122,11 +122,11 @@ export function pcLine(pc: RemotePcState): string {
 /** Where a step leads that is a way out of the page (the page and the widget share it). */
 export function stepLink(step: 'pair' | 'disable'): { to: string; label: string } {
   return step === 'pair'
-    ? { to: settingsPath('sync', 'sync'), label: t.remote.pair }
-    : { to: '/library/remote', label: t.remote.disable };
+    ? { to: settingsPath('sync', 'sync'), label: tRemote.pair }
+    : { to: '/library/remote', label: tRemote.disable };
 }
 
-/** The key of a power action in the texts (`t.remote.power.action` and friends). */
+/** The key of a power action in the texts (`tRemote.power.action` and friends). */
 export const POWER_KEY = {
   'shut-down': 'shutDown',
   restart: 'restart',
@@ -137,7 +137,7 @@ export const POWER_KEY = {
 
 /** Where power stands, as one calm sentence; `undefined` while nothing is going on. */
 export function powerText(phase: RemotePowerPhase): string | undefined {
-  const p = t.remote.power;
+  const p = tRemote.power;
   switch (phase.kind) {
     case 'idle':
       return undefined;
@@ -173,7 +173,7 @@ export function powerText(phase: RemotePowerPhase): string | undefined {
 
 /** Where a program start stands, as one calm sentence; `undefined` while nothing is going on. */
 export function programText(phase: RemoteProgramPhase): string | undefined {
-  const p = t.remote.programs;
+  const p = tRemote.programs;
   switch (phase.kind) {
     case 'idle':
       return undefined;

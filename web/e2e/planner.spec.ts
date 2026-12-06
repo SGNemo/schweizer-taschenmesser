@@ -43,12 +43,11 @@ async function enablePlanner(page: Page, extra: string[] = []) {
 }
 
 /**
- * A ToDo through the planner's own field; the run follows and the row appears on the board. On the desktop the
- * field is the first thing in the page (planner hub R1); on the phone it is the page's last row (and the plus of
- * the bottom bar opens it as a sheet: the phone test below goes that way).
+ * A ToDo through the planner's own field; the run follows and the row appears on the board. The field is the first
+ * thing in the desktop's column; the phone has none in the page (QA 7 P6: the phone test below uses the plus's sheet).
  */
 async function enter(page: Page, text: string) {
-  const field = page.getByRole('textbox', { name: 'Eintragen oder sagen', exact: true });
+  const field = page.getByRole('textbox', { name: 'Was steht an?', exact: true });
   await expect(field).toBeVisible();
   await field.focus();
   await page.keyboard.insertText(text);
@@ -224,6 +223,7 @@ test.describe('Planer (week board, package 1)', () => {
     // The reason sits behind „Warum hier?“ (⋯ → „Mehr“).
     await expect(today(page)).not.toContainText('neu, nach Priorität');
     await today(page).getByRole('button', { name: 'Aktionen für Steuer' }).first().click();
+    await page.getByRole('menuitem', { name: 'Mehr …' }).click();
     await page.getByRole('menuitemcheckbox', { name: 'Warum hier?' }).click();
     await expect(today(page)).toContainText('neu, nach Priorität');
   });
@@ -280,11 +280,11 @@ test.describe('Planer (week board, package 1)', () => {
     await enablePlanner(page);
     await page.setViewportSize({ width: 1920, height: 1080 });
     await ready(page, OVERVIEW);
-    const field = page.getByLabel('Eintragen oder sagen', { exact: true });
+    const field = page.getByLabel('Was steht an?', { exact: true });
     await expect(field).toBeVisible();
     // Field first (planner hub R1, D3): it is the first control of the page, focused on arrival, above the week.
     await expect(field).toBeFocused();
-    await expect(field).toHaveAttribute('placeholder', 'Was steht an?');
+    await expect(field).toHaveAttribute('placeholder', 'z. B. Steuer 2 Std bis Do');
     const input = (await field.boundingBox())!;
     expect(input.y).toBeLessThanOrEqual(260);
     const band = (await page.getByRole('group', { name: 'Woche' }).boundingBox())!;
@@ -380,14 +380,14 @@ test.describe('Planer (week board, package 1)', () => {
     await expect(preview).toContainText('Was heute offen ist, geht auf die nächsten Tage.');
     await expect(today(page)).toContainText('Blogpost');
     await preview.getByRole('button', { name: 'Übernehmen' }).click();
-    // Now the head follows the thing to the next day that holds it and says that today is free.
-    await expect(headContext(page)).toContainText('morgen, Di. 10. · heute ist frei');
+    // Now the head stays on today (QA 7 P3): no to-dos today, the next day with things is named.
+    await expect(headContext(page)).toContainText('als Nächstes: morgen, Di. 10.');
     await expect(today(page)).toContainText(
-      'Heute ist frei. Der nächste Tag mit Dingen ist Dienstag.',
+      'Heute sind keine ToDos geplant. Die nächsten liegen auf Dienstag.',
     );
     await expect(await day(page, '2026-11-10')).toContainText('Blogpost');
     await page.getByRole('button', { name: 'Rückgängig' }).last().click();
-    await expect(headContext(page)).not.toContainText('heute ist frei');
+    await expect(headContext(page)).not.toContainText('als Nächstes');
     await expect(await day(page, '2026-11-09')).toContainText('Blogpost');
   });
 
@@ -403,9 +403,10 @@ test.describe('Planer (week board, package 1)', () => {
       .getByRole('button', { name: 'Aufgabe eintragen', exact: true })
       .click();
     await expect(page.getByRole('button', { name: /Alte Sache/ }).first()).toBeVisible();
-    // Without the plan the overdue thing is on today.
-    // The count of today is the head's figure, named by its context line ("heute · etwa 60 Min").
-    await expect(page.getByTestId('today-count')).toHaveText('1');
+    // Without the plan the overdue thing waits under „Wartet noch“: one „heute“ for head, section and card (QA 7 Ü6/T3)
+    // keeps a passed due date out of today's figure.
+    await expect(page.locator('[data-group="overdue"]')).toHaveCount(1);
+    await expect(page.getByTestId('today-count')).toHaveCount(0);
     // The planner places nothing by itself (planner rethink, package 1): the thing dated in ToDos sits under
     // „Noch ohne Tag“, on no day. The person lays it on Tuesday: ⋯ → „Verschieben …“ → „Di 10.“.
     await page.goto(OVERVIEW);
@@ -455,8 +456,13 @@ test.describe('Planer (week board, package 1)', () => {
     await expect(page.getByRole('menuitem', { name: /Festnageln/ })).toHaveCount(0);
     await page.getByRole('menuitem', { name: 'Verschieben …' }).click();
     const move = page.getByRole('dialog', { name: 'Verschieben: Keller' });
-    // Four weeks from today, a row per week (package 4); ‹ › page by four weeks.
+    // „Heute · Morgen · Wochenende“ first, then one week from today (QA 7 P31); ‹ › page by a week.
     await expect(move.getByRole('group').first().getByRole('button')).toHaveText([
+      'Heute',
+      'Morgen',
+      'Wochenende',
+    ]);
+    await expect(move.getByRole('group').last().getByRole('button')).toHaveText([
       'Mo 9.',
       'Di 10.',
       'Mi 11.',
@@ -465,8 +471,7 @@ test.describe('Planer (week board, package 1)', () => {
       'Sa 14.',
       'So 15.',
     ]);
-    await expect(move.getByRole('group')).toHaveCount(4);
-    await expect(move.getByRole('group').last().getByRole('button').last()).toHaveText('So 6.');
+    await expect(move.getByRole('group')).toHaveCount(2);
     await move.getByRole('button', { name: 'Mi 11.', exact: true }).click();
     await expect(toast(page)).toContainText('Liegt auf Mi');
     // Nothing else moved: Angebot is still on Monday, alone.
@@ -475,26 +480,26 @@ test.describe('Planer (week board, package 1)', () => {
     const wednesday = await day(page, '2026-11-11');
     const keller = wednesday.locator('li', { hasText: 'Keller' });
     await expect(keller).toBeVisible();
-    await expect(keller).not.toContainText('fest');
+    await expect(keller).not.toContainText('bleibt');
     // The lock is one tap on the row (package 2): a toggle named „Fest an diesem Tag: Keller“; the menu has no entry.
-    const lock = keller.getByRole('button', { name: 'Fest an diesem Tag: Keller' });
+    const lock = keller.getByRole('button', { name: 'Bleibt an diesem Tag: Keller' });
     await expect(lock).toHaveAttribute('aria-pressed', 'false');
     await keller.getByRole('button', { name: 'Aktionen für Keller' }).click();
-    await expect(page.getByRole('menuitem', { name: 'Fest an diesem Tag' })).toHaveCount(0);
+    await expect(page.getByRole('menuitem', { name: /^Bleibt am / })).toHaveCount(0);
     await expect(page.getByRole('menuitem', { name: 'Nicht mehr fest' })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await lock.click();
     await expect(toast(page)).toContainText('Fest am Mi');
     await expect(lock).toHaveAttribute('aria-pressed', 'true');
-    await expect(keller).toContainText('fest');
+    await expect(keller).toContainText('bleibt');
     // „Später“ moves the row to the next day; the lock stays with it and the toast says so.
     await keller.getByRole('button', { name: 'Aktionen für Keller' }).click();
     await page.getByRole('menuitem', { name: 'Später' }).click();
     await expect(toast(page)).toContainText('Keller liegt auf Do · fest');
     const kellerThu = (await day(page, '2026-11-12')).locator('li', { hasText: 'Keller' });
-    const lockThu = kellerThu.getByRole('button', { name: 'Fest an diesem Tag: Keller' });
+    const lockThu = kellerThu.getByRole('button', { name: 'Bleibt an diesem Tag: Keller' });
     await expect(lockThu).toHaveAttribute('aria-pressed', 'true');
-    await expect(kellerThu).toContainText('fest');
+    await expect(kellerThu).toContainText('bleibt');
     await lockThu.click();
     await expect(toast(page)).toContainText('Nicht mehr fest');
     await expect(lockThu).toHaveAttribute('aria-pressed', 'false');
@@ -509,7 +514,7 @@ test.describe('Planer (week board, package 1)', () => {
     await expect(toast(page)).toContainText('Liegt auf Di');
     await expect(await day(page, '2026-11-10')).toContainText('Angebot');
     await ready(page, '/todos?view=soon');
-    await expect(page.getByTestId('plan-mark').first()).toHaveText('Im Plan · Di');
+    await expect(page.getByTestId('plan-mark').first()).toHaveText('Im Plan · Di 10.11.');
     await expect(page.getByRole('button', { name: 'Neu planen' })).toHaveCount(0);
   });
 
@@ -541,7 +546,7 @@ test.describe('Planer (week board, package 1)', () => {
     await page.clock.setFixedTime(new Date('2026-11-11T10:00:00'));
     await ready(page, OVERVIEW);
     await expect(await day(page, '2026-11-11')).toContainText(
-      'Der nächste Tag mit Dingen ist Donnerstag.',
+      'Die nächsten liegen auf Donnerstag.',
     );
     await expect(page.locator('main')).not.toContainText('Keller');
     expect(await laid()).toEqual({ '60 min': '2026-11-09', '45 min': '2026-11-12' });
@@ -584,17 +589,56 @@ test.describe('Planer (week board, package 1)', () => {
     // The first screen is band and sheet; the plus of the bottom bar („Ding“) opens the field as a sheet that
     // takes the focus and stays open for the next entry.
     const plus = page.getByTestId('bottom-plus');
-    await expect(plus).toHaveAccessibleName('Ding eintragen');
+    await expect(plus).toHaveAccessibleName('Neu: Ding');
     await plus.click();
-    const sheet = page.getByRole('dialog', { name: 'Eintragen oder sagen' });
-    const field = sheet.getByRole('textbox', { name: 'Eintragen oder sagen' });
+    const sheet = page.getByRole('dialog', { name: 'Was steht an?' });
+    const field = sheet.getByRole('textbox', { name: 'Was steht an?' });
     await expect(field).toBeFocused();
     await field.fill('Fenster putzen 30min');
     await page.keyboard.press('Enter');
     await expect(field).toHaveValue('');
     await expect(sheet).toBeVisible();
-    await page.keyboard.press('Escape');
+    // Twelve lines one after another (QA 7 P6): the sheet stays, each line says where it lies.
+    const lines = sheet.getByTestId('capture-log').getByRole('listitem');
+    for (let n = 2; n <= 12; n += 1) {
+      await field.fill(`Zeile ${n} 5min`);
+      await page.keyboard.press('Enter');
+      await expect(lines).toHaveCount(n);
+      await expect(field).toHaveValue('');
+    }
+    await expect(lines.first()).toContainText('Zeile 12');
+    await expect(lines.first()).toContainText('Liegt auf');
+    await expect(lines.last()).toContainText('Fenster putzen');
+    // Nothing the sheet needs lies under the bottom bar or off the screen, and nothing covers the field.
+    const done = sheet.getByRole('button', { name: 'Fertig' });
+    // („Eintragen“ waits for text, so it is only looked at.)
+    await expect(sheet.getByRole('button', { name: 'Eintragen' })).toBeInViewport({ ratio: 1 });
+    for (const control of [field, done]) {
+      await expect(control).toBeInViewport({ ratio: 1 });
+      await control.click({ trial: true });
+    }
+    // The oldest line comes clear of the sheet's foot.
+    await lines.last().scrollIntoViewIfNeeded();
+    await expect(lines.last()).toBeInViewport({ ratio: 1 });
+    await sheet.getByRole('button', { name: 'Rückgängig: Zeile 12 5min' }).click();
+    await expect(lines.first()).toContainText('Rückgängig gemacht');
+    await done.click();
     await expect(sheet).toBeHidden();
+    // No field in the page; scrolled to its end, no control of the page stays under the bottom bar.
+    await expect(page.getByRole('textbox', { name: 'Was steht an?' })).toHaveCount(0);
+    const underBar = await page.evaluate(() => {
+      for (const el of [document.scrollingElement!, ...document.querySelectorAll('*')])
+        if (el.scrollHeight > el.clientHeight) el.scrollTop = el.scrollHeight;
+      const plus = document.querySelector('[data-testid="bottom-plus"]')!;
+      const top = plus.closest('nav')!.getBoundingClientRect().top;
+      return [...document.querySelectorAll('main :is(button, a, input, select)')]
+        .filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 1 && r.height > 1 && r.bottom > top + 1;
+        })
+        .map((el) => el.textContent?.trim() || el.getAttribute('aria-label') || el.tagName);
+    });
+    expect(underBar).toEqual([]);
     const strip = page.getByRole('group', { name: 'Woche' });
     await expect(strip).toBeVisible();
     await expect(strip.getByRole('button')).toHaveCount(7);
@@ -609,7 +653,8 @@ test.describe('Planer (week board, package 1)', () => {
     expect(Math.min(...tiles.map((t) => t.width))).toBeGreaterThanOrEqual(44);
     expect(Math.min(...tiles.map((t) => t.height))).toBeGreaterThanOrEqual(56);
     await expect(strip.getByRole('button').first()).toHaveAttribute('aria-current', 'date');
-    await expect(today(page)).toContainText('Fenster putzen');
+    // Today holds what was entered (the first line may lie in the folded „Danach“).
+    await expect(today(page)).toContainText('Zeile');
     await strip.getByRole('button').nth(1).click();
     await expect(page.getByTestId('day-2026-11-10')).toBeVisible();
     await expect(strip.getByRole('button').nth(1)).toHaveAttribute('aria-pressed', 'true');
@@ -646,7 +691,9 @@ test.describe('Planer (week board, package 1)', () => {
     await dialog.getByRole('button', { name: 'Passt so' }).click();
     await expect(page.getByText('Woche bestätigt.')).toBeVisible();
     // Nothing is planned, so the head has no figure: the day's own capacity line says the new time.
-    await expect(today(page)).toContainText('3 h 36 frei von 3 h 36');
+    await expect(today(page)).toContainText('3 h 36 frei');
+    // QA 7 P26: an untouched day says its time once.
+    await expect(today(page)).not.toContainText('frei von');
   });
 });
 
@@ -721,25 +768,25 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
     await ready(page, OVERVIEW);
     await enter(page, 'Blogpost 90min');
     const thursday = await day(page, '2026-11-12');
-    await expect(thursday).toContainText('frei von');
+    await expect(thursday).toContainText(/\d frei/);
     const requests: string[] = [];
     const origin = new URL(page.url()).origin;
     page.on('request', (r) => {
       if (['fetch', 'xhr', 'websocket'].includes(r.resourceType()) || !r.url().startsWith(origin))
         requests.push(r.url());
     });
-    const field = page.getByLabel('Eintragen oder sagen', { exact: true });
+    const field = page.getByLabel('Was steht an?', { exact: true });
     await field.fill('Donnerstag frei');
     await field.press('Enter');
     const preview = page.getByTestId('plan-preview');
     await expect(preview).toContainText('Do ist frei.');
     // Nothing is stored before „Übernehmen“.
-    await expect(thursday).toContainText('frei von');
+    await expect(thursday).toContainText(/\d frei/);
     await preview.getByRole('button', { name: 'Übernehmen' }).click();
     await expect(preview).toHaveCount(0);
-    await expect(thursday).not.toContainText('frei von');
+    await expect(thursday).not.toContainText(/\d frei/);
     await page.getByRole('button', { name: 'Rückgängig' }).last().click();
-    await expect(thursday).toContainText('frei von');
+    await expect(thursday).toContainText(/\d frei/);
     // No ToDo came from the sentence, and nothing left the device.
     expect((await rows(page, 'todos_task')).map((r) => r.title)).toEqual(['Blogpost']);
     expect(requests).toEqual([]);
@@ -757,14 +804,14 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
     await ready(page, OVERVIEW);
     await enter(page, 'Blogpost 90min');
     const friday = await day(page, '2026-11-13');
-    await expect(friday).toContainText('frei von');
+    await expect(friday).toContainText(/\d frei/);
     const requests: string[] = [];
     const origin = new URL(page.url()).origin;
     page.on('request', (r) => {
       if (['fetch', 'xhr', 'websocket'].includes(r.resourceType()) || !r.url().startsWith(origin))
         requests.push(r.url());
     });
-    const field = page.getByLabel('Eintragen oder sagen', { exact: true });
+    const field = page.getByLabel('Was steht an?', { exact: true });
     // No hint of a model anywhere near the field.
     await expect(page.locator('form', { has: field })).not.toContainText('Modell');
     await field.fill('Freitag frei');
@@ -774,7 +821,7 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
     await expect(preview).not.toContainText('Modell');
     await preview.getByRole('button', { name: 'Übernehmen' }).click();
     await expect(preview).toHaveCount(0);
-    await expect(friday).not.toContainText('frei von');
+    await expect(friday).not.toContainText(/\d frei/);
     // A sentence the rules cannot read gets the calm line, no model, no ToDo.
     await field.fill('schieb das irgendwie');
     await field.press('Enter');
@@ -788,7 +835,7 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
   }) => {
     await enablePlanner(page);
     await ready(page, OVERVIEW);
-    await expect(page.getByLabel('Eintragen oder sagen', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Was steht an?', { exact: true })).toBeVisible();
     await expect(page.getByTestId('week-check-link')).toHaveCount(0);
     await ready(page, '/settings/barrierefreiheit');
     await openMoreFocus(page);
@@ -806,7 +853,7 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
     await line.getByRole('button', { name: 'Für diese Woche ausblenden' }).click();
     await expect(page.getByTestId('week-check-link')).toHaveCount(0);
     await page.reload();
-    await expect(page.getByLabel('Eintragen oder sagen', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Was steht an?', { exact: true })).toBeVisible();
     await expect(page.getByTestId('week-check-link')).toHaveCount(0);
     // Switched off: no line, the sheet stays in ⋯.
     await ready(page, '/settings/barrierefreiheit');
@@ -902,6 +949,7 @@ test.describe('Planer (more sources, overload – package 3)', () => {
     await expect(day.getByRole('checkbox', { name: 'Stadtwerke bezahlen' })).toHaveCount(0);
     await day.getByRole('button', { name: 'Aktionen für Stadtwerke bezahlen' }).click();
     await expect(page.getByRole('menuitem', { name: 'Erledigt' })).toHaveCount(0);
+    await page.getByRole('menuitem', { name: 'Mehr …' }).click();
     await page.getByRole('menuitemcheckbox', { name: 'Warum hier?' }).click();
     await expect(day.locator('li')).toContainText(/muss bis Do fertig sein|neu, nach Priorität/);
     await ready(page, '/settings/module/invoices');
@@ -910,7 +958,7 @@ test.describe('Planer (more sources, overload – package 3)', () => {
     await sw.click();
     await expect(sw).toHaveAttribute('aria-checked', 'false');
     await ready(page, OVERVIEW);
-    await expect(page.getByLabel('Eintragen oder sagen', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Was steht an?', { exact: true })).toBeVisible();
     await expect(page.getByText('Stadtwerke bezahlen')).toHaveCount(0);
   });
 
@@ -1053,8 +1101,8 @@ test.describe('Planer (package 3 of „Wochenende retten“: „Rest verteilen�
     // Both things fit today (Monday 4 h); the board shows them once the runs have settled.
     const rows = 2;
     await expect(today(page).locator('li')).toHaveCount(rows);
-    // The overview keeps „Rest verteilen“ at the foot of today's sheet (planner hub R1: at any hour).
-    await expect(page.getByTestId('rest-link')).toHaveText('Rest verteilen');
+    // The overview keeps the rest of today at the foot of today's sheet (planner hub R1: at any hour; QA 7 P15).
+    await expect(page.getByTestId('rest-link')).toHaveText('Vorschlag ansehen');
 
     // The overview's „Heute“ card: with the planner on its evening action is „Tag abschließen“ (package 5, COPY D3).
     await ready(page, '/');
@@ -1165,19 +1213,20 @@ test.describe('Planer (planner rethink, package 2: lock words, overbooking, chip
     await enter(page, 'Umzug 3 Std');
     await expect(toast(page)).toContainText('Liegt auf Mo');
     await expect(page.getByTestId('planner-over-line')).toHaveCount(0);
-    await enter(page, 'Keller 1 Std');
+    // Without a day word it would go to the next day with room (QA 7 P2); „heute“ lays it on the full day.
+    await enter(page, 'Keller 1 Std heute');
     await expect(toast(page)).toContainText('Liegt auf Mo. Jetzt ist mehr geplant als planbar.');
     const over = page.getByTestId('planner-over-line');
-    await expect(over).toHaveText(/^58 Min mehr als planbarRest verteilen$/);
+    await expect(over).toHaveText(/^58 Min mehr als planbarVorschlag ansehenNur das hier …$/);
     await expect(over.locator('svg')).toHaveCount(0);
     await expect(page.getByTestId('week-2026-11-09')).toContainText('+ 58 Min mehr');
     // „Rest verteilen“ of this day: a preview of what is not „fest“; the lock keeps Strom on Monday.
-    await today(page).getByRole('button', { name: 'Fest an diesem Tag: Strom bezahlen' }).click();
+    await today(page).getByRole('button', { name: 'Bleibt an diesem Tag: Strom bezahlen' }).click();
     await expect(toast(page)).toContainText('Fest am Mo');
-    await over.getByRole('button', { name: 'Rest verteilen' }).click();
+    await over.getByRole('button', { name: 'Vorschlag ansehen' }).click();
     const preview = page.getByTestId('plan-preview');
     await expect(preview).toContainText('Was nicht fest ist, geht auf diesen oder spätere Tage.');
-    await expect(preview).toContainText('1 bleibt: fest');
+    await expect(preview).toContainText('1 bleibt am Mo');
     await expect(today(page)).toContainText('Umzug');
     await preview.getByRole('button', { name: 'Übernehmen' }).click();
     await expect(toast(page)).toContainText('Verteilt.');
@@ -1193,16 +1242,14 @@ test.describe('Planer (planner rethink, package 2: lock words, overbooking, chip
     await enter(page, 'Zahnarzt Do fest');
     await expect(toast(page)).toContainText('Zahnarzt liegt auf Do · fest');
     const thu = await day(page, '2026-11-12');
-    await expect(thu.getByRole('button', { name: 'Fest an diesem Tag: Zahnarzt' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    await expect(
+      thu.getByRole('button', { name: 'Bleibt an diesem Tag: Zahnarzt' }),
+    ).toHaveAttribute('aria-pressed', 'true');
     await enter(page, 'Bin fest');
     await expect(toast(page)).toContainText('Liegt auf Do');
-    await expect(thu.getByRole('button', { name: 'Fest an diesem Tag: Bin fest' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
+    await expect(
+      thu.getByRole('button', { name: 'Bleibt an diesem Tag: Bin fest' }),
+    ).toHaveAttribute('aria-pressed', 'false');
   });
 });
 
@@ -1232,7 +1279,9 @@ test.describe('Planer (planner rethink, package 3: „Noch offen“ in one move)
     const open = await missedWeek(page);
     const keller = open.locator('li', { hasText: 'Keller' });
     await expect(keller.getByRole('checkbox', { name: 'Erledigt: Keller' })).toBeVisible();
-    await expect(keller.getByRole('button', { name: 'Fest an diesem Tag: Keller' })).toBeVisible();
+    await expect(
+      keller.getByRole('button', { name: 'Bleibt an diesem Tag: Keller' }),
+    ).toBeVisible();
     await expect(keller.getByRole('button', { name: 'Verschieben: Keller' })).toBeVisible();
     await expect(keller.getByRole('button', { name: 'Aktionen für Keller' })).toHaveCount(0);
     await open.getByRole('button', { name: 'Alle auf heute' }).click();
@@ -1250,17 +1299,17 @@ test.describe('Planer (planner rethink, package 3: „Noch offen“ in one move)
     page,
   }) => {
     const open = await missedWeek(page);
-    await open.getByRole('button', { name: 'Fest an diesem Tag: Steuer' }).click();
+    await open.getByRole('button', { name: 'Bleibt an diesem Tag: Steuer' }).click();
     await expect(toast(page)).toContainText('Fest am Mo');
     // The fixed one comes first, in its own group.
     await expect(open.locator('h2').first()).toContainText('Fest – braucht einen neuen Tag');
-    await open.getByRole('button', { name: 'Verteilen …' }).click();
+    await open.getByRole('button', { name: 'Vorschlag ansehen' }).click();
     const preview = page.getByTestId('plan-preview');
     await expect(preview).toContainText('Was offen ist, geht auf heute oder die nächsten Tage.');
-    await expect(preview).toContainText('1 bleibt: fest');
+    await expect(preview).toContainText('1 bleibt an seinem Tag');
     // Nothing moved yet.
     await expect(open.locator('li')).toHaveCount(4);
-    await preview.getByRole('button', { name: 'Verwerfen' }).click();
+    await preview.getByRole('button', { name: 'Lassen' }).click();
     await expect(open.locator('li')).toHaveCount(4);
 
     // „Auswählen“: Monday's two things that are not fest onto Friday – one day pick, one undo.

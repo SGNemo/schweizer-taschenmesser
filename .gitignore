@@ -48,3 +48,6 @@ nemo-accounts-*.csv
 **/coverage/
 **/.vite/
 *.tsbuildinfo
+
+# personal Claude Code settings
+.claude/settings.local.json

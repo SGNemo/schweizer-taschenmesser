@@ -2,12 +2,12 @@ import { useState } from 'react';
 import type { Stored } from '@/core/db/types';
 import { getPlatform } from '@/core/platform';
 import { useUiStore } from '@/stores/ui';
-import { t } from '@/strings';
 import { Button, Dialog } from '@/ui';
 import { printPages } from '../editor/print';
 import { pagesToMarkdown, pagesToText, safeFileName } from '../exchange';
 import type { Note } from '../schema';
 import styles from './Dialogs.module.css';
+import { tNotes } from '@/strings.notes';
 
 export interface ExportScope {
   id: string;
@@ -30,14 +30,14 @@ export function ExportDialog({
   const [scopeId, setScopeId] = useState<string | null>(null);
   const scope = scopes.find((s) => s.id === scopeId) ?? scopes[0];
   const toast = useUiStore.getState().toast;
-  const s = t.notes.exportMenu;
+  const s = tNotes.exportMenu;
 
   async function save(kind: 'md' | 'txt') {
     if (!scope || scope.pages.length === 0) return toast(s.empty);
     const data =
       kind === 'md'
-        ? pagesToMarkdown(scope.pages, t.notes.scratch)
-        : pagesToText(scope.pages, t.notes.scratch);
+        ? pagesToMarkdown(scope.pages, tNotes.scratch)
+        : pagesToText(scope.pages, tNotes.scratch);
     const outcome = await getPlatform().saveFile({
       fileName: `${safeFileName(scope.name)}.${kind}`,
       data,
@@ -51,7 +51,7 @@ export function ExportDialog({
     if (!scope || scope.pages.length === 0) return toast(s.empty);
     toast(s.printHint);
     onClose();
-    await printPages(scope.pages, t.notes.scratch, scope.name);
+    await printPages(scope.pages, tNotes.scratch, scope.name);
   }
 
   return (

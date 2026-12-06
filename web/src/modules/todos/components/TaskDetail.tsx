@@ -5,6 +5,7 @@ import { formatDay, relativeDayLabel } from '@/core/time/dates';
 import { t } from '@/strings';
 import { Button, DetailPanel } from '@/ui';
 import type { Task } from '../schema';
+import { tTodos } from '@/strings.todos';
 
 /** Yesterday, today or tomorrow: only then the relative word ("Heute") says more than the date itself. */
 const near = (date: string, day: string): boolean =>
@@ -40,11 +41,11 @@ export function TaskDetail({
     ...(task.dueDate
       ? [
           {
-            label: t.todos.due,
+            label: tTodos.due,
             // The row carries the tone ("Überfällig", "Heute"); here the same fact is plain text, once.
             value: (() => {
               const date = task.dueTime
-                ? t.todos.dueAt(formatDay(task.dueDate, 'EEEE, d. MMMM yyyy'), task.dueTime)
+                ? tTodos.dueAt(formatDay(task.dueDate, 'EEEE, d. MMMM yyyy'), task.dueTime)
                 : formatDay(task.dueDate, 'EEEE, d. MMMM yyyy');
               return near(task.dueDate, day)
                 ? `${date} · ${relativeDayLabel(task.dueDate, day)}`
@@ -54,32 +55,32 @@ export function TaskDetail({
         ]
       : []),
     ...(task.startDate && task.startDate > day
-      ? [{ label: t.todos.detail.starts, value: formatDay(task.startDate, 'EEEE, d. MMMM yyyy') }]
+      ? [{ label: tTodos.detail.starts, value: formatDay(task.startDate, 'EEEE, d. MMMM yyyy') }]
       : []),
-    ...(task.priority > 0 ? [{ label: t.todos.priority, value: t.todos.prio[task.priority] }] : []),
+    ...(task.priority > 0 ? [{ label: tTodos.priority, value: tTodos.prio[task.priority] }] : []),
     ...(task.estimateMin
-      ? [{ label: t.todos.estimate, value: t.todos.estimateMin(task.estimateMin) }]
+      ? [{ label: tTodos.estimate, value: tTodos.estimateMin(task.estimateMin) }]
       : []),
     ...(task.recurrence
       ? [{ label: t.recurrence.label, value: describeRecurrence(task.recurrence) }]
       : []),
     ...(person ? [{ label: t.assign.label, value: person }] : []),
     ...(task.tags?.length
-      ? [{ label: t.todos.tags.label, value: task.tags.map((x) => `#${x}`).join(' ') }]
+      ? [{ label: tTodos.tags.label, value: task.tags.map((x) => `#${x}`).join(' ') }]
       : []),
     ...(subtasks.length
       ? [
           {
-            label: t.todos.subtasks,
-            value: t.todos.progress(subtasks.filter((x) => x.done).length, subtasks.length),
+            label: tTodos.subtasks,
+            value: tTodos.progress(subtasks.filter((x) => x.done).length, subtasks.length),
           },
         ]
       : []),
     ...(checklist.length
       ? [
           {
-            label: t.todos.checklist.title,
-            value: t.todos.checklist.progress(
+            label: tTodos.checklist.title,
+            value: tTodos.checklist.progress(
               checklist.filter((c) => c.done).length,
               checklist.length,
             ),

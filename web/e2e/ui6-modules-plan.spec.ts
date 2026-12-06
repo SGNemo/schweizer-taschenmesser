@@ -66,6 +66,9 @@ test('U21: on the phone a waiting row gives its width to the title; "Auf heute" 
   await editTodo(page, 'Alte Sache', (dialog) => dialog.getByLabel('Fällig am').fill('2026-09-01'));
   const group = page.locator('[data-group="overdue"]');
   await expect(group).toHaveCount(1);
+  // T2: „Wartet noch“ starts folded – open it to work in it.
+  const fold = group.getByRole('button', { name: /ausklappen$/ });
+  if (await fold.count()) await fold.click();
   await expect(group.getByRole('button', { name: 'Auf heute', exact: true })).toBeHidden();
   const width = await group
     .getByRole('button', { name: /^Alte Sache/ })
@@ -73,7 +76,8 @@ test('U21: on the phone a waiting row gives its width to the title; "Auf heute" 
   expect(width).toBeGreaterThanOrEqual(260);
 
   await group.getByRole('button', { name: 'Weitere Aktionen' }).click();
-  await page.getByRole('menuitem', { name: 'Auf heute', exact: true }).click();
+  // „Auf heute“ without the planner; with it „Heute“ among the due dates (T9) – both set only the date.
+  await page.getByRole('menuitem', { name: /^(Auf heute|Heute)$/ }).click();
   await expect(page.locator('[data-group="overdue"]')).toHaveCount(0);
 });
 

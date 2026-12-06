@@ -10,7 +10,6 @@ import {
 } from 'react';
 import type { DiskNode } from '@/core/platform/disk';
 import { now } from '@/core/time/now';
-import { t } from '@/strings';
 import { AGE_VAR, ageDays, ageIndex, lastUse } from '../logic/age';
 import { KIND_PATTERN, KIND_VAR, drawPattern, resolveColors, textOn } from '../logic/colors';
 import { formatBytes } from '../format';
@@ -18,6 +17,7 @@ import { groupByParent, toLayoutNodes } from '../logic/tree';
 import { DEFAULT_LAYOUT, hitTest, layoutTree, type LaidOut } from '../logic/treemap';
 import { useThemeKey } from './useThemeKey';
 import styles from './TreemapView.module.css';
+import { tDisk } from '@/strings.disk';
 
 export type ColorMode = 'age' | 'type' | 'depth';
 
@@ -268,7 +268,7 @@ export function TreemapView({
       if (rw > 50 && rh > 18) {
         ctx.fillStyle = textOn(color);
         ctx.font = `600 12px ${p.font}`;
-        const base = n.kind === 'small' ? t.disk.scan.smallFiles(n.files) : n.name;
+        const base = n.kind === 'small' ? tDisk.scan.smallFiles(n.files) : n.name;
         const label = fit(ctx, n.pending ? `${base} …` : base, rw - 10);
         if (label) ctx.fillText(label, rx + 5, ry + 4);
         if (rh > 36) {
@@ -276,7 +276,7 @@ export function TreemapView({
           ctx.globalAlpha = 0.9;
           const info =
             colorBy === 'age'
-              ? `${formatBytes(n.bytes)} · ${t.disk.age.short(ageDays(lastUse(n, byUse), nowMs))}`
+              ? `${formatBytes(n.bytes)} · ${tDisk.age.short(ageDays(lastUse(n, byUse), nowMs))}`
               : formatBytes(n.bytes);
           const line = fit(ctx, info, rw - 10);
           if (line) ctx.fillText(line, rx + 5, ry + 20);
@@ -362,7 +362,7 @@ export function TreemapView({
         className={styles.canvas}
         tabIndex={0}
         role="img"
-        aria-label={ariaLabel ?? t.disk.map.label(root.name, topLevel.length)}
+        aria-label={ariaLabel ?? tDisk.map.label(root.name, topLevel.length)}
         aria-describedby="disk-map-help"
         onPointerMove={onMove}
         onPointerLeave={() => setHoverId(null)}
@@ -370,7 +370,7 @@ export function TreemapView({
         onKeyDown={onKey}
       />
       {nodes.length === 0 ? (
-        <div className={styles.empty}>{emptyText ?? t.disk.map.empty}</div>
+        <div className={styles.empty}>{emptyText ?? tDisk.map.empty}</div>
       ) : null}
       {hovered ? (
         <div

@@ -34,6 +34,37 @@
   flex: 1 1 10rem;
   min-width: 0;
 }
+/* The phone's capture sheet: one row per entered line – what was typed, where it lies, „Rückgängig“. */
+.sheetLog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sheetEntry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-1);
+}
+.sheetEntryText {
+  display: flex;
+  flex: 1 1 10rem;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* A second line of the toast's words (overload, topic) stays a line of its own. */
+.sheetEntrySaid {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  white-space: pre-line;
+}
 /* Nothing was stored: said under the row, in words and in the danger ink (an error, the one place for it here). */
 .addError {
   margin: var(--space-1) 0 0;
@@ -77,15 +108,6 @@
 .kindAsTask {
   margin-inline-start: auto;
   min-height: var(--touch);
-}
-/* The phone's last row: the line drawn above the field, after it in the DOM (Tab order). */
-.lineAbove {
-  display: flex;
-  flex-direction: column;
-}
-.lineAbove > .kindLine {
-  order: -1;
-  margin: 0 0 var(--space-1);
 }
 /* A4 on a row (package 9): the appointment it is for, as quiet text – no link, no colour. */
 .chipAppointment {
@@ -592,12 +614,12 @@ section.lateFold {
   width: 100%;
   min-height: var(--touch);
 }
-/* The tick is drawn at 24 px; the box itself answers on the whole 44 px slot. */
+/* The tick is drawn at 28 px (QA 7 P32: 24 read small beside the 40 px ⋯); the box answers on the whole 44 px slot. */
 .lead input::before {
   content: '';
   position: absolute;
-  /* 44 px around the box's 24 (its 1 px frame counted) */
-  inset: calc((var(--space-5) - var(--touch)) / 2 - 1px);
+  /* 44 px around the box's 28 (its 1 px frame counted) */
+  inset: calc((1.75rem - var(--touch)) / 2 - 1px);
 }
 /* The main action in the lead slot (K1b, „Bezahlt …“, „Zur Liste“): the tick's outlined slot with the glyph of the
    step inside – drawn at 28 px, answering on the whole 44 px slot. A route: nothing is written. */
@@ -958,6 +980,26 @@ section.sheet .headEnd button[aria-expanded='true'] {
   align-items: center;
   gap: var(--space-2);
 }
+/* „Verschieben …“ (QA 7 P31): quick days, the week's paging and one week; every chip a whole touch target. */
+.pickDays {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.pickDays [role='group'] button {
+  min-width: var(--touch);
+  min-height: var(--touch);
+  justify-content: center;
+}
+/* The week in one row of seven, never wrapped 5 + 2 (QA 7 P31): each day a 44 px target, the label centred. */
+.pickWeek [role='group'] {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(var(--touch), 1fr));
+  gap: var(--space-1);
+}
+.pickWeek [role='group'] button {
+  padding-inline: 0;
+}
 .pickRange {
   color: var(--text-muted);
   font-size: var(--text-meta);
@@ -1028,7 +1070,14 @@ section.sheet .headEnd button[aria-expanded='true'] {
 }
 /* The tick is a circle (a thing to do, not a form field). */
 .lead :global(input[type='checkbox']) {
+  width: 1.75rem;
+  height: 1.75rem;
   border-radius: 50%;
+}
+/* The mark centred in the larger box (the shared box draws it for 24 px). */
+.lead :global(input[type='checkbox'])::after {
+  left: 9px;
+  top: 4px;
 }
 /* An overbooked day: the warm box with its line and „Rest verteilen“ (direction A). */
 .overLine .textLink {
@@ -1355,11 +1404,6 @@ section.sheet .headEnd button[aria-expanded='true'] {
   gap: var(--space-5);
   min-width: 0;
 }
-/* The way (living scenes, package 3; planner-day-look mockup `.pic`): column width × 200 px at the right column's top. */
-.roomWay {
-  flex: none;
-  height: 200px;
-}
 .caps {
   display: flex;
   align-items: center;
@@ -1418,15 +1462,6 @@ section.sheet .headEnd button[aria-expanded='true'] {
   min-height: var(--touch);
   color: inherit;
 }
-/* The room's field: last in the DOM, it sticks to the viewport's foot on the desktop. */
-.roomField {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  margin-top: var(--space-2);
-  padding: var(--space-3) 0 var(--space-4);
-  background: var(--bg);
-}
 @media (max-width: 899px) {
   .roomBar {
     gap: 0;
@@ -1460,19 +1495,8 @@ section.sheet .headEnd button[aria-expanded='true'] {
   .roomCol {
     display: contents;
   }
-  /* the phone: full width × 96 px, right under the room bar, before the hint (mockup `.room .pic { order: -1 }`) */
-  .roomWay {
-    order: -1;
-    height: 96px;
-    /* a smaller gap below the strip (space-3, not the column's space-5): the phone's page keeps its height budget */
-    margin-bottom: calc(var(--space-3) - var(--space-5));
-  }
   .roomHero .thingTitle {
     font-size: var(--text-lg);
-  }
-  .roomField {
-    position: static;
-    padding: var(--space-1) 0 0;
   }
 }
 .rowChevron {

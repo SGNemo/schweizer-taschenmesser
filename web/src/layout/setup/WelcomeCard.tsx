@@ -1,5 +1,5 @@
 import { useSetupHost } from '@/core/setup/host';
-import { useSetupState } from '@/core/setup/hooks';
+import { useAppHasEntries, useSetupState } from '@/core/setup/hooks';
 import { dismissSetup } from '@/core/setup/state';
 import { enableModule, loadModuleStates, useModuleStates } from '@/core/modules/activation';
 import { getManifest } from '@/core/modules/registry';
@@ -51,7 +51,9 @@ export function WelcomeCard() {
   useEffect(() => {
     if (opening && plannerOn) void navigate(PLAN_DAYS_PATH);
   }, [opening, plannerOn, navigate]);
-  if (state?.status !== 'notStarted') return null;
+  // with entries (test data, a first ToDo) the offer has done its job (QA round 7, Ü3)
+  const hasEntries = useAppHasEntries();
+  if (state?.status !== 'notStarted' || hasEntries !== false) return null;
   return (
     <div data-testid="setup-welcome" className={styles.card}>
       <Card>

@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { TodosStrings } from '@/strings.todos';
 
-export const todos: Strings['todos'] = {
+export const todos: Strings['todos'] & TodosStrings = {
   picture: { link: "See what's done" },
   inPlan: (day: string) => `in the plan: ${day}`,
   plan: {
@@ -93,6 +94,10 @@ export const todos: Strings['todos'] = {
   startHint: 'Until then the task stays under "Upcoming".',
   startsOn: (date: string) => `from ${date}`,
   moveTomorrow: 'To tomorrow',
+  swipeHint: {
+    text: 'Tip: swipe right to tick off, left to move to tomorrow.',
+    ok: 'Got it',
+  },
   allToday: 'All to today',
   allTodayDone: (n: number) =>
     n === 1 ? '1 to-do moved to today.' : `${n} to-dos moved to today.`,
@@ -101,6 +106,8 @@ export const todos: Strings['todos'] = {
   projectProgress: (done: number, total: number) => `${done} of ${total} done`,
   todayCard: {
     label: 'Today',
+    markDone: 'Done',
+    menu: (title: string) => `More for “${title}”`,
     detail: (minutes) => (minutes > 0 ? `today · about ${minutes} min` : 'today'),
     count: (n: number) => (n === 0 ? 'Nothing open' : n === 1 ? '1 task' : `${n} tasks`),
     minutes: (m: number) => `about ${m} min`,

@@ -12,10 +12,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { PanelGone, PanelHead, PanelLoading, PlanPanelFoot } from '@/core/modules/PlanPanelHost';
 import type { PlanPanelProps } from '@/core/modules/types';
 import { undoableWithToast } from '@/core/undo/withToast';
-import { t } from '@/strings';
 import { Button, Checkbox, PanelLine, PanelLines } from '@/ui';
 import { groupItems, type ItemGroup } from '../logic';
 import { clearDone, itemRepo, itemsOf, listRepo } from '../repo';
+import { tLists } from '@/strings.lists';
+import { tPlanner } from '@/strings.planner';
 
 /** Lines shown at first and added per „n weitere“. */
 export const PANEL_STEP = 8;
@@ -40,7 +41,7 @@ export function capped<T>(
 
 /** One entry ticked from the plan: the same write and toast as on the list's own page. */
 function tick(id: string, name: string, done: boolean) {
-  const message = done ? t.lists.tickedItem(name) : t.lists.reopenedItem(name);
+  const message = done ? tLists.tickedItem(name) : tLists.reopenedItem(name);
   markAct('lists');
   void undoableWithToast(message, message, () => itemRepo.update(id, { done }));
 }
@@ -138,11 +139,7 @@ export default function ListPlanPanel({ id, compact }: PlanPanelProps) {
   const isShopping = list.kind === 'shopping';
   const groups = groupItems(drawn, isShopping ? 'section' : 'category');
   const headOf = (gid: string) =>
-    isShopping
-      ? gid
-        ? t.lists.sections[gid]!
-        : t.lists.noSection
-      : gid || t.lists.sections.other!;
+    isShopping ? (gid ? tLists.sections[gid]! : tLists.noSection) : gid || tLists.sections.other!;
   const parts = capped(groups, shown);
   const rest = drawn.length - Math.min(shown, drawn.length);
   const named = groups.length > 1 || groups[0]?.id !== '';
@@ -160,7 +157,7 @@ export default function ListPlanPanel({ id, compact }: PlanPanelProps) {
                 tick={
                   <Checkbox
                     tone="neutral"
-                    label={t.planner.panel.tick(i.name)}
+                    label={tPlanner.panel.tick(i.name)}
                     labelHidden
                     data-item={i.id}
                     checked={i.done || held.has(i.id)}
@@ -181,7 +178,7 @@ export default function ListPlanPanel({ id, compact }: PlanPanelProps) {
       ))}
       {rest > 0 ? (
         <Button variant="ghost" onClick={() => more(shown, drawn.length)}>
-          {t.planner.panel.more(rest)}
+          {tPlanner.panel.more(rest)}
         </Button>
       ) : null}
       <PlanPanelFoot>
@@ -190,7 +187,7 @@ export default function ListPlanPanel({ id, compact }: PlanPanelProps) {
             variant="secondary"
             onClick={() => {
               refocus.current = true;
-              void undoableWithToast(t.lists.cleared(doneCount), t.lists.cleared(doneCount), () =>
+              void undoableWithToast(tLists.cleared(doneCount), tLists.cleared(doneCount), () =>
                 clearDone(list.id),
               ).catch(() => {
                 // Nothing left the list: the next change of the bought entries is no answer to this tap.
@@ -201,8 +198,8 @@ export default function ListPlanPanel({ id, compact }: PlanPanelProps) {
             {/* X8 says the trip is over only when it is; with entries still open the module's own words. */}
             {/* No flash on the last tick: while a ticked line is still held the words stay. */}
             {open.length === 0 && held.size === 0
-              ? t.lists.panel.doneShopping
-              : t.lists.clearBought(doneCount)}
+              ? tLists.panel.doneShopping
+              : tLists.clearBought(doneCount)}
           </Button>
         ) : null}
       </PlanPanelFoot>

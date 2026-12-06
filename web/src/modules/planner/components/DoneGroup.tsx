@@ -1,10 +1,10 @@
 import { useId, useRef, useState } from 'react';
 import type { PlanDoneEntry } from '@/core/modules/contributions';
-import { t } from '@/strings';
 import { Button, Card } from '@/ui';
 import { Icon } from '@/ui/icons';
 import { ItemList, ItemRow } from '@/ui/Patterns';
 import styles from '../routes/planner.module.css';
+import { tPlanner } from '@/strings.planner';
 
 /**
  * „Geschafft“ (planner day room 5, CONCEPT §5, COPY D1/D2): below the routines group, one disclosure line – chevron,
@@ -48,19 +48,19 @@ export function DoneGroup({
           data-testid="done-toggle"
         >
           <Icon name={open ? 'chevronDown' : 'chevronRight'} size={16} />
-          <span className="sr-only">{t.planner.done.stateName(done.length)}</span>
+          <span className="sr-only">{tPlanner.done.stateName(done.length)}</span>
           <span className={styles.routinesTitle} aria-hidden="true">
-            {t.planner.done.title}
+            {tPlanner.done.title}
           </span>
           <span className={styles.routinesState} aria-hidden="true">
-            {t.planner.done.state(done.length)}
+            {tPlanner.done.state(done.length)}
           </span>
         </button>
       </div>
       <div id={listId} hidden={!open}>
         {open ? (
           <Card className={styles.roomList}>
-            <ItemList label={t.planner.done.title}>
+            <ItemList label={tPlanner.done.title}>
               {done.map((d) => (
                 <ItemRow
                   key={d.itemKey}
@@ -72,11 +72,11 @@ export function DoneGroup({
                       <Button
                         variant="ghost"
                         size="sm"
-                        aria-label={t.planner.done.reopenName(d.title)}
+                        aria-label={tPlanner.done.reopenName(d.title)}
                         disabled={pending.has(d.itemKey)}
                         onClick={() => reopen(d)}
                       >
-                        {t.planner.done.reopen}
+                        {tPlanner.done.reopen}
                       </Button>
                     ) : undefined
                   }

@@ -6,10 +6,10 @@ import { getMeta } from '@/core/db/metaKv';
 import { loadStoredModuleState } from '@/core/modules/activation';
 import { PULL_COMPLETE_KEY } from '@/core/storage/dexie';
 import { LAST_SYNC_KEY } from '@/core/sync/service';
-import { t } from '@/strings';
 import { cleanupPlanMarks, PLANNER_ID } from './planMark';
 import { ensureInbox, listRepo, setDone, taskRepo } from './repo';
 import type { TaskLink } from './schema';
+import { tTodos } from '@/strings.todos';
 
 /** Adds a requested to-do to the inbox (the first list when there is no inbox). */
 export async function addRequested(req: {
@@ -20,7 +20,7 @@ export async function addRequested(req: {
 }): Promise<void> {
   const title = req.title.trim();
   if (!title) return;
-  await ensureInbox(t.todos.inbox);
+  await ensureInbox(tTodos.inbox);
   const list = (await listRepo.active().sortBy('order'))[0];
   if (!list) return;
   const task = await taskRepo.create({

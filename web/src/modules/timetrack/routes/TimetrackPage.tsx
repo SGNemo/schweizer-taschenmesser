@@ -38,6 +38,7 @@ import { useClients, useJobs, useSessions } from '../data';
 import { runningSeconds, runningSession, sessionMinutes, stopwatch } from '../logic';
 import { jobRepo, sessionRepo, startSession } from '../repo';
 import styles from '../timetrack.module.css';
+import { tTimetrack } from '@/strings.timetrack';
 
 const VIEWS = ['today', 'report', 'jobs'] as const;
 type View = (typeof VIEWS)[number];
@@ -90,7 +91,7 @@ export default function TimetrackPage() {
 
   async function start(id: string, name: string) {
     await startSession(id);
-    useUiStore.getState().toast(t.timetrack.startedToast(name));
+    useUiStore.getState().toast(tTimetrack.startedToast(name));
   }
 
   // Master–detail (layout `split`): on a wide page the picked entry of today lies in the panel beside the list,
@@ -112,15 +113,15 @@ export default function TimetrackPage() {
   return (
     <>
       <PageHeader
-        title={t.timetrack.title}
+        title={tTimetrack.title}
         // Phone: the "⋯" menu lies beside the status line or the report's range, not on a row of its own. A running
         // card and the project rows reach the right edge: there the menu keeps its row.
         besideContent={!running && view !== 'jobs'}
         views={
           <Tabs
-            label={t.timetrack.tabs.label}
+            label={tTimetrack.tabs.label}
             value={view}
-            options={VIEWS.map((v) => ({ value: v, label: t.timetrack.tabs[v] }))}
+            options={VIEWS.map((v) => ({ value: v, label: tTimetrack.tabs[v] }))}
             onChange={setView}
           />
         }
@@ -130,21 +131,21 @@ export default function TimetrackPage() {
         {/* One entry per view: "Projekte" adds a project, the two others a past entry. */}
         {view === 'jobs' ? (
           <PageAction
-            short={t.timetrack.job.short}
+            short={tTimetrack.job.short}
             variant="secondary"
             onClick={() => setJob('new')}
           >
             <Icon name="plus" size={18} />
-            {t.timetrack.job.add}
+            {tTimetrack.job.add}
           </PageAction>
         ) : (
           <PageAction
-            short={t.timetrack.entryShort}
+            short={tTimetrack.entryShort}
             variant="secondary"
             onClick={() => setSession('new')}
           >
             <Icon name="plus" size={18} />
-            {t.timetrack.add}
+            {tTimetrack.add}
           </PageAction>
         )}
         <StartDataMenu moduleId="timetrack" items={[advancedItem]} />
@@ -153,12 +154,12 @@ export default function TimetrackPage() {
         <HeroFigure
           type="mono"
           testId="timetrack-figure"
-          label={running ? (runJob?.name ?? t.timetrack.running) : t.timetrack.head.idle}
+          label={running ? (runJob?.name ?? tTimetrack.running) : tTimetrack.head.idle}
           value={figure}
           detail={
             running
-              ? `${running.pausedAt ? `${t.timetrack.paused} · ` : ''}${t.timetrack.since(running.startTime)}`
-              : t.timetrack.todayTotal(duration(todayMinutes))
+              ? `${running.pausedAt ? `${tTimetrack.paused} · ` : ''}${tTimetrack.since(running.startTime)}`
+              : tTimetrack.todayTotal(duration(todayMinutes))
           }
         />
       </HeroSlot>
@@ -177,26 +178,26 @@ export default function TimetrackPage() {
           {running ? (
             <RunningCard session={running} job={runJob} />
           ) : noJobs ? null : (
-            <p className={styles.meta}>{t.timetrack.idleNow}</p>
+            <p className={styles.meta}>{tTimetrack.idleNow}</p>
           )}
           {noJobs ? (
             <EmptyState
-              title={t.timetrack.emptyJobs}
+              title={tTimetrack.emptyJobs}
               testId="timetrack-empty"
               motif={<SignatureMark id="stopwatch" size={64} />}
             >
               <Button variant="primary" onClick={() => setJob('new')}>
-                {t.timetrack.widgetText.addJob}
+                {tTimetrack.widgetText.addJob}
               </Button>
             </EmptyState>
           ) : (
-            <div className={styles.starts} role="group" aria-label={t.timetrack.start}>
+            <div className={styles.starts} role="group" aria-label={tTimetrack.start}>
               {(jobs ?? []).map((j) => (
                 <button
                   key={j.id}
                   type="button"
                   className={styles.tile}
-                  aria-label={t.timetrack.startFor(j.name)}
+                  aria-label={tTimetrack.startFor(j.name)}
                   onClick={() => void start(j.id, j.name)}
                 >
                   <span
@@ -212,12 +213,12 @@ export default function TimetrackPage() {
           )}
           {todays.length === 0 ? (
             noJobs ? null : (
-              <p>{t.timetrack.noSessions}</p>
+              <p>{tTimetrack.noSessions}</p>
             )
           ) : (
             <SplitView
               enabled={detail !== undefined}
-              asideLabel={t.timetrack.detail.label}
+              asideLabel={tTimetrack.detail.label}
               aside={
                 detail ? (
                   <DetailPanel
@@ -226,17 +227,17 @@ export default function TimetrackPage() {
                     title={
                       (detail.jobId ? jobMap.get(detail.jobId)?.name : undefined) ??
                       detail.note ??
-                      t.timetrack.noJob
+                      tTimetrack.noJob
                     }
                     facts={[
                       {
-                        label: t.timetrack.detail.time,
-                        value: `${detail.startTime} – ${detail.endTime ?? t.timetrack.running}`,
+                        label: tTimetrack.detail.time,
+                        value: `${detail.startTime} – ${detail.endTime ?? tTimetrack.running}`,
                       },
                       ...(detailSource
                         ? [
                             {
-                              label: t.timetrack.source.label,
+                              label: tTimetrack.source.label,
                               value: <SessionSourceLink source={detailSource} />,
                             },
                           ]
@@ -244,7 +245,7 @@ export default function TimetrackPage() {
                       ...(detail.breakMin
                         ? [
                             {
-                              label: t.timetrack.detail.breakTime,
+                              label: tTimetrack.detail.breakTime,
                               value: duration(detail.breakMin),
                             },
                           ]
@@ -253,7 +254,7 @@ export default function TimetrackPage() {
                       ...(detail.jobId && jobMap.has(detail.jobId)
                         ? [
                             {
-                              label: t.timetrack.detail.jobToday,
+                              label: tTimetrack.detail.jobToday,
                               value: duration(
                                 todays
                                   .filter((s) => s.jobId === detail.jobId)
@@ -276,13 +277,13 @@ export default function TimetrackPage() {
                 ) : null
               }
             >
-              <ItemList label={t.timetrack.tabs.today}>
+              <ItemList label={tTimetrack.tabs.today}>
                 {todays.map((s) => {
                   const j = s.jobId ? jobMap.get(s.jobId) : undefined;
                   return (
                     <ItemRow
                       key={s.id}
-                      title={j?.name ?? s.note ?? t.timetrack.noJob}
+                      title={j?.name ?? s.note ?? tTimetrack.noJob}
                       meta={`${s.startTime} – ${s.endTime ?? '…'} · ${duration(sessionMinutes(s, nowMs))}`}
                       lead={
                         <span
@@ -297,7 +298,7 @@ export default function TimetrackPage() {
                       actions={
                         wide ? (
                           <IconButton
-                            label={`${t.timetrack.edit}: ${j?.name ?? s.note ?? t.timetrack.noJob}`}
+                            label={`${tTimetrack.edit}: ${j?.name ?? s.note ?? tTimetrack.noJob}`}
                             data-row-edit
                             onClick={() => setSession(s)}
                           >
@@ -330,10 +331,10 @@ export default function TimetrackPage() {
               const bits = [
                 client?.name,
                 j.rateCents && j.billable
-                  ? t.timetrack.job.rateLine(formatMoney(j.rateCents))
+                  ? tTimetrack.job.rateLine(formatMoney(j.rateCents))
                   : undefined,
-                !j.billable ? t.timetrack.job.notBillable : undefined,
-                j.archived ? t.timetrack.job.archived : undefined,
+                !j.billable ? tTimetrack.job.notBillable : undefined,
+                j.archived ? tTimetrack.job.archived : undefined,
               ].filter(Boolean);
               return (
                 <ItemRow
@@ -355,11 +356,11 @@ export default function TimetrackPage() {
                       onClick={() =>
                         void changeWithUndo(
                           () => jobRepo.update(j.id, { archived: j.archived ? undefined : true }),
-                          j.archived ? undefined : t.timetrack.job.archived,
+                          j.archived ? undefined : tTimetrack.job.archived,
                         )
                       }
                     >
-                      {j.archived ? t.timetrack.job.restore : t.timetrack.job.archive}
+                      {j.archived ? tTimetrack.job.restore : tTimetrack.job.archive}
                     </Button>
                   }
                 />

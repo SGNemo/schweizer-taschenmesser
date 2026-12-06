@@ -9,6 +9,7 @@ import { formatMoneyInput, parseMoney } from '@/core/money';
 import { Button, Checkbox, Dialog, Form, FormActions, SelectField, TextField } from '@/ui';
 import { itemRepo, moveItem } from '../repo';
 import { SECTIONS, SHOPPING_LIST_ID, type Item, type List, type Section } from '../schema';
+import { tLists } from '@/strings.lists';
 
 export function ItemEditor({
   item,
@@ -23,7 +24,7 @@ export function ItemEditor({
   onClose: () => void;
 }) {
   return (
-    <Dialog askAfterTyping open={item !== null} onClose={onClose} title={t.lists.editItem}>
+    <Dialog askAfterTyping open={item !== null} onClose={onClose} title={tLists.editItem}>
       {item ? (
         <Fields key={item.id} item={item} kind={kind} lists={lists} onClose={onClose} />
       ) : null}
@@ -85,7 +86,7 @@ function Fields({
     );
     const to = lists.find((l) => l.id === listId);
     if (to && listId !== item.listId) {
-      const message = t.lists.movedItem(name.trim(), to.name);
+      const message = tLists.movedItem(name.trim(), to.name);
       void undoableWithToast(message, message, () => moveItem(item.id, listId));
     }
     onClose();
@@ -94,7 +95,7 @@ function Fields({
   return (
     <Form onSubmit={save}>
       <TextField
-        label={t.lists.itemName}
+        label={tLists.itemName}
         value={name}
         onChange={(e) => {
           setName(e.target.value);
@@ -105,7 +106,7 @@ function Fields({
       />
       {lists.length > 1 ? (
         <SelectField
-          label={t.lists.itemList}
+          label={tLists.itemList}
           value={listId}
           onChange={(e) => setListId(e.target.value)}
         >
@@ -117,26 +118,26 @@ function Fields({
         </SelectField>
       ) : null}
       <TextField
-        label={t.lists.quantity}
+        label={tLists.quantity}
         value={quantity}
         onChange={(e) => setQuantity(e.target.value)}
       />
       {shopping ? (
         <>
           <SelectField
-            label={t.lists.section}
+            label={tLists.section}
             value={section}
             onChange={(e) => setSection(e.target.value as Section | '')}
           >
-            <option value="">{t.lists.noSection}</option>
+            <option value="">{tLists.noSection}</option>
             {SECTIONS.map((s) => (
               <option key={s} value={s}>
-                {t.lists.sections[s]}
+                {tLists.sections[s]}
               </option>
             ))}
           </SelectField>
           <TextField
-            label={t.lists.price}
+            label={tLists.price}
             value={price}
             onChange={(e) => {
               setPrice(e.target.value);
@@ -146,22 +147,22 @@ function Fields({
             inputMode="decimal"
           />
           <Checkbox
-            label={t.lists.recurring}
+            label={tLists.recurring}
             checked={recurring}
             onChange={(e) => setRecurring(e.target.checked)}
           />
-          <p>{t.lists.recurringHint}</p>
+          <p>{tLists.recurringHint}</p>
         </>
       ) : null}
       {kind === 'packing' ? (
         <>
           <TextField
-            label={t.lists.category}
+            label={tLists.category}
             value={category}
             onChange={(e) => setCategory(e.target.value)}
           />
           <Checkbox
-            label={t.lists.toBuy}
+            label={tLists.toBuy}
             checked={toBuy}
             onChange={(e) => setToBuy(e.target.checked)}
           />
@@ -170,7 +171,7 @@ function Fields({
       {origin?.state.state === 'alive' ? (
         <p>
           <Link to={origin.state.to} onClick={onClose}>
-            {t.lists.plan.fromPantry(origin.state.title)}
+            {tLists.plan.fromPantry(origin.state.title)}
           </Link>
         </p>
       ) : null}
@@ -179,7 +180,7 @@ function Fields({
           <Button
             variant="danger"
             onClick={() => {
-              const message = t.lists.removedItem(item.name);
+              const message = tLists.removedItem(item.name);
               void undoableWithToast(message, message, () => itemRepo.remove(item.id));
               onClose();
             }}

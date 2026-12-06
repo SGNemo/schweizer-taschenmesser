@@ -13,7 +13,16 @@ import { checkPlanPage, type PageRule } from './planArea';
 const PAGES: PageRule[] = [
   { path: '/planner', colouredMax: 10, tabsMin: 0, figure: true, action: false },
   { path: '/maps', colouredMax: 10, tabsMin: 3, figure: true, action: true },
-  { path: '/maps?view=routes', colouredMax: 10, tabsMin: 3, figure: true, action: true },
+  // U41 (#1230) took the routes list's -12 px margin away (nothing may reach into the head's gap): the first row's
+  // text sits at 226 px until the phone head shrinks with HD1 (docs/design/qa7-heads); then back to 220.
+  {
+    path: '/maps?view=routes',
+    colouredMax: 10,
+    tabsMin: 3,
+    figure: true,
+    action: true,
+    contentYMax: 230,
+  },
 ];
 
 test.describe('plan area, Planer and Karten on tone steps (package 0b-4b, part 2)', () => {
@@ -57,27 +66,22 @@ test.describe('plan area, Planer and Karten on tone steps (package 0b-4b, part 2
         id.replace('day-', 'week-'),
       );
       // The sheet lies under the band; the inline field (D3, revising rule 4 for the planner) above both.
-      const field = await page.getByLabel('Eintragen oder sagen').boundingBox();
+      const field = await page.getByLabel('Was steht an?').boundingBox();
       const week = await band.boundingBox();
       const sheet = await page.locator('main').getByTestId(id).boundingBox();
       expect(sheet!.y).toBeGreaterThanOrEqual(week!.y + week!.height);
       expect(field!.y + field!.height).toBeLessThanOrEqual(week!.y);
     });
 
-    test('Wetter: the stage draws its default signature without a surface (design check K7)', async ({
+    test('Wetter: the stage draws no lone mark under the title (QA 7 W6, was design check K7)', async ({
       page,
     }) => {
       await startSeeded(page);
       await openPage(page, '/weather');
-      const mark = page.locator(
-        '[data-testid="module-signature"][data-default="true"] span[data-signature]',
-      );
-      await expect(mark).toBeVisible();
-      const drawn = await mark.evaluate((el) => {
-        const s = getComputedStyle(el);
-        return { background: s.backgroundColor, shadow: s.boxShadow };
-      });
-      expect(drawn).toEqual({ background: 'rgba(0, 0, 0, 0)', shadow: 'none' });
+      await expect(page.locator('[data-testid="module-frame"] h1')).toBeVisible();
+      await expect(
+        page.locator('[data-testid="module-signature"] span[data-signature]'),
+      ).toHaveCount(0);
     });
 
     test('Karten: an empty list of routes offers its one step', async ({ page }) => {
@@ -104,7 +108,7 @@ test.describe('plan area, Planer and Karten on tone steps (package 0b-4b, part 2
         seen[rule.path] = await checkPlanPage(page, rule, { phone: true, theme: 'light' });
       console.log(`plan rest phone: ${JSON.stringify(seen)}`);
       await openPage(page, '/maps');
-      await expect(page.getByTestId('bottom-plus')).toHaveAccessibleName('Ort eintragen');
+      await expect(page.getByTestId('bottom-plus')).toHaveAccessibleName('Neu: Ort');
     });
   });
 });

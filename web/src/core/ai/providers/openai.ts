@@ -10,6 +10,7 @@
 import { z } from 'zod';
 import { getPlatform } from '@/core/platform';
 import { retryAfterMs } from './claude';
+import { readSse } from './stream';
 import { AiError, type AiProvider, type CompletionRequest, type CompletionResult } from './types';
 
 const TIMEOUT_MS = 30_000;
@@ -111,6 +112,96 @@ function mapStatus(res: Response, detail: string): AiError {
   return new AiError('bad-request', detail);
 }
 
+const chunkSchema = z.object({
+  model: z.string().optional(),
+  choices: z
+    .array(
+      z.object({
+        delta: z
+          .object({
+            content: z.string().nullish(),
+            refusal: z.string().nullish(),
+            tool_calls: z
+              .array(
+                z.object({
+                  index: z.number().optional(),
+                  function: z
+                    .object({ name: z.string().nullish(), arguments: z.string().nullish() })
+                    .optional(),
+                }),
+              )
+              .nullish(),
+          })
+          .nullish(),
+      }),
+    )
+    .optional(),
+  usage: z
+    .object({ prompt_tokens: z.number().optional(), completion_tokens: z.number().optional() })
+    .nullish(),
+});
+
+/**
+ * Reads a streamed answer (SSE chunks with `delta`s), hands text pieces to `onToken` and returns the
+ * same shape as a one-piece answer, so both go through `responseSchema`.
+ */
+export async function collectStream(
+  res: Response,
+  onToken: (piece: string) => void,
+): Promise<unknown> {
+  let model: string | undefined;
+  let content = '';
+  let refusal = '';
+  let usage: z.infer<typeof chunkSchema>['usage'];
+  const calls: { name: string; arguments: string }[] = [];
+  await readSse(res, (data) => {
+    let raw: unknown;
+    try {
+      raw = JSON.parse(data);
+    } catch {
+      throw new AiError('invalid-response', 'stream chunk is not JSON');
+    }
+    const chunk = chunkSchema.safeParse(raw);
+    if (!chunk.success) throw new AiError('invalid-response', 'unexpected stream chunk');
+    model ??= chunk.data.model;
+    if (chunk.data.usage) usage = chunk.data.usage;
+    const delta = chunk.data.choices?.[0]?.delta;
+    if (!delta) return;
+    if (delta.content) {
+      content += delta.content;
+      onToken(delta.content);
+    }
+    if (delta.refusal) refusal += delta.refusal;
+    for (const call of delta.tool_calls ?? []) {
+      const slot = (calls[call.index ?? Math.max(0, calls.length - 1)] ??= {
+        name: '',
+        arguments: '',
+      });
+      if (call.function?.name) slot.name += call.function.name;
+      if (call.function?.arguments) slot.arguments += call.function.arguments;
+    }
+  });
+  return {
+    ...(model ? { model } : {}),
+    choices: [
+      {
+        message: {
+          content,
+          ...(refusal ? { refusal } : {}),
+          ...(calls.length > 0
+            ? {
+                tool_calls: calls
+                  .filter((c) => c.name)
+                  .map((c) => ({ function: { name: c.name, arguments: c.arguments } })),
+              }
+            : {}),
+        },
+      },
+    ],
+    usage,
+  };
+}
+
 export function createOpenAiCompatibleProvider(opts: OpenAiCompatibleOptions): AiProvider {
   const base = opts.baseUrl.replace(/\/+$/, '');
   const doFetch = opts.fetch ?? ((input, init) => getPlatform().fetch(input, init));
@@ -124,7 +215,7 @@ export function createOpenAiCompatibleProvider(opts: OpenAiCompatibleOptions): A
       const signal = req.signal ? AbortSignal.any([req.signal, timeout]) : timeout;
       const useTools = req.tools.length > 0;
       const body: Record<string, unknown> = {
-        model: opts.model,
+        model: req.model || opts.model,
         [opts.maxTokensParam ?? 'max_tokens']: req.maxTokens ?? MAX_TOKENS,
         messages: [
           {
@@ -143,21 +234,29 @@ export function createOpenAiCompatibleProvider(opts: OpenAiCompatibleOptions): A
         body.tool_choice = 'auto';
       }
 
-      let res: Response;
-      try {
-        res = await doFetch(`${base}/chat/completions`, {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            ...(opts.apiKey ? { authorization: `Bearer ${opts.apiKey}` } : {}),
-          },
-          signal,
-          body: JSON.stringify(body),
-        });
-      } catch (e) {
-        if (req.signal?.aborted) throw new AiError('aborted');
-        throw new AiError('network', e instanceof Error ? e.message : String(e));
-      }
+      const send = async (stream: boolean): Promise<Response> => {
+        try {
+          return await doFetch(`${base}/chat/completions`, {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              ...(opts.apiKey ? { authorization: `Bearer ${opts.apiKey}` } : {}),
+            },
+            signal,
+            body: JSON.stringify(
+              stream ? { ...body, stream: true, stream_options: { include_usage: true } } : body,
+            ),
+          });
+        } catch (e) {
+          if (req.signal?.aborted) throw new AiError('aborted');
+          throw new AiError('network', e instanceof Error ? e.message : String(e));
+        }
+      };
+
+      // Streaming only for a caller that shows pieces; a server that rejects it (400) is asked once
+      // more in one piece – the same provider, a rejected request is not billed.
+      let res = await send(!!req.onToken);
+      if (req.onToken && res.status === 400) res = await send(false);
 
       if (!res.ok) {
         let detail = `HTTP ${res.status}`;
@@ -173,10 +272,20 @@ export function createOpenAiCompatibleProvider(opts: OpenAiCompatibleOptions): A
       }
 
       let json: unknown;
-      try {
-        json = await res.json();
-      } catch {
-        throw new AiError('invalid-response', 'answer is not JSON');
+      if (req.onToken && (res.headers.get('content-type') ?? '').includes('text/event-stream')) {
+        try {
+          json = await collectStream(res, req.onToken);
+        } catch (e) {
+          if (e instanceof AiError) throw e;
+          if (req.signal?.aborted) throw new AiError('aborted');
+          throw new AiError('network', e instanceof Error ? e.message : String(e));
+        }
+      } else {
+        try {
+          json = await res.json();
+        } catch {
+          throw new AiError('invalid-response', 'answer is not JSON');
+        }
       }
       const parsed = responseSchema.safeParse(json);
       if (!parsed.success) throw new AiError('invalid-response', 'unexpected answer format');

@@ -21,9 +21,9 @@ import typescript from 'highlight.js/lib/languages/typescript';
 import xml from 'highlight.js/lib/languages/xml';
 import yaml from 'highlight.js/lib/languages/yaml';
 import { createLowlight } from 'lowlight';
-import { t } from '@/strings';
 import { NoteImage } from './imageNode';
 import { WikiLink } from './wikiLinkNode';
+import { tNotes } from '@/strings.notes';
 
 /** Highlight colours = semantic tokens (`--<tone>-soft`); the text stays readable without colour. */
 export const HIGHLIGHT_TONES = ['accent', 'success', 'warning', 'danger', 'info'] as const;
@@ -99,7 +99,7 @@ export function noteExtensions(onNavigate: (target: string) => void = () => unde
     TaskList,
     TaskItem.configure({ nested: true }),
     Placeholder.configure({
-      placeholder: () => t.notes.placeholder,
+      placeholder: () => tNotes.placeholder,
     }),
     Markdown,
   ];

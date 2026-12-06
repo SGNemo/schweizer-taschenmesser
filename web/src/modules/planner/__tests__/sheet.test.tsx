@@ -33,7 +33,6 @@ const draw = (onSwipe?: (dir: 1 | -1) => void, day: BoardDay = DAY) => {
       thenOpen
       onThenToggle={() => undefined}
       empty={<p>leer</p>}
-      onSetup={() => undefined}
       onSwipe={onSwipe}
     />,
   );
@@ -75,8 +74,9 @@ describe('day sheet: the phone’s swipe changes the day', () => {
     const more = screen.getByRole('button', { name: '4 weitere' });
     expect(more).not.toHaveAttribute('aria-expanded');
     expect(more).not.toHaveAttribute('aria-controls');
-    // „Rest verteilen“ is offered where it has something to act on (today): not here.
-    expect(screen.queryByRole('button', { name: 'Rest verteilen' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Tage einteilen' })).toBeInTheDocument();
+    // „Vorschlag ansehen“ is offered where it has something to act on (today): not here. „Tage einteilen“ is the first
+    // start's only (QA 7 P15): never in the foot.
+    expect(screen.queryByRole('button', { name: 'Vorschlag ansehen' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Tage einteilen' })).toBeNull();
   });
 });

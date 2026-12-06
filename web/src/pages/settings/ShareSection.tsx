@@ -20,12 +20,12 @@ import {
 } from '@/core/share/share';
 import { now } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
-import { t } from '@/strings';
 import { tShare } from '@/strings.share';
 import { tSettingsConnect } from '@/strings.settingsConnect';
 import { Button, Card, Checkbox, FileField, NoReadAid, TextField } from '@/ui';
 import { Actions, Step } from './ConnectParts';
 import styles from './settings.module.css';
+import { tBackup } from '@/strings.backup';
 
 const moduleLabel = (id: string): string => allManifests.find((m) => m.id === id)?.name ?? id;
 
@@ -285,7 +285,7 @@ export function ShareSection() {
                 <ul className={styles.muted}>
                   {changed.map((m) => (
                     <li key={m.module}>
-                      {t.backup.previewRow(moduleLabel(m.module), m.added, m.replaced, 0)}
+                      {tBackup.previewRow(moduleLabel(m.module), m.added, m.replaced, 0)}
                     </li>
                   ))}
                 </ul>

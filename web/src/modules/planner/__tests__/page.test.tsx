@@ -15,6 +15,7 @@ import { getMeta } from '@/core/db/metaKv';
 import { FOCUS_SCOPE } from '@/core/settings/focus';
 import { setSettings } from '@/core/settings/settings';
 import { setNow } from '@/core/time/now';
+import { useUiStore } from '@/stores/ui';
 import { assignmentRepo, dayRepo, itemRepo } from '../repo';
 import PlannerPage, { DAY_KEY, THEN_WIDE_KEY, WEEK_CHECK_KEY } from '../routes/PlannerPage';
 
@@ -150,8 +151,13 @@ describe('planner page', () => {
     expect(screen.queryByText('neu, nach Priorität')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Warum hier?' })).toBeNull();
     fireEvent.click(screen.getAllByRole('button', { name: 'Aktionen für Steuer' })[0]!);
+    // Behind „Mehr …“ (QA 7 P14).
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Mehr …' }));
     fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Warum hier?' }));
-    await waitFor(() => expect(screen.getByText('neu, nach Priorität')).toBeInTheDocument());
+    // „Warum hier?“ names the source first (QA 7 P24).
+    await waitFor(() =>
+      expect(screen.getByText('Aus ToDos · neu, nach Priorität')).toBeInTheDocument(),
+    );
     // The waiting group starts folded with its calming sentence (Q4 a); its rows keep the reason
     // behind „Warum hier?“ too. Excluded things carry a state, not a verb.
     expect(screen.getByText('· Nichts davon muss heute sein.')).toBeInTheDocument();
@@ -161,8 +167,9 @@ describe('planner page', () => {
     fireEvent.click(screen.getByRole('button', { name: /Noch ohne Tag/ }));
     expect(screen.queryByText('nicht im Plan')).toBeNull();
     fireEvent.click(screen.getAllByRole('button', { name: 'Aktionen für Keller' })[0]!);
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Mehr …' }));
     fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Warum hier?' }));
-    await waitFor(() => expect(screen.getByText('nicht im Plan')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Aus ToDos · nicht im Plan')).toBeInTheDocument());
   });
 
   it('the row ⋯ has „Dauer …“ and „Als Pause …“: each opens its choice, one tap acts', async () => {
@@ -197,6 +204,7 @@ describe('planner page', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: '15 Min' }));
     await waitFor(async () => expect((await taskRepo.get(a.id))!.estimateMin).toBe(15));
     await open();
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Mehr …' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Als Pause …' }));
     const pause = await screen.findByRole('dialog', { name: 'Duschen als Pause' });
     fireEvent.click(within(pause).getByRole('button', { name: '1 h' }));
@@ -213,7 +221,7 @@ describe('planner page', () => {
     draw();
     expect(await screen.findByTestId('day-2026-11-09')).toHaveTextContent('frei');
     expect(screen.getByTestId('day-2026-11-09')).not.toHaveTextContent('frei von');
-    expect(screen.getByLabelText('Eintragen oder sagen')).toBeInTheDocument();
+    expect(screen.getByLabelText('Was steht an?')).toBeInTheDocument();
     // One empty state for the whole board, not seven „Nichts geplant“.
     expect(screen.getByTestId('planner-empty')).toHaveTextContent(
       'Noch nichts geplant. Eine Sache reicht.',
@@ -252,7 +260,7 @@ describe('planner page', () => {
   it('„Donnerstag frei“ → preview first, nothing stored; „Übernehmen“ stores it; no model, no request', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     draw();
-    const field = await screen.findByLabelText('Eintragen oder sagen');
+    const field = await screen.findByLabelText('Was steht an?');
     fireEvent.change(field, { target: { value: 'Donnerstag frei' } });
     fireEvent.submit(field.closest('form')!);
     const preview = await screen.findByTestId('plan-preview');
@@ -301,7 +309,7 @@ describe('planner page', () => {
         reason: 'new',
       });
       draw();
-      const field = await screen.findByLabelText('Eintragen oder sagen');
+      const field = await screen.findByLabelText('Was steht an?');
       await screen.findAllByText('Steuer');
       // (a) A planning verb the rules cannot read: the model's reading, as a preview with the note.
       fireEvent.change(field, { target: { value: 'schieb mal den übernächsten Freitag frei' } });
@@ -393,7 +401,7 @@ describe('planner page', () => {
 
   it('„Verwerfen“ stores nothing; a sentence it cannot read gets one calm line, not a ToDo', async () => {
     draw();
-    const field = await screen.findByLabelText('Eintragen oder sagen');
+    const field = await screen.findByLabelText('Was steht an?');
     fireEvent.change(field, { target: { value: 'Freitag nur 2 Std' } });
     fireEvent.submit(field.closest('form')!);
     await screen.findByTestId('plan-preview');
@@ -437,7 +445,7 @@ describe('planner page', () => {
         reason: 'new',
       });
     draw();
-    const field = await screen.findByLabelText('Eintragen oder sagen');
+    const field = await screen.findByLabelText('Was steht an?');
     await screen.findAllByText('Keller aufräumen');
     fireEvent.change(field, { target: { value: 'schieb Keller auf Freitag' } });
     fireEvent.submit(field.closest('form')!);
@@ -479,7 +487,7 @@ describe('planner page', () => {
     );
     await waitFor(() => expect(tiles[0]).toHaveAttribute('aria-pressed', 'true'));
     expect(await screen.findByTestId('planner-empty-day')).toHaveTextContent(
-      'Heute ist frei. Der nächste Tag mit Dingen ist Mittwoch.',
+      'Heute sind keine ToDos geplant. Die nächsten liegen auf Mittwoch.',
     );
     expect(screen.queryByTestId('planner-empty')).toBeNull();
     fireEvent.click(tiles[2]!);
@@ -489,7 +497,7 @@ describe('planner page', () => {
     );
     fireEvent.click(tiles[1]!);
     expect(screen.getByTestId('planner-empty-day')).toHaveTextContent(
-      'Für diesen Tag ist nichts geplant.',
+      'Für diesen Tag sind keine ToDos geplant.',
     );
   });
 
@@ -517,9 +525,9 @@ describe('planner page', () => {
     await waitFor(() => expect(then).toHaveAttribute('aria-expanded', 'false'));
     expect(rows()).toHaveLength(3);
     expect(await getMeta(THEN_WIDE_KEY)).toBe(false);
-    // The foot offers the two steps of a day; the day head opens the room.
-    expect(within(sheet).getByRole('button', { name: 'Rest verteilen' })).toBeInTheDocument();
-    expect(within(sheet).getByRole('button', { name: 'Tage einteilen' })).toBeInTheDocument();
+    // The foot offers the rest of today (QA 7 P15: „Vorschlag ansehen“, no „Tage einteilen“); the head opens the room.
+    expect(within(sheet).getByRole('button', { name: 'Vorschlag ansehen' })).toBeInTheDocument();
+    expect(within(sheet).queryByRole('button', { name: 'Tage einteilen' })).toBeNull();
     expect(within(sheet).getByRole('button', { name: 'Tag öffnen' })).toBeInTheDocument();
   });
 
@@ -534,8 +542,8 @@ describe('planner page', () => {
 
   it('an example chip fills the field and focuses it; it never submits', async () => {
     draw();
-    const field = await screen.findByLabelText('Eintragen oder sagen');
-    expect(field).toHaveAttribute('placeholder', 'Was steht an?');
+    const field = await screen.findByLabelText('Was steht an?');
+    expect(field).toHaveAttribute('placeholder', 'z. B. Steuer 2 Std bis Do');
     // The examples show once the board is read and the week is empty.
     const examples = await screen.findByRole('group', { name: 'Zum Beispiel' });
     expect(
@@ -551,9 +559,28 @@ describe('planner page', () => {
     expect(await db.table('todos_task').count()).toBe(0);
   });
 
+  it('desktop: the field is first in the column, in the week and in a room (QA 7 P6)', async () => {
+    await plan('2026-11-09', 3);
+    for (const url of ['/planner?week=2026-11-09', '/planner?day=2026-11-09']) {
+      const view = render(
+        <MemoryRouter initialEntries={[url]}>
+          <PlannerPage />
+        </MemoryRouter>,
+      );
+      const field = await screen.findByRole('textbox', { name: 'Was steht an?' });
+      const first = (await screen.findAllByText('Ding 1'))[0]!;
+      expect(
+        field.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING,
+        url,
+      ).toBeTruthy();
+      expect(screen.getAllByRole('textbox', { name: 'Was steht an?' })).toHaveLength(1);
+      view.unmount();
+    }
+  });
+
   it('an entry that was not stored says so and keeps the text', async () => {
     draw();
-    const field = await screen.findByLabelText('Eintragen oder sagen');
+    const field = await screen.findByLabelText('Was steht an?');
     // The planner is switched off behind the open page: nothing is stored.
     await db.table('_modules').put({
       id: 'planner',
@@ -598,13 +625,11 @@ describe('planner page', () => {
           <PlannerPage />
         </MemoryRouter>,
       );
-      const sheet = await screen.findByRole('dialog', { name: 'Eintragen oder sagen' });
-      expect(
-        within(sheet).getByRole('textbox', { name: 'Eintragen oder sagen' }),
-      ).toBeInTheDocument();
-      // The examples stand in the sheet; the page's own last-row field steps back while it is open.
+      const sheet = await screen.findByRole('dialog', { name: 'Was steht an?' });
+      expect(within(sheet).getByRole('textbox', { name: 'Was steht an?' })).toBeInTheDocument();
+      // The examples stand in the sheet; it is the one field of the phone (QA 7 P6).
       expect(within(sheet).getByRole('group', { name: 'Zum Beispiel' })).toBeInTheDocument();
-      expect(screen.getAllByRole('textbox', { name: 'Eintragen oder sagen' })).toHaveLength(1);
+      expect(screen.getAllByRole('textbox', { name: 'Was steht an?' })).toHaveLength(1);
       view.unmount();
 
       render(
@@ -613,16 +638,52 @@ describe('planner page', () => {
           <PlannerPage />
         </MemoryRouter>,
       );
-      // Mounted without the parameter: no sheet, the field is the page's last row, without examples.
+      // Mounted without the parameter: no sheet, and no field in the page.
       await screen.findByRole('group', { name: 'Woche' });
-      expect(screen.queryByRole('dialog', { name: 'Eintragen oder sagen' })).toBeNull();
-      expect(screen.getByRole('textbox', { name: 'Eintragen oder sagen' })).toBeInTheDocument();
-      expect(screen.queryByRole('group', { name: 'Zum Beispiel' })).toBeNull();
+      expect(screen.queryByRole('dialog', { name: 'Was steht an?' })).toBeNull();
+      expect(screen.queryByRole('textbox', { name: 'Was steht an?' })).toBeNull();
       fireEvent.click(screen.getByRole('link', { name: 'quick add' }));
-      expect(
-        await screen.findByRole('dialog', { name: 'Eintragen oder sagen' }),
-      ).toBeInTheDocument();
+      expect(await screen.findByRole('dialog', { name: 'Was steht an?' })).toBeInTheDocument();
     });
+
+    it('the sheet stays open: twelve lines one after another, each says where it lies; „Fertig“ closes', async () => {
+      render(
+        <MemoryRouter initialEntries={['/planner?new=1']}>
+          <PlannerPage />
+        </MemoryRouter>,
+      );
+      const sheet = await screen.findByRole('dialog', { name: 'Was steht an?' });
+      const field = within(sheet).getByRole('textbox', { name: 'Was steht an?' });
+      const lines = () => within(sheet).queryAllByRole('listitem');
+      useUiStore.setState({ toasts: [] });
+      for (let n = 1; n <= 12; n += 1) {
+        fireEvent.change(field, { target: { value: `Zeile ${n}` } });
+        fireEvent.submit(field.closest('form')!);
+        await waitFor(() => expect(lines()).toHaveLength(n), { timeout: 5000 });
+        expect(field).toHaveValue('');
+      }
+      expect(sheet).toHaveAttribute('open');
+      expect(await db.table('todos_task').count()).toBe(12);
+      // Newest first, each with where it lies; the examples made room.
+      expect(lines()[0]).toHaveTextContent('Zeile 12');
+      expect(lines()[11]).toHaveTextContent(/Zeile 1.*Liegt auf /);
+      expect(within(sheet).queryByRole('group', { name: 'Zum Beispiel' })).toBeNull();
+      // The line is said in the sheet only: a toast would lie behind it.
+      expect(useUiStore.getState().toasts).toEqual([]);
+      // „Rückgängig“ only as far as the journal reaches (ten actions).
+      expect(within(sheet).getAllByRole('button', { name: /^Rückgängig: / })).toHaveLength(10);
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Rückgängig: Zeile 11' }));
+      await waitFor(() => expect(lines()[1]).toHaveTextContent('Rückgängig gemacht'));
+      const live = (await db.table('todos_task').toArray()).filter((r) => r.deletedAt === null);
+      expect(live.map((r) => r.title)).not.toContain('Zeile 11');
+      expect(live).toHaveLength(11);
+      expect(
+        within(sheet).queryByRole('button', { name: 'Rückgängig: Zeile 11' }),
+      ).not.toBeInTheDocument();
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Fertig' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(screen.queryByRole('textbox', { name: 'Was steht an?' })).toBeNull();
+    }, 30_000);
 
     it('the page’s ⋯ stands beside the day title; the foot has no second „Tage einteilen“', async () => {
       await plan('2026-11-09', 5);
@@ -630,7 +691,7 @@ describe('planner page', () => {
       const sheet = await screen.findByTestId('day-2026-11-09');
       await within(sheet).findByText('Ding 1');
       expect(within(sheet).getByRole('button', { name: 'Weitere Optionen' })).toBeInTheDocument();
-      expect(within(sheet).getByRole('button', { name: 'Rest verteilen' })).toBeInTheDocument();
+      expect(within(sheet).getByRole('button', { name: 'Vorschlag ansehen' })).toBeInTheDocument();
       expect(within(sheet).queryByRole('button', { name: 'Tage einteilen' })).toBeNull();
       // „Danach“ is folded on the phone until the user opens it.
       const then = within(sheet).getByRole('button', { name: /Danach · 2 Dinge/ });
@@ -641,7 +702,7 @@ describe('planner page', () => {
 
   it('Monday: „Zeiten dieser Woche“ is a quiet line only with the switch on; × hides it for the week', async () => {
     draw();
-    await screen.findByLabelText('Eintragen oder sagen');
+    await screen.findByLabelText('Was steht an?');
     expect(screen.queryByTestId('week-check-link')).toBeNull();
     await setSettings(FOCUS_SCOPE, { weekCheck: true });
     const line = await screen.findByTestId('week-check-link');

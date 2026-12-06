@@ -5,6 +5,7 @@ import { usePageActionStore } from '@/core/shell/pageAction';
 import { t } from '@/strings';
 import { useUiStore } from '@/stores/ui';
 import { Icon } from '@/ui';
+import { quickAddTypeForPath } from './quickAddType';
 import styles from './BottomNav.module.css';
 
 /** Areas shown in the bottom bar, one on each side of the plus; the rest lives in the "Mehr" sheet. */
@@ -37,8 +38,11 @@ export function usePlusTarget(): PlusTarget {
   );
   if (manifest && action)
     return {
-      label: action.short,
-      name: action.name ?? t.nav.plusThing(action.short),
+      label: t.nav.create,
+      // The name starts with the visible "Neu:" (WCAG 2.5.3, axe label-content-name-mismatch) and says what is added.
+      name: action.name?.startsWith(`${t.nav.create}:`)
+        ? action.name
+        : t.nav.plusModule(action.short),
       kind: 'page',
       disabled: action.disabled,
       run: action.run,
@@ -58,7 +62,7 @@ export function usePlusTarget(): PlusTarget {
     name: t.nav.plusCapture,
     kind: 'capture',
     disabled: false,
-    run: () => setQuickAddOpen(true),
+    run: () => setQuickAddOpen(true, quickAddTypeForPath(pathname)),
   };
 }
 

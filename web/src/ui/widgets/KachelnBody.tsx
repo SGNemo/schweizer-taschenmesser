@@ -13,6 +13,8 @@ export interface Kachel {
   tone?: 'danger' | 'warning';
   /** Where the tile leads (a filter of the module page). */
   to?: string;
+  /** A quieter tile (sunken surface, the figure in weight medium): the clock's night places without a sky (QA round 7). */
+  quiet?: boolean;
 }
 
 /**
@@ -37,7 +39,12 @@ export function KachelnBody({ tiles }: { tiles: readonly Kachel[] }) {
           </>
         );
         return (
-          <li key={k.key} className={styles.kachel} data-tone={k.tone}>
+          <li
+            key={k.key}
+            className={styles.kachel}
+            data-tone={k.tone}
+            data-quiet={k.quiet ? '' : undefined}
+          >
             {k.to ? (
               <Link to={k.to} className={styles.kachelLink}>
                 {inner}

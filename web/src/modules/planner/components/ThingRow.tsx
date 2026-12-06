@@ -29,6 +29,7 @@ import { usePileOf, type PileData } from './pileContext';
 import { useMeasured } from './measureShown';
 import { stepsFact, useRoutineMenu, useStepsFoot, type StepsFoot } from './steps';
 import styles from '../routes/planner.module.css';
+import { tPlanner } from '@/strings.planner';
 
 /**
  * The row opens instead of jumping (planner hub 2, package 4a): the title toggles the compartment, „Ganz öffnen“ in it
@@ -63,7 +64,7 @@ function expandParts(
     disclosure: {
       open: expand.open,
       controls: id,
-      hint: expand.open ? t.planner.panel.collapseHint : t.planner.panel.expandHint,
+      hint: expand.open ? tPlanner.panel.collapseHint : tPlanner.panel.expandHint,
     },
     onOpen: expand.onToggle,
     compartment: expand.open ? (
@@ -173,12 +174,24 @@ export function Part({ k, of }: { k: number; of: number }) {
   );
 }
 
+/**
+ * „Warum hier?“ names where the thing comes from (QA 7 P24): „Aus Rechnungen · Frist Sa“ – an invoice comes into the plan
+ * by its deadline by itself, the person never laid it. The module's own name, read at render time.
+ */
+export function whyWithSource(
+  reason: string,
+  entry: Pick<PlannableEntry, 'moduleId'> | undefined,
+): string {
+  const name = entry ? getManifest(entry.moduleId)?.name : undefined;
+  return name ? `${t.planner.row.whyFrom(name)} · ${reason}` : reason;
+}
+
 /** The source of a thing in a word and an icon („ToDo“, „Rechnung“ …); an unknown kind is named by its module. */
 export function sourceOf(entry: Pick<PlannableEntry, 'kind' | 'moduleId'>): {
   word: string;
   icon: IconName;
 } {
-  const words: Record<string, string> = t.planner.src;
+  const words: Record<string, string> = tPlanner.src;
   const manifest = getManifest(entry.moduleId);
   return {
     word: words[entry.kind] ?? manifest?.name ?? entry.moduleId,
@@ -308,9 +321,9 @@ export function ThingRow({
     <>
       <span aria-hidden="true">
         {compact(row.minutes)}
-        <span className={styles.asLast}>{` · ${t.planner.measure.asLast}`}</span>
+        <span className={styles.asLast}>{` · ${tPlanner.measure.asLast}`}</span>
       </span>
-      <span className="sr-only">{t.planner.measure.asLastFull(compact(row.minutes))}</span>
+      <span className="sr-only">{tPlanner.measure.asLastFull(compact(row.minutes))}</span>
     </>
   ) : row.approx ? (
     t.planner.row.approx(compact(row.minutes))
@@ -325,14 +338,14 @@ export function ThingRow({
   // Without the lock control (a row of „Frist vorbei“) the state is said in the meta; with it, the control says it.
   else if (row.pinned && !lock)
     facts.push(<span className={styles.chipFest}>{t.planner.row.fixed}</span>);
-  if (was) facts.push(<span>{t.planner.open.was(dayName(was))}</span>);
+  if (was) facts.push(<span>{tPlanner.open.was(dayName(was))}</span>);
   // A pile (package 2): its parts (P3), late money (P4), the earliest deadline; on the phone P12 „{n} Dinge“ instead
   // of the parts. Muted text like every fact – never a badge, never a colour.
   const idle = !!pile && !pile.group?.alive;
   if (pile?.group && !idle) facts.push(...pileFacts(pile.group, pile.data, dueClock));
   // G5 (2b): a weekly turn's count this week, formatted when drawn.
   if (entry?.week)
-    facts.push(<span>{t.planner.routines.weekOf(entry.week.done, entry.week.of)}</span>);
+    facts.push(<span>{tPlanner.routines.weekOf(entry.week.done, entry.week.of)}</span>);
   if (entry?.detail)
     facts.push(
       MONEY.test(entry.detail) ? (
@@ -403,7 +416,7 @@ export function ThingRow({
         </span>
       }
       onOpen={opens ? opens.onOpen : entry ? () => void navigate(entry.to) : undefined}
-      {...(overview && !select ? { link: { to: overview.to, hint: t.planner.room.rowHint } } : {})}
+      {...(overview && !select ? { link: { to: overview.to, hint: tPlanner.room.rowHint } } : {})}
       {...(opens ? { disclosure: opens.disclosure } : {})}
       meta={
         facts.length === 0 && !whyOpen ? (
@@ -430,7 +443,7 @@ export function ThingRow({
                 {duration}
               </span>
             )}
-            {whyOpen ? <span className={styles.reason}>{reason}</span> : null}
+            {whyOpen ? <span className={styles.reason}>{whyWithSource(reason, entry)}</span> : null}
           </span>
         )
       }
@@ -474,10 +487,10 @@ export function ThingRow({
               <button
                 type="button"
                 className={styles.textLink}
-                aria-label={t.planner.open.takeOffName(row.title)}
+                aria-label={tPlanner.open.takeOffName(row.title)}
                 onClick={onTakeOff}
               >
-                {t.planner.open.takeOff}
+                {tPlanner.open.takeOff}
               </button>
             ) : null}
             {lock && !row.fixed && !select ? (
@@ -533,6 +546,7 @@ export function WaitRow({
   chip,
   draggable,
   expand,
+  select,
 }: {
   row: WaitingRow;
   reason: string;
@@ -545,6 +559,8 @@ export function WaitRow({
   draggable?: boolean;
   /** „Zeilen aufklappen“ (package 4a): the title opens the compartment. */
   expand?: RowExpand;
+  /** „Auswählen“ in „Noch ohne Tag“ (QA 7 P18): a checkbox instead of the row's own steps. */
+  select?: { selected: boolean; onChange: (selected: boolean) => void };
 }) {
   const links = useRowLinks(row.entry);
   const linkMenu = useLinkMenu(links);
@@ -572,18 +588,18 @@ export function WaitRow({
           }
         : {})}
       title={
-        <span data-drag-unit={draggable ? row.unitId : undefined}>
+        <span data-drag-unit={draggable && !select ? row.unitId : undefined}>
           {row.title}
           {row.of > 1 ? <Part k={row.k} of={row.of} /> : null}
         </span>
       }
       titleFull
-      {...(opens ? { onOpen: opens.onOpen, disclosure: opens.disclosure } : {})}
+      {...(opens && !select ? { onOpen: opens.onOpen, disclosure: opens.disclosure } : {})}
       // The reason only behind „Warum hier?“, like on the board (U12). A row without a menu (no entry) keeps its
       // reason in sight.
       meta={
         why || !row.entry ? (
-          reason
+          whyWithSource(reason, row.entry)
         ) : stepsWord && !pile ? (
           <span className={styles.meta}>{stepsWord}</span>
         ) : pileMeta?.length ? (
@@ -606,8 +622,12 @@ export function WaitRow({
         ) : undefined
       }
       end={<span className={styles.minutes}>{compact(row.minutes)}</span>}
-      menu={withLinks(menu, [], linkMenu)}
+      menu={select ? [] : withLinks(menu, [], linkMenu)}
       menuLabel={t.planner.row.menu(row.title)}
+      selectable={select ? true : undefined}
+      selectName={select ? row.title : undefined}
+      selected={select?.selected}
+      onSelectChange={select ? (on) => select.onChange(on) : undefined}
     >
       {opens?.compartment}
     </ItemRow>
@@ -640,12 +660,12 @@ export function TodoHintRow({
       // The phone hides the end slot: there the chip stands in the meta line.
       meta={
         <span className={`${styles.meta} ${styles.metaPhoneOnly}`}>
-          <span className={styles.chipHint}>{t.planner.chips.inTodos(dayName(date))}</span>
+          <span className={styles.chipHint}>{tPlanner.chips.inTodos(dayName(date))}</span>
         </span>
       }
       end={
         <span className={styles.endFacts}>
-          <span className={styles.chipHint}>{t.planner.chips.inTodos(dayName(date))}</span>
+          <span className={styles.chipHint}>{tPlanner.chips.inTodos(dayName(date))}</span>
         </span>
       }
       controls="always"
@@ -653,11 +673,11 @@ export function TodoHintRow({
         <button
           type="button"
           className={styles.textLink}
-          aria-label={t.planner.chips.placeName(title, dayName(date))}
+          aria-label={tPlanner.chips.placeName(title, dayName(date))}
           onClick={onPlace}
           data-testid="todo-hint-place"
         >
-          {t.planner.chips.place}
+          {tPlanner.chips.place}
         </button>
       }
     />

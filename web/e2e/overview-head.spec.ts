@@ -119,7 +119,7 @@ test.describe('Overview head', () => {
     await ready(page, '/');
     const card = page
       .getByRole('region', { name: 'Jetzt wichtig' })
-      .getByRole('link', { name: /ToDo heute fällig/ });
+      .getByRole('link', { name: /ToDo für heute/ });
     await expect(card).toHaveAttribute('data-hue', 'moss');
     const look = await card.evaluate((el) => {
       const s = getComputedStyle(el);

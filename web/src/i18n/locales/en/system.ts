@@ -1,7 +1,7 @@
 import { formatNumber } from '@/core/i18n/format';
-import type { Strings } from '@/strings';
+import type { SystemStrings } from '@/strings.system';
 
-export const system: Strings['system'] = {
+export const system: SystemStrings = {
   title: 'System info',
   lead: 'What’s inside this computer and how busy is it? The values are only shown: nothing is saved or sent.',
   loading: 'Reading values …',

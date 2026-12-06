@@ -1,0 +1,168 @@
+import { localizeArea } from '@/core/i18n/area';
+import type { Shape } from '@/core/i18n/shape';
+
+/**
+ * German source of the `chat` texts that only pages loaded on demand read, so they stay off the start path. The parts the start needs (`meta`, `engineLocal`, `engineRouter`, `agent`, `keys`, `settings`) stay in `t.chat` (`strings.ts`).
+ * English stays in the catalog part `i18n/locales/en/chat.ts`.
+ */
+export const deChat = {
+  title: 'Chat',
+  newChat: 'Neuer Chat',
+  chats: 'Chats',
+  search: 'Chats durchsuchen',
+  empty: 'Noch kein Chat. Stell eine Frage – nichts wird gespeichert, bevor du sendest.',
+  noThread: 'Wähle links einen Chat oder starte einen neuen.',
+  back: 'Zur Chat-Liste',
+  placeholder: 'Nachricht schreiben …',
+  send: 'Senden',
+  stop: 'Stoppen',
+  you: 'Du',
+  assistant: 'Assistent',
+  stageLocal: 'Lokal · 0 €',
+  stageCloud: 'Cloud',
+  stageCloudBy: (provider: string) => `Cloud · ${provider}`,
+  provider: {
+    paused: (name?: string) =>
+      `${name ?? 'Der Anbieter dieses Chats'} ist gerade nicht erreichbar. Der Chat wechselt nicht von selbst zu einem anderen.`,
+    limit: (name?: string) =>
+      `Dein Limit für ${name ?? 'den Anbieter dieses Chats'} ist erreicht. Der Chat wechselt nicht von selbst zu einem anderen.`,
+    missing: (name?: string) =>
+      name
+        ? `${name} ist auf diesem Gerät nicht oder anders eingerichtet. Wähle selbst, an welchen Anbieter dieser Chat gehen soll.`
+        : 'Bei diesem älteren Chat ist nicht gespeichert, welcher Anbieter ihn hat. Wähle einmal, wohin er gehen soll.',
+    pick: 'Anbieter wählen',
+    pickTitle: 'Anbieter für diesen Chat wählen',
+    pickConfirm: 'Wählen und senden',
+    pickNone: 'Es ist noch kein Anbieter eingerichtet.',
+    openSettings: 'KI-Anbieter einrichten',
+    choose: 'Anderen Anbieter wählen',
+    chooseTitle: 'Anbieter für diesen Chat wechseln',
+    chooseBody:
+      'Der ganze Verlauf dieses Chats geht dann an den gewählten Anbieter, auch Daten, die du angehängt hast. Danach bleibt der Chat dort.',
+    chooseField: 'Anbieter',
+    mayTrain: (name: string) => `${name} (kann Eingaben zum Training nutzen)`,
+    chooseNone: 'Es ist kein anderer Anbieter eingerichtet.',
+    chooseConfirm: 'Wechseln und senden',
+  },
+  engine: 'Antwortet mit',
+  engineHintLocal: 'Läuft nur auf diesem Gerät, offline, ohne Kosten.',
+  engineHintRouter:
+    'Der Text dieses Chats geht an deinen eingestellten Anbieter. Ein Chat bleibt bei dem Anbieter, der ihn zuerst bekommen hat.',
+  systemPrompt: 'Eigene Anweisung für diesen Chat',
+  systemPromptHint: 'Zum Beispiel: „Antworte kurz und in einfachen Sätzen.“',
+  rename: 'Umbenennen',
+  pin: 'Anheften',
+  unpin: 'Lösen',
+  archive: 'Archivieren',
+  unarchive: 'Wiederherstellen',
+  showArchived: 'Archivierte anzeigen',
+  delete: 'Chat löschen',
+  deleteTitle: 'Chat endgültig löschen?',
+  deleteBody: 'Alle Nachrichten dieses Chats werden gelöscht.',
+  deleteConfirm: 'Löschen',
+  cancel: 'Abbrechen',
+  export: 'Als Markdown exportieren',
+  copy: 'Kopieren',
+  copied: 'Kopiert.',
+  saveAsNote: 'Als Notiz speichern',
+  noteOff: 'Das Notizen-Modul ist aus. Schalte es in der Bibliothek ein.',
+  noteFailed: 'Das ließ sich nicht als Notiz speichern.',
+  regenerate: 'Neu generieren',
+  regenerateWith: 'Mit anderem Modell neu generieren',
+  regenerateTitle: 'Mit anderem Modell neu generieren',
+  regenerateBody: (provider: string) =>
+    `Die letzte Antwort wird ersetzt. Gefragt wird wieder ${provider}, nur mit einem anderen Modell; der Chat bleibt beim Anbieter.`,
+  regenerateModel: 'Modell',
+  regenerateConfirm: 'Neu generieren',
+  thinkingShown: 'Nachdenken',
+  answerMeta: {
+    label: 'Angaben zur Antwort',
+    effort: (level: string) => `Aufwand ${level}`,
+    tokens: (inTokens: string, outTokens: string) => `${inTokens} → ${outTokens} Token`,
+    cached: (percent: string) => `${percent} aus dem Cache`,
+    cost: (usd: string) => `ca. ${usd} $`,
+  },
+  exportThinking: {
+    title: 'Nachdenken mitexportieren?',
+    body: 'Einige Antworten enthalten eine Zusammenfassung des Nachdenkens. Sie ist im Export nur, wenn du das willst.',
+    without: 'Ohne Nachdenken',
+    with: 'Mit Nachdenken',
+  },
+  edit: 'Bearbeiten',
+  editSave: 'Speichern und neu fragen',
+  retry: 'Erneut versuchen',
+  usage: (inTokens: number, outTokens: number, usd: number, cached = 0) =>
+    `${inTokens} Token gesendet${cached > 0 ? ` (davon ${cached} aus dem Cache)` : ''} · ${outTokens} empfangen${
+      usd > 0 ? ` · ca. ${usd.toFixed(4).replace('.', ',')} $` : ''
+    }`,
+  pinned: 'Angeheftet',
+  listUsage: (tokens: string, usd?: string) => `${tokens} Token${usd ? ` · ca. ${usd} $` : ''}`,
+  usageMonths: {
+    title: 'Cloud-Nutzung pro Monat',
+    hint: 'Antworten deiner KI-Anbieter aus Chat und Assistent, geschätzt nach Listenpreis. Den genauen Betrag zeigt die Konsole deines Anbieters.',
+    none: 'Noch keine Cloud-Antworten.',
+    month: 'Monat',
+    answers: 'Antworten',
+    tokens: 'Token (gesendet → empfangen)',
+    cost: 'Kosten',
+    inOut: (sent: string, received: string) => `${sent} → ${received}`,
+    usd: (amount: string) => `ca. ${amount} $`,
+  },
+  context: {
+    title: 'Daten aus Modulen',
+    hint: 'Standardmäßig sieht der Chat keine Daten aus der App. Wähle Module, aus denen er Fragen beantworten darf; du siehst vorher genau, was mitgeschickt wird.',
+    none: 'Keine',
+    attach: 'Daten anhängen',
+    attachHint: 'Sucht in den gewählten Modulen nach Daten zu deiner Frage.',
+    previewTitle: 'Das wird mitgeschickt',
+    previewIntro: (cloud: boolean) =>
+      cloud
+        ? 'Dieser Text geht zusammen mit deiner Frage an deinen Anbieter.'
+        : 'Dieser Text bleibt auf diesem Gerät.',
+    previewSend: 'Mit Daten senden',
+    previewWithout: 'Ohne Daten senden',
+    nothing: 'Zu dieser Frage wurden in den gewählten Modulen keine Daten gefunden.',
+    attached: 'Mit Daten aus der App',
+  },
+  setup: {
+    title: 'Noch keine KI eingerichtet',
+    bodyLocal:
+      'Für den Chat brauchst du ein Modell. Das eingebaute lokale Modell läuft nur auf diesem Gerät, offline und kostenlos; du lädst es einmal herunter. Dieser Hinweis verschwindet, sobald es eingerichtet ist.',
+    bodyProviders:
+      'Für den Chat brauchst du einen KI-Anbieter. Richte einen unter Einstellungen → KI-Assistent ein. Dieser Hinweis verschwindet, sobald es eingerichtet ist.',
+    openLocal: 'Lokales Modell herunterladen',
+    openProviders: 'KI-Anbieter einrichten',
+  },
+  aiOff: 'KI ist abgeschaltet. Unter Einstellungen → KI kannst du sie wieder einschalten.',
+  errors: {
+    'ai-off': 'KI ist abgeschaltet. Unter Einstellungen → KI kannst du sie wieder einschalten.',
+    'no-engine':
+      'Es ist kein Anbieter eingerichtet. Richte einen unter Einstellungen → KI ein oder wähle das lokale Modell.',
+    'local-unavailable':
+      'Das lokale Modell ist nicht bereit. Lade es unter Einstellungen → KI → Lokales Modell.',
+    auth: 'Der Anbieter hat den Schlüssel abgelehnt.',
+    'rate-limit': 'Der Anbieter bremst gerade. Versuche es gleich noch einmal.',
+    network: 'Keine Verbindung zum Anbieter.',
+    'limit-reached': 'Deine Limits für heute oder diesen Monat sind erreicht.',
+    aborted: 'Abgebrochen.',
+    fallback: 'Das hat nicht geklappt.',
+  } as Record<string, string>,
+  widget: {
+    empty: 'Noch kein Chat.',
+    link: 'Chat öffnen',
+    line: (n: number) => (n === 1 ? '1 Chat' : `${n} Chats`),
+    context: (n: number, when: string) => `${n === 1 ? '1 Chat' : `${n} Chats`} · zuletzt ${when}`,
+  },
+  seed: {
+    title: 'Beispiel: Tipps für den Wochenplan',
+    question: 'Wie plane ich eine Woche mit drei Terminen und einem Einkauf?',
+    answer:
+      'Ein einfacher Ablauf:\n\n1. Trage zuerst die festen **Termine** ein.\n2. Lege den **Einkauf** auf einen Tag ohne Termine.\n3. Plane einen freien Abend ein.\n\nSo bleibt Platz für Unvorhergesehenes.',
+  },
+} as const;
+
+/** Shape of these texts in every language. */
+export type ChatStrings = Shape<typeof deChat>;
+
+/** `chat` page texts in the current language (catalog part `chat`, then German). */
+export const tChat: typeof deChat = localizeArea(deChat, 'chat');

@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import type { Stored } from '@/core/db/types';
-import { t } from '@/strings';
 import { Button } from '@/ui';
 import { formatBuiltAt, formatBytes } from '../own/format';
 import type { Region } from '../schema';
 import styles from './RegionsCard.module.css';
+import { tMaps } from '@/strings.maps';
 
 /** One calm line per region: what it is, how far it got, why it waits; the next step as a button. */
 export function regionStatus(
@@ -12,7 +12,7 @@ export function regionStatus(
   active: string | undefined,
   phase: 'cells' | 'overview' | undefined,
 ): string {
-  const o = t.maps.own;
+  const o = tMaps.own;
   const { done, total } = region.cells;
   if (region.status === 'building') {
     if (active !== region.id) return o.queued;
@@ -51,7 +51,7 @@ export function RegionsCard({
   const ALL = '*';
   const [confirming, setConfirming] = useState<string>();
   if (regions.length === 0) return null;
-  const o = t.maps.own;
+  const o = tMaps.own;
   return (
     <section className={styles.card} data-testid="map-regions" aria-label={o.title}>
       <h3 className={styles.title}>{o.title}</h3>

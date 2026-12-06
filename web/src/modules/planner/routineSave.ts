@@ -12,9 +12,9 @@ import { bus } from '@/core/events';
 import { loadModuleStates } from '@/core/modules/activation';
 import type { PlannableEntry } from '@/core/modules/contributions';
 import { getManifest, visibleManifests } from '@/core/modules/registry';
-import { t } from '@/strings';
 import { useUiStore } from '@/stores/ui';
 import { act } from './actions';
+import { tPlanner } from '@/strings.planner';
 
 const ROUTINES = 'routines';
 const ROUTINES_PATH = '/routines';
@@ -62,15 +62,15 @@ export async function saveAsRoutine(
   // As the routine will be named (routines keeps 120 characters): the lookup must find what the handler writes.
   const name = e.title.trim().slice(0, ROUTINE_NAME_MAX);
   const steps = (e.steps ?? []).map((s) => s.title);
-  const ansehen = { label: t.planner.steps.view, run: () => open(ROUTINES_PATH) };
+  const ansehen = { label: tPlanner.steps.view, run: () => open(ROUTINES_PATH) };
   if (await routineNamed(name)) {
-    useUiStore.getState().toast(t.planner.steps.routineExists(name), ansehen);
+    useUiStore.getState().toast(tPlanner.steps.routineExists(name), ansehen);
     return false;
   }
   try {
     return await act(
-      t.planner.steps.asRoutine,
-      t.planner.steps.routineMade(name),
+      tPlanner.steps.asRoutine,
+      tPlanner.steps.routineMade(name),
       titles,
       async () => {
         await bus.emit('routine.requested', { name, steps });
@@ -81,7 +81,7 @@ export async function saveAsRoutine(
     );
   } catch (err) {
     if (!(err instanceof RoutineNotMade)) throw err;
-    useUiStore.getState().toast(t.planner.panel.failed);
+    useUiStore.getState().toast(tPlanner.panel.failed);
     return false;
   }
 }

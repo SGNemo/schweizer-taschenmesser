@@ -52,9 +52,11 @@ const manifest: ModuleManifest = {
       sizes: ALL_WIDGET_SIZES,
       to: '/music',
       component: () => import('./widgets/NowPlayingWidget'),
+      setup: () => import('./widgetSetup'),
       // living scenes, package 7: a sky tile with the cover's tone as an aurora while it plays (modules/extras.md);
-      // the widget places the tile itself (no spot); its vars hand the panorama the tone as numbers (package 7b)
-      picture: { step: 2, vars: () => import('./pictureVars') },
+      // the widget places the tile itself (no spot); its aurora stays in the card and the music head, never in the
+      // panorama's sky (maintainer 2026-12-02: no music veil over the overview's weather)
+      picture: { step: 2 },
     },
   ],
   settings,

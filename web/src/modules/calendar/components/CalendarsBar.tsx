@@ -7,6 +7,7 @@ import { Button, categoryColor, Dialog, Form, FormActions, TextField } from '@/u
 import { calendarRepo } from '../repo';
 import type { CalendarList } from '../schema';
 import styles from '../routes/calendar.module.css';
+import { tCalendar } from '@/strings.calendar';
 
 /** All named calendars, in the order the user keeps them. */
 export function useCalendars(): Stored<CalendarList>[] | undefined {
@@ -28,7 +29,7 @@ export function CalendarsBar({ advanced }: { advanced: boolean }) {
   return (
     <>
       {calendars.length > 0 ? (
-        <div className={styles.calBar} role="group" aria-label={t.calendar.calendars.group}>
+        <div className={styles.calBar} role="group" aria-label={tCalendar.calendars.group}>
           {calendars.map((c) => (
             <button
               key={c.id}
@@ -51,7 +52,7 @@ export function CalendarsBar({ advanced }: { advanced: boolean }) {
       ) : null}
       {advanced ? (
         <Button variant="ghost" onClick={() => setDialog('list')}>
-          {t.calendar.calendars.manage}
+          {tCalendar.calendars.manage}
         </Button>
       ) : null}
       <Dialog
@@ -60,14 +61,14 @@ export function CalendarsBar({ advanced }: { advanced: boolean }) {
         title={
           dialog && dialog !== 'list'
             ? dialog.edit
-              ? t.calendar.calendars.edit
-              : t.calendar.calendars.add
-            : t.calendar.calendars.manage
+              ? tCalendar.calendars.edit
+              : tCalendar.calendars.add
+            : tCalendar.calendars.manage
         }
       >
         {dialog === 'list' ? (
           <div className={styles.calManage}>
-            {calendars.length === 0 ? <p>{t.calendar.calendars.empty}</p> : null}
+            {calendars.length === 0 ? <p>{tCalendar.calendars.empty}</p> : null}
             <ul className={styles.calList}>
               {calendars.map((c) => (
                 <li key={c.id}>
@@ -77,8 +78,7 @@ export function CalendarsBar({ advanced }: { advanced: boolean }) {
                     aria-hidden="true"
                   />
                   <span>
-                    {c.name} ·{' '}
-                    {c.visible ? t.calendar.calendars.shown : t.calendar.calendars.hidden}
+                    {c.name} · {c.visible ? tCalendar.calendars.shown : tCalendar.calendars.hidden}
                   </span>
                   <Button variant="ghost" onClick={() => setDialog({ edit: c })}>
                     {t.actions.edit}
@@ -87,7 +87,7 @@ export function CalendarsBar({ advanced }: { advanced: boolean }) {
               ))}
             </ul>
             <Button variant="primary" onClick={() => setDialog({ edit: null })}>
-              {t.calendar.calendars.add}
+              {tCalendar.calendars.add}
             </Button>
           </div>
         ) : dialog ? (
@@ -124,27 +124,27 @@ function CalendarForm({
   return (
     <Form onSubmit={save}>
       <TextField
-        label={t.calendar.calendars.name}
+        label={tCalendar.calendars.name}
         value={name}
         onChange={(e) => setName(e.target.value)}
         data-autofocus
       />
-      <div role="group" aria-label={t.calendar.calendars.colour} className={styles.calSwatches}>
+      <div role="group" aria-label={tCalendar.calendars.colour} className={styles.calSwatches}>
         {[0, 1, 2, 3, 4, 5].map((i) => (
           <button
             key={i}
             type="button"
             className={styles.calSwatch}
             aria-pressed={tone === i}
-            aria-label={t.calendar.calendars.colourN(i + 1)}
-            title={t.calendar.calendars.colourN(i + 1)}
+            aria-label={tCalendar.calendars.colourN(i + 1)}
+            title={tCalendar.calendars.colourN(i + 1)}
             onClick={() => setTone(i)}
           >
             <span className={styles.calDot} style={{ background: categoryColor(i) }} />
           </button>
         ))}
       </div>
-      {calendar ? <p className={styles.muted}>{t.calendar.calendars.deleteHint}</p> : null}
+      {calendar ? <p className={styles.muted}>{tCalendar.calendars.deleteHint}</p> : null}
       <FormActions>
         {calendar ? (
           <Button

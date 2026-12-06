@@ -1,5 +1,6 @@
 import { currencyOf, formatMoney } from '@/core/money';
 import type { AttentionSource } from '@/core/modules/types';
+import { tBudgets } from '@/strings.budgets';
 
 type Items = Awaited<ReturnType<AttentionSource>>;
 import { monthOf } from '@/core/time/dates';
@@ -17,7 +18,7 @@ const source: AttentionSource = async ({ today }) => {
     proposalItem(today),
   ]);
   const name = (id: string) =>
-    categories.find((c) => c.id === id)?.name ?? t.budgets.unknownCategory;
+    categories.find((c) => c.id === id)?.name ?? tBudgets.unknownCategory;
   return [
     ...proposal,
     ...rows.flatMap((r): Items => {
@@ -29,7 +30,7 @@ const source: AttentionSource = async ({ today }) => {
             tone: 'danger' as const,
             icon: 'piggy' as const,
             title: t.attention.budgetOver(name(b.categoryId)),
-            detail: t.budgets.over(formatMoney(-r.status.remaining, currencyOf(b))),
+            detail: tBudgets.over(formatMoney(-r.status.remaining, currencyOf(b))),
             to: '/budgets',
             rank: 4,
           },
@@ -43,7 +44,7 @@ const source: AttentionSource = async ({ today }) => {
             icon: 'piggy' as const,
             title: t.budgets.ext.warn.title(name(b.categoryId), r.status.pct),
             foldSummary: t.attention.budgetsWarnFold,
-            detail: t.budgets.left(formatMoney(r.status.remaining, currencyOf(b))),
+            detail: tBudgets.left(formatMoney(r.status.remaining, currencyOf(b))),
             to: '/budgets',
             rank: 5,
           },

@@ -5,8 +5,9 @@ import { toDateString } from '@/core/time/now';
 import { usePictureShown } from '@/stores/ui';
 import { CardPicture, kindFor, pictureGate, useSceneEnv } from '@/ui/scene';
 import { t } from '@/strings';
-import { dayPlan, type PickTask } from '../next';
+import { allDone, dayPlan, type PickTask } from '../next';
 import styles from './LakePicture.module.css';
+import { tTodos } from '@/strings.todos';
 
 /** Where the lake stands on the page (pictures round 2, handoff 2 "What is built"). */
 export type LakePlace = 'aside' | 'beside' | 'strip';
@@ -17,7 +18,8 @@ export type LakePlace = 'aside' | 'beside' | 'strip';
  * there is no line and no reserved room; the link to the tab "Erledigt" is left out while that tab is open. Where the
  * page shows no scene ("Bilder: Aufgeräumt" or "Dezent", "Bild zeigen" off for ToDos) neither picture nor caption is
  * there – as on the habits page; the tab "Erledigt" keeps the day's ticks. Memoised: the page re-renders on every
- * dialog, menu and selection; the picture only when its place, the ToDos or the link change.
+ * dialog, menu and selection; the picture only when its place, the ToDos or the link change. Only while no ToDo is open
+ * (`allDone`, QA round 7): beside open rows the list carries the day.
  */
 export const LakePicture = memo(function LakePicture({
   place,
@@ -37,6 +39,8 @@ export const LakePicture = memo(function LakePicture({
   const env = useSceneEnv();
   const shown = usePictureShown('todos');
   if (kindFor('scene', pictureGate(env.pictures, shown)) !== 'scene') return null;
+  // beside a list only while nothing is open (QA round 7): the open rows carry the day, the lake is the reward
+  if (!tasks || !allDone(tasks)) return null;
   return (
     <div className={styles.box} data-place={place} data-testid="todos-picture">
       <CardPicture widgetKey="todos:next" kind="scene" className={styles.picture} />
@@ -45,7 +49,7 @@ export const LakePicture = memo(function LakePicture({
           <span>{t.widgets.todosDoneToday(doneToday)}</span>
           {doneHref ? (
             <Link to={doneHref} replace className={styles.link}>
-              {t.todos.picture.link}
+              {tTodos.picture.link}
             </Link>
           ) : null}
         </p>

@@ -21,6 +21,8 @@ export const nav: Strings['nav'] = {
   areasHeading: 'Areas',
   favourites: 'Favourites',
   areaTabs: (area: string) => `${area}: modules`,
+  switchModule: (module: string) => `${module}, switch module`,
+  moreViews: 'More views',
   addFavourite: (name: string) => `Add ${name} to favourites`,
   removeFavourite: (name: string) => `Remove ${name} from favourites`,
   collapseSidebar: 'Collapse',

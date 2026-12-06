@@ -14,7 +14,7 @@ export interface SourceFile {
   modifiedAt?: number;
 }
 
-/** Why an entry of the source did not become a record. Texts: `t.importers.reasons`. */
+/** Why an entry of the source did not become a record. Texts: `tImporters.reasons`. */
 export type SkipReason =
   'trashed' | 'empty' | 'unreadable' | 'attachment' | 'unsupported' | 'tooMany' | 'done';
 
@@ -37,7 +37,7 @@ export interface SourceTarget {
   route?: string;
 }
 
-/** What a "recognised" line counts (`t.importers.units`). Counts only – never content. */
+/** What a "recognised" line counts (`tImporters.units`). Counts only – never content. */
 export type SummaryUnit =
   | 'projects'
   | 'lists'

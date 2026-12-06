@@ -8,6 +8,7 @@ import { catalogNames } from './catalog';
 import { mealRepo, sessionRepo, templateRepo } from './repo';
 import type { Exercise, Meal, Session, Template, WorkSet } from './schema';
 import { DEFAULTS, settingsSchema, type FitnessSettings } from './settings';
+import { tFitness } from '@/strings.fitness';
 
 /** Sessions from `from` on (newest first); `undefined` while loading. */
 export function useSessions(from?: string): Stored<Session>[] | undefined {
@@ -90,7 +91,7 @@ export function sessionTitle(s: Pick<Session, 'title' | 'exercises'>): string {
   const names = s.exercises.map((e) => e.name);
   return names.length
     ? names.slice(0, 3).join(', ') + (names.length > 3 ? ' …' : '')
-    : t.fitness.untitled;
+    : tFitness.untitled;
 }
 
 export const kcalText = (n: number): string => formatNumber(n);
@@ -100,7 +101,7 @@ export const kcalText = (n: number): string => formatNumber(n);
  * never an overrun (no red, no "zu viel"). Without a goal just the sum.
  */
 export function kcalLine(kcal: number, goal: number): string {
-  const w = t.fitness.widget;
+  const w = tFitness.widget;
   if (!goal) return w.kcal(kcalText(kcal));
   return kcal > goal
     ? w.kcalPastGoal(kcalText(kcal), kcalText(goal))

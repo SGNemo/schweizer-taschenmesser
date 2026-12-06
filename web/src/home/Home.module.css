@@ -16,11 +16,10 @@
   display: grid;
   gap: var(--grid-gap);
   grid-template-columns: minmax(0, 1fr);
-  /* Rows of equal height (round "Tiefe", fix/home-polish): every card of a row reaches down to the row's tallest card,
-     so a row is flush at the top and at the bottom and no page area stays empty beside a shorter card. A card is still
-     as high as its content plus what its row adds; no minimum height per size class (identity 4.0). */
+  /* Cards are as high as their content and stand flush at the top of their row (QA round 7, Ü2): the earlier rows of
+     equal height pulled half-empty cards to 300–600 px beside a tall one. No minimum height per size class. */
   grid-auto-rows: auto;
-  align-items: stretch;
+  align-items: start;
   /* Fills gaps left by wider widgets so there are no empty holes. */
   grid-auto-flow: row dense;
 }
@@ -28,7 +27,8 @@
    content, so they appear together at their own heights; nothing inside may set `visibility: visible`. The row
    below the grid waits for the grid. No motion: they are simply there. */
 .grid > [data-wait],
-.grid[data-settling] ~ .moreRow {
+.grid[data-settling] ~ .moreRow,
+.grid[data-settling] ~ .after {
   visibility: hidden;
 }
 /* The column count follows the width of the page container (also in a narrow window). */
@@ -102,16 +102,60 @@
   gap: var(--space-2);
   margin-bottom: var(--space-3);
 }
+/* Sections by area (QA round 7 H2): no dense packing (a card must not climb above its heading); the heading is a full-row
+   bar in the neutral group tint of the library; cards stay plain (no module colour, edge or stripe on them). */
+.sectioned {
+  grid-auto-flow: row;
+}
+.areaHead {
+  grid-column: 1 / -1;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--text-3) var(--group-tint, 6%), var(--surface));
+}
+.areaTitle {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+.areaToggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--touch, 44px);
+  padding: 0 var(--space-3);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  border-radius: inherit;
+}
+span.areaToggle {
+  cursor: default;
+}
+.areaCount {
+  color: var(--text-2);
+  font-weight: var(--weight-regular, 400);
+  font-variant-numeric: tabular-nums;
+}
+.areaSummary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
+  font-weight: var(--weight-regular, 400);
+}
 .widget {
   position: relative;
   min-width: 0;
   display: flex;
   flex-direction: column;
 }
-/* The card fills its cell: the row's height (rows of equal height, see `.grid`). */
-.widget > section {
-  flex: 1;
-}
+/* The card is as high as its content (cards stand at the top of their row, see `.grid`). */
 .head {
   position: relative;
   display: flex;
@@ -299,5 +343,32 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+
+/* „Noch einzurichten“ under the cards (QA round 7 H1); it waits for the grid like the row above. */
+.after {
+  display: contents;
+}
+/* Ü8 (QA round 7): "Cockpit" stands apart from the view switch – a gap and a thin rule after it – so it never reads as the
+   switch's third value. */
+.cockpitTool {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-inline-end: var(--space-2);
+}
+.cockpitTool::after {
+  content: '';
+  align-self: stretch;
+  width: 1px;
+  margin-block: var(--space-2);
+  background: var(--border);
+}
+/* Phone: the switch comes first and "Cockpit" after it (`OverviewHead`), so the rule stands before it. */
+@media (max-width: 40rem) {
+  .cockpitTool {
+    flex-direction: row-reverse;
+    margin-inline: var(--space-1) 0;
   }
 }

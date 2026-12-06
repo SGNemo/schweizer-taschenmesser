@@ -12,10 +12,10 @@
 import type { Stored } from '@/core/db/types';
 import { addDaysStr } from '@/core/time/dates';
 import { changeWithUndo } from '@/core/undo/withToast';
-import { t } from '@/strings';
 import { cancelDeadlinesInRange, nextCancelDeadline } from './logic';
 import { subscriptionRepo } from './repo';
 import type { Subscription } from './schema';
+import { tSubscriptions } from '@/strings.subscriptions';
 
 /** One deadline of a subscription: the last day to cancel, and whether it is the end of a trial. */
 export interface Deadline {
@@ -80,12 +80,12 @@ export function markCancelled(
       cancelledOn: on,
       recurrence: { ...fresh.recurrence, until: lastDay(fresh, deadline, on), count: undefined },
     });
-  }, t.subscriptions.cancelStep.noted);
+  }, tSubscriptions.cancelStep.noted);
 }
 
 /** „Läuft weiter“: this deadline is decided; the next period's comes as usual. */
 export function keepRunning(s: Stored<Subscription>, deadline: Deadline): Promise<void> {
   return changeWithUndo(async () => {
     await subscriptionRepo.update(s.id, { keptDeadline: deadline.date });
-  }, t.subscriptions.cancelStep.kept);
+  }, tSubscriptions.cancelStep.kept);
 }

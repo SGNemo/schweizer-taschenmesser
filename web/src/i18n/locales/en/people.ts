@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { PeopleStrings } from '@/strings.people';
 
-export const people: Strings['people'] = {
+export const people: Strings['people'] & PeopleStrings = {
   turnsAge: (name: string, age: number) => `${name} turns ${age}`,
   birthdayOf: (name: string) => `Birthday: ${name}`,
   planTitle: (name: string) => `Gift for ${name}`,
@@ -36,6 +37,9 @@ export const people: Strings['people'] = {
   tags: 'Tags (comma-separated)',
   note: 'Note (optional)',
   turns: (age: number) => `turns ${age}`,
+  headLabel: 'Next birthday',
+  yearsUnit: (age: number) => (age === 1 ? 'year' : 'years'),
+  daysUnit: (days: number) => (days === 1 ? 'day' : 'days'),
   today: 'Today',
   inDays: (n: number) => (n === 1 ? 'In 1 day' : `In ${n} days`),
   congratulate: (name: string) => `Wish ${name} happy birthday on WhatsApp`,
@@ -94,9 +98,4 @@ export const people: Strings['people'] = {
   widgetEmpty: 'No people yet.',
   widgetSummary: (n: number) => (n === 1 ? '1 gift open' : `${n} gifts open`),
   widgetSoon: (n: number) => (n === 1 ? '1 birthday in 30 days' : `${n} birthdays in 30 days`),
-  picture: {
-    soon: (n: number) =>
-      n === 1 ? '1 birthday in the next 30 days' : `${n} birthdays in the next 30 days`,
-    none: 'No birthdays in the next 30 days.',
-  },
 };

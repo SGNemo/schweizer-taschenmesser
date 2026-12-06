@@ -4,8 +4,8 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { pushBack, releaseBack, resetBackStack } from '@/core/shell/backStack';
 import { setPlatform } from '@/core/platform';
-import { t } from '@/strings';
 import { LockScreen } from '../components/LockScreen';
+import { tAccounts } from '@/strings.accounts';
 
 let elsewhere: HTMLButtonElement;
 beforeEach(() => {
@@ -38,7 +38,7 @@ async function popstate(go: () => void) {
   });
 }
 
-const field = () => screen.getByLabelText(t.accounts.lock.password);
+const field = () => screen.getByLabelText(tAccounts.lock.password);
 
 describe('lock screen: focus', () => {
   it('the master password field has the focus when the screen appears, marked with data-autofocus', () => {

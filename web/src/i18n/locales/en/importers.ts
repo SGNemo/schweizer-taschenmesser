@@ -1,8 +1,8 @@
-import type { Strings } from '@/strings';
+import type { ImportersStrings } from '@/strings.importers';
 
 const n1 = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
-export const importers: Strings['importers'] = {
+export const importers: ImportersStrings = {
   title: 'Move from another app',
   intro:
     'Bring your data from Google, Todoist, Notion, a banking app and more. Nemo recognises the files and shows a preview before anything is added; every move can be undone as a whole. Nothing leaves this device.',

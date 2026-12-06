@@ -1,8 +1,8 @@
 import type { Editor } from '@tiptap/core';
 import { useEffect, useMemo, useState } from 'react';
-import { t } from '@/strings';
 import { SLASH_COMMANDS, type SlashCommand } from './commands';
 import styles from './Editor.module.css';
+import { tNotes } from '@/strings.notes';
 
 interface Open {
   /** Document position of the `/`. */
@@ -47,7 +47,7 @@ export function SlashMenu({ editor, onImage }: { editor: Editor; onImage: () => 
       ...SLASH_COMMANDS,
       {
         id: 'image',
-        label: () => t.notes.fmt.image,
+        label: () => tNotes.fmt.image,
         keywords: 'bild image foto',
         run: () => onImage(),
       },
@@ -95,11 +95,9 @@ export function SlashMenu({ editor, onImage }: { editor: Editor; onImage: () => 
       className={styles.slash}
       style={{ left: open.left, top: open.top }}
       role="listbox"
-      aria-label={t.notes.fmt.slash}
+      aria-label={tNotes.fmt.slash}
     >
-      {items.length === 0 ? (
-        <div className={styles.slashEmpty}>{t.notes.fmt.slashEmpty}</div>
-      ) : null}
+      {items.length === 0 ? <div className={styles.slashEmpty}>{tNotes.fmt.slashEmpty}</div> : null}
       {items.map((c, i) => (
         <button
           key={c.id}

@@ -1,8 +1,8 @@
 import { addDaysStr, formatDay } from '@/core/time/dates';
-import { t } from '@/strings';
 import { isLogged, weekOf } from '../logic';
 import type { Session } from '../schema';
 import styles from '../fitness.module.css';
+import { tFitness } from '@/strings.fitness';
 
 /**
  * The module's drawing of the week, shown in the tab "Woche" (it was the head's signature before Identity 4.0):
@@ -35,7 +35,7 @@ export function WeekPlates({
     <div
       className={styles.plates}
       role="img"
-      aria-label={t.fitness.plates.label(list('done'), list('planned'))}
+      aria-label={tFitness.plates.label(list('done'), list('planned'))}
       data-testid="fitness-plates"
     >
       {days.map((d) => (

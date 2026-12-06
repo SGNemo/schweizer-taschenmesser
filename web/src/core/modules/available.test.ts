@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isAvailableOn, passesBuild } from './registry';
-import { catalogManifests, isVisible } from './available';
+import { catalogManifests, isVisible, pcOnlyManifests } from './available';
 import type { Maturity, ModuleManifest } from './types';
 import type { PlatformKind } from '@/core/platform/types';
 
@@ -106,5 +106,19 @@ describe('module visibility filter', () => {
     expect(all.filter((m) => m.maturity === 'stable')).toEqual(
       narrow.filter((m) => m.maturity === 'stable'),
     );
+  });
+});
+
+describe('pcOnlyManifests (QA round 7, M13)', () => {
+  it('on the web: the modules only the desktop app has, none of the usable ones', () => {
+    const ids = pcOnlyManifests({ showPreview: true }).map((m) => m.id);
+    expect(ids).toEqual(expect.arrayContaining(['mail', 'disk', 'downloads']));
+    // The maturity rule holds here too: mail is `preview`, listed only with „In Arbeit anzeigen“.
+    expect(pcOnlyManifests({ showPreview: false }).map((m) => m.id)).not.toContain('mail');
+    // Also on Android (not „only on the PC“) or available here: never listed.
+    expect(ids).not.toContain('browser');
+    expect(ids).not.toContain('todos');
+    const here = catalogManifests({ showPreview: true }).map((m) => m.id);
+    for (const id of ids) expect(here).not.toContain(id);
   });
 });

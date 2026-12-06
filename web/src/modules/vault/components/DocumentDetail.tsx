@@ -7,6 +7,7 @@ import { Button, DetailPanel } from '@/ui';
 import { cancelDeadline, endOf, formatSize, statusOf } from '../logic';
 import type { VaultDocument } from '../schema';
 import { canPreview, FilePreview } from './FilePreview';
+import { tVault } from '@/strings.vault';
 
 /**
  * The document picked in the list, in the panel of the wide page (master–detail): what the folder's small print
@@ -34,13 +35,13 @@ export function DocumentDetail({
   const deadline = cancelDeadline(d);
   const long = (date: string) => formatDay(date, 'd. MMMM yyyy');
   const facts = [
-    ...(d.provider ? [{ label: t.vault.provider, value: d.provider }] : []),
-    ...(d.startDate ? [{ label: t.vault.startDate, value: long(d.startDate) }] : []),
-    ...(end ? [{ label: t.vault.endLabel, value: long(end) }] : []),
+    ...(d.provider ? [{ label: tVault.provider, value: d.provider }] : []),
+    ...(d.startDate ? [{ label: tVault.startDate, value: long(d.startDate) }] : []),
+    ...(end ? [{ label: tVault.endLabel, value: long(end) }] : []),
     ...(deadline
       ? [
           {
-            label: t.vault.deadlineLabel,
+            label: tVault.deadlineLabel,
             value:
               state === 'missed'
                 ? tDeadline.get().missedOn(long(deadline))
@@ -53,11 +54,11 @@ export function DocumentDetail({
     ...(d.fileName
       ? [
           {
-            label: t.vault.file,
+            label: tVault.file,
             value: [
               d.fileName,
               d.fileSize !== undefined ? formatSize(d.fileSize) : '',
-              hasFile ? '' : t.vault.fileElsewhere,
+              hasFile ? '' : tVault.fileElsewhere,
             ]
               .filter(Boolean)
               .join(' · '),
@@ -81,7 +82,7 @@ export function DocumentDetail({
         </Button>
       }
     >
-      {facts.length === 0 ? <p>{t.vault.detail.bare}</p> : null}
+      {facts.length === 0 ? <p>{tVault.detail.bare}</p> : null}
       {hasFile && d.fileName && canPreview(d.fileType) ? (
         <FilePreview key={`${d.id}:${d.fileName}:${d.fileSize}`} id={d.id} fileName={d.fileName} />
       ) : null}

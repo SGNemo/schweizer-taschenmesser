@@ -18,6 +18,7 @@ import {
 import { sessionRepo } from '../repo';
 import { SessionSourceLine } from './SessionSource';
 import { sessionSchema, type Job, type Session } from '../schema';
+import { tTimetrack } from '@/strings.timetrack';
 
 export type SessionTarget = Stored<Session> | 'new' | null;
 
@@ -36,7 +37,7 @@ export function SessionEditor({
       askAfterTyping
       open={target !== null}
       onClose={onClose}
-      title={target === 'new' || target === null ? t.timetrack.add : t.timetrack.edit}
+      title={target === 'new' || target === null ? tTimetrack.add : tTimetrack.edit}
     >
       {target ? (
         <Fields
@@ -97,11 +98,11 @@ function Fields({
     <Form onSubmit={save}>
       <SessionSourceLine sourceRef={existing?.ref} onLeave={onClose} />
       <SelectField
-        label={t.timetrack.form.job}
+        label={tTimetrack.form.job}
         value={jobId}
         onChange={(e) => setJobId(e.target.value)}
       >
-        <option value="">{t.timetrack.noJob}</option>
+        <option value="">{tTimetrack.noJob}</option>
         {jobs.map((j) => (
           <option key={j.id} value={j.id}>
             {j.name}
@@ -109,20 +110,20 @@ function Fields({
         ))}
       </SelectField>
       <DayField
-        label={t.timetrack.form.date}
+        label={tTimetrack.form.date}
         value={date}
         onChange={setDate}
         required
         data-autofocus
       />
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
-        <TimeField label={t.timetrack.form.start} value={start} onChange={setStart} required />
+        <TimeField label={tTimetrack.form.start} value={start} onChange={setStart} required />
         {running ? null : (
-          <TimeField label={t.timetrack.form.end} value={end} onChange={setEnd} required />
+          <TimeField label={tTimetrack.form.end} value={end} onChange={setEnd} required />
         )}
       </div>
       <TextField
-        label={t.timetrack.form.note}
+        label={tTimetrack.form.note}
         value={note}
         onChange={(e) => setNote(e.target.value)}
       />
@@ -135,10 +136,10 @@ function Fields({
         }
       >
         {running ? null : (
-          <DayField label={t.timetrack.form.endDate} value={endDate} onChange={setEndDate} />
+          <DayField label={tTimetrack.form.endDate} value={endDate} onChange={setEndDate} />
         )}
         <TextField
-          label={t.timetrack.form.breakMin}
+          label={tTimetrack.form.breakMin}
           type="number"
           inputMode="numeric"
           min={0}
@@ -164,7 +165,7 @@ function Fields({
       >
         <Button onClick={onClose}>{t.actions.cancel}</Button>
         <Button type="submit" variant="primary">
-          {existing ? t.actions.save : t.timetrack.add}
+          {existing ? t.actions.save : tTimetrack.add}
         </Button>
       </FormActions>
     </Form>

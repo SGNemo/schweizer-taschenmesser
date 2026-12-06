@@ -2,9 +2,9 @@ import type { DueNotification, NotificationSource } from '@/core/modules/types';
 import { getFocusSettings } from '@/core/settings/focus';
 import { eachDay, toDateString, toEpoch } from '@/core/time/dates';
 import { now } from '@/core/time/now';
-import { t } from '@/strings';
 import { taskRepo } from './repo';
 import type { Task } from './schema';
+import { tTodos } from '@/strings.todos';
 
 /** „Erinnern: 1 Std vorher“: how long before the deadline's hour it notifies. */
 export const DUE_REMIND_LEAD_MS = 60 * 60_000;
@@ -22,8 +22,8 @@ export function dueReminder(
   return {
     key: `todos:due:${task.id}:${task.dueDate}T${task.dueTime}`,
     at: toEpoch(task.dueDate, task.dueTime) - DUE_REMIND_LEAD_MS,
-    title: t.todos.dueRemindTitle(task.dueTime, task.title),
-    body: t.todos.dueRemindBody(task.dueTime),
+    title: tTodos.dueRemindTitle(task.dueTime, task.title),
+    body: tTodos.dueRemindBody(task.dueTime),
     url: `/todos?open=${task.id}`,
   };
 }
@@ -57,7 +57,7 @@ const source: NotificationSource = async ({ from, to }) => {
     out.push({
       key: `todos:digest:${date}`,
       at,
-      title: t.todos.digestTitle(today.length),
+      title: tTodos.digestTitle(today.length),
       body:
         today
           .slice(0, 3)

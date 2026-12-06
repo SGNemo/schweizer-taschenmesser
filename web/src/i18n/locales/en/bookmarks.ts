@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { BookmarksStrings } from '@/strings.bookmarks';
 
-export const bookmarks: Strings['bookmarks'] = {
+export const bookmarks: Strings['bookmarks'] & BookmarksStrings = {
   panel: {
     openInBrowser: 'Open in the browser',
   },

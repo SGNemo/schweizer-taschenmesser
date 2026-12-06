@@ -54,9 +54,10 @@ const manifest: ModuleManifest = {
     {
       id: 'next',
       // The one ToDo card (pictures round 2): „Jetzt dran“, „Heute“, „Danach“; the key `todos:next` stays, so layouts
-      // keep working, and `todos:open` maps onto it (`LEGACY_WIDGET_KEYS`).
+      // keep working, and `todos:open` maps onto it (`LEGACY_WIDGET_KEYS`). Titled „Heute“ since it also holds the
+      // routines' and habits' rows of the day (QA round 7 H3).
       get title() {
-        return t.todos.title;
+        return t.focus.todayCard.title;
       },
       defaultSize: 'l',
       sizes: ALL_WIDGET_SIZES,

@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import type { ScanProgress } from '@/core/platform/disk';
-import { t } from '@/strings';
 import { Button, Card, Icon } from '@/ui';
 import { formatBytes, formatCount } from '../format';
 import styles from './ScanStatusLine.module.css';
+import { tDisk } from '@/strings.disk';
 
 interface Props {
   /** State of the scan ("Scan läuft", "Scan von C:\ beendet" …); announced when it changes. */
@@ -22,7 +22,7 @@ interface Props {
 
 /** "bisher 312.000 Dateien, 210 GB" (read at render time). */
 export const soFarOf = (p: ScanProgress | null): string | undefined =>
-  p ? t.disk.scan.soFar(formatCount(p.files), formatBytes(p.bytes)) : undefined;
+  p ? tDisk.scan.soFar(formatCount(p.files), formatBytes(p.bytes)) : undefined;
 
 /**
  * The one calm line about a scan: its state, what was counted so far (a new figure at most once
@@ -58,7 +58,7 @@ export function ScanStatusLine({ state, detail, to, linkText, actions, inline = 
         <div className={styles.actions}>
           <Button onClick={actions.onPause}>
             <Icon name={actions.paused ? 'play' : 'pause'} size={18} />
-            {actions.paused ? t.disk.scan.resume : t.disk.scan.pause}
+            {actions.paused ? tDisk.scan.resume : tDisk.scan.pause}
           </Button>
           <Button
             variant="secondary"
@@ -67,7 +67,7 @@ export function ScanStatusLine({ state, detail, to, linkText, actions, inline = 
               actions.onCancel();
             }}
           >
-            {t.disk.scan.cancel}
+            {tDisk.scan.cancel}
           </Button>
         </div>
       ) : null}

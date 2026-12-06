@@ -11,6 +11,8 @@ import DesktopFacts from '../components/DesktopFacts';
 import PhoneFacts from '../components/PhoneFacts';
 import { useDeviceStatus } from '../useDeviceStatus';
 import styles from './StatusPage.module.css';
+import { tBackup } from '@/strings.backup';
+import { tDevice } from '@/strings.device';
 
 /**
  * `/device`: how this device is doing, as lines in four groups. Every line is a link to the settings page where the
@@ -21,7 +23,6 @@ import styles from './StatusPage.module.css';
  * hardware passport on the PC (`DesktopFacts`), battery and a short passport on the phone (`PhoneFacts`).
  */
 export default function StatusPage() {
-  const d = t.device;
   const { groups, look, noBackup, ready } = useDeviceStatus();
   // This page shows and explains (live load, drives, passport); acting – cleaning up, finding big folders – is
   // "Dieser PC"'s job, so the desktop page points there.
@@ -31,21 +32,25 @@ export default function StatusPage() {
   const [exporting, setExporting] = useState(false);
   return (
     <>
-      <PageHeader title={d.meta.name} />
+      <PageHeader title={t.device.meta.name} />
       {/* Head and lines wait for the first reads and then come together (no line fills in, no "Kein Backup" first). */}
       {ready ? (
         <HeroSlot area="figure">
-          {/* One short figure: calm words while all is well (or while only the backup is missing: said, never red),
-              else how many lines need a look and which. */}
-          <HeroFigure
-            value={
-              look.length > 0 ? String(look.length) : noBackup ? d.summary.noBackup : d.summary.ok
-            }
-            unit={look.length === 0 ? undefined : d.page.figureUnit(look.length)}
-            // All well: the words say it. Otherwise the names of the lines that need a look (short, never cut).
-            detail={look.length === 0 ? undefined : look.map((l) => l.title).join(', ')}
-            testId="device-summary"
-          />
+          {/* QA 7 K3: the figure is always the count of lines that need a look; the context line says the rest – the
+              calm words while all is well (or while only the backup is missing: said, never red), else which lines. */}
+          <div data-testid="device-summary">
+            <HeroFigure
+              value={String(look.length)}
+              unit={tDevice.page.figureUnit(look.length)}
+              detail={
+                look.length > 0
+                  ? look.map((l) => l.title).join(', ')
+                  : noBackup
+                    ? tDevice.summary.noBackup
+                    : tDevice.summary.ok
+              }
+            />
+          </div>
         </HeroSlot>
       ) : null}
       <div className={styles.page} data-testid="device-status" aria-busy={!ready}>
@@ -73,18 +78,18 @@ export default function StatusPage() {
                 <div key={group.id} className={styles.group}>
                   {list}
                   <Button onClick={() => setExporting(true)} data-testid="device-backup-export">
-                    {t.backup.export}
+                    {tBackup.export}
                   </Button>
                 </div>
               );
             })}
-            <p className={styles.more}>{d.page.note}</p>
+            <p className={styles.more}>{tDevice.page.note}</p>
             {desktop ? <DesktopFacts /> : kind === 'android' ? <PhoneFacts /> : null}
             {desktop ? (
               <p className={styles.more} data-testid="device-pc">
-                {d.page.pc}{' '}
+                {tDevice.page.pc}{' '}
                 <Link to={diskOn ? '/disk?tab=system' : '/library'}>
-                  {diskOn ? d.page.pcOpen : d.page.pcLibrary}
+                  {diskOn ? tDevice.page.pcOpen : tDevice.page.pcLibrary}
                 </Link>
               </p>
             ) : null}

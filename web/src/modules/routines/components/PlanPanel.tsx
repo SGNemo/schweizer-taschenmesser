@@ -13,11 +13,12 @@ import {
 } from '@/core/modules/PlanPanelHost';
 import type { PlanPanelProps } from '@/core/modules/types';
 import { undoableWithToast } from '@/core/undo/withToast';
-import { t } from '@/strings';
 import { Checkbox, PanelLine, PanelLines } from '@/ui';
 import { doneSteps, stepsOf } from '../logic';
 import { setTurnStep, split } from '../plannable';
 import { routineRepo } from '../repo';
+import { tRoutines } from '@/strings.routines';
+import { tPlanner } from '@/strings.planner';
 
 export default function RoutinePlanPanel({ id, compact }: PlanPanelProps) {
   const { id: routineId, due } = split(id);
@@ -33,7 +34,7 @@ export default function RoutinePlanPanel({ id, compact }: PlanPanelProps) {
       </PanelLines>
     );
   const tick = (stepId: string, text: string, on: boolean) => {
-    const word = on ? t.routines.run.stepTicked(text) : t.routines.run.stepReopened(text);
+    const word = on ? tRoutines.run.stepTicked(text) : tRoutines.run.stepReopened(text);
     void undoableWithToast(word, word, () => setTurnStep(id, stepId, on));
   };
   return (
@@ -41,7 +42,7 @@ export default function RoutinePlanPanel({ id, compact }: PlanPanelProps) {
       {steps.length === 0 ? (
         <PanelDefaultBody />
       ) : (
-        <PanelLines label={t.routines.run.steps}>
+        <PanelLines label={tRoutines.run.steps}>
           {steps.map((s) => (
             <PanelLine
               key={s.id}
@@ -49,7 +50,7 @@ export default function RoutinePlanPanel({ id, compact }: PlanPanelProps) {
               tick={
                 <Checkbox
                   tone="neutral"
-                  label={t.planner.panel.tick(s.text)}
+                  label={tPlanner.panel.tick(s.text)}
                   labelHidden
                   checked={done.has(s.id)}
                   onChange={(e) => tick(s.id, s.text, e.target.checked)}

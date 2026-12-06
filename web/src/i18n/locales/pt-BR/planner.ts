@@ -227,11 +227,11 @@ export const planner: Strings['planner'] = {
   widget: {
     today: (free: string) => `Hoje · ${free} livres`,
     todayFull: 'Hoje · cheio',
-    todayOff: 'Hoje · livre',
+    todayOff: 'Hoje · descanso',
     todayNoTime: 'Hoje · sem tempo livre',
     day: (day: string, free: string) => `${day} · ${free} livres`,
     dayFull: (day: string) => `${day} · cheio`,
-    dayOff: (day: string) => `${day} · livre`,
+    dayOff: (day: string) => `${day} · descanso`,
     dayNoTime: (day: string) => `${day} · sem tempo livre`,
     planned: (min: string) => `${min} planejados`,
     nothing: 'nada planejado',
