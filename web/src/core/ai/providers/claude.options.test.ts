@@ -52,7 +52,7 @@ describe('Claude agent options (chat)', () => {
       model: 'claude-sonnet-4-6',
       max_tokens: 8192,
       output_config: { effort: 'high' },
-      thinking: { type: 'adaptive' },
+      thinking: { type: 'adaptive', display: 'summarized' },
       system: [{ type: 'text', text: 'SYSTEM', cache_control: { type: 'ephemeral' } }],
       messages: [
         { role: 'user', content: 'a' },
@@ -79,6 +79,21 @@ describe('Claude agent options (chat)', () => {
       output_config: { effort: 'low' },
     });
     expect(reasoningParams('claude-opus-4-7', {}, 1024)).toEqual({});
+  });
+
+  it('sends xhigh only to models that know it', () => {
+    expect(reasoningParams('claude-opus-5-5', { effort: 'xhigh' }, 1024)).toEqual({
+      output_config: { effort: 'xhigh' },
+    });
+    expect(reasoningParams('claude-sonnet-4-6', { effort: 'xhigh' }, 1024)).toEqual({
+      output_config: { effort: 'high' },
+    });
+    expect(reasoningParams('claude-opus-4-6', { effort: 'max' }, 1024)).toEqual({
+      output_config: { effort: 'max' },
+    });
+    expect(reasoningParams('claude-opus-4-5', { effort: 'xhigh' }, 1024)).toEqual({
+      output_config: { effort: 'high' },
+    });
   });
 });
 

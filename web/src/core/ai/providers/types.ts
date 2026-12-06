@@ -25,7 +25,7 @@ export interface CompletionRequest {
    */
   pin?: { providerId: string; ref?: string };
   signal?: AbortSignal;
-  /** Output limit (default 1024); the connection test uses a tiny one. */
+  /** Output limit (default: the provider's own); the connection test uses a tiny one. */
   maxTokens?: number;
   /**
    * Per-request model (chat agent options). Replaces the model of the provider entry for this call
@@ -51,7 +51,7 @@ export interface CompletionRequest {
   onToken?: (piece: string) => void;
 }
 
-export const EFFORTS = ['low', 'medium', 'high', 'max'] as const;
+export const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
 export type Effort = (typeof EFFORTS)[number];
 
 export interface TokenUsage {
@@ -70,6 +70,12 @@ export interface CompletionResult {
   text: string;
   /** Claude: summary of the model's thinking, if it thought before answering. */
   thinking?: string;
+  /**
+   * The answer hit the output limit (`stop_reason: max_tokens`, `finish_reason: length`). Never an
+   * error in the provider: the caller decides (an empty truncated chat answer is one, the connection
+   * test's tiny limit is not).
+   */
+  truncated?: boolean;
   usage: TokenUsage;
   model: string;
   /** Set by the router: which configured provider answered … */
@@ -108,7 +114,21 @@ export interface AiProvider {
 
 export type AiErrorCode =
   | 'auth'
+  /** The key is valid but may not use this model or feature (HTTP 403). */
+  | 'permission'
+  /** No credit or no valid payment method at the provider (HTTP 402, `billing_error`). */
+  | 'billing'
+  /** The model id does not exist at this provider or is not available to the key (HTTP 404). */
+  | 'model-not-found'
   | 'rate-limit'
+  /** The provider is overloaded (HTTP 529, `overloaded_error`); not the user's fault. */
+  | 'overloaded'
+  /** The request (conversation, attached data) is too large for the model (HTTP 413). */
+  | 'too-large'
+  /** No answer in time. */
+  | 'timeout'
+  /** The answer was cut off at the output limit and has no usable text (chat). */
+  | 'truncated'
   | 'network'
   | 'bad-request'
   | 'server'
@@ -135,16 +155,28 @@ export class AiError extends Error {
   readonly attempts?: Attempt[];
   /** A conversation reached this provider before the error (router, also on abort). */
   readonly reached?: Reached;
+  /** HTTP status of the provider's answer, if there was one. */
+  readonly status?: number;
+  /** The provider's request id (support cases); never anything from the request body. */
+  readonly requestId?: string;
 
   constructor(
     readonly code: AiErrorCode,
     message: string = code,
-    extra: { retryAfterMs?: number; attempts?: Attempt[]; reached?: Reached } = {},
+    extra: {
+      retryAfterMs?: number;
+      attempts?: Attempt[];
+      reached?: Reached;
+      status?: number;
+      requestId?: string;
+    } = {},
   ) {
     super(message);
     this.name = 'AiError';
     this.retryAfterMs = extra.retryAfterMs;
     this.attempts = extra.attempts;
     this.reached = extra.reached;
+    this.status = extra.status;
+    this.requestId = extra.requestId;
   }
 }

@@ -6,8 +6,12 @@ import type Anthropic from '@anthropic-ai/sdk';
 import { AiError, type AiProvider, type CompletionRequest, type CompletionResult } from './types';
 
 export const DEFAULT_CLAUDE_MODEL = 'claude-sonnet-5-5';
-const MAX_TOKENS = 1024;
-const TIMEOUT_MS = 30_000;
+/**
+ * Default output limit. Current models always think (omitting `thinking` = adaptive), and thinking
+ * counts against this limit, so it must leave room for an answer after it.
+ */
+const MAX_TOKENS = 4096;
+const TIMEOUT_MS = 60_000;
 
 export interface ClaudeOptions {
   /** Id of the configured provider entry (default `claude`). */
@@ -23,6 +27,8 @@ export interface ClaudeOptions {
 /** Claude 4.0–4.5 generation (and older): no adaptive thinking; effort only on Opus 4.5. */
 const LEGACY = /^claude-(?:3|(?:haiku|sonnet|opus)-4(?:-[0-5])?(?:-\d{8})?$)/;
 const MIN_THINKING_BUDGET = 1024;
+/** Claude 4.6 models know effort levels up to `max`, but not `xhigh` (added with Opus 4.7). */
+const NO_XHIGH = /-4-6(?:$|-)/;
 
 /** Effort and thinking parameters a model accepts; nothing for models that reject them. */
 export function reasoningParams(
@@ -33,10 +39,12 @@ export function reasoningParams(
   const legacy = LEGACY.test(model);
   const out: Record<string, unknown> = {};
   if (req.effort && (!legacy || /^claude-opus-4-5/.test(model))) {
-    out.output_config = { effort: req.effort };
+    const effort = req.effort === 'xhigh' && (legacy || NO_XHIGH.test(model)) ? 'high' : req.effort;
+    out.output_config = { effort };
   }
   if (req.thinking) {
-    if (!legacy) out.thinking = { type: 'adaptive' };
+    // `display`: newer models omit the thinking text by default; the chat shows the summary folded.
+    if (!legacy) out.thinking = { type: 'adaptive', display: 'summarized' };
     else if (maxTokens > MIN_THINKING_BUDGET * 2) {
       out.thinking = { type: 'enabled', budget_tokens: Math.floor(maxTokens / 2) };
     }
@@ -141,6 +149,7 @@ export function createClaudeProvider(opts: ClaudeOptions): AiProvider {
             ...(cacheWrite ? { cacheWriteTokens: cacheWrite } : {}),
           },
           model: res.model || callModel,
+          ...(res.stop_reason === 'max_tokens' ? { truncated: true } : {}),
         };
       } catch (e) {
         throw mapClaudeError(e, Anthropic);
@@ -149,17 +158,41 @@ export function createClaudeProvider(opts: ClaudeOptions): AiProvider {
   };
 }
 
-function mapClaudeError(e: unknown, sdk: typeof Anthropic): AiError {
+/**
+ * SDK error → `AiError`, by SDK class, HTTP status and the body's `error.type` only (never by message
+ * text, whose wording changes). The provider's message stays as detail; status and request id come
+ * from the response, never from the request.
+ */
+export function mapClaudeError(e: unknown, sdk: typeof Anthropic): AiError {
   if (e instanceof AiError) return e;
   if (e instanceof sdk.APIUserAbortError) return new AiError('aborted');
-  if (e instanceof sdk.AuthenticationError || e instanceof sdk.PermissionDeniedError)
-    return new AiError('auth');
-  if (e instanceof sdk.RateLimitError) {
-    return new AiError('rate-limit', undefined, { retryAfterMs: retryAfterMs(e.headers) });
+  // Before `APIConnectionError`: a timeout is a subclass of it.
+  if (e instanceof sdk.APIConnectionTimeoutError) return new AiError('timeout', String(e.message));
+  if (e instanceof sdk.APIConnectionError) return new AiError('network', String(e.message));
+  if (e instanceof sdk.APIError) {
+    const extra = {
+      ...(typeof e.status === 'number' ? { status: e.status } : {}),
+      ...(e.requestID ? { requestId: e.requestID } : {}),
+    };
+    const detail = String(e.message);
+    const status = e.status;
+    if (status === 401) return new AiError('auth', detail, extra);
+    if (status === 403) return new AiError('permission', detail, extra);
+    if (status === 402 || e.type === 'billing_error') return new AiError('billing', detail, extra);
+    if (status === 404) return new AiError('model-not-found', detail, extra);
+    if (status === 413) return new AiError('too-large', detail, extra);
+    if (status === 429) {
+      return new AiError('rate-limit', detail, {
+        ...extra,
+        retryAfterMs: retryAfterMs(e.headers ?? undefined),
+      });
+    }
+    if (status === 529 || e.type === 'overloaded_error') {
+      return new AiError('overloaded', detail, extra);
+    }
+    if (status === 400) return new AiError('bad-request', detail, extra);
+    return new AiError('server', detail, extra);
   }
-  if (e instanceof sdk.APIConnectionError) return new AiError('network');
-  if (e instanceof sdk.BadRequestError) return new AiError('bad-request', String(e.message));
-  if (e instanceof sdk.APIError) return new AiError('server', String(e.message));
   return new AiError('network', e instanceof Error ? e.message : String(e));
 }
 

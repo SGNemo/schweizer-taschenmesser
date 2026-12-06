@@ -328,12 +328,92 @@ export const ai: Strings['ai'] & AiStrings = {
       yearly: 'Yearly',
     },
   },
+  failure: {
+    someModel: 'this model',
+    auth: {
+      title: 'The key was rejected.',
+      body: 'The provider doesn’t recognise this API key. It was copied incorrectly, deleted or has expired. Enter a valid key under Settings → AI.',
+    },
+    permission: {
+      title: 'This key isn’t allowed to use the model.',
+      body: (model: string) =>
+        `The key is valid but not enabled for ${model}. Choose another model or enable it in the provider’s console.`,
+    },
+    billing: {
+      title: 'Your credit with the provider has run out.',
+      body: 'Top up your credit or check the payment method in the provider’s console. After that it carries on here without any further setup.',
+    },
+    modelNotFound: {
+      title: (model?: string) =>
+        model
+          ? `This provider has no model called “${model}”.`
+          : 'This provider doesn’t have this model.',
+      body: 'Check the spelling or pick a model from the list: in this chat’s settings or for the provider under Settings → AI.',
+    },
+    rateLimit: {
+      title: 'The provider is slowing down requests.',
+      body: (seconds?: number) =>
+        `Too many requests in a short time, or your monthly limit with the provider has been reached. ${seconds ? `Try again in ${seconds} s.` : 'Try again in a moment.'}`,
+    },
+    overloaded: {
+      title: 'The provider is overloaded right now.',
+      body: 'This isn’t caused by your setup. Try again in a few minutes.',
+    },
+    server: {
+      title: 'An error occurred at the provider.',
+      body: 'This isn’t caused by your setup. Try again in a moment.',
+    },
+    network: {
+      title: 'No connection to the provider.',
+      body: 'Check your internet connection. If “Block network” is on under Settings → Connections, no request goes out.',
+    },
+    timeout: {
+      title: 'The provider took too long to answer.',
+      body: 'Try again. With high effort an answer can take a long time.',
+    },
+    badRequest: {
+      title: 'The provider rejected the request.',
+      body: 'Usually an option doesn’t fit the model: effort, thinking or length. The provider’s message is under “Technical details”.',
+    },
+    tooLarge: {
+      title: 'The conversation is too long for this model.',
+      body: 'Start a new chat or attach less data.',
+    },
+    truncated: {
+      title: 'The answer didn’t fit within the length limit.',
+      body: 'The model used up the space by thinking. Increase the answer length in the chat settings or lower the effort.',
+    },
+    refusal: {
+      title: 'The model declined this request.',
+      body: 'Rephrase the question or choose another model.',
+    },
+    invalidResponse: {
+      title: 'The answer was empty or unreadable.',
+      body: 'Try again. If it keeps happening, test the connection.',
+    },
+    notConfigured: {
+      title: 'No AI provider is set up yet.',
+      body: 'Enter a provider and a key under Settings → AI.',
+    },
+    fallback: {
+      title: 'That didn’t work.',
+      body: 'Test the connection to find the cause.',
+    },
+  },
   errors: {
     'unknown-action': 'This module doesn’t have that action.',
     auth: 'The API key was rejected. Please check it in Settings.',
     'rate-limit': 'Too many requests – please try again in a minute.',
     network: 'No connection to the AI service. Are you online?',
     'bad-request': 'The AI service rejected the request.',
+    permission: 'This API key isn’t allowed to use the model (Settings → AI assistant).',
+    billing: 'Your credit with the AI provider has run out. Top it up in the provider’s console.',
+    'model-not-found':
+      'The AI provider doesn’t have this model. Check the name under Settings → AI assistant.',
+    overloaded: 'The AI service is overloaded right now. Please try again in a few minutes.',
+    timeout: 'The AI service took too long to answer. Please try again.',
+    'too-large': 'The request is too large for this model.',
+    truncated: 'The answer didn’t fit within the length limit.',
     server: 'The AI service is having a problem. Please try again later.',
     refusal: 'The model can’t answer that.',
     aborted: 'Cancelled.',
@@ -392,6 +472,9 @@ export const ai: Strings['ai'] & AiStrings = {
     test: 'Test connection',
     testing: 'Testing …',
     testOk: (ms: number) => `Connection works (${ms} ms).`,
+    testOkDetail: (ms: number, model: string, input: number, output: number) =>
+      `Connected · ${ms} ms · ${model} · ${input} + ${output} tokens`,
+    testDetails: 'Provider’s message',
     testFailed: (reason: string) => `Test failed: ${reason}`,
     coolingDown: (minutes: number) =>
       `Paused (about ${minutes} min left) because of a recent error.`,
@@ -418,6 +501,13 @@ export const ai: Strings['ai'] & AiStrings = {
       unavailable: 'Unreachable',
       'not-configured': 'Not fully set up',
       'invalid-response': 'Unusable answer',
+      permission: 'Model not enabled for this key',
+      billing: 'No credit with the provider',
+      'model-not-found': 'Unknown model',
+      overloaded: 'Provider overloaded',
+      timeout: 'Timed out',
+      'too-large': 'Request too large',
+      truncated: 'Answer cut off',
     } as Record<string, string>,
     advanced: 'Advanced: limits and prices',
     ollamaHelpWeb: (origin: string) =>

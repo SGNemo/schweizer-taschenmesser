@@ -23,14 +23,32 @@ import type { Message, Thread } from './schema';
 export type ChatErrorCode =
   AiErrorCode | 'no-engine' | 'local-unavailable' | 'no-thread' | 'ai-off';
 
-export type ReplyResult =
-  { ok: true; message: Stored<Message> } | { ok: false; error: ChatErrorCode; detail?: string };
+/** A failed answer: the code, the provider's message and what identifies the call (never content). */
+export interface ReplyFailure {
+  ok: false;
+  error: ChatErrorCode;
+  detail?: string;
+  /** HTTP status of the provider's answer. */
+  status?: number;
+  /** The provider's request id. */
+  requestId?: string;
+  /** `Retry-After` of a rate limit, in ms. */
+  retryAfterMs?: number;
+  /** The model the request asked for. */
+  model?: string;
+}
+
+export type ReplyResult = { ok: true; message: Stored<Message> } | ReplyFailure;
 
 export const BASE_SYSTEM =
   'You are a helpful, concise assistant inside the personal organiser app Nemo. Answer in the language of the question (German by default). You cannot see the user\'s data except what is quoted in the question as "Daten aus der App"; never invent entries, amounts or dates. Use Markdown sparingly.';
 
 const MAX_TOKENS_LOCAL = 800;
-const MAX_TOKENS_CLOUD = 1024;
+/**
+ * Default output limit of a cloud answer (streamed, so no HTTP timeout). Current Claude models always
+ * think, and thinking counts against this limit: a small one ends in an empty, cut-off answer.
+ */
+const MAX_TOKENS_CLOUD = 16_000;
 /** Thinking eats into the output limit; below this a thinking answer would be cut short. */
 const MIN_TOKENS_THINKING = 8192;
 
@@ -89,6 +107,9 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
   let providerLabel: string | undefined;
   let thinking: string | undefined;
   let effort: Thread['effort'];
+  let truncated = false;
+  // The model this turn asks for (named in "model not found"); the entry's own when unset.
+  const askedModel = opts.model?.trim() || thread.model || undefined;
 
   try {
     if (thread.engine === 'local') {
@@ -140,6 +161,7 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
       providerLabel = response.providerLabel;
       thinking = response.thinking;
       effort = thread.effort;
+      truncated = !!response.truncated;
       if (
         response.providerId &&
         (response.providerId !== thread.providerId || response.providerRef !== thread.providerRef)
@@ -176,12 +198,27 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
           providerRef: reached.ref,
         });
       }
-      return { ok: false, error: e.code, detail: e.message };
+      return {
+        ok: false,
+        error: e.code,
+        detail: e.message,
+        ...(e.status !== undefined ? { status: e.status } : {}),
+        ...(e.requestId ? { requestId: e.requestId } : {}),
+        ...(e.retryAfterMs !== undefined ? { retryAfterMs: e.retryAfterMs } : {}),
+        ...(askedModel ? { model: askedModel } : {}),
+      };
     }
     if (opts.signal?.aborted) return { ok: false, error: 'aborted' };
     return { ok: false, error: 'unavailable', detail: e instanceof Error ? e.message : String(e) };
   }
-  if (!text) return { ok: false, error: 'invalid-response' };
+  if (!text) {
+    // Cut off before any answer text (e.g. thinking used the whole limit): say so, not "unreadable".
+    return {
+      ok: false,
+      error: truncated ? 'truncated' : 'invalid-response',
+      ...(stage === 'cloud' ? { model: askedModel ?? model } : {}),
+    };
+  }
 
   if (stage === 'local') {
     await recordUsage({
@@ -207,6 +244,7 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
     ...(costUsd !== undefined ? { costUsd } : {}),
     ...(effort ? { effort } : {}),
     ...(thinking ? { thinking } : {}),
+    ...(truncated ? { truncated: true } : {}),
   });
   const first = stored.find((m) => m.role === 'user');
   await threadRepo.update(threadId, {

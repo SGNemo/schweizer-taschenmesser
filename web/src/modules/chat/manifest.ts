@@ -25,7 +25,7 @@ const manifest: ModuleManifest = {
     head: 'standard',
     signature: 'bubble',
   },
-  version: 2,
+  version: 3,
   dataApi: false,
   get description() {
     return t.chat.meta.description;
@@ -61,7 +61,7 @@ const manifest: ModuleManifest = {
   settings,
   defaultEnabled: false,
   maturity: 'preview',
-  seed: { version: 2, dependsOn: [] },
+  seed: { version: 3, dependsOn: [] },
   layout: 'reading',
   area: 'knowledge',
   order: 90,

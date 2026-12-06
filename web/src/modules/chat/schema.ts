@@ -72,6 +72,8 @@ export const messageSchema = z.object({
    * export includes it only when the user says so.
    */
   thinking: z.string().optional(),
+  /** Answers: cut off at the output limit (shown as a quiet hint under the answer). */
+  truncated: z.boolean().optional(),
   /** Questions: the text of the user's own data that was attached to this message (as sent). */
   context: z.string().optional(),
   editedAt: z.number().optional(),

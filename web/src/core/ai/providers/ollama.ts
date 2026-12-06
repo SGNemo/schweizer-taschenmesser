@@ -73,7 +73,10 @@ export function createOllamaProvider(opts: OllamaOptions = {}): AiProvider {
         throw new AiError('unavailable', e instanceof Error ? e.message : String(e));
       }
       if (!res.ok) {
-        throw new AiError(res.status >= 500 ? 'server' : 'bad-request', `HTTP ${res.status}`);
+        // 404: the model is not pulled (`ollama pull <model>`).
+        const code =
+          res.status === 404 ? 'model-not-found' : res.status >= 500 ? 'server' : 'bad-request';
+        throw new AiError(code, `HTTP ${res.status}`, { status: res.status });
       }
       let body: OllamaResponse;
       if (req.onToken) {

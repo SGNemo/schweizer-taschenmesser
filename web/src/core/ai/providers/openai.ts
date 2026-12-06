@@ -39,6 +39,7 @@ const responseSchema = z.object({
   choices: z
     .array(
       z.object({
+        finish_reason: z.string().nullish(),
         message: z.object({
           content: contentSchema.optional(),
           refusal: z.string().nullish(),
@@ -103,13 +104,19 @@ ${JSON.stringify(tools)}`;
 
 function mapStatus(res: Response, detail: string): AiError {
   const { status } = res;
-  if (status === 401 || status === 403) return new AiError('auth', detail);
+  const requestId = res.headers.get('x-request-id') ?? undefined;
+  const extra = { status, ...(requestId ? { requestId } : {}) };
+  if (status === 401) return new AiError('auth', detail, extra);
+  if (status === 403) return new AiError('permission', detail, extra);
+  if (status === 402) return new AiError('billing', detail, extra);
+  if (status === 404) return new AiError('model-not-found', detail, extra);
+  if (status === 413) return new AiError('too-large', detail, extra);
   if (status === 429) {
-    return new AiError('rate-limit', detail, { retryAfterMs: retryAfterMs(res.headers) });
+    return new AiError('rate-limit', detail, { ...extra, retryAfterMs: retryAfterMs(res.headers) });
   }
-  if (status >= 500) return new AiError('server', detail);
-  if (status === 408) return new AiError('network', detail);
-  return new AiError('bad-request', detail);
+  if (status === 408) return new AiError('timeout', detail, extra);
+  if (status >= 500) return new AiError('server', detail, extra);
+  return new AiError('bad-request', detail, extra);
 }
 
 const chunkSchema = z.object({
@@ -117,6 +124,7 @@ const chunkSchema = z.object({
   choices: z
     .array(
       z.object({
+        finish_reason: z.string().nullish(),
         delta: z
           .object({
             content: z.string().nullish(),
@@ -153,6 +161,7 @@ export async function collectStream(
   let content = '';
   let refusal = '';
   let usage: z.infer<typeof chunkSchema>['usage'];
+  let finishReason: string | undefined;
   const calls: { name: string; arguments: string }[] = [];
   await readSse(res, (data) => {
     let raw: unknown;
@@ -165,6 +174,7 @@ export async function collectStream(
     if (!chunk.success) throw new AiError('invalid-response', 'unexpected stream chunk');
     model ??= chunk.data.model;
     if (chunk.data.usage) usage = chunk.data.usage;
+    finishReason = chunk.data.choices?.[0]?.finish_reason ?? finishReason;
     const delta = chunk.data.choices?.[0]?.delta;
     if (!delta) return;
     if (delta.content) {
@@ -185,6 +195,7 @@ export async function collectStream(
     ...(model ? { model } : {}),
     choices: [
       {
+        ...(finishReason ? { finish_reason: finishReason } : {}),
         message: {
           content,
           ...(refusal ? { refusal } : {}),
@@ -289,8 +300,9 @@ export function createOpenAiCompatibleProvider(opts: OpenAiCompatibleOptions): A
       }
       const parsed = responseSchema.safeParse(json);
       if (!parsed.success) throw new AiError('invalid-response', 'unexpected answer format');
-      const { message } = parsed.data.choices[0]!;
+      const { message, finish_reason: finishReason } = parsed.data.choices[0]!;
       if (message.refusal) throw new AiError('refusal');
+      const truncated = finishReason === 'length' ? { truncated: true } : {};
 
       const usage = {
         inputTokens: parsed.data.usage?.prompt_tokens ?? 0,
@@ -317,7 +329,7 @@ export function createOpenAiCompatibleProvider(opts: OpenAiCompatibleOptions): A
         }
         if (toolCalls.length === 0)
           throw new AiError('invalid-response', 'tool arguments are not JSON');
-        return { toolCalls, text: content, usage, model };
+        return { toolCalls, text: content, usage, model, ...truncated };
       }
 
       // JSON mode: the tool call is in the text.
@@ -336,7 +348,7 @@ export function createOpenAiCompatibleProvider(opts: OpenAiCompatibleOptions): A
           throw new AiError('invalid-response', 'no usable tool call in the answer');
         }
       }
-      return { toolCalls: [], text: content, usage, model };
+      return { toolCalls: [], text: content, usage, model, ...truncated };
     },
   };
 }

@@ -136,6 +136,71 @@
   background: var(--danger-soft);
   color: var(--danger-ink);
 }
+.errorCard {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--warning-soft);
+  color: var(--text);
+}
+.errorTitle {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: 0;
+  color: var(--warning-ink);
+  font-weight: var(--weight-semibold);
+}
+.errorTitle > svg {
+  flex: none;
+  margin-block-start: 0.15em;
+}
+.errorBody {
+  margin: 0;
+}
+.errorActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.errorLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch);
+  padding-inline: var(--space-2);
+}
+.errorDetails > summary {
+  min-height: var(--touch);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+}
+.errorFacts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--text-meta);
+  overflow-wrap: anywhere;
+}
+.errorFacts dd {
+  margin: 0;
+  font-family: var(--font-mono);
+}
+.truncatedHint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-block-start: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+}
 .facts {
   display: grid;
   gap: var(--space-2);

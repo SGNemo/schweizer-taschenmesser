@@ -133,6 +133,23 @@ export const deChat = {
     openProviders: 'KI-Anbieter einrichten',
   },
   aiOff: 'KI ist abgeschaltet. Unter Einstellungen → KI kannst du sie wieder einschalten.',
+  /** The error card under a failed answer (title + body come from `failureText`, core). */
+  errorCard: {
+    openAiSettings: 'KI-Einstellungen öffnen',
+    openChatSettings: 'Chat-Einstellungen öffnen',
+    console: 'Konsole des Anbieters öffnen',
+    test: 'Verbindung testen',
+    testing: 'Teste …',
+    testOk: (ms: number, model: string) => `Verbindung steht (${ms} ms, Modell ${model})`,
+    details: 'Technische Details',
+    provider: 'Anbieter',
+    model: 'Modell',
+    status: 'HTTP-Status',
+    requestId: 'Anfrage-ID',
+    message: 'Meldung des Anbieters',
+  },
+  truncatedHint: 'Antwort an der Längengrenze abgeschnitten.',
+  increaseLength: 'Länge erhöhen',
   errors: {
     'ai-off': 'KI ist abgeschaltet. Unter Einstellungen → KI kannst du sie wieder einschalten.',
     'no-engine':
