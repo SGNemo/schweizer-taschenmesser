@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { enable, showAllWidgets, showPreview } from './helpers';
+import { backSettled, enable, showAllWidgets, showPreview } from './helpers';
 
 /**
  * Living scenes, package 5 (docs/design/living-scenes/modules/clock.md): every place's tile on the overview is the sky
@@ -25,11 +25,13 @@ const WORDS: Record<string, string> = {
 };
 
 async function addPlace(page: Page, query: string, hit: string) {
-  await page.getByRole('button', { name: 'Ort eintragen', exact: true }).click();
+  // The plus lives in the phone's bottom bar (QA 7), so the dialog is opened by its address on both.
+  await page.goto('/clock?new=1');
   const dialog = page.getByRole('dialog', { name: 'Ort eintragen' });
   await dialog.getByLabel('Stadt oder Zeitzone').fill(query);
   await dialog.getByTestId('clock-hit').filter({ hasText: hit }).first().click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  await backSettled(page);
   await expect(page.getByTestId('clock-place').filter({ hasText: hit }).first()).toBeVisible();
 }
 

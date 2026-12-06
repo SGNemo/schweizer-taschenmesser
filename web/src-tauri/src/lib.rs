@@ -61,6 +61,8 @@ mod remote_programs;
 #[cfg(any(mobile, test))]
 mod remote_client;
 #[cfg(desktop)]
+mod screenshot;
+#[cfg(desktop)]
 mod system;
 #[cfg(desktop)]
 mod texts;
@@ -181,6 +183,7 @@ pub fn run() {
         .manage(association::Launch::default())
         .manage(browser::BrowserState::default())
         .manage(capture::CaptureState::default())
+        .manage(screenshot::SnipKey::default())
         .on_window_event(capture::on_window_event)
         .manage(update::PendingUpdate::default())
         .manage(oauth::OAuthListener::default())
@@ -215,6 +218,8 @@ pub fn run() {
             bank_folder::bank_folder_forget,
             bank_folder::bank_folder_list,
             bank_folder::bank_folder_read,
+            screenshot::screen_snip,
+            screenshot::desktop_set_snip_hotkey,
             downloads::downloads_pause,
             downloads::downloads_resume,
             downloads::downloads_remove,

@@ -73,7 +73,10 @@ export function createOllamaProvider(opts: OllamaOptions = {}): AiProvider {
         throw new AiError('unavailable', e instanceof Error ? e.message : String(e));
       }
       if (!res.ok) {
-        throw new AiError(res.status >= 500 ? 'server' : 'bad-request', `HTTP ${res.status}`);
+        // 404: the model is not pulled (`ollama pull <model>`).
+        const code =
+          res.status === 404 ? 'model-not-found' : res.status >= 500 ? 'server' : 'bad-request';
+        throw new AiError(code, `HTTP ${res.status}`, { status: res.status });
       }
       let body: OllamaResponse;
       if (req.onToken) {
@@ -107,7 +110,14 @@ export function createOllamaProvider(opts: OllamaOptions = {}): AiProvider {
       return {
         toolCalls,
         text: (body.message?.content ?? '').trim(),
-        usage: { inputTokens: body.prompt_eval_count ?? 0, outputTokens: body.eval_count ?? 0 },
+        usage: {
+          inputTokens: body.prompt_eval_count ?? 0,
+          outputTokens: body.eval_count ?? 0,
+          // Neither count present: the server reported nothing (never shown as 0 tokens).
+          ...(body.prompt_eval_count === undefined && body.eval_count === undefined
+            ? { unreported: true as const }
+            : {}),
+        },
         model: body.model || model,
       };
     },

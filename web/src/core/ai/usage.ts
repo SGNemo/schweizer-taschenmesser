@@ -6,7 +6,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db as defaultDb, type TaschenmesserDB } from '@/core/db/db';
 import { now } from '@/core/time/now';
+import { supportsEffort } from './providers/claude';
 import type { Price } from './providers/presets';
+import type { Effort } from './providers/types';
 
 export interface UsageRow {
   id?: number;
@@ -26,6 +28,8 @@ export interface UsageRow {
   costUsd?: number;
   /** Which stage produced the answer; absent in older rows (model calls and cache hits). */
   stage?: 'rule' | 'local' | 'cloud' | 'cache';
+  /** The provider reported no token figures for this answer; its tokens are 0 placeholders. */
+  unmetered?: true;
 }
 
 export interface UsageTotals {
@@ -40,36 +44,83 @@ export interface UsageTotals {
   costUsd?: number;
 }
 
-/** USD per million tokens (input, output) for models we know when the provider has no price set. */
-const PRICES: { match: RegExp; input: number; output: number }[] = [
-  // Current generation (prices from Anthropic's price sheet; prompts up to 100k tokens for Haiku 5.5).
-  { match: /^claude-haiku-5/, input: 0.1, output: 0.5 },
-  { match: /^claude-sonnet-5/, input: 2, output: 10 },
-  { match: /^claude-opus-5/, input: 4, output: 20 },
-  { match: /^claude-fable-5/, input: 8, output: 40 },
-  { match: /^claude-haiku-4-5/, input: 1, output: 5 },
-  { match: /^claude-sonnet-4/, input: 3, output: 15 },
-  { match: /^claude-opus-4-(?:[5-9]|\d{2})/, input: 5, output: 25 },
-  { match: /^claude-opus-4/, input: 15, output: 75 },
+interface PriceRow {
+  match: RegExp;
+  /** USD per million tokens. */
+  input: number;
+  output: number;
+  /** Cache reads cost this share of the input price (per model, from Anthropic's price sheet). */
+  cacheRead: number;
+  longContext?: Price['longContext'];
+}
+
+/**
+ * USD per million tokens for models we know when the provider has no price set. Order matters: the
+ * first match wins, so specific versions come before their family. Mythos is priced like the
+ * matching Fable. `(?:$|-)` keeps `5-1` from matching `5-10`.
+ */
+const PRICES: PriceRow[] = [
+  { match: /^claude-(?:fable|mythos)-5-2(?:$|-)/, input: 8, output: 40, cacheRead: 0.025 },
+  { match: /^claude-(?:fable|mythos)-5-1(?:$|-)/, input: 10, output: 50, cacheRead: 0.025 },
+  { match: /^claude-(?:fable|mythos)-5/, input: 10, output: 50, cacheRead: 0.1 },
+  { match: /^claude-opus-5-5(?:$|-)/, input: 4, output: 20, cacheRead: 0.05 },
+  { match: /^claude-opus-5/, input: 5, output: 25, cacheRead: 0.1 },
+  { match: /^claude-sonnet-5-5(?:$|-)/, input: 2, output: 10, cacheRead: 0.05 },
+  { match: /^claude-sonnet-5/, input: 2, output: 10, cacheRead: 0.1 },
+  {
+    // Haiku 5.5: prompts up to 100 000 input tokens at the low price, longer ones at the higher one.
+    match: /^claude-haiku-5/,
+    input: 0.1,
+    output: 0.5,
+    cacheRead: 0.1,
+    longContext: { aboveInputTokens: 100_000, inputPerMTok: 0.5, outputPerMTok: 2.5 },
+  },
+  { match: /^claude-haiku-4-5/, input: 1, output: 5, cacheRead: 0.1 },
+  { match: /^claude-sonnet-4/, input: 3, output: 15, cacheRead: 0.1 },
+  { match: /^claude-opus-4-[5-9](?:$|-)/, input: 5, output: 25, cacheRead: 0.1 },
+  { match: /^claude-opus-4/, input: 15, output: 75, cacheRead: 0.1 },
 ];
 /**
  * A Claude model the table does not know (newer family, preview): priced high on purpose, so the
  * user's monthly limit holds rather than being undercounted. The real price is in the Console.
  */
-const UNKNOWN_CLAUDE = { input: 15, output: 75 };
+const UNKNOWN_CLAUDE: PriceRow = { match: /^claude-/, input: 15, output: 75, cacheRead: 0.1 };
+
+const isClaude = (model: string): boolean => /^claude-/.test(model);
+
+const priceRow = (model: string): PriceRow | undefined =>
+  PRICES.find((x) => x.match.test(model)) ?? (isClaude(model) ? UNKNOWN_CLAUDE : undefined);
 
 /** Built-in price of a model chosen per request (chat agent options); undefined = not priced. */
 export function modelPrice(model: string): Price | undefined {
-  const p =
-    PRICES.find((x) => x.match.test(model)) ??
-    (/^claude-/.test(model) ? UNKNOWN_CLAUDE : undefined);
-  return p ? { inputPerMTok: p.input, outputPerMTok: p.output } : undefined;
+  const p = priceRow(model);
+  if (!p) return undefined;
+  return {
+    inputPerMTok: p.input,
+    outputPerMTok: p.output,
+    ...(p.longContext ? { longContext: p.longContext } : {}),
+  };
 }
 
-/** Cache reads cost ~10 % of the input price, cache writes (5-minute cache) ~125 %. */
-const CACHE_READ = 0.1;
-const CACHE_WRITE = 1.25;
+/** Claude's 5-minute cache: writes cost 125 % of the input price. */
+const CLAUDE_CACHE_WRITE = 1.25;
+/**
+ * Models that are not Claude (OpenAI-compatible, unknown): their cache prices vary by provider, so
+ * we assume a deliberately conservative 50 % for reads and no surcharge for writes. An estimate.
+ */
+const OTHER_CACHE_READ = 0.5;
+const OTHER_CACHE_WRITE = 1;
 
+/** Share of the input price for cache reads and writes, by model (also when the price is explicit). */
+function cacheMultipliers(model: string): { read: number; write: number } {
+  if (!isClaude(model)) return { read: OTHER_CACHE_READ, write: OTHER_CACHE_WRITE };
+  return { read: priceRow(model)?.cacheRead ?? 0.1, write: CLAUDE_CACHE_WRITE };
+}
+
+/**
+ * Estimated USD of one call. `inputTokens` includes cached ones; `price` (the provider entry's or a
+ * per-chat model's) wins over the built-in table, the cache multipliers always come from the model.
+ */
 export function estimateCostUsd(
   model: string,
   inputTokens: number,
@@ -77,15 +128,46 @@ export function estimateCostUsd(
   price?: Price,
   cache: { readTokens?: number; writeTokens?: number } = {},
 ): number | undefined {
-  const p = price
-    ? { input: price.inputPerMTok, output: price.outputPerMTok }
-    : PRICES.find((x) => x.match.test(model));
+  const p = price ?? modelPriceOfTable(model);
   if (!p) return undefined;
+  const long = p.longContext && inputTokens > p.longContext.aboveInputTokens ? p.longContext : p;
+  const m = cacheMultipliers(model);
   const read = cache.readTokens ?? 0;
   const write = cache.writeTokens ?? 0;
   const plain = Math.max(0, inputTokens - read - write);
-  const input = plain + read * CACHE_READ + write * CACHE_WRITE;
-  return (input * p.input + outputTokens * p.output) / 1_000_000;
+  const input = plain + read * m.read + write * m.write;
+  return (input * long.inputPerMTok + outputTokens * long.outputPerMTok) / 1_000_000;
+}
+
+/** The table's price only (no high fallback for unknown Claude models, as before). */
+function modelPriceOfTable(model: string): Price | undefined {
+  return PRICES.some((x) => x.match.test(model)) ? modelPrice(model) : undefined;
+}
+
+/** Rough cost class of a model, by its OUTPUT price per million tokens. */
+export type CostTier = 'low' | 'medium' | 'high' | 'top' | 'unknown';
+
+/**
+ * Cost class of a price by its output price per MTok: `< 2` low, `< 15` medium, `< 30` high, else
+ * top; no price → unknown.
+ */
+export function costTier(price?: Price): CostTier {
+  if (!price) return 'unknown';
+  const out = price.outputPerMTok;
+  if (out < 2) return 'low';
+  if (out < 15) return 'medium';
+  if (out < 30) return 'high';
+  return 'top';
+}
+
+/**
+ * The effort a model uses on its own when a request sets none: `medium` for Opus 5.5 and Haiku 5.5,
+ * `high` for every other Claude model that supports effort; undefined for models that are not Claude
+ * or do not support effort.
+ */
+export function defaultEffort(model: string): Effort | undefined {
+  if (!isClaude(model) || !supportsEffort(model)) return undefined;
+  return /^claude-(?:opus|haiku)-5-5(?:$|-)/.test(model) ? 'medium' : 'high';
 }
 
 const table = (database: TaschenmesserDB) => database.table<UsageRow, number>('_aiUsage');
@@ -121,6 +203,7 @@ function add(totals: UsageTotals, r: UsageRow): void {
   }
   totals.requests += 1;
   if (r.viaFallback) totals.fallbacks += 1;
+  if (r.unmetered) return;
   totals.inputTokens += r.inputTokens;
   totals.outputTokens += r.outputTokens;
   const cost = r.costUsd ?? estimateCostUsd(r.model, r.inputTokens, r.outputTokens);
@@ -173,6 +256,7 @@ export function totalsByStage(rows: UsageRow[]): Record<StageName, StageTotals> 
     if (r.outcome === 'error') continue;
     const s = out[stageOf(r)];
     s.answers += 1;
+    if (r.unmetered) continue;
     s.inputTokens += r.inputTokens;
     s.outputTokens += r.outputTokens;
     if (stageOf(r) === 'cloud') {

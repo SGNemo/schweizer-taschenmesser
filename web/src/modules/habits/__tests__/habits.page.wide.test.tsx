@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
@@ -50,23 +50,40 @@ afterEach(() => {
 });
 
 describe('Habits page, wide: no garden (QA round 7)', () => {
-  it('the open detail stands alone in its column', async () => {
-    await goalRepo.create({
-      name: 'Dehnen',
-      kind: 'yesno',
-      target: 1,
-      period: 'day',
-      weeklyTimes: 3,
-      order: 0,
-    });
+  const dehnen = {
+    name: 'Dehnen',
+    kind: 'yesno',
+    target: 1,
+    period: 'day',
+    weeklyTimes: 3,
+    order: 0,
+  } as const;
+
+  it('starts without an open detail and without a current row (M3)', async () => {
+    await goalRepo.create(dehnen);
     render(
       <MemoryRouter initialEntries={['/habits']}>
         <HabitsPage />
       </MemoryRouter>,
     );
+    const card = await screen.findByTestId('habit-card');
+    expect(screen.queryByTestId('habit-detail')).toBeNull();
+    expect(card.querySelector('[aria-current]')).toBeNull();
+  });
+
+  it('a click on a row opens the detail alone in its column and marks the row', async () => {
+    await goalRepo.create(dehnen);
+    render(
+      <MemoryRouter initialEntries={['/habits']}>
+        <HabitsPage />
+      </MemoryRouter>,
+    );
+    const card = await screen.findByTestId('habit-card');
+    fireEvent.click(card.querySelector('[data-row]')!);
     const detail = await screen.findByTestId('habit-detail');
     const aside = detail.closest('aside')!;
     expect(within(aside).getByTestId('habit-detail')).toBe(detail);
+    expect(card.querySelector('[aria-current="true"]')).not.toBeNull();
     expect(screen.queryByTestId('card-picture')).toBeNull();
   });
 });

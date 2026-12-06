@@ -11,9 +11,10 @@ import { getManifest } from '@/core/modules/registry';
 import { setNow } from '@/core/time/now';
 import { resetUndoJournal, undoDepth, undoLast } from '@/core/undo';
 import { useUiStore } from '@/stores/ui';
-import { makeSmaller, sourceAbilities } from '../actions';
+import { STEPS_MAX } from '@/core/modules/types';
+import { addStep, makeSmaller, restMinutes, sourceAbilities, splitChoices } from '../actions';
 import manifest from '../manifest';
-import { assignmentRepo } from '../repo';
+import { assignmentRepo, itemRepo } from '../repo';
 import { runsSettled, setManifestsForTests } from '../services';
 
 const SA = '2026-11-28';
@@ -119,7 +120,9 @@ describe('makeSmaller', () => {
     expect(await place()).toEqual({ ...before, 'Pfand sammeln': SA, Pfand: 'none' });
     const rest = (await tasks()).find((x) => x.title === 'Pfand')!;
     expect(rest.id).not.toBe('c');
-    expect(rest.estimateMin).toBe(30);
+    // QA 7 W4: the step takes 15 minutes (the default), the rest what is left of the 30.
+    expect(rest.estimateMin).toBe(15);
+    expect((await tasks()).find((x) => x.id === 'c')?.estimateMin).toBe(15);
     expect(useUiStore.getState().toasts.at(-1)?.message).toBe(
       'Heute nur: Pfand sammeln · Rest: diese Woche',
     );
@@ -168,5 +171,112 @@ describe('makeSmaller', () => {
     expect(await makeSmaller(wäsche!, 'Wäsche', 'week', {})).toBe(false);
     expect(undoDepth()).toBe(0);
     expect((await sourceAbilities()).todos?.split).toBe(true);
+  });
+});
+
+describe('„Aufteilen …“: the step asks its length, the deadline stays with the rest (QA 7 W4, P7)', () => {
+  type T = { id: string; title: string; estimateMin?: number; dueDate?: string; dueTime?: string };
+  const all = async () => (await taskRepo.active().toArray()) as unknown as T[];
+
+  it('the step takes the chosen length, the rest what is left; the deadline only on the rest – one undo', async () => {
+    await taskRepo.update('a', { estimateMin: 120, dueDate: '2026-12-03', dueTime: '12:00' });
+    const [wäsche] = await entries(['a']);
+    expect(await makeSmaller(wäsche!, 'Wäsche sortieren', 'week', {}, 30)).toBe(true);
+    await runsSettled();
+    const step = (await all()).find((x) => x.id === 'a')!;
+    const rest = (await all()).find((x) => x.title === 'Wäsche')!;
+    expect(step).toMatchObject({ title: 'Wäsche sortieren', estimateMin: 30 });
+    expect(step.dueDate).toBeUndefined();
+    expect(step.dueTime).toBeUndefined();
+    expect(rest).toMatchObject({ estimateMin: 90, dueDate: '2026-12-03', dueTime: '12:00' });
+    expect(undoDepth()).toBe(1);
+    await undoLast();
+    await runsSettled();
+    expect((await all()).find((x) => x.id === 'a')).toMatchObject({
+      title: 'Wäsche',
+      estimateMin: 120,
+      dueDate: '2026-12-03',
+    });
+    expect((await all()).some((x) => x.title === 'Wäsche sortieren')).toBe(false);
+  });
+
+  it('the step takes 15 minutes unless he picks another', async () => {
+    const [küche] = await entries(['b']);
+    await makeSmaller(küche!, 'Spüle leeren', 'week', {});
+    await runsSettled();
+    expect((await all()).find((x) => x.id === 'b')?.estimateMin).toBe(15);
+    expect((await all()).find((x) => x.title === 'Küche')?.estimateMin).toBe(15);
+  });
+
+  it('a length the plan holds itself is the whole, not the source estimate; the held length gives way', async () => {
+    await taskRepo.update('e', { estimateMin: 60 });
+    await itemRepo.create(
+      { source: { module: 'todos', id: 'e' }, durationMin: 20, order: 0 },
+      { id: 'todos:e' },
+    );
+    const [bad] = await entries(['e']);
+    await makeSmaller(bad!, 'Spiegel putzen', 'week', {}, 15);
+    await runsSettled();
+    expect((await all()).find((x) => x.id === 'e')?.estimateMin).toBe(15);
+    expect((await all()).find((x) => x.title === 'Bad')?.estimateMin).toBe(5);
+    expect((await itemRepo.get('todos:e'))?.durationMin).toBeUndefined();
+  });
+
+  it('the whole never grows: no rest length without an estimate or when the step takes all of it', () => {
+    expect(restMinutes(120, 30)).toBe(90);
+    expect(restMinutes(15, 30)).toBeUndefined();
+    expect(restMinutes(15, 15)).toBeUndefined();
+    expect(restMinutes(undefined, 15)).toBeUndefined();
+    expect(splitChoices(10)).toEqual([5]);
+    expect(splitChoices(undefined)).toEqual([5, 15, 30]);
+  });
+
+  it('a step as long as the whole writes no length: 10 minutes stay 10 + 10 as before, never 15 + 5', async () => {
+    await taskRepo.update('a', { estimateMin: 10 });
+    const [wäsche] = await entries(['a']);
+    await makeSmaller(wäsche!, 'Wäsche sortieren', 'week', {}, 15);
+    await runsSettled();
+    expect((await all()).find((x) => x.id === 'a')?.estimateMin).toBe(10);
+  });
+});
+
+describe('„Schritt dazu“ from the open row (QA 7 W4, P7)', () => {
+  type T = { id: string; checklist?: { text: string; done: boolean }[] };
+  const task = async (id: string) => (await taskRepo.get(id)) as unknown as T | undefined;
+
+  it('ToDos take the step into their checklist – one undo, the toast names it; nothing moves in the plan', async () => {
+    const before = await place();
+    const [pfand] = await entries(['c']);
+    expect(await addStep(pfand!, ' Flaschen zählen ', {})).toBe(true);
+    await runsSettled();
+    expect((await task('c'))?.checklist?.map((x) => x.text)).toEqual(['Flaschen zählen']);
+    expect(useUiStore.getState().toasts.at(-1)?.message).toBe('Schritt dazu: Flaschen zählen');
+    expect(await place()).toEqual(before);
+    expect(undoDepth()).toBe(1);
+    await undoLast();
+    await runsSettled();
+    expect((await task('c'))?.checklist).toBeUndefined();
+  });
+
+  it('an empty step, a list at STEPS_MAX and a source without `onStepAdd` write nothing', async () => {
+    const [pfand] = await entries(['c']);
+    expect(await addStep(pfand!, '   ', {})).toBe(false);
+    expect(undoDepth()).toBe(0);
+    await taskRepo.update('c', {
+      checklist: Array.from({ length: STEPS_MAX }, (_, i) => ({
+        id: `s${i}`,
+        text: `Schritt ${i}`,
+        done: false,
+      })),
+    });
+    const [full] = await entries(['c']);
+    expect(await addStep(full!, 'Noch einer', {})).toBe(false);
+    expect(useUiStore.getState().toasts.at(-1)?.message).toBe('Der Schritt kam nicht dazu.');
+    expect((await task('c'))?.checklist).toHaveLength(STEPS_MAX);
+    expect(
+      await addStep({ ...pfand!, moduleId: 'lists', id: 'x' } as PlannableEntry, 'Milch', {}),
+    ).toBe(false);
+    const abilities = await sourceAbilities();
+    expect(abilities.todos?.stepAdd).toBe(true);
   });
 });

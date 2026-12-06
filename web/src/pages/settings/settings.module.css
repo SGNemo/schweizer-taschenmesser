@@ -345,3 +345,9 @@
 .placeName {
   margin: 0;
 }
+.testDetails summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  cursor: pointer;
+}

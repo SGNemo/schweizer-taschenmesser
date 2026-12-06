@@ -6,11 +6,17 @@
 .layout[data-after-hint] {
   margin-top: var(--space-4);
 }
+/* The chat's head (Gesprächsfaden): a band in the module hue (`HeadSurface`, `--head-gradient`; "Ruhig" and
+   "Modulfarben: Aus" flatten it). Row 1: back, title, settings, ⋯; row 2: what the next answer runs with. */
 .head {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+.headRow {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
+  gap: var(--space-1);
 }
 .headTitle {
   flex: 1;
@@ -19,39 +25,277 @@
   font-size: var(--text-lg);
   overflow-wrap: anywhere;
 }
-.messages {
-  display: grid;
-  gap: var(--space-3);
-  margin: var(--space-4) 0;
+.renameForm {
+  flex: 1;
+  min-width: 0;
 }
-/* Speech bubbles on tone steps: the answer sits on the left as a raised surface with a small corner at the lower left,
-   your message on the right as a recess (told by side and tone, not by the accent). */
-.msg {
+/* Setup badges: colour = cost class, always with its word (and an icon for the top step); never red. The soft status
+   backgrounds are mixed over the surface here (not over the tinted band), the pair tokens.test.ts checks. */
+.setupRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-inline-start: calc(var(--touch) + var(--space-1));
+}
+@media (max-width: 40rem) {
+  .setupRow {
+    padding-inline-start: 0;
+  }
+}
+.setupBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-inline-size: 100%;
+  min-height: var(--touch);
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+button.setupBadge {
+  cursor: pointer;
+}
+button.setupBadge:focus-visible,
+.answerBadge:is(button):focus-visible,
+.choice:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.setupBadge[data-tier='low'] {
+  background: color-mix(in srgb, var(--success) 15%, var(--surface));
+  color: var(--success-ink);
+}
+.setupBadge[data-tier='high'] {
+  background: color-mix(in srgb, var(--warning) 15%, var(--surface));
+  color: var(--warning-ink);
+}
+/* The top step: the warning hue one step stronger (its edge) plus the alert icon, never red. */
+.setupBadge[data-tier='top'] {
+  border-color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 15%, var(--surface));
+  color: var(--warning-ink);
+}
+.setupText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.choices {
   display: grid;
   gap: var(--space-1);
-  max-width: min(100%, 48rem);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) var(--radius-sm);
-  background: var(--surface-raised);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.user {
-  margin-left: auto;
-  background: var(--surface-sunken);
-  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
-}
-.msgHead {
+.choice {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-2);
+  width: 100%;
+  min-height: var(--touch);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.choice:hover,
+.choice[aria-pressed='true'] {
+  background: var(--surface-2);
+}
+.choiceText {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.choiceMain {
+  font-weight: var(--weight-medium);
+}
+.choiceSub {
   color: var(--text-muted);
   font-size: var(--text-meta);
 }
-.msgActions {
-  display: flex;
+/* More air between turns than within one: a question sits close to its answer, the next question steps away. */
+.messages {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-4) 0;
+}
+.messages > .user:not(:first-child) {
+  margin-block-start: var(--space-5);
+}
+.msg {
+  display: grid;
+  /* One column that may shrink below its content: without it the implicit `auto` track takes the min-content
+     width of the answer (a long line in a code block) and the message, then the page, grows past the phone. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
-  margin-left: auto;
+  min-width: 0;
+}
+/* Your message: a soft bubble on the right in the module hue (`--widget-tint`, flattened by the quiet modes). */
+.user {
+  justify-items: end;
+}
+.bubble {
+  max-inline-size: min(85%, 34rem);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
+  background: color-mix(in srgb, var(--module-color) var(--widget-tint), var(--surface));
+  color: var(--text);
+  overflow-wrap: anywhere;
+  line-height: var(--leading);
+}
+.bubble p {
+  margin: 0;
+}
+.userText {
+  white-space: pre-wrap;
+}
+.attached {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-block-end: var(--space-1);
+  font-size: var(--text-meta);
+}
+/* One row: the quiet edit button left of the bubble; bottom-aligned, so its centre meets the bubble's last line
+   (button 40 px; last line 24 px + 8 px padding below). */
+.userRow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  min-width: 0;
+  max-inline-size: 100%;
+}
+/* Quiet icon buttons on messages (edit, copy, note, regenerate): no chip, muted ink, the chip only on hover and
+   focus; the shared 44 px hit area stays. Doubled class: wins over the icon button's own chip. */
+.msg .quietIcon.quietIcon {
+  flex: none;
+  background: transparent;
+  color: var(--text-muted);
+}
+.msg .quietIcon.quietIcon:hover:not(:disabled),
+.msg .quietIcon.quietIcon:focus-visible {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.user .editor {
+  justify-self: stretch;
+}
+/* The answer: open running text, no bubble; a quiet badge above, a muted action row below. */
+.answer {
+  max-inline-size: 68ch;
+}
+.answerHead {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+}
+.answerBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-inline-size: 100%;
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-meta);
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.answerBadge:is(button) {
+  padding-inline-end: var(--space-2);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.answerBadge:is(button):hover {
+  color: var(--text);
+}
+/* The model's cost class as a small dot beside the words (its word is read out and shown on hover). */
+.tierDot {
+  flex: none;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+}
+.answerBadge[data-tier='low'] .tierDot {
+  background: var(--success);
+}
+.answerBadge[data-tier='high'] .tierDot,
+.answerBadge[data-tier='top'] .tierDot {
+  background: var(--warning);
+}
+.answerBadge[data-tier='top'] .tierDot {
+  background: var(--warning-ink);
+}
+/* Actions and the figures' summary share one row: the actions float at the start, the summary (its own block
+   formatting context, never wider than its text) sits beside them or, when there is no room, below; the opened
+   figures clear the actions and run below the row. */
+.answerFoot {
+  display: flow-root;
+}
+.answerActions {
+  float: inline-start;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch);
+  margin-inline-end: var(--space-2);
+}
+.answerFoot .figures > summary {
+  width: fit-content;
+  max-inline-size: 100%;
+  white-space: nowrap;
+}
+.answerFoot > .usage {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  margin: 0;
+}
+.figureBody {
+  clear: both;
+  padding-block-end: var(--space-2);
+}
+/* Messages that appear after the chat was opened come in softly; the history present at the start stays still. */
+.fresh {
+  animation: msg-in var(--dur) var(--ease-out) both;
+}
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fresh {
+    animation: none;
+  }
+}
+.waiting {
+  gap: var(--space-2);
+  padding-block: var(--space-2);
 }
 .body {
+  min-width: 0;
   overflow-wrap: anywhere;
   line-height: var(--leading);
 }
@@ -61,6 +305,8 @@
 .body pre {
   margin: 0 0 var(--space-2);
   padding: var(--space-3);
+  /* Room for the copy button at the end of the first line, so it never covers the code at rest. */
+  padding-inline-end: calc(var(--touch) + var(--space-2));
   overflow-x: auto;
   border-radius: var(--radius-md);
   background: var(--surface-2);
@@ -136,6 +382,71 @@
   background: var(--danger-soft);
   color: var(--danger-ink);
 }
+.errorCard {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--warning-soft);
+  color: var(--text);
+}
+.errorTitle {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: 0;
+  color: var(--warning-ink);
+  font-weight: var(--weight-semibold);
+}
+.errorTitle > svg {
+  flex: none;
+  margin-block-start: 0.15em;
+}
+.errorBody {
+  margin: 0;
+}
+.errorActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.errorLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch);
+  padding-inline: var(--space-2);
+}
+.errorDetails > summary {
+  min-height: var(--touch);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+}
+.errorFacts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--text-meta);
+  overflow-wrap: anywhere;
+}
+.errorFacts dd {
+  margin: 0;
+  font-family: var(--font-mono);
+}
+.truncatedHint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-block-start: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+}
 .facts {
   display: grid;
   gap: var(--space-2);
@@ -176,4 +487,112 @@
 .editor {
   display: grid;
   gap: var(--space-2);
+}
+/* Tokens and cost of an answer and of the chat: folded, quiet; the numbers line up (tabular). */
+.figures {
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+}
+.figures > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch);
+  cursor: pointer;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+.figures > summary::-webkit-details-marker {
+  display: none;
+}
+.figures > summary:hover {
+  color: var(--text);
+}
+/* The fold's chevron turns when open (transform only). */
+.chevron {
+  display: inline-flex;
+  flex: none;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.figures[open] > summary .chevron {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
+.figureList {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) max-content;
+  justify-content: start;
+  gap: var(--space-1) var(--space-5);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.figureList dt {
+  color: var(--text-muted);
+}
+.figureList dd {
+  margin: 0;
+  color: var(--text);
+  text-align: end;
+}
+.figureSub {
+  padding-inline-start: var(--space-3);
+}
+.figureSplit {
+  display: grid;
+  gap: var(--space-1);
+  margin-block-start: var(--space-3);
+}
+.figureTitle {
+  margin: 0;
+  color: var(--text);
+  font-weight: var(--weight-medium);
+}
+.figureNote {
+  margin: var(--space-2) 0 0;
+}
+/* A saving tip: a calm note on a tone step with an info icon (no warning colour, nothing blinks). */
+.tip {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text);
+}
+.tip > svg {
+  flex: none;
+  margin-block-start: 0.15em;
+  color: var(--text-muted);
+}
+.tipText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.tipTitle {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+}
+.tipBody {
+  margin: 0;
+}
+.tipActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+}
+/* „Ausblenden“ / „Spartipps abschalten“: quiet text buttons, narrow padding, still 44 px high. */
+.tipActions .tipQuiet {
+  padding-inline: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.tipActions .tipQuiet:hover:not(:disabled) {
+  color: var(--text);
 }

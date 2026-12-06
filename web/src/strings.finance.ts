@@ -8,6 +8,8 @@ import type { Shape } from '@/core/i18n/shape';
 export const deFinance = {
   chartLegend: 'Legende',
   emptyAction: 'Erste Buchung eintragen',
+  /** Account, nothing booked yet: the one sentence of the empty page says what the first booking gives (QA 7 E4). */
+  emptyFirst: 'Mit der ersten Buchung siehst du, wie viel dir noch frei bleibt.',
   title: 'Finanzen',
   balance: 'Kontostand',
   headline: {

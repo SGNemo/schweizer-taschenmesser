@@ -16,11 +16,19 @@ const schema = z.object({
   /** Agent options new chats start with ('' = provider default); each chat can change them. */
   defaultEffort: z.enum(['', ...EFFORTS]).default(''),
   defaultLength: z.enum(['', ...MAX_TOKEN_OPTIONS]).default(''),
+  /** Short hints in the chat when a conversation costs more tokens than needed (never blocks). */
+  savingTips: z.boolean().default(true),
 });
 
 export const settings: ModuleSettings = {
   schema,
-  defaults: { defaultEngine: 'router', keepDays: '0', defaultEffort: '', defaultLength: '' },
+  defaults: {
+    defaultEngine: 'router',
+    keepDays: '0',
+    defaultEffort: '',
+    defaultLength: '',
+    savingTips: true,
+  },
   fields: [
     {
       key: 'defaultEngine',
@@ -89,7 +97,17 @@ export const settings: ModuleSettings = {
         return t.chat.agent.maxTokensHint;
       },
     },
+    {
+      key: 'savingTips',
+      get label() {
+        return s.savingTips;
+      },
+      type: 'boolean',
+      get help() {
+        return s.savingTipsHint;
+      },
+    },
   ],
   // Cloud use per month below the chat's own settings (Komfort package 3).
-  extra: { after: 'defaultLength', component: () => import('./components/UsageOverview') },
+  extra: { after: 'savingTips', component: () => import('./components/UsageOverview') },
 };

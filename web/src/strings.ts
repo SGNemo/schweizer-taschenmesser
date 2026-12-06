@@ -1760,6 +1760,20 @@ export const de = {
       countdown: (n: number) => `Aufnahme in ${n} …`,
       stop: 'Abbrechen',
       share: 'Teilen',
+      snipHint:
+        'Der Bildschirm friert ein: Ziehe einen Bereich auf oder klicke ein Fenster an. Das Bild liegt danach sofort in der Zwischenablage und hier auf der Seite. Nemo selbst ist nicht auf dem Bild, außer mit der Pause.',
+      snip: 'Ausschnitt aufnehmen',
+      snipAgain: 'Neuer Ausschnitt',
+      overlayIdle: 'Bereich aufziehen oder Fenster anklicken · Esc bricht ab',
+      overlayAdjust: 'Ecken und Kanten ziehen oder verschieben · Enter übernimmt · Esc bricht ab',
+      overlayConfirm: 'Übernehmen',
+      snipCopied: 'Aufgenommen und in die Zwischenablage kopiert.',
+      snipNotCopied: 'Aufgenommen. In die Zwischenablage ging es nicht, nutze „Kopieren“.',
+      keyLabel: 'Tastenkürzel für den Ausschnitt',
+      keyHint:
+        'Startet den Ausschnitt von überall, auch wenn Nemo im Hintergrund oder im Infobereich ist. Das Bild liegt danach in der Zwischenablage, ein Hinweis von Windows sagt Bescheid. Nemo selbst ist nicht auf dem Bild.',
+      keyCopied: 'Ausschnitt liegt in der Zwischenablage.',
+      keyNotCopied: 'Aufgenommen, aber die Zwischenablage war belegt. Probier es noch einmal.',
     },
     diff: {
       name: 'Textvergleich',
@@ -2376,8 +2390,8 @@ export const de = {
     dropped: (title: string, pos: number) => `${title} auf Position ${pos} abgelegt.`,
     cancelled: 'Verschieben abgebrochen.',
     areaOther: 'Weitere',
-    areaToggle: (area: string, n: number, open: boolean) =>
-      `${area}, ${n === 1 ? '1 Karte' : `${n} Karten`}, ${open ? 'zuklappen' : 'aufklappen'}`,
+    // Read after the count of an area head („Planen 6 Karten“); the fold state is `aria-expanded`.
+    areaCardsUnit: (n: number) => (n === 1 ? 'Karte' : 'Karten'),
     widgets: 'Karten',
     widgetsTitle: 'Karten der Übersicht',
     widgetsNote:
@@ -3011,6 +3025,10 @@ export const de = {
       test: 'Verbindung testen',
       testing: 'Teste …',
       testOk: (ms: number) => `Verbindung funktioniert (${ms} ms).`,
+      /** `input`/`output` already formatted; left out when the provider reported no usage. */
+      testOkDetail: (ms: number, model: string, input?: string, output?: string) =>
+        `Verbindung steht · ${ms} ms · ${model}${input !== undefined ? ` · ${input} + ${output} Token` : ''}`,
+      testDetails: 'Meldung des Anbieters',
       testFailed: (reason: string) => `Test fehlgeschlagen: ${reason}`,
       coolingDown: (minutes: number) =>
         `Pausiert (noch ca. ${minutes} min), weil zuletzt ein Fehler auftrat.`,
@@ -3040,6 +3058,13 @@ export const de = {
         unavailable: 'Nicht erreichbar',
         'not-configured': 'Unvollständig eingerichtet',
         'invalid-response': 'Unbrauchbare Antwort',
+        permission: 'Modell für diesen Schlüssel nicht freigeschaltet',
+        billing: 'Kein Guthaben beim Anbieter',
+        'model-not-found': 'Modell unbekannt',
+        overloaded: 'Anbieter überlastet',
+        timeout: 'Zeitüberschreitung',
+        'too-large': 'Anfrage zu groß',
+        truncated: 'Antwort abgeschnitten',
       } as Record<string, string>,
       advanced: 'Erweitert: Limits und Preise',
       ollamaHelpWeb: (origin: string) =>
@@ -4041,7 +4066,13 @@ export const de = {
       default: 'Standard',
       effort: 'Aufwand',
       effortHint: 'Nur Claude, bei Modellen, die es unterstützen.',
-      effortLevel: { low: 'Niedrig', medium: 'Mittel', high: 'Hoch', max: 'Maximal' },
+      effortLevel: {
+        low: 'Niedrig',
+        medium: 'Mittel',
+        high: 'Hoch',
+        xhigh: 'Sehr hoch',
+        max: 'Maximal',
+      },
       thinking: 'Nachdenken',
       thinkingHint: 'Nur Claude: denkt vor der Antwort nach (braucht mindestens 8 192 Token).',
       maxTokens: 'Länge einer Antwort',
@@ -4062,6 +4093,9 @@ export const de = {
       keepHint: 'Angeheftete Chats bleiben. Gelöscht wird beim Öffnen des Chat-Moduls.',
       defaultEffort: 'Aufwand neuer Chats',
       defaultLength: 'Antwortlänge neuer Chats',
+      savingTips: 'Spartipps im Chat',
+      savingTipsHint:
+        'Kurze Hinweise, wenn eine Unterhaltung unnötig Token kostet. Nichts wird gesperrt.',
     },
   },
   example: {

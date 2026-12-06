@@ -217,7 +217,10 @@ describe('ChatPage', () => {
       costUsd: 0,
     });
     view(`/chat?t=${thread.id}`);
-    await user.click(await screen.findByRole('button', { name: tChat.delete }));
+    // Rarely used actions sit in the head's one ⋯ menu (the list page has a ⋯ of its own: wait for the chat).
+    await screen.findByRole('heading', { name: 'Weg damit' });
+    await user.click(screen.getByRole('button', { name: tChat.more }));
+    await user.click(await screen.findByRole('menuitem', { name: tChat.delete }));
     expect(await threadRepo.get(thread.id)).toBeDefined();
     await user.click(await screen.findByTestId('chat-delete-confirm'));
     await waitFor(async () => expect(await threadRepo.get(thread.id)).toBeUndefined());

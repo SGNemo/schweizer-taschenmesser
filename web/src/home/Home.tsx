@@ -783,8 +783,10 @@ function AreaHead({
     <>
       {locked ? null : <Icon name={open ? 'chevronDown' : 'chevronRight'} size={18} />}
       <span className={styles.areaName}>{label}</span>
-      {/* A space (no gap in a flex row): the visible text "Geld 3" is part of the button's name (WCAG 2.5.3). */}{' '}
-      <span className={styles.areaCount}>{titles.length}</span>
+      <span className={styles.areaCount}>
+        {titles.length}
+        <span className="sr-only"> {t.homeEdit.areaCardsUnit(titles.length)}</span>
+      </span>
       {open ? null : <span className={styles.areaSummary}>{titles.slice(0, 2).join(' · ')}</span>}
     </>
   );
@@ -798,7 +800,6 @@ function AreaHead({
             type="button"
             className={styles.areaToggle}
             aria-expanded={open}
-            aria-label={t.homeEdit.areaToggle(label, titles.length, open)}
             onClick={onToggle}
           >
             {inner}

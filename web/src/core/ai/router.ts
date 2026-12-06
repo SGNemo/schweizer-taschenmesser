@@ -14,6 +14,8 @@
  * handing the conversation to the next provider (which may be one that trains on inputs). Once a
  * chat went to a provider it is pinned (`req.pin`, AI1): it goes to that provider only, and when that
  * one is paused, over its limit or gone, the answer is `provider-paused` – never a silent switch.
+ * Paused there means a rate limit only: any other earlier error (rejected key, unknown model, outage)
+ * does not block the user's explicit retry – they may have fixed it, and nothing goes elsewhere.
  */
 import { db as defaultDb, type TaschenmesserDB } from '@/core/db/db';
 import { now } from '@/core/time/now';
@@ -58,9 +60,16 @@ export function cooldownFor(error: AiError): number {
       return Math.min(error.retryAfterMs ?? MINUTE, MAX_COOLDOWN);
     case 'auth':
       return 30 * MINUTE; // a rejected key does not fix itself; saving the settings clears it
-    case 'bad-request':
-      return 5 * MINUTE; // e.g. a model without tool support
+    case 'bad-request': // e.g. a model without tool support
+    case 'billing':
+    case 'permission':
+    case 'model-not-found':
+      return 5 * MINUTE;
+    case 'too-large':
+      return 0; // about this request only; a shorter one may go through
     case 'server':
+    case 'overloaded':
+    case 'timeout':
     case 'network':
     case 'unavailable':
     case 'invalid-response':
@@ -106,6 +115,7 @@ export function createRouter(opts: RouterOptions): AiProvider {
     async complete(req: CompletionRequest): Promise<CompletionResult> {
       if (members.length === 0) throw new AiError('not-configured');
       const attempts: Attempt[] = [];
+      let lastError: AiError | undefined;
       let skippedForLimit = 0;
       let skippedCooling = 0;
       const singleProvider = req.history !== undefined || req.pin !== undefined;
@@ -132,10 +142,18 @@ export function createRouter(opts: RouterOptions): AiProvider {
           ref: refOf(member),
         };
         const at = clock();
-        if (coolingDown(entry.id, at)) {
-          if (pin !== undefined) throw new AiError('provider-paused', 'paused', { attempts });
-          skippedCooling += 1;
-          continue;
+        const cooling = coolingDown(entry.id, at);
+        if (cooling) {
+          if (pin !== undefined) {
+            // A pinned chat waits only for a rate limit; after any other error the user's explicit
+            // retry is a fresh attempt at the same provider (never a different one, AI1).
+            if (cooling.code === 'rate-limit') {
+              throw new AiError('provider-paused', 'paused', { attempts });
+            }
+          } else {
+            skippedCooling += 1;
+            continue;
+          }
         }
         const { requestsToday, costMonthUsd } = await usageWindow(entry.id, at, database);
         const { requestsPerDay, costUsdPerMonth } = entry.limits;
@@ -156,17 +174,20 @@ export function createRouter(opts: RouterOptions): AiProvider {
             providerId: entry.id,
             providerLabel: reached.label,
             providerRef: reached.ref,
-            costUsd: estimateCostUsd(
-              result.model,
-              result.usage.inputTokens,
-              result.usage.outputTokens,
-              // A model chosen per chat is not the one the entry's price belongs to.
-              req.model && req.model !== provider.model ? modelPrice(req.model) : entry.price,
-              {
-                readTokens: result.usage.cacheReadTokens,
-                writeTokens: result.usage.cacheWriteTokens,
-              },
-            ),
+            // No figures from the provider → no cost either (never a made-up 0).
+            costUsd: result.usage.unreported
+              ? undefined
+              : estimateCostUsd(
+                  result.model,
+                  result.usage.inputTokens,
+                  result.usage.outputTokens,
+                  // A model chosen per chat is not the one the entry's price belongs to.
+                  req.model && req.model !== provider.model ? modelPrice(req.model) : entry.price,
+                  {
+                    readTokens: result.usage.cacheReadTokens,
+                    writeTokens: result.usage.cacheWriteTokens,
+                  },
+                ),
             attempts,
           };
         } catch (e) {
@@ -180,13 +201,28 @@ export function createRouter(opts: RouterOptions): AiProvider {
           });
           const wait = cooldownFor(error);
           if (wait > 0) cooldowns.set(entry.id, { until: clock() + wait, code: error.code });
-          if (singleProvider) throw new AiError(error.code, error.message, { attempts, reached });
+          lastError = error;
+          const known = {
+            ...(error.retryAfterMs !== undefined ? { retryAfterMs: error.retryAfterMs } : {}),
+            ...(error.status !== undefined ? { status: error.status } : {}),
+            ...(error.requestId ? { requestId: error.requestId } : {}),
+          };
+          if (singleProvider) {
+            throw new AiError(error.code, error.message, { ...known, attempts, reached });
+          }
         }
       }
 
       if (attempts.length === 1 && skippedForLimit + skippedCooling === 0) {
         const only = attempts[0]!;
-        throw new AiError(only.error, only.detail, { attempts });
+        throw new AiError(only.error, only.detail, {
+          attempts,
+          ...(lastError?.retryAfterMs !== undefined
+            ? { retryAfterMs: lastError.retryAfterMs }
+            : {}),
+          ...(lastError?.status !== undefined ? { status: lastError.status } : {}),
+          ...(lastError?.requestId ? { requestId: lastError.requestId } : {}),
+        });
       }
       if (attempts.length === 0 && skippedForLimit > 0 && skippedCooling === 0) {
         throw new AiError('limit-reached', undefined, { attempts });

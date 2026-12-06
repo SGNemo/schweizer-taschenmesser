@@ -140,6 +140,49 @@ describe('PlanPanelHost', () => {
   });
 });
 
+describe('„Schritt dazu“ (QA 7 W4)', () => {
+  const withAdd = (stepAdd?: (title: string) => Promise<boolean>) =>
+    render(
+      <MemoryRouter>
+        <PlanPanelHost
+          moduleId="todos"
+          id="x1"
+          to="/todos?open=x1"
+          {...(stepAdd ? { stepAdd } : {})}
+        />
+      </MemoryRouter>,
+    );
+
+  it('a row without `stepAdd` (a source without `onStepAdd`) shows no field', async () => {
+    withAdd();
+    expect(await screen.findByText('Panel für x1')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Schritt dazu' })).toBeNull();
+  });
+
+  it('Enter adds the step and empties the field; a refused step keeps the text', async () => {
+    const add = vi.fn(async (title: string) => title !== 'zu viel');
+    withAdd(add);
+    const field = await screen.findByRole('textbox', { name: 'Schritt dazu' });
+    // The field sits above the foot, „Ganz öffnen“ stays last.
+    expect(
+      field.compareDocumentPosition(screen.getByRole('button', { name: 'Ganz öffnen' })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    fireEvent.change(field, { target: { value: '  Belege sortieren ' } });
+    fireEvent.submit(field.closest('form')!);
+    await vi.waitFor(() => expect(field).toHaveValue(''));
+    expect(add).toHaveBeenCalledWith('Belege sortieren');
+    fireEvent.change(field, { target: { value: 'zu viel' } });
+    fireEvent.submit(field.closest('form')!);
+    await vi.waitFor(() => expect(add).toHaveBeenCalledTimes(2));
+    expect(field).toHaveValue('zu viel');
+    // An empty field sends nothing.
+    fireEvent.change(field, { target: { value: '   ' } });
+    fireEvent.submit(field.closest('form')!);
+    expect(add).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('PlanPageFoot', () => {
   it('mounts the strips of modules that are on, never for `accounts`', async () => {
     const strip = (text: string) => () => Promise.resolve({ default: () => <p>{text}</p> });

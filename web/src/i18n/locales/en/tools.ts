@@ -288,6 +288,20 @@ export const tools: Strings['tools'] = {
     countdown: (n: number) => `Capturing in ${n} …`,
     stop: 'Cancel',
     share: 'Share',
+    snipHint:
+      'The screen freezes: drag a region or click a window. The picture is on the clipboard right away and here on the page. Nemo itself is not in the picture, except with the pause.',
+    snip: 'Capture a region',
+    snipAgain: 'New region',
+    overlayIdle: 'Drag a region or click a window · Esc cancels',
+    overlayAdjust: 'Drag corners and edges or move it · Enter takes it · Esc cancels',
+    overlayConfirm: 'Take it',
+    snipCopied: 'Captured and copied to the clipboard.',
+    snipNotCopied: 'Captured. The clipboard did not take it; use “Copy”.',
+    keyLabel: 'Shortcut for a region',
+    keyHint:
+      'Starts the region capture from anywhere, even with Nemo in the background or in the tray. The picture is then on the clipboard, and a Windows notice tells you. Nemo itself is not in the picture.',
+    keyCopied: 'The region is on the clipboard.',
+    keyNotCopied: 'Captured, but the clipboard was busy. Try again.',
   },
   diff: {
     name: 'Text compare',

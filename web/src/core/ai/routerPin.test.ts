@@ -86,17 +86,47 @@ describe('router: a pinned chat stays with its provider', () => {
     expect(a.complete).not.toHaveBeenCalled();
   });
 
-  it('never switches after an error: the next message gets "provider-paused", nobody else is asked', async () => {
-    const a = fake('a', [err('server')]);
+  it('never switches after a rate limit: the next message gets "provider-paused", nobody else is asked', async () => {
+    const a = fake('a', [err('rate-limit')]);
     const b = fake('b');
     const r = route([member(a), member(b)]);
     const pinned = { ...CHAT, pin: { providerId: 'a' } } as const;
-    expect(await codeOf(r.complete(pinned))).toBe('server');
+    expect(await codeOf(r.complete(pinned))).toBe('rate-limit');
     // "try again" / the next message while "a" cools down
     const paused = await r.complete(pinned).catch((e: unknown) => e);
     expect(paused).toBeInstanceOf(AiError);
     expect((paused as AiError).code).toBe('provider-paused');
     expect(b.complete).not.toHaveBeenCalled();
+  });
+
+  it.each(['auth', 'bad-request', 'model-not-found', 'billing', 'server'] as const)(
+    'after "%s" the user\'s explicit retry goes to the same provider again, never to another',
+    async (code) => {
+      const a = fake('a', [err(code)]);
+      const b = fake('b');
+      const r = route([member(a), member(b)]);
+      const pinned = { ...CHAT, pin: { providerId: 'a' } } as const;
+      expect(await codeOf(r.complete(pinned))).toBe(code);
+      const retried = await r.complete(pinned);
+      expect(retried.providerId).toBe('a');
+      expect(a.complete).toHaveBeenCalledTimes(2);
+      expect(b.complete).not.toHaveBeenCalled();
+    },
+  );
+
+  it('passes status, request id and retry-after of a failed pinned call on', async () => {
+    const a = fake('a', [
+      new AiError('rate-limit', 'slow', { status: 429, requestId: 'req_1', retryAfterMs: 5000 }),
+    ]);
+    const e = await route([member(a)])
+      .complete({ ...CHAT, pin: { providerId: 'a' } })
+      .catch((x: unknown) => x as AiError);
+    expect(e).toMatchObject({
+      code: 'rate-limit',
+      status: 429,
+      requestId: 'req_1',
+      retryAfterMs: 5000,
+    });
   });
 
   it('a pinned provider over its limit or no longer configured is "provider-paused" too', async () => {
@@ -141,7 +171,7 @@ describe('router: a pinned chat stays with its provider', () => {
   });
 
   it('a cooling or limited pin says "paused", a missing one "not-set-up"', async () => {
-    const a = fake('a', [err('server')]);
+    const a = fake('a', [err('rate-limit')]);
     const r = route([member(a)]);
     await codeOf(r.complete({ ...CHAT, pin: { providerId: 'a' } }));
     const paused = await r.complete({ ...CHAT, pin: { providerId: 'a' } }).then(

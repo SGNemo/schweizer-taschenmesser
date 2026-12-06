@@ -1084,17 +1084,11 @@ section.sheet .headEnd button[aria-expanded='true'] {
   color: inherit;
 }
 /* „Noch ohne Tag“ inside the day's card (direction A): a line above it, „Woche vorschlagen“ on its header's line. */
+/* Right end of the folded group's head, floated so the head's words wrap beside it instead of lying under it (QA 7
+   W2 rest: absolutely placed it covered „Noch ohne Tag“ and, at 900 px, the group's detail). */
 .waitSuggest {
-  position: absolute;
-  top: var(--space-2);
-  right: var(--sheet-inset);
-  z-index: 1;
-  margin: 0;
-  position: absolute;
-  top: var(--space-2);
-  right: var(--sheet-inset);
-  z-index: 1;
-  margin: 0;
+  float: right;
+  margin: var(--space-1) var(--sheet-inset, 0) 0 var(--space-2);
 }
 /* The ToDo's own date on this day (direction A): muted, a dashed circle, the chip „In ToDos: Mi“. */
 .hintMuted .thingTitle {
@@ -1157,7 +1151,8 @@ section.sheet .headEnd button[aria-expanded='true'] {
     grid-column: 2;
   }
   .waitSuggest {
-    position: static;
+    float: none;
+    margin: 0;
     padding: 0 var(--sheet-inset);
   }
 }

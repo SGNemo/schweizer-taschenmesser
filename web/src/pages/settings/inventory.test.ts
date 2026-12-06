@@ -35,6 +35,7 @@ const CORE_KEYS = {
     'tm-nav-open': '[] (F06: areas opened by hand; default = only the area of the current page)',
     'tm-quick-capture': 'hotkey, vaultHotkey, closeToTray, autostart, clipboard, trayToday',
     'tm-voice': 'enabled false, key F4, globalHotkey off, noticeSeen false',
+    'tm-snip-hotkey': 'unset = off (system-wide snip key, Windows app; tools/screenshot/hotkey.ts)',
     'tm-profile-schedules':
       '[] (profile schedules: profileId, days, time; core/settings/profiles.ts)',
     'tm-profile-last': 'unset (key of the schedule that ran last, so it runs once per day)',

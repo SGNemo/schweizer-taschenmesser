@@ -46,7 +46,13 @@ for (const theme of process.env.PLAN_SHOTS ? (['light', 'dark'] as const) : (['l
           ['/timetrack', 'session-detail'],
         ] as const) {
           await openPage(page, path);
-          // The first row is shown from the start and marked in the list; no dialog opens.
+          // The habits panel starts closed (QA 7 M3) and opens with a click on a row; the others show the first row.
+          if (path === '/habits') {
+            await expect(page.getByTestId(panel), path).toHaveCount(0);
+            await expect(page.locator('main [aria-current="true"]'), path).toHaveCount(0);
+            await page.locator('main [data-row]').first().click();
+          }
+          // The shown row is marked in the list; no dialog opens.
           await expect(page.getByTestId(panel), path).toBeVisible();
           await expect(page.locator('main [aria-current="true"]'), path).toHaveCount(1);
           await expect(page.getByRole('dialog'), path).toHaveCount(0);

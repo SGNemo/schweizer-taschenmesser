@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createClaudeProvider } from './claude';
+import Anthropic from '@anthropic-ai/sdk';
+import { createClaudeProvider, mapClaudeError } from './claude';
 import { AiError, type CompletionRequest } from './types';
 
 const req: CompletionRequest = {
@@ -49,7 +50,7 @@ describe('Claude provider', () => {
     const body = JSON.parse(String(init.body)) as Record<string, unknown>;
     expect(body).toMatchObject({
       model: 'claude-sonnet-5-5',
-      max_tokens: 1024,
+      max_tokens: 4096,
       system: 'SYSTEM',
       messages: [{ role: 'user', content: req.user }],
       tools: [{ name: 'show_agenda', description: 'Agenda' }],
@@ -92,18 +93,48 @@ describe('Claude provider', () => {
   });
 
   it.each([
-    [401, 'auth'],
-    [403, 'auth'],
-    [429, 'rate-limit'],
-    [400, 'bad-request'],
-    [500, 'server'],
-  ])('maps HTTP %i to %s', async (status, code) => {
+    [401, 'x', 'auth'],
+    [403, 'x', 'permission'],
+    [402, 'x', 'billing'],
+    [400, 'billing_error', 'billing'],
+    [404, 'not_found_error', 'model-not-found'],
+    [413, 'request_too_large', 'too-large'],
+    [429, 'x', 'rate-limit'],
+    [529, 'x', 'overloaded'],
+    [500, 'overloaded_error', 'overloaded'],
+    [400, 'invalid_request_error', 'bad-request'],
+    [500, 'api_error', 'server'],
+  ])('maps HTTP %i (%s) to %s', async (status, type, code) => {
     const fetchMock = vi.fn(async () =>
-      json({ type: 'error', error: { type: 'x', message: 'nope' } }, status),
+      json({ type: 'error', error: { type, message: 'nope' } }, status, {
+        'request-id': 'req_123',
+      }),
     );
     await expect(
       provider(fetchMock as unknown as typeof fetch).complete(req),
-    ).rejects.toMatchObject({ name: 'AiError', code });
+    ).rejects.toMatchObject({ name: 'AiError', code, status, requestId: 'req_123' });
+  });
+
+  it('keeps the provider message as detail and reads retry-after on rate limits', async () => {
+    const fetchMock = vi.fn(async () =>
+      json({ type: 'error', error: { type: 'rate_limit_error', message: 'slow down' } }, 429, {
+        'retry-after': '12',
+      }),
+    );
+    const error = await provider(fetchMock as unknown as typeof fetch)
+      .complete(req)
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(AiError);
+    expect((error as AiError).retryAfterMs).toBe(12_000);
+    expect((error as AiError).message).toContain('slow down');
+  });
+
+  it('reports a cut-off answer as truncated instead of failing', async () => {
+    const fetchMock = vi.fn(async () =>
+      json(message({ stop_reason: 'max_tokens', content: [{ type: 'thinking', thinking: '' }] })),
+    );
+    const res = await provider(fetchMock as unknown as typeof fetch).complete(req);
+    expect(res).toMatchObject({ text: '', truncated: true });
   });
 
   it('maps connection failures to "network"', async () => {
@@ -113,6 +144,16 @@ describe('Claude provider', () => {
     await expect(
       provider(fetchMock as unknown as typeof fetch).complete(req),
     ).rejects.toMatchObject({ code: 'network' });
+  });
+
+  it('tells a timeout from a lost connection', () => {
+    expect(mapClaudeError(new Anthropic.APIConnectionTimeoutError(), Anthropic).code).toBe(
+      'timeout',
+    );
+    expect(
+      mapClaudeError(new Anthropic.APIConnectionError({ message: 'offline' }), Anthropic).code,
+    ).toBe('network');
+    expect(mapClaudeError(new Anthropic.APIUserAbortError(), Anthropic).code).toBe('aborted');
   });
 
   it('reports refusals', async () => {

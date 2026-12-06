@@ -3,13 +3,17 @@ import { CaptureError, saveCapture } from '@/quickCapture/targets';
 import { announceSaved } from '@/quickCapture/ui/announceSaved';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
-import { Badge, Button, Icon, IconButton, Prose, TextArea } from '@/ui';
+import { Button, Icon, IconButton, Prose, TextArea } from '@/ui';
+import type { ProviderEntry } from '@/core/ai/config';
+import { costTier } from '@/core/ai/usage';
 import type { Stored } from '@/core/db/types';
-import { numberFormat } from '@/core/i18n/format';
 import { Markdown } from '../markdown';
 import type { Message } from '../schema';
 import styles from '../chat.module.css';
 import { tChat } from '@/strings.chat';
+import { AnswerFigures } from './AnswerFigures';
+import { tierWord } from './SetupBadges';
+import { priceOfModel } from './useThreadSetup';
 
 /** Keeps an answer: first line as title, the whole text as body, in the notes (undo in the toast). */
 async function saveAsNote(text: string): Promise<void> {
@@ -48,49 +52,108 @@ function CodeBlock({ code }: { code: string }) {
   );
 }
 
-/** "Modell · Aufwand · Token · Cache-Anteil · Kosten" of a cloud answer; parts that are unknown are left out. */
-export function answerMeta(message: Message): string | undefined {
-  if (message.role !== 'assistant' || message.stage !== 'cloud') return undefined;
-  const m = tChat.answerMeta;
-  const int = numberFormat({ maximumFractionDigits: 0 });
-  const parts: string[] = [];
-  if (message.model) parts.push(message.model);
-  if (message.effort) parts.push(m.effort(t.chat.agent.effortLevel[message.effort]));
-  if (message.tokensIn !== undefined && message.tokensOut !== undefined) {
-    parts.push(m.tokens(int.format(message.tokensIn), int.format(message.tokensOut)));
-  }
-  if (message.tokensCached && message.tokensIn) {
-    const share = numberFormat({ style: 'percent', maximumFractionDigits: 0 });
-    parts.push(m.cached(share.format(message.tokensCached / message.tokensIn)));
-  }
-  if (message.costUsd !== undefined && message.costUsd > 0) {
-    parts.push(
-      m.cost(
-        numberFormat({ minimumFractionDigits: 4, maximumFractionDigits: 4 }).format(
-          message.costUsd,
-        ),
-      ),
+/** The provider's name on an answer, shortened on screen when long; the full name stays readable. */
+function ProviderName({ label }: { label?: string }) {
+  if (!label) return <>{tChat.stageCloud}</>;
+  if (label.length <= 24) return <>{tChat.stageCloudBy(label)}</>;
+  return (
+    <span title={tChat.stageCloudBy(label)}>
+      <span aria-hidden="true">{tChat.stageCloudBy(`${label.slice(0, 23)}…`)}</span>
+      <span className="sr-only">{tChat.stageCloudBy(label)}</span>
+    </span>
+  );
+}
+
+/**
+ * The quiet badge above an answer: `model · cost class · effort` with the cost class also as a small
+ * dot, or „Lokal“. On the chat's last cloud answer it opens „Mit anderem
+ * Modell neu erzeugen“.
+ */
+function AnswerBadge({
+  message,
+  entry,
+  onRegenerateWith,
+}: {
+  message: Message;
+  /** The chat's pinned provider entry: its own price counts for its own model. */
+  entry?: ProviderEntry;
+  onRegenerateWith?: () => void;
+}) {
+  if (message.stage === 'local') {
+    return (
+      <span className={styles.answerBadge} data-tier="low" data-testid="msg-badge">
+        <span className={styles.tierDot} aria-hidden="true" />
+        {tChat.stageLocal}
+      </span>
     );
   }
-  return parts.length > 0 ? parts.join(' · ') : undefined;
+  const tier = message.model ? costTier(priceOfModel(message.model, entry)) : 'unknown';
+  const effort = message.effort ? t.chat.agent.effortLevel[message.effort] : undefined;
+  const provider = message.providerLabel
+    ? tChat.stageCloudBy(message.providerLabel)
+    : tChat.stageCloud;
+  const content = (
+    <>
+      <span className={styles.tierDot} aria-hidden="true" />
+      {message.model ? (
+        <>
+          <span>
+            {[tChat.setup.model(message.model, tierWord(tier)), effort].filter(Boolean).join(' · ')}
+          </span>
+          <span className="sr-only">, </span>
+          <span className="sr-only">{provider}</span>
+        </>
+      ) : (
+        <ProviderName label={message.providerLabel} />
+      )}
+    </>
+  );
+  return onRegenerateWith ? (
+    <button
+      type="button"
+      className={styles.answerBadge}
+      data-tier={tier}
+      data-testid="msg-badge"
+      aria-haspopup="dialog"
+      title={`${provider} · ${tChat.regenerateWith}`}
+      onClick={onRegenerateWith}
+    >
+      {content}
+      <span className="sr-only"> – {tChat.regenerateWith}</span>
+      <Icon name="chevronDown" size={14} />
+    </button>
+  ) : (
+    <span className={styles.answerBadge} data-tier={tier} data-testid="msg-badge" title={provider}>
+      {content}
+    </span>
+  );
 }
 
 export function MessageView({
   message,
   busy,
   isLastAnswer,
+  fresh = false,
   onRegenerate,
+  entry,
   onRegenerateWith,
   onEdit,
+  onIncreaseLength,
   editRequest = 0,
 }: {
   message: Stored<Message>;
   busy: boolean;
   isLastAnswer: boolean;
+  /** Appeared after the chat was opened: fades in (the history present at the start does not move). */
+  fresh?: boolean;
   onRegenerate: () => void;
+  /** The chat's pinned provider entry (prices the answer badge). */
+  entry?: ProviderEntry;
   /** Only for the last cloud answer of a chat pinned to a provider. */
   onRegenerateWith?: () => void;
   onEdit: (text: string) => void;
+  /** Opens the chat settings (answer length); offered under an answer that was cut off. */
+  onIncreaseLength?: () => void;
   /** Counts up when ↑ in the empty composer asks to edit this question. */
   editRequest?: number;
 }) {
@@ -109,131 +172,151 @@ export function MessageView({
     }
   }
   const user = message.role === 'user';
-  const meta = answerMeta(message);
+  const className = [styles.msg, user ? styles.user : styles.answer, fresh ? styles.fresh : '']
+    .filter(Boolean)
+    .join(' ');
+
+  const editor = (
+    <div
+      className={styles.editor}
+      ref={(el) => {
+        // Once per opened editor (a fresh element each time), so typing never moves the caret.
+        if (!el || !byKey || el.dataset.focused) return;
+        el.dataset.focused = '1';
+        const field = el.querySelector('textarea');
+        field?.focus();
+        field?.setSelectionRange(field.value.length, field.value.length);
+      }}
+    >
+      <TextArea
+        label={tChat.edit}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            setEditing(false);
+          }
+        }}
+        rows={3}
+      />
+      <div>
+        <Button
+          variant="primary"
+          disabled={!draft.trim()}
+          onClick={() => {
+            setEditing(false);
+            onEdit(draft);
+          }}
+        >
+          {tChat.editSave}
+        </Button>{' '}
+        <Button variant="ghost" onClick={() => setEditing(false)}>
+          {tChat.cancel}
+        </Button>
+      </div>
+    </div>
+  );
+
+  if (user) {
+    return (
+      <article className={className} data-testid="msg-user">
+        <span className="sr-only">{tChat.you}</span>
+        {editing ? (
+          editor
+        ) : (
+          // One row: the quiet edit button on the bubble's left, its centre on the bubble's last line.
+          <div className={styles.userRow}>
+            {!busy ? (
+              <IconButton
+                label={tChat.edit}
+                className={styles.quietIcon}
+                onClick={() => {
+                  setDraft(message.content);
+                  setEditing(true);
+                }}
+              >
+                <Icon name="edit" size={16} />
+              </IconButton>
+            ) : null}
+            <div className={styles.bubble}>
+              {message.context ? (
+                <p className={styles.attached}>
+                  <Icon name="file" size={14} />
+                  {tChat.context.attached}
+                </p>
+              ) : null}
+              <p className={styles.userText}>{message.content}</p>
+            </div>
+          </div>
+        )}
+      </article>
+    );
+  }
 
   return (
-    <article
-      className={[styles.msg, user ? styles.user : ''].join(' ')}
-      data-testid={`msg-${message.role}`}
-    >
-      <div className={styles.msgHead}>
-        <strong>{user ? tChat.you : tChat.assistant}</strong>
-        {!user && message.stage ? (
-          <Badge tone="neutral">
-            {message.stage === 'local' ? (
-              tChat.stageLocal
-            ) : message.providerLabel && message.providerLabel.length > 24 ? (
-              // Shortened on screen; the full name stays readable for screen readers and on hover.
-              <span title={tChat.stageCloudBy(message.providerLabel)}>
-                <span aria-hidden="true">
-                  {tChat.stageCloudBy(`${message.providerLabel.slice(0, 23)}…`)}
-                </span>
-                <span className="sr-only">{tChat.stageCloudBy(message.providerLabel)}</span>
-              </span>
-            ) : message.providerLabel ? (
-              tChat.stageCloudBy(message.providerLabel)
-            ) : (
-              tChat.stageCloud
-            )}
-          </Badge>
+    <article className={className} data-testid="msg-assistant">
+      <div className={styles.answerHead}>
+        <span className="sr-only">{tChat.assistant}</span>
+        {message.stage ? (
+          <AnswerBadge
+            message={message}
+            entry={entry}
+            onRegenerateWith={isLastAnswer && !busy ? onRegenerateWith : undefined}
+          />
         ) : null}
-        {user && message.context ? <Badge tone="neutral">{tChat.context.attached}</Badge> : null}
-        <span className={styles.msgActions}>
-          {!user ? (
-            <>
-              <IconButton label={tChat.copy} onClick={() => void copy(message.content)}>
-                <Icon name="copy" size={16} />
-              </IconButton>
-              <IconButton label={tChat.saveAsNote} onClick={() => void saveAsNote(message.content)}>
-                <Icon name="note" size={16} />
-              </IconButton>
-            </>
+      </div>
+      <div className={styles.body}>
+        {message.thinking ? (
+          <details className={styles.thinking} data-testid="msg-thinking">
+            <summary>{tChat.thinkingShown}</summary>
+            <p className={styles.userText}>{message.thinking}</p>
+          </details>
+        ) : null}
+        <Prose>
+          <Markdown text={message.content} renderCode={(code) => <CodeBlock code={code} />} />
+        </Prose>
+      </div>
+      {message.truncated ? (
+        <p className={styles.truncatedHint} data-testid="msg-truncated">
+          <span>{tChat.truncatedHint}</span>
+          {onIncreaseLength ? (
+            <Button variant="ghost" onClick={onIncreaseLength}>
+              {tChat.increaseLength}
+            </Button>
           ) : null}
-          {user && !busy ? (
+        </p>
+      ) : null}
+      {/* One row: the quiet actions, then the figures' summary (it wraps below on a narrow screen); the
+          opened figures run below the row. */}
+      <div className={styles.answerFoot}>
+        <div className={styles.answerActions}>
+          <IconButton
+            label={tChat.copy}
+            className={styles.quietIcon}
+            onClick={() => void copy(message.content)}
+          >
+            <Icon name="copy" size={16} />
+          </IconButton>
+          <IconButton
+            label={tChat.saveAsNote}
+            className={styles.quietIcon}
+            onClick={() => void saveAsNote(message.content)}
+          >
+            <Icon name="note" size={16} />
+          </IconButton>
+          {isLastAnswer && !busy ? (
             <IconButton
-              label={tChat.edit}
-              onClick={() => {
-                setDraft(message.content);
-                setEditing(true);
-              }}
+              label={tChat.regenerate}
+              className={styles.quietIcon}
+              onClick={onRegenerate}
             >
-              <Icon name="edit" size={16} />
-            </IconButton>
-          ) : null}
-          {!user && isLastAnswer && !busy ? (
-            <IconButton label={tChat.regenerate} onClick={onRegenerate}>
               <Icon name="reset" size={16} />
             </IconButton>
           ) : null}
-          {!user && isLastAnswer && !busy && onRegenerateWith ? (
-            <IconButton label={tChat.regenerateWith} onClick={onRegenerateWith}>
-              <Icon name="sparkles" size={16} />
-            </IconButton>
-          ) : null}
-        </span>
+        </div>
+        <AnswerFigures message={message} />
       </div>
-      {editing ? (
-        <div
-          className={styles.editor}
-          ref={(el) => {
-            // Once per opened editor (a fresh element each time), so typing never moves the caret.
-            if (!el || !byKey || el.dataset.focused) return;
-            el.dataset.focused = '1';
-            const field = el.querySelector('textarea');
-            field?.focus();
-            field?.setSelectionRange(field.value.length, field.value.length);
-          }}
-        >
-          <TextArea
-            label={tChat.edit}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                e.preventDefault();
-                setEditing(false);
-              }
-            }}
-            rows={3}
-          />
-          <div>
-            <Button
-              variant="primary"
-              disabled={!draft.trim()}
-              onClick={() => {
-                setEditing(false);
-                onEdit(draft);
-              }}
-            >
-              {tChat.editSave}
-            </Button>{' '}
-            <Button variant="ghost" onClick={() => setEditing(false)}>
-              {tChat.cancel}
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <div className={styles.body}>
-          {!user && message.thinking ? (
-            <details className={styles.thinking} data-testid="msg-thinking">
-              <summary>{tChat.thinkingShown}</summary>
-              <p style={{ whiteSpace: 'pre-wrap' }}>{message.thinking}</p>
-            </details>
-          ) : null}
-          {user ? (
-            <p style={{ whiteSpace: 'pre-wrap' }}>{message.content}</p>
-          ) : (
-            <Prose>
-              <Markdown text={message.content} renderCode={(code) => <CodeBlock code={code} />} />
-            </Prose>
-          )}
-        </div>
-      )}
-      {meta ? (
-        <p className={styles.usage} aria-label={tChat.answerMeta.label} data-testid="msg-meta">
-          {meta}
-        </p>
-      ) : null}
     </article>
   );
 }

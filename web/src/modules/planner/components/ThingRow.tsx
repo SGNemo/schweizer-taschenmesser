@@ -41,6 +41,8 @@ export interface RowExpand {
   onClose: () => void;
   /** X4 „Aus dem Plan nehmen“ for a thing that is gone (the planner's own undoable „Nicht planen“). */
   onTakeOut?: () => void;
+  /** „Schritt dazu“ (QA 7 W4): only for a source with `onStepAdd`; the planner's undoable `addStep`. */
+  onStepAdd?: (title: string) => Promise<boolean>;
 }
 
 /** The title's disclosure (COPY X1) and the compartment under the row while it is open. */
@@ -81,6 +83,7 @@ function expandParts(
             {...(expand.onTakeOut ? { onTakeOut: expand.onTakeOut } : {})}
             {...(carrier ? { carrier } : {})}
             {...(stepsFoot ? { steps: stepsFoot } : {})}
+            {...(expand.onStepAdd ? { stepAdd: expand.onStepAdd } : {})}
             detail={
               entry.detail ? (
                 MONEY.test(entry.detail) ? (

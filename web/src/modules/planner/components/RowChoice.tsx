@@ -13,6 +13,8 @@ import {
   ESTIMATE_CHOICES,
   keepOnly,
   makeSmaller,
+  SPLIT_DEFAULT,
+  splitChoices,
   moveAppointment,
   moveMany,
   moveTo,
@@ -34,7 +36,7 @@ export type RowChoiceState =
   | { kind: 'break'; entry: PlannableEntry; date: string }
   | { kind: 'estimate'; entry: PlannableEntry; current?: number }
   /** „Kleiner machen …“ (use case „Tag kippt“, P1): the first step today, the rest its own thing. */
-  | { kind: 'smaller'; entry: PlannableEntry }
+  | { kind: 'smaller'; entry: PlannableEntry; estimate: boolean; whole?: number }
   | { kind: 'part'; entry: PlannableEntry; current?: DayPart }
   /** „Verschieben …“: `on` = the day the row lies on (none while it has no day). */
   | { kind: 'move'; entry: PlannableEntry; on?: string }
@@ -181,7 +183,15 @@ export function RowChoice({
   if (!choice) return null;
   const r = t.planner.row;
   if (choice.kind === 'smaller')
-    return <SmallerDialog entry={choice.entry} titles={titles} onClose={onClose} />;
+    return (
+      <SmallerDialog
+        entry={choice.entry}
+        estimates={choice.estimate}
+        whole={choice.whole}
+        titles={titles}
+        onClose={onClose}
+      />
+    );
   if (choice.kind === 'rest') {
     const k = tPlanner.keep;
     const next = addDaysStr(choice.date, 1);
@@ -379,28 +389,39 @@ function BreakChoice({
 }
 
 /**
- * „Kleiner machen …“: the field „Heute nur“ (the first step's title, empty until he types), the choice where the rest
- * goes (default „Diese Woche, ohne Tag“) and one button. Enter submits; the same title as before is not a step.
+ * „Aufteilen …“: the field „Heute nur“ (the first step's title, empty until he types), how long that step takes (5 / 15 /
+ * 30 Min, 15 chosen; QA 7 W4 – only where the source takes an estimate), the choice where the rest goes (default „Diese
+ * Woche, ohne Tag“) and one button. Enter submits; the same title as before is not a step.
  */
 function SmallerDialog({
   entry,
+  estimates,
+  whole,
   titles,
   onClose,
 }: {
   entry: PlannableEntry;
+  /** The source takes an estimate (`onEstimate`): only then the length is asked. */
+  estimates: boolean;
+  /** The length the row shows (`planLength`): only shorter steps are offered. */
+  whole: number | undefined;
   titles: Record<string, string>;
   onClose: () => void;
 }) {
   const m = tPlanner.smaller;
   const [step, setStep] = useState('');
   const [rest, setRest] = useState<'week' | 'later'>('week');
+  // Only lengths shorter than the thing (QA 7 W4): 15 chosen, else the longest that fits.
+  const choices = estimates ? splitChoices(whole) : [];
+  const first = choices.includes(SPLIT_DEFAULT) ? SPLIT_DEFAULT : choices.at(-1);
+  const [length, setLength] = useState<string>(String(first ?? SPLIT_DEFAULT));
   const trimmed = step.trim();
   const same = trimmed !== '' && trimmed === entry.title.trim();
   const ok = trimmed !== '' && !same;
   const submit = () => {
     if (!ok) return;
     onClose();
-    void makeSmaller(entry, trimmed, rest, titles);
+    void makeSmaller(entry, trimmed, rest, titles, Number(length));
   };
   return (
     <Dialog
@@ -429,6 +450,15 @@ function SmallerDialog({
           enterKeyHint="done"
           data-autofocus
         />
+        {/* One length that fits is no choice: it is used without a control. */}
+        {choices.length > 1 ? (
+          <Segmented
+            label={m.length}
+            value={length}
+            options={choices.map((min) => ({ value: String(min), label: compact(min) }))}
+            onChange={setLength}
+          />
+        ) : null}
         <Segmented
           label={m.rest}
           value={rest}

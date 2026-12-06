@@ -633,7 +633,7 @@ fn hotkey_error_code(message: &str) -> &'static str {
 /// `None`. The new key is registered before the old one is released, so a rejected change keeps
 /// the working hotkey. Errors: `invalid` (cannot parse), `taken` (another program owns it),
 /// `failed`.
-fn set_hotkey(
+pub(crate) fn set_hotkey(
     app: &AppHandle,
     slot: &Mutex<Option<Shortcut>>,
     accelerator: Option<&str>,

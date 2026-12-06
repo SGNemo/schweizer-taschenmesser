@@ -896,6 +896,13 @@ export interface PlannableSource {
    * step only – read fresh, so a sync's change to another step stays; the planner wraps each call in its own undo.
    */
   onStepDone?(id: string, stepId: string, done: boolean): Promise<void>;
+  /**
+   * „Schritt dazu“ in the thing's open row (QA 7 W4, P7): the source appends one open step of `title` to its own list of
+   * steps (ToDos: the checklist), read fresh like `onStepDone`. `false` when nothing was written: the thing is gone or
+   * done, the title is empty, or it holds `STEPS_MAX` steps already. Only a source with this method shows the field;
+   * the planner wraps the call in its own undo and stores nothing of the step (never part of the input hash).
+   */
+  onStepAdd?(id: string, title: string): Promise<boolean>;
   /** The estimate was edited in the plan. */
   onEstimate?(id: string, minutes: number): Promise<void>;
   /**
