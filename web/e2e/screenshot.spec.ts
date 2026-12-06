@@ -118,3 +118,64 @@ test.describe('Screenshot tool', () => {
     await expect(sheet.getByRole('button', { name: 'Bildschirm aufnehmen' })).toHaveCount(0);
   });
 });
+
+/** The Windows app's native snip, replaced by `core/platform/fakeSnip.ts` in desktop e2e builds. */
+test.describe('Screenshot tool: native snip (desktop app)', () => {
+  type Snip = {
+    answer?: 'done' | 'cancelled' | 'failed';
+    copied?: boolean;
+    calls: { hideSelf: boolean; texts: { confirm: string } }[];
+  };
+  const control = (page: Page, patch: Partial<Snip>) =>
+    page.evaluate((p) => {
+      const w = window as unknown as { __tmSnip?: Snip };
+      w.__tmSnip = { calls: [], ...w.__tmSnip, ...p };
+    }, patch);
+  const calls = (page: Page) =>
+    page.evaluate(() => (window as unknown as { __tmSnip?: Snip }).__tmSnip?.calls ?? []);
+
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('__tmPlatformKind', 'desktop'));
+  });
+
+  test('takes a snip: picture on the page, copied toast, Nemo steps aside', async ({ page }) => {
+    const sheet = await openTool(page);
+    await expect(sheet.getByRole('button', { name: 'Bildschirm aufnehmen' })).toHaveCount(0);
+    await sheet.getByTestId('screenshot-take').click();
+    const preview = sheet.getByTestId('screenshot-preview');
+    await expect(preview).toBeVisible();
+    await expect(preview).toHaveAttribute('alt', /2 × 1 Pixel/);
+    await expect(preview).toHaveAttribute('data-capture-ms', '1');
+    await expect(preview).toHaveAttribute('data-shown-ms', '2');
+    await expect(page.getByText('Aufgenommen und in die Zwischenablage kopiert.')).toBeVisible();
+    const [call] = await calls(page);
+    expect(call).toMatchObject({ hideSelf: true, texts: { confirm: 'Übernehmen' } });
+    await expect(sheet.getByTestId('screenshot-take')).toHaveText('Neuer Ausschnitt');
+  });
+
+  test('says so when the clipboard did not take the picture', async ({ page }) => {
+    const sheet = await openTool(page);
+    await control(page, { copied: false });
+    await sheet.getByTestId('screenshot-take').click();
+    await expect(sheet.getByTestId('screenshot-preview')).toBeVisible();
+    await expect(page.getByText(/In die Zwischenablage ging es nicht/)).toBeVisible();
+  });
+
+  test('Esc in the overlay leaves "Nichts aufgenommen." and no picture', async ({ page }) => {
+    const sheet = await openTool(page);
+    await control(page, { answer: 'cancelled' });
+    await sheet.getByTestId('screenshot-take').click();
+    await expect(sheet.getByText('Nichts aufgenommen.')).toBeVisible();
+    await expect(sheet.getByTestId('screenshot-preview')).toHaveCount(0);
+  });
+
+  test('with the pause Nemo stays in the picture', async ({ page }) => {
+    const sheet = await openTool(page);
+    await sheet.getByLabel('Nach 3 Sekunden aufnehmen').check();
+    await sheet.getByTestId('screenshot-take').click();
+    await expect(sheet.getByTestId('screenshot-countdown')).toContainText('Aufnahme in');
+    await expect(sheet.getByTestId('screenshot-preview')).toBeVisible({ timeout: 10_000 });
+    const [call] = await calls(page);
+    expect(call).toMatchObject({ hideSelf: false });
+  });
+});

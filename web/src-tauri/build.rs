@@ -21,6 +21,7 @@ const COMMANDS: &[&str] = &[
     "bank_folder_forget",
     "bank_folder_list",
     "bank_folder_read",
+    "screen_snip",
     "downloads_pause",
     "downloads_resume",
     "downloads_remove",

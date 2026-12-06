@@ -52,6 +52,7 @@ import { createLanWatch } from './lanWatch';
 import { createVaultBridge } from './vaultBridge';
 import { createShare } from './share';
 import { createBankFolder } from './bankFolder';
+import { createSnip } from './snip';
 import { createPaymentNotes } from './paymentNotes';
 import { createLocalModel } from './localModel';
 import { createBrowser } from './browser';
@@ -344,6 +345,7 @@ export async function createTauriPlatform(): Promise<PlatformService> {
     desktop: createDesktopService(kind === 'desktop'),
     share: createShare(kind === 'android'),
     bankFolder: createBankFolder(kind === 'desktop'),
+    snip: createSnip(kind === 'desktop'),
     paymentNotes: createPaymentNotes(kind === 'android'),
     display: createDisplay(kind),
     ...(await createSecureParts(kind)), // secrets (OS keystore), biometrics, screen protection
