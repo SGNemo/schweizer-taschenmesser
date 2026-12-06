@@ -307,7 +307,12 @@ function PeopleList({
     if (near.length === 0) return undefined;
     const rest = shown.filter((p) => !near.includes(p));
     const out: GroupedListGroup[] = [
-      { id: 'week', label: t.groups.week, count: near.length, children: near.map(renderRow) },
+      {
+        id: 'week',
+        label: t.groups.week,
+        count: near.length,
+        children: <ItemList>{near.map(renderRow)}</ItemList>,
+      },
     ];
     if (rest.length > 0)
       out.push({
@@ -315,7 +320,7 @@ function PeopleList({
         label: t.groups.later,
         count: rest.length,
         defaultClosed: true,
-        children: rest.map(renderRow),
+        children: <ItemList>{rest.map(renderRow)}</ItemList>,
       });
     return out;
   })();
