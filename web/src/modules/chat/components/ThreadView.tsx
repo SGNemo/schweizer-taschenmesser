@@ -9,7 +9,9 @@ import {
   useAiConfig,
 } from '@/core/ai/config';
 import { useLocalModel } from '@/core/ai/local/state';
+import { getPreset } from '@/core/ai/providers/presets';
 import { EFFORTS, type Effort } from '@/core/ai/providers/types';
+import { testConnection, type ConnectionTest } from '@/core/ai/testConnection';
 import { downloadTextFile } from '@/core/backup/download';
 import { availableManifests } from '@/core/modules/available';
 import { activeManifests } from '@/core/modules/contributions';
@@ -20,7 +22,20 @@ import { today } from '@/core/time/dates';
 import { settingsPath } from '@/core/settings/registry/paths';
 import { t } from '@/strings';
 import { tLegal } from '@/strings.legal';
-import { Button, Checkbox, Dialog, Icon, IconButton, SelectField, TextArea, TextField } from '@/ui';
+import {
+  Button,
+  Checkbox,
+  Dialog,
+  HeadSurface,
+  Icon,
+  IconButton,
+  RowMenu,
+  SelectField,
+  Skeleton,
+  TextArea,
+  TextField,
+} from '@/ui';
+import { useModuleIdentity } from '@/core/modules/identityContext';
 import { buildContext, contextModules } from '../context';
 import {
   addQuestion,
@@ -30,7 +45,8 @@ import {
   editQuestion,
   generateReply,
   messagesOf,
-  type ChatErrorCode,
+  summarizeToNewChat,
+  type ReplyFailure,
 } from '../engine';
 import { exportMarkdown } from '../logic';
 import { threadRepo } from '../repo';
@@ -40,10 +56,42 @@ import { MAX_TOKEN_OPTIONS as MAX_TOKEN_STRINGS } from '../settings';
 import { chatKeyAction } from '../keys';
 import { Markdown } from '../markdown';
 import { useStickToBottom } from '../scroll';
+import { ChatError, type ChatFailure } from './ChatError';
 import { MessageView } from './MessageView';
+import { ChatBalance } from './ChatBalance';
+import { SavingTip, useHiddenTips } from './SavingTip';
+import { SetupBadges } from './SetupBadges';
+import { MODEL_SUGGESTIONS, useThreadSetup } from './useThreadSetup';
 import { tChat } from '@/strings.chat';
+import { useSettings } from '@/core/settings/settings';
+import { numberFormat } from '@/core/i18n/format';
+import { useUiStore } from '@/stores/ui';
+import { settings } from '../settings';
+import { answerFigures, estimateTokens, savingTips } from '../tokens';
 
-export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () => void }) {
+/** What the error card needs from a failed answer or summary. */
+const failureOf = (result: ReplyFailure): ChatFailure => ({
+  code: result.error,
+  detail: result.detail,
+  status: result.status,
+  requestId: result.requestId,
+  retryAfterMs: result.retryAfterMs,
+  model: result.model,
+});
+
+export function ThreadView({
+  threadId,
+  onBack,
+  onNewChat,
+  onOpenThread,
+}: {
+  threadId: string;
+  onBack: () => void;
+  /** Starts a new chat (offered when a conversation got too long for the model). */
+  onNewChat?: () => void;
+  /** Opens another chat (the new one a summary started). */
+  onOpenThread?: (id: string) => void;
+}) {
   const thread = useLiveQuery(() => threadRepo.get(threadId), [threadId]);
   const legal = tLegal.use();
   const navigate = useNavigate();
@@ -52,7 +100,7 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
   const [attach, setAttach] = useState(false);
   const [busy, setBusy] = useState(false);
   const [streaming, setStreaming] = useState('');
-  const [error, setError] = useState<{ code: ChatErrorCode; detail?: string }>();
+  const [error, setError] = useState<ChatFailure>();
   const [preview, setPreview] = useState<{ question: string; context: string }>();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -60,13 +108,35 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
   const [choosing, setChoosing] = useState<ProviderOption[]>();
   const [askExport, setAskExport] = useState(false);
   const [otherModel, setOtherModel] = useState<string[]>();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [modelChoice, setModelChoice] = useState(false);
+  /** Text arrived during the current answer (its stored message then needs no entrance of its own). */
+  const [streamed, setStreamed] = useState(false);
+  /** Ids present when the chat was opened (they never move) and those that appeared later and fade in. */
+  const [motion, setMotion] = useState<{ known: Set<string>; fresh: Set<string> }>();
   const aiConfig = useAiConfig();
+  const identity = useModuleIdentity();
+  const setup = useThreadSetup(thread);
   const controller = useRef<AbortController | undefined>(undefined);
+  const [prefs, patchPrefs] = useSettings('module.chat', settings.schema, settings.defaults);
+  const tipsOn = (prefs as { savingTips?: boolean } | undefined)?.savingTips === true;
+  const hiddenTips = useHiddenTips(threadId);
+  /** „Neuer Chat mit Zusammenfassung“: asked first, then running (Esc / Abbrechen stops it). */
+  const [summary, setSummary] = useState<'confirm' | 'working'>();
+  const summaryController = useRef<AbortController | undefined>(undefined);
+  /** Which call the error card belongs to: its „Erneut versuchen“ repeats that one. */
+  const [errorFrom, setErrorFrom] = useState<'reply' | 'summary'>('reply');
   const [editRequest, setEditRequest] = useState(0);
   // Follows the live answer only while the reader is at the bottom.
   const live = useStickToBottom<HTMLDivElement>(streaming, busy);
 
-  useEffect(() => () => controller.current?.abort(), []);
+  useEffect(
+    () => () => {
+      controller.current?.abort();
+      summaryController.current?.abort();
+    },
+    [],
+  );
 
   // Esc stops the answer; ↑ in the empty composer edits the last question.
   const lastQuestionId = messages?.findLast((m) => m.role === 'user')?.id;
@@ -93,6 +163,24 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
     return () => window.removeEventListener('keydown', onKey);
   }, [busy, lastQuestionId]);
 
+  if (messages) {
+    if (!motion) {
+      setMotion({ known: new Set(messages.map((m) => m.id)), fresh: new Set() });
+    } else {
+      const unseen = messages.filter((m) => !motion.known.has(m.id));
+      if (unseen.length > 0) {
+        const known = new Set(motion.known);
+        const fresh = new Set(motion.fresh);
+        for (const m of unseen) {
+          known.add(m.id);
+          // A streamed answer already came in with its live text: its stored copy does not move again.
+          if (m.role === 'user' || !(streamed || streaming)) fresh.add(m.id);
+        }
+        setMotion({ known, fresh });
+      }
+    }
+  }
+
   if (!thread || !messages) return null;
 
   /** `model`: "Mit anderem Modell neu generieren" – for this one answer, same provider. */
@@ -102,22 +190,60 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
     setBusy(true);
     setError(undefined);
     setStreaming('');
+    setStreamed(false);
     await useLocalModel.getState().refresh();
     const provider = await createRouterProvider(await loadAiConfig());
     const result = await generateReply(threadId, {
       provider,
       signal: ctl.signal,
       ...(model ? { model } : {}),
-      onToken: (piece) => setStreaming((s) => s + piece),
+      onToken: (piece) => {
+        setStreaming((s) => s + piece);
+        setStreamed(true);
+      },
     });
     setBusy(false);
     setStreaming('');
     if (!result.ok && result.error !== 'aborted') {
-      setError({ code: result.error, detail: result.detail });
+      setErrorFrom('reply');
+      setError(failureOf(result));
     }
   }
 
+  /** The chat's own engine summarises it once; the new chat with the summary opens. */
+  async function summarize() {
+    const ctl = new AbortController();
+    summaryController.current = ctl;
+    setSummary('working');
+    setError(undefined);
+    await useLocalModel.getState().refresh();
+    const provider = await createRouterProvider(await loadAiConfig());
+    const result = await summarizeToNewChat(threadId, { provider, signal: ctl.signal });
+    summaryController.current = undefined;
+    setSummary(undefined);
+    if (result.ok) {
+      onOpenThread?.(result.threadId);
+      return;
+    }
+    if (result.error !== 'aborted') {
+      setErrorFrom('summary');
+      setError(failureOf(result));
+    }
+  }
+
+  function stopSummary() {
+    summaryController.current?.abort();
+    setSummary(undefined);
+  }
+
+  function tipsOff() {
+    void patchPrefs({ savingTips: false });
+    useUiStore.getState().toast(tChat.tips.offToast);
+  }
+
   async function ask(question: string, context?: string) {
+    // A tip that was shown while this question was written has had its turn.
+    if (tip === 'pricey-setup') hiddenTips.hide('pricey-setup');
     await addQuestion(threadId, question, context);
     setText('');
     setAttach(false);
@@ -191,6 +317,27 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
   }
 
   const pinnedEntry = aiConfig?.providers.find((p) => p.id === thread.providerId);
+
+  /**
+   * "Verbindung testen" from the error card: the chat's own provider with exactly the model and
+   * options this chat sends – but only `ping`, never a word of the conversation.
+   */
+  async function testThread(): Promise<ConnectionTest> {
+    const entries = await routerEntries(await loadAiConfig());
+    const found = thread!.providerId
+      ? entries.find(
+          ({ entry }) =>
+            entry.id === thread!.providerId &&
+            (thread!.providerRef === undefined || providerRef(entry) === thread!.providerRef),
+        )
+      : entries[0];
+    if (!found) return { ok: false, code: 'not-configured' };
+    return testConnection(found.entry, found.key, undefined, {
+      model: thread!.model,
+      effort: thread!.effort,
+      thinking: thread!.thinking,
+    });
+  }
   /** Models of the chat's own provider only: regenerating never moves the chat (AI1). */
   function modelsOfProvider(): string[] {
     const own = [
@@ -201,75 +348,131 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
     return [...new Set(own.filter((m): m is string => !!m))];
   }
 
+  // Saving tips: at most one at a time, calm and optional (module setting `savingTips`).
+  const lastAnswer = messages.findLast((m) => m.role === 'assistant');
+  const tip = tipsOn
+    ? savingTips({
+        engine: thread.engine,
+        messageCount: messages.length,
+        lastAnswer,
+        draft: text,
+        // Data about to be attached: not a short question (its size shows in the preview).
+        attachmentChars: attach && thread.contextModules.length > 0 ? [0] : [],
+        price: setup.price,
+        effort: setup.effort?.level,
+      }).find((x) => x !== 'big-attachments' && !hiddenTips.isHidden(x))
+    : undefined;
+  const lastFigures = lastAnswer ? answerFigures(lastAnswer) : undefined;
+  const historyShare =
+    lastFigures?.kind === 'real' && lastFigures.split && lastFigures.input > 0
+      ? lastFigures.split.history / lastFigures.input
+      : 0;
+  const bigAttachment =
+    tipsOn &&
+    !!preview?.context &&
+    !hiddenTips.isHidden('big-attachments') &&
+    savingTips({
+      engine: thread.engine,
+      messageCount: messages.length,
+      draft: preview.question,
+      attachmentChars: [preview.context.length],
+    }).includes('big-attachments');
+  const priceySetup =
+    tip === 'pricey-setup' && setup.model
+      ? tChat.tips.priceySetup(
+          setup.model,
+          setup.effort && (setup.effort.level === 'xhigh' || setup.effort.level === 'max')
+            ? t.chat.agent.effortLevel[setup.effort.level]
+            : undefined,
+        )
+      : undefined;
+
   const last = messages[messages.length - 1];
   const awaitingReply = last?.role === 'user' && !busy;
   const lastAnswerId = last?.role === 'assistant' ? last.id : undefined;
 
   return (
     <section aria-label={thread.title}>
-      <div className={styles.head}>
-        <IconButton label={tChat.back} onClick={onBack}>
-          <Icon name="chevronLeft" size={20} />
-        </IconButton>
-        {renaming !== undefined ? (
-          <form
-            style={{ flex: 1 }}
-            onSubmit={(e) => {
-              e.preventDefault();
-              const title = renaming.trim();
-              if (title) void threadRepo.update(threadId, { title, autoTitle: false });
-              setRenaming(undefined);
-            }}
-          >
-            <TextField
-              label={tChat.rename}
-              labelHidden
-              value={renaming}
-              onChange={(e) => setRenaming(e.target.value)}
-              data-autofocus
-            />
-          </form>
-        ) : (
-          <h2 className={styles.headTitle}>{thread.title}</h2>
-        )}
-        <IconButton label={tChat.rename} onClick={() => setRenaming(thread.title)}>
-          <Icon name="edit" size={18} />
-        </IconButton>
-        <IconButton
-          label={thread.pinned ? tChat.unpin : tChat.pin}
-          onClick={() => void threadRepo.update(threadId, { pinned: !thread.pinned })}
-        >
-          <Icon name="pin" size={18} />
-        </IconButton>
-        <IconButton label={tChat.systemPrompt} onClick={() => setSettingsOpen(true)}>
-          <Icon name="settings" size={18} />
-        </IconButton>
-        <IconButton
-          label={tChat.export}
-          onClick={() =>
-            // Thinking goes into the export only when the user says so.
-            messages.some((m) => m.thinking) ? setAskExport(true) : exportChat(false)
-          }
-        >
-          <Icon name="download" size={18} />
-        </IconButton>
-        <IconButton
-          label={thread.archived ? tChat.unarchive : tChat.archive}
-          onClick={() => void threadRepo.update(threadId, { archived: !thread.archived })}
-        >
-          <Icon name="package" size={18} />
-        </IconButton>
-        <IconButton label={tChat.delete} onClick={() => setConfirmDelete(true)}>
-          <Icon name="trash" size={18} />
-        </IconButton>
-      </div>
+      <HeadSurface as="header" hue={identity?.hue} size="compact" className={styles.head}>
+        <div className={styles.headRow}>
+          <IconButton label={tChat.back} onClick={onBack}>
+            <Icon name="chevronLeft" size={20} />
+          </IconButton>
+          {renaming !== undefined ? (
+            <form
+              className={styles.renameForm}
+              onSubmit={(e) => {
+                e.preventDefault();
+                const title = renaming.trim();
+                if (title) void threadRepo.update(threadId, { title, autoTitle: false });
+                setRenaming(undefined);
+              }}
+            >
+              <TextField
+                label={tChat.rename}
+                labelHidden
+                value={renaming}
+                onChange={(e) => setRenaming(e.target.value)}
+                data-autofocus
+              />
+            </form>
+          ) : (
+            <h2 className={styles.headTitle}>{thread.title}</h2>
+          )}
+          <IconButton label={tChat.systemPrompt} onClick={() => setSettingsOpen(true)}>
+            <Icon name="settings" size={18} />
+          </IconButton>
+          <RowMenu
+            label={tChat.more}
+            open={menuOpen}
+            onOpenChange={setMenuOpen}
+            items={[
+              { id: 'rename', label: tChat.rename, onSelect: () => setRenaming(thread.title) },
+              {
+                id: 'pin',
+                label: thread.pinned ? tChat.unpin : tChat.pin,
+                onSelect: () => void threadRepo.update(threadId, { pinned: !thread.pinned }),
+              },
+              {
+                id: 'export',
+                label: tChat.export,
+                // Thinking goes into the export only when the user says so.
+                onSelect: () =>
+                  messages.some((m) => m.thinking) ? setAskExport(true) : exportChat(false),
+              },
+              {
+                id: 'archive',
+                label: thread.archived ? tChat.unarchive : tChat.archive,
+                onSelect: () => void threadRepo.update(threadId, { archived: !thread.archived }),
+              },
+              {
+                id: 'delete',
+                label: tChat.delete,
+                danger: true,
+                onSelect: () => setConfirmDelete(true),
+              },
+            ]}
+          />
+        </div>
+        <SetupBadges
+          thread={thread}
+          threadId={threadId}
+          setup={setup}
+          modelOpen={modelChoice}
+          onModelOpen={setModelChoice}
+          onOtherModel={() => setSettingsOpen(true)}
+          onPicked={() => hiddenTips.hide('pricey-setup')}
+        />
+      </HeadSurface>
 
       <div className={styles.messages} aria-live="polite">
         {messages.map((m) => (
           <MessageView
             key={m.id}
             message={m}
+            entry={pinnedEntry}
             busy={busy}
+            fresh={!!motion?.fresh.has(m.id)}
             isLastAnswer={m.id === lastAnswerId}
             editRequest={m.id === lastQuestionId ? editRequest : 0}
             onRegenerate={() => void dropLastAnswer(threadId).then(() => reply())}
@@ -281,44 +484,75 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
             onEdit={(content) =>
               void editQuestion(threadId, m.id, content, now()).then(() => reply())
             }
+            onIncreaseLength={thread.engine === 'router' ? () => setSettingsOpen(true) : undefined}
           />
         ))}
         {busy && streaming ? (
           // The same safe renderer as a finished answer (no HTML, safe links); an open code fence stays a code block.
-          <article className={styles.msg} data-testid="msg-streaming">
+          <article
+            className={`${styles.msg} ${styles.answer} ${styles.fresh}`}
+            data-testid="msg-streaming"
+          >
             <div className={styles.body}>
               <Markdown text={streaming} />
             </div>
           </article>
         ) : null}
+        {busy && !streaming ? (
+          // Waiting for the first word: three quiet lines where the answer will be.
+          <div
+            className={`${styles.msg} ${styles.answer} ${styles.fresh} ${styles.waiting}`}
+            role="status"
+            data-testid="chat-waiting"
+          >
+            <span className="sr-only">{tChat.waiting}</span>
+            <Skeleton width="92%" height="0.875rem" />
+            <Skeleton width="78%" height="0.875rem" />
+            <Skeleton width="54%" height="0.875rem" />
+          </div>
+        ) : null}
         <div ref={live} aria-hidden="true" />
         {error ? (
-          <div className={styles.error} role="alert" data-testid="chat-error">
-            <span>
-              {paused === 'not-set-up'
-                ? tChat.provider.missing(providerName)
-                : paused === 'limit'
-                  ? tChat.provider.limit(providerName)
-                  : paused !== undefined
-                    ? tChat.provider.paused(providerName)
-                    : (tChat.errors[error.code] ?? tChat.errors.fallback)}
-            </span>
-            {fromProvider ? (
-              <Button
-                variant={error.code === 'provider-paused' ? 'primary' : undefined}
-                onClick={() => void openChooser()}
-                data-testid="chat-choose-provider"
-              >
-                {choose}
-              </Button>
-            ) : null}
-            {canRetry ? <Button onClick={() => void reply()}>{tChat.retry}</Button> : null}
-          </div>
+          <ChatError
+            error={error}
+            providerName={providerName}
+            model={thread.model || pinnedEntry?.model}
+            consoleUrl={pinnedEntry ? getPreset(pinnedEntry.preset).keyUrl : undefined}
+            paused={paused}
+            canRetry={canRetry}
+            choose={fromProvider ? choose : undefined}
+            onRetry={errorFrom === 'summary' ? () => setSummary('confirm') : () => void reply()}
+            onChoose={() => void openChooser()}
+            onOpenAiSettings={() => void navigate(settingsPath('ki', 'ai'))}
+            onOpenChatSettings={
+              thread.engine === 'router' ? () => setSettingsOpen(true) : undefined
+            }
+            onNewChat={onNewChat}
+            onTest={thread.engine === 'router' ? testThread : undefined}
+          />
         ) : null}
         {awaitingReply && !error ? (
           <Button onClick={() => void reply()}>{tChat.retry}</Button>
         ) : null}
       </div>
+
+      {tip === 'long-history' ? (
+        <SavingTip
+          tip="long-history"
+          title={tChat.tips.longTitle}
+          body={tChat.tips.longBody(
+            numberFormat({ style: 'percent', maximumFractionDigits: 0 }).format(historyShare),
+          )}
+          action={{
+            label: summary === 'working' ? tChat.tips.summaryWorking : tChat.tips.longAction,
+            onClick: () => setSummary(summary ?? 'confirm'),
+            // Not while an answer streams: both would store the chat's sums from a stale chat.
+            disabled: busy,
+          }}
+          onHide={() => hiddenTips.hide('long-history')}
+          onOff={tipsOff}
+        />
+      ) : null}
 
       <form
         className={styles.composer}
@@ -330,6 +564,7 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
         <div className={styles.composerRow}>
           <TextArea
             label={tChat.placeholder}
+            labelHidden
             placeholder={tChat.placeholder}
             value={text}
             rows={2}
@@ -351,6 +586,15 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
             </Button>
           )}
         </div>
+        {priceySetup ? (
+          <SavingTip
+            tip="pricey-setup"
+            body={tChat.tips.priceyBody(priceySetup)}
+            action={{ label: tChat.tips.priceyAction, onClick: () => setModelChoice(true) }}
+            onHide={() => hiddenTips.hide('pricey-setup')}
+            onOff={tipsOff}
+          />
+        ) : null}
         {thread.contextModules.length > 0 ? (
           <Checkbox
             label={`${tChat.context.attach} – ${tChat.context.attachHint}`}
@@ -371,9 +615,7 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
             </Button>
           </div>
         ) : null}
-        <span className={styles.usage}>
-          {tChat.usage(thread.tokensIn, thread.tokensOut, thread.costUsd, thread.tokensCached ?? 0)}
-        </span>
+        <ChatBalance thread={thread} />
       </form>
 
       {preview ? (
@@ -418,6 +660,18 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
             <pre className={styles.contextBox} data-testid="chat-context-preview">
               {preview.context}
             </pre>
+          ) : null}
+          {bigAttachment ? (
+            <SavingTip
+              tip="big-attachments"
+              body={tChat.tips.bigBody(
+                numberFormat({ maximumFractionDigits: 0 }).format(
+                  estimateTokens(preview.context.length),
+                ),
+              )}
+              onHide={() => hiddenTips.hide('big-attachments')}
+              onOff={tipsOff}
+            />
           ) : null}
         </Dialog>
       ) : null}
@@ -483,6 +737,31 @@ export function ThreadView({ threadId, onBack }: { threadId: string; onBack: () 
             void dropLastAnswer(threadId).then(() => reply(model));
           }}
         />
+      ) : null}
+
+      {summary ? (
+        <Dialog
+          open
+          onClose={stopSummary}
+          title={tChat.tips.summaryTitle}
+          footer={
+            <>
+              <Button onClick={stopSummary}>{tChat.cancel}</Button>
+              <Button
+                variant="primary"
+                data-autofocus
+                disabled={busy || summary === 'working'}
+                aria-busy={summary === 'working' || undefined}
+                data-testid="chat-summary-confirm"
+                onClick={() => void summarize()}
+              >
+                {summary === 'working' ? tChat.tips.summaryWorking : tChat.tips.summaryConfirm}
+              </Button>
+            </>
+          }
+        >
+          <p>{thread.engine === 'local' ? tChat.tips.summaryBodyLocal : tChat.tips.summaryBody}</p>
+        </Dialog>
       ) : null}
 
       {settingsOpen ? (
@@ -643,8 +922,6 @@ function OtherModel({
   );
 }
 
-/** Suggestions only (free text wins): model names change often, the Console has the full list. */
-const MODEL_SUGGESTIONS = ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'] as const;
 const MAX_TOKEN_OPTIONS = MAX_TOKEN_STRINGS.map(Number);
 
 /** Engine, agent options, own instruction and the modules this chat may read. */

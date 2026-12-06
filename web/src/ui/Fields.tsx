@@ -120,12 +120,13 @@ export function TextArea({
   label,
   hint,
   error,
+  labelHidden,
   className,
   ...rest
 }: BaseProps & TextareaHTMLAttributes<HTMLTextAreaElement>) {
   const id = useId();
   return (
-    <Field id={id} label={label} hint={hint} error={error}>
+    <Field id={id} label={label} labelHidden={labelHidden} hint={hint} error={error}>
       <textarea
         id={id}
         className={[styles.control, styles.area, className].filter(Boolean).join(' ')}

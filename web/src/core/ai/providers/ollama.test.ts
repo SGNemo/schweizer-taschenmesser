@@ -70,7 +70,7 @@ describe('Ollama provider', () => {
     }).complete(req);
     expect(res.toolCalls).toEqual([{ name: 'show_agenda', input: { relative: 'today' } }]);
     expect(res.text).toBe('hm');
-    expect(res.usage).toEqual({ inputTokens: 0, outputTokens: 0 });
+    expect(res.usage).toEqual({ inputTokens: 0, outputTokens: 0, unreported: true });
   });
 
   it('reports an unreachable server and HTTP errors', async () => {
@@ -87,6 +87,6 @@ describe('Ollama provider', () => {
     const missing = vi.fn(async () => reply({ error: 'model not found' }, 404));
     await expect(
       createOllamaProvider({ fetch: missing as unknown as typeof fetch }).complete(req),
-    ).rejects.toMatchObject({ code: 'bad-request' });
+    ).rejects.toMatchObject({ code: 'model-not-found', status: 404 });
   });
 });

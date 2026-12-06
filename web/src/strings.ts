@@ -3025,6 +3025,10 @@ export const de = {
       test: 'Verbindung testen',
       testing: 'Teste …',
       testOk: (ms: number) => `Verbindung funktioniert (${ms} ms).`,
+      /** `input`/`output` already formatted; left out when the provider reported no usage. */
+      testOkDetail: (ms: number, model: string, input?: string, output?: string) =>
+        `Verbindung steht · ${ms} ms · ${model}${input !== undefined ? ` · ${input} + ${output} Token` : ''}`,
+      testDetails: 'Meldung des Anbieters',
       testFailed: (reason: string) => `Test fehlgeschlagen: ${reason}`,
       coolingDown: (minutes: number) =>
         `Pausiert (noch ca. ${minutes} min), weil zuletzt ein Fehler auftrat.`,
@@ -3054,6 +3058,13 @@ export const de = {
         unavailable: 'Nicht erreichbar',
         'not-configured': 'Unvollständig eingerichtet',
         'invalid-response': 'Unbrauchbare Antwort',
+        permission: 'Modell für diesen Schlüssel nicht freigeschaltet',
+        billing: 'Kein Guthaben beim Anbieter',
+        'model-not-found': 'Modell unbekannt',
+        overloaded: 'Anbieter überlastet',
+        timeout: 'Zeitüberschreitung',
+        'too-large': 'Anfrage zu groß',
+        truncated: 'Antwort abgeschnitten',
       } as Record<string, string>,
       advanced: 'Erweitert: Limits und Preise',
       ollamaHelpWeb: (origin: string) =>
@@ -4055,7 +4066,13 @@ export const de = {
       default: 'Standard',
       effort: 'Aufwand',
       effortHint: 'Nur Claude, bei Modellen, die es unterstützen.',
-      effortLevel: { low: 'Niedrig', medium: 'Mittel', high: 'Hoch', max: 'Maximal' },
+      effortLevel: {
+        low: 'Niedrig',
+        medium: 'Mittel',
+        high: 'Hoch',
+        xhigh: 'Sehr hoch',
+        max: 'Maximal',
+      },
       thinking: 'Nachdenken',
       thinkingHint: 'Nur Claude: denkt vor der Antwort nach (braucht mindestens 8 192 Token).',
       maxTokens: 'Länge einer Antwort',
@@ -4076,6 +4093,9 @@ export const de = {
       keepHint: 'Angeheftete Chats bleiben. Gelöscht wird beim Öffnen des Chat-Moduls.',
       defaultEffort: 'Aufwand neuer Chats',
       defaultLength: 'Antwortlänge neuer Chats',
+      savingTips: 'Spartipps im Chat',
+      savingTipsHint:
+        'Kurze Hinweise, wenn eine Unterhaltung unnötig Token kostet. Nichts wird gesperrt.',
     },
   },
   example: {

@@ -4,7 +4,7 @@ import type { Turn } from '@/core/ai/local/prompts/chat';
 import { EFFORTS } from '@/core/ai/providers/types';
 import { numberFormat } from '@/core/i18n/format';
 import { formatDay } from '@/core/time/dates';
-import type { Message, Thread } from './schema';
+import type { InputChars, Message, Thread } from './schema';
 import { tChat } from '@/strings.chat';
 
 /** Oldest first; a question comes before its answer when both carry the same millisecond. */
@@ -34,6 +34,29 @@ export function toTurns(messages: readonly Stored<Message>[]): Turn[] {
   while (turns.length > 0 && turns[0]!.role !== 'user') turns.shift();
   while (turns.length > 0 && turns[turns.length - 1]!.role !== 'user') turns.pop();
   return turns;
+}
+
+/**
+ * Character counts of what one answer was asked with: `system` is the system prompt, `attachments`
+ * the attached data of every question sent, `question` the last question's own text, `history` the
+ * rest of the turns (earlier turns plus the fixed wrapper text). The four add up to the system
+ * prompt plus all turn contents.
+ */
+export function inputCharsOf(
+  system: string,
+  messages: readonly Pick<Message, 'role' | 'content' | 'context'>[],
+  turns: readonly Pick<Turn, 'content'>[],
+): InputChars {
+  const questions = messages.filter((m) => m.role === 'user');
+  const attachments = questions.reduce((n, m) => n + (m.context?.length ?? 0), 0);
+  const question = questions[questions.length - 1]?.content.length ?? 0;
+  const total = turns.reduce((n, turn) => n + turn.content.length, 0);
+  return {
+    system: system.length,
+    history: Math.max(0, total - attachments - question),
+    attachments,
+    question,
+  };
 }
 
 /** First words of the first message, as the automatic title. */

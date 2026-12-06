@@ -177,6 +177,7 @@ export async function ask(question: string, deps: AskDeps): Promise<AskResponse>
         viaFallback: (response.attempts?.length ?? 0) > 0,
         costUsd: response.costUsd,
         stage: 'cloud',
+        ...(response.usage.unreported ? { unmetered: true as const } : {}),
       },
       database,
     );

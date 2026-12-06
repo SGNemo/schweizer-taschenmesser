@@ -5,7 +5,12 @@ import { writeLocalPrefs } from '@/core/ai/local/prefs';
 import { useLocalModel } from '@/core/ai/local/state';
 import { LOCAL_MODELS } from '@/core/ai/local/catalogue';
 import { switchAiOff, switchAiOn } from '@/core/ai/switch';
-import type { AiProvider, CompletionRequest } from '@/core/ai/providers/types';
+import {
+  AiError,
+  type AiProvider,
+  type CompletionRequest,
+  type CompletionResult,
+} from '@/core/ai/providers/types';
 import { setPlatform } from '@/core/platform';
 import { setNow } from '@/core/time/now';
 import { createFakeLocalModel } from '@/core/platform/fakeLocalModel';
@@ -108,6 +113,67 @@ describe('chat engine', () => {
       await switchAiOn();
     }
     expect((await generateReply(thread.id, { provider: p })).ok).toBe(true);
+  });
+
+  it('asks for a long answer by default (thinking needs room) and keeps a chosen length', async () => {
+    const thread = await threadRepo.create(base);
+    await addQuestion(thread.id, 'Frage');
+    const p = provider();
+    await generateReply(thread.id, { provider: p });
+    expect(p.seen[0]!.maxTokens).toBe(16_000);
+    const short = await threadRepo.create({ ...base, maxTokens: 2048 });
+    await addQuestion(short.id, 'Frage');
+    await generateReply(short.id, { provider: p });
+    expect(p.seen[1]!.maxTokens).toBe(2048);
+  });
+
+  it('a cut-off answer without text is "truncated"; with text it is stored and marked', async () => {
+    const cut = (text: string): AiProvider => ({
+      id: 'router',
+      model: 'm',
+      complete: async (): Promise<CompletionResult> => ({
+        toolCalls: [],
+        text,
+        truncated: true,
+        usage: { inputTokens: 5, outputTokens: 16_000 },
+        model: 'claude-opus-5-5',
+        providerId: 'p1',
+      }),
+    });
+    const thread = await threadRepo.create({ ...base, model: 'claude-opus-5-5' });
+    await addQuestion(thread.id, 'Frage');
+    expect(await generateReply(thread.id, { provider: cut('') })).toEqual({
+      ok: false,
+      error: 'truncated',
+      model: 'claude-opus-5-5',
+    });
+    expect(await messagesOf(thread.id)).toHaveLength(1); // nothing stored
+    const result = await generateReply(thread.id, { provider: cut('Halbe Antwort') });
+    expect(result.ok && result.message.truncated).toBe(true);
+  });
+
+  it('passes status, request id, retry-after and the asked model of a failure on', async () => {
+    const failing: AiProvider = {
+      id: 'router',
+      model: 'm',
+      complete: () =>
+        Promise.reject(
+          new AiError('model-not-found', 'model: claude-nope', {
+            status: 404,
+            requestId: 'req_9',
+          }),
+        ),
+    };
+    const thread = await threadRepo.create({ ...base, model: 'claude-nope' });
+    await addQuestion(thread.id, 'Frage');
+    expect(await generateReply(thread.id, { provider: failing })).toEqual({
+      ok: false,
+      error: 'model-not-found',
+      detail: 'model: claude-nope',
+      status: 404,
+      requestId: 'req_9',
+      model: 'claude-nope',
+    });
   });
 
   it('keeps a renamed title and reports a missing provider without storing anything', async () => {

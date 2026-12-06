@@ -577,7 +577,7 @@ test.describe('KI-Anbieter mit Fallback (gemockt)', () => {
     await mockOpenAi(page, GROQ, () => ({ body: { choices: [{ message: { content: 'ok' } }] } }));
     const card = await addProvider(page, 'Groq', 'groq', 'gsk-test');
     await card.getByRole('button', { name: 'Verbindung testen' }).click();
-    await expect(card.getByTestId('test-groq')).toContainText('Verbindung funktioniert');
+    await expect(card.getByTestId('test-groq')).toContainText('Verbindung steht');
   });
 
   test('a saved key is not readable in the stored settings', async ({ page }) => {

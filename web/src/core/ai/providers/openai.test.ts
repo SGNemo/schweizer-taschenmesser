@@ -171,11 +171,25 @@ describe('OpenAI-compatible adapter: answers', () => {
     ).toBe('ab');
   });
 
-  it('treats missing usage as zero tokens and falls back to the configured model name', async () => {
+  it('marks missing usage as unreported and falls back to the configured model name', async () => {
     const res = await provider(() => json({ choices: [{ message: { content: 'x' } }] })).p.complete(
       req(),
     );
-    expect(res).toMatchObject({ usage: { inputTokens: 0, outputTokens: 0 }, model: 'llama-x' });
+    expect(res).toMatchObject({
+      usage: { inputTokens: 0, outputTokens: 0, unreported: true },
+      model: 'llama-x',
+    });
+  });
+
+  it('marks an answer cut off at the output limit as truncated', async () => {
+    const res = await provider(() =>
+      json({ choices: [{ finish_reason: 'length', message: { content: 'Halb' } }] }),
+    ).p.complete(req());
+    expect(res).toMatchObject({ text: 'Halb', truncated: true });
+    const full = await provider(() =>
+      json({ choices: [{ finish_reason: 'stop', message: { content: 'Ganz' } }] }),
+    ).p.complete(req());
+    expect(full.truncated).toBeUndefined();
   });
 
   it('maps a refusal', async () => {
@@ -218,13 +232,15 @@ describe('OpenAI-compatible adapter: errors', () => {
 
   it.each([
     [401, 'auth'],
-    [403, 'auth'],
+    [403, 'permission'],
+    [402, 'billing'],
     [429, 'rate-limit'],
     [500, 'server'],
     [503, 'server'],
-    [408, 'network'],
+    [408, 'timeout'],
+    [413, 'too-large'],
     [400, 'bad-request'],
-    [404, 'bad-request'],
+    [404, 'model-not-found'],
     [422, 'bad-request'],
   ])('HTTP %i → %s', async (s, expected) => {
     expect(await code(status(s).p.complete(req()))).toBe(expected);

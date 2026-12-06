@@ -225,12 +225,97 @@ export const deAi = {
       yearly: 'Jährlich',
     },
   },
+  /**
+   * What went wrong with a provider call and where to fix it: title + body per error code. Shared by
+   * the chat's error card and the connection test in the settings (`core/ai/failureText.ts`).
+   */
+  failure: {
+    someModel: 'dieses Modell',
+    auth: {
+      title: 'Der Schlüssel wurde abgelehnt.',
+      body: 'Der Anbieter kennt diesen API-Schlüssel nicht – vielleicht ist er falsch kopiert, gelöscht oder abgelaufen. Trage unter Einstellungen → KI einen gültigen Schlüssel ein.',
+    },
+    permission: {
+      title: 'Dieser Schlüssel darf das Modell nicht nutzen.',
+      body: (model: string) =>
+        `Der Schlüssel ist gültig, aber für ${model} nicht freigeschaltet. Wähle ein anderes Modell oder schalte es in der Konsole des Anbieters frei.`,
+    },
+    billing: {
+      title: 'Beim Anbieter fehlt Guthaben.',
+      body: 'Lade in der Konsole des Anbieters Guthaben auf oder prüfe die Zahlungsart. Danach geht es hier ohne weitere Einrichtung weiter.',
+    },
+    modelNotFound: {
+      title: (model?: string) =>
+        model
+          ? `Das Modell „${model}“ gibt es bei diesem Anbieter nicht.`
+          : 'Dieses Modell gibt es bei diesem Anbieter nicht.',
+      body: 'Prüfe die Schreibweise oder wähle ein Modell aus der Liste: in den Einstellungen dieses Chats oder beim Anbieter unter Einstellungen → KI.',
+    },
+    rateLimit: {
+      title: 'Der Anbieter bremst gerade.',
+      body: (seconds?: number) =>
+        `Zu viele Anfragen in kurzer Zeit, oder dein Monatslimit beim Anbieter ist erreicht. ${seconds ? (seconds === 1 ? 'Versuche es in 1 Sekunde noch einmal.' : `Versuche es in ${seconds} Sekunden noch einmal.`) : 'Versuche es gleich noch einmal.'}`,
+    },
+    overloaded: {
+      title: 'Der Anbieter ist gerade überlastet.',
+      body: 'Das liegt nicht an deiner Einrichtung. Versuche es in ein paar Minuten noch einmal.',
+    },
+    server: {
+      title: 'Beim Anbieter ist ein Fehler aufgetreten.',
+      body: 'Das liegt nicht an deiner Einrichtung. Versuche es gleich noch einmal.',
+    },
+    network: {
+      title: 'Keine Verbindung zum Anbieter.',
+      body: 'Prüfe deine Internetverbindung. Ist unter Einstellungen → Verbindungen „Netzwerk sperren“ eingeschaltet, geht keine Anfrage hinaus.',
+    },
+    timeout: {
+      title: 'Der Anbieter hat zu lange nicht geantwortet.',
+      body: 'Versuche es noch einmal. Bei hohem Aufwand kann eine Antwort lange dauern.',
+    },
+    badRequest: {
+      title: 'Der Anbieter hat die Anfrage abgelehnt.',
+      body: 'Meist passt eine Option nicht zum Modell: Aufwand, Nachdenken oder Länge. Die Meldung des Anbieters steht unter „Technische Details“.',
+    },
+    tooLarge: {
+      title: 'Die Unterhaltung ist zu lang für dieses Modell.',
+      body: 'Starte einen neuen Chat oder hänge weniger Daten an.',
+    },
+    truncated: {
+      title: 'Die Antwort passte nicht in die Längengrenze.',
+      body: 'Das Modell hat den Platz mit Nachdenken aufgebraucht. Erhöhe die Antwortlänge in den Chat-Einstellungen oder senke den Aufwand.',
+    },
+    refusal: {
+      title: 'Das Modell hat diese Anfrage abgelehnt.',
+      body: 'Formuliere die Frage anders oder wähle ein anderes Modell.',
+    },
+    invalidResponse: {
+      title: 'Die Antwort war leer oder unlesbar.',
+      body: 'Versuche es noch einmal. Bleibt es dabei, teste die Verbindung.',
+    },
+    notConfigured: {
+      title: 'Es ist noch kein KI-Anbieter eingerichtet.',
+      body: 'Trage unter Einstellungen → KI einen Anbieter und einen Schlüssel ein.',
+    },
+    fallback: {
+      title: 'Das hat nicht geklappt.',
+      body: 'Teste die Verbindung, um die Ursache zu finden.',
+    },
+  },
   errors: {
     'unknown-action': 'Diese Aktion gibt es in dem Modul nicht.',
     auth: 'Der API-Schlüssel wurde abgelehnt. Bitte prüfe ihn in den Einstellungen.',
     'rate-limit': 'Zu viele Anfragen – bitte in einer Minute noch einmal versuchen.',
     network: 'Keine Verbindung zum KI-Dienst. Bist du online?',
     'bad-request': 'Der KI-Dienst hat die Anfrage abgelehnt.',
+    permission: 'Dieser API-Schlüssel darf das Modell nicht nutzen (Einstellungen → KI-Assistent).',
+    billing: 'Beim KI-Anbieter fehlt Guthaben. Lade es in der Konsole des Anbieters auf.',
+    'model-not-found':
+      'Dieses Modell gibt es beim KI-Anbieter nicht. Prüfe den Namen unter Einstellungen → KI-Assistent.',
+    overloaded:
+      'Der KI-Dienst ist gerade überlastet. Bitte in ein paar Minuten noch einmal versuchen.',
+    timeout: 'Der KI-Dienst hat zu lange nicht geantwortet. Bitte noch einmal versuchen.',
+    'too-large': 'Die Anfrage ist zu groß für dieses Modell.',
+    truncated: 'Die Antwort passte nicht in die Längengrenze.',
     server: 'Der KI-Dienst hat gerade ein Problem. Bitte später noch einmal versuchen.',
     refusal: 'Dazu kann das Modell nichts sagen.',
     aborted: 'Abgebrochen.',

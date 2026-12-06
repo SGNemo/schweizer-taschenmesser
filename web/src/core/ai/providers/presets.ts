@@ -15,6 +15,11 @@ export interface Price {
   /** USD per million tokens. */
   inputPerMTok: number;
   outputPerMTok: number;
+  /**
+   * Built-in prices only: a request with more input tokens (cached ones included) than
+   * `aboveInputTokens` is billed at these prices instead, input and output alike.
+   */
+  longContext?: { aboveInputTokens: number; inputPerMTok: number; outputPerMTok: number };
 }
 
 export interface Preset {

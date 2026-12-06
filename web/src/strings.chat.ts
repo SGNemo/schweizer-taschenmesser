@@ -16,6 +16,8 @@ export const deChat = {
   placeholder: 'Nachricht schreiben …',
   send: 'Senden',
   stop: 'Stoppen',
+  waiting: 'Antwort wird geschrieben …',
+  more: 'Weitere Aktionen',
   you: 'Du',
   assistant: 'Assistent',
   stageLocal: 'Lokal · 0 €',
@@ -67,21 +69,14 @@ export const deChat = {
   saveAsNote: 'Als Notiz speichern',
   noteOff: 'Das Notizen-Modul ist aus. Schalte es in der Bibliothek ein.',
   noteFailed: 'Das ließ sich nicht als Notiz speichern.',
-  regenerate: 'Neu generieren',
-  regenerateWith: 'Mit anderem Modell neu generieren',
-  regenerateTitle: 'Mit anderem Modell neu generieren',
+  regenerate: 'Neu erzeugen',
+  regenerateWith: 'Mit anderem Modell neu erzeugen',
+  regenerateTitle: 'Mit anderem Modell neu erzeugen',
   regenerateBody: (provider: string) =>
     `Die letzte Antwort wird ersetzt. Gefragt wird wieder ${provider}, nur mit einem anderen Modell; der Chat bleibt beim Anbieter.`,
   regenerateModel: 'Modell',
-  regenerateConfirm: 'Neu generieren',
+  regenerateConfirm: 'Neu erzeugen',
   thinkingShown: 'Nachdenken',
-  answerMeta: {
-    label: 'Angaben zur Antwort',
-    effort: (level: string) => `Aufwand ${level}`,
-    tokens: (inTokens: string, outTokens: string) => `${inTokens} → ${outTokens} Token`,
-    cached: (percent: string) => `${percent} aus dem Cache`,
-    cost: (usd: string) => `ca. ${usd} $`,
-  },
   exportThinking: {
     title: 'Nachdenken mitexportieren?',
     body: 'Einige Antworten enthalten eine Zusammenfassung des Nachdenkens. Sie ist im Export nur, wenn du das willst.',
@@ -91,10 +86,6 @@ export const deChat = {
   edit: 'Bearbeiten',
   editSave: 'Speichern und neu fragen',
   retry: 'Erneut versuchen',
-  usage: (inTokens: number, outTokens: number, usd: number, cached = 0) =>
-    `${inTokens} Token gesendet${cached > 0 ? ` (davon ${cached} aus dem Cache)` : ''} · ${outTokens} empfangen${
-      usd > 0 ? ` · ca. ${usd.toFixed(4).replace('.', ',')} $` : ''
-    }`,
   pinned: 'Angeheftet',
   listUsage: (tokens: string, usd?: string) => `${tokens} Token${usd ? ` · ca. ${usd} $` : ''}`,
   usageMonths: {
@@ -131,8 +122,103 @@ export const deChat = {
     bodyProviders: 'Richte einen KI-Anbieter unter Einstellungen → KI-Assistent ein.',
     openLocal: 'Lokales Modell herunterladen',
     openProviders: 'KI-Anbieter einrichten',
+    /** Setup badges in the chat's head: model (cost tier) and effort. */
+    tier: {
+      low: 'günstig',
+      medium: 'mittel',
+      high: 'teuer',
+      top: 'sehr teuer',
+      unknown: 'Preis unbekannt',
+    },
+    model: (model: string, tier: string) => `${model} · ${tier}`,
+    modelChange: (model: string, tier: string) => `Modell ${model}, ${tier}. Ändern`,
+    effort: (level: string) => `Aufwand: ${level}`,
+    effortDefault: (level: string) => `Aufwand: Standard (${level})`,
+    effortChange: (text: string) => `${text}. Ändern`,
+    modelTitle: 'Modell für diesen Chat',
+    modelHint: 'Gilt ab der nächsten Antwort. Der Chat bleibt bei seinem Anbieter.',
+    price: (inUsd: string, outUsd: string) =>
+      `ca. ${inUsd} $ Eingabe · ${outUsd} $ Ausgabe pro Mio. Token`,
+    otherModel: 'Anderes Modell eingeben …',
+    effortTitle: 'Aufwand für diesen Chat',
+    effortHint: 'Mehr Aufwand heißt gründlichere, aber langsamere und teurere Antworten.',
+    effortStandard: (level: string) => `Standard (${level})`,
+  },
+  /** Token figures of one answer (provider's real sums; the split of the input is an estimate). */
+  figures: {
+    label: 'Token und Kosten',
+    summary: (inT: string, outT: string) => `${inT} → ${outT} Token`,
+    cost: (usd: string) => `ca. ${usd} $`,
+    input: 'Eingabe',
+    cacheRead: 'davon aus dem Cache gelesen',
+    cacheWrite: 'davon in den Cache geschrieben',
+    output: 'Ausgabe',
+    costLabel: 'Kosten',
+    costUnknown: 'unbekannt (kein Preis hinterlegt)',
+    fromProvider: 'Zahlen vom Anbieter.',
+    splitTitle: 'Woraus die Eingabe besteht (geschätzt)',
+    history: 'Verlauf',
+    attachments: 'Angehängte Daten',
+    system: 'Anweisung',
+    question: 'Deine Frage',
+    /** One row of the estimated split: rounded tokens and their share of the input. */
+    splitValue: (tokens: string, percent: string) => `ca. ${tokens} · ${percent}`,
+    splitNote: 'Aufteilung nach Zeichenanteil geschätzt; die Summe stammt vom Anbieter.',
+    missing: 'Der Anbieter hat für diese Antwort keine Token-Zahlen geliefert.',
+  },
+  /** The chat's accumulated figures in the composer footer. */
+  balance: {
+    title: 'Bilanz dieses Chats',
+    none: 'Noch keine Zahlen vom Anbieter.',
+    unmetered: (n: number) =>
+      n === 1 ? '1 Antwort ohne Zahlen des Anbieters' : `${n} Antworten ohne Zahlen des Anbieters`,
+    note: 'Enthält auch neu erzeugte Antworten. Kosten nach Listenpreis geschätzt; den genauen Betrag zeigt die Konsole deines Anbieters.',
+  },
+  /** Saving tips (module setting `savingTips`): calm, optional, one at a time. */
+  tips: {
+    hide: 'Ausblenden',
+    off: 'Spartipps abschalten',
+    offToast:
+      'Spartipps sind aus. In den Einstellungen des Chat-Moduls schaltest du sie wieder ein.',
+    longTitle: 'Dieser Chat ist lang geworden.',
+    longBody: (percent: string) =>
+      `Rund ${percent} der Eingabe sind inzwischen Verlauf (geschätzt), und er wird mit jeder Frage neu mitgeschickt. Ein neuer Chat mit Zusammenfassung spart das.`,
+    longAction: 'Neuer Chat mit Zusammenfassung',
+    summaryTitle: 'Neuen Chat mit Zusammenfassung starten?',
+    summaryBody:
+      'Dein Anbieter fasst diese Unterhaltung einmal zusammen; das kostet eine Anfrage mit dem ganzen Verlauf. Der neue Chat beginnt mit der Zusammenfassung, dieser hier bleibt erhalten.',
+    summaryBodyLocal:
+      'Das lokale Modell fasst diese Unterhaltung einmal zusammen. Der neue Chat beginnt mit der Zusammenfassung, dieser hier bleibt erhalten.',
+    summaryConfirm: 'Zusammenfassen und wechseln',
+    summaryWorking: 'Zusammenfassung wird geschrieben …',
+    summaryPrefix: 'Zusammenfassung des bisherigen Chats:',
+    summaryThreadTitle: (title: string) => `${title} (Fortsetzung)`,
+    priceyBody: (setup: string) =>
+      `Kurze Frage, großes Setup: ${setup} ist für einfache Fragen meist mehr als nötig.`,
+    priceySetup: (model: string, level?: string) =>
+      level ? `${model} mit Aufwand ${level}` : model,
+    priceyAction: 'Günstiger antworten',
+    bigBody: (tokens: string) =>
+      `Das sind ca. ${tokens} Token. Angehängte Daten bleiben im Verlauf und werden mit jeder weiteren Frage wieder mitgeschickt.`,
   },
   aiOff: 'KI ist abgeschaltet. Unter Einstellungen → KI kannst du sie wieder einschalten.',
+  /** The error card under a failed answer (title + body come from `failureText`, core). */
+  errorCard: {
+    openAiSettings: 'KI-Einstellungen öffnen',
+    openChatSettings: 'Chat-Einstellungen öffnen',
+    console: 'Konsole des Anbieters öffnen',
+    test: 'Verbindung testen',
+    testing: 'Verbindung wird getestet …',
+    testOk: (ms: number, model: string) => `Verbindung steht (${ms} ms, Modell ${model})`,
+    details: 'Technische Details',
+    provider: 'Anbieter',
+    model: 'Modell',
+    status: 'HTTP-Status',
+    requestId: 'Anfrage-ID',
+    message: 'Meldung des Anbieters',
+  },
+  truncatedHint: 'Antwort an der Längengrenze abgeschnitten.',
+  increaseLength: 'Länge erhöhen',
   errors: {
     'ai-off': 'KI ist abgeschaltet. Unter Einstellungen → KI kannst du sie wieder einschalten.',
     'no-engine':
