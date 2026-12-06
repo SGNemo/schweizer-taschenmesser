@@ -33,7 +33,7 @@ describe('failureText', () => {
   });
 
   it('gives the wait of a rate limit in whole seconds, or "gleich" without one', () => {
-    expect(failureText('rate-limit', { retryAfterMs: 12_300 }).body).toContain('in 13 s');
+    expect(failureText('rate-limit', { retryAfterMs: 12_300 }).body).toContain('in 13 Sekunden');
     expect(failureText('rate-limit').body).toContain('gleich noch einmal');
   });
 

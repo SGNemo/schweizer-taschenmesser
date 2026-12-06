@@ -332,7 +332,7 @@ export const ai: Strings['ai'] & AiStrings = {
     someModel: 'this model',
     auth: {
       title: 'The key was rejected.',
-      body: 'The provider doesn’t recognise this API key. It was copied incorrectly, deleted or has expired. Enter a valid key under Settings → AI.',
+      body: 'The provider doesn’t recognise this API key – it may have been copied incorrectly, deleted or expired. Enter a valid key under Settings → AI.',
     },
     permission: {
       title: 'This key isn’t allowed to use the model.',
@@ -353,7 +353,7 @@ export const ai: Strings['ai'] & AiStrings = {
     rateLimit: {
       title: 'The provider is slowing down requests.',
       body: (seconds?: number) =>
-        `Too many requests in a short time, or your monthly limit with the provider has been reached. ${seconds ? `Try again in ${seconds} s.` : 'Try again in a moment.'}`,
+        `Too many requests in a short time, or your monthly limit with the provider has been reached. ${seconds ? (seconds === 1 ? 'Try again in 1 second.' : `Try again in ${seconds} seconds.`) : 'Try again in a moment.'}`,
     },
     overloaded: {
       title: 'The provider is overloaded right now.',

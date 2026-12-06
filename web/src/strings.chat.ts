@@ -139,7 +139,7 @@ export const deChat = {
     openChatSettings: 'Chat-Einstellungen öffnen',
     console: 'Konsole des Anbieters öffnen',
     test: 'Verbindung testen',
-    testing: 'Teste …',
+    testing: 'Verbindung wird getestet …',
     testOk: (ms: number, model: string) => `Verbindung steht (${ms} ms, Modell ${model})`,
     details: 'Technische Details',
     provider: 'Anbieter',

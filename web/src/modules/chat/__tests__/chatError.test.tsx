@@ -76,7 +76,7 @@ describe('chat error card', () => {
 
   it('a rate limit says how long to wait and offers retry first', () => {
     const { card } = renderCard({ code: 'rate-limit', retryAfterMs: 30_000 });
-    expect(card).toHaveTextContent('Versuche es in 30 s noch einmal.');
+    expect(card).toHaveTextContent('Versuche es in 30 Sekunden noch einmal.');
     expect(within(card).getByRole('button', { name: tChat.retry })).toHaveAttribute(
       'data-variant',
       'primary',

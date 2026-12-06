@@ -233,7 +233,7 @@ export const deAi = {
     someModel: 'dieses Modell',
     auth: {
       title: 'Der Schlüssel wurde abgelehnt.',
-      body: 'Der Anbieter kennt diesen API-Schlüssel nicht. Er ist falsch kopiert, gelöscht oder abgelaufen. Trage unter Einstellungen → KI einen gültigen Schlüssel ein.',
+      body: 'Der Anbieter kennt diesen API-Schlüssel nicht – vielleicht ist er falsch kopiert, gelöscht oder abgelaufen. Trage unter Einstellungen → KI einen gültigen Schlüssel ein.',
     },
     permission: {
       title: 'Dieser Schlüssel darf das Modell nicht nutzen.',
@@ -254,7 +254,7 @@ export const deAi = {
     rateLimit: {
       title: 'Der Anbieter bremst gerade.',
       body: (seconds?: number) =>
-        `Zu viele Anfragen in kurzer Zeit, oder dein Monatslimit beim Anbieter ist erreicht. ${seconds ? `Versuche es in ${seconds} s noch einmal.` : 'Versuche es gleich noch einmal.'}`,
+        `Zu viele Anfragen in kurzer Zeit, oder dein Monatslimit beim Anbieter ist erreicht. ${seconds ? (seconds === 1 ? 'Versuche es in 1 Sekunde noch einmal.' : `Versuche es in ${seconds} Sekunden noch einmal.`) : 'Versuche es gleich noch einmal.'}`,
     },
     overloaded: {
       title: 'Der Anbieter ist gerade überlastet.',

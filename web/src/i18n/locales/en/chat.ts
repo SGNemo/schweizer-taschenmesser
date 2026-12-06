@@ -172,7 +172,7 @@ export const chat: Strings['chat'] & ChatStrings = {
     openChatSettings: 'Open chat settings',
     console: 'Open the provider’s console',
     test: 'Test connection',
-    testing: 'Testing …',
+    testing: 'Testing the connection …',
     testOk: (ms: number, model: string) => `Connected (${ms} ms, model ${model})`,
     details: 'Technical details',
     provider: 'Provider',
