@@ -1,6 +1,7 @@
-//! The main window opens where it was left: its normal size (logical px), its place (physical px, so a
-//! monitor with another scaling than the primary one cannot move it) and whether it was maximised. The first start (nothing kept yet) opens maximised. Pure, so Linux CI can test it; the
-//! shell (`src/window_state.rs`) reads the window and the monitors and writes the file.
+//! The main window opens where it was left: its normal size (logical px), its place (physical px, so
+//! a monitor with another scaling than the primary one cannot move it; logical points on macOS) and
+//! whether it was maximised. The first start (nothing kept yet) opens maximised. Pure, so Linux CI can
+//! test it; the shell (`src/window_state.rs`) reads the window and the monitors and writes the file.
 
 #![forbid(unsafe_code)]
 

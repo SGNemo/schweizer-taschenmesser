@@ -256,18 +256,24 @@ describe('packElement: rows always come from heights measured at the written spa
 describe('usePackedGrid with a width probe', () => {
   type Callback = (entries: unknown[]) => void;
   let callbacks: Callback[];
+  let observed: Element[][];
   let frames: FrameRequestCallback[];
 
   beforeEach(() => {
     callbacks = [];
+    observed = [];
     frames = [];
     vi.stubGlobal(
       'ResizeObserver',
       class {
+        private readonly i: number;
         constructor(cb: Callback) {
-          callbacks.push(cb);
+          this.i = callbacks.push(cb) - 1;
+          observed[this.i] = [];
         }
-        observe() {}
+        observe(target: Element) {
+          observed[this.i]!.push(target);
+        }
         unobserve() {}
         disconnect() {}
       },
@@ -343,19 +349,41 @@ describe('usePackedGrid with a width probe', () => {
   });
 
   it('content that gets shorter inside a stretched card packs in the next frame', () => {
-    const { grid } = setup();
+    const { grid, kids } = setup();
+    const card = kids[0]!.appendChild(document.createElement('section'));
+    const body = card.appendChild(document.createElement('ul'));
+    observer(2)([]); // a pack (the probe) watches the new content
     nextFrame();
-    observer(0)([]);
+    expect(observed[0]).toContain(body);
+    // the first notification only reports the size the pack measured
+    observer(0)([entry(body as HTMLElement, 300)]);
+    expect(frames).toHaveLength(0);
+    observer(0)([entry(body as HTMLElement, 200)]);
     expect(frames).toHaveLength(1);
     grid.removeAttribute('data-pack-rounds');
     nextFrame();
     expect(grid.hasAttribute('data-pack-rounds')).toBe(true);
   });
 
+  it('watches through a wrapper with display: contents (it has no box of its own)', () => {
+    const { kids } = setup();
+    const card = kids[0]!.appendChild(document.createElement('section'));
+    const wrapper = card.appendChild(document.createElement('div'));
+    wrapper.style.display = 'contents';
+    const list = wrapper.appendChild(document.createElement('ul'));
+    observer(2)([]);
+    expect(observed[0]).toContain(list);
+    expect(observed[0]).not.toContain(wrapper);
+  });
+
   it('content sizes in the frame of a pack (its own layout) pack nothing again', () => {
-    setup();
-    // still the frame of the first pack: the content observer's first notification
-    observer(0)([]);
+    const { kids } = setup();
+    const card = kids[0]!.appendChild(document.createElement('section'));
+    const body = card.appendChild(document.createElement('ul'));
+    observer(2)([]);
+    observer(0)([entry(body as HTMLElement, 300)]);
+    // still the frame of that pack: a changed size there is the pack's own layout
+    observer(0)([entry(body as HTMLElement, 200)]);
     expect(frames).toHaveLength(1); // only the frame that ends the pack's own frame
   });
 });

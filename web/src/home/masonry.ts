@@ -272,6 +272,22 @@ export function packElement(grid: HTMLElement, complete: boolean): number {
   return PACK_ROUNDS + 1;
 }
 
+/**
+ * The parts of a card that have a box and are not stretched: the children of its `Card`, and through a wrapper
+ * with `display: contents` (no box, a ResizeObserver never reports it: the ToDo and bookmark widgets) its children.
+ */
+function contentOf(card: Element): Element[] {
+  const parts: Element[] = [];
+  const walk = (el: Element, depth: number) => {
+    for (const child of Array.from(el.children)) {
+      if (depth < 3 && getComputedStyle(child).display === 'contents') walk(child, depth + 1);
+      else parts.push(child);
+    }
+  };
+  if (card.firstElementChild) walk(card.firstElementChild, 0);
+  return parts;
+}
+
 /** True when a packed card's new size is the height it was stretched to: nothing to pack again. */
 function fitsItsCell(entry: ResizeObserverEntry, grid: HTMLElement): boolean {
   const el = entry.target as HTMLElement;
@@ -328,8 +344,11 @@ export function usePackedGrid(
     let fresh = 0;
     // A stretched card keeps its height when its content gets shorter (a ToDo ticked off): its own observer never
     // fires then. The content of each card (the children of its `Card`) is not stretched, so it is watched too.
-    const content = new ResizeObserver(() => {
-      if (frame || fresh) return;
+    // A part's first notification only reports the size it had when the pack measured it.
+    const watched = new WeakSet<Element>();
+    const content = new ResizeObserver((entries) => {
+      const changed = entries.filter((e) => watched.has(e.target) || !watched.add(e.target));
+      if (frame || fresh || changed.length === 0) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
         pack();
@@ -338,7 +357,7 @@ export function usePackedGrid(
     const pack = () => {
       packSettled(grid, complete);
       for (const el of Array.from(grid.children))
-        for (const part of Array.from(el.firstElementChild?.children ?? [])) content.observe(part);
+        for (const part of contentOf(el)) content.observe(part);
       if (!fresh) fresh = requestAnimationFrame(() => (fresh = 0));
     };
     pack();

@@ -269,6 +269,24 @@ test.describe('overview packing – changing the cards re-packs without holes (1
     await check(page, 3, false);
   });
 
+  test('the ToDo card gets shorter when its list does (content behind display: contents)', async ({
+    page,
+  }) => {
+    await openView(page, false);
+    await check(page, 3, false);
+    const todos = page.getByTestId('widget-todos:next');
+    const height = () => todos.evaluate((el) => Math.round(el.getBoundingClientRect().height));
+    const before = await height();
+    const removed = await todos.evaluate((el) => {
+      const items = Array.from(el.querySelectorAll('li')).slice(1);
+      for (const li of items) li.remove();
+      return items.length;
+    });
+    expect(removed).toBeGreaterThan(0);
+    await expect.poll(height).toBeLessThan(before);
+    await check(page, 3, false);
+  });
+
   test('a card grows by 237 px and shrinks back', async ({ page }) => {
     await openView(page, false);
     await check(page, 3, false);

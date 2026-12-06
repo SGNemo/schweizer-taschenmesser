@@ -10,6 +10,23 @@ use tauri::{AppHandle, Manager, Window, WindowEvent};
 use window_state::{Area, Kept, Open, Tracker};
 
 const FILE: &str = "window-state.json";
+
+/// The unit of the kept place. Windows and Linux: physical px of the desktop (a logical place would be
+/// converted back with another monitor's scaling and land elsewhere). macOS: logical points, its one
+/// global coordinate system (tao's physical values there depend on each monitor's own scale).
+#[cfg(not(target_os = "macos"))]
+const PHYSICAL: bool = true;
+#[cfg(target_os = "macos")]
+const PHYSICAL: bool = false;
+
+/// Where to put the window for a kept place (`window_state::Open::position`).
+pub fn place(x: f64, y: f64) -> tauri::Position {
+    if PHYSICAL {
+        tauri::PhysicalPosition::new(x, y).into()
+    } else {
+        tauri::LogicalPosition::new(x, y).into()
+    }
+}
 const MAIN: &str = "main";
 
 /// The geometry noted while the app runs (written when the main window closes or goes).
@@ -29,12 +46,16 @@ fn monitors(app: &AppHandle) -> Vec<Area> {
     app.available_monitors()
         .unwrap_or_default()
         .iter()
-        .map(|m| Area {
-            x: f64::from(m.position().x),
-            y: f64::from(m.position().y),
-            width: f64::from(m.size().width),
-            height: f64::from(m.size().height),
-            scale: m.scale_factor(),
+        .map(|m| {
+            let s = m.scale_factor().max(0.1);
+            let unit = if PHYSICAL { 1.0 } else { s };
+            Area {
+                x: f64::from(m.position().x) / unit,
+                y: f64::from(m.position().y) / unit,
+                width: f64::from(m.size().width) / unit,
+                height: f64::from(m.size().height) / unit,
+                scale: if PHYSICAL { s } else { 1.0 },
+            }
         })
         .collect()
 }
@@ -77,10 +98,11 @@ fn note(window: &Window) {
     let minimized = window.is_minimized().unwrap_or(false);
     let noted = memory.0.lock();
     if let Ok(mut tracker) = noted {
-        // The place in physical px: in logical px it would depend on the monitor that converts it back.
+        // The place in the unit of `PHYSICAL`.
+        let unit = if PHYSICAL { 1.0 } else { s };
         tracker.note(
-            f64::from(place.x),
-            f64::from(place.y),
+            f64::from(place.x) / unit,
+            f64::from(place.y) / unit,
             f64::from(size.width) / s,
             f64::from(size.height) / s,
             maximized,

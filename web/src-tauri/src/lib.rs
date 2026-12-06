@@ -125,7 +125,9 @@ fn create_main_window(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Er
     }
     let window = builder.build()?;
     if let Some((x, y)) = place {
-        let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
+        let _ = window.set_position(window_state::place(x, y));
+        // Again on the monitor it now stands on (its scaling may differ from the primary one's).
+        let _ = window.set_size(tauri::LogicalSize::new(open.width, open.height));
         if open.maximized {
             let _ = window.maximize();
         }
@@ -155,7 +157,7 @@ fn restore_main_window(app: &mut tauri::App) {
     let _ = window.set_size(tauri::LogicalSize::new(open.width, open.height));
     match open.position {
         Some((x, y)) => {
-            let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
+            let _ = window.set_position(window_state::place(x, y));
         }
         None => {
             let _ = window.center();
