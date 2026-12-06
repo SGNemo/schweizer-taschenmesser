@@ -36,7 +36,8 @@ test.describe('Visible progress without pressure', () => {
       page.getByRole('list', { name: 'Morgenroutine' }).getByRole('listitem'),
     ).toHaveCount(6);
     await expect(
-      page.getByRole('navigation').getByText('Morgenroutine', { exact: true }),
+      // the phone's tab row keeps a hidden measuring copy of every tab: ask for the real (button) tab
+      page.getByRole('navigation').getByRole('button', { name: 'Morgenroutine', exact: true }),
     ).toBeVisible();
   });
 
