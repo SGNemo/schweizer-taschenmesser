@@ -49,7 +49,8 @@ export default function HabitsPage() {
   // Master–detail (layout `split`): on a wide page the picked goal's history lies in the panel beside today's list.
   const wide = useSplitView();
   const advancedItem = useAdvancedMenuItem('habits');
-  const [picked, setPicked] = useState<string | 'closed' | null>(null);
+  // The id of the goal whose history lies in the panel; null = the panel is closed (it starts closed, QA round 7 M3).
+  const [picked, setPicked] = useState<string | null>(null);
   useOpenParam(
     (id) => goalRepo.get(id),
     (g) => setTarget(g),
@@ -89,11 +90,9 @@ export default function HabitsPage() {
   };
 
   const planned = (goals ?? []).filter((g) => isScheduled(g, day));
-  // The panel shows the picked goal, else the first of today's list.
+  // The panel opens with a click on a row: nothing picked, nothing open, no row marked as current.
   const detail =
-    !wide || picked === 'closed' || view !== 'today'
-      ? undefined
-      : (planned.find((g) => g.id === picked) ?? planned[0]);
+    !wide || picked === null || view !== 'today' ? undefined : planned.find((g) => g.id === picked);
   return (
     <>
       <PageHeader
@@ -156,7 +155,7 @@ export default function HabitsPage() {
                   testId="habit-detail"
                   eyebrow={t.habits.meta.quickAdd}
                   title={detail.name}
-                  onClose={() => setPicked('closed')}
+                  onClose={() => setPicked(null)}
                   actions={
                     <Button onClick={() => setTarget(detail)} data-row-edit>
                       {t.actions.edit}
