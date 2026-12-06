@@ -17,6 +17,8 @@ concurrency:
 jobs:
   change-note:
     name: Change note present
+    # Dependabot bumps need no user-facing note: skipped (a skipped required check counts as passed).
+    if: ${{ github.event.pull_request.user.login != 'dependabot[bot]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

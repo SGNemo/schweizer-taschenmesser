@@ -1,4 +1,5 @@
 import { t } from '@/strings';
+import { tFocus } from '@/strings.focus';
 import { useState } from 'react';
 import { Button, RowMenu } from '@/ui';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
@@ -73,7 +74,7 @@ export function TodayCard({
   const next = pickNext(pool, day, [], planner);
   const detail = next
     ? next.estimateMin
-      ? t.focus.next.about(next.estimateMin)
+      ? tFocus.next.about(next.estimateMin)
       : undefined
     : today.length === 0
       ? // A07 (round 5): "erledigt" only when something was really done today.
@@ -85,8 +86,8 @@ export function TodayCard({
         : tTodos.todayCard.nothing
       : undefined;
   const startLabel = next
-    ? t.focus.next.startMin(focusMinutesFor(next, focusMinutes))
-    : t.focus.next.start;
+    ? tFocus.next.startMin(focusMinutesFor(next, focusMinutes))
+    : tFocus.next.start;
 
   return (
     <>
@@ -134,11 +135,11 @@ export function TodayCard({
               size={size}
               onClick={() => onStart(next)}
               aria-label={tTodos.todayCard.named(
-                narrow ? t.focus.next.start : startLabel,
+                narrow ? tFocus.next.start : startLabel,
                 next.title,
               )}
             >
-              {narrow ? t.focus.next.start : startLabel}
+              {narrow ? tFocus.next.start : startLabel}
             </Button>
             {/* QA 7 HD5: the phone keeps one line – „Später“ moves into the row's ⋯. */}
             {onLater && !narrow ? (
@@ -146,9 +147,9 @@ export function TodayCard({
                 variant="ghost"
                 size={size}
                 onClick={() => onLater(next)}
-                aria-label={tTodos.todayCard.named(t.focus.next.later, next.title)}
+                aria-label={tTodos.todayCard.named(tFocus.next.later, next.title)}
               >
-                {t.focus.next.later}
+                {tFocus.next.later}
               </Button>
             ) : null}
             {onOpen || onDone || (onLater && narrow) ? (
@@ -158,7 +159,7 @@ export function TodayCard({
                 onOpenChange={setMenuOpen}
                 items={[
                   ...(onLater && narrow
-                    ? [{ id: 'later', label: t.focus.next.later, onSelect: () => onLater(next) }]
+                    ? [{ id: 'later', label: tFocus.next.later, onSelect: () => onLater(next) }]
                     : []),
                   ...(onOpen
                     ? [{ id: 'open', label: t.actions.edit, onSelect: () => onOpen(next) }]

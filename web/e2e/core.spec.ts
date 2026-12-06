@@ -314,7 +314,7 @@ test.describe('Dashboard', () => {
     // dnd-kit announces every step in a live region; waiting for it keeps the keyboard steps reliable.
     const live = page.locator('[id^="DndLiveRegion"]');
     await page.keyboard.press('Space');
-    await expect(live).toContainText('Position 3 verschoben'); // picked up (starts at position 3, after "Geld")
+    await expect(live).toContainText('Position 3 verschoben'); // picked up (starts at position 3, after "Geld"); a card moves inside its area section only (QA 7 H2), so it goes down past the next money card
     // dnd-kit needs a moment to measure the drop targets; keep pressing until the item moved.
     // Down, within „Geld“: "Ausführlich" groups the cards by area (QA 7 H2), so a step up past the weather
     // (another area) changes the saved order but not what is shown.

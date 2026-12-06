@@ -14,6 +14,7 @@ import type {
   PreviewRow,
 } from '@/core/importer/types';
 import { t } from '@/strings';
+import { tOnboarding } from '@/strings.onboarding';
 import { formatDay } from '@/core/time/dates';
 import { listSubscriptionCharges, listSubscriptionNames } from '@/modules/subscriptions/public';
 import { accountRepo, categoryRepo, ensureDefaults, transactionRepo } from './repo';
@@ -549,7 +550,7 @@ const runtime: ImporterRuntime = {
     if (input.kind !== 'form') return { candidates: [], notes: [] };
     const name = (input.values.name ?? '').trim();
     const balance = parseMoney(input.values.balance ?? '', { allowNegative: true });
-    if (!name) return { candidates: [], notes: [t.onboarding.required] };
+    if (!name) return { candidates: [], notes: [tOnboarding.required] };
     if (balance === undefined)
       return { candidates: [], notes: [t.onboarding.finance.badBalance(formatMoneyInput(123456))] };
     const order = await accountRepo.active().count();

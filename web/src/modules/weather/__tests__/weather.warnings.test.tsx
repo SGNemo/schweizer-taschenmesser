@@ -13,7 +13,7 @@ import { PlacesDialog } from '../components/PlacesDialog';
 import { WarningNotice } from '../components/WarningNotice';
 import notifications from '../notifications';
 import { settings as moduleSettings } from '../settings';
-import { tWeatherPage } from '@/strings.weatherPage';
+import { tWeatherMeta } from '@/strings.weatherMeta';
 
 const TODAY = '2026-10-19';
 const day = (date: string, extra: Partial<DayRow> = {}): DayRow => ({
@@ -113,10 +113,10 @@ describe('ice hint (freezing rain, package 1a)', () => {
     });
     expect(evening).toHaveLength(1);
     expect(evening[0]!.body).toMatch(/: gefrierender Regen, es kann glatt sein$/);
-    expect(tWeatherPage.de.warnNotifyHelp).toContain(
+    expect(tWeatherMeta.de.warnNotifyHelp).toContain(
       'Gewitter, Sturm, Starkregen, Glätte, Hitze oder Frost',
     );
-    expect(tWeatherPage.en.warnNotifyHelp).toContain(
+    expect(tWeatherMeta.en.warnNotifyHelp).toContain(
       'thunderstorms, storm, heavy rain, ice, heat or frost',
     );
   });

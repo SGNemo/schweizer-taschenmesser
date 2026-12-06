@@ -9,6 +9,7 @@ import { planner as enPlanner } from '@/i18n/locales/en/planner';
 import { t, type Strings } from '@/strings';
 import { tPlanner } from '@/strings.planner';
 import type { PlannerStrings } from '@/strings.planner';
+import { tFocus, type FocusStrings } from '@/strings.focus';
 
 /** Counts over days, praise, streaks, yesterday, „only n“. „Tage“ alone is allowed (D6 „Auf die nächsten Tage …“). */
 const FORBIDDEN =
@@ -38,7 +39,7 @@ const pick = <T extends object>(o: T, keys: readonly (keyof T)[]) =>
 
 const blocks = (lang: {
   planner: Strings['planner'] & PlannerStrings;
-  focus: Strings['focus'];
+  focus: Strings['focus'] & FocusStrings;
 }) => ({
   'planner.done': lang.planner.done,
   'planner.close': lang.planner.close,
@@ -54,7 +55,7 @@ const blocks = (lang: {
 });
 
 const langs = {
-  de: blocks({ planner: { ...t.planner, ...tPlanner }, focus: t.focus }),
+  de: blocks({ planner: { ...t.planner, ...tPlanner }, focus: { ...t.focus, ...tFocus } }),
   en: blocks({ planner: enPlanner, focus: enFocus }),
 };
 
