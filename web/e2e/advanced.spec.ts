@@ -1,6 +1,23 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { openTodosMenu, ready } from './helpers';
 import { openPageMenu } from './money-helpers';
+
+/**
+ * How many views of the open page carry this name: in the tab row, or (phone, QA 7 HD4) behind „Mehr ▾“ when
+ * the row folds them. The sheet is opened and closed again, so a folded view is not mistaken for a missing one.
+ */
+async function viewCount(page: Page, name: string): Promise<number> {
+  let n = await page.getByRole('button', { name, exact: true }).count();
+  const more = page.getByTestId('tabs-more');
+  if (await more.isVisible()) {
+    await more.click();
+    const sheet = page.getByRole('dialog');
+    n += await sheet.getByRole('button', { name, exact: true }).count();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+  }
+  return n;
+}
 
 /** Basis / Erweitert view (docs/product/comfort): rare fields behind "Mehr Felder" or the module switch. */
 test.beforeEach(async ({ page }) => {
@@ -88,8 +105,8 @@ test('finance: accounts and categories sit behind "Erweitert", or show once ther
 }) => {
   await ready(page, '/finance');
   await expect(page.getByRole('button', { name: 'Buchungen' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Konten' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Kategorien' })).toHaveCount(0);
+  expect(await viewCount(page, 'Konten')).toBe(0);
+  expect(await viewCount(page, 'Kategorien')).toBe(0);
 
   // The switch is an entry of the page's "⋯" menu; picking it closes the menu.
   const toggle = async () =>
@@ -97,8 +114,8 @@ test('finance: accounts and categories sit behind "Erweitert", or show once ther
   await (await toggle()).click();
   await expect(await toggle()).toHaveAttribute('aria-checked', 'true');
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Konten' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Kategorien' })).toBeVisible();
+  expect(await viewCount(page, 'Konten')).toBe(1);
+  expect(await viewCount(page, 'Kategorien')).toBe(1);
 
   // A link to the tab (e.g. from the balance widget) always works, even in Basis.
   await (await toggle()).click();

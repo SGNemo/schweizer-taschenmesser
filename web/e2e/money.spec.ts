@@ -8,6 +8,17 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-09-29T10:00:00'));
 });
 
+/** Opens a view of the page: on a narrow phone a view that does not fit the row is behind „Mehr ▾“ (QA 7 HD4). */
+async function openView(page: Page, name: string) {
+  const tab = page.getByRole('button', { name, exact: true });
+  if (!(await tab.isVisible())) {
+    await page.getByTestId('tabs-more').click();
+    await page.getByRole('dialog').getByRole('button', { name, exact: true }).click();
+    return;
+  }
+  await tab.click();
+}
+
 /** Clicks "Speichern" and waits until the dialog is gone, i.e. the write has finished. */
 async function save(page: Page) {
   await page
@@ -345,7 +356,7 @@ test.describe('Finance', () => {
     // "Noch frei" today: both accounts count (no kind set), 1.100,00 € for two days.
     await expect(page.getByTestId('hero')).toHaveText(/550,00\s€/);
 
-    await page.getByRole('button', { name: 'Kategorien', exact: true }).click();
+    await openView(page, 'Kategorien');
     await page
       .getByRole('region', { name: 'Ausgabenkategorien' })
       .getByRole('button', { name: 'Kategorie eintragen' })
@@ -357,7 +368,7 @@ test.describe('Finance', () => {
     );
 
     // Deleting an account removes it and its bookings
-    await page.getByRole('button', { name: 'Konten', exact: true }).click();
+    await openView(page, 'Konten');
     await page.getByRole('button', { name: /Girokonto/ }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
