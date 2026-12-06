@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -266,6 +266,21 @@ describe('bottom navigation', () => {
       'location',
     );
     expect(screen.getByRole('link', { name: t.nav.settings })).not.toHaveAttribute('aria-current');
+  });
+
+  it('the Mehr sheet starts with „Suchen“, which opens the search (QA 7 HD5)', () => {
+    useUiStore.setState({ paletteOpen: false });
+    let closed = 0;
+    render(
+      <MemoryRouter>
+        <MoreSheet open onClose={() => closed++} areas={[]} />
+      </MemoryRouter>,
+    );
+    const first = within(screen.getByRole('list')).getAllByRole('listitem')[0]!;
+    const search = within(first).getByRole('button', { name: t.actions.search });
+    fireEvent.click(search);
+    expect(useUiStore.getState().paletteOpen).toBe(true);
+    expect(closed).toBe(1);
   });
 
   it('the plus has one fixed name per context, and the name contains the visible text (WCAG 2.5.3)', async () => {

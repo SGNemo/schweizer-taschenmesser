@@ -14,7 +14,14 @@ const CARDS = [
 ] as const;
 
 async function overview(page: Page) {
-  await page.evaluate(() => localStorage.setItem('tm-home-view', 'all'));
+  await page.evaluate(() => {
+    localStorage.setItem('tm-home-view', 'all');
+    // "Ausführlich" folds areas (phone: only the first two open; wide: system closed): open every area here.
+    const open = Object.fromEntries(
+      ['plan', 'money', 'household', 'knowledge', 'vault', 'system', 'other'].map((a) => [a, true]),
+    );
+    localStorage.setItem('tm-home-areas', JSON.stringify(open));
+  });
   await page.goto('/');
   await expect(page.getByTestId('overview-head')).toBeVisible();
 }

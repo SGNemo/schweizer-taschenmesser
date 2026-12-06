@@ -316,8 +316,10 @@ test.describe('Dashboard', () => {
     await page.keyboard.press('Space');
     await expect(live).toContainText('Position 3 verschoben'); // picked up (starts at position 3, after "Geld")
     // dnd-kit needs a moment to measure the drop targets; keep pressing until the item moved.
+    // Down, within „Geld“: "Ausführlich" groups the cards by area (QA 7 H2), so a step up past the weather
+    // (another area) changes the saved order but not what is shown.
     await expect(async () => {
-      await page.keyboard.press('ArrowUp');
+      await page.keyboard.press('ArrowDown');
       await expect(live).not.toContainText('Position 3', { timeout: 500 });
     }).toPass();
     await page.keyboard.press('Space');
@@ -325,7 +327,7 @@ test.describe('Dashboard', () => {
 
     await expect.poll(order).not.toEqual(editing);
     const after = await order();
-    expect(after.indexOf('widget-finance:balance')).toBeLessThan(
+    expect(after.indexOf('widget-finance:balance')).toBeGreaterThan(
       editing.indexOf('widget-finance:balance'),
     );
 

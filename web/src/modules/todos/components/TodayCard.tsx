@@ -31,7 +31,8 @@ export function todayFigure(
 
 /**
  * The first row of the ToDos page: the one task that suggests itself (one line, shortened) with "Anfangen" and
- * "Später"; both buttons name the task. The count of today ("11 heute", with the summed estimate as its context line)
+ * "Später"; both buttons name the task. On a narrow page (phone, QA 7 HD5) it is one line with "Anfangen" and the
+ * row's ⋯, which holds "Später". The count of today ("11 heute", with the summed estimate as its context line)
  * is the head's figure, so it stands once. Static, no state colour; an empty day is a calm sentence instead of a zero.
  * While the tasks load the row keeps its height (the phone's "⋯" menu lies beside it).
  */
@@ -140,7 +141,8 @@ export function TodayCard({
             >
               {narrow ? tFocus.next.start : startLabel}
             </Button>
-            {onLater ? (
+            {/* QA 7 HD5: the phone keeps one line – „Später“ moves into the row's ⋯. */}
+            {onLater && !narrow ? (
               <Button
                 variant="ghost"
                 size={size}
@@ -150,12 +152,15 @@ export function TodayCard({
                 {tFocus.next.later}
               </Button>
             ) : null}
-            {onOpen || onDone ? (
+            {onOpen || onDone || (onLater && narrow) ? (
               <RowMenu
                 label={tTodos.todayCard.menu(next.title)}
                 open={menuOpen}
                 onOpenChange={setMenuOpen}
                 items={[
+                  ...(onLater && narrow
+                    ? [{ id: 'later', label: t.focus.next.later, onSelect: () => onLater(next) }]
+                    : []),
                   ...(onOpen
                     ? [{ id: 'open', label: t.actions.edit, onSelect: () => onOpen(next) }]
                     : []),

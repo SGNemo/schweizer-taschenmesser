@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { usePageActionStore } from '@/core/shell/pageAction';
@@ -67,20 +67,22 @@ describe('module frame (Identity 4.0: one title row with tabs)', () => {
     expect(screen.queryByTestId('subnav')).toBeNull();
   });
 
-  it('phone: the modules of the area are the one module row inside the head, under the title row', async () => {
+  it('phone: no module row; the title is the switch to a sheet with the modules of the area (QA 7 HD4)', async () => {
     asPhone();
     page('/finance');
     const frame = await screen.findByTestId('module-frame');
+    expect(screen.queryByTestId('subnav')).toBeNull();
+    const row = within(frame).getByTestId('module-title-row');
+    const toggle = within(row).getByRole('button', { name: t.nav.switchModule('Finanzen') });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
     const nav = await screen.findByRole('navigation', { name: t.nav.areaTabs('Geld') });
-    expect(frame.contains(nav)).toBe(true);
+    expect(frame.contains(nav)).toBe(false);
     expect(within(nav).getByRole('link', { name: 'Finanzen' })).toHaveAttribute(
       'aria-current',
       'page',
     );
     expect(within(nav).getAllByRole('link').length).toBeGreaterThan(1);
-    // Title row first, then the module row.
-    const row = within(frame).getByTestId('module-title-row');
-    expect(row.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('the page title (h1) renders inside the title row, exactly once; the eyebrow names the area', async () => {
@@ -151,7 +153,7 @@ describe('module frame (Identity 4.0: one title row with tabs)', () => {
     expect(screen.queryByTestId('ai-write-button')).toBeNull();
   });
 
-  it('phone: the head holds no control; the page action is declared for the plus in the bottom bar', async () => {
+  it('phone: the head holds no control but the module switch; the page action is declared for the plus in the bottom bar', async () => {
     asPhone();
     let ran = 0;
     page(
@@ -165,7 +167,12 @@ describe('module frame (Identity 4.0: one title row with tabs)', () => {
     );
     const frame = await screen.findByTestId('module-frame');
     const row = within(frame).getByTestId('module-title-row');
-    expect(within(row).queryAllByRole('button')).toEqual([]);
+    // QA 7 HD4: the title as the module switch is the one exception.
+    expect(
+      within(row)
+        .queryAllByRole('button')
+        .map((b) => b.dataset.testid),
+    ).toEqual(['module-switch']);
     expect(within(row).queryAllByRole('link')).toEqual([]);
     expect(screen.queryByRole('button', { name: 'Neue Buchung' })).toBeNull();
     // What is left of the page's actions stays reachable, as a row in the page.
