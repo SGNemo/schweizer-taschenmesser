@@ -350,6 +350,8 @@ test.describe('Chat', () => {
     await expect(card).toHaveAttribute('data-code', 'auth');
     await expect(card).toContainText('Der Schlüssel wurde abgelehnt.');
     await expect(card.getByTestId('chat-error-ai-settings')).toBeVisible();
+    // Sending the same request again cannot help with a rejected key: no retry on this card.
+    await expect(card.getByTestId('chat-error-retry')).toHaveCount(0);
     await card.getByText('Technische Details').click();
     const details = card.getByTestId('chat-error-details');
     await expect(details.getByText('HTTP-Status')).toBeVisible();
@@ -379,6 +381,7 @@ test.describe('Chat', () => {
     await expect(card).toHaveAttribute('data-code', 'model-not-found');
     await expect(card).toContainText('Das Modell „claude-nope“ gibt es bei diesem Anbieter nicht.');
     await expect(page.getByTestId('msg-assistant')).toHaveCount(0);
+    await expect(card.getByTestId('chat-error-retry')).toHaveCount(0);
     await card.getByTestId('chat-error-chat-settings').click();
     await expect(page.getByRole('dialog').getByLabel('Modell', { exact: true })).toHaveValue(
       'claude-nope',
@@ -476,8 +479,10 @@ test.describe('Chat', () => {
     await expect(figures).toContainText('davon in den Cache geschrieben');
     await expect(figures).toContainText('Zahlen vom Anbieter.');
     await expect(figures).toContainText('Woraus die Eingabe besteht (geschätzt)');
-    await expect(figures).toContainText('Verlauf');
+    // The first question has no history yet: a part without tokens gets no row; values read "ca. 5 · 4 %".
+    await expect(figures).not.toContainText('Verlauf');
     await expect(figures).toContainText('Deine Frage');
+    await expect(figures).toContainText(/ca\. \d+ · \d+\s%/);
     await expect(figures).toContainText('geschätzt');
 
     const balance = page.getByTestId('chat-balance');
@@ -542,5 +547,32 @@ test.describe('Chat', () => {
     await expect(page.getByTestId('chat-model-badge')).toContainText('claude-opus-5-5');
     await page.getByPlaceholder('Nachricht schreiben …').fill('Noch einmal kurz');
     await expect(tip).toHaveCount(0);
+  });
+
+  test('a long code line scrolls inside the answer; the page never gets wider than the phone', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, 'the overflow shows on the narrow phone viewport');
+    const line = "const week = plan.filter((t) => t.priority === 'high' && t.day === 'monday');";
+    await mockClaude(page, [`Hier der Filter:\n\n\`\`\`ts\n${line}\n\`\`\`\n\nDanach sortieren.`]);
+    await setUp(page);
+    await send(page, 'Wie filtere ich?');
+    const answer = page.getByTestId('msg-assistant').first();
+    await expect(answer.locator('pre')).toContainText(line);
+    await expect(answer).toContainText('Danach sortieren.');
+
+    const widths = await page.evaluate(() => {
+      const pre = document.querySelector('[data-testid="msg-assistant"] pre')!;
+      return {
+        scroll: document.documentElement.scrollWidth,
+        client: document.documentElement.clientWidth,
+        preScroll: pre.scrollWidth,
+        preClient: pre.clientWidth,
+      };
+    });
+    expect(widths.scroll).toBe(widths.client);
+    // The code block scrolls by itself instead of widening the page.
+    expect(widths.preScroll).toBeGreaterThan(widths.preClient);
   });
 });

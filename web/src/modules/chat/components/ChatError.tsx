@@ -28,6 +28,14 @@ const LOCAL_CODES: readonly string[] = [
 const AI_SETTINGS_CODES: readonly string[] = ['auth', 'billing', 'permission', 'not-configured'];
 /** The fix is in this chat's settings (model, options, length). */
 const CHAT_SETTINGS_CODES: readonly string[] = ['model-not-found', 'bad-request', 'truncated'];
+/** Sending the same request again cannot help: the key, credit, access, model or setup must change first. */
+const NO_RETRY_CODES: readonly string[] = [
+  'auth',
+  'permission',
+  'billing',
+  'model-not-found',
+  'not-configured',
+];
 /** The provider's console helps (key, credit, model access). */
 const CONSOLE_CODES: readonly string[] = ['auth', 'billing', 'permission'];
 
@@ -43,7 +51,7 @@ export function primaryAction(code: string, hasNewChat: boolean): Primary {
 
 /**
  * The calm card under a failed answer: what happened, why, and where to fix it (one primary action),
- * plus "Erneut versuchen", "Verbindung testen" and folded technical details. Never shows the key or
+ * plus "Erneut versuchen" (only where sending again can help), "Verbindung testen" and folded technical details. Never shows the key or
  * any message text – only provider, model, HTTP status, request id and the provider's own message.
  */
 export function ChatError({
@@ -113,7 +121,8 @@ export function ChatError({
   const primary = local ? undefined : primaryAction(code, !!onNewChat);
   const showTest = !!onTest && !local && !(isPaused && paused !== 'paused');
   const showConsole = !!consoleUrl && CONSOLE_CODES.includes(code);
-  const showRetry = canRetry && code !== 'aborted' && code !== 'no-thread';
+  const showRetry =
+    canRetry && code !== 'aborted' && code !== 'no-thread' && !NO_RETRY_CODES.includes(code);
 
   async function runTest() {
     if (!onTest) return;

@@ -135,6 +135,9 @@ button.setupBadge:focus-visible,
 }
 .msg {
   display: grid;
+  /* One column that may shrink below its content: without it the implicit `auto` track takes the min-content
+     width of the answer (a long line in a code block) and the message, then the page, grows past the phone. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
   min-width: 0;
 }
@@ -164,10 +167,27 @@ button.setupBadge:focus-visible,
   margin-block-end: var(--space-1);
   font-size: var(--text-meta);
 }
-.userActions {
+/* One row: the quiet edit button left of the bubble; bottom-aligned, so its centre meets the bubble's last line
+   (button 40 px; last line 24 px + 8 px padding below). */
+.userRow {
   display: flex;
+  align-items: flex-end;
   justify-content: flex-end;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
+}
+/* Quiet icon buttons on messages (edit, copy, note, regenerate): no chip, muted ink, the chip only on hover and
+   focus; the shared 44 px hit area stays. Doubled class: wins over the icon button's own chip. */
+.msg .quietIcon.quietIcon {
+  flex: none;
+  background: transparent;
   color: var(--text-muted);
+}
+.msg .quietIcon.quietIcon:hover:not(:disabled),
+.msg .quietIcon.quietIcon:focus-visible {
+  background: var(--surface-2);
+  color: var(--text);
 }
 .user .editor {
   justify-self: stretch;
@@ -222,10 +242,34 @@ button.setupBadge:focus-visible,
 .answerBadge[data-tier='top'] .tierDot {
   background: var(--warning-ink);
 }
+/* Actions and the figures' summary share one row: the actions float at the start, the summary (its own block
+   formatting context, never wider than its text) sits beside them or, when there is no room, below; the opened
+   figures clear the actions and run below the row. */
+.answerFoot {
+  display: flow-root;
+}
 .answerActions {
+  float: inline-start;
   display: flex;
+  align-items: center;
   gap: var(--space-1);
-  color: var(--text-muted);
+  min-height: var(--touch);
+  margin-inline-end: var(--space-2);
+}
+.answerFoot .figures > summary {
+  width: fit-content;
+  max-width: 100%;
+  white-space: nowrap;
+}
+.answerFoot > .usage {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  margin: 0;
+}
+.figureBody {
+  clear: both;
+  padding-block-end: var(--space-2);
 }
 /* Messages that appear after the chat was opened come in softly; the history present at the start stays still. */
 .fresh {
@@ -251,6 +295,7 @@ button.setupBadge:focus-visible,
   padding-block: var(--space-2);
 }
 .body {
+  min-width: 0;
   overflow-wrap: anywhere;
   line-height: var(--leading);
 }
@@ -260,6 +305,8 @@ button.setupBadge:focus-visible,
 .body pre {
   margin: 0 0 var(--space-2);
   padding: var(--space-3);
+  /* Room for the copy button at the end of the first line, so it never covers the code at rest. */
+  padding-inline-end: calc(var(--touch) + var(--space-2));
   overflow-x: auto;
   border-radius: var(--radius-md);
   background: var(--surface-2);
@@ -449,9 +496,31 @@ button.setupBadge:focus-visible,
 .figures > summary {
   display: flex;
   align-items: center;
+  gap: var(--space-1);
   min-height: var(--touch);
   cursor: pointer;
+  list-style: none;
   font-variant-numeric: tabular-nums;
+}
+.figures > summary::-webkit-details-marker {
+  display: none;
+}
+.figures > summary:hover {
+  color: var(--text);
+}
+/* The fold's chevron turns when open (transform only). */
+.chevron {
+  display: inline-flex;
+  flex: none;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.figures[open] > summary .chevron {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
 }
 .figureList {
   display: grid;
@@ -515,6 +584,15 @@ button.setupBadge:focus-visible,
 .tipActions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: var(--space-1);
   align-items: center;
+}
+/* „Ausblenden“ / „Spartipps abschalten“: quiet text buttons, narrow padding, still 44 px high. */
+.tipActions .tipQuiet {
+  padding-inline: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.tipActions .tipQuiet:hover:not(:disabled) {
+  color: var(--text);
 }

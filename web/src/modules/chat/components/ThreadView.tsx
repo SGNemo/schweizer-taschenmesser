@@ -561,6 +561,7 @@ export function ThreadView({
         <div className={styles.composerRow}>
           <TextArea
             label={tChat.placeholder}
+            labelHidden
             placeholder={tChat.placeholder}
             value={text}
             rows={2}

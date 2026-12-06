@@ -193,6 +193,7 @@ export const chat: Strings['chat'] & ChatStrings = {
     attachments: 'Attached data',
     system: 'Instruction',
     question: 'Your question',
+    splitValue: (tokens: string, percent: string) => `approx. ${tokens} · ${percent}`,
     splitNote: 'Split estimated by share of characters; the total comes from the provider.',
     missing: 'The provider sent no token figures for this answer.',
   },

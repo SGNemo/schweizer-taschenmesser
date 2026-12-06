@@ -74,6 +74,25 @@ describe('chat error card', () => {
     expect(within(card).queryByTestId('chat-error-console')).toBeNull();
   });
 
+  it('offers no retry where sending again cannot help', () => {
+    for (const code of [
+      'auth',
+      'permission',
+      'billing',
+      'model-not-found',
+      'not-configured',
+    ] as const) {
+      const { card } = renderCard({ code });
+      expect(within(card).queryByTestId('chat-error-retry')).toBeNull();
+      cleanup();
+    }
+    for (const code of ['rate-limit', 'overloaded', 'server', 'network', 'bad-request'] as const) {
+      const { card } = renderCard({ code });
+      expect(within(card).getByTestId('chat-error-retry')).toBeInTheDocument();
+      cleanup();
+    }
+  });
+
   it('a rate limit says how long to wait and offers retry first', () => {
     const { card } = renderCard({ code: 'rate-limit', retryAfterMs: 30_000 });
     expect(card).toHaveTextContent('Versuche es in 30 Sekunden noch einmal.');

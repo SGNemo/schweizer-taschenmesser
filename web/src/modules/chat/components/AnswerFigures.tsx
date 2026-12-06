@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { numberFormat } from '@/core/i18n/format';
 import { tChat } from '@/strings.chat';
+import { Icon } from '@/ui';
 import styles from '../chat.module.css';
 import type { Message } from '../schema';
 import { answerFigures, type InputSplit } from '../tokens';
@@ -42,51 +43,58 @@ export function AnswerFigures({ message }: { message: Message }) {
           {summary}
           {cost && !local ? ` · ${cost}` : ''}
         </span>
+        <span className={styles.chevron} aria-hidden="true">
+          <Icon name="chevronDown" size={16} />
+        </span>
       </summary>
-      <dl className={styles.figureList}>
-        <dt>{f.input}</dt>
-        <dd>{formatTokens(figures.input)}</dd>
-        {figures.cacheRead > 0 ? (
-          <>
-            <dt className={styles.figureSub}>{f.cacheRead}</dt>
-            <dd>{formatTokens(figures.cacheRead)}</dd>
-          </>
+      <div className={styles.figureBody}>
+        <dl className={styles.figureList}>
+          <dt>{f.input}</dt>
+          <dd>{formatTokens(figures.input)}</dd>
+          {figures.cacheRead > 0 ? (
+            <>
+              <dt className={styles.figureSub}>{f.cacheRead}</dt>
+              <dd>{formatTokens(figures.cacheRead)}</dd>
+            </>
+          ) : null}
+          {figures.cacheWrite > 0 ? (
+            <>
+              <dt className={styles.figureSub}>{f.cacheWrite}</dt>
+              <dd>{formatTokens(figures.cacheWrite)}</dd>
+            </>
+          ) : null}
+          <dt>{f.output}</dt>
+          <dd>{formatTokens(figures.output)}</dd>
+          {local ? null : (
+            <>
+              <dt>{f.costLabel}</dt>
+              <dd>{cost ?? f.costUnknown}</dd>
+            </>
+          )}
+        </dl>
+        {local ? null : <p className={styles.figureNote}>{f.fromProvider}</p>}
+        {figures.split ? (
+          <div className={styles.figureSplit}>
+            <p className={styles.figureTitle}>{f.splitTitle}</p>
+            <dl className={styles.figureList}>
+              {SPLIT_ROWS.filter((key) => Math.round(figures.split![key]) > 0).map((key) => {
+                const tokens = formatTokens(figures.split![key]);
+                return (
+                  <Fragment key={key}>
+                    <dt>{f[key]}</dt>
+                    <dd>
+                      {figures.input > 0
+                        ? f.splitValue(tokens, percent.format(figures.split![key] / figures.input))
+                        : tokens}
+                    </dd>
+                  </Fragment>
+                );
+              })}
+            </dl>
+            <p className={styles.figureNote}>{f.splitNote}</p>
+          </div>
         ) : null}
-        {figures.cacheWrite > 0 ? (
-          <>
-            <dt className={styles.figureSub}>{f.cacheWrite}</dt>
-            <dd>{formatTokens(figures.cacheWrite)}</dd>
-          </>
-        ) : null}
-        <dt>{f.output}</dt>
-        <dd>{formatTokens(figures.output)}</dd>
-        {local ? null : (
-          <>
-            <dt>{f.costLabel}</dt>
-            <dd>{cost ?? f.costUnknown}</dd>
-          </>
-        )}
-      </dl>
-      {local ? null : <p className={styles.figureNote}>{f.fromProvider}</p>}
-      {figures.split ? (
-        <div className={styles.figureSplit}>
-          <p className={styles.figureTitle}>{f.splitTitle}</p>
-          <dl className={styles.figureList}>
-            {SPLIT_ROWS.map((key) => (
-              <Fragment key={key}>
-                <dt>{f[key]}</dt>
-                <dd>
-                  {formatTokens(figures.split![key])}
-                  {figures.input > 0
-                    ? ` · ${percent.format(figures.split![key] / figures.input)}`
-                    : ''}
-                </dd>
-              </Fragment>
-            ))}
-          </dl>
-          <p className={styles.figureNote}>{f.splitNote}</p>
-        </div>
-      ) : null}
+      </div>
     </details>
   );
 }

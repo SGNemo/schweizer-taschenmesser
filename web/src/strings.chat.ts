@@ -161,6 +161,8 @@ export const deChat = {
     attachments: 'Angehängte Daten',
     system: 'Anweisung',
     question: 'Deine Frage',
+    /** One row of the estimated split: rounded tokens and their share of the input. */
+    splitValue: (tokens: string, percent: string) => `ca. ${tokens} · ${percent}`,
     splitNote: 'Aufteilung nach Zeichenanteil geschätzt; die Summe stammt vom Anbieter.',
     missing: 'Der Anbieter hat für diese Antwort keine Token-Zahlen geliefert.',
   },

@@ -215,7 +215,20 @@ export function MessageView({
         {editing ? (
           editor
         ) : (
-          <>
+          // One row: the quiet edit button on the bubble's left, its centre on the bubble's last line.
+          <div className={styles.userRow}>
+            {!busy ? (
+              <IconButton
+                label={tChat.edit}
+                className={styles.quietIcon}
+                onClick={() => {
+                  setDraft(message.content);
+                  setEditing(true);
+                }}
+              >
+                <Icon name="edit" size={16} />
+              </IconButton>
+            ) : null}
             <div className={styles.bubble}>
               {message.context ? (
                 <p className={styles.attached}>
@@ -225,20 +238,7 @@ export function MessageView({
               ) : null}
               <p className={styles.userText}>{message.content}</p>
             </div>
-            {!busy ? (
-              <div className={styles.userActions}>
-                <IconButton
-                  label={tChat.edit}
-                  onClick={() => {
-                    setDraft(message.content);
-                    setEditing(true);
-                  }}
-                >
-                  <Icon name="edit" size={16} />
-                </IconButton>
-              </div>
-            ) : null}
-          </>
+          </div>
         )}
       </article>
     );
@@ -276,20 +276,36 @@ export function MessageView({
           ) : null}
         </p>
       ) : null}
-      <div className={styles.answerActions}>
-        <IconButton label={tChat.copy} onClick={() => void copy(message.content)}>
-          <Icon name="copy" size={16} />
-        </IconButton>
-        <IconButton label={tChat.saveAsNote} onClick={() => void saveAsNote(message.content)}>
-          <Icon name="note" size={16} />
-        </IconButton>
-        {isLastAnswer && !busy ? (
-          <IconButton label={tChat.regenerate} onClick={onRegenerate}>
-            <Icon name="reset" size={16} />
+      {/* One row: the quiet actions, then the figures' summary (it wraps below on a narrow screen); the
+          opened figures run below the row. */}
+      <div className={styles.answerFoot}>
+        <div className={styles.answerActions}>
+          <IconButton
+            label={tChat.copy}
+            className={styles.quietIcon}
+            onClick={() => void copy(message.content)}
+          >
+            <Icon name="copy" size={16} />
           </IconButton>
-        ) : null}
+          <IconButton
+            label={tChat.saveAsNote}
+            className={styles.quietIcon}
+            onClick={() => void saveAsNote(message.content)}
+          >
+            <Icon name="note" size={16} />
+          </IconButton>
+          {isLastAnswer && !busy ? (
+            <IconButton
+              label={tChat.regenerate}
+              className={styles.quietIcon}
+              onClick={onRegenerate}
+            >
+              <Icon name="reset" size={16} />
+            </IconButton>
+          ) : null}
+        </div>
+        <AnswerFigures message={message} />
       </div>
-      <AnswerFigures message={message} />
     </article>
   );
 }

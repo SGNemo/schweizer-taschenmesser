@@ -36,7 +36,9 @@ describe('AnswerFigures', () => {
     expect(box).toHaveTextContent(tChat.figures.splitTitle);
     expect(box).toHaveTextContent(tChat.figures.splitNote);
     expect(within(box).getByText(tChat.figures.history)).toBeInTheDocument();
-    expect(box).toHaveTextContent('60 %');
+    // Rounded tokens and their share; a part with no tokens (no attachments) gets no row.
+    expect(box).toHaveTextContent(tChat.figures.splitValue('600', '60 %'));
+    expect(within(box).queryByText(tChat.figures.attachments)).toBeNull();
   });
 
   it('shows no split and no cache rows when the answer has neither', () => {

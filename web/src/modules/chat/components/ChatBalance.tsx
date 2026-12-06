@@ -1,4 +1,5 @@
 import { tChat } from '@/strings.chat';
+import { Icon } from '@/ui';
 import styles from '../chat.module.css';
 import type { Thread } from '../schema';
 import { threadBalance } from '../tokens';
@@ -43,6 +44,9 @@ export function ChatBalance({
         <span>
           {tChat.balance.title}: {summary}
           {cost ? ` · ${cost}` : ''}
+        </span>
+        <span className={styles.chevron} aria-hidden="true">
+          <Icon name="chevronDown" size={16} />
         </span>
       </summary>
       <dl className={styles.figureList}>

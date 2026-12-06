@@ -27,7 +27,9 @@ export function useHiddenTips(threadId: string): {
 
 /**
  * A saving tip: a calm inline note (info icon, no warning colour), optional and never blocking. Every
- * tip can be hidden for this chat, and all of them switched off (module setting).
+ * tip can be hidden for this chat, and all of them switched off (module setting). Below the text one
+ * wrapping row: the tip's action as a normal button, „Ausblenden“ and „Spartipps abschalten“ as quiet
+ * text buttons beside it.
  */
 export function SavingTip({
   tip,
@@ -54,12 +56,12 @@ export function SavingTip({
           <div className={styles.tipActions}>
             {action ? <Button onClick={action.onClick}>{action.label}</Button> : null}
             {onHide ? (
-              <Button variant="ghost" onClick={onHide}>
+              <Button variant="ghost" className={styles.tipQuiet} onClick={onHide}>
                 {tChat.tips.hide}
               </Button>
             ) : null}
             {onOff ? (
-              <Button variant="ghost" onClick={onOff}>
+              <Button variant="ghost" className={styles.tipQuiet} onClick={onOff}>
                 {tChat.tips.off}
               </Button>
             ) : null}
