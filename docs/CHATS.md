@@ -44,7 +44,6 @@ Not stored in this file: `npm run chats:sync` prints the list from GitHub (`chat
 - Chats starten: `fix/ui6-head-heights` (U41); nach 0b-8 Bildschirmfotos neu.
 - Website – Bilder, sobald die App steht: Chat nach [design/site/SLOTS.md](design/site/SLOTS.md) starten (sechs Slots).
 - HN-L9 b: Zeit bis zum Einfrieren in `design/sync-lan/CONCEPT.md` §9 nachtragen.
-- Offen: `web/e2e/seed/open-hold.seed.spec.ts:191` (Musik, Layout-Shift bei CPU 4×) instabil auf `develop`; eigener Fix-PR.
 
 ## Hotspots (announce first)
 
