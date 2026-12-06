@@ -4,7 +4,11 @@ import { openEditor } from './money-helpers';
 
 async function addTask(page: Page, title: string) {
   await page.goto('/todos?list=inbox');
-  await page.locator('[data-page-action]:visible, [data-testid="bottom-plus"]:visible').click();
+  // The phone's plus is the quick capture until the page has registered its own action: wait for that one.
+  const plus = page.locator(
+    '[data-page-action]:visible, [data-testid="bottom-plus"][data-plus="page"]:visible',
+  );
+  await plus.click();
   await page.getByRole('dialog').getByLabel('Titel').fill(title);
   await page
     .getByRole('dialog')
@@ -18,6 +22,8 @@ async function deleteTask(page: Page, title: string) {
   await openEditor(page, page.getByRole('button', { name: new RegExp(title) }));
   await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0); // write finished
+  // the list has seen the delete: leaving the page earlier can cut the write off under load
+  await expect(page.getByRole('checkbox', { name: title })).toHaveCount(0);
 }
 
 async function titles(page: Page): Promise<string[]> {

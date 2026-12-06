@@ -10,9 +10,9 @@ import { audit, enable, fake, fakeCalls, fakeGet } from './exchangeHelpers';
 const card = (page: Page, name: string) =>
   page.getByTestId('exchange-file').filter({ hasText: name.slice(-8) });
 
-/** „Datei“: the head's button on a wide window, the bottom bar's plus on a narrow one. */
+/** „Datei“: the head's button on a wide window, the bottom bar's plus („Neu: Datei“) on a narrow one. */
 const pickButton = (page: Page) =>
-  page.getByTestId('exchange-pick').or(page.getByRole('button', { name: 'Datei senden' }));
+  page.locator('[data-page-action]:visible, [data-testid="bottom-plus"]:visible');
 
 async function pcOn(page: Page) {
   await enable(page, 'desktop');
@@ -170,7 +170,8 @@ test('phone: the plus picks a file for the PC; a received one can be shared and 
   await enable(page, 'android');
   await page.goto('/exchange');
   await fake(page, 'pickNext', ['Scan.pdf']);
-  await page.getByRole('button', { name: 'Datei senden' }).click();
+  await expect(page.getByTestId('bottom-plus')).toHaveAccessibleName('Neu: Datei');
+  await pickButton(page).click();
   await expect(card(page, 'Scan.pdf')).toContainText('Angekommen', { timeout: 10_000 });
 
   await fake(page, 'fileArrives', 'Ticket.pdf', 120_000);
