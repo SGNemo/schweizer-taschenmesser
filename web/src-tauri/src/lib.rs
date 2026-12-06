@@ -61,6 +61,8 @@ mod remote_programs;
 #[cfg(any(mobile, test))]
 mod remote_client;
 #[cfg(desktop)]
+mod screenshot;
+#[cfg(desktop)]
 mod system;
 #[cfg(desktop)]
 mod texts;
@@ -215,6 +217,7 @@ pub fn run() {
             bank_folder::bank_folder_forget,
             bank_folder::bank_folder_list,
             bank_folder::bank_folder_read,
+            screenshot::screen_snip,
             downloads::downloads_pause,
             downloads::downloads_resume,
             downloads::downloads_remove,

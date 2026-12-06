@@ -5823,6 +5823,7 @@ dependencies = [
  "taschenmesser-os-association",
  "taschenmesser-pc-tune",
  "taschenmesser-remote-input",
+ "taschenmesser-screen-snip",
  "taschenmesser-system-info",
  "taschenmesser-thumbs",
  "taschenmesser-torrent",
@@ -5957,6 +5958,14 @@ dependencies = [
 name = "taschenmesser-remote-input"
 version = "0.1.0"
 dependencies = [
+ "windows 0.61.3",
+]
+
+[[package]]
+name = "taschenmesser-screen-snip"
+version = "0.1.0"
+dependencies = [
+ "png 0.18.1",
  "windows 0.61.3",
 ]
 

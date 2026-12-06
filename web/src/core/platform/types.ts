@@ -859,6 +859,46 @@ export interface BankFolderFile {
   modified: number;
 }
 
+/** Texts of the native snip overlay, in the app's language. */
+export interface SnipTexts {
+  /** Before anything is selected. */
+  idle: string;
+  /** While a region can be adjusted. */
+  adjust: string;
+  confirm: string;
+  cancel: string;
+}
+
+/** Trigger to frozen picture and to overlay on screen, measured natively (ms). */
+export interface SnipTimings {
+  captureMs: number;
+  shownMs: number;
+}
+
+export type SnipResult =
+  | {
+      status: 'done';
+      png: Uint8Array;
+      width: number;
+      height: number;
+      /** True when the picture is already on the clipboard. */
+      copied: boolean;
+      timings: SnipTimings;
+    }
+  | { status: 'cancelled'; timings?: SnipTimings }
+  /** Not available here (not Windows): use the browser's capture instead. */
+  | { status: 'unsupported' }
+  | { status: 'failed' };
+
+/**
+ * The screenshot tool's native snip (Windows desktop app): the screens freeze dimmed, the user drags a
+ * region or clicks a window, the picture lands on the clipboard and comes back here. Nothing is stored.
+ */
+export interface SnipService {
+  /** `hideSelf`: keep Nemo's own windows out of the picture (the system snipping tool's behaviour). */
+  capture(texts: SnipTexts, opts: { hideSelf: boolean }): Promise<SnipResult>;
+}
+
 /**
  * The one watched folder for bank exports (desktop only, off by default). Rust opens the folder
  * dialog and keeps the folder; nothing here takes a path. Read-only.
@@ -1050,6 +1090,8 @@ export interface PlatformService {
   localModel: LocalModelService;
   desktop: DesktopService;
   share: ShareService;
+  /** Native screen snip of the screenshot tool (Windows desktop app only; absent elsewhere). */
+  snip?: SnipService;
   /** The watched folder for bank exports (desktop only; optional so existing fakes keep compiling). */
   bankFolder?: BankFolderService;
   /** Payment notifications as suggestions (Android APK only; finance package 5). */
