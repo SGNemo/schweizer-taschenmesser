@@ -11,6 +11,7 @@ import type { PlatformKind, PlatformService } from '@/core/platform/types';
 import { createWebPlatform } from '@/core/platform/web';
 import { useSyncStatus } from '@/core/sync/status';
 import { setNow } from '@/core/time/now';
+import { Progress } from '@/ui';
 import { driveTone } from '../lines';
 import StatusPage from '../routes/StatusPage';
 
@@ -109,6 +110,13 @@ describe('state scene', () => {
     expect(scene().querySelectorAll('[data-mood="missing"]').length).toBeGreaterThan(0);
     expect(scene().querySelectorAll('[data-mood="look"]')).toHaveLength(0);
     expect(within(scene()).queryAllByRole('link')).toEqual([]);
+    // The dial's count is also visible words, hidden from assistive tech (the dial's label says it once).
+    const count = screen.getByTestId('device-scene-count');
+    expect(count).toHaveTextContent('5 von 6 Zeilen in Ordnung');
+    expect(count).toHaveAttribute('aria-hidden', 'true');
+    expect(within(scene()).getAllByText('5 von 6 Zeilen in Ordnung')).toHaveLength(1);
+    // The browser has no live reading: no vitals on the scene.
+    expect(screen.queryByTestId('device-vitals')).toBeNull();
   });
 
   it('calm: with a backup and nothing to look at, the module gradient and "Nichts Dringendes"', async () => {
@@ -184,11 +192,54 @@ describe('status board meters', () => {
     expect(bar).toHaveAttribute('aria-valuenow', '25');
   });
 
+  it('a trace above zero is drawn as a sliver (2 %), while the bar still announces 0', () => {
+    render(<Progress thin minFill={0.02} value={0.1} max={50_000} label="Speicher" />);
+    const bar = screen.getByRole('progressbar', { name: 'Speicher' });
+    expect(bar).toHaveAttribute('aria-valuenow', '0');
+    expect((bar.firstElementChild as HTMLElement).style.transform).toBe('scaleX(0.02)');
+    document.body.innerHTML = '';
+    render(<Progress thin minFill={0.02} value={0} max={50_000} label="Leer" />);
+    const empty = screen.getByRole('progressbar', { name: 'Leer' });
+    expect((empty.firstElementChild as HTMLElement).style.transform).toBe('scaleX(0)');
+  });
+
   it('"Von Hand" has no bar and shows the line\'s own icon (a fact)', async () => {
     await show(platform('web'));
     const line = screen.getByTestId('device-next-backup');
     expect(within(line).queryByRole('progressbar')).toBeNull();
     expect(line).toHaveAttribute('data-mood', 'plain');
+  });
+});
+
+describe('scene vitals (desktop)', () => {
+  it('processor, memory and battery as small rings on the scene, from the one live reading; no links, no test ids', async () => {
+    const p = platform('desktop');
+    const read = vi.spyOn(p.system, 'info');
+    await show(p);
+    const vitals = screen.getByTestId('device-vitals');
+    expect(within(vitals).getByRole('img', { name: /^Prozessor: \d+ %$/ })).toBeVisible();
+    expect(within(vitals).getByRole('img', { name: /^Arbeitsspeicher: \d+ %$/ })).toBeVisible();
+    expect(within(vitals).getByRole('img', { name: 'Akku: 64 %' })).toBeVisible();
+    expect(within(vitals).queryAllByRole('link')).toEqual([]);
+    // One reader for the scene and the tiles: one reading on open, not two.
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it('no battery: only processor and memory', async () => {
+    await show(
+      platform('desktop', { info: (base) => ({ ...base, battery: null }), noBatteryHealth: true }),
+    );
+    expect(within(screen.getByTestId('device-vitals')).getAllByRole('img')).toHaveLength(2);
+    expect(document.body.innerHTML).not.toMatch(/Akku|Batterie/);
+  });
+
+  it('paused before the first reading: no vitals, nothing read', async () => {
+    localStorage.setItem('tm-device-live-paused', '1');
+    const p = platform('desktop');
+    const read = vi.spyOn(p.system, 'info');
+    await show(p);
+    expect(read).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('device-vitals')).toBeNull();
   });
 });
 

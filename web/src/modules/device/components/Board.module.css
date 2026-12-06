@@ -32,7 +32,7 @@
   width: 7.5rem;
   height: 7.5rem;
 }
-.dial svg {
+.dial > svg {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -51,8 +51,14 @@
 .segment[data-mood='plain'] {
   stroke: var(--module-color, var(--accent));
 }
+/* Needs a look: the warning hue and a wider stroke, so the segment stands out by shape too, not by colour alone. */
 .segment[data-mood='look'] {
   stroke: var(--warning);
+  stroke-width: 14;
+}
+/* "Ruhig" turns the warning hue into the same calm ink as the module hue: the segment takes the text ink instead. */
+:global(:root[data-color='calm']) .segment[data-mood='look'] {
+  stroke: var(--text);
 }
 /* Not made yet: a dashed outline in the neutral ink, no fill, no warning. */
 .segment[data-mood='missing'] {
@@ -80,6 +86,39 @@
   font-weight: var(--weight-semibold);
   line-height: var(--leading-tight);
   overflow-wrap: anywhere;
+}
+/* The dial's count in words, quieter under the sentence by size and weight only: --text-muted falls to 3.3:1 on the
+   module gradient's strong end, so the band keeps --text. */
+.sceneCount {
+  margin: calc(-1 * var(--space-2)) 0 0;
+  color: var(--text);
+  font-size: var(--text-label);
+  font-variant-numeric: var(--font-num);
+}
+/* Desktop: the vitals take the band's right side. */
+.scene[data-vitals] {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.vitals {
+  display: flex;
+  gap: var(--space-5);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.vital {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+}
+/* The ring's track is --surface-2, which vanishes on the band's sunken and tinted grounds: on the band it is a light
+   step of the text ink instead, so the ring always reads as a share of a whole. */
+.vital svg circle:first-of-type {
+  stroke: color-mix(in srgb, var(--text) 14%, transparent);
+}
+.vitalName {
+  color: var(--text);
+  font-size: var(--text-meta);
 }
 .chips {
   display: flex;
@@ -191,7 +230,8 @@
 
 @media (max-width: 36rem) {
   /* Phone: the dial over the text. */
-  .scene {
+  .scene,
+  .scene[data-vitals] {
     grid-template-columns: minmax(0, 1fr);
     justify-items: start;
     gap: var(--space-4);
@@ -203,10 +243,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dial svg {
+  .dial > svg {
     animation: none;
   }
 }
-:global(:root[data-motion='reduce']) .dial svg {
+:global(:root[data-motion='reduce']) .dial > svg {
   animation: none;
 }

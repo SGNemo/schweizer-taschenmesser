@@ -9,6 +9,8 @@
 .board {
   display: grid;
   gap: var(--grid-gap);
+  /* Each card as tall as its lines: a short card (Sync) is not stretched to a half-empty one. */
+  align-items: start;
   grid-template-columns: minmax(0, 1fr);
 }
 @container (min-width: 36rem) {

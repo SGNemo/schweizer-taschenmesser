@@ -1,8 +1,10 @@
 import { Link } from 'react-router';
 import { formatNumber } from '@/core/i18n/format';
 import type { StatusLine } from '@/core/status/lines';
-import { Icon, type IconName } from '@/ui';
+import type { SystemInfo } from '@/core/platform/system';
+import { Icon, Ring, type IconName } from '@/ui';
 import { moodOf, type DeviceLine } from '../lines';
+import { formatPercent, loadLevel, percentOf } from '../system';
 import styles from './Board.module.css';
 import { tDevice } from '@/strings.device';
 
@@ -28,12 +30,16 @@ const arc = (from: number, to: number) =>
  * fact), the warning hue for a line that needs a look, a dashed neutral outline for what is not made yet. The centre
  * says the whole in one icon; the dial's label says it in words.
  */
-function Dial({ lines, mood }: { lines: readonly DeviceLine[]; mood: SceneMood }) {
-  const n = lines.length;
-  const ok = lines.filter((l) => {
+/** Lines that are fine – a check or a plain fact. */
+const okCount = (lines: readonly DeviceLine[]) =>
+  lines.filter((l) => {
     const m = moodOf(l);
     return m === 'fine' || m === 'plain';
   }).length;
+
+function Dial({ lines, mood }: { lines: readonly DeviceLine[]; mood: SceneMood }) {
+  const n = lines.length;
+  const ok = okCount(lines);
   const gap = n > 1 ? 6 : 0;
   const step = 360 / Math.max(1, n);
   const centre: IconName =
@@ -66,6 +72,39 @@ function Dial({ lines, mood }: { lines: readonly DeviceLine[]; mood: SceneMood }
 }
 
 /**
+ * The desktop's vitals on the scene's right: processor, memory and – only with a battery – its charge, each a small
+ * ring with the value inside and its name under it. The ring's label says both ("Prozessor: 14 %"), so the visible
+ * name is hidden from assistive tech. Read from the page's one live reading (no loop of their own); no links.
+ */
+function Vitals({ info }: { info: SystemInfo }) {
+  const l = tDevice.live;
+  const cpu = Math.round(info.cpu.usagePercent);
+  const ram = percentOf(info.memory.usedBytes, info.memory.totalBytes);
+  const battery = info.battery?.percent ?? null;
+  const items: { id: string; label: string; pct: number; full: boolean }[] = [
+    { id: 'cpu', label: l.cpu, pct: cpu, full: loadLevel(cpu) === 'full' },
+    { id: 'memory', label: l.memory, pct: ram, full: loadLevel(ram) === 'full' },
+  ];
+  // A low battery (≤ 10 %) takes the warning hue like its tile; the ring's label and the tile say it in words.
+  if (battery !== null)
+    items.push({ id: 'battery', label: l.battery, pct: battery, full: battery <= 10 });
+  return (
+    <ul className={styles.vitals} aria-label={l.title} data-testid="device-vitals">
+      {items.map((v) => (
+        <li key={v.id} className={styles.vital}>
+          <Ring percent={v.pct} level={v.full ? 'full' : 'ok'} size="sm" label={v.label}>
+            {formatPercent(v.pct)}
+          </Ring>
+          <span className={styles.vitalName} aria-hidden="true">
+            {v.label}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
  * The state scene at the top of "Gerätestatus": a band whose ground follows the state (the module's gradient while
  * all is calm, a neutral wash while only the backup is missing – never a warning –, a soft warning wash when a line
  * needs a look), with the dial, the head's sentence and one link per line that needs a look. Text on the band is
@@ -75,10 +114,13 @@ export function StateScene({
   lines,
   look,
   noBackup,
+  vitals = null,
 }: {
   lines: readonly DeviceLine[];
   look: readonly StatusLine[];
   noBackup: boolean;
+  /** The desktop's live reading (none on the phone and in the browser): fills the scene's right with vitals. */
+  vitals?: SystemInfo | null;
 }) {
   const mood = sceneMood(look, noBackup);
   // With lines that need a look, the head's figure in words ("1 braucht einen Blick"); the links below name the lines.
@@ -89,10 +131,19 @@ export function StateScene({
         ? tDevice.summary.noBackup
         : tDevice.summary.ok;
   return (
-    <div className={styles.scene} data-mood={mood} data-testid="device-scene">
+    <div
+      className={styles.scene}
+      data-mood={mood}
+      data-vitals={vitals ? '' : undefined}
+      data-testid="device-scene"
+    >
       <Dial lines={lines} mood={mood} />
       <div className={styles.sceneText}>
         <p className={styles.sceneLead}>{sentence}</p>
+        {/* The dial's count as visible words; the dial's own label already says it to assistive tech. */}
+        <p className={styles.sceneCount} aria-hidden="true" data-testid="device-scene-count">
+          {tDevice.page.dial(okCount(lines), lines.length)}
+        </p>
         {look.length > 0 ? (
           <div className={styles.chips}>
             {look.map((l) => (
@@ -105,6 +156,7 @@ export function StateScene({
           </div>
         ) : null}
       </div>
+      {vitals ? <Vitals info={vitals} /> : null}
     </div>
   );
 }

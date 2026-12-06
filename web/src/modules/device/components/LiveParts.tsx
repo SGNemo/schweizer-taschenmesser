@@ -10,7 +10,7 @@ import styles from './Facts.module.css';
  */
 
 /**
- * History as a line with a soft area under it: the module's hue fading to transparent. `max` fixes the top (100 for
+ * History as a line with a soft area under it: the module's hue fading to a faint floor. `max` fixes the top (100 for
  * a share); without it the curve's own highest value is the top. Fewer than two values draw nothing.
  */
 export function AreaSpark({
@@ -26,11 +26,9 @@ export function AreaSpark({
   if (values.length < 2) return null;
   const id = `spark-${raw.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const top = Math.max(max ?? 0, ...values, 1e-9);
-  const pts = values.map((v, i) => {
-    const x = (i / (values.length - 1)) * 100;
-    const y = 30 - (Math.max(0, v) / top) * 28;
-    return `${x.toFixed(2)} ${y.toFixed(2)}`;
-  });
+  const ys = values.map((v) => 30 - (Math.max(0, v) / top) * 28);
+  const peak = Math.min(...ys); // The curve's highest point (smallest y): the gradient starts there.
+  const pts = ys.map((y, i) => `${((i / (values.length - 1)) * 100).toFixed(2)} ${y.toFixed(2)}`);
   const line = `M${pts.join('L')}`;
   return (
     <svg
@@ -43,7 +41,17 @@ export function AreaSpark({
       focusable="false"
     >
       <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+        {/* In the chart's own units, from the curve's peak down to the floor: a low or flat series (a 14 % load on
+            the shared 0–100 scale) still gets its tinted area – a box-relative gradient has no height to run over
+            for a flat line and fades a thin band to nothing. */}
+        <linearGradient
+          id={id}
+          gradientUnits="userSpaceOnUse"
+          x1="0"
+          y1={Math.min(peak, 29).toFixed(2)}
+          x2="0"
+          y2="30"
+        >
           <stop offset="0%" className={styles.areaStopTop} />
           <stop offset="100%" className={styles.areaStopBottom} />
         </linearGradient>

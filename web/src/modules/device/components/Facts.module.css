@@ -93,7 +93,7 @@
 }
 .areaStopBottom {
   stop-color: var(--module-color, var(--accent));
-  stop-opacity: 0;
+  stop-opacity: 0.06;
 }
 .areaLine {
   fill: none;

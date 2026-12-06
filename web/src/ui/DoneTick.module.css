@@ -38,6 +38,8 @@
   pointer-events: none;
   transition: transform var(--dur-fast) var(--ease-out);
 }
+/* The check spans about 55 % of the ring (14 px of 26 incl. the round caps), its box centred; the long arm sits a
+   touch low (y 4–12.5 of 16) so the mark reads optically centred. */
 .glyph {
   width: 1rem;
   height: 1rem;
@@ -63,10 +65,11 @@
   pointer-events: none;
 }
 
-/* Done: a quiet tint of the hue, the check in a darker (light) / lighter (dark) step of it – ≥ 4.5:1 on the tint for
-   every module hue and calm ink in both themes. */
+/* Done: a clear tint of the hue, the check in a darker (light) / lighter (dark) step of it. Glyph on tint ≥ 4.2:1 for
+   every module hue and calm ink in both themes (worst: fern light 4.21, calm ink dark 5.16; well over the 3:1 a
+   graphic needs). */
 .input:checked + .box {
-  background: color-mix(in srgb, var(--tick) 16%, var(--surface));
+  background: color-mix(in srgb, var(--tick) 22%, var(--surface));
   border-color: color-mix(in srgb, var(--tick) 60%, var(--surface));
   color: color-mix(in srgb, var(--tick) 85%, var(--text));
 }

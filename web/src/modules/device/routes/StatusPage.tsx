@@ -11,6 +11,7 @@ import PhoneFacts from '../components/PhoneFacts';
 import { StateScene } from '../components/StateScene';
 import { StatusCardLine } from '../components/StatusCardLine';
 import { useDeviceStatus } from '../useDeviceStatus';
+import { useLiveSystem, usePaused } from '../useLive';
 import styles from './StatusPage.module.css';
 import { tBackup } from '@/strings.backup';
 import { tDevice } from '@/strings.device';
@@ -31,6 +32,10 @@ export default function StatusPage() {
   const kind = getPlatform().kind;
   const desktop = kind === 'desktop';
   const diskOn = useModuleStates()?.disk === true;
+  // The one live reading of the page (desktop only): the scene's vitals and the tiles below read the same values, and
+  // "Anhalten" pauses both.
+  const [paused, setPaused] = usePaused();
+  const live = useLiveSystem(desktop && getPlatform().system.supported, paused);
   const [exporting, setExporting] = useState(false);
   return (
     <>
@@ -58,7 +63,12 @@ export default function StatusPage() {
       <div className={styles.page} data-testid="device-status" aria-busy={!ready}>
         {ready ? (
           <>
-            <StateScene lines={groups.flatMap((g) => g.lines)} look={look} noBackup={noBackup} />
+            <StateScene
+              lines={groups.flatMap((g) => g.lines)}
+              look={look}
+              noBackup={noBackup}
+              vitals={desktop ? live.info : null}
+            />
             <div className={styles.board}>
               {groups.map((group) => (
                 // A card per group: its name as a small heading, the lines as rows with a badge (and a bar where a
@@ -85,7 +95,11 @@ export default function StatusPage() {
               ))}
             </div>
             <p className={styles.more}>{tDevice.page.note}</p>
-            {desktop ? <DesktopFacts /> : kind === 'android' ? <PhoneFacts /> : null}
+            {desktop ? (
+              <DesktopFacts live={live} paused={paused} setPaused={setPaused} />
+            ) : kind === 'android' ? (
+              <PhoneFacts />
+            ) : null}
             {desktop ? (
               <p className={styles.more} data-testid="device-pc">
                 {tDevice.page.pc}{' '}

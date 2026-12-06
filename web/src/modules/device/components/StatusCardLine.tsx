@@ -42,6 +42,7 @@ export function StatusCardLine({ line }: { line: DeviceLine }) {
           <div className={styles.meter}>
             <Progress
               thin
+              minFill={0.02}
               value={line.meter.value}
               max={line.meter.max}
               tone={line.meter.tone}

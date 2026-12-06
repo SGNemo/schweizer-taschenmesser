@@ -58,8 +58,8 @@ export function DoneTick({
         {...rest}
       />
       <span className={styles.box} aria-hidden="true">
-        <svg className={styles.glyph} viewBox="0 0 24 24" focusable="false">
-          <path d="M6.5 12.5l3.5 3.5 7.5-8" />
+        <svg className={styles.glyph} viewBox="0 0 16 16" focusable="false">
+          <path d="M2 8.5l4 4 8-8.5" />
         </svg>
       </span>
       <span className={styles.halo} aria-hidden="true" />

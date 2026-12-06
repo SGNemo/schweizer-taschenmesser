@@ -9,6 +9,7 @@ import {
   driveViews,
   formatPercent,
   formatRate,
+  loadLevel as level,
   passport,
   percentOf,
   topPrograms,
@@ -17,15 +18,13 @@ import {
   type DriveView,
 } from '../system';
 import { driveTone } from '../lines';
-import { useLiveSystem, usePaused, type LiveState } from '../useLive';
+import type { LiveState } from '../useLive';
 import board from './Board.module.css';
 import styles from './Facts.module.css';
 import Health from './Health';
 import { AreaSpark, BatteryGlyph, ConnectionGlyph } from './LiveParts';
 import { PassportSection } from './Passport';
 import { tDevice } from '@/strings.device';
-
-const level = (pct: number) => (pct >= 90 ? 'full' : pct >= 75 ? 'tight' : 'ok');
 
 function Tile({
   id,
@@ -39,8 +38,8 @@ function Tile({
 }: {
   id: string;
   title: string;
-  /** The tile's own icon in the title (tiles whose picture is no ring or glyph). */
-  icon?: IconName;
+  /** The tile's own icon in the title: every tile has one, in the same style. */
+  icon: IconName;
   /** The picture: a ring with the value inside, a battery, signal bars or an icon badge. */
   figure?: ReactNode;
   /** The value in words (left out when the ring already writes it). */
@@ -54,7 +53,7 @@ function Tile({
   return (
     <li className={styles.tile} data-full={full || undefined} data-testid={`device-live-${id}`}>
       <h3 className={styles.tileTitle}>
-        {icon ? <Icon name={icon} size={16} /> : null}
+        <Icon name={icon} size={16} />
         {title}
       </h3>
       <div className={styles.tileMain}>
@@ -140,6 +139,7 @@ function LiveTiles({ live }: { live: LiveState }) {
         <Tile
           id="battery"
           title={l.battery}
+          icon="battery"
           figure={
             battery.percent === null ? undefined : (
               <BatteryGlyph
@@ -165,6 +165,7 @@ function LiveTiles({ live }: { live: LiveState }) {
       <Tile
         id="connection"
         title={l.connection}
+        icon="globe"
         figure={
           <ConnectionGlyph kind={link ? link.kind : 'offline'} signal={link?.signal ?? null} />
         }
@@ -182,11 +183,7 @@ function LiveTiles({ live }: { live: LiveState }) {
       <Tile
         id="uptime"
         title={l.uptime}
-        figure={
-          <span className={styles.glyphBadge} aria-hidden="true">
-            <Icon name="clock" size={22} />
-          </span>
-        }
+        icon="clock"
         value={l.uptimeValue(up.days, up.hours, up.minutes)}
         sub={l.uptimeContext}
       />
@@ -386,13 +383,20 @@ function Passport({ info }: { info: SystemInfo }) {
 
 /**
  * The desktop's live part of Gerätestatus: load tiles, the busiest programs, the drives and the hardware passport.
- * It reads only while the page is open and visible, and only shows: ending a program is the Task Manager's job.
+ * The page owns the one live reading (`useLiveSystem`, shared with the state scene's vitals) and hands it in with the
+ * pause; it reads only while the page is open and visible, and only shows: ending a program is the Task Manager's job.
  */
-export default function DesktopFacts() {
+export default function DesktopFacts({
+  live,
+  paused,
+  setPaused,
+}: {
+  live: LiveState;
+  paused: boolean;
+  setPaused: (v: boolean) => void;
+}) {
   const l = tDevice.live;
-  const [paused, setPaused] = usePaused();
   const supported = getPlatform().system.supported;
-  const live = useLiveSystem(supported, paused);
   return (
     <>
       {supported ? (
