@@ -53,7 +53,7 @@ const IST: Record<string, Figures> = {
     layoutReached: 'ja',
   },
   'U2 Neues am gewählten Tag': { landsOnChosenDay: 'ja', collateral: 0 },
-  'U3 Neues an einem vollen Tag': { landsOnChosenDay: 'ja', collateral: 0 },
+  'U3 Neues an einem vollen Tag': { landsWhereRoom: 'ja', collateral: 0 },
   'U4 Neues an einem freien Tag': { landsOnChosenDay: 'ja', collateral: 0 },
   // Package 4 (2026-11-22): „Verschieben …“ offers four weeks – ⋯ · „Verschieben …“ · the day; the grid shows it.
   'U5 Ding auf einen Tag in drei Wochen': {
@@ -79,7 +79,7 @@ const TARGET: Record<string, Figures> = {
     layoutReached: 'ja',
   },
   'U2 Neues am gewählten Tag': { landsOnChosenDay: 'ja', collateral: 0 },
-  'U3 Neues an einem vollen Tag': { landsOnChosenDay: 'ja', collateral: 0 },
+  'U3 Neues an einem vollen Tag': { landsWhereRoom: 'ja', collateral: 0 },
   'U4 Neues an einem freien Tag': { landsOnChosenDay: 'ja', collateral: 0 },
   'U5 Ding auf einen Tag in drei Wochen': {
     possible: 'ja',
@@ -107,9 +107,13 @@ const PHONE_TARGET: Record<string, Figures> = { 'U6 Ding fest machen': { taps: 2
  */
 const PRICE: Record<string, Figures> = {
   'U1 Woche legen, zwei Tage verpassen, zurücklegen': { layTaps: 12 },
+  // QA 7 P31: „Verschieben …“ shows one week from today and pages by a week – ⋯, „Verschieben …“, „Woche danach“ three
+  // times, the day (before: all four weeks in one sheet, 3 taps).
+  'U5 Ding auf einen Tag in drei Wochen': { taps: 6 },
 };
 const PHONE_PRICE: Record<string, Figures> = {
   'U1 Woche legen, zwei Tage verpassen, zurücklegen': { layTaps: 32 },
+  'U5 Ding auf einen Tag in drei Wochen': { taps: 6 },
   // QA 7 P14 (qa7-planner-ways W1+W3): „Bleibt am …“ stands behind „Mehr …“ – ⋯, „Mehr …“, the entry.
   'U6 Ding fest machen': { taps: 3 },
 };
@@ -255,7 +259,9 @@ class Hand {
     await this.tap(
       this.page
         .getByRole('navigation', { name: 'Ansicht' })
-        .getByText(open ? /^Noch offen/ : /^Plan$/),
+        // By role: the tab's name carries the days when something is open ("Noch offen: Dinge von Mo 16."), and the
+        // phone's text sits in a span inside the button.
+        .getByRole('button', { name: open ? /^Noch offen/ : /^Plan$/ }),
     );
   }
   /** A thing without a day sits in the folded group „Noch ohne Tag“: one tap opens it. */
@@ -382,6 +388,10 @@ class Hand {
     await expect(dialog).toBeVisible();
     const chip = dialog.locator(`[data-date="${to}"], [data-testid="move-${to}"]`).first();
     const byLabel = dialog.getByRole('button', { name: chipLabel(to), exact: true });
+    // The sheet shows one week from today (QA 7 P31); „Woche danach“ pages on – each page is a tap.
+    const next = dialog.getByRole('button', { name: 'Woche danach', exact: true });
+    for (let weeks = 0; weeks < 4 && !(await chip.count()) && !(await byLabel.count()); weeks++)
+      await this.tap(next);
     const target = (await chip.count()) ? chip : byLabel;
     if (!(await target.count())) {
       await this.page.keyboard.press('Escape');
@@ -622,7 +632,14 @@ test('U1 Woche legen, zwei Tage verpassen, zurücklegen', async ({ page }, info)
 });
 
 /** Types one new thing into the planner's field while `shown` is the day on the sheet; returns where it landed. */
-async function enter(page: Page, hand: Hand, shown: string, text: string, title: string) {
+async function enter(
+  page: Page,
+  hand: Hand,
+  shown: string,
+  text: string,
+  title: string,
+  toast?: RegExp,
+) {
   await hand.show(shown);
   const before = await settled(page);
   // The phone's field is in the plus's sheet (QA 7 P6).
@@ -630,9 +647,21 @@ async function enter(page: Page, hand: Hand, shown: string, text: string, title:
   await expect
     .poll(async () => (await layout(page))[title] ?? (await waits(page, title)))
     .toBeTruthy();
+  // A day that cannot hold the thing says where it went and why (QA 7 P2: „Liegt auf Mi – heute ist voll“).
+  let said = '';
+  if (toast) {
+    // The desktop says it in the toast, the phone's sheet in its log of what was entered.
+    const line = page
+      .getByRole('status')
+      .or(page.getByTestId('capture-log'))
+      .filter({ hasText: toast })
+      .first();
+    await expect(line).toBeVisible();
+    said = (await line.innerText()).replace(/\s+/g, ' ').trim();
+  }
   await closePlanField(page);
   const after = await settled(page);
-  return { landed: after[title] ?? 'wartet', collateral: changed(before, after, [title]) };
+  return { landed: after[title] ?? 'wartet', said, collateral: changed(before, after, [title]) };
 }
 
 /** Is the thing in the plan's input but on no day („Wartet auf freie Zeit“)? */
@@ -678,18 +707,27 @@ test('U2 Neues am gewählten Tag', async ({ page }, info) => {
 });
 
 test('U3 Neues an einem vollen Tag', async ({ page }, info) => {
-  // Today holds three things of an hour (12 minutes free); the new thing takes an hour.
+  // Today holds three things of an hour (12 minutes free); the new thing takes an hour. QA 7 P2: it is not
+  // squeezed onto the full day – it lies on the next day with room and the toast says why („Liegt auf Mi – heute
+  // ist voll“). Tuesday holds three things as well, so Wednesday is the first day with room.
   await prepare(page, SIX);
   await ready(page, '/planner');
   await expect(page.locator('main h1')).toContainText('Planer');
   await spread(page);
   await settled(page);
   const hand = new Hand(page);
-  const r = await enter(page, hand, MO, 'Paket abholen 1 Std', 'Paket abholen');
+  const r = await enter(
+    page,
+    hand,
+    MO,
+    'Paket abholen 1 Std',
+    'Paket abholen',
+    /Liegt auf Mi – heute ist voll/,
+  );
   record(
     info,
     'U3 Neues an einem vollen Tag',
-    { landsOnChosenDay: r.landed === MO ? 'ja' : 'nein', collateral: r.collateral.length },
+    { landsWhereRoom: r.landed === MI ? 'ja' : 'nein', collateral: r.collateral.length },
     { chosen: MO, ...r },
   );
 });
