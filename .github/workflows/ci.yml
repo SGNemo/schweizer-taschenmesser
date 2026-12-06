@@ -515,7 +515,7 @@ jobs:
     # In the rest part the check has another name: `Web (lint, types, unit, E2E)` is the required context of a
     # merge and must only ever come from a run that holds static, unit and smoke E2E.
     name: ${{ inputs.part == 'rest' && github.ref == 'refs/heads/develop' && 'Web outside the Dev-Preview gate (rest E2E, seed, stimulus)' || 'Web (lint, types, unit, E2E)' }}
-    needs: [changes, licences, web-static, web-unit, web-e2e, web-e2e-rest, e2e-seed, stimulus-budget]
+    needs: [changes, licences, web-static, web-unit, web-e2e, web-e2e-rest, e2e-seed]
     # Always, so that a failed or cancelled part can never read as "skipped = passed" on a pull request. The one
     # exception is a cancelled rest run: a newer one waits in its group until every job here is done, and this
     # job would hold it up for as long as it waits for a runner.
@@ -982,7 +982,7 @@ jobs:
   # (a pending run is replaced, a rest run is cancelled by a newer one). Only starts when a job above failed.
   culprits:
     name: Red on develop – merges that could have broken it
-    needs: [changes, dev-preview-build, dev-preview-fresh, dev-preview, secret-scan, docs-budget, docs-pairs, stimulus-budget, licences, web-static, web-unit, web-e2e, web-e2e-rest, web, packages, extension, e2e-sync, e2e-seed, rust, rust-windows, local-llm]
+    needs: [changes, dev-preview-build, dev-preview-fresh, dev-preview, secret-scan, docs-budget, docs-pairs, licences, web-static, web-unit, web-e2e, web-e2e-rest, web, packages, extension, e2e-sync, e2e-seed, rust, rust-windows, local-llm]
     # Not in a cancelled run: it would wait for a runner and hold the next rest run in its group.
     if: ${{ failure() && !cancelled() && github.ref == 'refs/heads/develop' }}
     runs-on: ubuntu-latest

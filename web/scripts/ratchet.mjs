@@ -1304,7 +1304,7 @@ export async function runCi({
     return 1;
   }
   out(
-    `Hits without the label "${LABEL}"${proxyOpen(hits, now) ? ` or a proxy approval comment for hash ${hashOf(hits)}` : ''}. Next step: name every hit in the pull request text and wait for the maintainer's approval (docs/howto/ci-ratchet.md), or take the change back. Lowering a budget and new guard files are free.`,
+    `Hits found (hash ${hashOf(hits)}). This only warns: name every hit in the pull request text (docs/howto/ci-ratchet.md). Lowering a budget and new guard files are free.`,
   );
   return 1;
 }
@@ -1447,12 +1447,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (process.env.STIMULUS_CHECK !== 'warn') {
     console.log('Stimulus ratchet is off (set STIMULUS_CHECK=warn to run it; docs/howto/ci.md).');
   } else {
-    const code = await cli(process.argv.slice(2));
+    const argv = process.argv.slice(2);
+    const code = await cli(argv);
     if (code !== 0) {
       console.log(
-        '::warning title=Stimulus ratchet::A guard (budget, baseline or protected file) changed in a way the ratchet flags, or it could not be checked (output above). ' +
-          'Why it matters: guards that quietly loosen stop catching busy screens. ' +
-          'Fix: name the change in the PR text; nothing else is needed, this does not block.',
+        argv.includes('--pr')
+          ? '::warning title=Stimulus ratchet::The merge-rule run did not come out clean (output above); that is not a merge condition any more, the signing steps it prints are obsolete.'
+          : '::warning title=Stimulus ratchet::A guard (budget, baseline or protected file) changed in a way the ratchet flags, or it could not be checked (output above). ' +
+              'Why it matters: guards that quietly loosen stop catching busy screens. ' +
+              'Fix: name the change in the PR text; nothing else is needed, this does not block.',
       );
     }
   }

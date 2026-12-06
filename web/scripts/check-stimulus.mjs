@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
  * Stimulus budget: measures every page (e2e/screenshots/stimulus.spec.ts → inventory.json) and compares it
- * with e2e/stimulus-budget.json, strict on both sides. Outside its band → readable list, exit 1.
+ * with e2e/stimulus-budget.json, strict on both sides. Outside its band → readable list and a ::warning, exit 0.
  * Pure logic: scripts/lib/stimulusBudget.ts. Switch and how to lower a budget: docs/howto/ci.md.
  * Never fails a build: STIMULUS_CHECK=off (default) does nothing, =warn measures and only warns.
+ * `--baseline` ignores the switch (local rewrite tool).
  *
  *   npm run check:stimulus                       measure + compare
  *   npm run stimulus:baseline                    measure + rewrite the budget with local numbers: to look, not to
