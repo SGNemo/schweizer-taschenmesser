@@ -16,7 +16,7 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Fragment, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useModuleStates } from '@/core/modules/activation';
 import { useAttentionItems, useCalendarItems } from '@/core/modules/contributions';
@@ -115,7 +115,7 @@ import {
   TODAY_KEY,
   togglePinned,
   updateLayout,
-  useHomeLayout,
+  useHomeLayouts,
   widgetKey,
   withoutFolded,
   withSize,
@@ -175,9 +175,18 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   const tx = tCockpit.use();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const saved = useHomeLayout(scope);
+  // The shell keeps one instance for the page and the cockpit (`cockpit` flips on it): both layouts are loaded, so a
+  // switch draws the new scope's at once and the cards both scopes show stay mounted.
+  const saved = useHomeLayouts()?.[scope];
   const [sheetOpen, setSheetOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
+  // The card sheet and the reset dialog edit one scope: a switch closes them (as a fresh page did).
+  const [openScope, setOpenScope] = useState(scope);
+  if (openScope !== scope) {
+    setOpenScope(scope);
+    setSheetOpen(false);
+    setResetOpen(false);
+  }
   const editing = useUiStore((s) => s.homeEditing);
   const setEditing = useUiStore((s) => s.setHomeEditing);
 
@@ -275,6 +284,9 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
         setupKnown &&
         (!stripOn || attention !== undefined) &&
         (!agendaOn || agendaItems !== undefined)));
+  // Once ready, the page does not wait again: switching the cockpit (one instance, other conditions) or a block
+  // turned on later must never empty the grid, which would unmount every card.
+  if (blocksReady && !waited) setWaited(true);
   const desktop = useMediaQuery(WIDE_QUERY);
   const shownAll = !blocksReady
     ? []
@@ -385,7 +397,16 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   const pageWide = usePageWide(gridEl);
   // Skyline packing on two columns and more (`masonry.ts`, `pack.ts`): no holes beside a taller card; the edit mode
   // drags on the plain CSS grid. The last band is widened only once every card is mounted.
-  usePackedGrid(gridEl, !editing, mounted.length === shown.length);
+  const gridClass = [
+    styles.grid,
+    editing ? styles.editing : '',
+    cockpit ? styles.cockpit : '',
+    grouped ? styles.sectioned : '',
+    cockpit && layout.dense ? styles.dense : '',
+    calm && shown.length === 1 ? styles.single : '',
+  ].join(' ');
+  // the class is the grid's shape (the cockpit's columns, sections): a change re-packs before the paint
+  usePackedGrid(gridEl, !editing, mounted.length === shown.length, gridClass);
   const wideOf = (e: Entry) => isWidePlace(effectiveSize(e, e.key, layout), pageWide, desktop);
 
   const sensors = useSensors(
@@ -597,36 +618,31 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
               <SortableContext items={mounted.map((e) => e.key)} strategy={rectSortingStrategy}>
                 <div
                   ref={gridRef}
-                  className={[
-                    styles.grid,
-                    editing ? styles.editing : '',
-                    cockpit ? styles.cockpit : '',
-                    grouped ? styles.sectioned : '',
-                    cockpit && layout.dense ? styles.dense : '',
-                    calm && shown.length === 1 ? styles.single : '',
-                  ].join(' ')}
+                  className={gridClass}
                   data-testid={cockpit ? 'cockpit-grid' : 'home-grid'}
                 >
+                  {/* One flat list of keyed children in both shapes (headings are siblings of the cards, no wrapper per
+                      section): a card keeps its instance when the sections come or go (cockpit, "Ruhig"). */}
                   {grouped
                     ? [
                         ...grouped.front.filter((e) => mountedKeys.has(e.key)).map(renderCard),
-                        ...grouped.sections.map((x) => {
+                        ...grouped.sections.flatMap((x) => {
                           const cards = x.entries.filter((e) => mountedKeys.has(e.key));
                           // a heading shows with its cards, or once the page is complete (no late shift)
-                          if (cards.length === 0 && mounted.length !== shown.length) return null;
+                          if (cards.length === 0 && mounted.length !== shown.length) return [];
                           const open = isOpen(x.id);
-                          return (
-                            <Fragment key={x.id}>
-                              <AreaHead
-                                id={x.id}
-                                titles={x.entries.map((e) => e.title)}
-                                open={open}
-                                locked={editing}
-                                onToggle={() => toggleSection(x.id)}
-                              />
-                              {open ? cards.map(renderCard) : null}
-                            </Fragment>
-                          );
+                          return [
+                            // no colon: never equal to a widget key (`module:widget`)
+                            <AreaHead
+                              key={`area-head-${x.id}`}
+                              id={x.id}
+                              titles={x.entries.map((e) => e.title)}
+                              open={open}
+                              locked={editing}
+                              onToggle={() => toggleSection(x.id)}
+                            />,
+                            ...(open ? cards.map(renderCard) : []),
+                          ];
                         }),
                       ]
                     : mounted.map(renderCard)}
