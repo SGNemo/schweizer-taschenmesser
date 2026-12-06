@@ -3020,8 +3020,9 @@ export const de = {
       test: 'Verbindung testen',
       testing: 'Teste …',
       testOk: (ms: number) => `Verbindung funktioniert (${ms} ms).`,
-      testOkDetail: (ms: number, model: string, input: number, output: number) =>
-        `Verbindung steht · ${ms} ms · ${model} · ${input} + ${output} Token`,
+      /** `input`/`output` already formatted; left out when the provider reported no usage. */
+      testOkDetail: (ms: number, model: string, input?: string, output?: string) =>
+        `Verbindung steht · ${ms} ms · ${model}${input !== undefined ? ` · ${input} + ${output} Token` : ''}`,
       testDetails: 'Meldung des Anbieters',
       testFailed: (reason: string) => `Test fehlgeschlagen: ${reason}`,
       coolingDown: (minutes: number) =>

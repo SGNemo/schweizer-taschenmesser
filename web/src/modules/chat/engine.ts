@@ -58,6 +58,8 @@ const MAX_TOKENS_LOCAL = 800;
 const MAX_TOKENS_CLOUD = 16_000;
 /** Thinking eats into the output limit; below this a thinking answer would be cut short. */
 const MIN_TOKENS_THINKING = 8192;
+/** Output limit of the summary for a new chat (raised to the thinking minimum by `cloudMaxTokens`). */
+const MAX_TOKENS_SUMMARY = 4096;
 
 /** Output limit of a cloud turn from the chat's agent options. */
 export function cloudMaxTokens(thread: Pick<Thread, 'maxTokens' | 'thinking'>): number {
@@ -351,10 +353,22 @@ export async function summarizeToNewChat(
   if (end.role === 'user') end.content += `\n\n${SUMMARY_INSTRUCTION}`;
   else turns.push({ role: 'user', content: SUMMARY_INSTRUCTION });
 
-  const asked = await askEngine(thread, systemOf(thread), turns, opts);
+  // Streamed (pieces discarded): a non-streamed request hits the client's HTTP timeout on long histories.
+  const asked = await askEngine(
+    { ...thread, maxTokens: MAX_TOKENS_SUMMARY },
+    systemOf(thread),
+    turns,
+    {
+      ...opts,
+      onToken: () => {},
+    },
+  );
   if (!asked.ok) return asked;
   const { answer } = asked;
   await threadRepo.update(threadId, sumsAfter(thread, answer));
+  // The pin the engine may have set during the call: the new chat stays with the provider that wrote
+  // the summary (AI1).
+  const pinned = (await threadRepo.get(threadId)) ?? thread;
 
   const created = await threadRepo.create({
     title: tChat.tips.summaryThreadTitle(thread.title),
@@ -366,11 +380,11 @@ export async function summarizeToNewChat(
     tokensIn: 0,
     tokensOut: 0,
     costUsd: 0,
-    ...(thread.providerId
+    ...(pinned.providerId
       ? {
-          providerId: thread.providerId,
-          providerLabel: thread.providerLabel,
-          providerRef: thread.providerRef,
+          providerId: pinned.providerId,
+          providerLabel: pinned.providerLabel,
+          providerRef: pinned.providerRef,
         }
       : {}),
     ...(thread.model ? { model: thread.model } : {}),

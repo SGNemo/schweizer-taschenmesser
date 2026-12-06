@@ -27,6 +27,7 @@ import {
   useUsageRows,
   type UsageTotals,
 } from '@/core/ai/usage';
+import { numberFormat } from '@/core/i18n/format';
 import { getPlatform } from '@/core/platform';
 import { now } from '@/core/time/now';
 import { t } from '@/strings';
@@ -377,7 +378,16 @@ function ProviderCard({
               className={failure ? styles.error : undefined}
             >
               {test.ok ? (
-                s.testOkDetail(test.ms, test.model, test.inputTokens, test.outputTokens)
+                test.unreported ? (
+                  s.testOkDetail(test.ms, test.model)
+                ) : (
+                  s.testOkDetail(
+                    test.ms,
+                    test.model,
+                    numberFormat().format(test.inputTokens),
+                    numberFormat().format(test.outputTokens),
+                  )
+                )
               ) : (
                 <>
                   <p>

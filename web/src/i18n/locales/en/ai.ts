@@ -472,8 +472,8 @@ export const ai: Strings['ai'] & AiStrings = {
     test: 'Test connection',
     testing: 'Testing …',
     testOk: (ms: number) => `Connection works (${ms} ms).`,
-    testOkDetail: (ms: number, model: string, input: number, output: number) =>
-      `Connected · ${ms} ms · ${model} · ${input} + ${output} tokens`,
+    testOkDetail: (ms: number, model: string, input?: string, output?: string) =>
+      `Connected · ${ms} ms · ${model}${input !== undefined ? ` · ${input} + ${output} tokens` : ''}`,
     testDetails: 'Provider’s message',
     testFailed: (reason: string) => `Test failed: ${reason}`,
     coolingDown: (minutes: number) =>

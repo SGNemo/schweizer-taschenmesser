@@ -68,11 +68,7 @@ export function useThreadSetup(
     ? aiConfig?.providers.find((p) => p.id === thread.providerId)
     : first;
   const model = thread.model || entry?.model || undefined;
-  const price = thread.model
-    ? modelPrice(thread.model)
-    : model
-      ? (entry?.price ?? modelPrice(model))
-      : undefined;
+  const price = model ? priceOfModel(model, entry) : undefined;
   const anthropic = entry?.kind === 'anthropic';
   const models = [
     ...new Set(

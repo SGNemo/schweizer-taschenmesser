@@ -61,7 +61,7 @@ const manifest: ModuleManifest = {
   settings,
   defaultEnabled: false,
   maturity: 'preview',
-  seed: { version: 3, dependsOn: [] },
+  seed: { version: 2, dependsOn: [] },
   layout: 'reading',
   area: 'knowledge',
   order: 90,

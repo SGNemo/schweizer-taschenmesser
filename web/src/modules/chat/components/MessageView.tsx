@@ -4,7 +4,8 @@ import { announceSaved } from '@/quickCapture/ui/announceSaved';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { Button, Icon, IconButton, Prose, TextArea } from '@/ui';
-import { costTier, modelPrice } from '@/core/ai/usage';
+import type { ProviderEntry } from '@/core/ai/config';
+import { costTier } from '@/core/ai/usage';
 import type { Stored } from '@/core/db/types';
 import { Markdown } from '../markdown';
 import type { Message } from '../schema';
@@ -12,6 +13,7 @@ import styles from '../chat.module.css';
 import { tChat } from '@/strings.chat';
 import { AnswerFigures } from './AnswerFigures';
 import { tierWord } from './SetupBadges';
+import { priceOfModel } from './useThreadSetup';
 
 /** Keeps an answer: first line as title, the whole text as body, in the notes (undo in the toast). */
 async function saveAsNote(text: string): Promise<void> {
@@ -63,15 +65,18 @@ function ProviderName({ label }: { label?: string }) {
 }
 
 /**
- * The quiet badge above an answer: `model · effort` with the model's cost class as a small dot (its word
- * for screen readers and on hover), or „Lokal“. On the chat's last cloud answer it opens „Mit anderem
+ * The quiet badge above an answer: `model · cost class · effort` with the cost class also as a small
+ * dot, or „Lokal“. On the chat's last cloud answer it opens „Mit anderem
  * Modell neu erzeugen“.
  */
 function AnswerBadge({
   message,
+  entry,
   onRegenerateWith,
 }: {
   message: Message;
+  /** The chat's pinned provider entry: its own price counts for its own model. */
+  entry?: ProviderEntry;
   onRegenerateWith?: () => void;
 }) {
   if (message.stage === 'local') {
@@ -82,7 +87,7 @@ function AnswerBadge({
       </span>
     );
   }
-  const tier = message.model ? costTier(modelPrice(message.model)) : 'unknown';
+  const tier = message.model ? costTier(priceOfModel(message.model, entry)) : 'unknown';
   const effort = message.effort ? t.chat.agent.effortLevel[message.effort] : undefined;
   const provider = message.providerLabel
     ? tChat.stageCloudBy(message.providerLabel)
@@ -92,8 +97,10 @@ function AnswerBadge({
       <span className={styles.tierDot} aria-hidden="true" />
       {message.model ? (
         <>
-          <span>{[message.model, effort].filter(Boolean).join(' · ')}</span>
-          <span className="sr-only">{`, ${tierWord(tier)}, `}</span>
+          <span>
+            {[tChat.setup.model(message.model, tierWord(tier)), effort].filter(Boolean).join(' · ')}
+          </span>
+          <span className="sr-only">, </span>
           <span className="sr-only">{provider}</span>
         </>
       ) : (
@@ -128,6 +135,7 @@ export function MessageView({
   isLastAnswer,
   fresh = false,
   onRegenerate,
+  entry,
   onRegenerateWith,
   onEdit,
   onIncreaseLength,
@@ -139,6 +147,8 @@ export function MessageView({
   /** Appeared after the chat was opened: fades in (the history present at the start does not move). */
   fresh?: boolean;
   onRegenerate: () => void;
+  /** The chat's pinned provider entry (prices the answer badge). */
+  entry?: ProviderEntry;
   /** Only for the last cloud answer of a chat pinned to a provider. */
   onRegenerateWith?: () => void;
   onEdit: (text: string) => void;
@@ -251,6 +261,7 @@ export function MessageView({
         {message.stage ? (
           <AnswerBadge
             message={message}
+            entry={entry}
             onRegenerateWith={isLastAnswer && !busy ? onRegenerateWith : undefined}
           />
         ) : null}

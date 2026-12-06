@@ -12,6 +12,8 @@ export type ConnectionTest =
       /** What the test cost in tokens. */
       inputTokens: number;
       outputTokens: number;
+      /** The provider reported no usage: the token numbers are 0 placeholders, never shown. */
+      unreported?: true;
     }
   | { ok: false; code: AiErrorCode; detail?: string; status?: number; requestId?: string };
 
@@ -53,6 +55,7 @@ export async function testConnection(
       model: result.model || options.model?.trim() || provider.model,
       inputTokens: result.usage.inputTokens,
       outputTokens: result.usage.outputTokens,
+      ...(result.usage.unreported ? { unreported: true as const } : {}),
     };
   } catch (e) {
     if (e instanceof AiError) {

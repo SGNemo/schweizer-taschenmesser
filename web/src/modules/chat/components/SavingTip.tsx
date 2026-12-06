@@ -42,7 +42,7 @@ export function SavingTip({
   tip: SavingTipId;
   title?: string;
   body: string;
-  action?: { label: string; onClick: () => void };
+  action?: { label: string; onClick: () => void; disabled?: boolean };
   onHide?: () => void;
   onOff?: () => void;
 }) {
@@ -54,7 +54,11 @@ export function SavingTip({
         <p className={styles.tipBody}>{body}</p>
         {action || onHide || onOff ? (
           <div className={styles.tipActions}>
-            {action ? <Button onClick={action.onClick}>{action.label}</Button> : null}
+            {action ? (
+              <Button onClick={action.onClick} disabled={action.disabled}>
+                {action.label}
+              </Button>
+            ) : null}
             {onHide ? (
               <Button variant="ghost" className={styles.tipQuiet} onClick={onHide}>
                 {tChat.tips.hide}

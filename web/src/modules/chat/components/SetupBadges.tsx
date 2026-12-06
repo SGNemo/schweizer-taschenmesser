@@ -89,7 +89,8 @@ export function SetupBadges({
           <span className={styles.setupText}>{modelText}</span>
         </span>
       )}
-      {effort ? (
+      {/* A model without effort ignores a stored one: no badge, no empty choice. */}
+      {effort && supportsEffort(model) ? (
         <button
           type="button"
           className={styles.setupBadge}

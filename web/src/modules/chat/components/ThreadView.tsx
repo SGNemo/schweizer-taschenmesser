@@ -470,6 +470,7 @@ export function ThreadView({
           <MessageView
             key={m.id}
             message={m}
+            entry={pinnedEntry}
             busy={busy}
             fresh={!!motion?.fresh.has(m.id)}
             isLastAnswer={m.id === lastAnswerId}
@@ -545,6 +546,8 @@ export function ThreadView({
           action={{
             label: summary === 'working' ? tChat.tips.summaryWorking : tChat.tips.longAction,
             onClick: () => setSummary(summary ?? 'confirm'),
+            // Not while an answer streams: both would store the chat's sums from a stale chat.
+            disabled: busy,
           }}
           onHide={() => hiddenTips.hide('long-history')}
           onOff={tipsOff}
@@ -747,7 +750,7 @@ export function ThreadView({
               <Button
                 variant="primary"
                 data-autofocus
-                disabled={summary === 'working'}
+                disabled={busy || summary === 'working'}
                 aria-busy={summary === 'working' || undefined}
                 data-testid="chat-summary-confirm"
                 onClick={() => void summarize()}

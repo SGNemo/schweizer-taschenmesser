@@ -77,7 +77,7 @@ const PRICES: PriceRow[] = [
   },
   { match: /^claude-haiku-4-5/, input: 1, output: 5, cacheRead: 0.1 },
   { match: /^claude-sonnet-4/, input: 3, output: 15, cacheRead: 0.1 },
-  { match: /^claude-opus-4-(?:[5-9]|\d{2})/, input: 5, output: 25, cacheRead: 0.1 },
+  { match: /^claude-opus-4-[5-9](?:$|-)/, input: 5, output: 25, cacheRead: 0.1 },
   { match: /^claude-opus-4/, input: 15, output: 75, cacheRead: 0.1 },
 ];
 /**
