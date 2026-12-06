@@ -217,7 +217,8 @@ describe('AI settings', () => {
     const line = await within(card).findByTestId('test-groq');
     await waitFor(() => expect(line).toHaveTextContent(/^Verbindung steht · \d+ ms · llama-test$/));
     expect(line).not.toHaveTextContent('Token');
-    expect(line).not.toHaveTextContent('0');
+    // No zero count either (the latency itself may contain a 0, e.g. "10 ms").
+    expect(line).not.toHaveTextContent(/·\s*0(?![\d\s]*ms)/);
   });
 
   it('tests the connection with the entered key – success and a rejected key', async () => {
