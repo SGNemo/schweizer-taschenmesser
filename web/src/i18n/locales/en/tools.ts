@@ -297,6 +297,11 @@ export const tools: Strings['tools'] = {
     overlayConfirm: 'Take it',
     snipCopied: 'Captured and copied to the clipboard.',
     snipNotCopied: 'Captured. The clipboard did not take it; use “Copy”.',
+    keyLabel: 'Shortcut for a region',
+    keyHint:
+      'Starts the region capture from anywhere, even with Nemo in the background or in the tray. The picture is then on the clipboard, and a Windows notice tells you. Nemo itself is not in the picture.',
+    keyCopied: 'The region is on the clipboard.',
+    keyNotCopied: 'Captured, but the clipboard was busy. Try again.',
   },
   diff: {
     name: 'Text compare',

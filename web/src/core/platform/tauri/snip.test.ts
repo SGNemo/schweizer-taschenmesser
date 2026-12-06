@@ -140,4 +140,31 @@ describe('createSnip', () => {
       status: 'failed',
     });
   });
+
+  const keyTexts = { overlay: texts, title: 'T', copied: 'c', notCopied: 'n', failed: 'f' };
+
+  it('sets the global key with its texts and removes it without them', async () => {
+    invoke.mockResolvedValue(undefined);
+    const snip = createSnip(true, win)!;
+    expect(await snip.setHotkey('Ctrl+Shift+S', keyTexts)).toBeNull();
+    expect(invoke).toHaveBeenLastCalledWith('desktop_set_snip_hotkey', {
+      accelerator: 'Ctrl+Shift+S',
+      texts: keyTexts,
+    });
+    expect(await snip.setHotkey(null, keyTexts)).toBeNull();
+    expect(invoke).toHaveBeenLastCalledWith('desktop_set_snip_hotkey', {
+      accelerator: null,
+      texts: null,
+    });
+  });
+
+  it("passes the shell's key errors on; anything else is failed", async () => {
+    const snip = createSnip(true, win)!;
+    invoke.mockRejectedValueOnce('taken');
+    expect(await snip.setHotkey('Ctrl+Shift+S', keyTexts)).toBe('taken');
+    invoke.mockRejectedValueOnce('invalid');
+    expect(await snip.setHotkey('Ctrl+', keyTexts)).toBe('invalid');
+    invoke.mockRejectedValueOnce(new Error('boom'));
+    expect(await snip.setHotkey('Ctrl+Shift+S', keyTexts)).toBe('failed');
+  });
 });

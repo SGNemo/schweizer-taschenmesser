@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import type { SnipResult, SnipService } from '../types';
+import type { HotkeyError, SnipResult, SnipService } from '../types';
 
 interface Header {
   status: string;
@@ -67,6 +67,14 @@ export function createSnip(
         );
       } catch {
         return { status: 'failed' };
+      }
+    },
+    async setHotkey(accelerator, texts) {
+      try {
+        await invoke('desktop_set_snip_hotkey', { accelerator, texts: accelerator ? texts : null });
+        return null;
+      } catch (e) {
+        return e === 'invalid' || e === 'taken' ? (e as HotkeyError) : 'failed';
       }
     },
   };

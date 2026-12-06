@@ -22,6 +22,7 @@ const COMMANDS: &[&str] = &[
     "bank_folder_list",
     "bank_folder_read",
     "screen_snip",
+    "desktop_set_snip_hotkey",
     "downloads_pause",
     "downloads_resume",
     "downloads_remove",

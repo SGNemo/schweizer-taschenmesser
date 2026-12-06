@@ -1769,6 +1769,11 @@ export const de = {
       overlayConfirm: 'Übernehmen',
       snipCopied: 'Aufgenommen und in die Zwischenablage kopiert.',
       snipNotCopied: 'Aufgenommen. In die Zwischenablage ging es nicht, nutze „Kopieren“.',
+      keyLabel: 'Tastenkürzel für den Ausschnitt',
+      keyHint:
+        'Startet den Ausschnitt von überall, auch wenn Nemo im Hintergrund oder im Infobereich ist. Das Bild liegt danach in der Zwischenablage, ein Hinweis von Windows sagt Bescheid. Nemo selbst ist nicht auf dem Bild.',
+      keyCopied: 'Ausschnitt liegt in der Zwischenablage.',
+      keyNotCopied: 'Aufgenommen, aber die Zwischenablage war belegt. Probier es noch einmal.',
     },
     diff: {
       name: 'Textvergleich',
