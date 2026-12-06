@@ -29,6 +29,29 @@ describe('modelPrice, current Claude generation', () => {
   });
 });
 
+describe('modelPrice, Opus 4 family', () => {
+  const OLD = { inputPerMTok: 15, outputPerMTok: 75 };
+  const NEW = { inputPerMTok: 5, outputPerMTok: 25 };
+
+  it('prices Opus 4, 4.0 and 4.1 at 15/75, dated snapshots included', () => {
+    for (const id of [
+      'claude-opus-4',
+      'claude-opus-4-0',
+      'claude-opus-4-1',
+      'claude-opus-4-20250514',
+      'claude-opus-4-1-20250805',
+    ])
+      expect(modelPrice(id), id).toEqual(OLD);
+  });
+
+  it('prices Opus 4.5 to 4.9 at 5/25, also with a date suffix', () => {
+    for (const minor of [5, 6, 7, 8, 9]) {
+      expect(modelPrice(`claude-opus-4-${minor}`), `4-${minor}`).toEqual(NEW);
+      expect(modelPrice(`claude-opus-4-${minor}-20260101`), `4-${minor} dated`).toEqual(NEW);
+    }
+  });
+});
+
 describe('estimateCostUsd with cache', () => {
   const MTok = 1_000_000;
 

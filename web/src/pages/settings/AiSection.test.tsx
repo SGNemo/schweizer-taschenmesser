@@ -198,6 +198,28 @@ describe('AI settings', () => {
     expect(stats).toHaveTextContent(s.statsTokens(700, 30));
   });
 
+  it('the test line shows no token counts when the provider reports no usage', async () => {
+    setPlatform({
+      ...createWebPlatform(),
+      fetch: vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({ model: 'llama-test', choices: [{ message: { content: 'ok' } }] }),
+            { status: 200, headers: { 'content-type': 'application/json' } },
+          ),
+      ) as typeof fetch,
+    });
+    render(<AiSection />);
+    const user = await addProvider('Groq');
+    const card = await cardOf('groq');
+    await user.type(within(card).getByLabelText(s.apiKey), 'gsk-typed');
+    await user.click(within(card).getByRole('button', { name: s.test }));
+    const line = await within(card).findByTestId('test-groq');
+    await waitFor(() => expect(line).toHaveTextContent(/^Verbindung steht · \d+ ms · llama-test$/));
+    expect(line).not.toHaveTextContent('Token');
+    expect(line).not.toHaveTextContent('0');
+  });
+
   it('tests the connection with the entered key – success and a rejected key', async () => {
     const calls: RequestInit[] = [];
     let status = 200;

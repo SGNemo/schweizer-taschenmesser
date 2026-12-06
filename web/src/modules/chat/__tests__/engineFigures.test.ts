@@ -161,6 +161,34 @@ describe('summarizeToNewChat', () => {
     >;
   }
 
+  it('streams the summary call with its own output limit, not the chat maxTokens', async () => {
+    const old = await seeded();
+    await threadRepo.update(old.id, { maxTokens: 1234 });
+    const p = provider([{ text: 'Die Zusammenfassung' }]);
+    const res = await summarizeToNewChat(old.id, { provider: p });
+    expect(res.ok).toBe(true);
+    expect(typeof p.seen[0]!.onToken).toBe('function');
+    expect(p.seen[0]!.maxTokens).toBe(4096);
+    // The chat's own limit still carries over to the new chat.
+    if (res.ok) expect((await threadRepo.get(res.threadId))?.maxTokens).toBe(1234);
+  });
+
+  it('pins the new chat to the provider that wrote the summary (unpinned before the call)', async () => {
+    const thread = await threadRepo.create(base);
+    await addQuestion(thread.id, 'Frage');
+    expect((await threadRepo.get(thread.id))?.providerId).toBeUndefined();
+    const p = provider([{ text: 'Die Zusammenfassung' }]);
+    const res = await summarizeToNewChat(thread.id, { provider: p });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect((await threadRepo.get(thread.id))?.providerId).toBe('p1');
+    expect(await threadRepo.get(res.threadId)).toMatchObject({
+      providerId: 'p1',
+      providerLabel: 'Anbieter Eins',
+      providerRef: 'ref-1',
+    });
+  });
+
   it('starts a new chat with the summary, same setup; books the call on the old chat only', async () => {
     const old = await seeded();
     const before = await messagesOf(old.id);
