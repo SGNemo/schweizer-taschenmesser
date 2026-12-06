@@ -27,8 +27,8 @@ tauri-build = { version = "2.7", features = [] }
 # `tray-icon`: the capture tray menu (src/capture.rs). `unstable`: child webviews for the built-in
 # browser (src/browser.rs, `Window::add_child`); revisit when Tauri stabilises multiwebview.
 tauri = { version = "2.12", features = ["tray-icon", "unstable"] }
-tauri-plugin-notification = "2.7"
-tauri-plugin-http = "~2.8"
+tauri-plugin-notification = "2.8"
+tauri-plugin-http = "~2.9"
 tauri-plugin-dialog = "2.8"
 tauri-plugin-fs = "2.7"
 tauri-plugin-clipboard-manager = "2.5"
