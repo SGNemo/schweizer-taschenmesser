@@ -2,7 +2,14 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
-import { anyLoading, useBackupLine, useRead, useSettled, type StatusLine } from './lines';
+import {
+  anyLoading,
+  useBackupLine,
+  useRead,
+  useSettled,
+  useStorageLine,
+  type StatusLine,
+} from './lines';
 
 function Backup({ seen }: { seen: StatusLine[] }) {
   const line = useBackupLine();
@@ -12,6 +19,7 @@ function Backup({ seen }: { seen: StatusLine[] }) {
 
 afterEach(async () => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   await db.table('_meta').delete('backup.file.last');
 });
 
@@ -80,5 +88,36 @@ describe('status lines while they load', () => {
     const line = { loading: true } as StatusLine;
     expect(anyLoading([undefined, { ...line, loading: undefined }])).toBe(false);
     expect(anyLoading([undefined, line])).toBe(true);
+  });
+});
+
+describe('the storage line', () => {
+  const MB = 1024 * 1024;
+  async function storageLine(usage: number, quota: number) {
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      storage: { estimate: () => Promise.resolve({ usage, quota }) },
+    });
+    const seen: StatusLine[] = [];
+    function Probe() {
+      seen.push(useStorageLine());
+      return null;
+    }
+    render(<Probe />);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+    return seen.at(-1)!;
+  }
+
+  it('carries no bar below 5 % of the quota: the bar would sit at its minimum and say nothing', async () => {
+    const line = await storageLine(40 * MB, 1000 * MB);
+    expect(line.status).toContain('MB');
+    expect(line.meter).toBeUndefined();
+  });
+
+  it('carries a bar from 5 % of the quota', async () => {
+    const line = await storageLine(50 * MB, 1000 * MB);
+    expect(line.meter).toMatchObject({ value: 50 * MB, max: 1000 * MB });
   });
 });

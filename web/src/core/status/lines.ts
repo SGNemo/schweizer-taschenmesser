@@ -188,6 +188,9 @@ export function useUpdatesLine(): StatusLine {
   };
 }
 
+/** The share of the quota from which the storage line carries a bar (below it, the bar says nothing). */
+const STORAGE_METER_MIN = 0.05;
+
 /** What Nemo's own data takes on this device (the browser's estimate; a size, never a path). */
 export function useStorageLine(): StatusLine {
   const o = tSettings2.use().overview;
@@ -209,9 +212,10 @@ export function useStorageLine(): StatusLine {
     title: v3.tiles.storage,
     status,
     context: o.storage.context,
-    // Only with the quota the same read reports (the space this origin may use); without it, no bar.
+    // Only with the quota the same read reports (the space this origin may use), and only from 5 % of it: the
+    // browser's quota is usually huge, so a smaller share would sit at the bar's minimum and say nothing.
     meter:
-      used && quota && quota > 0
+      used && quota && quota > 0 && used / quota >= STORAGE_METER_MIN
         ? { value: used, max: quota, label: tDevice.meters.storage, text: status }
         : undefined,
     generic: true,

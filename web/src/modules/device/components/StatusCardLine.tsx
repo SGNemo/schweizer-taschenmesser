@@ -39,7 +39,8 @@ export function StatusCardLine({ line }: { line: DeviceLine }) {
         <span className={styles.status}>{line.status}</span>
         <span className={styles.context}>{line.context}</span>
         {line.meter ? (
-          <div className={styles.meter}>
+          // The row's words already say the value: the bar stays out of the link's accessible name (no double read).
+          <div className={styles.meter} aria-hidden="true">
             <Progress
               thin
               minFill={0.02}

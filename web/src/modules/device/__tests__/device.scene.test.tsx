@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
@@ -164,16 +164,26 @@ describe('status board meters', () => {
 
   it("the drive line carries a bar of the used share, said in the line's own words; a filling drive is a fact, not a check", async () => {
     await show(platform('desktop'));
+    // The bar sits in an aria-hidden wrapper: the row's words already say the value.
     let bar = within(screen.getByTestId('device-drive')).getByRole('progressbar', {
       name: 'Belegter Platz auf dem Systemlaufwerk',
+      hidden: true,
     });
     expect(bar).toHaveAttribute('aria-valuenow', '76');
     expect(bar).toHaveAttribute('aria-valuetext', '120 GB frei von 500 GB auf dem Systemlaufwerk');
+    // The link's accessible name says the state once, not again from the bar.
+    const meterText = '500 GB auf dem Systemlaufwerk';
+    let name = '';
+    within(screen.getByTestId('device-drive').parentElement!).getByRole('link', {
+      name: (n, el) => el === screen.getByTestId('device-drive') && Boolean((name = n)),
+    });
+    expect(name.split(meterText)).toHaveLength(2);
+    expect(name).not.toContain('Belegter Platz auf dem Systemlaufwerk');
     expect(screen.getByTestId('device-drive')).toHaveAttribute('data-mood', 'fine');
     setPlatform(undefined);
     document.body.innerHTML = '';
     await show(platform('desktop', { drive: driveOf(40) }));
-    bar = within(screen.getByTestId('device-drive')).getByRole('progressbar');
+    bar = within(screen.getByTestId('device-drive')).getByRole('progressbar', { hidden: true });
     expect(bar).toHaveAttribute('aria-valuenow', '92');
     expect(screen.getByTestId('device-drive')).toHaveAttribute('data-mood', 'plain');
     expect(screen.getByTestId('device-drive')).toHaveAttribute('data-attention', 'false');
@@ -187,6 +197,7 @@ describe('status board meters', () => {
     await show(platform('desktop'));
     const bar = within(screen.getByTestId('device-next-backup')).getByRole('progressbar', {
       name: 'Weg zum nächsten Backup',
+      hidden: true,
     });
     // 6 of 24 hours.
     expect(bar).toHaveAttribute('aria-valuenow', '25');
@@ -206,7 +217,7 @@ describe('status board meters', () => {
   it('"Von Hand" has no bar and shows the line\'s own icon (a fact)', async () => {
     await show(platform('web'));
     const line = screen.getByTestId('device-next-backup');
-    expect(within(line).queryByRole('progressbar')).toBeNull();
+    expect(within(line).queryByRole('progressbar', { hidden: true })).toBeNull();
     expect(line).toHaveAttribute('data-mood', 'plain');
   });
 });
@@ -231,6 +242,20 @@ describe('scene vitals (desktop)', () => {
     );
     expect(within(screen.getByTestId('device-vitals')).getAllByRole('img')).toHaveLength(2);
     expect(document.body.innerHTML).not.toMatch(/Akku|Batterie/);
+  });
+
+  it('paused after a reading: the vitals go (no frozen values), "Weiter" brings them back', async () => {
+    await show(platform('desktop'));
+    expect(screen.getByTestId('device-vitals')).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('device-live-pause'));
+    });
+    expect(screen.queryByTestId('device-vitals')).toBeNull();
+    expect(screen.getByTestId('device-live')).toHaveTextContent('Angehalten');
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('device-live-pause'));
+    });
+    expect(await screen.findByTestId('device-vitals')).toBeInTheDocument();
   });
 
   it('paused before the first reading: no vitals, nothing read', async () => {

@@ -6,7 +6,7 @@ import styles from './StatusLineLink.module.css';
 /**
  * One state as one line of text and a link to where it is set: name, state, context; no frame, no fill. "Needs a
  * look" is said by the words of the state and a small ink mark before them, never by red and never by colour alone.
- * Used by the settings start page and by the page "Gerätestatus".
+ * Used by the settings start page; the page "Gerätestatus" draws its own rows (`StatusCardLine` in the device module).
  */
 export function StatusLineLink({
   line,
@@ -18,8 +18,8 @@ export function StatusLineLink({
   hideGenericOnPhone?: boolean;
   /**
    * `inline` (settings head): name, state and context flow in one line and wrap where the column ends.
-   * `columns` (a list of lines under each other): names, states and contexts stand in three columns, so a list reads
-   * like a table; on the phone the context takes the second line of every row.
+   * `columns` (a list of lines under each other, currently unused): names, states and contexts stand in three columns,
+   * so a list reads like a table; on the phone the context takes the second line of every row.
    */
   layout?: 'inline' | 'columns';
 }) {

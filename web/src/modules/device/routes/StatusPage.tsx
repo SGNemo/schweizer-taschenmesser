@@ -67,7 +67,7 @@ export default function StatusPage() {
               lines={groups.flatMap((g) => g.lines)}
               look={look}
               noBackup={noBackup}
-              vitals={desktop ? live.info : null}
+              vitals={desktop && !paused ? live.info : null}
             />
             <div className={styles.board}>
               {groups.map((group) => (

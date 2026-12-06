@@ -119,7 +119,8 @@ export function StateScene({
   lines: readonly DeviceLine[];
   look: readonly StatusLine[];
   noBackup: boolean;
-  /** The desktop's live reading (none on the phone and in the browser): fills the scene's right with vitals. */
+  /** The desktop's live reading (none on the phone, in the browser and while it is paused – frozen values would
+   *  pass for live ones): fills the scene's right with vitals. */
   vitals?: SystemInfo | null;
 }) {
   const mood = sceneMood(look, noBackup);
