@@ -245,8 +245,9 @@ test.describe('phone header', () => {
     });
   const scrollTo = (page: Page, y: number) => page.evaluate((top) => window.scrollTo(0, top), y);
 
-  // Identity 4.0, rule 2 and 3 (phone): title row, the one module row, tabs; ≤ 144 px in all; content on screen 1.
-  test('the head is a title row, the module row and the tabs: one line each, ≤ 144 px, no control in the title row', async ({
+  // Identity 4.0, rule 2 (phone), QA 7 HD4: title row and tabs, 97 px in all; the title is the module switch, no
+  // module row; content on screen 1.
+  test('the head is a title row and the tabs: one line each, 97 px, the title as the one control in it', async ({
     page,
   }) => {
     await prepare(page);
@@ -255,40 +256,45 @@ test.describe('phone header', () => {
     const box = await page.getByTestId('module-frame').evaluate((head) => {
       const r = (el: Element | null) => el!.getBoundingClientRect();
       const row = head.querySelector('[data-testid="module-title-row"]');
-      const modules = head.querySelector('nav[data-module-row]');
       const tabs = head.querySelector('[data-slot="tabs"]');
       const h1 = head.querySelector('h1');
       return {
         height: r(head).height,
-        headBottom: r(head).bottom,
         eyebrowMid: (r(head.querySelector('p')).top + r(head.querySelector('p')).bottom) / 2,
         h1Top: r(h1).top,
         h1Bottom: r(h1).bottom,
         rowBottom: r(row).bottom,
-        modulesTop: r(modules).top,
-        modulesBottom: r(modules).bottom,
         tabsTop: r(tabs).top,
-        pillHeights: [...modules!.querySelectorAll('a')].map((a) => r(a).height),
-        // The row scrolls sideways on a phone (it never wraps to a second line).
-        pillTops: new Set([...modules!.querySelectorAll('a')].map((a) => Math.round(r(a).top)))
-          .size,
-        controls: row!.querySelectorAll('button, a[href]').length,
+        moduleRows: head.querySelectorAll('nav[data-module-row]').length,
+        controls: [...row!.querySelectorAll<HTMLElement>('button, a[href]')].map(
+          (c) => c.dataset.testid ?? c.textContent,
+        ),
         mainTop: r(document.querySelector('main')).top,
         firstContentTop: r(document.querySelector('main [data-testid="page"]')).top,
       };
     });
-    expect(box.height).toBeLessThanOrEqual(144);
-    for (const h of box.pillHeights) expect(h).toBeGreaterThanOrEqual(44);
-    expect(box.pillTops).toBe(1);
-    // Three rows in this order, none overlapping: title row, module row, tabs.
+    expect(Math.abs(box.height - 97)).toBeLessThanOrEqual(1);
+    expect(box.moduleRows).toBe(0);
+    // Two rows in this order, none overlapping: title row, tabs.
     expect(box.h1Bottom).toBeLessThanOrEqual(box.rowBottom + 1);
-    expect(box.modulesTop).toBeGreaterThanOrEqual(box.rowBottom - 1);
-    expect(box.tabsTop).toBeGreaterThanOrEqual(box.modulesBottom - 1);
+    expect(box.tabsTop).toBeGreaterThanOrEqual(box.rowBottom - 1);
     // The eyebrow sits above the title, in the same block.
     expect(box.eyebrowMid).toBeLessThan(box.h1Top);
-    // Rule 4: no button and no link in the phone's title row (the plus in the bottom bar is the entry).
-    expect(box.controls).toBe(0);
-    // The head starts at the top of the page and the content follows on the first screen (≤ 240 here; PACKAGES leaves y ≤ 220 to the area packages).
+    // Rule 4 with its one exception (QA 7 HD4): the title is the module switch; the plus in the bottom bar is the entry.
+    expect(box.controls).toEqual(['module-switch']);
+    // The switch opens the sheet of the area's modules, the current one marked, 44 px rows.
+    await page.getByRole('button', { name: 'Kalender, Modul wechseln' }).click();
+    const sheet = page.getByTestId('module-switch-sheet');
+    await expect(sheet.getByRole('link', { name: 'Kalender' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    for (const h of await sheet
+      .getByRole('link')
+      .evaluateAll((links) => links.map((l) => l.getBoundingClientRect().height)))
+      expect(h).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Escape');
+    // The head starts at the top of the page and the content follows on the first screen.
     expect(box.h1Top - box.mainTop).toBeLessThan(60);
     expect(box.firstContentTop).toBeLessThanOrEqual(240);
   });
@@ -340,7 +346,7 @@ test.describe('phone header', () => {
     expect(new Set(Object.values(rows)).size, JSON.stringify(rows)).toBe(1);
   });
 
-  test('scrolled, the title row and the module row slide away and the tabs stay under the top bar', async ({
+  test('scrolled, the title row slides away and the tabs stay under the top bar', async ({
     page,
   }) => {
     await prepare(page);

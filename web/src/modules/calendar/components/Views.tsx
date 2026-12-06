@@ -211,13 +211,14 @@ export function MonthView({ date, items, onPickDay, onOpenItem, holidays }: View
                     ) : list.length > 0 ? (
                       <>
                         <FitText className={styles.cellLabel}>{label(list[0]!.title)}</FitText>
-                        <span className={styles.dots} aria-hidden="true">
-                          {list.slice(0, 3).map((i) => (
-                            <KindMark key={`${i.source}:${i.id}`} item={i} />
-                          ))}
+                        {/* QA 7 HD5: one to three marks; from four on the number alone, no „+n“. The day's
+                            button names the count in words. */}
+                        <span className={styles.dots} aria-hidden="true" data-testid="month-dots">
                           {list.length > 3 ? (
-                            <span className={styles.dotsMore}>{`+${list.length - 3}`}</span>
-                          ) : null}
+                            <span className={styles.dotsMore}>{list.length}</span>
+                          ) : (
+                            list.map((i) => <KindMark key={`${i.source}:${i.id}`} item={i} />)
+                          )}
                         </span>
                       </>
                     ) : null}
