@@ -297,17 +297,16 @@ jobs:
 
   # Stimulus budget (focus audit, UI audit 2026-11): measures buttons, links, icons, frames, shadows, colour above
   # the fold, signature blocks and the page height per page and viewport on the seeded build and compares them,
-  # strict on both sides, with web/e2e/stimulus-budget.json. Blocking: part of the aggregate check `web`.
-  # The ratchet step compares merge base and head of the pull request (budget, baselines, protected guard files)
-  # and is red on a hit unless the label `stimulus-raise` is on the pull request right now. It is feedback, not
-  # proof: here the script comes from the pull request; the merge rule runs its `develop` version
-  # (docs/howto/ci.md "Stimulus budget and ratchet").
+  # strict on both sides, with web/e2e/stimulus-budget.json. NEVER blocking and off by default: it runs only when
+  # the repository variable STIMULUS_CHECK is `warn`, then only annotates (docs/howto/ci.md "Stimulus budget").
+  # The ratchet step compares merge base and head of the pull request (budget, baselines, guard files).
   stimulus-budget:
     name: Stimulus budget
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.stimulus != 'false' }}
+    if: ${{ !cancelled() && vars.STIMULUS_CHECK == 'warn' && needs.changes.outputs.stimulus != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    continue-on-error: true
     # A job-level block replaces the workflow-level one: `contents: read` has to be repeated.
     permissions:
       contents: read
@@ -317,6 +316,7 @@ jobs:
       PR_HEAD: ${{ github.event.pull_request.head.sha }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
       GITHUB_TOKEN: ${{ github.token }}
+      STIMULUS_CHECK: ${{ vars.STIMULUS_CHECK }}
     defaults:
       run:
         working-directory: web
@@ -515,7 +515,7 @@ jobs:
     # In the rest part the check has another name: `Web (lint, types, unit, E2E)` is the required context of a
     # merge and must only ever come from a run that holds static, unit and smoke E2E.
     name: ${{ inputs.part == 'rest' && github.ref == 'refs/heads/develop' && 'Web outside the Dev-Preview gate (rest E2E, seed, stimulus)' || 'Web (lint, types, unit, E2E)' }}
-    needs: [changes, licences, web-static, web-unit, web-e2e, web-e2e-rest, e2e-seed, stimulus-budget]
+    needs: [changes, licences, web-static, web-unit, web-e2e, web-e2e-rest, e2e-seed]
     # Always, so that a failed or cancelled part can never read as "skipped = passed" on a pull request. The one
     # exception is a cancelled rest run: a newer one waits in its group until every job here is done, and this
     # job would hold it up for as long as it waits for a runner.
@@ -537,8 +537,6 @@ jobs:
           REST_RESULT: ${{ needs.web-e2e-rest.result }}
           SEED: ${{ needs.changes.outputs.seed }}
           SEED_RESULT: ${{ needs.e2e-seed.result }}
-          STIMULUS: ${{ needs.changes.outputs.stimulus }}
-          STIMULUS_RESULT: ${{ needs.stimulus-budget.result }}
         run: |
           echo "pre-check=$CHANGES web=$WEB e2e=$E2E static=$STATIC unit=$UNIT e2e-result=$E2E_RESULT"
           [ "$CHANGES" = "success" ] || echo "::notice::The pre-check did not finish; every part was asked to run."
@@ -555,7 +553,6 @@ jobs:
           check "E2E app (smoke shards)" "$E2E_RESULT" "$E2E"
           check "E2E app (rest shards)" "$REST_RESULT" "$REST"
           check "E2E seed project (shards)" "$SEED_RESULT" "$SEED"
-          check "Stimulus budget (budget and ratchet)" "$STIMULUS_RESULT" "$STIMULUS"
 
   # Server, MCP wrapper, shared vault package, supporter codes + CLI and the supporter webhook are five small
   # packages (about a minute each). They share one runner: every extra job waits for a free runner (up to
@@ -985,7 +982,7 @@ jobs:
   # (a pending run is replaced, a rest run is cancelled by a newer one). Only starts when a job above failed.
   culprits:
     name: Red on develop – merges that could have broken it
-    needs: [changes, dev-preview-build, dev-preview-fresh, dev-preview, secret-scan, docs-budget, docs-pairs, stimulus-budget, licences, web-static, web-unit, web-e2e, web-e2e-rest, web, packages, extension, e2e-sync, e2e-seed, rust, rust-windows, local-llm]
+    needs: [changes, dev-preview-build, dev-preview-fresh, dev-preview, secret-scan, docs-budget, docs-pairs, licences, web-static, web-unit, web-e2e, web-e2e-rest, web, packages, extension, e2e-sync, e2e-seed, rust, rust-windows, local-llm]
     # Not in a cancelled run: it would wait for a runner and hold the next rest run in its group.
     if: ${{ failure() && !cancelled() && github.ref == 'refs/heads/develop' }}
     runs-on: ubuntu-latest

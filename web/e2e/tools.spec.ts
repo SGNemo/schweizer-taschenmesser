@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openToolbox, pickTool } from './helpers';
+import { pickTab } from './tabs-helper';
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-09-29T10:00:00'));
@@ -28,7 +29,7 @@ test('the toolbar lists the everyday tools and the calculator works', async ({ p
   await expect(sheet.getByRole('alert')).toContainText('Durch null');
 
   // Percent / VAT and cost splitting are modes of the calculator.
-  await sheet.getByRole('button', { name: 'Prozent & Finanzen' }).click();
+  await pickTab(page, sheet, 'Prozent & Finanzen');
   await sheet.getByLabel('Prozent', { exact: true }).fill('19');
   await sheet.getByLabel('von Grundwert').fill('200');
   await expect(sheet.getByRole('status', { name: 'Ergebnis', exact: true })).toHaveText('38');
@@ -138,7 +139,7 @@ test('the calculator has scientific, programmer and date modes and remembers the
   const sheet = page.getByRole('dialog');
   await sheet.getByRole('button', { name: 'Rechner' }).click();
 
-  await sheet.getByRole('button', { name: 'Wissenschaftlich' }).click();
+  await pickTab(page, sheet, 'Wissenschaftlich');
   // The tab is stored in the settings first; typing before the scientific keys are there would be lost.
   await expect(sheet.getByRole('button', { name: 'asin' })).toBeVisible();
   await sheet.getByLabel('Rechnung').fill('sin(30) + log10(1000)');
@@ -148,12 +149,12 @@ test('the calculator has scientific, programmer and date modes and remembers the
     timeout: 15_000,
   });
 
-  await sheet.getByRole('button', { name: 'Programmierer' }).click();
+  await pickTab(page, sheet, 'Programmierer');
   await sheet.getByLabel('Rechnung (ganze Zahlen)').fill('0xFF & 0x0F');
   await expect(sheet.getByRole('status').getByText('0F')).toBeVisible();
   await expect(sheet.getByRole('status').getByText('15', { exact: true })).toBeVisible();
 
-  await sheet.getByRole('button', { name: 'Datum' }).click();
+  await pickTab(page, sheet, 'Datum');
   await sheet.getByRole('button', { name: 'Plus / Minus' }).click();
   await sheet.getByLabel('Start').fill('2026-10-02');
   await sheet.getByLabel('Einheit').selectOption('workdays');
@@ -193,7 +194,7 @@ test('the calculator plots functions, zooms with the keyboard and says what is w
   await openSheet(page);
   const sheet = page.getByRole('dialog');
   await sheet.getByRole('button', { name: 'Rechner', exact: true }).click();
-  await sheet.getByRole('button', { name: 'Plotter', exact: true }).click();
+  await pickTab(page, sheet, 'Plotter');
   const line = sheet.getByTestId('plot-line-f');
   await expect(line).toBeVisible({ timeout: 20_000 });
   const before = await line.getAttribute('d');
