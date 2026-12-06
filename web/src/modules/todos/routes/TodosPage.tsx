@@ -21,6 +21,7 @@ import { groupByTime } from '@/core/time/groups';
 import { DATE_PRESETS, presetDate } from '@/core/time/quickShift';
 import { changeWithUndo, deleteWithUndo, undoableWithToast } from '@/core/undo/withToast';
 import { t } from '@/strings';
+import { tFocus } from '@/strings.focus';
 import { useUiStore } from '@/stores/ui';
 import {
   Button,
@@ -365,8 +366,8 @@ function TaskRow({
           {streak ? (
             <span data-testid="streak">
               {streak.rest > 0
-                ? t.focus.progress.streakRest(streak.streak)
-                : t.focus.progress.streak(streak.streak)}
+                ? tFocus.progress.streakRest(streak.streak)
+                : tFocus.progress.streak(streak.streak)}
             </span>
           ) : null}
           {allSubs.length > 0 ? (
@@ -416,7 +417,7 @@ function moveDue(task: StoredTask, dueDate: string | undefined) {
 
 /** "Später": out of today in one step, with the same toast and undo as the card. */
 function postpone(task: StoredTask, day: string) {
-  void undoableWithToast(t.focus.next.laterDone, t.focus.next.laterDone, () =>
+  void undoableWithToast(tFocus.next.laterDone, tFocus.next.laterDone, () =>
     taskRepo.update(task.id, postponePatch(task, day)),
   ).then(() => skipSuggestion(task.id, day));
 }
@@ -739,9 +740,9 @@ export default function TodosPage() {
         g.id === 'overdue' && focus.calmAttention && !plannerOn ? (
           <div className={styles.waiting} data-testid="todos-waiting">
             <span className={styles.waitingText}>
-              <span>{t.focus.waiting.replanHint}</span>
+              <span>{tFocus.waiting.replanHint}</span>
             </span>
-            <Button onClick={replanNow}>{t.focus.waiting.replan}</Button>
+            <Button onClick={replanNow}>{tFocus.waiting.replan}</Button>
           </div>
         ) : g.id === 'overdue' && !plannerOn ? (
           <div className={styles.waiting}>
@@ -845,7 +846,7 @@ export default function TodosPage() {
 
   function replanNow() {
     const moves = replan((tasks ?? []) as unknown as PickTask[], day, focus.planLimit);
-    void undoableWithToast(t.focus.waiting.replanned, t.focus.waiting.replanned, async () => {
+    void undoableWithToast(tFocus.waiting.replanned, tFocus.waiting.replanned, async () => {
       for (const m of moves) await taskRepo.update(m.id, { dueDate: m.dueDate });
     });
   }

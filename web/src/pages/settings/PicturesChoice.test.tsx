@@ -9,6 +9,7 @@ import { SETTINGS_CATEGORIES } from '@/core/settings/registry/categories';
 import { searchSettings } from '@/core/settings/registry/search';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
+import { tFocus } from '@/strings.focus';
 import { AppearanceSection } from './AppearanceSection';
 import { FocusSection } from './FocusSection';
 import { CORE_SECTIONS } from './sections';
@@ -82,7 +83,7 @@ describe('settings group "Bilder"', () => {
         <FocusSection />
       </MemoryRouter>,
     );
-    const link = screen.getByRole('link', { name: t.focus.settings.picturesLink });
+    const link = screen.getByRole('link', { name: tFocus.settings.picturesLink });
     expect(link.getAttribute('href')).toMatch(/appearance--pictures$/);
   });
 

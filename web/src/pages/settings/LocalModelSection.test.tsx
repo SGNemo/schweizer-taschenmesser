@@ -9,7 +9,7 @@ import { setPlatform } from '@/core/platform';
 import { createFakeLocalModel } from '@/core/platform/fakeLocalModel';
 import { createWebPlatform } from '@/core/platform/web';
 import type * as BuildInfo from '@/core/update/buildInfo';
-import { t } from '@/strings';
+import { tAi } from '@/strings.ai';
 import { LocalModelSection } from './LocalModelSection';
 import { TAB_SETTLE_MS, TabBody } from './SettingsLayout';
 
@@ -19,7 +19,7 @@ vi.mock('@/core/update/buildInfo', async (original) => ({
   BUILD_CHANNEL: 'dev',
 }));
 
-const l = t.ai.local;
+const l = tAi.local;
 const pinned: CatalogueModel = {
   ...LOCAL_MODELS[0]!,
   id: 'test-model',

@@ -18,6 +18,9 @@ import { isAbort, runJob } from '@/importers/run';
 import { today } from '@/core/time/now';
 import { formatDay } from '@/core/time/dates';
 import { t } from '@/strings';
+import { tOnboarding } from '@/strings.onboarding';
+import { tConnectors } from '@/strings.connectors';
+import { tHelp } from '@/strings.help';
 import { useUiStore } from '@/stores/ui';
 import { Badge, Button, Checkbox, Dialog, HelpHint, SelectField, TextArea, TextField } from '@/ui';
 import {
@@ -69,7 +72,7 @@ export function OnboardingWizard({
   /** Part of a multi-part import: shown after the title. */
   part?: { index: number; total: number };
 }) {
-  const title = t.onboarding.title(manifest.name);
+  const title = tOnboarding.title(manifest.name);
   return (
     <Dialog
       open={open}
@@ -104,9 +107,9 @@ function ReportList({ report }: { report: ImportReportCounts }) {
 
 function errorText(e: unknown): string {
   if (e instanceof ImportJsonError) return e.text;
-  if (e instanceof ImportError) return t.onboarding.errors[e.code] ?? t.onboarding.errors.fallback!;
-  if (e instanceof Error && e.message === 'file-too-large') return t.onboarding.fileTooLarge;
-  return t.onboarding.errors.fallback!;
+  if (e instanceof ImportError) return tOnboarding.errors[e.code] ?? tOnboarding.errors.fallback!;
+  if (e instanceof Error && e.message === 'file-too-large') return tOnboarding.fileTooLarge;
+  return tOnboarding.errors.fallback!;
 }
 
 function FieldInput({
@@ -205,7 +208,7 @@ function Wizard({
       ? (preset.source ??
         (preset.files.length === 1
           ? (preset.files[0]?.name ?? '')
-          : t.onboarding.filesChosen(preset.files.length)))
+          : tOnboarding.filesChosen(preset.files.length)))
       : '',
   );
   const [rows, setRows] = useState<PreviewRow[]>([]);
@@ -263,7 +266,7 @@ function Wizard({
         setNotes([...prefaceNotes, ...result.notes]);
         setError(
           result.notes.length === 0 && result.slot?.placement !== 'resolve'
-            ? t.onboarding.nothingFound
+            ? tOnboarding.nothingFound
             : '',
         );
         return;
@@ -374,9 +377,9 @@ function Wizard({
             setReading(null);
           }
         });
-        if (expanded.files.length === 0) return setError(t.onboarding.nothingFound);
+        if (expanded.files.length === 0) return setError(tOnboarding.nothingFound);
         const files = expanded.files;
-        const label = raw.length === 1 ? raw[0]!.name : t.onboarding.filesChosen(raw.length);
+        const label = raw.length === 1 ? raw[0]!.name : tOnboarding.filesChosen(raw.length);
         setFileName(label);
         await runParse({
           kind: 'file',
@@ -398,8 +401,8 @@ function Wizard({
       if (isAbort(e)) return;
       setError(
         e instanceof Error && e.message === 'file-too-large'
-          ? t.onboarding.fileTooLarge
-          : t.onboarding.readError,
+          ? tOnboarding.fileTooLarge
+          : tOnboarding.readError,
       );
     }
   }
@@ -416,11 +419,11 @@ function Wizard({
         setProgress({ done, total }),
       );
       if (!alive.current) return;
-      const summary = t.connectors.scan.summary(read, n);
+      const summary = tConnectors.scan.summary(read, n);
       setBusy(false);
       if (findings.length === 0) {
         setNotes([summary]);
-        setError(t.connectors.scan.none);
+        setError(tConnectors.scan.none);
         return;
       }
       await runParse({ kind: 'connector', findings }, [summary]);
@@ -435,10 +438,10 @@ function Wizard({
   async function submitInput() {
     if (!importer) return;
     if (importer.kind === 'text' || importer.kind === 'json') {
-      if (!text.trim()) return setError(t.onboarding.noInput);
+      if (!text.trim()) return setError(tOnboarding.noInput);
       await runParse({ kind: importer.kind, text });
     } else if (importer.kind === 'template') {
-      if (ticked.length === 0) return setError(t.onboarding.noInput);
+      if (ticked.length === 0) return setError(tOnboarding.noInput);
       await runParse({ kind: 'template', ids: ticked });
     } else if (importer.kind === 'form') {
       await runParse({ kind: 'form', values });
@@ -492,7 +495,7 @@ function Wizard({
       await runtimeFor(manifest, undone.importerId)
         .then((rt) => rt.afterUndo?.(undone))
         .catch(() => {});
-    toast(t.onboarding.undone(removed, kept));
+    toast(tOnboarding.undone(removed, kept));
     if (done?.id === batchToUndo) onClose();
   }
 
@@ -507,7 +510,7 @@ function Wizard({
     return (
       <div className={styles.stack}>
         <p className={styles.lead}>
-          {t.onboarding.chooseIntro} <HelpHint text={t.help.startData} label={t.help.label} />
+          {tOnboarding.chooseIntro} <HelpHint text={tHelp.startData} label={t.help.label} />
         </p>
         <ul className={styles.choices}>
           {importers.map((meta) => (
@@ -530,32 +533,32 @@ function Wizard({
           </p>
         ) : null}
         {batches && batches.length > 0 ? (
-          <section className={styles.recent} aria-label={t.onboarding.recent}>
-            <h3>{t.onboarding.recent}</h3>
+          <section className={styles.recent} aria-label={tOnboarding.recent}>
+            <h3>{tOnboarding.recent}</h3>
             {batches.slice(0, 5).map((b) => (
               <div key={b.id} className={styles.recentRow}>
                 <span className={styles.muted}>
-                  {t.onboarding.recentEntry(
+                  {tOnboarding.recentEntry(
                     b.source,
                     countRecords(b),
                     formatDay(new Date(b.createdAt).toISOString().slice(0, 10), 'd. MMM yyyy'),
                   )}
                 </span>
                 {b.undoneAt ? (
-                  <Badge>{t.onboarding.recentUndone}</Badge>
+                  <Badge>{tOnboarding.recentUndone}</Badge>
                 ) : (
-                  <Button onClick={() => void undo(b.id)}>{t.onboarding.undo}</Button>
+                  <Button onClick={() => void undo(b.id)}>{tOnboarding.undo}</Button>
                 )}
               </div>
             ))}
           </section>
         ) : null}
         {hiddenConnectors.length > 0 ? (
-          <p className={styles.muted}>{t.connectors.scan.notConnected}</p>
+          <p className={styles.muted}>{tConnectors.scan.notConnected}</p>
         ) : null}
         <div className={styles.bar}>
-          <span className={styles.muted}>{t.onboarding.skipHint}</span>
-          <Button onClick={() => void skip()}>{t.onboarding.skip}</Button>
+          <span className={styles.muted}>{tOnboarding.skipHint}</span>
+          <Button onClick={() => void skip()}>{tOnboarding.skip}</Button>
         </div>
       </div>
     );
@@ -585,7 +588,7 @@ function Wizard({
         ) : null}
         {importer.kind === 'text' ? (
           <TextArea
-            label={importer.textLabel || t.onboarding.textLabel}
+            label={importer.textLabel || tOnboarding.textLabel}
             rows={8}
             value={text}
             placeholder={importer.placeholder}
@@ -605,18 +608,18 @@ function Wizard({
             />
             <div className={styles.bar}>
               <Button disabled={busy} onClick={() => void chooseFile()}>
-                {t.onboarding.chooseFile}
+                {tOnboarding.chooseFile}
               </Button>
               <CopySchemaButton manifest={manifest} />
               {fileName ? (
-                <span className={styles.muted}>{t.onboarding.fileChosen(fileName)}</span>
+                <span className={styles.muted}>{tOnboarding.fileChosen(fileName)}</span>
               ) : null}
             </div>
           </>
         ) : null}
         {importer.kind === 'template' ? (
           <fieldset className={styles.fields} style={{ border: 0, padding: 0, margin: 0 }}>
-            <legend>{t.onboarding.pickTemplates}</legend>
+            <legend>{tOnboarding.pickTemplates}</legend>
             {importer.templates!.map((tpl) => (
               <Checkbox
                 key={tpl.id}
@@ -641,23 +644,23 @@ function Wizard({
         ) : null}
         {importer.kind === 'connector' ? (
           <div className={styles.fields}>
-            <p className={styles.lead}>{t.connectors.scan.intro}</p>
+            <p className={styles.lead}>{tConnectors.scan.intro}</p>
             <SelectField
-              label={t.connectors.scan.period}
+              label={tConnectors.scan.period}
               value={months}
               onChange={(e) => setMonths(e.target.value)}
             >
               {SCAN_MONTHS.map((n) => (
                 <option key={n} value={String(n)}>
-                  {t.connectors.scan.months(n)}
+                  {tConnectors.scan.months(n)}
                 </option>
               ))}
             </SelectField>
             <div className={styles.bar}>
               <Button variant="primary" disabled={busy} onClick={() => void scan()}>
                 {progress
-                  ? t.connectors.scan.reading(progress.done, progress.total)
-                  : t.connectors.scan.start}
+                  ? tConnectors.scan.reading(progress.done, progress.total)
+                  : tConnectors.scan.start}
               </Button>
             </div>
           </div>
@@ -665,10 +668,10 @@ function Wizard({
         {importer.kind === 'file' ? (
           <div className={styles.bar}>
             <Button variant="primary" disabled={busy} onClick={() => void chooseFile()}>
-              {t.onboarding.chooseFile}
+              {tOnboarding.chooseFile}
             </Button>
             {fileName ? (
-              <span className={styles.muted}>{t.onboarding.fileChosen(fileName)}</span>
+              <span className={styles.muted}>{tOnboarding.fileChosen(fileName)}</span>
             ) : null}
           </div>
         ) : null}
@@ -701,13 +704,13 @@ function Wizard({
           </p>
         ) : null}
         <div className={styles.bar}>
-          <Button onClick={() => setStep('choose')}>{t.onboarding.back}</Button>
+          <Button onClick={() => setStep('choose')}>{tOnboarding.back}</Button>
           {busy && importer.kind === 'file' ? (
             <Button onClick={cancel}>{tImporters.cancel}</Button>
           ) : null}
           {importer.kind !== 'file' && importer.kind !== 'connector' ? (
             <Button variant="primary" disabled={busy} onClick={() => void submitInput()}>
-              {busy ? t.onboarding.parsing : t.onboarding.preview}
+              {busy ? tOnboarding.parsing : tOnboarding.preview}
             </Button>
           ) : null}
         </div>
@@ -718,7 +721,7 @@ function Wizard({
   if (step === 'preview') {
     return (
       <div className={styles.stack}>
-        <p className={styles.lead}>{t.onboarding.previewIntro}</p>
+        <p className={styles.lead}>{tOnboarding.previewIntro}</p>
         <ImportPreview rows={rows} onChange={setRows} />
         {slot?.placement === 'preview' ? (
           <slot.Panel busy={busy} rows={rows} onChange={setRows} submit={() => {}} />
@@ -736,13 +739,13 @@ function Wizard({
           </p>
         ) : null}
         <div className={styles.bar}>
-          <Button onClick={() => setStep('input')}>{t.onboarding.back}</Button>
+          <Button onClick={() => setStep('input')}>{tOnboarding.back}</Button>
           <Button
             variant="primary"
             disabled={busy || selectedCount === 0}
             onClick={() => void confirm()}
           >
-            {busy ? t.onboarding.importing : t.onboarding.importN(selectedCount)}
+            {busy ? tOnboarding.importing : tOnboarding.importN(selectedCount)}
           </Button>
         </div>
       </div>
@@ -751,12 +754,12 @@ function Wizard({
 
   return (
     <div className={styles.stack}>
-      <p role="status">{done ? t.onboarding.imported(countRecords(done)) : null}</p>
+      <p role="status">{done ? tOnboarding.imported(countRecords(done)) : null}</p>
       {done?.report ? <ReportList report={done.report} /> : null}
       <div className={styles.bar}>
-        {done ? <Button onClick={() => void undo(done.id)}>{t.onboarding.undo}</Button> : <span />}
+        {done ? <Button onClick={() => void undo(done.id)}>{tOnboarding.undo}</Button> : <span />}
         <Button variant="primary" data-autofocus onClick={onClose}>
-          {t.onboarding.close}
+          {tOnboarding.close}
         </Button>
       </div>
     </div>

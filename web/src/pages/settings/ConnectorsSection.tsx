@@ -23,6 +23,7 @@ import { requireNotice } from '@/core/legal/notices';
 import { getPlatform } from '@/core/platform';
 import { formatDay, pad2, toDateString } from '@/core/time/dates';
 import { t } from '@/strings';
+import { tConnectors } from '@/strings.connectors';
 import { tLegal } from '@/strings.legal';
 import { tSettingsConnect } from '@/strings.settingsConnect';
 import { useUiStore } from '@/stores/ui';
@@ -55,12 +56,12 @@ function ClientForm({ def, onSaved }: { def: ConnectorDef; onSaved: () => void }
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    if (!clientId.trim()) return setMessage(s.client.missing);
+    if (!clientId.trim()) return setMessage(tConnectors.client.missing);
     await saveClient(def.id, { clientId, clientSecret });
     setClientId('');
     setClientSecret('');
     setKnown(true);
-    setMessage(s.client.saved);
+    setMessage(tConnectors.client.saved);
     onSaved();
   }
 
@@ -68,11 +69,11 @@ function ClientForm({ def, onSaved }: { def: ConnectorDef; onSaved: () => void }
     <form
       onSubmit={(e) => void save(e)}
       className={styles.form}
-      aria-label={def.client?.title ?? s.client.title}
+      aria-label={def.client?.title ?? tConnectors.client.title}
     >
-      <p className={styles.muted}>{def.client?.intro ?? s.client.intro}</p>
+      <p className={styles.muted}>{def.client?.intro ?? tConnectors.client.intro}</p>
       <TextField
-        label={s.client.id}
+        label={tConnectors.client.id}
         value={clientId}
         onChange={(e) => setClientId(e.target.value)}
         placeholder={known ? '••••••••' : ''}
@@ -81,8 +82,8 @@ function ClientForm({ def, onSaved }: { def: ConnectorDef; onSaved: () => void }
       />
       {def.client?.secret === false ? null : (
         <TextField
-          label={s.client.secret}
-          hint={s.client.secretHint}
+          label={tConnectors.client.secret}
+          hint={tConnectors.client.secretHint}
           type="password"
           value={clientSecret}
           onChange={(e) => setClientSecret(e.target.value)}
@@ -90,7 +91,7 @@ function ClientForm({ def, onSaved }: { def: ConnectorDef; onSaved: () => void }
         />
       )}
       <div className={styles.row}>
-        <Button type="submit">{s.client.save}</Button>
+        <Button type="submit">{tConnectors.client.save}</Button>
         {message ? <span role="status">{message}</span> : null}
       </div>
     </form>
@@ -184,7 +185,7 @@ export function ConnectorCard({ def }: { def: ConnectorDef }) {
     setBusy('sync');
     try {
       const r = await syncCalendars(def);
-      toast(s.syncDone(r.added, r.updated, r.removed));
+      toast(tConnectors.syncDone(r.added, r.updated, r.removed));
     } finally {
       setBusy(undefined);
     }
@@ -217,15 +218,20 @@ export function ConnectorCard({ def }: { def: ConnectorDef }) {
           tinted={false}
           icon={def.icon}
           tone={state === 'connected' ? 'ok' : state === 'error' ? 'attention' : 'neutral'}
-          title={s.status[state] ?? state}
+          title={tConnectors.status[state] ?? state}
           line={def.description}
         >
           {def.maturity === 'preview' ? <Badge>{t.settings.maturity.badge}</Badge> : null}
         </StateBanner>
         {status?.lastSyncAt ? (
           <Facts
-            label={s.statusLabel}
-            items={[{ label: s.calendars, value: s.lastSync(formatWhen(status.lastSyncAt)) }]}
+            label={tConnectors.statusLabel}
+            items={[
+              {
+                label: tConnectors.calendars,
+                value: tConnectors.lastSync(formatWhen(status.lastSyncAt)),
+              },
+            ]}
           />
         ) : null}
         {status?.message ? (
@@ -249,7 +255,7 @@ export function ConnectorCard({ def }: { def: ConnectorDef }) {
               <p className={styles.muted}>{def.client?.note ?? legal.googleTesting}</p>
             </Step>
             <Step n={2} title={cc.stepFeatures} hint={cc.stepFeaturesHint}>
-              <ChoiceList legend={s.features}>
+              <ChoiceList legend={tConnectors.features}>
                 {def.features.map((f) => (
                   <Checkbox
                     key={f.id}
@@ -271,16 +277,18 @@ export function ConnectorCard({ def }: { def: ConnectorDef }) {
                   onClick={() => void login()}
                 >
                   {busy === 'connect'
-                    ? s.connecting
+                    ? tConnectors.connecting
                     : state === 'expired' || connected
-                      ? s.reconnect
-                      : s.connect}
+                      ? tConnectors.reconnect
+                      : tConnectors.connect}
                 </Button>
                 {busy === 'connect' ? (
-                  <Button onClick={() => loginAbort.current?.abort()}>{s.cancelLogin}</Button>
+                  <Button onClick={() => loginAbort.current?.abort()}>
+                    {tConnectors.cancelLogin}
+                  </Button>
                 ) : null}
                 {connected ? (
-                  <Button onClick={() => setConfirm(true)}>{s.disconnect}</Button>
+                  <Button onClick={() => setConfirm(true)}>{tConnectors.disconnect}</Button>
                 ) : null}
               </div>
             </Step>
@@ -289,14 +297,16 @@ export function ConnectorCard({ def }: { def: ConnectorDef }) {
 
         {def.multiAccount && connected && nativeLogin ? (
           <fieldset className={styles.fieldset}>
-            <legend className={styles.legend}>{s.accounts}</legend>
-            <p className={styles.muted}>{s.accountsHint}</p>
+            <legend className={styles.legend}>{tConnectors.accounts}</legend>
+            <p className={styles.muted}>{tConnectors.accountsHint}</p>
             {(status?.accounts ?? []).map((a, i) => {
-              const name = a.email ?? s.accountUnnamed(i + 2);
+              const name = a.email ?? tConnectors.accountUnnamed(i + 2);
               return (
                 <div key={a.id} className={styles.row} data-testid="connector-account">
                   <span>{name}</span>
-                  <Button onClick={() => setRemoving({ id: a.id, name })}>{s.removeAccount}</Button>
+                  <Button onClick={() => setRemoving({ id: a.id, name })}>
+                    {tConnectors.removeAccount}
+                  </Button>
                 </div>
               );
             })}
@@ -305,10 +315,12 @@ export function ConnectorCard({ def }: { def: ConnectorDef }) {
                 disabled={busy !== undefined || active.length === 0}
                 onClick={() => void addAnother()}
               >
-                {busy === 'account' ? s.connecting : s.addAccount}
+                {busy === 'account' ? tConnectors.connecting : tConnectors.addAccount}
               </Button>
               {busy === 'account' ? (
-                <Button onClick={() => loginAbort.current?.abort()}>{s.cancelLogin}</Button>
+                <Button onClick={() => loginAbort.current?.abort()}>
+                  {tConnectors.cancelLogin}
+                </Button>
               ) : null}
             </div>
           </fieldset>
@@ -320,8 +332,8 @@ export function ConnectorCard({ def }: { def: ConnectorDef }) {
 
         {def.authType === 'oauth-pkce' && connected && def.calendar && calendars.length > 0 ? (
           <fieldset className={styles.fieldset}>
-            <legend className={styles.legend}>{s.calendars}</legend>
-            <p className={styles.muted}>{s.calendarsHint}</p>
+            <legend className={styles.legend}>{tConnectors.calendars}</legend>
+            <p className={styles.muted}>{tConnectors.calendarsHint}</p>
             {calendars.map((c) => (
               <Checkbox
                 key={c.id}
@@ -336,7 +348,7 @@ export function ConnectorCard({ def }: { def: ConnectorDef }) {
         {connected && def.calendar ? (
           <div className={styles.row}>
             <Button disabled={busy !== undefined} onClick={() => void syncNow()}>
-              {busy === 'sync' ? s.syncing : s.syncNow}
+              {busy === 'sync' ? tConnectors.syncing : tConnectors.syncNow}
             </Button>
           </div>
         ) : null}
@@ -345,7 +357,7 @@ export function ConnectorCard({ def }: { def: ConnectorDef }) {
       <Dialog
         open={confirm}
         onClose={() => setConfirm(false)}
-        title={s.disconnectTitle(def.name)}
+        title={tConnectors.disconnectTitle(def.name)}
         footer={<Button onClick={() => setConfirm(false)}>{t.actions.cancel}</Button>}
       >
         <div className={styles.form}>
@@ -361,7 +373,11 @@ export function ConnectorCard({ def }: { def: ConnectorDef }) {
                   );
                 }}
               >
-                {choice === 'keep' ? s.keepData : choice === 'delete' ? s.deleteData : s.disconnect}
+                {choice === 'keep'
+                  ? tConnectors.keepData
+                  : choice === 'delete'
+                    ? tConnectors.deleteData
+                    : tConnectors.disconnect}
               </Button>
             ))}
           </div>
@@ -370,18 +386,18 @@ export function ConnectorCard({ def }: { def: ConnectorDef }) {
       <Dialog
         open={removing !== undefined}
         onClose={() => setRemoving(undefined)}
-        title={s.removeAccountTitle(removing?.name ?? '')}
+        title={tConnectors.removeAccountTitle(removing?.name ?? '')}
         footer={<Button onClick={() => setRemoving(undefined)}>{t.actions.cancel}</Button>}
       >
         <div className={styles.form}>
-          <p>{s.removeAccountBody}</p>
+          <p>{tConnectors.removeAccountBody}</p>
           <Button
             variant="danger"
             onClick={() => {
               if (removing) void removeAccount(def, removing.id).then(() => setRemoving(undefined));
             }}
           >
-            {s.removeAccount}
+            {tConnectors.removeAccount}
           </Button>
         </div>
       </Dialog>
@@ -393,7 +409,7 @@ export function ConnectorCard({ def }: { def: ConnectorDef }) {
 export function ConnectorsSection() {
   return (
     <div className={styles.form}>
-      <p className={styles.muted}>{s.intro}</p>
+      <p className={styles.muted}>{tConnectors.intro}</p>
       {connectors.map((def) => (
         <ConnectorCard key={def.id} def={def} />
       ))}

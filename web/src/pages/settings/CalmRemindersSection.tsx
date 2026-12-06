@@ -13,6 +13,7 @@ import { getPlatform } from '@/core/platform';
 import { useSettings } from '@/core/settings/settings';
 import { z } from 'zod';
 import { t } from '@/strings';
+import { tFocus } from '@/strings.focus';
 import { Chip, Chips, Segmented, SettingRow, SettingsGroup, Switch, TextField } from '@/ui';
 import { FoldedGroup } from './FoldedGroup';
 import { ReminderPreview } from './SettingExtras';
@@ -28,7 +29,7 @@ type BoolKey = {
  */
 export function CalmRemindersSection() {
   const [v, patch] = useFocusSettings();
-  const s = t.focus.reminders;
+  const s = tFocus.reminders;
   // „Rest verteilen?“ belongs to the planner: offered only while it is on.
   const states = useModuleStates();
   const plannerOn = states?.planner === true;
@@ -253,7 +254,7 @@ function ExchangeNotify({
 }: {
   group: (id: string, title: string, current: string[], body: ReactNode) => ReactNode;
 }) {
-  const s = t.focus.reminders;
+  const s = tFocus.reminders;
   const [v, patch] = useSettings('module.exchange', exchangeNotifySchema, { notify: false });
   const label = t.exchange.meta.notify;
   const on = v?.notify === true;

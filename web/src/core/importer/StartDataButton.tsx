@@ -5,6 +5,7 @@ import { getManifest } from '@/core/modules/registry';
 import { setupStepIdForModule } from '@/core/setup/registry';
 import { useSetupHost } from '@/core/setup/host';
 import { t } from '@/strings';
+import { tOnboarding } from '@/strings.onboarding';
 import { Button } from '@/ui';
 import { useOnboardingHost } from './host';
 
@@ -43,7 +44,7 @@ export function StartDataButton({
   if (filled) {
     return (
       <Button variant="ghost" size="sm" onClick={() => open(moduleId)}>
-        {t.onboarding.button}
+        {tOnboarding.button}
       </Button>
     );
   }
@@ -51,7 +52,7 @@ export function StartDataButton({
   return (
     <>
       <Button variant={variant} onClick={() => open(moduleId)}>
-        {t.onboarding.button}
+        {tOnboarding.button}
       </Button>
       {stepId ? (
         <Button variant="ghost" onClick={() => openSetup(stepId)}>

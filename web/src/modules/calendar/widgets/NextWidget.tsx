@@ -5,6 +5,7 @@ import { openReminderCenter } from '@/core/notifications/centerStore';
 import { useFocusSettings } from '@/core/settings/focus';
 import { pad2, today } from '@/core/time/now';
 import { t } from '@/strings';
+import { tFocus } from '@/strings.focus';
 import { Button, KpiWidget, WidgetBody } from '@/ui';
 import { kindLabel } from '../components/ItemRow';
 import { useTitleLabel } from '../components/ItemTitle';
@@ -27,7 +28,7 @@ export default function NextWidget() {
     return (
       <WidgetBody loading={false} isEmpty={false}>
         <p>{tCalendar.untilNext.off}</p>
-        <Link to="/settings/darstellung#focus">{t.focus.next.offAction}</Link>
+        <Link to="/settings/darstellung#focus">{tFocus.next.offAction}</Link>
       </WidgetBody>
     );
 

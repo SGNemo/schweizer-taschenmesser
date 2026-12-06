@@ -12,6 +12,7 @@ import { useSettings } from '@/core/settings/settings';
 import { formatDay, today } from '@/core/time/dates';
 import { now } from '@/core/time/now';
 import { t } from '@/strings';
+import { tNotifications } from '@/strings.notifications';
 import { deleteWithUndo, changeWithUndo } from '@/core/undo/withToast';
 import { snoozeOptions } from '@/core/notifications/snooze';
 import { snoozeTarget } from '@/core/time/quickShift';
@@ -187,9 +188,9 @@ export function RemindersTab({
 
       {permission !== 'granted' && permission !== 'unsupported' ? (
         <div className={styles.banner} role="note">
-          <span>{t.notifications.default}.</span>
+          <span>{tNotifications.default}.</span>
           <Link to={settingsPath('benachrichtigungen', 'notifications')}>
-            {t.notifications.enable}
+            {tNotifications.enable}
           </Link>
         </div>
       ) : null}
