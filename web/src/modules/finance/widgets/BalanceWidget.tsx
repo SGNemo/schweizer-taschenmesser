@@ -1,9 +1,17 @@
+import { dateTimeFormat } from '@/core/i18n/format';
 import { currencyOf, DEFAULT_CURRENCY, formatMoney, sumMinor } from '@/core/money';
-import { endOfMonthStr, monthOf, today } from '@/core/time/dates';
+import { endOfMonthStr, monthOf, parseDate, today } from '@/core/time/dates';
 import { t } from '@/strings';
 import { KpiWidget, SensitiveValue, useWidgetSize } from '@/ui';
 import { BankCard } from '@/ui/identity';
-import { balances, currenciesOf, filterByCurrency, monthlyTrend, sortAccounts } from '../logic';
+import {
+  balances,
+  changeSinceMonthEnd,
+  currenciesOf,
+  filterByCurrency,
+  monthlyTrend,
+  sortAccounts,
+} from '../logic';
 import { totalBalance, useFinanceData } from '../summary';
 import { tFinance } from '@/strings.finance';
 
@@ -25,7 +33,13 @@ export default function BalanceWidget() {
 
   const day = today();
   const trend = data ? monthlyTrend(data.txs, monthOf(day), 6) : [];
-  const net = trend.at(-1)?.net ?? 0;
+  // The chip: what the accounts hold now against the end of last month (balances, not this month's
+  // income − expense), so it names a fixed point ("seit Ende Oktober") instead of setting a part month
+  // against a whole one; opening balances of accounts added this month cancel out.
+  const { change: net, since } = data
+    ? changeSinceMonthEnd(data.accounts, data.txs, day)
+    : { change: 0, since: day };
+  const sinceMonth = dateTimeFormat({ month: 'long' }).format(parseDate(since));
   const series = data
     ? trend.map((p) => {
         const asOf = p.month === monthOf(day) ? day : endOfMonthStr(`${p.month}-01`);
@@ -67,7 +81,10 @@ export default function BalanceWidget() {
           net !== 0
             ? {
                 direction: net > 0 ? 'up' : 'down',
-                text: t.widgets.kpiMonthNet(`${net > 0 ? '+' : ''}${formatMoney(net, currency)}`),
+                text: t.widgets.kpiSinceMonthEnd(
+                  `${net > 0 ? '+' : ''}${formatMoney(net, currency)}`,
+                  sinceMonth,
+                ),
               }
             : undefined
         }
