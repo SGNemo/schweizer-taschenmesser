@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
-import { createMemoryRouter, RouterProvider, useLocation } from 'react-router';
+import { createMemoryRouter, Outlet, RouterProvider, useLocation } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import {
   CATEGORY_SLUGS,
@@ -9,11 +9,20 @@ import {
   settingsPath,
 } from '@/core/settings/registry/paths';
 import { SETTINGS_CATEGORY_IDS } from '@/core/settings/registry/types';
-import { CategorySlugRoute, LegacyModulePageRedirect } from './legacyRoutes';
+import { legacySettingsRoutes } from './legacyRoutes';
 
 function Where() {
   const { pathname, search, hash } = useLocation();
   return <output data-testid="where">{`${pathname}${search}${hash}`}</output>;
+}
+
+/** Stands in for the lazy settings layout: an old address must never render it (no "not found" frame). */
+function Layout() {
+  const { pathname } = useLocation();
+  const [, , slug, rest] = pathname.split('/');
+  if (legacySlugCategory(slug) || (slug === 'module' && rest))
+    throw new Error(`${pathname} rendered the settings layout`);
+  return <Outlet />;
 }
 
 /** The settings routes as `router.tsx` wires them, with a probe in place of the pages. */
@@ -21,19 +30,18 @@ function land(url: string): string {
   const router = createMemoryRouter(
     [
       {
-        path: '/settings',
+        path: '/',
         children: [
-          { index: true, element: <Where /> },
-          { path: 'modules/:moduleId', element: <Where /> },
-          { path: 'module/:moduleId', element: <LegacyModulePageRedirect /> },
           {
-            path: ':category',
-            element: (
-              <CategorySlugRoute>
-                <Where />
-              </CategorySlugRoute>
-            ),
+            path: 'settings',
+            element: <Layout />,
+            children: [
+              { index: true, element: <Where /> },
+              { path: 'modules/:moduleId', element: <Where /> },
+              { path: ':category', element: <Where /> },
+            ],
           },
+          ...legacySettingsRoutes(),
         ],
       },
     ],

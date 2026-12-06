@@ -5,6 +5,7 @@ import {
   nextRepeatDate,
   occurrenceDue,
   balances,
+  changeSinceMonthEnd,
   currenciesOf,
   expensesByCategory,
   filterByCurrency,
@@ -53,6 +54,48 @@ describe('balances', () => {
     );
     expect(map.get('a1')).toBe(500);
     expect(map.get('a2')).toBe(700);
+  });
+});
+
+describe('changeSinceMonthEnd', () => {
+  const accounts = [
+    { id: 'a1', openingBalanceMinor: 10000 },
+    { id: 'a2', openingBalanceMinor: 50000 },
+  ];
+
+  it('is the balance today minus the balance on the last day of the previous month', () => {
+    const txs = [
+      tx({ kind: 'income', amountMinor: 3000, date: '2026-10-31' }), // before: in both balances
+      tx({ kind: 'income', amountMinor: 250000, date: '2026-11-01' }),
+      tx({ accountId: 'a2', amountMinor: 4550, date: '2026-11-15' }),
+      tx({ amountMinor: 9999, date: '2026-11-20' }), // later this month: not yet
+    ];
+    expect(changeSinceMonthEnd(accounts, txs, '2026-11-16')).toEqual({
+      change: 250000 - 4550,
+      since: '2026-10-31',
+    });
+  });
+
+  it('counts transfers as zero and a new account’s opening balance not at all', () => {
+    const txs = [
+      tx({ accountId: 'a1', amountMinor: 2000, date: '2026-11-02', transferId: 't' }),
+      tx({
+        accountId: 'a2',
+        kind: 'income',
+        amountMinor: 2000,
+        date: '2026-11-02',
+        transferId: 't',
+      }),
+    ];
+    const withNew = [...accounts, { id: 'a3', openingBalanceMinor: 777700 }];
+    expect(changeSinceMonthEnd(withNew, txs, '2026-11-05').change).toBe(0);
+  });
+
+  it('crosses the year: on 1 January the reference is 31 December', () => {
+    expect(changeSinceMonthEnd(accounts, [], '2027-01-01')).toEqual({
+      change: 0,
+      since: '2026-12-31',
+    });
   });
 });
 

@@ -2,6 +2,7 @@ import { getLang, onLangChange } from '@/core/i18n/lang';
 import { getPlatform, type DesktopService, type HotkeyError } from '@/core/platform';
 import { t } from '@/strings';
 import { useUiStore } from '@/stores/ui';
+import { reportStartKey } from '@/core/keyboard/hotkeyStart';
 import { readPrefs } from './device';
 import { logError } from '@/core/diagnostics/logError';
 
@@ -88,8 +89,8 @@ export const applyVaultHotkey = (accelerator: string): Promise<HotkeyError | nul
 
 /**
  * Applies the stored per-device switches to the native shell at startup: tray labels, "close to
- * tray", the hotkey, and a refresh of the autostart entry (the executable may have moved). A
- * hotkey that cannot be registered is reported once as a toast; Settings shows the details.
+ * tray", the hotkeys, and a refresh of the autostart entry (the executable may have moved). A
+ * hotkey that cannot be registered shows as one line in its settings field (`hotkeyStart`), no toast.
  */
 export async function startQuickCaptureDesktop(): Promise<void> {
   const desktop = getPlatform().desktop;
@@ -107,20 +108,7 @@ export async function startQuickCaptureDesktop(): Promise<void> {
     // The shell is older than this frontend or the call was refused; the app still works.
   }
   void startTrayToday(desktop).catch(logError('tray-today'));
-  if (prefs.hotkey) {
-    const error = await applyHotkey(prefs.hotkey);
-    if (error) {
-      useUiStore
-        .getState()
-        .toast(t.quickCapture.settings.hotkeyStartupError(hotkeyLabel(prefs.hotkey)));
-    }
-  }
-  if (prefs.vaultHotkey) {
-    const error = await applyVaultHotkey(prefs.vaultHotkey);
-    if (error) {
-      useUiStore
-        .getState()
-        .toast(t.quickCapture.settings.hotkeyStartupError(hotkeyLabel(prefs.vaultHotkey)));
-    }
-  }
+  if (prefs.hotkey) reportStartKey('capture', prefs.hotkey, await applyHotkey(prefs.hotkey));
+  if (prefs.vaultHotkey)
+    reportStartKey('vault', prefs.vaultHotkey, await applyVaultHotkey(prefs.vaultHotkey));
 }

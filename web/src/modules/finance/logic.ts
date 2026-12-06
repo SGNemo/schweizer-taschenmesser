@@ -6,7 +6,7 @@ import {
   formatDay,
   monthOf,
 } from '@/core/time/dates';
-import { currencyOf, DEFAULT_CURRENCY, formatMoneyInput } from '@/core/money';
+import { currencyOf, DEFAULT_CURRENCY, formatMoneyInput, sumMinor } from '@/core/money';
 import type { Account, BookingRepeat, Split, Transaction } from './schema';
 
 type Tx = Pick<Transaction, 'accountId' | 'categoryId' | 'kind' | 'amountMinor' | 'date'> &
@@ -61,6 +61,20 @@ export function balances<A extends Pick<Account, 'openingBalanceMinor'> & { id: 
   for (const t of txs)
     if (t.date <= asOf) sums.set(t.accountId, (sums.get(t.accountId) ?? 0) + signed(t));
   return new Map(accounts.map((a) => [a.id, a.openingBalanceMinor + (sums.get(a.id) ?? 0)]));
+}
+
+/**
+ * How much the accounts hold today against the end of last month: `balances(day) − balances(last day
+ * of the previous month)`, summed over the given accounts. Opening balances cancel out (an account
+ * opened this month counts with its bookings only), bookings dated after `day` do not count yet.
+ * Returns the change and the reference day (`YYYY-MM-DD`).
+ */
+export function changeSinceMonthEnd<
+  A extends Pick<Account, 'openingBalanceMinor'> & { id: string },
+>(accounts: A[], txs: Tx[], day: string): { change: number; since: string } {
+  const since = addDaysStr(`${monthOf(day)}-01`, -1);
+  const total = (asOf: string) => sumMinor(balances(accounts, txs, asOf).values());
+  return { change: total(day) - total(since), since };
 }
 
 export interface MonthSummary {

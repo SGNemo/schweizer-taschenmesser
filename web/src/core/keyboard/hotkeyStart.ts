@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { HotkeyError } from '@/core/platform';
 
 /** The system-wide keys the shell registers by itself from a stored setting. */
-export type StartKey = 'snip' | 'voice';
+export type StartKey = 'snip' | 'voice' | 'capture' | 'vault';
 
 /** A stored key the shell could not register (another program owns it, or the shell refused it). */
 export interface StartKeyIssue {
