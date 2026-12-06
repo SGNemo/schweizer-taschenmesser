@@ -28,6 +28,7 @@ interface Sent {
 interface Answer {
   text: string;
   thinking?: string;
+  stopReason?: string;
 }
 
 /** The chat streams: one Messages API answer as server-sent events, text in two pieces. */
@@ -78,7 +79,7 @@ function claudeSse(answer: Answer, model: string): string {
     }),
     ...blocks,
     ev('message_delta', {
-      delta: { stop_reason: 'end_turn', stop_sequence: null },
+      delta: { stop_reason: answer.stopReason ?? 'end_turn', stop_sequence: null },
       usage: { output_tokens: 30 },
     }),
     ev('message_stop', {}),
@@ -101,6 +102,29 @@ async function mockClaude(page: Page, answers: (string | Answer)[]): Promise<Sen
     });
   });
   return sent;
+}
+
+/** The provider answers every request with an HTTP error (Anthropic error body). */
+async function mockClaudeError(page: Page, status: number, type: string, message: string) {
+  let calls = 0;
+  await page.route(API, async (route: Route) => {
+    if (route.request().method() === 'OPTIONS')
+      return route.fulfill({ status: 204, headers: CORS });
+    calls += 1;
+    return route.fulfill({
+      status,
+      headers: { ...CORS, 'content-type': 'application/json' },
+      body: JSON.stringify({ type: 'error', error: { type, message } }),
+    });
+  });
+  return () => calls;
+}
+
+async function send(page: Page, text: string) {
+  await page.goto('/chat?new=1');
+  const input = page.getByPlaceholder('Nachricht schreiben …');
+  await input.fill(text);
+  await page.getByRole('button', { name: 'Senden' }).click();
 }
 
 async function setUp(page: Page) {
@@ -294,5 +318,78 @@ test.describe('Chat', () => {
     await page.getByRole('button', { name: 'Chat löschen' }).click();
     await page.getByTestId('chat-delete-confirm').click();
     await expect(page.getByText('Noch kein Chat.', { exact: false })).toBeVisible();
+  });
+
+  test('a rejected key (401) shows the error card with the way to the AI settings', async ({
+    page,
+  }) => {
+    const calls = await mockClaudeError(page, 401, 'authentication_error', 'invalid x-api-key');
+    await setUp(page);
+    await send(page, 'Hallo');
+
+    const card = page.getByTestId('chat-error');
+    await expect(card).toHaveAttribute('data-code', 'auth');
+    await expect(card).toContainText('Der Schlüssel wurde abgelehnt.');
+    await expect(card.getByTestId('chat-error-ai-settings')).toBeVisible();
+    await card.getByText('Technische Details').click();
+    const details = card.getByTestId('chat-error-details');
+    await expect(details.getByText('HTTP-Status')).toBeVisible();
+    await expect(details.locator('dd', { hasText: /^401$/ })).toBeVisible();
+    await expect(page.getByTestId('msg-assistant')).toHaveCount(0);
+    expect(calls()).toBe(1);
+
+    await card.getByTestId('chat-error-ai-settings').click();
+    await expect(page).toHaveURL(/\/settings\/ki/);
+  });
+
+  test('an unknown model (404) names the model and opens the chat settings', async ({ page }) => {
+    await mockClaudeError(page, 404, 'not_found_error', 'model: claude-nope');
+    await setUp(page);
+    await page.goto('/chat?new=1');
+    await page.getByRole('button', { name: 'Eigene Anweisung für diesen Chat' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Modell', { exact: true }).fill('claude-nope');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+
+    const input = page.getByPlaceholder('Nachricht schreiben …');
+    await input.fill('Hallo');
+    await page.getByRole('button', { name: 'Senden' }).click();
+
+    const card = page.getByTestId('chat-error');
+    await expect(card).toHaveAttribute('data-code', 'model-not-found');
+    await expect(card).toContainText('Das Modell „claude-nope“ gibt es bei diesem Anbieter nicht.');
+    await expect(page.getByTestId('msg-assistant')).toHaveCount(0);
+    await card.getByTestId('chat-error-chat-settings').click();
+    await expect(page.getByRole('dialog').getByLabel('Modell', { exact: true })).toHaveValue(
+      'claude-nope',
+    );
+  });
+
+  test('a cut-off answer keeps its text with a hint; without any text it is an error', async ({
+    page,
+  }) => {
+    await mockClaude(page, [
+      { text: 'Ein halber Satz, der', stopReason: 'max_tokens' },
+      { text: '', stopReason: 'max_tokens' },
+    ]);
+    await setUp(page);
+    await send(page, 'Erzähl viel');
+
+    const answer = page.getByTestId('msg-assistant').first();
+    await expect(answer).toContainText('Ein halber Satz, der');
+    const hint = answer.getByTestId('msg-truncated');
+    await expect(hint).toBeVisible();
+    await expect(hint.getByRole('button', { name: 'Länge erhöhen' })).toBeVisible();
+    await expect(page.getByTestId('chat-error')).toHaveCount(0);
+
+    const input = page.getByPlaceholder('Nachricht schreiben …');
+    await input.fill('Und weiter?');
+    await page.getByRole('button', { name: 'Senden' }).click();
+    const card = page.getByTestId('chat-error');
+    await expect(card).toHaveAttribute('data-code', 'truncated');
+    await expect(card).toContainText('Die Antwort passte nicht in die Längengrenze.');
+    await expect(card.getByTestId('chat-error-chat-settings')).toBeVisible();
+    await expect(page.getByTestId('msg-assistant')).toHaveCount(1);
   });
 });
