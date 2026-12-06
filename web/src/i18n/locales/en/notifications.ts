@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { NotificationsStrings } from '@/strings.notifications';
 
-export const notifications: Strings['notifications'] = {
+export const notifications: Strings['notifications'] & NotificationsStrings = {
   summary: (count: number, titles: string[]) => ({
     title: `${count} reminders`,
     body: titles.slice(0, 3).join(' · ') + (titles.length > 3 ? ' …' : ''),

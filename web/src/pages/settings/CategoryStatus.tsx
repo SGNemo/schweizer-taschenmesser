@@ -11,6 +11,7 @@ import { useNewChangelog } from '@/core/changelog/useNewChangelog';
 import { useUpdateStore } from '@/core/update/controller';
 import { useChecklist } from '@/core/setup/checklist';
 import { t } from '@/strings';
+import { tAi } from '@/strings.ai';
 import { tSettingsV31 } from '@/strings.settingsV31';
 import { tComfort } from '@/strings.comfort';
 import styles from './SettingsLayout.module.css';
@@ -35,7 +36,7 @@ function NewChanges() {
 function Ai() {
   const config = useAiConfig();
   const aiOn = useAiOn();
-  if (!aiOn) return <>{t.ai.off.statusOff}</>;
+  if (!aiOn) return <>{tAi.off.statusOff}</>;
   if (!config) return null;
   const n = config.providers.filter(isEntryUsable).length;
   return <>{n > 0 ? s.ai(n) : s.aiNone}</>;

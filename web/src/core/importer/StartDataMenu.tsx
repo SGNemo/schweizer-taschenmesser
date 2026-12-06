@@ -4,6 +4,7 @@ import { getManifest } from '@/core/modules/registry';
 import { setupStepIdForModule } from '@/core/setup/registry';
 import { useSetupHost } from '@/core/setup/host';
 import { t } from '@/strings';
+import { tOnboarding } from '@/strings.onboarding';
 import { RowMenu, type RowMenuItem } from '@/ui';
 import { useOnboardingHost } from './host';
 
@@ -19,7 +20,7 @@ export function useStartDataItems(moduleId: string): RowMenuItem[] {
   if (!manifest || !hasStartData(manifest)) return [];
   const stepId = setupStepIdForModule(moduleId, true);
   return [
-    { id: 'import', label: t.onboarding.button, onSelect: () => open(moduleId) },
+    { id: 'import', label: tOnboarding.button, onSelect: () => open(moduleId) },
     ...(stepId ? [{ id: 'setup', label: t.setup.open, onSelect: () => openSetup(stepId) }] : []),
   ];
 }
@@ -31,7 +32,7 @@ export function useStartDataItems(moduleId: string): RowMenuItem[] {
 export function StartDataMenu({
   moduleId,
   items = [],
-  label = t.onboarding.pageMenu,
+  label = tOnboarding.pageMenu,
 }: {
   moduleId: string;
   items?: RowMenuItem[];

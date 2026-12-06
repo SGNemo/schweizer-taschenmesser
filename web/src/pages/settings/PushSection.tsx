@@ -7,7 +7,7 @@ import {
   sendTestPush,
   type PushStatus,
 } from '@/core/notifications/push';
-import { t } from '@/strings';
+import { tNotifications } from '@/strings.notifications';
 import { Button, Card } from '@/ui';
 import { Actions, StateBanner } from './ConnectParts';
 import styles from './settings.module.css';
@@ -36,7 +36,7 @@ export function PushSection() {
     } catch (e) {
       const code = e instanceof PushError ? e.code : 'server';
       setMessage({
-        text: t.notifications.push.errors[code] ?? t.notifications.push.errors.server!,
+        text: tNotifications.push.errors[code] ?? tNotifications.push.errors.server!,
         error: true,
       });
     } finally {
@@ -47,21 +47,21 @@ export function PushSection() {
 
   const state = status?.state;
   return (
-    <Card title={t.notifications.push.title}>
+    <Card title={tNotifications.push.title}>
       <div className={styles.form}>
-        <p className={styles.muted}>{t.notifications.push.intro}</p>
+        <p className={styles.muted}>{tNotifications.push.intro}</p>
         {state ? (
           <StateBanner
             tinted={false}
             tone={state === 'on' ? 'ok' : state === 'denied' ? 'attention' : 'neutral'}
-            title={t.notifications.push.state[state] ?? ''}
+            title={tNotifications.push.state[state] ?? ''}
             testId="push-status"
           />
         ) : null}
         <Actions>
           {state === 'off' || state === 'denied' ? (
             <Button disabled={busy || state === 'denied'} onClick={() => void run(enablePush)}>
-              {t.notifications.push.enable}
+              {tNotifications.push.enable}
             </Button>
           ) : null}
           {state === 'on' ? (
@@ -71,15 +71,15 @@ export function PushSection() {
                 onClick={() =>
                   void run(async () =>
                     (await sendTestPush())
-                      ? t.notifications.push.testSent
+                      ? tNotifications.push.testSent
                       : Promise.reject(new PushError('server')),
                   )
                 }
               >
-                {t.notifications.push.test}
+                {tNotifications.push.test}
               </Button>
               <Button disabled={busy} onClick={() => void run(disablePush)}>
-                {t.notifications.push.disable}
+                {tNotifications.push.disable}
               </Button>
             </>
           ) : null}
