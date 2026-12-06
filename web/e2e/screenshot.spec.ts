@@ -178,4 +178,35 @@ test.describe('Screenshot tool: native snip (desktop app)', () => {
     const [call] = await calls(page);
     expect(call).toMatchObject({ hideSelf: false });
   });
+  test('the global snip key is off, set under Einstellungen → Werkzeuge, and gone with the tool', async ({
+    page,
+  }) => {
+    type Key = { accelerator: string | null; texts: { title: string; copied: string } };
+    const lastKey = () =>
+      page.evaluate(
+        () => (window as unknown as { __tmSnip?: { keys?: Key[] } }).__tmSnip?.keys?.at(-1) ?? null,
+      );
+    await page.goto('/settings/werkzeuge#tools');
+    const field = page.getByTestId('snip-hotkey-record');
+    // The tool is off: no key field, and no key is set.
+    await expect(page.getByText('Bildschirmfoto', { exact: true }).first()).toBeVisible();
+    await expect(field).toHaveCount(0);
+    const toolSwitch = page.getByRole('switch', { name: 'Bildschirmfoto', exact: true });
+    await toolSwitch.click();
+    await expect(toolSwitch).toBeChecked();
+    await expect(field).toBeVisible();
+    expect((await lastKey())?.accelerator ?? null).toBeNull();
+    await field.click();
+    await expect(field).toHaveAttribute('data-hotkey-recording', 'true');
+    await page.keyboard.press('Control+Shift+KeyY');
+    await expect.poll(async () => (await lastKey())?.accelerator).toBe('Ctrl+Shift+Y');
+    expect(await lastKey()).toMatchObject({
+      texts: { title: 'Bildschirmfoto', copied: 'Ausschnitt liegt in der Zwischenablage.' },
+    });
+    // Tool off again: the key is released.
+    await toolSwitch.click();
+    await expect(toolSwitch).not.toBeChecked();
+    await expect(field).toHaveCount(0);
+    await expect.poll(async () => (await lastKey())?.accelerator).toBeNull();
+  });
 });

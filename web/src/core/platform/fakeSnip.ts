@@ -1,14 +1,15 @@
 /**
  * E2E stand-in for the native snip (only wired in `--mode e2e` desktop builds): no overlay. Answers
  * `window.__tmSnip.answer` (default `done` with a 2 × 1 PNG); the texts and options it was called with
- * are kept in `window.__tmSnip.calls`.
+ * are kept in `window.__tmSnip.calls`, the global keys set in `window.__tmSnip.keys`.
  */
-import type { SnipResult, SnipService, SnipTexts } from './types';
+import type { SnipKeyTexts, SnipResult, SnipService, SnipTexts } from './types';
 
 interface FakeState {
   answer?: 'done' | 'cancelled' | 'failed';
   copied?: boolean;
   calls: { texts: SnipTexts; hideSelf: boolean }[];
+  keys?: { accelerator: string | null; texts: SnipKeyTexts }[];
 }
 type Win = { __tmSnip?: FakeState };
 
@@ -38,6 +39,11 @@ export function createFakeSnip(): SnipService {
         copied: s.copied ?? true,
         timings: { captureMs: 1, shownMs: 2 },
       };
+    },
+    async setHotkey(accelerator, texts) {
+      const s = state();
+      (s.keys ??= []).push({ accelerator, texts });
+      return null;
     },
   };
 }

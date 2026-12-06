@@ -1,9 +1,12 @@
+import { getPlatform } from '@/core/platform';
 import { useTools } from '@/core/tools/state';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { SettingsGroup } from '@/ui';
 import { SortableList } from '@/ui/SortableList';
+import { applySnipHotkey, useSnipHotkey, writeSnipHotkey } from '@/tools/screenshot/hotkey';
 import { ToolRow } from '../tools/ToolRow';
+import { HotkeyField } from './QuickCaptureSection';
 import styles from './settings.module.css';
 
 /**
@@ -15,9 +18,11 @@ export function ToolsSection() {
   const tools = useTools();
   const openTools = useUiStore((st) => st.openTools);
   const toast = useUiStore((st) => st.toast);
+  const snipKey = useSnipHotkey();
   if (!tools) return null;
   const s = t.settings.tools;
   const lib = t.tools.library;
+  const screenshotOn = tools.active.some((x) => x.id === 'screenshot');
   /** One place up or down in this list; the toast says the new place in the toolbar and offers the way back. */
   const move = async (id: string, name: string, dir: -1 | 1) => {
     const before = tools.all.map((x) => x.id);
@@ -64,6 +69,17 @@ export function ToolsSection() {
           </div>
         )}
       />
+      {/* Windows app only, and only while the screenshot tool is on: its system-wide key (off by default). */}
+      {getPlatform().snip && screenshotOn ? (
+        <HotkeyField
+          label={t.tools.screenshot.keyLabel}
+          hint={t.tools.screenshot.keyHint}
+          value={snipKey}
+          apply={applySnipHotkey}
+          save={writeSnipHotkey}
+          testId="snip-hotkey-record"
+        />
+      ) : null}
     </SettingsGroup>
   );
 }

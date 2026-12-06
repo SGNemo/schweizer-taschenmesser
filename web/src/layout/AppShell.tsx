@@ -36,6 +36,7 @@ import { CockpitPanel } from './CockpitPanel';
 import { COCKPIT_HOME, useCockpit } from './useCockpit';
 import { Home } from '@/home/Home';
 import { PageContainer } from './PageContainer';
+import { useSnipKey } from '@/tools/screenshot/hotkey';
 import { useVoiceKey } from './voice/useVoiceKey';
 import { VoiceStatus } from './voice/VoiceStatus';
 import styles from './AppShell.module.css';
@@ -71,6 +72,8 @@ export function AppShell() {
   useLaunchOpen();
   useShortcuts();
   useVoiceKey();
+  // Windows app: the system-wide snip key of the screenshot tool (off unless set).
+  useSnipKey();
   useCockpit();
   // Cockpit: the overview alone, full width; modules open in a panel on top (CockpitPanel).
   const cockpit = useUiStore((s) => s.cockpit);

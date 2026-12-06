@@ -897,6 +897,22 @@ export type SnipResult =
 export interface SnipService {
   /** `hideSelf`: keep Nemo's own windows out of the picture (the system snipping tool's behaviour). */
   capture(texts: SnipTexts, opts: { hideSelf: boolean }): Promise<SnipResult>;
+  /**
+   * Sets the system-wide snip key (`null` removes it; off by default). A press snips from anywhere, puts the
+   * picture on the clipboard and shows a system notice; the page is not involved. Same error codes as
+   * `DesktopService.setHotkey`.
+   */
+  setHotkey(accelerator: string | null, texts: SnipKeyTexts): Promise<HotkeyError | null>;
+}
+
+/** What the global snip key shows: the overlay's texts and the system notice afterwards. */
+export interface SnipKeyTexts {
+  overlay: SnipTexts;
+  /** The notice's title. */
+  title: string;
+  copied: string;
+  notCopied: string;
+  failed: string;
 }
 
 /**
