@@ -144,7 +144,7 @@ export function TransactionsTab({
         ) : null}
         {/* C23: one verb – the head's "Buchung eintragen"; import and setup sit in the page's ⋯ menu, transfers on "Konten". */}
         <EmptyState
-          title={tFinance.noTransactions}
+          title={onAdd && data.txs.length === 0 ? tFinance.emptyFirst : tFinance.noTransactions}
           testId="finance-empty"
           motif={<SignatureMark id="bankCard" size={64} />}
         >

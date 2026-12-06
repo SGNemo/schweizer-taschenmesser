@@ -27,6 +27,7 @@ import { NetWorthTab } from '../components/NetWorthTab';
 import { netWorthSeries } from '../netWorth';
 import { AccountsTab, CategoriesTab, TransactionsTab } from '../components/Tabs';
 import { DEFAULT_CATEGORY_IDS, ensureDefaults, transactionRepo } from '../repo';
+import { headFigureHasNoBase } from '../emptyHead';
 import { totalBalance, useFree, useFinanceData } from '../summary';
 import { formatMoney } from '@/core/money';
 import { TransactionDetail } from '../components/TransactionDetail';
@@ -287,6 +288,8 @@ export default function FinancePage() {
   const addBooking = () => setTarget({ draft: true });
   /** An account, but no booking yet. */
   const firstUse = canAdd && data.txs.length === 0;
+  // QA 7 E4: nothing to base the head's figure on yet: the empty state carries the page alone.
+  const nothingYet = headFigureHasNoBase(firstUse, free, balance);
   // "Verlauf" needs two month ends for a curve; until then its empty state holds the one filled step.
   const trendPoints = useMemo(
     () => (tab === 'trend' && view ? netWorthSeries(view.accounts, view.txs, today(), 12) : []),
@@ -394,7 +397,7 @@ export default function FinancePage() {
         />
       </PageHeader>
 
-      {tab === 'trend' ? (
+      {nothingYet ? null : tab === 'trend' ? (
         // "Verlauf" shows what the accounts hold (net worth): the head's one figure here, named in its context line.
         // No red below zero: a minus sign says it, and there is no notion of debt in the data.
         balance !== undefined && accountCount > 0 ? (

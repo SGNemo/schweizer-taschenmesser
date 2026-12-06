@@ -33,7 +33,8 @@ test('an account in another currency is shown in its currency and never mixed in
   await page.getByRole('button', { name: 'Monat', exact: true }).click();
   const group = page.getByRole('group', { name: 'Währung' });
   await expect(group.getByRole('button', { name: 'EUR' })).toBeVisible();
-  await expect(page.getByTestId('hero')).not.toContainText(/MXN|MX\$/);
+  // Euro first: nothing booked and 0 on the euro account, so no head figure of zero (QA 7 E4); the peso never leaks in.
+  await expect(page.getByTestId('hero')).toHaveCount(0);
   await group.getByRole('button', { name: 'MXN' }).click();
   await expect(page.getByTestId('hero')).toHaveText(/8[.,]500[.,]00/);
   await expect(page.getByTestId('hero')).toContainText(/MXN|MX\$/);
