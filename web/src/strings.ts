@@ -2331,7 +2331,7 @@ export const de = {
       ]
         .filter(Boolean)
         .join(' · '),
-    kpiMonthNet: (amount: string) => `${amount} in diesem Monat`,
+    kpiSinceMonthEnd: (amount: string, month: string) => `${amount} seit Ende ${month}`,
     kpiSeries: 'Kontostand am Monatsende, letzte 6 Monate',
     valueHidden: 'Ausgeblendet',
     valueReveal: 'Zum Einblenden tippen',
