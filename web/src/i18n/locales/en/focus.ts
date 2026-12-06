@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { FocusStrings } from '@/strings.focus';
 
-export const focus: Strings['focus'] = {
+export const focus: Strings['focus'] & FocusStrings = {
   settings: {
     picturesLink: 'Turn pictures on or off',
     title: 'Focus & attention',

@@ -10,7 +10,7 @@ import { useSearchParams } from 'react-router';
 import { getPlatform } from '@/core/platform';
 import { holdScreenGuard } from '@/core/security/screen';
 import { primeClipboardTime } from '../copy';
-import { t } from '@/strings';
+import { tOnboarding } from '@/strings.onboarding';
 import {
   Button,
   EmptyState,
@@ -158,7 +158,7 @@ function Unlocked() {
             figure: the vault is no target of the plus or the palette (`exclusion.test.ts`). The ⋯ starts with
             „Sperren“; locking also stays one click beside the state in the page (`AccountsHead`). */}
         <RowMenu
-          label={t.onboarding.pageMenu}
+          label={tOnboarding.pageMenu}
           open={menu}
           onOpenChange={setMenu}
           items={[

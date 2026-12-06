@@ -15,6 +15,7 @@ import { useLang } from '@/core/i18n/lang';
 import { dateTimeFormat } from '@/core/i18n/format';
 import { VersionNotes } from './VersionNotes';
 import { t } from '@/strings';
+import { tAbout } from '@/strings.about';
 import { SettingRow, Switch } from '@/ui';
 import styles from './settings.module.css';
 
@@ -84,8 +85,8 @@ export function ChangelogList({ version }: { version: string }) {
         block(view.current, `${c.version(view.current.version)}${dateOf(view.current)}`)
       ) : view?.unreleased ? null : (
         <details className={styles.details}>
-          <summary>{t.about.updates.current}</summary>
-          <p className={styles.muted}>{t.about.updates.none}</p>
+          <summary>{tAbout.updates.current}</summary>
+          <p className={styles.muted}>{tAbout.updates.none}</p>
         </details>
       )}
       {view && view.older.length > 0 ? (

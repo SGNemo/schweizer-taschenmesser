@@ -8,6 +8,7 @@ import type {
 } from '@/core/importer/types';
 import { formatDay } from '@/core/time/dates';
 import { t } from '@/strings';
+import { tOnboarding } from '@/strings.onboarding';
 import { eventKey } from './external';
 import { parseReminders, reminderKey } from './reminderImport';
 import { eventRepo, externalRepo } from './repo';
@@ -30,19 +31,19 @@ function detail(e: IcsEvent): string {
 
 const ISSUE_TEXT: Record<IcsIssueCode, (n: number) => string> = {
   get exdate() {
-    return t.onboarding.ics.exdate;
+    return tOnboarding.ics.exdate;
   },
   get 'rrule-unsupported'() {
-    return t.onboarding.ics.rruleUnsupported;
+    return tOnboarding.ics.rruleUnsupported;
   },
   get override() {
-    return t.onboarding.ics.override;
+    return tOnboarding.ics.override;
   },
   get cancelled() {
-    return t.onboarding.ics.cancelled;
+    return tOnboarding.ics.cancelled;
   },
   get invalid() {
-    return t.onboarding.ics.invalid;
+    return tOnboarding.ics.invalid;
   },
 };
 

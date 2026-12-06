@@ -10,6 +10,7 @@ import { Link } from 'react-router';
 import { settingsPath } from '@/core/settings/registry/paths';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
+import { tFocus } from '@/strings.focus';
 import { useModuleStates } from '@/core/modules/activation';
 import { Button, Segmented, SettingRow, SettingsGroup, Switch } from '@/ui';
 import { FocusMusicRow } from './FocusMusicRow';
@@ -50,7 +51,7 @@ export function FocusSection() {
   // „Geht das?“, Bedenkzeit and the saving prompt live in finance's block "Hilfen vor dem Ausgeben" (COPY §10).
   const financeOn = states?.finance === true;
   const extras: readonly BoolKey[] = plannerOn ? [...EXTRAS, 'weekCheck', 'openLine'] : EXTRAS;
-  const s = t.focus.settings;
+  const s = tFocus.settings;
   const toast = useUiStore((x) => x.toast);
   const on = (keys: readonly BoolKey[]) => keys.filter((k) => values[k]).length;
   const toggle = (key: BoolKey, label: string, hint: string) => (

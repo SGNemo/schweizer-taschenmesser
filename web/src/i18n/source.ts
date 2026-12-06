@@ -31,6 +31,15 @@ import { deFitness } from '@/strings.fitness';
 import { deCalendar } from '@/strings.calendar';
 import { deTodos } from '@/strings.todos';
 import { deDownloads } from '@/strings.downloads';
+import { deOnboarding } from '@/strings.onboarding';
+import { deAbout } from '@/strings.about';
+import { deNotifications } from '@/strings.notifications';
+import { deConnectors } from '@/strings.connectors';
+import { deLocalApi } from '@/strings.localApi';
+import { deSync } from '@/strings.sync';
+import { deFocus } from '@/strings.focus';
+import { deAi } from '@/strings.ai';
+import { deHelp } from '@/strings.help';
 
 /**
  * The whole German source of the language catalogs: the main `de` object merged with every `strings.<area>.ts`
@@ -71,6 +80,15 @@ export const source = {
   calendar: { ...de.calendar, ...deCalendar },
   todos: { ...de.todos, ...deTodos },
   downloads: { ...de.downloads, ...deDownloads },
+  onboarding: { ...de.onboarding, ...deOnboarding },
+  about: { ...de.about, ...deAbout },
+  notifications: { ...de.notifications, ...deNotifications },
+  connectors: { ...de.connectors, ...deConnectors },
+  localApi: { ...de.localApi, ...deLocalApi },
+  sync: { ...de.sync, ...deSync },
+  focus: { ...de.focus, ...deFocus },
+  ai: { ...de.ai, ...deAi },
+  help: { ...de.help, ...deHelp },
 } as const;
 
 /** Shape every language catalog must have (`i18n/locales/<lang>/index.ts`). */

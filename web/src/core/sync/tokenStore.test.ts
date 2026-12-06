@@ -24,6 +24,7 @@ import {
 } from './service';
 import { useSyncStatus } from './status';
 import { MemoryServer } from './testing';
+import { tSync } from '@/strings.sync';
 
 const TOKEN = 'invented-token-for-the-test-123';
 
@@ -278,14 +279,13 @@ describe('sync token – edge cases (council round 1)', () => {
   });
 
   it('the new texts exist in both languages', async () => {
-    const { t } = await import('@/strings');
     const en = (await import('@/i18n/locales/en/sync')).sync as unknown as {
       errors: Record<string, string>;
       signOutTokenMissing: string;
     };
-    expect(t.sync.errors['token-missing']).toBeTruthy();
+    expect(tSync.errors['token-missing']).toBeTruthy();
     expect(en.errors['token-missing']).toBeTruthy();
-    expect(t.sync.signOutTokenMissing).toBeTruthy();
+    expect(tSync.signOutTokenMissing).toBeTruthy();
     expect(en.signOutTokenMissing).toBeTruthy();
   });
 

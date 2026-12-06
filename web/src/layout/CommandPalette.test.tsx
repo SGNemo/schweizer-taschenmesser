@@ -20,6 +20,7 @@ import { enableModule } from '@/core/modules/activation';
 import accountsManifest from '@/modules/accounts/manifest';
 import { createVault, lockVault, resetAttempts, saveEntry } from '@/modules/accounts/vault';
 import { t } from '@/strings';
+import { tAi } from '@/strings.ai';
 import { tComfort } from '@/strings.comfort';
 import { useUiStore } from '@/stores/ui';
 import { AnswerView } from './assistant/AnswerView';
@@ -338,7 +339,7 @@ describe('assistant in the palette', () => {
     );
     expect(screen.getByTestId('ai-tier')).toHaveTextContent('KI · 420 + 30 Token');
     expect(await db.table('todos_task').count()).toBe(0); // nothing saved yet
-    await userEvent.setup().click(screen.getByRole('button', { name: t.ai.create.confirm }));
+    await userEvent.setup().click(screen.getByRole('button', { name: tAi.create.confirm }));
     await waitFor(async () => expect(await db.table('todos_task').count()).toBe(1));
   });
 
@@ -348,7 +349,7 @@ describe('assistant in the palette', () => {
         <AnswerView response={{ ok: false, error: 'auth' }} onDone={() => undefined} />
       </MemoryRouter>,
     );
-    expect(screen.getByRole('alert')).toHaveTextContent(t.ai.errors.auth!);
+    expect(screen.getByRole('alert')).toHaveTextContent(tAi.errors.auth!);
   });
 
   it('remembers what was used and shows it first, labelled, the next time', async () => {

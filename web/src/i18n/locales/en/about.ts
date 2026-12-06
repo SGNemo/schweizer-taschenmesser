@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { AboutStrings } from '@/strings.about';
 
-export const about: Strings['about'] = {
+export const about: Strings['about'] & AboutStrings = {
   title: 'About Nemo',
   tagline: 'Modular, local everyday app',
   version: 'Version',

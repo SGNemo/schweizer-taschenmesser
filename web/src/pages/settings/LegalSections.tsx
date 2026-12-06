@@ -4,7 +4,7 @@ import type licensesJson from '@/core/about/licenses.json';
 import { dataFlows } from '@/core/legal/dataFlows';
 import { LEGAL_IDENTITY } from '@/core/legal/identity';
 import { getPlatform } from '@/core/platform';
-import { t } from '@/strings';
+import { tAbout } from '@/strings.about';
 import { tLegal } from '@/strings.legal';
 import { Button, SettingRow, SettingsGroup } from '@/ui';
 import styles from './settings.module.css';
@@ -24,7 +24,7 @@ export function LegalImprintSection() {
       <p className={styles.muted}>{l.imprint.note}</p>
       <SettingRow id="legal-imprint--site" label={l.imprint.website}>
         <Button onClick={() => void getPlatform().app.openUrl(id.imprintUrl)}>
-          {t.about.links.open}
+          {tAbout.links.open}
         </Button>
       </SettingRow>
     </SettingsGroup>
@@ -71,13 +71,13 @@ export function LegalLicensesSection() {
   };
   return (
     <SettingsGroup id="legal-licenses" title={l.licenses.title} description={l.licenses.app} plain>
-      <SettingRow id="legal-licenses--app" label={t.about.license}>
+      <SettingRow id="legal-licenses--app" label={tAbout.license}>
         <Button onClick={() => void getPlatform().app.openUrl(LICENSE_URL)}>
           {l.licenses.appLicense}
         </Button>
       </SettingRow>
       <ul className={styles.aboutList}>
-        {t.about.licenseList.map((line) => (
+        {tAbout.licenseList.map((line) => (
           <li key={line}>{line}</li>
         ))}
       </ul>

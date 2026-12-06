@@ -1,6 +1,6 @@
 import { formatTotals } from '@/core/money';
 import type { AiComputedResult } from '@/core/modules/types';
-import { t } from '@/strings';
+import { tAi } from '@/strings.ai';
 import { pickTotals, totalsByCurrency } from './logic';
 import { subscriptionRepo } from './repo';
 import { tSubscriptions } from '@/strings.subscriptions';
@@ -12,9 +12,9 @@ export default async function compute(name: string): Promise<AiComputedResult | 
   return {
     title: tSubscriptions.title,
     lines: [
-      { label: t.ai.computed.activeSubs, value: String(subs.filter((s) => s.active).length) },
-      { label: t.ai.computed.perMonth, value: formatTotals(pickTotals(sum, 'monthly')) },
-      { label: t.ai.computed.perYear, value: formatTotals(pickTotals(sum, 'yearly')) },
+      { label: tAi.computed.activeSubs, value: String(subs.filter((s) => s.active).length) },
+      { label: tAi.computed.perMonth, value: formatTotals(pickTotals(sum, 'monthly')) },
+      { label: tAi.computed.perYear, value: formatTotals(pickTotals(sum, 'yearly')) },
     ],
   };
 }
