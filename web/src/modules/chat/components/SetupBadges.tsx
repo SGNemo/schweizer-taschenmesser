@@ -237,8 +237,9 @@ function EffortChoice({
   onPick: (level: Effort | undefined) => void;
 }) {
   const own = defaultEffort(model);
-  // A model the table does not know as Claude: every level is offered (the provider maps what it lacks).
-  const levels = supportsEffort(model) ? EFFORTS : [];
+  // Opens only from the effort badge, which a model without effort never shows: every level is
+  // offered (the provider maps what it lacks).
+  const levels = EFFORTS;
   return (
     <Dialog open onClose={onClose} title={tChat.setup.effortTitle}>
       <div className={styles.facts}>

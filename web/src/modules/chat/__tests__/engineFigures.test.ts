@@ -161,16 +161,31 @@ describe('summarizeToNewChat', () => {
     >;
   }
 
-  it('streams the summary call with its own output limit, not the chat maxTokens', async () => {
+  it('streams the summary call with the chat maxTokens', async () => {
     const old = await seeded();
     await threadRepo.update(old.id, { maxTokens: 1234 });
     const p = provider([{ text: 'Die Zusammenfassung' }]);
     const res = await summarizeToNewChat(old.id, { provider: p });
     expect(res.ok).toBe(true);
     expect(typeof p.seen[0]!.onToken).toBe('function');
-    expect(p.seen[0]!.maxTokens).toBe(4096);
-    // The chat's own limit still carries over to the new chat.
+    expect(p.seen[0]!.maxTokens).toBe(1234);
+    // The chat's own limit also carries over to the new chat.
     if (res.ok) expect((await threadRepo.get(res.threadId))?.maxTokens).toBe(1234);
+  });
+
+  it('a cut-off summary starts no new chat, fails as truncated and is booked on the old chat', async () => {
+    const old = await seeded();
+    const threadsBefore = await threadRepo.table.count();
+    const p = provider([
+      { text: 'Halbe Zusammen', truncated: true, usage: { inputTokens: 500, outputTokens: 120 } },
+    ]);
+    const res = await summarizeToNewChat(old.id, { provider: p });
+    expect(res).toMatchObject({ ok: false, error: 'truncated', model: 'claude-opus-5-5' });
+    expect(await threadRepo.table.count()).toBe(threadsBefore);
+    expect(await threadRepo.get(old.id)).toMatchObject({
+      tokensIn: old.tokensIn + 500,
+      tokensOut: old.tokensOut + 120,
+    });
   });
 
   it('pins the new chat to the provider that wrote the summary (unpinned before the call)', async () => {
