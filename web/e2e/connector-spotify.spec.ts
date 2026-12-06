@@ -209,9 +209,11 @@ test.describe('Spotify connector', () => {
     await seedConnected(page, ['show']);
     await ready(page, '/');
     await expect.poll(() => mock.api.length).toBeGreaterThan(0);
-    await expect(page.getByTestId('widget-music:player')).toContainText(
-      'Spotify ist nicht verbunden.',
-    );
+    // Not connected is not set up (QA 7 H1): no empty card, one entry of „Noch einzurichten“ with its next step.
+    const entry = page.getByTestId('home-setup-row').getByTestId('home-setup-music:player');
+    await expect(entry).toBeVisible();
+    await expect(entry.getByRole('button', { name: 'Musik: Spotify verbinden' })).toBeVisible();
+    await expect(page.getByTestId('widget-music:player')).toHaveCount(0);
     await ready(page, '/settings/verbindungen');
     await expect(
       page.getByTestId('connector-spotify').getByText('Abgelaufen', { exact: true }),

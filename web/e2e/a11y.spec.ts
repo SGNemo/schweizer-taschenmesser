@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { openToolbox, pickTool, showPreview } from './helpers';
+import { pickTab } from './tabs-helper';
 
 // Preview modules, tools, connectors and sections are listed only with "In Arbeit anzeigen" (maturity).
 test.beforeEach(({ page }) => showPreview(page));
@@ -195,7 +196,7 @@ for (const scheme of ['light', 'dark'] as const) {
         'Einheiten',
         'Plotter',
       ]) {
-        await sheet.getByRole('button', { name: tab, exact: true }).click();
+        await pickTab(page, sheet, tab);
         await expect(sheet.getByRole('button', { name: tab, exact: true })).toHaveAttribute(
           'aria-current',
           'page',
