@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -42,7 +42,7 @@ beforeEach(async () => {
 });
 
 describe('sidebar', () => {
-  it('shows the favourites as a bar of icon chips, then the areas with their modules; the pin marks favourites', () => {
+  it('shows the favourites as a bar of named chips, then the areas with their modules; the pin marks favourites', () => {
     render(
       <MemoryRouter initialEntries={['/calendar']}>
         <Sidebar tree={tree} rail={false} canExpand />
@@ -50,10 +50,10 @@ describe('sidebar', () => {
     );
     const nav = screen.getByRole('navigation', { name: t.nav.main });
     expect(within(nav).getByRole('heading', { name: t.nav.favourites })).toBeVisible();
-    // A favourite is an icon chip (name and tooltip only) and a row in its area; the pin sits on the row.
+    // A favourite is a chip with icon and name under it (QA 7, E5) and a row in its area; the pin sits on the row.
     const chip = within(nav).getAllByRole('link', { name: 'ToDos' })[0]!;
     expect(chip).toHaveAttribute('title', 'ToDos');
-    expect(chip).toHaveTextContent('');
+    expect(chip).toHaveTextContent('ToDos');
     const pins = within(nav).getAllByRole('button', { name: t.nav.removeFavourite('ToDos') });
     expect(pins).toHaveLength(1);
     expect(pins[0]).toHaveAttribute('aria-pressed', 'true');
@@ -268,6 +268,21 @@ describe('bottom navigation', () => {
     expect(screen.getByRole('link', { name: t.nav.settings })).not.toHaveAttribute('aria-current');
   });
 
+  it('the Mehr sheet starts with „Suchen“, which opens the search (QA 7 HD5)', () => {
+    useUiStore.setState({ paletteOpen: false });
+    let closed = 0;
+    render(
+      <MemoryRouter>
+        <MoreSheet open onClose={() => closed++} areas={[]} />
+      </MemoryRouter>,
+    );
+    const first = within(screen.getByRole('list')).getAllByRole('listitem')[0]!;
+    const search = within(first).getByRole('button', { name: t.actions.search });
+    fireEvent.click(search);
+    expect(useUiStore.getState().paletteOpen).toBe(true);
+    expect(closed).toBe(1);
+  });
+
   it('the plus has one fixed name per context, and the name contains the visible text (WCAG 2.5.3)', async () => {
     const user = userEvent.setup();
     const plusOn = (path: string) => {
@@ -300,11 +315,15 @@ describe('bottom navigation', () => {
     expect(useUiStore.getState().quickAddOpen).toBe(true);
     useUiStore.setState({ quickAddOpen: false });
     home.view.unmount();
-    // A module page whose page declared its action: the thing it adds, named "<thing> eintragen".
+    // A module page whose page declared its action: always "Neu", named after the thing it adds.
     let ran = 0;
     usePageActionStore.getState().set({ short: 'Buchung', disabled: false, run: () => ran++ });
     const finance = plusOn('/finance');
-    expect(finance).toMatchObject({ visible: 'Buchung', name: 'Buchung eintragen', kind: 'page' });
+    expect(finance).toMatchObject({
+      visible: t.nav.create,
+      name: t.nav.plusModule('Buchung'),
+      kind: 'page',
+    });
     await user.click(finance.plus);
     expect(ran).toBe(1);
     expect(useUiStore.getState().quickAddOpen).toBe(false);

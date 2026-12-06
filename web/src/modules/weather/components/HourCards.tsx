@@ -10,7 +10,7 @@ import { Icon } from '@/ui';
 import styles from '../routes/weather.module.css';
 import { hourLineParts } from './hourLine';
 import { dec, localDate, tone } from './parts';
-import { weatherIcon } from './weatherIcon';
+import { weatherIcon } from '@/core/weather/icon';
 
 /** An amount of precipitation (mm, or cm of snow) from which a card names it. */
 export const AMOUNT_SHOWN = 0.1;

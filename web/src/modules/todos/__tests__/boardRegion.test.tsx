@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { t } from '@/strings';
 import { BoardView } from '../components/BoardView';
+import { tTodos } from '@/strings.todos';
 
 afterEach(cleanup);
 
@@ -17,7 +17,7 @@ describe('ToDos board (H16)', () => {
         onTomorrow={() => {}}
       />,
     );
-    const board = screen.getByRole('region', { name: t.todos.board.label });
+    const board = screen.getByRole('region', { name: tTodos.board.label });
     expect(board).toBe(screen.getByTestId('todos-board'));
     expect(board.getAttribute('tabindex')).toBe('0');
   });

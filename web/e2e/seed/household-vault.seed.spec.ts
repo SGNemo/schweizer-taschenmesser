@@ -183,14 +183,17 @@ async function check(page: Page, phone: boolean, theme: string) {
       // the plus: `modules/accounts/__tests__/exclusion.test.ts`).
       await expect
         .soft(page.getByTestId('bottom-plus'), `${path}: the plus`)
-        .toHaveAccessibleName(path === '/accounts' ? 'Neu eintragen' : /\S+ eintragen$|^Neue \S+$/);
+        .toHaveAccessibleName(path === '/accounts' ? 'Neu eintragen' : /^Neu: \S+/);
       // Rule 5: the page starts on the first screen (the open passwords page starts with its search field).
       expect.soft(r.contentY, `${path}: first content below the head`).not.toBeNull();
       expect
         .soft(r.contentY ?? 9999, `${path}: content starts at y ≤ ${CONTENT_Y_PHONE} px`)
         .toBeLessThanOrEqual(CONTENT_Y_PHONE);
     } else {
-      expect.soft(r.primaries, `${path}: exactly one filled action in the head`).toHaveLength(1);
+      // QA 7 HD3: the passwords page has no main action in its head on purpose (only its ⋯ with "Sperren").
+      expect
+        .soft(r.primaries, `${path}: filled actions in the head`)
+        .toHaveLength(path === '/accounts' ? 0 : 1);
       // The filled action and the "⋯" menu, nothing else.
       expect
         .soft(r.headControls.length, `${path}: ${r.headControls.join(' | ')}`)

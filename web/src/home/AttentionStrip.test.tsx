@@ -149,9 +149,16 @@ describe('AttentionStrip (calm, the default)', () => {
     ];
     draw();
     const line = await screen.findByTestId('attention-waiting');
+    // Ü5: the head, then one line per kind (no run-on sentence cut off at the edge)
     expect(line.textContent).toBe(
-      'Kann warten · 4 · 2 Budgets fast aufgebraucht, 1 Vorrat abgelaufen … · nichts davon muss heute sein.',
+      'Kann warten · 4 · nichts davon muss heute sein.2 Budgets fast aufgebraucht1 Vorrat abgelaufen…',
     );
+    expect([...line.children[1]!.children].map((s) => s.textContent)).toEqual([
+      'Kann warten · 4 · nichts davon muss heute sein.',
+      '2 Budgets fast aufgebraucht',
+      '1 Vorrat abgelaufen',
+      '…',
+    ]);
     fireEvent.click(line);
     expect(line.getAttribute('aria-expanded')).toBe('true');
     const folded = screen.getByTestId('attention-waiting-list');

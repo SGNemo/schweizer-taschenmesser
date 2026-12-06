@@ -4,11 +4,11 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setPlatform } from '@/core/platform';
 import { createWebPlatform } from '@/core/platform/web';
-import { t } from '@/strings';
 import { GeneratorDialog } from '../components/GeneratorDialog';
 import { clearGeneratedHistory } from '../history';
+import { tAccounts } from '@/strings.accounts';
 
-const g = t.accounts.generator;
+const g = tAccounts.generator;
 const writeSensitive = vi.fn<(text: string, ms: number) => Promise<void>>(async () => {});
 
 beforeEach(() => {

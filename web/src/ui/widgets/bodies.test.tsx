@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
@@ -98,6 +99,26 @@ describe('widget bodies (identity v3.1)', () => {
     const bars = wrap('m', <FortschrittBody kind="bars" entries={entries} />);
     expect(bars.container.querySelector('[data-kind="bars"]')).not.toBeNull();
     expect(screen.getAllByRole('progressbar')).toHaveLength(2);
+  });
+
+  it('FortschrittBody: a ring action stands under its ring, or under the rings when the size leaves the ring out (Ü10)', () => {
+    const ring = (key: string, action?: ReactNode) => ({
+      key,
+      title: key,
+      value: 1,
+      max: 2,
+      detail: '1 von 2',
+      ...(action ? { action } : {}),
+    });
+    const act = <button type="button">+1</button>;
+    const shown = wrap('s', <FortschrittBody kind="rings" entries={[ring('a', act), ring('b')]} />);
+    expect(screen.getByRole('button', { name: '+1' }).closest('li')).not.toBeNull();
+    shown.unmount();
+    wrap('s', <FortschrittBody kind="rings" entries={[ring('a'), ring('b'), ring('c', act)]} />);
+    const button = screen.getByRole('button', { name: '+1' });
+    expect(button.closest('li')).toBeNull();
+    // the name stands beside it, so the tap says what it counts
+    expect(button.parentElement).toHaveTextContent('c');
   });
 
   it('FortschrittBody: a bar row without a target (max 0) keeps its words and draws no bar', () => {

@@ -8,6 +8,7 @@ import { requireNotice } from '@/core/legal/notices';
 import { getPlatform } from '@/core/platform';
 import { useSettings } from '@/core/settings/settings';
 import { deleteWithUndo } from '@/core/undo/withToast';
+import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { t } from '@/strings';
 import {
   Button,
@@ -70,6 +71,7 @@ import {
 } from '../settings';
 import { loadTile } from '../tiles';
 import styles from './maps.module.css';
+import { tMaps } from '@/strings.maps';
 
 type Tab = 'places' | 'routes' | 'map';
 const TABS: readonly Tab[] = ['places', 'routes', 'map'];
@@ -102,13 +104,13 @@ const apps = (): MapApp[] => MAP_APPS.filter((a) => a !== 'geo' || isAndroid());
 const formatTime = (seconds: number): string => {
   const { h, m } = splitDuration(seconds);
   return h > 0
-    ? `${h} ${t.maps.plan.hours} ${m} ${t.maps.plan.minutes}`
-    : `${m} ${t.maps.plan.minutes}`;
+    ? `${h} ${tMaps.plan.hours} ${m} ${tMaps.plan.minutes}`
+    : `${m} ${tMaps.plan.minutes}`;
 };
 
 function stepText(step: Plan['steps'][number]): string {
   const d = describeStep(step);
-  const p = t.maps.plan;
+  const p = tMaps.plan;
   const onto = d.name ? ` ${p.onto(d.name)}` : '';
   switch (d.kind) {
     case 'depart':
@@ -126,7 +128,7 @@ function stepText(step: Plan['steps'][number]): string {
 
 function PlanCard({ shown, onHide }: { shown: Shown; onHide: () => void }) {
   const { route, status, plan } = shown;
-  const p = t.maps.plan;
+  const p = tMaps.plan;
   const message =
     status === 'busy'
       ? p.busy
@@ -335,7 +337,7 @@ export default function MapsPage() {
   /** A hit of the own map as the list shows it: the name, kind and region underneath. */
   function ownToHit(h: OwnHit, regionNames: Map<string, string>): Hit {
     const region = regionNames.get(h.regionId);
-    const kind = t.maps.own.kinds[h.kind];
+    const kind = tMaps.own.kinds[h.kind];
     return {
       label: h.name,
       lat: h.lat,
@@ -490,7 +492,7 @@ export default function MapsPage() {
 
   /** The calm line after a build started: where it comes from, whether the area was cut down. */
   function buildNote(capped: boolean, file: 'used' | 'miss' | 'unreachable' | undefined): string {
-    const o = t.maps.own;
+    const o = tMaps.own;
     const parts: string[] = [o.started];
     if (file === 'miss') parts.push(o.fileMiss);
     if (file === 'unreachable') parts.push(o.fileUnreachable);
@@ -503,26 +505,26 @@ export default function MapsPage() {
     await requireNotice('maps-build');
     setReady(true);
     const { cells, capped, file } = await builder.createAndStart({
-      name: t.maps.own.viewportName,
+      name: tMaps.own.viewportName,
       bbox: viewportBbox(view, mapSize.w, mapSize.h),
       centre: { lat: view.lat, lon: view.lon },
       level: 'lean',
       skipBuilt: true,
       ...(regionUrl ? { fileUrl: regionUrl } : {}),
     });
-    setNote(cells === 0 ? t.maps.own.covered : buildNote(capped, file));
+    setNote(cells === 0 ? tMaps.own.covered : buildNote(capped, file));
   }
 
   function locate() {
-    if (!('geolocation' in navigator)) return setNote(t.maps.map.locateFailed);
+    if (!('geolocation' in navigator)) return setNote(tMaps.map.locateFailed);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const lat = roundCoord(pos.coords.latitude);
         const lon = roundCoord(pos.coords.longitude);
-        setSelected({ lat, lon, label: t.maps.map.picked });
+        setSelected({ lat, lon, label: tMaps.map.picked });
         setMapView({ lat, lon, zoom: 16 });
       },
-      () => setNote(t.maps.map.locateFailed),
+      () => setNote(tMaps.map.locateFailed),
       { timeout: 8000 },
     );
   }
@@ -560,16 +562,16 @@ export default function MapsPage() {
   };
   const placeMenu = (p: Stored<Place>): RowMenuItem[] => [
     // "Navigieren" moved from every row into the menu (U14); a swipe to the right keeps it one gesture.
-    { id: 'navigate', label: t.maps.placesBar.navigate, onSelect: () => navigateTo(p) },
+    { id: 'navigate', label: tMaps.placesBar.navigate, onSelect: () => navigateTo(p) },
     {
       id: 'show',
-      label: t.maps.map.showOnMap,
+      label: tMaps.map.showOnMap,
       onSelect: () => show({ lat: p.lat, lon: p.lon, label: p.name, place: p }),
     },
     ...apps().map((a) => ({
       id: `open-${a}`,
-      group: t.maps.map.openIn,
-      label: t.maps.apps[a],
+      group: tMaps.map.openIn,
+      label: tMaps.apps[a],
       onSelect: () => openUrl(placeLink(a, { lat: p.lat, lon: p.lon, label: p.name })),
     })),
     { id: 'edit', label: t.actions.edit, onSelect: () => setPlaceTarget(p) },
@@ -582,11 +584,11 @@ export default function MapsPage() {
   ];
   const routeMenu = (r: Stored<Route>): RowMenuItem[] => [
     ...(isDrivingMode(r.mode)
-      ? [{ id: 'calculate', label: t.maps.plan.show, onSelect: () => void calculate(r) }]
+      ? [{ id: 'calculate', label: tMaps.plan.show, onSelect: () => void calculate(r) }]
       : [
           {
             id: 'connections',
-            label: t.maps.transit.show,
+            label: tMaps.transit.show,
             onSelect: () => void findConnections(r),
           },
         ]),
@@ -596,8 +598,8 @@ export default function MapsPage() {
         ? [
             {
               id: `open-${a}`,
-              group: t.maps.route.openIn,
-              label: t.maps.apps[a],
+              group: tMaps.route.openIn,
+              label: tMaps.apps[a],
               onSelect: () => openUrl(url),
             },
           ]
@@ -616,10 +618,10 @@ export default function MapsPage() {
   const attribution =
     tileUrl === DEFAULT_TILE_URL || (regions?.length ?? 0) > 0 ? (
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer noopener">
-        {t.maps.map.attribution}
+        {tMaps.map.attribution}
       </a>
     ) : (
-      t.maps.map.source(new URL(tileUrl.replace(/\{[zxy]\}/g, '0')).host)
+      tMaps.map.source(new URL(tileUrl.replace(/\{[zxy]\}/g, '0')).host)
     );
 
   return (
@@ -629,9 +631,9 @@ export default function MapsPage() {
         title={t.maps.meta.name}
         views={
           <Tabs
-            label={t.maps.tabs.label}
+            label={tMaps.tabs.label}
             value={tab}
-            options={TABS.map((v) => ({ value: v, label: t.maps.tabs[v] }))}
+            options={TABS.map((v) => ({ value: v, label: tMaps.tabs[v] }))}
             onChange={(next) => {
               setAdding(false);
               setTab(next);
@@ -644,7 +646,7 @@ export default function MapsPage() {
         {tab === 'places' ? (
           <PageAction short={t.nav.plusThings.place} onClick={addPlace}>
             <Icon name="plus" size={18} />
-            {t.maps.add.place}
+            {tMaps.add.place}
           </PageAction>
         ) : (
           <PageAction
@@ -653,33 +655,48 @@ export default function MapsPage() {
             onClick={() => setRouteTarget({ draft: true })}
           >
             <Icon name="route" size={18} />
-            {t.maps.add.route}
+            {tMaps.add.route}
           </PageAction>
         )}
+        {/* QA 7 (HD3): the other way to add, and the import, in the head's ⋯ beside the gear. */}
+        <StartDataMenu
+          moduleId="maps"
+          items={
+            tab === 'places'
+              ? [
+                  {
+                    id: 'route',
+                    label: tMaps.add.route,
+                    onSelect: () => setRouteTarget({ draft: true }),
+                  },
+                ]
+              : [{ id: 'place', label: tMaps.add.place, onSelect: addPlace }]
+          }
+        />
       </PageHeader>
 
       {tab === 'places' ? (
         places && places.length === 0 ? (
           <EmptyState
-            title={t.maps.empty.places}
+            title={tMaps.empty.places}
             testId="maps-empty"
             motif={<SignatureMark id="pin" size={64} />}
           >
-            <Button onClick={addPlace}>{t.maps.add.place}</Button>
+            <Button onClick={addPlace}>{tMaps.add.place}</Button>
           </EmptyState>
         ) : (
           <>
             <div className={styles.placesBar}>
               <TextField
-                label={t.maps.placesBar.search}
+                label={tMaps.placesBar.search}
                 labelHidden
-                placeholder={t.maps.placesBar.search}
+                placeholder={tMaps.placesBar.search}
                 value={placeQuery}
                 onChange={(e) => setPlaceQuery(e.target.value)}
                 type="search"
                 autoComplete="off"
               />
-              <div className={styles.chipRow} role="group" aria-label={t.maps.place.category}>
+              <div className={styles.chipRow} role="group" aria-label={tMaps.place.category}>
                 {(
                   [
                     'all',
@@ -693,11 +710,11 @@ export default function MapsPage() {
                     aria-pressed={category === c}
                     onClick={() => setCategory(c)}
                   >
-                    {c === 'all' ? t.maps.placesBar.all : t.maps.categories[c]}
+                    {c === 'all' ? tMaps.placesBar.all : tMaps.categories[c]}
                   </button>
                 ))}
               </div>
-              <div className={styles.chipRow} role="group" aria-label={t.maps.placesBar.sortLabel}>
+              <div className={styles.chipRow} role="group" aria-label={tMaps.placesBar.sortLabel}>
                 {(['recent', 'name'] as const).map((k) => (
                   <button
                     key={k}
@@ -706,20 +723,20 @@ export default function MapsPage() {
                     aria-pressed={sort === k}
                     onClick={() => setSort(k)}
                   >
-                    {t.maps.placesBar[k]}
+                    {tMaps.placesBar[k]}
                   </button>
                 ))}
               </div>
             </div>
             {shownPlaces.length === 0 ? (
-              <p className={styles.note}>{t.maps.placesBar.none}</p>
+              <p className={styles.note}>{tMaps.placesBar.none}</p>
             ) : null}
             <ItemList>
               {shownPlaces.map((p) => (
                 <ItemRow
                   key={p.id}
                   title={p.name}
-                  meta={[t.maps.categories[p.category], p.address].filter(Boolean).join(' · ')}
+                  meta={[tMaps.categories[p.category], p.address].filter(Boolean).join(' · ')}
                   lead={
                     <span className={styles.plate} aria-hidden="true">
                       <Icon name={CATEGORY_ICON[p.category]} size={20} />
@@ -727,7 +744,7 @@ export default function MapsPage() {
                   }
                   onOpen={() => show({ lat: p.lat, lon: p.lon, label: p.name, place: p })}
                   onSwipeRight={() => navigateTo(p)}
-                  swipeRightLabel={t.maps.placesBar.navigate}
+                  swipeRightLabel={tMaps.placesBar.navigate}
                   menu={placeMenu(p)}
                   menuLabel={t.maps.meta.name}
                 />
@@ -739,8 +756,8 @@ export default function MapsPage() {
 
       {tab === 'routes' ? (
         routes && routes.length === 0 ? (
-          <EmptyState title={t.maps.empty.routes} motif={<SignatureMark id="pin" size={64} />}>
-            <Button onClick={() => setRouteTarget({ draft: true })}>{t.maps.add.route}</Button>
+          <EmptyState title={tMaps.empty.routes} motif={<SignatureMark id="pin" size={64} />}>
+            <Button onClick={() => setRouteTarget({ draft: true })}>{tMaps.add.route}</Button>
           </EmptyState>
         ) : (
           <div>
@@ -749,7 +766,7 @@ export default function MapsPage() {
                 <ItemRow
                   key={r.id}
                   title={r.name}
-                  meta={`${t.maps.modes[r.mode]} · ${r.from.label} → ${r.to.label} · ${t.maps.route.distance(dist(r.from, r.to))}`}
+                  meta={`${tMaps.modes[r.mode]} · ${r.from.label} → ${r.to.label} · ${tMaps.route.distance(dist(r.from, r.to))}`}
                   lead={<Icon name={MODE_ICON[r.mode]} size={20} />}
                   onOpen={() => setRouteTarget(r)}
                   menu={routeMenu(r)}
@@ -767,7 +784,7 @@ export default function MapsPage() {
             <div className={styles.searchField}>
               <TextField
                 ref={searchInput}
-                label={t.maps.map.search}
+                label={tMaps.map.search}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 autoComplete="off"
@@ -776,19 +793,19 @@ export default function MapsPage() {
             </div>
             <Button type="submit" disabled={query.trim().length < 2 || searching === 'busy'}>
               <Icon name="search" size={18} />
-              {searching === 'busy' ? t.maps.map.searching : t.maps.map.searchButton}
+              {searching === 'busy' ? tMaps.map.searching : tMaps.map.searchButton}
             </Button>
           </form>
-          <p className={styles.note}>{t.maps.map.searchHint}</p>
-          {searching === 'error' ? <p className={styles.note}>{t.maps.map.unreachable}</p> : null}
+          <p className={styles.note}>{tMaps.map.searchHint}</p>
+          {searching === 'error' ? <p className={styles.note}>{tMaps.map.unreachable}</p> : null}
           {ownHits && ownHits.length > 0 ? (
             <>
-              <p className={styles.note}>{t.maps.map.ownHits}</p>
+              <p className={styles.note}>{tMaps.map.ownHits}</p>
               {hitList(ownHits, 'map-own-hits')}
             </>
           ) : null}
           {ownHits && ownHits.length === 0 && !hits && searching === 'idle' ? (
-            <p className={styles.note}>{t.maps.map.noneOwn}</p>
+            <p className={styles.note}>{tMaps.map.noneOwn}</p>
           ) : null}
           {ownHits && !hits && searching === 'idle' ? (
             <div>
@@ -797,14 +814,14 @@ export default function MapsPage() {
                 onClick={() => void searchOnline()}
                 data-testid="map-search-online"
               >
-                {t.maps.map.searchOnline}
+                {tMaps.map.searchOnline}
               </Button>
             </div>
           ) : null}
           {hits && ownHits && ownHits.length > 0 ? (
-            <p className={styles.note}>{t.maps.map.onlineHits}</p>
+            <p className={styles.note}>{tMaps.map.onlineHits}</p>
           ) : null}
-          {hits && hits.length === 0 ? <p className={styles.note}>{t.maps.map.noResults}</p> : null}
+          {hits && hits.length === 0 ? <p className={styles.note}>{tMaps.map.noResults}</p> : null}
           {hits && hits.length > 0 ? hitList(hits, 'map-hits') : null}
           {note ? <p className={styles.note}>{note}</p> : null}
 
@@ -826,7 +843,7 @@ export default function MapsPage() {
                 setSelected({
                   lat: roundCoord(lat),
                   lon: roundCoord(lon),
-                  label: t.maps.map.picked,
+                  label: tMaps.map.picked,
                 })
               }
               onMarker={(id) => {
@@ -835,24 +852,24 @@ export default function MapsPage() {
               }}
               onLocate={locate}
               labels={{
-                map: t.maps.map.label,
-                zoomIn: t.maps.map.zoomIn,
-                zoomOut: t.maps.map.zoomOut,
-                locate: t.maps.map.locate,
-                blocked: t.maps.map.blocked,
-                failed: t.maps.map.failed,
+                map: tMaps.map.label,
+                zoomIn: tMaps.map.zoomIn,
+                zoomOut: tMaps.map.zoomOut,
+                locate: tMaps.map.locate,
+                blocked: tMaps.map.blocked,
+                failed: tMaps.map.failed,
               }}
               attribution={attribution}
             />
           ) : (
-            <p className={styles.note}>{t.maps.map.hint}</p>
+            <p className={styles.note}>{tMaps.map.hint}</p>
           )}
 
           {showProgress && activeRegion ? (
             <p className={styles.note} role="status" data-testid="map-build-progress">
               {build.phase === 'overview'
-                ? t.maps.own.overview
-                : t.maps.own.building(activeRegion.cells.done, activeRegion.cells.total)}{' '}
+                ? tMaps.own.overview
+                : tMaps.own.building(activeRegion.cells.done, activeRegion.cells.total)}{' '}
               · {activeRegion.name}
             </p>
           ) : null}
@@ -860,7 +877,7 @@ export default function MapsPage() {
             <div className={styles.actions}>
               <Button onClick={() => void extendHere()} data-testid="map-extend">
                 <Icon name="plus" size={18} />
-                {t.maps.own.extend}
+                {tMaps.own.extend}
               </Button>
             </div>
           ) : null}
@@ -902,35 +919,35 @@ export default function MapsPage() {
                         lat: selected.lat,
                         lon: selected.lon,
                         name:
-                          selected.label === t.maps.map.picked
+                          selected.label === tMaps.map.picked
                             ? ''
                             : selected.label.split(',')[0]!.trim(),
-                        address: selected.label === t.maps.map.picked ? undefined : selected.label,
+                        address: selected.label === tMaps.map.picked ? undefined : selected.label,
                       })
                     }
                   >
                     <Icon name="plus" size={18} />
-                    {t.maps.map.saveHere}
+                    {tMaps.map.saveHere}
                   </Button>
                 )}
                 <Button onClick={() => setRouteTarget({ draft: true, from: asEnd(selected) })}>
-                  {t.maps.map.routeFrom}
+                  {tMaps.map.routeFrom}
                 </Button>
                 <Button onClick={() => setRouteTarget({ draft: true, to: asEnd(selected) })}>
-                  {t.maps.map.routeTo}
+                  {tMaps.map.routeTo}
                 </Button>
                 {selected.bbox && !selected.place ? (
                   <Button onClick={() => void buildOwnMap()}>
                     <Icon name="map" size={18} />
-                    {t.maps.own.build}
+                    {tMaps.own.build}
                   </Button>
                 ) : null}
                 <Button variant="ghost" onClick={() => setSelected(undefined)}>
-                  {t.maps.map.clear}
+                  {tMaps.map.clear}
                 </Button>
               </div>
               <p className={styles.openIn}>
-                <span>{t.maps.map.openIn}:</span>
+                <span>{tMaps.map.openIn}:</span>
                 {apps().map((a) => (
                   <a
                     key={a}
@@ -942,7 +959,7 @@ export default function MapsPage() {
                     target="_blank"
                     rel="noreferrer noopener"
                   >
-                    {t.maps.apps[a]}
+                    {tMaps.apps[a]}
                   </a>
                 ))}
               </p>

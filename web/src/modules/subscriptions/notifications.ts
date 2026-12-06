@@ -8,6 +8,7 @@ import type { Subscription } from './schema';
 import { subscriptionRepo } from './repo';
 import { settings, settingsSchema } from './settings';
 import { t } from '@/strings';
+import { tSubscriptions } from '@/strings.subscriptions';
 
 const DAY_MS = 86_400_000;
 
@@ -33,8 +34,8 @@ const source: NotificationSource = async ({ from, to }) => {
         .map((d) => ({
           key: `subscription-cancel:${s.id}:${d.deadline}`,
           at: toEpoch(addDaysStr(d.deadline, -before), prefs.remindTime),
-          title: t.subscriptions.cancelTitle(s.name),
-          body: t.subscriptions.cancelBody(
+          title: tSubscriptions.cancelTitle(s.name),
+          body: tSubscriptions.cancelBody(
             formatDay(d.deadline, 'd. MMM yyyy'),
             formatMoney(s.amountMinor, currencyOf(s)),
             formatDay(d.charge, 'd. MMM yyyy'),

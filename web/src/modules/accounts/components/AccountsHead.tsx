@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { now } from '@/core/time/now';
 import { Button, Icon } from '@/ui';
 import { HeroSlot, Signature } from '@/ui/identity';
-import { t } from '@/strings';
 import { getPlatform } from '@/core/platform';
 import { useBridgeConfig } from '@/core/vaultbridge/config';
 import { getAutoLockDeadline } from '../autolock';
 import { lockVault } from '../vault';
 import styles from './AccountsHead.module.css';
+import { tAccounts } from '@/strings.accounts';
 
 /** Whole minutes (rounded up) until the idle lock fires; undefined when it is not armed. */
 function useMinutesToLock(active: boolean): number | undefined {
@@ -38,7 +38,7 @@ function BridgeLine() {
   if (!getPlatform().vaultBridge.supported || bridge?.enabled !== true) return null;
   return (
     <p className={styles.sub} data-testid="bridge-state">
-      {t.accounts.head.bridgeOn}
+      {tAccounts.head.bridgeOn}
     </p>
   );
 }
@@ -55,11 +55,9 @@ export function AccountsHead({ unlocked }: { unlocked: boolean }) {
       <Signature id="vaultDoor" size="S" />
       {/* Each line is its own paragraph: a screen reader reads three sentences, not one. */}
       <div className={styles.text} data-testid="vault-door" data-state={unlocked ? 'open' : 'shut'}>
-        <p className={styles.state}>
-          {unlocked ? t.accounts.head.unlocked : t.accounts.head.locked}
-        </p>
+        <p className={styles.state}>{unlocked ? tAccounts.head.unlocked : tAccounts.head.locked}</p>
         {unlocked && min !== undefined ? (
-          <p className={styles.sub}>{t.accounts.head.autoLock(min)}</p>
+          <p className={styles.sub}>{tAccounts.head.autoLock(min)}</p>
         ) : null}
         {unlocked ? <BridgeLine /> : null}
       </div>
@@ -67,7 +65,7 @@ export function AccountsHead({ unlocked }: { unlocked: boolean }) {
       {unlocked ? (
         <Button size="sm" onClick={lockVault}>
           <Icon name="lock" size={16} />
-          {t.accounts.lock.lockNow}
+          {tAccounts.lock.lockNow}
         </Button>
       ) : null}
     </HeroSlot>

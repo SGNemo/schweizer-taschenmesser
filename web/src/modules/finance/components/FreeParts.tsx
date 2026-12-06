@@ -4,46 +4,82 @@
  */
 import { Link } from 'react-router';
 import type { MoneyRow } from '@/core/modules/types';
-import { addDaysStr, today } from '@/core/time/dates';
+import { addDaysStr } from '@/core/time/dates';
 import { t } from '@/strings';
 import { Icon, Progress, SensitiveValue } from '@/ui';
 import type { FreeResult } from '../free';
-import type { FreeView } from '../freeView';
+import { freeFigure, freeOver, type FreeView } from '../freeView';
 import { Masked, Num, sentence, shortDate, slot, weekdayDate } from './Amounts';
 import styles from '../widgets/FreeWidget.module.css';
+import { tBudgets } from '@/strings.budgets';
 
-/** The line under the figure (COPY §1), as a slotted string and its amounts. */
+/** Today's date as the result holds it: the horizon is its last day, `days` counts today. */
+const dayOf = (free: FreeResult): string => addDaysStr(free.horizon, -(free.days - 1));
+
+/**
+ * The line under the figure (COPY §1), as a slotted string and its amounts. It speaks of the view the switch shows
+ * (QA 7 G1): "Heute ist nichts mehr frei" belongs to "Heute", never under "Woche" or "bis …". Pure: the day comes from
+ * the result.
+ */
 export function freeLine(
   free: FreeResult,
+  view: FreeView,
   income: string,
   money: (m: number) => string,
 ): { text: string; amounts: string[] } {
+  const L = t.finance.free;
   const horizon = shortDate(free.horizon);
-  if (free.state === 'waiting') return { text: t.finance.free.lineWaiting, amounts: [] };
+  // The states about the whole stretch read the same under every view.
+  if (free.state === 'waiting') return { text: L.lineWaiting, amounts: [] };
   if (free.state === 'belowZero')
-    return { text: t.finance.free.lineBelow(horizon, slot(0)), amounts: [money(-free.freeMinor)] };
-  if (free.state === 'zero') return { text: t.finance.free.lineZero(horizon), amounts: [] };
-  if (free.state === 'todayUsedUp') {
-    if (free.weekMinor > 0)
-      return { text: t.finance.free.lineUsedUp(slot(0)), amounts: [money(free.weekMinor)] };
-    return {
-      text: t.finance.free.lineUsedUpWeekEnd(weekdayDate(addDaysStr(today(), 1))),
-      amounts: [],
-    };
-  }
+    return { text: L.lineBelow(horizon, slot(0)), amounts: [money(-free.freeMinor)] };
+  if (free.state === 'zero') return { text: L.lineZero(horizon), amounts: [] };
+  const day = dayOf(free);
   if (free.lastDay)
     return free.noIncome
-      ? { text: t.finance.free.lineLastDayNoIncome(slot(0)), amounts: [money(free.freeMinor)] }
-      : { text: t.finance.free.lineLastDay(income, slot(0)), amounts: [money(free.freeMinor)] };
-  if (free.noIncome)
+      ? { text: L.lineLastDayNoIncome(slot(0)), amounts: [money(free.freeMinor)] }
+      : { text: L.lineLastDay(income, slot(0)), amounts: [money(free.freeMinor)] };
+  const usedUp = free.state === 'todayUsedUp';
+  if (view === 'week') {
+    const weekEnd = addDaysStr(day, free.weekDays - 1);
+    if (free.weekMinor <= 0)
+      return { text: L.lineWeekUsedUp(weekdayDate(addDaysStr(weekEnd, 1))), amounts: [] };
+    // Used up today: tomorrow's rate is computed tomorrow, so the line names no amount (the figure has the week's).
+    if (usedUp) return { text: L.lineWeekFromTomorrow(weekdayDate(weekEnd)), amounts: [] };
+    return { text: L.lineWeek(weekdayDate(weekEnd), slot(0)), amounts: [money(free.dayRateMinor)] };
+  }
+  if (view === 'until')
     return {
-      text: t.finance.free.lineNoIncome(slot(0), free.days),
-      amounts: [money(free.freeMinor)],
+      text: free.noIncome
+        ? L.lineUntilNoIncome(free.days)
+        : L.lineUntil(income, shortDate(free.mainIncome!.due), free.days),
+      amounts: [],
     };
+  if (usedUp) {
+    if (free.weekMinor > 0)
+      return { text: L.lineUsedUp(slot(0)), amounts: [money(free.weekMinor)] };
+    return { text: L.lineUsedUpWeekEnd(weekdayDate(addDaysStr(day, 1))), amounts: [] };
+  }
+  if (free.noIncome)
+    return { text: L.lineNoIncome(slot(0), free.days), amounts: [money(free.freeMinor)] };
   return {
-    text: t.finance.free.lineIncome(income, shortDate(free.mainIncome!.due), slot(0), free.days),
+    text: L.lineIncome(income, shortDate(free.mainIncome!.due), slot(0), free.days),
     amounts: [money(free.freeMinor)],
   };
+}
+
+/**
+ * The figure as words: the amount, or "12,90 € über" where the view went past 0 (QA 7 G2) instead of a clamped
+ * 0,00 €. Normal ink, card and page alike (CONCEPT §1.3: a minus is not a judgement); the word carries it.
+ */
+export function figureText(
+  free: FreeResult,
+  view: FreeView,
+  money: (m: number) => string,
+): { text: string; over: boolean } {
+  const over = freeOver(free, view);
+  if (over > 0) return { text: t.finance.free.over(money(over)), over: true };
+  return { text: money(freeFigure(free, view)), over: false };
 }
 
 function RowBar({
@@ -137,7 +173,7 @@ export function MoneyRowItem({
                   <>
                     <span aria-hidden="true"> · </span>
                     <span className="sr-only">, </span>
-                    <span className={styles.warnText}>{t.budgets.almostUsed}</span>
+                    <span className={styles.warnText}>{tBudgets.almostUsed}</span>
                   </>
                 ) : null}
               </>
@@ -164,16 +200,15 @@ export function MoneyRowItem({
 export function FreeFigure({
   free,
   view,
-  figureMinor,
   income,
   money,
 }: {
   free: FreeResult;
   view: FreeView;
-  figureMinor: number;
   income: string;
   money: (m: number) => string;
 }) {
+  const fig = figureText(free, view, money);
   const periodWord =
     view === 'today'
       ? t.finance.free.srPeriodToday
@@ -182,13 +217,13 @@ export function FreeFigure({
         : t.finance.free.srPeriodUntil(shortDate(free.horizon));
   return (
     <SensitiveValue>
-      <p className={styles.figure} data-testid="free-figure">
+      <p className={styles.figure} data-testid="free-figure" data-over={fig.over || undefined}>
         <span className="sr-only">
           {free.state === 'waiting'
-            ? t.finance.free.srWaiting(money(figureMinor), income)
-            : t.finance.free.srFigure(periodWord, money(figureMinor))}
+            ? t.finance.free.srWaiting(fig.text, income)
+            : t.finance.free.srFigure(periodWord, fig.text)}
         </span>
-        <span aria-hidden="true">{money(figureMinor)}</span>
+        <span aria-hidden="true">{fig.text}</span>
       </p>
     </SensitiveValue>
   );

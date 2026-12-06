@@ -43,6 +43,8 @@ function FavouriteBar({ items }: { items: NavItem[] }) {
               }
             >
               <Icon name={i.icon} size={20} />
+              {/* The name under the icon (QA round 7, E5): without a mouse a bare icon said nothing. */}
+              <span className={styles.favName}>{i.label}</span>
             </Link>
           </li>
         ))}
@@ -58,7 +60,11 @@ function FavouritesPending() {
       <p className={styles.heading}>{t.nav.favourites}</p>
       <div className={styles.favbar}>
         <span className={styles.fav}>
-          <span className={styles.favLink} />
+          {/* The same height as a named chip (icon + name), so nothing moves when the favourites come. */}
+          <span className={styles.favLink}>
+            <span className={styles.favIconRoom} />
+            <span className={styles.favName}>&nbsp;</span>
+          </span>
         </span>
       </div>
     </div>
@@ -337,7 +343,12 @@ export function Sidebar({ tree, rail, canExpand }: Props) {
           <NavLink to="/settings" className={styles.link}>
             <Icon name="settings" />
             <span>{t.nav.settings}</span>
-            {newChanges ? <NewDot /> : null}
+            {/* A word, not a dot (QA round 7, E2): the dot alone did not say what is new. */}
+            {newChanges ? (
+              <span className={styles.newWord} data-testid="settings-new">
+                {t.about.changes.fresh}
+              </span>
+            ) : null}
           </NavLink>
         </li>
         <li className={styles.row}>

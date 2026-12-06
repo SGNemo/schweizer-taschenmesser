@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { t } from '@/strings';
 import { Button, Dialog, Form, FormActions, TextField } from '@/ui';
+import { tTodos } from '@/strings.todos';
 
 /**
  * The page's one entry for a new task (Identity 4.0, rule 4): the head's action (or the plus on the phone) opens it,
@@ -37,7 +38,7 @@ export function AddTaskDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title={t.todos.newTask}
+      title={tTodos.newTask}
       dirty={open && title.trim() !== ''}
     >
       {open ? (
@@ -50,8 +51,8 @@ export function AddTaskDialog({
         >
           <TextField
             label={t.form.title}
-            placeholder={t.todos.addPlaceholder}
-            hint={t.todos.addHint}
+            placeholder={tTodos.addPlaceholder}
+            hint={tTodos.addHint}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             required
@@ -60,7 +61,7 @@ export function AddTaskDialog({
           <FormActions>
             <Button onClick={onClose}>{t.actions.cancel}</Button>
             <Button type="submit" variant="primary" disabled={!ready}>
-              {t.todos.newTask}
+              {tTodos.newTask}
             </Button>
           </FormActions>
         </Form>

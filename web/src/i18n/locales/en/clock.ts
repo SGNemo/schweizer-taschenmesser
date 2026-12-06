@@ -12,6 +12,15 @@ export const clock: Strings['clock'] = {
     workTo: 'Your working hours until',
     workHelp:
       'The meeting planner looks for hours inside your working hours and inside the working hours of every place.',
+    weather: 'Show weather at places',
+    weatherHelp:
+      'Shows the temperature and weather right now next to each place from the city list. For this its rough position (rounded to about 10 km) goes to open-meteo.com, never the name you give it. At most once an hour and only while the page is open. Needs the switch “Weather on the Overview” on under Connections → Weather (no place needed there).',
+  },
+  weather: {
+    now: (temp, word) => `${temp}\u00a0· ${word}`,
+    aria: (temp, word) => `Weather: ${temp}, ${word}`,
+    none: 'No weather for this place',
+    unavailable: 'Weather not available right now',
   },
   title: 'Clock',
   here: 'Here',

@@ -7,10 +7,10 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { PanelGone, PanelLoading, PlanPanelFoot } from '@/core/modules/PlanPanelHost';
 import type { PlanPanelProps } from '@/core/modules/types';
 import { getPlatform } from '@/core/platform';
-import { t } from '@/strings';
 import { Button, PanelLine, PanelLines } from '@/ui';
 import { hostOf, linkOf } from '../logic';
 import { itemRepo } from '../repo';
+import { tBookmarks } from '@/strings.bookmarks';
 
 export default function BookmarkPlanPanel({ id, compact }: PlanPanelProps) {
   const item = useLiveQuery(async () => (await itemRepo.get(id)) ?? null, [id]);
@@ -31,7 +31,7 @@ export default function BookmarkPlanPanel({ id, compact }: PlanPanelProps) {
       <PlanPanelFoot>
         {url ? (
           <Button variant="ghost" onClick={() => void getPlatform().app.openUrl(url)}>
-            {t.bookmarks.panel.openInBrowser}
+            {tBookmarks.panel.openInBrowser}
           </Button>
         ) : null}
       </PlanPanelFoot>

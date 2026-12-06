@@ -1,11 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import { t } from '@/strings';
 import { Button, Checkbox, Dialog, FormActions } from '@/ui';
 import { markDone } from '../actions';
 import { allStepsDone, doneSteps, stepsOf, toggleStepPatch, type StoredRoutine } from '../logic';
 import { routineRepo } from '../repo';
 import styles from './RoutineRun.module.css';
+import { tRoutines } from '@/strings.routines';
 
 /**
  * „Los“: the steps of one routine, ticked one by one. A tick is stored at once (closing keeps it, another device
@@ -80,10 +80,10 @@ function Steps({
   return (
     <div className={styles.wrap}>
       <p className={styles.progress} role="status" data-testid="routine-run-progress">
-        {t.routines.run.progress(done.size, steps.length)}
+        {tRoutines.run.progress(done.size, steps.length)}
       </p>
       <fieldset className={styles.steps}>
-        <legend className="sr-only">{t.routines.run.steps}</legend>
+        <legend className="sr-only">{tRoutines.run.steps}</legend>
         {steps.map((s, i) => (
           <Checkbox
             key={s.id}
@@ -100,13 +100,13 @@ function Steps({
       <FormActions
         start={
           <Button variant="ghost" onClick={() => onEdit(r)}>
-            {t.routines.run.edit}
+            {tRoutines.run.edit}
           </Button>
         }
       >
-        <Button onClick={onClose}>{t.routines.run.later}</Button>
+        <Button onClick={onClose}>{tRoutines.run.later}</Button>
         <Button variant="primary" onClick={() => void finish()}>
-          {t.routines.run.allDone}
+          {tRoutines.run.allDone}
         </Button>
       </FormActions>
     </div>

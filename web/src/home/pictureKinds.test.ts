@@ -58,12 +58,6 @@ describe('pictureKinds (CONCEPT-HOME §4)', () => {
       ['scene', 'scene', 'sign'],
     ],
     [
-      "cockpit with the large display's weather tile: it takes one of the two places",
-      [scene('a'), scene('b'), weather],
-      { view: 'cockpit' as const, reserved: 1 },
-      ['scene', 'sign', 'scene'],
-    ],
-    [
       'home view "Ruhig": none (the weather stays its own)',
       [scene('a'), weather],
       { view: 'calm' as const },

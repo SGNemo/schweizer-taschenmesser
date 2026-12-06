@@ -7,6 +7,7 @@ import { pickShoppingTarget } from '../logic';
 import { addItem } from '../repo';
 import type { List } from '../schema';
 import styles from './ListManage.module.css';
+import { tLists } from '@/strings.lists';
 
 /**
  * Shared text ("Teilen" → Nemo → "Auf eine Liste"): every line becomes an entry of the list the reader picks (the
@@ -27,7 +28,7 @@ export function ShareToList({
 }) {
   const open = entries.length > 0 && lists.length > 0;
   return (
-    <Dialog open={open} onClose={onClose} title={t.lists.shareTo}>
+    <Dialog open={open} onClose={onClose} title={tLists.shareTo}>
       {open ? <Fields entries={entries} lists={lists} onClose={onClose} onAdded={onAdded} /> : null}
     </Dialog>
   );
@@ -48,7 +49,7 @@ function Fields({
   const list = lists.find((l) => l.id === listId) ?? lists[0]!;
 
   function add() {
-    const message = t.lists.sharedAdded(entries.length, list.name);
+    const message = tLists.sharedAdded(entries.length, list.name);
     void undoableWithToast(message, message, async () => {
       for (const text of entries) await addItem(list.id, text, list.kind);
     });
@@ -60,7 +61,7 @@ function Fields({
   return (
     <>
       <SelectField
-        label={t.lists.itemList}
+        label={tLists.itemList}
         value={listId}
         onChange={(e) => setListId(e.target.value)}
         data-autofocus
@@ -71,12 +72,12 @@ function Fields({
           </option>
         ))}
       </SelectField>
-      <p className={styles.hint}>{t.lists.sharedPreview(entries.length)}</p>
+      <p className={styles.hint}>{tLists.sharedPreview(entries.length)}</p>
       <ul className={styles.preview} data-testid="lists-share-preview">
         {entries.slice(0, 8).map((e, i) => (
           <li key={i}>{e}</li>
         ))}
-        {entries.length > 8 ? <li>{t.lists.sharedMore(entries.length - 8)}</li> : null}
+        {entries.length > 8 ? <li>{tLists.sharedMore(entries.length - 8)}</li> : null}
       </ul>
       <FormActions>
         <Button onClick={onClose}>{t.actions.cancel}</Button>

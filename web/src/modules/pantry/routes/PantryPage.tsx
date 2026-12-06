@@ -47,6 +47,7 @@ import { PLACES } from '../schema';
 import { settings as moduleSettings, settingsSchema } from '../settings';
 import styles from '@/pages/Page.module.css';
 import lamp from './PantryPage.module.css';
+import { tPantry } from '@/strings.pantry';
 
 export default function PantryPage() {
   const items = useLiveQuery(() => itemRepo.active().toArray(), []);
@@ -76,12 +77,12 @@ export default function PantryPage() {
       for (const i of asked)
         await bus.emit('shopping.requested', { name: i.name, ref: { module: 'pantry', id: i.id } });
       void toast(
-        names.length === 1 ? t.pantry.restocked(names[0]!) : t.pantry.restockedMany(names.length),
+        names.length === 1 ? tPantry.restocked(names[0]!) : tPantry.restockedMany(names.length),
       );
     };
     // Without the lists module nobody listens: say so and offer to switch it on (then the entries
     // are sent right away) instead of pretending.
-    if (moduleStates?.lists !== true) return offerEnableModule('lists', t.pantry.shoppingOff, send);
+    if (moduleStates?.lists !== true) return offerEnableModule('lists', tPantry.shoppingOff, send);
     // Confirm only after the shopping list has stored the items: wait for the services (the app
     // renders before they run), then for the handlers.
     void whenServicesSettled().then(send);
@@ -97,7 +98,7 @@ export default function PantryPage() {
         .then(() =>
           bus.emit('shopping.requested', { name: i.name, ref: { module: 'pantry', id: i.id } }),
         )
-        .then(() => toast(t.pantry.autoRestocked(i.name)));
+        .then(() => toast(tPantry.autoRestocked(i.name)));
   };
 
   /** A scanned number: the item that has it gets one more, an unknown number starts a new item with it. */
@@ -107,7 +108,7 @@ export default function PantryPage() {
     if (known) {
       void changeWithUndo(
         () => itemRepo.update(known.id, { count: Math.min(9999, known.count + 1) }),
-        t.pantry.scan.added(known.name),
+        tPantry.scan.added(known.name),
       );
     } else setTarget({ draft: true, ean: code });
   };
@@ -141,17 +142,17 @@ export default function PantryPage() {
   return (
     <>
       <PageHeader
-        title={t.pantry.title}
+        title={tPantry.title}
         // The page starts with a shelf heading: on the phone the "⋯" menu lies beside it.
         besideContent={shown.length > 0}
         views={
           <Tabs
-            label={t.pantry.filter}
+            label={tPantry.filter}
             value={filter}
             options={[
-              { value: 'all' as const, label: t.pantry.filters.all },
-              { value: 'expiring' as const, label: t.pantry.filters.expiring },
-              { value: 'restock' as const, label: t.pantry.filters.restock },
+              { value: 'all' as const, label: tPantry.filters.all },
+              { value: 'expiring' as const, label: tPantry.filters.expiring },
+              { value: 'restock' as const, label: tPantry.filters.restock },
             ]}
             onChange={setFilter}
           />
@@ -164,7 +165,7 @@ export default function PantryPage() {
           onClick={() => setTarget({ draft: true })}
         >
           <Icon name="plus" size={18} />
-          {t.pantry.add}
+          {tPantry.add}
         </PageAction>
         {/* Scan, "restock all" and "Mehr Felder anzeigen" are occasional: they sit in the ⋯ menu. */}
         <StartDataMenu
@@ -174,12 +175,12 @@ export default function PantryPage() {
               ? [
                   {
                     id: 'restock-all',
-                    label: t.pantry.restockAll(low.length),
+                    label: tPantry.restockAll(low.length),
                     onSelect: () => requestRestock(low),
                   },
                 ]
               : []),
-            { id: 'scan', label: t.pantry.scan.open, onSelect: () => setScanning(true) },
+            { id: 'scan', label: tPantry.scan.open, onSelect: () => setScanning(true) },
             advancedItem,
           ]}
         />
@@ -191,17 +192,17 @@ export default function PantryPage() {
       </div>
       {none ? (
         <EmptyState
-          title={t.pantry.empty}
+          title={tPantry.empty}
           testId="pantry-empty"
           motif={<SignatureMark id="shelf" size={64} />}
         >
           <Button variant="primary" onClick={() => setTarget({ draft: true })}>
-            {t.pantry.addFirst}
+            {tPantry.addFirst}
           </Button>
         </EmptyState>
       ) : null}
       {items && items.length > 0 && shown.length === 0 ? (
-        <p className={styles.lead}>{t.pantry.noMatch}</p>
+        <p className={styles.lead}>{tPantry.noMatch}</p>
       ) : null}
       {PLACES.map((place) => {
         const group = shown.filter((i) => i.place === place);
@@ -210,11 +211,11 @@ export default function PantryPage() {
           <section
             key={place}
             id={`pantry-place-${place}`}
-            aria-label={t.pantry.places[place]}
+            aria-label={tPantry.places[place]}
             className={styles.section}
           >
-            <h2>{t.pantry.places[place]}</h2>
-            <ItemList label={t.pantry.places[place]} layout="grid">
+            <h2>{tPantry.places[place]}</h2>
+            <ItemList label={tPantry.places[place]} layout="grid">
               {group.map((i) => {
                 const state = expiryState(i, day, soonDays);
                 const text = expiryLine(i);
@@ -245,7 +246,7 @@ export default function PantryPage() {
                     }
                     onOpen={() => setTarget(i)}
                     onSwipeRight={restockable ? () => requestRestock([i]) : undefined}
-                    swipeRightLabel={t.pantry.restock}
+                    swipeRightLabel={tPantry.restock}
                     end={
                       <span className={lamp.endCol}>
                         <span className={lamp.controls}>
@@ -259,8 +260,8 @@ export default function PantryPage() {
                           ) : (
                             <span className={lamp.slot} aria-hidden="true" />
                           )}
-                          <span className={lamp.stepper} role="group" aria-label={t.pantry.amount}>
-                            <IconButton label={t.pantry.minus(i.name)} onClick={() => consume(i)}>
+                          <span className={lamp.stepper} role="group" aria-label={tPantry.amount}>
+                            <IconButton label={tPantry.minus(i.name)} onClick={() => consume(i)}>
                               <Icon name="minus" size={16} />
                             </IconButton>
                             {/* The amount sits between − and + (mono); a unit stays with it. */}
@@ -268,7 +269,7 @@ export default function PantryPage() {
                               {i.unit ? `${i.count} ${i.unit}` : i.count}
                             </span>
                             <IconButton
-                              label={t.pantry.plus(i.name)}
+                              label={tPantry.plus(i.name)}
                               onClick={() =>
                                 void changeWithUndo(() =>
                                   itemRepo.update(i.id, { count: Math.min(9999, i.count + 1) }),

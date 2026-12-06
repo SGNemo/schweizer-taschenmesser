@@ -13,7 +13,8 @@ import { setHideValues } from '@/core/focus/hideValues';
 import { formatMoney } from '@/core/money';
 import { setNow } from '@/core/time/now';
 import { computeFree, type FreeInput, type FreeResult } from '../free';
-import { freeFigure, setFreeView, type FreeView } from '../freeView';
+import { setFreeView, type FreeView } from '../freeView';
+import { figureText } from '../components/FreeParts';
 import type * as Summary from '../summary';
 import type { FinanceData } from '../types';
 import { e1, e2, eur, TODAY1 } from './freeFixtures';
@@ -80,7 +81,8 @@ describe('card and page show one figure', () => {
         both();
         const card = within(screen.getByTestId('card-host'));
         const page = within(screen.getByTestId('page-host'));
-        const want = formatMoney(freeFigure(current!.free, view), 'EUR');
+        // Past 0 the figure says "… über" (QA 7 G2), else the amount.
+        const want = figureText(current!.free, view, (m) => formatMoney(m, 'EUR')).text;
         await waitFor(() => expect(card.getByTestId('free-figure').textContent).toContain(want));
         await waitFor(() =>
           expect(page.getByTestId('free-figure').textContent).toBe(
@@ -90,6 +92,11 @@ describe('card and page show one figure', () => {
         expect(page.getByTestId('free-line').textContent).toBe(
           card.getByTestId('free-line').textContent,
         );
+        // QA 7 G1: the sentence about today stays under "Heute".
+        if (view !== 'today')
+          expect(card.getByTestId('free-line').textContent).not.toMatch(
+            /Heute ist nichts mehr frei/,
+          );
       });
 });
 

@@ -9,7 +9,7 @@ export const attention: Strings['attention'] = {
     `${name} now costs ${to} instead of ${from}`,
   subscriptionPriceSince: (date: string) => `New price since ${date}`,
   todosOverdue: (n: number) => (n === 1 ? '1 to-do overdue' : `${n} to-dos overdue`),
-  todosToday: (n: number) => (n === 1 ? '1 to-do due today' : `${n} to-dos due today`),
+  todosToday: (n: number) => (n === 1 ? '1 to-do for today' : `${n} to-dos for today`),
   eventNext: (title: string) => title,
   eventAt: (time: string) => `today at ${time}`,
   budgetOver: (name: string) => `Budget “${name}” exceeded`,

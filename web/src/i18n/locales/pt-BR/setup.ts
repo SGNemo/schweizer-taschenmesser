@@ -45,6 +45,8 @@ export const setup: Strings['setup'] = {
     `${done} de ${total} ${total <= 1 ? 'etapa concluída' : 'etapas concluídas'}`,
   moreOpen: (n: number) => (n <= 1 ? `… e mais ${n}` : `… e mais ${n}`),
   hideChecklist: 'Ocultar',
+  showSteps: 'Mostrar passos abertos',
+  hideSteps: 'Recolher passos',
   restLater: 'O resto depois',
   allSteps: 'Ver todas as etapas',
   questionOf: (n: number, total: number) => `Pergunta ${n} de ${total}`,

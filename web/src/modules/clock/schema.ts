@@ -17,6 +17,13 @@ export const placeSchema = z
      */
     workFrom: hour.default(9),
     workTo: hour.default(17),
+    /**
+     * Position for "Wetter bei Orten" (package 4), from the offline city table (`core/time/cityCoords.ts`, 0.1°), set
+     * when the place is added or renamed. Optional: a bare zone has none; places stored before version 3 got it by
+     * migration.
+     */
+    lat: z.number().min(-90).max(90).optional(),
+    lon: z.number().min(-180).max(180).optional(),
   })
   .refine((p) => p.workFrom !== p.workTo && p.workFrom < 24 && p.workTo > 0, {
     message: 'working hours need a start before the end',

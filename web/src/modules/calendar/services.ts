@@ -1,4 +1,6 @@
+import { bus } from '@/core/events';
 import { settingsRepo, setSettings } from '@/core/settings/settings';
+import { moveEventDay } from './moveRequest';
 
 /**
  * One-time carry-over of the retired `reminders` module's default time into
@@ -14,5 +16,8 @@ export async function carryOverSettings(): Promise<void> {
 
 export default function start(): () => void {
   void carryOverSettings();
-  return () => undefined;
+  // The planner's „Verschieben …“ of an appointment (QA 7 P28): only own single events, read and written here.
+  return bus.on('calendar.moveRequested', async ({ eventId, from, to }) => {
+    await moveEventDay(eventId, from, to);
+  });
 }

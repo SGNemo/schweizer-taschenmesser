@@ -25,6 +25,7 @@ import { useAppImport } from './appImportStore';
 import { useOnboardingHost, type HostItem } from './host';
 import { undoRun, useImportRun } from './runs';
 import styles from './AppImport.module.css';
+import { tImporters } from '@/strings.importers';
 
 /** Relevant files per source: those the source itself recognises. */
 const filesOf = (source: SourceDef, files: readonly SourceFile[]) =>
@@ -121,15 +122,14 @@ export function certainty(confidence: number): 'sure' | 'likely' | 'maybe' {
 /** "3 Projekte · 214 Aufgaben" – the counts a source reported, in a fixed order. */
 export function summaryLine(summary: SourceSummary | undefined): string {
   if (!summary) return '';
-  const units = t.importers.units;
+  const units = tImporters.units;
   return (Object.keys(units) as (keyof typeof units)[])
     .filter((unit) => (summary[unit] ?? 0) > 0)
     .map((unit) => units[unit](summary[unit]!))
     .join(' · ');
 }
 
-const sourceName = (id: string) =>
-  t.importers.sources[id as keyof typeof t.importers.sources] ?? id;
+const sourceName = (id: string) => tImporters.sources[id as keyof typeof tImporters.sources] ?? id;
 
 type Phase = 'where' | 'files' | 'reading' | 'found';
 
@@ -137,14 +137,14 @@ export function AppImportHost() {
   const { open, runId, close } = useAppImport();
   if (!open) return null;
   return (
-    <Dialog open onClose={close} title={t.importers.title}>
+    <Dialog open onClose={close} title={tImporters.title}>
       {runId ? <RunSummary groupId={runId} onClose={close} /> : <AppImport onClose={close} />}
     </Dialog>
   );
 }
 
 function Head({ step }: { step: 1 | 2 | 3 }) {
-  const s = t.importers.steps;
+  const s = tImporters.steps;
   const steps = [s.where, s.files, s.check];
   return (
     <HeadSurface as="section" size="compact" className={styles.head} aria-label={s.label}>
@@ -152,7 +152,7 @@ function Head({ step }: { step: 1 | 2 | 3 }) {
         <SignatureMark id="arrowProgress" size={40} />
       </span>
       <span className={styles.headText}>
-        <span className={styles.headTitle}>{t.importers.stepOf(step, steps.length)}</span>
+        <span className={styles.headTitle}>{tImporters.stepOf(step, steps.length)}</span>
         <ol className={styles.steps}>
           {steps.map((label, i) => (
             <li key={label} aria-current={i + 1 === step ? 'step' : undefined}>
@@ -166,7 +166,7 @@ function Head({ step }: { step: 1 | 2 | 3 }) {
 }
 
 function AppImport({ onClose }: { onClose: () => void }) {
-  const text = t.importers;
+  const text = tImporters;
   const navigate = useNavigate();
   const startQueue = useOnboardingHost((h) => h.openQueue);
   const states = useModuleStates();
@@ -394,7 +394,7 @@ function AppImport({ onClose }: { onClose: () => void }) {
 
 /** After the last part of a run: what landed where, and one undo for all of it. */
 function RunSummary({ groupId, onClose }: { groupId: string; onClose: () => void }) {
-  const text = t.importers;
+  const text = tImporters;
   const toast = useUiStore((s) => s.toast);
   const run = useImportRun(groupId);
   const [busy, setBusy] = useState(false);

@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
 import { useUiStore } from '@/stores/ui';
-import { markAct, Panorama, PictureKindContext, type PictureKind } from '@/ui/scene';
+import { Panorama, PictureKindContext, type PictureKind } from '@/ui/scene';
 import { resetActs } from '@/ui/scene/act';
 import { resetPictureVars } from '@/ui/scene/usePictureVars';
 import { campVars } from '../picture';
@@ -123,13 +123,15 @@ describe('the packing widget with its camp', () => {
     vi.unstubAllGlobals();
   });
 
-  it('draws the camp where the overview gives the card a scene', async () => {
+  it('a packing list under way: no camp beside it; none left: the plain shore (QA round 7)', async () => {
     render(card('scene'));
+    expect(await screen.findByText('0 von 4 gepackt')).toBeInTheDocument();
+    expect(screen.queryByTestId('card-picture')).toBeNull();
+    await act(() => listRepo.remove('trip'));
     const pic = await screen.findByTestId('card-picture');
     expect(pic).toHaveAttribute('data-spot', 'camp');
-    await waitFor(() => expect(pic.querySelectorAll('[data-part="rucksack"]')).toHaveLength(1));
-    expect(pic.querySelectorAll('[data-part="tent"]')).toHaveLength(0);
-    expect(screen.getByText('0 von 4 gepackt')).toBeInTheDocument();
+    await waitFor(() => expect(pic.querySelector('svg')).not.toBeNull());
+    expect(pic.querySelectorAll('[data-part="rucksack"]')).toHaveLength(0);
   });
 
   it('"Aufgeräumt" and "Bild zeigen" off render the card as before the package', async () => {
@@ -151,23 +153,6 @@ describe('the packing widget with its camp', () => {
       expect(r.container.innerHTML).toBe(plain);
       r.unmount();
     }
-  });
-
-  it('the tent arrives with the tick that crosses the step (markAct), not without it', async () => {
-    render(card('scene'));
-    const pic = await screen.findByTestId('card-picture');
-    await waitFor(() => expect(pic.querySelectorAll('[data-part="rucksack"]')).toHaveLength(1));
-    // a change from elsewhere (no act): the tent appears without a celebration
-    await act(() => itemRepo.update('i0', { done: true }));
-    await act(() => itemRepo.update('i1', { done: true }));
-    await waitFor(() => expect(pic.querySelectorAll('[data-part="tent"]')).toHaveLength(1));
-    expect(pic.querySelector('[data-new]')).toBeNull();
-    // the user's own tick across the next step: the fire ring arrives
-    markAct('lists');
-    await act(() => itemRepo.update('i2', { done: true }));
-    await waitFor(() =>
-      expect(pic.querySelector('[data-new] [data-part="fire-stones"]')).not.toBeNull(),
-    );
   });
 
   it('stands in the panorama from the same vars, and leaves it with "Bild zeigen" off', async () => {

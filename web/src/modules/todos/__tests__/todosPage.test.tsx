@@ -304,9 +304,10 @@ describe('Heute card', () => {
         planMark: { date: '2026-11-05', order: 0 },
       }),
     ];
+    // Ü6/T3: a passed due date waits under „Wartet noch“ – never part of today's number.
     const { unmount } = render(<TodayCard day="2026-11-03" tasks={tasks} />);
-    expect(screen.getByTestId('today-card')).toHaveTextContent('2 Aufgaben');
-    expect(todayFigure(tasks, '2026-11-03').minutes).toBe(65);
+    expect(screen.getByTestId('today-card')).toHaveTextContent('1 Aufgabe');
+    expect(todayFigure(tasks, '2026-11-03').minutes).toBe(5);
     unmount();
     render(<TodayCard day="2026-11-03" tasks={tasks} planner />);
     expect(screen.getByTestId('today-card')).toHaveTextContent('1 Aufgabe');

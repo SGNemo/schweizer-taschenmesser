@@ -29,6 +29,7 @@ import { AddTorrentDialog } from './AddTorrentDialog';
 import { DownloadsEmpty } from '../components/DownloadsEmpty';
 import styles from './DownloadsPage.module.css';
 import { TorrentIp } from './TorrentIp';
+import { tDownloads } from '@/strings.downloads';
 
 type Status = 'starting' | 'ready' | 'failed';
 
@@ -293,7 +294,7 @@ export function TorrentSection({
         title={t.downloads.torrent.deleteData.title}
         footer={
           <FormActions>
-            <Button onClick={() => setDeleting(null)}>{t.downloads.add.cancel}</Button>
+            <Button onClick={() => setDeleting(null)}>{tDownloads.add.cancel}</Button>
             <Button
               variant="danger"
               onClick={() => {
@@ -325,7 +326,7 @@ function TorrentRow({
   const live = x.state === 'downloading' || x.state === 'seeding';
   const parts = [
     t.downloads.torrent.state[x.state],
-    t.downloads.row.progress(formatBytes(x.progressBytes), formatBytes(x.totalBytes)),
+    tDownloads.row.progress(formatBytes(x.progressBytes), formatBytes(x.totalBytes)),
     ...(live
       ? [
           t.downloads.torrent.row.down(formatBytes(x.downBps)),
@@ -357,7 +358,7 @@ function TorrentRow({
           </IconButton>
         )
       }
-      menuLabel={t.downloads.actions.more}
+      menuLabel={tDownloads.actions.more}
       menu={[
         {
           id: 'remove',

@@ -1,9 +1,9 @@
 import { useLang } from '@/core/i18n/lang';
-import { t } from '@/strings';
 import { Button, Dialog, Icon, type IconName } from '@/ui';
 import { remoteSession, useRemotePrograms } from '../session';
 import { programText } from '../view';
 import styles from '../remote.module.css';
+import { tRemote } from '@/strings.remote';
 
 /**
  * "Programm starten …": the names the PC sent, nothing else. Choosing one sends it at once – it
@@ -14,7 +14,7 @@ import styles from '../remote.module.css';
 export function ProgramSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const lang = useLang();
   const { list } = useRemotePrograms();
-  const p = t.remote.programs;
+  const p = tRemote.programs;
   const choose = (slot: number) => {
     onClose();
     void remoteSession.programStart(slot, lang);
@@ -73,7 +73,7 @@ export function ProgramStatus() {
       {phase.kind === 'starting' ? null : (
         <div className={styles.powerSteps}>
           <Button variant="ghost" onClick={() => remoteSession.programDismiss()}>
-            {t.remote.programs.dismiss}
+            {tRemote.programs.dismiss}
           </Button>
         </div>
       )}

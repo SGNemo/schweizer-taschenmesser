@@ -18,6 +18,7 @@ import { safeUrl } from '../logic';
 import { giftRepo } from '../repo';
 import { GIFT_STATUSES, type Gift, type GiftStatus } from '../schema';
 import { deleteWithUndo } from '@/core/undo/withToast';
+import { tPeople } from '@/strings.people';
 
 export type GiftTarget = Stored<Gift> | { draft: true } | null;
 
@@ -36,7 +37,7 @@ export function GiftEditor({
       askAfterTyping
       open={target !== null}
       onClose={onClose}
-      title={existing ? t.people.editGift : t.people.addGift}
+      title={existing ? tPeople.editGift : tPeople.addGift}
     >
       {target ? (
         <Fields
@@ -76,7 +77,7 @@ function Fields({
     const cents = price.trim() === '' ? null : parseMoney(price);
     const next = {
       title: title.trim() ? undefined : t.form.required,
-      price: cents === undefined ? t.people.gift.badPrice(formatMoneyInput(1990)) : undefined,
+      price: cents === undefined ? tPeople.gift.badPrice(formatMoneyInput(1990)) : undefined,
     };
     setErrors(next);
     if (next.title || next.price || cents === undefined) return;
@@ -98,7 +99,7 @@ function Fields({
   return (
     <Form onSubmit={save}>
       <TextField
-        label={t.people.gift.what}
+        label={tPeople.gift.what}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         error={errors.title}
@@ -106,41 +107,41 @@ function Fields({
       />
       <Split>
         <TextField
-          label={t.people.gift.occasion}
+          label={tPeople.gift.occasion}
           value={occasion}
           onChange={(e) => setOccasion(e.target.value)}
         />
-        <DayField label={t.people.gift.date} value={date} onChange={setDate} />
+        <DayField label={tPeople.gift.date} value={date} onChange={setDate} />
       </Split>
       <Split>
         <TextField
-          label={t.people.gift.price}
+          label={tPeople.gift.price}
           value={price}
           onChange={(e) => setPrice(e.target.value)}
           error={errors.price}
           inputMode="decimal"
         />
         <SelectField
-          label={t.people.gift.status}
+          label={tPeople.gift.status}
           value={status}
           onChange={(e) => setStatus(e.target.value as GiftStatus)}
         >
           {GIFT_STATUSES.map((s) => (
             <option key={s} value={s}>
-              {t.people.gift.statuses[s]}
+              {tPeople.gift.statuses[s]}
             </option>
           ))}
         </SelectField>
       </Split>
       <TextField
-        label={t.people.gift.url}
+        label={tPeople.gift.url}
         value={url}
         onChange={(e) => setUrl(e.target.value)}
         inputMode="url"
         autoComplete="off"
         spellCheck={false}
       />
-      <TextArea label={t.people.gift.note} value={note} onChange={(e) => setNote(e.target.value)} />
+      <TextArea label={tPeople.gift.note} value={note} onChange={(e) => setNote(e.target.value)} />
       <FormActions
         start={
           existing ? (
@@ -158,7 +159,7 @@ function Fields({
       >
         <Button onClick={onClose}>{t.actions.cancel}</Button>
         <Button type="submit" variant="primary">
-          {existing ? t.actions.save : t.people.addGift}
+          {existing ? t.actions.save : tPeople.addGift}
         </Button>
       </FormActions>
     </Form>

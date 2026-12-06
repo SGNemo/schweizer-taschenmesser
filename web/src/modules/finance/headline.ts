@@ -1,8 +1,8 @@
 import { currencyOf, formatMoney, sumMinor } from '@/core/money';
 import type { HeadlineFigure } from '@/core/modules/types';
-import { t } from '@/strings';
 import { balances, currenciesOf, sortAccounts } from './logic';
 import { accountRepo, transactionRepo } from './repo';
+import { tFinance } from '@/strings.finance';
 
 /** The cockpit's large figure: the balance of all accounts (first currency), with the account count as context. */
 export default async function headline(ctx: {
@@ -19,9 +19,9 @@ export default async function headline(ctx: {
   const group = accounts.filter((a) => currencyOf(a) === currency);
   const total = sumMinor(group.map((a) => perAccount.get(a.id) ?? 0));
   return {
-    label: t.finance.balance,
+    label: tFinance.balance,
     value: formatMoney(total, currency),
-    detail: t.finance.headline.accounts(group.length),
+    detail: tFinance.headline.accounts(group.length),
     sensitive: true,
     to: '/finance',
   };

@@ -106,7 +106,7 @@ test.describe('ten paths', () => {
     const s = new Steps(page);
     // Identity 4.0: the page has no add field; the plus of the bottom bar is the entry ("Aufgabe eintragen").
     const plus = page.getByTestId('bottom-plus');
-    await expect(plus).toHaveAccessibleName('Aufgabe eintragen');
+    await expect(plus).toHaveAccessibleName('Neu: Aufgabe');
     await expect(plus).toBeEnabled();
     await s.tap(plus);
     const field = page.getByRole('dialog', { name: 'Aufgabe eintragen' }).getByLabel('Titel');

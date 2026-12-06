@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { t } from '@/strings';
 import { PdfOpenError } from '../pdf/options';
 import type { PdfDoc } from '../pdf/render';
 import styles from './mail.module.css';
+import { tMail } from '@/strings.mail';
 
 type State =
   | { phase: 'loading' }
@@ -48,31 +48,31 @@ export function PdfPreview({ bytes }: { bytes: Uint8Array }) {
   if (state.phase === 'loading')
     return (
       <p className={styles.meta} role="status">
-        {t.mail.view.pdfLoading}
+        {tMail.view.pdfLoading}
       </p>
     );
   if (state.phase === 'failed')
     return (
       <p className={styles.meta} role="status">
-        {state.why === 'password' ? t.mail.view.pdfPassword : t.mail.view.pdfBroken}
+        {state.why === 'password' ? tMail.view.pdfPassword : tMail.view.pdfBroken}
       </p>
     );
   const { doc } = state;
   return (
     <>
-      <p className={styles.meta}>{t.mail.view.pdfNote(doc.pages)}</p>
+      <p className={styles.meta}>{tMail.view.pdfNote(doc.pages)}</p>
       <div
         ref={box}
         className={styles.pdf}
         tabIndex={0}
         role="region"
-        aria-label={t.mail.view.pdfPages}
+        aria-label={tMail.view.pdfPages}
       >
         {Array.from({ length: doc.shown }, (_, i) => (
           <PdfPage key={i} doc={doc} n={i + 1} box={box} />
         ))}
         {doc.shown < doc.pages ? (
-          <p className={styles.meta}>{t.mail.view.pdfMore(doc.shown)}</p>
+          <p className={styles.meta}>{tMail.view.pdfMore(doc.shown)}</p>
         ) : null}
       </div>
     </>
@@ -107,13 +107,13 @@ function PdfPage({
     seen.observe(canvas);
     return () => seen.disconnect();
   }, [doc, n, box]);
-  if (failed) return <p className={styles.meta}>{t.mail.view.pdfPageFailed(n)}</p>;
+  if (failed) return <p className={styles.meta}>{tMail.view.pdfPageFailed(n)}</p>;
   return (
     <canvas
       ref={ref}
       className={styles.pdfPage}
       role="img"
-      aria-label={t.mail.view.pdfPage(n, doc.pages)}
+      aria-label={tMail.view.pdfPage(n, doc.pages)}
     />
   );
 }

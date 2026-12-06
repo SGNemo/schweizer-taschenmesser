@@ -1,12 +1,12 @@
 import { type KeyboardEvent, useRef } from 'react';
 import { dayName } from '@/core/plan/explain';
 import { addDaysStr, formatDay } from '@/core/time/dates';
-import { t } from '@/strings';
 import { Icon, IconButton, Progress } from '@/ui';
 import type { BoardDay } from '../board';
 import { droppedOn, useDragState, withDropped } from './dragMove';
 import { capacityLabel, capacityShort, capacityState, compact } from './capacity';
 import styles from './WeekBand.module.css';
+import { tPlanner } from '@/strings.planner';
 
 /** Things of a day as the tile counts them (blockers are no things; a thing cut into parts counts once). */
 export const thingCount = (day: Pick<BoardDay, 'rows'>): number =>
@@ -16,9 +16,9 @@ export const thingCount = (day: Pick<BoardDay, 'rows'>): number =>
 export function dayWords(day: Pick<BoardDay, 'date' | 'isToday'>, tomorrow: boolean): string {
   const full = formatDay(day.date, 'EEEE, d. MMMM');
   return day.isToday
-    ? t.planner.board.tileToday(full)
+    ? tPlanner.board.tileToday(full)
     : tomorrow
-      ? t.planner.board.tileTomorrow(full)
+      ? tPlanner.board.tileTomorrow(full)
       : full;
 }
 
@@ -28,15 +28,15 @@ export const isPassed = (day: Pick<BoardDay, 'date'>, today: string): boolean =>
 /** A tile's accessible name: „Morgen, Montag, 16. November: 37 Min frei von 3 h 12 · 9 Dinge“. */
 export function tileName(day: BoardDay, tomorrow: boolean, today?: string): string {
   if (today && isPassed(day, today))
-    return t.planner.board.cellName(
+    return tPlanner.board.cellName(
       dayWords(day, false),
-      day.rows.length > 0 ? t.planner.board.open : '',
+      day.rows.length > 0 ? tPlanner.board.open : '',
     );
   const n = thingCount(day);
-  return t.planner.board.tileName(
+  return tPlanner.board.tileName(
     dayWords(day, tomorrow),
     capacityLabel(day),
-    n > 0 ? t.planner.board.things(n) : '',
+    n > 0 ? tPlanner.board.things(n) : '',
   );
 }
 
@@ -96,7 +96,7 @@ export function WeekBand({
         {onNext ? (
           // In this week there is no week before to page to (no paging into the past): ‹ stands, disabled.
           <IconButton
-            label={t.planner.board.prev}
+            label={tPlanner.board.prev}
             onClick={onPrev ?? (() => undefined)}
             disabled={!onPrev}
             className={styles.nav}
@@ -108,7 +108,7 @@ export function WeekBand({
           ref={box}
           className={styles.band}
           role="group"
-          aria-label={t.planner.board.label}
+          aria-label={tPlanner.board.label}
           onKeyDown={onKeyDown}
         >
           {days.map((d, i) => {
@@ -118,7 +118,7 @@ export function WeekBand({
             const dropped = passed ? null : droppedOn(drag, d.date);
             const shown = dropped === null ? d : withDropped(d, dropped);
             // A passed day: „offen“ while something of it is open, else nothing – never a figure, never a bar.
-            const passedWord = passed && d.rows.length > 0 ? t.planner.board.open : '';
+            const passedWord = passed && d.rows.length > 0 ? tPlanner.board.open : '';
             return (
               // The tile is a box with the button over all of it and the bar laid on top (a bar is a `div`: it may
               // not stand inside a button). The bar takes no pointer, so the whole tile answers.
@@ -145,7 +145,7 @@ export function WeekBand({
                   <span className="sr-only">
                     {tileName(d, today ? d.date === addDaysStr(today, 1) : i === 1, today)}
                     {!passed && d.routines?.length
-                      ? `, ${t.planner.routines.count(d.routines.length)}`
+                      ? `, ${tPlanner.routines.count(d.routines.length)}`
                       : ''}
                   </span>
                   {/* Direction A: the day and one fact – the free time, „+ 2 h 10 mehr“, „frei“, „offen“ for a passed day. */}
@@ -159,7 +159,7 @@ export function WeekBand({
                     {/* G11 (package 2a, LOOK §2): the day's open routines, the count only – no rows here. */}
                     {!passed && d.routines?.length ? (
                       <span className={styles.routines}>
-                        {t.planner.routines.count(d.routines.length)}
+                        {tPlanner.routines.count(d.routines.length)}
                       </span>
                     ) : null}
                   </span>
@@ -170,7 +170,7 @@ export function WeekBand({
                     // A topic shown (package 11): the bar is the topic's share; the face and name stay the whole day's.
                     value={d.off ? 0 : (d.bar ?? d.planned)}
                     max={Math.max(d.usable, 1)}
-                    label={t.planner.board.load(compact(d.bar ?? d.planned), compact(d.usable))}
+                    label={tPlanner.board.load(compact(d.bar ?? d.planned), compact(d.usable))}
                     valueText={capacityLabel(d)}
                     scale={d.off || d.usable === 0 ? 1 : Math.max(0.25, d.usable / most)}
                     over={state === 'over' ? 'hatch' : undefined}
@@ -182,7 +182,7 @@ export function WeekBand({
           })}
         </div>
         {onNext ? (
-          <IconButton label={t.planner.board.next} onClick={onNext} className={styles.nav}>
+          <IconButton label={tPlanner.board.next} onClick={onNext} className={styles.nav}>
             <Icon name="chevronRight" size={16} />
           </IconButton>
         ) : null}

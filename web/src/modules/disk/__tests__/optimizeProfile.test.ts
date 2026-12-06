@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CareEntry, CareTool, OptRead, TweakState } from '@/core/platform/optimize';
 import { createFakeDisk } from '@/core/platform/fakeDisk';
-import { t } from '@/strings';
 import { en } from '@/i18n/locales/en';
 import { entryText, profileLine } from '../components/HistoryTab';
 import { description } from '../components/Profiles';
@@ -16,6 +15,7 @@ import {
   SAVER_PLAN,
   type ProfileInput,
 } from '../logic/optimize';
+import { tDisk } from '@/strings.disk';
 
 const LABEL: Record<string, string> = {
   [BALANCED_PLAN]: 'Ausbalanciert',
@@ -206,13 +206,13 @@ describe('journal lines of package 2', () => {
 
 describe('profile texts', () => {
   it('counts say both plural forms and "Alles schon so" for nothing', () => {
-    for (const s of [t.disk.opt.profile, en.disk.opt.profile]) {
+    for (const s of [tDisk.opt.profile, en.disk.opt.profile]) {
       expect(s.counts(0, 0)).toBe(s.allSet);
       expect(s.counts(1, 3)).toMatch(/·/);
       expect(s.counts(0, 1)).not.toMatch(/·/);
     }
-    expect(t.disk.opt.profile.counts(1, 3)).toBe('1 Änderung · 3 Hinweise');
-    expect(t.disk.opt.profile.counts(2, 1)).toBe('2 Änderungen · 1 Hinweis');
+    expect(tDisk.opt.profile.counts(1, 3)).toBe('1 Änderung · 3 Hinweise');
+    expect(tDisk.opt.profile.counts(2, 1)).toBe('2 Änderungen · 1 Hinweis');
   });
 });
 
@@ -264,7 +264,7 @@ describe('council round 1', () => {
     );
     expect(allSet.steps).toEqual([]);
     expect(description(allSet)).toBeNull();
-    expect(t.disk.opt.profile.counts(0, 0)).toBe('Alles schon so.');
+    expect(tDisk.opt.profile.counts(0, 0)).toBe('Alles schon so.');
     const battery = profilePlan('battery', input({ plan: plan(SAVER_PLAN) }));
     expect(battery.fine).toEqual(['planSaver']);
     expect(description(battery)).toBe('Schritte in Windows: weniger Hintergrund, Aufnahme aus.');
@@ -284,13 +284,13 @@ describe('council round 1', () => {
   });
 
   it('one undo message for rows, card, notice and history', () => {
-    expect(undoMessage(null)).toBe(t.disk.history.undoDone);
+    expect(undoMessage(null)).toBe(tDisk.history.undoDone);
     expect(undoMessage(null, 'play')).toBe(
       'Profil zurückgenommen. Was du in Windows umgestellt hast, bleibt so.',
     );
-    expect(undoMessage('changed-elsewhere', 'play')).toBe(t.disk.opt.profile.undoStale);
-    expect(undoMessage('newer-change', 'battery')).toBe(t.disk.opt.profile.undoNewer);
-    expect(undoMessage('changed-elsewhere')).toBe(t.disk.history.changedElsewhere);
-    expect(undoMessage('newer-change')).toBe(t.disk.history.undoFailed);
+    expect(undoMessage('changed-elsewhere', 'play')).toBe(tDisk.opt.profile.undoStale);
+    expect(undoMessage('newer-change', 'battery')).toBe(tDisk.opt.profile.undoNewer);
+    expect(undoMessage('changed-elsewhere')).toBe(tDisk.history.changedElsewhere);
+    expect(undoMessage('newer-change')).toBe(tDisk.history.undoFailed);
   });
 });

@@ -4,10 +4,10 @@
  * store and the matching code; with no suggestion it draws nothing, so nothing shifts.
  */
 import { Link } from 'react-router';
-import { t } from '@/strings';
 import type { Stored } from '@/core/db/types';
 import type { Transaction } from '../schema';
 import { useSuggestions, visible } from './suggestions';
+import { tFinance } from '@/strings.finance';
 
 export default function CardLine({
   txs,
@@ -23,7 +23,7 @@ export default function CardLine({
   return (
     <p className={className}>
       <Link to="/finance?tab=transactions" data-testid="free-suggestions">
-        {t.finance.notes.cardLine(n)}
+        {tFinance.notes.cardLine(n)}
       </Link>
     </p>
   );

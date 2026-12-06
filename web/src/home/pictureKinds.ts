@@ -20,8 +20,6 @@ export interface KindOptions {
   pictures: PicturesChoice;
   /** Modules whose "Bild zeigen" is off. */
   off: readonly string[];
-  /** Scenes drawn outside the cards that count against the cap first (the cockpit's weather tile). */
-  reserved?: number;
 }
 
 /**
@@ -33,11 +31,11 @@ export interface KindOptions {
  */
 export function pictureKinds(
   cards: readonly KindCard[],
-  { view, pictures, off, reserved = 0 }: KindOptions,
+  { view, pictures, off }: KindOptions,
 ): Record<string, PictureKind> {
   const cap = SCENE_CAP[view];
   const out: Record<string, PictureKind> = {};
-  let scenes = reserved;
+  let scenes = 0;
   for (const c of cards) {
     const p = c.picture;
     if (p?.own) {

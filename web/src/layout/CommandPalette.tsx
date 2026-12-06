@@ -50,7 +50,7 @@ import { useVoicePrefs } from '@/core/voice/settings';
 import { AnswerView } from './assistant/AnswerView';
 import { VoiceMic } from './voice/VoiceMic';
 import { useVoice } from '@/core/voice/store';
-import { useAssistant, useSearchHits } from './assistant/useAssistant';
+import { useAssistant, useSearchState } from './assistant/useAssistant';
 import { useModuleNavItems, useNavTree, useQuickAddActions } from './useNavItems';
 import { reportBug } from '@/core/diagnostics/report';
 import { tDiag } from '@/strings.diagnostics';
@@ -58,6 +58,7 @@ import { tComfort } from '@/strings.comfort';
 import styles from './CommandPalette.module.css';
 import { loadDevCommands } from './devTools';
 import answerStyles from './assistant/assistant.module.css';
+import { tImporters } from '@/strings.importers';
 
 export interface Command {
   id: string;
@@ -335,7 +336,7 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
       { id: 'setup', label: t.setup.paletteCommand, icon: 'check', run: () => openSetup() },
       {
         id: 'import-app',
-        label: t.importers.paletteCommand,
+        label: tImporters.paletteCommand,
         icon: 'download',
         keywords: [
           'import',
@@ -425,7 +426,7 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
     lastPictures,
   ]);
 
-  const hits = useSearchHits(query);
+  const { rows: hits, settled: hitsSettled } = useSearchState(query);
   const settingHits = useMemo(() => {
     const prefix = t.palette.settingsPrefix;
     const q = normalize(query);
@@ -579,6 +580,7 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
     const squash = (text: string) => normalize(text).replace(/\s+/g, ' ');
     const exact = capture && !writeIntent ? squash(read.text) : '';
     const exactHits: Option[] = [];
+    const otherHits: Option[] = [];
     for (const row of hits) {
       const hit: Option = {
         kind: 'hit',
@@ -588,9 +590,18 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
         row,
       };
       if (exact && row.to && squash(row.title) === exact) exactHits.push(hit);
-      else list.push(hit);
+      else otherHits.push(hit);
     }
-    if (capture && exactHits.length > 0) list.splice(list.indexOf(capture), 0, ...exactHits);
+    // Entries come before "Neu eintragen", the questions and the settings: what was searched for is shown first.
+    // A "?" question and a write sentence keep their order (their entry stays first), the hits then precede
+    // only the settings.
+    // A question (with or without "?") keeps its "Fragen" entry first, as does a write sentence.
+    const stays = writeIntent || read.explicit || read.asks;
+    const at = list.findIndex(
+      (o) => o.kind === 'setting' || (!stays && (o.kind === 'capture' || o.kind === 'ask')),
+    );
+    // An exact title comes first of all, so Enter opens it instead of creating a second one.
+    list.splice(at >= 0 ? at : list.length, 0, ...exactHits, ...otherHits);
     return list;
   }, [
     commands,
@@ -613,6 +624,13 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
   ]);
 
   const question = questionText(query);
+  // Typed something, the search is through, and only "Neu"/questions are left: say so.
+  const nothingFound =
+    hitsSettled &&
+    query.trim().length >= 2 &&
+    !query.trim().startsWith('=') &&
+    options.length > 0 &&
+    !options.some((o) => o.kind !== 'capture' && o.kind !== 'ask');
 
   const remember = (entry: RecentEntry) => {
     if (focus.searchHistory) addRecent(entry);
@@ -749,6 +767,10 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
                   {o.kind === 'hit' && o.row.subtitle ? (
                     <span className={styles.optionMeta}>{o.row.subtitle}</span>
                   ) : null}
+                  {o.kind === 'hit' && o.row.meta ? (
+                    // Same title, told apart by date or amount.
+                    <span className={styles.optionMeta}>{o.row.meta}</span>
+                  ) : null}
                   {o.recent ? <span className={styles.optionMeta}>{t.palette.recent}</span> : null}
                 </span>
               </ReadAidGate>
@@ -759,6 +781,11 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
           ))}
         </ul>
       )}
+      {nothingFound ? (
+        <p className={styles.empty} role="status">
+          {t.palette.nothingFound}
+        </p>
+      ) : null}
       {aiOn && options[0]?.kind === 'capture' ? (
         <p className={styles.hint}>{t.palette.questionHint}</p>
       ) : null}

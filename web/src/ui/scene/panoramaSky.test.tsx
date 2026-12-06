@@ -1,29 +1,20 @@
 // @vitest-environment jsdom
-/** Living scenes, package 7b: the panorama reads a sky scene's colour (music's aurora) from its vars. */
+/**
+ * Music's aurora stays in the music card (maintainer 2026-12-02: no music veil in the overview's sky): with music on and
+ * playing, the panorama "Mein Tag" draws its sky without a single aurora ribbon.
+ */
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ModuleManifest } from '@/core/modules/types';
+import { writeStoredNow } from '@/core/connectors/nowPlaying';
+import { now } from '@/core/time/now';
+import music from '@/modules/music/manifest';
 import { useUiStore } from '@/stores/ui';
 import { Panorama } from './Panorama';
 import { resetPictureVars } from './usePictureVars';
 
-const live = vi.hoisted(() => ({ vars: { aurora: [176, 79, 214] } as unknown }));
-
-vi.mock('@/core/modules/available', () => {
-  const music = {
-    id: 'music',
-    widgets: [
-      {
-        id: 'player',
-        title: 'p',
-        sizes: ['s'],
-        defaultSize: 's',
-        component: () => Promise.resolve({ default: () => null }),
-        picture: { step: 2, vars: () => Promise.resolve({ default: () => live.vars }) },
-      },
-    ],
-  } as unknown as ModuleManifest;
-  return { availableManifests: () => [music] };
+vi.mock('@/core/modules/available', async () => {
+  const m = await import('@/modules/music/manifest');
+  return { availableManifests: () => [m.default] };
 });
 vi.mock('@/core/modules/activation', () => ({ useModuleStates: () => ({ music: true }) }));
 
@@ -35,7 +26,6 @@ class RO {
   disconnect() {}
 }
 beforeEach(() => {
-  live.vars = { aurora: [176, 79, 214] };
   resetPictureVars();
   vi.stubGlobal('ResizeObserver', RO);
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
@@ -56,32 +46,16 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
-describe('the panorama and a sky scene', () => {
-  it('hangs the aurora in the tone the vars give', async () => {
-    render(<Panorama />);
-    const pano = await screen.findByTestId('panorama');
-    await waitFor(() => expect(pano.querySelectorAll('[data-part="aurora"]')).toHaveLength(3));
-    expect(pano.querySelector('svg')!.getAttribute('style') ?? '').toContain('#b04fd6');
+describe('the panorama and music', () => {
+  it('music hands the panorama nothing: its picture has no vars', () => {
+    const player = music.widgets.find((w) => w.id === 'player');
+    expect(player?.picture).toEqual({ step: 2 });
   });
-  it('none while nothing plays (null) or with "Bild zeigen" off', async () => {
-    live.vars = null;
-    const r = render(<Panorama />);
-    const pano = await screen.findByTestId('panorama');
-    await waitFor(() => expect(pano.querySelector('svg')).not.toBeNull());
-    expect(pano.querySelector('[data-part="aurora"]')).toBeNull();
-    r.unmount();
-    live.vars = { aurora: [176, 79, 214] };
-    resetPictureVars();
-    useUiStore.getState().setPictureShown('music', false);
-    render(<Panorama />);
-    const off = await screen.findByTestId('panorama');
-    await waitFor(() => expect(off.querySelector('svg')).not.toBeNull());
-    expect(off.querySelector('[data-part="aurora"]')).toBeNull();
-  });
-  it('ignores a tone given as text', async () => {
-    live.vars = { aurora: '#b04fd6' };
+  it('draws no aurora while music plays', async () => {
+    writeStoredNow({ playing: true, title: 't', artist: 'a' } as never, now());
     render(<Panorama />);
     const pano = await screen.findByTestId('panorama');
     await waitFor(() => expect(pano.querySelector('svg')).not.toBeNull());

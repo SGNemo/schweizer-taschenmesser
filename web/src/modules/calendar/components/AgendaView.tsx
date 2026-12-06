@@ -3,11 +3,11 @@ import { formatDay } from '@/core/time/dates';
 import { personName, usePeople } from '@/core/people/people';
 import { Button, EmptyState } from '@/ui';
 import { SignatureMark } from '@/ui/identity';
-import { t } from '@/strings';
 import type { HolidayId } from '../holidays';
 import { groupByDate } from '../views';
 import { ItemRow } from './ItemRow';
 import styles from '../routes/calendar.module.css';
+import { tCalendar } from '@/strings.calendar';
 
 interface Props {
   items: CalendarItem[];
@@ -25,11 +25,11 @@ export function AgendaView({ items, holidays, onOpenItem, onAdd }: Props) {
   if (days.length === 0)
     return (
       <EmptyState
-        title={t.calendar.agendaEmpty}
+        title={tCalendar.agendaEmpty}
         testId="calendar-empty"
         motif={<SignatureMark id="calendarLeaf" size={64} />}
       >
-        {onAdd ? <Button onClick={onAdd}>{t.calendar.emptyAction}</Button> : null}
+        {onAdd ? <Button onClick={onAdd}>{tCalendar.emptyAction}</Button> : null}
       </EmptyState>
     );
   return (
@@ -42,7 +42,7 @@ export function AgendaView({ items, holidays, onOpenItem, onAdd }: Props) {
             <h3 className={styles.agendaHead}>
               {formatDay(d, 'EEEE, d. MMMM')}
               {holiday ? (
-                <span className={styles.holidayTag}>{t.calendar.holidays[holiday]}</span>
+                <span className={styles.holidayTag}>{tCalendar.holidays[holiday]}</span>
               ) : null}
             </h3>
             <ul className={styles.itemList}>

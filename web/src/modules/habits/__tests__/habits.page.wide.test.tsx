@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
@@ -49,8 +49,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('Habits page, wide: the garden', () => {
-  it('stands above the open detail, once, and keeps drawing', async () => {
+describe('Habits page, wide: no garden (QA round 7)', () => {
+  it('the open detail stands alone in its column', async () => {
     await goalRepo.create({
       name: 'Dehnen',
       kind: 'yesno',
@@ -66,9 +66,7 @@ describe('Habits page, wide: the garden', () => {
     );
     const detail = await screen.findByTestId('habit-detail');
     const aside = detail.closest('aside')!;
-    const pic = await within(aside).findByTestId('card-picture');
-    expect(pic.compareDocumentPosition(detail) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getAllByTestId('card-picture')).toHaveLength(1);
-    await waitFor(() => expect(pic.querySelectorAll('[data-part="stem"]')).toHaveLength(1));
+    expect(within(aside).getByTestId('habit-detail')).toBe(detail);
+    expect(screen.queryByTestId('card-picture')).toBeNull();
   });
 });

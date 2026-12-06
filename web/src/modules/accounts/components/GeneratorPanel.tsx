@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { t } from '@/strings';
 import { Button, Segmented, Switch, TextField } from '@/ui';
 import {
   DEFAULT_PASSPHRASE_OPTIONS,
@@ -17,6 +16,7 @@ import {
 } from '@nemo/vault-core';
 import { recordGenerated } from '../history';
 import styles from '../accounts.module.css';
+import { tAccounts } from '@/strings.accounts';
 
 type Mode = 'password' | 'passphrase';
 
@@ -77,7 +77,7 @@ export function GeneratorPanel({
         ? passphraseEntropyBits(wordlist.length, phrase)
         : 0;
 
-  const g = t.accounts.generator;
+  const g = tAccounts.generator;
   return (
     <div className={styles.grid} data-testid="generator">
       <Segmented

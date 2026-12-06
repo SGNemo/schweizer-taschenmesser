@@ -39,8 +39,9 @@ import { ToolsDialog } from '../components/ToolsDialog';
 import { useEntries, useHeaderState } from '../hooks';
 import { useSession } from '../session';
 import { preloadStrength } from '../strength';
-import { deleteEntry, type DecryptedEntry } from '../vault';
+import { deleteEntry, lockVault, type DecryptedEntry } from '../vault';
 import styles from '../accounts.module.css';
+import { tAccounts } from '@/strings.accounts';
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -81,16 +82,16 @@ export default function AccountsPage() {
     return () => clearTimeout(timer);
   }, []);
 
-  if (!header) return <PageHeader title={t.accounts.title} />;
+  if (!header) return <PageHeader title={tAccounts.title} />;
   return (
     <>
       {header.state === 'ready' ? <AccountsHead unlocked={session.status === 'unlocked'} /> : null}
       {/* The open vault brings its own head: the one action and the "⋯" menu. */}
       {header.state === 'ready' && session.status === 'unlocked' ? null : (
-        <PageHeader title={t.accounts.title} />
+        <PageHeader title={tAccounts.title} />
       )}
       {header.state === 'none' ? <SetupScreen /> : null}
-      {header.state === 'corrupt' ? <p role="alert">{t.accounts.lock.corrupt}</p> : null}
+      {header.state === 'corrupt' ? <p role="alert">{tAccounts.lock.corrupt}</p> : null}
       {header.state === 'ready' && session.status === 'locked' ? <LockScreen /> : null}
       {header.state === 'ready' && session.status === 'unlocked' ? <Unlocked /> : null}
     </>
@@ -148,40 +149,37 @@ function Unlocked() {
   const detail = data?.entries.find((e) => e.id === detailId) ?? null;
 
   const [menu, setMenu] = useState(false);
-  if (!data) return <PageHeader title={t.accounts.title} />;
+  if (!data) return <PageHeader title={tAccounts.title} />;
   const none = data.entries.length === 0;
   return (
     <>
-      <PageHeader title={t.accounts.title}>
-        {/* A plain button, never the page action of other modules: the phone's plus stays the plain capture on this page
-            (`exclusion.test.ts`). While the vault is empty, the empty state holds the one filled step. */}
-        <Button variant={none ? 'secondary' : 'primary'} onClick={() => setForm({ draft: true })}>
-          <Icon name="plus" size={18} />
-          {t.accounts.add}
-        </Button>
-        {/* Occasional tools: one menu instead of a row of buttons. Locking stays one click, beside the state. */}
+      <PageHeader title={tAccounts.title}>
+        {/* QA 7 (HD3): the head holds only the ⋯ beside the gear – deliberately no main action, no page action, no
+            figure: the vault is no target of the plus or the palette (`exclusion.test.ts`). The ⋯ starts with
+            „Sperren“; locking also stays one click beside the state in the page (`AccountsHead`). */}
         <RowMenu
           label={t.onboarding.pageMenu}
           open={menu}
           onOpenChange={setMenu}
           items={[
+            { id: 'lock', label: tAccounts.lock.lockNow, onSelect: lockVault },
             {
               id: 'generator',
-              label: t.accounts.generator.newPassword,
+              label: tAccounts.generator.newPassword,
               onSelect: () => setGenerator(true),
             },
-            { id: 'audit', label: t.accounts.audit.open, onSelect: () => setAudit(true) },
-            { id: 'tools', label: t.accounts.tools.open, onSelect: () => setTools(true) },
+            { id: 'audit', label: tAccounts.audit.open, onSelect: () => setAudit(true) },
+            { id: 'tools', label: tAccounts.tools.open, onSelect: () => setTools(true) },
             {
               id: 'emergency',
-              label: t.accounts.emergency.open,
+              label: tAccounts.emergency.open,
               onSelect: () => setEmergency(true),
             },
             ...(getPlatform().vaultBridge.supported
               ? [
                   {
                     id: 'bridge',
-                    label: t.accounts.bridge.open,
+                    label: tAccounts.bridge.open,
                     onSelect: () => setBridge(true),
                   },
                 ]
@@ -191,23 +189,31 @@ function Unlocked() {
       </PageHeader>
       {/* The search stays while the vault is empty: the vault search key leads to it. */}
       <div className={styles.filters}>
-        <TextField
-          label={t.accounts.search}
-          labelHidden
-          placeholder={t.accounts.search}
-          type="search"
-          ref={searchBox}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
+        <div className={styles.searchRow}>
+          <TextField
+            label={tAccounts.search}
+            labelHidden
+            placeholder={tAccounts.search}
+            type="search"
+            ref={searchBox}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {/* A plain button in the page, never in the head and never the page action (see above). While the vault is
+              empty, the empty state holds the one filled step. */}
+          <Button variant={none ? 'secondary' : 'primary'} onClick={() => setForm({ draft: true })}>
+            <Icon name="plus" size={18} />
+            {tAccounts.add}
+          </Button>
+        </div>
         {tags.length > 0 || hasFavorites ? (
           <Segmented
-            label={t.accounts.groups.label}
+            label={tAccounts.groups.label}
             value={group}
             onChange={setGroup}
             options={[
-              { value: 'all', label: t.accounts.groups.all },
-              ...(hasFavorites ? [{ value: '*fav', label: t.accounts.groups.favorites }] : []),
+              { value: 'all', label: tAccounts.groups.all },
+              ...(hasFavorites ? [{ value: '*fav', label: tAccounts.groups.favorites }] : []),
               ...tags.map((tag) => ({ value: tag, label: tag })),
             ]}
           />
@@ -215,18 +221,18 @@ function Unlocked() {
       </div>
       {data.broken.length > 0 ? (
         <div className={styles.banner} role="status">
-          <p className={styles.notice}>{t.accounts.undecryptable(data.broken.length)}</p>
+          <p className={styles.notice}>{tAccounts.undecryptable(data.broken.length)}</p>
           <Button
             variant="danger"
             onClick={() => void Promise.all(data.broken.map((b) => deleteEntry(b.id)))}
           >
-            {t.accounts.removeBroken}
+            {tAccounts.removeBroken}
           </Button>
         </div>
       ) : null}
       <SplitView
         enabled={panel && !none}
-        asideLabel={t.accounts.detail}
+        asideLabel={tAccounts.detail}
         aside={
           detail ? (
             <EntryPanel
@@ -236,7 +242,7 @@ function Unlocked() {
             />
           ) : (
             <EmptyState
-              title={t.accounts.pickEntry}
+              title={tAccounts.pickEntry}
               testId="accounts-empty"
               motif={<SignatureMark id="vaultDoor" size={64} />}
             />
@@ -245,18 +251,18 @@ function Unlocked() {
       >
         {shown.length === 0 ? (
           <EmptyState
-            title={none ? t.accounts.empty : t.accounts.emptyFiltered}
+            title={none ? tAccounts.empty : tAccounts.emptyFiltered}
             testId="accounts-empty"
             motif={<SignatureMark id="vaultDoor" size={64} />}
           >
             {none ? (
               <Button variant="primary" onClick={() => setForm({ draft: true })}>
-                {t.accounts.addFirst}
+                {tAccounts.addFirst}
               </Button>
             ) : null}
           </EmptyState>
         ) : (
-          <ItemList label={t.accounts.title}>
+          <ItemList label={tAccounts.title}>
             {shown.map((e) => (
               <ItemRow
                 key={e.id}

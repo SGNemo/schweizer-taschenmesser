@@ -14,8 +14,7 @@ import { t } from '@/strings';
 import { tLegal } from '@/strings.legal';
 import { messageRepo, threadRepo } from '../repo';
 import ChatPage from '../routes/ChatView';
-
-const c = t.chat;
+import { tChat } from '@/strings.chat';
 const entry = LOCAL_MODELS[0]!;
 
 beforeEach(async () => {
@@ -43,14 +42,22 @@ const view = (path = '/chat') =>
 describe('ChatPage', () => {
   it('creates no chat by itself in an empty profile: the example chat comes only from the seed (U38)', async () => {
     view();
-    expect(await screen.findByText(c.empty)).toBeInTheDocument();
+    expect(await screen.findByText(tChat.empty)).toBeInTheDocument();
     expect(await threadRepo.active().count()).toBe(0);
   });
 
-  it('uses the shared checkbox for „Archivierte anzeigen“ (U52)', async () => {
+  it('keeps „Archivierte anzeigen“ in the page’s ⋯, not as a control above the list (QA 7 HD3)', async () => {
     view();
-    const box = await screen.findByRole('checkbox', { name: c.showArchived });
-    expect(box.closest('label')?.className).toMatch(/check/);
+    await screen.findByText(tChat.empty);
+    expect(screen.queryByRole('checkbox', { name: tChat.showArchived })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: t.onboarding.pageMenu }));
+    const item = await screen.findByRole('menuitemcheckbox', { name: tChat.showArchived });
+    expect(item).toHaveAttribute('aria-checked', 'false');
+    await userEvent.click(item);
+    await userEvent.click(screen.getByRole('button', { name: t.onboarding.pageMenu }));
+    expect(
+      await screen.findByRole('menuitemcheckbox', { name: tChat.showArchived }),
+    ).toHaveAttribute('aria-checked', 'true');
   });
 
   it('keeps the search one step below the setup hint (U52)', async () => {
@@ -66,12 +73,12 @@ describe('ChatPage', () => {
   it('starts with an empty state that holds the one filled button; the head steps back (Identity 4.0, was C23)', async () => {
     view();
     const empty = await screen.findByTestId('chat-empty');
-    expect(within(empty).getByText(c.empty)).toBeInTheDocument();
-    const buttons = screen.getAllByRole('button', { name: new RegExp(c.newChat) });
+    expect(within(empty).getByText(tChat.empty)).toBeInTheDocument();
+    const buttons = screen.getAllByRole('button', { name: new RegExp(tChat.newChat) });
     expect(buttons).toHaveLength(2);
     // One filled button on the view: the empty state's; "Neuer Chat" in the head is secondary meanwhile.
     expect(buttons.filter((b) => b.getAttribute('data-variant') === 'primary')).toHaveLength(1);
-    expect(within(empty).getByRole('button', { name: c.newChat })).toHaveAttribute(
+    expect(within(empty).getByRole('button', { name: tChat.newChat })).toHaveAttribute(
       'data-variant',
       'primary',
     );
@@ -84,8 +91,8 @@ describe('ChatPage', () => {
     });
     view();
     const hint = await screen.findByTestId('chat-setup-hint');
-    expect(within(hint).getByRole('button', { name: c.setup.openLocal })).toBeInTheDocument();
-    const newChat = screen.getByRole('button', { name: new RegExp(c.newChat) });
+    expect(within(hint).getByRole('button', { name: tChat.setup.openLocal })).toBeInTheDocument();
+    const newChat = screen.getByRole('button', { name: new RegExp(tChat.newChat) });
     expect(newChat.className).not.toMatch(/primary/);
     // Without an AI a chat could not answer: the action (and with it the phone's plus) is disabled.
     expect(newChat).toBeDisabled();
@@ -98,12 +105,12 @@ describe('ChatPage', () => {
     });
     view();
     const hint = await screen.findByTestId('chat-setup-hint');
-    expect(within(hint).getByRole('button', { name: c.setup.openLocal })).toBeInTheDocument();
+    expect(within(hint).getByRole('button', { name: tChat.setup.openLocal })).toBeInTheDocument();
   });
 
   it('shows no setup hint once a model is downloaded', async () => {
     view();
-    expect(await screen.findByText(c.empty)).toBeInTheDocument();
+    expect(await screen.findByText(tChat.empty)).toBeInTheDocument();
     expect(screen.queryByTestId('chat-setup-hint')).toBeNull();
   });
 
@@ -122,8 +129,8 @@ describe('ChatPage', () => {
     await switchAiOff('device');
     try {
       view();
-      expect(await screen.findByText(c.aiOff)).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: c.newChat })).toBeNull();
+      expect(await screen.findByText(tChat.aiOff)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: tChat.newChat })).toBeNull();
     } finally {
       await switchAiOn();
     }
@@ -144,11 +151,11 @@ describe('ChatPage', () => {
     });
     view();
     await user.click(await screen.findByRole('button', { name: /Test/ }));
-    await user.type(await screen.findByPlaceholderText(c.placeholder), 'Hallo Welt');
-    await user.click(screen.getByRole('button', { name: c.send }));
+    await user.type(await screen.findByPlaceholderText(tChat.placeholder), 'Hallo Welt');
+    await user.click(screen.getByRole('button', { name: tChat.send }));
     const answer = await screen.findByTestId('msg-assistant');
     expect(within(answer).getByText('eine').tagName).toBe('STRONG');
-    expect(within(answer).getByText(c.stageLocal)).toBeInTheDocument();
+    expect(within(answer).getByText(tChat.stageLocal)).toBeInTheDocument();
     await waitFor(async () => expect((await messageRepo.active().toArray()).length).toBe(2));
   });
 
@@ -166,9 +173,9 @@ describe('ChatPage', () => {
       costUsd: 0,
     });
     view(`/chat?t=${thread.id}`);
-    await user.type(await screen.findByPlaceholderText(c.placeholder), 'Frage ohne Anbieter');
-    await user.click(screen.getByRole('button', { name: c.send }));
-    expect(await screen.findByTestId('chat-error')).toHaveTextContent(c.errors['no-engine']!);
+    await user.type(await screen.findByPlaceholderText(tChat.placeholder), 'Frage ohne Anbieter');
+    await user.click(screen.getByRole('button', { name: tChat.send }));
+    expect(await screen.findByTestId('chat-error')).toHaveTextContent(tChat.errors['no-engine']!);
     expect(await screen.findByText('Frage ohne Anbieter')).toBeInTheDocument();
   });
 
@@ -192,7 +199,7 @@ describe('ChatPage', () => {
     ).toBeInTheDocument();
     cleanup();
     view(`/chat?t=${local.id}`);
-    await screen.findByPlaceholderText(c.placeholder);
+    await screen.findByPlaceholderText(tChat.placeholder);
     expect(screen.queryByTestId('chat-cloud-hint')).toBeNull();
   });
 
@@ -210,7 +217,7 @@ describe('ChatPage', () => {
       costUsd: 0,
     });
     view(`/chat?t=${thread.id}`);
-    await user.click(await screen.findByRole('button', { name: c.delete }));
+    await user.click(await screen.findByRole('button', { name: tChat.delete }));
     expect(await threadRepo.get(thread.id)).toBeDefined();
     await user.click(await screen.findByTestId('chat-delete-confirm'));
     await waitFor(async () => expect(await threadRepo.get(thread.id)).toBeUndefined());

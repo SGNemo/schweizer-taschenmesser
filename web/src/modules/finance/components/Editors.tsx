@@ -45,6 +45,7 @@ import {
 import type { FinanceData } from '../types';
 import styles from '../routes/finance.module.css';
 import { deleteWithUndo, undoableWithToast } from '@/core/undo/withToast';
+import { tFinance } from '@/strings.finance';
 
 type Kind = 'expense' | 'income';
 
@@ -119,7 +120,7 @@ export function TransactionEditor({
       askAfterTyping
       open={target !== null}
       onClose={onClose}
-      title={existing ? t.finance.editTransaction : t.finance.addTransaction}
+      title={existing ? tFinance.editTransaction : tFinance.addTransaction}
     >
       {target ? (
         <TransactionForm
@@ -223,11 +224,11 @@ function TransactionForm({
   return (
     <form onSubmit={saveOnce} className={styles.form}>
       <Segmented
-        label={t.finance.kind}
+        label={tFinance.kind}
         value={kind}
         options={[
-          { value: 'expense', label: t.finance.expenseOne },
-          { value: 'income', label: t.finance.incomeOne },
+          { value: 'expense', label: tFinance.expenseOne },
+          { value: 'income', label: tFinance.incomeOne },
         ]}
         onChange={setKind}
       />
@@ -247,7 +248,7 @@ function TransactionForm({
         data-autofocus
       />
       <TextField
-        label={t.finance.payee}
+        label={tFinance.payee}
         value={payee}
         onChange={(e) => {
           const value = e.target.value;
@@ -263,14 +264,14 @@ function TransactionForm({
       />
       {splitRows.length === 0 ? (
         <SelectField
-          label={t.finance.category}
+          label={tFinance.category}
           value={categoryId}
           onChange={(e) => {
             setCategoryId(e.target.value);
             setAutoFilled(false);
           }}
         >
-          <option value="">{t.finance.noCategory}</option>
+          <option value="">{tFinance.noCategory}</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.parentId ? `${parentName(data.categories, c.parentId)} › ${c.name}` : c.name}
@@ -313,7 +314,7 @@ function TransactionForm({
         <div className={styles.split}>
           <DayField label={t.form.date} value={date} onChange={setDate} required />
           <SelectField
-            label={t.finance.account}
+            label={tFinance.account}
             value={accountId}
             onChange={(e) => setChosenAccountId(e.target.value)}
           >
@@ -345,27 +346,27 @@ function TransactionForm({
           </div>
         ) : null}
         <SelectField
-          label={t.finance.repeat}
+          label={tFinance.repeat}
           value={repeat}
           onChange={(e) => setRepeat(e.target.value as BookingRepeat | '')}
-          hint={t.finance.repeatHint}
+          hint={tFinance.repeatHint}
         >
-          <option value="">{t.finance.repeatOptions.none}</option>
+          <option value="">{tFinance.repeatOptions.none}</option>
           {BOOKING_REPEATS.map((r) => (
             <option key={r} value={r}>
-              {t.finance.repeatOptions[r]}
+              {tFinance.repeatOptions[r]}
             </option>
           ))}
         </SelectField>
       </AdvancedFields>
       {existing?.sourceRef?.startsWith('subscription:') ? (
-        <p className={styles.muted}>{t.finance.fromSubscription}</p>
+        <p className={styles.muted}>{tFinance.fromSubscription}</p>
       ) : existing?.sourceRef ? (
-        <p className={styles.muted}>{t.finance.fromInvoice}</p>
+        <p className={styles.muted}>{tFinance.fromInvoice}</p>
       ) : null}
       <Actions
         onClose={onClose}
-        submit={existing ? t.actions.save : t.finance.addTransaction}
+        submit={existing ? t.actions.save : tFinance.addTransaction}
         onDelete={
           existing ? () => deleteWithUndo(() => transactionRepo.remove(existing.id)) : undefined
         }
@@ -406,7 +407,7 @@ export function AccountEditor({ target, onClose }: { target: AccountTarget; onCl
       askAfterTyping
       open={target !== null}
       onClose={onClose}
-      title={existing ? t.finance.editAccount : t.finance.addAccount}
+      title={existing ? tFinance.editAccount : tFinance.addAccount}
     >
       {target ? (
         <AccountForm key={existing?.id ?? 'new'} target={target} onClose={onClose} />
@@ -499,14 +500,14 @@ function AccountForm({
   return (
     <form onSubmit={saveOnce} className={styles.form}>
       <TextField
-        label={t.finance.accountName}
+        label={tFinance.accountName}
         value={name}
         onChange={(e) => setName(e.target.value)}
         required
         data-autofocus
       />
       <TextField
-        label={t.finance.openingBalance}
+        label={tFinance.openingBalance}
         inputMode="decimal"
         value={opening}
         onChange={(e) => {
@@ -515,13 +516,13 @@ function AccountForm({
         }}
         // One number at a time: while "Kontostand heute" is filled, it decides the opening balance.
         disabled={balanceToday.trim() !== ''}
-        hint={balanceToday.trim() !== '' ? t.finance.openingFromToday : undefined}
+        hint={balanceToday.trim() !== '' ? tFinance.openingFromToday : undefined}
         error={error}
       />
       {accountTxs.length > 0 ? (
         <TextField
-          label={t.finance.balanceToday}
-          hint={t.finance.balanceTodayHint}
+          label={tFinance.balanceToday}
+          hint={tFinance.balanceTodayHint}
           inputMode="decimal"
           value={balanceToday}
           onChange={(e) => {
@@ -545,17 +546,17 @@ function AccountForm({
         ))}
       </SelectField>
       <Switch
-        label={t.finance.page.counts}
-        hint={t.finance.page.countsHint}
+        label={tFinance.page.counts}
+        hint={tFinance.page.countsHint}
         checked={countsShown}
         onChange={setCounts}
         tone="neutral"
       />
       <CurrencyField label={t.money.currency} value={currency} onChange={setCurrency} />
-      {existing ? <p className={styles.muted}>{t.finance.deleteAccountHint}</p> : null}
+      {existing ? <p className={styles.muted}>{tFinance.deleteAccountHint}</p> : null}
       <Actions
         onClose={onClose}
-        submit={existing ? t.actions.save : t.finance.addAccount}
+        submit={existing ? t.actions.save : tFinance.addAccount}
         onDelete={existing ? () => deleteWithUndo(() => deleteAccount(existing.id)) : undefined}
       />
     </form>
@@ -583,7 +584,7 @@ export function CategoryEditor({
       askAfterTyping
       open={target !== null}
       onClose={onClose}
-      title={existing ? t.finance.editCategory : t.finance.addCategory}
+      title={existing ? tFinance.editCategory : tFinance.addCategory}
     >
       {target ? (
         <CategoryForm
@@ -648,7 +649,7 @@ function CategoryForm({
   return (
     <form onSubmit={saveOnce} className={styles.form}>
       <TextField
-        label={t.finance.categoryName}
+        label={tFinance.categoryName}
         value={name}
         onChange={(e) => {
           setName(e.target.value);
@@ -659,12 +660,12 @@ function CategoryForm({
         data-autofocus
       />
       <SelectField
-        label={t.finance.kind}
+        label={tFinance.kind}
         value={kind}
         onChange={(e) => setKind(e.target.value as Kind)}
       >
-        <option value="expense">{t.finance.expenseOne}</option>
-        <option value="income">{t.finance.incomeOne}</option>
+        <option value="expense">{tFinance.expenseOne}</option>
+        <option value="income">{tFinance.incomeOne}</option>
       </SelectField>
       {!hasChildren ? (
         <SelectField
@@ -707,10 +708,10 @@ function CategoryForm({
           ))}
         </div>
       </fieldset>
-      {existing ? <p className={styles.muted}>{t.finance.deleteCategoryHint}</p> : null}
+      {existing ? <p className={styles.muted}>{tFinance.deleteCategoryHint}</p> : null}
       <Actions
         onClose={onClose}
-        submit={existing ? t.actions.save : t.finance.addCategory}
+        submit={existing ? t.actions.save : tFinance.addCategory}
         onDelete={
           existing ? () => deleteWithUndo(() => categoryRepo.remove(existing.id)) : undefined
         }

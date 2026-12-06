@@ -81,17 +81,17 @@ describe('Abos: the plan mark', () => {
       </MemoryRouter>,
     );
     const dialog = await screen.findByRole('dialog', { name: 'Abo bearbeiten' });
-    const inDialog = await within(dialog).findByRole('link', { name: /^Im Plan · Mi – / });
+    const inDialog = await within(dialog).findByRole('link', { name: /^Im Plan · Mi [\d.]+ – / });
     expect(inDialog).toHaveAttribute(
       'href',
       `/planner?day=2026-11-18&item=${encodeURIComponent(`subscriptions:${s.id}:2026-11-18`)}`,
     );
     expect(inDialog).toHaveAccessibleName(
-      'Im Plan · Mi – Mittwoch, 18. November. Im Planer zeigen',
+      'Im Plan · Mi 18.11. – Mittwoch, 18. November. Im Planer zeigen',
     );
     // The row has no mark: the list broke its stimulus budget with it (hand-off 10 „Stimulus“).
     await new Promise((r) => setTimeout(r, 100));
-    expect(screen.getAllByRole('link', { name: /^Im Plan · Mi – / })).toHaveLength(1);
+    expect(screen.getAllByRole('link', { name: /^Im Plan · Mi [\d.]+ – / })).toHaveLength(1);
     expect(await snapshot()).toBe(before);
   });
 

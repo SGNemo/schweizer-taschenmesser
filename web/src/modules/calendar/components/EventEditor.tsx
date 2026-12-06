@@ -43,6 +43,8 @@ import { LeadRow, NOTIFY_LEADS, leadLabel } from './LeadRow';
 import { eventSchema, type CalendarEvent, type EventKind } from '../schema';
 import styles from '../routes/calendar.module.css';
 import { changeWithUndo, deleteWithUndo, undoableWithToast } from '@/core/undo/withToast';
+import { tTimetrack } from '@/strings.timetrack';
+import { tCalendar } from '@/strings.calendar';
 
 export type EventTarget =
   | Stored<CalendarEvent>
@@ -80,11 +82,11 @@ export function EventEditor({
       title={
         isReminder(target)
           ? existing
-            ? t.calendar.reminders.edit
-            : t.calendar.reminders.add
+            ? tCalendar.reminders.edit
+            : tCalendar.reminders.add
           : existing
-            ? t.calendar.editEvent
-            : t.calendar.newEvent
+            ? tCalendar.editEvent
+            : tCalendar.newEvent
       }
     >
       {target ? (
@@ -231,7 +233,7 @@ function Form({
     if (!parsed.success) {
       const path = parsed.error.issues[0]?.path[0];
       setError(
-        path === 'endDate' || path === 'endTime' ? t.calendar.endBeforeStart : t.errors.generic,
+        path === 'endDate' || path === 'endTime' ? tCalendar.endBeforeStart : t.errors.generic,
       );
       return;
     }
@@ -263,7 +265,7 @@ function Form({
         </p>
       ) : null}
       {slots && slots.length > 0 ? (
-        <div className={patternStyles.hstackWrap} role="group" aria-label={t.calendar.recent}>
+        <div className={patternStyles.hstackWrap} role="group" aria-label={tCalendar.recent}>
           {slots.map((s) => (
             <Button
               key={`${s.title}|${s.startTime}|${s.endTime}`}
@@ -298,10 +300,10 @@ function Form({
           <DayField label={t.form.date} value={startDate} onChange={setStartDate} required />
         </div>
         {allDay ? null : (
-          <TimeField label={t.calendar.start} value={startTime} onChange={setStartTime} />
+          <TimeField label={tCalendar.start} value={startTime} onChange={setStartTime} />
         )}
         {allDay || reminder ? null : (
-          <TimeField label={t.calendar.end} value={endTime} onChange={setEndTime} />
+          <TimeField label={tCalendar.end} value={endTime} onChange={setEndTime} />
         )}
       </div>
       <DateChips
@@ -315,7 +317,7 @@ function Form({
         <>
           <RecurrenceEditor value={recurrence} onChange={setRecurrence} startDate={startDate} />
           <SelectField
-            label={t.calendar.notify.label}
+            label={tCalendar.notify.label}
             value={notifyChoice}
             onChange={(e) => setNotifyChoice(e.target.value)}
           >
@@ -342,18 +344,18 @@ function Form({
           (!reminder && !!recurrence)
         }
         summary={(reminder
-          ? [active ? t.calendar.reminders.active : t.calendar.reminders.paused]
+          ? [active ? tCalendar.reminders.active : tCalendar.reminders.paused]
           : [
-              recurrence ? describeRecurrence(recurrence) : t.calendar.moreSummary.once,
+              recurrence ? describeRecurrence(recurrence) : tCalendar.moreSummary.once,
               notifyChoice === 'none'
-                ? t.calendar.moreSummary.noReminder
-                : t.calendar.moreSummary.reminder(leadLabel(Number(notifyChoice))),
+                ? tCalendar.moreSummary.noReminder
+                : tCalendar.moreSummary.reminder(leadLabel(Number(notifyChoice))),
             ]
         ).join(' · ')}
       >
         {reminder ? null : (
           <TextField
-            label={t.calendar.location}
+            label={tCalendar.location}
             value={location}
             onChange={(e) => setLocation(e.target.value)}
           />
@@ -365,7 +367,7 @@ function Form({
               onClick={() => void getPlatform().app.openUrl(mapsUrl(location))}
             >
               <Icon name="pin" size={16} />
-              {t.calendar.showOnMap}
+              {tCalendar.showOnMap}
             </Button>
             <Button
               variant="ghost"
@@ -375,17 +377,17 @@ function Form({
               }}
             >
               <Icon name="pin" size={16} />
-              {t.calendar.saveAsPlace}
+              {tCalendar.saveAsPlace}
             </Button>
           </div>
         ) : null}
         {!reminder && calendars && calendars.length > 0 ? (
           <SelectField
-            label={t.calendar.calendars.field}
+            label={tCalendar.calendars.field}
             value={calendarId}
             onChange={(e) => draft.set('calendarId', e.target.value)}
           >
-            <option value="">{t.calendar.calendars.none}</option>
+            <option value="">{tCalendar.calendars.none}</option>
             {calendars.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -401,11 +403,11 @@ function Form({
           <LeadRow value={notifyChoice} onChange={setNotifyChoice} />
         ) : (
           <SelectField
-            label={t.calendar.notify.label}
+            label={tCalendar.notify.label}
             value={notifyChoice}
             onChange={(e) => setNotifyChoice(e.target.value)}
           >
-            <option value="none">{t.calendar.notify.none}</option>
+            <option value="none">{tCalendar.notify.none}</option>
             {NOTIFY_LEADS.map((m) => (
               <option key={m} value={m}>
                 {leadLabel(m)}
@@ -414,15 +416,15 @@ function Form({
           </SelectField>
         )}
         {reminder ? (
-          <Switch label={t.calendar.reminders.active} checked={active} onChange={setActive} />
+          <Switch label={tCalendar.reminders.active} checked={active} onChange={setActive} />
         ) : null}
         {reminder ? (
-          <Switch label={t.calendar.reminders.intake} checked={taken} onChange={setTaken} />
+          <Switch label={tCalendar.reminders.intake} checked={taken} onChange={setTaken} />
         ) : null}
         {reminder ? null : (
           <div className={styles.split}>
             <DayField
-              label={`${t.calendar.end} (${t.form.date})`}
+              label={`${tCalendar.end} (${t.form.date})`}
               value={endDate}
               onChange={setEndDate}
             />
@@ -430,7 +432,7 @@ function Form({
         )}
         {!reminder && notifyChoice !== 'none' && (allDay || startTime) ? (
           <fieldset className={styles.extraLeads}>
-            <legend>{t.calendar.notify.extra}</legend>
+            <legend>{tCalendar.notify.extra}</legend>
             {NOTIFY_LEADS.filter((m) => String(m) !== notifyChoice).map((m) => (
               <Checkbox
                 key={m}
@@ -468,10 +470,10 @@ function Form({
                   link: { kind: 'event', id: existing.id, label: existing.title },
                   ...(existing.note ? { note: existing.note } : {}),
                 });
-                useUiStore.getState().toast(t.calendar.asTodoDone);
+                useUiStore.getState().toast(tCalendar.asTodoDone);
               }}
             >
-              {t.calendar.asTodo}
+              {tCalendar.asTodo}
             </Button>
           ) : null}
           {existing && !reminder ? (
@@ -485,7 +487,7 @@ function Form({
                 });
               }}
             >
-              {t.timetrack.fromEvent.action}
+              {tTimetrack.fromEvent.action}
             </Button>
           ) : null}
           {existing?.recurrence && occurrence ? (
@@ -498,7 +500,7 @@ function Form({
                 onClose();
               }}
             >
-              {t.calendar.skipOccurrence(formatDay(occurrence, 'd. MMM'))}
+              {tCalendar.skipOccurrence(formatDay(occurrence, 'd. MMM'))}
             </Button>
           ) : null}
           {existing ? (
@@ -541,8 +543,8 @@ function Form({
           {existing
             ? t.actions.save
             : kind === 'reminder'
-              ? t.calendar.reminders.add
-              : t.calendar.newEvent}
+              ? tCalendar.reminders.add
+              : tCalendar.newEvent}
         </Button>
       </FormActions>
     </form>

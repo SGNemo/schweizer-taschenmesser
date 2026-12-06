@@ -80,6 +80,10 @@ export interface FreeResult {
   freeMinor: number;
   todayMinor: number;
   weekMinor: number;
+  /** What today's spending went past today's share (cents, ≥ 0); `todayMinor` is 0 then. */
+  todayOverMinor: number;
+  /** The same for the week (cents, ≥ 0); `weekMinor` is 0 then. */
+  weekOverMinor: number;
   /** Waiting state only: what is there, never below 0. */
   stillThereMinor?: number;
   horizon: string;
@@ -247,6 +251,8 @@ export function computeFree(input: FreeInput): FreeResult {
     freeMinor: 0,
     todayMinor: 0,
     weekMinor: 0,
+    todayOverMinor: 0,
+    weekOverMinor: 0,
     horizon: today,
     days: 1,
     weekDays: 1,
@@ -367,8 +373,10 @@ export function computeFree(input: FreeInput): FreeResult {
   const weekEnd = addDaysStr(today, input.weekStart === 7 ? (13 - iso) % 7 : 7 - iso);
   const lastWeekDay = weekEnd < horizon ? weekEnd : horizon;
   const afterToday = daysBetween(today, lastWeekDay);
+  const rawWeek = rawToday + dayRateMinor * afterToday;
+  // Clamped at 0 for the figure; what went past 0 is kept on its own ("12,90 € über"), never subtracted elsewhere.
   const todayMinor = Math.max(0, rawToday);
-  const weekMinor = Math.max(0, rawToday + dayRateMinor * afterToday);
+  const weekMinor = Math.max(0, rawWeek);
 
   const mainIncome = main
     ? {
@@ -384,6 +392,8 @@ export function computeFree(input: FreeInput): FreeResult {
     freeMinor,
     todayMinor,
     weekMinor,
+    todayOverMinor: Math.max(0, -rawToday),
+    weekOverMinor: Math.max(0, -rawWeek),
     horizon,
     days,
     weekDays: afterToday + 1,
@@ -397,7 +407,13 @@ export function computeFree(input: FreeInput): FreeResult {
   };
   if (waiting) {
     // Only what is there: what is due up to today goes (the horizon is today), never below 0.
-    return { ...base, state: 'waiting', stillThereMinor: Math.max(0, freeMinor) };
+    return {
+      ...base,
+      state: 'waiting',
+      todayOverMinor: 0,
+      weekOverMinor: 0,
+      stillThereMinor: Math.max(0, freeMinor),
+    };
   }
   const state: FreeState =
     freeMinor < 0

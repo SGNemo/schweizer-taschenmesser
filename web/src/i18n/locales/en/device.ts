@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { DeviceStrings } from '@/strings.device';
 
-export const device: Strings['device'] = {
+export const device: Strings['device'] & DeviceStrings = {
   meta: {
     name: 'Device status',
     description:

@@ -1,5 +1,5 @@
 /* Assembled by `npm run i18n:scaffold -- en`; the texts live in the part files. */
-import type { Strings } from '@/strings';
+import type { CatalogStrings } from '@/i18n/source';
 import { time } from './time';
 import { about } from './about';
 import { nav } from './nav';
@@ -82,7 +82,7 @@ import { routines } from './routines';
 import { device } from './device';
 import { exchange } from './exchange';
 
-export const en: Strings = {
+export const en: CatalogStrings = {
   appName: 'Nemo',
   time,
   about,

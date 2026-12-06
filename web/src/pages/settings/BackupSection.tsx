@@ -18,6 +18,7 @@ import { MoveCard } from './MoveCard';
 import { PlanView, VerifyReportView } from './BackupParts';
 import { Step } from './ConnectParts';
 import styles from './settings.module.css';
+import { tBackup } from '@/strings.backup';
 
 export function BackupSection() {
   const c = tSettingsConnect.use().backup;
@@ -54,7 +55,7 @@ export function BackupSection() {
     if (result.ok) return setBackup(result.backup);
     if (result.reason === 'passphrase-required') return setNeedPass(true);
     if (result.reason === 'wrong-passphrase') setNeedPass(true);
-    setError(t.backup.errors[result.reason]);
+    setError(tBackup.errors[result.reason]);
   }
 
   async function onFile(files: FileList) {
@@ -98,25 +99,25 @@ export function BackupSection() {
       });
       setBackup(undefined);
       setText(undefined);
-      toast(t.backup.done(summary.records, summary.removed));
+      toast(tBackup.done(summary.records, summary.removed));
     } catch (e) {
       setError(
         e instanceof SafetyBackupError
-          ? t.backup.errors[e.reason === 'cancelled' ? 'safety-cancelled' : 'safety-failed']
-          : t.backup.errors['restore-error'],
+          ? tBackup.errors[e.reason === 'cancelled' ? 'safety-cancelled' : 'safety-failed']
+          : tBackup.errors['restore-error'],
       );
     }
     setBusy(false);
   }
 
   const filled = backup ? backupCounts(backup) : undefined;
-  const counts = filled ? t.backup.contains(filled.records, filled.tables) : '';
+  const counts = filled ? tBackup.contains(filled.records, filled.tables) : '';
 
   return (
     <>
       <Card>
         <div className={styles.form}>
-          <p className={styles.muted}>{t.backup.intro}</p>
+          <p className={styles.muted}>{tBackup.intro}</p>
           <Step n={1} title={c.stepSave} hint={c.stepSaveHint}>
             {/* Secondary since settings identity v3.1: the tab's one filled action is "Verbinden" (Sync). */}
             <BackupExportForm />
@@ -124,14 +125,14 @@ export function BackupSection() {
           <Step n={2} title={c.stepRestore} hint={c.stepRestoreHint}>
             <FileField
               id="backup-file"
-              label={t.backup.file}
+              label={tBackup.file}
               accept="application/json,.json"
               onFiles={(files) => void onFile(files)}
             />
             {needPass ? (
               <div className={styles.form}>
                 <TextField
-                  label={t.backup.openPassphrase}
+                  label={tBackup.openPassphrase}
                   type="password"
                   autoComplete="off"
                   value={pass}
@@ -143,7 +144,7 @@ export function BackupSection() {
                     disabled={busy || !pass || !text}
                     onClick={() => text && void load(text, pass)}
                   >
-                    {t.backup.unlock}
+                    {tBackup.unlock}
                   </Button>
                 </div>
               </div>
@@ -157,15 +158,15 @@ export function BackupSection() {
             {backup ? (
               <>
                 <p data-testid="backup-contents">{counts}</p>
-                <p className={styles.muted}>{t.backup.verifyHint}</p>
+                <p className={styles.muted}>{tBackup.verifyHint}</p>
                 <div className={styles.row}>
                   <Button disabled={busy} onClick={() => void runVerify()}>
-                    {busy && !report ? t.backup.verifying : t.backup.verify}
+                    {busy && !report ? tBackup.verifying : tBackup.verify}
                   </Button>
                 </div>
                 {report ? <VerifyReportView report={report} /> : null}
                 <fieldset className={styles.fieldset}>
-                  <legend className={styles.legend}>{t.backup.mode}</legend>
+                  <legend className={styles.legend}>{tBackup.mode}</legend>
                   {(['merge', 'replace'] as const).map((m) => (
                     <label key={m} className={styles.choice}>
                       <input
@@ -175,9 +176,9 @@ export function BackupSection() {
                         onChange={() => setMode(m)}
                       />
                       <span>
-                        {t.backup[m]}
+                        {tBackup[m]}
                         <br />
-                        <span className={styles.muted}>{t.backup[`${m}Hint`]}</span>
+                        <span className={styles.muted}>{tBackup[`${m}Hint`]}</span>
                       </span>
                     </label>
                   ))}
@@ -189,7 +190,7 @@ export function BackupSection() {
                     disabled={busy}
                     onClick={() => (mode === 'replace' ? setConfirm(true) : void runImport())}
                   >
-                    {busy ? t.backup.restoring : t.backup.doImport}
+                    {busy ? tBackup.restoring : tBackup.doImport}
                   </Button>
                 </div>
               </>
@@ -200,20 +201,20 @@ export function BackupSection() {
         <Dialog
           open={confirm}
           onClose={() => setConfirm(false)}
-          title={t.backup.confirmTitle}
+          title={tBackup.confirmTitle}
           footer={
             <>
               <Button onClick={() => setConfirm(false)}>{t.actions.cancel}</Button>
               <Button variant="danger" onClick={() => void runImport()}>
-                {t.backup.replace}
+                {tBackup.replace}
               </Button>
             </>
           }
         >
-          <p>{t.backup.confirmText}</p>
+          <p>{tBackup.confirmText}</p>
           {plan ? (
             <p>
-              {t.backup.previewTotals(plan.totals.added, plan.totals.replaced, plan.totals.removed)}
+              {tBackup.previewTotals(plan.totals.added, plan.totals.replaced, plan.totals.removed)}
             </p>
           ) : null}
         </Dialog>

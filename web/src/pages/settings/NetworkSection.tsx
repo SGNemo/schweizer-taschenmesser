@@ -50,7 +50,7 @@ export function NetworkSection() {
                 ) : (
                   <>
                     {/* hosts stay as they are: no reading aid inside code */}
-                    <code>{use.hosts.join(', ')}</code>
+                    <code>{[...use.hosts, ...(use.shared ?? [])].join(', ')}</code>
                     {use.own ? `${use.hosts.length > 0 ? ', ' : ''}${n.catalogue.own}` : null}
                   </>
                 )}

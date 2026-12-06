@@ -1,16 +1,14 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { requireNotice } from '@/core/legal/notices';
-import { searchPlaces, type Place } from '@/core/weather/api';
+import { PlaceSearch } from '@/core/weather/PlaceSearch';
 import {
   addExtraPlace,
   MAX_EXTRA_PLACES,
   removeExtraPlace,
   useWeatherSettings,
 } from '@/core/weather/settings';
-import { tWeather } from '@/strings.weather';
 import { tWeatherPage } from '@/strings.weatherPage';
-import { Button, Dialog, Icon, IconButton, TextField } from '@/ui';
+import { Button, Dialog, Icon, IconButton } from '@/ui';
 import { PlacesDialog } from './PlacesDialog';
 import styles from '../routes/weather.module.css';
 
@@ -31,39 +29,11 @@ function placeHref(i: number, params: URLSearchParams): string {
 
 export function PlaceChips({ index, places }: { index: number; places: string[] }) {
   const [params] = useSearchParams();
-  const tx = tWeather.use();
   const tp = tWeatherPage.use();
   const [settings] = useWeatherSettings();
   const [open, setOpen] = useState(false);
   const [managing, setManaging] = useState(false);
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState<Place[] | undefined>();
-  const [status, setStatus] = useState<'idle' | 'busy' | 'none' | 'down' | 'dup'>('idle');
   const full = (settings?.extra.length ?? 0) >= MAX_EXTRA_PLACES;
-
-  async function search(e: FormEvent) {
-    e.preventDefault();
-    if (query.trim().length < 2) return;
-    await requireNotice('weather');
-    setStatus('busy');
-    try {
-      const found = await searchPlaces(query);
-      setResults(found);
-      setStatus(found.length === 0 ? 'none' : 'idle');
-    } catch {
-      setResults(undefined);
-      setStatus('down');
-    }
-  }
-  async function pick(p: Place) {
-    const added = await addExtraPlace(p.label, p.lat, p.lon);
-    if (added) {
-      setOpen(false);
-      setQuery('');
-      setResults(undefined);
-      setStatus('idle');
-    } else setStatus('dup');
-  }
 
   return (
     <>
@@ -110,32 +80,14 @@ export function PlaceChips({ index, places }: { index: number; places: string[] 
       </nav>
       <PlacesDialog open={managing} onClose={() => setManaging(false)} />
       <Dialog open={open} onClose={() => setOpen(false)} title={tp.addPlace} size="default">
-        <form onSubmit={(e) => void search(e)}>
-          <TextField
-            label={tx.search}
-            hint={tx.searchHint}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            data-autofocus
-          />
-          <Button type="submit" disabled={status === 'busy'}>
-            {status === 'busy' ? tx.searching : tx.searchButton}
-          </Button>
-        </form>
-        {status === 'none' ? <p role="status">{tx.noResults}</p> : null}
-        {status === 'down' ? <p role="status">{tx.unavailable}</p> : null}
-        {status === 'dup' ? <p role="status">{tp.placeNotAdded}</p> : null}
-        {results && results.length > 0 ? (
-          <ul aria-label={tx.search} data-testid="weather-extra-results">
-            {results.map((r) => (
-              <li key={`${r.lat},${r.lon}`}>
-                <Button onClick={() => void pick(r)} aria-label={tx.pick(r.label)}>
-                  {r.label}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        <PlaceSearch
+          testId="weather-extra-results"
+          inDialog
+          onPick={async (p) => {
+            if (!(await addExtraPlace(p.label, p.lat, p.lon))) return tp.placeNotAdded;
+            setOpen(false);
+          }}
+        />
       </Dialog>
     </>
   );

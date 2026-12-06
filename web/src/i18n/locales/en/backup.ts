@@ -1,6 +1,6 @@
-import type { Strings } from '@/strings';
+import type { BackupStrings } from '@/strings.backup';
 
-export const backup: Strings['backup'] = {
+export const backup: BackupStrings = {
   deletedCount: (n: number) => ` (+${n} deleted)`,
   title: 'Backup',
   intro:

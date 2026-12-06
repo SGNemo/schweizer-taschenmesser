@@ -7,6 +7,7 @@ import { Amount, DueList, SensitiveValue } from '@/ui';
 import { openTotalText, remainingMinor, sortInvoices } from '../logic';
 import { payWithUndo } from '../quickActions';
 import { invoiceRepo } from '../repo';
+import { tInvoices } from '@/strings.invoices';
 
 export default function DueInvoicesWidget() {
   const open = useLiveQuery(
@@ -22,11 +23,11 @@ export default function DueInvoicesWidget() {
   return (
     <DueList
       loading={!open}
-      empty={t.invoices.widgetEmpty}
+      empty={tInvoices.widgetEmpty}
       emptyAction={{ label: t.homeEmpty.invoices, to: '/invoices?new=1' }}
       summary={
         open && open.length > 0 ? (
-          <SensitiveValue compact note={t.invoices.ext.head.context(open.length, overdue)}>
+          <SensitiveValue compact note={tInvoices.ext.head.context(open.length, overdue)}>
             {t.widgets.invoicesSummary(openTotalText(open), overdue)}
           </SensitiveValue>
         ) : undefined
@@ -38,7 +39,7 @@ export default function DueInvoicesWidget() {
         tone: s.tone,
         // C27/N08: an overdue invoice shows the day it was due (the shared `dueState` label), never a count.
         label: s.label,
-        action: { label: `${t.invoices.markPaid}: ${i.payee}`, run: () => void payWithUndo(i.id) },
+        action: { label: `${tInvoices.markPaid}: ${i.payee}`, run: () => void payWithUndo(i.id) },
       }))}
       moreLabel={t.widgets.more}
     />

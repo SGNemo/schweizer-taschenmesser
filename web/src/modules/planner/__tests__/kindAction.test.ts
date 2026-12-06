@@ -226,10 +226,27 @@ describe('addKindFromField', () => {
     expect(await live('planner_item')).toHaveLength(0);
     expect(await live('planner_assignment')).toHaveLength(0);
     expect(shown).toEqual([
-      ['Termin eingetragen.', undefined],
+      ['Termin eingetragen: Mi 15:00.', undefined],
       ['Notiz angelegt.', 'In den Plan'],
       ['Auf der Merkliste.', undefined],
     ]);
+  });
+
+  it('QA 7 P30: an appointment on another day than the shown one offers „Anzeigen“, which opens that day', async () => {
+    const event = {
+      kind: 'event' as const,
+      fields: { title: 'Blumen gießen', date: '2026-12-01', time: '18:00' },
+    };
+    const onShow = vi.fn();
+    expect(await addKindFromField(event, {}, '2026-11-30', undefined, {}, onShow)).toBe(true);
+    const x = useUiStore.getState().toasts.at(-1)!;
+    expect(x.message).toBe('Termin eingetragen: morgen 18:00.');
+    expect(x.lead?.label).toBe('Anzeigen');
+    x.lead!.run();
+    expect(onShow).toHaveBeenCalledWith('2026-12-01');
+    // Shown on its own day: nothing to open.
+    expect(await addKindFromField(event, {}, '2026-12-01', undefined, {}, onShow)).toBe(true);
+    expect(useUiStore.getState().toasts.at(-1)?.lead).toBeUndefined();
   });
 
   it('an Aufgabe mit Schritten: one ToDo with its checklist on the sheet’s day, the toast names it', async () => {

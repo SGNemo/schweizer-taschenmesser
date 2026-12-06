@@ -34,6 +34,12 @@ import type {
   ShareService,
 } from './types';
 
+/**
+ * `--mode e2e` and the seeded Dev-Preview build `--mode e2e-seed` (screenshots) use the fakes. A module constant, not a
+ * function: Rollup folds it to `false` in production and drops every fake from the start path (bundle budget).
+ */
+const IS_E2E = import.meta.env.MODE === 'e2e' || import.meta.env.MODE === 'e2e-seed';
+
 /** Injected at build time from `web/package.json` (see vite.config.ts). */
 declare const __APP_VERSION__: string;
 
@@ -170,12 +176,7 @@ export function clipboardService(
 
 /** E2E phone only: it reads the fake's clipboard on a tap and keeps the secret time mark (package 4). */
 function fakePhoneReadsClip(): boolean {
-  return isE2eBuild() && e2eKind() === 'android';
-}
-
-/** `--mode e2e` and the seeded Dev-Preview build `--mode e2e-seed` (screenshots) use the fakes. */
-function isE2eBuild(): boolean {
-  return import.meta.env.MODE === 'e2e' || import.meta.env.MODE === 'e2e-seed';
+  return IS_E2E && e2eKind() === 'android';
 }
 
 /** E2E builds only: lets a browser test pose as another platform (`localStorage.__tmPlatformKind`). */
@@ -302,7 +303,7 @@ function createWakeLock(): DisplayService['setKeepAwake'] {
 
 export function createWebPlatform(): PlatformService {
   return {
-    kind: isE2eBuild() ? e2eKind() : 'web',
+    kind: IS_E2E ? e2eKind() : 'web',
     isNative: false,
     fetch: loggedFetch((input, init) => fetch(input, init)),
     notifications: localNotificationService,
@@ -355,11 +356,11 @@ export function createWebPlatform(): PlatformService {
     // No listening sockets in a browser: OAuth logins that need a loopback redirect are desktop-only.
     oauth: { supported: false, start: unsupported },
     // E2E builds only: a stand-in for the native server (the branch is removed from other builds).
-    localApi: isE2eBuild()
+    localApi: IS_E2E
       ? createFakeLocalApi()
       : { supported: false, start: unsupported, setTokens: unsupported, stop: async () => {} },
     // E2E builds only: a stand-in for the native pipe server (the extension tests call into it).
-    vaultBridge: isE2eBuild()
+    vaultBridge: IS_E2E
       ? createFakeVaultBridge()
       : {
           supported: false,
@@ -370,24 +371,24 @@ export function createWebPlatform(): PlatformService {
           status: unsupported,
         },
     // E2E builds only: a stand-in for the home-network hub of the desktop shell.
-    lanHub: isE2eBuild() ? createFakeLanHub() : noLanHub,
+    lanHub: IS_E2E ? createFakeLanHub() : noLanHub,
     // E2E builds only: a stand-in for the PC's remote-control settings.
-    remoteHost: isE2eBuild() ? createFakeRemoteHost() : noRemoteHost,
+    remoteHost: IS_E2E ? createFakeRemoteHost() : noRemoteHost,
     // E2E builds only: the demo PC "PC-Sven" for the phone's remote control.
-    remote: isE2eBuild() ? createFakeRemote() : noRemote,
+    remote: IS_E2E ? createFakeRemote() : noRemote,
     // E2E builds only: device exchange with the demo phone „Pixel 7“ (PC) or the demo PC (phone).
-    exchange: isE2eBuild()
+    exchange: IS_E2E
       ? e2eKind() === 'android'
         ? createFakeExchange('phone')
         : e2eKind() === 'desktop'
           ? createFakeExchange('pc')
           : noExchange
       : noExchange,
-    lanClient: isE2eBuild() ? createFakeLanClient() : noLanClient,
-    lanWatch: isE2eBuild() ? createFakeLanWatch() : noLanWatch,
+    lanClient: IS_E2E ? createFakeLanClient() : noLanClient,
+    lanWatch: IS_E2E ? createFakeLanWatch() : noLanWatch,
     deviceWipe: noDeviceWipe,
     // E2E builds only: an invented folder tree instead of the native scan.
-    disk: isE2eBuild()
+    disk: IS_E2E
       ? createFakeDisk()
       : {
           supported: false,
@@ -415,7 +416,7 @@ export function createWebPlatform(): PlatformService {
           cancelDuplicates: unsupported,
         },
     // E2E builds only: invented facts instead of the native reading.
-    system: isE2eBuild()
+    system: IS_E2E
       ? createFakeSystem()
       : {
           supported: false,
@@ -425,7 +426,7 @@ export function createWebPlatform(): PlatformService {
           openTaskManager: unsupported,
         },
     // E2E builds only: invented download jobs, no network.
-    downloads: isE2eBuild()
+    downloads: IS_E2E
       ? createFakeDownloads()
       : {
           supported: false,
@@ -442,7 +443,7 @@ export function createWebPlatform(): PlatformService {
           reveal: unsupported,
         },
     // E2E builds only: invented torrents, no peers, no network.
-    torrent: isE2eBuild()
+    torrent: IS_E2E
       ? createFakeTorrent()
       : {
           supported: false,
@@ -456,11 +457,11 @@ export function createWebPlatform(): PlatformService {
           watch: unsupported,
           pickFile: unsupported,
         },
-    launch: createFakeLaunch(isE2eBuild() && e2eKind() === 'desktop'),
-    customTabs: createFakeCustomTabs(isE2eBuild() && e2eKind() === 'android'),
+    launch: createFakeLaunch(IS_E2E && e2eKind() === 'desktop'),
+    customTabs: createFakeCustomTabs(IS_E2E && e2eKind() === 'android'),
     // E2E builds only: tabs are faked, no page is loaded.
     browser:
-      isE2eBuild() && e2eKind() === 'desktop'
+      IS_E2E && e2eKind() === 'desktop'
         ? createFakeBrowser()
         : {
             supported: false,
@@ -475,13 +476,13 @@ export function createWebPlatform(): PlatformService {
             configure: unsupported,
             clearData: unsupported,
           },
-    localModel: isE2eBuild() && e2eKind() === 'desktop' ? e2eLocalModel() : noLocalModel,
+    localModel: IS_E2E && e2eKind() === 'desktop' ? e2eLocalModel() : noLocalModel,
     desktop: webDesktop,
     share: webShare,
     // E2E desktop builds only: the watched bank folder without a file system.
-    ...(isE2eBuild() && e2eKind() === 'desktop' ? { bankFolder: createFakeBankFolder() } : {}),
+    ...(IS_E2E && e2eKind() === 'desktop' ? { bankFolder: createFakeBankFolder() } : {}),
     // E2E Android builds only: payment notifications without a listener (finance package 5).
-    ...(isE2eBuild() && e2eKind() === 'android' ? { paymentNotes: createFakePaymentNotes() } : {}),
+    ...(IS_E2E && e2eKind() === 'android' ? { paymentNotes: createFakePaymentNotes() } : {}),
     lifecycle: { onBackground: onPageHidden },
   };
 }

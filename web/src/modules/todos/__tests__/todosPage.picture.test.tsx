@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * Pictures round 2, package 2 (handoff 2 "Tests" 1–4): the lake on the page `/todos` – its places, its caption, the
- * boat that sails in after a tick on the page (never after an un-tick), the off switches and the board.
+ * off switches and the board. QA round 7: only while no ToDo is open (beside open rows the list carries the day).
  */
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
@@ -39,8 +39,6 @@ const draw = (url = '/todos') =>
   );
 const box = () => screen.getByTestId('todos-picture');
 const caption = () => screen.queryByTestId('todos-picture-caption');
-const follows = (a: Element, b: Element) =>
-  !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 const hulls = (el: Element) =>
   [...el.querySelectorAll('[data-part="hull"]')].reduce(
     (n, p) => n + (p.getAttribute('d')?.match(/[Mm]/g) ?? []).length,
@@ -81,7 +79,12 @@ beforeEach(async () => {
   useUiStore.getState().setPictures('playful');
   useUiStore.getState().setPictureShown('todos', true);
 });
-afterEach(() => {
+afterEach(async () => {
+  // Let the page's pending loads land while jsdom still stands: resolving after the file's last test they hit a
+  // torn-down environment and React fails with "window is not defined" (seen with vitest --shard, cf. StatusHead).
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
   cleanup();
   setNow();
   vi.restoreAllMocks();
@@ -89,47 +92,34 @@ afterEach(() => {
 });
 
 describe('ToDos page: the lake', () => {
-  it('narrow: a strip after „Als Nächstes“ and before the list, the wide form, no text on it', async () => {
+  it('a ToDo open: no lake beside the list – narrow, wide with its detail, wide without (QA round 7)', async () => {
     await taskRepo.create({ ...base, title: 'Formular ausfüllen', dueDate: '2026-11-03' });
     await ticked(2);
+    const narrow = draw();
+    await screen.findByRole('checkbox', { name: 'Formular ausfüllen' });
+    expect(screen.queryByTestId('todos-picture')).toBeNull();
+    narrow.unmount();
+    split.wide = true;
     draw();
-    const row = await screen.findByRole('checkbox', { name: 'Formular ausfüllen' });
+    const aside = await screen.findByRole('complementary');
+    expect(screen.queryByTestId('todos-picture')).toBeNull();
+    fireEvent.click(within(aside).getByRole('button', { name: /schließen/i }));
+    await waitFor(() => expect(screen.queryByRole('complementary')).toBeNull());
+    expect(screen.queryByTestId('todos-picture')).toBeNull();
+    expect(screen.queryByTestId('card-picture')).toBeNull();
+  });
+
+  it('nothing open, wide: the 340 × 250 panel beside the empty view', async () => {
+    split.wide = true;
+    await ticked(2);
+    draw();
+    expect(await screen.findByText('2 heute erledigt')).toBeVisible();
     expect(screen.getAllByTestId('todos-picture')).toHaveLength(1);
-    expect(box()).toHaveAttribute('data-place', 'strip');
-    expect(follows(screen.getByTestId('today-card'), box())).toBe(true);
-    expect(follows(box(), row)).toBe(true);
+    expect(box()).toHaveAttribute('data-place', 'beside');
     const pic = within(box()).getByTestId('card-picture');
     expect(pic).toHaveAttribute('aria-hidden', 'true');
     await waitFor(() => expect(hulls(pic)).toBe(2));
-    expect(pic.textContent).toBe('');
     expect(pic.querySelector('text')).toBeNull();
-  });
-
-  it('wide, a ToDo open: above its detail in the detail column, once', async () => {
-    split.wide = true;
-    await taskRepo.create({ ...base, title: 'Formular ausfüllen' });
-    await ticked(1);
-    draw();
-    const aside = await screen.findByRole('complementary');
-    await waitFor(() => expect(within(aside).getByTestId('todos-picture')).toBeVisible());
-    expect(screen.getAllByTestId('todos-picture')).toHaveLength(1);
-    expect(box()).toHaveAttribute('data-place', 'aside');
-    // the caption stands between the picture and the detail
-    expect(
-      follows(within(box()).getByText('1 heute erledigt'), within(aside).getByRole('heading')),
-    ).toBe(true);
-  });
-
-  it('wide, the detail closed: beside the list (the 340 × 250 panel)', async () => {
-    split.wide = true;
-    await taskRepo.create({ ...base, title: 'Formular ausfüllen' });
-    draw();
-    const aside = await screen.findByRole('complementary');
-    fireEvent.click(within(aside).getByRole('button', { name: /schließen/i }));
-    await waitFor(() => expect(screen.queryByRole('complementary')).toBeNull());
-    expect(screen.getAllByTestId('todos-picture')).toHaveLength(1);
-    expect(box()).toHaveAttribute('data-place', 'beside');
-    expect(follows(screen.getByRole('checkbox', { name: 'Formular ausfüllen' }), box())).toBe(true);
   });
 
   it('the board and the empty page: no picture', async () => {
@@ -155,16 +145,20 @@ describe('ToDos page: the lake', () => {
   });
 
   it('caption: none at 0 – no line, no room', async () => {
-    await taskRepo.create({ ...base, title: 'Formular ausfüllen' });
+    // nothing open, nothing ticked today: the still lake
+    await taskRepo.create({
+      ...base,
+      title: 'Gestern',
+      done: true,
+      completedAt: new Date(2026, 10, 2, 18).getTime(),
+    });
     draw();
-    await screen.findByRole('checkbox', { name: 'Formular ausfüllen' });
-    expect(box()).toBeVisible();
+    expect(await screen.findByTestId('todos-picture')).toBeVisible();
     expect(caption()).toBeNull();
     expect(box().querySelector('p')).toBeNull();
   });
 
   it('caption: the true number above seven (seven boats) and the link to the tab „Erledigt“', async () => {
-    await taskRepo.create({ ...base, title: 'Formular ausfüllen' });
     await ticked(12);
     draw('/todos?list=inbox');
     expect(await screen.findByText('12 heute erledigt')).toBeVisible();
@@ -203,30 +197,24 @@ describe('ToDos page: the lake', () => {
     expect(caption()).toBeNull();
   });
 
-  it('a tick on the page lets the boat sail in; an un-tick takes it away without one', async () => {
+  it('the last tick on the page brings the lake with its boats; an un-tick takes it away (QA round 7)', async () => {
     await taskRepo.create({ ...base, title: 'Formular ausfüllen' });
     await ticked(1);
     // the list itself shows the done rows ("Alle" hides them), so the un-tick happens on the page too
     draw('/todos?list=inbox');
-    const pic = await waitFor(() => within(box()).getByTestId('card-picture'));
-    await waitFor(() => expect(hulls(pic)).toBe(1));
-    expect(pic.querySelector('[data-new]')).toBeNull();
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Formular ausfüllen' }));
-    await waitFor(() => expect(hulls(pic)).toBe(2));
-    expect(pic.querySelectorAll('[data-new="sail"]').length).toBeGreaterThan(0);
     expect(await screen.findByText('2 heute erledigt')).toBeVisible();
-    // the un-tick on the page: the boat leaves, nothing plays
-    resetActs();
+    const pic = await waitFor(() => within(box()).getByTestId('card-picture'));
+    await waitFor(() => expect(hulls(pic)).toBe(2));
+    // something open again: the list carries the day
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Erledigt 1' }));
-    await waitFor(() => expect(hulls(pic)).toBe(1));
-    expect(pic.querySelector('[data-new]')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('todos-picture')).toBeNull());
   });
 
   it('midnight: the caption and the picture go back to 0 together at the minute tick', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
     try {
       setNow(() => at(23, 59));
-      await taskRepo.create({ ...base, title: 'Formular ausfüllen' });
       await ticked(1);
       draw();
       await vi.waitFor(() => expect(caption()).not.toBeNull());
@@ -241,7 +229,7 @@ describe('ToDos page: the lake', () => {
   });
 
   it('"Aufgeräumt", "Dezent" and "Bild zeigen" off: neither picture nor caption', async () => {
-    await taskRepo.create({ ...base, title: 'Formular ausfüllen' });
+    // nothing open, so only the switches keep the lake away
     await ticked(2);
     for (const step of [
       () => useUiStore.getState().setPictures('tidy'),
@@ -253,7 +241,7 @@ describe('ToDos page: the lake', () => {
     ]) {
       step();
       const r = draw();
-      await screen.findByRole('checkbox', { name: 'Formular ausfüllen' });
+      await screen.findByTestId('todos-empty');
       expect(screen.queryByTestId('todos-picture')).toBeNull();
       expect(screen.queryByTestId('card-picture')).toBeNull();
       expect(screen.queryByText('2 heute erledigt')).toBeNull();

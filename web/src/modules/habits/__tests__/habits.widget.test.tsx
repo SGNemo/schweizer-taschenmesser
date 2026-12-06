@@ -106,21 +106,22 @@ describe('habits widget: the garden', () => {
     useUiStore.getState().setPictureShown('habits', true);
   });
 
-  it('draws one plant per goal of today, and the tick marks the act before the write', async () => {
+  it('the garden only once every goal of today is done; the tick marks the act before the write (QA round 7)', async () => {
     act(() => useUiStore.getState().setPictures('playful'));
     const g = await water();
     inCard();
-    const pic = await screen.findByTestId('card-picture');
-    expect(pic).toHaveAttribute('aria-hidden', 'true');
-    await waitFor(() => expect(pic.querySelectorAll('[data-part="stem"]')).toHaveLength(1));
-    // nothing of a name reaches the picture
-    expect(pic.textContent).toBe('');
-    expect(pic.innerHTML).not.toContain('Wasser');
+    expect(await screen.findByText('Wasser trinken')).toBeVisible();
+    // a goal still open: the list carries the day, no picture beside it
+    expect(screen.queryByTestId('card-picture')).toBeNull();
     expect(actedRecently(['habits'])).toBe(false);
     await userEvent.click(screen.getByRole('button', { name: 'Wasser trinken: Erledigt' }));
     expect(actedRecently(['habits'])).toBe(true);
     await waitFor(async () => expect((await entryRepo.get(entryId(g.id, today())))?.count).toBe(1));
-    // a sprout's open day: one dot of colour, the lantern lit
+    const pic = await screen.findByTestId('card-picture');
+    expect(pic).toHaveAttribute('aria-hidden', 'true');
+    await waitFor(() => expect(pic.querySelectorAll('[data-part="stem"]')).toHaveLength(1));
+    // nothing of a name reaches the picture; all done: the lantern lit
+    expect(pic.innerHTML).not.toContain('Wasser');
     await waitFor(() =>
       expect(pic.querySelector('[data-part="lamp"]')).toHaveAttribute('data-on', '1'),
     );

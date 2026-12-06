@@ -17,6 +17,7 @@ import { donePatch, hostOf, linkOf, statusOf } from '../logic';
 import { fetchPreviewNow } from '../preview';
 import { itemRepo } from '../repo';
 import type { BookmarkItem } from '../schema';
+import { tBookmarks } from '@/strings.bookmarks';
 
 /**
  * The "⋯" entries of one saved item: edit, copy the link, filter by one of its tags (only where
@@ -47,7 +48,7 @@ export function bookmarkMenu(
       ? [
           {
             id: 'started',
-            label: t.bookmarks.markStarted,
+            label: tBookmarks.markStarted,
             onSelect: () => void itemRepo.update(item.id, { started: true, ...donePatch(false) }),
           },
         ]
@@ -56,14 +57,14 @@ export function bookmarkMenu(
       ? [
           {
             id: 'done',
-            label: t.bookmarks.markDone,
+            label: tBookmarks.markDone,
             onSelect: () => void itemRepo.update(item.id, { ...donePatch(true), started: false }),
           },
         ]
       : [
           {
             id: 'reopen',
-            label: t.bookmarks.markOpen,
+            label: tBookmarks.markOpen,
             onSelect: () => void itemRepo.update(item.id, { ...donePatch(false), started: false }),
           },
         ]),
@@ -72,17 +73,17 @@ export function bookmarkMenu(
           item.inPlan
             ? {
                 id: 'unplan',
-                label: t.bookmarks.planRemove,
+                label: tBookmarks.planRemove,
                 onSelect: () =>
-                  void undoableWithToast(t.bookmarks.planRemoved, t.bookmarks.planRemoved, () =>
+                  void undoableWithToast(tBookmarks.planRemoved, tBookmarks.planRemoved, () =>
                     itemRepo.update(item.id, { inPlan: false }),
                   ),
               }
             : {
                 id: 'plan',
-                label: t.bookmarks.planAdd,
+                label: tBookmarks.planAdd,
                 onSelect: () =>
-                  void undoableWithToast(t.bookmarks.planAdded, t.bookmarks.planAdded, () =>
+                  void undoableWithToast(tBookmarks.planAdded, tBookmarks.planAdded, () =>
                     itemRepo.update(item.id, { inPlan: true }),
                   ),
               },
@@ -93,17 +94,17 @@ export function bookmarkMenu(
       ? [
           {
             id: 'preview',
-            label: t.bookmarks.previewFetch,
+            label: tBookmarks.previewFetch,
             onSelect: () =>
               void fetchPreviewNow(item.id, item.url!).then((result) =>
                 useUiStore
                   .getState()
                   .toast(
                     result === 'ok'
-                      ? t.bookmarks.previewFetched
+                      ? tBookmarks.previewFetched
                       : result === 'unavailable'
-                        ? t.bookmarks.previewUnavailable
-                        : t.bookmarks.previewNone,
+                        ? tBookmarks.previewUnavailable
+                        : tBookmarks.previewNone,
                   ),
               ),
           },
@@ -113,11 +114,11 @@ export function bookmarkMenu(
       ? [
           {
             id: 'copy-link',
-            label: t.bookmarks.copyLink,
+            label: tBookmarks.copyLink,
             onSelect: () =>
               void getPlatform()
                 .clipboard.writeText(item.url!)
-                .then(() => useUiStore.getState().toast(t.bookmarks.linkCopied)),
+                .then(() => useUiStore.getState().toast(tBookmarks.linkCopied)),
           },
         ]
       : []),
@@ -130,16 +131,16 @@ export function bookmarkMenu(
       ? [
           {
             id: 'gift-idea',
-            label: t.bookmarks.asGift,
+            label: tBookmarks.asGift,
             onSelect: () => {
               const send = async () => {
                 await bus.emit('gift.requested', { title: item.title, url: item.url! });
-                void useUiStore.getState().toast(t.bookmarks.giftSent);
+                void useUiStore.getState().toast(tBookmarks.giftSent);
               };
               void loadModuleStates().then((states) =>
                 states.people === true
                   ? whenServicesSettled().then(send)
-                  : offerEnableModule('people', t.bookmarks.giftOff, send),
+                  : offerEnableModule('people', tBookmarks.giftOff, send),
               );
             },
           },
@@ -148,7 +149,7 @@ export function bookmarkMenu(
     ...(on.filterTag
       ? item.tags.map((tag) => ({
           id: `tag-${tag}`,
-          group: t.bookmarks.filterTags,
+          group: tBookmarks.filterTags,
           label: tag,
           onSelect: () => on.filterTag!(tag),
         }))
@@ -208,15 +209,15 @@ export function BookmarkRow({
       done={item.done}
       lead={
         <Checkbox
-          aria-label={`${t.bookmarks.done}: ${item.title}`}
+          aria-label={`${tBookmarks.done}: ${item.title}`}
           label=""
           checked={item.done}
           onChange={(e) => void itemRepo.update(item.id, donePatch(e.target.checked))}
         />
       }
       meta={[
-        t.bookmarks.kinds[item.kind],
-        statusOf(item) === 'started' ? t.bookmarks.statuses.started : undefined,
+        tBookmarks.kinds[item.kind],
+        statusOf(item) === 'started' ? tBookmarks.statuses.started : undefined,
         hostOf(item.url),
         ...(narrow ? [] : item.tags.map((x) => `#${x}`)),
       ]

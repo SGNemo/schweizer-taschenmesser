@@ -7,9 +7,9 @@ import { useSharedLiveQuery } from '@/core/modules/sharedQuery';
 import { getPlatform } from '@/core/platform';
 import { formatDay } from '@/core/time/dates';
 import { undoableWithToast } from '@/core/undo/withToast';
-import { t } from '@/strings';
 import { Button } from '@/ui';
 import styles from '../routes/invoices.module.css';
+import { tInvoices } from '@/strings.invoices';
 
 export interface LinkFact {
   label: string;
@@ -28,7 +28,7 @@ export interface LinkFact {
  */
 export function useInvoiceLinkFacts(invoiceId: string, onLeave?: () => void): LinkFact[] {
   const links = useLinks({ module: 'invoices', id: invoiceId });
-  const l = t.invoices.links;
+  const l = tInvoices.links;
 
   const byLabel = new Map<string, ReactNode[]>();
   for (const link of links ?? []) {
@@ -54,7 +54,7 @@ export function useInvoiceLinkFacts(invoiceId: string, onLeave?: () => void): Li
 }
 
 function LinkValue({ link, onLeave }: { link: ResolvedLink; onLeave?: () => void }) {
-  const l = t.invoices.links;
+  const l = tInvoices.links;
   const { state } = link;
   // An alive target shows its title of today; everywhere else the label of the time stands in.
   const name = (state.state === 'alive' && state.title) || link.link.label;

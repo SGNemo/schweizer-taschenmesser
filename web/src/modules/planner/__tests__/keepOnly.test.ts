@@ -110,7 +110,7 @@ describe('keepOnly', () => {
     expect(undoDepth()).toBe(1);
     expect(await place()).toEqual({ Wäsche: SA, Küche: SO, Pfand: SO, Zahnarzt: SA, Bad: SO });
     expect(useUiStore.getState().toasts.at(-1)?.message).toBe(
-      'Der Rest liegt auf So.\n1 bleibt: fest',
+      'Der Rest liegt auf So.\n1 bleibt am Sa',
     );
     expect(await getMeta<StartPoints>(START_KEY)).toEqual({ [SA]: 'todos:a' });
     await undoLast();

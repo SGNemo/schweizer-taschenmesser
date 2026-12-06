@@ -22,6 +22,7 @@ import { now } from '@/core/time/now';
 import { finishSteps, markStep } from '../actions';
 import { titleKey } from '../measure';
 import styles from '../routes/focus.module.css';
+import { tPlanner } from '@/strings.planner';
 
 interface Kept {
   skipped: string[];
@@ -137,7 +138,7 @@ export function StepStage({
   useEffect(() => {
     if (!current || shown.current === current.id) return;
     shown.current = current.id;
-    setSaid(t.planner.steps.announce(k, steps.length, current.title));
+    setSaid(tPlanner.steps.announce(k, steps.length, current.title));
   }, [current, k, steps.length]);
 
   const actions = useRef<HTMLDivElement>(null);
@@ -174,7 +175,7 @@ export function StepStage({
       // a step already in that state writes nothing.
       ticked.current = undefined;
       console.error('[planner] step tick failed', err);
-      useUiStore.getState().toast(t.planner.steps.failed);
+      useUiStore.getState().toast(tPlanner.steps.failed);
     } finally {
       setBusy(false);
       focusFirst();
@@ -194,7 +195,7 @@ export function StepStage({
       setKept({ ...rest, paused: false, since });
     } else setKept({ ...kept, paused: true, pausedAt: at });
     // Said too: focus stays on the same button, only its state changes.
-    setSaid(kept.paused ? t.planner.steps.resumed : t.planner.steps.paused);
+    setSaid(kept.paused ? tPlanner.steps.resumed : tPlanner.steps.paused);
   };
   // S and P only on the stage's buttons: never in a text field, never globally.
   const onKeys = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -214,7 +215,7 @@ export function StepStage({
   // question (focus lands on „Jetzt“, the heading is not read).
   const status = (
     <p className="sr-only" role="status" aria-live="polite">
-      {current ? said : t.planner.steps.skipped(open.length)}
+      {current ? said : tPlanner.steps.skipped(open.length)}
     </p>
   );
   if (!current)
@@ -226,10 +227,10 @@ export function StepStage({
         <p id="step-eyebrow" className={styles.eyebrow}>
           {title}
         </p>
-        <H className={styles.title}>{t.planner.steps.skipped(open.length)}</H>
+        <H className={styles.title}>{tPlanner.steps.skipped(open.length)}</H>
         <div ref={actions} className={`${styles.actions} ${styles.stepActions}`}>
           <Button variant="primary" onClick={() => setKept({ ...kept, skipped: [], since: now() })}>
-            {t.planner.steps.now}
+            {tPlanner.steps.now}
           </Button>
           <Button
             variant="ghost"
@@ -239,7 +240,7 @@ export function StepStage({
               close();
             }}
           >
-            {t.planner.steps.later}
+            {tPlanner.steps.later}
           </Button>
         </div>
       </section>
@@ -250,7 +251,7 @@ export function StepStage({
       {header}
       {status}
       <p id="step-eyebrow" className={styles.eyebrow}>
-        {t.planner.steps.eyebrow(title, k, steps.length)}
+        {tPlanner.steps.eyebrow(title, k, steps.length)}
       </p>
       <H key={current.id} className={`${styles.title} ${styles.stepTitle} ${styles.fadeIn}`}>
         {current.title}
@@ -263,17 +264,17 @@ export function StepStage({
           aria-disabled={busy || kept.paused}
           onClick={() => void done()}
         >
-          {last ? t.planner.steps.finish : t.planner.steps.next}
+          {last ? tPlanner.steps.finish : tPlanner.steps.next}
         </Button>
         <Button variant="ghost" aria-disabled={kept.paused} onClick={skip}>
-          {t.planner.steps.skip}
+          {tPlanner.steps.skip}
         </Button>
         <Button variant="ghost" onClick={pause}>
-          {kept.paused ? t.focus.mode.resume : t.planner.steps.pause}
+          {kept.paused ? t.focus.mode.resume : tPlanner.steps.pause}
         </Button>
       </div>
-      {kept.paused ? <p className={styles.paused}>{t.planner.steps.paused}</p> : null}
-      <p className={styles.keys}>{t.planner.steps.keys}</p>
+      {kept.paused ? <p className={styles.paused}>{tPlanner.steps.paused}</p> : null}
+      <p className={styles.keys}>{tPlanner.steps.keys}</p>
     </section>
   );
 }

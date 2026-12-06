@@ -58,8 +58,7 @@ const manifest: ModuleManifest = {
       defaultSize: 's',
       sizes: ALL_WIDGET_SIZES,
       component: () => import('./widgets/NextBirthdaysWidget'),
-      // living scenes, package 7: lampions at the fence (modules/extras.md)
-      picture: { step: 2, spot: 'party', vars: () => import('./picture') },
+      // no picture (QA round 7): the lampions showed no state the list does not; the list carries it
     },
   ],
   aiSchema,

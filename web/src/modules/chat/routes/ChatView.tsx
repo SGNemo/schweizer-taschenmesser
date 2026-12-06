@@ -9,7 +9,6 @@ import { t } from '@/strings';
 import {
   Badge,
   Button,
-  Checkbox,
   EmptyState,
   Icon,
   ItemList,
@@ -20,13 +19,14 @@ import {
 } from '@/ui';
 import { SignatureMark } from '@/ui/identity';
 import { SetupHint, useChatSetup } from '../components/SetupHint';
+import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { ThreadView } from '../components/ThreadView';
-import { expiredThreads, searchThreads, sortThreads } from '../logic';
+import { chatKeyAction } from '../keys';
+import { agentDefaults, threadUsage, expiredThreads, searchThreads, sortThreads } from '../logic';
 import { messageRepo, threadRepo } from '../repo';
 import { settings } from '../settings';
 import styles from '../chat.module.css';
-
-const c = t.chat;
+import { tChat } from '@/strings.chat';
 
 export default function ChatPage() {
   const [params, setParams] = useSearchParams();
@@ -59,7 +59,7 @@ export default function ChatPage() {
 
   async function create() {
     const row = await threadRepo.create({
-      title: c.newChat,
+      title: tChat.newChat,
       autoTitle: true,
       pinned: false,
       archived: false,
@@ -68,9 +68,31 @@ export default function ChatPage() {
       tokensIn: 0,
       tokensOut: 0,
       costUsd: 0,
+      ...agentDefaults(prefs),
     });
     setParams({ t: row.id }, { replace: false });
   }
+
+  // Ctrl+N / Alt+N: a new chat, from the list and from an open chat.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const action = chatKeyAction(e, {
+        busy: false,
+        dialogOpen: !!document.querySelector('dialog[open]'),
+        composerEmpty: false,
+        canEditLast: false,
+        canCreate: aiOn && !!prefs && setup?.needed !== true && !creating.current,
+      });
+      if (action !== 'newChat') return;
+      e.preventDefault();
+      creating.current = true;
+      void create().finally(() => {
+        creating.current = false;
+      });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   // `?new=1` (quick add) starts a chat.
   useEffect(() => {
@@ -101,9 +123,9 @@ export default function ChatPage() {
   if (!aiOn) {
     return (
       <>
-        <PageHeader title={c.title} />
+        <PageHeader title={tChat.title} />
         <EmptyState
-          title={c.aiOff}
+          title={tChat.aiOff}
           testId="chat-empty"
           motif={<SignatureMark id="bubble" size={64} />}
         />
@@ -126,11 +148,11 @@ export default function ChatPage() {
 
   return (
     <>
-      <PageHeader title={c.title}>
+      <PageHeader title={tChat.title}>
         {/* One filled action per page (C23): while the setup hint shows, it is that one and this steps back. */}
         <PageAction
           short={t.nav.plusThings.chat}
-          plusName={c.newChat}
+          plusName={tChat.newChat}
           variant={setup?.needed || isEmpty ? 'secondary' : 'primary'}
           // No AI yet: a new chat could not answer, so the set-up hint is the one step (on the phone the plus is the
           // page's action and would be a second filled button beside the hint).
@@ -138,48 +160,56 @@ export default function ChatPage() {
           onClick={() => void create()}
         >
           <Icon name="plus" size={18} />
-          {c.newChat}
+          {tChat.newChat}
         </PageAction>
+        {/* QA 7 (HD3): the rare view in the head's ⋯ beside the gear, not as a control above the list. */}
+        <StartDataMenu
+          moduleId="chat"
+          items={[
+            {
+              id: 'archived',
+              label: tChat.showArchived,
+              checked: archived,
+              onSelect: () => setArchived(!archived),
+            },
+          ]}
+        />
       </PageHeader>
       <SetupHint setup={setup} />
       {setupRead ? (
         <div className={styles.layout} data-after-hint={setup?.needed ? '' : undefined}>
           <TextField
-            label={c.search}
+            label={tChat.search}
             labelHidden
-            placeholder={c.search}
+            placeholder={tChat.search}
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          <Checkbox
-            label={c.showArchived}
-            checked={archived}
-            onChange={(e) => setArchived(e.target.checked)}
-          />
           {threads && shown.length === 0 ? (
             // No chat yet: one verb. While the set-up hint shows, that one is the next step and this stays a title.
             <EmptyState
-              title={c.empty}
+              title={tChat.empty}
               testId="chat-empty"
               motif={<SignatureMark id="bubble" size={64} />}
             >
               {isEmpty && !setup?.needed ? (
                 <Button variant="primary" onClick={() => void create()}>
-                  {c.newChat}
+                  {tChat.newChat}
                 </Button>
               ) : null}
             </EmptyState>
           ) : (
-            <ItemList label={c.title}>
+            <ItemList label={tChat.title}>
               {shown.map((x) => (
                 <ItemRow
                   key={x.id}
                   title={x.title}
+                  meta={threadUsage(x)}
                   lead={x.pinned ? <Icon name="pin" size={16} /> : undefined}
                   end={
                     <Badge tone="neutral">
-                      {x.engine === 'local' ? c.engineLocal : c.engineRouter}
+                      {x.engine === 'local' ? t.chat.engineLocal : t.chat.engineRouter}
                     </Badge>
                   }
                   onOpen={() => setParams({ t: x.id })}

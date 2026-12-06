@@ -20,6 +20,8 @@ import { itemRepo } from '../repo';
 import type { BookmarkItem } from '../schema';
 import { thinkDay } from '../services';
 import styles from './ThinkRow.module.css';
+import { tFinance } from '@/strings.finance';
+import { tBookmarks } from '@/strings.bookmarks';
 
 /** "Donnerstag, 19. November": the long form for screen readers. */
 const longDay = (d: string): string =>
@@ -30,7 +32,7 @@ function Masked() {
   return (
     <>
       <span aria-hidden="true">••••</span>
-      <span className="sr-only">{t.finance.sr.hiddenAmount}</span>
+      <span className="sr-only">{tFinance.sr.hiddenAmount}</span>
     </>
   );
 }
@@ -72,11 +74,11 @@ export function ThinkRow({
     )
   ) : null;
   const when = over ? (
-    t.bookmarks.think.over
+    tBookmarks.think.over
   ) : (
     <>
-      <span aria-hidden="true">{t.bookmarks.think.until(thinkDay(item.thinkUntil!))}</span>
-      <span className="sr-only">{t.bookmarks.think.until(longDay(item.thinkUntil!))}</span>
+      <span aria-hidden="true">{tBookmarks.think.until(thinkDay(item.thinkUntil!))}</span>
+      <span className="sr-only">{tBookmarks.think.until(longDay(item.thinkUntil!))}</span>
     </>
   );
   const meta = (
@@ -92,7 +94,7 @@ export function ThinkRow({
   );
 
   async function letGo() {
-    await undoableWithToast(t.bookmarks.think.letGo, t.bookmarks.think.letGoToast(item.title), () =>
+    await undoableWithToast(tBookmarks.think.letGo, tBookmarks.think.letGoToast(item.title), () =>
       itemRepo.update(item.id, { done: true, started: false, letGoAt: today() }),
     );
     onLetGo?.(item.id);
@@ -101,8 +103,8 @@ export function ThinkRow({
   async function longer() {
     const until = addDaysStr(today(), 7);
     await undoableWithToast(
-      t.bookmarks.think.longer,
-      t.bookmarks.think.longerToast(thinkDay(until)),
+      tBookmarks.think.longer,
+      tBookmarks.think.longerToast(thinkDay(until)),
       () => itemRepo.update(item.id, { thinkUntil: until }),
     );
   }
@@ -111,7 +113,7 @@ export function ThinkRow({
   const below = over ? (
     <div className={styles.ask} role="group" aria-labelledby={askId} data-testid="think-ask">
       <p id={askId} className={styles.askTitle}>
-        {t.bookmarks.think.ask}
+        {tBookmarks.think.ask}
       </p>
       <div className={styles.askActs}>
         {price && financeOn ? (
@@ -126,10 +128,10 @@ export function ThinkRow({
           </Button>
         ) : null}
         <Button size="sm" variant="ghost" onClick={() => void letGo()} data-testid="think-letgo">
-          {t.bookmarks.think.letGo}
+          {tBookmarks.think.letGo}
         </Button>
         <Button size="sm" variant="ghost" onClick={() => void longer()} data-testid="think-longer">
-          {t.bookmarks.think.longer}
+          {tBookmarks.think.longer}
         </Button>
       </div>
     </div>
@@ -148,7 +150,7 @@ export function ThinkRow({
       below={below}
       className={over ? styles.open : undefined}
       menu={menu}
-      menuLabel={t.bookmarks.think.menu(item.title)}
+      menuLabel={tBookmarks.think.menu(item.title)}
       rowKey={item.id}
     />
   );
@@ -163,8 +165,8 @@ export function LetGoLine({ item }: { item: Stored<BookmarkItem> }) {
   // A placeholder the amount takes, so it can be masked inside the sentence.
   const marker = '%%AMOUNT%%';
   const text = price
-    ? t.bookmarks.think.kept(item.title, marker)
-    : t.bookmarks.think.keptNoPrice(item.title);
+    ? tBookmarks.think.kept(item.title, marker)
+    : tBookmarks.think.keptNoPrice(item.title);
   const [beforeAmount, afterAmount = ''] = text.split(marker);
   return (
     <p className={styles.line} data-testid="think-kept">
@@ -191,7 +193,7 @@ export function LetGoLine({ item }: { item: Stored<BookmarkItem> }) {
           className={styles.lineLink}
           onClick={() => void navigate(`/budgets?tab=goals&deposit=1&amount=${price}`)}
         >
-          {t.bookmarks.think.toGoal}
+          {tBookmarks.think.toGoal}
         </Button>
       ) : null}
     </p>

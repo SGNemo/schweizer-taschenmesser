@@ -44,6 +44,8 @@ export const setup: Strings['setup'] = {
   checklistProgress: (done: number, total: number) => `${done} of ${total} steps done`,
   moreOpen: (n: number) => `… and ${n} more`,
   hideChecklist: 'Hide',
+  showSteps: 'Show open steps',
+  hideSteps: 'Fold steps',
   restLater: 'Rest later',
   allSteps: 'See all steps',
   questionOf: (n: number, total: number) => `Question ${n} of ${total}`,

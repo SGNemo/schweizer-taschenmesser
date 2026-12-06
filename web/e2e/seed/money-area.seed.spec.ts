@@ -160,7 +160,7 @@ async function check(page: Page, phone: boolean, theme: string) {
       const plus = page.getByTestId('bottom-plus');
       await expect
         .soft(plus, `${path}: the plus is the page's action`)
-        .toHaveAccessibleName(/\S+ eintragen$/);
+        .toHaveAccessibleName(/^Neu: \S+/);
       // Rule 5: the page starts on the first screen.
       expect.soft(r.contentY, `${path}: first content below the head`).not.toBeNull();
       expect

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { getPlatform } from '@/core/platform';
-import { t } from '@/strings';
 import { Button } from '@/ui';
 import styles from './SystemTab.module.css';
+import { tSystem } from '@/strings.system';
 
 /** What the lookup service answers; anything else counts as a failure. */
 export function parsePublicIp(body: unknown): string | null {
@@ -28,18 +28,18 @@ export function PublicIp() {
   }
   return (
     <div className={styles.section}>
-      <h3>{t.system.publicIp}</h3>
-      <p className={styles.muted}>{t.system.publicIpNote}</p>
+      <h3>{tSystem.publicIp}</h3>
+      <p className={styles.muted}>{tSystem.publicIpNote}</p>
       <div className={styles.row}>
         <Button variant="secondary" disabled={state.busy} onClick={() => void lookup()}>
-          {t.system.publicIpButton}
+          {tSystem.publicIpButton}
         </Button>
         {state.ip ? (
           <span className={styles.mono} aria-live="polite" data-testid="public-ip">
             {state.ip}
           </span>
         ) : null}
-        {state.failed ? <span role="alert">{t.system.publicIpFailed}</span> : null}
+        {state.failed ? <span role="alert">{tSystem.publicIpFailed}</span> : null}
       </div>
     </div>
   );

@@ -9,6 +9,7 @@ import { itemRepo } from '../repo';
 import { PLACES } from '../schema';
 import { settings as moduleSettings, settingsSchema } from '../settings';
 import styles from './ExpiringWidget.module.css';
+import { tPantry } from '@/strings.pantry';
 
 /** Widget variant `kacheln` (`KachelnBody`): one tile per place with its count and state in words, one context line, the most urgent item. */
 export default function ExpiringWidget() {
@@ -35,10 +36,10 @@ export default function ExpiringWidget() {
       // N08: an expired item names its best-before day ("MHD war Mo."), never a growing count.
       label:
         i.expires! < day
-          ? t.pantry.expiredOn(pastDay(i.expires!, day))
+          ? tPantry.expiredOn(pastDay(i.expires!, day))
           : dueState(i.expires!, day, { soonDays }).label,
     })),
-    ...low.map((i) => ({ id: i.id, name: i.name, label: t.pantry.lowStock })),
+    ...low.map((i) => ({ id: i.id, name: i.name, label: tPantry.lowStock })),
   ].slice(0, size === 's' ? 2 : size === 'm' ? 3 : 5);
 
   const tiles: Kachel[] = PLACES.map((p) => {
@@ -49,14 +50,14 @@ export default function ExpiringWidget() {
     return {
       key: p,
       value: String(here.length),
-      label: t.pantry.places[p] ?? p,
+      label: tPantry.places[p] ?? p,
       state: e
-        ? t.pantry.shelf.expired(e)
+        ? tPantry.shelf.expired(e)
         : s
-          ? t.pantry.shelf.soon(s)
+          ? tPantry.shelf.soon(s)
           : l
-            ? t.pantry.shelf.low(l)
-            : t.pantry.shelf.fine,
+            ? tPantry.shelf.low(l)
+            : tPantry.shelf.fine,
       // Expired and soon are a warning in words; red stays for money (FOCUS, C24).
       tone: e || s ? ('warning' as const) : undefined,
       to: '/pantry',
@@ -70,14 +71,14 @@ export default function ExpiringWidget() {
     <WidgetBody
       loading={!items}
       isEmpty={list.length === 0}
-      empty={t.pantry.widgetEmpty}
+      empty={tPantry.widgetEmpty}
       emptyAction={{ label: t.homeEmpty.pantry, to: '/pantry?new=1' }}
     >
       <KachelnBody tiles={tiles} />
       <p className={styles.context}>
         {total > 0
           ? t.widgets.expirySummary(expired, due.length - expired, low.length)
-          : t.pantry.shelf.summaryFine}
+          : tPantry.shelf.summaryFine}
       </p>
       {next.length > 0 ? (
         <ul className={styles.next}>

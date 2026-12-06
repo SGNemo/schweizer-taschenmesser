@@ -46,8 +46,10 @@ describe('PlanMarkLink (the states as drawn)', () => {
       />,
     );
     const mark = screen.getByRole('link');
-    expect(mark).toHaveTextContent('Im Plan · Mi');
-    expect(mark).toHaveAccessibleName('Im Plan · Mi – Mittwoch, 2. Dezember. Im Planer zeigen');
+    expect(mark).toHaveTextContent('Im Plan · Mi 2.12.');
+    expect(mark).toHaveAccessibleName(
+      'Im Plan · Mi 2.12. – Mittwoch, 2. Dezember. Im Planer zeigen',
+    );
     expect(mark).toHaveAttribute('href', '/planner?day=2026-12-02&item=invoices%3Ai1');
     expect(mark.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });
@@ -56,7 +58,7 @@ describe('PlanMarkLink (the states as drawn)', () => {
     const { rerender } = draw(
       <PlanMarkLink state={{ kind: 'day', date: '2026-12-02', locked: true, rowKey: 'x:1' }} />,
     );
-    expect(screen.getByRole('link')).toHaveTextContent('Im Plan · Mi · fest');
+    expect(screen.getByRole('link')).toHaveTextContent('Im Plan · Mi 2.12. · fest');
     const again = (node: React.ReactNode) => rerender(<MemoryRouter>{node}</MemoryRouter>);
     again(<PlanMarkLink state={{ kind: 'noDay', rowKey: 'lists:l1' }} />);
     expect(screen.getByRole('link')).toHaveTextContent('Im Plan · noch ohne Tag');
@@ -65,7 +67,7 @@ describe('PlanMarkLink (the states as drawn)', () => {
     );
     expect(screen.getByRole('link')).toHaveAttribute('href', '/planner?item=lists%3Al1');
     again(<PlanMarkLink state={{ kind: 'passed', date: '2026-11-23', rowKey: 'x:1' }} />);
-    expect(screen.getByRole('link')).toHaveTextContent('Im Plan · war Mo');
+    expect(screen.getByRole('link')).toHaveTextContent('Im Plan · war Mo 23.11.');
     expect(screen.getByRole('link')).toHaveAttribute('href', '/planner?tab=open&item=x%3A1');
     again(
       <PlanMarkLink
@@ -78,7 +80,9 @@ describe('PlanMarkLink (the states as drawn)', () => {
         }}
       />,
     );
-    expect(screen.getByRole('link')).toHaveTextContent('Im Plan · Mi · in „Finanzen checken“');
+    expect(screen.getByRole('link')).toHaveTextContent(
+      'Im Plan · Mi 2.12. · in „Finanzen checken“',
+    );
   });
 
   it('not in the plan, or still loading: nothing', () => {
@@ -95,7 +99,7 @@ describe('PlanMarkLink (the states as drawn)', () => {
     draw(<PlanMarkWords state={{ kind: 'passed', date: '2026-11-23', rowKey: 'todos:t1' }} />);
     const words = screen.getByTestId('plan-mark');
     expect(words.tagName).toBe('SPAN');
-    expect(words).toHaveTextContent('Im Plan · war Mo');
+    expect(words).toHaveTextContent('Im Plan · war Mo 23.11.');
     expect(words.querySelector('svg')).toBeNull();
     expect(screen.queryByRole('link')).toBeNull();
   });
@@ -111,7 +115,7 @@ describe('PlanMark (live)', () => {
     await place('subscriptions:s1:2026-12-03', '2026-12-02');
     draw(<PlanMark module="subscriptions" id="s1" />);
     const mark = await screen.findByRole('link');
-    expect(mark).toHaveTextContent('Im Plan · Mi');
+    expect(mark).toHaveTextContent('Im Plan · Mi 2.12.');
     expect(mark).toHaveAttribute(
       'href',
       '/planner?day=2026-12-02&item=subscriptions%3As1%3A2026-12-03',

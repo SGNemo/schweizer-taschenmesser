@@ -1,7 +1,8 @@
 import { formatNumber } from '@/core/i18n/format';
 import type { Strings } from '@/strings';
+import type { DiskStrings } from '@/strings.disk';
 
-export const disk: Strings['disk'] = {
+export const disk: Strings['disk'] & DiskStrings = {
   meta: {
     name: 'This PC',
     description:

@@ -1,10 +1,10 @@
 import { formatMoney } from '@/core/money';
 import { getPlatform } from '@/core/platform';
 import { useUiStore } from '@/stores/ui';
-import { t } from '@/strings';
 import { formatIban } from './iban';
 import { paymentBlock, remainingMinor } from './logic';
 import type { Invoice } from './schema';
+import { tInvoices } from '@/strings.invoices';
 
 /** Copies payee, IBAN, reference and the amount still to pay as one block for the banking app. */
 export async function copyPaymentData(
@@ -13,7 +13,7 @@ export async function copyPaymentData(
     'payee' | 'iban' | 'bic' | 'reference' | 'amountMinor' | 'payments' | 'currency'
   >,
 ): Promise<void> {
-  const l = t.invoices.ext.pay;
+  const l = tInvoices.ext.pay;
   const text = paymentBlock(i, formatMoney(remainingMinor(i), i.currency), {
     recipient: l.recipient,
     iban: l.iban,
@@ -27,7 +27,7 @@ export async function copyPaymentData(
 
 export async function copyIban(iban: string): Promise<void> {
   await getPlatform().clipboard.writeText(formatIban(iban));
-  useUiStore.getState().toast(t.invoices.ext.pay.ibanCopied);
+  useUiStore.getState().toast(tInvoices.ext.pay.ibanCopied);
 }
 
 /** Largest file kept with an invoice (the store is on this device only). */

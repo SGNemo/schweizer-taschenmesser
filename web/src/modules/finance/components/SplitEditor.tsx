@@ -2,6 +2,7 @@ import { formatMoney, formatMoneyInput, parseMoney } from '@/core/money';
 import { t } from '@/strings';
 import { Button, Icon, patternStyles, SelectField, TextField } from '@/ui';
 import styles from '../routes/finance.module.css';
+import { tFinance } from '@/strings.finance';
 
 /** One row of the editor: the amount stays a string while it is typed. */
 export interface SplitRow {
@@ -59,7 +60,7 @@ export function SplitEditor({
             value={r.categoryId}
             onChange={(ev) => set(i, { categoryId: ev.target.value })}
           >
-            <option value="">{t.finance.noCategory}</option>
+            <option value="">{tFinance.noCategory}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}

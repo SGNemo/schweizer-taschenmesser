@@ -33,6 +33,16 @@ beforeEach(async () => {
 afterEach(() => setNow());
 
 describe('budget rows', () => {
+  it("forecasts only from the period's 10th day (QA 7 G6): no rent × 30 on the 1st", async () => {
+    await budget('rent', { categoryId: 'home', monthlyLimitMinor: 90000 });
+    await booking('t1', { categoryId: 'home', amountMinor: 85000, date: '2026-09-01' });
+    const on = async (day: string) => (await loadBudgetRows('2026-09', day, true)).rows[0]!;
+    expect((await on('2026-09-01')).projected).toBeUndefined();
+    expect((await on('2026-09-09')).projected).toBeUndefined();
+    // Day 10 of 30: 85.000 ÷ 10 × 30.
+    expect((await on('2026-09-10')).projected).toBe(255000);
+  });
+
   it('leaves the rows empty while finance is off, lists the categories when there is no budget yet', async () => {
     await budget('b1', {});
     expect((await loadBudgetRows('2026-09', '2026-09-15', false)).rows).toEqual([]);

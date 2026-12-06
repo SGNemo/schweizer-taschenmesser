@@ -1,6 +1,7 @@
 import { noOnboarding } from '@/core/importer/types';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
 import { t } from '@/strings';
+import { chatShortcuts } from './keys';
 import { migrations } from './migrations';
 import { messageSchema, threadSchema } from './schema';
 import { settings } from './settings';
@@ -24,7 +25,7 @@ const manifest: ModuleManifest = {
     head: 'standard',
     signature: 'bubble',
   },
-  version: 1,
+  version: 2,
   dataApi: false,
   get description() {
     return t.chat.meta.description;
@@ -66,6 +67,8 @@ const manifest: ModuleManifest = {
   order: 90,
   contributions: {
     onboarding: noOnboarding,
+    // Its keys in the `?` sheet: texts only, the handlers stay on the pages.
+    shortcuts: chatShortcuts,
     quickAdd: [
       {
         id: 'chat',

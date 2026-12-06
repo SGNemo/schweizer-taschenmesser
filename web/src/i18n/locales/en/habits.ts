@@ -1,10 +1,11 @@
 import type { Strings } from '@/strings';
+import type { HabitsStrings } from '@/strings.habits';
 
-export const habits: Strings['habits'] = {
+export const habits: Strings['habits'] & HabitsStrings = {
   meta: {
     name: 'Habits',
     description:
-      'Daily and weekly goals with rings – a tick or a number like "8 glasses", with rest days, history and reminders that stop once the day\'s goal is met.',
+      'Goals to count, daily or weekly – a tick or a number like "8 glasses", with rings, rest days and history. Recurring steps to tick off are Routines.',
     quickAdd: 'Habit',
     widget: 'Done today',
     settings: {

@@ -65,6 +65,20 @@ export function showChecklist(state: SetupState, list: Checklist): boolean {
   return list.open.length > 0;
 }
 
+/**
+ * Whether the overview's setup line shows (QA round 7, Ü3): `showChecklist`, and not once modules hold entries –
+ * unless the move from another app („Umzug“, which brings entries by design) is still open.
+ */
+export function showChecklistLine(
+  state: SetupState,
+  list: Checklist,
+  hasEntries: boolean,
+): boolean {
+  return (
+    showChecklist(state, list) && (!hasEntries || list.open.some((i) => i.id === MIGRATE_STEP_ID))
+  );
+}
+
 /** Live checklist; `undefined` until the applicable steps are known. */
 export function useChecklist(steps: readonly SetupStepDef[] = allSetupSteps) {
   const state = useSetupState();

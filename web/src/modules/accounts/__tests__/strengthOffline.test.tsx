@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { t } from '@/strings';
 import type * as Vault from '../vault';
+import { tAccounts } from '@/strings.accounts';
 
 /** Offline before first use: the dictionary import fails until the network is back. */
 const net = vi.hoisted(() => ({ offline: true, imports: 0 }));
@@ -38,11 +38,11 @@ describe('strength offline before the dictionaries ever loaded', () => {
       const { SetupScreen } = await import('../components/SetupScreen');
       render(<SetupScreen />);
       const pw = 'zehn-zeichen-lang';
-      fireEvent.change(screen.getByLabelText(t.accounts.setup.password), { target: { value: pw } });
-      fireEvent.change(screen.getByLabelText(t.accounts.setup.confirm), { target: { value: pw } });
-      fireEvent.click(screen.getByRole('button', { name: t.accounts.setup.create }));
+      fireEvent.change(screen.getByLabelText(tAccounts.setup.password), { target: { value: pw } });
+      fireEvent.change(screen.getByLabelText(tAccounts.setup.confirm), { target: { value: pw } });
+      fireEvent.click(screen.getByRole('button', { name: tAccounts.setup.create }));
       await waitFor(() => expect(vault.created).toEqual([pw]), { timeout: SLOW / 2 });
-      expect(screen.queryByText(t.accounts.lock.corrupt)).toBeNull();
+      expect(screen.queryByText(tAccounts.lock.corrupt)).toBeNull();
       expect(screen.queryByTestId('weak-password')).toBeNull();
     },
     SLOW,

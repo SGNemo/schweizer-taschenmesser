@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { ready, showPreview } from './helpers';
+import { planEnter, ready, showPreview } from './helpers';
 
 /**
  * Planner rethink, package 5 – moving: drag a row onto a day of the band or the grid (mouse; touch after a long
@@ -48,11 +48,10 @@ async function enablePlanner(page: Page) {
 }
 
 async function enter(page: Page, text: string) {
-  const field = page.getByRole('textbox', { name: 'Eintragen oder sagen', exact: true });
-  await field.fill(text);
-  await field.press('Enter');
-  await expect(page.getByRole('status').filter({ hasText: 'Liegt auf' })).toBeVisible();
-  await expect(field).toHaveValue('');
+  await planEnter(page, text);
+  // The desktop's toast; the phone's line was read inside the sheet (`planEnter`).
+  if ((page.viewportSize()?.width ?? 1280) >= 900)
+    await expect(page.getByRole('status').filter({ hasText: 'Liegt auf' })).toBeVisible();
 }
 
 /** `date` of every stored planner row, by the title of its ToDo. */
@@ -213,15 +212,15 @@ test.describe('Planer: Bewegen (package 5)', () => {
       await page.keyboard.press('m');
       const dialog = page.getByRole('dialog', { name: 'Verschieben: Keller' });
       await expect(dialog).toBeVisible();
+      // The focus starts on „Heute“ (QA 7 P16); the week's days follow one week (P31).
+      await expect(dialog.getByRole('button', { name: 'Heute', exact: true })).toBeFocused();
       await dialog.getByRole('button', { name: 'Mo 9.', exact: true }).focus();
       await page.keyboard.press('ArrowRight');
       await page.keyboard.press('ArrowRight');
       await expect(dialog.getByRole('button', { name: 'Mi 11.', exact: true })).toBeFocused();
-      await page.keyboard.press('ArrowDown');
-      await expect(dialog.getByRole('button', { name: 'Mi 18.', exact: true })).toBeFocused();
       await page.keyboard.press('Enter');
       await expect(dialog).toHaveCount(0);
-      await expect.poll(() => rowDays(page)).toEqual({ ...before, Keller: '2026-11-18' });
+      await expect.poll(() => rowDays(page)).toEqual({ ...before, Keller: '2026-11-11' });
     });
 
     test('„Auswählen“ on the day sheet: one day for all, one undo', async ({ page }) => {

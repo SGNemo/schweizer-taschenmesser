@@ -56,6 +56,7 @@ import { KINDS } from '../schema';
 import { HeroFigure, HeroSlot, SignatureMark } from '@/ui/identity';
 import { useStartDataItems } from '@/core/importer/StartDataMenu';
 import styles from './bookmarks.module.css';
+import { tBookmarks } from '@/strings.bookmarks';
 
 /** The Web Share Target sends `title`, `text` and `url`; some apps put the link into `text`. */
 function sharedDraft(params: URLSearchParams): {
@@ -133,7 +134,7 @@ export default function BookmarksPage() {
     return [...n.entries()]
       .sort((a, b) => b[1] - a[1])
       .slice(0, 3)
-      .map(([k, c]) => `${c} ${t.bookmarks.kinds[k] ?? k}`)
+      .map(([k, c]) => `${c} ${tBookmarks.kinds[k] ?? k}`)
       .join(' · ');
   }, [openItems]);
   // "Lesezeichen": links as tiles, the first tag is the group (the former "Apps & Links").
@@ -173,7 +174,7 @@ export default function BookmarksPage() {
         ? [
             {
               id: 'think',
-              label: t.bookmarks.think.group,
+              label: tBookmarks.think.group,
               count: thinking.length,
               children: (
                 <div data-testid="bookmarks-think">
@@ -213,10 +214,10 @@ export default function BookmarksPage() {
         id: g.id,
         label:
           grouping === 'recent'
-            ? t.bookmarks.recent[g.id as keyof typeof t.bookmarks.recent]
+            ? tBookmarks.recent[g.id as keyof typeof tBookmarks.recent]
             : grouping === 'kind'
-              ? t.bookmarks.kinds[g.id]!
-              : g.tag || t.bookmarks.noGroup,
+              ? tBookmarks.kinds[g.id]!
+              : g.tag || tBookmarks.noGroup,
         count: g.items.length,
         children:
           prefs.view === 'cards' ? (
@@ -264,42 +265,42 @@ export default function BookmarksPage() {
   const listMenu: RowMenuItem[] = [
     ...(['list', 'cards'] as const).map((v) => ({
       id: `layout-${v}`,
-      group: t.bookmarks.tabsLabel,
+      group: tBookmarks.tabsLabel,
       label: v === 'list' ? t.bookmarks.viewList : t.bookmarks.viewCards,
       checked: prefs.view === v,
       onSelect: () => void setPrefs({ view: v }),
     })),
     ...(['open', 'done', 'all'] as const).map((v) => ({
       id: `view-${v}`,
-      group: t.bookmarks.view,
-      label: t.bookmarks.views[v],
+      group: tBookmarks.view,
+      label: tBookmarks.views[v],
       checked: filter.view === v,
       onSelect: () => setFilter({ ...filter, view: v }),
     })),
     ...(['all', ...KINDS] as const).map((k) => ({
       id: `kind-${k}`,
-      group: t.bookmarks.kind,
-      label: k === 'all' ? t.bookmarks.allKinds : t.bookmarks.kinds[k]!,
+      group: tBookmarks.kind,
+      label: k === 'all' ? tBookmarks.allKinds : tBookmarks.kinds[k]!,
       checked: filter.kind === k,
       onSelect: () => setFilter({ ...filter, kind: k }),
     })),
     ...tags.map(([tag, n]) => ({
       id: `tag-${tag}`,
-      group: t.bookmarks.filterTags,
+      group: tBookmarks.filterTags,
       label: `${tag} (${n})`,
       checked: sameTag(filter.tag, tag),
       onSelect: () => filterTag(tag),
     })),
     ...SORTS.map((m) => ({
       id: `sort-${m}`,
-      group: t.bookmarks.sortBy,
+      group: tBookmarks.sortBy,
       label: t.bookmarks.sorts[m],
       checked: prefs.sort === m,
       onSelect: () => void setPrefs({ sort: m satisfies SortMode }),
     })),
     ...GROUPINGS.map((g) => ({
       id: `group-${g}`,
-      group: t.bookmarks.groupBy,
+      group: tBookmarks.groupBy,
       label: t.bookmarks.groupings[g],
       checked: grouping === g,
       onSelect: () => void setPrefs({ groupBy: g }),
@@ -310,18 +311,18 @@ export default function BookmarksPage() {
     ...(linksView ? [] : listMenu),
     {
       id: 'advanced',
-      group: t.bookmarks.moreOptions,
+      group: tBookmarks.moreOptions,
       label: tx.switchLabel,
       checked: advanced,
       onSelect: () => setAdvanced(!advanced),
     },
-    ...startItems.map((i) => ({ ...i, group: t.bookmarks.moreOptions })),
+    ...startItems.map((i) => ({ ...i, group: tBookmarks.moreOptions })),
   ];
   // Nothing saved yet: the empty state holds the one filled button, the head's action steps back.
   const isEmpty = !!items && (linksView ? links.length === 0 && !filter.query : items.length === 0);
   const activeFilters = [
-    filter.view !== 'open' ? t.bookmarks.views[filter.view] : '',
-    filter.kind !== 'all' ? t.bookmarks.kinds[filter.kind]! : '',
+    filter.view !== 'open' ? tBookmarks.views[filter.view] : '',
+    filter.kind !== 'all' ? tBookmarks.kinds[filter.kind]! : '',
     filter.tag ? `#${filter.tag}` : '',
   ].filter(Boolean);
 
@@ -330,24 +331,24 @@ export default function BookmarksPage() {
       {items && items.length > 0 ? (
         <HeroSlot area="figure">
           <HeroFigure
-            label={t.bookmarks.title}
+            label={tBookmarks.title}
             value={String(openItems.length)}
-            unit={t.bookmarks.figureUnit(openItems.length)}
+            unit={tBookmarks.figureUnit(openItems.length)}
             detail={kindLine || undefined}
             testId="bookmarks-open"
           />
         </HeroSlot>
       ) : null}
       <PageHeader
-        title={t.bookmarks.title}
+        title={tBookmarks.title}
         besideContent
         views={
           <Tabs
-            label={t.bookmarks.tabsLabel}
+            label={tBookmarks.tabsLabel}
             value={linksView ? 'links' : 'list'}
             options={[
-              { value: 'list', label: t.bookmarks.tabList },
-              { value: 'links', label: t.bookmarks.tabLinks },
+              { value: 'list', label: tBookmarks.tabList },
+              { value: 'links', label: tBookmarks.tabLinks },
             ]}
             onChange={(id) => setView(id === 'links' ? 'links' : 'list')}
           />
@@ -359,10 +360,10 @@ export default function BookmarksPage() {
           onClick={() => setTarget(linksView ? { draft: true, kind: 'link' } : { draft: true })}
         >
           <Icon name="plus" size={18} />
-          {linksView ? t.bookmarks.addLink : t.bookmarks.add}
+          {linksView ? tBookmarks.addLink : tBookmarks.add}
         </PageAction>
         <RowMenu
-          label={t.bookmarks.moreOptions}
+          label={tBookmarks.moreOptions}
           open={menuOpen}
           onOpenChange={setMenuOpen}
           items={pageMenu}
@@ -373,9 +374,9 @@ export default function BookmarksPage() {
       <div className={styles.search}>
         {isEmpty ? null : (
           <TextField
-            label={t.bookmarks.search}
+            label={tBookmarks.search}
             labelHidden
-            placeholder={t.bookmarks.search}
+            placeholder={tBookmarks.search}
             type="search"
             data-list-search
             value={filter.query}
@@ -385,12 +386,12 @@ export default function BookmarksPage() {
       </div>
       {!linksView && activeFilters.length > 0 ? (
         <p className={styles.note} data-testid="bookmarks-filter">
-          {t.bookmarks.showing(activeFilters.join(' · '))}
+          {tBookmarks.showing(activeFilters.join(' · '))}
           <Button
             variant="ghost"
             onClick={() => setFilter({ ...filter, view: 'open', kind: 'all', tag: undefined })}
           >
-            {t.bookmarks.showAll}
+            {tBookmarks.showAll}
           </Button>
         </p>
       ) : null}
@@ -399,21 +400,21 @@ export default function BookmarksPage() {
         <>
           {items && links.length === 0 ? (
             <EmptyState
-              title={t.bookmarks.linksEmpty}
+              title={tBookmarks.linksEmpty}
               testId="bookmarks-empty"
               motif={<SignatureMark id="pinboard" size={64} />}
             >
               {filter.query ? null : (
                 <Button variant="primary" onClick={() => setTarget({ draft: true, kind: 'link' })}>
-                  {t.bookmarks.addLink}
+                  {tBookmarks.addLink}
                 </Button>
               )}
             </EmptyState>
           ) : null}
           {links.map(([group, list]) => (
-            <section key={group || '-'} aria-label={group || t.bookmarks.noGroup}>
-              <h2>{group || t.bookmarks.noGroup}</h2>
-              <ItemList layout="grid" label={group || t.bookmarks.noGroup}>
+            <section key={group || '-'} aria-label={group || tBookmarks.noGroup}>
+              <h2>{group || tBookmarks.noGroup}</h2>
+              <ItemList layout="grid" label={group || tBookmarks.noGroup}>
                 {list.map((i) => {
                   const link = linkOf(i.url);
                   return (
@@ -435,13 +436,13 @@ export default function BookmarksPage() {
       ) : null}
       {linksView ? null : items && shown.length === 0 ? (
         <EmptyState
-          title={items.length === 0 ? t.bookmarks.empty : t.bookmarks.emptyFiltered}
+          title={items.length === 0 ? tBookmarks.empty : tBookmarks.emptyFiltered}
           testId="bookmarks-empty"
           motif={<SignatureMark id="pinboard" size={64} />}
         >
           {items.length === 0 ? (
             <Button variant="primary" onClick={() => setTarget({ draft: true })}>
-              {t.bookmarks.emptyAction}
+              {tBookmarks.emptyAction}
             </Button>
           ) : null}
         </EmptyState>
@@ -453,7 +454,7 @@ export default function BookmarksPage() {
         <GroupedList
           listId={`bookmarks-${grouping}`}
           groups={[...thinkGroupEntry, ...groups]}
-          label={t.bookmarks.title}
+          label={tBookmarks.title}
         />
       )}
 

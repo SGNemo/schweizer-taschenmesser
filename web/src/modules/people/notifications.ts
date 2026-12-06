@@ -2,10 +2,10 @@ import { notDeleted } from '@/core/db/repo';
 import type { NotificationSource } from '@/core/modules/types';
 import { getSettings } from '@/core/settings/settings';
 import { addDaysStr, toDateString, toEpoch } from '@/core/time/dates';
-import { t } from '@/strings';
 import { birthdaysInRange, birthdayTitle, dayBefore } from './logic';
 import { personRepo } from './repo';
 import { settings, settingsSchema } from './settings';
+import { tPeople } from '@/strings.people';
 
 const DAY_MS = 86_400_000;
 
@@ -23,7 +23,7 @@ const source: NotificationSource = async ({ from, to }) => {
         key: `birthday:${p.id}:${date}`,
         at: toEpoch(dayBefore(date, lead), prefs.remindTime),
         title: birthdayTitle(p.name, p.birthday!, date),
-        body: lead === 0 ? t.people.today : t.people.inDays(lead),
+        body: lead === 0 ? tPeople.today : tPeople.inDays(lead),
         url: `/people?person=${p.id}`,
       }));
     })

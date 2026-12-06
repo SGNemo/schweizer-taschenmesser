@@ -101,20 +101,19 @@ test.describe('Module identity', () => {
           `${path} @${width}: the title row starts at the page edge`,
         ).toBeLessThan(1);
       }
-      // The stage keeps its slot: the frame's own signature (the sky mark) or the page's block, on the stage.
+      // The stage keeps its slot for the page's block; the frame draws no lone mark of its own (QA 7 W6), and the
+      // title row stands on plain ground, not on the picture.
       await ready(page, '/weather');
       const stage = page.getByTestId('module-frame');
       await expect(stage, `/weather @${width}`).toHaveAttribute('data-head', 'stage');
       await expect(stage, `/weather @${width}`).toHaveAttribute('data-slot', 'L');
-      await expect(stage.getByTestId('module-signature'), `/weather @${width}`).toBeVisible();
-      const slot = await startOf('[data-testid="module-signature"]');
-      expect(
-        slot!,
-        `/weather @${width}: the slot starts within 40 rem of the page's left edge`,
-      ).toBeLessThanOrEqual(40);
-      expect(slot!, `/weather @${width}: the slot is not left of the page`).toBeGreaterThanOrEqual(
-        -1,
+      await expect(stage.locator('[data-testid="module-signature"] [data-signature]')).toHaveCount(
+        0,
       );
+      await expect(
+        stage.getByTestId('module-stage').getByTestId('module-title-row'),
+        `/weather @${width}`,
+      ).toHaveCount(0);
     }
     // Phone: nothing a page brings for the old slot is display: none, wherever it lies now. Notes and chat bring
     // their own blocks, which used to hide themselves below 720 px.
@@ -136,8 +135,9 @@ test.describe('Module identity', () => {
       await ready(page, path);
       const frame = page.getByTestId('module-frame');
       const stage = (await frame.getAttribute('data-head')) === 'stage';
-      if (stage) await expect(frame.getByTestId('module-signature'), `${path} @412`).toBeVisible();
-      else await expect(frame.getByTestId('module-signature'), `${path} @412`).toHaveCount(0);
+      // The stage's slot is empty without a place (no lone mark, QA 7 W6); a standard head has none.
+      if (!stage)
+        await expect(frame.getByTestId('module-signature'), `${path} @412`).toHaveCount(0);
       // Empty slot targets are hidden by design; anything with content must stay.
       const hidden = await page.evaluate(() =>
         [
@@ -153,7 +153,7 @@ test.describe('Module identity', () => {
           .map((e) => e.tagName.toLowerCase() + '.' + String(e.className).split(' ')[0]),
       );
       expect(hidden, `${path} @412: hidden parts of the signature`).toEqual([]);
-      if (stage) {
+      if (stage && (await frame.getByTestId('module-signature').isVisible())) {
         // On the stage the slot is as tall as its block, never a flex basis turned into height.
         const slotHeight = await frame.getByTestId('module-signature').evaluate((el) => {
           const own = el.getBoundingClientRect().height;
