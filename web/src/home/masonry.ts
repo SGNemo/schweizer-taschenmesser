@@ -138,12 +138,21 @@ const PACK_PROPS = [
   'grid-row-end',
 ] as const;
 
+/**
+ * The height a card is stretched to (`pack.ts`, rule 3), written inline. A pack takes it off before it measures (a
+ * card's own height is read) and writes it with the final places only. Not through an attribute on the grid with a
+ * `> *` rule: such a rule makes the browser restyle the grid's whole subtree (every picture) on each pack.
+ */
+const FILL_PROP = 'min-height';
+
 /** Removes the packing: the grid flows by its CSS again (one column, edit mode, unmount). */
 export function clearPack(grid: HTMLElement): void {
   grid.removeAttribute('data-packed');
   grid.removeAttribute('data-pack-rounds');
-  for (const el of Array.from(grid.children) as HTMLElement[])
+  for (const el of Array.from(grid.children) as HTMLElement[]) {
     for (const prop of PACK_PROPS) el.style.removeProperty(prop);
+    el.style.removeProperty(FILL_PROP);
+  }
 }
 
 /** A child's span by its CSS (size class, `1 / -1` of a heading), from its computed `grid-column-start/end`. */
@@ -165,15 +174,17 @@ function writtenSpans(kids: readonly HTMLElement[]): number[] {
   return kids.map((el) => Number(/span\s+(\d+)/.exec(el.style.gridColumnEnd)?.[1] ?? NaN));
 }
 
-/** Writes the places (only the properties that change) and `data-packed`. */
+/** Writes the places (only the properties that change) and `data-packed`; `gap` given: each card's stretched height too. */
 function writePlaces(
   grid: HTMLElement,
   kids: readonly HTMLElement[],
   places: readonly PackPlace[],
+  gap?: number,
 ) {
   if (!grid.hasAttribute('data-packed')) grid.setAttribute('data-packed', '');
   kids.forEach((el, i) => {
     const p = places[i]!;
+    if (gap !== undefined) el.style.setProperty(FILL_PROP, `${Math.max(0, p.rows - gap)}px`);
     const want = [String(p.col + 1), `span ${p.span}`, String(p.row + 1), `span ${p.rows}`];
     const have = [
       el.style.gridColumnStart,
@@ -202,6 +213,8 @@ export function packElement(grid: HTMLElement, complete: boolean): number {
   const kids = (Array.from(grid.children) as HTMLElement[]).filter(
     (el) => getComputedStyle(el).display !== 'none',
   );
+  // Heights are read without the stretch; the final write puts it back (same task, never painted without it).
+  for (const el of kids) el.style.removeProperty(FILL_PROP);
   // The CSS span and the grid's own columns, without the inline placement (one pass): take it off, read, put it back.
   // With it on, places written for more columns (before the window got narrower) would add implicit columns (cards
   // with a fixed row that overlap in it are put side by side), and the grid would count them as its own.
@@ -230,6 +243,8 @@ export function packElement(grid: HTMLElement, complete: boolean): number {
       gap,
       { complete, deadSpace },
     );
+  const write = (places: readonly PackPlace[], final = false) =>
+    writePlaces(grid, kids, places, final ? gap : undefined);
   let heights = measure();
   const plain = pack(heights, false);
   let measuredAt = spansOf(plain);
@@ -241,18 +256,19 @@ export function packElement(grid: HTMLElement, complete: boolean): number {
     return start >= 1 && start + span - 1 <= cols;
   });
   if (!fits || !sameSpans(writtenSpans(kids), measuredAt)) {
-    writePlaces(grid, kids, plain);
+    write(plain);
     heights = measure();
   }
   for (let round = 1; round <= PACK_ROUNDS; round++) {
     const places = pack(heights);
-    writePlaces(grid, kids, places);
-    if (sameSpans(spansOf(places), measuredAt)) return round;
+    const agreed = sameSpans(spansOf(places), measuredAt);
+    write(places, agreed);
+    if (agreed) return round;
     measuredAt = spansOf(places);
     heights = measure();
   }
-  writePlaces(grid, kids, plain);
-  writePlaces(grid, kids, pack(measure(), false));
+  write(plain);
+  write(pack(measure(), false), true);
   return PACK_ROUNDS + 1;
 }
 
