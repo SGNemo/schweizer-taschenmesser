@@ -500,6 +500,26 @@ test.describe('Karten & Orte', () => {
     const field = page.getByLabel('Kartendatei (Adresse)');
     await field.fill('https://maps.example/nemostadt.pmtiles');
     await field.blur();
+    // The save is asynchronous: leaving the page before it landed would drop it.
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            new Promise<string>((resolve, reject) => {
+              const open = indexedDB.open('taschenmesser');
+              open.onerror = () => reject(open.error);
+              open.onsuccess = () => {
+                const req = open.result.transaction('_settings').objectStore('_settings').getAll();
+                req.onsuccess = () => {
+                  open.result.close();
+                  resolve(JSON.stringify(req.result));
+                };
+                req.onerror = () => reject(req.error);
+              };
+            }),
+        ),
+      )
+      .toContain('https://maps.example/nemostadt.pmtiles');
     await ready(page, '/settings/module/maps');
     await expect(page.getByLabel('Kartendatei (Adresse)')).toHaveValue(
       'https://maps.example/nemostadt.pmtiles',
