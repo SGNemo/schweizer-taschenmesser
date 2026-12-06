@@ -63,6 +63,9 @@ describe('strength offline before the dictionaries ever loaded', () => {
       expect(screen.queryByRole('alert')).toBeNull();
       expect(onMeasured).toHaveBeenLastCalledWith(undefined);
 
+      // The note is in the DOM before the meter's passive effect attached its `online` listener: flush the
+      // effects first, or on a busy machine the event fires into nothing and nothing is measured again.
+      await act(async () => {});
       net.offline = false;
       act(() => {
         window.dispatchEvent(new Event('online'));

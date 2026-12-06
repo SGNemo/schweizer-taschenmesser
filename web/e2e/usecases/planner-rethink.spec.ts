@@ -337,22 +337,39 @@ class Hand {
         [b.x + b.width / 2, b.y + b.height / 2, to] as [number, number, string],
       );
     };
-    for (let i = 0; i < 100; i++) {
-      if (await reachable()) break;
-      await this.page.mouse.move(a.x + 30, 10);
-      await this.page.waitForTimeout(50);
+    // The day under the pointer, as the drop reads it.
+    const under = (x: number, y: number) =>
+      this.page.evaluate(
+        ([px, py]) =>
+          document
+            .elementFromPoint(px!, py!)
+            ?.closest('[data-drop-date]')
+            ?.getAttribute('data-drop-date'),
+        [x, y] as [number, number],
+      );
+    // On a slow machine the page scrolls on for a few frames after the tile came into reach, until the pointer has
+    // left the edge zone, and the band can slide under the page's sticky head: then rest at the edge again and aim
+    // anew. Released only once the day is under the pointer.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      for (let i = 0; i < 100; i++) {
+        if (await reachable()) break;
+        await this.page.mouse.move(a.x + 30, 10);
+        await this.page.waitForTimeout(50);
+      }
+      // Out of the edge zone before aiming: near an edge the page scrolls on every frame while the pointer rests,
+      // so the tile measured above may have moved by the time the pointer gets there.
+      await this.page.mouse.move(a.x + 30, height / 2, { steps: 2 });
+      let b = (await tile.boundingBox())!;
+      for (let i = 0; i < 20; i++) {
+        await this.page.waitForTimeout(100);
+        const now = (await tile.boundingBox())!;
+        if (now.y === b.y) break;
+        b = now;
+      }
+      const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+      await this.page.mouse.move(x, y, { steps: 6 });
+      if ((await under(x, y)) === to) break;
     }
-    // Out of the edge zone before aiming: near an edge the page scrolls on every frame while the pointer rests, so
-    // on a slow machine the tile measured above has moved by the time the pointer gets there.
-    await this.page.mouse.move(a.x + 30, height / 2, { steps: 2 });
-    let b = (await tile.boundingBox())!;
-    for (let i = 0; i < 20; i++) {
-      await this.page.waitForTimeout(100);
-      const now = (await tile.boundingBox())!;
-      if (now.y === b.y) break;
-      b = now;
-    }
-    await this.page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 });
     await this.page.mouse.up();
     // Done only when the stored plan has it on that day.
     return expect
