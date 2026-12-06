@@ -143,12 +143,18 @@ test.describe('Calm ToDo page (focus audit 2, package 2b)', () => {
     // The module switch of the phone head: a tap on the title lands on the switch, and the title row is 44 px high.
     const switchBtn = page.getByRole('button', { name: /Modul wechseln$/ });
     if (await switchBtn.count()) {
-      const hit = await page.locator('main h1, header h1').first().evaluate((h1) => {
-        const r = h1.getBoundingClientRect();
-        const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-        const block = h1.closest('[data-switch="true"]')!.getBoundingClientRect();
-        return { onSwitch: !!at?.closest('[aria-label$="Modul wechseln"]'), blockHeight: block.height };
-      });
+      const hit = await page
+        .locator('main h1, header h1')
+        .first()
+        .evaluate((h1) => {
+          const r = h1.getBoundingClientRect();
+          const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          const block = h1.closest('[data-switch="true"]')!.getBoundingClientRect();
+          return {
+            onSwitch: !!at?.closest('[aria-label$="Modul wechseln"]'),
+            blockHeight: block.height,
+          };
+        });
       expect(hit.onSwitch).toBe(true);
       expect(hit.blockHeight).toBeGreaterThanOrEqual(44);
     }
