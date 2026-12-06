@@ -11,6 +11,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { db } from '@/core/db/db';
 import { createCollectionRepo } from '@/core/db/repo';
 import { getManifest } from '@/core/modules/registry';
+import { resetSharedQueries } from '@/core/modules/sharedQuery';
 import { setNow } from '@/core/time/now';
 import { WidgetSizeContext } from '@/ui/widgets/size';
 import { overviewReach, useOverviewBoard } from '../overviewBoard';
@@ -153,8 +154,8 @@ describe('one board read on the overview', () => {
     await waitFor(() => expect(sharedReads().planner_assignment).toBeGreaterThan(0));
     const cardOnly = sharedReads();
     alone.unmount();
-    // let the shared queries stop (they linger 50 ms after the last reader)
-    await new Promise((r) => setTimeout(r, 100));
+    // stop the shared queries (they linger after the last reader): the second render reads afresh
+    resetSharedQueries();
 
     reads.clear();
     render(<Overview />);
