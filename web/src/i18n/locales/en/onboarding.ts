@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { OnboardingStrings } from '@/strings.onboarding';
 
-export const onboarding: Strings['onboarding'] = {
+export const onboarding: Strings['onboarding'] & OnboardingStrings = {
   button: 'Import',
   pageMenu: 'More actions',
   title: (module: string) => `Import: ${module}`,

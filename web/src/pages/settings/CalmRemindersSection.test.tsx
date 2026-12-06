@@ -3,10 +3,11 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { t } from '@/strings';
+import { tFocus } from '@/strings.focus';
 import { CalmRemindersSection } from './CalmRemindersSection';
 
 const g = t.settings.appearanceGroups;
-const s = t.focus.reminders;
+const s = tFocus.reminders;
 const group = (id: string) => screen.getByTestId(`calm-reminders-group-${id}`);
 
 describe('Calm reminders, folded', () => {

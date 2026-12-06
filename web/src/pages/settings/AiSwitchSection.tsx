@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { switchAiOff, switchAiOn, useAiOffScope } from '@/core/ai/switch';
 import { t } from '@/strings';
+import { tAi } from '@/strings.ai';
 import { useUiStore } from '@/stores/ui';
 import { Button, Dialog, Segmented, SettingRow, SettingsGroup } from '@/ui';
 
@@ -8,7 +9,7 @@ type Scope = 'device' | 'all';
 
 /** Master switch "KI abschalten": on top of Settings → KI; when AI is off it is the only section left. */
 export function AiSwitchSection() {
-  const o = t.ai.off;
+  const o = tAi.off;
   const off = useAiOffScope();
   const toast = useUiStore((s) => s.toast);
   const [scope, setScope] = useState<Scope>('device');

@@ -14,6 +14,14 @@ import {
   REMINDER_RESET_KEYS,
 } from '@/core/settings/reset';
 import { t } from '@/strings';
+import { tAbout } from '@/strings.about';
+import { tNotifications } from '@/strings.notifications';
+import { tConnectors } from '@/strings.connectors';
+import { tLocalApi } from '@/strings.localApi';
+import { tSync } from '@/strings.sync';
+import { tFocus } from '@/strings.focus';
+import { tAi } from '@/strings.ai';
+import { tHelp } from '@/strings.help';
 import { tClock } from '@/strings.clock';
 import { tDiag } from '@/strings.diagnostics';
 import { tLegal } from '@/strings.legal';
@@ -372,124 +380,124 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 30,
     get title() {
-      return t.focus.settings.title;
+      return tFocus.settings.title;
     },
     get description() {
-      return t.focus.settings.description;
+      return tFocus.settings.description;
     },
     get keywords() {
-      return t.focus.settings.keywords;
+      return tFocus.settings.keywords;
     },
     fields: [
       {
         key: 'nextOne',
         get label() {
-          return t.focus.settings.nextOne;
+          return tFocus.settings.nextOne;
         },
         get description() {
-          return t.focus.settings.nextOneHint;
+          return tFocus.settings.nextOneHint;
         },
       },
       {
         key: 'dayPlan',
         get label() {
-          return t.focus.settings.dayPlan;
+          return tFocus.settings.dayPlan;
         },
         get description() {
-          return t.focus.settings.dayPlanHint;
+          return tFocus.settings.dayPlanHint;
         },
       },
       {
         key: 'planLimit',
         get label() {
-          return t.focus.settings.planLimit;
+          return tFocus.settings.planLimit;
         },
       },
       {
         key: 'calmAttention',
         get label() {
-          return t.focus.settings.calmAttention;
+          return tFocus.settings.calmAttention;
         },
       },
       {
         key: 'moduleNow',
         get label() {
-          return t.focus.settings.moduleNow;
+          return tFocus.settings.moduleNow;
         },
       },
       {
         key: 'timeToNext',
         get label() {
-          return t.focus.settings.timeToNext;
+          return tFocus.settings.timeToNext;
         },
       },
       {
         key: 'focusMinutes',
         get label() {
-          return t.focus.settings.focusMinutes;
+          return tFocus.settings.focusMinutes;
         },
       },
       {
         key: 'focusSound',
         get label() {
-          return t.focus.settings.focusSound;
+          return tFocus.settings.focusSound;
         },
       },
       {
         key: 'focusIndicator',
         get label() {
-          return t.focus.settings.focusIndicator;
+          return tFocus.settings.focusIndicator;
         },
       },
       {
         key: 'resumeCard',
         get label() {
-          return t.focus.settings.resumeCard;
+          return tFocus.settings.resumeCard;
         },
       },
       {
         key: 'streaks',
         get label() {
-          return t.focus.settings.streaks;
+          return tFocus.settings.streaks;
         },
       },
       {
         key: 'weekReview',
         get label() {
-          return t.focus.settings.weekReview;
+          return tFocus.settings.weekReview;
         },
       },
       {
         key: 'eveningWrapUp',
         get label() {
-          return t.focus.settings.eveningWrapUp;
+          return tFocus.settings.eveningWrapUp;
         },
       },
       {
         key: 'searchHistory',
         get label() {
-          return t.focus.settings.searchHistory;
+          return tFocus.settings.searchHistory;
         },
       },
       {
         key: 'clearHistory',
         get label() {
-          return t.focus.settings.clearHistory;
+          return tFocus.settings.clearHistory;
         },
       },
       {
         key: 'colors',
         get label() {
-          return t.focus.settings.colors;
+          return tFocus.settings.colors;
         },
         get description() {
-          return t.focus.settings.colorsHint;
+          return tFocus.settings.colorsHint;
         },
       },
       {
         key: 'pictures',
         get label() {
-          return t.focus.settings.picturesLink;
+          return tFocus.settings.picturesLink;
         },
         get description() {
           return t.settings.pictures.hint;
@@ -612,7 +620,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 10,
     get title() {
-      return t.notifications.title;
+      return tNotifications.title;
     },
     get keywords() {
       return s.searchWords.notifications;
@@ -625,73 +633,73 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 20,
     get title() {
-      return t.focus.reminders.title;
+      return tFocus.reminders.title;
     },
     get description() {
-      return t.focus.reminders.description;
+      return tFocus.reminders.description;
     },
     get keywords() {
-      return t.focus.reminders.keywords;
+      return tFocus.reminders.keywords;
     },
     fields: [
       {
         key: 'inAppPrompt',
         get label() {
-          return t.focus.reminders.inAppPrompt;
+          return tFocus.reminders.inAppPrompt;
         },
       },
       {
         key: 'inAppPosition',
         get label() {
-          return t.focus.reminders.inAppPosition;
+          return tFocus.reminders.inAppPosition;
         },
       },
       {
         key: 'inAppSeconds',
         get label() {
-          return t.focus.reminders.inAppSeconds;
+          return tFocus.reminders.inAppSeconds;
         },
       },
       {
         key: 'quietHours',
         get label() {
-          return t.focus.reminders.quietHours;
+          return tFocus.reminders.quietHours;
         },
       },
       {
         key: 'maxPerHour',
         get label() {
-          return t.focus.reminders.maxPerHour;
+          return tFocus.reminders.maxPerHour;
         },
       },
       {
         key: 'staggered',
         get label() {
-          return t.focus.reminders.staggered;
+          return tFocus.reminders.staggered;
         },
       },
       {
         key: 'leadHint',
         get label() {
-          return t.focus.reminders.leadHintTitle;
+          return tFocus.reminders.leadHintTitle;
         },
       },
       {
         key: 'followUp',
         get label() {
-          return t.focus.reminders.followUp;
+          return tFocus.reminders.followUp;
         },
       },
       {
         key: 'todoDigest',
         get label() {
-          return t.focus.reminders.todoDigest;
+          return tFocus.reminders.todoDigest;
         },
       },
       {
         key: 'restReminder',
         get label() {
-          return t.focus.reminders.restReminder;
+          return tFocus.reminders.restReminder;
         },
       },
     ],
@@ -727,16 +735,16 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 10,
     get title() {
-      return t.sync.title;
+      return tSync.title;
     },
     get hint() {
-      return t.help.sync;
+      return tHelp.sync;
     },
     get keywords() {
       return s.searchWords.sync;
     },
     render: () => (
-      <SettingsGroup id="sync" title={t.sync.title} hint={t.help.sync} bare>
+      <SettingsGroup id="sync" title={tSync.title} hint={tHelp.sync} bare>
         <SyncSection />
       </SettingsGroup>
     ),
@@ -764,10 +772,10 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 5,
     get title() {
-      return t.ai.off.title;
+      return tAi.off.title;
     },
     get description() {
-      return t.ai.off.description;
+      return tAi.off.description;
     },
     get keywords() {
       return s.searchWords['ai-switch'];
@@ -776,10 +784,10 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
       {
         key: 'off',
         get label() {
-          return t.ai.off.switchLabel;
+          return tAi.off.switchLabel;
         },
         get description() {
-          return t.ai.off.hint;
+          return tAi.off.hint;
         },
       },
     ],
@@ -791,13 +799,13 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 15,
     get title() {
-      return t.ai.writeSettings.title;
+      return tAi.writeSettings.title;
     },
     get description() {
-      return t.ai.writeSettings.description;
+      return tAi.writeSettings.description;
     },
     get hint() {
-      return t.help.aiWrite;
+      return tHelp.aiWrite;
     },
     get keywords() {
       return s.searchWords['ai-write'];
@@ -806,25 +814,25 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
       {
         key: 'enabled',
         get label() {
-          return t.ai.writeSettings.enabled;
+          return tAi.writeSettings.enabled;
         },
       },
       {
         key: 'cloud',
         get label() {
-          return t.ai.writeSettings.cloud;
+          return tAi.writeSettings.cloud;
         },
       },
       {
         key: 'askMissing',
         get label() {
-          return t.ai.writeSettings.askMissing;
+          return tAi.writeSettings.askMissing;
         },
       },
       {
         key: 'modules',
         get label() {
-          return t.ai.writeSettings.modules;
+          return tAi.writeSettings.modules;
         },
       },
     ],
@@ -837,10 +845,10 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 16,
     get title() {
-      return t.ai.local.title;
+      return tAi.local.title;
     },
     get hint() {
-      return t.help.aiLocal;
+      return tHelp.aiLocal;
     },
     get keywords() {
       return s.searchWords['ai-local'];
@@ -853,10 +861,10 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 17,
     get title() {
-      return t.ai.stats.title;
+      return tAi.stats.title;
     },
     get description() {
-      return t.ai.stats.description;
+      return tAi.stats.description;
     },
     get keywords() {
       return s.searchWords['ai-stats'];
@@ -870,17 +878,17 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 10,
     get title() {
-      return t.ai.title;
+      return tAi.title;
     },
     get hint() {
-      return t.help.aiRouter;
+      return tHelp.aiRouter;
     },
     get keywords() {
       return s.searchWords.ai;
     },
     visibleWhen: (ctx) => ctx.aiOn !== false,
     render: () => (
-      <SettingsGroup id="ai" title={t.ai.title} hint={t.help.aiRouter} bare>
+      <SettingsGroup id="ai" title={tAi.title} hint={tHelp.aiRouter} bare>
         <AiSection />
       </SettingsGroup>
     ),
@@ -891,16 +899,16 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 10,
     get title() {
-      return t.connectors.title;
+      return tConnectors.title;
     },
     get hint() {
-      return t.help.connectors;
+      return tHelp.connectors;
     },
     get keywords() {
       return s.searchWords.connectors;
     },
     render: () => (
-      <SettingsGroup id="connectors" title={t.connectors.title} hint={t.help.connectors} bare>
+      <SettingsGroup id="connectors" title={tConnectors.title} hint={tHelp.connectors} bare>
         <ConnectorsSection />
       </SettingsGroup>
     ),
@@ -1317,10 +1325,10 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'preview',
     order: 20,
     get title() {
-      return t.localApi.title;
+      return tLocalApi.title;
     },
     get hint() {
-      return t.help.localApi;
+      return tHelp.localApi;
     },
     get keywords() {
       return s.searchWords.localapi;
@@ -1329,19 +1337,19 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
       {
         key: 'enable',
         get label() {
-          return t.localApi.enable;
+          return tLocalApi.enable;
         },
       },
       {
         key: 'port',
         get label() {
-          return t.localApi.port;
+          return tLocalApi.port;
         },
       },
     ],
     visibleWhen: (ctx) => ctx.aiOn !== false,
     render: () => (
-      <SettingsGroup id="localapi" title={t.localApi.title} hint={t.help.localApi} bare>
+      <SettingsGroup id="localapi" title={tLocalApi.title} hint={tHelp.localApi} bare>
         <LocalApiSection />
       </SettingsGroup>
     ),
@@ -1465,7 +1473,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
       return t.update.title;
     },
     get hint() {
-      return t.help.updateChannel;
+      return tHelp.updateChannel;
     },
     get keywords() {
       return s.searchWords.updates;
@@ -1491,7 +1499,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
       },
     ],
     render: () => (
-      <SettingsGroup id="updates" title={t.update.title} hint={t.help.updateChannel} bare>
+      <SettingsGroup id="updates" title={t.update.title} hint={tHelp.updateChannel} bare>
         <UpdateSection />
       </SettingsGroup>
     ),
@@ -1523,7 +1531,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 55,
     get title() {
-      return t.ai.local.licensesTitle;
+      return tAi.local.licensesTitle;
     },
     get keywords() {
       return s.searchWords['model-licenses'];
@@ -1558,7 +1566,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 10,
     get title() {
-      return t.about.title;
+      return tAbout.title;
     },
     get keywords() {
       return s.searchWords.about;
@@ -1567,43 +1575,43 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
       {
         key: 'version',
         get label() {
-          return t.about.version;
+          return tAbout.version;
         },
       },
       {
         key: 'build',
         get label() {
-          return t.about.build;
+          return tAbout.build;
         },
       },
       {
         key: 'channel',
         get label() {
-          return t.about.channel;
+          return tAbout.channel;
         },
       },
       {
         key: 'platform',
         get label() {
-          return t.about.platform;
+          return tAbout.platform;
         },
       },
       {
         key: 'install',
         get label() {
-          return t.about.install;
+          return tAbout.install;
         },
       },
       {
         key: 'dataDir',
         get label() {
-          return t.about.dataDir;
+          return tAbout.dataDir;
         },
       },
       {
         key: 'license',
         get label() {
-          return t.about.license;
+          return tAbout.license;
         },
       },
     ],
@@ -1645,7 +1653,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 20,
     get title() {
-      return t.about.updates.title;
+      return tAbout.updates.title;
     },
     get keywords() {
       return s.searchWords['about-updates'];
@@ -1654,7 +1662,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
       {
         key: 'check',
         get label() {
-          return t.about.updates.lastCheck;
+          return tAbout.updates.lastCheck;
         },
       },
     ],
@@ -1666,7 +1674,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 40,
     get title() {
-      return t.about.links.title;
+      return tAbout.links.title;
     },
     get keywords() {
       return s.searchWords.links;
@@ -1739,10 +1747,10 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     maturity: 'stable',
     order: 70,
     get title() {
-      return t.about.reset.title;
+      return tAbout.reset.title;
     },
     get description() {
-      return t.about.reset.description;
+      return tAbout.reset.description;
     },
     get keywords() {
       return s.searchWords['device-reset'];

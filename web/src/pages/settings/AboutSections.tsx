@@ -17,6 +17,7 @@ import { ReleaseNotes } from '@/layout/ReleaseNotes';
 import { ChangelogList } from './ChangelogList';
 import { getLastCheckAt } from '@/core/update/prefs';
 import { t } from '@/strings';
+import { tAbout } from '@/strings.about';
 import { useUiStore } from '@/stores/ui';
 import {
   Button,
@@ -30,8 +31,6 @@ import {
 } from '@/ui';
 import { SupporterBadge } from '@/layout/SupporterBadge';
 import styles from './settings.module.css';
-
-const a = t.about;
 
 /**
  * The facts of this installation, read once per session (version, build, platform and data folder do not change while
@@ -84,12 +83,12 @@ export function AboutSection() {
   const navigate = useNavigate();
   const toast = useUiStore((s) => s.toast);
   return (
-    <SettingsGroup id="about" title={a.title}>
+    <SettingsGroup id="about" title={tAbout.title}>
       <div className={styles.about}>
         <Logo size={64} title={t.appName} />
         <div>
           <p className={styles.aboutName}>{t.appName}</p>
-          <p>{a.tagline}</p>
+          <p>{tAbout.tagline}</p>
           <SupporterBadge placement="about" />
         </div>
       </div>
@@ -102,46 +101,46 @@ export function AboutSection() {
           {t.supporter.aboutRow.open}
         </Button>
       </SettingRow>
-      <SettingRow id="about--version" label={a.version}>
+      <SettingRow id="about--version" label={tAbout.version}>
         <Value testId="about-version">{info ? versionLabel(info) : '…'}</Value>
       </SettingRow>
       {info?.commit || info?.buildDate ? (
-        <SettingRow id="about--build" label={a.build}>
+        <SettingRow id="about--build" label={tAbout.build}>
           <Value>
-            {[info.buildDate, info.commit && `${a.commit} ${info.commit}`]
+            {[info.buildDate, info.commit && `${tAbout.commit} ${info.commit}`]
               .filter(Boolean)
               .join(' · ')}
           </Value>
         </SettingRow>
       ) : null}
-      <SettingRow id="about--channel" label={a.channel}>
-        <Value>{info?.channel === 'dev' ? a.channelDev : a.channelStable}</Value>
+      <SettingRow id="about--channel" label={tAbout.channel}>
+        <Value>{info?.channel === 'dev' ? tAbout.channelDev : tAbout.channelStable}</Value>
       </SettingRow>
       {info ? (
         <>
-          <SettingRow id="about--platform" label={a.platform}>
-            <Value>{a.platforms[info.platform]}</Value>
+          <SettingRow id="about--platform" label={tAbout.platform}>
+            <Value>{tAbout.platforms[info.platform]}</Value>
           </SettingRow>
-          <SettingRow id="about--install" label={a.install}>
-            <Value>{a.installKinds[info.installKind]}</Value>
+          <SettingRow id="about--install" label={tAbout.install}>
+            <Value>{tAbout.installKinds[info.installKind]}</Value>
           </SettingRow>
           {info.dataDir ? (
-            <SettingRow id="about--dataDir" label={a.dataDir} description={info.dataDir}>
+            <SettingRow id="about--dataDir" label={tAbout.dataDir} description={info.dataDir}>
               <Button
                 onClick={() =>
                   void getPlatform()
                     .desktop.openDataDir()
-                    .catch(() => toast(a.openDataDirFailed))
+                    .catch(() => toast(tAbout.openDataDirFailed))
                 }
               >
-                {a.openDataDir}
+                {tAbout.openDataDir}
               </Button>
             </SettingRow>
           ) : null}
         </>
       ) : null}
-      <SettingRow id="about--license" label={a.license}>
-        <Value>{a.licenseValue}</Value>
+      <SettingRow id="about--license" label={tAbout.license}>
+        <Value>{tAbout.licenseValue}</Value>
       </SettingRow>
     </SettingsGroup>
   );
@@ -150,7 +149,7 @@ export function AboutSection() {
 function Notes({ markdown }: { markdown: string }) {
   const lang = useLang();
   const { blocks } = parseReleaseNotes(markdown, lang);
-  if (blocks.length === 0) return <p className={styles.muted}>{a.updates.none}</p>;
+  if (blocks.length === 0) return <p className={styles.muted}>{tAbout.updates.none}</p>;
   return <ReleaseNotes blocks={blocks} />;
 }
 
@@ -164,12 +163,12 @@ export function AboutUpdatesSection() {
   }, [state]);
   const info = useAboutInfo();
   return (
-    <SettingsGroup id="about-updates" title={a.updates.title}>
+    <SettingsGroup id="about-updates" title={tAbout.updates.title}>
       {platform.updater.supported ? (
         <SettingRow
           id="about-updates--check"
-          label={a.updates.lastCheck}
-          description={last ? formatTimestamp(last, DATE_TIME_NUMERIC) : a.updates.never}
+          label={tAbout.updates.lastCheck}
+          description={last ? formatTimestamp(last, DATE_TIME_NUMERIC) : tAbout.updates.never}
         >
           <Button
             onClick={() => void checkForUpdate({ manual: true })}
@@ -179,11 +178,11 @@ export function AboutUpdatesSection() {
           </Button>
         </SettingRow>
       ) : (
-        <SettingRow label={t.update.title} description={a.updates.browser} />
+        <SettingRow label={t.update.title} description={tAbout.updates.browser} />
       )}
       {state.phase === 'available' ? (
         <details className={styles.details}>
-          <summary>{a.updates.available(state.info.version)}</summary>
+          <summary>{tAbout.updates.available(state.info.version)}</summary>
           <Notes markdown={state.info.notes} />
         </details>
       ) : null}
@@ -203,10 +202,10 @@ const LINKS = [
 
 export function LinksSection() {
   return (
-    <SettingsGroup id="links" title={a.links.title} plain>
+    <SettingsGroup id="links" title={tAbout.links.title} plain>
       {LINKS.map((l) => (
-        <SettingRow key={l.key} id={`links--${l.key}`} label={a.links[l.key]}>
-          <Button onClick={() => void getPlatform().app.openUrl(l.url)}>{a.links.open}</Button>
+        <SettingRow key={l.key} id={`links--${l.key}`} label={tAbout.links[l.key]}>
+          <Button onClick={() => void getPlatform().app.openUrl(l.url)}>{tAbout.links.open}</Button>
         </SettingRow>
       ))}
     </SettingsGroup>
@@ -287,11 +286,15 @@ export function DeviceResetSection() {
   const [wiping, setWiping] = useState(false);
   const { kind, localModel } = getPlatform();
   return (
-    <SettingsGroup id="device-reset" title={a.reset.title}>
+    <SettingsGroup id="device-reset" title={tAbout.reset.title}>
       <DangerZone on="page">
-        <SettingRow id="device-reset--all" label={a.reset.label} description={a.reset.description}>
+        <SettingRow
+          id="device-reset--all"
+          label={tAbout.reset.label}
+          description={tAbout.reset.description}
+        >
           <Button variant="danger" onClick={() => setOpen(true)}>
-            {a.reset.label}
+            {tAbout.reset.label}
           </Button>
         </SettingRow>
       </DangerZone>
@@ -301,8 +304,8 @@ export function DeviceResetSection() {
           setOpen(false);
           setModels(false);
         }}
-        title={a.reset.dialogTitle}
-        confirmLabel={a.reset.confirm}
+        title={tAbout.reset.dialogTitle}
+        confirmLabel={tAbout.reset.confirm}
         onConfirm={async () => {
           setWiping(true);
           // The page reloads at the end; on an error the dialog stays usable.
@@ -313,29 +316,29 @@ export function DeviceResetSection() {
           }
         }}
       >
-        <p>{a.reset.warning}</p>
-        <p>{a.reset.alsoAll}</p>
+        <p>{tAbout.reset.warning}</p>
+        <p>{tAbout.reset.alsoAll}</p>
         {kind === 'desktop' && (
           <>
-            <p>{a.reset.alsoDesktop}</p>
+            <p>{tAbout.reset.alsoDesktop}</p>
             <ul>
-              {a.reset.alsoDesktopItems.map((item) => (
+              {tAbout.reset.alsoDesktopItems.map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
-            <p>{a.reset.pcCare}</p>
+            <p>{tAbout.reset.pcCare}</p>
           </>
         )}
-        {kind === 'android' && <p>{a.reset.alsoAndroid}</p>}
+        {kind === 'android' && <p>{tAbout.reset.alsoAndroid}</p>}
         {kind === 'desktop' && localModel.supported && (
           <Checkbox
-            label={a.reset.models}
-            description={a.reset.modelsHint}
+            label={tAbout.reset.models}
+            description={tAbout.reset.modelsHint}
             checked={models}
             onChange={(e) => setModels(e.target.checked)}
           />
         )}
-        <p role="status">{wiping ? a.reset.busy : ''}</p>
+        <p role="status">{wiping ? tAbout.reset.busy : ''}</p>
       </DoubleConfirmDialog>
     </SettingsGroup>
   );

@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { settingsPath } from '@/core/settings/registry/paths';
 import { useSettings } from '@/core/settings/settings';
 import { useHeadReady } from '@/core/shell/heroContext';
+import { tMusicMeta } from '@/strings.musicMeta';
 import { tMusicPage } from '@/strings.musicPage';
 import { tSpotify } from '@/strings.spotify';
 import { Button, Card, EmptyState, PageTitle, Tabs } from '@/ui';
@@ -30,6 +31,7 @@ const CONNECTIONS = settingsPath('verbindungen');
 export default function MusicPage() {
   const tx = tSpotify.use();
   const tm = tMusicPage.use();
+  const mm = tMusicMeta.use();
   const { np, known } = useNowPlayingStatus();
   const [view, setView] = useState<View>();
   // 0b-8: the stage (cover, player) and the start view below it are built from the connection's first reads; the frame
@@ -64,7 +66,7 @@ export default function MusicPage() {
   if (!np) {
     return (
       <>
-        <PageTitle title={tm.name} />
+        <PageTitle title={mm.name} />
         {/* Not connected: the stage stays low – no signature without a cover to show (QA round 7). */}
         <HeroSlot area="signature">{null}</HeroSlot>
         <div className={styles.empty} data-testid="music-empty">
@@ -118,7 +120,7 @@ export default function MusicPage() {
 
   return (
     <>
-      <PageTitle title={tm.name} />
+      <PageTitle title={mm.name} />
       <MusicHero api={api} onPlayerRead={onPlayerRead} />
       {/* The views are tabs at the lower edge of the stage, in the page: inside the head they would lift the stage
           over its 320 px. An open playlist is none of them (it is reached from the start view). */}

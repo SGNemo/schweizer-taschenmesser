@@ -3,14 +3,14 @@
  * with a constant name and `aria-pressed` (A11Y §2), not a changing label.
  */
 import { setHideValues, useHideValues } from '@/core/focus/hideValues';
-import { t } from '@/strings';
+import { tFocus } from '@/strings.focus';
 import { Icon, IconButton } from '@/ui';
 
 export default function HideValuesButton() {
   const hide = useHideValues();
   return (
     <IconButton
-      label={t.focus.settings.hideValues}
+      label={tFocus.settings.hideValues}
       aria-pressed={hide}
       onClick={() => void setHideValues(!hide)}
       data-testid="hide-values"

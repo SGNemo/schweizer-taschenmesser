@@ -8,6 +8,7 @@ import { db } from '@/core/db/db';
 import { ensureInbox, taskRepo } from '@/modules/todos/repo';
 import { taskSchema } from '@/modules/todos/schema';
 import { t } from '@/strings';
+import { tOnboarding } from '@/strings.onboarding';
 import { StartDataButton } from './StartDataButton';
 
 const stepFor = vi.hoisted(() => vi.fn<(id: string, start: boolean) => string | undefined>());
@@ -32,7 +33,7 @@ describe('StartDataButton setup link', () => {
   it('shows no link without a step, and nothing opens by itself', () => {
     stepFor.mockReturnValue(undefined);
     render(<StartDataButton moduleId="todos" />);
-    expect(screen.getByRole('button', { name: t.onboarding.button })).toBeTruthy();
+    expect(screen.getByRole('button', { name: tOnboarding.button })).toBeTruthy();
     expect(screen.queryByRole('button', { name: t.setup.open })).toBeNull();
     expect(useSetupHost.getState().open).toBe(false);
   });
@@ -56,7 +57,7 @@ describe('StartDataButton once the module holds entries', () => {
     await db.table('todos_task').clear();
     await taskRepo.create(taskSchema.parse({ listId: 'inbox', title: 'Vorhanden' }));
     render(<StartDataButton moduleId="todos" />);
-    const button = await screen.findByRole('button', { name: t.onboarding.button });
+    const button = await screen.findByRole('button', { name: tOnboarding.button });
     await vi.waitFor(() => expect(screen.queryByRole('button', { name: t.setup.open })).toBeNull());
     expect(button.className).toMatch(/ghost/);
     expect(button.className).toMatch(/sm/);
@@ -69,7 +70,7 @@ describe('StartDataButton once the module holds entries', () => {
     await db.table('todos_list').clear();
     await ensureInbox('Eingang');
     render(<StartDataButton moduleId="todos" />);
-    await screen.findByRole('button', { name: t.onboarding.button });
+    await screen.findByRole('button', { name: tOnboarding.button });
     // Give the live "has entries" query time to settle: the link must still be there afterwards.
     await act(async () => {
       await new Promise((r) => setTimeout(r, 300));
