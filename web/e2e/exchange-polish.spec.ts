@@ -59,7 +59,8 @@ test('phone: five photos at once get one group line, not a line per file', async
   await phone(page);
   const photos = ['IMG_1.jpg', 'IMG_2.jpg', 'IMG_3.jpg', 'IMG_4.jpg', 'huge-video.mp4'];
   await fake(page, 'pickNext', photos);
-  await page.getByRole('button', { name: 'Datei senden' }).click();
+  // the phone's plus in the bottom bar (QA 7), named after what it adds
+  await page.getByTestId('bottom-plus').click();
   await expect(page.getByTestId('exchange-file-note')).toHaveText(
     '4 Dateien gehen an deinen PC. Eine Datei passt gerade nicht mehr hinein – auf dem Handy warten höchstens 2 GB auf einmal.',
   );

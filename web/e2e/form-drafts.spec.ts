@@ -10,19 +10,13 @@ test.describe('Drafts in Termin- and Abo-Dialog', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
     // reopened inside the app (the draft lives in memory, a page reload drops it)
-    await page
-      .getByRole('button', { name: /Termin eintragen/ })
-      .first()
-      .click();
+    await page.locator('[data-page-action]:visible, [data-testid="bottom-plus"]:visible').click();
     dialog = page.getByRole('dialog');
     await expect(dialog.getByTestId('draft-restored')).toBeVisible();
     await expect(dialog.getByLabel('Titel')).toHaveValue('Zahnarzt');
 
     await dialog.getByRole('button', { name: 'Abbrechen' }).click();
-    await page
-      .getByRole('button', { name: /Termin eintragen/ })
-      .first()
-      .click();
+    await page.locator('[data-page-action]:visible, [data-testid="bottom-plus"]:visible').click();
     await expect(page.getByRole('dialog').getByLabel('Titel')).toHaveValue('');
   });
 
