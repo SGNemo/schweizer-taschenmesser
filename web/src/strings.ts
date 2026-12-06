@@ -1760,6 +1760,15 @@ export const de = {
       countdown: (n: number) => `Aufnahme in ${n} …`,
       stop: 'Abbrechen',
       share: 'Teilen',
+      snipHint:
+        'Der Bildschirm friert ein: Ziehe einen Bereich auf oder klicke ein Fenster an. Das Bild liegt danach sofort in der Zwischenablage und hier auf der Seite. Nemo selbst ist nicht auf dem Bild, außer mit der Pause.',
+      snip: 'Ausschnitt aufnehmen',
+      snipAgain: 'Neuer Ausschnitt',
+      overlayIdle: 'Bereich aufziehen oder Fenster anklicken · Esc bricht ab',
+      overlayAdjust: 'Ecken und Kanten ziehen oder verschieben · Enter übernimmt · Esc bricht ab',
+      overlayConfirm: 'Übernehmen',
+      snipCopied: 'Aufgenommen und in die Zwischenablage kopiert.',
+      snipNotCopied: 'Aufgenommen. In die Zwischenablage ging es nicht, nutze „Kopieren“.',
     },
     diff: {
       name: 'Textvergleich',
@@ -2376,8 +2385,8 @@ export const de = {
     dropped: (title: string, pos: number) => `${title} auf Position ${pos} abgelegt.`,
     cancelled: 'Verschieben abgebrochen.',
     areaOther: 'Weitere',
-    areaToggle: (area: string, n: number, open: boolean) =>
-      `${area}, ${n === 1 ? '1 Karte' : `${n} Karten`}, ${open ? 'zuklappen' : 'aufklappen'}`,
+    // Read after the count of an area head („Planen 6 Karten“); the fold state is `aria-expanded`.
+    areaCardsUnit: (n: number) => (n === 1 ? 'Karte' : 'Karten'),
     widgets: 'Karten',
     widgetsTitle: 'Karten der Übersicht',
     widgetsNote:

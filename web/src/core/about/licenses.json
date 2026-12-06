@@ -177,9 +177,9 @@
     },
     {
       "name": "@tauri-apps/api",
-      "version": "2.12.4",
+      "version": "2.12.5",
       "license": "Apache-2.0 OR MIT",
-      "url": "https://www.npmjs.com/package/@tauri-apps/api/v/2.12.4"
+      "url": "https://www.npmjs.com/package/@tauri-apps/api/v/2.12.5"
     },
     {
       "name": "@tauri-apps/plugin-clipboard-manager",
@@ -201,21 +201,21 @@
     },
     {
       "name": "@tauri-apps/plugin-http",
-      "version": "2.8.3",
+      "version": "2.9.0",
       "license": "MIT OR Apache-2.0",
-      "url": "https://www.npmjs.com/package/@tauri-apps/plugin-http/v/2.8.3"
+      "url": "https://www.npmjs.com/package/@tauri-apps/plugin-http/v/2.9.0"
     },
     {
       "name": "@tauri-apps/plugin-notification",
-      "version": "2.7.0",
+      "version": "2.8.1",
       "license": "MIT OR Apache-2.0",
-      "url": "https://www.npmjs.com/package/@tauri-apps/plugin-notification/v/2.7.0"
+      "url": "https://www.npmjs.com/package/@tauri-apps/plugin-notification/v/2.8.1"
     },
     {
       "name": "@tauri-apps/plugin-opener",
-      "version": "2.7.2",
+      "version": "2.7.3",
       "license": "MIT OR Apache-2.0",
-      "url": "https://www.npmjs.com/package/@tauri-apps/plugin-opener/v/2.7.2"
+      "url": "https://www.npmjs.com/package/@tauri-apps/plugin-opener/v/2.7.3"
     },
     {
       "name": "@tiptap/core",
@@ -639,9 +639,9 @@
     },
     {
       "name": "lucide-react",
-      "version": "1.81.0",
+      "version": "1.83.0",
       "license": "ISC",
-      "url": "https://www.npmjs.com/package/lucide-react/v/1.81.0"
+      "url": "https://www.npmjs.com/package/lucide-react/v/1.83.0"
     },
     {
       "name": "marked",
@@ -825,9 +825,9 @@
     },
     {
       "name": "tldts",
-      "version": "7.6.1",
+      "version": "7.6.2",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/tldts/v/7.6.1"
+      "url": "https://www.npmjs.com/package/tldts/v/7.6.2"
     },
     {
       "name": "tldts-core",
@@ -4157,15 +4157,15 @@
     },
     {
       "name": "tauri-plugin-http",
-      "version": "2.8.0",
+      "version": "2.9.0",
       "license": "Apache-2.0 OR MIT",
-      "url": "https://crates.io/crates/tauri-plugin-http/2.8.0"
+      "url": "https://crates.io/crates/tauri-plugin-http/2.9.0"
     },
     {
       "name": "tauri-plugin-notification",
-      "version": "2.7.0",
+      "version": "2.8.1",
       "license": "Apache-2.0 OR MIT",
-      "url": "https://crates.io/crates/tauri-plugin-notification/2.7.0"
+      "url": "https://crates.io/crates/tauri-plugin-notification/2.8.1"
     },
     {
       "name": "tauri-plugin-opener",
@@ -4468,36 +4468,6 @@
       "url": "https://crates.io/crates/uds_windows/1.2.1"
     },
     {
-      "name": "unic-char-property",
-      "version": "0.9.0",
-      "license": "MIT/Apache-2.0",
-      "url": "https://crates.io/crates/unic-char-property/0.9.0"
-    },
-    {
-      "name": "unic-char-range",
-      "version": "0.9.0",
-      "license": "MIT/Apache-2.0",
-      "url": "https://crates.io/crates/unic-char-range/0.9.0"
-    },
-    {
-      "name": "unic-common",
-      "version": "0.9.0",
-      "license": "MIT/Apache-2.0",
-      "url": "https://crates.io/crates/unic-common/0.9.0"
-    },
-    {
-      "name": "unic-ucd-ident",
-      "version": "0.9.0",
-      "license": "MIT/Apache-2.0",
-      "url": "https://crates.io/crates/unic-ucd-ident/0.9.0"
-    },
-    {
-      "name": "unic-ucd-version",
-      "version": "0.9.0",
-      "license": "MIT/Apache-2.0",
-      "url": "https://crates.io/crates/unic-ucd-version/0.9.0"
-    },
-    {
       "name": "unicase",
       "version": "2.10.0",
       "license": "MIT OR Apache-2.0",
@@ -4556,12 +4526,6 @@
       "version": "2.1.3",
       "license": "MIT",
       "url": "https://crates.io/crates/urlencoding/2.1.3"
-    },
-    {
-      "name": "urlpattern",
-      "version": "0.3.0",
-      "license": "MIT",
-      "url": "https://crates.io/crates/urlpattern/0.3.0"
     },
     {
       "name": "urlpattern",

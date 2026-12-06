@@ -42,7 +42,7 @@ test('Feeds: hinzufügen, gruppieren, doppelte erkennen, bearbeiten, entfernen',
 
   // The same feed twice is refused.
   await page
-    .getByRole('button', { name: /Feed (hinzufügen|eintragen)/ })
+    .locator('[data-page-action]:visible, [data-testid="bottom-plus"]:visible')
     .first()
     .click();
   await page
@@ -72,7 +72,7 @@ test('Feeds: Vorschläge und Startkatalog mit einem Tipp', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /Nachrichten/ })).toBeVisible();
 
   await page
-    .getByRole('button', { name: /Feed (hinzufügen|eintragen)/ })
+    .locator('[data-page-action]:visible, [data-testid="bottom-plus"]:visible')
     .first()
     .click();
   const finder = page.getByRole('dialog', { name: 'Feed eintragen' });

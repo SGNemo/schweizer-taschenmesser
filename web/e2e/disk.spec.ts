@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { openTab } from './phoneTabs';
 
 /**
  * Disk module against the invented folder tree of `core/platform/fakeDisk.ts` (E2E builds only).
@@ -674,7 +675,7 @@ test('"Im Scan ansehen" in the tidy tab starts a scan of that folder', async ({ 
   await page.goto('/disk');
   // The drives tab points to the tab that took over the clean-up places.
   await expect(page.getByText('findest du unter „Aufräumen“')).toBeVisible();
-  await page.getByRole('button', { name: 'Aufräumen', exact: true }).click();
+  await openTab(page, 'Aufräumen', 'Bereich');
   await expect(page).toHaveURL(/tab=tidy/);
   await page.getByTestId('page').getByRole('button', { name: 'Suchen', exact: true }).click();
   await page.getByRole('button', { name: 'Im Scan ansehen: Alte Downloads' }).click();
@@ -690,7 +691,7 @@ test('tab System shows CPU, memory, battery, graphics, network and the biggest p
   await asDesktop(page);
   await enableDisk(page);
   await page.goto('/disk');
-  await page.getByRole('button', { name: 'System', exact: true }).click();
+  await openTab(page, 'System', 'Bereich');
   await expect(page).toHaveURL(/tab=system/);
   const info = page.getByTestId('system-info');
   await expect(info).toContainText('Beispiel-Prozessor 3000');
@@ -837,7 +838,7 @@ test('tidy tab: cleaning goes through the delete dialog, then the suggestion is 
   await expect(list).not.toContainText('installer-reste');
   await expect(list).not.toContainText('alt.tmp');
   // The history names the category and the size, never a file.
-  await page.getByRole('button', { name: 'Verlauf', exact: true }).click();
+  await openTab(page, 'Verlauf', 'Bereich');
   const history = page.getByRole('list', { name: 'Verlauf' });
   await expect(history).toContainText('Temporäre Dateien: 2,2 GB in den Papierkorb · 2 Dateien');
   await expect(history).not.toContainText('alt.tmp');
@@ -846,7 +847,7 @@ test('tidy tab: cleaning goes through the delete dialog, then the suggestion is 
     await page.evaluate(() => (globalThis as { __tmCareTools?: string[] }).__tmCareTools),
   ).toEqual(['recycleBin']);
   // The result of the search survives the change of tab.
-  await page.getByRole('button', { name: 'Aufräumen', exact: true }).click();
+  await openTab(page, 'Aufräumen', 'Bereich');
   await expect(page.getByRole('list', { name: 'Vorschläge' })).toContainText('protokoll.log');
 });
 
@@ -862,7 +863,7 @@ test('tidy and history tabs have no accessibility violations', async ({ page }) 
   await page.getByText('Vorschau · 3 Einträge').click();
   const tidy = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(tidy.violations).toEqual([]);
-  await page.getByRole('button', { name: 'Verlauf', exact: true }).click();
+  await openTab(page, 'Verlauf', 'Bereich');
   await expect(page.getByText('Im Verlauf steht noch nichts.')).toBeVisible();
   const history = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(history.violations).toEqual([]);

@@ -322,8 +322,8 @@ test.describe('Weather module', () => {
     await choosePlace(page);
     await ready(page, '/');
     await expect(page.getByTestId('widget-weather:today')).toContainText('ab 15 Uhr Regen');
-    // An hour later the forecast cannot be reached any more.
-    await page.clock.setFixedTime(new Date('2026-09-29T11:00:00'));
+    // Two hours later the forecast cannot be reached any more (it counts as old from 90 minutes: `WEATHER_STALE_MS`).
+    await page.clock.setFixedTime(new Date('2026-09-29T12:00:00'));
     await page.route('**://api.open-meteo.com/**', (route) => route.abort());
     await ready(page, '/');
     const widget = page.getByTestId('widget-weather:today');
@@ -333,8 +333,8 @@ test.describe('Weather module', () => {
     await ready(page, '/weather');
     await expect(page.getByTestId('weather-now')).toContainText('Stand 10:00');
     await expect(page.getByTestId('weather-hours').locator('label').first()).toContainText('Jetzt');
-    await expect(page.getByTestId('weather-hours').locator('label').nth(1)).toContainText('12:00');
-    await expect(page.getByTestId('weather-hour-line')).toContainText('Werte um 11:00');
+    await expect(page.getByTestId('weather-hours').locator('label').nth(1)).toContainText('13:00');
+    await expect(page.getByTestId('weather-hour-line')).toContainText('Werte um 12:00');
   });
 
   test('an unreachable service leaves no error on the Overview', async ({ page }) => {

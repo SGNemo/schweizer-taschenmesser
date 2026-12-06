@@ -27,8 +27,8 @@ tauri-build = { version = "2.7", features = [] }
 # `tray-icon`: the capture tray menu (src/capture.rs). `unstable`: child webviews for the built-in
 # browser (src/browser.rs, `Window::add_child`); revisit when Tauri stabilises multiwebview.
 tauri = { version = "2.12", features = ["tray-icon", "unstable"] }
-tauri-plugin-notification = "2.7"
-tauri-plugin-http = "~2.8"
+tauri-plugin-notification = "2.8"
+tauri-plugin-http = "~2.9"
 tauri-plugin-dialog = "2.8"
 tauri-plugin-fs = "2.7"
 tauri-plugin-clipboard-manager = "2.5"
@@ -109,6 +109,8 @@ tokio = { version = "1", features = ["time", "sync", "rt"] }
 taschenmesser-local-llm = { path = "crates/local-llm", optional = true }
 # Browser extension bridge (native messaging host + pipe server; src/vault_bridge.rs).
 taschenmesser-vault-bridge = { path = "crates/vault-bridge" }
+# Screenshot tool: the native snip overlay (Windows; unsupported elsewhere; src/screenshot.rs).
+taschenmesser-screen-snip = { path = "crates/screen-snip" }
 
 [dev-dependencies]
 # Unit tests of the device exchange's commands build a received file (its SHA-256 is the offer's).

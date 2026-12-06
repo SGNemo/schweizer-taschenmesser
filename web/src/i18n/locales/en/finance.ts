@@ -4,6 +4,7 @@ import type { FinanceStrings } from '@/strings.finance';
 export const finance: Strings['finance'] & FinanceStrings = {
   chartLegend: 'Legend',
   emptyAction: 'Add your first transaction',
+  emptyFirst: 'With your first transaction you will see how much is left to spend.',
   ext: {
     detail: {
       label: 'Transaction in detail',

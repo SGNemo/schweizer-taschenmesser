@@ -143,7 +143,9 @@ test.describe('Invoices', () => {
     await expect(page.getByText('Noch keine bezahlten Rechnungen.')).toBeVisible();
     await expect.poll(() => liveTransactionCount(page)).toBe(0);
     await ready(page, '/finance?tab=transactions');
-    await expect(page.getByText('Keine Buchungen in diesem Monat.')).toBeVisible();
+    await expect(
+      page.getByText('Mit der ersten Buchung siehst du, wie viel dir noch frei bleibt.'),
+    ).toBeVisible();
     await page.getByRole('button', { name: 'Konten', exact: true }).click();
     await expect(page.getByTestId('balance-Girokonto')).toHaveText(/0,00\s€/);
   });
@@ -155,7 +157,9 @@ test.describe('Invoices', () => {
     await expect(page.getByTestId('open-total')).toHaveText(/750,00\s€/);
     await expect.poll(() => liveTransactionCount(page)).toBe(0);
     await ready(page, '/finance?tab=transactions');
-    await expect(page.getByText('Keine Buchungen in diesem Monat.')).toBeVisible();
+    await expect(
+      page.getByText('Mit der ersten Buchung siehst du, wie viel dir noch frei bleibt.'),
+    ).toBeVisible();
   });
 });
 
@@ -319,7 +323,9 @@ test.describe('Finance', () => {
     await openEditor(page, page.getByRole('button', { name: /^Bahn(?!:)/ }));
     await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.getByText('Keine Buchungen in diesem Monat.')).toBeVisible();
+    await expect(
+      page.getByText('Mit der ersten Buchung siehst du, wie viel dir noch frei bleibt.'),
+    ).toBeVisible();
   });
 
   test('a deleted booking comes back with "Rückgängig" (comfort: delete = row, Löschen, undo)', async ({
@@ -334,7 +340,9 @@ test.describe('Finance', () => {
     await ready(page, '/finance?tab=transactions');
     await openEditor(page, page.getByRole('button', { name: /^Tram(?!:)/ }));
     await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
-    await expect(page.getByText('Keine Buchungen in diesem Monat.')).toBeVisible();
+    await expect(
+      page.getByText('Mit der ersten Buchung siehst du, wie viel dir noch frei bleibt.'),
+    ).toBeVisible();
     await page.getByRole('button', { name: 'Rückgängig', exact: true }).click();
     await expect(page.getByRole('button', { name: /^Tram(?!:)/ })).toBeVisible();
   });
