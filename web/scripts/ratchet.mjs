@@ -1450,7 +1450,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const code = await cli(process.argv.slice(2));
     if (code !== 0) {
       console.log(
-        '::warning title=Stimulus ratchet::A guard (budget, baseline or protected file) changed in a way the ratchet flags (table above). ' +
+        '::warning title=Stimulus ratchet::A guard (budget, baseline or protected file) changed in a way the ratchet flags, or it could not be checked (output above). ' +
           'Why it matters: guards that quietly loosen stop catching busy screens. ' +
           'Fix: name the change in the PR text; nothing else is needed, this does not block.',
       );
