@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ready, showPreview } from './helpers';
+import { pickTab } from './tabs-helper';
 import { COVER, albumImages, mockCovers, mosaicImages } from './spotify-covers';
 import { defaultBrowse, mockSpotify, seedConnected, type Mock } from './spotify-mock';
 
@@ -225,9 +226,22 @@ test.describe('Music page', () => {
     await expect(page.getByTestId('music-playlists').getByRole('button')).toHaveCount(2);
     await expect(page.getByTestId('music-queue')).toContainText('Als Nächstes');
     // The lists exist once, as chips; no second "Bibliothek" card repeats them (U51).
-    await expect(
-      page.getByRole('main').getByRole('button', { name: 'Lieblingssongs', exact: true }),
-    ).toHaveCount(1);
+    // A phone folds the chips that do not fit into „Mehr ▾“ (QA 7 HD4): the row and the sheet together hold it once.
+    const more = page.getByRole('navigation', { name: 'Ansichten' }).getByTestId('tabs-more');
+    const inRow = page
+      .getByRole('main')
+      .getByRole('button', { name: 'Lieblingssongs', exact: true });
+    if (await more.isVisible()) {
+      await expect(inRow).toHaveCount(0);
+      await more.click();
+      await expect(
+        page
+          .getByRole('dialog', { name: 'Weitere Ansichten' })
+          .getByRole('button', { name: 'Lieblingssongs', exact: true }),
+      ).toHaveCount(1);
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog', { name: 'Weitere Ansichten' })).toBeHidden();
+    } else await expect(inRow).toHaveCount(1);
     await expect(page.getByRole('navigation', { name: 'Bibliothek' })).toHaveCount(0);
   });
 
@@ -329,7 +343,12 @@ test.describe('Music page', () => {
     const main = await openMusic(page);
     await expect(page.getByTestId('music-start')).toContainText('„Playlists“');
     await expect(page.getByTestId('music-start')).toContainText('„Verlauf“');
-    await chip(page, /Lieblingssongs/).click();
+    await pickTab(
+      page,
+      page.getByRole('navigation', { name: 'Ansichten' }),
+      'Lieblingssongs',
+      false,
+    );
     await expect(main).toContainText('„Lieblingssongs“');
   });
 

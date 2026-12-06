@@ -269,7 +269,11 @@ test.describe('Karten & Orte', () => {
     expect(await primaryActions(page)).not.toContain('Suchen');
     await page.getByRole('button', { name: 'Orte', exact: true }).click();
     // "Ort eintragen" opens the map with the search field ready.
-    await page.getByRole('button', { name: /Ort (hinzufügen|eintragen)/ }).click();
+    if ((page.viewportSize()?.width ?? 1280) < 900) {
+      // Identity 4.0: the phone's one action is the plus of the bottom bar.
+      await expect(page.getByTestId('bottom-plus')).toHaveAccessibleName('Neu: Ort');
+      await page.getByTestId('bottom-plus').click();
+    } else await page.getByRole('button', { name: /Ort (hinzufügen|eintragen)/ }).click();
     await expect(page.getByLabel('Ort oder Adresse suchen')).toBeFocused();
 
     await ready(page, '/');
@@ -496,6 +500,26 @@ test.describe('Karten & Orte', () => {
     const field = page.getByLabel('Kartendatei (Adresse)');
     await field.fill('https://maps.example/nemostadt.pmtiles');
     await field.blur();
+    // The save is asynchronous: leaving the page before it landed would drop it.
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            new Promise<string>((resolve, reject) => {
+              const open = indexedDB.open('taschenmesser');
+              open.onerror = () => reject(open.error);
+              open.onsuccess = () => {
+                const req = open.result.transaction('_settings').objectStore('_settings').getAll();
+                req.onsuccess = () => {
+                  open.result.close();
+                  resolve(JSON.stringify(req.result));
+                };
+                req.onerror = () => reject(req.error);
+              };
+            }),
+        ),
+      )
+      .toContain('https://maps.example/nemostadt.pmtiles');
     await ready(page, '/settings/module/maps');
     await expect(page.getByLabel('Kartendatei (Adresse)')).toHaveValue(
       'https://maps.example/nemostadt.pmtiles',
