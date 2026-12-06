@@ -29,7 +29,6 @@ import { AreaFrame, ModulePageFallback } from '@/layout/AreaFrame';
 import { LoadedModuleStates } from '@/layout/useNavItems';
 import { NoReadAid } from '@/ui';
 import { PageContainer, PageFallback } from '@/layout/PageContainer';
-import { Home } from '@/home/Home';
 import { NotFound } from '@/pages/NotFound';
 import { lazyOnline } from '@/core/net/OnlineChunk';
 
@@ -187,14 +186,9 @@ export function buildRoutes(states: ModuleStates): RouteObject[] {
     {
       element: <AppShell />,
       children: [
-        {
-          index: true,
-          element: (
-            <PageContainer key="Home" variant="wide">
-              <Home />
-            </PageContainer>
-          ),
-        },
+        // The overview: the shell draws it at `/` (one instance with the cockpit, `layout/AppShell.tsx`); the route
+        // stays so that `/` matches.
+        { index: true, element: null },
         {
           path: 'library',
           element: (
