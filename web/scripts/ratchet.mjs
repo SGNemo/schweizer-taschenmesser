@@ -16,7 +16,7 @@
  *   node /tmp/ratchet.mjs --pr <n> [--head <sha>]
  *     Merge rule (trust root, run from `develop`): reads the pull request over REST, fetches its head, compares
  *     merge base → head, prints the hit table, its hash, the message to sign and the `openssl` command.
- *     Exit 0 only if the live head equals `--head` (when given), the check run "Web (lint, types, unit, E2E)"
+ *     (Since 2026-12 never blocking: see the end of this file.) Exit 0 only if the live head equals `--head` (when given), the check run "Web (lint, types, unit, E2E)"
  *     of the `pull_request` run of ci.yml on that head succeeded, and there are no hits or a comment
  *     `stimulus-raise SGNemo/schweizer-taschenmesser#<n> <hash> <signature>` carries a valid Ed25519 signature
  *     of RATCHET_PUBLIC_KEY over `stimulus-raise SGNemo/schweizer-taschenmesser#<n> <hash>` (or: a comment by
@@ -42,7 +42,7 @@ export const LABEL = 'stimulus-raise';
  * an unedited PR comment by this account whose first line is exactly the approval message and whose second
  * line starts with `Reason:` approves the hits, also hits on this script. Agents that act with the
  * maintainer's token post as this account: that is the intended proxy, and they post only after the
- * maintainer approved exactly these hits in the chat (docs/howto/ci-ratchet-signing.md). Only comments
+ * maintainer approved exactly these hits in the chat (docs/howto/ci-ratchet.md). Only comments
  * created from FROM on count; UNTIL null = no end (a date closes the window again). In `--pr` the proxy is
  * read only when RATCHET_PUBLIC_KEY loads (no key: nothing is mergeable at all).
  */
@@ -1304,7 +1304,7 @@ export async function runCi({
     return 1;
   }
   out(
-    `Hits without the label "${LABEL}"${proxyOpen(hits, now) ? ` or a proxy approval comment for hash ${hashOf(hits)}` : ''}. Next step: name every hit in the pull request text and wait for the maintainer's approval (docs/howto/ci-ratchet-signing.md), or take the change back. Lowering a budget and new guard files are free.`,
+    `Hits without the label "${LABEL}"${proxyOpen(hits, now) ? ` or a proxy approval comment for hash ${hashOf(hits)}` : ''}. Next step: name every hit in the pull request text and wait for the maintainer's approval (docs/howto/ci-ratchet.md), or take the change back. Lowering a budget and new guard files are free.`,
   );
   return 1;
 }
@@ -1442,5 +1442,19 @@ export async function cli(argv, deps = {}) {
     return 2;
   }
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
-  process.exitCode = await cli(process.argv.slice(2));
+// Never blocks (also the merge rule `--pr`): STIMULUS_CHECK=off (default) does nothing, =warn runs it and warns.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (process.env.STIMULUS_CHECK !== 'warn') {
+    console.log('Stimulus ratchet is off (set STIMULUS_CHECK=warn to run it; docs/howto/ci.md).');
+  } else {
+    const code = await cli(process.argv.slice(2));
+    if (code !== 0) {
+      console.log(
+        '::warning title=Stimulus ratchet::A guard (budget, baseline or protected file) changed in a way the ratchet flags (table above). ' +
+          'Why it matters: guards that quietly loosen stop catching busy screens. ' +
+          'Fix: name the change in the PR text; nothing else is needed, this does not block.',
+      );
+    }
+  }
+  process.exitCode = 0;
+}

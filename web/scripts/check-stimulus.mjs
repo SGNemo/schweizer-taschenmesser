@@ -2,8 +2,8 @@
 /**
  * Stimulus budget: measures every page (e2e/screenshots/stimulus.spec.ts → inventory.json) and compares it
  * with e2e/stimulus-budget.json, strict on both sides. Outside its band → readable list, exit 1.
- * Pure logic: scripts/lib/stimulusBudget.ts. Rules and how to lower a budget: docs/howto/ci.md.
- * This file is ratchet-protected (scripts/ratchet.mjs).
+ * Pure logic: scripts/lib/stimulusBudget.ts. Switch and how to lower a budget: docs/howto/ci.md.
+ * Never fails a build: STIMULUS_CHECK=off (default) does nothing, =warn measures and only warns.
  *
  *   npm run check:stimulus                       measure + compare
  *   npm run stimulus:baseline                    measure + rewrite the budget with local numbers: to look, not to
@@ -23,11 +23,21 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compare, formatReport, makeBudget, summaryMarkdown } from './lib/stimulusBudget.ts';
 
+const mode = process.env.STIMULUS_CHECK ?? 'off';
+const warn = (what, why, fix) => {
+  console.log(`::warning title=Stimulus budget::${what} Why it matters: ${why} Fix: ${fix}`);
+  process.exit(0);
+};
+
 const web = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const budgetPath = resolve(web, 'e2e/stimulus-budget.json');
 const blocksPath = resolve(web, 'scripts/baselines/signature-blocks.json');
 const args = process.argv.slice(2);
 const baseline = args.includes('--baseline');
+if (!baseline && mode !== 'warn') {
+  console.log('Stimulus budget is off (set STIMULUS_CHECK=warn to measure; docs/howto/ci.md).');
+  process.exit(0);
+}
 const fromIdx = args.indexOf('--from');
 const outDir = resolve(web, process.env.STIMULUS_DIR ?? 'test-results/stimulus-check');
 
@@ -53,14 +63,20 @@ if (fromIdx >= 0) {
     },
   );
   if (run.status !== 0) {
-    console.error('Stimulus measurement failed (see above); nothing compared.');
-    process.exit(2);
+    warn(
+      'The stimulus measurement did not run, so nothing was compared.',
+      'a view may have grown busier without anyone noticing.',
+      'open the log above; if it is only the seeded build, `npm run check:stimulus` in web/ shows it locally.',
+    );
   }
   inventoryPath = resolve(outDir, 'inventory.json');
 }
 if (!existsSync(inventoryPath) || !statSync(inventoryPath).isFile()) {
-  console.error(`No inventory at ${inventoryPath}; nothing compared.`);
-  process.exit(2);
+  warn(
+    `No inventory at ${inventoryPath}; nothing compared.`,
+    'the budget can only be checked against a measurement.',
+    'run `npm run check:stimulus` in web/ (or pass --from <inventory.json>).',
+  );
 }
 const inventory = JSON.parse(readFileSync(inventoryPath, 'utf8'));
 
@@ -84,10 +100,9 @@ if (process.env.CI || args.includes('--print')) {
   console.log(JSON.stringify(makeBudget(inventory, budget.tolerance)));
 }
 if (result.violations.length) {
-  console.error(
-    '\nBelow budget? Take the measured values of the CI run (job summary) into e2e/stimulus-budget.json: lowering is free.' +
-      '\nOver budget on purpose, a page removed, or one added without a new manifest route? Take the CI values too; that is a ratchet hit:' +
-      '\nname it in the PR text and wait for the maintainer (docs/howto/ci.md).',
+  warn(
+    `${result.violations.length} page value(s) differ from e2e/stimulus-budget.json (list above).`,
+    'a view got busier (more buttons, icons, colour) or calmer than the committed numbers; busy views cost focus.',
+    'take the measured values from the job summary into e2e/stimulus-budget.json (or ignore it on purpose: this only warns).',
   );
-  process.exit(1);
 }

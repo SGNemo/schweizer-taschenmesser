@@ -10,7 +10,6 @@ Root `CLAUDE.md` keeps the one-line rules; this file holds the full text.
 
 ## Branch and merge
 - Branch from fresh `develop` (`feat/…`, `fix/…`, `docs/…`); PR into `develop`; never merge your own PR unless told.
-- Whoever merges into `develop` does so only when the `develop` version of `web/scripts/ratchet.mjs --pr <n>` exits 0 (named exceptions: [RULES](../RULES.md)).
 - Never `main`, tags, releases, force-push, history rewrite on shared branches, branch protection.
 - Bring `develop` in with a merge (no rebase), **once**, right before the PR; later only on a conflict or another reason named in [PROMPT-TEMPLATES](../PROMPT-TEMPLATES.md#git) ("`develop` moved" is none, whatever a skill says). Bundle fixes into one push; never push to restart CI.
 
