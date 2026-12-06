@@ -183,27 +183,31 @@ test.describe('shell: phone', () => {
     // On a module page the plus is the module's action, named after the thing it adds.
     const add = nav.getByRole('button', { name: 'Neu: Buchung', exact: true });
     await expect(add).toHaveText('Neu');
-    // The head of the phone holds no control: the plus is the one entry.
+    // The head of the phone holds no control but the title as the module switch (QA 7 HD4): the plus is the one entry.
     const row = page.getByTestId('module-title-row');
-    await expect(row.getByRole('button')).toHaveCount(0);
+    await expect(row.getByRole('button')).toHaveCount(1);
+    await expect(row.getByTestId('module-switch')).toHaveCount(1);
     await expect(row.getByRole('link')).toHaveCount(0);
   });
 
-  test('phone: the modules of an area are the one module row in the head; the tabs stay at hand when scrolled', async ({
+  test('phone: the title is the module switch, a sheet with the modules of the area (QA 7 HD4)', async ({
     page,
   }) => {
     await ready(page, '/finance');
     const head = page.getByTestId('module-frame');
-    const row = head.getByRole('navigation', { name: 'Geld: Module' });
-    await expect(row.getByRole('link', { name: 'Finanzen' })).toHaveAttribute(
+    await expect(head.locator('nav[data-module-row]')).toHaveCount(0);
+    await head.getByRole('button', { name: 'Finanzen, Modul wechseln' }).click();
+    const sheet = page.getByRole('navigation', { name: 'Geld: Module' });
+    await expect(sheet.getByRole('link', { name: 'Finanzen' })).toHaveAttribute(
       'aria-current',
       'page',
     );
-    await row.getByRole('link', { name: 'Rechnungen' }).click();
+    await sheet.getByRole('link', { name: 'Rechnungen' }).click();
     await expect(page).toHaveURL(/\/invoices$/);
+    await expect(sheet).toHaveCount(0);
+    await page.getByRole('button', { name: 'Rechnungen, Modul wechseln' }).click();
     await expect(
       page
-        .getByTestId('module-frame')
         .getByRole('navigation', { name: 'Geld: Module' })
         .getByRole('link', { name: 'Rechnungen' }),
     ).toHaveAttribute('aria-current', 'page');
