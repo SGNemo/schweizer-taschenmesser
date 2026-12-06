@@ -79,7 +79,12 @@ beforeEach(async () => {
   useUiStore.getState().setPictures('playful');
   useUiStore.getState().setPictureShown('todos', true);
 });
-afterEach(() => {
+afterEach(async () => {
+  // Let the page's pending loads land while jsdom still stands: resolving after the file's last test they hit a
+  // torn-down environment and React fails with "window is not defined" (seen with vitest --shard, cf. StatusHead).
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
   cleanup();
   setNow();
   vi.restoreAllMocks();
