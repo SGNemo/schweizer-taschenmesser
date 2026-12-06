@@ -14,7 +14,7 @@ import { useUiStore } from '@/stores/ui';
 import { STEPS_MAX } from '@/core/modules/types';
 import { addStep, makeSmaller, restMinutes, sourceAbilities, splitChoices } from '../actions';
 import manifest from '../manifest';
-import { assignmentRepo } from '../repo';
+import { assignmentRepo, itemRepo } from '../repo';
 import { runsSettled, setManifestsForTests } from '../services';
 
 const SA = '2026-11-28';
@@ -206,6 +206,20 @@ describe('„Aufteilen …“: the step asks its length, the deadline stays with
     await runsSettled();
     expect((await all()).find((x) => x.id === 'b')?.estimateMin).toBe(15);
     expect((await all()).find((x) => x.title === 'Küche')?.estimateMin).toBe(15);
+  });
+
+  it('a length the plan holds itself is the whole, not the source estimate; the held length gives way', async () => {
+    await taskRepo.update('e', { estimateMin: 60 });
+    await itemRepo.create(
+      { source: { module: 'todos', id: 'e' }, durationMin: 20, order: 0 },
+      { id: 'todos:e' },
+    );
+    const [bad] = await entries(['e']);
+    await makeSmaller(bad!, 'Spiegel putzen', 'week', {}, 15);
+    await runsSettled();
+    expect((await all()).find((x) => x.id === 'e')?.estimateMin).toBe(15);
+    expect((await all()).find((x) => x.title === 'Bad')?.estimateMin).toBe(5);
+    expect((await itemRepo.get('todos:e'))?.durationMin).toBeUndefined();
   });
 
   it('the whole never grows: no rest length without an estimate or when the step takes all of it', () => {

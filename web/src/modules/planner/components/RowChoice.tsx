@@ -36,7 +36,7 @@ export type RowChoiceState =
   | { kind: 'break'; entry: PlannableEntry; date: string }
   | { kind: 'estimate'; entry: PlannableEntry; current?: number }
   /** „Kleiner machen …“ (use case „Tag kippt“, P1): the first step today, the rest its own thing. */
-  | { kind: 'smaller'; entry: PlannableEntry; estimate: boolean }
+  | { kind: 'smaller'; entry: PlannableEntry; estimate: boolean; whole?: number }
   | { kind: 'part'; entry: PlannableEntry; current?: DayPart }
   /** „Verschieben …“: `on` = the day the row lies on (none while it has no day). */
   | { kind: 'move'; entry: PlannableEntry; on?: string }
@@ -187,6 +187,7 @@ export function RowChoice({
       <SmallerDialog
         entry={choice.entry}
         estimates={choice.estimate}
+        whole={choice.whole}
         titles={titles}
         onClose={onClose}
       />
@@ -395,12 +396,15 @@ function BreakChoice({
 function SmallerDialog({
   entry,
   estimates,
+  whole,
   titles,
   onClose,
 }: {
   entry: PlannableEntry;
   /** The source takes an estimate (`onEstimate`): only then the length is asked. */
   estimates: boolean;
+  /** The length the row shows (`planLength`): only shorter steps are offered. */
+  whole: number | undefined;
   titles: Record<string, string>;
   onClose: () => void;
 }) {
@@ -408,7 +412,7 @@ function SmallerDialog({
   const [step, setStep] = useState('');
   const [rest, setRest] = useState<'week' | 'later'>('week');
   // Only lengths shorter than the thing (QA 7 W4): 15 chosen, else the longest that fits.
-  const choices = estimates ? splitChoices(entry.durationMin) : [];
+  const choices = estimates ? splitChoices(whole) : [];
   const first = choices.includes(SPLIT_DEFAULT) ? SPLIT_DEFAULT : choices.at(-1);
   const [length, setLength] = useState<string>(String(first ?? SPLIT_DEFAULT));
   const trimmed = step.trim();
@@ -446,7 +450,8 @@ function SmallerDialog({
           enterKeyHint="done"
           data-autofocus
         />
-        {choices.length > 0 ? (
+        {/* One length that fits is no choice: it is used without a control. */}
+        {choices.length > 1 ? (
           <Segmented
             label={m.length}
             value={length}

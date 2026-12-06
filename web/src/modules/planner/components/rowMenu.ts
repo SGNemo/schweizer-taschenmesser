@@ -232,6 +232,8 @@ export function useRowMenu(ctx: {
                   kind: 'smaller',
                   entry: e,
                   estimate: abilities.canEstimate(e.moduleId),
+                  // The length the row shows: the split measures against the same one (`makeSmaller`).
+                  ...(currentLength(row, e) !== undefined ? { whole: currentLength(row, e)! } : {}),
                 }),
             },
           ]
