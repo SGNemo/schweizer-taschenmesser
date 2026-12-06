@@ -26,8 +26,7 @@ import { agentDefaults, threadUsage, expiredThreads, searchThreads, sortThreads 
 import { messageRepo, threadRepo } from '../repo';
 import { settings } from '../settings';
 import styles from '../chat.module.css';
-
-const c = t.chat;
+import { tChat } from '@/strings.chat';
 
 export default function ChatPage() {
   const [params, setParams] = useSearchParams();
@@ -60,7 +59,7 @@ export default function ChatPage() {
 
   async function create() {
     const row = await threadRepo.create({
-      title: c.newChat,
+      title: tChat.newChat,
       autoTitle: true,
       pinned: false,
       archived: false,
@@ -124,9 +123,9 @@ export default function ChatPage() {
   if (!aiOn) {
     return (
       <>
-        <PageHeader title={c.title} />
+        <PageHeader title={tChat.title} />
         <EmptyState
-          title={c.aiOff}
+          title={tChat.aiOff}
           testId="chat-empty"
           motif={<SignatureMark id="bubble" size={64} />}
         />
@@ -149,11 +148,11 @@ export default function ChatPage() {
 
   return (
     <>
-      <PageHeader title={c.title}>
+      <PageHeader title={tChat.title}>
         {/* One filled action per page (C23): while the setup hint shows, it is that one and this steps back. */}
         <PageAction
           short={t.nav.plusThings.chat}
-          plusName={c.newChat}
+          plusName={tChat.newChat}
           variant={setup?.needed || isEmpty ? 'secondary' : 'primary'}
           // No AI yet: a new chat could not answer, so the set-up hint is the one step (on the phone the plus is the
           // page's action and would be a second filled button beside the hint).
@@ -161,7 +160,7 @@ export default function ChatPage() {
           onClick={() => void create()}
         >
           <Icon name="plus" size={18} />
-          {c.newChat}
+          {tChat.newChat}
         </PageAction>
         {/* QA 7 (HD3): the rare view in the head's ⋯ beside the gear, not as a control above the list. */}
         <StartDataMenu
@@ -169,7 +168,7 @@ export default function ChatPage() {
           items={[
             {
               id: 'archived',
-              label: c.showArchived,
+              label: tChat.showArchived,
               checked: archived,
               onSelect: () => setArchived(!archived),
             },
@@ -180,9 +179,9 @@ export default function ChatPage() {
       {setupRead ? (
         <div className={styles.layout} data-after-hint={setup?.needed ? '' : undefined}>
           <TextField
-            label={c.search}
+            label={tChat.search}
             labelHidden
-            placeholder={c.search}
+            placeholder={tChat.search}
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -190,18 +189,18 @@ export default function ChatPage() {
           {threads && shown.length === 0 ? (
             // No chat yet: one verb. While the set-up hint shows, that one is the next step and this stays a title.
             <EmptyState
-              title={c.empty}
+              title={tChat.empty}
               testId="chat-empty"
               motif={<SignatureMark id="bubble" size={64} />}
             >
               {isEmpty && !setup?.needed ? (
                 <Button variant="primary" onClick={() => void create()}>
-                  {c.newChat}
+                  {tChat.newChat}
                 </Button>
               ) : null}
             </EmptyState>
           ) : (
-            <ItemList label={c.title}>
+            <ItemList label={tChat.title}>
               {shown.map((x) => (
                 <ItemRow
                   key={x.id}
@@ -210,7 +209,7 @@ export default function ChatPage() {
                   lead={x.pinned ? <Icon name="pin" size={16} /> : undefined}
                   end={
                     <Badge tone="neutral">
-                      {x.engine === 'local' ? c.engineLocal : c.engineRouter}
+                      {x.engine === 'local' ? t.chat.engineLocal : t.chat.engineRouter}
                     </Badge>
                   }
                   onOpen={() => setParams({ t: x.id })}

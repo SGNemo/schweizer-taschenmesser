@@ -1,13 +1,13 @@
 import type { Stored } from '@/core/db/types';
 import { now } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
-import { t } from '@/strings';
 import { Button, Icon } from '@/ui';
 import { HeroSlot, Stopwatch } from '@/ui/identity';
 import { sessionMinutes } from '../logic';
 import { startSession, stopSession } from '../repo';
 import type { Job, Session } from '../schema';
 import styles from '../timetrack.module.css';
+import { tTimetrack } from '@/strings.timetrack';
 
 /** A working day for the dial: the arc is full after eight tracked hours (shape only; the figure says the time). */
 const DAY_MINUTES = 8 * 60;
@@ -42,26 +42,26 @@ export function TimerHead({
               onClick={() => {
                 const minutes = sessionMinutes(running, now());
                 void stopSession(running).then(() =>
-                  useUiStore.getState().toast(t.timetrack.stoppedToast(minutes)),
+                  useUiStore.getState().toast(tTimetrack.stoppedToast(minutes)),
                 );
               }}
             >
               <Icon name="close" size={18} />
-              {t.timetrack.stop}
+              {tTimetrack.stop}
             </Button>
           ) : null
         ) : firstJob ? (
           <Button
             variant="primary"
-            aria-label={`${t.timetrack.start}: ${firstJob.name}`}
+            aria-label={`${tTimetrack.start}: ${firstJob.name}`}
             onClick={() =>
               void startSession(firstJob.id).then(() =>
-                useUiStore.getState().toast(t.timetrack.startedToast(firstJob.name)),
+                useUiStore.getState().toast(tTimetrack.startedToast(firstJob.name)),
               )
             }
           >
             <Icon name="play" size={18} />
-            {t.timetrack.start}
+            {tTimetrack.start}
           </Button>
         ) : null}
       </div>

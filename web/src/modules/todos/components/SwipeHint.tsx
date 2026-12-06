@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { t } from '@/strings';
 import { Button } from '@/ui';
 import styles from '../routes/todos.module.css';
+import { tTodos } from '@/strings.todos';
 
 /** Per device: the hint was shown once (QA 7 T7). */
 export const SWIPE_HINT_KEY = 'todos.swipeHintSeen';
@@ -37,9 +37,9 @@ export function SwipeHint() {
   if (!show) return null;
   return (
     <p className={styles.swipeHint} data-testid="todos-swipe-hint">
-      <span>{t.todos.swipeHint.text}</span>
+      <span>{tTodos.swipeHint.text}</span>
       <Button variant="ghost" size="sm" onClick={() => setShow(false)}>
-        {t.todos.swipeHint.ok}
+        {tTodos.swipeHint.ok}
       </Button>
     </p>
   );

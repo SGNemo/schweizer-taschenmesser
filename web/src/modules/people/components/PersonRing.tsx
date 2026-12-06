@@ -1,8 +1,8 @@
-import { t } from '@/strings';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
 import { ageOn, closeness, daysUntil, monogram, nextBirthday, whenLabel } from '../logic';
 import type { Birthday } from '../schema';
 import styles from './PersonRing.module.css';
+import { tPeople } from '@/strings.people';
 
 /**
  * A person's monogram in the list rows (content, not the module signature – that is the library's `avatarRing`, drawn
@@ -54,9 +54,9 @@ export function NextBirthdayHead({
     <HeroSlot area="figure">
       <div data-testid="avatar-signature">
         <HeroFigure
-          label={t.people.headLabel}
+          label={tPeople.headLabel}
           value={String(age ?? days)}
-          unit={age !== undefined ? t.people.yearsUnit(age) : t.people.daysUnit(days)}
+          unit={age !== undefined ? tPeople.yearsUnit(age) : tPeople.daysUnit(days)}
           detail={`${name} · ${whenLabel(days)}`}
         />
       </div>

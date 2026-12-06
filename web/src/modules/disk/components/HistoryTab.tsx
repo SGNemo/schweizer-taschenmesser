@@ -3,34 +3,34 @@ import { formatTimestamp } from '@/core/i18n/format';
 import { getPlatform } from '@/core/platform';
 import type { CareEntry, CareHistory, TweakOption } from '@/core/platform/optimize';
 import { useUiStore } from '@/stores/ui';
-import { t } from '@/strings';
 import { Button, Card, EmptyState, Skeleton } from '@/ui';
 import { formatBytes } from '../format';
 import { undoMessage } from './useTweakActions';
 import styles from './HistoryTab.module.css';
+import { tDisk } from '@/strings.disk';
 
 /** What a history line says (read at render time). */
 export function entryText(e: CareEntry): string {
-  const h = t.disk.history;
+  const h = tDisk.history;
   if (e.kind === 'startup') {
     const name = e.label || e.subject;
-    return e.on ? t.disk.startup.historyOn(name) : t.disk.startup.historyOff(name);
+    return e.on ? tDisk.startup.historyOn(name) : tDisk.startup.historyOff(name);
   }
   if (e.kind === 'tweak' && e.profile) {
-    const name = t.disk.opt.profile[e.profile]?.name ?? e.profile;
-    return t.disk.opt.journal.profile(name);
+    const name = tDisk.opt.profile[e.profile]?.name ?? e.profile;
+    return tDisk.opt.journal.profile(name);
   }
   if (e.kind === 'tweak' && e.subject === 'pointerPrecision' && e.on !== null)
-    return t.disk.opt.journal.pointer(e.on);
+    return tDisk.opt.journal.pointer(e.on);
   if (e.kind === 'tweak') {
     // A setting is named by its catalogue id; a choice (the power plan) has no on/off and says
     // what was chosen (the plan's name), or just "changed" when the entry carries none.
-    const name = t.disk.tweaks.title[e.subject] ?? e.subject;
+    const name = tDisk.tweaks.title[e.subject] ?? e.subject;
     if (e.on !== null) return h.switched(name, e.on);
     return e.label ? h.chose(name, e.label) : h.changed(name);
   }
   if (e.kind !== 'cleanup') return h.switched(e.label || e.subject, e.on ?? false);
-  const what = e.subject === 'scan' ? h.fromScan : (t.disk.tidy.category[e.subject] ?? e.subject);
+  const what = e.subject === 'scan' ? h.fromScan : (tDisk.tidy.category[e.subject] ?? e.subject);
   const size = formatBytes(e.bytes);
   return e.permanent ? h.deleted(what, size, e.files) : h.trashed(what, size, e.files);
 }
@@ -44,12 +44,12 @@ export function profileLine(e: CareEntry, plans: readonly TweakOption[]): string
   const from = plans.find((p) => p.id === e.from)?.label;
   const to = plans.find((p) => p.id === e.to)?.label ?? e.label;
   if (!from || !to) return null;
-  return `${t.disk.tweaks.title.powerPlan ?? ''}: ${t.disk.opt.preview.fromTo(from, to)}`;
+  return `${tDisk.tweaks.title.powerPlan ?? ''}: ${tDisk.opt.preview.fromTo(from, to)}`;
 }
 
 /** The second half of a line: how this change is taken back, or that it was. */
 function wayBack(e: CareEntry): string {
-  const h = t.disk.history;
+  const h = tDisk.history;
   if (e.kind === 'cleanup') return e.permanent ? h.noWayBack : h.restoreHint;
   if (e.stale) return h.stale;
   return e.undone ? h.undone : e.canUndo ? h.canUndo : h.undoNewerFirst;
@@ -67,8 +67,8 @@ export function HistoryTab() {
   /** The power plans this PC lists, to name a profile entry's plans (read with the history). */
   const [plans, setPlans] = useState<TweakOption[]>([]);
   const [failed, setFailed] = useState(false);
-  const h = t.disk.history;
-  const p = t.disk.opt.profile;
+  const h = tDisk.history;
+  const p = tDisk.opt.profile;
 
   const [reload, setReload] = useState(0);
 
@@ -105,7 +105,7 @@ export function HistoryTab() {
   };
 
   const openBin = () => {
-    optimize.openTool('recycleBin').catch(() => toast(t.disk.tidy.windows.openFailed));
+    optimize.openTool('recycleBin').catch(() => toast(tDisk.tidy.windows.openFailed));
   };
 
   return (

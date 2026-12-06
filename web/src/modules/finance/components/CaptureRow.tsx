@@ -22,6 +22,7 @@ import type { FinanceData } from '../types';
 import { sentence, slot } from './Amounts';
 import { figureText } from './FreeParts';
 import styles from '../widgets/FreeWidget.module.css';
+import { tFinance } from '@/strings.finance';
 
 export const CARD_DRAFT_KEY = 'finance.cardDraft';
 const CONFIRM_MS = 8000;
@@ -108,7 +109,7 @@ export function CaptureRow({
   }
 
   async function freeTodayText(): Promise<string> {
-    if (hide) return t.finance.sr.hiddenAmount;
+    if (hide) return tFinance.sr.hiddenAmount;
     const { free } = await loadFree(today());
     // Past 0 it says "… über" like the figure (QA 7 G2); waiting: what is still there.
     return free.state === 'waiting'
@@ -123,7 +124,7 @@ export function CaptureRow({
       setError(
         r.reason === 'currency'
           ? t.quickCapture.errors.currency(r.currency)
-          : t.finance.capture.unreadable,
+          : tFinance.capture.unreadable,
       );
       field.current?.focus();
       return;
@@ -150,13 +151,11 @@ export function CaptureRow({
 
   /** Says the booking in the live region and moves focus into the confirmation row that replaced the field. */
   async function confirmed(created: { amountMinor: number; categoryId?: string }) {
-    const amount = hide ? t.finance.sr.hiddenAmount : money(created.amountMinor);
+    const amount = hide ? tFinance.sr.hiddenAmount : money(created.amountMinor);
     const free = await freeTodayText();
     const cat = categoryName(created.categoryId);
     announce(
-      cat
-        ? t.finance.capture.srDone(amount, cat, free)
-        : t.finance.capture.srDoneBare(amount, free),
+      cat ? tFinance.capture.srDone(amount, cat, free) : tFinance.capture.srDoneBare(amount, free),
     );
     // The row is replaced: focus goes to its first control (A11Y §3), never to <body>.
     setTimeout(() => row.current?.querySelector<HTMLElement>('button')?.focus(), 0);
@@ -188,7 +187,7 @@ export function CaptureRow({
     const back = done.text;
     setDone(null);
     setText(back);
-    announce(t.finance.capture.srUndone(await freeTodayText()));
+    announce(tFinance.capture.srUndone(await freeTodayText()));
     setTimeout(() => field.current?.focus(), 0);
   }
 
@@ -196,7 +195,7 @@ export function CaptureRow({
     if (!done) return;
     await transactionRepo.update(done.id, { categoryId });
     setDone({ ...done, categoryId });
-    announce(t.finance.capture.srCategory(categoryName(categoryId) ?? ''));
+    announce(tFinance.capture.srCategory(categoryName(categoryId) ?? ''));
     setTimeout(() => row.current?.querySelector<HTMLElement>('[data-action="change"]')?.focus(), 0);
   }
 
@@ -223,12 +222,12 @@ export function CaptureRow({
           <span>
             {hide ? (
               <>
-                {t.finance.capture.doneHidden(cat)}{' '}
-                <span className="sr-only">{t.finance.sr.hiddenAmount}</span>
+                {tFinance.capture.doneHidden(cat)}{' '}
+                <span className="sr-only">{tFinance.sr.hiddenAmount}</span>
               </>
             ) : (
               sentence(
-                cat ? t.finance.capture.done(slot(0), cat) : t.finance.capture.doneBare(slot(0)),
+                cat ? tFinance.capture.done(slot(0), cat) : tFinance.capture.doneBare(slot(0)),
                 [money(done.amountMinor)],
                 false,
               )
@@ -238,7 +237,7 @@ export function CaptureRow({
         <span className={styles.doneActs}>
           {cat ? (
             <Button size="sm" variant="ghost" data-action="change" onClick={() => onEdit(done.id)}>
-              {t.finance.capture.change}
+              {tFinance.capture.change}
             </Button>
           ) : null}
           <Button size="sm" variant="ghost" onClick={() => void undo()} data-testid="capture-undo">
@@ -247,7 +246,7 @@ export function CaptureRow({
         </span>
         {chips.length > 0 ? (
           <div className={styles.doneChips}>
-            <Chips label={t.finance.capture.chips}>
+            <Chips label={tFinance.capture.chips}>
               {chips.map((c) => (
                 <Chip key={c.id} label={c.name} onClick={() => void pick(c.id)} />
               ))}
@@ -261,10 +260,10 @@ export function CaptureRow({
   const fieldEl = (
     <TextField
       ref={field}
-      label={t.finance.capture.placeholder}
+      label={tFinance.capture.placeholder}
       labelHidden
       inputMode={phone ? 'decimal' : 'text'}
-      placeholder={phone ? t.finance.capture.placeholderPhone : t.finance.capture.placeholderText}
+      placeholder={phone ? tFinance.capture.placeholderPhone : tFinance.capture.placeholderText}
       suffix="€"
       value={text}
       autoComplete="off"
@@ -303,7 +302,7 @@ export function CaptureRow({
           disabled={!parsed.ok}
           data-testid="capture-submit"
         >
-          {t.finance.capture.submit}
+          {tFinance.capture.submit}
         </Button>
         {extra}
       </span>

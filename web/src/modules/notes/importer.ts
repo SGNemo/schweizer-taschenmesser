@@ -10,12 +10,12 @@ import { runJob } from '@/importers/run';
 import { skipNotes } from '@/importers/report';
 import { addSkip, type SkipCounts, type SourceFile } from '@/importers/types';
 
-import { t } from '@/strings';
 import { isNotionPath } from '@/importers/notion/parse';
 import { isHiddenPath } from '@/importers/files';
 import { byFolderOrder } from '@/importers/obsidian/parse';
 import { noteKey } from './exchange';
 import { noteRepo, notebookRepo } from './repo';
+import { tImporters } from '@/strings.importers';
 
 export { noteKey } from './exchange';
 
@@ -80,7 +80,7 @@ async function withNotebooks(notes: ParsedNote[], ctx: ImportContext): Promise<I
       id,
       data: { name, order: ++order },
       label: name,
-      detail: t.importers.newNotebook,
+      detail: tImporters.newNotebook,
       dedupeKey: `notebook|${name.toLowerCase()}`,
     });
   });

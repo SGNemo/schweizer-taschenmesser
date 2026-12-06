@@ -1,7 +1,7 @@
 import type { DriveInfo } from '@/core/platform/disk';
-import { t } from '@/strings';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
 import { formatCapacity, headDrive } from '../logic/drives';
+import { tDisk } from '@/strings.disk';
 
 /** "438,7 GB" → value "438,7", unit "GB" (the unit sits small beside the mono figure). */
 function splitCapacity(text: string): { value: string; unit: string } {
@@ -35,7 +35,7 @@ export function DiskHead({
           type="mono"
           detail={'\u00a0'}
           value="–"
-          unit={t.disk.head.used}
+          unit={tDisk.head.used}
           testId="disk-head-used"
         />
       </HeroSlot>
@@ -47,9 +47,9 @@ export function DiskHead({
     <HeroSlot area="figure">
       <HeroFigure
         type="mono"
-        detail={t.disk.driveName(main.root, main.label)}
+        detail={tDisk.driveName(main.root, main.label)}
         value={figure.value}
-        unit={`${figure.unit} ${t.disk.head.used}`}
+        unit={`${figure.unit} ${tDisk.head.used}`}
         testId="disk-head-used"
       />
     </HeroSlot>

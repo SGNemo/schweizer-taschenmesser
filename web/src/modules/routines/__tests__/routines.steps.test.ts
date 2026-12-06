@@ -22,6 +22,7 @@ import {
 import { routineRepo } from '../repo';
 import { routineSchema, type Routine } from '../schema';
 import { ROUTINE_START_IDS, ROUTINE_STARTS } from '../starts';
+import { tRoutines } from '@/strings.routines';
 
 const make = (over: Partial<Routine> = {}): Routine =>
   routineSchema.parse({
@@ -212,10 +213,9 @@ describe('new and edited routines', () => {
 
 describe('starts', () => {
   it('every start has a name, steps and a rule that is a plain choice', async () => {
-    const { t } = await import('@/strings');
     for (const id of ROUTINE_START_IDS) {
-      expect(t.routines.starts[id].name).not.toBe('');
-      expect(t.routines.starts[id].steps.length).toBeGreaterThan(2);
+      expect(tRoutines.starts[id].name).not.toBe('');
+      expect(tRoutines.starts[id].steps.length).toBeGreaterThan(2);
       expect(rhythmOf(ROUTINE_STARTS[id].repeat)).not.toBe('custom');
     }
   });

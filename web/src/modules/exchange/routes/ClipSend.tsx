@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { getPlatform } from '@/core/platform';
 import type { ExchangeFile, ExchangeService } from '@/core/platform/types';
-import { t } from '@/strings';
 import { Button } from '@/ui';
 import { formatBytes } from '../files';
 import { sendRequested } from '../services';
 import styles from '../exchange.module.css';
+import { tExchange } from '@/strings.exchange';
 
 /**
  * „Zwischenablage senden“ (package 4, phone only): the clipboard is read once, on this tap – never in the
@@ -41,8 +41,8 @@ export function ClipSend({ ex }: { ex: ExchangeService }) {
       outcome === 'queued'
         ? null
         : outcome === 'too-long'
-          ? t.exchange.clip.tooLong
-          : t.exchange.compose.failed,
+          ? tExchange.clip.tooLong
+          : tExchange.compose.failed,
     );
   }
 
@@ -53,12 +53,12 @@ export function ClipSend({ ex }: { ex: ExchangeService }) {
     setHeld(null);
     try {
       const clip = await read();
-      if (!clip?.text.trim()) setLine(t.exchange.clip.empty);
-      else if (clip.own) setLine(t.exchange.clip.own);
+      if (!clip?.text.trim()) setLine(tExchange.clip.empty);
+      else if (clip.own) setLine(tExchange.clip.own);
       else if (clip.sensitive) setHeld(clip.text);
       else await send(clip.text);
     } catch {
-      setLine(t.exchange.clip.unreadable);
+      setLine(tExchange.clip.unreadable);
     } finally {
       setBusy(false);
     }
@@ -74,12 +74,12 @@ export function ClipSend({ ex }: { ex: ExchangeService }) {
           onClick={() => void tap()}
           data-testid="exchange-clip"
         >
-          {t.exchange.clip.send}
+          {tExchange.clip.send}
         </Button>
       ) : (
         <div role="group" aria-labelledby="exchange-clip-ask" className={styles.clipAsk}>
           <p id="exchange-clip-ask" className={styles.note}>
-            {t.exchange.clip.sensitive}
+            {tExchange.clip.sensitive}
           </p>
           <div className={styles.actions}>
             <Button
@@ -87,10 +87,10 @@ export function ClipSend({ ex }: { ex: ExchangeService }) {
               variant="secondary"
               onClick={() => {
                 setHeld(null);
-                setLine(t.exchange.clip.cancelled);
+                setLine(tExchange.clip.cancelled);
               }}
             >
-              {t.exchange.clip.cancel}
+              {tExchange.clip.cancel}
             </Button>
             <Button
               variant="primary"
@@ -100,7 +100,7 @@ export function ClipSend({ ex }: { ex: ExchangeService }) {
                 void send(body);
               }}
             >
-              {t.exchange.clip.confirm}
+              {tExchange.clip.confirm}
             </Button>
           </div>
         </div>
@@ -141,7 +141,7 @@ export function SpaceLine({ ex, files }: { ex: ExchangeService; files: ExchangeF
   if (!space || space.cap <= 0 || space.used < space.cap * TIGHT_SHARE) return null;
   return (
     <p className={styles.note} data-testid="exchange-space">
-      {t.exchange.files.spaceTight(formatBytes(space.used), formatBytes(space.cap))}
+      {tExchange.files.spaceTight(formatBytes(space.used), formatBytes(space.cap))}
     </p>
   );
 }

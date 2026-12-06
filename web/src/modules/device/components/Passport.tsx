@@ -1,14 +1,14 @@
 import { Fragment } from 'react';
 import { getPlatform } from '@/core/platform';
 import { useUiStore } from '@/stores/ui';
-import { t } from '@/strings';
 import { Button, Icon } from '@/ui';
 import { passportText, type Fact } from '../system';
 import styles from './Facts.module.css';
+import { tDevice } from '@/strings.device';
 
 /** The hardware passport: facts as a list and one button that copies them as plain text (no secret, so a plain copy). */
 export function PassportSection({ facts }: { facts: Fact[] }) {
-  const p = t.device.passport;
+  const p = tDevice.passport;
   const copy = () =>
     void getPlatform()
       .clipboard.writeText(passportText(p.textTitle, facts))

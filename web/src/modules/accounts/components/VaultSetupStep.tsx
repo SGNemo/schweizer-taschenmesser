@@ -10,6 +10,7 @@ import type { Score } from '../strength';
 import { StrengthMeter } from './StrengthMeter';
 import { isWeakScore, WeakPasswordHelp } from './WeakPasswordHelp';
 import styles from '../accounts.module.css';
+import { tAccounts } from '@/strings.accounts';
 
 const s = t.accounts.setupStep;
 
@@ -84,13 +85,13 @@ export default function VaultSetupStep({ registerCommit, setCanContinue }: Setup
       {creating ? (
         <>
           <p className={styles.intro}>
-            {t.accounts.setup.intro} <HelpHint text={t.help.vault} label={t.help.label} />
+            {tAccounts.setup.intro} <HelpHint text={t.help.vault} label={t.help.label} />
           </p>
           <p className={styles.warning} role="note">
-            {t.accounts.setup.warning}
+            {tAccounts.setup.warning}
           </p>
           <TextField
-            label={t.accounts.setup.password}
+            label={tAccounts.setup.password}
             type="password"
             autoComplete="new-password"
             value={password}
@@ -115,16 +116,16 @@ export default function VaultSetupStep({ registerCommit, setCanContinue }: Setup
             />
           ) : null}
           <TextField
-            label={t.accounts.setup.confirm}
+            label={tAccounts.setup.confirm}
             type="password"
             autoComplete="new-password"
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
             error={
               confirm && password !== confirm
-                ? t.accounts.setup.mismatch
+                ? tAccounts.setup.mismatch
                 : password && [...password].length < MIN_MASTER_LENGTH
-                  ? t.accounts.setup.tooShort(MIN_MASTER_LENGTH)
+                  ? tAccounts.setup.tooShort(MIN_MASTER_LENGTH)
                   : undefined
             }
           />

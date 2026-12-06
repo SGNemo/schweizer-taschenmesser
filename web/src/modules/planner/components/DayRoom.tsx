@@ -17,6 +17,7 @@ import { pickHint, roomParts, ROOM_ROWS, type HintCandidate } from '../room';
 import { AppointmentLinks } from './appointmentLinks';
 import { BlockRow } from './DayPage';
 import styles from '../routes/planner.module.css';
+import { tPlanner } from '@/strings.planner';
 
 /** A sideways swipe on the room (phone) changes the day from this distance – the twin of the head's buttons. */
 const SWIPE_PX = 60;
@@ -186,8 +187,8 @@ export function DayRoom({
 
   // „Heute noch“ on today; a later day keeps the sheet's „Danach“ (COPY names no word for it).
   const laterWord = day.isToday
-    ? t.planner.room.laterToday
-    : t.planner.sheet.thenFold(later.length).split(' · ')[0]!;
+    ? tPlanner.room.laterToday
+    : tPlanner.sheet.thenFold(later.length).split(' · ')[0]!;
   const nextLabel = `${id}-next`;
   const laterLabel = `${id}-later`;
   const fixedLabel = `${id}-fixed`;
@@ -210,7 +211,7 @@ export function DayRoom({
         {bar.onPrev ? (
           <IconButton
             className={styles.bandControl}
-            label={t.planner.room.prevDay}
+            label={tPlanner.room.prevDay}
             onClick={bar.onPrev}
           >
             <Icon name="chevronLeft" size={20} />
@@ -224,29 +225,29 @@ export function DayRoom({
         >
           {formatDay(day.date, 'EEEE, d. MMMM')}
         </h2>
-        {day.isToday ? <span className={styles.roomChip}>{t.planner.room.today}</span> : null}
+        {day.isToday ? <span className={styles.roomChip}>{tPlanner.room.today}</span> : null}
         <IconButton
           className={styles.bandControl}
-          label={t.planner.room.nextDay}
+          label={tPlanner.room.nextDay}
           onClick={bar.onNext}
         >
           <Icon name="chevronRight" size={20} />
         </IconButton>
         {bar.onToday ? (
           <button type="button" className={styles.textLink} onClick={bar.onToday}>
-            {t.planner.board.today}
+            {tPlanner.board.today}
           </button>
         ) : null}
         <span className={styles.roomSpacer} />
         <Button
           variant="ghost"
           className={styles.roomToWeek}
-          aria-label={t.planner.room.toWeek}
+          aria-label={tPlanner.room.toWeek}
           data-testid="to-week"
           onClick={bar.onToWeek}
         >
           <Icon name="grid" size={18} />
-          <span className={styles.roomToWeekWord}>{t.planner.room.toWeek}</span>
+          <span className={styles.roomToWeekWord}>{tPlanner.room.toWeek}</span>
         </Button>
         {headEnd}
       </div>
@@ -258,11 +259,11 @@ export function DayRoom({
           {hint}
           <section aria-labelledby={nextLabel} data-testid="room-next">
             <h3 id={nextLabel} className={styles.caps}>
-              {t.planner.room.next}
+              {tPlanner.room.next}
             </h3>
             {parts.next ? (
               <Card className={styles.roomHero}>
-                <ItemList label={t.planner.room.next}>{renderRow(parts.next, true)}</ItemList>
+                <ItemList label={tPlanner.room.next}>{renderRow(parts.next, true)}</ItemList>
                 {stage && stage.unitId === parts.next.unitId ? stage.node : startActions}
               </Card>
             ) : closed ? (
@@ -300,7 +301,7 @@ export function DayRoom({
                     }}
                   >
                     <Icon name="chevronDown" size={16} />
-                    {t.planner.sheet.more(later.length - room)}
+                    {tPlanner.sheet.more(later.length - room)}
                   </button>
                 ) : null}
               </Card>
@@ -314,10 +315,10 @@ export function DayRoom({
           {blocks.length > 0 ? (
             <section aria-labelledby={fixedLabel} data-testid="room-fixed">
               <h3 id={fixedLabel} className={styles.caps}>
-                {t.planner.room.fixedTimes}
+                {tPlanner.room.fixedTimes}
               </h3>
               {/* Sunken rows on the page's ground (LOOK §1 „Feste Zeiten“): no card around them. */}
-              <ul className={styles.roomFixed} aria-label={t.planner.room.fixedTimes}>
+              <ul className={styles.roomFixed} aria-label={tPlanner.room.fixedTimes}>
                 {blocks.map((b) => (
                   <Fragment key={b.key}>{b.node}</Fragment>
                 ))}
@@ -422,8 +423,8 @@ export function RoundLine({ session, onOpen }: { session: FocusSession; onOpen: 
     <HintLine
       icon="clock"
       testId="room-round-line"
-      text={t.planner.room.running(session.title, time)}
-      action={{ label: t.planner.room.toRound, onClick: onOpen }}
+      text={tPlanner.room.running(session.title, time)}
+      action={{ label: tPlanner.room.toRound, onClick: onOpen }}
     />
   );
 }

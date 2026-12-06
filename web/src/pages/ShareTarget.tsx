@@ -23,6 +23,9 @@ import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { Button, Card, Checkbox, EmptyState, Icon, patternStyles, type IconName } from '@/ui';
 import styles from './Page.module.css';
+import { tExchange } from '@/strings.exchange';
+import { tLists } from '@/strings.lists';
+import { tPlanner } from '@/strings.planner';
 
 /**
  * After „Speichern“ as `plan` (package 1, COPY S8 / S9 / S14): „Abgelegt.“ with „Ansehen“, „Rückgängig“ and „Fertig“.
@@ -51,7 +54,7 @@ function SavedCard({
       onUndone();
     }
   }, [alive, onUndone]);
-  const s = t.planner.share;
+  const s = tPlanner.share;
   return (
     <Card>
       <p data-testid="share-saved">{alive ? s.saved : s.undone}</p>
@@ -178,7 +181,7 @@ const TARGETS: Target[] = [
     module: 'lists',
     // The label lives in the lists block: each shared line becomes an entry of the list picked there.
     get label() {
-      return t.lists.shareTo;
+      return tLists.shareTo;
     },
     icon: 'cart',
     to: (c) => `/lists?${q({ share: c.text || c.title || c.url })}`,
@@ -276,7 +279,7 @@ function SharedFiles({ files, left }: { files: number; left: number }) {
   const [busy, setBusy] = useState(false);
   const [lines, setLines] = useState<string[]>([]);
   const [done, setDone] = useState(false);
-  const s = t.exchange.send;
+  const s = tExchange.send;
 
   async function send() {
     setBusy(true);
@@ -309,7 +312,7 @@ function SharedFiles({ files, left }: { files: number; left: number }) {
           {/* the one next step: switch it on, or (on, and the service said no PC) pair the phone */}
           <p className={styles.lead}>{on ? s.notPaired : s.filesNeedExchange}</p>
           {on ? (
-            <Link to={settingsPath('sync', 'sync')}>{t.exchange.phone.pair}</Link>
+            <Link to={settingsPath('sync', 'sync')}>{tExchange.phone.pair}</Link>
           ) : (
             <Button
               onClick={() => {
@@ -476,7 +479,7 @@ export function ShareTarget() {
           )}
           {/* One live region for the whole visit: empty until „Speichern“, so S8 and S14 are both announced. */}
           <p className="sr-only" role="status">
-            {saved ? (alive ? t.planner.share.saved : t.planner.share.undone) : ''}
+            {saved ? (alive ? tPlanner.share.saved : tPlanner.share.undone) : ''}
           </p>
           {saved ? (
             <SavedCard
@@ -525,14 +528,14 @@ export function ShareTarget() {
               ) : null}
               {asPlan ? (
                 <div className={styles.lead} data-testid="share-plan-lines">
-                  <p>{t.planner.share.lands}</p>
+                  <p>{tPlanner.share.lands}</p>
                   {address ? (
-                    <p>{t.planner.share.linkSaved(address.host)}</p>
+                    <p>{tPlanner.share.linkSaved(address.host)}</p>
                   ) : content.url ? (
-                    <p>{t.planner.share.linkNotSaved}</p>
+                    <p>{tPlanner.share.linkNotSaved}</p>
                   ) : null}
-                  {noteLead ? <p>{t.planner.share.linkSaved(noteLead.host)}</p> : null}
-                  {cut ? <p>{t.planner.share.cut}</p> : null}
+                  {noteLead ? <p>{tPlanner.share.linkSaved(noteLead.host)}</p> : null}
+                  {cut ? <p>{tPlanner.share.cut}</p> : null}
                 </div>
               ) : null}
             </Card>

@@ -6,6 +6,7 @@ import styles from '../accounts.module.css';
 import { measureStrength, StrengthUnavailable, type Score } from '../strength';
 import { StrengthMeter } from './StrengthMeter';
 import { isWeakScore, WeakPasswordHelp } from './WeakPasswordHelp';
+import { tAccounts } from '@/strings.accounts';
 
 export function SetupScreen() {
   const [password, setPassword] = useState('');
@@ -17,8 +18,8 @@ export function SetupScreen() {
 
   async function submit() {
     if ([...password].length < MIN_MASTER_LENGTH)
-      return setError(t.accounts.setup.tooShort(MIN_MASTER_LENGTH));
-    if (password !== confirm) return setError(t.accounts.setup.mismatch);
+      return setError(tAccounts.setup.tooShort(MIN_MASTER_LENGTH));
+    if (password !== confirm) return setError(tAccounts.setup.mismatch);
     setBusy(true);
     try {
       // A weak password is allowed, but only after the person said so.
@@ -34,15 +35,15 @@ export function SetupScreen() {
         ));
       const weak = isWeakScore(measured);
       if (weak && !weakOk) {
-        setError(t.accounts.setup.weakNeedAck);
+        setError(tAccounts.setup.weakNeedAck);
         return;
       }
       await createVault(password);
     } catch (e) {
       setError(
         e instanceof VaultError && e.code === 'exists'
-          ? t.accounts.setup.exists
-          : t.accounts.lock.corrupt,
+          ? tAccounts.setup.exists
+          : tAccounts.lock.corrupt,
       );
     } finally {
       setBusy(false);
@@ -52,14 +53,14 @@ export function SetupScreen() {
   return (
     <div className={styles.center}>
       <p className={styles.intro}>
-        {t.accounts.setup.intro} <HelpHint text={t.help.vault} label={t.help.label} />
+        {tAccounts.setup.intro} <HelpHint text={t.help.vault} label={t.help.label} />
       </p>
       <p className={styles.warning} role="note">
-        {t.accounts.setup.warning}
+        {tAccounts.setup.warning}
       </p>
       <Form onSubmit={() => void submit()}>
         <TextField
-          label={t.accounts.setup.password}
+          label={tAccounts.setup.password}
           type="password"
           autoComplete="new-password"
           value={password}
@@ -86,7 +87,7 @@ export function SetupScreen() {
           />
         ) : null}
         <TextField
-          label={t.accounts.setup.confirm}
+          label={tAccounts.setup.confirm}
           type="password"
           autoComplete="new-password"
           value={confirm}
@@ -97,7 +98,7 @@ export function SetupScreen() {
           error={error}
         />
         <Button type="submit" variant="primary" disabled={busy}>
-          {busy ? t.accounts.setup.creating : t.accounts.setup.create}
+          {busy ? tAccounts.setup.creating : tAccounts.setup.create}
         </Button>
       </Form>
     </div>

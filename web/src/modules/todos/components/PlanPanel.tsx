@@ -17,6 +17,8 @@ import { t } from '@/strings';
 import { Checkbox, PanelLine, PanelLines } from '@/ui';
 import { markAct } from '@/ui/scene';
 import { setChecklistLine, setDone, taskRepo } from '../repo';
+import { tPlanner } from '@/strings.planner';
+import { tTodos } from '@/strings.todos';
 
 /**
  * Ticks one checklist line: ToDos' own write with its own undo toast. The undo flips only this line back (the field
@@ -26,9 +28,7 @@ export async function tickChecklist(taskId: string, itemId: string, done: boolea
   const task = await taskRepo.get(taskId);
   const item = task?.checklist?.find((c) => c.id === itemId);
   if (!task || !item || item.done === done) return;
-  const message = done
-    ? t.todos.checklist.ticked(item.text)
-    : t.todos.checklist.reopened(item.text);
+  const message = done ? tTodos.checklist.ticked(item.text) : tTodos.checklist.reopened(item.text);
   await undoableWithToast(message, message, () => setChecklistLine(taskId, itemId, done));
 }
 
@@ -52,7 +52,7 @@ export default function TodoPlanPanel({ id, compact }: PlanPanelProps) {
               checked={!!task.done}
               onChange={(e) => {
                 const done = e.target.checked;
-                const word = done ? t.todos.markedDone : t.todos.markedOpen;
+                const word = done ? tTodos.markedDone : tTodos.markedOpen;
                 if (done) markAct('todos');
                 void undoableWithToast(word, word, () => setDone(task, done));
               }}
@@ -69,7 +69,7 @@ export default function TodoPlanPanel({ id, compact }: PlanPanelProps) {
       {/* No checklist (the common plain ToDo): what the row knows – its detail and links – as the default. */}
       {checklist.length === 0 ? <PanelDefaultBody /> : null}
       {checklist.length > 0 ? (
-        <PanelLines label={t.todos.checklist.title}>
+        <PanelLines label={tTodos.checklist.title}>
           {checklist.map((c) => (
             <PanelLine
               key={c.id}
@@ -77,7 +77,7 @@ export default function TodoPlanPanel({ id, compact }: PlanPanelProps) {
               tick={
                 <Checkbox
                   tone="neutral"
-                  label={t.planner.panel.tick(c.text)}
+                  label={tPlanner.panel.tick(c.text)}
                   labelHidden
                   checked={c.done}
                   onChange={(e) => void tickChecklist(task.id, c.id, e.target.checked)}

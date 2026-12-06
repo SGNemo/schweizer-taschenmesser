@@ -7,6 +7,7 @@ import { CardPicture, kindFor, pictureGate, useSceneEnv } from '@/ui/scene';
 import { t } from '@/strings';
 import { allDone, dayPlan, type PickTask } from '../next';
 import styles from './LakePicture.module.css';
+import { tTodos } from '@/strings.todos';
 
 /** Where the lake stands on the page (pictures round 2, handoff 2 "What is built"). */
 export type LakePlace = 'aside' | 'beside' | 'strip';
@@ -48,7 +49,7 @@ export const LakePicture = memo(function LakePicture({
           <span>{t.widgets.todosDoneToday(doneToday)}</span>
           {doneHref ? (
             <Link to={doneHref} replace className={styles.link}>
-              {t.todos.picture.link}
+              {tTodos.picture.link}
             </Link>
           ) : null}
         </p>

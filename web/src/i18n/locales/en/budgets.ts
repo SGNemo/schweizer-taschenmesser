@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { BudgetsStrings } from '@/strings.budgets';
 
-export const budgets: Strings['budgets'] = {
+export const budgets: Strings['budgets'] & BudgetsStrings = {
   almostUsed: 'almost used up',
   ext: {
     period: {

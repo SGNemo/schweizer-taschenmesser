@@ -7,10 +7,10 @@
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import { getPlatform } from '@/core/platform';
-import { t } from '@/strings';
 import { Button, Checkbox, Dialog, Icon } from '@/ui';
 import { appName } from './appNames';
 import styles from './NotesSetup.module.css';
+import { tFinance } from '@/strings.finance';
 
 export type NotesApp = { id: string; installed: boolean; ticked: boolean };
 
@@ -27,7 +27,7 @@ export function NotesSetup({
   /** Called once the apps are handed to the plugin (granted). */
   onOn: () => void;
 }) {
-  const n = t.finance.notes;
+  const n = tFinance.notes;
   const service = getPlatform().paymentNotes;
   const installed = apps.filter((a) => a.installed);
   const [step, setStep] = useState(1);

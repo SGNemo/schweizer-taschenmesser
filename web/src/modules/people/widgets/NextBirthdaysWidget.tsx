@@ -5,6 +5,7 @@ import { t } from '@/strings';
 import { DueList } from '@/ui';
 import { birthdaysSoon, nextBirthday, sortByNext } from '../logic';
 import { giftRepo, personRepo } from '../repo';
+import { tPeople } from '@/strings.people';
 
 /** Birthdays count as "soon" two weeks ahead, longer than a due date. */
 const SOON_DAYS = 14;
@@ -26,9 +27,9 @@ export default function NextBirthdaysWidget() {
   return (
     <DueList
       loading={!data}
-      empty={t.people.widgetEmpty}
+      empty={tPeople.widgetEmpty}
       emptyAction={{ label: t.homeEmpty.people, to: '/people?new=1' }}
-      summary={soon > 0 ? t.people.widgetSoon(soon) : undefined}
+      summary={soon > 0 ? tPeople.widgetSoon(soon) : undefined}
       entries={sortByNext(
         (data?.people ?? []).filter((p) => p.birthday),
         day,
@@ -37,7 +38,7 @@ export default function NextBirthdaysWidget() {
         return { key: p.id, title: p.name, tone: s.tone, label: s.label };
       })}
       moreLabel={t.widgets.more}
-      foot={data && data.open > 0 ? t.people.widgetSummary(data.open) : undefined}
+      foot={data && data.open > 0 ? tPeople.widgetSummary(data.open) : undefined}
     />
   );
 }

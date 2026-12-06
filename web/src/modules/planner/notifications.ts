@@ -12,10 +12,10 @@ import { getMute } from '@/core/notifications/mute';
 import { inQuiet } from '@/core/notifications/policy';
 import { getFocusSettings, type FocusSettings } from '@/core/settings/focus';
 import { eachDay, toDateString, toEpoch } from '@/core/time/dates';
-import { t } from '@/strings';
 import { assignmentRepo } from './repo';
 import { getMeta } from '@/core/db/metaKv';
 import { CLOSE_PATH, CLOSED_DAY_KEY, closedToday } from './close';
+import { tPlanner } from '@/strings.planner';
 
 /** The hour of „Tag abschließen?“: before the default quiet hours (22–07). */
 export const REST_REMINDER_TIME = '20:00';
@@ -44,8 +44,8 @@ export function restNotices(
     out.push({
       key: `planner:rest:${date}`,
       at,
-      title: t.planner.rest.notifyTitle,
-      body: t.planner.rest.notifyBody,
+      title: tPlanner.rest.notifyTitle,
+      body: tPlanner.rest.notifyBody,
       // No date in it (package 5): tapped next morning, it opens the new today's sheet.
       url: CLOSE_PATH,
       soft: true,

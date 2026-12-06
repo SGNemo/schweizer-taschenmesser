@@ -1,8 +1,8 @@
 import { compareText } from '@/core/i18n/format';
 import { capitalize, relativeDays } from '@/core/i18n/format';
-import { t } from '@/strings';
 import { addDaysStr, daysBetween, pad2 } from '@/core/time/dates';
 import type { Birthday, Gift, GiftStatus, Person } from './schema';
+import { tPeople } from '@/strings.people';
 
 const isLeap = (y: number) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
 
@@ -66,7 +66,7 @@ export function sortByNext<T extends Pick<Person, 'name' | 'birthday'>>(
 /** "Anna wird 30" or "Geburtstag: Anna". */
 export function birthdayTitle(name: string, b: Birthday, date: string): string {
   const age = ageOn(b, date);
-  return age !== undefined && age > 0 ? t.people.turnsAge(name, age) : t.people.birthdayOf(name);
+  return age !== undefined && age > 0 ? tPeople.turnsAge(name, age) : tPeople.birthdayOf(name);
 }
 
 /** "Heute", "Morgen", "in 5 Tagen" (UI language). */

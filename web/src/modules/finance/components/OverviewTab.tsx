@@ -8,6 +8,7 @@ import { compareMonths, topCategoryTotals, type Delta } from '../analysis';
 import { ForecastCard } from './ForecastCard';
 import type { FinanceData } from '../types';
 import { monthBalanceSeries } from '../balanceSeries';
+import { tFinance } from '@/strings.finance';
 // The shared chart blocks (`@/ui/charts`): loaded with the overview, so the cards never wait on a chunk.
 import {
   CategoryDonut,
@@ -110,7 +111,7 @@ export function LookAhead({
     <div className={blocks.ahead}>
       <FreeBlock res={res} data={data} viewSwitch={viewSwitch} />
       <FormulaBlock
-        title={t.finance.page.howBlock}
+        title={tFinance.page.howBlock}
         free={free}
         data={data}
         currency={currency}
@@ -189,21 +190,21 @@ export function OverviewTab({
       <div className={styles.kpis}>
         {/* The label says which figure it is; green stays with the "+" amounts in the list (one colour, one job). */}
         <Card className={styles.kpi}>
-          <span className={styles.kpiLabel}>{t.finance.income}</span>
+          <span className={styles.kpiLabel}>{tFinance.income}</span>
           <span className={styles.kpiValue} data-testid="kpi-income">
             <Amount>{money(sum.income)}</Amount>
           </span>
           {hasPrevious ? <DeltaLine d={cmp.income} money={money} /> : null}
         </Card>
         <Card className={styles.kpi}>
-          <span className={styles.kpiLabel}>{t.finance.expense}</span>
+          <span className={styles.kpiLabel}>{tFinance.expense}</span>
           <span className={styles.kpiValue} data-testid="kpi-expense">
             <Amount>{money(sum.expense)}</Amount>
           </span>
           {hasPrevious ? <DeltaLine d={cmp.expense} money={money} /> : null}
         </Card>
         <Card className={styles.kpi}>
-          <span className={styles.kpiLabel}>{t.finance.net}</span>
+          <span className={styles.kpiLabel}>{tFinance.net}</span>
           <span
             className={`${styles.kpiValue} ${sum.net < 0 ? styles.negative : ''}`}
             data-testid="kpi-net"
@@ -222,10 +223,10 @@ export function OverviewTab({
       <div className={`${styles.visuals} ${narrow ? styles.visualsOne : ''}`}>
         {curve.length >= 2 ? (
           <Card>
-            <h2 className={styles.chartTitle}>{t.finance.balanceCurve}</h2>
+            <h2 className={styles.chartTitle}>{tFinance.balanceCurve}</h2>
             <DayBalanceChart
               points={curve}
-              title={t.finance.balanceCurve}
+              title={tFinance.balanceCurve}
               testId="month-curve"
               dayOnly
             />
@@ -233,14 +234,14 @@ export function OverviewTab({
         ) : null}
         {/* One chart for the month's categories (the ring and a bar chart said the same twice and disagreed). */}
         <Card>
-          <h2 className={styles.chartTitle}>{t.finance.ringTitle}</h2>
-          <CategoryDonut rows={byCategory} title={t.finance.ringTitle} />
+          <h2 className={styles.chartTitle}>{tFinance.ringTitle}</h2>
+          <CategoryDonut rows={byCategory} title={tFinance.ringTitle} />
         </Card>
       </div>
 
       <ChartCard
-        title={t.finance.trend}
-        chart={<IncomeExpenseChart points={trend} title={t.finance.trend} />}
+        title={tFinance.trend}
+        chart={<IncomeExpenseChart points={trend} title={tFinance.trend} />}
         table={<MonthTable points={trend} />}
       />
     </>

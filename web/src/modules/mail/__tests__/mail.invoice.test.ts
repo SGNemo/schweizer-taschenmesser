@@ -11,7 +11,6 @@ import { getManifest } from '@/core/modules/registry';
 import { setNow } from '@/core/time/now';
 import { captureId } from '@/quickCapture/targets';
 import { useUiStore } from '@/stores/ui';
-import { t } from '@/strings';
 import {
   createInvoice,
   invoiceIds,
@@ -23,6 +22,7 @@ import {
   type InvoiceOffer,
   type InvoiceThread,
 } from '../invoiceRow';
+import { tMail } from '@/strings.mail';
 
 // „Kopf leer“ 3b: invoices and payment reminders from the mail list. Invented data.
 const account: MailAccountRef = {
@@ -130,7 +130,7 @@ describe('„Anlegen“', () => {
       status: 'open',
     });
     expect(JSON.stringify(inv)).not.toMatch(/@|authuser|google#/);
-    expect(lastToast()?.message).toBe(t.mail.invoice.created);
+    expect(lastToast()?.message).toBe(tMail.invoice.created);
     const again = await offerOf(bill);
     expect(again).toMatchObject({ kind: 'create', state: 'live' });
     await createInvoice(
@@ -140,7 +140,7 @@ describe('„Anlegen“', () => {
       () => {},
     );
     expect(await live()).toHaveLength(1);
-    expect(lastToast()?.message).toBe(t.mail.invoice.already);
+    expect(lastToast()?.message).toBe(tMail.invoice.already);
     expect(lastToast()?.action).toBeUndefined();
   });
 
@@ -157,7 +157,7 @@ describe('„Anlegen“', () => {
   it('after the due day the line says „Frist war …“ (no verb change, no red)', async () => {
     const offer = await offerOf(bill);
     const { late } = offerText(offer, '2026-10-20');
-    expect(late).toBe(t.mail.invoice.late('15. Okt.'));
+    expect(late).toBe(tMail.invoice.late('15. Okt.'));
   });
 
   it('a debit offers no verb and counts as nothing to add', async () => {
@@ -170,7 +170,7 @@ describe('„Anlegen“', () => {
     const offers = await offersOf([debit, bill]);
     expect(offers.get('t-3')?.kind).toBe('debit');
     expect(offerText(offers.get('t-3')!, '2026-09-30').text).toContain(
-      t.mail.invoice.debit('3. Okt.'),
+      tMail.invoice.debit('3. Okt.'),
     );
     expect(toCreate(offers)).toBe(1);
   });
@@ -188,7 +188,7 @@ describe('„Mahnung vermerken“', () => {
     const offer = await offerOf(reminder);
     expect(offer).toMatchObject({ kind: 'note', noted: false, match: { id: 'inv-1' } });
     expect(offerText(offer, '2026-09-30').text).toContain(
-      t.mail.invoice.reminderFor('Stadtwerke Musterstadt', '17. Sep.', formatMoney(8740)),
+      tMail.invoice.reminderFor('Stadtwerke Musterstadt', '17. Sep.', formatMoney(8740)),
     );
     await noteReminder(account, reminder, offer as never, () => {});
     const row = (await invoices().get('inv-1')) as Record<string, unknown>;
@@ -201,7 +201,7 @@ describe('„Mahnung vermerken“', () => {
     expect(String(row.note)).toMatch(
       /^Kundennummer 4711\nMahnung vom 28\.09\.2026: 92,40\s€ bis 13\.10\.2026$/,
     );
-    expect(lastToast()?.message).toBe(t.mail.invoice.noted);
+    expect(lastToast()?.message).toBe(tMail.invoice.noted);
     expect(await offerOf(reminder)).toMatchObject({ kind: 'note', noted: true });
     // Undo restores exactly what it wrote and never deletes the invoice.
     lastToast()!.action!.run();
@@ -423,7 +423,7 @@ describe('Nachlese, council round 2', () => {
     // A second tap (the list not reloaded yet) finds that invoice: no second one.
     await createInvoice(account, bill, (await offerOf(bill)) as never, () => {});
     expect(await live()).toHaveLength(1);
-    expect(lastToast()?.message).toBe(t.mail.invoice.already);
+    expect(lastToast()?.message).toBe(tMail.invoice.already);
   });
 });
 

@@ -8,9 +8,11 @@ import { DESKTOP, MODULE_IDS, moduleRoutes, openPage, PHONE, startSeeded } from 
 /**
  * The module head of Identity 4.0 (UI audit 2026-11, package 0b-2, rule 2): one title row with the page's tabs at its
  * lower edge. On every module page of the seeded app the head is at most 120 px high on the desktop (title row +
- * tabs) and at most 144 px on the phone (title row + the one module row + tabs); a stage head (the modules whose
+ * tabs) and at most 97 px on the phone (4 + 44 title row + 48 tabs + 1, QA 7 HD4: no module row); a stage head (the modules whose
  * manifest says `head: 'stage'`: weather, music) may be up to 320 px and stays above the fold. Nothing in the head
- * runs past its edge, and on the phone the head holds no button of its own: the plus in the bottom bar is the entry.
+ * runs past its edge, nothing in it scrolls sideways (the tabs fold into „Mehr ▾“), and on the phone the title row holds
+ * no control of its own but the title as the module switch (QA 7 HD4; the placeholder of „Werte ausblenden“ shows a
+ * value, it adds nothing): the plus in the bottom bar is the entry.
  *
  * QA 7 (K1, K2, W6): on the desktop the places are fixed from the right – gear · ⋯ · action · figure: the gear is in every
  * module at one x per page width (at 1440 and at 1920; a `reading` page's head ends where a `wide` page's does, `full`
@@ -21,7 +23,7 @@ import { DESKTOP, MODULE_IDS, moduleRoutes, openPage, PHONE, startSeeded } from 
  * the head's own box (`[data-testid="module-frame"]`); the notice above it (a weather hint) is not part of the head.
  */
 const STANDARD_DESKTOP = 120;
-const STANDARD_PHONE = 144;
+const STANDARD_PHONE = 97;
 const STAGE = 320;
 const LAPTOP = { width: 1440, height: 900 } as const;
 
@@ -39,8 +41,12 @@ interface Head {
   height: number;
   /** Elements inside the head that reach past its box (wrapped or pushed out). */
   outside: string[];
-  /** Buttons in the head (the phone's head has none; the tabs and the module row are navigation). */
+  /** Buttons in the title row but the module switch (the phone's has none; the tabs are navigation). */
   buttons: string[];
+  /** The title's module switch (phone, QA 7 HD4): how many the title row holds. */
+  switches: number;
+  /** Elements in the head that scroll sideways or hide entries past their edge (QA 7 HD4: none). */
+  scrollers: string[];
   scrollWidth: number;
   clientWidth: number;
   /** The head has its title row (without it the checks on the row would pass on nothing). */
@@ -81,14 +87,32 @@ function readHead(): Head | null {
       outside.push(`${el.tagName.toLowerCase()}.${el.className.toString().slice(0, 30)}`);
   }
   const titleRow = head.querySelector('[data-testid="module-title-row"]');
-  const buttons = Array.from(titleRow?.querySelectorAll<HTMLElement>('button, a[href]') ?? [])
-    .filter((b) => b.getBoundingClientRect().width > 0)
+  const controls = Array.from(
+    titleRow?.querySelectorAll<HTMLElement>('button, a[href]') ?? [],
+  ).filter((b) => b.getBoundingClientRect().width > 0);
+  const buttons = controls
+    .filter((b) => b.dataset.testid !== 'module-switch')
     .map((b) => b.getAttribute('aria-label') ?? b.textContent ?? '');
+  const scrollers = [head, ...Array.from(head.querySelectorAll<HTMLElement>('*'))]
+    .filter((el) => {
+      if (el.closest('[aria-hidden="true"]')) return false;
+      const x = getComputedStyle(el).overflowX;
+      // A text that ends in an ellipsis is cut on purpose (title, context line); a row of entries never is.
+      if (getComputedStyle(el).textOverflow === 'ellipsis') return false;
+      const row = el.tagName === 'NAV' || el.getAttribute('role') === 'group';
+      return (
+        (['auto', 'scroll'].includes(x) || (row && x !== 'visible')) &&
+        el.scrollWidth > el.clientWidth + 1
+      );
+    })
+    .map((el) => `${el.tagName.toLowerCase()}.${el.className.toString().slice(0, 30)}`);
   return {
     variant: head.getAttribute('data-head'),
     height: Math.round(box.height),
     outside,
     buttons,
+    switches: controls.length - buttons.length,
+    scrollers,
     scrollWidth: document.documentElement.scrollWidth,
     clientWidth: document.documentElement.clientWidth,
     hasTitleRow: !!titleRow,
@@ -133,9 +157,7 @@ function readHead(): Head | null {
       const picture = head.querySelector('[data-testid="module-stage"]')?.getBoundingClientRect();
       if (!picture) return false;
       return Array.from(
-        head.querySelectorAll(
-          '[data-testid="module-title-row"], nav[data-module-row], [data-slot="tabs"]',
-        ),
+        head.querySelectorAll('[data-testid="module-title-row"], [data-slot="tabs"]'),
       )
         .map((el) => el.getBoundingClientRect())
         .some((r) => r.height > 0 && r.bottom > picture.top + 1 && r.top < picture.bottom - 1);
@@ -165,8 +187,13 @@ async function check(page: Page, phone: boolean, theme: string) {
     expect
       .soft(head.scrollWidth, `${path}: no sideways overflow`)
       .toBeLessThanOrEqual(head.clientWidth);
-    if (phone)
-      expect.soft(head.buttons, `${path}: the phone's title row holds no control`).toEqual([]);
+    expect.soft(head.scrollers, `${path}: nothing in the head scrolls sideways`).toEqual([]);
+    if (phone) {
+      expect
+        .soft(head.buttons, `${path}: the phone's title row holds no control but the switch`)
+        .toEqual([]);
+      expect.soft(head.switches, `${path}: at most one module switch`).toBeLessThanOrEqual(1);
+    } else expect.soft(head.switches, `${path}: no module switch on the desktop`).toBe(0);
     // QA 7 W6: the stage's picture carries no row (title row, module row, tabs stand on plain ground).
     expect.soft(head.rowOnPicture, `${path}: a row of the head lies on the picture`).toBe(false);
     if (!phone) {
@@ -256,7 +283,7 @@ for (const theme of SHOTS ? (['light', 'dark'] as const) : (['light'] as const))
 
 // Design check of packages 0b-1 to 0b-3, finding K3 (package 0b-4b, part 2): the loop above measures the weather
 // stage without a place, the empty stage. With weather data the stage carried 394 px on the phone. Measured here
-// with a place and an invented forecast: the stage keeps its limit, and the phone's module row stays off the sun.
+// with a place and an invented forecast: the stage keeps its limit, and no row of the head lies on the picture.
 test.describe('weather stage with weather data (K3)', () => {
   test.setTimeout(120_000);
   for (const phone of [false, true]) {
@@ -292,31 +319,8 @@ test.describe('weather stage with weather data (K3)', () => {
             path: join(SHOTS, `${phone ? 'phone' : 'desktop'}-weather-data.png`),
           });
         }
-        // The module row (phone) and the sun do not share a place. Weather scenes 4 removed the old sky swatch and the
-        // span it was found by: the scene's own body (the sun's disc, not its soft halo) is the sun now. The phone has
-        // a module row: both must be found, or the check says nothing. Desktop has none.
-        const bodyOverlap = await page.evaluate(() => {
-          const row = document.querySelector('nav[data-module-row]')?.getBoundingClientRect();
-          const discs = [
-            ...document.querySelectorAll<SVGCircleElement>(
-              '[data-testid="module-frame"] [data-layer="body"] circle',
-            ),
-          ].filter((c) => !(c.getAttribute('fill') ?? '').startsWith('url('));
-          if (discs.length === 0) return 'no body';
-          if (!row || row.height === 0) return 'no module row';
-          return discs.some((c) => {
-            const b = c.getBoundingClientRect();
-            return !(
-              b.bottom <= row.top ||
-              b.top >= row.bottom ||
-              b.right <= row.left ||
-              b.left >= row.right
-            );
-          });
-        });
-        expect(bodyOverlap, 'the module row lies across the scene body').toBe(
-          phone ? false : 'no module row',
-        );
+        // QA 7 HD4: the phone's head has no module row any more, so nothing of the head can lie across the sun.
+        await expect(page.locator('nav[data-module-row]')).toHaveCount(0);
         console.log(`weather stage with data ${phone ? 'phone' : 'desktop'}: ${head?.height}`);
       });
     });

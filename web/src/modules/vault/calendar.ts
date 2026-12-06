@@ -1,12 +1,12 @@
 import { notDeleted } from '@/core/db/repo';
 import type { CalendarItem, CalendarSource } from '@/core/modules/types';
-import { t } from '@/strings';
 import { today } from '@/core/time/dates';
 import { tDeadline } from '@/strings.deadline';
 import { cancelDeadline, endOf } from './logic';
 import { documentRepo } from './repo';
+import { tVault } from '@/strings.vault';
 
-/** Which end wording a category takes (see `t.vault.endsOn`): one calendar entry per day and wording. */
+/** Which end wording a category takes (see `tVault.endsOn`): one calendar entry per day and wording. */
 const endKind = (category: string) =>
   category === 'warranty'
     ? 'warranty'
@@ -41,13 +41,13 @@ const source: CalendarSource = async (range) => {
     const end = endOf(d);
     if (inRange(end)) {
       const k = endKind(d.category);
-      add(`${end}:end:${k}`, end, 'end', d.id, (n) => t.vault.endsOn(n, d.category));
+      add(`${end}:end:${k}`, end, 'end', d.id, (n) => tVault.endsOn(n, d.category));
     }
     const deadline = cancelDeadline(d);
     if (inRange(deadline)) {
       const missed = deadline < today() && !!end && end >= today();
       add(`${deadline}:cancel:${missed ? 'missed' : 'open'}`, deadline, 'cancel', d.id, (n) =>
-        missed ? tDeadline.get().missedCalendar(n) : t.vault.cancelBy(n),
+        missed ? tDeadline.get().missedCalendar(n) : tVault.cancelBy(n),
       );
     }
   }
@@ -55,7 +55,7 @@ const source: CalendarSource = async (range) => {
     id,
     source: 'vault',
     kind: g.kind,
-    title: g.label(t.vault.docCount(g.n)),
+    title: g.label(tVault.docCount(g.n)),
     date: g.date,
     allDay: true,
     // One document: straight to it; several: the list.

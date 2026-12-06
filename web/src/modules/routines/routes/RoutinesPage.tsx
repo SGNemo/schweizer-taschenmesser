@@ -36,6 +36,7 @@ import {
 } from '../logic';
 import { routineRepo } from '../repo';
 import { isStartId } from '../starts';
+import { tRoutines } from '@/strings.routines';
 
 type View = 'due' | 'all';
 
@@ -97,13 +98,13 @@ export default function RoutinesPage() {
         meta={[
           view === 'due' ? r.room : undefined,
           describeRecurrence(r.repeat),
-          r.daypart ? t.routines.dayparts[r.daypart] : undefined,
+          r.daypart ? tRoutines.dayparts[r.daypart] : undefined,
           steps
             ? ticked
-              ? t.routines.run.progress(ticked, steps)
-              : t.routines.stepCount(steps)
+              ? tRoutines.run.progress(ticked, steps)
+              : tRoutines.stepCount(steps)
             : undefined,
-          who ? t.routines.turnOf(who) : undefined,
+          who ? tRoutines.turnOf(who) : undefined,
         ]
           .filter(Boolean)
           .join(' · ')}
@@ -113,11 +114,11 @@ export default function RoutinesPage() {
           <>
             {/* "dran" is a calm word on a neutral badge: no red, no count of days. */}
             {dueNow ? (
-              <Badge>{t.routines.due}</Badge>
+              <Badge>{tRoutines.due}</Badge>
             ) : (
               <span>
                 {/* Said for screen readers: the date is the next time, not the last. */}
-                <span className="sr-only">{t.routines.fields.dueDate}: </span>
+                <span className="sr-only">{tRoutines.fields.dueDate}: </span>
                 {relativeDayLabel(r.dueDate, day)}
               </span>
             )}
@@ -126,19 +127,19 @@ export default function RoutinesPage() {
               <Button
                 size="sm"
                 variant={dueNow ? 'secondary' : 'ghost'}
-                aria-label={t.routines.run.startFor(r.name)}
+                aria-label={tRoutines.run.startFor(r.name)}
                 onClick={() => setRunning(r.id)}
               >
-                {ticked ? t.routines.run.resume : t.routines.run.start}
+                {ticked ? tRoutines.run.resume : tRoutines.run.start}
               </Button>
             ) : (
               <Button
                 size="sm"
                 variant={dueNow ? 'secondary' : 'ghost'}
-                aria-label={t.routines.doneFor(r.name)}
+                aria-label={tRoutines.doneFor(r.name)}
                 onClick={() => void markDone(r)}
               >
-                {t.routines.done}
+                {tRoutines.done}
               </Button>
             )}
           </>
@@ -155,11 +156,11 @@ export default function RoutinesPage() {
         besideContent={!none}
         views={
           <Tabs
-            label={t.routines.views.label}
+            label={tRoutines.views.label}
             value={view}
             options={[
-              { value: 'due' as const, label: t.routines.views.due },
-              { value: 'all' as const, label: t.routines.views.all },
+              { value: 'due' as const, label: tRoutines.views.due },
+              { value: 'all' as const, label: tRoutines.views.all },
             ]}
             onChange={setView}
           />
@@ -172,7 +173,7 @@ export default function RoutinesPage() {
           onClick={() => setTarget({ draft: true })}
         >
           <Icon name="plus" size={18} />
-          {t.routines.add}
+          {tRoutines.add}
         </PageAction>
         <StartDataMenu moduleId="routines" />
       </PageHeader>
@@ -180,8 +181,8 @@ export default function RoutinesPage() {
         <HeroSlot area="figure">
           <HeroFigure
             value={String(due.length)}
-            unit={t.routines.due}
-            detail={t.routines.figureDetail(routines.length)}
+            unit={tRoutines.due}
+            detail={tRoutines.figureDetail(routines.length)}
             testId="routines-due"
           />
         </HeroSlot>
@@ -189,25 +190,25 @@ export default function RoutinesPage() {
 
       {none ? (
         <EmptyState
-          title={t.routines.empty}
+          title={tRoutines.empty}
           testId="routines-empty"
           motif={<SignatureMark id="cycle" size={64} />}
         >
           <Button variant="primary" onClick={() => setTarget({ draft: true })}>
-            {t.routines.addFirst}
+            {tRoutines.addFirst}
           </Button>
         </EmptyState>
       ) : view === 'due' ? (
         due.length === 0 ? (
-          <EmptyState title={t.routines.nothingDue} testId="routines-nothing-due" />
+          <EmptyState title={tRoutines.nothingDue} testId="routines-nothing-due" />
         ) : (
           <GroupedList
             listId="routines-due"
-            label={t.routines.views.due}
+            label={tRoutines.views.due}
             groups={[
               {
                 id: 'due',
-                label: t.routines.dueGroup,
+                label: tRoutines.dueGroup,
                 count: due.length,
                 children: <ItemList>{due.map(row)}</ItemList>,
               },
@@ -217,10 +218,10 @@ export default function RoutinesPage() {
       ) : (
         <GroupedList
           listId="routines-rooms"
-          label={t.routines.views.all}
+          label={tRoutines.views.all}
           groups={groupByRoom(sorted).map((g) => ({
             id: g.room || 'none',
-            label: g.room || t.routines.noRoom,
+            label: g.room || tRoutines.noRoom,
             count: g.items.length,
             children: <ItemList>{g.items.map(row)}</ItemList>,
           }))}

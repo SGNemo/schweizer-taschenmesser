@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { BrowserStrings } from '@/strings.browser';
 
-export const browser: Strings['browser'] = {
+export const browser: Strings['browser'] & BrowserStrings = {
   meta: {
     name: 'Browser',
     description:

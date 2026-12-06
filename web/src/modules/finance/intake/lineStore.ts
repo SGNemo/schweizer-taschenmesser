@@ -4,10 +4,10 @@
  */
 import { create } from 'zustand';
 import { useLiveAttention } from '@/core/modules/liveAttention';
-import { t } from '@/strings';
 import { selectedCounts } from './lineText';
 import type { ImportBatch, ImportSlot, PreviewRow } from '@/core/importer/types';
 import type { BankCounts } from '../importer';
+import { tFinance } from '@/strings.finance';
 
 export type LineState =
   /** Refused before or after reading, with its own sentence; nothing was read or written. */
@@ -114,7 +114,7 @@ useImportLines.subscribe((state) => {
       tone: 'accent' as const,
       icon: 'file' as const,
       // Without a count until the file is matched ("0 neue Buchungen" would be wrong).
-      title: fresh > 0 ? t.finance.import.attention(fresh) : t.finance.import.waiting,
+      title: fresh > 0 ? tFinance.import.attention(fresh) : tFinance.import.waiting,
       to: '/finance?tab=transactions',
       rank: 1,
     };

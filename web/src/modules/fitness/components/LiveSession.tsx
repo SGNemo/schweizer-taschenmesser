@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import { useNow } from '@/core/focus/useNow';
 import { formatMinutes } from '@/core/i18n/format';
 import { now } from '@/core/time/now';
-import { t } from '@/strings';
 import { useUiStore } from '@/stores/ui';
 import { Button, Checkbox, Dialog, Form, Icon, IconButton, TextField } from '@/ui';
 import { patternOf } from '../catalog';
@@ -22,6 +21,7 @@ import type { Session, WorkSet } from '../schema';
 import { CatalogPicker } from './CatalogPicker';
 import { ExercisePicto } from './ExercisePicto';
 import styles from '../fitness.module.css';
+import { tFitness } from '@/strings.fitness';
 
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 const num = (s: string): number | undefined => {
@@ -55,7 +55,7 @@ export function LiveSession({
   onClose: () => void;
   onEnd: () => void;
 }) {
-  const l = t.fitness.live;
+  const l = tFitness.live;
   return (
     <Dialog open={!!state} onClose={onClose} title={state?.title ?? l.title} size="roomy">
       {state ? (
@@ -87,7 +87,7 @@ function Running({
   onChange: (s: LiveState) => void;
   onEnd: () => void;
 }) {
-  const l = t.fitness.live;
+  const l = tFitness.live;
   const [picking, setPicking] = useState(false);
   const busy = useRef(false);
   const ticking = useNow(1000, !!state.restUntil);
@@ -182,7 +182,7 @@ function Running({
             {ex.name}
           </h3>
           {partnerName ? (
-            <p className={styles.hint}>{t.fitness.form.supersetWith(partnerName)}</p>
+            <p className={styles.hint}>{tFitness.form.supersetWith(partnerName)}</p>
           ) : null}
           {state.restUntil ? (
             <div className={styles.rest} data-testid="fitness-rest">
@@ -257,7 +257,7 @@ function SetInput({
   full: boolean;
   onDone: (set: WorkSet) => void;
 }) {
-  const f = t.fitness.form;
+  const f = tFitness.form;
   const [reps, setReps] = useState(draft.reps === undefined ? '' : String(draft.reps));
   const [weight, setWeight] = useState(draft.weightKg === undefined ? '' : String(draft.weightKg));
   const [warmup, setWarmup] = useState(false);
@@ -300,7 +300,7 @@ function SetInput({
         onChange={(e) => setNote(e.target.value)}
       />
       <Button type="submit" variant="primary" disabled={full}>
-        {t.fitness.live.done}
+        {tFitness.live.done}
       </Button>
     </Form>
   );

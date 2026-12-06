@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import type { RemotePcState, RemoteKeyAction } from '@/core/platform/types';
 import type { RemoteView } from '@/core/remote/session';
-import { t } from '@/strings';
 import { Icon } from '@/ui';
 import { remoteSession } from '../session';
 import { describePad } from '../view';
 import styles from '../remote.module.css';
 import { LevelState, useMouseLevel } from './level';
+import { tRemote } from '@/strings.remote';
 
 /**
  * Präsentation: the slides of the presentation in front at the PC, on the mouse-and-keyboard
@@ -27,7 +27,7 @@ export function Presentation({
   tick: () => void;
   onMedia: () => void;
 }) {
-  const p = t.remote.presentation;
+  const p = tRemote.presentation;
   const level = useMouseLevel(view);
   const line = describePad(view, level.pad, last);
   const usable = line.live || line.waiting;
@@ -72,7 +72,7 @@ export function Presentation({
       </p>
       {asked && !line.live && usable ? (
         <p role="status" className={styles.note} data-testid="remote-present-note">
-          {t.remote.keys.connecting}
+          {tRemote.keys.connecting}
         </p>
       ) : null}
 

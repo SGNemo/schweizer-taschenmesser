@@ -3,6 +3,7 @@ import type { AiComputedResult } from '@/core/modules/types';
 import { formatDay } from '@/core/time/dates';
 import { t } from '@/strings';
 import { listOpenInvoices } from './public';
+import { tInvoices } from '@/strings.invoices';
 
 export default async function compute(name: string): Promise<AiComputedResult | undefined> {
   if (name !== 'open') return undefined;
@@ -18,5 +19,5 @@ export default async function compute(name: string): Promise<AiComputedResult | 
       value: `${next.payee}, ${formatDay(next.dueDate, 'EEE, d. MMM yyyy')}`,
     });
   }
-  return { title: t.invoices.title, lines };
+  return { title: tInvoices.title, lines };
 }

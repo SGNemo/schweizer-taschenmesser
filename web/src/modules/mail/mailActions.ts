@@ -1,8 +1,8 @@
 import { mailModify, mailTrash, mailUntrash } from '@/core/mail/service';
 import type { MailAccountRef, ThreadChange } from '@/core/mail/types';
 import { useUiStore } from '@/stores/ui';
-import { t } from '@/strings';
 import { patchCachedThread } from './cache';
+import { tMail } from '@/strings.mail';
 
 /**
  * Changes a user can make to threads, one or many at once. Each has its exact undo; nothing here is
@@ -244,26 +244,26 @@ export async function runStep(
   const { done, skipped, failed, error } = await applyStep(account, targets, step);
   // Only threads that really changed are counted; the rest were already so (or are unchanged).
   if (done.length + skipped.length === 0) {
-    toast(t.mail.write.failed);
+    toast(tMail.write.failed);
     return { ok: [], error };
   }
   const ids = done.map((d) => d.id);
   if (ids.length) onChanged('do', ids);
   const message = failed.length
-    ? t.mail.batch.partial(failed.length)
+    ? tMail.batch.partial(failed.length)
     : done.length === 0
-      ? t.mail.batch.unchanged
+      ? tMail.batch.unchanged
       : text(done.length);
   toast(
     message,
     done.length
       ? {
-          label: t.mail.write.undo,
+          label: tMail.write.undo,
           run: () =>
             void (async () => {
               const back = await undoStep(account, done, step);
               if (back.ok.length) onChanged('undo', back.ok);
-              toast(back.failed.length ? t.mail.write.failed : t.mail.write.undone);
+              toast(back.failed.length ? tMail.write.failed : tMail.write.undone);
             })(),
         }
       : undefined,
@@ -273,8 +273,8 @@ export async function runStep(
 
 /** The toast text of an action: the single wording for one thread, a count for many. */
 export function doneText(action: MailAction): (n: number) => string {
-  const one = t.mail.write.done;
-  const many = t.mail.batch.done;
+  const one = tMail.write.done;
+  const many = tMail.batch.done;
   const single: Record<MailAction, string> = {
     read: one.read,
     unread: one.unread,

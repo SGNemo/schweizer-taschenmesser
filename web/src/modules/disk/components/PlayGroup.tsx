@@ -1,10 +1,10 @@
 import type { CareTool } from '@/core/platform/optimize';
-import { t } from '@/strings';
 import { Button, Icon } from '@/ui';
 import type { PlayRow } from '../logic/optimize';
 import { MeasureFacts, MeasureGroup } from './MeasureGroup';
 import { stateText } from './ProfilePreview';
 import styles from './Measures.module.css';
+import { tDisk } from '@/strings.disk';
 
 type Fold = [boolean, (open: boolean) => void];
 
@@ -27,7 +27,7 @@ export function PlayGroup({
   /** Reads the gated values again ("Nachsehen" of a verified row). */
   onCheck: () => void;
 }) {
-  const o = t.disk.opt;
+  const o = tDisk.opt;
   if (rows.length === 0) return null;
   return (
     <MeasureGroup

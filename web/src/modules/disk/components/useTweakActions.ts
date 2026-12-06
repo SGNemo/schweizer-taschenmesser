@@ -2,11 +2,11 @@ import { useCallback, useRef, useState } from 'react';
 import { getPlatform } from '@/core/platform';
 import type { CareProfile, TweakState } from '@/core/platform/optimize';
 import { useUiStore } from '@/stores/ui';
-import { t } from '@/strings';
 import { resetMessage } from '../logic/tweaks';
+import { tDisk } from '@/strings.disk';
 
 /** The title of a setting (read at render time); an id without a text shows as itself. */
-export const tweakTitle = (id: string): string => t.disk.tweaks.title[id] ?? id;
+export const tweakTitle = (id: string): string => tDisk.tweaks.title[id] ?? id;
 
 /** What to do when an action ends, right before the list is read again. */
 export interface ActionHooks {
@@ -19,8 +19,8 @@ export interface ActionHooks {
  * rows, the profile card, the notice and the history alike.
  */
 export function undoMessage(code: string | null, profile?: CareProfile): string {
-  const h = t.disk.history;
-  const p = t.disk.opt.profile;
+  const h = tDisk.history;
+  const p = tDisk.opt.profile;
   if (code === null) return profile ? `${p.undone} ${p.undoneWindows}` : h.undoDone;
   if (code === 'changed-elsewhere') return profile ? p.undoStale : h.changedElsewhere;
   if (code === 'newer-change' && profile) return p.undoNewer;
@@ -87,7 +87,7 @@ export function useTweakActions(reload: () => Promise<void>): TweakActions {
 
   const change = useCallback(
     (tweak: TweakState, target: boolean | string, hooks?: ActionHooks, profile?: CareProfile) => {
-      const x = t.disk.tweaks;
+      const x = tDisk.tweaks;
       const title = tweakTitle(tweak.id);
       return run(
         () =>
@@ -95,11 +95,11 @@ export function useTweakActions(reload: () => Promise<void>): TweakActions {
             .disk.optimize.setTweak(tweak.id, target, profile)
             .then((entryId) => {
               if (profile) {
-                const p = t.disk.opt.profile;
+                const p = tDisk.opt.profile;
                 if (entryId === null) return toast(p.allSet);
                 // No focus hook: the element it would aim at may be gone by then.
                 return toast(p.applied(p[profile].name, 1), {
-                  label: t.disk.history.undo,
+                  label: tDisk.history.undo,
                   run: () => takeBack(entryId, undefined, profile),
                 });
               }
@@ -108,7 +108,7 @@ export function useTweakActions(reload: () => Promise<void>): TweakActions {
                 typeof target === 'boolean'
                   ? x.switched(title, target)
                   : x.chosen(title, tweak.options.find((o) => o.id === target)?.label ?? ''),
-                { label: t.disk.history.undo, run: () => takeBack(entryId, hooks) },
+                { label: tDisk.history.undo, run: () => takeBack(entryId, hooks) },
               );
             })
             .catch(() => toast(x.setFailed)),
@@ -124,8 +124,8 @@ export function useTweakActions(reload: () => Promise<void>): TweakActions {
         () =>
           getPlatform()
             .disk.optimize.resetTweaks()
-            .then((r) => toast(resetMessage(r, tweakTitle, t.disk.tweaks)))
-            .catch(() => toast(t.disk.tweaks.setFailed)),
+            .then((r) => toast(resetMessage(r, tweakTitle, tDisk.tweaks)))
+            .catch(() => toast(tDisk.tweaks.setFailed)),
         hooks,
       ),
     [run, toast],

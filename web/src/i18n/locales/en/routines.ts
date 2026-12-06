@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { RoutinesStrings } from '@/strings.routines';
 
-export const routines: Strings['routines'] = {
+export const routines: Strings['routines'] & RoutinesStrings = {
   meta: {
     name: 'Routines',
     description:

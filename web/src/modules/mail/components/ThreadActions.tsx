@@ -18,6 +18,7 @@ import {
 import { MailError } from './MailError';
 import { useMailKeys } from '../useMailKeys';
 import styles from './mail.module.css';
+import { tMail } from '@/strings.mail';
 
 type Asking = 'archive' | 'trash' | 'spam' | 'label';
 
@@ -124,29 +125,29 @@ export function ThreadActions({
 
   function setLabel() {
     const label = labels.find((l) => l.id === labelId);
-    if (label) void go(labelStep(label.id, true), () => t.mail.write.done.labelled(label.name));
+    if (label) void go(labelStep(label.id, true), () => tMail.write.done.labelled(label.name));
   }
 
   const text: Record<Asking, { title: string; body: string; confirm: string }> = {
     archive: {
-      title: t.mail.write.confirm.archiveTitle,
-      body: t.mail.write.confirm.archiveBody,
-      confirm: t.mail.write.archive,
+      title: tMail.write.confirm.archiveTitle,
+      body: tMail.write.confirm.archiveBody,
+      confirm: tMail.write.archive,
     },
     trash: {
-      title: t.mail.write.confirm.trashTitle,
-      body: t.mail.write.confirm.trashBody,
-      confirm: t.mail.write.trash,
+      title: tMail.write.confirm.trashTitle,
+      body: tMail.write.confirm.trashBody,
+      confirm: tMail.write.trash,
     },
     spam: {
-      title: t.mail.write.confirm.spamTitle,
-      body: t.mail.write.confirm.spamBody,
-      confirm: t.mail.write.spam,
+      title: tMail.write.confirm.spamTitle,
+      body: tMail.write.confirm.spamBody,
+      confirm: tMail.write.spam,
     },
     label: {
-      title: t.mail.write.confirm.labelTitle,
-      body: t.mail.write.confirm.labelBody,
-      confirm: t.mail.write.confirm.labelConfirm,
+      title: tMail.write.confirm.labelTitle,
+      body: tMail.write.confirm.labelBody,
+      confirm: tMail.write.confirm.labelConfirm,
     },
   };
 
@@ -156,51 +157,51 @@ export function ThreadActions({
       <div className={styles.row} data-testid="mail-actions">
         {inTrash ? (
           <Button onClick={() => act('untrash')} disabled={busy}>
-            <Icon name="undo" /> {t.mail.write.untrash}
+            <Icon name="undo" /> {tMail.write.untrash}
           </Button>
         ) : inSpam ? (
           <Button onClick={() => act('notSpam')} disabled={busy}>
-            <Icon name="undo" /> {t.mail.write.notSpam}
+            <Icon name="undo" /> {tMail.write.notSpam}
           </Button>
         ) : (
           <>
             {has('INBOX') ? (
               <Button onClick={() => ask('archive')} disabled={busy}>
-                <Icon name="download" /> {t.mail.write.archive}
+                <Icon name="download" /> {tMail.write.archive}
               </Button>
             ) : null}
             <Button onClick={() => ask('trash')} disabled={busy}>
-              <Icon name="trash" /> {t.mail.write.trash}
+              <Icon name="trash" /> {tMail.write.trash}
             </Button>
           </>
         )}
         <Button variant="ghost" onClick={() => act(starred ? 'unstar' : 'star')} disabled={busy}>
-          <Icon name="star" /> {starred ? t.mail.write.unstar : t.mail.write.star}
+          <Icon name="star" /> {starred ? tMail.write.unstar : tMail.write.star}
         </Button>
         <RowMenu
-          label={t.mail.write.more}
+          label={tMail.write.more}
           open={menu}
           onOpenChange={setMenu}
           items={[
             has('UNREAD')
-              ? { id: 'read', label: t.mail.write.markRead, onSelect: () => act('read') }
-              : { id: 'unread', label: t.mail.write.markUnread, onSelect: () => act('unread') },
+              ? { id: 'read', label: tMail.write.markRead, onSelect: () => act('read') }
+              : { id: 'unread', label: tMail.write.markUnread, onSelect: () => act('unread') },
             has('IMPORTANT')
               ? {
                   id: 'unimportant',
-                  label: t.mail.write.unimportant,
+                  label: tMail.write.unimportant,
                   onSelect: () => act('unimportant'),
                 }
               : {
                   id: 'important',
-                  label: t.mail.write.important,
+                  label: tMail.write.important,
                   onSelect: () => act('important'),
                 },
             ...(userLabels.length > 0
               ? [
                   {
                     id: 'label',
-                    label: t.mail.write.label,
+                    label: tMail.write.label,
                     onSelect: () => {
                       setLabelId('');
                       setAsking('label');
@@ -210,7 +211,7 @@ export function ThreadActions({
               : []),
             ...(inSpam || inTrash
               ? []
-              : [{ id: 'spam', label: t.mail.write.spam, onSelect: () => ask('spam') }]),
+              : [{ id: 'spam', label: tMail.write.spam, onSelect: () => ask('spam') }]),
           ]}
         />
       </div>
@@ -226,11 +227,11 @@ export function ThreadActions({
             <p>{text[asking].body}</p>
             {asking === 'label' ? (
               <SelectField
-                label={t.mail.write.confirm.labelPick}
+                label={tMail.write.confirm.labelPick}
                 value={labelId}
                 onChange={(e) => setLabelId(e.target.value)}
               >
-                <option value="">{t.mail.write.confirm.labelNone}</option>
+                <option value="">{tMail.write.confirm.labelNone}</option>
                 {userLabels.map((l) => (
                   <option key={l.id} value={l.id}>
                     {l.name}
@@ -285,7 +286,7 @@ export function ThreadLabels({
       account,
       [{ id: threadId, labelIds }],
       step,
-      () => t.mail.write.done.unlabelled(label.name),
+      () => tMail.write.done.unlabelled(label.name),
       (direction) => {
         if (delta) onLabels(direction === 'do' ? delta : inverse(delta));
         onChanged();
@@ -294,7 +295,7 @@ export function ThreadLabels({
     setBusy(false);
   }
   return (
-    <ul className={styles.labelChips} aria-label={t.mail.write.labelsOf}>
+    <ul className={styles.labelChips} aria-label={tMail.write.labelsOf}>
       {own.map((l) => (
         <li key={l.id} className={styles.labelChip}>
           <span>{l.name}</span>
@@ -302,7 +303,7 @@ export function ThreadLabels({
             <button
               type="button"
               className={styles.labelRemove}
-              aria-label={t.mail.write.removeLabel(l.name)}
+              aria-label={tMail.write.removeLabel(l.name)}
               disabled={busy}
               onClick={() => void remove(l)}
             >

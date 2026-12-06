@@ -2,13 +2,13 @@ import { useEffect, useRef } from 'react';
 import type { RemoteButtonAction, RemotePcState } from '@/core/platform/types';
 import type { RemoteView } from '@/core/remote/session';
 import { holdKeepAwake } from '@/core/shell/keepAwake';
-import { t } from '@/strings';
 import { Button } from '@/ui';
 import { PAD_IDLE, padStep, type Touch } from '../gestures';
 import { remoteSession } from '../session';
 import { describePad } from '../view';
 import styles from '../remote.module.css';
 import { LevelState, useMouseLevel } from './level';
+import { tRemote } from '@/strings.remote';
 
 /**
  * Touchpad: the area is the pad, the two strips below it are the mouse buttons (holding "Links"
@@ -43,7 +43,6 @@ export function Touchpad({
   onLegendClose: () => void;
   onMedia: () => void;
 }) {
-  const r = t.remote;
   const level = useMouseLevel(view);
   const line = describePad(view, level.pad, last);
   const gesture = useRef(PAD_IDLE);
@@ -78,18 +77,18 @@ export function Touchpad({
       {legendAsked || (legend && !line.step) ? (
         <section
           className={`${styles.legend} ${legendAsked ? '' : styles.touchLegend}`}
-          aria-label={r.pad.legendTitle}
+          aria-label={tRemote.pad.legendTitle}
           data-testid="remote-legend"
         >
-          <p className={styles.legendTitle}>{r.pad.legendTitle}</p>
+          <p className={styles.legendTitle}>{tRemote.pad.legendTitle}</p>
           <ul className={styles.legendList}>
-            {r.pad.legend.map((item) => (
+            {tRemote.pad.legend.map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ul>
           <div>
             <Button variant="ghost" onClick={onLegendClose} data-testid="remote-legend-close">
-              {r.pad.legendClose}
+              {tRemote.pad.legendClose}
             </Button>
           </div>
         </section>
@@ -98,7 +97,7 @@ export function Touchpad({
       <div
         className={`${styles.surface} ${line.live || line.waiting ? '' : styles.still}`}
         role="group"
-        aria-label={r.pad.surface}
+        aria-label={tRemote.pad.surface}
         aria-disabled={!line.live && !line.waiting}
         data-live={line.live}
         data-testid="remote-surface"
@@ -111,12 +110,12 @@ export function Touchpad({
         onContextMenu={(e) => e.preventDefault()}
       />
 
-      <div className={styles.strips} role="group" aria-label={r.pad.buttons}>
+      <div className={styles.strips} role="group" aria-label={tRemote.pad.buttons}>
         {(['left', 'right'] as const).map((button) => (
           <Strip
             key={button}
             button={button}
-            label={button === 'left' ? r.pad.left : r.pad.right}
+            label={button === 'left' ? tRemote.pad.left : tRemote.pad.right}
             disabled={!line.live && !line.waiting}
             waiting={line.waiting}
             onUse={touched}

@@ -7,6 +7,7 @@ import { personName, usePeople } from '@/core/people/people';
 import { groupByDate } from '../views';
 import { ItemRow } from './ItemRow';
 import styles from '../routes/calendar.module.css';
+import { tCalendar } from '@/strings.calendar';
 
 const DAYS = 7;
 
@@ -37,7 +38,7 @@ export function Agenda({
           <div key={d} className={styles.agendaDay}>
             <h3 className={styles.agendaHead}>{formatDay(d, 'EEEE, d. MMMM')}</h3>
             {list.length === 0 ? (
-              <p className={styles.muted}>{t.calendar.nothing}</p>
+              <p className={styles.muted}>{tCalendar.nothing}</p>
             ) : (
               <ul className={styles.itemList}>
                 {list.map((i) => (

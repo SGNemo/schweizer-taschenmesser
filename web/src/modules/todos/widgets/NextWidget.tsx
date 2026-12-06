@@ -39,6 +39,7 @@ import { buildToday } from '../today';
 import { CardPicture } from '@/ui/scene';
 import styles from './NextWidget.module.css';
 import { GROUP_CARD, hasTodayRows, TODAY_GROUP_ROWS, TodayGroupsPart } from './TodayGroups';
+import { tTodos } from '@/strings.todos';
 
 /** The round a plan step starts with (the room's „Anfangen · 5 Min“, planner day room 1b). */
 const PLAN_ROUND_MIN = 5;
@@ -230,7 +231,7 @@ export default function NextWidget() {
   const toggle = (id: string, done: boolean) => {
     const task = all.find((x) => x.id === id);
     if (!task) return;
-    const message = done ? t.todos.markedDone : t.todos.markedOpen;
+    const message = done ? tTodos.markedDone : tTodos.markedOpen;
     // the user's own tick: the lake may let its new boat sail in (living scenes, package 6)
     if (done) markAct('todos');
     void undoableWithToast(message, message, async () => {
@@ -440,7 +441,7 @@ export default function NextWidget() {
                   </span>
                   {openCount > 0 ? (
                     <div className={styles.actions}>
-                      <Link to="/todos">{t.todos.title}</Link>
+                      <Link to="/todos">{tTodos.title}</Link>
                       {(skipped?.length ?? 0) > 0 ? (
                         <Button variant="ghost" onClick={() => void resetSkipped()}>
                           {t.focus.next.resetSkipped}
@@ -493,7 +494,7 @@ export default function NextWidget() {
                             onChange={() => toggle(p.id, true)}
                           />
                           {p.estimateMin ? (
-                            <span className={styles.est}>{t.todos.estimateMin(p.estimateMin)}</span>
+                            <span className={styles.est}>{tTodos.estimateMin(p.estimateMin)}</span>
                           ) : null}
                         </li>
                       );

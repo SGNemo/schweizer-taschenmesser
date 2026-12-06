@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { listTrash, restoreEntry, type TrashEntry } from '@/core/trash/trash';
-import { t } from '@/strings';
 import { Button, Dialog, EmptyState } from '@/ui';
 import styles from './Dialogs.module.css';
+import { tNotes } from '@/strings.notes';
 
 /** Deleted pages (the shared "Zuletzt gelöscht" window) with a restore button. */
 export function TrashDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -24,16 +24,16 @@ export function TrashDialog({ open, onClose }: { open: boolean; onClose: () => v
   }, [open, reload]);
 
   return (
-    <Dialog open={open} onClose={onClose} title={t.notes.trashTitle}>
-      {entries && entries.length === 0 ? <EmptyState title={t.notes.trashEmpty} /> : null}
+    <Dialog open={open} onClose={onClose} title={tNotes.trashTitle}>
+      {entries && entries.length === 0 ? <EmptyState title={tNotes.trashEmpty} /> : null}
       {entries && entries.length > 0 ? (
-        <ul className={styles.trashList} aria-label={t.notes.trashTitle}>
+        <ul className={styles.trashList} aria-label={tNotes.trashTitle}>
           {entries.map((e) => (
             <li key={e.id} className={styles.trashRow}>
               <span>
-                {e.title || t.notes.untitled}
+                {e.title || tNotes.untitled}
                 <br />
-                <span className={styles.trashMeta}>{t.notes.trashDays(e.daysLeft)}</span>
+                <span className={styles.trashMeta}>{tNotes.trashDays(e.daysLeft)}</span>
               </span>
               <Button
                 onClick={async () => {
@@ -41,7 +41,7 @@ export function TrashDialog({ open, onClose }: { open: boolean; onClose: () => v
                   setEntries(await reload());
                 }}
               >
-                {t.notes.trashRestore}
+                {tNotes.trashRestore}
               </Button>
             </li>
           ))}

@@ -52,6 +52,7 @@ import { categoryLabel, categoryOfDoc, countByResolved } from '../categories';
 import { CategoryDialog } from '../components/CategoryDialog';
 import { useCategories } from '../useCategories';
 import type { Stored } from '@/core/db/types';
+import { tVault } from '@/strings.vault';
 
 type View = 'documents' | 'deadlines';
 
@@ -154,7 +155,7 @@ export default function VaultPage() {
   }, [keep]);
 
   const live = useMemo(() => new Set(cats.map((c) => c.id)), [cats]);
-  const names = t.vault.categories;
+  const names = tVault.categories;
   const labels = useMemo(
     () => new Map(cats.map((c) => [c.id, categoryLabel(c, names)])),
     [cats, names],
@@ -230,16 +231,16 @@ export default function VaultPage() {
   return (
     <>
       <PageHeader
-        title={t.vault.title}
+        title={tVault.title}
         besideContent={!none}
         views={
           // Two views, no counts on them: what needs a look is the one line under the figure (FOCUS checklist 9).
           <Tabs
-            label={t.vault.views.label}
+            label={tVault.views.label}
             value={view}
             options={[
-              { value: 'documents' as const, label: t.vault.views.documents },
-              { value: 'deadlines' as const, label: t.vault.views.deadlines },
+              { value: 'documents' as const, label: tVault.views.documents },
+              { value: 'deadlines' as const, label: tVault.views.deadlines },
             ]}
             onChange={setView}
           />
@@ -252,7 +253,7 @@ export default function VaultPage() {
           onClick={() => setTarget({ draft: true })}
         >
           <Icon name="plus" size={18} />
-          {t.vault.add}
+          {tVault.add}
         </PageAction>
         <StartDataMenu
           moduleId="vault"
@@ -260,7 +261,7 @@ export default function VaultPage() {
             // Also here, so the folders can be set up before the first document is filed.
             {
               id: 'categories',
-              label: t.vault.categoryAdmin.manage,
+              label: tVault.categoryAdmin.manage,
               onSelect: () => setManaging('list'),
             },
             advancedItem,
@@ -273,9 +274,9 @@ export default function VaultPage() {
           {/* The first row of the page: on the phone the "⋯" menu lies beside it (`besideContent`). */}
           <div className={styles.first}>
             <TextField
-              label={t.vault.search}
+              label={tVault.search}
               labelHidden
-              placeholder={t.vault.search}
+              placeholder={tVault.search}
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -283,7 +284,7 @@ export default function VaultPage() {
             />
           </div>
           <FolderTabs
-            label={t.vault.category}
+            label={tVault.category}
             value={category}
             onChange={setCategory}
             nowrap
@@ -291,20 +292,20 @@ export default function VaultPage() {
             tabs={[
               {
                 id: 'all',
-                label: t.vault.labelCount(t.vault.allCategories, docs?.length ?? 0),
+                label: tVault.labelCount(tVault.allCategories, docs?.length ?? 0),
               },
               ...tabCats.map((c) => ({
                 id: c.id,
-                label: t.vault.labelCount(categoryLabel(c, names), counts.get(c.id) ?? 0),
+                label: tVault.labelCount(categoryLabel(c, names), counts.get(c.id) ?? 0),
                 color: categoryColor(c.tone),
                 icon: <Icon name={c.icon} size={14} />,
               })),
             ]}
           >
-            <IconButton label={t.vault.categoryAdmin.add} onClick={() => setManaging('new')}>
+            <IconButton label={tVault.categoryAdmin.add} onClick={() => setManaging('new')}>
               <Icon name="plus" size={18} />
             </IconButton>
-            <IconButton label={t.vault.categoryAdmin.manage} onClick={() => setManaging('list')}>
+            <IconButton label={tVault.categoryAdmin.manage} onClick={() => setManaging('list')}>
               <Icon name="edit" size={18} />
             </IconButton>
           </FolderTabs>
@@ -317,11 +318,11 @@ export default function VaultPage() {
         data-first={view === 'deadlines' || undefined}
       >
         <Icon name="lock" size={16} />
-        <span>{t.vault.privacyLine}</span>
+        <span>{tVault.privacyLine}</span>
       </p>
       <SplitView
         enabled={wide && detail !== undefined}
-        asideLabel={t.vault.detail.label}
+        asideLabel={tVault.detail.label}
         aside={
           detail ? (
             <DocumentDetail
@@ -350,23 +351,23 @@ export default function VaultPage() {
               <EmptyState
                 title={
                   none
-                    ? t.vault.empty
+                    ? tVault.empty
                     : emptyFolder
-                      ? t.vault.categoryAdmin.emptyFolder(nameOf(category))
-                      : t.vault.emptyFiltered
+                      ? tVault.categoryAdmin.emptyFolder(nameOf(category))
+                      : tVault.emptyFiltered
                 }
                 testId="vault-empty"
                 motif={<SignatureMark id="folderTab" size={64} />}
               >
                 {none || emptyFolder ? (
                   <Button variant="primary" onClick={() => setTarget({ draft: true })}>
-                    {none ? t.vault.addFirst : t.vault.add}
+                    {none ? tVault.addFirst : tVault.add}
                   </Button>
                 ) : null}
               </EmptyState>
             ) : null}
             {shown.length > 0 ? (
-              <ItemList layout="grid" label={t.vault.title}>
+              <ItemList layout="grid" label={tVault.title}>
                 {shown.map((d) => {
                   const state = statusOf(d, day);
                   const end = endOf(d);
@@ -386,17 +387,17 @@ export default function VaultPage() {
                         nameOf(categoryOfDoc(d, live)),
                         d.provider,
                         end
-                          ? dated(`${t.vault.endLabel}: ${formatDay(end, 'd. MMM yyyy')}`)
+                          ? dated(`${tVault.endLabel}: ${formatDay(end, 'd. MMM yyyy')}`)
                           : undefined,
                         deadline && state === 'missed'
                           ? dated(tDeadline.get().missedOn(formatDay(deadline, 'd. MMM yyyy')))
                           : deadline && state !== 'expired'
                             ? dated(
-                                `${t.vault.deadlineLabel}: ${formatDay(deadline, 'd. MMM yyyy')}`,
+                                `${tVault.deadlineLabel}: ${formatDay(deadline, 'd. MMM yyyy')}`,
                               )
                             : undefined,
                         d.fileName
-                          ? `${d.fileName}${d.fileSize !== undefined ? ` (${formatSize(d.fileSize)})` : ''}${hasFile ? '' : ` · ${t.vault.fileElsewhere}`}`
+                          ? `${d.fileName}${d.fileSize !== undefined ? ` (${formatSize(d.fileSize)})` : ''}${hasFile ? '' : ` · ${tVault.fileElsewhere}`}`
                           : undefined,
                       ])}
                       end={
@@ -414,16 +415,16 @@ export default function VaultPage() {
                           {canRenew(d, state, day) ? (
                             <Button
                               size="sm"
-                              aria-label={t.vault.renewAria(d.title)}
+                              aria-label={tVault.renewAria(d.title)}
                               onClick={(e) => startRenew(d, e.currentTarget)}
                             >
-                              {t.vault.renew}
+                              {tVault.renew}
                             </Button>
                           ) : null}
                           {hasFile && d.fileName ? (
                             <Button
                               variant="ghost"
-                              aria-label={`${t.vault.download}: ${d.title}`}
+                              aria-label={`${tVault.download}: ${d.title}`}
                               onClick={() => void download(d.id, d.fileName!)}
                             >
                               <Icon name="download" size={18} />

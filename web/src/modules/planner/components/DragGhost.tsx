@@ -1,6 +1,6 @@
-import { t } from '@/strings';
 import { useDragState } from './dragMove';
 import styles from './DragGhost.module.css';
+import { tPlanner } from '@/strings.planner';
 
 /**
  * The dragged row's title under the pointer (package 5). Decoration only: the drop is said by its toast, the way
@@ -17,7 +17,7 @@ export function DragGhost() {
       style={{ transform: `translate(${drag.x + 12}px, ${drag.y + 12}px)` }}
     >
       <span className={styles.title}>{drag.title}</span>
-      <span className={styles.hint}>{drag.over ? t.planner.drag.drop : t.planner.drag.pick}</span>
+      <span className={styles.hint}>{drag.over ? tPlanner.drag.drop : tPlanner.drag.pick}</span>
     </div>
   );
 }

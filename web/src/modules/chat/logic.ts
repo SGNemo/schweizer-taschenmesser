@@ -4,8 +4,8 @@ import type { Turn } from '@/core/ai/local/prompts/chat';
 import { EFFORTS } from '@/core/ai/providers/types';
 import { numberFormat } from '@/core/i18n/format';
 import { formatDay } from '@/core/time/dates';
-import { t } from '@/strings';
 import type { Message, Thread } from './schema';
+import { tChat } from '@/strings.chat';
 
 /** Oldest first; a question comes before its answer when both carry the same millisecond. */
 export const byTime = (a: Stored<Message>, b: Stored<Message>): number =>
@@ -125,5 +125,5 @@ export function threadUsage(x: {
     x.costUsd > 0
       ? numberFormat({ minimumFractionDigits: 4, maximumFractionDigits: 4 }).format(x.costUsd)
       : undefined;
-  return t.chat.listUsage(int.format(tokens), usd);
+  return tChat.listUsage(int.format(tokens), usd);
 }

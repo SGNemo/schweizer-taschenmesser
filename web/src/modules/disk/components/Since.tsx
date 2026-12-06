@@ -1,10 +1,10 @@
 import { useId } from 'react';
 import { formatNumber } from '@/core/i18n/format';
-import { t } from '@/strings';
 import { Icon, ListSurface } from '@/ui';
 import type { SinceRow } from '../logic/optimize';
 import { useFold } from '../optimizeFolds';
 import styles from './OptimizeTab.module.css';
+import { tDisk } from '@/strings.disk';
 
 /**
  * Section "Seit deiner ersten Änderung" (CONCEPT §2.3): before / now, from the history alone.
@@ -12,7 +12,7 @@ import styles from './OptimizeTab.module.css';
  * person opens it again (device-local).
  */
 export function Since({ rows }: { rows: SinceRow[] }) {
-  const s = t.disk.opt.since;
+  const s = tDisk.opt.since;
   const [open, setOpen] = useFold('since', { thenClosed: true });
   const id = useId();
   const title = `${id}-title`;

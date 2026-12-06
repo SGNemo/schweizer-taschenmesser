@@ -1,9 +1,9 @@
 import { useId } from 'react';
 import type { DriveInfo } from '@/core/platform/disk';
-import { t } from '@/strings';
 import { Card } from '@/ui';
 import { troubledDrives } from '../logic/advice';
 import styles from './Advice.module.css';
+import { tDisk } from '@/strings.disk';
 
 /**
  * Above the drives, only when a built-in drive reports problems: one calm sentence per drive.
@@ -15,7 +15,7 @@ export function Advice({ drives }: { drives: DriveInfo[] }) {
   const titleId = useId();
   const troubled = troubledDrives(drives);
   if (troubled.length === 0) return null;
-  const a = t.disk.advice;
+  const a = tDisk.advice;
   return (
     <section className={styles.advice} aria-labelledby={titleId}>
       <h2 id={titleId} className={styles.title}>
@@ -25,7 +25,7 @@ export function Advice({ drives }: { drives: DriveInfo[] }) {
         <ul className={styles.list}>
           {troubled.map((d) => (
             <li key={d.root} className={styles.row}>
-              {a.health(t.disk.driveName(d.root, d.label))}
+              {a.health(tDisk.driveName(d.root, d.label))}
             </li>
           ))}
         </ul>

@@ -10,11 +10,11 @@ import type { Stored } from '@/core/db/types';
 import { currencyOf } from '@/core/money';
 import { today } from '@/core/time/now';
 import { undoable } from '@/core/undo';
-import { t } from '@/strings';
 import { accountCounts } from './free';
 import { sortAccounts } from './logic';
 import { transactionRepo } from './repo';
 import type { Account } from './schema';
+import { tFinance } from '@/strings.finance';
 
 export const CARD_ACCOUNT_KEY = 'finance.cardAccount';
 
@@ -50,7 +50,7 @@ export async function recordExpense(o: {
   const accountId = await cardAccountId(o.accounts, o.currency);
   if (!accountId) return undefined;
   // One undoable action: "Rückgängig" in the row and Ctrl+Z take the same booking back (A11Y §3).
-  const { result: created, entry } = await undoable(t.finance.capture.submit, () =>
+  const { result: created, entry } = await undoable(tFinance.capture.submit, () =>
     transactionRepo.create({
       accountId,
       kind: 'expense',

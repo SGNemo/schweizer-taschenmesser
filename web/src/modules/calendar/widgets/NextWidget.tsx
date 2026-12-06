@@ -10,6 +10,7 @@ import { kindLabel } from '../components/ItemRow';
 import { useTitleLabel } from '../components/ItemTitle';
 import { minutesUntil, nextToday, untilLabel } from '../until';
 import styles from './widgets.module.css';
+import { tCalendar } from '@/strings.calendar';
 
 /** "Als Nächstes": the time until the next appointment today as one big phrase (KPI type). */
 export default function NextWidget() {
@@ -25,7 +26,7 @@ export default function NextWidget() {
   if (!settings.timeToNext)
     return (
       <WidgetBody loading={false} isEmpty={false}>
-        <p>{t.calendar.untilNext.off}</p>
+        <p>{tCalendar.untilNext.off}</p>
         <Link to="/settings/darstellung#focus">{t.focus.next.offAction}</Link>
       </WidgetBody>
     );
@@ -38,7 +39,7 @@ export default function NextWidget() {
         label={t.widgets.next}
         value={next ? untilLabel(minutesUntil(hhmm, next.time!)) : undefined}
         context={next ? `${next.time} ${label(next.title)} · ${kindLabel(next.kind)}` : undefined}
-        empty={t.calendar.untilNext.empty}
+        empty={tCalendar.untilNext.empty}
         emptyAction={{ label: t.homeEmpty.calendar, to: '/calendar?new=1' }}
       />
       <div className={styles.reminderButtons}>

@@ -1,7 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { formatTimestamp } from '@/core/i18n/format';
 import type { CareEntry, CareTool, TweakState } from '@/core/platform/optimize';
-import { t } from '@/strings';
 import { Button, Card, Icon } from '@/ui';
 import {
   lastProfileEntry,
@@ -15,9 +14,10 @@ import { ProfilePreview } from './ProfilePreview';
 import type { TweakActions } from './useTweakActions';
 import styles from './Profiles.module.css';
 import tabStyles from './OptimizeTab.module.css';
+import { tDisk } from '@/strings.disk';
 
 /** The name of a profile (read at render time). */
-export const profileName = (id: ProfileId): string => t.disk.opt.profile[id].name;
+export const profileName = (id: ProfileId): string => tDisk.opt.profile[id].name;
 
 /** Short step names in the order the card lists them. */
 const CARD_STEPS = {
@@ -31,7 +31,7 @@ const CARD_STEPS = {
  * true all-set case the count line says "Alles schon so." once.
  */
 export function description(plan: ProfilePlan): string | null {
-  const texts = t.disk.opt.profile[plan.id];
+  const texts = tDisk.opt.profile[plan.id];
   const names = CARD_STEPS[plan.id]
     .filter((id) => plan.steps.some((s) => s.id === id))
     .map((id) => texts.step[id] ?? id)
@@ -57,7 +57,7 @@ export function Profiles({
   actions: TweakActions;
   onOpenTool: (tool: CareTool) => void;
 }) {
-  const p = t.disk.opt.profile;
+  const p = tDisk.opt.profile;
   const id = useId();
   const title = `${id}-title`;
   return (
@@ -100,7 +100,7 @@ function ProfileCard({
   actions: TweakActions;
   onOpenTool: (tool: CareTool) => void;
 }) {
-  const p = t.disk.opt.profile;
+  const p = tDisk.opt.profile;
   const id = useId();
   const [open, setOpen] = useState(false);
   const previewButton = useRef<HTMLButtonElement>(null);

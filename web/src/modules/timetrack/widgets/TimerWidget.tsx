@@ -2,11 +2,11 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useNow } from '@/core/focus/useNow';
 import { today } from '@/core/time/dates';
 import { useUiStore } from '@/stores/ui';
-import { t } from '@/strings';
 import { Button, KpiWidget, useCardActionVariant, WidgetBody } from '@/ui';
 import { duration } from '../components/format';
 import { runningSeconds, runningSession, sessionMinutes, stopwatch } from '../logic';
 import { jobRepo, sessionRepo, startSession, stopSession } from '../repo';
+import { tTimetrack } from '@/strings.timetrack';
 
 /** What runs right now (or today's total) with one button: Stopp, or Start for the last used project. */
 export default function TimerWidget() {
@@ -30,8 +30,8 @@ export default function TimerWidget() {
       <WidgetBody
         loading={false}
         isEmpty
-        empty={t.timetrack.widgetText.none}
-        emptyAction={{ label: t.timetrack.widgetText.addJob, to: '/timetrack?view=jobs' }}
+        empty={tTimetrack.widgetText.none}
+        emptyAction={{ label: tTimetrack.widgetText.addJob, to: '/timetrack?view=jobs' }}
       >
         {null}
       </WidgetBody>
@@ -42,12 +42,12 @@ export default function TimerWidget() {
       <>
         <KpiWidget
           loading={false}
-          label={job?.name ?? t.timetrack.noJob}
+          label={job?.name ?? tTimetrack.noJob}
           value={stopwatch(runningSeconds(running, nowMs), false)}
-          context={`${t.timetrack.widgetText.running(job?.name ?? t.timetrack.noJob, running.startTime)} · ${t.timetrack.todayTotal(duration(total))}`}
+          context={`${tTimetrack.widgetText.running(job?.name ?? tTimetrack.noJob, running.startTime)} · ${tTimetrack.todayTotal(duration(total))}`}
         />
         <Button size="sm" variant={stopVariant} onClick={() => void stopSession(running)}>
-          {t.timetrack.stop}
+          {tTimetrack.stop}
         </Button>
       </>
     );
@@ -59,17 +59,17 @@ export default function TimerWidget() {
       <KpiWidget
         loading={false}
         value={stopwatch(total * 60, false)}
-        context={t.timetrack.widgetText.idle}
+        context={tTimetrack.widgetText.idle}
       />
       <Button
         size="sm"
         onClick={() =>
           void startSession(first.id).then(() =>
-            useUiStore.getState().toast(t.timetrack.startedToast(first.name)),
+            useUiStore.getState().toast(tTimetrack.startedToast(first.name)),
           )
         }
       >
-        {t.timetrack.startFor(first.name)}
+        {tTimetrack.startFor(first.name)}
       </Button>
     </>
   );

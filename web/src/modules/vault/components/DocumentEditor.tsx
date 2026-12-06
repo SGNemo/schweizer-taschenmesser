@@ -23,6 +23,7 @@ import { deleteDocument, saveDocument } from '../repo';
 import { canPreview, FilePreview } from './FilePreview';
 import { categoryLabel, categoryOfDoc, type ResolvedCategory } from '../categories';
 import { documentSchema, NO_CATEGORY, type DocCategory, type VaultDocument } from '../schema';
+import { tVault } from '@/strings.vault';
 
 export type DocumentTarget = Stored<VaultDocument> | { draft: true } | null;
 
@@ -41,7 +42,7 @@ export function DocumentEditor({
 }) {
   const existing = target && 'id' in target ? target : null;
   return (
-    <Dialog open={target !== null} onClose={onClose} title={existing ? t.vault.edit : t.vault.add}>
+    <Dialog open={target !== null} onClose={onClose} title={existing ? tVault.edit : tVault.add}>
       {target ? (
         <Fields
           key={existing?.id ?? 'new'}
@@ -122,7 +123,7 @@ function Fields({
       fileType: existing?.fileType,
       fileSize: existing?.fileSize,
     });
-    if (!parsed.success) return setDateError(t.vault.invalid);
+    if (!parsed.success) return setDateError(tVault.invalid);
     await saveDocument(existing?.id ?? null, parsed.data, file);
     draft.clear();
     onClose();
@@ -161,18 +162,18 @@ function Fields({
           and opens by itself once one of those fields holds something. */}
       <Split>
         <SelectField
-          label={t.vault.category}
+          label={tVault.category}
           value={category}
           onChange={(e) => setCategory(e.target.value)}
         >
           {cats.map((c) => (
             <option key={c.id} value={c.id}>
-              {categoryLabel(c, t.vault.categories)}
+              {categoryLabel(c, tVault.categories)}
             </option>
           ))}
         </SelectField>
         <DayField
-          label={t.vault.endDate}
+          label={tVault.endDate}
           value={endDate}
           onChange={(next) => {
             setEndDate(next);
@@ -187,20 +188,20 @@ function Fields({
         <NoticeField days={notice} months={noticeMonths} onChange={setNotice} max={730} />
       ) : null}
       <FileField
-        label={t.vault.file}
-        hint={t.vault.localOnly}
+        label={tVault.file}
+        hint={tVault.localOnly}
         error={error}
         fileName={shownFile ?? null}
         onFiles={(files) => {
           const picked = files[0];
           if (!picked) return;
           if (picked.size > MAX_FILE_BYTES)
-            return setError(t.vault.tooLarge(formatSize(MAX_FILE_BYTES)));
+            return setError(tVault.tooLarge(formatSize(MAX_FILE_BYTES)));
           setError('');
           setFile(picked);
         }}
         onRemove={() => setFile('remove')}
-        removeLabel={t.vault.removeFile}
+        removeLabel={tVault.removeFile}
       />
       <AdvancedFields
         moduleId="vault"
@@ -208,12 +209,12 @@ function Fields({
       >
         <Split>
           <TextField
-            label={t.vault.provider}
+            label={tVault.provider}
             value={provider}
             onChange={(e) => setProvider(e.target.value)}
           />
           <DayField
-            label={t.vault.startDate}
+            label={tVault.startDate}
             value={startDate}
             onChange={(next) => {
               setStartDate(next);
@@ -253,7 +254,7 @@ function Fields({
       >
         <Button onClick={cancel}>{t.actions.cancel}</Button>
         <Button type="submit" variant="primary">
-          {existing ? t.actions.save : t.vault.add}
+          {existing ? t.actions.save : tVault.add}
         </Button>
       </FormActions>
     </Form>

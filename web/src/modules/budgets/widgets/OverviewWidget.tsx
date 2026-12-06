@@ -12,6 +12,7 @@ import { goalProgress } from '../compute';
 import { trendValues } from '../insights';
 import { DEFAULTS, settingsSchema } from '../settings';
 import { depositRepo, goalRepo } from '../repo';
+import { tBudgets } from '@/strings.budgets';
 
 /** The two budgets that need the most attention (healthy ones too: "75 %" is information), and the goals; recording an expense is the card "Geld". */
 export default function OverviewWidget() {
@@ -32,7 +33,7 @@ export default function OverviewWidget() {
   if (!data || !goals || !deposits) return <Skeleton width="60%" height="1.25rem" />;
 
   const name = (id: string) =>
-    data.categories.find((c) => c.id === id)?.name ?? t.budgets.unknownCategory;
+    data.categories.find((c) => c.id === id)?.name ?? tBudgets.unknownCategory;
   const ranked = [...data.rows].sort((a, b) => b.status.pct - a.status.pct).slice(0, 2);
   const over = data.rows.filter((r) => r.status.tone === 'over');
   const budgetEntries = ranked.map((r) => ({
@@ -43,7 +44,7 @@ export default function OverviewWidget() {
     detail: `${r.status.pct} %`,
     overText:
       r.status.tone === 'over'
-        ? label(t.budgets.over(formatMoney(-r.status.remaining, currencyOf(r.budget))))
+        ? label(tBudgets.over(formatMoney(-r.status.remaining, currencyOf(r.budget))))
         : undefined,
   }));
   const goalEntries = goals.map((g) => {
@@ -60,7 +61,7 @@ export default function OverviewWidget() {
       <WidgetBody
         loading={false}
         isEmpty={budgetEntries.length + goalEntries.length === 0}
-        empty={t.budgets.widgetEmpty}
+        empty={tBudgets.widgetEmpty}
         emptyAction={{ label: t.homeEmpty.budgets, to: '/budgets?tab=goals&new=1' }}
       >
         <FortschrittBody

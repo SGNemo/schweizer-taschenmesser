@@ -267,18 +267,23 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Phone: no card (the page's "⋯" menu lies at the right edge of the first line and must not read as the task's
-   own menu): the label and the title in the first line, the buttons below. */
+/* Phone: no card (the page's "⋯" menu lies at the right edge of the line and must not read as the task's own menu).
+   QA 7 HD5: one line – label and title (shortened), "Anfangen" and the row's ⋯ ("Später" inside), then the page's ⋯. */
 .todayCard[data-narrow='true'] {
-  flex-wrap: wrap;
-  padding: 0;
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  margin-bottom: var(--space-2);
+  padding: 0 calc(var(--touch) + var(--space-2)) 0 0;
   background: none;
 }
 .todayCard[data-narrow='true'] .nextTask {
-  flex: 1 1 100%;
   align-items: center;
   min-height: var(--touch);
-  padding-inline-end: calc(var(--touch) + var(--space-2));
+}
+.todayCard[data-narrow='true'] .nextActions {
+  flex: none;
+  flex-wrap: nowrap;
 }
 /* An empty view with nothing for today: the row is only the room beside the phone's menu, and nothing on a wide page. */
 .todayCard[data-quiet='true'] {
@@ -477,6 +482,26 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
+}
+/* Phone (QA 7 HD5): the filters and „Auswählen“ share one row. */
+@media (max-width: 899px) {
+  .planBar,
+  .planFilter {
+    flex-wrap: nowrap;
+  }
+  .planBar > :last-child:not(.planFilter) {
+    flex: none;
+    margin-left: auto;
+    padding-inline: var(--space-2);
+  }
+  .planFilter {
+    gap: 0;
+  }
+  .planFilter > .tagChip {
+    min-width: var(--touch);
+    padding-inline: var(--space-1);
+    white-space: nowrap;
+  }
 }
 .planHint {
   margin: 0 0 var(--space-3);

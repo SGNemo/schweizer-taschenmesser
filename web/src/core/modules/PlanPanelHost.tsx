@@ -35,6 +35,7 @@ import { availableManifests } from './available';
 import { lazyComponent } from './lazy';
 import type { PlanPanelProps } from './types';
 import styles from './PlanPanelHost.module.css';
+import { tPlanner } from '@/strings.planner';
 
 /** The vault never shows anything in the plan (hard rule „AI privacy“, `exclusion.test.ts`). */
 const NEVER = 'accounts';
@@ -99,7 +100,7 @@ export function PlanPanelFoot({ children }: { children?: ReactNode }) {
               <>
                 {steps.go ? (
                   <Button variant="secondary" onClick={steps.go}>
-                    {t.planner.steps.go}
+                    {tPlanner.steps.go}
                   </Button>
                 ) : null}
                 {steps.menu.length > 0 ? (
@@ -120,7 +121,7 @@ export function PlanPanelFoot({ children }: { children?: ReactNode }) {
             data-panel-open=""
             onClick={() => void navigate(withReturn(ctx.to, params.get('day')))}
           >
-            {t.planner.panel.open}
+            {tPlanner.panel.open}
           </Button>
         ) : null}
       </div>
@@ -167,11 +168,11 @@ export function PanelGone() {
   const ctx = useContext(Ctx);
   return (
     <>
-      <p className={styles.line}>{t.planner.panel.gone}</p>
+      <p className={styles.line}>{tPlanner.panel.gone}</p>
       <div className={styles.foot} data-panel-foot="">
         {ctx?.onTakeOut ? (
           <Button variant="secondary" onClick={ctx.onTakeOut}>
-            {t.planner.panel.takeOut}
+            {tPlanner.panel.takeOut}
           </Button>
         ) : null}
       </div>
@@ -187,7 +188,7 @@ export function PanelError() {
     <>
       {before}
       <p className={styles.line} role="alert">
-        {t.planner.panel.failed}
+        {tPlanner.panel.failed}
       </p>
     </>
   );
@@ -320,14 +321,14 @@ function ModulePanel({
   if (!manifest)
     return (
       <>
-        <p className={styles.line}>{t.planner.panel.unavailable}</p>
+        <p className={styles.line}>{tPlanner.panel.unavailable}</p>
         {carried && moduleId === 'mail' ? (
-          <p className={styles.line}>{t.planner.panel.mailOnComputer}</p>
+          <p className={styles.line}>{tPlanner.panel.mailOnComputer}</p>
         ) : null}
       </>
     );
   if (!states) return <PanelLoading />;
-  if (!states[moduleId]) return <p className={styles.line}>{t.planner.panel.unavailable}</p>;
+  if (!states[moduleId]) return <p className={styles.line}>{tPlanner.panel.unavailable}</p>;
   // Resolved only for a module that may show here (never cached for `accounts` or a module that is off).
   const Panel = loader ? panelFor(`panel:${moduleId}`, loader) : undefined;
   return (

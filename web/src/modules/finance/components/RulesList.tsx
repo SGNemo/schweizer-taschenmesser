@@ -4,12 +4,12 @@
  */
 import { useEffect, useState } from 'react';
 import { listSubscriptionNames } from '@/modules/subscriptions/public';
-import { t } from '@/strings';
 import { Button, Icon } from '@/ui';
 import type { Category } from '../schema';
 import type { BankRule } from '../rules';
 import { loadRules, removeRule } from '../rulesStore';
 import styles from '../routes/finance.module.css';
+import { tFinance } from '@/strings.finance';
 
 export function RulesList({
   categories,
@@ -31,7 +31,7 @@ export function RulesList({
     };
   }, []);
   if (rules.length === 0) return null;
-  const s = t.finance.rules;
+  const s = tFinance.rules;
   return (
     <details className={styles.rulesBox}>
       <summary>{s.manageTitle}</summary>

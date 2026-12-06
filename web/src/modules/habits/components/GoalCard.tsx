@@ -9,6 +9,7 @@ import { dailyTarget, dayProgress, weekDone } from '../logic';
 import { archiveGoal, bump, setEntry } from '../repo';
 import type { Entry, Goal } from '../schema';
 import styles from '../habits.module.css';
+import { tHabits } from '@/strings.habits';
 
 type StoredGoal = Stored<Goal>;
 
@@ -60,7 +61,7 @@ export function GoalCard({
     rest
       ? {
           id: 'rest-off',
-          label: t.habits.today.restOff,
+          label: tHabits.today.restOff,
           onSelect: () =>
             silent(goal.name, () =>
               setEntry(goal.id, day, { skipped: undefined }).then(() => undefined),
@@ -68,7 +69,7 @@ export function GoalCard({
         }
       : {
           id: 'rest',
-          label: t.habits.today.rest,
+          label: tHabits.today.rest,
           onSelect: () =>
             silent(goal.name, () =>
               setEntry(goal.id, day, { count: 0, skipped: true }).then(() => undefined),
@@ -78,26 +79,26 @@ export function GoalCard({
       ? [
           {
             id: 'minus',
-            label: t.habits.today.minusFor(goal.name),
+            label: tHabits.today.minusFor(goal.name),
             onSelect: () => silent(goal.name, () => bump(goal.id, day, -1)),
           },
         ]
       : []),
     {
       id: 'archive',
-      label: t.habits.archive.archiveAction,
+      label: tHabits.archive.archiveAction,
       onSelect: () =>
-        void changeWithUndo(() => archiveGoal(goal.id, true), t.habits.archive.archived),
+        void changeWithUndo(() => archiveGoal(goal.id, true), tHabits.archive.archived),
     },
   ];
 
   const week = goal.period === 'week' ? weekDone(goal, map, day, weekStart) : undefined;
   const progressText = rest
-    ? t.habits.today.restOn
+    ? tHabits.today.restOn
     : isCount
-      ? t.habits.today.progress(count, target, goal.unit)
+      ? tHabits.today.progress(count, target, goal.unit)
       : count >= 1
-        ? t.habits.today.done
+        ? tHabits.today.done
         : '';
 
   return (
@@ -121,7 +122,7 @@ export function GoalCard({
         >
           <span className={styles.name}>{goal.name}</span>
           <span className={styles.meta}>
-            {[progressText, week ? t.habits.today.weekProgress(week.done, week.of) : '']
+            {[progressText, week ? tHabits.today.weekProgress(week.done, week.of) : '']
               .filter(Boolean)
               .join(' · ')}
           </span>
@@ -130,7 +131,7 @@ export function GoalCard({
         <div>
           <p className={styles.name}>{goal.name}</p>
           <p className={styles.meta}>
-            {[progressText, week ? t.habits.today.weekProgress(week.done, week.of) : '']
+            {[progressText, week ? tHabits.today.weekProgress(week.done, week.of) : '']
               .filter(Boolean)
               .join(' · ')}
           </p>
@@ -142,21 +143,21 @@ export function GoalCard({
           <Button
             variant="secondary"
             size="sm"
-            aria-label={t.habits.today.plusFor(goal.name)}
+            aria-label={tHabits.today.plusFor(goal.name)}
             onClick={() => {
               pop();
               markAct('habits');
               silent(goal.name, () => bump(goal.id, day, 1));
             }}
           >
-            {t.habits.today.plus}
+            {tHabits.today.plus}
           </Button>
         ) : (
           <Button
             variant="secondary"
             size="sm"
             aria-pressed={count >= 1}
-            aria-label={`${goal.name}: ${count >= 1 ? t.habits.today.undo : t.habits.today.markDone}`}
+            aria-label={`${goal.name}: ${count >= 1 ? tHabits.today.undo : tHabits.today.markDone}`}
             onClick={() => {
               if (count < 1) {
                 pop();
@@ -169,7 +170,7 @@ export function GoalCard({
               );
             }}
           >
-            {count >= 1 ? t.habits.today.undo : t.habits.today.markDone}
+            {count >= 1 ? tHabits.today.undo : tHabits.today.markDone}
           </Button>
         )}
         <RowMenu label={goal.name} open={menu} onOpenChange={setMenu} items={items} />
