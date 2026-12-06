@@ -4,7 +4,7 @@
  * every table; results are read from the tables when they are shown, so they are never stale.
  */
 import { tableName } from '@/core/db/schema';
-import { t } from '@/strings';
+import { tAi } from '@/strings.ai';
 import { aiModules } from '../scope';
 import { toResultRow } from '../query/rows';
 import type { AiResult, ExecContext, ResultRow } from '../query/types';
@@ -50,5 +50,5 @@ export async function searchEntries(
 
 export async function searchText(text: string, ctx: ExecContext): Promise<AiResult> {
   const rows = await searchEntries(text, ctx);
-  return { kind: 'rows', heading: t.ai.searchHeading(text), rows, total: rows.length };
+  return { kind: 'rows', heading: tAi.searchHeading(text), rows, total: rows.length };
 }

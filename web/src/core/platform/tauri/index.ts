@@ -30,7 +30,7 @@ import {
   sendNotification,
 } from '@tauri-apps/plugin-notification';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { t } from '@/strings';
+import { tNotifications } from '@/strings.notifications';
 import { tComfort } from '@/strings.comfort';
 import type {
   NotificationPermissionState,
@@ -159,8 +159,8 @@ async function channelFor(quiet: boolean): Promise<string | undefined> {
           id === QUIET_CHANNEL
             ? tComfort.get().mute.channel
             : id === QUIET_HIDDEN_CHANNEL
-              ? t.notifications.channelQuietHidden
-              : t.notifications.channelHidden,
+              ? tNotifications.channelQuietHidden
+              : tNotifications.channelHidden,
         importance: quiet ? Importance.Low : Importance.Default,
         // no new stimulus: like the plugin's default channel, it does not vibrate (FOCUS-GUIDELINES)
         vibration: false,

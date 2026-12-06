@@ -14,6 +14,7 @@ import { formatDateTime } from '@/core/time/dates';
 import { writePrefs } from '@/quickCapture/device';
 import { tLanSync } from '@/strings.lanSync';
 import { t } from '@/strings';
+import { tSync } from '@/strings.sync';
 import toolStyles from '@/tools/tools.module.css';
 import { makeQr, qrPath } from '@/tools/qr/logic';
 import { Button, Dialog, Switch } from '@/ui';
@@ -249,7 +250,7 @@ export function LanHubSection({ tinted = true }: { tinted?: boolean }) {
       />
       {sync.phase === 'error' ? (
         <p className={styles.muted} data-testid="lan-sync-error">
-          {t.sync.errors[sync.error ?? 'unknown']}
+          {tSync.errors[sync.error ?? 'unknown']}
         </p>
       ) : null}
       <Actions>

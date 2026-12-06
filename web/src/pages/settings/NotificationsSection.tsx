@@ -3,6 +3,7 @@ import { setLockScreenContent, useLockScreenContent } from '@/core/notifications
 import type { NotificationPermissionState } from '@/core/notifications/service';
 import { getPlatform } from '@/core/platform';
 import { t } from '@/strings';
+import { tNotifications } from '@/strings.notifications';
 import { Button, Card, SettingRow, SettingsGroup, Switch } from '@/ui';
 import { StateBanner } from './ConnectParts';
 import { GameModeCard } from './GameModeCard';
@@ -11,8 +12,8 @@ import styles from './settings.module.css';
 
 function introText(): string {
   const platform = getPlatform();
-  if (platform.kind === 'android') return t.notifications.introAndroid;
-  return platform.isNative ? t.notifications.introDesktop : t.notifications.intro;
+  if (platform.kind === 'android') return tNotifications.introAndroid;
+  return platform.isNative ? tNotifications.introDesktop : tNotifications.intro;
 }
 
 function NotificationsCard() {
@@ -24,7 +25,7 @@ function NotificationsCard() {
       <div className={styles.form}>
         <StateBanner
           tone={permission === 'granted' ? 'ok' : permission === 'denied' ? 'attention' : 'neutral'}
-          title={t.notifications[permission]}
+          title={tNotifications[permission]}
           line={introText()}
           titleTestId="notification-status"
           // Settings identity v3.1: the state and its one action in one card.
@@ -36,19 +37,19 @@ function NotificationsCard() {
                   setPermission(await getPlatform().notifications.requestPermission())
                 }
               >
-                {t.notifications.enable}
+                {tNotifications.enable}
               </Button>
             ) : permission === 'granted' ? (
               <Button
                 onClick={() =>
                   void getPlatform().notifications.show({
                     title: t.appName,
-                    body: t.notifications.testBody,
+                    body: tNotifications.testBody,
                     tag: 'test',
                   })
                 }
               >
-                {t.notifications.test}
+                {tNotifications.test}
               </Button>
             ) : undefined
           }
@@ -65,11 +66,11 @@ function LockScreenCard() {
     <Card>
       <SettingRow
         id="notifications--lockScreen"
-        label={t.notifications.lockScreen}
-        description={t.notifications.lockScreenHint}
+        label={tNotifications.lockScreen}
+        description={tNotifications.lockScreenHint}
       >
         <Switch
-          label={t.notifications.lockScreen}
+          label={tNotifications.lockScreen}
           labelHidden
           checked={on}
           onChange={setLockScreenContent}
@@ -81,7 +82,7 @@ function LockScreenCard() {
 
 export function NotificationsSection() {
   return (
-    <SettingsGroup id="notifications" title={t.notifications.title} bare>
+    <SettingsGroup id="notifications" title={tNotifications.title} bare>
       <NotificationsCard />
       {getPlatform().kind === 'android' ? <LockScreenCard /> : null}
       <GameModeCard />

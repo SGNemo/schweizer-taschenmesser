@@ -8,6 +8,7 @@ import type {
 } from '@/core/importer/types';
 import { formatDay } from '@/core/time/dates';
 import { t } from '@/strings';
+import { tOnboarding } from '@/strings.onboarding';
 import { invoiceRepo } from './repo';
 import { tInvoices } from '@/strings.invoices';
 
@@ -53,7 +54,7 @@ const runtime: ImporterRuntime = {
     const payee = (v.payee ?? '').trim();
     const amount = parseMoney(v.amount ?? '');
     const due = parseDateInput(v.due ?? '');
-    if (!payee) return { candidates: [], notes: [t.onboarding.required] };
+    if (!payee) return { candidates: [], notes: [tOnboarding.required] };
     if (amount === undefined || amount < 1)
       return { candidates: [], notes: [t.onboarding.invoices.badAmount(formatMoneyInput(4990))] };
     if (!due) return { candidates: [], notes: [t.onboarding.invoices.badDate] };

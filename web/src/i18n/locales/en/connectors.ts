@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { ConnectorsStrings } from '@/strings.connectors';
 
-export const connectors: Strings['connectors'] = {
+export const connectors: Strings['connectors'] & ConnectorsStrings = {
   title: 'Connections',
   errors: {
     expired: 'The connection has expired. Please sign in again.',
