@@ -402,7 +402,7 @@
     top: calc(var(--topbar-h, 0px) - var(--head-fold));
   }
   .titleRow {
-    gap: var(--space-3);
+    gap: var(--space-2);
   }
   .actions > .target {
     display: none;
