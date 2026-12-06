@@ -272,6 +272,15 @@ export function packElement(grid: HTMLElement, complete: boolean): number {
   return PACK_ROUNDS + 1;
 }
 
+/** True when a packed card's new size is the height it was stretched to: nothing to pack again. */
+function fitsItsCell(entry: ResizeObserverEntry, grid: HTMLElement): boolean {
+  const el = entry.target as HTMLElement;
+  if (el.parentElement !== grid) return false;
+  const fill = parseFloat(el.style.getPropertyValue(FILL_PROP));
+  const height = entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height;
+  return Number.isFinite(fill) && Math.abs(height - fill) <= 1;
+}
+
 /** Packs and notes the rounds it took on the grid (`data-pack-rounds`, for the seed specs). */
 function packSettled(grid: HTMLElement, complete: boolean) {
   const rounds = String(packElement(grid, complete));
@@ -289,8 +298,19 @@ function packSettled(grid: HTMLElement, complete: boolean) {
  * column, with `enabled = false` (edit mode) and on cleanup the grid flows by its CSS. `complete = false` (the page still
  * builds up) leaves the last band as it is (no widening, no gap fill), so a band that grows never moves or narrows a
  * card already shown.
+ * `probe` (an empty, zero-high element as wide as the grid, `widthProbe` in `Home.tsx`): a width change (window resize,
+ * sidebar folded, fullscreen) packs at once in its ResizeObserver callback, before the paint. Through the grid's own
+ * observer it waited for the next frame, and that one frame was painted with the old places on the new columns
+ * (implicit columns, cards and pictures stretched: fix "sidebar jump", 2026-12). The probe never changes its size by
+ * the pack (it has no height), so this adds no ResizeObserver loop; a card that outgrows its cell still packs once per
+ * frame, a size the pack gave it (span, stretch) packs nothing again (`fitsItsCell`).
  */
-export function usePackedGrid(grid: HTMLElement | null, enabled = true, complete = true) {
+export function usePackedGrid(
+  grid: HTMLElement | null,
+  enabled = true,
+  complete = true,
+  probe: HTMLElement | null = null,
+) {
   useLayoutEffect(() => {
     if (!grid) return;
     if (!enabled) {
@@ -300,15 +320,29 @@ export function usePackedGrid(grid: HTMLElement | null, enabled = true, complete
     packSettled(grid, complete);
     if (typeof ResizeObserver === 'undefined') return () => clearPack(grid);
     let frame = 0;
-    const resizes = new ResizeObserver(() => {
+    const resizes = new ResizeObserver((entries) => {
       if (frame) return;
+      // With the probe the width is handled there; a card that is as high as the cell it was given (its stretch)
+      // changed through the pack itself (span, stretch) and needs no second pack in the next frame. Only a card that
+      // outgrows its cell (content, fonts, pictures) does.
+      if (probe && grid.hasAttribute('data-packed') && entries.every((e) => fitsItsCell(e, grid)))
+        return;
       frame = requestAnimationFrame(() => {
         frame = 0;
         packSettled(grid, complete);
       });
     });
-    resizes.observe(grid);
+    // The width comes from the probe when there is one; the grid's own height follows the pack and needs none.
+    if (!probe) resizes.observe(grid);
     for (const el of Array.from(grid.children)) resizes.observe(el);
+    const widths =
+      probe &&
+      new ResizeObserver(() => {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        packSettled(grid, complete);
+      });
+    widths?.observe(probe);
     const mutations = new MutationObserver((records) => {
       for (const r of records) {
         for (const n of Array.from(r.addedNodes)) if (n instanceof Element) resizes.observe(n);
@@ -319,9 +353,10 @@ export function usePackedGrid(grid: HTMLElement | null, enabled = true, complete
     mutations.observe(grid, { childList: true });
     return () => {
       resizes.disconnect();
+      widths?.disconnect();
       mutations.disconnect();
       cancelAnimationFrame(frame);
       clearPack(grid);
     };
-  }, [grid, enabled, complete]);
+  }, [grid, enabled, complete, probe]);
 }
