@@ -68,7 +68,7 @@ test('Einkauf: quantities, duplicates, ticking, clearing bought entries (and und
 test('Packliste: pack, reset, copy as template, checklist and delete', async ({ page }) => {
   await enable(page, 'lists');
   await open(page, '/lists');
-  await page.getByRole('button', { name: /Neue Liste|Liste eintragen/ }).click();
+  await page.locator('[data-page-action]:visible, [data-testid="bottom-plus"]:visible').click();
   const dialog = page.getByRole('dialog', { name: 'Neue Liste' });
   await dialog.getByLabel('Name der Liste').fill('Urlaub');
   await dialog.getByLabel('Art').selectOption({ label: 'Packliste' });
@@ -117,7 +117,7 @@ test('Packliste: pack, reset, copy as template, checklist and delete', async ({ 
 test('Listen verwalten: icon and colour, order, archive and bring back', async ({ page }) => {
   await enable(page, 'lists');
   await open(page, '/lists');
-  await page.getByRole('button', { name: /Neue Liste|Liste eintragen/ }).click();
+  await page.locator('[data-page-action]:visible, [data-testid="bottom-plus"]:visible').click();
   const dialog = page.getByRole('dialog', { name: 'Neue Liste' });
   await dialog.getByLabel('Name der Liste').fill('Geschenke');
   await dialog.getByRole('button', { name: 'Geschenk', exact: true }).click();
@@ -186,7 +186,7 @@ test('Lesezeichen: links as tiles, grouped by the first tag', async ({ page }) =
 test('Vorlage als Start und Einträge zwischen Listen verschieben', async ({ page }) => {
   await enable(page, 'lists');
   await open(page, '/lists');
-  await page.getByRole('button', { name: /Neue Liste|Liste eintragen/ }).click();
+  await page.locator('[data-page-action]:visible, [data-testid="bottom-plus"]:visible').click();
   const dialog = page.getByRole('dialog', { name: 'Neue Liste' });
   await dialog.getByLabel('Vorlage').selectOption({ label: 'Wocheneinkauf' });
   await expect(dialog.getByLabel('Name der Liste')).toHaveValue('Wocheneinkauf');
@@ -216,7 +216,7 @@ test('Vorlage als Start und Einträge zwischen Listen verschieben', async ({ pag
 test('Teilen auf eine Liste und das Widget zeigt die gewählte Liste', async ({ page }) => {
   await enable(page, 'lists');
   await open(page, '/lists');
-  await page.getByRole('button', { name: /Neue Liste|Liste eintragen/ }).click();
+  await page.locator('[data-page-action]:visible, [data-testid="bottom-plus"]:visible').click();
   const dialog = page.getByRole('dialog', { name: 'Neue Liste' });
   await dialog.getByLabel('Name der Liste').fill('Baumarkt');
   await save(page);

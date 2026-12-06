@@ -108,7 +108,10 @@
   display: grid;
   grid-template-columns: minmax(0, auto) auto;
   align-items: center;
+  /* The hit area (`.switch::after`) is this block: never under the 44 px touch size, however low eyebrow and title are. */
+  align-content: center;
   justify-content: start;
+  min-height: var(--touch);
   column-gap: 0;
 }
 .titleBlock[data-switch='true'] > .eyebrow {

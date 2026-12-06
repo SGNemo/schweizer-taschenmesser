@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { openTab } from './phoneTabs';
 
 /**
  * Tab "Optimieren" of the disk module (PC optimieren, packages 1–3) against the invented PC of
@@ -78,18 +79,28 @@ const tabs = (page: Page) => page.getByRole('navigation', { name: 'Bereich' });
 
 test('the tab row has Optimieren instead of Autostart and Windows-Einstellungen', async ({
   page,
+  isMobile,
 }) => {
   await asDesktop(page);
   await enableDisk(page);
   await page.goto('/disk');
-  await expect(tabs(page).getByRole('button')).toHaveText([
-    'Laufwerke',
-    'Aufräumen',
-    'Optimieren',
-    'System',
-    'Verlauf',
-  ]);
-  await tabs(page).getByRole('button', { name: 'Optimieren', exact: true }).click();
+  const all = ['Laufwerke', 'Aufräumen', 'Optimieren', 'System', 'Verlauf'];
+  const more = page.getByTestId('tabs-more');
+  await expect(tabs(page)).toBeVisible();
+  if (isMobile) {
+    // Phone (QA 7 HD4): the views that do not fit the row are behind „Mehr ▾“, in the same order.
+    await expect(tabs(page).getByRole('button')).toHaveText([...all.slice(0, 3), 'Mehr']);
+    await more.click();
+    for (const name of all.slice(3))
+      await expect(
+        page.getByRole('dialog').getByRole('button', { name, exact: true }),
+      ).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  } else {
+    await expect(tabs(page).getByRole('button')).toHaveText(all);
+  }
+  await openTab(page, 'Optimieren', 'Bereich');
   await expect(page).toHaveURL(/\/disk\?tab=optimize/);
   await expect(page.getByRole('heading', { name: BEFUND })).toBeVisible();
   for (const name of ['Alle Maßnahmen', 'Start', 'Energie', 'Ruhiger und privater'])
@@ -270,8 +281,8 @@ test('since: before and now from the history, hidden again when all is taken bac
   await expect(page.getByText('ohne Administratorrechte nicht messen')).toBeVisible();
 
   // Starts folded on the next visit (the fake PC lives as long as the page, so: another tab and back).
-  await tabs(page).getByRole('button', { name: 'Verlauf', exact: true }).click();
-  await tabs(page).getByRole('button', { name: 'Optimieren', exact: true }).click();
+  await openTab(page, 'Verlauf', 'Bereich');
+  await openTab(page, 'Optimieren', 'Bereich');
   await expect(page.getByRole('button', { name: 'Vergleich zeigen' })).toBeVisible();
   await expect(table).toBeHidden();
 
@@ -284,12 +295,12 @@ test('since: before and now from the history, hidden again when all is taken bac
   // The autostart switch is still open: the comparison stays, with its row only.
   await page.getByRole('button', { name: 'Vergleich zeigen' }).click();
   await expect(table.getByRole('row', { name: /Energiesparplan/ })).toHaveCount(0);
-  await tabs(page).getByRole('button', { name: 'Verlauf', exact: true }).click();
+  await openTab(page, 'Verlauf', 'Bereich');
   await page
     .getByRole('list', { name: 'Verlauf' })
     .getByRole('button', { name: 'Rückgängig: Musikbox: startet nicht mehr mit Windows' })
     .click();
-  await tabs(page).getByRole('button', { name: 'Optimieren', exact: true }).click();
+  await openTab(page, 'Optimieren', 'Bereich');
   await expect(page.getByRole('heading', { name: BEFUND })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Seit deiner ersten Änderung' })).toHaveCount(0);
 });
@@ -353,7 +364,7 @@ test('autostart: a switch is noted in the history, taken back there, and the Bef
   await expect(page.getByText('2 von 4 eingeschaltet')).toBeVisible();
   await expect(page.getByText('2 Programme starten mit Windows.')).toBeVisible();
 
-  await tabs(page).getByRole('button', { name: 'Verlauf', exact: true }).click();
+  await openTab(page, 'Verlauf', 'Bereich');
   const history = page.getByRole('list', { name: 'Verlauf' });
   await expect(history).toContainText('Musikbox: startet nicht mehr mit Windows');
   await history
@@ -361,7 +372,7 @@ test('autostart: a switch is noted in the history, taken back there, and the Bef
     .click();
   await expect(history).toContainText('Zurückgenommen.');
 
-  await tabs(page).getByRole('button', { name: 'Optimieren', exact: true }).click();
+  await openTab(page, 'Optimieren', 'Bereich');
   await openAutostart(page);
   await expect(page.getByRole('switch', { name: musikbox })).toBeChecked();
   await expect(page.getByText('3 von 4 eingeschaltet')).toBeVisible();
@@ -388,7 +399,7 @@ test('autostart: an undo is refused and settled when Windows changed the entry s
   await page.evaluate(() => {
     (globalThis as { __tmCareChangedElsewhere?: boolean }).__tmCareChangedElsewhere = true;
   });
-  await tabs(page).getByRole('button', { name: 'Verlauf', exact: true }).click();
+  await openTab(page, 'Verlauf', 'Bereich');
   const history = page.getByRole('list', { name: 'Verlauf' });
   await history.getByRole('button', { name: /^Rückgängig/ }).click();
   await expect(page.getByText('Das wurde inzwischen in Windows geändert.')).toBeVisible();
@@ -466,14 +477,14 @@ test('settings: a switch shows the new state, the history takes it back', async 
   ).toBeVisible();
   await expect(page.getByText('1 Einstellung von Nemo geändert.')).toBeVisible();
 
-  await tabs(page).getByRole('button', { name: 'Verlauf', exact: true }).click();
+  await openTab(page, 'Verlauf', 'Bereich');
   const history = page.getByRole('list', { name: 'Verlauf' });
   await history
     .getByRole('button', { name: 'Rückgängig: Dateiendungen anzeigen: eingeschaltet' })
     .click();
   await expect(history).toContainText('Zurückgenommen.');
 
-  await tabs(page).getByRole('button', { name: 'Optimieren', exact: true }).click();
+  await openTab(page, 'Optimieren', 'Bereich');
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
   await expect(row.getByText('von Nemo geändert')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Alle zurücksetzen' })).toHaveCount(0);
@@ -520,7 +531,7 @@ test('settings: the power plan changes only with "Übernehmen", the notice takes
   await page.getByRole('button', { name: 'Rückgängig', exact: true }).click();
   await expect(row.getByText('Aktiv: Ausbalanciert')).toBeVisible();
   await expect(select).toHaveValue(BALANCED);
-  await tabs(page).getByRole('button', { name: 'Verlauf', exact: true }).click();
+  await openTab(page, 'Verlauf', 'Bereich');
   await expect(page.getByRole('list', { name: 'Verlauf' })).toContainText(
     'Energiesparplan: Energiesparmodus',
   );
@@ -629,7 +640,7 @@ test('settings: only the newest change offers undo, and one changed in Windows n
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
 
-  await tabs(page).getByRole('button', { name: 'Verlauf', exact: true }).click();
+  await openTab(page, 'Verlauf', 'Bereich');
   const history = page.getByRole('list', { name: 'Verlauf' });
   await expect(history.getByRole('listitem')).toHaveCount(2);
   await expect(history.getByRole('button', { name: /^Rückgängig/ })).toHaveCount(1);
@@ -640,7 +651,7 @@ test('settings: only the newest change offers undo, and one changed in Windows n
   await expect(page.getByText('Das wurde inzwischen in Windows geändert.')).toBeVisible();
   await expect(history.getByText('Inzwischen in Windows geändert.')).toHaveCount(2);
 
-  await tabs(page).getByRole('button', { name: 'Optimieren', exact: true }).click();
+  await openTab(page, 'Optimieren', 'Bereich');
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByText(/von Nemo geändert/)).toHaveCount(0);
 });
@@ -698,11 +709,11 @@ test('profile: preview → apply → Verlauf shows the profile line → "Profil 
   await expect(page.getByTestId('tweak-powerPlan').getByRole('combobox')).toHaveValue(HIGH);
   await expect(card.getByText(/^Zuletzt übernommen: /)).toBeVisible();
 
-  await tabs(page).getByRole('button', { name: 'Verlauf', exact: true }).click();
+  await openTab(page, 'Verlauf', 'Bereich');
   const history = page.getByRole('list', { name: 'Verlauf' });
   await expect(history).toContainText('Profil „Spielen“ übernommen');
   await expect(history).toContainText('Energiesparplan: Ausbalanciert → Höchstleistung');
-  await tabs(page).getByRole('button', { name: 'Optimieren', exact: true }).click();
+  await openTab(page, 'Optimieren', 'Bereich');
   await page
     .getByRole('article', { name: 'Spielen' })
     .getByRole('button', { name: 'Profil zurücknehmen' })
@@ -810,12 +821,12 @@ test('pointer acceleration: off, the history, back via the notice', async ({ pag
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
   await page.getByRole('button', { name: 'Rückgängig', exact: true }).click();
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
-  await tabs(page).getByRole('button', { name: 'Verlauf', exact: true }).click();
+  await openTab(page, 'Verlauf', 'Bereich');
   await expect(page.getByRole('list', { name: 'Verlauf' })).toContainText(
     'Mausbeschleunigung: Ein → Aus',
   );
   // Not part of any profile.
-  await tabs(page).getByRole('button', { name: 'Optimieren', exact: true }).click();
+  await openTab(page, 'Optimieren', 'Bereich');
   await page
     .getByRole('article', { name: 'Spielen' })
     .getByRole('button', { name: 'Vorschau' })
