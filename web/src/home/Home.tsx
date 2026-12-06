@@ -780,6 +780,7 @@ function AreaHead({
     <>
       {locked ? null : <Icon name={open ? 'chevronDown' : 'chevronRight'} size={18} />}
       <span className={styles.areaName}>{label}</span>
+      {/* A space (no gap in a flex row): the visible text "Geld 3" is part of the button's name (WCAG 2.5.3). */}{' '}
       <span className={styles.areaCount}>{titles.length}</span>
       {open ? null : <span className={styles.areaSummary}>{titles.slice(0, 2).join(' · ')}</span>}
     </>
