@@ -74,7 +74,7 @@
   border-left: 2px solid currentcolor;
   border-bottom: 2px solid currentcolor;
   transform: rotate(-45deg) scale(0);
-  transition: transform var(--dur-fast) ease;
+  transition: transform var(--dur-fast) var(--ease);
 }
 .check:checked {
   background: var(--module-color);
@@ -446,7 +446,7 @@
   overflow-wrap: anywhere;
 }
 .tickPop {
-  animation: tick-pop 200ms ease-out;
+  animation: tick-pop var(--dur) var(--ease-out);
 }
 @keyframes tick-pop {
   50% {

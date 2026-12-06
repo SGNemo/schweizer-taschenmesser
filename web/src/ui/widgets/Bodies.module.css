@@ -100,25 +100,18 @@ a.kachelLink:hover {
   text-align: center;
 }
 
-/* notiz: paper with ruled lines, a serif title, the first lines, a context line at the foot. Every text line is one
-   rule high (`--notiz-line`, no gaps between them) and the rules start where the text starts (`background-origin`),
-   so each line stands on its rule instead of being crossed by one. */
+/* notiz: a serif title, the first lines, a context line at the foot, in one even rhythm: every text line is
+   `--notiz-line` high (no gaps between them). */
 .notiz {
   --notiz-line: 1.5rem;
   display: flex;
   flex-direction: column;
-  /* No sheet of its own (maintainer report 2026-11-29, "ein komisches Feld wie ein Block" on Chat and Posteingang): the
-     paper was `--surface` on a card of `--surface-raised`, a darker block in dark mode, and its inset made the text
-     start right of the card's head. The rules alone carry the shape, on the card's own surface, flush with the head. */
+  /* No sheet and no ruled lines (maintainer reports 2026-11-29, "ein komisches Feld wie ein Block", and 2026-12, stray
+     lines on Chat and Posteingang): the paper was a darker block in dark mode, and without it the rules read as stray
+     strokes under every line. The text stands on the card's own surface, flush with the head; the serif title carries
+     the shape. */
   padding: 0;
-  background-color: transparent;
-  background-image: linear-gradient(
-    180deg,
-    transparent calc(100% - 1px),
-    color-mix(in srgb, var(--module-color, var(--text-3)) 22%, var(--surface)) 0
-  );
-  background-size: 100% var(--notiz-line);
-  background-origin: content-box;
+  background: none;
 }
 .notizTitle {
   display: flex;

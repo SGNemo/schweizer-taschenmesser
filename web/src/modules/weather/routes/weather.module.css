@@ -805,7 +805,7 @@
   display: inline-flex;
   margin-left: auto;
   color: var(--text-muted);
-  transition: transform 0.2s;
+  transition: transform var(--dur) var(--ease);
 }
 .moreToggle[aria-expanded='true'] .moreChevron {
   transform: rotate(180deg);

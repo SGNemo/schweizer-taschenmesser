@@ -36,7 +36,7 @@ export function watchScrolling(root: Document = document): () => void {
  * `--scrollbar-w` on the root. The desktop content area keeps that gutter (`scrollbar-gutter: stable`) and takes it
  * off its right padding (`layout/AppShell.module.css`), so the page's right edge stays flush with the top bar's
  * whether a page scrolls or not (0b-R). Measured with the app's own scrollbar style (`scrollbar-width: thin`) and
- * again on resize, because a browser zoom changes the width in CSS pixels.
+ * again on a resize that comes with a new device pixel ratio, because a browser zoom changes the width in CSS pixels.
  */
 export function measureScrollbarWidth(root: Document = document): number {
   const probe = root.createElement('div');
@@ -51,8 +51,21 @@ export function measureScrollbarWidth(root: Document = document): number {
 
 export function watchScrollbarWidth(root: Document = document): () => void {
   const view = root.defaultView;
-  const apply = () =>
-    root.documentElement.style.setProperty('--scrollbar-w', `${measureScrollbarWidth(root)}px`);
+  // Measured only when the device pixel ratio changed (a browser zoom changes it; a plain window resize does not):
+  // the probe forces a style and layout pass of the whole page, which on every resize step of a window that grows to
+  // full screen cost more than anything else (feel measurement 2026-12). The root is written only on a change, since
+  // a root custom property restyles everything below it.
+  let ratio = Number.NaN;
+  let written = '';
+  const apply = () => {
+    const next = view?.devicePixelRatio ?? 1;
+    if (next === ratio) return;
+    ratio = next;
+    const value = `${measureScrollbarWidth(root)}px`;
+    if (value === written) return;
+    written = value;
+    root.documentElement.style.setProperty('--scrollbar-w', value);
+  };
   apply();
   view?.addEventListener('resize', apply, { passive: true });
   return () => {

@@ -20,8 +20,19 @@
      equal height pulled half-empty cards to 300–600 px beside a tall one. No minimum height per size class. */
   grid-auto-rows: auto;
   align-items: start;
-  /* Fills gaps left by wider widgets so there are no empty holes. */
+  /* Without packing (edit mode, one column): wider widgets leave no holes before them. */
   grid-auto-flow: row dense;
+}
+/* Packed (`usePackedGrid`, two columns and more): every child has its inline place in 1 px rows; the gap under a child
+   is its bottom margin (part of its rows), so cards stand exactly one gap apart in both directions and an area heading
+   has one gap above and below. The last gap is taken back, so the row below the grid keeps its distance. */
+.grid[data-packed] {
+  grid-auto-rows: 1px;
+  row-gap: 0;
+  margin-bottom: calc(-1 * var(--grid-gap));
+}
+.grid[data-packed] > * {
+  margin-bottom: var(--grid-gap);
 }
 /* Build-up (`masonry.ts`): a card that mounts is laid out but not painted until every card of its step has its
    content, so they appear together at their own heights; nothing inside may set `visibility: visible`. The row
@@ -102,7 +113,8 @@
   gap: var(--space-2);
   margin-bottom: var(--space-3);
 }
-/* Sections by area (QA round 7 H2): no dense packing (a card must not climb above its heading); the heading is a full-row
+/* Sections by area (QA round 7 H2): no dense packing (a card must not climb above its heading; packed, the heading
+   starts a band of its own, `pack.ts`); the heading is a full-row
    bar in the neutral group tint of the library; cards stay plain (no module colour, edge or stripe on them). */
 .sectioned {
   grid-auto-flow: row;

@@ -97,7 +97,7 @@ import {
   writeSectionState,
   type SectionId,
 } from './areaSections';
-import { gridColumns, SETTLE_CAP_MS, stagedCards, useGridBuildUp } from './masonry';
+import { gridColumns, SETTLE_CAP_MS, stagedCards, useGridBuildUp, usePackedGrid } from './masonry';
 
 import styles from './Home.module.css';
 import {
@@ -359,8 +359,8 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // the first ones before mounting the rest only adds a round trip.
   const staged = !built && shown.length > 2 * firstStep;
   const mounted = stagedCards(shown, firstStep, built);
-  // Built up step by step except while editing (the edit mode shows every card at once). The grid is the same in both:
-  // rows of equal height in the saved order, so reordering picks targets where the cards are.
+  // Built up step by step except while editing (the edit mode shows every card at once). Packed outside the edit mode
+  // (`usePackedGrid`), plain CSS flow in the saved order while editing, so reordering picks targets where the cards are.
   const buildRef = useGridBuildUp<HTMLDivElement>(
     mounted.map((e) => e.key).join('|'),
     !editing,
@@ -383,6 +383,9 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // Each card's "wide place" (0-common "Measures"), known before the first paint and kept current: the page
   // container's width, the viewport and the card's size – one flag for the wrapper, `pictureKinds`, the CSS and the widget.
   const pageWide = usePageWide(gridEl);
+  // Skyline packing on two columns and more (`masonry.ts`, `pack.ts`): no holes beside a taller card; the edit mode
+  // drags on the plain CSS grid. The last band is widened only once every card is mounted.
+  usePackedGrid(gridEl, !editing, mounted.length === shown.length);
   const wideOf = (e: Entry) => isWidePlace(effectiveSize(e, e.key, layout), pageWide, desktop);
 
   const sensors = useSensors(

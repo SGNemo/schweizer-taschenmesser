@@ -53,29 +53,18 @@ test.describe('UI round 6 – desktop 1920', () => {
     seeded: { scale: 'small', desktop: true, preview: true },
   });
 
-  test('U19 + QA round 7 Ü2: the cards of a row start on one line and are as high as their content (no stretching)', async ({
+  test('U19 + QA round 7 Ü2: the cards are as high as their content (no stretching)', async ({
     page,
   }) => {
     await page.addInitScript(() => localStorage.setItem('tm-home-view', 'all'));
     await start(page, '/');
     const grid = page.getByTestId('home-grid');
     await expect(grid).not.toHaveAttribute('data-settling');
-    // Lazy widgets load and grow their row: poll until the grid has settled without holes.
+    // Lazy widgets load late: poll until the grid has settled.
     const holes = () =>
       grid.evaluate((g) => {
-        const gap = parseFloat(getComputedStyle(g).columnGap);
-        const boxes = Array.from(g.children).map((c) => {
-          const r = c.getBoundingClientRect();
-          return {
-            id: c.getAttribute('data-testid'),
-            x: r.left,
-            y: r.top,
-            w: r.width,
-            h: r.height,
-          };
-        });
         // Ü2 (QA round 7): a card is never pulled down to its row's tallest card – its frame ends where its content
-        // ends. Rows still start flush: the next row begins one gap under the tallest card of the row above.
+        // ends. Where the cards sit (packed, one gap apart, no holes) is pinned by overview-pack.seed.spec.ts.
         // the frame is never stretched: the grid aligns at the start and no card grows in its cell
         const stretched = Array.from(g.children)
           .filter((c) => {
@@ -86,17 +75,9 @@ test.describe('UI round 6 – desktop 1920', () => {
             );
           })
           .map((c) => c.getAttribute('data-testid'));
-        const rows = [...new Set(boxes.map((b) => Math.round(b.y)))].sort((a, b) => a - b);
-        const gaps = rows
-          .slice(1)
-          .map((y, i) => {
-            const above = boxes.filter((b) => Math.round(b.y) === rows[i]);
-            return Math.round(y - Math.max(...above.map((b) => b.y + b.h)));
-          })
-          .filter((d) => d > gap + 2 || d < 0);
-        return { stretched, gaps };
+        return { stretched };
       });
-    await expect.poll(holes, { timeout: 15_000 }).toEqual({ stretched: [], gaps: [] });
+    await expect.poll(holes, { timeout: 15_000 }).toEqual({ stretched: [] });
   });
 
   test('U19: editing shows the same grid in the saved order; Fertig keeps it', async ({ page }) => {

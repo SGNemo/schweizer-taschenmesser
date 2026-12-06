@@ -5,8 +5,8 @@ import { DESKTOP, PHONE, startSeeded } from './guards';
 /**
  * Overview polish (round "Tiefe", `fix/home-polish`), measured on the seeded Dev-Preview with every module on, in the
  * detailed view: the cards of a row start on one line and are as high as their content (QA round 7, Ü2), the signature mark ends where the card's content
- * ends and stands on the title's line, a context line breaks only between its parts, the notiz paper's rules sit under
- * the text instead of crossing it, a due list never breaks a name into single syllables, and an empty widget is one
+ * ends and stands on the title's line, a context line breaks only between its parts, the notiz body draws no ruled
+ * lines (they read as stray strokes on a bare card), a due list never breaks a name into single syllables, and an empty widget is one
  * quiet line without the fish.
  */
 async function openDetailed(page: Page, phone: boolean) {
@@ -85,26 +85,25 @@ test.describe('overview polish – desktop 1920', () => {
     expect(parts.split).toBe(0);
   });
 
-  test('the notiz paper: every rule lies under a text line, none crosses one', async ({ page }) => {
+  test('the notiz body draws no rules: no background image, no lines under its rows', async ({
+    page,
+  }) => {
     const grid = await openDetailed(page, false);
-    const notiz = grid.locator('[data-body="notiz"]').first();
-    await expect(notiz).toBeVisible();
-    const misfit = await notiz.evaluate((box) => {
-      // One rule is 1.5 rem (the paper's line); every text box must sit on that grid from the content's top.
-      const line = 1.5 * parseFloat(getComputedStyle(document.documentElement).fontSize);
-      const top = box.getBoundingClientRect().top + parseFloat(getComputedStyle(box).paddingTop);
-      // Every text box starts on a rule boundary and is a whole number of rules high.
-      return Array.from(box.querySelectorAll(':scope > p, :scope > ul > li'))
-        .map((el) => el.getBoundingClientRect())
-        .filter((r) => {
-          const start = (r.top - top) / line;
-          const rows = r.height / line;
-          return (
-            Math.abs(start - Math.round(start)) > 0.05 || Math.abs(rows - Math.round(rows)) > 0.05
-          );
-        }).length;
-    });
-    expect(misfit).toBe(0);
+    const notiz = grid.locator('[data-body="notiz"]');
+    await expect(notiz.first()).toBeVisible();
+    const drawn = await notiz.evaluateAll((boxes) =>
+      boxes.flatMap((box) => {
+        const found: string[] = [];
+        if (getComputedStyle(box).backgroundImage !== 'none') found.push('background image');
+        for (const el of Array.from(box.querySelectorAll<HTMLElement>('p, ul, li'))) {
+          const s = getComputedStyle(el);
+          const lines = [s.borderTopWidth, s.borderBottomWidth].some((w) => parseFloat(w) > 0);
+          if (lines || s.backgroundImage !== 'none') found.push(`${el.tagName} draws a line`);
+        }
+        return found;
+      }),
+    );
+    expect(drawn).toEqual([]);
   });
 });
 
