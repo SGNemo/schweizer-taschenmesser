@@ -1199,8 +1199,6 @@ export const de = {
           'Diese Tastenkombination ist schon von einem anderen Programm belegt. Wähle eine andere.',
         failed: 'Das Tastenkürzel konnte nicht registriert werden.',
       },
-      hotkeyStartupError: (keys: string) =>
-        `Das Tastenkürzel ${keys} konnte nicht registriert werden.`,
       closeToTray: 'In den Tray minimieren statt beenden',
       trayToday: 'Heute im Tray-Menü zeigen',
       trayTodayHint:

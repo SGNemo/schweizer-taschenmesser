@@ -265,6 +265,7 @@ export function QuickCaptureSection() {
                 apply={applyHotkey}
                 save={(hotkey) => writePrefs({ hotkey })}
                 testId="hotkey-record"
+                startKey="capture"
               />
             </SettingRow>
             <SettingRow
@@ -278,6 +279,7 @@ export function QuickCaptureSection() {
                 apply={applyVaultHotkey}
                 save={(vaultHotkey) => writePrefs({ vaultHotkey })}
                 testId="vault-hotkey-record"
+                startKey="vault"
               />
             </SettingRow>
           </SettingsGroup>
