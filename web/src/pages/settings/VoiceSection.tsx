@@ -117,6 +117,7 @@ export function VoiceSection() {
               apply={applyVoiceHotkey}
               save={(globalHotkey) => writeVoicePrefs({ globalHotkey })}
               testId="voice-hotkey-record"
+              startKey="voice"
             />
           ) : null}
         </>

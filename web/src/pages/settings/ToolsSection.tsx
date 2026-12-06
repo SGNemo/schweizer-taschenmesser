@@ -78,6 +78,7 @@ export function ToolsSection() {
           apply={applySnipHotkey}
           save={writeSnipHotkey}
           testId="snip-hotkey-record"
+          startKey="snip"
         />
       ) : null}
     </SettingsGroup>
