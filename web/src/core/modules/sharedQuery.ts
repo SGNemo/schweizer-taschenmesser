@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
  * The home screen mounts the same contribution hooks several times (calendar items, "Jetzt wichtig",
  * headlines); each instance used to run every module source and re-run it on every write. Here the
  * instances with the same key share one `liveQuery`: it starts with the first subscriber and stops
- * shortly after the last one has left. Behaviour matches `useLiveQuery`: `undefined` until the first
+ * a while (`LINGER_MS`) after the last one has left. Behaviour matches `useLiveQuery`: `undefined` until the first
  * result, the previous result is kept while another key loads, a failing query throws into the
  * nearest error boundary.
  *
@@ -32,8 +32,13 @@ interface Entry<T> {
 const EMPTY: Snapshot<never> = { has: false };
 const registry = new Map<string, Entry<unknown>>();
 
-/** Grace period before an unused query stops: covers re-mounts while navigating and StrictMode. */
-const LINGER_MS = 50;
+/**
+ * How long an unused query keeps running. Long enough for a look into a module and back: the overview's shared
+ * queries (calendar items, "Jetzt wichtig", settings, module states) are then still warm, and the way back draws
+ * from them instead of reading everything again (docs/perf/FEEL-2026-12.md: 1.9 s → 1.1 s). The price is that a
+ * lingering query still re-runs when its tables are written, as it did while the overview was open.
+ */
+const LINGER_MS = 120_000;
 
 function acquire<T>(
   key: string,
@@ -85,6 +90,12 @@ function release(key: string): void {
   if (!entry) return;
   entry.refs--;
   if (entry.refs > 0) return;
+  // A failed query does not linger: the next subscriber starts it again instead of being thrown the old error.
+  if (entry.snapshot.error !== undefined) {
+    entry.stop?.unsubscribe();
+    registry.delete(key);
+    return;
+  }
   entry.timer = setTimeout(() => {
     if (entry.refs > 0) return;
     entry.stop?.unsubscribe();

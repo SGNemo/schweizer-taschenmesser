@@ -3,7 +3,7 @@ import { act, cleanup, render, renderHook, waitFor } from '@testing-library/reac
 import { Component, type ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
-import { sharedQueryCount, useSharedLiveQuery } from './sharedQuery';
+import { resetSharedQueries, sharedQueryCount, useSharedLiveQuery } from './sharedQuery';
 
 // Dexie runs the very first live query after the database was opened twice; start warm to count runs.
 beforeAll(async () => {
@@ -14,7 +14,8 @@ beforeAll(async () => {
 afterEach(async () => {
   cleanup();
   await db.table('example_entry').clear();
-  await waitFor(() => expect(sharedQueryCount()).toBe(0));
+  // queries linger for two minutes after their last subscriber: stop them between the tests
+  resetSharedQueries();
 });
 
 const read = (key: string) => async () =>
@@ -99,11 +100,32 @@ describe('useSharedLiveQuery', () => {
     await waitFor(() => expect(result.current).toBe(2));
   });
 
-  it('stops the query shortly after the last subscriber left', async () => {
+  it('keeps the query for a look elsewhere and stops it two minutes after the last subscriber left', async () => {
     const view = render(<Probe k="gone" />);
     await waitFor(() => expect(sharedQueryCount()).toBe(1));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      view.unmount();
+      vi.advanceTimersByTime(119_000);
+      expect(sharedQueryCount()).toBe(1);
+      vi.advanceTimersByTime(1_000);
+      expect(sharedQueryCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not keep a failed query: the next subscriber starts it again', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const view = render(
+      <Boundary>
+        <Failing />
+      </Boundary>,
+    );
+    await waitFor(() => expect(view.getByText('caught: boom')).toBeTruthy());
     view.unmount();
-    await waitFor(() => expect(sharedQueryCount()).toBe(0));
+    expect(sharedQueryCount()).toBe(0);
+    spy.mockRestore();
   });
 
   it('throws a failing query into the error boundary', async () => {
