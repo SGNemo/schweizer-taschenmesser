@@ -6,6 +6,7 @@ import { useMinuteNow } from '@/core/time/useMinuteNow';
 import { CardPicture } from '@/ui/scene';
 import { packingUnderWay, sortLists } from '../logic';
 import { itemRepo, listRepo } from '../repo';
+import { tLists } from '@/strings.lists';
 
 /** Packing lists that are under way, with how much is packed; a list packed for a trip to come keeps its row. */
 export default function PackingWidget() {
@@ -25,8 +26,8 @@ export default function PackingWidget() {
     <>
       <ProgressList
         loading={!data}
-        empty={t.lists.packingEmpty}
-        emptyAction={{ label: t.lists.packingAction, to: '/lists?new=1' }}
+        empty={tLists.packingEmpty}
+        emptyAction={{ label: tLists.packingAction, to: '/lists?new=1' }}
         summary={total > 0 ? t.widgets.packingSummary(done, total) : undefined}
         entries={(data ?? []).map(({ l, p }) => ({
           key: l.id,
@@ -36,8 +37,9 @@ export default function PackingWidget() {
           detail: `${p.done}/${p.total}`,
         }))}
       />
-      {/* the camp on the near shore (living scenes, package 7): shown only where the overview gives the card a scene */}
-      <CardPicture widgetKey="lists:packing" />
+      {/* the camp on the near shore (living scenes, package 7): shown only where the overview gives the card a scene,
+          and only in the empty state (QA round 7: beside a list only when nothing is there) */}
+      {data && data.length === 0 ? <CardPicture widgetKey="lists:packing" /> : null}
     </>
   );
 }

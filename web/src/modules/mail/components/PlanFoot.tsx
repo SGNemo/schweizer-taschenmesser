@@ -7,10 +7,10 @@
  *    reopens the compose window with the withdrawn text, so nothing typed is lost.
  */
 import { useEffect } from 'react';
-import { t } from '@/strings';
 import { closePlanCompose, openPlanCompose, usePlanCompose } from '../planCompose';
 import { ComposeDialog } from './ComposeDialog';
 import { PendingSendBar } from './PendingSendBar';
+import { tMail } from '@/strings.mail';
 
 export default function MailPlanFoot() {
   const open = usePlanCompose((s) => s.open);
@@ -21,7 +21,7 @@ export default function MailPlanFoot() {
       <PendingSendBar
         // The bar also holds a mail sent from the mail page a moment ago: the neutral title, as the mail page uses.
         onReopen={(state, account) =>
-          openPlanCompose({ state, account, title: t.mail.write.compose.titleNew })
+          openPlanCompose({ state, account, title: tMail.write.compose.titleNew })
         }
       />
       {open ? (

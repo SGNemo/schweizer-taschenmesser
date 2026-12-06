@@ -109,8 +109,8 @@ export const SIGN_IDS = ['weekBars', 'arrowBand', 'shelf', 'ring', 'ticks'];
 /** Step-2 widgets that keep their grey mark instead of a fallback sign (CONCEPT-KIT §4; package 7 adds its own). */
 export const NO_FALLBACK_SIGN = ['todos:next', 'lists:packing', 'people:next', 'calendar:today'];
 /**
- * Step-2 sky scenes: the widget places a sky tile itself (music's aurora, handoff 07), so it has no spot; its optional
- * vars hook hands the panorama the sky's colour as numbers (package 7b).
+ * Step-2 sky scenes: the widget places a sky tile itself (music's aurora, handoff 07), so it has no spot and hands the
+ * panorama nothing (its aurora stays in the card, maintainer 2026-12-02).
  */
 export const SKY_SCENES = ['music:player'];
 

@@ -40,6 +40,7 @@ How to read it:
 
 | File                                                         | Covers                                                                                                                                                        |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [howto/chat-workflow.md](howto/chat-workflow.md) | full text of the chat rules: start, branch/merge, end, size, lean reading |
 | [howto/new-module.md](howto/new-module.md)                   | `npm run gen:module`, mandatory widget, platform-only (desktop) modules                                                                                       |
 | [howto/new-tool.md](howto/new-tool.md) | tool with identity: category, hue, signature, keywords, panel, detached window, `check:tools` |
 | [howto/automation.md](howto/automation.md)                   | automation rules: `automation.ts` of a module (events, detectors, allowed actions), templates, rule model, limits, undo                                         |

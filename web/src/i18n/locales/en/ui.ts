@@ -14,6 +14,7 @@ export const ui: Strings['ui'] = {
   undo: 'Undo',
   undone: 'Undone.',
   rowMenu: 'More actions',
+  rowMenuBack: 'Back',
   datePresetsLabel: 'Quick pick',
   datePresets: { today: 'Today', tomorrow: 'Tomorrow', nextWeek: 'Next week' },
   deleted: 'Deleted.',

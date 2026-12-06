@@ -14,6 +14,7 @@ import type {
 import { formatDay } from '@/core/time/dates';
 import { t } from '@/strings';
 import { subscriptionRepo } from './repo';
+import { tSubscriptions } from '@/strings.subscriptions';
 
 const RHYTHMS: Record<string, Recurrence> = {
   monthly: { freq: 'monthly', interval: 1 },
@@ -126,7 +127,7 @@ const runtime: ImporterRuntime = {
             ...(notice !== undefined ? { cancelNoticeDays: notice } : {}),
           },
           label: name,
-          detail: t.subscriptions.importDetail(
+          detail: tSubscriptions.importDetail(
             formatMoney(amount),
             describeRecurrence(recurrence),
             formatDay(next, 'd. MMM yyyy'),

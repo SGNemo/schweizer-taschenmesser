@@ -5,11 +5,11 @@
  */
 import type { MoneyRow } from '@/core/modules/types';
 import { formatMoney } from '@/core/money';
-import { t } from '@/strings';
 import { Card } from '@/ui';
 import { MoneyRowItem } from './FreeParts';
 import cardStyles from '../widgets/FreeWidget.module.css';
 import styles from './pageBlocks.module.css';
+import { tBudgets } from '@/strings.budgets';
 
 export function MoneyRowsBlock({
   rows: all,
@@ -30,7 +30,7 @@ export function MoneyRowsBlock({
   return (
     <section className={styles.blk} aria-labelledby="money-rows-title" data-testid="money-rows">
       <h2 className={styles.blockH} id="money-rows-title">
-        {t.budgets.title}
+        {tBudgets.title}
       </h2>
       <Card>
         <ul className={`${cardStyles.rows} ${styles.moneyRows}`}>

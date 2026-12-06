@@ -7,6 +7,7 @@ import { getPlatform } from '@/core/platform';
 import { t } from '@/strings';
 import { Icon, type IconName, PanelLine, PanelLines, type RowMenuItem } from '@/ui';
 import styles from '../routes/planner.module.css';
+import { tPlanner } from '@/strings.planner';
 
 /**
  * A row's links and its main action (planner hub K1b, CONCEPT-DESIGN §4, CONCEPT-LINKS §1.4, L7). Display only:
@@ -46,7 +47,7 @@ export function linksOfEntry(entry: Pick<PlannableEntry, 'links' | 'link'> | und
 
 /** The chip's word: what the link is, from the row's side („Zur Mahnung“, „Aus Mail“, „Zur Rechnung“ …). */
 export function linkWord(link: RowLink): string {
-  const w = t.planner.links;
+  const w = tPlanner.links;
   if (link.rel === 'dunning') return w.dunning;
   switch (link.to.module) {
     case 'invoices':
@@ -108,7 +109,7 @@ interface LinkView {
 }
 
 function viewOf(link: RowLink, state: ResolvedState | undefined): LinkView {
-  const w = t.planner.links;
+  const w = tPlanner.links;
   const word = linkWord(link);
   const label = labelOf(link, state);
   const base = { key: refKey(link.to), word, icon: linkIcon(link) };
@@ -134,7 +135,7 @@ const SHARED_KEY = 'shared-url';
 function sharedView(url: string | undefined): LinkView | undefined {
   const a = webAddress(url);
   if (!a) return undefined;
-  const name = t.planner.share.chip(a.host);
+  const name = tPlanner.share.chip(a.host);
   return { key: SHARED_KEY, word: name, icon: 'external', name, loading: false, url: a.url };
 }
 
@@ -168,7 +169,7 @@ export function LinkChips({ views }: { views: RowLinkViews }) {
   const open = useOpen();
   if (views.length === 0) return null;
   return (
-    <div role="group" className={styles.chipLine} aria-label={t.planner.links.group}>
+    <div role="group" className={styles.chipLine} aria-label={tPlanner.links.group}>
       {views.slice(0, CHIP_MAX).map((v) => (
         <span key={v.key} className={styles.chipItem}>
           {v.note ? (
@@ -206,7 +207,7 @@ export function LinkChips({ views }: { views: RowLinkViews }) {
  */
 export function PanelLinks({ views }: { views: RowLinkViews }) {
   return (
-    <PanelLines label={t.planner.links.group}>
+    <PanelLines label={tPlanner.links.group}>
       {views.map((v) => (
         <PanelLine key={v.key}>{v.name}</PanelLine>
       ))}
@@ -218,7 +219,7 @@ export function PanelLinks({ views }: { views: RowLinkViews }) {
 export function useLinkMenu(views: RowLinkViews): RowMenuItem[] {
   const open = useOpen();
   const group =
-    views.length > CHIP_MAX ? t.planner.links.groupCount(views.length) : t.planner.links.group;
+    views.length > CHIP_MAX ? tPlanner.links.groupCount(views.length) : tPlanner.links.group;
   return views.map((v, i) => ({
     id: `link-${v.key}`,
     label: v.name,
@@ -246,7 +247,7 @@ export function ActionLead({
       <button
         type="button"
         className={styles.actionLead}
-        aria-label={t.planner.links.actionName(action.label, title)}
+        aria-label={tPlanner.links.actionName(action.label, title)}
         title={action.label}
         data-row-action
         onClick={() => {
@@ -269,8 +270,10 @@ export function useActionMenu(action: { label: string; to: string } | undefined)
 }
 
 /**
- * The row's ⋯ in its order: the action's word, the day's steps („Verschieben …“, „Später“, „Dauer …“ …), the links
- * under „Verknüpft“, then the group „Mehr“ (the first entry that carries a heading).
+ * The row's ⋯ in its order (QA 7 P14): the action's word and the day's steps („Los“, „Verschieben …“, „Später“,
+ * „Dauer …“, „Aufteilen …“) on the first level; everything from the group „Mehr“ on (the first entry that carries a
+ * heading) and the links under „Verknüpft“ behind „Mehr …“, a second level. The flat list stays the callers' (their
+ * filters by id); only what the ⋯ shows is nested.
  */
 export function withLinks(
   menu: RowMenuItem[],
@@ -279,5 +282,18 @@ export function withLinks(
 ): RowMenuItem[] {
   const at = menu.findIndex((item) => item.group !== undefined);
   const split = at < 0 ? menu.length : at;
-  return [...action, ...menu.slice(0, split), ...links, ...menu.slice(split)];
+  // The second level needs no heading „Mehr“: „Mehr …“ leads into it.
+  const rest = menu.slice(split).map((item, i) => {
+    if (i > 0) return item;
+    const { group: _heading, ...plain } = item;
+    return plain;
+  });
+  const more = [...rest, ...links];
+  return [
+    ...action,
+    ...menu.slice(0, split),
+    ...(more.length
+      ? [{ id: 'more', label: t.planner.row.moreMenu, onSelect: () => undefined, items: more }]
+      : []),
+  ];
 }

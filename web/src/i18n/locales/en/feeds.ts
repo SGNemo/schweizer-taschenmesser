@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { FeedsStrings } from '@/strings.feeds';
 
-export const feeds: Strings['feeds'] = {
+export const feeds: Strings['feeds'] & FeedsStrings = {
   meta: {
     name: 'Feeds',
     description:

@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router';
 import { useLinks } from '@/core/entitylinks';
-import { t } from '@/strings';
 import { Badge, Icon, IconButton } from '@/ui';
+import { tPantry } from '@/strings.pantry';
 
 /**
  * Is an entry that runs low already on the shopping list? The list entry made from it carries a link back
@@ -18,7 +18,7 @@ function useOnList(id: string): string | undefined {
 
 /** The one badge of an entry that runs low: „Wird knapp“, or „Auf der Einkaufsliste“ once it is there. */
 export function LowBadge({ id }: { id: string }) {
-  return <Badge>{useOnList(id) ? t.pantry.onList : t.pantry.lowStock}</Badge>;
+  return <Badge>{useOnList(id) ? tPantry.onList : tPantry.lowStock}</Badge>;
 }
 
 /** The cart of an entry that runs low: sends it to the shopping list, or leads to its entry there. */
@@ -35,7 +35,7 @@ export function RestockButton({
   const navigate = useNavigate();
   return (
     <IconButton
-      label={to ? t.pantry.toList(name) : t.pantry.restockOne(name)}
+      label={to ? tPantry.toList(name) : tPantry.restockOne(name)}
       onClick={() => (to ? void navigate(to) : onRestock())}
     >
       <Icon name="cart" size={18} />

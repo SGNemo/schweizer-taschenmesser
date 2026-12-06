@@ -33,6 +33,7 @@ import {
   type Template,
 } from '../schema';
 import styles from '../fitness.module.css';
+import { tFitness } from '@/strings.fitness';
 
 export type SessionTarget = Stored<Session> | 'new' | null;
 
@@ -130,7 +131,7 @@ export function SessionEditor({
       dirty={target !== null && picked}
       open={target !== null}
       onClose={onClose}
-      title={target && target !== 'new' ? t.fitness.editSession : t.fitness.addSession}
+      title={target && target !== 'new' ? tFitness.editSession : tFitness.addSession}
     >
       {target ? (
         <Fields
@@ -188,7 +189,7 @@ function Fields({
   const lastHint = (name: string): string => {
     const hit = name.trim() ? lastEntry(others, name) : undefined;
     const detail = hit ? exerciseDetail(hit.exercise) : '';
-    return hit && detail ? t.fitness.form.last(relativeDayLabel(hit.date, today()), detail) : '';
+    return hit && detail ? tFitness.form.last(relativeDayLabel(hit.date, today()), detail) : '';
   };
   const listId = 'fitness-exercise-names';
 
@@ -275,9 +276,9 @@ function Fields({
   }
 
   async function saveTemplate() {
-    const tpl = templateSchema.safeParse(toTemplate(collect(), t.fitness.untitled));
+    const tpl = templateSchema.safeParse(toTemplate(collect(), tFitness.untitled));
     if (!tpl.success || tpl.data.exercises.length === 0)
-      return setError(t.fitness.form.emptySession);
+      return setError(tFitness.form.emptySession);
     // A typed title again replaces that template (a second tap never makes a copy); untitled ones stay apart.
     const same = title.trim()
       ? templates.find(
@@ -286,7 +287,7 @@ function Fields({
       : undefined;
     if (same) await templateRepo.update(same.id, { durationMin: undefined, ...tpl.data });
     else await templateRepo.create(tpl.data);
-    useUiStore.getState().toast(t.fitness.templates.saved);
+    useUiStore.getState().toast(tFitness.templates.saved);
   }
 
   async function save() {
@@ -294,9 +295,9 @@ function Fields({
     // A new session needs one exercise or a duration; an existing one (e.g. from the assistant) stays editable.
     // A plan may be just its title („Beine“); the planner gives it a usual length.
     if (!existing && data.exercises.length === 0 && !data.durationMin && !(planned && data.title))
-      return setError(t.fitness.form.emptySession);
+      return setError(tFitness.form.emptySession);
     const parsed = sessionSchema.safeParse(data);
-    if (!parsed.success) return setError(t.fitness.form.invalid);
+    if (!parsed.success) return setError(tFitness.form.invalid);
     if (existing) {
       const full = {
         time: undefined,
@@ -317,24 +318,21 @@ function Fields({
     <Form onSubmit={save}>
       {/* Templates only on a fresh form: a tap never overwrites exercises already typed. */}
       {!existing && templates.length > 0 && !rows.some((r) => r.name.trim()) ? (
-        <div className={styles.chips} role="group" aria-label={t.fitness.templates.label}>
+        <div className={styles.chips} role="group" aria-label={tFitness.templates.label}>
           {templates.map((tpl) => (
             <span key={tpl.id} className={styles.chip}>
               <Button
                 variant="secondary"
                 size="sm"
-                aria-label={t.fitness.templates.use(tpl.title)}
+                aria-label={tFitness.templates.use(tpl.title)}
                 onClick={() => apply(tpl)}
               >
                 {tpl.title}
               </Button>
               <IconButton
-                label={t.fitness.templates.remove(tpl.title)}
+                label={tFitness.templates.remove(tpl.title)}
                 onClick={() =>
-                  void deleteWithUndo(
-                    () => templateRepo.remove(tpl.id),
-                    t.fitness.templates.removed,
-                  )
+                  void deleteWithUndo(() => templateRepo.remove(tpl.id), tFitness.templates.removed)
                 }
               >
                 <Icon name="close" size={16} />
@@ -343,7 +341,7 @@ function Fields({
           ))}
         </div>
       ) : null}
-      <p className={styles.groupLabel}>{t.fitness.form.exercises}</p>
+      <p className={styles.groupLabel}>{tFitness.form.exercises}</p>
       <datalist id={listId}>
         {names.map((n) => (
           <option key={n} value={n} />
@@ -355,7 +353,7 @@ function Fields({
           .map((r, i) => (
             <li key={r.key} className={styles.exercise}>
               <TextField
-                label={t.fitness.form.exercise}
+                label={tFitness.form.exercise}
                 list={listId}
                 value={r.name}
                 onChange={(e) => patch(r.key, { name: e.target.value })}
@@ -364,22 +362,22 @@ function Fields({
               />
               <span className={styles.rowActions}>
                 <RowMenu
-                  label={t.fitness.form.rowMenu(r.name || t.fitness.form.exercise)}
+                  label={tFitness.form.rowMenu(r.name || tFitness.form.exercise)}
                   open={menuFor === r.key}
                   onOpenChange={(o) => setMenuFor(o ? r.key : null)}
                   items={[
                     r.log
-                      ? { id: 'join', label: t.fitness.form.setsJoin, onSelect: () => join(r) }
+                      ? { id: 'join', label: tFitness.form.setsJoin, onSelect: () => join(r) }
                       : {
                           id: 'single',
-                          label: t.fitness.form.setsSingle,
+                          label: tFitness.form.setsSingle,
                           onSelect: () => split(r),
                         },
                     ...(i < rows.length - 1 && !rows[i - 1]?.superset
                       ? [
                           {
                             id: 'superset',
-                            label: t.fitness.form.superset,
+                            label: tFitness.form.superset,
                             checked: !!r.superset,
                             onSelect: () => patch(r.key, { superset: !r.superset }),
                           },
@@ -389,7 +387,7 @@ function Fields({
                 />
                 {rows.length > 1 ? (
                   <IconButton
-                    label={t.fitness.form.removeExercise(r.name || t.fitness.form.exercise)}
+                    label={tFitness.form.removeExercise(r.name || tFitness.form.exercise)}
                     onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}
                   >
                     <Icon name="trash" />
@@ -399,14 +397,14 @@ function Fields({
               {r.hint ? <p className={`${styles.hint} ${styles.lastHint}`}>{r.hint}</p> : null}
               {r.log ? (
                 <SetRows
-                  name={r.name || t.fitness.form.exercise}
+                  name={r.name || tFitness.form.exercise}
                   sets={r.log}
                   onChange={(log) => patch(r.key, { log })}
                 />
               ) : (
                 <div className={styles.numbers}>
                   <TextField
-                    label={t.fitness.form.sets}
+                    label={tFitness.form.sets}
                     type="number"
                     inputMode="numeric"
                     min={1}
@@ -414,7 +412,7 @@ function Fields({
                     onChange={(e) => patch(r.key, { sets: e.target.value })}
                   />
                   <TextField
-                    label={t.fitness.form.reps}
+                    label={tFitness.form.reps}
                     type="number"
                     inputMode="numeric"
                     min={1}
@@ -422,13 +420,13 @@ function Fields({
                     onChange={(e) => patch(r.key, { reps: e.target.value })}
                   />
                   <TextField
-                    label={t.fitness.form.weight}
+                    label={tFitness.form.weight}
                     inputMode="decimal"
                     value={r.weight}
                     onChange={(e) => patch(r.key, { weight: e.target.value })}
                   />
                   <TextField
-                    label={t.fitness.form.minutes}
+                    label={tFitness.form.minutes}
                     type="number"
                     inputMode="numeric"
                     min={1}
@@ -439,7 +437,7 @@ function Fields({
               )}
               {r.superset && rows[i + 1] ? (
                 <p className={`${styles.hint} ${styles.lastHint}`}>
-                  {t.fitness.form.supersetWith(rows[i + 1]!.name || t.fitness.form.exercise)}
+                  {tFitness.form.supersetWith(rows[i + 1]!.name || tFitness.form.exercise)}
                 </p>
               ) : null}
             </li>
@@ -448,7 +446,7 @@ function Fields({
       <div className={styles.chips}>
         <Button variant="secondary" size="sm" onClick={() => setPicking(true)}>
           <Icon name="dumbbell" size={16} />
-          {t.fitness.catalog.pick}
+          {tFitness.catalog.pick}
         </Button>
         <Button
           variant="secondary"
@@ -468,17 +466,17 @@ function Fields({
           }
         >
           <Icon name="plus" size={16} />
-          {t.fitness.form.addExercise}
+          {tFitness.form.addExercise}
         </Button>
         {rows.some((r) => r.name.trim()) ? (
           <Button variant="secondary" size="sm" onClick={() => void saveTemplate()}>
-            {t.fitness.templates.save}
+            {tFitness.templates.save}
           </Button>
         ) : null}
       </div>
       <Checkbox
-        label={t.fitness.planned.toggle}
-        description={t.fitness.planned.toggleHint}
+        label={tFitness.planned.toggle}
+        description={tFitness.planned.toggleHint}
         checked={planned}
         onChange={(e) => {
           togglePlanned(e.target.checked);
@@ -498,13 +496,13 @@ function Fields({
           date !== today() ||
           planned ||
           duration ||
-          error === t.fitness.form.emptySession,
+          error === tFitness.form.emptySession,
         )}
         summary={relativeDayLabel(date, today())}
       >
         <div className={styles.split}>
           <DayField
-            label={t.fitness.form.date}
+            label={tFitness.form.date}
             value={date}
             onChange={(next) => {
               setDate(next);
@@ -522,7 +520,7 @@ function Fields({
             required
           />
           <TextField
-            label={t.fitness.form.duration}
+            label={tFitness.form.duration}
             type="number"
             inputMode="numeric"
             min={1}
@@ -532,21 +530,21 @@ function Fields({
         </div>
         {planned ? (
           <TimeField
-            label={t.fitness.form.time}
-            hint={t.fitness.planned.timeHint}
+            label={tFitness.form.time}
+            hint={tFitness.planned.timeHint}
             value={time}
             onChange={setTime}
           />
         ) : null}
         <TextField
-          label={t.fitness.form.title}
-          hint={t.fitness.form.titleHint}
+          label={tFitness.form.title}
+          hint={tFitness.form.titleHint}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
-        {planned ? null : <TimeField label={t.fitness.form.time} value={time} onChange={setTime} />}
+        {planned ? null : <TimeField label={tFitness.form.time} value={time} onChange={setTime} />}
         <TextField
-          label={t.fitness.form.note}
+          label={tFitness.form.note}
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
@@ -582,7 +580,7 @@ function Fields({
                   );
                 }}
               >
-                {t.fitness.form.start}
+                {tFitness.form.start}
               </Button>
             ) : null}
           </>
@@ -590,7 +588,7 @@ function Fields({
       >
         <Button onClick={onClose}>{t.actions.cancel}</Button>
         <Button type="submit" variant="primary">
-          {existing ? t.actions.save : t.fitness.addSession}
+          {existing ? t.actions.save : tFitness.addSession}
         </Button>
       </FormActions>
     </Form>
@@ -607,7 +605,7 @@ function SetRows({
   sets: SetRow[];
   onChange: (sets: SetRow[]) => void;
 }) {
-  const f = t.fitness.form;
+  const f = tFitness.form;
   const put = (key: number, p: Partial<SetRow>) =>
     onChange(sets.map((x) => (x.key === key ? { ...x, ...p } : x)));
   return (

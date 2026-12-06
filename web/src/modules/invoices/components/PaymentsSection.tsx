@@ -12,6 +12,7 @@ import { paidSum, remainingMinor } from '../logic';
 import { invoiceRepo } from '../repo';
 import type { Invoice } from '../schema';
 import styles from '../routes/invoices.module.css';
+import { tInvoices } from '@/strings.invoices';
 
 /**
  * Part payments of an open invoice: the list, the rest as text and a small form. Reads the invoice
@@ -30,7 +31,7 @@ export function PaymentsSection({
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(today());
   const [error, setError] = useState('');
-  const e = t.invoices.ext.payment;
+  const e = tInvoices.ext.payment;
   // "Werte ausblenden": the part payments are a view (the rest line is its figure to reveal); the editor's own
   // fields around them stay readable.
   const masked = useValuesMasked();
@@ -83,7 +84,7 @@ export function PaymentsSection({
       )}
       {paidSum(invoice) > 0 ? (
         <p className={styles.muted} data-testid="payment-rest">
-          <SensitiveValue compact>{t.invoices.ext.state.rest(money(rest))}</SensitiveValue>
+          <SensitiveValue compact>{tInvoices.ext.state.rest(money(rest))}</SensitiveValue>
         </p>
       ) : null}
       <div className={styles.split}>

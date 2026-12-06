@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { isDevBuild } from '@/core/update/buildInfo';
 import { t } from '@/strings';
 import { useUiStore } from '@/stores/ui';
@@ -6,6 +6,7 @@ import { Badge, Button, Icon, Logo, Wordmark } from '@/ui';
 import { useClockOn } from '@/core/settings/clock';
 import { FocusIndicator } from './FocusIndicator';
 import { LogoClock } from './LogoClock';
+import { quickAddTypeForPath } from './quickAddType';
 import { NotificationBell } from './NotificationBell';
 import { RemoteChip } from './RemoteChip';
 import { SyncBadge } from './SyncBadge';
@@ -19,6 +20,7 @@ import styles from './TopBar.module.css';
 export function TopBar() {
   const setPaletteOpen = useUiStore((s) => s.setPaletteOpen);
   const setQuickAddOpen = useUiStore((s) => s.setQuickAddOpen);
+  const { pathname } = useLocation();
   const openTools = useUiStore((s) => s.openTools);
   const { collapsed, instant, focusProps } = useTopbarCollapse();
   const clockOn = useClockOn();
@@ -58,7 +60,7 @@ export function TopBar() {
         variant="secondary"
         className={`${styles.create} ${styles.desktopOnly}`}
         aria-label={t.nav.createAria}
-        onClick={() => setQuickAddOpen(true)}
+        onClick={() => setQuickAddOpen(true, quickAddTypeForPath(pathname))}
       >
         <Icon name="plus" size={18} />
         {t.nav.create}

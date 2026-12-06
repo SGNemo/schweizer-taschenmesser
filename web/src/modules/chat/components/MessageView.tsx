@@ -5,11 +5,11 @@ import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { Badge, Button, Icon, IconButton, Prose, TextArea } from '@/ui';
 import type { Stored } from '@/core/db/types';
+import { numberFormat } from '@/core/i18n/format';
 import { Markdown } from '../markdown';
 import type { Message } from '../schema';
 import styles from '../chat.module.css';
-
-const c = t.chat;
+import { tChat } from '@/strings.chat';
 
 /** Keeps an answer: first line as title, the whole text as body, in the notes (undo in the toast). */
 async function saveAsNote(text: string): Promise<void> {
@@ -22,14 +22,14 @@ async function saveAsNote(text: string): Promise<void> {
   try {
     void announceSaved(await saveCapture('note', { title, note: text }));
   } catch (e) {
-    toast(e instanceof CaptureError && e.code === 'module-off' ? c.noteOff : c.noteFailed);
+    toast(e instanceof CaptureError && e.code === 'module-off' ? tChat.noteOff : tChat.noteFailed);
   }
 }
 
 async function copy(text: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(text);
-    useUiStore.getState().toast(c.copied);
+    useUiStore.getState().toast(tChat.copied);
   } catch {
     /* clipboard not available: nothing to do */
   }
@@ -41,11 +41,38 @@ function CodeBlock({ code }: { code: string }) {
       <pre>
         <code>{code}</code>
       </pre>
-      <IconButton label={c.copy} className={styles.codeCopy} onClick={() => void copy(code)}>
+      <IconButton label={tChat.copy} className={styles.codeCopy} onClick={() => void copy(code)}>
         <Icon name="copy" size={16} />
       </IconButton>
     </div>
   );
+}
+
+/** "Modell · Aufwand · Token · Cache-Anteil · Kosten" of a cloud answer; parts that are unknown are left out. */
+export function answerMeta(message: Message): string | undefined {
+  if (message.role !== 'assistant' || message.stage !== 'cloud') return undefined;
+  const m = tChat.answerMeta;
+  const int = numberFormat({ maximumFractionDigits: 0 });
+  const parts: string[] = [];
+  if (message.model) parts.push(message.model);
+  if (message.effort) parts.push(m.effort(t.chat.agent.effortLevel[message.effort]));
+  if (message.tokensIn !== undefined && message.tokensOut !== undefined) {
+    parts.push(m.tokens(int.format(message.tokensIn), int.format(message.tokensOut)));
+  }
+  if (message.tokensCached && message.tokensIn) {
+    const share = numberFormat({ style: 'percent', maximumFractionDigits: 0 });
+    parts.push(m.cached(share.format(message.tokensCached / message.tokensIn)));
+  }
+  if (message.costUsd !== undefined && message.costUsd > 0) {
+    parts.push(
+      m.cost(
+        numberFormat({ minimumFractionDigits: 4, maximumFractionDigits: 4 }).format(
+          message.costUsd,
+        ),
+      ),
+    );
+  }
+  return parts.length > 0 ? parts.join(' · ') : undefined;
 }
 
 export function MessageView({
@@ -53,17 +80,36 @@ export function MessageView({
   busy,
   isLastAnswer,
   onRegenerate,
+  onRegenerateWith,
   onEdit,
+  editRequest = 0,
 }: {
   message: Stored<Message>;
   busy: boolean;
   isLastAnswer: boolean;
   onRegenerate: () => void;
+  /** Only for the last cloud answer of a chat pinned to a provider. */
+  onRegenerateWith?: () => void;
   onEdit: (text: string) => void;
+  /** Counts up when ↑ in the empty composer asks to edit this question. */
+  editRequest?: number;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(message.content);
+  const [seenRequest, setSeenRequest] = useState(editRequest);
+  /** The editor was opened by key: its field takes the focus once. */
+  const [byKey, setByKey] = useState(false);
+  // Adjusting state while rendering (React's pattern for "a prop changed"), no effect needed.
+  if (editRequest !== seenRequest) {
+    setSeenRequest(editRequest);
+    if (editRequest > 0 && message.role === 'user') {
+      setDraft(message.content);
+      setEditing(true);
+      setByKey(true);
+    }
+  }
   const user = message.role === 'user';
+  const meta = answerMeta(message);
 
   return (
     <article
@@ -71,41 +117,41 @@ export function MessageView({
       data-testid={`msg-${message.role}`}
     >
       <div className={styles.msgHead}>
-        <strong>{user ? c.you : c.assistant}</strong>
+        <strong>{user ? tChat.you : tChat.assistant}</strong>
         {!user && message.stage ? (
           <Badge tone="neutral">
             {message.stage === 'local' ? (
-              c.stageLocal
+              tChat.stageLocal
             ) : message.providerLabel && message.providerLabel.length > 24 ? (
               // Shortened on screen; the full name stays readable for screen readers and on hover.
-              <span title={c.stageCloudBy(message.providerLabel)}>
+              <span title={tChat.stageCloudBy(message.providerLabel)}>
                 <span aria-hidden="true">
-                  {c.stageCloudBy(`${message.providerLabel.slice(0, 23)}…`)}
+                  {tChat.stageCloudBy(`${message.providerLabel.slice(0, 23)}…`)}
                 </span>
-                <span className="sr-only">{c.stageCloudBy(message.providerLabel)}</span>
+                <span className="sr-only">{tChat.stageCloudBy(message.providerLabel)}</span>
               </span>
             ) : message.providerLabel ? (
-              c.stageCloudBy(message.providerLabel)
+              tChat.stageCloudBy(message.providerLabel)
             ) : (
-              c.stageCloud
+              tChat.stageCloud
             )}
           </Badge>
         ) : null}
-        {user && message.context ? <Badge tone="neutral">{c.context.attached}</Badge> : null}
+        {user && message.context ? <Badge tone="neutral">{tChat.context.attached}</Badge> : null}
         <span className={styles.msgActions}>
           {!user ? (
             <>
-              <IconButton label={c.copy} onClick={() => void copy(message.content)}>
+              <IconButton label={tChat.copy} onClick={() => void copy(message.content)}>
                 <Icon name="copy" size={16} />
               </IconButton>
-              <IconButton label={c.saveAsNote} onClick={() => void saveAsNote(message.content)}>
+              <IconButton label={tChat.saveAsNote} onClick={() => void saveAsNote(message.content)}>
                 <Icon name="note" size={16} />
               </IconButton>
             </>
           ) : null}
           {user && !busy ? (
             <IconButton
-              label={c.edit}
+              label={tChat.edit}
               onClick={() => {
                 setDraft(message.content);
                 setEditing(true);
@@ -115,18 +161,39 @@ export function MessageView({
             </IconButton>
           ) : null}
           {!user && isLastAnswer && !busy ? (
-            <IconButton label={c.regenerate} onClick={onRegenerate}>
+            <IconButton label={tChat.regenerate} onClick={onRegenerate}>
               <Icon name="reset" size={16} />
+            </IconButton>
+          ) : null}
+          {!user && isLastAnswer && !busy && onRegenerateWith ? (
+            <IconButton label={tChat.regenerateWith} onClick={onRegenerateWith}>
+              <Icon name="sparkles" size={16} />
             </IconButton>
           ) : null}
         </span>
       </div>
       {editing ? (
-        <>
+        <div
+          className={styles.editor}
+          ref={(el) => {
+            // Once per opened editor (a fresh element each time), so typing never moves the caret.
+            if (!el || !byKey || el.dataset.focused) return;
+            el.dataset.focused = '1';
+            const field = el.querySelector('textarea');
+            field?.focus();
+            field?.setSelectionRange(field.value.length, field.value.length);
+          }}
+        >
           <TextArea
-            label={c.edit}
+            label={tChat.edit}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                setEditing(false);
+              }
+            }}
             rows={3}
           />
           <div>
@@ -138,15 +205,21 @@ export function MessageView({
                 onEdit(draft);
               }}
             >
-              {c.editSave}
+              {tChat.editSave}
             </Button>{' '}
             <Button variant="ghost" onClick={() => setEditing(false)}>
-              {c.cancel}
+              {tChat.cancel}
             </Button>
           </div>
-        </>
+        </div>
       ) : (
         <div className={styles.body}>
+          {!user && message.thinking ? (
+            <details className={styles.thinking} data-testid="msg-thinking">
+              <summary>{tChat.thinkingShown}</summary>
+              <p style={{ whiteSpace: 'pre-wrap' }}>{message.thinking}</p>
+            </details>
+          ) : null}
           {user ? (
             <p style={{ whiteSpace: 'pre-wrap' }}>{message.content}</p>
           ) : (
@@ -156,6 +229,11 @@ export function MessageView({
           )}
         </div>
       )}
+      {meta ? (
+        <p className={styles.usage} aria-label={tChat.answerMeta.label} data-testid="msg-meta">
+          {meta}
+        </p>
+      ) : null}
     </article>
   );
 }

@@ -241,8 +241,10 @@ test.describe('Reading aid keeps words whole and follows the state of controls',
   }) => {
     // From a page of the "Planen" area: its block is unfolded (F06), Kalender is in it.
     await ready(page, '/todos');
+    // The row in the area list, not the favourite chip above it (which carries the name too since QA 7, E5).
     const calendar = page
       .getByRole('navigation', { name: 'Hauptnavigation' })
+      .getByTestId('overlay-scroll')
       .getByRole('link', { name: 'Kalender', exact: true })
       .filter({ has: page.locator('[data-rt]') });
     await calendar.click(); // the pointer stays on the entry

@@ -7,7 +7,7 @@ Page: [modules/extras](../modules/extras.md). Drawings: `mockups/world.js` `camp
 | `lists` | stub `ui/scene/spots/camp.ts` filled (span `[1088, 1214]`); `campVars()`; the packing widget gets `picture: { step: 2, spot: 'camp', vars }` and `<CardPicture />` |
 | `people` | stub `party.ts` (span `[1436, 1596]`); `partyVars()` from `nextBirthday`; widget "Nächste Geburtstage" |
 | `calendar` | stub `wire.ts` (span `[856, 1004]`); `wireVars()` from the appointments `calendar:today` lists; widget `calendar:today` |
-| `music` | `auroraOf(current)`; the widget places `<SkyTile aurora={tone}>` in the picture place while playing, the plain tile when paused, nothing when not connected; `picture: { step: 2 }` handled by the kit as a sky scene (counts toward the cap; its curtains also hang in the panorama's sky) |
+| `music` | `auroraOf(current)`; the widget places `<SkyTile aurora={tone}>` in the picture place while playing, the plain tile when paused, nothing when not connected; `picture: { step: 2 }` handled by the kit as a sky scene (counts toward the cap; never in the panorama's sky, maintainer 2026-12-02) |
 
 - Aurora: port the three ribbons of `tile()` shape for shape (28 steps per ribbon, the vertical gradient from the lower edge up, the rays as strokes of the same gradient); the mockup softens them with one small blur filter per tile – keep it only if the tile stays inside its paint budget, else drop the filter and widen the rays' stroke by a third.
 - None has a fallback sign (the grey mark stays beyond the cap) – the named exception in `check:modules`.

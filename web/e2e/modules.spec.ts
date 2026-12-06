@@ -89,6 +89,17 @@ test.describe('module library', () => {
     await expect(page).toHaveURL(/\/library$/);
     await expect(page.getByText('Dieses Modul ist nicht aktiv.')).toBeVisible();
   });
+
+  test('the toast of a disabled module switches it on and opens the address (QA 7, E3)', async ({
+    page,
+  }) => {
+    await page.goto('/example');
+    await expect(page).toHaveURL(/\/library$/);
+    await expect(page.getByText('Dieses Modul ist nicht aktiv.')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Aktivieren' }).click();
+    await expect(page).toHaveURL(/\/example$/);
+    await expect(page.getByRole('textbox', { name: 'Hinzufügen' })).toBeVisible();
+  });
 });
 
 test.describe('entries (local-first data)', () => {

@@ -7,8 +7,8 @@ import { Fragment, type ReactNode } from 'react';
 import { dateTimeFormat } from '@/core/i18n/format';
 import { getLang } from '@/core/i18n/lang';
 import { parseDate } from '@/core/time/dates';
-import { t } from '@/strings';
 import styles from '../widgets/FreeWidget.module.css';
+import { tFinance } from '@/strings.finance';
 
 /** Placeholder for the i-th amount in a string built with `t.…`; `sentence()` swaps it for the amount. */
 export const slot = (i: number): string => `⁣${i}⁣`;
@@ -17,7 +17,7 @@ export function Masked() {
   return (
     <>
       <span aria-hidden="true">••••</span>
-      <span className="sr-only">{t.finance.sr.hiddenAmount}</span>
+      <span className="sr-only">{tFinance.sr.hiddenAmount}</span>
     </>
   );
 }
@@ -57,7 +57,7 @@ export function sentence(text: string, amounts: readonly string[], hide: boolean
 /** Plain text of a slotted string, with "Betrag ausgeblendet" in place of masked amounts (live regions, toasts). */
 export function plain(text: string, amounts: readonly string[], hide: boolean): string {
   return text.replace(/⁣(\d+)⁣/g, (_, n: string) =>
-    hide ? t.finance.sr.hiddenAmount : (amounts[Number(n)] ?? ''),
+    hide ? tFinance.sr.hiddenAmount : (amounts[Number(n)] ?? ''),
   );
 }
 

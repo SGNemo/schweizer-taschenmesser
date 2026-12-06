@@ -11,7 +11,7 @@ import { t } from '@/strings';
 import { Button, Card } from '@/ui';
 import { CHECK_READY } from '../flags';
 import type { FreeInput, FreeResult } from '../free';
-import { freeFigure, useFreeView, type FreeView } from '../freeView';
+import { useFreeView, type FreeView } from '../freeView';
 import { incomeCategoryName, incomeName } from '../incomeName';
 import { settings as moduleSettings, settingsSchema, type FinanceSettings } from '../settings';
 import type { FinanceData } from '../types';
@@ -23,6 +23,7 @@ import { FreeFigure, freeLine } from './FreeParts';
 import { IncomeNote } from './IncomeNote';
 import cardStyles from '../widgets/FreeWidget.module.css';
 import styles from './pageBlocks.module.css';
+import { tFinance } from '@/strings.finance';
 
 /** The visible name of a view ("Heute", "Woche", "bis 1. Dez."). */
 export function freeViewLabel(free: FreeResult, view: FreeView): string {
@@ -41,7 +42,7 @@ export function FreeBlock({
 }: {
   res: { input: FreeInput; free: FreeResult };
   data: FinanceData;
-  /** The page's one switch, when it stands in this block (phone) instead of the head. */
+  /** The page's one switch (Heute/Woche/bis …): it stands in this block, never in the head's figure (QA 7 K3). */
   viewSwitch?: ReactNode;
 }) {
   const hide = useValuesMasked();
@@ -72,7 +73,7 @@ export function FreeBlock({
   if (free.state === 'noAccount')
     return (
       <Card data-testid="free-block" data-state={free.state}>
-        <h2 className={styles.blockH}>{t.finance.page.freeBlock}</h2>
+        <h2 className={styles.blockH}>{tFinance.page.freeBlock}</h2>
         <p className={cardStyles.meta}>{t.finance.card.empty}</p>
         <div>
           <Button variant="primary" onClick={() => setAccount({ draft: true, order: 0 })}>
@@ -85,7 +86,7 @@ export function FreeBlock({
 
   const income = incomeName(incomeCategoryName(free.mainIncome?.categoryId, data.categories), true);
   const waiting = free.state === 'waiting';
-  const line = freeLine(free, income, money);
+  const line = freeLine(free, view, income, money);
   const checkOn = CHECK_READY && prefs?.checkOnCard !== false;
 
   return (
@@ -104,7 +105,7 @@ export function FreeBlock({
         ) : null}
         <div className={cardStyles.freeHead}>
           <h2 className={styles.blockH} id="free-block-title" ref={title} tabIndex={-1}>
-            {waiting ? t.finance.free.waitingLabel : t.finance.page.freeBlock}
+            {waiting ? t.finance.free.waitingLabel : tFinance.page.freeBlock}
           </h2>
           {waiting ? null : viewSwitch ? (
             <div className={cardStyles.seg}>{viewSwitch}</div>
@@ -115,13 +116,7 @@ export function FreeBlock({
           )}
         </div>
         <div role="group" aria-labelledby="free-block-title" className={cardStyles.figureBox}>
-          <FreeFigure
-            free={free}
-            view={view}
-            figureMinor={freeFigure(free, view)}
-            income={income}
-            money={money}
-          />
+          <FreeFigure free={free} view={view} income={income} money={money} />
         </div>
         <p className={cardStyles.meta} data-testid="free-line">
           {sentence(line.text, line.amounts, hide)}

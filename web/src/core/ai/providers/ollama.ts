@@ -3,6 +3,7 @@
  * with `OLLAMA_ORIGINS` including this app's origin.
  */
 import { getPlatform } from '@/core/platform';
+import { readLines } from './stream';
 import { AiError, type AiProvider, type CompletionRequest, type CompletionResult } from './types';
 
 export const DEFAULT_OLLAMA_URL = 'http://localhost:11434';
@@ -17,7 +18,7 @@ export interface OllamaOptions {
   fetch?: typeof fetch;
 }
 
-interface OllamaResponse {
+export interface OllamaResponse {
   model?: string;
   message?: {
     content?: string;
@@ -44,8 +45,9 @@ export function createOllamaProvider(opts: OllamaOptions = {}): AiProvider {
           headers: { 'content-type': 'application/json' },
           signal,
           body: JSON.stringify({
-            model,
-            stream: false,
+            model: req.model || model,
+            // NDJSON pieces only for a caller that shows them; one line = one piece of the answer.
+            stream: !!req.onToken,
             messages: [
               { role: 'system', content: req.system },
               ...(req.history ?? []),
@@ -74,10 +76,20 @@ export function createOllamaProvider(opts: OllamaOptions = {}): AiProvider {
         throw new AiError(res.status >= 500 ? 'server' : 'bad-request', `HTTP ${res.status}`);
       }
       let body: OllamaResponse;
-      try {
-        body = (await res.json()) as OllamaResponse;
-      } catch {
-        throw new AiError('invalid-response', 'not JSON');
+      if (req.onToken) {
+        try {
+          body = await collectNdjson(res, req.onToken);
+        } catch (e) {
+          if (e instanceof AiError) throw e;
+          if (req.signal?.aborted) throw new AiError('aborted');
+          throw new AiError('unavailable', e instanceof Error ? e.message : String(e));
+        }
+      } else {
+        try {
+          body = (await res.json()) as OllamaResponse;
+        } catch {
+          throw new AiError('invalid-response', 'not JSON');
+        }
       }
       const toolCalls = (body.message?.tool_calls ?? []).flatMap((c) => {
         const name = c.function?.name;
@@ -100,4 +112,34 @@ export function createOllamaProvider(opts: OllamaOptions = {}): AiProvider {
       };
     },
   };
+}
+
+/**
+ * Reads a streamed Ollama answer (one JSON object per line) into the shape of a one-piece answer.
+ * A server that ignores `stream` sends a single line, which reads the same.
+ */
+export async function collectNdjson(
+  res: Response,
+  onToken: (piece: string) => void,
+): Promise<OllamaResponse> {
+  const out: OllamaResponse = { message: { content: '', tool_calls: [] } };
+  await readLines(res, (line) => {
+    if (!line.trim()) return;
+    let part: OllamaResponse;
+    try {
+      part = JSON.parse(line) as OllamaResponse;
+    } catch {
+      throw new AiError('invalid-response', 'not JSON');
+    }
+    if (part.model) out.model = part.model;
+    const piece = part.message?.content;
+    if (piece) {
+      out.message!.content += piece;
+      onToken(piece);
+    }
+    if (part.message?.tool_calls) out.message!.tool_calls!.push(...part.message.tool_calls);
+    if (part.prompt_eval_count !== undefined) out.prompt_eval_count = part.prompt_eval_count;
+    if (part.eval_count !== undefined) out.eval_count = part.eval_count;
+  });
+  return out;
 }

@@ -8,10 +8,10 @@ import { summarize } from '@/core/mail/notify';
 import { loadNotifyState } from '@/core/mail/state';
 import type { DueNotification, NotificationSource } from '@/core/modules/types';
 import { getSettings } from '@/core/settings/settings';
-import { t } from '@/strings';
 import { loadThreads } from './cache';
 import { personName } from './format';
 import { settings, type MailSettings } from './settings';
+import { tMail } from '@/strings.mail';
 
 const source: NotificationSource = async (range) => {
   const prefs = (await getSettings(
@@ -36,8 +36,8 @@ const source: NotificationSource = async (range) => {
         batch,
         unread,
         {
-          title: t.mail.notify.title,
-          senders: t.mail.notify.senders,
+          title: tMail.notify.title,
+          senders: tMail.notify.senders,
         },
         names,
       );

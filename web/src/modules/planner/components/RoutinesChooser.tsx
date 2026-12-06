@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { t } from '@/strings';
 import { Dialog, Switch } from '@/ui';
 import { planSwitches, type PlanSwitch } from '../actions';
 import styles from '../routes/planner.module.css';
+import { tPlanner } from '@/strings.planner';
 
 /**
  * „Im Plan zeigen …“ (planner day room 2a, COPY G7): every routine with its switch (`planSwitches`). Each switch is one
@@ -30,7 +30,7 @@ export function RoutinesChooser({
   }, [open, version]);
 
   return (
-    <Dialog open={open} onClose={onClose} title={t.planner.routines.chooser}>
+    <Dialog open={open} onClose={onClose} title={tPlanner.routines.chooser}>
       <ul className={styles.routinesChooser} data-testid="routines-chooser">
         {(list ?? []).map((x) => (
           <li key={`${x.moduleId}:${x.entityId}`}>

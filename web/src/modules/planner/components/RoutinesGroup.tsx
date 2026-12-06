@@ -1,10 +1,10 @@
 import { useId, useState, type ReactNode } from 'react';
-import { t } from '@/strings';
 import { Card, RowMenu, type RowMenuItem } from '@/ui';
 import { Icon } from '@/ui/icons';
 import { ItemList } from '@/ui/Patterns';
 import type { BoardRow } from '../board';
 import styles from '../routes/planner.module.css';
+import { tPlanner } from '@/strings.planner';
 
 /**
  * The day's routines group (planner day room 2a, CONCEPT §3, LOOK §1 „Routinen“): one disclosure line – chevron,
@@ -36,8 +36,8 @@ export function RoutinesGroup({
   const listId = `${id}-list`;
   const state =
     members.length === 0
-      ? t.planner.routines.allDone
-      : t.planner.routines.state(members.length, done);
+      ? tPlanner.routines.allDone
+      : tPlanner.routines.state(members.length, done);
   return (
     <section aria-labelledby={`${id}-head`} data-testid="room-routines">
       <div className={styles.routinesHead}>
@@ -54,11 +54,11 @@ export function RoutinesGroup({
           {/* A11Y: the name carries the state („Routinen, 3 offen, 1 erledigt“); the visible parts are its picture. */}
           <span className="sr-only">
             {members.length === 0
-              ? t.planner.routines.stateNameAllDone
-              : t.planner.routines.stateName(members.length, done)}
+              ? tPlanner.routines.stateNameAllDone
+              : tPlanner.routines.stateName(members.length, done)}
           </span>
           <span className={styles.routinesTitle} aria-hidden="true">
-            {t.planner.routines.title}
+            {tPlanner.routines.title}
           </span>
           <span className={styles.routinesState} aria-hidden="true">
             {state}
@@ -66,7 +66,7 @@ export function RoutinesGroup({
         </button>
         {menu.length > 0 ? (
           <RowMenu
-            label={t.planner.routines.menu(t.planner.routines.title)}
+            label={tPlanner.routines.menu(tPlanner.routines.title)}
             items={menu}
             open={menuOpen}
             onOpenChange={setMenuOpen}
@@ -77,15 +77,15 @@ export function RoutinesGroup({
         {open && members.length > 0 ? (
           <Card className={styles.roomList}>
             {daily.length > 0 ? (
-              <ItemList label={t.planner.routines.title}>{daily.map(renderMember)}</ItemList>
+              <ItemList label={tPlanner.routines.title}>{daily.map(renderMember)}</ItemList>
             ) : null}
             {weekly.length > 0 ? (
               <>
                 {/* The list below carries the name; this is its picture (no heading in the room's outline). */}
                 <p className={styles.caps} aria-hidden="true">
-                  {t.planner.routines.thisWeek}
+                  {tPlanner.routines.thisWeek}
                 </p>
-                <ItemList label={t.planner.routines.thisWeek}>{weekly.map(renderMember)}</ItemList>
+                <ItemList label={tPlanner.routines.thisWeek}>{weekly.map(renderMember)}</ItemList>
               </>
             ) : null}
           </Card>

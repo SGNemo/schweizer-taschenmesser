@@ -75,7 +75,7 @@ describe('Merkliste: the plan mark', () => {
         <BookmarksPage />
       </MemoryRouter>,
     );
-    const day = await screen.findByRole('link', { name: /^Im Plan · Mi – / });
+    const day = await screen.findByRole('link', { name: /^Im Plan · Mi [\d.]+ – / });
     expect(day).toHaveAttribute(
       'href',
       `/planner?day=2026-11-18&item=${encodeURIComponent(`bookmarks:${placed.id}`)}`,

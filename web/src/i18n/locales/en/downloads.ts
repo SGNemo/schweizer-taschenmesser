@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { DownloadsStrings } from '@/strings.downloads';
 
-export const downloads: Strings['downloads'] = {
+export const downloads: Strings['downloads'] & DownloadsStrings = {
   meta: {
     name: 'Downloads',
     description:
@@ -49,7 +50,6 @@ export const downloads: Strings['downloads'] = {
   },
   folder: {
     show: 'Show target folder',
-    help: 'Shows the most recently started download in its folder.',
   },
   add: {
     button: 'Add a download',

@@ -5,6 +5,7 @@ import { Button, Dialog, FormActions, patternStyles, Switch, TextField } from '@
 import { t } from '@/strings';
 import { deleteList, listRepo } from '../repo';
 import type { TodoList } from '../schema';
+import { tTodos } from '@/strings.todos';
 
 interface Props {
   /** `null` = closed, `'new'` = create, a list = rename/delete. */
@@ -19,7 +20,7 @@ export function ListEditor({ target, nextOrder, onClose }: Props) {
       askAfterTyping
       open={target !== null}
       onClose={() => onClose()}
-      title={target === 'new' ? t.todos.newList : t.todos.renameList}
+      title={target === 'new' ? tTodos.newList : tTodos.renameList}
     >
       {target ? (
         <ListForm
@@ -74,15 +75,15 @@ function ListForm({
       style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}
     >
       <TextField
-        label={t.todos.listName}
+        label={tTodos.listName}
         value={name}
         onChange={(e) => setName(e.target.value)}
         required
         data-autofocus
       />
-      <Switch label={t.todos.project} checked={project} onChange={setProject} />
-      <p className={patternStyles.muted}>{t.todos.projectHint}</p>
-      {existing ? <p className={patternStyles.muted}>{t.todos.deleteListHint}</p> : null}
+      <Switch label={tTodos.project} checked={project} onChange={setProject} />
+      <p className={patternStyles.muted}>{tTodos.projectHint}</p>
+      {existing ? <p className={patternStyles.muted}>{tTodos.deleteListHint}</p> : null}
       <FormActions
         start={
           existing ? (
@@ -93,7 +94,7 @@ function ListForm({
                 onClose();
               }}
             >
-              {t.todos.deleteList}
+              {tTodos.deleteList}
             </Button>
           ) : undefined
         }

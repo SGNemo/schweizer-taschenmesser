@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { getBlob } from '@/core/blobs';
-import { t } from '@/strings';
 import { Button, NoReadAid } from '@/ui';
 import styles from './Deadlines.module.css';
+import { tVault } from '@/strings.vault';
 
 /** Only pictures have a preview: the app shows no documents in frames (content security policy). */
 export const canPreview = (fileType: string | undefined): boolean =>
@@ -46,8 +46,8 @@ export function FilePreview({ id, fileName }: { id: string; fileName: string }) 
     reading.current = false;
     if (!alive.current) return;
     setBusy(false);
-    if (!blob) return setNote(t.vault.preview.missing);
-    if (!canPreview(blob.type)) return setNote(t.vault.preview.noPicture);
+    if (!blob) return setNote(tVault.preview.missing);
+    if (!canPreview(blob.type)) return setNote(tVault.preview.noPicture);
     setUrl(URL.createObjectURL(blob));
   }
 
@@ -65,11 +65,11 @@ export function FilePreview({ id, fileName }: { id: string; fileName: string }) 
             else void show();
           }}
         >
-          {url ? t.vault.preview.hide : t.vault.preview.show}
+          {url ? tVault.preview.hide : tVault.preview.show}
         </Button>
         {/* Always there, so a screen reader hears the text when it changes. */}
-        <p role="status">{busy ? t.vault.preview.loading : note}</p>
-        {url ? <img src={url} alt={t.vault.preview.alt(fileName)} /> : null}
+        <p role="status">{busy ? tVault.preview.loading : note}</p>
+        {url ? <img src={url} alt={tVault.preview.alt(fileName)} /> : null}
       </div>
     </NoReadAid>
   );

@@ -225,12 +225,10 @@ describe('music widget – the sky tile and its aurora (living scenes, package 7
     useUiStore.getState().setPictures('playful');
   });
 
-  it('not connected: the plain sky tile under the calm next step (the place never stays empty)', async () => {
+  it('not connected: the calm next step alone, no sky tile (QA round 7: the picture comes with the connection)', async () => {
     scened();
     await screen.findByText('Spotify ist nicht verbunden.');
-    const tile = await screen.findByTestId('sky-tile');
-    expect(tile.querySelector('[data-part="aurora"]')).toBeNull();
-    expect(tile.textContent).toBe('');
+    expect(screen.queryByTestId('sky-tile')).toBeNull();
   });
 
   it('connected: the plain sky tile under the player, without a tone no curtains; no text on it', async () => {

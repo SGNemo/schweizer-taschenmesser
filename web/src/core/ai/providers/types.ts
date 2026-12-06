@@ -28,21 +28,48 @@ export interface CompletionRequest {
   /** Output limit (default 1024); the connection test uses a tiny one. */
   maxTokens?: number;
   /**
+   * Per-request model (chat agent options). Replaces the model of the provider entry for this call
+   * only; cost is then estimated from the built-in price table (`modelPrice`), not the entry price.
+   */
+  model?: string;
+  /** Claude only: how much effort the model spends (`output_config.effort`); ignored elsewhere. */
+  effort?: Effort;
+  /** Claude only: let the model think before answering (extended / adaptive thinking). */
+  thinking?: boolean;
+  /** Claude only: mark system prompt and history as cacheable (prompt caching). Chat turns only. */
+  cache?: boolean;
+  /**
    * Cheap plausibility check of an answer (e.g. "is this tool call a valid intent?"). Throwing marks
    * the answer as unusable, so the router tries the next provider instead of surfacing it.
    */
   check?: (result: CompletionResult) => void;
+  /**
+   * Pieces of the answer text while the provider writes (streaming). Only a request that goes to one
+   * provider gets it (the router drops it for its fallback chain); without streaming support the
+   * provider answers in one piece and never calls it.
+   */
+  onToken?: (piece: string) => void;
 }
 
+export const EFFORTS = ['low', 'medium', 'high', 'max'] as const;
+export type Effort = (typeof EFFORTS)[number];
+
 export interface TokenUsage {
+  /** All input tokens, cached ones included. */
   inputTokens: number;
   outputTokens: number;
+  /** Part of `inputTokens` read from the prompt cache (billed at ~10 %). */
+  cacheReadTokens?: number;
+  /** Part of `inputTokens` written to the prompt cache (billed at ~125 %). */
+  cacheWriteTokens?: number;
 }
 
 export interface CompletionResult {
   toolCalls: { name: string; input: unknown }[];
   /** Plain text answer, if the model wrote one. */
   text: string;
+  /** Claude: summary of the model's thinking, if it thought before answering. */
+  thinking?: string;
   usage: TokenUsage;
   model: string;
   /** Set by the router: which configured provider answered … */

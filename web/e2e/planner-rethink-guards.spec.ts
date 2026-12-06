@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { enable, ready, showPreview } from './helpers';
+import { enable, planEnter as enter, ready, showPreview } from './helpers';
 
 /**
  * Planner rethink package 2 – accessibility, contrast and touch of the new states: the lock on a row, the over line
@@ -59,13 +59,6 @@ async function plannerOn(page: Page) {
     await putRecord(page, '_modules', { id, enabled: true, dataPolicy: null });
 }
 
-async function enter(page: Page, line: string) {
-  const field = page.getByRole('textbox', { name: 'Eintragen oder sagen', exact: true });
-  await field.fill(line);
-  await field.press('Enter');
-  await expect(field).toHaveValue('');
-}
-
 for (const scheme of ['light', 'dark'] as const) {
   test(`axe: the lock, the over line, the chips „Vorschlag“ and „In ToDos“, the spread preview (${scheme})`, async ({
     page,
@@ -96,10 +89,10 @@ for (const scheme of ['light', 'dark'] as const) {
     for (const line of ['Umzug 5 Std', 'Zahnarzt Di fest']) await enter(page, line);
     await expect(page.getByTestId('planner-over-line')).toBeVisible();
     await expect(
-      page.getByRole('button', { name: 'Fest an diesem Tag: Zahnarzt' }),
+      page.getByRole('button', { name: 'Bleibt an diesem Tag: Zahnarzt' }),
     ).toHaveAttribute('aria-pressed', 'true');
     // The phone shows the lock only on a row that is „fest“ (its stimulus budget); wider pages on every row.
-    const open = page.getByRole('button', { name: 'Fest an diesem Tag: Umzug' });
+    const open = page.getByRole('button', { name: 'Bleibt an diesem Tag: Umzug' });
     if (isMobile) await expect(open).toHaveCount(0);
     else await expect(open).toHaveAttribute('aria-pressed', 'false');
     const wait = page.locator('[data-group="wait"] h2').getByRole('button');
@@ -112,7 +105,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByTestId('week-2026-09-29').click();
     await page
       .getByTestId('planner-over-line')
-      .getByRole('button', { name: 'Rest verteilen' })
+      .getByRole('button', { name: 'Vorschlag ansehen' })
       .click();
     await expect(page.getByTestId('plan-preview')).toBeVisible();
     await audit(page, `spread preview (${scheme})`);
@@ -130,7 +123,7 @@ for (const scheme of ['light', 'dark'] as const) {
     // The room's hint line (planner-day-look LOOK §1 „Hint“, COPY L6): the sentence, the amount, one action; the
     // warning ink keeps its icon, so the state is never colour alone.
     await expect(line).toHaveText(
-      /^Heute ist mehr geplant, als Zeit ist\. \(1 h 48 mehr als planbar\) · Rest verteilen$/,
+      /^Heute ist mehr geplant, als Zeit ist\. \(1 h 48 mehr als planbar\) · Vorschlag ansehen · Nur das hier …$/,
     );
     await expect(line.locator('svg')).toHaveCount(1);
     // Direction A: the warm box (a semi-transparent tint) – axe weighs the text against the blended background.
@@ -151,10 +144,12 @@ test.describe('phone', () => {
     await ready(page, '/planner');
     await enter(page, 'Keller 30 Min');
     // The phone keeps its stimulus budget: an open row is locked from ⋯; a row that is „fest“ carries the lock.
-    const lock = page.getByRole('button', { name: 'Fest an diesem Tag: Keller' });
+    const lock = page.getByRole('button', { name: 'Bleibt an diesem Tag: Keller' });
     await expect(lock).toHaveCount(0);
     await page.getByRole('button', { name: 'Aktionen für Keller' }).tap();
-    await page.getByRole('menuitem', { name: 'Fest an diesem Tag' }).tap();
+    // Behind „Mehr …“ (QA 7 P14), named with its day.
+    await page.getByRole('menuitem', { name: 'Mehr …' }).tap();
+    await page.getByRole('menuitem', { name: /^Bleibt am / }).tap();
     await expect(lock).toHaveAttribute('aria-pressed', 'true');
     const box = await lock.evaluate((el) => {
       const b = el.getBoundingClientRect();
@@ -192,7 +187,9 @@ for (const scheme of ['light', 'dark'] as const) {
     await plannerOn(page);
     await page.goto('/planner');
     await enter(page, 'Keller 30 Min');
-    await expect(page.getByRole('status').filter({ hasText: 'Liegt auf Di' })).toBeVisible();
+    // The phone's line was read inside the sheet (`planEnter`).
+    if (!isMobile)
+      await expect(page.getByRole('status').filter({ hasText: 'Liegt auf Di' })).toBeVisible();
     // Sunday: the grid starts on Monday 28 Sep, so whatever was placed this week has passed.
     await page.clock.setFixedTime(new Date('2026-10-04T10:00:00'));
     // The overview of this week (the room has no band, package 1a).

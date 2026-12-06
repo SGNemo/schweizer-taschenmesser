@@ -9,8 +9,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { linksFrom } from '@/core/entitylinks';
 import { refKey, type EntityRef } from '@/core/entitylinks/types';
 import { useResolvedLinks, type PlannableEntry } from '@/core/modules/contributions';
-import { t } from '@/strings';
 import { itemKeyOf } from '../repo';
+import { tPlanner } from '@/strings.planner';
 
 export interface AppointmentLink {
   rel: 'before' | 'after';
@@ -60,14 +60,14 @@ export function useAppointmentLinks(
       if (out.has(key) || (l.rel !== 'before' && l.rel !== 'after')) continue;
       const state = states?.get(refKey(l.to));
       const title = state?.state === 'alive' ? state.title : l.label;
-      const a = t.planner.appointment;
+      const a = tPlanner.appointment;
       out.set(key, {
         rel: l.rel,
         to: l.to,
         ...(l.on ? { on: l.on } : {}),
         text:
           state?.state === 'gone'
-            ? t.planner.panel.gone
+            ? tPlanner.panel.gone
             : (l.rel === 'before' ? a.rowBefore : a.rowAfter)(title),
       });
     }

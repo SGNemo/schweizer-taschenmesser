@@ -3,10 +3,10 @@ import type { Stored } from '@/core/db/types';
 import { weekdayShort } from '@/core/recurrence/describe';
 import { formatDay, today as todayStr, addDaysStr } from '@/core/time/dates';
 import { useFocusSettings } from '@/core/settings/focus';
-import { t } from '@/strings';
 import { byDate, heatmap, longestRun, perWeekday, rate } from '../logic';
 import type { Entry, Goal } from '../schema';
 import styles from '../habits.module.css';
+import { tHabits } from '@/strings.habits';
 
 const STATES = ['done', 'partial', 'open', 'rest'] as const;
 
@@ -27,7 +27,7 @@ export function History({
   if (!goal) return null;
   return (
     <div>
-      <div className={styles.viewBar} role="group" aria-label={t.habits.history.pick}>
+      <div className={styles.viewBar} role="group" aria-label={tHabits.history.pick}>
         {goals.map((g) => (
           <button
             key={g.id}
@@ -82,17 +82,17 @@ export function GoalHistory({
   return (
     <>
       {compact ? null : (
-        <section className={styles.section} aria-label={t.habits.history.grid}>
-          <h2 className={styles.sectionTitle}>{t.habits.history.grid}</h2>
-          <div ref={heatRef} className={styles.heat} role="img" aria-label={t.habits.history.grid}>
+        <section className={styles.section} aria-label={tHabits.history.grid}>
+          <h2 className={styles.sectionTitle}>{tHabits.history.grid}</h2>
+          <div ref={heatRef} className={styles.heat} role="img" aria-label={tHabits.history.grid}>
             {grid.flat().map((c) => (
               <span
                 key={c.date}
                 className={styles.cell}
                 data-state={c.date > day ? 'off' : c.state}
-                title={t.habits.history.cell(
+                title={tHabits.history.cell(
                   formatDay(c.date, 'EEE, d. MMM yyyy'),
-                  t.habits.history.legend[c.state],
+                  tHabits.history.legend[c.state],
                   c.count,
                 )}
               />
@@ -102,7 +102,7 @@ export function GoalHistory({
             {STATES.map((s) => (
               <li key={s}>
                 <span className={styles.cell} data-state={s} aria-hidden="true" />
-                {t.habits.history.legend[s]}
+                {tHabits.history.legend[s]}
               </li>
             ))}
           </ul>
@@ -110,20 +110,20 @@ export function GoalHistory({
       )}
 
       <section className={styles.section}>
-        <Heading className={styles.sectionTitle}>{t.habits.history.last30}</Heading>
+        <Heading className={styles.sectionTitle}>{tHabits.history.last30}</Heading>
         <p data-testid="habit-rate">
           {last30
             ? goal.period === 'week'
-              ? t.habits.history.ofWeeks(last30.done, last30.of)
-              : t.habits.history.ofDays(last30.done, last30.of)
-            : t.habits.history.noData}
+              ? tHabits.history.ofWeeks(last30.done, last30.of)
+              : tHabits.history.ofDays(last30.done, last30.of)
+            : tHabits.history.noData}
         </p>
-        {focus.streaks && run > 0 ? <p>{t.habits.history.best(run)}</p> : null}
+        {focus.streaks && run > 0 ? <p>{tHabits.history.best(run)}</p> : null}
       </section>
 
       {goal.period === 'day' ? (
         <section className={styles.section}>
-          <Heading className={styles.sectionTitle}>{t.habits.history.perWeekday}</Heading>
+          <Heading className={styles.sectionTitle}>{tHabits.history.perWeekday}</Heading>
           <ul className={styles.weekdays}>
             {per.map((share, i) => (
               <li key={i} className={styles.weekdayRow}>

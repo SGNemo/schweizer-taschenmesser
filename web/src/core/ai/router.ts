@@ -26,7 +26,7 @@ import {
   type CompletionRequest,
   type CompletionResult,
 } from './providers/types';
-import { estimateCostUsd, usageWindow } from './usage';
+import { estimateCostUsd, modelPrice, usageWindow } from './usage';
 
 export interface RouterMember {
   entry: Pick<ProviderEntry, 'id' | 'label' | 'limits' | 'price'>;
@@ -110,6 +110,9 @@ export function createRouter(opts: RouterOptions): AiProvider {
       let skippedCooling = 0;
       const singleProvider = req.history !== undefined || req.pin !== undefined;
       const pin = req.pin;
+      // Pieces of an answer only from the one provider a conversation goes to (AI1): in the fallback
+      // chain a provider that streamed and then failed would leave text of an answer nobody gets.
+      const forward: CompletionRequest = singleProvider ? req : { ...req, onToken: undefined };
       const candidates =
         pin === undefined
           ? members
@@ -146,7 +149,7 @@ export function createRouter(opts: RouterOptions): AiProvider {
         }
 
         try {
-          const result = await provider.complete(req);
+          const result = await provider.complete(forward);
           req.check?.(result);
           return {
             ...result,
@@ -157,7 +160,12 @@ export function createRouter(opts: RouterOptions): AiProvider {
               result.model,
               result.usage.inputTokens,
               result.usage.outputTokens,
-              entry.price,
+              // A model chosen per chat is not the one the entry's price belongs to.
+              req.model && req.model !== provider.model ? modelPrice(req.model) : entry.price,
+              {
+                readTokens: result.usage.cacheReadTokens,
+                writeTokens: result.usage.cacheWriteTokens,
+              },
             ),
             attempts,
           };

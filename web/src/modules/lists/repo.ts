@@ -1,6 +1,5 @@
 import { createRepo } from '@/core/db/repo';
 import { tableName } from '@/core/db/schema';
-import { t } from '@/strings';
 import {
   copyName,
   isDuplicate,
@@ -12,6 +11,7 @@ import {
   sortItems,
 } from './logic';
 import { itemSchema, listSchema, SHOPPING_LIST_ID, type ListKind } from './schema';
+import { tLists } from '@/strings.lists';
 
 export const listRepo = createRepo(tableName('lists', 'list'), listSchema);
 export const itemRepo = createRepo(tableName('lists', 'item'), itemSchema);
@@ -31,7 +31,7 @@ export const itemsOf = async (listId: string) =>
 export async function ensureShoppingList(): Promise<void> {
   if (await listRepo.table.get(SHOPPING_LIST_ID)) return;
   await listRepo.createMany([
-    { id: SHOPPING_LIST_ID, data: { name: t.lists.defaultShopping, kind: 'shopping', order: 0 } },
+    { id: SHOPPING_LIST_ID, data: { name: tLists.defaultShopping, kind: 'shopping', order: 0 } },
   ]);
 }
 
@@ -49,7 +49,7 @@ export async function shoppingTargetId(): Promise<string> {
     return SHOPPING_LIST_ID;
   }
   const created = await listRepo.create({
-    name: t.lists.defaultShopping,
+    name: tLists.defaultShopping,
     kind: 'shopping',
     order: nextOrder(lists),
   });

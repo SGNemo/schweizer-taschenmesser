@@ -2,7 +2,8 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { NET_CATALOGUE } from './catalogue';
-import { describeRequest, type NetReason } from './netlog';
+import { NOW_SHORT_FIELDS } from '@/core/weather/api';
+import { CLOCK_WEATHER_FIELDS, describeRequest, type NetReason } from './netlog';
 
 const SRC = resolve(__dirname, '../..');
 const SKIP_DIRS = new Set(['__tests__', '__fixtures__', 'fixtures', 'locales']);
@@ -69,6 +70,15 @@ describe('"Was geht ins Netz" is derived from the code (D09)', () => {
       expect([host, listed.get(host)]).toEqual([host, 'weather']);
   });
 
+  it("the clock's weather shares the forecast host and is told apart by its request", () => {
+    for (const u of NET_CATALOGUE)
+      for (const host of u.shared ?? []) expect([host, listed.has(host)]).toEqual([host, true]);
+    const now = `https://api.open-meteo.com/v1/forecast?latitude=35.7&longitude=139.7&current=${encodeURIComponent(CLOCK_WEATHER_FIELDS)}&timezone=auto&forecast_days=1`;
+    expect(describeRequest(now).reason).toBe('clock');
+    expect(describeRequest(`${now}&hourly=temperature_2m`).reason).toBe('weather');
+    expect(CLOCK_WEATHER_FIELDS).toBe(NOW_SHORT_FIELDS);
+  });
+
   it("names the Claude provider's host (D13)", () => {
     expect(listed.get('api.anthropic.com')).toBe('ai');
   });
@@ -84,6 +94,7 @@ describe('"Was geht ins Netz" is derived from the code (D09)', () => {
       'connector',
       'ai',
       'weather',
+      'clock',
       'maps',
       'currency',
       'ip',

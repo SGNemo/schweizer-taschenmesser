@@ -1,8 +1,8 @@
 import { notDeleted } from '@/core/db/repo';
 import type { CalendarItem, CalendarSource } from '@/core/modules/types';
-import { t } from '@/strings';
 import { sessionTitle } from './data';
 import { sessionRepo } from './repo';
+import { tFitness } from '@/strings.fitness';
 
 /**
  * Sessions in the calendar: logged ones `done` (never a planner blocker), planned ones open. Meals are left
@@ -16,7 +16,7 @@ const source: CalendarSource = async (range) => {
     id: s.id,
     source: 'fitness',
     kind: 'training',
-    title: t.fitness.calendar.session(sessionTitle(s)),
+    title: tFitness.calendar.session(sessionTitle(s)),
     date: s.date,
     ...(s.time ? { time: s.time } : {}),
     allDay: !s.time,

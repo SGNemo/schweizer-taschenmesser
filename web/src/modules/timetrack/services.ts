@@ -2,11 +2,11 @@ import { bus } from '@/core/events';
 import { getSettings } from '@/core/settings/settings';
 import { now } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
-import { t } from '@/strings';
 import { useIdle } from './idle';
 import { idleMinutes } from './logic';
 import { getRunning, startSession } from './repo';
 import { settings, settingsSchema } from './settings';
+import { tTimetrack } from '@/strings.timetrack';
 
 /**
  * Runs while the module is on: starts a session on `timetrack.start.requested` and, when the app
@@ -29,8 +29,8 @@ export default function start(): () => void {
     const running = await getRunning();
     if (!running || running.pausedAt) return;
     useIdle.getState().ask(now() - gap * 60_000, gap);
-    useUiStore.getState().toast(t.timetrack.idle.toast(gap), {
-      label: t.timetrack.idle.open,
+    useUiStore.getState().toast(tTimetrack.idle.toast(gap), {
+      label: tTimetrack.idle.open,
       run: () => {
         // The router listens to popstate; a plain push keeps the app state.
         window.history.pushState({}, '', '/timetrack');
@@ -47,7 +47,7 @@ export default function start(): () => void {
     const title = req.title.trim();
     if (!title) return;
     await startSession(undefined, { from: title, note: title, ref: req.sourceRef });
-    useUiStore.getState().toast(t.timetrack.fromEvent.started(title));
+    useUiStore.getState().toast(tTimetrack.fromEvent.started(title));
   });
   return () => {
     events.forEach((e) => window.removeEventListener(e, touch));

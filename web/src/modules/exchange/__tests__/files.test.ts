@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ExchangeFile } from '@/core/platform/types';
 import { queuedLines } from '@/core/exchange/lines';
-import { t } from '@/strings';
 import {
   folderProblem,
   fileLine,
@@ -12,6 +11,7 @@ import {
   shown,
   splitName,
 } from '../files';
+import { tExchange } from '@/strings.exchange';
 
 const file = (over: Partial<ExchangeFile>): ExchangeFile => ({
   token: 't'.repeat(32),
@@ -119,11 +119,11 @@ describe('file cards (package 2c)', () => {
     ]);
     expect(
       queuedLines({ tokens: ['a', 'b'], tooLarge: 1, unreadable: 0 }, { to: 'phone' }),
-    ).toEqual(['2 Dateien gehen an dein Handy.', t.exchange.files.tooLarge(1)]);
+    ).toEqual(['2 Dateien gehen an dein Handy.', tExchange.files.tooLarge(1)]);
     // a dropped folder: said once with the way out, not as an unreadable file
     expect(
       queuedLines({ tokens: ['a', 'b'], tooLarge: 0, unreadable: 1 }, { to: 'phone', folders: 1 }),
-    ).toEqual(['2 Dateien gehen an dein Handy.', t.exchange.files.group.folder(1)]);
+    ).toEqual(['2 Dateien gehen an dein Handy.', tExchange.files.group.folder(1)]);
     expect(pickProblem('cancelled')).toBeNull();
     expect(pickProblem('busy-controlled')).toContain('steuert ein Handy');
     expect(folderProblem(new Error('busy'))).toContain('sobald keine Datei mehr ankommt');

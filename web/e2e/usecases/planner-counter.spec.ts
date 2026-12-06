@@ -129,8 +129,10 @@ test.describe('planner rethink, counter-scenarios (CONCEPT §7)', () => {
     await ready(page, '/planner');
     const taps = new Taps(page);
     await toWeek(page, taps);
-    await taps.tap(page.getByRole('button', { name: 'Weitere Optionen', exact: true }).first());
-    await taps.tap(page.getByRole('menuitem', { name: 'Tage einteilen' }));
+    // QA 7 P15: „Tage einteilen“ is the first start's only (empty state, welcome card); the welcome card's address
+    // opens the sheet here, counted as that card's one tap.
+    taps.n += 1;
+    await page.goto('/planner?start=1');
     const sheet = page.getByRole('dialog', { name: 'Tage einteilen' });
     await sheet
       .getByRole('textbox', { name: 'Eine Zeile je Ding' })

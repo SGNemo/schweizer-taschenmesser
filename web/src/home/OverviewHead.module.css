@@ -55,13 +55,14 @@
   justify-content: flex-end;
   gap: var(--space-2);
 }
-/* The panorama "Mein Tag" (living scenes, CONCEPT-HOME §3). Wide: 240 px, card radius, the head's text on its quiet
+/* The panorama "Mein Tag" (living scenes, CONCEPT-HOME §3). Wide: 160 px (QA round 7: 240 took a quarter of the
+   window), card radius, the head's text on its quiet
    third in the sky's ink, the tools on their own chips at its top right; the box is reserved before the picture paints. */
 .head[data-panorama='wide'] {
   display: block;
 }
 .panorama {
-  height: 240px;
+  height: 160px;
   border-radius: var(--radius-lg);
 }
 .onPicture {
@@ -87,10 +88,25 @@
 .onPicture .weather {
   color: inherit;
 }
-.tools[data-on-picture] > * {
+.tools[data-on-picture] > *,
+.tools[data-on-picture] > [data-cockpit-tool] > button {
   /* each tool on its own chip: the surface behind it, no border, no shadow */
   background: var(--surface-raised);
   border-radius: var(--radius-md);
+}
+/* "Cockpit" and its rule (Ü8): the chip sits on the button only, the rule stands on the picture between the chips */
+.tools[data-on-picture] > [data-cockpit-tool] {
+  background: none;
+}
+.tools[data-on-picture] > [data-cockpit-tool]::after {
+  background: var(--surface-raised);
+}
+/* QA round 7 (T1#11): on the picture the chosen view was a raised button on a raised chip – the active one is a pill in
+   the accent's soft tint with a ring, so "Ruhig" / "Ausführlich" reads at a glance; the text stays --text (AA). */
+.tools[data-on-picture] [role='group'] > button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--text);
 }
 /* Phone: greeting and date above the picture on the page, nothing on it, the tools under it. */
 .head[data-panorama='phone'] {
@@ -105,6 +121,24 @@
 .panoramaPhone {
   height: 168px;
   border-radius: var(--radius-lg);
+}
+
+/* The cockpit's strip (maintainer 2026-12-02): the same head on the same panorama, lower for the cockpit's density –
+   the date and the weather line (with the place) in one row on the picture's quiet third, no greeting, no tools. */
+.head[data-cockpit] {
+  margin-bottom: var(--space-4);
+}
+.head[data-cockpit] .panorama {
+  height: 152px;
+}
+.head[data-cockpit] .panoramaPhone {
+  height: 112px;
+}
+.head[data-cockpit] .onPicture {
+  padding: var(--space-3) var(--space-4) 0;
+}
+.head[data-cockpit] .meta {
+  margin-top: 0;
 }
 
 /* Phone: the tools stay one row (the "Cockpit" button shows its icon only), and the date is plain text again, so the

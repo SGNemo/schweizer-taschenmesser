@@ -61,7 +61,7 @@ it('a turn placed on Wednesday reads „Im Plan · Mi“ on the row and in the d
   );
   const mark = await screen.findByRole(
     'link',
-    { name: 'Im Plan · Mi – Mittwoch, 18. November. Im Planer zeigen' },
+    { name: 'Im Plan · Mi 18.11. – Mittwoch, 18. November. Im Planer zeigen' },
     { timeout: 5000 },
   );
   expect(mark).toHaveAttribute(

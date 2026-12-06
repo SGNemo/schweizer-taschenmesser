@@ -108,3 +108,8 @@
     white-space: nowrap;
   }
 }
+
+/* P23: „In den Plan“ in the list's first line – it wraps as one piece. */
+.planButton {
+  vertical-align: middle;
+}

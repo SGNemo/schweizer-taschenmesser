@@ -7,6 +7,7 @@ import { kcalText } from '../data';
 import { ACTIVITY, SEXES, estimateKcal, type Activity, type Sex } from '../goal';
 import { DEFAULTS } from '../settings';
 import styles from '../fitness.module.css';
+import { tFitness } from '@/strings.fitness';
 
 /**
  * The daily kcal goal: typed directly, or worked out from the formula fields. Weight, height and age
@@ -22,14 +23,14 @@ export function GoalDialog({
   onClose: () => void;
 }) {
   return (
-    <Dialog open={open} onClose={onClose} title={t.fitness.goal.title}>
+    <Dialog open={open} onClose={onClose} title={tFitness.goal.title}>
       {open ? <Fields current={current} onClose={onClose} /> : null}
     </Dialog>
   );
 }
 
 function Fields({ current, onClose }: { current: number; onClose: () => void }) {
-  const g = t.fitness.goal;
+  const g = tFitness.goal;
   const [goal, setGoal] = useState(current ? String(current) : '');
   const [calc, setCalc] = useState(false);
   const [weight, setWeight] = useState('');

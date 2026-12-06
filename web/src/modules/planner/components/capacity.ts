@@ -1,6 +1,6 @@
 import { formatMinutes } from '@/core/i18n/format';
 import { windowText, type TimeWindow } from '@/core/plan/windows';
-import { t } from '@/strings';
+import { tPlanner } from '@/strings.planner';
 
 export const compact = (min: number): string => formatMinutes(min, { compact: true });
 
@@ -20,19 +20,22 @@ export function capacityState(day: Capacity): CapacityState {
   return 'free';
 }
 
-/** The capacity phrase of a day (sheet, dialog): „frei“, „keine freie Zeit“, „x mehr als planbar“, „voll“ or „x frei von y“. */
+/** The capacity phrase of a day (sheet, dialog): „frei“, „keine freie Zeit“, „x mehr als planbar“, „voll“ or „x frei von y“ (an untouched day: „x frei“). */
 export function capacityLabel(day: Capacity): string {
   switch (capacityState(day)) {
     case 'off':
-      return t.planner.board.off;
+      return tPlanner.board.off;
     case 'noTime':
-      return t.planner.board.noTime;
+      return tPlanner.board.noTime;
     case 'over':
-      return t.planner.head.over(compact(day.over ?? 0));
+      return tPlanner.head.over(compact(day.over ?? 0));
     case 'full':
-      return t.planner.board.full;
+      return tPlanner.board.full;
     case 'free':
-      return t.planner.board.freeOf(compact(day.free), compact(day.usable));
+      // QA 7 P26: an untouched day says its time once („3 h 12 frei“), not „3 h 12 frei von 3 h 12“.
+      return day.free === day.usable
+        ? tPlanner.board.freeShort(compact(day.free))
+        : tPlanner.board.freeOf(compact(day.free), compact(day.usable));
   }
 }
 
@@ -40,13 +43,13 @@ export function capacityLabel(day: Capacity): string {
 export function capacityShort(day: Capacity): string {
   switch (capacityState(day)) {
     case 'off':
-      return t.planner.board.off;
+      return tPlanner.board.off;
     case 'noTime':
-      return t.planner.board.noTimeShort;
+      return tPlanner.board.noTimeShort;
     case 'over':
-      return t.planner.board.overShort(compact(day.over ?? 0));
+      return tPlanner.board.overShort(compact(day.over ?? 0));
     case 'full':
-      return t.planner.board.full;
+      return tPlanner.board.full;
     case 'free':
       return compact(day.free);
   }
@@ -55,7 +58,7 @@ export function capacityShort(day: Capacity): string {
 /** The wide tile's second line: „37 Min frei“, „40 Min mehr“ or one state word. */
 export function capacityTile(day: Capacity): string {
   return capacityState(day) === 'free'
-    ? t.planner.board.freeShort(compact(day.free))
+    ? tPlanner.board.freeShort(compact(day.free))
     : capacityShort(day);
 }
 
@@ -74,7 +77,7 @@ export function capacityWhy(
   },
   dayEnd?: string,
 ): string {
-  const b = t.planner.board;
+  const b = tPlanner.board;
   const buffer = day.raw - day.usable;
   const off = [
     ...day.blockers.map((x) => `${x.label} ${compact(x.min)}`),

@@ -272,7 +272,9 @@ test.describe('mail (demo mails)', () => {
 
   test('mail settings: accounts, permission, cache, notifications', async ({ page }) => {
     await page.goto('/mail');
-    await page.getByRole('button', { name: 'Mail-Einstellungen' }).click();
+    // QA 7 (HD3): an entry of the head's ⋯ beside the gear.
+    await page.getByRole('button', { name: 'Weitere Aktionen' }).first().click();
+    await page.getByRole('menuitem', { name: 'Mail-Einstellungen' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('heading', { name: 'Konten' })).toBeVisible();
     await expect(dialog.getByText(/gmail\.readonly/)).toBeVisible();

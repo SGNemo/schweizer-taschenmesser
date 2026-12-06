@@ -28,7 +28,7 @@ const manifest: ModuleManifest = {
     // the page's views „Orte | Planen“ (meeting planner, package 3): the frame holds their row from the first paint
     tabs: true,
   },
-  version: 2,
+  version: 3,
   get description() {
     return t.clock.meta.description;
   },

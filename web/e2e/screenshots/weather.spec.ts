@@ -10,7 +10,7 @@ import { ready } from '../helpers';
  *
  * Usage (in web/): `npm run screenshots -- --project=weather`
  *   WEATHER_SCENES=eclipse|aurora   regex on the scenario id (default: all)
- *   WEATHER_PARTS=head,card         head | card | air | days | overview | widget | page (default: head,card)
+ *   WEATHER_PARTS=head,card         head | card | air | days | overview | widget | cockpit | page (default: head,card)
  *   SCREENS_VIEWPORTS=1920x1080     default 1920x1080,412x915
  *   SCREENS_SCHEME=dark             default light and dark
  *   SCREENS_DIR=.screens/weather    output directory
@@ -459,6 +459,18 @@ for (const raw of SCENARIOS.filter((x) => !ONLY || ONLY.test(x.id)))
           const widget = page.locator('[data-widget]:has([data-testid="weather-widget"])');
           if (PARTS.has('widget') && (await widget.count()))
             await widget.first().screenshot({ path: name('widget') });
+        }
+        if (PARTS.has('cockpit')) {
+          // the cockpit from the overview's button: its strip (or, before it, the large display's weather tile)
+          await ready(page, '/');
+          await page.getByTestId('cockpit-enter').click();
+          await page
+            .locator('[data-testid="cockpit-grid"], [data-testid="cockpit-stats"]')
+            .first()
+            .waitFor({ timeout: 10_000 });
+          await page.waitForTimeout(1500);
+          await page.screenshot({ path: name('cockpit') });
+          await page.keyboard.press('Escape');
         }
         await ready(page, '/weather');
         await expect(page.getByTestId('weather-keys')).toBeVisible();

@@ -15,6 +15,7 @@ import { getPlannerSettings } from './prefs';
 import { assignmentRepo, MODULE_ID } from './repo';
 import { LAST_RUN_KEY, type LastRun } from './run';
 import type { AssignmentRow } from './schema';
+import { tPlanner } from '@/strings.planner';
 
 export const PLAN_KIND = 'plan';
 /** Days the band shows (`routes/PlannerPage.tsx` SPAN): one week; the grid shows four (package 4). */
@@ -35,7 +36,7 @@ export function planChips(
   const blocks: CalendarItem[] = [];
   for (const r of rows) {
     if (r.from && r.to) {
-      const title = titles[r.itemKey] ?? t.planner.chip.untitled;
+      const title = titles[r.itemKey] ?? tPlanner.chip.untitled;
       const part = r.of && r.of > 1 ? ` · ${t.planner.row.part((r.k ?? 0) + 1, r.of)}` : '';
       blocks.push({
         id: `plan:${r.itemKey}#${r.k ?? 0}`,
@@ -59,7 +60,7 @@ export function planChips(
     id: `plan:${date}`,
     source: MODULE_ID,
     kind: PLAN_KIND,
-    title: t.planner.chip.title(compact(d.minutes), d.things.size),
+    title: tPlanner.chip.title(compact(d.minutes), d.things.size),
     date,
     allDay: true,
     to: `/planner?day=${date}`,

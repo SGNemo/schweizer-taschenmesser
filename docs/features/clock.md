@@ -50,12 +50,26 @@ Decided by Sven: 1a 2a 3a 4a ([decisions/modules-zeit.md](../decisions/modules-z
 
 Not in it: invitations, participants, other people's calendars.
 
+## Package 4 (`feat/clock-weather`)
+
+Decided by Sven: plan as recommended ([decisions/modules-zeit.md](../decisions/modules-zeit.md), 2026-12-01).
+
+| Part                                                                                                                                        | Where                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Setting „Wetter bei Orten zeigen“, off by default; also needs Verbindungen → Wetter on; one-time notice `clock-weather`                     | `settings.ts`, `core/legal/notices.ts`                         |
+| Offline positions of the city table (0.1°); `clock_place.lat`/`lon` (optional, set on add, migration 3 for older places)                    | `core/time/cityCoords.ts`, `repo.ts`, `migrations.ts`          |
+| Lean request (temperature, code, day/night now) and own per-place cache: ≤ 1×/h, page open only, 5 min pause after a failure, one at a time | `core/weather/api.ts` (`fetchNow`), `core/weather/nowCache.ts` |
+| Row: icon + „7° · bedeckt“, calm lines „Kein Wetter für diesen Ort“ / „Wetter gerade nicht abrufbar“, part of the row's accessible name     | `components/PlaceWeather.tsx`                                  |
+| Connection log reason „Uhr: Wetter bei Orten“, data flow `clock-weather`                                                                    | `core/net/netlog.ts`, `docs/legal/DATA-FLOWS.md`               |
+
+Not in it: forecast, warnings, air per place, weather on the widget, maps. Temperatures are °C: the weather has no unit setting yet.
+
 ## Next packages (each its own branch, decision first)
 
 | #   | Package                   | Core question                                                                   | Recommendation (for the decision chat)                                                                                                                   |
 | --- | ------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2   | Wecker & Timer (done)     | own alarm system in Uhr, or the existing calendar reminders and the Timer tool? | no own alarm engine: "Erinnerung um 9:00 Tokio-Zeit" creates a calendar reminder (converted to local time); the Timer stays a tool, linked from the page |
 | 3   | Besprechungsplaner (done) | hour matrix over the places, pick a slot, hand it to the calendar               | a view on the Uhr page (`?view=plan`), working hours per place as a field, hand-over by URL parameters of the calendar                                   |
-| 4   | Wetter je Ort             | network for a module that is offline today                                      | global switch, off by default; coordinates from the city table (no geocoding); page rows only, not the widget                                            |
+| 4   | Wetter je Ort (done)      | network for a module that is offline today                                      | global switch, off by default; coordinates from the city table (no geocoding); page rows only, not the widget                                            |
 
 Not planned (no package): Android home-screen widget, own sync paths, seconds, world map.

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { getPlatform } from '@/core/platform';
 import type { DiskNode } from '@/core/platform/disk';
-import { t } from '@/strings';
 import { Card, patternStyles } from '@/ui';
 import { useDiskStore } from '../store';
 import { formatBytes } from '../format';
 import styles from '../routes/DrivesPage.module.css';
+import { tDisk } from '@/strings.disk';
 
 /**
  * Below the drives: the pointer to the tab "Aufräumen" (which took over the list of clean-up
@@ -33,11 +33,11 @@ export function QuickOverview() {
     };
   }, [scanId, phase, rootNode]);
 
-  const q = t.disk.quick;
+  const q = tDisk.quick;
   return (
     <div className={styles.places}>
       {/* A sentence, no button: the tab is right above (one action less on the first screen). */}
-      <p className={styles.pointer}>{t.disk.tidy.pointer}</p>
+      <p className={styles.pointer}>{tDisk.tidy.pointer}</p>
       {biggest.length > 0 ? (
         <Card title={q.biggest} className={styles.biggest}>
           <p className={styles.meta}>{q.biggestHint}</p>

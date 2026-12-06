@@ -10,6 +10,7 @@ import { undoable, undoEntry } from '@/core/undo';
 import { t } from '@/strings';
 import { useUiStore } from '@/stores/ui';
 import type { CachedThreadView } from './cache';
+import { tMail } from '@/strings.mail';
 
 /** Rows that ask „Beantwortet?“: newest message mine, an open ToDo from the mail, the setting on. */
 export function answeredRows(
@@ -39,17 +40,17 @@ export async function closeAnswered(todoId: string): Promise<void> {
   const toast = useUiStore.getState().toast;
   try {
     // The bus awaits the handler, so its writes land in this undo entry.
-    const { entry } = await undoable(t.mail.answered.closed, () =>
+    const { entry } = await undoable(tMail.answered.closed, () =>
       bus.emit('todo.doneRequested', { id: todoId }),
     );
     // No write: quiet when the ToDo was already done or gone (a second tap, a tick synced in) – the row goes by
     // itself; still open means the listener failed (the bus logs and swallows a handler's error).
-    if (!entry) return void ((await stillOpen(todoId)) && toast(t.mail.answered.failed));
-    toast(t.mail.answered.closed, {
+    if (!entry) return void ((await stillOpen(todoId)) && toast(tMail.answered.failed));
+    toast(tMail.answered.closed, {
       label: t.ui.undo,
       run: () => void undoEntry(entry.id).then((ok) => toast(ok ? t.ui.undone : t.ui.undoFailed)),
     });
   } catch {
-    toast(t.mail.answered.failed);
+    toast(tMail.answered.failed);
   }
 }

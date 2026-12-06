@@ -19,6 +19,7 @@ import { foodSuggestions } from '../logic';
 import { mealRepo } from '../repo';
 import { mealSchema, type Meal } from '../schema';
 import styles from '../fitness.module.css';
+import { tFitness } from '@/strings.fitness';
 
 export type MealTarget = Stored<Meal> | 'new' | null;
 
@@ -43,7 +44,7 @@ export function MealEditor({
       askAfterTyping
       open={target !== null}
       onClose={onClose}
-      title={target && target !== 'new' ? t.fitness.editMeal : t.fitness.addMeal}
+      title={target && target !== 'new' ? tFitness.editMeal : tFitness.addMeal}
     >
       {target ? (
         <Fields
@@ -97,7 +98,7 @@ function Fields({
       fatG: int(fat),
     };
     const parsed = mealSchema.safeParse(data);
-    if (!parsed.success) return setError(t.fitness.form.invalid);
+    if (!parsed.success) return setError(tFitness.form.invalid);
     if (existing) await mealRepo.update(existing.id, changedFields(opened ?? existing, data));
     else await mealRepo.create(parsed.data);
     onClose();
@@ -113,8 +114,8 @@ function Fields({
         ))}
       </datalist>
       <TextField
-        label={t.fitness.form.text}
-        hint={t.fitness.form.textHint}
+        label={tFitness.form.text}
+        hint={tFitness.form.textHint}
         list={listId}
         value={text}
         onChange={(e) => pickText(e.target.value)}
@@ -123,7 +124,7 @@ function Fields({
       />
       <div className={styles.split}>
         <TextField
-          label={t.fitness.form.kcal}
+          label={tFitness.form.kcal}
           type="number"
           inputMode="numeric"
           min={0}
@@ -131,8 +132,8 @@ function Fields({
           onChange={(e) => setKcal(e.target.value)}
           required
         />
-        <DayField label={t.fitness.form.date} value={date} onChange={setDate} required />
-        <TimeField label={t.fitness.form.time} value={time} onChange={setTime} />
+        <DayField label={tFitness.form.date} value={date} onChange={setDate} required />
+        <TimeField label={tFitness.form.time} value={time} onChange={setTime} />
       </div>
       <AdvancedFields
         moduleId="fitness"
@@ -140,7 +141,7 @@ function Fields({
       >
         <div className={styles.split}>
           <TextField
-            label={t.fitness.form.protein}
+            label={tFitness.form.protein}
             type="number"
             inputMode="numeric"
             min={0}
@@ -148,7 +149,7 @@ function Fields({
             onChange={(e) => setProtein(e.target.value)}
           />
           <TextField
-            label={t.fitness.form.carbs}
+            label={tFitness.form.carbs}
             type="number"
             inputMode="numeric"
             min={0}
@@ -156,7 +157,7 @@ function Fields({
             onChange={(e) => setCarbs(e.target.value)}
           />
           <TextField
-            label={t.fitness.form.fat}
+            label={tFitness.form.fat}
             type="number"
             inputMode="numeric"
             min={0}
@@ -183,7 +184,7 @@ function Fields({
       >
         <Button onClick={onClose}>{t.actions.cancel}</Button>
         <Button type="submit" variant="primary">
-          {existing ? t.actions.save : t.fitness.addMeal}
+          {existing ? t.actions.save : tFitness.addMeal}
         </Button>
       </FormActions>
     </Form>

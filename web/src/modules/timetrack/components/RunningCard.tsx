@@ -3,20 +3,20 @@ import { useNow } from '@/core/focus/useNow';
 import { now } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
 import { changeWithUndo } from '@/core/undo/withToast';
-import { t } from '@/strings';
 import { Button, Icon, categoryColor } from '@/ui';
 import { pauseSession, resumeSession, stopSession } from '../repo';
 import { sessionMinutes } from '../logic';
 import type { Job, Session } from '../schema';
 import { duration } from './format';
 import styles from '../timetrack.module.css';
+import { tTimetrack } from '@/strings.timetrack';
 
 /** The running timer: name, since when, Pause/Weiter and Stopp. */
 export function RunningCard({ session, job }: { session: Stored<Session>; job?: Stored<Job> }) {
   const nowMs = useNow(30_000);
-  const name = job?.name ?? session.note ?? t.timetrack.noJob;
+  const name = job?.name ?? session.note ?? tTimetrack.noJob;
   return (
-    <section className={styles.running} aria-label={t.timetrack.running} data-testid="running-card">
+    <section className={styles.running} aria-label={tTimetrack.running} data-testid="running-card">
       <div>
         <p className={styles.runningName}>
           {job ? (
@@ -29,8 +29,8 @@ export function RunningCard({ session, job }: { session: Stored<Session>; job?: 
           {name}
         </p>
         <p className={styles.meta}>
-          {session.pausedAt ? `${t.timetrack.paused} · ` : ''}
-          {t.timetrack.since(session.startTime)} · {duration(sessionMinutes(session, nowMs))}
+          {session.pausedAt ? `${tTimetrack.paused} · ` : ''}
+          {tTimetrack.since(session.startTime)} · {duration(sessionMinutes(session, nowMs))}
         </p>
       </div>
       <div className={styles.actions}>
@@ -40,7 +40,7 @@ export function RunningCard({ session, job }: { session: Stored<Session>; job?: 
             onClick={() => void changeWithUndo(() => resumeSession(session))}
           >
             <Icon name="play" size={18} />
-            {t.timetrack.resume}
+            {tTimetrack.resume}
           </Button>
         ) : (
           <Button
@@ -48,7 +48,7 @@ export function RunningCard({ session, job }: { session: Stored<Session>; job?: 
             onClick={() => void changeWithUndo(() => pauseSession(session))}
           >
             <Icon name="pause" size={18} />
-            {t.timetrack.pause}
+            {tTimetrack.pause}
           </Button>
         )}
         <Button
@@ -56,12 +56,12 @@ export function RunningCard({ session, job }: { session: Stored<Session>; job?: 
           onClick={() => {
             const minutes = sessionMinutes(session, now());
             void stopSession(session).then(() =>
-              useUiStore.getState().toast(t.timetrack.stoppedToast(minutes)),
+              useUiStore.getState().toast(tTimetrack.stoppedToast(minutes)),
             );
           }}
         >
           <Icon name="close" size={18} />
-          {t.timetrack.stop}
+          {tTimetrack.stop}
         </Button>
       </div>
     </section>

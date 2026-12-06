@@ -35,6 +35,17 @@
 a.kachelLink:hover {
   background: color-mix(in srgb, var(--module-color, var(--text-3)) 16%, var(--surface));
 }
+/* A quiet tile (the clock's night places under "Aufgeräumt", QA round 7): the sunken surface and a lighter figure; the
+   words still say "Nacht", the surface only backs them up. */
+.kachel[data-quiet] .kachelLink {
+  background: var(--surface-sunken);
+}
+.kachel[data-quiet] a.kachelLink:hover {
+  background: color-mix(in srgb, var(--module-color, var(--text-3)) 10%, var(--surface-sunken));
+}
+.kachel[data-quiet] .kachelValue {
+  font-weight: var(--weight-medium);
+}
 .kachelValue {
   font-size: var(--text-xl);
   font-weight: var(--weight-bold);
@@ -73,6 +84,12 @@ a.kachelLink:hover {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3) var(--space-4);
+}
+.ringRest {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
 }
 .ringItem {
   display: flex;

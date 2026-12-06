@@ -48,6 +48,31 @@ export function viewOf(task: V, day: string, planner = false): TodoView {
   return when.some((d) => d <= day) ? 'today' : 'soon';
 }
 
+/**
+ * The one meaning of „heute“ (QA 7 Ü6/T3): the page's head, its section „Heute“, „Jetzt wichtig“ and the card count the
+ * same things – open, on today's list (`viewOf` = `today`), and not waiting with a passed due date (those stand under
+ * „Wartet noch“ / „Überfällig“ and are never part of today's number) unless laid on today itself (`plannedFor`).
+ */
+export function isToday(task: V, day: string, planner = false): boolean {
+  if (viewOf(task, day, planner) !== 'today') return false;
+  // laid on today on purpose (by the person, the board or the planner) beats an old due date
+  return task.plannedFor === day || !(task.dueDate && task.dueDate < day);
+}
+
+/**
+ * The date a row is grouped by in the ToDo list: today for everything `isToday` counts, the passed due date for the
+ * waiting ones, else the due date – or, without one in the future, the later day the thing waits for.
+ */
+export function listDate(task: V, day: string, planner = false): string | undefined {
+  if (isToday(task, day, planner)) return day;
+  if (task.dueDate && task.dueDate < day) return task.dueDate;
+  if (task.dueDate && task.dueDate > day) return task.dueDate;
+  const later = [task.plannedFor, task.startDate, task.dueDate]
+    .filter((d): d is string => !!d && d > day)
+    .sort()[0];
+  return later ?? task.dueDate;
+}
+
 /** The planner put the thing on a later day (its own mark matches the date). */
 export const isLaterInPlan = (task: Marked, day: string): boolean =>
   isPlannerOwned(task) && task.plannedFor! > day;

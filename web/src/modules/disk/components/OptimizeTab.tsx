@@ -16,7 +16,6 @@ import type {
 } from '@/core/platform/optimize';
 import { now } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
-import { t } from '@/strings';
 import { Button, ErrorState, SkeletonRows } from '@/ui';
 import {
   ansehenRows,
@@ -35,6 +34,7 @@ import { Profiles } from './Profiles';
 import { Since } from './Since';
 import { useTweakActions } from './useTweakActions';
 import styles from './OptimizeTab.module.css';
+import { tDisk } from '@/strings.disk';
 
 /** What the tab read; `null` = not (yet) read or the read failed. Memory only, never stored. */
 interface Reads {
@@ -245,7 +245,7 @@ export function OptimizeTab({ onTidy }: { onTidy: () => void }) {
   const focusToggle = useRef(false);
   /** A Befund action whose line may go: once read again and gone, the focus moves up. */
   const befundFocus = useRef<BefundLine['id'] | null>(null);
-  const o = t.disk.opt;
+  const o = tDisk.opt;
 
   useEffect(() => {
     if (optimize.windows) void readAll();

@@ -2,13 +2,14 @@ import { nextOrder, PACKING_TEMPLATES, type PackingTemplate } from './logic';
 import { SECTIONS, type Item, type ListKind, type Section } from './schema';
 import { itemRepo, listRepo } from './repo';
 import { t } from '@/strings';
+import { tLists } from '@/strings.lists';
 
 export type RoutineId = 'morning' | 'evening' | 'week';
 export const ROUTINES: readonly RoutineId[] = ['morning', 'evening', 'week'];
 
 /** A routine as a checklist: a list of small, concrete steps that can be ticked off and reset daily. */
 export async function createRoutine(id: RoutineId): Promise<string> {
-  const tpl = t.lists.routines[id];
+  const tpl = tLists.routines[id];
   const lists = await listRepo.active().toArray();
   const list = await listRepo.create({
     name: tpl.name,
@@ -44,7 +45,7 @@ export type StarterId = (typeof STARTERS)[number];
 export const starterKind = (id: StarterId): ListKind => (id === 'weekly' ? 'shopping' : 'packing');
 
 export const starterName = (id: StarterId): string =>
-  id === 'weekly' || id === 'vacation' ? t.lists.starters[id].name : t.onboarding.lists[id].name;
+  id === 'weekly' || id === 'vacation' ? tLists.starters[id].name : t.onboarding.lists[id].name;
 
 /**
  * The entries a starter puts on the new list. The weekly shop comes back every week: its entries are recurring
@@ -52,13 +53,13 @@ export const starterName = (id: StarterId): string =>
  */
 export function starterItems(id: StarterId): Omit<Item, 'listId' | 'done' | 'order'>[] {
   if (id === 'weekly')
-    return t.lists.starters.weekly.items.map((i) => ({
+    return tLists.starters.weekly.items.map((i) => ({
       name: i.name,
       recurring: true,
       ...((SECTIONS as readonly string[]).includes(i.group) ? { section: i.group as Section } : {}),
     }));
   if (id === 'vacation')
-    return t.lists.starters.vacation.items.map((i) => ({ name: i.name, category: i.group }));
+    return tLists.starters.vacation.items.map((i) => ({ name: i.name, category: i.group }));
   return t.onboarding.lists[id].items.map((name) => ({ name }));
 }
 

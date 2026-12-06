@@ -18,7 +18,7 @@ import manifest from '../manifest';
 import seed from '../seed';
 import { categoryRepo, createCategory, documentRepo, removeCategory, writeCategory } from '../repo';
 import { CATEGORIES, documentSchema, NO_CATEGORY } from '../schema';
-import { t } from '@/strings';
+import { tVault } from '@/strings.vault';
 
 beforeEach(async () => {
   await db.table('vault_document').clear();
@@ -35,7 +35,7 @@ const rec = (id: string, over: Record<string, unknown> = {}) => ({
 });
 const doc = (over: Record<string, unknown> = {}) =>
   documentSchema.parse({ title: 'Reisepass', ...over });
-const names = t.vault.categories;
+const names = tVault.categories;
 const loadCats = async () => resolveCategories(await categoryRepo.table.toArray());
 
 describe('resolving categories', () => {

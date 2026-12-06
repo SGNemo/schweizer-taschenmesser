@@ -44,6 +44,7 @@ import type {
 } from './types';
 import { ImportPreview } from './ImportPreview';
 import styles from './OnboardingWizard.module.css';
+import { tImporters } from '@/strings.importers';
 
 type Step = 'choose' | 'input' | 'preview' | 'done';
 
@@ -73,7 +74,7 @@ export function OnboardingWizard({
     <Dialog
       open={open}
       onClose={onClose}
-      title={part ? `${title} · ${t.importers.step(part.index, part.total)}` : title}
+      title={part ? `${title} · ${tImporters.step(part.index, part.total)}` : title}
     >
       <Wizard manifest={manifest} onClose={onClose} preset={preset} />
     </Dialog>
@@ -82,7 +83,7 @@ export function OnboardingWizard({
 
 /** What happened to the entries of the source: imported, already there, left out and why. */
 function ReportList({ report }: { report: ImportReportCounts }) {
-  const r = t.importers.report;
+  const r = tImporters.report;
   const lines = [
     report.duplicates > 0 ? r.duplicates(report.duplicates) : '',
     report.invalid > 0 ? r.invalid(report.invalid) : '',
@@ -696,13 +697,13 @@ function Wizard({
         ) : null}
         {busy && importer.kind === 'file' ? (
           <p role="status" className={styles.muted}>
-            {reading ? t.importers.reading(reading.done, reading.total) : t.importers.parsing}
+            {reading ? tImporters.reading(reading.done, reading.total) : tImporters.parsing}
           </p>
         ) : null}
         <div className={styles.bar}>
           <Button onClick={() => setStep('choose')}>{t.onboarding.back}</Button>
           {busy && importer.kind === 'file' ? (
-            <Button onClick={cancel}>{t.importers.cancel}</Button>
+            <Button onClick={cancel}>{tImporters.cancel}</Button>
           ) : null}
           {importer.kind !== 'file' && importer.kind !== 'connector' ? (
             <Button variant="primary" disabled={busy} onClick={() => void submitInput()}>

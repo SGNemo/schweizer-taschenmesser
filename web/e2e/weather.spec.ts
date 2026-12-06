@@ -140,13 +140,12 @@ test.describe('Weather module', () => {
   }) => {
     const seen = await mockWeather(page);
     await ready(page, '/');
-    const widget = page.getByTestId('widget-weather:today');
-    await expect(widget).toBeVisible();
-    await expect(widget).toContainText('Noch kein Ort gewählt.');
-    await expect(widget.getByRole('link', { name: 'Ort wählen' })).toHaveAttribute(
-      'href',
-      '/weather',
-    );
+    // not set up: one entry of „Noch einzurichten“ with its step instead of a card (QA round 7 H1)
+    const entry = page.getByTestId('home-setup-weather:today');
+    await expect(entry).toBeVisible();
+    await expect(page.getByTestId('widget-weather:today')).toHaveCount(0);
+    await entry.getByRole('button', { name: 'Wetter heute: Ort wählen' }).click();
+    await expect(page).toHaveURL(/\/weather/);
     expect(seen).toEqual([]);
   });
 
@@ -193,17 +192,46 @@ test.describe('Weather module', () => {
     await page.getByRole('button', { name: 'Ort entfernen' }).click();
     await expect(page.getByTestId('weather-place')).toHaveText('Noch kein Ort gewählt.');
     await ready(page, '/');
-    await expect(page.getByTestId('widget-weather:today')).toContainText('Noch kein Ort gewählt.');
+    // without a place the card is not set up: it stands in the row „Noch einzurichten“ (QA round 7 H1)
+    await expect(page.getByTestId('widget-weather:today')).toHaveCount(0);
+    await expect(
+      page.getByTestId('home-setup-weather:today').getByRole('button', { name: /Ort wählen/ }),
+    ).toBeVisible();
   });
 
-  test('the page without a place: one calm next step to the settings', async ({ page }) => {
+  test('the page without a place: the place is chosen on the page (QA round 7 W1)', async ({
+    page,
+  }) => {
     const seen = await mockWeather(page);
     await ready(page, '/weather');
     const empty = page.getByTestId('weather-empty');
     await expect(empty).toContainText('Wähle deinen Ort');
-    await empty.getByRole('link').click();
-    await expect(page).toHaveURL(/\/settings\/verbindungen/);
     expect(seen).toEqual([]);
+    // QA round 7 B3: without a place the stage is low (≈ 160 px, as the overview's head), not 320 px
+    const stage = await page.getByTestId('module-frame').boundingBox();
+    expect(stage!.height).toBeLessThanOrEqual(180);
+    await empty.getByRole('textbox', { name: 'Ort suchen' }).fill('Bern');
+    await empty.getByRole('button', { name: 'Suchen', exact: true }).click();
+    await page.getByRole('button', { name: 'Bern, Schweiz wählen' }).click();
+    await expect(page).toHaveURL(/\/weather/);
+    await expect(page.getByTestId('weather-preview')).toBeVisible();
+  });
+
+  test('a place search that never answers ends with a message (QA round 7 W2)', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.route('**://geocoding-api.open-meteo.com/**', () => undefined);
+    await ready(page, '/weather');
+    const empty = page.getByTestId('weather-empty');
+    await empty.getByRole('textbox', { name: 'Ort suchen' }).fill('Bern');
+    await empty.getByRole('button', { name: 'Suchen', exact: true }).click();
+    await expect(empty.getByRole('button', { name: 'Suche …' })).toBeDisabled();
+    await page.clock.runFor(8_000);
+    await expect(page.getByTestId('weather-empty-results-status')).toHaveText(
+      'Gerade nicht erreichbar. Probier es später noch einmal.',
+    );
+    await expect(empty.getByRole('button', { name: 'Suchen', exact: true })).toBeEnabled();
   });
 
   test('the page: head with sky and the three facts, 24 hour cards, 7 days, air in the aside', async ({

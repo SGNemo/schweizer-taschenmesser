@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
 import type { Stored } from '@/core/db/types';
 import { formatDay } from '@/core/time/dates';
-import { t } from '@/strings';
 import { Button, RowMenu, type RowMenuItem } from '@/ui';
 import { compareTasks } from '../logic';
 import type { Task } from '../schema';
 import { TODO_VIEWS, viewOf, type TodoView } from '../views';
 import styles from '../routes/todos.module.css';
+import { tTodos } from '@/strings.todos';
 
 type StoredTask = Stored<Task>;
 
@@ -35,13 +35,13 @@ export function BoardView({ tasks, day, onOpen, onMove, onTomorrow, planner = fa
   }));
   return (
     <>
-      <p className={styles.boardHint}>{t.todos.board.hint}</p>
+      <p className={styles.boardHint}>{tTodos.board.hint}</p>
       {/* Scrolls sideways on narrow screens: a named keyboard stop, so the arrow keys reach the far columns. */}
       <div
         className={styles.board}
         data-testid="todos-board"
         role="region"
-        aria-label={t.todos.board.label}
+        aria-label={tTodos.board.label}
         tabIndex={0}
       >
         {columns.map(({ view, cards }) => (
@@ -49,7 +49,7 @@ export function BoardView({ tasks, day, onOpen, onMove, onTomorrow, planner = fa
             key={view}
             data-view={view}
             className={`${styles.column} ${over === view ? styles.columnOver : ''}`}
-            aria-label={t.todos.views[view]}
+            aria-label={tTodos.views[view]}
             onDragOver={(e) => {
               e.preventDefault();
               setOver(view);
@@ -65,11 +65,9 @@ export function BoardView({ tasks, day, onOpen, onMove, onTomorrow, planner = fa
             }}
           >
             <h3 className={styles.columnTitle}>
-              {t.todos.views[view]} <span className={styles.columnCount}>{cards.length}</span>
+              {tTodos.views[view]} <span className={styles.columnCount}>{cards.length}</span>
             </h3>
-            {cards.length === 0 ? (
-              <p className={styles.columnEmpty}>{t.todos.board.empty}</p>
-            ) : null}
+            {cards.length === 0 ? <p className={styles.columnEmpty}>{tTodos.board.empty}</p> : null}
             <ul className={styles.cards}>
               {cards.map((task) => (
                 <Card
@@ -111,7 +109,7 @@ function Card({
   const [open, setOpen] = useState(false);
   const items: RowMenuItem[] = TODO_VIEWS.filter((v) => v !== view).map((v) => ({
     id: `move-${v}`,
-    label: t.todos.board.moveTo(t.todos.views[v]),
+    label: tTodos.board.moveTo(tTodos.views[v]),
     onSelect: () => onMove(task, v),
   }));
   return (
@@ -131,19 +129,19 @@ function Card({
         {/* U48: a passed date says so (a planner-placed card can sit in "Demnächst" with it). */}
         {task.dueDate
           ? task.dueDate < day && !task.done
-            ? t.todos.board.wasDue(formatDay(task.dueDate, 'EEE, d. MMM'))
+            ? tTodos.board.wasDue(formatDay(task.dueDate, 'EEE, d. MMM'))
             : formatDay(task.dueDate, 'EEE, d. MMM')
           : null}
-        {task.estimateMin ? ` · ${t.todos.estimateMin(task.estimateMin)}` : null}
+        {task.estimateMin ? ` · ${tTodos.estimateMin(task.estimateMin)}` : null}
         {task.tags?.length ? ` · ${task.tags.map((x) => `#${x}`).join(' ')}` : null}
       </span>
       <span className={styles.cardActions}>
         {view === 'today' ? (
           <Button size="sm" variant="ghost" onClick={() => onTomorrow(task)}>
-            {t.todos.moveTomorrow}
+            {tTodos.moveTomorrow}
           </Button>
         ) : null}
-        <RowMenu label={t.todos.moreOptions} open={open} onOpenChange={setOpen} items={items} />
+        <RowMenu label={tTodos.moreOptions} open={open} onOpenChange={setOpen} items={items} />
       </span>
     </li>
   );

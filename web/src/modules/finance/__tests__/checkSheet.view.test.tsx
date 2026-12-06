@@ -52,11 +52,13 @@ beforeEach(async () => {
 });
 afterEach(() => setNow());
 
-describe('"Geht das?"', () => {
+describe('"Passt das?"', () => {
   it('nothing typed: the fields and the prompt, no rows, no primary', async () => {
     await setHideValues(false);
     sheet();
-    await screen.findByText('Ein Betrag reicht für die Antwort.');
+    await screen.findByText(
+      'Passt ein Kauf noch in „Noch frei“? Ein Betrag reicht für die Antwort.',
+    );
     expect(screen.queryByTestId('check-rows')).toBeNull();
     expect(primaries()).toHaveLength(0);
     // Visible labels, bound to their fields (A11Y open finding 7).
@@ -68,7 +70,7 @@ describe('"Geht das?"', () => {
     await setHideValues(false);
     sheet(1290, 'Bäcker');
     const s = await screen.findByTestId('check-sentence');
-    expect(s.textContent?.replace(/\s/g, ' ')).toBe('Geht. Danach sind heute noch 41,53 € frei.');
+    expect(s.textContent?.replace(/\s/g, ' ')).toBe('Passt. Danach sind heute noch 41,53 € frei.');
     expect(screen.getByTestId('check-rows').querySelectorAll('dt')).toHaveLength(3);
     expect(primaries()).toHaveLength(1);
     expect(screen.getByTestId('check-spend').getAttribute('data-variant')).toBe('primary');

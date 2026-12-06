@@ -18,11 +18,11 @@
 import type { PlannableItem, PlannableSource } from '@/core/modules/types';
 import { getSettings } from '@/core/settings/settings';
 import { addDaysStr } from '@/core/time/dates';
-import { t } from '@/strings';
 import { cancelDeadline, endOf } from './logic';
 import { documentRepo } from './repo';
 import { settings } from './settings';
 import { docTitle } from './titles';
+import { tVault } from '@/strings.vault';
 
 export const DOC_MINUTES = 15;
 export const CANCEL_PRIORITY = 3;
@@ -51,7 +51,7 @@ const source: PlannableSource = {
         durationMin: DOC_MINUTES,
         // Display only, on the planner page: the one place the name may stand.
         detail: d.title,
-        action: { label: t.vault.planAction, to: documentRoute(d.id) },
+        action: { label: tVault.planAction, to: documentRoute(d.id) },
         createdAt: d.createdAt,
       };
       if (deadline !== undefined) {

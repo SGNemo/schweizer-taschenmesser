@@ -12,6 +12,7 @@ export const NOTICE_IDS = [
   'connector-google',
   'connector-ics',
   'weather',
+  'clock-weather',
   'maps',
   'maps-route',
   'maps-transit',

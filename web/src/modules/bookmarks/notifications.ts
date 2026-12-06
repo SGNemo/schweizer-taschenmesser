@@ -8,10 +8,10 @@ import { getHideValues } from '@/core/focus/hideValues';
 import type { DueNotification, NotificationSource } from '@/core/modules/types';
 import { getSettings } from '@/core/settings/settings';
 import { addDaysStr, toEpoch } from '@/core/time/dates';
-import { t } from '@/strings';
 import { thinkGroup } from './logic';
 import { itemRepo } from './repo';
 import { settings, settingsSchema, type BookmarksSettings } from './settings';
+import { tBookmarks } from '@/strings.bookmarks';
 
 /** The morning after the last day of the Bedenkzeit. */
 export const THINK_REMINDER_TIME = '09:00';
@@ -42,10 +42,10 @@ const source: NotificationSource = async ({ from, to }) => {
       at,
       title: one
         ? hide
-          ? t.bookmarks.think.notifyHidden
-          : t.bookmarks.think.notifyTitle(one.title)
-        : t.bookmarks.think.notifyTitleMany(list.length),
-      body: t.bookmarks.think.notifyBody,
+          ? tBookmarks.think.notifyHidden
+          : tBookmarks.think.notifyTitle(one.title)
+        : tBookmarks.think.notifyTitleMany(list.length),
+      body: tBookmarks.think.notifyBody,
       url: '/bookmarks',
       soft: true,
     });
