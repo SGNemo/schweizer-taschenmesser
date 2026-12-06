@@ -3,10 +3,6 @@ import { defineBundle } from '@/core/i18n/bundle';
 /** Texts of the weather module's page and widget (the settings section and shared words stay in `strings.weather.ts`). */
 export const tWeatherPage = defineBundle(
   {
-    name: 'Wetter',
-    description:
-      'Eine eigene Seite für das Wetter deines Ortes: jetzt, die nächsten Stunden, sieben Tage, Luft und Pollen, auf Wunsch mehrere Orte.',
-    widget: 'Wetter heute',
     widgetEmpty: 'Noch kein Ort gewählt.',
     widgetAction: 'Ort wählen',
     widgetRain: (hour: string) => `ab ${hour} Uhr Regen`,
@@ -41,9 +37,6 @@ export const tWeatherPage = defineBundle(
     mainTag: 'Hauptort',
     renameLabel: 'Name',
     saveName: 'Name speichern',
-    warnNotify: 'Bei Unwetter benachrichtigen',
-    warnNotifyHelp:
-      'Aus. Nemo meldet Gewitter, Sturm, Starkregen, Glätte, Hitze oder Frost für deinen Hauptort mit einer einzigen Benachrichtigung am Morgen (heute) oder Abend davor (morgen). Es sind eigene Hinweise aus der Vorhersage, keine amtlichen Warnungen. Sie funktioniert nur, solange die App läuft.',
     warnNotifyTitle: 'Wetterhinweis',
     placeAdded: (name: string) => `${name} hinzugefügt.`,
     placeNotAdded: 'Dieser Ort ist schon dabei.',
@@ -315,10 +308,6 @@ export const tWeatherPage = defineBundle(
   },
   {
     en: {
-      name: 'Weather',
-      description:
-        'A page of its own for the weather at your place: now, the next hours, seven days, air and pollen, several places if you like.',
-      widget: 'Weather today',
       widgetEmpty: 'No place chosen yet.',
       widgetAction: 'Choose a place',
       widgetRain: (hour: string) => `rain from ${hour}`,
@@ -352,9 +341,6 @@ export const tWeatherPage = defineBundle(
       mainTag: 'Main place',
       renameLabel: 'Name',
       saveName: 'Save name',
-      warnNotify: 'Notify about severe weather',
-      warnNotifyHelp:
-        'Off. Nemo reports thunderstorms, storm, heavy rain, ice, heat or frost for your main place with a single notification in the morning (today) or the evening before (tomorrow). These are own hints from the forecast, not official warnings. It only works while the app is running.',
       warnNotifyTitle: 'Weather hint',
       placeAdded: (name: string) => `${name} added.`,
       placeNotAdded: 'That place is already there.',
@@ -631,10 +617,6 @@ export const tWeatherPage = defineBundle(
       summary: (place: string, temp: number, word: string) => `${place}: ${temp}° ${word}`,
     },
     es: {
-      name: 'El tiempo',
-      description:
-        'Una página propia para el tiempo de tu lugar: ahora, las próximas horas, siete días, aire y polen, varios lugares si quieres.',
-      widget: 'El tiempo hoy',
       widgetEmpty: 'Aún no has elegido un lugar.',
       widgetAction: 'Elegir lugar',
       widgetRain: (hour: string) => `lluvia desde las ${hour}`,
@@ -661,9 +643,6 @@ export const tWeatherPage = defineBundle(
       mainTag: 'Lugar principal',
       renameLabel: 'Nombre',
       saveName: 'Guardar nombre',
-      warnNotify: 'Avisar de mal tiempo',
-      warnNotifyHelp:
-        'Desactivado. Nemo avisa de tormenta, lluvia fuerte, calor o helada en tu lugar principal con una sola notificación por la mañana (hoy) o la tarde anterior (mañana). Son avisos propios a partir del pronóstico, no alertas oficiales. Solo funciona mientras la app esté abierta.',
       warnNotifyTitle: 'Aviso meteorológico',
       placeAdded: (name: string) => `${name} añadido.`,
       placeNotAdded: 'Ese lugar ya está.',
@@ -684,10 +663,6 @@ export const tWeatherPage = defineBundle(
       summary: (place: string, temp: number, word: string) => `${place}: ${temp}° ${word}`,
     },
     fr: {
-      name: 'Météo',
-      description:
-        'Une page à part pour la météo de ton lieu : maintenant, les prochaines heures, sept jours, air et pollen, plusieurs lieux si tu veux.',
-      widget: 'Météo du jour',
       widgetEmpty: 'Aucun lieu choisi pour le moment.',
       widgetAction: 'Choisir un lieu',
       widgetRain: (hour: string) => `pluie dès ${hour}`,
@@ -715,9 +690,6 @@ export const tWeatherPage = defineBundle(
       mainTag: 'Lieu principal',
       renameLabel: 'Nom',
       saveName: 'Enregistrer le nom',
-      warnNotify: 'Prévenir en cas de mauvais temps',
-      warnNotifyHelp:
-        "Désactivé. Nemo signale orage, fortes pluies, chaleur ou gel pour votre lieu principal par une seule notification le matin (aujourd'hui) ou la veille au soir (demain). Ce sont des indications tirées des prévisions, pas des alertes officielles. Cela ne fonctionne que tant que l'application tourne.",
       warnNotifyTitle: 'Indication météo',
       placeAdded: (name: string) => `${name} ajouté.`,
       placeNotAdded: 'Ce lieu est déjà présent.',
@@ -738,10 +710,6 @@ export const tWeatherPage = defineBundle(
       summary: (place: string, temp: number, word: string) => `${place} : ${temp}° ${word}`,
     },
     'pt-BR': {
-      name: 'Tempo',
-      description:
-        'Uma página própria para o tempo do seu lugar: agora, as próximas horas, sete dias, ar e pólen, vários lugares se quiser.',
-      widget: 'Tempo hoje',
       widgetEmpty: 'Nenhum lugar escolhido ainda.',
       widgetAction: 'Escolher lugar',
       widgetRain: (hour: string) => `chuva a partir das ${hour}`,
@@ -768,9 +736,6 @@ export const tWeatherPage = defineBundle(
       mainTag: 'Lugar principal',
       renameLabel: 'Nome',
       saveName: 'Salvar nome',
-      warnNotify: 'Avisar sobre mau tempo',
-      warnNotifyHelp:
-        'Desativado. O Nemo avisa sobre tempestade, chuva forte, calor ou geada no seu lugar principal com uma única notificação pela manhã (hoje) ou na noite anterior (amanhã). São avisos próprios a partir da previsão, não alertas oficiais. Só funciona enquanto o app estiver aberto.',
       warnNotifyTitle: 'Aviso de tempo',
       placeAdded: (name: string) => `${name} adicionado.`,
       placeNotAdded: 'Esse lugar já está na lista.',

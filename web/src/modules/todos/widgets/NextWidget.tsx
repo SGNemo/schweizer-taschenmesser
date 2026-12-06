@@ -15,6 +15,7 @@ import { useUiStore } from '@/stores/ui';
 import { now, pad2, toDateString } from '@/core/time/now';
 import { undoableWithToast } from '@/core/undo/withToast';
 import { t } from '@/strings';
+import { tFocus } from '@/strings.focus';
 import { markAct } from '@/ui/scene';
 import {
   Button,
@@ -47,10 +48,10 @@ const PLAN_ROUND_MIN = 5;
 /** "in 20 Min", "in 1 Std 5 Min", "Jetzt" for the time to the next appointment. */
 const untilText = (minutes: number): string =>
   minutes <= 0
-    ? t.focus.today.now
+    ? tFocus.today.now
     : minutes < 60
-      ? t.focus.today.inMinutes(minutes)
-      : t.focus.today.inHours(Math.floor(minutes / 60), minutes % 60);
+      ? tFocus.today.inMinutes(minutes)
+      : tFocus.today.inHours(Math.floor(minutes / 60), minutes % 60);
 
 /** The card's width in px (its wrapper on the overview), kept current; 0 until the first layout reports it. */
 function useCardWidth(ref: RefObject<HTMLElement | null>): number {
@@ -215,13 +216,13 @@ export default function NextWidget() {
   // Out of today: moved to tomorrow and not suggested again today (a date within three days would bring it back).
   const later = async () => {
     if (!next) return;
-    await undoableWithToast(t.focus.next.laterDone, t.focus.next.laterDone, () =>
+    await undoableWithToast(tFocus.next.laterDone, tFocus.next.laterDone, () =>
       taskRepo.update(next.id, postponePatch(next, day)),
     );
     await skipSuggestion(next.id, day);
   };
   const wrapUp = () =>
-    undoableWithToast(t.focus.progress.wrapDone, t.focus.progress.wrapDone, async () => {
+    undoableWithToast(tFocus.progress.wrapDone, tFocus.progress.wrapDone, async () => {
       for (const x of left) await taskRepo.update(x.id, userPlannedFor(x, addDaysStr(day, 1)));
     });
   // With the planner on, „Tag abschließen“ asks it over the bus (no module import): the planner opens its preview of
@@ -286,8 +287,8 @@ export default function NextWidget() {
         // Appointments of today are content too: without a single ToDo the card still names them – and so is the plan,
         // and so are the routines and habits of the day.
         isEmpty={noTasks && dayRows.length === 0 && !untilShown && planSteps === 0 && !showGroups}
-        empty={t.focus.next.empty}
-        emptyAction={{ label: t.focus.next.emptyAction, to: '/todos?new=1' }}
+        empty={tFocus.next.empty}
+        emptyAction={{ label: tFocus.next.emptyAction, to: '/todos?new=1' }}
       >
         <div className={showGroups && !narrow ? styles.split : undefined}>
           <div className={styles.main}>
@@ -301,7 +302,7 @@ export default function NextWidget() {
 
             {dayRows.length > 0 ? (
               <p className={styles.groupHead}>
-                <span className={styles.caps}>{t.focus.today.appointments}</span>
+                <span className={styles.caps}>{tFocus.today.appointments}</span>
                 {/* the rest one link away, on the heading's line (QA round 7 H3: the card stays short) */}
                 {moreAppointments ? (
                   <Link to="/calendar" className={styles.headLink}>
@@ -332,7 +333,7 @@ export default function NextWidget() {
 
             {settings.nextOne && planLeads ? (
               <div className={styles.card} data-testid="next-card" data-from="plan">
-                <span className={styles.caps}>{t.focus.next.title}</span>
+                <span className={styles.caps}>{tFocus.next.title}</span>
                 {fromPlan.next ? (
                   <>
                     <Link
@@ -341,7 +342,7 @@ export default function NextWidget() {
                     >
                       {/* The name is the masked title plus where it goes – never the raw title (amounts stay hidden). */}
                       <span id={planTitleId}>{mask(fromPlan.next.title)}</span>
-                      <span className="sr-only">{`. ${t.focus.next.planOpens}`}</span>
+                      <span className="sr-only">{`. ${tFocus.next.planOpens}`}</span>
                     </Link>
                     <div className={styles.actions}>
                       <Button
@@ -354,23 +355,23 @@ export default function NextWidget() {
                           )
                         }
                       >
-                        {t.focus.next.startMin(PLAN_ROUND_MIN)}
+                        {tFocus.next.startMin(PLAN_ROUND_MIN)}
                       </Button>
                     </div>
                   </>
                 ) : (
                   // Only routines open: the next step's place names them (CONCEPT §3), one tap to the room.
                   <Link to={roomPath} className={`${styles.title} ${styles.planLink}`}>
-                    {t.focus.next.planRoutines(fromPlan.routinesOpen)}
-                    <span className="sr-only">{`. ${t.focus.next.planOpens}`}</span>
+                    {tFocus.next.planRoutines(fromPlan.routinesOpen)}
+                    <span className="sr-only">{`. ${tFocus.next.planOpens}`}</span>
                   </Link>
                 )}
                 {(() => {
                   // The count under the step: today's things, and the routines when a step stands above them.
                   const count = [
-                    fromPlan.rows > 0 ? t.focus.next.planCount(fromPlan.rows) : undefined,
+                    fromPlan.rows > 0 ? tFocus.next.planCount(fromPlan.rows) : undefined,
                     fromPlan.next && fromPlan.routinesOpen > 0
-                      ? t.focus.next.planRoutines(fromPlan.routinesOpen)
+                      ? tFocus.next.planRoutines(fromPlan.routinesOpen)
                       : undefined,
                   ].filter(Boolean);
                   return count.length > 0 ? (
@@ -388,7 +389,7 @@ export default function NextWidget() {
 
             {noTasks && planSteps === 0 ? (
               <p className={styles.hint}>
-                {t.focus.next.empty} <Link to="/todos?new=1">{t.focus.next.emptyAction}</Link>
+                {tFocus.next.empty} <Link to="/todos?new=1">{tFocus.next.emptyAction}</Link>
               </p>
             ) : null}
 
@@ -397,36 +398,36 @@ export default function NextWidget() {
                 <div className={styles.card} data-testid="next-card">
                   {sumInHead ? (
                     <p className={styles.groupHead}>
-                      <span className={styles.caps}>{t.focus.next.title}</span>
+                      <span className={styles.caps}>{tFocus.next.title}</span>
                       {sumInHead}
                     </p>
                   ) : (
-                    <span className={styles.caps}>{t.focus.next.title}</span>
+                    <span className={styles.caps}>{tFocus.next.title}</span>
                   )}
                   <span className={styles.title}>{mask(next.title)}</span>
                   <span className={styles.meta}>
                     {[
                       listName(next.listId),
-                      next.estimateMin ? t.focus.next.about(next.estimateMin) : undefined,
+                      next.estimateMin ? tFocus.next.about(next.estimateMin) : undefined,
                     ]
                       .filter(Boolean)
                       .join(' · ')}
                   </span>
                   <div className={styles.actions}>
                     <Button variant={startVariant} onClick={() => void start()} data-focus-start>
-                      {t.focus.next.startMin(focusMinutesFor(next, settings.focusMinutes))}
+                      {tFocus.next.startMin(focusMinutesFor(next, settings.focusMinutes))}
                     </Button>
                     <Button variant="ghost" onClick={() => void later()}>
-                      {t.focus.next.later}
+                      {tFocus.next.later}
                     </Button>
                     <RowMenu
-                      label={t.focus.next.menu}
+                      label={tFocus.next.menu}
                       open={menuOpen}
                       onOpenChange={setMenuOpen}
                       items={[
                         {
                           id: 'other',
-                          label: t.focus.next.other,
+                          label: tFocus.next.other,
                           onSelect: () => void skipSuggestion(next.id, day),
                         },
                       ]}
@@ -435,16 +436,16 @@ export default function NextWidget() {
                 </div>
               ) : (
                 <div className={styles.card}>
-                  <span className={styles.caps}>{t.focus.next.title}</span>
+                  <span className={styles.caps}>{tFocus.next.title}</span>
                   <span className={styles.title}>
-                    {openCount === 0 ? t.focus.next.allDone : t.focus.next.nothingMore}
+                    {openCount === 0 ? tFocus.next.allDone : tFocus.next.nothingMore}
                   </span>
                   {openCount > 0 ? (
                     <div className={styles.actions}>
                       <Link to="/todos">{tTodos.title}</Link>
                       {(skipped?.length ?? 0) > 0 ? (
                         <Button variant="ghost" onClick={() => void resetSkipped()}>
-                          {t.focus.next.resetSkipped}
+                          {tFocus.next.resetSkipped}
                         </Button>
                       ) : null}
                     </div>
@@ -455,7 +456,7 @@ export default function NextWidget() {
 
             {clear ? (
               <p className={styles.hint} data-testid="todos-clear">
-                {t.focus.next.allDone}
+                {tFocus.next.allDone}
               </p>
             ) : null}
 
@@ -475,7 +476,7 @@ export default function NextWidget() {
             {showPlan ? (
               <div className={styles.plan} data-testid="day-plan">
                 <p className={styles.secHead}>
-                  <span className={styles.caps}>{t.focus.plan.title}</span>
+                  <span className={styles.caps}>{tFocus.plan.title}</span>
                   {card.countAt === 'plan' ? (
                     <span className={styles.secRest} data-testid="todos-count">
                       {` · ${t.widgets.todosDoneShort(plan.doneToday)}`}
@@ -502,22 +503,22 @@ export default function NextWidget() {
                   </ul>
                 ) : null}
                 {plan.hidden > 0 ? (
-                  <p className={styles.hint}>{t.focus.plan.more(plan.hidden)}</p>
+                  <p className={styles.hint}>{tFocus.plan.more(plan.hidden)}</p>
                 ) : null}
                 <p className={styles.hint}>
                   {plan.free > 0 ? (
                     <>
-                      {t.focus.plan.free(plan.free)}{' '}
+                      {tFocus.plan.free(plan.free)}{' '}
                       <button
                         type="button"
                         className={styles.linkButton}
                         onClick={() => setChoosing(true)}
                       >
-                        {t.focus.plan.choose}
+                        {tFocus.plan.choose}
                       </button>
                     </>
                   ) : (
-                    t.focus.plan.full(settings.planLimit)
+                    tFocus.plan.full(settings.planLimit)
                   )}
                 </p>
               </div>
@@ -561,26 +562,26 @@ export default function NextWidget() {
 
             {evening && !compact ? (
               <div className={styles.plan} data-testid="wrap-up">
-                <span className={styles.planTitle}>{t.focus.progress.wrapTitle}</span>
+                <span className={styles.planTitle}>{tFocus.progress.wrapTitle}</span>
                 {left.length > 0 ? (
                   <>
                     <p className={styles.hint}>
                       {restInPlan
-                        ? t.focus.progress.wrapRestLine
-                        : t.focus.progress.wrapLeft(left.length)}
+                        ? tFocus.progress.wrapRestLine
+                        : tFocus.progress.wrapLeft(left.length)}
                     </p>
                     <div className={styles.actions}>
                       {restInPlan ? (
                         <Button onClick={() => void askPlanner()}>
-                          {t.focus.progress.wrapRest}
+                          {tFocus.progress.wrapRest}
                         </Button>
                       ) : (
-                        <Button onClick={() => void wrapUp()}>{t.focus.progress.wrapAction}</Button>
+                        <Button onClick={() => void wrapUp()}>{tFocus.progress.wrapAction}</Button>
                       )}
                     </div>
                   </>
                 ) : (
-                  <p className={styles.hint}>{t.focus.progress.wrapClear}</p>
+                  <p className={styles.hint}>{tFocus.progress.wrapClear}</p>
                 )}
               </div>
             ) : null}
@@ -588,23 +589,23 @@ export default function NextWidget() {
             {review && !compact ? (
               <div className={styles.plan} data-testid="week-review">
                 <div className={styles.planHead}>
-                  <span className={styles.planTitle}>{t.focus.progress.weekTitle}</span>
+                  <span className={styles.planTitle}>{tFocus.progress.weekTitle}</span>
                   {review.doneThisWeek > 0 ? (
                     <span className={styles.est}>
-                      {t.focus.progress.weekDone(review.doneThisWeek)}
+                      {tFocus.progress.weekDone(review.doneThisWeek)}
                     </span>
                   ) : null}
                 </div>
                 <p className={styles.hint}>
                   {review.tone === 'more'
-                    ? t.focus.progress.weekMore(review.doneThisWeek - review.donePrevWeek)
+                    ? tFocus.progress.weekMore(review.doneThisWeek - review.donePrevWeek)
                     : review.tone === 'same'
-                      ? t.focus.progress.weekSame
+                      ? tFocus.progress.weekSame
                       : review.tone === 'less'
-                        ? t.focus.progress.weekLess
-                        : t.focus.progress.weekNone}
+                        ? tFocus.progress.weekLess
+                        : tFocus.progress.weekNone}
                   {review.bestDay
-                    ? ` ${t.focus.progress.weekBest(formatDay(review.bestDay.date, 'EEEE'), review.bestDay.count)}`
+                    ? ` ${tFocus.progress.weekBest(formatDay(review.bestDay.date, 'EEEE'), review.bestDay.count)}`
                     : ''}
                 </p>
               </div>
@@ -613,7 +614,7 @@ export default function NextWidget() {
             <Dialog
               open={choosing}
               onClose={() => setChoosing(false)}
-              title={t.focus.plan.chooseTitle}
+              title={tFocus.plan.chooseTitle}
             >
               {(() => {
                 const options = all
@@ -627,7 +628,7 @@ export default function NextWidget() {
                   .sort((a, b) => nextTier(a, day) - nextTier(b, day) || a.order - b.order)
                   .slice(0, 12);
                 return options.length === 0 ? (
-                  <p>{t.focus.plan.chooseNone}</p>
+                  <p>{tFocus.plan.chooseNone}</p>
                 ) : (
                   <ul className={styles.rows}>
                     {options.map((o) => (
@@ -635,13 +636,13 @@ export default function NextWidget() {
                         <span>{mask(o.title)}</span>
                         <Button
                           onClick={() => {
-                            void undoableWithToast(t.focus.plan.planned, t.focus.plan.planned, () =>
+                            void undoableWithToast(tFocus.plan.planned, tFocus.plan.planned, () =>
                               taskRepo.update(o.id, userPlannedFor(o, day)),
                             );
                             if (plan.free <= 1) setChoosing(false);
                           }}
                         >
-                          {t.focus.plan.add}
+                          {tFocus.plan.add}
                         </Button>
                       </li>
                     ))}

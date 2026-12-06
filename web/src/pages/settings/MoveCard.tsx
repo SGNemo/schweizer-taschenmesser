@@ -9,6 +9,7 @@ import { getManifest } from '@/core/modules/registry';
 import { formatDay, toDateString } from '@/core/time/dates';
 import { MigratePicker } from '@/layout/setup/steps/MigrateStep';
 import { t } from '@/strings';
+import { tOnboarding } from '@/strings.onboarding';
 import { useUiStore } from '@/stores/ui';
 import { Badge, Button, Card, Dialog, EmptyState } from '@/ui';
 import { SignatureMark } from '@/ui/identity';
@@ -27,7 +28,7 @@ export function MoveCard() {
     setBusy(groupId);
     try {
       const { removed, kept } = await undoRun(groupId);
-      toast(t.onboarding.undone(removed, kept));
+      toast(tOnboarding.undone(removed, kept));
     } finally {
       setBusy(null);
     }
@@ -66,7 +67,7 @@ export function MoveCard() {
                     </span>
                   </span>
                   {run.undone ? (
-                    <Badge>{t.onboarding.recentUndone}</Badge>
+                    <Badge>{tOnboarding.recentUndone}</Badge>
                   ) : (
                     <Button disabled={busy === run.groupId} onClick={() => void undo(run.groupId)}>
                       {text.undoRunShort}

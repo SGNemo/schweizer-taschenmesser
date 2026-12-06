@@ -17,12 +17,13 @@ import { getPlatform } from '@/core/platform';
 import { today } from '@/core/time/dates';
 import { BUILD_CHANNEL } from '@/core/update/buildInfo';
 import { STABLE_RELEASE_PAGE } from '@/core/update/github';
-import { t } from '@/strings';
+import { tAi } from '@/strings.ai';
+import { tHelp } from '@/strings.help';
 import { Badge, Button, Dialog, SettingRow, SettingsGroup, Switch } from '@/ui';
 import { PendingSection } from './SettingsLayout';
 import styles from './settings.module.css';
 
-const l = t.ai.local;
+const l = tAi.local;
 const gb = (bytes: number): string => (bytes / 1024 ** 3).toFixed(2).replace('.', ',');
 const gbShort = (bytes: number): string => (bytes / 1024 ** 3).toFixed(1).replace('.', ',');
 
@@ -164,12 +165,7 @@ export function LocalModelSection({
   const gap = localModelGap(status, getPlatform().kind, BUILD_CHANNEL);
   if (gap) {
     return (
-      <SettingsGroup
-        id="ai-local"
-        title={l.title}
-        description={l.description}
-        hint={t.help.aiLocal}
-      >
+      <SettingsGroup id="ai-local" title={l.title} description={l.description} hint={tHelp.aiLocal}>
         <p data-testid="local-unavailable">{l.unavailable[gap]}</p>
         {gap === 'testBuild' ? (
           <p>
@@ -193,7 +189,7 @@ export function LocalModelSection({
   );
 
   return (
-    <SettingsGroup id="ai-local" title={l.title} description={l.description} hint={t.help.aiLocal}>
+    <SettingsGroup id="ai-local" title={l.title} description={l.description} hint={tHelp.aiLocal}>
       <section aria-labelledby="ai-local-next" data-testid="local-next">
         <h3 id="ai-local-next">{l.next.title}</h3>
         {downloading ? (

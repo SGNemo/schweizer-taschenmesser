@@ -7,6 +7,7 @@ import type { DeviceInfo } from '@/core/sync/types';
 import { now } from '@/core/time/now';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
+import { tSync } from '@/strings.sync';
 import { Badge, Button, Dialog } from '@/ui';
 import styles from './settings.module.css';
 
@@ -44,15 +45,15 @@ export function SyncDevices() {
     setLock(undefined);
     setError(undefined);
     const ok = await lockDevice(target.id).catch(() => false);
-    if (ok) toast(t.sync.deviceLocked);
-    else setError(t.sync.deviceLockFailed);
+    if (ok) toast(tSync.deviceLocked);
+    else setError(tSync.deviceLockFailed);
     await reload();
   }
 
   async function rotate() {
     setError(undefined);
-    if (await rotateThisDeviceToken().catch(() => false)) toast(t.sync.rotated);
-    else setError(t.sync.deviceLockFailed);
+    if (await rotateThisDeviceToken().catch(() => false)) toast(tSync.rotated);
+    else setError(tSync.deviceLockFailed);
   }
 
   // A locked device (or one without a readable token) cannot ask the server, and the status above
@@ -60,12 +61,12 @@ export function SyncDevices() {
   if (devices === undefined || revoked || tokenMissing) return null;
   return (
     <div className={styles.form} data-testid="sync-devices">
-      <p className={styles.legend}>{t.sync.devicesTitle}</p>
+      <p className={styles.legend}>{tSync.devicesTitle}</p>
       {devices === null ? (
-        <p className={styles.muted}>{t.sync.devicesUnsupported}</p>
+        <p className={styles.muted}>{tSync.devicesUnsupported}</p>
       ) : (
         <>
-          <p className={styles.muted}>{t.sync.devicesIntro}</p>
+          <p className={styles.muted}>{tSync.devicesIntro}</p>
           {devices.map((d) => {
             const idleDays = d.lastSeenAt
               ? Math.floor((now() - d.lastSeenAt) / (24 * 3600_000))
@@ -79,27 +80,27 @@ export function SyncDevices() {
               <div key={d.id} className={styles.provider} data-testid={`device-${d.id}`}>
                 <div className={styles.row}>
                   <strong>{d.name}</strong>
-                  {d.current ? <Badge tone="accent">{t.sync.deviceThis}</Badge> : null}
+                  {d.current ? <Badge tone="accent">{tSync.deviceThis}</Badge> : null}
                   {d.revokedAt !== null ? (
-                    <Badge tone="neutral">{t.sync.deviceRevoked(formatWhen(d.revokedAt))}</Badge>
+                    <Badge tone="neutral">{tSync.deviceRevoked(formatWhen(d.revokedAt))}</Badge>
                   ) : null}
                 </div>
-                <span className={styles.muted}>{t.sync.deviceId(d.id)}</span>
+                <span className={styles.muted}>{tSync.deviceId(d.id)}</span>
                 <span className={styles.muted}>
-                  {t.sync.deviceLastSeen(
-                    d.lastSeenAt ? formatWhen(d.lastSeenAt) : t.sync.deviceNever,
+                  {tSync.deviceLastSeen(
+                    d.lastSeenAt ? formatWhen(d.lastSeenAt) : tSync.deviceNever,
                   )}
                 </span>
                 {stale ? (
-                  <span className={styles.error}>{t.sync.deviceStale(idleDays!)}</span>
+                  <span className={styles.error}>{tSync.deviceStale(idleDays!)}</span>
                 ) : null}
                 {d.revokedAt === null ? (
                   <div className={styles.row}>
                     <Button variant="danger" onClick={() => setLock(d)}>
-                      {t.sync.deviceLock}
+                      {tSync.deviceLock}
                     </Button>
                     {d.current ? (
-                      <Button onClick={() => void rotate()}>{t.sync.rotateToken}</Button>
+                      <Button onClick={() => void rotate()}>{tSync.rotateToken}</Button>
                     ) : null}
                   </div>
                 ) : null}
@@ -116,17 +117,17 @@ export function SyncDevices() {
       <Dialog
         open={lock !== undefined}
         onClose={() => setLock(undefined)}
-        title={t.sync.deviceLockTitle(lock?.name ?? '')}
+        title={tSync.deviceLockTitle(lock?.name ?? '')}
         footer={
           <>
             <Button onClick={() => setLock(undefined)}>{t.actions.cancel}</Button>
             <Button variant="danger" onClick={() => void confirmLock()}>
-              {t.sync.deviceLock}
+              {tSync.deviceLock}
             </Button>
           </>
         }
       >
-        <p>{t.sync.deviceLockText}</p>
+        <p>{tSync.deviceLockText}</p>
       </Dialog>
     </div>
   );

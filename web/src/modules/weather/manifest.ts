@@ -1,6 +1,6 @@
 import { noOnboarding } from '@/core/importer/types';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
-import { tWeatherPage } from '@/strings.weatherPage';
+import { tWeatherMeta } from '@/strings.weatherMeta';
 import { settings } from './settings';
 
 /**
@@ -11,7 +11,7 @@ import { settings } from './settings';
 const manifest: ModuleManifest = {
   id: 'weather',
   get name() {
-    return tWeatherPage.get().name;
+    return tWeatherMeta.get().name;
   },
   icon: 'cloudSun',
   identity: {
@@ -27,14 +27,14 @@ const manifest: ModuleManifest = {
   },
   version: 1,
   get description() {
-    return tWeatherPage.get().description;
+    return tWeatherMeta.get().description;
   },
   maturity: 'stable',
   routes: [
     {
       path: '/weather',
       get label() {
-        return tWeatherPage.get().name;
+        return tWeatherMeta.get().name;
       },
       nav: true,
       component: () => import('./routes/WeatherPage'),
@@ -46,7 +46,7 @@ const manifest: ModuleManifest = {
     {
       id: 'today',
       get title() {
-        return tWeatherPage.get().widget;
+        return tWeatherMeta.get().widget;
       },
       defaultSize: 's',
       sizes: ALL_WIDGET_SIZES,

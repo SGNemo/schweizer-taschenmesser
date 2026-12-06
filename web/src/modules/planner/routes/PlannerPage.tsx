@@ -21,6 +21,7 @@ import { useFocusSettings } from '@/core/settings/focus';
 import { addDaysStr, formatDay, isoWeekday } from '@/core/time/dates';
 import { now as nowMs, today } from '@/core/time/now';
 import { t } from '@/strings';
+import { tFocus } from '@/strings.focus';
 import {
   Button,
   SelectionBar,
@@ -3042,7 +3043,7 @@ function PlannerBoard() {
             aria-label={tPlanner.room.startName(roundTitle(roomNext))}
             onClick={() => startShort(roomNext)}
           >
-            {t.focus.next.startMin(5)}
+            {tFocus.next.startMin(5)}
           </Button>
         )}
       </div>
