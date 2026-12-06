@@ -302,7 +302,7 @@ function PeopleList({
 
   // Only a long list is grouped: a handful of people reads fine as one list.
   const groups = ((): GroupedListGroup[] | undefined => {
-    if (shown.length <= GROUP_FROM) return undefined;
+    if (shown.length < GROUP_FROM) return undefined;
     const near = shown.filter((p) => p.birthday && daysUntil(p.birthday, day) < WEEK_DAYS);
     if (near.length === 0) return undefined;
     const rest = shown.filter((p) => !near.includes(p));

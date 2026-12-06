@@ -18,6 +18,8 @@ export function InvoicesHead({ invoices }: { invoices: Stored<Invoice>[] }) {
   const day = today();
   const open = invoices.filter((i) => i.status === 'open');
   const overdue = open.filter((i) => dueState(i.dueDate, day).tone === 'overdue').length;
+  // Claimed but empty: the head band folds away (it collapses only when its target has no child at all).
+  if (invoices.length === 0) return <HeroSlot area="figure">{null}</HeroSlot>;
   return (
     <HeroSlot area="figure">
       <div data-testid="invoices-head">
@@ -28,9 +30,9 @@ export function InvoicesHead({ invoices }: { invoices: Stored<Invoice>[] }) {
             detail={e.context(open.length, overdue)}
             sensitive
           />
-        ) : invoices.length > 0 ? (
+        ) : (
           <HeroFigure value={e.nothing} />
-        ) : null}
+        )}
       </div>
     </HeroSlot>
   );
