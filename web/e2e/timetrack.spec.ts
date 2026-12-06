@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { enable } from './helpers';
+import { backSettled, enable } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-03T10:00:00'));
@@ -14,6 +14,8 @@ async function addJob(page: Page, name: string, rate: string) {
   await dialog.getByLabel('Stundensatz (€)').fill(rate);
   await dialog.getByRole('button', { name: /^(Speichern|.+ eintragen)$/ }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  // The closed dialog pops its Back entry asynchronously: a goto right after would be aborted.
+  await backSettled(page);
 }
 
 test.describe('Time tracking (plan group, new module)', () => {
