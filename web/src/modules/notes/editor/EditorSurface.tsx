@@ -2,7 +2,6 @@ import type { Editor } from '@tiptap/core';
 import { TextSelection } from '@tiptap/pm/state';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { t } from '@/strings';
 import { BubbleToolbar } from './BubbleToolbar';
 import { LinkMenu } from './LinkMenu';
 import styles from './Editor.module.css';
@@ -10,6 +9,7 @@ import { noteExtensions } from './extensions';
 import { storeImage } from './images';
 import { SlashMenu } from './SlashMenu';
 import { createNavRelay } from './wikiLinkNode';
+import { tNotes } from '@/strings.notes';
 
 export interface EditorApi {
   clear: () => void;
@@ -78,7 +78,7 @@ export default function EditorSurface({
             .setImage({ src, alt: file.name.replace(/\.[^.]+$/, '') })
             .run();
         } catch {
-          onError(t.notes.imageFailed);
+          onError(tNotes.imageFailed);
         }
       }
     },
@@ -94,7 +94,7 @@ export default function EditorSurface({
     shouldRerenderOnTransaction: false,
     editorProps: {
       attributes: {
-        'aria-label': t.notes.editorLabel,
+        'aria-label': tNotes.editorLabel,
         'aria-multiline': 'true',
         role: 'textbox',
         spellcheck: 'true',

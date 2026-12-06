@@ -14,9 +14,10 @@ import { Badge, Button, Card, Dialog, EmptyState } from '@/ui';
 import { SignatureMark } from '@/ui/identity';
 import own from './MoveCard.module.css';
 import styles from './settings.module.css';
+import { tImporters } from '@/strings.importers';
 
 export function MoveCard() {
-  const text = t.importers;
+  const text = tImporters;
   const runs = useImportRuns();
   const toast = useUiStore((s) => s.toast);
   const [checklist, setChecklist] = useState(false);

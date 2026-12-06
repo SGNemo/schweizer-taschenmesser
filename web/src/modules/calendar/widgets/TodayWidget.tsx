@@ -9,6 +9,7 @@ import { dateTimeFormat } from '@/core/i18n/format';
 import styles from './widgets.module.css';
 import { kindLabel } from '../components/ItemRow';
 import { useTitleLabel } from '../components/ItemTitle';
+import { tCalendar } from '@/strings.calendar';
 
 /** `title`: the entry's title as the card shows it (amounts hidden with "Werte ausblenden", `useTitleLabel`). */
 const toTimeline = (
@@ -51,7 +52,7 @@ export default function TodayWidget() {
         <div className={styles.todayBody}>
           <TimelineWidget
             loading={!items}
-            empty={t.calendar.widgetEmpty}
+            empty={tCalendar.widgetEmpty}
             emptyAction={{ label: t.homeEmpty.calendar, to: '/calendar?new=1' }}
             today={open.filter((i) => i.date === day).map(row)}
             tomorrow={open.filter((i) => i.date === next).map(row)}

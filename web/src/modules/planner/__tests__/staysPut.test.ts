@@ -260,7 +260,7 @@ const cases: Case[] = [
     },
   },
   {
-    name: 'setLocked („Fest an diesem Tag“)',
+    name: 'setLocked („Bleibt am …“)',
     run: async () => setLocked(await entryOf('p3'), true, {}),
     named: ['p3'],
     did: async () => {
@@ -444,7 +444,7 @@ const cases: Case[] = [
     to: TUE,
     did: async () => {
       expect(await assignmentRepo.get(`${key('p2')}#0`)).toMatchObject({ date: MON, locked: true });
-      expect(lastToast()).toBe('Verteilt.\n1 bleibt: fest');
+      expect(lastToast()).toBe('Verteilt.\n1 bleibt am Mo');
     },
   },
   // Package 3 (planner rethink): the tab „Noch offen“ in one move – each action names its things, one undo.
@@ -481,7 +481,7 @@ const cases: Case[] = [
     toAtLeast: WED,
     did: async () => {
       expect(await assignmentRepo.get(`${key('p2')}#0`)).toMatchObject({ date: MON, locked: true });
-      expect(lastToast()).toBe('Verteilt.\n1 bleibt: fest');
+      expect(lastToast()).toBe('Verteilt.\n1 bleibt an seinem Tag');
     },
   },
   {
@@ -1224,5 +1224,58 @@ describe('package 7: hidden rows of done things', () => {
     // A row is its sync envelope (a clock per field) plus a few fields: about half a kilobyte (measured 516 B).
     expect(bytes).toBeLessThan(1024);
     // 516 B × 10 done things a day × 365 ≈ 1.8 MB a year: no clean-up needed (package 7, in the PR).
+  });
+});
+
+/**
+ * QA 7 P2 (Sven, 2026-12-02): a thing typed without a day lies on the shown day only while it fits; the rest goes to the
+ * next day with room, and the toast says why („Liegt auf Di – heute ist voll“). A day word, a deadline or a thing no day
+ * can hold keeps the old way.
+ */
+describe('QA 7 P2: laying without a day fills today only while it fits', () => {
+  beforeEach(layFour);
+  /** The day the newest task of that title lies on. */
+  const dayOf = async (title: string) => {
+    const task = (await taskRepo.active().toArray()).find((x) => x.title === title);
+    if (!task) return undefined;
+    return (await assignmentRepo.active().toArray()).find((r) => r.itemKey === key(task.id))?.date;
+  };
+  const lastToast = () => useUiStore.getState().toasts.at(-1)?.message;
+
+  it('today while it has room, then the next day with room, said in the toast', async () => {
+    // Monday (today) holds 192 plannable minutes and 60 laid: two hours still fit.
+    expect(await addFromField('Umzug 2 Std', {}, MON)).toBe(true);
+    await runsSettled();
+    expect(await dayOf('Umzug')).toBe(MON);
+    expect(lastToast()).toBe('Liegt auf Mo');
+    expect(await addFromField('Neu 45 Min', {}, MON)).toBe(true);
+    await runsSettled();
+    expect(await dayOf('Neu')).toBe(TUE);
+    expect(lastToast()).toBe('Liegt auf Di – heute ist voll');
+    const mon = (await boardOn(MON)).days.find((d) => d.date === MON)!;
+    expect(mon.over).toBe(0);
+  });
+
+  it('a day word still wins over the room; one undo takes the thing back', async () => {
+    // Three hours fit neither Monday nor Tuesday nor Wednesday (each holds a laid thing): Thursday.
+    expect(await addFromField('Umzug 3 Std', {}, MON)).toBe(true);
+    await runsSettled();
+    expect(await dayOf('Umzug')).toBe(THU);
+    expect(lastToast()).toBe('Liegt auf Do – heute ist voll');
+    expect(await addFromField('Neu 45 Min heute', {}, MON)).toBe(true);
+    await runsSettled();
+    expect(await dayOf('Neu')).toBe(MON);
+    await undoLast();
+    await runsSettled();
+    expect(await dayOf('Neu')).toBeUndefined();
+  });
+
+  it('a shown day kept free keeps the new thing (its toast says so), it does not roam', async () => {
+    expect(await setAvailable(TUE, 0, {})).toBe(true);
+    await runsSettled();
+    expect(await addFromField('Neu 45 Min', {}, TUE)).toBe(true);
+    await runsSettled();
+    expect(await dayOf('Neu')).toBe(TUE);
+    expect(lastToast()).toMatch(/frei gehalten/);
   });
 });

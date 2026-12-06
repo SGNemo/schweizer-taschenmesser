@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { t } from '@/strings';
 import { useSecurityPrefs } from '@/core/security/prefs';
 import { useUiStore } from '@/stores/ui';
 import { Button, Dialog, TextField } from '@/ui';
@@ -14,6 +13,7 @@ import {
 } from './encrypted';
 import { recordFileBackup } from './lastBackup';
 import styles from './BackupExport.module.css';
+import { tBackup } from '@/strings.backup';
 
 /** State and parts of the form; the settings lay them out inline, the dialog puts the buttons into its footer. */
 function useBackupExport(dialog?: { open: boolean; formId: string; onSaved: () => void }) {
@@ -53,10 +53,10 @@ function useBackupExport(dialog?: { open: boolean; formId: string; onSaved: () =
         backupFileName(),
         await serializeSealedBackup(await createBackup(), { readable: true }),
       );
-      if (result === 'saved') await saved(t.backup.exported);
+      if (result === 'saved') await saved(tBackup.exported);
     } catch {
       // A calm line in the form instead of a silent failure; the details never reach the screen.
-      if (live.current) setError(t.backup.exportFailed);
+      if (live.current) setError(tBackup.exportFailed);
     } finally {
       setBusy(undefined);
     }
@@ -64,7 +64,7 @@ function useBackupExport(dialog?: { open: boolean; formId: string; onSaved: () =
 
   async function exportEncrypted() {
     setError(undefined);
-    if (pass.length < MIN_BACKUP_PASSPHRASE_LENGTH) return setError(t.backup.passphraseTooShort);
+    if (pass.length < MIN_BACKUP_PASSPHRASE_LENGTH) return setError(tBackup.passphraseTooShort);
     setBusy('encrypted');
     try {
       const file = await encryptBackup(await createBackup(), pass);
@@ -74,10 +74,10 @@ function useBackupExport(dialog?: { open: boolean; formId: string; onSaved: () =
       );
       if (result === 'saved') {
         setPass('');
-        await saved(t.backup.encryptedExported);
+        await saved(tBackup.encryptedExported);
       }
     } catch {
-      if (live.current) setError(t.backup.exportFailed);
+      if (live.current) setError(tBackup.exportFailed);
     } finally {
       setBusy(undefined);
     }
@@ -85,11 +85,11 @@ function useBackupExport(dialog?: { open: boolean; formId: string; onSaved: () =
 
   const fields = (
     <>
-      <p className={styles.muted}>{t.backup.exportHint}</p>
-      <p className={styles.muted}>{t.backup.filesNote}</p>
+      <p className={styles.muted}>{tBackup.exportHint}</p>
+      <p className={styles.muted}>{tBackup.filesNote}</p>
       <TextField
-        label={t.backup.exportPassphrase}
-        hint={t.backup.exportPassphraseHint}
+        label={tBackup.exportPassphrase}
+        hint={tBackup.exportPassphraseHint}
         type="password"
         autoComplete="new-password"
         data-autofocus={inDialog || undefined}
@@ -113,20 +113,16 @@ function useBackupExport(dialog?: { open: boolean; formId: string; onSaved: () =
           ? { type: 'submit' as const, form: dialog.formId }
           : { onClick: () => void exportEncrypted() })}
       >
-        {busy === 'encrypted' ? t.backup.exporting : t.backup.encryptedExport}
+        {busy === 'encrypted' ? tBackup.exporting : tBackup.encryptedExport}
       </Button>
       {encryptedOnly ? null : (
         <Button disabled={busy !== undefined} onClick={() => void exportPlain()}>
-          {busy === 'plain'
-            ? t.backup.exporting
-            : inDialog
-              ? t.backup.exportPlain
-              : t.backup.export}
+          {busy === 'plain' ? tBackup.exporting : inDialog ? tBackup.exportPlain : tBackup.export}
         </Button>
       )}
     </>
   );
-  const plainHint = encryptedOnly ? null : <p className={styles.muted}>{t.backup.plainHint}</p>;
+  const plainHint = encryptedOnly ? null : <p className={styles.muted}>{tBackup.plainHint}</p>;
   return { fields, actions, exportEncrypted, plainHint };
 }
 
@@ -192,7 +188,7 @@ function ExportDialog({
     },
   });
   return (
-    <Dialog open={open} onClose={onClose} title={t.backup.exportTitle} footer={actions}>
+    <Dialog open={open} onClose={onClose} title={tBackup.exportTitle} footer={actions}>
       <form
         id={formId}
         className={styles.form}

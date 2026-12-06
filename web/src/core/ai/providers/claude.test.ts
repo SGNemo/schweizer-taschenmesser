@@ -48,7 +48,7 @@ describe('Claude provider', () => {
     expect(headers.get('anthropic-dangerous-direct-browser-access')).toBe('true');
     const body = JSON.parse(String(init.body)) as Record<string, unknown>;
     expect(body).toMatchObject({
-      model: 'claude-haiku-4-5',
+      model: 'claude-sonnet-5-5',
       max_tokens: 1024,
       system: 'SYSTEM',
       messages: [{ role: 'user', content: req.user }],

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Stored } from '@/core/db/types';
-import { autoTitle, exportMarkdown, expiredThreads, toTurns } from '../logic';
+import { agentDefaults, autoTitle, exportMarkdown, expiredThreads, toTurns } from '../logic';
 import type { Message, Thread } from '../schema';
 
 const msg = (id: string, role: 'user' | 'assistant', content: string, at: number, extra = {}) =>
@@ -65,5 +65,17 @@ describe('message order', () => {
   it('puts a question before its answer when they share a millisecond', () => {
     const turns = toTurns([msg('a', 'assistant', 'A', 5), msg('q', 'user', 'Q', 5)]);
     expect(turns).toEqual([{ role: 'user', content: 'Q' }]);
+  });
+});
+
+describe('agentDefaults', () => {
+  it("turns the module settings into a new chat's agent options", () => {
+    expect(agentDefaults({ defaultEffort: 'high', defaultLength: '4096' })).toEqual({
+      effort: 'high',
+      maxTokens: 4096,
+    });
+    expect(agentDefaults({ defaultEffort: '', defaultLength: '' })).toEqual({});
+    expect(agentDefaults(undefined)).toEqual({});
+    expect(agentDefaults({ defaultEffort: 'bogus' })).toEqual({});
   });
 });

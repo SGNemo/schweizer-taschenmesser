@@ -5,6 +5,7 @@ import { tDeadline } from '@/strings.deadline';
 import { cancelDeadlinesInRange, chargesInRange, missedDeadline } from './logic';
 import { subscriptionRepo } from './repo';
 import { t } from '@/strings';
+import { tSubscriptions } from '@/strings.subscriptions';
 
 /** Charges and cancellation deadlines of active subscriptions. */
 const source: CalendarSource = async (range) => {
@@ -44,7 +45,7 @@ const source: CalendarSource = async (range) => {
         kind: 'cancel',
         title: passed
           ? tDeadline.get().missedCalendar(s.name)
-          : t.subscriptions.cancelCalendar(s.name),
+          : tSubscriptions.cancelCalendar(s.name),
         date: d.deadline,
         allDay: true,
         to: '/subscriptions',

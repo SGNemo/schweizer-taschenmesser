@@ -2,12 +2,12 @@ import { useId, useRef, useState } from 'react';
 import { dateTimeFormat } from '@/core/i18n/format';
 import type { ClockState } from '@/core/platform/optimize';
 import { parseDate } from '@/core/time/dates';
-import { t } from '@/strings';
 import { Button } from '@/ui';
 import type { AnsehenRow } from '../logic/optimize';
 import { MeasureGroup } from './MeasureGroup';
 import { stateText } from './ProfilePreview';
 import styles from './Measures.module.css';
+import { tDisk } from '@/strings.disk';
 
 type Fold = [boolean, (open: boolean) => void];
 
@@ -17,7 +17,7 @@ const longDate = (date: string): string =>
 
 /** The sentence of a read-only row (never a control, never a rating). */
 function rowText(r: AnsehenRow): string | null {
-  const row = t.disk.opt.row;
+  const row = tDisk.opt.row;
   switch (r.id) {
     case 'vbs':
       if (r.state.kind === 'read' && (r.state.value === 'on' || r.state.value === 'off'))
@@ -36,7 +36,7 @@ function rowText(r: AnsehenRow): string | null {
 
 /** R4: "Nachsehen" reads the clock once (about a second); before that the row says how. */
 function ClockRow({ onRead }: { onRead: () => Promise<ClockState | null> }) {
-  const o = t.disk.opt;
+  const o = tDisk.opt;
   const id = useId();
   const [state, setState] = useState<'idle' | 'checking' | ClockState | 'failed'>('idle');
   const running = useRef(false);
@@ -99,7 +99,7 @@ export function AnsehenGroup({
   fold: Fold;
   onReadClock: () => Promise<ClockState | null>;
 }) {
-  const o = t.disk.opt;
+  const o = tDisk.opt;
   if (rows.length === 0) return null;
   return (
     <MeasureGroup id="ansehen" name={o.group.ansehen} open={fold[0]} onToggle={fold[1]}>

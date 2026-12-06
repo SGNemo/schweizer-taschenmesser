@@ -30,12 +30,13 @@ import { dayEndLabel, dayEndOf } from '../settings';
 import { noDayOf, PlanPreview, type PreviewData } from './PlanPreview';
 import { compact } from './capacity';
 import styles from '../routes/planner.module.css';
+import { tPlanner } from '@/strings.planner';
 
 type Step = 1 | 2 | 3;
 
 /** A chip's text: „keine Zeit“, „2 h“ … „ganzer Tag“ (figures through `core/i18n/format`). */
 const chipLabel = (min: number) =>
-  min === 0 ? t.planner.daySetup.noTime : min === 720 ? t.planner.day.wholeDay : compact(min);
+  min === 0 ? tPlanner.daySetup.noTime : min === 720 ? tPlanner.day.wholeDay : compact(min);
 
 /** The day ends the sheet offers (package 6): 23:00, midnight, none ('' clears the setting). */
 const DAY_END_CHIPS = ['23:00', '00:00', ''] as const;
@@ -60,7 +61,7 @@ export function DaySetup({
   dayEnd?: string;
   onClose: () => void;
 }) {
-  const s = t.planner.daySetup;
+  const s = tPlanner.daySetup;
   // The capture's targets on this device: the sheet reads a line exactly as a many-lines capture does (W23).
   // Until the module states are read every line would fall back to a ToDo: the preview waits for them.
   const { states, available, fitness, place, breaks } = useCaptureTypes();
@@ -112,7 +113,7 @@ export function DaySetup({
             ? [s.things(tasks)]
             : []),
         // A break says its own day and length, like its toast – never a sum.
-        ...breaks.map((b) => t.planner.toast.asBreak(b.label, dayName(b.date), compact(b.min))),
+        ...breaks.map((b) => tPlanner.toast.asBreak(b.label, dayName(b.date), compact(b.min))),
         // The day lines only: „Vorschlag übernommen“ would say what the moves below already show.
         ...opLines(
           ops.filter((o) => o.op !== 'replan'),
@@ -128,7 +129,7 @@ export function DaySetup({
       const noDay = noDayOf(out.result, (key) => names[key] ?? key);
       setPreview({
         data: {
-          lines: [t.planner.preview.head, ...lines],
+          lines: [tPlanner.preview.head, ...lines],
           diff: out.result.diff,
           ...(noDay.length ? { noDay } : {}),
         },
@@ -137,7 +138,7 @@ export function DaySetup({
       setStep(3);
     } catch (e) {
       if (!(e instanceof PlannerOffError)) throw e;
-      useUiStore.getState().toast(t.planner.toast.off);
+      useUiStore.getState().toast(tPlanner.toast.off);
     } finally {
       setBusy(false);
     }

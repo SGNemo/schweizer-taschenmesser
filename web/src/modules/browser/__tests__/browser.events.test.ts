@@ -5,8 +5,8 @@ import { setPlatform } from '@/core/platform';
 import type { BrowserEvent } from '@/core/platform/browser';
 import { createWebPlatform } from '@/core/platform/web';
 import { useUiStore } from '@/stores/ui';
-import { t } from '@/strings';
 import { MAX_HOSTS, useBrowserTabs } from '../tabsStore';
+import { tBrowser } from '@/strings.browser';
 
 // B1, B3 (launch review 2026-11): a page requesting from ever new hosts must not grow the tab's
 // host list without end, and a tab whose request filter could not be installed says so.
@@ -46,7 +46,7 @@ describe('browser tab events', () => {
     const seen: string[] = [];
     const stop = useUiStore.subscribe((s) => {
       const text = JSON.stringify(s);
-      if (text.includes(t.browser.unfiltered)) seen.push(text);
+      if (text.includes(tBrowser.unfiltered)) seen.push(text);
     });
     send({ event: 'unfiltered', tab: id });
     stop();

@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import type { Stored } from '@/core/db/types';
-import { t } from '@/strings';
 import { Badge, Dialog, Icon, IconButton, ItemList, ItemRow } from '@/ui';
 import { pickShoppingTarget, splitArchived } from '../logic';
 import { moveList } from '../repo';
 import type { Item, List } from '../schema';
 import { archiveWithUndo, deleteListWithUndo, ListMark } from './ListEditor';
 import styles from './ListManage.module.css';
+import { tLists } from '@/strings.lists';
 
 /**
  * "Listen verwalten": every list in tab order with its icon, kind and size. Arrows reorder, the row menu archives,
@@ -39,7 +39,7 @@ export function ManageLists({
     const to = index + step;
     if (to < 0 || to >= active.length) return;
     await moveList(l.id, step);
-    setSaid(t.lists.movedTo(l.name, to + 1, active.length));
+    setSaid(tLists.movedTo(l.name, to + 1, active.length));
     // The row was moved in the DOM: keep the focus on the arrow that was pressed.
     requestAnimationFrame(() =>
       document.querySelector<HTMLElement>(`[data-move="${l.id}:${step}"]`)?.focus(),
@@ -47,7 +47,7 @@ export function ManageLists({
   }
   const count = (id: string) => items.filter((i) => i.listId === id).length;
   const detail = (l: Stored<List>) =>
-    [t.lists.kinds[l.kind], t.lists.itemCount(count(l.id))].join(' · ');
+    [tLists.kinds[l.kind], tLists.itemCount(count(l.id))].join(' · ');
 
   const row = (l: Stored<List>, index: number, inUse: boolean) => (
     <ItemRow
@@ -60,7 +60,7 @@ export function ManageLists({
           {l.id === target?.id ? (
             <>
               {' '}
-              <Badge tone="info">{t.lists.shoppingTarget}</Badge>
+              <Badge tone="info">{tLists.shoppingTarget}</Badge>
             </>
           ) : null}
         </>
@@ -75,7 +75,7 @@ export function ManageLists({
           <span className={styles.rowActions}>
             {/* aria-disabled, not disabled: a pressed arrow at the edge keeps the focus. */}
             <IconButton
-              label={t.lists.moveUp(l.name)}
+              label={tLists.moveUp(l.name)}
               aria-disabled={index === 0}
               data-move={`${l.id}:-1`}
               onClick={() => void move(l, index, -1)}
@@ -83,7 +83,7 @@ export function ManageLists({
               <Icon name="chevronUp" />
             </IconButton>
             <IconButton
-              label={t.lists.moveDown(l.name)}
+              label={tLists.moveDown(l.name)}
               aria-disabled={index === active.length - 1}
               data-move={`${l.id}:1`}
               onClick={() => void move(l, index, 1)}
@@ -93,13 +93,13 @@ export function ManageLists({
           </span>
         ) : undefined
       }
-      menuLabel={t.lists.editListNamed(l.name)}
+      menuLabel={tLists.editListNamed(l.name)}
       menu={[
-        { id: 'edit', label: t.lists.editList, onSelect: () => onEdit(l) },
+        { id: 'edit', label: tLists.editList, onSelect: () => onEdit(l) },
         inUse
           ? {
               id: 'archive',
-              label: t.lists.archive,
+              label: tLists.archive,
               onSelect: () => {
                 archiveWithUndo(l, true);
                 onArchived(l.id);
@@ -107,12 +107,12 @@ export function ManageLists({
             }
           : {
               id: 'unarchive',
-              label: t.lists.unarchive,
+              label: tLists.unarchive,
               onSelect: () => archiveWithUndo(l, false),
             },
         {
           id: 'delete',
-          label: t.lists.deleteList,
+          label: tLists.deleteList,
           danger: true,
           onSelect: () => deleteListWithUndo(l.id),
         },
@@ -121,20 +121,20 @@ export function ManageLists({
   );
 
   return (
-    <Dialog open={open} onClose={onClose} title={t.lists.manage}>
-      <p className={styles.hint}>{t.lists.manageHint}</p>
+    <Dialog open={open} onClose={onClose} title={tLists.manage}>
+      <p className={styles.hint}>{tLists.manageHint}</p>
       <p className={styles.srOnly} role="status" aria-live="polite">
         {said}
       </p>
       <div data-testid="lists-manage">
-        <ItemList label={t.lists.tabsLabel}>{active.map((l, i) => row(l, i, true))}</ItemList>
+        <ItemList label={tLists.tabsLabel}>{active.map((l, i) => row(l, i, true))}</ItemList>
       </div>
       {archived.length > 0 ? (
-        <section className={styles.section} aria-label={t.lists.archivedTitle}>
-          <h3>{t.lists.archivedTitle}</h3>
-          <p className={styles.hint}>{t.lists.archiveHint}</p>
+        <section className={styles.section} aria-label={tLists.archivedTitle}>
+          <h3>{tLists.archivedTitle}</h3>
+          <p className={styles.hint}>{tLists.archiveHint}</p>
           <div data-testid="lists-archived">
-            <ItemList label={t.lists.archivedTitle}>
+            <ItemList label={tLists.archivedTitle}>
               {archived.map((l, i) => row(l, i, false))}
             </ItemList>
           </div>

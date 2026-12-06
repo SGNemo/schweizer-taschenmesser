@@ -5,7 +5,10 @@ import { useUiStore } from '@/stores/ui';
 import { Dialog, Icon } from '@/ui';
 import styles from './SheetList.module.css';
 
-/** "Mehr": areas that did not fit the bottom bar, then tools, library and settings. */
+/**
+ * "Mehr": first the search (QA 7 HD5: in thumb reach; it also stays at the top), then the areas that did not fit the
+ * bottom bar, tools, library and settings.
+ */
 export function MoreSheet({
   open,
   onClose,
@@ -16,6 +19,7 @@ export function MoreSheet({
   areas: NavArea[];
 }) {
   const openTools = useUiStore((s) => s.openTools);
+  const setPaletteOpen = useUiStore((s) => s.setPaletteOpen);
   const { pathname } = useLocation();
   // The place the bar's "Mehr" stands for is marked here too (M8 follow-up of 0b-8), with the bar's matching (an
   // area by its modules, as `areaOfPath`). The entry is the current location, not the page itself.
@@ -24,6 +28,20 @@ export function MoreSheet({
   return (
     <Dialog open={open} onClose={onClose} title={t.nav.more}>
       <ul className={styles.list}>
+        <li>
+          <button
+            type="button"
+            className={styles.link}
+            data-testid="more-search"
+            onClick={() => {
+              onClose();
+              setPaletteOpen(true);
+            }}
+          >
+            <Icon name="search" />
+            {t.actions.search}
+          </button>
+        </li>
         {areas.map((a) => (
           <li key={a.id}>
             <Link

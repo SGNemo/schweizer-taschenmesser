@@ -1,13 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { now } from '@/core/time/now';
 import { fetchForecast, type Forecast } from '@/core/weather/api';
+import { isStale, WEATHER_TTL_MS } from '@/core/weather/cache';
+import { pageVisible, useWeatherBeat } from '@/core/weather/clock';
 import { useWeatherRequest, type WeatherView } from '@/core/weather/useWeather';
 import { isWeatherActive, useWeatherSettings, type ExtraPlace } from '@/core/weather/settings';
 
-const LIFETIME_MS = 30 * 60 * 1000;
 /** Forecasts of the extra places, per session only (the main place keeps its persistent cache). */
 const memory = new Map<string, { at: number; forecast: Forecast }>();
 const keyOf = (p: ExtraPlace) => `${p.lat},${p.lon}`;
+/** Places asked right now: a beat during a request does not ask a second time. */
+const pending = new Set<string>();
 
 export interface ViewedForecast {
   /** Index in [main, ...extra]. */
@@ -41,24 +44,32 @@ export function useViewedForecast(requested: number): ViewedForecast {
     setFailed(undefined);
   }
 
+  // the weather clock (`core/weather/clock.ts`): an extra place shown is asked again on the hour like the main place
+  const beat = useWeatherBeat();
+  // the answer is kept even when a beat re-ran the effect meanwhile; only an unmounted hook stops listening
+  const mounted = useRef(true);
   useEffect(() => {
-    if (!target || !targetKey || !active) return;
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!target || !targetKey || !active || !pageVisible()) return;
     const hit = memory.get(targetKey);
-    if (hit && now() - hit.at < LIFETIME_MS) return;
-    let alive = true;
+    if ((hit && now() - hit.at < WEATHER_TTL_MS) || pending.has(targetKey)) return;
+    pending.add(targetKey);
     fetchForecast(target.lat, target.lon)
       .then((forecast) => {
         const entry = { at: now(), forecast };
         memory.set(targetKey, entry);
-        if (alive) setFetched({ key: targetKey, ...entry });
+        if (mounted.current) setFetched({ key: targetKey, ...entry });
       })
       .catch(() => {
-        if (alive) setFailed(targetKey);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [target, targetKey, active]);
+        if (mounted.current) setFailed(targetKey);
+      })
+      .finally(() => pending.delete(targetKey));
+  }, [target, targetKey, active, beat]);
 
   const places = settings && settings.place ? [settings.place, ...extra.map((p) => p.label)] : [];
   if (!target) return { index, places, weather: main, loading: coming };
@@ -72,7 +83,7 @@ export function useViewedForecast(requested: number): ViewedForecast {
           place: target.label,
           forecast: hit.forecast,
           at: hit.at,
-          stale: now() - hit.at >= LIFETIME_MS,
+          stale: isStale(hit.at, now()),
         }
       : undefined,
     loading: !hit && active && failed !== targetKey,

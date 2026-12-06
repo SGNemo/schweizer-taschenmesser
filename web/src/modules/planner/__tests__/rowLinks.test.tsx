@@ -128,11 +128,14 @@ describe('lead slot', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/invoices?open=inv-1&do=pay');
   });
 
-  it('the action is the first ⋯ entry, then the day steps, then „Mehr“', async () => {
+  it('the action is the first ⋯ entry, then the day steps, then „Mehr …“ (QA 7 P14: a second level)', async () => {
     draw(row({ ...invoice, links: [] }));
     fireEvent.click(screen.getByRole('button', { name: /^Aktionen für/ }));
     const items = (await screen.findAllByRole('menuitem')).map((m) => m.textContent);
-    expect(items).toEqual(['Bezahlt …', 'Verschieben …', 'Öffnen']);
+    expect(items).toEqual(['Bezahlt …', 'Verschieben …', 'Mehr …']);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Mehr …' }));
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Zurück', 'Öffnen']);
+    expect(screen.getByRole('menuitem', { name: 'Zurück' })).toHaveFocus();
   });
 
   it('an external action is never followed', () => {
@@ -168,18 +171,19 @@ describe('chip line', () => {
     expect(chips.map((c) => c.textContent)).toEqual(['Zur Mahnung', 'Aus Mail']);
     expect(chips[0]).toHaveAccessibleName('Zur Mahnung: Mahnung Stadtwerke');
     fireEvent.click(screen.getByRole('button', { name: /^Aktionen für/ }));
+    // The links stand behind „Mehr …“ (QA 7 P14).
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Mehr …' }));
     const menu = await screen.findByRole('menu');
     expect(menu).toHaveTextContent('Verknüpft · 3');
     const items = within(menu)
       .getAllByRole('menuitem')
       .map((m) => m.textContent);
     expect(items).toEqual([
-      'Bezahlt …',
-      'Verschieben …',
+      'Zurück',
+      'Öffnen',
       'Zur Mahnung: Mahnung Stadtwerke',
       'Aus Mail: Rechnung',
       'Zur Notiz: Zählerstand',
-      'Öffnen',
     ]);
   });
 
@@ -260,17 +264,21 @@ describe('helpers', () => {
     expect(isAppRoute('https://evil.example')).toBe(false);
   });
 
-  it('menu order: action, day steps, links, „Mehr“', () => {
+  it('menu order: action, day steps, then „Mehr …“ holding the rest and the links', () => {
     const f = (id: string, group?: string) => ({
       id,
       label: id,
       onSelect: () => undefined,
       ...(group ? { group } : {}),
     });
-    expect(
-      withLinks([f('move'), f('open', 'Mehr')], [f('action')], [f('l1', 'Verknüpft')]).map(
-        (i) => i.id,
-      ),
-    ).toEqual(['action', 'move', 'l1', 'open']);
+    const menu = withLinks([f('move'), f('open', 'Mehr')], [f('action')], [f('l1', 'Verknüpft')]);
+    expect(menu.map((i) => i.id)).toEqual(['action', 'move', 'more']);
+    // The second level carries no heading „Mehr“ of its own; the links keep theirs.
+    expect(menu[2]!.items?.map((i) => [i.id, i.group])).toEqual([
+      ['open', undefined],
+      ['l1', 'Verknüpft'],
+    ]);
+    // Nothing behind it: no „Mehr …“.
+    expect(withLinks([f('move')], [], []).map((i) => i.id)).toEqual(['move']);
   });
 });

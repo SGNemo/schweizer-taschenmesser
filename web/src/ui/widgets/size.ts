@@ -19,3 +19,11 @@ export const rowsFor = (size: WidgetSizeName, rows: readonly [number, number, nu
 export const WidePlaceContext = createContext<boolean>(true);
 
 export const useWidePlace = (): boolean => useContext(WidePlaceContext);
+
+/**
+ * Keys of the overview cards the person hid („Ausblenden“), set by `Home`; empty outside the overview. A card that
+ * holds another module's rows (the card „Heute“, QA round 7 H3) leaves them out when that module's own card is hidden.
+ */
+export const HiddenWidgetsContext = createContext<readonly string[]>([]);
+
+export const useHiddenWidgets = (): readonly string[] => useContext(HiddenWidgetsContext);

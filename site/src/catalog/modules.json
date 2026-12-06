@@ -72,7 +72,7 @@
       "id": "planner",
       "area": "plan",
       "status": "optional",
-      "fresh": false,
+      "fresh": true,
       "platforms": null,
       "icon": "chartGantt",
       "hue": "indigo",

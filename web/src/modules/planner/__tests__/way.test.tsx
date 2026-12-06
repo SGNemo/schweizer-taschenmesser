@@ -2,22 +2,16 @@
 /**
  * Living scenes, package 3 – the way (modules/planner.md "Variables", handoff/03-planner; 00-common "Every package
  * proves" 1, 2, 4a, 5, 6): each row of the variables table as a `wayVars` case; rule 3 (nothing planned or open reaches
- * the picture, time alone takes nothing away); measured minutes before the estimate; the strip in today's room only;
- * "Aufgeräumt" and "Bild zeigen" off draw nothing, "Ruhig" greys; a cairn settles only after the planner's own tick,
- * never with less motion. Friday 2026-10-02, invented data.
+ * the picture, time alone takes nothing away); measured minutes before the estimate. The strip in today's room is gone
+ * (QA round 7: its room goes to fixed times and deadlines); the way stays in the panorama. Friday 2026-10-02, invented
+ * data.
  */
-import { act, cleanup, render } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { PlanDoneEntry } from '@/core/modules/contributions';
-import { setNow } from '@/core/time/now';
-import { useUiStore } from '@/stores/ui';
-import { markAct, resetActs } from '@/ui/scene/act';
 import { spotScene } from '@/ui/scene/pictures';
 import { way, type WayVars } from '@/ui/scene/spots/way';
-import kit from '@/ui/scene/scene.module.css';
 import { skyGrid } from '@/ui/scene/testing';
 import type { BoardDay, BoardRow } from '../board';
-import { WayStrip } from '../components/WayStrip';
 import { measureKey } from '../measure';
 import {
   UNTIMED_STEP,
@@ -226,94 +220,5 @@ describe('rule 3 (Leitsatz 3): the picture knows nothing of what is planned or o
           last = now;
         }
     }
-  });
-});
-
-class RO {
-  constructor(private cb: () => void) {}
-  observe() {
-    this.cb();
-  }
-  disconnect() {}
-}
-
-describe('the strip in today’s room (WayStrip)', () => {
-  beforeEach(() => {
-    setNow(() => at(13));
-    resetActs();
-    vi.stubGlobal('ResizeObserver', RO);
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
-      width: 520,
-      height: 200,
-      top: 0,
-      left: 0,
-      right: 520,
-      bottom: 200,
-      x: 0,
-      y: 0,
-      toJSON: () => ({}),
-    });
-    useUiStore.getState().setPictures('playful');
-    useUiStore.getState().setPictureShown('planner', true);
-  });
-  afterEach(() => {
-    cleanup();
-    setNow();
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
-    delete document.documentElement.dataset.motion;
-    delete document.documentElement.dataset.color;
-    delete document.documentElement.dataset.pictures;
-  });
-  const strip = (day: BoardDay) => <WayStrip day={day} closed={false} />;
-
-  it('draws the way, aria-hidden, with the cairns of the done list', async () => {
-    const { findByTestId, container } = render(strip(boardDay(doneList(3, 20), 7)));
-    const pic = await findByTestId('room-way');
-    expect(pic).toHaveAttribute('aria-hidden', 'true');
-    await vi.waitFor(() => expect(container.querySelector('svg')).not.toBeNull());
-    expect(container.querySelectorAll('[data-part="walker"]')).toHaveLength(1);
-    expect(container.querySelectorAll('[data-part="stone"]').length).toBeGreaterThan(0);
-  });
-  it('"Bilder: Aufgeräumt" and "Bild zeigen" off: nothing at all', () => {
-    act(() => useUiStore.getState().setPictures('tidy'));
-    document.documentElement.dataset.pictures = 'tidy';
-    const a = render(strip(boardDay(doneList(3))));
-    expect(a.container.innerHTML).toBe('');
-    a.unmount();
-    delete document.documentElement.dataset.pictures;
-    act(() => useUiStore.getState().setPictureShown('planner', false));
-    const b = render(strip(boardDay(doneList(3))));
-    expect(b.container.innerHTML).toBe('');
-  });
-  it('"Ruhig": the same shapes in greys', async () => {
-    document.documentElement.dataset.color = 'calm';
-    const { findByTestId } = render(strip(boardDay(doneList(2))));
-    expect((await findByTestId('room-way')).className).toContain(kit.calm!);
-  });
-  it('a cairn settles only after the planner’s own tick, and never with less motion', async () => {
-    const view = render(strip(boardDay(doneList(2))));
-    await vi.waitFor(() => expect(view.container.querySelector('svg')).not.toBeNull());
-    // a third thing done without an act (a sync, another device): no arrival
-    view.rerender(strip(boardDay(doneList(3))));
-    await vi.waitFor(() =>
-      expect(view.container.querySelectorAll('[data-part="stone"]').length).toBe(1),
-    );
-    expect(view.container.querySelector('[data-new]')).toBeNull();
-    // the person's tick in the planner (`markAct('planner')` in actions.ts): the new cairn settles once
-    act(() => markAct('planner'));
-    view.rerender(strip(boardDay(doneList(4))));
-    await vi.waitFor(() => expect(view.container.querySelector('[data-new]')).not.toBeNull());
-    expect(view.getByTestId('room-way').className).toContain(kit.celebrate!);
-    view.unmount();
-    // less motion: the act changes the picture, nothing arrives
-    document.documentElement.dataset.motion = 'reduce';
-    const calm = render(strip(boardDay(doneList(4))));
-    await vi.waitFor(() => expect(calm.container.querySelector('svg')).not.toBeNull());
-    act(() => markAct('planner'));
-    calm.rerender(strip(boardDay(doneList(5))));
-    await vi.waitFor(() => expect(calm.container.querySelector('svg')).not.toBeNull());
-    expect(calm.getByTestId('room-way').className).not.toContain(kit.celebrate!);
-    expect(calm.container.querySelector('[data-new]')).toBeNull();
   });
 });

@@ -3,10 +3,10 @@
  * ticked. A rule is only created for what the user ticks, and only when the import is confirmed.
  */
 import { useState } from 'react';
-import { t } from '@/strings';
 import { Checkbox } from '@/ui';
 import type { RuleProposal } from '../rules';
 import styles from './ruleSuggestions.module.css';
+import { tFinance } from '@/strings.finance';
 
 export function RuleSuggestions({
   proposals,
@@ -20,9 +20,9 @@ export function RuleSuggestions({
 }) {
   const [, rerender] = useState(0);
   return (
-    <section className={styles.box} aria-label={t.finance.rules.title}>
-      <h4 className={styles.title}>{t.finance.rules.title}</h4>
-      <p className={styles.hint}>{t.finance.rules.hint}</p>
+    <section className={styles.box} aria-label={tFinance.rules.title}>
+      <h4 className={styles.title}>{tFinance.rules.title}</h4>
+      <p className={styles.hint}>{tFinance.rules.hint}</p>
       <ul className={styles.list}>
         {proposals.map(({ proposal, label }) => (
           <li key={proposal.match}>

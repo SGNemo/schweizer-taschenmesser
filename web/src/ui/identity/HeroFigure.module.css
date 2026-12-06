@@ -23,8 +23,8 @@
   color: var(--danger);
 }
 .unit {
-  margin-left: 0.15em;
-  font-size: 0.5em;
+  /* The space before it is a real one (`HeroFigure`). Never under 12 px, also beside the phone's small number (QA 7 K3). */
+  font-size: max(0.5em, var(--text-xs));
   font-weight: var(--weight-semibold);
   letter-spacing: 0;
 }

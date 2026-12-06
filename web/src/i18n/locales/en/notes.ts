@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { NotesStrings } from '@/strings.notes';
 
-export const notes: Strings['notes'] = {
+export const notes: Strings['notes'] & NotesStrings = {
   meta: {
     name: 'Notes',
     description:
@@ -24,7 +25,6 @@ export const notes: Strings['notes'] = {
     list: 'List',
     cards: 'Cards',
   },
-  moreMenu: 'Templates and sorting',
   templates: {
     button: 'Choose template',
     blank: 'Blank page',
@@ -45,6 +45,8 @@ export const notes: Strings['notes'] = {
   scratch: 'Scratchpad',
   scratchHint: 'For quick jottings, always at the top.',
   scratchClear: 'Clear scratchpad',
+  scratchCleared: 'Scratchpad cleared',
+  scratchMenu: 'Scratchpad: more actions',
   search: 'Search notes',
   empty: 'No notes yet.',
   emptyFiltered: 'Nothing found.',
@@ -60,7 +62,6 @@ export const notes: Strings['notes'] = {
   saving: 'Saving …',
   words: (n: number) => (n === 1 ? '1 word' : `${n} words`),
   writingMode: 'Writing mode',
-  writingModeOff: 'Leave writing mode',
   fullscreen: 'Full screen',
   pages: 'Pages',
   back: 'Back to the list',

@@ -21,3 +21,9 @@ docs/archive/
 *.png
 *.icns
 *.ico
+# Frozen locales (docs/i18n/FROZEN.md): never edited, only echo the same keys as `en`; ~1.6 MB of grep noise.
+web/src/i18n/locales/es/
+web/src/i18n/locales/fr/
+web/src/i18n/locales/pt-BR/
+# Generated licence list (148 KB, one line per package)
+web/src/core/about/licenses.json

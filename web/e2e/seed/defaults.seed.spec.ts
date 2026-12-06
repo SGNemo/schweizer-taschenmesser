@@ -64,7 +64,9 @@ test('a new desktop installation shows lists, budgets, downloads, routines and d
   const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
   for (const area of ['Haushalt', 'Geld', 'System'])
     await expect(nav.getByText(area, { exact: true }).first(), area).toBeVisible();
-  expect(await stored(page)).toEqual({ meta: 6, rows: 0 });
+  // Set 7 (QA round 7, P1): the planner joins the set.
+  await expect(moduleSwitch(page, 'planner')).toBeChecked();
+  expect(await stored(page)).toEqual({ meta: 7, rows: 0 });
 });
 
 test('a new installation in the browser gets lists and budgets; downloads does not exist there', async ({
@@ -73,7 +75,8 @@ test('a new installation in the browser gets lists and budgets; downloads does n
   await fresh(page, { set: true, desktop: false });
   await expect(moduleSwitch(page, 'lists')).toBeChecked();
   await expect(moduleSwitch(page, 'budgets')).toBeChecked();
-  await expect(page.getByTestId('module-downloads')).toHaveCount(0);
+  // Listed as „Nur am PC“ since QA round 7 (M13), but never with a switch.
+  await expect(moduleSwitch(page, 'downloads')).toHaveCount(0);
   // Set 6: device status exists on every platform, so the area System is there without the desktop app.
   await expect(moduleSwitch(page, 'device')).toBeChecked();
 });

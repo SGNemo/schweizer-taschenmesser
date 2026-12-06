@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { focus as enFocus } from '@/i18n/locales/en/focus';
 import { planner as enPlanner } from '@/i18n/locales/en/planner';
 import { t, type Strings } from '@/strings';
+import { tPlanner } from '@/strings.planner';
+import type { PlannerStrings } from '@/strings.planner';
 
 /** Counts over days, praise, streaks, yesterday, „only n“. „Tage“ alone is allowed (D6 „Auf die nächsten Tage …“). */
 const FORBIDDEN =
@@ -34,7 +36,10 @@ function texts(value: unknown, path: string, out: [string, string][] = []): [str
 const pick = <T extends object>(o: T, keys: readonly (keyof T)[]) =>
   Object.fromEntries(keys.map((k) => [k, o[k]]));
 
-const blocks = (lang: { planner: Strings['planner']; focus: Strings['focus'] }) => ({
+const blocks = (lang: {
+  planner: Strings['planner'] & PlannerStrings;
+  focus: Strings['focus'];
+}) => ({
   'planner.done': lang.planner.done,
   'planner.close': lang.planner.close,
   'focus.progress': pick(lang.focus.progress, ['wrapRest', 'wrapRestLine']),
@@ -49,7 +54,7 @@ const blocks = (lang: { planner: Strings['planner']; focus: Strings['focus'] }) 
 });
 
 const langs = {
-  de: blocks({ planner: t.planner, focus: t.focus }),
+  de: blocks({ planner: { ...t.planner, ...tPlanner }, focus: t.focus }),
   en: blocks({ planner: enPlanner, focus: enFocus }),
 };
 
@@ -86,6 +91,6 @@ describe.each(Object.entries(langs))('%s', (lang, set) => {
 });
 
 it('the D6 line „Auf die nächsten Tage verteilen“ passes (the word „Tage“ is no count)', () => {
-  expect(t.planner.close.spread).toBe('Auf die nächsten Tage verteilen');
-  expect(FORBIDDEN.test(t.planner.close.spread)).toBe(false);
+  expect(tPlanner.close.spread).toBe('Auf die nächsten Tage verteilen');
+  expect(FORBIDDEN.test(tPlanner.close.spread)).toBe(false);
 });

@@ -1,8 +1,8 @@
 import { Link } from 'react-router';
 import { useLinks } from '@/core/entitylinks';
-import { t } from '@/strings';
 import { Icon } from '@/ui';
 import styles from '../routes/calendar.module.css';
+import { tCalendar } from '@/strings.calendar';
 
 /**
  * „Vorbereitung: Unterlagen mitnehmen · erledigt“ (planner hub S5, P52): the ToDos that link to this event – made
@@ -19,7 +19,7 @@ export function EventTodos({ eventId, onLeave }: { eventId: string; onLeave?: ()
       : [],
   );
   if (todos.length === 0) return null;
-  const p = t.calendar.preparation;
+  const p = tCalendar.preparation;
   return (
     <ul className={styles.itemList} aria-label={p.label} data-testid="event-todos">
       {todos.map((todo) => (

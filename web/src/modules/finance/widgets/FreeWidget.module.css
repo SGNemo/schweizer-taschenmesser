@@ -126,6 +126,12 @@
 .doneChips {
   flex-basis: 100%;
 }
+/* On the grey strip the shared chip (grey on grey) read as text (QA 7 G3): an edge and the card's ground. */
+.doneChips button {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
 .payNote {
   display: flex;
   flex-wrap: wrap;

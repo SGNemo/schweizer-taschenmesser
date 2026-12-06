@@ -1,12 +1,12 @@
 import { formatNumber } from '@/core/i18n/format';
-import { t } from '@/strings';
 import { KpiWidget } from '@/ui';
 import { useSummary } from './useSummary';
+import { tFeeds } from '@/strings.feeds';
 
 /** Home-screen widget: how many feeds are subscribed, with the number of groups as context. */
 export default function SummaryWidget() {
   const summary = useSummary();
-  const s = t.feeds.widget;
+  const s = tFeeds.widget;
   return (
     <KpiWidget
       loading={!summary}

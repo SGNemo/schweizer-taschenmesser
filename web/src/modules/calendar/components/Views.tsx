@@ -17,6 +17,7 @@ import { TimeGrid } from './TimeGrid';
 import { useCalendars } from './CalendarsBar';
 import { categoryColor } from '@/ui';
 import styles from '../routes/calendar.module.css';
+import { tCalendar } from '@/strings.calendar';
 
 interface ViewProps {
   date: string;
@@ -114,7 +115,7 @@ export function MonthView({ date, items, onPickDay, onOpenItem, holidays }: View
         <thead>
           <tr>
             <th scope="col" className={styles.weekNo}>
-              {t.calendar.weekNoShort}
+              {tCalendar.weekNoShort}
             </th>
             {(weekStart === 7 ? [7, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 7]).map((wd) => (
               <th key={wd} scope="col">
@@ -142,8 +143,8 @@ export function MonthView({ date, items, onPickDay, onOpenItem, holidays }: View
                       type="button"
                       className={styles.dayNum}
                       aria-label={
-                        t.calendar.dayLabel(formatDay(d, 'EEEE, d. MMMM'), list.length) +
-                        (holiday ? `, ${t.calendar.holidays[holiday]}` : '')
+                        tCalendar.dayLabel(formatDay(d, 'EEEE, d. MMMM'), list.length) +
+                        (holiday ? `, ${tCalendar.holidays[holiday]}` : '')
                       }
                       onClick={() => onPickDay(d)}
                     >
@@ -151,12 +152,12 @@ export function MonthView({ date, items, onPickDay, onOpenItem, holidays }: View
                     </button>
                     {holiday ? (
                       wide ? (
-                        <span className={styles.cellHoliday} title={t.calendar.holidayLabel}>
-                          {t.calendar.holidays[holiday]}
+                        <span className={styles.cellHoliday} title={tCalendar.holidayLabel}>
+                          {tCalendar.holidays[holiday]}
                         </span>
                       ) : (
                         <FitText className={styles.cellHoliday}>
-                          {t.calendar.holidays[holiday]}
+                          {tCalendar.holidays[holiday]}
                         </FitText>
                       )
                     ) : null}
@@ -168,7 +169,7 @@ export function MonthView({ date, items, onPickDay, onOpenItem, holidays }: View
                           // and screen reader (a tooltip never shows on focus or touch).
                           const about = [
                             kindLabel(i.kind),
-                            calendar ? t.calendar.inCalendar(calendar) : null,
+                            calendar ? tCalendar.inCalendar(calendar) : null,
                             i.done ? t.groups.done : null,
                           ]
                             .filter(Boolean)
@@ -202,7 +203,7 @@ export function MonthView({ date, items, onPickDay, onOpenItem, holidays }: View
                               className={styles.more}
                               onClick={() => onPickDay(d)}
                             >
-                              {t.calendar.more(list.length - limit)}
+                              {tCalendar.more(list.length - limit)}
                             </button>
                           </li>
                         ) : null}
@@ -210,13 +211,14 @@ export function MonthView({ date, items, onPickDay, onOpenItem, holidays }: View
                     ) : list.length > 0 ? (
                       <>
                         <FitText className={styles.cellLabel}>{label(list[0]!.title)}</FitText>
-                        <span className={styles.dots} aria-hidden="true">
-                          {list.slice(0, 3).map((i) => (
-                            <KindMark key={`${i.source}:${i.id}`} item={i} />
-                          ))}
+                        {/* QA 7 HD5: one to three marks; from four on the number alone, no „+n“. The day's
+                            button names the count in words. */}
+                        <span className={styles.dots} aria-hidden="true" data-testid="month-dots">
                           {list.length > 3 ? (
-                            <span className={styles.dotsMore}>{`+${list.length - 3}`}</span>
-                          ) : null}
+                            <span className={styles.dotsMore}>{list.length}</span>
+                          ) : (
+                            list.map((i) => <KindMark key={`${i.source}:${i.id}`} item={i} />)
+                          )}
                         </span>
                       </>
                     ) : null}
@@ -272,11 +274,11 @@ export function WeekView({
                 {formatDay(d, 'EEEE, d. MMMM')}
               </button>
               {holidays?.get(d) ? (
-                <span className={styles.holidayTag}>{t.calendar.holidays[holidays.get(d)!]}</span>
+                <span className={styles.holidayTag}>{tCalendar.holidays[holidays.get(d)!]}</span>
               ) : null}
             </h3>
             {empty ? (
-              <span className={styles.muted}>{t.calendar.nothing}</span>
+              <span className={styles.muted}>{tCalendar.nothing}</span>
             ) : (
               <ul className={styles.itemList}>
                 {list.map((i) => (
@@ -321,8 +323,8 @@ export function DayView({
     <div>
       {/* B6: an empty day is one sentence and one verb; a day with entries has no second "add" (rule 4). */}
       {items.length === 0 ? (
-        <EmptyState compact title={t.calendar.nothing}>
-          <Button onClick={() => onAdd(date)}>{t.calendar.emptyAction}</Button>
+        <EmptyState compact title={tCalendar.nothing}>
+          <Button onClick={() => onAdd(date)}>{tCalendar.emptyAction}</Button>
         </EmptyState>
       ) : null}
       <ul className={styles.itemList}>

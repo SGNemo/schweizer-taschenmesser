@@ -20,10 +20,11 @@ import {
 import type { PlanPanelProps } from '@/core/modules/types';
 import { DATE_RE, formatDay } from '@/core/time/dates';
 import { undoableWithToast } from '@/core/undo/withToast';
-import { t } from '@/strings';
 import { Checkbox, PanelLine, PanelLines } from '@/ui';
 import { eventRepo } from '../repo';
 import { eventIdOf } from '../views';
+import { tCalendar } from '@/strings.calendar';
+import { tTodos } from '@/strings.todos';
 
 /** The event and the day of the item; an id of another shape is the event itself on its own start day. */
 function parts(id: string): { eventId: string; date?: string } {
@@ -33,7 +34,7 @@ function parts(id: string): { eventId: string; date?: string } {
 
 /** Ticks a linked ToDo off: the ToDos module's own close, asked over the bus, inside one undoable action. */
 async function tick(todoId: string): Promise<void> {
-  const word = t.todos.markedDone;
+  const word = tTodos.markedDone;
   await undoableWithToast(word, word, () => bus.emit('todo.doneRequested', { id: todoId }));
 }
 
@@ -64,7 +65,7 @@ export default function CalendarPlanPanel({ id }: PlanPanelProps) {
         ? [{ key: l.id, id: l.other.id, title: l.state.title, done: !!l.state.done }]
         : [],
     );
-  const p = t.calendar.preparation;
+  const p = tCalendar.preparation;
   const group = (label: string, items: ReturnType<typeof linked>) =>
     items.length > 0 ? (
       <>

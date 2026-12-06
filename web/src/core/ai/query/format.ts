@@ -25,3 +25,9 @@ export function formatFieldValue(type: AiFieldType, value: unknown): string | un
   if (Array.isArray(value)) return value.join(', ');
   return String(value);
 }
+
+/** Display name of a collection, in the language of the interface (the schema's own label is German, for the model). */
+export function collectionLabel(moduleId: string, collection: string, fallback: string): string {
+  const labels = t.ai.collectionLabels as Record<string, string>;
+  return labels[`${moduleId}.${collection}`] ?? fallback;
+}

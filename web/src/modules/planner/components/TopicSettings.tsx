@@ -10,9 +10,10 @@ import { topicRepo } from '../repo';
 import { TOPIC_TITLE_MAX } from '../schema';
 import { deleteTopic, renameTopic } from '../topic';
 import styles from '../routes/planner.module.css';
+import { tPlanner } from '@/strings.planner';
 
 export function TopicSettings() {
-  const p = t.planner.topic;
+  const p = tPlanner.topic;
   const topics = useLiveQuery(
     async () =>
       (await topicRepo.active().toArray()).sort((a, b) =>

@@ -3,6 +3,7 @@ import type { ImportCandidate, ImporterRuntime } from '@/core/importer/types';
 import { t } from '@/strings';
 import { PACKING_TEMPLATES, parseEntry, type PackingTemplate } from './logic';
 import { itemRepo, listRepo, shoppingTargetId } from './repo';
+import { tLists } from '@/strings.lists';
 
 const key = (a: string, b = '') => `${a.trim().toLowerCase()}/${b.trim().toLowerCase()}`;
 const s = t.onboarding.lists;
@@ -11,7 +12,7 @@ const runtime: ImporterRuntime = {
   async parse(id, input, ctx) {
     if (id === 'text' && input.kind === 'text') {
       const listId = await shoppingTargetId();
-      const listName = (await listRepo.get(listId))?.name ?? t.lists.defaultShopping;
+      const listName = (await listRepo.get(listId))?.name ?? tLists.defaultShopping;
       return {
         candidates: parseLines(input.text, { max: 500 }).map((line, i): ImportCandidate => {
           const { name, quantity } = parseEntry(line);

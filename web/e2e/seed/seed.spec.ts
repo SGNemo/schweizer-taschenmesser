@@ -65,12 +65,15 @@ seededTest.describe('Dev-Preview test data: shown everywhere, removed completely
     // sees "no empty widget" whatever the data is: wait until no widget shows its skeleton any more.
     const widgets = page.locator('[data-testid^="widget-"]');
     await expect(widgets.locator('[class*="skeleton"]')).toHaveCount(0);
-    // No widget falls back to its empty state, except the two modules without test data (`seed.none:
-    // 'live-data'`): the weather needs a place, music an account.
+    // No widget falls back to its empty state. The two modules without test data (`seed.none: 'live-data'`) – the
+    // weather needs a place, music an account – stand in the row „Noch einzurichten“ instead (QA round 7 H1).
     const empty = await widgets
       .filter({ has: page.locator('[class*="emptyTitle"]') })
       .evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')).sort());
-    expect(empty).toEqual(['widget-music:player', 'widget-weather:today']);
+    expect(empty).toEqual([]);
+    const row = page.getByTestId('home-setup-row');
+    await expect(row.getByTestId('home-setup-weather:today')).toBeVisible();
+    await expect(row.getByTestId('home-setup-music:player')).toBeVisible();
 
     // In-app navigation, as a click in the sidebar does (a full page load per module took 13 s of the budget). The
     // heading of the page before is gone once the next page is there.

@@ -31,13 +31,26 @@ export const BASE_SYSTEM =
 
 const MAX_TOKENS_LOCAL = 800;
 const MAX_TOKENS_CLOUD = 1024;
+/** Thinking eats into the output limit; below this a thinking answer would be cut short. */
+const MIN_TOKENS_THINKING = 8192;
+
+/** Output limit of a cloud turn from the chat's agent options. */
+export function cloudMaxTokens(thread: Pick<Thread, 'maxTokens' | 'thinking'>): number {
+  const base = thread.maxTokens ?? MAX_TOKENS_CLOUD;
+  return thread.thinking ? Math.max(base, MIN_TOKENS_THINKING) : base;
+}
 
 export interface ReplyOptions {
   /** The configured providers as a router; undefined = none set up. */
   provider?: AiProvider;
   signal?: AbortSignal;
-  /** Pieces of the answer while the local model writes (the cloud answers in one piece). */
+  /** Pieces of the answer while the model writes (local model, and providers that stream). */
   onToken?: (piece: string) => void;
+  /**
+   * "Mit anderem Modell neu generieren": model for this one answer instead of the chat's. The chat
+   * stays with its provider (pin) – only a model of that provider is asked.
+   */
+  model?: string;
 }
 
 /** Messages of a chat in order. */
@@ -69,11 +82,13 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
     : BASE_SYSTEM;
 
   let text: string;
-  let usage: { inputTokens: number; outputTokens: number };
+  let usage: { inputTokens: number; outputTokens: number; cacheReadTokens?: number };
   let model: string;
   let stage: 'local' | 'cloud';
   let costUsd: number | undefined;
   let providerLabel: string | undefined;
+  let thinking: string | undefined;
+  let effort: Thread['effort'];
 
   try {
     if (thread.engine === 'local') {
@@ -106,7 +121,15 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
         user: last.content,
         tools: [],
         signal: opts.signal,
-        maxTokens: MAX_TOKENS_CLOUD,
+        ...(opts.onToken ? { onToken: opts.onToken } : {}),
+        maxTokens: cloudMaxTokens(thread),
+        // Agent options of this chat; a provider ignores what it does not support.
+        ...(opts.model?.trim() || thread.model
+          ? { model: opts.model?.trim() || thread.model }
+          : {}),
+        ...(thread.effort ? { effort: thread.effort } : {}),
+        ...(thread.thinking ? { thinking: true } : {}),
+        cache: true,
       });
       await recordAttempts(response.attempts);
       text = response.text.trim();
@@ -115,6 +138,8 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
       stage = 'cloud';
       costUsd = response.costUsd;
       providerLabel = response.providerLabel;
+      thinking = response.thinking;
+      effort = thread.effort;
       if (
         response.providerId &&
         (response.providerId !== thread.providerId || response.providerRef !== thread.providerRef)
@@ -178,11 +203,18 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
     ...(providerLabel ? { providerLabel } : {}),
     tokensIn: usage.inputTokens,
     tokensOut: usage.outputTokens,
+    ...(usage.cacheReadTokens ? { tokensCached: usage.cacheReadTokens } : {}),
+    ...(costUsd !== undefined ? { costUsd } : {}),
+    ...(effort ? { effort } : {}),
+    ...(thinking ? { thinking } : {}),
   });
   const first = stored.find((m) => m.role === 'user');
   await threadRepo.update(threadId, {
     tokensIn: thread.tokensIn + usage.inputTokens,
     tokensOut: thread.tokensOut + usage.outputTokens,
+    ...(usage.cacheReadTokens
+      ? { tokensCached: (thread.tokensCached ?? 0) + usage.cacheReadTokens }
+      : {}),
     costUsd: thread.costUsd + (costUsd ?? 0),
     ...(thread.autoTitle && first ? { title: autoTitle(first.content) } : {}),
   });

@@ -9,11 +9,11 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { PanelGone, PanelLoading, PanelNote, PlanPanelFoot } from '@/core/modules/PlanPanelHost';
 import type { PlanPanelProps } from '@/core/modules/types';
-import { t } from '@/strings';
 import { PanelLine, PanelLines } from '@/ui';
 import { parseRowId } from '../cancelStep';
 import { subscriptionRepo } from '../repo';
 import { CancelStep, shortDay } from './CancelStep';
+import { tSubscriptions } from '@/strings.subscriptions';
 
 export default function SubscriptionPlanPanel({ id, compact }: PlanPanelProps) {
   const row = parseRowId(id);
@@ -23,7 +23,7 @@ export default function SubscriptionPlanPanel({ id, compact }: PlanPanelProps) {
   );
   if (sub === undefined) return <PanelLoading />;
   if (sub === null || !row) return <PanelGone />;
-  const c = t.subscriptions.cancelStep;
+  const c = tSubscriptions.cancelStep;
   // Decided here or elsewhere meanwhile: said once, the row leaves with the next reading.
   if (sub.recurrence.until || sub.keptDeadline === row.deadline.date)
     return (

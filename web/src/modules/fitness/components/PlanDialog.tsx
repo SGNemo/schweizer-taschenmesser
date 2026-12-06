@@ -1,11 +1,11 @@
 import type { Stored } from '@/core/db/types';
 import { undoableWithToast } from '@/core/undo/withToast';
-import { t } from '@/strings';
 import { Button, Dialog, ItemList, ItemRow } from '@/ui';
 import { PRESETS, presetTemplates, weekdayOrder, type PresetId } from '../plan';
 import { templateRepo } from '../repo';
 import type { Template } from '../schema';
 import styles from '../fitness.module.css';
+import { tFitness } from '@/strings.fitness';
 
 /**
  * „Trainingsplan“ (deep package 3): weekdays per template as seven toggles, saved on every tap; three
@@ -22,7 +22,7 @@ export function PlanDialog({
   weekStart: 1 | 7;
   onClose: () => void;
 }) {
-  const p = t.fitness.plan;
+  const p = tFitness.plan;
   const order = weekdayOrder(weekStart);
 
   async function toggle(id: string, wd: number) {

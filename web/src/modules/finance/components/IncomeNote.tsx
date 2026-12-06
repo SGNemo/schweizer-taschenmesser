@@ -23,6 +23,7 @@ import {
 } from '../income';
 import { shortDate } from './Amounts';
 import styles from '../widgets/FreeWidget.module.css';
+import { tFinance } from '@/strings.finance';
 
 export function IncomeNote({
   root,
@@ -65,7 +66,7 @@ export function IncomeNote({
         },
       },
       'check',
-      { label: t.finance.capture.change, run: () => onEdit(occurrenceId(root, due)) },
+      { label: tFinance.capture.change, run: () => onEdit(occurrenceId(root, due)) },
     );
     onSettled();
   }

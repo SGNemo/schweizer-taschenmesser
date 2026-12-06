@@ -6,6 +6,7 @@ import { t } from '@/strings';
 import { Amount, DueList, SensitiveValue } from '@/ui';
 import { nextCharge, pickTotals, sortSubscriptions, totalsByCurrency } from '../logic';
 import { subscriptionRepo } from '../repo';
+import { tSubscriptions } from '@/strings.subscriptions';
 
 export default function NextChargesWidget() {
   const subs = useLiveQuery(
@@ -23,7 +24,7 @@ export default function NextChargesWidget() {
   const note = [
     t.subscriptions.ext.head.context(subs?.length ?? 0, 0),
     first?.charge
-      ? `${t.subscriptions.nextCharge}: ${first.s.name} · ${formatDay(first.charge, 'd. MMM')}`
+      ? `${tSubscriptions.nextCharge}: ${first.s.name} · ${formatDay(first.charge, 'd. MMM')}`
       : '',
   ]
     .filter(Boolean)
@@ -31,7 +32,7 @@ export default function NextChargesWidget() {
   return (
     <DueList
       loading={!subs}
-      empty={t.subscriptions.widgetEmpty}
+      empty={tSubscriptions.widgetEmpty}
       emptyAction={{ label: t.homeEmpty.subscriptions, to: '/subscriptions?new=1' }}
       summary={
         // The sum of what still runs (an ended one no longer counts) and the next charge by name; when nothing

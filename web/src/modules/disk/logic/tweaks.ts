@@ -62,7 +62,7 @@ export function isMicrosoftSource(url: string): boolean {
  */
 export const joinNames = (names: readonly string[]): string => names.join(', ');
 
-/** The sentences "Alle zurücksetzen" answers with (from `t.disk.tweaks`). */
+/** The sentences "Alle zurücksetzen" answers with (from `tDisk.tweaks`). */
 export interface ResetTexts {
   resetDone: (names: string) => string;
   resetKept: (names: string) => string;

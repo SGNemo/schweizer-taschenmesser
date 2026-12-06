@@ -123,6 +123,12 @@ export const tLegal = defineBundle(
         to: 'NOAA Space Weather Prediction Center (services.swpc.noaa.gov).',
         when: 'Höchstens alle 3 Stunden, nur solange „Mond und Himmelsereignisse“ an ist und von deinem Hauptort aus überhaupt Polarlicht zu sehen sein kann.',
       },
+      'clock-weather': {
+        title: 'Uhr: Wetter bei Orten (optional)',
+        what: 'Für jeden Ort der Uhr mit einer Position (aus Nemos Städteliste, ohne Ortssuche im Netz, oder beim Import mitgegeben) diese Position, auf etwa zehn Kilometer gerundet, um Temperatur und Wetterlage von jetzt abzufragen. Nicht der Name, den du dem Ort gibst, keine Einträge; open-meteo.com sieht deine IP-Adresse und die üblichen Verbindungsdaten. Die Werte bleiben auf diesem Gerät.',
+        to: 'open-meteo.com (Vorhersage; kostenlos, ohne Schlüssel).',
+        when: 'Nur wenn du „Wetter bei Orten zeigen“ in den Einstellungen der Uhr einschaltest (standardmäßig aus; der Schalter gilt mit Sync auf all deinen Geräten, jedes zeigt vorher einmal den Hinweis) und der Schalter „Wetter auf der Übersicht“ unter Verbindungen → Wetter an ist: höchstens einmal pro Stunde und Ort, nur solange die Seite der Uhr offen ist, nie im Hintergrund.',
+      },
       maps: {
         title: 'Karten & Orte (optional)',
         what: 'Beim Öffnen der Karte die Kartenkacheln des gezeigten Ausschnitts (Zoomstufe und Kachelnummern, daraus lässt sich ablesen, welches Gebiet du ansiehst); bei der Ortssuche der eingetippte Suchbegriff (erst, wenn deine eigene Karte nichts dazu kennt, oder auf „Online weitersuchen“); beim Erzeugen einer eigenen Karte die Koordinaten jedes Teilstücks des gewählten Gebiets. Gespeicherte Orte und Routen bleiben auf dem Gerät und gehen nie an die KI.',
@@ -235,6 +241,13 @@ export const tLegal = defineBundle(
         body: [
           'Beim Suchen geht der Ortsname, danach etwa alle 30 Minuten die auf etwa einen Kilometer gerundete Position deines Ortes an open-meteo.com und, für amtliche Warnungen in Deutschland, an den Deutschen Wetterdienst. Nie deine Einträge.',
           'Ohne gewählten Ort wird nichts abgefragt. Du kannst die Anzeige jederzeit ausschalten oder den Ort entfernen.',
+        ],
+      },
+      'clock-weather': {
+        title: 'Die Uhr fragt das Wetter deiner Orte ab',
+        body: [
+          'Für jeden Ort mit einer Position (aus Nemos Städteliste oder beim Import mitgegeben) geht diese Position, auf etwa zehn Kilometer gerundet, an open-meteo.com, höchstens einmal pro Stunde und nur solange die Seite offen ist. Nie die Namen deiner Orte, nie deine Einträge.',
+          'Orte ohne Position (etwa nur eine Zeitzone) bekommen kein Wetter. Ausschalten kannst du es jederzeit in den Einstellungen der Uhr.',
         ],
       },
       maps: {
@@ -421,6 +434,12 @@ export const tLegal = defineBundle(
           to: 'NOAA Space Weather Prediction Center (services.swpc.noaa.gov).',
           when: 'At most every 3 hours, only while “Moon and sky events” is on and an aurora can be seen from your main place at all.',
         },
+        'clock-weather': {
+          title: 'Clock: weather at places (optional)',
+          what: 'For every clock place with a position (from Nemo’s city list, no online place search, or given on import), that position rounded to about ten kilometres, to ask for the temperature and conditions right now. Not the name you give the place, no entries; open-meteo.com sees your IP address and the usual connection data. The values stay on this device.',
+          to: 'open-meteo.com (forecast; free, no key).',
+          when: 'Only when you switch on “Show weather at places” in the clock settings (off by default; with sync the switch applies to all your devices, each shows the notice once first) and the switch “Weather on the Overview” is on under Connections → Weather: at most once an hour per place, only while the clock page is open, never in the background.',
+        },
         maps: {
           title: 'Maps & places (optional)',
           what: 'When you open the map, the map tiles of the shown area (zoom level and tile numbers, which reveal the area you look at); for the place search, the search term you typed (only once your own map knows nothing about it, or on “Online weitersuchen”); when you build your own map, the coordinates of every piece of the chosen area. Saved places and routes stay on the device and never go to the AI.',
@@ -533,6 +552,13 @@ export const tLegal = defineBundle(
           body: [
             'When you search, the place name goes to open-meteo.com; after that, about every 30 minutes, the position of your place rounded to about a kilometre, and for official warnings in Germany also to the Deutscher Wetterdienst. Never your entries.',
             'Without a chosen place nothing is requested. You can switch the line off or remove the place at any time.',
+          ],
+        },
+        'clock-weather': {
+          title: 'The clock asks for the weather at your places',
+          body: [
+            'For every place with a position (from Nemo’s city list or given on import), that position, rounded to about ten kilometres, goes to open-meteo.com, at most once an hour and only while the page is open. Never the names of your places, never your entries.',
+            'Places without a position (such as a bare time zone) get no weather. You can switch it off any time in the clock settings.',
           ],
         },
         maps: {

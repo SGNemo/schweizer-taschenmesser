@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { getPlatform } from '@/core/platform';
 import { useUiStore } from '@/stores/ui';
-import { availableManifestsFor } from './registry';
+import { availableManifestsFor, isAvailableOn, visibleManifests } from './registry';
 import type { ModuleManifest } from './types';
 
 /**
@@ -46,5 +46,21 @@ export function useCatalogManifests(
   return useMemo(
     () => catalogManifests({ showPreview, isEnabled: (id) => Boolean(states?.[id]) }),
     [showPreview, states],
+  );
+}
+
+/**
+ * Modules only the desktop app has, on the web or Android: the library lists them as „Nur am PC“
+ * (QA round 7, M13), without a switch. Never part of routes, states or counts.
+ */
+export function pcOnlyManifests(ctx: MaturityContext): readonly ModuleManifest[] {
+  const kind = getPlatform().kind;
+  if (kind === 'desktop') return [];
+  return visibleManifests.filter(
+    (m) =>
+      m.platforms?.length === 1 &&
+      m.platforms[0] === 'desktop' &&
+      !isAvailableOn(m, kind) &&
+      isVisible(m, ctx),
   );
 }

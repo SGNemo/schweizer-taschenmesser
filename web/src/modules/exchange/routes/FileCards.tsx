@@ -3,7 +3,6 @@ import { dateTimeFormat } from '@/core/i18n/format';
 import type { ExchangeFile, ExchangeFolder, ExchangeService } from '@/core/platform/types';
 import { now } from '@/core/time/now';
 import { queuedLines } from '@/core/exchange/lines';
-import { t } from '@/strings';
 import { Button, Icon, IconButton, Progress } from '@/ui';
 import {
   fileLine,
@@ -21,6 +20,7 @@ import {
 } from '../files';
 import { refreshFiles } from '../services';
 import styles from '../exchange.module.css';
+import { tExchange } from '@/strings.exchange';
 
 /** Incoming files that still wait for an answer of this page. */
 export function askingOf(files: ExchangeFile[]): ExchangeFile[] {
@@ -82,7 +82,7 @@ export function AskingBar({
   if (asking.length < 2) return null;
   return (
     <div className={styles.askingBar}>
-      <span>{t.exchange.files.asking(asking.length)}</span>
+      <span>{tExchange.files.asking(asking.length)}</span>
       <Button
         variant="primary"
         onClick={() => {
@@ -98,7 +98,7 @@ export function AskingBar({
             .then(() => refreshFiles(ex));
         }}
       >
-        {t.exchange.files.actions.acceptAll(asking.length)}
+        {tExchange.files.actions.acceptAll(asking.length)}
       </Button>
     </div>
   );
@@ -125,7 +125,7 @@ export function FileCard({
   /** Opens the dialog again (an outgoing file that is gone); `lead` stays above what it says. */
   onPick: (lead?: string) => void;
 }) {
-  const s = t.exchange.files;
+  const s = tExchange.files;
   const thumb = useThumb(ex, file);
   const incoming = file.direction === 'in';
   const image = isImage(file);
@@ -140,16 +140,16 @@ export function FileCard({
     ).format(at);
   }, [file.at]);
   const from = !incoming
-    ? t.exchange.from.you
+    ? tExchange.from.you
     : side === 'pc'
-      ? t.exchange.from.phone
-      : t.exchange.from.pc;
+      ? tExchange.from.phone
+      : tExchange.from.pc;
   const line = fileLine(file, side, answered.has(file.token) && file.state === 'asking', streaming);
   const named = (label: string) => `${label}: ${file.name}`;
   const running = file.state === 'receiving' || file.state === 'sending';
   const done = incoming && file.state === 'done';
   const other = done && file.risk === 'other';
-  const act = (work: () => Promise<unknown>, fail: string = t.exchange.files.failed) => {
+  const act = (work: () => Promise<unknown>, fail: string = tExchange.files.failed) => {
     onProblem(null);
     void work()
       .then(() => refreshFiles(ex))
@@ -257,7 +257,7 @@ export function FileCard({
                 void ex
                   .saveFileAs(file.token)
                   .then((saved) => onProblem(saved ? s.saveDone : null))
-                  .catch(() => onProblem(t.exchange.files.failed));
+                  .catch(() => onProblem(tExchange.files.failed));
               }}
             >
               {s.actions.save}
@@ -317,7 +317,7 @@ export function FileCard({
 
 /** PC: where received files land, and the way to another folder. */
 export function FolderLine({ ex }: { ex: ExchangeService }) {
-  const s = t.exchange.files.folder;
+  const s = tExchange.files.folder;
   const [folder, setFolder] = useState<ExchangeFolder | null>(null);
   const [note, setNote] = useState<string | null>(null);
   // choosing another folder is rare: behind one quiet button

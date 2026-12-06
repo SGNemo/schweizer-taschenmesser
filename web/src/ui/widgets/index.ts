@@ -19,5 +19,7 @@ export {
   useWidgetSize,
   WidePlaceContext,
   useWidePlace,
+  HiddenWidgetsContext,
+  useHiddenWidgets,
   type WidgetSizeName,
 } from './size';

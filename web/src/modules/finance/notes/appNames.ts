@@ -1,4 +1,4 @@
-import { t } from '@/strings';
+import { tFinance } from '@/strings.finance';
 
 /**
  * Product names of the apps the plugin may list (`plugins/payment-notes` `Parsers.kt` ids): names, not texts, so the
@@ -13,5 +13,5 @@ export const appName = (id: string): string => APP_NAMES[id] ?? id;
 export function joinApps(ids: readonly string[]): string {
   const names = ids.map(appName);
   if (names.length <= 1) return names[0] ?? '';
-  return `${names.slice(0, -1).join(', ')} ${t.finance.notes.and} ${names.at(-1)}`;
+  return `${names.slice(0, -1).join(', ')} ${tFinance.notes.and} ${names.at(-1)}`;
 }

@@ -5,6 +5,7 @@ import { t } from '@/strings';
 import { computeFree } from './free';
 import { loadFreeInput } from './freeData';
 import { balances, currenciesOf } from './logic';
+import { tFinance } from '@/strings.finance';
 
 /** Answers "Kontostand" style questions locally: the balances and "Noch frei", the same result as the card. */
 export default async function compute(
@@ -31,7 +32,7 @@ export default async function compute(
     const group = accounts.filter((a) => currencyOf(a) === currency);
     const total = sumMinor(group.map((a) => perAccount.get(a.id) ?? 0));
     const suffix = many ? ` (${currency})` : '';
-    lines.push({ label: `${t.finance.balance}${suffix}`, value: formatMoney(total, currency) });
+    lines.push({ label: `${tFinance.balance}${suffix}`, value: formatMoney(total, currency) });
   }
   // "Noch frei" exists in the main currency only (free.ts).
   const free = computeFree(input);
@@ -53,5 +54,5 @@ export default async function compute(
       },
     );
   }
-  return { title: t.finance.title, lines };
+  return { title: tFinance.title, lines };
 }

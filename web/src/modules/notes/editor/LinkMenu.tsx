@@ -1,7 +1,7 @@
 import type { Editor } from '@tiptap/core';
 import { useEffect, useMemo, useState } from 'react';
-import { t } from '@/strings';
 import styles from './Editor.module.css';
+import { tNotes } from '@/strings.notes';
 
 interface Open {
   /** Document position of the first `[`. */
@@ -97,7 +97,7 @@ export function LinkMenu({
       className={styles.slash}
       style={{ left: open.left, top: open.top }}
       role="listbox"
-      aria-label={t.notes.links.menu}
+      aria-label={tNotes.links.menu}
     >
       {items.map((title, i) => {
         const isNew =
@@ -122,7 +122,7 @@ export function LinkMenu({
                 .run();
             }}
           >
-            {isNew ? t.notes.links.newPage(title) : title}
+            {isNew ? tNotes.links.newPage(title) : title}
           </button>
         );
       })}

@@ -45,6 +45,7 @@ import {
   type RuleProposal,
 } from './rules';
 import { addRules, loadRules } from './rulesStore';
+import { tFinance } from '@/strings.finance';
 
 const nameKey = (name: string) => name.trim().toLowerCase();
 
@@ -76,7 +77,7 @@ async function parseBank(
     return { candidates: [], notes: [s.bankNeedsMapping], slot: mappingSlot(read) };
   // More rows than the limit: refused with its own sentence, never truncated (CONCEPT-INTAKE §1).
   if (checkBankRows(bankRowCount(read)) === 'tooMany')
-    return { candidates: [], notes: [t.finance.import.tooManyRows] };
+    return { candidates: [], notes: [tFinance.import.tooManyRows] };
   return (await planBank(read, accountId, currency)).result;
 }
 
@@ -256,7 +257,7 @@ export async function planBank(
       .filter(Boolean)
       .join(' · ');
   const chipFor = (rule: BankRule) =>
-    t.finance.rules.applied(
+    tFinance.rules.applied(
       subscriptionName(rule.subscriptionId) ?? categoryName(rule.categoryId) ?? '',
     );
   const plain = (tx: BankTransaction, i: number) => {
@@ -264,7 +265,7 @@ export async function planBank(
     const useful = rule && (categoryName(rule.categoryId) || subscriptionName(rule.subscriptionId));
     return build(tx, i, useful ? rule : undefined, useful ? chipFor(rule) : undefined);
   };
-  const imp = t.finance.import;
+  const imp = tFinance.import;
 
   /** A join: the stored booking takes the bank's values; listed as "mit Eintrag vom … zusammengeführt". */
   const join = (
@@ -513,7 +514,7 @@ function stripEnvelope(row: Stored<Transaction>): Transaction {
 }
 
 function fieldName(k: keyof Transaction): string {
-  const f = t.finance.import;
+  const f = tFinance.import;
   return k === 'amountMinor'
     ? f.fieldAmount
     : k === 'date'
@@ -531,7 +532,7 @@ const ruleOf = (p: RuleProposal): BankRule => ({
 });
 
 function proposalText(p: RuleProposal, category: string | undefined): string {
-  const r = t.finance.rules;
+  const r = tFinance.rules;
   const payee = p.payee.length > 40 ? `${p.payee.slice(0, 39)}…` : p.payee;
   if (p.subscriptionName && category) return r.proposalBoth(payee, p.subscriptionName, category);
   if (p.subscriptionName) return r.proposalSubscription(payee, p.subscriptionName);

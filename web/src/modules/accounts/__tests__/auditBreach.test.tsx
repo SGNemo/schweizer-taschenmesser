@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { t } from '@/strings';
 import type { DecryptedEntry } from '../vault';
+import { tAccounts } from '@/strings.accounts';
 
 const h = vi.hoisted(() => ({ on: false, fetch: vi.fn() }));
 vi.mock('@/core/settings/settings', () => ({
@@ -38,7 +38,7 @@ vi.setConfig({ testTimeout: 40_000 });
 describe('AuditDialog leak check', () => {
   it('switch off (default): no request at all', async () => {
     await open();
-    await screen.findByText(t.accounts.audit.nothing);
+    await screen.findByText(tAccounts.audit.nothing);
     expect(h.fetch).not.toHaveBeenCalled();
   });
 
@@ -46,7 +46,7 @@ describe('AuditDialog leak check', () => {
     h.on = true;
     h.fetch.mockImplementation(async () => new Response('1E4C9B93F3F0682250B6CF8331B7EE68FD8:7'));
     await open();
-    await screen.findByText(t.accounts.audit.breached(1));
+    await screen.findByText(tAccounts.audit.breached(1));
     expect(h.fetch).toHaveBeenCalledTimes(1);
     expect(String(h.fetch.mock.calls[0]?.[0])).toBe('https://api.pwnedpasswords.com/range/5BAA6');
     h.on = false;
@@ -56,10 +56,10 @@ describe('AuditDialog leak check', () => {
     h.on = true;
     h.fetch.mockRejectedValue(new TypeError('offline'));
     await open();
-    await screen.findByText(t.accounts.audit.breachUnavailable);
-    await waitFor(() => expect(screen.queryByText(t.accounts.audit.running(0, 1))).toBeNull());
+    await screen.findByText(tAccounts.audit.breachUnavailable);
+    await waitFor(() => expect(screen.queryByText(tAccounts.audit.running(0, 1))).toBeNull());
     // The local checks found nothing: that all-clear stays, the failed leak check does not hide it.
-    await screen.findByText(t.accounts.audit.nothing);
+    await screen.findByText(tAccounts.audit.nothing);
     h.on = false;
   });
 });

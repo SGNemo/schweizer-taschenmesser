@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react';
 import { formatDay } from '@/core/time/dates';
-import { t } from '@/strings';
 import {
   Button,
   Chip,
@@ -27,6 +26,7 @@ import {
 import type { BoardDay } from '../board';
 import { capacityLabel, compact } from './capacity';
 import styles from '../routes/planner.module.css';
+import { tPlanner } from '@/strings.planner';
 
 /** One tap for the usual amounts (W09, use case „Wochenende retten“); −/+ stays for fine steps, „Tag frei“ for none. */
 export const QUICK_AVAILABLE = [120, 240, 360, 720] as const;
@@ -90,28 +90,28 @@ export function DaySheet({
   return (
     <Dialog open onClose={onClose} title={formatDay(day.date, 'EEEE, d. MMMM')}>
       <div className={styles.sheetRow}>
-        <span>{t.planner.day.available}</span>
+        <span>{tPlanner.day.available}</span>
         <span className={styles.stepper}>
           <IconButton
-            label={t.planner.day.less}
+            label={tPlanner.day.less}
             onClick={() => step(-AVAILABLE_STEP)}
             disabled={day.availableMin === 0}
           >
             <Icon name="minus" />
           </IconButton>
           <span className={styles.sheetValue} data-testid="day-available">
-            {day.availableMin === 0 ? t.planner.board.off : compact(day.availableMin)}
+            {day.availableMin === 0 ? tPlanner.board.off : compact(day.availableMin)}
           </span>
-          <IconButton label={t.planner.day.more} onClick={() => step(AVAILABLE_STEP)}>
+          <IconButton label={tPlanner.day.more} onClick={() => step(AVAILABLE_STEP)}>
             <Icon name="plus" />
           </IconButton>
         </span>
       </div>
-      <Chips label={t.planner.day.quickLabel}>
+      <Chips label={tPlanner.day.quickLabel}>
         {QUICK_AVAILABLE.map((min) => (
           <Chip
             key={min}
-            label={min === 720 ? t.planner.day.wholeDay : compact(min)}
+            label={min === 720 ? tPlanner.day.wholeDay : compact(min)}
             selected={day.availableMin === min}
             onClick={() => void setAvailable(day.date, min, titles)}
           />
@@ -120,10 +120,10 @@ export function DaySheet({
       <p className={styles.capacity}>{capacityLabel(day)}</p>
       <form className={styles.blockerForm} onSubmit={submitWindow} data-testid="day-window">
         <div className={styles.timeField}>
-          <TimeField label={t.planner.day.windowFrom} value={from} onChange={setWinFrom} />
+          <TimeField label={tPlanner.day.windowFrom} value={from} onChange={setWinFrom} />
         </div>
         <div className={styles.timeField}>
-          <TimeField label={t.planner.day.windowTo} value={to} onChange={setWinTo} />
+          <TimeField label={tPlanner.day.windowTo} value={to} onChange={setWinTo} />
         </div>
         <Button
           type="submit"
@@ -135,21 +135,21 @@ export function DaySheet({
               day.ownWindow === true)
           }
         >
-          {t.planner.day.windowSet}
+          {tPlanner.day.windowSet}
         </Button>
         {day.ownWindow ? (
           <Button variant="ghost" onClick={() => void clearWindow(day.date, titles)}>
-            {t.planner.day.windowDefault}
+            {tPlanner.day.windowDefault}
           </Button>
         ) : null}
       </form>
       <p className={styles.capacity}>
         {day.window
-          ? t.planner.day.windowLine(windowText(day.window), day.ownWindow === true)
-          : t.planner.day.noWindow}
+          ? tPlanner.day.windowLine(windowText(day.window), day.ownWindow === true)
+          : tPlanner.day.noWindow}
       </p>
       {day.blockers.length > 0 ? (
-        <ItemList label={t.planner.day.blockers}>
+        <ItemList label={tPlanner.day.blockers}>
           {day.blockers.map((b) => (
             <ItemRow
               key={b.id}
@@ -157,9 +157,9 @@ export function DaySheet({
               meta={
                 [
                   day.window && b.from && b.to ? `${b.from}–${b.to}` : '',
-                  b.calendar ? t.planner.day.calendar : '',
+                  b.calendar ? tPlanner.day.calendar : '',
                   // Time a habit keeps free (S4): changed on the goal, not here.
-                  b.module === 'habits' ? t.planner.src.habit : '',
+                  b.module === 'habits' ? tPlanner.src.habit : '',
                 ]
                   .filter(Boolean)
                   .join(' · ') || undefined
@@ -168,7 +168,7 @@ export function DaySheet({
               actions={
                 b.calendar || b.module ? undefined : (
                   <IconButton
-                    label={t.planner.day.removeBlocker(b.label)}
+                    label={tPlanner.day.removeBlocker(b.label)}
                     onClick={() => void removeBlocker(day.date, b.id, titles)}
                   >
                     <Icon name="trash" />
@@ -182,8 +182,8 @@ export function DaySheet({
       <form className={styles.blockerForm} onSubmit={submitBlocker}>
         <div className={styles.grow}>
           <TextField
-            label={t.planner.day.blockerLabel}
-            placeholder={t.planner.day.blockerPlaceholder}
+            label={tPlanner.day.blockerLabel}
+            placeholder={tPlanner.day.blockerPlaceholder}
             value={label}
             onChange={(e) => setLabel(e.target.value)}
           />
@@ -193,7 +193,7 @@ export function DaySheet({
             <div className={styles.timeField}>
               <TimeField
                 key={`from-${blockerRound}`}
-                label={t.planner.day.blockerFrom}
+                label={tPlanner.day.blockerFrom}
                 value={blockFrom}
                 onChange={setBlockFrom}
               />
@@ -201,7 +201,7 @@ export function DaySheet({
             <div className={styles.timeField}>
               <TimeField
                 key={`to-${blockerRound}`}
-                label={t.planner.day.blockerTo}
+                label={tPlanner.day.blockerTo}
                 value={blockTo}
                 onChange={setBlockTo}
               />
@@ -212,7 +212,7 @@ export function DaySheet({
         {day.window && validWindow({ from: blockFrom, to: blockTo }) ? null : (
           <div className={styles.blockerMin}>
             <TextField
-              label={t.planner.day.blockerMinutes}
+              label={tPlanner.day.blockerMinutes}
               type="number"
               min={5}
               step={5}
@@ -222,7 +222,7 @@ export function DaySheet({
           </div>
         )}
         <Button type="submit" variant="secondary">
-          {t.planner.day.addBlocker}
+          {tPlanner.day.addBlocker}
         </Button>
       </form>
       {/* The goal of the day (P2): one calm line above the sheet; empty removes it. */}
@@ -239,24 +239,24 @@ export function DaySheet({
         }}
       >
         <TextField
-          label={t.planner.goal.field}
-          hint={t.planner.goal.fieldHint}
+          label={tPlanner.goal.field}
+          hint={tPlanner.goal.fieldHint}
           value={goalText}
           maxLength={80}
           onChange={(e) => setGoalDraft({ date: day.date, text: e.target.value })}
         />
         <Button type="submit" variant="secondary">
-          {goalText.trim() || !day.row?.note ? t.planner.goal.save : t.planner.goal.remove}
+          {goalText.trim() || !day.row?.note ? tPlanner.goal.save : tPlanner.goal.remove}
         </Button>
       </form>
       <div className={styles.sheetRow}>
         {day.off ? (
           <Button onClick={() => void clearAvailable(day.date, titles)}>
-            {t.planner.day.dayOn}
+            {tPlanner.day.dayOn}
           </Button>
         ) : (
           <Button onClick={() => void setAvailable(day.date, 0, titles)} data-testid="day-off">
-            {t.planner.day.dayOff}
+            {tPlanner.day.dayOff}
           </Button>
         )}
       </div>

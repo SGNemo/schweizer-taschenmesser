@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { type KeyboardEvent, useState } from 'react';
 import type { PlannableEntry } from '@/core/modules/contributions';
 import { dayName } from '@/core/plan/explain';
-import { addDaysStr, formatDay } from '@/core/time/dates';
+import { addDaysStr, formatDay, isoWeekday } from '@/core/time/dates';
 import { DAY_PARTS, type DayPart } from '@/core/plan/types';
 import { today } from '@/core/time/now';
 import { t } from '@/strings';
@@ -13,6 +13,7 @@ import {
   ESTIMATE_CHOICES,
   keepOnly,
   makeSmaller,
+  moveAppointment,
   moveMany,
   moveTo,
   type RestTarget,
@@ -23,6 +24,7 @@ import { BOARD_DAYS } from '../calendar';
 import { measureKey, recordsOf } from '../measure';
 import { compact } from './capacity';
 import styles from '../routes/planner.module.css';
+import { tPlanner } from '@/strings.planner';
 
 /**
  * Which choice of a row is open: „Als Pause …“ (`date` = the row's day on the board; a waiting thing has none and
@@ -36,6 +38,8 @@ export type RowChoiceState =
   | { kind: 'part'; entry: PlannableEntry; current?: DayPart }
   /** „Verschieben …“: `on` = the day the row lies on (none while it has no day). */
   | { kind: 'move'; entry: PlannableEntry; on?: string }
+  /** „Verschieben …“ of an appointment (QA 7 P28): the calendar moves its own event from `on`. */
+  | { kind: 'moveAppointment'; title: string; eventId: string; on: string }
   /** „Auf einen Tag …“ of a selection (tab „Noch offen“, package 3): one day for all of them, one undo. */
   | { kind: 'moveMany'; entries: readonly PlannableEntry[]; onDone?: () => void }
   /**
@@ -57,12 +61,27 @@ export type RowChoiceState =
  * Vormittag · Nachmittag · Abend · Ohne (package 4b), or – „Verschieben …“ (R2) – the days of the week. One tap
  * acts and closes; the toast carries the undo.
  */
-/** „Verschieben …“ shows four weeks (package 4); ‹ › page by as many. */
-const PICK_DAYS = 28;
+/** „Verschieben …“ shows one week (QA 7 P31); ‹ › page by a week. */
+const PICK_DAYS = BOARD_DAYS;
 
 /**
- * The days of „Verschieben …“ (package 4): four weeks from today in rows of a week, ‹ › for the four weeks before or
- * after – a day in three weeks is ⋯ · „Verschieben …“ · the day: three taps. One tap on a day acts.
+ * The quick choices before the week (QA 7 P31): „Heute“, „Morgen“ and – on Monday to Thursday – „Wochenende“ (the coming
+ * Saturday). On a Friday „Morgen“ is that Saturday already, on the weekend the next one is a week away: no third chip.
+ */
+export function quickDays(from: string): { key: 'today' | 'tomorrow' | 'weekend'; date: string }[] {
+  const out: { key: 'today' | 'tomorrow' | 'weekend'; date: string }[] = [
+    { key: 'today', date: from },
+    { key: 'tomorrow', date: addDaysStr(from, 1) },
+  ];
+  const wd = isoWeekday(from);
+  if (wd <= 4) out.push({ key: 'weekend', date: addDaysStr(from, 6 - wd) });
+  return out;
+}
+
+/**
+ * The days of „Verschieben …“: „Heute · Morgen · Wochenende“ first (the focus on „Heute“, QA 7 P16), then one week
+ * from today, ‹ › for the week before or after – a day in three weeks is ⋯ · „Verschieben …“ · › › · the day. Every
+ * chip is a whole touch target (44 px). One tap on a day acts.
  */
 function DayPick({
   label,
@@ -77,11 +96,11 @@ function DayPick({
   on?: string;
   onPick: (date: string) => void;
 }) {
+  const r = t.planner.row;
   const [offset, setOffset] = useState(0);
+  // Arrow keys walk the chips (package 5, the move by keyboard): ← → a chip; Enter acts.
   const onArrows = (e: KeyboardEvent<HTMLDivElement>) => {
-    const step = (
-      { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7 } as Record<string, number>
-    )[e.key];
+    const step = ({ ArrowRight: 1, ArrowLeft: -1 } as Record<string, number>)[e.key];
     if (!step) return;
     const chips = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('button')];
     const at = chips.indexOf(document.activeElement as HTMLButtonElement);
@@ -92,49 +111,58 @@ function DayPick({
   };
   const from = addDaysStr(first, offset);
   const dates = Array.from({ length: PICK_DAYS }, (_, i) => addDaysStr(from, i));
-  const weeks = Array.from({ length: PICK_DAYS / BOARD_DAYS }, (_, w) =>
-    dates.slice(w * BOARD_DAYS, w * BOARD_DAYS + BOARD_DAYS),
-  );
   return (
-    <>
+    <div className={styles.pickDays}>
+      <div onKeyDown={onArrows}>
+        <Chips label={r.moveQuick}>
+          {quickDays(first).map((q) => (
+            <Chip
+              key={q.key}
+              label={r.moveQuickDay[q.key]}
+              selected={on === q.date}
+              focusFirst={q.key === 'today'}
+              onClick={() => onPick(q.date)}
+            />
+          ))}
+        </Chips>
+      </div>
       <div className={styles.pickPaging}>
         <IconButton
-          label={t.planner.board.gridPrev}
+          className={styles.bandControl}
+          label={r.moveWeekPrev}
           disabled={offset === 0}
           onClick={() => setOffset((o) => Math.max(0, o - PICK_DAYS))}
         >
           <Icon name="chevronLeft" size={16} />
         </IconButton>
         <span className={styles.pickRange}>
-          {t.planner.board.range(
+          {tPlanner.board.range(
             `${dayName(dates[0]!)} ${formatDay(dates[0]!, 'd.')}`,
             `${dayName(dates.at(-1)!)} ${formatDay(dates.at(-1)!, 'd. MMM')}`,
           )}
         </span>
         <IconButton
-          label={t.planner.board.gridNext}
+          className={styles.bandControl}
+          label={r.moveWeekNext}
           onClick={() => setOffset((o) => o + PICK_DAYS)}
         >
           <Icon name="chevronRight" size={16} />
         </IconButton>
       </div>
-      {/* Arrow keys pick the day (package 5, the move by keyboard): ← → a day, ↑ ↓ a week; Enter acts. */}
-      <div onKeyDown={onArrows}>
-        {weeks.map((week) => (
-          <Chips key={week[0]} label={label}>
-            {week.map((date) => (
-              <Chip
-                key={date}
-                // „Mi 18.“ – weekday and day, as on the week band's tiles.
-                label={`${dayName(date)} ${formatDay(date, 'd.')}`}
-                selected={on === date}
-                onClick={() => onPick(date)}
-              />
-            ))}
-          </Chips>
-        ))}
+      <div className={styles.pickWeek} onKeyDown={onArrows}>
+        <Chips label={label}>
+          {dates.map((date) => (
+            <Chip
+              key={date}
+              // „Mi 18.“ – weekday and day, as on the week band's tiles.
+              label={`${dayName(date)} ${formatDay(date, 'd.')}`}
+              selected={on === date}
+              onClick={() => onPick(date)}
+            />
+          ))}
+        </Chips>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -155,7 +183,7 @@ export function RowChoice({
   if (choice.kind === 'smaller')
     return <SmallerDialog entry={choice.entry} titles={titles} onClose={onClose} />;
   if (choice.kind === 'rest') {
-    const k = t.planner.keep;
+    const k = tPlanner.keep;
     const next = addDaysStr(choice.date, 1);
     const nextLabel = `${dayName(next)} ${formatDay(next, 'd.')}`;
     const go = (to: RestTarget) => {
@@ -176,8 +204,24 @@ export function RowChoice({
       </Dialog>
     );
   }
+  if (choice.kind === 'moveAppointment')
+    return (
+      <Dialog open onClose={onClose} title={r.moveTitle(choice.title)}>
+        <p className={styles.capacity}>{r.moveAppointmentHint}</p>
+        <DayPick
+          label={r.moveTitle(choice.title)}
+          first={days?.[0] ?? today()}
+          on={choice.on}
+          onPick={(date) => {
+            onClose();
+            if (date === choice.on) return;
+            void moveAppointment(choice.title, choice.eventId, choice.on, date);
+          }}
+        />
+      </Dialog>
+    );
   if (choice.kind === 'moveMany') {
-    const heading = t.planner.open.moveManyTitle(choice.entries.length);
+    const heading = tPlanner.open.moveManyTitle(choice.entries.length);
     return (
       <Dialog open onClose={onClose} title={heading}>
         <p className={styles.capacity}>{r.moveHint}</p>
@@ -288,7 +332,7 @@ function MeasuredLine({ entry }: { entry: PlannableEntry }) {
     [key],
   );
   if (!minutes?.length) return null;
-  return <p className={styles.measuredLine}>{t.planner.measure.last(minutes)}</p>;
+  return <p className={styles.measuredLine}>{tPlanner.measure.last(minutes)}</p>;
 }
 
 /**
@@ -347,7 +391,7 @@ function SmallerDialog({
   titles: Record<string, string>;
   onClose: () => void;
 }) {
-  const m = t.planner.smaller;
+  const m = tPlanner.smaller;
   const [step, setStep] = useState('');
   const [rest, setRest] = useState<'week' | 'later'>('week');
   const trimmed = step.trim();

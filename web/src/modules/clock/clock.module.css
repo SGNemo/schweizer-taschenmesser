@@ -27,6 +27,14 @@
   min-height: var(--touch);
   padding: var(--space-2) var(--space-3);
 }
+/* Without a sky ("Aufgeräumt", "Bild zeigen" off) the night rows are quieter (QA round 7, T2#12): the sunken surface
+   and a lighter time, so day and night part at a glance; the words and the moon icon still say it. */
+.row:not(.skyRow)[data-band='night'] {
+  background: var(--surface-sunken);
+}
+.row:not(.skyRow)[data-band='night'] .time {
+  font-weight: var(--weight-light);
+}
 .body {
   min-width: 0;
   display: flex;
@@ -49,6 +57,20 @@
   gap: var(--space-1);
   font-size: var(--text-sm);
   color: var(--text-muted);
+}
+/* Wetter bei Orten (package 4): as quiet as the context line, icon with the word, never colour alone. A narrow row
+   wraps the words; the icon stays on the first line. */
+.weather {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.weather > svg {
+  flex-shrink: 0;
+  /* centred on the first line of the words */
+  margin-block-start: calc((1lh - 16px) / 2);
 }
 .time {
   font-size: var(--text-2xl);

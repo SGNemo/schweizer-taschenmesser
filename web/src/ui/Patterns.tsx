@@ -653,13 +653,22 @@ export function Chip({
   label,
   selected,
   onClick,
+  focusFirst,
 }: {
   label: string;
   selected?: boolean;
   onClick?: () => void;
+  /** In a dialog: this chip takes the focus on open (`data-autofocus`). */
+  focusFirst?: boolean;
 }) {
   return onClick ? (
-    <button type="button" className={styles.chip} aria-pressed={selected} onClick={onClick}>
+    <button
+      type="button"
+      className={styles.chip}
+      aria-pressed={selected}
+      onClick={onClick}
+      data-autofocus={focusFirst ? '' : undefined}
+    >
       {label}
     </button>
   ) : (

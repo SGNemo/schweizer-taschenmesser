@@ -261,7 +261,7 @@ export async function settle(page: Page) {
 export async function mainAction(page: Page): Promise<Locator | null> {
   const candidates = [
     page.locator('main [data-variant="primary"]'),
-    page.getByRole('button', { name: /eintragen|hinzufügen/i }),
+    page.getByRole('button', { name: /eintragen|hinzufügen|^Neu: /i }),
   ];
   for (const c of candidates) {
     const n = await c.count();

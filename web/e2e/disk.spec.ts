@@ -211,7 +211,11 @@ test('browser and Android: the module does not exist', async ({ page }) => {
   await page.goto('/library');
   await expect(page.locator('main h1')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Dieser PC' })).toHaveCount(0);
-  await expect(page.getByText('Dieser PC', { exact: true })).toHaveCount(0);
+  // Since QA 7 the library lists PC-only modules for the browser and Android too, but only as a note
+  // ("Nur am PC", no switch): the module itself never exists here.
+  const pcItem = page.getByRole('listitem').filter({ hasText: 'Dieser PC' });
+  await expect(pcItem).toContainText('Nur am PC');
+  await expect(page.getByRole('switch', { name: 'Dieser PC einschalten' })).toHaveCount(0);
   await page.goto('/disk');
   await expect(page.getByRole('heading', { name: 'Dieser PC' })).toHaveCount(0);
 });
@@ -918,5 +922,9 @@ test('the old /system path leads to the System tab', async ({ page }) => {
 test('browser and Android: Dieser PC does not exist', async ({ page }) => {
   await page.goto('/library');
   await expect(page.locator('main h1')).toBeVisible();
-  await expect(page.getByText('Dieser PC', { exact: true })).toHaveCount(0);
+  // Since QA 7 the library lists PC-only modules for the browser and Android too, but only as a note
+  // ("Nur am PC", no switch): the module itself never exists here.
+  const pcItem = page.getByRole('listitem').filter({ hasText: 'Dieser PC' });
+  await expect(pcItem).toContainText('Nur am PC');
+  await expect(page.getByRole('switch', { name: 'Dieser PC einschalten' })).toHaveCount(0);
 });

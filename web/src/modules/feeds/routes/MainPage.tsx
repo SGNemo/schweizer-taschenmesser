@@ -35,6 +35,7 @@ import { settings, type FeedsSettings } from '../settings';
 import { AddDialog } from './AddDialog';
 import { CatalogRow } from './CatalogRow';
 import styles from './feeds.module.css';
+import { tFeeds } from '@/strings.feeds';
 
 interface Draft {
   id?: string;
@@ -46,7 +47,6 @@ interface Draft {
 const EMPTY: Draft = { title: '', url: '', category: '' };
 
 export default function MainPage() {
-  const s = t.feeds;
   const feeds = useLiveQuery(() => feedRepo.active().toArray(), []);
   const [edited, setDraft] = useState<Draft | null>(null);
   const [finding, setFinding] = useState(false);
@@ -91,10 +91,10 @@ export default function MainPage() {
       await feedRepo.create({
         title: entry.title,
         url: entry.url,
-        category: s.catalog.categories[entry.category],
+        category: tFeeds.catalog.categories[entry.category],
         siteUrl: entry.site,
       });
-      toast(s.catalog.addedToast(entry.title));
+      toast(tFeeds.catalog.addedToast(entry.title));
     } catch (e) {
       // Kept on success: the live list may not know the new feed yet.
       adding.current.delete(key);
@@ -116,7 +116,7 @@ export default function MainPage() {
         category: '',
         ...(site ? { siteUrl: site } : {}),
       });
-      toast(s.catalog.addedToast(title));
+      toast(tFeeds.catalog.addedToast(title));
     } catch (e) {
       adding.current.delete(key);
       throw e;
@@ -127,9 +127,10 @@ export default function MainPage() {
     e.preventDefault();
     if (!draft) return;
     const url = normalizeFeedUrl(draft.url);
-    if (!url) return setError(s.errors.url);
+    if (!url) return setError(tFeeds.errors.url);
     const others = (feeds ?? []).filter((f) => f.id !== draft.id);
-    if (others.some((f) => feedKey(f.url) === feedKey(url))) return setError(s.errors.duplicate);
+    if (others.some((f) => feedKey(f.url) === feedKey(url)))
+      return setError(tFeeds.errors.duplicate);
     const data = {
       title: draft.title.trim() || hostOf(url),
       url,
@@ -141,10 +142,10 @@ export default function MainPage() {
   }
 
   async function exportOpml() {
-    const data = buildOpml(feeds ?? [], s.opmlTitle);
+    const data = buildOpml(feeds ?? [], tFeeds.opmlTitle);
     const fileName = `nemo-feeds-${today()}.opml`;
     if ((await getPlatform().saveFile({ fileName, data, mime: 'text/x-opml' })) === 'saved')
-      toast(s.exported);
+      toast(tFeeds.exported);
   }
 
   function close() {
@@ -164,21 +165,21 @@ export default function MainPage() {
 
   return (
     <>
-      <PageHeader title={s.title}>
+      <PageHeader title={tFeeds.title}>
         <PageAction
           short={t.nav.plusThings.feed}
           variant={isEmpty ? 'secondary' : 'primary'}
           onClick={() => setFinding(true)}
         >
           <Icon name="plus" size={18} />
-          {s.add}
+          {tFeeds.add}
         </PageAction>
         {/* Import and export in the ⋯ menu: an empty page offers one verb (C23). */}
         <StartDataMenu
           moduleId="feeds"
           items={
             feeds && feeds.length > 0
-              ? [{ id: 'export', label: s.exportOpml, onSelect: () => void exportOpml() }]
+              ? [{ id: 'export', label: tFeeds.exportOpml, onSelect: () => void exportOpml() }]
               : []
           }
         />
@@ -186,30 +187,30 @@ export default function MainPage() {
       {feeds && feeds.length > 0 ? (
         <HeroSlot area="figure">
           <HeroFigure
-            label={s.title}
+            label={tFeeds.title}
             value={formatNumber(feeds.length)}
-            unit={s.widget.label}
-            detail={s.groupsCount(categories.length) || undefined}
+            unit={tFeeds.widget.label}
+            detail={tFeeds.groupsCount(categories.length) || undefined}
             testId="feeds-total"
           />
         </HeroSlot>
       ) : null}
       {feeds && feeds.length === 0 ? (
         <EmptyState
-          title={s.empty}
+          title={tFeeds.empty}
           testId="feeds-empty"
           motif={<SignatureMark id="masthead" size={64} />}
         >
-          <p>{s.emptyHint}</p>
+          <p>{tFeeds.emptyHint}</p>
           <Button variant="primary" onClick={() => setFinding(true)}>
-            {s.add}
+            {tFeeds.add}
           </Button>
         </EmptyState>
       ) : null}
       {isEmpty ? (
         <section aria-labelledby="feeds-suggestions" data-testid="feeds-suggestions">
           <h2 id="feeds-suggestions" className={styles.subhead}>
-            {s.suggestions}
+            {tFeeds.suggestions}
           </h2>
           <ItemList>
             {suggestions(lang, subscribed).map((entry) => (
@@ -226,10 +227,10 @@ export default function MainPage() {
       {groups.length > 0 ? (
         <GroupedList
           listId="feeds"
-          label={s.listLabel}
+          label={tFeeds.listLabel}
           groups={groups.map((g) => ({
             id: g.category || '_none',
-            label: g.category || (grouped ? s.ungrouped : s.allFeeds),
+            label: g.category || (grouped ? tFeeds.ungrouped : tFeeds.allFeeds),
             count: g.feeds.length,
             children: (
               <ItemList>
@@ -239,11 +240,11 @@ export default function MainPage() {
                     title={feed.title}
                     meta={hostOf(feed.url)}
                     href={safeHttpUrl(feed.siteUrl, feed.url) ?? feed.url}
-                    menuLabel={s.rowMenu(feed.title)}
+                    menuLabel={tFeeds.rowMenu(feed.title)}
                     menu={[
                       {
                         id: 'edit',
-                        label: s.edit,
+                        label: tFeeds.edit,
                         onSelect: () =>
                           setDraft({
                             id: feed.id,
@@ -254,7 +255,7 @@ export default function MainPage() {
                       },
                       {
                         id: 'delete',
-                        label: s.remove,
+                        label: tFeeds.remove,
                         danger: true,
                         onSelect: () => void deleteWithUndo(() => feedRepo.remove(feed.id)),
                       },
@@ -280,13 +281,13 @@ export default function MainPage() {
       <Dialog
         open={draft !== null}
         onClose={close}
-        title={draft?.id ? s.edit : s.add}
+        title={draft?.id ? tFeeds.edit : tFeeds.add}
         dirty={draft !== null && (draft.url !== '' || draft.title !== '')}
         footer={
           <>
             <Button onClick={close}>{t.actions.cancel}</Button>
             <Button variant="primary" type="submit" form="feed-form">
-              {draft?.id ? t.actions.save : s.add}
+              {draft?.id ? t.actions.save : tFeeds.add}
             </Button>
           </>
         }
@@ -294,8 +295,8 @@ export default function MainPage() {
         {draft ? (
           <form id="feed-form" onSubmit={(e) => void save(e)} className={styles.form}>
             <TextField
-              label={s.fields.url}
-              hint={s.fields.urlHint}
+              label={tFeeds.fields.url}
+              hint={tFeeds.fields.urlHint}
               value={draft.url}
               required
               data-autofocus
@@ -304,13 +305,13 @@ export default function MainPage() {
               error={error || undefined}
             />
             <TextField
-              label={s.fields.title}
-              hint={s.fields.titleHint}
+              label={tFeeds.fields.title}
+              hint={tFeeds.fields.titleHint}
               value={draft.title}
               onChange={(e) => setDraft({ ...draft, title: e.target.value })}
             />
             <TextField
-              label={s.fields.category}
+              label={tFeeds.fields.category}
               value={draft.category}
               list="feed-categories"
               onChange={(e) => setDraft({ ...draft, category: e.target.value })}

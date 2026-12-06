@@ -3,7 +3,6 @@ import { getMeta, setMeta } from '@/core/db/metaKv';
 import type { PlanDoneEntry } from '@/core/modules/contributions';
 import { dayName } from '@/core/plan/explain';
 import { addDaysStr } from '@/core/time/dates';
-import { t } from '@/strings';
 import { Button, Dialog } from '@/ui';
 import { spreadRest, takeOffMany } from '../actions';
 import type { BoardDay } from '../board';
@@ -12,6 +11,7 @@ import { storeClosedDay } from '../closeDay';
 import { PASS_DISMISSED_KEY, readKeys } from '../pass';
 import { PlannerOffError, previewUser } from '../services';
 import styles from '../routes/planner.module.css';
+import { tPlanner } from '@/strings.planner';
 
 export type CloseWay = 'spread' | 'none' | 'leave';
 
@@ -115,15 +115,15 @@ export function CloseSheet({
   }
 
   const ways: { id: CloseWay; label: string }[] = [
-    { id: 'spread', label: t.planner.close.spread },
-    { id: 'none', label: t.planner.close.noDay },
-    { id: 'leave', label: t.planner.close.leave },
+    { id: 'spread', label: tPlanner.close.spread },
+    { id: 'none', label: tPlanner.close.noDay },
+    { id: 'leave', label: tPlanner.close.leave },
   ];
   return (
     <Dialog
       open
       onClose={onClose}
-      title={t.planner.close.title}
+      title={tPlanner.close.title}
       footer={
         <Button
           variant="primary"
@@ -132,7 +132,7 @@ export function CloseSheet({
           aria-describedby={spreadDown ? `${id}-down` : undefined}
           data-testid="close-apply"
         >
-          {t.planner.close.title}
+          {tPlanner.close.title}
         </Button>
       }
     >
@@ -140,7 +140,7 @@ export function CloseSheet({
         {done.length > 0 ? (
           <section aria-labelledby={`${id}-done`}>
             <h3 id={`${id}-done`} className={styles.caps}>
-              {t.planner.close.doneHead}
+              {tPlanner.close.doneHead}
             </h3>
             <ul className={styles.plain} aria-labelledby={`${id}-done`}>
               {done.map((d) => (
@@ -151,7 +151,7 @@ export function CloseSheet({
         ) : null}
         {loose.length > 0 ? (
           <fieldset className={styles.closeWays}>
-            <legend className={styles.caps}>{t.planner.close.ask}</legend>
+            <legend className={styles.caps}>{tPlanner.close.ask}</legend>
             <ul className={styles.plain}>
               {loose.map((k) => (
                 <li key={k}>{titleOf(k)}</li>
@@ -169,7 +169,7 @@ export function CloseSheet({
                 <span>{w.label}</span>
               </label>
             ))}
-            {way === 'leave' ? <p className={styles.line}>{t.planner.close.leaveNote}</p> : null}
+            {way === 'leave' ? <p className={styles.line}>{tPlanner.close.leaveNote}</p> : null}
             {way === 'spread' && shown ? (
               <ul className={styles.plain} data-testid="close-preview">
                 {shown.landing.map(([date, list]) => (
@@ -180,11 +180,11 @@ export function CloseSheet({
               </ul>
             ) : null}
             {way === 'spread' && shown && shown.heldBack.length > 0 ? (
-              <p className={styles.line}>{t.planner.pass.noFit(shown.heldBack.length)}</p>
+              <p className={styles.line}>{tPlanner.pass.noFit(shown.heldBack.length)}</p>
             ) : null}
             {spreadDown ? (
               <p id={`${id}-down`} className={styles.line}>
-                {t.planner.pass.spreadDown}
+                {tPlanner.pass.spreadDown}
               </p>
             ) : null}
           </fieldset>
@@ -192,7 +192,7 @@ export function CloseSheet({
         {stays.length > 0 ? (
           <section aria-labelledby={`${id}-stays`}>
             <p id={`${id}-stays`} className={styles.line}>
-              {t.planner.close.stays}
+              {tPlanner.close.stays}
             </p>
             <ul className={styles.plain} aria-labelledby={`${id}-stays`}>
               {stays.map((r) => (

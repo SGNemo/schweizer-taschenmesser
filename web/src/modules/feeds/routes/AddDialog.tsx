@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 import { useLang } from '@/core/i18n/lang';
-import { t } from '@/strings';
 import { Button, Dialog, GroupedList, ItemList, ItemRow, Segmented, TextField } from '@/ui';
 import {
   catalogLang,
@@ -14,6 +13,7 @@ import { feedKey, hostOf, normalizeFeedUrl } from '../logic';
 import { CatalogRow } from './CatalogRow';
 import { FeedPreviewView } from './FeedPreviewView';
 import styles from './feeds.module.css';
+import { tFeeds } from '@/strings.feeds';
 
 /** A typed address: something with a dot and no space that reads as an http(s) address. */
 export function typedAddress(query: string): string | undefined {
@@ -53,11 +53,10 @@ export function AddDialog({
   onAddress: (url: string) => void;
   onClose: () => void;
 }) {
-  const s = t.feeds;
   const appLang = useLang();
   const [query, setQuery] = useState(initialQuery);
   const [lang, setLang] = useState<CatalogLang>(catalogLang(appLang));
-  const label = (c: CatalogEntry['category']) => s.catalog.categories[c];
+  const label = (c: CatalogEntry['category']) => tFeeds.catalog.categories[c];
   const hits = searchCatalog(query, lang, label);
   const address = typedAddress(query);
   const searching = query.trim() !== '';
@@ -92,9 +91,9 @@ export function AddDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title={s.add}
+      title={tFeeds.add}
       size="roomy"
-      footer={<Button onClick={onClose}>{s.done}</Button>}
+      footer={<Button onClick={onClose}>{tFeeds.done}</Button>}
     >
       {look ? (
         <FeedPreviewView
@@ -112,8 +111,8 @@ export function AddDialog({
       ) : (
         <div className={styles.form}>
           <TextField
-            label={s.find.query}
-            hint={s.find.queryHint}
+            label={tFeeds.find.query}
+            hint={tFeeds.find.queryHint}
             value={query}
             data-autofocus
             data-feeds-find=""
@@ -129,13 +128,13 @@ export function AddDialog({
             }}
           />
           {address ? (
-            <ItemList label={s.find.address}>
+            <ItemList label={tFeeds.find.address}>
               <ItemRow
                 title={hostOf(address)}
                 meta={address}
                 end={
                   <Button variant="primary" onClick={() => preview(address)}>
-                    {s.find.preview}
+                    {tFeeds.find.preview}
                   </Button>
                 }
               />
@@ -143,31 +142,31 @@ export function AddDialog({
           ) : null}
           {address ? (
             <Button variant="ghost" onClick={() => onAddress(address)}>
-              {s.find.addAddress}
+              {tFeeds.find.addAddress}
             </Button>
           ) : null}
           {searching ? null : (
             <Segmented
-              label={s.catalog.lang}
+              label={tFeeds.catalog.lang}
               value={lang}
               options={[
-                { value: 'de', label: s.catalog.langDe },
-                { value: 'en', label: s.catalog.langEn },
+                { value: 'de', label: tFeeds.catalog.langDe },
+                { value: 'en', label: tFeeds.catalog.langEn },
               ]}
               onChange={setLang}
             />
           )}
-          {hits.length > 0 ? <p className={styles.muted}>{s.preview.tapHint}</p> : null}
+          {hits.length > 0 ? <p className={styles.muted}>{tFeeds.preview.tapHint}</p> : null}
           {hits.length === 0 && !address ? (
             <p className={styles.muted} data-testid="feeds-catalog-none">
-              {s.find.noMatch}
+              {tFeeds.find.noMatch}
             </p>
           ) : null}
           {hits.length > 0 ? (
             <GroupedList
               listId="feeds-catalog"
               forceOpen={searching}
-              label={s.catalog.label}
+              label={tFeeds.catalog.label}
               groups={groupCatalog(hits).map((g) => ({
                 id: g.category,
                 label: label(g.category),

@@ -30,6 +30,7 @@ import { useUiStore } from '@/stores/ui';
 import { DEMO_ACCOUNT } from './cache';
 import { saveLink } from './links';
 import { linkRepo } from './repo';
+import { tMail } from '@/strings.mail';
 
 /** What the list knows about a thread: enough for the title and the link. */
 export interface PlanThread {
@@ -131,16 +132,16 @@ export async function deletedThreads(threadIds: readonly string[]): Promise<Set<
 export const planWords = (type: 'plan' | 'todo') =>
   type === 'plan'
     ? {
-        already: t.mail.plan.already,
-        was: t.mail.plan.was,
-        reinstate: t.mail.plan.reinstate,
-        allDone: t.mail.plan.allDone,
+        already: tMail.plan.already,
+        was: tMail.plan.was,
+        reinstate: tMail.plan.reinstate,
+        allDone: tMail.plan.allDone,
       }
     : {
-        already: t.mail.plan.alreadyTodo,
-        was: t.mail.plan.todo.was,
-        reinstate: t.mail.plan.todo.reinstate,
-        allDone: t.mail.plan.todo.allDone,
+        already: tMail.plan.alreadyTodo,
+        was: tMail.plan.todo.was,
+        reinstate: tMail.plan.todo.reinstate,
+        allDone: tMail.plan.todo.allDone,
       };
 
 /**
@@ -191,7 +192,7 @@ export async function planMail(
 ): Promise<void> {
   const toast = useUiStore.getState().toast;
   const type = await planType();
-  if (!type) return void toast(t.mail.plan.failed);
+  if (!type) return void toast(tMail.plan.failed);
   const words = planWords(type);
   try {
     const id = await planMailId(th.id);
@@ -201,7 +202,7 @@ export async function planMail(
       onChanged();
       // „Schon im Plan“ only when it is in the plan; a ToDo from before the planner was on says so.
       return void toast(
-        type === 'plan' && !(await inPlan(saved.id)) ? t.mail.plan.alreadyTodo : words.already,
+        type === 'plan' && !(await inPlan(saved.id)) ? tMail.plan.alreadyTodo : words.already,
       );
     }
     if (saved.existed === 'tombstone') {
@@ -216,16 +217,16 @@ export async function planMail(
               const again = type === 'plan' ? await plannedDay(back.id) : undefined;
               const said =
                 type === 'todo'
-                  ? t.mail.plan.savedTodo
+                  ? tMail.plan.savedTodo
                   : again
-                    ? t.mail.plan.planned(dayName(again))
-                    : t.mail.plan.plannedNoDay;
+                    ? tMail.plan.planned(dayName(again))
+                    : tMail.plan.plannedNoDay;
               toast(said, {
-                label: t.mail.write.undo,
+                label: tMail.write.undo,
                 run: () => void undoPlan(back, link, onChanged),
               });
             } catch {
-              toast(t.mail.plan.failed);
+              toast(tMail.plan.failed);
             }
           })(),
       });
@@ -235,14 +236,14 @@ export async function planMail(
     const day = type === 'plan' ? await plannedDay(saved.id) : undefined;
     toast(
       type === 'todo'
-        ? t.mail.plan.savedTodo
+        ? tMail.plan.savedTodo
         : day
-          ? t.mail.plan.planned(dayName(day))
-          : t.mail.plan.plannedNoDay,
-      { label: t.mail.write.undo, run: () => void undoPlan(saved, link, onChanged) },
+          ? tMail.plan.planned(dayName(day))
+          : tMail.plan.plannedNoDay,
+      { label: tMail.write.undo, run: () => void undoPlan(saved, link, onChanged) },
     );
   } catch {
-    toast(t.mail.plan.failed);
+    toast(tMail.plan.failed);
   }
 }
 
@@ -250,7 +251,7 @@ async function undoPlan(saved: SavedCapture, link: string | undefined, onChanged
   await saved.undo();
   if (link) await linkRepo.remove(link);
   onChanged();
-  useUiStore.getState().toast(t.mail.write.undone);
+  useUiStore.getState().toast(tMail.write.undone);
 }
 
 /**
@@ -302,14 +303,14 @@ export async function planMany(
     if (added === 0) return void toast(words.already);
     const done = saved;
     toast(words.allDone(added), {
-      label: t.mail.write.undo,
+      label: tMail.write.undo,
       run: () =>
         void (async () => {
           await done.undo();
           for (const r of revived) await r.undo();
           for (const l of undoLinks) await linkRepo.remove(l);
           onChanged();
-          toast(t.mail.write.undone);
+          toast(tMail.write.undone);
         })(),
     });
   } catch {
@@ -320,7 +321,7 @@ export async function planMany(
       ...links.map((l) => linkRepo.remove(l)),
     ]);
     onChanged();
-    toast(t.mail.plan.failed);
+    toast(tMail.plan.failed);
   }
 }
 

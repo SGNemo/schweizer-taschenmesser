@@ -1,5 +1,5 @@
-import { t } from '@/strings';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
+import { tMaps } from '@/strings.maps';
 
 /**
  * The head of Karten & Orte (Identity 4.0, package 0b-4b): the count of saved places as the figure, the last place
@@ -11,8 +11,8 @@ export function MapsHead({ count, last }: { count: number; last?: string }) {
     <HeroSlot area="figure">
       <HeroFigure
         value={String(count)}
-        unit={t.maps.placesBar.unit(count)}
-        detail={last ? t.maps.placesBar.last(last) : t.maps.placesBar.pinHint}
+        unit={tMaps.placesBar.unit(count)}
+        detail={last ? tMaps.placesBar.last(last) : tMaps.placesBar.pinHint}
         testId="maps-count"
       />
     </HeroSlot>

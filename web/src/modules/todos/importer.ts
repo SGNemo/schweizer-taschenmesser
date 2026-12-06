@@ -6,6 +6,8 @@ import { firstOnOrAfter } from '@/core/recurrence/expand';
 import { relativeDayLabel } from '@/core/time/dates';
 import { t } from '@/strings';
 import { ensureInbox, listRepo, taskRepo } from './repo';
+import { tImporters } from '@/strings.importers';
+import { tTodos } from '@/strings.todos';
 
 const keyOf = (listId: string, title: string) => `${listId}|${title.trim().toLowerCase()}`;
 /** Completed tasks only ever match completed ones, so an open task of the same name stays distinct. */
@@ -53,7 +55,7 @@ async function parseFile(
       continue;
     }
     const one = parseTaskExport(file.text, format, {
-      listName: baseName(file.name) || t.todos.inbox,
+      listName: baseName(file.name) || tTodos.inbox,
       today: ctx.today,
     });
     // Keys are unique per file only.
@@ -70,7 +72,7 @@ async function parseFile(
     return { candidates: [], notes: [t.onboarding.todos.unknownFormat] };
   const parsed = { tasks, skipped: skippedOther };
   const notes: string[] = [];
-  if (unknown > 0) notes.push(t.importers.reasons.unreadable(unknown));
+  if (unknown > 0) notes.push(tImporters.reasons.unreadable(unknown));
 
   const includeDone = ctx.options.includeDone === 'yes';
   const left = parsed.tasks.filter((task) => includeDone || !task.done);
@@ -200,7 +202,7 @@ const runtime: ImporterRuntime = {
   },
   async optionChoices(key) {
     if (key !== 'listId' && key !== 'fileList') return [];
-    await ensureInbox(t.todos.inbox);
+    await ensureInbox(tTodos.inbox);
     const lists = (await listRepo.active().toArray()).sort((a, b) => a.order - b.order);
     const choices = lists.map((list) => ({ value: list.id, label: list.name }));
     return key === 'fileList'

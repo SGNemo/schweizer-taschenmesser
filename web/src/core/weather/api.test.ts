@@ -1,5 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import { FORECAST_URL, fetchForecast, HOURLY_ADDED, searchPlaces, WeatherError } from './api';
+import {
+  FORECAST_URL,
+  fetchForecast,
+  fetchNow,
+  HOURLY_ADDED,
+  NOW_SHORT_FIELDS,
+  searchPlaces,
+  TIMEOUT_MS,
+  WeatherError,
+} from './api';
 import forecastFixture from './fixtures/forecast-bern.json';
 import geocodingEmpty from './fixtures/geocoding-empty.json';
 import geocodingFixture from './fixtures/geocoding-bern.json';
@@ -37,6 +46,26 @@ describe('searchPlaces', () => {
     await expect(searchPlaces('Bern', down)).rejects.toBeInstanceOf(WeatherError);
     const bad = vi.fn(async () => new Response('x', { status: 500 })) as unknown as typeof fetch;
     await expect(searchPlaces('Bern', bad)).rejects.toBeInstanceOf(WeatherError);
+  });
+});
+
+describe('searchPlaces – a request that never answers (QA round 7, W2)', () => {
+  it('fails with WeatherError after the time limit even when the fetch ignores its signal', async () => {
+    vi.useFakeTimers();
+    try {
+      // headers come, the body never does, and the signal is ignored (a native fetch, a stalled stream)
+      const stalled = vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: () => new Promise<never>(() => undefined),
+      })) as unknown as typeof fetch;
+      const out = searchPlaces('Bern', stalled);
+      const seen = expect(out).rejects.toMatchObject({ name: 'WeatherError', message: 'timeout' });
+      await vi.advanceTimersByTimeAsync(TIMEOUT_MS);
+      await seen;
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -346,5 +375,27 @@ describe('recorded response shapes (fixtures follow the documented Open-Meteo JS
       'cape',
       'freezing_level_height',
     ]);
+  });
+});
+
+describe('fetchNow (the clock weather)', () => {
+  it('sends only the rounded position and asks for the weather now, nothing hourly or daily', async () => {
+    const f = ok({ current: { temperature_2m: 11.6, weather_code: 3, is_day: 0 } });
+    const out = await fetchNow(35.7, 139.7, f);
+    const url = new URL(String((f as unknown as ReturnType<typeof vi.fn>).mock.calls[0]![0]));
+    expect(`${url.origin}${url.pathname}`).toBe(FORECAST_URL);
+    expect(url.searchParams.get('latitude')).toBe('35.7');
+    expect(url.searchParams.get('current')).toBe(NOW_SHORT_FIELDS);
+    expect(url.searchParams.has('hourly')).toBe(false);
+    expect(url.searchParams.has('daily')).toBe(false);
+    expect(out).toEqual({ temp: 12, group: 'cloudy', night: true });
+  });
+
+  it('turns a failure or a wrong shape into a WeatherError', async () => {
+    await expect(fetchNow(1, 2, ok({ current: {} }))).rejects.toBeInstanceOf(WeatherError);
+    const down = vi.fn(async () => {
+      throw new TypeError('offline');
+    }) as unknown as typeof fetch;
+    await expect(fetchNow(1, 2, down)).rejects.toBeInstanceOf(WeatherError);
   });
 });

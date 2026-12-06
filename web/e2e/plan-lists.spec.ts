@@ -39,12 +39,16 @@ test('„In den Plan“ on the shopping list: one row in the planner, then „Im
   let menu = await openPageMenu(page);
   await expect(menu.getByRole('menuitem', { name: 'In den Plan' })).toHaveCount(0);
   await page.keyboard.press('Escape');
+  await expect(page.getByTestId('lists-to-plan')).toHaveCount(0);
 
   await enable(page, 'todos');
   await enable(page, 'planner');
   await open(page, '/lists');
+  // P23: „In den Plan“ is a visible control in the list's first line, not a menu entry.
   menu = await openPageMenu(page);
-  await menu.getByRole('menuitem', { name: 'In den Plan' }).click();
+  await expect(menu.getByRole('menuitem', { name: 'In den Plan' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.getByTestId('lists-to-plan').click();
   await expect(page.getByText('Im Plan: Einkaufen · 2 Dinge · Mo')).toBeVisible();
 
   // One thing for the whole list: its title carries the count, no entry of the list is a row.
@@ -59,6 +63,8 @@ test('„In den Plan“ on the shopping list: one row in the planner, then „Im
   await expect(menu.getByRole('menuitem', { name: 'Im Plan · Mo' })).toBeVisible();
   await expect(menu.getByRole('menuitem', { name: 'In den Plan' })).toHaveCount(0);
   await page.keyboard.press('Escape');
+  // the mark stands where the button stood – never both
+  await expect(page.getByTestId('lists-to-plan')).toHaveCount(0);
   await open(page, '/todos');
   await expect(page.locator('main').getByText(/Einkauf/)).toHaveCount(0);
 

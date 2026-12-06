@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { VaultStrings } from '@/strings.vault';
 
-export const vault: Strings['vault'] = {
+export const vault: Strings['vault'] & VaultStrings = {
   meta: {
     name: 'Documents',
     description:

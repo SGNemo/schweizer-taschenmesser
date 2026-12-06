@@ -9,6 +9,7 @@ import { NOTEBOOK_ICONS, nextNotebookOrder } from '../logic';
 import { noteRepo, notebookRepo } from '../repo';
 import type { Notebook } from '../schema';
 import styles from './Dialogs.module.css';
+import { tNotes } from '@/strings.notes';
 
 /** Create or edit a notebook: name, colour (always next to the name in the list) and icon. */
 export function NotebookDialog({
@@ -33,7 +34,7 @@ export function NotebookDialog({
       open={open}
       onClose={onClose}
       askAfterTyping
-      title={notebook ? t.notes.editNotebook : t.notes.newNotebook}
+      title={notebook ? tNotes.editNotebook : tNotes.newNotebook}
     >
       {open ? (
         <Fields
@@ -93,7 +94,7 @@ function Fields({
   return (
     <Form onSubmit={save}>
       <TextField
-        label={t.notes.notebookName}
+        label={tNotes.notebookName}
         value={name}
         error={error}
         onChange={(e) => {
@@ -102,8 +103,8 @@ function Fields({
         }}
         data-autofocus
       />
-      <div className={styles.field} role="group" aria-label={t.notes.notebookColour}>
-        <span className={styles.legend}>{t.notes.notebookColour}</span>
+      <div className={styles.field} role="group" aria-label={tNotes.notebookColour}>
+        <span className={styles.legend}>{tNotes.notebookColour}</span>
         <div className={styles.swatches}>
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <button
@@ -111,8 +112,8 @@ function Fields({
               type="button"
               className={styles.swatch}
               aria-pressed={tone === i}
-              aria-label={t.notes.colourN(i + 1)}
-              title={t.notes.colourN(i + 1)}
+              aria-label={tNotes.colourN(i + 1)}
+              title={tNotes.colourN(i + 1)}
               onClick={() => setTone(i)}
             >
               <span className={styles.swatchDot} style={{ background: categoryColor(i) }} />
@@ -120,8 +121,8 @@ function Fields({
           ))}
         </div>
       </div>
-      <div className={styles.field} role="group" aria-label={t.notes.notebookIcon}>
-        <span className={styles.legend}>{t.notes.notebookIcon}</span>
+      <div className={styles.field} role="group" aria-label={tNotes.notebookIcon}>
+        <span className={styles.legend}>{tNotes.notebookIcon}</span>
         <div className={styles.icons}>
           {NOTEBOOK_ICONS.map((name) => (
             <button
@@ -129,8 +130,8 @@ function Fields({
               type="button"
               className={styles.iconBtn}
               aria-pressed={icon === name}
-              aria-label={t.notes.iconNames[name]}
-              title={t.notes.iconNames[name]}
+              aria-label={tNotes.iconNames[name]}
+              title={tNotes.iconNames[name]}
               onClick={() => setIcon(name)}
             >
               <Icon name={name as IconName} size={20} />
@@ -138,7 +139,7 @@ function Fields({
           ))}
         </div>
       </div>
-      {notebook ? <p className={styles.trashMeta}>{t.notes.notebookDeleteHint}</p> : null}
+      {notebook ? <p className={styles.trashMeta}>{tNotes.notebookDeleteHint}</p> : null}
       <FormActions
         start={
           notebook ? (
@@ -152,7 +153,7 @@ function Fields({
                 onClose();
               }}
             >
-              {t.notes.notebookDelete}
+              {tNotes.notebookDelete}
             </Button>
           ) : undefined
         }

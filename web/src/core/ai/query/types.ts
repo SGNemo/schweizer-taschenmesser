@@ -32,6 +32,8 @@ export interface ResultRow {
   /** e.g. "Rechnung · Rechnungen" for search hits. */
   subtitle?: string;
   fields: { label: string; value: string }[];
+  /** Date and amount of the entry in one line (search hits tell same-named entries apart). */
+  meta?: string;
   /** Route that shows the entry. */
   to?: string;
 }

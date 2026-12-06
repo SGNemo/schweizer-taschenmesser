@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '@/strings';
 import { incomeName } from '../incomeName';
+import { tFinance } from '@/strings.finance';
 
 describe('{income}', () => {
   it('uses the main income’s category name and reads right with a feminine name', () => {
@@ -10,7 +11,7 @@ describe('{income}', () => {
     );
     expect(t.finance.free.payToday(rente)).toBe('Rente von heute ist noch nicht gebucht.');
     expect(t.finance.free.bookedToast(rente, '2.400,00 €')).toBe('Rente gebucht · 2.400,00 €');
-    expect(t.finance.sheet.footIncome(rente, '1. Dez.')).toBe(
+    expect(tFinance.sheet.footIncome(rente, '1. Dez.')).toBe(
       'Rente am 1. Dez. zählt erst, wenn es da ist.',
     );
   });

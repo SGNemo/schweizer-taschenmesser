@@ -9,6 +9,7 @@ import type {
 import { formatDay } from '@/core/time/dates';
 import { t } from '@/strings';
 import { invoiceRepo } from './repo';
+import { tInvoices } from '@/strings.invoices';
 
 const keyOf = (payee: string, amountMinor: number, dueDate: string) =>
   `${payee.trim().toLowerCase()}|${amountMinor}|${dueDate}`;
@@ -35,7 +36,7 @@ function fromMail(input: ImportInput): ImportParseResult {
         note: f.url ? m.source(f.url) : undefined,
       },
       label: f.title,
-      detail: t.invoices.importDetail(formatMoney(f.amountMinor), formatDay(due, 'd. MMM yyyy')),
+      detail: tInvoices.importDetail(formatMoney(f.amountMinor), formatDay(due, 'd. MMM yyyy')),
       dedupeKey: keyOf(f.title, f.amountMinor, due),
       ref: f.ref,
       ...(f.date ? {} : { warning: m.dueUnclear }),
@@ -69,7 +70,7 @@ const runtime: ImporterRuntime = {
             ...(reference ? { reference } : {}),
           },
           label: payee,
-          detail: t.invoices.importDetail(formatMoney(amount), formatDay(due, 'd. MMM yyyy')),
+          detail: tInvoices.importDetail(formatMoney(amount), formatDay(due, 'd. MMM yyyy')),
           dedupeKey: keyOf(payee, amount, due),
         },
       ],

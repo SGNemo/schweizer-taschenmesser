@@ -20,11 +20,12 @@ import { joinApps } from './appNames';
 import { bookSuggestion, dismissSuggestion, unbookSuggestion } from './book';
 import { restoreSuggestion, useSuggestions, visible, type Suggestion } from './suggestions';
 import styles from './SuggestionGroup.module.css';
+import { tFinance } from '@/strings.finance';
 
 /** "heute", "gestern" or "12. Nov." */
 export function dayWord(day: string, now: string = today()): string {
-  if (day === now) return t.finance.notes.today;
-  if (day === addDaysStr(now, -1)) return t.finance.notes.yesterday;
+  if (day === now) return tFinance.notes.today;
+  if (day === addDaysStr(now, -1)) return tFinance.notes.yesterday;
   return shortDate(day);
 }
 
@@ -64,9 +65,9 @@ export function SuggestionGroup({ data }: { data: FinanceData }) {
         onClose={() => setEditing(null)}
       />
     ) : null;
-  const n = t.finance.notes;
+  const n = tFinance.notes;
   const money = (m: number) => formatMoney(m, currency);
-  const masked = (m: number) => (hide ? t.finance.sr.hiddenAmount : money(m));
+  const masked = (m: number) => (hide ? tFinance.sr.hiddenAmount : money(m));
   const apps = [...new Set(list.map((s) => s.app))].sort();
 
   const focusAfter = (id: string) => {
@@ -101,7 +102,7 @@ export function SuggestionGroup({ data }: { data: FinanceData }) {
             ),
         },
         'check',
-        { label: t.finance.capture.change, run: () => setEditing(done.recorded.id) },
+        { label: tFinance.capture.change, run: () => setEditing(done.recorded.id) },
       );
     } finally {
       setBusy(false);

@@ -1,10 +1,10 @@
 import type { Stored } from '@/core/db/types';
 import { today } from '@/core/time/dates';
 import { dueState } from '@/core/time/due';
-import { t } from '@/strings';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
 import { openTotalText } from '../logic';
 import type { Invoice } from '../schema';
+import { tInvoices } from '@/strings.invoices';
 
 /**
  * The head figure of the invoices page (Identity 4.0): the open sum with one context line. The line leads with what
@@ -13,7 +13,7 @@ import type { Invoice } from '../schema';
  * repeats neither.
  */
 export function InvoicesHead({ invoices }: { invoices: Stored<Invoice>[] }) {
-  const e = t.invoices.ext.head;
+  const e = tInvoices.ext.head;
   const day = today();
   const open = invoices.filter((i) => i.status === 'open');
   const overdue = open.filter((i) => dueState(i.dueDate, day).tone === 'overdue').length;

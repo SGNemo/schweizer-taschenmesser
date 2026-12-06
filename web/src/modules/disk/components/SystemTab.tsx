@@ -1,7 +1,6 @@
 import { Fragment, memo, useEffect, useState } from 'react';
 import { getPlatform } from '@/core/platform';
 import type { GpuInfo, NetIface } from '@/core/platform/system';
-import { t } from '@/strings';
 import { Badge, Button, Card, Icon, patternStyles } from '@/ui';
 import { formatUptime, percent } from '../format';
 import { useSystemLive } from '../live';
@@ -19,6 +18,7 @@ import { LiveTile } from './LiveTile';
 import { PublicIp } from './PublicIp';
 import styles from './SystemTab.module.css';
 import page from '@/pages/Page.module.css';
+import { tSystem } from '@/strings.system';
 
 const REFRESH_MS = 3000;
 
@@ -64,14 +64,14 @@ export default function SystemTab() {
 
   return (
     <>
-      <p className={page.lead}>{t.system.lead}</p>
+      <p className={page.lead}>{tSystem.lead}</p>
       <div className={patternStyles.gapBottom}>
         <Button variant="secondary" onClick={() => setManual((n) => n + 1)}>
-          {t.system.refreshNow}
+          {tSystem.refreshNow}
         </Button>
       </div>
-      {failed ? <p role="alert">{t.system.failed}</p> : null}
-      {!loaded && !failed ? <p aria-live="polite">{t.system.loading}</p> : null}
+      {failed ? <p role="alert">{tSystem.failed}</p> : null}
+      {!loaded && !failed ? <p aria-live="polite">{tSystem.loading}</p> : null}
       {loaded ? (
         <div data-testid="system-info">
           <div className={styles.tiles}>
@@ -86,7 +86,7 @@ export default function SystemTab() {
         </div>
       ) : null}
       <Processes />
-      <p className={page.lead}>{t.system.refresh}</p>
+      <p className={page.lead}>{tSystem.refresh}</p>
     </>
   );
 }
@@ -104,7 +104,7 @@ const CpuTile = memo(function CpuTile() {
   return (
     <LiveTile
       testId="tile-cpu"
-      title={t.system.cpu}
+      title={tSystem.cpu}
       percent={usage}
       level={usage >= 90 ? 'full' : 'ok'}
       value={`${Math.round(usage)} %`}
@@ -112,12 +112,12 @@ const CpuTile = memo(function CpuTile() {
         <>
           {brand}
           <br />
-          {t.system.cores(cores, threads)}
-          {mhz ? ` · ${t.system.clock(mhz)}` : ''}
+          {tSystem.cores(cores, threads)}
+          {mhz ? ` · ${tSystem.clock(mhz)}` : ''}
         </>
       }
       series={series}
-      seriesLabel={t.system.sparkCpu}
+      seriesLabel={tSystem.sparkCpu}
     />
   );
 });
@@ -130,13 +130,13 @@ const RamTile = memo(function RamTile() {
   return (
     <LiveTile
       testId="tile-ram"
-      title={t.system.memory}
+      title={tSystem.memory}
       percent={pct}
       level={pct >= 90 ? 'full' : 'ok'}
       value={`${pct} %`}
-      sub={t.system.memoryUsed(formatCapacity(used), formatCapacity(total), pct)}
+      sub={tSystem.memoryUsed(formatCapacity(used), formatCapacity(total), pct)}
       series={series}
-      seriesLabel={t.system.sparkRam}
+      seriesLabel={tSystem.sparkRam}
     />
   );
 });
@@ -148,11 +148,11 @@ const NetTile = memo(function NetTile() {
   return (
     <LiveTile
       testId="tile-net"
-      title={t.system.tileNetwork}
+      title={tSystem.tileNetwork}
       value={rates ? `↓ ${formatRate(rates.down)}` : '–'}
       sub={rates ? `↑ ${formatRate(rates.up)}` : undefined}
       series={series}
-      seriesLabel={t.system.sparkNet}
+      seriesLabel={tSystem.sparkNet}
     />
   );
 });
@@ -164,10 +164,10 @@ const BatteryTile = memo(function BatteryTile() {
   return (
     <LiveTile
       testId="tile-battery"
-      title={t.system.batteryTile}
+      title={tSystem.batteryTile}
       percent={pct}
       value={battery.percent === null ? '–' : `${pct} %`}
-      sub={t.system.batteryValue(battery.percent, battery.charging, battery.pluggedIn)}
+      sub={tSystem.batteryValue(battery.percent, battery.charging, battery.pluggedIn)}
     />
   );
 });
@@ -179,26 +179,26 @@ function ThisPc() {
   const hw = info.hardware;
   const ram = ramSummary(hw.ram);
   const facts: [string, string][] = [
-    [t.system.os, info.os],
-    ...(hw.windowsBuild ? ([[t.system.windowsBuild, hw.windowsBuild]] as [string, string][]) : []),
-    ...(hw.board ? ([[t.system.board, hw.board]] as [string, string][]) : []),
-    ...(hw.bios ? ([[t.system.bios, hw.bios]] as [string, string][]) : []),
-    ...(ram ? ([[t.system.ram, ram]] as [string, string][]) : []),
-    [t.system.uptime, t.system.uptimeValue(up.days, up.hours, up.minutes)],
-    [t.system.lastBoot, formatBoot(info.bootTimeSecs)],
+    [tSystem.os, info.os],
+    ...(hw.windowsBuild ? ([[tSystem.windowsBuild, hw.windowsBuild]] as [string, string][]) : []),
+    ...(hw.board ? ([[tSystem.board, hw.board]] as [string, string][]) : []),
+    ...(hw.bios ? ([[tSystem.bios, hw.bios]] as [string, string][]) : []),
+    ...(ram ? ([[tSystem.ram, ram]] as [string, string][]) : []),
+    [tSystem.uptime, tSystem.uptimeValue(up.days, up.hours, up.minutes)],
+    [tSystem.lastBoot, formatBoot(info.bootTimeSecs)],
     ...hw.displays.map((d, i): [string, string] => [
-      i === 0 ? t.system.displays : '',
-      t.system.display(d.width, d.height, d.refreshHz, d.primary),
+      i === 0 ? tSystem.displays : '',
+      tSystem.display(d.width, d.height, d.refreshHz, d.primary),
     ]),
     ...(hw.audioOutput
-      ? ([[t.system.audio, t.system.audioOut(hw.audioOutput)]] as [string, string][])
+      ? ([[tSystem.audio, tSystem.audioOut(hw.audioOutput)]] as [string, string][])
       : []),
-    ...(hw.audioInput ? ([['', t.system.audioIn(hw.audioInput)]] as [string, string][]) : []),
-    [t.system.cpuTemp, t.system.cpuTempGap],
+    ...(hw.audioInput ? ([['', tSystem.audioIn(hw.audioInput)]] as [string, string][]) : []),
+    [tSystem.cpuTemp, tSystem.cpuTempGap],
   ];
   return (
-    <section className={styles.section} aria-label={t.system.thisPc}>
-      <h2>{t.system.thisPc}</h2>
+    <section className={styles.section} aria-label={tSystem.thisPc}>
+      <h2>{tSystem.thisPc}</h2>
       <Card>
         <dl className={styles.facts}>
           {facts.map(([k, v], i) => (
@@ -219,16 +219,16 @@ function GpuItem({ g }: { g: GpuInfo }) {
     <li>
       <div className={styles.row}>
         <strong>{g.name}</strong>
-        {g.active ? <Badge tone="accent">{t.system.gpuActive}</Badge> : null}
+        {g.active ? <Badge tone="accent">{tSystem.gpuActive}</Badge> : null}
       </div>
       <p className={styles.muted}>
         {mem.kind === 'own'
-          ? t.system.gpuOwn(formatCapacity(mem.bytes))
+          ? tSystem.gpuOwn(formatCapacity(mem.bytes))
           : mem.kind === 'shared'
-            ? t.system.gpuShared(formatCapacity(mem.bytes))
+            ? tSystem.gpuShared(formatCapacity(mem.bytes))
             : null}
         {g.driverVersion
-          ? `${mem.kind === 'none' ? '' : ' · '}${t.system.gpuDriver(g.driverVersion)}`
+          ? `${mem.kind === 'none' ? '' : ' · '}${tSystem.gpuDriver(g.driverVersion)}`
           : ''}
       </p>
     </li>
@@ -239,11 +239,11 @@ function Graphics() {
   const gpus = useSystemLive((s) => s.info?.gpus);
   if (!gpus) return null;
   return (
-    <section className={styles.section} aria-label={t.system.gpu}>
-      <h2>{t.system.gpu}</h2>
+    <section className={styles.section} aria-label={tSystem.gpu}>
+      <h2>{tSystem.gpu}</h2>
       <Card>
         {gpus.length === 0 ? (
-          <p>{t.system.noGpu}</p>
+          <p>{tSystem.noGpu}</p>
         ) : (
           <ul className={styles.gpus}>
             {gpus.map((g) => (
@@ -251,7 +251,7 @@ function Graphics() {
             ))}
           </ul>
         )}
-        <p className={styles.muted}>{t.system.gpuNote}</p>
+        <p className={styles.muted}>{tSystem.gpuNote}</p>
       </Card>
     </section>
   );
@@ -266,26 +266,26 @@ function AdapterCard({ n, all }: { n: NetIface; all: boolean }) {
           <Icon name={n.kind === 'wifi' ? 'wifi' : 'network'} size={18} />
           <h3>{n.name}</h3>
           <Badge tone={n.up ? 'success' : 'neutral'}>
-            {n.up ? t.system.connected : t.system.disconnected}
+            {n.up ? tSystem.connected : tSystem.disconnected}
           </Badge>
-          <Badge>{t.system.adapterKind[n.kind]}</Badge>
+          <Badge>{tSystem.adapterKind[n.kind]}</Badge>
         </div>
         {n.kind === 'wifi' && n.ssid ? (
           <p>
-            {t.system.ssid}: <strong>{n.ssid}</strong>
+            {tSystem.ssid}: <strong>{n.ssid}</strong>
             {signal && n.signalPercent !== null
-              ? ` · ${t.system.signal(t.system.signalWords[signal]!, n.signalPercent)}`
+              ? ` · ${tSystem.signal(tSystem.signalWords[signal]!, n.signalPercent)}`
               : ''}
           </p>
         ) : null}
         {n.ipv4.length > 0 ? (
           <p>
-            {t.system.ipv4}: <span className={styles.mono}>{n.ipv4.join(', ')}</span>
+            {tSystem.ipv4}: <span className={styles.mono}>{n.ipv4.join(', ')}</span>
           </p>
         ) : null}
         {n.ipv6 ? (
           <p>
-            {t.system.ipv6}: <span className={styles.mono}>{n.ipv6}</span>
+            {tSystem.ipv6}: <span className={styles.mono}>{n.ipv6}</span>
           </p>
         ) : null}
         {all && n.ipv6Other.length > 0 ? (
@@ -310,19 +310,19 @@ function Adapters() {
   const { real, virtual } = splitAdapters(network);
   const hasMore = network.some((n) => n.ipv6Other.length > 0);
   return (
-    <section className={styles.section} aria-label={t.system.adapters}>
-      <h2>{t.system.adapters}</h2>
-      {network.length === 0 ? <p>{t.system.noNetwork}</p> : null}
+    <section className={styles.section} aria-label={tSystem.adapters}>
+      <h2>{tSystem.adapters}</h2>
+      {network.length === 0 ? <p>{tSystem.noNetwork}</p> : null}
       <ul className={styles.adapters}>
         {[...real, ...virtual].map((n) => (
           <AdapterCard key={n.name} n={n} all={all} />
         ))}
       </ul>
-      {virtual.length > 0 ? <p className={styles.muted}>{t.system.virtualNote}</p> : null}
+      {virtual.length > 0 ? <p className={styles.muted}>{tSystem.virtualNote}</p> : null}
       <div className={styles.row}>
         {hasMore ? (
           <Button variant="secondary" aria-pressed={all} onClick={() => setAll(!all)}>
-            {all ? t.system.hideAll : t.system.showAll}
+            {all ? tSystem.hideAll : tSystem.showAll}
           </Button>
         ) : null}
       </div>
@@ -335,25 +335,25 @@ function Processes() {
   const procs = useSystemLive((s) => s.procs);
   if (procs.length === 0) return null;
   return (
-    <section className={styles.section} aria-label={t.system.processes}>
-      <h2>{t.system.processes}</h2>
-      <p className={page.lead}>{t.system.processesHint}</p>
+    <section className={styles.section} aria-label={tSystem.processes}>
+      <h2>{tSystem.processes}</h2>
+      <p className={page.lead}>{tSystem.processesHint}</p>
       <div className={patternStyles.gapBottom}>
         <Button variant="secondary" onClick={() => void getPlatform().system.openTaskManager()}>
-          {t.system.openTaskManager}
+          {tSystem.openTaskManager}
         </Button>
       </div>
       <table data-testid="system-processes" className={patternStyles.dataTable}>
         <thead>
           <tr>
             <th scope="col" className={patternStyles.alignStart}>
-              {t.system.program}
+              {tSystem.program}
             </th>
             <th scope="col" className={patternStyles.alignEnd}>
-              {t.system.cpuColumn}
+              {tSystem.cpuColumn}
             </th>
             <th scope="col" className={patternStyles.alignEnd}>
-              {t.system.memory}
+              {tSystem.memory}
             </th>
           </tr>
         </thead>
@@ -361,7 +361,7 @@ function Processes() {
           {procs.map((p) => (
             <tr key={p.name}>
               <td>
-                {p.name} <span className={page.lead}>({t.system.instances(p.instances)})</span>
+                {p.name} <span className={page.lead}>({tSystem.instances(p.instances)})</span>
               </td>
               <td
                 className={patternStyles.alignEnd}

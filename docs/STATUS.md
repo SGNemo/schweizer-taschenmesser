@@ -8,6 +8,7 @@ UI-Audit 4.0 und Lebendige Bilder sind abgeschlossen. Als Nächstes die Dependab
 
 ## Laufende Runden
 
+- **QA-Runde 7** ([PLAN](qa/round-7/PLAN.md)): Paket 7 Übersicht zusammen mit H1 ([qa7-home](design/qa7-home/PLAN.md)) in `fix/qa7-home`; H2, H3 folgen.
 - **Mail „Tiefe & Politur“** ([decisions/features-mail.md](decisions/features-mail.md)): #926, #959, #965 und „Mail finden“ (#1082) auf `develop`. Offen: Modul-Kürzel in der `?`-Übersicht, PDF-Vorschau (CSP; heute wird ein PDF gespeichert, `ThreadView.tsx`).
 - **Fernsteuerung des PCs vom Handy** ([design/remote-control/PACKAGES.md](design/remote-control/PACKAGES.md), Regel [rules/remote-control.md](rules/remote-control.md), Nutzer-Doku [user/remote-control.de.md](user/remote-control.de.md)): Pakete 0–5 sind auf `develop`. Modul und Einstellungs-Abschnitt bleiben `preview`, bis die Handtests FB1–FB19 (ohne FB13: Latenz am 2026-11-11 bestanden, `design/remote-control/CONCEPT.md` §3; die übrigen sind noch nicht gelaufen) in [MANUAL-TESTS.md](MANUAL-TESTS.md) auf echtem Handy und Windows-PC bestanden sind.
 - **Fernsteuerung: PC ausschalten, Präsentation, Programme** ([PLAN](design/remote-power-deep/PLAN.md)): #920–#972 auf `develop`; Handtests FS-P0–FS-P7 stehen aus.
@@ -16,39 +17,24 @@ UI-Audit 4.0 und Lebendige Bilder sind abgeschlossen. Als Nächstes die Dependab
 - **CI aufräumen, Runde 3** ([perf/CI-2026-11.md](perf/CI-2026-11.md)): kleine Workflow-Änderungen in #692, fünf Übergabe-Pakete in [perf/CI-2026-11-PACKAGES.md](perf/CI-2026-11-PACKAGES.md); messen: `node scripts/ci/measure.mjs`.
 - **UI schärfen, Runde 6** ([qa/round-6/STATUS.md](qa/round-6/STATUS.md)): alle Fix-PRs und #877 auf `develop`; offen U41 Kopfbandhöhen (nicht begonnen); Restpunkte: [qa/harvest-2026-11.md](qa/harvest-2026-11.md).
 
-## Abgeschlossene Runden (je eine Zeile, auf `develop`)
+## Abgeschlossene Runden (je eine Zeile, auf `develop`; PR-Nummern stehen im Changelog und in den verlinkten Dokumenten)
 
-- [Finanzen und Sparen](design/finance-saving/README.md) #1141–#1179.
-- Planer neu gedacht (Pakete 1–7, #1034–#1055): nichts wandert von selbst; „Tag kippt“ #1070–#1072; gemessen gegen `TARGET` ([plan-rethink](decisions/plan-rethink.md)).
-- Planer-Zentrale 2 (#1132); Lebendige Bilder Pakete 0–9 (#1137–#1220, Weg #1211/#1213, ein Board-Read #1224), Regeln in [MODULE-IDENTITY](design/MODULE-IDENTITY.md) „Pictures“; [Bilder Runde 2](design/pictures-round-2/PACKAGES.md) gebaut (#1189–#1217), Abschluss-PR (Arbeitsordner aufräumen) offen.
-- Austausch Handy ↔ PC ([Konzept](design/device-exchange/CONCEPT.md), #1011–#1225): gebaut, Vorschau bis Handtests AX5–AX15 inkl. AX-T1, AX-F1–F3, dann `maturity` → `stable` (eigener PR).
-- [PC optimieren](design/pc-optimize/README.md) (#1192, #1195, #1205, #1209): gebaut; Handtests offen, dann Paket M.
-- UI-Audit 4.0 ([REPORT](design/ui-audit-2026-11/REPORT.md)): 0a, V-1, AE1, AE4, 0b-1 bis 0b-8 (G-b #736, Planen Teil 2 #764, 0b-6b #768, 0b-7 #784, 0b-8 #787–#845), Einstellungen/Werkzeuge #758/#763, App-Rahmen #761/#772; Identity 4.0 gilt seit 2026-11-14; Reste im [LEDGER](design/ui-audit-2026-11/LEDGER.md).
-- „Tiefe & Politur“: Diagramme `@/ui/charts` (#934), Budgets (#997), Rechnungen (#999, #1000), Finanzen (#998, #1002, #1003), Routinen (#936, #954, #957), Übersicht (#955).
-- Gerätestatus „Tiefe“ (#927–#929) und Dieser PC „Tiefe“ (#933–#968); offen: Handtests GS-10–14, PC-A, DO-A, DO3, PC-E.
-- Use case „Wochenende retten“ ([wochenende](design/usecases/wochenende/), #940): Samstagmorgen A–G 29 statt 56 Taps, ≈ 176 statt 240 s; nicht gebaut W08, W15, W16, neue Reibung W23–W25; offen: Handtest FU-W1 ([MANUAL-TESTS](MANUAL-TESTS.md)).
-- Merkliste „Tiefe & Politur“: Rolle, neue Arten, „Schon gemerkt“, „In den Plan“, Widget (#950–#952, [design/bookmarks-deep/PLAN.md](design/bookmarks-deep/PLAN.md)); drei Ja/Nein-Fragen an Sven in #951/#952.
-- Musik „Tiefe & Politur“: Playlists-Tab, Alben, Künstlerseiten, Weiterhören, Schlaf-Timer, Liedtext-Suche, Tasten (#937, #953, #969; [features/spotify.md](features/spotify.md)); offen: Handtest mit echtem Konto (`/me`, Playlist bearbeiten, `/me/albums`, Top-Titel), Künstlern folgen (neuer Scope, nicht gebaut).
-- Musik: Cover für Playlists, Alben und Songs in allen Listen ([features/spotify.md](features/spotify.md)); offen: Handtest MU-C1 mit echtem Konto, Cover der von Spotify erzeugten Playlists (Daily Mix, Radio).
-- Heimnetz-Sync (LAN-Hub, Koppeln, zweiter PC, „Nur im WLAN“): [design/sync-lan/CONCEPT.md](design/sync-lan/CONCEPT.md). Nicht gebaut: Abgleich ganz im Hintergrund.
-- Use case „Kopf leer“ (Pakete 1–4, Nachlese, nachgemessen): [design/usecases/kopf-leer/TARGET.md](design/usecases/kopf-leer/TARGET.md).
-- Erstkontakt-Runde 5 (Personen A–D, Installation ohne Hilfe, Dev-Preview-Erststart): [`docs/qa/round-5.md`](qa/round-5.md).
-- Fitness (Pakete 1–5, Vorschau, aus): [features/fitness.md](features/fitness.md). Offen: Yazio-Import (Format unbekannt).
-- Planer (Pakete 1–5, Sweep): [design/plan/CONCEPT.md](design/plan/CONCEPT.md), [decisions/plan.md](decisions/plan.md). Eigene Konzepte stehen aus für Zeiterfassung, Energie, Gewohnheiten, Wochenrückblick.
-- Identität v3 und v3.1 (Fundament, alle Modulgruppen, Werkzeuge, Bibliotheken, Einstellungen, Abnahme): [design/MODULE-IDENTITY.md](design/MODULE-IDENTITY.md), [Abnahme](design/identity-v3-audit/03-acceptance.md).
-- Einstellungen v2 und v3 (Überblick, Suche, Profile, Reiter „Einrichtung“): [decisions/ui-shell.md](decisions/ui-shell.md).
-- Logo v2 bis v2.2 und eingeklappte Seitenleiste: [decisions/ui-brand.md](decisions/ui-brand.md).
-- Sprachen nur Deutsch + Englisch, es/fr/pt-BR eingefroren: [i18n/FROZEN.md](i18n/FROZEN.md).
-- Agenten-Team v3.1 (sieben Agenten, Routing, Budgets): [meta/AGENTS.md](meta/AGENTS.md), [meta/WORK-ROUTING.md](meta/WORK-ROUTING.md). Offen bei Sven: Definitionen mit `ant apply` anwenden, Entscheidungs-Bullet in `decisions/meta.md`.
-- Umzug v2 und Importer für andere Apps: [features/import-v2.md](features/import-v2.md), [features/import-apps.md](features/import-apps.md).
-- Automatisierungen (Engine, Modul-Verträge, Einstellungen): [decisions/features.md](decisions/features.md). Vorschlag offen: Regel-Editor und Widget.
-- Datenebene Performance (Phase 1, P2a–d): [perf/DATA-BASELINE-2026-11-03.md](perf/DATA-BASELINE-2026-11-03.md); E2E-Tempo und CI: [perf/CI-BASELINE-2-2026-11-04.md](perf/CI-BASELINE-2-2026-11-04.md).
-- Mail-Modul (Pakete 0–5), Feeds, Browser + Downloads + Torrent, Karten (eigene Karte, Routing, ÖPNV): [features/](features/README.md). Nur mit Mock-Daten oder `cargo check` geprüft: Torrent, Browser-Rust-Teil, Android Custom Tabs (nicht auf Hardware gebaut).
-- Planen-Gruppe, Geld-Gruppe, Haushalt & Tresor, Wissen/Medien/Dienste, Cockpit-Modus, Rechner (Modi, Plotter), Anonyme Persona: [CHANGELOG](../CHANGELOG.md), Rezepte in [HOW-TO](HOW-TO.md).
-- Fokus- und Aufmerksamkeitshilfen (Pakete 1–4, Runden 2–5), Komfort-Review, Lesbarkeit: [features/focus-aids.md](features/focus-aids.md), [product/comfort/07-summary.md](product/comfort/07-summary.md).
-- QA-Runden (Personas, P1–P6, Runde 4 Chaos): [qa/CONSOLIDATED.md](qa/CONSOLIDATED.md), [qa/round-4/chaos/FINDINGS.md](qa/round-4/chaos/FINDINGS.md) (X25/X31/X37 nur teilweise). Offen: Feld-Reifegrad (Erinnerungs-Felder, Zock-Modus), Kalender „Wetter am Tag“ und „Als Ort speichern“.
-- Fehlerberichte, Sicherheits-Review vor dem Launch, Änderungsprotokoll, Supporter-Modus, KI abschalten, Spracheingabe, KI-Eintragen: [security/LAUNCH-REVIEW-2026-10-06.md](security/LAUNCH-REVIEW-2026-10-06.md) (offen daraus u. a. X2 Pipe-Erstinstanz, V2 Windows-Hello-Wrapping, V4, S5 Sync-Token in den `SecretStore`; vollständig: Abschnitt B des Berichts), [howto/bug-reports.md](howto/bug-reports.md), [howto/changelog.md](howto/changelog.md).
-- Docs-Diät 2026-11 (Startkosten eines Chats, CHATS/STATUS gekürzt, abgeschlossene Arbeitsordner entfernt; Paket 4: Design-Runden 1–7, Lesbarkeitsplan, Visual-Audit und Cleanup 2026-10-03 in DESIGN-SPEC, `howto/known-duplicates.md` und ROADMAP zusammengefasst): [meta/DOCS-DIET-2026-11.md](meta/DOCS-DIET-2026-11.md).
+- [Finanzen und Sparen](design/finance-saving/README.md) · [Planer neu gedacht](decisions/plan-rethink.md) · Planer-Zentrale 2 · Lebendige Bilder Pakete 0–9 ([MODULE-IDENTITY](design/MODULE-IDENTITY.md) „Pictures“) und [Runde 2](design/pictures-round-2/PACKAGES.md) (Abschluss-PR „Arbeitsordner aufräumen“ offen).
+- Austausch Handy ↔ PC ([Konzept](design/device-exchange/CONCEPT.md)): gebaut, Vorschau bis Handtests AX5–AX15, AX-T1, AX-F1–F3, dann `maturity` → `stable` (eigener PR). [PC optimieren](design/pc-optimize/README.md): gebaut; Handtests offen, dann Paket M.
+- UI-Audit 4.0 ([REPORT](design/ui-audit-2026-11/REPORT.md)); Identity 4.0 gilt seit 2026-11-14; Reste im [LEDGER](design/ui-audit-2026-11/LEDGER.md).
+- „Tiefe & Politur“: Diagramme, Budgets, Rechnungen, Finanzen, Routinen, Übersicht; Merkliste ([PLAN](design/bookmarks-deep/PLAN.md); drei Ja/Nein-Fragen an Sven in #951/#952); Gerätestatus und Dieser PC (offen: Handtests GS-10–14, PC-A, DO-A, DO3, PC-E).
+- Musik ([features/spotify.md](features/spotify.md)): Tiefe & Politur, Cover. Offen: Handtests mit echtem Konto (MU-C1; `/me`, Playlist bearbeiten, `/me/albums`, Top-Titel), Künstlern folgen (neuer Scope, nicht gebaut), Cover der Spotify-Playlists.
+- Use case [„Wochenende retten“](design/usecases/wochenende/) (nicht gebaut W08, W15, W16; offen: Handtest FU-W1) und [„Kopf leer“](design/usecases/kopf-leer/TARGET.md).
+- Heimnetz-Sync (LAN-Hub, Koppeln, zweiter PC): [design/sync-lan/CONCEPT.md](design/sync-lan/CONCEPT.md); nicht gebaut: Abgleich ganz im Hintergrund.
+- Erstkontakt-Runde 5: [qa/round-5.md](qa/round-5.md). QA-Runden: [qa/CONSOLIDATED.md](qa/CONSOLIDATED.md), [Chaos-Funde](qa/round-4/chaos/FINDINGS.md) (X25/X31/X37 nur teilweise); offen: Feld-Reifegrad (Erinnerungs-Felder, Zock-Modus), Kalender „Wetter am Tag“ und „Als Ort speichern“.
+- Fitness (Vorschau, aus): [features/fitness.md](features/fitness.md); offen: Yazio-Import (Format unbekannt). Planer: [CONCEPT](design/plan/CONCEPT.md), [decisions/plan.md](decisions/plan.md); eigene Konzepte stehen aus für Zeiterfassung, Energie, Gewohnheiten, Wochenrückblick.
+- Identität v3/v3.1: [MODULE-IDENTITY](design/MODULE-IDENTITY.md), [Abnahme](design/identity-v3-audit/03-acceptance.md). Einstellungen v2/v3: [decisions/ui-shell.md](decisions/ui-shell.md). Logo v2–v2.2: [decisions/ui-brand.md](decisions/ui-brand.md). Sprachen nur de + en: [i18n/FROZEN.md](i18n/FROZEN.md).
+- Agenten-Team v3.1: [meta/AGENTS.md](meta/AGENTS.md), [WORK-ROUTING](meta/WORK-ROUTING.md); offen bei Sven: Definitionen mit `ant apply` anwenden, Entscheidungs-Bullet in `decisions/meta.md`.
+- Umzug v2 und Importer: [import-v2](features/import-v2.md), [import-apps](features/import-apps.md). Automatisierungen: [decisions/features.md](decisions/features.md) (Vorschlag offen: Regel-Editor und Widget). Performance: [DATA-BASELINE](perf/DATA-BASELINE-2026-11-03.md), [CI-BASELINE-2](perf/CI-BASELINE-2-2026-11-04.md).
+- Mail, Feeds, Browser, Downloads, Torrent, Karten: [features/](features/README.md); nur mit Mock-Daten oder `cargo check` geprüft: Torrent, Browser-Rust-Teil, Android Custom Tabs. Weitere Gruppen und Module: [CHANGELOG](../CHANGELOG.md), Rezepte in [HOW-TO](HOW-TO.md).
+- Fokus- und Aufmerksamkeitshilfen, Komfort-Review, Lesbarkeit: [features/focus-aids.md](features/focus-aids.md), [product/comfort/07-summary.md](product/comfort/07-summary.md).
+- Sicherheits-Review vor dem Launch: [LAUNCH-REVIEW-2026-10-06](security/LAUNCH-REVIEW-2026-10-06.md) (offen u. a. X2, V2, V4, S5; vollständig: Abschnitt B). Fehlerberichte: [howto/bug-reports.md](howto/bug-reports.md); Changelog: [howto/changelog.md](howto/changelog.md).
+- Docs-Diät 2026-11: [meta/DOCS-DIET-2026-11.md](meta/DOCS-DIET-2026-11.md).
 
 ## Offen – macht Sven
 

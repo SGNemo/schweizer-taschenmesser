@@ -3,6 +3,7 @@ import type { DriveInfo } from '@/core/platform/disk';
 import { t } from '@/strings';
 import { percent } from '../format';
 import { fillLevel, formatCapacity } from './drives';
+import { tDisk } from '@/strings.disk';
 
 /** "Jetzt wichtig" entries for drives that are almost full (warning, never red). */
 export function driveAttention(drives: readonly DriveInfo[]): AttentionItem[] {
@@ -15,8 +16,8 @@ export function driveAttention(drives: readonly DriveInfo[]): AttentionItem[] {
       id: `disk:full:${d.root}`,
       tone: 'warning' as const,
       icon: 'disk' as const,
-      title: t.attention.driveFull(t.disk.driveName(d.root, d.label)),
-      detail: t.disk.free(formatCapacity(d.freeBytes)),
+      title: t.attention.driveFull(tDisk.driveName(d.root, d.label)),
+      detail: tDisk.free(formatCapacity(d.freeBytes)),
       to: '/disk',
       rank: 8,
     }));

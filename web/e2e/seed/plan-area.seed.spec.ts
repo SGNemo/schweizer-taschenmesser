@@ -13,13 +13,17 @@ import { checkPlanPage, visibleFields, type PageRule } from './planArea';
  * its own and only says "not more than today"; every other mark, line and badge is neutral.
  */
 const PAGES: PageRule[] = [
-  { path: '/calendar', colouredMax: 24, tabsMin: 2, figure: false, action: true },
+  // 27 (maintainer, 2026-12-02, #1268): QA round 7 Ü14 – a ToDo the plan put off past its deadline stands on its plan
+  // day, so the month shows a few more marks
+  { path: '/calendar', colouredMax: 27, tabsMin: 2, figure: false, action: true },
   { path: '/calendar?view=week', colouredMax: 24, tabsMin: 2, figure: false, action: true },
   { path: '/calendar?view=agenda', colouredMax: 24, tabsMin: 2, figure: false, action: true },
   { path: '/calendar?tab=reminders', colouredMax: 10, tabsMin: 2, figure: false, action: true },
-  { path: '/todos', colouredMax: 10, tabsMin: 2, figure: true, action: true },
-  { path: '/todos?view=today', colouredMax: 10, tabsMin: 2, figure: true, action: true },
-  { path: '/todos?view=board', colouredMax: 10, tabsMin: 2, figure: true, action: true },
+  // No figure on the seed's day: the seeded planner laid every thing of today on a later day, and what is left in the
+  // Heute view waits with a passed date – never part of today's number (QA 7 Ü6/T3); an empty day shows no zero.
+  { path: '/todos', colouredMax: 10, tabsMin: 2, figure: false, action: true },
+  { path: '/todos?view=today', colouredMax: 10, tabsMin: 2, figure: false, action: true },
+  { path: '/todos?view=board', colouredMax: 10, tabsMin: 2, figure: false, action: true },
 ];
 
 for (const theme of process.env.PLAN_SHOTS ? (['light', 'dark'] as const) : (['light'] as const)) {
@@ -96,8 +100,8 @@ test.describe('click paths: one click, a title, Enter', () => {
       const panel = page.getByTestId('task-detail');
       await expect(panel).toBeVisible();
       await expect(page.locator('main [data-row][aria-current="true"]')).toHaveCount(1);
-      // Another row: the panel follows, no dialog opens.
-      const second = page.locator('main [data-row]').nth(1);
+      // Another row: the panel follows, no dialog opens (a visible one: „Wartet noch“ starts folded below „Heute“).
+      const second = page.locator('main [data-row]:visible').nth(1);
       const title = (await second.locator('span').first().innerText()).trim();
       await second.click();
       await expect(panel.getByRole('heading', { level: 2 })).toHaveText(title);
@@ -141,7 +145,7 @@ test.describe('click paths: one click, a title, Enter', () => {
     test('the plus opens the task sheet; a title and Enter save it', async ({ page }) => {
       await startSeeded(page, { phone: true });
       await openPage(page, '/todos');
-      await expect(page.getByTestId('bottom-plus')).toHaveAccessibleName('Aufgabe eintragen');
+      await expect(page.getByTestId('bottom-plus')).toHaveAccessibleName('Neu: Aufgabe');
       await page.getByTestId('bottom-plus').tap();
       const dialog = page.getByRole('dialog', { name: 'Aufgabe eintragen' });
       await expect(dialog).toBeVisible();
@@ -153,12 +157,11 @@ test.describe('click paths: one click, a title, Enter', () => {
       ).toBeVisible();
     });
 
-    test('"Auf heute" is the first entry of a task\'s menu', async ({ page }) => {
+    test('"Auf morgen" is the first entry of a task\'s menu (QA 7 T10)', async ({ page }) => {
       await startSeeded(page, { phone: true });
       await openPage(page, '/todos');
-      // The first task of the list waits since last week: not due today.
       await page.locator('main').getByRole('button', { name: 'Weitere Aktionen' }).first().tap();
-      await expect(page.getByRole('menuitem').first()).toHaveText('Auf heute');
+      await expect(page.getByRole('menuitem').first()).toHaveText('Auf morgen');
     });
 
     test('the plus opens the appointment sheet; its foot with "Speichern" stays on screen while the fields scroll', async ({
@@ -166,7 +169,7 @@ test.describe('click paths: one click, a title, Enter', () => {
     }) => {
       await startSeeded(page, { phone: true });
       await openPage(page, '/calendar');
-      await expect(page.getByTestId('bottom-plus')).toHaveAccessibleName('Termin eintragen');
+      await expect(page.getByTestId('bottom-plus')).toHaveAccessibleName('Neu: Termin');
       await page.getByTestId('bottom-plus').tap();
       const dialog = page.getByRole('dialog', { name: 'Termin eintragen' });
       await expect(dialog).toBeVisible();

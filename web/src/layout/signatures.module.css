@@ -1,8 +1,0 @@
-.todayLeaf {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-3) var(--space-6);
-  width: 100%;
-  min-width: 0;
-}

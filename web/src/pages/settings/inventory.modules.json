@@ -186,6 +186,16 @@
         "type": "select",
         "label": "Alte Chats löschen nach",
         "default": "0"
+      },
+      "defaultEffort": {
+        "type": "select",
+        "label": "Aufwand neuer Chats",
+        "default": ""
+      },
+      "defaultLength": {
+        "type": "select",
+        "label": "Antwortlänge neuer Chats",
+        "default": ""
       }
     }
   },
@@ -206,6 +216,11 @@
         "type": "select",
         "label": "Deine Arbeitszeit bis",
         "default": "17"
+      },
+      "weather": {
+        "type": "boolean",
+        "label": "Wetter bei Orten zeigen",
+        "default": false
       }
     }
   },
@@ -284,7 +299,7 @@
       },
       "checkOnCard": {
         "type": "boolean",
-        "label": "„Geht das?“ auf der Karte",
+        "label": "„Passt das?“ auf der Karte",
         "default": true
       }
     }
