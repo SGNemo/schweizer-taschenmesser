@@ -29,7 +29,7 @@ import { withReturn } from '@/core/entitylinks/returnTo';
 import { recordEntry } from '@/core/diagnostics/errorLog';
 import { now } from '@/core/time/now';
 import { t } from '@/strings';
-import { Button, RowMenu, Skeleton, type RowMenuItem } from '@/ui';
+import { Button, RowMenu, Skeleton, TextField, type RowMenuItem } from '@/ui';
 import { useModuleStates } from './activation';
 import { availableManifests } from './available';
 import { lazyComponent } from './lazy';
@@ -68,12 +68,55 @@ interface PanelContext {
    * foot, before the module's. The planner's, never the module's: the host only places them.
    */
   actions?: ReactNode;
+  /**
+   * „Schritt dazu“ (QA 7 W4, P7): the planner's undoable write through the source's `onStepAdd`, `true` once a step was
+   * added. Only for a source with that method; the host draws the field just above the foot.
+   */
+  stepAdd?: (title: string) => Promise<boolean>;
 }
 const Ctx = createContext<PanelContext | undefined>(undefined);
 
 /** The plan row a panel is mounted for (its module and source id); a carried target's panel acts on it. */
 export function usePlanRow(): { moduleId: string; id: string } | undefined {
   return useContext(Ctx)?.row;
+}
+
+/**
+ * „Schritt dazu“ above the foot (QA 7 W4): one field, Enter adds the step at the end of the thing's steps and empties
+ * the field, the focus stays for the next one. The step shows as a tick line once the source wrote it.
+ */
+function StepAddField({ add }: { add: (title: string) => Promise<boolean> }) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
+    const title = text.trim();
+    if (!title || busy) return;
+    setBusy(true);
+    try {
+      if (await add(title)) setText('');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form
+      className={styles.stepAdd}
+      data-step-add=""
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      <TextField
+        label={tPlanner.steps.field}
+        hint={tPlanner.steps.fieldHint}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        enterKeyHint="done"
+        maxLength={200}
+      />
+    </form>
+  );
 }
 
 /**
@@ -91,6 +134,7 @@ export function PlanPanelFoot({ children }: { children?: ReactNode }) {
   return (
     <>
       {ctx?.beforeFoot}
+      {ctx?.stepAdd ? <StepAddField add={ctx.stepAdd} /> : null}
       <div className={styles.foot} data-panel-foot="">
         {children || steps || ctx?.actions ? (
           <span className={styles.footStart}>
@@ -291,6 +335,8 @@ export interface PlanPanelHostProps {
   steps?: { go?: () => void; title: string; menu: RowMenuItem[] };
   /** The planner's own actions first in the foot (`PanelContext.actions`). */
   actions?: ReactNode;
+  /** „Schritt dazu“ above the foot (`PanelContext.stepAdd`, QA 7 W4). */
+  stepAdd?: (title: string) => Promise<boolean>;
 }
 
 /**
@@ -357,6 +403,7 @@ export function PlanPanelHost({
   carrier,
   steps,
   actions,
+  stepAdd,
 }: PlanPanelHostProps) {
   const states = useModuleStates();
   const row = useMemo(() => ({ moduleId, id }), [moduleId, id]);
@@ -369,8 +416,9 @@ export function PlanPanelHost({
       ...(onTakeOut ? { onTakeOut } : {}),
       ...(steps ? { steps } : {}),
       ...(actions ? { actions } : {}),
+      ...(stepAdd ? { stepAdd } : {}),
     }),
-    [to, detail, links, row, onTakeOut, steps, actions],
+    [to, detail, links, row, onTakeOut, steps, actions, stepAdd],
   );
   const carried =
     carrier && CARRIED[carrier.moduleId] === moduleId && !compact ? carrier : undefined;

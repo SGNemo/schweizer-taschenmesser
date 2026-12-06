@@ -9,11 +9,23 @@ import { untouchedSinceCreated } from '@/core/db/repo';
 import { linkEntries } from '@/core/entitylinks';
 import { fromLegacy } from '@/core/entitylinks/types';
 import { webAddress } from '@/core/net/webAddress';
-import { type PlanDone, type PlannableItem, type PlannableSource } from '@/core/modules/types';
+import {
+  STEPS_MAX,
+  type PlanDone,
+  type PlannableItem,
+  type PlannableSource,
+} from '@/core/modules/types';
 import { today } from '@/core/time/now';
 import { nextInstanceId } from './logic';
 import { restorePatch } from './planMark';
-import { createNextInstance, deleteTask, setChecklistLine, setDone, taskRepo } from './repo';
+import {
+  addChecklistLine,
+  createNextInstance,
+  deleteTask,
+  setChecklistLine,
+  setDone,
+  taskRepo,
+} from './repo';
 import type { PlanMark, Task } from './schema';
 import { isPlannerOwned, movePatch } from './views';
 
@@ -133,6 +145,7 @@ const source: PlannableSource = {
   // is a new top-level task of the old title with the same list, priority, estimate, deadline (and its reminder), tags,
   // links, person and series – the series goes with the rest, so a tick on the step never makes next week's turn the
   // step. No date; checklist, note and subtasks stay with the original; not „Irgendwann“ (the planner decides that).
+  // The deadline (with its time and reminder) goes with the rest only (QA 7 W4, P7): the step is what is done today.
   async onSplitOff(id, todayTitle) {
     const task = await taskRepo.get(id);
     const title = todayTitle.trim();
@@ -155,6 +168,8 @@ const source: PlannableSource = {
     await taskRepo.update(id, {
       title,
       ...(task.recurrence ? { recurrence: undefined } : {}),
+      ...(task.dueDate ? { dueDate: undefined } : {}),
+      ...(task.dueTime ? { dueTime: undefined } : {}),
       ...(task.dueRemind ? { dueRemind: undefined } : {}),
     });
     return rest.id;
@@ -180,6 +195,8 @@ const source: PlannableSource = {
   async onStepDone(id, stepId, done) {
     await setChecklistLine(id, stepId, done);
   },
+  // „Schritt dazu“ (QA 7 W4): one more line at the end of the checklist; at `STEPS_MAX` lines nothing is added.
+  onStepAdd: (id, title) => addChecklistLine(id, title, STEPS_MAX),
   async onDone(id) {
     const task = await taskRepo.get(id);
     if (task && !task.done) await setDone(task, true);

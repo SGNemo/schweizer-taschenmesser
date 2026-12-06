@@ -138,6 +138,8 @@ for (const [name, viewport, mobile] of [
         'true',
       );
       await expect(list.locator('[data-row-chevron]')).toHaveCount(1);
+      // A list takes no step from the plan (no `onStepAdd`): no field „Schritt dazu“ (QA 7 W4).
+      await expect(box.getByRole('textbox', { name: 'Schritt dazu' })).toHaveCount(0);
       for (const item of ['Milch', 'Spülmittel']) {
         const tick = box.getByRole('checkbox', { name: `„${item}“ abhaken` });
         await tick.click();
@@ -183,6 +185,19 @@ for (const [name, viewport, mobile] of [
       // The ToDo itself stays open: „Erledigt“ is the row's own tick.
       expect((await rows<{ done: boolean }>(page, 'todos_task'))[0]?.done).toBe(false);
       await expect(page).toHaveURL(/\/planner/);
+
+      // QA 7 W4 (P7): „Schritt dazu“ adds a step to the ToDo's checklist; it shows as a tick line at once.
+      const add = panel.getByRole('textbox', { name: 'Schritt dazu' });
+      await add.fill('Fenster putzen');
+      await add.press('Enter');
+      await expect(add).toHaveValue('');
+      await expect(panel.getByRole('checkbox', { name: '„Fenster putzen“ abhaken' })).toBeVisible();
+      await expect
+        .poll(async () => {
+          const [task] = await rows<{ checklist: { text: string }[] }>(page, 'todos_task');
+          return task?.checklist.at(-1)?.text;
+        })
+        .toBe('Fenster putzen');
 
       // Esc closes and gives the focus back to the title.
       await panel.getByRole('checkbox', { name: '„Wäsche anstellen“ abhaken' }).focus();

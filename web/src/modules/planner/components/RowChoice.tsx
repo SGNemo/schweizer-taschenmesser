@@ -13,6 +13,8 @@ import {
   ESTIMATE_CHOICES,
   keepOnly,
   makeSmaller,
+  SPLIT_CHOICES,
+  SPLIT_DEFAULT,
   moveAppointment,
   moveMany,
   moveTo,
@@ -23,6 +25,7 @@ import {
 import { BOARD_DAYS } from '../calendar';
 import { measureKey, recordsOf } from '../measure';
 import { compact } from './capacity';
+import { useAbilities } from './rowMenu';
 import styles from '../routes/planner.module.css';
 import { tPlanner } from '@/strings.planner';
 
@@ -379,8 +382,9 @@ function BreakChoice({
 }
 
 /**
- * „Kleiner machen …“: the field „Heute nur“ (the first step's title, empty until he types), the choice where the rest
- * goes (default „Diese Woche, ohne Tag“) and one button. Enter submits; the same title as before is not a step.
+ * „Aufteilen …“: the field „Heute nur“ (the first step's title, empty until he types), how long that step takes (5 / 15 /
+ * 30 Min, 15 chosen; QA 7 W4 – only where the source takes an estimate), the choice where the rest goes (default „Diese
+ * Woche, ohne Tag“) and one button. Enter submits; the same title as before is not a step.
  */
 function SmallerDialog({
   entry,
@@ -394,13 +398,15 @@ function SmallerDialog({
   const m = tPlanner.smaller;
   const [step, setStep] = useState('');
   const [rest, setRest] = useState<'week' | 'later'>('week');
+  const [length, setLength] = useState<string>(String(SPLIT_DEFAULT));
+  const estimates = useAbilities().canEstimate(entry.moduleId);
   const trimmed = step.trim();
   const same = trimmed !== '' && trimmed === entry.title.trim();
   const ok = trimmed !== '' && !same;
   const submit = () => {
     if (!ok) return;
     onClose();
-    void makeSmaller(entry, trimmed, rest, titles);
+    void makeSmaller(entry, trimmed, rest, titles, Number(length));
   };
   return (
     <Dialog
@@ -429,6 +435,14 @@ function SmallerDialog({
           enterKeyHint="done"
           data-autofocus
         />
+        {estimates ? (
+          <Segmented
+            label={m.length}
+            value={length}
+            options={SPLIT_CHOICES.map((min) => ({ value: String(min), label: compact(min) }))}
+            onChange={setLength}
+          />
+        ) : null}
         <Segmented
           label={m.rest}
           value={rest}

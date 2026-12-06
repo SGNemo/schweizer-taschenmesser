@@ -47,6 +47,8 @@ export function useAbilities() {
     canRemove: (moduleId: string) => abilities?.[moduleId]?.remove === true,
     canEstimate: (moduleId: string) => abilities?.[moduleId]?.estimate === true,
     canSplit: (moduleId: string) => abilities?.[moduleId]?.split === true,
+    /** „Schritt dazu“ in the open row (QA 7 W4): only a source with `onStepAdd`. */
+    canStepAdd: (moduleId: string) => abilities?.[moduleId]?.stepAdd === true,
     canLater: (moduleId: string) => abilities?.[moduleId]?.later === true,
     /** The sources answered (the pass waits for it: its counts are what is written). */
     ready: !!abilities,

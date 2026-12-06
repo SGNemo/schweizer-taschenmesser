@@ -195,6 +195,12 @@ export const dePlanner = {
     asRoutine: 'Als Routine speichern',
     routineMade: (name: string) => `Routine „${name}“ angelegt.`,
     routineExists: (name: string) => `Die Routine „${name}“ gibt es schon.`,
+    /** QA 7 W4 (P7): one more step in the open row – only where the source takes it (`onStepAdd`). */
+    field: 'Schritt dazu',
+    fieldHint: 'Enter legt ihn an.',
+    add: 'Schritt dazu',
+    added: (step: string) => `Schritt dazu: ${step}`,
+    full: (max: number) => `Mehr als ${max} Schritte passen nicht.`,
     view: 'Ansehen',
   },
   head: {
@@ -472,8 +478,10 @@ export const dePlanner = {
     menu: 'Aufteilen …',
     title: (title: string) => `Aufteilen: ${title}`,
     field: 'Heute nur',
-    hint: 'Der erste Schritt bleibt hier. Der Rest wird ein eigenes Ding.',
+    hint: 'Der erste Schritt bleibt hier. Der Rest wird ein eigenes Ding, mit der übrigen Zeit und der Frist.',
     same: 'Das ist schon der ganze Schritt.',
+    /** QA 7 W4 (P7): how long the first step takes; the rest keeps what is left of the estimate. */
+    length: 'Dauert etwa',
     rest: 'Der Rest',
     week: 'Diese Woche, ohne Tag',
     later: 'Nächste Wochen',

@@ -15,7 +15,7 @@ import {
   type PlannableEntry,
 } from '@/core/modules/contributions';
 import { loadModuleStates } from '@/core/modules/activation';
-import type { ModuleManifest } from '@/core/modules/types';
+import { STEPS_MAX, type ModuleManifest } from '@/core/modules/types';
 import { availableManifests } from '@/core/modules/available';
 import { capacity, fixedCharges } from '@/core/plan/capacity';
 import { addDays } from '@/core/plan/dates';
@@ -357,6 +357,8 @@ export interface SourceAbility {
   later: boolean;
   /** „Kleiner machen …“ (`onSplitOff`). */
   split: boolean;
+  /** „Schritt dazu“ in the open row (`onStepAdd`, QA 7 W4). */
+  stepAdd: boolean;
 }
 
 /** The planner's own module id: its source lists the collective rows (package 2). */
@@ -377,6 +379,7 @@ export async function sourceAbilities(): Promise<Record<string, SourceAbility>> 
           estimate: !!s.onEstimate || m.id === PLANNER,
           later: !!s.onLater,
           split: !!s.onSplitOff,
+          stepAdd: !!s.onStepAdd,
         };
     }),
   );
@@ -1008,6 +1011,36 @@ export async function markStep(
 }
 
 /**
+ * „Schritt dazu“ in the thing's open row (QA 7 W4, P7): the source's `onStepAdd` in its own `act` – one undo entry, the
+ * toast „Schritt dazu: {title}“. False for a source without the method, an empty title, a list at `STEPS_MAX` or a
+ * thing gone or done meanwhile (the toast then says nothing was changed). The planner stores nothing of the step.
+ */
+export async function addStep(
+  e: PlannableEntry,
+  title: string,
+  titles: Record<string, string>,
+): Promise<boolean> {
+  const s = await source(e.moduleId);
+  const step = title.trim();
+  if (!s?.onStepAdd || !step) return false;
+  if ((e.steps?.length ?? 0) >= STEPS_MAX) {
+    useUiStore.getState().toast(tPlanner.steps.full(STEPS_MAX));
+    return false;
+  }
+  let added = false;
+  const ok = await act(
+    tPlanner.steps.add,
+    tPlanner.steps.added(short(step)),
+    titles,
+    async () => {
+      added = await s.onStepAdd!(e.id, step);
+    },
+    { leadOnly: true, leadAfter: async () => (added ? undefined : tPlanner.preview.nothing) },
+  );
+  return ok && added;
+}
+
+/**
  * B23 „Fertig“ on the last open step („Los“, package 5a): the step and the thing that carries it in **one** `act` – one
  * undo entry brings back both – with the thing's own toast („Erledigt.“). A thing its source does not tick (a list) only
  * finishes the step.
@@ -1526,16 +1559,30 @@ export function setGoal(
   );
 }
 
+/** „Aufteilen …“: the lengths the first step offers (QA 7 W4, P7), and the one chosen until he picks another. */
+export const SPLIT_CHOICES = [5, 15, 30] as const;
+export const SPLIT_DEFAULT = 15;
+
 /**
- * „Kleiner machen …“ (use case „Tag kippt“, P1): the thing becomes its first step – same id, so it keeps its day, lock
- * and order in the plan – and the rest becomes a new thing of the old title, „Noch ohne Tag“ or „Nächste Wochen“.
- * The titles are the source's (`onSplitOff`), never the planner's. One action, one undo.
+ * The rest's estimate after „Aufteilen …“ took `step` minutes off `whole` (QA 7 W4): what is left, at least 5 minutes
+ * (the rest is still a thing to do); `undefined` when the thing had no estimate – the rest keeps none either.
+ */
+export const restMinutes = (whole: number | undefined, step: number): number | undefined =>
+  whole === undefined ? undefined : Math.max(5, whole - step);
+
+/**
+ * „Aufteilen …“ (use case „Tag kippt“, P1; QA 7 W4): the thing becomes its first step – same id, so it keeps its day,
+ * lock and order in the plan – and the rest becomes a new thing of the old title, „Noch ohne Tag“ or „Nächste Wochen“.
+ * The step takes `minutes` (5 / 15 / 30), the rest what is left of the estimate (`restMinutes`); the deadline stays
+ * with the rest only (the source's `onSplitOff`). The titles are the source's, never the planner's. One action, one
+ * undo.
  */
 export async function makeSmaller(
   e: PlannableEntry,
   todayTitle: string,
   rest: 'week' | 'later',
   titles: Record<string, string>,
+  minutes: number = SPLIT_DEFAULT,
 ): Promise<boolean> {
   const s = await source(e.moduleId);
   const step = todayTitle.trim();
@@ -1547,10 +1594,21 @@ export async function makeSmaller(
     m.done(short(step), rest === 'later' ? m.doneLater : m.doneWeek),
     titles,
     async () => {
+      // The length the plan knew: a length the plan held itself wins over the source's estimate (`run.ts`).
+      const key = itemKeyOf(e.moduleId, e.id);
+      const held = (await itemRepo.get(key))?.durationMin;
+      const whole = held ?? e.durationMin;
       const id = await s.onSplitOff!(e.id, step);
       split = !!id;
       if (!id) return { touched: [] };
       if (rest === 'later') await s.onLater?.(id, true);
+      if (s.onEstimate) {
+        await s.onEstimate(e.id, minutes);
+        const left = restMinutes(whole, minutes);
+        if (left !== undefined) await s.onEstimate(id, left);
+        // The plan's own length would hide the step's new one.
+        if (held !== undefined) await itemPatch(e, { durationMin: undefined, measured: undefined });
+      }
       return { touched: [itemKeyOf(e.moduleId, e.id), itemKeyOf(e.moduleId, id)] };
     },
     // Done or gone meanwhile: nothing was split, the toast says so instead of the step.

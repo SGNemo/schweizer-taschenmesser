@@ -319,6 +319,7 @@ describe("a pile's ⋯ and the switches", () => {
             canAssign: () => true,
             canEstimate: () => true,
             canSplit: () => true,
+            canStepAdd: () => true,
           } as never,
           why: undefined,
           setWhy: () => undefined,
