@@ -58,10 +58,15 @@ export interface TokenUsage {
   /** All input tokens, cached ones included. */
   inputTokens: number;
   outputTokens: number;
-  /** Part of `inputTokens` read from the prompt cache (billed at ~10 %). */
+  /** Part of `inputTokens` read from the prompt cache (cheaper; multiplier per model in `usage.ts`). */
   cacheReadTokens?: number;
-  /** Part of `inputTokens` written to the prompt cache (billed at ~125 %). */
+  /** Part of `inputTokens` written to the prompt cache (Claude: ~125 % of the input price). */
   cacheWriteTokens?: number;
+  /**
+   * The provider's answer carried no usage figures; the token numbers are 0 placeholders and must
+   * not be shown or summed as real.
+   */
+  unreported?: true;
 }
 
 export interface CompletionResult {

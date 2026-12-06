@@ -11,7 +11,13 @@ import { z } from 'zod';
 import { getPlatform } from '@/core/platform';
 import { retryAfterMs } from './claude';
 import { readSse } from './stream';
-import { AiError, type AiProvider, type CompletionRequest, type CompletionResult } from './types';
+import {
+  AiError,
+  type AiProvider,
+  type CompletionRequest,
+  type CompletionResult,
+  type TokenUsage,
+} from './types';
 
 const TIMEOUT_MS = 30_000;
 const MAX_TOKENS = 1024;
@@ -61,6 +67,7 @@ const responseSchema = z.object({
     .object({
       prompt_tokens: z.number().optional(),
       completion_tokens: z.number().optional(),
+      prompt_tokens_details: z.object({ cached_tokens: z.number().optional() }).nullish(),
     })
     .nullish(),
 });
@@ -145,7 +152,11 @@ const chunkSchema = z.object({
     )
     .optional(),
   usage: z
-    .object({ prompt_tokens: z.number().optional(), completion_tokens: z.number().optional() })
+    .object({
+      prompt_tokens: z.number().optional(),
+      completion_tokens: z.number().optional(),
+      prompt_tokens_details: z.object({ cached_tokens: z.number().optional() }).nullish(),
+    })
     .nullish(),
 });
 
@@ -210,6 +221,20 @@ export async function collectStream(
       },
     ],
     usage,
+  };
+}
+
+/**
+ * Token figures of an answer. No `usage` object at all → `unreported` (0 placeholders, never shown
+ * as real). `cached_tokens` is part of `prompt_tokens`, as our `inputTokens` includes cached ones.
+ */
+function usageOf(raw: z.infer<typeof responseSchema>['usage']): TokenUsage {
+  if (!raw) return { inputTokens: 0, outputTokens: 0, unreported: true };
+  const cached = raw.prompt_tokens_details?.cached_tokens;
+  return {
+    inputTokens: raw.prompt_tokens ?? 0,
+    outputTokens: raw.completion_tokens ?? 0,
+    ...(cached ? { cacheReadTokens: cached } : {}),
   };
 }
 
@@ -304,10 +329,7 @@ export function createOpenAiCompatibleProvider(opts: OpenAiCompatibleOptions): A
       if (message.refusal) throw new AiError('refusal');
       const truncated = finishReason === 'length' ? { truncated: true } : {};
 
-      const usage = {
-        inputTokens: parsed.data.usage?.prompt_tokens ?? 0,
-        outputTokens: parsed.data.usage?.completion_tokens ?? 0,
-      };
+      const usage = usageOf(parsed.data.usage);
       const model = parsed.data.model || opts.model;
       const content = textOf(message.content).trim();
 

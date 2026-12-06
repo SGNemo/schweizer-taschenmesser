@@ -70,7 +70,7 @@ describe('Ollama provider', () => {
     }).complete(req);
     expect(res.toolCalls).toEqual([{ name: 'show_agenda', input: { relative: 'today' } }]);
     expect(res.text).toBe('hm');
-    expect(res.usage).toEqual({ inputTokens: 0, outputTokens: 0 });
+    expect(res.usage).toEqual({ inputTokens: 0, outputTokens: 0, unreported: true });
   });
 
   it('reports an unreachable server and HTTP errors', async () => {

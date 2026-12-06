@@ -56,6 +56,8 @@ export function answerMeta(message: Message): string | undefined {
   const parts: string[] = [];
   if (message.model) parts.push(message.model);
   if (message.effort) parts.push(m.effort(t.chat.agent.effortLevel[message.effort]));
+  // The provider reported no figures: tokens and cost are unknown, never shown as 0.
+  if (message.usageMissing) return parts.length > 0 ? parts.join(' · ') : undefined;
   if (message.tokensIn !== undefined && message.tokensOut !== undefined) {
     parts.push(m.tokens(int.format(message.tokensIn), int.format(message.tokensOut)));
   }

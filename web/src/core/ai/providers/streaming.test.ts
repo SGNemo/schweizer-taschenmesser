@@ -315,14 +315,14 @@ describe('Ollama streaming', () => {
 });
 
 describe('cost with prompt cache', () => {
-  it('bills cache reads at ~10 % and writes at ~125 % of the input price', () => {
+  it('bills Sonnet 5.5 cache reads at 5 % and writes at 125 % of the input price', () => {
     // 1000 input = 100 plain + 800 read + 100 write; price 2 $/MTok in, 10 $/MTok out.
     const price = { inputPerMTok: 2, outputPerMTok: 10 };
     const usd = estimateCostUsd('claude-sonnet-5-5', 1000, 42, price, {
       readTokens: 800,
       writeTokens: 100,
     });
-    const expected = ((100 + 800 * 0.1 + 100 * 1.25) * 2 + 42 * 10) / 1_000_000;
+    const expected = ((100 + 800 * 0.05 + 100 * 1.25) * 2 + 42 * 10) / 1_000_000;
     expect(usd).toBeCloseTo(expected, 12);
     expect(usd!).toBeLessThan(estimateCostUsd('claude-sonnet-5-5', 1000, 42, price)!);
   });

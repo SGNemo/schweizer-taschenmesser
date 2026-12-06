@@ -174,17 +174,20 @@ export function createRouter(opts: RouterOptions): AiProvider {
             providerId: entry.id,
             providerLabel: reached.label,
             providerRef: reached.ref,
-            costUsd: estimateCostUsd(
-              result.model,
-              result.usage.inputTokens,
-              result.usage.outputTokens,
-              // A model chosen per chat is not the one the entry's price belongs to.
-              req.model && req.model !== provider.model ? modelPrice(req.model) : entry.price,
-              {
-                readTokens: result.usage.cacheReadTokens,
-                writeTokens: result.usage.cacheWriteTokens,
-              },
-            ),
+            // No figures from the provider → no cost either (never a made-up 0).
+            costUsd: result.usage.unreported
+              ? undefined
+              : estimateCostUsd(
+                  result.model,
+                  result.usage.inputTokens,
+                  result.usage.outputTokens,
+                  // A model chosen per chat is not the one the entry's price belongs to.
+                  req.model && req.model !== provider.model ? modelPrice(req.model) : entry.price,
+                  {
+                    readTokens: result.usage.cacheReadTokens,
+                    writeTokens: result.usage.cacheWriteTokens,
+                  },
+                ),
             attempts,
           };
         } catch (e) {

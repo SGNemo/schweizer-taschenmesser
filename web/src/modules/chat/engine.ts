@@ -10,13 +10,18 @@ import { findModelByFile } from '@/core/ai/local/catalogue';
 import { getLocalPrefs } from '@/core/ai/local/prefs';
 import { formatChatTurns } from '@/core/ai/local/prompts/chat';
 import { ensureLoaded } from '@/core/ai/local/state';
-import { AiError, type AiErrorCode, type AiProvider } from '@/core/ai/providers/types';
+import {
+  AiError,
+  type AiErrorCode,
+  type AiProvider,
+  type TokenUsage,
+} from '@/core/ai/providers/types';
 import { isAiOn } from '@/core/ai/switch';
 import { recordUsage } from '@/core/ai/usage';
 import { notDeleted } from '@/core/db/repo';
 import type { Stored } from '@/core/db/types';
 import { getPlatform } from '@/core/platform';
-import { autoTitle, byTime, toTurns } from './logic';
+import { autoTitle, byTime, inputCharsOf, toTurns } from './logic';
 import { messageRepo, threadRepo } from './repo';
 import type { Message, Thread } from './schema';
 
@@ -100,7 +105,7 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
     : BASE_SYSTEM;
 
   let text: string;
-  let usage: { inputTokens: number; outputTokens: number; cacheReadTokens?: number };
+  let usage: TokenUsage;
   let model: string;
   let stage: 'local' | 'cloud';
   let costUsd: number | undefined;
@@ -182,6 +187,7 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
         viaFallback: (response.attempts?.length ?? 0) > 0,
         costUsd,
         stage: 'cloud',
+        ...(usage.unreported ? { unmetered: true as const } : {}),
       });
     }
   } catch (e) {
@@ -231,6 +237,10 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
       stage: 'local',
     });
   }
+  // No figures from the provider: store "unknown", never 0 tokens (and no cost).
+  const missing = !!usage.unreported;
+  const cacheRead = usage.cacheReadTokens ?? 0;
+  const cacheWrite = usage.cacheWriteTokens ?? 0;
   const message = await messageRepo.create({
     threadId,
     role: 'assistant',
@@ -238,22 +248,31 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
     stage,
     model,
     ...(providerLabel ? { providerLabel } : {}),
-    tokensIn: usage.inputTokens,
-    tokensOut: usage.outputTokens,
-    ...(usage.cacheReadTokens ? { tokensCached: usage.cacheReadTokens } : {}),
-    ...(costUsd !== undefined ? { costUsd } : {}),
+    ...(missing
+      ? { usageMissing: true }
+      : {
+          tokensIn: usage.inputTokens,
+          tokensOut: usage.outputTokens,
+          ...(cacheRead ? { tokensCached: cacheRead } : {}),
+          ...(cacheWrite ? { tokensCacheWrite: cacheWrite } : {}),
+          ...(costUsd !== undefined ? { costUsd } : {}),
+        }),
+    inputChars: inputCharsOf(system, stored, turns),
     ...(effort ? { effort } : {}),
     ...(thinking ? { thinking } : {}),
     ...(truncated ? { truncated: true } : {}),
   });
   const first = stored.find((m) => m.role === 'user');
   await threadRepo.update(threadId, {
-    tokensIn: thread.tokensIn + usage.inputTokens,
-    tokensOut: thread.tokensOut + usage.outputTokens,
-    ...(usage.cacheReadTokens
-      ? { tokensCached: (thread.tokensCached ?? 0) + usage.cacheReadTokens }
-      : {}),
-    costUsd: thread.costUsd + (costUsd ?? 0),
+    ...(missing
+      ? { unmeteredAnswers: (thread.unmeteredAnswers ?? 0) + 1 }
+      : {
+          tokensIn: thread.tokensIn + usage.inputTokens,
+          tokensOut: thread.tokensOut + usage.outputTokens,
+          ...(cacheRead ? { tokensCached: (thread.tokensCached ?? 0) + cacheRead } : {}),
+          ...(cacheWrite ? { tokensCacheWrite: (thread.tokensCacheWrite ?? 0) + cacheWrite } : {}),
+          costUsd: thread.costUsd + (costUsd ?? 0),
+        }),
     ...(thread.autoTitle && first ? { title: autoTitle(first.content) } : {}),
   });
   return { ok: true, message };

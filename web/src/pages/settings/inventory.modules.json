@@ -196,6 +196,11 @@
         "type": "select",
         "label": "Antwortlänge neuer Chats",
         "default": ""
+      },
+      "savingTips": {
+        "type": "boolean",
+        "label": "Spartipps im Chat",
+        "default": true
       }
     }
   },

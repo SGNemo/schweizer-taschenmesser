@@ -4078,6 +4078,9 @@ export const de = {
       keepHint: 'Angeheftete Chats bleiben. Gelöscht wird beim Öffnen des Chat-Moduls.',
       defaultEffort: 'Aufwand neuer Chats',
       defaultLength: 'Antwortlänge neuer Chats',
+      savingTips: 'Spartipps im Chat',
+      savingTipsHint:
+        'Kurze Hinweise, wenn eine Unterhaltung unnötig Token kostet. Nichts wird gesperrt.',
     },
   },
   example: {

@@ -203,6 +203,9 @@ export const chat: Strings['chat'] & ChatStrings = {
     keepHint: 'Pinned chats stay. Deletion happens when you open the Chat module.',
     defaultEffort: 'Effort of new chats',
     defaultLength: 'Answer length of new chats',
+    savingTips: 'Saving tips in chat',
+    savingTipsHint:
+      'Short hints when a conversation costs more tokens than it needs to. Nothing is blocked.',
   },
   widget: {
     empty: 'No chat yet.',

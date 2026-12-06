@@ -30,6 +30,10 @@ const MIN_THINKING_BUDGET = 1024;
 /** Claude 4.6 models know effort levels up to `max`, but not `xhigh` (added with Opus 4.7). */
 const NO_XHIGH = /-4-6(?:$|-)/;
 
+/** Whether a Claude model accepts `output_config.effort` (all but the 4.0–4.5 generation, plus Opus 4.5). */
+export const supportsEffort = (model: string): boolean =>
+  !LEGACY.test(model) || /^claude-opus-4-5/.test(model);
+
 /** Effort and thinking parameters a model accepts; nothing for models that reject them. */
 export function reasoningParams(
   model: string,
@@ -38,7 +42,7 @@ export function reasoningParams(
 ): Record<string, unknown> {
   const legacy = LEGACY.test(model);
   const out: Record<string, unknown> = {};
-  if (req.effort && (!legacy || /^claude-opus-4-5/.test(model))) {
+  if (req.effort && supportsEffort(model)) {
     const effort = req.effort === 'xhigh' && (legacy || NO_XHIGH.test(model)) ? 'high' : req.effort;
     out.output_config = { effort };
   }

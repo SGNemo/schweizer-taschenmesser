@@ -24,6 +24,10 @@ export const threadSchema = z.object({
   tokensOut: z.number().int().nonnegative().default(0),
   /** Part of `tokensIn` read from the provider's prompt cache (optional: older chats have none). */
   tokensCached: z.number().int().nonnegative().optional(),
+  /** Part of `tokensIn` written to the provider's prompt cache (optional: older chats have none). */
+  tokensCacheWrite: z.number().int().nonnegative().optional(),
+  /** Answers whose provider reported no token figures (not part of the token sums above). */
+  unmeteredAnswers: z.number().int().nonnegative().optional(),
   /** USD, only answers of providers with a known price. */
   costUsd: z.number().nonnegative().default(0),
   /**
@@ -63,6 +67,25 @@ export const messageSchema = z.object({
   tokensOut: z.number().int().nonnegative().optional(),
   /** Answers: part of `tokensIn` read from the provider's prompt cache. */
   tokensCached: z.number().int().nonnegative().optional(),
+  /** Answers: part of `tokensIn` written to the provider's prompt cache. */
+  tokensCacheWrite: z.number().int().nonnegative().optional(),
+  /**
+   * Answers: the provider sent no token figures. Then `tokensIn`, `tokensOut`, `tokensCached`,
+   * `tokensCacheWrite` and `costUsd` are not stored (unknown, never 0).
+   */
+  usageMissing: z.boolean().optional(),
+  /**
+   * Answers: character counts of what was sent for this answer (system prompt, earlier turns,
+   * attached data, the question). Basis for an estimated split of the real input tokens.
+   */
+  inputChars: z
+    .object({
+      system: z.number().int().nonnegative(),
+      history: z.number().int().nonnegative(),
+      attachments: z.number().int().nonnegative(),
+      question: z.number().int().nonnegative(),
+    })
+    .optional(),
   /** Answers: estimated cost in USD (providers with a known price only). */
   costUsd: z.number().nonnegative().optional(),
   /** Answers (Claude): the effort level the answer was asked with. */
@@ -79,3 +102,4 @@ export const messageSchema = z.object({
   editedAt: z.number().optional(),
 });
 export type Message = z.output<typeof messageSchema>;
+export type InputChars = NonNullable<Message['inputChars']>;

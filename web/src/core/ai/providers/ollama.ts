@@ -110,7 +110,14 @@ export function createOllamaProvider(opts: OllamaOptions = {}): AiProvider {
       return {
         toolCalls,
         text: (body.message?.content ?? '').trim(),
-        usage: { inputTokens: body.prompt_eval_count ?? 0, outputTokens: body.eval_count ?? 0 },
+        usage: {
+          inputTokens: body.prompt_eval_count ?? 0,
+          outputTokens: body.eval_count ?? 0,
+          // Neither count present: the server reported nothing (never shown as 0 tokens).
+          ...(body.prompt_eval_count === undefined && body.eval_count === undefined
+            ? { unreported: true as const }
+            : {}),
+        },
         model: body.model || model,
       };
     },
