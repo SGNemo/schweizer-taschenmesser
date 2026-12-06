@@ -152,7 +152,9 @@ test.describe('plan lists beside the detail panel', () => {
       for (const path of ['/people', '/habits', '/timetrack']) {
         await openPage(page, path);
         await settle(page);
-        // All three show their first row in the panel from the start.
+        // Personen and Zeiterfassung show their first row in the panel from the start; Gewohnheiten starts closed
+        // (QA 7 M3) and opens with a click on a row.
+        if (path === '/habits') await page.locator('main [data-row]').first().click();
         await expect(page.locator('main aside')).toBeVisible();
         const r = await page.evaluate(read);
         if (SHOTS) {
