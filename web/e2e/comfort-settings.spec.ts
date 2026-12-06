@@ -21,12 +21,12 @@ test('quick bar: theme in one click from the settings start, no category needed'
 
 test('palette: "dunkel" switches the theme without leaving the page', async ({ page }, info) => {
   test.skip(isPhone(info), 'keyboard shortcut');
-  await ready(page, '/settings/darstellung');
+  await ready(page, '/settings/appearance');
   await page.keyboard.press('Control+k');
   await page.getByRole('combobox', { name: /Suchen, springen/ }).fill('dunkel');
   await page.keyboard.press('Enter');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page).toHaveURL(/\/settings\/darstellung$/);
+  await expect(page).toHaveURL(/\/settings\/appearance$/);
 });
 
 test('palette finds a setting by an everyday word and opens its row', async ({ page }, info) => {
@@ -38,7 +38,7 @@ test('palette finds a setting by an everyday word and opens its row', async ({ p
     .getByRole('option', { name: /Ruhige Erinnerungen/ })
     .first()
     .click();
-  await expect(page).toHaveURL(/\/settings\/benachrichtigungen#calm-reminders/);
+  await expect(page).toHaveURL(/\/settings\/notifications#calm-reminders/);
 });
 
 test('context gear: from a widget straight to the module settings, section highlighted', async ({
@@ -50,7 +50,7 @@ test('context gear: from a widget straight to the module settings, section highl
   const widget = page.locator('[data-testid^="widget-example:"]').first();
   await widget.hover();
   await widget.getByTestId('settings-link').click();
-  await expect(page).toHaveURL(/\/settings\/module\/example#module-example$/);
+  await expect(page).toHaveURL(/\/settings\/modules\/example#module-example$/);
   await expect(page.locator('section[aria-labelledby="module-example"]')).toHaveAttribute(
     'data-highlight',
     'true',
@@ -58,7 +58,7 @@ test('context gear: from a widget straight to the module settings, section highl
 });
 
 test('reset a section: back to the default, undo brings the value back', async ({ page }) => {
-  await ready(page, '/settings/darstellung');
+  await ready(page, '/settings/appearance');
   await openAppearanceGroup(page, 'text');
   await page
     .locator('section[aria-labelledby="appearance"]')
@@ -74,7 +74,7 @@ test('reset a section: back to the default, undo brings the value back', async (
 
 test('phone: the search stays within reach inside a category', async ({ page }, info) => {
   test.skip(!isPhone(info), 'phone layout');
-  await ready(page, '/settings/darstellung');
+  await ready(page, '/settings/appearance');
   // An icon in the title line opens it (0b-E).
   const search = await settingsSearch(page);
   await expect(search).toBeVisible();
@@ -92,7 +92,7 @@ test('frequently used: a section opened twice is offered at the top of the list'
       'data-highlight',
       'true',
     );
-    await ready(page, '/settings/ki');
+    await ready(page, '/settings/ai');
   }
   await ready(page, '/settings');
   await expect(page.getByRole('navigation', { name: 'Häufig genutzt' })).toBeVisible();
@@ -128,7 +128,7 @@ test('mute: reachable from the palette', async ({ page }, info) => {
 test('appearance: a group shows the current choice, "Ändern" opens the picker, the theme switches', async ({
   page,
 }) => {
-  await ready(page, '/settings/darstellung');
+  await ready(page, '/settings/appearance');
   const group = page.getByTestId('appearance-group-theme');
   await expect(group.locator('summary')).toContainText('Thema: System');
   await expect(group.locator('summary')).toContainText('Ändern');
@@ -147,7 +147,7 @@ test('appearance: a group shows the current choice, "Ändern" opens the picker, 
 
 test('appearance: the group opens from the keyboard', async ({ page }, info) => {
   test.skip(isPhone(info), 'keyboard');
-  await ready(page, '/settings/darstellung');
+  await ready(page, '/settings/appearance');
   const group = page.getByTestId('appearance-group-motion');
   // The tab shows its sections in one piece; a hidden summary takes no focus.
   await expect(group.locator('summary')).toBeVisible();
@@ -160,7 +160,7 @@ test('appearance: the group opens from the keyboard', async ({ page }, info) => 
 test('appearance: a deep link into a folded field opens its group and lands on the row', async ({
   page,
 }) => {
-  await ready(page, '/settings/darstellung#appearance--density');
+  await ready(page, '/settings/appearance#appearance--density');
   await expect(page.getByTestId('appearance-group-text')).toHaveAttribute('open', '');
   await expect(page.locator('#appearance--density')).toBeInViewport();
   await expect(page.locator('#appearance--density')).toHaveAttribute('data-highlight', 'true');
@@ -169,8 +169,8 @@ test('appearance: a deep link into a folded field opens its group and lands on t
 
 test('module settings: a deep link lands on the row of the module page', async ({ page }) => {
   await enableExample(page);
-  await ready(page, '/settings/module#module-example--showDone');
-  await expect(page).toHaveURL(/\/settings\/module\/example#module-example--showDone$/);
+  await ready(page, '/settings/modules#module-example--showDone');
+  await expect(page).toHaveURL(/\/settings\/modules\/example#module-example--showDone$/);
   await expect(page.locator('#module-example--showDone')).toBeInViewport();
   await expect(page.locator('#module-example--showDone')).toHaveAttribute('data-highlight', 'true');
 });

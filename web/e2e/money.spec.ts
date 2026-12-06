@@ -409,7 +409,7 @@ test.describe('Finance', () => {
     await expect(page.getByTestId('widget-finance:balance')).toContainText(/2\.500,00\s€/);
     await expect(page.getByTestId('widget-finance:balance')).not.toContainText('verfügbar');
     // The old switches are gone: the number always counts both.
-    await ready(page, '/settings/module/finance');
+    await ready(page, '/settings/modules/finance');
     await expect(
       page.getByRole('switch', { name: 'Offene Rechnungen vom verfügbaren Betrag abziehen' }),
     ).toHaveCount(0);

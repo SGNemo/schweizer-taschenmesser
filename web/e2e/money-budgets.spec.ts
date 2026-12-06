@@ -147,7 +147,7 @@ test.describe('Budgets: periods, carry-over, forecast, history, goal plan', () =
     await save(page);
     const row = page.getByTestId('module-title-row');
     await expect(row.getByTestId('budgets-free')).toContainText(/119,00\s€/);
-    await open(page, '/settings/barrierefreiheit');
+    await open(page, '/settings/accessibility');
     await openMoreFocus(page);
     const toggle = page.getByRole('switch', { name: 'Werte ausblenden' });
     await toggle.click();
@@ -249,7 +249,7 @@ test.describe('Budgets: charts', () => {
     await editor.getByLabel('Limit pro Monat').fill('50');
     await save(page);
     await expect(page.getByTestId('budget-charts')).toBeVisible();
-    await open(page, '/settings/module/budgets');
+    await open(page, '/settings/modules/budgets');
     const toggle = page.getByRole('switch', { name: 'Diagramme über den Limits zeigen' });
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-checked', 'false');

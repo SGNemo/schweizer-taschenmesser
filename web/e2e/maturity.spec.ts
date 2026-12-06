@@ -10,7 +10,7 @@ import { openToolbox, ready } from './helpers';
 const SWITCH = 'In Arbeit anzeigen';
 
 async function setPreview(page: Page, on: boolean) {
-  await ready(page, '/settings/darstellung');
+  await ready(page, '/settings/appearance');
   const sw = page.getByRole('switch', { name: SWITCH });
   if ((await sw.getAttribute('aria-checked')) !== String(on)) await sw.click();
   await expect(sw).toHaveAttribute('aria-checked', String(on));
@@ -56,7 +56,7 @@ test('by default a preview tool, module and section are nowhere to be found', as
   ).toHaveCount(0);
   await page.keyboard.press('Escape');
 
-  await ready(page, '/settings/verbindungen');
+  await ready(page, '/settings/connections');
   // The sections load on demand: wait for the stable ones first, otherwise "count 0" holds before
   // anything rendered. The network log is stable (sections.tsx), so it is there; the Local API is preview.
   await expect(page.getByTestId('connector-google')).toBeVisible();
@@ -83,7 +83,7 @@ test('the switch lists them with the badge "In Arbeit" and changes no saved choi
   await expect(chat.getByText('In Arbeit', { exact: true })).toBeVisible();
   await expect(chat.getByText('Aktiv', { exact: true })).toHaveCount(0);
 
-  await ready(page, '/settings/verbindungen');
+  await ready(page, '/settings/connections');
   await expect(page.locator('section[aria-labelledby="localapi"]')).toBeVisible();
   await expect(page.getByTestId('preview-localapi')).toHaveText('In Arbeit');
   await expect(page.getByTestId('connector-spotify')).toBeVisible();

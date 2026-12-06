@@ -30,7 +30,7 @@ test('horizontal overflow at 360 px', async ({ page }) => {
   await bootDev(page);
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedApp(page, 'medium');
-  await page.goto('/settings/allgemein');
+  await page.goto('/settings/general');
   await expect(page.locator('main h1')).toBeVisible();
   await page.locator('a[href^="/settings/"]').first().waitFor();
   const cats = await page

@@ -115,7 +115,7 @@ test.describe('shell: sidebar, areas, favourites (desktop)', () => {
   test('the sidebar can be switched to the rail in the settings and back with the handle', async ({
     page,
   }) => {
-    await ready(page, '/settings/darstellung');
+    await ready(page, '/settings/appearance');
     await openAppearanceGroup(page, 'other');
     await page
       .getByRole('group', { name: 'Seitenleiste' })
@@ -142,7 +142,7 @@ test.describe('shell: sidebar, areas, favourites (desktop)', () => {
   });
 
   test('favourites can also be set in the settings (touch path)', async ({ page }) => {
-    await ready(page, '/settings/darstellung');
+    await ready(page, '/settings/appearance');
     await openFoldedGroup(page, 'favourites', 'list');
     const row = page.getByRole('switch', { name: 'Abos' });
     await expect(row).toHaveAttribute('aria-checked', 'false');

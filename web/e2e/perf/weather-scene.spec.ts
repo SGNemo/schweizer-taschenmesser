@@ -379,7 +379,7 @@ const markTs = (events: TraceEvent[], name: string) =>
   events.find((e) => e.name === name && e.cat.includes('blink.user_timing'))?.ts;
 
 async function pickPlace(page: Page) {
-  await ready(page, '/settings/verbindungen');
+  await ready(page, '/settings/connections');
   await page.getByLabel('Ort suchen').fill('Lindenau');
   await page
     .locator('#weather--place')

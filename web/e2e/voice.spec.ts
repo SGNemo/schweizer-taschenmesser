@@ -39,7 +39,7 @@ async function mockRecognition(page: Page) {
 }
 
 async function enableVoice(page: Page) {
-  await page.goto('/settings/schnellerfassung');
+  await page.goto('/settings/quick-capture');
   const sw = page.getByRole('switch', { name: 'Spracheingabe nutzen' });
   await expect(sw).not.toBeChecked();
   await sw.click();
@@ -65,7 +65,7 @@ test('where the browser has no speech recognition the switch says so, politely',
   await page.addInitScript(() => {
     Object.assign(window, { SpeechRecognition: undefined, webkitSpeechRecognition: undefined });
   });
-  await page.goto('/settings/schnellerfassung');
+  await page.goto('/settings/quick-capture');
   await expect(page.getByTestId('voice-unavailable')).toContainText('Hier nicht verfügbar');
   await expect(page.getByRole('switch', { name: 'Spracheingabe nutzen' })).toBeDisabled();
 });

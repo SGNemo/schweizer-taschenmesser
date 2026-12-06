@@ -25,7 +25,7 @@ for (const [w, h] of VIEWPORTS)
       });
       const page = await context.newPage();
       await page.clock.setFixedTime(new Date('2026-09-29T10:00:00'));
-      await ready(page, '/settings/darstellung');
+      await ready(page, '/settings/appearance');
       const group = page.getByTestId('appearance-group-pictures');
       await group.locator('summary').click();
       await expect(group.getByRole('radio', { name: 'Verspielt' })).toBeVisible();
@@ -33,7 +33,7 @@ for (const [w, h] of VIEWPORTS)
       await page.screenshot({ path: `${OUT}/settings-${w}-${scheme}.png` });
       await group.screenshot({ path: `${OUT}/settings-group-${w}-${scheme}.png` });
       // The setup step, reached from its settings tab.
-      await ready(page, '/settings/einrichtung');
+      await ready(page, '/settings/setup');
       await page
         .getByRole('button', { name: /Einrichtung (erneut )?starten|Fortsetzen/ })
         .first()

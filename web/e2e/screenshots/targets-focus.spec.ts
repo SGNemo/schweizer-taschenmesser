@@ -20,7 +20,7 @@ const PAGES = [
   '/pantry',
   '/people',
   '/bookmarks',
-  '/settings/darstellung',
+  '/settings/appearance',
 ];
 
 test('targets under 44 px on the phone', async ({ page }) => {

@@ -233,7 +233,7 @@ test.describe('planner rethink, counter-scenarios (CONCEPT §7)', () => {
     if ((await wait.getAttribute('aria-expanded')) !== 'true') await wait.click();
     await expect(page.getByText('Bude aufräumen')).toBeVisible();
     await expect(page.getByTestId('proposal-chip')).toHaveCount(0);
-    await ready(page, '/settings/module/planner');
+    await ready(page, '/settings/modules/planner');
     await page.getByRole('switch', { name: 'Neues automatisch vorschlagen' }).click();
     await ready(page, '/planner');
     await toWeek(page);

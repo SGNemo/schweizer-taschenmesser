@@ -72,24 +72,26 @@ export const SHELL_PAGES: StimulusPage[] = [
   { name: 'reminders', path: '/calendar?tab=reminders' },
   { name: 'bookmarks-links', path: '/bookmarks?view=links' },
   { name: 'settings', path: '/settings' },
-  { name: 'settings-darstellung', path: '/settings/darstellung' },
-  { name: 'settings-benachrichtigungen', path: '/settings/benachrichtigungen' },
-  { name: 'settings-module', path: '/settings/module' },
-  // The other settings tabs and the tool overview (UI audit 2026-11, 0b-E answer 4: taken in with 0b-8).
-  ...[
-    'einrichtung',
-    'allgemein',
-    'barrierefreiheit',
-    'werkzeuge',
-    'sicherheit',
-    'sync',
-    'ki',
-    'verbindungen',
-    'schnellerfassung',
-    'updates',
-    'entwickler',
-    'ueber',
-  ].map((tab) => ({ name: `settings-${tab}`, path: `/settings/${tab}` })),
+  { name: 'settings-darstellung', path: '/settings/appearance' },
+  { name: 'settings-benachrichtigungen', path: '/settings/notifications' },
+  { name: 'settings-module', path: '/settings/modules' },
+  // The other settings tabs and the tool overview (UI audit 2026-11, 0b-E answer 4: taken in with 0b-8). Names keep the category id (budget keys), paths use the slug.
+  ...(
+    [
+      ['einrichtung', 'setup'],
+      ['allgemein', 'general'],
+      ['barrierefreiheit', 'accessibility'],
+      ['werkzeuge', 'tools'],
+      ['sicherheit', 'security'],
+      ['sync', 'sync'],
+      ['ki', 'ai'],
+      ['verbindungen', 'connections'],
+      ['schnellerfassung', 'quick-capture'],
+      ['updates', 'updates'],
+      ['entwickler', 'developer'],
+      ['ueber', 'about'],
+    ] as const
+  ).map(([id, slug]) => ({ name: `settings-${id}`, path: `/settings/${slug}` })),
   { name: 'tools', path: '/tools' },
 ];
 

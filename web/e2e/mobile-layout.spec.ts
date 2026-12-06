@@ -212,7 +212,7 @@ test.describe('Settings navigation on a wide screen', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
   test('a category title and its status never overlap', async ({ page }) => {
-    await ready(page, '/settings/benachrichtigungen');
+    await ready(page, '/settings/notifications');
     // The title is one long word that overflows its (shrunk) box, so compare the text itself.
     const overlaps = await page.getByTestId('settings-nav').evaluate(
       (nav) =>
@@ -244,7 +244,7 @@ test.describe('Settings on a phone', () => {
         },
       }),
     );
-    await ready(page, '/settings/verbindungen');
+    await ready(page, '/settings/connections');
     await page.getByLabel('Ort suchen').fill('Bern');
     await page
       .locator('#weather--place')
@@ -260,7 +260,7 @@ test.describe('Settings on a phone', () => {
   });
 
   test('the sticky settings search stays below the top bar', async ({ page }) => {
-    await ready(page, '/settings/darstellung');
+    await ready(page, '/settings/appearance');
     await settingsSearch(page);
     await page.mouse.wheel(0, 600);
     await page.waitForTimeout(300);
@@ -275,7 +275,7 @@ test.describe('Big monitor', () => {
   test.use({ viewport: { width: 2550, height: 1400 } });
 
   test('settings use a good share of the screen', async ({ page }) => {
-    await ready(page, '/settings/allgemein');
+    await ready(page, '/settings/general');
     // The left edge of the settings area is its category navigation. The head sits in the column beside it
     // since the calm settings (its h1 starts after the navigation), so the h1 no longer says how much
     // empty margin the page leaves at the left.

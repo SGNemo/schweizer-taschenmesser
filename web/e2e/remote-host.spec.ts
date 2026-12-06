@@ -31,7 +31,7 @@ test.beforeEach(async ({ page }) => {
 test('allow a phone media control, see it control, end it, and find it paused', async ({
   page,
 }, info) => {
-  await page.goto('/settings/verbindungen');
+  await page.goto('/settings/connections');
   const section = page.getByTestId('remote-host');
   await expect(section).toBeVisible();
   const id = await page.evaluate(() => window.__tmRemoteHost.addDevice('Pixel 7'));
@@ -87,7 +87,7 @@ test('allow a phone media control, see it control, end it, and find it paused', 
 test('mouse and keyboard: offered with the switch of its notification, both asked at the PC', async ({
   page,
 }, info) => {
-  await page.goto('/settings/verbindungen');
+  await page.goto('/settings/connections');
   const section = page.getByTestId('remote-host');
   await expect(section).toBeVisible();
   await page.evaluate(() => window.__tmRemoteHost.addDevice('Pixel 7'));
@@ -123,7 +123,7 @@ test('mouse and keyboard: offered with the switch of its notification, both aske
 
 test('a phone never sees the section', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('__tmPlatformKind', 'android'));
-  await page.goto('/settings/verbindungen');
+  await page.goto('/settings/connections');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByTestId('remote-host')).toHaveCount(0);
 });
@@ -131,7 +131,7 @@ test('a phone never sees the section', async ({ page }) => {
 test('programs: added through the PC’s own dialog and question, a device may start them only with mouse and keyboard', async ({
   page,
 }, info) => {
-  await page.goto('/settings/verbindungen');
+  await page.goto('/settings/connections');
   const section = page.getByTestId('remote-host');
   await expect(section).toBeVisible();
   await page.evaluate(() => window.__tmRemoteHost.addDevice('Pixel 7'));

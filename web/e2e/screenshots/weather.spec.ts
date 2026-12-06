@@ -419,7 +419,7 @@ async function open(
   await page.clock.setFixedTime(new Date(s.utc));
   await mock(page, s);
   // `ready` skips the first-start assistant and waits for the app, like every e2e spec.
-  await ready(page, '/settings/verbindungen');
+  await ready(page, '/settings/connections');
   await page.getByLabel('Ort suchen').fill('Lindenau');
   await page
     .locator('#weather--place')

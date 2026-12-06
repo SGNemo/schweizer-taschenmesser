@@ -28,7 +28,7 @@ export default function NextWidget() {
     return (
       <WidgetBody loading={false} isEmpty={false}>
         <p>{tCalendar.untilNext.off}</p>
-        <Link to="/settings/darstellung#focus">{tFocus.next.offAction}</Link>
+        <Link to="/settings/appearance#focus">{tFocus.next.offAction}</Link>
       </WidgetBody>
     );
 

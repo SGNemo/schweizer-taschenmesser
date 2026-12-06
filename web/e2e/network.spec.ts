@@ -21,7 +21,7 @@ function watchExternal(page: Page): string[] {
 test('nothing leaves the app without a click: start, home, settings', async ({ page }) => {
   const external = watchExternal(page);
   await ready(page, '/');
-  for (const path of ['/settings', '/settings/verbindungen', '/settings/ueber', '/settings/ki']) {
+  for (const path of ['/settings', '/settings/connections', '/settings/about', '/settings/ai']) {
     await page.goto(path);
     await expect(page.locator('main')).toBeVisible();
   }
@@ -48,7 +48,7 @@ test('the connection log lists host and reason, the block stops requests before 
   });
 
   // Keep the list across the reload and block the network.
-  await ready(page, '/settings/verbindungen');
+  await ready(page, '/settings/connections');
   await page.getByRole('switch', { name: 'Liste auf diesem Gerät behalten' }).click();
   await page.getByRole('switch', { name: 'Netzwerk sperren' }).click();
   await expect(
@@ -59,7 +59,7 @@ test('the connection log lists host and reason, the block stops requests before 
   await page.waitForTimeout(800);
   expect(hits).toBe(0);
 
-  await page.goto('/settings/verbindungen');
+  await page.goto('/settings/connections');
   const log = page.getByTestId('net-log');
   await expect(log).toContainText('api.frankfurter.dev');
   await expect(log).toContainText('Währungsrechner');
@@ -71,7 +71,7 @@ test('the connection log lists host and reason, the block stops requests before 
   await page.getByRole('switch', { name: 'Netzwerk sperren' }).click();
   await openCurrency(page);
   await expect.poll(() => hits).toBe(1);
-  await page.goto('/settings/verbindungen');
+  await page.goto('/settings/connections');
   await expect(page.getByTestId('net-log')).toContainText('Antwort 200');
 
   await page.getByRole('button', { name: 'Liste leeren' }).click();
@@ -81,7 +81,7 @@ test('the connection log lists host and reason, the block stops requests before 
 test('"Was geht ins Netz": the folded list names every destination and when it is used (D09)', async ({
   page,
 }) => {
-  await ready(page, '/settings/verbindungen');
+  await ready(page, '/settings/connections');
   const list = page.getByTestId('net-catalogue');
   await expect(list.getByText('Was überhaupt ins Netz gehen kann')).toBeVisible();
   await list.locator('summary').click();

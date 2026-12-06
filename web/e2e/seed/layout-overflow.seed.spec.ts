@@ -47,9 +47,9 @@ const PAGES = [
   '/library/todos',
   '/tools',
   '/settings',
-  '/settings/darstellung',
-  '/settings/sicherheit',
-  '/settings/module/todos',
+  '/settings/appearance',
+  '/settings/security',
+  '/settings/modules/todos',
 ];
 
 /** Preview modules and the desktop-only ones are off by default: switch them on in IndexedDB. */
@@ -253,7 +253,7 @@ for (const vp of VIEWPORTS) {
           );
         });
         await bootDev(page);
-        await page.goto('/settings/entwickler');
+        await page.goto('/settings/developer');
         await expect(page.getByTestId('seed-status')).toContainText(SEED_TODAY);
         await enableModules(page, MODULE_IDS);
         for (const path of PAGES) {

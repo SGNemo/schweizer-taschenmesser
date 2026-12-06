@@ -105,7 +105,7 @@ function PlainHead() {
 }
 
 /**
- * The head of `/settings/module/<id>`, rendered by the settings layout in the same slot as the category heads (so the
+ * The head of `/settings/modules/<id>`, rendered by the settings layout in the same slot as the category heads (so the
  * search and the page do not jump between pages): the module's identity, or the plain settings head while the states
  * load and for a module that is unknown, off or has no settings page.
  */
@@ -117,7 +117,7 @@ export function ModuleRouteHead({ moduleId }: { moduleId: string }) {
   return <ModuleHead manifest={manifest} />;
 }
 
-/** `/settings/module/<id>`: one module's settings in the same five blocks for every module (the head is the layout's). */
+/** `/settings/modules/<id>`: one module's settings in the same five blocks for every module (the head is the layout's). */
 export function ModuleSettingsPage() {
   const { moduleId } = useParams();
   const states = useModuleStates();
@@ -285,7 +285,7 @@ export function ModuleList() {
         {manifests.map((m) => (
           <li key={m.id}>
             <Link
-              to={`/settings/module/${m.id}`}
+              to={`/settings/modules/${m.id}`}
               className={styles.listLink}
               data-hue={m.identity.hue}
               data-testid={`module-link-${m.id}`}

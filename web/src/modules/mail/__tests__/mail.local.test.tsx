@@ -114,7 +114,7 @@ describe('"the local model may read mail" is off until switched on', () => {
     expect(box).toHaveTextContent('Cloud-Modelle bekommen keine Mails');
     expect(within(box).getByRole('link', { name: 'Zu den KI-Einstellungen' })).toHaveAttribute(
       'href',
-      expect.stringContaining('/settings/ki'),
+      expect.stringContaining('/settings/ai'),
     );
   });
 

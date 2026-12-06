@@ -43,6 +43,6 @@ test('"Aufgeräumt" in the setup: the weather card is plain, and a reload keeps 
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-pictures', 'tidy');
   await expect(card).toHaveAttribute('data-variant', 'porthole');
-  await page.goto('/settings/darstellung#appearance--pictures');
+  await page.goto('/settings/appearance#appearance--pictures');
   await expect(page.getByRole('radio', { name: 'Aufgeräumt' })).toBeChecked();
 });

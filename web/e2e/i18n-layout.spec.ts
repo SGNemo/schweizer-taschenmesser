@@ -14,8 +14,8 @@ const VIEWS = [
   '/finance',
   '/library',
   '/tools',
-  '/settings/allgemein',
-  '/settings/darstellung',
+  '/settings/general',
+  '/settings/appearance',
   '/settings/sync',
 ];
 const WIDTHS = [360, 1280];

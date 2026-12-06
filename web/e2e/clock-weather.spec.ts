@@ -35,7 +35,7 @@ async function addPlace(page: Page, query: string, hit: string) {
 }
 
 async function weatherOn(page: Page) {
-  await ready(page, '/settings/module/clock');
+  await ready(page, '/settings/modules/clock');
   const toggle = page.getByLabel('Wetter bei Orten zeigen');
   await expect(toggle).not.toBeChecked();
   await toggle.click();
@@ -54,7 +54,7 @@ test('on, but the weather requests are off (Verbindungen → Wetter): still noth
   page,
 }) => {
   await addPlace(page, 'Tokio', 'Tokio');
-  await ready(page, '/settings/verbindungen');
+  await ready(page, '/settings/connections');
   const weather = page.getByRole('switch', { name: 'Wetter auf der Übersicht' });
   await weather.click();
   await expect(weather).not.toBeChecked();

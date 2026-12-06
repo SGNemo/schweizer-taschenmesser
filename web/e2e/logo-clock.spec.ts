@@ -104,7 +104,7 @@ test.describe('desktop (1920x1080)', () => {
 
   test('switched off in Darstellung, the clock is gone', async ({ page }) => {
     await clockOn(page);
-    await ready(page, '/settings/darstellung');
+    await ready(page, '/settings/appearance');
     await expect(page.getByTestId('sidebar').getByTestId('logo-clock')).toBeVisible();
     await openAppearanceGroup(page, 'other');
     const sw = page.getByRole('switch', { name: 'Uhrzeit neben dem Logo' });

@@ -247,7 +247,7 @@ test.describe('mail (demo mails)', () => {
   test('new-mail notifications are off by default and their switch is in the module settings', async ({
     page,
   }) => {
-    await page.goto('/settings/module/mail');
+    await page.goto('/settings/modules/mail');
     const section = page.locator('section[aria-labelledby="module-mail"]');
     await expect(section).toBeVisible();
     const notify = section
@@ -261,7 +261,7 @@ test.describe('mail (demo mails)', () => {
   test('the local model may not read mail until switched on, and the button is absent', async ({
     page,
   }) => {
-    await page.goto('/settings/module/mail');
+    await page.goto('/settings/modules/mail');
     const section = page.locator('section[aria-labelledby="module-mail"]');
     await expect(section.getByLabel('Lokales Modell darf Mails lesen')).not.toBeChecked();
     await page.goto('/mail');

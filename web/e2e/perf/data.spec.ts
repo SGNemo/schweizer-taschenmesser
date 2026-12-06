@@ -278,7 +278,7 @@ test('data volume: ' + SCALE, async ({ page }, info) => {
   });
 
   // 1. Load the test set (write throughput of createMany in chunks of 500).
-  await page.goto('/settings/entwickler');
+  await page.goto('/settings/developer');
   await expect(page.locator('main h1')).toBeVisible({ timeout: 120_000 });
   const section = page.locator('section[aria-labelledby="developer"]');
   // `xl` is not offered in the UI on purpose (measurements only): add the option to the select.
@@ -401,7 +401,7 @@ test('data volume: ' + SCALE, async ({ page }, info) => {
   writeFileSync(file, json);
   result.backupFileMb = Math.round((json.length / 1048576) * 10) / 10;
 
-  await page.goto('/settings/entwickler');
+  await page.goto('/settings/developer');
   await expect(page.locator('main h1')).toBeVisible({ timeout: 120_000 });
   const removeStart = Date.now();
   await page.getByTestId('seed-remove').click();

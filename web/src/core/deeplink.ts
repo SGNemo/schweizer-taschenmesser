@@ -2,7 +2,8 @@
  * The internal deep-link schema: one readable address for "this setting / this library card / this
  * tool", used in docs, the palette and widgets.
  *
- *   nemo://settings/<category>[/<section>[/<field>]]  →  /settings/<category>#<section>[--<field>]
+ *   nemo://settings/<slug>[/<section>[/<field>]]  →  /settings/<slug>#<section>[--<field>]
+ *   (an old German category id such as `darstellung` is still accepted in place of the slug)
  *   nemo://library[/<module>]                         →  /library#module-<module>
  *   nemo://tools[/<tool>]                             →  /tools#tool-<tool>
  *
@@ -10,8 +11,7 @@
  * that arrives from outside; `parseAppLink` only maps a string to an in-app route (and refuses
  * anything that is not a plain id).
  */
-import { settingsPath } from './settings/registry/paths';
-import { isCategoryId } from './settings/registry/types';
+import { categoryOfAnySlug, settingsPath } from './settings/registry/paths';
 
 const SCHEME = 'nemo://';
 const ID = /^[a-z0-9][a-z0-9-]*$/i;
@@ -24,8 +24,9 @@ export function parseAppLink(link: string): string | undefined {
   if (!rest.every((p) => ID.test(p))) return undefined;
   switch (area) {
     case 'settings': {
-      const [category, section, field, ...extra] = rest;
-      if (!isCategoryId(category) || extra.length > 0) return undefined;
+      const [slug, section, field, ...extra] = rest;
+      const category = categoryOfAnySlug(slug);
+      if (!category || extra.length > 0) return undefined;
       if (field && !section) return undefined;
       return settingsPath(category, section, field);
     }

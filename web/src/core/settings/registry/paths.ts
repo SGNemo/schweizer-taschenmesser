@@ -1,4 +1,52 @@
-import type { SettingsCategoryId } from './types';
+import { isCategoryId, SETTINGS_CATEGORY_IDS, type SettingsCategoryId } from './types';
+
+/**
+ * Language-neutral URL slug of each category (`/settings/<slug>`). The category ids stay the
+ * internal keys (texts, stored fold state); only the address is English. Never rename a slug:
+ * bookmarks and links depend on it. The old German addresses (`/settings/<id>`) redirect.
+ */
+export const CATEGORY_SLUGS: Readonly<Record<SettingsCategoryId, string>> = {
+  einrichtung: 'setup',
+  allgemein: 'general',
+  darstellung: 'appearance',
+  barrierefreiheit: 'accessibility',
+  module: 'modules',
+  werkzeuge: 'tools',
+  benachrichtigungen: 'notifications',
+  sicherheit: 'security',
+  sync: 'sync',
+  ki: 'ai',
+  verbindungen: 'connections',
+  schnellerfassung: 'quick-capture',
+  updates: 'updates',
+  entwickler: 'developer',
+  ueber: 'about',
+};
+
+const BY_SLUG: ReadonlyMap<string, SettingsCategoryId> = new Map(
+  SETTINGS_CATEGORY_IDS.map((id) => [CATEGORY_SLUGS[id], id]),
+);
+
+/** The category of a current `/settings/<slug>` address, or undefined. */
+export function categoryOfSlug(slug: string | undefined): SettingsCategoryId | undefined {
+  return slug === undefined ? undefined : BY_SLUG.get(slug);
+}
+
+/**
+ * The category of an old German address (`/settings/benachrichtigungen`) whose slug changed, or
+ * undefined (also for `sync`/`updates`, which kept their address).
+ */
+export function legacySlugCategory(slug: string | undefined): SettingsCategoryId | undefined {
+  return isCategoryId(slug) && CATEGORY_SLUGS[slug] !== slug ? slug : undefined;
+}
+
+/** A category from either its slug or its old German address (deep links accept both). */
+export function categoryOfAnySlug(slug: string | undefined): SettingsCategoryId | undefined {
+  return categoryOfSlug(slug) ?? (isCategoryId(slug) ? slug : undefined);
+}
+
+/** Path segment of a module's own settings page: `/settings/modules/<id>` (old: `/settings/module/<id>`). */
+export const MODULE_PAGE_SEGMENT = 'modules';
 
 /** Section ids of module settings are `module-<moduleId>`. */
 export const MODULE_SECTION_PREFIX = 'module-';
@@ -13,19 +61,19 @@ export function moduleIdOfSection(
     : undefined;
 }
 
-/** `/settings/<category>#<section>[--<field>]` – the one way to link into the settings. */
+/** `/settings/<slug>#<section>[--<field>]` – the one way to link into the settings. */
 export function settingsPath(
   category: SettingsCategoryId,
   sectionId?: string,
   fieldKey?: string,
 ): string {
-  // A module's settings are a page of their own: `/settings/module/<id>#module-<id>[--<field>]` (the hash highlights the head or the row).
+  // A module's settings are a page of their own: `/settings/modules/<id>#module-<id>[--<field>]` (the hash highlights the head or the row).
   const moduleId = moduleIdOfSection(category, sectionId);
   if (moduleId) {
-    return `/settings/module/${moduleId}#${sectionId}${fieldKey ? `--${fieldKey}` : ''}`;
+    return `/settings/${MODULE_PAGE_SEGMENT}/${moduleId}#${sectionId}${fieldKey ? `--${fieldKey}` : ''}`;
   }
   const hash = sectionId ? `#${sectionId}${fieldKey ? `--${fieldKey}` : ''}` : '';
-  return `/settings/${category}${hash}`;
+  return `/settings/${CATEGORY_SLUGS[category]}${hash}`;
 }
 
 /** Anchors of the old single-page settings (`/settings#sync`) and where they live now. */

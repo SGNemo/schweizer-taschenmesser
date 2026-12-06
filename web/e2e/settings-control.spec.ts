@@ -7,7 +7,7 @@ const isPhone = (info: { project: { name: string } }) => info.project.name === '
 test('Barrierefreiheit: its own category with text size, motion and reading aid in one place', async ({
   page,
 }, info) => {
-  await ready(page, '/settings/barrierefreiheit');
+  await ready(page, '/settings/accessibility');
   if (!isPhone(info)) {
     await expect(
       page
@@ -27,17 +27,17 @@ test('Barrierefreiheit: its own category with text size, motion and reading aid 
 });
 
 test('links to Lesehilfe and Fokus from before the move still arrive', async ({ page }) => {
-  await ready(page, '/settings/darstellung#focus');
-  await expect(page).toHaveURL(/\/settings\/barrierefreiheit#focus$/);
+  await ready(page, '/settings/appearance#focus');
+  await expect(page).toHaveURL(/\/settings\/accessibility#focus$/);
   await expect(page.locator('section[aria-labelledby="focus"]')).toBeVisible();
   await page.goto('/settings#focus');
-  await expect(page).toHaveURL(/\/settings\/barrierefreiheit#focus$/);
+  await expect(page).toHaveURL(/\/settings\/accessibility#focus$/);
 });
 
 test('Meldungen pro Modul: a module is switched off for one channel, kept after a reload', async ({
   page,
 }) => {
-  await ready(page, '/settings/benachrichtigungen#notification-sources');
+  await ready(page, '/settings/notifications#notification-sources');
   await expect(page.getByTestId('advanced-fold-benachrichtigungen')).toHaveAttribute('open', '');
   const rows = page.locator('[data-testid^="notify-row-"]');
   await expect(rows.first()).toBeVisible();
@@ -47,7 +47,7 @@ test('Meldungen pro Modul: a module is switched off for one channel, kept after 
   await alert.click();
   await expect(alert).not.toBeChecked();
   await expect(first.getByRole('switch').nth(0)).toBeChecked(); // the bell stays on
-  await ready(page, '/settings/benachrichtigungen#notification-sources');
+  await ready(page, '/settings/notifications#notification-sources');
   await expect(rows.first().getByRole('switch').nth(1)).not.toBeChecked();
   // Switching it on again leaves nothing behind.
   await rows.first().getByRole('switch').nth(1).click();
@@ -57,7 +57,7 @@ test('Meldungen pro Modul: a module is switched off for one channel, kept after 
 test('Speicher: shows the figures and empties only the runtime cache, after a confirmation', async ({
   page,
 }) => {
-  await ready(page, '/settings/allgemein#storage');
+  await ready(page, '/settings/general#storage');
   const section = page.locator('section[aria-labelledby="storage"]');
   await expect(section).toBeVisible();
   await expect(section.getByText('Einträge je Modul')).toBeVisible();
@@ -80,7 +80,7 @@ test('Speicher: shows the figures and empties only the runtime cache, after a co
 test('Tastenkürzel: the fixed shortcuts are listed and cannot be mistaken for the assignable ones', async ({
   page,
 }) => {
-  await ready(page, '/settings/allgemein#shortcuts');
+  await ready(page, '/settings/general#shortcuts');
   const fixed = page.getByTestId('shortcut-fixed');
   await expect(fixed).toContainText('Suche und Befehle öffnen');
   await expect(fixed).toContainText('Strg');

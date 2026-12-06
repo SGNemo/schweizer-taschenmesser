@@ -19,7 +19,7 @@ describe('quick switches', () => {
       ['color', 'density', 'homeView', 'readAid', 'theme'].sort(),
     );
     for (const q of QUICK_SETTINGS)
-      expect(q.path).toMatch(/^\/settings\/(darstellung|barrierefreiheit)#/);
+      expect(q.path).toMatch(/^\/settings\/(appearance|accessibility)#/);
   });
 
   it('each option is readable back after writing it', () => {

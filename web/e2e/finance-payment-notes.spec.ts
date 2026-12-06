@@ -81,7 +81,7 @@ test('Android: switched on through the sheet, a payment becomes a suggestion and
   await page.addInitScript(() => localStorage.setItem('__tmPlatformKind', 'android'));
   await ready(page, '/');
   await putAccount(page);
-  await ready(page, '/settings/module/finance');
+  await ready(page, '/settings/modules/finance');
 
   const sw = page.getByRole('switch', { name: 'Zahlungen aus Benachrichtigungen' });
   await expect(sw).toHaveAttribute('aria-checked', 'false');

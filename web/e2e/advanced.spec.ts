@@ -62,7 +62,7 @@ test('the module switch "Erweitert" is remembered and shows the fields right awa
 });
 
 test('the global setting switches every module; a module switch overrides it', async ({ page }) => {
-  await ready(page, '/settings/darstellung');
+  await ready(page, '/settings/appearance');
   const all = page.getByRole('switch', { name: 'In allen Modulen mehr Felder anzeigen' });
   await all.click();
   await expect(all).toHaveAttribute('aria-checked', 'true');

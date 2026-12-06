@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('Rechtliches: imprint contact without an address, every data flow, licence list', async ({
   page,
 }) => {
-  await page.goto('/settings/ueber');
+  await page.goto('/settings/about');
   await expect(page.getByText('sven.nemo0@gmail.com')).toBeVisible();
   await expect(page.getByTestId('legal-open')).toHaveCount(0);
   await expect(page.getByTestId('flow-ai-cloud')).toBeAttached();
@@ -16,7 +16,7 @@ test('Rechtliches: imprint contact without an address, every data flow, licence 
 test('the supporter notice shows once with the first action; only "Verstanden" closes it', async ({
   page,
 }) => {
-  await page.goto('/settings/ueber');
+  await page.goto('/settings/about');
   await expect(page.getByText('sven.nemo0@gmail.com')).toBeVisible();
   const dialog = page.getByTestId('notice-dialog');
   await expect(dialog).toBeHidden();

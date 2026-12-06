@@ -110,7 +110,7 @@ export function LibraryDetail() {
               <StartDataButton moduleId={m.id} setupLink={false} />
             ) : null}
             {enabled && hasModulePage(m) ? (
-              <Link to={`/settings/module/${m.id}`} className={styles.link}>
+              <Link to={`/settings/modules/${m.id}`} className={styles.link}>
                 {d.settings}
               </Link>
             ) : null}

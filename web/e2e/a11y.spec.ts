@@ -94,21 +94,21 @@ const PAGES = [
   ['library-detail', '/library/todos'],
   ['tools', '/tools'],
   ['settings', '/settings'],
-  ['settings-allgemein', '/settings/allgemein'],
-  ['settings-darstellung', '/settings/darstellung'],
-  ['settings-barrierefreiheit', '/settings/barrierefreiheit'],
-  ['settings-einrichtung', '/settings/einrichtung'],
-  ['settings-module', '/settings/module'],
-  ['settings-module-todos', '/settings/module/todos'],
-  ['settings-werkzeuge', '/settings/werkzeuge'],
-  ['settings-benachrichtigungen', '/settings/benachrichtigungen'],
-  ['settings-sicherheit', '/settings/sicherheit'],
+  ['settings-allgemein', '/settings/general'],
+  ['settings-darstellung', '/settings/appearance'],
+  ['settings-barrierefreiheit', '/settings/accessibility'],
+  ['settings-einrichtung', '/settings/setup'],
+  ['settings-module', '/settings/modules'],
+  ['settings-module-todos', '/settings/modules/todos'],
+  ['settings-werkzeuge', '/settings/tools'],
+  ['settings-benachrichtigungen', '/settings/notifications'],
+  ['settings-sicherheit', '/settings/security'],
   ['settings-sync', '/settings/sync'],
-  ['settings-ki', '/settings/ki'],
-  ['settings-verbindungen', '/settings/verbindungen'],
-  ['settings-schnellerfassung', '/settings/schnellerfassung'],
+  ['settings-ki', '/settings/ai'],
+  ['settings-verbindungen', '/settings/connections'],
+  ['settings-schnellerfassung', '/settings/quick-capture'],
   ['settings-updates', '/settings/updates'],
-  ['settings-ueber', '/settings/ueber'],
+  ['settings-ueber', '/settings/about'],
   ['calendar', '/calendar'],
   ['todos', '/todos'],
   ['planner', '/planner'],
@@ -208,7 +208,7 @@ for (const scheme of ['light', 'dark'] as const) {
     });
 
     test('settings: AI providers (list, expanded form)', async ({ page }) => {
-      await page.goto('/settings/ki');
+      await page.goto('/settings/ai');
       const section = page.locator('section[aria-labelledby="ai"]');
       await section.getByLabel('Anbieter hinzufügen').selectOption({ label: 'Groq' });
       await expect(section.getByTestId('provider-groq')).toBeVisible();

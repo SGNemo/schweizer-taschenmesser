@@ -724,7 +724,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     render: () => (
       <SettingsGroup id="browser-extension" title={s.linkRow.browserExtension}>
         <SettingRow label={s.linkRow.browserExtension} description={s.linkRow.browserExtensionHint}>
-          <Link to="/settings/sicherheit#module-accounts">{s.linkRow.open}</Link>
+          <Link to="/settings/security#module-accounts">{s.linkRow.open}</Link>
         </SettingRow>
       </SettingsGroup>
     ),
@@ -1539,7 +1539,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
     render: () => <ModelLicensesSection />,
   },
   {
-    // Own tab since settings identity v3.1 (was a card in "Über Nemo"); old `/settings/ueber#setup` links follow it.
+    // Own tab since settings identity v3.1 (was a card in "Über Nemo"); old `/settings/about#setup` links follow it.
     id: 'setup',
     category: 'einrichtung',
     maturity: 'stable',

@@ -21,10 +21,10 @@ test.describe('settings in identity v3', () => {
   });
 
   test('a category page has its own head in the category hue', async ({ page }) => {
-    await ready(page, '/settings/allgemein');
+    await ready(page, '/settings/general');
     await expect(page.locator('main h1')).toHaveText('Allgemein');
     await expect(page.getByTestId('settings-head-allgemein')).toHaveAttribute('data-hue', 'slate');
-    await ready(page, '/settings/darstellung');
+    await ready(page, '/settings/appearance');
     await expect(page.getByTestId('settings-head-darstellung')).toHaveAttribute(
       'data-hue',
       'orchid',
@@ -32,7 +32,7 @@ test.describe('settings in identity v3', () => {
   });
 
   test('a module settings page carries the identity of the module', async ({ page }) => {
-    await ready(page, '/settings/module/todos');
+    await ready(page, '/settings/modules/todos');
     const head = page.getByTestId('module-settings-head');
     await expect(head).toHaveAttribute('data-hue', 'moss');
     await expect(head).toHaveAttribute('data-area', 'plan');
@@ -42,7 +42,7 @@ test.describe('settings in identity v3', () => {
   test('an unknown category or module keeps one h1 and no status tiles over "not found"', async ({
     page,
   }) => {
-    for (const path of ['/settings/xyz', '/settings/module/doesnotexist']) {
+    for (const path of ['/settings/xyz', '/settings/modules/doesnotexist']) {
       await ready(page, path);
       await expect(page.locator('main h1'), path).toHaveCount(1);
       await expect(page.locator('main h1'), path).toHaveText('Einstellungen');
@@ -54,9 +54,9 @@ test.describe('settings in identity v3', () => {
     page,
   }, info) => {
     test.skip(isPhone(info), 'desktop layout');
-    await ready(page, '/settings/darstellung');
+    await ready(page, '/settings/appearance');
     const category = await page.getByTestId('settings-head-darstellung').boundingBox();
-    await ready(page, '/settings/module/todos');
+    await ready(page, '/settings/modules/todos');
     const module = await page.getByTestId('module-settings-head').boundingBox();
     expect(Math.abs((module?.y ?? -1) - (category?.y ?? -2))).toBeLessThanOrEqual(1);
   });
@@ -103,14 +103,14 @@ test.describe('settings in identity v3', () => {
     await page.keyboard.press('Tab');
     await expect(nav.getByRole('link', { name: 'Darstellung' })).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/settings\/darstellung$/);
+    await expect(page).toHaveURL(/\/settings\/appearance$/);
   });
 
   test('a changed setting says so in a quiet word in the list (QA 7, E2)', async ({
     page,
   }, info) => {
     test.skip(isPhone(info), 'desktop navigation');
-    await ready(page, '/settings/darstellung');
+    await ready(page, '/settings/appearance');
     await expect(page.getByTestId('differs-darstellung')).toHaveCount(0);
     await page.evaluate(() => localStorage.setItem('tm-density', 'compact'));
     await page.reload();
@@ -129,14 +129,14 @@ test.describe('settings in identity v3', () => {
     await categoryNav(page)
       .getByRole('link', { name: /^Darstellung/ })
       .click();
-    await expect(page).toHaveURL(/\/settings\/darstellung$/);
+    await expect(page).toHaveURL(/\/settings\/appearance$/);
     await expect(page.locator('main h1')).toHaveText('Darstellung');
     await page.getByRole('link', { name: 'Einstellungen' }).first().click();
     await expect(page).toHaveURL(/\/settings$/);
   });
 
   test('no horizontal overflow at the phone width', async ({ page }) => {
-    for (const path of ['/settings', '/settings/darstellung', '/settings/module/todos']) {
+    for (const path of ['/settings', '/settings/appearance', '/settings/modules/todos']) {
       await ready(page, path);
       const over = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

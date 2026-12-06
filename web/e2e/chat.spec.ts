@@ -141,7 +141,7 @@ async function setUp(page: Page) {
   const card = page.getByTestId('module-chat');
   await moduleSwitch(card).click();
   await expect(card.getByText('Aktiv', { exact: true })).toBeVisible();
-  await page.goto('/settings/ki');
+  await page.goto('/settings/ai');
   const section = page.locator('section[aria-labelledby="ai"]');
   await section.getByLabel('Anbieter hinzufügen').selectOption({ label: 'Claude (Anthropic)' });
   const provider = section.getByTestId('provider-anthropic');
@@ -304,7 +304,7 @@ test.describe('Chat', () => {
     await expect(page.getByText(/Token · ca\. .* \$/).first()).toBeVisible();
 
     // The settings show the month.
-    await page.goto('/settings/module/chat');
+    await page.goto('/settings/modules/chat');
     const months = page.getByTestId('chat-usage-months');
     await expect(months.getByRole('row')).toHaveCount(2);
   });
@@ -361,7 +361,7 @@ test.describe('Chat', () => {
     expect(calls()).toBe(1);
 
     await card.getByTestId('chat-error-ai-settings').click();
-    await expect(page).toHaveURL(/\/settings\/ki/);
+    await expect(page).toHaveURL(/\/settings\/ai/);
   });
 
   test('an unknown model (404) names the model and opens the chat settings', async ({ page }) => {

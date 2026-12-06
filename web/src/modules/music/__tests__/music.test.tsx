@@ -275,7 +275,7 @@ describe('music widget (overview)', () => {
     expect(await screen.findByText('Spotify ist nicht verbunden.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Spotify verbinden' })).toHaveAttribute(
       'href',
-      '/settings/verbindungen',
+      '/settings/connections',
     );
     await new Promise((r) => setTimeout(r, 60));
     expect(requested()).toEqual([]);
@@ -404,7 +404,7 @@ describe('music page', () => {
     await renderPage();
     const empty = await screen.findByTestId('music-empty');
     expect(empty).toHaveTextContent('Verbinde Spotify');
-    expect(within(empty).getByRole('link')).toHaveAttribute('href', '/settings/verbindungen');
+    expect(within(empty).getByRole('link')).toHaveAttribute('href', '/settings/connections');
     expect(requested()).toEqual([]);
   });
 

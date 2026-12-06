@@ -30,7 +30,7 @@ async function rows(page: Page, table: string): Promise<Record<string, unknown>[
 
 /** Switches "Ohne Rückfrage speichern" off, so a doubtful text asks where it should go (the old behaviour). */
 async function askBeforeGuessing(page: Page) {
-  await page.goto('/settings/schnellerfassung');
+  await page.goto('/settings/quick-capture');
   const sw = page.getByRole('switch', { name: 'Ohne Rückfrage speichern' });
   await expect(sw).toHaveAttribute('aria-checked', 'true');
   await sw.click();
@@ -147,7 +147,7 @@ test('the capture window page saves, confirms and is accessible', async ({ page 
 test('the settings page explains that hotkey and tray belong to the Windows app', async ({
   page,
 }) => {
-  await page.goto('/settings/schnellerfassung');
+  await page.goto('/settings/quick-capture');
   // the category head is the h1, the first group ("Ziel") an h2 (settings identity v3.1)
   await expect(page.getByRole('heading', { name: 'Ziel', level: 2 })).toBeVisible();
   await expect(

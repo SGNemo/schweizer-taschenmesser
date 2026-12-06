@@ -88,7 +88,7 @@ describe('mail page', () => {
     expect(await screen.findByText(/Noch kein Mail-Konto verbunden/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Zu den Verbindungen/ })).toHaveAttribute(
       'href',
-      expect.stringContaining('/settings/verbindungen'),
+      expect.stringContaining('/settings/connections'),
     );
     expect(threadsMock).not.toHaveBeenCalled();
   });

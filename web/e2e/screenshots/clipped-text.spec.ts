@@ -29,8 +29,8 @@ const PAGES = [
   '/people',
   '/bookmarks',
   '/vault',
-  '/settings/module',
-  '/settings/sicherheit',
+  '/settings/modules',
+  '/settings/security',
 ];
 const SIZES = [
   { name: 'phone', width: 360, height: 800 },

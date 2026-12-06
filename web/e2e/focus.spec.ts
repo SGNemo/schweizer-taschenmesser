@@ -160,7 +160,7 @@ test.describe('Focus and attention aids', () => {
 
   test('every aid can be switched off in the settings', async ({ page }) => {
     await addTodo(page, 'Etwas');
-    await ready(page, '/settings/barrierefreiheit');
+    await ready(page, '/settings/accessibility');
     const section = page.locator('section[aria-labelledby="focus"]');
     await expect(section).toBeVisible();
     await openFoldedGroup(page, 'focus', 'aids');
@@ -177,7 +177,7 @@ test.describe('Focus and attention aids', () => {
     ).toContainText((page.viewportSize()?.width ?? 0) < 900 ? '1 offen' : 'Etwas');
     await expect(page.getByTestId('next-card')).toHaveCount(0);
 
-    await ready(page, '/settings/barrierefreiheit');
+    await ready(page, '/settings/accessibility');
     await openFoldedGroup(page, 'focus', 'aids');
     const timeToNext = section.getByRole('switch', { name: 'Zeit bis zum nächsten Termin' });
     await expect(timeToNext).toHaveAttribute('aria-checked', 'true');

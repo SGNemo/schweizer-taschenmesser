@@ -15,12 +15,12 @@ test.describe('one colour language for modules and tools', () => {
     const libFill = await fill(lib);
     expect(libFill).not.toBe('rgba(0, 0, 0, 0)');
 
-    await ready(page, '/settings/module');
+    await ready(page, '/settings/modules');
     const row = page.getByTestId('module-link-todos').locator('[data-hue]');
     await expect(row).toHaveAttribute('data-hue', hue!);
     expect(await fill(row)).toBe(libFill);
 
-    await ready(page, '/settings/module/todos');
+    await ready(page, '/settings/modules/todos');
     await expect(page.locator('main h1')).toHaveCount(1);
     await expect(page.locator('main [data-hue="' + hue + '"]').first()).toBeAttached();
   });
@@ -35,7 +35,7 @@ test.describe('one colour language for modules and tools', () => {
     const hue = await plate.getAttribute('data-hue');
     const libFill = await fill(plate);
 
-    await ready(page, '/settings/werkzeuge');
+    await ready(page, '/settings/tools');
     const row = page.locator(`[id^="tools--"] [data-hue="${hue}"]`).first();
     await expect(row).toBeVisible();
     expect(await fill(row)).toBe(libFill);

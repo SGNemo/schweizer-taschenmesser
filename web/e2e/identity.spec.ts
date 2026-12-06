@@ -39,7 +39,7 @@ test.describe('Module identity', () => {
     const chip = page.getByTestId('widget-finance:balance').locator('[aria-hidden="true"]').first();
     const colored = await chip.evaluate((el) => getComputedStyle(el).color);
 
-    await ready(page, '/settings/darstellung');
+    await ready(page, '/settings/appearance');
     await openAppearanceGroup(page, 'colors');
     const group = page.getByRole('group', { name: 'Modulfarben' });
     await group.getByRole('button', { name: 'Aus' }).click();
@@ -55,7 +55,7 @@ test.describe('Module identity', () => {
 
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-module-colors', 'off');
-    await ready(page, '/settings/darstellung');
+    await ready(page, '/settings/appearance');
     await openAppearanceGroup(page, 'colors');
     await page
       .getByRole('group', { name: 'Modulfarben' })

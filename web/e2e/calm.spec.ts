@@ -14,7 +14,7 @@ test.describe('Calm display, capture and finding things again', () => {
   test('text size, line spacing and motion are device settings that survive a reload', async ({
     page,
   }) => {
-    await ready(page, '/settings/darstellung');
+    await ready(page, '/settings/appearance');
     await openAppearanceGroup(page, 'text');
     await openAppearanceGroup(page, 'motion');
     await page
@@ -89,7 +89,7 @@ test.describe('Calm display, capture and finding things again', () => {
     await expect(page.getByTestId('widget-finance:balance')).toHaveCount(0);
 
     // The choice is also one tap in the settings, in both directions.
-    await ready(page, '/settings/darstellung');
+    await ready(page, '/settings/appearance');
     await openAppearanceGroup(page, 'other');
     const group = page.getByRole('group', { name: 'Übersicht' });
     await group.getByRole('button', { name: 'Ruhig' }).click();
@@ -152,7 +152,7 @@ test.describe('Calm display, capture and finding things again', () => {
     await expect(first).toContainText('Zuletzt benutzt');
 
     await page.keyboard.press('Escape');
-    await ready(page, '/settings/barrierefreiheit');
+    await ready(page, '/settings/accessibility');
     await openMoreFocus(page);
     await page.getByRole('button', { name: 'Verlauf löschen' }).click();
     await expect(page.getByText('Verlauf gelöscht.')).toBeVisible();
@@ -162,7 +162,7 @@ test.describe('Calm display, capture and finding things again', () => {
   });
 
   test('has no accessibility violations in the display settings', async ({ page }) => {
-    await ready(page, '/settings/darstellung');
+    await ready(page, '/settings/appearance');
     await openAppearanceGroup(page, 'text');
     await expect(page.getByRole('group', { name: 'Zeilenabstand' })).toBeVisible();
     const results = await new AxeBuilder({ page }).analyze();

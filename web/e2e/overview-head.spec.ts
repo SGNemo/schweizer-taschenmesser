@@ -71,7 +71,7 @@ test.describe('Overview head', () => {
     await expect(head).toContainText('Dienstag, 29. September');
     await expect(head.getByRole('link', { name: /^Wetter:/ })).toHaveCount(0);
 
-    await ready(page, '/settings/verbindungen');
+    await ready(page, '/settings/connections');
     await page.getByLabel('Ort suchen').fill('Bern');
     await page
       .locator('#weather--place')

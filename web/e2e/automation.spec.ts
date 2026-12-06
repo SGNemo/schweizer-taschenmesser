@@ -7,7 +7,7 @@ test.describe('Automatisierungen', () => {
   test('are hidden until "In Arbeit anzeigen", off by default, and a template switches on', async ({
     page,
   }) => {
-    await ready(page, '/settings/benachrichtigungen');
+    await ready(page, '/settings/notifications');
     await expect(page.locator('section[aria-labelledby="automation"]')).toHaveCount(0);
 
     await showPreview(page);
@@ -36,7 +36,7 @@ test.describe('Automatisierungen', () => {
     page,
   }, info) => {
     test.skip(isPhone(info), 'the palette is a desktop shortcut');
-    await ready(page, '/settings/benachrichtigungen');
+    await ready(page, '/settings/notifications');
     await showPreview(page);
     const section = page.locator('section[aria-labelledby="automation"]');
     await section.getByRole('switch', { name: 'Automatisierungen verwenden' }).click();

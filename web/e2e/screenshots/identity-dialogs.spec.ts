@@ -35,7 +35,7 @@ test('capture weather and music pages', async ({ browser }) => {
     const spotify = await mockSpotify(page);
 
     // Weather: choose a place, open the preview from the overview line.
-    await ready(page, '/settings/verbindungen');
+    await ready(page, '/settings/connections');
     await page.getByLabel('Ort suchen').fill('Bern');
     await page
       .locator('#weather--place')

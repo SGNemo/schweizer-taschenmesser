@@ -6,7 +6,7 @@ const isPhone = (info: { project: { name: string } }) => info.project.name === '
 const html = (page: Page) => page.locator('html');
 
 async function enter(page: Page, code: string) {
-  await ready(page, '/settings/ueber');
+  await ready(page, '/settings/about');
   await page.getByTestId('supporter-code-input').fill(code);
   await page.getByTestId('supporter-code-save').click();
 }
@@ -18,7 +18,7 @@ test('a code unlocks the goodies, removing it takes them away again', async ({ p
   await expect(page.getByTestId('supporter-badge-about')).toContainText('Danke, Ada · Kuchen');
 
   // Themes become selectable (no longer a preview) and survive a reload.
-  await page.goto('/settings/darstellung');
+  await page.goto('/settings/appearance');
   await openAppearanceGroup(page, 'colors');
   const sand = page.getByTestId('palette-sand');
   await expect(sand).toHaveAccessibleName('Farbthema Sand wählen');
@@ -35,13 +35,13 @@ test('a code unlocks the goodies, removing it takes them away again', async ({ p
   await expect(html(page)).toHaveAttribute('data-logo', 'themed');
 
   // Remove the code: back to the normal look, the choice is not applied any more.
-  await page.goto('/settings/ueber');
+  await page.goto('/settings/about');
   await page.getByTestId('supporter-code-remove').click();
   await expect(page.getByTestId('supporter-status')).toContainText('Noch kein Code');
   await expect(html(page)).not.toHaveAttribute('data-palette', /.+/);
   await expect(html(page)).not.toHaveAttribute('data-logo', /.+/);
   await expect(page.getByTestId('supporter-badge-about')).toHaveCount(0);
-  await page.goto('/settings/darstellung');
+  await page.goto('/settings/appearance');
   await openAppearanceGroup(page, 'colors');
   await expect(page.getByTestId('palette-sand')).toHaveAccessibleName(
     'Farbthema Sand 30 Sekunden ansehen',
@@ -68,7 +68,7 @@ test('the sidebar badge is off by default and can be switched on', async ({ page
 test('the code is checked on the device: no request leaves the app while entering it', async ({
   page,
 }) => {
-  await ready(page, '/settings/ueber');
+  await ready(page, '/settings/about');
   const external: string[] = [];
   page.on('request', (r) => {
     const u = new URL(r.url());
