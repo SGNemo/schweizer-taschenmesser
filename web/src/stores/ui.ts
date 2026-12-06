@@ -335,6 +335,13 @@ interface UiState {
 let toastId = 0;
 export const MAX_TOASTS = 1;
 
+/**
+ * The id the latest notice got (0 before any). A notice raised later (a delayed check) compares it to the id seen
+ * when it was scheduled, so it never replaces a newer one: with one notice at a time that would take away its
+ * „Rückgängig“.
+ */
+export const latestToastId = (): number => toastId;
+
 /** UI-only state. Persistent data lives in Dexie, never here. */
 export const useUiStore = create<UiState>((set) => ({
   theme: readTheme(),

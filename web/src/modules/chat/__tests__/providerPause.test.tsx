@@ -4,7 +4,7 @@
  * calmly and offers "Anderen Anbieter wählen" – it never switches by itself. Answers name their
  * provider.
  */
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -99,7 +99,10 @@ describe('chat: a paused provider', () => {
     ).toEqual(['Mistral Test', tChat.provider.mayTrain('Gemini Test')]);
     await user.click(within(dialog).getByRole('button', { name: tChat.provider.chooseConfirm }));
 
-    expect(await screen.findByText(tChat.stageCloudBy('Mistral Test'))).toBeInTheDocument();
+    // The badge remounts once the answer becomes the regenerable last one: query the settled DOM.
+    await waitFor(() =>
+      expect(screen.getByText(tChat.stageCloudBy('Mistral Test'))).toBeInTheDocument(),
+    );
     expect(seen[1]!.pin).toMatchObject({ providerId: 'mistral' });
     expect(seen[1]!.pin?.ref).toMatch(/^[0-9a-f]{8}$/);
     expect(await threadRepo.get(thread.id)).toMatchObject({
