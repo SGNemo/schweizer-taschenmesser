@@ -22,7 +22,7 @@ import { DATE_PRESETS, presetDate } from '@/core/time/quickShift';
 import { changeWithUndo, deleteWithUndo, undoableWithToast } from '@/core/undo/withToast';
 import { t } from '@/strings';
 import { tFocus } from '@/strings.focus';
-import { useUiStore } from '@/stores/ui';
+import { latestToastId, useUiStore } from '@/stores/ui';
 import {
   Button,
   EmptyState,
@@ -621,8 +621,11 @@ export default function TodosPage() {
     clearTimeout(freshTimer.current);
     setFresh(created.id);
     freshTimer.current = setTimeout(() => setFresh(null), FRESH_MS);
+    // A newer notice (the task ticked within the wait, which also takes its row away) is never replaced by this one.
     clearTimeout(addedCheckTimer.current);
+    const seen = latestToastId();
     addedCheckTimer.current = setTimeout(() => {
+      if (latestToastId() !== seen) return;
       if (!document.querySelector(`[data-row-key="todos:${CSS.escape(created.id)}"]`))
         toast(tTodos.added);
     }, FRESH_CHECK_MS);
