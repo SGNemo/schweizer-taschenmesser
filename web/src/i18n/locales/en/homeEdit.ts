@@ -22,8 +22,7 @@ export const homeEdit: Strings['homeEdit'] = {
   dropped: (title: string, pos: number) => `${title} dropped at position ${pos}.`,
   cancelled: 'Move cancelled.',
   areaOther: 'Other',
-  areaToggle: (area: string, n: number, open: boolean) =>
-    `${area}, ${n === 1 ? '1 card' : `${n} cards`}, ${open ? 'collapse' : 'expand'}`,
+  areaCardsUnit: (n: number) => (n === 1 ? 'card' : 'cards'),
   widgets: 'Cards',
   widgetsTitle: 'Overview cards',
   widgetsNote:

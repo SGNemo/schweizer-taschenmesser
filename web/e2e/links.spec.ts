@@ -97,10 +97,8 @@ test('Lesezeichen: add a link, open it, reject unsafe addresses', async ({ page 
 
 test('a calendar place can be shown on the map', async ({ page }) => {
   await page.goto('/calendar');
-  await page
-    .getByRole('button', { name: /Termin eintragen/ })
-    .first()
-    .click();
+  // The page's one action: its button (desktop) or the plus of the bottom bar (phone, QA 7).
+  await page.locator('[data-page-action]:visible, [data-testid="bottom-plus"]:visible').click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Titel').fill('Zahnarzt');
   await expect(dialog.getByRole('button', { name: 'Auf der Karte zeigen' })).toHaveCount(0);

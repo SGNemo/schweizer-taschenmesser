@@ -27,6 +27,12 @@ test('wraps tests, e2e, build, single specs and args', () => {
     'npx vitest run src/core/foo.test.ts',
     'npm run check && npm test',
     'npm run check 2>&1',
+    'npm ci',
+    'cd web && npm install --no-audit',
+    'cargo test --workspace',
+    'pip install -r requirements.txt',
+    'apt-get install -y graphviz',
+    'docker build -t x .',
   ])
     assert.ok(wrap(cmd, F), cmd);
 });
@@ -43,6 +49,9 @@ test('leaves everything else alone', () => {
     'cd web',
     'npm run check # raw',
     'git commit -m "npm run check"',
+    'npm install | tail',
+    'cargo run',
+    'pip install x; rm -rf y',
   ])
     assert.equal(wrap(cmd, F), null, cmd);
 });

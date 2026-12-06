@@ -2385,8 +2385,8 @@ export const de = {
     dropped: (title: string, pos: number) => `${title} auf Position ${pos} abgelegt.`,
     cancelled: 'Verschieben abgebrochen.',
     areaOther: 'Weitere',
-    areaToggle: (area: string, n: number, open: boolean) =>
-      `${area}, ${n === 1 ? '1 Karte' : `${n} Karten`}, ${open ? 'zuklappen' : 'aufklappen'}`,
+    // Read after the count of an area head („Planen 6 Karten“); the fold state is `aria-expanded`.
+    areaCardsUnit: (n: number) => (n === 1 ? 'Karte' : 'Karten'),
     widgets: 'Karten',
     widgetsTitle: 'Karten der Übersicht',
     widgetsNote:
