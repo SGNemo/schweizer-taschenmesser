@@ -43,8 +43,8 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 use windows::Win32::UI::WindowsAndMessaging::{
     BringWindowToTop, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW,
     EnumWindows, GetClassNameW, GetCursorPos, GetForegroundWindow, GetMessageW, GetSystemMetrics,
-    GetWindowDisplayAffinity, GetWindowLongW, GetWindowRect, GetWindowTextLengthW,
-    GetWindowThreadProcessId, IsIconic, IsWindowVisible, LoadCursorW, PostQuitMessage,
+    GetWindowDisplayAffinity, GetWindowLongW, GetWindowRect, GetWindowThreadProcessId,
+    InternalGetWindowText, IsIconic, IsWindowVisible, LoadCursorW, PostQuitMessage,
     RegisterClassExW, SetCursor, SetForegroundWindow, SetWindowDisplayAffinity, ShowWindow,
     TranslateMessage, CS_DBLCLKS, GWL_EXSTYLE, HTCLIENT, IDC_ARROW, IDC_CROSS, IDC_HAND,
     IDC_SIZEALL, IDC_SIZENESW, IDC_SIZENS, IDC_SIZENWSE, IDC_SIZEWE, MSG, SM_CXVIRTUALSCREEN,
@@ -243,7 +243,7 @@ struct State {
     fonts: Vec<(u32, HFONT)>,
     brushes: Brushes,
     /// What was drawn last time (overlay items), to repaint only what changes.
-    drawn: Vec<Rect>,
+    drawn: Vec<Drawn>,
     /// The confirm and cancel buttons as last laid out.
     buttons: Option<(Rect, Rect)>,
     activated: bool,
@@ -257,6 +257,14 @@ thread_local! {
 /// Runs `f` on the state unless a call further up the stack holds it.
 fn with_state<R>(f: impl FnOnce(&mut State) -> R) -> Option<R> {
     STATE.with(|s| s.try_borrow_mut().ok()?.as_mut().map(f))
+}
+
+/// One overlay item as drawn: its area plus everything else that decides its pixels (handles
+/// shown, text, light box), so an item that changes in place is still repainted.
+#[derive(Clone, PartialEq, Eq)]
+struct Drawn {
+    area: Rect,
+    look: Vec<u16>,
 }
 
 /// One text item of the overlay: a box with a line of text.
@@ -334,10 +342,14 @@ impl State {
             buttons: None,
         };
         if let Some(sel) = self.snip.highlight() {
-            let dpi = self.dpi_at(Point::new(sel.left, sel.top));
+            let corner = Point::new(sel.left, sel.top);
+            let dpi = self.dpi_at(corner);
+            // Label and buttons stay on the selection's monitor: the virtual screen can have
+            // corners no monitor shows (monitors of different size or offset).
+            let bounds = self.monitor_at(corner).map_or(bounds, |m| m.area);
             out.highlight = Some((sel, dpi));
             let text = wide(&model::size_label(&sel));
-            let width = self.text_width(&text, dpi) + 2 * scale(PAD, dpi) / 2;
+            let width = self.text_width(&text, dpi) + scale(PAD, dpi);
             let area = model::label_rect(
                 &sel,
                 width,
@@ -404,12 +416,24 @@ impl State {
         let layout = self.layout();
         let mut now = Vec::new();
         if let Some((h, dpi)) = layout.highlight {
-            now.push(h.inflate(scale(BORDER + HANDLE, dpi) + 2));
+            now.push(Drawn {
+                area: h.inflate(scale(BORDER + HANDLE, dpi) + 2),
+                look: vec![u16::from(layout.handles)],
+            });
         }
-        now.extend(layout.boxes.iter().map(|b| b.area.inflate(1)));
+        now.extend(layout.boxes.iter().map(|b| Drawn {
+            area: b.area.inflate(1),
+            look: b.text.iter().copied().chain([u16::from(b.light)]).collect(),
+        }));
         self.buttons = layout.buttons;
-        for r in self.drawn.iter().chain(&now) {
-            let wr = win_rect(r);
+        // Only what changed: an unchanged hint must not widen the repainted area.
+        let old = &self.drawn;
+        let changed = old
+            .iter()
+            .filter(|d| !now.contains(d))
+            .chain(now.iter().filter(|d| !old.contains(d)));
+        for d in changed {
+            let wr = win_rect(&d.area);
             unsafe {
                 let _ = InvalidateRect(Some(self.hwnd), Some(&wr), false);
             }
@@ -452,8 +476,9 @@ impl State {
                     );
                 }
                 let t = scale(BORDER, dpi);
-                frame(back, &sel.inflate(t + 1), 1, self.brushes.edge);
-                frame(back, &sel.inflate(t), t, self.brushes.white);
+                // Inside the selection, so a whole monitor or a maximised window shows it too.
+                frame(back, &sel, t, self.brushes.white);
+                frame(back, &sel.inflate(-t), 1, self.brushes.edge);
                 if layout.handles {
                     let s = scale(HANDLE, dpi);
                     for (x, y) in handle_points(&sel) {
@@ -788,7 +813,9 @@ fn usable(hwnd: HWND, own_pid: u32) -> bool {
             return false;
         }
         let ex = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
-        if ex & (WS_EX_TOOLWINDOW.0 | WS_EX_TRANSPARENT.0) != 0 {
+        // The taskbar is a tool window, but a click on it should take it.
+        let taskbar = class_is(hwnd, &["Shell_TrayWnd", "Shell_SecondaryTrayWnd"]);
+        if !taskbar && ex & (WS_EX_TOOLWINDOW.0 | WS_EX_TRANSPARENT.0) != 0 {
             return false;
         }
         let mut pid = 0u32;
@@ -811,8 +838,10 @@ fn usable(hwnd: HWND, own_pid: u32) -> bool {
         if class_is(hwnd, &["Progman", "WorkerW"]) {
             return false;
         }
-        GetWindowTextLengthW(hwnd) > 0
-            || class_is(hwnd, &["Shell_TrayWnd", "Shell_SecondaryTrayWnd"])
+        // `InternalGetWindowText` reads the stored caption without sending a message, so a hung
+        // window cannot stall the snip.
+        let mut title = [0u16; 2];
+        taskbar || InternalGetWindowText(hwnd, &mut title) > 0
     }
 }
 

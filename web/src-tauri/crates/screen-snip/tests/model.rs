@@ -605,3 +605,18 @@ fn size_label_uses_the_multiplication_sign() {
     assert_eq!(size_label(&Rect::new(0, 0, 1920, 1080)), "1920 \u{d7} 1080");
     assert_eq!(size_label(&Rect::new(5, 5, 6, 6)), "1 \u{d7} 1");
 }
+
+/// Two monitors of different height, aligned at the bottom: the corner above the shorter one is
+/// shown by no monitor, so the overlay passes the selection's monitor, not the virtual screen.
+#[test]
+fn label_and_toolbar_stay_on_a_shorter_monitor() {
+    let laptop = Rect::new(0, 360, 1920, 1440);
+    let sel = Rect::new(100, 360, 400, 600);
+    let label = label_rect(&sel, 80, 24, 8, &laptop);
+    assert!(label.top >= laptop.top, "{label:?}");
+    let bar = toolbar_rect(&Rect::new(100, 1200, 400, 1440), 200, 30, 8, &laptop);
+    assert!(
+        bar.top >= laptop.top && bar.bottom <= laptop.bottom,
+        "{bar:?}"
+    );
+}

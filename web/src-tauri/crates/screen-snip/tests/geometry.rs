@@ -31,17 +31,13 @@ fn contains_is_exclusive_at_right_and_bottom() {
 }
 
 #[test]
-fn intersect_and_union() {
+fn intersect() {
     let a = Rect::new(0, 0, 10, 10);
     let b = Rect::new(5, 5, 20, 20);
     assert_eq!(a.intersect(&b), Rect::new(5, 5, 10, 10));
-    assert_eq!(a.union(&b), Rect::new(0, 0, 20, 20));
     // touching edges do not overlap
     assert_eq!(a.intersect(&Rect::new(10, 0, 20, 10)), Rect::default());
     assert_eq!(a.intersect(&Rect::new(50, 50, 60, 60)), Rect::default());
-    // an empty rectangle does not count in a union
-    assert_eq!(a.union(&Rect::default()), a);
-    assert_eq!(Rect::default().union(&b), b);
 }
 
 #[test]

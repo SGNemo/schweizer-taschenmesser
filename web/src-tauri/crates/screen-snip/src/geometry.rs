@@ -77,22 +77,6 @@ impl Rect {
         }
     }
 
-    /// The smallest rectangle around both; an empty one does not count.
-    pub fn union(&self, o: &Rect) -> Rect {
-        if self.is_empty() {
-            return *o;
-        }
-        if o.is_empty() {
-            return *self;
-        }
-        Rect::new(
-            self.left.min(o.left),
-            self.top.min(o.top),
-            self.right.max(o.right),
-            self.bottom.max(o.bottom),
-        )
-    }
-
     pub const fn inflate(&self, by: i32) -> Rect {
         Rect::new(
             self.left - by,
