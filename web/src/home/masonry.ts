@@ -303,7 +303,8 @@ function packSettled(grid: HTMLElement, complete: boolean) {
  * observer it waited for the next frame, and that one frame was painted with the old places on the new columns
  * (implicit columns, cards and pictures stretched: fix "sidebar jump", 2026-12). The probe never changes its size by
  * the pack (it has no height), so this adds no ResizeObserver loop; a card that outgrows its cell still packs once per
- * frame, a size the pack gave it (span, stretch) packs nothing again (`fitsItsCell`).
+ * frame, a size the pack gave it (span, stretch) packs nothing again (`fitsItsCell`). A card whose content gets
+ * shorter keeps its stretched height, so the content of each card is observed as well (not in the frame of a pack).
  */
 export function usePackedGrid(
   grid: HTMLElement | null,
@@ -317,9 +318,30 @@ export function usePackedGrid(
       clearPack(grid);
       return;
     }
-    packSettled(grid, complete);
-    if (typeof ResizeObserver === 'undefined') return () => clearPack(grid);
+    if (typeof ResizeObserver === 'undefined') {
+      packSettled(grid, complete);
+      return () => clearPack(grid);
+    }
     let frame = 0;
+    // Set while the sizes this frame are the pack's own (until the next frame starts): the content observer below
+    // skips them, the pack measured that layout already.
+    let fresh = 0;
+    // A stretched card keeps its height when its content gets shorter (a ToDo ticked off): its own observer never
+    // fires then. The content of each card (the children of its `Card`) is not stretched, so it is watched too.
+    const content = new ResizeObserver(() => {
+      if (frame || fresh) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        pack();
+      });
+    });
+    const pack = () => {
+      packSettled(grid, complete);
+      for (const el of Array.from(grid.children))
+        for (const part of Array.from(el.firstElementChild?.children ?? [])) content.observe(part);
+      if (!fresh) fresh = requestAnimationFrame(() => (fresh = 0));
+    };
+    pack();
     const resizes = new ResizeObserver((entries) => {
       if (frame) return;
       // With the probe the width is handled there; a card that is as high as the cell it was given (its stretch)
@@ -329,7 +351,7 @@ export function usePackedGrid(
         return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        packSettled(grid, complete);
+        pack();
       });
     });
     // The width comes from the probe when there is one; the grid's own height follows the pack and needs none.
@@ -340,7 +362,7 @@ export function usePackedGrid(
       new ResizeObserver(() => {
         cancelAnimationFrame(frame);
         frame = 0;
-        packSettled(grid, complete);
+        pack();
       });
     if (widths && probe) widths.observe(probe);
     const mutations = new MutationObserver((records) => {
@@ -348,14 +370,16 @@ export function usePackedGrid(
         for (const n of Array.from(r.addedNodes)) if (n instanceof Element) resizes.observe(n);
         for (const n of Array.from(r.removedNodes)) if (n instanceof Element) resizes.unobserve(n);
       }
-      packSettled(grid, complete);
+      pack();
     });
     mutations.observe(grid, { childList: true });
     return () => {
       resizes.disconnect();
       widths?.disconnect();
+      content.disconnect();
       mutations.disconnect();
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(fresh);
       clearPack(grid);
     };
   }, [grid, enabled, complete, probe]);

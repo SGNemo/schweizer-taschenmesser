@@ -1,5 +1,5 @@
-//! The main window opens where it was left: its normal size and place (logical px) and whether it was
-//! maximised. The first start (nothing kept yet) opens maximised. Pure, so Linux CI can test it; the
+//! The main window opens where it was left: its normal size (logical px), its place (physical px, so a
+//! monitor with another scaling than the primary one cannot move it) and whether it was maximised. The first start (nothing kept yet) opens maximised. Pure, so Linux CI can test it; the
 //! shell (`src/window_state.rs`) reads the window and the monitors and writes the file.
 
 #![forbid(unsafe_code)]
@@ -9,9 +9,9 @@ use serde::{Deserialize, Serialize};
 /// What is kept between starts (the file `window-state.json` in the data folder).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Kept {
-    /// Left edge of the normal (not maximised) window, logical px.
+    /// Left edge of the normal (not maximised) window, physical px of the desktop.
     pub x: f64,
-    /// Top edge of the normal window, logical px.
+    /// Top edge of the normal window, physical px.
     pub y: f64,
     /// Inner width of the normal window, logical px.
     pub width: f64,
@@ -21,13 +21,14 @@ pub struct Kept {
     pub maximized: bool,
 }
 
-/// A monitor's area in logical px (its position and size divided by its scale factor).
+/// A monitor's area in physical px of the desktop, and its scale factor (logical = physical / scale).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Area {
     pub x: f64,
     pub y: f64,
     pub width: f64,
     pub height: f64,
+    pub scale: f64,
 }
 
 /// How the window opens.
@@ -36,13 +37,13 @@ pub struct Open {
     /// Inner size, logical px.
     pub width: f64,
     pub height: f64,
-    /// Top-left corner, logical px; `None`: centred by the system.
+    /// Top-left corner, physical px; `None`: centred by the system.
     pub position: Option<(f64, f64)>,
     pub maximized: bool,
 }
 
 /// Part of the window's top edge that must lie on a monitor for the kept place to count: enough of the
-/// title bar to grab it (px).
+/// title bar to grab it (logical px, scaled by the monitor).
 const GRAB_W: f64 = 120.0;
 const GRAB_H: f64 = 32.0;
 
@@ -61,8 +62,8 @@ pub fn to_json(kept: &Kept) -> String {
 }
 
 /// How the window opens: maximised the first time; else the kept size (at least `min`, at most the
-/// largest monitor) at the kept place while enough of its title bar is on a monitor (a monitor that
-/// is gone: centred), maximised again when it was.
+/// largest monitor, logical px) at the kept place while enough of its title bar is on a monitor (a
+/// monitor that is gone: centred), maximised again when it was.
 pub fn open(kept: Option<Kept>, monitors: &[Area], min: (f64, f64), default: (f64, f64)) -> Open {
     let Some(k) = kept else {
         return Open {
@@ -72,15 +73,17 @@ pub fn open(kept: Option<Kept>, monitors: &[Area], min: (f64, f64), default: (f6
             maximized: true,
         };
     };
+    let scale = |m: &Area| if m.scale > 0.0 { m.scale } else { 1.0 };
     let (max_w, max_h) = monitors.iter().fold((0.0_f64, 0.0_f64), |(w, h), m| {
-        (w.max(m.width), h.max(m.height))
+        (w.max(m.width / scale(m)), h.max(m.height / scale(m)))
     });
     let fit = |v: f64, lo: f64, hi: f64| if hi >= lo { v.clamp(lo, hi) } else { v.max(lo) };
     let width = fit(k.width, min.0, max_w);
     let height = fit(k.height, min.1, max_h);
-    let grab_w = GRAB_W.min(width);
     let seen = monitors.iter().any(|m| {
-        k.x < m.x + m.width && k.x + grab_w > m.x && k.y >= m.y && k.y + GRAB_H <= m.y + m.height
+        let grab_w = GRAB_W.min(width) * scale(m);
+        let grab_h = GRAB_H * scale(m);
+        k.x < m.x + m.width && k.x + grab_w > m.x && k.y >= m.y && k.y + grab_h <= m.y + m.height
     });
     Open {
         width,
@@ -107,7 +110,7 @@ impl Tracker {
         })
     }
 
-    /// After a move or resize: the window's place and inner size (logical px) and its state.
+    /// After a move or resize: the window's place (physical px), inner size (logical px) and state.
     pub fn note(
         &mut self,
         x: f64,
@@ -148,6 +151,7 @@ mod tests {
         y: 0.0,
         width: 1920.0,
         height: 1040.0,
+        scale: 1.0,
     };
     const MIN: (f64, f64) = (380.0, 560.0);
     const DEFAULT: (f64, f64) = (1100.0, 800.0);
@@ -221,6 +225,7 @@ mod tests {
             y: 0.0,
             width: 2560.0,
             height: 1400.0,
+            scale: 1.0,
         };
         let o = open(
             Some(kept(2200.0, 100.0, 1000.0, 700.0, false)),
@@ -229,6 +234,48 @@ mod tests {
             DEFAULT,
         );
         assert_eq!(o.position, Some((2200.0, 100.0)));
+    }
+
+    #[test]
+    fn a_place_on_a_monitor_with_other_scaling_stays_there() {
+        // laptop at 150 % as the primary monitor, an external one at 100 % to its left
+        let laptop = Area {
+            x: 0.0,
+            y: 0.0,
+            width: 2880.0,
+            height: 1800.0,
+            scale: 1.5,
+        };
+        let external = Area {
+            x: -1920.0,
+            y: 0.0,
+            width: 1920.0,
+            height: 1080.0,
+            scale: 1.0,
+        };
+        let o = open(
+            Some(kept(-1800.0, 50.0, 1200.0, 800.0, false)),
+            &[laptop, external],
+            MIN,
+            DEFAULT,
+        );
+        assert_eq!(o.position, Some((-1800.0, 50.0)));
+        // the size is logical: the laptop's 2880 px are 1920 logical px, the largest a window gets
+        let o = open(
+            Some(kept(0.0, 0.0, 3000.0, 1500.0, false)),
+            &[laptop],
+            MIN,
+            DEFAULT,
+        );
+        assert_eq!((o.width, o.height), (1920.0, 1200.0));
+        // the grab area is scaled: 32 logical px are 48 physical px at 150 %
+        let o = open(
+            Some(kept(100.0, 1760.0, 1000.0, 700.0, false)),
+            &[laptop],
+            MIN,
+            DEFAULT,
+        );
+        assert_eq!(o.position, None);
     }
 
     #[test]

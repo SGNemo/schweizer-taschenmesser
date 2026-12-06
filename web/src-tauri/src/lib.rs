@@ -100,12 +100,13 @@ fn create_main_window(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Er
         ),
         (config.width, config.height),
     );
-    builder = builder
-        .inner_size(open.width, open.height)
-        .maximized(open.maximized);
-    builder = match open.position {
-        Some((x, y)) => builder.position(x, y),
-        None => builder.center(),
+    builder = builder.inner_size(open.width, open.height);
+    // A kept place is in physical px (the builder only takes logical ones): the window is made hidden,
+    // moved, maximised there and then shown, so it never shows at a wrong place first.
+    let place = open.position;
+    builder = match place {
+        Some(_) => builder.visible(false),
+        None => builder.center().maximized(open.maximized),
     };
     if let Some(dir) = std::env::current_exe()
         .ok()
@@ -118,10 +119,20 @@ fn create_main_window(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Er
         builder = builder.title("Nemo Dev");
     }
     // Started by "start with Windows" (see capture.rs): stay in the tray.
-    if std::env::args().any(|a| a == capture::AUTOSTART_FLAG) {
+    let autostart = std::env::args().any(|a| a == capture::AUTOSTART_FLAG);
+    if autostart {
         builder = builder.visible(false);
     }
-    builder.build()?;
+    let window = builder.build()?;
+    if let Some((x, y)) = place {
+        let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
+        if open.maximized {
+            let _ = window.maximize();
+        }
+        if !autostart && config.visible {
+            let _ = window.show();
+        }
+    }
     Ok(())
 }
 
@@ -144,7 +155,7 @@ fn restore_main_window(app: &mut tauri::App) {
     let _ = window.set_size(tauri::LogicalSize::new(open.width, open.height));
     match open.position {
         Some((x, y)) => {
-            let _ = window.set_position(tauri::LogicalPosition::new(x, y));
+            let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
         }
         None => {
             let _ = window.center();

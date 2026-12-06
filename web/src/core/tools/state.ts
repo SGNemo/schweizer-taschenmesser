@@ -81,7 +81,12 @@ export function useTools(): ToolsState | undefined {
         (v) => ({ pinned: withPinned(pinnedOfRow(v), id, on) }),
         DEFAULT_TOOLS,
       ),
-    reorderPinned: (ids) => patch({ pinned: reorderPinned(values.pinned, ids) }),
+    reorderPinned: (ids) =>
+      updateSettings(
+        TOOLS_SCOPE,
+        (v) => ({ pinned: reorderPinned(pinnedOfRow(v), ids) }),
+        DEFAULT_TOOLS,
+      ),
     move: (id, dir) =>
       patch({
         order: moveTool(

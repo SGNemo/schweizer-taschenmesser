@@ -29,8 +29,6 @@ export const tools: Strings['tools'] = {
   pin: {
     add: 'Pin to overview',
     remove: 'Unpin from overview',
-    addNamed: (name: string) => `Pin ${name} to the overview`,
-    removeNamed: (name: string) => `Unpin ${name} from the overview`,
     added: (name: string) => `${name} now sits at the top of the overview.`,
     removed: (name: string) => `${name} is unpinned from the overview.`,
     bar: 'Pinned tools',

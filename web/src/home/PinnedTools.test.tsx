@@ -64,8 +64,9 @@ describe('PinnedTools', () => {
   it('Alt+ArrowLeft moves earlier; at the ends and without Alt nothing moves', () => {
     withPinned(['qr', 'calc', 'dice']);
     render(<PinnedTools />);
-    fireEvent.keyDown(chips()[0]!, { key: 'ArrowLeft', altKey: true });
-    fireEvent.keyDown(chips()[2]!, { key: 'ArrowRight', altKey: true });
+    // at the ends the key is still taken (false = default prevented): Alt+← would go "back" in the browser
+    expect(fireEvent.keyDown(chips()[0]!, { key: 'ArrowLeft', altKey: true })).toBe(false);
+    expect(fireEvent.keyDown(chips()[2]!, { key: 'ArrowRight', altKey: true })).toBe(false);
     fireEvent.keyDown(chips()[1]!, { key: 'ArrowRight' });
     expect(reorderPinned).not.toHaveBeenCalled();
     fireEvent.keyDown(chips()[2]!, { key: 'ArrowLeft', altKey: true });

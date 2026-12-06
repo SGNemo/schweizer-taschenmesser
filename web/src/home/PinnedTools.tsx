@@ -67,13 +67,14 @@ export function PinnedTools() {
   };
   const onKey = (tool: ToolManifest) => (e: KeyboardEvent) => {
     if (!e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    // Always ours, also at the bar's ends: Alt+← is "back" in Chromium and WebView2.
+    e.preventDefault();
     const from = ids.indexOf(tool.id);
     // the row's reading direction: "left" is earlier in a left-to-right page
     const rtl = getComputedStyle(e.currentTarget).direction === 'rtl';
     const step = (e.key === 'ArrowRight') !== rtl ? 1 : -1;
     const to = from + step;
     if (from < 0 || to < 0 || to >= ids.length) return;
-    e.preventDefault();
     refocus.current = tool.id;
     save(arrayMove(ids, from, to), tool);
   };

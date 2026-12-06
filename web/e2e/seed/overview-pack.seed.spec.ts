@@ -272,6 +272,7 @@ test.describe('overview packing – changing the cards re-packs without holes (1
   test('a card grows by 237 px and shrinks back', async ({ page }) => {
     await openView(page, false);
     await check(page, 3, false);
+    const before = await rects(page);
     await page.getByTestId(CARD).evaluate((el) => {
       const block = document.createElement('div');
       block.setAttribute('data-test-block', '');
@@ -281,6 +282,8 @@ test.describe('overview packing – changing the cards re-packs without holes (1
     await check(page, 3, false);
     await page.getByTestId(CARD).evaluate((el) => el.querySelector('[data-test-block]')?.remove());
     await check(page, 3, false);
+    // the stretched card gets short again: its content is watched, not only its (stretched) box
+    await expect.poll(() => rects(page)).toEqual(before);
   });
 });
 

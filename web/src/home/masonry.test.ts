@@ -292,6 +292,13 @@ describe('usePackedGrid with a width probe', () => {
     renderHook(() => usePackedGrid(grid, true, true, probe));
     return { grid, kids };
   }
+  // Observers in the order the hook makes them: the cards' content, the cards, the probe.
+  const observer = (i: 0 | 1 | 2) => callbacks[i]!;
+  /** The next frame starts: the pack's own frame ends (its "fresh" mark is cleared). */
+  const nextFrame = () => {
+    const due = frames.splice(0);
+    for (const f of due) f(0);
+  };
   const entry = (target: HTMLElement, blockSize: number) => ({
     target,
     borderBoxSize: [{ blockSize }],
@@ -301,34 +308,54 @@ describe('usePackedGrid with a width probe', () => {
   it('packs before the first paint and writes the stretch', () => {
     const { grid, kids } = setup();
     expect(grid.hasAttribute('data-packed')).toBe(true);
-    // the card observer first, the probe's second
-    expect(callbacks).toHaveLength(2);
+    // the content observer, the card observer, the probe's
+    expect(callbacks).toHaveLength(3);
     // two columns: both cards stand side by side; each is stretched to the band end (the taller card's 120 px)
     expect(kids.map((k) => k.style.minHeight)).toEqual(['120px', '120px']);
   });
 
   it('a card that is as high as its stretch (inline min-height) schedules no pack', () => {
     const { kids } = setup();
-    const [cards] = callbacks;
-    cards!([entry(kids[0]!, 120), entry(kids[1]!, 120.5)]);
+    nextFrame();
+    observer(1)([entry(kids[0]!, 120), entry(kids[1]!, 120.5)]);
     expect(frames).toHaveLength(0);
   });
 
   it('a card that is taller than its stretch schedules a pack for the next frame', () => {
     const { grid, kids } = setup();
-    const [cards] = callbacks;
-    cards!([entry(kids[0]!, 120), entry(kids[1]!, 150)]);
+    nextFrame();
+    observer(1)([entry(kids[0]!, 120), entry(kids[1]!, 150)]);
     expect(frames).toHaveLength(1);
     grid.removeAttribute('data-pack-rounds');
-    frames[0]!(0);
+    frames.shift()!(0);
     expect(grid.hasAttribute('data-pack-rounds')).toBe(true);
   });
 
   it('a width change on the probe packs at once, without waiting for a frame', () => {
     const { grid } = setup();
+    nextFrame();
     grid.removeAttribute('data-pack-rounds');
-    callbacks[1]!([]);
-    expect(frames).toHaveLength(0);
+    observer(2)([]);
     expect(grid.hasAttribute('data-pack-rounds')).toBe(true);
+    // the only frame asked for is the one that ends the pack's own frame, no second pack
+    nextFrame();
+    expect(frames).toHaveLength(0);
+  });
+
+  it('content that gets shorter inside a stretched card packs in the next frame', () => {
+    const { grid } = setup();
+    nextFrame();
+    observer(0)([]);
+    expect(frames).toHaveLength(1);
+    grid.removeAttribute('data-pack-rounds');
+    nextFrame();
+    expect(grid.hasAttribute('data-pack-rounds')).toBe(true);
+  });
+
+  it('content sizes in the frame of a pack (its own layout) pack nothing again', () => {
+    setup();
+    // still the frame of the first pack: the content observer's first notification
+    observer(0)([]);
+    expect(frames).toHaveLength(1); // only the frame that ends the pack's own frame
   });
 });

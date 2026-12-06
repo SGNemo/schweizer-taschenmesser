@@ -29,20 +29,19 @@ fn monitors(app: &AppHandle) -> Vec<Area> {
     app.available_monitors()
         .unwrap_or_default()
         .iter()
-        .map(|m| {
-            let s = m.scale_factor().max(0.1);
-            Area {
-                x: f64::from(m.position().x) / s,
-                y: f64::from(m.position().y) / s,
-                width: f64::from(m.size().width) / s,
-                height: f64::from(m.size().height) / s,
-            }
+        .map(|m| Area {
+            x: f64::from(m.position().x),
+            y: f64::from(m.position().y),
+            width: f64::from(m.size().width),
+            height: f64::from(m.size().height),
+            scale: m.scale_factor(),
         })
         .collect()
 }
 
 /// How the main window opens, from the kept file and the monitors there are now; starts the memory.
-/// `min` and `default` are the configured minimum and default inner size (logical px).
+/// `min` and `default` are the configured minimum and default inner size (logical px); the place it
+/// gives is in physical px (`tauri::PhysicalPosition`).
 pub fn opening(app: &AppHandle, min: (f64, f64), default: (f64, f64)) -> Open {
     let kept = read(app);
     app.manage(WindowMemory(Mutex::new(Tracker::new(kept))));
@@ -78,9 +77,10 @@ fn note(window: &Window) {
     let minimized = window.is_minimized().unwrap_or(false);
     let noted = memory.0.lock();
     if let Ok(mut tracker) = noted {
+        // The place in physical px: in logical px it would depend on the monitor that converts it back.
         tracker.note(
-            f64::from(place.x) / s,
-            f64::from(place.y) / s,
+            f64::from(place.x),
+            f64::from(place.y),
             f64::from(size.width) / s,
             f64::from(size.height) / s,
             maximized,

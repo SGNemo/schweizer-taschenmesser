@@ -1499,8 +1499,6 @@ export const de = {
     pin: {
       add: 'An Übersicht anheften',
       remove: 'Von Übersicht lösen',
-      addNamed: (name: string) => `${name} an die Übersicht anheften`,
-      removeNamed: (name: string) => `${name} von der Übersicht lösen`,
       added: (name: string) => `${name} steht jetzt oben in der Übersicht.`,
       removed: (name: string) => `${name} ist von der Übersicht gelöst.`,
       bar: 'Angeheftete Werkzeuge',
