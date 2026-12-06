@@ -766,7 +766,7 @@ test('E Mail: Persönlich, Suche, Rechnung, Antwort in den Plan', async ({
     localStorage.setItem('tm-seed-autofilled', '1');
   });
   await showPreview(page);
-  await page.goto(`${seed}/settings/entwickler`);
+  await page.goto(`${seed}/settings/developer`);
   await expect(page.locator('main h1')).toBeVisible();
   const section = page.locator('section[aria-labelledby="developer"]');
   await section.getByLabel('Umfang').selectOption('medium');

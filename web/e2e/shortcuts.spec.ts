@@ -3,7 +3,7 @@ import { dismissNotices, ready } from './helpers';
 
 test.beforeEach(({ page }) => dismissNotices(page));
 
-const SHORTCUTS = '/settings/allgemein#shortcuts';
+const SHORTCUTS = '/settings/general#shortcuts';
 
 /** Records `key` on the button of one action (click, then press). */
 async function record(page: Page, testId: string, key: string) {
@@ -42,7 +42,7 @@ test.describe('desktop', () => {
   });
 
   test('the T chord is not taken while typing', async ({ page }) => {
-    await ready(page, '/settings/allgemein');
+    await ready(page, '/settings/general');
     const name = page.getByRole('textbox').first();
     await name.focus();
     await page.keyboard.type('tt');
@@ -50,19 +50,19 @@ test.describe('desktop', () => {
   });
 
   test('an F-key works inside a text field and types nothing', async ({ page }) => {
-    await ready(page, '/settings/allgemein');
+    await ready(page, '/settings/general');
     const field = page.getByRole('textbox').first();
     await field.focus();
     await page.keyboard.press('F6'); // Heute
     await expect(page).toHaveURL(/\/$/);
-    await ready(page, '/settings/allgemein');
+    await ready(page, '/settings/general');
     await page.getByRole('textbox').first().focus();
     await page.keyboard.press('F10'); // Cockpit
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByTestId('cockpit-grid')).toBeVisible();
     await page.keyboard.press('F10'); // and back
     await expect(page.getByTestId('cockpit-grid')).toHaveCount(0);
-    await ready(page, '/settings/allgemein');
+    await ready(page, '/settings/general');
     await page.getByRole('textbox').first().focus();
     await page.keyboard.press('F2'); // Neu erfassen
     await expect(page.getByRole('dialog')).toBeVisible();

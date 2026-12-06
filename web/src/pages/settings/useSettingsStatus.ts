@@ -68,7 +68,7 @@ export function useSettingsStatus(): StatusTile[] | undefined {
   const security: StatusTile = {
     id: 'security',
     // The category always exists (app lock, protection, access); without the vault its state is the app lock's.
-    to: '/settings/sicherheit',
+    to: '/settings/security',
     icon: 'lock',
     title: v3.tiles.security,
     status: !vaultOn
@@ -86,7 +86,7 @@ export function useSettingsStatus(): StatusTile[] | undefined {
   };
   const ai: StatusTile = {
     id: 'ai',
-    to: '/settings/ki',
+    to: '/settings/ai',
     icon: 'sparkles',
     title: v3.tiles.ai,
     status: aiStatus,

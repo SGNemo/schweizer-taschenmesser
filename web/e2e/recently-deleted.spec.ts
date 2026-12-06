@@ -26,7 +26,7 @@ test.describe('Zuletzt gelöscht', () => {
     await createAndDelete(page, 'Garantie Waschmaschine');
     await createAndDelete(page, 'Alter Vertrag');
 
-    await ready(page, '/settings/allgemein');
+    await ready(page, '/settings/general');
     const section = page.locator('section[aria-labelledby="recently-deleted"]');
     await expect(
       section.getByRole('listitem').filter({ hasText: 'Garantie Waschmaschine' }),
@@ -55,7 +55,7 @@ test.describe('Zuletzt gelöscht', () => {
   });
 
   test('the switch turns the list off and says what that means', async ({ page }) => {
-    await ready(page, '/settings/allgemein');
+    await ready(page, '/settings/general');
     const section = page.locator('section[aria-labelledby="recently-deleted"]');
     const keep = section.getByRole('switch', { name: 'Gelöschtes aufbewahren' });
     await expect(keep).toHaveAttribute('aria-checked', 'true');
@@ -67,7 +67,7 @@ test.describe('Zuletzt gelöscht', () => {
   });
 
   test('the keep time can be lengthened and survives a reload', async ({ page }) => {
-    await ready(page, '/settings/allgemein');
+    await ready(page, '/settings/general');
     const section = page.locator('section[aria-labelledby="recently-deleted"]');
     const days = section.getByRole('group', { name: 'Aufbewahren für' });
     await days.getByRole('button', { name: '90 Tage' }).click();

@@ -48,7 +48,7 @@ async function advance(page: Page, how: 'runFor' | 'fastForward', ms: number) {
 
 /** The automatic in-app card is off by default; the tests of the card switch it on in the settings. */
 async function enableCard(page: Page) {
-  await page.goto('/settings/benachrichtigungen');
+  await page.goto('/settings/notifications');
   await openFoldedGroup(page, 'calm-reminders', 'inApp');
   const card = page.getByRole('switch', { name: 'Erinnerungen in der App automatisch einblenden' });
   await expect(card).toHaveAttribute('aria-checked', 'false');
@@ -193,7 +193,7 @@ test.describe('Calm reminders', () => {
   test('settings: quiet hours, limit, stages and morning ToDos can be changed and survive a reload', async ({
     page,
   }) => {
-    await ready(page, '/settings/benachrichtigungen');
+    await ready(page, '/settings/notifications');
     const section = page.locator('section[aria-labelledby="calm-reminders"]');
     await expect(section).toBeVisible();
     for (const id of ['quiet', 'limit', 'staggered', 'followUp', 'digest']) {
@@ -263,7 +263,7 @@ test.describe('Calm reminders', () => {
 
   test('has no accessibility violations on the new settings section', async ({ page }) => {
     const { default: AxeBuilder } = await import('@axe-core/playwright');
-    await ready(page, '/settings/benachrichtigungen');
+    await ready(page, '/settings/notifications');
     await expect(page.locator('section[aria-labelledby="calm-reminders"]')).toBeVisible();
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);

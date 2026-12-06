@@ -238,7 +238,7 @@ describe('RemoteHostSection (desktop)', () => {
     const chip = screen.getByTestId('remote-chip');
     expect(chip.textContent).toBe('Fernsteuerung: Pixel 7');
     expect(chip.getAttribute('aria-label')).toContain('Pixel 7');
-    expect(chip.getAttribute('href')).toBe('/settings/verbindungen#remote');
+    expect(chip.getAttribute('href')).toBe('/settings/connections#remote');
 
     fireEvent.click(screen.getByTestId('remote-end'));
     await flush();

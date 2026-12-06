@@ -10,7 +10,7 @@ import { DESKTOP, openPage, PHONE, startSeeded } from './guards';
  * same row, a tool that is off carries one control (its switch), nothing in `main` has a frame or a shadow, and no
  * tool in the tools panel draws a shadow (tone steps; the one frame that stays is the persona's stamp).
  */
-const LISTS = ['/tools', '/settings/werkzeuge'] as const;
+const LISTS = ['/tools', '/settings/tools'] as const;
 const HEAD_MAX = { desktop: 120, phone: 144 } as const;
 
 interface Row {

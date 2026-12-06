@@ -142,7 +142,7 @@ async function putTask(page: Page, title: string, estimateMin: number) {
 
 /** Less time on weekdays (24 plannable minutes with the buffer), Saturday off: 240 minutes in the 14 days, a big thing overloads them. */
 async function smallWeek(page: Page) {
-  await ready(page, '/settings/module/planner');
+  await ready(page, '/settings/modules/planner');
   for (const [label, value] of [
     ['Verfügbare Zeit Mo–Fr (Minuten)', '30'],
     ['Verfügbare Zeit Samstag (Minuten)', '0'],
@@ -733,7 +733,7 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
       .getByRole('button', { name: 'Plan' })
       .click();
     await expect(page).toHaveURL(/\/planner/);
-    await ready(page, '/settings/module/planner');
+    await ready(page, '/settings/modules/planner');
     const sw = page.getByRole('switch', { name: 'Plan im Kalender zeigen' });
     await expect(sw).toHaveAttribute('aria-checked', 'true');
     await sw.click();
@@ -797,7 +797,7 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
   }) => {
     await enablePlanner(page);
     // The master switch, as the settings do it (this device).
-    await ready(page, '/settings/ki');
+    await ready(page, '/settings/ai');
     await page.getByTestId('ai-off').click();
     await page.getByTestId('ai-off-confirm').click();
     await expect(page.getByTestId('ai-on')).toBeVisible();
@@ -837,7 +837,7 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
     await ready(page, OVERVIEW);
     await expect(page.getByLabel('Was steht an?', { exact: true })).toBeVisible();
     await expect(page.getByTestId('week-check-link')).toHaveCount(0);
-    await ready(page, '/settings/barrierefreiheit');
+    await ready(page, '/settings/accessibility');
     await openMoreFocus(page);
     const sw = page.getByRole('switch', { name: '„Zeiten dieser Woche“ am Montag' });
     await sw.click();
@@ -856,7 +856,7 @@ test.describe('Planer (calendar chip, prefix, sentences – package 2)', () => {
     await expect(page.getByLabel('Was steht an?', { exact: true })).toBeVisible();
     await expect(page.getByTestId('week-check-link')).toHaveCount(0);
     // Switched off: no line, the sheet stays in ⋯.
-    await ready(page, '/settings/barrierefreiheit');
+    await ready(page, '/settings/accessibility');
     await openMoreFocus(page);
     await page.getByRole('switch', { name: '„Zeiten dieser Woche“ am Montag' }).click();
     await ready(page, OVERVIEW);
@@ -952,7 +952,7 @@ test.describe('Planer (more sources, overload – package 3)', () => {
     await page.getByRole('menuitem', { name: 'Mehr …' }).click();
     await page.getByRole('menuitemcheckbox', { name: 'Warum hier?' }).click();
     await expect(day.locator('li')).toContainText(/muss bis Do fertig sein|neu, nach Priorität/);
-    await ready(page, '/settings/module/invoices');
+    await ready(page, '/settings/modules/invoices');
     const sw = page.getByRole('switch', { name: 'Im Plan zeigen' });
     await expect(sw).toHaveAttribute('aria-checked', 'true');
     await sw.click();

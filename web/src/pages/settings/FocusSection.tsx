@@ -152,7 +152,7 @@ export function FocusSection() {
         {/* Inside the fold, not at rest (stimulus budget): money aids live in finance's own group. */}
         {financeOn ? (
           <SettingRow id="focus--money" label={t.finance.settings.focusLink}>
-            <Link to="/settings/module/finance#module-finance-display">
+            <Link to="/settings/modules/finance#module-finance-display">
               {t.finance.settings.group}
             </Link>
           </SettingRow>

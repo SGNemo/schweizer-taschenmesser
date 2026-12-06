@@ -50,7 +50,7 @@ function LookCard() {
   return (
     <OverviewCard
       testId="overview-look"
-      to="/settings/darstellung"
+      to="/settings/appearance"
       icon="sun"
       title={cat('darstellung')}
       status={`${o.theme[theme]} · ${o.density[density]}`}
@@ -68,7 +68,7 @@ function NotificationsCard() {
   return (
     <OverviewCard
       testId="overview-notifications"
-      to="/settings/benachrichtigungen"
+      to="/settings/notifications"
       icon="bell"
       title={cat('benachrichtigungen')}
       status={allowed ? o.allowed : o.notAllowed}
@@ -85,7 +85,7 @@ function ModulesCard() {
   return (
     <OverviewCard
       testId="overview-modules"
-      to="/settings/module"
+      to="/settings/modules"
       icon="grid"
       title={cat('module')}
       status={o.active(active, total)}

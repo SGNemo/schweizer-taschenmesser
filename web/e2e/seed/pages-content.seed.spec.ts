@@ -67,14 +67,14 @@ async function start(page: Page) {
     (window as unknown as { __tmNoPreload?: boolean }).__tmNoPreload = true;
   });
   await bootDev(page);
-  await page.goto('/settings/entwickler');
+  await page.goto('/settings/developer');
   await expect(page.getByTestId('seed-status')).toContainText(SEED_TODAY);
   await enableModules(page, MODULE_IDS);
 }
 
 /** Start page of the app with only its own code loaded: no module page was opened yet. */
 async function home(page: Page) {
-  await page.goto('/settings/darstellung');
+  await page.goto('/settings/appearance');
   await expect(page.locator('main h1')).toBeVisible();
 }
 

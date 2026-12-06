@@ -1692,7 +1692,7 @@ test('S Designmaße: Testdaten (Dev-Preview)', async ({ page, isMobile }, info) 
   test.setTimeout(180_000);
   await page.clock.setFixedTime(new Date('2026-09-29T10:00:00')); // the seed's clock
   await page.addInitScript(() => localStorage.setItem('tm-seed-autofilled', '1'));
-  await page.goto(`${seed}/settings/entwickler`);
+  await page.goto(`${seed}/settings/developer`);
   await expect(page.locator('main h1')).toBeVisible();
   const section = page.locator('section[aria-labelledby="developer"]');
   await section.getByLabel('Umfang').selectOption('medium');

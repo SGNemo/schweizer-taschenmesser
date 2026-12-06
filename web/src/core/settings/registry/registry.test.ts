@@ -144,13 +144,13 @@ describe('settings paths', () => {
   it('builds deep links', () => {
     expect(settingsPath('sync')).toBe('/settings/sync');
     expect(settingsPath('sync', 'sync')).toBe('/settings/sync#sync');
-    expect(settingsPath('ki', 'ai', 'model')).toBe('/settings/ki#ai--model');
+    expect(settingsPath('ki', 'ai', 'model')).toBe('/settings/ai#ai--model');
   });
 
   it('maps the anchors of the old single page', () => {
     expect(legacyTarget('#sync')).toBe('/settings/sync#sync');
-    expect(legacyTarget('#developer')).toBe('/settings/entwickler#developer');
-    expect(legacyTarget('#startdata')).toBe('/settings/module#modules');
+    expect(legacyTarget('#developer')).toBe('/settings/developer#developer');
+    expect(legacyTarget('#startdata')).toBe('/settings/modules#modules');
     expect(legacyTarget('#unknown')).toBeUndefined();
     expect(legacyTarget('')).toBeUndefined();
   });
@@ -158,12 +158,12 @@ describe('settings paths', () => {
 
 describe('module pages and groups', () => {
   it('links a module section to the module page, other sections to their category', () => {
-    expect(settingsPath('module', 'module-todos')).toBe('/settings/module/todos#module-todos');
+    expect(settingsPath('module', 'module-todos')).toBe('/settings/modules/todos#module-todos');
     expect(settingsPath('module', 'module-todos', 'showDone')).toBe(
-      '/settings/module/todos#module-todos--showDone',
+      '/settings/modules/todos#module-todos--showDone',
     );
     expect(settingsPath('sicherheit', 'module-accounts')).toBe(
-      '/settings/sicherheit#module-accounts',
+      '/settings/security#module-accounts',
     );
     expect(moduleIdOfSection('module', 'modules')).toBeUndefined();
     expect(moduleIdOfSection('module', 'module-notes')).toBe('notes');

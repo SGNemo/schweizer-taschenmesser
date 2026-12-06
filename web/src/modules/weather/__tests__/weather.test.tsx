@@ -532,7 +532,7 @@ describe('weather page', () => {
     renderPage();
     await screen.findByTestId('weather-hours');
     expect(screen.getByRole('link', { name: 'Einstellungen' }).getAttribute('href')).toBe(
-      '/settings/verbindungen#weather',
+      '/settings/connections#weather',
     );
     expect(screen.getByTestId('weather-preview-credit')).toHaveTextContent('Open-Meteo.com');
   });

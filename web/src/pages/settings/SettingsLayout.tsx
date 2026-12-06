@@ -19,14 +19,15 @@ import { frequentSections, recordSectionVisit } from '@/core/settings/frequent';
 import { resetSection, type ResetPlan } from '@/core/settings/reset';
 import { categoryDef, SETTINGS_CATEGORIES } from '@/core/settings/registry/categories';
 import { groupSections } from '@/core/settings/registry/groups';
-import { legacyTarget, moduleIdOfSection, settingsPath } from '@/core/settings/registry/paths';
+import {
+  categoryOfSlug,
+  legacyTarget,
+  moduleIdOfSection,
+  settingsPath,
+} from '@/core/settings/registry/paths';
 import { sectionsOf, visibleCategoryIds } from '@/core/settings/registry/registry';
 import { searchSettings } from '@/core/settings/registry/search';
-import {
-  isCategoryId,
-  type SettingsCategoryId,
-  type SettingsSectionDef,
-} from '@/core/settings/registry/types';
+import { type SettingsCategoryId, type SettingsSectionDef } from '@/core/settings/registry/types';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { tComfort } from '@/strings.comfort';
@@ -161,11 +162,11 @@ function SettingsSearch({
   );
 }
 
-/** The category id of the current `/settings/<id>[/…]` URL, if any. */
+/** The category id of the current `/settings/<slug>[/…]` URL, if any. */
 function useOpenCategory(): SettingsCategoryId | undefined {
   const { pathname } = useLocation();
-  const id = /^\/settings\/([^/]+)/.exec(pathname)?.[1];
-  return isCategoryId(id) ? id : undefined;
+  const slug = /^\/settings\/([^/]+)/.exec(pathname)?.[1];
+  return categoryOfSlug(slug);
 }
 
 /** Second level of the open category: its groups as quiet pills above the content, so the left column never grows. */
@@ -231,7 +232,7 @@ function CategoryLink({
   return (
     <>
       <NavLink
-        to={`/settings/${id}`}
+        to={settingsPath(id)}
         className={list ? styles.listLink : styles.navLink}
         data-hue={look.hue}
       >
@@ -446,7 +447,7 @@ function useDeepLink(ready: boolean) {
       if (anchor.closest('[data-shown="false"]')) return false;
       // The head's h1 is there before the body: wait for the body section; any other anchor is ready as soon as it exists.
       return (
-        !(pathname.startsWith('/settings/module/') && anchor.tagName === 'H1') ||
+        !(pathname.startsWith('/settings/modules/') && anchor.tagName === 'H1') ||
         document.querySelector(`section[aria-labelledby="${sectionId}"]`) !== null
       );
     };
@@ -656,18 +657,18 @@ function crumbsFor(category: SettingsCategoryId, sectionTitle?: string): Crumb[]
   return sectionTitle
     ? [
         { label: root, to: '/settings' },
-        { label: title, to: `/settings/${category}` },
+        { label: title, to: settingsPath(category) },
         { label: sectionTitle },
       ]
     : [{ label: root, to: '/settings' }, { label: title }];
 }
 
 export function CategoryPage() {
-  const { category } = useParams();
+  const category = categoryOfSlug(useParams().category);
   const wide = useMediaQuery(MASTER_DETAIL_QUERY);
   const { hash } = useLocation();
   const sections = useSettingsSections();
-  const known = isCategoryId(category);
+  const known = category !== undefined;
   const own = known ? sectionsOf(sections, category) : [];
   useDeepLink(own.length > 0);
   const [focus] = useFocusSettings();
@@ -689,7 +690,7 @@ export function CategoryPage() {
         </Link>
       </EmptyState>
     );
-  // Old links `/settings/module#module-<id>[--field]` arrive on the module's own page.
+  // Old links `/settings/module#module-<id>[--field]` (now redirected to `/settings/modules#…`) arrive on the module's own page.
   const legacyModule =
     category === 'module' ? /^#module-([^-]+(?:-[^-]+)*?)(?:--(.+))?$/.exec(hash) : null;
   if (legacyModule && sections.some((x) => x.id === `module-${legacyModule[1]}`))
@@ -735,7 +736,7 @@ export function CategoryPage() {
   );
 }
 
-/** `/settings/module/<id>`: breadcrumb or back link, then the module's own settings page. */
+/** `/settings/modules/<id>`: breadcrumb or back link, then the module's own settings page. */
 export function ModuleSettingsRoute() {
   const { moduleId } = useParams();
   const wide = useMediaQuery(MASTER_DETAIL_QUERY);
@@ -746,7 +747,7 @@ export function ModuleSettingsRoute() {
   const o = tSettings2.get();
   const crumbs: Crumb[] = [
     { label: o.nav.root, to: '/settings' },
-    { label: categoryDef('module').title, to: '/settings/module' },
+    { label: categoryDef('module').title, to: settingsPath('module') },
     { label: own?.title ?? moduleId ?? '' },
   ];
   return (

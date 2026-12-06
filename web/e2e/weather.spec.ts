@@ -120,7 +120,7 @@ async function mockWeather(page: Page, extra: Record<string, unknown> = {}) {
 }
 
 async function choosePlace(page: Page) {
-  await ready(page, '/settings/verbindungen');
+  await ready(page, '/settings/connections');
   await page.getByLabel('Ort suchen').fill('Bern');
   await page
     .locator('#weather--place')
@@ -182,12 +182,12 @@ test.describe('Weather module', () => {
     await ready(page, '/');
     await expect(page.getByTestId('widget-weather:today')).toContainText('14°');
 
-    await ready(page, '/settings/verbindungen');
+    await ready(page, '/settings/connections');
     await page.getByRole('switch', { name: 'Wetter auf der Übersicht' }).click();
     await ready(page, '/');
     await expect(page.getByTestId('widget-weather:today')).not.toContainText('14°');
 
-    await ready(page, '/settings/verbindungen');
+    await ready(page, '/settings/connections');
     await page.getByRole('switch', { name: 'Wetter auf der Übersicht' }).click();
     await page.getByRole('button', { name: 'Ort entfernen' }).click();
     await expect(page.getByTestId('weather-place')).toHaveText('Noch kein Ort gewählt.');
@@ -311,7 +311,7 @@ test.describe('Weather module', () => {
     await choosePlace(page);
     await ready(page, '/weather');
     await page.getByRole('main').getByRole('link', { name: 'Einstellungen' }).click();
-    await expect(page).toHaveURL(/\/settings\/verbindungen/);
+    await expect(page).toHaveURL(/\/settings\/connections/);
     await expect(page.getByTestId('weather-place')).toBeVisible();
   });
 
@@ -349,7 +349,7 @@ test.describe('Weather module', () => {
   });
 
   test('the settings credit Open-Meteo (CC BY 4.0)', async ({ page }) => {
-    await ready(page, '/settings/verbindungen');
+    await ready(page, '/settings/connections');
     const credit = page.getByTestId('weather-attribution');
     await expect(credit).toContainText('Wetterdaten von');
     await expect(credit.getByRole('link', { name: 'Open-Meteo.com (CC BY 4.0)' })).toHaveAttribute(
@@ -360,7 +360,7 @@ test.describe('Weather module', () => {
 
   test('a failing search says so calmly in the settings', async ({ page }) => {
     await page.route('**://geocoding-api.open-meteo.com/**', (route) => route.abort());
-    await ready(page, '/settings/verbindungen');
+    await ready(page, '/settings/connections');
     await page.getByLabel('Ort suchen').fill('Bern');
     await page
       .locator('#weather--place')
@@ -445,7 +445,7 @@ async function mockScene(
 }
 
 async function chooseLindenau(page: Page) {
-  await ready(page, '/settings/verbindungen');
+  await ready(page, '/settings/connections');
   await page.getByLabel('Ort suchen').fill('Lindenau');
   await page
     .locator('#weather--place')

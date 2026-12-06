@@ -21,7 +21,7 @@ test('desktop: /settings is the overview; the list navigates and Back works', as
   await expect(page.getByTestId('settings-status').getByRole('link')).toHaveCount(6);
   await expect(page.getByTestId('settings-overview').getByRole('link')).toHaveCount(3);
   await nav.getByRole('link', { name: 'Allgemein' }).click();
-  await expect(page).toHaveURL(/\/settings\/allgemein$/);
+  await expect(page).toHaveURL(/\/settings\/general$/);
   await expect(nav.getByRole('link', { name: 'Allgemein' })).toHaveAttribute(
     'aria-current',
     'page',
@@ -34,7 +34,7 @@ test('desktop: /settings is the overview; the list navigates and Back works', as
     'page',
   );
   await page.goBack();
-  await expect(page).toHaveURL(/\/settings\/allgemein$/);
+  await expect(page).toHaveURL(/\/settings\/general$/);
   // The developer category does not exist in a stable build.
   await expect(nav.getByRole('link', { name: 'Entwickler' })).toHaveCount(0);
 });
@@ -53,22 +53,22 @@ test('an overview card jumps into its category; the category shows a breadcrumb 
   await categoryNav(page).getByRole('link', { name: 'Allgemein' }).click();
   await expect(page.getByTestId('subnav-allgemein')).toBeVisible();
   await page.getByTestId('subnav-allgemein').getByRole('link', { name: 'Eingabe' }).click();
-  await expect(page).toHaveURL(/\/settings\/allgemein#shortcuts$/);
+  await expect(page).toHaveURL(/\/settings\/general#shortcuts$/);
 });
 
 test('module settings are a page per module with the same blocks; the old anchor arrives there', async ({
   page,
 }) => {
-  await ready(page, '/settings/module');
+  await ready(page, '/settings/modules');
   const link = page.locator('[data-testid^="module-link-"]').first();
   await expect(link).toBeVisible();
   const testId = (await link.getAttribute('data-testid'))!;
   const id = testId.replace('module-link-', '');
   await link.click();
-  await expect(page).toHaveURL(new RegExp(`/settings/module/${id}$`));
+  await expect(page).toHaveURL(new RegExp(`/settings/modules/${id}$`));
   await expect(page.getByTestId('module-settings-head')).toHaveAttribute('data-hue', /.+/);
-  await page.goto(`/settings/module#module-${id}`);
-  await expect(page).toHaveURL(new RegExp(`/settings/module/${id}#module-${id}$`));
+  await page.goto(`/settings/modules#module-${id}`);
+  await expect(page).toHaveURL(new RegExp(`/settings/modules/${id}#module-${id}$`));
 });
 
 test('phone: the categories are the first level, the back link returns to the list', async ({
@@ -80,14 +80,14 @@ test('phone: the categories are the first level, the back link returns to the li
   const list = categoryNav(page);
   await expect(list.getByRole('link', { name: /Darstellung/ })).toContainText('Farbschema');
   await list.getByRole('link', { name: /Darstellung/ }).click();
-  await expect(page).toHaveURL(/\/settings\/darstellung$/);
+  await expect(page).toHaveURL(/\/settings\/appearance$/);
   await openAppearanceGroup(page, 'theme');
   await expect(page.getByRole('group', { name: 'Farbschema' })).toBeVisible();
   // The way back is the button beside the title (a chevron, named for where it leads).
   await page.getByRole('link', { name: 'Zurück: Einstellungen', exact: true }).click();
   await expect(page).toHaveURL(/\/settings$/);
   await page.goBack();
-  await expect(page).toHaveURL(/\/settings\/darstellung$/);
+  await expect(page).toHaveURL(/\/settings\/appearance$/);
 });
 
 test('search finds a setting by its description, jumps there and highlights it', async ({
@@ -102,7 +102,7 @@ test('search finds a setting by its description, jumps there and highlights it',
     .first();
   await expect(hit).toContainText('Schnellerfassung');
   await hit.click();
-  await expect(page).toHaveURL(/\/settings\/schnellerfassung#quickcapture--hotkey$/);
+  await expect(page).toHaveURL(/\/settings\/quick-capture#quickcapture--hotkey$/);
   // The browser has no hotkey row (Windows app only): the link lands on the page's first group.
   await expect(page.getByRole('heading', { name: 'Ziel', level: 2 })).toBeVisible();
   await expect(page.locator('section[aria-labelledby="quickcapture"]')).toHaveAttribute(
@@ -118,14 +118,14 @@ test('a deep link scrolls to its section; old #anchors still arrive', async ({ p
     'true',
   );
   await page.goto('/settings#ai');
-  await expect(page).toHaveURL(/\/settings\/ki#ai$/);
+  await expect(page).toHaveURL(/\/settings\/ai#ai$/);
   await expect(page.getByRole('heading', { name: 'KI-Assistent' })).toBeVisible();
 });
 
 test('a link from another page lands in the right category', async ({ page }) => {
   await ready(page, '/calendar?tab=reminders');
   await page.getByRole('link', { name: 'Benachrichtigungen aktivieren' }).click();
-  await expect(page).toHaveURL(/\/settings\/benachrichtigungen#notifications$/);
+  await expect(page).toHaveURL(/\/settings\/notifications#notifications$/);
   await expect(page.getByTestId('notification-status')).toBeVisible();
 });
 
@@ -138,28 +138,28 @@ test('the command palette reaches a single setting', async ({ page }, info) => {
     .getByRole('option', { name: /^Tastenkürzel.*Schnellerfassung/ })
     .first()
     .click();
-  await expect(page).toHaveURL(/\/settings\/schnellerfassung#quickcapture--hotkey$/);
+  await expect(page).toHaveURL(/\/settings\/quick-capture#quickcapture--hotkey$/);
 });
 
 test('module settings are reachable; the vault settings sit under Sicherheit', async ({ page }) => {
-  await ready(page, '/settings/module');
+  await ready(page, '/settings/modules');
   await page.getByTestId('module-link-todos').click();
-  await expect(page).toHaveURL(/\/settings\/module\/todos$/);
+  await expect(page).toHaveURL(/\/settings\/modules\/todos$/);
   await expect(
     page
       .getByTestId('module-settings-todos')
       .getByRole('switch', { name: 'Erledigte Aufgaben anzeigen' }),
   ).toBeVisible();
   await enable(page, 'accounts');
-  await ready(page, '/settings/sicherheit');
+  await ready(page, '/settings/security');
   await openFoldedGroup(page, 'module-accounts', 'fields');
   await expect(page.getByRole('group', { name: 'Tresor sperren nach Inaktivität' })).toBeVisible();
-  await ready(page, '/settings/module');
+  await ready(page, '/settings/modules');
   await expect(page.getByTestId('module-link-accounts')).toHaveCount(0);
 });
 
 test('Über Nemo shows the version and the facts of this installation', async ({ page }) => {
-  await ready(page, '/settings/ueber');
+  await ready(page, '/settings/about');
   await expect(page.getByTestId('about-version')).toHaveText(/\d+\.\d+\.\d+/);
   await expect(page.getByText('Plattform', { exact: true })).toBeVisible();
   await expect(page.getByText('MIT-Lizenz', { exact: true })).toBeVisible();
@@ -168,7 +168,7 @@ test('Über Nemo shows the version and the facts of this installation', async ({
 });
 
 test('the diagnostics file is shown in full before anything is saved', async ({ page }) => {
-  await ready(page, '/settings/ueber');
+  await ready(page, '/settings/about');
   await page.getByRole('button', { name: 'Diagnose exportieren' }).click();
   const preview = page.getByTestId('diagnostics-preview');
   await expect(preview).toContainText('## Migrations');
@@ -188,7 +188,7 @@ test('the danger zone asks twice, then wipes this device', async ({ page }) => {
     .click();
   await expect(page.getByRole('checkbox', { name: 'Erfundene Aufgabe' })).toBeVisible();
 
-  await ready(page, '/settings/ueber');
+  await ready(page, '/settings/about');
   await page.getByRole('button', { name: 'Alle Daten auf diesem Gerät löschen' }).click();
   const dialog = page.getByRole('dialog', { name: 'Alle Daten auf diesem Gerät löschen?' });
   const confirm = dialog.getByRole('button', { name: 'Endgültig löschen' });
@@ -212,7 +212,7 @@ test('the danger zone asks twice, then wipes this device', async ({ page }) => {
 test('app lock: PIN, lock now, a wrong PIN, unlock, locked again after a reload, turn off', async ({
   page,
 }) => {
-  await ready(page, '/settings/sicherheit');
+  await ready(page, '/settings/security');
   const lockSwitch = page.getByRole('switch', { name: 'App-Sperre' });
   await lockSwitch.click();
   const setDialog = page.getByRole('dialog', { name: 'PIN festlegen' });
@@ -246,7 +246,7 @@ test('app lock: PIN, lock now, a wrong PIN, unlock, locked again after a reload,
   await offDialog.getByLabel('Jetzige PIN').fill('2468');
   await offDialog.getByRole('button', { name: 'Ausschalten' }).click();
   await expect(lockSwitch).not.toBeChecked();
-  await ready(page, '/settings/sicherheit'); // waits for the dialog's history step, then loads anew
+  await ready(page, '/settings/security'); // waits for the dialog's history step, then loads anew
   await expect(page.getByTestId('app-lock')).toHaveCount(0);
   await expect(page.getByRole('switch', { name: 'App-Sperre' })).not.toBeChecked();
 });
@@ -254,7 +254,7 @@ test('app lock: PIN, lock now, a wrong PIN, unlock, locked again after a reload,
 test('Sicherheit exists without the vault; "Nur verschlüsselte Backups" removes the readable download', async ({
   page,
 }) => {
-  await ready(page, '/settings/sicherheit');
+  await ready(page, '/settings/security');
   await expect(page.getByRole('heading', { name: 'Schutz auf diesem Gerät' })).toBeVisible();
   // "Zugriff auf dieses Gerät": read-only, the sync row leads to the sync tab.
   const access = page.getByTestId('security-access');
@@ -263,7 +263,7 @@ test('Sicherheit exists without the vault; "Nur verschlüsselte Backups" removes
   await expect(page).toHaveURL(/\/settings\/sync#sync$/);
   await expect(page.getByRole('button', { name: 'Backup herunterladen' })).toBeVisible();
 
-  await ready(page, '/settings/sicherheit');
+  await ready(page, '/settings/security');
   await page.getByRole('switch', { name: 'Nur verschlüsselte Backups' }).click();
   await ready(page, '/settings/sync');
   await expect(page.getByRole('button', { name: 'Verschlüsselt exportieren' })).toBeVisible();

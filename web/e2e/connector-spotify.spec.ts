@@ -16,7 +16,7 @@ test.describe('Spotify connector', () => {
     page,
   }) => {
     await page.addInitScript(() => localStorage.setItem('__tmPlatformKind', 'android'));
-    await ready(page, '/settings/verbindungen');
+    await ready(page, '/settings/connections');
     const card = page.getByTestId('connector-spotify');
     await expect(card).toBeVisible();
     await expect(card.getByText('Nicht verbunden')).toBeVisible();
@@ -27,7 +27,7 @@ test.describe('Spotify connector', () => {
   test("settings, browser: names the app's own redirect address and offers the login", async ({
     page,
   }) => {
-    await ready(page, '/settings/verbindungen');
+    await ready(page, '/settings/connections');
     const card = page.getByTestId('connector-spotify');
     await expect(card.getByText('Nicht verbunden')).toBeVisible();
     await expect(card.getByText(/\/oauth\/callback/)).toBeVisible();
@@ -65,7 +65,7 @@ test.describe('Spotify connector', () => {
         json: { access_token: 'AT-invented', refresh_token: 'RT-invented', expires_in: 3600 },
       });
     });
-    await ready(page, '/settings/verbindungen');
+    await ready(page, '/settings/connections');
     const card = page.getByTestId('connector-spotify');
     await card.getByLabel('Client-ID').fill('client-invented-123');
     await card.getByRole('button', { name: /^(Speichern|.+ eintragen)$/ }).click();
@@ -75,7 +75,7 @@ test.describe('Spotify connector', () => {
     // Back in the app on the connection card: connected, and the address holds no code any more.
     // `exact`: a plain 'Verbunden' also matches "Nicht verbunden" (substring, any case) and would
     // pass before the login has even started, so the requests below would still be empty.
-    await expect(page).toHaveURL(/\/settings\/verbindungen/);
+    await expect(page).toHaveURL(/\/settings\/connections/);
     await expect(
       page.getByTestId('connector-spotify').getByText('Verbunden', { exact: true }),
     ).toBeVisible();
@@ -101,7 +101,7 @@ test.describe('Spotify connector', () => {
   test('browser login: a forged callback address connects nothing', async ({ page }) => {
     await mockSpotify(page);
     await page.goto('/oauth/callback?code=forged&state=nothing-pending-123456');
-    await expect(page).toHaveURL(/\/settings\/verbindungen/);
+    await expect(page).toHaveURL(/\/settings\/connections/);
     await expect(page.getByTestId('connector-spotify').getByText('Nicht verbunden')).toBeVisible();
   });
 
@@ -116,12 +116,12 @@ test.describe('Spotify connector', () => {
       back.searchParams.set('state', url.searchParams.get('state')!);
       return route.fulfill({ status: 302, headers: { location: back.toString() } });
     });
-    await ready(page, '/settings/verbindungen');
+    await ready(page, '/settings/connections');
     const card = page.getByTestId('connector-spotify');
     await card.getByLabel('Client-ID').fill('client-invented-123');
     await card.getByRole('button', { name: /^(Speichern|.+ eintragen)$/ }).click();
     await card.getByRole('button', { name: 'Verbinden' }).click();
-    await expect(page).toHaveURL(/\/settings\/verbindungen/);
+    await expect(page).toHaveURL(/\/settings\/connections/);
     await expect(page.getByTestId('connector-spotify').getByText('Nicht verbunden')).toBeVisible();
     await expect(page.getByTestId('connector-spotify').getByRole('alert')).toHaveCount(0);
   });
@@ -214,7 +214,7 @@ test.describe('Spotify connector', () => {
     await expect(entry).toBeVisible();
     await expect(entry.getByRole('button', { name: 'Musik: Spotify verbinden' })).toBeVisible();
     await expect(page.getByTestId('widget-music:player')).toHaveCount(0);
-    await ready(page, '/settings/verbindungen');
+    await ready(page, '/settings/connections');
     await expect(
       page.getByTestId('connector-spotify').getByText('Abgelaufen', { exact: true }),
     ).toBeVisible();

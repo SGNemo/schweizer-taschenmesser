@@ -23,7 +23,7 @@ test.describe('Werte ausblenden', () => {
     await expect(page.getByTestId('widget-finance:balance')).toContainText(/1\.234,56\s€/);
     await expect(page.getByTestId('sensitive-value')).toHaveCount(0);
 
-    await ready(page, '/settings/barrierefreiheit');
+    await ready(page, '/settings/accessibility');
     await openMoreFocus(page);
     const toggle = page.getByRole('switch', { name: 'Werte ausblenden' });
     await toggle.click();
@@ -72,7 +72,7 @@ test.describe('Werte ausblenden', () => {
     await expect(row).toContainText(/617,28\s€/);
     await expect(row.getByTestId('sensitive-value')).toHaveCount(0);
 
-    await ready(page, '/settings/barrierefreiheit');
+    await ready(page, '/settings/accessibility');
     await openMoreFocus(page);
     const toggle = page.getByRole('switch', { name: 'Werte ausblenden' });
     await toggle.click();
@@ -126,7 +126,7 @@ test.describe('Werte ausblenden', () => {
     const row = page.getByTestId('module-title-row');
     await expect(row).toContainText(/42,00\s€/);
 
-    await ready(page, '/settings/barrierefreiheit');
+    await ready(page, '/settings/accessibility');
     await openMoreFocus(page);
     const toggle = page.getByRole('switch', { name: 'Werte ausblenden' });
     await toggle.click();
@@ -198,7 +198,7 @@ test('the net worth on the tab "Verlauf" is hidden: head, rows by kind and the a
   await expect(page.getByTestId('net-worth-chart')).toBeVisible();
   await expect(main.getByTestId('sensitive-value')).toHaveCount(0);
 
-  await page.goto('/settings/barrierefreiheit');
+  await page.goto('/settings/accessibility');
   await expect(page.locator('main h1')).toBeVisible();
   await openMoreFocus(page);
   const toggle = page.getByRole('switch', { name: 'Werte ausblenden' });
@@ -346,7 +346,7 @@ test('every money page and the calendar show no amount while "Werte ausblenden" 
   await page.goto('/subscriptions');
   await expect(page.locator('main')).toContainText(/10,99\s€/);
 
-  await page.goto('/settings/barrierefreiheit');
+  await page.goto('/settings/accessibility');
   await expect(page.locator('main h1')).toBeVisible();
   await openMoreFocus(page);
   const toggle = page.getByRole('switch', { name: 'Werte ausblenden' });

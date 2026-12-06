@@ -34,7 +34,7 @@ test.describe('Reading aid, colour mode and grouping', () => {
   test('the reading aid is off by default, applies at once, survives a reload and does not move the layout', async ({
     page,
   }) => {
-    await ready(page, '/settings/barrierefreiheit');
+    await ready(page, '/settings/accessibility');
     await openFoldedGroup(page, 'reading', 'aid');
     const preview = page.getByTestId('reading-preview');
     await expect(preview.locator('[data-rs]')).toHaveCount(0);
@@ -66,7 +66,7 @@ test.describe('Reading aid, colour mode and grouping', () => {
   });
 
   test('Alt+L switches the reading aid', async ({ page }) => {
-    await ready(page, '/settings/barrierefreiheit');
+    await ready(page, '/settings/accessibility');
     await openFoldedGroup(page, 'reading', 'aid');
     await page.keyboard.press('Alt+KeyL');
     await expect(page.getByText('Lesehilfe ist an')).toBeVisible();
@@ -76,7 +76,7 @@ test.describe('Reading aid, colour mode and grouping', () => {
   });
 
   test('the calm colour mode is a device setting', async ({ page }) => {
-    await ready(page, '/settings/darstellung');
+    await ready(page, '/settings/appearance');
     await openAppearanceGroup(page, 'colors');
     await page
       .getByRole('group', { name: 'Farben' })
@@ -129,7 +129,7 @@ test.describe('Reading aid, colour mode and grouping', () => {
       // No fade-ins: axe would read the half-blended colour of an element that is still appearing.
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
       await page.addInitScript(() => localStorage.setItem('tm-read-aid', '1'));
-      for (const url of ['/settings/darstellung', '/library']) {
+      for (const url of ['/settings/appearance', '/library']) {
         await ready(page, url);
         const results = await new AxeBuilder({ page }).analyze();
         expect(results.violations, url).toEqual([]);
@@ -143,7 +143,7 @@ test.describe('Reading aid, colour mode and grouping', () => {
     await ready(page, '/invoices');
     // 25 % (default): only running text – headings and buttons are plain.
     await expect(page.locator('main h1 [data-rs]')).toHaveCount(0);
-    await ready(page, '/settings/barrierefreiheit');
+    await ready(page, '/settings/accessibility');
     await openFoldedGroup(page, 'reading', 'aid');
     const cover = page.getByRole('group', { name: 'Umfang' });
     await cover.getByRole('button', { name: '50 %' }).click();
@@ -206,8 +206,8 @@ test.describe('Reading aid, colour mode and grouping', () => {
         '/people',
         '/pantry',
         '/library',
-        '/settings/darstellung',
-        '/settings/allgemein',
+        '/settings/appearance',
+        '/settings/general',
       ]) {
         await ready(page, url);
         const results = await new AxeBuilder({ page }).analyze();

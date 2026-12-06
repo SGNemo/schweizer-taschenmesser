@@ -110,7 +110,7 @@ async function mockWeek(page: Page) {
 }
 
 async function choosePlace(page: Page) {
-  await ready(page, '/settings/verbindungen');
+  await ready(page, '/settings/connections');
   await page.getByLabel('Ort suchen').fill('Bern');
   await page
     .locator('#weather--place')

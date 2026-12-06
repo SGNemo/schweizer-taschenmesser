@@ -16,7 +16,7 @@ const languageSelect = (page: Page, label: string) =>
   page.getByRole('main').getByRole('combobox', { name: label, exact: true });
 
 test('switching to English changes the UI at once and stays after a reload', async ({ page }) => {
-  await ready(page, '/settings/allgemein');
+  await ready(page, '/settings/general');
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   await languageSelect(page, 'Sprache').selectOption('en');
 
@@ -55,7 +55,7 @@ test('the setup assistant asks for the language in its first question', async ({
 });
 
 test('the language picker offers German and English only', async ({ page }) => {
-  await ready(page, '/settings/allgemein');
+  await ready(page, '/settings/general');
   const options = languageSelect(page, 'Sprache').locator('option');
   await expect(options).toHaveCount(3);
   await expect(options.nth(1)).toHaveText('Deutsch');
@@ -70,7 +70,7 @@ test.describe('frozen language stored', () => {
         sessionStorage.setItem('seeded', '1');
       }
     });
-    await ready(page, '/settings/allgemein');
+    await ready(page, '/settings/general');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(languageSelect(page, 'Language')).toHaveValue('en');
     // No dialog about it.
@@ -85,7 +85,7 @@ test.describe('system language', () => {
   test.use({ locale: 'de-AT' });
 
   test('a new installation starts in the system language', async ({ page }) => {
-    await ready(page, '/settings/allgemein');
+    await ready(page, '/settings/general');
     await expect(page.locator('html')).toHaveAttribute('lang', 'de');
     const select = languageSelect(page, 'Sprache');
     await expect(select).toHaveValue('system');
@@ -97,7 +97,7 @@ test.describe('frozen system language', () => {
   test.use({ locale: 'es-ES' });
 
   test('falls back to English', async ({ page }) => {
-    await ready(page, '/settings/allgemein');
+    await ready(page, '/settings/general');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     const select = languageSelect(page, 'Language');
     await expect(select).toHaveValue('system');
@@ -109,7 +109,7 @@ test.describe('unsupported system language', () => {
   test.use({ locale: 'ja-JP' });
 
   test('falls back to English', async ({ page }) => {
-    await ready(page, '/settings/allgemein');
+    await ready(page, '/settings/general');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(languageSelect(page, 'Language')).toHaveValue('system');
   });
@@ -128,7 +128,7 @@ test('a switch in another window keeps the dialog open here until it is closed (
   await expect(wizard.getByText('Frage 1 von 5')).toBeVisible();
 
   const other = await context.newPage();
-  await ready(other, '/settings/allgemein');
+  await ready(other, '/settings/general');
   await languageSelect(other, 'Sprache').selectOption('en');
   await expect(other.locator('html')).toHaveAttribute('lang', 'en');
 

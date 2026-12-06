@@ -40,6 +40,7 @@ import { ModuleErrorBoundary } from '@/layout/ModuleErrorBoundary';
 // Settings load the same way but right after the start too (`preloadSettings`): out of the start bundle
 // (about 60 KB gzip, docs/perf/CLICK-TO-CONTENT-2026-11.md), and offline client-side navigation into them
 // still works without a worker once the app has been open a moment.
+import { CategorySlugRoute, LegacyModulePageRedirect } from '@/pages/settings/legacyRoutes';
 const loadSettings = () => import('@/pages/settings/SettingsLayout');
 
 const SettingsLayout = lazyOnline<object>(() =>
@@ -244,8 +245,13 @@ export function buildRoutes(states: ModuleStates): RouteObject[] {
           ),
           children: [
             { index: true, element: page(<SettingsIndex />) },
-            { path: 'module/:moduleId', element: page(<ModuleSettingsRoute />) },
-            { path: ':category', element: page(<CategoryPage />) },
+            { path: 'modules/:moduleId', element: page(<ModuleSettingsRoute />) },
+            // Old German addresses redirect for good (bookmarks, deep links): see `legacyRoutes.tsx`.
+            { path: 'module/:moduleId', element: <LegacyModulePageRedirect /> },
+            {
+              path: ':category',
+              element: <CategorySlugRoute>{page(<CategoryPage />)}</CategorySlugRoute>,
+            },
           ],
         },
         ...(ComponentSheet

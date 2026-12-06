@@ -17,7 +17,7 @@ const boxes = (page: Page) =>
 
 test('the settings search never hangs in the air below a folded top bar', async ({ page }) => {
   // A long tab: "Darstellung" is shorter than two screens since its head became one line (package 0b-E).
-  await ready(page, '/settings/allgemein');
+  await ready(page, '/settings/general');
   // Open, then reading on: the bar keeps its place while the cursor is in a field (useTopbarCollapse).
   await (await settingsSearch(page)).blur();
   const bar = page.locator('[data-topbar]');
@@ -47,8 +47,8 @@ test('the search is a 44 px icon in the title line; a tap puts the cursor in the
 }) => {
   for (const [path, head] of [
     ['/settings', 'settings-head'],
-    ['/settings/darstellung', 'settings-head-darstellung'],
-    ['/settings/module/todos', 'module-settings-head'],
+    ['/settings/appearance', 'settings-head-darstellung'],
+    ['/settings/modules/todos', 'module-settings-head'],
   ] as const) {
     await ready(page, path);
     const toggle = page
@@ -70,7 +70,7 @@ test('the search is a 44 px icon in the title line; a tap puts the cursor in the
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   }
 
-  await ready(page, '/settings/darstellung');
+  await ready(page, '/settings/appearance');
   const toggle = page.getByTestId('settings-search-toggle');
   await toggle.tap();
   const field = page.getByRole('searchbox', { name: 'Einstellungen durchsuchen' });
@@ -86,7 +86,7 @@ test('the search is a 44 px icon in the title line; a tap puts the cursor in the
   await toggle.tap();
   await field.fill('dunkel');
   await page.getByRole('search').getByRole('link').first().click();
-  await expect(page).toHaveURL(/\/settings\/darstellung#/);
+  await expect(page).toHaveURL(/\/settings\/appearance#/);
   await expect(field).toHaveCount(0);
   // The focus lands on the icon of the new head, not on <body>.
   await expect(page.getByTestId('settings-search-toggle')).toBeFocused();

@@ -96,7 +96,7 @@ export function TopicChooser({
           variant="ghost"
           onClick={() => {
             close();
-            void navigate('/settings/module/planner#planner-topics');
+            void navigate('/settings/modules/planner#planner-topics');
           }}
         >
           {p.manage}

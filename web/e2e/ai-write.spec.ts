@@ -280,7 +280,7 @@ test.describe('Eintragen per KI (Regeln, 0 Token)', () => {
   });
 
   test('can be switched off in the settings', async ({ page }) => {
-    await page.goto('/settings/ki');
+    await page.goto('/settings/ai');
     await expect(page.getByRole('heading', { name: 'Eintragen per KI' })).toBeVisible();
     const toggle = page.getByRole('switch', { name: 'Einträge per KI vorschlagen' });
     await toggle.click();

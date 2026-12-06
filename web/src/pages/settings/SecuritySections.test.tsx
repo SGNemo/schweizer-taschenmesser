@@ -48,7 +48,7 @@ describe('Schutz auf diesem Gerät', () => {
   it('leads to the bug-report preview', () => {
     inRouter(<ProtectSection />);
     expect(screen.getByRole('link', { name: s.protect.reportOpen }).getAttribute('href')).toBe(
-      '/settings/ueber#diagnostics',
+      '/settings/about#diagnostics',
     );
   });
 });

@@ -31,7 +31,7 @@ async function save(page: Page) {
 }
 
 async function finishSetup(page: Page) {
-  await ready(page, '/settings/einrichtung');
+  await ready(page, '/settings/setup');
   await page.getByRole('button', { name: 'Einrichtung starten' }).click();
   const dialog = wizard(page);
   // A fresh installation opens the three questions; this run wants the full list.
@@ -141,7 +141,7 @@ test('fresh install: setup, sync, one entry per core module, backup/restore, lan
 
   // 5. the diagnostics file shows the sync state and counts, but no entry contents
   await backSettled(page);
-  await page.goto('/settings/ueber');
+  await page.goto('/settings/about');
   await page.getByRole('button', { name: 'Diagnose exportieren' }).click();
   const preview = page.getByTestId('diagnostics-preview');
   await expect(preview).toContainText('Connected: true');
@@ -155,19 +155,19 @@ test('fresh install: setup, sync, one entry per core module, backup/restore, lan
   const language = (name: string) =>
     page.getByRole('main').getByRole('combobox', { name, exact: true });
   await backSettled(page);
-  await page.goto('/settings/allgemein');
+  await page.goto('/settings/general');
   await language('Sprache').selectOption('en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await backSettled(page);
-  await page.goto('/settings/ueber');
+  await page.goto('/settings/about');
   await expect(page.getByRole('heading', { name: 'Diagnostics and bug reports' })).toBeVisible();
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await backSettled(page);
-  await page.goto('/settings/allgemein');
+  await page.goto('/settings/general');
   await language('Language').selectOption('de');
   await backSettled(page);
-  await page.goto('/settings/ueber');
+  await page.goto('/settings/about');
   await expect(page.getByRole('heading', { name: 'Diagnose und Fehler melden' })).toBeVisible();
   // A context left open keeps syncing (every minute) into the servers of the tests that follow.
   await context.close();

@@ -186,7 +186,7 @@ test.describe('Screenshot tool: native snip (desktop app)', () => {
       page.evaluate(
         () => (window as unknown as { __tmSnip?: { keys?: Key[] } }).__tmSnip?.keys?.at(-1) ?? null,
       );
-    await page.goto('/settings/werkzeuge#tools');
+    await page.goto('/settings/tools#tools');
     const field = page.getByTestId('snip-hotkey-record');
     // The tool is off: no key field, and no key is set.
     await expect(page.getByText('Bildschirmfoto', { exact: true }).first()).toBeVisible();

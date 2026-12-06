@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test.use({ permissions: ['notifications'] });
 
 test('game mode: the browser has only the manual switch, no tone settings', async ({ page }) => {
-  await page.goto('/settings/benachrichtigungen');
+  await page.goto('/settings/notifications');
   const mode = page.getByRole('group', { name: 'Immer leise' });
   await expect(mode).toBeVisible();
   await expect(mode.getByRole('button', { name: 'Aus' })).toHaveAttribute('aria-pressed', 'true');
@@ -33,7 +33,7 @@ test('game mode on: a due reminder arrives silently', async ({ page }) => {
   });
   await page.clock.install({ time: new Date('2026-09-29T19:59:00') });
 
-  await page.goto('/settings/benachrichtigungen');
+  await page.goto('/settings/notifications');
   await page
     .getByRole('group', { name: 'Immer leise' })
     .getByRole('button', { name: 'An', exact: true })

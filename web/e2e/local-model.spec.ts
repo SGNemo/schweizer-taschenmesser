@@ -17,7 +17,7 @@ async function pose(page: Page, kind: 'desktop' | null, model: 'ready' | 'build'
 
 async function openSection(page: Page) {
   // A deep link opens the "Erweitert" fold the section may sit in.
-  await ready(page, '/settings/ki#ai-local');
+  await ready(page, '/settings/ai#ai-local');
   const section = page.locator('section[aria-labelledby="ai-local"]');
   await expect(section).toBeInViewport();
   return section;

@@ -63,14 +63,14 @@ const PAGES: { name: string; path: string }[] = [
   { name: 'components', path: '/dev/components' },
   { name: 'library', path: '/library' },
   { name: 'settings', path: '/settings' },
-  { name: 'settings-allgemein', path: '/settings/allgemein' },
-  { name: 'settings-darstellung', path: '/settings/darstellung' },
-  { name: 'settings-module', path: '/settings/module' },
-  { name: 'settings-sicherheit', path: '/settings/sicherheit' },
+  { name: 'settings-allgemein', path: '/settings/general' },
+  { name: 'settings-darstellung', path: '/settings/appearance' },
+  { name: 'settings-module', path: '/settings/modules' },
+  { name: 'settings-sicherheit', path: '/settings/security' },
   { name: 'settings-sync', path: '/settings/sync' },
-  { name: 'settings-ki', path: '/settings/ki' },
-  { name: 'settings-verbindungen', path: '/settings/verbindungen' },
-  { name: 'settings-ueber', path: '/settings/ueber' },
+  { name: 'settings-ki', path: '/settings/ai' },
+  { name: 'settings-verbindungen', path: '/settings/connections' },
+  { name: 'settings-ueber', path: '/settings/about' },
 ];
 
 /** The desktop-only modules are off by default: switch them on in IndexedDB (the app has opened the DB by now). */

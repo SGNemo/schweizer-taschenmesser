@@ -471,7 +471,7 @@ test('B Mail → Antwort-ToDo und Rechnung in den Plan', async ({ page, isMobile
     localStorage.setItem('tm-seed-autofilled', '1');
   });
   await showPreview(page);
-  await page.goto(`${seed}/settings/entwickler`);
+  await page.goto(`${seed}/settings/developer`);
   await expect(page.locator('main h1')).toBeVisible();
   const section = page.locator('section[aria-labelledby="developer"]');
   await section.getByLabel('Umfang').selectOption('medium');

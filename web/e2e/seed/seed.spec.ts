@@ -97,7 +97,7 @@ seededTest.describe('Dev-Preview test data: shown everywhere, removed completely
     'dev flavour: "Testdaten entfernen" leaves every module table empty',
     async ({ page }) => {
       await bootDev(page);
-      await page.goto('/settings/entwickler');
+      await page.goto('/settings/developer');
       const section = page.locator('section[aria-labelledby="developer"]');
       await expect(section.getByTestId('seed-status')).toContainText(SEED_TODAY);
       expect(total(await countRows(page))).toBeGreaterThan(100);
@@ -156,7 +156,7 @@ test.describe('Dev-Preview test data', () => {
     await reset.click();
     await reloaded;
     await expect(page.locator('main h1')).toBeVisible();
-    await page.goto('/settings/entwickler');
+    await page.goto('/settings/developer');
     await expect(page.locator('section[aria-labelledby="developer"]')).toBeVisible();
     await expect(page.getByTestId('seed-status')).toHaveCount(0);
     expect(total(await countRows(page))).toBe(0);
@@ -167,7 +167,7 @@ test.describe('Dev-Preview test data', () => {
   }) => {
     test.setTimeout(180_000);
     await bootDev(page);
-    await page.goto('/settings/entwickler');
+    await page.goto('/settings/developer');
     const section = page.locator('section[aria-labelledby="developer"]');
     await section.getByLabel('Umfang').selectOption('large');
     const started = Date.now();

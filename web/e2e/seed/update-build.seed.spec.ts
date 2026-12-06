@@ -117,7 +117,7 @@ test('a page opened before an update shows "Neu laden", and the reload brings th
     (window as unknown as { __tmNoPreload?: boolean }).__tmNoPreload = true;
   });
   await bootDev(page);
-  await page.goto(`${origin}/settings/darstellung`);
+  await page.goto(`${origin}/settings/appearance`);
   await expect(page.locator('main h1')).toBeVisible();
   const scriptsA = await page.evaluate(() =>
     [...document.querySelectorAll('script[src]')].map((s) => s.getAttribute('src')),

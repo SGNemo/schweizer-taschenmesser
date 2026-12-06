@@ -118,7 +118,7 @@ for (const scheme of ['light', 'dark'] as const)
     await expect(page.getByText('zuletzt 12, 8 Min', { exact: true })).toBeVisible();
     expect(await axe()).toEqual([]);
     await page.keyboard.press('Escape');
-    await page.goto('/settings/module/planner');
+    await page.goto('/settings/modules/planner');
     await expect(page.getByText('Aus gemessener Zeit vorschlagen').first()).toBeVisible();
     await expect(page.getByText('Gemessene Zeiten löschen').first()).toBeVisible();
     expect(await axe()).toEqual([]);

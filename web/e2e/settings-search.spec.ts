@@ -17,7 +17,7 @@ test('a sub-group is found by its name and shows the path', async ({ page }) => 
     .first();
   await expect(hit).toBeVisible();
   await hit.click();
-  await expect(page).toHaveURL(/\/settings\/allgemein#profiles$/);
+  await expect(page).toHaveURL(/\/settings\/general#profiles$/);
 
   await (await box(page)).fill('änderungsverlauf');
   await expect(
@@ -55,5 +55,5 @@ test('a module setting is found with its page block in the path', async ({ page 
   // Module › To-dos › General: the page block is part of the path.
   await expect(hit).toContainText(/ › Allgemein$/);
   await hit.click();
-  await expect(page).toHaveURL(/\/settings\/module\/todos#module-todos--showDone$/);
+  await expect(page).toHaveURL(/\/settings\/modules\/todos#module-todos--showDone$/);
 });

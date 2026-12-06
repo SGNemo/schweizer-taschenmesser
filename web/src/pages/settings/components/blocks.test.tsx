@@ -51,7 +51,7 @@ describe('settings identity v3.1 building blocks', () => {
 
   it('the tab head of "Einrichtung" carries the title and one line', async () => {
     render(
-      <MemoryRouter initialEntries={['/settings/einrichtung']}>
+      <MemoryRouter initialEntries={['/settings/setup']}>
         <SettingsHead />
       </MemoryRouter>,
     );

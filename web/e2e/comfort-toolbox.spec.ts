@@ -61,7 +61,7 @@ test('toolbox: the tool used last is one tap away above the list', async ({ page
 });
 
 test('settings: tool order by keyboard drag and by the row menu', async ({ page }) => {
-  await ready(page, '/settings/werkzeuge');
+  await ready(page, '/settings/tools');
   const rows = page.locator('[id^="tools--"]');
   await expect(rows.first()).toBeVisible();
   const first = await rows.first().getAttribute('id');

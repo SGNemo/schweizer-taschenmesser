@@ -184,7 +184,7 @@ test.describe('shell', () => {
     await page.getByRole('button', { name: 'Suchen' }).click();
     await page.getByRole('combobox').fill('einst');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/settings(\/allgemein)?$/);
+    await expect(page).toHaveURL(/\/settings(\/general)?$/);
   });
 
   test('Ctrl+K opens the palette on desktop', async ({ page }, info) => {
@@ -199,7 +199,7 @@ test.describe('shell', () => {
   });
 
   test('theme choice is applied and remembered', async ({ page }) => {
-    await page.goto('/settings/darstellung');
+    await page.goto('/settings/appearance');
     await openAppearanceGroup(page, 'theme');
     // The category's own field: on wide screens the quick bar above it has a "Farbschema" group, too.
     await page.locator('#appearance--theme').getByRole('button', { name: 'Dunkel' }).click();
@@ -210,7 +210,7 @@ test.describe('shell', () => {
 
   test('module settings appear for active modules and persist', async ({ page }) => {
     await enableExample(page);
-    await page.goto('/settings/module/example');
+    await page.goto('/settings/modules/example');
     const toggle = page.getByRole('switch', { name: 'Erledigte anzeigen' });
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
     await toggle.click();

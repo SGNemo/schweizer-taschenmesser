@@ -117,7 +117,7 @@ export async function mockWeather(page: Page) {
  */
 export async function pickWeatherPlace(page: Page): Promise<boolean> {
   try {
-    await page.goto('/settings/verbindungen');
+    await page.goto('/settings/connections');
     await page.getByLabel('Ort suchen').fill('Bern', { timeout: 15_000 });
     const search = page
       .locator('#weather--place')

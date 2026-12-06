@@ -167,7 +167,7 @@ test('the settings delete a topic (T9); a topic with nothing in the plan shows T
   await expect(page.getByTestId('planner-topic-empty')).toHaveText(
     'In diesem Thema liegt gerade nichts im Plan.',
   );
-  await page.goto('/settings/module/planner');
+  await page.goto('/settings/modules/planner');
   await expect(page.getByRole('heading', { name: 'Themen' })).toBeVisible();
   await page.getByRole('button', { name: 'Thema löschen … Umzug' }).click();
   const confirm = page.getByRole('dialog', { name: '„Umzug“ löschen?' });

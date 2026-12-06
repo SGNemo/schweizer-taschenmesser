@@ -26,7 +26,7 @@ test.describe('KI abschalten', () => {
     await expect(page.getByRole('option', { name: /Frage stellen/ })).toBeVisible();
     await page.keyboard.press('Escape');
 
-    await ready(page, '/settings/ki');
+    await ready(page, '/settings/ai');
     await expect(page.locator('section[aria-labelledby="ai"]')).toBeVisible();
     await page.getByTestId('ai-off').click();
     await page.getByTestId('ai-off-confirm').click();
@@ -48,7 +48,7 @@ test.describe('KI abschalten', () => {
 
     // It survives a reload and is reversible with one button.
     await page.reload();
-    await ready(page, '/settings/ki');
+    await ready(page, '/settings/ai');
     await expect(page.getByTestId('ai-on')).toBeVisible();
     await page.getByTestId('ai-on').click();
     await expect(page.locator('section[aria-labelledby="ai"]')).toBeVisible();
@@ -59,7 +59,7 @@ test.describe('KI abschalten', () => {
   });
 
   test('"all devices" is a synced setting; the device flag stays unset', async ({ page }) => {
-    await ready(page, '/settings/ki');
+    await ready(page, '/settings/ai');
     await page
       .getByRole('group', { name: 'Gilt für' })
       .getByRole('button', { name: /Alle Geräte/ })
@@ -77,7 +77,7 @@ test.describe('KI abschalten', () => {
     page,
   }) => {
     await page.addInitScript(() => localStorage.setItem('tm-ai-off', '1'));
-    await ready(page, '/settings/ki');
+    await ready(page, '/settings/ai');
     await expect(page.getByTestId('ai-on')).toBeVisible();
   });
 });

@@ -420,7 +420,7 @@ test.describe('Karten & Orte', () => {
       .toBeGreaterThan(0);
 
     // "Nur eigene Karte (offline)": nothing outside the own map is requested or drawn.
-    await ready(page, '/settings/module/maps');
+    await ready(page, '/settings/modules/maps');
     const toggle = page.getByRole('switch', { name: 'Nur eigene Karte (offline)' });
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
@@ -496,7 +496,7 @@ test.describe('Karten & Orte', () => {
     const fileRequests = () => seen.filter((u) => hostOf(u) === 'maps.example');
     await enable(page, 'maps');
     // The address of the file is a module setting (saved on leaving the field).
-    await ready(page, '/settings/module/maps');
+    await ready(page, '/settings/modules/maps');
     const field = page.getByLabel('Kartendatei (Adresse)');
     await field.fill('https://maps.example/nemostadt.pmtiles');
     await field.blur();
@@ -520,7 +520,7 @@ test.describe('Karten & Orte', () => {
         ),
       )
       .toContain('https://maps.example/nemostadt.pmtiles');
-    await ready(page, '/settings/module/maps');
+    await ready(page, '/settings/modules/maps');
     await expect(page.getByLabel('Kartendatei (Adresse)')).toHaveValue(
       'https://maps.example/nemostadt.pmtiles',
     );

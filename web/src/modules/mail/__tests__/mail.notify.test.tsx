@@ -254,7 +254,7 @@ describe('the mail settings dialog', () => {
     });
     expect(screen.getByRole('link', { name: 'Ruhezeiten und Limit einstellen' })).toHaveAttribute(
       'href',
-      expect.stringContaining('/settings/benachrichtigungen'),
+      expect.stringContaining('/settings/notifications'),
     );
   });
 });

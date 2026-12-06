@@ -11,7 +11,7 @@ test('a share file made with a code opens with that code, wrong codes are refuse
     info.project.name === 'pixel-7',
     'same flow as desktop; file download is covered there',
   );
-  await ready(page, '/settings/verbindungen');
+  await ready(page, '/settings/connections');
 
   // Nothing is chosen by default: saving asks for at least one area.
   await page.getByRole('button', { name: 'Datei speichern' }).click();
@@ -55,7 +55,7 @@ test('a standing connection saves only what changed and opens its own files with
     .getByRole('button', { name: 'Aufgabe eintragen', exact: true })
     .click();
   await expect(page.getByRole('checkbox', { name: 'Milch kaufen' })).toBeVisible();
-  await page.goto('/settings/verbindungen');
+  await page.goto('/settings/connections');
   const pairs = page.getByTestId('share-pairs');
   await pairs.getByLabel('Name der Verbindung (z. B. Anna)').fill('Anna');
   await pairs.getByRole('checkbox', { name: 'ToDos' }).check();
@@ -100,7 +100,7 @@ test('a connection can show its changes as QR pictures that run, pause and count
     .getByRole('button', { name: 'Aufgabe eintragen', exact: true })
     .click();
   await expect(page.getByRole('checkbox', { name: 'Brot kaufen' })).toBeVisible();
-  await page.goto('/settings/verbindungen');
+  await page.goto('/settings/connections');
   const pairs = page.getByTestId('share-pairs');
   await pairs.getByLabel('Name der Verbindung (z. B. Anna)').fill('Ben');
   await pairs.getByRole('checkbox', { name: 'ToDos' }).check();
@@ -136,7 +136,7 @@ test('a connection can share only chosen lists of a module', async ({ page }, in
     .getByRole('button', { name: 'Aufgabe eintragen', exact: true })
     .click();
   await expect(page.getByRole('checkbox', { name: 'Zelt packen' })).toBeVisible();
-  await page.goto('/settings/verbindungen');
+  await page.goto('/settings/connections');
   const pairs = page.getByTestId('share-pairs');
   await pairs.getByLabel('Name der Verbindung (z. B. Anna)').fill('Clara');
   await pairs.getByRole('checkbox', { name: 'ToDos', exact: true }).check();

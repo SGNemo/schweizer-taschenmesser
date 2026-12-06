@@ -1,7 +1,7 @@
 import { useLocation } from 'react-router';
 import { categoryDef } from '@/core/settings/registry/categories';
 import { visibleCategoryIds } from '@/core/settings/registry/registry';
-import { isCategoryId } from '@/core/settings/registry/types';
+import { categoryOfSlug } from '@/core/settings/registry/paths';
 import { t } from '@/strings';
 import { tSettingsV3 } from '@/strings.settingsV3';
 import { useMediaQuery, type IconName } from '@/ui';
@@ -12,7 +12,7 @@ import { useSettingsSections } from '../useSections';
 import { WIDE_QUERY } from '../wide';
 import { SettingsTitle } from './SettingsTitle';
 
-/** `decodeURIComponent` that keeps a malformed escape as it is (a typed `/settings/module/%` must not crash the head). */
+/** `decodeURIComponent` that keeps a malformed escape as it is (a typed `/settings/modules/%` must not crash the head). */
 function safeDecode(segment: string): string {
   try {
     return decodeURIComponent(segment);
@@ -29,14 +29,15 @@ export function SettingsHead() {
   const v3 = tSettingsV3.use();
   const sections = useSettingsSections();
   const wide = useMediaQuery(WIDE_QUERY);
-  const moduleId = /^\/settings\/module\/([^/]+)/.exec(pathname)?.[1];
+  const moduleId = /^\/settings\/modules\/([^/]+)/.exec(pathname)?.[1];
   if (moduleId) return <ModuleRouteHead moduleId={safeDecode(moduleId)} />;
-  const segment = /^\/settings\/([^/]+)/.exec(pathname)?.[1];
-  if (!segment) return <StatusHead title={t.settings.title} />;
+  const slug = /^\/settings\/([^/]+)/.exec(pathname)?.[1];
+  if (!slug) return <StatusHead title={t.settings.title} />;
   // Sections still loading: no head yet (CategoryPage shows its skeleton), so no category head flashes up for a hidden one.
   if (sections.length === 0) return null;
   // An unknown category, or a known one without visible sections (vault off, preview hidden): a "not found" page, no category head.
-  if (!isCategoryId(segment) || !visibleCategoryIds(sections).includes(segment))
+  const segment = categoryOfSlug(slug);
+  if (!segment || !visibleCategoryIds(sections).includes(segment))
     return (
       <SettingsTitle
         {...STATUS_LOOK}

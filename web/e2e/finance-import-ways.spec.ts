@@ -170,7 +170,7 @@ test('desktop: a new file in the watched folder is a line; nothing is written be
   await ready(page, '/finance?tab=transactions');
   // Off by default: nothing is watched. The user chooses a folder; what lies there already is not read. The fake
   // folder lives in the window, so from here on the app is moved without a reload.
-  await ready(page, '/settings/module/finance');
+  await ready(page, '/settings/modules/finance');
   await page.evaluate(() => {
     (window as unknown as { __tmBankFolder: unknown }).__tmBankFolder = {
       files: { 'alt.csv': { text: 'x', modified: 1 } },

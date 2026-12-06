@@ -25,7 +25,7 @@ const PAGES: [string, string][] = [
   ['notes', '/notes'],
   ['vault', '/vault'],
   ['settings', '/settings'],
-  ['settings-benachrichtigungen', '/settings/benachrichtigungen'],
+  ['settings-benachrichtigungen', '/settings/notifications'],
 ];
 
 async function measure(page: Page) {

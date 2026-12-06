@@ -12,7 +12,7 @@ const toastUndo = (page: Page) =>
 test('a profile switches several settings at once and the toast takes them back', async ({
   page,
 }) => {
-  await ready(page, '/settings/allgemein');
+  await ready(page, '/settings/general');
   await expect(page.locator(dark)).toHaveCount(0);
   await page.getByTestId('profile-apply-evening').click();
   await expect(page.locator(dark)).toHaveCount(1);
@@ -33,7 +33,7 @@ test('the quick bar switches the profile in one choice', async ({ page }) => {
 test('own profiles: save the current settings, switch back to it, delete with undo', async ({
   page,
 }) => {
-  await ready(page, '/settings/allgemein');
+  await ready(page, '/settings/general');
   await page.getByPlaceholder('Name des Profils').fill('Zuhause');
   await page.getByRole('button', { name: 'Speichern', exact: true }).click();
   await expect(page.getByText('Profil „Zuhause“ gespeichert').first()).toBeVisible();
@@ -49,12 +49,12 @@ test('own profiles: save the current settings, switch back to it, delete with un
 });
 
 test('a schedule can be added, kept in a day and removed', async ({ page }) => {
-  await ready(page, '/settings/allgemein');
+  await ready(page, '/settings/general');
   await page.getByRole('button', { name: 'Zeitplan hinzufügen' }).click();
   const row = page.getByTestId('schedule-row');
   await expect(row).toHaveCount(1);
   await row.getByLabel('Uhrzeit').fill('21:30');
-  await ready(page, '/settings/allgemein');
+  await ready(page, '/settings/general');
   await expect(page.getByTestId('schedule-row').getByLabel('Uhrzeit')).toHaveValue('21:30');
   await page.getByRole('button', { name: 'Zeitplan entfernen' }).click();
   await expect(page.getByTestId('schedule-row')).toHaveCount(0);
@@ -64,7 +64,7 @@ test('the change history lists a change and takes it back', async ({ page }) => 
   await ready(page, '/settings');
   await page.getByTestId('quick-bar').getByRole('button', { name: 'Dunkel' }).click();
   await expect(page.locator(dark)).toHaveCount(1);
-  await ready(page, '/settings/allgemein');
+  await ready(page, '/settings/general');
   const list = page.getByTestId('history-list');
   await expect(list).toContainText('Farbschema');
   await list.getByTestId('history-undo').first().click();
@@ -73,18 +73,18 @@ test('the change history lists a change and takes it back', async ({ page }) => 
 });
 
 test('the change history can be switched off and cleared', async ({ page }) => {
-  await ready(page, '/settings/allgemein');
+  await ready(page, '/settings/general');
   await page.getByRole('switch', { name: 'Änderungen merken' }).click();
   await ready(page, '/settings');
   await page.getByTestId('quick-bar').getByRole('button', { name: 'Dunkel' }).click();
-  await ready(page, '/settings/allgemein');
+  await ready(page, '/settings/general');
   await expect(page.getByText('Noch keine Änderungen.')).toBeVisible();
 });
 
 test('export gives a file without secrets, import shows a preview first and can be undone', async ({
   page,
 }, info) => {
-  await ready(page, '/settings/allgemein');
+  await ready(page, '/settings/general');
   await page.locator(dark).count();
   const download = page.waitForEvent('download');
   await page.getByTestId('settings-export').click();
@@ -115,7 +115,7 @@ test('export gives a file without secrets, import shows a preview first and can 
 });
 
 test('a file that is not a settings file is refused with one calm line', async ({ page }) => {
-  await ready(page, '/settings/allgemein');
+  await ready(page, '/settings/general');
   const chooser = page.waitForEvent('filechooser');
   await page.getByTestId('settings-import').click();
   await (
@@ -131,7 +131,7 @@ test('palette: "Profil: Abends" switches the profile without leaving the page', 
   page,
 }, info) => {
   test.skip(isPhone(info), 'keyboard shortcut');
-  await ready(page, '/settings/darstellung');
+  await ready(page, '/settings/appearance');
   await page.keyboard.press('Control+k');
   await page.getByRole('combobox', { name: /Suchen, springen/ }).fill('Profil: Abends');
   await page.keyboard.press('Enter');
@@ -141,7 +141,7 @@ test('palette: "Profil: Abends" switches the profile without leaving the page', 
 test('the new sections are listed under "Verwalten" and found by the search', async ({
   page,
 }, info) => {
-  await ready(page, '/settings/allgemein');
+  await ready(page, '/settings/general');
   if (!isPhone(info)) {
     await expect(
       page.getByTestId('subnav-allgemein').getByRole('link', { name: 'Verwalten' }),

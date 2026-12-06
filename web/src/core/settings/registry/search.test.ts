@@ -5,7 +5,7 @@ import { availableManifests } from '@/core/modules/available';
 import { SETTINGS_CATEGORIES } from './categories';
 import { searchSettings } from './search';
 import { QUICK_SETTINGS } from '../quick';
-import { settingsPath } from './paths';
+import { categoryOfSlug, settingsPath } from './paths';
 
 const find = (q: string) => searchSettings(CORE_SECTIONS, SETTINGS_CATEGORIES, q);
 
@@ -42,10 +42,10 @@ describe('settings search (package 4)', () => {
     // Every quick switch is reachable from a hit (its registry row exists), nothing else is.
     expect([...switchable].sort()).toEqual(QUICK_SETTINGS.map((q) => q.id).sort());
     for (const q of QUICK_SETTINGS) {
-      const [category, rest] = q.path.replace('/settings/', '').split('#') as [string, string];
+      const [slug, rest] = q.path.replace('/settings/', '').split('#') as [string, string];
       const [sectionId, fieldKey] = rest.split('--') as [string, string];
       const section = CORE_SECTIONS.find((s) => s.id === sectionId);
-      expect(section?.category, q.id).toBe(category);
+      expect(section?.category, q.id).toBe(categoryOfSlug(slug));
       expect(settingsPath(section!.category, sectionId, fieldKey), q.id).toBe(q.path);
     }
   });

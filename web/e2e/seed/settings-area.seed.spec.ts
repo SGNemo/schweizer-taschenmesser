@@ -15,27 +15,27 @@ import { DESKTOP, openPage, PHONE, startSeeded } from './guards';
  * `SETTINGS_SHOTS=<dir>` also writes a full picture of every page in both themes (for the pull request).
  */
 const TABS = [
-  'einrichtung',
-  'allgemein',
-  'darstellung',
-  'barrierefreiheit',
-  'module',
-  'werkzeuge',
-  'benachrichtigungen',
-  'sicherheit',
+  'setup',
+  'general',
+  'appearance',
+  'accessibility',
+  'modules',
+  'tools',
+  'notifications',
+  'security',
   'sync',
-  'ki',
-  'verbindungen',
-  'schnellerfassung',
+  'ai',
+  'connections',
+  'quick-capture',
   'updates',
-  'entwickler',
-  'ueber',
+  'developer',
+  'about',
 ] as const;
 const PAGES = [
   ...TABS.map((t) => `/settings/${t}`),
-  '/settings/module/finance',
-  '/settings/module/planner',
-  '/settings/module/todos',
+  '/settings/modules/finance',
+  '/settings/modules/planner',
+  '/settings/modules/todos',
 ];
 const HEAD_MAX = { desktop: 120, phone: 144 } as const;
 /**
@@ -49,10 +49,10 @@ const SHIFT_MAX = 0.05;
  * "Datei wählen", which is a control drawn as a button (a `span`, so the count does not skip it like a `button`).
  */
 const FRAMES: Record<string, number> = {
-  '/settings/entwickler': 1,
-  '/settings/ueber': 1,
+  '/settings/developer': 1,
+  '/settings/about': 1,
   '/settings/sync': 1,
-  '/settings/verbindungen': 1,
+  '/settings/connections': 1,
 };
 const SHOTS = process.env.SETTINGS_SHOTS;
 

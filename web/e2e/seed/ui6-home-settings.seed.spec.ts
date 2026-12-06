@@ -154,16 +154,16 @@ test.describe('UI round 6 – desktop 1920', () => {
       .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
     expect(cards).toEqual(tiles);
     // "Benachrichtigungen" with its state is one line, as tall as a link without a state.
-    const nav = page.locator('nav').filter({ has: page.locator('a[href="/settings/sicherheit"]') });
-    const withState = await nav.locator('a[href="/settings/benachrichtigungen"]').boundingBox();
-    const plain = await nav.locator('a[href="/settings/sicherheit"]').boundingBox();
+    const nav = page.locator('nav').filter({ has: page.locator('a[href="/settings/security"]') });
+    const withState = await nav.locator('a[href="/settings/notifications"]').boundingBox();
+    const plain = await nav.locator('a[href="/settings/security"]').boundingBox();
     expect(withState!.height).toBeLessThanOrEqual(plain!.height + 1);
   });
 
   test('U54: the current settings group is marked and the text line names its values', async ({
     page,
   }) => {
-    await start(page, '/settings/darstellung');
+    await start(page, '/settings/appearance');
     const subnav = page.getByTestId('subnav-darstellung');
     await expect(subnav.locator('a[aria-current]')).toHaveCount(1);
     await expect(subnav.locator('a').first()).toHaveAttribute('aria-current', 'location');

@@ -5,7 +5,7 @@ const html = (page: Page) => page.locator('html');
 
 test('without a supporter code a theme is only a 30 second preview', async ({ page }) => {
   await page.clock.install();
-  await ready(page, '/settings/darstellung');
+  await ready(page, '/settings/appearance');
   await openAppearanceGroup(page, 'colors');
   await expect(html(page)).not.toHaveAttribute('data-palette', /.+/);
 
@@ -28,7 +28,7 @@ test('without a supporter code a theme is only a 30 second preview', async ({ pa
 });
 
 test('the preview can be ended early and survives no reload', async ({ page }) => {
-  await ready(page, '/settings/darstellung');
+  await ready(page, '/settings/appearance');
   await openAppearanceGroup(page, 'colors');
   await page.getByTestId('palette-sand').click();
   await expect(html(page)).toHaveAttribute('data-palette', 'sand');
@@ -42,7 +42,7 @@ test('the preview can be ended early and survives no reload', async ({ page }) =
 });
 
 test('the logo switch is locked without a code and nothing is blocked', async ({ page }) => {
-  await ready(page, '/settings/darstellung');
+  await ready(page, '/settings/appearance');
   await openAppearanceGroup(page, 'colors');
   await expect(page.getByRole('switch', { name: 'Logo in Themenfarbe' })).toBeDisabled();
   // Everything else on the page keeps working.

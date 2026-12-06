@@ -84,7 +84,7 @@ export async function startSeeded(page: Page, opts: { phone?: boolean } = {}) {
     if (desktop) localStorage.setItem('__tmPlatformKind', 'desktop');
   }, !opts.phone);
   await bootDev(page);
-  await page.goto('/settings/entwickler');
+  await page.goto('/settings/developer');
   await expect(page.getByTestId('seed-status')).toContainText(SEED_TODAY);
   await enableModules(page, opts.phone ? PHONE_MODULE_IDS : MODULE_IDS);
 }

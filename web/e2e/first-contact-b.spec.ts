@@ -16,7 +16,7 @@ const sparkasse = () => readFileSync(resolve(process.cwd(), 'e2e/fixtures/sparka
 
 async function importStatement(page: Page) {
   // Straight from the module settings, before the finance page was ever opened (B01).
-  await ready(page, '/settings/module/finance');
+  await ready(page, '/settings/modules/finance');
   await page
     .locator('section[aria-labelledby="module-finance"]')
     .getByRole('button', { name: 'Importieren' })
