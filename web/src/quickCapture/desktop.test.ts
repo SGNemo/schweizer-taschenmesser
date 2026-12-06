@@ -4,6 +4,7 @@ import { setPlatform, type DesktopService } from '@/core/platform';
 import type { TrayToday } from '@/core/platform/types';
 import { createWebPlatform } from '@/core/platform/web';
 import { useUiStore } from '@/stores/ui';
+import { resetStartKeys, startKeyIssue } from '@/core/keyboard/hotkeyStart';
 import { DEFAULT_HOTKEY, DEFAULT_PREFS, readPrefs, writePrefs } from './device';
 import { clearAll } from '@/core/ai/testing';
 import { TRAY_ITEM_EVENT } from '@/core/platform/tauri/traySnapshot';
@@ -27,6 +28,7 @@ const fakeDesktop = (over: Partial<DesktopService> = {}): DesktopService => ({
 beforeEach(() => {
   localStorage.clear();
   useUiStore.setState({ toasts: [] });
+  resetStartKeys();
 });
 afterEach(() => setPlatform(undefined));
 
@@ -88,11 +90,26 @@ describe('startQuickCaptureDesktop', () => {
     expect(d.setAutostart).not.toHaveBeenCalled();
   });
 
-  it('tells the user when the hotkey is taken', async () => {
+  it('records a refused stored key for its settings field instead of a toast', async () => {
+    const d = fakeDesktop({
+      setHotkey: vi.fn(async () => 'taken' as const),
+      setVaultHotkey: vi.fn(async () => 'failed' as const),
+    });
+    setPlatform({ ...createWebPlatform(), desktop: d });
+    writePrefs({ vaultHotkey: 'Ctrl+Alt+V' });
+    await startQuickCaptureDesktop();
+    expect(startKeyIssue('capture')).toEqual({ accelerator: DEFAULT_HOTKEY, code: 'taken' });
+    expect(startKeyIssue('vault')).toEqual({ accelerator: 'Ctrl+Alt+V', code: 'failed' });
+    expect(useUiStore.getState().toasts).toEqual([]);
+  });
+
+  it('clears an earlier refusal once the key registers', async () => {
     const d = fakeDesktop({ setHotkey: vi.fn(async () => 'taken' as const) });
     setPlatform({ ...createWebPlatform(), desktop: d });
     await startQuickCaptureDesktop();
-    expect(useUiStore.getState().toasts[0]?.message).toContain('Strg+Umschalt+Leertaste');
+    setPlatform({ ...createWebPlatform(), desktop: fakeDesktop() });
+    await startQuickCaptureDesktop();
+    expect(startKeyIssue('capture')).toBeNull();
   });
 });
 

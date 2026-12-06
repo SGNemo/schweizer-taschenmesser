@@ -189,7 +189,6 @@ export const quickCapture: Strings['quickCapture'] = {
       taken: 'This key combination is already used by another program. Choose a different one.',
       failed: 'The shortcut couldn’t be registered.',
     },
-    hotkeyStartupError: (keys: string) => `The shortcut ${keys} couldn’t be registered.`,
     closeToTray: 'Minimise to tray instead of quitting',
     trayToday: 'Show today in the tray menu',
     trayTodayHint:
