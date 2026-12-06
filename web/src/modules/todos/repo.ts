@@ -114,6 +114,38 @@ export async function createNextInstance(task: Stored<Task>): Promise<void> {
 }
 
 /**
+ * Appends one open checklist line, read fresh (the planner's „Schritt dazu“, QA 7 W4): a gone or done task, an empty
+ * text or a list already at `max` lines writes nothing (`false`). Its undo removes only this line again, so a sync's
+ * change to another line stays.
+ */
+export async function addChecklistLine(
+  taskId: string,
+  text: string,
+  max: number,
+): Promise<boolean> {
+  const line = text.trim();
+  const fresh = await taskRepo.get(taskId);
+  if (!fresh || fresh.done || !line || (fresh.checklist?.length ?? 0) >= max) return false;
+  const id = crypto.randomUUID();
+  await recordAs(
+    () => removeChecklistLine(taskId, id),
+    () =>
+      taskRepo.update(taskId, {
+        checklist: [...(fresh.checklist ?? []), { id, text: line, done: false }],
+      }),
+  );
+  return true;
+}
+
+/** Takes one checklist line out, read fresh; a line already gone writes nothing (the undo of `addChecklistLine`). */
+async function removeChecklistLine(taskId: string, itemId: string): Promise<void> {
+  const fresh = await taskRepo.get(taskId);
+  if (!fresh?.checklist?.some((c) => c.id === itemId)) return;
+  const checklist = fresh.checklist.filter((c) => c.id !== itemId);
+  await taskRepo.update(taskId, { checklist: checklist.length ? checklist : undefined });
+}
+
+/**
  * Sets one checklist line, read fresh: a sync may have changed the other lines meanwhile (the plan panel's tick and
  * the planner's `onStepDone`, packages 4a / 5a). A line that is gone or already so writes nothing.
  */

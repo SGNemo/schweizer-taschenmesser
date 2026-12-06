@@ -26,6 +26,7 @@ function menuOf(opts: { tick: boolean; steps: boolean }) {
           canRemove: all,
           canEstimate: all,
           canSplit: all,
+          canStepAdd: all,
           canLater: all,
           ready: true,
         },

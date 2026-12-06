@@ -25,6 +25,12 @@
   gap: var(--space-2);
 }
 
+/* „Schritt dazu“ (QA 7 W4): one field at the reading measure, just above the foot. */
+.stepAdd {
+  max-width: var(--measure);
+  margin-top: var(--space-2);
+}
+
 /* One row, at most three controls: the module's actions left, „Ganz öffnen“ last on the right. */
 .foot {
   display: flex;

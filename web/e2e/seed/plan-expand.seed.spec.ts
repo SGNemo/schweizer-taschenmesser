@@ -138,6 +138,8 @@ for (const [name, viewport, mobile] of [
         'true',
       );
       await expect(list.locator('[data-row-chevron]')).toHaveCount(1);
+      // A list takes no step from the plan (no `onStepAdd`): no field „Schritt dazu“ (QA 7 W4).
+      await expect(box.getByRole('textbox', { name: 'Schritt dazu' })).toHaveCount(0);
       for (const item of ['Milch', 'Spülmittel']) {
         const tick = box.getByRole('checkbox', { name: `„${item}“ abhaken` });
         await tick.click();
@@ -184,6 +186,21 @@ for (const [name, viewport, mobile] of [
       expect((await rows<{ done: boolean }>(page, 'todos_task'))[0]?.done).toBe(false);
       await expect(page).toHaveURL(/\/planner/);
 
+      // QA 7 W4 (P7): „Schritt dazu“ adds a step to the ToDo's checklist; it shows as a tick line at once.
+      const add = panel.getByRole('textbox', { name: 'Schritt dazu' });
+      await add.fill('Fenster putzen');
+      await add.press('Enter');
+      await expect(add).toHaveValue('');
+      await expect(panel.getByRole('checkbox', { name: '„Fenster putzen“ abhaken' })).toBeVisible();
+      // The focus stays for the next step.
+      await expect(add).toBeFocused();
+      await expect
+        .poll(async () => {
+          const [task] = await rows<{ checklist: { text: string }[] }>(page, 'todos_task');
+          return task?.checklist.at(-1)?.text;
+        })
+        .toBe('Fenster putzen');
+
       // Esc closes and gives the focus back to the title.
       await panel.getByRole('checkbox', { name: '„Wäsche anstellen“ abhaken' }).focus();
       await page.keyboard.press('Escape');
@@ -202,16 +219,24 @@ for (const [name, viewport, mobile] of [
 }
 
 // The open compartment in the planner's axe pass (A11Y „every package … adds its state“), light and dark.
-for (const scheme of ['light', 'dark'] as const)
-  test(`plan row expand (4a): an open compartment passes axe (${scheme})`, async ({ page }) => {
+for (const [scheme, size] of [
+  ['light', DESKTOP],
+  ['dark', DESKTOP],
+  // QA 7 W4: the field „Schritt dazu“ on the phone too.
+  ['light', PHONE],
+] as const)
+  test(`plan row expand (4a): an open compartment passes axe (${scheme}, ${size.width})`, async ({
+    page,
+  }) => {
     test.setTimeout(120_000);
-    await page.setViewportSize(DESKTOP);
+    await page.setViewportSize(size);
     await page.emulateMedia({ colorScheme: scheme });
     await prepare(page);
     await rowOf(page, 'todos:hh')
       .getByRole('button', { name: /^Haushalt.*\. Aufklappen$/ })
       .click();
     await expect(page.getByRole('checkbox', { name: '„Bad wischen“ abhaken' })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Schritt dazu' })).toBeVisible();
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();

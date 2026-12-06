@@ -44,6 +44,7 @@ import {
 import { HeroFigure, HeroSlot, SignatureMark } from '@/ui/identity';
 import {
   addFromField,
+  addStep,
   addKindFromField,
   entryToast,
   type Report,
@@ -1345,6 +1346,10 @@ function PlannerBoard() {
           onToggle: () => openRow.toggle(unitId),
           onClose: openRow.close,
           onTakeOut: () => void exclude(entry, titles),
+          // QA 7 W4 (P7): a further step only where the source takes one (ToDos: their checklist).
+          ...(abilities.canStepAdd(entry.moduleId) && !entry.done
+            ? { onStepAdd: (title: string) => addStep(entry, title, titles) }
+            : {}),
         }
       : undefined;
 
