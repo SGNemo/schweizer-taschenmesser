@@ -19,6 +19,7 @@ import { createFakeLaunch } from './fakeLaunch';
 import { createFakeDownloads } from './fakeDownloads';
 import { createFakePaymentNotes } from './fakePaymentNotes';
 import { createFakeBankFolder } from './fakeBankFolder';
+import { createFakeSnip } from './fakeSnip';
 import { createFakeTorrent } from './fakeTorrent';
 import { createFakeSystem } from './fakeSystem';
 import { noOptimize } from './optimize';
@@ -481,6 +482,8 @@ export function createWebPlatform(): PlatformService {
     share: webShare,
     // E2E desktop builds only: the watched bank folder without a file system.
     ...(IS_E2E && e2eKind() === 'desktop' ? { bankFolder: createFakeBankFolder() } : {}),
+    // E2E desktop builds only: the native screenshot snip without an overlay.
+    ...(IS_E2E && e2eKind() === 'desktop' ? { snip: createFakeSnip() } : {}),
     // E2E Android builds only: payment notifications without a listener (finance package 5).
     ...(IS_E2E && e2eKind() === 'android' ? { paymentNotes: createFakePaymentNotes() } : {}),
     lifecycle: { onBackground: onPageHidden },

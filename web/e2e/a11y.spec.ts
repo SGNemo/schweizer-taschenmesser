@@ -334,12 +334,15 @@ for (const scheme of ['light', 'dark'] as const) {
 
     test('card „Geld“: figure, after recording, the sheet, values hidden', async ({ page }) => {
       await page.addInitScript(() => localStorage.setItem('tm-home-view', 'all'));
-      // Finanzen creates its first account when it opens; the head shows once it is there.
+      // Finanzen creates its first account when it opens; with nothing booked the empty state carries the page (QA 7 E4:
+      // no figure of zero in the head).
       await page.goto('/finance');
-      await expect(page.getByTestId('hero')).toBeVisible();
+      await expect(page.getByTestId('finance-empty')).toBeVisible();
+      await expect(page.getByTestId('hero')).toHaveCount(0);
       await page.goto('/');
       const card = page.getByTestId('widget-finance:free');
-      await expect(card.getByTestId('free-card')).toBeVisible();
+      // The page no longer shows a head figure to wait for (E4): the card gets the time its first figure needs.
+      await expect(card.getByTestId('free-card')).toBeVisible({ timeout: 15_000 });
       await audit(page, `money card (${scheme})`);
       await card.getByTestId('capture-field').fill('12,90 Bäcker');
       await card.getByTestId('capture-field').press('Enter');

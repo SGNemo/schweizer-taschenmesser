@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { canShareImage, captureFrame, copyImage, shareImage } from './capture';
+import { canShareImage, captureFrame, copyImage, countDown, shareImage } from './capture';
 
 const stop = vi.fn();
 const draw = vi.fn();
@@ -123,5 +123,52 @@ describe('copyImage / shareImage', () => {
     expect((share.mock.calls[0] as unknown as [{ files: File[] }])[0].files[0]!.name).toBe('a.png');
     share.mockRejectedValueOnce(new DOMException('x', 'AbortError'));
     expect(await shareImage(png, 'a.png')).toBe(false);
+  });
+});
+
+describe('countDown', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('ticks 3, 2, 1 once per second and then resolves', async () => {
+    const onTick = vi.fn();
+    let done = false;
+    const p = countDown(3, { onTick }).then(() => (done = true));
+    expect(onTick).toHaveBeenCalledTimes(1);
+    expect(onTick).toHaveBeenLastCalledWith(3);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(onTick).toHaveBeenLastCalledWith(2);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(onTick).toHaveBeenLastCalledWith(1);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1000);
+    await p;
+    expect(onTick.mock.calls.map((c) => c[0])).toEqual([3, 2, 1]);
+  });
+
+  it('zero seconds resolves at once without a tick', async () => {
+    const onTick = vi.fn();
+    await countDown(0, { onTick });
+    expect(onTick).not.toHaveBeenCalled();
+    await countDown(0);
+  });
+
+  it('works without options', async () => {
+    const p = countDown(1);
+    await vi.advanceTimersByTimeAsync(1000);
+    await expect(p).resolves.toBeUndefined();
+  });
+
+  it('aborts with an AbortError after the second in which it was cancelled', async () => {
+    let stop = false;
+    const onTick = vi.fn();
+    const p = countDown(3, { onTick, cancelled: () => stop });
+    const caught = p.catch((e: unknown) => e);
+    await vi.advanceTimersByTimeAsync(1000);
+    stop = true;
+    await vi.advanceTimersByTimeAsync(1000);
+    const err = await caught;
+    expect((err as DOMException).name).toBe('AbortError');
+    expect(onTick.mock.calls.map((c) => c[0])).toEqual([3, 2]);
   });
 });

@@ -6,10 +6,11 @@ _Windows · [index](../../MANUAL-TESTS.md)_
 ### Bildschirmfoto (Windows-App, Handy) – nur von Hand prüfbar
 
 Werkzeug in Einstellungen/Werkzeuge einschalten (standardmäßig aus). Details: [features/screenshot.md](../../features/screenshot.md).
-- **BF-B1 Windows-App, Fenster:** Portable-EXE, Werkzeug „Bildschirmfoto“ → „Bildschirm aufnehmen“: kommt eine Auswahl (Bildschirm/Fenster)? Ein Fenster wählen: Vorschau erscheint. Kommt stattdessen „… gibt es auf diesem Gerät nicht“ (kein Fehler), ist WebView2 ohne Aufnahme – dann Notiz an den Maintainer (Rust-Aufnahme = neue Abhängigkeit). ☐
-- **BF-B2 Kopieren:** „Kopieren“, dann in Paint/Mail einfügen (Strg+V): das Bild erscheint. ☐
+- **BF-B1 Windows-App, Ausschnitt:** Portable-EXE, Werkzeug „Bildschirmfoto“ → „Ausschnitt aufnehmen“: Bildschirm friert sofort abgedunkelt ein, Fadenkreuz, kein Dialog, Nemo selbst ist weg. Bereich ziehen: hell, Größe „B × H“ in Pixeln läuft mit. Loslassen: an Ecken/Kanten nachziehen, innen verschieben, Pfeiltasten (mit Umschalt: Größe); „Übernehmen“ oder Enter: Vorschau + Hinweis „in die Zwischenablage kopiert“; in Paint Strg+V zeigt genau den Ausschnitt. Esc, Rechtsklick, „Abbrechen“, Alt+Tab: „Nichts aufgenommen.“ ☐
+- **BF-B2 Fenster und Kopieren:** Im Overlay über ein Fenster fahren: es ist hell umrandet; Klick nimmt es ganz auf (ohne unsichtbaren Rand), über dem Desktop den ganzen Monitor. „Kopieren“ danach, in Paint/Mail einfügen: das Bild erscheint. ☐
+- **BF-B6 Mehrere Monitore, Skalierung, Verzögerung:** Zwei Monitore mit verschiedener Skalierung (z. B. 100 % und 150 %, einer links/oben versetzt): Overlay deckt beide, Bereich über die Grenze ziehen, Ergebnis ist pixelgenau (keine Verschiebung, keine Unschärfe), Größe stimmt mit dem eingefügten Bild in Paint überein. In den Entwicklertools (F12) an der Vorschau `data-capture-ms` und `data-shown-ms` ablesen (5 Versuche, Median) und im PR eintragen. ☐
 - **BF-B3 Speichern:** „Speichern“: Windows-Dialog, Datei `bildschirmfoto-JJJJ-MM-TT-HHMM.png` öffnet sich als Bild. ☐
-- **BF-B4 Pause:** „Nach 3 Sekunden aufnehmen“ an, Quelle wählen, zum Fenster wechseln: Zähler 3-2-1, dann Bild; „Abbrechen“ beim Zählen: „Nichts aufgenommen.“ ☐
+- **BF-B4 Pause:** „Nach 3 Sekunden aufnehmen“ an, zum Fenster wechseln: Zähler 3-2-1, dann friert der Bildschirm ein (Nemo bleibt sichtbar, falls vorne); „Abbrechen“ beim Zählen: „Nichts aufgenommen.“ ☐
 
 ### Handtests aus gemergten PRs (aus CHATS.md gesammelt, 2026-11-10)
 

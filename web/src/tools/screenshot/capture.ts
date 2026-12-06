@@ -11,17 +11,25 @@ export interface CaptureOptions {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** Counts `seconds` down (one tick per second); throws an `AbortError` when `cancelled()` turns true. */
+export async function countDown(
+  seconds: number,
+  options: Pick<CaptureOptions, 'onTick' | 'cancelled'> = {},
+): Promise<void> {
+  for (let left = seconds; left > 0; left--) {
+    options.onTick?.(left);
+    await sleep(1000);
+    if (options.cancelled?.()) throw new DOMException('cancelled', 'AbortError');
+  }
+}
+
 /** Grabs a single frame of the chosen source; the stream is stopped right away. */
 export async function captureFrame(
   options: CaptureOptions = {},
 ): Promise<{ blob: Blob; width: number; height: number }> {
   const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
   try {
-    for (let left = options.delaySeconds ?? 0; left > 0; left--) {
-      options.onTick?.(left);
-      await sleep(1000);
-      if (options.cancelled?.()) throw new DOMException('cancelled', 'AbortError');
-    }
+    await countDown(options.delaySeconds ?? 0, options);
     const video = document.createElement('video');
     video.muted = true;
     video.srcObject = stream;

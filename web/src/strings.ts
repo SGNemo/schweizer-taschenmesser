@@ -1760,6 +1760,15 @@ export const de = {
       countdown: (n: number) => `Aufnahme in ${n} …`,
       stop: 'Abbrechen',
       share: 'Teilen',
+      snipHint:
+        'Der Bildschirm friert ein: Ziehe einen Bereich auf oder klicke ein Fenster an. Das Bild liegt danach sofort in der Zwischenablage und hier auf der Seite. Nemo selbst ist nicht auf dem Bild, außer mit der Pause.',
+      snip: 'Ausschnitt aufnehmen',
+      snipAgain: 'Neuer Ausschnitt',
+      overlayIdle: 'Bereich aufziehen oder Fenster anklicken · Esc bricht ab',
+      overlayAdjust: 'Ecken und Kanten ziehen oder verschieben · Enter übernimmt · Esc bricht ab',
+      overlayConfirm: 'Übernehmen',
+      snipCopied: 'Aufgenommen und in die Zwischenablage kopiert.',
+      snipNotCopied: 'Aufgenommen. In die Zwischenablage ging es nicht, nutze „Kopieren“.',
     },
     diff: {
       name: 'Textvergleich',
