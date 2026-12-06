@@ -1,8 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { enable, moreFields, ready } from './helpers';
 
-// The fixed test day is 2026-09-29 (see playwright config).
+// The fixed test day is 2026-09-29 (the clock is installed per test: the app otherwise follows the real day, and the
+// 2026-12-01 charge below would roll over to 2027 once the real date passes it).
 test.describe('Deadlines (B08, V15)', () => {
+  test.beforeEach(({ page }) => page.clock.install({ time: new Date('2026-09-29T10:00:00') }));
+
   test('a missed cancellation deadline is shown calmly in list, widget and calendar', async ({
     page,
   }) => {

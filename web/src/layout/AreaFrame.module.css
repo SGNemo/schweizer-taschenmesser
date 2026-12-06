@@ -113,6 +113,8 @@
   justify-content: start;
   min-height: var(--touch);
   column-gap: 0;
+  /* The hit area of the switch is this block: as high as the title row (44 px on the phone), not only the text. */
+  min-height: var(--head-row);
 }
 .titleBlock[data-switch='true'] > .eyebrow {
   grid-column: 1 / -1;
