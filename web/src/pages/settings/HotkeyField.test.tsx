@@ -32,6 +32,16 @@ describe('HotkeyField start notice', () => {
     expect(screen.queryByTestId('k-start-issue')).toBeNull();
   });
 
+  it('drops the line when the same key is recorded again and now works', async () => {
+    const apply = vi.fn(async () => null);
+    render(<Field apply={apply} />);
+    act(() => reportStartKey('snip', 'Ctrl+Shift+S', 'taken'));
+    await userEvent.click(screen.getByTestId('k'));
+    await userEvent.keyboard('{Control>}{Shift>}S{/Shift}{/Control}');
+    expect(apply).toHaveBeenCalledWith('Ctrl+Shift+S');
+    expect(screen.queryByTestId('k-start-issue')).toBeNull();
+  });
+
   it('names a refusal other than "taken" without blaming another program', () => {
     render(<Field apply={async () => null} />);
     act(() => reportStartKey('snip', 'Ctrl+Shift+S', 'failed'));

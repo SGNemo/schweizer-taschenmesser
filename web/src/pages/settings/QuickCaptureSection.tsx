@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { fixedConflict } from '@/core/keyboard/fixed';
-import { useStartKeyIssue, type StartKey } from '@/core/keyboard/hotkeyStart';
+import { reportStartKey, useStartKeyIssue, type StartKey } from '@/core/keyboard/hotkeyStart';
 import { getPlatform, type HotkeyError } from '@/core/platform';
 import { tHotkeyStart } from '@/strings.hotkeyStart';
 import { tSettings4 } from '@/strings.settings4';
@@ -67,6 +67,8 @@ export function HotkeyField({
     setError('');
     const code = await apply(accelerator);
     if (code) return setError(t.quickCapture.settings.hotkeyErrors[code]);
+    // The same key recorded again after the other program let go: it works now, the line goes.
+    if (startKey) reportStartKey(startKey, accelerator, null);
     save(accelerator);
   }
 

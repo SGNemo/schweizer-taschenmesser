@@ -9,14 +9,14 @@ export const tHotkeyStart = defineBundle(
     taken: (keys: string) =>
       `${keys} ist schon von einem anderen Programm belegt und wirkt deshalb gerade nicht. Wähle ein anderes Kürzel oder beende das andere Programm und starte Nemo neu.`,
     failed: (keys: string) =>
-      `${keys} konnte beim Start nicht eingerichtet werden und wirkt deshalb gerade nicht. Wähle ein anderes Kürzel oder starte Nemo neu.`,
+      `${keys} konnte nicht eingerichtet werden und wirkt deshalb gerade nicht. Wähle ein anderes Kürzel oder starte Nemo neu.`,
   },
   {
     en: {
       taken: (keys: string) =>
         `${keys} is already used by another program, so it does nothing right now. Choose another key or quit the other program and restart Nemo.`,
       failed: (keys: string) =>
-        `${keys} could not be set up at start, so it does nothing right now. Choose another key or restart Nemo.`,
+        `${keys} could not be set up, so it does nothing right now. Choose another key or restart Nemo.`,
     },
   },
 );
