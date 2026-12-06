@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getSettings, setSettings } from '@/core/settings/settings';
 import type { SetupStepProps } from '@/core/setup/types';
 import { t } from '@/strings';
+import { tHelp } from '@/strings.help';
 import { HelpHint, SelectField, Switch, TextField } from '@/ui';
 import { biometricStatus, enableBiometricUnlock } from '../biometric';
 import { defaultSettings, settingsSchema, type AccountsSettings } from '../settings';
@@ -85,7 +86,7 @@ export default function VaultSetupStep({ registerCommit, setCanContinue }: Setup
       {creating ? (
         <>
           <p className={styles.intro}>
-            {tAccounts.setup.intro} <HelpHint text={t.help.vault} label={t.help.label} />
+            {tAccounts.setup.intro} <HelpHint text={tHelp.vault} label={t.help.label} />
           </p>
           <p className={styles.warning} role="note">
             {tAccounts.setup.warning}

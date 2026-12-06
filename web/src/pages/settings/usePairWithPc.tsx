@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { getPlatform } from '@/core/platform';
 import { cancelPairing, pairWithPc, type PairFailure } from '@/core/sync/service';
 import { t } from '@/strings';
+import { tSync } from '@/strings.sync';
 import { tLanSync } from '@/strings.lanSync';
 import { Button, Dialog } from '@/ui';
 import { QrScanDialog, type ScanFailure } from './QrScanDialog';
@@ -68,7 +69,7 @@ export function usePairWithPc(pc: boolean): {
     setStep('connecting');
     const result = await pairWithPc(
       qr,
-      t.sync.deviceNames[getPlatform().kind] ?? t.sync.defaultDeviceName,
+      tSync.deviceNames[getPlatform().kind] ?? t.sync.defaultDeviceName,
       (c) => {
         if (attempt.current !== mine) return;
         setCode(c);

@@ -7,7 +7,7 @@ import { collectCalendarItems } from '@/core/modules/contributions';
 import type { AiFieldType } from '@/core/modules/types';
 import { tableName } from '@/core/db/schema';
 import { daysBetween } from '@/core/time/dates';
-import { t } from '@/strings';
+import { tAi } from '@/strings.ai';
 import { prepareProposal } from '../write/prepare';
 import { prepareCreate } from './create';
 import { collectionLabel, fieldLabel } from './format';
@@ -104,7 +104,7 @@ async function runQuery(raw: Query, ctx: ExecContext): Promise<AiResult> {
       kind: 'aggregate',
       heading,
       value: String(rows.length),
-      note: t.ai.countNote(rows.length),
+      note: tAi.countNote(rows.length),
     };
   }
   if (query.aggregate) {
@@ -118,7 +118,7 @@ async function runQuery(raw: Query, ctx: ExecContext): Promise<AiResult> {
       kind: 'aggregate',
       heading,
       value: type === 'money' ? formatMoney(sum) : String(sum),
-      note: t.ai.sumNote(fieldLabel(field), rows.length),
+      note: tAi.sumNote(fieldLabel(field), rows.length),
     };
   }
 

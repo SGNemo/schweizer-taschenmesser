@@ -2,6 +2,7 @@ import { parseDayMonth } from '@/core/io/dates';
 import { parseLines } from '@/core/io/textLines';
 import type { ImportCandidate, ImporterRuntime } from '@/core/importer/types';
 import { t } from '@/strings';
+import { tOnboarding } from '@/strings.onboarding';
 import { parseContactsFile } from './contactsImport';
 import { personRepo } from './repo';
 
@@ -73,7 +74,7 @@ const runtime: ImporterRuntime = {
         dedupeKey: keyOf(b.name, b.month, b.day),
       });
     }
-    return { candidates, notes: skipped ? [t.onboarding.lines(skipped)] : [] };
+    return { candidates, notes: skipped ? [tOnboarding.lines(skipped)] : [] };
   },
   async existingKeys() {
     const rows = (await personRepo.active().toArray()).filter((r) => r.birthday);

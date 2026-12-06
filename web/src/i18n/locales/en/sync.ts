@@ -1,6 +1,7 @@
 import type { Strings } from '@/strings';
+import type { SyncStrings } from '@/strings.sync';
 
-export const sync: Strings['sync'] = {
+export const sync: Strings['sync'] & SyncStrings = {
   defaultDeviceName: 'Device',
   title: 'Sync',
   intro:

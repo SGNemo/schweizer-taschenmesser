@@ -5,10 +5,11 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { getHideValues, setHideValues } from '@/core/focus/hideValues';
 import { t } from '@/strings';
+import { tFocus } from '@/strings.focus';
 import { FocusSection } from './FocusSection';
 
 const g = t.settings.appearanceGroups;
-const s = t.focus.settings;
+const s = tFocus.settings;
 
 describe('Focus settings, folded', () => {
   it('shows two closed lines with the counts; all fourteen rows stay inside a group', () => {
