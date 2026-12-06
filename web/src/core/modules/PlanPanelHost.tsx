@@ -113,7 +113,6 @@ function StepAddField({ add }: { add: (title: string) => Promise<boolean> }) {
         value={text}
         onChange={(e) => setText(e.target.value)}
         enterKeyHint="done"
-        maxLength={200}
       />
     </form>
   );

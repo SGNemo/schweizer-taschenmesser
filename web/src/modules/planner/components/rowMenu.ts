@@ -227,7 +227,12 @@ export function useRowMenu(ctx: {
             {
               id: 'smaller',
               label: tPlanner.smaller.menu,
-              onSelect: () => setChoice({ kind: 'smaller', entry: e }),
+              onSelect: () =>
+                setChoice({
+                  kind: 'smaller',
+                  entry: e,
+                  estimate: abilities.canEstimate(e.moduleId),
+                }),
             },
           ]
         : []),

@@ -12,7 +12,7 @@ import { setNow } from '@/core/time/now';
 import { resetUndoJournal, undoDepth, undoLast } from '@/core/undo';
 import { useUiStore } from '@/stores/ui';
 import { STEPS_MAX } from '@/core/modules/types';
-import { addStep, makeSmaller, restMinutes, sourceAbilities } from '../actions';
+import { addStep, makeSmaller, restMinutes, sourceAbilities, splitChoices } from '../actions';
 import manifest from '../manifest';
 import { assignmentRepo } from '../repo';
 import { runsSettled, setManifestsForTests } from '../services';
@@ -208,10 +208,21 @@ describe('„Aufteilen …“: the step asks its length, the deadline stays with
     expect((await all()).find((x) => x.title === 'Küche')?.estimateMin).toBe(15);
   });
 
-  it('the rest keeps at least 5 minutes, and none when the thing had no estimate', () => {
+  it('the whole never grows: no rest length without an estimate or when the step takes all of it', () => {
     expect(restMinutes(120, 30)).toBe(90);
-    expect(restMinutes(15, 30)).toBe(5);
+    expect(restMinutes(15, 30)).toBeUndefined();
+    expect(restMinutes(15, 15)).toBeUndefined();
     expect(restMinutes(undefined, 15)).toBeUndefined();
+    expect(splitChoices(10)).toEqual([5]);
+    expect(splitChoices(undefined)).toEqual([5, 15, 30]);
+  });
+
+  it('a step as long as the whole writes no length: 10 minutes stay 10 + 10 as before, never 15 + 5', async () => {
+    await taskRepo.update('a', { estimateMin: 10 });
+    const [wäsche] = await entries(['a']);
+    await makeSmaller(wäsche!, 'Wäsche sortieren', 'week', {}, 15);
+    await runsSettled();
+    expect((await all()).find((x) => x.id === 'a')?.estimateMin).toBe(10);
   });
 });
 
@@ -236,6 +247,7 @@ describe('„Schritt dazu“ from the open row (QA 7 W4, P7)', () => {
   it('an empty step, a list at STEPS_MAX and a source without `onStepAdd` write nothing', async () => {
     const [pfand] = await entries(['c']);
     expect(await addStep(pfand!, '   ', {})).toBe(false);
+    expect(undoDepth()).toBe(0);
     await taskRepo.update('c', {
       checklist: Array.from({ length: STEPS_MAX }, (_, i) => ({
         id: `s${i}`,
@@ -245,11 +257,11 @@ describe('„Schritt dazu“ from the open row (QA 7 W4, P7)', () => {
     });
     const [full] = await entries(['c']);
     expect(await addStep(full!, 'Noch einer', {})).toBe(false);
+    expect(useUiStore.getState().toasts.at(-1)?.message).toBe('Der Schritt kam nicht dazu.');
     expect((await task('c'))?.checklist).toHaveLength(STEPS_MAX);
     expect(
       await addStep({ ...pfand!, moduleId: 'lists', id: 'x' } as PlannableEntry, 'Milch', {}),
     ).toBe(false);
-    expect(undoDepth()).toBe(0);
     const abilities = await sourceAbilities();
     expect(abilities.todos?.stepAdd).toBe(true);
   });

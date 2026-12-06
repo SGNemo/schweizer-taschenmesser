@@ -13,8 +13,8 @@ import {
   ESTIMATE_CHOICES,
   keepOnly,
   makeSmaller,
-  SPLIT_CHOICES,
   SPLIT_DEFAULT,
+  splitChoices,
   moveAppointment,
   moveMany,
   moveTo,
@@ -25,7 +25,6 @@ import {
 import { BOARD_DAYS } from '../calendar';
 import { measureKey, recordsOf } from '../measure';
 import { compact } from './capacity';
-import { useAbilities } from './rowMenu';
 import styles from '../routes/planner.module.css';
 import { tPlanner } from '@/strings.planner';
 
@@ -37,7 +36,7 @@ export type RowChoiceState =
   | { kind: 'break'; entry: PlannableEntry; date: string }
   | { kind: 'estimate'; entry: PlannableEntry; current?: number }
   /** „Kleiner machen …“ (use case „Tag kippt“, P1): the first step today, the rest its own thing. */
-  | { kind: 'smaller'; entry: PlannableEntry }
+  | { kind: 'smaller'; entry: PlannableEntry; estimate: boolean }
   | { kind: 'part'; entry: PlannableEntry; current?: DayPart }
   /** „Verschieben …“: `on` = the day the row lies on (none while it has no day). */
   | { kind: 'move'; entry: PlannableEntry; on?: string }
@@ -184,7 +183,14 @@ export function RowChoice({
   if (!choice) return null;
   const r = t.planner.row;
   if (choice.kind === 'smaller')
-    return <SmallerDialog entry={choice.entry} titles={titles} onClose={onClose} />;
+    return (
+      <SmallerDialog
+        entry={choice.entry}
+        estimates={choice.estimate}
+        titles={titles}
+        onClose={onClose}
+      />
+    );
   if (choice.kind === 'rest') {
     const k = tPlanner.keep;
     const next = addDaysStr(choice.date, 1);
@@ -388,18 +394,23 @@ function BreakChoice({
  */
 function SmallerDialog({
   entry,
+  estimates,
   titles,
   onClose,
 }: {
   entry: PlannableEntry;
+  /** The source takes an estimate (`onEstimate`): only then the length is asked. */
+  estimates: boolean;
   titles: Record<string, string>;
   onClose: () => void;
 }) {
   const m = tPlanner.smaller;
   const [step, setStep] = useState('');
   const [rest, setRest] = useState<'week' | 'later'>('week');
-  const [length, setLength] = useState<string>(String(SPLIT_DEFAULT));
-  const estimates = useAbilities().canEstimate(entry.moduleId);
+  // Only lengths shorter than the thing (QA 7 W4): 15 chosen, else the longest that fits.
+  const choices = estimates ? splitChoices(entry.durationMin) : [];
+  const first = choices.includes(SPLIT_DEFAULT) ? SPLIT_DEFAULT : choices.at(-1);
+  const [length, setLength] = useState<string>(String(first ?? SPLIT_DEFAULT));
   const trimmed = step.trim();
   const same = trimmed !== '' && trimmed === entry.title.trim();
   const ok = trimmed !== '' && !same;
@@ -435,11 +446,11 @@ function SmallerDialog({
           enterKeyHint="done"
           data-autofocus
         />
-        {estimates ? (
+        {choices.length > 0 ? (
           <Segmented
             label={m.length}
             value={length}
-            options={SPLIT_CHOICES.map((min) => ({ value: String(min), label: compact(min) }))}
+            options={choices.map((min) => ({ value: String(min), label: compact(min) }))}
             onChange={setLength}
           />
         ) : null}

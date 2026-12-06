@@ -1347,7 +1347,7 @@ function PlannerBoard() {
           onClose: openRow.close,
           onTakeOut: () => void exclude(entry, titles),
           // QA 7 W4 (P7): a further step only where the source takes one (ToDos: their checklist).
-          ...(abilities.canStepAdd(entry.moduleId)
+          ...(abilities.canStepAdd(entry.moduleId) && !entry.done
             ? { onStepAdd: (title: string) => addStep(entry, title, titles) }
             : {}),
         }

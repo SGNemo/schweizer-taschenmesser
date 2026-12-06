@@ -192,6 +192,8 @@ for (const [name, viewport, mobile] of [
       await add.press('Enter');
       await expect(add).toHaveValue('');
       await expect(panel.getByRole('checkbox', { name: '„Fenster putzen“ abhaken' })).toBeVisible();
+      // The focus stays for the next step.
+      await expect(add).toBeFocused();
       await expect
         .poll(async () => {
           const [task] = await rows<{ checklist: { text: string }[] }>(page, 'todos_task');
@@ -217,16 +219,24 @@ for (const [name, viewport, mobile] of [
 }
 
 // The open compartment in the planner's axe pass (A11Y „every package … adds its state“), light and dark.
-for (const scheme of ['light', 'dark'] as const)
-  test(`plan row expand (4a): an open compartment passes axe (${scheme})`, async ({ page }) => {
+for (const [scheme, size] of [
+  ['light', DESKTOP],
+  ['dark', DESKTOP],
+  // QA 7 W4: the field „Schritt dazu“ on the phone too.
+  ['light', PHONE],
+] as const)
+  test(`plan row expand (4a): an open compartment passes axe (${scheme}, ${size.width})`, async ({
+    page,
+  }) => {
     test.setTimeout(120_000);
-    await page.setViewportSize(DESKTOP);
+    await page.setViewportSize(size);
     await page.emulateMedia({ colorScheme: scheme });
     await prepare(page);
     await rowOf(page, 'todos:hh')
       .getByRole('button', { name: /^Haushalt.*\. Aufklappen$/ })
       .click();
     await expect(page.getByRole('checkbox', { name: '„Bad wischen“ abhaken' })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Schritt dazu' })).toBeVisible();
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
