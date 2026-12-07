@@ -4833,7 +4833,8 @@ export const de = {
       move: 'Verschieben … (Tag wählen, Pfeiltasten, Enter)',
       next: 'Nächster Tag; in der Übersicht: nächste Woche (4 Wochen: die nächsten vier)',
       prev: 'Voriger Tag; in der Übersicht: vorige Woche (4 Wochen: die vorigen vier)',
-      back: 'Vom Tag zurück zur Übersicht',
+      back: 'Vom Tag zurück zur Woche; in der Woche: zurück zum Tag, von dem sie kam',
+      week: 'Zwischen Tag und Woche wechseln',
     },
     wait: {
       suggestName: 'Vorschlag ansehen für alles noch ohne Tag',

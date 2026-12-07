@@ -139,6 +139,9 @@ import {
   OVERVIEW_WORDS,
   rememberRoom,
   overviewSearch,
+  levelOf,
+  popsToDay,
+  popsToWeek,
   ROOM_FOLD_KEY,
   ROUTINES_FOLD_KEY,
   ROUTINES_OFFER_KEY,
@@ -146,6 +149,7 @@ import {
   roomSearch,
   weekOf as bandWeekOf,
   type HintCandidate,
+  type LevelState,
   type Mode,
 } from '../room';
 import { DayRoom, HintLine, RoomHint, RoundLine } from '../components/DayRoom';
@@ -382,7 +386,7 @@ function PlannerBoard() {
         q.set('steps', unitId);
         return q;
       },
-      { replace: true },
+      { replace: true, state: location.state },
     );
   };
   const dropSteps = () =>
@@ -392,7 +396,7 @@ function PlannerBoard() {
         q.delete('steps');
         return q;
       },
-      { replace: true },
+      { replace: true, state: location.state },
     );
   const lookSince = useRef<number | undefined>(undefined);
   const holdFocus = useRef<{ key: string; until: number } | undefined>(undefined);
@@ -812,7 +816,9 @@ function PlannerBoard() {
     next.delete('check');
     next.delete('start');
     next.delete('item');
-    if (next.toString() !== params.toString()) setParams(next, { replace: true });
+    // The level state (`room.ts`, `LevelState`) stays with the entry.
+    if (next.toString() !== params.toString())
+      setParams(next, { replace: true, state: location.state });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `showRest` reads the board this effect waits for
   }, [params, setParams, board, mode.kind, closedStored]);
 
@@ -1192,7 +1198,8 @@ function PlannerBoard() {
     if (TOPIC_ID.test(id)) void setTopicFilter(id);
     const next = new URLSearchParams(params);
     next.delete('topic');
-    setParams(next, { replace: true });
+    setParams(next, { replace: true, state: location.state });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the state of the entry being replaced, read at that moment
   }, [params, setParams, mode.kind]);
 
   /** The tick: one tap. The status line says it, the focus moves on to the next tick of the sheet. */
@@ -1726,7 +1733,7 @@ function PlannerBoard() {
             else q.delete('tab');
             return q;
           },
-          { replace: true },
+          { replace: true, state: location.state },
         )
       }
     />
@@ -2122,16 +2129,32 @@ function PlannerBoard() {
         if (next.at === null) q.delete('at');
         return q;
       },
-      { replace: true },
+      // In place: the level state (`room.ts`) stays with the entry.
+      { replace: true, state: location.state },
     );
   }
   const setWeekStart = (week: string) => setView({ week });
 
-  /** The room of a day (`Tag öffnen`, a row of the overview): a new history entry, so „back“ returns to the week. */
-  const openDay = (date: string, item?: string) =>
-    void navigate(`/planner${roomSearch(date, item)}`);
-  /** A day of the room's head (previous / next, „Heute“): in place – the history keeps the way in. */
-  const goDay = (date: string) => void navigate(`/planner${roomSearch(date)}`, { replace: true });
+  /**
+   * The room of a day (`Tag öffnen`, a picked tile, a row of the overview). Two levels at most: an overview opened from
+   * this very day's room goes back to it; otherwise a new entry, so „back“ returns to the week.
+   */
+  const openDay = (date: string, item?: string) => {
+    if (popsToDay(location.state, date, item)) return void navigate(-1);
+    void navigate(`/planner${roomSearch(date, item)}`, {
+      state: { plannerUp: 'overview', day: date } satisfies LevelState,
+    });
+  };
+  /** A day of the room's head (previous / next, „Heute“): in place – the history keeps the way in and its level. */
+  const goDay = (date: string) =>
+    void navigate(`/planner${roomSearch(date)}`, { replace: true, state: location.state });
+  /** „Zur Woche“ (button, Esc, W): back up when the room was opened from the week of this day, else the week above it. */
+  const toWeek = (date: string) => {
+    if (popsToWeek(location.state, date)) return void navigate(-1);
+    void navigate(`/planner${overviewSearch(date, now)}`, {
+      state: { plannerUp: 'room', day: date } satisfies LevelState,
+    });
+  };
 
   /**
    * A tile (or a swipe) picks the day: `&at=` in the URL, said in the status line. A tap on the tile that is picked
@@ -2147,7 +2170,7 @@ function PlannerBoard() {
           q.set('tab', 'open');
           return q;
         },
-        { replace: true },
+        { replace: true, state: location.state },
       );
       return;
     }
@@ -2463,7 +2486,7 @@ function PlannerBoard() {
                 q.set('tab', 'open');
                 return q;
               },
-              { replace: true },
+              { replace: true, state: location.state },
             )
           }
         >
@@ -2972,7 +2995,12 @@ function PlannerBoard() {
           return;
         }
         e.preventDefault();
-        void navigate(`/planner${overviewSearch(room, now)}`);
+        toWeek(room);
+      } else if ((e.key === 'w' || e.key === 'W') && !e.shiftKey) {
+        // W (QA: two levels): the week above this day – after a round, a preview or a selection only.
+        if (openRow.open || pending || dayPicking || roundShown || stepUnit || askUnit) return;
+        e.preventDefault();
+        toWeek(room);
       }
     };
     document.addEventListener('keydown', onKey);
@@ -3008,13 +3036,27 @@ function PlannerBoard() {
     if (room || tab !== 'plan') return;
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
-      if (e.key !== ']' && e.key !== '[') return;
+      const week = (e.key === 'w' || e.key === 'W') && !e.shiftKey;
+      if (e.key !== ']' && e.key !== '[' && e.key !== 'Escape' && !week) return;
       const at = e.target instanceof HTMLElement ? e.target : null;
       if (at?.closest('input, textarea, select, [contenteditable="true"]')) return;
       if (
         document.querySelector('dialog[open], [role="dialog"], [role="menu"], [role="alertdialog"]')
       )
         return;
+      // Esc and W (two levels): Esc back to the room this week was opened from; W into the day below the band.
+      if (e.key === 'Escape' || week) {
+        if (pending || dayPicking) return;
+        if (week) {
+          if (!shownDay || shownDay.date < now) return;
+          e.preventDefault();
+          openDay(shownDay.date);
+        } else if (levelOf(location.state)?.plannerUp === 'room') {
+          e.preventDefault();
+          void navigate(-1);
+        }
+        return;
+      }
       if (e.key === '[' && !canPrev) return;
       e.preventDefault();
       page(e.key === ']' ? 1 : -1);
@@ -3347,7 +3389,7 @@ function PlannerBoard() {
         bar={{
           ...(shownDay.date > now ? { onPrev: () => goDay(addDaysStr(shownDay.date, -1)) } : {}),
           onNext: () => goDay(addDaysStr(shownDay.date, 1)),
-          onToWeek: () => void navigate(`/planner${overviewSearch(shownDay.date, now)}`),
+          onToWeek: () => toWeek(shownDay.date),
           // A room left open over midnight offers the new today (no jump).
           ...(shownDay.date < now ? { onToday: () => goDay(now) } : {}),
         }}
