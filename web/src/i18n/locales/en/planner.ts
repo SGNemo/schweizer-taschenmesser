@@ -690,6 +690,22 @@ export const planner: Strings['planner'] & PlannerStrings = {
     readFailed: 'The plan could not be read just now. Nothing was applied.',
     failed: 'That did not work just now. Look in the plan for what is already there.',
   },
+  chatAi: {
+    menu: 'Plan with AI …',
+    apply: 'Add to planner',
+    proposalTitle: 'Proposal for your planner',
+    proposalDone: 'Added to the planner',
+    lockedStay: 'Locked tasks stay where they are.',
+    blockers: 'Send blocker labels',
+    blockersHint: 'Off: only how much time is taken goes along.',
+    notes: 'Send day notes',
+    notesHint: 'Off: notes and goals stay on this device.',
+    droppedLater: (n: number) =>
+      n === 1 ? '1 thing from “Next weeks”' : `${n} things from “Next weeks”`,
+    droppedOpen: (n: number) =>
+      n === 1 ? '1 thing from “Still open”' : `${n} things from “Still open”`,
+    droppedDays: (day: string) => `the days from ${day}`,
+  },
   open: {
     empty: 'Nothing open from earlier.',
     was: (day: string) => `was ${day}`,

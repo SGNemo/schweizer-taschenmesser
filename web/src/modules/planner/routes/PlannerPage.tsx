@@ -2111,6 +2111,16 @@ function PlannerBoard() {
     { id: 'paste', label: tPlanner.paste.menu, onSelect: () => setPasting('') },
     // „Plan als Text kopieren“ (P3): only on his tap, only to the clipboard, only titles, days, minutes and the goal.
     { id: 'copy', label: tPlanner.copy.menu, onSelect: () => void copyPlan() },
+    // „Mit KI planen …“: a new chat with the plan attached; nothing is sent before the chat's own preview.
+    ...(states?.chat
+      ? [
+          {
+            id: 'ai',
+            label: tPlanner.chatAi.menu,
+            onSelect: () => void navigate('/chat?attach=planner'),
+          },
+        ]
+      : []),
     // „Woche prüfen“ belongs to the overview; „Tage einteilen“ only as the first start (empty state, welcome card).
     ...(room
       ? []

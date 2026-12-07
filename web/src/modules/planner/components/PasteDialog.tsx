@@ -117,6 +117,8 @@ export function PasteDialog({
   initial,
   goals,
   titles,
+  applyLabel,
+  note,
   onClose,
 }: {
   /** Text pasted into the planner's field: the preview shows at once. */
@@ -124,7 +126,12 @@ export function PasteDialog({
   /** The goals stored on the days in view (date → goal), so the preview knows what a goal line would change. */
   goals: Readonly<Record<string, string>>;
   titles: Record<string, string>;
-  onClose: () => void;
+  /** The confirm button's label (from the chat: „In den Planer übernehmen“); default „Übernehmen“. */
+  applyLabel?: string;
+  /** One calm line above the preview (from the chat: „Feste Aufgaben bleiben, wo sie sind.“). */
+  note?: string;
+  /** `applied`: the confirm button wrote something (one undo entry, from the toast). */
+  onClose: (applied?: boolean) => void;
 }) {
   const p = tPlanner.paste;
   const [text, setText] = useState(initial);
@@ -205,9 +212,9 @@ export function PasteDialog({
       const seen = new Set(toLater.map((k) => k.key));
       const later = now.missing.filter((k) => seen.has(k.key) && !k.locked && k.canLater);
       // Nothing left to write (a sync or another tab did it): say so, then close.
-      if (!(await applyPaste(lines, later, titles, goal)))
-        useUiStore.getState().toast(tPlanner.paste.nothing);
-      onClose();
+      const applied = await applyPaste(lines, later, titles, goal);
+      if (!applied) useUiStore.getState().toast(tPlanner.paste.nothing);
+      onClose(applied);
     } catch {
       setFailed(true);
     } finally {
@@ -240,11 +247,11 @@ export function PasteDialog({
           {p.noWrites}
         </span>
       ) : null}
-      <Button variant="ghost" onClick={onClose}>
+      <Button variant="ghost" onClick={() => onClose(false)}>
         {t.actions.cancel}
       </Button>
       <Button variant="primary" disabled={blocked || busy} onClick={() => void apply()}>
-        {p.apply}
+        {applyLabel ?? p.apply}
       </Button>
     </>
   );
@@ -263,8 +270,9 @@ export function PasteDialog({
     });
 
   return (
-    <Dialog open onClose={onClose} title={p.title} footer={footer} askAfterTyping>
+    <Dialog open onClose={() => onClose(false)} title={p.title} footer={footer} askAfterTyping>
       <div className={styles.body} data-testid="paste-plan">
+        {note ? <p className={styles.note}>{note}</p> : null}
         <TextArea
           label={p.label}
           // W5: the format hint until a plan is read; then the preview shows what it read.

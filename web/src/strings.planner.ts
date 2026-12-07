@@ -563,6 +563,23 @@ export const dePlanner = {
     readFailed: 'Der Plan konnte gerade nicht gelesen werden. Es wurde nichts übernommen.',
     failed: 'Das hat gerade nicht geklappt. Schau im Plan nach, was schon da ist.',
   },
+  /** The plan as chat context (opt-in per chat) and the chat's proposal dialog. */
+  chatAi: {
+    menu: 'Mit KI planen …',
+    apply: 'In den Planer übernehmen',
+    proposalTitle: 'Vorschlag für deinen Planer',
+    proposalDone: 'In den Planer übernommen',
+    lockedStay: 'Feste Aufgaben bleiben, wo sie sind.',
+    blockers: 'Blocker-Texte mitschicken',
+    blockersHint: 'Aus: Es geht nur mit, wie viel Zeit belegt ist.',
+    notes: 'Tagesnotizen mitschicken',
+    notesHint: 'Aus: Notizen und Ziele bleiben auf diesem Gerät.',
+    droppedLater: (n: number) =>
+      n === 1 ? '1 Ding aus „Nächste Wochen“' : `${n} Dinge aus „Nächste Wochen“`,
+    droppedOpen: (n: number) =>
+      n === 1 ? '1 Ding aus „Noch offen“' : `${n} Dinge aus „Noch offen“`,
+    droppedDays: (day: string) => `die Tage ab ${day}`,
+  },
   open: {
     empty: 'Nichts offen von früher.',
     was: (day: string) => `war ${day}`,
