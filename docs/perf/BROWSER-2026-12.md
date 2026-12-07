@@ -2,6 +2,8 @@
 
 Trigger: the built-in browser felt slow (and unintuitive). Task: measure, prove the cause, fix, record before/after. Branch `feat/browser-speed-start`; decision in [modules-desktop-net](../decisions/modules-desktop-net.md).
 
+> **OPEN (not forgotten): Windows measurement of the native request filter.** The section "Update 2026-12-07" at the end has the plan; hand test BR-R8 in [windows/browser.md](../manual-tests/windows/browser.md) tracks it. Until numbers exist, `browser_win.rs` keeps `*` and uncapped `Blocked` events on purpose. Delete this note when the numbers are in the table below.
+
 ## How to repeat
 
 ```
