@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { t } from '@/strings';
 import { tDev } from '@/strings.dev';
+import { dateTimeFormat } from '@/core/i18n/format';
 import { useUiStore } from '@/stores/ui';
 import {
   Badge,
@@ -11,6 +12,7 @@ import {
   Chip,
   Chips,
   DateField,
+  DayDots,
   Dialog,
   EmptyState,
   ErrorState,
@@ -18,12 +20,15 @@ import {
   IconButton,
   ItemList,
   ItemRow,
+  LeadPlate,
+  MetaChips,
   PageHeader,
   Progress,
   Segmented,
   SelectField,
   SelectionBar,
   SkeletonRows,
+  StepDots,
   Switch,
   Tabs,
   TextArea,
@@ -35,6 +40,12 @@ import { ChartSheet } from './ChartSheet';
 import styles from './ComponentSheet.module.css';
 
 const c = tDev.components;
+const p = c.rowPieces;
+/** Short day names of one fixed week (Monday 2026-12-07), from the app's format. */
+const weekMarks = (): string[] => {
+  const f = dateTimeFormat({ weekday: 'short' });
+  return Array.from({ length: 7 }, (_, i) => f.format(new Date(2026, 11, 7 + i)).replace('.', ''));
+};
 const ROWS = [
   { id: 'a', title: c.rowOne, meta: c.rowOneMeta },
   { id: 'b', title: c.rowTwo, meta: c.rowTwoMeta },
@@ -160,6 +171,91 @@ export default function ComponentSheet() {
             />
           ))}
         </ItemList>
+      </section>
+
+      <section className={styles.section} aria-labelledby="cs-row-pieces" data-testid="row-pieces">
+        <h2 id="cs-row-pieces">{p.title}</h2>
+        <p className={styles.intro}>{p.hint}</p>
+        <h3>{p.plates}</h3>
+        <div className={styles.cluster}>
+          <span className={styles.labelled}>
+            <LeadPlate icon="repeat" hue="teal" />
+            {p.plateIcon}
+          </span>
+          <span className={styles.labelled}>
+            <LeadPlate name={p.rowTwo} hue="orchid" />
+            {p.plateInitials}
+          </span>
+          <span className={styles.labelled}>
+            <LeadPlate picture="/pwa-192.png" name="Nemo" hue="ocean" />
+            {p.platePicture}
+          </span>
+          <span className={styles.labelled}>
+            <LeadPlate icon="piggy" ring={64} hue="fern" label={p.plateRingLabel} />
+            {p.plateRing}
+          </span>
+        </div>
+        {/* A module page sets the hue; here the third row's dots take indigo like its plate. */}
+        <div data-hue="indigo">
+          <ItemList label={p.rowsLabel}>
+            <ItemRow
+              title={p.rowOne}
+              lead={<LeadPlate icon="repeat" hue="teal" />}
+              meta={
+                <MetaChips
+                  items={[
+                    { icon: 'calendar', label: p.rowOneDate },
+                    { icon: 'repeat', label: p.rowOneCycle },
+                    { icon: 'wallet', label: p.rowOneAccount },
+                    { icon: 'users', label: p.rowOneNote },
+                  ]}
+                  state={<Badge tone="warning">{p.rowOneState}</Badge>}
+                />
+              }
+              end={<strong>{p.rowOneAmount}</strong>}
+              onOpen={() => undefined}
+            />
+            <ItemRow
+              title={p.rowTwo}
+              lead={<LeadPlate name={p.rowTwo} hue="orchid" ring={80} />}
+              meta={
+                <MetaChips
+                  items={[
+                    { icon: 'cake', label: p.rowTwoDate },
+                    { icon: 'gift', label: p.rowTwoGifts },
+                  ]}
+                />
+              }
+              onOpen={() => undefined}
+            />
+            <ItemRow
+              title={p.rowThree}
+              lead={<LeadPlate icon="sunrise" hue="indigo" />}
+              meta={
+                <span className={styles.labelled}>
+                  <MetaChips items={[{ icon: 'sun', label: p.rowThreeTime }]} />
+                  <StepDots steps={['done', 'done', 'part', 'open', 'open']} />
+                </span>
+              }
+              onOpen={() => undefined}
+            />
+          </ItemList>
+        </div>
+        <h3>{p.steps}</h3>
+        <div className={styles.cluster} data-hue="orchid">
+          <StepDots steps={['done', 'part', 'open']} name={p.stepsName} />
+          <StepDots steps={['done', 'done', 'rest', 'open']} />
+        </div>
+        <h3>{p.days}</h3>
+        <div className={styles.cluster} data-hue="fern">
+          <DayDots
+            days={['done', 'done', 'part', 'rest', 'done', 'open', 'open']}
+            marks={weekMarks()}
+            name={p.daysName}
+          />
+          <DayDots days={['done', 'part', 'open', 'rest']} />
+        </div>
+        <p className={styles.intro}>{p.legend}</p>
       </section>
 
       <section className={styles.section} aria-labelledby="cs-badges">
