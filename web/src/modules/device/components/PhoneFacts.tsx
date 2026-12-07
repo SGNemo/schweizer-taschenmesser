@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { getPlatform } from '@/core/platform';
-import { Ring } from '@/ui';
+import { Icon } from '@/ui';
 import { androidVersion, formatPercent, type Fact } from '../system';
 import { usePhoneBattery } from '../useLive';
+import { BatteryGlyph } from './LiveParts';
 import { PassportSection } from './Passport';
 import styles from './Facts.module.css';
 import { tDevice } from '@/strings.device';
@@ -16,6 +17,9 @@ export default function PhoneFacts() {
   const p = tDevice.passport;
   const battery = usePhoneBattery(true);
   const [version, setVersion] = useState<string | null>(null);
+  // Focus guidelines: the phone starts with the lines; the battery is one tap away and says its level on the button.
+  // A low battery (the one thing here that asks for you) keeps it open.
+  const [opened, setOpened] = useState(false);
   useEffect(() => {
     let alive = true;
     getPlatform()
@@ -28,6 +32,9 @@ export default function PhoneFacts() {
       alive = false;
     };
   }, []);
+  // ≤ 10 %: the warning hue on the fill, with the alert icon beside the words (≤ 20 % stays calm).
+  const low = battery !== null && battery.percent <= 10;
+  const open = low || opened;
   const android = androidVersion(navigator.userAgent);
   const facts: Fact[] = [
     ...(android ? [{ id: 'os', label: p.os, value: `${p.android} ${android}` }] : []),
@@ -38,24 +45,48 @@ export default function PhoneFacts() {
       {battery ? (
         <section className={styles.section} aria-labelledby="device-live" data-testid="device-live">
           <h2 id="device-live" className={styles.head}>
-            {l.title}
+            <button
+              type="button"
+              className={styles.fold}
+              aria-expanded={open}
+              aria-controls="device-live-body"
+              onClick={() => setOpened((o) => !o)}
+              data-testid="device-live-toggle"
+            >
+              <span>{l.title}</span>
+              {open ? null : (
+                <span className={styles.foldValue}>{formatPercent(battery.percent)}</span>
+              )}
+              <Icon name={open ? 'chevronUp' : 'chevronDown'} size={16} />
+            </button>
           </h2>
-          <ul className={styles.tiles}>
-            <li className={styles.tile} data-testid="device-live-battery">
+          <ul className={styles.tiles} id="device-live-body" hidden={!open}>
+            {/* On the phone the battery is the page's main picture: a tile over the full width. */}
+            <li className={styles.tile} data-wide data-testid="device-live-battery">
               <h3 className={styles.tileTitle}>{l.battery}</h3>
               <div className={styles.tileMain}>
-                <Ring
+                <BatteryGlyph
                   percent={battery.percent}
-                  level={battery.percent <= 10 ? 'full' : battery.percent <= 20 ? 'tight' : 'ok'}
-                  size="sm"
-                  label={l.battery}
-                >
-                  {/* The value stands next to the ring. */}
-                  <span />
-                </Ring>
+                  charging={battery.charging}
+                  low={low}
+                  large
+                />
                 <div className={styles.tileText}>
-                  <span className={styles.value}>{formatPercent(battery.percent)}</span>
-                  <p className={styles.sub}>{battery.charging ? l.charging : l.onBattery}</p>
+                  <span className={`${styles.value} ${styles.valueLarge}`}>
+                    {formatPercent(battery.percent)}
+                  </span>
+                  <p className={styles.sub}>
+                    {low ? (
+                      <span className={styles.state} data-tone="warning">
+                        <Icon name="alert" size={16} />
+                        {battery.charging ? l.charging : l.onBattery}
+                      </span>
+                    ) : battery.charging ? (
+                      l.charging
+                    ) : (
+                      l.onBattery
+                    )}
+                  </p>
                 </div>
               </div>
             </li>

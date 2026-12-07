@@ -19,6 +19,14 @@ export const deDevice = {
     pc: 'Aufräumen und große Ordner finden kannst du in „Dieser PC“.',
     pcOpen: '„Dieser PC“ öffnen',
     pcLibrary: '„Dieser PC“ in der Bibliothek einschalten',
+    /** The state scene's dial: one segment per line of the page. */
+    dial: (ok: number, total: number) => `${ok} von ${total} Zeilen in Ordnung`,
+  },
+  /** Names of the thin bars under a line (the words of the line say the value). */
+  meters: {
+    drive: 'Belegter Platz auf dem Systemlaufwerk',
+    nextBackup: 'Weg zum nächsten Backup',
+    storage: 'Anteil am Platz, den Nemo nutzen darf',
   },
   groups: { backup: 'Backup', sync: 'Sync', storage: 'Speicher', app: 'App' },
   nextBackup: {

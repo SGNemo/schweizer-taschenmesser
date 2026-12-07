@@ -35,6 +35,24 @@ export const buildCommit = (): string =>
 export const buildDate = (): string =>
   fromDefine(() => (typeof __BUILD_DATE__ === 'string' ? __BUILD_DATE__ : ''));
 
+/** The app version the build carries (the native shell reports the same one, `tauri.conf.json` reads package.json). */
+const buildVersion = (): string =>
+  fromDefine(() => (typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : ''));
+
+/** What is known without asking the platform (no wait): for the first paint of "Über Nemo". */
+export function aboutInfoNow(): Pick<
+  AboutInfo,
+  'version' | 'commit' | 'buildDate' | 'channel' | 'platform'
+> {
+  return {
+    version: buildVersion(),
+    commit: buildCommit(),
+    buildDate: buildDate(),
+    channel: BUILD_CHANNEL,
+    platform: getPlatform().kind,
+  };
+}
+
 async function installKind(kind: PlatformKind): Promise<InstallKind> {
   if (kind === 'android') return 'apk';
   if (kind === 'desktop') {
@@ -74,3 +92,24 @@ export function versionLabel(info: Pick<AboutInfo, 'version' | 'channel' | 'comm
     ? t.update.settings.devVersion(info.version || '…', info.commit)
     : info.version || '…';
 }
+
+let known: AboutInfo | undefined;
+let reading: Promise<AboutInfo | undefined> | undefined;
+
+/**
+ * Starts reading the facts once per session (again after a failed read) and keeps them: "Über Nemo" shows them without
+ * a wait. The settings call it when they open, so the read is mostly done before the tab is.
+ */
+export function warmAboutInfo(): Promise<AboutInfo | undefined> {
+  reading ??= getAboutInfo().then(
+    (info) => (known = info),
+    () => {
+      reading = undefined;
+      return undefined;
+    },
+  );
+  return reading;
+}
+
+/** The facts once `warmAboutInfo` has read them. */
+export const knownAboutInfo = (): AboutInfo | undefined => known;

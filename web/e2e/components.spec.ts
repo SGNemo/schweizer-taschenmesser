@@ -143,3 +143,42 @@ test.describe('component sheet', () => {
     await expect(page.getByText('Als bezahlt markiert.')).toHaveCount(1);
   });
 });
+
+test.describe('row pieces (package U0)', () => {
+  test('lead plates, at most two meta chips and the dots say their state in one sentence', async ({
+    page,
+  }) => {
+    await ready(page, '/dev/components');
+    const pieces = page.getByTestId('row-pieces');
+    await expect(pieces.getByRole('img', { name: 'Sparziel: 64 %' })).toBeVisible();
+    const row = pieces.getByRole('button', { name: /Streamingdienst/ });
+    await expect(row.getByText('Monatlich')).toBeVisible();
+    await expect(row.getByText('Girokonto')).toHaveCount(0);
+    await expect(row.getByText('+2')).toBeVisible();
+    await expect(row).toHaveAccessibleName(/2 weitere Angaben im Detail/);
+    await expect(
+      pieces.getByRole('img', {
+        name: 'Lesen: An 3 von 7 Tagen erledigt, an 1 Tag teilweise, an 1 Tag Pause',
+      }),
+    ).toBeVisible();
+    // Every plate is 40 px.
+    for (const box of await pieces
+      .locator('[data-face]')
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect())))
+      expect([box.width, box.height]).toEqual([40, 40]);
+  });
+
+  test('"Bilder: Aufgeräumt" keeps a text line: no picture, no arc, the sentence instead of dots', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => localStorage.setItem('tm-pictures', 'tidy'));
+    await ready(page, '/dev/components');
+    const pieces = page.getByTestId('row-pieces');
+    await expect(pieces.locator('img')).toHaveCount(0);
+    await expect(pieces.getByText('64 %')).toBeVisible();
+    await expect(
+      pieces.getByText('Lesen: An 3 von 7 Tagen erledigt, an 1 Tag teilweise, an 1 Tag Pause'),
+    ).toBeVisible();
+    await expect(pieces.locator('[data-state]')).toHaveCount(0);
+  });
+});

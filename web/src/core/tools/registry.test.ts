@@ -14,7 +14,11 @@ import {
   migrateToolIds,
   moveTool,
   orderTools,
+  pinnedTools,
+  reorderPinned,
   toolsSettingsSchema,
+  withPinned,
+  pinnedOfRow,
 } from './layout';
 
 describe('tool registry', () => {
@@ -159,5 +163,66 @@ describe('tool identity v3', () => {
   it('splits the comma separated keyword strings', () => {
     expect(toolKeywords(' a, b ,,c ')).toEqual(['a', 'b', 'c']);
     expect(toolKeywords('')).toEqual([]);
+  });
+});
+
+describe('pinned ids migration', () => {
+  it('migrates pinned legacy ids too: successor in place, dropped ones gone, no duplicates', () => {
+    const out = migrateToolIds(
+      toolsSettingsSchema.parse({
+        enabled: {},
+        order: [],
+        pinned: ['qr', 'scratch', 'hash', 'dev', 'percent', 'calc'],
+      }),
+    );
+    expect(out.pinned).toEqual(['qr', 'dev', 'calc']);
+  });
+
+  it('settings without pinned stay without it after a migration', () => {
+    expect(
+      migrateToolIds(toolsSettingsSchema.parse({ enabled: { hash: true }, order: [] })).pinned,
+    ).toBeUndefined();
+  });
+});
+
+describe('pinned tools', () => {
+  const pick = (...ids: string[]) => ids.map((id) => allTools.find((x) => x.id === id)!);
+  const withPins = (pinned?: string[]) =>
+    toolsSettingsSchema.parse({ enabled: {}, order: [], pinned });
+
+  it('pinnedTools lists the pinned ones that are active, in the pinned order', () => {
+    const active = pick('calc', 'qr', 'dice');
+    expect(pinnedTools(active, withPins(['dice', 'calc'])).map((x) => x.id)).toEqual([
+      'dice',
+      'calc',
+    ]);
+    // not active (off/hidden) and unknown ids are left out; nothing pinned: nothing
+    expect(pinnedTools(active, withPins(['gone', 'qr', 'dev'])).map((x) => x.id)).toEqual(['qr']);
+    expect(pinnedTools(active, withPins())).toEqual([]);
+  });
+
+  it('pinnedOfRow reads the pins of a partial stored row (only what differs from the defaults)', () => {
+    // A row with nothing but `pinned` does not parse as the whole settings: the pins must survive it.
+    expect(pinnedOfRow({ pinned: ['calc'] })).toEqual(['calc']);
+    expect(withPinned(pinnedOfRow({ pinned: ['calc'] }), 'timer', true)).toEqual(['calc', 'timer']);
+    expect(pinnedOfRow({})).toBeUndefined();
+    expect(pinnedOfRow({ pinned: ['calc', 7, null] })).toEqual(['calc']);
+  });
+
+  it('withPinned adds at the end, removes, and never duplicates', () => {
+    expect(withPinned(undefined, 'qr', true)).toEqual(['qr']);
+    expect(withPinned(['qr', 'calc'], 'dice', true)).toEqual(['qr', 'calc', 'dice']);
+    // pinning again moves nothing twice: one entry, at the end
+    expect(withPinned(['qr', 'calc'], 'qr', true)).toEqual(['calc', 'qr']);
+    expect(withPinned(['qr', 'calc'], 'qr', false)).toEqual(['calc']);
+    expect(withPinned(['qr'], 'gone', false)).toEqual(['qr']);
+    expect(withPinned(undefined, 'qr', false)).toEqual([]);
+  });
+
+  it('reorderPinned reorders the shown ones; hidden ids keep their place', () => {
+    expect(reorderPinned(['a', 'b', 'c'], ['c', 'a', 'b'])).toEqual(['c', 'a', 'b']);
+    // "x" (off right now) stays at index 1 while a and c swap
+    expect(reorderPinned(['a', 'x', 'c'], ['c', 'a'])).toEqual(['c', 'x', 'a']);
+    expect(reorderPinned(undefined, ['a'])).toEqual([]);
   });
 });

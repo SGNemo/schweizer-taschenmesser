@@ -48,6 +48,7 @@ export function ToolsPanel() {
   const activeTool = useUiStore((s) => s.activeTool);
   const openTools = useUiStore((s) => s.openTools);
   const closeTools = useUiStore((s) => s.closeTools);
+  const toast = useUiStore((s) => s.toast);
   const tools = useTools();
   const phone = useMediaQuery(PHONE);
   const [focus] = useFocusSettings();
@@ -351,6 +352,20 @@ export function ToolsPanel() {
               <ToolStage
                 key={shown.id}
                 tool={shown}
+                pin={
+                  tools
+                    ? {
+                        pinned: tools.isPinned(shown.id),
+                        onToggle: () => {
+                          const on = !tools.isPinned(shown.id);
+                          void tools.setPinned(shown.id, on);
+                          toast(
+                            on ? t.tools.pin.added(shown.name) : t.tools.pin.removed(shown.name),
+                          );
+                        },
+                      }
+                    : undefined
+                }
                 onDetach={
                   canDetachTool() && !phone
                     ? () => {

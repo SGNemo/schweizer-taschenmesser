@@ -25,6 +25,7 @@ import {
   totalsByProvider,
   totalsOf,
   useUsageRows,
+  type UsageRow,
   type UsageTotals,
 } from '@/core/ai/usage';
 import { numberFormat } from '@/core/i18n/format';
@@ -35,6 +36,7 @@ import { tSettingsConnect } from '@/strings.settingsConnect';
 import { Badge, Button, Icon, IconButton, SelectField, Switch, TextField } from '@/ui';
 import { Card } from '@/ui';
 import { Actions, StateBanner, Step } from './ConnectParts';
+import { PendingSection } from './SettingsLayout';
 import styles from './settings.module.css';
 
 const usd = (n: number) => n.toFixed(4).replace('.', ',');
@@ -428,11 +430,9 @@ function ProviderCard({
   );
 }
 
-function UsageBlock() {
-  const rows = useUsageRows();
+function UsageBlock({ rows }: { rows: UsageRow[] }) {
   const [cleared, setCleared] = useState(false);
   const usageHint = tSettingsConnect.use().ai.stepUsageHint;
-  if (!rows) return null;
   const usage = totalsOf(rows);
   const empty = usage.requests === 0 && usage.cacheHits === 0 && usage.errors === 0;
   return (
@@ -474,8 +474,15 @@ export function AiSection() {
   const s = t.ai.settings;
   const c = tSettingsConnect.use().ai;
 
-  if (!config) return <Card>{null}</Card>;
-  const stats = totalsByProvider(rows ?? []);
+  // The tab waits for the stored config and counts (`TabBody`): read after it was shown, the usage block pushed the
+  // sections below down (layout shift up to 0.05 on Einstellungen → KI).
+  if (!config || !rows)
+    return (
+      <Card>
+        <PendingSection />
+      </Card>
+    );
+  const stats = totalsByProvider(rows);
   const active = config.providers.filter((p) => p.enabled).length;
 
   // Always start from the stored config (not the last render): quick successive changes must not
@@ -536,7 +543,7 @@ export function AiSection() {
             ))}
           </SelectField>
         </Step>
-        <UsageBlock />
+        <UsageBlock rows={rows} />
       </div>
     </Card>
   );

@@ -15,15 +15,26 @@ async function add(page: Page, title: string) {
   await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
 }
 
-/** Opens a view of the page: on a narrow phone a view that does not fit the row is behind „Mehr ▾“ (QA 7 HD4). */
+/**
+ * Opens a view of the page: on a narrow phone a view that does not fit the row is behind „Mehr ▾“ (QA 7 HD4). The
+ * row is measured and folded after it renders (and again when it resizes), so a tab seen now can be folded away
+ * before the click: the choice and the click are retried together, never decided from one `isVisible()`.
+ */
 async function openView(page: Page, name: string) {
   const tab = page.getByRole('button', { name, exact: true });
-  if (!(await tab.isVisible())) {
-    await page.getByTestId('tabs-more').click();
-    await page.getByRole('dialog').getByRole('button', { name, exact: true }).click();
-    return;
-  }
-  await tab.click();
+  const more = page.getByTestId('tabs-more');
+  await expect(tab.or(more).first()).toBeVisible();
+  await expect(async () => {
+    if (await tab.isVisible()) {
+      await tab.click({ timeout: 1_000 });
+      return;
+    }
+    await more.click({ timeout: 1_000 });
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name, exact: true })
+      .click({ timeout: 1_000 });
+  }).toPass();
 }
 
 test.describe('ToDos: views and board (plan group)', () => {

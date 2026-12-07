@@ -19,10 +19,11 @@ describe('next automatic backup', () => {
     expect(nextBackup(true, on, { at: AT, ok: true }, true, AT + 1000)).toEqual({
       state: 'planned',
       at: AT + INTERVAL_MS.daily,
+      from: AT,
     });
     expect(
       nextBackup(true, { ...on, interval: 'weekly' }, { at: AT, ok: true }, true, AT + 1000),
-    ).toEqual({ state: 'planned', at: AT + INTERVAL_MS.weekly });
+    ).toEqual({ state: 'planned', at: AT + INTERVAL_MS.weekly, from: AT });
   });
   it('is due without a run, after a failed run and once the interval is over (same rule as the runner)', () => {
     expect(nextBackup(true, on, undefined, true, AT)).toEqual({ state: 'due' });

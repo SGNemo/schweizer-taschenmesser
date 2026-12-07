@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement, type ReactNode } from 'react';
-import { act, render } from '@testing-library/react';
+import { act, render, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import misc from '@/ui/Misc.module.css';
 import {
@@ -11,6 +11,7 @@ import {
   SETTLE_CAP_MS,
   stagedCards,
   stillLoading,
+  usePackedGrid,
   useGridBuildUp,
 } from './masonry';
 
@@ -194,63 +195,195 @@ describe('packElement: rows always come from heights measured at the written spa
     });
     return { grid, kids };
   }
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.innerHTML = '';
+  });
   const spanOf = (el: HTMLElement) => el.style.gridColumnEnd;
   const rowsOf = (el: HTMLElement) => Number(/span\s+(\d+)/.exec(el.style.gridRowEnd)?.[1]);
 
-  it('a card that takes dead space is measured again at its new span', () => {
-    // A tall card, a wide one beside it, then a card under the wide one with the right column free beside it
-    const wide = (h: number) => (span: number) => (span > 1 ? h : h * 2);
-    const { grid, kids } = gridOf([() => 300, wide(50), (span) => (span > 1 ? 40 : 90)]);
-    // the wide card's class is `span 2` (jsdom: inline before the first pack, as the size class would)
-    kids[1]!.style.gridColumnEnd = 'span 2';
-    // (the CSS span is read with the inline override off: give the class a stand-in)
+  /** The CSS span of each card (jsdom has no stylesheet): what `getComputedStyle` reports for it. */
+  function withNaturalSpans(kids: HTMLElement[], spans: number[]) {
     const original = window.getComputedStyle;
     vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
       const cs = original(el, pseudo);
-      if (el === kids[1])
-        return {
-          ...cs,
-          gridColumnStart: 'auto',
-          gridColumnEnd: 'span 2',
-          display: 'block',
-        } as CSSStyleDeclaration;
-      return cs;
+      const i = kids.indexOf(el as HTMLElement);
+      if (i < 0) return cs;
+      return {
+        ...cs,
+        gridColumnStart: 'auto',
+        gridColumnEnd: `span ${spans[i]}`,
+        display: 'block',
+      } as CSSStyleDeclaration;
     });
+  }
+
+  it('a card that takes dead space is measured again at its new span', () => {
+    // A wide card and a one-column card side by side (40 px), a tall card under them: with the column to its right
+    // taken by nothing it spans all three columns and is only 45 px high there (90 px in one column)
+    const { grid, kids } = gridOf([() => 40, (span) => (span > 1 ? 45 : 90), () => 40]);
+    withNaturalSpans(kids, [2, 1, 1]);
     const rounds = packElement(grid, true);
     expect(rounds).toBe(2);
-    expect(spanOf(kids[2]!)).toBe('span 2');
-    // 40 px measured at span 2 (not the 90 px of one column)
-    expect(rowsOf(kids[2]!)).toBe(40);
+    expect(spanOf(kids[1]!)).toBe('span 3');
+    // 45 px measured at span 3 (not the 90 px of one column)
+    expect(rowsOf(kids[1]!)).toBe(45);
+    // the stretch: the two cards above it reach down to it
+    expect(rowsOf(kids[0]!)).toBe(40);
+    expect(kids[0]!.style.minHeight).toBe('40px');
     expect(grid.hasAttribute('data-packed')).toBe(true);
     clearPack(grid);
     expect(grid.hasAttribute('data-packed')).toBe(false);
-    expect(kids.every((el) => el.getAttribute('style') === '' || !el.style.gridRowEnd)).toBe(true);
-    vi.restoreAllMocks();
+    expect(kids.every((el) => !el.style.gridRowEnd && !el.style.minHeight)).toBe(true);
     grid.remove();
   });
 
   it('when the widening keeps flipping, the pack ends without it, measured at the plain spans', () => {
-    // the first card's height changes with every measurement: the third card's place (and its dead space) flips
+    // the third card's height changes with every measurement (3 cards per measurement): the lower card's place (and
+    // its dead space) flips
     const { grid, kids } = gridOf([
+      () => 40,
+      (span) => (span > 1 ? 45 : 90),
       (_, call) => (Math.floor(call / 3) % 2 ? 300 : 40),
-      () => 50,
-      () => 30,
     ]);
-    const original = window.getComputedStyle;
-    vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
-      const cs = original(el, pseudo);
-      if (el === kids[1])
-        return {
-          ...cs,
-          gridColumnStart: 'auto',
-          gridColumnEnd: 'span 2',
-          display: 'block',
-        } as CSSStyleDeclaration;
-      return cs;
-    });
+    withNaturalSpans(kids, [2, 1, 1]);
     expect(packElement(grid, true)).toBe(PACK_ROUNDS + 1);
-    expect(kids.map(spanOf)).toEqual(['span 1', 'span 2', 'span 1']);
-    vi.restoreAllMocks();
+    expect(kids.map(spanOf)).toEqual(['span 2', 'span 1', 'span 1']);
     grid.remove();
+  });
+});
+
+describe('usePackedGrid with a width probe', () => {
+  type Callback = (entries: unknown[]) => void;
+  let callbacks: Callback[];
+  let observed: Element[][];
+  let frames: FrameRequestCallback[];
+
+  beforeEach(() => {
+    callbacks = [];
+    observed = [];
+    frames = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        private readonly i: number;
+        constructor(cb: Callback) {
+          this.i = callbacks.push(cb) - 1;
+          observed[this.i] = [];
+        }
+        observe(target: Element) {
+          observed[this.i]!.push(target);
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb));
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.body.innerHTML = '';
+  });
+
+  function setup() {
+    const grid = document.body.appendChild(document.createElement('div'));
+    grid.style.gridTemplateColumns = '100px 100px';
+    const probe = document.body.appendChild(document.createElement('div'));
+    const kids = [120, 80].map((h) => {
+      const el = grid.appendChild(document.createElement('div'));
+      el.getBoundingClientRect = () => ({ height: h }) as DOMRect;
+      return el;
+    });
+    renderHook(() => usePackedGrid(grid, true, true, probe));
+    return { grid, kids };
+  }
+  // Observers in the order the hook makes them: the cards' content, the cards, the probe.
+  const observer = (i: 0 | 1 | 2) => callbacks[i]!;
+  /** The next frame starts: the pack's own frame ends (its "fresh" mark is cleared). */
+  const nextFrame = () => {
+    const due = frames.splice(0);
+    for (const f of due) f(0);
+  };
+  const entry = (target: HTMLElement, blockSize: number) => ({
+    target,
+    borderBoxSize: [{ blockSize }],
+    contentRect: { height: blockSize },
+  });
+
+  it('packs before the first paint and writes the stretch', () => {
+    const { grid, kids } = setup();
+    expect(grid.hasAttribute('data-packed')).toBe(true);
+    // the content observer, the card observer, the probe's
+    expect(callbacks).toHaveLength(3);
+    // two columns: both cards stand side by side; each is stretched to the band end (the taller card's 120 px)
+    expect(kids.map((k) => k.style.minHeight)).toEqual(['120px', '120px']);
+  });
+
+  it('a card that is as high as its stretch (inline min-height) schedules no pack', () => {
+    const { kids } = setup();
+    nextFrame();
+    observer(1)([entry(kids[0]!, 120), entry(kids[1]!, 120.5)]);
+    expect(frames).toHaveLength(0);
+  });
+
+  it('a card that is taller than its stretch schedules a pack for the next frame', () => {
+    const { grid, kids } = setup();
+    nextFrame();
+    observer(1)([entry(kids[0]!, 120), entry(kids[1]!, 150)]);
+    expect(frames).toHaveLength(1);
+    grid.removeAttribute('data-pack-rounds');
+    frames.shift()!(0);
+    expect(grid.hasAttribute('data-pack-rounds')).toBe(true);
+  });
+
+  it('a width change on the probe packs at once, without waiting for a frame', () => {
+    const { grid } = setup();
+    nextFrame();
+    grid.removeAttribute('data-pack-rounds');
+    observer(2)([]);
+    expect(grid.hasAttribute('data-pack-rounds')).toBe(true);
+    // the only frame asked for is the one that ends the pack's own frame, no second pack
+    nextFrame();
+    expect(frames).toHaveLength(0);
+  });
+
+  it('content that gets shorter inside a stretched card packs in the next frame', () => {
+    const { grid, kids } = setup();
+    const card = kids[0]!.appendChild(document.createElement('section'));
+    const body = card.appendChild(document.createElement('ul'));
+    observer(2)([]); // a pack (the probe) watches the new content
+    nextFrame();
+    expect(observed[0]).toContain(body);
+    // the first notification only reports the size the pack measured
+    observer(0)([entry(body as HTMLElement, 300)]);
+    expect(frames).toHaveLength(0);
+    observer(0)([entry(body as HTMLElement, 200)]);
+    expect(frames).toHaveLength(1);
+    grid.removeAttribute('data-pack-rounds');
+    nextFrame();
+    expect(grid.hasAttribute('data-pack-rounds')).toBe(true);
+  });
+
+  it('watches through a wrapper with display: contents (it has no box of its own)', () => {
+    const { kids } = setup();
+    const card = kids[0]!.appendChild(document.createElement('section'));
+    const wrapper = card.appendChild(document.createElement('div'));
+    wrapper.style.display = 'contents';
+    const list = wrapper.appendChild(document.createElement('ul'));
+    observer(2)([]);
+    expect(observed[0]).toContain(list);
+    expect(observed[0]).not.toContain(wrapper);
+  });
+
+  it('content sizes in the frame of a pack (its own layout) pack nothing again', () => {
+    const { kids } = setup();
+    const card = kids[0]!.appendChild(document.createElement('section'));
+    const body = card.appendChild(document.createElement('ul'));
+    observer(2)([]);
+    observer(0)([entry(body as HTMLElement, 300)]);
+    // still the frame of that pack: a changed size there is the pack's own layout
+    observer(0)([entry(body as HTMLElement, 200)]);
+    expect(frames).toHaveLength(1); // only the frame that ends the pack's own frame
   });
 });

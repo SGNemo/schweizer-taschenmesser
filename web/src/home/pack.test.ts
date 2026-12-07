@@ -39,22 +39,31 @@ describe('packGrid', () => {
 
   it('a wide card takes the start column with the lowest top', () => {
     const places = packGrid([card(300), card(100), card(100), card(50, 2)], 3, 10);
-    // columns 1 and 2 end at 110: the wide card goes there, not under the tall one
-    expect(places[3]).toEqual({ col: 1, row: 110, rows: 60, span: 2 });
+    // columns 1 and 2 end at 110: the wide card goes there, not under the tall one; the stretch takes it down to the
+    // band's end (310) because nothing stands under it
+    expect(places[3]).toEqual({ col: 1, row: 110, rows: 200, span: 2 });
+    const items = [card(300), card(100), card(100), card(50, 2)];
+    expect(packGrid(items, 3, 10, { stretch: false })[3]).toEqual({
+      col: 1,
+      row: 110,
+      rows: 60,
+      span: 2,
+    });
     noOverlap(places);
   });
 
   it('is stable: a card is placed by the cards before it only', () => {
     const items = [card(120), card(80, 2), card(200), card(60), card(90), card(40)];
     const all = packGrid(items, 3, 8);
-    const plain = { fill: false, deadSpace: false };
+    const plain = { search: false, deadSpace: false, stretch: false };
     const all2 = packGrid(items, 3, 8, plain);
     for (let n = 1; n < items.length; n++)
       expect(packGrid(items.slice(0, n), 3, 8, { ...plain, complete: false })).toEqual(
         all2.slice(0, n),
       );
-    // the default rules change nothing here (no hole to fill, no dead column)
-    expect(all).toEqual(all2);
+    // the order search only moves cards (the first one goes down to close the hole under the wide one) and never overlaps
+    noOverlap(all);
+    expect(all.map((p) => p.span)).toEqual(all2.map((p) => p.span));
   });
 
   it('a full item stands below everything before it, and nothing after it climbs above it', () => {
@@ -90,7 +99,8 @@ describe('packGrid', () => {
 
   it('widened cards are packed with their new span', () => {
     const places = packGrid([card(200, 2), card(100), head(), card(80)], 4, 16);
-    expect(places[1]).toEqual({ col: 2, row: 0, rows: 116, span: 2 });
+    // the widened card is as high as its neighbour: the stretch lifts it from 116 to 216 rows
+    expect(places[1]).toEqual({ col: 2, row: 0, rows: 216, span: 2 });
     expect(places[3]).toEqual({ col: 0, row: 216 + 60, rows: 96, span: 4 });
   });
 
@@ -119,7 +129,7 @@ describe('packGrid', () => {
     }
   });
 
-  it('gap fill: a later one-column card closes the hole under the next wide card', () => {
+  it('order search: a later one-column card goes before the wide card and closes the hole', () => {
     const items = [
       card(300),
       card(100),
@@ -132,33 +142,101 @@ describe('packGrid', () => {
     ];
     const places = packGrid(items, 3, 10);
     noOverlap(places);
-    // the wide card would leave 100 px open over column 1: the 150 px card does not fit there, the 60 px one does
-    expect(places[5]).toEqual({ col: 1, row: 110, rows: 70, span: 1 });
-    expect(places[3]).toEqual({ col: 1, row: 210, rows: 60, span: 2 });
-    // the rest keeps its order: the 150 px card after the wide one
-    expect(places[4]!.row).toBeGreaterThanOrEqual(270);
+    // DOM order would leave 100 px open over column 1 (the wide card on 210); the 60 px card moves before it and
+    // fills the hole under the 100 px card, the wide card then stands on 280
+    expect(places[5]).toEqual({ col: 2, row: 210, rows: 70, span: 1 });
+    expect(places[3]).toEqual({ col: 1, row: 280, rows: 60, span: 2 });
     // never across a heading
+    expect(places[6]!.row).toBe(340);
     expect(places[7]!.row).toBeGreaterThan(places[6]!.row);
-    // without gap fill: plain DOM order, the hole stays
-    expect(packGrid(items, 3, 10, { fill: false })[3]).toEqual({
-      col: 1,
-      row: 210,
-      rows: 60,
-      span: 2,
-    });
-    expect(packGrid(items, 3, 10, { fill: false })[5]!.row).toBeGreaterThan(210);
+    // without the search: plain DOM order, the hole stays (and the heading stands lower)
+    const plain = packGrid(items, 3, 10, { search: false });
+    expect(plain[3]).toMatchObject({ col: 1, row: 210, span: 2 });
+    expect(plain[6]!.row).toBeGreaterThan(places[6]!.row);
+  });
+
+  it('order search: keeps DOM order when no other order closes a hole', () => {
+    const places = packGrid([card(100), card(100), card(100), card(100)], 2, 10);
+    expect(places.map((p) => [p.col, p.row])).toEqual([
+      [0, 0],
+      [1, 0],
+      [0, 110],
+      [1, 110],
+    ]);
+  });
+
+  it('stretch: every column of a band ends on the same row', () => {
+    const items = [
+      card(300),
+      card(100),
+      card(100),
+      card(50, 2),
+      card(70),
+      head(),
+      card(40),
+      card(90),
+    ];
+    const places = packGrid(items, 3, 10);
+    noOverlap(places);
+    const bandEnds = (idx: number[], list: PackPlace[]) =>
+      [0, 1, 2].map((c) =>
+        Math.max(
+          ...idx
+            .map((i) => list[i]!)
+            .filter((p) => p.col <= c && c < p.col + p.span)
+            .map((p) => p.row + p.rows),
+        ),
+      );
+    expect(new Set(bandEnds([0, 1, 2, 3, 4], places)).size).toBe(1);
+    expect(new Set(bandEnds([6, 7], places)).size).toBe(1);
+    // without the stretch the band end is ragged
+    const ragged = packGrid(items, 3, 10, { stretch: false, search: false, deadSpace: false });
+    expect(new Set(bandEnds([0, 1, 2, 3, 4], ragged)).size).toBeGreaterThan(1);
+  });
+
+  it('adding or removing a card still packs without holes', () => {
+    const base = [card(120), card(80), card(200), card(60), card(90), card(150, 2), card(40)];
+    const check = (items: PackItem[]) => {
+      const places = packGrid(items, 3, 8);
+      noOverlap(places);
+      const ends = [0, 1, 2].map((c) =>
+        Math.max(
+          ...places.filter((p) => p.col <= c && c < p.col + p.span).map((p) => p.row + p.rows),
+        ),
+      );
+      expect(new Set(ends).size).toBe(1);
+      // a card reaches down to the next card under it: no gap in any column
+      for (const [i, p] of places.entries()) {
+        const under = places
+          .filter(
+            (q, j) =>
+              j !== i &&
+              q.row >= p.row + p.rows &&
+              q.col < p.col + p.span &&
+              p.col < q.col + q.span,
+          )
+          .map((q) => q.row);
+        if (under.length > 0) expect(p.row + p.rows).toBe(Math.min(...under));
+      }
+    };
+    check(base);
+    check([...base, card(110)]);
+    check([...base, card(30, 3)]);
+    for (let k = 0; k < base.length; k++) check(base.filter((_, i) => i !== k));
   });
 
   it('dead-space widening: a card takes the empty column to its right', () => {
     // "Geld" on 4 columns: Kontostand, Fällige Rechnungen (2), Abos (2), Budgets (2)
     const items = [card(150), card(400, 2), card(300, 2), card(100, 2), head()];
-    const places = packGrid(items, 4, 10);
+    // (the order search is off here: with it the band is reordered and no column stays empty at all)
+    const plain = { search: false };
+    const places = packGrid(items, 4, 10, plain);
     noOverlap(places);
     // column 4 is empty beside the invoices over their whole height: they take it
     expect(places[1]).toEqual({ col: 1, row: 0, rows: 410, span: 3 });
     // the others have a neighbour on their right (or stand at the edge)
     expect(places.map((p) => p.span)).toEqual([1, 3, 2, 2, 4]);
-    expect(packGrid(items, 4, 10, { deadSpace: false })[1]!.span).toBe(2);
+    expect(packGrid(items, 4, 10, { ...plain, deadSpace: false })[1]!.span).toBe(2);
   });
 
   it('dead-space widening needs the whole height free and stays in its band', () => {

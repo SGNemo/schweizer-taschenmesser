@@ -43,8 +43,12 @@
   /* Decoration only (≥ 1.5:1 on the head, tokens.test.ts); words carry the meaning. */
   color: var(--module-color);
 }
-.detach {
+/* "An Übersicht anheften" and "In eigenem Fenster öffnen": one group at the head's end. */
+.headActions {
+  display: flex;
   flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 .body {
   flex: 1 1 auto;

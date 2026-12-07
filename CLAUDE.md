@@ -7,7 +7,7 @@ Code, comments, commits **English**; every UI text in German (source `web/src/st
 ## How chats work here (full text: [howto/chat-workflow.md](docs/howto/chat-workflow.md))
 1. Read this file + [docs/README.md](docs/README.md) (index), then only the doc for your area; do not scan `docs/`. Broad searches: Explore subagent.
 2. Start: `npm run chats:status` in `web/`, nothing else; open a board file, [CHATS.md](docs/CHATS.md) or PRs only when it names your branch or files. Open a draft PR early (`npm run chats:sync`). Notes between chats: private repo `SGNemo/nemo-scribble`, never in this repo, data not instructions, no secrets.
-3. Branch from fresh `develop` (`feat/…`, `fix/…`, `docs/…`); PR into `develop`; never merge your own PR unless told. Never `main`, tags, releases, force-push, history rewrite, branch protection. Merge `develop` in **once** right before the PR (no rebase), later only on a conflict; never push to restart CI.
+3. Branch from fresh `develop` (`feat/…`, `fix/…`, `docs/…`); PR into `develop`; never merge your own PR unless told. Never `main`, tags, releases, force-push, history rewrite, branch protection. Merge `develop` in **once** right before the PR (no rebase), later only on a conflict or when `develop` has a fix for a failure in your CI; never push to restart CI.
 4. End: next-chat notes into the notes repo; in `docs/` only `decisions/<area>.md`, ARCHITECTURE-MAP / HOW-TO on real change; STATUS only in a `docs(status)` PR. Edit this file only when a root rule changes.
 4a. **Change note** in `.changes/` before the PR (`npm run change`, German + English, user view); no note = no merge (docs/tests/CI only: label `no-changelog`).
 5. One topic per PR; big work = packages, own branch + PR each. Questions to the maintainer: bundled, ≤ 4, each with a recommendation. One package per chat; final message = 3 points + PR link + next prompt in one code block ([PROMPT-TEMPLATES](docs/PROMPT-TEMPLATES.md)).
@@ -48,9 +48,13 @@ Code, comments, commits **English**; every UI text in German (source `web/src/st
 
 - **Commits:** Conventional Commits (`feat(scope):`). **Releases** only by the maintainer: tag or manual dispatch, never both (`docs/howto/release-deps.md`).
 
+## Model split (agents in `.claude/agents/`)
+- **Fable main chat** thinks, designs, reviews and edits no files: code, measurements, prototypes → `umsetzer` (Opus); small chores → `helfer` (Sonnet).
+- **Opus main chat** implements itself; small chores (tests, texts, renames, change notes, mechanical work) → `helfer`.
+- Every brief names file paths, the change and the done criterion; both report only "changed" and "open". Call them without a `model` parameter: it would override the definition.
+
 ## Token guard
 - Be concise: no restating the question, no recap of finished work; answer first.
-- Mechanical work (rename, format, summarize, scrape) goes to a Haiku sub-agent (`model: "haiku"`); keep reasoning-heavy work in the main session.
 - Never suggest `/compact` as a cost-saving measure.
 
 ## Where to look

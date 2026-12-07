@@ -694,10 +694,16 @@ export function Progress({
   outline,
   valueText,
   thin,
+  minFill,
 }: {
   value: number;
   max: number;
   label: string;
+  /**
+   * 0–1: the least share drawn for a value above zero, so a trace (0.1 MB of a large quota) never looks like an empty
+   * track. Only the drawing: the announced value stays the real one.
+   */
+  minFill?: number;
   /** 4 px instead of 8 px: a quiet bar in a list row (the card "Geld"). */
   thin?: boolean;
   /**
@@ -743,7 +749,9 @@ export function Progress({
           over === 'hatch' ? styles.progressHatch : '',
           tone === 'warning' ? styles.progressWarn : '',
         ].join(' ')}
-        style={{ transform: `scaleX(${pct / 100})` }}
+        style={{
+          transform: `scaleX(${value > 0 && minFill ? Math.max(minFill, pct / 100) : pct / 100})`,
+        }}
       />
     </div>
   );

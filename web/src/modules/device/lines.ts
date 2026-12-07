@@ -20,6 +20,21 @@ import { tLanSync } from '@/strings.lanSync';
 import { hubState, mainDrive, nextBackup, type HubState, type NextBackup } from './logic';
 import { tDevice } from '@/strings.device';
 
+/**
+ * A line of this page. `plain` = the state is neither good nor bad, only a fact ("Aus", "Von Hand", "Erlaubt"): the
+ * page's badge shows the line's own icon instead of a check (module-local; the settings never read it).
+ */
+export type DeviceLine = StatusLine & { plain?: boolean };
+
+/** How the page's badge and dial show a line: `look` needs a look, `missing` = not made yet, `fine`, `plain` fact. */
+export type LineMood = 'look' | 'missing' | 'fine' | 'plain';
+export const moodOf = (l: DeviceLine): LineMood =>
+  l.attention ? 'look' : l.missing ? 'missing' : l.plain ? 'plain' : 'fine';
+
+/** Same levels as the drive bars of "Laufwerke": warning from 85 %, danger from 95 %. */
+export const driveTone = (usedPercent: number): 'warning' | 'danger' | undefined =>
+  usedPercent >= 95 ? 'danger' : usedPercent >= 85 ? 'warning' : undefined;
+
 /** A title of the settings ("Windows blockiert den Abgleich.") as a state word: without its full stop. */
 const withoutStop = (text: string): string => text.replace(/\.$/, '');
 
@@ -31,7 +46,7 @@ const line = (
   status: string,
   context: string,
   attention = false,
-): StatusLine => ({
+): DeviceLine => ({
   id,
   icon,
   to,
@@ -43,12 +58,12 @@ const line = (
 });
 
 /** The line while its read is on the way: no state yet, nothing marked. */
-const pending = (id: string, icon: StatusLine['icon'], to: string, title: string): StatusLine => ({
+const pending = (id: string, icon: StatusLine['icon'], to: string, title: string): DeviceLine => ({
   ...line(id, icon, to, title, '', ''),
   loading: true,
 });
 
-export function useNextBackupLine(): StatusLine | undefined {
+export function useNextBackupLine(): DeviceLine | undefined {
   const d = tDevice.nextBackup;
   const supported = getPlatform().isNative;
   const { value: next, done } = useRead<NextBackup>(async () => {
@@ -73,7 +88,7 @@ export function useNextBackupLine(): StatusLine | undefined {
           : next.state === 'due'
             ? [d.due, d.dueContext]
             : [formatTimestamp(next.at), d.plannedContext];
-  return line(
+  const out = line(
     'next-backup',
     'calendarDays',
     to,
@@ -82,9 +97,22 @@ export function useNextBackupLine(): StatusLine | undefined {
     context,
     next.state === 'no-passphrase',
   );
+  // "Von Hand" and "Nicht geplant" are facts; a planned run carries the way from the last run to it.
+  if (next.state === 'manual' || next.state === 'off') return { ...out, plain: true };
+  if (next.state === 'planned' && next.at > next.from)
+    return {
+      ...out,
+      meter: {
+        value: Math.max(0, Math.min(now(), next.at) - next.from),
+        max: next.at - next.from,
+        label: tDevice.meters.nextBackup,
+        text: status,
+      },
+    };
+  return out;
 }
 
-export function useLanHubLine(): StatusLine | undefined {
+export function useLanHubLine(): DeviceLine | undefined {
   const d = tDevice.hub;
   const l = tLanSync.use();
   const platform = getPlatform();
@@ -117,10 +145,14 @@ export function useLanHubLine(): StatusLine | undefined {
                   ? d.failedContext
                   : d.offContext,
             ];
-  return line('hub', 'wifi', '/settings/sync', d.title, status, context, hub.state === 'failed');
+  return {
+    ...line('hub', 'wifi', '/settings/sync', d.title, status, context, hub.state === 'failed'),
+    // Only a listening hub is "good"; off or held off by the network is a fact.
+    plain: hub.state !== 'listening' && hub.state !== 'failed',
+  };
 }
 
-export function useDriveLine(): StatusLine | undefined {
+export function useDriveLine(): DeviceLine | undefined {
   const d = tDevice.drive;
   const platform = getPlatform();
   const here = platform.kind === 'desktop' && platform.disk.supported;
@@ -131,17 +163,25 @@ export function useDriveLine(): StatusLine | undefined {
   if (!done) return pending('drive', 'disk', to, d.title);
   if (!drive) return undefined;
   // Sizes only: no drive letter, label, model or folder.
-  return line(
-    'drive',
-    'disk',
-    to,
-    d.title,
-    d.free(formatBytes(drive.freeBytes)),
-    d.context(formatBytes(drive.totalBytes)),
-  );
+  const status = d.free(formatBytes(drive.freeBytes));
+  const context = d.context(formatBytes(drive.totalBytes));
+  const used = Math.max(0, drive.totalBytes - drive.freeBytes);
+  const tone = driveTone(Math.round((used / drive.totalBytes) * 100));
+  return {
+    ...line('drive', 'disk', to, d.title, status, context),
+    // A filling drive is a fact the bar shows (warning colour from 85 %), not a point that needs a look.
+    plain: tone !== undefined,
+    meter: {
+      value: used,
+      max: drive.totalBytes,
+      tone,
+      label: tDevice.meters.drive,
+      text: `${status} ${context}`,
+    },
+  };
 }
 
-export function useAutostartLine(): StatusLine | undefined {
+export function useAutostartLine(): DeviceLine | undefined {
   const d = tDevice.autostart;
   const platform = getPlatform();
   const here = platform.kind === 'desktop' && platform.desktop.supported;
@@ -149,18 +189,25 @@ export function useAutostartLine(): StatusLine | undefined {
   const { value: on, done } = useRead(here ? () => platform.desktop.autostart() : undefined);
   if (!done) return pending('autostart', 'play', to, d.title);
   if (on === undefined) return undefined;
-  return line('autostart', 'play', to, d.title, on ? d.on : d.off, on ? d.onContext : d.offContext);
+  return {
+    ...line('autostart', 'play', to, d.title, on ? d.on : d.off, on ? d.onContext : d.offContext),
+    plain: true,
+  };
 }
 
-export function useNetworkLine(): StatusLine {
+export function useNetworkLine(): DeviceLine {
   const d = tDevice.network;
   const blocked = useNetLog((s) => s.blocked);
-  return line(
-    'network',
-    'network',
-    settingsPath('verbindungen', 'network'),
-    d.title,
-    blocked ? d.blocked : d.open,
-    blocked ? d.blockedContext : d.openContext,
-  );
+  // "Erlaubt" or "Gesperrt": the user's choice, a fact either way.
+  return {
+    plain: true,
+    ...line(
+      'network',
+      'network',
+      settingsPath('verbindungen', 'network'),
+      d.title,
+      blocked ? d.blocked : d.open,
+      blocked ? d.blockedContext : d.openContext,
+    ),
+  };
 }

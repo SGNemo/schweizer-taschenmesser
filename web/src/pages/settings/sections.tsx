@@ -1528,6 +1528,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
   {
     id: 'model-licenses',
     category: 'ueber',
+    deferred: true,
     maturity: 'stable',
     order: 55,
     get title() {
@@ -1684,6 +1685,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
   {
     id: 'legal-imprint',
     category: 'ueber',
+    deferred: true,
     maturity: 'stable',
     order: 42,
     get title() {
@@ -1697,6 +1699,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
   {
     id: 'legal-privacy',
     category: 'ueber',
+    deferred: true,
     maturity: 'stable',
     order: 44,
     get title() {
@@ -1710,6 +1713,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
   {
     id: 'licenses',
     category: 'ueber',
+    deferred: true,
     maturity: 'stable',
     order: 50,
     get title() {
@@ -1723,6 +1727,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
   {
     id: 'diagnostics',
     category: 'ueber',
+    deferred: true,
     maturity: 'stable',
     order: 60,
     get title() {
@@ -1744,6 +1749,7 @@ export const CORE_SECTIONS: readonly SettingsSectionDef[] = [
   {
     id: 'device-reset',
     category: 'ueber',
+    deferred: true,
     maturity: 'stable',
     order: 70,
     get title() {

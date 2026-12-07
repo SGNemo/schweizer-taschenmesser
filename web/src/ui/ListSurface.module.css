@@ -49,6 +49,8 @@
   font-size: var(--text-meta);
   color: var(--text-3);
 }
-.panelLineDone .panelText {
+/* Done: quiet ink for text and meta alike, no line through (the tick says it too). */
+.panelLineDone .panelText,
+.panelLineDone .panelMeta {
   color: var(--text-3);
 }

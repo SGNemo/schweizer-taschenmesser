@@ -1,0 +1,16 @@
+[package]
+name = "taschenmesser-window-state"
+version = "0.1.0"
+authors = ["SGNemo"]
+description = "Size, place and maximised state of the main window across starts: what to keep, how to read it back and where the window may open again. Pure; no Tauri, no logging, no unsafe."
+edition = "2021"
+rust-version = "1.77"
+publish = false
+
+[lib]
+name = "window_state"
+
+[dependencies]
+# The versions the shell already locks: no new library in the app.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

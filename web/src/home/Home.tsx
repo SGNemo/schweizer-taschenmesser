@@ -107,6 +107,7 @@ import {
   writeSectionState,
   type SectionId,
 } from './areaSections';
+import { PinnedTools } from './PinnedTools';
 import { gridColumns, SETTLE_CAP_MS, stagedCards, useGridBuildUp, usePackedGrid } from './masonry';
 
 import styles from './Home.module.css';
@@ -424,7 +425,10 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   );
   // Each card's "wide place" (0-common "Measures"), known before the first paint and kept current: the page
   // container's width, the viewport and the card's size – one flag for the wrapper, `pictureKinds`, the CSS and the widget.
-  const pageWide = usePageWide(gridEl);
+  // An empty, zero-high element as wide as the grid: its width alone (`usePackedGrid`, `usePageWide`), so a window or
+  // sidebar change packs before the paint and the grid's own height never feeds back.
+  const [probeEl, setProbeEl] = useState<HTMLDivElement | null>(null);
+  const pageWide = usePageWide(probeEl ?? gridEl);
   // Skyline packing on two columns and more (`masonry.ts`, `pack.ts`): no holes beside a taller card; the edit mode
   // drags on the plain CSS grid. The last band is widened only once every card is mounted.
   const gridClass = [
@@ -436,7 +440,7 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     calm && shown.length === 1 ? styles.single : '',
   ].join(' ');
   // the class is the grid's shape (the cockpit's columns, sections): a change re-packs before the paint
-  usePackedGrid(gridEl, !editing, mounted.length === shown.length, gridClass);
+  usePackedGrid(gridEl, !editing, mounted.length === shown.length, probeEl, gridClass);
   const wideOf = (e: Entry) => isWidePlace(effectiveSize(e, e.key, layout), pageWide, desktop);
 
   const sensors = useSensors(
@@ -603,6 +607,8 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
         />
       )}
 
+      {/* Tools pinned at the tool (`PinnedTools.tsx`): nothing pinned, nothing shown. */}
+      {cockpit || editing ? null : <PinnedTools />}
       {cockpit ? null : (
         <>
           <WelcomeCard />
@@ -639,6 +645,7 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
           }}
         >
           {editing ? <p className={styles.hint}>{t.homeEdit.pinNote}</p> : null}
+          <div ref={setProbeEl} className={styles.widthProbe} aria-hidden="true" />
           <OverviewBlocksContext.Provider value={blocks}>
             <HiddenWidgetsContext.Provider value={layout.hidden}>
               <SortableContext items={mounted.map((e) => e.key)} strategy={rectSortingStrategy}>

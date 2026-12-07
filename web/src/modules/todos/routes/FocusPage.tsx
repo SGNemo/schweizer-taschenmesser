@@ -26,7 +26,7 @@ import { now, pad2 } from '@/core/time/now';
 import { undoableWithToast } from '@/core/undo/withToast';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
-import { Button, Checkbox, EmptyState, Skeleton, TextField } from '@/ui';
+import { Button, DoneTick, EmptyState, Skeleton, TextField } from '@/ui';
 import { beginFocus, focusMinutesFor, focusPath } from '../focus';
 import { proposeSteps } from '../stepTemplates';
 import { listRepo, setDone, taskRepo } from '../repo';
@@ -203,10 +203,11 @@ export default function FocusPage() {
           <ul className={styles.steps}>
             {steps.map((s) => (
               <li key={s.id} className={styles.step}>
-                <Checkbox
+                <DoneTick
                   label={s.title}
+                  labelVisible
                   checked={s.done}
-                  onChange={(e) => toggleStep(s.id, e.target.checked)}
+                  onChange={(on) => toggleStep(s.id, on)}
                 />
               </li>
             ))}
@@ -266,10 +267,11 @@ export default function FocusPage() {
         <ul className={styles.steps}>
           {steps.map((s) => (
             <li key={s.id} className={styles.step}>
-              <Checkbox
+              <DoneTick
                 label={s.title}
+                labelVisible
                 checked={s.done}
-                onChange={(e) => toggleStep(s.id, e.target.checked)}
+                onChange={(on) => toggleStep(s.id, on)}
               />
             </li>
           ))}

@@ -34,6 +34,16 @@
 .grid[data-packed] > * {
   margin-bottom: var(--grid-gap);
 }
+/* Stretch (`pack.ts`, rule 3): a card gets an inline `min-height` down to the next item under it or its band's end, and
+   its card fills it, so no hole is left. The packer takes it off while it measures (`masonry.ts`). */
+.grid[data-packed] > .widget > section {
+  flex-grow: 1;
+}
+/* As wide as the grid, no height (`usePackedGrid`): its size changes with the width only. */
+.widthProbe {
+  height: 0;
+  align-self: stretch;
+}
 /* Build-up (`masonry.ts`): a card that mounts is laid out but not painted until every card of its step has its
    content, so they appear together at their own heights; nothing inside may set `visibility: visible`. The row
    below the grid waits for the grid. No motion: they are simply there. */

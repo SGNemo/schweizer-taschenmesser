@@ -48,12 +48,18 @@ const snapshot = async () =>
         .map(async (x) => [x.name, await x.toArray()]),
     ),
   );
-/** The step once „Werte ausblenden“ is read (off): its open line and its prefilled sum show the amount. */
+/**
+ * The step once „Werte ausblenden“ is read (off): its open line and its prefilled sum show the amount. Both are
+ * waited for: they read the switch each on their own, so the line can show the amount while the sum is still empty
+ * – `userEvent.clear` on that empty field changes nothing, and the late prefill then lands before the typed digits
+ * („84,3010“, an invalid sum: no write, no way back to the plan).
+ */
 const findStep = async () => {
   const dialog = await screen.findByRole('dialog', { name: 'Stadtwerke bezahlt?' });
-  await waitFor(() =>
-    expect(within(dialog).getByTestId('pay-step-open')).toHaveTextContent(/84,30/),
-  );
+  await waitFor(() => {
+    expect(within(dialog).getByTestId('pay-step-open')).toHaveTextContent(/84,30/);
+    expect(within(dialog).getByLabelText(/Gezahlte Summe/)).toHaveValue('84,30');
+  });
   return dialog;
 };
 const events: string[] = [];

@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import { Button, Checkbox, Dialog, FormActions } from '@/ui';
+import { Button, Dialog, DoneTick, FormActions } from '@/ui';
 import { markDone } from '../actions';
 import { allStepsDone, doneSteps, stepsOf, toggleStepPatch, type StoredRoutine } from '../logic';
 import { routineRepo } from '../repo';
@@ -85,15 +85,16 @@ function Steps({
       <fieldset className={styles.steps}>
         <legend className="sr-only">{tRoutines.run.steps}</legend>
         {steps.map((s, i) => (
-          <Checkbox
+          <DoneTick
             key={s.id}
+            labelVisible
             label={s.text}
             checked={done.has(s.id)}
             // The first open step has the focus: Space ticks it, Tab goes on.
             data-autofocus={
               !done.has(s.id) && steps.findIndex((x) => !done.has(x.id)) === i ? true : undefined
             }
-            onChange={(e) => void toggle(s.id, e.target.checked)}
+            onChange={(checked) => void toggle(s.id, checked)}
           />
         ))}
       </fieldset>

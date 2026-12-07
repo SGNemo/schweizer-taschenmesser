@@ -29,7 +29,7 @@ _[Gesamt-Index](../../MANUAL-TESTS.md)_
 | [Tresor](tresor.md) | 24 | KS-1–SEC-12 |
 | [Browser-Erweiterung](browser-erweiterung.md) | 14 |  |
 | [Notizen](notizen.md) | 2 |  |
-| [Browser](browser.md) | 40 | BR-B1–BR-B8 |
+| [Browser](browser.md) | 44 | BR-B1–BR-B8 |
 | [Downloads und Torrent](downloads-und-torrent.md) | 17 | ZO-D13–TO-D12 |
 | [Dieser PC](dieser-pc.md) | 50 | PC-A1–DV-V6 |
 | [Werkzeuge](werkzeuge.md) | 6 |  |

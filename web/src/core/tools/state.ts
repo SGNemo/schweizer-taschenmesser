@@ -1,4 +1,4 @@
-import { useSettings } from '@/core/settings/settings';
+import { updateSettings, useSettings } from '@/core/settings/settings';
 import { useUiStore } from '@/stores/ui';
 import { allTools } from './registry';
 import {
@@ -7,7 +7,11 @@ import {
   migrateToolIds,
   moveTool,
   orderTools,
+  pinnedOfRow,
+  pinnedTools,
+  reorderPinned,
   toolsSettingsSchema,
+  withPinned,
   TOOLS_SCOPE,
   type ToolsSettings,
 } from './layout';
@@ -45,6 +49,13 @@ export interface ToolsState {
   move(id: string, dir: -1 | 1): Promise<void>;
   /** Saves a complete new order (drag and drop). */
   reorder(order: string[]): Promise<void>;
+  /** The tools pinned to the overview that show (on and listed), in the quick bar's order. */
+  pinned: ToolManifest[];
+  isPinned(id: string): boolean;
+  /** Pins a tool to the end of the overview's quick bar, or takes it out. */
+  setPinned(id: string, on: boolean): Promise<void>;
+  /** Saves the quick bar's new order (`ids`: the shown tools, dragged). */
+  reorderPinned(ids: string[]): Promise<void>;
 }
 
 export function useTools(): ToolsState | undefined {
@@ -54,12 +65,28 @@ export function useTools(): ToolsState | undefined {
   const values = migrateToolIds(stored);
   const listed = visibleTools({ showPreview, saved: values });
   const all = orderTools(listed, values);
+  const active = activeTools(listed, values);
   return {
     all,
-    active: activeTools(listed, values),
+    active,
     saved: values,
     setEnabled: (id, on) => patch({ enabled: { ...values.enabled, [id]: on } }),
     reorder: (order) => patch({ order }),
+    pinned: pinnedTools(active, values),
+    isPinned: (id) => (values.pinned ?? []).includes(id),
+    // From the stored list inside the settings queue: two quick toggles never undo each other.
+    setPinned: (id, on) =>
+      updateSettings(
+        TOOLS_SCOPE,
+        (v) => ({ pinned: withPinned(pinnedOfRow(v), id, on) }),
+        DEFAULT_TOOLS,
+      ),
+    reorderPinned: (ids) =>
+      updateSettings(
+        TOOLS_SCOPE,
+        (v) => ({ pinned: reorderPinned(pinnedOfRow(v), ids) }),
+        DEFAULT_TOOLS,
+      ),
     move: (id, dir) =>
       patch({
         order: moveTool(

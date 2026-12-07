@@ -10,7 +10,7 @@ import { today as todayNow } from '@/core/time/now';
 import { UndoReplayError } from '@/core/undo';
 import { t } from '@/strings';
 import { useUiStore } from '@/stores/ui';
-import { Button, Card, Checkbox, Icon, IconButton, PageHeader } from '@/ui';
+import { Button, Card, DoneTick, Icon, IconButton, PageHeader } from '@/ui';
 import { doneMany, moveMany, spreadRest, takeOffMany } from '../actions';
 import { useAbilities } from '../components/rowMenu';
 import {
@@ -346,11 +346,11 @@ export function PassView() {
           <legend className={styles.legend}>{legend}</legend>
           {rows.map((r) => (
             <div className={styles.row} key={r.itemKey} data-pass-row={r.itemKey}>
-              <Checkbox
-                tone="neutral"
+              <DoneTick
                 label={r.title}
+                labelVisible
                 checked={checked.has(r.itemKey)}
-                onChange={(e) => onTick(r.itemKey, e.currentTarget.checked)}
+                onChange={(on) => onTick(r.itemKey, on)}
               />
               <span className={styles.meta}>
                 {r.late

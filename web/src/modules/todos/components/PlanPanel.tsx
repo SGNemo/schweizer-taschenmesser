@@ -14,7 +14,7 @@ import {
 import type { PlanPanelProps } from '@/core/modules/types';
 import { undoableWithToast } from '@/core/undo/withToast';
 import { t } from '@/strings';
-import { Checkbox, PanelLine, PanelLines } from '@/ui';
+import { DoneTick, PanelLine, PanelLines } from '@/ui';
 import { markAct } from '@/ui/scene';
 import { setChecklistLine, setDone, taskRepo } from '../repo';
 import { tPlanner } from '@/strings.planner';
@@ -45,13 +45,10 @@ export default function TodoPlanPanel({ id, compact }: PlanPanelProps) {
         <PanelLine
           done={task.done}
           tick={
-            <Checkbox
-              tone="neutral"
+            <DoneTick
               label={t.planner.row.doneName(task.title)}
-              labelHidden
               checked={!!task.done}
-              onChange={(e) => {
-                const done = e.target.checked;
+              onChange={(done) => {
                 const word = done ? tTodos.markedDone : tTodos.markedOpen;
                 if (done) markAct('todos');
                 void undoableWithToast(word, word, () => setDone(task, done));
@@ -75,12 +72,10 @@ export default function TodoPlanPanel({ id, compact }: PlanPanelProps) {
               key={c.id}
               done={c.done}
               tick={
-                <Checkbox
-                  tone="neutral"
+                <DoneTick
                   label={tPlanner.panel.tick(c.text)}
-                  labelHidden
                   checked={c.done}
-                  onChange={(e) => void tickChecklist(task.id, c.id, e.target.checked)}
+                  onChange={(on) => void tickChecklist(task.id, c.id, on)}
                 />
               }
             >
