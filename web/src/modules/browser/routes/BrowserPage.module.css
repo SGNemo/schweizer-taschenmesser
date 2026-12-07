@@ -302,13 +302,11 @@
   flex-wrap: wrap;
 }
 
-/* ---- Start view: hero, tiles, foot (one centred column) ---- */
+/* ---- Start view: hero, tiles, foot (one column) ---- */
 .start {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  max-width: 64rem;
-  margin: 0 auto;
   padding: var(--space-2) 0 var(--space-4);
 }
 /* Desktop: mark, heading and field on one row (the tiles start high); below 900 px they stack. */
@@ -365,10 +363,9 @@
 }
 .heroForm {
   display: flex;
-  flex: 1 1 24rem;
+  flex: 0 1 40rem;
   gap: var(--space-2);
   align-items: center;
-  max-width: 40rem;
   text-align: left;
 }
 @media (max-width: 899px) {
