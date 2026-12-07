@@ -44,6 +44,14 @@ export default function ChatPage() {
   const [query, setQuery] = useState('');
   const [archived, setArchived] = useState(false);
   const creating = useRef(false);
+  /** False once the page is gone: a chat created after an await is then not opened (no state on an unmounted page). */
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const states = useModuleStates();
   /** The chat a module just opened with its data attached: its composer starts prefilled, „Daten anhängen“ on. */
   const [attached, setAttached] = useState<string>();
@@ -138,7 +146,9 @@ export default function ChatPage() {
     }
     creating.current = true;
     void newThread(attachParam)
-      .then((row) => open(row.id))
+      .then((row) => {
+        if (mounted.current) open(row.id);
+      })
       .finally(() => {
         creating.current = false;
       });
