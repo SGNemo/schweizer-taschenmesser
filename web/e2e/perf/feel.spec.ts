@@ -25,6 +25,12 @@ import { startSeeded } from '../seed/guards';
  * (`…-stable`) that samples the bounding rects of the cards every frame: `rectLast` = the last frame in which any
  * rect changed, `rectFrames` = frames with a change (kept apart: reading rects each frame forces layouts of its own).
  *
+ * Above full HD (`wideRun`; the root font size steps there: 16 px, 18 px from 2240 px, 20 px from 3000 px, tokens.css):
+ * window drags 1280→1580 and 2000→2560 px (30 steps each, `stepMed`/`stepP95`/`stepMax` per step), jumps 1600×900 ↔
+ * 2560×1440 and sidebar off/on at 1920 and 2560 px, each on the overview, calendar, finance and settings.
+ * `rootChanges` = distinct root font sizes seen in the scenario (drags: read once per step after the step's frame
+ * is timed; jumps and sidebar: before the trigger and at settled).
+ *
  * Clock: the seed helpers fix the date with `page.clock.setFixedTime`, which also replaces `performance`,
  * `requestAnimationFrame` (timer-driven, 16 ms) and friends. The probe keeps the native ones and puts rAF and
  * `performance` back after the seed start, so frames are real frames for the app and the probe; `Date` stays fixed.
@@ -46,6 +52,10 @@ const PHONE = { width: 412, height: 915 };
 const PHONE_ROTATED = { width: 915, height: 412 };
 const MODULES = ['calendar', 'finance', 'mail'] as const;
 const GRID = '[data-testid="home-grid"]';
+/** Pages of the scenarios above full HD (`wideRun`). */
+const WIDE_PAGES = ['overview', 'calendar', 'finance', 'settings'] as const;
+const JUMP_SMALL = { width: 1600, height: 900 };
+const JUMP_BIG = { width: 2560, height: 1440 };
 
 const wanted = (name: string) => !ONLY || ONLY.some((o) => name === o || name.startsWith(o));
 
@@ -870,6 +880,130 @@ async function desktopRun(c: Ctx) {
     await quiet(page, 'h1');
     await fullscreen(c, id, DESKTOP, FULL, RECTS_PAGE);
   }
+  // 9 around and above full HD
+  await wideRun(c);
+}
+
+/** Root font size of the document (px). */
+const rootPx = (page: Page) =>
+  page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+
+async function openWidePage(page: Page, id: (typeof WIDE_PAGES)[number]) {
+  if (id === 'overview') return openOverview(page);
+  await page.goto(`/${id}`);
+  await expect(page.locator('main h1').first()).toBeVisible({ timeout: 30_000 });
+  await quiet(page, 'h1');
+}
+
+/**
+ * A window drag in `steps` equal steps from `from` to `to` px wide (as `resize-drag-overview`): per step the time from
+ * the resize to the second frame after it. The root font size is read after that frame is timed (one style read of a
+ * clean document, outside the step's time) and counted as `rootChanges`.
+ */
+async function drag(
+  c: Ctx,
+  name: string,
+  extra: string,
+  [from, to, height]: readonly [number, number, number],
+  steps = 30,
+) {
+  const { page } = c;
+  await page.setViewportSize({ width: from, height });
+  await quiet(page, extra);
+  const times: number[] = [];
+  const roots = new Set<number>([await rootPx(page)]);
+  await measure(c, name, { first: 'now' }, async () => {
+    for (let i = 1; i <= steps; i++) {
+      const t = await page.evaluate(() => (window as unknown as { __feel: Feel }).__feel.now());
+      await page.setViewportSize({ width: Math.round(from + ((to - from) * i) / steps), height });
+      const [done, root] = await page.evaluate(
+        () =>
+          new Promise<[number, number]>((r) => {
+            const f = (window as unknown as { __feel: Feel }).__feel;
+            f.raf(() =>
+              f.raf(() => {
+                const at = f.now();
+                r([at, parseFloat(getComputedStyle(document.documentElement).fontSize)]);
+              }),
+            );
+          }),
+      );
+      times.push(done - t);
+      roots.add(root);
+    }
+  });
+  const s = c.raw[name]!.at(-1)!;
+  const sorted = [...times].sort((a, b) => a - b);
+  s.stepMed = Math.round(sorted[Math.floor(sorted.length / 2)]!);
+  s.stepP95 = Math.round(sorted[Math.floor(sorted.length * 0.95)]!);
+  s.stepMax = Math.round(sorted.at(-1)!);
+  s.rootChanges = roots.size;
+}
+
+/** `measure` with the root font size read before the trigger and at settled (`rootChanges`). */
+async function measureRoot(
+  c: Ctx,
+  name: string,
+  o: Arm & { extra?: string },
+  trigger: () => Promise<void>,
+) {
+  const before = await rootPx(c.page);
+  const s = await measure(c, name, o, trigger);
+  s.rootChanges = new Set([before, await rootPx(c.page)]).size;
+}
+
+/** Sidebar off and on at one window size; starts (and ends) with the wide sidebar. */
+async function sidebarToggle(
+  c: Ctx,
+  id: string,
+  vp: { width: number; height: number },
+  extra: string,
+) {
+  const { page } = c;
+  await page.setViewportSize(vp);
+  const expand = page.getByRole('button', { name: 'Seitenleiste ausklappen' });
+  if (await expand.isVisible()) await expand.click();
+  await quiet(page, extra);
+  await measureRoot(c, `sidebar-off-${vp.width}-${id}`, { first: 'input', extra }, () =>
+    page.getByRole('button', { name: 'Einklappen', exact: true }).click(),
+  );
+  await measureRoot(c, `sidebar-on-${vp.width}-${id}`, { first: 'input', extra }, () =>
+    expand.click(),
+  );
+}
+
+/** Scenarios around and above full HD, where the root font size steps (see the header). */
+async function wideRun(c: Ctx) {
+  const { page } = c;
+  for (const id of WIDE_PAGES) {
+    const extra = id === 'overview' ? 'grid' : 'h1';
+    const names = [
+      `drag-1280-${id}`,
+      `drag-2000-${id}`,
+      `jump-2560-on-${id}`,
+      `jump-2560-off-${id}`,
+      ...[1920, 2560].flatMap((w) => [`sidebar-off-${w}-${id}`, `sidebar-on-${w}-${id}`]),
+    ];
+    if (!names.some(wanted)) continue;
+    await page.setViewportSize(DESKTOP);
+    await openWidePage(page, id);
+    if (wanted(`drag-1280-${id}`)) await drag(c, `drag-1280-${id}`, extra, [1280, 1580, 800]);
+    if (wanted(`drag-2000-${id}`)) await drag(c, `drag-2000-${id}`, extra, [2000, 2560, 1200]);
+    if (wanted(`jump-2560-on-${id}`) || wanted(`jump-2560-off-${id}`)) {
+      await page.setViewportSize(JUMP_SMALL);
+      await quiet(page, extra);
+      await measureRoot(c, `jump-2560-on-${id}`, { first: 'resize', extra }, () =>
+        page.setViewportSize(JUMP_BIG),
+      );
+      await measureRoot(c, `jump-2560-off-${id}`, { first: 'resize', extra }, () =>
+        page.setViewportSize(JUMP_SMALL),
+      );
+    }
+    for (const vp of [FULL, JUMP_BIG])
+      if (wanted(`sidebar-off-${vp.width}-${id}`) || wanted(`sidebar-on-${vp.width}-${id}`))
+        await sidebarToggle(c, id, vp, extra);
+  }
+  await page.setViewportSize(DESKTOP);
 }
 
 async function phoneRun(c: Ctx) {
@@ -925,6 +1059,7 @@ const NUM_KEYS = [
   'framesOver33',
   'commits',
   'renderedTotal',
+  'rootChanges',
 ];
 
 const med = (xs: number[]) => {
@@ -995,6 +1130,7 @@ function printTable(kind: string, summary: Record<string, Record<string, unknown
         ? `frame p95 ${cell(s, 'frameP95')} max ${cell(s, 'frameMax')} >33:${cell(s, 'framesOver33')}`
         : '',
       s.idbOps ? `idb ${cell(s, 'idbOps')}` : '',
+      s.rootChanges ? `root ${cell(s, 'rootChanges')}` : '',
       s.capped ? `capped ${String(s.capped)}` : '',
     ]
       .filter(Boolean)

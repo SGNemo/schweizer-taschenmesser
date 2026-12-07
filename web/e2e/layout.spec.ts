@@ -112,12 +112,12 @@ for (const vp of VIEWPORTS) {
       expect(narrow.pageWidth).toBeLessThanOrEqual(100 * narrow.rem + 1);
     });
 
-    test('the root size grows with the screen (16 px up to 1920 px, 20 px at 3440 px)', async ({
+    test('the root size grows with the screen in steps (16 px, 18 px from 2240 px, 20 px from 3000 px)', async ({
       page,
     }) => {
       await prepare(page);
       const { rem } = await metrics(page);
-      expect(rem).toBeCloseTo(Math.min(20, Math.max(16, 16 + (vp.width - 1920) * 0.0026)), 0);
+      expect(rem).toBe(vp.width >= 3000 ? 20 : vp.width >= 2240 ? 18 : 16);
     });
 
     test('home: widgets of one size class in one row band are equally tall', async ({ page }) => {
