@@ -435,6 +435,17 @@
     padding-top: var(--space-3);
   }
 }
+/* Phone: three smaller tiles a row (the picture keeps 16:10), one line each for the title and the site. */
+@media (max-width: 480px) {
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-1);
+  }
+  .tileLabel {
+    --clamp-lines: 1;
+    overflow-wrap: anywhere;
+  }
+}
 /* The whole tile is one button: no frame, no shadow; hover is a tone step. */
 .tile {
   display: flex;

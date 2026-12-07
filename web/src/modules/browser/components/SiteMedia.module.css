@@ -10,6 +10,16 @@
   background: color-mix(in srgb, var(--module-color) 14%, var(--surface));
   color: var(--text);
 }
+/* Dark: the hue is mixed into a dark paper, so it needs a stronger share to read as a plate (the light ink
+   stays well above AA on it). */
+@supports (color: light-dark(white, black)) {
+  .media {
+    background: light-dark(
+      color-mix(in srgb, var(--module-color) 14%, var(--surface)),
+      color-mix(in srgb, var(--module-color) 32%, var(--surface))
+    );
+  }
+}
 /* A private tab: no hue, a quiet recess. */
 .mediaPlain {
   background: var(--surface-2);
@@ -20,7 +30,8 @@
   object-fit: cover;
 }
 .monogram {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--text-2xl);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
 }
