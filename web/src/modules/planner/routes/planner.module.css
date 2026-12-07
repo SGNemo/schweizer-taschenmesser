@@ -12,20 +12,14 @@
   gap: var(--space-4);
   min-width: 0;
 }
-/* A level's content (two levels: the week above, the day inside it): the same rhythm as the column. On a change of
-   the level it arrives from the side it lies on – into the day from the right, up to the week from the left; once,
-   transform and opacity only, never on another day of the room (the box stays mounted). */
-.level {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
-}
-.levelIntoDay {
+/* Two levels (the week above, the day inside it): on a change of the level its content arrives from the side it lies
+   on – into the day from the right, up to the week from the left. `data-arrive` is set on the column for the arrival
+   only (the page clears it when the animation ends); the field above never moves. Transform and opacity only. */
+.main[data-arrive='day'] > .room {
   --level-from: var(--space-2);
   animation: levelIn var(--dur) var(--ease-out) backwards;
 }
-.levelUpToWeek {
+.main[data-arrive='week'] > :is(.bandRow, .bandRow + *, .sheet) {
   --level-from: calc(-1 * var(--space-2));
   animation: levelIn var(--dur) var(--ease-out) backwards;
 }
@@ -40,18 +34,12 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .levelIntoDay,
-  .levelUpToWeek {
+  .main[data-arrive] > * {
     animation: none;
   }
 }
-:global(:root[data-motion='reduce']) .levelIntoDay,
-:global(:root[data-motion='reduce']) .levelUpToWeek {
+:global(:root[data-motion='reduce']) .main[data-arrive] > * {
   animation: none;
-}
-/* The band's title row and the band: one group. */
-.bandGroup {
-  min-width: 0;
 }
 /* Wide, and nothing stands beside it: the column keeps the width it has next to the context column (the same
    token), left-aligned with the head's title. */
@@ -1629,6 +1617,10 @@ button.roomToWeek:hover:not(:disabled) {
   .roomSpacer {
     display: none;
   }
+  /* The step the bar needs below it is taken from the column's gap above it (the page head keeps its air). */
+  .room {
+    margin-top: calc(-1 * var(--space-2));
+  }
   .roomDate {
     min-width: 0;
     margin: 0 0 0 var(--space-1);
@@ -1648,8 +1640,7 @@ button.roomToWeek:hover:not(:disabled) {
     /* the groups take the column's width, also when they hold little */
     align-items: stretch;
     gap: var(--space-5);
-    /* the bar's date row brings its own air */
-    padding-top: 0;
+    padding-top: var(--space-2);
   }
   .roomCol {
     display: contents;

@@ -2,6 +2,7 @@ import { getISOWeek } from 'date-fns';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useLocation, useNavigate } from 'react-router';
 import {
+  type AnimationEvent,
   type FormEvent,
   type MouseEvent,
   type ReactNode,
@@ -2868,18 +2869,21 @@ function PlannerBoard() {
   };
 
   // Two levels (week above, the day inside it): a change of the level lets its content arrive from the side it lies on –
-  // into the day from the right, back up to the week from the left. Never on arrival, never on another day of the room
-  // or a data update (the wrapper stays mounted); transform and opacity only, off with reduced motion (CSS).
+  // into the day from the right, back up to the week from the left (`data-arrive` on the column, CSS on its children;
+  // the field never moves). Set for the arrival only and cleared when it ends, so nothing mounted later, no other day
+  // of the room and no data update animates; transform and opacity only, off with reduced motion (CSS).
   const levelKind = room ? 'room' : overview ? 'overview' : undefined;
-  const [level, setLevel] = useState<{ kind?: string; moved: boolean }>({
+  const [level, setLevel] = useState<{ kind?: string; arrive?: 'day' | 'week' }>({
     kind: levelKind,
-    moved: false,
   });
   if (levelKind && level.kind !== levelKind)
-    setLevel({ kind: levelKind, moved: level.kind !== undefined });
-  const levelClass = level.moved
-    ? `${styles.level} ${room ? styles.levelIntoDay : styles.levelUpToWeek}`
-    : styles.level;
+    setLevel({
+      kind: levelKind,
+      ...(level.kind !== undefined ? { arrive: room ? 'day' : 'week' } : {}),
+    });
+  const endArrival = (e: AnimationEvent<HTMLDivElement>) => {
+    if (level.arrive && e.animationName.includes('levelIn')) setLevel({ kind: level.kind });
+  };
 
   // A mode change (room ⇄ overview, another day of the room) moves the focus to the day's heading and says the mode
   // once – never on arrival (the field keeps its first focus), never to the top of the app (A11Y „Structure“).
@@ -3603,6 +3607,9 @@ function PlannerBoard() {
                 className={
                   wide && !hasContext && !room ? `${styles.main} ${styles.mainAlone}` : styles.main
                 }
+                data-arrive={level.arrive}
+                onAnimationEnd={endArrival}
+                onClickCapture={room ? undefined : onOverviewClick}
               >
                 {/* Reading order = DOM order: field → room, or field → band → sheet → context. The field is first in the
               column in both, there from the first paint, and never moves under the typing hand (U01, QA 7 P6). The
@@ -3616,168 +3623,149 @@ function PlannerBoard() {
 
                 {/* The tabs are there while something is open from earlier (or that tab is shown): an empty „Noch
               offen“ is no control worth a row – on the phone it would push the field under the bottom bar. */}
-                {room ? (
-                  <div className={levelClass} data-testid="level-day">
-                    {roomBody}
-                  </div>
+                {room ? roomBody : null}
+                {!room && (openRows.length > 0 || tab === 'open') ? tabs : null}
+
+                {!room && showWeekLink && tab !== 'open' ? (
+                  <p className={styles.weekLink} data-testid="week-check-link">
+                    <button
+                      type="button"
+                      className={styles.textLink}
+                      onClick={() => setChecking(true)}
+                    >
+                      {tPlanner.weekLink.label}
+                    </button>
+                    <IconButton
+                      label={tPlanner.weekLink.dismiss}
+                      onClick={() => void setMeta(WEEK_CHECK_KEY, monday)}
+                    >
+                      <Icon name="close" size={16} />
+                    </IconButton>
+                  </p>
                 ) : null}
-                {room ? null : (
-                  <div
-                    className={levelClass}
-                    data-testid="level-week"
-                    onClickCapture={onOverviewClick}
-                  >
-                    {!room && (openRows.length > 0 || tab === 'open') ? tabs : null}
 
-                    {!room && showWeekLink && tab !== 'open' ? (
-                      <p className={styles.weekLink} data-testid="week-check-link">
-                        <button
-                          type="button"
-                          className={styles.textLink}
-                          onClick={() => setChecking(true)}
-                        >
-                          {tPlanner.weekLink.label}
-                        </button>
-                        <IconButton
-                          label={tPlanner.weekLink.dismiss}
-                          onClick={() => void setMeta(WEEK_CHECK_KEY, monday)}
-                        >
-                          <Icon name="close" size={16} />
-                        </IconButton>
-                      </p>
-                    ) : null}
-
-                    {room ? null : previewAbove}
-                    {room ? null : tab === 'open' ? (
-                      openBlock
-                    ) : (
+                {room ? null : previewAbove}
+                {room ? null : tab === 'open' ? (
+                  openBlock
+                ) : (
+                  <>
+                    {bandDays && bandTiles && data ? (
                       <>
-                        {bandDays && bandTiles && data ? (
-                          <>
-                            {passOn ? (
-                              <HintLine
-                                icon="checklist"
-                                testId="pass-offer"
-                                text={tPlanner.pass.offer}
-                                action={{ label: tPlanner.pass.title, onClick: openPass }}
-                                close={{
-                                  label: tPlanner.routines.offerClose,
-                                  onClick: dismissPass,
-                                }}
-                              />
-                            ) : null}
-                            <div className={styles.bandGroup}>
-                              {bandRow}
-                              {grid ? (
-                                <WeekGrid
-                                  days={bandDays}
-                                  picked={shownDate}
-                                  today={data.today}
-                                  onPick={(d) => pick(d, true)}
-                                  drop
-                                />
-                              ) : (
-                                <WeekBand
-                                  days={bandTiles}
-                                  picked={shownDate}
-                                  onPick={(d) => pick(d, true)}
-                                  today={data.today}
-                                  drop
-                                  {...(phone
-                                    ? {}
-                                    : {
-                                        onNext: () => page(1),
-                                        ...(canPrev ? { onPrev: () => page(-1) } : {}),
-                                      })}
-                                />
-                              )}
-                            </div>
-                          </>
-                        ) : (
-                          <div className={styles.bandPending} aria-hidden="true" />
-                        )}
-
-                        {!wide ? <LateRow rows={late} renderRow={renderLate} /> : null}
-
-                        {shownDay && dayPicking === shownDay.date ? daySelection(shownDay) : null}
-                        {shownDay && days ? (
-                          <DayPage
-                            key={shownDay.date}
-                            // The goal line and the start point live in the room (CONCEPT §2).
-                            top={openLineNode}
-                            foot={waitingBlock}
-                            day={shownDay}
-                            tomorrow={days[1]?.date === shownDay.date}
-                            renderRow={(row, next) => renderRow(row, shownDay, next)}
-                            renderBlocker={(b) => renderBlocker(b, shownDay)}
-                            onEditDay={() => setSheetDate(shownDay.date)}
-                            // While choosing („Auswählen“, „Nur das hier …“) every row of the day is in reach.
-                            thenOpen={
-                              thenOpen ||
-                              dayPicking === shownDay.date ||
-                              (!!revealThen && shownDay.rows.some((r) => r.itemKey === revealThen))
-                            }
-                            choosing={dayPicking === shownDay.date}
-                            onThenToggle={(open) => {
-                              setRevealThen(undefined);
-                              void setMeta(phone ? THEN_NARROW_KEY : THEN_WIDE_KEY, open);
-                            }}
-                            empty={emptySheet}
-                            // „Rest verteilen“ only where something can go (a day of dated turns and locks alone has nothing).
-                            onRest={
-                              shownDay.isToday && shownDay.rows.some(movable)
-                                ? () => void showRest()
-                                : undefined
-                            }
-                            // Only where something can go: a day over its time by fixed blocks, turns or locks alone has no link.
-                            onSpread={
-                              shownDay.rows.some(movable)
-                                ? () => void showSpread(shownDay)
-                                : undefined
-                            }
-                            // QA 7 P5: „Nur das hier …“ where the over line is, not only in the day's ⋯.
-                            onKeep={
-                              tab === 'plan' && shownDay.rows.some(canMove)
-                                ? () => startKeep(shownDay.date)
-                                : undefined
-                            }
-                            hints={dayHints(shownDay)}
-                            {...(shownDay.date >= now ? { titleRef } : {})}
-                            // „Tag öffnen“ in the day's head (LOOK §2), the phone's page ⋯ beside it.
-                            headEnd={
-                              shownDay.date >= now || phone ? (
-                                <>
-                                  {shownDay.date >= now ? openDayButton(shownDay) : null}
-                                  {phone ? pageMenuButton : null}
-                                </>
-                              ) : undefined
-                            }
-                            dayEnd={
-                              data && dayEndOf(data.settings)
-                                ? dayEndLabel(dayEndOf(data.settings)!)
-                                : undefined
-                            }
-                            onSwipe={
-                              phone
-                                ? (dir) => {
-                                    const at = days.findIndex((d) => d.date === shownDay.date);
-                                    const to = days[at + dir];
-                                    if (to) pick(to.date);
-                                  }
-                                : undefined
-                            }
+                        {passOn ? (
+                          <HintLine
+                            icon="checklist"
+                            testId="pass-offer"
+                            text={tPlanner.pass.offer}
+                            action={{ label: tPlanner.pass.title, onClick: openPass }}
+                            close={{ label: tPlanner.routines.offerClose, onClick: dismissPass }}
+                          />
+                        ) : null}
+                        {bandRow}
+                        {grid ? (
+                          <WeekGrid
+                            days={bandDays}
+                            picked={shownDate}
+                            today={data.today}
+                            onPick={(d) => pick(d, true)}
+                            drop
                           />
                         ) : (
-                          <DayPageLoading />
+                          <WeekBand
+                            days={bandTiles}
+                            picked={shownDate}
+                            onPick={(d) => pick(d, true)}
+                            today={data.today}
+                            drop
+                            {...(phone
+                              ? {}
+                              : {
+                                  onNext: () => page(1),
+                                  ...(canPrev ? { onPrev: () => page(-1) } : {}),
+                                })}
+                          />
                         )}
-
-                        {/* A training whose day passed unlogged: asked once, quietly, under today's sheet only. */}
-                        {shownDay?.isToday && data ? (
-                          <PassedTrainings today={data.today} titles={titles} />
-                        ) : null}
                       </>
+                    ) : (
+                      <div className={styles.bandPending} aria-hidden="true" />
                     )}
-                  </div>
+
+                    {!wide ? <LateRow rows={late} renderRow={renderLate} /> : null}
+
+                    {shownDay && dayPicking === shownDay.date ? daySelection(shownDay) : null}
+                    {shownDay && days ? (
+                      <DayPage
+                        key={shownDay.date}
+                        // The goal line and the start point live in the room (CONCEPT §2).
+                        top={openLineNode}
+                        foot={waitingBlock}
+                        day={shownDay}
+                        tomorrow={days[1]?.date === shownDay.date}
+                        renderRow={(row, next) => renderRow(row, shownDay, next)}
+                        renderBlocker={(b) => renderBlocker(b, shownDay)}
+                        onEditDay={() => setSheetDate(shownDay.date)}
+                        // While choosing („Auswählen“, „Nur das hier …“) every row of the day is in reach.
+                        thenOpen={
+                          thenOpen ||
+                          dayPicking === shownDay.date ||
+                          (!!revealThen && shownDay.rows.some((r) => r.itemKey === revealThen))
+                        }
+                        choosing={dayPicking === shownDay.date}
+                        onThenToggle={(open) => {
+                          setRevealThen(undefined);
+                          void setMeta(phone ? THEN_NARROW_KEY : THEN_WIDE_KEY, open);
+                        }}
+                        empty={emptySheet}
+                        // „Rest verteilen“ only where something can go (a day of dated turns and locks alone has nothing).
+                        onRest={
+                          shownDay.isToday && shownDay.rows.some(movable)
+                            ? () => void showRest()
+                            : undefined
+                        }
+                        // Only where something can go: a day over its time by fixed blocks, turns or locks alone has no link.
+                        onSpread={
+                          shownDay.rows.some(movable) ? () => void showSpread(shownDay) : undefined
+                        }
+                        // QA 7 P5: „Nur das hier …“ where the over line is, not only in the day's ⋯.
+                        onKeep={
+                          tab === 'plan' && shownDay.rows.some(canMove)
+                            ? () => startKeep(shownDay.date)
+                            : undefined
+                        }
+                        hints={dayHints(shownDay)}
+                        {...(shownDay.date >= now ? { titleRef } : {})}
+                        // „Tag öffnen“ in the day's head (LOOK §2), the phone's page ⋯ beside it.
+                        headEnd={
+                          shownDay.date >= now || phone ? (
+                            <>
+                              {shownDay.date >= now ? openDayButton(shownDay) : null}
+                              {phone ? pageMenuButton : null}
+                            </>
+                          ) : undefined
+                        }
+                        dayEnd={
+                          data && dayEndOf(data.settings)
+                            ? dayEndLabel(dayEndOf(data.settings)!)
+                            : undefined
+                        }
+                        onSwipe={
+                          phone
+                            ? (dir) => {
+                                const at = days.findIndex((d) => d.date === shownDay.date);
+                                const to = days[at + dir];
+                                if (to) pick(to.date);
+                              }
+                            : undefined
+                        }
+                      />
+                    ) : (
+                      <DayPageLoading />
+                    )}
+
+                    {/* A training whose day passed unlogged: asked once, quietly, under today's sheet only. */}
+                    {shownDay?.isToday && data ? (
+                      <PassedTrainings today={data.today} titles={titles} />
+                    ) : null}
+                  </>
                 )}
 
                 {/* Not wide: the context follows the sheet in the one column. */}
