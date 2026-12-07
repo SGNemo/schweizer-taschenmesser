@@ -45,6 +45,10 @@
   align-items: center;
   gap: var(--space-2);
 }
+.titlePending {
+  /* The height of the title row of a playing track: its menu button is a touch target. */
+  min-height: var(--touch);
+}
 .titleMenu {
   margin-inline-start: auto;
 }
