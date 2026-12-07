@@ -2589,6 +2589,7 @@ export const de = {
         upcomingEmpty: 'In den nächsten 30 Tagen wird nichts abgebucht.',
         upcomingSum: (n: number) =>
           n === 1 ? '1 Abbuchung, zusammen' : `${n} Abbuchungen, zusammen`,
+        upcomingCount: (n: number) => (n === 1 ? '1 Abbuchung ·' : `${n} Abbuchungen ·`),
         yearTitle: 'Was kostet mich das im Jahr',
         moreInYear: (n: number, amount: string) =>
           n === 1 ? `Dazu 1 weiteres Abo: ${amount}` : `Dazu ${n} weitere Abos: zusammen ${amount}`,
@@ -2602,6 +2603,8 @@ export const de = {
       perYearShort: (amount: string) => `${amount} im Jahr`,
       deadlines: {
         title: 'Kündigungsfristen',
+        soonLabel: 'Fristen, die bald enden',
+        decide: 'Entscheiden',
         none: 'In den nächsten 90 Tagen endet keine Kündigungsfrist.',
         by: (date: string) => `Kündigen bis ${date}`,
         otherwise: (amount: string, date: string) => `sonst ${amount} am ${date}`,
@@ -4491,9 +4494,9 @@ export const de = {
       widgetAction: 'Browser öffnen',
     },
     settings: {
-      tabPreview: 'Vorschaubilder für offene Tabs',
+      tabPreview: 'Vorschaubilder für Tabs und Kacheln',
       tabPreviewHelp:
-        'Lädt für jeden offenen Tab Titel und Vorschaubild der Seite erneut, ohne Anmeldung und Cookies. Die Seite erfährt dadurch einen zweiten Aufruf. Private Tabs sind nie dabei. Standard: aus.',
+        'Nemo lädt jede Seite einmal mehr, ohne Anmeldung und Cookies, um ihr Vorschaubild zu lesen, und behält eine kleine Kopie auf diesem Gerät. Die Seite erfährt dadurch einen zweiten Aufruf. Private Tabs sind nie dabei. Standard: aus.',
       engine: 'Suchmaschine',
       engineCustom: 'Eigene Adresse',
       customUrl: 'Eigene Such-Adresse',

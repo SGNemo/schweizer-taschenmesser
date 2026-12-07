@@ -19,6 +19,17 @@ export const blockruleSchema = z.object({
   value: z.string().min(1),
 });
 
+/**
+ * The preview picture of one address (start tiles, tab overview). Device-local cache, only written while
+ * the preview setting is on: a small re-encoded copy (`data:image/webp` or `data:image/jpeg`, at most
+ * 320×200 and 40 KB), never the bytes the site sent. See `lib/previews.ts`.
+ */
+export const previewSchema = z.object({
+  url: z.string().min(1),
+  image: z.string().startsWith('data:image/'),
+});
+
 export type Bookmark = z.output<typeof bookmarkSchema>;
 export type HistoryEntry = z.output<typeof historySchema>;
 export type BlockRule = z.output<typeof blockruleSchema>;
+export type Preview = z.output<typeof previewSchema>;

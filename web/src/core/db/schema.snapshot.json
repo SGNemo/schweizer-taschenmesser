@@ -1,5 +1,5 @@
 {
-  "version": 41,
+  "version": 42,
   "stores": {
     "_aiCache": "key, createdAt",
     "_aiUsage": "++id, at",
@@ -20,6 +20,7 @@
     "browser_blockrule": "id, updatedAt, createdAt",
     "browser_bookmark": "id, updatedAt, createdAt",
     "browser_history": "id, updatedAt, createdAt",
+    "browser_preview": "id, updatedAt, createdAt, url",
     "budgets_budget": "id, updatedAt, categoryId",
     "budgets_deposit": "id, updatedAt, goalId, date",
     "budgets_goal": "id, updatedAt, deadline",

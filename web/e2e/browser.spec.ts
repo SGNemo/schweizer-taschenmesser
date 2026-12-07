@@ -77,7 +77,15 @@ test('start page is accessible; an address opens a tab, a search term searches',
   await expect(page.getByText('Wohin soll es gehen?')).toBeVisible();
   await expect(page.getByText('Kein vollwertiger Browser')).toBeVisible();
   await audit(page, 'start page');
-  await page.getByRole('button', { name: 'Neuer Tab' }).click();
+  // No tab yet: no tab row ("+" is not needed, the field opens a tab); "⋯" sits in the hero row.
+  await expect(page.getByTestId('tab-strip')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Neuer Tab' })).toHaveCount(0);
+  await expect(menu(page)).toHaveAttribute('aria-expanded', 'false');
+  await menu(page).click();
+  await expect(menu(page)).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Escape');
+  await expect(menu(page)).toBeFocused();
+  await expect(menu(page)).toHaveAttribute('aria-expanded', 'false');
   await go(page, 'example.org');
   await expect(page.getByRole('button', { name: /Testseite example\.org/ })).toBeVisible();
   expect(await calls(page)).toContain('open:1:normal:https://example.org/');
@@ -157,6 +165,21 @@ test('bookmark star saves the page and the list opens it again', async ({ page }
   await audit(page, 'bookmarks');
 });
 
+test('the side panel and its sub views are accessible', async ({ page }) => {
+  await go(page, 'https://example.org/a');
+  await expect(page.getByRole('button', { name: /Testseite example\.org/ })).toBeVisible();
+  await menu(page).click();
+  await expect(menu(page)).toHaveAttribute('aria-expanded', 'true');
+  await audit(page, 'side panel open');
+  await page.getByRole('button', { name: 'Lesezeichen', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Lesezeichen' })).toBeVisible();
+  await audit(page, 'side panel: bookmarks');
+  await page.getByRole('button', { name: 'Zurück zum Menü' }).click();
+  await page.getByRole('button', { name: 'Verlauf', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Verlauf' })).toBeVisible();
+  await audit(page, 'side panel: history');
+});
+
 test('private tab opens without stored data and leaves no history', async ({ page }) => {
   await menu(page).click();
   await page.getByRole('button', { name: 'Neuer privater Tab' }).click();
@@ -183,10 +206,12 @@ test('blocker panel lists third-party servers and saves an own rule', async ({ p
 test('the tab strip carries the module hue; the tab overview lists every tab as a card', async ({
   page,
 }) => {
-  await expect(page.getByTestId('tab-strip')).toBeVisible();
-  await page.getByRole('button', { name: 'Neuer Tab' }).click();
   await go(page, 'example.org');
+  await expect(page.getByTestId('tab-strip')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Neuer Tab' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Testseite example\.org/ })).toBeVisible();
+  // "Alle Tabs anzeigen" lives in the side panel's menu ("⋯"), group „Browser".
+  await menu(page).click();
   await page.getByRole('button', { name: 'Alle Tabs anzeigen' }).click();
   await expect(page.getByRole('heading', { name: 'Offene Tabs' })).toBeVisible();
   await expect(page.getByTestId('tab-card')).toHaveCount(1);
