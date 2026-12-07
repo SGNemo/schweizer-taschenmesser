@@ -89,6 +89,7 @@ export default function DesktopBrowser() {
   const active = useActiveTab();
   const { activeId } = active;
   const tab = active.has && activeId !== null ? { ...active, id: activeId } : null;
+  const noTabs = useBrowserTabs((s) => s.tabs.length === 0);
   const pausedHosts = useBrowserTabs((s) => s.pausedHosts);
   const offer = useBrowserTabs((s) => s.offer);
   const [view, setView] = useState<View>('page');
@@ -264,10 +265,17 @@ export default function DesktopBrowser() {
   };
 
   /** Closes the side panel; the focus goes back to "⋯" when it was inside the panel. */
+  const refocusMore = useRef(false);
   const closePanel = () => {
     setPanel(null);
-    moreButton.current?.focus();
+    // After the render: without tabs on a narrow window "⋯" moves from the tab row back into the hero.
+    refocusMore.current = panel !== null;
   };
+  useLayoutEffect(() => {
+    if (panel || !refocusMore.current) return;
+    refocusMore.current = false;
+    moreButton.current?.focus();
+  }, [panel]);
   // Esc while the focus is in the browser's chrome or panel closes the panel.
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Escape' && panel && !e.defaultPrevented) {
@@ -281,6 +289,22 @@ export default function DesktopBrowser() {
   const onStart = !tab || (!tab.opened && !tab.error && !tab.held);
   const showToolbar = !onStart || view !== 'page';
 
+  // No tab, and the start view is in sight: no tab row ("+" is not needed, the field opens a tab); "⋯" sits at
+  // the end of the hero row instead. Otherwise (tabs, the overview, a narrow window with the panel over the
+  // area) the tab row carries it as before. One button either way, so the focus finds it again on Esc.
+  const moreInHero = noTabs && view === 'page' && !(phone && panel);
+  const moreMenu = (
+    <IconButton
+      ref={moreButton}
+      label={tBrowser.toolbar.menu}
+      aria-expanded={!!panel}
+      aria-controls={panel ? SIDE_PANEL_ID : undefined}
+      onClick={() => setPanel(panel ? null : 'menu')}
+    >
+      <Icon name="more" />
+    </IconButton>
+  );
+
   const panelTitle: Record<Panel, string> = {
     menu: tBrowser.toolbar.menu,
     bookmarks: tBrowser.bookmarks.title,
@@ -293,20 +317,12 @@ export default function DesktopBrowser() {
     <div className={styles.root} onKeyDown={onKeyDown}>
       <PageTitle title={t.browser.meta.name} />
       <div className={styles.chrome}>
-        <div className={styles.tabRow}>
-          <TabStrip onPick={pickTab} onNew={() => newTab()} />
-          <span className={styles.tabRowEnd}>
-            <IconButton
-              ref={moreButton}
-              label={tBrowser.toolbar.menu}
-              aria-expanded={!!panel}
-              aria-controls={panel ? SIDE_PANEL_ID : undefined}
-              onClick={() => setPanel(panel ? null : 'menu')}
-            >
-              <Icon name="more" />
-            </IconButton>
-          </span>
-        </div>
+        {moreInHero ? null : (
+          <div className={styles.tabRow}>
+            <TabStrip onPick={pickTab} onNew={() => newTab()} />
+            <span className={styles.tabRowEnd}>{moreMenu}</span>
+          </div>
+        )}
 
         {showToolbar ? (
           <Toolbar
@@ -411,6 +427,7 @@ export default function DesktopBrowser() {
               onOpen={openUrl}
               onShowAllBookmarks={() => setPanel('bookmarks')}
               reopen
+              heroEnd={moreInHero ? moreMenu : undefined}
               previews={prefs.tabPreview && !tab?.isPrivate}
               foot={
                 <>

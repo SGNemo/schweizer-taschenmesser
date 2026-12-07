@@ -55,6 +55,7 @@ export function StartPage({
   onShowAllBookmarks,
   reopen: reopenOn = false,
   previews: previewsOn = false,
+  heroEnd,
   afterHero,
   foot,
 }: {
@@ -72,6 +73,8 @@ export function StartPage({
   reopen?: boolean;
   /** Show (and fetch) preview pictures on the tiles: the setting is on and this is no private tab. */
   previews?: boolean;
+  /** At the end of the hero row (desktop without tabs: "⋯", as there is no tab row then). */
+  heroEnd?: ReactNode;
   /** A line right under the hero (Android: the address opened last, with its bookmark button). */
   afterHero?: ReactNode;
   /** The quiet foot of the view. */
@@ -123,8 +126,16 @@ export function StartPage({
               data-autofocus
             />
           </div>
-          <Button type="submit">{tBrowser.toolbar.go}</Button>
+          {/* One button: the word on wide screens; on a phone only the arrow (the word stays its name), so the
+              field keeps room for its whole placeholder. */}
+          <Button type="submit" className={styles.heroGo}>
+            <span className={styles.heroGoIcon} aria-hidden="true">
+              <Icon name="arrowRight" />
+            </span>
+            <span className={styles.heroGoText}>{tBrowser.toolbar.go}</span>
+          </Button>
         </form>
+        {heroEnd ? <div className={styles.heroEnd}>{heroEnd}</div> : null}
         {inPrivateTab ? <p className={styles.heroPrivate}>{tBrowser.start.private}</p> : null}
         {afterHero}
       </div>

@@ -322,14 +322,29 @@
   gap: var(--space-2) var(--space-4);
   text-align: center;
 }
-.hero > :not(.heroHead, .heroForm) {
+.hero > :not(.heroHead, .heroForm, .heroEnd) {
   flex-basis: 100%;
 }
 @media (max-width: 899px) {
   .hero {
+    position: relative;
     flex-direction: column;
     flex-wrap: nowrap;
     gap: var(--space-2);
+  }
+}
+/* "⋯" at the end of the hero row while there is no tab (then there is no tab row to carry it). Stacked: at the
+   end of the heading's line. */
+.heroEnd {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+}
+@media (max-width: 899px) {
+  .heroEnd {
+    position: absolute;
+    top: 0;
+    right: 0;
   }
 }
 .heroHead {
@@ -383,6 +398,30 @@
   min-height: 3rem;
   padding-left: calc(var(--space-3) + 1.25rem + var(--space-2));
   font-size: var(--text-lg);
+}
+/* "Öffnen": the word on wide screens, the arrow alone on a phone (a square 44 px button, named by the word). */
+.heroGo {
+  flex: none;
+}
+.heroGoIcon {
+  display: none;
+}
+@media (max-width: 480px) {
+  .heroGo {
+    width: var(--touch);
+    padding: 0;
+  }
+  .heroGoIcon {
+    display: flex;
+  }
+  .heroGoText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 /* "Tab neu öffnen" with the page it would open, at the end of the head of "Zuletzt besucht". */
 .reopen {
