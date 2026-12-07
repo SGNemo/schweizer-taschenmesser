@@ -14,7 +14,8 @@ import { startSeeded } from '../seed/guards';
  * FEEL_ONLY (comma list of scenario names or prefixes), FEEL_PHONE=0 (skip the phone pass),
  * FEEL_PROFILE=1 (CDP CPU profile around the fullscreen scenarios: self time per file and per function – best on an
  * unminified build, `vite build --mode e2e-seed --outDir dist-e2e-seed --minify false`),
- * FEEL_TRACE=1 (Chrome trace of the fullscreen-on scenarios: main-thread/raster time per event, forced layouts),
+ * FEEL_TRACE=1 (Chrome trace of the fullscreen-on, drag, jump and sidebar scenarios: main-thread/raster time per event,
+ * forced layouts, per drag step),
  * FEEL_RENDERS=1 (React commits and rendered components through a minimal devtools hook; adds walk cost).
  *
  * Every scenario runs from a start mark to "settled": no DOM mutation in `main`, no pending IndexedDB request and no
@@ -524,8 +525,12 @@ interface TraceEvent {
     data?: { stackTrace?: { functionName: string; url: string; lineNumber: number }[] };
   };
 }
-/** Trace summary: ms per thread:event (complete events, inclusive), and forced (script-triggered) layouts/styles. */
-async function readTrace(cdp: CDPSession): Promise<Record<string, unknown>> {
+/**
+ * Trace summary: ms per thread:event (complete events, inclusive), and forced (script-triggered) layouts/styles: ms and
+ * count per top stack frame, counts per `steps` (a drag's steps; 1 otherwise), and the same counts from app code only
+ * (top frame in `/assets/`, without the harness's own reads).
+ */
+async function readTrace(cdp: CDPSession, steps = 1): Promise<Record<string, unknown>> {
   const done = new Promise<string>((resolve) =>
     cdp.once('Tracing.tracingComplete', (e: { stream?: string }) => resolve(e.stream ?? '')),
   );
@@ -551,6 +556,8 @@ async function readTrace(cdp: CDPSession): Promise<Record<string, unknown>> {
   const byName: Record<string, number> = {};
   const counts: Record<string, number> = {};
   const forced: Record<string, number> = {};
+  const forcedCount: Record<string, number> = {};
+  const perStep: Record<string, number> = {};
   const short = (url: string) => url.replace(/^.*\/assets\//, '').replace(/-[\w-]{8}\.js$/, '');
   for (const e of events) {
     if (e.ph !== 'X' || !e.dur) continue;
@@ -572,6 +579,9 @@ async function readTrace(cdp: CDPSession): Promise<Record<string, unknown>> {
         const fk = `${e.name} ← ${short(top.url)}:${top.functionName || '(anonymous)'}:${top.lineNumber}`;
         forced[fk] = (forced[fk] ?? 0) + e.dur / 1000;
         forced[`=${e.name} forced count`] = (forced[`=${e.name} forced count`] ?? 0) + 1;
+        forcedCount[fk] = (forcedCount[fk] ?? 0) + 1;
+        const app = top.url.includes('/assets/') ? ' app' : '';
+        perStep[`${e.name}${app}`] = (perStep[`${e.name}${app}`] ?? 0) + 1;
       }
     }
   }
@@ -597,6 +607,18 @@ async function readTrace(cdp: CDPSession): Promise<Record<string, unknown>> {
     events: topOf(byName, 28),
     counts: Object.fromEntries(Object.keys(topOf(byName, 28)).map((k) => [k, counts[k] ?? 0])),
     forced: topOf(forced, 15),
+    forcedCount: topOf(forcedCount, 10),
+    forcedPerStep: {
+      layout:
+        Math.round((((perStep['Layout'] ?? 0) + (perStep['Layout app'] ?? 0)) / steps) * 10) / 10,
+      layoutApp: Math.round(((perStep['Layout app'] ?? 0) / steps) * 10) / 10,
+      style:
+        Math.round(
+          (((perStep['UpdateLayoutTree'] ?? 0) + (perStep['UpdateLayoutTree app'] ?? 0)) / steps) *
+            10,
+        ) / 10,
+      styleApp: Math.round(((perStep['UpdateLayoutTree app'] ?? 0) / steps) * 10) / 10,
+    },
   };
 }
 
@@ -630,7 +652,7 @@ interface Ctx {
 async function measure(
   c: Ctx,
   name: string,
-  o: Arm & { extra?: string; profile?: boolean; trace?: boolean },
+  o: Arm & { extra?: string; profile?: boolean; trace?: boolean; steps?: number },
   trigger: () => Promise<void>,
 ): Promise<Sample> {
   const prof = PROFILE && o.profile;
@@ -653,7 +675,7 @@ async function measure(
     (c.profiles[`${name}:file`] ??= []).push(selfTime(profile, 'file', 12));
     (c.profiles[`${name}:fn`] ??= []).push(selfTime(profile, 'fn', 30));
   }
-  if (trace) (c.traces[name] ??= []).push(await readTrace(c.cdp));
+  if (trace) (c.traces[name] ??= []).push(await readTrace(c.cdp, o.steps));
   const { frames, ...rest } = r;
   const sample: Sample = { ...rest, ...cdpDeltas(before, after) };
   if (!RENDERS) {
@@ -912,7 +934,7 @@ async function drag(
   await quiet(page, extra);
   const times: number[] = [];
   const roots = new Set<number>([await rootPx(page)]);
-  await measure(c, name, { first: 'now' }, async () => {
+  await measure(c, name, { first: 'now', trace: true, steps }, async () => {
     for (let i = 1; i <= steps; i++) {
       const t = await page.evaluate(() => (window as unknown as { __feel: Feel }).__feel.now());
       await page.setViewportSize({ width: Math.round(from + ((to - from) * i) / steps), height });
@@ -948,7 +970,7 @@ async function measureRoot(
   trigger: () => Promise<void>,
 ) {
   const before = await rootPx(c.page);
-  const s = await measure(c, name, o, trigger);
+  const s = await measure(c, name, { ...o, trace: true }, trigger);
   s.rootChanges = new Set([before, await rootPx(c.page)]).size;
 }
 
