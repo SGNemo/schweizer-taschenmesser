@@ -30,10 +30,7 @@ test.describe('Deadlines (B08, V15)', () => {
     await expect(page.getByText(/Frist vorbei: 1 Unterlage/).first()).toBeVisible();
   });
 
-  test('subscription: notice in months, "Kündigen bis" large, no 31-day grid', async ({
-    page,
-    isMobile,
-  }) => {
+  test('subscription: notice in months, "Kündigen bis" large, no 31-day grid', async ({ page }) => {
     await ready(page, '/subscriptions?new=1');
     const dialog = page.getByRole('dialog', { name: 'Abo eintragen' });
     await dialog.getByLabel('Name').fill('Jahreszeitung');
@@ -49,10 +46,11 @@ test.describe('Deadlines (B08, V15)', () => {
     await dialog.getByRole('button', { name: /^(Speichern|.+ eintragen)$/ }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    // the deadline of the first charge is behind us: calm note, the next reachable one is named
-    // (the row on the phone is one short line, design check G4: the passed deadline is said in the dialog)
+    // the deadline of the first charge is behind us: the row names only its next charge (A1: one chip); the
+    // passed deadline is a calm note in the plan and the calendar, the next reachable one is in the dialog
     const row = page.getByRole('button', { name: /Jahreszeitung/ });
-    if (!isMobile) await expect(row).toContainText('Frist vorbei am 1. Sep. 2026');
+    await expect(row).toContainText('1. Dez.');
+    await expect(row).not.toContainText('Frist vorbei');
 
     await page.getByRole('button', { name: /Jahreszeitung/ }).click();
     const edit = page.getByRole('dialog', { name: 'Abo bearbeiten' });
