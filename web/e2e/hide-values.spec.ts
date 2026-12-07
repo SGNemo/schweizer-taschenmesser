@@ -380,6 +380,14 @@ test('every money page and the calendar show no amount while "Werte ausblenden" 
 
   // One tap on the head shows every amount of the page, until it is left.
   await page.goto('/finance?tab=transactions');
+  // Under load the head stands before the tab does: a click then lands on the first tab's ("Monat") head, and its reveal is
+  // gone once "Buchungen" opens. Wait for the active tab and its row first.
+  await expect(
+    main
+      .getByRole('navigation', { name: 'Bereich' })
+      .getByRole('button', { name: 'Buchungen', exact: true }),
+  ).toHaveAttribute('aria-current', 'page');
+  await expect(main.getByRole('button', { name: /^Markt/ }).first()).toBeVisible();
   await page.getByTestId('module-title-row').getByTestId('sensitive-value').click();
   await expect(main).toContainText(/34,56\s€/);
   await page.goto('/invoices');
