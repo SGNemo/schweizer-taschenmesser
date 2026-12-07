@@ -520,8 +520,21 @@ export const TAB_SKELETON_AFTER_MS = 300;
  * only the settle; a section that hangs is cut off after `TAB_WAIT_MAX_MS`, so it can hide nothing but itself. A
  * `deferred` section (far down, heavy code) is not waited for: it appears in place below what is already shown.
  */
+/**
+ * "Über Nemo" opens at once: its values and the code of its first sections are fetched while the settings are open
+ * anyway. Only once the open tab is shown: fetched while it loads, they held its own sections back past
+ * `TAB_WAIT_MAX_MS` under load, and the late sections pushed the shown ones down (layout shift 0.03–0.08).
+ */
+function warmAbout() {
+  void warmAboutInfo();
+  void preloadAboutSections();
+}
+
 export function TabBody({ children }: { children: ReactNode }) {
   const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (shown) warmAbout();
+  }, [shown]);
   const [slow, setSlow] = useState(false);
   const waiting = useRef(0);
   const alive = useRef(true);
@@ -762,14 +775,13 @@ export function ModuleSettingsRoute() {
 }
 
 export function SettingsLayout() {
-  // "Über Nemo" opens at once: its values and its code are fetched while the settings are open anyway.
-  useEffect(() => {
-    void warmAboutInfo();
-    void preloadAboutSections();
-  }, []);
   const wide = useMediaQuery(MASTER_DETAIL_QUERY);
   const tocWide = useMediaQuery(TOC_QUERY);
   const open = useOpenCategory();
+  // The start page has no tab that loads: "Über Nemo" is warmed at once (a tab does it once it is shown).
+  useEffect(() => {
+    if (!open) warmAbout();
+  }, [open]);
   const sections = useSettingsSections();
   const entries =
     open && open !== 'module'
