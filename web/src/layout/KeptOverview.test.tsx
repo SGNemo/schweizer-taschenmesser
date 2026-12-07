@@ -33,8 +33,10 @@ const overview = <Overview />;
 function Shell() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  // BrowserRouter navigates in a transition
-  go = (to) => startTransition(() => void navigate(to));
+  useEffect(() => {
+    // BrowserRouter navigates in a transition
+    go = (to) => startTransition(() => void navigate(to));
+  }, [navigate]);
   return (
     <main>
       <Outlet />

@@ -33,7 +33,7 @@ export function useKeptScroll(shown: boolean): void {
     const main = document.getElementById('main');
     const onScroll = (e: Event) => {
       if (!shownRef.current) return;
-      if (e.target === main) kept.current = { inMain: true, top: main.scrollTop };
+      if (main && e.target === main) kept.current = { inMain: true, top: main.scrollTop };
       else if (e.target === document)
         kept.current = { inMain: false, top: document.scrollingElement?.scrollTop ?? 0 };
     };
