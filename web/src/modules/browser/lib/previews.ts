@@ -43,20 +43,25 @@ let generation = 0;
  */
 export function usePreviews(urls: readonly string[], enabled: boolean): Record<string, string> {
   const key = enabled ? [...new Set(urls.filter(previewable))].sort().join('\n') : '';
-  const found = useLiveQuery(async () => {
-    if (!key) return NONE;
-    const rows = await previewRepo.table.where('url').anyOf(key.split('\n')).toArray();
-    const out: Record<string, string> = {};
-    for (const r of rows) if (r.deletedAt === null) out[r.url] = r.image;
-    return out;
-  }, [key]);
+  // Starts at (and, switched off, stays at) the same empty object: no extra render, no table read.
+  const found = useLiveQuery(
+    async () => {
+      if (!key) return NONE;
+      const rows = await previewRepo.table.where('url').anyOf(key.split('\n')).toArray();
+      const out: Record<string, string> = {};
+      for (const r of rows) if (r.deletedAt === null) out[r.url] = r.image;
+      return out;
+    },
+    [key],
+    NONE,
+  );
 
   useEffect(() => {
     if (!key) return;
     return whenIdle(() => void ensurePreviews(key.split('\n')).catch(() => undefined), 0);
   }, [key]);
 
-  return key ? (found ?? NONE) : NONE;
+  return key ? found : NONE;
 }
 
 /**
