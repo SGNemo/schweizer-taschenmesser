@@ -1,4 +1,4 @@
-import { Suspense, type ComponentType, type ReactNode } from 'react';
+import { Suspense, useContext, type ComponentType, type ReactNode } from 'react';
 import { lazyComponent } from '@/core/modules/lazy';
 import { now, today } from '@/core/time/now';
 import { formatDay } from '@/core/time/dates';
@@ -7,6 +7,7 @@ import { t } from '@/strings';
 import { useMediaQuery } from '@/ui';
 import { PHONE_QUERY } from '@/ui/Patterns';
 import styles from './OverviewHead.module.css';
+import { OverviewShownContext } from './shown';
 
 /** Loaded only with the weather module on: its texts and the forecast hook stay off the start path. */
 const WeatherGlance = lazyComponent(() => import('./WeatherGlance'));
@@ -50,13 +51,15 @@ export function OverviewHead({
   const to = tOverview.use();
   const phone = useMediaQuery(PHONE_QUERY);
   const day = today();
+  // The page heading only while the overview is shown (`shown.ts`): hidden behind a module, the module's is the one.
+  const Greeting = useContext(OverviewShownContext) ? 'h1' : 'p';
   const lead = (
     <div className={styles.lead}>
       {cockpit ? null : (
-        <h1 className={styles.greeting}>
+        <Greeting className={styles.greeting}>
           <span className="sr-only">{t.home.title}:</span>{' '}
           {to.greeting[dayPart(new Date(now()).getHours())]}
-        </h1>
+        </Greeting>
       )}
       <div className={styles.meta}>
         <time dateTime={day} className={styles.date}>

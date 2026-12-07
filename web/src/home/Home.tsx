@@ -874,6 +874,28 @@ function SortableWidget({
     disabled: !editing,
   });
   const Widget = entry.Component;
+  // The body is one element per entry, size, place and picture: the overview re-renders its cards whenever one of its
+  // sources answers (a way back to the hidden overview, `AppShell.tsx`, re-reads them all), and the widgets below only
+  // when what they are given changes (docs/perf/FEEL-2026-12.md).
+  const body = useMemo(
+    () => (
+      <WidgetErrorBoundary id={entry.key}>
+        <Suspense fallback={<WidgetFallback />}>
+          <WidgetSizeContext.Provider value={size}>
+            <WidePlaceContext.Provider value={widePlace}>
+              <PictureKindContext.Provider value={kind}>
+                {/* "Werte ausblenden": one tap shows the amounts of this card only. */}
+                <RevealScope>
+                  <Widget />
+                </RevealScope>
+              </PictureKindContext.Provider>
+            </WidePlaceContext.Provider>
+          </WidgetSizeContext.Provider>
+        </Suspense>
+      </WidgetErrorBoundary>
+    ),
+    [entry.key, Widget, size, widePlace, kind],
+  );
   const manifest = availableManifests().find((m) => m.id === entry.moduleId);
   const settingsTo = manifest ? moduleSettingsPath(manifest) : undefined;
   return (
@@ -975,24 +997,7 @@ function SortableWidget({
             </>
           ) : null}
         </div>
-        {hidden && editing ? (
-          <p className={styles.hint}>{t.homeEdit.hidden}</p>
-        ) : (
-          <WidgetErrorBoundary id={entry.key}>
-            <Suspense fallback={<WidgetFallback />}>
-              <WidgetSizeContext.Provider value={size}>
-                <WidePlaceContext.Provider value={widePlace}>
-                  <PictureKindContext.Provider value={kind}>
-                    {/* "Werte ausblenden": one tap shows the amounts of this card only. */}
-                    <RevealScope>
-                      <Widget />
-                    </RevealScope>
-                  </PictureKindContext.Provider>
-                </WidePlaceContext.Provider>
-              </WidgetSizeContext.Provider>
-            </Suspense>
-          </WidgetErrorBoundary>
-        )}
+        {hidden && editing ? <p className={styles.hint}>{t.homeEdit.hidden}</p> : body}
       </Card>
     </div>
   );

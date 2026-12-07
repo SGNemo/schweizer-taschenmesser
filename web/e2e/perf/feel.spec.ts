@@ -191,7 +191,8 @@ function feelProbe(opts: { renders: boolean }) {
   if (location.pathname === '/') {
     const watch = () => {
       const g = document.querySelector('[data-testid="home-grid"]');
-      if (g && !g.hasAttribute('data-settling') && g.children.length > 0) f.gridAt = f.now();
+      if (g?.checkVisibility() && !g.hasAttribute('data-settling') && g.children.length > 0)
+        f.gridAt = f.now();
       else if (f.now() < 30_000) f.raf(watch);
     };
     f.raf(watch);
@@ -281,6 +282,38 @@ function nativeFrames() {
   }
 }
 
+/**
+ * "More than two minutes away" without waiting: remembers the pending `setTimeout`s of 60–120 s (the shared queries'
+ * linger, `core/modules/sharedQuery.ts`) and `__feelAway()` fires them at once, as two minutes would have.
+ */
+function awayTimers() {
+  const st = window.setTimeout.bind(window);
+  const ct = window.clearTimeout.bind(window);
+  const pending = new Map<number, () => void>();
+  window.setTimeout = ((fn: TimerHandler, ms?: number, ...args: unknown[]) => {
+    if (typeof fn !== 'function' || !ms || ms < 60_000 || ms > 120_000) return st(fn, ms, ...args);
+    const run = () => {
+      pending.delete(id);
+      (fn as (...a: unknown[]) => void)(...args);
+    };
+    const id = st(run, ms) as unknown as number;
+    pending.set(id, run);
+    return id;
+  }) as typeof window.setTimeout;
+  window.clearTimeout = ((id?: number) => {
+    if (id !== undefined) pending.delete(id);
+    ct(id);
+  }) as typeof window.clearTimeout;
+  (window as unknown as { __feelAway: () => number }).__feelAway = () => {
+    const due = [...pending];
+    for (const [id, run] of due) {
+      ct(id);
+      run();
+    }
+    return due.length;
+  };
+}
+
 type FirstMode = 'now' | 'resize' | 'input' | 'cold';
 interface Arm {
   first: FirstMode;
@@ -288,9 +321,20 @@ interface Arm {
   frames?: boolean;
 }
 
-function arm({ first, rects, frames }: Arm) {
+function arm({ first, rects, frames, extra }: Arm & { extra?: string }) {
   const f = (window as unknown as { __feel: Feel }).__feel;
   f.t0 = f.now();
+  if (first !== 'cold') {
+    f.gridAt = 0;
+    // The first frame with the overview grid visible and built up (a hidden overview, `<Activity>`, does not count).
+    const watch = () => {
+      const g = document.querySelector('[data-testid="home-grid"]');
+      if (g?.checkVisibility() && !g.hasAttribute('data-settling') && g.children.length > 0)
+        f.gridAt = f.now();
+      else if (f.now() - f.t0 < 15_000) f.raf(watch);
+    };
+    if (extra === 'grid') f.raf(watch);
+  }
   f.lastMut = f.lastIdb = f.busyUntil = 0;
   f.first = f.resizeAt = 0;
   f.rectLast = f.rectFrames = 0;
@@ -335,8 +379,9 @@ function waitSettled([quiet, cap, extra]: readonly [number, number, string]) {
       let busy = false;
       if (extra === 'grid') {
         const g = document.querySelector('[data-testid="home-grid"]');
-        busy = !g || g.hasAttribute('data-settling') || g.children.length === 0;
-      } else if (extra === 'h1') busy = !document.querySelector('main h1');
+        busy = !g?.checkVisibility() || g.hasAttribute('data-settling') || g.children.length === 0;
+      } else if (extra === 'h1')
+        busy = ![...document.querySelectorAll('main h1')].some((h) => h.checkVisibility());
       if (busy) f.busyUntil = now;
       const last = Math.max(f.t0, f.lastMut, f.lastIdb, f.lastLt, f.busyUntil, f.first);
       const quietNow = !busy && f.first > 0 && f.pending <= 0 && now - last >= quiet;
@@ -366,7 +411,7 @@ function waitSettled([quiet, cap, extra]: readonly [number, number, string]) {
         lastBy: (quietNow ? '' : `capped, pending ${f.pending}, `) + lastBy,
         first: f.first ? Math.round(f.first - f.t0) : -1,
         resizeAt: f.resizeAt ? Math.round(f.resizeAt - f.t0) : undefined,
-        gridAt: f.gridAt && f.cold ? Math.round(f.gridAt - f.t0) : undefined,
+        gridAt: f.gridAt ? Math.round(f.gridAt - f.t0) : undefined,
         ltMax: Math.round(Math.max(0, ...lts.map((l) => l.dur))),
         ltSum: Math.round(lts.reduce((a, l) => a + l.dur, 0)),
         ltCount: lts.length,
@@ -609,7 +654,7 @@ async function measure(
     sample.rendered = Object.fromEntries(
       Object.entries(rendered)
         .sort((a, b) => b[1] - a[1])
-        .slice(0, 15),
+        .slice(0, Number(process.env.FEEL_TOP ?? 15)),
     );
   }
   if (!o.rects) {
@@ -795,11 +840,27 @@ async function desktopRun(c: Ctx) {
       await measure(
         c,
         `module-switch-${id}`,
-        { first: 'input', extra: id === 'overview' ? 'grid' : 'h1' },
+        { first: 'input', extra: id === 'overview' ? 'grid' : 'h1', profile: id === 'overview' },
         () => link.click(),
       );
       await expect(page).toHaveURL(new RegExp(`${href === '/' ? '/$' : href}`));
     }
+    // The way back after more than two minutes in a module: the lingering queries have stopped.
+    await openNavArea(page, 'Planen');
+    await mainNav(page).locator('a[href="/calendar"]').first().click();
+    await quiet(page, 'h1');
+    const fired = await page.evaluate(() =>
+      (window as unknown as { __feelAway: () => number }).__feelAway(),
+    );
+    expect(fired).toBeGreaterThan(0);
+    await quiet(page, 'h1');
+    await measure(
+      c,
+      'module-switch-overview-away',
+      { first: 'input', extra: 'grid', profile: true },
+      () => mainNav(page).locator('a[href="/"]').first().click(),
+    );
+    await expect(page).toHaveURL(/\/$/);
   }
   // 5 modules
   for (const id of MODULES) {
@@ -948,6 +1009,7 @@ async function run(page: Page, kind: 'desktop' | 'phone') {
   await page.addInitScript(() => localStorage.setItem('tm-home-view', 'all'));
   await startSeeded(page, { phone: kind === 'phone' });
   await page.addInitScript(nativeFrames);
+  await page.addInitScript(awayTimers);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Performance.enable');
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: RATE });

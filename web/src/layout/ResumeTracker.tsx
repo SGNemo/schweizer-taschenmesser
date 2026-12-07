@@ -14,7 +14,10 @@ export function ResumeTracker() {
       () =>
         void recordContext(
           pathname + search,
-          document.querySelector('main h1')?.textContent ?? '',
+          // The first shown one: the overview stays mounted, hidden, while a module is open (AppShell).
+          Array.from(document.querySelectorAll('main h1')).find(
+            (h) => h.getClientRects().length > 0,
+          )?.textContent ?? '',
         ).catch(logError('resume')),
       400,
     );
