@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
 import { useUiStore } from '@/stores/ui';
 import { setHideValues } from '@/core/focus/hideValues';
-import { DeadlinesCard, PricesCard, UnusedCard } from '../components/ActionCards';
+import { DeadlineActions, DeadlinesCard, PricesCard, UnusedCard } from '../components/ActionCards';
 import { planDeadline } from '../planDeadline';
 import { subscriptionRepo } from '../repo';
 import { subscriptionSchema } from '../schema';
@@ -26,6 +26,52 @@ const sub = (over: Record<string, unknown> = {}) => ({
 beforeEach(async () => {
   await setHideValues(false);
   await db.table('subscriptions_subscription').clear();
+});
+
+describe('action cards on top of the list (A1)', () => {
+  it('one card per near deadline, earliest first; the card opens the cancel step and writes nothing', () => {
+    const onDecide = vi.fn();
+    const near = sub({ name: 'Zeitung', cancelNoticeDays: 7 }); // deadline 18 Nov: 3 days
+    const nearer = sub({ name: 'Kino', startDate: '2026-01-22', cancelNoticeDays: 7 }); // 15 Nov: today
+    const far = sub({
+      name: 'Versicherung',
+      startDate: '2025-02-20',
+      recurrence: { freq: 'yearly' },
+      cancelNoticeDays: 30,
+    }); // deadline in January
+    render(<DeadlineActions subs={[near, far, nearer]} day={DAY} onDecide={onDecide} />);
+    const cards = within(screen.getByTestId('subscriptions-deadline-actions')).getAllByRole(
+      'button',
+    );
+    expect(cards.map((c) => c.textContent)).toEqual([
+      expect.stringMatching(/^KinoKündigen bis 15\. Nov\. · heute/),
+      expect.stringMatching(/^ZeitungKündigen bis 18\. Nov\. · in 3 Tagen/),
+    ]);
+    expect(cards[1]).toHaveAccessibleName(/Zeitung.*Entscheiden$/);
+    fireEvent.click(cards[1]!);
+    expect(onDecide).toHaveBeenCalledWith(near, { date: '2026-11-18', trial: false });
+  });
+
+  it('absent without a near deadline; paused, ended, trial ends and kept deadlines are no card', () => {
+    render(
+      <DeadlineActions
+        subs={[
+          sub({
+            startDate: '2025-02-20',
+            recurrence: { freq: 'yearly' },
+            cancelNoticeDays: 30,
+          }),
+          sub({ cancelNoticeDays: 7, active: false }),
+          sub({ cancelNoticeDays: 7, recurrence: { freq: 'monthly', until: '2026-12-24' } }),
+          sub({ trialEndsOn: '2026-11-17', cancelNoticeDays: 7 }),
+          sub({ cancelNoticeDays: 7, keptDeadline: '2026-11-18' }),
+        ]}
+        day={DAY}
+        onDecide={() => {}}
+      />,
+    );
+    expect(screen.queryByTestId('subscriptions-deadline-actions')).toBeNull();
+  });
 });
 
 describe('notice periods card', () => {

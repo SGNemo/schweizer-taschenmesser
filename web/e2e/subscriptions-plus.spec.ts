@@ -167,28 +167,33 @@ test('„Übersicht“: donut by kind or subscription, the next 30 days; the lis
   await dialog.getByLabel('Wiederholung').selectOption('yearly');
   await save(page);
 
+  // The list's stage (A1): only the monthly charge falls into the next 30 days (the yearly one is in March).
+  const upcoming = page.getByTestId('subscriptions-upcoming');
+  await expect(upcoming).toContainText('Streaming');
+  await expect(upcoming).not.toContainText('Versicherung');
+  await expect(page.getByTestId('upcoming-sum')).toHaveText(/9,99\s€/);
+
   await page.getByRole('button', { name: 'Übersicht' }).click();
   await expect(page).toHaveURL(/view=overview/);
+  await expect(page.getByTestId('subscriptions-upcoming')).toHaveCount(0);
   const overview = page.getByTestId('subscriptions-overview');
   await expect(overview.getByRole('figure', { name: 'Kosten pro Monat nach Art' })).toBeVisible();
   await overview.getByRole('button', { name: 'Abo', exact: true }).click();
   await expect(overview.getByRole('figure', { name: 'Kosten pro Monat nach Abo' })).toContainText(
     'Versicherung',
   );
-  // Only the monthly charge falls into the next 30 days (the yearly one is in March).
-  const upcoming = page.getByTestId('subscriptions-upcoming');
-  await expect(upcoming).toContainText('Streaming');
-  await expect(upcoming).not.toContainText('Versicherung');
-  await expect(page.getByTestId('upcoming-sum')).toHaveText(/9,99\s€/);
   await expect(overview.getByRole('figure', { name: 'Was kostet mich das im Jahr' })).toContainText(
     /119,88\s€/,
   );
 
   await page.getByRole('button', { name: 'Abos', exact: true }).click();
-  await page
-    .getByRole('group', { name: 'Sortieren nach' })
-    .getByRole('button', { name: 'Pro Jahr' })
-    .click();
+  // Phone (A1): the order is a select in the first row; desktop: the segmented control.
+  const sortSelect = page.getByRole('combobox', { name: 'Sortieren nach' });
+  const sortGroup = page.getByRole('group', { name: 'Sortieren nach' });
+  // Wait until the list's tab stands, then pick the control this window has.
+  await expect(sortSelect.or(sortGroup)).toBeVisible();
+  if (await sortSelect.isVisible()) await sortSelect.selectOption({ label: 'Pro Jahr' });
+  else await sortGroup.getByRole('button', { name: 'Pro Jahr' }).click();
   await expect(page).toHaveURL(/sort=cost/);
   await page.reload();
   const rows = page.getByRole('list', { name: 'Abos' }).getByRole('listitem');

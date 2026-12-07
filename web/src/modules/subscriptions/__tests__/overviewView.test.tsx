@@ -2,7 +2,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setHideValues } from '@/core/focus/hideValues';
-import { OverviewView, RANKING_BARS } from '../components/OverviewView';
+import { OverviewView, RANKING_BARS, SharesCard, UpcomingStage } from '../components/OverviewView';
 import { subscriptionSchema } from '../schema';
 
 const DAY = '2026-11-15';
@@ -47,26 +47,54 @@ describe('subscriptions overview', () => {
     expect(within(rows).queryByText('Dollar')).toBeNull();
   });
 
-  it('lists the next 30 days with their sum per currency and opens a subscription from a row', async () => {
-    const onOpen = vi.fn();
-    render(<OverviewView subs={subs} day={DAY} onOpen={onOpen} />);
-    const card = screen.getByTestId('subscriptions-upcoming');
-    // Film today (15th), Video and Musik on the 20th, Dollar too; the paused one never.
-    expect(within(card).getByText('Heute')).toBeTruthy();
-    expect(within(card).queryByText('Alt')).toBeNull();
+  it('the next 30 days are not in the overview any more: they are the list’s stage', () => {
+    render(<OverviewView subs={subs} day={DAY} onOpen={() => {}} />);
+    expect(screen.queryByTestId('subscriptions-upcoming')).toBeNull();
+  });
+
+  it('stage: one bar per charge day, the timeline for screen readers, the sum per currency', async () => {
+    render(<UpcomingStage subs={subs} day={DAY} tidy={false} onOpen={() => {}} />);
+    const stage = screen.getByTestId('subscriptions-upcoming');
+    // Film today (15th), Video, Musik and Dollar on the 20th: two days, two bars; the paused one never.
+    expect(stage.querySelectorAll('rect')).toHaveLength(2);
+    expect(stage.querySelector('svg')?.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(within(stage).getAllByText('Heute').length).toBeGreaterThan(0);
+    expect(within(stage).getByText(/Film/)).toBeTruthy();
+    expect(within(stage).queryByText(/Alt/)).toBeNull();
+    // The picture has no buttons: the list under it opens each subscription.
+    expect(within(stage).queryAllByRole('button')).toHaveLength(0);
     await waitFor(() =>
-      expect(within(card).getByTestId('upcoming-sum').textContent).toMatch(/28,00\s€.*5,00\s\$/),
+      expect(within(stage).getByTestId('upcoming-sum').textContent).toMatch(/28,00\s€.*5,00\s\$/),
     );
-    fireEvent.click(within(card).getByRole('button', { name: /Film/ }));
+  });
+
+  it('„Bilder: Aufgeräumt“: the stage is the text timeline, a row opens its subscription', () => {
+    const onOpen = vi.fn();
+    render(<UpcomingStage subs={subs} day={DAY} tidy onOpen={onOpen} />);
+    const stage = screen.getByTestId('subscriptions-upcoming');
+    expect(stage.querySelector('svg rect')).toBeNull();
+    expect(within(stage).getByText('Heute')).toBeTruthy();
+    fireEvent.click(within(stage).getByRole('button', { name: /Film/ }));
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ name: 'Film' }));
   });
 
-  it('masks every amount of the timeline with „Werte ausblenden“, names and dates stay', async () => {
+  it('masks every amount of the stage with „Werte ausblenden“, names and dates stay, bars at one height', async () => {
     await setHideValues(true);
-    render(<OverviewView subs={subs} day={DAY} onOpen={() => {}} />);
-    const card = screen.getByTestId('subscriptions-upcoming');
-    await waitFor(() => expect(within(card).getByText('Film')).toBeTruthy());
-    expect(card.textContent).not.toMatch(/\d,\d\d/);
+    for (const tidy of [false, true]) {
+      const view = render(<UpcomingStage subs={subs} day={DAY} tidy={tidy} onOpen={() => {}} />);
+      const stage = screen.getByTestId('subscriptions-upcoming');
+      await waitFor(() => expect(within(stage).getByText(/Film/)).toBeTruthy());
+      expect(stage.textContent).not.toMatch(/\d,\d\d/);
+      const heights = [...stage.querySelectorAll('rect')].map((r) => r.getAttribute('height'));
+      expect(new Set(heights).size).toBeLessThanOrEqual(1);
+      view.unmount();
+    }
+  });
+
+  it('the donut beside the list splits by kind only, without the switch', () => {
+    render(<SharesCard subs={subs} day={DAY} />);
+    expect(screen.getByRole('figure', { name: 'Kosten pro Monat nach Art' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Abo' })).toBeNull();
   });
 
   it('ranks the year and folds the rest into one sentence', async () => {
@@ -95,6 +123,12 @@ describe('subscriptions overview', () => {
   it('says so when nothing runs', () => {
     render(<OverviewView subs={[sub({ active: false })]} day={DAY} onOpen={() => {}} />);
     expect(screen.getAllByText('Gerade läuft kein Abo.').length).toBeGreaterThan(0);
+  });
+
+  it('the stage says so when nothing is charged in the next 30 days', () => {
+    render(
+      <UpcomingStage subs={[sub({ active: false })]} day={DAY} tidy={false} onOpen={() => {}} />,
+    );
     screen.getByText('In den nächsten 30 Tagen wird nichts abgebucht.');
   });
 });

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useAmountMask } from '@/core/focus/maskAmounts';
 import { formatMoney, formatTotals } from '@/core/money';
-import { daysBetween, formatDay } from '@/core/time/dates';
+import { addDaysStr, daysBetween, formatDay } from '@/core/time/dates';
+import { useValuesMasked } from '@/core/focus/reveal';
 import { relativeDays } from '@/core/i18n/format';
 import { t } from '@/strings';
 import { Amount, Card, Segmented } from '@/ui';
@@ -16,6 +17,7 @@ import {
   otherCurrencyCount,
   sumByCurrency,
   upcomingCharges,
+  UPCOMING_DAYS,
   yearlyRanking,
   type ShareBy,
   type ShareKey,
@@ -29,8 +31,7 @@ type Row = Subscription & { id: string };
 export const RANKING_BARS = 8;
 
 /**
- * „Übersicht“ (round „Tiefe & Politur“): where the money goes (donut by kind or by subscription), the charges of the
- * next 30 days, the notice periods with „In den Plan“, what each subscription costs in a year, price changes and the
+ * „Übersicht“ (round „Tiefe & Politur“): where the money goes (donut by kind or by subscription), the notice periods with „In den Plan“, what each subscription costs in a year, price changes and the
  * ones marked „Kaum genutzt“ (the last three only when there is something). Editing stays in the dialog. Charts are
  * drawn in the main currency only; other currencies are named in one line, never added in.
  */
@@ -50,47 +51,16 @@ export function OverviewView<R extends Row>({
   marks?: ReadonlyMap<string, PlanMarkState>;
 }) {
   const v = t.subscriptions.ext.overview;
-  const [by, setBy] = useState<ShareBy>('category');
   const mask = useAmountMask();
   const currency = mainCurrency(subs, day);
   const money = (c: number) => formatMoney(c, currency);
-  const others = currency ? otherCurrencyCount(subs, day, currency) : 0;
-  const shares = currency ? costShares(subs, day, by, currency) : [];
-  const label = (id: string, raw: string) =>
-    by === 'provider'
-      ? raw
-      : id === NO_CATEGORY
-        ? v.noCategory
-        : t.subscriptions.ext.category[id as Exclude<ShareKey, typeof NO_CATEGORY>];
   const ranking = currency ? yearlyRanking(subs, day, currency) : [];
   const shown = ranking.slice(0, RANKING_BARS);
   const rest = ranking.slice(RANKING_BARS);
 
   return (
     <div className={styles.grid} data-testid="subscriptions-overview">
-      <Card title={v.sharesTitle} className={styles.card}>
-        <Segmented
-          label={v.byLabel}
-          value={by}
-          options={[
-            { value: 'category', label: v.byCategory },
-            { value: 'provider', label: v.byProvider },
-          ]}
-          onChange={setBy}
-        />
-        <Donut
-          title={by === 'category' ? v.sharesByCategory : v.sharesByProvider}
-          data={shares.map((s) => ({ id: s.id, label: label(s.id, s.label), value: s.value }))}
-          centreLabel={v.perMonth}
-          format={money}
-          sensitive
-          emptyText={v.nothingRunning}
-          data-testid="subscriptions-donut"
-        />
-        {others > 0 ? <p className={styles.note}>{v.otherCurrencies(others)}</p> : null}
-      </Card>
-
-      <UpcomingCard subs={subs} day={day} onOpen={onOpen} />
+      <SharesCard subs={subs} day={day} withSwitch />
       <DeadlinesCard subs={subs} day={day} onOpen={onOpen} onPlan={onPlan} marks={marks} />
 
       <Card title={v.yearTitle} className={styles.card}>
@@ -114,66 +84,187 @@ export function OverviewView<R extends Row>({
   );
 }
 
-/** The next 30 days as a short timeline: one group per day, the sum on top; a row opens its subscription. */
-function UpcomingCard<R extends Row>({
+/** Height of the strip's drawing (viewBox units); the width is one slot per day. */
+const STAGE_H = 40;
+const SLOT = 10;
+
+/**
+ * „Nächste 30 Tage“ as the list's stage (CONCEPT ui-ideas-2026-12 A1, P1/P6): one bar per day with a charge on a
+ * 30-day strip from today, its height the day's amount (square-root scaled, so a yearly 69 € does not flatten every
+ * 9,99 €), under it today and the strip's last day, above it the count and the sum. The picture replaces the text
+ * timeline; „Bilder: Aufgeräumt“ (`tidy`) shows that timeline instead. Screen readers get the timeline as a list in
+ * both cases. „Werte ausblenden“ draws every bar at one height (only the days stay readable) and masks the sum.
+ * Rows of the strip are not buttons: the list right under it opens each subscription.
+ */
+export function UpcomingStage<R extends Row>({
   subs,
   day,
+  tidy,
   onOpen,
 }: {
   subs: readonly R[];
   day: string;
+  tidy: boolean;
   onOpen: (s: R) => void;
 }) {
   const v = t.subscriptions.ext.overview;
+  const hide = useValuesMasked();
   const charges = upcomingCharges(subs, day);
   const groups = byDay(charges);
-  // „Werte ausblenden“: amounts become dots (screen readers hear „ausgeblendet“), names and dates stay.
   const byId = new Map(subs.map((s) => [s.id, s]));
-  return (
-    <Card title={v.upcomingTitle} className={styles.card} data-testid="subscriptions-upcoming">
-      {charges.length === 0 ? (
+  const dayLabel = (date: string) => {
+    const d = daysBetween(day, date);
+    return d <= 1 ? capitalize(relativeDays(d)) : formatDay(date, 'EEE, d. MMM');
+  };
+  const sum = (
+    <p className={styles.sum}>
+      {tidy ? v.upcomingSum(charges.length) : v.upcomingCount(charges.length)}{' '}
+      <b data-testid="upcoming-sum">
+        <Amount>{formatTotals(sumByCurrency(charges))}</Amount>
+      </b>
+    </p>
+  );
+  if (charges.length === 0)
+    return (
+      <section
+        className={styles.stage}
+        aria-label={v.upcomingTitle}
+        data-testid="subscriptions-upcoming"
+      >
         <p className={styles.note}>{v.upcomingEmpty}</p>
-      ) : (
-        <>
-          <p className={styles.sum}>
-            {v.upcomingSum(charges.length)}{' '}
-            <b data-testid="upcoming-sum">
-              <Amount>{formatTotals(sumByCurrency(charges))}</Amount>
-            </b>
-          </p>
-          <ol className={styles.days}>
-            {groups.map((g) => {
-              const d = daysBetween(day, g.date);
+      </section>
+    );
+
+  // The text timeline: the picture's fallback under „Aufgeräumt“, a screen reader's reading of the strip otherwise.
+  const timeline = (
+    <ol className={tidy ? styles.days : 'sr-only'}>
+      {groups.map((g) => (
+        <li key={g.date} className={tidy ? styles.day : undefined}>
+          <span className={styles.date}>{dayLabel(g.date)}</span>
+          <ul className={styles.charges}>
+            {g.items.map((c) => {
+              const s = byId.get(c.id);
               return (
-                <li key={g.date} className={styles.day}>
-                  <span className={styles.date}>
-                    {d <= 1 ? capitalize(relativeDays(d)) : formatDay(g.date, 'EEE, d. MMM')}
-                  </span>
-                  <ul className={styles.charges}>
-                    {g.items.map((c) => {
-                      const s = byId.get(c.id);
-                      return (
-                        <li key={`${c.id}-${c.date}`}>
-                          <button
-                            type="button"
-                            className={styles.charge}
-                            onClick={() => s && onOpen(s)}
-                          >
-                            <span className={styles.name}>{c.name}</span>
-                            <Amount className={styles.amount}>
-                              {formatMoney(c.amountMinor, c.currency)}
-                            </Amount>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                <li key={`${c.id}-${c.date}`}>
+                  {tidy ? (
+                    <button type="button" className={styles.charge} onClick={() => s && onOpen(s)}>
+                      <span className={styles.name}>{c.name}</span>
+                      <Amount className={styles.amount}>
+                        {formatMoney(c.amountMinor, c.currency)}
+                      </Amount>
+                    </button>
+                  ) : (
+                    <>
+                      {c.name} <Amount>{formatMoney(c.amountMinor, c.currency)}</Amount>
+                    </>
+                  )}
                 </li>
               );
             })}
-          </ol>
-        </>
+          </ul>
+        </li>
+      ))}
+    </ol>
+  );
+
+  // One bar per day; the sum of its charges sets the height (all currencies together: only the shape counts here,
+  // the figures stand in the sum line and the list).
+  const totalsPerDay = groups.map((g) => ({
+    offset: daysBetween(day, g.date),
+    value: Math.sqrt(g.items.reduce((n, c) => n + c.amountMinor, 0)),
+  }));
+  const max = Math.max(...totalsPerDay.map((d) => d.value), 1);
+  const last = addDaysStr(day, UPCOMING_DAYS - 1);
+  return (
+    <section
+      className={styles.stage}
+      aria-label={v.upcomingTitle}
+      data-testid="subscriptions-upcoming"
+    >
+      <h2 className={styles.stageTitle}>{v.upcomingTitle}</h2>
+      {sum}
+      {tidy ? null : (
+        <div className={styles.strip} aria-hidden="true">
+          <svg
+            className={styles.stripSvg}
+            viewBox={`0 0 ${UPCOMING_DAYS * SLOT} ${STAGE_H}`}
+            preserveAspectRatio="none"
+            focusable="false"
+          >
+            {totalsPerDay.map((d) => {
+              const h = hide ? STAGE_H * 0.6 : Math.max(STAGE_H * 0.15, (d.value / max) * STAGE_H);
+              return (
+                <rect
+                  key={d.offset}
+                  className={styles.stripBar}
+                  x={d.offset * SLOT + 2}
+                  y={STAGE_H - h}
+                  width={SLOT - 4}
+                  height={h}
+                />
+              );
+            })}
+          </svg>
+          <span className={styles.stripAxis}>
+            <span>{capitalize(relativeDays(0))}</span>
+            <span>{formatDay(last, 'd. MMM')}</span>
+          </span>
+        </div>
       )}
+      {timeline}
+    </section>
+  );
+}
+
+/**
+ * „Wofür du zahlst“ beside the list on a wide page (CONCEPT A1, P7): the donut by kind, without the switch (that and
+ * the split by subscription stay in „Übersicht“).
+ */
+export function SharesCard<R extends Row>({
+  subs,
+  day,
+  withSwitch = false,
+}: {
+  subs: readonly R[];
+  day: string;
+  withSwitch?: boolean;
+}) {
+  const v = t.subscriptions.ext.overview;
+  const [chosen, setBy] = useState<ShareBy>('category');
+  const by: ShareBy = withSwitch ? chosen : 'category';
+  const currency = mainCurrency(subs, day);
+  const money = (c: number) => formatMoney(c, currency);
+  const others = currency ? otherCurrencyCount(subs, day, currency) : 0;
+  const shares = currency ? costShares(subs, day, by, currency) : [];
+  const label = (id: string, raw: string) =>
+    by === 'provider'
+      ? raw
+      : id === NO_CATEGORY
+        ? v.noCategory
+        : t.subscriptions.ext.category[id as Exclude<ShareKey, typeof NO_CATEGORY>];
+  return (
+    <Card title={v.sharesTitle} className={styles.card}>
+      {withSwitch ? (
+        <Segmented
+          label={v.byLabel}
+          value={by}
+          options={[
+            { value: 'category', label: v.byCategory },
+            { value: 'provider', label: v.byProvider },
+          ]}
+          onChange={setBy}
+        />
+      ) : null}
+      <Donut
+        title={by === 'category' ? v.sharesByCategory : v.sharesByProvider}
+        data={shares.map((s) => ({ id: s.id, label: label(s.id, s.label), value: s.value }))}
+        centreLabel={v.perMonth}
+        format={money}
+        sensitive
+        emptyText={v.nothingRunning}
+        data-testid="subscriptions-donut"
+      />
+      {others > 0 ? <p className={styles.note}>{v.otherCurrencies(others)}</p> : null}
     </Card>
   );
 }
