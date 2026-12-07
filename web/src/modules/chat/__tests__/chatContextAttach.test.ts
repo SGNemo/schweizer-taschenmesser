@@ -88,10 +88,14 @@ describe('buildAttachment with chatContext modules', () => {
       options: { ctxe: ['notes', 'passwords', 'blockers'] },
     });
     expect(r.seen[0]!.options).toEqual(['notes']);
-    expect(got).toEqual({ text: 'Kurz.', dropped: ['3 Dinge aus „Nächste Wochen“'] });
+    expect(got).toEqual({
+      text: 'Kurz.',
+      dropped: ['3 Dinge aus „Nächste Wochen“'],
+      failed: [],
+    });
   });
 
-  it('cuts a text that ignores its share, and skips a module that fails or has nothing to say', async () => {
+  it('cuts a text that ignores its share, and names a module that fails and skips one with nothing to say', async () => {
     const long = recorder('x'.repeat(chatContextBudget('local') * 2));
     const broken: ChatContextSource = {
       build: () => Promise.reject(new Error('boom')),
@@ -102,9 +106,14 @@ describe('buildAttachment with chatContext modules', () => {
     const share = Math.floor(chatContextBudget('local') / 3);
     expect(got!.text.length).toBeLessThanOrEqual(share + 2);
     expect(got!.text.endsWith('…')).toBe(true);
-    expect(
-      await buildAttachment('Frage', ['ctxg', 'ctxh'], deps(manifests, 'local')),
-    ).toBeUndefined();
+    // A module that fails is named (never a silent „nothing found“); one with nothing to say is not.
+    expect(got!.failed).toEqual(['ctxg']);
+    expect(await buildAttachment('Frage', ['ctxg', 'ctxh'], deps(manifests, 'local'))).toEqual({
+      text: '',
+      dropped: [],
+      failed: ['ctxg'],
+    });
+    expect(await buildAttachment('Frage', ['ctxh'], deps(manifests, 'local'))).toBeUndefined();
   });
 
   it('the vault is refused by id even when its manifest offers chatContext', async () => {

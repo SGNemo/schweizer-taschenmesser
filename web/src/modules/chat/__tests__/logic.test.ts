@@ -6,6 +6,7 @@ import {
   CONTEXT_NOT_REPEATED,
   exportMarkdown,
   expiredThreads,
+  inputCharsOf,
   toTurns,
 } from '../logic';
 import type { Message, Thread } from '../schema';
@@ -55,6 +56,29 @@ describe('chat logic', () => {
     expect(turns.map((t) => t.content).join('\n')).not.toContain('GEHEIME PLANDATEN');
     expect(turns[2]!.content).toBe('Und morgen?');
     expect(toTurns([msg('1', 'user', 'Nur Frage', 1)])[0]!.content).toBe('Nur Frage');
+  });
+
+  it('inputCharsOf counts the same last question as toTurns, also when stored order and time order differ', () => {
+    // Stored newest first: the array order must not decide which question is „the last“.
+    const messages = [
+      msg('q2', 'user', 'Neue Frage', 3, { context: 'NEUE DATEN', contextEngine: 'router' }),
+      msg('a1', 'assistant', 'Antwort', 2),
+      msg('q1', 'user', 'Alte Frage', 1, { context: 'ALTE DATEN LANG', contextEngine: 'router' }),
+    ];
+    const turns = toTurns(messages, 'router');
+    expect(turns[2]!.content).toContain('NEUE DATEN');
+    expect(turns[0]!.content).not.toContain('ALTE DATEN');
+    const chars = inputCharsOf('sys', messages, turns, 'router');
+    expect(chars.attachments).toBe('NEUE DATEN'.length);
+    expect(chars.question).toBe('Neue Frage'.length);
+    expect(chars.system + chars.history + chars.attachments + chars.question).toBe(
+      'sys'.length + turns.reduce((n, t) => n + t.content.length, 0),
+    );
+    // For the other engine neither counts the data, and the turns carry none.
+    const local = toTurns(messages, 'local');
+    expect(local.map((t) => t.content).join('\n')).not.toContain('NEUE DATEN');
+    expect(inputCharsOf('sys', messages, local, 'local').attachments).toBe(0);
+    expect(inputCharsOf('sys', messages, local, 'local').question).toBe('Neue Frage'.length);
   });
 
   it('shortens the automatic title at a word', () => {

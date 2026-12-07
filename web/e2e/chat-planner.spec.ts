@@ -215,7 +215,7 @@ test.describe('Mit KI planen (cloud)', () => {
     await expect(page.getByTestId('chat-proposal')).toHaveCount(0);
   });
 
-  test('desktop: a shorter time for a known thing shows old → new and lands in the planner', async ({
+  test('desktop: a shorter time for a known thing shows old and new in words and lands in the planner', async ({
     page,
   }, info) => {
     test.skip(info.project.name !== 'desktop-chrome', 'one viewport is enough for the shrink case');
@@ -250,7 +250,7 @@ test.describe('Mit KI planen (cloud)', () => {
     const card = page.getByTestId('chat-proposal');
     await card.getByRole('button', { name: 'Vorschau ansehen' }).click();
     const preview = page.getByRole('dialog', { name: 'Vorschlag ansehen' });
-    await expect(preview).toContainText('1 h → 20 Min');
+    await expect(preview).toContainText('von 1 h auf 20 Min');
     await preview.getByRole('button', { name: 'In den Planer übernehmen' }).click();
     await expect(card).toContainText('In den Planer übernommen');
 

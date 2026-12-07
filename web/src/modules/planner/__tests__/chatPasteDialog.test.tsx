@@ -149,13 +149,16 @@ describe('shrinking through the answer (a known thing with other minutes)', () =
   const rowMinutes = async () =>
     (await assignmentRepo.active().toArray()).find((r) => r.itemKey === 'todos:b')?.minutes;
 
-  it('is a change of its own: „Übernehmen“ is offered, not „Es ist schon alles so“, and old → new is shown', async () => {
+  it('is a change of its own: „Übernehmen“ is offered, not „Es ist schon alles so“, and old and new are shown in words', async () => {
     render(<ChatPasteDialog text={SHRINK} onClose={() => undefined} />);
     const apply = await screen.findByRole('button', { name: tPlanner.chatAi.apply });
     await waitFor(() => expect(apply).toBeEnabled());
     expect(screen.queryByText(tPlanner.paste.nothing)).toBeNull();
     expect(screen.getByRole('checkbox', { name: /Bad putzen/ })).toBeChecked();
-    expect(screen.getByText(/30 Min.* → .*20 Min/)).toBeInTheDocument();
+    expect(
+      screen.getByText(new RegExp(tPlanner.paste.resized('30 Min', '20 Min'))),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/→/)).toBeNull();
   });
 
   it('writes the new duration, keeps the day, and one undo brings the old one back', async () => {
@@ -186,6 +189,11 @@ describe('shrinking through the answer (a known thing with other minutes)', () =
     );
     const box = await screen.findByRole('checkbox', { name: /Miete überweisen/ });
     expect(box).not.toBeChecked();
+    // Said as such: a locked thing's length changes only when he ticks it.
+    expect(screen.getByText(new RegExp(tPlanner.paste.fixedResize))).toBeInTheDocument();
+    expect(
+      screen.getByText(new RegExp(tPlanner.paste.resized('30 Min', '20 Min'))),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: tPlanner.chatAi.apply })).toBeDisabled();
     await userEvent.click(box);
     await waitFor(() =>

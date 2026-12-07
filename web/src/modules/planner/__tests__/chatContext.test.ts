@@ -9,11 +9,11 @@ import {
   PLAN_INSTRUCTIONS,
   planContextInput,
   planContextText,
+  withoutMarks,
   type PlanContextInput,
 } from '../chatContext';
 import source from '../chatContext';
 import { tPlanner } from '@/strings.planner';
-import { withoutMarks } from '../components/ChatPasteDialog';
 import { readPastedPlan } from '../pastePlan';
 
 const TODAY = '2026-12-07'; // a Monday

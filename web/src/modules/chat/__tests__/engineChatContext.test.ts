@@ -96,7 +96,7 @@ describe('attachHint', () => {
 describe('system prompt with the planner attached', () => {
   it('cloud: the plan instructions are in, no user data, tools stay empty, the answer limit is the cloud one', async () => {
     const thread = await threadRepo.create({ ...base, contextModules: ['planner'] });
-    await addQuestion(thread.id, 'Plane meine Woche', 'Heute: Montag 2026-12-07.');
+    await addQuestion(thread.id, 'Plane meine Woche', 'Heute: Montag 2026-12-07.', 'router');
     const p = provider();
     expect((await generateReply(thread.id, { provider: p })).ok).toBe(true);
     const req = p.seen[0]!;
