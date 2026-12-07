@@ -61,8 +61,13 @@ test('an address or search term opens in a Custom Tab; it is bookmarked and list
   await address.fill('example.org');
   await address.press('Enter');
   await expect.poll(() => calls(page)).toContain('customTab:https://example.org/');
-  await page.getByRole('button', { name: 'Lesezeichen setzen' }).click();
+  const star = page.getByRole('button', { name: 'example.org zu Lesezeichen hinzufügen' });
+  await expect(star).toHaveAttribute('aria-pressed', 'false');
+  await star.click();
   await expect(page.getByRole('list', { name: 'Lesezeichen' })).toContainText('example.org');
+  await expect(
+    page.getByRole('button', { name: 'example.org aus Lesezeichen entfernen' }),
+  ).toHaveAttribute('aria-pressed', 'true');
   await address.fill('wetter in bern');
   await address.press('Enter');
   await expect

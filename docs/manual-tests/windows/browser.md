@@ -5,7 +5,7 @@ _Windows · [index](../../MANUAL-TESTS.md)_
 
 ### Browser (Desktop, nur mit echtem Fenster prüfbar)
 
-BR-B1. _Tab sitzt im Nemo-Fenster:_ Modul „Browser“ in der Bibliothek einschalten, `/browser` öffnen, `example.org` eintippen: die Seite erscheint genau im grauen Rahmen, Fenster vergrößern/verkleinern: sie folgt. Menü („Mehr“) öffnen: die Seite verschwindet, das Menü ist lesbar; schließen: sie ist wieder da. ☐
+BR-B1. _Tab sitzt im Nemo-Fenster:_ Modul „Browser“ in der Bibliothek einschalten, `/browser` öffnen, `example.org` eintippen: die Seite erscheint genau im grauen Rahmen, Fenster vergrößern/verkleinern: sie folgt. Menü: siehe BR-R1. ☐
 BR-B2. _Isolation:_ auf einer beliebigen Seite die Entwicklerkonsole (F12 ist aus; Rechtsklick → Untersuchen nur im Debug-Build) – `window.__TAURI_INTERNALS__` ist nicht definiert, `fetch('http://ipc.localhost/…')` bleibt ohne Antwort. ☐
 BR-B3. _HTTP-Warnung:_ `http://neverssl.com` → Warnseite mit „Zurück“/„Trotzdem öffnen“; Einstellung „Vor unverschlüsselten Seiten warnen“ aus: öffnet direkt. ☐
 BR-B4. _Pop-ups, Downloads, Rechte:_ eine Seite mit `window.open` – kein Fenster, Hinweis „Ein Pop-up wurde blockiert“; ein Download-Link – nichts wird gespeichert, Hinweis mit „Im Systembrowser öffnen“; Kamera/Mikrofon/Standort-Abfrage einer Testseite wird ohne Rückfrage abgelehnt (Windows/WebView2; Linux/macOS: nicht gebaut). ☐
@@ -72,3 +72,13 @@ Dev-Preview-Exe. Bei jedem Punkt gilt zusätzlich: das Fenster lässt sich währ
 - **GS-16 Karten und Balken (Windows):** je Bereich eine Karte; der Balken unter „Laufwerk“ passt zur Belegung im Explorer, „Nächstes Backup“ und „Speicher“ zeigen einen Balken neben den Worten; hell, dunkel und „Ruhig“ lesbar, kein Wert steht nur im Bild. ☐
 - **GS-17 Akku und Signal:** Laptop und Android: Akku-Füllung folgt dem Prozentwert, beim Laden ein Blitz, unter 10 % Warnfarbe plus Symbol und Wort. WLAN: so viele Balken wie das Wort sagt; LAN-Kabel (PC): Netzwerk-Symbol; Flugmodus bzw. Kabel ab: durchgestrichene Wolke. ☐
 - **GS-18 Handy-Layout und Bewegung:** Android mit Systemschrift 200 %: Ring und Karten ohne waagrechtes Scrollen, nichts abgeschnitten. Einstellungen → Darstellung → Bewegung reduziert bzw. System „Animationen entfernen“: Balken und Kurven springen ohne Übergang. ☐
+
+### Browser schneller und klarer (`feat/browser-speed-start`) – nur in der Windows-App prüfbar
+
+- **BR-R1 Seitenleiste neben der Seite:** Eine echte Seite öffnen (z. B. `wikipedia.org`), „⋯“ klicken: die Seitenleiste mit „Diese Seite“ und „Browser“ steht rechts neben der Seite, die Seite bleibt sichtbar und bricht schmaler um (kein Stück liegt unter der Leiste, nichts ragt über den Rand). Esc oder erneut „⋯“: die Leiste geht zu, die Seite nimmt wieder die volle Breite ein. ☐
+- **BR-R2 Ladelinie:** Eine langsame Seite öffnen (z. B. über das Handy-Hotspot-Netz oder eine große Nachrichtenseite): unter der Adresszeile läuft eine dünne Ladelinie, solange die Seite lädt; danach ist sie weg. ☐
+- **BR-R3 Tab-Wechsel:** Drei Tabs mit verschiedenen Seiten öffnen und schnell hin und her wechseln: jedes Mal erscheint sofort die richtige Seite, ohne Flackern einer anderen Seite und ohne leeren Rahmen. ☐
+- **BR-R4 Scrollen einer echten Seite:** Auf einer langen Seite (z. B. ein langer Wikipedia-Artikel) mit Mausrad und Touchpad zügig hinunter und hinauf scrollen: flüssig, ohne Hänger; dasselbe bei geöffneter Seitenleiste. Fühlt es sich zäh an: notieren (Hinweis auf den nativen Anfragefilter, siehe [BROWSER-2026-12](../../perf/BROWSER-2026-12.md)). ☐
+- **BR-R5 Acht Tabs:** Acht Tabs öffnen: die Tabs scrollen in ihrer Zeile, „+“ und „⋯“ bleiben immer sichtbar am Rand. Ein nicht aktiver Tab zeigt sein × nur beim Darüberfahren oder mit Tastaturfokus; Klick auf × schließt genau diesen Tab. ☐
+- **BR-R6 Startansicht ohne Tabs:** Alle Tabs schließen: die Startansicht zeigt das Feld „Adresse oder Suchbegriff“ und Kacheln; „⋯“ steht in der Zeile der Überschrift, keine fast leere Tab-Zeile darüber. Am Fuß der Startansicht steht leise „Kein vollwertiger Browser …“, kein Banner über einer Seite. ☐
+- **BR-R7 Vorschaubilder löschen:** Einstellungen → Browser → „Vorschaubilder für Tabs und Kacheln“ einschalten, zwei Seiten mit Vorschaubild öffnen: Kacheln und Tab-Karten zeigen Bilder. „Browserdaten löschen“: danach zeigen die Kacheln wieder die Buchstaben-Fläche statt der Bilder. Schalter aus: auch dann keine Bilder mehr. ☐

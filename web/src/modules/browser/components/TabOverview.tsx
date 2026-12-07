@@ -1,22 +1,17 @@
 import { Button, Icon, IconButton } from '@/ui';
 import { displayUrl, hostOf } from '../lib/urlPolicy';
 import type { Tab } from '../tabsStore';
+import { SiteMedia } from './SiteMedia';
 import styles from './TabOverview.module.css';
 import { tBrowser } from '@/strings.browser';
 
 const label = (tab: Tab): string =>
   tab.title || (tab.opened ? displayUrl(tab.url) : tBrowser.toolbar.untitled);
 
-const monogram = (tab: Tab): string =>
-  (hostOf(tab.url) ?? label(tab))
-    .replace(/^[^\p{L}\p{N}]+/u, '')
-    .charAt(0)
-    .toUpperCase() || '·';
-
 /**
- * All open tabs as cards: title, site and a monogram tile in the module hue, or the preview picture when
- * the setting is on. One click switches to the tab, the × closes it. Private tabs are marked in words
- * and never get a picture.
+ * All open tabs as cards: title, site and the picture area shared with the start tiles (`SiteMedia`: a
+ * monogram plate in the module hue, or the stored preview picture when the setting is on). One click
+ * switches to the tab, the × closes it. Private tabs are marked in words and never get a picture.
  */
 export function TabOverview({
   tabs,
@@ -50,13 +45,12 @@ export function TabOverview({
               aria-current={x.id === activeId ? 'page' : undefined}
               onClick={() => onPick(x.id)}
             >
-              <span className={styles.media} aria-hidden="true">
-                {!x.isPrivate && previews[x.url] ? (
-                  <img src={previews[x.url]} alt="" className={styles.image} />
-                ) : (
-                  <span className={styles.monogram}>{x.isPrivate ? '◐' : monogram(x)}</span>
-                )}
-              </span>
+              <SiteMedia
+                url={x.url}
+                title={label(x)}
+                image={previews[x.url]}
+                isPrivate={x.isPrivate}
+              />
               <span className={styles.title}>{label(x)}</span>
               <span className={styles.meta}>
                 {[x.isPrivate ? tBrowser.tabs.private : undefined, hostOf(x.url)]

@@ -37,6 +37,7 @@ const MODULES = [
   'weather',
   'music',
   'clock',
+  'browser',
 ];
 
 /** Enables every module (raw write into the module table, like the library would do). */
@@ -160,6 +161,15 @@ for (const scheme of ['light', 'dark'] as const) {
         await audit(page, `${name} (${scheme})`);
       });
     }
+
+    // The browser module exists on the desktop and Android shells only: pose as the desktop (fake tabs, E2E builds).
+    test('page: browser (desktop, start view)', async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem('__tmPlatformKind', 'desktop'));
+      await page.goto('/browser');
+      await expect(page.locator('main h1')).toBeVisible();
+      await expect(page.getByLabel('Adresse oder Suchbegriff')).toBeVisible();
+      await audit(page, `browser (${scheme})`);
+    });
 
     test('tools: toolbar sheet and every tool', async ({ page }) => {
       test.setTimeout(120_000); // audits 12 tools one after the other

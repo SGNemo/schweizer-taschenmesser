@@ -4491,9 +4491,9 @@ export const de = {
       widgetAction: 'Browser öffnen',
     },
     settings: {
-      tabPreview: 'Vorschaubilder für offene Tabs',
+      tabPreview: 'Vorschaubilder für Tabs und Kacheln',
       tabPreviewHelp:
-        'Lädt für jeden offenen Tab Titel und Vorschaubild der Seite erneut, ohne Anmeldung und Cookies. Die Seite erfährt dadurch einen zweiten Aufruf. Private Tabs sind nie dabei. Standard: aus.',
+        'Nemo lädt jede Seite einmal mehr, ohne Anmeldung und Cookies, um ihr Vorschaubild zu lesen, und behält eine kleine Kopie auf diesem Gerät. Die Seite erfährt dadurch einen zweiten Aufruf. Private Tabs sind nie dabei. Standard: aus.',
       engine: 'Suchmaschine',
       engineCustom: 'Eigene Adresse',
       customUrl: 'Eigene Such-Adresse',

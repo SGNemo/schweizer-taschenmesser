@@ -13,9 +13,9 @@ export const browser: Strings['browser'] & BrowserStrings = {
     widgetAction: 'Open browser',
   },
   settings: {
-    tabPreview: 'Preview pictures for open tabs',
+    tabPreview: 'Preview pictures for tabs and tiles',
     tabPreviewHelp:
-      'Loads the title and preview picture of each open tab again, without login or cookies. The site sees a second request. Private tabs are never included. Default: off.',
+      'Nemo loads each page once more, without login or cookies, to read its preview picture, and keeps a small copy on this device. The site sees a second request. Private tabs are never included. Default: off.',
     engine: 'Search engine',
     engineCustom: 'Custom address',
     customUrl: 'Custom search address',
@@ -30,7 +30,6 @@ export const browser: Strings['browser'] & BrowserStrings = {
     body: 'Here, addresses open in your device’s browser.',
   },
   hint: 'Not a full browser. Use the system browser for online banking.',
-  hintClose: 'Hide hint',
   failed: {
     title: (reason: string) => `The page could not be loaded: ${reason}`,
     timeout: 'the page window did not respond in time',
@@ -73,10 +72,12 @@ export const browser: Strings['browser'] & BrowserStrings = {
     addBookmark: 'Add bookmark',
     removeBookmark: 'Remove bookmark',
     tabs: 'Tabs',
+    loading: 'Loading the page',
   },
   start: {
     title: 'Where to?',
-    body: 'Type an address or a search term above.',
+    private: 'Private tab: nothing here goes into the history.',
+    showAll: 'Show all bookmarks',
     newPrivate: 'Open a private tab',
     bookmarks: 'Bookmarks',
     recent: 'Recently visited',
@@ -100,6 +101,9 @@ export const browser: Strings['browser'] & BrowserStrings = {
     findHint: 'Find on page: Ctrl+F',
     newPrivate: 'New private tab',
     close: 'Close menu',
+    groupPage: 'This page',
+    groupBrowser: 'Browser',
+    backToMenu: 'Back to the menu',
   },
   savedToList: 'Saved to the list',
   listOff: 'Turn on the Saved module in the library to save pages there.',
@@ -143,7 +147,12 @@ export const browser: Strings['browser'] & BrowserStrings = {
   external: {
     hint: 'Pages open in your device’s browser (a Custom Tab). Tabs, search on the page and zoom are the browser’s; Nemo keeps your bookmarks and history.',
     failed: 'Couldn’t open the address.',
-    noBookmarks: 'No bookmarks yet. Open an address, then tap the star to save it.',
+    noBookmarks: 'No bookmarks yet. Open an address, then tap the star.',
+    lastOpened: (address: string) => `Last opened: ${address}`,
+    bookmarkAdd: (site: string) => `Add ${site} to bookmarks`,
+    bookmarkRemove: (site: string) => `Remove ${site} from bookmarks`,
+    manage: 'Manage bookmarks',
+    manageDone: 'Done',
   },
   popupBlocked: 'A pop-up was blocked.',
   unfiltered: 'The ad blocker is not running in this tab. Close the tab and open it again.',
@@ -156,8 +165,9 @@ export const browser: Strings['browser'] & BrowserStrings = {
   },
   clear: {
     title: 'Delete browser data?',
-    body: 'Deletes cookies, cache and site data of the browser and closes all tabs. Bookmarks and history stay.',
+    body: 'Deletes cookies, cache, site data and preview pictures of the browser and closes all tabs. Bookmarks and history stay.',
     confirm: 'Delete',
     done: 'Browser data deleted',
+    failed: 'The browser data could not be fully deleted. The preview pictures are deleted.',
   },
 };

@@ -11,7 +11,6 @@ export const deBrowser = {
     body: 'Hier öffnen Adressen im Browser deines Geräts.',
   },
   hint: 'Kein vollwertiger Browser. Für Online-Banking den Systembrowser nutzen.',
-  hintClose: 'Hinweis ausblenden',
   failed: {
     title: (reason: string) => `Seite konnte nicht geladen werden: ${reason}`,
     timeout: 'Das Seitenfenster hat nicht rechtzeitig geantwortet',
@@ -55,10 +54,12 @@ export const deBrowser = {
     addBookmark: 'Lesezeichen setzen',
     removeBookmark: 'Lesezeichen entfernen',
     tabs: 'Tabs',
+    loading: 'Seite wird geladen',
   },
   start: {
     title: 'Wohin soll es gehen?',
-    body: 'Gib oben eine Adresse oder einen Suchbegriff ein.',
+    private: 'Privater Tab: nichts davon landet im Verlauf.',
+    showAll: 'Alle Lesezeichen anzeigen',
     newPrivate: 'Privaten Tab öffnen',
     bookmarks: 'Lesezeichen',
     recent: 'Zuletzt besucht',
@@ -82,6 +83,9 @@ export const deBrowser = {
     findHint: 'Auf der Seite suchen: Strg+F',
     newPrivate: 'Neuer privater Tab',
     close: 'Menü schließen',
+    groupPage: 'Diese Seite',
+    groupBrowser: 'Browser',
+    backToMenu: 'Zurück zum Menü',
   },
   savedToList: 'In der Merkliste gespeichert',
   listOff: 'Schalte das Modul Merkliste in der Bibliothek ein, um Seiten dorthin zu speichern.',
@@ -125,8 +129,12 @@ export const deBrowser = {
   external: {
     hint: 'Seiten öffnen im Browser deines Geräts (Custom Tab). Tabs, Suche auf der Seite und Zoom sind die des Browsers; Nemo behält deine Lesezeichen und den Verlauf.',
     failed: 'Die Adresse ließ sich nicht öffnen.',
-    noBookmarks:
-      'Noch keine Lesezeichen. Öffne eine Adresse und tippe auf den Stern, um sie zu speichern.',
+    noBookmarks: 'Noch keine Lesezeichen. Öffne eine Adresse und tippe danach auf den Stern.',
+    lastOpened: (address: string) => `Zuletzt geöffnet: ${address}`,
+    bookmarkAdd: (site: string) => `${site} zu Lesezeichen hinzufügen`,
+    bookmarkRemove: (site: string) => `${site} aus Lesezeichen entfernen`,
+    manage: 'Lesezeichen verwalten',
+    manageDone: 'Fertig',
   },
   popupBlocked: 'Ein Pop-up wurde blockiert.',
   unfiltered: 'Der Werbeblocker läuft in diesem Tab nicht. Schließ den Tab und öffne ihn neu.',
@@ -139,9 +147,10 @@ export const deBrowser = {
   },
   clear: {
     title: 'Browserdaten löschen?',
-    body: 'Löscht Cookies, Cache und Website-Daten des Browsers und schließt alle Tabs. Lesezeichen und Verlauf bleiben.',
+    body: 'Löscht Cookies, Cache, Website-Daten und Vorschaubilder des Browsers und schließt alle Tabs. Lesezeichen und Verlauf bleiben.',
     confirm: 'Löschen',
     done: 'Browserdaten gelöscht',
+    failed: 'Browserdaten ließen sich nicht ganz löschen. Die Vorschaubilder sind gelöscht.',
   },
 } as const;
 
