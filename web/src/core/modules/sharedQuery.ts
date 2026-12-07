@@ -41,6 +41,40 @@ const registry = new Map<string, Entry<unknown>>();
  */
 const LINGER_MS = 120_000;
 
+/** Keys held by `pinSharedQueries` (key → number of holds): they do not stop while held, however long. */
+const pinned = new Map<string, number>();
+
+function lingerThenStop(key: string, entry: Entry<unknown>): void {
+  entry.timer = setTimeout(() => {
+    if (entry.refs > 0) return;
+    entry.stop?.unsubscribe();
+    registry.delete(key);
+  }, LINGER_MS);
+}
+
+/**
+ * Holds every shared query that has a subscriber right now: when its subscribers leave, it keeps running until the
+ * returned function is called, and lingers from then on. The kept overview (`layout/KeptOverview.tsx`) pins its
+ * queries while it is hidden, so the way back draws from them however long the module was open. A write to its tables
+ * still ends a held query that has no subscriber (`dropStale`): the way back then reads that one again.
+ */
+export function pinSharedQueries(): () => void {
+  const keys = [...registry].filter(([, entry]) => entry.refs > 0).map(([key]) => key);
+  for (const key of keys) pinned.set(key, (pinned.get(key) ?? 0) + 1);
+  return () => {
+    for (const key of keys) {
+      const holds = (pinned.get(key) ?? 1) - 1;
+      if (holds > 0) {
+        pinned.set(key, holds);
+        continue;
+      }
+      pinned.delete(key);
+      const entry = registry.get(key);
+      if (entry && entry.refs === 0 && entry.timer === undefined) lingerThenStop(key, entry);
+    }
+  };
+}
+
 function acquire<T>(
   key: string,
   querier: () => Promise<T> | T,
@@ -112,11 +146,8 @@ function release(key: string): void {
     registry.delete(key);
     return;
   }
-  entry.timer = setTimeout(() => {
-    if (entry.refs > 0) return;
-    entry.stop?.unsubscribe();
-    registry.delete(key);
-  }, LINGER_MS);
+  if (pinned.has(key)) return;
+  lingerThenStop(key, entry);
 }
 
 /** Number of running shared queries (tests). */
@@ -132,6 +163,7 @@ export function resetSharedQueries(): void {
     entry.stop?.unsubscribe();
   }
   registry.clear();
+  pinned.clear();
 }
 
 /**

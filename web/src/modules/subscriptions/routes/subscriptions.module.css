@@ -44,15 +44,6 @@
   color: var(--text-muted);
   font-size: var(--text-sm);
 }
-/* A near cancellation deadline: warning colour with a clock and "in n Tagen" – red only once it was missed. */
-.warn {
-  color: var(--warning);
-  font-weight: var(--weight-semibold);
-}
-.warn svg {
-  margin-right: var(--space-1);
-  vertical-align: -0.125em;
-}
 .amount {
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
@@ -61,6 +52,24 @@
 .inactive .name,
 .inactive .amount {
   color: var(--text-muted);
+}
+/* The row's state badges (paused, cancelled, trial, price rise, hardly used) with a gap between them. */
+.badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+/* The row's end: the price, and under it the rule (when not plain monthly) or the yearly cost (sorted by cost). */
+.price {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.priceNote {
+  color: var(--text-3);
+  font-size: var(--text-meta);
+  font-variant-numeric: var(--font-num);
+  white-space: nowrap;
 }
 .form {
   display: flex;
@@ -100,30 +109,6 @@
   font-size: var(--text-xl);
   font-weight: var(--weight-semibold);
 }
-.missed {
-  color: var(--text-muted);
-}
-/* The deadline is one fact of the meta line, in its size and weight: the row's name leads (design check G3). Only a
-   near deadline stands out (`.warn`: warning colour, clock, heavier). */
-.cancelLine {
-  font-size: inherit;
-}
-
-/* ---- money group: service tiles (signature), head, top list ---- */
-.tile {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: var(--radius-md);
-  /* Tone step: a quiet plate, no frame; the initials are the mark (the hue lives in the head's icon plate). */
-  background: var(--surface-2);
-  color: var(--text);
-  font-weight: var(--weight-semibold);
-  font-size: var(--text-sm);
-  letter-spacing: 0.02em;
-}
 
 /* The year's sum and the list's order share one row; the order wraps below on a narrow page. */
 .listBar {
@@ -152,14 +137,6 @@
   flex-wrap: wrap;
   gap: var(--space-2);
   margin: 0;
-}
-
-/* Phone: the row keeps its width for the text; the tile stays in the head. */
-@media (max-width: 899px) {
-  .rowTile,
-  .rowSwitch {
-    display: none;
-  }
 }
 
 /* Phone: the page's "⋯" menu sits at the right edge of the first row (`PageHeader besideContent`). */
