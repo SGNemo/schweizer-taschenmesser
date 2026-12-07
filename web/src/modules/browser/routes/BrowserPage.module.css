@@ -37,24 +37,53 @@
 .tabRow > :not(.tabs) {
   flex: none;
 }
-/* A tab shrinks down to 7rem before the strip scrolls. */
+/* A tab shrinks down to 6rem (the open one to 9rem, it carries its ×) before the strip scrolls. */
 .tab {
+  position: relative;
   display: flex;
   flex: 0 1 14rem;
   align-items: center;
-  min-width: 7rem;
+  min-width: 6rem;
   min-height: var(--touch);
-  padding: 0 0 0 var(--space-2);
+  padding: 0 var(--space-2);
   border-radius: var(--radius-sm);
 }
-.tab:hover {
+.tab:hover,
+.tab:focus-within {
   background: var(--surface-2);
 }
 /* The open tab is a recess and a weight (Identity 4.0: no frame, no tint). */
 .tabActive,
-.tabActive:hover {
+.tabActive:hover,
+.tabActive:focus-within {
+  min-width: 9rem;
+  padding-right: 0;
   background: var(--surface-sunken);
   font-weight: var(--weight-semibold);
+}
+.tabClose {
+  flex: none;
+}
+/* Another tab: the × takes no width; it lies over the end of the title (on the tab's own tone) and fades in on
+   hover or keyboard focus. It stays in the tab order with its name and its 44 px target. */
+.tab:not(.tabActive) .tabClose {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--surface-2);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.tab:not(.tabActive):hover .tabClose,
+.tab:not(.tabActive):focus-within .tabClose {
+  opacity: 1;
+}
+/* Touch: no hover to reveal it, so another tab shows no × (open it first, or use the tab overview). */
+@media (pointer: coarse) {
+  .tab:not(.tabActive) .tabClose {
+    display: none;
+  }
 }
 .tabTitle {
   display: flex;
@@ -85,6 +114,15 @@
 }
 .tabMark:empty {
   display: none;
+}
+/* A crowded strip: a narrow tab gives the letter's room to its title (the title says which page it is). */
+.tab {
+  container-type: inline-size;
+}
+@container (max-width: 7.5rem) {
+  .tabMark {
+    display: none;
+  }
 }
 .tabLabel {
   min-width: 0;

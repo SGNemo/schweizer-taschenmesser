@@ -50,8 +50,11 @@ function TabItem({
         {isPrivate ? <span className="sr-only">{`${tBrowser.toolbar.privateTab}: `}</span> : null}
         <span className={styles.tabLabel}>{label}</span>
       </button>
+      {/* The open tab always shows its ×; on another tab it lies over the end of the title and shows on
+          hover or keyboard focus (fine pointers; on touch: open the tab first, or the tab overview). */}
       <IconButton
         label={tBrowser.toolbar.closeTab}
+        className={styles.tabClose}
         onClick={() => void useBrowserTabs.getState().closeTab(id)}
       >
         <Icon name="close" />
