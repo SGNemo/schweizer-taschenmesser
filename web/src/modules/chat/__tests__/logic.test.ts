@@ -16,30 +16,39 @@ const msg = (id: string, role: 'user' | 'assistant', content: string, at: number
 
 describe('chat logic', () => {
   it('builds strictly alternating turns that start and end with the user', () => {
-    const turns = toTurns([
-      msg('0', 'assistant', 'orphan', 1),
-      msg('1', 'user', 'a', 2),
-      msg('2', 'user', 'b', 3),
-      msg('3', 'assistant', 'c', 4),
-      msg('4', 'user', 'd', 5),
-      msg('5', 'assistant', 'unanswered tail', 6),
-    ]);
+    const turns = toTurns(
+      [
+        msg('0', 'assistant', 'orphan', 1),
+        msg('1', 'user', 'a', 2),
+        msg('2', 'user', 'b', 3),
+        msg('3', 'assistant', 'c', 4),
+        msg('4', 'user', 'd', 5),
+        msg('5', 'assistant', 'unanswered tail', 6),
+      ],
+      'local',
+    );
     expect(turns.map((t) => t.role)).toEqual(['user', 'assistant', 'user']);
     expect(turns[0]!.content).toBe('a\n\nb');
   });
 
   it('puts attached data before the question', () => {
-    const [turn] = toTurns([msg('1', 'user', 'Wie viel?', 1, { context: '- Miete: 900 €' })]);
+    const [turn] = toTurns(
+      [msg('1', 'user', 'Wie viel?', 1, { context: '- Miete: 900 €', contextEngine: 'local' })],
+      'local',
+    );
     expect(turn!.content).toContain('- Miete: 900 €');
     expect(turn!.content.endsWith('Frage: Wie viel?')).toBe(true);
   });
 
   it('only the last question carries its attached data; earlier ones carry a fixed marker and no data', () => {
-    const turns = toTurns([
-      msg('1', 'user', 'Erste Frage', 1, { context: 'GEHEIME PLANDATEN' }),
-      msg('2', 'assistant', 'Antwort', 2),
-      msg('3', 'user', 'Zweite Frage', 3, { context: 'NEUE DATEN' }),
-    ]);
+    const turns = toTurns(
+      [
+        msg('1', 'user', 'Erste Frage', 1, { context: 'GEHEIME PLANDATEN' }),
+        msg('2', 'assistant', 'Antwort', 2),
+        msg('3', 'user', 'Zweite Frage', 3, { context: 'NEUE DATEN' }),
+      ],
+      'local',
+    );
     expect(turns).toHaveLength(3);
     expect(turns[0]!.content).toBe(`Erste Frage\n\n${CONTEXT_NOT_REPEATED}`);
     expect(turns[0]!.content).not.toContain('GEHEIME PLANDATEN');
@@ -48,14 +57,17 @@ describe('chat logic', () => {
   });
 
   it('a later question without data leaves the earlier attachment out too, and a plain one gets no marker', () => {
-    const turns = toTurns([
-      msg('1', 'user', 'Erste Frage', 1, { context: 'GEHEIME PLANDATEN' }),
-      msg('2', 'assistant', 'Antwort', 2),
-      msg('3', 'user', 'Und morgen?', 3),
-    ]);
+    const turns = toTurns(
+      [
+        msg('1', 'user', 'Erste Frage', 1, { context: 'GEHEIME PLANDATEN' }),
+        msg('2', 'assistant', 'Antwort', 2),
+        msg('3', 'user', 'Und morgen?', 3),
+      ],
+      'local',
+    );
     expect(turns.map((t) => t.content).join('\n')).not.toContain('GEHEIME PLANDATEN');
     expect(turns[2]!.content).toBe('Und morgen?');
-    expect(toTurns([msg('1', 'user', 'Nur Frage', 1)])[0]!.content).toBe('Nur Frage');
+    expect(toTurns([msg('1', 'user', 'Nur Frage', 1)], 'local')[0]!.content).toBe('Nur Frage');
   });
 
   it('inputCharsOf counts the same last question as toTurns, also when stored order and time order differ', () => {
@@ -118,7 +130,7 @@ describe('chat logic', () => {
 
 describe('message order', () => {
   it('puts a question before its answer when they share a millisecond', () => {
-    const turns = toTurns([msg('a', 'assistant', 'A', 5), msg('q', 'user', 'Q', 5)]);
+    const turns = toTurns([msg('a', 'assistant', 'A', 5), msg('q', 'user', 'Q', 5)], 'local');
     expect(turns).toEqual([{ role: 'user', content: 'Q' }]);
   });
 });

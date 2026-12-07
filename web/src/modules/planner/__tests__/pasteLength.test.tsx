@@ -137,6 +137,32 @@ describe('a routine’s turn takes no pasted length', () => {
   });
 });
 
+describe('a move of a thing whose length stays, with no row yet', () => {
+  it('lays the routine’s occurrence with its own minutes, not the pasted ones', async () => {
+    await routineRepo.create(
+      {
+        name: 'Bad putzen',
+        repeat: { freq: 'weekly', interval: 1 },
+        startDate: SO,
+        dueDate: SO,
+        people: [],
+        turn: 0,
+        minutes: 25,
+      },
+      { id: 'b' },
+    );
+    expect(await rowsOf(`routines:b:${SO}`)).toEqual([]);
+    const { lines } = await preview(`Montag 30.11.:\n- Bad putzen (90 Min)`);
+    expect(lines[0]!.change).toBe('move');
+    expect(await applyPaste(lines, [], {})).toBe(true);
+    await runsSettled();
+    const rows = await rowsOf(`routines:b:${SO}`);
+    expect(rows.map((r) => r.date)).toEqual([MO]);
+    expect(rows[0]!.minutes).toBe(25);
+    expect((await routineRepo.get('b'))?.minutes).toBe(25);
+  });
+});
+
 describe('a thing in parts', () => {
   beforeEach(async () => {
     await taskRepo.create(
@@ -239,6 +265,10 @@ describe('a source without an estimate', () => {
     expect(await applyPaste(lines, [], {})).toBe(true);
     await runsSettled();
     expect((await itemRepo.get('lists:pl'))?.durationMin).toBeUndefined();
-    expect((await rowsOf('lists:pl')).every((r) => r.minutes !== 5)).toBe(true);
+    const rows = await rowsOf('lists:pl');
+    expect(rows.map((r) => r.date)).toEqual([MO]);
+    // The new row has the source's own length, not the pasted 5 minutes.
+    expect(rows[0]!.minutes).not.toBe(5);
+    expect(rows[0]!.minutes).toBeGreaterThan(0);
   });
 });
