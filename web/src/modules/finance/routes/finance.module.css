@@ -499,3 +499,8 @@
   gap: var(--space-3);
   min-width: 0;
 }
+
+/* The head figure's place while the page's own figure is read (FinancePage): same shape, not drawn. */
+.figurePending {
+  visibility: hidden;
+}
