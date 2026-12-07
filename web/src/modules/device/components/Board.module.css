@@ -233,8 +233,7 @@
      look or is missing (focus guidelines: less to read when nothing asks for you). */
   .line[data-mood='fine'] .context,
   .line[data-mood='fine'] .meter,
-  .line[data-mood='plain'] .context,
-  .line[data-mood='plain'] .meter {
+  .line[data-mood='plain'] .context {
     display: none;
   }
   /* Such a row is one line: the name on the left, its state word on the right (still ≥ 44 px to touch). */

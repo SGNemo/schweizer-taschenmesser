@@ -332,6 +332,25 @@ describe('Gerätestatus – the phone and the browser', () => {
     }
   });
 
+  it('phone: a low battery keeps "Gerade jetzt" open so its warning is not hidden', async () => {
+    Object.defineProperty(navigator, 'getBattery', {
+      configurable: true,
+      value: async () => ({
+        level: 0.08,
+        charging: false,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }),
+    });
+    try {
+      await show(platform('android'));
+      expect(screen.getByTestId('device-live-toggle')).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByTestId('device-live-battery')).toBeVisible();
+    } finally {
+      delete (navigator as { getBattery?: unknown }).getBattery;
+    }
+  });
+
   it('browser: none of it (a desktop browser would report a battery a PC does not have)', async () => {
     Object.defineProperty(navigator, 'getBattery', {
       configurable: true,

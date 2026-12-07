@@ -27,6 +27,9 @@
   margin: 0;
   padding: 0;
 }
+.tiles[hidden] {
+  display: none;
+}
 .tile {
   display: grid;
   gap: var(--space-3);
@@ -331,8 +334,5 @@
   color: var(--text-muted);
 }
 .fold > span:first-child {
-  margin-inline-end: auto;
-}
-.foldValue + svg {
-  margin-inline-start: 0;
+  flex: 1;
 }
