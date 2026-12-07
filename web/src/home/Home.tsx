@@ -16,7 +16,16 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Suspense,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useModuleStates } from '@/core/modules/activation';
 import { useAttentionItems, useCalendarItems } from '@/core/modules/contributions';
@@ -45,6 +54,7 @@ import { tCockpit } from '@/strings.cockpit';
 import { enterCockpit, exitCockpit } from '@/layout/useCockpit';
 import { HOME_VIEWS, usePictures, useUiStore } from '@/stores/ui';
 import { skyToneOf, useSharedSky } from '@/core/scene/sharedSky';
+import { OverviewShownContext } from './shown';
 import type { PictureKind } from '@/ui/scene/gate';
 import { PictureKindContext } from '@/ui/scene/kindContext';
 import { useHoldPictures } from '@/ui/scene/hold';
@@ -497,11 +507,7 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     ) : null;
 
   return (
-    <div
-      className={[styles.frame, calm ? styles.calm : ''].join(' ')}
-      data-view={view}
-      data-sky-tone={skyTone}
-    >
+    <Frame className={[styles.frame, calm ? styles.calm : ''].join(' ')} view={view} tone={skyTone}>
       {cockpit ? (
         editing ? (
           <div className={styles.cockpitTools} data-testid="cockpit-edit-tools">
@@ -780,6 +786,30 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
       >
         <p>{t.homeEdit.resetText}</p>
       </Dialog>
+    </Frame>
+  );
+}
+
+/**
+ * The overview's outer element. Its sky tone (`Pictures.css` tones `#main` by it) only while the overview is shown:
+ * hidden behind a module (`layout/KeptOverview.tsx`) it must not tone the module's page. A component of its own, so
+ * that hiding renders this one element and not the overview.
+ */
+function Frame({
+  className,
+  view,
+  tone,
+  children,
+}: {
+  className: string;
+  view: string;
+  tone: string | undefined;
+  children: ReactNode;
+}) {
+  const shown = useContext(OverviewShownContext);
+  return (
+    <div className={className} data-view={view} data-sky-tone={shown ? tone : undefined}>
+      {children}
     </div>
   );
 }
