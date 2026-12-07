@@ -109,9 +109,22 @@ export function pathBounds(d: string): Bounds | null {
   return Number.isFinite(b[0]) ? b : null;
 }
 
+/** Boxes of paths already measured (a picture drawn again for a new box culls the same paths); see `compactPath`. */
+const measured = new Map<string, Bounds | null>();
+const MEASURED_MAX = 5000;
+
+function pathBox(d: string): Bounds | null {
+  const hit = measured.get(d);
+  if (hit !== undefined) return hit;
+  const b = pathBounds(d);
+  if (measured.size >= MEASURED_MAX) measured.clear();
+  measured.set(d, b);
+  return b;
+}
+
 function boundsOf(name: string, a: Record<string, string>): Bounds | null {
   const n = (k: string) => Number(a[k] ?? 0);
-  if (name === 'path') return a.d ? pathBounds(a.d) : null;
+  if (name === 'path') return a.d ? pathBox(a.d) : null;
   if (name === 'circle')
     return [n('cx') - n('r'), n('cy') - n('r'), n('cx') + n('r'), n('cy') + n('r')];
   if (name === 'ellipse')

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useBox } from './useBox';
+import { useBox, watchRead } from './useBox';
 
 function Probe() {
   const ref = useRef<HTMLDivElement>(null);
@@ -174,6 +174,50 @@ describe('useBox', () => {
       only(instances).cb([entry(a, 300.3, 99.8), entry(b, 119.6, 60.4)]);
       expect(renders).toEqual([]);
       expect(a).toHaveTextContent('300×100');
+    });
+
+    it('a reader reads before any box is drawn, and its update comes in the same commit', () => {
+      const instances = stub();
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const log: string[] = [];
+      function Reading() {
+        const ref = useRef<HTMLDivElement>(null);
+        const text = useRef<HTMLSpanElement>(null);
+        const box = useBox(ref);
+        const [read, setRead] = useState(0);
+        useLayoutEffect(() => {
+          let n = 0;
+          return watchRead([text.current!], () => {
+            // the boxes are not written yet when the reader runs
+            log.push(`read at ${ref.current!.dataset.w}`);
+            const v = ++n;
+            return () => setRead(v);
+          });
+        }, []);
+        log.push(`render ${box.w} ${read}`);
+        return (
+          <div ref={ref} data-testid="r" data-w={box.w}>
+            <span ref={text} data-testid="t" />
+          </div>
+        );
+      }
+      render(<Reading />);
+      const ro = only(instances);
+      expect(ro.observed).toEqual([screen.getByTestId('r'), screen.getByTestId('t')]);
+      log.length = 0;
+      ro.cb([entry(screen.getByTestId('r'), 300, 100), entry(screen.getByTestId('t'), 80, 20)]);
+      expect(log).toEqual(['read at 0', 'render 300 1']);
+    });
+
+    it('a reader alone keeps the observer; its stop unobserves its element', () => {
+      const instances = stub();
+      const el = document.createElement('div');
+      const stop = watchRead([el], () => undefined);
+      const ro = only(instances);
+      expect(ro.observed).toEqual([el]);
+      stop();
+      expect(ro.unobserved).toEqual([el]);
+      expect(ro.disconnected).toBe(true);
     });
 
     it('unmounting a user unobserves its element, the last one disconnects the observer', () => {

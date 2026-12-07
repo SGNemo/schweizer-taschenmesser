@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useModuleStates } from '@/core/modules/activation';
 import { availableManifests } from '@/core/modules/available';
 import { useSharedSky } from '@/core/scene/sharedSky';
@@ -15,12 +15,21 @@ import { scenePictures, usePictureVars, type PictureWidget } from './usePictureV
 import { useSceneEnv } from './useSceneEnv';
 import styles from './scene.module.css';
 
-/** Runs one module picture's vars hook and hands the result up. */
-function Asker({ pw, onVars }: { pw: PictureWidget; onVars: (key: string, v: unknown) => void }) {
+/**
+ * Runs one module picture's vars hook and hands the result up. Kept out of the panorama's own renders (a resize step
+ * redraws the panorama, the vars stay).
+ */
+const Asker = memo(function Asker({
+  pw,
+  onVars,
+}: {
+  pw: PictureWidget;
+  onVars: (key: string, v: unknown) => void;
+}) {
   const { vars, probe } = usePictureVars(pw.key, true);
   useEffect(() => onVars(pw.key, vars), [onVars, pw.key, vars]);
   return <>{probe}</>;
-}
+});
 
 export interface PanoramaProps {
   /** The phone's form: the landscape's right part at scale 0.52, no text on it. */

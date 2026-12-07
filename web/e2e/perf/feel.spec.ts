@@ -934,7 +934,7 @@ async function drag(
   await quiet(page, extra);
   const times: number[] = [];
   const roots = new Set<number>([await rootPx(page)]);
-  await measure(c, name, { first: 'now', trace: true, steps }, async () => {
+  await measure(c, name, { first: 'now', trace: true, profile: true, steps }, async () => {
     for (let i = 1; i <= steps; i++) {
       const t = await page.evaluate(() => (window as unknown as { __feel: Feel }).__feel.now());
       await page.setViewportSize({ width: Math.round(from + ((to - from) * i) / steps), height });

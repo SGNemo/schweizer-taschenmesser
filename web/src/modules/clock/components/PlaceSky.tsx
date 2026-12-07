@@ -3,7 +3,7 @@ import { wallTime } from '@/core/time/zones';
 import { skyOn, useWeatherSettings } from '@/core/weather/settings';
 import type { SceneState } from '@/core/weather/scene';
 import { usePictureShown } from '@/stores/ui';
-import { SkyTile, pictureGate, useSceneEnv, type PxBox } from '@/ui/scene';
+import { SkyTile, pictureGate, useSceneEnv, watchRead, type PxBox } from '@/ui/scene';
 import { placeScene, skyOfPlace } from '../picture';
 import styles from '../clock.module.css';
 
@@ -69,24 +69,25 @@ function textBoxOf(root: Element, content: Element): PxBox | undefined {
 
 /**
  * The text's box inside its tile, measured before the first paint and again whenever the tile or the text resizes
- * (`ResizeObserver`) or the text changes; an equal box keeps its value, so the tile does not redraw.
+ * or the text changes; an equal box keeps its value, so the tile does not redraw. A resize is read in the read phase
+ * of the observer the tile's picture is drawn by (`watchRead`): the layout the notification reports, no layout forced
+ * after the drawings, and box and text box come in one commit (one drawing per resize step).
  */
 function useTextBox(content: HTMLElement | null, textKey: string): PxBox | undefined {
   const [textBox, setTextBox] = useState<{ key: string; box: PxBox } | undefined>();
   useLayoutEffect(() => {
     const root = content?.parentElement;
     if (!content || !root) return;
-    const measure = () => {
+    let last: string | undefined;
+    const read = () => {
       const box = textBoxOf(root, content);
       const key = JSON.stringify(box ?? null);
-      setTextBox((prev) => (prev?.key === key ? prev : box ? { key, box } : undefined));
+      if (key === last) return undefined;
+      last = key;
+      return () => setTextBox((prev) => (prev?.key === key ? prev : box ? { key, box } : undefined));
     };
-    measure();
-    if (typeof ResizeObserver !== 'function') return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(root);
-    ro.observe(content);
-    return () => ro.disconnect();
+    read()?.();
+    return watchRead([root, content], read);
   }, [content, textKey]);
   return textBox?.box;
 }
