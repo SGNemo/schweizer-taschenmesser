@@ -141,6 +141,17 @@ export async function loadLayout(scope: LayoutScope = HOME_SCOPE): Promise<HomeL
 export const useHomeLayout = (scope: LayoutScope = HOME_SCOPE): HomeLayout | undefined =>
   useLiveQuery(() => loadLayout(scope), [scope]);
 
+/**
+ * The overview's and the cockpit's live layouts in one query; `undefined` until loaded. The page and the cockpit are
+ * one `Home` instance (`layout/AppShell.tsx`): with both scopes at hand, switching the cockpit draws the new layout in
+ * the same render, never the other scope's for a frame and never none (an empty grid would unmount every card).
+ */
+export const useHomeLayouts = (): Readonly<Record<LayoutScope, HomeLayout>> | undefined =>
+  useLiveQuery(async () => {
+    const [home, cockpit] = await Promise.all([loadLayout(HOME_SCOPE), loadLayout(COCKPIT_SCOPE)]);
+    return { [HOME_SCOPE]: home, [COCKPIT_SCOPE]: cockpit };
+  }, []);
+
 /** Writes the complete layout (so the first edit also completes the migration). */
 export async function saveLayout(
   layout: HomeLayout,

@@ -327,7 +327,16 @@ export function usePackedGrid(
   enabled = true,
   complete = true,
   probe: HTMLElement | null = null,
+  // The grid's shape (its classes): a change (the overview turning into the cockpit, sections on or off) re-packs in
+  // the same commit; the observers below would only catch a column change a frame later, after a paint.
+  shape = '',
 ) {
+  const packedShape = useRef(shape);
+  useLayoutEffect(() => {
+    if (packedShape.current === shape) return;
+    packedShape.current = shape;
+    if (grid && enabled) packSettled(grid, complete);
+  }, [grid, enabled, complete, shape]);
   useLayoutEffect(() => {
     if (!grid) return;
     if (!enabled) {

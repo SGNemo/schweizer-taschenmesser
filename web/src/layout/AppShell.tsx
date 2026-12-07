@@ -77,6 +77,8 @@ export function AppShell() {
   useCockpit();
   // Cockpit: the overview alone, full width; modules open in a panel on top (CockpitPanel).
   const cockpit = useUiStore((s) => s.cockpit);
+  // The overview: the home route's page, and always under the cockpit (a module opens in the panel on top).
+  const showHome = cockpit || location.pathname === COCKPIT_HOME;
 
   // Global shortcuts: Ctrl/Cmd+K opens the command palette, Ctrl/Cmd+. the tools, Alt+Home goes home.
   // A layout effect, like useShortcuts: the listener is there when the first frame is painted (Home renders
@@ -173,15 +175,18 @@ export function AppShell() {
           </>
         )}
         <main id="main" tabIndex={-1} className={styles.main}>
+          {/* The overview is drawn here, not by the index route (that one is empty): one element at one place for the
+              page and the cockpit, so switching the cockpit keeps its cards, their state and live queries, instead of
+              building the whole page up again. Keep both branches below at the same two child slots. */}
+          {showHome ? (
+            <PageContainer variant={cockpit ? 'full' : 'wide'}>
+              <Home cockpit={cockpit} />
+            </PageContainer>
+          ) : null}
           {cockpit ? (
-            <>
-              <PageContainer variant="full">
-                <Home cockpit />
-              </PageContainer>
-              <CockpitPanel open={location.pathname !== COCKPIT_HOME}>
-                <Outlet />
-              </CockpitPanel>
-            </>
+            <CockpitPanel open={location.pathname !== COCKPIT_HOME}>
+              <Outlet />
+            </CockpitPanel>
           ) : (
             <Outlet />
           )}

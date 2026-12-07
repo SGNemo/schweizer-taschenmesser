@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { settingsPath } from '@/core/settings/registry/paths';
 import { useSettings } from '@/core/settings/settings';
-import { useHeadReady } from '@/core/shell/heroContext';
+import { useHeadReady, useKeepHeadRoom } from '@/core/shell/heroContext';
 import { tMusicMeta } from '@/strings.musicMeta';
 import { tMusicPage } from '@/strings.musicPage';
 import { tSpotify } from '@/strings.spotify';
@@ -43,6 +43,9 @@ export default function MusicPage() {
   const onPlayerRead = useCallback(() => setPlayerRead(true), []);
   const onStartRead = useCallback(() => setStartRead(true), []);
   useHeadReady(known && (!np || (np.firstRead && playerRead && (startRead || view !== undefined))));
+  // The connection's status is not read yet (a slow device: the frame's hold can end first, 0b-8): no "not connected"
+  // in the meantime, and the stage keeps the room of the last visit, so it does not grow when the player arrives.
+  useKeepHeadRoom(!known);
   const [version, setVersion] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -62,6 +65,8 @@ export default function MusicPage() {
       timer.current = setTimeout(() => setVersion((v) => v + 1), 1200);
     },
   );
+
+  if (!known) return <PageTitle title={mm.name} />;
 
   if (!np) {
     return (

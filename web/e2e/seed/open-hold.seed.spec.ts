@@ -15,9 +15,11 @@ import { DESKTOP, PHONE, startSeeded } from './guards';
  * 1.5 s, on a 4× slower CPU (lists and chat read nothing over the network; the slow CPU is what slows their reads). The
  * lines go to the console and the test's annotations. Every run holds the CLS at ≤ 0.05: after the frame's bound
  * (`FIRST_READ_HOLD_MS`) weather paints a head of its final form and puts a late severe-weather hint under the head;
- * music keeps the player's rows at their height until the player is read. Not covered: a slow first visit ever (no
- * stage room stored yet, U01): the slow run is the third visit, so the weather's pending head keeps the stored room
- * (measured by hand without it: phone CLS 0.043, the fact chips wrapping into a second row).
+ * music keeps the stage's room until the connection status is read (on a slow CPU that read can outlast the bound;
+ * before, the bound painted the low "not connected" stage and the page jumped down when the player came) and the
+ * player's rows until the player is read. Not covered: a slow first visit ever (no stage room stored yet, U01): the
+ * slow run is the third visit, so the weather's pending head keeps the stored room (measured by hand without it:
+ * phone CLS 0.043, the fact chips wrapping into a second row).
  */
 const CLS_MAX = 0.05;
 const SLOW_ANSWER_MS = 1500;
