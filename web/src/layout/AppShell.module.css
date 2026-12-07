@@ -1,5 +1,8 @@
 .shell {
   --rail-w: 4rem; /* 64 px at 16 px root */
+  /* The rail's tile: its content box (the paddings below), 2.75rem = 44 px at 16 px root. A fixed size, so the brand
+     tile never follows a wider box it might be laid out in for a moment (layout/Sidebar.module.css). */
+  --rail-tile: calc(var(--rail-w) - var(--space-2) - var(--space-3));
   min-height: 100dvh;
 }
 .skip {
