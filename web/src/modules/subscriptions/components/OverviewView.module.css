@@ -240,7 +240,8 @@
   cursor: pointer;
 }
 .action .name {
-  max-width: 100%;
+  /* Full card width, so a long name ends in an ellipsis (`.name`) instead of widening the card. */
+  align-self: stretch;
   font-weight: var(--weight-semibold);
 }
 .action:hover .name {
