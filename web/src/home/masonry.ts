@@ -274,7 +274,20 @@ function packSettled(grid: HTMLElement, complete: boolean) {
  * builds up) leaves the last band as it is (no widening, no gap fill), so a band that grows never moves or narrows a
  * card already shown.
  */
-export function usePackedGrid(grid: HTMLElement | null, enabled = true, complete = true) {
+export function usePackedGrid(
+  grid: HTMLElement | null,
+  enabled = true,
+  complete = true,
+  // The grid's shape (its classes): a change (the overview turning into the cockpit, sections on or off) re-packs in
+  // the same commit; the observers below would only catch a column change a frame later, after a paint.
+  shape = '',
+) {
+  const packedShape = useRef(shape);
+  useLayoutEffect(() => {
+    if (packedShape.current === shape) return;
+    packedShape.current = shape;
+    if (grid && enabled) packSettled(grid, complete);
+  }, [grid, enabled, complete, shape]);
   useLayoutEffect(() => {
     if (!grid) return;
     if (!enabled) {
