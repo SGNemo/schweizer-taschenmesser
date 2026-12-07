@@ -402,7 +402,9 @@ test.describe('phone viewport', () => {
     const plus = page.getByTestId('bottom-plus');
     await expect(plus).toHaveAccessibleName('Neu: Seite');
     await plus.click();
-    await expect(editor(page)).toBeVisible();
+    // The editor loads lazily and takes the focus once it is there: typed before that, the keys reach the page, and the
+    // "n" of "Unterwegs" is the shortcut of the quick capture, whose sheet then covered "Zurück zur Liste" (flaky).
+    await expect(editor(page)).toBeFocused();
     await page.keyboard.type('Unterwegs notiert');
     await expect(page.getByText('Gespeichert')).toBeVisible();
     await page.getByRole('button', { name: 'Zurück zur Liste' }).click();

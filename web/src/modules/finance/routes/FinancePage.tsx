@@ -292,6 +292,7 @@ export default function FinancePage() {
   // worth, so there the balance of every account decides (a savings account is money too).
   const nothingYet = headFigureHasNoBase(firstUse, free, balance);
   const noNetWorth = headFigureHasNoBase(firstUse, undefined, balance);
+  const figureLoading = data === undefined || (tab !== 'trend' && freeData === undefined);
   // "Verlauf" needs two month ends for a curve; until then its empty state holds the one filled step.
   const trendPoints = useMemo(
     () => (tab === 'trend' && view ? netWorthSeries(view.accounts, view.txs, today(), 12) : []),
@@ -399,7 +400,16 @@ export default function FinancePage() {
         />
       </PageHeader>
 
-      {(tab === 'trend' ? noNetWorth : nothingYet) ? null : tab === 'trend' ? (
+      {figureLoading ? (
+        // The page's own figure is still being read: its place is held (same shape, hidden), so the frame's default
+        // figure ("Kontostand", `contributions.headline`) never paints for a moment. A tap on that one revealed the
+        // amounts, and the reveal was gone once "Noch frei" took its place.
+        <HeroSlot area="figure">
+          <div className={styles.figurePending} aria-hidden="true" data-testid="hero-pending">
+            <HeroFigure value={' '} detail={' '} />
+          </div>
+        </HeroSlot>
+      ) : (tab === 'trend' ? noNetWorth : nothingYet) ? null : tab === 'trend' ? (
         // "Verlauf" shows what the accounts hold (net worth): the head's one figure here, named in its context line.
         // No red below zero: a minus sign says it, and there is no notion of debt in the data.
         balance !== undefined && accountCount > 0 ? (
