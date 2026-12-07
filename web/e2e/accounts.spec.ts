@@ -329,10 +329,17 @@ test('the anonymous persona is handed to the vault form: filled in, saved encryp
 
 test('a forgotten master password: reset the vault with a double confirmation, then start a new one', async ({
   page,
+  isMobile,
 }) => {
   await setUp(page);
   await addEntry(page);
-  await page.keyboard.press('Escape');
+  // On the phone the detail opens as a dialog a moment after saving: an Escape before it opened would leave it open.
+  if (isMobile) {
+    const entryDialog = page.getByRole('dialog', { name: SECRET_TITLE });
+    await expect(entryDialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(entryDialog).toHaveCount(0);
+  } else await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Sperren' }).click();
   await expect(page.getByLabel('Master-Passwort')).toBeVisible();
   await expect(page.locator('body')).not.toContainText(SECRET_TITLE);
