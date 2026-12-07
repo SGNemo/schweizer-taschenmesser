@@ -68,6 +68,7 @@ export default function StatusPage() {
             <SpecsBlock
               info={desktop ? live.info : null}
               desktop={desktop && getPlatform().system.supported}
+              idle={paused || live.failed}
             />
             <StateScene
               lines={groups.flatMap((g) => g.lines)}
