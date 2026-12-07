@@ -551,7 +551,8 @@ export const planner: Strings['planner'] & PlannerStrings = {
     move: 'Move … (pick a day, arrow keys, Enter)',
     next: 'Next day; in the overview: next week (4 weeks: the next four)',
     prev: 'Previous day; in the overview: previous week (4 weeks: the previous four)',
-    back: 'From the day back to the overview',
+    back: 'From the day back to the week; in the week: back to the day it came from',
+    week: 'Switch between day and week',
   },
   wait: {
     suggestName: 'See proposal for everything without a day',
