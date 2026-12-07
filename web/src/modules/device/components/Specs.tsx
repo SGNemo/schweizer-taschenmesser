@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
-import { getPlatform } from '@/core/platform';
+import { useMemo } from 'react';
 import { Skeleton } from '@/ui';
 import type { SystemInfo } from '@/core/platform/system';
 import { browserSpecs, specs, type Fact, type SpecsLabels } from '../system';
@@ -40,30 +39,15 @@ const groups = (facts: readonly Fact[]): Fact[][] =>
  * size until it is there), the phone from what its WebView says. Only names, never whose the device is.
  */
 export function SpecsBlock({
-  info: live,
+  info,
   desktop,
   idle,
 }: {
   info: SystemInfo | null;
   desktop: boolean;
-  /** The live reading is paused or failed: the specs are then read once here (they do not change while running). */
+  /** The live reading is paused („Anhalten“: nothing is read) or failed: without a reading the block stays away. */
   idle: boolean;
 }) {
-  const [once, setOnce] = useState<SystemInfo | 'failed' | null>(null);
-  useEffect(() => {
-    if (!desktop || live || !idle) return;
-    let alive = true;
-    getPlatform()
-      .system.info()
-      .then(
-        (i) => alive && setOnce(i),
-        () => alive && setOnce('failed'),
-      );
-    return () => {
-      alive = false;
-    };
-  }, [desktop, live, idle]);
-  const info = live ?? (once === 'failed' ? null : once);
   const phone = useMemo(
     () =>
       desktop
@@ -79,8 +63,8 @@ export function SpecsBlock({
           ),
     [desktop],
   );
-  // Nothing to show when even the single read failed; a skeleton only while a reading is on its way.
-  const facts = desktop ? (info ? specs(info, labels()) : once === 'failed' ? [] : null) : phone;
+  // A skeleton only while a reading is on its way; paused or failed before the first one, there is nothing to show.
+  const facts = desktop ? (info ? specs(info, labels()) : idle ? [] : null) : phone;
   if (facts && facts.length === 0) return null;
   return (
     <section className={styles.specs} aria-labelledby="device-specs" data-testid="device-specs">

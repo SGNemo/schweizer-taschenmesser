@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setPlatform } from '@/core/platform';
 import { createFakeSystem } from '@/core/platform/fakeSystem';
@@ -13,23 +13,29 @@ function use(system: SystemService) {
 afterEach(() => setPlatform(undefined));
 
 describe('SpecsBlock without a live reading', () => {
-  it('reads the system once when idle and shows the specs', async () => {
-    const fake = createFakeSystem();
-    const info = vi.fn(fake.info);
-    use({ ...fake, info });
-    render(<SpecsBlock info={null} desktop idle />);
-    await waitFor(() => expect(screen.getByTestId('device-specs')).toBeVisible());
-    expect(screen.getByTestId('device-specs')).toHaveTextContent('Beispiel-Prozessor 3000');
-    expect(info).toHaveBeenCalledTimes(1);
-  });
-
-  it('renders nothing when that single read fails', async () => {
-    const info = vi.fn(async () => {
-      throw new Error('no system');
-    });
+  it('renders nothing and reads nothing when idle without info', () => {
+    const info = vi.fn(createFakeSystem().info);
     use({ ...createFakeSystem(), info });
     const { container } = render(<SpecsBlock info={null} desktop idle />);
-    await waitFor(() => expect(info).toHaveBeenCalled());
-    await waitFor(() => expect(container).toBeEmptyDOMElement());
+    expect(container).toBeEmptyDOMElement();
+    expect(screen.queryByTestId('device-specs')).toBeNull();
+    expect(info).not.toHaveBeenCalled();
+  });
+
+  it('shows a skeleton while a reading is on its way (not idle, no info)', () => {
+    const info = vi.fn(createFakeSystem().info);
+    use({ ...createFakeSystem(), info });
+    render(<SpecsBlock info={null} desktop idle={false} />);
+    const block = screen.getByTestId('device-specs');
+    expect(block).not.toHaveTextContent('Beispiel-Prozessor 3000');
+    expect(block.querySelector('dl')).toBeNull();
+    expect(info).not.toHaveBeenCalled();
+  });
+
+  it('shows the specs from the given info', async () => {
+    const fake = createFakeSystem();
+    use(fake);
+    render(<SpecsBlock info={await fake.info()} desktop idle={false} />);
+    expect(screen.getByTestId('device-specs')).toHaveTextContent('Beispiel-Prozessor 3000');
   });
 });
