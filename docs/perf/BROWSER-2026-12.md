@@ -52,3 +52,25 @@ Not a cause: route chunk (7 KB gzip), tab switch (25 ms at 4×), scrolling of Ne
 ## Not measured: native side
 
 `web/src-tauri/src/browser_win.rs:43-45` registers `WebResourceRequested` for `*` and all contexts, so every request of every tab crosses into the host process and waits for `decide_request` (`web/src-tauri/src/browser.rs:725`, global mutex, linear list scan); every blocked request sends one IPC event (no cap). Whether this is what makes real pages feel slow needs a measurement on Windows. Nothing was changed there; follow-up: measure on a Windows PC as its own package (hand tests in [windows/browser.md](../manual-tests/windows/browser.md), BR-R1–BR-R7).
+
+### Update 2026-12-07: decision cost measured (Linux), round trip still open
+
+Measured in a Linux container (no WebView2 there): `cargo run --release --example bench_blocks` in `web/src-tauri/crates/browser-filter`, 50 user rules, a mix of first-party, CDN, tracker and unknown hosts, 2 000 000 decisions.
+
+| What | Value |
+| --- | --- |
+| `Blocker::blocks` (list scan, `format!` of the address, lower-casing) | about 284 ns per request |
+| a page with 2 000 requests | about 0.6 ms of list work in total |
+
+So the linear list is not what makes a page slow. The global mutex is held for the same ~0.3 µs plus one clone of the page URL; contention would need thousands of requests per millisecond. What stays unmeasured is the WebView2 round trip (browser process, host UI thread handler, back), plus one IPC event per blocked request. That needs a Windows PC.
+
+**Decision:** the `*` filter is not narrowed and the `Blocked` events are not capped yet. `*` is what lets B2 (the app's own hosts are never reachable from a page) hold for every subresource, and a cap on `Blocked` changes the counter the page shows (`tabsStore` adds one per event), so both need a number from Windows first.
+
+**To measure on Windows (portable exe, one profile):**
+1. Pick three pages: a long article (Wikipedia), a news front page with many trackers, a plain static page.
+2. For each: open it in the Nemo browser and in Edge (same machine, cache cleared, same network). Take the time until "Loading" ends (Nemo) / the load event (Edge DevTools, Performance tab) and the main-thread time while scrolling the page top to bottom (Edge/WebView2 DevTools: `msedge --remote-debugging-port=9222` with the exe's `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`).
+3. Repeat with the blocker switched off in the browser menu (the filter stays registered, only the decision changes) and with the filter patched out (build with the `AddWebResourceRequestedFilter` call removed). The gap between the two is the round trip.
+4. Only if the filtered run is clearly slower (more than about 10 % load time on the tracker-heavy page): narrow the filter to the contexts that matter (document, subdocument, script, image, XHR/fetch) and cap `Blocked` events with an exact count in one event.
+
+Hand test BR-R4 in [windows/browser.md](../manual-tests/windows/browser.md) covers the subjective check.
+
