@@ -52,17 +52,29 @@
 .tab:focus-within {
   background: var(--surface-2);
 }
-/* The open tab is a recess and a weight (Identity 4.0: no frame, no tint). */
+/* The open tab is one tone step off the page and a weight (Identity 4.0: no frame, no tint). Light: the recess;
+   dark: the recess is next to invisible on the dark page, so the step goes the other way (the quiet area). Every
+   tab has the same padding. */
 .tabActive,
 .tabActive:hover,
 .tabActive:focus-within {
   min-width: 9rem;
-  padding-right: 0;
   background: var(--surface-sunken);
   font-weight: var(--weight-semibold);
 }
+@supports (color: light-dark(white, black)) {
+  .tabActive,
+  .tabActive:hover,
+  .tabActive:focus-within {
+    background: light-dark(var(--surface-sunken), var(--surface-2));
+  }
+}
 .tabClose {
   flex: none;
+}
+/* The open tab's × has no surface of its own (the tab carries it); hover still gives it the tone step. */
+.tabActive .tabClose:not(:hover) {
+  background: transparent;
 }
 /* Another tab: the × takes no width; it lies over the end of the title (on the tab's own tone) and fades in on
    hover or keyboard focus. It stays in the tab order with its name and its 44 px target. */
@@ -112,10 +124,7 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
 }
-.tabMark:empty {
-  display: none;
-}
-/* A crowded strip: a narrow tab gives the letter's room to its title (the title says which page it is). */
+/* A crowded strip: a narrow private tab gives the half circle's room to its title. */
 .tab {
   container-type: inline-size;
 }

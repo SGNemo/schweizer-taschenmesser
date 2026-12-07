@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { Icon, IconButton } from '@/ui';
-import { monogram } from '../lib/monogram';
 import { displayUrl } from '../lib/urlPolicy';
 import { useBrowserTabs } from '../tabsStore';
 import styles from '../routes/BrowserPage.module.css';
@@ -17,16 +16,12 @@ function TabItem({
   active: boolean;
   onPick: (id: number) => void;
 }) {
-  const { label, mark, isPrivate } = useBrowserTabs(
+  const { label, isPrivate } = useBrowserTabs(
     useShallow((s) => {
       const x = s.tabs.find((t) => t.id === id);
-      if (!x) return { label: '', mark: '', isPrivate: false };
+      if (!x) return { label: '', isPrivate: false };
       const label = x.title || (x.opened ? displayUrl(x.url) : tBrowser.toolbar.untitled);
-      return {
-        label,
-        mark: x.opened ? monogram(x.url, label) : '',
-        isPrivate: x.isPrivate,
-      };
+      return { label, isPrivate: x.isPrivate };
     }),
   );
   const ref = useRef<HTMLDivElement>(null);
@@ -43,11 +38,16 @@ function TabItem({
         title={label}
         onClick={() => onPick(id)}
       >
-        <span className={styles.tabMark} aria-hidden="true">
-          {isPrivate ? '◐' : mark}
-        </span>
-        {/* A private tab says so in words for the screen reader; the half circle is the sign for the eye. */}
-        {isPrivate ? <span className="sr-only">{`${tBrowser.toolbar.privateTab}: `}</span> : null}
+        {/* No site letter on the tabs (every tab the same, the title names the page). A private tab carries the
+            half circle for the eye and says so in words for the screen reader. */}
+        {isPrivate ? (
+          <>
+            <span className={styles.tabMark} aria-hidden="true">
+              ◐
+            </span>
+            <span className="sr-only">{`${tBrowser.toolbar.privateTab}: `}</span>
+          </>
+        ) : null}
         <span className={styles.tabLabel}>{label}</span>
       </button>
       {/* The open tab always shows its ×; on another tab it lies over the end of the title and shows on
