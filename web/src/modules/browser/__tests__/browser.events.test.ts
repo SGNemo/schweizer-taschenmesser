@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setPlatform } from '@/core/platform';
 import type { BrowserEvent } from '@/core/platform/browser';
 import { createWebPlatform } from '@/core/platform/web';
 import { useUiStore } from '@/stores/ui';
-import { MAX_HOSTS, useBrowserTabs } from '../tabsStore';
+import { newestVisits } from '../lib/history';
+import { flushTabEvents, MAX_HOSTS, useBrowserTabs } from '../tabsStore';
 import { tBrowser } from '@/strings.browser';
 
 // B1, B3 (launch review 2026-11): a page requesting from ever new hosts must not grow the tab's
@@ -38,6 +39,8 @@ describe('browser tab events', () => {
     const { id, send } = await openTab();
     for (let i = 0; i < MAX_HOSTS + 50; i++)
       send({ event: 'seen', tab: id, host: `h${i}.example` });
+    // `seen`/`blocked` are applied once per animation frame
+    flushTabEvents();
     expect(useBrowserTabs.getState().tabs[0]!.hosts).toHaveLength(MAX_HOSTS);
   });
 
@@ -51,5 +54,22 @@ describe('browser tab events', () => {
     send({ event: 'unfiltered', tab: id });
     stop();
     expect(seen.length).toBeGreaterThan(0);
+  });
+
+  it('writes a title to the row of the address it arrived with, not the page before', async () => {
+    const { id, send } = await openTab();
+    send({ event: 'url', tab: id, url: 'https://a.example/' });
+    send({ event: 'url', tab: id, url: 'https://b.example/' });
+    send({ event: 'title', tab: id, title: 'Seite B' });
+    await vi.waitFor(async () => expect(await newestVisits(10)).toHaveLength(2));
+    await vi.waitFor(async () => {
+      const rows = await newestVisits(10);
+      expect(rows.map((r) => [r.url, r.title])).toEqual(
+        expect.arrayContaining([
+          ['https://b.example/', 'Seite B'],
+          ['https://a.example/', ''],
+        ]),
+      );
+    });
   });
 });

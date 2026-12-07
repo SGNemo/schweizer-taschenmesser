@@ -1,0 +1,432 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
+import { useShallow } from 'zustand/react/shallow';
+import { bus } from '@/core/events';
+import { useModuleStates } from '@/core/modules/activation';
+import { offerEnableModule } from '@/core/modules/offerEnable';
+import { getPlatform } from '@/core/platform';
+import type { BrowserConfig } from '@/core/platform/browser';
+import { useSettings } from '@/core/settings/settings';
+import { deleteWithUndo } from '@/core/undo/withToast';
+import { useUiStore } from '@/stores/ui';
+import { t } from '@/strings';
+import { Button, Icon, IconButton, ItemList, ItemRow, PageTitle } from '@/ui';
+import { BlockerPanel } from '../components/BlockerPanel';
+import { BrowserMenu } from '../components/BrowserMenu';
+import { HistoryPanel } from '../components/HistoryPanel';
+import { ReaderPanel } from '../components/ReaderPanel';
+import { StartPanel } from '../components/StartPanel';
+import { TabOverview } from '../components/TabOverview';
+import { TabStrip } from '../components/TabStrip';
+import { Toolbar } from '../components/Toolbar';
+import { tidyHistoryOnOpen } from '../lib/history';
+import { resolveInput } from '../lib/omnibox';
+import { engineTemplate } from '../lib/searchEngines';
+import { displayUrl, hostOf, isWebUrl, offerName } from '../lib/urlPolicy';
+import { blockruleRepo, bookmarkRepo } from '../repo';
+import { settings, type BrowserPrefs } from '../settings';
+import { useTabPreviews } from '../tabPreviews';
+import { useBrowserTabs, type Tab } from '../tabsStore';
+import styles from './BrowserPage.module.css';
+import { tBrowser } from '@/strings.browser';
+
+type View = 'page' | 'menu' | 'bookmarks' | 'history' | 'blocker' | 'clear' | 'tabs' | 'reader';
+
+const NO_TABS: Tab[] = [];
+
+/** The one cleanup path for the native tabs: hide all of them, never throw. */
+function hideTabs(): void {
+  void getPlatform()
+    .browser.show(null)
+    .then(useBrowserTabs.getState().markLost)
+    .catch(() => undefined);
+}
+
+/**
+ * The fields of the active tab the page itself shows. Selected with shallow equality: `blocked`,
+ * `hosts`, `loading`, `title`, `zoom` and the bounds never re-render the page (the parts that show
+ * them select them themselves).
+ */
+function useActiveTab() {
+  return useBrowserTabs(
+    useShallow((s) => {
+      const x = s.tabs.find((t) => t.id === s.activeId);
+      return {
+        activeId: s.activeId,
+        has: !!x,
+        opened: !!x?.opened,
+        url: x?.url ?? '',
+        held: x?.held ?? null,
+        error: x?.error ?? null,
+        isPrivate: !!x?.isPrivate,
+      };
+    }),
+  );
+}
+
+/** The built-in browser on the desktop (native webviews of the shell). */
+export default function DesktopBrowser() {
+  const platform = getPlatform().browser;
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const states = useModuleStates();
+  const [stored] = useSettings('module.browser', settings.schema, settings.defaults);
+  const prefs = (stored ?? settings.defaults) as BrowserPrefs;
+  const active = useActiveTab();
+  const { activeId } = active;
+  const tab = active.has && activeId !== null ? { ...active, id: activeId } : null;
+  const pausedHosts = useBrowserTabs((s) => s.pausedHosts);
+  const offer = useBrowserTabs((s) => s.offer);
+  const [view, setView] = useState<View>('page');
+  // What the user is typing; shown instead of the tab's address until the next navigation.
+  const [draft, setDraft] = useState<{ tab: number | null; text: string } | null>(null);
+  const [hintOpen, setHintOpen] = useState(true);
+  const area = useRef<HTMLDivElement>(null);
+
+  const marks = useLiveQuery(() => bookmarkRepo.active().toArray(), []);
+  const rules = useLiveQuery(() => blockruleRepo.active().toArray(), []);
+
+  // The tab overview shows every tab: only then does the page follow all tab changes.
+  const overviewTabs = useBrowserTabs(useShallow((s) => (view === 'tabs' ? s.tabs : NO_TABS)));
+  const previews = useTabPreviews(overviewTabs, prefs.tabPreview && view === 'tabs');
+  const template = engineTemplate(prefs.engine, prefs.customUrl);
+  const current = tab && tab.opened ? tab.url : '';
+  const marked = marks?.find((m) => m.url === current);
+  // Reader mode needs an https page in a normal tab (the text is fetched without the tab's cookies).
+  const canRead = !!tab && !tab.isPrivate && current.startsWith('https://');
+
+  // After a failed open the address stays in the bar, so it can be corrected or retried.
+  const input = draft && draft.tab === activeId ? draft.text : tab?.error ? tab.url : current;
+  const setInput = (text: string) => setDraft({ tab: activeId, text });
+
+  // Tombstones of a cleared history are tidied away deferred (idle, after first paint), once per session.
+  useEffect(() => tidyHistoryOnOpen(), []);
+
+  // Tell the native side what to hold back and block: once settings and rules are loaded, and only
+  // when the configuration really changed (a live query re-run hands out an equal list).
+  const lastConfig = useRef<string | null>(null);
+  useEffect(() => {
+    if (stored === undefined || rules === undefined) return;
+    const config: BrowserConfig = {
+      warnHttp: prefs.httpWarning,
+      blockerEnabled: prefs.blocker,
+      rules: rules.map((r) => ({ kind: r.kind, value: r.value })),
+      pausedHosts,
+    };
+    const key = JSON.stringify(config);
+    if (key === lastConfig.current) return;
+    lastConfig.current = key;
+    void platform.configure(config);
+  }, [platform, stored, prefs.httpWarning, prefs.blocker, rules, pausedHosts]);
+
+  const open = useCallback(
+    async (text: string, id: number | null = activeId, allowHttp = false) => {
+      const res = resolveInput(text, template);
+      if (!res) return;
+      const target = id ?? useBrowserTabs.getState().newTab();
+      setView('page');
+      setDraft(null);
+      await useBrowserTabs.getState().go(target, res.url, allowHttp);
+    },
+    [activeId, template, setView, setDraft],
+  );
+  const openUrl = (url: string) => void open(url);
+
+  // `?url=` (from the widget tiles) opens an address once.
+  useEffect(() => {
+    const url = params.get('url');
+    if (!url) return;
+    setParams({}, { replace: true });
+    if (isWebUrl(url)) queueMicrotask(() => void open(url, useBrowserTabs.getState().newTab()));
+  }, [params, open, setParams]);
+
+  // Place the native tab exactly over the area; hide it whenever a Nemo panel is shown. Every native
+  // call here is best effort: a failing or hanging native side must never break the page (or the app).
+  const showing = view === 'page' && !!tab?.opened && !tab.held && !tab.error;
+  useLayoutEffect(() => {
+    const el = area.current;
+    // The last `show` sent in this run: the direct call and the ResizeObserver's first callback report
+    // the same place, which is sent once. Forgotten whenever the tabs were hidden.
+    let lastShown: string | null = null;
+    const hide = () => {
+      lastShown = null;
+      hideTabs();
+    };
+    const place = () => {
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const bounds = { x: r.left, y: r.top, width: r.width, height: r.height };
+      useBrowserTabs.getState().setBounds(bounds);
+      if (showing && activeId !== null && document.visibilityState !== 'hidden') {
+        const key = `${activeId}:${bounds.x},${bounds.y},${bounds.width},${bounds.height}`;
+        if (key === lastShown) return;
+        lastShown = key;
+        void platform
+          .show(activeId, bounds)
+          .then(useBrowserTabs.getState().markLost)
+          .catch(() => undefined);
+      }
+    };
+    // The app went to the background (minimised, tray): hide the tab; coming back places it again.
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') hide();
+      else place();
+    };
+    if (!showing) hide();
+    place();
+    const ro = new ResizeObserver(place);
+    if (el) ro.observe(el);
+    window.addEventListener('resize', place);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', place);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [platform, showing, activeId]);
+  // Leaving the page (route change, error boundary) hides the tabs; they stay alive in the background.
+  useEffect(() => () => hideTabs(), []);
+
+  const toast = useUiStore.getState().toast;
+  /** The active tab's title, read when it is needed (it does not re-render the page). */
+  const titleNow = () => useBrowserTabs.getState().tabs.find((x) => x.id === activeId)?.title ?? '';
+
+  async function toggleBookmark() {
+    if (!tab || !isWebUrl(current)) return;
+    if (marked) {
+      await deleteWithUndo(() => bookmarkRepo.remove(marked.id), tBrowser.bookmarks.removed);
+    } else {
+      await bookmarkRepo.create({ title: titleNow() || displayUrl(current), url: current });
+      toast(tBrowser.bookmarks.added);
+    }
+  }
+
+  function saveToList() {
+    if (!tab || !isWebUrl(current)) return;
+    if (!states?.bookmarks) return void toast(tBrowser.listOff);
+    void bus.emit('bookmark.requested', { title: titleNow() || displayUrl(current), url: current });
+    toast(tBrowser.savedToList);
+    setView('page');
+  }
+
+  function saveAsNote() {
+    if (!tab || !isWebUrl(current)) return;
+    const q = new URLSearchParams({
+      new: '1',
+      title: titleNow() || displayUrl(current),
+      text: current,
+    });
+    void navigate(`/notes?${q.toString()}`);
+  }
+
+  function sendToManager() {
+    if (!offer) return;
+    const go = () => {
+      useBrowserTabs.getState().dismissOffer();
+      void navigate(`/downloads?add=${encodeURIComponent(offer.url)}`);
+    };
+    if (states?.downloads) go();
+    else offerEnableModule('downloads', tBrowser.download.needModule, go);
+  }
+
+  const pickTab = (id: number) => {
+    useBrowserTabs.getState().setActive(id);
+    setView('page');
+  };
+  const newTab = () => {
+    useBrowserTabs.getState().newTab();
+    setView('page');
+  };
+
+  return (
+    <div className={styles.root}>
+      <PageTitle title={t.browser.meta.name} />
+      <TabStrip
+        overview={view === 'tabs'}
+        onPick={pickTab}
+        onNew={newTab}
+        onToggleOverview={() => setView(view === 'tabs' ? 'page' : 'tabs')}
+      />
+
+      <Toolbar
+        tabId={tab?.id ?? null}
+        opened={!!tab?.opened}
+        isPrivate={!!tab?.isPrivate}
+        input={input}
+        current={current}
+        marked={!!marked}
+        onInput={setInput}
+        onSubmit={() => void open(input)}
+        onToggleBookmark={() => void toggleBookmark()}
+        onToggleMenu={() => setView(view === 'menu' ? 'page' : 'menu')}
+      />
+
+      {prefs.hint && hintOpen ? (
+        <div className={styles.hint}>
+          <span>{tBrowser.hint}</span>
+          <IconButton label={tBrowser.hintClose} onClick={() => setHintOpen(false)}>
+            <Icon name="close" />
+          </IconButton>
+        </div>
+      ) : null}
+
+      {offer ? (
+        <div className={styles.offer} role="status">
+          <span>{tBrowser.download.offer(offerName(offer.url))}</span>
+          <span className={styles.actions}>
+            <Button onClick={sendToManager}>{tBrowser.download.toManager}</Button>
+            <Button onClick={() => void getPlatform().app.openUrl(offer.url)}>
+              {tBrowser.download.openSystem}
+            </Button>
+            <Button onClick={() => useBrowserTabs.getState().dismissOffer()}>
+              {tBrowser.download.dismiss}
+            </Button>
+          </span>
+        </div>
+      ) : null}
+
+      <div ref={area} className={`${styles.area} ${showing ? styles.native : ''}`}>
+        {view === 'menu' ? (
+          <BrowserMenu
+            tabId={tab?.id ?? null}
+            isPrivate={!!tab?.isPrivate}
+            current={current}
+            canRead={canRead}
+            onReader={() => setView('reader')}
+            onSaveToList={saveToList}
+            onSaveAsNote={saveAsNote}
+            onNewPrivate={() => {
+              useBrowserTabs.getState().newTab(true);
+              setView('page');
+            }}
+            onBookmarks={() => setView('bookmarks')}
+            onHistory={() => setView('history')}
+            onBlocker={() => setView('blocker')}
+            onClear={() => setView('clear')}
+          />
+        ) : view === 'tabs' ? (
+          <TabOverview
+            tabs={overviewTabs}
+            activeId={activeId}
+            previews={previews}
+            onPick={pickTab}
+            onClose={(id) => void useBrowserTabs.getState().closeTab(id)}
+            onNew={newTab}
+          />
+        ) : view === 'reader' ? (
+          canRead ? (
+            <ReaderPanel url={current} onBack={() => setView('page')} />
+          ) : (
+            <div className={styles.panel}>
+              <p className={styles.muted}>{tBrowser.reader.unavailable}</p>
+              <div className={styles.actions}>
+                <Button onClick={() => setView('page')}>{tBrowser.reader.back}</Button>
+              </div>
+            </div>
+          )
+        ) : view === 'bookmarks' ? (
+          <div className={styles.panel}>
+            <h2>{tBrowser.bookmarks.title}</h2>
+            {marks && marks.length === 0 ? (
+              <p className={styles.muted}>{tBrowser.bookmarks.empty}</p>
+            ) : null}
+            <ItemList label={tBrowser.bookmarks.title}>
+              {(marks ?? []).map((m) => (
+                <ItemRow
+                  key={m.id}
+                  title={m.title}
+                  meta={displayUrl(m.url)}
+                  onOpen={() => void open(m.url)}
+                  actions={
+                    <IconButton
+                      label={t.actions.delete}
+                      onClick={() =>
+                        void deleteWithUndo(
+                          () => bookmarkRepo.remove(m.id),
+                          tBrowser.bookmarks.removed,
+                        )
+                      }
+                    >
+                      <Icon name="trash" />
+                    </IconButton>
+                  }
+                />
+              ))}
+            </ItemList>
+          </div>
+        ) : view === 'history' ? (
+          <HistoryPanel historyOn={prefs.history} onOpen={openUrl} />
+        ) : view === 'blocker' ? (
+          <BlockerPanel
+            tabId={tab?.id ?? null}
+            opened={!!tab?.opened}
+            current={current}
+            blockerOn={prefs.blocker}
+            rules={rules}
+          />
+        ) : view === 'clear' ? (
+          <div className={styles.panel}>
+            <h2>{tBrowser.clear.title}</h2>
+            <p>{tBrowser.clear.body}</p>
+            <div className={styles.actions}>
+              <Button onClick={() => setView('page')}>{t.actions.cancel}</Button>
+              <Button
+                variant="danger"
+                onClick={() => {
+                  void (async () => {
+                    await useBrowserTabs.getState().closeAll();
+                    await platform.clearData();
+                    toast(tBrowser.clear.done);
+                    setView('page');
+                  })();
+                }}
+              >
+                {tBrowser.clear.confirm}
+              </Button>
+            </div>
+          </div>
+        ) : tab?.error ? (
+          <div className={styles.panel} role="alert" data-testid="browser-failed">
+            <h2>
+              {tab.error === 'gone'
+                ? tBrowser.failed.gone
+                : tBrowser.failed.title(tBrowser.failed[tab.error])}
+            </h2>
+            <p className={styles.muted}>{tBrowser.failed.body}</p>
+            <div className={styles.actions}>
+              {isWebUrl(tab.url) ? (
+                <Button onClick={() => void getPlatform().app.openUrl(tab.url)}>
+                  {tBrowser.failed.openSystem}
+                </Button>
+              ) : null}
+              <Button variant="primary" onClick={() => void open(tab.url, tab.id)}>
+                {tab.error === 'gone' ? tBrowser.failed.reopen : tBrowser.failed.retry}
+              </Button>
+            </div>
+          </div>
+        ) : tab?.held ? (
+          <div className={styles.panel}>
+            <h2>{tBrowser.http.title}</h2>
+            <p>{tBrowser.http.body(hostOf(tab.held))}</p>
+            <div className={styles.actions}>
+              <Button onClick={() => useBrowserTabs.getState().dismissHeld(tab.id)}>
+                {tBrowser.http.back}
+              </Button>
+              <Button variant="primary" onClick={() => void open(tab.held!, tab.id, true)}>
+                {tBrowser.http.proceed}
+              </Button>
+            </div>
+          </div>
+        ) : !tab?.opened ? (
+          <StartPanel
+            inPrivateTab={!!tab?.isPrivate}
+            historyOn={prefs.history}
+            marks={marks}
+            onOpen={openUrl}
+          />
+        ) : null}
+      </div>
+    </div>
+  );
+}

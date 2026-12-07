@@ -90,6 +90,16 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
 let counter = 0;
 /** Last history row per tab, so the title that arrives after the address lands on the same row. */
 const lastHistory = new Map<number, { id: string; url: string }>();
+/**
+ * History writes of one tab run strictly one after the other: a title waits for the row of its
+ * address (the settings read and the row create of `remember` are async).
+ */
+const historyQueue = new Map<number, Promise<void>>();
+
+function enqueueHistory(id: number, job: () => Promise<void>): void {
+  const next = (historyQueue.get(id) ?? Promise.resolve()).then(job).catch(() => undefined);
+  historyQueue.set(id, next);
+}
 
 const blank = (id: number, isPrivate: boolean): Tab => ({
   id,
@@ -118,22 +128,86 @@ async function remember(tab: Tab, url: string): Promise<void> {
   lastHistory.set(tab.id, { id: row.id, url });
 }
 
+/** Writes the title to the history row of `url` (the tab's address when the title arrived), if there is one. */
+async function rememberTitle(id: number, url: string, title: string): Promise<void> {
+  const last = lastHistory.get(id);
+  if (last && last.url === url) await historyRepo.update(last.id, { title });
+}
+
+/**
+ * `blocked` and `seen` arrive in floods (one per request of a page): they are collected per tab and
+ * applied in one store update per animation frame. Counts stay exact; a navigation or closing the
+ * tab drops what was collected for the page before.
+ */
+interface PendingCounts {
+  blocked: number;
+  hosts: Set<string>;
+}
+const pending = new Map<number, PendingCounts>();
+let cancelFrame: (() => void) | null = null;
+
+function pendingFor(id: number): PendingCounts {
+  let p = pending.get(id);
+  if (!p) pending.set(id, (p = { blocked: 0, hosts: new Set() }));
+  return p;
+}
+
+function scheduleFlush(): void {
+  if (cancelFrame) return;
+  const run = () => {
+    cancelFrame = null;
+    flushTabEvents();
+  };
+  if (typeof requestAnimationFrame === 'function') {
+    const handle = requestAnimationFrame(run);
+    cancelFrame = () => cancelAnimationFrame(handle);
+  } else {
+    const timer = setTimeout(run, 16);
+    cancelFrame = () => clearTimeout(timer);
+  }
+}
+
+/** Applies the collected `blocked`/`seen` events now (the frame callback; tests call it directly). */
+export function flushTabEvents(): void {
+  cancelFrame?.();
+  cancelFrame = null;
+  if (pending.size === 0) return;
+  const batch = new Map(pending);
+  pending.clear();
+  useBrowserTabs.setState((s) => ({
+    tabs: s.tabs.map((x) => {
+      const p = batch.get(x.id);
+      if (!p) return x;
+      const add = [...p.hosts]
+        .filter((h) => !x.hosts.includes(h))
+        .slice(0, Math.max(0, MAX_HOSTS - x.hosts.length));
+      return {
+        ...x,
+        blocked: x.blocked + p.blocked,
+        hosts: add.length > 0 ? [...x.hosts, ...add] : x.hosts,
+      };
+    }),
+  }));
+}
+
 function onEvent(e: BrowserEvent): void {
   const tab = useBrowserTabs.getState().tabs.find((x) => x.id === e.tab);
   if (!tab) return;
   switch (e.event) {
     case 'url':
+      if (e.url !== tab.url) pending.delete(e.tab);
       patch(e.tab, {
         url: e.url,
         blocked: e.url === tab.url ? tab.blocked : 0,
         hosts: e.url === tab.url ? tab.hosts : [],
       });
-      void remember(tab, e.url);
+      enqueueHistory(e.tab, () => remember(tab, e.url));
       break;
     case 'title': {
       patch(e.tab, { title: e.title });
-      const last = lastHistory.get(e.tab);
-      if (last) void historyRepo.update(last.id, { title: e.title });
+      // The address that is current now: a title never lands on the row of the page before.
+      const url = tab.url;
+      enqueueHistory(e.tab, () => rememberTitle(e.tab, url, e.title));
       break;
     }
     case 'loading':
@@ -150,13 +224,18 @@ function onEvent(e: BrowserEvent): void {
       useBrowserTabs.setState({ offer: { url: e.url } });
       break;
     case 'blocked':
-      patch(e.tab, { blocked: tab.blocked + 1 });
+      pendingFor(e.tab).blocked += 1;
+      scheduleFlush();
       break;
-    case 'seen':
+    case 'seen': {
       // B1: the shell reports at most MAX_SEEN_HOSTS per tab; the list stays bounded here as well
-      if (!tab.hosts.includes(e.host) && tab.hosts.length < MAX_HOSTS)
-        patch(e.tab, { hosts: [...tab.hosts, e.host] });
+      const p = pendingFor(e.tab);
+      if (!tab.hosts.includes(e.host) && tab.hosts.length + p.hosts.size < MAX_HOSTS) {
+        p.hosts.add(e.host);
+        scheduleFlush();
+      }
       break;
+    }
     case 'unfiltered':
       useUiStore.getState().toast(tBrowser.unfiltered);
       break;
@@ -175,7 +254,18 @@ export const useBrowserTabs = create<TabsState>((set, get) => ({
     return id;
   },
   setActive: (id) => set({ activeId: id }),
-  setBounds: (bounds) => set({ bounds }),
+  setBounds(bounds) {
+    const b = get().bounds;
+    // Equal bounds (every resize callback reports them) notify nobody.
+    if (
+      b.x === bounds.x &&
+      b.y === bounds.y &&
+      b.width === bounds.width &&
+      b.height === bounds.height
+    )
+      return;
+    set({ bounds });
+  },
   async go(id, url, allowHttp = false) {
     const tab = get().tabs.find((x) => x.id === id);
     if (!tab) return;
@@ -224,6 +314,10 @@ export const useBrowserTabs = create<TabsState>((set, get) => ({
         .browser.close(id)
         .catch(() => undefined);
     lastHistory.delete(id);
+    // A write still queued for the tab must not bring its row back into the map.
+    void historyQueue.get(id)?.then(() => lastHistory.delete(id));
+    historyQueue.delete(id);
+    pending.delete(id);
     const rest = tabs.filter((x) => x.id !== id);
     set({
       tabs: rest,

@@ -6,6 +6,7 @@ import { deleteWithUndo } from '@/core/undo/withToast';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { Icon, IconButton, ItemList, ItemRow, PageTitle, TextField } from '@/ui';
+import { newestVisits } from '../lib/history';
 import { engineTemplate } from '../lib/searchEngines';
 import { resolveInput } from '../lib/omnibox';
 import { displayUrl, isWebUrl } from '../lib/urlPolicy';
@@ -13,6 +14,9 @@ import { bookmarkRepo, historyRepo } from '../repo';
 import { settings, type BrowserPrefs } from '../settings';
 import styles from './BrowserPage.module.css';
 import { tBrowser } from '@/strings.browser';
+
+/** Visits listed under "Zuletzt besucht" on Android (newest first). */
+const EXTERNAL_RECENT_ROWS = 30;
 
 /**
  * Browser on Android: the page itself opens in a Chrome Custom Tab (the system browser inside the
@@ -29,10 +33,7 @@ export default function ExternalBrowser() {
   const toast = useUiStore.getState().toast;
 
   const marks = useLiveQuery(() => bookmarkRepo.active().toArray(), []);
-  const visits = useLiveQuery(
-    async () => (await historyRepo.active().toArray()).reverse().slice(0, 30),
-    [],
-  );
+  const visits = useLiveQuery(() => newestVisits(EXTERNAL_RECENT_ROWS), []);
   const template = engineTemplate(prefs.engine, prefs.customUrl);
   const marked = marks?.find((m) => m.url === last);
 
