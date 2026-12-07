@@ -54,7 +54,7 @@ export function DayRoom({
   day: BoardDay;
   renderRow: (row: BoardRow, next: boolean) => ReactNode;
   renderBlocker?: (blocker: BoardBlocker) => ReactNode;
-  /** The room bar's controls: previous day (not on today), next day, „Zur Woche“; „Heute“ for a room left over midnight. */
+  /** The room bar's controls: „Zur Woche“, previous day (not on today), next day; „Heute“ for a room left over midnight. */
   bar: { onPrev?: () => void; onNext: () => void; onToWeek: () => void; onToday?: () => void };
   /** At the bar's end (the page's ⋯ on the phone). */
   headEnd?: ReactNode;
@@ -207,49 +207,54 @@ export function DayRoom({
       onTouchStart={onSwipe ? onTouchStart : undefined}
       onTouchEnd={onSwipe ? onTouchEnd : undefined}
     >
+      {/* Two levels (week above, the day inside it): „Zur Woche“ first, then where you are – the date with the „Heute“
+      chip – and ‹ › as a pair. Phone: two rows of one grid (`planner.module.css`), the same DOM order. */}
       <div className={styles.roomBar} data-testid="room-nav">
-        {bar.onPrev ? (
-          <IconButton
-            className={styles.bandControl}
-            label={tPlanner.room.prevDay}
-            onClick={bar.onPrev}
-          >
-            <Icon name="chevronLeft" size={20} />
-          </IconButton>
-        ) : null}
-        <h2
-          id={`${id}-title`}
-          className={styles.roomDate}
-          ref={titleRef}
-          tabIndex={titleRef ? -1 : undefined}
-        >
-          {formatDay(day.date, 'EEEE, d. MMMM')}
-        </h2>
-        {day.isToday ? <span className={styles.roomChip}>{tPlanner.room.today}</span> : null}
-        <IconButton
-          className={styles.bandControl}
-          label={tPlanner.room.nextDay}
-          onClick={bar.onNext}
-        >
-          <Icon name="chevronRight" size={20} />
-        </IconButton>
-        {bar.onToday ? (
-          <button type="button" className={styles.textLink} onClick={bar.onToday}>
-            {tPlanner.board.today}
-          </button>
-        ) : null}
-        <span className={styles.roomSpacer} />
         <Button
           variant="ghost"
           className={styles.roomToWeek}
-          aria-label={tPlanner.room.toWeek}
           data-testid="to-week"
           onClick={bar.onToWeek}
         >
-          <Icon name="grid" size={18} />
-          <span className={styles.roomToWeekWord}>{tPlanner.room.toWeek}</span>
+          <Icon name="chevronLeft" size={18} />
+          {tPlanner.room.toWeek}
         </Button>
-        {headEnd}
+        <span className={styles.roomWhere}>
+          <h2
+            id={`${id}-title`}
+            className={styles.roomDate}
+            ref={titleRef}
+            tabIndex={titleRef ? -1 : undefined}
+          >
+            {formatDay(day.date, 'EEEE, d. MMMM')}
+          </h2>
+          {day.isToday ? <span className={styles.roomChip}>{tPlanner.room.today}</span> : null}
+        </span>
+        <span className={styles.roomPager}>
+          {bar.onPrev ? (
+            <IconButton
+              className={styles.bandControl}
+              label={tPlanner.room.prevDay}
+              onClick={bar.onPrev}
+            >
+              <Icon name="chevronLeft" size={20} />
+            </IconButton>
+          ) : null}
+          <IconButton
+            className={styles.bandControl}
+            label={tPlanner.room.nextDay}
+            onClick={bar.onNext}
+          >
+            <Icon name="chevronRight" size={20} />
+          </IconButton>
+          {bar.onToday ? (
+            <button type="button" className={styles.textLink} onClick={bar.onToday}>
+              {tPlanner.board.today}
+            </button>
+          ) : null}
+        </span>
+        <span className={styles.roomSpacer} />
+        {headEnd ? <span className={styles.roomEnd}>{headEnd}</span> : null}
       </div>
       {selection}
       {preview}
@@ -379,23 +384,26 @@ export function HintLine({
       data-testid={testId}
     >
       <Icon name={icon} size={18} />
-      <span>
-        {text}
-        {action ? (
-          <>
-            <span aria-hidden="true"> · </span>
-            <button type="button" className={styles.textLink} onClick={action.onClick}>
-              {action.label}
-            </button>
-          </>
-        ) : null}
-        {second ? (
-          <>
-            <span aria-hidden="true"> · </span>
-            <button type="button" className={styles.textLink} onClick={second.onClick}>
-              {second.label}
-            </button>
-          </>
+      {/* The sentence and its actions wrap as two groups (calm depth): an action never stands alone on a line. */}
+      <span className={styles.hintBody}>
+        <span>{text}</span>
+        {action || second ? (
+          <span className={styles.hintActions}>
+            {/* The gap parts the sentence from the actions; „·“ stands only between two actions. */}
+            {action ? (
+              <button type="button" className={styles.textLink} onClick={action.onClick}>
+                {action.label}
+              </button>
+            ) : null}
+            {second ? (
+              <>
+                {action ? <span aria-hidden="true"> · </span> : null}
+                <button type="button" className={styles.textLink} onClick={second.onClick}>
+                  {second.label}
+                </button>
+              </>
+            ) : null}
+          </span>
         ) : null}
       </span>
       {close ? (
