@@ -63,7 +63,7 @@ describe('action cards on top of the list (A1)', () => {
           }),
           sub({ cancelNoticeDays: 7, active: false }),
           sub({ cancelNoticeDays: 7, recurrence: { freq: 'monthly', until: '2026-12-24' } }),
-          sub({ trialEndsOn: '2026-11-17' }),
+          sub({ trialEndsOn: '2026-11-17', cancelNoticeDays: 7 }),
           sub({ cancelNoticeDays: 7, keptDeadline: '2026-11-18' }),
         ]}
         day={DAY}

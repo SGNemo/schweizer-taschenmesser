@@ -185,6 +185,8 @@
   padding-inline-end: calc(var(--touch) + var(--space-3));
 }
 .listBar[data-first-row] .totals {
+  flex: 1 1 auto;
+  min-width: 0;
   padding-inline-end: 0;
 }
 .sortSelect {

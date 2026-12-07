@@ -189,12 +189,11 @@ test('„Übersicht“: donut by kind or subscription, the next 30 days; the lis
   await page.getByRole('button', { name: 'Abos', exact: true }).click();
   // Phone (A1): the order is a select in the first row; desktop: the segmented control.
   const sortSelect = page.getByRole('combobox', { name: 'Sortieren nach' });
+  const sortGroup = page.getByRole('group', { name: 'Sortieren nach' });
+  // Wait until the list's tab stands, then pick the control this window has.
+  await expect(sortSelect.or(sortGroup)).toBeVisible();
   if (await sortSelect.isVisible()) await sortSelect.selectOption({ label: 'Pro Jahr' });
-  else
-    await page
-      .getByRole('group', { name: 'Sortieren nach' })
-      .getByRole('button', { name: 'Pro Jahr' })
-      .click();
+  else await sortGroup.getByRole('button', { name: 'Pro Jahr' }).click();
   await expect(page).toHaveURL(/sort=cost/);
   await page.reload();
   const rows = page.getByRole('list', { name: 'Abos' }).getByRole('listitem');

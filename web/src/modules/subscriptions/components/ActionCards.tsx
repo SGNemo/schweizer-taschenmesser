@@ -128,8 +128,28 @@ export function DeadlinesCard<R extends Row>({
 }
 
 /**
+ * The cancellation deadlines that end soon (`cancelTone` „soon“), earliest first: the action cards and the head's
+ * „n Fristen enden bald“. A trial's end is left out (its badge and reminder carry it), so is a deadline already
+ * answered with „Läuft weiter“ (`nextDeadline`) and a subscription that is paused or already cancelled.
+ */
+export function nearDeadlines<R extends Row>(
+  subs: readonly R[],
+  day: string,
+): { sub: R; deadline: Deadline; days: number }[] {
+  return subs
+    .filter((s) => s.active && !s.recurrence.until)
+    .flatMap((sub) => {
+      const deadline = nextDeadline(sub, day);
+      if (!deadline || deadline.trial) return [];
+      const tone = cancelTone(deadline.date, day);
+      return tone.tone === 'soon' ? [{ sub, deadline, days: tone.days }] : [];
+    })
+    .sort((a, b) => a.deadline.date.localeCompare(b.deadline.date));
+}
+
+/**
  * The action cards on top of the list (CONCEPT ui-ideas-2026-12 A1): one small card per cancellation deadline that
- * ends soon (`cancelTone` „soon“, the same count as the head's „n Fristen enden bald“), earliest first. The whole card
+ * ends soon (`nearDeadlines`, which also gives the head's „n Fristen enden bald“), earliest first. The whole card
  * is one button and opens the module's cancel step („Gekündigt am …“ / „Läuft weiter“); nothing is written by the
  * tap. Neutral, no warning colour: the place on top is the emphasis. A trial's end is not a card (its badge and
  * reminder carry it); a deadline already answered with „Läuft weiter“ is skipped (`nextDeadline`). Absent when
@@ -145,15 +165,7 @@ export function DeadlineActions<R extends Row>({
   onDecide: (s: R, deadline: Deadline) => void;
 }) {
   const w = t.subscriptions.ext.deadlines;
-  const near = subs
-    .filter((s) => s.active && !s.recurrence.until)
-    .flatMap((sub) => {
-      const deadline = nextDeadline(sub, day);
-      if (!deadline || deadline.trial) return [];
-      const tone = cancelTone(deadline.date, day);
-      return tone.tone === 'soon' ? [{ sub, deadline, days: tone.days }] : [];
-    })
-    .sort((a, b) => a.deadline.date.localeCompare(b.deadline.date));
+  const near = nearDeadlines(subs, day);
   if (near.length === 0) return null;
   return (
     <section aria-label={w.soonLabel} data-testid="subscriptions-deadline-actions">

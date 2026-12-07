@@ -37,13 +37,11 @@ import {
   changePercent,
   subscriptionStatus,
   annualCost,
-  nextCancelDeadline,
   nextCharge,
   recentIncrease,
   sortSubscriptions,
   pickTotals,
   totalsByCurrency,
-  cancelTone,
 } from '../logic';
 import { subscriptionRepo } from '../repo';
 import type { Subscription } from '../schema';
@@ -52,7 +50,7 @@ import { nextDeadline, type Deadline } from '../cancelStep';
 import { CancelStep } from '../components/CancelStep';
 import { ServiceTile } from '../components/ServiceTile';
 import { OverviewView, SharesCard, UpcomingStage } from '../components/OverviewView';
-import { DeadlineActions } from '../components/ActionCards';
+import { DeadlineActions, nearDeadlines } from '../components/ActionCards';
 import { planDeadline } from '../planDeadline';
 import { useModuleStates } from '@/core/modules/activation';
 import { isSortKey, sortList, SORT_KEYS, type SortKey } from '../overview';
@@ -173,10 +171,8 @@ export default function SubscriptionsPage() {
   const active = (subs ?? []).filter((s) => s.active);
   const monthly = [...pickTotals(sums, 'monthly')];
   const [main, ...otherMonthly] = monthly;
-  const soonCount = active.filter((s) => {
-    const cancel = nextCancelDeadline(s, day);
-    return cancel ? cancelTone(cancel.deadline, day)?.tone === 'soon' : false;
-  }).length;
+  // The same deadlines as the action cards, so the head never names one the page does not show.
+  const soonCount = nearDeadlines(subs ?? [], day).length;
   const empty = !!subs && subs.length === 0;
   const totalsLine = (
     <p className={styles.totals}>
@@ -453,10 +449,7 @@ export default function SubscriptionsPage() {
             </ItemList>
           </div>
           {wide ? (
-            <aside
-              className={styles.listSide}
-              aria-label={t.subscriptions.ext.overview.sharesTitle}
-            >
+            <aside className={styles.listSide}>
               {actions}
               <SharesCard subs={subs} day={day} />
             </aside>
