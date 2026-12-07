@@ -1,0 +1,49 @@
+/*
+ * Step and day dots (P6). Four shapes, not four colours: done = a full dot in the hue, part = half of it, open = a
+ * ring in the control ink, rest = a short dash in the meta ink. Nothing moves.
+ */
+.dots {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+.dots[data-kind='days'] {
+  gap: var(--space-2);
+}
+.slot {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+.dot {
+  display: block;
+  box-sizing: border-box;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: var(--radius-full);
+  border: 2px solid var(--module-color, var(--mod-slate));
+}
+.dot[data-state='done'] {
+  background: var(--module-color, var(--mod-slate));
+}
+.dot[data-state='part'] {
+  background: linear-gradient(90deg, var(--module-color, var(--mod-slate)) 50%, transparent 50%);
+}
+.dot[data-state='open'] {
+  border-color: var(--border-strong);
+}
+.dot[data-state='rest'] {
+  border: 0;
+  background: linear-gradient(var(--text-3), var(--text-3)) center / 100% 2px no-repeat;
+}
+.mark {
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  line-height: 1;
+}
+.text {
+  color: var(--text-3);
+  font-size: var(--text-meta);
+  font-variant-numeric: var(--font-num);
+}

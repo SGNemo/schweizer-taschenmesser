@@ -1,0 +1,65 @@
+/*
+ * The lead plate of a row (P4): 40 px, the module's hue as a 16 % tint on the paper (the sidebar capsule's mix, so
+ * --text and the hue on it are AA-checked in tokens.test.ts), the hue draws icon and arc, --text the initials.
+ */
+.plate {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--module-color, var(--mod-slate)) 16%, var(--surface));
+  color: var(--module-color, var(--mod-slate));
+  overflow: hidden;
+}
+/* People and rings are round; icons and pictures keep the plate's corners. */
+.plate[data-face='initials'],
+.plate[data-face='percent'],
+.plate[data-ring] {
+  border-radius: var(--radius-full);
+}
+.text {
+  position: relative;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  font-variant-numeric: var(--font-num);
+  white-space: nowrap;
+}
+.plate[data-ring] .text,
+.text[data-small] {
+  font-size: var(--text-xs);
+}
+.picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.plate[data-ring] .picture {
+  inset: var(--space-1);
+  width: calc(100% - 2 * var(--space-1));
+  height: calc(100% - 2 * var(--space-1));
+}
+.ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.track {
+  fill: none;
+  stroke: var(--surface-2);
+  stroke-width: 3;
+}
+.arc {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+}

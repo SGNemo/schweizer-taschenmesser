@@ -132,6 +132,35 @@ export const de = {
       count: (n: number) => `${n} Dateien gewählt`,
       remove: 'Entfernen',
     },
+    /** The row pieces of package U0 (CONCEPT ui-ideas-2026-12 P4–P6): `LeadPlate`, `MetaChips`, `StepDots`, `DayDots`. */
+    rowPieces: {
+      /** The ring of a lead plate as text („Bilder: Aufgeräumt“ and the screen reader). */
+      percent: (n: number) => `${n} %`,
+      /** The visible overflow of `MetaChips`; the rest stands in the detail panel. */
+      more: (n: number) => `+${n}`,
+      moreLabel: (n: number) =>
+        n === 1 ? '1 weitere Angabe im Detail' : `${n} weitere Angaben im Detail`,
+      /** One sentence for a row of step dots: what is done first, then what is started or paused. */
+      steps: (s: { done: number; part: number; rest: number; total: number }) =>
+        [
+          `${s.done} von ${s.total} ${s.total === 1 ? 'Schritt' : 'Schritten'} erledigt`,
+          s.part > 0 ? `${s.part} angefangen` : '',
+          s.rest > 0 ? `${s.rest} pausiert` : '',
+        ]
+          .filter(Boolean)
+          .join(', '),
+      /** One sentence for a row of day dots (a week of a habit): never a loss, a rest day is a „Pause“. */
+      days: (s: { done: number; part: number; rest: number; total: number }) =>
+        [
+          `An ${s.done} von ${s.total} ${s.total === 1 ? 'Tag' : 'Tagen'} erledigt`,
+          s.part > 0 ? `an ${s.part} teilweise` : '',
+          s.rest > 0 ? `an ${s.rest} Pause` : '',
+        ]
+          .filter(Boolean)
+          .join(', '),
+      /** A caller's name in front of the sentence („Lesen: An 3 von 7 Tagen erledigt“). */
+      named: (name: string, sentence: string) => `${name}: ${sentence}`,
+    },
   },
   groups: {
     overdue: 'Überfällig',

@@ -23,3 +23,8 @@
   grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
   gap: var(--space-4);
 }
+.labelled {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
