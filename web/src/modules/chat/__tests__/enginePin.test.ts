@@ -4,6 +4,7 @@
  * thread to that provider, sends every later turn pinned, and each answer names its provider.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
+import { entryFromPreset } from '@/core/ai/config';
 import { db } from '@/core/db/db';
 import {
   AiError,
@@ -53,7 +54,8 @@ function provider(steps: Step[] = []): AiProvider & { seen: CompletionRequest[] 
 }
 
 beforeEach(async () => {
-  for (const name of ['chat_thread', 'chat_message', '_aiUsage']) await db.table(name).clear();
+  for (const name of ['chat_thread', 'chat_message', '_aiUsage', '_secrets'])
+    await db.table(name).clear();
   localStorage.clear();
 });
 
@@ -165,5 +167,42 @@ describe('chat engine: provider pin', () => {
     const p = provider([{ providerId: 'p2', providerLabel: 'Zwei', providerRef: 'r2' }]);
     await generateReply(thread.id, { provider: p });
     expect(p.seen[0]!.pin).toEqual({ providerId: 'p2', ref: 'r2' });
+  });
+});
+
+describe('chat engine: provider and model belong together', () => {
+  const ollama = () => ({
+    ...entryFromPreset('ollama'),
+    id: 'ollama',
+    model: 'qwen2.5:7b',
+  });
+
+  it('chooseProvider resets the thread model', async () => {
+    const thread = await threadRepo.create({
+      ...base,
+      providerId: 'p1',
+      providerLabel: 'Eins',
+      model: 'claude-sonnet-5-5',
+    });
+    await chooseProvider(thread.id, { id: 'p2', label: 'Zwei', ref: 'r2' });
+    expect((await threadRepo.get(thread.id))?.model).toBeUndefined();
+  });
+
+  it('refuses a chosen model the pinned provider cannot serve, without calling the provider', async () => {
+    await db.table('_secrets').put({ key: 'aiConfig', value: { v: 2, providers: [ollama()] } });
+    const thread = await threadRepo.create({
+      ...base,
+      providerId: 'ollama',
+      providerLabel: 'Ollama (lokal)',
+    });
+    await addQuestion(thread.id, 'Frage');
+    const p = provider();
+    const result = await generateReply(thread.id, { provider: p, model: 'claude-sonnet-5-5' });
+    expect(result).toMatchObject({
+      ok: false,
+      error: 'model-not-found',
+      model: 'claude-sonnet-5-5',
+    });
+    expect(p.seen).toHaveLength(0);
   });
 });

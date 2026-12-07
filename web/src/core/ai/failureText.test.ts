@@ -43,3 +43,20 @@ describe('failureText', () => {
     }
   });
 });
+
+describe('failureText: provider and local host', () => {
+  it('names the Ollama host when it cannot be reached', () => {
+    expect(failureText('unavailable', { ollamaHost: 'localhost:11434' }).title).toBe(
+      'Ollama ist auf localhost:11434 nicht erreichbar.',
+    );
+    expect(failureText('network', { ollamaHost: 'localhost:11434' }).title).toBe(
+      'Ollama ist auf localhost:11434 nicht erreichbar.',
+    );
+  });
+
+  it('names the provider that does not know the model', () => {
+    expect(
+      failureText('model-not-found', { model: 'x', provider: 'Ollama (lokal)' }).body,
+    ).toContain('Ollama (lokal)');
+  });
+});
