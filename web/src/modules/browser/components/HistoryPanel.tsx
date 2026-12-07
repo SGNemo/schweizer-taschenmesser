@@ -1,13 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Button, ItemList, ItemRow } from '@/ui';
-import {
-  HISTORY_PANEL_ROWS,
-  newestVisits,
-  removeHistoryWithUndo,
-  tidyHistoryAfterClear,
-} from '../lib/history';
+import { clearHistory, HISTORY_PANEL_ROWS, newestVisits } from '../lib/history';
 import { displayUrl } from '../lib/urlPolicy';
-import { historyRepo } from '../repo';
 import { useBrowserTabs } from '../tabsStore';
 import styles from '../routes/BrowserPage.module.css';
 import { tBrowser } from '@/strings.browser';
@@ -25,12 +19,7 @@ export function HistoryPanel({
   async function clear() {
     // A cleared history names no page any more, not as "Zuletzt offen" either.
     useBrowserTabs.getState().forgetClosed();
-    // One write for all rows (one live-query run instead of one per row); undo restores them all.
-    await removeHistoryWithUndo(async () => {
-      const ids = await historyRepo.active().primaryKeys();
-      await historyRepo.removeMany(ids);
-    }, tBrowser.history.cleared);
-    tidyHistoryAfterClear();
+    await clearHistory(tBrowser.history.cleared);
   }
 
   return (

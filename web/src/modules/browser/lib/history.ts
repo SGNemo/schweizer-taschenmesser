@@ -128,3 +128,15 @@ export function tidyHistoryAfterClear(): void {
     runTidy();
   }, HISTORY_TOMBSTONE_TTL_MS + 60_000);
 }
+
+/**
+ * "Verlauf löschen": one write for all rows (one live-query run instead of one per row), undoable as a
+ * whole; the tombstones are tidied once they have outlived the undo window.
+ */
+export async function clearHistory(message: string): Promise<void> {
+  await removeHistoryWithUndo(async () => {
+    const ids = await historyRepo.active().primaryKeys();
+    await historyRepo.removeMany(ids);
+  }, message);
+  tidyHistoryAfterClear();
+}
