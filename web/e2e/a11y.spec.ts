@@ -335,9 +335,11 @@ for (const scheme of ['light', 'dark'] as const) {
     test('card „Geld“: figure, after recording, the sheet, values hidden', async ({ page }) => {
       await page.addInitScript(() => localStorage.setItem('tm-home-view', 'all'));
       // Finanzen creates its first account when it opens; with nothing booked the empty state carries the page (QA 7 E4:
-      // no figure of zero in the head).
+      // no figure of zero in the head). The empty state stands before that account is written ("Keine Buchungen …"):
+      // leaving then cut the write off, and the card showed its no-account state instead of "Noch frei". The first-use
+      // sentence appears once the account is there.
       await page.goto('/finance');
-      await expect(page.getByTestId('finance-empty')).toBeVisible();
+      await expect(page.getByTestId('finance-empty')).toContainText('Mit der ersten Buchung');
       await expect(page.getByTestId('hero')).toHaveCount(0);
       await page.goto('/');
       const card = page.getByTestId('widget-finance:free');
