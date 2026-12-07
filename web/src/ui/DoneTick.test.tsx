@@ -67,6 +67,27 @@ describe('DoneTick', () => {
     expect(screen.getByRole('checkbox', { name: 'Schritt eins' })).toBeInTheDocument();
   });
 
+  it('a visible label may be markup (masked amounts in an overview card) and still names the box', () => {
+    render(
+      <DoneTick
+        labelVisible
+        label={
+          <>
+            Miete{' '}
+            <span>
+              <span aria-hidden="true">••••</span>
+              <span className="sr-only">Ausgeblendet</span>
+            </span>{' '}
+            zahlen
+          </>
+        }
+        checked={false}
+        onChange={() => {}}
+      />,
+    );
+    expect(screen.getByRole('checkbox', { name: 'Miete Ausgeblendet zahlen' })).toBeInTheDocument();
+  });
+
   it('disabled: the input is disabled', () => {
     render(<DoneTick label="Termin" checked disabled onChange={() => {}} />);
     const box = screen.getByRole('checkbox', { name: 'Termin' });

@@ -19,8 +19,8 @@ import { tFocus } from '@/strings.focus';
 import { markAct } from '@/ui/scene';
 import {
   Button,
-  Checkbox,
   Dialog,
+  DoneTick,
   RowMenu,
   StateBadge,
   useCardActionVariant,
@@ -489,7 +489,8 @@ export default function NextWidget() {
                       const full = all.find((x) => x.id === p.id)!;
                       return (
                         <li key={p.id} className={styles.row}>
-                          <Checkbox
+                          <DoneTick
+                            labelVisible
                             label={mask(full.title)}
                             checked={false}
                             onChange={() => toggle(p.id, true)}
@@ -544,7 +545,8 @@ export default function NextWidget() {
                     const label = waiting ? formatDay(task.dueDate!, 'EEE, d. MMM') : s?.label;
                     return (
                       <li key={task.id} className={styles.row}>
-                        <Checkbox
+                        <DoneTick
+                          labelVisible
                           label={mask(task.title)}
                           checked={false}
                           onChange={() => void tickAfter(task.id, true)}

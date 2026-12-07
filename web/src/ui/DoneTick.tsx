@@ -1,13 +1,20 @@
-import { useEffect, useRef, useState, type ChangeEvent, type InputHTMLAttributes } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type InputHTMLAttributes,
+  type ReactNode,
+} from 'react';
 import styles from './DoneTick.module.css';
 
 /** The pop lasts `--dur-slow` (250 ms); the fallback clears it if `animationend` never comes (motion off, tab hidden). */
 const POP_FALLBACK_MS = 400;
 
 /**
- * The one "done" tick of a list row (ToDos, lists, planner, plan panels, bookmarks): a quiet ring, tinted with the
- * module's hue once done; drawn at 26 px, answering on 44 × 44, and with no more layout footprint than the drawn ring
- * so it never makes a compact row taller. Still a native checkbox (Space, role, name). A selection box is not a
+ * The one "done" tick of a list row (ToDos, lists, planner, plan panels, bookmarks, overview cards, routine steps): a
+ * quiet ring, tinted with the module's hue once done; drawn at 26 px, answering on 44 × 44, and with no more layout
+ * footprint than the drawn ring so it never makes a compact row taller. Still a native checkbox (Space, role, name). A selection box is not a
  * tick: that stays the square `Checkbox`.
  */
 export function DoneTick({
@@ -18,18 +25,26 @@ export function DoneTick({
   disabled,
   className,
   ...rest
-}: {
-  /** The accessible name; shown beside the ring with `labelVisible` (clicking the text ticks too). */
-  label: string;
-  labelVisible?: boolean;
+}: (
+  | {
+      /** The accessible name, on the input as `aria-label` (no text beside the ring). */
+      label: string;
+      labelVisible?: false;
+    }
+  | {
+      /** Shown beside the ring and the input's name (clicking the text ticks too); may carry masked amounts. */
+      label: ReactNode;
+      labelVisible: true;
+    }
+) & {
   checked: boolean;
   onChange: (checked: boolean, e: ChangeEvent<HTMLInputElement>) => void;
   disabled?: boolean;
   className?: string;
 } & Omit<
-  InputHTMLAttributes<HTMLInputElement>,
-  'type' | 'checked' | 'onChange' | 'disabled' | 'className'
->) {
+    InputHTMLAttributes<HTMLInputElement>,
+    'type' | 'checked' | 'onChange' | 'disabled' | 'className'
+  >) {
   const [pop, setPop] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
