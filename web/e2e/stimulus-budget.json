@@ -583,14 +583,14 @@
     },
     "d1920--subscriptions": {
       "height": 1080,
-      "buttons": 49,
+      "buttons": 40,
       "links": 14,
-      "icons": 40,
-      "firstScreenActions": 62,
+      "icons": 55,
+      "firstScreenActions": 53,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 6,
+      "colouredAboveFold": 9,
       "signatureBlocks": 0
     },
     "d1920--timetrack": {
@@ -1149,12 +1149,12 @@
       "height": 975,
       "buttons": 20,
       "links": 5,
-      "icons": 13,
+      "icons": 28,
       "firstScreenActions": 25,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 5,
+      "colouredAboveFold": 8,
       "signatureBlocks": 0
     },
     "p412--timetrack": {
