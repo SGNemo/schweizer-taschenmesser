@@ -326,3 +326,34 @@ test('the anonymous persona is handed to the vault form: filled in, saved encryp
   });
   await expect(page.getByRole('dialog', { name: 'Zugang eintragen' })).toHaveCount(0);
 });
+
+test('a forgotten master password: reset the vault with a double confirmation, then start a new one', async ({
+  page,
+}) => {
+  await setUp(page);
+  await addEntry(page);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Sperren' }).click();
+  await expect(page.getByLabel('Master-Passwort')).toBeVisible();
+  await expect(page.locator('body')).not.toContainText(SECRET_TITLE);
+
+  await page.getByRole('button', { name: 'Master-Passwort vergessen?' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Tresor zurücksetzen?' });
+  await expect(dialog).toContainText('Dein Eintrag wird gelöscht');
+  await dialog.getByRole('button', { name: 'Tresor löschen' }).click();
+  await expect(dialog.getByTestId('confirm-again')).toBeVisible();
+  await page.waitForTimeout(800); // the second click only counts after a short pause
+  await dialog.getByRole('button', { name: 'Tresor löschen' }).click();
+
+  // back at the setup: a new vault with a new password, the old entry is gone
+  await expect(page.getByLabel('Master-Passwort wiederholen')).toBeVisible();
+  const NEW_MASTER = 'Ganz-Anderes-Passwort-2';
+  await page.getByLabel('Master-Passwort', { exact: true }).fill(NEW_MASTER);
+  await page.getByLabel('Master-Passwort wiederholen').fill(NEW_MASTER);
+  await page.getByRole('button', { name: 'Tresor erstellen' }).click();
+  await expect(page.getByRole('button', { name: 'Zugang eintragen', exact: true })).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(page.getByText('Noch keine Zugänge.')).toBeVisible();
+  await expect(page.locator('body')).not.toContainText(SECRET_TITLE);
+});
