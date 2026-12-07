@@ -77,7 +77,9 @@ for (const [device, viewport] of [
       const visit = await settledShift(page);
       console.log(`finance ${device}: CLS in-app visit ${visit.toFixed(4)}`);
       expect(visit, 'layout shift, in-app visit').toBeLessThanOrEqual(CLS_MAX);
-      await expect(page.getByText('…', { exact: true })).toHaveCount(0);
+      // visible only: the overview stays mounted, hidden, behind the module (`layout/KeptOverview.tsx`), and its
+      // "Kann warten …" fold is no loading placeholder
+      await expect(page.getByText('…', { exact: true }).filter({ visible: true })).toHaveCount(0);
     });
   });
 }
