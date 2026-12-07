@@ -29,8 +29,8 @@ export function MetaChips({ items, state }: { items: readonly MetaChip[]; state?
   const { shown, more } = splitMeta(items);
   return (
     <span className={styles.line}>
-      {shown.map((item) => (
-        <span key={`${item.icon}-${item.label}`} className={styles.chip}>
+      {shown.map((item, i) => (
+        <span key={i} className={styles.chip}>
           <Icon name={item.icon} size={14} />
           <span>{item.label}</span>
         </span>

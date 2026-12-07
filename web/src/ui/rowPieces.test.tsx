@@ -18,7 +18,7 @@ const css = (name: string): string =>
   readFileSync(resolve(__dirname, name), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
 describe('LeadPlate', () => {
-  it('takes up to two initials, by grapheme', () => {
+  it('takes up to two initials, by code point', () => {
     expect(initialsOf('Anna Beispiel')).toBe('AB');
     expect(initialsOf('  stadtwerke  ')).toBe('S');
     expect(initialsOf('Özlem van der Berg')).toBe('ÖB');
@@ -114,7 +114,7 @@ describe('StepDots and DayDots', () => {
 
   it('says one calm sentence per row, in German and English', () => {
     expect(dotsSentence('days', week)).toBe(
-      'An 3 von 7 Tagen erledigt, an 1 teilweise, an 1 Pause',
+      'An 3 von 7 Tagen erledigt, an 1 Tag teilweise, an 1 Tag Pause',
     );
     expect(dotsSentence('steps', ['done', 'open'], 'Morgenroutine')).toBe(
       'Morgenroutine: 1 von 2 Schritten erledigt',
@@ -135,7 +135,7 @@ describe('StepDots and DayDots', () => {
       <DayDots days={week} marks={['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']} name="Lesen" />,
     );
     const img = screen.getByRole('img', {
-      name: 'Lesen: An 3 von 7 Tagen erledigt, an 1 teilweise, an 1 Pause',
+      name: 'Lesen: An 3 von 7 Tagen erledigt, an 1 Tag teilweise, an 1 Tag Pause',
     });
     expect(img.querySelectorAll('[data-state]')).toHaveLength(7);
     expect(container.textContent).toBe('MoDiMiDoFrSaSo');

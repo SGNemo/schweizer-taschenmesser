@@ -29,8 +29,7 @@
   font-variant-numeric: var(--font-num);
   white-space: nowrap;
 }
-.plate[data-ring] .text,
-.text[data-small] {
+.plate[data-ring] .text {
   font-size: var(--text-xs);
 }
 .picture {

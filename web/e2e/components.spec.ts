@@ -158,7 +158,7 @@ test.describe('row pieces (package U0)', () => {
     await expect(row).toHaveAccessibleName(/2 weitere Angaben im Detail/);
     await expect(
       pieces.getByRole('img', {
-        name: 'Lesen: An 3 von 7 Tagen erledigt, an 1 teilweise, an 1 Pause',
+        name: 'Lesen: An 3 von 7 Tagen erledigt, an 1 Tag teilweise, an 1 Tag Pause',
       }),
     ).toBeVisible();
     // Every plate is 40 px.
@@ -177,7 +177,7 @@ test.describe('row pieces (package U0)', () => {
     await expect(pieces.locator('img')).toHaveCount(0);
     await expect(pieces.getByText('64 %')).toBeVisible();
     await expect(
-      pieces.getByText('Lesen: An 3 von 7 Tagen erledigt, an 1 teilweise, an 1 Pause'),
+      pieces.getByText('Lesen: An 3 von 7 Tagen erledigt, an 1 Tag teilweise, an 1 Tag Pause'),
     ).toBeVisible();
     await expect(pieces.locator('[data-state]')).toHaveCount(0);
   });

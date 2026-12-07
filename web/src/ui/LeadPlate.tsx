@@ -5,7 +5,7 @@ import { useUiStore } from '@/stores/ui';
 import { Icon, type IconName } from './icons';
 import styles from './LeadPlate.module.css';
 
-/** Up to two initials of a name („Anna Beispiel“ → „AB“, „stadtwerke“ → „S“); graphemes, not code units. */
+/** Up to two initials of a name („Anna Beispiel“ → „AB“, „stadtwerke“ → „S“); by code point, so an umlaut or a surrogate pair stays whole. */
 export function initialsOf(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return '';
@@ -50,7 +50,7 @@ export function LeadPlate({
   icon?: IconName;
   /** The initials come from it („Anna Beispiel“ → „AB“). */
   name?: string;
-  /** Address of a picture; it fills the plate. A broken one falls back like "Aufgeräumt". */
+  /** Address of a picture; it fills the plate. A broken one falls back like "Aufgeräumt": give `icon` or `name` too. */
   picture?: string;
   /** 0–100: an arc in the hue around the icon or initials. */
   ring?: number;
@@ -62,7 +62,8 @@ export function LeadPlate({
   const tidy = useUiStore((s) => s.pictures === 'tidy');
   const [broken, setBroken] = useState<string | undefined>(undefined);
   const face = leadFace({ icon, name, picture, ring, label }, tidy, broken === picture);
-  const pct = ring === undefined ? 0 : Math.round(Math.max(0, Math.min(100, ring)));
+  const pct =
+    ring !== undefined && Number.isFinite(ring) ? Math.round(Math.max(0, Math.min(100, ring))) : 0;
   const r = 18;
   const c = 2 * Math.PI * r;
   const a11y = label
@@ -102,9 +103,7 @@ export function LeadPlate({
           onError={() => setBroken(picture)}
         />
       ) : face === 'percent' ? (
-        <span className={styles.text} data-small="">
-          {t.ui.rowPieces.percent(pct)}
-        </span>
+        <span className={styles.text}>{t.ui.rowPieces.percent(pct)}</span>
       ) : face === 'icon' ? (
         <Icon name={icon!} size={ring === undefined ? 20 : 16} />
       ) : (

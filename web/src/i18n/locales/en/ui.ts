@@ -32,7 +32,7 @@ export const ui: Strings['ui'] = {
     remove: 'Remove',
   },
   rowPieces: {
-    percent: (n: number) => `${n} %`,
+    percent: (n: number) => `${n}%`,
     more: (n: number) => `+${n}`,
     moreLabel: (n: number) =>
       n === 1 ? '1 more detail in the panel' : `${n} more details in the panel`,

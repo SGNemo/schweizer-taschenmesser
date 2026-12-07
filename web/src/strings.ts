@@ -153,8 +153,8 @@ export const de = {
       days: (s: { done: number; part: number; rest: number; total: number }) =>
         [
           `An ${s.done} von ${s.total} ${s.total === 1 ? 'Tag' : 'Tagen'} erledigt`,
-          s.part > 0 ? `an ${s.part} teilweise` : '',
-          s.rest > 0 ? `an ${s.rest} Pause` : '',
+          s.part > 0 ? `an ${s.part} ${s.part === 1 ? 'Tag' : 'Tagen'} teilweise` : '',
+          s.rest > 0 ? `an ${s.rest} ${s.rest === 1 ? 'Tag' : 'Tagen'} Pause` : '',
         ]
           .filter(Boolean)
           .join(', '),
