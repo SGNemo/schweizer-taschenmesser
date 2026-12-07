@@ -1568,7 +1568,7 @@ button.roomToWeek:hover:not(:disabled) {
       'up . pager end'
       'where where where where';
     /* no row gap: the first view keeps its rows; ‹ › and ⋯ stand apart (never one grey lump) */
-    gap: 0 var(--space-2);
+    gap: 0 var(--space-3);
   }
   /* Row 1 draws 36 px and answers on 44 (hit box), so the two rows take no more height than the one row did. */
   .roomBar button.roomToWeek {
@@ -1579,9 +1579,9 @@ button.roomToWeek:hover:not(:disabled) {
     position: absolute;
     inset: calc((100% - var(--touch)) / 2) 0;
   }
-  /* 36 px drawn, 44 px hit boxes: the gap keeps them from overlapping */
+  /* 36 px drawn, 44 px hit boxes: 12 px keeps the boxes (46 px) from overlapping */
   .roomPager {
-    gap: var(--space-2);
+    gap: var(--space-3);
   }
   /* Not the entries of the ⋯ menu: its list opens inside .roomEnd, and a 36 px square would stack them unreadably. */
   .roomBar .roomPager button.bandControl,
@@ -1593,7 +1593,8 @@ button.roomToWeek:hover:not(:disabled) {
   }
   .roomBar .roomPager button.bandControl::after,
   .roomBar .roomEnd button:not([role^='menuitem'])::after {
-    inset: calc((2.25rem - var(--touch)) / 2);
+    /* 1 px more per side: at fractional positions the 44 px box measured 42 */
+    inset: calc((2.25rem - var(--touch)) / 2 - 1px);
   }
   /* The hint on the phone: one step less padding, a tighter line. */
   .roomHint {
