@@ -4101,6 +4101,8 @@ export const de = {
       modelHint:
         'Leer = Modell aus den Einstellungen. Der Name muss zum Anbieter dieses Chats passen; die Kosten werden für dieses Modell geschätzt.',
       modelDefault: 'Wie in den Einstellungen',
+      modelWrong: (model: string, provider: string) =>
+        `„${model}“ gibt es bei ${provider} nicht. Wähle ein Modell aus der Liste oder lass das Feld leer.`,
       default: 'Standard',
       effort: 'Aufwand',
       effortHint: 'Nur Claude, bei Modellen, die es unterstützen.',
@@ -4862,7 +4864,8 @@ export const de = {
       move: 'Verschieben … (Tag wählen, Pfeiltasten, Enter)',
       next: 'Nächster Tag; in der Übersicht: nächste Woche (4 Wochen: die nächsten vier)',
       prev: 'Voriger Tag; in der Übersicht: vorige Woche (4 Wochen: die vorigen vier)',
-      back: 'Vom Tag zurück zur Übersicht',
+      back: 'Vom Tag zurück zur Woche; in der Woche: zurück zum Tag, von dem sie kam',
+      week: 'Zwischen Tag und Woche wechseln',
     },
     wait: {
       suggestName: 'Vorschlag ansehen für alles noch ohne Tag',

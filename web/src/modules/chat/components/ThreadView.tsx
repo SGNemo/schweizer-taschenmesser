@@ -49,6 +49,7 @@ import {
   type ReplyFailure,
 } from '../engine';
 import { exportMarkdown } from '../logic';
+import { entryOfThread, fittingModel } from '../providerChoice';
 import { threadRepo } from '../repo';
 import type { ChatEngine, Thread } from '../schema';
 import styles from '../chat.module.css';
@@ -61,7 +62,9 @@ import { MessageView } from './MessageView';
 import { ChatBalance } from './ChatBalance';
 import { SavingTip, useHiddenTips } from './SavingTip';
 import { SetupBadges } from './SetupBadges';
-import { MODEL_SUGGESTIONS, useThreadSetup } from './useThreadSetup';
+import { useThreadSetup } from './useThreadSetup';
+import { modelFits } from '@/core/ai/providers/models';
+import type { ProviderEntry } from '@/core/ai/config';
 import { tChat } from '@/strings.chat';
 import { useSettings } from '@/core/settings/settings';
 import { numberFormat } from '@/core/i18n/format';
@@ -324,28 +327,17 @@ export function ThreadView({
    */
   async function testThread(): Promise<ConnectionTest> {
     const entries = await routerEntries(await loadAiConfig());
-    const found = thread!.providerId
-      ? entries.find(
-          ({ entry }) =>
-            entry.id === thread!.providerId &&
-            (thread!.providerRef === undefined || providerRef(entry) === thread!.providerRef),
-        )
-      : entries[0];
+    const found = entryOfThread(thread!, entries);
     if (!found) return { ok: false, code: 'not-configured' };
     return testConnection(found.entry, found.key, undefined, {
-      model: thread!.model,
+      model: fittingModel(thread!.model, found.entry),
       effort: thread!.effort,
       thinking: thread!.thinking,
     });
   }
   /** Models of the chat's own provider only: regenerating never moves the chat (AI1). */
   function modelsOfProvider(): string[] {
-    const own = [
-      thread!.model,
-      pinnedEntry?.model,
-      ...(pinnedEntry?.kind === 'anthropic' ? MODEL_SUGGESTIONS : []),
-    ];
-    return [...new Set(own.filter((m): m is string => !!m))];
+    return setup.models;
   }
 
   // Saving tips: at most one at a time, calm and optional (module setting `savingTips`).
@@ -517,6 +509,7 @@ export function ThreadView({
             error={error}
             providerName={providerName}
             model={thread.model || pinnedEntry?.model}
+            ollamaHost={ollamaHostOf(pinnedEntry ?? setup.entry)}
             consoleUrl={pinnedEntry ? getPreset(pinnedEntry.preset).keyUrl : undefined}
             paused={paused}
             canRetry={canRetry}
@@ -924,19 +917,34 @@ function OtherModel({
 
 const MAX_TOKEN_OPTIONS = MAX_TOKEN_STRINGS.map(Number);
 
+/** Where the chat's Ollama listens (`localhost:11434`), for "not reachable"; undefined for other providers. */
+function ollamaHostOf(entry: ProviderEntry | undefined): string | undefined {
+  if (entry?.kind !== 'ollama') return undefined;
+  try {
+    return new URL(entry.baseUrl || getPreset('ollama').baseUrl).host;
+  } catch {
+    return entry.baseUrl || undefined;
+  }
+}
+
 /** Engine, agent options, own instruction and the modules this chat may read. */
 function ThreadSettings({ thread, onClose }: { thread: Stored<Thread>; onClose: () => void }) {
   const states = useLiveQuery(() => loadModuleStates(), []);
   const modules = states ? contextModules(activeManifests(states)) : [];
   const [prompt, setPrompt] = useState(thread.systemPrompt ?? '');
   const [model, setModel] = useState(thread.model ?? '');
+  // Only this provider's models: a name it cannot serve is named in the field and never stored.
+  const setup = useThreadSetup(thread);
+  const typed = model.trim().slice(0, 100);
+  const wrong = !!typed && !!setup.entry && !modelFits(setup.entry, typed);
+  const providerLabel = setup.entry ? setup.entry.label || setup.entry.id : '';
   return (
     <Dialog
       open
       onClose={() => {
         void threadRepo.update(thread.id, {
           systemPrompt: prompt.trim() || undefined,
-          model: model.trim().slice(0, 100) || undefined,
+          ...(wrong ? {} : { model: typed || undefined }),
         });
         onClose();
       }}
@@ -967,10 +975,11 @@ function ThreadSettings({ thread, onClose }: { thread: Stored<Thread>; onClose: 
               list="chat-model-suggestions"
               autoComplete="off"
               spellCheck={false}
+              {...(wrong ? { error: t.chat.agent.modelWrong(typed, providerLabel) } : {})}
               onChange={(e) => setModel(e.target.value)}
             />
             <datalist id="chat-model-suggestions">
-              {MODEL_SUGGESTIONS.map((m) => (
+              {setup.models.map((m) => (
                 <option key={m} value={m} />
               ))}
             </datalist>

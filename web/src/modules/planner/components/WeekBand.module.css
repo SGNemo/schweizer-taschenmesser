@@ -34,13 +34,25 @@
   cursor: pointer;
 }
 .pick:hover {
-  background: var(--surface-2);
+  background: color-mix(in srgb, var(--module-color) 5%, var(--surface-raised));
 }
 .pick:active {
   opacity: 0.8;
 }
-/* The picked day: one tone step and a ring in the text colour (a real outline: it survives forced colours). */
+/* The picked day = „you are here“ (planner-day-look, calm depth): a 12 % wash of the planner's hue and a ring in it –
+   never colour alone: the ring is a real outline (it survives forced colours) and the tile's words name the day. */
 .pick[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--module-color) 12%, var(--surface-raised));
+  outline: 2px solid var(--module-color);
+  outline-offset: -2px;
+}
+/* Module colours off, or the calm colour mode: today's grey with a ring in the text colour. */
+:global(:root[data-module-colors='off']) .pick:hover,
+:global(:root[data-color='calm']) .pick:hover {
+  background: var(--surface-2);
+}
+:global(:root[data-module-colors='off']) .pick[aria-pressed='true'],
+:global(:root[data-color='calm']) .pick[aria-pressed='true'] {
   background: var(--surface-2);
   outline: 1.5px solid var(--text);
   outline-offset: -1.5px;

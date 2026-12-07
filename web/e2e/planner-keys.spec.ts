@@ -302,3 +302,107 @@ test.describe('Planer am Handy: kein leeres Band (P29)', () => {
     expect(b.y - (a.y + a.height)).toBeLessThan(40);
   });
 });
+
+/** Day and week are two levels with at most two history entries; Esc and `W` switch, back equals the visible control. */
+test.describe('Planer: Tag und Woche als zwei Ebenen', () => {
+  test.beforeEach(({ isMobile }) => {
+    test.skip(isMobile, 'keyboard: desktop');
+  });
+
+  test('„Zur Woche“ and „Tag öffnen“ pop instead of piling up history', async ({ page }) => {
+    await enablePlanner(page);
+    await ready(page, '/planner?day=2026-12-02');
+    await expect(page.getByTestId('room-nav')).toBeVisible();
+    await page.getByTestId('to-week').click();
+    await expect(page).toHaveURL(/[?&]week=/);
+    await expect(page.getByTestId('band-row')).toBeVisible();
+    await page.getByTestId('open-day').click();
+    await expect(page).toHaveURL(/[?&]day=2026-12-02/);
+    await page.getByTestId('to-week').click();
+    await expect(page).toHaveURL(/[?&]week=/);
+    await page.goBack();
+    await expect(page).toHaveURL(/[?&]day=2026-12-02/);
+    await expect(page.getByTestId('room-nav')).toBeVisible();
+    await page.goBack();
+    await expect(page).not.toHaveURL(/\/planner/);
+  });
+
+  test('Esc: room to week, and in the week back to the room', async ({ page }) => {
+    await enablePlanner(page);
+    await ready(page, '/planner?day=2026-12-02');
+    await page.locator('main h1').click();
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/[?&]week=/);
+    await expect(page.getByTestId('band-row')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/[?&]day=2026-12-02/);
+    await expect(page.getByTestId('room-nav')).toBeVisible();
+  });
+
+  test('W switches between day and week, but not while typing', async ({ page }) => {
+    await enablePlanner(page);
+    await ready(page, '/planner?day=2026-12-02');
+    const field = page.getByRole('textbox', { name: 'Was steht an?', exact: true });
+    await field.click();
+    await page.keyboard.type('Wasser w');
+    await expect(field).toHaveValue('Wasser w');
+    await expect(page).toHaveURL(/[?&]day=/);
+    await page.locator('main h1').click();
+    await page.keyboard.press('w');
+    await expect(page).toHaveURL(/[?&]week=/);
+    await expect(page.getByTestId('band-row')).toBeVisible();
+    await page.keyboard.press('w');
+    await expect(page).toHaveURL(/[?&]day=/);
+    await expect(page.getByTestId('room-nav')).toBeVisible();
+  });
+
+  test('overview first: a row link opens the day, „Zur Woche“ pops back, history does not grow', async ({
+    page,
+    context,
+  }) => {
+    await enablePlanner(page);
+    await ready(page, '/planner?week=2026-11-30');
+    await enter(page, 'Keller 30min');
+    const weekUrl = page.url();
+    const link = page.getByRole('link', { name: /Keller.*Öffnet den Tag\.$/ }).first();
+    await expect(link).toBeVisible();
+    // Ctrl+click opens a new tab at most; this page stays on the overview.
+    const popup = context.waitForEvent('page', { timeout: 3000 }).catch(() => undefined);
+    await link.click({ modifiers: ['Control'] });
+    await popup;
+    await expect(page).toHaveURL(weekUrl);
+    await link.click();
+    await expect(page).toHaveURL(/[?&]day=2026-12-02/);
+    await page.getByTestId('to-week').click();
+    await expect(page).toHaveURL(weekUrl);
+    // The overview was one entry: back leaves the planner for the page before it.
+    await page.goBack();
+    await expect(page).not.toHaveURL(/\/planner/);
+  });
+
+  test('`?` lists the level switch', async ({ page }) => {
+    await enablePlanner(page);
+    await ready(page, '/planner');
+    await page.locator('main h1').click();
+    await page.keyboard.press('?');
+    const sheet = page.getByRole('dialog', { name: 'Tastenkürzel' });
+    await expect(sheet).toContainText('Zwischen Tag und Woche wechseln');
+    await expect(sheet).toContainText('in der Woche: zurück zum Tag, von dem sie kam');
+  });
+});
+
+test.describe('Planer am Handy: Zur Woche mit Wort, Woche mit Titel', () => {
+  test.use({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true });
+
+  test('the room bar names „Zur Woche“ and the week shows its title', async ({ page }) => {
+    await enablePlanner(page);
+    await ready(page, '/planner?day=2026-12-02');
+    const toWeek = page.getByTestId('to-week');
+    await expect(toWeek).toBeVisible();
+    await expect(toWeek).toContainText('Zur Woche');
+    await toWeek.tap();
+    await expect(page).toHaveURL(/[?&]week=/);
+    await expect(page.getByTestId('band-row')).toBeVisible();
+    await expect(page.getByTestId('band-row')).toHaveText(/KW \d+ · /);
+  });
+});

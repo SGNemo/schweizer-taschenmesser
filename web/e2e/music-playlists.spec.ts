@@ -148,4 +148,65 @@ test.describe('Music playlists tab', () => {
       'POST /v1/me/playlists {"name":"Neu","public":false}',
     );
   });
+
+  test('folders: create, fill, fold, persist, search and reorder with the keyboard', async ({
+    page,
+  }) => {
+    const mock = await mockSpotify(page);
+    library(mock);
+    await seedConnected(page, ALL);
+    let lib = await openTab(page);
+    const tiles = () => lib.getByTestId('music-tile-title');
+    await lib.getByRole('button', { name: 'Mehr zu „Roadtrip“' }).click();
+    await page.getByRole('menuitem', { name: 'In neuen Ordner …' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('textbox', { name: 'Name' }).fill('Reise');
+    await dialog.getByRole('button', { name: 'Anlegen' }).click();
+    const folder = lib.locator('[data-testid="music-folder"][data-folder="Reise"]');
+    await expect(folder.getByTestId('music-folder-item')).toHaveCount(1);
+    await expect(folder.getByTestId('music-folder-item')).toContainText('Roadtrip');
+    await expect(tiles()).not.toContainText(['Roadtrip']);
+
+    await lib.getByRole('button', { name: 'Mehr zu „Abendruhe“' }).click();
+    await page.getByRole('menuitem', { name: 'In Ordner legen' }).click();
+    await page.getByRole('menuitem', { name: 'Reise' }).click();
+    await expect(folder.getByTestId('music-folder-item')).toHaveCount(2);
+    await expect(tiles()).toHaveText(['Tiefer Fokus']);
+
+    const toggle = folder.getByRole('button', { name: /^Reise \d/, expanded: true });
+    await toggle.click();
+    await expect(folder.getByRole('button', { name: /^Reise \d/, expanded: false })).toBeVisible();
+    await expect(folder.getByTestId('music-folder-item')).toHaveCount(0);
+
+    // Folders and their fold state stay on the device.
+    await page.reload();
+    lib = await openTab(page);
+    const again = lib.locator('[data-testid="music-folder"][data-folder="Reise"]');
+    await expect(again.getByRole('button', { name: /^Reise \d/, expanded: false })).toBeVisible();
+    await expect(again.getByTestId('music-folder-item')).toHaveCount(0);
+
+    // A search opens the folder and shows only the match.
+    await lib.getByRole('searchbox', { name: 'Playlists durchsuchen' }).fill('ruhe');
+    await expect(again.getByTestId('music-folder-item')).toHaveCount(1);
+    await expect(again.getByTestId('music-folder-item')).toContainText('Abendruhe');
+    await lib.getByRole('searchbox', { name: 'Playlists durchsuchen' }).fill('');
+
+    // A second folder, moved up with the keyboard.
+    await lib.getByRole('button', { name: 'Neuer Ordner' }).click();
+    await page.getByRole('dialog').getByRole('textbox', { name: 'Name' }).fill('Zuhause');
+    await page.getByRole('dialog').getByRole('button', { name: 'Anlegen' }).click();
+    const all = lib.getByTestId('music-folder');
+    await expect(all).toHaveCount(2);
+    await expect(all.nth(1)).toHaveAttribute('data-folder', 'Zuhause');
+    const live = page.locator('[id^="DndLiveRegion"]').filter({ hasText: 'Zuhause' });
+    await lib.getByRole('button', { name: 'Zuhause verschieben' }).focus();
+    await page.keyboard.press('Space');
+    await expect(live).toContainText('Position 2');
+    await page.waitForTimeout(250); // dnd-kit measures the drop targets after pick-up
+    await page.keyboard.press('ArrowUp');
+    await expect(live).toContainText('Position 1');
+    await page.keyboard.press('Space');
+    await expect(all.first()).toHaveAttribute('data-folder', 'Zuhause');
+    await expect(all.nth(1)).toHaveAttribute('data-folder', 'Reise');
+  });
 });

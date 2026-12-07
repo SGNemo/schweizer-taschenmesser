@@ -4,9 +4,12 @@ import {
   bandStart,
   HINT_RANK,
   lastRoom,
+  levelOf,
   modeOf,
   overviewSearch,
   pickHint,
+  popsToDay,
+  popsToWeek,
   rememberRoom,
   roomParts,
   weekOf,
@@ -180,5 +183,45 @@ describe('pickHint', () => {
       ])?.id,
     ).toBe('overload');
     expect(pickHint([undefined, false])).toBeUndefined();
+  });
+});
+
+describe('level state of the two planner levels', () => {
+  const up = { plannerUp: 'overview', day: '2026-12-07' };
+  const down = { plannerUp: 'room', day: '2026-12-07' };
+
+  it('levelOf reads only a complete level state', () => {
+    expect(levelOf(up)).toEqual(up);
+    expect(levelOf({ ...down, extra: 1 })).toEqual(down);
+    for (const bad of [
+      undefined,
+      null,
+      'x',
+      3,
+      {},
+      { stepsFresh: true },
+      { passFrom: 'a' },
+      { plannerUp: 'room' },
+      { plannerUp: 'x', day: '2026-12-07' },
+      { plannerUp: 'room', day: 5 },
+    ])
+      expect(levelOf(bad)).toBeUndefined();
+  });
+
+  it('popsToWeek: only for a room opened from the overview for exactly this date', () => {
+    expect(popsToWeek(up, '2026-12-07')).toBe(true);
+    expect(popsToWeek(up, '2026-12-08')).toBe(false);
+    expect(popsToWeek(down, '2026-12-07')).toBe(false);
+    expect(popsToWeek({ stepsFresh: true }, '2026-12-07')).toBe(false);
+    expect(popsToWeek(undefined, '2026-12-07')).toBe(false);
+  });
+
+  it('popsToDay: only for an overview opened from that day, and no row asked for', () => {
+    expect(popsToDay(down, '2026-12-07')).toBe(true);
+    expect(popsToDay(down, '2026-12-08')).toBe(false);
+    expect(popsToDay(down, '2026-12-07', 'todos:1')).toBe(false);
+    expect(popsToDay(up, '2026-12-07')).toBe(false);
+    expect(popsToDay({ passFrom: 'a' }, '2026-12-07')).toBe(false);
+    expect(popsToDay(null, '2026-12-07')).toBe(false);
   });
 });

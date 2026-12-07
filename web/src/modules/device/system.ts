@@ -201,6 +201,96 @@ export function passport(info: SystemInfo, appVersion: string | null, l: Passpor
   return facts.filter((f): f is Fact => f !== null && f.value.trim() !== '');
 }
 
+/** Labels of the specs block on top of the page (the passport's terms, plus the phone's estimates). */
+export interface SpecsLabels {
+  cpu: string;
+  gpu: string;
+  ram: string;
+  board: string;
+  os: string;
+  cores: (physical: number | null, threads: number) => string;
+  gpuMemory: (size: string) => string;
+  android: string;
+  threads: (n: number) => string;
+  memoryAbout: (gb: string) => string;
+}
+
+/**
+ * The PC's specs for the compact block on top of Gerätestatus, in this order: processor, graphics, memory, mainboard,
+ * system. What the hardware is, never whose it is (same rule as `passport`); a missing value leaves its fact out.
+ */
+export function specs(info: SystemInfo, l: SpecsLabels): Fact[] {
+  const hw = info.hardware;
+  const facts: (Fact | null)[] = [
+    info.cpu.brand
+      ? {
+          id: 'cpu',
+          label: l.cpu,
+          value: `${info.cpu.brand.trim()} · ${l.cores(info.cpu.physicalCores, info.cpu.threads)}`,
+        }
+      : null,
+    ...info.gpus.map((g, i): Fact => {
+      const mem = g.dedicatedBytes > 0 ? ` · ${l.gpuMemory(formatBytes(g.dedicatedBytes))}` : '';
+      return { id: `gpu-${i}`, label: i === 0 ? l.gpu : '', value: `${g.name}${mem}` };
+    }),
+    info.memory.totalBytes > 0
+      ? {
+          id: 'ram',
+          label: l.ram,
+          value: [formatBytes(info.memory.totalBytes), ramSummary(hw.ram)]
+            .filter(Boolean)
+            .join(' · '),
+        }
+      : null,
+    hw.board ? { id: 'board', label: l.board, value: hw.board } : null,
+    {
+      id: 'os',
+      label: l.os,
+      value: hw.windowsBuild ? `${info.os} (${hw.windowsBuild})` : info.os,
+    },
+  ];
+  return facts.filter((f): f is Fact => f !== null && f.value.trim() !== '');
+}
+
+/** What the WebView tells about a phone (no native hardware read there): estimates, said as such. */
+export interface BrowserSpecsInput {
+  userAgent: string;
+  /** `navigator.hardwareConcurrency`. */
+  threads?: number;
+  /** `navigator.deviceMemory` in GB (rounded down, capped at 8 by the browser). */
+  memoryGb?: number;
+  /** The WebGL renderer name ("Adreno (TM) 740"), when the browser gives it. */
+  gpu?: string | null;
+}
+
+/**
+ * A WebGL renderer name without the wrapper some browsers put around it: „ANGLE (Vendor, Mali-G710, driver)“ becomes
+ * „Mali-G710“; device ids („(0x2786)“) and shader levels („Direct3D11 vs_5_0 ps_5_0“) go. „Adreno (TM) 740“ stays.
+ */
+export function gpuName(raw: string): string {
+  const angle = /^ANGLE \((?:[^,]+), (.+?)(?:, [^,()]+)?\)$/.exec(raw.trim());
+  return (angle ? angle[1]! : raw)
+    .replace(/\s*\(0x[0-9a-f]+\)/gi, '')
+    .replace(/\s+Direct3D\S*(\s+[vp]s_\d+_\d+)*/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** The phone's specs, same order as the PC's; no mainboard (a phone has none to name). */
+export function browserSpecs(input: BrowserSpecsInput, l: SpecsLabels): Fact[] {
+  const android = androidVersion(input.userAgent);
+  const gb = input.memoryGb;
+  const facts: (Fact | null)[] = [
+    input.threads && input.threads > 0
+      ? { id: 'cpu', label: l.cpu, value: l.threads(input.threads) }
+      : null,
+    input.gpu?.trim() ? { id: 'gpu-0', label: l.gpu, value: gpuName(input.gpu) } : null,
+    gb && gb > 0 ? { id: 'ram', label: l.ram, value: l.memoryAbout(`${gb} GB`) } : null,
+    android ? { id: 'os', label: l.os, value: `${l.android} ${android}` } : null,
+  ];
+  return facts.filter((f): f is Fact => f !== null);
+}
+
 /** The passport as plain text for a support message: "Label: value" per line, continuation lines indented. */
 export const passportText = (title: string, facts: readonly Fact[]): string =>
   [title, ...facts.map((f) => (f.label ? `${f.label}: ${f.value}` : `  ${f.value}`))].join('\n');

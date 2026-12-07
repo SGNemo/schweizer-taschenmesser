@@ -394,15 +394,20 @@ export function DayPage({
         {state === 'over' ? (
           <p className={styles.overLine} data-testid="planner-over-line">
             <span>{tPlanner.head.over(compact(day.over))}</span>
-            {onSpread ? (
-              <button type="button" className={styles.textLink} onClick={onSpread}>
-                {tPlanner.suggest.look}
-              </button>
-            ) : null}
-            {onKeep ? (
-              <button type="button" className={styles.textLink} onClick={onKeep}>
-                {tPlanner.keep.menu}
-              </button>
+            {/* Each action stays whole; the group wraps only between actions. */}
+            {onSpread || onKeep ? (
+              <span className={styles.hintActions}>
+                {onSpread ? (
+                  <button type="button" className={styles.textLink} onClick={onSpread}>
+                    {tPlanner.suggest.look}
+                  </button>
+                ) : null}
+                {onKeep ? (
+                  <button type="button" className={styles.textLink} onClick={onKeep}>
+                    {tPlanner.keep.menu}
+                  </button>
+                ) : null}
+              </span>
             ) : null}
           </p>
         ) : null}

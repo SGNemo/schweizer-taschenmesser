@@ -1,17 +1,15 @@
 import { useEffect, useState } from 'react';
 import { loadAiConfig, routerEntries, useAiConfig, type ProviderEntry } from '@/core/ai/config';
+import { modelsFor, suggestedModels } from '@/core/ai/providers/models';
 import type { Price } from '@/core/ai/providers/presets';
 import type { Effort } from '@/core/ai/providers/types';
 import { costTier, modelPrice, type CostTier } from '@/core/ai/usage';
 import type { Thread } from '../schema';
+import { defaultChatEntry, fittingModel } from '../providerChoice';
 import { effectiveEffort } from '../tokens';
 
-/** Suggestions only (free text wins): model names change often, the Console has the full list. */
-export const MODEL_SUGGESTIONS = [
-  'claude-sonnet-5-5',
-  'claude-opus-5-5',
-  'claude-haiku-5-5',
-] as const;
+/** Claude's suggestions only (free text wins): model names change often, the Console has the full list. */
+export const MODEL_SUGGESTIONS = suggestedModels('anthropic');
 
 /** The cost class an effort level stands for (more effort, more tokens): xhigh and max are the top step. */
 export function effortTier(level: Effort): CostTier {
@@ -25,7 +23,7 @@ export function priceOfModel(model: string, entry: ProviderEntry | undefined): P
 }
 
 export interface ThreadSetup {
-  /** The provider entry the chat goes to: its pin, or (not pinned yet) the router's first entry. */
+  /** The provider entry the chat goes to: its pin, or (not pinned yet) the chat default (defaultChatEntry). */
   entry?: ProviderEntry;
   /** The model the next answer runs with. */
   model?: string;
@@ -55,7 +53,7 @@ export function useThreadSetup(
     void loadAiConfig()
       .then((config) => routerEntries(config))
       .then((entries) => {
-        if (live) setFirst(entries[0]?.entry);
+        if (live) setFirst(defaultChatEntry(entries)?.entry);
       });
     return () => {
       live = false;
@@ -67,16 +65,13 @@ export function useThreadSetup(
   const entry = thread.providerId
     ? aiConfig?.providers.find((p) => p.id === thread.providerId)
     : first;
-  const model = thread.model || entry?.model || undefined;
+  // The chat's own model counts only where its provider serves it (else the engine sends the entry's).
+  const own = fittingModel(thread.model, entry);
+  const model = own || entry?.model || undefined;
   const price = model ? priceOfModel(model, entry) : undefined;
   const anthropic = entry?.kind === 'anthropic';
-  const models = [
-    ...new Set(
-      [thread.model, entry?.model, ...(anthropic ? MODEL_SUGGESTIONS : [])].filter(
-        (m): m is string => !!m,
-      ),
-    ),
-  ];
+  // Only models of this provider: never Claude's names for Ollama (a chat once sent `claude-sonnet-5-5` there).
+  const models = entry ? modelsFor(entry, own, entry.model) : own ? [own] : [];
   const effort = anthropic ? effectiveEffort(model, thread.effort) : undefined;
   return {
     ...(entry ? { entry } : {}),

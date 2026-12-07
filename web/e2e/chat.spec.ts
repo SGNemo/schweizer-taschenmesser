@@ -198,6 +198,29 @@ test.describe('Chat', () => {
     await expect(page.getByRole('button', { name: /Plane meine Woche/ })).toBeVisible();
   });
 
+  test('a new chat goes to the provider with a key, not to a keyless Ollama listed first', async ({
+    page,
+  }) => {
+    // Ollama is not running: every request to it fails.
+    let ollamaCalls = 0;
+    await page.route('http://localhost:11434/**', (route) => {
+      ollamaCalls += 1;
+      return route.abort();
+    });
+    const sent = await mockClaude(page, ['Antwort von Claude']);
+    await page.goto('/settings/ai');
+    const section = page.locator('section[aria-labelledby="ai"]');
+    await section.getByLabel('Anbieter hinzufügen').selectOption({ label: 'Ollama (lokal)' });
+    await expect(section.getByTestId('provider-ollama')).toBeVisible();
+    await setUp(page); // adds Claude with a key; Ollama stays first in the list
+
+    ollamaCalls = 0; // the settings page itself may probe Ollama; only the chat counts
+    await send(page, 'Hallo');
+    await expect(page.getByTestId('msg-assistant').first()).toContainText('Antwort von Claude');
+    expect(sent).toHaveLength(1);
+    expect(ollamaCalls).toBe(0);
+  });
+
   test('an answer can be kept as a note with one click, and the notes module must be on', async ({
     page,
   }) => {

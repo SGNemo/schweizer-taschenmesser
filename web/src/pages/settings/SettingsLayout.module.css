@@ -35,7 +35,9 @@
   z-index: var(--z-raised);
   display: flex;
   flex-direction: column;
-  max-height: calc(100dvh - var(--space-6));
+  /* As tall as the area that scrolls (`--settings-room`, scrollRoom.ts), never the window: taller, it slid up under
+     the top bar at the end of a long page and its last entries were out of reach. */
+  max-height: var(--settings-room, calc(100dvh - var(--space-6)));
   min-width: 0;
 }
 .navCol .aside {
@@ -430,7 +432,7 @@
     display: block;
     position: sticky;
     top: var(--space-4);
-    max-height: calc(100dvh - var(--space-6));
+    max-height: calc(var(--settings-room, calc(100dvh - var(--space-6))) - var(--space-4));
     overflow-y: auto;
   }
   .toc ul {
