@@ -384,7 +384,7 @@ export function HintLine({
       data-testid={testId}
     >
       <Icon name={icon} size={18} />
-      {/* The sentence and its actions wrap as two groups (calm depth): an action never stands alone on a line. */}
+      {/* The sentence, then its actions (calm depth): each action stays whole; the group wraps only between actions. */}
       <span className={styles.hintBody}>
         <span>{text}</span>
         {action || second ? (

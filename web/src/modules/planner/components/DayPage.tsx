@@ -394,7 +394,7 @@ export function DayPage({
         {state === 'over' ? (
           <p className={styles.overLine} data-testid="planner-over-line">
             <span>{tPlanner.head.over(compact(day.over))}</span>
-            {/* The actions wrap as one group, never one of them alone on a line. */}
+            {/* Each action stays whole; the group wraps only between actions. */}
             {onSpread || onKeep ? (
               <span className={styles.hintActions}>
                 {onSpread ? (
