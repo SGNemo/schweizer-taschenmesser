@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ModuleHue, PageLayout } from '@/core/modules/types';
+import { OverviewShownContext } from '@/home/shown';
 import { createPageWidthStore, PageWidthContext } from '@/ui/pageWidth';
 import styles from './PageContainer.module.css';
 import { PageLoadingCard } from './PageLoadingCard';
@@ -30,6 +31,8 @@ export function PageContainer({
   children: ReactNode;
 }) {
   const [store] = useState(createPageWidthStore);
+  // The overview kept hidden while a module is open (`KeptOverview`) is no page: `page` names the one in view.
+  const shown = useContext(OverviewShownContext);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -50,7 +53,7 @@ export function PageContainer({
         data-hue={hue}
         data-held={held || undefined}
         aria-busy={held || undefined}
-        data-testid="page"
+        data-testid={shown ? 'page' : undefined}
       >
         {children}
       </div>

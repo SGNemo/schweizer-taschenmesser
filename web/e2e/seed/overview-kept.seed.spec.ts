@@ -51,12 +51,13 @@ for (const c of cases)
       await navigate(page, '/todos');
       await expect(page.locator('main h1')).toHaveText(/ToDos/);
       await expect(grid).toBeHidden();
-      const firstPage = await page.evaluate(() =>
-        document
-          .querySelector('main [data-testid="page"]')
-          ?.contains(document.querySelector('main h1')),
-      );
-      expect(firstPage, 'the first page container in main is the module page').toBe(true);
+      // one `page` in main, the module's: the hidden overview's container is none
+      await expect(page.getByTestId('page')).toHaveCount(1);
+      expect(
+        await page
+          .getByTestId('page')
+          .evaluate((p) => !p.querySelector('[data-testid="home-grid"]')),
+      ).toBe(true);
       // the module page leaves the scroller where it likes; scrolled to its top here
       await page.evaluate(
         (p) => (p ? document.scrollingElement! : document.getElementById('main')!).scrollTo(0, 0),
