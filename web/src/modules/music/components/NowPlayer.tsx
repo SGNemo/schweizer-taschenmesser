@@ -246,6 +246,17 @@ export function NowPlayer({
             {[current.artist, current.album].filter(Boolean).join(' · ')}
           </p>
         </>
+      ) : !np.firstRead ? (
+        // Nothing is remembered and the first reading is not back (a slow device, the frame's hold has ended): the rows of
+        // a playing track stay, no "nothing plays" for a moment that the track would then push down by a row and a half.
+        <>
+          <div className={`${styles.titleRow} ${styles.titlePending}`} aria-hidden="true">
+            <h2 className={styles.nowTitle}>{'\u00a0'}</h2>
+          </div>
+          <p className={styles.nowSub} aria-hidden="true">
+            {'\u00a0'}
+          </p>
+        </>
       ) : (
         <h2 className={styles.nowTitle}>{tx.nothingPlaying}</h2>
       )}
