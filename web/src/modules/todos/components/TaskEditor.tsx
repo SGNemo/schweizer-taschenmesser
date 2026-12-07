@@ -24,6 +24,7 @@ import {
   Chips,
   DateField,
   Dialog,
+  DoneTick,
   Icon,
   IconButton,
   SelectField,
@@ -354,15 +355,11 @@ function EditorForm({
           <ul className={styles.checklist}>
             {checklist.map((c) => (
               <li key={c.id} className={styles.checkItem}>
-                <input
-                  type="checkbox"
-                  className={styles.check}
-                  aria-label={c.text}
+                <DoneTick
+                  label={c.text}
                   checked={c.done}
-                  onChange={(e) =>
-                    setChecklist((all) =>
-                      all.map((x) => (x.id === c.id ? { ...x, done: e.target.checked } : x)),
-                    )
+                  onChange={(on) =>
+                    setChecklist((all) => all.map((x) => (x.id === c.id ? { ...x, done: on } : x)))
                   }
                 />
                 <span style={{ flex: 1 }}>{c.text}</span>
@@ -459,16 +456,11 @@ function EditorForm({
           <ul className={styles.subs}>
             {subtasks.map((s) => (
               <li key={s.id} className={styles.subRow}>
-                <input
-                  type="checkbox"
-                  className={styles.check}
-                  aria-label={s.title}
+                <DoneTick
+                  label={s.title}
                   checked={s.done}
-                  onChange={(e) =>
-                    void taskRepo.update(s.id, {
-                      done: e.target.checked,
-                      completedAt: e.target.checked ? now() : undefined,
-                    })
+                  onChange={(on) =>
+                    void taskRepo.update(s.id, { done: on, completedAt: on ? now() : undefined })
                   }
                 />
                 <span className={styles.grow} style={{ flex: 1 }}>

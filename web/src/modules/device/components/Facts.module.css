@@ -1,5 +1,7 @@
-/* Gerätestatus – the live and fact sections under the status lines. Tokens only; tiles on a sunken ground, no shadow;
-   colour only from the ring's level (always written as a number next to it). */
+/* Gerätestatus – the live and fact sections under the status board. Tokens only; tiles and tables on raised cards (a
+   tone step, no frame, no shadow); the values as pictures (rings, area curves, a battery, signal bars, data bars), each
+   next to its words. Colour only with meaning: the module's hue for a value, the warning hue at a limit – always with
+   the alert icon or the words beside it. */
 .section {
   display: grid;
   gap: var(--space-3);
@@ -20,21 +22,32 @@
 .tiles {
   display: grid;
   gap: var(--space-3);
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   list-style: none;
   margin: 0;
   padding: 0;
 }
 .tile {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
   align-content: start;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
   min-width: 0;
 }
+/* At its limit (90 % and more): the soft warning wash; the alert icon stands beside the value. */
+.tile[data-full] {
+  background: linear-gradient(var(--warning-soft), var(--warning-soft)), var(--surface-raised);
+}
+/* The phone's battery: the main picture, over the full width. */
+.tile[data-wide] {
+  grid-column: 1 / -1;
+}
 .tileTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
@@ -43,17 +56,156 @@
 .tileMain {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-4);
   min-width: 0;
+  min-height: 4.5rem;
 }
 .tileText {
   display: grid;
+  gap: var(--space-1);
   min-width: 0;
 }
 .value {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   font-size: var(--text-xl);
   font-weight: var(--weight-semibold);
   font-variant-numeric: var(--font-num);
+}
+.valueLarge {
+  font-size: var(--text-3xl);
+}
+.alert {
+  display: inline-flex;
+  color: var(--warning-ink);
+}
+/* Area curve under a tile: the module's hue fading to nothing. No transition: live values simply stand. */
+.area {
+  display: block;
+  width: 100%;
+  height: 2.75rem;
+  overflow: visible;
+}
+.areaStopTop {
+  stop-color: var(--module-color, var(--accent));
+  stop-opacity: 0.32;
+}
+.areaStopBottom {
+  stop-color: var(--module-color, var(--accent));
+  stop-opacity: 0.06;
+}
+.areaLine {
+  fill: none;
+  stroke: var(--module-color, var(--accent));
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Battery: outline in the strong neutral ink, the fill grows from the left with `scaleX`. */
+.battery {
+  flex: none;
+  width: 4rem;
+  height: auto;
+}
+.battery[data-large] {
+  width: 6.5rem;
+}
+.batteryShell {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 2;
+}
+.batteryCap {
+  fill: var(--border-strong);
+}
+.batteryFill {
+  fill: var(--module-color, var(--accent));
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+.battery[data-low] .batteryFill {
+  fill: var(--warning);
+}
+.batteryBolt {
+  fill: var(--text);
+  stroke: var(--surface-raised);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+/* Signal bars: lit in the module's hue, the rest a quiet recess. */
+.bars {
+  flex: none;
+  width: 2.75rem;
+  height: auto;
+}
+.bar {
+  fill: var(--surface-sunken);
+}
+.bar[data-lit] {
+  fill: var(--module-color, var(--accent));
+}
+/* An icon as the tile's picture (cable, no connection, uptime): a round badge on the module's soft tint. */
+.glyphBadge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--module-color, var(--accent)) 16%, transparent);
+  color: var(--module-color, var(--accent));
+}
+.glyphBadge[data-kind='offline'] {
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+}
+/* A raised card for a table or a list of facts. */
+.card {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-2) var(--card-pad) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+/* The drive's and the crash tile's state: the board's badge and the words beside it. */
+.driveState {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.driveWords {
+  margin: 0;
+}
+.driveWords .state {
+  font-weight: var(--weight-semibold);
+}
+.temp {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-muted);
+  font-variant-numeric: var(--font-num);
+}
+/* Programs: a data bar under the name, its length the share of the busiest program of the list. */
+.procName {
+  display: block;
+}
+.dataBar {
+  display: block;
+  height: 0.375rem;
+  margin-top: var(--space-1);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+.dataFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--module-color, var(--accent)) 45%, transparent);
+  transform-origin: left center;
 }
 .sub {
   margin: 0;
@@ -94,25 +246,31 @@
 }
 .facts {
   display: grid;
-  grid-template-columns: minmax(8rem, max-content) 1fr;
-  gap: var(--space-2) var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 var(--space-6);
   margin: 0;
 }
-.facts dt {
-  color: var(--text-muted);
+/* One term with its values: the term small above, the values under it; a hairline between the rows. */
+.fact {
+  display: grid;
+  align-content: start;
+  gap: var(--space-hair);
+  min-width: 0;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
 }
-.facts dd {
+.fact dt {
+  color: var(--text-3);
+  font-size: var(--text-meta);
+}
+.fact dd {
   margin: 0;
   min-width: 0;
   overflow-wrap: anywhere;
 }
-@media (max-width: 30rem) {
+@media (min-width: 40rem) {
   .facts {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-  .facts dd {
-    margin-bottom: var(--space-2);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 .actions {

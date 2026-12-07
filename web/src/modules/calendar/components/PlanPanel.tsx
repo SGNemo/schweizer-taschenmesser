@@ -20,7 +20,7 @@ import {
 import type { PlanPanelProps } from '@/core/modules/types';
 import { DATE_RE, formatDay } from '@/core/time/dates';
 import { undoableWithToast } from '@/core/undo/withToast';
-import { Checkbox, PanelLine, PanelLines } from '@/ui';
+import { DoneTick, PanelLine, PanelLines } from '@/ui';
 import { eventRepo } from '../repo';
 import { eventIdOf } from '../views';
 import { tCalendar } from '@/strings.calendar';
@@ -76,15 +76,13 @@ export default function CalendarPlanPanel({ id }: PlanPanelProps) {
               key={x.key}
               done={x.done}
               tick={
-                <Checkbox
-                  tone="neutral"
+                <DoneTick
                   label={p.tick(x.title)}
-                  labelHidden
                   checked={x.done}
                   // A done one stays as it is here: reopening is ToDos' own (its page).
                   disabled={x.done}
-                  onChange={(e) => {
-                    if (e.target.checked) void tick(x.id);
+                  onChange={(on) => {
+                    if (on) void tick(x.id);
                   }}
                 />
               }

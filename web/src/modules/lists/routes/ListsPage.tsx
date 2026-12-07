@@ -23,7 +23,7 @@ import {
   Badge,
   Button,
   EmptyState,
-  Checkbox,
+  DoneTick,
   Dialog,
   Icon,
   GroupedList,
@@ -288,15 +288,8 @@ export default function ListsPage() {
       done={i.done}
       className={styles.itemRow}
       lead={
-        <Checkbox
-          label={i.name}
-          labelHidden
-          checked={i.done}
-          onChange={(e) => tick(i, e.target.checked)}
-          // Ticked in grey, as in ToDos: the accent stays for the page's one action.
-          tone="neutral"
-          data-row-tick
-        />
+        // The shared done tick: tinted with the module hue once done, never the accent (the page's one action, B7).
+        <DoneTick label={i.name} checked={i.done} onChange={(on) => tick(i, on)} data-row-tick />
       }
       end={
         <span className={styles.meta}>

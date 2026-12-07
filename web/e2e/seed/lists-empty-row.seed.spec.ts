@@ -61,11 +61,16 @@ test.describe('desktop', () => {
     await emptyStateLeadsToField(page, 'Artikel eintragen', false);
   });
 
-  test('a ticked entry is grey, not the accent, and prices are not in mono', async ({ page }) => {
+  test('a ticked entry is a quiet tint, never the accent, and prices are not in mono', async ({
+    page,
+  }) => {
     await startSeeded(page);
     await openPage(page, '/lists');
     const look = await page.evaluate(() => {
-      const box = document.querySelector('main input[data-row-tick]:checked');
+      // The shared DoneTick draws on the box beside the native input (B7: never the accent).
+      const input = document.querySelector('main input[data-row-tick]:checked');
+      const box = input?.nextElementSibling ?? null;
+      const glyph = box?.querySelector('svg') ?? null;
       const rgb = (token: string) => {
         const probe = document.createElement('i');
         probe.style.color = `var(${token})`;
@@ -79,14 +84,15 @@ test.describe('desktop', () => {
       );
       return {
         fill: box ? getComputedStyle(box).backgroundColor : null,
+        glyph: glyph ? getComputedStyle(glyph).opacity : null,
         accent: rgb('--accent'),
-        grey: rgb('--calm-ink'),
         font: price ? getComputedStyle(price).fontFamily : '',
       };
     });
     expect(look.fill, 'the seed has a ticked row').not.toBeNull();
     expect(look.fill).not.toBe(look.accent);
-    expect(look.fill).toBe(look.grey);
+    expect(look.fill).not.toBe('rgba(0, 0, 0, 0)');
+    expect(look.glyph, 'the tick is drawn').toBe('1');
     expect(look.font, 'the seed has a priced row').not.toBe('');
     expect(look.font).not.toMatch(/mono/i);
   });

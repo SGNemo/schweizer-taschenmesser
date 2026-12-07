@@ -6,17 +6,18 @@ import {
   useLanHubLine,
   useNetworkLine,
   useNextBackupLine,
+  type DeviceLine,
 } from './lines';
 import { tDevice } from '@/strings.device';
 
 export interface StatusGroup {
   id: 'backup' | 'sync' | 'storage' | 'app';
   title: string;
-  lines: StatusLine[];
+  lines: DeviceLine[];
 }
 
-const present = (lines: (StatusLine | undefined)[]): StatusLine[] =>
-  lines.filter((l): l is StatusLine => l !== undefined);
+const present = (lines: (DeviceLine | undefined)[]): DeviceLine[] =>
+  lines.filter((l): l is DeviceLine => l !== undefined);
 
 /**
  * Everything the page shows, in four groups. The head counts every line of the page that needs a look (the four core
@@ -33,11 +34,14 @@ export function useDeviceStatus(): {
   ready: boolean;
 } {
   const core = useDeviceLines();
+  // The core lines as facts or good states for the page's badges: sync switched off and the storage size are facts.
+  const sync: DeviceLine = { ...core.sync, plain: core.sync.generic === true };
+  const storage: DeviceLine = { ...core.storage, plain: true };
   const g = tDevice.groups;
   const groups: StatusGroup[] = [
     { id: 'backup', title: g.backup, lines: present([core.backup, useNextBackupLine()]) },
-    { id: 'sync', title: g.sync, lines: present([core.sync, useLanHubLine()]) },
-    { id: 'storage', title: g.storage, lines: present([core.storage, useDriveLine()]) },
+    { id: 'sync', title: g.sync, lines: present([sync, useLanHubLine()]) },
+    { id: 'storage', title: g.storage, lines: present([storage, useDriveLine()]) },
     {
       id: 'app',
       title: g.app,

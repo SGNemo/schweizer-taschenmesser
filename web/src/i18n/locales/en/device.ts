@@ -19,6 +19,12 @@ export const device: Strings['device'] & DeviceStrings = {
     pc: 'Cleaning up and finding big folders is done in “This PC”.',
     pcOpen: 'Open “This PC”',
     pcLibrary: 'Switch on “This PC” in the library',
+    dial: (ok: number, total: number) => `${ok} of ${total} lines fine`,
+  },
+  meters: {
+    drive: 'Used space on the system drive',
+    nextBackup: 'Way to the next backup',
+    storage: 'Share of the space Nemo may use',
   },
   groups: { backup: 'Backup', sync: 'Sync', storage: 'Storage', app: 'App' },
   nextBackup: {

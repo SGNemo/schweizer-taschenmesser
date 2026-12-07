@@ -25,6 +25,7 @@ import { tFocus } from '@/strings.focus';
 import { latestToastId, useUiStore } from '@/stores/ui';
 import {
   Button,
+  DoneTick,
   EmptyState,
   GroupedList,
   ItemList,
@@ -168,8 +169,6 @@ function TaskRow({
   currentId,
   onEdit,
 }: RowProps) {
-  // A short check-mark pop after a tick (≤ 250 ms; the global motion rules switch it off when reduced).
-  const [popped, setPopped] = useState(false);
   const tone = dueTone(task.dueDate, task.done, day);
   const waiting = calm && tone === 'overdue';
   const streak = !task.done && task.recurrence ? streaks?.get(seriesKey(task.id)) : undefined;
@@ -299,19 +298,11 @@ function TaskRow({
       // T4: while „Auswählen“ runs the row has one control – the selection box; the tick waits until it ends.
       lead={
         selectable ? undefined : (
-          <input
-            type="checkbox"
-            className={`${styles.check} ${popped ? styles.tickPop : ''}`}
-            aria-label={task.title}
+          <DoneTick
+            label={task.title}
             data-row-tick
             checked={task.done}
-            onChange={(e) => {
-              if (e.target.checked) {
-                setPopped(true);
-                setTimeout(() => setPopped(false), 250);
-              }
-              onToggle(task, e.target.checked);
-            }}
+            onChange={(on) => onToggle(task, on)}
           />
         )
       }

@@ -5,14 +5,14 @@ import type { LanHubStatus } from '@/core/platform/types';
 /**
  * When the next automatic backup runs. `manual` = this platform has none (browser: backups are files the user
  * saves), `off` = switched off, `no-passphrase` = switched on, but no passphrase is stored, so the runner skips every
- * time (`runAutoBackup`: `no-passphrase`), `due` = it runs at the app's next check, `planned` = at `at`.
+ * time (`runAutoBackup`: `no-passphrase`), `due` = it runs at the app's next check, `planned` = at `at` (`from` = the last good run, the start of the way to it).
  */
 export type NextBackup =
   | { state: 'manual' }
   | { state: 'off' }
   | { state: 'no-passphrase' }
   | { state: 'due' }
-  | { state: 'planned'; at: number };
+  | { state: 'planned'; at: number; from: number };
 
 export function nextBackup(
   supported: boolean,
@@ -27,7 +27,7 @@ export function nextBackup(
   // `isDue` is the runner's rule (a missing or failed run is tried again at the next check);
   // `!last?.ok` narrows the type.
   if (!last?.ok || isDue(config, last, at)) return { state: 'due' };
-  return { state: 'planned', at: last.at + INTERVAL_MS[config.interval] };
+  return { state: 'planned', at: last.at + INTERVAL_MS[config.interval], from: last.at };
 }
 
 /** The drive this page speaks about: the one that holds the system (the line says so); none, no line. */

@@ -24,6 +24,10 @@ export const formatPercent = (n: number, digits = 0): string =>
     maximumFractionDigits: digits,
   });
 
+/** A load's level for its ring: full from 90 %, tight from 75 % (said in words; only full changes the colour). */
+export const loadLevel = (pct: number): 'ok' | 'tight' | 'full' =>
+  pct >= 90 ? 'full' : pct >= 75 ? 'tight' : 'ok';
+
 export const percentOf = (used: number, total: number): number =>
   total > 0 ? Math.min(100, Math.max(0, Math.round((used / total) * 100))) : 0;
 

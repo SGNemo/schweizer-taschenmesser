@@ -364,10 +364,17 @@
   color: var(--text-3);
   font-size: var(--text-meta);
 }
-/* Only the done row's own title: an open subtask nested in a done row (its `children`) keeps a plain title (U02). */
+/* Only the done row's own title: an open subtask nested in a done row (its `children`) keeps a plain title (U02).
+   Clear but calm: a thin, half-strength line through quiet ink; its meta line and lead icon go quiet with it. */
 .done > .row .title {
   color: var(--text-3);
   text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, currentcolor 55%, transparent);
+}
+.done > .row .muted,
+.done > .row > [aria-hidden='true'] {
+  color: var(--text-3);
 }
 /* Row actions appear on hover and focus; without hover (touch) they stay visible. */
 .actions {

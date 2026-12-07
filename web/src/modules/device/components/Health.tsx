@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { formatTimestamp } from '@/core/i18n/format';
 import { getPlatform } from '@/core/platform';
 import type { SystemHealth } from '@/core/platform/system';
-import { Icon } from '@/ui';
+import { Icon, Progress } from '@/ui';
 import { batteryWear } from '../system';
+import board from './Board.module.css';
 import styles from './Facts.module.css';
 import { tDevice } from '@/strings.device';
 
@@ -47,6 +48,14 @@ export default function Health() {
               {wear.state === 'weak' ? <Icon name="alert" size={18} /> : null}
               {h.state[wear.state]}
             </span>
+            {/* What is left of the original capacity, as a bar (the warning hue only for "deutlich abgenutzt"). */}
+            <Progress
+              value={wear.percent}
+              max={100}
+              label={h.battery}
+              valueText={h.capacity(wear.percent)}
+              tone={wear.state === 'weak' ? 'warning' : undefined}
+            />
             <p className={styles.sub}>
               {h.capacity(wear.percent)}
               {health.battery.cycles !== null ? ` · ${h.cycles(health.battery.cycles)}` : ''}
@@ -60,10 +69,12 @@ export default function Health() {
             <p className={styles.sub}>{h.unreadable}</p>
           ) : health.crashes.length === 0 ? (
             <>
-              <span className={`${styles.value} ${styles.state}`}>
-                <Icon name="ok" size={18} />
-                {h.crashesNone}
-              </span>
+              <div className={styles.driveState}>
+                <div className={board.badge} data-mood="fine" aria-hidden="true">
+                  <Icon name="ok" size={18} />
+                </div>
+                <span className={styles.value}>{h.crashesNone}</span>
+              </div>
               <p className={styles.sub}>{h.crashesWindow}</p>
             </>
           ) : (

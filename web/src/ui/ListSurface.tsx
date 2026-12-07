@@ -46,7 +46,7 @@ export function PanelLines({ label, children }: { label?: string; children: Reac
 }
 
 /**
- * One line inside a plan panel (planner hub 2, hand-off 00 „PanelLine“): an optional tick (`Checkbox` in a 44 px
+ * One line inside a plan panel (planner hub 2, hand-off 00 „PanelLine“): an optional tick (`DoneTick`, 44 px
  * target), the text, a muted meta, at most one action and the expand button (`▸`) of a member. Lighter than `ItemRow`:
  * no menu, no swipe, no hairline. The tick is the only write a line knows; its owner says what it does.
  */
