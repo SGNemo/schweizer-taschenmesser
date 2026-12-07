@@ -2,7 +2,7 @@ import { t } from '@/strings';
 import { noOnboarding } from '@/core/importer/types';
 import { ALL_WIDGET_SIZES, type ModuleManifest } from '@/core/modules/types';
 import { migrations } from './migrations';
-import { blockruleSchema, bookmarkSchema, historySchema } from './schema';
+import { blockruleSchema, bookmarkSchema, historySchema, previewSchema } from './schema';
 import { settings } from './settings';
 
 const manifest: ModuleManifest = {
@@ -41,6 +41,8 @@ const manifest: ModuleManifest = {
       bookmark: { schema: bookmarkSchema, indexes: ['createdAt'], local: true },
       history: { schema: historySchema, indexes: ['createdAt'], local: true },
       blockrule: { schema: blockruleSchema, indexes: ['createdAt'], local: true },
+      // Preview pictures of addresses (opt-in setting); looked up by address, oldest purged first.
+      preview: { schema: previewSchema, indexes: ['createdAt', 'url'], local: true },
     },
   },
   migrations,

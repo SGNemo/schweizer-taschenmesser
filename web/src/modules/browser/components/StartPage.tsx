@@ -5,8 +5,9 @@ import type { Stored } from '@/core/db/types';
 import { Button, Icon, TextField } from '@/ui';
 import { SignatureMark } from '@/ui/identity';
 import { distinctByUrl, HISTORY_PANEL_ROWS, newestVisits, RECENT_ADDRESSES } from '../lib/history';
+import { usePreviews } from '../lib/previews';
 import { reopenTarget, type ReopenTarget } from '../lib/reopen';
-import { displayUrl, hostOf } from '../lib/urlPolicy';
+import { displayUrl } from '../lib/urlPolicy';
 import type { Bookmark } from '../schema';
 import { useBrowserTabs } from '../tabsStore';
 import styles from '../routes/BrowserPage.module.css';
@@ -53,6 +54,7 @@ export function StartPage({
   onOpen,
   onShowAllBookmarks,
   reopen: reopenOn = false,
+  previews: previewsOn = false,
   afterHero,
   foot,
 }: {
@@ -68,6 +70,8 @@ export function StartPage({
   onShowAllBookmarks: () => void;
   /** Offer "Tab neu öffnen" (desktop tabs only). */
   reopen?: boolean;
+  /** Show (and fetch) preview pictures on the tiles: the setting is on and this is no private tab. */
+  previews?: boolean;
   /** A line right under the hero (Android: the address opened last, with its bookmark button). */
   afterHero?: ReactNode;
   /** The quiet foot of the view. */
@@ -80,15 +84,22 @@ export function StartPage({
   // The offer names its page: the tiles below do not repeat it.
   const recentTiles = reopen ? recent.filter((v) => v.url !== reopen.url) : recent;
   const shownMarks = (marks ?? []).slice(0, START_BOOKMARKS);
+  // Pictures only for the tiles on screen; with the setting off nothing is read or fetched.
+  const images = usePreviews(
+    [...shownMarks.map((m) => m.url), ...recentTiles.map((v) => v.url)],
+    previewsOn,
+  );
 
   return (
     <div className={styles.start}>
       <div className={styles.hero}>
-        <span className={styles.heroMark}>
-          <SignatureMark id="addressBar" size={40} />
-        </span>
-        <h2 className={styles.heroTitle}>{tBrowser.start.title}</h2>
-        {inPrivateTab ? <p className={styles.heroPrivate}>{tBrowser.start.private}</p> : null}
+        {/* Mark and heading on one line: the hero stays short, the tiles start high. */}
+        <div className={styles.heroHead}>
+          <span className={styles.heroMark}>
+            <SignatureMark id="addressBar" size={32} />
+          </span>
+          <h2 className={styles.heroTitle}>{tBrowser.start.title}</h2>
+        </div>
         <form
           className={styles.heroForm}
           role="search"
@@ -114,23 +125,7 @@ export function StartPage({
           </div>
           <Button type="submit">{tBrowser.toolbar.go}</Button>
         </form>
-        {/* Tabs live in memory only: after a restart, or after closing the last tab, the page that was open is one
-            click away (never a private tab; with the history off only the tab closed in this session). */}
-        {reopen ? (
-          <div className={styles.reopen} data-testid="browser-reopen">
-            <Button
-              onClick={() => {
-                useBrowserTabs.getState().forgetClosed();
-                onOpen(reopen.url);
-              }}
-            >
-              {tBrowser.start.reopen}
-            </Button>
-            <span className={styles.muted}>
-              {tBrowser.start.reopenHint(reopen.title || displayUrl(reopen.url))}
-            </span>
-          </div>
-        ) : null}
+        {inPrivateTab ? <p className={styles.heroPrivate}>{tBrowser.start.private}</p> : null}
         {afterHero}
       </div>
 
@@ -148,17 +143,41 @@ export function StartPage({
           <ul className={styles.tiles} aria-label={tBrowser.start.bookmarks}>
             {shownMarks.map((m) => (
               <li key={m.id}>
-                <SiteTile title={m.title} url={m.url} onOpen={() => onOpen(m.url)} />
+                <SiteTile
+                  title={m.title}
+                  url={m.url}
+                  image={images[m.url]}
+                  onOpen={() => onOpen(m.url)}
+                />
               </li>
             ))}
           </ul>
         ) : null}
       </section>
 
-      {recentTiles.length > 0 ? (
+      {recentTiles.length > 0 || reopen ? (
         <section className={styles.section} aria-labelledby="browser-start-recent">
           <div className={styles.sectionHead}>
             <h3 id="browser-start-recent">{tBrowser.start.recent}</h3>
+            {/* Tabs live in memory only: after a restart, or after closing the last tab, the page that was open is
+                one click away (never a private tab; with the history off only the tab closed in this session).
+                It heads the recent pages it belongs to, so the hero stays one short row. */}
+            {reopen ? (
+              <div className={styles.reopen} data-testid="browser-reopen">
+                <span className={styles.reopenHint}>
+                  {tBrowser.start.reopenHint(reopen.title || displayUrl(reopen.url))}
+                </span>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    useBrowserTabs.getState().forgetClosed();
+                    onOpen(reopen.url);
+                  }}
+                >
+                  {tBrowser.start.reopen}
+                </Button>
+              </div>
+            ) : null}
           </div>
           <ul className={styles.tiles} aria-label={tBrowser.start.recent}>
             {recentTiles.map((v) => (
@@ -166,7 +185,7 @@ export function StartPage({
                 <SiteTile
                   title={v.title || displayUrl(v.url)}
                   url={v.url}
-                  sub={hostOf(v.url) || undefined}
+                  image={images[v.url]}
                   onOpen={() => onOpen(v.url)}
                 />
               </li>

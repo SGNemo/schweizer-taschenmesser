@@ -4,6 +4,8 @@ import { forgetUndo, undoable, undoEntry } from '@/core/undo';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { historyRepo } from '../repo';
+import { whenIdle, type Cancel } from './idle';
+import { forgetPreviewsAfterHistoryClear } from './previews';
 
 /** Rows the history panel lists (and the start page picks its recent addresses from). */
 export const HISTORY_PANEL_ROWS = 100;
@@ -81,24 +83,6 @@ export async function removeHistoryWithUndo<R>(
   return result;
 }
 
-type Cancel = () => void;
-
-/** Runs `fn` when the browser is idle (after first paint), else on a timer; returns a cancel. */
-function whenIdle(fn: () => void, delayMs: number): Cancel {
-  let idle: number | null = null;
-  const timer = setTimeout(() => {
-    const ric = (globalThis as { requestIdleCallback?: (cb: () => void) => number })
-      .requestIdleCallback;
-    if (ric) idle = ric(fn);
-    else fn();
-  }, delayMs);
-  return () => {
-    clearTimeout(timer);
-    const cic = (globalThis as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
-    if (idle !== null && cic) cic(idle);
-  };
-}
-
 let tidiedThisSession = false;
 let afterClear: Cancel | null = null;
 
@@ -138,5 +122,7 @@ export async function clearHistory(message: string): Promise<void> {
     const ids = await historyRepo.active().primaryKeys();
     await historyRepo.removeMany(ids);
   }, message);
+  // The pictures of pages that are only in the history go with it (bookmarks keep theirs).
+  void forgetPreviewsAfterHistoryClear().catch(() => undefined);
   tidyHistoryAfterClear();
 }

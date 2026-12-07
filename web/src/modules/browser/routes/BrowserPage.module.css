@@ -261,17 +261,35 @@
 .start {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
-  max-width: 56rem;
+  gap: var(--space-3);
+  max-width: 64rem;
   margin: 0 auto;
-  padding: var(--space-6) var(--space-3) var(--space-4);
+  padding: var(--space-2) 0 var(--space-4);
 }
+/* Desktop: mark, heading and field on one row (the tiles start high); below 900 px they stack. */
 .hero {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  justify-content: center;
+  gap: var(--space-2) var(--space-4);
   text-align: center;
+}
+.hero > :not(.heroHead, .heroForm) {
+  flex-basis: 100%;
+}
+@media (max-width: 899px) {
+  .hero {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+  }
+}
+.heroHead {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
 }
 .heroMark {
   display: flex;
@@ -287,10 +305,17 @@
 }
 .heroForm {
   display: flex;
+  flex: 1 1 24rem;
   gap: var(--space-2);
   align-items: center;
-  width: min(100%, 40rem);
+  max-width: 40rem;
   text-align: left;
+}
+@media (max-width: 899px) {
+  .heroForm {
+    flex: none;
+    width: 100%;
+  }
 }
 .heroField {
   position: relative;
@@ -312,13 +337,21 @@
   padding-left: calc(var(--space-3) + 1.25rem + var(--space-2));
   font-size: var(--text-lg);
 }
-/* "Tab neu öffnen" with the page it would open, under the hero. */
+/* "Tab neu öffnen" with the page it would open, at the end of the head of "Zuletzt besucht". */
 .reopen {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-2) var(--space-3);
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.reopenHint {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .lastOpened {
   display: flex;
@@ -332,14 +365,14 @@
 .section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 .sectionHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  min-height: var(--touch);
+  min-height: 2rem;
 }
 .sectionHead h3 {
   margin: 0;
@@ -347,9 +380,10 @@
   font-size: var(--text-label);
   font-weight: var(--weight-semibold);
 }
+/* Tiles: a picture area on top (shared with the tab cards), title and host below. */
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
   gap: var(--space-2);
   margin: 0;
   padding: 0;
@@ -357,48 +391,31 @@
 }
 @media (max-width: 899px) {
   .tiles {
-    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
-    gap: var(--space-1);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .start {
-    gap: var(--space-5);
-    padding: var(--space-4) 0 var(--space-4);
+    padding-top: var(--space-3);
   }
 }
+/* The whole tile is one button: no frame, no shadow; hover is a tone step. */
 .tile {
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: var(--space-1);
   width: 100%;
+  height: 100%;
   min-height: var(--touch);
-  padding: var(--space-2);
+  padding: var(--space-1);
   border: 0;
   border-radius: var(--radius-md);
   background: none;
   color: var(--text);
   font: inherit;
+  text-align: left;
   cursor: pointer;
 }
 .tile:hover {
   background: var(--surface-2);
-}
-.tileMark {
-  display: grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  overflow: hidden;
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
-  color: var(--text-muted);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-semibold);
-}
-.tileIcon {
-  width: 2rem;
-  height: 2rem;
-  object-fit: contain;
 }
 /* Up to two lines, so names like "Beispiel-Wetter" are read in full at every width. */
 .tileLabel {
@@ -408,16 +425,17 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: var(--clamp-lines);
   line-clamp: var(--clamp-lines);
-  text-align: center;
   overflow-wrap: break-word;
   font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
 }
 .tileSub {
   width: 100%;
+  line-height: var(--leading-tight);
   overflow: hidden;
   color: var(--text-3);
   font-size: var(--text-meta);
-  text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getPlatform } from '@/core/platform';
 import { useSettings } from '@/core/settings/settings';
 import { deleteWithUndo } from '@/core/undo/withToast';
@@ -8,6 +8,7 @@ import { t } from '@/strings';
 import { Button, PageTitle } from '@/ui';
 import { BookmarkList } from '../components/BookmarkList';
 import { StartPage } from '../components/StartPage';
+import { purgePreviewsWhenOff } from '../lib/previews';
 import { engineTemplate } from '../lib/searchEngines';
 import { resolveInput } from '../lib/omnibox';
 import { displayUrl, isWebUrl } from '../lib/urlPolicy';
@@ -35,6 +36,9 @@ export default function ExternalBrowser() {
   const marks = useLiveQuery(() => bookmarkRepo.active().toArray(), []);
   const template = engineTemplate(prefs.engine, prefs.customUrl);
   const marked = marks?.find((m) => m.url === last);
+  // Setting off: pictures left from before are purged (one cheap look, deferred, once per open).
+  const previewsOff = stored !== undefined && !prefs.tabPreview;
+  useEffect(() => (previewsOff ? purgePreviewsWhenOff() : undefined), [previewsOff]);
 
   async function open(input: string) {
     const res = resolveInput(input, template);
@@ -93,6 +97,7 @@ export default function ExternalBrowser() {
         marks={marks}
         onOpen={(url) => void open(url)}
         onShowAllBookmarks={() => setManage(true)}
+        previews={prefs.tabPreview}
         afterHero={
           isWebUrl(last) ? (
             <p className={styles.lastOpened}>

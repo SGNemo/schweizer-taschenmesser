@@ -16,8 +16,11 @@ const schema = z.object({
 export type BrowserPrefs = z.output<typeof schema>;
 
 /** (No platform import here: manifests are loaded by the database module, which would make a cycle.) */
-/** Settings that steer the embedded desktop tabs; Custom Tabs on Android have the system's own. */
-const DESKTOP_ONLY = new Set(['httpWarning', 'blocker', 'hint', 'tabPreview']);
+/**
+ * Settings that steer the embedded desktop tabs; Custom Tabs on Android have the system's own. The
+ * preview pictures are not among them: the start tiles show them on Android too.
+ */
+const DESKTOP_ONLY = new Set(['httpWarning', 'blocker', 'hint']);
 
 export const settings: ModuleSettings = {
   schema,

@@ -13,9 +13,9 @@ export const browser: Strings['browser'] & BrowserStrings = {
     widgetAction: 'Open browser',
   },
   settings: {
-    tabPreview: 'Preview pictures for open tabs',
+    tabPreview: 'Preview pictures for tabs and tiles',
     tabPreviewHelp:
-      'Loads the title and preview picture of each open tab again, without login or cookies. The site sees a second request. Private tabs are never included. Default: off.',
+      'Nemo loads each page once more, without login or cookies, to read its preview picture, and keeps a small copy on this device. The site sees a second request. Private tabs are never included. Default: off.',
     engine: 'Search engine',
     engineCustom: 'Custom address',
     customUrl: 'Custom search address',

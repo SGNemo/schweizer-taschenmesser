@@ -31,12 +31,12 @@ import { TabOverview } from '../components/TabOverview';
 import { TabStrip } from '../components/TabStrip';
 import { Toolbar } from '../components/Toolbar';
 import { tidyHistoryOnOpen } from '../lib/history';
+import { previewable, purgePreviewsWhenOff, usePreviews } from '../lib/previews';
 import { resolveInput } from '../lib/omnibox';
 import { engineTemplate } from '../lib/searchEngines';
 import { displayUrl, hostOf, isWebUrl, offerName } from '../lib/urlPolicy';
 import { blockruleRepo, bookmarkRepo } from '../repo';
 import { settings, type BrowserPrefs } from '../settings';
-import { useTabPreviews } from '../tabPreviews';
 import { useBrowserTabs, type Tab } from '../tabsStore';
 import styles from './BrowserPage.module.css';
 import { tBrowser } from '@/strings.browser';
@@ -105,7 +105,11 @@ export default function DesktopBrowser() {
 
   // The tab overview shows every tab: only then does the page follow all tab changes.
   const overviewTabs = useBrowserTabs(useShallow((s) => (view === 'tabs' ? s.tabs : NO_TABS)));
-  const previews = useTabPreviews(overviewTabs, prefs.tabPreview && view === 'tabs');
+  // Pictures for the cards: open, normal (never private) https tabs, only while the overview is shown.
+  const previews = usePreviews(
+    overviewTabs.filter((x) => x.opened && !x.isPrivate && previewable(x.url)).map((x) => x.url),
+    prefs.tabPreview && view === 'tabs',
+  );
   const template = engineTemplate(prefs.engine, prefs.customUrl);
   const current = tab && tab.opened ? tab.url : '';
   const marked = marks?.find((m) => m.url === current);
@@ -118,6 +122,9 @@ export default function DesktopBrowser() {
 
   // Tombstones of a cleared history are tidied away deferred (idle, after first paint), once per session.
   useEffect(() => tidyHistoryOnOpen(), []);
+  // Setting off: pictures left from before are purged (one cheap look, deferred, once per open).
+  const previewsOff = stored !== undefined && !prefs.tabPreview;
+  useEffect(() => (previewsOff ? purgePreviewsWhenOff() : undefined), [previewsOff]);
 
   // Tell the native side what to hold back and block: once settings and rules are loaded, and only
   // when the configuration really changed (a live query re-run hands out an equal list).
@@ -404,6 +411,7 @@ export default function DesktopBrowser() {
               onOpen={openUrl}
               onShowAllBookmarks={() => setPanel('bookmarks')}
               reopen
+              previews={prefs.tabPreview && !tab?.isPrivate}
               foot={
                 <>
                   <Button variant="ghost" onClick={() => newTab(true)}>
