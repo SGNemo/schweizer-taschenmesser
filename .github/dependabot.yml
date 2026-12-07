@@ -163,6 +163,11 @@ updates:
     groups:
       gradle-minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # biometric 1.4.0 needs compileSdk 36.1; the Tauri-generated app and every plugin compile against 36.
+      # Lift together with a compileSdk bump (the APK build on the PR proves it).
+      - dependency-name: androidx.biometric:biometric
+        versions: [">= 1.4.0"]
   - package-ecosystem: gradle
     directory: "/web/src-tauri/plugins/share-intent/android"
     target-branch: develop
