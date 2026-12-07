@@ -1576,7 +1576,9 @@ export async function applyPaste(
         // takes them too.
         if (line.known && line.minutes && resized(line.known, line.minutes))
           await writeLength(ref, line.minutes);
-        if (line.change !== 'resize') await placeAt(ref, line.to, line.minutes);
+        // A length the preview says stays: `layOn` falls back to the source's own length.
+        if (line.change !== 'resize')
+          await placeAt(ref, line.to, line.known?.lengthStays ? undefined : line.minutes);
         touched.push(itemKeyOf(ref.moduleId, ref.id));
       }
       for (const k of toLater) {

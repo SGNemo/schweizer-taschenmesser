@@ -516,6 +516,7 @@ export function ThreadView({
           <MessageView
             key={m.id}
             message={m}
+            engine={thread.engine}
             entry={pinnedEntry}
             busy={busy}
             fresh={!!motion?.fresh.has(m.id)}
@@ -1052,7 +1053,7 @@ function ThreadSettings({
           <option value="local">{t.chat.engineLocal}</option>
         </SelectField>
         {thread.engine === 'router' && localData ? (
-          <p className={styles.usage} data-testid="chat-earlier-data">
+          <p className={styles.usage} role="status" data-testid="chat-earlier-data">
             {tChat.context.earlierData}
           </p>
         ) : null}

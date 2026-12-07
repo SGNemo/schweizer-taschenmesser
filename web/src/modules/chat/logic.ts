@@ -60,10 +60,7 @@ function lastQuestionOf<T extends Pick<Stored<Message>, 'createdAt' | 'role'>>(
  * is the engine it was previewed for (`contextGoesTo`); otherwise it keeps the fixed marker. `null`: no question
  * carries its data (a summary for a new chat).
  */
-export function toTurns(
-  messages: readonly Stored<Message>[],
-  engine: ChatEngine | null = 'local',
-): Turn[] {
+export function toTurns(messages: readonly Stored<Message>[], engine: ChatEngine | null): Turn[] {
   const sorted = [...messages].sort(byTime);
   const lastQuestion = lastQuestionOf(sorted);
   const turns: Turn[] = [];
@@ -94,7 +91,7 @@ export function inputCharsOf(
     'role' | 'content' | 'context' | 'contextEngine' | 'createdAt'
   >[],
   turns: readonly Pick<Turn, 'content'>[],
-  engine: ChatEngine = 'local',
+  engine: ChatEngine | null,
 ): InputChars {
   // The same last question as `toTurns`; its data counts only when it was sent (`contextGoesTo`).
   const lastQuestion = lastQuestionOf(messages);

@@ -8,7 +8,8 @@ import type { ProviderEntry } from '@/core/ai/config';
 import { costTier } from '@/core/ai/usage';
 import type { Stored } from '@/core/db/types';
 import { Markdown } from '../markdown';
-import type { Message } from '../schema';
+import { contextGoesTo } from '../logic';
+import type { ChatEngine, Message } from '../schema';
 import styles from '../chat.module.css';
 import { tChat } from '@/strings.chat';
 import { AnswerFigures } from './AnswerFigures';
@@ -144,8 +145,11 @@ export function MessageView({
   onIncreaseLength,
   editRequest = 0,
   proposals = NO_PROPOSALS,
+  engine,
 }: {
   message: Stored<Message>;
+  /** The thread's engine: a question's attached data went along only when it was previewed for this one. */
+  engine: ChatEngine | null;
   busy: boolean;
   isLastAnswer: boolean;
   /** Appeared after the chat was opened: fades in (the history present at the start does not move). */
@@ -204,6 +208,7 @@ export function MessageView({
     >
       <TextArea
         label={tChat.edit}
+        hint={message.context ? tChat.context.editNoData : undefined}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
@@ -257,7 +262,7 @@ export function MessageView({
               {message.context ? (
                 <p className={styles.attached}>
                   <Icon name="file" size={14} />
-                  {tChat.context.attached}
+                  {contextGoesTo(message, engine) ? tChat.context.attached : tChat.context.notSent}
                 </p>
               ) : null}
               <p className={styles.userText}>{message.content}</p>
