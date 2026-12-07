@@ -54,6 +54,18 @@ export function ToolsSection() {
               switchLabel={tool.name}
               onToggle={(on) => void tools.setEnabled(tool.id, on)}
               handle={handle}
+              pin={
+                tools
+                  ? {
+                      pinned: tools.isPinned(tool.id),
+                      run: () => {
+                        const now = !tools.isPinned(tool.id);
+                        void tools.setPinned(tool.id, now);
+                        toast(now ? t.tools.pin.added(tool.name) : t.tools.pin.removed(tool.name));
+                      },
+                    }
+                  : undefined
+              }
               open={{ label: lib.open(tool.name), run: () => openTools(tool.id) }}
               move={{
                 up:

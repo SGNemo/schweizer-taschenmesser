@@ -1,8 +1,14 @@
 import { formatTimestamp, DATE_TIME_NUMERIC } from '@/core/i18n/format';
-import { use, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { settingsPath } from '@/core/settings/registry/paths';
-import { getAboutInfo, versionLabel, type AboutInfo } from '@/core/about/info';
+import {
+  aboutInfoNow,
+  knownAboutInfo,
+  versionLabel,
+  warmAboutInfo,
+  type AboutInfo,
+} from '@/core/about/info';
 import { diagnosticsText, saveDiagnostics } from '@/core/diagnostics/export';
 import { hasReportMail } from '@/core/diagnostics/config';
 import { reportBug, reportByMail } from '@/core/diagnostics/report';
@@ -34,38 +40,21 @@ import styles from './settings.module.css';
 
 /**
  * The facts of this installation, read once per session (version, build, platform and data folder do not change while
- * the app runs). The section waits for them inside the tab's loading boundary (`use`), so its rows are complete at the
- * first paint: reading them in an effect made "Build", "Plattform" and "Installation" pop in afterwards and pushed
- * the rest of "Über Nemo" down (layout shift 0.18 on the desktop, 0.41 on the phone). `undefined` = not readable.
+ * the app runs). The section never waits for them (fix "Über Nemo lädt lange", 2026-12): what the build knows (version,
+ * build, channel, platform) shows at once, the rest ("Installation", the data folder) fills rows that are already
+ * there, so nothing moves. The read starts when the settings open (`warmAboutInfo`), so it is mostly done by the
+ * time "Über Nemo" is.
  */
-let aboutInfoOnce: Promise<AboutInfo | undefined> | undefined;
-let aboutInfoMissing = false;
-/** Longer than this and the section shows without the facts ("…"), as it did while they loaded. */
-const ABOUT_WAIT_MS = 1000;
-
-function readAboutInfo(): Promise<AboutInfo | undefined> {
-  aboutInfoOnce ??= Promise.race([
-    getAboutInfo(),
-    new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), ABOUT_WAIT_MS)),
-  ])
-    .catch(() => undefined)
-    .then((info) => {
-      aboutInfoMissing = info === undefined;
-      return info;
-    });
-  return aboutInfoOnce;
-}
-
 function useAboutInfo(): AboutInfo | undefined {
-  const info = use(readAboutInfo());
-  // A read that failed or took too long stays as it is while the tab is open (no retry in a loop); leaving the tab
-  // drops it, so the next visit asks again.
-  useEffect(
-    () => () => {
-      if (aboutInfoMissing) aboutInfoOnce = undefined;
-    },
-    [],
-  );
+  const [info, setInfo] = useState(knownAboutInfo);
+  useEffect(() => {
+    if (info) return;
+    let live = true;
+    void warmAboutInfo().then((read) => live && read && setInfo(read));
+    return () => {
+      live = false;
+    };
+  }, [info]);
   return info;
 }
 
@@ -80,6 +69,7 @@ function Value({ children, testId }: { children: ReactNode; testId?: string }) {
 /** Logo, name and the facts of this installation (version, build, platform, data folder, licence). */
 export function AboutSection() {
   const info = useAboutInfo();
+  const now = aboutInfoNow();
   const navigate = useNavigate();
   const toast = useUiStore((s) => s.toast);
   return (
@@ -102,42 +92,40 @@ export function AboutSection() {
         </Button>
       </SettingRow>
       <SettingRow id="about--version" label={tAbout.version}>
-        <Value testId="about-version">{info ? versionLabel(info) : '…'}</Value>
+        <Value testId="about-version">{versionLabel(info ?? now)}</Value>
       </SettingRow>
-      {info?.commit || info?.buildDate ? (
+      {now.commit || now.buildDate ? (
         <SettingRow id="about--build" label={tAbout.build}>
           <Value>
-            {[info.buildDate, info.commit && `${tAbout.commit} ${info.commit}`]
+            {[now.buildDate, now.commit && `${tAbout.commit} ${now.commit}`]
               .filter(Boolean)
               .join(' · ')}
           </Value>
         </SettingRow>
       ) : null}
       <SettingRow id="about--channel" label={tAbout.channel}>
-        <Value>{info?.channel === 'dev' ? tAbout.channelDev : tAbout.channelStable}</Value>
+        <Value>{now.channel === 'dev' ? tAbout.channelDev : tAbout.channelStable}</Value>
       </SettingRow>
-      {info ? (
-        <>
-          <SettingRow id="about--platform" label={tAbout.platform}>
-            <Value>{tAbout.platforms[info.platform]}</Value>
-          </SettingRow>
-          <SettingRow id="about--install" label={tAbout.install}>
-            <Value>{tAbout.installKinds[info.installKind]}</Value>
-          </SettingRow>
-          {info.dataDir ? (
-            <SettingRow id="about--dataDir" label={tAbout.dataDir} description={info.dataDir}>
-              <Button
-                onClick={() =>
-                  void getPlatform()
-                    .desktop.openDataDir()
-                    .catch(() => toast(tAbout.openDataDirFailed))
-                }
-              >
-                {tAbout.openDataDir}
-              </Button>
-            </SettingRow>
-          ) : null}
-        </>
+      <SettingRow id="about--platform" label={tAbout.platform}>
+        <Value>{tAbout.platforms[now.platform]}</Value>
+      </SettingRow>
+      <SettingRow id="about--install" label={tAbout.install}>
+        <Value testId="about-install">{info ? tAbout.installKinds[info.installKind] : '…'}</Value>
+      </SettingRow>
+      {/* The row stands on the desktop from the start (its path comes a moment later); elsewhere there is none. */}
+      {now.platform === 'desktop' && (!info || info.dataDir) ? (
+        <SettingRow id="about--dataDir" label={tAbout.dataDir} description={info?.dataDir ?? '…'}>
+          <Button
+            disabled={!info?.dataDir}
+            onClick={() =>
+              void getPlatform()
+                .desktop.openDataDir()
+                .catch(() => toast(tAbout.openDataDirFailed))
+            }
+          >
+            {tAbout.openDataDir}
+          </Button>
+        </SettingRow>
       ) : null}
       <SettingRow id="about--license" label={tAbout.license}>
         <Value>{tAbout.licenseValue}</Value>
@@ -186,7 +174,7 @@ export function AboutUpdatesSection() {
           <Notes markdown={state.info.notes} />
         </details>
       ) : null}
-      {info ? <ChangelogList version={info.version} /> : null}
+      <ChangelogList version={info?.version ?? aboutInfoNow().version} />
     </SettingsGroup>
   );
 }

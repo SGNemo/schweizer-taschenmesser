@@ -21,6 +21,8 @@ export interface ToolRowProps {
   open?: { label: string; run: () => void };
   /** Order in the toolbar, in the row's "⋯" menu while the tool is on; a missing direction is the list's end. */
   move?: { up?: ToolMove; down?: ToolMove };
+  /** "An Übersicht anheften" / "Von Übersicht lösen", in the "⋯" menu while the tool is on. */
+  pin?: { pinned: boolean; run: () => void };
   /** A drag handle (`SortableList`), before the plate. */
   handle?: ReactNode;
   /** Size of the plate: the tool page shows it large. */
@@ -40,6 +42,7 @@ export function ToolRow({
   disabled,
   open,
   move,
+  pin,
   handle,
   plate = 'md',
 }: ToolRowProps) {
@@ -59,6 +62,12 @@ export function ToolRow({
     items.push({ id: 'up', label: move.up.label, onSelect: andRefocus(move.up.run) });
   if (on && move?.down)
     items.push({ id: 'down', label: move.down.label, onSelect: andRefocus(move.down.run) });
+  if (on && pin)
+    items.push({
+      id: 'pin',
+      label: pin.pinned ? t.tools.pin.remove : t.tools.pin.add,
+      onSelect: pin.run,
+    });
   return (
     <div className={styles.row} id={rowId}>
       {/* The grip only for a tool that is on; its place stays, so the plates of a list stand in one line. */}

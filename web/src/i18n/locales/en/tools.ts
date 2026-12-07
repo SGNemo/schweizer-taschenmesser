@@ -26,6 +26,17 @@ export const tools: Strings['tools'] = {
     scratchHint: 'Sticky note in Notes',
     number: (n: number) => `Alt+${n}`,
   },
+  pin: {
+    add: 'Pin to overview',
+    remove: 'Unpin from overview',
+    added: (name: string) => `${name} now sits at the top of the overview.`,
+    removed: (name: string) => `${name} is unpinned from the overview.`,
+    bar: 'Pinned tools',
+    open: (name: string) => `Open ${name}`,
+    moveHint: 'Drag or Alt+arrow key to change the order.',
+    moved: (name: string, place: number, count: number) =>
+      `${name} is now at place ${place} of ${count}.`,
+  },
   library: {
     title: 'Tools',
     intro:

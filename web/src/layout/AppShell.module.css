@@ -26,6 +26,11 @@
   /* The module head is a band that bleeds through these paddings up to the shell's edges (layout/AreaFrame). */
   --frame-bleed-x: var(--page-gutter);
   --frame-bleed-top: var(--space-5);
+  /* The containing block of everything absolutely placed inside it that has no positioned ancestor of its own (the
+     `.sr-only` texts, a heading's hidden count): without it they hang off the document, out of reach of this
+     scroller's clip, and stretched the page below the shell – the document scrolled on into emptiness (fix
+     "endless scroll", 2026-12). */
+  position: relative;
   display: flex;
   flex-direction: column;
   /* Phone: the height of the top bar, for what sticks under it (the tabs of a module head); 0 while the bar is
@@ -49,7 +54,9 @@
   .shell {
     display: grid;
     grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
-    /* Desktop: sidebar and topbar stay put, the content area scrolls. */
+    /* Desktop: sidebar and topbar stay put, the content area scrolls. Positioned, so nothing absolutely placed inside
+       it (the sidebar's hidden texts) can make the document itself scroll. */
+    position: relative;
     height: 100dvh;
     min-height: 0;
     overflow: hidden;

@@ -1,0 +1,47 @@
+/* The overview's quick bar (`PinnedTools.tsx`): one compact row of chips under the head, wrapping on a narrow page. */
+.bar {
+  margin-bottom: var(--space-4);
+}
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.item {
+  display: flex;
+  min-width: 0;
+}
+.item[data-dragging] {
+  z-index: var(--z-raised);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  max-width: 100%;
+  padding: 0 var(--space-3) 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.chip:hover {
+  background: var(--surface-2);
+}
+.item[data-dragging] .chip {
+  box-shadow: var(--shadow-2);
+  cursor: grabbing;
+}
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

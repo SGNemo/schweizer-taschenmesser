@@ -5828,6 +5828,7 @@ dependencies = [
  "taschenmesser-thumbs",
  "taschenmesser-torrent",
  "taschenmesser-vault-bridge",
+ "taschenmesser-window-state",
  "tauri",
  "tauri-build",
  "tauri-plugin-apk-installer",
@@ -6006,6 +6007,14 @@ dependencies = [
  "serde",
  "serde_json",
  "windows 0.61.3",
+]
+
+[[package]]
+name = "taschenmesser-window-state"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -138,12 +138,21 @@ const PACK_PROPS = [
   'grid-row-end',
 ] as const;
 
+/**
+ * The height a card is stretched to (`pack.ts`, rule 3), written inline. A pack takes it off before it measures (a
+ * card's own height is read) and writes it with the final places only. Not through an attribute on the grid with a
+ * `> *` rule: such a rule makes the browser restyle the grid's whole subtree (every picture) on each pack.
+ */
+const FILL_PROP = 'min-height';
+
 /** Removes the packing: the grid flows by its CSS again (one column, edit mode, unmount). */
 export function clearPack(grid: HTMLElement): void {
   grid.removeAttribute('data-packed');
   grid.removeAttribute('data-pack-rounds');
-  for (const el of Array.from(grid.children) as HTMLElement[])
+  for (const el of Array.from(grid.children) as HTMLElement[]) {
     for (const prop of PACK_PROPS) el.style.removeProperty(prop);
+    el.style.removeProperty(FILL_PROP);
+  }
 }
 
 /** A child's span by its CSS (size class, `1 / -1` of a heading), from its computed `grid-column-start/end`. */
@@ -165,15 +174,17 @@ function writtenSpans(kids: readonly HTMLElement[]): number[] {
   return kids.map((el) => Number(/span\s+(\d+)/.exec(el.style.gridColumnEnd)?.[1] ?? NaN));
 }
 
-/** Writes the places (only the properties that change) and `data-packed`. */
+/** Writes the places (only the properties that change) and `data-packed`; `gap` given: each card's stretched height too. */
 function writePlaces(
   grid: HTMLElement,
   kids: readonly HTMLElement[],
   places: readonly PackPlace[],
+  gap?: number,
 ) {
   if (!grid.hasAttribute('data-packed')) grid.setAttribute('data-packed', '');
   kids.forEach((el, i) => {
     const p = places[i]!;
+    if (gap !== undefined) el.style.setProperty(FILL_PROP, `${Math.max(0, p.rows - gap)}px`);
     const want = [String(p.col + 1), `span ${p.span}`, String(p.row + 1), `span ${p.rows}`];
     const have = [
       el.style.gridColumnStart,
@@ -202,6 +213,8 @@ export function packElement(grid: HTMLElement, complete: boolean): number {
   const kids = (Array.from(grid.children) as HTMLElement[]).filter(
     (el) => getComputedStyle(el).display !== 'none',
   );
+  // Heights are read without the stretch; the final write puts it back (same task, never painted without it).
+  for (const el of kids) el.style.removeProperty(FILL_PROP);
   // The CSS span and the grid's own columns, without the inline placement (one pass): take it off, read, put it back.
   // With it on, places written for more columns (before the window got narrower) would add implicit columns (cards
   // with a fixed row that overlap in it are put side by side), and the grid would count them as its own.
@@ -230,6 +243,8 @@ export function packElement(grid: HTMLElement, complete: boolean): number {
       gap,
       { complete, deadSpace },
     );
+  const write = (places: readonly PackPlace[], final = false) =>
+    writePlaces(grid, kids, places, final ? gap : undefined);
   let heights = measure();
   const plain = pack(heights, false);
   let measuredAt = spansOf(plain);
@@ -241,19 +256,45 @@ export function packElement(grid: HTMLElement, complete: boolean): number {
     return start >= 1 && start + span - 1 <= cols;
   });
   if (!fits || !sameSpans(writtenSpans(kids), measuredAt)) {
-    writePlaces(grid, kids, plain);
+    write(plain);
     heights = measure();
   }
   for (let round = 1; round <= PACK_ROUNDS; round++) {
     const places = pack(heights);
-    writePlaces(grid, kids, places);
-    if (sameSpans(spansOf(places), measuredAt)) return round;
+    const agreed = sameSpans(spansOf(places), measuredAt);
+    write(places, agreed);
+    if (agreed) return round;
     measuredAt = spansOf(places);
     heights = measure();
   }
-  writePlaces(grid, kids, plain);
-  writePlaces(grid, kids, pack(measure(), false));
+  write(plain);
+  write(pack(measure(), false), true);
   return PACK_ROUNDS + 1;
+}
+
+/**
+ * The parts of a card that have a box and are not stretched: the children of its `Card`, and through a wrapper
+ * with `display: contents` (no box, a ResizeObserver never reports it: the ToDo and bookmark widgets) its children.
+ */
+function contentOf(card: Element): Element[] {
+  const parts: Element[] = [];
+  const walk = (el: Element, depth: number) => {
+    for (const child of Array.from(el.children)) {
+      if (depth < 3 && getComputedStyle(child).display === 'contents') walk(child, depth + 1);
+      else parts.push(child);
+    }
+  };
+  if (card.firstElementChild) walk(card.firstElementChild, 0);
+  return parts;
+}
+
+/** True when a packed card's new size is the height it was stretched to: nothing to pack again. */
+function fitsItsCell(entry: ResizeObserverEntry, grid: HTMLElement): boolean {
+  const el = entry.target as HTMLElement;
+  if (el.parentElement !== grid) return false;
+  const fill = parseFloat(el.style.getPropertyValue(FILL_PROP));
+  const height = entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height;
+  return Number.isFinite(fill) && Math.abs(height - fill) <= 1;
 }
 
 /** Packs and notes the rounds it took on the grid (`data-pack-rounds`, for the seed specs). */
@@ -273,11 +314,19 @@ function packSettled(grid: HTMLElement, complete: boolean) {
  * column, with `enabled = false` (edit mode) and on cleanup the grid flows by its CSS. `complete = false` (the page still
  * builds up) leaves the last band as it is (no widening, no gap fill), so a band that grows never moves or narrows a
  * card already shown.
+ * `probe` (an empty, zero-high element as wide as the grid, `widthProbe` in `Home.tsx`): a width change (window resize,
+ * sidebar folded, fullscreen) packs at once in its ResizeObserver callback, before the paint. Through the grid's own
+ * observer it waited for the next frame, and that one frame was painted with the old places on the new columns
+ * (implicit columns, cards and pictures stretched: fix "sidebar jump", 2026-12). The probe never changes its size by
+ * the pack (it has no height), so this adds no ResizeObserver loop; a card that outgrows its cell still packs once per
+ * frame, a size the pack gave it (span, stretch) packs nothing again (`fitsItsCell`). A card whose content gets
+ * shorter keeps its stretched height, so the content of each card is observed as well (not in the frame of a pack).
  */
 export function usePackedGrid(
   grid: HTMLElement | null,
   enabled = true,
   complete = true,
+  probe: HTMLElement | null = null,
   // The grid's shape (its classes): a change (the overview turning into the cockpit, sections on or off) re-packs in
   // the same commit; the observers below would only catch a column change a frame later, after a paint.
   shape = '',
@@ -294,31 +343,72 @@ export function usePackedGrid(
       clearPack(grid);
       return;
     }
-    packSettled(grid, complete);
-    if (typeof ResizeObserver === 'undefined') return () => clearPack(grid);
+    if (typeof ResizeObserver === 'undefined') {
+      packSettled(grid, complete);
+      return () => clearPack(grid);
+    }
     let frame = 0;
-    const resizes = new ResizeObserver(() => {
-      if (frame) return;
+    // Set while the sizes this frame are the pack's own (until the next frame starts): the content observer below
+    // skips them, the pack measured that layout already.
+    let fresh = 0;
+    // A stretched card keeps its height when its content gets shorter (a ToDo ticked off): its own observer never
+    // fires then. The content of each card (the children of its `Card`) is not stretched, so it is watched too.
+    // A part's first notification only reports the size it had when the pack measured it.
+    const watched = new WeakSet<Element>();
+    const content = new ResizeObserver((entries) => {
+      const changed = entries.filter((e) => watched.has(e.target) || !watched.add(e.target));
+      if (frame || fresh || changed.length === 0) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        packSettled(grid, complete);
+        pack();
       });
     });
-    resizes.observe(grid);
+    const pack = () => {
+      packSettled(grid, complete);
+      for (const el of Array.from(grid.children))
+        for (const part of contentOf(el)) content.observe(part);
+      if (!fresh) fresh = requestAnimationFrame(() => (fresh = 0));
+    };
+    pack();
+    const resizes = new ResizeObserver((entries) => {
+      if (frame) return;
+      // With the probe the width is handled there; a card that is as high as the cell it was given (its stretch)
+      // changed through the pack itself (span, stretch) and needs no second pack in the next frame. Only a card that
+      // outgrows its cell (content, fonts, pictures) does.
+      if (probe && grid.hasAttribute('data-packed') && entries.every((e) => fitsItsCell(e, grid)))
+        return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        pack();
+      });
+    });
+    // The width comes from the probe when there is one; the grid's own height follows the pack and needs none.
+    if (!probe) resizes.observe(grid);
     for (const el of Array.from(grid.children)) resizes.observe(el);
+    const widths =
+      probe &&
+      new ResizeObserver(() => {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        pack();
+      });
+    if (widths && probe) widths.observe(probe);
     const mutations = new MutationObserver((records) => {
       for (const r of records) {
         for (const n of Array.from(r.addedNodes)) if (n instanceof Element) resizes.observe(n);
         for (const n of Array.from(r.removedNodes)) if (n instanceof Element) resizes.unobserve(n);
       }
-      packSettled(grid, complete);
+      pack();
     });
     mutations.observe(grid, { childList: true });
     return () => {
       resizes.disconnect();
+      widths?.disconnect();
+      content.disconnect();
       mutations.disconnect();
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(fresh);
       clearPack(grid);
     };
-  }, [grid, enabled, complete]);
+  }, [grid, enabled, complete, probe]);
 }

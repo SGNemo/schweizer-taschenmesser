@@ -76,6 +76,8 @@ pub mod vault_bridge;
 pub mod vault_host;
 #[cfg(desktop)]
 mod webview2;
+#[cfg(desktop)]
+mod window_state;
 
 /// Windows creates the main window itself (config `tauri.windows.conf.json` sets `create: false`) so
 /// that portable mode can point WebView2 at a `data/` folder next to the executable.
@@ -89,6 +91,23 @@ fn create_main_window(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Er
         .cloned()
         .ok_or("no window configured")?;
     let mut builder = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?;
+    // As it was left; the first start maximised (src/window_state.rs).
+    let open = window_state::opening(
+        app.handle(),
+        (
+            config.min_width.unwrap_or(380.0),
+            config.min_height.unwrap_or(560.0),
+        ),
+        (config.width, config.height),
+    );
+    builder = builder.inner_size(open.width, open.height);
+    // A kept place is in physical px (the builder only takes logical ones): the window is made hidden,
+    // moved, maximised there and then shown, so it never shows at a wrong place first.
+    let place = open.position;
+    builder = match place {
+        Some(_) => builder.visible(false),
+        None => builder.center().maximized(open.maximized),
+    };
     if let Some(dir) = std::env::current_exe()
         .ok()
         .and_then(|exe| portable::data_dir(&exe, &app.config().identifier))
@@ -100,11 +119,53 @@ fn create_main_window(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Er
         builder = builder.title("Nemo Dev");
     }
     // Started by "start with Windows" (see capture.rs): stay in the tray.
-    if std::env::args().any(|a| a == capture::AUTOSTART_FLAG) {
+    let autostart = std::env::args().any(|a| a == capture::AUTOSTART_FLAG);
+    if autostart {
         builder = builder.visible(false);
     }
-    builder.build()?;
+    let window = builder.build()?;
+    if let Some((x, y)) = place {
+        let _ = window.set_position(window_state::place(x, y));
+        // Again on the monitor it now stands on (its scaling may differ from the primary one's).
+        let _ = window.set_size(tauri::LogicalSize::new(open.width, open.height));
+        if open.maximized {
+            let _ = window.maximize();
+        }
+        if !autostart && config.visible {
+            let _ = window.show();
+        }
+    }
     Ok(())
+}
+
+/// Linux and macOS: the main window comes from the config; it is moved to the kept geometry (or
+/// maximised the first time) right after it was made.
+#[cfg(all(desktop, not(windows)))]
+fn restore_main_window(app: &mut tauri::App) {
+    use tauri::Manager as _;
+    let Some(window) = app.get_webview_window("main") else {
+        return;
+    };
+    let config = app.config().app.windows.first().cloned();
+    let (min, default) = config.map_or(((380.0, 560.0), (1100.0, 800.0)), |c| {
+        (
+            (c.min_width.unwrap_or(380.0), c.min_height.unwrap_or(560.0)),
+            (c.width, c.height),
+        )
+    });
+    let open = window_state::opening(app.handle(), min, default);
+    let _ = window.set_size(tauri::LogicalSize::new(open.width, open.height));
+    match open.position {
+        Some((x, y)) => {
+            let _ = window.set_position(window_state::place(x, y));
+        }
+        None => {
+            let _ = window.center();
+        }
+    }
+    if open.maximized {
+        let _ = window.maximize();
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -184,7 +245,10 @@ pub fn run() {
         .manage(browser::BrowserState::default())
         .manage(capture::CaptureState::default())
         .manage(screenshot::SnipKey::default())
-        .on_window_event(capture::on_window_event)
+        .on_window_event(|window, event| {
+            window_state::on_window_event(window, event);
+            capture::on_window_event(window, event);
+        })
         .manage(update::PendingUpdate::default())
         .manage(oauth::OAuthListener::default())
         .manage(lan_sync::LanSync::default())
@@ -415,6 +479,9 @@ pub fn run() {
     let builder = builder.setup(|app| {
         #[cfg(windows)]
         create_main_window(app)?;
+        // Elsewhere the configured window exists already: it takes the kept geometry now.
+        #[cfg(not(windows))]
+        restore_main_window(app);
         #[cfg(windows)]
         exchange_drop::hook(app.handle());
         // From here on a panic leaves a line in `<data folder>/logs/panic.log` (diagnostics export).

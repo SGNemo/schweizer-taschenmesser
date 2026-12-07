@@ -9,6 +9,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { warmAboutInfo } from '@/core/about/info';
+import { preloadAboutSections } from './sectionChunks';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router';
 import { advancedOpen, readAdvancedOpen, writeAdvancedOpen } from '@/core/settings/foldState';
 import { isChanged } from '@/core/settings/changed';
@@ -515,10 +517,24 @@ export const TAB_SKELETON_AFTER_MS = 300;
  * up to 0.41 on "Über Nemo", 0.35 on "Darstellung" on the phone). The body stays out of sight behind the skeleton
  * until no section waits for its code any more, plus a short settle for the stored values; after that it is never
  * hidden again (a part that loads later appears in place, as before). A tab whose code is already there waits
- * only the settle; a section that hangs is cut off after `TAB_WAIT_MAX_MS`, so it can hide nothing but itself.
+ * only the settle; a section that hangs is cut off after `TAB_WAIT_MAX_MS`, so it can hide nothing but itself. A
+ * `deferred` section (far down, heavy code) is not waited for: it appears in place below what is already shown.
  */
+/**
+ * "Über Nemo" opens at once: its values and the code of its first sections are fetched while the settings are open
+ * anyway. Only once the open tab is shown: fetched while it loads, they held its own sections back past
+ * `TAB_WAIT_MAX_MS` under load, and the late sections pushed the shown ones down (layout shift 0.03–0.08).
+ */
+function warmAbout() {
+  void warmAboutInfo();
+  void preloadAboutSections();
+}
+
 export function TabBody({ children }: { children: ReactNode }) {
   const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (shown) warmAbout();
+  }, [shown]);
   const [slow, setSlow] = useState(false);
   const waiting = useRef(0);
   const alive = useRef(true);
@@ -595,7 +611,7 @@ function SectionFrame({ s }: { s: SettingsSectionDef }) {
         </p>
       ) : null}
       {scope ? <ScopeLabel scope={scope} /> : null}
-      <Suspense fallback={<PendingSection />}>{s.render()}</Suspense>
+      <Suspense fallback={s.deferred ? null : <PendingSection />}>{s.render()}</Suspense>
       {s.reset && changed ? (
         <div className={styles.changedRow}>
           <Badge>{c.badge}</Badge>
@@ -762,6 +778,10 @@ export function SettingsLayout() {
   const wide = useMediaQuery(MASTER_DETAIL_QUERY);
   const tocWide = useMediaQuery(TOC_QUERY);
   const open = useOpenCategory();
+  // The start page has no tab that loads: "Über Nemo" is warmed at once (a tab does it once it is shown).
+  useEffect(() => {
+    if (!open) warmAbout();
+  }, [open]);
   const sections = useSettingsSections();
   const entries =
     open && open !== 'module'

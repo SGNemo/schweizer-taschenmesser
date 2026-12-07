@@ -174,6 +174,22 @@ export function ToolLibrary() {
                         setHeld((h) => new Set(h).add(tool.id));
                         void tools?.setEnabled(tool.id, checked);
                       }}
+                      pin={
+                        tools
+                          ? {
+                              pinned: tools.isPinned(tool.id),
+                              run: () => {
+                                const now = !tools.isPinned(tool.id);
+                                void tools.setPinned(tool.id, now);
+                                toast(
+                                  now
+                                    ? t.tools.pin.added(tool.name)
+                                    : t.tools.pin.removed(tool.name),
+                                );
+                              },
+                            }
+                          : undefined
+                      }
                       open={{ label: s.open(tool.name), run: () => openTools(tool.id) }}
                       move={{
                         up:
