@@ -102,6 +102,29 @@ test.describe('desktop (1920x1080)', () => {
     expect(await clock.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   });
 
+  test('folded: the brand tile is 44 px and never follows a wider box', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(() => localStorage.setItem('tm-sidebar', 'narrow'));
+    await ready(page, '/');
+    const sidebar = page.getByTestId('sidebar');
+    const link = sidebar.getByRole('link', { name: /Startseite|Übersicht/ }).first();
+    const svg = link.locator('svg').first();
+    const size = async () => {
+      const b = (await svg.boundingBox())!;
+      return [b.width, b.height];
+    };
+    await expect(link).toBeVisible();
+    expect(await size()).toEqual([44, 44]);
+    // Regression guard: the tile was `width: 100%` of its box (235 px in the wide aside, 200 px here) until the fix.
+    await page.locator('[data-rail]').evaluate((el) => el.setAttribute('data-rail', 'false'));
+    expect(await size()).toEqual([44, 44]);
+    await page.locator('[data-rail]').evaluate((el) => el.setAttribute('data-rail', 'true'));
+    await link.evaluate((el) => {
+      el.parentElement!.style.width = '200px';
+    });
+    expect(await size()).toEqual([44, 44]);
+  });
+
   test('switched off in Darstellung, the clock is gone', async ({ page }) => {
     await clockOn(page);
     await ready(page, '/settings/appearance');
