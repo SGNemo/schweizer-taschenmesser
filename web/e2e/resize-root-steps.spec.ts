@@ -3,7 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 /**
  * Regression test for "root font steps" (tokens.css): above 1920 px the root font size changes in fixed steps
  * (16 px, 18 px from 2240 px, 20 px from 3000 px). A fluid root re-derived every rem size on each resize step
- * (overview drag 2000 -> 2560: 8 layouts + 12 style recalcs per step instead of 2 + 1).
+ * (overview drag 2000 -> 2560, this spec: the old fluid root measured ~5 layouts + ~6 style recalcs per step with
+ * 30 root sizes, the steps ~2.8 + ~2.1 with 2 root sizes; limit: 7 combined).
  *
  * Counts, not times: the numbers do not depend on the machine. Unseeded overview (every module on, a few calendar
  * events): the seeded build of e2e/perf/feel.spec.ts is too heavy for the app suite; the drag measures less
@@ -102,6 +103,7 @@ test('dragging the window above 1920 px changes the root font once and keeps lay
   console.log(`root-steps: font sizes ${[...fontSizes].join(',')}, per step`, perStep);
 
   expect.soft([...fontSizes].length, 'distinct root font sizes').toBeLessThanOrEqual(2);
-  expect.soft(perStep.layouts, 'layouts per step').toBeLessThanOrEqual(4);
-  expect.soft(perStep.styles, 'style recalcs per step').toBeLessThanOrEqual(4);
+  expect
+    .soft(perStep.layouts + perStep.styles, 'layouts + style recalcs per step')
+    .toBeLessThanOrEqual(7);
 });
