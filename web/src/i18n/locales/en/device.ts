@@ -150,6 +150,11 @@ export const device: Strings['device'] & DeviceStrings = {
     app: 'Nemo version',
     android: 'Android',
   },
+  specs: {
+    title: 'Specs',
+    threads: (n: number) => (n === 1 ? '1 core' : `${n} cores`),
+    memoryAbout: (gb: string) => `about ${gb}`,
+  },
   health: {
     title: 'Condition',
     battery: 'Battery condition',

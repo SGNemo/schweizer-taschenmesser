@@ -8,6 +8,7 @@ import { Button, PageHeader } from '@/ui';
 import { HeroFigure, HeroSlot } from '@/ui/identity';
 import DesktopFacts from '../components/DesktopFacts';
 import PhoneFacts from '../components/PhoneFacts';
+import { SpecsBlock } from '../components/Specs';
 import { StateScene } from '../components/StateScene';
 import { StatusCardLine } from '../components/StatusCardLine';
 import { useDeviceStatus } from '../useDeviceStatus';
@@ -17,7 +18,7 @@ import { tBackup } from '@/strings.backup';
 import { tDevice } from '@/strings.device';
 
 /**
- * `/device`: how this device is doing. On top a state scene (a band whose ground follows the state, a dial with one
+ * `/device`: how this device is doing. On top the device's specs as one compact block („Ausstattung“), then a state scene (a band whose ground follows the state, a dial with one
  * segment per line, the head's sentence and a link per line that needs a look), then the lines in four group cards. Every line is a link to the settings page where the
  * thing is set; nothing is switched here. The one action is "Backup herunterladen" under the backup lines (follow-up
  * 16 of 0b-8): it opens the settings' export form in a dialog (password recommended, readable file only as the
@@ -63,6 +64,11 @@ export default function StatusPage() {
       <div className={styles.page} data-testid="device-status" aria-busy={!ready}>
         {ready ? (
           <>
+            {/* What this device is, before how it is doing: processor, graphics, memory, mainboard, system. */}
+            <SpecsBlock
+              info={desktop ? live.info : null}
+              desktop={desktop && getPlatform().system.supported}
+            />
             <StateScene
               lines={groups.flatMap((g) => g.lines)}
               look={look}
