@@ -1,6 +1,7 @@
 // Lists the tests that only passed on their retry ("flaky") in the job summary of a GitHub Actions run, so a
-// retry is visible without opening the log (CI round 3, package 4). The retry itself is unchanged
-// (`retries` in the Playwright configs). Outside GitHub Actions (no GITHUB_STEP_SUMMARY) it does nothing.
+// retry is visible without opening the log (CI round 3, package 4). In pull requests such a test fails the run
+// (`failOnFlakyTests` in the Playwright configs); on develop, nightly and manual runs the retry still counts as a pass.
+// Outside GitHub Actions (no GITHUB_STEP_SUMMARY) it does nothing.
 import { appendFileSync } from 'node:fs';
 import { relative } from 'node:path';
 import type { Reporter, TestCase } from '@playwright/test/reporter';
@@ -32,7 +33,9 @@ export default class FlakySummaryReporter implements Reporter {
       [
         `### Retried tests: ${this.flaky.length}`,
         '',
-        'Green only on the retry: the run counts them as passed. Each one is a flaky test to fix (cause, not a longer timeout).',
+        process.env.GITHUB_EVENT_NAME === 'pull_request'
+          ? 'Green only on the retry: in a pull request this fails the run. Each one is a flaky test to fix (cause, not a longer timeout).'
+          : 'Green only on the retry: this run counts them as passed. Each one is a flaky test to fix (cause, not a longer timeout).',
         '',
         '| Test | Project | Title | First error |',
         '| --- | --- | --- | --- |',
