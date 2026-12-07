@@ -23,7 +23,8 @@ import { dismissNotices } from '../helpers';
  *    (41 ToDos, 5 invoices, 4 routines, the mail pile; a thing moved only by a bulk step counts 0),
  *  - `moduleSwitches`: route changes away from /planner and back (each change counts),
  *  - `rowsViewport…`, `rowsDom…`: thing and block rows (`[data-row]`) in the day view's card of today (sheet, line
- *    on top, „Noch ohne Tag“ below) on the first open – inside the viewport without scrolling, and in the DOM at all,
+ *    on top, „Noch ohne Tag“ below) on the first open – inside the viewport without scrolling, and drawn at all (in
+ *    the DOM and not inside a folded group's `hidden` body),
  *  - `rowsDomToday…`: of those, the rows in the DOM that belong to today itself (its things, appointments, routine
  *    turns) – without the „Noch ohne Tag“ foot, the line on top or anything of another day,
  *  - `tapsToFirstDone`: handles until the first thing is done in its module,
@@ -445,7 +446,12 @@ async function planner(page: Page) {
   // The board is read in steps: the room is complete once the routines group (package 2a: one folded line naming
   // today's routines) and the appointments are drawn.
   await expect(page.getByTestId('routines-toggle')).toContainText(`${ROUTINES.length} offen`);
-  await expect(page.getByTestId(`day-${TODAY}`).locator('[data-row]')).toHaveCount(2);
+  await expect(page.getByTestId(`day-${TODAY}`).locator('[data-row]:visible')).toHaveCount(2);
+  // „Noch ohne Tag“ (folded) is drawn last: wait for its head, so the figures read the whole room and not one of its
+  // steps (before, the count could run before the folded rows arrived and passed only then).
+  await expect(
+    page.getByRole('button', { name: /^Noch ohne Tag (aus|ein)klappen$/ }),
+  ).toBeVisible();
 }
 
 /** The overview of this week, as „Zur Woche“ of today's room opens it (complete once „Noch ohne Tag“ is drawn). */
@@ -520,13 +526,17 @@ async function dayViewRows(page: Page) {
   const card = page.getByTestId(`day-${TODAY}`).locator('xpath=..');
   return card.evaluate(
     (el, { bottom, today }) => {
-      const all = [...el.querySelectorAll<HTMLElement>('[data-row]')];
+      // Drawn rows: a folded group (`GroupedList`, „Noch ohne Tag“) keeps its rows in a `hidden` body – not drawn.
+      const drawn = (r: Element) => r.closest('[hidden]') === null;
+      const all = [...el.querySelectorAll<HTMLElement>('[data-row]')].filter(drawn);
       const inView = all.filter((r) => {
         const b = r.getBoundingClientRect();
         return r.offsetParent !== null && b.height > 0 && b.top >= 0 && b.bottom <= bottom;
       });
       // Today itself: the day's own group (its things, appointments, routine turns) – no line on top, no foot.
-      const own = el.querySelectorAll('[data-testid="day-' + today + '"] [data-row]').length;
+      const own = [...el.querySelectorAll('[data-testid="day-' + today + '"] [data-row]')].filter(
+        drawn,
+      ).length;
       return { dom: all.length, viewport: inView.length, today: own };
     },
     { bottom, today: TODAY },
