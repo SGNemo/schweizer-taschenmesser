@@ -182,7 +182,18 @@ export function AreaFrame({
   const routeKey = route ?? manifest?.id;
   const roomKey = routeKey && stage ? `${routeKey}@${phone ? 'phone' : 'wide'}` : undefined;
   // The hold restarts for every route (and layout), so the room is measured only once that route's page is there.
-  const [figureHold, setPageLoading] = useFigureHold(roomKey);
+  const [figureHold, setFigureLoading] = useFigureHold(roomKey);
+  // The page's chunk is still loading: the frame keeps its default figure back (the pending shape holds the place),
+  // since a page that brings its own figure claims the slot only once it is there. Before, the default ("Kontostand")
+  // painted for a moment and then gave way to the page's ("Noch frei"): a tap on it was lost with it.
+  const [pageLoading, setPageLoadingState] = useState(false);
+  const setPageLoading = useCallback(
+    (loading: boolean) => {
+      setFigureLoading(loading);
+      setPageLoadingState(loading);
+    },
+    [setFigureLoading],
+  );
   // A page whose head still waits for a late read keeps the room too (`useKeepHeadRoom`); its own flag, so it never
   // clears the chunk's loading or the other way round.
   const [keptRoom, setKeptRoom] = useState(false);
@@ -229,7 +240,7 @@ export function AreaFrame({
   const figure = (
     <div className={styles.figure} data-testid="module-figure">
       <div className={styles.target} ref={setFigure} />
-      {headline && !claimed('figure') ? (
+      {headline && !claimed('figure') && !pageLoading ? (
         <div data-testid="module-headline">
           <HeroFigure
             label={headline.label}
@@ -239,7 +250,7 @@ export function AreaFrame({
             sensitive={headline.sensitive}
           />
         </div>
-      ) : headlinePending ? (
+      ) : headlinePending || (headline && !claimed('figure')) ? (
         // U01: an empty figure of the same shape holds the place until the number is there.
         <div
           className={styles.figurePending}

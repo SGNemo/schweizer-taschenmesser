@@ -8,7 +8,7 @@ _[Gesamt-Index](../../MANUAL-TESTS.md)_
 |---|---|---|
 | [App: Installation und Update](app-installation-und-update.md) | 3 | RL-R3–RL-R5 |
 | [Logo und Icons](logo-und-icons.md) | 1 |  |
-| [Darstellung](darstellung.md) | 2 |  |
+| [Darstellung](darstellung.md) | 8 | HK-1–HK-6 |
 | [Sprache](sprache.md) | 1 |  |
 | [Übersicht](uebersicht.md) | 2 | HS-H1–HS-H3 |
 | [Einstellungen](einstellungen.md) | 2 |  |
