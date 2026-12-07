@@ -520,6 +520,25 @@ describe('music page', () => {
     expect(screen.getByTestId('module-frame').className).not.toMatch(/held/);
   });
 
+  it('connected: "not connected" never shows while the status is still being read, not even after the hold (0b-8)', async () => {
+    await connect();
+    // The hold ends at once, as on a slow device whose status read outlasts the bound.
+    holdBound.ms = 0;
+    const seen: string[] = [];
+    const watcher = new MutationObserver(() => {
+      if (document.querySelector('[data-testid="music-empty"]')) seen.push('music-empty');
+    });
+    watcher.observe(document.body, { subtree: true, childList: true });
+    try {
+      await renderPage();
+      await screen.findByTestId('music-now');
+      expect(seen).toEqual([]);
+    } finally {
+      watcher.disconnect();
+      holdBound.ms = undefined;
+    }
+  });
+
   it('not connected: the calm next step shows once the status is read, without waiting', async () => {
     await renderPage();
     await screen.findByTestId('music-empty');
