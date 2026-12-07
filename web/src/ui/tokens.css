@@ -814,9 +814,19 @@
   }
 }
 
-/* Large monitors: the root grows from 16 px (≤ 1920 px wide) to 20 px (≥ 3440 px wide) so type, sidebar and pages keep their proportion to the screen. Everything is rem. The text-size setting below overrides it. */
+/* Large monitors: the root grows in fixed steps, 16 px up to 2239 px wide, 18 px from 2240 px, 20 px from 3000 px, so type, sidebar and pages keep their proportion to the screen. Everything is rem. Steps, not a fluid size: a fluid root re-derives every rem size on each resize step (window drags got ~8× slower above 1920 px). The boundaries lie deliberately off common widths (1920, 2560, 3440), so a usual monitor never sits on a step and a drag crosses one at most twice. The text-size setting below overrides it (higher specificity, declared after). */
 :root {
-  font-size: clamp(1rem, 1rem + (100vw - 1920px) * 0.0026, 1.25rem);
+  font-size: 100%; /* 16 px */
+}
+@media (min-width: 2240px) {
+  :root {
+    font-size: 112.5%; /* 18 px */
+  }
+}
+@media (min-width: 3000px) {
+  :root {
+    font-size: 125%; /* 20 px */
+  }
 }
 
 /* Device-local settings (Einstellungen → Darstellung): text size 14.4 → 24 px (everything is rem), density. */

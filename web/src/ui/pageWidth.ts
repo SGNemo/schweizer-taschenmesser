@@ -38,7 +38,7 @@ export function createPageWidthStore(): PageWidthStore {
 export const PageWidthContext = createContext<PageWidthStore | undefined>(undefined);
 
 const never = () => () => undefined;
-/** Pixel size of 1 rem; the root size grows with the screen (16 px up to 1920 px, 20 px at 3440 px). */
+/** Pixel size of 1 rem; the root size grows with the screen in steps (16 px, 18 px from 2240 px, 20 px from 3000 px wide). */
 const remPx = () => Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 
 /**
