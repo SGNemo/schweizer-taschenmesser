@@ -49,18 +49,21 @@ export function OverlayScroll({
   }, []);
 
   useEffect(() => {
-    measure();
     const el = viewport.current;
     if (!el) return;
-    // Folding a group or switching the language changes the content's height; a window resize the area's.
-    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : undefined;
-    ro?.observe(el);
-    if (inner.current) ro?.observe(inner.current);
-    window.addEventListener('resize', measure);
-    return () => {
-      ro?.disconnect();
-      window.removeEventListener('resize', measure);
-    };
+    // Folding a group or switching the language changes the content's height; a window resize the area's. The
+    // observer's first callback comes after the next layout, so the first measurement reads a laid-out page: a
+    // measurement right here forced a layout of the whole page while the sidebar switched from the rail to the wide
+    // bar on a jump to fullscreen (167 ms at 4× CPU, fix "fullscreen in three steps", 2026-12).
+    if (typeof ResizeObserver !== 'function') {
+      measure();
+      window.addEventListener('resize', measure);
+      return () => window.removeEventListener('resize', measure);
+    }
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    if (inner.current) ro.observe(inner.current);
+    return () => ro.disconnect();
   }, [measure]);
 
   const drag = useRef<{ y: number; top: number } | null>(null);

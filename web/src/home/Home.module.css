@@ -39,10 +39,14 @@
 .grid[data-packed] > .widget > section {
   flex-grow: 1;
 }
-/* As wide as the grid, no height (`usePackedGrid`): its size changes with the width only. */
+/* As wide as the grid, no height (`usePackedGrid`): its size changes with the width only. Its `outline-offset` (it has no
+   outline, so it shows nothing) names the container step the page is in: one value per `@container page` step of the grid,
+   so the packer (`masonry.ts`) can tell, without taking any card's placement off, that no column count or span changed.
+   Not inherited, set on nothing else: the cards are not restyled by it. */
 .widthProbe {
   height: 0;
   align-self: stretch;
+  outline-offset: 0px;
 }
 /* Build-up (`masonry.ts`): a card that mounts is laid out but not painted until every card of its step has its
    content, so they appear together at their own heights; nothing inside may set `visibility: visible`. The row
@@ -52,7 +56,9 @@
 .grid[data-settling] ~ .after {
   visibility: hidden;
 }
-/* The column count follows the width of the page container (also in a narrow window). */
+/* The column count follows the width of the page container (also in a narrow window). A new `@container page` step
+   that sets columns, a span or `display` of a grid child needs a `.widthProbe` step too (after the `.dense` steps
+   below): the packer reads spans and columns again only when that value or a class changes (`masonry.ts`). */
 @container page (min-width: 44rem) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -113,6 +119,48 @@
 @container page (min-width: 120rem) {
   .dense {
     grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+/* The probe's container steps (`.widthProbe` above): one per step of the grid and size-class rules above, in ascending
+   order (the last step that matches wins), after the grid's own steps. */
+@container page (min-width: 36rem) {
+  .widthProbe {
+    outline-offset: 1px;
+  }
+}
+@container page (min-width: 44rem) {
+  .widthProbe {
+    outline-offset: 2px;
+  }
+}
+@container page (min-width: 56rem) {
+  .widthProbe {
+    outline-offset: 3px;
+  }
+}
+@container page (min-width: 70rem) {
+  .widthProbe {
+    outline-offset: 4px;
+  }
+}
+@container page (min-width: 76rem) {
+  .widthProbe {
+    outline-offset: 5px;
+  }
+}
+@container page (min-width: 95rem) {
+  .widthProbe {
+    outline-offset: 6px;
+  }
+}
+@container page (min-width: 96rem) {
+  .widthProbe {
+    outline-offset: 7px;
+  }
+}
+@container page (min-width: 120rem) {
+  .widthProbe {
+    outline-offset: 8px;
   }
 }
 /* Edit mode in the cockpit: the tools sit in a small row where the page header would be. */

@@ -12,9 +12,14 @@ const seen = new WeakSet<HTMLElement>();
 
 /** Columns of a grid as laid out right now (its `grid-template-columns` tracks); at least one. */
 export function gridColumns(grid: HTMLElement): number {
+  return trackCount(grid) ?? 1;
+}
+
+/** The grid's column tracks, or null when it is not laid out (no tracks resolved, e.g. inside a hidden ancestor). */
+function trackCount(grid: HTMLElement): number | null {
   const tracks = getComputedStyle(grid).gridTemplateColumns.trim();
-  // Not laid out (no tracks resolved, e.g. inside a hidden ancestor): one column, so the first step stays small.
-  if (!tracks || tracks === 'none' || tracks.includes('(')) return 1;
+  // Not laid out: `gridColumns` takes one column, so the first step stays small.
+  if (!tracks || tracks === 'none' || tracks.includes('(')) return null;
   return tracks.split(/\s+/).length;
 }
 
@@ -198,6 +203,77 @@ function writePlaces(
   });
 }
 
+/** The natural layout a pack works from: the shown children, their CSS spans and the grid's columns. */
+interface Natural {
+  kids: HTMLElement[];
+  natural: Pick<PackItem, 'span' | 'full'>[];
+  cols: number;
+}
+
+/**
+ * What the slow path read (`readNatural`), kept for the packs after it. A key holds the probe's container step and the
+ * grid's classes (and for a child its own classes and inline `display`/`hidden`): spans, `display: none` and the
+ * column count only change with a container step or a class (`Home.module.css`), not on every width. A new child, a
+ * class or a step that changed misses, and that pack reads everything again.
+ */
+const gridReads = new WeakMap<HTMLElement, { key: string; cols: number }>();
+const childReads = new WeakMap<
+  HTMLElement,
+  { key: string; shown: boolean } & Pick<PackItem, 'span' | 'full'>
+>();
+const childKey = (base: string, el: HTMLElement) =>
+  `${base}|${el.className}|${el.hidden}|${el.style.display}`;
+
+/** The cached natural layout, or null when one key misses. */
+function cachedNatural(grid: HTMLElement, children: readonly HTMLElement[], base: string) {
+  const g = gridReads.get(grid);
+  if (!g || g.key !== base) return null;
+  const read: Natural = { kids: [], natural: [], cols: g.cols };
+  for (const el of children) {
+    const c = childReads.get(el);
+    if (!c || c.key !== childKey(base, el)) return null;
+    if (!c.shown) continue;
+    read.kids.push(el);
+    read.natural.push({ span: c.span, full: c.full });
+  }
+  return read;
+}
+
+/**
+ * The natural layout read from the CSS, without the inline placement (one pass): take it off, read, put it back. With
+ * it on, places written for more columns (before the window got narrower) would add implicit columns (cards with a
+ * fixed row that overlap in it are put side by side), and the grid would count them as its own. `base` given: the
+ * reads are kept (`cachedNatural`). On one column nothing is put back (the packing is removed anyway).
+ */
+function readNatural(grid: HTMLElement, children: readonly HTMLElement[], base: string | null) {
+  const saved = children.map((el) => PACK_PROPS.map((prop) => el.style.getPropertyValue(prop)));
+  for (const el of children) for (const prop of PACK_PROPS) el.style.removeProperty(prop);
+  const read: Natural = { kids: [], natural: [], cols: 1 };
+  const reads = children.map((el) => {
+    const cs = getComputedStyle(el);
+    return { shown: cs.display !== 'none', ...cssSpan(cs.gridColumnStart, cs.gridColumnEnd) };
+  });
+  reads.forEach(({ shown, ...span }, i) => {
+    if (!shown) return;
+    read.kids.push(children[i]!);
+    read.natural.push(span);
+  });
+  const tracks = trackCount(grid);
+  read.cols = tracks ?? 1;
+  // Not laid out: nothing kept, or its one column would stand for this step until a class changes.
+  if (base !== null && tracks !== null) {
+    gridReads.set(grid, { key: base, cols: tracks });
+    children.forEach((el, i) => childReads.set(el, { key: childKey(base, el), ...reads[i]! }));
+  }
+  if (read.cols >= 2)
+    children.forEach((el, i) =>
+      PACK_PROPS.forEach((prop, k) => {
+        if (saved[i]![k]) el.style.setProperty(prop, saved[i]![k]!);
+      }),
+    );
+  return read;
+}
+
 /**
  * Packs the grid (`pack.ts`) and returns the rounds it took (0: one column, the packing removed). Each round reads
  * everything (heights), then writes. The rule it keeps: the rows written for a card always come from its height
@@ -205,35 +281,43 @@ function writePlaces(
  * 1. The spans that do not depend on heights (size class, `widenedSpans`) are put on first, so the result does not
  *    depend on an earlier layout (another window width, an earlier pack).
  * 2. A round packs with every rule; when its spans are the ones the heights were measured at, it is final. Else (a card
- *    takes dead space, so its height changes) it writes them and measures again.
+ *    takes dead space, so its height changes) it writes them and measures again (or takes the heights measured at the
+ *    places written before, when it comes back to their spans).
  * 3. After `PACK_ROUNDS` rounds without agreement the dead-space widening is left out for this pack: put on the plain
  *    spans, measure, pack once more (those spans never depend on heights, so it agrees).
+ * Forced layouts (resize, phase 2): every read after a write lays the page out again. A pack writes first (the stretch
+ * off), then reads everything in one go, then writes. With `probe` (`usePackedGrid`) the CSS spans and the columns are
+ * kept by the probe's container step and the classes, so the common pack (the same step, the same spans as the last
+ * pack) lays out once, or twice with a widened card (its plain span is measured); without it they are read every pack.
  */
-export function packElement(grid: HTMLElement, complete: boolean): number {
-  const kids = (Array.from(grid.children) as HTMLElement[]).filter(
-    (el) => getComputedStyle(el).display !== 'none',
-  );
-  // Heights are read without the stretch; the final write puts it back (same task, never painted without it).
-  for (const el of kids) el.style.removeProperty(FILL_PROP);
-  // The CSS span and the grid's own columns, without the inline placement (one pass): take it off, read, put it back.
-  // With it on, places written for more columns (before the window got narrower) would add implicit columns (cards
-  // with a fixed row that overlap in it are put side by side), and the grid would count them as its own.
-  const saved = kids.map((el) => PACK_PROPS.map((prop) => el.style.getPropertyValue(prop)));
-  for (const el of kids) for (const prop of PACK_PROPS) el.style.removeProperty(prop);
-  const natural = kids.map((el) => {
-    const cs = getComputedStyle(el);
-    return cssSpan(cs.gridColumnStart, cs.gridColumnEnd);
-  });
-  const cols = gridColumns(grid);
+export function packElement(
+  grid: HTMLElement,
+  complete: boolean,
+  probe: HTMLElement | null = null,
+): number {
+  return packRun(grid, complete, probe, null);
+}
+
+function packRun(
+  grid: HTMLElement,
+  complete: boolean,
+  probe: HTMLElement | null,
+  parts: Element[] | null,
+): number {
+  const children = Array.from(grid.children) as HTMLElement[];
+  // Write first: heights are read without the stretch; the final write puts it back (same task, never painted
+  // without it).
+  for (const el of children) el.style.removeProperty(FILL_PROP);
+  // One read phase: the container step, the content to watch, the natural layout (kept: no read), gap and heights.
+  const base = probe ? `${getComputedStyle(probe).outlineOffset}|${grid.className}` : null;
+  if (parts) for (const el of children) contentOf(el, parts);
+  const { kids, natural, cols } =
+    (base !== null ? cachedNatural(grid, children, base) : null) ??
+    readNatural(grid, children, base);
   if (cols < 2) {
     clearPack(grid);
     return 0;
   }
-  kids.forEach((el, i) =>
-    PACK_PROPS.forEach((prop, k) => {
-      if (saved[i]![k]) el.style.setProperty(prop, saved[i]![k]!);
-    }),
-  );
   const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
   const measure = () => kids.map((el) => el.getBoundingClientRect().height);
   const pack = (heights: number[], deadSpace = true) =>
@@ -250,21 +334,31 @@ export function packElement(grid: HTMLElement, complete: boolean): number {
   let measuredAt = spansOf(plain);
   // Measured where the written places do not fit these columns (a narrower window) or have other spans: put the plain
   // ones on and measure there.
-  const fits = kids.every((el) => {
+  const written = writtenSpans(kids);
+  const fits = kids.every((el, i) => {
     const start = Number(el.style.gridColumnStart);
-    const span = Number(/span\s+(\d+)/.exec(el.style.gridColumnEnd)?.[1] ?? NaN);
-    return start >= 1 && start + span - 1 <= cols;
+    return start >= 1 && start + written[i]! - 1 <= cols;
   });
-  if (!fits || !sameSpans(writtenSpans(kids), measuredAt)) {
+  // The heights measured at the written spans (they fit): a card's height follows its own span alone (its width; the
+  // stretch is off, it stands at the top of its cell). A round that comes back to those spans (the widening of the
+  // last pack, the common case while the width changes) takes them instead of writing and measuring them again.
+  const atWritten = fits ? { spans: written, heights } : null;
+  if (!fits || !sameSpans(written, measuredAt)) {
     write(plain);
     heights = measure();
   }
   for (let round = 1; round <= PACK_ROUNDS; round++) {
     const places = pack(heights);
-    const agreed = sameSpans(spansOf(places), measuredAt);
+    const spans = spansOf(places);
+    const agreed = sameSpans(spans, measuredAt);
+    if (!agreed && atWritten && sameSpans(spans, atWritten.spans)) {
+      measuredAt = spans;
+      heights = atWritten.heights;
+      continue;
+    }
     write(places, agreed);
     if (agreed) return round;
-    measuredAt = spansOf(places);
+    measuredAt = spans;
     heights = measure();
   }
   write(plain);
@@ -272,20 +366,31 @@ export function packElement(grid: HTMLElement, complete: boolean): number {
   return PACK_ROUNDS + 1;
 }
 
+/** Elements inside a card known to be (true) or not to be a `display: contents` wrapper: a wrapper's display is fixed while its class stays. */
+const contentsWrapper = new WeakMap<Element, { cls: string; contents: boolean }>();
+function isContents(el: Element): boolean {
+  const cls = el.className;
+  let known = contentsWrapper.get(el);
+  if (known?.cls !== cls) {
+    known = { cls, contents: getComputedStyle(el).display === 'contents' };
+    contentsWrapper.set(el, known);
+  }
+  return known.contents;
+}
+
 /**
- * The parts of a card that have a box and are not stretched: the children of its `Card`, and through a wrapper
- * with `display: contents` (no box, a ResizeObserver never reports it: the ToDo and bookmark widgets) its children.
+ * The parts of a card that have a box and are not stretched (added to `parts`): the children of its `Card`, and through
+ * a wrapper with `display: contents` (no box, a ResizeObserver never reports it: the ToDo and bookmark widgets) its
+ * children. Read in a pack's read phase; only an element not seen before is read at all.
  */
-function contentOf(card: Element): Element[] {
-  const parts: Element[] = [];
+function contentOf(card: Element, parts: Element[]): void {
   const walk = (el: Element, depth: number) => {
     for (const child of Array.from(el.children)) {
-      if (depth < 3 && getComputedStyle(child).display === 'contents') walk(child, depth + 1);
+      if (depth < 3 && isContents(child)) walk(child, depth + 1);
       else parts.push(child);
     }
   };
   if (card.firstElementChild) walk(card.firstElementChild, 0);
-  return parts;
 }
 
 /** True when a packed card's new size is the height it was stretched to: nothing to pack again. */
@@ -298,8 +403,13 @@ function fitsItsCell(entry: ResizeObserverEntry, grid: HTMLElement): boolean {
 }
 
 /** Packs and notes the rounds it took on the grid (`data-pack-rounds`, for the seed specs). */
-function packSettled(grid: HTMLElement, complete: boolean) {
-  const rounds = String(packElement(grid, complete));
+function packSettled(
+  grid: HTMLElement,
+  complete: boolean,
+  probe: HTMLElement | null,
+  parts: Element[] | null = null,
+) {
+  const rounds = String(packRun(grid, complete, probe, parts));
   if (grid.getAttribute('data-pack-rounds') !== rounds)
     grid.setAttribute('data-pack-rounds', rounds);
 }
@@ -335,8 +445,8 @@ export function usePackedGrid(
   useLayoutEffect(() => {
     if (packedShape.current === shape) return;
     packedShape.current = shape;
-    if (grid && enabled) packSettled(grid, complete);
-  }, [grid, enabled, complete, shape]);
+    if (grid && enabled) packSettled(grid, complete, probe);
+  }, [grid, enabled, complete, probe, shape]);
   useLayoutEffect(() => {
     if (!grid) return;
     if (!enabled) {
@@ -344,7 +454,7 @@ export function usePackedGrid(
       return;
     }
     if (typeof ResizeObserver === 'undefined') {
-      packSettled(grid, complete);
+      packSettled(grid, complete, probe);
       return () => clearPack(grid);
     }
     let frame = 0;
@@ -364,9 +474,10 @@ export function usePackedGrid(
       });
     });
     const pack = () => {
-      packSettled(grid, complete);
-      for (const el of Array.from(grid.children))
-        for (const part of contentOf(el)) content.observe(part);
+      // the content to watch is collected in the pack's read phase (no read after its last write)
+      const parts: Element[] = [];
+      packSettled(grid, complete, probe, parts);
+      for (const part of parts) content.observe(part);
       if (!fresh) fresh = requestAnimationFrame(() => (fresh = 0));
     };
     pack();
