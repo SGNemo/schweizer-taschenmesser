@@ -74,6 +74,7 @@ Sources: [to-do app comparisons 2026](https://blog.toodledo.com/toodledo-vs-thin
 | D7 | Visual audit #17: check on a phone (820/412 px) that the bottom bar never covers the last list row (e.g. calendar month); the FAB goes with UI audit 4.0 package 0b-2 (rule 4), check it until then | Phone | S | low | UI audit 4.0 packages |
 | D8 | Visual audit #18: settings category list at 412 px – right-aligned status ("Aus", "Nicht eingerichtet") collides with the chevron, descriptions wrap unevenly; re-check after settings v3.1 | Phone polish | S | low | settings |
 | D9 | Readability Q16: performance spot check with seed `large` and the reading aid at 100 % (jsdom: 2 000 rows ≈ 7× render time) | Long lists | S | low | `core/text` |
+| D10 | Gerätestatus on the phone: fold whole groups whose lines are all fine or plain facts into one row ("Netzwerk · alles gut", tap to open); groups with a line that needs a look or is missing stay open. After #1351 and #1359 `p412--device` reads 1252 px, the old 915 px budget needs this (rows are already at the 44 px floor). Needs new DE + EN strings, a test for both states, a FOCUS-GUIDELINES check, then a lower budget from a CI run | Phone: fewer rows to read when all is well | S–M | low | `device` module, stimulus budget |
 
 ## Security (S)
 | Id | Idea | Benefit | Effort | Risk | Conflicts |
