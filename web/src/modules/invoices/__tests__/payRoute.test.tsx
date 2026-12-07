@@ -48,12 +48,18 @@ const snapshot = async () =>
         .map(async (x) => [x.name, await x.toArray()]),
     ),
   );
-/** The step once „Werte ausblenden“ is read (off): its open line and its prefilled sum show the amount. */
+/**
+ * The step once „Werte ausblenden“ is read (off): its open line and its prefilled sum show the amount. Both are
+ * awaited: the open line can show the amount (the view's reveal) while the switch is still being read, and the
+ * sum stays empty until then. Clearing that empty sum changes nothing, so the prefill would arrive after it and
+ * what the test types next would be appended to it (`84,3010`, more than is open: no payment).
+ */
 const findStep = async () => {
   const dialog = await screen.findByRole('dialog', { name: 'Stadtwerke bezahlt?' });
   await waitFor(() =>
     expect(within(dialog).getByTestId('pay-step-open')).toHaveTextContent(/84,30/),
   );
+  await waitFor(() => expect(within(dialog).getByLabelText(/Gezahlte Summe/)).toHaveValue('84,30'));
   return dialog;
 };
 const events: string[] = [];
