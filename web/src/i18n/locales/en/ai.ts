@@ -349,6 +349,12 @@ export const ai: Strings['ai'] & AiStrings = {
           ? `This provider has no model called “${model}”.`
           : 'This provider doesn’t have this model.',
       body: 'Check the spelling or pick a model from the list: in this chat’s settings or for the provider under Settings → AI.',
+      bodyFor: (provider: string) =>
+        `Choose a ${provider} model in the chat settings, or leave the field empty to use ${provider}’s default model.`,
+    },
+    ollamaDown: {
+      title: (host: string) => `Ollama can’t be reached at ${host}.`,
+      body: 'Start Ollama (open the Ollama app or run “ollama serve”), then try again. Or choose another provider for this chat.',
     },
     rateLimit: {
       title: 'The provider is slowing down requests.',

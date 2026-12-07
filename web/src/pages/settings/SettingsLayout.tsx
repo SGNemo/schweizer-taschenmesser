@@ -49,6 +49,7 @@ import { Breadcrumb, type Crumb } from './Breadcrumb';
 import { CATEGORY_LOOK, NAV_GROUPS } from './categoryLook';
 import { SettingsHead } from './components/SettingsHead';
 import { SettingsSearchSlot } from './searchSlot';
+import { useScrollRoom } from './scrollRoom';
 import { CategoryStatus } from './CategoryStatus';
 import { ModuleList, ModuleSettingsPage } from './ModuleSettingsPage';
 import { QuickBar, QuickInline } from './QuickBar';
@@ -804,6 +805,9 @@ export function SettingsLayout() {
   // Opened on the phone, it never reopens by itself after a turn to the desktop width and back (reset while
   // rendering, React's pattern for state that follows a prop).
   const [wasWide, setWasWide] = useState(wide);
+  // The sticky columns are as tall as the area that scrolls, not the window (see scrollRoom.ts).
+  const split = useRef<HTMLDivElement>(null);
+  useScrollRoom(split, wide);
   if (wasWide !== wide) {
     setWasWide(wide);
     if (wide) setSearchOpen(false);
@@ -835,7 +839,7 @@ export function SettingsLayout() {
         <SettingsSearch id={SEARCH_ID} onDone={searchDone} onEmptyEscape={closeSearch} />
       ) : null}
       {wide ? (
-        <div className={`${styles.split} ${showToc ? styles.splitToc : ''}`}>
+        <div ref={split} className={`${styles.split} ${showToc ? styles.splitToc : ''}`}>
           <div className={styles.navCol}>
             <SettingsSearch inNav />
             <CategoryNav />

@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import type { Playlist } from '@/core/connectors/types';
+import { randomId } from '@/core/db/util';
 import { settingsPath } from '@/core/settings/registry/paths';
 import { tMusicPage } from '@/strings.musicPage';
 import { tSpotify } from '@/strings.spotify';
+import { useUiStore } from '@/stores/ui';
 import {
   Button,
   EmptyState,
@@ -14,6 +16,7 @@ import {
   SkeletonRows,
   TextField,
 } from '@/ui';
+import { addFolder, moveToFolder, renameFolder } from '../folders';
 import { readAccount, readAllPlaylists } from '../library';
 import {
   isOwn,
@@ -24,22 +27,31 @@ import {
   type PlaylistSort,
   type PlaylistView,
 } from '../playlistFilter';
+import {
+  FolderDialog,
+  FolderSection,
+  TileFolderMenu,
+  useFolders,
+  type FolderTarget,
+} from './Folders';
 import { PlaylistDialog } from './PlaylistDialog';
 import { Tile } from './Tile';
 import type { PlayerApi } from './types';
 import styles from '../routes/music.module.css';
+import folderStyles from './Folders.module.css';
 
 const CONNECTIONS = settingsPath('verbindungen');
 
 /**
  * The playlists tab: every playlist of the account (own and followed, up to 1000) as cover tiles, with a search over
  * name and description, a filter (Alle / Eigene / Gefolgte) and a sort. A tap opens the playlist; "Neue Playlist" makes
- * one (feature "Playlists bearbeiten"). Filter and sort stay on this device; the names are read on request and kept
- * only while the page is open.
+ * one (feature "Playlists bearbeiten"). Folders („Neuer Ordner“, ⋯ on a tile) group playlists above the loose tiles.
+ * Filter, sort and folders stay on this device; the names are read on request and kept only while the page is open.
  */
 export function PlaylistsView({ api }: { api: PlayerApi }) {
   const tm = tMusicPage.use();
   const tx = tSpotify.use();
+  const toast = useUiStore((s) => s.toast);
   const { source, ctx, features } = api.np;
   const canList = features.includes('playlists') && !!source.playlists;
   const canCreate = features.includes('playlistEdit') && !!source.createPlaylist;
@@ -50,6 +62,8 @@ export function PlaylistsView({ api }: { api: PlayerApi }) {
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
   const [round, setRound] = useState(0);
+  const [folders, updateFolders] = useFolders();
+  const [folderTarget, setFolderTarget] = useState<FolderTarget | null>(null);
 
   useEffect(() => {
     if (!canList) return;
@@ -78,6 +92,30 @@ export function PlaylistsView({ api }: { api: PlayerApi }) {
     [all, view, query, me],
   );
   const narrowed = shown.length !== all.length;
+  const byId = useMemo(() => new Map(all.map((p) => [p.id, p])), [all]);
+  const shownIds = useMemo(
+    () => (narrowed ? new Set(shown.map((p) => p.id)) : null),
+    [narrowed, shown],
+  );
+  // A playlist in a folder is shown there, not again among the tiles.
+  const inFolder = useMemo(() => new Set(folders.flatMap((f) => f.playlists)), [folders]);
+  const loose = useMemo(() => shown.filter((p) => !inFolder.has(p.id)), [shown, inFolder]);
+
+  const saveFolder = (name: string) => {
+    const target = folderTarget;
+    setFolderTarget(null);
+    if (target?.kind === 'rename') {
+      updateFolders((f) => renameFolder(f, target.folder.id, name));
+      return;
+    }
+    const id = randomId();
+    updateFolders((f) => addFolder(f, name, id));
+    if (target?.playlist) {
+      const playlist = target.playlist;
+      updateFolders((f) => moveToFolder(f, playlist.id, id));
+      toast(tm.movedTo(name.trim()));
+    }
+  };
 
   if (!canList)
     return (
@@ -102,12 +140,20 @@ export function PlaylistsView({ api }: { api: PlayerApi }) {
               : ''}
           </span>
         </div>
-        {canCreate ? (
-          <Button onClick={() => setCreating(true)}>
-            <Icon name="plus" size={18} />
-            {tm.newPlaylist}
-          </Button>
-        ) : null}
+        <div className={folderStyles.headActions}>
+          {Array.isArray(lists) && all.length > 0 ? (
+            <Button variant="secondary" onClick={() => setFolderTarget({ kind: 'new' })}>
+              <Icon name="folder" size={18} />
+              {tm.newFolder}
+            </Button>
+          ) : null}
+          {canCreate ? (
+            <Button onClick={() => setCreating(true)}>
+              <Icon name="plus" size={18} />
+              {tm.newPlaylist}
+            </Button>
+          ) : null}
+        </div>
       </div>
       {all.length > 0 ? (
         <div className={styles.libTools}>
@@ -164,30 +210,58 @@ export function PlaylistsView({ api }: { api: PlayerApi }) {
           </Button>
         </EmptyState>
       ) : (
-        <ul className={styles.grid} data-testid="music-lib-grid">
-          {shown.map((p) => (
-            <li key={p.id}>
-              <Tile
-                api={api}
-                title={p.name}
-                // The count first: on a narrow tile the end of the line is cut off.
-                sub={[
-                  p.trackCount !== undefined ? tm.tracks(p.trackCount) : undefined,
-                  p.owner && !isOwn(p, me ?? undefined) ? tm.byOwner(p.owner) : undefined,
-                  p.collaborative ? tm.shared : undefined,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-                cover={p}
-                alt={p.name}
-                onOpen={() =>
-                  api.open({ type: 'playlist', id: p.id, name: p.name, back: 'playlists' })
-                }
-              />
-            </li>
-          ))}
-        </ul>
+        <>
+          <FolderSection
+            api={api}
+            folders={folders}
+            update={updateFolders}
+            byId={byId}
+            shown={shownIds}
+            onRename={(folder) => setFolderTarget({ kind: 'rename', folder })}
+          />
+          {loose.length > 0 ? (
+            <ul className={styles.grid} data-testid="music-lib-grid">
+              {loose.map((p) => (
+                <li key={p.id} className={folderStyles.tileItem}>
+                  <Tile
+                    api={api}
+                    title={p.name}
+                    // The count first: on a narrow tile the end of the line is cut off.
+                    sub={[
+                      p.trackCount !== undefined ? tm.tracks(p.trackCount) : undefined,
+                      p.owner && !isOwn(p, me ?? undefined) ? tm.byOwner(p.owner) : undefined,
+                      p.collaborative ? tm.shared : undefined,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                    cover={p}
+                    alt={p.name}
+                    onOpen={() =>
+                      api.open({ type: 'playlist', id: p.id, name: p.name, back: 'playlists' })
+                    }
+                  />
+                  <TileFolderMenu
+                    playlist={p}
+                    folders={folders}
+                    update={updateFolders}
+                    onNewFor={(playlist) =>
+                      setFolderTarget({
+                        kind: 'new',
+                        playlist: { id: playlist.id, name: playlist.name },
+                      })
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </>
       )}
+      <FolderDialog
+        target={folderTarget}
+        onClose={() => setFolderTarget(null)}
+        onSave={saveFolder}
+      />
       {!canCreate && Array.isArray(lists) ? (
         // A quiet line under the tiles, not above them: it says once where the switch is, it does not ask.
         <p className={styles.note}>

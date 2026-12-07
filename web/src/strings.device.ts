@@ -152,6 +152,12 @@ export const deDevice = {
     app: 'Nemo-Version',
     android: 'Android',
   },
+  /** The compact block on top of the page: what this device is (processor, graphics, memory, mainboard, system). */
+  specs: {
+    title: 'Ausstattung',
+    threads: (n: number) => (n === 1 ? '1 Kern' : `${n} Kerne`),
+    memoryAbout: (gb: string) => `etwa ${gb}`,
+  },
   health: {
     title: 'Zustand',
     battery: 'Akku-Zustand',

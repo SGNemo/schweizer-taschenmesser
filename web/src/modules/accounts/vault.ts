@@ -16,8 +16,10 @@ import {
   sealJson,
   serializeHeader,
   unlockKeychain,
+  vaultSealName,
   type KeychainHeader,
 } from '@/core/crypto';
+import { getPlatform } from '@/core/platform';
 import type { Stored } from '@/core/db/types';
 import { now } from '@/core/time/now';
 import { entryRepo, vaultRepo } from './repo';
@@ -84,7 +86,33 @@ export async function createVault(
   if ((await readHeader()).state !== 'none') throw new VaultError('exists');
   const { header, dek } = await createKeychain(password, kdf);
   await vaultRepo.upsert(VAULT_RECORD_ID, { header: serializeHeader(header) });
+  // After a reset the record is a tombstone: `upsert` replaces its data but keeps it deleted, so bring it back.
+  if (!(await vaultRepo.get(VAULT_RECORD_ID))) await vaultRepo.restore(VAULT_RECORD_ID);
   start(header, dek);
+}
+
+/** How many entries a reset deletes (ciphertext rows, readable while locked). */
+export const entryCount = (): Promise<number> => entryRepo.active().count();
+
+/**
+ * „Tresor zurücksetzen“ for a forgotten master password (or a vault that cannot be read): deletes every entry and the
+ * vault itself, as tombstones, so every synced device drops them too. It never opens anything: there is no way around
+ * the master password. The next `createVault` makes a new vault id and a new data key, so nothing of the old vault
+ * can be read with the new password (a restored old record stays `undecryptable`). Also drops this device's
+ * biometric seal and locks (which ends every browser-extension session).
+ */
+export async function resetVault(): Promise<void> {
+  const found = await readHeader();
+  lockVault();
+  resetAttempts();
+  if (found.state === 'ready') {
+    await getPlatform()
+      .biometrics.remove(vaultSealName(found.header.vaultId))
+      .catch(() => undefined);
+  }
+  const ids = (await entryRepo.active().toArray()).map((r) => r.id);
+  if (ids.length > 0) await entryRepo.removeMany(ids);
+  if (await vaultRepo.get(VAULT_RECORD_ID)) await vaultRepo.remove(VAULT_RECORD_ID);
 }
 
 export async function unlockVault(password: string): Promise<void> {

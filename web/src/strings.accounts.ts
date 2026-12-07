@@ -43,6 +43,23 @@ export const deAccounts = {
     lockNow: 'Sperren',
     locked: 'Tresor gesperrt.',
   },
+  /** „Master-Passwort vergessen?“: the vault is deleted with every entry; there is no way around the password. */
+  reset: {
+    forgot: 'Master-Passwort vergessen?',
+    open: 'Tresor zurücksetzen',
+    title: 'Tresor zurücksetzen?',
+    noWayBack:
+      'Ohne Master-Passwort kann niemand deine Einträge öffnen – auch Nemo nicht. Es gibt keinen anderen Weg zurück.',
+    entries: (n: number) =>
+      n === 0
+        ? 'Der Tresor ist leer. Er wird gelöscht, auf diesem Gerät und auf allen Geräten, die mit ihm synchronisieren.'
+        : `${n === 1 ? 'Dein Eintrag wird' : `Alle ${n} Einträge werden`} gelöscht, auf diesem Gerät und auf allen Geräten, die mit ihm synchronisieren. Das lässt sich nicht rückgängig machen.`,
+    biometric:
+      'Das Entsperren per Fingerabdruck oder Windows Hello wird auf diesem Gerät ausgeschaltet.',
+    next: 'Danach legst du einen neuen Tresor mit neuem Master-Passwort an. Fällt dir das Passwort doch noch ein, brich hier ab.',
+    confirm: 'Tresor löschen',
+    done: 'Tresor gelöscht. Lege jetzt ein neues Master-Passwort fest.',
+  },
   add: 'Zugang eintragen',
   edit: 'Zugang bearbeiten',
   head: {

@@ -9,6 +9,7 @@ import {
   type BiometricUnlockResult,
 } from '../biometric';
 import { unlockVault, VaultError } from '../vault';
+import { ResetVaultDialog } from './ResetVaultDialog';
 import styles from '../accounts.module.css';
 import { tAccounts } from '@/strings.accounts';
 
@@ -17,6 +18,7 @@ export function LockScreen() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [bio, setBio] = useState<BiometricStatus>();
+  const [resetting, setResetting] = useState(false);
   const prompted = useRef(false);
   const root = useRef<HTMLDivElement>(null);
   // `data-autofocus` is read by Dialog only; the lock screen is a page, so it focuses its field itself:
@@ -100,6 +102,11 @@ export function LockScreen() {
       {bio?.enrolled ? (
         <Button onClick={() => void unlockWithBiometric()}>{tAccounts.biometric.unlock}</Button>
       ) : null}
+      {/* Quiet on purpose: it deletes, it never opens (no way around the master password). */}
+      <Button variant="ghost" onClick={() => setResetting(true)}>
+        {tAccounts.reset.forgot}
+      </Button>
+      <ResetVaultDialog open={resetting} onClose={() => setResetting(false)} />
     </div>
   );
 }

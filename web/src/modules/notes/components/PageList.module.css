@@ -51,6 +51,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-1);
+  /* The ⋯ keeps a gap to the row's edge (it sat flush against it and against the open page's recess). */
+  padding-inline-end: var(--space-1);
   border-bottom: 1px solid var(--border);
   border-radius: var(--radius-sm);
 }
@@ -129,6 +131,8 @@
 .cards .row {
   position: relative;
   align-items: stretch;
+  /* The ⋯ sat in the sheet's rounded corner; this keeps it inside, clear of the edge. */
+  padding-block-start: var(--space-1);
   border: 0;
   border-radius: var(--radius-md);
   background: var(--surface-2);

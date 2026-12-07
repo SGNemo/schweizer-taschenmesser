@@ -159,3 +159,37 @@ test('desktop: condition – battery wear and unexpected restarts as a time and 
   await expect(page.getByTestId('device-battery-health')).toContainText('85 %');
   await expect(page.getByTestId('device-crashes')).toContainText('Stoppcode 0x0000009F');
 });
+
+test('desktop: the specs block is the first section, above the state scene, with processor, graphics, memory, mainboard and system', async ({
+  page,
+}) => {
+  test.skip(isPhone(page), 'the PC specs exist in the desktop app only');
+  await page.addInitScript(() => localStorage.setItem('__tmPlatformKind', 'desktop'));
+  await enable(page, 'device');
+  await ready(page, '/device');
+  const specs = page.getByTestId('device-specs');
+  await expect(specs).toContainText('Beispiel-Prozessor 3000');
+  await expect(specs).toContainText('Beispiel Mainboard B650');
+  for (const label of ['Prozessor', 'Grafik', 'Arbeitsspeicher', 'Mainboard', 'System'])
+    await expect(specs.getByText(label, { exact: true })).toBeVisible();
+  const first = page.getByTestId('device-status').locator('section').first();
+  await expect(first).toHaveAttribute('data-testid', 'device-specs');
+  const specsBox = await specs.boundingBox();
+  const sceneBox = await page.getByTestId('device-scene').boundingBox();
+  expect(specsBox!.y).toBeLessThan(sceneBox!.y);
+});
+
+test('phone: the specs block shows processor, memory and Android, and no mainboard', async ({
+  page,
+}) => {
+  test.skip(!isPhone(page), 'the phone estimates are for the phone layout');
+  await enable(page, 'device');
+  await ready(page, '/device');
+  const specs = page.getByTestId('device-specs');
+  await expect(specs).toBeVisible();
+  await expect(specs.getByText('Prozessor', { exact: true })).toBeVisible();
+  await expect(specs.getByText('Arbeitsspeicher', { exact: true })).toBeVisible();
+  await expect(specs.getByText('System', { exact: true })).toBeVisible();
+  await expect(specs).toContainText('Android');
+  await expect(specs).not.toContainText('Mainboard');
+});

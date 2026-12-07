@@ -6,13 +6,16 @@ import {
   LIVE_POINTS,
   androidVersion,
   batteryWear,
+  browserSpecs,
   connection,
   driveViews,
+  gpuName,
   passport,
   passportText,
   percentOf,
   pushPoint,
   ramSummary,
+  specs,
   topPrograms,
   totalRates,
   uptimeParts,
@@ -32,6 +35,11 @@ const iface = (over: Partial<NetIface>): NetIface => ({
   downBytesPerSec: 100,
   upBytesPerSec: 10,
   ...over,
+});
+const specLabels = () => ({
+  ...tDevice.passport,
+  ...tDevice.specs,
+  cores: tDevice.live.cores,
 });
 const labels = () => ({ ...tDevice.passport, cores: tDevice.live.cores });
 
@@ -192,5 +200,65 @@ describe('battery wear', () => {
     expect(batteryWear(50_000, 20_000)).toEqual({ percent: 40, state: 'weak' });
     expect(batteryWear(50_000, 52_000)).toEqual({ percent: 100, state: 'good' });
     expect(batteryWear(0, 1)).toBeNull();
+  });
+});
+
+describe('specs block', () => {
+  it('lists processor, graphics, memory, mainboard, system in this order', async () => {
+    const info = await createFakeSystem().info();
+    const ids = specs(info, specLabels()).map((f) => f.id);
+    expect(ids).toEqual(['cpu', 'gpu-0', 'gpu-1', 'ram', 'board', 'os']);
+  });
+  it('leaves out a missing mainboard', async () => {
+    const info = await createFakeSystem().info();
+    const bare = { ...info, hardware: { ...info.hardware, board: null } };
+    const ids = specs(bare, specLabels()).map((f) => f.id);
+    expect(ids).not.toContain('board');
+    expect(ids).toEqual(['cpu', 'gpu-0', 'gpu-1', 'ram', 'os']);
+  });
+  it('never names a network, an adapter or an address', async () => {
+    const info = await createFakeSystem().info();
+    const text = specs(info, specLabels())
+      .map((f) => `${f.label} ${f.value}`)
+      .join('\n');
+    for (const canary of ['192.168', '172.20', '2001:db8', 'Beispiel-WLAN', 'WLAN', 'vEthernet'])
+      expect(text).not.toContain(canary);
+    for (const n of info.network) {
+      expect(text).not.toContain(n.name);
+      for (const ip of n.ipv4) expect(text).not.toContain(ip);
+    }
+  });
+});
+
+describe('phone specs', () => {
+  const ua =
+    'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36';
+  it('says what the WebView tells, as estimates, and has no mainboard', () => {
+    const facts = browserSpecs(
+      {
+        userAgent: ua,
+        threads: 8,
+        memoryGb: 8,
+        gpu: 'ANGLE (Qualcomm, Adreno (TM) 740, OpenGL ES 3.2)',
+      },
+      specLabels(),
+    );
+    const by = Object.fromEntries(facts.map((f) => [f.id, f.value]));
+    expect(by.cpu).toBe('8 Kerne');
+    expect(by['gpu-0']).toBe('Adreno (TM) 740');
+    expect(by.ram).toBe('etwa 8 GB');
+    expect(by.os).toBe('Android 14');
+    expect(facts.map((f) => f.id)).not.toContain('board');
+  });
+  it('gives nothing for empty input', () => {
+    expect(browserSpecs({ userAgent: '' }, specLabels())).toEqual([]);
+  });
+  it('cleans a WebGL renderer name', () => {
+    expect(
+      gpuName(
+        'ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 (0x00002786) Direct3D11 vs_5_0 ps_5_0, D3D11)',
+      ),
+    ).toBe('NVIDIA GeForce RTX 4070');
+    expect(gpuName('Adreno (TM) 740')).toBe('Adreno (TM) 740');
   });
 });

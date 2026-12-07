@@ -1,9 +1,10 @@
+import { liveQuery } from 'dexie';
 import { bus } from '@/core/events';
 import { getPlatform } from '@/core/platform';
 import { startAutoLock } from './autolock';
 import { getBridge, resumeBridge, stopBridge } from './bridge/control';
-import { isUnlocked, useSession } from './session';
-import { lockVault } from './vault';
+import { getSession, isUnlocked, useSession } from './session';
+import { lockVault, readHeader } from './vault';
 
 let findRequests = 0;
 
@@ -15,6 +16,18 @@ export function openVaultSearch(): void {
   if (!isUnlocked()) return;
   history.pushState(null, '', `/accounts?find=${++findRequests}`);
   window.dispatchEvent(new PopStateEvent('popstate')); // lets the router pick the new URL up
+}
+
+/**
+ * A reset on another device (synced) deletes the vault or brings a new one: an open session here holds the old key, so
+ * it locks instead of showing the new entries as broken and sealing new ones with a key no device has.
+ */
+async function lockOnOtherVault(): Promise<void> {
+  const before = getSession();
+  if (before.status !== 'unlocked') return;
+  const h = await readHeader();
+  const s = getSession();
+  if (s === before && (h.state !== 'ready' || h.header.vaultId !== s.vaultId)) lockVault();
 }
 
 /** Module service (see `contributions.services`): auto-lock runs while the module is enabled. */
@@ -32,9 +45,14 @@ export default function startAccountsService(): () => void {
   });
   // The app lock (Einstellungen → Sicherheit) closes the vault too: the app's PIN never opens it.
   const stopAppLock = bus.on('app.locked', () => lockVault());
+  // A reset on another device (synced) deletes the vault or brings a new one: an open session here holds the old
+  // key, so it locks instead of showing the new entries as broken and sealing new ones with a key nobody has.
+  // The header is read again when a change arrives: a change seen halfway through this device's own setup is stale.
+  const headerWatch = liveQuery(readHeader).subscribe(() => void lockOnOtherVault());
   void resumeBridge();
   return () => {
     stopAppLock();
+    headerWatch.unsubscribe();
     stopLockWatch();
     void stopBridge();
     stopSearchKey();

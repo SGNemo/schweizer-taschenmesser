@@ -8,6 +8,7 @@ import {
   loadAiConfig,
   providerEntrySchema,
   saveAiConfig,
+  saveRepairedModels,
 } from './config';
 
 const secrets = {
@@ -120,5 +121,42 @@ describe('saveAiConfig / loadAiConfig with the https rule', () => {
     expect(loaded.providers[1]).toMatchObject({ enabled: true, baseUrl: fine.baseUrl });
     // The salvaged config is saveable again.
     await expect(saveAiConfig(loaded)).resolves.toBeDefined();
+  });
+});
+
+describe('model repair', () => {
+  const storeOllama = async () => {
+    const ollama = {
+      ...entryFromPreset('ollama'),
+      id: 'ollama',
+      model: 'claude-sonnet-5-5',
+    };
+    await db.table('_secrets').put({ key: 'aiConfig', value: { v: 2, providers: [ollama] } });
+  };
+
+  it('reads an Ollama entry with a Claude model with the preset default', async () => {
+    await storeOllama();
+    const loaded = await loadAiConfig(db, secrets);
+    expect(loaded.providers[0]?.model).toBe('qwen2.5:7b');
+  });
+
+  it('keeps a free model name on an openai entry with another address', async () => {
+    const entry = {
+      ...entryFromPreset('openai'),
+      id: 'gw',
+      baseUrl: 'http://localhost:4000/v1',
+      model: 'my-deploy',
+    };
+    await db.table('_secrets').put({ key: 'aiConfig', value: { v: 2, providers: [entry] } });
+    const loaded = await loadAiConfig(db, secrets);
+    expect(loaded.providers[0]?.model).toBe('my-deploy');
+  });
+
+  it('saveRepairedModels stores the fix once', async () => {
+    await storeOllama();
+    expect(await saveRepairedModels(db)).toBe(true);
+    const row = await db.table('_secrets').get('aiConfig');
+    expect(row.value.providers[0].model).toBe('qwen2.5:7b');
+    expect(await saveRepairedModels(db)).toBe(false);
   });
 });

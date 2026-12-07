@@ -15,6 +15,10 @@ export interface FailureContext {
   model?: string;
   /** `Retry-After` of a rate limit, in ms. */
   retryAfterMs?: number;
+  /** The provider's name, for a next step that names it ("ein Modell von Ollama (lokal)"). */
+  provider?: string;
+  /** The provider is Ollama at this address (`localhost:11434`): "not reachable" says where. */
+  ollamaHost?: string;
 }
 
 /** Title and body for an error code (`AiErrorCode` or a caller's own code); unknown codes get the fallback. */
@@ -34,7 +38,10 @@ export function ownFailureText(code: string, ctx: FailureContext = {}): FailureT
     case 'billing':
       return f.billing;
     case 'model-not-found':
-      return { title: f.modelNotFound.title(model), body: f.modelNotFound.body };
+      return {
+        title: f.modelNotFound.title(model),
+        body: ctx.provider ? f.modelNotFound.bodyFor(ctx.provider) : f.modelNotFound.body,
+      };
     case 'rate-limit': {
       const seconds =
         ctx.retryAfterMs !== undefined && ctx.retryAfterMs > 0
@@ -47,7 +54,11 @@ export function ownFailureText(code: string, ctx: FailureContext = {}): FailureT
     case 'server':
       return f.server;
     case 'network':
-      return f.network;
+    case 'unavailable':
+      // Ollama runs on a computer of the user's: the fix is to start it there, not the internet connection.
+      if (ctx.ollamaHost)
+        return { title: f.ollamaDown.title(ctx.ollamaHost), body: f.ollamaDown.body };
+      return code === 'network' ? f.network : undefined;
     case 'timeout':
       return f.timeout;
     case 'bad-request':

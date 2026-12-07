@@ -58,6 +58,7 @@ export function ChatError({
   error,
   providerName,
   model,
+  ollamaHost,
   consoleUrl,
   paused,
   canRetry,
@@ -73,6 +74,8 @@ export function ChatError({
   providerName?: string;
   /** The model the chat asks for (entry or chat setting), if the error does not name one. */
   model?: string;
+  /** The chat's provider is Ollama at this address: "not reachable" names it and says to start Ollama. */
+  ollamaHost?: string;
   /** Where the provider's console is (preset `keyUrl`). */
   consoleUrl?: string;
   /** `provider-paused`: why (`paused`, `limit`, `not-set-up`). */
@@ -113,7 +116,12 @@ export function ChatError({
   } else if (local) {
     title = tChat.errors[code] ?? tChat.errors.fallback!;
   } else {
-    const text = failureText(code, { model: askedModel, retryAfterMs: error.retryAfterMs });
+    const text = failureText(code, {
+      model: askedModel,
+      retryAfterMs: error.retryAfterMs,
+      ...(providerName ? { provider: providerName } : {}),
+      ...(ollamaHost ? { ollamaHost } : {}),
+    });
     title = text.title;
     body = text.body;
   }
