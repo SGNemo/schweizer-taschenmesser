@@ -166,7 +166,8 @@ function probe(kind) {
       ...document.querySelectorAll(
         `[data-testid="tab-strip"] button${current ? '[aria-current="page"]' : ''}`,
       ),
-    ].some((b) => b.textContent === text);
+      // A tab's title button also holds its site letter: compare its name (the `title` it carries).
+    ].some((b) => (b.getAttribute('title') ?? b.textContent) === text);
   window.__bmCheck = (s) => {
     if (s.type === 'start') return window.__bmReady(s.want);
     if (s.type === 'written') return written(s.url);
