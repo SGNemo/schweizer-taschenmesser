@@ -3,7 +3,7 @@ import { useAmountMask } from '@/core/focus/maskAmounts';
 import { tapTodayRow, type TodayEntry, type TodayGroups } from '@/core/modules/contributions';
 import { undoableWithToast } from '@/core/undo/withToast';
 import { t } from '@/strings';
-import { Checkbox } from '@/ui';
+import { DoneTick } from '@/ui';
 import { markAct } from '@/ui/scene';
 import styles from './NextWidget.module.css';
 
@@ -68,7 +68,12 @@ export function TodayGroupsPart({
           <ul className={styles.rows}>
             {due.slice(0, TODAY_GROUP_ROWS).map((r) => (
               <li key={`${r.moduleId}:${r.id}`} className={styles.row}>
-                <Checkbox label={mask(r.title)} checked={false} onChange={() => tap(r)} />
+                <DoneTick
+                  labelVisible
+                  label={mask(r.title)}
+                  checked={false}
+                  onChange={() => tap(r)}
+                />
               </li>
             ))}
           </ul>
