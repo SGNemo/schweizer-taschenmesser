@@ -310,7 +310,7 @@ jobs:
   stimulus-budget:
     name: Stimulus budget
     needs: changes
-    if: ${{ !cancelled() && vars.STIMULUS_CHECK == 'warn' && needs.changes.outputs.stimulus != 'false' }}
+    if: ${{ !cancelled() && true && needs.changes.outputs.stimulus != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     continue-on-error: true
@@ -323,7 +323,7 @@ jobs:
       PR_HEAD: ${{ github.event.pull_request.head.sha }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
       GITHUB_TOKEN: ${{ github.token }}
-      STIMULUS_CHECK: ${{ vars.STIMULUS_CHECK }}
+      STIMULUS_CHECK: warn
     defaults:
       run:
         working-directory: web
