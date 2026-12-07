@@ -33,6 +33,10 @@
   display: flex;
   margin-left: auto;
 }
+/* "+" and "⋯" keep their size while the tabs shrink. */
+.tabRow > :not(.tabs) {
+  flex: none;
+}
 /* A tab shrinks down to 7rem before the strip scrolls. */
 .tab {
   display: flex;
@@ -350,6 +354,16 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+@media (max-width: 899px) {
+  .tiles {
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+    gap: var(--space-1);
+  }
+  .start {
+    gap: var(--space-5);
+    padding: var(--space-4) 0 var(--space-4);
+  }
 }
 .tile {
   display: flex;
