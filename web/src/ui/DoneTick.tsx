@@ -14,8 +14,8 @@ const POP_FALLBACK_MS = 400;
 /**
  * The one "done" tick of a list row (ToDos, lists, planner, plan panels, bookmarks, overview cards, routine steps): a
  * quiet ring, tinted with the module's hue once done; drawn at 26 px, answering on 44 × 44, and with no more layout
- * footprint than the drawn ring so it never makes a compact row taller. Still a native checkbox (Space, role, name). A selection box is not a
- * tick: that stays the square `Checkbox`.
+ * footprint than the drawn ring so it never makes a compact row taller. Still a native checkbox (Space, role, name).
+ * A selection box is not a tick: that stays the square `Checkbox`.
  */
 export function DoneTick({
   label,
