@@ -141,7 +141,7 @@ async function planWithAi(page: Page) {
 /** Sends the prefilled question and returns the „Das wird mitgeschickt“ dialog. */
 async function sendPrefilled(page: Page) {
   await expect(page.getByPlaceholder('Nachricht schreiben …')).toHaveValue(
-    'Verteile meine offenen Dinge auf die nächsten Tage.',
+    'Hilf mir, meine nächsten Tage einzuteilen.',
   );
   await page.getByRole('button', { name: 'Senden' }).click();
   const dialog = page.getByRole('dialog', { name: 'Das wird mitgeschickt' });
@@ -164,11 +164,13 @@ test.describe('Mit KI planen (cloud)', () => {
       'Heute: Montag 2026-11-09.',
     );
     await expect(dialog.getByTestId('chat-context-preview')).toContainText(THING);
-    await expect(dialog.getByTestId('chat-context-estimate')).toContainText('Tokens');
+    await expect(dialog.getByTestId('chat-context-estimate')).toContainText(/Etwa .* Token/);
     await expect(dialog).toContainText('geht zusammen mit deiner Frage an deinen Anbieter');
     // Nothing has left the device while the dialog is open.
     expect(bodies).toHaveLength(0);
     await dialog.getByRole('button', { name: 'Mit Daten senden' }).click();
+    // The attach switch stays on: the next question previews fresh data again.
+    await expect(page.getByRole('checkbox', { name: 'Daten anhängen' })).toBeChecked();
 
     const card = page.getByTestId('chat-proposal');
     await expect(card).toBeVisible();
@@ -182,10 +184,9 @@ test.describe('Mit KI planen (cloud)', () => {
 
     // The card changes nothing by itself; its preview does, after the confirm button.
     await card.getByRole('button', { name: 'Vorschau ansehen' }).click();
-    const preview = page
-      .getByRole('dialog')
-      .filter({ hasText: 'Feste Aufgaben bleiben, wo sie sind.' });
+    const preview = page.getByRole('dialog', { name: 'Vorschlag ansehen' });
     await expect(preview).toBeVisible();
+    await expect(preview).toContainText('Was fest ist, bleibt an seinem Tag');
     await preview.getByRole('button', { name: 'In den Planer übernehmen' }).click();
     await expect(card).toContainText('In den Planer übernommen');
 
@@ -212,6 +213,56 @@ test.describe('Mit KI planen (cloud)', () => {
       'Das lässt sich so nicht beantworten.',
     );
     await expect(page.getByTestId('chat-proposal')).toHaveCount(0);
+  });
+
+  test('desktop: a shorter time for a known thing shows old → new and lands in the planner', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'desktop-chrome', 'one viewport is enough for the shrink case');
+    await mockClaude(page, `Gern, kürzer:\n\nMorgen:\n- ${THING} (20 Min)`);
+    await arrange(page);
+    // The thing already lies on tomorrow with 60 minutes.
+    await put(page, 'todos_task', {
+      id: 'e2e-thing',
+      listId: 'inbox',
+      title: THING,
+      done: false,
+      priority: 0,
+      order: 0,
+      estimateMin: 60,
+    });
+    await put(page, 'planner_assignment', {
+      id: 'todos:e2e-thing#0',
+      itemKey: 'todos:e2e-thing',
+      k: 0,
+      of: 1,
+      date: TOMORROW,
+      minutes: 60,
+      order: 0,
+      reason: 'new',
+    });
+    await addAnthropic(page);
+    await ready(page, '/planner');
+    await planWithAi(page);
+    const dialog = await sendPrefilled(page);
+    await dialog.getByRole('button', { name: 'Mit Daten senden' }).click();
+
+    const card = page.getByTestId('chat-proposal');
+    await card.getByRole('button', { name: 'Vorschau ansehen' }).click();
+    const preview = page.getByRole('dialog', { name: 'Vorschlag ansehen' });
+    await expect(preview).toContainText('1 h → 20 Min');
+    await preview.getByRole('button', { name: 'In den Planer übernehmen' }).click();
+    await expect(card).toContainText('In den Planer übernommen');
+
+    await card.getByRole('button', { name: /Planer öffnen/ }).click();
+    const toWeek = page.getByTestId('to-week');
+    await expect(page.locator('main h1')).toHaveText('Planer');
+    await expect(toWeek.or(page.getByTestId(`week-${TOMORROW}`))).toBeVisible();
+    if (await toWeek.isVisible()) await toWeek.click();
+    await page.getByTestId(`week-${TOMORROW}`).click();
+    await expect(page.getByTestId(`day-${TOMORROW}`)).toContainText(THING);
+    await expect(page.getByTestId(`day-${TOMORROW}`)).toContainText('20 Min');
+    await expect(page.getByTestId(`day-${TOMORROW}`)).not.toContainText('60 Min');
   });
 
   test('phone: the card button is a touch target of at least 44 px', async ({ page }, info) => {

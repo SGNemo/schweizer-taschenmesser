@@ -17,7 +17,13 @@ import { createFakeLocalModel } from '@/core/platform/fakeLocalModel';
 import { createWebPlatform } from '@/core/platform/web';
 import { setNow } from '@/core/time/now';
 import { buildAttachment, contextModules, MAX_TOKENS_LOCAL_CONTEXT } from '@/modules/chat/context';
-import { addQuestion, chooseProvider, generateReply } from '@/modules/chat/engine';
+import {
+  addQuestion,
+  chooseProvider,
+  generateReply,
+  summarizeToNewChat,
+} from '@/modules/chat/engine';
+import { CONTEXT_NOT_REPEATED } from '@/modules/chat/logic';
 import { threadRepo } from '@/modules/chat/repo';
 import { PLAN_INSTRUCTIONS } from '@/modules/planner/chatContext';
 import plannerManifest from '@/modules/planner/manifest';
@@ -489,6 +495,53 @@ describe('pin (4): the planner in a chat is an opt-in per chat, shown text, no e
       for (const secret of [...DATA, 'Zahnarzt Dr. Fuchsbauer', 'Nachmittags Werkstatt aufräumen'])
         expect(body, `${c.name}: ${secret}`).not.toContain(secret);
     }
+  });
+
+  it('(e) data attached to an earlier question on the local engine is never re-sent: not to any router adapter, not in a summary', async () => {
+    // The planner stays attached, so its answer-format instructions go along; its day lines and data never do.
+    const DAY_LINES = /frei: \d+ Min|Heute: \w+ \d{4}-/;
+    const fake = await useFakeLocal();
+    const text = await planAttached(['blockers', 'notes'], 'local');
+    // The fixture really reaches the text (else the absence checks below would prove nothing).
+    expect(text).toContain('Zahnarzt Dr. Fuchsbauer');
+    expect(text).toContain('Nachmittags Werkstatt aufräumen');
+    const thread = await newThread('local', ['planner']);
+    await addQuestion(thread.id, 'Plane meine Woche', text);
+    expect((await generateReply(thread.id, {})).ok).toBe(true);
+    // The local engine did get it (the preview the person confirmed was for that engine).
+    expect(fake.requests[0]!.prompt).toContain('Zahnarzt Dr. Fuchsbauer');
+
+    await threadRepo.update(thread.id, { engine: 'router' });
+    for (const c of CASES) {
+      const { sent, fetchFn } = recording(textAnswer(c.answer));
+      const e: ProviderEntry = { ...entryFromPreset(c.preset), ...c.patch, keySet: true };
+      const provider = createRouter({
+        members: [{ entry: e, provider: createProviderFor(e, KEY, fetchFn) }],
+      });
+      await chooseProvider(thread.id, { id: e.id, label: e.label });
+      await addQuestion(thread.id, 'Und morgen?');
+      expect((await generateReply(thread.id, { provider })).ok, c.name).toBe(true);
+      const { body } = sent[0]!;
+      expect(body, c.name).toContain('Und morgen?');
+      expect(body, c.name).toContain(CONTEXT_NOT_REPEATED.slice(0, 20));
+      expect(body, c.name).not.toMatch(DAY_LINES);
+      for (const secret of [...DATA, ...PLANNER_DATA])
+        expect(body, `${c.name}: ${secret}`).not.toContain(secret);
+    }
+
+    // „Neuer Chat mit Zusammenfassung“ follows the same rule.
+    const c = CASES[0]!;
+    const { sent, fetchFn } = recording(textAnswer(c.answer));
+    const e: ProviderEntry = { ...entryFromPreset(c.preset), ...c.patch, keySet: true };
+    const provider = createRouter({
+      members: [{ entry: e, provider: createProviderFor(e, KEY, fetchFn) }],
+    });
+    await chooseProvider(thread.id, { id: e.id, label: e.label });
+    await summarizeToNewChat(thread.id, { provider });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.body).not.toMatch(DAY_LINES);
+    for (const secret of [...DATA, ...PLANNER_DATA])
+      expect(sent[0]!.body, secret).not.toContain(secret);
   });
 
   it('(d) the vault is never a context choice: not offered, and refused by id whatever its manifest declares', async () => {

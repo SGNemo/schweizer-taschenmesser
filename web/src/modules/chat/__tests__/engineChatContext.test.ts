@@ -11,6 +11,7 @@ import { getManifest } from '@/core/modules/registry';
 import { setPlatform } from '@/core/platform';
 import { createFakeLocalModel } from '@/core/platform/fakeLocalModel';
 import { createWebPlatform } from '@/core/platform/web';
+import { tChat } from '@/strings.chat';
 import { MAX_TOKENS_LOCAL_CONTEXT } from '../context';
 import { addQuestion, attachHint, generateReply } from '../engine';
 import { threadRepo } from '../repo';
@@ -83,6 +84,13 @@ describe('attachHint', () => {
     );
     expect(attachHint([])).not.toContain('Modules that can be attached');
   });
+
+  it('points at the real labels: the settings section and the composer switch', () => {
+    const hint = attachHint([]);
+    expect(hint).toContain(`under „${tChat.context.title}“`);
+    expect(hint).toContain(`„${tChat.context.attach}“ is switched on`);
+    expect(tChat.context.title).toBe('Daten aus Modulen');
+  });
 });
 
 describe('system prompt with the planner attached', () => {
@@ -95,6 +103,9 @@ describe('system prompt with the planner attached', () => {
     expect(req.system).toContain(PLAN_INSTRUCTIONS);
     for (const secret of USER_DATA) expect(req.system).not.toContain(secret);
     expect(req.system).not.toContain('Heute: Montag');
+    // The attach hint is for chats without a module only.
+    expect(req.system).not.toContain(tChat.context.title);
+    expect(req.system).not.toContain('Modules that can be attached');
     expect(req.user).toContain('Heute: Montag 2026-12-07.');
     expect(req.tools).toEqual([]);
     expect(req.maxTokens).toBe(16_000);
@@ -114,6 +125,7 @@ describe('system prompt with the planner attached', () => {
     expect(req.prompt).toContain(PLAN_INSTRUCTIONS);
     expect(req.maxTokens).toBe(MAX_TOKENS_LOCAL_CONTEXT);
     for (const secret of USER_DATA) expect(req.prompt).not.toContain(secret);
+    expect(req.prompt).not.toContain('Modules that can be attached');
   });
 });
 
@@ -124,7 +136,8 @@ describe('system prompt without an attachment', () => {
     const p = provider();
     await generateReply(thread.id, { provider: p });
     const { system, tools } = p.seen[0]!;
-    expect(system).toContain('tick the module under „Daten anhängen“');
+    expect(system).toContain(`tick the module under „${tChat.context.title}“`);
+    expect(system).toContain(`„${tChat.context.attach}“`);
     expect(system).toMatch(/Modules that can be attached: [^.]*Planer/);
     expect(system).not.toContain(PLAN_INSTRUCTIONS);
     expect(system).not.toMatch(/frei: \d+ Min|Heute: /);

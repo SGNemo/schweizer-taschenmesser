@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Stored } from '@/core/db/types';
-import { agentDefaults, autoTitle, exportMarkdown, expiredThreads, toTurns } from '../logic';
+import {
+  agentDefaults,
+  autoTitle,
+  CONTEXT_NOT_REPEATED,
+  exportMarkdown,
+  expiredThreads,
+  toTurns,
+} from '../logic';
 import type { Message, Thread } from '../schema';
 
 const msg = (id: string, role: 'user' | 'assistant', content: string, at: number, extra = {}) =>
@@ -24,6 +31,30 @@ describe('chat logic', () => {
     const [turn] = toTurns([msg('1', 'user', 'Wie viel?', 1, { context: '- Miete: 900 €' })]);
     expect(turn!.content).toContain('- Miete: 900 €');
     expect(turn!.content.endsWith('Frage: Wie viel?')).toBe(true);
+  });
+
+  it('only the last question carries its attached data; earlier ones carry a fixed marker and no data', () => {
+    const turns = toTurns([
+      msg('1', 'user', 'Erste Frage', 1, { context: 'GEHEIME PLANDATEN' }),
+      msg('2', 'assistant', 'Antwort', 2),
+      msg('3', 'user', 'Zweite Frage', 3, { context: 'NEUE DATEN' }),
+    ]);
+    expect(turns).toHaveLength(3);
+    expect(turns[0]!.content).toBe(`Erste Frage\n\n${CONTEXT_NOT_REPEATED}`);
+    expect(turns[0]!.content).not.toContain('GEHEIME PLANDATEN');
+    expect(turns[2]!.content).toContain('NEUE DATEN');
+    expect(turns[2]!.content.endsWith('Frage: Zweite Frage')).toBe(true);
+  });
+
+  it('a later question without data leaves the earlier attachment out too, and a plain one gets no marker', () => {
+    const turns = toTurns([
+      msg('1', 'user', 'Erste Frage', 1, { context: 'GEHEIME PLANDATEN' }),
+      msg('2', 'assistant', 'Antwort', 2),
+      msg('3', 'user', 'Und morgen?', 3),
+    ]);
+    expect(turns.map((t) => t.content).join('\n')).not.toContain('GEHEIME PLANDATEN');
+    expect(turns[2]!.content).toBe('Und morgen?');
+    expect(toTurns([msg('1', 'user', 'Nur Frage', 1)])[0]!.content).toBe('Nur Frage');
   });
 
   it('shortens the automatic title at a word', () => {

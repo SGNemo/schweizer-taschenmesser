@@ -142,3 +142,54 @@ describe('ChatPasteDialog', () => {
     expect(undoDepth()).toBe(0);
   });
 });
+
+describe('shrinking through the answer (a known thing with other minutes)', () => {
+  const SHRINK = 'Samstag 28.11.:\n- Bad putzen (20 Min)';
+  const estimate = async () => (await taskRepo.get('b'))?.estimateMin;
+  const rowMinutes = async () =>
+    (await assignmentRepo.active().toArray()).find((r) => r.itemKey === 'todos:b')?.minutes;
+
+  it('is a change of its own: „Übernehmen“ is offered, not „Es ist schon alles so“, and old → new is shown', async () => {
+    render(<ChatPasteDialog text={SHRINK} onClose={() => undefined} />);
+    const apply = await screen.findByRole('button', { name: tPlanner.chatAi.apply });
+    await waitFor(() => expect(apply).toBeEnabled());
+    expect(screen.queryByText(tPlanner.paste.nothing)).toBeNull();
+    expect(screen.getByRole('checkbox', { name: /Bad putzen/ })).toBeChecked();
+    expect(screen.getByText(/30 Min.* → .*20 Min/)).toBeInTheDocument();
+  });
+
+  it('writes the new duration, keeps the day, and one undo brings the old one back', async () => {
+    const onClose = vi.fn();
+    render(<ChatPasteDialog text={SHRINK} onClose={onClose} />);
+    const apply = await screen.findByRole('button', { name: tPlanner.chatAi.apply });
+    await waitFor(() => expect(apply).toBeEnabled());
+    await userEvent.click(apply);
+    await waitFor(() => expect(onClose).toHaveBeenCalledWith(true));
+    await runsSettled();
+    expect(await estimate()).toBe(20);
+    expect(await rowMinutes()).toBe(20);
+    expect((await place()).b).toBe(SA);
+    expect(undoDepth()).toBe(1);
+    await undoLast();
+    await runsSettled();
+    expect(await estimate()).toBe(30);
+    expect(await rowMinutes()).toBe(30);
+    expect((await place()).b).toBe(SA);
+  });
+
+  it('a „fest“ thing’s new length is unticked by default: nothing to write until he ticks it', async () => {
+    render(
+      <ChatPasteDialog
+        text={'Samstag 28.11.:\n- Miete überweisen (20 Min) · fest'}
+        onClose={() => undefined}
+      />,
+    );
+    const box = await screen.findByRole('checkbox', { name: /Miete überweisen/ });
+    expect(box).not.toBeChecked();
+    expect(screen.getByRole('button', { name: tPlanner.chatAi.apply })).toBeDisabled();
+    await userEvent.click(box);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: tPlanner.chatAi.apply })).toBeEnabled(),
+    );
+  });
+});

@@ -12,6 +12,7 @@ import {
   type PlanContextInput,
 } from '../chatContext';
 import source from '../chatContext';
+import { tPlanner } from '@/strings.planner';
 import { withoutMarks } from '../components/ChatPasteDialog';
 import { readPastedPlan } from '../pastePlan';
 
@@ -85,7 +86,9 @@ describe('planContextText', () => {
     expect(text).toContain('- Steuerordner sortieren (45 Min)');
     expect(text).toContain('- Miete überweisen (10 Min) · fest');
     expect(text).toContain('· fällig 10.12.');
-    expect(text).toContain('Noch offen:');
+    expect(text).toContain(`${tPlanner.chatText.open}:`);
+    // „Noch offen“ sits before the first day heading, so its things keep no day.
+    expect(text.indexOf(`${tPlanner.chatText.open}:`)).toBeLessThan(text.indexOf('Montag 7.12.:'));
     expect(text).toContain('- Keller aufräumen');
     expect(text).toContain('Nächste Wochen:');
     expect(text).toContain('- Fenster putzen');
@@ -132,19 +135,92 @@ describe('planContextText', () => {
 
   it('round trip: the plan reader finds the things on the same days, the meta lines are prose', () => {
     const { text } = planContextText(input(), ['blockers', 'notes'], 8000);
-    const plan = readPastedPlan(text, TODAY);
-    const titles = plan.things.map((x) => [withoutMarks(x.title), x.when] as const);
+    // As the dialog reads it: the context's marks off the text first.
+    const plan = readPastedPlan(withoutMarks(text), TODAY);
+    const titles = plan.things.map((x) => [x.title, x.when] as const);
     expect(titles).toEqual([
+      ['Keller aufräumen', { kind: 'none' }], // „Noch offen:“ comes first and reads as „ohne Tag“
       ['Steuerordner sortieren', { kind: 'day', date: TODAY }],
       ['Miete überweisen', { kind: 'day', date: TODAY }],
       ['Bad putzen', { kind: 'day', date: addDay(1) }],
       ['Pfand wegbringen', { kind: 'week' }],
-      ['Keller aufräumen', { kind: 'week' }], // „Noch offen:“ reads as „ohne Tag“
       ['Fenster putzen', { kind: 'later' }],
     ]);
     // „Heute:“, „frei:“, „belegt:“ never became things.
     for (const x of plan.things) expect(x.title).not.toMatch(/^(Heute|frei|belegt)/);
     expect(plan.things.find((x) => x.title.startsWith('Steuerordner'))?.minutes).toBe(45);
+  });
+});
+
+describe('planContextText – awkward titles and meta lines through the reader', () => {
+  const AWKWARD = [
+    '30 Min joggen',
+    'Ziel: Wohnung frei',
+    '18:00 Training',
+    'Feier · fest vorbereiten',
+  ];
+  const awkward = (): PlanContextInput => ({
+    today: TODAY,
+    days: [
+      {
+        date: TODAY,
+        free: 120,
+        over: 45,
+        off: false,
+        taken: [{ min: 30, label: BLOCKER }],
+        goal: GOAL,
+        things: [
+          { title: AWKWARD[0]!, minutes: 30 },
+          { title: AWKWARD[1]!, minutes: 15 },
+          { title: AWKWARD[2]!, minutes: 60 },
+        ],
+      },
+      {
+        date: addDay(1),
+        free: 200,
+        off: false,
+        taken: [],
+        things: [{ title: AWKWARD[3]!, minutes: 25, locked: true }],
+      },
+    ],
+    week: [],
+    open: [],
+    later: [],
+  });
+
+  it('come back as the same titles on the same days, with their minutes', () => {
+    const { text } = planContextText(awkward(), [], 8000);
+    // As the dialog reads it: the context's marks off the text first.
+    const plan = readPastedPlan(withoutMarks(text), TODAY);
+    expect(plan.things.map((x) => [x.title, x.when, x.minutes])).toEqual([
+      [AWKWARD[0], { kind: 'day', date: TODAY }, 30],
+      [AWKWARD[1], { kind: 'day', date: TODAY }, 15],
+      [AWKWARD[2], { kind: 'day', date: TODAY }, 60],
+      [AWKWARD[3], { kind: 'day', date: addDay(1) }, 25],
+    ]);
+  });
+
+  it('an over-full day says by how much, on a meta line the reader skips', () => {
+    const { text } = planContextText(awkward(), [], 8000);
+    const line = tPlanner.chatText.over(45);
+    expect(text).toContain(line);
+    const plan = readPastedPlan(text, TODAY);
+    expect(plan.things.some((x) => x.title.includes(line) || /zu viel/.test(x.title))).toBe(false);
+    expect(plan.skipped).toBeGreaterThan(0);
+    const without = planContextText(
+      { ...awkward(), days: [{ ...awkward().days[0]!, over: 0 }] },
+      [],
+      8000,
+    );
+    expect(without.text).not.toContain(line);
+  });
+
+  it('with the goals switch on the goal line is not the paste’s goal', () => {
+    const { text } = planContextText(awkward(), ['notes', 'blockers'], 8000);
+    expect(text).toContain(tPlanner.chatText.goal(GOAL));
+    const plan = readPastedPlan(withoutMarks(text), TODAY);
+    expect(plan.goal).toBeUndefined();
+    expect(plan.things.map((x) => x.title)).toEqual(AWKWARD);
   });
 });
 
