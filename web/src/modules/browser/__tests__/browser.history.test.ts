@@ -4,9 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetUndoJournal, undoDepth } from '@/core/undo';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
-import { deleteWithUndo } from '@/core/undo/withToast';
 import { setNow } from '@/core/time/now';
-import { distinctByUrl, HISTORY_TOMBSTONE_TTL_MS, newestVisits, tidyHistory } from '../lib/history';
+import {
+  distinctByUrl,
+  HISTORY_TOMBSTONE_TTL_MS,
+  newestVisits,
+  removeHistoryWithUndo,
+  tidyHistory,
+} from '../lib/history';
 import { historyRepo } from '../repo';
 
 const T0 = 1_700_000_000_000;
@@ -172,7 +177,7 @@ describe('browser history: clearing and undo', () => {
     const rows = [await visit(T0 + 1), await visit(T0 + 2), await visit(T0 + 3)];
     const ids = rows.map((r) => r.id);
     setNow(() => T0 + 10);
-    await deleteWithUndo(() => historyRepo.removeMany(ids));
+    await removeHistoryWithUndo(() => historyRepo.removeMany(ids));
     return ids;
   }
 
@@ -202,12 +207,14 @@ describe('browser history: clearing and undo', () => {
     expect(await newestVisits(10)).toHaveLength(0);
   });
 
-  // FINDING: restoring a purged row is a silent no-op (setDeletedMany skips missing rows, so no step
-  // fails) and the toast still says "Rückgängig gemacht." although nothing came back.
-  it.fails('undo after the purge says it failed (undoFailed), not that it worked', async () => {
+  // Restoring a purged row would be a silent no-op, so the purge withdraws the undo entry first: the
+  // toast says that undo failed instead of "Rückgängig gemacht.", and Ctrl+Z skips the entry.
+  it('undo after the purge says it failed (undoFailed), not that it worked', async () => {
     await clearWithUndo();
     setNow(() => T0 + 10 + TTL + 1);
-    await tidyHistory();
+    expect(await tidyHistory()).toBe(3);
+    expect(undoDepth()).toBe(0);
     expect(await clickUndo()).toBe(t.ui.undoFailed);
+    expect(await allRows()).toHaveLength(0);
   });
 });

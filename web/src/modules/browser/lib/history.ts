@@ -1,5 +1,8 @@
 import { notDeleted } from '@/core/db/repo';
 import { now } from '@/core/time/now';
+import { forgetUndo, undoable, undoEntry } from '@/core/undo';
+import { useUiStore } from '@/stores/ui';
+import { t } from '@/strings';
 import { historyRepo } from '../repo';
 
 /** Rows the history panel lists (and the start page picks its recent addresses from). */
@@ -42,8 +45,40 @@ export async function tidyHistory(): Promise<number> {
     .orderBy('createdAt')
     .until((r) => r.deletedAt === null || r.deletedAt >= cutoff)
     .each((r) => void ids.push(r.id));
-  if (ids.length > 0) await historyRepo.purge(ids);
+  if (ids.length > 0) {
+    // What is purged cannot come back: a late "Rückgängig" (toast or Ctrl+Z) must say so instead of
+    // claiming success, so the history's undo entries go first.
+    forgetUndo(HISTORY_UNDO_SCOPE);
+    await historyRepo.purge(ids);
+  }
   return ids.length;
+}
+
+/** Undo scope of history deletes: `tidyHistory` drops these entries before it purges tombstones. */
+export const HISTORY_UNDO_SCOPE = 'browser.history';
+
+/**
+ * A history delete with the standard toast and "Rückgängig" (what `deleteWithUndo` does), recorded in
+ * the history's own undo scope, so the purge of its tombstones can withdraw the undo honestly.
+ */
+export async function removeHistoryWithUndo<R>(
+  fn: () => Promise<R>,
+  message: string = t.ui.deleted,
+): Promise<R> {
+  const { result, entry } = await undoable(message, fn, HISTORY_UNDO_SCOPE);
+  const { toast } = useUiStore.getState();
+  toast(
+    message,
+    entry
+      ? {
+          label: t.ui.undo,
+          run: () => {
+            void undoEntry(entry.id).then((ok) => toast(ok ? t.ui.undone : t.ui.undoFailed));
+          },
+        }
+      : undefined,
+  );
+  return result;
 }
 
 type Cancel = () => void;
