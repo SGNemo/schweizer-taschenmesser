@@ -165,6 +165,21 @@ test('bookmark star saves the page and the list opens it again', async ({ page }
   await audit(page, 'bookmarks');
 });
 
+test('the side panel and its sub views are accessible', async ({ page }) => {
+  await go(page, 'https://example.org/a');
+  await expect(page.getByRole('button', { name: /Testseite example\.org/ })).toBeVisible();
+  await menu(page).click();
+  await expect(menu(page)).toHaveAttribute('aria-expanded', 'true');
+  await audit(page, 'side panel open');
+  await page.getByRole('button', { name: 'Lesezeichen', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Lesezeichen' })).toBeVisible();
+  await audit(page, 'side panel: bookmarks');
+  await page.getByRole('button', { name: 'Zurück zum Menü' }).click();
+  await page.getByRole('button', { name: 'Verlauf', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Verlauf' })).toBeVisible();
+  await audit(page, 'side panel: history');
+});
+
 test('private tab opens without stored data and leaves no history', async ({ page }) => {
   await menu(page).click();
   await page.getByRole('button', { name: 'Neuer privater Tab' }).click();
