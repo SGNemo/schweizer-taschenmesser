@@ -121,8 +121,76 @@ describe('previews: never for private tabs', () => {
   });
 });
 
+describe('previews: stop when off or gone', () => {
+  beforeEach(async () => {
+    await setSettings('module.browser', { tabPreview: true });
+  });
+
+  /** Pages answer with a picture link only when released; the picture itself always loads. */
+  function heldPages(): Array<() => void> {
+    const release: Array<() => void> = [];
+    fetchPublic.mockImplementation((url: string, _a, _b, kind: string) =>
+      kind === 'image'
+        ? Promise.resolve(new Response(new Uint8Array([1]), { status: 200 }))
+        : new Promise<Response>((resolve) =>
+            release.push(() =>
+              resolve(
+                new Response(`<meta property="og:image" content="${url}og.png">`, { status: 200 }),
+              ),
+            ),
+          ),
+    );
+    vi.stubGlobal('createImageBitmap', () =>
+      Promise.resolve({ width: 32, height: 20, close: () => undefined }),
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      fillRect: () => undefined,
+      drawImage: () => undefined,
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/webp;base64,AA');
+    return release;
+  }
+
+  it('control: with the setting on and mounted, released pages are stored', async () => {
+    const release = heldPages();
+    render(<Probe urls={['https://c0.example.org/']} enabled />);
+    await waitFor(() => expect(release).toHaveLength(1));
+    await act(async () => release[0]!());
+    await waitFor(async () => expect(await previewRepo.table.count()).toBe(1));
+  });
+
+  it('after unmount nothing queued is fetched and no running result is stored', async () => {
+    const release = heldPages();
+    const urls = Array.from({ length: 5 }, (_, i) => `https://u${i}.example.org/`);
+    const view = render(<Probe urls={urls} enabled />);
+    await waitFor(() => expect(fetchPublic).toHaveBeenCalledTimes(2));
+    view.unmount();
+    for (const r of release) await act(async () => r());
+    await wait(60);
+    expect(fetchPublic.mock.calls.filter((c) => c[3] === 'page')).toHaveLength(2);
+    expect(await previewRepo.table.count()).toBe(0);
+  });
+
+  it('switched off in the store: queued fetches stop and running results are not stored', async () => {
+    const release = heldPages();
+    const urls = Array.from({ length: 5 }, (_, i) => `https://o${i}.example.org/`);
+    await ensurePreviews(urls);
+    await waitFor(() => expect(fetchPublic).toHaveBeenCalledTimes(2));
+    await setSettings('module.browser', { tabPreview: false });
+    for (let i = 0; i < 5; i++) {
+      await waitFor(() => expect(release.length).toBeGreaterThan(Math.min(i, 1)));
+      await act(async () => release[i]?.());
+      await wait(10);
+    }
+    await wait(60);
+    expect(fetchPublic.mock.calls.filter((c) => c[3] === 'page')).toHaveLength(2);
+    expect(await previewRepo.table.count()).toBe(0);
+  });
+});
+
 describe('previews: concurrency', () => {
   it('fetches at most 2 pages at a time and continues as they finish', async () => {
+    await setSettings('module.browser', { tabPreview: true });
     let inFlight = 0;
     let peak = 0;
     const release: Array<() => void> = [];

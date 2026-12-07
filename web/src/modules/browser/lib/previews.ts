@@ -11,7 +11,9 @@ import { useEffect } from 'react';
 import { hashId } from '@/core/db/hashId';
 import { parsePageMeta } from '@/core/io/pageMeta';
 import { fetchPublic } from '@/core/net/fetchPublic';
+import { getSettings } from '@/core/settings/settings';
 import { bookmarkRepo, previewRepo } from '../repo';
+import { settings } from '../settings';
 import { whenIdle, type Cancel } from './idle';
 
 /** Rows kept at most; beyond that the oldest are really deleted. */
@@ -58,7 +60,12 @@ export function usePreviews(urls: readonly string[], enabled: boolean): Record<s
 
   useEffect(() => {
     if (!key) return;
-    return whenIdle(() => void ensurePreviews(key.split('\n')).catch(() => undefined), 0);
+    const cancel = whenIdle(() => void ensurePreviews(key.split('\n')).catch(() => undefined), 0);
+    // Unmounted or switched off: nothing queued is fetched any more, running results are dropped.
+    return () => {
+      cancel();
+      cancelPreviews();
+    };
   }, [key]);
 
   return key ? found : NONE;
@@ -86,9 +93,14 @@ function pump(): void {
     const gen = generation;
     running++;
     void makePreview(url)
-      .then((image) => (image && gen === generation ? storePreview(url, image) : undefined))
+      .then(async (image) =>
+        // The setting is read again before storing: switched off meanwhile, nothing is kept.
+        image && gen === generation && (await previewsOn()) ? storePreview(url, image) : undefined,
+      )
       .catch(() => undefined) // no picture: the tile keeps its monogram, no retry this session
       .finally(() => {
+        // Cancelled meanwhile: the address may be tried again later in this session.
+        if (gen !== generation) tried.delete(url);
         running--;
         pump();
       });
@@ -102,8 +114,15 @@ export function cancelPreviews(): void {
   queue.length = 0;
 }
 
-/** Fetches the page, reads its preview picture and re-encodes it; null when there is none. */
+/** Whether the setting `tabPreview` is on right now (read from the store, not a render's copy). */
+async function previewsOn(): Promise<boolean> {
+  const prefs = await getSettings('module.browser', settings.schema, settings.defaults);
+  return (prefs as { tabPreview?: boolean }).tabPreview === true;
+}
+
+/** Fetches the page, reads its preview picture and re-encodes it; null when there is none or the setting is off. */
 async function makePreview(url: string): Promise<string | null> {
+  if (!(await previewsOn())) return null;
   const page = await fetchPublic(url, undefined, undefined, 'page');
   if (!page.ok) return null;
   const { imageUrl } = parsePageMeta(await page.text(), url);
@@ -199,8 +218,14 @@ export async function purgeAllPreviews(): Promise<number> {
  * the bookmarks' too (all browser data). Returns how many pictures were deleted.
  */
 export async function clearBrowserData(clearPlatform: () => Promise<void>): Promise<number> {
-  await clearPlatform();
-  return purgeAllPreviews();
+  // Also when the platform part fails the pictures are deleted; the failure is passed on.
+  const failed = await clearPlatform().then(
+    () => null,
+    (e: unknown) => ({ e }),
+  );
+  const purged = await purgeAllPreviews();
+  if (failed) throw failed.e;
+  return purged;
 }
 
 /**
@@ -208,6 +233,8 @@ export async function clearBrowserData(clearPlatform: () => Promise<void>): Prom
  * first paint; only when pictures are left over are they all purged. Returns a cancel for the cleanup.
  */
 export function purgePreviewsWhenOff(): Cancel {
+  // Switched off: nothing more is fetched or stored right away; the stored pictures go deferred.
+  cancelPreviews();
   return whenIdle(() => {
     void (async () => {
       const any = await previewRepo.table.toCollection().limit(1).primaryKeys();
@@ -219,13 +246,17 @@ export function purgePreviewsWhenOff(): Cancel {
 /** After "Verlauf löschen": the pictures of addresses that are not bookmarks are really deleted. */
 export async function forgetPreviewsAfterHistoryClear(): Promise<number> {
   const keep = new Set((await bookmarkRepo.active().toArray()).map((b) => b.url));
-  // Address and id of each row from the `url` index (same order): the pictures are not read.
-  const urls = await previewRepo.table.orderBy('url').keys();
-  const ids = await previewRepo.table.orderBy('url').primaryKeys();
-  const drop = ids.filter((_, i) => !keep.has(String(urls[i])));
+  // Address and id of each row in one walk of the `url` index (key cursor): the pictures are not read.
+  const drop: string[] = [];
+  const gone: string[] = [];
+  await previewRepo.table.orderBy('url').eachKey((url, cursor) => {
+    if (keep.has(String(url))) return;
+    drop.push(String(cursor.primaryKey));
+    gone.push(String(url));
+  });
   if (drop.length === 0) return 0;
   cancelPreviews();
-  for (const u of urls) if (!keep.has(String(u))) tried.delete(String(u));
+  for (const u of gone) tried.delete(u);
   await previewRepo.purge(drop);
   return drop.length;
 }

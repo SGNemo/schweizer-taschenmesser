@@ -150,6 +150,7 @@ export const deBrowser = {
     body: 'Löscht Cookies, Cache, Website-Daten und Vorschaubilder des Browsers und schließt alle Tabs. Lesezeichen und Verlauf bleiben.',
     confirm: 'Löschen',
     done: 'Browserdaten gelöscht',
+    failed: 'Browserdaten ließen sich nicht ganz löschen. Die Vorschaubilder sind gelöscht.',
   },
 } as const;
 

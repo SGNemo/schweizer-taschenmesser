@@ -499,8 +499,12 @@ export default function DesktopBrowser() {
                     onClick={() => {
                       void (async () => {
                         await useBrowserTabs.getState().closeAll();
-                        await clearBrowserData(() => platform.clearData());
-                        toast(tBrowser.clear.done);
+                        try {
+                          await clearBrowserData(() => platform.clearData());
+                          toast(tBrowser.clear.done);
+                        } catch {
+                          toast(tBrowser.clear.failed);
+                        }
                         closePanel();
                       })();
                     }}

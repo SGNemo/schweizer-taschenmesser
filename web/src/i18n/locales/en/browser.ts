@@ -168,5 +168,6 @@ export const browser: Strings['browser'] & BrowserStrings = {
     body: 'Deletes cookies, cache, site data and preview pictures of the browser and closes all tabs. Bookmarks and history stay.',
     confirm: 'Delete',
     done: 'Browser data deleted',
+    failed: 'The browser data could not be fully deleted. The preview pictures are deleted.',
   },
 };

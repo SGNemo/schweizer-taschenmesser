@@ -2,6 +2,7 @@
 import 'fake-indexeddb/auto';
 import type { Table } from 'dexie';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { setSettings } from '@/core/settings/settings';
 import { setNow } from '@/core/time/now';
 
 const fetchPublic = vi.fn();
@@ -28,6 +29,7 @@ describe('browser previews', () => {
     await clear(bookmarkRepo.table);
     resetPreviewSession();
     fetchPublic.mockReset();
+    await setSettings('module.browser', { tabPreview: true });
   });
 
   it('cuts a centred 16:10 area and never draws larger than 320×200', () => {
@@ -87,6 +89,13 @@ describe('browser previews', () => {
     const clearPlatform = vi.fn(() => Promise.resolve());
     expect(await clearBrowserData(clearPlatform)).toBe(2);
     expect(clearPlatform).toHaveBeenCalledTimes(1);
+    expect(await previewRepo.table.count()).toBe(0);
+  });
+
+  it('a failing platform part still deletes every preview picture and passes the failure on', async () => {
+    await storePreview('https://visit.example.org/', IMG);
+    const clearPlatform = vi.fn(() => Promise.reject(new Error('webview')));
+    await expect(clearBrowserData(clearPlatform)).rejects.toThrow('webview');
     expect(await previewRepo.table.count()).toBe(0);
   });
 });
