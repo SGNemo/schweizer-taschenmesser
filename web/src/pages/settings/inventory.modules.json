@@ -114,7 +114,7 @@
       },
       "tabPreview": {
         "type": "boolean",
-        "label": "Vorschaubilder für offene Tabs",
+        "label": "Vorschaubilder für Tabs und Kacheln",
         "default": false
       }
     }
