@@ -9,6 +9,7 @@ import { dateTimeFormat } from '@/core/i18n/format';
 import { parseDate, today } from '@/core/time/dates';
 import { tAi } from '@/strings.ai';
 import { Button, SettingRow, SettingsGroup } from '@/ui';
+import { PendingSection } from './SettingsLayout';
 
 const STAGES: readonly StageName[] = ['rule', 'local', 'cloud', 'cache'];
 const usd = (n: number) => n.toFixed(4).replace('.', ',');
@@ -17,7 +18,9 @@ const usd = (n: number) => n.toFixed(4).replace('.', ',');
 export function AiStatsSection() {
   const rows = useUsageRows();
   const s = tAi.stats;
-  const stages = totalsByStage(rows ?? []);
+  // The tab waits for the stored counts (`TabBody`): read after it was shown, the rows pushed the sections below down.
+  if (!rows) return <PendingSection />;
+  const stages = totalsByStage(rows);
   const total = STAGES.reduce((n, k) => n + stages[k].answers, 0);
   const pct = (n: number) => (total === 0 ? 0 : Math.round((n / total) * 100));
   const free = total - stages.cloud.answers;
@@ -25,7 +28,7 @@ export function AiStatsSection() {
   const days =
     total === 0
       ? []
-      : dailyByStage(rows ?? [])
+      : dailyByStage(rows)
           .filter((d) => STAGES.some((k) => d.stages[k].answers > 0))
           .slice(0, 7);
   const dayFmt = dateTimeFormat({ day: 'numeric', month: 'short', year: 'numeric' });
