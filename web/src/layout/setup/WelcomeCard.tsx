@@ -53,7 +53,10 @@ export function WelcomeCard() {
   }, [opening, plannerOn, navigate]);
   // with entries (test data, a first ToDo) the offer has done its job (QA round 7, Ü3)
   const hasEntries = useAppHasEntries();
-  if (state?.status !== 'notStarted' || hasEntries !== false) return null;
+  // `opening`: the offer has ended (`dismissSetup` is written), gone in this commit, before the planner opens. The
+  // live setup state would follow only after the navigation, and by then the overview is hidden behind the planner
+  // (`layout/KeptOverview.tsx`: its live queries stop), so the way back showed the ended offer again.
+  if (opening || state?.status !== 'notStarted' || hasEntries !== false) return null;
   return (
     <div data-testid="setup-welcome" className={styles.card}>
       <Card>
