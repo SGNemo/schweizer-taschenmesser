@@ -189,3 +189,35 @@ describe('useBox', () => {
     });
   });
 });
+
+describe('useBox on a window jump', () => {
+  it('draws after the first paint when the window jumped, at once on a small step', async () => {
+    let fire: (entries: unknown[]) => void = () => undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(cb: (entries: unknown[]) => void) {
+          fire = cb;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    render(<Probe />);
+    const target = screen.getByTestId('box');
+    const size = (w: number) => [{ target, borderBoxSize: [{ inlineSize: w, blockSize: 100 }] }];
+    vi.stubGlobal('innerWidth', 1100);
+    act(() => fire(size(400)));
+    expect(target).toHaveTextContent('400×100');
+    // a drag step: drawn in the same frame
+    vi.stubGlobal('innerWidth', 1130);
+    act(() => fire(size(420)));
+    expect(target).toHaveTextContent('420×100');
+    // fullscreen: the old drawing stays for this frame, the new one follows in the next task
+    vi.stubGlobal('innerWidth', 2000);
+    act(() => fire(size(900)));
+    expect(target).toHaveTextContent('420×100');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(target).toHaveTextContent('900×100');
+  });
+});

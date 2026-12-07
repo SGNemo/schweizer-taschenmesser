@@ -11,7 +11,7 @@ Claude chats work in parallel and only see each other through GitHub. `cd web &&
 
 ## Offene PRs
 
-Not stored in this file: `npm run chats:sync` prints the list from GitHub (`chats:status` does too); drafts are running work (open yours early). What a PR waits for stands in its PR text, first line; a decision or chore for Sven goes below. Why: [decisions/meta-ci-docs.md](decisions/meta-ci-docs.md).
+Not stored in this file: `npm run chats:sync` prints the list from GitHub (`chats:status` does too); drafts are running or paused work (open yours early, mark it ready when done). What a PR waits for stands in its PR text, first line; a decision or chore for Sven goes below. Why: [decisions/meta-ci-docs.md](decisions/meta-ci-docs.md).
 
 ## Wartet auf Sven
 
@@ -68,7 +68,7 @@ Not stored in this file: `npm run chats:sync` prints the list from GitHub (`chat
 ## Hand-over conventions
 
 - PR description = hand-over: **Done / Open / Next / How to verify**, links to files, no history.
-- Unfinished work: push the branch, keep the PR as draft, write `paused – <what is missing>` as the first line of its PR text, list open items in the PR.
+- Unfinished work: push the branch, keep the PR as draft, write `paused – <what is missing>` as the first line of its PR text, list open items in the PR. Finished work: mark the PR ready; a draft that waits for Sven says so in that first line.
 - A problem outside your scope: note it in the PR text (or open an issue), do not fix it silently.
 - Do not merge another chat's PR; do not push to another chat's branch.
 - A decision that changes a root rule or a hotspot contract goes into `decisions/` in the same PR.

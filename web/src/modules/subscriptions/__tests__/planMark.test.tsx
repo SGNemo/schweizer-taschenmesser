@@ -117,7 +117,8 @@ describe('Abos: the plan mark', () => {
         <SubscriptionsPage />
       </MemoryRouter>,
     );
-    expect(await screen.findByText('Zeitung')).toBeVisible();
+    const list = await screen.findByRole('list', { name: 'Abos' });
+    expect(await within(list).findByText('Zeitung')).toBeVisible();
     await new Promise((r) => setTimeout(r, 100));
     expect(screen.queryByRole('link', { name: /^Im Plan/ })).toBeNull();
   });

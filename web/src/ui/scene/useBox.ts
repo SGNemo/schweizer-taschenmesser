@@ -68,7 +68,39 @@ function notify(entries: readonly ResizeObserverEntry[] | undefined) {
     for (const u of updates) u();
   };
   if (observing) apply();
+  else if (windowJumped()) later(() => flushSync(apply));
   else flushSync(apply);
+}
+
+/** A window size change at least this large (px, either side) is a jump: fullscreen, maximise, a snap. */
+const JUMP = 200;
+let lastWindow: Size | null = null;
+/**
+ * Whether the window jumped in size since the last notification. A jump draws the pictures after the first paint of
+ * the new layout (the old drawing is stretched for that frame): page, sidebar and cards come first, the most
+ * expensive part last (a fullscreen jump: ~0.2 s at 4× CPU less before the first frame, fix "fullscreen in three
+ * steps", 2026-12). Drag steps and a folding sidebar stay small and draw in the frame their box changes.
+ */
+function windowJumped(): boolean {
+  const now = { w: window.innerWidth, h: window.innerHeight };
+  const before = lastWindow;
+  lastWindow = now;
+  return !!before && (Math.abs(now.w - before.w) >= JUMP || Math.abs(now.h - before.h) >= JUMP);
+}
+
+let pending: (() => void)[] | null = null;
+/** Runs `fn` in a task after the current frame (its paint); several in one frame run together, in order. */
+function later(fn: () => void) {
+  if (pending) {
+    pending.push(fn);
+    return;
+  }
+  pending = [fn];
+  setTimeout(() => {
+    const run = pending ?? [];
+    pending = null;
+    for (const f of run) f();
+  }, 0);
 }
 
 function observer(): ResizeObserver {
@@ -107,7 +139,8 @@ function unwatch(w: Watcher) {
  * The size of an element from `ResizeObserver` entries: a notification arrives after the layout and before the
  * paint, and every box it changes is rendered at once, in one `flushSync` for all pictures on the page. So a picture
  * is drawn for its box from the start and in the very frame its box changes (a folding sidebar, a window resize
- * step): never one frame of the old drawing stretched into the new box. No measurement forces a layout of the page
+ * step): never one frame of the old drawing stretched into the new box. The one exception is a jump of the window
+ * (fullscreen, maximise, see `windowJumped`): there the pictures come after the first paint. No measurement forces a layout of the page
  * while it is being built (a `getBoundingClientRect` here cost the ToDos page ~0.1 s at 4× CPU). Without the observer
  * (old WebViews) the element is measured once. The same value keeps the same object: a resize by less than a pixel
  * draws nothing again (and costs no render).
