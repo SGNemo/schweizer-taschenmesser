@@ -183,10 +183,12 @@ test('blocker panel lists third-party servers and saves an own rule', async ({ p
 test('the tab strip carries the module hue; the tab overview lists every tab as a card', async ({
   page,
 }) => {
-  await expect(page.getByTestId('tab-strip')).toBeVisible();
   await page.getByRole('button', { name: 'Neuer Tab' }).click();
   await go(page, 'example.org');
+  await expect(page.getByTestId('tab-strip')).toBeVisible();
   await expect(page.getByRole('button', { name: /Testseite example\.org/ })).toBeVisible();
+  // "Alle Tabs anzeigen" lives in the side panel's menu ("⋯"), group „Browser".
+  await menu(page).click();
   await page.getByRole('button', { name: 'Alle Tabs anzeigen' }).click();
   await expect(page.getByRole('heading', { name: 'Offene Tabs' })).toBeVisible();
   await expect(page.getByTestId('tab-card')).toHaveCount(1);

@@ -8,7 +8,7 @@ import { historyRepo } from '../repo';
 /** Rows the history panel lists (and the start page picks its recent addresses from). */
 export const HISTORY_PANEL_ROWS = 100;
 /** Distinct addresses the start page offers under "Zuletzt besucht". */
-export const RECENT_ADDRESSES = 6;
+export const RECENT_ADDRESSES = 8;
 
 /**
  * The newest `limit` live history rows, newest first. Walks the `createdAt` index backwards and stops

@@ -24,7 +24,6 @@ export function HistoryPanel({
 
   return (
     <div className={styles.panel}>
-      <h2>{tBrowser.history.title}</h2>
       {!historyOn ? <p className={styles.muted}>{tBrowser.history.off}</p> : null}
       {visits && visits.length === 0 ? (
         <p className={styles.muted}>{tBrowser.history.empty}</p>

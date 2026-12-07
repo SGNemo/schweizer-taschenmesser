@@ -42,7 +42,6 @@ export function BlockerPanel({
 
   return (
     <div className={styles.panel}>
-      <h2>{tBrowser.blocker.title}</h2>
       <p className={styles.muted}>{tBrowser.blocker.intro}</p>
       {!blockerOn ? <p>{tBrowser.blocker.off}</p> : null}
       {opened ? (

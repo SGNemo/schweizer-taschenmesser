@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
+import type { Table } from 'dexie';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetUndoJournal, undoDepth } from '@/core/undo';
 import { useUiStore } from '@/stores/ui';
@@ -13,6 +14,9 @@ import {
   tidyHistory,
 } from '../lib/history';
 import { historyRepo } from '../repo';
+
+/** Empties the history table between cases (the repo hands out a read-only view; tests may clear it). */
+const clearHistoryTable = () => (historyRepo.table as unknown as Table).clear();
 
 const T0 = 1_700_000_000_000;
 const TTL = HISTORY_TOMBSTONE_TTL_MS;
@@ -32,7 +36,7 @@ const allRows = () => historyRepo.table.toArray();
 
 describe('browser history: newest visits', () => {
   beforeEach(async () => {
-    await historyRepo.table.clear();
+    await clearHistoryTable();
     resetUndoJournal();
   });
   afterEach(() => setNow());
@@ -89,7 +93,7 @@ describe('browser history: distinctByUrl', () => {
 
 describe('browser history: tidyHistory', () => {
   beforeEach(async () => {
-    await historyRepo.table.clear();
+    await clearHistoryTable();
     resetUndoJournal();
   });
   afterEach(() => setNow());
@@ -153,7 +157,7 @@ describe('browser history: tidyHistory', () => {
 
 describe('browser history: clearing and undo', () => {
   beforeEach(async () => {
-    await historyRepo.table.clear();
+    await clearHistoryTable();
     resetUndoJournal();
     useUiStore.setState({ toasts: [] });
   });
@@ -165,7 +169,7 @@ describe('browser history: clearing and undo', () => {
     const action = toasts[toasts.length - 1]?.action;
     expect(action?.label).toBe(t.ui.undo);
     action!.run();
-    const outcome = [t.ui.undone, t.ui.undoFailed];
+    const outcome: string[] = [t.ui.undone, t.ui.undoFailed];
     return vi.waitFor(() => {
       const last = useUiStore.getState().toasts.at(-1)?.message ?? '';
       if (!outcome.includes(last)) throw new Error('no outcome toast yet');

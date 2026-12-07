@@ -6,7 +6,7 @@ import { hostOf } from './urlPolicy';
  */
 export function monogram(url: string, fallback = ''): string {
   return (
-    (hostOf(url) ?? fallback)
+    (hostOf(url) || fallback)
       .replace(/^www\./i, '')
       .replace(/^[^\p{L}\p{N}]+/u, '')
       .charAt(0)

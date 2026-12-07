@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
+import type { Table } from 'dexie';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setPlatform } from '@/core/platform';
 import type { BrowserEvent } from '@/core/platform/browser';
 import { createWebPlatform } from '@/core/platform/web';
 import { setSettings } from '@/core/settings/settings';
 import { historyRepo } from '../repo';
+
+/** Empties the history table between cases (the repo hands out a read-only view; tests may clear it). */
+const clearHistoryTable = () => (historyRepo.table as unknown as Table).clear();
 import { flushTabEvents, MAX_HOSTS, useBrowserTabs } from '../tabsStore';
 
 // Performance fixes of the tab store: history writes of one tab run in order (a title never lands on
@@ -56,7 +60,7 @@ function countNotifications() {
 describe('tab store: history writes in order', () => {
   let senders: Map<number, Send>;
   beforeEach(async () => {
-    await historyRepo.table.clear();
+    await clearHistoryTable();
     await setSettings('module.browser', { history: true });
     useBrowserTabs.setState({ tabs: [], activeId: null });
     senders = fakeBrowser();
@@ -151,7 +155,7 @@ describe('tab store: history writes in order', () => {
 describe('tab store: coalesced blocked/seen events', () => {
   let senders: Map<number, Send>;
   beforeEach(async () => {
-    await historyRepo.table.clear();
+    await clearHistoryTable();
     useBrowserTabs.setState({ tabs: [], activeId: null });
     senders = fakeBrowser();
   });
