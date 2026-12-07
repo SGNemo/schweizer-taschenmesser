@@ -387,3 +387,113 @@ describe('usePackedGrid with a width probe', () => {
     expect(frames).toHaveLength(1); // only the frame that ends the pack's own frame
   });
 });
+
+describe('packElement with a probe: cached CSS reads', () => {
+  const PLACEMENT = ['grid-column-start', 'grid-column-end', 'grid-row-start', 'grid-row-end'];
+  let step = '1px';
+  let cardReads: HTMLElement[];
+
+  function setup() {
+    const grid = document.body.appendChild(document.createElement('div'));
+    grid.style.gridTemplateColumns = '100px 100px 100px';
+    const probe = grid.parentElement!.appendChild(document.createElement('div'));
+    const kids = [40, 60, 50].map((height) => {
+      const el = grid.appendChild(document.createElement('div'));
+      el.getBoundingClientRect = () => ({ height }) as DOMRect;
+      return el;
+    });
+    const original = window.getComputedStyle;
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+      const cs = original(el, pseudo);
+      if (el === (probe as Element)) return { outlineOffset: step } as CSSStyleDeclaration;
+      if (!(kids as Element[]).includes(el as Element)) return cs;
+      cardReads.push(el as HTMLElement);
+      return {
+        ...cs,
+        gridColumnStart: 'auto',
+        gridColumnEnd: 'span 1',
+        display: 'block',
+      } as CSSStyleDeclaration;
+    });
+    return { grid, probe, kids };
+  }
+
+  /** Placement writes (set or remove) on the cards while `run` executes. */
+  function placementWrites(kids: HTMLElement[], run: () => void): number {
+    let count = 0;
+    for (const el of kids) {
+      const set = el.style.setProperty.bind(el.style);
+      const remove = el.style.removeProperty.bind(el.style);
+      el.style.setProperty = (prop: string, ...rest: [string | null, string?]) => {
+        if (PLACEMENT.includes(prop)) count++;
+        return set(prop, ...rest);
+      };
+      el.style.removeProperty = (prop: string) => {
+        if (PLACEMENT.includes(prop)) count++;
+        return remove(prop);
+      };
+    }
+    run();
+    return count;
+  }
+
+  beforeEach(() => {
+    step = '1px';
+    cardReads = [];
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.innerHTML = '';
+  });
+
+  it('a second pack at the same step and classes reads no card and writes no placement', () => {
+    const { grid, probe, kids } = setup();
+    packElement(grid, true, probe);
+    expect(cardReads.length).toBe(kids.length);
+    const placed = kids.map((el) => PLACEMENT.map((p) => el.style.getPropertyValue(p)));
+    cardReads = [];
+    const writes = placementWrites(kids, () => packElement(grid, true, probe));
+    expect(cardReads).toEqual([]);
+    expect(writes).toBe(0);
+    expect(kids.map((el) => PLACEMENT.map((p) => el.style.getPropertyValue(p)))).toEqual(placed);
+  });
+
+  it('without a probe every pack reads the cards again', () => {
+    const { grid, kids } = setup();
+    packElement(grid, true);
+    cardReads = [];
+    packElement(grid, true);
+    expect(cardReads.length).toBe(kids.length);
+  });
+
+  it('a changed card class makes it read the cards again', () => {
+    const { grid, probe, kids } = setup();
+    packElement(grid, true, probe);
+    cardReads = [];
+    kids[1]!.className = 'other';
+    packElement(grid, true, probe);
+    expect(cardReads.length).toBeGreaterThan(0);
+  });
+
+  it('a changed grid class makes it read the cards again', () => {
+    const { grid, probe } = setup();
+    packElement(grid, true, probe);
+    cardReads = [];
+    grid.className = 'dense';
+    packElement(grid, true, probe);
+    expect(cardReads.length).toBeGreaterThan(0);
+  });
+
+  it('a changed probe step makes it read the cards again', () => {
+    const { grid, probe, kids } = setup();
+    packElement(grid, true, probe);
+    cardReads = [];
+    step = '2px';
+    packElement(grid, true, probe);
+    expect(cardReads.length).toBe(kids.length);
+    // and the new step is cached in turn
+    cardReads = [];
+    packElement(grid, true, probe);
+    expect(cardReads).toEqual([]);
+  });
+});
