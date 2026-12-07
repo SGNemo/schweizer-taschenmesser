@@ -381,7 +381,8 @@ function waitSettled([quiet, cap, extra]: readonly [number, number, string]) {
         const g = document.querySelector('[data-testid="home-grid"]');
         busy = !g?.checkVisibility() || g.hasAttribute('data-settling') || g.children.length === 0;
       } else if (extra === 'h1')
-        busy = ![...document.querySelectorAll('main h1')].some((h) => h.checkVisibility());
+        // the hidden overview's greeting is no h1 (`home/shown.ts`)
+        busy = !document.querySelector('main h1');
       if (busy) f.busyUntil = now;
       const last = Math.max(f.t0, f.lastMut, f.lastIdb, f.lastLt, f.busyUntil, f.first);
       const quietNow = !busy && f.first > 0 && f.pending <= 0 && now - last >= quiet;

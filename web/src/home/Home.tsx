@@ -790,6 +790,8 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   );
 }
 
+const HIDDEN = { display: 'none' } as const;
+
 /**
  * The overview's outer element. Its sky tone (`Pictures.css` tones `#main` by it) only while the overview is shown:
  * hidden behind a module (`layout/KeptOverview.tsx`) it must not tone the module's page. A component of its own, so
@@ -808,7 +810,15 @@ function Frame({
 }) {
   const shown = useContext(OverviewShownContext);
   return (
-    <div className={className} data-view={view} data-sky-tone={shown ? tone : undefined}>
+    <div
+      className={className}
+      data-view={view}
+      data-sky-tone={shown ? tone : undefined}
+      // Out of the layout in the first of the two commits that hide the overview, before any layout effect of that
+      // commit measures the page (the top bar reads the scroll offset): else the overview is laid out once more beside
+      // the module's page.
+      style={shown ? undefined : HIDDEN}
+    >
       {children}
     </div>
   );
