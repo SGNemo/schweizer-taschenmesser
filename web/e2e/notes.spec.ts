@@ -411,3 +411,54 @@ test.describe('phone viewport', () => {
     await expect(list.getByText('Unterwegs notiert').first()).toBeVisible();
   });
 });
+
+test('paragraph margins stay out of lists and tasks, and the row menu keeps a gap to the edge', async ({
+  page,
+  isMobile,
+}) => {
+  await enable(page, 'notes');
+  await ready(page, '/notes?new=1');
+  await expect(editor(page)).toBeFocused();
+  await page.keyboard.type('- eins');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('zwei');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('[ ] Aufgabe');
+  const task = editor(page).locator('ul[data-type="taskList"] li');
+  await expect(task).toHaveCount(1);
+
+  const m = await editor(page).evaluate((root) => {
+    const items = root.querySelectorAll('ul:not([data-type="taskList"]) > li');
+    const p = items[0].querySelector('p') as HTMLElement;
+    const r1 = items[0].getBoundingClientRect();
+    const r2 = items[1].getBoundingClientRect();
+    const box = root.querySelector('ul[data-type="taskList"] li input') as HTMLElement;
+    const text = root.querySelector('ul[data-type="taskList"] li > div > p') as HTMLElement;
+    const mid = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return r.top + r.height / 2;
+    };
+    return {
+      pMargin: getComputedStyle(p).marginBottom,
+      itemGap: r2.top - r1.bottom,
+      taskDelta: Math.abs(mid(box) - mid(text)),
+    };
+  });
+  expect(m.pMargin).toBe('0px');
+  expect(m.itemGap).toBeLessThan(12);
+  expect(m.taskDelta).toBeLessThan(4);
+
+  // Phone: the list is a separate view, so the row menu is only checked on desktop.
+  if (!isMobile) {
+    await expect(page.getByText('Gespeichert')).toBeVisible();
+    const gap = await page
+      .getByRole('button', { name: 'Seite: weitere Aktionen' })
+      .first()
+      .evaluate((btn) => {
+        const row = btn.closest('[data-testid=note-row]') as HTMLElement;
+        return row.getBoundingClientRect().right - btn.getBoundingClientRect().right;
+      });
+    expect(gap).toBeGreaterThanOrEqual(4);
+  }
+});

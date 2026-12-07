@@ -5,38 +5,40 @@
    wrapper's data attributes (`data-size`, `data-picture`) and the frame's `data-sky-tone`. */
 /* The day's tone behind the cards: the content area (not the sidebar, not the top bar) takes it while the overview sets
    `data-sky-tone`. Light 22 %, dark 60 % of a tone already scaled to the dark page (`--tone-mix`), mixed in srgb. Cards
-   stay as they are. The change between two tones is a 600 ms colour transition, none with less motion. */
-#main:has([data-sky-tone='day']) {
+   stay as they are. The change between two tones is a 600 ms colour transition, none with less motion.
+   The frame is a grandchild of `main` (`main > PageContainer > Home`): `:has()` looks two levels down only, not through
+   every element of the page, the hidden overview included (`layout/KeptOverview.tsx`), on each change in `main`. */
+#main:has(> * > [data-sky-tone='day']) {
   --tone: var(--tone-day);
 }
-#main:has([data-sky-tone='golden']) {
+#main:has(> * > [data-sky-tone='golden']) {
   --tone: var(--tone-golden);
 }
-#main:has([data-sky-tone='dusk']) {
+#main:has(> * > [data-sky-tone='dusk']) {
   --tone: var(--tone-dusk);
 }
-#main:has([data-sky-tone='night']) {
+#main:has(> * > [data-sky-tone='night']) {
   --tone: var(--tone-night);
 }
-#main:has([data-sky-tone='overcast']) {
+#main:has(> * > [data-sky-tone='overcast']) {
   --tone: var(--tone-overcast);
 }
-#main:has([data-sky-tone='rain']) {
+#main:has(> * > [data-sky-tone='rain']) {
   --tone: var(--tone-rain);
 }
-#main:has([data-sky-tone='snow']) {
+#main:has(> * > [data-sky-tone='snow']) {
   --tone: var(--tone-snow);
 }
-#main:has([data-sky-tone]) {
+#main:has(> * > [data-sky-tone]) {
   background-color: color-mix(in srgb, var(--tone) var(--tone-mix), var(--bg));
   transition: background-color 600ms ease;
 }
 @media (prefers-reduced-motion: reduce) {
-  #main:has([data-sky-tone]) {
+  #main:has(> * > [data-sky-tone]) {
     transition: none;
   }
 }
-:root[data-motion='reduce'] #main:has([data-sky-tone]) {
+:root[data-motion='reduce'] #main:has(> * > [data-sky-tone]) {
   transition: none;
 }
 /* Texts that stand on the toned page take the page inks (A11Y §1); nothing on a card changes colour. */

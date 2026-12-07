@@ -75,4 +75,117 @@ describe('useBox', () => {
     render(<Probe />);
     expect(screen.getByTestId('box')).toHaveTextContent('340×120');
   });
+
+  describe('one shared observer', () => {
+    interface Fake {
+      cb: (entries: unknown[]) => void;
+      observed: Element[];
+      unobserved: Element[];
+      disconnected: boolean;
+    }
+    function stub() {
+      const instances: Fake[] = [];
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          self: Fake;
+          constructor(cb: (entries: unknown[]) => void) {
+            this.self = { cb, observed: [], unobserved: [], disconnected: false };
+            instances.push(this.self);
+          }
+          observe(el: Element) {
+            this.self.observed.push(el);
+          }
+          unobserve(el: Element) {
+            this.self.unobserved.push(el);
+          }
+          disconnect() {
+            this.self.disconnected = true;
+          }
+        },
+      );
+      return instances;
+    }
+    const only = (instances: Fake[]): Fake => {
+      expect(instances).toHaveLength(1);
+      return instances[0] as Fake;
+    };
+    const entry = (target: Element, w: number, h: number) => ({
+      target,
+      borderBoxSize: [{ inlineSize: w, blockSize: h }],
+    });
+
+    let renders: string[] = [];
+    function Named({ id }: { id: string }) {
+      const ref = useRef<HTMLDivElement>(null);
+      const box = useBox(ref);
+      renders.push(id);
+      return <div ref={ref} data-testid={id}>{`${box.w}×${box.h}`}</div>;
+    }
+    function Two({ a = true, b = true }: { a?: boolean; b?: boolean }) {
+      return (
+        <>
+          {a ? <Named id="a" /> : null}
+          {b ? <Named id="b" /> : null}
+        </>
+      );
+    }
+
+    it('two hook users construct exactly one ResizeObserver', () => {
+      const instances = stub();
+      render(<Two />);
+      expect(instances).toHaveLength(1);
+      expect(only(instances).observed).toEqual([screen.getByTestId('a'), screen.getByTestId('b')]);
+    });
+
+    it('one notification updates both boxes in one commit, readable at once (no act)', () => {
+      const instances = stub();
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      render(<Two />);
+      const [a, b] = [screen.getByTestId('a'), screen.getByTestId('b')];
+      renders = [];
+      only(instances).cb([entry(a, 300, 100), entry(b, 120.4, 60)]);
+      expect(a).toHaveTextContent('300×100');
+      expect(b).toHaveTextContent('120×60');
+      // one commit: each component rendered once
+      expect(renders.sort()).toEqual(['a', 'b']);
+    });
+
+    it('a later notification (not the first) is synchronous too', () => {
+      const instances = stub();
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      render(<Two />);
+      const [a, b] = [screen.getByTestId('a'), screen.getByTestId('b')];
+      only(instances).cb([entry(a, 300, 100), entry(b, 120, 60)]);
+      only(instances).cb([entry(a, 310, 100)]);
+      expect(a).toHaveTextContent('310×100');
+      expect(b).toHaveTextContent('120×60');
+      only(instances).cb([entry(b, 99, 61)]);
+      expect(b).toHaveTextContent('99×61');
+    });
+
+    it('a notification that rounds to the current pixels renders nothing', () => {
+      const instances = stub();
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      render(<Two />);
+      const [a, b] = [screen.getByTestId('a'), screen.getByTestId('b')];
+      only(instances).cb([entry(a, 300, 100), entry(b, 120, 60)]);
+      renders = [];
+      only(instances).cb([entry(a, 300.3, 99.8), entry(b, 119.6, 60.4)]);
+      expect(renders).toEqual([]);
+      expect(a).toHaveTextContent('300×100');
+    });
+
+    it('unmounting a user unobserves its element, the last one disconnects the observer', () => {
+      const instances = stub();
+      const { rerender } = render(<Two />);
+      const [a, b] = [screen.getByTestId('a'), screen.getByTestId('b')];
+      rerender(<Two a={false} />);
+      expect(only(instances).unobserved).toEqual([a]);
+      expect(only(instances).disconnected).toBe(false);
+      rerender(<Two a={false} b={false} />);
+      expect(only(instances).unobserved).toEqual([a, b]);
+      expect(only(instances).disconnected).toBe(true);
+    });
+  });
 });

@@ -1,5 +1,5 @@
 import { SafeModeBanner } from './SafeModeBanner';
-import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { useLaunchOpen } from '@/quickCapture/launchOpen';
 import { useNativeShare } from '@/quickCapture/nativeShare';
@@ -36,6 +36,7 @@ import { CockpitPanel } from './CockpitPanel';
 import { COCKPIT_HOME, useCockpit } from './useCockpit';
 import { Home } from '@/home/Home';
 import { PageContainer } from './PageContainer';
+import { KeptOverview } from './KeptOverview';
 import { useSnipKey } from '@/tools/screenshot/hotkey';
 import { useVoiceKey } from './voice/useVoiceKey';
 import { VoiceStatus } from './voice/VoiceStatus';
@@ -79,6 +80,23 @@ export function AppShell() {
   const cockpit = useUiStore((s) => s.cockpit);
   // The overview: the home route's page, and always under the cockpit (a module opens in the panel on top).
   const showHome = cockpit || location.pathname === COCKPIT_HOME;
+  // Kept mounted, hidden, once it has been shown: the way back from a module finds its cards, DOM and state.
+  const [homeSeen, setHomeSeen] = useState(showHome);
+  if (showHome && !homeSeen) setHomeSeen(true);
+  // One element per scope: a navigation re-renders the shell, not the (hidden) overview.
+  const home = useMemo(
+    () => (
+      <PageContainer variant={cockpit ? 'full' : 'wide'}>
+        <Home cockpit={cockpit} />
+      </PageContainer>
+    ),
+    [cockpit],
+  );
+  const kept = homeSeen ? (
+    <KeptOverview key="home" shown={showHome}>
+      {home}
+    </KeptOverview>
+  ) : null;
 
   // Global shortcuts: Ctrl/Cmd+K opens the command palette, Ctrl/Cmd+. the tools, Alt+Home goes home.
   // A layout effect, like useShortcuts: the listener is there when the first frame is painted (Home renders
@@ -177,19 +195,17 @@ export function AppShell() {
         <main id="main" tabIndex={-1} className={styles.main}>
           {/* The overview is drawn here, not by the index route (that one is empty): one element at one place for the
               page and the cockpit, so switching the cockpit keeps its cards, their state and live queries, instead of
-              building the whole page up again. Keep both branches below at the same two child slots. */}
-          {showHome ? (
-            <PageContainer variant={cockpit ? 'full' : 'wide'}>
-              <Home cockpit={cockpit} />
-            </PageContainer>
-          ) : null}
-          {cockpit ? (
-            <CockpitPanel open={location.pathname !== COCKPIT_HOME}>
-              <Outlet />
-            </CockpitPanel>
-          ) : (
-            <Outlet />
-          )}
+              building the whole page up again. Once shown it stays mounted, hidden, while a module is open, and comes
+              after the module's page there (the first `main h1` and page container are the module's). The keys let
+              React keep it in place when the cockpit switches the order: the other slot is a new element each time. */}
+          {cockpit
+            ? [
+                kept,
+                <CockpitPanel key="panel" open={location.pathname !== COCKPIT_HOME}>
+                  <Outlet />
+                </CockpitPanel>,
+              ]
+            : [<Outlet key="page" />, kept]}
         </main>
       </div>
 

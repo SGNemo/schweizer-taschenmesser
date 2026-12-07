@@ -3,7 +3,12 @@ import { act, cleanup, render, renderHook, waitFor } from '@testing-library/reac
 import { Component, type ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
-import { resetSharedQueries, sharedQueryCount, useSharedLiveQuery } from './sharedQuery';
+import {
+  pinSharedQueries,
+  resetSharedQueries,
+  sharedQueryCount,
+  useSharedLiveQuery,
+} from './sharedQuery';
 
 // Dexie runs the very first live query after the database was opened twice; start warm to count runs.
 beforeAll(async () => {
@@ -115,6 +120,25 @@ describe('useSharedLiveQuery', () => {
     }
   });
 
+  it('keeps a pinned query running until it is let go, then lets it linger', async () => {
+    const view = render(<Probe k="held" />);
+    await waitFor(() => expect(sharedQueryCount()).toBe(1));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const letGo = pinSharedQueries();
+      view.unmount();
+      vi.advanceTimersByTime(600_000);
+      expect(sharedQueryCount()).toBe(1);
+      letGo();
+      vi.advanceTimersByTime(119_000);
+      expect(sharedQueryCount()).toBe(1);
+      vi.advanceTimersByTime(1_000);
+      expect(sharedQueryCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('a write ends the lingering: the query re-runs once and stops, not on every later write', async () => {
     await db.table('example_entry').put({ id: 'bulk', value: 0 });
     const querier = vi.fn(async () => (await db.table('example_entry').get('bulk'))?.value ?? 0);
@@ -130,6 +154,18 @@ describe('useSharedLiveQuery', () => {
     expect(querier).toHaveBeenCalledTimes(runs); // a bulk write no longer re-runs it
     const again = renderHook(() => useSharedLiveQuery('bulk', querier));
     await waitFor(() => expect(again.result.current).toBe(5)); // the next subscriber starts it afresh
+  });
+
+  it('a write ends a pinned query without subscribers too', async () => {
+    await db.table('example_entry').put({ id: 'pinned', value: 0 });
+    const view = renderHook(() => useSharedLiveQuery('pinned', read('pinned')));
+    await waitFor(() => expect(view.result.current).toBe(0));
+    const letGo = pinSharedQueries();
+    view.unmount();
+    expect(sharedQueryCount()).toBe(1);
+    await db.table('example_entry').put({ id: 'pinned', value: 1 });
+    await waitFor(() => expect(sharedQueryCount()).toBe(0));
+    letGo();
   });
 
   it('does not keep a failed query: the next subscriber starts it again', async () => {

@@ -1,10 +1,21 @@
 import { getISOWeek } from 'date-fns';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useLocation, useNavigate } from 'react-router';
-import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type AnimationEvent,
+  type FormEvent,
+  type MouseEvent,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useSearchParams } from 'react-router';
 import { deleteMeta, getMeta, setMeta } from '@/core/db/metaKv';
 import { getLang } from '@/core/i18n/lang';
+import { dateTimeFormat } from '@/core/i18n/format';
+import { motionReduced } from '@/core/shell/topbarCollapse';
 import { undoEntry } from '@/core/undo';
 import { useModuleStates } from '@/core/modules/activation';
 import { knownLists, knownShoppingNames } from '@/quickCapture/targets/lookup';
@@ -139,6 +150,9 @@ import {
   OVERVIEW_WORDS,
   rememberRoom,
   overviewSearch,
+  levelOf,
+  popsToDay,
+  popsToWeek,
   ROOM_FOLD_KEY,
   ROUTINES_FOLD_KEY,
   ROUTINES_OFFER_KEY,
@@ -146,6 +160,7 @@ import {
   roomSearch,
   weekOf as bandWeekOf,
   type HintCandidate,
+  type LevelState,
   type Mode,
 } from '../room';
 import { DayRoom, HintLine, RoomHint, RoundLine } from '../components/DayRoom';
@@ -382,7 +397,7 @@ function PlannerBoard() {
         q.set('steps', unitId);
         return q;
       },
-      { replace: true },
+      { replace: true, state: location.state },
     );
   };
   const dropSteps = () =>
@@ -392,7 +407,7 @@ function PlannerBoard() {
         q.delete('steps');
         return q;
       },
-      { replace: true },
+      { replace: true, state: location.state },
     );
   const lookSince = useRef<number | undefined>(undefined);
   const holdFocus = useRef<{ key: string; until: number } | undefined>(undefined);
@@ -812,7 +827,9 @@ function PlannerBoard() {
     next.delete('check');
     next.delete('start');
     next.delete('item');
-    if (next.toString() !== params.toString()) setParams(next, { replace: true });
+    // The level state (`room.ts`, `LevelState`) stays with the entry.
+    if (next.toString() !== params.toString())
+      setParams(next, { replace: true, state: location.state });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `showRest` reads the board this effect waits for
   }, [params, setParams, board, mode.kind, closedStored]);
 
@@ -1192,7 +1209,8 @@ function PlannerBoard() {
     if (TOPIC_ID.test(id)) void setTopicFilter(id);
     const next = new URLSearchParams(params);
     next.delete('topic');
-    setParams(next, { replace: true });
+    setParams(next, { replace: true, state: location.state });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the state of the entry being replaced, read at that moment
   }, [params, setParams, mode.kind]);
 
   /** The tick: one tap. The status line says it, the focus moves on to the next tick of the sheet. */
@@ -1726,7 +1744,7 @@ function PlannerBoard() {
             else q.delete('tab');
             return q;
           },
-          { replace: true },
+          { replace: true, state: location.state },
         )
       }
     />
@@ -2122,16 +2140,34 @@ function PlannerBoard() {
         if (next.at === null) q.delete('at');
         return q;
       },
-      { replace: true },
+      // In place: the level state (`room.ts`) stays with the entry.
+      { replace: true, state: location.state },
     );
   }
   const setWeekStart = (week: string) => setView({ week });
 
-  /** The room of a day (`Tag öffnen`, a row of the overview): a new history entry, so „back“ returns to the week. */
-  const openDay = (date: string, item?: string) =>
-    void navigate(`/planner${roomSearch(date, item)}`);
-  /** A day of the room's head (previous / next, „Heute“): in place – the history keeps the way in. */
-  const goDay = (date: string) => void navigate(`/planner${roomSearch(date)}`, { replace: true });
+  /**
+   * The room of a day (`Tag öffnen`, a picked tile, a row of the overview). Two levels at most: an overview opened from
+   * this very day's room goes back to it; otherwise a new entry, so „back“ returns to the week.
+   */
+  const openDay = (date: string, item?: string) => {
+    if (popsToDay(location.state, date, item)) return void navigate(-1);
+    // Only an entry opened from the overview carries its level; from a room (a toast's „Anzeigen“) a plain push.
+    void navigate(
+      `/planner${roomSearch(date, item)}`,
+      room ? {} : { state: { plannerUp: 'overview', day: date } satisfies LevelState },
+    );
+  };
+  /** A day of the room's head (previous / next, „Heute“): in place – the history keeps the way in and its level. */
+  const goDay = (date: string) =>
+    void navigate(`/planner${roomSearch(date)}`, { replace: true, state: location.state });
+  /** „Zur Woche“ (button, Esc, W): back up when the room was opened from the week of this day, else the week above it. */
+  const toWeek = (date: string) => {
+    if (popsToWeek(location.state, date)) return void navigate(-1);
+    void navigate(`/planner${overviewSearch(date, now)}`, {
+      state: { plannerUp: 'room', day: date } satisfies LevelState,
+    });
+  };
 
   /**
    * A tile (or a swipe) picks the day: `&at=` in the URL, said in the status line. A tap on the tile that is picked
@@ -2147,7 +2183,7 @@ function PlannerBoard() {
           q.set('tab', 'open');
           return q;
         },
-        { replace: true },
+        { replace: true, state: location.state },
       );
       return;
     }
@@ -2197,10 +2233,26 @@ function PlannerBoard() {
   // The band's row (direction A): „KW 47“ (the grid: its four weeks, with ‹ ›), „Heute“ once paged away, and the
   // switch „Woche | 4 Wochen“ on the right – on the phone too. In the week view ‹ › stand at the band's ends.
   const canPrev = start > thisWeek;
-  // The phone in this week's week view has no row (it keeps the first screen short, planner-hub M-3): the
-  // sheet's swipe pages, ⋯ holds „4 Wochen zeigen“; paged away or in the grid the row is there.
+  // The week's title (two levels: it says where you are, in the type of the room's date): „KW 50 · 7.–13. Dezember“;
+  // the grid keeps its range.
+  const weekTitle = bandDays?.length
+    ? `${tPlanner.board.weekNo(isoWeekOf(addDaysStr(start, SPAN - 1)))} · ${dateTimeFormat({
+        day: 'numeric',
+        month: 'long',
+        timeZone: 'UTC',
+      }).formatRange(
+        new Date(`${bandDays[0]!.date}T00:00:00Z`),
+        new Date(`${bandDays.at(-1)!.date}T00:00:00Z`),
+      )}`
+    : tPlanner.board.weekNo(isoWeekOf(addDaysStr(start, SPAN - 1)));
+  // The phone in this week's week view shows the title alone (no paging, no switch – the sheet's swipe pages, ⋯ holds
+  // „4 Wochen zeigen“); paged away or in the grid the whole row is there.
   const bandRow =
-    phone && !grid && !canPrev ? null : (
+    phone && !grid && !canPrev ? (
+      <div className={styles.bandRow} data-testid="band-row">
+        <span className={styles.bandLabel}>{weekTitle}</span>
+      </div>
+    ) : (
       <div className={styles.bandRow} data-testid="band-row">
         {/* The grid, and the phone's week (its tiles need the band's whole width): ‹ › beside the label. */}
         {(grid || phone) && canPrev ? (
@@ -2212,9 +2264,7 @@ function PlannerBoard() {
             <Icon name="chevronLeft" size={16} />
           </IconButton>
         ) : null}
-        <span className={styles.bandLabel}>
-          {grid ? bandRange : tPlanner.board.weekNo(isoWeekOf(addDaysStr(start, SPAN - 1)))}
-        </span>
+        <span className={styles.bandLabel}>{grid ? bandRange : weekTitle}</span>
         {grid || phone ? (
           <IconButton
             className={styles.bandControl}
@@ -2463,7 +2513,7 @@ function PlannerBoard() {
                 q.set('tab', 'open');
                 return q;
               },
-              { replace: true },
+              { replace: true, state: location.state },
             )
           }
         >
@@ -2791,10 +2841,59 @@ function PlannerBoard() {
 
   /** „Tag öffnen“ in the overview's day head (a day of today or later; a passed day has no room). */
   const openDayButton = (day: BoardDay) => (
-    <Button variant="ghost" data-testid="open-day" onClick={() => openDay(day.date)}>
+    // The way in (two levels): visibly a button on a tone step, never the filled one („Einplanen“ stays that).
+    <Button
+      variant="ghost"
+      className={styles.openDay}
+      data-testid="open-day"
+      onClick={() => openDay(day.date)}
+    >
       {tPlanner.room.openDay}
+      <Icon name="chevronRight" size={18} />
     </Button>
   );
+
+  /**
+   * A row of the overview is a link into its day's room (`ThingRow`'s `overview.to`): a plain click goes through
+   * `openDay`, so the room's entry carries its level (`room.ts`). A click with a modifier, the middle button or the
+   * link's own menu („in neuem Tab“) stay the link's.
+   */
+  const onOverviewClick = (e: MouseEvent<HTMLDivElement>) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+      return;
+    const link = e.target instanceof Element ? e.target.closest('a[href]') : null;
+    if (!(link instanceof HTMLAnchorElement) || link.target) return;
+    const url = new URL(link.href);
+    const date = url.searchParams.get('day');
+    if (url.origin !== window.location.origin || !url.pathname.endsWith('/planner') || !date)
+      return;
+    e.preventDefault();
+    openDay(date, url.searchParams.get('item') ?? undefined);
+  };
+
+  // Two levels (week above, the day inside it): a change of the level lets its content arrive from the side it lies on –
+  // into the day from the right, back up to the week from the left (`data-arrive` on the column, CSS on its children;
+  // the field never moves). Set for the arrival only and cleared when it ends, so nothing mounted later, no other day
+  // of the room and no data update animates; transform and opacity only, off with reduced motion (CSS).
+  const levelKind = room ? 'room' : overview ? 'overview' : undefined;
+  const [level, setLevel] = useState<{ kind?: string; arrive?: 'day' | 'week' }>({
+    kind: levelKind,
+  });
+  if (levelKind && level.kind !== levelKind)
+    setLevel({
+      kind: levelKind,
+      ...(level.kind !== undefined && !motionReduced() ? { arrive: room ? 'day' : 'week' } : {}),
+    });
+  const endArrival = (e: AnimationEvent<HTMLDivElement>) => {
+    if (level.arrive && e.animationName.includes('levelIn')) setLevel({ kind: level.kind });
+  };
+  // Also over after its duration (`--dur`, 200 ms, with room to spare): a part that never arrived (another tab, not
+  // drawn yet) does not leave the mark for later mounts.
+  useEffect(() => {
+    if (!level.arrive) return;
+    const done = setTimeout(() => setLevel((l) => ({ kind: l.kind })), 300);
+    return () => clearTimeout(done);
+  }, [level.arrive]);
 
   // A mode change (room ⇄ overview, another day of the room) moves the focus to the day's heading and says the mode
   // once – never on arrival (the field keeps its first focus), never to the top of the app (A11Y „Structure“).
@@ -2972,7 +3071,12 @@ function PlannerBoard() {
           return;
         }
         e.preventDefault();
-        void navigate(`/planner${overviewSearch(room, now)}`);
+        toWeek(room);
+      } else if ((e.key === 'w' || e.key === 'W') && !e.shiftKey) {
+        // W (QA: two levels): the week above this day – after a round, a preview or a selection only.
+        if (openRow.open || pending || dayPicking || roundShown || stepUnit || askUnit) return;
+        e.preventDefault();
+        toWeek(room);
       }
     };
     document.addEventListener('keydown', onKey);
@@ -3008,13 +3112,32 @@ function PlannerBoard() {
     if (room || tab !== 'plan') return;
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
-      if (e.key !== ']' && e.key !== '[') return;
+      const week = (e.key === 'w' || e.key === 'W') && !e.shiftKey;
+      if (e.key !== ']' && e.key !== '[' && e.key !== 'Escape' && !week) return;
       const at = e.target instanceof HTMLElement ? e.target : null;
       if (at?.closest('input, textarea, select, [contenteditable="true"]')) return;
       if (
         document.querySelector('dialog[open], [role="dialog"], [role="menu"], [role="alertdialog"]')
       )
         return;
+      // Esc and W (two levels): Esc back to the room this week was opened from; W into the day below the band.
+      if (e.key === 'Escape' || week) {
+        if (pending || dayPicking) return;
+        // An open row closes first (as in the room).
+        if (openRow.open) {
+          openRow.close();
+          return;
+        }
+        if (week) {
+          if (!shownDay || shownDay.date < now) return;
+          e.preventDefault();
+          openDay(shownDay.date);
+        } else if (levelOf(location.state)?.plannerUp === 'room') {
+          e.preventDefault();
+          void navigate(-1);
+        }
+        return;
+      }
       if (e.key === '[' && !canPrev) return;
       e.preventDefault();
       page(e.key === ']' ? 1 : -1);
@@ -3347,7 +3470,7 @@ function PlannerBoard() {
         bar={{
           ...(shownDay.date > now ? { onPrev: () => goDay(addDaysStr(shownDay.date, -1)) } : {}),
           onNext: () => goDay(addDaysStr(shownDay.date, 1)),
-          onToWeek: () => void navigate(`/planner${overviewSearch(shownDay.date, now)}`),
+          onToWeek: () => toWeek(shownDay.date),
           // A room left open over midnight offers the new today (no jump).
           ...(shownDay.date < now ? { onToday: () => goDay(now) } : {}),
         }}
@@ -3499,6 +3622,9 @@ function PlannerBoard() {
                 className={
                   wide && !hasContext && !room ? `${styles.main} ${styles.mainAlone}` : styles.main
                 }
+                data-arrive={level.arrive}
+                onAnimationEnd={endArrival}
+                onClickCapture={room ? undefined : onOverviewClick}
               >
                 {/* Reading order = DOM order: field → room, or field → band → sheet → context. The field is first in the
               column in both, there from the first paint, and never moves under the typing hand (U01, QA 7 P6). The

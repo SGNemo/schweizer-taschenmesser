@@ -83,6 +83,21 @@ export const accounts: Strings['accounts'] & AccountsStrings = {
     lockNow: 'Lock',
     locked: 'Vault locked.',
   },
+  reset: {
+    forgot: 'Forgot your master password?',
+    open: 'Reset vault',
+    title: 'Reset the vault?',
+    noWayBack:
+      'Without the master password nobody can open your entries – not even Nemo. There is no other way back.',
+    entries: (n: number) =>
+      n === 0
+        ? 'The vault is empty. It will be deleted on this device and on every device that syncs with it.'
+        : `${n === 1 ? 'Your entry' : `All ${n} entries`} will be deleted on this device and on every device that syncs with it. This can’t be undone.`,
+    biometric: 'Unlocking with fingerprint or Windows Hello will be turned off on this device.',
+    next: 'Afterwards you create a new vault with a new master password. If you remember the password after all, cancel here.',
+    confirm: 'Delete vault',
+    done: 'Vault deleted. Set a new master password now.',
+  },
   add: 'Add login',
   edit: 'Edit login',
   head: {

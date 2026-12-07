@@ -279,3 +279,22 @@ test('Sicherheit exists without the vault; "Nur verschlüsselte Backups" removes
   await expect(page.getByRole('button', { name: 'Verschlüsselt exportieren' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Backup herunterladen' })).toHaveCount(0);
 });
+
+test('desktop: at the end of a long settings page the category column stays inside the scroll area', async ({
+  page,
+}, info) => {
+  test.skip(isPhone(info), 'master-detail layout is desktop only');
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await ready(page, '/settings/about');
+  await page.evaluate(async () => {
+    const el = document.getElementById('main')!;
+    el.scrollTop = el.scrollHeight;
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
+  });
+  const col = page.locator('main [class*="navCol"]');
+  const mainBox = (await page.locator('#main').boundingBox())!;
+  const colBox = (await col.boundingBox())!;
+  expect(colBox.y).toBeGreaterThanOrEqual(mainBox.y - 1);
+  expect(colBox.y + colBox.height).toBeLessThanOrEqual(mainBox.y + mainBox.height + 1);
+  await expect(col.getByRole('searchbox').or(col.getByRole('combobox')).first()).toBeInViewport();
+});

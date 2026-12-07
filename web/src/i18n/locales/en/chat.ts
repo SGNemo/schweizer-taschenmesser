@@ -65,6 +65,8 @@ export const chat: Strings['chat'] & ChatStrings = {
     modelHint:
       'Empty = the model from the settings. The name must fit this chat’s provider; costs are estimated for this model.',
     modelDefault: 'As in the settings',
+    modelWrong: (model: string, provider: string) =>
+      `${provider} doesn’t offer “${model}”. Pick a model from the list or leave the field empty.`,
     default: 'Default',
     effort: 'Effort',
     effortHint: 'Claude only, on models that support it.',

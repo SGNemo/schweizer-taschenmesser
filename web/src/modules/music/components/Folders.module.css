@@ -1,0 +1,104 @@
+/* Folders of the playlists tab: rows above the loose tiles (a folder's playlists are rows too, indented under it). */
+.folders {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.folder {
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+.head,
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch);
+  padding-inline: var(--space-1);
+}
+.toggle,
+.open {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.toggle:hover,
+.open:hover {
+  background: var(--surface);
+}
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rowName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.count {
+  flex: none;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.body {
+  padding: 0 0 var(--space-1) var(--space-5);
+}
+.empty {
+  margin: 0;
+  padding: var(--space-2) var(--space-2) var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.cover {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+.cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The ⋯ on a loose tile sits on the cover's corner, on its own surface so it reads on any picture. */
+.tileMenu {
+  position: absolute;
+  inset-block-start: var(--space-1);
+  inset-inline-end: var(--space-1);
+}
+.tileMenu > span > button {
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+.tileItem {
+  position: relative;
+}
+.headActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

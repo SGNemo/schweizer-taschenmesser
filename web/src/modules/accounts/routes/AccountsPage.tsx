@@ -34,6 +34,7 @@ import { SignatureMark } from '@/ui/identity';
 import { EntryForm, type EntryTarget } from '../components/EntryForm';
 import { GeneratorDialog } from '../components/GeneratorDialog';
 import { LockScreen } from '../components/LockScreen';
+import { ResetVaultDialog } from '../components/ResetVaultDialog';
 import { SetupScreen } from '../components/SetupScreen';
 import { ToolsDialog } from '../components/ToolsDialog';
 import { useEntries, useHeaderState } from '../hooks';
@@ -91,10 +92,24 @@ export default function AccountsPage() {
         <PageHeader title={tAccounts.title} />
       )}
       {header.state === 'none' ? <SetupScreen /> : null}
-      {header.state === 'corrupt' ? <p role="alert">{tAccounts.lock.corrupt}</p> : null}
+      {header.state === 'corrupt' ? <CorruptVault /> : null}
       {header.state === 'ready' && session.status === 'locked' ? <LockScreen /> : null}
       {header.state === 'ready' && session.status === 'unlocked' ? <Unlocked /> : null}
     </>
+  );
+}
+
+/** A vault that cannot be read: nothing opens it, so the one way on is a reset (it deletes, never decrypts). */
+function CorruptVault() {
+  const [resetting, setResetting] = useState(false);
+  return (
+    <div className={styles.center}>
+      <p role="alert">{tAccounts.lock.corrupt}</p>
+      <Button variant="danger" onClick={() => setResetting(true)}>
+        {tAccounts.reset.open}
+      </Button>
+      <ResetVaultDialog open={resetting} onClose={() => setResetting(false)} />
+    </div>
   );
 }
 

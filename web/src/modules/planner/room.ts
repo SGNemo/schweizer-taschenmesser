@@ -67,6 +67,41 @@ export const overviewSearch = (date: string, today: string): string =>
   `?${new URLSearchParams({ week: weekOf(date, today), at: date }).toString()}`;
 
 /**
+ * Two levels in the history (week above, day inside it): the router state of an entry the planner pushed between its
+ * modes. `plannerUp` names the level the entry was opened from, `day` the date it was opened for – the room of a day
+ * opened from the overview carries `{ plannerUp: 'overview', day }`, the overview opened from a room
+ * `{ plannerUp: 'room', day }`. Going back up then pops that entry instead of pushing a third one.
+ */
+export interface LevelState {
+  plannerUp: 'overview' | 'room';
+  day: string;
+}
+
+/** The level state of a router state, if it is one (other states – `stepsFresh`, `passFrom` – read as none). */
+export function levelOf(state: unknown): LevelState | undefined {
+  if (!state || typeof state !== 'object') return undefined;
+  const s = state as Partial<LevelState>;
+  return (s.plannerUp === 'overview' || s.plannerUp === 'room') && typeof s.day === 'string'
+    ? { plannerUp: s.plannerUp, day: s.day }
+    : undefined;
+}
+
+/** „Zur Woche“ goes back (pops) iff this room entry was opened from the overview for exactly this date. */
+export const popsToWeek = (state: unknown, roomDate: string): boolean => {
+  const l = levelOf(state);
+  return l?.plannerUp === 'overview' && l.day === roomDate;
+};
+
+/**
+ * Opening a day from the overview goes back (pops) iff this overview entry was opened from the room of exactly this
+ * date and no row (`item`) is asked for.
+ */
+export const popsToDay = (state: unknown, date: string, item?: string): boolean => {
+  const l = levelOf(state);
+  return !item && l?.plannerUp === 'room' && l.day === date;
+};
+
+/**
  * The room last shown in this run of the app, with the day it was shown on – memory only, never stored: a reload or a
  * new day starts on today again. Bare `/planner` returns to it, so a trip into a module and back through the
  * navigation does not cost the way to that day again (planner-hub-2 D1).

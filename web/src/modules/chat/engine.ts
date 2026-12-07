@@ -24,6 +24,8 @@ import { getPlatform } from '@/core/platform';
 import { autoTitle, byTime, inputCharsOf, toTurns } from './logic';
 import type { Turn } from '@/core/ai/local/prompts/chat';
 import { tChat } from '@/strings.chat';
+import { loadAiConfig, providerRef, routerEntries } from '@/core/ai/config';
+import { defaultChatEntry, entryOfThread, fittingModel } from './providerChoice';
 import { messageRepo, threadRepo } from './repo';
 import type { Message, Thread } from './schema';
 
@@ -123,7 +125,7 @@ async function askEngine(
   const last = turns[turns.length - 1];
   if (!last) return { ok: false, error: 'no-engine', detail: 'no question' };
   // The model this turn asks for (named in "model not found"); the entry's own when unset.
-  const askedModel = opts.model?.trim() || thread.model || undefined;
+  let askedModel = opts.model?.trim() || thread.model || undefined;
   let answer: EngineAnswer;
   try {
     if (thread.engine === 'local') {
@@ -152,10 +154,25 @@ async function askEngine(
       // An older chat with cloud answers but no pin: which provider has its history is unknown, so
       // the user picks one (never a guess).
       if (pin === 'unknown') return { ok: false, error: 'provider-paused', detail: 'not-set-up' };
+      // Provider and model must belong together: a model the provider cannot serve is never sent (providerChoice.ts).
+      const entries = await routerEntries(await loadAiConfig());
+      const target = pin === undefined ? defaultChatEntry(entries) : entryOfThread(thread, entries);
+      const chosen = opts.model?.trim();
+      if (chosen && !fittingModel(chosen, target?.entry)) {
+        return { ok: false, error: 'model-not-found', model: chosen };
+      }
+      // The chat's own model only where its provider serves it (else the entry's, as the start repair leaves it).
+      askedModel = chosen || fittingModel(thread.model, target?.entry);
+      // A new chat goes to the provider with a stored key before a keyless one (Ollama): see defaultChatEntry.
+      const chatPin =
+        pin ??
+        (target && target !== entries[0]
+          ? { providerId: target.entry.id, ref: providerRef(target.entry) }
+          : undefined);
       const response = await opts.provider.complete({
         system,
         history: turns.slice(0, -1),
-        pin,
+        pin: chatPin,
         user: last.content,
         tools: [],
         signal: opts.signal,
@@ -426,6 +443,8 @@ export async function chooseProvider(
     providerId: provider.id,
     providerLabel: provider.label,
     providerRef: provider.ref,
+    // The chat's own model belonged to the old provider: the new one answers with its own default.
+    model: undefined,
   });
 }
 
