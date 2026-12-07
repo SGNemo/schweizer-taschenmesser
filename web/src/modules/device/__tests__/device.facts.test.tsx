@@ -313,6 +313,14 @@ describe('Gerätestatus – the phone and the browser', () => {
     );
     try {
       await show(platform('android'));
+      // Folded at first: the button says the level, the tile opens with one tap.
+      const toggle = screen.getByTestId('device-live-toggle');
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(toggle).toHaveTextContent('42 %');
+      expect(screen.getByTestId('device-live-battery')).not.toBeVisible();
+      fireEvent.click(toggle);
+      expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByTestId('device-live-battery')).toBeVisible();
       expect(screen.getByTestId('device-live-battery')).toHaveTextContent('42 %');
       expect(screen.getByTestId('device-live-battery')).toHaveTextContent('Im Akkubetrieb');
       expect(listeners).toEqual(['levelchange', 'chargingchange']);

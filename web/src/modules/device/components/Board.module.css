@@ -229,6 +229,31 @@
 }
 
 @media (max-width: 36rem) {
+  /* Phone: a line that is fine or a plain fact says its name and state word only; context and bar come back where something needs a
+     look or is missing (focus guidelines: less to read when nothing asks for you). */
+  .line[data-mood='fine'] .context,
+  .line[data-mood='fine'] .meter,
+  .line[data-mood='plain'] .context,
+  .line[data-mood='plain'] .meter {
+    display: none;
+  }
+  /* Such a row is one line: the name on the left, its state word on the right (still ≥ 44 px to touch). */
+  .line[data-mood='fine'],
+  .line[data-mood='plain'] {
+    align-items: center;
+    padding-block: 0;
+  }
+  .line[data-mood='fine'] .text,
+  .line[data-mood='plain'] .text {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-3);
+  }
+  .line[data-mood='fine'] .status,
+  .line[data-mood='plain'] .status {
+    font-size: var(--text-sm);
+    text-align: end;
+  }
   /* Phone: the dial over the text. */
   .scene,
   .scene[data-vitals] {

@@ -17,6 +17,8 @@ export default function PhoneFacts() {
   const p = tDevice.passport;
   const battery = usePhoneBattery(true);
   const [version, setVersion] = useState<string | null>(null);
+  // Focus guidelines: the phone starts with the lines; the battery is one tap away and says its level on the button.
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     let alive = true;
     getPlatform()
@@ -41,9 +43,22 @@ export default function PhoneFacts() {
       {battery ? (
         <section className={styles.section} aria-labelledby="device-live" data-testid="device-live">
           <h2 id="device-live" className={styles.head}>
-            {l.title}
+            <button
+              type="button"
+              className={styles.fold}
+              aria-expanded={open}
+              aria-controls="device-live-body"
+              onClick={() => setOpen((o) => !o)}
+              data-testid="device-live-toggle"
+            >
+              <span>{l.title}</span>
+              {open ? null : (
+                <span className={styles.foldValue}>{formatPercent(battery.percent)}</span>
+              )}
+              <Icon name={open ? 'chevronUp' : 'chevronDown'} size={16} />
+            </button>
           </h2>
-          <ul className={styles.tiles}>
+          <ul className={styles.tiles} id="device-live-body" hidden={!open}>
             {/* On the phone the battery is the page's main picture: a tile over the full width. */}
             <li className={styles.tile} data-wide data-testid="device-live-battery">
               <h3 className={styles.tileTitle}>{l.battery}</h3>
