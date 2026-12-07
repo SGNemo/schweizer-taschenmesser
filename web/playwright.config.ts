@@ -69,6 +69,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  // Pull requests: a test that is green only on its retry fails the run (a flaky test hid a perf regression and a
+  // broken test until develop). develop, nightly and manual runs keep the retry as a pass; the summary names them.
+  failOnFlakyTests: process.env.GITHUB_EVENT_NAME === 'pull_request',
   // CI: annotations plus the retried (flaky) tests in the job summary (e2e/reporters/flaky-summary.ts).
   reporter: process.env.CI ? [['github'], ['./e2e/reporters/flaky-summary.ts']] : 'list',
   use: {
