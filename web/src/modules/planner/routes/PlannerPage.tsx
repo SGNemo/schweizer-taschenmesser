@@ -15,6 +15,7 @@ import { useSearchParams } from 'react-router';
 import { deleteMeta, getMeta, setMeta } from '@/core/db/metaKv';
 import { getLang } from '@/core/i18n/lang';
 import { dateTimeFormat } from '@/core/i18n/format';
+import { motionReduced } from '@/core/shell/topbarCollapse';
 import { undoEntry } from '@/core/undo';
 import { useModuleStates } from '@/core/modules/activation';
 import { knownLists, knownShoppingNames } from '@/quickCapture/targets/lookup';
@@ -2151,9 +2152,11 @@ function PlannerBoard() {
    */
   const openDay = (date: string, item?: string) => {
     if (popsToDay(location.state, date, item)) return void navigate(-1);
-    void navigate(`/planner${roomSearch(date, item)}`, {
-      state: { plannerUp: 'overview', day: date } satisfies LevelState,
-    });
+    // Only an entry opened from the overview carries its level; from a room (a toast's „Anzeigen“) a plain push.
+    void navigate(
+      `/planner${roomSearch(date, item)}`,
+      room ? {} : { state: { plannerUp: 'overview', day: date } satisfies LevelState },
+    );
   };
   /** A day of the room's head (previous / next, „Heute“): in place – the history keeps the way in and its level. */
   const goDay = (date: string) =>
@@ -2879,11 +2882,18 @@ function PlannerBoard() {
   if (levelKind && level.kind !== levelKind)
     setLevel({
       kind: levelKind,
-      ...(level.kind !== undefined ? { arrive: room ? 'day' : 'week' } : {}),
+      ...(level.kind !== undefined && !motionReduced() ? { arrive: room ? 'day' : 'week' } : {}),
     });
   const endArrival = (e: AnimationEvent<HTMLDivElement>) => {
     if (level.arrive && e.animationName.includes('levelIn')) setLevel({ kind: level.kind });
   };
+  // Also over after its duration (`--dur`, 200 ms, with room to spare): a part that never arrived (another tab, not
+  // drawn yet) does not leave the mark for later mounts.
+  useEffect(() => {
+    if (!level.arrive) return;
+    const done = setTimeout(() => setLevel((l) => ({ kind: l.kind })), 300);
+    return () => clearTimeout(done);
+  }, [level.arrive]);
 
   // A mode change (room ⇄ overview, another day of the room) moves the focus to the day's heading and says the mode
   // once – never on arrival (the field keeps its first focus), never to the top of the app (A11Y „Structure“).
@@ -3113,6 +3123,11 @@ function PlannerBoard() {
       // Esc and W (two levels): Esc back to the room this week was opened from; W into the day below the band.
       if (e.key === 'Escape' || week) {
         if (pending || dayPicking) return;
+        // An open row closes first (as in the room).
+        if (openRow.open) {
+          openRow.close();
+          return;
+        }
         if (week) {
           if (!shownDay || shownDay.date < now) return;
           e.preventDefault();

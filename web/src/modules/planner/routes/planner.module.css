@@ -555,14 +555,15 @@ section.lateFold {
   font-size: var(--text-meta);
   line-height: var(--leading);
 }
-/* A hint's actions: one group that wraps as a whole – never one action alone on a line (calm depth). */
-.hintActions {
+/* A hint's actions: one group after the sentence; each action stays whole, the group wraps only between them. */
+.hintActions .textLink {
   white-space: nowrap;
 }
 .overLine .hintActions {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--space-3);
+  gap: 0 var(--space-3);
 }
 /* The lock („fest“) on a row: one tap, the word beside the symbol when set; quiet, no colour carries the state. */
 .lock {
@@ -1578,8 +1579,9 @@ button.roomToWeek:hover:not(:disabled) {
     position: absolute;
     inset: calc((100% - var(--touch)) / 2) 0;
   }
+  /* 36 px drawn, 44 px hit boxes: the gap keeps them from overlapping */
   .roomPager {
-    gap: var(--space-1);
+    gap: var(--space-2);
   }
   .roomBar .roomPager button.bandControl,
   .roomBar .roomEnd button {

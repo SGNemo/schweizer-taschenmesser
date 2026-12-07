@@ -397,7 +397,7 @@ export function HintLine({
             ) : null}
             {second ? (
               <>
-                {action ? <span aria-hidden="true"> · </span> : null}
+                {action ? <span aria-hidden="true">{'\u00a0· '}</span> : null}
                 <button type="button" className={styles.textLink} onClick={second.onClick}>
                   {second.label}
                 </button>

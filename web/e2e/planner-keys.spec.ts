@@ -351,7 +351,7 @@ test.describe('Planer: Tag und Woche als zwei Ebenen', () => {
     await page.keyboard.press('w');
     await expect(page).toHaveURL(/[?&]week=/);
     await expect(page.getByTestId('band-row')).toBeVisible();
-    await page.keyboard.press('W');
+    await page.keyboard.press('w');
     await expect(page).toHaveURL(/[?&]day=/);
     await expect(page.getByTestId('room-nav')).toBeVisible();
   });
