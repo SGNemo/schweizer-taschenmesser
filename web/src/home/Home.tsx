@@ -398,11 +398,27 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // grid stands, empty, before the first card.
   // the grid element, for the page container's width (the cards' "wide place", pictures round 2)
   const [gridEl, setGridEl] = useState<HTMLDivElement | null>(null);
+  // `<Activity>` detaches refs when the shell hides the overview (`layout/KeptOverview.tsx`), while the grid stays in
+  // the document and comes back as the same element: letting it go then would render the hidden overview once more on
+  // the way into a module and once more on the way back. Only a grid that is really gone (an empty state) is let go.
+  const lastGrid = useRef<HTMLDivElement | null>(null);
   const gridRef = useCallback(
     (el: HTMLDivElement | null) => {
+      if (!el) {
+        const was = lastGrid.current;
+        // after the commit: a removed grid is out of the document by then
+        queueMicrotask(() => {
+          if (!was || was.isConnected || lastGrid.current !== was) return;
+          lastGrid.current = null;
+          buildRef(null);
+          setGridEl(null);
+        });
+        return;
+      }
+      lastGrid.current = el;
       buildRef(el);
       setGridEl(el);
-      if (el && layoutRead) setFirstStep((n) => n || gridColumns(el));
+      if (layoutRead) setFirstStep((n) => n || gridColumns(el));
     },
     [buildRef, layoutRead],
   );
