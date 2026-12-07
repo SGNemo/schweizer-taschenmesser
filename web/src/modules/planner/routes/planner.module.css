@@ -1583,15 +1583,16 @@ button.roomToWeek:hover:not(:disabled) {
   .roomPager {
     gap: var(--space-2);
   }
+  /* Not the entries of the ⋯ menu: its list opens inside .roomEnd, and a 36 px square would stack them unreadably. */
   .roomBar .roomPager button.bandControl,
-  .roomBar .roomEnd button {
+  .roomBar .roomEnd button:not([role^='menuitem']) {
     min-width: 2.25rem;
     min-height: 2.25rem;
     width: 2.25rem;
     height: 2.25rem;
   }
   .roomBar .roomPager button.bandControl::after,
-  .roomBar .roomEnd button::after {
+  .roomBar .roomEnd button:not([role^='menuitem'])::after {
     inset: calc((2.25rem - var(--touch)) / 2);
   }
   /* The hint on the phone: one step less padding, a tighter line. */
