@@ -329,6 +329,9 @@ export function CategoryNav({ list }: { list?: boolean }) {
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(reveal);
     observer.observe(box);
+    // Late badges above the active link grow the list, not the capped column.
+    const list = box.querySelector(':scope > nav:last-child');
+    if (list) observer.observe(list);
     return () => observer.disconnect();
   }, [pathname]);
   const groups = NAV_GROUPS.map((g) => ({
