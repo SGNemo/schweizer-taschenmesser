@@ -79,16 +79,23 @@ function useTextBox(content: HTMLElement | null, textKey: string): PxBox | undef
     const root = content?.parentElement;
     if (!content || !root) return;
     let last: string | undefined;
+    // an update a window jump defers (`useBox` `later`) is dropped once this effect has ended (a newer text read it)
+    let live = true;
     const read = () => {
       const box = textBoxOf(root, content);
       const key = JSON.stringify(box ?? null);
       if (key === last) return undefined;
       last = key;
-      return () =>
-        setTextBox((prev) => (prev?.key === key ? prev : box ? { key, box } : undefined));
+      return () => {
+        if (live) setTextBox((prev) => (prev?.key === key ? prev : box ? { key, box } : undefined));
+      };
     };
     read()?.();
-    return watchRead([root, content], read);
+    const stop = watchRead([root, content], read);
+    return () => {
+      live = false;
+      stop();
+    };
   }, [content, textKey]);
   return textBox?.box;
 }

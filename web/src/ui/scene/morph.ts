@@ -92,10 +92,15 @@ function decode(text: string): string | null {
   if (!text.includes('&')) return text;
   let ok = true;
   const out = text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);?/gi, (m, e: string) => {
-    if (e[0] === '#')
-      return String.fromCodePoint(
-        e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1),
-      );
+    if (e[0] === '#') {
+      const n = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1);
+      // the parser's special cases (0, the C1 range, past Unicode) are left to the parser
+      if (n === 0 || (n >= 0x80 && n <= 0x9f) || n > 0x10ffff || !m.endsWith(';')) {
+        ok = false;
+        return m;
+      }
+      return String.fromCodePoint(n);
+    }
     const v = ENTITY[e];
     if (v === undefined || !m.endsWith(';')) ok = false;
     return v ?? m;

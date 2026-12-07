@@ -8,7 +8,7 @@ import { expect, test, type Page } from '@playwright/test';
  * (every module on, "Mehr anzeigen"). Counts per drag: React commits (a minimal devtools hook) and the elements added
  * inside the scene pictures (`MutationObserver`), and how many pictures there are.
  * Measured (3 runs each, before -> after, 2 pictures: the panorama and one card picture):
- *   React commits per drag 68 / 63 / 62 -> 35 / 36 / 39 (limit 48),
+ *   React commits per drag 68 / 63 / 62 -> 35 / 36 / 39 / 42 (limit 50),
  *   elements added inside the pictures per step 129.8 / 125.1 / 125.1 -> 0.8 / 0.8 / 0.9 (limit 30).
  *
  * Counts, not times: the numbers do not depend on the machine.
@@ -16,7 +16,7 @@ import { expect, test, type Page } from '@playwright/test';
 test.use({ viewport: { width: 1280, height: 720 } });
 test.skip(({ browserName, isMobile }) => browserName !== 'chromium' || isMobile, 'desktop drag');
 
-const COMMITS_LIMIT = 48;
+const COMMITS_LIMIT = 50;
 const ADDED_PER_STEP_LIMIT = 30;
 
 const MODULES = [

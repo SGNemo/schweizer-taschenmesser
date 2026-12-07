@@ -67,6 +67,7 @@ describe('morphInner', () => {
       ['', '<g/>'],
       ['<g/>', '<g data-x="a&amp;b&quot;c&lt;&#62;"/>'],
       ['<g/>', '<g data-x="&nbsp;x"/>'],
+      ['<g/>', '<g data-x="&#0;&#128;&#x110000;"/>'],
       ['<g/>', '<g><linearGradient id="a"><stop offset=".5"/></linearGradient></g>'],
       ['<g/>', '<g><use xlink:href="#a"/></g>'],
       ['<g/>', ''],
