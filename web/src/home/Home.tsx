@@ -16,7 +16,7 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useModuleStates } from '@/core/modules/activation';
 import { useAttentionItems, useCalendarItems } from '@/core/modules/contributions';
@@ -219,20 +219,24 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // under the cards instead of as an empty card – on the overview outside the edit mode; the cockpit keeps its cards.
   const probed = cockpit ? [] : ordered.filter((e) => e.setup && !layout.hidden.includes(e.key));
   const [setupStates, setSetupStates] = useState<Record<string, WidgetSetupStep | null>>({});
-  const onSetupState = useCallback(
-    (key: string, state: WidgetSetupStep | null) =>
-      setSetupStates((m) =>
-        m[key] === state ||
-        (m[key] &&
-          state &&
-          m[key].action === state.action &&
-          m[key].to === state.to &&
-          m[key].stepId === state.stepId)
-          ? m
-          : { ...m, [key]: state },
-      ),
-    [],
-  );
+  // The answers so far, outside the state: an answer that changes nothing schedules no render of the overview (every
+  // probe answers again when the hidden overview is shown, `layout/KeptOverview.tsx`).
+  const setupAnswers = useRef(setupStates);
+  const onSetupState = useCallback((key: string, state: WidgetSetupStep | null) => {
+    const m = setupAnswers.current;
+    const was = m[key];
+    if (
+      was === state ||
+      (was &&
+        state &&
+        was.action === state.action &&
+        was.to === state.to &&
+        was.stepId === state.stepId)
+    )
+      return;
+    setupAnswers.current = { ...m, [key]: state };
+    setSetupStates(setupAnswers.current);
+  }, []);
   const setupKnown = probed.every((e) => setupStates[e.key] !== undefined);
   // only „Ausführlich“ has the row; „Ruhig“ keeps a card the person pinned there as a card
   const notSetUp = (key: string) => !editing && !calm && !!setupStates[key];
