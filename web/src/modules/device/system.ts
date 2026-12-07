@@ -208,7 +208,7 @@ export interface SpecsLabels {
   ram: string;
   board: string;
   os: string;
-  cores: (physical: number, threads: number) => string;
+  cores: (physical: number | null, threads: number) => string;
   gpuMemory: (size: string) => string;
   android: string;
   threads: (n: number) => string;

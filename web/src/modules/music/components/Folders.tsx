@@ -324,7 +324,11 @@ function FolderForm({
   const [name, setName] = useState(initial);
   const clean = name.trim();
   return (
-    <Form onSubmit={() => clean && onSave(clean)}>
+    <Form
+      onSubmit={() => {
+        if (clean) onSave(clean);
+      }}
+    >
       <TextField
         label={tm.folderName}
         hint={tm.folderLocal}
