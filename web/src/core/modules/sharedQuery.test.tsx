@@ -115,6 +115,23 @@ describe('useSharedLiveQuery', () => {
     }
   });
 
+  it('a write ends the lingering: the query re-runs once and stops, not on every later write', async () => {
+    await db.table('example_entry').put({ id: 'bulk', value: 0 });
+    const querier = vi.fn(async () => (await db.table('example_entry').get('bulk'))?.value ?? 0);
+    const view = renderHook(() => useSharedLiveQuery('bulk', querier));
+    await waitFor(() => expect(view.result.current).toBe(0));
+    view.unmount(); // lingers, still warm
+    expect(sharedQueryCount()).toBe(1);
+    await db.table('example_entry').put({ id: 'bulk', value: 1 });
+    await waitFor(() => expect(sharedQueryCount()).toBe(0));
+    const runs = querier.mock.calls.length;
+    for (let i = 2; i < 6; i++) await db.table('example_entry').put({ id: 'bulk', value: i });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(querier).toHaveBeenCalledTimes(runs); // a bulk write no longer re-runs it
+    const again = renderHook(() => useSharedLiveQuery('bulk', querier));
+    await waitFor(() => expect(again.result.current).toBe(5)); // the next subscriber starts it afresh
+  });
+
   it('does not keep a failed query: the next subscriber starts it again', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const view = render(

@@ -35,8 +35,9 @@ const registry = new Map<string, Entry<unknown>>();
 /**
  * How long an unused query keeps running. Long enough for a look into a module and back: the overview's shared
  * queries (calendar items, "Jetzt wichtig", settings, module states) are then still warm, and the way back draws
- * from them instead of reading everything again (docs/perf/FEEL-2026-12.md: 1.9 s → 1.1 s). The price is that a
- * lingering query still re-runs when its tables are written, as it did while the overview was open.
+ * from them instead of reading everything again (docs/perf/FEEL-2026-12.md: 1.9 s → 1.1 s). A write to its tables
+ * ends the lingering at once (`dropStale`): the query re-runs that one time and stops, instead of re-running on
+ * every write for two minutes (loading the test data or an import write thousands of times: 13 s → 45 s).
  */
 const LINGER_MS = 120_000;
 
@@ -59,10 +60,12 @@ function acquire<T>(
       if (stopped) return;
       real = Dexie.liveQuery(querier).subscribe(
         (value) => {
+          if (dropStale(key, created)) return;
           created.snapshot = { has: true, value };
           notify();
         },
         (error) => {
+          if (dropStale(key, created)) return;
           created.snapshot = { has: false, error };
           notify();
         },
@@ -83,6 +86,19 @@ function acquire<T>(
   }
   entry.refs++;
   return entry;
+}
+
+/**
+ * A lingering query (no subscriber, a result already given) that runs again was re-run by a write to its tables:
+ * its kept result is old now. Stop it and forget it; the next subscriber starts it afresh. A first result that
+ * arrives while nobody listens (a mount and unmount before it) is kept: it is current.
+ */
+function dropStale(key: string, entry: Entry<unknown>): boolean {
+  if (entry.refs > 0 || (!entry.snapshot.has && entry.snapshot.error === undefined)) return false;
+  if (entry.timer !== undefined) clearTimeout(entry.timer);
+  entry.stop?.unsubscribe();
+  if (registry.get(key) === entry) registry.delete(key);
+  return true;
 }
 
 function release(key: string): void {
