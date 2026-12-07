@@ -356,6 +356,30 @@ test.describe('Planer: Tag und Woche als zwei Ebenen', () => {
     await expect(page.getByTestId('room-nav')).toBeVisible();
   });
 
+  test('overview first: a row link opens the day, „Zur Woche“ pops back, history does not grow', async ({
+    page,
+    context,
+  }) => {
+    await enablePlanner(page);
+    await ready(page, '/planner?week=2026-11-30');
+    await enter(page, 'Keller 30min');
+    const weekUrl = page.url();
+    const link = page.getByRole('link', { name: /Keller.*Öffnet den Tag\.$/ }).first();
+    await expect(link).toBeVisible();
+    // Ctrl+click opens a new tab at most; this page stays on the overview.
+    const popup = context.waitForEvent('page', { timeout: 3000 }).catch(() => undefined);
+    await link.click({ modifiers: ['Control'] });
+    await popup;
+    await expect(page).toHaveURL(weekUrl);
+    await link.click();
+    await expect(page).toHaveURL(/[?&]day=2026-12-02/);
+    await page.getByTestId('to-week').click();
+    await expect(page).toHaveURL(weekUrl);
+    // The overview was one entry: back leaves the planner for the page before it.
+    await page.goBack();
+    await expect(page).not.toHaveURL(/\/planner/);
+  });
+
   test('`?` lists the level switch', async ({ page }) => {
     await enablePlanner(page);
     await ready(page, '/planner');
