@@ -140,6 +140,18 @@ describe('model repair', () => {
     expect(loaded.providers[0]?.model).toBe('qwen2.5:7b');
   });
 
+  it('keeps a free model name on an openai entry with another address', async () => {
+    const entry = {
+      ...entryFromPreset('openai'),
+      id: 'gw',
+      baseUrl: 'http://localhost:4000/v1',
+      model: 'my-deploy',
+    };
+    await db.table('_secrets').put({ key: 'aiConfig', value: { v: 2, providers: [entry] } });
+    const loaded = await loadAiConfig(db, secrets);
+    expect(loaded.providers[0]?.model).toBe('my-deploy');
+  });
+
   it('saveRepairedModels stores the fix once', async () => {
     await storeOllama();
     expect(await saveRepairedModels(db)).toBe(true);
