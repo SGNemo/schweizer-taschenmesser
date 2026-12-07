@@ -4,7 +4,10 @@ import { isWebUrl } from '../lib/urlPolicy';
 import styles from '../routes/BrowserPage.module.css';
 import { tBrowser } from '@/strings.browser';
 
-/** Back/forward/reload, the address field, the bookmark star and the menu button of the desktop browser. */
+/**
+ * Row 2 of the desktop browser, shown while the active tab holds a page: back/forward/reload, the address
+ * field and the bookmark star. On the start view the hero field of the start page is the address field.
+ */
 export function Toolbar({
   tabId,
   opened,
@@ -15,7 +18,6 @@ export function Toolbar({
   onInput,
   onSubmit,
   onToggleBookmark,
-  onToggleMenu,
 }: {
   /** The active tab, null without one. */
   tabId: number | null;
@@ -28,7 +30,6 @@ export function Toolbar({
   onInput: (text: string) => void;
   onSubmit: () => void;
   onToggleBookmark: () => void;
-  onToggleMenu: () => void;
 }) {
   const browser = getPlatform().browser;
   return (
@@ -68,7 +69,6 @@ export function Toolbar({
           onChange={(e) => onInput(e.target.value)}
           onFocus={(e) => e.target.select()}
           placeholder={tBrowser.toolbar.address}
-          data-autofocus
         />
       </div>
       {isPrivate ? <span className={styles.private}>{tBrowser.toolbar.privateTab}</span> : null}
@@ -78,9 +78,6 @@ export function Toolbar({
         onClick={onToggleBookmark}
       >
         <Icon name="star" />
-      </IconButton>
-      <IconButton label={tBrowser.toolbar.menu} onClick={onToggleMenu}>
-        <Icon name="more" />
       </IconButton>
     </form>
   );
