@@ -5,7 +5,9 @@ import { setPlatform } from '@/core/platform';
 import type { BrowserEvent } from '@/core/platform/browser';
 import { createWebPlatform } from '@/core/platform/web';
 import { useUiStore } from '@/stores/ui';
-import { newestVisits } from '../lib/history';
+import { setNow } from '@/core/time/now';
+import { HISTORY_TOMBSTONE_TTL_MS, newestVisits, tidyHistory } from '../lib/history';
+import { historyRepo } from '../repo';
 import { flushTabEvents, MAX_HOSTS, useBrowserTabs } from '../tabsStore';
 import { tBrowser } from '@/strings.browser';
 
@@ -71,5 +73,25 @@ describe('browser tab events', () => {
         ]),
       );
     });
+  });
+
+  it('tidies cleared history rows only after the undo window', async () => {
+    const t0 = 1_700_000_000_000;
+    setNow(() => t0);
+    try {
+      const rows = await historyRepo.createMany(
+        ['https://x.example/', 'https://y.example/'].map((url) => ({ data: { title: '', url } })),
+      );
+      await historyRepo.removeMany(rows.map((r) => r.id));
+      expect(await tidyHistory()).toBe(0);
+      setNow(() => t0 + HISTORY_TOMBSTONE_TTL_MS + 1);
+      expect(await tidyHistory()).toBeGreaterThanOrEqual(2);
+      expect(await historyRepo.table.bulkGet(rows.map((r) => r.id))).toEqual([
+        undefined,
+        undefined,
+      ]);
+    } finally {
+      setNow();
+    }
   });
 });

@@ -30,12 +30,18 @@ export function distinctByUrl<T extends { url: string }>(rows: readonly T[], max
  */
 export const HISTORY_TOMBSTONE_TTL_MS = 10 * 60_000;
 
-/** Really deletes history tombstones older than the TTL. A full scan: only run it deferred. */
+/**
+ * Really deletes history tombstones older than the TTL. History rows are only deleted all at once
+ * ("Verlauf löschen"), so the tombstones are the oldest rows: the walk goes up the `createdAt` index
+ * and stops at the first live (or too fresh) row. With no tombstones it reads one row, not the table.
+ */
 export async function tidyHistory(): Promise<number> {
   const cutoff = now() - HISTORY_TOMBSTONE_TTL_MS;
-  const ids = await historyRepo.table
-    .filter((r) => r.deletedAt !== null && r.deletedAt < cutoff)
-    .primaryKeys();
+  const ids: string[] = [];
+  await historyRepo.table
+    .orderBy('createdAt')
+    .until((r) => r.deletedAt === null || r.deletedAt >= cutoff)
+    .each((r) => void ids.push(r.id));
   if (ids.length > 0) await historyRepo.purge(ids);
   return ids.length;
 }
