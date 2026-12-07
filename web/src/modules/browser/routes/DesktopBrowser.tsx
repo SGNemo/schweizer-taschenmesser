@@ -31,7 +31,7 @@ import { TabOverview } from '../components/TabOverview';
 import { TabStrip } from '../components/TabStrip';
 import { Toolbar } from '../components/Toolbar';
 import { tidyHistoryOnOpen } from '../lib/history';
-import { previewable, purgePreviewsWhenOff, usePreviews } from '../lib/previews';
+import { clearBrowserData, previewable, purgePreviewsWhenOff, usePreviews } from '../lib/previews';
 import { resolveInput } from '../lib/omnibox';
 import { engineTemplate } from '../lib/searchEngines';
 import { displayUrl, hostOf, isWebUrl, offerName } from '../lib/urlPolicy';
@@ -482,7 +482,7 @@ export default function DesktopBrowser() {
                     onClick={() => {
                       void (async () => {
                         await useBrowserTabs.getState().closeAll();
-                        await platform.clearData();
+                        await clearBrowserData(() => platform.clearData());
                         toast(tBrowser.clear.done);
                         closePanel();
                       })();

@@ -146,7 +146,7 @@ export const deBrowser = {
   },
   clear: {
     title: 'Browserdaten löschen?',
-    body: 'Löscht Cookies, Cache und Website-Daten des Browsers und schließt alle Tabs. Lesezeichen und Verlauf bleiben.',
+    body: 'Löscht Cookies, Cache, Website-Daten und Vorschaubilder des Browsers und schließt alle Tabs. Lesezeichen und Verlauf bleiben.',
     confirm: 'Löschen',
     done: 'Browserdaten gelöscht',
   },

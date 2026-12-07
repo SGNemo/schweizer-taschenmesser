@@ -163,7 +163,7 @@ export const browser: Strings['browser'] & BrowserStrings = {
   },
   clear: {
     title: 'Delete browser data?',
-    body: 'Deletes cookies, cache and site data of the browser and closes all tabs. Bookmarks and history stay.',
+    body: 'Deletes cookies, cache, site data and preview pictures of the browser and closes all tabs. Bookmarks and history stay.',
     confirm: 'Delete',
     done: 'Browser data deleted',
   },

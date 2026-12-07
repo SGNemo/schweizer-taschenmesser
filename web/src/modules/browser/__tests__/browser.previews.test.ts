@@ -8,6 +8,7 @@ const fetchPublic = vi.fn();
 vi.mock('@/core/net/fetchPublic', () => ({ fetchPublic: (...a: unknown[]) => fetchPublic(...a) }));
 
 import {
+  clearBrowserData,
   coverCrop,
   ensurePreviews,
   forgetPreviewsAfterHistoryClear,
@@ -76,6 +77,16 @@ describe('browser previews', () => {
       'https://mark.example.org/',
     ]);
     expect(await purgeAllPreviews()).toBe(1);
+    expect(await previewRepo.table.count()).toBe(0);
+  });
+
+  it("deleting the browser data also deletes every preview picture, the bookmarks' too", async () => {
+    await bookmarkRepo.create({ title: 'Mark', url: 'https://mark.example.org/' });
+    await storePreview('https://mark.example.org/', IMG);
+    await storePreview('https://visit.example.org/', IMG);
+    const clearPlatform = vi.fn(() => Promise.resolve());
+    expect(await clearBrowserData(clearPlatform)).toBe(2);
+    expect(clearPlatform).toHaveBeenCalledTimes(1);
     expect(await previewRepo.table.count()).toBe(0);
   });
 });

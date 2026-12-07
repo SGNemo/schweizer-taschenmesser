@@ -195,6 +195,15 @@ export async function purgeAllPreviews(): Promise<number> {
 }
 
 /**
+ * "Browserdaten löschen": the platform's cookies, cache and site data, then every preview picture,
+ * the bookmarks' too (all browser data). Returns how many pictures were deleted.
+ */
+export async function clearBrowserData(clearPlatform: () => Promise<void>): Promise<number> {
+  await clearPlatform();
+  return purgeAllPreviews();
+}
+
+/**
  * With the setting off: one cheap "any rows?" look (one key) once per module open, deferred after
  * first paint; only when pictures are left over are they all purged. Returns a cancel for the cleanup.
  */
