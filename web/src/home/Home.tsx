@@ -16,7 +16,16 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Suspense,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useModuleStates } from '@/core/modules/activation';
 import { useAttentionItems, useCalendarItems } from '@/core/modules/contributions';
@@ -45,6 +54,7 @@ import { tCockpit } from '@/strings.cockpit';
 import { enterCockpit, exitCockpit } from '@/layout/useCockpit';
 import { HOME_VIEWS, usePictures, useUiStore } from '@/stores/ui';
 import { skyToneOf, useSharedSky } from '@/core/scene/sharedSky';
+import { OverviewShownContext } from './shown';
 import type { PictureKind } from '@/ui/scene/gate';
 import { PictureKindContext } from '@/ui/scene/kindContext';
 import { useHoldPictures } from '@/ui/scene/hold';
@@ -220,20 +230,24 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // under the cards instead of as an empty card – on the overview outside the edit mode; the cockpit keeps its cards.
   const probed = cockpit ? [] : ordered.filter((e) => e.setup && !layout.hidden.includes(e.key));
   const [setupStates, setSetupStates] = useState<Record<string, WidgetSetupStep | null>>({});
-  const onSetupState = useCallback(
-    (key: string, state: WidgetSetupStep | null) =>
-      setSetupStates((m) =>
-        m[key] === state ||
-        (m[key] &&
-          state &&
-          m[key].action === state.action &&
-          m[key].to === state.to &&
-          m[key].stepId === state.stepId)
-          ? m
-          : { ...m, [key]: state },
-      ),
-    [],
-  );
+  // The answers so far, outside the state: an answer that changes nothing schedules no render of the overview (every
+  // probe answers again when the hidden overview is shown, `layout/KeptOverview.tsx`).
+  const setupAnswers = useRef(setupStates);
+  const onSetupState = useCallback((key: string, state: WidgetSetupStep | null) => {
+    const m = setupAnswers.current;
+    const was = m[key];
+    if (
+      was === state ||
+      (was &&
+        state &&
+        was.action === state.action &&
+        was.to === state.to &&
+        was.stepId === state.stepId)
+    )
+      return;
+    setupAnswers.current = { ...m, [key]: state };
+    setSetupStates(setupAnswers.current);
+  }, []);
   const setupKnown = probed.every((e) => setupStates[e.key] !== undefined);
   // only „Ausführlich“ has the row; „Ruhig“ keeps a card the person pinned there as a card
   const notSetUp = (key: string) => !editing && !calm && !!setupStates[key];
@@ -385,11 +399,27 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
   // grid stands, empty, before the first card.
   // the grid element, for the page container's width (the cards' "wide place", pictures round 2)
   const [gridEl, setGridEl] = useState<HTMLDivElement | null>(null);
+  // `<Activity>` detaches refs when the shell hides the overview (`layout/KeptOverview.tsx`), while the grid stays in
+  // the document and comes back as the same element: letting it go then would render the hidden overview once more on
+  // the way into a module and once more on the way back. Only a grid that is really gone (an empty state) is let go.
+  const lastGrid = useRef<HTMLDivElement | null>(null);
   const gridRef = useCallback(
     (el: HTMLDivElement | null) => {
+      if (!el) {
+        const was = lastGrid.current;
+        // after the commit: a removed grid is out of the document by then
+        queueMicrotask(() => {
+          if (!was || was.isConnected || lastGrid.current !== was) return;
+          lastGrid.current = null;
+          buildRef(null);
+          setGridEl(null);
+        });
+        return;
+      }
+      lastGrid.current = el;
       buildRef(el);
       setGridEl(el);
-      if (el && layoutRead) setFirstStep((n) => n || gridColumns(el));
+      if (layoutRead) setFirstStep((n) => n || gridColumns(el));
     },
     [buildRef, layoutRead],
   );
@@ -497,11 +527,7 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
     ) : null;
 
   return (
-    <div
-      className={[styles.frame, calm ? styles.calm : ''].join(' ')}
-      data-view={view}
-      data-sky-tone={skyTone}
-    >
+    <Frame className={[styles.frame, calm ? styles.calm : ''].join(' ')} view={view} tone={skyTone}>
       {cockpit ? (
         editing ? (
           <div className={styles.cockpitTools} data-testid="cockpit-edit-tools">
@@ -783,6 +809,40 @@ export function Home({ cockpit = false }: { cockpit?: boolean }) {
       >
         <p>{t.homeEdit.resetText}</p>
       </Dialog>
+    </Frame>
+  );
+}
+
+const HIDDEN = { display: 'none' } as const;
+
+/**
+ * The overview's outer element. Its sky tone (`Pictures.css` tones `#main` by it) only while the overview is shown:
+ * hidden behind a module (`layout/KeptOverview.tsx`) it must not tone the module's page. A component of its own, so
+ * that hiding renders this one element and not the overview.
+ */
+function Frame({
+  className,
+  view,
+  tone,
+  children,
+}: {
+  className: string;
+  view: string;
+  tone: string | undefined;
+  children: ReactNode;
+}) {
+  const shown = useContext(OverviewShownContext);
+  return (
+    <div
+      className={className}
+      data-view={view}
+      data-sky-tone={shown ? tone : undefined}
+      // Out of the layout in the first of the two commits that hide the overview, before any layout effect of that
+      // commit measures the page (the top bar reads the scroll offset): else the overview is laid out once more beside
+      // the module's page.
+      style={shown ? undefined : HIDDEN}
+    >
+      {children}
     </div>
   );
 }
@@ -881,6 +941,28 @@ function SortableWidget({
     disabled: !editing,
   });
   const Widget = entry.Component;
+  // The body is one element per entry, size, place and picture: the overview re-renders its cards whenever one of its
+  // sources answers (a way back to the hidden overview, `AppShell.tsx`, re-reads them all), and the widgets below only
+  // when what they are given changes (docs/perf/FEEL-2026-12.md).
+  const body = useMemo(
+    () => (
+      <WidgetErrorBoundary id={entry.key}>
+        <Suspense fallback={<WidgetFallback />}>
+          <WidgetSizeContext.Provider value={size}>
+            <WidePlaceContext.Provider value={widePlace}>
+              <PictureKindContext.Provider value={kind}>
+                {/* "Werte ausblenden": one tap shows the amounts of this card only. */}
+                <RevealScope>
+                  <Widget />
+                </RevealScope>
+              </PictureKindContext.Provider>
+            </WidePlaceContext.Provider>
+          </WidgetSizeContext.Provider>
+        </Suspense>
+      </WidgetErrorBoundary>
+    ),
+    [entry.key, Widget, size, widePlace, kind],
+  );
   const manifest = availableManifests().find((m) => m.id === entry.moduleId);
   const settingsTo = manifest ? moduleSettingsPath(manifest) : undefined;
   return (
@@ -982,24 +1064,7 @@ function SortableWidget({
             </>
           ) : null}
         </div>
-        {hidden && editing ? (
-          <p className={styles.hint}>{t.homeEdit.hidden}</p>
-        ) : (
-          <WidgetErrorBoundary id={entry.key}>
-            <Suspense fallback={<WidgetFallback />}>
-              <WidgetSizeContext.Provider value={size}>
-                <WidePlaceContext.Provider value={widePlace}>
-                  <PictureKindContext.Provider value={kind}>
-                    {/* "Werte ausblenden": one tap shows the amounts of this card only. */}
-                    <RevealScope>
-                      <Widget />
-                    </RevealScope>
-                  </PictureKindContext.Provider>
-                </WidePlaceContext.Provider>
-              </WidgetSizeContext.Provider>
-            </Suspense>
-          </WidgetErrorBoundary>
-        )}
+        {hidden && editing ? <p className={styles.hint}>{t.homeEdit.hidden}</p> : body}
       </Card>
     </div>
   );
