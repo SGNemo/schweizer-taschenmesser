@@ -841,7 +841,7 @@ async function desktopRun(c: Ctx) {
       await measure(
         c,
         `module-switch-${id}`,
-        { first: 'input', extra: id === 'overview' ? 'grid' : 'h1', profile: true },
+        { first: 'input', extra: id === 'overview' ? 'grid' : 'h1', profile: true, trace: true },
         () => link.click(),
       );
       await expect(page).toHaveURL(new RegExp(`${href === '/' ? '/$' : href}`));
