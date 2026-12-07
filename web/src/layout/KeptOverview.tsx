@@ -1,5 +1,6 @@
 import { Activity, useContext, useLayoutEffect, useState, type ReactNode } from 'react';
 import { UNSAFE_LocationContext, UNSAFE_RouteContext } from 'react-router';
+import { pinSharedQueries } from '@/core/modules/sharedQuery';
 import { OverviewShownContext } from '@/home/shown';
 import { useKeptScroll } from './useKeptScroll';
 
@@ -14,12 +15,16 @@ import { useKeptScroll } from './useKeptScroll';
  *   idle priority, so in one commit the heading would stay an `h1` beside the module's for a while.
  * - The router's location and route are held while hidden (`HeldRoute`).
  * - The scroll position is the overview's own (`useKeptScroll`).
+ * - Its shared queries are pinned while hidden (`pinSharedQueries`): they do not end after the two-minute linger, so
+ *   the way back is as quick after an hour in a module as after a look into one.
  */
 export function KeptOverview({ shown, children }: { shown: boolean; children: ReactNode }) {
   const [hidden, setHidden] = useState(!shown);
   // Second commit of a hide, before the paint (a state update in a layout effect renders synchronously).
   // eslint-disable-next-line react-hooks/set-state-in-effect -- the second commit is the point (see above)
   useLayoutEffect(() => setHidden(!shown), [shown]);
+  // Pinned in the first commit of a hide, while the overview still holds its queries (the second commit releases them).
+  useLayoutEffect(() => (shown ? undefined : pinSharedQueries()), [shown]);
   useKeptScroll(shown);
   return (
     <Activity mode={shown || !hidden ? 'visible' : 'hidden'}>

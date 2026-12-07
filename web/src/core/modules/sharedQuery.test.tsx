@@ -3,7 +3,12 @@ import { act, cleanup, render, renderHook, waitFor } from '@testing-library/reac
 import { Component, type ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
-import { resetSharedQueries, sharedQueryCount, useSharedLiveQuery } from './sharedQuery';
+import {
+  pinSharedQueries,
+  resetSharedQueries,
+  sharedQueryCount,
+  useSharedLiveQuery,
+} from './sharedQuery';
 
 // Dexie runs the very first live query after the database was opened twice; start warm to count runs.
 beforeAll(async () => {
@@ -106,6 +111,25 @@ describe('useSharedLiveQuery', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
       view.unmount();
+      vi.advanceTimersByTime(119_000);
+      expect(sharedQueryCount()).toBe(1);
+      vi.advanceTimersByTime(1_000);
+      expect(sharedQueryCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps a pinned query running until it is let go, then lets it linger', async () => {
+    const view = render(<Probe k="held" />);
+    await waitFor(() => expect(sharedQueryCount()).toBe(1));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const letGo = pinSharedQueries();
+      view.unmount();
+      vi.advanceTimersByTime(600_000);
+      expect(sharedQueryCount()).toBe(1);
+      letGo();
       vi.advanceTimersByTime(119_000);
       expect(sharedQueryCount()).toBe(1);
       vi.advanceTimersByTime(1_000);
