@@ -304,11 +304,14 @@
 /* Rail (collapsed): the brand tile, then the icons in 44 px tiles. An area's icon is in the area's colour, a quiet
    mark of what is what (grey in "Ruhig" and with "Modulfarben: Aus"); only the active area also fills its tile with
    it. Übersicht, Bibliothek and Einstellungen stay grey. The name is the accessible name and a tooltip drawn from it. */
-/* The tile fills the rail's content box, like the nav tiles below it (2.75rem; the pixel grid: AppShell.module.css). */
+/* The tile is as wide as the rail's content box, like the nav tiles below it (--rail-tile; the pixel grid:
+   AppShell.module.css). A fixed size, not 100 % of its box: the logo never follows a wider box (the wide sidebar,
+   a column of the clock) for a frame while the sidebar folds or unfolds, and a full rail does not squeeze it. */
 .brandTile {
   display: block;
-  width: 100%;
-  aspect-ratio: 1;
+  flex: none;
+  width: var(--rail-tile);
+  height: var(--rail-tile);
   padding: 0;
 }
 .brandTile > svg {
