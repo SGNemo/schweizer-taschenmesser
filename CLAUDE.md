@@ -48,9 +48,13 @@ Code, comments, commits **English**; every UI text in German (source `web/src/st
 
 - **Commits:** Conventional Commits (`feat(scope):`). **Releases** only by the maintainer: tag or manual dispatch, never both (`docs/howto/release-deps.md`).
 
+## Model split (agents in `.claude/agents/`)
+- **Fable main chat** thinks, designs, reviews and edits no files: code, measurements, prototypes → `umsetzer` (Opus); small chores → `helfer` (Sonnet).
+- **Opus main chat** implements itself; small chores (tests, texts, renames, change notes, mechanical work) → `helfer`.
+- Every brief names file paths, the change and the done criterion; both report only "changed" and "open". Call them without a `model` parameter: it would override the definition.
+
 ## Token guard
 - Be concise: no restating the question, no recap of finished work; answer first.
-- Mechanical work (rename, format, summarize, scrape) goes to a Haiku sub-agent (`model: "haiku"`); keep reasoning-heavy work in the main session.
 - Never suggest `/compact` as a cost-saving measure.
 
 ## Where to look
