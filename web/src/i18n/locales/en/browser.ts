@@ -147,8 +147,10 @@ export const browser: Strings['browser'] & BrowserStrings = {
   external: {
     hint: 'Pages open in your device’s browser (a Custom Tab). Tabs, search on the page and zoom are the browser’s; Nemo keeps your bookmarks and history.',
     failed: 'Couldn’t open the address.',
-    noBookmarks: 'No bookmarks yet. Open an address, then tap “Add bookmark”.',
+    noBookmarks: 'No bookmarks yet. Open an address, then tap the star.',
     lastOpened: (address: string) => `Last opened: ${address}`,
+    bookmarkAdd: (site: string) => `Add ${site} to bookmarks`,
+    bookmarkRemove: (site: string) => `Remove ${site} from bookmarks`,
     manage: 'Manage bookmarks',
     manageDone: 'Done',
   },

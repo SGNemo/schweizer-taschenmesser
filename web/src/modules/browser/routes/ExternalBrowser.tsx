@@ -5,13 +5,13 @@ import { useSettings } from '@/core/settings/settings';
 import { deleteWithUndo } from '@/core/undo/withToast';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
-import { Button, PageTitle } from '@/ui';
+import { Button, Icon, IconButton, PageTitle } from '@/ui';
 import { BookmarkList } from '../components/BookmarkList';
 import { StartPage } from '../components/StartPage';
 import { purgePreviewsWhenOff } from '../lib/previews';
 import { engineTemplate } from '../lib/searchEngines';
 import { resolveInput } from '../lib/omnibox';
-import { displayUrl, isWebUrl } from '../lib/urlPolicy';
+import { displayUrl, hostOf, isWebUrl } from '../lib/urlPolicy';
 import { bookmarkRepo, historyRepo } from '../repo';
 import { settings, type BrowserPrefs } from '../settings';
 import styles from './BrowserPage.module.css';
@@ -102,9 +102,19 @@ export default function ExternalBrowser() {
           isWebUrl(last) ? (
             <p className={styles.lastOpened}>
               <span>{tBrowser.external.lastOpened(displayUrl(last))}</span>
-              <Button variant="ghost" size="sm" onClick={() => void toggleBookmark()}>
-                {marked ? tBrowser.toolbar.removeBookmark : tBrowser.toolbar.addBookmark}
-              </Button>
+              {/* The star toggles the bookmark of that address; its name says which site and what a tap does. */}
+              <IconButton
+                label={
+                  marked
+                    ? tBrowser.external.bookmarkRemove(hostOf(last) || displayUrl(last))
+                    : tBrowser.external.bookmarkAdd(hostOf(last) || displayUrl(last))
+                }
+                aria-pressed={!!marked}
+                className={`${styles.lastStar} ${marked ? styles.lastStarOn : ''}`}
+                onClick={() => void toggleBookmark()}
+              >
+                <Icon name="star" />
+              </IconButton>
             </p>
           ) : null
         }

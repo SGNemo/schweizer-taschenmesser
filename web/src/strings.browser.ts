@@ -129,9 +129,10 @@ export const deBrowser = {
   external: {
     hint: 'Seiten öffnen im Browser deines Geräts (Custom Tab). Tabs, Suche auf der Seite und Zoom sind die des Browsers; Nemo behält deine Lesezeichen und den Verlauf.',
     failed: 'Die Adresse ließ sich nicht öffnen.',
-    noBookmarks:
-      'Noch keine Lesezeichen. Öffne eine Adresse und tippe danach auf „Lesezeichen setzen“.',
+    noBookmarks: 'Noch keine Lesezeichen. Öffne eine Adresse und tippe danach auf den Stern.',
     lastOpened: (address: string) => `Zuletzt geöffnet: ${address}`,
+    bookmarkAdd: (site: string) => `${site} zu Lesezeichen hinzufügen`,
+    bookmarkRemove: (site: string) => `${site} aus Lesezeichen entfernen`,
     manage: 'Lesezeichen verwalten',
     manageDone: 'Fertig',
   },

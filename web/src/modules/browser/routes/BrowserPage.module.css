@@ -448,6 +448,15 @@
   color: var(--text-muted);
   overflow-wrap: anywhere;
 }
+/* The star beside it: a 44 px toggle, filled while the address is a bookmark. */
+.lastStar {
+  width: var(--touch);
+  height: var(--touch);
+  min-height: var(--touch);
+}
+.lastStarOn svg {
+  fill: currentColor;
+}
 .section {
   display: flex;
   flex-direction: column;
