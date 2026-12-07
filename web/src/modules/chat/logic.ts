@@ -4,12 +4,14 @@ import type { Turn } from '@/core/ai/local/prompts/chat';
 import { EFFORTS } from '@/core/ai/providers/types';
 import { numberFormat } from '@/core/i18n/format';
 import { formatDay } from '@/core/time/dates';
-import type { InputChars, Message, Thread } from './schema';
+import type { ChatEngine, InputChars, Message, Thread } from './schema';
 import { tChat } from '@/strings.chat';
 
 /** Oldest first; a question comes before its answer when both carry the same millisecond. */
-export const byTime = (a: Stored<Message>, b: Stored<Message>): number =>
-  a.createdAt - b.createdAt || Number(b.role === 'user') - Number(a.role === 'user');
+export const byTime = (
+  a: Pick<Stored<Message>, 'createdAt' | 'role'>,
+  b: Pick<Stored<Message>, 'createdAt' | 'role'>,
+): number => a.createdAt - b.createdAt || Number(b.role === 'user') - Number(a.role === 'user');
 
 /** What an earlier question carries instead of its attachment (English like the system prompt; no data). */
 export const CONTEXT_NOT_REPEATED =
@@ -31,16 +33,45 @@ export function userContent(
 }
 
 /**
+ * Whether a question's attached data may go to `engine`: only to the engine its preview was shown for. A question
+ * without `contextEngine` (older, synced) counts as `local`, so its data never goes to the cloud without a new preview.
+ */
+export function contextGoesTo(
+  message: Pick<Message, 'context' | 'contextEngine'>,
+  engine: ChatEngine | null,
+): boolean {
+  return !!engine && !!message.context && (message.contextEngine ?? 'local') === engine;
+}
+
+/** The last question in `byTime` order (the one a request answers). */
+function lastQuestionOf<T extends Pick<Stored<Message>, 'createdAt' | 'role'>>(
+  messages: readonly T[],
+): T | undefined {
+  return [...messages]
+    .sort(byTime)
+    .filter((m) => m.role === 'user')
+    .at(-1);
+}
+
+/**
  * The stored messages as strictly alternating turns that start and end with the user (providers
  * reject anything else): neighbours of the same role are joined, a leading answer is dropped. Only
- * the last question carries its attached data (`userContent`).
+ * the last question carries its attached data (`userContent`), and only when `engine` (the one the request goes to)
+ * is the engine it was previewed for (`contextGoesTo`); otherwise it keeps the fixed marker. `null`: no question
+ * carries its data (a summary for a new chat).
  */
-export function toTurns(messages: readonly Stored<Message>[]): Turn[] {
+export function toTurns(
+  messages: readonly Stored<Message>[],
+  engine: ChatEngine | null = 'local',
+): Turn[] {
   const sorted = [...messages].sort(byTime);
-  const lastQuestion = sorted.filter((m) => m.role === 'user').at(-1);
+  const lastQuestion = lastQuestionOf(sorted);
   const turns: Turn[] = [];
   for (const m of sorted) {
-    const content = m.role === 'user' ? userContent(m, m === lastQuestion) : m.content;
+    const content =
+      m.role === 'user'
+        ? userContent(m, m === lastQuestion && contextGoesTo(m, engine))
+        : m.content;
     const last = turns[turns.length - 1];
     if (last && last.role === m.role) last.content += `\n\n${content}`;
     else turns.push({ role: m.role, content });
@@ -52,18 +83,23 @@ export function toTurns(messages: readonly Stored<Message>[]): Turn[] {
 
 /**
  * Character counts of what one answer was asked with: `system` is the system prompt, `attachments`
- * the attached data sent (the last question's only, see `toTurns`), `question` the last question's own text, `history` the
+ * the attached data sent (the last question's only and only to its own engine, see `toTurns`), `question` the last question's own text, `history` the
  * rest of the turns (earlier turns plus the fixed wrapper text). The four add up to the system
  * prompt plus all turn contents.
  */
 export function inputCharsOf(
   system: string,
-  messages: readonly Pick<Message, 'role' | 'content' | 'context'>[],
+  messages: readonly Pick<
+    Stored<Message>,
+    'role' | 'content' | 'context' | 'contextEngine' | 'createdAt'
+  >[],
   turns: readonly Pick<Turn, 'content'>[],
+  engine: ChatEngine = 'local',
 ): InputChars {
-  const questions = messages.filter((m) => m.role === 'user');
-  const lastQuestion = questions[questions.length - 1];
-  const attachments = lastQuestion?.context?.length ?? 0;
+  // The same last question as `toTurns`; its data counts only when it was sent (`contextGoesTo`).
+  const lastQuestion = lastQuestionOf(messages);
+  const attachments =
+    lastQuestion && contextGoesTo(lastQuestion, engine) ? (lastQuestion.context?.length ?? 0) : 0;
   const question = lastQuestion?.content.length ?? 0;
   const total = turns.reduce((n, turn) => n + turn.content.length, 0);
   return {

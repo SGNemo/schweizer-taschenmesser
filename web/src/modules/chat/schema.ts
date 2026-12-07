@@ -104,6 +104,11 @@ export const messageSchema = z.object({
   truncated: z.boolean().optional(),
   /** Questions: the text of the user's own data that was attached to this message (as sent). */
   context: z.string().optional(),
+  /**
+   * Questions with `context`: the engine the preview showed it for. The data goes only to that engine; a message
+   * without it counts as `local` (an older one never goes to the cloud again).
+   */
+  contextEngine: engineSchema.optional(),
   editedAt: z.number().optional(),
 });
 export type Message = z.output<typeof messageSchema>;

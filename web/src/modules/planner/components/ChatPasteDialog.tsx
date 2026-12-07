@@ -16,9 +16,6 @@ import { LAST_RUN_KEY, type LastRun } from '../run';
 import { withoutMarks } from '../chatContext';
 import { PasteDialog } from './PasteDialog';
 
-/** The context's own marks („· fest“, „· fällig 9.12.“) a chat may copy back: not part of a title. */
-export { withoutMarks };
-
 export default function ChatPasteDialog({ text, onClose }: ChatProposalProps) {
   const [ready, setReady] = useState<{
     titles: Record<string, string>;

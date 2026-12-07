@@ -356,8 +356,18 @@ export interface Known {
   dated?: boolean;
   /** A timed block of its source (an appointment at 14:00): known so it is never made twice, never moved here. */
   fixed?: boolean;
-  /** Its length as the plan shows it (one whole row, or no row yet); none for a thing in parts or kept for later. */
+  /**
+   * Its length as the plan shows it (one whole row, or no row yet), only for a thing that can take a pasted length
+   * (`resizable`); none for one kept for later.
+   */
   minutes?: number;
+  /** A pasted length becomes its estimate (as „Dauer …“ would), also when it has none yet. */
+  resizable?: true;
+  /**
+   * A thing that cannot take a pasted length (in parts, a routine's turn, a source without an estimate): the length the
+   * plan shows (in parts: the sum), so the preview can say a pasted one does not change it.
+   */
+  lengthStays?: { minutes?: number; parts?: true };
 }
 
 /** One line of the preview: a pasted thing, the thing it is (if any) and where it goes. */
@@ -385,9 +395,18 @@ export interface PastePreview {
   hasPast: boolean;
 }
 
-/** Pasted minutes that differ from the known thing's own (a timed block keeps its length). */
+/**
+ * Pasted minutes that differ from the known thing's own (a timed block keeps its length); a thing that can take a
+ * length but has none yet takes them as its estimate.
+ */
 export const resized = (k: Known, minutes: number | undefined): boolean =>
-  !k.fixed && k.minutes !== undefined && minutes !== undefined && minutes !== k.minutes;
+  !k.fixed &&
+  minutes !== undefined &&
+  (k.minutes !== undefined ? minutes !== k.minutes : k.resizable === true);
+
+/** Pasted minutes a thing cannot take (`lengthStays`) that differ from the length the plan shows. */
+export const lengthIgnored = (k: Known, minutes: number | undefined): boolean =>
+  !!k.lengthStays && minutes !== undefined && minutes !== k.lengthStays.minutes;
 
 const samePlace = (a: Place, b: Place): boolean =>
   a.kind === b.kind && (a.kind !== 'day' || (b.kind === 'day' && a.date === b.date));

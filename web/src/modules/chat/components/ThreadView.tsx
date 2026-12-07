@@ -118,8 +118,12 @@ export function ThreadView({
   const [preview, setPreview] = useState<{
     question: string;
     context: string;
-    /** What a module's budget left out („Gekürzt: …“). */
+    /** What a module's budget left out („Weggelassen, damit es passt: …“). */
     dropped: string[];
+    /** Modules whose data could not be read just now (not „nothing found“). */
+    failed: string[];
+    /** The engine this preview was shown for: the data goes only there. */
+    engine: Thread['engine'];
   }>();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -261,13 +265,13 @@ export function ThreadView({
     useUiStore.getState().toast(tChat.tips.offToast);
   }
 
-  async function ask(question: string, context?: string) {
+  async function ask(question: string, context?: string, contextEngine?: Thread['engine']) {
     // A tip that was shown while this question was written has had its turn.
     if (tip === 'pricey-setup') hiddenTips.hide('pricey-setup');
-    await addQuestion(threadId, question, context);
+    await addQuestion(threadId, question, context, contextEngine);
     setText('');
-    // With a module ticked the switch stays on: the next question previews fresh data again.
-    setAttach(thread!.contextModules.length > 0);
+    // The switch keeps the user's choice (off stays off); without a ticked module there is nothing to attach.
+    setAttach((a) => a && thread!.contextModules.length > 0);
     await reply();
   }
 
@@ -288,6 +292,8 @@ export function ThreadView({
         question,
         context: attachment?.text ?? '',
         dropped: attachment?.dropped ?? [],
+        failed: attachment?.failed ?? [],
+        engine: thread!.engine,
       });
       return;
     }
@@ -682,9 +688,9 @@ export function ThreadView({
                   variant="primary"
                   data-autofocus
                   onClick={() => {
-                    const { question, context } = preview;
+                    const { question, context, engine } = preview;
                     setPreview(undefined);
-                    void ask(question, context);
+                    void ask(question, context, engine);
                   }}
                 >
                   {tChat.context.previewSend}
@@ -693,11 +699,18 @@ export function ThreadView({
             </>
           }
         >
-          <p>
-            {preview.context
-              ? tChat.context.previewIntro(thread.engine === 'router')
-              : tChat.context.nothing}
-          </p>
+          {preview.context || preview.failed.length === 0 ? (
+            <p>
+              {preview.context
+                ? tChat.context.previewIntro(preview.engine === 'router')
+                : tChat.context.nothing}
+            </p>
+          ) : null}
+          {preview.failed.map((name) => (
+            <p key={name} data-testid="chat-context-failed">
+              {tChat.context.failed(name)}
+            </p>
+          ))}
           {preview.context ? (
             <pre className={styles.contextBox} data-testid="chat-context-preview">
               {preview.context}
@@ -819,6 +832,7 @@ export function ThreadView({
       {settingsOpen ? (
         <ThreadSettings
           thread={thread}
+          localData={messages.some((m) => !!m.context && m.contextEngine !== 'router')}
           onClose={() => setSettingsOpen(false)}
           onTicked={() => setAttach(true)}
         />
@@ -995,8 +1009,11 @@ function ThreadSettings({
   thread,
   onClose,
   onTicked,
+  localData,
 }: {
   thread: Stored<Thread>;
+  /** Questions of this chat carried data previewed for the local model (answers may quote it). */
+  localData: boolean;
   onClose: () => void;
   /** A module was ticked: the composer's „Daten anhängen“ turns on. */
   onTicked: () => void;
@@ -1034,6 +1051,11 @@ function ThreadSettings({
           <option value="router">{t.chat.engineRouter}</option>
           <option value="local">{t.chat.engineLocal}</option>
         </SelectField>
+        {thread.engine === 'router' && localData ? (
+          <p className={styles.usage} data-testid="chat-earlier-data">
+            {tChat.context.earlierData}
+          </p>
+        ) : null}
         {thread.engine === 'router' ? (
           <fieldset className={styles.modules} data-testid="chat-agent-options">
             <legend>{t.chat.agent.title}</legend>

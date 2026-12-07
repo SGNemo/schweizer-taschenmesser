@@ -111,6 +111,8 @@ export interface Attachment {
   text: string;
   /** Per module, what its budget left out („12 Dinge aus „Nächste Wochen““). */
   dropped: string[];
+  /** Names of modules whose data could not be built just now (shown as such, never as „nothing found“). */
+  failed: string[];
 }
 
 export interface AttachmentDeps extends ContextDeps {
@@ -122,7 +124,7 @@ export interface AttachmentDeps extends ContextDeps {
 /**
  * The whole attachment of a question: the query layer's answer (at most `MAX_CONTEXT_CHARS`), then the text of each
  * allowed `chatContext` module, built by the module within its share of `chatContextBudget`. `undefined` when there is
- * nothing. Never calls a provider and never writes.
+ * nothing and nothing failed. Never calls a provider and never writes.
  */
 export async function buildAttachment(
   question: string,
@@ -131,6 +133,7 @@ export async function buildAttachment(
 ): Promise<Attachment | undefined> {
   const parts: string[] = [];
   const dropped: string[] = [];
+  const failed: string[] = [];
   const query = await buildContext(question, allowed, deps);
   if (query) parts.push(query);
   const sources = chatContextManifests(deps.manifests).filter(
@@ -144,9 +147,13 @@ export async function buildAttachment(
       const own = new Set((source.options ?? []).map((o) => o.id));
       // Only switches the module knows: a synced or old value can switch nothing else on.
       const options = (deps.options?.[m.id] ?? []).filter((id) => own.has(id));
-      const built = await source
-        .build({ today: deps.today, options, budget: share })
-        .catch(() => undefined);
+      let built: Awaited<ReturnType<typeof source.build>>;
+      try {
+        built = await source.build({ today: deps.today, options, budget: share });
+      } catch {
+        failed.push(m.name);
+        continue;
+      }
       const text = built?.text.trim();
       if (!text) continue;
       // The module's own text must keep to its share; one that does not is cut here.
@@ -154,6 +161,6 @@ export async function buildAttachment(
       if (built?.dropped) dropped.push(built.dropped);
     }
   }
-  if (parts.length === 0) return undefined;
-  return { text: parts.join('\n\n'), dropped };
+  if (parts.length === 0 && failed.length === 0) return undefined;
+  return { text: parts.join('\n\n'), dropped, failed };
 }

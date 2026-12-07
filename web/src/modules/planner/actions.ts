@@ -1419,9 +1419,13 @@ export async function pasteKnown(): Promise<Known[]> {
   const itemRows = await itemRepo.active().toArray();
   const requested = requestedIds(itemRows);
   const entries: PlannableEntry[] = [];
+  // Sources that keep an estimate („Dauer …“; a pile row's length is the planner's own): only their things take a
+  // pasted length.
+  const estimable = new Set<string>();
   for (const m of manifests) {
     const s = await plannableSource(m);
     if (!s) continue;
+    if (s.onEstimate || m.id === PLANNER) estimable.add(m.id);
     const asked = requested[m.id];
     const ctx = { today: day, until: addDays(day, 60) };
     for (const item of await s.list(asked?.length ? { ...ctx, requested: [...asked] } : ctx))
@@ -1457,15 +1461,18 @@ export async function pasteKnown(): Promise<Known[]> {
   for (const e of entries) {
     const key = itemKeyOf(e.moduleId, e.id);
     const date = first.get(key) ?? e.day;
-    // Its length as the plan shows it: its one whole row, or – no row yet – the plan's own over the source's. A thing in
-    // parts has none (a pasted length is never spread over parts).
+    // Its length as the plan shows it: its one whole row, or – no row yet – the plan's own over the source's; a thing in
+    // parts has the sum of its parts.
     const rows = rowsByKey.get(key) ?? [];
-    const minutes =
-      rows.length === 1 && rows[0]!.of === 1
+    const whole = rows.length === 0 || (rows.length === 1 && rows[0]!.of === 1);
+    const shown = whole
+      ? rows.length === 1
         ? rows[0]!.minutes
-        : rows.length === 0
-          ? planLength(itemByKey.get(key), e.durationMin)
-          : undefined;
+        : planLength(itemByKey.get(key), e.durationMin)
+      : rows.reduce((n, r) => n + r.minutes, 0);
+    // A pasted length only where „Dauer …“ would take it: a source that keeps an estimate, not a routine's turn, not a
+    // timed block, not a thing in parts (a pasted length is never spread over parts). Else it says its length stays.
+    const resizable = whole && estimable.has(e.moduleId) && !e.recurring && !e.fixed;
     out.push({
       key,
       title: e.title,
@@ -1474,7 +1481,16 @@ export async function pasteKnown(): Promise<Known[]> {
       ...(locked.has(key) ? { locked: true } : {}),
       ...(e.day ? { dated: true } : {}),
       ...(e.fixed ? { fixed: true } : {}),
-      ...(minutes !== undefined && !e.fixed ? { minutes } : {}),
+      ...(resizable
+        ? { resizable: true as const, ...(shown !== undefined ? { minutes: shown } : {}) }
+        : e.fixed
+          ? {}
+          : {
+              lengthStays: {
+                ...(shown !== undefined ? { minutes: shown } : {}),
+                ...(whole ? {} : { parts: true as const }),
+              },
+            }),
     });
   }
   return out;
@@ -1482,7 +1498,8 @@ export async function pasteKnown(): Promise<Known[]> {
 
 /**
  * A pasted length of a known thing („Zum Verkleinern gib weniger Minuten an“): the estimate as „Dauer …“ writes it (the
- * source's, or the plan's own for a source without one) and the minutes of its one whole row, so the board shows it.
+ * source's, or the planner's own for a pile row) and the minutes of its one whole row, so the board shows it. A source
+ * without an estimate takes nothing (the paste does not do what the row's „Dauer …“ refuses).
  */
 async function writeLength(ref: { moduleId: string; id: string }, min: number): Promise<void> {
   const key = itemKeyOf(ref.moduleId, ref.id);
@@ -1492,7 +1509,9 @@ async function writeLength(ref: { moduleId: string; id: string }, min: number): 
     // A length the plan held itself would hide the new estimate (`run.ts`: the item row wins).
     if ((await itemRepo.get(key))?.durationMin !== undefined)
       await itemPatch(ref, { durationMin: undefined, measured: undefined });
-  } else await itemPatch(ref, { durationMin: min, measured: undefined });
+  } else if (ref.moduleId === PLANNER)
+    await itemPatch(ref, { durationMin: min, measured: undefined });
+  else return;
   const rows = await rowsOf(key);
   if (rows.length === 1 && rows[0]!.of === 1)
     await putRow(assignmentRepo, rows[0]!.id, rowOf({ ...rows[0]!, minutes: min }));

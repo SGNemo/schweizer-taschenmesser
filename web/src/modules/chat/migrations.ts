@@ -12,4 +12,7 @@ export const migrations: ModuleManifest['migrations'] = {
   // Chat context of modules without `aiSchema` (the planner): threads gained the optional `contextOptions`.
   // Nothing is written, as for version 2.
   4: () => Promise.resolve(),
+  // Attached data only to its own engine: questions gained the optional `contextEngine`. Nothing is written, as for
+  // version 2 (absent reads as `local`).
+  5: () => Promise.resolve(),
 };

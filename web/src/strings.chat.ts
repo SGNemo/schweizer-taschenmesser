@@ -115,10 +115,16 @@ export const deChat = {
     nothing: 'Zu dieser Frage wurden in den gewählten Modulen keine Daten gefunden.',
     attached: 'Mit Daten aus der App',
     /** Before sending: the estimate of this message (`n` and `cost` already formatted). */
-    estimateCloud: (n: string, cost: string) => `Etwa ${n} Token · ${cost} für diese Nachricht`,
+    estimateCloud: (n: string, cost: string) =>
+      `Etwa ${n} Token · ${cost} fürs Mitschicken (ohne Antwort)`,
     estimate: (n: string) => `Etwa ${n} Token`,
     estimateLocal: (n: string) => `Etwa ${n} Token · bleibt auf diesem Gerät, kostet nichts`,
-    dropped: (what: string) => `Gekürzt, passt nicht mehr hinein: ${what}`,
+    dropped: (what: string) => `Weggelassen, damit es passt: ${what}`,
+    /** Preview: a module whose data could not be built (not the same as „nothing found“). */
+    failed: (name: string) => `${name} konnte gerade nicht gelesen werden.`,
+    /** Chat settings: the engine is the cloud and earlier questions of this chat carried data. */
+    earlierData:
+      'Frühere Antworten können Daten aus der App zitieren; sie gehen mit an deinen Anbieter.',
     /** Chat settings, cloud engine: what a ticked module means. */
     cloudModules:
       'Was du hier anhakst, geht nur nach deiner Bestätigung mit deiner Frage an deinen Anbieter.',

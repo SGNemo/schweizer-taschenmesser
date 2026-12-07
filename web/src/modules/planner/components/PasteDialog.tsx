@@ -11,6 +11,7 @@ import {
   goalDays,
   matchPaste,
   readPastedPlan,
+  lengthIgnored,
   resized,
   type Known,
   type PasteLine,
@@ -82,11 +83,18 @@ const offByDefault = (line: PasteLine) =>
 function detailOf(line: PasteLine): string {
   const p = tPlanner.paste;
   const from = line.known?.place;
+  // Pasted minutes the thing cannot take (in parts, a routine's turn, a source without an estimate): said calmly.
+  const ignored =
+    line.known && lengthIgnored(line.known, line.minutes)
+      ? line.known.lengthStays?.parts
+        ? p.lengthStaysParts
+        : p.lengthStays
+      : undefined;
   const what =
     line.change === 'new'
       ? p.isNew
       : line.change === 'same' || line.change === 'resize'
-        ? p.stays
+        ? (ignored ?? p.stays)
         : from?.kind === 'day'
           ? p.from(dayLabel(from.date))
           : from?.kind === 'later'
@@ -97,18 +105,24 @@ function detailOf(line: PasteLine): string {
     line.known?.fixed
       ? p.fixedTime
       : line.known?.locked
-        ? offByDefault(line) && line.change === 'move'
-          ? p.fixedMove
+        ? offByDefault(line)
+          ? line.change === 'move'
+            ? p.fixedMove
+            : p.fixedResize
           : p.fixed
         : undefined,
+    line.change === 'move' ? ignored : undefined,
     // The effort of a new thing; a known one's only when it changes: old → new.
     line.change === 'new' && line.minutes
       ? p.minutes(formatMinutes(line.minutes, { compact: true }))
       : line.known && line.minutes && resized(line.known, line.minutes)
-        ? p.resized(
-            formatMinutes(line.known.minutes!, { compact: true }),
-            formatMinutes(line.minutes, { compact: true }),
-          )
+        ? line.known.minutes === undefined
+          ? // No length yet: the new one becomes its estimate (no „old“ value to show).
+            p.minutes(formatMinutes(line.minutes, { compact: true }))
+          : p.resized(
+              formatMinutes(line.known.minutes, { compact: true }),
+              formatMinutes(line.minutes, { compact: true }),
+            )
         : undefined,
   ]
     .filter(Boolean)

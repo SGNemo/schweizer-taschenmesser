@@ -540,8 +540,12 @@ export const dePlanner = {
     fromLater: 'war für später',
     fixed: 'fest',
     fixedMove: 'fest – angehakt wird es verschoben',
-    /** A known thing's length the paste changes: „45 Min → 20 Min“. */
-    resized: (from: string, to: string) => `${from} → ${to}`,
+    fixedResize: 'fest – angehakt wird die Länge geändert',
+    /** A known thing's length the paste changes: „von 45 Min auf 20 Min“ (words, so a screen reader says it too). */
+    resized: (from: string, to: string) => `von ${from} auf ${to}`,
+    /** Pasted minutes a thing cannot take (a routine's turn, a source without an estimate). */
+    lengthStays: 'Länge bleibt',
+    lengthStaysParts: 'Länge bleibt – in Teilen geplant',
     fixedTime: 'feste Zeit',
     nothingTicked: 'Nichts angehakt.',
     minutes: (min: string) => `etwa ${min}`,

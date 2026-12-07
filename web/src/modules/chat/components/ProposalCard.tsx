@@ -76,7 +76,8 @@ export function ProposalCard({ manifest, source, text }: ProposalSource & { text
   }, [state]);
   return (
     <section className={styles.proposal} aria-label={title} data-testid="chat-proposal">
-      <p className={styles.proposalTitle} {...(state === 'done' ? { role: 'status' } : {})}>
+      {/* The live region is there from the start, so the change to „Übernommen“ is announced. */}
+      <p className={styles.proposalTitle} role="status">
         <Icon name={state === 'done' ? 'check' : 'sparkles'} size={16} />
         {state === 'done'
           ? labels

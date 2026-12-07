@@ -151,10 +151,13 @@ export const chat: Strings['chat'] & ChatStrings = {
     previewWithout: 'Send without data',
     nothing: 'No data for this question was found in the chosen modules.',
     attached: 'With data from the app',
-    estimateCloud: (n: string, cost: string) => `About ${n} tokens · ${cost} for this message`,
+    estimateCloud: (n: string, cost: string) =>
+      `About ${n} tokens · ${cost} to send (answer not included)`,
     estimate: (n: string) => `About ${n} tokens`,
     estimateLocal: (n: string) => `About ${n} tokens · stays on this device, costs nothing`,
     dropped: (what: string) => `Left out to fit: ${what}`,
+    failed: (name: string) => `${name} could not be read just now.`,
+    earlierData: 'Earlier answers may quote data from the app; they go to your provider too.',
     cloudModules:
       'What you tick here goes to your provider with your question, only after you confirm.',
     proposalTitle: (name: string) => `Proposal for: ${name}`,
