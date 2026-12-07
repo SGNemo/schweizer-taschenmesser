@@ -93,7 +93,9 @@ function decode(text: string): string | null {
   let ok = true;
   const out = text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);?/gi, (m, e: string) => {
     if (e[0] === '#')
-      return String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1));
+      return String.fromCodePoint(
+        e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1),
+      );
     const v = ENTITY[e];
     if (v === undefined || !m.endsWith(';')) ok = false;
     return v ?? m;

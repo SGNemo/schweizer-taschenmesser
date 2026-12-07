@@ -84,7 +84,8 @@ function useTextBox(content: HTMLElement | null, textKey: string): PxBox | undef
       const key = JSON.stringify(box ?? null);
       if (key === last) return undefined;
       last = key;
-      return () => setTextBox((prev) => (prev?.key === key ? prev : box ? { key, box } : undefined));
+      return () =>
+        setTextBox((prev) => (prev?.key === key ? prev : box ? { key, box } : undefined));
     };
     read()?.();
     return watchRead([root, content], read);
