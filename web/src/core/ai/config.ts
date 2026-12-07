@@ -10,7 +10,7 @@ import { getPlatform } from '@/core/platform';
 import type { SecretStore } from '@/core/secrets/types';
 import { createClaudeProvider } from './providers/claude';
 import { createOllamaProvider } from './providers/ollama';
-import { modelFitsPreset } from './providers/models';
+import { modelFits } from './providers/models';
 import { createOpenAiCompatibleProvider } from './providers/openai';
 import { getPreset, PRESETS, TIER_RANK, type PresetId, type Preset } from './providers/presets';
 import type { AiProvider } from './providers/types';
@@ -236,15 +236,16 @@ export async function saveRepairedModels(database: TaschenmesserDB = defaultDb):
 }
 
 /**
- * A provider entry whose model its provider cannot serve (Ollama with `claude-sonnet-5-5`) gets the provider's own
+ * A provider entry whose model its provider cannot serve (Ollama with `claude-sonnet-5-5`; an entry pointed at another
+ * address than its vendor's keeps any name) gets the provider's own
  * default model back: every request with it could only fail. Applied on every read, so each reader sees a valid pair;
  * the next save stores it.
  */
 export function repairModels(config: AiConfig): AiConfig {
   const fix = (e: ProviderEntry): ProviderEntry => {
-    if (!e.model.trim() || modelFitsPreset(e.preset, e.model)) return e;
+    if (!e.model.trim() || modelFits(e, e.model)) return e;
     const fallback = getPreset(e.preset).model;
-    return modelFitsPreset(e.preset, fallback) ? { ...e, model: fallback } : e;
+    return modelFits(e, fallback) ? { ...e, model: fallback } : e;
   };
   return config.providers.some((e) => fix(e) !== e)
     ? { ...config, providers: config.providers.map(fix) }

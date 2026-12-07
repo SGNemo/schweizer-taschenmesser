@@ -49,6 +49,7 @@ import {
   type ReplyFailure,
 } from '../engine';
 import { exportMarkdown } from '../logic';
+import { entryOfThread, fittingModel } from '../providerChoice';
 import { threadRepo } from '../repo';
 import type { ChatEngine, Thread } from '../schema';
 import styles from '../chat.module.css';
@@ -62,7 +63,7 @@ import { ChatBalance } from './ChatBalance';
 import { SavingTip, useHiddenTips } from './SavingTip';
 import { SetupBadges } from './SetupBadges';
 import { useThreadSetup } from './useThreadSetup';
-import { modelFitsPreset } from '@/core/ai/providers/models';
+import { modelFits } from '@/core/ai/providers/models';
 import type { ProviderEntry } from '@/core/ai/config';
 import { tChat } from '@/strings.chat';
 import { useSettings } from '@/core/settings/settings';
@@ -326,16 +327,10 @@ export function ThreadView({
    */
   async function testThread(): Promise<ConnectionTest> {
     const entries = await routerEntries(await loadAiConfig());
-    const found = thread!.providerId
-      ? entries.find(
-          ({ entry }) =>
-            entry.id === thread!.providerId &&
-            (thread!.providerRef === undefined || providerRef(entry) === thread!.providerRef),
-        )
-      : entries[0];
+    const found = entryOfThread(thread!, entries);
     if (!found) return { ok: false, code: 'not-configured' };
     return testConnection(found.entry, found.key, undefined, {
-      model: thread!.model,
+      model: fittingModel(thread!.model, found.entry),
       effort: thread!.effort,
       thinking: thread!.thinking,
     });
@@ -941,7 +936,7 @@ function ThreadSettings({ thread, onClose }: { thread: Stored<Thread>; onClose: 
   // Only this provider's models: a name it cannot serve is named in the field and never stored.
   const setup = useThreadSetup(thread);
   const typed = model.trim().slice(0, 100);
-  const wrong = !!typed && !!setup.entry && !modelFitsPreset(setup.entry.preset, typed);
+  const wrong = !!typed && !!setup.entry && !modelFits(setup.entry, typed);
   const providerLabel = setup.entry ? setup.entry.label || setup.entry.id : '';
   return (
     <Dialog

@@ -5,7 +5,7 @@ import {
   saveRepairedModels,
   type ProviderEntry,
 } from '@/core/ai/config';
-import { modelFitsPreset } from '@/core/ai/providers/models';
+import { modelFits } from '@/core/ai/providers/models';
 import { getPlatform } from '@/core/platform';
 import { threadRepo } from './repo';
 import type { Thread } from './schema';
@@ -37,11 +37,11 @@ export function entryOfThread<T extends { entry: ProviderEntry; key: string }>(
 /** The chat's own model, when its provider can serve it; `undefined` = the provider entry's model. */
 export function fittingModel(
   model: string | undefined,
-  entry: Pick<ProviderEntry, 'preset'> | undefined,
+  entry: Pick<ProviderEntry, 'preset' | 'baseUrl'> | undefined,
 ): string | undefined {
   const name = model?.trim();
   if (!name) return undefined;
-  return !entry || modelFitsPreset(entry.preset, name) ? name : undefined;
+  return !entry || modelFits(entry, name) ? name : undefined;
 }
 
 /**

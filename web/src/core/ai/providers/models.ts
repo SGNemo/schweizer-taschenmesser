@@ -25,22 +25,38 @@ const SUGGESTED: Partial<Record<PresetId, readonly string[]>> = {
   anthropic: ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'],
 };
 
+/** What decides which names fit: the provider type and the address the entry sends to. */
+export type ModelTarget = { preset: PresetId; baseUrl?: string };
+
+const trimSlash = (url: string) => url.trim().replace(/\/+$/, '');
+
+/**
+ * Does the entry go to its vendor's own API? An OpenAI, Mistral or Gemini entry can point at another address (a
+ * gateway, a deployment, a local server) that serves names of its own; Ollama's address is always an Ollama server.
+ */
+const ownAddress = ({ preset, baseUrl }: ModelTarget) =>
+  preset === 'ollama' ||
+  !baseUrl?.trim() ||
+  trimSlash(baseUrl) === trimSlash(getPreset(preset).baseUrl);
+
 /** Can this provider serve a model of this name? A custom address can be anything, so it accepts every name. */
-export function modelFitsPreset(preset: PresetId, model: string | undefined): boolean {
+export function modelFits(target: ModelTarget, model: string | undefined): boolean {
   const name = model?.trim();
   if (!name) return false;
-  if (preset === 'custom') return true;
-  const own = OWN[preset];
+  if (target.preset === 'custom' || !ownAddress(target)) return true;
+  const own = OWN[target.preset];
   return own ? own.test(name) : !VENDOR_ONLY.test(name);
 }
 
-/** The models to offer for a provider: the given ones that fit it (in order), its default, then its suggestions. */
-export function modelsForPreset(preset: PresetId, ...given: (string | undefined)[]): string[] {
-  const names = [...given, getPreset(preset).model, ...(SUGGESTED[preset] ?? [])];
+/**
+ * The models to offer for a provider: the given ones that fit it (in order), its default, then its suggestions.
+ * Ollama's default is left out: it serves only the models pulled on that computer, and the entry names its own.
+ */
+export function modelsFor(target: ModelTarget, ...given: (string | undefined)[]): string[] {
+  const fallback = target.preset === 'ollama' ? undefined : getPreset(target.preset).model;
+  const names = [...given, fallback, ...(SUGGESTED[target.preset] ?? [])];
   return [
-    ...new Set(
-      names.map((m) => m?.trim()).filter((m): m is string => !!m && modelFitsPreset(preset, m)),
-    ),
+    ...new Set(names.map((m) => m?.trim()).filter((m): m is string => !!m && modelFits(target, m))),
   ];
 }
 

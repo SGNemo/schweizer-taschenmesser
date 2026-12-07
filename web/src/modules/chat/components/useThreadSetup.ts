@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { loadAiConfig, routerEntries, useAiConfig, type ProviderEntry } from '@/core/ai/config';
-import { modelsForPreset, suggestedModels } from '@/core/ai/providers/models';
+import { modelsFor, suggestedModels } from '@/core/ai/providers/models';
 import type { Price } from '@/core/ai/providers/presets';
 import type { Effort } from '@/core/ai/providers/types';
 import { costTier, modelPrice, type CostTier } from '@/core/ai/usage';
@@ -71,7 +71,7 @@ export function useThreadSetup(
   const price = model ? priceOfModel(model, entry) : undefined;
   const anthropic = entry?.kind === 'anthropic';
   // Only models of this provider: never Claude's names for Ollama (a chat once sent `claude-sonnet-5-5` there).
-  const models = entry ? modelsForPreset(entry.preset, own, entry.model) : own ? [own] : [];
+  const models = entry ? modelsFor(entry, own, entry.model) : own ? [own] : [];
   const effort = anthropic ? effectiveEffort(model, thread.effort) : undefined;
   return {
     ...(entry ? { entry } : {}),
