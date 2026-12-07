@@ -26,9 +26,8 @@ async function addSubscription(page: Page, name: string, amount: string, first: 
 }
 
 test.describe('Subscriptions: tiles, trial, category, price suggestion', () => {
-  test('a subscription gets a tile, a head with the next charge and a monthly equivalent for a yearly one', async ({
+  test('a subscription gets a plate, a head with the next charge and its rule for a yearly one', async ({
     page,
-    isMobile,
   }) => {
     await addSubscription(page, 'Streaming Plus', '12,99', '2026-10-05');
     await save(page);
@@ -44,10 +43,8 @@ test.describe('Subscriptions: tiles, trial, category, price suggestion', () => {
     const yearly = await addSubscription(page, 'Jahres-Abo', '120,00', '2026-11-01');
     await yearly.getByLabel('Wiederholung').selectOption('yearly');
     await save(page);
-    // A yearly 120,00 € is 10,00 € a month: said in the row (desktop); the phone's row says "Jährlich".
-    await expect(rows(page).filter({ hasText: 'Jahres-Abo' })).toContainText(
-      isMobile ? 'Jährlich' : /10,00\s€ \/ Monat/,
-    );
+    // A yearly price says its rule under the amount (A1: the monthly equivalent is in the overview).
+    await expect(rows(page).filter({ hasText: 'Jahres-Abo' })).toContainText('Jährlich');
     await expect(page.getByTestId('total-month')).toBeVisible();
   });
 

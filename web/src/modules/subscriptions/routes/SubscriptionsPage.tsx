@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { currencyOf, formatMoney, formatTotals } from '@/core/money';
 import { describeRecurrence } from '@/core/recurrence/describe';
-import { relativeDays } from '@/core/i18n/format';
 import { formatDay, today } from '@/core/time/dates';
 import { changeWithUndo, deleteWithUndo } from '@/core/undo/withToast';
 import { useAmountMask } from '@/core/focus/maskAmounts';
@@ -17,10 +16,11 @@ import {
   Icon,
   ItemList,
   ItemRow,
+  MetaChips,
+  type MetaChip,
   PageAction,
   PageHeader,
   Segmented,
-  Switch,
   Tabs,
   useAdvancedMenuItem,
   useOpenParam,
@@ -34,11 +34,9 @@ import {
 import { usePlanMarks } from '@/core/entitylinks/PlanMark';
 import {
   changePercent,
-  monthlyEquivalent,
   subscriptionStatus,
   annualCost,
   nextCancelDeadline,
-  missedDeadline,
   nextCharge,
   recentIncrease,
   sortSubscriptions,
@@ -58,7 +56,7 @@ import { useModuleStates } from '@/core/modules/activation';
 import { isSortKey, sortList, SORT_KEYS, type SortKey } from '../overview';
 import { HeroFigure, HeroSlot, SignatureMark } from '@/ui/identity';
 import { useAdvanced } from '@/core/settings/comfort';
-import { tDeadline } from '@/strings.deadline';
+import { useUiStore } from '@/stores/ui';
 import styles from './subscriptions.module.css';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import { usePageWidthAtLeast } from '@/ui/pageWidth';
@@ -141,6 +139,7 @@ export default function SubscriptionsPage() {
   const sums = totalsByCurrency(subs ?? [], day);
   const [advanced] = useAdvanced('subscriptions');
   const compact = narrow && !advanced;
+  const tidy = useUiStore((st) => st.pictures === 'tidy');
   // View and order live in the URL: a reload or the way back keeps them (focus checklist 5).
   const view = params.get('view') === 'overview' ? 'overview' : 'list';
   // `?view=notice` (the jump from the planner's pile): the list, sorted by the next deadline as it is by default; the
@@ -282,7 +281,6 @@ export default function SubscriptionsPage() {
           {rows.map((s) => {
             const charge = s.active ? nextCharge(s, day) : undefined;
             const cancel = s.active ? nextCancelDeadline(s, day) : undefined;
-            const missed = s.active ? missedDeadline(s, day) : undefined;
             const soon = cancel ? cancelTone(cancel.deadline, day) : undefined;
             const increase = recentIncrease(s.priceHistory ?? [], day);
             const status = subscriptionStatus(s, day);
@@ -290,33 +288,56 @@ export default function SubscriptionsPage() {
             const unused = !!s.unusedSince && s.active && !!charge;
             const plainMonthly =
               s.recurrence.freq === 'monthly' && (s.recurrence.interval ?? 1) === 1;
-            // Sorted by cost a running row says what it costs in a year: the key of the order is visible.
-            const yearly =
+            // Under the price: sorted by cost what it costs in a year (the key of the order is visible), else the
+            // rule when it is not plain monthly (the price is per that rule). The monthly equivalent is in the
+            // overview.
+            const priceNote =
               sort === 'cost' && s.active && charge
                 ? t.subscriptions.ext.perYearShort(
                     formatMoney(Math.round(annualCost(s)), currencyOf(s)),
                   )
-                : '';
-            const facts = [
-              describeRecurrence(s.recurrence),
-              charge
-                ? `${tSubscriptions.nextCharge}: ${formatDay(charge, 'd. MMM yyyy')}`
-                : s.active
-                  ? tSubscriptions.ended
-                  : tSubscriptions.paused,
-              s.recurrence.until
-                ? tSubscriptions.cancelledBadge(formatDay(s.recurrence.until, 'd. MMM yyyy'))
-                : '',
-              increase ? tSubscriptions.priceUp(changePercent(increase)) : '',
-              yearly ||
-                (plainMonthly
+                : plainMonthly
                   ? ''
-                  : t.subscriptions.ext.monthlyShort(
-                      formatMoney(monthlyEquivalent(s), currencyOf(s)),
-                    )),
-              // Category and payment method are power details: they show in Erweitert.
-              advanced && s.category ? t.subscriptions.ext.category[s.category] : '',
-              advanced ? (s.paymentMethod ?? '') : '',
+                  : describeRecurrence(s.recurrence);
+            // One chip (CONCEPT ui-ideas-2026-12 A1, P5): a near cancellation deadline, else the next charge. A
+            // deadline further off is in the overview's card and the dialog, a passed one in the plan and the calendar.
+            const dateChip: MetaChip | undefined =
+              cancel && soon?.tone === 'soon'
+                ? {
+                    icon: 'clock',
+                    label: `${tSubscriptions.cancelBy} ${formatDay(cancel.deadline, 'd. MMM')}`,
+                  }
+                : charge
+                  ? { icon: 'calendar', label: formatDay(charge, 'd. MMM') }
+                  : undefined;
+            const chips: MetaChip[] = [
+              ...(dateChip ? [dateChip] : []),
+              // „Bilder: Aufgeräumt“ keeps the category as a word; "Erweitert" adds the payment method.
+              ...(tidy && s.category
+                ? [{ icon: 'grid' as const, label: t.subscriptions.ext.category[s.category] }]
+                : []),
+              ...(advanced && s.paymentMethod
+                ? [{ icon: 'wallet' as const, label: s.paymentMethod }]
+                : []),
+            ];
+            const badges = [
+              !s.active ? <Badge key="paused">{tSubscriptions.paused}</Badge> : null,
+              status === 'ended' ? (
+                <Badge key="ended">{t.subscriptions.ext.status.ended}</Badge>
+              ) : s.recurrence.until ? (
+                <Badge key="until">
+                  {tSubscriptions.cancelledBadge(formatDay(s.recurrence.until, 'd. MMM'))}
+                </Badge>
+              ) : null,
+              status === 'trial' ? (
+                <Badge key="trial" tone="info">
+                  {t.subscriptions.ext.trial.chip}
+                </Badge>
+              ) : null,
+              increase ? (
+                <Badge key="up">{tSubscriptions.priceUp(changePercent(increase))}</Badge>
+              ) : null,
+              unused ? <Badge key="unused">{t.subscriptions.ext.unused.mark}</Badge> : null,
             ].filter(Boolean);
             const toggle = (active: boolean) =>
               void changeWithUndo(() => subscriptionRepo.update(s.id, { active }));
@@ -325,88 +346,22 @@ export default function SubscriptionsPage() {
               <ItemRow
                 key={s.id}
                 title={s.name}
-                lead={
-                  <span className={styles.rowTile}>
-                    <ServiceTile name={s.name} />
-                  </span>
-                }
+                lead={<ServiceTile name={s.name} category={s.category} named={!tidy} />}
                 className={s.active ? undefined : styles.inactive}
                 meta={
-                  compact ? (
-                    // Phone (G4): the status, the rule only when it is not plain monthly (the amount is per that
-                    // rule), the next charge as a date, a cancellation and a price rise, and a cancellation deadline
-                    // only while it is near. A passed deadline and the monthly equivalent are in the dialog;
-                    // "Erweitert" keeps the full line.
-                    <>
-                      {!s.active ? <Badge>{tSubscriptions.paused}</Badge> : null}
-                      {unused ? <Badge>{t.subscriptions.ext.unused.mark}</Badge> : null}
-                      {status === 'trial' ? (
-                        <Badge tone="info">{t.subscriptions.ext.trial.chip}</Badge>
-                      ) : null}
-                      {status === 'ended' ? (
-                        <Badge>{t.subscriptions.ext.status.ended}</Badge>
-                      ) : null}
-                      {(unused || !s.active || status === 'trial' || status === 'ended') &&
-                      (charge || !plainMonthly) &&
-                      s.active
-                        ? ' '
-                        : null}
-                      {s.active && !plainMonthly ? describeRecurrence(s.recurrence) : null}
-                      {s.active && !plainMonthly && charge ? ' · ' : null}
-                      {charge ? (
-                        <>
-                          <span className="sr-only">{tSubscriptions.nextCharge}: </span>
-                          {formatDay(charge, 'd. MMM')}
-                        </>
-                      ) : null}
-                      {s.recurrence.until
-                        ? ` · ${tSubscriptions.cancelledBadge(formatDay(s.recurrence.until, 'd. MMM'))}`
-                        : null}
-                      {increase ? ` · ${tSubscriptions.priceUp(changePercent(increase))}` : null}
-                      {yearly ? <> · {mask(yearly)}</> : null}
-                      {cancel && soon?.tone === 'soon' ? (
-                        <span
-                          className={`${styles.cancelLine} ${styles.warn}`}
-                          data-tone={soon.tone}
-                        >
-                          {' · '}
-                          <Icon name="clock" size={14} />
-                          {tSubscriptions.cancelBy} {formatDay(cancel.deadline, 'd. MMM')}
-                        </span>
-                      ) : null}
-                    </>
-                  ) : (
-                    <>
-                      {/* Status badges sit in the meta line: the amount column stays put (U56). */}
-                      {!s.active ? <Badge>{tSubscriptions.paused}</Badge> : null}
-                      {unused ? <Badge>{t.subscriptions.ext.unused.mark}</Badge> : null}
-                      {status === 'trial' ? (
-                        <Badge tone="info">{t.subscriptions.ext.trial.chip}</Badge>
-                      ) : null}
-                      {status === 'ended' ? (
-                        <Badge>{t.subscriptions.ext.status.ended}</Badge>
-                      ) : null}
-                      {unused || !s.active || status === 'trial' || status === 'ended' ? ' ' : null}
-                      {mask(facts.join(' · '))}
-                      {missed ? (
-                        <span className={styles.missed} title={tDeadline.get().missedNote}>
-                          {' · '}
-                          {tDeadline.get().missedOn(formatDay(missed.deadline, 'd. MMM yyyy'))}
-                        </span>
-                      ) : null}
-                      {cancel ? (
-                        <span
-                          className={`${styles.cancelLine} ${soon?.tone === 'soon' ? styles.warn : ''}`}
-                          data-tone={soon?.tone}
-                        >
-                          {' · '}
-                          {soon?.tone === 'soon' ? <Icon name="clock" size={14} /> : null}
-                          {tSubscriptions.cancelBy}: {formatDay(cancel.deadline, 'd. MMM yyyy')}
-                          {soon?.tone === 'soon' ? ` · ${relativeDays(soon.days)}` : null}
-                        </span>
-                      ) : null}
-                    </>
-                  )
+                  <>
+                    {dateChip?.icon === 'calendar' ? (
+                      <span className="sr-only">{tSubscriptions.nextCharge}: </span>
+                    ) : null}
+                    <MetaChips
+                      items={chips}
+                      state={
+                        badges.length > 0 ? (
+                          <span className={styles.badges}>{badges}</span>
+                        ) : undefined
+                      }
+                    />
+                  </>
                 }
                 // No plan mark on the row: it broke the page's stimulus budget, so „Im Plan · Mi“ is in the detail
                 // and on the overview's deadline card only (package 10b, hand-off 10 „Stimulus“).
@@ -415,7 +370,7 @@ export default function SubscriptionsPage() {
                 swipeLeftLabel={t.actions.delete}
                 // Phone (G4): no "⋯" per row. With one meta line more rows share the first screen, and a menu button
                 // on each would raise the actions there; its entries are shortcuts: "Aktiv" is in the dialog, deleting
-                // is the swipe and the dialog's "Löschen".
+                // is the swipe and the dialog's "Löschen". Desktop: "Pausieren" lives here, not as a switch (A1).
                 menu={
                   compact
                     ? undefined
@@ -441,21 +396,12 @@ export default function SubscriptionsPage() {
                       ]
                 }
                 end={
-                  <>
+                  <span className={styles.price}>
                     <Amount className={styles.amount}>
                       {formatMoney(s.amountMinor, currencyOf(s))}
                     </Amount>
-                    {/* Desktop only: on the phone "Pausieren" is in the row's menu (one control less per row). */}
-                    <span className={styles.rowSwitch}>
-                      <Switch
-                        label={`${s.name}: ${tSubscriptions.active}`}
-                        labelHidden
-                        tone="neutral"
-                        checked={s.active}
-                        onChange={toggle}
-                      />
-                    </span>
-                  </>
+                    {priceNote ? <span className={styles.priceNote}>{mask(priceNote)}</span> : null}
+                  </span>
                 }
               />
             );

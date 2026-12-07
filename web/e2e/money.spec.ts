@@ -189,20 +189,24 @@ test.describe('Subscriptions', () => {
     await expect(page.getByTestId('total-month')).toHaveText(/21,24\s€/);
     await expect(page.getByTestId('total-year')).toHaveText(/254,88\s€/);
     const streaming = page.getByRole('button', { name: /Streaming/ });
-    // The phone's one meta line (design check G4): the day without the year, a deadline only while it is near.
+    // One chip (A1): the next charge as a day; the deadline (16 Oct) is not near yet, so it waits in the
+    // overview's card and the dialog.
     await expect(streaming).toContainText(/Nächste Abbuchung: 15\. Okt\./);
-    if (!isMobile) await expect(streaming).toContainText('Kündigen bis: 16. Okt. 2026');
-    await expect(page.getByRole('button', { name: /Cloud/ })).toContainText('Jährlich');
+    await expect(streaming).not.toContainText('Kündigen bis');
+    // The rule stands under the price (A1), beside the row's button.
+    await expect(page.getByRole('listitem').filter({ hasText: 'Cloud' })).toContainText('Jährlich');
 
-    // Pausing removes it from the totals. Desktop: the row's (neutral) switch. Phone: the row has no switch
-    // (one control less per row) and no "⋯" (0b-8 G4): "Aktiv" is in the dialog.
-    const pause = page.getByRole('switch', { name: /Streaming/ });
-    if (await pause.isVisible()) {
-      await expect(pause).toHaveAttribute('data-tone', 'neutral');
-      await pause.click();
+    // Pausing removes it from the totals. Desktop: "Pausieren" in the row's "⋯" (A1: no switch per row). Phone:
+    // no "⋯" per row (0b-8 G4): "Aktiv" is in the dialog.
+    await expect(page.getByRole('switch', { name: /Streaming/ })).toHaveCount(0);
+    if (!isMobile) {
+      await page
+        .getByRole('listitem')
+        .filter({ hasText: 'Streaming' })
+        .getByRole('button', { name: 'Weitere Aktionen' })
+        .click();
+      await page.getByRole('menuitem', { name: 'Pausieren' }).click();
     } else {
-      await expect(pause).toHaveCount(0);
-      // Phone (0b-8 G4): no "⋯" per row; "Aktiv" is in the dialog.
       await page.getByRole('button', { name: /Streaming/ }).click();
       await page.getByRole('dialog').getByRole('switch', { name: 'Aktiv' }).click();
       await page
