@@ -53,31 +53,44 @@ test.describe('UI round 6 – desktop 1920', () => {
     seeded: { scale: 'small', desktop: true, preview: true },
   });
 
-  test('U19 + QA round 7 Ü2: the cards are as high as their content (no stretching)', async ({
+  test('U19 + QA round 7 Ü2: a card is stretched only to close the hole under it, never to its row', async ({
     page,
   }) => {
     await page.addInitScript(() => localStorage.setItem('tm-home-view', 'all'));
     await start(page, '/');
     const grid = page.getByTestId('home-grid');
     await expect(grid).not.toHaveAttribute('data-settling');
+    // Ü2 (QA round 7): half-empty cards were pulled to their row's tallest card (300–600 px). The dense packing
+    // (2026-12, docs/decisions/ui-shell-identity-40-overview.md) stretches a card only down to the next card or the
+    // band's end, after the order search left the least hole: a few rows at most. Where the cards sit is pinned by
+    // overview-pack.seed.spec.ts; here: the grid aligns at the start and no frame is far taller than its content.
     // Lazy widgets load late: poll until the grid has settled.
-    const holes = () =>
+    const pulled = () =>
       grid.evaluate((g) => {
-        // Ü2 (QA round 7): a card is never pulled down to its row's tallest card – its frame ends where its content
-        // ends. Where the cards sit (packed, one gap apart, no holes) is pinned by overview-pack.seed.spec.ts.
-        // the frame is never stretched: the grid aligns at the start and no card grows in its cell
-        const stretched = Array.from(g.children)
-          .filter((c) => {
-            const card = c.querySelector(':scope > section');
-            return (
-              getComputedStyle(g).alignItems !== 'start' ||
-              (card !== null && getComputedStyle(card).flexGrow !== '0')
-            );
-          })
-          .map((c) => c.getAttribute('data-testid'));
-        return { stretched };
+        const kids = Array.from(g.children) as HTMLElement[];
+        const frame = kids.map((k) => k.getBoundingClientRect().height);
+        // The content height: the same cards without the stretch (taken off and put back in one task, never painted).
+        const off = document.createElement('style');
+        off.textContent =
+          '[data-testid="home-grid"] > * { min-height: 0 !important } [data-testid="home-grid"] > * > section { flex-grow: 0 !important }';
+        document.head.append(off);
+        const content = kids.map((k) => {
+          const card = k.querySelector(':scope > section');
+          return (card ?? k).getBoundingClientRect().height;
+        });
+        off.remove();
+        return {
+          alignItems: getComputedStyle(g).alignItems,
+          pulled: kids
+            .map((k, i) => ({
+              id: k.getAttribute('data-testid'),
+              by: Math.round(frame[i]! - content[i]!),
+            }))
+            .filter((x) => x.by > 64)
+            .map((x) => `${x.id} +${x.by}`),
+        };
       });
-    await expect.poll(holes, { timeout: 15_000 }).toEqual({ stretched: [] });
+    await expect.poll(pulled, { timeout: 15_000 }).toEqual({ alignItems: 'start', pulled: [] });
   });
 
   test('U19: editing shows the same grid in the saved order; Fertig keeps it', async ({ page }) => {
