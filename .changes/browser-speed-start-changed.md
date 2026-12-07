@@ -45,7 +45,7 @@ type: added
 area: browser
 breaking: false
 de: Optionale Vorschaubilder für Kacheln und Tabs: Einstellung „Vorschaubilder für Tabs und Kacheln“, standardmäßig aus, nur auf diesem Gerät gespeichert; „Browserdaten löschen“ entfernt sie ebenfalls.
-en: Optional preview pictures for tiles and tabs: setting "Vorschaubilder für Tabs und Kacheln", off by default, stored only on this device; "Browserdaten löschen" removes them too.
+en: Optional preview pictures for tiles and tabs: setting "Preview pictures for tabs and tiles", off by default, stored only on this device; "Delete browser data" removes them too.
 ---
 
 ---
