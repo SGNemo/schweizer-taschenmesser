@@ -20,6 +20,11 @@ export const threadSchema = z.object({
    * `accounts`; what is sent is always shown first (see `context.ts`).
    */
   contextModules: z.array(z.string()).default([]),
+  /**
+   * Per attached module, the switches of its `chatContext` that are on (`{ planner: ['notes'] }`); missing or absent =
+   * all off, the default. Optional, so older and synced chats read as „all off“.
+   */
+  contextOptions: z.record(z.string(), z.array(z.string())).optional(),
   tokensIn: z.number().int().nonnegative().default(0),
   tokensOut: z.number().int().nonnegative().default(0),
   /** Part of `tokensIn` read from the provider's prompt cache (optional: older chats have none). */

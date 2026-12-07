@@ -114,6 +114,23 @@ export const deChat = {
     previewWithout: 'Ohne Daten senden',
     nothing: 'Zu dieser Frage wurden in den gewählten Modulen keine Daten gefunden.',
     attached: 'Mit Daten aus der App',
+    /** Before sending: the estimate of this message (`n` and `cost` already formatted). */
+    estimateCloud: (n: string, cost: string) =>
+      `Etwa ${n} Tokens · ungefähr ${cost} für diese Nachricht`,
+    estimate: (n: string) => `Etwa ${n} Tokens`,
+    estimateLocal: (n: string) => `Etwa ${n} Tokens · bleibt auf diesem Gerät, kostet nichts`,
+    dropped: (what: string) => `Gekürzt: ${what} passen nicht mehr hinein.`,
+    /** Chat settings, cloud engine: what a ticked module means. */
+    cloudModules:
+      'Was du hier anhakst, geht nur nach deiner Bestätigung mit deiner Frage an deinen Anbieter.',
+    proposalTitle: (name: string) => `Vorschlag für: ${name}`,
+    proposalBody: 'Noch nichts geändert. Die Vorschau zeigt, was wohin kommt.',
+    proposalOpen: 'Vorschau ansehen',
+    proposalDone: (name: string) => `Übernommen: ${name}`,
+    proposalGo: (name: string) => `${name} öffnen`,
+    writeOff: 'Schreiben durch die KI ist in den Einstellungen ausgeschaltet.',
+    /** Prefilled (never sent by itself) when a module opens a chat with its data attached. */
+    attachPrefill: 'Verteile meine offenen Dinge auf die nächsten Tage.',
   },
   setup: {
     title: 'Noch keine KI eingerichtet',

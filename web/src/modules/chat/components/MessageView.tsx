@@ -14,6 +14,7 @@ import { tChat } from '@/strings.chat';
 import { AnswerFigures } from './AnswerFigures';
 import { tierWord } from './SetupBadges';
 import { priceOfModel } from './useThreadSetup';
+import { ProposalCard, type ProposalSource } from './ProposalCard';
 
 /** Keeps an answer: first line as title, the whole text as body, in the notes (undo in the toast). */
 async function saveAsNote(text: string): Promise<void> {
@@ -140,6 +141,7 @@ export function MessageView({
   onEdit,
   onIncreaseLength,
   editRequest = 0,
+  proposals = [],
 }: {
   message: Stored<Message>;
   busy: boolean;
@@ -156,6 +158,8 @@ export function MessageView({
   onIncreaseLength?: () => void;
   /** Counts up when ↑ in the empty composer asks to edit this question. */
   editRequest?: number;
+  /** Modules attached to the chat that can take over an answer (a plan): a card when one recognises it. */
+  proposals?: readonly ProposalSource[];
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(message.content);
@@ -317,6 +321,11 @@ export function MessageView({
         </div>
         <AnswerFigures message={message} />
       </div>
+      {proposals
+        .filter((p) => p.source.proposal?.detect(message.content))
+        .map((p) => (
+          <ProposalCard key={p.manifest.id} {...p} text={message.content} />
+        ))}
     </article>
   );
 }

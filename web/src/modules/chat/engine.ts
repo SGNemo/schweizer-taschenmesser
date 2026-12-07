@@ -25,6 +25,10 @@ import { autoTitle, byTime, inputCharsOf, toTurns } from './logic';
 import type { Turn } from '@/core/ai/local/prompts/chat';
 import { tChat } from '@/strings.chat';
 import { loadAiConfig, providerRef, routerEntries } from '@/core/ai/config';
+import { loadModuleStates } from '@/core/modules/activation';
+import { chatContextManifests, loadChatContext } from '@/core/modules/chatContext';
+import { activeManifests } from '@/core/modules/contributions';
+import { contextModules, MAX_TOKENS_LOCAL_CONTEXT } from './context';
 import { defaultChatEntry, entryOfThread, fittingModel } from './providerChoice';
 import { messageRepo, threadRepo } from './repo';
 import type { Message, Thread } from './schema';
@@ -51,6 +55,16 @@ export type ReplyResult = { ok: true; message: Stored<Message> } | ReplyFailure;
 
 export const BASE_SYSTEM =
   'You are a helpful, concise assistant inside the personal organiser app Nemo. Answer in the language of the question (German by default). You cannot see the user\'s data except what is quoted in the question as "Daten aus der App"; never invent entries, amounts or dates. Use Markdown sparingly.';
+
+/**
+ * When no data is quoted and the user asks about or wants to change their app data: how to attach it (never ask
+ * them to paste it). `names` = the modules this chat could attach (names only, no data).
+ */
+export function attachHint(names: readonly string[]): string {
+  return `If no "Daten aus der App" are quoted and the user asks about their app data or wants to change it, do not ask them to paste data in. Tell them how to attach it: open this chat's settings (gear icon), tick the module under „Daten anhängen“, then ask again.${
+    names.length ? ` Modules that can be attached: ${names.join(', ')}.` : ''
+  }`;
+}
 
 const MAX_TOKENS_LOCAL = 800;
 /**
@@ -104,11 +118,32 @@ interface EngineAnswer {
   truncated: boolean;
 }
 
-/** The system prompt of a chat: the base one plus the chat's own instruction. */
-function systemOf(thread: Pick<Thread, 'systemPrompt'>): string {
-  return thread.systemPrompt?.trim()
-    ? `${BASE_SYSTEM}\n\n${thread.systemPrompt.trim()}`
-    : BASE_SYSTEM;
+/** The system prompt of a chat and whether an attached module asked for a longer answer format. */
+interface ChatSystem {
+  system: string;
+  /** A module with answer instructions is attached (a local answer may then be longer). */
+  instructed: boolean;
+}
+
+/**
+ * The system prompt of a chat: the base one, how to attach data (the attachable modules' names only), the answer
+ * instructions of attached `chatContext` modules (instructions only, never data), then the chat's own instruction.
+ */
+async function systemOf(
+  thread: Pick<Thread, 'systemPrompt' | 'contextModules'>,
+): Promise<ChatSystem> {
+  const manifests = activeManifests(await loadModuleStates().catch(() => undefined));
+  const parts = [BASE_SYSTEM, attachHint(contextModules(manifests).map((m) => m.name))];
+  let instructed = false;
+  for (const m of chatContextManifests(manifests)) {
+    if (!thread.contextModules.includes(m.id)) continue;
+    const text = (await loadChatContext(m))?.instructions?.().trim();
+    if (!text) continue;
+    parts.push(text);
+    instructed = true;
+  }
+  if (thread.systemPrompt?.trim()) parts.push(thread.systemPrompt.trim());
+  return { system: parts.join('\n\n'), instructed };
 }
 
 /**
@@ -118,7 +153,7 @@ function systemOf(thread: Pick<Thread, 'systemPrompt'>): string {
  */
 async function askEngine(
   thread: Stored<Thread>,
-  system: string,
+  { system, instructed }: ChatSystem,
   turns: Turn[],
   opts: ReplyOptions,
 ): Promise<{ ok: true; answer: EngineAnswer } | ReplyFailure> {
@@ -136,7 +171,8 @@ async function askEngine(
       const result = await getPlatform().localModel.generate(
         {
           prompt: formatChatTurns(entry.template, system, turns),
-          maxTokens: MAX_TOKENS_LOCAL,
+          // A module's answer format (a plan over many days) needs more room; the context window still holds it.
+          maxTokens: instructed ? MAX_TOKENS_LOCAL_CONTEXT : MAX_TOKENS_LOCAL,
         },
         { signal: opts.signal, onToken: opts.onToken },
       );
@@ -297,7 +333,7 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
   if (!thread) return { ok: false, error: 'no-thread' };
   const stored = await messagesOf(threadId);
   const turns = toTurns(stored);
-  const system = systemOf(thread);
+  const system = await systemOf(thread);
   const asked = await askEngine(thread, system, turns, opts);
   if (!asked.ok) return asked;
   const { answer } = asked;
@@ -323,7 +359,7 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
           ...(cacheWrite ? { tokensCacheWrite: cacheWrite } : {}),
           ...(answer.costUsd !== undefined ? { costUsd: answer.costUsd } : {}),
         }),
-    inputChars: inputCharsOf(system, stored, turns),
+    inputChars: inputCharsOf(system.system, stored, turns),
     ...(answer.effort ? { effort: answer.effort } : {}),
     ...(answer.thinking ? { thinking: answer.thinking } : {}),
     ...(answer.truncated ? { truncated: true } : {}),
@@ -370,7 +406,10 @@ export async function summarizeToNewChat(
 
   // Streamed (pieces discarded), so the chat's own output limit applies: no HTTP timeout on long
   // histories, and thinking does not eat a small extra cap.
-  const asked = await askEngine(thread, systemOf(thread), turns, { ...opts, onToken: () => {} });
+  const asked = await askEngine(thread, await systemOf(thread), turns, {
+    ...opts,
+    onToken: () => {},
+  });
   if (!asked.ok) return asked;
   const { answer } = asked;
   await threadRepo.update(threadId, sumsAfter(thread, answer));
@@ -393,6 +432,7 @@ export async function summarizeToNewChat(
     archived: false,
     engine: thread.engine,
     contextModules: [...thread.contextModules],
+    ...(thread.contextOptions ? { contextOptions: { ...thread.contextOptions } } : {}),
     tokensIn: 0,
     tokensOut: 0,
     costUsd: 0,
