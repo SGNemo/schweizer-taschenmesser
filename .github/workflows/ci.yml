@@ -77,6 +77,7 @@ jobs:
       extension: ${{ steps.diff.outputs.extension }}
       tauri: ${{ steps.diff.outputs.tauri }}
       llm: ${{ steps.diff.outputs.llm }}
+      android: ${{ steps.diff.outputs.android }}
       full: ${{ steps.diff.outputs.full }}
       rest: ${{ steps.diff.outputs.rest }}
       seed: ${{ steps.diff.outputs.seed }}
@@ -165,7 +166,7 @@ jobs:
           fi
           # Per-package flags; all true unless this is a PR whose changed files say otherwise.
           web=true; e2e=true; sync=true; server=true; mcp=true; shared=true; supporter=true
-          webhook=true; extension=true; tauri=true; llm=true
+          webhook=true; extension=true; tauri=true; llm=true; android=true
           if [ -n "$range" ] && files="$(git diff --name-only "$range" 2>/dev/null)" && [ -n "$files" ]; then
             # Documentation that no test reads. README*.md, docs/AI-IMPORT*.md and docs/user/installation*.md
             # are read by unit tests (prompt and download-link checks), so they count as code.
@@ -187,7 +188,7 @@ jobs:
                 echo "Shared input changed: every package runs."
               else
                 web=false; e2e=false; sync=false; server=false; mcp=false; supporter=false
-                webhook=false; extension=false; tauri=false; llm=false
+                webhook=false; extension=false; tauri=false; llm=false; android=false
                 has '^(web/|\.changes/|docs/)' && web=true
                 # Everything under web/ except the native shell can change what the browser app does.
                 printf '%s\n' "$relevant" | grep -E '^web/' | grep -Evq '^web/src-tauri/' && { e2e=true; sync=true; extension=true; }
@@ -198,17 +199,23 @@ jobs:
                 has '^services/supporter-webhook/' && webhook=true
                 has '^web/src-tauri/' && tauri=true
                 has '^web/src-tauri/crates/local-llm/' && llm=true
+                # What goes into the APK beyond the Rust code: the plugins' Android projects (Gradle, Kotlin,
+                # manifests), the Tauri configs, the Cargo manifests, the Android scripts of the build, and the
+                # Tauri CLI that generates the Gradle project. Dev-Preview and release build it after the merge only,
+                # so a broken Gradle dependency (biometric 1.4.0, PR #1333) turned develop red: built on the PR now.
+                has '^web/src-tauri/(plugins/[^/]+/android/|tauri[^/]*\.conf\.json$|Cargo\.(toml|lock)$|icons/android/)|^web/scripts/android-' && android=true
+                git diff "$range" -- web/package.json 2>/dev/null | grep -Eq '^[-+].*"@tauri-apps/(cli|api)"' && android=true
               fi
             fi
           fi
           # Draft PR (not labelled full-ci): static checks + unit tests of the web app only.
           if [ "$EVENT" = "pull_request" ] && [ "$PR_DRAFT" = "true" ] && [ "$full" = "false" ]; then
             e2e=false; sync=false; server=false; mcp=false; supporter=false; webhook=false
-            extension=false; tauri=false; llm=false; shared=false
+            extension=false; tauri=false; llm=false; android=false; shared=false
           fi
           if [ "$code" = "false" ]; then
             web=false; e2e=false; sync=false; server=false; mcp=false; supporter=false; webhook=false
-            extension=false; tauri=false; llm=false; shared=false
+            extension=false; tauri=false; llm=false; android=false; shared=false
           fi
           # The gate E2E (smoke list, 3 shards) runs everywhere; on full runs the rest of the suite runs next to it in
           # its own jobs (they never hold up the Dev-Preview).
@@ -225,22 +232,22 @@ jobs:
           # flags above mean the same in every run; the aggregate `web` reads the same flags.
           if [ "$part" = "gate" ]; then
             rest=false; seed=false; stimulus=false; windows=false; sync=false; server=false; mcp=false
-            shared=false; supporter=false; webhook=false; extension=false; llm=false
+            shared=false; supporter=false; webhook=false; extension=false; llm=false; android=false
           fi
           # The licence check belongs to the gate; gitleaks and the two docs checks run in both runs.
           licences=$code
           if [ "$part" = "rest" ]; then
-            web=false; e2e=false; tauri=false; licences=false
+            web=false; e2e=false; tauri=false; licences=false; android=false
           fi
           {
             echo "since=${since:-$green}"; echo "stimulus=$stimulus"; echo "windows=$windows"; echo "licences=$licences"
             echo "code=$code"; echo "full=$full"; echo "rest=$rest"; echo "seed=$seed"; echo "shards=$shards"; echo "e2e_profile=$profile"
             echo "web=$web"; echo "e2e=$e2e"; echo "sync=$sync"; echo "server=$server"; echo "mcp=$mcp"
             echo "shared=$shared"; echo "supporter=$supporter"; echo "webhook=$webhook"
-            echo "extension=$extension"; echo "tauri=$tauri"; echo "llm=$llm"
+            echo "extension=$extension"; echo "tauri=$tauri"; echo "llm=$llm"; echo "android=$android"
           } >> "$GITHUB_OUTPUT"
           echo "code=$code full=$full profile=$profile web=$web e2e=$e2e sync=$sync server=$server mcp=$mcp shared=$shared"
-          echo "supporter=$supporter webhook=$webhook extension=$extension tauri=$tauri llm=$llm"
+          echo "supporter=$supporter webhook=$webhook extension=$extension tauri=$tauri llm=$llm android=$android"
           echo "part=$part rest=$rest seed=$seed stimulus=$stimulus windows=$windows since=${since:-$green}"
 
   # scribble/ is the chats' scratch space on develop (see scribble/README.md); the release merge removes it.
@@ -515,7 +522,7 @@ jobs:
     # In the rest part the check has another name: `Web (lint, types, unit, E2E)` is the required context of a
     # merge and must only ever come from a run that holds static, unit and smoke E2E.
     name: ${{ inputs.part == 'rest' && github.ref == 'refs/heads/develop' && 'Web outside the Dev-Preview gate (rest E2E, seed, stimulus)' || 'Web (lint, types, unit, E2E)' }}
-    needs: [changes, licences, web-static, web-unit, web-e2e, web-e2e-rest, e2e-seed]
+    needs: [changes, licences, web-static, web-unit, web-e2e, web-e2e-rest, e2e-seed, android]
     # Always, so that a failed or cancelled part can never read as "skipped = passed" on a pull request. The one
     # exception is a cancelled rest run: a newer one waits in its group until every job here is done, and this
     # job would hold it up for as long as it waits for a runner.
@@ -537,6 +544,8 @@ jobs:
           REST_RESULT: ${{ needs.web-e2e-rest.result }}
           SEED: ${{ needs.changes.outputs.seed }}
           SEED_RESULT: ${{ needs.e2e-seed.result }}
+          ANDROID: ${{ needs.changes.outputs.android }}
+          ANDROID_RESULT: ${{ needs.android.result }}
         run: |
           echo "pre-check=$CHANGES web=$WEB e2e=$E2E static=$STATIC unit=$UNIT e2e-result=$E2E_RESULT"
           [ "$CHANGES" = "success" ] || echo "::notice::The pre-check did not finish; every part was asked to run."
@@ -553,6 +562,7 @@ jobs:
           check "E2E app (smoke shards)" "$E2E_RESULT" "$E2E"
           check "E2E app (rest shards)" "$REST_RESULT" "$REST"
           check "E2E seed project (shards)" "$SEED_RESULT" "$SEED"
+          check "Android APK builds (unsigned, PR check)" "$ANDROID_RESULT" "$ANDROID"
 
   # Server, MCP wrapper, shared vault package, supporter codes + CLI and the supporter webhook are five small
   # packages (about a minute each). They share one runner: every extra job waits for a free runner (up to
@@ -865,6 +875,62 @@ jobs:
       - run: cargo test --locked -- --test-threads=1
         env:
           NEMO_SMOKE_GGUF: ${{ runner.temp }}/smoke.gguf
+
+  # The Android APK, unsigned and for one ABI, on a pull request that changes what goes into it (flag `android` of
+  # the pre-check: the plugins' Gradle projects, Tauri configs, Cargo manifests, the Android build scripts, the
+  # Tauri CLI) and on full runs. The same steps as dev-preview.yml's `android` job up to the build, without any key:
+  # a Gradle or AAR problem (a dependency that needs a newer compileSdk) shows on the pull request, not after the
+  # merge in the Dev-Preview. Part of the required check `Web (lint, types, unit, E2E)` (job `web`).
+  android:
+    name: Android APK builds (unsigned, PR check)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.android == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      NDK_VERSION: '27.2.12479018'
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+      - uses: ./.github/actions/web-install
+      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable branch, toolchain: stable
+        with:
+          toolchain: stable
+          targets: aarch64-linux-android
+      # Reads the Dev-Preview's cache (same key); a pull request never writes over it.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: web/src-tauri
+          shared-key: android-dev
+          save-if: ${{ github.event_name != 'pull_request' }}
+      - name: Android SDK and NDK
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-34" "platforms;android-35" "platforms;android-36" "build-tools;35.0.0" "ndk;$NDK_VERSION"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+      - run: npx tauri android init --ci --config src-tauri/tauri.dev.conf.json
+      - name: Android manifest hardening (allowBackup off)
+        run: node scripts/android-manifest.mjs
+      - name: Application id into the launcher shortcuts
+        run: node scripts/android-shortcuts.mjs src-tauri/tauri.dev.conf.json
+      - name: Project icons into the generated Android project
+        run: cp -r src-tauri/icons/android/. src-tauri/gen/android/app/src/main/res/
+      - name: Build the (unsigned) APK, arm64 only
+        env:
+          VITE_RELEASE_CHANNEL: dev
+        run: npx tauri android build --apk --target aarch64 --config src-tauri/tauri.dev.conf.json
 
   # Signed Dev-Preview (portable exe + APK) as the rolling pre-release `dev-preview`, only after a green
   # push to develop that changed more than documentation. Never on pull requests, never a stable release.
