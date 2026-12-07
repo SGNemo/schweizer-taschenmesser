@@ -12,9 +12,14 @@ const seen = new WeakSet<HTMLElement>();
 
 /** Columns of a grid as laid out right now (its `grid-template-columns` tracks); at least one. */
 export function gridColumns(grid: HTMLElement): number {
+  return trackCount(grid) ?? 1;
+}
+
+/** The grid's column tracks, or null when it is not laid out (no tracks resolved, e.g. inside a hidden ancestor). */
+function trackCount(grid: HTMLElement): number | null {
   const tracks = getComputedStyle(grid).gridTemplateColumns.trim();
-  // Not laid out (no tracks resolved, e.g. inside a hidden ancestor): one column, so the first step stays small.
-  if (!tracks || tracks === 'none' || tracks.includes('(')) return 1;
+  // Not laid out: `gridColumns` takes one column, so the first step stays small.
+  if (!tracks || tracks === 'none' || tracks.includes('(')) return null;
   return tracks.split(/\s+/).length;
 }
 
@@ -244,17 +249,22 @@ function readNatural(grid: HTMLElement, children: readonly HTMLElement[], base: 
   const saved = children.map((el) => PACK_PROPS.map((prop) => el.style.getPropertyValue(prop)));
   for (const el of children) for (const prop of PACK_PROPS) el.style.removeProperty(prop);
   const read: Natural = { kids: [], natural: [], cols: 1 };
-  for (const el of children) {
+  const reads = children.map((el) => {
     const cs = getComputedStyle(el);
-    const shown = cs.display !== 'none';
-    const span = cssSpan(cs.gridColumnStart, cs.gridColumnEnd);
-    if (base !== null) childReads.set(el, { key: childKey(base, el), shown, ...span });
-    if (!shown) continue;
-    read.kids.push(el);
+    return { shown: cs.display !== 'none', ...cssSpan(cs.gridColumnStart, cs.gridColumnEnd) };
+  });
+  reads.forEach(({ shown, ...span }, i) => {
+    if (!shown) return;
+    read.kids.push(children[i]!);
     read.natural.push(span);
+  });
+  const tracks = trackCount(grid);
+  read.cols = tracks ?? 1;
+  // Not laid out: nothing kept, or its one column would stand for this step until a class changes.
+  if (base !== null && tracks !== null) {
+    gridReads.set(grid, { key: base, cols: tracks });
+    children.forEach((el, i) => childReads.set(el, { key: childKey(base, el), ...reads[i]! }));
   }
-  read.cols = gridColumns(grid);
-  if (base !== null) gridReads.set(grid, { key: base, cols: read.cols });
   if (read.cols >= 2)
     children.forEach((el, i) =>
       PACK_PROPS.forEach((prop, k) => {
@@ -356,15 +366,16 @@ function packRun(
   return PACK_ROUNDS + 1;
 }
 
-/** Elements inside a card known to be (true) or not to be a `display: contents` wrapper: a wrapper's display is fixed. */
-const contentsWrapper = new WeakMap<Element, boolean>();
+/** Elements inside a card known to be (true) or not to be a `display: contents` wrapper: a wrapper's display is fixed while its class stays. */
+const contentsWrapper = new WeakMap<Element, { cls: string; contents: boolean }>();
 function isContents(el: Element): boolean {
+  const cls = el.className;
   let known = contentsWrapper.get(el);
-  if (known === undefined) {
-    known = getComputedStyle(el).display === 'contents';
+  if (known?.cls !== cls) {
+    known = { cls, contents: getComputedStyle(el).display === 'contents' };
     contentsWrapper.set(el, known);
   }
-  return known;
+  return known.contents;
 }
 
 /**

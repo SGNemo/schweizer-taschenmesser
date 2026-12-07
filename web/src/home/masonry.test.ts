@@ -496,4 +496,49 @@ describe('packElement with a probe: cached CSS reads', () => {
     packElement(grid, true, probe);
     expect(cardReads).toEqual([]);
   });
+
+  it('a grid not laid out yet is not kept: the next pack at that step reads its columns again', () => {
+    const { grid, probe } = setup();
+    grid.style.gridTemplateColumns = '';
+    expect(packElement(grid, true, probe)).toBe(0);
+    grid.style.gridTemplateColumns = '100px 100px';
+    expect(packElement(grid, true, probe)).toBeGreaterThanOrEqual(1);
+    expect(grid.hasAttribute('data-packed')).toBe(true);
+  });
+
+  it('a second pack takes the heights measured at the written spans instead of measuring them again', () => {
+    // the case of 'a card that takes dead space is measured again at its new span' (the describe above)
+    const grid = document.body.appendChild(document.createElement('div'));
+    grid.style.gridTemplateColumns = '100px 100px 100px';
+    let measured = 0;
+    const kids = [() => 40, (span: number) => (span > 1 ? 45 : 90), () => 40].map((size) => {
+      const el = grid.appendChild(document.createElement('div'));
+      el.getBoundingClientRect = () => {
+        measured++;
+        return {
+          height: size(Number(/span\s+(\d+)/.exec(el.style.gridColumnEnd)?.[1] ?? 1)),
+        } as DOMRect;
+      };
+      return el;
+    });
+    const original = window.getComputedStyle;
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+      const cs = original(el, pseudo);
+      const i = (kids as Element[]).indexOf(el as Element);
+      if (i < 0) return cs;
+      return {
+        ...cs,
+        gridColumnStart: 'auto',
+        gridColumnEnd: `span ${[2, 1, 1][i]}`,
+        display: 'block',
+      } as CSSStyleDeclaration;
+    });
+    packElement(grid, true);
+    const first = measured;
+    measured = 0;
+    packElement(grid, true);
+    expect(kids[1]!.style.gridColumnEnd).toBe('span 3');
+    expect(Number(/span\s+(\d+)/.exec(kids[1]!.style.gridRowEnd)?.[1])).toBe(45);
+    expect(measured).toBeLessThan(first);
+  });
 });

@@ -38,7 +38,10 @@ describe('width probe steps', () => {
     const widths = probe.map((s) => parseFloat(s.x));
     expect(widths).toEqual([...widths].sort((a, b) => a - b));
     expect(new Set(widths).size).toBe(widths.length);
-    const offsets = probe.map((s) => s.offset);
+    // the base rule (below every step) is a step of its own
+    const base = /^\.widthProbe\s*\{[^}]*outline-offset:\s*([^;]+);/m.exec(css)?.[1]?.trim();
+    expect(base).toBe('0px');
+    const offsets = [base, ...probe.map((s) => s.offset)];
     expect(offsets.every((o) => o !== undefined)).toBe(true);
     expect(new Set(offsets).size).toBe(offsets.length);
   });
