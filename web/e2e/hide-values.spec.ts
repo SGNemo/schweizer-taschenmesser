@@ -379,6 +379,14 @@ test('every money page and the calendar show no amount while "Werte ausblenden" 
   }
 
   // One tap on the head shows every amount of the page, until it is left.
+  // The page holds its figure's place while it reads: the frame's default figure ("Kontostand") never paints first. A tap
+  // on that one was lost once "Noch frei" took its place (the reveal belongs to the control that was tapped).
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      if (document.querySelector('[data-testid="module-headline"]'))
+        (window as Window & { frameFigure?: boolean }).frameFigure = true;
+    }).observe(document, { childList: true, subtree: true });
+  });
   await page.goto('/finance?tab=transactions');
   // Under load the head stands before the tab does: a click then lands on the first tab's ("Monat") head, and its reveal is
   // gone once "Buchungen" opens. Wait for the active tab and its row first.
@@ -390,6 +398,10 @@ test('every money page and the calendar show no amount while "Werte ausblenden" 
   await expect(main.getByRole('button', { name: /^Markt/ }).first()).toBeVisible();
   await page.getByTestId('module-title-row').getByTestId('sensitive-value').click();
   await expect(main).toContainText(/34,56\s€/);
+  expect(
+    await page.evaluate(() => (window as Window & { frameFigure?: boolean }).frameFigure ?? false),
+    "the frame's default figure painted before the page's own",
+  ).toBe(false);
   await page.goto('/invoices');
   await expect(page.locator('main h1')).toBeVisible();
   await page.goto('/finance?tab=transactions');
