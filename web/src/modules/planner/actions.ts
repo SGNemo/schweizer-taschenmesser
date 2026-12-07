@@ -47,7 +47,7 @@ import { extractLock, readFieldWithPart } from './dueWords';
 import { assignmentRepo, dayRepo, itemKeyOf, itemRepo, putRow } from './repo';
 import { planLength, type AssignmentRow, type PlanDayRow, type PlanItemRow } from './schema';
 import { overloadLine } from './overload';
-import { GOAL_MAX, type Known, type PasteLine, type Place } from './pastePlan';
+import { GOAL_MAX, resized, type Known, type PasteLine, type Place } from './pastePlan';
 import { requestedIds, type RunInputs } from './run';
 import { getPlannerSettings } from './prefs';
 import {
@@ -1416,7 +1416,8 @@ export async function pasteKnown(): Promise<Known[]> {
   const day = today();
   const manifests = activeManifests(await loadModuleStates());
   // Things asked into the plan (a shopping list without a date) are listed only with their requests, as on the board.
-  const requested = requestedIds(await itemRepo.active().toArray());
+  const itemRows = await itemRepo.active().toArray();
+  const requested = requestedIds(itemRows);
   const entries: PlannableEntry[] = [];
   for (const m of manifests) {
     const s = await plannableSource(m);
@@ -1428,7 +1429,9 @@ export async function pasteKnown(): Promise<Known[]> {
   }
   const first = new Map<string, string>();
   const locked = new Set<string>();
+  const rowsByKey = new Map<string, AssignmentRow[]>();
   for (const r of (await assignmentRepo.active().toArray()) as AssignmentRow[]) {
+    rowsByKey.set(r.itemKey, [...(rowsByKey.get(r.itemKey) ?? []), r]);
     // A thing's place is its first row from today on (a part still open yesterday does not count), else its earliest.
     const had = first.get(r.itemKey);
     const better = !had || (r.date >= day ? had < day || r.date < had : had < day && r.date < had);
@@ -1450,9 +1453,19 @@ export async function pasteKnown(): Promise<Known[]> {
         canLater: true,
       });
   }
+  const itemByKey = new Map(itemRows.map((r) => [r.id, r]));
   for (const e of entries) {
     const key = itemKeyOf(e.moduleId, e.id);
     const date = first.get(key) ?? e.day;
+    // Its length as the plan shows it: its one whole row, or – no row yet – the plan's own over the source's. A thing in
+    // parts has none (a pasted length is never spread over parts).
+    const rows = rowsByKey.get(key) ?? [];
+    const minutes =
+      rows.length === 1 && rows[0]!.of === 1
+        ? rows[0]!.minutes
+        : rows.length === 0
+          ? planLength(itemByKey.get(key), e.durationMin)
+          : undefined;
     out.push({
       key,
       title: e.title,
@@ -1461,9 +1474,28 @@ export async function pasteKnown(): Promise<Known[]> {
       ...(locked.has(key) ? { locked: true } : {}),
       ...(e.day ? { dated: true } : {}),
       ...(e.fixed ? { fixed: true } : {}),
+      ...(minutes !== undefined && !e.fixed ? { minutes } : {}),
     });
   }
   return out;
+}
+
+/**
+ * A pasted length of a known thing („Zum Verkleinern gib weniger Minuten an“): the estimate as „Dauer …“ writes it (the
+ * source's, or the plan's own for a source without one) and the minutes of its one whole row, so the board shows it.
+ */
+async function writeLength(ref: { moduleId: string; id: string }, min: number): Promise<void> {
+  const key = itemKeyOf(ref.moduleId, ref.id);
+  const s = ref.moduleId === PLANNER ? undefined : await source(ref.moduleId);
+  if (s?.onEstimate) {
+    await s.onEstimate(ref.id, min);
+    // A length the plan held itself would hide the new estimate (`run.ts`: the item row wins).
+    if ((await itemRepo.get(key))?.durationMin !== undefined)
+      await itemPatch(ref, { durationMin: undefined, measured: undefined });
+  } else await itemPatch(ref, { durationMin: min, measured: undefined });
+  const rows = await rowsOf(key);
+  if (rows.length === 1 && rows[0]!.of === 1)
+    await putRow(assignmentRepo, rows[0]!.id, rowOf({ ...rows[0]!, minutes: min }));
 }
 
 /**
@@ -1521,7 +1553,11 @@ export async function applyPaste(
               title: line.title,
               ...(line.minutes ? { estimateMin: line.minutes } : {}),
             });
-        await placeAt(ref, line.to, line.minutes);
+        // Other minutes for a known thing (a resize, or a move with a new length): written first, so a row laid now
+        // takes them too.
+        if (line.known && line.minutes && resized(line.known, line.minutes))
+          await writeLength(ref, line.minutes);
+        if (line.change !== 'resize') await placeAt(ref, line.to, line.minutes);
         touched.push(itemKeyOf(ref.moduleId, ref.id));
       }
       for (const k of toLater) {

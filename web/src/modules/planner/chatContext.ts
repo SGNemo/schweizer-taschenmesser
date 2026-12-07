@@ -1,10 +1,10 @@
 /**
  * `contributions.chatContext`: the plan as context of a chat, only when the person attaches it to that chat and only
  * after seeing the text (the chat's preview). The planner keeps no `aiSchema`: the global assistant, search and the data
- * API never see it. What goes in: days, free minutes, titles with minutes, „fest“ and hard due dates – the format „Plan
- * einfügen“ reads back, so an answer in the same shape becomes a proposal (`ChatPasteDialog`, nothing written before
- * its own confirm button). Blocker labels and day notes stay on the device unless the chat's switch for them is on.
- * The words of the text are German on purpose: they are the parser's words (`pastePlan.ts`), not UI text.
+ * API never see it. What goes in: days, free minutes (and how much a day is over), titles with minutes, „fest“ and hard
+ * due dates – the format „Plan einfügen“ reads back (`readsBack`, the reader's words in `tPlanner.chatText`), so an
+ * answer in the same shape becomes a proposal (`ChatPasteDialog`, nothing written before its own confirm button).
+ * Blocker labels and day goals stay on the device unless the chat's switch for them is on.
  */
 import {
   collectCalendarItems,
@@ -14,14 +14,15 @@ import {
 } from '@/core/modules/contributions';
 import type { ChatContextSource } from '@/core/modules/types';
 import { getMeta } from '@/core/db/metaKv';
+import { dateTimeFormat } from '@/core/i18n/format';
 import { addDays } from '@/core/plan/dates';
-import { isoWeekday } from '@/core/time/dates';
+import { formatDay, parseDate } from '@/core/time/dates';
 import { today as todayNow } from '@/core/time/now';
-import { tPlanner } from '@/strings.planner';
+import { dePlanner, tPlanner } from '@/strings.planner';
 import { laterThings } from './actions';
 import { boardInputs, SOURCE_REACH } from './assemble';
 import { buildBoard, type Board, type BoardDay, type BoardRow, type WaitingRow } from './board';
-import { looksLikePlan, readPastedPlan } from './pastePlan';
+import { looksLikePlan, readPastedPlan, readsBack } from './pastePlan';
 import { pileAreas } from './piles';
 import { getPlannerSettings } from './prefs';
 import { assignmentRepo, dayRepo, itemRepo } from './repo';
@@ -31,20 +32,12 @@ import { activeSources } from './services';
 /** Today and the next 13 days. */
 export const CHAT_HORIZON = 14;
 
-const WEEKDAYS = [
-  'Montag',
-  'Dienstag',
-  'Mittwoch',
-  'Donnerstag',
-  'Freitag',
-  'Samstag',
-  'Sonntag',
-] as const;
-
-/** „Montag“ for an ISO day. */
-const weekday = (date: string) => WEEKDAYS[isoWeekday(date) - 1]!;
-/** „8.12.“ for an ISO day (the parser reads it back, with the nearest year). */
+/** „Montag“ for an ISO day, in the UI language (the reader knows German and English weekdays). */
+const weekday = (date: string) => formatDay(date, 'EEEE');
+/** „8.12.“ for an ISO day (the reader reads it back, with the nearest year) – in every language. */
 const dm = (date: string) => `${Number(date.slice(8, 10))}.${Number(date.slice(5, 7))}.`;
+/** A day heading without its colon: „Montag 8.12.“. */
+const dayHead = (date: string) => `${weekday(date)} ${dm(date)}`;
 
 /** One thing as the chat reads it; `guess` = minutes are only the default guess. */
 interface Thing {
@@ -58,6 +51,8 @@ interface Thing {
 interface DayPart {
   date: string;
   free: number;
+  /** Minutes the day holds beyond its capacity (`BoardDay.over`); 0 when it fits. */
+  over?: number;
   off: boolean;
   taken: { from?: string; to?: string; min: number; label?: string }[];
   goal?: string;
@@ -75,44 +70,65 @@ export interface PlanContextInput {
 
 const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
 
+/**
+ * „- Titel (30 Min) · fest · fällig 9.12.“: the title as the reader reads it back (`readsBack` quotes one it would
+ * change), the minutes, then the marks – only at the end of the line, where `withoutMarks` takes them off again.
+ */
 function thingLine(x: Thing, condensed: boolean): string {
+  const w = tPlanner.chatText;
   const min =
-    x.minutes && (!x.guess || !condensed) ? ` (${x.guess ? 'ca. ' : ''}${x.minutes} Min)` : '';
-  return `- ${oneLine(x.title)}${min}${x.locked ? ' · fest' : ''}${x.due ? ` · fällig ${dm(x.due)}` : ''}`;
+    x.minutes && (!x.guess || !condensed)
+      ? ` (${x.guess ? w.guess(x.minutes) : w.minutes(x.minutes)})`
+      : '';
+  const marks = [...(x.locked ? [w.locked] : []), ...(x.due ? [w.due(dm(x.due))] : [])];
+  return `- ${readsBack(x.title)}${min}${marks.map((m) => ` · ${m}`).join('')}`;
 }
 
 function dayBlock(d: DayPart, options: readonly string[], condensed: boolean): string {
+  const w = tPlanner.chatText;
   const blockers = options.includes('blockers');
   const notes = options.includes('notes');
-  const head = `${weekday(d.date)} ${dm(d.date)}:`;
-  const free = d.off ? 'frei: 0 Min (freier Tag).' : `frei: ${d.free} Min.`;
-  const goal = notes && d.goal ? `Ziel: ${oneLine(d.goal)}` : undefined;
-  // Empty days as one line when the text must be short. Every meta line ends in a stop: the paste reader skips it.
-  if (condensed && d.things.length === 0 && d.taken.length === 0 && !goal)
-    return `${weekday(d.date)} ${dm(d.date)}: nichts geplant, ${free}`;
-  const taken = d.taken.map((b) => {
-    const when = b.from && b.to ? `${b.from}–${b.to}` : `${b.min} Min`;
-    return `belegt: ${when}${blockers && b.label ? ` ${oneLine(b.label)}` : ''}.`;
-  });
+  const free = d.off ? w.freeOff : w.free(d.free);
+  // An over-full day says by how much; a line ending in a stop, as every meta line (the reader skips it).
+  const over = d.over && d.over > 0 ? w.over(d.over) : undefined;
+  // Never „Ziel: …“: the reader would take that line as the goal of a pasted plan.
+  const goal = notes && d.goal ? w.goal(oneLine(d.goal)) : undefined;
+  if (condensed && d.things.length === 0 && d.taken.length === 0 && !goal && !over)
+    return w.emptyDay(dayHead(d.date), free);
+  const taken = d.taken.map((b) =>
+    w.taken(
+      b.from && b.to ? `${b.from}–${b.to}` : w.minutes(b.min),
+      blockers && b.label ? oneLine(b.label) : undefined,
+    ),
+  );
   return [
-    head,
+    `${dayHead(d.date)}:`,
     free,
+    ...(over ? [over] : []),
     ...(goal ? [goal] : []),
     ...taken,
     ...d.things.map((x) => thingLine(x, condensed)),
   ].join('\n');
 }
 
+/** „Mo., 14.12.“ for the dropped line (UI text: formatted in the UI language). */
+const shortDay = (date: string) =>
+  dateTimeFormat({ weekday: 'short', day: 'numeric', month: 'numeric' }).format(parseDate(date));
+
 /**
  * The chat text within `budget` characters: full first; then condensed (no guessed minutes, empty days as one line);
  * then dropped from the end – „Nächste Wochen“, then „Noch offen“, then the farthest days – and `dropped` names it.
- * Pure.
+ * „Noch offen“ comes before the first day heading: the reader keeps the place of the heading above, and a thing under
+ * it must stay without a day. Pure.
  */
 export function planContextText(
   input: PlanContextInput,
   options: readonly string[],
   budget: number,
 ): { text: string; dropped?: string } {
+  const w = tPlanner.chatText;
+  const block = (head: string, things: readonly Thing[], condensed: boolean) =>
+    [`${head}:`, ...things.map((x) => thingLine(x, condensed))].join('\n');
   const render = (
     days: readonly DayPart[],
     open: readonly Thing[],
@@ -120,17 +136,11 @@ export function planContextText(
     condensed: boolean,
   ) =>
     [
-      `Heute: ${weekday(input.today)} ${input.today}.`,
+      w.today(weekday(input.today), input.today),
+      ...(open.length ? [block(w.open, open, condensed)] : []),
       ...days.map((d) => dayBlock(d, options, condensed)),
-      ...(input.week.length
-        ? [['Diese Woche, ohne Tag:', ...input.week.map((x) => thingLine(x, condensed))].join('\n')]
-        : []),
-      ...(open.length
-        ? [['Noch offen:', ...open.map((x) => thingLine(x, condensed))].join('\n')]
-        : []),
-      ...(later.length
-        ? [['Nächste Wochen:', ...later.map((x) => thingLine(x, condensed))].join('\n')]
-        : []),
+      ...(input.week.length ? [block(w.week, input.week, condensed)] : []),
+      ...(later.length ? [block(w.later, later, condensed)] : []),
     ].join('\n\n');
 
   const full = render(input.days, input.open, input.later, false);
@@ -151,11 +161,7 @@ export function planContextText(
       ? [words.droppedOpen(input.open.length - open.length)]
       : []),
     ...(days.length < input.days.length
-      ? [
-          words.droppedDays(
-            `${weekday(input.days[days.length]!.date).slice(0, 2)} ${dm(input.days[days.length]!.date)}`,
-          ),
-        ]
+      ? [words.droppedDays(shortDay(input.days[days.length]!.date))]
       : []),
   ];
   let text = render(days, open, later, true);
@@ -194,6 +200,7 @@ export function planContextInput(
   const days = board.days.map((d: BoardDay): DayPart => ({
     date: d.date,
     free: Math.max(0, d.free),
+    ...(d.over > 0 ? { over: d.over } : {}),
     off: d.off,
     taken: [
       ...d.blockers.map((b) => ({
@@ -257,9 +264,59 @@ async function readBoard(day: string): Promise<Board> {
   });
 }
 
-/** Answer-format instructions (German: the paste reader's words). No user data. */
-export const PLAN_INSTRUCTIONS =
-  'Wenn du einen Plan vorschlägst: erst ein kurzer Satz, dann der Plan. Pro Tag eine Überschrift wie „Montag 8.12.:“, darunter Zeilen „- <exakter Titel> (<N> Min)“. Was auf später geschoben wird, kommt unter „Nächste Wochen:“. Übernimm Titel genau so, wie sie in den Daten stehen, ohne „· fest“ oder „· fällig …“. Dinge mit „fest“ bleiben an ihrem Tag. Plane an keinem Tag mehr Minuten als dort „frei“ steht. Zum Verkleinern gib einfach weniger Minuten an. Nenne nur Dinge, die sich ändern oder einen Platz bekommen sollen. Erfinde keine Dinge, außer die Person bittet um neue.';
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** A mark of `thingLine` at the very end of a line: „ · fest“, „ · fällig 9.12.“ (UI language and German source). */
+function markAtEnd(): RegExp {
+  const words = [tPlanner.chatText, dePlanner.chatText];
+  const locked = words.map((w) => escape(w.locked));
+  const due = words.map(
+    (w) => `${escape(w.due('').trim())}\\s+\\d{1,2}\\.\\d{1,2}\\.(?:\\d{2,4})?`,
+  );
+  return new RegExp(`\\s+·\\s+(?:${[...locked, ...due].join('|')})\\s*$`, 'i');
+}
+
+const BULLET_LINE = /^\s*(?:[-*•–+]|\d{1,2}[.)])\s+/;
+
+/**
+ * The context's own marks a chat may copy back („· fest“, „· fällig 9.12.“) are no part of a title: taken off a bullet
+ * line only at its end – after the minutes or just before them – never inside a title. Pure.
+ */
+export function withoutMarks(text: string): string {
+  const mark = markAtEnd();
+  return text
+    .split('\n')
+    .map((line) => {
+      if (!BULLET_LINE.test(line)) return line;
+      let rest = line.replace(/\s+$/, '');
+      let tail = '';
+      for (;;) {
+        const m = mark.exec(rest);
+        if (m) {
+          rest = rest.slice(0, m.index);
+          continue;
+        }
+        // „Titel · fest (30 Min)“: the minutes stay, the mark before them goes.
+        const paren = /\s*\([^()]*\)$/.exec(rest);
+        if (paren && !tail && mark.test(rest.slice(0, paren.index))) {
+          tail = paren[0];
+          rest = rest.slice(0, paren.index);
+          continue;
+        }
+        return rest + tail;
+      }
+    })
+    .join('\n');
+}
+
+/**
+ * Answer-format instructions, German source (no user data). The chat reads `planInstructions()` – the UI language's –
+ * at call time; this constant is the German text for the pins that compare against it.
+ */
+export const PLAN_INSTRUCTIONS: string = dePlanner.chatText.instructions;
+
+/** Answer-format instructions in the UI language: the reader's words, no user data. */
+export const planInstructions = (): string => tPlanner.chatText.instructions;
 
 const source: ChatContextSource = {
   options: [
@@ -274,16 +331,21 @@ const source: ChatContextSource = {
     const [board, later] = await Promise.all([readBoard(today), laterThings()]);
     return planContextText(planContextInput(board, later, today), options, budget);
   },
-  instructions: () => PLAN_INSTRUCTIONS,
+  instructions: planInstructions,
   proposal: {
     labels: {
       title: () => tPlanner.chatAi.proposalTitle,
       done: () => tPlanner.chatAi.proposalDone,
     },
     // A plan with at least one thing under a day or „Nächste Wochen“ heading – not any answer of two lines.
-    detect: (text) =>
-      looksLikePlan(text) &&
-      readPastedPlan(text, todayNow()).things.some((x) => x.when.kind !== 'none'),
+    // Read as the dialog will read it: without the context's marks.
+    detect: (text) => {
+      const plain = withoutMarks(text);
+      return (
+        looksLikePlan(plain) &&
+        readPastedPlan(plain, todayNow()).things.some((x) => x.when.kind !== 'none')
+      );
+    },
     dialog: () => import('./components/ChatPasteDialog'),
   },
 };

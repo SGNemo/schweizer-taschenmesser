@@ -356,6 +356,8 @@ export interface Known {
   dated?: boolean;
   /** A timed block of its source (an appointment at 14:00): known so it is never made twice, never moved here. */
   fixed?: boolean;
+  /** Its length as the plan shows it (one whole row, or no row yet); none for a thing in parts or kept for later. */
+  minutes?: number;
 }
 
 /** One line of the preview: a pasted thing, the thing it is (if any) and where it goes. */
@@ -366,8 +368,11 @@ export interface PasteLine {
   to: Place;
   minutes?: number;
   known?: Known;
-  /** `same`: it already is there (nothing is written for it). */
-  change: 'new' | 'move' | 'same';
+  /**
+   * `same`: it already is there (nothing is written for it). `resize`: it stays where it is with other minutes (a
+   * „move“ may carry other minutes too: `minutes` against `known.minutes`).
+   */
+  change: 'new' | 'move' | 'resize' | 'same';
   /** The pasted day lay in the past (the preview's one question decided `to`). */
   past?: boolean;
 }
@@ -379,6 +384,10 @@ export interface PastePreview {
   /** A pasted day lies before today: the preview asks once („heute · ohne Tag“). */
   hasPast: boolean;
 }
+
+/** Pasted minutes that differ from the known thing's own (a timed block keeps its length). */
+export const resized = (k: Known, minutes: number | undefined): boolean =>
+  !k.fixed && k.minutes !== undefined && minutes !== undefined && minutes !== k.minutes;
 
 const samePlace = (a: Place, b: Place): boolean =>
   a.kind === b.kind && (a.kind !== 'day' || (b.kind === 'day' && a.date === b.date));
@@ -437,7 +446,13 @@ export function matchPaste(
     // A thing its source dates stays on a day: „ohne Tag“ or later would come back by itself.
     if (k?.dated && to.kind !== 'day') to = k.place;
     if (k?.fixed) to = k.place;
-    const change: PasteLine['change'] = !k ? 'new' : samePlace(k.place, to) ? 'same' : 'move';
+    const change: PasteLine['change'] = !k
+      ? 'new'
+      : !samePlace(k.place, to)
+        ? 'move'
+        : resized(k, thing.minutes)
+          ? 'resize'
+          : 'same';
     return {
       id: k ? k.key : `new:${sameTitle(thing.title)}`,
       title: k ? k.title : thing.title,
@@ -467,7 +482,7 @@ export function matchPaste(
  * A title as the reader will read it back: plain when it comes back unchanged, else in „…“ (a title holding an effort
  * „30 Min joggen“, a clock time, a heading word or „Ziel:“ would otherwise be changed – and become a second thing).
  */
-function readsBack(title: string): string {
+export function readsBack(title: string): string {
   const plain = title.replace(/\s+/g, ' ').trim();
   const back = readText(`- ${plain}`, '2000-01-01').things;
   const same =

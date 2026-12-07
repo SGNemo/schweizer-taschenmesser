@@ -13,7 +13,11 @@ import { ask } from '@/core/ai/assistant';
 import { LOCAL_CONTEXT_TOKENS } from '@/core/ai/local/state';
 import { aiModules } from '@/core/ai/scope';
 import type { AiResult } from '@/core/ai/query/types';
-import { chatContextManifests, loadChatContext } from '@/core/modules/chatContext';
+import {
+  CHAT_CONTEXT_NEVER,
+  chatContextManifests,
+  loadChatContext,
+} from '@/core/modules/chatContext';
 import type { ModuleManifest } from '@/core/modules/types';
 import type { ChatEngine } from './schema';
 
@@ -22,33 +26,27 @@ export const MAX_CONTEXT_CHARS = 2000;
 
 /** Characters a module's chat context may take with a cloud engine (about 2 300 tokens). */
 export const CLOUD_CONTEXT_CHARS = 8000;
-/** With the local model when its context window is not known. */
-export const LOCAL_CONTEXT_CHARS = 4000;
 /** Output limit of a local answer while a module with answer instructions is attached (a plan is longer). */
 export const MAX_TOKENS_LOCAL_CONTEXT = 1200;
 /** Tokens kept for the system prompt, the instructions, the question and a short history. */
 const LOCAL_RESERVE_TOKENS = 1100;
 /** Characters per token, counted low (German text, numbers): the budget must fit. */
 const LOCAL_CHARS_PER_TOKEN = 2.5;
-
-/** Never offered to a chat, whatever a manifest says (the vault). */
-const NEVER = 'accounts';
+/** With the local model: its context window, output limit and reserve taken off (about 4 500). */
+export const LOCAL_CONTEXT_CHARS = Math.floor(
+  (LOCAL_CONTEXT_TOKENS - MAX_TOKENS_LOCAL_CONTEXT - LOCAL_RESERVE_TOKENS) * LOCAL_CHARS_PER_TOKEN,
+);
 
 /** Modules a chat may offer for context: enabled and with an `aiSchema`, or with a `chatContext`; never the vault. */
 export function contextModules(manifests: readonly ModuleManifest[]): ModuleManifest[] {
   const query = aiModules(manifests);
   const extra = chatContextManifests(manifests).filter((m) => !query.some((q) => q.id === m.id));
-  return [...query, ...extra].filter((m) => m.id !== NEVER);
+  return [...query, ...extra].filter((m) => !CHAT_CONTEXT_NEVER.includes(m.id));
 }
 
-/**
- * Characters the `chatContext` parts of one message may take together: cloud 8 000; local derived from the loaded
- * model's context window (output limit and a reserve taken off), else 4 000.
- */
+/** Characters the `chatContext` parts of one message may take together: cloud 8 000, local `LOCAL_CONTEXT_CHARS`. */
 export function chatContextBudget(engine: ChatEngine): number {
-  if (engine === 'router') return CLOUD_CONTEXT_CHARS;
-  const tokens = LOCAL_CONTEXT_TOKENS - MAX_TOKENS_LOCAL_CONTEXT - LOCAL_RESERVE_TOKENS;
-  return tokens > 0 ? Math.floor(tokens * LOCAL_CHARS_PER_TOKEN) : LOCAL_CONTEXT_CHARS;
+  return engine === 'router' ? CLOUD_CONTEXT_CHARS : LOCAL_CONTEXT_CHARS;
 }
 
 export function resultToText(result: AiResult): string {
@@ -93,7 +91,7 @@ export async function buildContext(
   deps: ContextDeps,
 ): Promise<string | undefined> {
   const manifests = aiModules(deps.manifests).filter(
-    (m) => allowed.includes(m.id) && m.id !== NEVER,
+    (m) => allowed.includes(m.id) && !CHAT_CONTEXT_NEVER.includes(m.id),
   );
   if (manifests.length === 0) return undefined;
   const response = await ask(question, {
@@ -136,7 +134,7 @@ export async function buildAttachment(
   const query = await buildContext(question, allowed, deps);
   if (query) parts.push(query);
   const sources = chatContextManifests(deps.manifests).filter(
-    (m) => allowed.includes(m.id) && m.id !== NEVER,
+    (m) => allowed.includes(m.id) && !CHAT_CONTEXT_NEVER.includes(m.id),
   );
   if (sources.length > 0) {
     const share = Math.floor(chatContextBudget(deps.engine) / sources.length);

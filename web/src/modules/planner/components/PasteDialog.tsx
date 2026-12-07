@@ -11,6 +11,7 @@ import {
   goalDays,
   matchPaste,
   readPastedPlan,
+  resized,
   type Known,
   type PasteLine,
   type Place,
@@ -73,8 +74,9 @@ function Fold({
   );
 }
 
-/** A „fest“ thing that would move: off until he ticks it (a chat does not know the lock). */
-const offByDefault = (line: PasteLine) => line.known?.locked === true && line.change === 'move';
+/** A „fest“ thing that would move or change its length: off until he ticks it (a chat does not know the lock). */
+const offByDefault = (line: PasteLine) =>
+  line.known?.locked === true && (line.change === 'move' || line.change === 'resize');
 
 /** The quiet second line of a preview line: new, stays, or where it was – plus the effort read from the text. */
 function detailOf(line: PasteLine): string {
@@ -83,7 +85,7 @@ function detailOf(line: PasteLine): string {
   const what =
     line.change === 'new'
       ? p.isNew
-      : line.change === 'same'
+      : line.change === 'same' || line.change === 'resize'
         ? p.stays
         : from?.kind === 'day'
           ? p.from(dayLabel(from.date))
@@ -95,14 +97,19 @@ function detailOf(line: PasteLine): string {
     line.known?.fixed
       ? p.fixedTime
       : line.known?.locked
-        ? offByDefault(line)
+        ? offByDefault(line) && line.change === 'move'
           ? p.fixedMove
           : p.fixed
         : undefined,
-    // The effort is read for a new thing only (a known one keeps its own).
+    // The effort of a new thing; a known one's only when it changes: old → new.
     line.change === 'new' && line.minutes
       ? p.minutes(formatMinutes(line.minutes, { compact: true }))
-      : undefined,
+      : line.known && line.minutes && resized(line.known, line.minutes)
+        ? p.resized(
+            formatMinutes(line.known.minutes!, { compact: true }),
+            formatMinutes(line.minutes, { compact: true }),
+          )
+        : undefined,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -118,6 +125,8 @@ export function PasteDialog({
   goals,
   titles,
   applyLabel,
+  title,
+  fieldLabelHidden,
   note,
   onClose,
 }: {
@@ -128,6 +137,10 @@ export function PasteDialog({
   titles: Record<string, string>;
   /** The confirm button's label (from the chat: „In den Planer übernehmen“); default „Übernehmen“. */
   applyLabel?: string;
+  /** The dialog's title (from the chat: „Vorschlag ansehen“); default „Plan einfügen“. */
+  title?: string;
+  /** The text field's label for screen readers only (from the chat: the text is the answer, not pasted). */
+  fieldLabelHidden?: boolean;
   /** One calm line above the preview (from the chat: „Feste Aufgaben bleiben, wo sie sind.“). */
   note?: string;
   /** `applied`: the confirm button wrote something (one undo entry, from the toast). */
@@ -270,11 +283,18 @@ export function PasteDialog({
     });
 
   return (
-    <Dialog open onClose={() => onClose(false)} title={p.title} footer={footer} askAfterTyping>
+    <Dialog
+      open
+      onClose={() => onClose(false)}
+      title={title ?? p.title}
+      footer={footer}
+      askAfterTyping
+    >
       <div className={styles.body} data-testid="paste-plan">
         {note ? <p className={styles.note}>{note}</p> : null}
         <TextArea
           label={p.label}
+          labelHidden={fieldLabelHidden}
           // W5: the format hint until a plan is read; then the preview shows what it read.
           hint={plan.things.length ? undefined : p.hint}
           value={text}

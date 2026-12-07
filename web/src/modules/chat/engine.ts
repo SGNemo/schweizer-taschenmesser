@@ -58,10 +58,12 @@ export const BASE_SYSTEM =
 
 /**
  * When no data is quoted and the user asks about or wants to change their app data: how to attach it (never ask
- * them to paste it). `names` = the modules this chat could attach (names only, no data).
+ * them to paste it). Built at call time from the UI's own words (the settings section and the composer switch, in the
+ * current language); `names` = the modules this chat could attach (names only, no data).
  */
 export function attachHint(names: readonly string[]): string {
-  return `If no "Daten aus der App" are quoted and the user asks about their app data or wants to change it, do not ask them to paste data in. Tell them how to attach it: open this chat's settings (gear icon), tick the module under „Daten anhängen“, then ask again.${
+  const c = tChat.context;
+  return `If no "Daten aus der App" are quoted and the user asks about their app data or wants to change it, do not ask them to paste data in. Tell them how to attach it: open this chat's settings (gear icon), tick the module under „${c.title}“, make sure „${c.attach}“ is switched on below the message field, then ask again.${
     names.length ? ` Modules that can be attached: ${names.join(', ')}.` : ''
   }`;
 }
@@ -133,7 +135,13 @@ async function systemOf(
   thread: Pick<Thread, 'systemPrompt' | 'contextModules'>,
 ): Promise<ChatSystem> {
   const manifests = activeManifests(await loadModuleStates().catch(() => undefined));
-  const parts = [BASE_SYSTEM, attachHint(contextModules(manifests).map((m) => m.name))];
+  // How to attach data only while nothing is attached to this chat.
+  const parts = [
+    BASE_SYSTEM,
+    ...(thread.contextModules.length === 0
+      ? [attachHint(contextModules(manifests).map((m) => m.name))]
+      : []),
+  ];
   let instructed = false;
   for (const m of chatContextManifests(manifests)) {
     if (!thread.contextModules.includes(m.id)) continue;

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CaptureError, saveCapture } from '@/quickCapture/targets';
 import { announceSaved } from '@/quickCapture/ui/announceSaved';
 import { useUiStore } from '@/stores/ui';
@@ -15,6 +15,8 @@ import { AnswerFigures } from './AnswerFigures';
 import { tierWord } from './SetupBadges';
 import { priceOfModel } from './useThreadSetup';
 import { ProposalCard, type ProposalSource } from './ProposalCard';
+
+const NO_PROPOSALS: readonly ProposalSource[] = [];
 
 /** Keeps an answer: first line as title, the whole text as body, in the notes (undo in the toast). */
 async function saveAsNote(text: string): Promise<void> {
@@ -141,7 +143,7 @@ export function MessageView({
   onEdit,
   onIncreaseLength,
   editRequest = 0,
-  proposals = [],
+  proposals = NO_PROPOSALS,
 }: {
   message: Stored<Message>;
   busy: boolean;
@@ -176,6 +178,14 @@ export function MessageView({
     }
   }
   const user = message.role === 'user';
+  // Only under an answer, and each module's `detect` reads the text once per text (not on every render).
+  const taking = useMemo(
+    () =>
+      message.role === 'assistant'
+        ? proposals.filter((p) => p.source.proposal?.detect(message.content))
+        : [],
+    [message.role, message.content, proposals],
+  );
   const className = [styles.msg, user ? styles.user : styles.answer, fresh ? styles.fresh : '']
     .filter(Boolean)
     .join(' ');
@@ -321,11 +331,9 @@ export function MessageView({
         </div>
         <AnswerFigures message={message} />
       </div>
-      {proposals
-        .filter((p) => p.source.proposal?.detect(message.content))
-        .map((p) => (
-          <ProposalCard key={p.manifest.id} {...p} text={message.content} />
-        ))}
+      {taking.map((p) => (
+        <ProposalCard key={p.manifest.id} {...p} text={message.content} />
+      ))}
     </article>
   );
 }

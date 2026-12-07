@@ -104,7 +104,7 @@ export const deChat = {
     hint: 'Standardmäßig sieht der Chat keine Daten aus der App. Wähle Module, aus denen er Fragen beantworten darf; du siehst vorher genau, was mitgeschickt wird.',
     none: 'Keine',
     attach: 'Daten anhängen',
-    attachHint: 'Sucht in den gewählten Modulen nach Daten zu deiner Frage.',
+    attachHint: 'Schickt nach deiner Bestätigung Daten der gewählten Module mit.',
     previewTitle: 'Das wird mitgeschickt',
     previewIntro: (cloud: boolean) =>
       cloud
@@ -115,11 +115,10 @@ export const deChat = {
     nothing: 'Zu dieser Frage wurden in den gewählten Modulen keine Daten gefunden.',
     attached: 'Mit Daten aus der App',
     /** Before sending: the estimate of this message (`n` and `cost` already formatted). */
-    estimateCloud: (n: string, cost: string) =>
-      `Etwa ${n} Tokens · ungefähr ${cost} für diese Nachricht`,
-    estimate: (n: string) => `Etwa ${n} Tokens`,
-    estimateLocal: (n: string) => `Etwa ${n} Tokens · bleibt auf diesem Gerät, kostet nichts`,
-    dropped: (what: string) => `Gekürzt: ${what} passen nicht mehr hinein.`,
+    estimateCloud: (n: string, cost: string) => `Etwa ${n} Token · ${cost} für diese Nachricht`,
+    estimate: (n: string) => `Etwa ${n} Token`,
+    estimateLocal: (n: string) => `Etwa ${n} Token · bleibt auf diesem Gerät, kostet nichts`,
+    dropped: (what: string) => `Gekürzt, passt nicht mehr hinein: ${what}`,
     /** Chat settings, cloud engine: what a ticked module means. */
     cloudModules:
       'Was du hier anhakst, geht nur nach deiner Bestätigung mit deiner Frage an deinen Anbieter.',
@@ -130,7 +129,7 @@ export const deChat = {
     proposalGo: (name: string) => `${name} öffnen`,
     writeOff: 'Schreiben durch die KI ist in den Einstellungen ausgeschaltet.',
     /** Prefilled (never sent by itself) when a module opens a chat with its data attached. */
-    attachPrefill: 'Verteile meine offenen Dinge auf die nächsten Tage.',
+    attachPrefill: 'Hilf mir, meine nächsten Tage einzuteilen.',
   },
   setup: {
     title: 'Noch keine KI eingerichtet',

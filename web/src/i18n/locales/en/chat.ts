@@ -141,7 +141,7 @@ export const chat: Strings['chat'] & ChatStrings = {
     hint: 'By default, the chat sees no data from the app. Choose modules it may use to answer questions; you see exactly what will be sent beforehand.',
     none: 'None',
     attach: 'Attach data',
-    attachHint: 'Searches the chosen modules for data related to your question.',
+    attachHint: 'Sends data of the chosen modules after you confirm.',
     previewTitle: 'This will be sent',
     previewIntro: (cloud: boolean) =>
       cloud
@@ -151,11 +151,10 @@ export const chat: Strings['chat'] & ChatStrings = {
     previewWithout: 'Send without data',
     nothing: 'No data for this question was found in the chosen modules.',
     attached: 'With data from the app',
-    estimateCloud: (n: string, cost: string) =>
-      `About ${n} tokens · roughly ${cost} for this message`,
+    estimateCloud: (n: string, cost: string) => `About ${n} tokens · ${cost} for this message`,
     estimate: (n: string) => `About ${n} tokens`,
     estimateLocal: (n: string) => `About ${n} tokens · stays on this device, costs nothing`,
-    dropped: (what: string) => `Shortened: ${what} no longer fit.`,
+    dropped: (what: string) => `Left out to fit: ${what}`,
     cloudModules:
       'What you tick here goes to your provider with your question, only after you confirm.',
     proposalTitle: (name: string) => `Proposal for: ${name}`,
@@ -164,7 +163,7 @@ export const chat: Strings['chat'] & ChatStrings = {
     proposalDone: (name: string) => `Applied: ${name}`,
     proposalGo: (name: string) => `Open ${name}`,
     writeOff: 'Writing by the AI is switched off in the settings.',
-    attachPrefill: 'Spread my open things over the next few days.',
+    attachPrefill: 'Help me lay out my next days.',
   },
   setup: {
     title: 'No AI set up yet',

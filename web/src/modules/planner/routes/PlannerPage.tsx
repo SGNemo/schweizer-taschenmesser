@@ -20,6 +20,7 @@ import { undoEntry } from '@/core/undo';
 import { useModuleStates } from '@/core/modules/activation';
 import { knownLists, knownShoppingNames } from '@/quickCapture/targets/lookup';
 import { dayName, explainAssignment, explainWait } from '@/core/plan/explain';
+import { useAiOn } from '@/core/ai/switch';
 import {
   isRestSentence,
   restToTomorrow,
@@ -326,6 +327,7 @@ function PlannerBoard() {
   // Kinds in the field (package 3): the sure reading of the line, derived – never stored. Off with K5, in English, and
   // for the entry K3 made a plain ToDo.
   const states = useModuleStates();
+  const aiOn = useAiOn();
   const [sheetDate, setSheetDate] = useState<string | undefined>();
   // `?check=1` (the lists' „Woche prüfen im Planer“ link, a tap of the user) opens the week sheet.
   const [checking, setChecking] = useState(() => params.get('check') === '1');
@@ -2111,8 +2113,9 @@ function PlannerBoard() {
     { id: 'paste', label: tPlanner.paste.menu, onSelect: () => setPasting('') },
     // „Plan als Text kopieren“ (P3): only on his tap, only to the clipboard, only titles, days, minutes and the goal.
     { id: 'copy', label: tPlanner.copy.menu, onSelect: () => void copyPlan() },
-    // „Mit KI planen …“: a new chat with the plan attached; nothing is sent before the chat's own preview.
-    ...(states?.chat
+    // „Mit KI planen …“: a new chat with the plan attached; nothing is sent before the chat's own preview. Not while
+    // „KI abschalten“ is on.
+    ...(aiOn && states?.chat
       ? [
           {
             id: 'ai',

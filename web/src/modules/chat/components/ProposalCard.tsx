@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAiWriteSettings } from '@/core/ai/write/settings';
 import { useModuleStates } from '@/core/modules/activation';
@@ -8,6 +8,7 @@ import {
   loadChatContext,
 } from '@/core/modules/chatContext';
 import { activeManifests } from '@/core/modules/contributions';
+import { settingsPath } from '@/core/settings/registry/paths';
 import type { ChatContextSource, ModuleManifest } from '@/core/modules/types';
 import { tChat } from '@/strings.chat';
 import { Button, Icon } from '@/ui';
@@ -56,19 +57,26 @@ export function useProposalSources(attached: readonly string[]): ProposalSource[
 
 /**
  * Under a chat answer that a module can take over: a calm card. Nothing changes before the module's own preview and
- * its confirm button; with AI writing switched off (Settings → KI, globally or for this module) only a line says so.
+ * its confirm button. With AI writing switched off (Settings → KI) – or its setting still loading – there is no
+ * button; when off, a line says so with a way to the setting.
  */
 export function ProposalCard({ manifest, source, text }: ProposalSource & { text: string }) {
   const [write] = useAiWriteSettings();
   const navigate = useNavigate();
   const [state, setState] = useState<'idle' | 'open' | 'done'>('idle');
+  const go = useRef<HTMLButtonElement>(null);
   const labels = source.proposal?.labels;
   const title = labels ? labels.title() : tChat.context.proposalTitle(manifest.name);
-  const off = write !== undefined && (!write.enabled || write.modulesOff.includes(manifest.id));
+  const loading = write === undefined;
+  const off = !loading && !write.enabled;
   const route = manifest.routes[0]?.path;
+  // After applying, the focus goes to the way into the module (the dialog that had it is gone).
+  useEffect(() => {
+    if (state === 'done') go.current?.focus();
+  }, [state]);
   return (
     <section className={styles.proposal} aria-label={title} data-testid="chat-proposal">
-      <p className={styles.proposalTitle}>
+      <p className={styles.proposalTitle} {...(state === 'done' ? { role: 'status' } : {})}>
         <Icon name={state === 'done' ? 'check' : 'sparkles'} size={16} />
         {state === 'done'
           ? labels
@@ -79,13 +87,20 @@ export function ProposalCard({ manifest, source, text }: ProposalSource & { text
       {state === 'done' ? (
         route ? (
           <div>
-            <Button variant="ghost" onClick={() => void navigate(route)}>
+            <Button ref={go} variant="ghost" onClick={() => void navigate(route)}>
               {tChat.context.proposalGo(manifest.name)}
             </Button>
           </div>
         ) : null
-      ) : off ? (
-        <p className={styles.usage}>{tChat.context.writeOff}</p>
+      ) : loading ? null : off ? (
+        <>
+          <p className={styles.usage}>{tChat.context.writeOff}</p>
+          <div>
+            <Button variant="ghost" onClick={() => void navigate(settingsPath('ki', 'ai-write'))}>
+              {tChat.errorCard.openAiSettings}
+            </Button>
+          </div>
+        </>
       ) : (
         <>
           <p className={styles.usage}>{tChat.context.proposalBody}</p>
@@ -94,7 +109,7 @@ export function ProposalCard({ manifest, source, text }: ProposalSource & { text
           </div>
         </>
       )}
-      {state === 'open' && !off ? (
+      {state === 'open' && !loading && !off ? (
         <ChatProposalHost
           manifest={manifest}
           text={text}

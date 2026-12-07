@@ -51,7 +51,7 @@ import {
   summarizeToNewChat,
   type ReplyFailure,
 } from '../engine';
-import { exportMarkdown } from '../logic';
+import { CONTEXT_NOT_REPEATED, exportMarkdown } from '../logic';
 import { entryOfThread, fittingModel } from '../providerChoice';
 import { threadRepo } from '../repo';
 import type { ChatEngine, Thread } from '../schema';
@@ -63,6 +63,7 @@ import { useStickToBottom } from '../scroll';
 import { ChatError, type ChatFailure } from './ChatError';
 import { MessageView } from './MessageView';
 import { ChatBalance } from './ChatBalance';
+import { formatUsd } from './AnswerFigures';
 import { SavingTip, useHiddenTips } from './SavingTip';
 import { SetupBadges } from './SetupBadges';
 import { useThreadSetup } from './useThreadSetup';
@@ -265,7 +266,8 @@ export function ThreadView({
     if (tip === 'pricey-setup') hiddenTips.hide('pricey-setup');
     await addQuestion(threadId, question, context);
     setText('');
-    setAttach(false);
+    // With a module ticked the switch stays on: the next question previews fresh data again.
+    setAttach(thread!.contextModules.length > 0);
     await reply();
   }
 
@@ -410,21 +412,18 @@ export function ThreadView({
     const chars =
       preview.question.length +
       preview.context.length +
-      messages.reduce((n, m) => n + m.content.length + (m.context?.length ?? 0), 0);
+      // Earlier attachments are not sent again, only a short marker (`toTurns`).
+      messages.reduce(
+        (n, m) => n + m.content.length + (m.context ? CONTEXT_NOT_REPEATED.length : 0),
+        0,
+      );
     const tokens = Number((chars / 3.5).toPrecision(2));
     const n = numberFormat({ maximumFractionDigits: 0 }).format(tokens);
     if (thread.engine === 'local') return tChat.context.estimateLocal(n);
     const cost =
       setup.model && setup.price ? estimateCostUsd(setup.model, tokens, 0, setup.price) : undefined;
     return cost !== undefined
-      ? tChat.context.estimateCloud(
-          n,
-          numberFormat({
-            style: 'currency',
-            currency: 'USD',
-            maximumFractionDigits: cost < 1 ? 4 : 2,
-          }).format(cost),
-        )
+      ? tChat.context.estimateCloud(n, tChat.usageMonths.usd(formatUsd(cost)))
       : tChat.context.estimate(n);
   })();
 
@@ -818,7 +817,11 @@ export function ThreadView({
       ) : null}
 
       {settingsOpen ? (
-        <ThreadSettings thread={thread} onClose={() => setSettingsOpen(false)} />
+        <ThreadSettings
+          thread={thread}
+          onClose={() => setSettingsOpen(false)}
+          onTicked={() => setAttach(true)}
+        />
       ) : null}
 
       <Dialog
@@ -988,7 +991,16 @@ function ollamaHostOf(entry: ProviderEntry | undefined): string | undefined {
 }
 
 /** Engine, agent options, own instruction and the modules this chat may read. */
-function ThreadSettings({ thread, onClose }: { thread: Stored<Thread>; onClose: () => void }) {
+function ThreadSettings({
+  thread,
+  onClose,
+  onTicked,
+}: {
+  thread: Stored<Thread>;
+  onClose: () => void;
+  /** A module was ticked: the composer's „Daten anhängen“ turns on. */
+  onTicked: () => void;
+}) {
   const states = useLiveQuery(() => loadModuleStates(), []);
   const modules = states ? contextModules(activeManifests(states)) : [];
   const [prompt, setPrompt] = useState(thread.systemPrompt ?? '');
@@ -1104,13 +1116,14 @@ function ThreadSettings({ thread, onClose }: { thread: Stored<Thread>; onClose: 
               <Checkbox
                 label={m.name}
                 checked={thread.contextModules.includes(m.id)}
-                onChange={(e) =>
+                onChange={(e) => {
+                  if (e.target.checked) onTicked();
                   void threadRepo.update(thread.id, {
                     contextModules: e.target.checked
                       ? [...thread.contextModules, m.id]
                       : thread.contextModules.filter((id) => id !== m.id),
-                  })
-                }
+                  });
+                }}
               />
               {thread.contextModules.includes(m.id) && m.contributions?.chatContext ? (
                 <ContextOptions thread={thread} manifest={m} />

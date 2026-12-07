@@ -105,28 +105,53 @@ export default function ChatPage() {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  // `?attach=<module>` („Mit KI planen …“): a new chat with that module attached – only a module the chat may offer
-  // (never the vault). Nothing is sent: the question waits in the composer, the preview comes first as always.
+  // `?attach=<module>` („Mit KI planen …“): a chat with that module attached – only a module the chat may offer (never
+  // the vault), only when a chat may be created at all (as Ctrl+N). The newest empty chat with exactly this module is
+  // used again instead of another one. Nothing is sent: the question waits in the composer, the preview comes first.
   const attachParam = params.get('attach');
   useEffect(() => {
-    if (!attachParam || !threads || !prefs || !states || creating.current) return;
+    if (!attachParam || !threads || !messages || !prefs || !states || !setup) return;
+    if (creating.current) return;
     const allowed = contextModules(activeManifests(states)).some((m) => m.id === attachParam);
-    if (!allowed || !aiOn) {
+    if (!allowed || !aiOn || setup.needed) {
       setParams({}, { replace: true });
+      return;
+    }
+    const open = (id: string) => {
+      setAttached(id);
+      // Replaces `?attach=`: the param is used once.
+      setParams({ t: id }, { replace: true });
+    };
+    const asked = new Set(messages.map((m) => m.threadId));
+    const empty = threads
+      .filter(
+        (x) =>
+          !x.archived &&
+          !asked.has(x.id) &&
+          x.contextModules.length === 1 &&
+          x.contextModules[0] === attachParam,
+      )
+      .sort((a, b) => b.createdAt - a.createdAt)[0];
+    if (empty) {
+      open(empty.id);
       return;
     }
     creating.current = true;
     void newThread(attachParam)
-      .then((row) => {
-        setAttached(row.id);
-        // Replaces `?attach=`: the param is used once.
-        setParams({ t: row.id }, { replace: true });
-      })
+      .then((row) => open(row.id))
       .finally(() => {
         creating.current = false;
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attachParam, Boolean(threads), Boolean(prefs), Boolean(states), aiOn]);
+  }, [
+    attachParam,
+    Boolean(threads),
+    Boolean(messages),
+    Boolean(prefs),
+    Boolean(states),
+    Boolean(setup),
+    aiOn,
+  ]);
 
   // `?new=1` (quick add) starts a chat.
   useEffect(() => {
