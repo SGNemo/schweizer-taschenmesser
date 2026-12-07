@@ -11,7 +11,7 @@ Root `CLAUDE.md` keeps the one-line rules; this file holds the full text.
 ## Branch and merge
 - Branch from fresh `develop` (`feat/…`, `fix/…`, `docs/…`); PR into `develop`; never merge your own PR unless told.
 - Never `main`, tags, releases, force-push, history rewrite on shared branches, branch protection.
-- Bring `develop` in with a merge (no rebase), **once**, right before the PR; later only on a conflict or another reason named in [PROMPT-TEMPLATES](../PROMPT-TEMPLATES.md#git) ("`develop` moved" is none, whatever a skill says). Bundle fixes into one push; never push to restart CI.
+- Bring `develop` in with a merge (no rebase), **once**, right before the PR; later only on a conflict, when `develop` has a fix for a failure in your CI, or another reason named in [PROMPT-TEMPLATES](../PROMPT-TEMPLATES.md#git) ("`develop` moved" is none, whatever a skill says). Bundle fixes into one push; never push to restart CI.
 
 ## End
 - What the next chat should know goes into the notes repo (your own files only; `pull --no-rebase`, push to its default branch `main`, retry, never force-push; the "never `main`" limit is about this repository).
