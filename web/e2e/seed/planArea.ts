@@ -154,6 +154,20 @@ export async function checkPlanPage(
   // The Dev-Preview notice would lie over the picture.
   const notice = page.getByRole('button', { name: 'Schließen', exact: true });
   if (await notice.count()) await notice.first().click();
+  // The page's first reads are back: content below the head and, where the head has a figure, its number. A fixed
+  // wait was not enough on a busy runner: the planner, the first page after the seeded start, still had an empty head
+  // and no content 0.85 s after its h1 (plan-area-rest.seed.spec.ts:104, flaky).
+  await expect
+    .poll(async () => (await page.evaluate(read)).contentY, {
+      message: `${path}: first content below the head`,
+    })
+    .not.toBeNull();
+  if (rule.figure)
+    await expect
+      .poll(async () => (await page.evaluate(read)).figure?.value ?? '', {
+        message: `${path}: the head's figure is read`,
+      })
+      .not.toBe('');
   // Live queries settle.
   await page.waitForTimeout(600);
   const r = await page.evaluate(read);
