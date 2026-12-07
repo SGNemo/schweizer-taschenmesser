@@ -10,6 +10,7 @@ import { getPlatform } from '@/core/platform';
 import type { SecretStore } from '@/core/secrets/types';
 import { createClaudeProvider } from './providers/claude';
 import { createOllamaProvider } from './providers/ollama';
+import { modelFitsPreset } from './providers/models';
 import { createOpenAiCompatibleProvider } from './providers/openai';
 import { getPreset, PRESETS, TIER_RANK, type PresetId, type Preset } from './providers/presets';
 import type { AiProvider } from './providers/types';
@@ -216,11 +217,38 @@ export async function loadAiConfig(
   if (!row) return defaultAiConfig();
   const parsed = aiConfigSchema.safeParse(row.value);
   if (typeof (row.value as { v?: unknown })?.v === 'number') {
-    if (parsed.success) return parsed.data;
+    if (parsed.success) return repairModels(parsed.data);
     const salvaged = salvageConfig(row.value);
-    if (salvaged) return salvaged;
+    if (salvaged) return repairModels(salvaged);
   }
-  return migrateLegacy(row.value, database, secrets);
+  return repairModels(await migrateLegacy(row.value, database, secrets));
+}
+
+/** Start repair: stores the entries `repairModels` fixed (reads already see them fixed). True when it saved. */
+export async function saveRepairedModels(database: TaschenmesserDB = defaultDb): Promise<boolean> {
+  const row = await rowsOf(database).get(CONFIG_KEY);
+  const parsed = aiConfigSchema.safeParse(row?.value);
+  if (!parsed.success) return false;
+  const repaired = repairModels(parsed.data);
+  if (repaired === parsed.data) return false;
+  await saveAiConfig(repaired, database);
+  return true;
+}
+
+/**
+ * A provider entry whose model its provider cannot serve (Ollama with `claude-sonnet-5-5`) gets the provider's own
+ * default model back: every request with it could only fail. Applied on every read, so each reader sees a valid pair;
+ * the next save stores it.
+ */
+export function repairModels(config: AiConfig): AiConfig {
+  const fix = (e: ProviderEntry): ProviderEntry => {
+    if (!e.model.trim() || modelFitsPreset(e.preset, e.model)) return e;
+    const fallback = getPreset(e.preset).model;
+    return modelFitsPreset(e.preset, fallback) ? { ...e, model: fallback } : e;
+  };
+  return config.providers.some((e) => fix(e) !== e)
+    ? { ...config, providers: config.providers.map(fix) }
+    : config;
 }
 
 export async function saveAiConfig(

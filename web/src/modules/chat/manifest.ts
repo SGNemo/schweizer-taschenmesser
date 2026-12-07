@@ -67,6 +67,8 @@ const manifest: ModuleManifest = {
   order: 90,
   contributions: {
     onboarding: noOnboarding,
+    // At start: provider/model pairs that can only fail are repaired (providerChoice.ts).
+    services: () => import('./services'),
     // Its keys in the `?` sheet: texts only, the handlers stay on the pages.
     shortcuts: chatShortcuts,
     quickAdd: [

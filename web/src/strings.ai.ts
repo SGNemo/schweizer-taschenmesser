@@ -250,6 +250,12 @@ export const deAi = {
           ? `Das Modell „${model}“ gibt es bei diesem Anbieter nicht.`
           : 'Dieses Modell gibt es bei diesem Anbieter nicht.',
       body: 'Prüfe die Schreibweise oder wähle ein Modell aus der Liste: in den Einstellungen dieses Chats oder beim Anbieter unter Einstellungen → KI.',
+      bodyFor: (provider: string) =>
+        `Wähle in den Chat-Einstellungen ein Modell von ${provider} – oder lass das Feld leer, dann antwortet das Standardmodell von ${provider}.`,
+    },
+    ollamaDown: {
+      title: (host: string) => `Ollama ist auf ${host} nicht erreichbar.`,
+      body: 'Starte Ollama (Ollama-App öffnen oder „ollama serve“ ausführen) und versuche es dann erneut. Oder wähle für diesen Chat einen anderen Anbieter.',
     },
     rateLimit: {
       title: 'Der Anbieter bremst gerade.',
