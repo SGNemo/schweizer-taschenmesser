@@ -44,8 +44,8 @@ Blocks for the maintainer's prompts; cite the anchor instead of repeating the te
 - Change note in `.changes/` or label `no-changelog` (root CLAUDE.md step 4a).
 - Screenshots and mockups: PR text, never committed (`check:docs` fails on images under `docs/`).
 - Final message: **3 points + PR link**: what changed · how it was verified · what waits on the maintainer (that also goes into "Wartet auf Sven" in [CHATS.md](CHATS.md)). A draft PR is never reported as done.
-- **Follow-up prompt** (one code block: goal, branch/PR, open items, files): at most one per PR, in the final message, and in phased work only after a big phase or package, never in between. Only when a new chat has real work (the next package, a named open gap). If only review, merge, CI watching or a decision of Sven's is left: no prompt, one line `wartet auf Sven: …` and nothing else.
-- **Draft only while working.** When the work is done (checks green, review through, change note in), marking the PR ready is part of "done". A draft stays only if the work is paused or waits for Sven's answer; the first line of the PR text says which.
+- **Follow-up prompt** (one code block: goal, branch/PR, open items, files): at most one per PR, in the final message, and in phased work only after a big phase or package, never in between. Only when a new chat has real work (the next package, a named open gap). If only review, merge, CI watching or a decision of Sven's is left: no prompt block; the third point says `wartet auf Sven: …` in one line and nothing more.
+- **Draft only while working.** When the work is done (local checks green, review through, change note in), marking the PR ready is part of "done"; CI then runs the full PR set (a draft gets only static checks and unit tests, [HOW-TO](HOW-TO.md)) and must go green. A draft stays only if the work is paused or waits for Sven's answer; the first line of the PR text says which.
 
 ## review
 
