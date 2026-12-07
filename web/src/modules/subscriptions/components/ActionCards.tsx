@@ -7,6 +7,7 @@ import { PlanMarkLink } from '@/core/entitylinks/PlanMark';
 import type { PlanMarkState } from '@/core/entitylinks/planMarkRead';
 import { t } from '@/strings';
 import { Amount, Button, Card, Icon } from '@/ui';
+import { nextDeadline, type Deadline } from '../cancelStep';
 import { cancelTone, changePercent } from '../logic';
 import { recentPriceChanges, unusedRows, upcomingDeadlines, UPCOMING_DAYS } from '../overview';
 import type { Subscription } from '../schema';
@@ -123,6 +124,53 @@ export function DeadlinesCard<R extends Row>({
         </details>
       ) : null}
     </Card>
+  );
+}
+
+/**
+ * The action cards on top of the list (CONCEPT ui-ideas-2026-12 A1): one small card per cancellation deadline that
+ * ends soon (`cancelTone` „soon“, the same count as the head's „n Fristen enden bald“), earliest first. The whole card
+ * is one button and opens the module's cancel step („Gekündigt am …“ / „Läuft weiter“); nothing is written by the
+ * tap. Neutral, no warning colour: the place on top is the emphasis. A trial's end is not a card (its badge and
+ * reminder carry it); a deadline already answered with „Läuft weiter“ is skipped (`nextDeadline`). Absent when
+ * nothing is near, so the page keeps its calm state.
+ */
+export function DeadlineActions<R extends Row>({
+  subs,
+  day,
+  onDecide,
+}: {
+  subs: readonly R[];
+  day: string;
+  onDecide: (s: R, deadline: Deadline) => void;
+}) {
+  const w = t.subscriptions.ext.deadlines;
+  const near = subs
+    .filter((s) => s.active && !s.recurrence.until)
+    .flatMap((sub) => {
+      const deadline = nextDeadline(sub, day);
+      if (!deadline || deadline.trial) return [];
+      const tone = cancelTone(deadline.date, day);
+      return tone.tone === 'soon' ? [{ sub, deadline, days: tone.days }] : [];
+    })
+    .sort((a, b) => a.deadline.date.localeCompare(b.deadline.date));
+  if (near.length === 0) return null;
+  return (
+    <section aria-label={w.soonLabel} data-testid="subscriptions-deadline-actions">
+      <ul className={styles.actions}>
+        {near.map(({ sub, deadline, days }) => (
+          <li key={sub.id}>
+            <button type="button" className={styles.action} onClick={() => onDecide(sub, deadline)}>
+              <span className={styles.name}>{sub.name}</span>
+              <span className={styles.rowMeta}>
+                {w.by(formatDay(deadline.date, 'd. MMM'))} · {relativeDays(days)}
+                <span className="sr-only"> – {w.decide}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

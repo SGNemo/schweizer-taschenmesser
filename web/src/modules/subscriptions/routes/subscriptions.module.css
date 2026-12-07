@@ -150,3 +150,43 @@
     padding-inline-end: calc(var(--touch) + var(--space-3));
   }
 }
+
+/* The list's tab (A1): the stage, the order and the list in one column; on a wide page the action cards and the
+   donut in a column beside it (P7). */
+.listLayout {
+  display: grid;
+  gap: var(--grid-gap);
+  align-items: start;
+}
+.listMain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--grid-gap);
+  min-width: 0;
+}
+.listMain > .listBar {
+  margin: 0;
+}
+.listSide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--grid-gap);
+  min-width: 0;
+}
+@container page (min-width: 64rem) {
+  .listLayout {
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
+  }
+}
+
+/* Phone: the year's sum and the order's select share the first row; the "⋯" sits at its right edge. */
+.listBar[data-first-row] {
+  flex-wrap: nowrap;
+  padding-inline-end: calc(var(--touch) + var(--space-3));
+}
+.listBar[data-first-row] .totals {
+  padding-inline-end: 0;
+}
+.sortSelect {
+  min-height: var(--touch);
+}

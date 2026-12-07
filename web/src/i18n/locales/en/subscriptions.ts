@@ -73,6 +73,7 @@ export const subscriptions: Strings['subscriptions'] & SubscriptionsStrings = {
       upcomingTitle: 'Next 30 days',
       upcomingEmpty: 'Nothing is charged in the next 30 days.',
       upcomingSum: (n: number) => (n === 1 ? '1 charge, in total' : `${n} charges, in total`),
+      upcomingCount: (n: number) => (n === 1 ? '1 charge ·' : `${n} charges ·`),
       yearTitle: 'What does it cost me per year',
       moreInYear: (n: number, amount: string) =>
         n === 1
@@ -88,6 +89,8 @@ export const subscriptions: Strings['subscriptions'] & SubscriptionsStrings = {
     perYearShort: (amount: string) => `${amount} a year`,
     deadlines: {
       title: 'Notice periods',
+      soonLabel: 'Notice periods ending soon',
+      decide: 'Decide',
       none: 'No notice period ends in the next 90 days.',
       by: (date: string) => `Cancel by ${date}`,
       otherwise: (amount: string, date: string) => `otherwise ${amount} on ${date}`,
