@@ -243,7 +243,7 @@ export const chat: Strings['chat'] & ChatStrings = {
     priceySetup: (model: string, level?: string) => (level ? `${model} at ${level} effort` : model),
     priceyAction: 'Answer for less',
     bigBody: (tokens: string) =>
-      `That is about ${tokens} tokens. Attached data stays in the history and is sent again with every further question.`,
+      `That is about ${tokens} tokens. Attached data stays in the history; it is sent only with the question you attached it to, not with later ones.`,
   },
   aiOff: 'AI is turned off. You can turn it back on under Settings → AI.',
   errorCard: {

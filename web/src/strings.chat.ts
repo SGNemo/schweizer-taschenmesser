@@ -215,7 +215,7 @@ export const deChat = {
       level ? `${model} mit Aufwand ${level}` : model,
     priceyAction: 'Günstiger antworten',
     bigBody: (tokens: string) =>
-      `Das sind ca. ${tokens} Token. Angehängte Daten bleiben im Verlauf und werden mit jeder weiteren Frage wieder mitgeschickt.`,
+      `Das sind ca. ${tokens} Token. Angehängte Daten bleiben im Verlauf; mitgeschickt werden sie nur mit der Frage, zu der du sie angehängt hast, nicht mit späteren.`,
   },
   aiOff: 'KI ist abgeschaltet. Unter Einstellungen → KI kannst du sie wieder einschalten.',
   /** The error card under a failed answer (title + body come from `failureText`, core). */
