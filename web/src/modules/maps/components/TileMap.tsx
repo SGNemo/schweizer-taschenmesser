@@ -120,8 +120,11 @@ export function TileMap({
   resolve = onlineOnly,
   resolveKey = '',
   onSize,
+  fill = false,
 }: {
   view: View;
+  /** The map fills its parent's height (the page's stage) instead of its own fixed height. */
+  fill?: boolean;
   onView: (view: View) => void;
   template: string;
   /** Where tiles come from; default: the online template only. */
@@ -281,7 +284,7 @@ export function TileMap({
       : []),
   ];
   return (
-    <div className={styles.wrap}>
+    <div className={fill ? `${styles.wrap} ${styles.fill}` : styles.wrap}>
       <div
         ref={box}
         className={styles.map}

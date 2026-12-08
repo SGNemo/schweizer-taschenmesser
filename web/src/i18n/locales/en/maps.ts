@@ -32,11 +32,10 @@ export const maps: Strings['maps'] & MapsStrings = {
     regionUrlHelp:
       'A prebuilt region file (PMTiles) on your own server. When set, own maps are built from it instead of the Overpass service; https only.',
   },
-  tabs: { label: 'View', places: 'Places', routes: 'Routes', map: 'Map' },
+  tabs: { label: 'View', places: 'Places', routes: 'Routes' },
   empty: { places: 'No places yet.', routes: 'No routes yet.' },
   add: { place: 'Add a place', route: 'Add a route' },
   placesBar: {
-    search: 'Search places',
     unit: (n: number) => (n === 1 ? 'place' : 'places'),
     all: 'All',
     sortLabel: 'Sort',
@@ -95,7 +94,6 @@ export const maps: Strings['maps'] & MapsStrings = {
   },
   map: {
     search: 'Find a place or address',
-    searchHint: 'Name, address or coordinates – for example “Schlossplatz Erlangen”.',
     ownHits: 'From your map',
     onlineHits: 'Found online',
     searchOnline: 'Search online as well',
@@ -120,8 +118,12 @@ export const maps: Strings['maps'] & MapsStrings = {
     openIn: 'Open in a map app',
     clear: 'Clear selection',
     showOnMap: 'Show on the map',
-    hint: 'Tap the map to choose a point.',
+    results: 'Results',
+    closeResults: 'Close results',
+    clearSearch: 'Clear search',
+    show: 'Show map',
   },
+  panel: { label: 'Places and routes', raise: 'Expand list', lower: 'Collapse list' },
   plan: {
     show: 'Calculate the route on the map',
     busy: 'Calculating …',

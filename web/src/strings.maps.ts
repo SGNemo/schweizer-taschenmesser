@@ -6,11 +6,10 @@ import type { Shape } from '@/core/i18n/shape';
  * English stays in the catalog part `i18n/locales/en/maps.ts`.
  */
 export const deMaps = {
-  tabs: { label: 'Ansicht', places: 'Orte', routes: 'Routen', map: 'Karte' },
+  tabs: { label: 'Ansicht', places: 'Orte', routes: 'Routen' },
   empty: { places: 'Noch keine Orte.', routes: 'Noch keine Routen.' },
   add: { place: 'Ort eintragen', route: 'Route eintragen' },
   placesBar: {
-    search: 'Orte durchsuchen',
     unit: (n: number) => (n === 1 ? 'Ort' : 'Orte'),
     all: 'Alle',
     sortLabel: 'Sortierung',
@@ -68,7 +67,6 @@ export const deMaps = {
   },
   map: {
     search: 'Ort oder Adresse suchen',
-    searchHint: 'Name, Adresse oder Koordinaten – zum Beispiel „Schlossplatz Erlangen“.',
     ownHits: 'Aus deiner Karte',
     onlineHits: 'Online gefunden',
     searchOnline: 'Online weitersuchen',
@@ -93,8 +91,12 @@ export const deMaps = {
     openIn: 'In Karten-App öffnen',
     clear: 'Auswahl aufheben',
     showOnMap: 'Auf der Karte zeigen',
-    hint: 'Tippe auf die Karte, um einen Punkt zu wählen.',
+    results: 'Treffer',
+    closeResults: 'Treffer schließen',
+    clearSearch: 'Suche leeren',
+    show: 'Karte zeigen',
   },
+  panel: { label: 'Orte und Routen', raise: 'Liste aufklappen', lower: 'Liste einklappen' },
   plan: {
     show: 'Route auf der Karte berechnen',
     busy: 'Berechne …',
