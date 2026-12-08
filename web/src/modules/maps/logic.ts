@@ -311,7 +311,7 @@ export interface PinSpot {
  * Lays pins out so that no two overlap (WCAG 2.5.8: a target that another covers is too small): a pin whose box
  * (`size` square, tip at the point) would touch an earlier spot's box joins that spot. Pins whose box lies under
  * something on top of the map (`covered`: the search, the phone sheet, the zoom buttons) are left out: there they
- * could neither be seen nor tapped, and the list holds every place.
+ * could neither be seen nor tapped, and the list holds every place. Such a pin is not counted in a nearby group either.
  */
 export function pinSpots(
   pins: readonly { id: string; label: string; x: number; y: number }[],

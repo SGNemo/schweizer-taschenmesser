@@ -288,6 +288,22 @@ describe('Karten & Orte page', () => {
     expect(screen.queryByTestId('map-show')).toBeNull();
   });
 
+  it('pins on one spot are one group: a tap brings the map closer, at the closest zoom it picks the place', async () => {
+    await place('Wohnung', 49.5981, 11.0044);
+    await place('Zweitwohnung', 49.5981, 11.0044);
+    open('/maps');
+    const group = await screen.findByTestId('map-cluster');
+    expect(group.getAttribute('aria-label')).toBe('2 Orte, näher zeigen: Wohnung, Zweitwohnung');
+    expect(screen.queryByTestId('map-marker')).toBeNull();
+    // Same address: no zoom pulls them apart (15 → 17 → 19), so the third tap picks the first place.
+    for (let i = 0; i < 2; i++) {
+      fireEvent.click(await screen.findByTestId('map-cluster'));
+      expect(screen.queryByTestId('map-selection')).toBeNull();
+    }
+    fireEvent.click(await screen.findByTestId('map-cluster'));
+    expect(await screen.findByTestId('map-selection')).toHaveTextContent('Wohnung');
+  });
+
   it('says so when the network is blocked', async () => {
     blockTiles = true;
     open('/maps?view=map');

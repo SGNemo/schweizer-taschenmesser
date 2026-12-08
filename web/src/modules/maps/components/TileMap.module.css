@@ -50,7 +50,10 @@
 .pin svg {
   fill: var(--surface);
 }
-/* Pins that would cover each other: one round count, the tip on the first place. */
+/* Pins that would cover each other: one round count, standing on the first place. */
+.cluster {
+  align-items: end;
+}
 .cluster span {
   display: grid;
   place-items: center;

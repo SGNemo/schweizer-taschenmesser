@@ -47,6 +47,7 @@ import { lastPlace, viewPlaces, type PlaceSort } from '../placesView';
 import { CATEGORY_ICON, MODE_ICON } from '../icons';
 import {
   MAP_APPS,
+  MAX_ZOOM,
   clampZoom,
   distanceMeters,
   fitView,
@@ -260,45 +261,54 @@ function useSheetCover() {
   return { ref, cover };
 }
 
+type Box = { left: number; top: number; right: number; bottom: number };
+const NO_BOXES: readonly Box[] = [];
+
 /**
- * Where an element floating on the map lies, in map px (its offset parent is the map area), measured before paint
- * and on every resize: the map draws no pin under it.
+ * Where the things floating on the map lie (every `[data-map-cover]` in the map area: the search, its notes,
+ * "Hier erweitern", "Karte zeigen"), in map px, measured before paint and on every resize: the map draws no pin under
+ * them. `key` names what can add, drop or move one; it re-measures then, not on every frame.
  */
-function useCoverBox() {
-  const ref = useRef<HTMLButtonElement>(null);
-  const [box, setBox] = useState<{ left: number; top: number; right: number; bottom: number }>();
+function useCovers(key: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [boxes, setBoxes] = useState<readonly Box[]>(NO_BOXES);
   useLayoutEffect(() => {
-    const el = ref.current;
+    const area = ref.current;
+    if (!area) return;
     const measure = () => {
-      const area = el?.closest<HTMLElement>('[data-map-area]');
-      if (!el || !area) return setBox((b) => (b ? undefined : b));
-      const r = el.getBoundingClientRect();
       const a = area.getBoundingClientRect();
-      const next = {
-        left: r.left - a.left,
-        top: r.top - a.top,
-        right: r.right - a.left,
-        bottom: r.bottom - a.top,
-      };
-      setBox((b) =>
-        b &&
-        b.left === next.left &&
-        b.top === next.top &&
-        b.right === next.right &&
-        b.bottom === next.bottom
-          ? b
+      const next = [...area.querySelectorAll<HTMLElement>('[data-map-cover]')]
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          return {
+            left: r.left - a.left,
+            top: r.top - a.top,
+            right: r.right - a.left,
+            bottom: r.bottom - a.top,
+          };
+        })
+        .filter((b) => b.right > b.left && b.bottom > b.top);
+      setBoxes((prev) =>
+        prev.length === next.length &&
+        prev.every(
+          (b, i) =>
+            b.left === next[i]!.left &&
+            b.top === next[i]!.top &&
+            b.right === next[i]!.right &&
+            b.bottom === next[i]!.bottom,
+        )
+          ? prev
           : next,
       );
     };
     measure();
-    if (!el || typeof ResizeObserver === 'undefined') return;
+    if (typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(measure);
-    const area = el.closest('[data-map-area]');
-    if (area) ro.observe(area);
-    ro.observe(el);
+    ro.observe(area);
+    area.querySelectorAll('[data-map-cover]').forEach((el) => ro.observe(el));
     return () => ro.disconnect();
-  });
-  return { ref, box };
+  }, [key]);
+  return { ref, boxes };
 }
 
 type ListTab = 'places' | 'routes';
@@ -407,7 +417,6 @@ export default function MapsPage() {
   const results = searching !== 'idle' || hits !== undefined || ownHits !== undefined;
   const sheetUp = view !== 'map' || results;
   const sheet = useSheetCover();
-  const veil = useCoverBox();
   // The size the map really has (measured by the map): the first frame fits the places into it. What floats on the
   // map (the search on top, the phone's sheet below) is left out, so no place lies under it.
   const [mapSize, setMapSize] = useState({ w: 800, h: 480 });
@@ -432,6 +441,17 @@ export default function MapsPage() {
   const [uncovered, setUncovered] = useState(0);
   const viewKey = `${Math.round(camera.lat * 500)}:${Math.round(camera.lon * 500)}:${Math.round(camera.zoom)}:${mapSize.w}x${mapSize.h}`;
   const extendable = (regions?.length ?? 0) > 0 && camera.zoom >= 11;
+  const covers = useCovers(
+    [
+      ready,
+      offlineOnly,
+      split,
+      sheet.cover,
+      note,
+      showProgress && !!activeRegion,
+      extendable && uncovered > 0 && !build.active,
+    ].join(':'),
+  );
   useEffect(() => {
     if (!extendable) return;
     let alive = true;
@@ -1130,7 +1150,7 @@ export default function MapsPage() {
           </aside>
         ) : null}
 
-        <div className={styles.mapArea} data-map-area>
+        <div ref={covers.ref} className={styles.mapArea}>
           {regions && prefs ? (
             <TileMap
               fill
@@ -1161,6 +1181,13 @@ export default function MapsPage() {
                 const group = (places ?? []).filter((p) => ids.includes(p.id));
                 if (!group.length) return;
                 // Closer either way: the group's fit, or two steps in where the fit would not zoom in.
+                // At the closest zoom (the same address saved twice, a few metres apart) the first place is picked;
+                // the list holds the others.
+                const first = group[0]!;
+                if (Math.round(camera.zoom) >= MAX_ZOOM) {
+                  setSelected({ lat: first.lat, lon: first.lon, label: first.name, place: first });
+                  return;
+                }
                 const v = fit(group);
                 if (v && Math.round(v.zoom) > Math.round(camera.zoom)) setFocus({ points: group });
                 else
@@ -1172,8 +1199,8 @@ export default function MapsPage() {
                     },
                   });
               }}
-              inset={inset}
-              covers={veil.box ? [veil.box] : undefined}
+              inset={{ top: 0, bottom: inset.bottom }}
+              covers={covers.boxes}
               onLocate={locate}
               labels={{
                 map: tMaps.map.label,
@@ -1190,7 +1217,12 @@ export default function MapsPage() {
 
           {/* Floating on the map: the search, then what the map says (build progress, a note, "Hier erweitern"). */}
           <div className={styles.overlayTop}>
-            <form className={styles.search} role="search" onSubmit={(e) => void search(e)}>
+            <form
+              className={styles.search}
+              role="search"
+              onSubmit={(e) => void search(e)}
+              data-map-cover
+            >
               <span className={styles.searchIcon} aria-hidden="true">
                 <Icon name="search" size={18} />
               </span>
@@ -1229,7 +1261,12 @@ export default function MapsPage() {
               </span>
             </form>
             {showProgress && activeRegion ? (
-              <p className={styles.floatNote} role="status" data-testid="map-build-progress">
+              <p
+                className={styles.floatNote}
+                role="status"
+                data-testid="map-build-progress"
+                data-map-cover
+              >
                 {build.phase === 'overview'
                   ? tMaps.own.overview
                   : tMaps.own.building(activeRegion.cells.done, activeRegion.cells.total)}{' '}
@@ -1237,12 +1274,12 @@ export default function MapsPage() {
               </p>
             ) : null}
             {note ? (
-              <p className={styles.floatNote} role="status">
+              <p className={styles.floatNote} role="status" data-map-cover>
                 {note}
               </p>
             ) : null}
             {extendable && uncovered > 0 && !build.active ? (
-              <div>
+              <div data-map-cover>
                 <Button
                   variant="secondary"
                   onClick={() => void extendHere()}
@@ -1258,7 +1295,7 @@ export default function MapsPage() {
           {/* "Nur eigene Karte": nothing goes online, so there is nothing to show more. */}
           {!ready && !offlineOnly ? (
             <div className={styles.veil}>
-              <Button ref={veil.ref} variant="secondary" onClick={showMap} data-testid="map-show">
+              <Button variant="secondary" onClick={showMap} data-testid="map-show" data-map-cover>
                 <Icon name="map" size={18} />
                 {tMaps.map.show}
               </Button>

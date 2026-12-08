@@ -6,6 +6,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react';
+import { formatNumber } from '@/core/i18n/format';
 import { Icon, IconButton } from '@/ui';
 import {
   clampZoom,
@@ -48,6 +49,9 @@ export interface TileMapLabels {
 }
 
 const NO_INSET = { top: 0, bottom: 0 };
+/** A group's names, the first few (a label of thirty names helps nobody). */
+const names = (labels: readonly string[]) =>
+  labels.length > 5 ? `${labels.slice(0, 5).join(', ')} …` : labels.join(', ');
 const NO_COVERS: readonly { left: number; top: number; right: number; bottom: number }[] = [];
 /** The pin box (the touch size, 44 px) and the zoom buttons' corner (margin, padding, buttons and gaps). */
 const PIN = 44;
@@ -163,6 +167,24 @@ export function TileMap({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 640, h: 420 });
+  // The credit in the lower right corner lies over the map: no pin under it.
+  const credit = useRef<HTMLParagraphElement>(null);
+  const [creditSize, setCreditSize] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = credit.current;
+    if (!el) return;
+    const measure = () =>
+      setCreditSize((c) =>
+        c.w === el.offsetWidth && c.h === el.offsetHeight
+          ? c
+          : { w: el.offsetWidth, h: el.offsetHeight },
+      );
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const [problem, setProblem] = useState<{ why: 'blocked' | 'failed'; status?: number }>();
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef({ moved: 0, startX: 0, startY: 0, pinch: 0 });
@@ -288,7 +310,7 @@ export function TileMap({
   }
   const zoomBy = (d: number) => onView({ ...view, zoom: clampZoom(Math.round(view.zoom) + d) });
 
-  const controlsH = controlsHeight(onLocate ? 3 : 2);
+  const controlsH = controlsHeight(onLocate && labels.locate ? 3 : 2);
   const spots = pinSpots(
     markers
       .filter((m) => m.kind === 'place')
@@ -299,6 +321,7 @@ export function TileMap({
       top < inset.top ||
       bottom > size.h - inset.bottom ||
       (right > size.w - CONTROLS_W && top < controlsH) ||
+      (right > size.w - creditSize.w && bottom > size.h - inset.bottom - creditSize.h) ||
       covers.some((c) => left < c.right && right > c.left && top < c.bottom && bottom > c.top),
     PIN,
   );
@@ -387,14 +410,18 @@ export function TileMap({
               className={`${styles.pin} ${styles.cluster}`}
               style={{ left: spot.x, top: spot.y }}
               aria-label={
-                labels.cluster?.(spot.ids.length, spot.labels.join(', ')) ?? spot.labels.join(', ')
+                labels.cluster?.(spot.ids.length, names(spot.labels)) ?? names(spot.labels)
               }
-              title={spot.labels.join(', ')}
+              title={names(spot.labels)}
               data-testid="map-cluster"
               onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => onCluster?.(spot.ids)}
+              onClick={() => {
+                onCluster?.(spot.ids);
+                // The group's button goes once the map comes closer: keep the keyboard on the map.
+                box.current?.focus();
+              }}
             >
-              <span>{spot.ids.length}</span>
+              <span>{formatNumber(spot.ids.length)}</span>
             </button>
           ),
         )}
@@ -429,7 +456,9 @@ export function TileMap({
           </IconButton>
         ) : null}
       </div>
-      <p className={styles.attribution}>{attribution}</p>
+      <p ref={credit} className={styles.attribution}>
+        {attribution}
+      </p>
     </div>
   );
 }
