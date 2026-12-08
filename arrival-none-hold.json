@@ -1,0 +1,153 @@
+[
+ {
+  "title": "Übersicht → Kalender (0–250 ms)",
+  "frames": [
+   {
+    "ms": -327,
+    "label": "before"
+   },
+   {
+    "ms": 19,
+    "label": "old"
+   },
+   {
+    "ms": 36,
+    "label": "1.00"
+   },
+   {
+    "ms": 69,
+    "label": "1.00"
+   },
+   {
+    "ms": 103,
+    "label": "1.00"
+   },
+   {
+    "ms": 169,
+    "label": "1.00"
+   },
+   {
+    "ms": 186,
+    "label": "1.00"
+   }
+  ]
+ },
+ {
+  "title": "Kalender → Finanzen (0–250 ms)",
+  "frames": [
+   {
+    "ms": -321,
+    "label": "before"
+   },
+   {
+    "ms": 28,
+    "label": "old"
+   },
+   {
+    "ms": 61,
+    "label": "1.00"
+   },
+   {
+    "ms": 111,
+    "label": "1.00"
+   },
+   {
+    "ms": 161,
+    "label": "1.00"
+   },
+   {
+    "ms": 245,
+    "label": "1.00"
+   }
+  ]
+ },
+ {
+  "title": "Übersicht → Wetter, erster Besuch, Antworten nach 300 ms (0–900 ms)",
+  "frames": [
+   {
+    "ms": -339,
+    "label": "before"
+   },
+   {
+    "ms": 20,
+    "label": "old"
+   },
+   {
+    "ms": 54,
+    "label": "old"
+   },
+   {
+    "ms": 70,
+    "label": "held"
+   },
+   {
+    "ms": 87,
+    "label": "held"
+   },
+   {
+    "ms": 104,
+    "label": "held"
+   },
+   {
+    "ms": 120,
+    "label": "held"
+   },
+   {
+    "ms": 137,
+    "label": "held"
+   },
+   {
+    "ms": 154,
+    "label": "held"
+   },
+   {
+    "ms": 170,
+    "label": "held"
+   },
+   {
+    "ms": 437,
+    "label": "1.00"
+   },
+   {
+    "ms": 454,
+    "label": "1.00"
+   },
+   {
+    "ms": 470,
+    "label": "1.00"
+   },
+   {
+    "ms": 487,
+    "label": "1.00"
+   },
+   {
+    "ms": 504,
+    "label": "1.00"
+   },
+   {
+    "ms": 554,
+    "label": "1.00"
+   },
+   {
+    "ms": 604,
+    "label": "1.00"
+   },
+   {
+    "ms": 670,
+    "label": "1.00"
+   },
+   {
+    "ms": 720,
+    "label": "1.00"
+   },
+   {
+    "ms": 787,
+    "label": "1.00"
+   },
+   {
+    "ms": 854,
+    "label": "1.00"
+   }
+  ]
+ }
+]

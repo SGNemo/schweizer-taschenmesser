@@ -1,0 +1,189 @@
+[
+ {
+  "title": "Übersicht → Kalender (0–250 ms)",
+  "frames": [
+   {
+    "ms": -189,
+    "label": "before"
+   },
+   {
+    "ms": 27,
+    "label": "old"
+   },
+   {
+    "ms": 61,
+    "label": "0.00"
+   },
+   {
+    "ms": 127,
+    "label": "0.56"
+   },
+   {
+    "ms": 144,
+    "label": "0.69"
+   },
+   {
+    "ms": 177,
+    "label": "0.97"
+   },
+   {
+    "ms": 194,
+    "label": "0.97"
+   },
+   {
+    "ms": 211,
+    "label": "1.00"
+   },
+   {
+    "ms": 227,
+    "label": "1.00"
+   },
+   {
+    "ms": 244,
+    "label": "1.00"
+   }
+  ]
+ },
+ {
+  "title": "Kalender → Finanzen (0–250 ms)",
+  "frames": [
+   {
+    "ms": -176,
+    "label": "before"
+   },
+   {
+    "ms": 24,
+    "label": "old"
+   },
+   {
+    "ms": 57,
+    "label": "0.00"
+   },
+   {
+    "ms": 74,
+    "label": "0.14"
+   },
+   {
+    "ms": 90,
+    "label": "0.28"
+   },
+   {
+    "ms": 107,
+    "label": "0.42"
+   },
+   {
+    "ms": 124,
+    "label": "0.56"
+   },
+   {
+    "ms": 140,
+    "label": "0.69"
+   },
+   {
+    "ms": 157,
+    "label": "0.83"
+   },
+   {
+    "ms": 174,
+    "label": "0.97"
+   },
+   {
+    "ms": 190,
+    "label": "1.00"
+   },
+   {
+    "ms": 207,
+    "label": "1.00"
+   },
+   {
+    "ms": 224,
+    "label": "1.00"
+   }
+  ]
+ },
+ {
+  "title": "Übersicht → Wetter, erster Besuch, Antworten nach 300 ms (0–900 ms)",
+  "frames": [
+   {
+    "ms": -340,
+    "label": "before"
+   },
+   {
+    "ms": 35,
+    "label": "old"
+   },
+   {
+    "ms": 51,
+    "label": "old"
+   },
+   {
+    "ms": 68,
+    "label": "held"
+   },
+   {
+    "ms": 85,
+    "label": "held"
+   },
+   {
+    "ms": 101,
+    "label": "held"
+   },
+   {
+    "ms": 118,
+    "label": "held"
+   },
+   {
+    "ms": 135,
+    "label": "held"
+   },
+   {
+    "ms": 151,
+    "label": "held"
+   },
+   {
+    "ms": 168,
+    "label": "held"
+   },
+   {
+    "ms": 501,
+    "label": "1.00"
+   },
+   {
+    "ms": 518,
+    "label": "1.00"
+   },
+   {
+    "ms": 535,
+    "label": "1.00"
+   },
+   {
+    "ms": 551,
+    "label": "1.00"
+   },
+   {
+    "ms": 568,
+    "label": "1.00"
+   },
+   {
+    "ms": 601,
+    "label": "1.00"
+   },
+   {
+    "ms": 668,
+    "label": "1.00"
+   },
+   {
+    "ms": 735,
+    "label": "1.00"
+   },
+   {
+    "ms": 785,
+    "label": "1.00"
+   },
+   {
+    "ms": 851,
+    "label": "1.00"
+   }
+  ]
+ }
+]

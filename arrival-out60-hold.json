@@ -1,0 +1,165 @@
+[
+ {
+  "title": "Übersicht → Kalender (0–250 ms)",
+  "frames": [
+   {
+    "ms": -328,
+    "label": "before"
+   },
+   {
+    "ms": 22,
+    "label": "old"
+   },
+   {
+    "ms": 55,
+    "label": "0.00"
+   },
+   {
+    "ms": 88,
+    "label": "0.98"
+   },
+   {
+    "ms": 105,
+    "label": "1.00"
+   },
+   {
+    "ms": 138,
+    "label": "1.00"
+   },
+   {
+    "ms": 155,
+    "label": "1.00"
+   },
+   {
+    "ms": 222,
+    "label": "1.00"
+   }
+  ]
+ },
+ {
+  "title": "Kalender → Finanzen (0–250 ms)",
+  "frames": [
+   {
+    "ms": -331,
+    "label": "before"
+   },
+   {
+    "ms": 26,
+    "label": "old"
+   },
+   {
+    "ms": 59,
+    "label": "0.00"
+   },
+   {
+    "ms": 109,
+    "label": "1.00"
+   },
+   {
+    "ms": 126,
+    "label": "1.00"
+   },
+   {
+    "ms": 142,
+    "label": "1.00"
+   },
+   {
+    "ms": 159,
+    "label": "1.00"
+   }
+  ]
+ },
+ {
+  "title": "Übersicht → Wetter, erster Besuch, Antworten nach 300 ms (0–900 ms)",
+  "frames": [
+   {
+    "ms": -328,
+    "label": "before"
+   },
+   {
+    "ms": 35,
+    "label": "old"
+   },
+   {
+    "ms": 52,
+    "label": "old"
+   },
+   {
+    "ms": 69,
+    "label": "old"
+   },
+   {
+    "ms": 85,
+    "label": "held"
+   },
+   {
+    "ms": 102,
+    "label": "held"
+   },
+   {
+    "ms": 119,
+    "label": "held"
+   },
+   {
+    "ms": 135,
+    "label": "held"
+   },
+   {
+    "ms": 152,
+    "label": "held"
+   },
+   {
+    "ms": 169,
+    "label": "held"
+   },
+   {
+    "ms": 202,
+    "label": "held"
+   },
+   {
+    "ms": 452,
+    "label": "1.00"
+   },
+   {
+    "ms": 469,
+    "label": "1.00"
+   },
+   {
+    "ms": 485,
+    "label": "1.00"
+   },
+   {
+    "ms": 502,
+    "label": "1.00"
+   },
+   {
+    "ms": 519,
+    "label": "1.00"
+   },
+   {
+    "ms": 552,
+    "label": "1.00"
+   },
+   {
+    "ms": 602,
+    "label": "1.00"
+   },
+   {
+    "ms": 669,
+    "label": "1.00"
+   },
+   {
+    "ms": 735,
+    "label": "1.00"
+   },
+   {
+    "ms": 785,
+    "label": "1.00"
+   },
+   {
+    "ms": 852,
+    "label": "1.00"
+   }
+  ]
+ }
+]
