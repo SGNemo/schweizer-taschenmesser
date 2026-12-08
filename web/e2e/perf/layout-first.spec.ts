@@ -30,7 +30,8 @@ import {
  *
  * Scenarios (each from a settled page): `jump-max` 1100×760 → 2000×1080 and `jump-restore` back (crosses the 1200 px
  * sidebar swap), `jump-1920-on/off` 1280×800 ↔ 1920×1080, `jump-2560-on/off` 1600×900 ↔ 2560×1440, `drag-1280`
- * 1280 → 1580 px in 30 steps; `drag-1440` 1440 → 1740 px in 30 steps (from three columns on).
+ * 1280 → 1580 px in 30 steps; `drag-1440` 1440 → 1740 px in 30 steps (from three columns on); `jump-inrow` 1440×900 →
+ * 1500×900 and `jump-inrow-back` back (one layout step of the overview's table).
  *
  * Pass A (timeline, reads rects): every frame, after the frame (a task posted from rAF, so the read sees what that
  * frame painted, ResizeObserver work included), in page coordinates (viewport + scroll offset): the rect of each grid
@@ -54,7 +55,8 @@ import {
  * read and the packer's placement), LF_SHOTS=<dir> (light scheme, six window sizes, each window as high as the
  * content: `<LF_LABEL>-<width>.png` and the grid's columns and card widths in `<LF_LABEL>-facts.json`),
  * LF_KNOCK=<knock-out>[+<knock-out>][,…] (pass B only, each knock-out in turn per run, see `KNOCK`; `all` = every single
- * one), with LF_KNOCK_INV=1 one `jump-1920-on` per knock-out with style invalidation tracking.
+ * one), with LF_KNOCK_INV=1 one `jump-1920-on` per knock-out with style invalidation tracking. LF_CROSS=1: `drag-1280`'s
+ * steps, each under a trace, up to the first one that crosses a layout step (style ms and elements per step).
  */
 const RATE = Number(process.env.LF_RATE ?? 4);
 const RUNS = Number(process.env.LF_RUNS ?? 5);
@@ -68,6 +70,9 @@ const STALE = process.env.LF_STALE === '1';
 /** LF_STEPDIAG=1: five 10 px drag steps from 1440 px under a CPU profile, each callback of a ResizeObserver, window
  * `resize` and MediaQueryList `change` timed with the source of its registration (`stepDiag`). */
 const STEPDIAG = process.env.LF_STEPDIAG === '1';
+/** LF_CROSS=1: `drag-1280`'s 10 px steps, each under its own trace until the first that crosses a layout step: style
+ * ms and `UpdateLayoutTree` element count per step (`crossDiag`). */
+const CROSS = process.env.LF_CROSS === '1';
 const SHOTS = process.env.LF_SHOTS;
 const QUIET = 600;
 const CAP = 10_000;
@@ -97,6 +102,9 @@ const SCENARIOS: Scenario[] = [
   { name: 'jump-1920-off', from: FHD, to: D1280 },
   { name: 'jump-2560-on', from: J1600, to: J2560 },
   { name: 'jump-2560-off', from: J2560, to: J1600 },
+  // within one layout step of the table (`Home.module.css`): 70.1 → 73.9 rem page width
+  { name: 'jump-inrow', from: { width: 1440, height: 900 }, to: { width: 1500, height: 900 } },
+  { name: 'jump-inrow-back', from: { width: 1500, height: 900 }, to: { width: 1440, height: 900 } },
   { name: 'drag-1280', from: D1280, to: { width: 1580, height: 800 }, steps: 30 },
   {
     name: 'drag-1440',
@@ -930,6 +938,39 @@ async function stepDiag(c: Ctx) {
   };
   const file = `${OUT}/${LABEL}-stepdiag-${RATE}x.json`;
   writeFileSync(file, JSON.stringify(out, null, 2));
+  console.log(`written ${file}`);
+}
+
+/** LF_CROSS: the drag's 10 px steps from 1280 px, one trace each, up to and including the first crossing step. */
+async function crossDiag(c: Ctx) {
+  const { page, cdp } = c;
+  const from = { width: 1280, height: 800 };
+  await startAt(page, from);
+  const probe = () =>
+    page.evaluate(() => {
+      const p = document.querySelector('[data-testid="home-grid"]')?.previousElementSibling;
+      return p ? getComputedStyle(p).outlineOffset : '';
+    });
+  const steps: Record<string, unknown>[] = [];
+  let before = await probe();
+  for (let w = from.width + 10; w <= 1580; w += 10) {
+    await startTrace(cdp);
+    await page.setViewportSize({ width: w, height: from.height });
+    await twoFrames(page);
+    // and what follows within 600 ms (the packer's own frames)
+    await page.waitForTimeout(600);
+    const { trace } = knockTrace(await readTraceEvents(cdp));
+    const after = await probe();
+    const frameElements = await page.evaluate(
+      () => document.querySelector('[data-view]')?.querySelectorAll('*').length ?? 0,
+    );
+    steps.push({ width: w, crossed: after !== before, probe: after, frameElements, ...trace });
+    if (after !== before) break;
+    before = after;
+    await page.waitForTimeout(300);
+  }
+  const file = `${OUT}/${LABEL}-cross-${RATE}x.json`;
+  writeFileSync(file, JSON.stringify(steps, null, 2));
   console.log(`written ${file}`);
 }
 
@@ -1812,6 +1853,7 @@ async function run(page: Page) {
   if (SHOTS) return shots(page, SHOTS);
   if (KNOCK) return knockRun(c, list);
   if (STEPDIAG) return stepDiag(c);
+  if (CROSS) return crossDiag(c);
   if (STALE) {
     const diag: Record<string, unknown[]> = {};
     for (let r = 0; r < RUNS; r++) {

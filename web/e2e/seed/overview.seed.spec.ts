@@ -274,8 +274,8 @@ test.describe('overview – head and frame', () => {
     await expect(head.getByRole('button', { name: 'Cockpit' })).toBeVisible();
   });
 
-  for (const width of [1280, 1920])
-    test(`desktop ${width}: greeting and content share the left edge, head and content the right one, centred under the bar`, async ({
+  for (const width of [1280, 1440, 1920])
+    test(`desktop ${width}: search, greeting and content share the left edge, head and content end together at the bar's end`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 1080 });
@@ -304,16 +304,18 @@ test.describe('overview – head and frame', () => {
             : Math.max(...tools.map((e) => e.getBoundingClientRect().right)),
           gridEnd: document.querySelector('[data-testid="home-grid"]')!.getBoundingClientRect()
             .right,
+          rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
         };
       });
-      // The overview's frame takes the width of its layout step (`home/Home.module.css`) and stands centred under the
-      // bar: greeting, strip, agenda and grid share its left edge, head and grid its right one.
-      for (const key of ['title', 'strip', 'agenda'] as const)
-        expect(Math.abs(edges[key] - edges.grid), `left edge: ${key}`).toBeLessThanOrEqual(1);
+      for (const key of ['title', 'strip', 'agenda', 'grid'] as const)
+        expect(Math.abs(edges[key] - edges.search), `left edge: ${key}`).toBeLessThanOrEqual(1);
+      // The frame takes the width of its layout step (`home/Home.module.css`), left aligned: head and grid end together,
+      // at most at the bar's end; the rows are tuned so that at these windows they end within 0.5 rem of it.
       expect(Math.abs(edges.gridEnd - edges.headEnd), 'right edge: head').toBeLessThanOrEqual(1);
+      expect(edges.gridEnd, 'content within the bar').toBeLessThanOrEqual(edges.barEnd + 1);
       expect(
-        Math.abs(edges.grid - edges.search - (edges.barEnd - edges.gridEnd)),
-        'centred under the bar',
-      ).toBeLessThanOrEqual(1);
+        edges.barEnd - edges.gridEnd,
+        'right edge: content near the bar end',
+      ).toBeLessThanOrEqual(0.5 * edges.rem + 1);
     });
 });

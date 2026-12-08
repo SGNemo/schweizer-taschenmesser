@@ -8,7 +8,8 @@
   flex: 1 0 auto;
   min-width: 0;
   width: 100%;
-  margin-inline: auto;
+  /* Left aligned: greeting, strip, agenda and grid start at the search field's edge. */
+  margin-inline: 0 auto;
   /* One column, below every step. */
   --cols: 1;
   --span-m: 1;
@@ -19,6 +20,7 @@
    takes no step of the table but the first (two columns from 44 rem). */
 .calm {
   max-width: var(--page-reading);
+  margin-inline: auto;
 }
 /* The frame of the overview and the cockpit (`Home.tsx`): the standard rows of the table. `--step-gap`: the gap the frame's width is counted with, the grid's own (`.cockpit`, `.dense` set it on the grid). */
 .steps {
@@ -102,8 +104,10 @@
    and the width probe's step (`--probe-step`, one distinct value per row: the packer re-reads columns and spans only
    when it changes, `masonry.ts`). A row's threshold is its width at the default gap (1.5 rem). Rows ascend; the last
    one that matches wins. To add or remove a row, add or remove one rule here (`probeSteps.test.ts` pins the rules).
-   Standard card widths: A = (70rem − 2 × 1.5rem) / 3 = 22.3333rem, B = 26rem, C = 30rem,
-   D = (100rem − 3 × 1.5rem) / 4 = 23.875rem. Dense: w_d = (56rem − 2 × 0.5rem) / 3 = 18.3333rem, E = (100rem − 4 × 0.5rem) / 5 = 19.6rem. */
+   Standard rows are tuned to the usual windows: the page container is 60.4 / 65.6 / 70.1 / 75.9 / 99.1 rem wide at a
+   1280 / 1366 / 1440 / 1536 / 1920 px window, so there the overview is as wide as the page within 0.5 rem. Card widths:
+   (2) 22.3333 · 26 · 29.25 · 32rem, (3) 22.3333 · 24.1667 · 25.6667 · 27.3333rem, (4) 22.3333 · 23.625rem.
+   Dense: w_d = (56rem − 2 × 0.5rem) / 3 = 18.3333rem, E = (99rem − 4 × 0.5rem) / 5 = 19.4rem. */
 
 /* Below the first row, as before: one fluid column, two fluid columns from 44 rem (also the calm view). */
 @container page (min-width: 44rem) {
@@ -113,7 +117,7 @@
     --probe-step: 1px;
   }
 }
-/* (2, A) */
+/* (2, 22.3333rem) */
 @container page (min-width: 46.1667rem) {
   .steps {
     width: calc(2 * 22.3333rem + var(--step-gap));
@@ -123,7 +127,7 @@
     --probe-step: 2px;
   }
 }
-/* (2, B) */
+/* (2, 26rem) */
 @container page (min-width: 53.5rem) {
   .steps {
     width: calc(2 * 26rem + var(--step-gap));
@@ -133,54 +137,84 @@
     --probe-step: 3px;
   }
 }
-/* (2, C) */
-@container page (min-width: 61.5rem) {
+/* (2, 29.25rem) */
+@container page (min-width: 60rem) {
   .steps {
-    width: calc(2 * 30rem + var(--step-gap));
+    width: calc(2 * 29.25rem + var(--step-gap));
     --cols: 2;
     --span-m: 2;
     --span-l: 1 / -1;
     --probe-step: 4px;
   }
 }
-/* (3, A) */
+/* (2, 32rem) */
+@container page (min-width: 65.5rem) {
+  .steps {
+    width: calc(2 * 32rem + var(--step-gap));
+    --cols: 2;
+    --span-m: 2;
+    --span-l: 1 / -1;
+    --probe-step: 5px;
+  }
+}
+/* (3, 22.3333rem) */
 @container page (min-width: 70rem) {
   .steps {
     width: calc(3 * 22.3333rem + 2 * var(--step-gap));
     --cols: 3;
     --span-m: 2;
     --span-l: span 2;
-    --probe-step: 5px;
-  }
-}
-/* (3, B) */
-@container page (min-width: 81rem) {
-  .steps {
-    width: calc(3 * 26rem + 2 * var(--step-gap));
-    --cols: 3;
-    --span-m: 2;
-    --span-l: span 2;
     --probe-step: 6px;
   }
 }
-/* (4, A) */
+/* (3, 24.1667rem) */
+@container page (min-width: 75.5rem) {
+  .steps {
+    width: calc(3 * 24.1667rem + 2 * var(--step-gap));
+    --cols: 3;
+    --span-m: 2;
+    --span-l: span 2;
+    --probe-step: 7px;
+  }
+}
+/* (3, 25.6667rem) */
+@container page (min-width: 80rem) {
+  .steps {
+    width: calc(3 * 25.6667rem + 2 * var(--step-gap));
+    --cols: 3;
+    --span-m: 2;
+    --span-l: span 2;
+    --probe-step: 8px;
+  }
+}
+/* (3, 27.3333rem) */
+@container page (min-width: 85rem) {
+  .steps {
+    width: calc(3 * 27.3333rem + 2 * var(--step-gap));
+    --cols: 3;
+    --span-m: 2;
+    --span-l: span 2;
+    --probe-step: 9px;
+  }
+}
+/* (4, 22.3333rem) */
 @container page (min-width: 93.8333rem) {
   .steps {
     width: calc(4 * 22.3333rem + 3 * var(--step-gap));
     --cols: 4;
     --span-m: 2;
     --span-l: span 2;
-    --probe-step: 7px;
+    --probe-step: 10px;
   }
 }
-/* (4, D) */
-@container page (min-width: 100rem) {
+/* (4, 23.625rem) */
+@container page (min-width: 99rem) {
   .steps {
-    width: calc(4 * 23.875rem + 3 * var(--step-gap));
+    width: calc(4 * 23.625rem + 3 * var(--step-gap));
     --cols: 4;
     --span-m: 2;
     --span-l: span 2;
-    --probe-step: 8px;
+    --probe-step: 11px;
   }
 }
 /* Dense (cockpit): two fluid columns from 36 rem, as before; then its own rows. */
@@ -189,7 +223,7 @@
     --cols: 2;
     --span-m: 1;
     --span-l: 1 / -1;
-    --probe-step: 11px;
+    --probe-step: 21px;
   }
 }
 /* (2, w_d) */
@@ -199,7 +233,7 @@
     --cols: 2;
     --span-m: 2;
     --span-l: 1 / -1;
-    --probe-step: 12px;
+    --probe-step: 22px;
   }
 }
 /* (3, w_d) */
@@ -209,7 +243,7 @@
     --cols: 3;
     --span-m: 2;
     --span-l: span 2;
-    --probe-step: 13px;
+    --probe-step: 23px;
   }
 }
 /* (4, w_d) */
@@ -219,7 +253,7 @@
     --cols: 4;
     --span-m: 2;
     --span-l: span 2;
-    --probe-step: 14px;
+    --probe-step: 24px;
   }
 }
 /* (5, w_d) */
@@ -229,17 +263,17 @@
     --cols: 5;
     --span-m: 2;
     --span-l: span 2;
-    --probe-step: 15px;
+    --probe-step: 25px;
   }
 }
-/* (5, E): a 100 rem panel is filled. */
-@container page (min-width: 100rem) {
+/* (5, E): a 99 rem panel is filled. */
+@container page (min-width: 99rem) {
   .stepsDense {
-    width: calc(5 * 19.6rem + 4 * var(--step-gap));
+    width: calc(5 * 19.4rem + 4 * var(--step-gap));
     --cols: 5;
     --span-m: 2;
     --span-l: span 2;
-    --probe-step: 16px;
+    --probe-step: 26px;
   }
 }
 /* (6, w_d) */
@@ -249,7 +283,7 @@
     --cols: 6;
     --span-m: 2;
     --span-l: span 2;
-    --probe-step: 17px;
+    --probe-step: 27px;
   }
 }
 /* ══ end of the layout steps ══════════════════════════════════════════════════════════════════════════════════════ */
