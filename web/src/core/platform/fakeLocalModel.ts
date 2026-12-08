@@ -1,6 +1,7 @@
 /**
- * Stand-in for the native local model in tests and E2E builds: a scripted answer, a tiny "download".
- * Invented values only; it never touches the disk.
+ * Stand-in for the native local model in tests and E2E builds: a scripted answer, a tiny "download"
+ * that keeps a part when it is aborted and resumes it like the shell. Invented values only; it never
+ * touches the disk.
  */
 import type {
   LocalGenerateRequest,
@@ -19,7 +20,14 @@ export interface FakeLocalModelOptions {
   gpu?: boolean;
   /** Make the next download fail with this code. */
   downloadError?: string;
+  /** Free space on the "models volume"; default 200 GB. Downloads follow the shell's `no-space` rule. */
+  freeBytes?: number;
+  /** Pause between the download's progress steps (ms), so a test can pause it; default none. */
+  stepMs?: number;
 }
+
+/** Head room the shell keeps free on the volume (`local_llm.rs`, `SPACE_RESERVE`). */
+const SPACE_RESERVE = 200 * 1024 ** 2;
 
 export interface FakeLocalModel extends LocalModelService {
   /** Every request seen, in order (tests assert on prompt and grammar). */
@@ -29,6 +37,9 @@ export interface FakeLocalModel extends LocalModelService {
 
 export function createFakeLocalModel(options: FakeLocalModelOptions = {}): FakeLocalModel {
   const models = [...(options.models ?? [])];
+  /** Unfinished downloads: file → bytes already "on disk". */
+  const partials = new Map<string, number>();
+  const freeBytes = options.freeBytes ?? 200 * 1024 ** 3;
   let loaded: { file: string; info: LocalModelInfo } | undefined;
   const requests: LocalGenerateRequest[] = [];
   const downloads: string[] = [];
@@ -64,18 +75,31 @@ export function createFakeLocalModel(options: FakeLocalModelOptions = {}): FakeL
             : []),
         ],
         folder: '/beispiel/daten/models',
+        freeBytes,
+        partials: [...partials].map(([file, bytes]) => ({ file, bytes })),
       };
     },
     async download(spec, onProgress, signal) {
       if (options.downloadError) throw new Error(options.downloadError);
+      const part = partials.get(spec.file) ?? 0;
+      const have = part > spec.bytes ? 0 : part;
+      if (freeBytes < spec.bytes - have + SPACE_RESERVE) throw new Error('no-space');
       downloads.push(spec.file);
+      let done = have;
       for (const step of [0, 0.5, 1]) {
-        if (signal?.aborted) throw new Error('cancelled');
-        onProgress(Math.round(spec.bytes * step), spec.bytes);
+        if (options.stepMs) await new Promise((r) => setTimeout(r, options.stepMs));
+        if (signal?.aborted) {
+          partials.set(spec.file, done); // the part stays, like the shell's `.part`
+          throw new Error('cancelled');
+        }
+        done = have + Math.round((spec.bytes - have) * step);
+        onProgress(done, spec.bytes);
       }
+      partials.delete(spec.file);
       models.push({ file: spec.file, bytes: spec.bytes });
     },
     async remove(file) {
+      partials.delete(file);
       const i = models.findIndex((m) => m.file === file);
       if (i >= 0) models.splice(i, 1);
       if (loaded?.file === file) loaded = undefined;

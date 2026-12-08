@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "Sizes from the Hugging Face file listing (2026-10-05). `sha256: null` = not pinned: the download stays locked until `node scripts/ai-model-catalogue.mjs` (needs network access to huggingface.co) has filled `sha256` and `revision`. Licences: those of the base models, read from their Hugging Face metadata.",
+  "note": "Sizes from the Hugging Face file listing (2026-10-05). `sha256: null` = not pinned: the download stays locked until `node scripts/ai-model-catalogue.mjs` (needs network access to huggingface.co) has filled `sha256` and `revision`. Licences: those of the base models, read from their Hugging Face metadata. `german` is an estimate from the language coverage stated in the model cards and the model size, not measured.",
   "models": [
     {
       "id": "qwen3.5-4b",
@@ -18,7 +18,10 @@
         "name": "Apache License 2.0",
         "url": "https://www.apache.org/licenses/LICENSE-2.0"
       },
-      "ramGb": 4
+      "ramGb": 4,
+      "german": "good",
+      "purpose": ["chat", "entry"],
+      "promptCache": false
     },
     {
       "id": "qwen3-4b",
@@ -36,7 +39,10 @@
         "name": "Apache License 2.0",
         "url": "https://www.apache.org/licenses/LICENSE-2.0"
       },
-      "ramGb": 4
+      "ramGb": 4,
+      "german": "good",
+      "purpose": ["chat", "entry"],
+      "promptCache": true
     },
     {
       "id": "phi-4-mini",
@@ -54,7 +60,10 @@
         "name": "MIT License",
         "url": "https://opensource.org/license/mit"
       },
-      "ramGb": 4
+      "ramGb": 4,
+      "german": "ok",
+      "purpose": ["chat", "entry"],
+      "promptCache": true
     },
     {
       "id": "ministral-3-3b",
@@ -72,7 +81,9 @@
         "name": "Apache License 2.0",
         "url": "https://www.apache.org/licenses/LICENSE-2.0"
       },
-      "ramGb": 3
+      "ramGb": 3,
+      "german": "good",
+      "purpose": ["chat"]
     },
     {
       "id": "smollm3-3b",
@@ -90,7 +101,9 @@
         "name": "Apache License 2.0",
         "url": "https://www.apache.org/licenses/LICENSE-2.0"
       },
-      "ramGb": 3
+      "ramGb": 3,
+      "german": "ok",
+      "purpose": ["chat"]
     },
     {
       "id": "gemma-4-e4b",
@@ -108,7 +121,9 @@
         "name": "Apache License 2.0",
         "url": "https://www.apache.org/licenses/LICENSE-2.0"
       },
-      "ramGb": 6
+      "ramGb": 6,
+      "german": "good",
+      "purpose": ["chat"]
     },
     {
       "id": "qwen3.5-2b",
@@ -126,7 +141,10 @@
         "name": "Apache License 2.0",
         "url": "https://www.apache.org/licenses/LICENSE-2.0"
       },
-      "ramGb": 2
+      "ramGb": 2,
+      "german": "ok",
+      "purpose": ["chat", "light"],
+      "promptCache": false
     },
     {
       "id": "qwen3.5-0.8b",
@@ -144,7 +162,10 @@
         "name": "Apache License 2.0",
         "url": "https://www.apache.org/licenses/LICENSE-2.0"
       },
-      "ramGb": 1
+      "ramGb": 1,
+      "german": "basic",
+      "purpose": ["light"],
+      "promptCache": false
     },
     {
       "id": "qwen3-1.7b",
@@ -162,7 +183,9 @@
         "name": "Apache License 2.0",
         "url": "https://www.apache.org/licenses/LICENSE-2.0"
       },
-      "ramGb": 3
+      "ramGb": 3,
+      "german": "basic",
+      "purpose": ["light"]
     }
   ]
 }

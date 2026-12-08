@@ -11,6 +11,22 @@ import { noLocalModel } from '../localModel';
 type ProgressEvent = { event: 'progress'; data: { done: number; total: number } };
 type TokenEvent = { event: 'piece'; data: { text: string } };
 
+/** `llm_status` as Rust sends it: optional fields arrive as `null`. */
+type RawStatus = Omit<LocalModelStatus, 'freeBytes' | 'partials'> & {
+  freeBytes?: number | null;
+  partials?: LocalModelStatus['partials'] | null;
+};
+
+/** `null` → missing, so the rest of the app only sees `undefined` for "not known". */
+function toStatus(raw: RawStatus): LocalModelStatus {
+  const { freeBytes, partials, ...rest } = raw;
+  return {
+    ...rest,
+    ...(freeBytes != null ? { freeBytes } : {}),
+    ...(partials != null ? { partials } : {}),
+  };
+}
+
 /** Rust errors arrive as plain strings (`checksum`, `network`, …); keep them as the message. */
 const asError = (e: unknown): Error => (e instanceof Error ? e : new Error(String(e)));
 
@@ -19,7 +35,7 @@ export function createLocalModel(supported: boolean): LocalModelService {
   if (!supported) return noLocalModel;
   return {
     supported: true,
-    status: () => invoke<LocalModelStatus>('llm_status'),
+    status: () => invoke<RawStatus>('llm_status').then(toStatus),
     async download(spec, onProgress, signal) {
       assertNetworkAllowed(new URL(spec.url).host, 'download');
       const channel = new Channel<ProgressEvent>();

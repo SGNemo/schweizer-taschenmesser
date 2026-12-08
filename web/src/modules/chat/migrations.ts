@@ -15,4 +15,6 @@ export const migrations: ModuleManifest['migrations'] = {
   // Attached data only to its own engine: questions gained the optional `contextEngine`. Nothing is written, as for
   // version 2 (absent reads as `local`).
   5: () => Promise.resolve(),
+  // Models hub: threads gained the optional `localModel` (catalogue id). Nothing is written, as for version 2.
+  6: () => Promise.resolve(),
 };

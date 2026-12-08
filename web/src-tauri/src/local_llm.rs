@@ -104,6 +104,50 @@ pub fn list_models(dir: &Path) -> Vec<ModelFile> {
     out
 }
 
+/// Unfinished downloads in `dir`: every `<name>.gguf.part`, listed as `<name>.gguf` with the bytes
+/// already on disk (a second download of the same file resumes from there).
+pub fn list_partials(dir: &Path) -> Vec<ModelFile> {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut out: Vec<ModelFile> = entries
+        .filter_map(|e| e.ok())
+        .filter_map(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            let file = name.strip_suffix(".part")?;
+            let meta = e.metadata().ok()?;
+            (valid_file_name(file) && meta.is_file()).then(|| ModelFile {
+                file: file.to_owned(),
+                bytes: meta.len(),
+            })
+        })
+        .collect();
+    out.sort_by(|a, b| a.file.cmp(&b.file));
+    out
+}
+
+/// Head room a download leaves on the volume (the OS and the app need some to keep working).
+const SPACE_RESERVE: u64 = 200 * 1024 * 1024;
+
+/// Bytes a download of `total` still has to write when `have` bytes are already in its `.part`
+/// (a part larger than the file is thrown away by the download, which then starts over).
+pub fn remaining_bytes(total: u64, have: u64) -> u64 {
+    if have > total {
+        total
+    } else {
+        total - have
+    }
+}
+
+/// Whether a download that still has to write `remaining` bytes fits: `free` must leave the
+/// reserve. Unknown free space lets it go ahead (the size and checksum check stays the gate).
+pub fn has_room(free: Option<u64>, remaining: u64) -> bool {
+    match free {
+        Some(free) => free >= remaining.saturating_add(SPACE_RESERVE),
+        None => true,
+    }
+}
+
 #[cfg(feature = "local-llm")]
 mod real {
     use super::*;
@@ -167,6 +211,10 @@ mod real {
         loaded: Option<Loaded>,
         devices: Vec<local_llm::BackendDevice>,
         folder: Option<String>,
+        /// Free space on the volume of the models folder; `None` when it cannot be read.
+        free_bytes: Option<u64>,
+        /// Unfinished downloads (`<name>.gguf.part`) as `<name>.gguf` with the bytes so far.
+        partials: Vec<ModelFile>,
     }
 
     #[derive(Serialize, Clone)]
@@ -210,6 +258,10 @@ mod real {
             models: folder.as_deref().map(list_models).unwrap_or_default(),
             loaded,
             devices,
+            free_bytes: folder
+                .as_deref()
+                .and_then(crate::exchange_files::free_bytes),
+            partials: folder.as_deref().map(list_partials).unwrap_or_default(),
             folder: folder.map(|d| d.display().to_string()),
         })
     }
@@ -222,7 +274,18 @@ mod real {
         on_event: Channel<ProgressEvent>,
     ) -> Result<(), String> {
         check_spec(&spec).map_err(str::to_owned)?;
-        let dest = dir(&app)?.join(&spec.file);
+        let models = dir(&app)?;
+        let dest = models.join(&spec.file);
+        // Enough room for what is still missing (the `.part` stays either way)?
+        let have = std::fs::metadata(models.join(format!("{}.part", spec.file)))
+            .map(|m| m.len())
+            .unwrap_or(0);
+        if !has_room(
+            crate::exchange_files::free_bytes(&models),
+            remaining_bytes(spec.bytes, have),
+        ) {
+            return Err("no-space".into());
+        }
         let cancel = Arc::new(AtomicBool::new(false));
         {
             let mut slot = state.downloading.lock().map_err(|_| "internal")?;
@@ -426,6 +489,8 @@ mod real {
         loaded: Option<()>,
         devices: Vec<()>,
         folder: Option<String>,
+        free_bytes: Option<u64>,
+        partials: Vec<ModelFile>,
     }
 
     #[derive(Serialize, Clone)]
@@ -450,6 +515,8 @@ mod real {
             loaded: None,
             devices: Vec::new(),
             folder: models_dir(&app).map(|d| d.display().to_string()),
+            free_bytes: None,
+            partials: Vec::new(),
         })
     }
 
@@ -566,5 +633,48 @@ mod tests {
             }]
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn lists_partial_downloads_by_their_model_name() {
+        let dir = std::env::temp_dir().join(format!("nemo-partials-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("b.gguf.part"), vec![0u8; 7]).unwrap();
+        std::fs::write(dir.join("a.gguf.part"), vec![0u8; 3]).unwrap();
+        std::fs::write(dir.join("done.gguf"), vec![0u8; 9]).unwrap();
+        std::fs::write(dir.join("other.bin.part"), vec![0u8; 2]).unwrap();
+        std::fs::write(dir.join(".gguf.part"), vec![0u8; 2]).unwrap();
+        std::fs::create_dir_all(dir.join("folder.gguf.part")).unwrap();
+        assert_eq!(
+            list_partials(&dir),
+            vec![
+                ModelFile {
+                    file: "a.gguf".into(),
+                    bytes: 3
+                },
+                ModelFile {
+                    file: "b.gguf".into(),
+                    bytes: 7
+                }
+            ]
+        );
+        assert!(list_partials(&dir.join("missing")).is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn checks_the_room_for_the_missing_bytes() {
+        const MIB: u64 = 1024 * 1024;
+        assert_eq!(remaining_bytes(1000, 0), 1000);
+        assert_eq!(remaining_bytes(1000, 400), 600);
+        assert_eq!(remaining_bytes(1000, 1000), 0);
+        // a part larger than the file is discarded: the whole file is missing again
+        assert_eq!(remaining_bytes(1000, 1500), 1000);
+        assert!(has_room(None, u64::MAX));
+        assert!(has_room(Some(1000 * MIB), 800 * MIB));
+        assert!(!has_room(Some(1000 * MIB - 1), 800 * MIB));
+        assert!(has_room(Some(200 * MIB), 0));
+        assert!(!has_room(Some(u64::MAX - 1), u64::MAX));
     }
 }

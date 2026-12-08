@@ -46,6 +46,8 @@ const PAGES = [
   '/library',
   '/library/todos',
   '/tools',
+  '/models',
+  '/chat/models',
   '/settings',
   '/settings/appearance',
   '/settings/security',

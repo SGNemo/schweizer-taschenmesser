@@ -24,3 +24,11 @@
 ## Chat playground (profiles, LoRA)
 
 - **Personal profiles for the built-in model (2026-12-08):** a profile (base model, instructions, examples, parameters, module data preset) is a different way to build the local prompt, no training; PC only, bound to the local engine (never the router), no Android runtime – the phone keeps online models. Code waits for the new model management. LoRA training (stage 2) is not decided: repeat the prototype on the maintainer's PC with real examples first. Open: whether profiles sync between the user's devices. Concept, feasibility, numbers: [features/chat-playground.md](../features/chat-playground.md).
+
+## Models page (2026-12-08, `feat/models-hub`)
+
+- **Own page, not a dialog over the chat:** the comparison needs width, the download consent would be a dialog in a dialog, and a running download stays visible while you move around. One component, mounted twice: `/models` (core) and `/chat/models` (the chat supplies `onUse`).
+- **Model per chat = thread field `localModel`** (catalogue id, not a file, so it survives sync). Not installed on this device: the device default answers. Choosing for a chat never changes the device default, which keeps driving the entry stage.
+- **Device fit:** rules in `core/ai/local/fit.ts`. `german` in the catalogue is an estimate from the model cards until measured. Speed is "estimated" until a real answer stored tokens/second for that file on this device (`recordLocalSpeed`); `promptCache` comes from the eval table.
+- **Downloads:** pause = cancel that keeps the `.part`; the shell refuses with `no-space` below remaining + 200 MiB; still one download at a time.
+- **Not in this package:** compare + trial question, catalogue extension + own GGUF file, Android runtime (the built-in model is not built for Android; the page lists light models read-only there).

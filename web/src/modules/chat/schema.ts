@@ -13,6 +13,11 @@ export const threadSchema = z.object({
   pinned: z.boolean().default(false),
   archived: z.boolean().default(false),
   engine: engineSchema.default('router'),
+  /**
+   * Built-in model of this chat (catalogue id, not the file name, so it means the same on every
+   * device). Used where it is installed; elsewhere, or absent, the device's chosen model answers.
+   */
+  localModel: z.string().max(60).optional(),
   /** Own instruction for this chat, added to the standard one. */
   systemPrompt: z.string().optional(),
   /**

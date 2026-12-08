@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { localModelGap } from '@/core/ai/local/availability';
+import { readRamBytes } from '@/core/ai/local/device';
 import {
   findModelByFile,
   isVerifiable,
@@ -19,7 +21,8 @@ import { BUILD_CHANNEL } from '@/core/update/buildInfo';
 import { STABLE_RELEASE_PAGE } from '@/core/update/github';
 import { tAi } from '@/strings.ai';
 import { tHelp } from '@/strings.help';
-import { Badge, Button, Dialog, SettingRow, SettingsGroup, Switch } from '@/ui';
+import { Badge, Button, SettingRow, SettingsGroup, Switch } from '@/ui';
+import { ConsentDialog } from '../models/ConsentDialog';
 import { PendingSection } from './SettingsLayout';
 import styles from './settings.module.css';
 
@@ -32,15 +35,10 @@ function useRecommendedProfile(): 'standard' | 'light' | undefined {
   const [profile, setProfile] = useState<'standard' | 'light' | undefined>();
   useEffect(() => {
     let alive = true;
-    const system = getPlatform().system;
-    if (!system.supported) return;
-    void system
-      .info()
-      .then(
-        (info) =>
-          alive && setProfile(info.memory.totalBytes >= 12 * 1024 ** 3 ? 'standard' : 'light'),
-      )
-      .catch(() => undefined);
+    void readRamBytes().then(
+      (ram) =>
+        alive && ram !== undefined && setProfile(ram >= 12 * 1024 ** 3 ? 'standard' : 'light'),
+    );
     return () => {
       alive = false;
     };
@@ -62,57 +60,6 @@ function suggestedModels(
   return (fit.length > 0 ? fit : usable).slice(0, 3);
 }
 
-function Consent({
-  model,
-  onConfirm,
-  onClose,
-}: {
-  model: CatalogueModel & { sha256: string };
-  onConfirm: () => void;
-  onClose: () => void;
-}) {
-  const c = l.consent;
-  return (
-    <Dialog
-      open
-      onClose={onClose}
-      title={c.title(model.label)}
-      footer={
-        <>
-          <Button onClick={onClose}>{l.cancel}</Button>
-          <Button
-            variant="primary"
-            onClick={onConfirm}
-            data-autofocus
-            data-testid="local-consent-confirm"
-          >
-            {c.confirm}
-          </Button>
-        </>
-      }
-    >
-      <p>{c.intro}</p>
-      <dl className={styles.facts} data-testid="local-consent">
-        <dt>{c.size}</dt>
-        <dd>{l.size(gb(model.bytes))}</dd>
-        <dt>{c.source}</dt>
-        <dd>
-          huggingface.co/{model.repo} · {model.file}
-        </dd>
-        <dt>{c.checksum}</dt>
-        <dd className={styles.mono}>{model.sha256}</dd>
-        <dt>{c.license}</dt>
-        <dd>
-          <a href={model.license.url} target="_blank" rel="noreferrer">
-            {model.license.name}
-          </a>
-        </dd>
-      </dl>
-      <p>{c.verify}</p>
-    </Dialog>
-  );
-}
-
 /** Settings → KI → Lokales Modell: status, choice, download with consent, load, test. */
 export function LocalModelSection({
   models = LOCAL_MODELS,
@@ -120,6 +67,7 @@ export function LocalModelSection({
   models?: readonly CatalogueModel[];
 }) {
   const prefs = useLocalPrefs();
+  const navigate = useNavigate();
   const { status, busy, progress, error, refresh, download, cancelDownload, remove, load, unload } =
     useLocalModel();
   const recommended = useRecommendedProfile();
@@ -190,6 +138,11 @@ export function LocalModelSection({
 
   return (
     <SettingsGroup id="ai-local" title={l.title} description={l.description} hint={tHelp.aiLocal}>
+      <SettingRow id="ai-local--models" label={tAi.models.title} description={tAi.models.intro}>
+        <Button onClick={() => void navigate('/models')} data-testid="local-open-models">
+          {tAi.models.open}
+        </Button>
+      </SettingRow>
       <section aria-labelledby="ai-local-next" data-testid="local-next">
         <h3 id="ai-local-next">{l.next.title}</h3>
         {downloading ? (
@@ -284,7 +237,7 @@ export function LocalModelSection({
       </SettingRow>
       {error ? (
         <p role="alert" className={styles.error} data-testid="local-error">
-          {l.errors[error] ?? l.errors.fallback}
+          {tAi.models.errors[error] ?? l.errors[error] ?? l.errors.fallback}
         </p>
       ) : null}
 
@@ -401,8 +354,10 @@ export function LocalModelSection({
       </SettingRow>
 
       {asking ? (
-        <Consent
+        <ConsentDialog
           model={asking}
+          freeBytes={status.freeBytes}
+          partBytes={status.partials?.find((p) => p.file === asking.file)?.bytes}
           onClose={() => setAsking(undefined)}
           onConfirm={() => {
             const model = asking;

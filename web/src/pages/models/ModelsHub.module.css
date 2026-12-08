@@ -1,0 +1,220 @@
+/* Models page (`ModelsHub`): one column of sections; the cards in a grid that falls to one column on a phone. */
+.hub {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch);
+  align-self: flex-start;
+  color: var(--text);
+}
+
+.intro {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.error {
+  margin: 0;
+  color: var(--danger);
+}
+
+/* Device strip: the facts as one wrapping row of short items. */
+.device {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.deviceTitle {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.muted {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Filters: a label over each single choice; they wrap side by side on a wide screen. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  align-items: flex-end;
+}
+.filterGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.filterSwitch {
+  flex-basis: 100%;
+}
+.filterLabel {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.section h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A model card: head (name + badges), lines, actions at the foot. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  height: 100%;
+}
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.cardTitle {
+  margin: 0;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.strength {
+  margin: 0;
+}
+.meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+/* "Details" reads as a button: a chevron that turns when open, the full touch height. */
+.details summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch);
+  cursor: pointer;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.details summary::-webkit-details-marker {
+  display: none;
+}
+.details summary svg {
+  transition: transform var(--dur) var(--ease);
+}
+.details[open] summary svg {
+  transform: rotate(180deg);
+}
+.details p {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.state {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  /* Pinned to the card's foot like `.actions`: the buttons of one grid row line up. */
+  margin: auto 0 0;
+  font-size: var(--text-sm);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+/* Ollama panel rows: the model name beside its action, wrapping under it on a narrow screen. */
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--touch);
+}
+.rowName {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mono {
+  font-family: var(--font-mono);
+}
+.steps {
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}

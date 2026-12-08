@@ -89,6 +89,18 @@
       "colouredAboveFold": 1,
       "signatureBlocks": 0
     },
+    "d1920--chat-models": {
+      "height": 2000,
+      "buttons": 42,
+      "links": 19,
+      "icons": 64,
+      "firstScreenActions": 55,
+      "borders": 0,
+      "shadows": 0,
+      "surfaceLanguages": 0,
+      "colouredAboveFold": 8,
+      "signatureBlocks": 0
+    },
     "d1920--clock": {
       "height": 1080,
       "buttons": 33,
@@ -723,6 +735,18 @@
       "shadows": 0,
       "surfaceLanguages": 0,
       "colouredAboveFold": 1,
+      "signatureBlocks": 0
+    },
+    "p412--chat-models": {
+      "height": 3375,
+      "buttons": 29,
+      "links": 6,
+      "icons": 39,
+      "firstScreenActions": 25,
+      "borders": 0,
+      "shadows": 0,
+      "surfaceLanguages": 0,
+      "colouredAboveFold": 2,
       "signatureBlocks": 0
     },
     "p412--clock": {

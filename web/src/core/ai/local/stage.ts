@@ -4,9 +4,9 @@ import type { LocalStage } from '../write/stages';
 import { parseAnswer } from './answer';
 import { findModelByFile } from './catalogue';
 import { buildGrammar } from './grammar';
-import { getLocalPrefs } from './prefs';
+import { getLocalPrefs, recordLocalSpeed } from './prefs';
 import { formatChat, systemPrompt, userMessage } from './prompts/v1';
-import { ensureLoaded, localStageReady } from './state';
+import { localStageReady, withLocalModel } from './state';
 
 /** Longest answer the grammar allows is a few hundred tokens; 8 ops × ~50 tokens. */
 const MAX_TOKENS = 480;
@@ -24,17 +24,21 @@ export function createLocalStage(): LocalStage {
       const writable = writableModules(ctx.manifests);
       if (!entry || writable.length === 0) return undefined;
       try {
-        if (!(await ensureLoaded())) return undefined;
-        const prompt = formatChat(
-          entry.template,
-          systemPrompt(writable),
-          userMessage(text, ctx.today),
-        );
-        const result = await getPlatform().localModel.generate(
-          { prompt, grammar: buildGrammar(writable), maxTokens: MAX_TOKENS },
-          { signal: ctx.signal },
-        );
-        return result.stop === 'done' ? parseAnswer(result.text) : undefined;
+        return await withLocalModel(undefined, async () => {
+          if (ctx.signal?.aborted) return undefined;
+          const prompt = formatChat(
+            entry.template,
+            systemPrompt(writable),
+            userMessage(text, ctx.today),
+          );
+          const result = await getPlatform().localModel.generate(
+            { prompt, grammar: buildGrammar(writable), maxTokens: MAX_TOKENS },
+            { signal: ctx.signal },
+          );
+          if (result.stop !== 'done') return undefined;
+          recordLocalSpeed(entry.file, result);
+          return parseAnswer(result.text);
+        });
       } catch {
         return undefined;
       }

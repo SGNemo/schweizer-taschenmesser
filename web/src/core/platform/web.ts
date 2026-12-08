@@ -193,7 +193,8 @@ function e2eKind(): PlatformKind {
 
 /**
  * E2E builds posing as desktop only, opt-in per test (`localStorage.__tmLocalModel`): `ready` = a build
- * with the model (fake download), `build` = a build without it. Anything else keeps the browser's answer.
+ * with the model (fake download), `tight` = the same with only 1 GB free on the models volume, `build`
+ * = a build without it. Anything else keeps the browser's answer.
  */
 function e2eLocalModel(): LocalModelService {
   let mode: string | null = null;
@@ -203,6 +204,7 @@ function e2eLocalModel(): LocalModelService {
     // Storage blocked: no model.
   }
   if (mode === 'ready') return createFakeLocalModel();
+  if (mode === 'tight') return createFakeLocalModel({ freeBytes: 1024 ** 3 });
   if (mode === 'build') {
     return {
       ...noLocalModel,

@@ -11,6 +11,8 @@ import {
   TEMPLATES,
   type TemplateId,
 } from './catalogue';
+import { ai as enAi } from '@/i18n/locales/en/ai';
+import { deAi } from '@/strings.ai';
 import { buildGrammar } from './grammar';
 import { EXAMPLE_TODAY, formatChat, pickExamples, systemPrompt, userMessage } from './prompts/v1';
 
@@ -49,6 +51,22 @@ describe('model catalogue', () => {
       expect(text).toContain('USER {system}');
       const plain = formatChat(id, 'S', 'U');
       expect(plain).not.toMatch(/\{(system|user)\}/); // nothing left unfilled
+    }
+  });
+});
+
+describe('model catalogue metadata', () => {
+  it('rates German and names a purpose for every model', () => {
+    for (const m of LOCAL_MODELS) {
+      expect(['good', 'ok', 'basic']).toContain(m.german);
+      expect(m.purpose.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('has a strength text in German and English for every model id', () => {
+    for (const m of LOCAL_MODELS) {
+      expect(deAi.models.strength[m.id], `de ${m.id}`).toBeTruthy();
+      expect(enAi.models.strength[m.id], `en ${m.id}`).toBeTruthy();
     }
   });
 });
