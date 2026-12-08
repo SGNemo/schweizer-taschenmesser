@@ -1,0 +1,211 @@
+/* L1 (ui-ideas-2026-12): files as tiles. A grid that gives each tile room for its ring, name and speed. */
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-3);
+}
+
+/* One surface, no frame (two surface levels): the picked tile takes the accent's soft tone, as a picked grid item does. */
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4) var(--space-4) var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.tile[data-current] {
+  background: var(--accent-soft);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+  flex: 1;
+}
+
+/* The name opens the detail; its hit area is the whole tile (the actions lie above it). */
+.open {
+  display: block;
+  align-self: stretch;
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  cursor: pointer;
+}
+.open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+}
+.open:focus-visible {
+  outline: none;
+}
+.open:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.open:hover .name {
+  text-decoration: underline;
+}
+.name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* The state chip: icon and word; red only for a problem (with the alert icon and the word). */
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+  line-height: 1.6;
+}
+.state[data-tone='run'] {
+  background: color-mix(in srgb, var(--module-color) 16%, var(--surface));
+  color: var(--text);
+}
+.state[data-tone='problem'] {
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+}
+
+/* The ring: 64 px, the kind in its middle, the arc in the module's hue. */
+.ring {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: var(--radius-full);
+  color: var(--module-color);
+}
+.ringSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--module-color) 14%, var(--surface));
+  stroke-width: 5;
+}
+.arc {
+  fill: none;
+  stroke: var(--module-color);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.ring[data-tone='wait'] .arc {
+  stroke: color-mix(in srgb, var(--module-color) 55%, var(--surface));
+}
+.ring[data-tone='problem'] {
+  color: var(--danger);
+}
+.ring[data-tone='problem'] .arc {
+  stroke: var(--danger);
+}
+.face {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--module-color) 14%, var(--surface));
+}
+.ring[data-tone='problem'] .face {
+  background: var(--danger-soft);
+}
+.badge {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: var(--radius-full);
+  background: var(--module-color);
+  color: var(--surface);
+  box-shadow: 0 0 0 2px var(--surface-raised);
+}
+.ring[data-tone='problem'] .badge {
+  background: var(--danger);
+}
+
+/* The speed: the tile's one large figure while bytes move. */
+.figure {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  color: var(--text);
+}
+.figure > svg {
+  align-self: center;
+  color: var(--module-color);
+}
+.big {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  font-variant-numeric: var(--font-num);
+}
+.note {
+  color: var(--text-muted);
+  font-size: var(--text-meta);
+}
+.facts {
+  margin: 0;
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+}
+.error {
+  margin: 0;
+  color: var(--danger-ink);
+  font-size: var(--text-sm);
+}
+
+/* The actions: icons at the start, "⋯" at the end; above the tile's hit area. */
+.foot {
+  position: relative;
+  z-index: var(--z-raised);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: auto;
+  margin-inline: calc(-1 * var(--space-2));
+}
+.menu {
+  margin-inline-start: auto;
+}
