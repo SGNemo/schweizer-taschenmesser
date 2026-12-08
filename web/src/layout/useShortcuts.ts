@@ -74,6 +74,7 @@ export function useShortcuts(): void {
     const onKey = (e: KeyboardEvent) => {
       if (!e.ctrlKey || !e.shiftKey || e.altKey || e.metaKey || e.code !== 'F8') return;
       e.preventDefault();
+      if (e.repeat) return;
       void load().then((m) => m.toggleMeasure());
     };
     window.addEventListener('keydown', onKey);

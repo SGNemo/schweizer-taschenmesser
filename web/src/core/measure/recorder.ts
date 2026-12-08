@@ -476,12 +476,14 @@ export function startRecording(opts: StartOptions = {}): void {
   // Input events: timestamps only (scroll and wheel coalesced to one per 20 ms), the window size for resize.
   const stamp =
     (list: number[], name: string, gap = 0) =>
-    () => {
-      const t = performance.now();
+    (e: Event) => {
+      const now = performance.now();
+      // The event's own time: a busy main thread delays the listener, not the click.
+      const t = e.timeStamp > 0 && e.timeStamp <= now ? e.timeStamp : now;
       const last = list.at(-1);
       if (last === undefined || t - last >= gap) capped(list, t, name, s.overflow, MAX_EVENTS);
     };
-  const listen = (target: EventTarget, type: string, fn: () => void) => {
+  const listen = (target: EventTarget, type: string, fn: (e: Event) => void) => {
     const opts = { capture: true, passive: true } as const;
     target.addEventListener(type, fn, opts);
     s.cleanup.push(() => target.removeEventListener(type, fn, opts));
