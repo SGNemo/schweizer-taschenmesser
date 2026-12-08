@@ -81,7 +81,7 @@ export async function readWithModel(
     // loads the model (seconds): Escape ends the wait at once, the load may finish on its own.
     const ops = await raceAbort(
       withLocalModel(
-        undefined,
+        entry.file, // the template above belongs to this file, even if the choice changes meanwhile
         async () => {
           if (signal?.aborted) return undefined;
           const prompt = formatChat(
