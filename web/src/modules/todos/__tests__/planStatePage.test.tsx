@@ -123,10 +123,18 @@ describe('the plan state in ToDos', () => {
     await planner(true);
     await seed();
     const first = draw('/todos');
-    const unplanned = await screen.findByTestId('plan-filter-unplanned');
-    await waitFor(() => expect(unplanned).toHaveTextContent('Noch nicht im Plan · 2'));
-    await userEvent.click(unplanned);
-    expect(unplanned).toHaveAttribute('aria-pressed', 'true');
+    // T1: the filter is one select; its options carry the words and the number.
+    const filter = await screen.findByTestId('plan-filter');
+    const option = (value: string) =>
+      filter.querySelector<HTMLOptionElement>(`option[value="${value}"]`)!;
+    expect([...filter.querySelectorAll('option')].map((o) => o.value)).toEqual([
+      'all',
+      'unplanned',
+      'planned',
+    ]);
+    await waitFor(() => expect(option('unplanned')).toHaveTextContent('Noch nicht im Plan · 2'));
+    await userEvent.selectOptions(filter, 'unplanned');
+    expect(filter).toHaveValue('unplanned');
     await waitFor(() => expect(screen.queryByText('Freitag im Plan')).toBeNull());
     expect(rowOf('Lose eins')).toBeTruthy();
     // The subtask rides along with its main task.
@@ -134,16 +142,18 @@ describe('the plan state in ToDos', () => {
     first.unmount();
     // Remembered per device.
     draw('/todos?view=soon');
-    await waitFor(() =>
-      expect(screen.getByTestId('plan-filter-unplanned')).toHaveAttribute('aria-pressed', 'true'),
-    );
+    await waitFor(() => expect(screen.getByTestId('plan-filter')).toHaveValue('unplanned'));
     // Bald with the filter: only „Lose zwei“ (Thursday, its own date).
     await waitFor(() =>
-      expect(screen.getByTestId('plan-filter-unplanned')).toHaveTextContent('· 1'),
+      expect(
+        screen
+          .getByTestId('plan-filter')
+          .querySelector<HTMLOptionElement>('option[value="unplanned"]'),
+      ).toHaveTextContent('· 1'),
     );
     await waitFor(() => expect(rowOf('Lose zwei')).toBeTruthy());
     expect(screen.queryByText('Freitag im Plan')).toBeNull();
-    await userEvent.click(screen.getByTestId('plan-filter-planned'));
+    await userEvent.selectOptions(screen.getByTestId('plan-filter'), 'planned');
     await waitFor(() => expect(rowOf('Freitag im Plan')).toBeTruthy());
     expect(screen.queryAllByText('Lose zwei').filter((el) => el.closest('li'))).toEqual([]);
   });
@@ -156,7 +166,7 @@ describe('the plan state in ToDos', () => {
     await waitFor(() => expect(rowOf('Freitag im Plan')).toBeTruthy());
     expect(rowOf('Lose eins')).toBeTruthy();
     expect(screen.queryByTestId('plan-mark')).toBeNull();
-    expect(screen.queryByTestId('plan-filter-all')).toBeNull();
+    expect(screen.queryByTestId('plan-filter')).toBeNull();
     expect(screen.queryByTestId('todos-select')).toBeNull();
   });
 
