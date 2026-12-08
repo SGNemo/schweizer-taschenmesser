@@ -251,7 +251,8 @@ test.describe('Karten & Orte', () => {
     if (isMobile) expect(map!.width).toBeGreaterThan(250);
 
     await page.getByRole('button', { name: 'Orte', exact: true }).click();
-    await expect(page.getByText('Schloss', { exact: true })).toBeVisible();
+    // The saved point is that place now: its row stands in the list (the selection card names it too).
+    await expect(page.getByRole('listitem').filter({ hasText: 'Schloss' })).toBeVisible();
     // One primary per tab, and it follows the tab; "Navigieren" sits in the row menu (round 6, U14).
     if ((page.viewportSize()?.width ?? 1280) < 900) {
       // Identity 4.0: the phone's one action is the plus of the bottom bar.
