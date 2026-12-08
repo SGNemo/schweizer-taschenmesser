@@ -175,7 +175,12 @@ textarea {
 /* Phone: the page scrolls under the top bar and the tabs of a module head that stay below it (layout/AreaFrame);
    what is scrolled into view (keyboard focus, a search hit) stops below them. The page sets the attribute
    (layout/pageMark.ts). */
+/* Phone: the document is the scroller; what is scrolled into view stops above a shown toast (`--toast-space`,
+   ui/Misc.tsx). The page's own bottom padding makes the room for it (layout/AppShell.module.css). */
 @media (max-width: 899px) {
+  html {
+    scroll-padding-bottom: var(--toast-space, 0px);
+  }
   html[data-page-head='standard'] {
     scroll-padding-top: calc(2 * var(--touch) + 2 * var(--space-3) + var(--space-4));
   }
