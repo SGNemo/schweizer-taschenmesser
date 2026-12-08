@@ -229,8 +229,17 @@ function useRailTipEscape(on: boolean) {
  * package 4: removing the old tree took the focused toggle with it and forced a style pass of the page). The wrapper
  * takes no box (`display: contents`); `hidden` takes the part out of layout and of the accessibility tree.
  */
-function Part({ shown, children }: { shown: boolean; children: ReactNode }) {
-  const [seen, setSeen] = useState(shown);
+function Part({
+  shown,
+  eager = false,
+  children,
+}: {
+  shown: boolean;
+  /** Mounted from the start (the rail's few icons), so the first fold mounts nothing either. */
+  eager?: boolean;
+  children: ReactNode;
+}) {
+  const [seen, setSeen] = useState(shown || eager);
   if (shown && !seen) setSeen(true);
   if (!seen && !shown) return null;
   return (
@@ -342,7 +351,7 @@ export function Sidebar({ tree, rail, canExpand }: Props) {
           </OverlayScroll>
         </nav>
       </Part>
-      <Part shown={rail}>
+      <Part shown={rail} eager>
         <nav aria-label={t.nav.main} className={styles.nav}>
           <ul className={styles.list}>
             <RailLink to="/" icon="home" label={t.nav.home} active={pathname === '/'} first />
