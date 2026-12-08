@@ -61,7 +61,7 @@ const GROUP_HUES = MODULE_HUES.filter((h) => h !== 'slate');
 
 function hashOf(text: string): number {
   let h = 2166136261;
-  for (const ch of text.toLocaleLowerCase()) {
+  for (const ch of text.toLowerCase()) {
     h ^= ch.codePointAt(0)!;
     h = Math.imul(h, 16777619);
   }
@@ -69,26 +69,13 @@ function hashOf(text: string): number {
 }
 
 /**
- * One hue per group name, stable across visits: the name picks its hue, and a group whose hue an earlier one
- * (A–Z) already took moves on to the next free one, so up to ten groups never share a colour. Feeds without a
- * group are grey (`slate`).
+ * The hue of a group, from its name alone: the same name has the same colour on every device and whatever other
+ * groups exist; two groups may share one (the heading above the tiles names the group). Feeds without a group are
+ * grey (`slate`).
  */
-export function groupHues(names: readonly string[], compare: (a: string, b: string) => number) {
-  const out = new Map<string, ModuleHue>();
-  const taken = new Set<ModuleHue>();
-  for (const name of [...new Set(names)].sort(compare)) {
-    if (!name) {
-      out.set(name, 'slate');
-      continue;
-    }
-    const start = hashOf(name.trim()) % GROUP_HUES.length;
-    let hue = GROUP_HUES[start]!;
-    for (let i = 0; i < GROUP_HUES.length && taken.has(hue); i++)
-      hue = GROUP_HUES[(start + i + 1) % GROUP_HUES.length]!;
-    taken.add(hue);
-    out.set(name, hue);
-  }
-  return out;
+export function groupHue(name: string): ModuleHue {
+  const key = name.trim();
+  return key ? GROUP_HUES[hashOf(key) % GROUP_HUES.length]! : 'slate';
 }
 
 /**
@@ -105,7 +92,8 @@ export function FeedTile({
   onRemove,
 }: {
   feed: Stored<Feed>;
-  hue: ModuleHue;
+  /** The group's hue; without it the tile takes the module's hue from the page. */
+  hue?: ModuleHue;
   onEdit: (feed: Stored<Feed>) => void;
   onRemove: (feed: Stored<Feed>) => void;
 }) {

@@ -6,9 +6,7 @@ import type { Stored } from '@/core/db/types';
 import { useUiStore } from '@/stores/ui';
 import { tFeeds } from '@/strings.feeds';
 import type { Feed } from '../schema';
-import { FeedTile, feedKind, groupHues } from '../routes/FeedTile';
-
-const compare = new Intl.Collator('de').compare;
+import { FeedTile, feedKind, groupHue } from '../routes/FeedTile';
 
 const feedOf = (over: Partial<Feed>): Stored<Feed> =>
   ({
@@ -42,26 +40,23 @@ describe('feedKind', () => {
   });
 });
 
-describe('groupHues', () => {
-  it('maps the empty group to slate', () => {
-    expect(groupHues([''], compare).get('')).toBe('slate');
+describe('groupHue', () => {
+  it('maps the empty or blank group to slate', () => {
+    expect(groupHue('')).toBe('slate');
+    expect(groupHue('  ')).toBe('slate');
   });
 
-  it('is independent of the input order and stable across calls', () => {
-    const names = ['Nachrichten', 'Blogs', 'Technik', 'Podcasts'];
-    const a = groupHues(names, compare);
-    const b = groupHues([...names].reverse(), compare);
-    expect([...a.entries()].sort()).toEqual([...b.entries()].sort());
-    expect([...groupHues(names, compare).entries()]).toEqual([...a.entries()]);
+  it('gives the same name the same hue, also with surrounding spaces', () => {
+    expect(groupHue('Podcasts')).toBe(groupHue('Podcasts'));
+    expect(groupHue('  Podcasts ')).toBe(groupHue('Podcasts'));
   });
 
-  it('gives ten distinct names ten distinct hues, none grey', () => {
-    const names = Array.from({ length: 10 }, (_, i) => `Gruppe ${i}`);
-    const hues = groupHues(names, compare);
-    const values = [...hues.values()];
-    expect(new Set(values).size).toBe(10);
-    expect(values).not.toContain('slate');
-    for (const v of values) expect(MODULE_HUES).toContain(v);
+  it('never gives a named group slate and always a known hue', () => {
+    for (let i = 0; i < 20; i++) {
+      const hue = groupHue(`Gruppe ${i}`);
+      expect(hue).not.toBe('slate');
+      expect(MODULE_HUES).toContain(hue);
+    }
   });
 });
 
@@ -92,6 +87,15 @@ describe('FeedTile', () => {
     expect(link).toHaveAttribute('target', '_blank');
     expect(within(screen.getByTestId('feeds-tile')).getByText(tFeeds.kinds.podcast)).toBeTruthy();
     expect(screen.getByTestId('feeds-tile')).toHaveAttribute('data-hue', 'teal');
+  });
+
+  it('sets no data-hue without a hue', () => {
+    render(
+      <ul>
+        <FeedTile feed={feedOf({})} onEdit={vi.fn()} onRemove={vi.fn()} />
+      </ul>,
+    );
+    expect(screen.getByTestId('feeds-tile')).not.toHaveAttribute('data-hue');
   });
 
   it('falls back to the feed address without a site address', () => {

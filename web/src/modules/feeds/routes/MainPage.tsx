@@ -32,7 +32,7 @@ import { feedRepo } from '../repo';
 import { settings, type FeedsSettings } from '../settings';
 import { AddDialog } from './AddDialog';
 import { CatalogRow } from './CatalogRow';
-import { FeedTile, groupHues } from './FeedTile';
+import { FeedTile, groupHue } from './FeedTile';
 import tileStyles from './FeedTile.module.css';
 import styles from './feeds.module.css';
 import { tFeeds } from '@/strings.feeds';
@@ -73,11 +73,8 @@ export default function MainPage() {
     collator(),
   );
   const categories = [...new Set((feeds ?? []).map((f) => f.category).filter(Boolean))];
-  // Every group keeps its colour while the list changes (F1); the tiles repeat the hue of their heading.
-  const hues = groupHues(
-    groups.map((g) => g.category),
-    (a, b) => collator().compare(a, b),
-  );
+  // The tiles get the stored feed, not the ungrouped copy: its group names its kind and goes into the edit form.
+  const byId = new Map((feeds ?? []).map((f) => [f.id, f]));
   const groupLabel = (category: string) =>
     category || (grouped ? tFeeds.ungrouped : tFeeds.allFeeds);
   const isEmpty = !!feeds && feeds.length === 0;
@@ -244,8 +241,9 @@ export default function MainPage() {
                 {g.feeds.map((feed) => (
                   <FeedTile
                     key={feed.id}
-                    feed={feed}
-                    hue={grouped ? (hues.get(g.category) ?? 'slate') : 'moss'}
+                    feed={byId.get(feed.id) ?? feed}
+                    // F1: the hue of the group named in the heading above; not grouped = the module's hue.
+                    hue={grouped ? groupHue(g.category) : undefined}
                     onEdit={(f) =>
                       setDraft({ id: f.id, title: f.title, url: f.url, category: f.category })
                     }
