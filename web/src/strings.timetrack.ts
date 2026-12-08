@@ -105,6 +105,30 @@ export const deTimetrack = {
     idle: 'heute · nichts läuft',
   },
   head: { running: 'Läuft', idle: 'Bereit' },
+  /** The day bar on "Heute" (Z1): its name is the day as a sentence; a click in a gap adds time there. */
+  day: {
+    label: 'Dein Tag',
+    none: 'Heute noch nichts erfasst.',
+    sentence: (parts: readonly string[]) => `Heute: ${parts.join(', ')}`,
+    part: (from: string, to: string, name: string) => `${from}–${to} ${name}`,
+    now: 'jetzt',
+    addHere: 'Hier Zeit eintragen',
+    added: (from: string, to: string) => `Eingetragen: ${from}–${to}`,
+  },
+  /** The running stage: "Wechseln" picks another project (stops this one, starts that one). */
+  hero: { switch: 'Projekt wechseln', switchTitle: 'Wechseln zu' },
+  /** Project tiles on "Heute": one tap starts; today's and this week's time as chips. */
+  tiles: {
+    label: 'Projekte',
+    today: (time: string) => `Heute ${time}`,
+    week: (time: string) => `Woche ${time}`,
+  },
+  /** Week bars on "Heute". */
+  week: {
+    title: 'Diese Woche',
+    dayLabel: (day: string, time: string) => `${day}: ${time}`,
+    nothing: 'nichts erfasst',
+  },
 } as const;
 
 /** Shape of these texts in every language. */
