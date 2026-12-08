@@ -63,37 +63,107 @@
   stroke-linejoin: round;
   color: var(--module-color);
 }
+/* F2: the week as seven plates (WeekPlates). Seven equal columns; the plate shrinks with the page, never below
+   the 44 px hit area of its column. */
 .plates {
-  display: flex;
-  gap: var(--space-2);
-  align-items: flex-end;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
 }
 .plate {
   display: grid;
   justify-items: center;
+  align-content: start;
   gap: var(--space-1);
-  font-size: var(--text-xs);
+  min-width: 0;
+  min-height: var(--touch);
+  padding: var(--space-2) 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
   color: var(--text);
+  font: inherit;
 }
-.plate svg circle {
-  fill: none;
-  stroke: var(--border-strong);
-  stroke-width: 2;
+button.plate {
+  cursor: pointer;
 }
-.plate[data-state='done'] svg circle:first-child {
-  fill: var(--module-color);
-  stroke: var(--module-color);
+button.plate:hover {
+  background: color-mix(in srgb, var(--surface-sunken) 60%, transparent);
 }
-.plate[data-state='planned'] svg circle:first-child {
-  stroke: var(--module-color);
-  stroke-dasharray: 4 3;
+button.plate:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
-.plate svg .plateHole {
-  fill: var(--surface);
-  stroke: var(--border-strong);
+/* A chosen day is a surface and a weight (B7), never a frame; `aria-pressed` says it to a screen reader. */
+.plate[aria-pressed='true'] {
+  background: var(--surface-sunken);
 }
-.plate[data-today] {
-  font-weight: var(--weight-semibold);
+.plate[aria-pressed='true'] .plateDay {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.plateDay {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.plate[data-today] .plateDay {
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-weight: var(--weight-bold);
+}
+.plateDisc {
+  display: grid;
+  place-items: center;
+  width: min(3.5rem, 100%);
+  aspect-ratio: 1;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-full);
+}
+.plateDisc[data-state='done'] {
+  border-color: var(--module-color);
+  background: var(--module-color);
+}
+.plateDisc[data-state='done'] .picto {
+  color: var(--surface);
+}
+.plateDisc[data-state='planned'] {
+  border-style: dashed;
+  border-color: var(--module-color);
+}
+/* The rest dash: a pause, drawn like the rest state of the day dots. */
+.plateDash {
+  width: 0.75rem;
+  height: 2px;
+  border-radius: var(--radius-xs);
+  background: var(--border-strong);
+}
+/* On a wide page (the stage of „Training“) the plates grow with their columns. */
+@container (min-width: 46rem) {
+  .plateDisc {
+    width: min(4.5rem, 100%);
+  }
+}
+.plate[data-today] .plateDisc[data-state='rest'] {
+  border-color: var(--text-muted);
+}
+.plateFigure {
+  min-height: 1lh;
+  font-size: var(--text-meta);
+  font-variant-numeric: var(--font-num);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.plate[data-state='done'] .plateFigure {
+  color: var(--text);
+  font-weight: var(--weight-medium);
+}
+.plates[data-tidy] .plate {
+  padding-block: var(--space-1);
 }
 .catalogGroup {
   margin-top: var(--space-4);
@@ -208,20 +278,6 @@
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
 }
-.liveBanner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
-}
-.liveBanner p {
-  margin: 0;
-}
 /* Deep package 3: training plan. */
 .planList {
   list-style: none;
@@ -260,9 +316,6 @@
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-.todayPlan {
-  margin-bottom: var(--space-4);
-}
 /* Deep package 4: the week's charts, each with room for its title. */
 .weekCharts {
   display: grid;
@@ -271,4 +324,8 @@
 }
 .weekCharts:empty {
   display: none;
+}
+.plates[data-tidy] .plateFigure {
+  white-space: normal;
+  text-align: center;
 }

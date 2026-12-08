@@ -1,42 +1,123 @@
-import { addDaysStr, formatDay } from '@/core/time/dates';
-import { isLogged, weekOf } from '../logic';
-import type { Session } from '../schema';
+import { formatMinutes } from '@/core/i18n/format';
+import { formatDay } from '@/core/time/dates';
+import { useUiStore } from '@/stores/ui';
+import type { StripDay } from '../routes/stage';
+import { ExercisePicto } from './ExercisePicto';
 import styles from '../fitness.module.css';
 import { tFitness } from '@/strings.fitness';
 
-/**
- * The module's drawing of the week, shown in the tab "Woche" (it was the head's signature before Identity 4.0):
- * the week as seven weight plates, Monday to Sunday (or the user's week
- * start). A day with training is a full plate, a day with only a plan an outline, others a faint ring.
- * Still, no count that grows, no streak, no colour for „missed“; the label says it in words.
- */
-export function WeekPlates({
-  day,
-  weekStart,
-  sessions,
-}: {
-  day: string;
-  weekStart: 1 | 7;
-  sessions: readonly Pick<Session, 'date' | 'planned'>[];
-}) {
-  const { from } = weekOf(day, weekStart);
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const date = addDaysStr(from, i);
-    const own = sessions.filter((s) => s.date === date);
-    const state = own.some(isLogged) ? 'done' : own.length && date >= day ? 'planned' : 'none';
-    return { date, state, short: formatDay(date, 'EEEEEE') };
-  });
-  const list = (state: string) =>
+/** The figure under a plate: the minutes trained, the plan's time, or the rest dash. */
+function figureOf(d: StripDay, tidy: boolean): string {
+  if (d.state === 'done')
+    return d.minutes
+      ? formatMinutes(d.minutes, { compact: true })
+      : tFitness.week.sessions(d.count, '');
+  if (d.state === 'planned') {
+    // The dashed plate says „planned“; without it the word does.
+    const time = d.plan?.time ?? '';
+    return tidy || !time ? [time, tFitness.stage.planned].filter(Boolean).join(' ') : time;
+  }
+  // The plate draws the rest dash; in words („Aufgeräumt“) the dash is the figure.
+  return tidy ? tFitness.stage.rest : '';
+}
+
+/** The day in words for a screen reader: „Dienstag, 29. Sep.: 1 Einheit · 1 Std 3 Min“. */
+function dayName(d: StripDay): string {
+  const state =
+    d.state === 'done'
+      ? tFitness.week.sessions(d.count, d.minutes ? formatMinutes(d.minutes) : '')
+      : d.state === 'planned'
+        ? tFitness.stage.dayPlanned(d.plan?.title ?? '', d.plan?.time ?? '')
+        : tFitness.stage.dayRest;
+  return tFitness.stage.day(formatDay(d.date, 'EEEE, d. MMM'), state);
+}
+
+/** The sentence the whole week stands for („Diese Woche trainiert: Montag; geplant: Mittwoch, Freitag“). */
+export function weekSentence(days: readonly StripDay[], range?: string): string {
+  const list = (state: StripDay['state']) =>
     days
       .filter((d) => d.state === state)
       .map((d) => formatDay(d.date, 'EEEE'))
       .join(', ');
-  return (
+  return range
+    ? tFitness.plates.past(range, list('done'))
+    : tFitness.plates.label(list('done'), list('planned'));
+}
+
+/**
+ * The week as seven weight plates (CONCEPT ui-ideas-2026-12 F2, P1/P2/P6), Monday to Sunday (or the user's week
+ * start). A day with training is a full plate in the module's hue with the session's pictogram, a planned day a
+ * dashed plate with the plan's pictogram, any other day a faint plate with the rest dash – a pause, never a miss
+ * (no count that grows, no streak, no colour for „missed“). Under each plate the day's figure: the minutes, the
+ * plan's time or „–“.
+ *
+ * With `onSelect` (the stage on „Training“) every plate is a toggle that filters the list to its day; without it
+ * (the tab „Woche“) the strip is one picture with the week's sentence as its name. "Bilder: Aufgeräumt" draws no
+ * plates: the day names and their figures stay, in words.
+ */
+export function WeekPlates({
+  days,
+  day,
+  selected,
+  onSelect,
+  label,
+  testId = 'fitness-plates',
+}: {
+  days: readonly StripDay[];
+  /** Today: its name is set in bold. */
+  day: string;
+  selected?: string;
+  onSelect?: (date: string | undefined) => void;
+  /** The strip's name: the week's sentence (a picture) or the group's name (toggles). */
+  label: string;
+  testId?: string;
+}) {
+  const tidy = useUiStore((s) => s.pictures === 'tidy');
+  const plate = (d: StripDay) => (
+    <>
+      <span className={styles.plateDay}>{formatDay(d.date, 'EEEEEE')}</span>
+      {tidy ? null : (
+        <span className={styles.plateDisc} data-state={d.state}>
+          {d.pattern ? (
+            <ExercisePicto pattern={d.pattern} size={26} />
+          ) : (
+            <span className={styles.plateDash} />
+          )}
+        </span>
+      )}
+      <span className={styles.plateFigure}>{figureOf(d, tidy)}</span>
+    </>
+  );
+  return onSelect ? (
+    <div
+      className={styles.plates}
+      role="group"
+      aria-label={label}
+      data-testid={testId}
+      data-tidy={tidy || undefined}
+    >
+      {days.map((d) => (
+        <button
+          key={d.date}
+          type="button"
+          className={styles.plate}
+          data-state={d.state}
+          data-today={d.date === day || undefined}
+          aria-pressed={selected === d.date}
+          aria-label={dayName(d)}
+          onClick={() => onSelect(selected === d.date ? undefined : d.date)}
+        >
+          {plate(d)}
+        </button>
+      ))}
+    </div>
+  ) : (
     <div
       className={styles.plates}
       role="img"
-      aria-label={tFitness.plates.label(list('done'), list('planned'))}
-      data-testid="fitness-plates"
+      aria-label={label}
+      data-testid={testId}
+      data-tidy={tidy || undefined}
     >
       {days.map((d) => (
         <span
@@ -44,12 +125,9 @@ export function WeekPlates({
           className={styles.plate}
           data-state={d.state}
           data-today={d.date === day || undefined}
+          aria-hidden="true"
         >
-          <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false">
-            <circle cx="16" cy="16" r="13" />
-            <circle cx="16" cy="16" r="3.2" className={styles.plateHole} />
-          </svg>
-          <span aria-hidden="true">{d.short}</span>
+          {plate(d)}
         </span>
       ))}
     </div>

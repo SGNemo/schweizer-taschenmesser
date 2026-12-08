@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useBackToPlan } from '@/core/entitylinks/returnTo';
 import { useSearchParams } from 'react-router';
 import { formatMinutes } from '@/core/i18n/format';
 import { useWeekStart } from '@/core/settings/core';
-import { addDaysStr, nowTime, relativeDayLabel, today } from '@/core/time/dates';
+import { addDaysStr, formatDay, nowTime, relativeDayLabel, today } from '@/core/time/dates';
 import { now } from '@/core/time/now';
 import type { Stored } from '@/core/db/types';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
@@ -16,6 +16,8 @@ import {
   Icon,
   ItemList,
   ItemRow,
+  LeadPlate,
+  MetaChips,
   PageAction,
   PageHeader,
   Tabs,
@@ -23,21 +25,18 @@ import {
   useOpenParam,
 } from '@/ui';
 import { HeroFigure, HeroSlot, SignatureMark } from '@/ui/identity';
-import { usePageWidthAtLeast } from '@/ui/pageWidth';
 import { GoalDialog } from '../components/GoalDialog';
 import { MealEditor, type MealTarget } from '../components/MealEditor';
 import { SessionEditor, type SessionTarget } from '../components/SessionEditor';
-import { ExercisePicto } from '../components/ExercisePicto';
+import { WeekPlates } from '../components/WeekPlates';
 import { WeekView } from '../components/WeekView';
 import { ExercisesView } from '../components/ExercisesView';
 import { LiveSession } from '../components/LiveSession';
 import { PlanDialog } from '../components/PlanDialog';
 import { planDays } from '../plan';
 import { loadLive, saveLive, startLive, type LiveState } from '../live';
-import { patternOf } from '../catalog';
 import {
   builtInExercises,
-  exerciseDetail,
   kcalLine,
   kcalText,
   sessionTitle,
@@ -59,9 +58,11 @@ import {
   weekOf,
   weekSummary,
 } from '../logic';
+import { byWeek, daypartOf, mealsByDaypart, sessionPattern, stripDays } from './stage';
+import { DayRing, NextUp, SessionCard, daypartIcon } from './StageParts';
+import stage from './FitnessPage.module.css';
 import { mealRepo, sessionRepo } from '../repo';
-import type { Session } from '../schema';
-import styles from '../fitness.module.css';
+import type { Meal, Session } from '../schema';
 import { tFitness } from '@/strings.fitness';
 
 type View = 'training' | 'food' | 'week' | 'exercises';
@@ -155,7 +156,7 @@ export default function FitnessPage() {
   const canRepeat = !!last && !(sessions ?? []).some((s) => s.date === day && isLogged(s));
   const plans = (sessions ?? [])
     .filter((s) => !isLogged(s))
-    .sort((a, b) => a.date.localeCompare(b.date));
+    .sort((a, b) => `${a.date} ${a.time ?? ''}`.localeCompare(`${b.date} ${b.time ?? ''}`));
   const planned = plans.filter((s) => isAhead(s, day));
   // Plans whose day has passed: folded away under „Wartet noch“, never a list of misses.
   const waiting = plans.filter((s) => !isAhead(s, day));
@@ -169,39 +170,142 @@ export default function FitnessPage() {
   }
 
   const advancedItem = useAdvancedMenuItem('fitness');
-  // Phone (0b-8 follow-up 15): the row names count and minutes only; the first exercises with sets and weights made
-  // the meta two to four lines (rows 77–119 px). They stay in the entry's dialog and in the wide list.
-  const narrow = usePageWidthAtLeast(48) === false;
-  const sessionRow = (s: Stored<Session>) => (
-    <ItemRow
-      key={s.id}
-      title={sessionTitle(s)}
-      meta={[
-        s.planned ? relativeDayLabel(s.date, day) + (s.time ? ` · ${s.time}` : '') : '',
-        s.exercises.length ? tFitness.list.exercises(s.exercises.length) : '',
-        sessionMinutes(s) ? formatMinutes(sessionMinutes(s), { compact: true }) : '',
-        ...s.exercises
-          .slice(0, narrow ? 0 : 2)
-          .map((e) => [e.name, exerciseDetail(e)].filter(Boolean).join(' ')),
-      ]
-        .filter(Boolean)
-        .join(' · ')}
-      onOpen={() => setSession(s)}
-      onSwipeRight={s.planned ? () => void markDone(s) : undefined}
-      swipeRightLabel={tFitness.planned.done}
-      lead={<ExercisePicto pattern={s.exercises[0] ? patternOf(s.exercises[0].name) : 'other'} />}
-      end={
-        s.planned ? (
+  // F2: a plate of the week strip filters the list to its day; a second tap shows every day again.
+  const [picked, setPicked] = useState<string | undefined>(undefined);
+  const thisWeek = weekOf(day, weekStart);
+  const planWeek = sessions && templates ? planDays(templates, sessions, day, thisWeek.to) : [];
+  const strip = stripDays(thisWeek.from, sessions ?? [], planWeek, day, sessionTitle);
+  const weekPlanned = strip.filter((d) => d.state === 'planned').length;
+  const when = (s: Pick<Session, 'date' | 'time'>) =>
+    tFitness.card.when(relativeDayLabel(s.date, day), s.time ?? '');
+  const doneButton = (s: Stored<Session>) => (
+    <Button
+      size="sm"
+      variant="ghost"
+      aria-label={tFitness.planned.doneFor(sessionTitle(s))}
+      onClick={() => void markDone(s)}
+    >
+      {tFitness.planned.done}
+    </Button>
+  );
+  const cards = (items: readonly Stored<Session>[], foot?: (s: Stored<Session>) => ReactNode) => (
+    <ul className={stage.cards} aria-label={tFitness.card.list}>
+      {items.map((s) => (
+        <li key={s.id} className={stage.cell}>
+          <SessionCard
+            title={sessionTitle(s)}
+            when={when(s)}
+            pattern={sessionPattern(s)}
+            session={s}
+            planned={!!s.planned}
+            onOpen={() => setSession(s)}
+            foot={foot?.(s)}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+
+  // „Als Nächstes“: the running session, else today's plan day, else the next planned session (CONCEPT F2).
+  const nextTemplate = !live ? todayPlan[0]?.template : undefined;
+  const nextPlanned = !live && !nextTemplate ? planned[0] : undefined;
+  const startLabel = (
+    <>
+      <Icon name="play" size={18} />
+      {tFitness.plan.start}
+    </>
+  );
+  const nextUp = live ? (
+    <NextUp
+      kind="live"
+      testId="fitness-live-banner"
+      title={live.title ?? live.exercises[0]?.name ?? tFitness.untitled}
+      when={tFitness.live.banner(live.time)}
+      pattern={sessionPattern(live)}
+      session={live}
+      steps={live.exercises.map((e, i) =>
+        e.log?.length ? (i === live.index ? 'part' : 'done') : 'open',
+      )}
+      actions={
+        <Button variant="secondary" onClick={() => setLiveOpen(true)}>
+          <Icon name="play" size={18} />
+          {tFitness.live.resume}
+        </Button>
+      }
+    />
+  ) : nextTemplate ? (
+    <NextUp
+      kind="plan"
+      testId="fitness-today-plan"
+      title={nextTemplate.title}
+      when={tFitness.next.plan}
+      pattern={sessionPattern(nextTemplate)}
+      session={nextTemplate}
+      actions={
+        <Button
+          variant="secondary"
+          aria-label={tFitness.plan.startFor(nextTemplate.title)}
+          onClick={() => start(nextTemplate)}
+        >
+          {startLabel}
+        </Button>
+      }
+    />
+  ) : nextPlanned ? (
+    <NextUp
+      kind="planned"
+      testId="fitness-next"
+      title={sessionTitle(nextPlanned)}
+      when={tFitness.next.when(relativeDayLabel(nextPlanned.date, day), nextPlanned.time ?? '')}
+      pattern={sessionPattern(nextPlanned)}
+      session={nextPlanned}
+      actions={
+        <>
+          {/* Started today only: the live view writes into this plan, on today. */}
+          {nextPlanned.date === day ? (
+            <Button
+              variant="secondary"
+              aria-label={tFitness.plan.startFor(sessionTitle(nextPlanned))}
+              onClick={() => start(nextPlanned, nextPlanned.id)}
+            >
+              {startLabel}
+            </Button>
+          ) : null}
           <Button
             size="sm"
             variant="secondary"
-            aria-label={tFitness.planned.doneFor(sessionTitle(s))}
-            onClick={() => void markDone(s)}
+            aria-label={tFitness.planned.doneFor(sessionTitle(nextPlanned))}
+            onClick={() => void markDone(nextPlanned)}
           >
             {tFitness.planned.done}
           </Button>
-        ) : undefined
+        </>
       }
+    />
+  ) : null;
+  const plannedRest = planned.filter((s) => s.id !== nextPlanned?.id);
+  const showStage = !!sessions && (sessions.length > 0 || !!live || planWeek.length > 0);
+  const pickedItems = picked
+    ? (sessions ?? [])
+        .filter((s) => s.date === picked)
+        .sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''))
+    : [];
+  const pickedPlan = picked ? strip.find((d) => d.date === picked)?.plan : undefined;
+  const todayParts = mealsByDaypart(meals ?? [], day);
+  const mealRow = (m: Stored<Meal>) => (
+    <ItemRow
+      key={m.id}
+      title={m.text}
+      lead={<LeadPlate icon={daypartIcon(daypartOf(m.time))} />}
+      meta={
+        <MetaChips
+          items={[
+            ...(m.time ? [{ icon: 'clock' as const, label: m.time }] : []),
+            { icon: 'flame' as const, label: t.fitness.line.kcal(kcalText(m.kcal)) },
+          ]}
+        />
+      }
+      onOpen={() => setMeal(m)}
     />
   );
   async function repeatLast() {
@@ -219,16 +323,9 @@ export default function FitnessPage() {
     <>
       <PageHeader
         title={t.fitness.meta.name}
-        // Each view starts with a short row at the left (a group heading, the week switch): the phone's "⋯" menu
-        // lies beside it. An empty view keeps the menu in its own row.
-        // A full-width first row (the running session's line) keeps the phone's "⋯" in its own row.
-        besideContent={
-          view === 'week' ||
-          view === 'exercises' ||
-          (view === 'food'
-            ? !noMeals
-            : !noSessions && !(live && !liveOpen) && !(!live && todayPlan.length))
-        }
+        // „Woche“ and „Übungen“ start with a short row at the left (the week switch, the search): the phone's "⋯" menu
+        // lies beside it. „Training“ and „Essen“ start with their full-width stage (F2), so the menu keeps its own row.
+        besideContent={view === 'week' || view === 'exercises'}
         views={
           // The tabs depend on the preferences („Essen“ only with calorie tracking), so they wait for them.
           prefs && view ? (
@@ -326,47 +423,50 @@ export default function FitnessPage() {
       ) : view === 'exercises' ? (
         <ExercisesView day={day} />
       ) : view === 'training' ? (
-        <>
-          {live && !liveOpen ? (
-            <div className={styles.liveBanner} data-testid="fitness-live-banner">
-              <p>{tFitness.live.banner(live.time)}</p>
-              <Button size="sm" variant="secondary" onClick={() => setLiveOpen(true)}>
-                {tFitness.live.resume}
-              </Button>
-            </div>
-          ) : null}
-          {/* The plan's day: one quiet row with „Anfangen“, gone once the day has a session. */}
-          {!live && todayPlan.length ? (
-            <div className={styles.todayPlan} data-testid="fitness-today-plan">
-              <ItemList>
-                {todayPlan.map(({ template: tpl }) => (
-                  <ItemRow
-                    key={tpl.id}
-                    title={tFitness.plan.today(tpl.title)}
-                    meta={[
-                      tpl.exercises.length ? tFitness.list.exercises(tpl.exercises.length) : '',
-                      tpl.durationMin ? formatMinutes(tpl.durationMin, { compact: true }) : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                    lead={
-                      <ExercisePicto
-                        pattern={tpl.exercises[0] ? patternOf(tpl.exercises[0].name) : 'other'}
-                      />
-                    }
-                    end={
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        aria-label={tFitness.plan.startFor(tpl.title)}
-                        onClick={() => start(tpl)}
-                      >
-                        {tFitness.plan.start}
-                      </Button>
-                    }
-                  />
-                ))}
-              </ItemList>
+        <div className={stage.wrap}>
+          {showStage ? (
+            <div className={stage.stage} data-next={nextUp ? '' : undefined}>
+              <section className={stage.week} aria-labelledby="fitness-stage-head">
+                <h2 id="fitness-stage-head" className={stage.stageHead}>
+                  {tFitness.stage.label}
+                  <span className={stage.stageSum}>
+                    {tFitness.week.range(
+                      formatDay(thisWeek.from, 'd. MMM'),
+                      formatDay(thisWeek.to, 'd. MMM'),
+                    )}
+                  </span>
+                </h2>
+                <WeekPlates
+                  days={strip}
+                  day={day}
+                  selected={picked}
+                  onSelect={setPicked}
+                  label={tFitness.stage.strip}
+                  testId="fitness-week-strip"
+                />
+                {week.count || weekPlanned ? (
+                  <ul className={stage.weekChips}>
+                    {week.count ? (
+                      <li className={stage.chip}>
+                        <Icon name="dumbbell" size={16} />
+                        <span>
+                          {tFitness.week.sessions(
+                            week.count,
+                            week.minutes ? formatMinutes(week.minutes, { compact: true }) : '',
+                          )}
+                        </span>
+                      </li>
+                    ) : null}
+                    {weekPlanned ? (
+                      <li className={stage.chip}>
+                        <Icon name="calendar" size={16} />
+                        <span>{tFitness.week.planned(weekPlanned)}</span>
+                      </li>
+                    ) : null}
+                  </ul>
+                ) : null}
+              </section>
+              {nextUp}
             </div>
           ) : null}
           {noSessions ? (
@@ -381,18 +481,37 @@ export default function FitnessPage() {
               </Button>
             </EmptyState>
           ) : null}
-          {sessions && sessions.length > 0 ? (
+          {picked ? (
+            <section
+              aria-label={tFitness.stage.dayList(formatDay(picked, 'EEEE, d. MMM'))}
+              data-testid="fitness-day"
+            >
+              <div className={stage.dayBar}>
+                <h2>{formatDay(picked, 'EEEE, d. MMM')}</h2>
+                <Button size="sm" variant="ghost" onClick={() => setPicked(undefined)}>
+                  {tFitness.stage.showAll}
+                </Button>
+              </div>
+              {pickedItems.length ? (
+                cards(pickedItems, (s) => (s.planned && !isAhead(s, day) ? doneButton(s) : null))
+              ) : (
+                <p className={stage.hint}>
+                  {pickedPlan ? tFitness.plan.week(pickedPlan.title) : tFitness.stage.dayEmpty}
+                </p>
+              )}
+            </section>
+          ) : sessions && sessions.length > 0 ? (
             <GroupedList
               listId="fitness-sessions"
               label={tFitness.list.training}
               groups={[
-                ...(planned.length
+                ...(plannedRest.length
                   ? [
                       {
                         id: 'planned',
                         label: tFitness.planned.group,
-                        count: planned.length,
-                        children: <ItemList>{planned.map(sessionRow)}</ItemList>,
+                        count: plannedRest.length,
+                        children: cards(plannedRest),
                       },
                     ]
                   : []),
@@ -403,22 +522,36 @@ export default function FitnessPage() {
                         label: tFitness.planned.waiting,
                         count: waiting.length,
                         defaultClosed: true,
-                        children: <ItemList>{waiting.map(sessionRow)}</ItemList>,
+                        children: cards(waiting, doneButton),
                       },
                     ]
                   : []),
-                ...byDay(logged).map(([date, items]) => ({
-                  id: date,
-                  label: relativeDayLabel(date, day),
-                  count: items.length,
-                  children: <ItemList>{items.map(sessionRow)}</ItemList>,
-                })),
+                ...byWeek(logged, day, weekStart).map((w) => {
+                  const minutes = w.items.reduce((m, s) => m + sessionMinutes(s), 0);
+                  return {
+                    id: `week-${w.from}`,
+                    label:
+                      w.which === 'this'
+                        ? tFitness.weeks.this
+                        : w.which === 'last'
+                          ? tFitness.weeks.last
+                          : tFitness.week.range(
+                              formatDay(w.from, 'd. MMM'),
+                              formatDay(w.to, 'd. MMM'),
+                            ),
+                    count: w.items.length,
+                    // Older weeks wait folded: the page opens with this week and the last.
+                    ...(w.which === 'older' ? { defaultClosed: true } : {}),
+                    ...(minutes ? { detail: formatMinutes(minutes, { compact: true }) } : {}),
+                    children: cards(w.items),
+                  };
+                }),
               ]}
             />
           ) : null}
-        </>
+        </div>
       ) : (
-        <>
+        <div className={stage.wrap}>
           {noMeals ? (
             <EmptyState
               title={tFitness.empty.food}
@@ -430,34 +563,44 @@ export default function FitnessPage() {
                 {tFitness.empty.foodAdd}
               </Button>
             </EmptyState>
-          ) : null}
+          ) : (
+            <DayRing
+              parts={todayParts}
+              kcal={todayKcal}
+              goal={prefs.kcalGoal}
+              foot={
+                prefs.kcalGoal ? undefined : (
+                  <Button size="sm" variant="ghost" onClick={() => setGoalOpen(true)}>
+                    {tFitness.food.setGoal}
+                  </Button>
+                )
+              }
+            />
+          )}
           {meals && meals.length > 0 ? (
             <GroupedList
               listId="fitness-meals"
               label={tFitness.list.food}
-              groups={byDay(meals).map(([date, items]) => ({
-                id: date,
-                label: relativeDayLabel(date, day),
-                count: items.length,
-                detail: tFitness.list.dayKcal(kcalText(daySum(items, date))),
-                children: (
-                  <ItemList>
-                    {items.map((m) => (
-                      <ItemRow
-                        key={m.id}
-                        title={m.text}
-                        meta={[m.time ?? '', t.fitness.line.kcal(kcalText(m.kcal))]
-                          .filter(Boolean)
-                          .join(' · ')}
-                        onOpen={() => setMeal(m)}
-                      />
-                    ))}
-                  </ItemList>
-                ),
-              }))}
+              groups={[
+                // Today by time of day (the ring's parts), every earlier day as one group.
+                ...todayParts.map((p) => ({
+                  id: `today-${p.part}`,
+                  label: tFitness.food.parts[p.part],
+                  count: p.items.length,
+                  detail: tFitness.list.dayKcal(kcalText(p.kcal)),
+                  children: <ItemList>{p.items.map(mealRow)}</ItemList>,
+                })),
+                ...byDay(meals.filter((m) => m.date !== day)).map(([date, items]) => ({
+                  id: date,
+                  label: relativeDayLabel(date, day),
+                  count: items.length,
+                  detail: tFitness.list.dayKcal(kcalText(daySum(items, date))),
+                  children: <ItemList>{items.map(mealRow)}</ItemList>,
+                })),
+              ]}
             />
           ) : null}
-        </>
+        </div>
       )}
 
       <SessionEditor
