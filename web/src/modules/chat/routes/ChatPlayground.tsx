@@ -6,6 +6,7 @@ import { getLocalPrefs } from '@/core/ai/local/prefs';
 import { useLocalModel } from '@/core/ai/local/state';
 import type { Stored } from '@/core/db/types';
 import { getPlatform } from '@/core/platform';
+import { deleteWithUndo } from '@/core/undo/withToast';
 import { useUiStore } from '@/stores/ui';
 import { tChat } from '@/strings.chat';
 import {
@@ -92,13 +93,11 @@ function BackLink({ to, label }: { to: string; label: string }) {
 function ProfileListPage() {
   const p = tChat.playground;
   const navigate = useNavigate();
-  const toast = useUiStore((s) => s.toast);
   const profiles = useLiveQuery(() => listProfiles(), []);
   const create = () => void navigate(editorPath('new'));
 
   async function remove(profile: Stored<Profile>) {
-    await profileRepo.remove(profile.id);
-    toast(p.deleted, { label: p.undo, run: () => void profileRepo.restore(profile.id) });
+    await deleteWithUndo(() => profileRepo.remove(profile.id), p.deleted);
   }
 
   return (
@@ -252,9 +251,8 @@ function ProfileEditor({
   async function remove() {
     if (!saved) return;
     tryOut.cancel();
-    await profileRepo.remove(saved.id);
+    await deleteWithUndo(() => profileRepo.remove(saved.id), p.deleted);
     form.clear();
-    toast(p.deleted, { label: p.undo, run: () => void profileRepo.restore(saved.id) });
     void navigate(LIST, { replace: true });
   }
 
