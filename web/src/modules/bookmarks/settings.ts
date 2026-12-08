@@ -26,7 +26,8 @@ export type BookmarksSettings = z.output<typeof settingsSchema>;
 export const settings: ModuleSettings = {
   schema: settingsSchema,
   defaults: {
-    view: 'list',
+    // M1: the pinboard is the default view; the list stays one choice away.
+    view: 'cards',
     sort: 'newest',
     groupBy: 'recent',
     linkPreview: false,

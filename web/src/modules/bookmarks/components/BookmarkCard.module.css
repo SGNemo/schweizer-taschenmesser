@@ -1,22 +1,11 @@
+/* M1: a card on the pinboard, shaped by its kind. One surface, no frame, no pin (P2: no decoration). */
 .card {
   position: relative;
   display: flex;
   flex-direction: column;
+  height: 100%;
   border-radius: var(--radius-md);
   background: var(--surface-raised);
-}
-/* a card is pinned: a small pin in the hue at the top edge. No z-index: positioned, it paints over the unpositioned
-   media in DOM order; the full-card link's transparent overlay lies over it (a click on the pin opens the link). */
-.card::before {
-  content: '';
-  position: absolute;
-  top: var(--space-2);
-  left: 50%;
-  width: 0.75rem;
-  height: 0.75rem;
-  margin-left: -0.375rem;
-  border-radius: var(--radius-full);
-  background: var(--module-color);
 }
 .media {
   overflow: hidden;
@@ -31,27 +20,45 @@
   height: 100%;
   object-fit: cover;
 }
-.monogram {
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-bold);
-  color: var(--text);
+/* A film is a poster: taller, cut to fill. */
+.card[data-shape='poster'] .media {
+  height: 11rem;
+}
+/* A book stands upright: the whole cover, on the quiet area. */
+.card[data-shape='upright'] .media {
+  height: 9rem;
+  padding: var(--space-2) 0;
+}
+.card[data-shape='upright'] .image {
+  /* the height holds the cover; its width follows from its own shape */
+  width: auto;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
 }
 .body {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-1);
-  padding: var(--space-3);
-  padding-right: calc(var(--touch) + var(--space-1));
+  padding: var(--space-3) var(--space-3) 0;
+  min-width: 0;
+}
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
   min-width: 0;
 }
 .link {
   display: block;
+  flex: 1;
+  min-width: 0;
   padding: 0;
   border: 0;
   background: none;
   color: var(--text);
   font: inherit;
-  font-weight: var(--weight-semibold, 600);
+  font-weight: var(--weight-semibold);
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -73,11 +80,15 @@
   overflow: hidden;
 }
 .meta,
-.tags,
 .description {
   margin: 0;
   font-size: var(--text-meta);
   color: var(--text-muted);
+}
+/* the plan mark is a link of its own: above the card's hit area */
+.meta a {
+  position: relative;
+  z-index: var(--z-raised);
 }
 .description {
   display: -webkit-box;
@@ -86,14 +97,18 @@
   overflow: hidden;
   color: var(--text-3);
 }
-.tags {
-  color: var(--text-3);
+/* The foot: the done verb at the start, "⋯" at the end; both above the card's hit area. */
+.foot {
+  position: relative;
+  z-index: var(--z-raised);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0 var(--space-1) var(--space-1) var(--space-2);
 }
 .menu {
-  position: absolute;
-  z-index: var(--z-raised);
-  right: var(--space-1);
-  bottom: var(--space-1);
+  margin-inline-start: auto;
 }
 .card[data-status='done'] .name {
   text-decoration: line-through;
