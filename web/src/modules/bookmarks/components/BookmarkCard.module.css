@@ -30,8 +30,8 @@
   padding: var(--space-2) 0;
 }
 .card[data-shape='upright'] .image {
+  /* the height holds the cover; its width follows from its own shape */
   width: auto;
-  max-width: 60%;
   object-fit: contain;
   border-radius: var(--radius-sm);
 }
