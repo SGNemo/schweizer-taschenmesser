@@ -171,7 +171,7 @@ export default function FitnessPage() {
 
   const advancedItem = useAdvancedMenuItem('fitness');
   // F2: a plate of the week strip filters the list to its day; a second tap shows every day again.
-  const [chosen, setPicked] = useState<string | undefined>(undefined);
+  const [chosen, setChosen] = useState<string | undefined>(undefined);
   const thisWeek = weekOf(day, weekStart);
   const planWeek = sessions && templates ? planDays(templates, sessions, day, thisWeek.to) : [];
   const strip = stripDays(thisWeek.from, sessions ?? [], planWeek, day, sessionTitle);
@@ -446,7 +446,8 @@ export default function FitnessPage() {
                   days={strip}
                   day={day}
                   selected={picked}
-                  onSelect={setPicked}
+                  // Without a session yet (a plan only) there is no list to filter: the strip is a picture.
+                  onSelect={sessions?.length ? setChosen : undefined}
                   label={tFitness.stage.strip}
                   testId="fitness-week-strip"
                 />
@@ -494,7 +495,7 @@ export default function FitnessPage() {
             >
               <div className={stage.dayBar}>
                 <h2>{formatDay(picked, 'EEEE, d. MMM')}</h2>
-                <Button size="sm" variant="ghost" onClick={() => setPicked(undefined)}>
+                <Button size="sm" variant="ghost" onClick={() => setChosen(undefined)}>
                   {tFitness.stage.showAll}
                 </Button>
               </div>

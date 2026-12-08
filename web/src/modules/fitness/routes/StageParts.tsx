@@ -106,6 +106,11 @@ export function SessionCard({
     >
       <div className={styles.cardHead}>
         <span className={styles.cardPlate} aria-hidden="true">
+          {planned && !tidy ? (
+            <svg className={styles.cardDash} viewBox="0 0 48 48" focusable="false">
+              <rect x="1" y="1" width="46" height="46" rx="11" />
+            </svg>
+          ) : null}
           <ExercisePicto pattern={pattern} size={28} />
         </span>
         <div className={styles.cardTitles}>

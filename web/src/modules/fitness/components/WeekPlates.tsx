@@ -78,6 +78,15 @@ export function WeekPlates({
       <span className={styles.plateDay}>{formatDay(d.date, 'EEEEEE')}</span>
       {tidy ? null : (
         <span className={styles.plateDisc} data-state={d.state}>
+          {/* The plate is drawn, not framed (a frame is no surface language here). */}
+          <svg
+            className={styles.plateRing}
+            viewBox="0 0 48 48"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <circle cx="24" cy="24" r="23" />
+          </svg>
           {d.pattern ? (
             <ExercisePicto pattern={d.pattern} size={26} />
           ) : (

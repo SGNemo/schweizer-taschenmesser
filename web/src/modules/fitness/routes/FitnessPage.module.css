@@ -29,7 +29,7 @@
   border-radius: var(--radius-xl);
   background: var(--surface-raised);
 }
-/* Narrow (phones of 340–400 px): less inset, so each of the seven plates keeps its 44 px column. */
+/* Narrow phones: less inset, so each of the seven plates keeps its 44 px column from a 360 px phone on. */
 @container (max-width: 26rem) {
   .week {
     padding-inline: var(--space-2);
@@ -215,6 +215,7 @@
   min-width: 0;
 }
 .cardPlate {
+  position: relative;
   flex: none;
   display: grid;
   place-items: center;
@@ -225,16 +226,26 @@
 }
 .card[data-state='planned'] .cardPlate {
   background: none;
-  border: 2px dashed var(--module-color);
 }
+/* The planned plate's dashed edge is drawn (SVG), not a frame. */
+.cardDash {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cardDash rect {
+  fill: none;
+  stroke: var(--module-color);
+  stroke-width: 2px;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+}
+
 /* "Aufgeräumt": the pictogram stays as the card's icon, without a plate or hue. */
 .card[data-tidy] .cardPlate,
 .next[data-tidy] .bigPlate {
-  border: 0;
   background: none;
-}
-.next[data-tidy][data-kind='live'] .bigPlate svg {
-  color: var(--module-color);
 }
 .cardTitles {
   display: grid;

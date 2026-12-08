@@ -64,7 +64,7 @@
   color: var(--module-color);
 }
 /* F2: the week as seven plates (WeekPlates). Seven equal columns without a gap (the hover and pressed surfaces part
-   them), so each column keeps its 44 px hit area from a 340 px phone on; the plate shrinks inside it. */
+   them), so each column keeps its 44 px hit area from a 360 px phone on; the plate shrinks inside it. */
 .plates {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -116,23 +116,38 @@ button.plate:focus-visible {
   font-weight: var(--weight-bold);
 }
 .plateDisc {
+  position: relative;
   display: grid;
   place-items: center;
-  width: min(3.5rem, 100%);
+  width: min(3.5rem, 86%);
   aspect-ratio: 1;
-  border: 2px solid var(--border-strong);
-  border-radius: var(--radius-full);
 }
-.plateDisc[data-state='done'] {
-  border-color: var(--module-color);
-  background: var(--module-color);
+.plateDisc > * {
+  position: relative;
+}
+.plateDisc > .plateRing {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.plateRing circle {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.plateDisc[data-state='done'] .plateRing circle {
+  fill: var(--module-color);
+  stroke: var(--module-color);
 }
 .plateDisc[data-state='done'] .picto {
   color: var(--surface);
 }
-.plateDisc[data-state='planned'] {
-  border-style: dashed;
-  border-color: var(--module-color);
+.plateDisc[data-state='planned'] .plateRing circle {
+  stroke: var(--module-color);
+  stroke-dasharray: 5 4;
 }
 /* The rest dash: a pause, drawn like the rest state of the day dots. */
 .plateDash {
@@ -144,11 +159,11 @@ button.plate:focus-visible {
 /* On a wide page (the stage of „Training“) the plates grow with their columns. */
 @container (min-width: 46rem) {
   .plateDisc {
-    width: min(4.5rem, 100%);
+    width: min(4.5rem, 86%);
   }
 }
-.plate[data-today] .plateDisc[data-state='rest'] {
-  border-color: var(--text-muted);
+.plate[data-today] .plateDisc[data-state='rest'] .plateRing circle {
+  stroke: var(--text-muted);
 }
 .plateFigure {
   min-height: 1lh;
