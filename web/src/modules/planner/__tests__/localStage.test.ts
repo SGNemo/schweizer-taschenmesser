@@ -2,7 +2,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { findModel } from '@/core/ai/local/catalogue';
 import { writeLocalPrefs } from '@/core/ai/local/prefs';
-import { localStageReady, useLocalModel } from '@/core/ai/local/state';
+import { localStageReady, useLocalModel, withLocalModel } from '@/core/ai/local/state';
 import type { PlanLine } from '@/core/ai/local/prompts/plan';
 import { switchAiOff, switchAiOn } from '@/core/ai/switch';
 import { db } from '@/core/db/db';
@@ -161,6 +161,29 @@ describe('the planner’s local stage', () => {
     const said = await readSentence('Steuer Unterlagen sortieren bis Fr', ctx);
     expect(said).toEqual({ kind: 'none', stage: 0 });
     expect(fake.requests).toHaveLength(1);
+  });
+
+  it('keeps its own model loaded from load to answer while another caller queues behind it', async () => {
+    const OTHER = findModel('qwen3-4b')!;
+    await install({
+      models: [
+        { file: MODEL.file, bytes: MODEL.bytes },
+        { file: OTHER.file, bytes: OTHER.bytes },
+      ],
+    });
+    let seenAtGenerate: string | undefined;
+    const generate = fake.generate.bind(fake);
+    vi.spyOn(fake, 'generate').mockImplementation(async (req, opts) => {
+      seenAtGenerate = (await fake.status()).loaded?.file;
+      return generate(req, opts);
+    });
+    // The planner asks first; another caller queues right behind it and must not swap the model under it.
+    const reading = readWithModel(UNREAD, LINES, TODAY);
+    const other = withLocalModel(OTHER.file, async () => (await fake.status()).loaded?.file);
+    const ops = await reading;
+    expect(await other).toBe(OTHER.file);
+    expect(ops).toBeDefined();
+    expect(seenAtGenerate).toBe(MODEL.file);
   });
 
   it('an aborted request is no instruction either – also while the model still loads, and with a shell that only hears a later abort', async () => {

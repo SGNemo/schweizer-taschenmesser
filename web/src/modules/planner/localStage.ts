@@ -5,7 +5,7 @@
  * model only, and only while AI is on: `(await isAiOn()) && localStageReady()`; Android and the PWA
  * never get here (the shell reports `unavailable`), so they have stage 0 and nothing else.
  *
- * It walks the steps of `core/ai/local/stage.ts` itself – `findModelByFile`, `ensureLoaded`,
+ * It walks the steps of `core/ai/local/stage.ts` itself – `findModelByFile`, `withLocalModel`,
  * `formatChat`, `getPlatform().localModel.generate` – because the planner has no `aiSchema` and
  * must not go through `aiModules()`, `writableModules` or `core/ai/write`. It never calls the
  * router and never `fetch`; nothing leaves the device. Every answer is checked against the plan
@@ -24,7 +24,7 @@ import {
   type PlanLine,
 } from '@/core/ai/local/prompts/plan';
 import { formatChat } from '@/core/ai/local/prompts/v1';
-import { ensureLoaded, localStageReady, useLocalModel } from '@/core/ai/local/state';
+import { localStageReady, useLocalModel, withLocalModel } from '@/core/ai/local/state';
 import { isAiOn } from '@/core/ai/switch';
 import { fold } from '@/core/ai/text';
 import {
@@ -77,18 +77,29 @@ export async function readWithModel(
   if (!entry || signal?.aborted) return undefined;
   const plan = compactPlan(lines);
   try {
-    // The first use loads the model (seconds): Escape ends the wait at once, the load may finish on its own.
-    if (!(await raceAbort(ensureLoaded(), signal)) || signal?.aborted) return undefined;
-    const prompt = formatChat(
-      entry.template,
-      planSystemPrompt(),
-      planUserMessage(plan, text, today),
+    // Load and generate in one section: another caller cannot swap the model in between. The first use
+    // loads the model (seconds): Escape ends the wait at once, the load may finish on its own.
+    const ops = await raceAbort(
+      withLocalModel(
+        undefined,
+        async () => {
+          if (signal?.aborted) return undefined;
+          const prompt = formatChat(
+            entry.template,
+            planSystemPrompt(),
+            planUserMessage(plan, text, today),
+          );
+          const result = await getPlatform().localModel.generate(
+            { prompt, grammar: buildPlanGrammar(plan.length), maxTokens: PLAN_MAX_TOKENS },
+            { signal },
+          );
+          return result.stop === 'done' ? parsePlanAnswer(result.text, plan, today) : undefined;
+        },
+        signal,
+      ),
+      signal,
     );
-    const result = await getPlatform().localModel.generate(
-      { prompt, grammar: buildPlanGrammar(plan.length), maxTokens: PLAN_MAX_TOKENS },
-      { signal },
-    );
-    return result.stop === 'done' ? parsePlanAnswer(result.text, plan, today) : undefined;
+    return signal?.aborted ? undefined : ops;
   } catch {
     return undefined;
   }
@@ -106,13 +117,15 @@ const COMMON = new Set([
   'alles',
   'wieder',
 ]);
-/** Resolves to `false` as soon as the signal aborts, otherwise to the promise's value. */
-function raceAbort(p: Promise<boolean>, signal?: AbortSignal): Promise<boolean> {
+/** Resolves to `undefined` as soon as the signal aborts, otherwise to the promise's value. */
+function raceAbort<T>(p: Promise<T | undefined>, signal?: AbortSignal): Promise<T | undefined> {
   if (!signal) return p;
   return new Promise((resolve) => {
-    const stop = () => resolve(false);
+    const stop = () => resolve(undefined);
     signal.addEventListener('abort', stop, { once: true });
-    p.then(resolve, () => resolve(false)).finally(() => signal.removeEventListener('abort', stop));
+    p.then(resolve, () => resolve(undefined)).finally(() =>
+      signal.removeEventListener('abort', stop),
+    );
   });
 }
 
