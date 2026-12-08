@@ -174,7 +174,8 @@ export function Segmented<T extends string>({
 }: {
   label: string;
   value: T;
-  options: readonly { value: T; label: string }[];
+  /** `testId`: a hook for the end-to-end tests on that option's button. */
+  options: readonly { value: T; label: string; testId?: string }[];
   onChange: (value: T) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -188,6 +189,7 @@ export function Segmented<T extends string>({
           key={o.value}
           type="button"
           aria-pressed={value === o.value}
+          data-testid={o.testId}
           onClick={() => onChange(o.value)}
         >
           {o.label}
