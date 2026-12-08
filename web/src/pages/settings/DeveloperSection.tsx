@@ -1,7 +1,7 @@
 import { dryRunAll } from '@/core/automation';
 import { tAuto } from '@/strings.automation';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import {
   applySeed,
   DEMO_PASSPHRASE,
@@ -19,6 +19,8 @@ import {
   type Simulation,
 } from '@/core/supporter/devSupporter';
 import { db } from '@/core/db/db';
+import { getSnapshot as measureSnapshot, subscribe as measureSubscribe } from '@/core/measure/recorder';
+import { reloadAndMeasure, startMeasure } from '@/layout/measure/measureActions';
 import { SEED_SCALES, type SeedScale } from '@/core/seed/types';
 import { availableManifests } from '@/core/modules/available';
 import { tDev } from '@/strings.dev';
@@ -42,6 +44,7 @@ export default function DeveloperSection() {
   const [progress, setProgress] = useState('');
   const [confirm, setConfirm] = useState('');
   const total = Object.values(counts ?? {}).reduce((a, b) => a + b, 0);
+  const measuring = useSyncExternalStore(measureSubscribe, measureSnapshot).recording;
 
   async function run(label: string, action: () => Promise<string>) {
     setBusy(label);
@@ -164,6 +167,18 @@ export default function DeveloperSection() {
           <p className={styles.muted}>{tDev.status.none}</p>
         )}
         <p className={styles.muted}>{tDev.status.demoVault(DEMO_PASSPHRASE)}</p>
+
+        <h3>{tDev.measure.title}</h3>
+        <p className={styles.muted}>{tDev.measure.intro}</p>
+        <div className={styles.row}>
+          <Button disabled={measuring} data-testid="measure-start" onClick={startMeasure}>
+            {tDev.measure.start}
+          </Button>
+          <Button disabled={measuring} data-testid="measure-reload" onClick={reloadAndMeasure}>
+            {tDev.measure.reload}
+          </Button>
+        </div>
+        <p className={styles.muted}>{tDev.measure.shortcut}</p>
 
         <RemoteLatencyProbe />
 
