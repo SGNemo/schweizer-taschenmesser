@@ -3,7 +3,7 @@
 Rules for every feature that helps with focus, starting, remembering or time. Not medical advice: established UX principles for low cognitive load. Plan and status: [../features/focus-aids.md](../features/focus-aids.md). Wording examples: [FOCUS-WORDING.md](FOCUS-WORDING.md). Visual rules stay in [DESIGN-SPEC.md](DESIGN-SPEC.md).
 
 ## Checklist for every new feature (answer before merging)
-1. **Does it raise the stimulus load?** More elements, colours, motion or text on a view = justify it or remove something else.
+1. **Does it raise the stimulus load?** Say what it shows (state, progress, kind). An adopted design goes before the stimulus budget; "Bilder: Aufgeräumt" and the off switches are the calm way. Motion, colour without a word or icon and decoration stay out.
 2. **Is there an off switch?** Every aid is a setting in Einstellungen → "Fokus & Aufmerksamkeit" (on/off, intensity where it makes sense); nothing is forced; defaults are sensible, not maximal.
 3. **Is the next step clear?** One primary action per view; an empty state names one next step.
 4. **Is the wording calm?** No guilt, no pressure, no counters that only grow (see text rules).
