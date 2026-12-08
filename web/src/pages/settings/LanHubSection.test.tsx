@@ -135,7 +135,7 @@ describe('LanHubSection (desktop)', () => {
     expect(line.textContent).toContain(
       'Ohne Kamera geht das Koppeln mit einem anderen PC noch nicht.',
     );
-    expect(line.textContent).toContain('„Eigener Server (erweitert)“');
+    expect(line.textContent).toContain('„Eigener Server“');
     expect(line.getAttribute('role')).toBe('status');
     // nothing was turned on: still the hub's start screen
     expect(screen.getByTestId('lan-hub-intro')).toBeTruthy();
