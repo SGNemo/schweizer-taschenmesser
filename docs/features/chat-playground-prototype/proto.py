@@ -393,7 +393,9 @@ def write_side_by_side(args):
 def print_summary(args):
     print("== summary", flush=True)
     card = torch.cuda.get_device_name(0) if args.device == "cuda" else "cpu"
-    print(f"model {args.model} | revision {args.revision or '-'} | device {card} | "
+    # a local folder may contain the user's name or private paths: print only its last component
+    model = pathlib.Path(args.model).name if pathlib.Path(args.model).exists() else args.model
+    print(f"model {model} | revision {args.revision or '-'} | device {card} | "
           f"dtype {str(args.torch_dtype).replace('torch.', '')}{' 4-bit' if args.load_4bit else ''} | batch {args.batch}",
           flush=True)
     rss, vram = [rss_mb()], [v for v in [vram_mb()] if v is not None]
@@ -458,6 +460,12 @@ def main():
     print_env(args)
     if args.threads:
         torch.set_num_threads(args.threads)
+    if args.stage in ("train", "all"):
+        stale = [n for n in ("results.json", "outputs.jsonl") if (args.out / n).exists()]
+        if stale:
+            sys.exit(f"{args.out} already holds {', '.join(stale)} from an earlier run; a run with training "
+                     f"would mix old and new results. Pass a new --out (nothing was deleted), "
+                     f"or use --stage eval to continue the existing run.")
     args.out.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(42)
     if args.stage in ("train", "all"):
