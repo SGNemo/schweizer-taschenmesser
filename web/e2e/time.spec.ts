@@ -28,7 +28,12 @@ test.describe('ToDos: Wiederholung und Irgendwann', () => {
     await dialog.getByLabel('Wiederholung').selectOption('weekly');
     await dialog.getByRole('button', { name: /^(Speichern|.+ eintragen)$/ }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /^Müll rausbringen/ })).toContainText('↻');
+    // Since the row diet (T1) the repeat stands in the detail, not as „↻“ in the row: the editor keeps it.
+    await openEditor(page, page.getByRole('button', { name: /^Müll rausbringen/ }));
+    await moreFields(page);
+    await expect(dialog.getByLabel('Wiederholung')).toHaveValue('weekly');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
 
     await page.getByRole('checkbox', { name: 'Müll rausbringen' }).click();
     // Wait until the write is done (the toast comes after it), or the next page load aborts it.
