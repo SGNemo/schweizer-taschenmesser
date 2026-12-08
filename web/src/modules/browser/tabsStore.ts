@@ -33,7 +33,8 @@ interface TabsState {
   /** Sites (host) where the blocker is paused; lives for the session only. */
   pausedHosts: string[];
   /** A page started a download; the browser page asks what to do with the address. */
-  offer: { url: string } | null;
+  /** A page's download, waiting for the user's click; `tab` is where it came from (only the shown tab offers). */
+  offer: { url: string; tab: number } | null;
   newTab(isPrivate?: boolean): number;
   setActive(id: number): void;
   setBounds(bounds: BrowserBounds): void;
@@ -220,8 +221,10 @@ function onEvent(e: BrowserEvent): void {
       useUiStore.getState().toast(tBrowser.popupBlocked);
       break;
     case 'download':
-      // Never saved by the webview: the address is offered to the Downloads module (a click starts it).
-      useBrowserTabs.setState({ offer: { url: e.url } });
+      // Never saved by the webview: the address is offered to the Downloads module (a click starts it). A tab in the
+      // background cannot put its file in front of the user's click on the shown tab's offer (council L1).
+      if (useBrowserTabs.getState().activeId === e.tab)
+        useBrowserTabs.setState({ offer: { url: e.url, tab: e.tab } });
       break;
     case 'blocked':
       pendingFor(e.tab).blocked += 1;

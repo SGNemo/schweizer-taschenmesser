@@ -17,10 +17,10 @@ export const deDownloads = {
     all: 'Alle',
     web: 'Aus dem Netz',
     exchange: 'Vom Handy',
-    none: 'Nichts von dieser Quelle.',
   },
   sections: {
     coming: 'Kommt an',
+    missed: 'Nicht angekommen',
     arrived: 'Angekommen',
   },
   band: {
@@ -92,13 +92,16 @@ export const deDownloads = {
     state: {
       run: 'Kommt an',
       wait: 'Wartet',
+      asks: 'Wartet aufs Annehmen',
       done: 'Angekommen',
       problem: 'Nicht angekommen',
     },
     someDevice: 'Anderes Gerät',
     from: 'Von',
-    at: 'Angekommen',
+    at: 'Empfangen',
     inExchange: 'Im Austausch ansehen',
+    accept: 'Annehmen …',
+    failed: 'Das ging nicht. Die Datei liegt vielleicht nicht mehr im Ordner.',
     eyebrow: (kind: string) => `Austausch · ${kind}`,
   },
   checksum: {

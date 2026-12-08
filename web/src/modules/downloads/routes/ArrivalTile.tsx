@@ -3,6 +3,7 @@ import { dateTimeFormat } from '@/core/i18n/format';
 import type { ArrivalGroup } from '@/core/modules/arrivals';
 import type { Arrival } from '@/core/modules/types';
 import { Button, Icon, IconButton, type MetaChip } from '@/ui';
+import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { tDownloads } from '@/strings.downloads';
 import type { FileDetailContent } from '../components/FileDetail';
@@ -19,7 +20,7 @@ export const ARRIVAL_TONE: Record<Arrival['state'], TileTone> = {
 };
 
 function stateWords(item: Arrival): string {
-  const word = tDownloads.arrival.state[item.state];
+  const word = item.asks ? tDownloads.arrival.state.asks : tDownloads.arrival.state[item.state];
   if (item.state !== 'run' || item.size <= 0) return word;
   return tDownloads.tile.share(word, t.ui.rowPieces.percent(percent(item.done, item.size)));
 }
@@ -28,9 +29,9 @@ function whenOf(item: Arrival): string {
   return dateTimeFormat({ dateStyle: 'medium', timeStyle: 'short' }).format(new Date(item.at));
 }
 
-/** The source's actions by its own handle: „Öffnen“ only where it offers it, the folder always. */
+/** The source's actions by its own handle; a refusal (the shell's check, a moved file) is said, not swallowed. */
 function act(run: () => Promise<void>) {
-  void run().catch(() => undefined);
+  void run().catch(() => useUiStore.getState().toast(tDownloads.arrival.failed));
 }
 
 /**
@@ -74,6 +75,10 @@ export function ArrivalTile({
       testId="arrival-tile"
       actions={
         <>
+          {item.asks ? (
+            // accepting stays the user's act on the exchange page (docs/rules/device-exchange.md)
+            <Button onClick={() => void navigate(source.page)}>{tDownloads.arrival.accept}</Button>
+          ) : null}
           {item.canOpen ? (
             <IconButton
               label={`${tDownloads.actions.open}: ${item.name}`}

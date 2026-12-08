@@ -1029,11 +1029,16 @@ export interface Arrival {
   /** Who sent it, in words (a device name); `null` when unknown. */
   from: string | null;
   state: 'run' | 'wait' | 'done' | 'problem';
+  /** It waits for the user's yes, which is given on the source's own page (`page`). */
+  asks: boolean;
   /** „Öffnen“ is offered (the source still checks at the click). */
   canOpen: boolean;
 }
 
-/** A module's arrivals (`contributions.arrivals`): read on open and on its own change signal, nothing stored. */
+/**
+ * A module's arrivals (`contributions.arrivals`): read on open and on its own change signal, nothing stored. One source
+ * today (the exchange: „Vom Handy“); a second one needs its own label and icon in Downloads' Eingang.
+ */
 export interface ArrivalsSource {
   list(): Promise<Arrival[]>;
   /** Calls back when the list may have changed. Returns the unsubscribe. */

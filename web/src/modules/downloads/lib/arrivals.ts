@@ -14,6 +14,11 @@ export function noteJobs(ids: readonly number[]): void {
   baseline = true;
 }
 
+/** A job this run just added (the browser's hand-over, a pasted address): new now, even before the list arrives. */
+export function markNew(id: number): void {
+  seen.set(id, now());
+}
+
 export function seenAt(id: number): number {
   return seen.get(id) ?? 0;
 }
@@ -22,6 +27,20 @@ export function seenAt(id: number): number {
 export function resetSeen(): void {
   seen.clear();
   baseline = false;
+}
+
+/**
+ * A download's address as it may go to another device: scheme, host and path only – no user, password, query or
+ * fragment, where signed links and tokens live. `null` when it is no web address.
+ */
+export function bareAddress(url: string): string | null {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+    return `${u.origin}${u.pathname}`;
+  } catch {
+    return null;
+  }
 }
 
 /** The host of a web address for the tile's source line („example.org“), or `null`. */

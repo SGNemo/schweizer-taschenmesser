@@ -29,10 +29,10 @@ import { tDownloads } from '@/strings.downloads';
 
 type Status = 'starting' | 'ready' | 'failed';
 
-/** A magnet link or `.torrent` file path that arrived from outside (OS association, browser). */
-
 /** The BitTorrent state tile's id: the empty Eingang's „Zum Schalter“ leads here. */
 export const TORRENT_TILE_ID = 'downloads-torrent';
+
+/** A magnet link or `.torrent` file path that arrived from outside (OS association, browser). */
 export interface TorrentIncoming {
   kind: 'magnet' | 'file';
   value: string;

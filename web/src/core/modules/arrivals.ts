@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useModuleStates } from './activation';
+import { availableManifests } from './available';
 import { activeManifests } from './contributions';
 import type { Arrival, ArrivalsSource, ModuleManifest } from './types';
 
@@ -23,8 +24,8 @@ export async function collectArrivals(
       if (!load || m.id === 'accounts') return null;
       try {
         return { moduleId: m.id, source: (await load()).default };
-      } catch (e) {
-        console.error(`[arrivals] source "${m.id}" failed`, e);
+      } catch {
+        // nothing logged: the source may be the exchange, whose names never reach diagnostics
         return null;
       }
     }),
@@ -49,27 +50,32 @@ export function useArrivals(): ArrivalGroup[] | undefined {
   const [groups, setGroups] = useState<{ ids: string; list: ArrivalGroup[] } | null>(null);
 
   useEffect(() => {
-    if (states === undefined) return;
     let alive = true;
     const offs: (() => void)[] = [];
     const wanted = new Set(ids.split(',').filter(Boolean));
     void (async () => {
-      const sources = await collectArrivals(
-        activeManifests(states).filter((m) => wanted.has(m.id)),
-      );
+      // `ids` already holds only switched-on modules that offer arrivals
+      const sources = await collectArrivals(availableManifests().filter((m) => wanted.has(m.id)));
       if (!alive) return;
       const current = new Map<string, ArrivalGroup>();
+      const asked = new Map<string, number>();
       const publish = () => {
         if (alive) setGroups({ ids, list: sources.flatMap((s) => current.get(s.moduleId) ?? []) });
       };
       const read = async (s: { moduleId: string; source: ArrivalsSource }) => {
+        // reads can overlap: only the newest one asked may publish, so an older snapshot never wins over a newer one
+        const turn = (asked.get(s.moduleId) ?? 0) + 1;
+        asked.set(s.moduleId, turn);
+        let items: Arrival[] | null;
         try {
-          const items = (await s.source.list()).slice().sort((a, b) => b.at - a.at);
-          current.set(s.moduleId, { moduleId: s.moduleId, items, source: s.source });
-        } catch (e) {
-          console.error(`[arrivals] source "${s.moduleId}" failed`, e);
-          current.delete(s.moduleId);
+          items = (await s.source.list()).slice().sort((a, b) => b.at - a.at);
+        } catch {
+          // nothing logged: the source may be the exchange, whose names never reach diagnostics
+          items = null;
         }
+        if (asked.get(s.moduleId) !== turn) return;
+        if (items) current.set(s.moduleId, { moduleId: s.moduleId, items, source: s.source });
+        else current.delete(s.moduleId);
         publish();
       };
       for (const s of sources) {
@@ -82,9 +88,7 @@ export function useArrivals(): ArrivalGroup[] | undefined {
       alive = false;
       for (const off of offs) off();
     };
-    // `states` only matters through `ids` (which modules offer arrivals and are on)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ids, states === undefined]);
+  }, [ids]);
 
   if (states === undefined) return undefined;
   // a stale answer for another set of modules is not shown

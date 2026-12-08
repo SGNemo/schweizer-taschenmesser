@@ -10,6 +10,7 @@
 import { bus } from '@/core/events';
 import { getPlatform } from '@/core/platform';
 import { readDevicePrefs } from './devicePrefs';
+import { markNew } from './lib/arrivals';
 
 /** Only a plain web address is taken; anything else (magnet, file, data, script) is refused here already. */
 export function isHandOverUrl(url: string): boolean {
@@ -26,7 +27,7 @@ export async function addFromBrowser(url: string): Promise<'started' | 'failed'>
   if (!platform.supported || !isHandOverUrl(url)) return 'failed';
   try {
     const dir = readDevicePrefs().folder || (await platform.defaultDir());
-    await platform.add(url, dir);
+    markNew((await platform.add(url, dir)).id);
     return 'started';
   } catch {
     return 'failed';

@@ -2,8 +2,8 @@
 type: changed
 area: downloads
 breaking: false
-de: „Downloads“ ist jetzt dein Eingang: Was aus dem Netz kommt und was du vom Handy schickst, steht beisammen, mit Quelle und „Im Ordner zeigen“; die Adresse fügst du über „⋯“ ein.
-en: "Downloads" is now your inbox: what comes from the web and what you send from your phone sits together, with its source and "Show in folder"; paste an address through "⋯".
+de: In „Downloads“ steht beisammen, was aus dem Netz und vom Handy ankommt, mit Quelle und „Im Ordner zeigen“; eine Download-Adresse fügst du jetzt über „⋯“ ein.
+en: "Downloads" shows together what arrives from the web and from your phone, with its source and "Show in folder"; you now paste a download address through "⋯".
 ---
 
 ---

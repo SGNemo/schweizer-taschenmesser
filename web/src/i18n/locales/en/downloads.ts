@@ -36,10 +36,10 @@ export const downloads: Strings['downloads'] & DownloadsStrings = {
     all: 'All',
     web: 'From the web',
     exchange: 'From the phone',
-    none: 'Nothing from this source.',
   },
   sections: {
     coming: 'Arriving',
+    missed: 'Did not arrive',
     arrived: 'Arrived',
   },
   band: {
@@ -110,13 +110,16 @@ export const downloads: Strings['downloads'] & DownloadsStrings = {
     state: {
       run: 'Arriving',
       wait: 'Waiting',
+      asks: 'Waiting for you to accept',
       done: 'Arrived',
       problem: 'Did not arrive',
     },
     someDevice: 'Another device',
     from: 'From',
-    at: 'Arrived',
+    at: 'Received',
     inExchange: 'Show in Device drop',
+    accept: 'Accept …',
+    failed: 'That did not work. The file may no longer be in its folder.',
     eyebrow: (kind: string) => `Device drop · ${kind}`,
   },
   checksum: {
