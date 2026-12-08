@@ -107,7 +107,11 @@
    Standard rows are tuned to the usual windows: the page container is 60.4 / 65.6 / 70.1 / 75.9 / 99.1 rem wide at a
    1280 / 1366 / 1440 / 1536 / 1920 px window, so there the overview is as wide as the page within 0.5 rem. Card widths:
    (2) 22.3333 · 26 · 29.25 · 32rem, (3) 22.3333 · 24.1667 · 25.6667 · 27.3333rem, (4) 22.3333 · 23.625rem.
-   Dense: w_d = (56rem − 2 × 0.5rem) / 3 = 18.3333rem, E = (99rem − 4 × 0.5rem) / 5 = 19.4rem. */
+   Dense: w_d = (56rem − 2 × 0.5rem) / 3 = 18.3333rem, E = (99rem − 4 × 0.5rem) / 5 = 19.4rem.
+   Figure sizes: `--text-2xl` and `--text-3xl` (`ui/tokens.css`) follow the viewport width, so KPI figures would change
+   size (and the packer re-pack) on every pixel. The first stepped row of each frame kind fixes them on the frame; its
+   query matches every wider window too, so no later row changes them. The phone and the fluid 44 rem row keep the
+   tokens. */
 
 /* Below the first row, as before: one fluid column, two fluid columns from 44 rem (also the calm view). */
 @container page (min-width: 44rem) {
@@ -117,10 +121,12 @@
     --probe-step: 1px;
   }
 }
-/* (2, 22.3333rem) */
+/* (2, 22.3333rem); from here on the figure sizes are fixed (see the head of the table) */
 @container page (min-width: 46.1667rem) {
   .steps {
     width: calc(2 * 22.3333rem + var(--step-gap));
+    --text-2xl: 1.875rem;
+    --text-3xl: 2.75rem;
     --cols: 2;
     --span-m: 2;
     --span-l: 1 / -1;
@@ -230,6 +236,8 @@
 @container page (min-width: 37.1667rem) {
   .stepsDense {
     width: calc(2 * 18.3333rem + var(--step-gap));
+    --text-2xl: 1.875rem;
+    --text-3xl: 2.75rem;
     --cols: 2;
     --span-m: 2;
     --span-l: 1 / -1;

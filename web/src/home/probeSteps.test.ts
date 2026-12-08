@@ -66,4 +66,24 @@ describe('layout steps of the overview', () => {
     }
     for (const xs of bySelector.values()) expect(xs).toEqual([...xs].sort((a, b) => a - b));
   });
+
+  it('the figure sizes are fixed in the first stepped row of each frame kind and nowhere else', () => {
+    const FIGURES = { '--text-2xl': '1.875rem', '--text-3xl': '2.75rem' };
+    const first = new Map<string, number>();
+    for (const r of rows)
+      if (/(^|\s)width:/.test(r.body) && !first.has(r.selector!)) first.set(r.selector!, r.x);
+    expect([...first.keys()].sort()).toEqual(['.steps', '.stepsDense']);
+    for (const r of rows) {
+      const sizes = {
+        '--text-2xl': prop(r.body, '--text-2xl'),
+        '--text-3xl': prop(r.body, '--text-3xl'),
+      };
+      if (first.get(r.selector!) === r.x) expect(sizes, `${r.x}rem`).toEqual(FIGURES);
+      else
+        expect(sizes, `${r.selector} ${r.x}rem`).toEqual({
+          '--text-2xl': undefined,
+          '--text-3xl': undefined,
+        });
+    }
+  });
 });
