@@ -135,6 +135,12 @@ function install() {
   setPlatform(platform);
 }
 
+/** The own-map card lies at the end of the list: with the phone sheet down it is hidden, so raise it. */
+const raiseSheet = () => {
+  const grip = screen.queryByRole('button', { name: 'Liste aufklappen' });
+  if (grip) fireEvent.click(grip);
+};
+
 const open = (url = '/maps') =>
   render(
     <MemoryRouter initialEntries={[url]}>
@@ -171,6 +177,18 @@ const place = (name: string, lat: number, lon: number) =>
   placeRepo.create({ name, lat, lon, category: 'other', pinned: false });
 
 describe('Karten & Orte page', () => {
+  it('one view: switching Orte/Routen keeps the same map element mounted, no hint sentence', async () => {
+    open('/maps?view=places');
+    const map = await screen.findByTestId('tile-map');
+    expect(screen.queryByText(/Name, Adresse oder Koordinaten/)).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Routen' })[0]!);
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Routen' })[0]).toBeTruthy());
+    fireEvent.click(screen.getAllByRole('button', { name: 'Orte' })[0]!);
+    expect(screen.getByTestId('tile-map')).toBe(map);
+    expect(map.isConnected).toBe(true);
+    expect(screen.queryByText(/Name, Adresse oder Koordinaten/)).toBeNull();
+  });
+
   it('opens on the lists: nothing is requested, empty states offer the next step', async () => {
     open();
     expect(await screen.findByText('Noch keine Orte.')).toBeTruthy();
@@ -565,6 +583,7 @@ describe('own map build (Overpass)', () => {
     fireEvent.click(within(hit).getByRole('button', { name: 'Eigene Karte erzeugen' }));
     const row = await screen.findByTestId('map-region');
     await waitFor(() => expect(row).toHaveAttribute('data-status', 'done'), { timeout: 5000 });
+    raiseSheet();
     fireEvent.click(within(row).getByRole('button', { name: 'Karte löschen' }));
     expect(within(row).getByText('Wirklich löschen?')).toBeTruthy();
     fireEvent.click(within(row).getByRole('button', { name: 'Behalten' }));
@@ -582,6 +601,7 @@ describe('own map build (Overpass)', () => {
     fireEvent.click(within(card).getByRole('button', { name: 'Eigene Karte erzeugen' }));
     const row = await screen.findByTestId('map-region');
     await waitFor(() => expect(row).toHaveAttribute('data-status', 'paused'), { timeout: 5000 });
+    raiseSheet();
     expect(row).toHaveTextContent(/Angehalten bei 0 von \d+ · Keine Verbindung/);
     expect(within(row).getByRole('button', { name: 'Weiter' })).toBeTruthy();
   });
@@ -593,6 +613,7 @@ describe('own map build (Overpass)', () => {
     await waitFor(() => expect(row).toHaveAttribute('data-status', 'done'), { timeout: 5000 });
     expect(row).toHaveTextContent(/KB|MB/);
     expect(row).toHaveTextContent(/Stand /);
+    raiseSheet();
     const leanTiles = await tileRepo.active().count();
     fireEvent.click(within(row).getByRole('button', { name: 'Genauer machen' }));
     await waitFor(() => expect(row).toHaveAttribute('data-status', 'building'));
@@ -778,10 +799,10 @@ describe('places tab (plan group)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Einkaufen' }));
     await waitFor(() => expect(screen.queryByText('Zahnarzt')).toBeNull());
     fireEvent.click(screen.getByRole('button', { name: 'Alle' }));
-    fireEvent.change(screen.getByLabelText('Orte durchsuchen'), { target: { value: 'hugenott' } });
+    fireEvent.change(screen.getByLabelText('Ort oder Adresse suchen'), { target: { value: 'hugenott' } });
     await waitFor(() => expect(screen.queryByText('Büro')).toBeNull());
     expect(screen.getByText('Wochenmarkt')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Orte durchsuchen'), { target: { value: 'nichts' } });
+    fireEvent.change(screen.getByLabelText('Ort oder Adresse suchen'), { target: { value: 'nichts' } });
     expect(await screen.findByText('Keine passenden Orte.')).toBeTruthy();
   });
 
