@@ -1,6 +1,6 @@
 # Chat playground: a personal version of a local model
 
-Status: **stage 1 decided, P1 (runtime parameters) and P2 (profile data, engine, locked choice) built; stage 2 open** (2026-12-08). Stage 1 = profile without training; stage 2 = LoRA training on a PC with a graphics card.
+Status: **stage 1 decided, P1 (runtime parameters), P2 (profile data, engine, locked choice) and P3 (playground) built; stage 2 open** (2026-12-08). Stage 1 = profile without training; stage 2 = LoRA training on a PC with a graphics card.
 
 ## Stage 1 – profile without training (concept)
 

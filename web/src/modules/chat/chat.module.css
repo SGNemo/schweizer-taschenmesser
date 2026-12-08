@@ -627,3 +627,8 @@ button.setupBadge:focus-visible,
   gap: var(--space-1);
   padding-inline-start: var(--space-6);
 }
+.profileActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
