@@ -4,7 +4,7 @@ import type { LocalStage } from '../write/stages';
 import { parseAnswer } from './answer';
 import { findModelByFile } from './catalogue';
 import { buildGrammar } from './grammar';
-import { getLocalPrefs } from './prefs';
+import { getLocalPrefs, recordLocalSpeed } from './prefs';
 import { formatChat, systemPrompt, userMessage } from './prompts/v1';
 import { ensureLoaded, localStageReady } from './state';
 
@@ -34,7 +34,9 @@ export function createLocalStage(): LocalStage {
           { prompt, grammar: buildGrammar(writable), maxTokens: MAX_TOKENS },
           { signal: ctx.signal },
         );
-        return result.stop === 'done' ? parseAnswer(result.text) : undefined;
+        if (result.stop !== 'done') return undefined;
+        recordLocalSpeed(entry.file, result);
+        return parseAnswer(result.text);
       } catch {
         return undefined;
       }

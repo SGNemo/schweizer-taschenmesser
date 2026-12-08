@@ -14,18 +14,27 @@ interface LocalModelState {
   status?: LocalModelStatus;
   busy: Busy;
   progress?: { done: number; total: number };
+  /** File of the model being downloaded (set while `busy` is `download`). */
+  downloadFile?: string;
   /** Short code of the last failure (`checksum`, `network`, `not-downloaded`, …). */
   error?: string;
   refresh(): Promise<void>;
   download(model: CatalogueModel): Promise<void>;
   cancelDownload(): void;
+  /** Stops the download without an error; the part stays (`status.partials`) and `download` resumes it. */
+  pauseDownload(): void;
   remove(file: string): Promise<void>;
+  /** Deletes the part of an unfinished download. */
+  discardPartial(file: string): Promise<void>;
   load(file?: string): Promise<boolean>;
   unload(): Promise<void>;
 }
 
 let downloadAbort: AbortController | undefined;
+/** Set by `pauseDownload`: the abort that follows is not an error. */
+let pausing = false;
 let loading: Promise<boolean> | undefined;
+let loadingFile: string | undefined;
 
 const codeOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
@@ -44,7 +53,13 @@ export const useLocalModel = create<LocalModelState>((set, get) => ({
   async download(model) {
     if (get().busy || !isVerifiable(model)) return;
     downloadAbort = new AbortController();
-    set({ busy: 'download', progress: { done: 0, total: model.bytes }, error: undefined });
+    pausing = false;
+    set({
+      busy: 'download',
+      downloadFile: model.file,
+      progress: { done: 0, total: model.bytes },
+      error: undefined,
+    });
     try {
       await getPlatform().localModel.download(
         { file: model.file, url: downloadUrl(model), sha256: model.sha256, bytes: model.bytes },
@@ -52,14 +67,20 @@ export const useLocalModel = create<LocalModelState>((set, get) => ({
         downloadAbort.signal,
       );
     } catch (e) {
-      set({ error: codeOf(e) });
+      if (!(pausing && codeOf(e) === 'cancelled')) set({ error: codeOf(e) });
     } finally {
       downloadAbort = undefined;
-      set({ busy: undefined, progress: undefined });
+      pausing = false;
+      set({ busy: undefined, downloadFile: undefined, progress: undefined });
       await get().refresh();
     }
   },
   cancelDownload: () => downloadAbort?.abort(),
+  pauseDownload() {
+    if (!downloadAbort) return;
+    pausing = true;
+    downloadAbort.abort();
+  },
   async remove(file) {
     try {
       await getPlatform().localModel.remove(file);
@@ -68,11 +89,17 @@ export const useLocalModel = create<LocalModelState>((set, get) => ({
     }
     await get().refresh();
   },
+  discardPartial: (file) => get().remove(file),
   async load(file) {
     const prefs = getLocalPrefs();
     const target = file ?? prefs.file;
     if (!target) return false;
-    if (loading) return loading;
+    if (loading) {
+      if (loadingFile === target) return loading;
+      await loading; // another file is on its way in: load this one after it
+      return get().load(target);
+    }
+    loadingFile = target;
     loading = (async () => {
       set({ busy: 'load', error: undefined });
       try {
@@ -90,6 +117,7 @@ export const useLocalModel = create<LocalModelState>((set, get) => ({
         set({ busy: undefined });
         await get().refresh();
         loading = undefined;
+        loadingFile = undefined;
       }
     })();
     return loading;
@@ -130,11 +158,15 @@ export function localModelActive(): boolean {
   );
 }
 
-/** Loads the chosen model if it is not loaded yet (once, shared by concurrent requests). */
-export async function ensureLoaded(): Promise<boolean> {
+/**
+ * Loads `file` (default: the chosen model) if it is not loaded yet, replacing another loaded one (once,
+ * shared by concurrent requests for the same file). Without `autoLoad` nothing is loaded.
+ */
+export async function ensureLoaded(file?: string): Promise<boolean> {
   const prefs = getLocalPrefs();
+  const target = file ?? prefs.file;
   const status = await getPlatform().localModel.status();
-  if (status.loaded?.file === prefs.file) return true;
+  if (status.loaded?.file === target) return true;
   if (!prefs.autoLoad) return false;
-  return useLocalModel.getState().load(prefs.file);
+  return useLocalModel.getState().load(target);
 }
