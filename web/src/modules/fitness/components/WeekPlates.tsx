@@ -86,12 +86,10 @@ export function WeekPlates({
             focusable="false"
           >
             <circle cx="24" cy="24" r="23" />
+            {/* The rest dash, a line of the drawing (never a coloured surface, also in "Ruhig"). */}
+            {d.pattern ? null : <path className={styles.plateDash} d="M19 24h10" />}
           </svg>
-          {d.pattern ? (
-            <ExercisePicto pattern={d.pattern} size={26} />
-          ) : (
-            <span className={styles.plateDash} />
-          )}
+          {d.pattern ? <ExercisePicto pattern={d.pattern} size={26} /> : null}
         </span>
       )}
       <span className={styles.plateFigure}>{figureOf(d, tidy)}</span>

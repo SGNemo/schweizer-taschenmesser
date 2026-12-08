@@ -150,11 +150,12 @@ button.plate:focus-visible {
   stroke-dasharray: 5 4;
 }
 /* The rest dash: a pause, drawn like the rest state of the day dots. */
-.plateDash {
-  width: 0.75rem;
-  height: 2px;
-  border-radius: var(--radius-xs);
-  background: var(--border-strong);
+.plateRing .plateDash {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 2px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
 }
 /* On a wide page (the stage of „Training“) the plates grow with their columns. */
 @container (min-width: 46rem) {
