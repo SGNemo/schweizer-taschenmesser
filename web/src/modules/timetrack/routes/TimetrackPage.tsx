@@ -71,7 +71,7 @@ export default function TimetrackPage() {
   // A running entry ticks every second (every 30 s with reduced motion); otherwise the day bar's "now" line moves
   // once a minute.
   const ticking = Boolean(running) && !running?.pausedAt;
-  const nowMs = useNow(ticking ? (reduced ? 30_000 : 1000) : 60_000);
+  const nowMs = useNow(ticking ? (reduced ? 30_000 : 1000) : 60_000, ticking || view === 'today');
   const jobMap = useMemo(
     () => new Map((jobs ?? []).concat(archived ?? []).map((j) => [j.id, j])),
     [jobs, archived],
@@ -244,11 +244,13 @@ export default function TimetrackPage() {
 
       {view === 'today' ? (
         <>
-          {noJobs ? null : running ? (
+          {/* A timer can run without an active project (started from the calendar, project archived): it keeps its
+              stage and its Stopp, also above the empty state. */}
+          {running ? (
             <RunningCard session={running} job={runJob} jobs={jobs ?? []} nowMs={nowMs} tidy={tidy}>
               {timeline}
             </RunningCard>
-          ) : (
+          ) : noJobs ? null : (
             <section className={styles.stage} aria-label={tTimetrack.day.label}>
               <p className={styles.stageLine}>
                 <span>{tTimetrack.idleNow}</span>

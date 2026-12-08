@@ -68,6 +68,15 @@ describe('Time tracking page', () => {
     expect(screen.getByRole('button', { name: 'Zeit eintragen' }).className).not.toMatch(/primary/);
   });
 
+  it('a running session without a project still shows the running card next to the empty state', async () => {
+    await sessionRepo.create({ date: '2026-11-03', startTime: '09:00', breakMin: 0 });
+    draw();
+    const card = await screen.findByTestId('running-card');
+    expect(within(card).getByRole('button', { name: 'Stopp' })).toBeVisible();
+    expect(within(card).getByRole('button', { name: 'Pause' })).toBeVisible();
+    expect(screen.getByTestId('timetrack-empty')).toBeVisible();
+  });
+
   it('with a project the idle line and the day list are back', async () => {
     await job();
     draw();

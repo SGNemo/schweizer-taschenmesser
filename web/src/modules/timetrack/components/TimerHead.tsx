@@ -63,7 +63,11 @@ export function dayLayout(sessions: readonly DaySession[], day: string, nowMs: n
   const midnight = toEpoch(day, '00:00');
   const toMin = (ms: number) =>
     Math.max(0, Math.min(24 * 60, Math.round((ms - midnight) / 60_000)));
-  const nowMin = nowMs >= midnight && nowMs < midnight + 86_400_000 ? toMin(nowMs) : undefined;
+  // "Now" rounds down, so a gap (and the entry it adds) never ends in the future.
+  const nowMin =
+    nowMs >= midnight && nowMs < midnight + 86_400_000
+      ? Math.floor((nowMs - midnight) / 60_000)
+      : undefined;
   const blocks = sessions
     .filter((s) => s.date === day)
     .map((s) => ({
@@ -84,7 +88,8 @@ export function dayLayout(sessions: readonly DaySession[], day: string, nowMs: n
   for (const b of blocks) {
     if (b.start - cursor >= GAP_MIN && cursor < limit)
       gaps.push({ start: cursor, end: Math.min(b.start, limit) });
-    cursor = Math.max(cursor, b.end);
+    // A running entry (paused too) owns the day up to "now": no gap after it.
+    cursor = b.running ? limit : Math.max(cursor, b.end);
   }
   if (limit - cursor >= GAP_MIN) gaps.push({ start: cursor, end: limit });
   return { from, to, blocks, gaps: gaps.filter((g) => g.end - g.start >= GAP_MIN), now: nowMin };

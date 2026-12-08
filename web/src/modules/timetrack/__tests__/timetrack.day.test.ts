@@ -57,6 +57,23 @@ describe('dayLayout', () => {
       { start: 720, end: 780 },
     ]);
   });
+  it('leaves no gap after a running block, also when it is paused', () => {
+    const l = dayLayout(
+      [ses('a', { startTime: '09:00', pausedDate: DAY, pausedAt: '10:00' })],
+      DAY,
+      at('12:00'),
+    );
+    expect(l.gaps).toEqual([{ start: 480, end: 540 }]);
+  });
+  it('rounds "now" down to the minute, and a final gap ends there', () => {
+    const l = dayLayout(
+      [ses('a', { startTime: '08:00', endTime: '09:00' })],
+      DAY,
+      at('10:07') + 45_000,
+    );
+    expect(l.now).toBe(607);
+    expect(l.gaps).toEqual([{ start: 540, end: 607 }]);
+  });
   it('has no gap after now, nor under 15 minutes, nor between touching blocks', () => {
     const l = dayLayout(
       [
