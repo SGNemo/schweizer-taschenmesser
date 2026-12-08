@@ -39,6 +39,7 @@ test('Feeds: hinzufügen, gruppieren, doppelte erkennen, bearbeiten, entfernen',
   // Name defaults to the host; the list is grouped.
   await expect(page.getByRole('heading', { name: /Blogs/ })).toBeVisible();
   await expect(page.getByText('blog.example.org').first()).toBeVisible();
+  await expect(page.getByTestId('feeds-tile').first()).toContainText('Artikel');
 
   // The same feed twice is refused.
   await page
@@ -111,6 +112,9 @@ test('Feeds: OPML importieren (Vorschau, Bericht, Duplikat) und exportieren', as
   await wizard.getByRole('button', { name: 'Schließen' }).last().click();
 
   await expect(page.getByRole('heading', { name: /Podcasts/ })).toBeVisible();
+  await expect(page.getByTestId('feeds-tile').filter({ hasText: 'Werkstatt' })).toContainText(
+    'Podcast',
+  );
 
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Weitere Aktionen' }).click();
