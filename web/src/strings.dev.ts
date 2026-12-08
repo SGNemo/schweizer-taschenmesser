@@ -284,4 +284,16 @@ export const tDev = {
     paletteStop: 'Messung stoppen und kopieren',
     notRunning: 'Es läuft keine Messung.',
   },
+  /** How a page arrives, to compare by hand (`layout/arrival/devArrival.ts`). */
+  arrival: {
+    title: 'Seitenwechsel',
+    intro: 'Nur zum Vergleichen in der Dev-Preview; Freigabe-Builds nutzen immer den Standard.',
+    fade: 'Überblendung',
+    fades: {
+      linear120: 'Überblendung 120 ms (Standard)',
+      out60: 'Überblendung 60 ms, weich auslaufend',
+      none: 'Ohne Überblendung',
+    },
+    hold: 'Halten beim ersten Lesen (Wetter, Musik)',
+  },
 } as const;
