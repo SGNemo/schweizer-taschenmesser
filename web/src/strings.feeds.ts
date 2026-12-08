@@ -58,6 +58,33 @@ export const deFeeds = {
     tapHint: 'Ein Tipp auf den Namen zeigt die neuesten Artikel.',
     previewOf: (name: string) => `${name} ansehen`,
   },
+  headlines: {
+    open: (name: string) => `${name} öffnen`,
+    back: 'Alle Feeds',
+    refresh: 'Aktualisieren',
+    refreshing: 'Wird aktualisiert …',
+    website: 'Website öffnen',
+    label: 'Schlagzeilen',
+    fetched: (age: string) => `Abgerufen ${age}`,
+    notFetched: 'Noch nicht abgerufen. „Aktualisieren“ holt die neuesten Schlagzeilen.',
+    noItems: 'In diesem Feed stehen gerade keine Artikel.',
+    noProxy:
+      'Schlagzeilen holt Nemo in der App oder mit eigenem Sync-Server. Die Website ist einen Tipp entfernt.',
+    network: 'Der Feed antwortet gerade nicht. Später noch einmal „Aktualisieren“.',
+    notFeed:
+      'Unter dieser Adresse steht gerade kein Feed. Ändern lässt sie sich unter „Bearbeiten“.',
+    privacy:
+      'Nemo holt Schlagzeilen nur, wenn du einen Feed öffnest oder „Aktualisieren“ tippst, und behält sie nur bis zum nächsten Abruf. Gespeichert wird nichts.',
+    save: (title: string) => `In die Merkliste: ${title}`,
+    saved: 'In der Merkliste gespeichert',
+    savedMark: (title: string) => `In der Merkliste: ${title}`,
+    media: { audio: 'Folge', video: 'Video' },
+    age: {
+      now: 'gerade eben',
+      minutes: (n: number) => `vor ${n} Min.`,
+      hours: (n: number) => `vor ${n} Std.`,
+    },
+  },
   catalog: {
     label: 'Startkatalog',
     lang: 'Sprache der Quellen',

@@ -52,6 +52,8 @@ export interface FeedPreview {
   url: string;
   title: string;
   items: FeedItem[];
+  /** Address of the feed's own picture, when it names one (not loaded here). */
+  image?: string;
 }
 
 export type LookUpResult =
@@ -72,9 +74,14 @@ const NOT_THIS_KIND = new Set([404, 410, 413, 415]);
 class Unreachable extends Error {}
 
 /** `http:` addresses are read as `https:` (the native path and the proxy only fetch https). */
-const https = (url: string): string => url.replace(/^http:\/\//i, 'https://');
+export const https = (url: string): string => url.replace(/^http:\/\//i, 'https://');
 
-async function readFeed(url: string, fetcher: Fetcher): Promise<FeedPreview | 'not-feed'> {
+/** One feed, read on a click: its newest `limit` entries, or `'not-feed'`; a host that does not answer throws. */
+export async function readFeed(
+  url: string,
+  fetcher: Fetcher = fetchPublic,
+  limit = PREVIEW_ITEMS,
+): Promise<FeedPreview | 'not-feed'> {
   const res = await fetcher(url, undefined, undefined, 'feed');
   if (!res.ok) {
     if (NOT_THIS_KIND.has(res.status)) return 'not-feed';
@@ -85,9 +92,8 @@ async function readFeed(url: string, fetcher: Fetcher): Promise<FeedPreview | 'n
     return {
       url,
       title: parsed.title,
-      items: [...parsed.items]
-        .sort((a, b) => b.publishedAt - a.publishedAt)
-        .slice(0, PREVIEW_ITEMS),
+      items: [...parsed.items].sort((a, b) => b.publishedAt - a.publishedAt).slice(0, limit),
+      ...(parsed.image ? { image: parsed.image } : {}),
     };
   } catch (e) {
     if (e instanceof FeedFormatError) return 'not-feed';
