@@ -12,6 +12,7 @@ import {
   metrics,
   nativeFrames,
   readTrace,
+  readTraceEvents,
   startTrace,
   waitSettled,
   type Arm,
@@ -30,19 +31,26 @@ import {
  * 1280 → 1580 px in 30 steps.
  *
  * Pass A (timeline, reads rects): every frame, after the frame (a task posted from rAF, so the read sees what that
- * frame painted, ResizeObserver work included), the rect of each grid child relative to the grid, mounts/unmounts,
- * `data-wait`; a MutationObserver on the grid sorts every mutation to its card (svg / text / child list / attribute,
- * placement writes on the card = `place`, `data-wait`, image loads, skeleton on/off). Ends 600 ms after the last change
- * (cap 10 s). Pass B (timing, no rect reads): CDP metrics, a trace (paint, forced layouts), React commits and rendered
- * components per card (devtools hook; its walk adds a little script time), IndexedDB requests per store, long
- * animation frames. Pass C (4× only): per card, an inline width 40 px smaller and a forced layout, 5 times (style +
- * layout only; observer script that would follow is not included).
+ * frame painted, ResizeObserver work included), in page coordinates (viewport + scroll offset): the rect of each grid
+ * child, mounts/unmounts, `data-wait`, and above the grid the overview frame's children before the grid and the grid
+ * box itself (`aboveLate`: a height change there after the first frame at the new width moves every card). A sample
+ * whose frame was drawn at another width than the read sees (the resize landed between the frame and the task) is
+ * dropped before any read (`stale`): its read would force a layout no frame paints. A MutationObserver on the grid
+ * sorts every mutation to its card (svg / text / child list / attribute, placement writes on the card = `place`,
+ * `data-wait`, image loads, skeleton on/off). Ends 600 ms after the last change (cap 10 s). Pass B (timing, no rect
+ * reads): CDP metrics, a trace (paint, forced layouts), React commits and rendered components per card (devtools hook;
+ * its walk adds a little script time), IndexedDB requests per store, long animation frames; for the drag each step's
+ * time and style/layout ms. Pass C (4× only): per card, an inline width 40 px smaller and a forced layout, 5 times
+ * (style + layout only; observer script that would follow is not included).
  *
- * Env: LF_RATE (4), LF_RUNS (5), LF_ONLY (comma list of scenario names or prefixes), LF_OUT
- * (node_modules/.cache/layout-first), LF_LABEL (`baseline`), LF_BASE_URL (another preview; see the config).
- * Modes instead of the measurement: LF_PROFILE=1 (one CDP CPU profile per jump at the set rate; LF_MAPS = folder of a
- * `--minify false --sourcemap` build: self time per source directory and top functions), LF_FILM=<dir> (screencast of
- * `jump-max`, one png per frame named by ms after the trigger).
+ * Env: LF_RATE (4), LF_RUNS (5), LF_ONLY (comma list of scenario names or prefixes; without `cards` no pass C), LF_OUT
+ * (node_modules/.cache/layout-first), LF_LABEL (`baseline`), LF_BASE_URL (another preview or a served build folder, so
+ * builds can be measured in turn; see the config). Modes instead of the measurement: LF_PROFILE=1 (one CDP CPU profile
+ * per jump at the set rate; LF_MAPS = folder of a `--minify false --sourcemap` build: self time per source directory
+ * and top functions), LF_FILM=<dir> (screencast of `jump-max`, one png per frame named by ms after the trigger),
+ * LF_STALE=1 (pass A of the jumps under a trace, keeping the samples it would drop: what was painted between such a
+ * read and the packer's placement), LF_SHOTS=<dir> (light scheme, six window sizes, each window as high as the
+ * content: `<LF_LABEL>-<width>.png` and the grid's columns and card widths in `<LF_LABEL>-facts.json`).
  */
 const RATE = Number(process.env.LF_RATE ?? 4);
 const RUNS = Number(process.env.LF_RUNS ?? 5);
@@ -52,6 +60,8 @@ const LABEL = process.env.LF_LABEL ?? 'baseline';
 const PROFILE = process.env.LF_PROFILE === '1';
 const MAPS = process.env.LF_MAPS;
 const FILM = process.env.LF_FILM;
+const STALE = process.env.LF_STALE === '1';
+const SHOTS = process.env.LF_SHOTS;
 const QUIET = 600;
 const CAP = 10_000;
 const GRID = '[data-testid="home-grid"]';
@@ -211,7 +221,7 @@ function lfBCollect([t0, end]: readonly [number, number]) {
 // ---------------------------------------------------------------------------------------------------------------
 // In-page: timeline pass
 
-/** [x, y, w, h relative to the grid, data-wait 0/1] */
+/** [x, y, w, h in page coordinates (viewport + the scroll offset of `main` and the window), data-wait 0/1] */
 type Rect = [number, number, number, number, number];
 /** [key, dx, dy, dw, dh] or [key, 'mount' | 'unmount'] */
 type Change = [string, number, number, number, number] | [string, 'mount' | 'unmount'];
@@ -219,6 +229,8 @@ interface Frame {
   t: number;
   vw: number;
   ch: Change[];
+  /** Above the grid: the overview frame's children before the grid (`above:<key>`) and the grid box (`@grid`). */
+  ab: Change[];
   /** card key → mutation kinds since the last sample */
   mu: Record<string, string>;
   packs: number;
@@ -242,12 +254,18 @@ interface TimelineResult {
   cardMut: Record<string, { n: number; svg: number; last: number }>;
   vwSeen: [number, number][];
   imgs: number;
+  /** ms of samples dropped because the viewport changed between the frame and the read (never painted). */
+  stale: number[];
+  /** The last sampled rects above the grid (and `@grid`), page coordinates. */
+  aboveFinal: Record<string, Rect>;
   final: CardFinal[];
 }
 interface LfA {
   t0: number;
   target: number;
   prev: Map<string, Rect>;
+  prevAbove: Map<string, Rect>;
+  stale: number[];
   frames: Frame[];
   acc: Map<string, Set<string>>;
   packsAcc: number;
@@ -264,33 +282,67 @@ interface LfA {
   final: () => CardFinal[];
 }
 
-function lfAStart(target: number) {
+/**
+ * `keepStale` (LF_STALE diagnosis only): also read the samples whose frame was drawn at another width (the read then
+ * forces a layout that no frame painted), and put `lfA:stale` / `lfA:pack` user-timing marks into a running trace.
+ */
+function lfAStart([target, keepStale]: readonly [number, boolean]) {
   const w = window as unknown as { __feel: Feel; __lfA: LfA };
   const f = w.__feel;
   const grid = document.querySelector('[data-testid="home-grid"]') as HTMLElement;
+  const frameEl = grid.closest('[data-view]');
+  const scroller = document.querySelector('main');
   const keyOf = (el: Element) =>
     el.getAttribute('data-testid') ??
     `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0] ?? ''}`;
+  const rectOf = (el: Element, sx: number, sy: number): Rect => {
+    const r = el.getBoundingClientRect();
+    return [
+      Math.round(r.x + sx),
+      Math.round(r.y + sy),
+      Math.round(r.width),
+      Math.round(r.height),
+      el.hasAttribute('data-wait') ? 1 : 0,
+    ];
+  };
+  const offset = () => [
+    (scroller?.scrollLeft ?? 0) + scrollX,
+    (scroller?.scrollTop ?? 0) + scrollY,
+  ];
   const snap = () => {
-    const g = grid.getBoundingClientRect();
+    const [sx, sy] = offset() as [number, number];
     const m = new Map<string, Rect>();
-    for (const el of Array.from(grid.children)) {
-      const r = el.getBoundingClientRect();
-      m.set(keyOf(el), [
-        Math.round(r.x - g.x),
-        Math.round(r.y - g.y),
-        Math.round(r.width),
-        Math.round(r.height),
-        el.hasAttribute('data-wait') ? 1 : 0,
-      ]);
+    for (const el of Array.from(grid.children)) m.set(keyOf(el), rectOf(el, sx, sy));
+    return m;
+  };
+  // Everything between the top of the overview frame and the grid: the frame's children before the grid's branch.
+  const snapAbove = () => {
+    const [sx, sy] = offset() as [number, number];
+    const m = new Map<string, Rect>([['@grid', rectOf(grid, sx, sy)]]);
+    for (const el of Array.from(frameEl?.children ?? [])) {
+      if (el.contains(grid)) break;
+      m.set(`above:${keyOf(el)}`, rectOf(el, sx, sy));
     }
     return m;
+  };
+  const diff = (prev: Map<string, Rect>, cur: Map<string, Rect>) => {
+    const changes: Change[] = [];
+    for (const [k, v] of cur) {
+      const p = prev.get(k);
+      if (!p) changes.push([k, 'mount']);
+      else if (p[0] !== v[0] || p[1] !== v[1] || p[2] !== v[2] || p[3] !== v[3])
+        changes.push([k, v[0] - p[0], v[1] - p[1], v[2] - p[2], v[3] - p[3]]);
+    }
+    for (const k of prev.keys()) if (!cur.has(k)) changes.push([k, 'unmount']);
+    return changes;
   };
   const hasSkel = (el: Element | null) => !!el?.querySelector('[class*="skeleton"]');
   const s: LfA = {
     t0: f.now(),
     target,
     prev: snap(),
+    prevAbove: snapAbove(),
+    stale: [],
     frames: [],
     acc: new Map(),
     packsAcc: 0,
@@ -352,7 +404,10 @@ function lfAStart(target: number) {
       c.last = now;
       s.lastContent = now;
     }
-    if (packed) s.packsAcc++;
+    if (packed) {
+      s.packsAcc++;
+      if (keepStale) f.perf.mark('lfA:pack');
+    }
   });
   mo.observe(grid, { subtree: true, childList: true, attributes: true, characterData: true });
   const onLoad = (e: Event) => {
@@ -364,35 +419,41 @@ function lfAStart(target: number) {
   };
   grid.addEventListener('load', onLoad, true);
   grid.addEventListener('error', onLoad, true);
-  // After-frame read: a task posted from rAF runs after that frame's style, layout, ResizeObserver and paint.
+  // After-frame read: a task posted from rAF runs after that frame's style, layout, ResizeObserver and paint. The
+  // viewport can change between that frame and the task (the resize arrives as a task of its own): then the frame was
+  // drawn at the old width, and reading rects would force a layout at the new width with the old card places (the
+  // ResizeObserver, and with it the packer, runs only in the next frame) that no frame ever paints. Such a sample is
+  // dropped before any read; the width at rAF time is the width that frame renders.
   const ch = new MessageChannel();
-  const queue: number[] = [];
-  const sample = (t: number) => {
+  const queue: [number, number][] = [];
+  const sample = ([t, rafVw]: [number, number]) => {
     if (s.done) return;
-    s.frameCount++;
     const vw = innerWidth;
+    if (vw !== rafVw) {
+      s.stale.push(Math.round(t));
+      if (!keepStale) return;
+      f.perf.mark('lfA:stale');
+    }
+    s.frameCount++;
     if (!s.first && vw === s.target) s.first = t;
     if (s.vwSeen.at(-1)![0] !== vw) s.vwSeen.push([vw, t]);
     const cur = snap();
-    const changes: Change[] = [];
-    for (const [k, v] of cur) {
-      const p = s.prev.get(k);
-      if (!p) changes.push([k, 'mount']);
-      else if (p[0] !== v[0] || p[1] !== v[1] || p[2] !== v[2] || p[3] !== v[3])
-        changes.push([k, v[0] - p[0], v[1] - p[1], v[2] - p[2], v[3] - p[3]]);
-    }
-    for (const k of s.prev.keys()) if (!cur.has(k)) changes.push([k, 'unmount']);
+    const changes = diff(s.prev, cur);
+    const curAbove = snapAbove();
+    const above = diff(s.prevAbove, curAbove);
+    s.prevAbove = curAbove;
     for (const k of s.acc.keys()) {
       const el = Array.from(grid.children).find((c) => keyOf(c) === k) ?? null;
       const now = hasSkel(el);
       if (now !== (s.skel.get(k) ?? false)) s.acc.get(k)!.add(now ? 'skel+' : 'skel-');
       s.skel.set(k, now);
     }
-    if (changes.length || s.acc.size || s.packsAcc)
+    if (changes.length || above.length || s.acc.size || s.packsAcc)
       s.frames.push({
         t: Math.round(t),
         vw,
         ch: changes,
+        ab: above,
         mu: Object.fromEntries([...s.acc].map(([k, set]) => [k, [...set].join(',')])),
         packs: s.packsAcc,
       });
@@ -404,7 +465,7 @@ function lfAStart(target: number) {
   ch.port1.onmessage = () => sample(queue.shift()!);
   const frame = () => {
     if (s.done) return;
-    queue.push(f.now() - s.t0);
+    queue.push([f.now() - s.t0, innerWidth]);
     ch.port2.postMessage(0);
     f.raf(frame);
   };
@@ -455,6 +516,8 @@ function lfAWait([quiet, cap]: readonly [number, number]) {
         cardMut: s.cardMut,
         vwSeen: s.vwSeen.map(([v, t]) => [v, Math.round(t)]),
         imgs: s.imgs,
+        stale: s.stale,
+        aboveFinal: Object.fromEntries(s.prevAbove),
         final: s.final(),
       });
     };
@@ -548,6 +611,20 @@ function derive(sc: Scenario, r: TimelineResult) {
       }
     }
   });
+  // Above the grid after the first frame at the new width: a height change (or mount) there, or the grid's top moving,
+  // moves every card.
+  const aboveLate: { t: number; key: string; dy: number; dh: number | string }[] = [];
+  for (const fr of r.frames) {
+    if (fr.t <= f0) continue;
+    for (const c of fr.ab) {
+      if (c[1] === 'mount' || c[1] === 'unmount') {
+        aboveLate.push({ t: fr.t, key: c[0], dy: 0, dh: c[1] });
+        continue;
+      }
+      const [key, , dy, , dh] = c as [string, number, number, number, number];
+      if (key === '@grid' ? dy !== 0 : dh !== 0) aboveLate.push({ t: fr.t, key, dy, dh });
+    }
+  }
   const out: Record<string, unknown> = {
     tFirstFrame: f0,
     tLayoutFinal: r.lastRect,
@@ -560,12 +637,16 @@ function derive(sc: Scenario, r: TimelineResult) {
     frames: r.frameCount,
     imgs: r.imgs,
     capped: r.capped,
+    stale: r.stale,
+    aboveFinal: r.aboveFinal,
+    aboveLate,
     cards,
     causes,
     timeline: r.frames.map((fr) => ({
       t: fr.t,
       vw: fr.vw,
       rects: fr.ch.length,
+      above: fr.ab.length,
       packs: fr.packs,
       own: fr.ch.filter((c) => c[1] === 'mount' || (c[1] !== 'unmount' && c[4] !== 0)).length,
     })),
@@ -733,24 +814,36 @@ async function startAt(page: Page, size: Size) {
   await quiet(page);
 }
 
-/** The resize itself: one jump, or the drag's steps (two frames each, as feel.spec.ts). */
-async function trigger(page: Page, sc: Scenario) {
-  if (!sc.steps) return page.setViewportSize(sc.to);
+/**
+ * The resize itself: one jump, or the drag's steps (two frames each, as feel.spec.ts). With `cdp`, each step's style
+ * and layout ms (CDP metrics around the step).
+ */
+async function trigger(page: Page, sc: Scenario, cdp?: CDPSession) {
+  if (!sc.steps) {
+    await page.setViewportSize(sc.to);
+    return undefined;
+  }
   const times: number[] = [];
+  const work: { styleMs: number; layoutMs: number }[] = [];
   for (let i = 1; i <= sc.steps; i++) {
+    const m0 = cdp ? await metrics(cdp) : undefined;
     const t = await page.evaluate(() => (window as unknown as { __feel: Feel }).__feel.now());
     await page.setViewportSize({
       width: Math.round(sc.from.width + ((sc.to.width - sc.from.width) * i) / sc.steps),
       height: sc.to.height,
     });
     times.push((await twoFrames(page)) - t);
+    if (cdp && m0) {
+      const d = cdpDeltas(m0, await metrics(cdp));
+      work.push({ styleMs: d.styleMs, layoutMs: d.layoutMs });
+    }
   }
-  return times;
+  return { times, work };
 }
 
 async function passA(c: Ctx, sc: Scenario) {
   await startAt(c.page, sc.from);
-  await c.page.evaluate(lfAStart, sc.to.width);
+  await c.page.evaluate(lfAStart, [sc.to.width, false] as const);
   await trigger(c.page, sc);
   const r = await c.page.evaluate(lfAWait, [QUIET, CAP] as const);
   (c.a[sc.name] ??= []).push(derive(sc, r));
@@ -768,7 +861,7 @@ async function passB(c: Ctx, sc: Scenario, profile = false) {
   await page.evaluate(lfBStart);
   await page.evaluate(arm, { first: sc.steps ? 'now' : 'resize' } as Arm);
   const t0 = await page.evaluate(() => (window as unknown as { __feel: Feel }).__feel.t0);
-  const steps = await trigger(page, sc);
+  const steps = await trigger(page, sc, profile ? undefined : cdp);
   const r = (await page.evaluate(waitSettled, [QUIET, CAP, 'grid'] as const)) as Record<
     string,
     unknown
@@ -791,9 +884,11 @@ async function passB(c: Ctx, sc: Scenario, profile = false) {
     ...extra,
   };
   if (steps) {
-    const s = [...steps].sort((a, b) => a - b);
+    const s = [...steps.times].sort((a, b) => a - b);
     sample.stepMed = Math.round(s[Math.floor(s.length / 2)]!);
     sample.stepMax = Math.round(s.at(-1)!);
+    sample.stepTimes = steps.times.map((x) => Math.round(x));
+    sample.stepWork = steps.work;
   }
   (c.b[sc.name] ??= []).push(sample);
 }
@@ -867,6 +962,110 @@ async function film(c: Ctx, dir: string) {
   console.log(`film: ${afterShots.length} frames after the trigger in ${dir}`);
 }
 
+/**
+ * LF_STALE: pass A of each scenario under a trace, keeping the samples it would drop (the viewport changed between the
+ * frame and the read). Per such sample: the forced layouts of the read, what the main thread painted and committed
+ * before the packer's placement writes (the next `lfA:pack` mark), and the order of the main-thread work in between.
+ */
+async function staleDiag(c: Ctx, sc: Scenario) {
+  const { page, cdp } = c;
+  await startAt(page, sc.from);
+  await startTrace(cdp);
+  await page.evaluate(lfAStart, [sc.to.width, true] as const);
+  await trigger(page, sc);
+  const r = await page.evaluate(lfAWait, [QUIET, CAP] as const);
+  const events = await readTraceEvents(cdp);
+  const marks = events.filter((e) => e.name === 'lfA:stale' || e.name === 'lfA:pack');
+  const main = marks[0] ? `${marks[0].pid}:${marks[0].tid}` : '';
+  const onMain = events
+    .filter((e) => `${e.pid}:${e.tid}` === main && e.ts !== undefined)
+    .sort((a, b) => a.ts! - b.ts!);
+  const order = [
+    'BeginMainFrame',
+    'FireAnimationFrame',
+    'UpdateLayoutTree',
+    'Layout',
+    'Paint',
+    'Commit',
+    'lfA:stale',
+    'lfA:pack',
+  ];
+  const cases = marks
+    .filter((m) => m.name === 'lfA:stale')
+    .map((m) => {
+      const at = m.ts!;
+      const pack = marks.find((x) => x.name === 'lfA:pack' && x.ts! > at)?.ts ?? at + 300_000;
+      const between = onMain.filter((e) => e.ts! >= at && e.ts! <= pack);
+      const forced = between.filter(
+        (e) =>
+          (e.name === 'Layout' || e.name === 'UpdateLayoutTree') &&
+          !!(e.args?.beginData?.stackTrace ?? e.args?.data?.stackTrace)?.length,
+      );
+      // The work from the stale read to the first paint after the placement writes.
+      const paintAfter = onMain.find((e) => e.name === 'Paint' && e.ts! > pack)?.ts ?? pack;
+      const seq = onMain
+        .filter((e) => e.ts! >= at && e.ts! <= paintAfter && order.includes(e.name))
+        .map(
+          (e) =>
+            `+${Math.round((e.ts! - at) / 100) / 10}${e.name}${e.dur ? `(${Math.round(e.dur / 100) / 10})` : ''}`,
+        );
+      return {
+        packAfterMs: Math.round((pack - at) / 100) / 10,
+        forced: forced.map((e) => `${e.name} ${Math.round((e.dur ?? 0) / 100) / 10} ms`),
+        paintsBefore: between.filter((e) => e.name === 'Paint').length,
+        commitsBefore: between.filter((e) => e.name === 'Commit').length,
+        mainFramesBefore: between.filter((e) => e.name === 'BeginMainFrame').length,
+        seq,
+      };
+    });
+  const d = derive(sc, r);
+  return { stale: r.stale, tFirstFrame: d.tFirstFrame, layoutSteps: d.layoutSteps, cases };
+}
+
+/** LF_SHOTS: light, every size of SHOT_SIZES, the window as high as `main`'s content; png + grid facts per size. */
+const SHOT_SIZES: Size[] = [
+  { width: 1280, height: 800 },
+  { width: 1366, height: 768 },
+  { width: 1440, height: 900 },
+  { width: 1536, height: 864 },
+  { width: 1920, height: 1080 },
+  { width: 2560, height: 1440 },
+];
+function gridFacts() {
+  const grid = document.querySelector('[data-testid="home-grid"]')!;
+  const frame = grid.closest('[data-view]')!;
+  const main = document.querySelector('main')!;
+  const cols = getComputedStyle(grid).gridTemplateColumns.split(' ');
+  const widths: Record<string, number> = {};
+  for (const el of Array.from(grid.querySelectorAll(':scope > [data-testid^="widget-"]'))) {
+    const w = Math.round(el.getBoundingClientRect().width);
+    widths[w] = (widths[w] ?? 0) + 1;
+  }
+  return {
+    columns: cols.length,
+    tracks: cols.join(' '),
+    grid: Math.round(grid.getBoundingClientRect().width),
+    frame: Math.round(frame.getBoundingClientRect().width),
+    page: Math.round(frame.parentElement!.getBoundingClientRect().width),
+    cardWidths: widths,
+    needHeight: Math.ceil(main.getBoundingClientRect().top + main.scrollHeight),
+  };
+}
+async function shots(page: Page, dir: string) {
+  mkdirSync(dir, { recursive: true });
+  const facts: Record<string, unknown> = {};
+  for (const size of SHOT_SIZES) {
+    await startAt(page, size);
+    const at = await page.evaluate(gridFacts);
+    // As high as the content: `main` is the scroller, a full-page shot of the document would show one screen.
+    await startAt(page, { width: size.width, height: Math.max(size.height, at.needHeight) });
+    facts[size.width] = { atWindow: at, tall: await page.evaluate(gridFacts) };
+    await page.screenshot({ path: `${dir}/${LABEL}-${size.width}.png` });
+  }
+  writeFileSync(`${dir}/${LABEL}-facts.json`, JSON.stringify(facts, null, 2));
+  console.log(`shots: ${SHOT_SIZES.length} in ${dir}`);
+}
+
 async function openOverview(page: Page) {
   await page.goto('/');
   await expect(page.locator(GRID)).toBeVisible({ timeout: 30_000 });
@@ -891,10 +1090,24 @@ async function run(page: Page) {
   await cdp.send('Performance.enable');
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: RATE });
   const c: Ctx = { page, cdp, a: {}, b: {}, c: {}, profiles: {} };
+  if (SHOTS) await page.emulateMedia({ colorScheme: 'light' });
   await openOverview(page);
   const list = SCENARIOS.filter((s) => wanted(s.name));
   mkdirSync(OUT, { recursive: true });
   if (FILM) return film(c, FILM);
+  if (SHOTS) return shots(page, SHOTS);
+  if (STALE) {
+    const diag: Record<string, unknown[]> = {};
+    for (let r = 0; r < RUNS; r++) {
+      for (const sc of list.filter((s) => !s.steps))
+        (diag[sc.name] ??= []).push(await staleDiag(c, sc));
+      console.log(`stale ${RATE}x run ${r + 1}/${RUNS}`);
+    }
+    const file = `${OUT}/${LABEL}-stale-${RATE}x.json`;
+    writeFileSync(file, JSON.stringify(diag, null, 2));
+    console.log(`written ${file}`);
+    return;
+  }
   if (PROFILE) {
     for (const sc of list.filter((s) => !s.steps)) await passB(c, sc, true);
     const file = `${OUT}/${LABEL}-profile-${RATE}x.json`;

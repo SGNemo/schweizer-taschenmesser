@@ -384,6 +384,8 @@ export interface CpuProfile {
 export interface TraceEvent {
   name: string;
   ph: string;
+  /** µs, trace clock */
+  ts?: number;
   dur?: number;
   pid: number;
   tid: number;
@@ -400,24 +402,7 @@ export interface TraceEvent {
  * (top frame in `/assets/`, without the harness's own reads).
  */
 export async function readTrace(cdp: CDPSession, steps = 1): Promise<Record<string, unknown>> {
-  const done = new Promise<string>((resolve) =>
-    cdp.once('Tracing.tracingComplete', (e: { stream?: string }) => resolve(e.stream ?? '')),
-  );
-  await cdp.send('Tracing.end');
-  const stream = await done;
-  let text = '';
-  for (;;) {
-    const chunk = (await cdp.send('IO.read', { handle: stream })) as {
-      data: string;
-      eof: boolean;
-      base64Encoded?: boolean;
-    };
-    text += chunk.base64Encoded ? Buffer.from(chunk.data, 'base64').toString() : chunk.data;
-    if (chunk.eof) break;
-  }
-  await cdp.send('IO.close', { handle: stream });
-  const parsed = JSON.parse(text) as { traceEvents?: TraceEvent[] } | TraceEvent[];
-  const events = Array.isArray(parsed) ? parsed : (parsed.traceEvents ?? []);
+  const events = await readTraceEvents(cdp);
   const threads = new Map<string, string>();
   for (const e of events)
     if (e.ph === 'M' && e.name === 'thread_name')
@@ -494,6 +479,28 @@ export async function readTrace(cdp: CDPSession, steps = 1): Promise<Record<stri
       styleApp: Math.round(((perStep['UpdateLayoutTree app'] ?? 0) / steps) * 10) / 10,
     },
   };
+}
+
+/** Ends the trace started by `startTrace` and returns its raw events. */
+export async function readTraceEvents(cdp: CDPSession): Promise<TraceEvent[]> {
+  const done = new Promise<string>((resolve) =>
+    cdp.once('Tracing.tracingComplete', (e: { stream?: string }) => resolve(e.stream ?? '')),
+  );
+  await cdp.send('Tracing.end');
+  const stream = await done;
+  let text = '';
+  for (;;) {
+    const chunk = (await cdp.send('IO.read', { handle: stream })) as {
+      data: string;
+      eof: boolean;
+      base64Encoded?: boolean;
+    };
+    text += chunk.base64Encoded ? Buffer.from(chunk.data, 'base64').toString() : chunk.data;
+    if (chunk.eof) break;
+  }
+  await cdp.send('IO.close', { handle: stream });
+  const parsed = JSON.parse(text) as { traceEvents?: TraceEvent[] } | TraceEvent[];
+  return Array.isArray(parsed) ? parsed : (parsed.traceEvents ?? []);
 }
 
 export async function startTrace(cdp: CDPSession) {
