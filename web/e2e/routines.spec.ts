@@ -67,15 +67,18 @@ test('one way: a start fills the routine; „Los“ ticks it off step by step', 
   await expect(dialog).toHaveCount(0);
 
   const row = page.getByRole('listitem').filter({ hasText: 'Abendroutine' });
+  // R1: a step card in the evening group, with the time of day as a chip and the steps as dots.
+  await expect(page.getByRole('list', { name: 'Abends' })).toContainText('Abendroutine');
   await expect(row).toContainText('abends');
-  await expect(row).toContainText('5 Schritte');
+  await expect(row.getByRole('img', { name: '0 von 5 Schritten erledigt' })).toBeVisible();
   await row.getByRole('button', { name: 'Los: Abendroutine' }).click();
   const run = page.getByRole('dialog', { name: 'Abendroutine' });
   await run.getByRole('checkbox', { name: 'Küche kurz aufräumen' }).check();
   await expect(run.getByTestId('routine-run-progress')).toHaveText('1 von 5 Schritten');
-  // Closing keeps the tick: the row says how far it got and offers „Weiter“.
+  // Closing keeps the tick: the card's dots say how far it got and it offers „Weiter“.
   await run.getByRole('button', { name: 'Später' }).click();
-  await expect(row).toContainText('1 von 5 Schritten');
+  await expect(row.getByRole('img', { name: '1 von 5 Schritten erledigt' })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Los: Abendroutine' })).toHaveText('Weiter');
   await row.getByRole('button', { name: 'Los: Abendroutine' }).click();
   for (const step of [
     'Tasche für morgen packen',
@@ -174,4 +177,31 @@ test('start templates: ticked routines land on the page, and none of them is due
     'Morgen',
   );
   await expect(page.getByRole('listitem').filter({ hasText: 'Fenster putzen' })).toBeVisible();
+});
+
+test('R1: „Alle nach Raum“ starts with room tiles; a tile names the next chore and shows only its room', async ({
+  page,
+}) => {
+  await enable(page, 'routines');
+  for (const [name, room] of [
+    ['Bad putzen', 'Bad'],
+    ['Abwaschen', 'Küche'],
+  ]) {
+    await ready(page, '/routines?new=1');
+    const dialog = page.getByRole('dialog', { name: 'Routine eintragen' });
+    await dialog.getByLabel('Name', { exact: true }).fill(name!);
+    await dialog.getByRole('button', { name: 'Mehr Felder anzeigen' }).click();
+    await dialog.getByLabel('Raum', { exact: true }).fill(room!);
+    await dialog.getByRole('button', { name: /^(Speichern|.+ eintragen)$/ }).click();
+    await expect(dialog).toHaveCount(0);
+  }
+  await page.getByRole('button', { name: 'Alle nach Raum' }).click();
+  const rooms = page.getByRole('group', { name: 'Räume' });
+  const kitchen = rooms.getByRole('button', { name: /Küche/ });
+  await expect(kitchen).toContainText('Jetzt dran: Abwaschen');
+  await expect(page.getByTestId('routine-card')).toHaveCount(2);
+  await kitchen.click();
+  await expect(kitchen).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('routine-card')).toHaveCount(1);
+  await expect(page.getByTestId('routine-card')).toContainText('Abwaschen');
 });
