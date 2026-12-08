@@ -418,7 +418,7 @@
   flex-shrink: 0;
 }
 
-/* What Nemo found in a mail, as a card under its row (E1, P2): aligned with the row's text, a plate for the kind, one
+/* What Nemo found in a mail, as a card under its row (E1, P2): a plate for the kind, one
    large value, a line, icon chips, at most one verb. */
 .find {
   display: grid;
@@ -426,7 +426,9 @@
   grid-template-columns: 3.25rem minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2) var(--space-3);
-  margin: 0 var(--space-2) var(--space-2) calc(var(--space-2) + 2.5rem + var(--space-3));
+  /* Flush with the row's plate: the card's own plate column carries the row's lead line on, and the values keep
+     their width in the 20 to 26 rem list beside the reading pane. */
+  margin: 0 var(--space-2) var(--space-2);
   padding: var(--space-3);
   border-radius: var(--radius-md);
   background: var(--surface-2);
