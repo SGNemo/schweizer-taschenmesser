@@ -55,6 +55,23 @@
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
+/* The feed's own picture from the last fetch (memory only), on a paper plate so a logo with a transparent ground
+   keeps its colours on the tint. */
+.picture {
+  display: flex;
+  height: 3.5rem;
+  max-width: 70%;
+  padding: var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.picture img {
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
 .kindMark {
   display: inline-grid;
   place-items: center;
@@ -84,11 +101,18 @@
 }
 .link {
   display: block;
+  width: 100%;
   min-height: var(--touch);
-  padding-top: var(--space-1);
+  margin: 0;
+  padding: var(--space-1) 0 0;
+  border: 0;
+  background: none;
   color: var(--text);
+  font: inherit;
   font-weight: var(--weight-semibold);
+  text-align: start;
   text-decoration: none;
+  cursor: pointer;
 }
 .link:hover .name {
   text-decoration: underline;

@@ -163,3 +163,83 @@ describe('parseFeed', () => {
     expect(feed.items[0]!.teaser.length).toBeLessThanOrEqual(302);
   });
 });
+
+describe('parseFeed: pictures and media', () => {
+  const rss = (item: string, channel = '') =>
+    `<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel><title>t</title>${channel}<item><title>a</title><link>https://example.org/a</link>${item}</item></channel></rss>`;
+  const imageOf = (item: string) => parseFeed(rss(item), NOW).items[0]!.image;
+
+  it('reads an item picture from media:thumbnail', () => {
+    expect(imageOf('<media:thumbnail url="https://example.org/t.jpg"/>')).toBe(
+      'https://example.org/t.jpg',
+    );
+  });
+
+  it('reads media:content with medium image, also inside media:group', () => {
+    expect(imageOf('<media:content medium="image" url="https://example.org/c.jpg"/>')).toBe(
+      'https://example.org/c.jpg',
+    );
+    expect(
+      imageOf(
+        '<media:group><media:content medium="image" url="https://example.org/g.jpg"/></media:group>',
+      ),
+    ).toBe('https://example.org/g.jpg');
+  });
+
+  it('reads an image enclosure, itunes:image and the first img of the description', () => {
+    expect(imageOf('<enclosure type="image/jpeg" url="https://example.org/e.jpg"/>')).toBe(
+      'https://example.org/e.jpg',
+    );
+    expect(imageOf('<itunes:image href="https://example.org/i.jpg"/>')).toBe(
+      'https://example.org/i.jpg',
+    );
+    expect(
+      imageOf(
+        '<description>&lt;p&gt;&lt;img src="https://example.org/d.jpg"&gt;&lt;/p&gt;</description>',
+      ),
+    ).toBe('https://example.org/d.jpg');
+  });
+
+  it('skips a 1x1 counting pixel in the description', () => {
+    const desc =
+      '<description>&lt;img src="https://example.org/px.gif" width="1" height="1"&gt;&lt;img src="https://example.org/real.jpg"&gt;</description>';
+    expect(imageOf(desc)).toBe('https://example.org/real.jpg');
+    expect(
+      imageOf('<description>&lt;img src="https://example.org/px.gif" width="1"&gt;</description>'),
+    ).toBeUndefined();
+  });
+
+  it('reads the media kind from audio and video enclosures', () => {
+    const media = (type: string) =>
+      parseFeed(rss(`<enclosure type="${type}" url="https://example.org/f"/>`), NOW).items[0]!
+        .media;
+    expect(media('audio/mpeg')).toBe('audio');
+    expect(media('video/mp4')).toBe('video');
+    expect(media('application/pdf')).toBeUndefined();
+    expect(imageOf('')).toBeUndefined();
+  });
+
+  it('reads the feed picture from RSS image, itunes:image and Atom logo', () => {
+    const image = (channel: string) => parseFeed(rss('', channel), NOW).image;
+    expect(image('<image><url>https://example.org/logo.png</url></image>')).toBe(
+      'https://example.org/logo.png',
+    );
+    expect(image('<itunes:image href="https://example.org/cover.jpg"/>')).toBe(
+      'https://example.org/cover.jpg',
+    );
+    const atom = `<feed xmlns="http://www.w3.org/2005/Atom"><title>t</title><logo>https://example.org/atom.png</logo><entry><title>a</title><id>1</id></entry></feed>`;
+    expect(parseFeed(atom, NOW).image).toBe('https://example.org/atom.png');
+  });
+
+  it('resolves a relative image address against the article', () => {
+    expect(imageOf('<media:thumbnail url="/img/r.jpg"/>')).toBe('https://example.org/img/r.jpg');
+  });
+
+  it('refuses javascript: and data: pictures', () => {
+    expect(imageOf('<media:thumbnail url="javascript:alert(1)"/>')).toBeUndefined();
+    expect(imageOf('<media:thumbnail url="data:image/png;base64,AAAA"/>')).toBeUndefined();
+    expect(
+      parseFeed(rss('', '<image><url>data:image/png;base64,AAAA</url></image>'), NOW).image,
+    ).toBeUndefined();
+  });
+});

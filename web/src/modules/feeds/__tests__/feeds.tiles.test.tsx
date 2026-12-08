@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MODULE_HUES } from '@/core/modules/types';
 import type { Stored } from '@/core/db/types';
+import { getPlatform } from '@/core/platform';
 import { useUiStore } from '@/stores/ui';
 import { tFeeds } from '@/strings.feeds';
 import type { Feed } from '../schema';
@@ -66,44 +67,52 @@ describe('FeedTile', () => {
     useUiStore.setState({ pictures: 'normal' } as never);
   });
 
-  const view = (feed = feedOf({}), onEdit = vi.fn(), onRemove = vi.fn()) => {
+  const view = (feed = feedOf({}), onEdit = vi.fn(), onRemove = vi.fn(), onOpen = vi.fn()) => {
     render(
       <ul>
-        <FeedTile feed={feed} hue="teal" onEdit={onEdit} onRemove={onRemove} />
+        <FeedTile feed={feed} hue="teal" onOpen={onOpen} onEdit={onEdit} onRemove={onRemove} />
       </ul>,
     );
-    return { feed, onEdit, onRemove };
+    return { feed, onEdit, onRemove, onOpen };
   };
 
-  it('links to the site (or the feed address) and shows the kind word and hue', () => {
-    view(
-      feedOf({
-        title: 'Hörbar Podcast',
-        siteUrl: 'https://hoerbar.example.org/',
-      } as Partial<Feed>),
+  const openSite = () => {
+    const openUrl = vi.spyOn(getPlatform().app, 'openUrl').mockResolvedValue(undefined);
+    fireEvent.click(screen.getByRole('button', { name: tFeeds.rowMenu('Hörbar Podcast') }));
+    fireEvent.click(screen.getByRole('menuitem', { name: tFeeds.headlines.website }));
+    return openUrl;
+  };
+
+  it('opens the feed on a click and shows the kind word and hue', () => {
+    const { feed, onOpen } = view(
+      feedOf({ title: 'Hörbar Podcast', siteUrl: 'https://hoerbar.example.org/' } as Partial<Feed>),
     );
-    const link = screen.getByRole('link', { name: 'Hörbar Podcast' });
-    expect(link).toHaveAttribute('href', 'https://hoerbar.example.org/');
-    expect(link).toHaveAttribute('target', '_blank');
+    expect(screen.queryByRole('link')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: tFeeds.headlines.open('Hörbar Podcast') }));
+    expect(onOpen).toHaveBeenCalledWith(feed);
     expect(within(screen.getByTestId('feeds-tile')).getByText(tFeeds.kinds.podcast)).toBeTruthy();
     expect(screen.getByTestId('feeds-tile')).toHaveAttribute('data-hue', 'teal');
+  });
+
+  it('opens the site from the row menu', () => {
+    view(
+      feedOf({ title: 'Hörbar Podcast', siteUrl: 'https://hoerbar.example.org/' } as Partial<Feed>),
+    );
+    expect(openSite()).toHaveBeenCalledWith('https://hoerbar.example.org/');
   });
 
   it('sets no data-hue without a hue', () => {
     render(
       <ul>
-        <FeedTile feed={feedOf({})} onEdit={vi.fn()} onRemove={vi.fn()} />
+        <FeedTile feed={feedOf({})} onOpen={vi.fn()} onEdit={vi.fn()} onRemove={vi.fn()} />
       </ul>,
     );
     expect(screen.getByTestId('feeds-tile')).not.toHaveAttribute('data-hue');
   });
 
-  it('falls back to the feed address without a site address', () => {
-    view();
-    expect(screen.getByRole('link', { name: 'Werkstatt Notizen' })).toHaveAttribute(
-      'href',
-      'https://werkstatt.example.org/feed.xml',
-    );
+  it('falls back to the feed address host without a site address', () => {
+    view(feedOf({ title: 'Hörbar Podcast' }));
+    expect(openSite()).toHaveBeenCalledWith('https://werkstatt.example.org/');
   });
 
   it('opens the row menu and calls edit and remove with the feed', () => {
@@ -121,7 +130,13 @@ describe('FeedTile', () => {
   it('shows the masthead normally and a letter plate under "Bilder: Aufgeräumt"', () => {
     const { container, unmount } = render(
       <ul>
-        <FeedTile feed={feedOf({})} hue="teal" onEdit={vi.fn()} onRemove={vi.fn()} />
+        <FeedTile
+          feed={feedOf({})}
+          hue="teal"
+          onOpen={vi.fn()}
+          onEdit={vi.fn()}
+          onRemove={vi.fn()}
+        />
       </ul>,
     );
     expect(screen.getByTestId('feeds-tile')).not.toHaveAttribute('data-tidy');

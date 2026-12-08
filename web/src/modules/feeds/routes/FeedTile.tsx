@@ -1,9 +1,11 @@
 import { Fragment, useState } from 'react';
 import { MODULE_HUES, type ModuleHue } from '@/core/modules/types';
 import { safeHttpUrl } from '@/core/io/feed';
+import { getPlatform } from '@/core/platform';
 import { useUiStore } from '@/stores/ui';
 import { Icon, LeadPlate, RowMenu, initialsOf, type IconName, type RowMenuItem } from '@/ui';
 import type { Stored } from '@/core/db/types';
+import { useFeedPicture } from '../headlines';
 import { hostOf } from '../logic';
 import type { Feed } from '../schema';
 import styles from './FeedTile.module.css';
@@ -78,30 +80,45 @@ export function groupHue(name: string): ModuleHue {
   return key ? GROUP_HUES[hashOf(key) % GROUP_HUES.length]! : 'slate';
 }
 
+/** The feed's website: its stored site, else the host of the feed address. */
+export const siteOf = (feed: Pick<Feed, 'url' | 'siteUrl'>): string =>
+  safeHttpUrl(feed.siteUrl, feed.url) ?? `https://${hostOf(feed.url)}/`;
+
 /**
  * A subscribed feed as a tile (CONCEPT ui-ideas-2026-12 §2 Feeds, P3/P4): a masthead in the colour of its group
- * with the feed's letters in the module's serif and the icon of its kind, below it the name (the tile is the link
- * to the site) and two facts, the kind as a word and the host. The colour repeats the group heading above the
+ * with the feed's letters in the module's serif and the icon of its kind, below it the name and two facts, the kind
+ * as a word and the host. The whole tile opens the feed's headlines (`onOpen`, the click that fetches them); the
+ * website is in "⋯" and in the open feed. Once a fetch brought the feed's own picture, it stands in the masthead
+ * instead of the letters – for as long as that fetch is in memory. The colour repeats the group heading above the
  * tiles and the kind icon stands next to its word, so neither says something only by colour or picture. Under
  * "Bilder: Aufgeräumt" the masthead gives way to the letter plate beside the name.
  */
 export function FeedTile({
   feed,
   hue,
+  onOpen,
   onEdit,
   onRemove,
 }: {
   feed: Stored<Feed>;
   /** The group's hue; without it the tile takes the module's hue from the page. */
   hue?: ModuleHue;
+  onOpen: (feed: Stored<Feed>) => void;
   onEdit: (feed: Stored<Feed>) => void;
   onRemove: (feed: Stored<Feed>) => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const tidy = useUiStore((s) => s.pictures === 'tidy');
+  const fetchedPicture = useFeedPicture(feed.id);
+  const picture = tidy ? undefined : fetchedPicture;
   const kind = feedKind(feed);
   const host = hostOf(feed.url);
   const menu: RowMenuItem[] = [
+    {
+      id: 'site',
+      label: tFeeds.headlines.website,
+      onSelect: () => void getPlatform().app.openUrl(siteOf(feed)),
+    },
     { id: 'edit', label: tFeeds.edit, onSelect: () => onEdit(feed) },
     { id: 'delete', label: tFeeds.remove, danger: true, onSelect: () => onRemove(feed) },
   ];
@@ -112,10 +129,17 @@ export function FeedTile({
       data-kind={kind}
       data-tidy={tidy ? '' : undefined}
       data-testid="feeds-tile"
+      data-feed-id={feed.id}
     >
       {tidy ? null : (
         <div className={styles.mast} aria-hidden="true">
-          <span className={styles.letters}>{initialsOf(feed.title)}</span>
+          {picture ? (
+            <span className={styles.picture} data-testid="feeds-tile-picture">
+              <img src={picture} alt="" />
+            </span>
+          ) : (
+            <span className={styles.letters}>{initialsOf(feed.title)}</span>
+          )}
           <span className={styles.kindMark}>
             <Icon name={KIND_ICONS[kind]} size={24} />
           </span>
@@ -133,16 +157,17 @@ export function FeedTile({
       <div className={styles.body}>
         {tidy ? <LeadPlate name={feed.title} hue={hue} /> : null}
         <div className={styles.text}>
-          <a
+          <button
+            type="button"
             className={styles.link}
-            href={safeHttpUrl(feed.siteUrl, feed.url) ?? feed.url}
-            target="_blank"
-            rel="noreferrer noopener"
+            aria-label={tFeeds.headlines.open(feed.title)}
+            data-feed-open=""
+            onClick={() => onOpen(feed)}
           >
             <span className={styles.name} title={feed.title}>
               {feed.title}
             </span>
-          </a>
+          </button>
           <p className={styles.meta}>
             <span className={styles.kind}>
               <Icon name={KIND_ICONS[kind]} size={14} />
