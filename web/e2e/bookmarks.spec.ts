@@ -28,9 +28,11 @@ const rowOf = (page: Page, title: string) =>
     .getByRole('listitem')
     .filter({ has: page.getByText(title, { exact: true }) });
 
+/** The "⋯" of a row (list) or a card (pinboard, the default since M1: „Weitere Aktionen: <Titel>“). */
+const MENU = /^Weitere Aktionen/;
 async function rowMenu(page: Page, title: string) {
-  await rowOf(page, title).getByRole('button', { name: 'Weitere Aktionen' }).click();
-  const menu = page.getByRole('menu', { name: 'Weitere Aktionen' });
+  await rowOf(page, title).getByRole('button', { name: MENU }).click();
+  const menu = page.getByRole('menu', { name: MENU });
   await expect(menu).toBeVisible();
   return menu;
 }
@@ -42,18 +44,17 @@ test.describe('Calm Merkliste page (focus audit 2)', () => {
     await add(page, 'Dune', '', 'Film', 'Film/Serie');
   });
 
-  test('a row has one link (the title) and a menu; the title opens the address', async ({
+  test('a card has one link (the title) and a menu; the title opens the address', async ({
     page,
-    isMobile,
   }) => {
     const row = rowOf(page, 'Pasta Rezept');
     await expect(row.getByRole('link')).toHaveCount(1);
     await expect(row.getByRole('link')).toHaveAttribute('rel', 'noreferrer noopener');
+    // M1: two fact chips (kind, domain); the tags are counted ("+2") and stand in the editor.
     await expect(row).toContainText('koch.de');
-    // Domain and tags as text; the phone leaves the tags out (one meta line, 0b-8 follow-up 15).
-    if (isMobile) await expect(row).not.toContainText('#Kochen');
-    else await expect(row).toContainText('#Kochen · #Rezept');
-    await expect(row.getByRole('button', { name: 'Weitere Aktionen' })).toBeVisible();
+    await expect(row).not.toContainText('#Kochen');
+    await expect(row).toContainText('+2');
+    await expect(row.getByRole('button', { name: MENU })).toBeVisible();
     // No row anywhere carries more than one link (no separate "Link öffnen" icon any more).
     for (const item of await page
       .getByRole('group', { name: 'Merkliste' })
@@ -134,11 +135,20 @@ test.describe('Calm Merkliste page (focus audit 2)', () => {
     await expect(rowOf(page, 'Pasta Rezept')).toBeVisible();
   });
 
-  test('entries are grouped; "Gruppieren nach" changes it and nothing is lost', async ({
+  test('the pinboard stands in shelves by kind; "Gruppieren nach" changes it and nothing is lost', async ({
     page,
   }) => {
     const list = page.getByRole('group', { name: 'Merkliste' });
-    await expect(list.getByRole('heading', { name: /Heute/ })).toBeVisible(); // "Zuletzt hinzugefügt"
+    // M1: shelves by kind, never by date; the pinboard's menu has no "Zuletzt hinzugefügt".
+    await expect(list.getByRole('heading', { name: /Film\/Serie/ })).toBeVisible();
+    await expect(list.getByRole('list', { name: 'Film/Serie' })).toBeVisible();
+    await expect(list.getByRole('heading', { name: /Heute/ })).toHaveCount(0);
+    await expect(
+      (await openBookmarksMenu(page)).getByRole('menuitemcheckbox', {
+        name: 'Zuletzt hinzugefügt',
+      }),
+    ).toHaveCount(0);
+    await page.keyboard.press('Escape');
     await (
       await openBookmarksMenu(page)
     )
@@ -159,6 +169,33 @@ test.describe('Calm Merkliste page (focus audit 2)', () => {
       .click();
     await expect(list.getByRole('heading', { name: /Link/ })).toBeVisible();
     await expect(list.getByRole('listitem')).toHaveCount(2);
+    // The list keeps its date groups.
+    await (await openBookmarksMenu(page)).getByRole('menuitemcheckbox', { name: 'Liste' }).click();
+    await (
+      await openBookmarksMenu(page)
+    )
+      .getByRole('menuitemcheckbox', { name: 'Zuletzt hinzugefügt' })
+      .click();
+    await expect(list.getByRole('heading', { name: /Heute/ })).toBeVisible();
+  });
+
+  test('M1: a kind plate leads the row, done is the verb of the kind, undoable', async ({
+    page,
+    isMobile,
+  }) => {
+    await (await openBookmarksMenu(page)).getByRole('menuitemcheckbox', { name: 'Liste' }).click();
+    const row = rowOf(page, 'Dune');
+    await expect(row.getByRole('checkbox')).toHaveCount(0);
+    await expect(row.locator('[data-face="icon"]')).toHaveCount(1);
+    // The phone leaves the verb to the right swipe and "⋯" (the title keeps its width).
+    if (isMobile) {
+      await (await rowMenu(page, 'Dune')).getByRole('menuitem', { name: 'Gesehen' }).click();
+    } else {
+      await row.getByRole('button', { name: 'Gesehen: Dune' }).click();
+    }
+    await expect(rowOf(page, 'Dune')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Rückgängig' }).click();
+    await expect(rowOf(page, 'Dune')).toBeVisible();
   });
 });
 
@@ -255,6 +292,9 @@ test.describe('Calm Lesezeichen tiles (focus audit 2)', () => {
   test('a tile opens the address from its title; the rest is in one "⋯" menu', async ({ page }) => {
     const row = tile(page, 'Bahn');
     await expect(row.getByRole('button', { name: /^Bahn/ })).toBeVisible();
+    // M1: a small icon tile – the site's plate and the name, no address line.
+    await expect(row.locator('[data-face="initials"]')).toHaveText('B');
+    await expect(row).not.toContainText('bahn.example.org');
     // No separate edit icon any more, one menu button instead.
     await expect(row.getByRole('button', { name: /Merkzettel bearbeiten/ })).toHaveCount(0);
     await expect(row.getByRole('button', { name: 'Weitere Aktionen' })).toBeVisible();
@@ -284,23 +324,31 @@ test.describe('Calm Lesezeichen tiles (focus audit 2)', () => {
   });
 });
 
-test.describe('Pinboard (identity, cards, status)', () => {
-  test('the cards view lists items with a status word', async ({ page }) => {
+test.describe('Pinboard (M1: default view, cards by kind, done as a verb)', () => {
+  test('the pinboard is the default; a card says its state in words and is done with its verb', async ({
+    page,
+  }) => {
     await enable(page, 'bookmarks');
     await add(page, 'Pasta Rezept', 'koch.de/pasta', 'Kochen', 'Buch');
     // Identity 4.0: no signature block under the head (the pinboard is the empty state's motif).
     await expect(page.getByTestId('pinboard')).toHaveCount(0);
-    const menu = await openBookmarksMenu(page);
-    await menu.getByRole('menuitemcheckbox', { name: 'Pinnwand' }).click();
     const card = page.getByTestId('bookmark-card').filter({ hasText: 'Pasta Rezept' });
     await expect(card).toContainText('Buch');
-    await card.getByRole('button', { name: /Pasta Rezept/ }).click();
+    await expect(card.getByRole('checkbox')).toHaveCount(0);
+    // The head counts what to pick next, not what waits.
+    await expect(page.getByTestId('bookmarks-open')).toContainText('als Nächstes');
+    await card.getByRole('button', { name: 'Weitere Aktionen: Pasta Rezept' }).click();
     await page.getByRole('menuitem', { name: 'Als angefangen markieren' }).click();
     await expect(card).toContainText('Angefangen');
+    await card.getByRole('button', { name: 'Gelesen: Pasta Rezept' }).click();
+    // Done leaves the open shelves; "Rückgängig" brings it back.
+    await expect(card).toHaveCount(0);
+    await page.getByRole('button', { name: 'Rückgängig' }).click();
+    await expect(card).toBeVisible();
     // the choice of view is a setting and survives a reload
+    await (await openBookmarksMenu(page)).getByRole('menuitemcheckbox', { name: 'Liste' }).click();
     await page.reload();
-    await expect(
-      page.getByTestId('bookmark-card').filter({ hasText: 'Pasta Rezept' }),
-    ).toBeVisible();
+    await expect(page.getByTestId('bookmark-card')).toHaveCount(0);
+    await expect(rowOf(page, 'Pasta Rezept')).toBeVisible();
   });
 });

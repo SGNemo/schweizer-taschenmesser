@@ -16,7 +16,9 @@ export const deBookmarks = {
   url: 'Adresse (Link)',
   urlInvalid: 'Bitte eine gültige http(s)-Adresse eingeben.',
   kind: 'Art',
-  figureUnit: (_n: number) => 'offen',
+  /** The head counts what to pick next, never what waits (CONCEPT ui-ideas-2026-12 §2, no debt counter). */
+  figureNext: 'als Nächstes',
+  figureWeekend: 'fürs Wochenende',
   kinds: {
     link: 'Link',
     read: 'Lesen',
@@ -51,6 +53,19 @@ export const deBookmarks = {
   emptyFiltered: 'Nichts gefunden.',
   open: 'Link öffnen',
   done: 'Erledigt',
+  /** Done as a verb of the kind (package M1): the card's button, the swipe and the menu say what was done. */
+  doneVerbs: {
+    link: 'Erledigt',
+    read: 'Gelesen',
+    watch: 'Gesehen',
+    book: 'Gelesen',
+    place: 'Besucht',
+    buy: 'Gekauft',
+    try: 'Ausprobiert',
+    idea: 'Erledigt',
+    other: 'Erledigt',
+  } as Record<string, string>,
+  doneVerbNamed: (verb: string, title: string) => `${verb}: ${title}`,
   widgetEmpty: 'Nichts gemerkt.',
   moreOptions: 'Weitere Optionen',
   groupBy: 'Gruppieren nach',

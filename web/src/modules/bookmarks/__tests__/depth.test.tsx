@@ -58,7 +58,7 @@ describe('signature and card', () => {
     expect(board.textContent).toBe('');
   });
 
-  it('a card shows type, status and site as words, and a monogram without a picture', () => {
+  it('a card shows type and site as chips, the status as a word, and a kind plate without a picture', () => {
     render(
       <BookmarkCard
         item={
@@ -77,8 +77,15 @@ describe('signature and card', () => {
       />,
     );
     const card = screen.getByTestId('bookmark-card');
-    expect(card).toHaveTextContent('Lesen · Angefangen · example.org');
-    expect(card).toHaveTextContent('#news');
+    // M1: two chips (kind, site), the state word, the tag counted as "+1"; done is the kind's verb at the foot.
+    expect(card).toHaveTextContent('Lesen');
+    expect(card).toHaveTextContent('example.org');
+    expect(card).toHaveTextContent('Angefangen');
+    expect(card).toHaveTextContent('+1');
+    expect(card).not.toHaveTextContent('#news');
+    expect(screen.getByRole('button', { name: 'Gelesen: Ein Artikel' })).toBeVisible();
+    expect(card).toHaveAttribute('data-shape', 'plate');
+    expect(card.querySelector('[data-face="icon"]')).not.toBeNull();
     expect(screen.getByRole('link', { name: /Ein Artikel/ })).toHaveAttribute(
       'href',
       'https://www.example.org/a',

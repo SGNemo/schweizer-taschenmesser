@@ -178,9 +178,12 @@ test('Lesezeichen: links as tiles, grouped by the first tag', async ({ page }) =
   await dialog.getByLabel('Tags').fill('Reisen');
   await save(page);
   await expect(page.getByRole('heading', { name: 'Reisen' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Bahn bahn.example.org' })).toBeVisible();
+  // M1: a small icon tile – plate and name, no address line.
+  await expect(page.getByRole('button', { name: 'Bahn', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Merkzettel', exact: true }).click();
-  await expect(page.getByRole('link', { name: /Bahn Link/ })).toBeVisible();
+  // The pinboard (default since M1): the link's card in the "Link" shelf.
+  const card = page.getByTestId('bookmark-card').filter({ hasText: 'Link' });
+  await expect(card.getByRole('link', { name: 'Bahn', exact: true })).toBeVisible();
 });
 
 test('Vorlage als Start und Einträge zwischen Listen verschieben', async ({ page }) => {

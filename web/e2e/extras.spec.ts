@@ -81,7 +81,8 @@ test.describe('Merkliste', () => {
     await expect(list.getByRole('listitem')).toHaveCount(1);
     await page.getByLabel('Merkliste durchsuchen').fill('');
 
-    await page.getByRole('checkbox', { name: /Erledigt: Dune/ }).click(); // leaves the "Offen" view
+    // M1: done is the verb of the kind on the card („Gesehen“); it leaves the "Offen" view
+    await page.getByRole('button', { name: 'Gesehen: Dune' }).click();
     await expect(list.getByRole('listitem')).toHaveCount(1); // "Offen" view hides it
     await (
       await openBookmarksMenu(page)
