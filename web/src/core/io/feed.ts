@@ -106,19 +106,24 @@ const mediaOf = (type: string | null): 'audio' | 'video' | undefined => {
 };
 const isImageType = (type: string | null) => /^image\//i.test((type ?? '').trim());
 
+/** The value of one attribute inside a single tag's text (`<img src="…" width=1>`), quotes optional. */
+function attrOf(tag: string, name: string): string | undefined {
+  const m = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'i').exec(tag);
+  return m ? (m[1] ?? m[2] ?? m[3] ?? '').trim() : undefined;
+}
+
 /**
- * The first `<img>` of an entry's markup that looks like a picture, not a counting pixel (a stated width or height
- * under 40). Parsed inert, like `plainText`: nothing is loaded.
+ * The address of the first `<img>` of an entry's markup that looks like a picture, not a counting pixel (a stated
+ * width or height under 40). Only the address is read from the tag's text – the markup is never parsed into a
+ * document or rendered, and the address still has to pass `safeHttpUrl`.
  */
 function firstImageIn(html: string): string | undefined {
-  if (!/<img\b/i.test(html)) return undefined;
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-  for (const img of Array.from(doc.querySelectorAll('img[src]')).slice(0, 5)) {
+  for (const [tag] of Array.from(html.matchAll(/<img\b[^>]*>/gi)).slice(0, 5)) {
     const small = ['width', 'height'].some((a) => {
-      const n = Number.parseInt(img.getAttribute(a) ?? '', 10);
+      const n = Number.parseInt(attrOf(tag, a) ?? '', 10);
       return Number.isFinite(n) && n < 40;
     });
-    const src = img.getAttribute('src')?.trim() ?? '';
+    const src = (attrOf(tag, 'src') ?? '').replace(/&amp;/gi, '&');
     // A `data:` or other non-web address could never be fetched: try the next picture.
     const otherScheme = /^[a-z][a-z0-9+.-]*:/i.test(src) && !/^https?:/i.test(src);
     if (!small && src && !otherScheme) return src;
