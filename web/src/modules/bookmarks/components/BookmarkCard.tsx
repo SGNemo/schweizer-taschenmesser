@@ -81,12 +81,7 @@ export function BookmarkCard({
       ) : null}
       <div className={styles.body}>
         <div className={styles.head}>
-          {picture ? null : (
-            <LeadPlate
-              icon={KIND_ICONS[item.kind]}
-              name={item.kind === 'link' ? site : undefined}
-            />
-          )}
+          {picture ? null : <LeadPlate icon={KIND_ICONS[item.kind]} />}
           {linkOf(item.url) ? (
             <a
               className={styles.link}

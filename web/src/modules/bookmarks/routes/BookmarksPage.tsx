@@ -36,7 +36,6 @@ import {
   groupItems,
   groupLinks,
   GROUPINGS,
-  hostOf,
   isWeekendNear,
   lastLetGo,
   linkOf,
@@ -79,6 +78,13 @@ function sharedDraft(params: URLSearchParams): {
     shared: params.get('shared') === '1',
   };
 }
+
+/** The words of a title that start with a letter: „Karte der Region (2)“ → „Karte der Region“ (the plate's initials). */
+const plateName = (title: string): string =>
+  title
+    .split(/\s+/)
+    .filter((w) => /^\p{L}/u.test(w))
+    .join(' ') || title;
 
 const useModuleStatesOn = (id: string): boolean => useModuleStates()?.[id] === true;
 
@@ -419,11 +425,11 @@ export default function BookmarksPage() {
                 {list.map((i) => {
                   const link = linkOf(i.url);
                   return (
-                    // M1: a bookmark is a small icon tile – the site's plate and the name; the address is the title's.
+                    // M1: a bookmark is a small icon tile – a plate with its initials and the name; the address is the title's.
                     <ItemRow
                       key={i.id}
                       title={i.title}
-                      lead={<LeadPlate name={hostOf(i.url) ?? i.title} />}
+                      lead={<LeadPlate name={plateName(i.title)} />}
                       onOpen={
                         link ? () => void getPlatform().app.openUrl(link) : () => setTarget(i)
                       }
