@@ -318,3 +318,21 @@ test('desktop: in a low window the open category stays fully visible in the cate
     })
     .toBe(true);
 });
+
+test('Sync starts with three ways; typing only under the own server', async ({ page }) => {
+  await ready(page, '/settings/sync');
+  const radios = page.getByTestId('sync-path').getByRole('radio');
+  await expect(radios).toHaveCount(3);
+  for (let i = 0; i < 3; i++) await expect(radios.nth(i)).not.toBeChecked();
+  await expect(page.getByLabel('Server-Adresse')).toHaveCount(0);
+
+  await page.getByTestId('sync-path-server').click();
+  await expect(page.getByLabel('Server-Adresse', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Zugangstoken', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Server-Adresse einfügen' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Zugangstoken einfügen' })).toBeVisible();
+
+  await page.getByTestId('sync-path-later').click();
+  await expect(page.getByTestId('sync-later')).toBeVisible();
+  await expect(page.getByLabel('Server-Adresse')).toHaveCount(0);
+});
