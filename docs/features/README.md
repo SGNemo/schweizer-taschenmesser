@@ -26,3 +26,4 @@
 | [map-own.md](map-own.md) | Own offline map from OSM data (phase 0): sources, builder, renderer, storage, levels, progress, packages, open questions |
 | [fitness.md](fitness.md) | Fitness module (concept): training log + rough kcal, one module in Haushalt, data model, quick capture, packages |
 | [clock.md](clock.md) | Uhr: places with their time (package 1 done), follow-ups, next packages (Wecker, Besprechungsplaner, Wetter je Ort) |
+| [chat-playground.md](chat-playground.md) | Chat playground: personal profiles (stage 1) and LoRA feasibility (stage 2) – concept, decision open |
