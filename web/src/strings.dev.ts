@@ -263,4 +263,26 @@ export const tDev = {
     copied: 'Ergebnis kopiert.',
     copyFailed: 'Kopieren ging nicht. Die Werte stehen oben.',
   },
+  /** Measuring mode of the real window (`core/measure`, `layout/measure`). */
+  measure: {
+    title: 'Messung',
+    intro:
+      'Zeichnet auf, wie flüssig dieses Fenster läuft: Bildzeiten, lange Aufgaben, Größenänderungen und wie schnell Module erscheinen. Nur Zeiten und Modulnamen, keine Inhalte; nichts verlässt das Gerät, das Ergebnis landet als Text in der Zwischenablage.',
+    shortcut: 'Strg+Umschalt+F8 startet und stoppt die Messung.',
+    keys: ['Strg', 'Umschalt', 'F8'],
+    start: 'Messung starten',
+    reload: 'Neu laden und Start messen',
+    running: 'Messung läuft',
+    stop: 'Stoppen und kopieren',
+    copied: 'Messung kopiert',
+    done: 'Messung fertig',
+    copyFailed: 'Kopieren ging nicht. Der Text steht im Fenster.',
+    view: 'Ansehen',
+    copy: 'Kopieren',
+    dialogTitle: 'Ergebnis der Messung',
+    textLabel: 'Messergebnis als Text',
+    paletteStart: 'Messung starten',
+    paletteStop: 'Messung stoppen und kopieren',
+    notRunning: 'Es läuft keine Messung.',
+  },
 } as const;

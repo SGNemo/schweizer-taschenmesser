@@ -10,6 +10,7 @@ import { currentVoicePrefs } from '@/core/voice/settings';
 import { t } from '@/strings';
 import { tKeys } from '@/strings.keys';
 import { useUiStore } from '@/stores/ui';
+import { loadMeasure } from './devTools';
 import { useNavTree } from './useNavItems';
 import { enterCockpit, exitCockpit } from './useCockpit';
 
@@ -61,6 +62,19 @@ export function useShortcuts(): void {
       const ui = useUiStore.getState();
       ui.setReadAid(!ui.readAid);
       ui.toast(ui.readAid ? t.settings.reading.toastOff : t.settings.reading.toastOn);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // Dev-Preview only: Ctrl+Shift+F8 starts and stops the measuring mode (`layout/measure`).
+  useLayoutEffect(() => {
+    if (!loadMeasure) return;
+    const load = loadMeasure;
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.ctrlKey || !e.shiftKey || e.altKey || e.metaKey || e.code !== 'F8') return;
+      e.preventDefault();
+      void load().then((m) => m.toggleMeasure());
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
