@@ -668,6 +668,10 @@ export const planner: Strings['planner'] & PlannerStrings = {
     fromLater: 'was set aside for later',
     fixed: 'fixed',
     fixedMove: 'fixed – ticked, it moves',
+    fixedResize: 'fixed – ticked, its length changes',
+    resized: (from: string, to: string) => `from ${from} to ${to}`,
+    lengthStays: 'length stays',
+    lengthStaysParts: 'length stays – planned in parts',
     fixedTime: 'set time',
     nothingTicked: 'Nothing ticked.',
     minutes: (min: string) => `about ${min}`,
@@ -689,6 +693,46 @@ export const planner: Strings['planner'] & PlannerStrings = {
     doneLater: 'Plan applied – what is for later is under “The coming weeks”.',
     readFailed: 'The plan could not be read just now. Nothing was applied.',
     failed: 'That did not work just now. Look in the plan for what is already there.',
+  },
+  chatAi: {
+    menu: 'Plan with AI …',
+    apply: 'Add to planner',
+    proposalTitle: 'Proposal for your planner',
+    proposalDone: 'Added to the planner',
+    lockedStay: 'What is locked stays on its day, unless you tick it.',
+    reviewTitle: 'Review proposal',
+    blockers: 'Send blocker labels',
+    blockersHint: 'Off: only the busy time goes along, no text.',
+    notes: 'Send day goals',
+    notesHint: 'Off: goals stay on this device.',
+    droppedLater: (n: number) =>
+      n === 1 ? '1 thing from “Next weeks”' : `${n} things from “Next weeks”`,
+    droppedOpen: (n: number) =>
+      n === 1 ? '1 thing from “Still open”' : `${n} things from “Still open”`,
+    droppedDays: (day: string) => `the days from ${day}`,
+  },
+  /**
+   * Words the „Plan einfügen“ reader (`pastePlan.ts`) reads back: English weekdays, “today”, “This week” and “Next
+   * weeks” are among its words, a duration needs “min” and “~” (not “approx.”) before it. “Still open” is a heading it
+   * does not place (it comes before the first day).
+   */
+  chatText: {
+    today: (weekday: string, iso: string) => `Today: ${weekday} ${iso}.`,
+    free: (min: number) => `free: ${min} min.`,
+    freeOff: 'free: 0 min (day off).',
+    over: (min: number) => `too much: ${min} min.`,
+    emptyDay: (head: string, free: string) => `${head}: nothing planned, ${free}`,
+    taken: (when: string, label?: string) => `busy: ${when}${label ? ` ${label}` : ''}.`,
+    goal: (goal: string) => `Day goal – ${goal}.`,
+    minutes: (min: number) => `${min} min`,
+    guess: (min: number) => `~${min} min`,
+    locked: 'locked',
+    due: (day: string) => `due ${day}`,
+    week: 'This week, no day yet',
+    open: 'Still open',
+    later: 'Next weeks',
+    instructions:
+      'When you propose a plan: first one short sentence, then the plan. One heading per day like “Monday 8.12.:”, below it lines “- <exact title> (<N> min)”. What is put off goes under “Next weeks:”. Copy titles exactly as they appear in the data (with the „…“ if they have them), without “· locked” or “· due …”. Things marked “locked” stay on their day. On no day plan more minutes than its “free” says. To shrink a thing, just give fewer minutes. Name only things that change or get a place. Do not invent things unless the person asks for new ones.',
   },
   open: {
     empty: 'Nothing open from earlier.',

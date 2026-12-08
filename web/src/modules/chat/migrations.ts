@@ -9,4 +9,10 @@ export const migrations: ModuleManifest['migrations'] = {
   // optional `tokensCacheWrite`, `usageMissing`, `inputChars`, threads `tokensCacheWrite` and
   // `unmeteredAnswers` (same unreleased version). Nothing is written, as for version 2.
   3: () => Promise.resolve(),
+  // Chat context of modules without `aiSchema` (the planner): threads gained the optional `contextOptions`.
+  // Nothing is written, as for version 2.
+  4: () => Promise.resolve(),
+  // Attached data only to its own engine: questions gained the optional `contextEngine`. Nothing is written, as for
+  // version 2 (absent reads as `local`).
+  5: () => Promise.resolve(),
 };

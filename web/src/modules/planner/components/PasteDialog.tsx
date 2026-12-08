@@ -11,6 +11,8 @@ import {
   goalDays,
   matchPaste,
   readPastedPlan,
+  lengthIgnored,
+  resized,
   type Known,
   type PasteLine,
   type Place,
@@ -73,18 +75,26 @@ function Fold({
   );
 }
 
-/** A „fest“ thing that would move: off until he ticks it (a chat does not know the lock). */
-const offByDefault = (line: PasteLine) => line.known?.locked === true && line.change === 'move';
+/** A „fest“ thing that would move or change its length: off until he ticks it (a chat does not know the lock). */
+const offByDefault = (line: PasteLine) =>
+  line.known?.locked === true && (line.change === 'move' || line.change === 'resize');
 
 /** The quiet second line of a preview line: new, stays, or where it was – plus the effort read from the text. */
 function detailOf(line: PasteLine): string {
   const p = tPlanner.paste;
   const from = line.known?.place;
+  // Pasted minutes the thing cannot take (in parts, a routine's turn, a source without an estimate): said calmly.
+  const ignored =
+    line.known && lengthIgnored(line.known, line.minutes)
+      ? line.known.lengthStays?.parts
+        ? p.lengthStaysParts
+        : p.lengthStays
+      : undefined;
   const what =
     line.change === 'new'
       ? p.isNew
-      : line.change === 'same'
-        ? p.stays
+      : line.change === 'same' || line.change === 'resize'
+        ? (ignored ?? p.stays)
         : from?.kind === 'day'
           ? p.from(dayLabel(from.date))
           : from?.kind === 'later'
@@ -96,13 +106,24 @@ function detailOf(line: PasteLine): string {
       ? p.fixedTime
       : line.known?.locked
         ? offByDefault(line)
-          ? p.fixedMove
+          ? line.change === 'move'
+            ? p.fixedMove
+            : p.fixedResize
           : p.fixed
         : undefined,
-    // The effort is read for a new thing only (a known one keeps its own).
+    line.change === 'move' ? ignored : undefined,
+    // The effort of a new thing; a known one's only when it changes: old → new.
     line.change === 'new' && line.minutes
       ? p.minutes(formatMinutes(line.minutes, { compact: true }))
-      : undefined,
+      : line.known && line.minutes && resized(line.known, line.minutes)
+        ? line.known.minutes === undefined
+          ? // No length yet: the new one becomes its estimate (no „old“ value to show).
+            p.minutes(formatMinutes(line.minutes, { compact: true }))
+          : p.resized(
+              formatMinutes(line.known.minutes, { compact: true }),
+              formatMinutes(line.minutes, { compact: true }),
+            )
+        : undefined,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -117,6 +138,10 @@ export function PasteDialog({
   initial,
   goals,
   titles,
+  applyLabel,
+  title,
+  fieldLabelHidden,
+  note,
   onClose,
 }: {
   /** Text pasted into the planner's field: the preview shows at once. */
@@ -124,7 +149,16 @@ export function PasteDialog({
   /** The goals stored on the days in view (date → goal), so the preview knows what a goal line would change. */
   goals: Readonly<Record<string, string>>;
   titles: Record<string, string>;
-  onClose: () => void;
+  /** The confirm button's label (from the chat: „In den Planer übernehmen“); default „Übernehmen“. */
+  applyLabel?: string;
+  /** The dialog's title (from the chat: „Vorschlag ansehen“); default „Plan einfügen“. */
+  title?: string;
+  /** The text field's label for screen readers only (from the chat: the text is the answer, not pasted). */
+  fieldLabelHidden?: boolean;
+  /** One calm line above the preview (from the chat: „Feste Aufgaben bleiben, wo sie sind.“). */
+  note?: string;
+  /** `applied`: the confirm button wrote something (one undo entry, from the toast). */
+  onClose: (applied?: boolean) => void;
 }) {
   const p = tPlanner.paste;
   const [text, setText] = useState(initial);
@@ -205,9 +239,9 @@ export function PasteDialog({
       const seen = new Set(toLater.map((k) => k.key));
       const later = now.missing.filter((k) => seen.has(k.key) && !k.locked && k.canLater);
       // Nothing left to write (a sync or another tab did it): say so, then close.
-      if (!(await applyPaste(lines, later, titles, goal)))
-        useUiStore.getState().toast(tPlanner.paste.nothing);
-      onClose();
+      const applied = await applyPaste(lines, later, titles, goal);
+      if (!applied) useUiStore.getState().toast(tPlanner.paste.nothing);
+      onClose(applied);
     } catch {
       setFailed(true);
     } finally {
@@ -240,11 +274,11 @@ export function PasteDialog({
           {p.noWrites}
         </span>
       ) : null}
-      <Button variant="ghost" onClick={onClose}>
+      <Button variant="ghost" onClick={() => onClose(false)}>
         {t.actions.cancel}
       </Button>
       <Button variant="primary" disabled={blocked || busy} onClick={() => void apply()}>
-        {p.apply}
+        {applyLabel ?? p.apply}
       </Button>
     </>
   );
@@ -263,10 +297,18 @@ export function PasteDialog({
     });
 
   return (
-    <Dialog open onClose={onClose} title={p.title} footer={footer} askAfterTyping>
+    <Dialog
+      open
+      onClose={() => onClose(false)}
+      title={title ?? p.title}
+      footer={footer}
+      askAfterTyping
+    >
       <div className={styles.body} data-testid="paste-plan">
+        {note ? <p className={styles.note}>{note}</p> : null}
         <TextArea
           label={p.label}
+          labelHidden={fieldLabelHidden}
           // W5: the format hint until a plan is read; then the preview shows what it read.
           hint={plan.things.length ? undefined : p.hint}
           value={text}

@@ -1128,6 +1128,49 @@ export interface PlanPanelProps {
   onDone?: () => void;
 }
 
+/** A per-chat switch of a `chatContext` source: a part that stays on the device unless switched on. */
+export interface ChatContextOption {
+  id: string;
+  /** Read at render time (the language may change). */
+  label: () => string;
+  hint: () => string;
+}
+
+/** What a module's chat proposal dialog gets: the answer text; `onClose(applied)` when it is done. */
+export interface ChatProposalProps {
+  text: string;
+  onClose: (applied: boolean) => void;
+}
+
+/**
+ * A module's data as chat context (`contributions.chatContext`), for modules that keep no `aiSchema` but may be
+ * attached to a chat on the person's explicit opt-in per chat (planner). The text is always shown before it is sent;
+ * nothing is written without the module's own preview dialog and its confirm button. **A module holding secrets
+ * (the vault `accounts`) never contributes one**; the chat also refuses it by id.
+ */
+export interface ChatContextSource {
+  /** Per-thread switches, all off by default (parts that stay local unless switched on). */
+  options?: readonly ChatContextOption[];
+  /**
+   * Compact text for the chat. Must fit `budget` characters itself (condense first, then drop the least important
+   * and name what was dropped in `dropped`). `undefined` = nothing to say.
+   */
+  build(input: {
+    today: string;
+    options: readonly string[];
+    budget: number;
+  }): Promise<{ text: string; dropped?: string } | undefined>;
+  /** Answer-format instructions appended to the chat system prompt while this module is attached (no user data). */
+  instructions?: () => string;
+  /** Does an answer contain something this module can take over? Plus the lazy preview dialog that applies it. */
+  proposal?: {
+    detect(text: string): boolean;
+    /** The card's words under a chat answer (read at render time); missing = the chat's generic ones. */
+    labels?: { title: () => string; done: () => string };
+    dialog: () => Promise<{ default: ComponentType<ChatProposalProps> }>;
+  };
+}
+
 /** One key of a module page, as the `?` sheet shows it. `keys` = key caps, read at render time like `text`. */
 export interface ModuleShortcut {
   /** Stable within the module (the handler's own name, e.g. mail's `MailKey`), so a test can match both. */
@@ -1181,6 +1224,11 @@ export interface ModuleContributions {
    * without one gets the core default panel (the source's `detail`, its links, „Ganz öffnen“).
    */
   planPanel?: () => Promise<{ default: ComponentType<PlanPanelProps> }>;
+  /**
+   * The module's data as context of a chat, opt-in per chat (lazy like `pile`; rules on `ChatContextSource`). Never
+   * for a module holding secrets (`accounts`).
+   */
+  chatContext?: () => Promise<{ default: ChatContextSource }>;
   /**
    * One quiet strip a module keeps at the foot of the planner page, mounted once by the page through core (mail's
    * „Wird gesendet … · Zurückziehen“, package 4c), so closing a row never hides it. Same rules as `planPanel`.

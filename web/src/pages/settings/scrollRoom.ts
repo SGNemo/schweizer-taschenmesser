@@ -25,3 +25,14 @@ export function useScrollRoom(ref: RefObject<HTMLElement | null>, on: boolean) {
     return () => observer.disconnect();
   }, [ref, on]);
 }
+
+/**
+ * Scrolls `box` (the category column, which scrolls on its own when the window is low) just far enough that `el` is
+ * whole in view. Only the column's own `scrollTop` moves: `scrollIntoView` would also scroll `#main` and the page.
+ */
+export function revealIn(box: HTMLElement, el: HTMLElement): void {
+  const b = box.getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  if (r.top < b.top) box.scrollTop -= b.top - r.top;
+  else if (r.bottom > b.bottom) box.scrollTop += Math.min(r.bottom - b.bottom, r.top - b.top);
+}

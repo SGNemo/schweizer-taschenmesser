@@ -49,7 +49,7 @@ import { Breadcrumb, type Crumb } from './Breadcrumb';
 import { CATEGORY_LOOK, NAV_GROUPS } from './categoryLook';
 import { SettingsHead } from './components/SettingsHead';
 import { SettingsSearchSlot } from './searchSlot';
-import { useScrollRoom } from './scrollRoom';
+import { revealIn, useScrollRoom } from './scrollRoom';
 import { CategoryStatus } from './CategoryStatus';
 import { ModuleList, ModuleSettingsPage } from './ModuleSettingsPage';
 import { QuickBar, QuickInline } from './QuickBar';
@@ -314,12 +314,36 @@ export function CategoryNav({ list }: { list?: boolean }) {
   const overviewTitle = tSettings2.use().overview.title;
   const groupTitles = tSettingsV3.use().navGroups;
   const changed = useChangedCategories();
+  // The column scrolls on its own on low windows: the open category (e.g. "Über Nemo" at the end) stays in view.
+  const aside = useRef<HTMLDivElement>(null);
+  const { pathname } = useLocation();
+  useLayoutEffect(() => {
+    const box = aside.current;
+    if (!box) return;
+    const reveal = () => {
+      const active = box.querySelector<HTMLElement>(':scope > nav a[aria-current="page"]');
+      if (active) revealIn(box, active);
+    };
+    reveal();
+    // The column gets its final height from the page's `--settings-room` after this effect: reveal again then.
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(reveal);
+    observer.observe(box);
+    // Late badges above the active link grow the list, not the capped column.
+    const list = box.querySelector(':scope > nav:last-child');
+    if (list) observer.observe(list);
+    return () => observer.disconnect();
+  }, [pathname]);
   const groups = NAV_GROUPS.map((g) => ({
     id: g.id,
     categories: g.categories.filter((c) => ids.includes(c)),
   })).filter((g) => g.categories.length > 0);
   return (
-    <div className={list ? undefined : styles.aside} data-testid="settings-nav">
+    <div
+      ref={list ? undefined : aside}
+      className={list ? undefined : styles.aside}
+      data-testid="settings-nav"
+    >
       <FrequentNav list={list} />
       <nav aria-label={t.settings.categoriesNav} className={list ? styles.listGroups : styles.nav}>
         {list ? null : (

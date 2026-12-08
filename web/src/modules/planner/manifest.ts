@@ -8,9 +8,11 @@ import { plannerShortcuts } from './keys';
 
 /**
  * Planer (docs/design/plan/CONCEPT.md): distributes the open things of the sources
- * (`contributions.plannable`, ToDos first) over the coming days. No `aiSchema` by decision 1 of
- * docs/decisions/plan.md (local-only replanning; the plan never reaches the assistant), `dataApi: false`
- * for the whole module (the plan, blocker labels and day notes describe the user's days).
+ * (`contributions.plannable`, ToDos first) over the coming days. No `aiSchema` (docs/decisions/plan.md): the
+ * global assistant, search and the data API never see the plan; it reaches a chat only as chat context, attached
+ * per chat by the person and shown before sending (`chatContext.ts`), and a chat answer changes it only through the
+ * „Plan einfügen“ preview and its confirm button. `dataApi: false` for the whole module (the plan, blocker labels and
+ * day notes describe the user's days).
  */
 /** The vars of the card's sign (living scenes, package 8), loaded only while the sign shows. */
 const signVars = () => import('./picture');
@@ -111,6 +113,8 @@ const manifest: ModuleManifest = {
     calendarItems: () => import('./calendar'),
     // L7 (planner day room 4): today's plan for the „Heute“ card only – never `calendarItems`.
     planToday: () => import('./today'),
+    // The plan as chat context, opt-in per chat (blocker labels and day notes only with their own switch).
+    chatContext: () => import('./chatContext'),
   },
 };
 
