@@ -26,6 +26,15 @@ export const deRoutines = {
   views: { label: 'Ansichten', due: 'Dran', all: 'Alle nach Raum' },
   stepCount: (n: number) => (n === 1 ? '1 Schritt' : `${n} Schritte`),
   dayparts: { morning: 'morgens', midday: 'mittags', evening: 'abends' },
+  /** The groups of „Dran“ by time of day (R1). */
+  slots: { morning: 'Morgens', midday: 'Mittags', evening: 'Abends', any: 'Jederzeit' },
+  /** „Alle nach Raum“ as tiles (R1). */
+  rooms: {
+    label: 'Räume',
+    count: (n: number) => (n === 1 ? '1 Routine' : `${n} Routinen`),
+    next: (name: string, when: string) => `Als Nächstes: ${name}, ${when}`,
+    dueNow: (name: string) => `Jetzt dran: ${name}`,
+  },
   starts: {
     label: 'Womit anfangen?',
     blank: 'Leer',

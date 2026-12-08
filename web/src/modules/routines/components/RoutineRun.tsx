@@ -1,8 +1,17 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import { Button, Dialog, DoneTick, FormActions } from '@/ui';
+import { useUiStore } from '@/stores/ui';
+import { Button, Dialog, DoneTick, FormActions, LeadPlate, StepDots, type IconName } from '@/ui';
 import { markDone } from '../actions';
-import { allStepsDone, doneSteps, stepsOf, toggleStepPatch, type StoredRoutine } from '../logic';
+import {
+  allStepsDone,
+  doneSteps,
+  stepsOf,
+  toggleStepPatch,
+  whoseTurn,
+  type StoredRoutine,
+} from '../logic';
+import type { Daypart } from '../schema';
 import { routineRepo } from '../repo';
 import styles from './RoutineRun.module.css';
 import { tRoutines } from '@/strings.routines';
@@ -10,7 +19,8 @@ import { tRoutines } from '@/strings.routines';
 /**
  * „Los“: the steps of one routine, ticked one by one. A tick is stored at once (closing keeps it, another device
  * sees it); the last tick is „Erledigt“ for the whole routine, with „Rückgängig“ in the toast. Nothing counts days
- * or runs: the line says only how many steps of this turn are ticked.
+ * or runs: the line says only how many steps of this turn are ticked. On top (R1) the plate says whose turn it is (or
+ * the time of day) and the step dots show the turn at a glance; under "Bilder: Aufgeräumt" the line alone says it.
  */
 export function RoutineRun({
   id,
@@ -32,6 +42,14 @@ export function RoutineRun({
   );
 }
 
+/** The picture of a time of day (P2: it says when, never decoration), on the cards and in the steps; none = any time. */
+export const DAYPART_ICONS: Record<Daypart | 'any', IconName> = {
+  morning: 'sunrise',
+  midday: 'sun',
+  evening: 'moon',
+  any: 'clock',
+};
+
 function Steps({
   r,
   onClose,
@@ -43,6 +61,8 @@ function Steps({
 }) {
   const steps = stepsOf(r);
   const stored = doneSteps(r);
+  const tidy = useUiStore((s) => s.pictures === 'tidy');
+  const who = whoseTurn(r);
   // A tick shows at once, before the stored row comes back; an entry the stored row agrees with is dropped.
   const [shown, setShown] = useState<Record<string, boolean>>({});
   const pending = Object.entries(shown).filter(([id, on]) => stored.has(id) !== on);
@@ -79,9 +99,24 @@ function Steps({
 
   return (
     <div className={styles.wrap}>
-      <p className={styles.progress} role="status" data-testid="routine-run-progress">
-        {tRoutines.run.progress(done.size, steps.length)}
-      </p>
+      <div className={styles.top}>
+        {who ? (
+          <LeadPlate name={who} label={tRoutines.turnOf(who)} />
+        ) : (
+          <LeadPlate icon={DAYPART_ICONS[r.daypart ?? 'any']} />
+        )}
+        <div className={styles.state}>
+          {/* The dots repeat the line below in shapes: the line is what a screen reader hears. */}
+          {tidy ? null : (
+            <span aria-hidden="true">
+              <StepDots steps={steps.map((s) => (done.has(s.id) ? 'done' : 'open'))} />
+            </span>
+          )}
+          <p className={styles.progress} role="status" data-testid="routine-run-progress">
+            {tRoutines.run.progress(done.size, steps.length)}
+          </p>
+        </div>
+      </div>
       <fieldset className={styles.steps}>
         <legend className="sr-only">{tRoutines.run.steps}</legend>
         {steps.map((s, i) => (
