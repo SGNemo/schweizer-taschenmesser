@@ -30,7 +30,7 @@ import {
  *
  * Scenarios (each from a settled page): `jump-max` 1100×760 → 2000×1080 and `jump-restore` back (crosses the 1200 px
  * sidebar swap), `jump-1920-on/off` 1280×800 ↔ 1920×1080, `jump-2560-on/off` 1600×900 ↔ 2560×1440, `drag-1280`
- * 1280 → 1580 px in 30 steps.
+ * 1280 → 1580 px in 30 steps; `drag-1440` 1440 → 1740 px in 30 steps (from three columns on).
  *
  * Pass A (timeline, reads rects): every frame, after the frame (a task posted from rAF, so the read sees what that
  * frame painted, ResizeObserver work included), in page coordinates (viewport + scroll offset): the rect of each grid
@@ -65,6 +65,9 @@ const PROFILE = process.env.LF_PROFILE === '1';
 const MAPS = process.env.LF_MAPS;
 const FILM = process.env.LF_FILM;
 const STALE = process.env.LF_STALE === '1';
+/** LF_STEPDIAG=1: five 10 px drag steps from 1440 px under a CPU profile, each callback of a ResizeObserver, window
+ * `resize` and MediaQueryList `change` timed with the source of its registration (`stepDiag`). */
+const STEPDIAG = process.env.LF_STEPDIAG === '1';
 const SHOTS = process.env.LF_SHOTS;
 const QUIET = 600;
 const CAP = 10_000;
@@ -95,6 +98,12 @@ const SCENARIOS: Scenario[] = [
   { name: 'jump-2560-on', from: J1600, to: J2560 },
   { name: 'jump-2560-off', from: J2560, to: J1600 },
   { name: 'drag-1280', from: D1280, to: { width: 1580, height: 800 }, steps: 30 },
+  {
+    name: 'drag-1440',
+    from: { width: 1440, height: 900 },
+    to: { width: 1740, height: 900 },
+    steps: 30,
+  },
 ];
 const wanted = (name: string) => !ONLY || ONLY.some((o) => name === o || name.startsWith(o));
 
@@ -797,6 +806,122 @@ function profileByDir(profile: CpuProfile & { nodes: { callFrame: { columnNumber
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// LF_STEPDIAG: what still runs in a drag step
+
+interface LfD {
+  on: boolean;
+  log: { kind: string; at: string; ms: number; n?: number }[];
+}
+/** Init script: every ResizeObserver, window/visualViewport `resize` and MediaQueryList `change` callback timed while on. */
+function lfDInit() {
+  const w = window as unknown as { __lfD: LfD };
+  const d: LfD = { on: false, log: [] };
+  w.__lfD = d;
+  const site = () => new Error().stack?.split('\n')[3]?.trim() ?? '';
+  const timed = <A extends unknown[], R>(kind: string, at: string, fn: (...a: A) => R) =>
+    function (this: unknown, ...a: A): R {
+      if (!d.on) return fn.apply(this, a);
+      const t = performance.now();
+      try {
+        return fn.apply(this, a);
+      } finally {
+        const n = Array.isArray(a[0]) ? a[0].length : undefined;
+        d.log.push({ kind, at, ms: performance.now() - t, n });
+      }
+    };
+  const RO = window.ResizeObserver;
+  window.ResizeObserver = class extends RO {
+    constructor(cb: ResizeObserverCallback) {
+      super(timed('ResizeObserver', site(), cb));
+    }
+  };
+  const wrapped = new WeakMap<object, EventListener>();
+  const add = EventTarget.prototype.addEventListener;
+  const remove = EventTarget.prototype.removeEventListener;
+  const watched = (t: EventTarget, type: string) =>
+    (type === 'resize' && (t === window || t === window.visualViewport)) ||
+    (type === 'change' && t instanceof MediaQueryList);
+  EventTarget.prototype.addEventListener = function (type, fn, opts) {
+    if (typeof fn === 'function' && watched(this, type)) {
+      let g = wrapped.get(fn);
+      if (!g) {
+        g = timed(type === 'resize' ? 'resize' : 'MediaQueryList change', site(), fn);
+        wrapped.set(fn, g);
+      }
+      return add.call(this, type, g, opts);
+    }
+    return add.call(this, type, fn, opts);
+  };
+  EventTarget.prototype.removeEventListener = function (type, fn, opts) {
+    return remove.call(this, type, (typeof fn === 'function' && wrapped.get(fn)) || fn, opts);
+  };
+}
+
+/** A registration site `at http://host/assets/x.js:12:34` as source file and line (LF_MAPS). */
+function siteSource(at: string): string {
+  const m = /(https?:\/\/[^\s)]+):(\d+):(\d+)/.exec(at);
+  if (!m) return at;
+  const [src, line] = sourceOf(m[1]!, Number(m[2]) - 1, Number(m[3]) - 1);
+  return `${src}:${line}`;
+}
+
+async function stepDiag(c: Ctx) {
+  const { page, cdp } = c;
+  const from = { width: 1440, height: 900 };
+  await startAt(page, from);
+  const probe = () =>
+    page.evaluate(() => {
+      const p = document.querySelector('[data-testid="home-grid"]')?.previousElementSibling;
+      return p ? getComputedStyle(p).outlineOffset : '';
+    });
+  const step0 = await probe();
+  await cdp.send('Profiler.enable');
+  await cdp.send('Profiler.setSamplingInterval', { interval: 100 });
+  await page.evaluate(() => ((window as unknown as { __lfD: LfD }).__lfD.on = true));
+  await cdp.send('Profiler.start');
+  const STEPS = 5;
+  for (let i = 1; i <= STEPS; i++) {
+    await page.setViewportSize({ width: from.width + 10 * i, height: from.height });
+    await twoFrames(page);
+  }
+  const { profile } = (await cdp.send('Profiler.stop')) as { profile: CpuProfile };
+  const log = await page.evaluate(() => {
+    const d = (window as unknown as { __lfD: LfD }).__lfD;
+    d.on = false;
+    return d.log;
+  });
+  const step1 = await probe();
+  const sites: Record<string, { kind: string; calls: number; ms: number; entries: number }> = {};
+  for (const e of log) {
+    const k = `${e.kind} ${siteSource(e.at)}`;
+    const o = (sites[k] ??= { kind: e.kind, calls: 0, ms: 0, entries: 0 });
+    o.calls++;
+    o.ms += e.ms;
+    o.entries += e.n ?? 0;
+  }
+  const out = {
+    steps: STEPS,
+    probe: [step0, step1],
+    perStep: Object.fromEntries(
+      Object.entries(sites)
+        .sort((a, b) => b[1].ms - a[1].ms)
+        .map(([k, v]) => [
+          k,
+          {
+            calls: v.calls / STEPS,
+            totalMs: Math.round((v.ms / STEPS) * 100) / 100,
+            entries: v.entries / STEPS,
+          },
+        ]),
+    ),
+    profile: profileByDir(profile as Parameters<typeof profileByDir>[0]),
+  };
+  const file = `${OUT}/${LABEL}-stepdiag-${RATE}x.json`;
+  writeFileSync(file, JSON.stringify(out, null, 2));
+  console.log(`written ${file}`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Runner
 
 interface Ctx {
@@ -829,6 +954,15 @@ async function trigger(page: Page, sc: Scenario, cdp?: CDPSession) {
   }
   const times: number[] = [];
   const work: { styleMs: number; layoutMs: number }[] = [];
+  // the width probe's container step after each step (read after its frames, outside the timing): a step that changes
+  // it crossed a layout step
+  const probeSteps: string[] = [];
+  const probeStep = () =>
+    page.evaluate(() => {
+      const probe = document.querySelector('[data-testid="home-grid"]')?.previousElementSibling;
+      return probe ? getComputedStyle(probe).outlineOffset : '';
+    });
+  probeSteps.push(await probeStep());
   for (let i = 1; i <= sc.steps; i++) {
     const m0 = cdp ? await metrics(cdp) : undefined;
     const t = await page.evaluate(() => (window as unknown as { __feel: Feel }).__feel.now());
@@ -841,8 +975,9 @@ async function trigger(page: Page, sc: Scenario, cdp?: CDPSession) {
       const d = cdpDeltas(m0, await metrics(cdp));
       work.push({ styleMs: d.styleMs, layoutMs: d.layoutMs });
     }
+    probeSteps.push(await probeStep());
   }
-  return { times, work };
+  return { times, work, crossed: times.map((_, i) => probeSteps[i] !== probeSteps[i + 1]) };
 }
 
 async function passA(c: Ctx, sc: Scenario) {
@@ -893,6 +1028,7 @@ async function passB(c: Ctx, sc: Scenario, profile = false) {
     sample.stepMax = Math.round(s.at(-1)!);
     sample.stepTimes = steps.times.map((x) => Math.round(x));
     sample.stepWork = steps.work;
+    sample.stepCrossed = steps.crossed;
   }
   (c.b[sc.name] ??= []).push(sample);
 }
@@ -1626,6 +1762,7 @@ async function run(page: Page) {
   await page.addInitScript(feelProbe, { renders: false });
   await page.addInitScript(lfInit);
   if (KNOCK) await page.addInitScript(lfKInit);
+  if (STEPDIAG) await page.addInitScript(lfDInit);
   await page.addInitScript(() => localStorage.setItem('tm-home-view', 'all'));
   await startSeeded(page);
   await page.addInitScript(nativeFrames);
@@ -1640,6 +1777,7 @@ async function run(page: Page) {
   if (FILM) return film(c, FILM);
   if (SHOTS) return shots(page, SHOTS);
   if (KNOCK) return knockRun(c, list);
+  if (STEPDIAG) return stepDiag(c);
   if (STALE) {
     const diag: Record<string, unknown[]> = {};
     for (let r = 0; r < RUNS; r++) {

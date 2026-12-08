@@ -275,7 +275,7 @@ test.describe('overview – head and frame', () => {
   });
 
   for (const width of [1280, 1920])
-    test(`desktop ${width}: search, greeting and content share the left edge, bar and head the right one`, async ({
+    test(`desktop ${width}: greeting and content share the left edge, head and content the right one, centred under the bar`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 1080 });
@@ -306,9 +306,14 @@ test.describe('overview – head and frame', () => {
             .right,
         };
       });
-      for (const key of ['title', 'strip', 'agenda', 'grid'] as const)
-        expect(Math.abs(edges[key] - edges.search), `left edge: ${key}`).toBeLessThanOrEqual(1);
-      expect(Math.abs(edges.barEnd - edges.headEnd), 'right edge: head').toBeLessThanOrEqual(1);
-      expect(Math.abs(edges.barEnd - edges.gridEnd), 'right edge: content').toBeLessThanOrEqual(1);
+      // The overview's frame takes the width of its layout step (`home/Home.module.css`) and stands centred under the
+      // bar: greeting, strip, agenda and grid share its left edge, head and grid its right one.
+      for (const key of ['title', 'strip', 'agenda'] as const)
+        expect(Math.abs(edges[key] - edges.grid), `left edge: ${key}`).toBeLessThanOrEqual(1);
+      expect(Math.abs(edges.gridEnd - edges.headEnd), 'right edge: head').toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(edges.grid - edges.search - (edges.barEnd - edges.gridEnd)),
+        'centred under the bar',
+      ).toBeLessThanOrEqual(1);
     });
 });
