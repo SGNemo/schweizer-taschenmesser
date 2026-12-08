@@ -87,7 +87,7 @@ import { useMailbox } from '../useMailbox';
 import { KIND_FILTERS, kindFilterOf, kindOf } from '../kinds';
 import { markDone, markLater, readMarks, unmark, waitingThreads, type WaitingRule } from '../queue';
 import { loadThreads } from '../cache';
-import { now } from '@/core/time/now';
+import { now, today } from '@/core/time/now';
 import { useLocalSearch } from '../useLocalSearch';
 import type { HitLine } from '../searchIndex';
 import { Highlight } from '../components/Highlight';
@@ -125,7 +125,7 @@ function senderHue(email: string): ModuleHue {
 
 /**
  * The appointment a row's own lines name (local rules, nothing leaves the device): only where no invoice was read,
- * and never for a newsletter or a thread the person wrote in last.
+ * never for a newsletter or a thread the person wrote in last, and only while its day is today or ahead.
  */
 function eventOf(th: CachedThreadView): MailFinding | undefined {
   if (th.lastFromMe || th.personal === false) return undefined;
@@ -137,7 +137,8 @@ function eventOf(th: CachedThreadView): MailFinding | undefined {
     dateMs: th.date,
     bulk: false,
   });
-  return found?.kind === 'event' && found.date ? found : undefined;
+  // A day that is over is no find any more: the card would only add load to the list.
+  return found?.kind === 'event' && found.date && found.date >= today() ? found : undefined;
 }
 
 /** A part of the search result: „Auf diesem Gerät“ or „Im Postfach“, with a quiet line when it has no rows. */
