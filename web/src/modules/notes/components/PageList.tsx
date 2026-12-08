@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Stored } from '@/core/db/types';
+import { isTypingTarget } from '@/core/keyboard/typing';
 import { compareText } from '@/core/i18n/format';
 import { PlanMarkLink, usePlanMarks } from '@/core/entitylinks/PlanMark';
 import type { PlanMarkState } from '@/core/entitylinks/planMarkRead';
@@ -326,6 +327,9 @@ function PageRow({
       mark={mark}
       onOpen={() => p.onOpen(page)}
       menu={<RowMenu label={tNotes.pageMenu} items={items} open={open} onOpenChange={setOpen} />}
+      menuOpen={open}
+      onMenu={() => setOpen(true)}
+      onDelete={() => p.onDelete(page)}
     />
   );
 }
@@ -338,6 +342,9 @@ function Row({
   active,
   handle,
   menu,
+  menuOpen,
+  onMenu,
+  onDelete,
   mark,
   onOpen,
 }: {
@@ -351,6 +358,12 @@ function Row({
   active: boolean;
   handle?: React.ReactNode;
   menu?: React.ReactNode;
+  /** The row's ⋯ is open: the `Delete` key leaves the menu alone. */
+  menuOpen?: boolean;
+  /** Opens the row's ⋯ from a right-click or a long press (the browser's `contextmenu`). */
+  onMenu?: () => void;
+  /** The row's delete (the menu's „Löschen“, undoable) for the `Delete` key on the focused row. */
+  onDelete?: () => void;
   onOpen: () => void;
 }) {
   const main = (
@@ -368,6 +381,28 @@ function Row({
       className={active ? `${styles.row} ${styles.rowActive}` : styles.row}
       data-testid="note-row"
       style={book ? ({ '--strip': categoryColor(book.tone) } as React.CSSProperties) : undefined}
+      onContextMenu={
+        onMenu
+          ? (e) => {
+              // A long press on the grip of the manual order starts the drag, never the menu.
+              if ((e.target as Element).closest('[data-sort-handle]')) return;
+              e.preventDefault();
+              onMenu();
+            }
+          : undefined
+      }
+      onKeyDown={
+        onDelete
+          ? (e) => {
+              if (e.key !== 'Delete' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+              if (e.repeat || e.defaultPrevented || menuOpen || isTypingTarget(e.target)) return;
+              // The plan mark's link and the grip are controls of their own, not the page.
+              if ((e.target as Element).closest(`.${styles.markLine}, [data-sort-handle]`)) return;
+              e.preventDefault();
+              deleteKeepingFocus(e.currentTarget, onDelete);
+            }
+          : undefined
+      }
     >
       {handle}
       {mark ? (
@@ -383,6 +418,26 @@ function Row({
       {menu}
     </div>
   );
+}
+
+/**
+ * Deletes a page from the keyboard and keeps the place: the next page row's button (the previous one at the end) gets
+ * the focus, unless the delete moved the focus elsewhere itself.
+ */
+function deleteKeepingFocus(row: HTMLElement, run: () => void): void {
+  const rows = [
+    ...(row.closest('nav') ?? document).querySelectorAll<HTMLElement>(`.${styles.row}`),
+  ];
+  const at = rows.indexOf(row);
+  const neighbour = at < 0 ? undefined : (rows[at + 1] ?? rows[at - 1]);
+  const target = neighbour?.querySelector<HTMLElement>(`.${styles.main}`);
+  run();
+  if (!target) return;
+  requestAnimationFrame(() => {
+    const active = document.activeElement;
+    const kept = !active || active === document.body || row.contains(active);
+    if (kept && target.isConnected) target.focus();
+  });
 }
 
 function RowMain({

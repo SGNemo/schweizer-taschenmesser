@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useDirectStart } from '@/core/tools/launch';
 import { t } from '@/strings';
 import { Button, TextArea, TextField } from '@/ui';
 import { num } from '../shared';
@@ -19,6 +20,7 @@ export default function DiceTool() {
   );
 }
 
+/** Started from the overview (pinned chip): the dice are rolled at once, focus on "Würfeln" (Enter rolls again). */
 function Dice() {
   const [count, setCount] = useState('1');
   const [sides, setSides] = useState('6');
@@ -29,6 +31,7 @@ function Dice() {
     setRolled(r);
     setFailed(!r);
   }
+  useDirectStart(roll);
   return (
     <section className={kit.section} aria-label={s.dice}>
       <h3>{s.dice}</h3>
@@ -51,7 +54,9 @@ function Dice() {
             autoComplete="off"
           />
         </div>
-        <Button onClick={roll}>{s.roll}</Button>
+        <Button onClick={roll} data-launch-focus>
+          {s.roll}
+        </Button>
       </div>
       <div role="status" aria-label={s.dice}>
         {failed ? <p className={styles.error}>{s.invalid}</p> : null}

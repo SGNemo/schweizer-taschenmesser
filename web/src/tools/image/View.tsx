@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { getPlatform } from '@/core/platform';
+import { mayOpenPicker, useDirectStart, useToolLaunch } from '@/core/tools/launch';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { Button, FileField, patternStyles, SelectField, TextField } from '@/ui';
@@ -17,7 +18,12 @@ import {
 } from './logic';
 
 const s = t.tools.image;
+const INPUT_ID = 'image-input';
 
+/**
+ * Started from the overview (pinned chip) the file picker opens at once; given up there (where the browser reports
+ * it) or once the result is saved, the overview is back.
+ */
 export default function ImageTool() {
   const [file, setFile] = useState<File | null>(null);
   const [dims, setDims] = useState<{ w: number; h: number } | null>(null);
@@ -30,6 +36,7 @@ export default function ImageTool() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const toast = useUiStore((st) => st.toast);
+  const launch = useToolLaunch();
 
   // The preview URL is created with the result and released when it is replaced or the tool closes.
   const liveUrl = useRef<string | null>(null);
@@ -46,6 +53,23 @@ export default function ImageTool() {
   );
 
   useEffect(() => () => bitmap.current?.close(), []);
+
+  useDirectStart(() => {
+    const input = document.getElementById(INPUT_ID);
+    if (!(input instanceof HTMLInputElement) || !mayOpenPicker()) return;
+    // Only this first picker: closed without a file, the start is given up.
+    const first = new AbortController();
+    input.addEventListener(
+      'cancel',
+      () => {
+        first.abort();
+        launch.done();
+      },
+      { signal: first.signal },
+    );
+    input.addEventListener('change', () => first.abort(), { signal: first.signal });
+    input.click();
+  });
 
   async function pick(f: File | undefined) {
     setResultWithUrl(null);
@@ -92,7 +116,10 @@ export default function ImageTool() {
       data: result.blob,
       mime: type,
     });
-    if (r === 'saved') toast(s.saved);
+    if (r === 'saved') {
+      toast(s.saved);
+      launch.done();
+    }
   }
 
   const pct = result && file ? Math.round((1 - result.blob.size / file.size) * 100) : 0;
@@ -100,7 +127,7 @@ export default function ImageTool() {
   return (
     <div className={styles.stack}>
       <FileField
-        id="image-input"
+        id={INPUT_ID}
         label={s.file}
         buttonLabel={s.pick}
         accept="image/*"

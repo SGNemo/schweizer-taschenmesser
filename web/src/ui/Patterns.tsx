@@ -1,11 +1,20 @@
 /** Small layout building blocks shared by the module pages (headers, filters, lists, forms). */
-import { Children, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  Children,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { t } from '@/strings';
 import { useSubmitOnce } from '@/core/forms/submitOnce';
 import { useHeroControls, useHeroTargets } from '@/core/shell/heroContext';
 import { usePageAction } from '@/core/shell/pageAction';
+import { isTypingTarget } from '@/core/keyboard/typing';
 import { Button } from './Button';
 import { Checkbox } from './Fields';
 import { Icon } from './icons';
@@ -288,6 +297,40 @@ function isTeaser(meta: string): boolean {
   return meta.split(/\s+/).length >= 5;
 }
 
+/** The first enabled menu entry with the id `delete`, on the top level or one level down. */
+function findDeleteItem(menu: RowMenuItem[] | undefined): RowMenuItem | undefined {
+  for (const item of menu ?? []) {
+    if (item.id === 'delete' && !item.disabled && !item.items) return item;
+  }
+  for (const item of menu ?? []) {
+    const found = item.disabled
+      ? undefined
+      : item.items?.find((sub) => sub.id === 'delete' && !sub.disabled);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/**
+ * Runs a row's delete from the keyboard and keeps the place: the next visible row (or the previous one at the end) gets
+ * the focus, unless the delete moved the focus elsewhere itself (a confirm dialog).
+ */
+function deleteRowKeepingFocus(row: HTMLElement, run: () => void): void {
+  const rows = [...document.querySelectorAll<HTMLElement>('main [data-row]')].filter(
+    (el) => !el.closest('[hidden]') && getComputedStyle(el).display !== 'none',
+  );
+  const own = row.querySelector<HTMLElement>('[data-row]');
+  const at = own ? rows.indexOf(own) : -1;
+  const neighbour = at < 0 ? undefined : (rows[at + 1] ?? rows[at - 1]);
+  run();
+  if (!neighbour) return;
+  requestAnimationFrame(() => {
+    const active = document.activeElement;
+    const kept = !active || active === document.body || row.contains(active);
+    if (kept && neighbour.isConnected) neighbour.focus();
+  });
+}
+
 /**
  * A row: optional selection box and `lead`, a main button (title + meta lines, opens the editor),
  * trailing `end` content and `actions` that appear on hover/focus. `data-row` marks the main
@@ -317,6 +360,7 @@ export function ItemRow({
   swipeRightLabel,
   onSwipeLeft,
   swipeLeftLabel,
+  onDelete,
   className,
   signatureBlock,
   controls = 'hover',
@@ -375,6 +419,11 @@ export function ItemRow({
   swipeRightLabel?: string;
   onSwipeLeft?: () => void;
   swipeLeftLabel?: string;
+  /**
+   * The row's delete for the `Delete` key on the focused row (the same action as the menu's „Löschen“, undoable). Without
+   * it the key picks the menu entry with the id `delete` (top level or one level down); with neither the key does nothing.
+   */
+  onDelete?: () => void;
   className?: string;
   /**
    * Marks the row as one of the framed signature blocks (`data-signature-block`). Every value is listed in
@@ -427,6 +476,17 @@ export function ItemRow({
   );
   const swipe = useSwipeRow({ onSwipeRight, onSwipeLeft });
   const [menuOpen, setMenuOpen] = useState(false);
+  const belowRef = useRef<HTMLDivElement>(null);
+  const deleteAction = onDelete ?? findDeleteItem(menu)?.onSelect;
+  const onRowKeyDown = deleteAction
+    ? (e: ReactKeyboardEvent<HTMLDivElement>) => {
+        if (e.key !== 'Delete' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+        if (e.repeat || e.defaultPrevented || menuOpen || isTypingTarget(e.target)) return;
+        if (belowRef.current?.contains(e.target as Node)) return;
+        e.preventDefault();
+        deleteRowKeepingFocus(e.currentTarget, deleteAction);
+      }
+    : undefined;
   const main = link ? (
     // Never the browser's own link drag: a page may lift the row itself (the planner's drag onto a day).
     <Link className={styles.main} data-row to={link.to} draggable={false}>
@@ -501,7 +561,7 @@ export function ItemRow({
           {swipe.dx > 0 ? swipeRightLabel : swipeLeftLabel}
         </div>
       ) : null}
-      <div className={styles.row} style={swipe.style} {...swipe.bind}>
+      <div className={styles.row} style={swipe.style} {...swipe.bind} onKeyDown={onRowKeyDown}>
         {selectable ? (
           <Checkbox
             label={
@@ -521,7 +581,9 @@ export function ItemRow({
         {below ? (
           <div className={styles.stack}>
             {main}
-            <div className={styles.below}>{below}</div>
+            <div className={styles.below} ref={belowRef}>
+              {below}
+            </div>
           </div>
         ) : (
           main

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/core/db/db';
 import type { Stored } from '@/core/db/types';
+import { resetUndoJournal, undoLast } from '@/core/undo';
 import { ItemList } from '@/ui';
 import { createPageWidthStore, PageWidthContext } from '@/ui/pageWidth';
 import { BookmarkRow, bookmarkMenu } from '../components/BookmarkRow';
@@ -12,6 +13,7 @@ import { itemSchema, type BookmarkItem } from '../schema';
 
 beforeEach(async () => {
   await db.table('bookmarks_item').clear();
+  resetUndoJournal();
 });
 
 const stored = (over: Record<string, unknown>) =>
@@ -142,5 +144,14 @@ describe('BookmarkRow', () => {
       'duplicate',
       'delete',
     ]);
+  });
+
+  it('the done tick is undoable (the right swipe and the menu share the same call)', async () => {
+    const created = await itemRepo.create(itemSchema.parse({ title: 'Pasta' }));
+    const { row } = setup({ ...stored({}), ...created });
+    await userEvent.setup().click(within(row).getByRole('checkbox'));
+    await waitFor(async () => expect((await itemRepo.get(created.id))?.done).toBe(true));
+    expect(await undoLast()).toBeDefined();
+    expect((await itemRepo.get(created.id))?.done).toBe(false);
   });
 });

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { getPlatform } from '@/core/platform';
+import { useToolLaunch } from '@/core/tools/launch';
 import { useUiStore } from '@/stores/ui';
 import { t } from '@/strings';
 import { Button, FileField, Icon, IconButton, SelectField, Segmented, TextField } from '@/ui';
@@ -27,10 +28,15 @@ export default function PdfTool() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const toast = useUiStore((st) => st.toast);
+  // Started from the overview: focus on the file picker (`ToolLaunch`); once the result is saved the overview is back.
+  const launch = useToolLaunch();
 
   async function save(bytes: Uint8Array, fileName: string) {
     const r = await getPlatform().saveFile({ fileName, data: bytes, mime: 'application/pdf' });
-    if (r === 'saved') toast(s.saved);
+    if (r === 'saved') {
+      toast(s.saved);
+      launch.done();
+    }
   }
 
   /** Runs one editing step with the shared busy/error handling. */

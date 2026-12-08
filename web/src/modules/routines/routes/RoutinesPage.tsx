@@ -109,6 +109,9 @@ export default function RoutinesPage() {
           .filter(Boolean)
           .join(' · ')}
         onOpen={() => setTarget(r)}
+        // A routine with steps is gone through step by step; only one without is ticked by a swipe.
+        onSwipeRight={steps ? undefined : () => void markDone(r)}
+        swipeRightLabel={tRoutines.done}
         below={marks?.get(r.id) ? <PlanMarkLink state={marks.get(r.id)} /> : undefined}
         end={
           <>

@@ -59,6 +59,7 @@
     "measure:weather": "playwright test -c playwright.weather-perf.config.ts",
     "measure:click": "playwright test -c playwright.click.config.ts",
     "measure:feel": "playwright test -c playwright.feel.config.ts",
+    "measure:feel:ab": "node scripts/perf/feel-ab.mjs",
     "measure:micro": "vitest run -c vitest.perf.config.ts",
     "measure:browser": "node scripts/perf/measure-browser.mjs",
     "stimulus:baseline": "node scripts/check-stimulus.mjs --baseline",
