@@ -29,10 +29,6 @@ export const deExchange = {
     fullPhone: 'Auf dem Handy ist gerade zu wenig Platz.',
     rejected: 'Kam nicht an.',
   },
-  reach: {
-    connected: 'erreichbar',
-    away: 'gerade nicht verbunden',
-  },
   compose: {
     label: 'Nachricht oder Link',
     placeholder: 'Nachricht oder Link …',
@@ -64,6 +60,7 @@ export const deExchange = {
   empty: 'Noch nichts hier. Schick dir eine Notiz, einen Link oder eine Datei.',
   /** X1: the first run as three pictured steps; a step is done only by what the shell reports. */
   firstRun: {
+    title: 'Austausch einrichten',
     stepOf: (n: number) => `Schritt ${n} von 3`,
     state: { done: 'Erledigt', now: 'Jetzt', next: 'Danach' },
     pair: {
@@ -120,16 +117,11 @@ export const deExchange = {
   footer: 'Karten bleiben 30 Tage, je Gerät die neuesten 1000.',
   unsupported: 'Austausch geht in der Desktop-App und auf dem Handy.',
   pc: {
-    notPaired:
-      'Noch kein Gerät gekoppelt. Kopple dein Handy, dann kannst du ihm Notizen und Links schicken.',
     pair: 'Gerät koppeln',
     hubOff:
       'Der Abgleich im Heimnetz ist aus. Schalte ihn ein, damit dein Handy diesen PC erreicht.',
     hubOn: 'Abgleich öffnen',
     setupTitle: 'Austausch einschalten',
-    setupLead:
-      'Wähle, welche Geräte dir Notizen und Links schicken dürfen. Windows fragt einmal nach.',
-    setupHint: 'Was du an dein Handy schickst, kommt an, sobald Nemo dort offen ist.',
     setupButton: 'Austausch einschalten',
     deviceOff: 'Austausch ist für dieses Gerät noch aus.',
     enable: 'Einschalten',
@@ -137,14 +129,11 @@ export const deExchange = {
     resume: 'Fortsetzen',
     pause: 'Pausieren',
     lastSeen: (when: string) => `zuletzt gesehen: ${when}`,
-    device: 'Gerät',
     cancelled: 'Nichts geändert.',
     busyControlled: 'Gerade steuert ein Handy diesen PC. Danach geht das wieder.',
     failed: 'Das hat nicht geklappt. Bitte nochmal versuchen.',
   },
   phone: {
-    notPaired:
-      'Noch nicht mit deinem PC gekoppelt. Kopple ihn, dann kannst du ihm Notizen und Links schicken.',
     pair: 'Mit PC koppeln',
     exchangeOff:
       'Austausch ist am PC noch nicht eingeschaltet. Am PC: Mehr → Modul-Bibliothek → Austausch, dann „Austausch einschalten“.',
@@ -168,7 +157,6 @@ export const deExchange = {
         : `${n} Dateien ließen sich nicht lesen. Ordner gehen nicht – nur einzelne Dateien.`,
     paused: 'Austausch ist für dieses Gerät gerade aus. Dateien gehen, sobald es wieder an ist.',
     busyControlled: 'Gerade steuert ein Handy diesen PC. Dateien wählst du danach.',
-    dropHere: 'Loslassen zum Senden',
     gone: 'Die Datei ist nicht mehr da – wähle sie nochmal aus.',
     /** `other`: the device on the other end. */
     pausedIn: (other: 'pc' | 'phone') =>

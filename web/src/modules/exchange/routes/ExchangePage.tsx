@@ -505,8 +505,7 @@ function Conversation({
         setText((now) => (now === sent ? '' : now));
         // what was just sent shows, whatever kind was filtered
         setFilter('all');
-      }
-      else
+      } else
         setProblem(outcome === 'too-long' ? tExchange.compose.tooLong : tExchange.compose.failed);
     } finally {
       setSending(false);

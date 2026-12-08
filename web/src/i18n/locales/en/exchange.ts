@@ -34,10 +34,6 @@ export const exchange: Strings['exchange'] & ExchangeStrings = {
     fullPhone: 'There is not enough room on the phone right now.',
     rejected: 'Did not arrive.',
   },
-  reach: {
-    connected: 'reachable',
-    away: 'not connected right now',
-  },
   compose: {
     label: 'Message or link',
     placeholder: 'Message or link …',
@@ -66,6 +62,7 @@ export const exchange: Strings['exchange'] & ExchangeStrings = {
   },
   empty: 'Nothing here yet. Send yourself a note, a link or a file.',
   firstRun: {
+    title: 'Set up Device drop',
     stepOf: (n: number) => `Step ${n} of 3`,
     state: { done: 'Done', now: 'Now', next: 'Next' },
     pair: {
@@ -119,13 +116,10 @@ export const exchange: Strings['exchange'] & ExchangeStrings = {
   footer: 'Cards stay for 30 days, the newest 1000 per device.',
   unsupported: 'Device drop works in the desktop app and on the phone.',
   pc: {
-    notPaired: 'No device paired yet. Pair your phone, then you can send it notes and links.',
     pair: 'Pair a device',
     hubOff: 'Home-network sync is off. Turn it on so your phone can reach this PC.',
     hubOn: 'Open sync',
     setupTitle: 'Turn on Device drop',
-    setupLead: 'Choose which devices may send you notes and links. Windows asks once.',
-    setupHint: 'What you send to your phone arrives as soon as Nemo is open there.',
     setupButton: 'Turn on Device drop',
     deviceOff: 'Device drop is still off for this device.',
     enable: 'Turn on',
@@ -133,13 +127,11 @@ export const exchange: Strings['exchange'] & ExchangeStrings = {
     resume: 'Resume',
     pause: 'Pause',
     lastSeen: (when: string) => `last seen: ${when}`,
-    device: 'Device',
     cancelled: 'Nothing changed.',
     busyControlled: 'A phone is controlling this PC right now. This works again afterwards.',
     failed: 'That did not work. Please try again.',
   },
   phone: {
-    notPaired: 'Not paired with your PC yet. Pair it, then you can send it notes and links.',
     pair: 'Pair with PC',
     exchangeOff:
       'Device drop is not turned on at the PC yet. At the PC: More → Module library → Device drop, then "Turn on Device drop".',
@@ -163,7 +155,6 @@ export const exchange: Strings['exchange'] & ExchangeStrings = {
         : `${n} files could not be read. Folders do not work – only single files.`,
     paused: 'Device drop is off for this device right now. Files go once it is on again.',
     busyControlled: 'A phone is controlling this PC right now. Choose files after that.',
-    dropHere: 'Drop to send',
     gone: 'The file is no longer there – choose it again.',
     pausedIn: (other: 'pc' | 'phone') =>
       other === 'pc'
