@@ -9,6 +9,7 @@ import {
   useAiConfig,
 } from '@/core/ai/config';
 import { useLocalModel } from '@/core/ai/local/state';
+import { getPlatform } from '@/core/platform';
 import { getPreset } from '@/core/ai/providers/presets';
 import { EFFORTS, type Effort } from '@/core/ai/providers/types';
 import { testConnection, type ConnectionTest } from '@/core/ai/testConnection';
@@ -37,7 +38,7 @@ import {
 } from '@/ui';
 import { useModuleIdentity } from '@/core/modules/identityContext';
 import { buildAttachment, contextModules } from '../context';
-import { useChatContext } from '@/core/modules/chatContext';
+import { CHAT_CONTEXT_NEVER, useChatContext } from '@/core/modules/chatContext';
 import type { ModuleManifest } from '@/core/modules/types';
 import { estimateCostUsd } from '@/core/ai/usage';
 import {
@@ -51,9 +52,10 @@ import {
   summarizeToNewChat,
   type ReplyFailure,
 } from '../engine';
+import { engineOf, gateOf, hasLocalRuntime, listProfiles } from '../profile';
 import { CONTEXT_NOT_REPEATED, exportMarkdown } from '../logic';
 import { entryOfThread, fittingModel } from '../providerChoice';
-import { threadRepo } from '../repo';
+import { profileRepo, threadRepo } from '../repo';
 import type { ChatEngine, Thread } from '../schema';
 import styles from '../chat.module.css';
 import { MAX_TOKEN_OPTIONS as MAX_TOKEN_STRINGS } from '../settings';
@@ -153,6 +155,25 @@ export function ThreadView({
   // Follows the live answer only while the reader is at the bottom.
   const live = useStickToBottom<HTMLDivElement>(streaming, busy);
   const proposals = useProposalSources(thread?.contextModules ?? []);
+  // A chat with a profile: on this device ready, or read-only (no runtime here, profile missing). The live query
+  // reads the database only; whether the runtime is here comes from the model store.
+  const profileId = thread?.profileId;
+  const profileRow = useLiveQuery(
+    async () => (profileId ? ((await profileRepo.get(profileId)) ?? null) : null),
+    [profileId],
+  );
+  const localStatus = useLocalModel((st) => st.status);
+  const localError = useLocalModel((st) => st.error);
+  useEffect(() => {
+    if (profileId) void useLocalModel.getState().refresh();
+  }, [profileId]);
+  const gate = gateOf(
+    profileId,
+    getPlatform().localModel.supported,
+    localStatus,
+    profileRow,
+    localError,
+  );
 
   useEffect(
     () => () => {
@@ -206,6 +227,10 @@ export function ThreadView({
   }
 
   if (!thread || !messages) return null;
+  /** The engine that answers: a chat with a profile is the built-in model, whatever `engine` says. */
+  const engine = engineOf(thread);
+  /** A chat with a profile that cannot answer here (or not yet known): read-only, never another engine. */
+  const readOnly = gate.kind !== 'none' && gate.kind !== 'ready';
 
   /** `model`: "Mit anderem Modell neu generieren" – for this one answer, same provider. */
   async function reply(model?: string) {
@@ -277,14 +302,14 @@ export function ThreadView({
 
   async function send() {
     const question = text.trim();
-    if (!question || busy) return;
+    if (!question || busy || readOnly) return;
     if (attach && thread!.contextModules.length > 0) {
       const states = await loadModuleStates();
       const attachment = await buildAttachment(question, thread!.contextModules, {
         manifests: activeManifests(states),
         known: availableManifests(),
         today: today(),
-        engine: thread!.engine,
+        engine: engineOf(thread!),
         options: thread!.contextOptions ?? {},
       });
       // Nothing is sent before the user has seen it.
@@ -293,7 +318,7 @@ export function ThreadView({
         context: attachment?.text ?? '',
         dropped: attachment?.dropped ?? [],
         failed: attachment?.failed ?? [],
-        engine: thread!.engine,
+        engine: engineOf(thread!),
       });
       return;
     }
@@ -307,7 +332,7 @@ export function ThreadView({
   // Errors that come from the provider the chat is pinned to: the way out is an explicit choice.
   const fromProvider =
     !!error &&
-    thread.engine === 'router' &&
+    engine === 'router' &&
     !['ai-off', 'no-engine', 'local-unavailable', 'no-thread', 'aborted'].includes(error.code) &&
     (!!thread.providerId || error.code === 'provider-paused');
   const paused = error?.code === 'provider-paused' ? error.detail : undefined;
@@ -374,7 +399,7 @@ export function ThreadView({
   const lastAnswer = messages.findLast((m) => m.role === 'assistant');
   const tip = tipsOn
     ? savingTips({
-        engine: thread.engine,
+        engine,
         messageCount: messages.length,
         lastAnswer,
         draft: text,
@@ -394,7 +419,7 @@ export function ThreadView({
     !!preview?.context &&
     !hiddenTips.isHidden('big-attachments') &&
     savingTips({
-      engine: thread.engine,
+      engine,
       messageCount: messages.length,
       draft: preview.question,
       attachmentChars: [preview.context.length],
@@ -425,7 +450,7 @@ export function ThreadView({
       );
     const tokens = Number((chars / 3.5).toPrecision(2));
     const n = numberFormat({ maximumFractionDigits: 0 }).format(tokens);
-    if (thread.engine === 'local') return tChat.context.estimateLocal(n);
+    if (engine === 'local') return tChat.context.estimateLocal(n);
     const cost =
       setup.model && setup.price ? estimateCostUsd(setup.model, tokens, 0, setup.price) : undefined;
     return cost !== undefined
@@ -502,6 +527,7 @@ export function ThreadView({
         </div>
         <SetupBadges
           thread={thread}
+          profile={gate.kind === 'ready' ? gate.profile : undefined}
           threadId={threadId}
           setup={setup}
           modelOpen={modelChoice}
@@ -516,23 +542,23 @@ export function ThreadView({
           <MessageView
             key={m.id}
             message={m}
-            engine={thread.engine}
+            engine={engine}
             entry={pinnedEntry}
-            busy={busy}
+            busy={busy || readOnly}
             fresh={!!motion?.fresh.has(m.id)}
             isLastAnswer={m.id === lastAnswerId}
             proposals={proposals}
             editRequest={m.id === lastQuestionId ? editRequest : 0}
             onRegenerate={() => void dropLastAnswer(threadId).then(() => reply())}
             onRegenerateWith={
-              m.stage === 'cloud' && thread.engine === 'router' && thread.providerId && pinnedEntry
+              m.stage === 'cloud' && engine === 'router' && thread.providerId && pinnedEntry
                 ? () => setOtherModel(modelsOfProvider())
                 : undefined
             }
             onEdit={(content) =>
               void editQuestion(threadId, m.id, content, now()).then(() => reply())
             }
-            onIncreaseLength={thread.engine === 'router' ? () => setSettingsOpen(true) : undefined}
+            onIncreaseLength={engine === 'router' ? () => setSettingsOpen(true) : undefined}
           />
         ))}
         {busy && streaming ? (
@@ -573,14 +599,15 @@ export function ThreadView({
             onRetry={errorFrom === 'summary' ? () => setSummary('confirm') : () => void reply()}
             onChoose={() => void openChooser()}
             onOpenAiSettings={() => void navigate(settingsPath('ki', 'ai'))}
-            onOpenChatSettings={
-              thread.engine === 'router' ? () => setSettingsOpen(true) : undefined
-            }
+            onOpenChatSettings={engine === 'router' ? () => setSettingsOpen(true) : undefined}
             onNewChat={onNewChat}
-            onTest={thread.engine === 'router' ? testThread : undefined}
+            onOpenModels={() =>
+              void navigate(`/chat/models?thread=${encodeURIComponent(threadId)}`)
+            }
+            onTest={engine === 'router' ? testThread : undefined}
           />
         ) : null}
-        {awaitingReply && !error ? (
+        {awaitingReply && !error && !readOnly ? (
           <Button onClick={() => void reply()}>{tChat.retry}</Button>
         ) : null}
       </div>
@@ -603,6 +630,14 @@ export function ThreadView({
         />
       ) : null}
 
+      {gate.kind === 'missing' || gate.kind === 'no-runtime' ? (
+        <div className={styles.usage} data-testid="chat-profile-readonly">
+          <p id="chat-profile-readonly" role="status">
+            {gate.kind === 'missing' ? tChat.profile.missing : tChat.profile.noRuntime}
+          </p>
+          {onNewChat ? <Button onClick={onNewChat}>{tChat.profile.newWithout}</Button> : null}
+        </div>
+      ) : null}
       <form
         className={styles.composer}
         onSubmit={(e) => {
@@ -617,6 +652,10 @@ export function ThreadView({
             placeholder={tChat.placeholder}
             value={text}
             rows={2}
+            disabled={readOnly}
+            {...(gate.kind === 'missing' || gate.kind === 'no-runtime'
+              ? { 'aria-describedby': 'chat-profile-readonly' }
+              : {})}
             data-chat-composer
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
@@ -630,7 +669,7 @@ export function ThreadView({
           {busy ? (
             <Button onClick={() => controller.current?.abort()}>{tChat.stop}</Button>
           ) : (
-            <Button type="submit" variant="primary" disabled={!text.trim()}>
+            <Button type="submit" variant="primary" disabled={!text.trim() || readOnly}>
               {tChat.send}
             </Button>
           )}
@@ -651,7 +690,7 @@ export function ThreadView({
             onChange={(e) => setAttach(e.target.checked)}
           />
         ) : null}
-        {thread.engine === 'router' ? (
+        {engine === 'router' ? (
           <div className={styles.usage} data-testid="chat-cloud-hint">
             <span>
               {legal.chat.cloudHint} {legal.chat.offHint}
@@ -689,9 +728,9 @@ export function ThreadView({
                   variant="primary"
                   data-autofocus
                   onClick={() => {
-                    const { question, context, engine } = preview;
+                    const { question, context, engine: previewEngine } = preview;
                     setPreview(undefined);
-                    void ask(question, context, engine);
+                    void ask(question, context, previewEngine);
                   }}
                 >
                   {tChat.context.previewSend}
@@ -826,7 +865,7 @@ export function ThreadView({
             </>
           }
         >
-          <p>{thread.engine === 'local' ? tChat.tips.summaryBodyLocal : tChat.tips.summaryBody}</p>
+          <p>{engine === 'local' ? tChat.tips.summaryBodyLocal : tChat.tips.summaryBody}</p>
         </Dialog>
       ) : null}
 
@@ -834,6 +873,16 @@ export function ThreadView({
         <ThreadSettings
           thread={thread}
           localData={messages.some((m) => !!m.context && m.contextEngine !== 'router')}
+          empty={messages.length === 0}
+          profileName={gate.kind === 'ready' ? gate.profile.name : undefined}
+          onNewChat={
+            onNewChat
+              ? () => {
+                  setSettingsOpen(false);
+                  onNewChat();
+                }
+              : undefined
+          }
           onClose={() => setSettingsOpen(false)}
           onTicked={() => setAttach(true)}
         />
@@ -1011,10 +1060,19 @@ function ThreadSettings({
   onClose,
   onTicked,
   localData,
+  empty,
+  profileName,
+  onNewChat,
 }: {
   thread: Stored<Thread>;
   /** Questions of this chat carried data previewed for the local model (answers may quote it). */
   localData: boolean;
+  /** The chat has no message yet: only then a profile can be chosen for it. */
+  empty: boolean;
+  /** Name of the chat's profile (ready on this device). */
+  profileName?: string;
+  /** „Neuer Chat ohne Profil“: leaving a profile means a new chat (the lock is never lifted in place). */
+  onNewChat?: () => void;
   onClose: () => void;
   /** A module was ticked: the composer's „Daten anhängen“ turns on. */
   onTicked: () => void;
@@ -1033,31 +1091,26 @@ function ThreadSettings({
       open
       onClose={() => {
         void threadRepo.update(thread.id, {
-          systemPrompt: prompt.trim() || undefined,
-          ...(wrong ? {} : { model: typed || undefined }),
+          // A chat with a profile takes its instruction from the profile: the own one stays as it was.
+          ...(thread.profileId ? {} : { systemPrompt: prompt.trim() || undefined }),
+          ...(wrong || thread.profileId ? {} : { model: typed || undefined }),
         });
         onClose();
       }}
       title={tChat.systemPrompt}
     >
       <div className={styles.facts}>
-        <SelectField
-          label={tChat.engine}
-          value={thread.engine}
-          hint={thread.engine === 'local' ? tChat.engineHintLocal : tChat.engineHintRouter}
-          onChange={(e) =>
-            void threadRepo.update(thread.id, { engine: e.target.value as ChatEngine })
-          }
-        >
-          <option value="router">{t.chat.engineRouter}</option>
-          <option value="local">{t.chat.engineLocal}</option>
-        </SelectField>
-        {thread.engine === 'router' && localData ? (
+        {thread.profileId ? (
+          <ProfileLock profileName={profileName} onNewChat={onNewChat} />
+        ) : (
+          <EngineChoice thread={thread} empty={empty} />
+        )}
+        {!thread.profileId && thread.engine === 'router' && localData ? (
           <p className={styles.usage} role="status" data-testid="chat-earlier-data">
             {tChat.context.earlierData}
           </p>
         ) : null}
-        {thread.engine === 'router' ? (
+        {!thread.profileId && thread.engine === 'router' ? (
           <fieldset className={styles.modules} data-testid="chat-agent-options">
             <legend>{t.chat.agent.title}</legend>
             <p className={styles.usage}>{t.chat.agent.hint}</p>
@@ -1121,17 +1174,21 @@ function ThreadSettings({
             </SelectField>
           </fieldset>
         ) : null}
-        <TextArea
-          label={tChat.systemPrompt}
-          hint={tChat.systemPromptHint}
-          value={prompt}
-          rows={3}
-          onChange={(e) => setPrompt(e.target.value)}
-        />
+        {thread.profileId ? (
+          <p className={styles.usage}>{tChat.profile.instructionsFromProfile}</p>
+        ) : (
+          <TextArea
+            label={tChat.systemPrompt}
+            hint={tChat.systemPromptHint}
+            value={prompt}
+            rows={3}
+            onChange={(e) => setPrompt(e.target.value)}
+          />
+        )}
         <fieldset className={styles.modules}>
           <legend>{tChat.context.title}</legend>
           <p className={styles.usage}>{tChat.context.hint}</p>
-          {thread.engine === 'router' ? (
+          {!thread.profileId && thread.engine === 'router' ? (
             <p className={styles.usage}>{tChat.context.cloudModules}</p>
           ) : null}
           {modules.map((m) => (
@@ -1158,6 +1215,66 @@ function ThreadSettings({
     </Dialog>
   );
 }
+
+/** A chat with a profile: the engine is fixed; leaving the profile starts a new chat. */
+function ProfileLock({ profileName, onNewChat }: { profileName?: string; onNewChat?: () => void }) {
+  return (
+    <div data-testid="chat-profile-lock">
+      <p>
+        <strong>{tChat.engine}:</strong>{' '}
+        {profileName ? tChat.profile.option(profileName) : t.chat.engineLocal}
+      </p>
+      <p className={styles.usage}>{tChat.profile.locked}</p>
+      {onNewChat ? <Button onClick={onNewChat}>{tChat.profile.newWithout}</Button> : null}
+    </div>
+  );
+}
+
+/**
+ * The engine of a chat without a profile: providers or the built-in model, and – only for a new, empty chat on a
+ * device with the runtime – the profiles on this device. Picking one presets the chat from the profile (base model,
+ * module data); from then on the choice is locked.
+ */
+function EngineChoice({ thread, empty }: { thread: Stored<Thread>; empty: boolean }) {
+  const profiles = useLiveQuery(
+    async () => (empty && (await hasLocalRuntime()) ? listProfiles() : []),
+    [empty],
+  );
+  async function choose(value: string) {
+    if (!value.startsWith(PROFILE_VALUE)) {
+      await threadRepo.update(thread.id, { engine: value as ChatEngine });
+      return;
+    }
+    const profile = profiles?.find((p) => p.id === value.slice(PROFILE_VALUE.length));
+    if (!profile) return;
+    await threadRepo.update(thread.id, {
+      engine: 'local',
+      profileId: profile.id,
+      localModel: profile.baseModel,
+      // Defence in depth: the profile schema already refuses the vault; a chat never takes it, whatever a row holds.
+      contextModules: profile.contextModules.filter((id) => !CHAT_CONTEXT_NEVER.includes(id)),
+      contextOptions: profile.contextOptions ? { ...profile.contextOptions } : undefined,
+    });
+  }
+  return (
+    <SelectField
+      label={tChat.engine}
+      value={thread.engine}
+      hint={thread.engine === 'local' ? tChat.engineHintLocal : tChat.engineHintRouter}
+      onChange={(e) => void choose(e.target.value)}
+    >
+      <option value="router">{t.chat.engineRouter}</option>
+      <option value="local">{t.chat.engineLocal}</option>
+      {profiles?.map((p) => (
+        <option key={p.id} value={`${PROFILE_VALUE}${p.id}`}>
+          {tChat.profile.option(p.name)}
+        </option>
+      ))}
+    </SelectField>
+  );
+}
+
+const PROFILE_VALUE = 'profile:';
 
 /** The switches of an attached module's chat context under its box: all off by default, each with what „off“ keeps. */
 function ContextOptions({

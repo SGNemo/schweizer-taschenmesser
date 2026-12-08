@@ -4,7 +4,7 @@ import { t } from '@/strings';
 import { tAi } from '@/strings.ai';
 import { chatShortcuts } from './keys';
 import { migrations } from './migrations';
-import { messageSchema, threadSchema } from './schema';
+import { messageSchema, profileSchema, threadSchema } from './schema';
 import { settings } from './settings';
 
 /**
@@ -26,7 +26,7 @@ const manifest: ModuleManifest = {
     head: 'standard',
     signature: 'bubble',
   },
-  version: 6,
+  version: 7,
   dataApi: false,
   get description() {
     return t.chat.meta.description;
@@ -53,6 +53,8 @@ const manifest: ModuleManifest = {
     collections: {
       thread: { schema: threadSchema, indexes: ['pinned', 'archived'] },
       message: { schema: messageSchema, indexes: ['threadId'] },
+      // Personal profiles of the built-in model: this device only (no sync, no backup).
+      profile: { schema: profileSchema, indexes: ['createdAt'], local: true },
     },
   },
   migrations,

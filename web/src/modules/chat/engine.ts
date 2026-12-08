@@ -21,6 +21,7 @@ import { recordUsage } from '@/core/ai/usage';
 import { notDeleted } from '@/core/db/repo';
 import type { Stored } from '@/core/db/types';
 import { getPlatform } from '@/core/platform';
+import type { LocalSampling } from '@/core/platform/localModel';
 import { autoTitle, byTime, inputCharsOf, toTurns } from './logic';
 import type { Turn } from '@/core/ai/local/prompts/chat';
 import { tChat } from '@/strings.chat';
@@ -29,12 +30,28 @@ import { loadModuleStates } from '@/core/modules/activation';
 import { chatContextManifests, loadChatContext } from '@/core/modules/chatContext';
 import { activeManifests } from '@/core/modules/contributions';
 import { contextModules, MAX_TOKENS_LOCAL_CONTEXT } from './context';
+import {
+  baseModelOf,
+  engineOf,
+  fitProfile,
+  profileGate,
+  profileParamsError,
+  samplingOf,
+} from './profile';
 import { defaultChatEntry, entryOfThread, fittingModel } from './providerChoice';
 import { messageRepo, threadRepo } from './repo';
-import type { Message, Thread } from './schema';
+import type { Message, Profile, Thread } from './schema';
 
 export type ChatErrorCode =
-  AiErrorCode | 'no-engine' | 'local-unavailable' | 'no-thread' | 'ai-off';
+  AiErrorCode | 'no-engine' | 'local-unavailable' | 'no-thread' | 'ai-off' | ProfileErrorCode;
+
+/**
+ * A chat with a profile that cannot answer here. Never a fallback to another engine: `profile-no-runtime` (browser,
+ * phone, build without the runtime), `profile-missing` (not on this device), `profile-model-missing` (its base model
+ * is not installed; `model` names it), `profile-params` (a parameter out of range; `detail` names it, nothing sent).
+ */
+export type ProfileErrorCode =
+  'profile-no-runtime' | 'profile-missing' | 'profile-model-missing' | 'profile-params';
 
 /** A failed answer: the code, the provider's message and what identifies the call (never content). */
 export interface ReplyFailure {
@@ -126,6 +143,8 @@ interface ChatSystem {
   system: string;
   /** A module with answer instructions is attached (a local answer may then be longer). */
   instructed: boolean;
+  /** The chat's profile (ready on this device): the engine is the built-in model, nothing else. */
+  profile?: Stored<Profile>;
 }
 
 /**
@@ -134,6 +153,7 @@ interface ChatSystem {
  */
 async function systemOf(
   thread: Pick<Thread, 'systemPrompt' | 'contextModules'>,
+  profile?: Stored<Profile>,
 ): Promise<ChatSystem> {
   const manifests = activeManifests(await loadModuleStates().catch(() => undefined));
   // How to attach data only while nothing is attached to this chat.
@@ -151,8 +171,10 @@ async function systemOf(
     parts.push(text);
     instructed = true;
   }
-  if (thread.systemPrompt?.trim()) parts.push(thread.systemPrompt.trim());
-  return { system: parts.join('\n\n'), instructed };
+  // A profile's instructions take the place of the chat's own instruction.
+  const own = profile ? profile.instructions.trim() : thread.systemPrompt?.trim();
+  if (own) parts.push(own);
+  return { system: parts.join('\n\n'), instructed, ...(profile ? { profile } : {}) };
 }
 
 /**
@@ -177,7 +199,7 @@ async function localModelOf(thread: Stored<Thread>): Promise<CatalogueModel | un
  */
 async function askEngine(
   thread: Stored<Thread>,
-  { system, instructed }: ChatSystem,
+  { system, instructed, profile }: ChatSystem,
   turns: Turn[],
   opts: ReplyOptions,
 ): Promise<{ ok: true; answer: EngineAnswer } | ReplyFailure> {
@@ -187,38 +209,21 @@ async function askEngine(
   let askedModel = opts.model?.trim() || thread.model || undefined;
   let answer: EngineAnswer;
   try {
-    if (thread.engine === 'local') {
+    if (profile) {
+      const result = await askProfile(profile, system, instructed, turns, opts);
+      if (!result.ok) return result;
+      answer = result.answer;
+    } else if (thread.engine === 'local') {
       const entry = await localModelOf(thread);
       if (!entry) return { ok: false, error: 'local-unavailable' };
-      // Load, generate and speed record in one section: another caller cannot swap the model in between.
-      const result = await withLocalModel(
-        entry.file,
-        async () => {
-          if (opts.signal?.aborted) return 'aborted' as const;
-          const generated = await getPlatform().localModel.generate(
-            {
-              prompt: formatChatTurns(entry.template, system, turns),
-              // A module's answer format (a plan over many days) needs more room; the context window still holds it.
-              maxTokens: instructed ? MAX_TOKENS_LOCAL_CONTEXT : MAX_TOKENS_LOCAL,
-            },
-            { signal: opts.signal, onToken: opts.onToken },
-          );
-          if (generated.stop === 'cancelled') return 'aborted' as const;
-          recordLocalSpeed(entry.file, generated);
-          return generated;
-        },
-        opts.signal,
+      const result = await generateLocal(
+        entry,
+        formatChatTurns(entry.template, system, turns),
+        instructed,
+        opts,
       );
-      if (!result && opts.signal?.aborted) return { ok: false, error: 'aborted' };
-      if (!result) return { ok: false, error: 'local-unavailable' };
-      if (result === 'aborted') return { ok: false, error: 'aborted' };
-      answer = {
-        text: result.text.trim(),
-        usage: { inputTokens: result.promptTokens, outputTokens: result.generatedTokens },
-        model: entry.label,
-        stage: 'local',
-        truncated: false,
-      };
+      if (!result.ok) return result;
+      answer = result.answer;
     } else {
       if (!opts.provider) return { ok: false, error: 'no-engine' };
       const pin = await pinOf(thread);
@@ -340,6 +345,91 @@ async function askEngine(
 }
 
 /**
+ * A profile answers: always the built-in model, its base model, its examples before the history (never trimmed) and
+ * its parameters, checked before anything is sent. Never the router, never the device's other model.
+ */
+async function askProfile(
+  profile: Stored<Profile>,
+  system: string,
+  instructed: boolean,
+  turns: Turn[],
+  opts: ReplyOptions,
+): Promise<{ ok: true; answer: EngineAnswer } | ReplyFailure> {
+  const bad = profileParamsError(profile);
+  if (bad) return { ok: false, error: 'profile-params', detail: bad };
+  const entry = baseModelOf(profile);
+  const status = await getPlatform()
+    .localModel.status()
+    .catch(() => undefined);
+  if (!entry || !status?.models.some((m) => m.file === entry.file)) {
+    return { ok: false, error: 'profile-model-missing', model: entry?.label ?? profile.baseModel };
+  }
+  const fit = fitProfile(profile);
+  const prompt = formatChatTurns(entry.template, system, turns, {
+    prefix: fit.prefix,
+    maxChars: fit.historyChars,
+  });
+  return generateLocal(entry, prompt, instructed, opts, samplingOf(profile));
+}
+
+/**
+ * One answer of the built-in model: load, generate and speed record in one section (another caller cannot swap the
+ * model in between). `sampling` only for a profile; left out, the request stays greedy as before.
+ */
+async function generateLocal(
+  entry: CatalogueModel,
+  prompt: string,
+  instructed: boolean,
+  opts: ReplyOptions,
+  sampling?: LocalSampling,
+): Promise<{ ok: true; answer: EngineAnswer } | ReplyFailure> {
+  const result = await withLocalModel(
+    entry.file,
+    async () => {
+      if (opts.signal?.aborted) return 'aborted' as const;
+      const generated = await getPlatform().localModel.generate(
+        {
+          prompt,
+          // A module's answer format (a plan over many days) needs more room; the context window still holds it.
+          maxTokens: instructed ? MAX_TOKENS_LOCAL_CONTEXT : MAX_TOKENS_LOCAL,
+          // „Genau“ and every chat without a profile: no `sampling` key at all (today's greedy answer).
+          ...(sampling ? { sampling } : {}),
+        },
+        { signal: opts.signal, onToken: opts.onToken },
+      );
+      if (generated.stop === 'cancelled') return 'aborted' as const;
+      recordLocalSpeed(entry.file, generated);
+      return generated;
+    },
+    opts.signal,
+  );
+  if (!result && opts.signal?.aborted) return { ok: false, error: 'aborted' };
+  if (!result) return { ok: false, error: 'local-unavailable' };
+  if (result === 'aborted') return { ok: false, error: 'aborted' };
+  return {
+    ok: true,
+    answer: {
+      text: result.text.trim(),
+      usage: { inputTokens: result.promptTokens, outputTokens: result.generatedTokens },
+      model: entry.label,
+      stage: 'local',
+      truncated: false,
+    },
+  };
+}
+
+/**
+ * The chat's setup for one engine call: its system prompt, and for a chat with a profile the profile itself – or the
+ * reason it cannot answer here. A chat with `profileId` never gets a setup without its profile (no other engine).
+ */
+async function setupOf(thread: Stored<Thread>): Promise<ChatSystem | ReplyFailure> {
+  const gate = await profileGate(thread);
+  if (gate.kind === 'no-runtime') return { ok: false, error: 'profile-no-runtime' };
+  if (gate.kind === 'missing') return { ok: false, error: 'profile-missing' };
+  return systemOf(thread, gate.kind === 'ready' ? gate.profile : undefined);
+}
+
+/**
  * The chat's sums after one more answer: the provider's figures are added; without figures the
  * answer is counted as unmetered (never as 0 tokens).
  */
@@ -366,10 +456,13 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
   if (!(await isAiOn())) return { ok: false, error: 'ai-off' };
   const thread = await threadRepo.get(threadId);
   if (!thread) return { ok: false, error: 'no-thread' };
+  const setup = await setupOf(thread);
+  if ('ok' in setup) return setup;
   const stored = await messagesOf(threadId);
   // Attached data only to the engine its preview was for (this request's engine).
-  const turns = toTurns(stored, thread.engine);
-  const system = await systemOf(thread);
+  const engine = engineOf(thread);
+  const turns = toTurns(stored, engine);
+  const system = setup;
   const asked = await askEngine(thread, system, turns, opts);
   if (!asked.ok) return asked;
   const { answer } = asked;
@@ -395,7 +488,7 @@ export async function generateReply(threadId: string, opts: ReplyOptions): Promi
           ...(cacheWrite ? { tokensCacheWrite: cacheWrite } : {}),
           ...(answer.costUsd !== undefined ? { costUsd: answer.costUsd } : {}),
         }),
-    inputChars: inputCharsOf(system.system, stored, turns, thread.engine),
+    inputChars: inputCharsOf(system.system, stored, turns, engine),
     ...(answer.effort ? { effort: answer.effort } : {}),
     ...(answer.thinking ? { thinking: answer.thinking } : {}),
     ...(answer.truncated ? { truncated: true } : {}),
@@ -427,6 +520,8 @@ export async function summarizeToNewChat(
   if (!(await isAiOn())) return { ok: false, error: 'ai-off' };
   const thread = await threadRepo.get(threadId);
   if (!thread) return { ok: false, error: 'no-thread' };
+  const setup = await setupOf(thread);
+  if ('ok' in setup) return setup;
   const stored = await messagesOf(threadId);
   // The whole conversation (a trailing answer included), then the instruction as the user's turn. No question carries
   // its attached data (only the marker): it was shown for that question, not for a summary.
@@ -443,7 +538,7 @@ export async function summarizeToNewChat(
 
   // Streamed (pieces discarded), so the chat's own output limit applies: no HTTP timeout on long
   // histories, and thinking does not eat a small extra cap.
-  const asked = await askEngine(thread, await systemOf(thread), turns, {
+  const asked = await askEngine(thread, setup, turns, {
     ...opts,
     onToken: () => {},
   });
@@ -467,7 +562,9 @@ export async function summarizeToNewChat(
     autoTitle: false,
     pinned: false,
     archived: false,
-    engine: thread.engine,
+    engine: engineOf(thread),
+    // The profile goes along: the new chat stays on the built-in model.
+    ...(thread.profileId ? { profileId: thread.profileId } : {}),
     contextModules: [...thread.contextModules],
     ...(thread.contextOptions ? { contextOptions: { ...thread.contextOptions } } : {}),
     tokensIn: 0,

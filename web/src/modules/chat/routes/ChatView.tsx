@@ -26,6 +26,7 @@ import { ThreadView } from '../components/ThreadView';
 import { chatKeyAction } from '../keys';
 import { contextModules } from '../context';
 import { agentDefaults, threadUsage, expiredThreads, searchThreads, sortThreads } from '../logic';
+import { engineOf } from '../profile';
 import { messageRepo, threadRepo } from '../repo';
 import { settings } from '../settings';
 import styles from '../chat.module.css';
@@ -288,7 +289,7 @@ export default function ChatPage() {
                   lead={x.pinned ? <Icon name="pin" size={16} /> : undefined}
                   end={
                     <Badge tone="neutral">
-                      {x.engine === 'local' ? t.chat.engineLocal : t.chat.engineRouter}
+                      {engineOf(x) === 'local' ? t.chat.engineLocal : t.chat.engineRouter}
                     </Badge>
                   }
                   onOpen={() => setParams({ t: x.id })}

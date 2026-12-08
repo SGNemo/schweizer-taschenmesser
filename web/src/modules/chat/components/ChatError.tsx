@@ -23,6 +23,11 @@ const LOCAL_CODES: readonly string[] = [
   'no-thread',
   'aborted',
   'limit-reached',
+  // A chat with a profile: the built-in model only, no provider was asked.
+  'profile-no-runtime',
+  'profile-missing',
+  'profile-model-missing',
+  'profile-params',
 ];
 /** The fix is in Settings → KI (key, credit, model access, setup). */
 const AI_SETTINGS_CODES: readonly string[] = ['auth', 'billing', 'permission', 'not-configured'];
@@ -30,6 +35,9 @@ const AI_SETTINGS_CODES: readonly string[] = ['auth', 'billing', 'permission', '
 const CHAT_SETTINGS_CODES: readonly string[] = ['model-not-found', 'bad-request', 'truncated'];
 /** Sending the same request again cannot help: the key, credit, access, model or setup must change first. */
 const NO_RETRY_CODES: readonly string[] = [
+  'profile-no-runtime',
+  'profile-missing',
+  'profile-params',
   'auth',
   'permission',
   'billing',
@@ -68,6 +76,7 @@ export function ChatError({
   onOpenAiSettings,
   onOpenChatSettings,
   onNewChat,
+  onOpenModels,
   onTest,
 }: {
   error: ChatFailure;
@@ -88,6 +97,8 @@ export function ChatError({
   onOpenAiSettings: () => void;
   onOpenChatSettings?: () => void;
   onNewChat?: () => void;
+  /** The models page of this chat (a profile's base model is missing here). */
+  onOpenModels?: () => void;
   /** Tests the chat's provider with the chat's model and options; absent = not offered. */
   onTest?: () => Promise<ConnectionTest>;
 }) {
@@ -113,6 +124,8 @@ export function ChatError({
         : paused === 'limit'
           ? tChat.provider.limit(providerName)
           : tChat.provider.paused(providerName);
+  } else if (code === 'profile-model-missing' && askedModel) {
+    title = tChat.profile.modelMissing(askedModel);
   } else if (local) {
     title = tChat.errors[code] ?? tChat.errors.fallback!;
   } else {
@@ -184,6 +197,11 @@ export function ChatError({
         {primary === 'newChat' && onNewChat ? (
           <Button variant="primary" onClick={onNewChat} data-testid="chat-error-new-chat">
             {tChat.newChat}
+          </Button>
+        ) : null}
+        {code === 'profile-model-missing' && onOpenModels ? (
+          <Button variant="primary" onClick={onOpenModels} data-testid="chat-error-models">
+            {tChat.profile.openModels}
           </Button>
         ) : null}
         {primary === 'choose' ? chooseButton : null}

@@ -13,7 +13,7 @@ import { tChat } from '@/strings.chat';
 import { Dialog, Icon } from '@/ui';
 import styles from '../chat.module.css';
 import { threadRepo } from '../repo';
-import type { Thread } from '../schema';
+import type { Profile, Thread } from '../schema';
 import { effortTier, priceOfModel, type ThreadSetup } from './useThreadSetup';
 
 /** The tier's word: the colour of a badge never stands alone. */
@@ -38,8 +38,11 @@ export function SetupBadges({
   onModelOpen,
   onOtherModel,
   onPicked,
+  profile,
 }: {
-  thread: Pick<Thread, 'engine' | 'model' | 'effort' | 'localModel'>;
+  thread: Pick<Thread, 'engine' | 'model' | 'effort' | 'localModel' | 'profileId'>;
+  /** The chat's profile, when it is on this device. */
+  profile?: Pick<Profile, 'name' | 'baseModel'>;
   threadId: string;
   setup: ThreadSetup;
   /** The model choice is open (also opened by the saving tip „Günstiger antworten“). */
@@ -56,6 +59,19 @@ export function SetupBadges({
   const status = useLocalModel((st) => st.status);
   const prefs = useLocalPrefs();
 
+  if (thread.profileId) {
+    // Locked to the profile's base model: no choice here (a new chat leaves the profile).
+    const base = profile ? (findModel(profile.baseModel)?.label ?? profile.baseModel) : undefined;
+    return (
+      <div className={styles.setupRow}>
+        <span className={styles.setupBadge} data-testid="chat-profile-badge">
+          <span className={styles.setupText}>
+            {profile && base ? tChat.profile.badge(profile.name, base) : tChat.stageLocal}
+          </span>
+        </span>
+      </div>
+    );
+  }
   if (thread.engine === 'local') {
     const installed = LOCAL_MODELS.filter((m) => status?.models.some((x) => x.file === m.file));
     const own = thread.localModel ? findModel(thread.localModel) : undefined;
