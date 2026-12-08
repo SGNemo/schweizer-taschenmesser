@@ -161,6 +161,19 @@ describe('F-keys', () => {
     expect(ctx.calls).toEqual(['run quickAdd', 'run tool:timer']);
   });
 
+  it('leave F2 to a focused row that can be renamed, keep it on any other row', () => {
+    document.body.innerHTML =
+      '<main><ul><li data-row-rename><button data-row id="a">A</button></li><li><button data-row id="b">B</button></li></ul></main>';
+    const a = document.getElementById('a')!;
+    a.focus();
+    const e = press('F2', {}, a);
+    expect(e.defaultPrevented).toBe(false);
+    const b = document.getElementById('b')!;
+    b.focus();
+    press('F2', {}, b);
+    expect(ctx.calls).toEqual(['run quickAdd']);
+  });
+
   it('work inside a text field and while a dialog is open', () => {
     const input = document.createElement('input');
     document.body.append(input);

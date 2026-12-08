@@ -99,6 +99,8 @@ export const deFinance = {
   account: 'Konto',
   noCategory: 'Ohne Kategorie',
   changeCategory: 'Kategorie ändern',
+  /** The text field of the payee edited in the booking row (F2 / double click). */
+  renamePayee: 'Empfänger bearbeiten',
   fromInvoice: 'Automatisch aus einer bezahlten Rechnung gebucht.',
   repeat: 'Wiederholen',
   repeatHint: 'Die nächste Buchung entsteht automatisch, sobald ihr Datum erreicht ist.',

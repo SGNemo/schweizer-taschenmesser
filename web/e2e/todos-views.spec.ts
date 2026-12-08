@@ -58,3 +58,30 @@ test.describe('ToDos: views and board (plan group)', () => {
     await expect(page.getByRole('button', { name: 'Rückgängig' })).toBeVisible();
   });
 });
+
+test.describe('ToDos: the title edited in the row (shorter paths 2)', () => {
+  test('F2 renames in the row, Enter saves, the toast undoes; Esc discards', async ({ page }) => {
+    await ready(page, '/todos');
+    await add(page, 'Fenster putzen');
+    const row = page.locator('[data-row]', { hasText: 'Fenster putzen' }).first();
+    await row.focus();
+    await page.keyboard.press('F2');
+    const field = page.getByRole('textbox', { name: 'Titel bearbeiten' });
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('Fenster putzen');
+    // F2 on the row is the row's: the quick capture does not open.
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await field.fill('Fenster innen putzen');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-row]', { hasText: 'Fenster innen putzen' })).toBeVisible();
+    await page.getByRole('button', { name: 'Rückgängig' }).last().click();
+    await expect(page.locator('[data-row]', { hasText: 'Fenster putzen' }).first()).toBeVisible();
+
+    await page.locator('[data-row]', { hasText: 'Fenster putzen' }).first().focus();
+    await page.keyboard.press('F2');
+    await page.keyboard.type('Weg damit');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('textbox', { name: 'Titel bearbeiten' })).toHaveCount(0);
+    await expect(page.locator('[data-row]', { hasText: 'Fenster putzen' }).first()).toBeVisible();
+  });
+});

@@ -15,7 +15,7 @@ import { SETTINGS_DEFAULTS, SETTINGS_SCOPE, settingsSchema } from '../settings';
 import { StartDataMenu } from '@/core/importer/StartDataMenu';
 import type { Stored } from '@/core/db/types';
 import { useUiStore } from '@/stores/ui';
-import { undoableWithToast } from '@/core/undo/withToast';
+import { changeWithUndo, undoableWithToast } from '@/core/undo/withToast';
 import { formatDay, today, daysBetween } from '@/core/time/dates';
 import { formatMoney } from '@/core/money';
 import { t } from '@/strings';
@@ -308,6 +308,9 @@ export default function ListsPage() {
         }
         // The whole row ticks; the pencil (and the dialog behind it) edits and deletes.
         onOpen={() => tick(i, !i.done)}
+        // F2 renames in the row; a double click would be two ticks, so it stays off here.
+        onRename={(name) => void changeWithUndo(() => itemRepo.update(i.id, { name }))}
+        renameOnDoubleClick={false}
         onSwipeRight={() => tick(i, !i.done)}
         swipeRightLabel={tLists.swipeDone}
         onSwipeLeft={remove}
