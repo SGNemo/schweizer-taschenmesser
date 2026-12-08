@@ -768,22 +768,24 @@ function PersonBody({
           ) : null}
         </div>
       </div>
-      <ul className={styles.reach} aria-label={tPeople.reachLabel(person.name)}>
-        {links.map((l) => (
-          <li key={l.id}>
-            <button
-              type="button"
-              className={styles.reachAction}
-              onClick={() => void getPlatform().app.openUrl(l.url)}
-            >
-              <span className={styles.reachPlate} aria-hidden="true">
-                <Icon name={REACH_ICON[l.id]} size={22} />
-              </span>
-              <span>{tPeople.congratsVia[l.id]}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {links.length > 0 ? (
+        <ul className={styles.reach} aria-label={tPeople.reachLabel(person.name)}>
+          {links.map((l) => (
+            <li key={l.id}>
+              <button
+                type="button"
+                className={styles.reachAction}
+                onClick={() => void getPlatform().app.openUrl(l.url)}
+              >
+                <span className={styles.reachPlate} aria-hidden="true">
+                  <Icon name={REACH_ICON[l.id]} size={22} />
+                </span>
+                <span>{tPeople.congratsVia[l.id]}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {person.note ? <p>{person.note}</p> : null}
       {person.giftBudgetCents !== undefined ? <BudgetBar person={person} gifts={gifts} /> : null}
       {ideas.length > 0 ? (
