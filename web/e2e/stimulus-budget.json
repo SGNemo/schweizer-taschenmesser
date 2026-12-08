@@ -163,10 +163,10 @@
     },
     "d1920--downloads": {
       "height": 1080,
-      "buttons": 28,
+      "buttons": 33,
       "links": 12,
-      "icons": 35,
-      "firstScreenActions": 39,
+      "icons": 53,
+      "firstScreenActions": 45,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
