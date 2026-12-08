@@ -41,15 +41,16 @@ describe('torrent stopped outside the page', () => {
         prefs={settings.defaults as DownloadsPrefs}
         incoming={null}
         onIncomingHandled={() => {}}
+        currentId={null}
+        onOpen={() => {}}
+        onDeleteData={() => {}}
       />,
     );
     expect(stopped).toBeDefined();
     act(() => stopped!());
     expect(screen.getByText(t.downloads.torrent.stopped)).toBeTruthy();
-    expect(
-      (screen.getByRole('button', { name: t.downloads.torrent.add.button }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
+    // no add button while stopped: the one action is "Wieder starten"
+    expect(screen.queryByRole('button', { name: t.downloads.torrent.add.button })).toBeNull();
     // the stop survives leaving the page: nothing starts by itself
     expect(useTorrents.getState().stopped).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: t.downloads.torrent.restart }));
@@ -71,6 +72,9 @@ describe('torrent stopped outside the page', () => {
         prefs={settings.defaults as DownloadsPrefs}
         incoming={null}
         onIncomingHandled={() => {}}
+        currentId={null}
+        onOpen={() => {}}
+        onDeleteData={() => {}}
       />,
     );
     await vi.waitFor(() => expect(configure).toHaveBeenCalledOnce());
