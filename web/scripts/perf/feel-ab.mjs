@@ -41,9 +41,16 @@ function serve(dir, port) {
   const root = resolve(dir);
   return new Promise((done) => {
     const server = createServer((req, res) => {
-      let file = join(root, decodeURIComponent((req.url ?? '/').split('?')[0]));
-      if (!file.startsWith(root + sep) || !existsSync(file) || statSync(file).isDirectory())
-        file = join(root, 'index.html');
+      let file = join(root, 'index.html');
+      let wanted = '';
+      try {
+        wanted = resolve(root, '.' + decodeURIComponent((req.url ?? '/').split('?')[0]));
+      } catch {
+        // A malformed escape falls back to index.html.
+      }
+      // Only files inside the build folder; anything else (including `..`) is the app shell.
+      if (wanted.startsWith(root + sep) && existsSync(wanted) && statSync(wanted).isFile())
+        file = wanted;
       res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
       createReadStream(file).pipe(res);
     });
