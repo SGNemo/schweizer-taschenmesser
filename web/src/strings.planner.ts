@@ -233,6 +233,8 @@ export const dePlanner = {
     noTodos: 'ToDos',
     ctxLate: (count: string) => `Frist vorbei: ${count}`,
   },
+  // Planner view switch row (level bar) above day room and week overview.
+  level: { label: 'Zeitraum', day: 'Tag', today: 'Heute' },
   board: {
     label: 'Woche',
     prev: 'Woche davor',
@@ -240,10 +242,7 @@ export const dePlanner = {
     today: 'Heute',
     gridView: '4 Wochen',
     weekView: 'Woche',
-    viewSwitch: 'Ansicht der Tage',
     weekNo: (n: number) => `KW ${n}`,
-    gridViewMenu: '4 Wochen zeigen',
-    weekViewMenu: 'Woche zeigen',
     gridLabel: 'Vier Wochen',
     gridPrev: 'Vier Wochen davor',
     gridNext: 'Vier Wochen danach',
@@ -291,7 +290,6 @@ export const dePlanner = {
   // Planner day room, package 1a (COPY R1–R13).
   room: {
     week: 'Woche',
-    toWeek: 'Zur Woche',
     openDay: 'Tag öffnen',
     openDayName: (day: string) => `${day}: Tag öffnen`,
     prevDay: 'Voriger Tag',

@@ -241,7 +241,7 @@ function PlannerBoard() {
   const [searchParams] = useSearchParams();
   const now = today();
   // The band's week (direction A): Monday to Sunday – this week (its passed days say „offen“), or a later one paged
-  // to (`?week=` from the calendar's „Plan“, „Zur Woche“ of a room, a calendar chip of a later week).
+  // to (`?week=` from the calendar's „Plan“, „Woche“ of the view switch in a room, a calendar chip of a later week).
   // On the weekend the band starts with today (the eve of the coming week: five or six passed days would leave one
   // or two ahead) – Saturday or Sunday to the coming Friday or Saturday.
   const thisWeek = bandStart(now);
@@ -359,7 +359,7 @@ function PlannerBoard() {
   };
   // The entry was not stored (the planner was switched off meanwhile): the field says so, the text is still there.
   const [addError, setAddError] = useState(false);
-  // The overview's day below the band: `&at=` (a tile, a swipe, „Zur Woche“ of a room).
+  // The overview's day below the band: `&at=` (a tile, a swipe, „Woche“ of the view switch in a room).
   const pickedDay = overview?.at;
   const lookFor = useRef(params.get('run') ? undefined : (params.get('item') ?? undefined));
   // The round in the room (package 1b): the round of `core/focus`, whether its view is open at its row, „Los“ shown at a
@@ -2068,10 +2068,6 @@ function PlannerBoard() {
     ...(room === now && !dayClosed
       ? [{ id: 'close', label: tPlanner.close.menu, onSelect: () => setCloseOpen(true) }]
       : []),
-    // The phone in this week's week view (no band row): „4 Wochen zeigen“ lives here.
-    ...(!room && phone && !grid && start === thisWeek
-      ? [{ id: 'grid', label: tPlanner.board.gridViewMenu, onSelect: toggleGrid }]
-      : []),
     // QA 7 P15: no proposal in ⋯ – „Vorschlag ansehen“ stands where something can be distributed (the over-full
     // day, today's foot, „Noch ohne Tag“, the tab „Noch offen“, the week widget).
     // „Auswählen“ (package 5): several things of the shown day onto one day – where something can move.
@@ -2168,18 +2164,38 @@ function PlannerBoard() {
     // Only an entry opened from the overview carries its level; from a room (a toast's „Anzeigen“) a plain push.
     void navigate(
       `/planner${roomSearch(date, item)}`,
-      room ? {} : { state: { plannerUp: 'overview', day: date } satisfies LevelState },
+      room
+        ? {}
+        : {
+            state: {
+              plannerUp: 'overview',
+              day: date,
+              ...(grid ? { span4: true as const } : {}),
+            } satisfies LevelState,
+          },
     );
   };
   /** A day of the room's head (previous / next, „Heute“): in place – the history keeps the way in and its level. */
   const goDay = (date: string) =>
     void navigate(`/planner${roomSearch(date)}`, { replace: true, state: location.state });
-  /** „Zur Woche“ (button, Esc, W): back up when the room was opened from the week of this day, else the week above it. */
-  const toWeek = (date: string) => {
-    if (popsToWeek(location.state, date)) return void navigate(-1);
-    void navigate(`/planner${overviewSearch(date, now)}`, {
+  /**
+   * „Woche“ / „4 Wochen“ of the view switch (and Esc, W): back up when the room was opened from that view of this day,
+   * else the week (or the four weeks) above it.
+   */
+  const toWeek = (date: string, span4 = false) => {
+    if (popsToWeek(location.state, date, span4)) return void navigate(-1);
+    void navigate(`/planner${overviewSearch(date, now, span4)}`, {
       state: { plannerUp: 'room', day: date } satisfies LevelState,
     });
+  };
+  /**
+   * „Heute“ (always shown, key H): in the overview today's room (two levels: back returns to the week); in another
+   * day's room today in place, like ‹ ›; in today's room the focus goes to its date (nothing moves).
+   */
+  const goToday = () => {
+    if (!room) return openDay(now);
+    if (room !== now) return goDay(now);
+    titleRef.current?.focus({ preventScroll: true });
   };
 
   /**
@@ -2243,8 +2259,8 @@ function PlannerBoard() {
         formatDay(bandDays.at(-1)!.date, 'd. MMM'),
       )
     : '';
-  // The band's row (direction A): „KW 47“ (the grid: its four weeks, with ‹ ›), „Heute“ once paged away, and the
-  // switch „Woche | 4 Wochen“ on the right – on the phone too. In the week view ‹ › stand at the band's ends.
+  // The band's row (direction A): „KW 47“ (the grid: its four weeks, with ‹ ›). The view and „Heute“ are the switch
+  // above it (`levelBar`). In the week view ‹ › stand at the band's ends.
   const canPrev = start > thisWeek;
   // The week's title (two levels: it says where you are, in the type of the room's date): „KW 50 · 7.–13. Dezember“;
   // the grid keeps its range.
@@ -2258,8 +2274,8 @@ function PlannerBoard() {
         new Date(`${bandDays.at(-1)!.date}T00:00:00Z`),
       )}`
     : tPlanner.board.weekNo(isoWeekOf(addDaysStr(start, SPAN - 1)));
-  // The phone in this week's week view shows the title alone (no paging, no switch – the sheet's swipe pages, ⋯ holds
-  // „4 Wochen zeigen“); paged away or in the grid the whole row is there.
+  // The phone in this week's week view shows the title alone (no paging – the sheet's swipe pages); paged away or in
+  // the grid the whole row is there.
   const bandRow =
     phone && !grid && !canPrev ? (
       <div className={styles.bandRow} data-testid="band-row">
@@ -2287,30 +2303,44 @@ function PlannerBoard() {
             <Icon name="chevronRight" size={16} />
           </IconButton>
         ) : null}
-        {canPrev ? (
-          <button
-            type="button"
-            className={`${styles.textLink} ${styles.bandControl}`}
-            onClick={() => setWeekStart(thisWeek)}
-          >
-            {tPlanner.board.today}
-          </button>
-        ) : null}
-        <span className={styles.bandSwitch} data-testid="grid-switch">
-          <Segmented
-            label={tPlanner.board.viewSwitch}
-            value={grid ? 'grid' : 'week'}
-            options={[
-              { value: 'week', label: tPlanner.board.weekView },
-              { value: 'grid', label: tPlanner.board.gridView },
-            ]}
-            onChange={(v) => {
-              if ((v === 'grid') !== grid) toggleGrid();
-            }}
-          />
-        </span>
       </div>
     );
+
+  // The view switch (two levels, one place): „Tag | Woche | 4 Wochen“ and „Heute“ head the column in the room and in
+  // the overview alike – the same row, the same spot, on the phone too. ‹ › of the room and the band stay where they are.
+  const levelValue: 'day' | 'week' | 'grid' = room ? 'day' : grid ? 'grid' : 'week';
+  /** A view of the switch: the room of the shown day (today when that day has passed), the week or the four weeks. */
+  const toLevel = (next: 'day' | 'week' | 'grid') => {
+    if (next === levelValue) return;
+    if (next === 'day') return openDay(shownDay && shownDay.date >= now ? shownDay.date : now);
+    if (room) return toWeek(room, next === 'grid');
+    toggleGrid();
+  };
+  const levelBar = (
+    <div className={styles.levelBar} data-testid="level-bar">
+      <span className={styles.bandSwitch} data-testid="grid-switch">
+        <Segmented
+          label={tPlanner.level.label}
+          value={levelValue}
+          options={[
+            { value: 'day', label: tPlanner.level.day, testId: 'to-day' },
+            { value: 'week', label: tPlanner.board.weekView, testId: 'to-week' },
+            { value: 'grid', label: tPlanner.board.gridView },
+          ]}
+          onChange={toLevel}
+        />
+      </span>
+      <Button
+        variant="ghost"
+        className={styles.levelToday}
+        data-testid="go-today"
+        aria-current={room === now ? 'date' : undefined}
+        onClick={goToday}
+      >
+        {tPlanner.level.today}
+      </Button>
+    </div>
+  );
 
   // „Danach“ is folded on the phone and open on the desktop until the user says otherwise (device-local).
   const thenOpen = thenStored ?? !phone;
@@ -3084,12 +3114,17 @@ function PlannerBoard() {
           return;
         }
         e.preventDefault();
-        toWeek(room);
+        toWeek(room, levelOf(location.state)?.span4 ?? false);
       } else if ((e.key === 'w' || e.key === 'W') && !e.shiftKey) {
         // W (QA: two levels): the week above this day – after a round, a preview or a selection only.
         if (openRow.open || pending || dayPicking || roundShown || stepUnit || askUnit) return;
         e.preventDefault();
-        toWeek(room);
+        toWeek(room, levelOf(location.state)?.span4 ?? false);
+      } else if ((e.key === 'h' || e.key === 'H') && !e.shiftKey) {
+        // H: „Heute“ of the view switch – after a round, a preview or a selection only, as W.
+        if (openRow.open || pending || dayPicking || roundShown || stepUnit || askUnit) return;
+        e.preventDefault();
+        goToday();
       }
     };
     document.addEventListener('keydown', onKey);
@@ -3121,18 +3156,32 @@ function PlannerBoard() {
 
   // The overview's keys (QA 7 P16): `]` the next week (the grid: four weeks), `[` the one before – never before this
   // week, as ‹ › of the band. The same guards as the room's keys: no text field, no open dialog or menu.
+  // H („Heute“ of the view switch) works on both tabs, as the button stands above them.
   useEffect(() => {
-    if (room || tab !== 'plan') return;
+    if (room) return;
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
       const week = (e.key === 'w' || e.key === 'W') && !e.shiftKey;
-      if (e.key !== ']' && e.key !== '[' && e.key !== 'Escape' && !week) return;
+      const toToday = (e.key === 'h' || e.key === 'H') && !e.shiftKey;
+      if (e.key !== ']' && e.key !== '[' && e.key !== 'Escape' && !week && !toToday) return;
+      if (tab !== 'plan' && !toToday) return;
       const at = e.target instanceof HTMLElement ? e.target : null;
       if (at?.closest('input, textarea, select, [contenteditable="true"]')) return;
       if (
         document.querySelector('dialog[open], [role="dialog"], [role="menu"], [role="alertdialog"]')
       )
         return;
+      if (toToday) {
+        if (pending || dayPicking || selecting) return;
+        // An open row closes first (as Esc and W).
+        if (openRow.open) {
+          openRow.close();
+          return;
+        }
+        e.preventDefault();
+        goToday();
+        return;
+      }
       // Esc and W (two levels): Esc back to the room this week was opened from; W into the day below the band.
       if (e.key === 'Escape' || week) {
         if (pending || dayPicking) return;
@@ -3483,9 +3532,6 @@ function PlannerBoard() {
         bar={{
           ...(shownDay.date > now ? { onPrev: () => goDay(addDaysStr(shownDay.date, -1)) } : {}),
           onNext: () => goDay(addDaysStr(shownDay.date, 1)),
-          onToWeek: () => toWeek(shownDay.date),
-          // A room left open over midnight offers the new today (no jump).
-          ...(shownDay.date < now ? { onToday: () => goDay(now) } : {}),
         }}
         headEnd={phone ? pageMenuButton : undefined}
         top={
@@ -3639,9 +3685,12 @@ function PlannerBoard() {
                 onAnimationEnd={endArrival}
                 onClickCapture={room ? undefined : onOverviewClick}
               >
-                {/* Reading order = DOM order: field → room, or field → band → sheet → context. The field is first in the
-              column in both, there from the first paint, and never moves under the typing hand (U01, QA 7 P6). The
-              phone has no field in the page: only what the planner answers stands here while the sheet is closed. */}
+                {/* Reading order = DOM order: view switch → field → room, or view switch → field → band → sheet →
+              context. The switch heads the column in both levels – the same spot whatever the field below holds (its
+              example chips wrap in the narrower overview column); the field follows it, there from the first paint, and
+              never moves under the typing hand (U01, QA 7 P6). The phone has no field in the page: only what the
+              planner answers stands here while the sheet is closed. */}
+                {levelBar}
                 {phone ? null : capture(false)}
                 {phone && capturing ? null : answer}
                 {/* T4's „Alles zeigen“ on the phone: its own line right under the head, first in the column. */}

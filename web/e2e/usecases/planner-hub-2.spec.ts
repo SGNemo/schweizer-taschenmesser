@@ -1525,6 +1525,12 @@ const task = (id: string, title: string, order: number, extra: Record<string, un
   ...extra,
 });
 
+/** The view switch is in both levels: a room is where „Woche“ is not lit yet. */
+async function inRoom(page: Page) {
+  const control = page.getByTestId('to-week');
+  return (await control.isVisible()) && (await control.getAttribute('aria-pressed')) !== 'true';
+}
+
 /** „Noch ohne Tag“ unfolded by the person (one tap while it is folded); waits for the board first. */
 async function openNoDay(hand: Hand, page: Page) {
   // From today's room „Noch ohne Tag“ is one control away (package 1a, CONCEPT §1): „Zur Woche“, counted.
@@ -1534,7 +1540,7 @@ async function openNoDay(hand: Hand, page: Page) {
       .or(page.getByTestId(`week-${TODAY}`))
       .first(),
   ).toBeVisible();
-  if (await page.getByTestId('to-week').isVisible()) await toWeek(hand, page);
+  if (await inRoom(page)) await toWeek(hand, page);
   await settled(() => noDay(page));
   const head = page.getByRole('button', { name: /^Noch ohne Tag (aus|ein)klappen$/ });
   if (!(await head.count())) return;
@@ -1552,7 +1558,7 @@ async function showDay(hand: Hand, page: Page, date: string) {
       .or(page.getByTestId(`week-${TODAY}`))
       .first(),
   ).toBeVisible();
-  if (await page.getByTestId('to-week').isVisible()) await toWeek(hand, page);
+  if (await inRoom(page)) await toWeek(hand, page);
   const tile = page.getByTestId(`week-${date}`);
   if ((await tile.getAttribute('aria-pressed')) !== 'true') await hand.tap(tile, `Tag ${date}`);
   await expect(page.getByTestId(`day-${date}`)).toBeVisible();

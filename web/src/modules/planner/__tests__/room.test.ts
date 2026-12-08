@@ -123,7 +123,17 @@ describe('modeOf – the table of hand-off 01a „URL“', () => {
     rememberRoom(WED, '');
   });
 
-  it('„Zur Woche“ keeps the week of the day', () => {
+  it('„4 Wochen“ from a room: the overview of that day with span=4 (order week, span, at)', () => {
+    expect(overviewSearch('2026-12-16', WED, true)).toBe('?week=2026-12-14&span=4&at=2026-12-16');
+    expect(mode(overviewSearch('2026-12-16', WED, true))).toEqual({
+      kind: 'overview',
+      week: '2026-12-14',
+      span4: true,
+      at: '2026-12-16',
+    });
+  });
+
+  it('„Woche“ keeps the week of the day', () => {
     expect(overviewSearch('2026-12-16', WED)).toBe('?week=2026-12-14&at=2026-12-16');
     expect(mode(overviewSearch('2026-12-16', WED))).toEqual({
       kind: 'overview',
@@ -206,6 +216,22 @@ describe('level state of the two planner levels', () => {
       { plannerUp: 'room', day: 5 },
     ])
       expect(levelOf(bad)).toBeUndefined();
+  });
+
+  it('levelOf keeps span4 and drops anything else', () => {
+    const grid = { ...up, span4: true };
+    expect(levelOf(grid)).toEqual(grid);
+    expect(levelOf({ ...up, span4: false })).toEqual(up);
+    expect(levelOf({ ...up, span4: 'yes' })).toEqual(up);
+  });
+
+  it('popsToWeek with span4: only when the form (week / 4 weeks) matches', () => {
+    const grid = { ...up, span4: true };
+    expect(popsToWeek(grid, '2026-12-07', true)).toBe(true);
+    expect(popsToWeek(grid, '2026-12-07')).toBe(false);
+    expect(popsToWeek(up, '2026-12-07', true)).toBe(false);
+    expect(popsToWeek(up, '2026-12-07', false)).toBe(true);
+    expect(popsToWeek(grid, '2026-12-08', true)).toBe(false);
   });
 
   it('popsToWeek: only for a room opened from the overview for exactly this date', () => {
