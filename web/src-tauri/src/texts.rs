@@ -602,6 +602,16 @@ pub fn remote_tooltip(lang: Lang, base: &str, name: &str) -> String {
     }
 }
 
+/// Models page: the title of the shell's own dialog for "Eigene GGUF-Datei hinzufügen".
+#[cfg_attr(not(feature = "local-llm"), allow(dead_code))]
+pub fn llm_import_title(lang: Lang) -> &'static str {
+    if german(lang) {
+        "GGUF-Modelldatei auswählen"
+    } else {
+        "Choose a GGUF model file"
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -736,15 +746,5 @@ mod tests {
         assert!(remote_last_contact(Lang::En, Some(100), 100 + 9 * day).contains("9 days"));
         // a clock set back: counted as now
         assert!(remote_last_contact(Lang::En, Some(500), 100).contains("24 hours"));
-    }
-}
-
-/// Models page: the title of the shell's own dialog for "Eigene GGUF-Datei hinzufügen".
-#[cfg_attr(not(feature = "local-llm"), allow(dead_code))]
-pub fn llm_import_title(lang: Lang) -> &'static str {
-    if german(lang) {
-        "GGUF-Modelldatei auswählen"
-    } else {
-        "Choose a GGUF model file"
     }
 }

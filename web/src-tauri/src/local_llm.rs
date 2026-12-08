@@ -454,6 +454,14 @@ mod real {
             return Err("cpu".into());
         }
         let models = dir(&app)?;
+        // A copy cut off by a crash leaves an `own-….part` the page cannot offer to discard: gone here.
+        if state.downloading.lock().map_err(|_| "internal")?.is_none() {
+            for part in list_partials(&models) {
+                if part.file.starts_with(OWN_PREFIX) {
+                    let _ = std::fs::remove_file(models.join(format!("{}.part", part.file)));
+                }
+            }
+        }
         let lang = crate::capture::native_lang(&app);
         let mut dialog = app
             .dialog()

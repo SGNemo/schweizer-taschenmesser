@@ -225,7 +225,9 @@ export function ModelsHub({ back, activeChoice, useLabel, onUse, ownUse }: Model
   async function addOwn() {
     setActionFile(IMPORT_ACTION);
     const added = await importOwn();
-    if (added) toast(m.own.added(added.name.replace(/\.gguf$/i, '')));
+    if (!added) return; // a failure keeps `actionFile`, so its text shows in the section
+    setActionFile(undefined);
+    toast(m.own.added(added.name.replace(/\.gguf$/i, '')));
   }
 
   async function applyOllama(entryId: string, model: string) {
@@ -469,26 +471,22 @@ export function ModelsHub({ back, activeChoice, useLabel, onUse, ownUse }: Model
                       {importError}
                     </p>
                   ) : null}
-                  {importing ? (
+                  {importing && progress ? (
                     <div className={styles.state} role="status">
-                      {progress ? (
-                        <>
-                          <Progress
-                            value={progress.done}
-                            max={progress.total}
-                            label={m.own.title}
-                            valueText={m.own.copying(gib(progress.done), gib(progress.total))}
-                          />
-                          <span>{m.own.copying(gib(progress.done), gib(progress.total))}</span>
-                        </>
-                      ) : null}
+                      <Progress
+                        value={progress.done}
+                        max={progress.total}
+                        label={m.own.title}
+                        valueText={m.own.copying(gib(progress.done), gib(progress.total))}
+                      />
+                      <span>{m.own.copying(gib(progress.done), gib(progress.total))}</span>
                       <div className={styles.actions}>
                         <Button onClick={cancelDownload} data-testid="models-own-cancel">
                           {m.own.cancel}
                         </Button>
                       </div>
                     </div>
-                  ) : canImport ? (
+                  ) : canImport && !importing ? (
                     <div className={styles.actions}>
                       <Button
                         onClick={() => void addOwn()}
