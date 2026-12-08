@@ -131,12 +131,7 @@ export function LocalModelSection({
   // The phone: chat only (no entry stage, test or GPU); the models page does download and choice.
   if (!builtinBeyondChat(getPlatform().kind)) {
     return (
-      <SettingsGroup
-        id="ai-local"
-        title={l.title}
-        description={l.phoneDescription}
-        hint={tHelp.aiLocal}
-      >
+      <SettingsGroup id="ai-local" title={l.title} description={l.phoneDescription}>
         <SettingRow
           id="ai-local--models"
           label={tAi.models.title}

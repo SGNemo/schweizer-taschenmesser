@@ -1623,8 +1623,11 @@ fn the_phone_gets_the_built_in_model_without_own_files() {
     assert!(!mobile_json.contains(&"allow-llm-import".to_owned()));
     assert!(!permissions_of("capabilities/default.json").contains(&"allow-llm-import".to_owned()));
     let llm = source("local_llm.rs");
+    let real = &llm[llm.find("mod real {").expect("real module")..];
+    let import = real.find("pub async fn llm_import(").expect("llm_import");
+    let attrs = &real[real[..import].rfind("///").unwrap()..import];
     assert!(
-        llm.contains("#[cfg(desktop)]\n    #[tauri::command]\n    pub async fn llm_import(\n        app: AppHandle,"),
+        attrs.contains("#[cfg(desktop)]"),
         "the real llm_import is desktop-only"
     );
     // the phone loads with a smaller context (RAM)

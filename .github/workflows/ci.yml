@@ -203,7 +203,7 @@ jobs:
                 # manifests), the Tauri configs, the Cargo manifests, the Android scripts of the build, and the
                 # Tauri CLI that generates the Gradle project. Dev-Preview and release build it after the merge only,
                 # so a broken Gradle dependency (biometric 1.4.0, PR #1333) turned develop red: built on the PR now.
-                has '^web/src-tauri/(plugins/[^/]+/android/|tauri[^/]*\.conf\.json$|Cargo\.(toml|lock)$|icons/android/|crates/local-llm/)|^web/scripts/android-' && android=true
+                has '^web/src-tauri/(plugins/[^/]+/android/|tauri[^/]*\.conf\.json$|Cargo\.(toml|lock)$|icons/android/|crates/local-llm/|src/(local_llm|device_wipe)\.rs$)|^web/scripts/android-' && android=true
                 git diff "$range" -- web/package.json 2>/dev/null | grep -Eq '^[-+].*"@tauri-apps/(cli|api)"' && android=true
               fi
             fi
