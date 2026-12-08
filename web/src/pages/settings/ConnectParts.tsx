@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
-import type { IconName } from '@/ui';
+import { useId, type ReactNode } from 'react';
+import { t } from '@/strings';
+import { HelpHint, type IconName } from '@/ui';
 import { StatusCard } from './components/StatusCard';
 import styles from './ConnectParts.module.css';
 
@@ -37,19 +38,30 @@ export function StateBanner(props: {
 export function Step({
   title,
   hint,
+  help,
   children,
 }: {
   /** Order of the group in its card; not drawn since identity v3.1 (headings instead of numbered steps). */
   n?: number;
   title: string;
   hint?: string;
+  /** A longer explanation behind a "?" beside the heading (CONCEPT P8: no paragraph on top). */
+  help?: string;
   children: ReactNode;
 }) {
   return (
     <section className={styles.step} aria-label={title}>
       <header className={styles.stepHead}>
         <div>
-          <h3 className={styles.stepTitle}>{title}</h3>
+          <h3 className={styles.stepTitle}>
+            {title}
+            {help ? (
+              <>
+                {' '}
+                <HelpHint text={help} label={t.help.label} />
+              </>
+            ) : null}
+          </h3>
           {hint ? <p className={styles.stepHint}>{hint}</p> : null}
         </div>
       </header>
@@ -93,5 +105,100 @@ export function ChoiceList({ legend, children }: { legend: string; children: Rea
       <legend className={styles.choicesLegend}>{legend}</legend>
       <div className={styles.choicesFrame}>{children}</div>
     </fieldset>
+  );
+}
+
+export interface PathTile<V extends string> {
+  value: V;
+  title: string;
+  /** One line: what this way means for the user. */
+  line: string;
+  /** At most one state word ("Empfohlen", "Nur in der App"); never colour alone. */
+  badge?: string;
+  /** A picture that encodes the way (CONCEPT P2); left out under "Bilder: Aufgeräumt" by the caller. */
+  picture?: ReactNode;
+}
+
+/**
+ * The ways to set something up as large tiles (CONCEPT P9 "choose, do not type"): a radio group with one tab stop,
+ * arrows move, the choice only opens its part below (nothing is switched on by choosing). Three in a row where the
+ * card is wide, stacked with the picture on the left on a phone.
+ */
+export function PathTiles<V extends string>({
+  legend,
+  line,
+  value,
+  onChange,
+  tiles,
+  testId,
+}: {
+  legend: string;
+  line?: string;
+  value: V | undefined;
+  onChange: (value: V) => void;
+  tiles: readonly PathTile<V>[];
+  testId?: string;
+}) {
+  const id = useId();
+  return (
+    <fieldset
+      className={styles.paths}
+      data-testid={testId}
+      aria-describedby={line ? `${id}-line` : undefined}
+    >
+      <legend className={styles.pathsLegend}>{legend}</legend>
+      {line ? (
+        <p id={`${id}-line`} className={styles.pathsLine}>
+          {line}
+        </p>
+      ) : null}
+      <div className={styles.pathList}>
+        {tiles.map((tile) => (
+          <label
+            key={tile.value}
+            className={styles.path}
+            data-testid={testId ? `${testId}-${tile.value}` : undefined}
+            data-picture={tile.picture ? '' : undefined}
+          >
+            {tile.picture ? (
+              <span className={styles.pathArt} aria-hidden="true">
+                {tile.picture}
+              </span>
+            ) : null}
+            <span className={styles.pathText}>
+              <span className={styles.pathTitleRow}>
+                <input
+                  className={styles.pathInput}
+                  type="radio"
+                  name={id}
+                  value={tile.value}
+                  checked={value === tile.value}
+                  onChange={() => onChange(tile.value)}
+                  aria-labelledby={`${id}-${tile.value}-title`}
+                  aria-describedby={`${id}-${tile.value}-line`}
+                />
+                <span id={`${id}-${tile.value}-title`} className={styles.pathTitle}>
+                  {tile.title}
+                </span>
+              </span>
+              <span id={`${id}-${tile.value}-line`} className={styles.pathLine}>
+                {tile.line}
+              </span>
+              {tile.badge ? <span className={styles.pathBadge}>{tile.badge}</span> : null}
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** A text field with an "Einfügen" button at the height of its input (CONCEPT P9: paste instead of typing). */
+export function WithPaste({ children, button }: { children: ReactNode; button?: ReactNode }) {
+  return (
+    <div className={styles.withPaste}>
+      <div className={styles.withPasteField}>{children}</div>
+      {button ? <div className={styles.withPasteButton}>{button}</div> : null}
+    </div>
   );
 }
