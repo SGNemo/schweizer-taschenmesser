@@ -177,12 +177,12 @@
       "height": 1080,
       "buttons": 20,
       "links": 17,
-      "icons": 34,
+      "icons": 45,
       "firstScreenActions": 36,
       "borders": 0,
       "shadows": 0,
       "surfaceLanguages": 0,
-      "colouredAboveFold": 3,
+      "colouredAboveFold": 10,
       "signatureBlocks": 0
     },
     "d1920--feeds": {
