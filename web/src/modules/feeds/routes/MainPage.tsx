@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLang } from '@/core/i18n/lang';
 import { useSearchParams } from 'react-router';
 import { collator } from '@/core/i18n/format';
-import { safeHttpUrl } from '@/core/io/feed';
 import { getPlatform } from '@/core/platform';
 import { today } from '@/core/time/now';
 import { buildOpml } from '@/importers/opml/parse';
@@ -18,7 +17,6 @@ import {
   GroupedList,
   Icon,
   ItemList,
-  ItemRow,
   PageAction,
   PageHeader,
   TextField,
@@ -34,6 +32,8 @@ import { feedRepo } from '../repo';
 import { settings, type FeedsSettings } from '../settings';
 import { AddDialog } from './AddDialog';
 import { CatalogRow } from './CatalogRow';
+import { FeedTile, groupHue } from './FeedTile';
+import tileStyles from './FeedTile.module.css';
 import styles from './feeds.module.css';
 import { tFeeds } from '@/strings.feeds';
 
@@ -73,6 +73,10 @@ export default function MainPage() {
     collator(),
   );
   const categories = [...new Set((feeds ?? []).map((f) => f.category).filter(Boolean))];
+  // The tiles get the stored feed, not the ungrouped copy: its group names its kind and goes into the edit form.
+  const byId = new Map((feeds ?? []).map((f) => [f.id, f]));
+  const groupLabel = (category: string) =>
+    category || (grouped ? tFeeds.ungrouped : tFeeds.allFeeds);
   const isEmpty = !!feeds && feeds.length === 0;
   const subscribed = new Set((feeds ?? []).map((f) => feedKey(f.url)));
 
@@ -230,39 +234,23 @@ export default function MainPage() {
           label={tFeeds.listLabel}
           groups={groups.map((g) => ({
             id: g.category || '_none',
-            label: g.category || (grouped ? tFeeds.ungrouped : tFeeds.allFeeds),
+            label: groupLabel(g.category),
             count: g.feeds.length,
             children: (
-              <ItemList>
+              <ul className={tileStyles.grid} aria-label={groupLabel(g.category)}>
                 {g.feeds.map((feed) => (
-                  <ItemRow
+                  <FeedTile
                     key={feed.id}
-                    title={feed.title}
-                    meta={hostOf(feed.url)}
-                    href={safeHttpUrl(feed.siteUrl, feed.url) ?? feed.url}
-                    menuLabel={tFeeds.rowMenu(feed.title)}
-                    menu={[
-                      {
-                        id: 'edit',
-                        label: tFeeds.edit,
-                        onSelect: () =>
-                          setDraft({
-                            id: feed.id,
-                            title: feed.title,
-                            url: feed.url,
-                            category: feed.category,
-                          }),
-                      },
-                      {
-                        id: 'delete',
-                        label: tFeeds.remove,
-                        danger: true,
-                        onSelect: () => void deleteWithUndo(() => feedRepo.remove(feed.id)),
-                      },
-                    ]}
+                    feed={byId.get(feed.id) ?? feed}
+                    // F1: the hue of the group named in the heading above; not grouped = the module's hue.
+                    hue={grouped ? groupHue(g.category) : undefined}
+                    onEdit={(f) =>
+                      setDraft({ id: f.id, title: f.title, url: f.url, category: f.category })
+                    }
+                    onRemove={(f) => void deleteWithUndo(() => feedRepo.remove(f.id))}
                   />
                 ))}
-              </ItemList>
+              </ul>
             ),
           }))}
         />

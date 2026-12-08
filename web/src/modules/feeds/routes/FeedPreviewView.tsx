@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { dateTimeFormat } from '@/core/i18n/format';
-import { Button, ItemList, ItemRow } from '@/ui';
+import { Button, Icon, ItemList, ItemRow, LeadPlate } from '@/ui';
 import type { FeedPreview, LookUpResult } from '../discover';
 import { feedKey, hostOf } from '../logic';
+import { feedKind, KIND_ICONS } from './FeedTile';
 import styles from './feeds.module.css';
 import { tFeeds } from '@/strings.feeds';
 
@@ -56,12 +57,23 @@ export function FeedPreviewView({
   if (result.kind === 'feed') {
     const feed = result.feed;
     const has = subscribed.has(feedKey(feed.url));
+    const name = feed.title || hostOf(feed.url);
+    const kind = feedKind({ url: feed.url, title: name, category: '' });
     return (
       <section aria-labelledby="feeds-preview-title" data-testid="feeds-preview">
-        <h3 id="feeds-preview-title" className={styles.previewTitle} tabIndex={-1} ref={lead}>
-          {feed.title || hostOf(feed.url)}
-        </h3>
-        <p className={styles.muted}>{hostOf(feed.url)}</p>
+        {/* The feed as its tile will show it (F1): letter plate, name, kind as icon and word, host. */}
+        <div className={styles.previewHead}>
+          <LeadPlate name={name} />
+          <div>
+            <h3 id="feeds-preview-title" className={styles.previewTitle} tabIndex={-1} ref={lead}>
+              {name}
+            </h3>
+            <p className={`${styles.muted} ${styles.previewMeta}`} data-kind={kind}>
+              <Icon name={KIND_ICONS[kind]} size={14} />
+              {tFeeds.kinds[kind]} · {hostOf(feed.url)}
+            </p>
+          </div>
+        </div>
         {feed.items.length === 0 ? (
           <p className={styles.muted}>{s.noItems}</p>
         ) : (

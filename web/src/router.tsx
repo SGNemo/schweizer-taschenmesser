@@ -324,13 +324,19 @@ export function AppRoutes() {
   const routes = useMemo(() => (states ? buildRoutes(states) : null), [states]);
   // Routes are only known once module states are loaded; avoids a redirect flash on deep links.
   const element = useRoutes(routes ?? []);
-  // After the first paint, while the browser is idle: the settings code (or after 2 s at the latest), then the page
-  // code of every switched-on module, one per idle slot. A first click in the side bar then finds its page loaded
+  // After the first paint, while the browser is idle: the settings code (or after 2 s at the latest), the library
+  // pages, then the page code of every switched-on module, one per idle slot. A first click in the side bar then finds its page loaded
   // instead of showing the loading card while it fetches and parses (docs/perf/CLICK-TO-CONTENT-2026-11.md).
   useEffect(() => {
     if (!states) return;
+    // The library pages are precached like the settings, so an idle preload never fails with a worker in
+    // place; without one and offline it fails silently (`lazyOnline.preload`) like the first click would.
     const loaders = [
       preloadSettings,
+      () => void ModuleLibrary.preload(),
+      () => void ToolLibrary.preload(),
+      () => void LibraryDetail.preload(),
+      () => void ModelsHub.preload(),
       ...availableManifests()
         .filter((m) => states[m.id])
         .flatMap((m) => m.routes.map((r) => () => void preloadComponent(r.component))),

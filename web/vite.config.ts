@@ -7,6 +7,7 @@ import { isPdfjsFile, PDFJS_FILES, PDFJS_PUBLIC_DIR } from './scripts/lib/pdfjsA
 import type { Plugin } from 'vite';
 import { buildChangelogData, wantsUnreleased } from './scripts/lib/changelogBuild.ts';
 import { onlineOnlyFiles } from './scripts/lib/precacheSplit.ts';
+import { CHUNK_GROUPS } from './scripts/lib/chunkGroups.ts';
 import { fileURLToPath } from 'node:url';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
@@ -265,34 +266,8 @@ export default defineConfig({
         moduleSideEffects: (id: string) =>
           !/[\\/]packages[\\/]vault-core[\\/]src[\\/]|node_modules[\\/]tldts/.test(id),
       },
-      // One stable vendor chunk for the libraries every start needs: its hash only changes with a
-      // dependency update, so an app update re-downloads less (before, react-dom shared a chunk with app
-      // code). Measured: 2 requests fewer on the critical path, no byte added to a lazy path.
-      output: {
-        codeSplitting: {
-          groups: [
-            {
-              name: 'vendor',
-              test: /node_modules[\\/](react|react-dom|scheduler|react-router|dexie|dexie-react-hooks|zod|zustand)[\\/]/,
-            },
-            // The settings page (layout, registry, shared pieces) as one file: it left the start bundle and
-            // loads right after the start (`preloadSettings` in router.tsx). Without this group its many
-            // small shared modules become one file each. The section components stay chunks of their own.
-            {
-              name: 'settings',
-              test: /[\\/]src[\\/]pages[\\/]settings[\\/](?!modulePath\.ts$|[^\\/]*Section\.tsx$)/,
-              includeDependenciesRecursively: false,
-            },
-            // Small sections (a switch or two) in one file as well; the large ones keep their own chunk.
-            {
-              name: 'settings-small',
-              test: /[\\/]src[\\/]pages[\\/]settings[\\/][^\\/]*Section\.tsx$/,
-              maxModuleSize: 6144,
-              includeDependenciesRecursively: false,
-            },
-          ],
-        },
-      },
+      // Manual chunk groups (vendor, settings): rules and reasons in scripts/lib/chunkGroups.ts, tested there.
+      output: { codeSplitting: { groups: CHUNK_GROUPS } },
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         capture: fileURLToPath(new URL('./capture.html', import.meta.url)),
