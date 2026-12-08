@@ -46,10 +46,12 @@
 .card {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
+  /* "⋯" sits at the end of the dots row, so the name keeps the tile's width beside the ring (seed floor: text ≥ 144 px
+     beside the detail panel at 1100 px). */
   grid-template-areas:
-    'ring name menu'
+    'ring name name'
     'ring meta meta'
-    'dots dots dots';
+    'dots dots menu';
   align-items: center;
   column-gap: var(--space-3);
   row-gap: var(--space-2);
@@ -112,7 +114,7 @@
 }
 .menu {
   grid-area: menu;
-  align-self: start;
+  align-self: center;
 }
 .meta {
   grid-area: meta;

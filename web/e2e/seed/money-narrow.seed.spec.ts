@@ -21,6 +21,11 @@ const HEIGHT = 800;
 const TEXT_MIN = 144;
 /** The tallest row at the 9-rem floor: a title of two lines above a meta line that wraps to three. */
 const ROW_MAX = 120;
+/**
+ * A habit tile (G1, #1410): ring and name, the rhythm chip, then the week's day dots with their names – a tile, not a
+ * row, so it gets its own ceiling (the text floor stays the same).
+ */
+const TILE_MAX = 176;
 /** A folder of Unterlagen: title, three lines of small print, status and buttons below. */
 const FOLDER_MAX = 240;
 const SHOTS = process.env.MONEY_NARROW_SHOTS;
@@ -169,7 +174,7 @@ test.describe('plan lists beside the detail panel', () => {
             .toBeGreaterThanOrEqual(TEXT_MIN);
           expect
             .soft(row.height, `${path}: row "${row.title}" is ${row.height} px high`)
-            .toBeLessThanOrEqual(ROW_MAX);
+            .toBeLessThanOrEqual(path === '/habits' ? TILE_MAX : ROW_MAX);
         }
         expect.soft(r.current, `${path}: one row is the panel's entry`).toHaveLength(1);
       }
