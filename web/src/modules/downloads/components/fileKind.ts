@@ -45,9 +45,10 @@ export const KIND_ICON: Record<FileKind, IconName> = {
   file: 'file',
 };
 
-/** The extension in lower case ("ISO" → "iso"), or `null` for a name without one (".bashrc", "linux-12"). */
+/** The extension in lower case ("ISO" → "iso"), or `null` for a name without one (".bashrc", "linux-12", "mint-21.3"). */
 export function extensionOf(name: string): string | null {
-  const m = /\.([a-z0-9]{1,9})$/i.exec(name.trim());
+  // at least one letter: "Linux Mint 21.3" or "tool-1.2" end in a version, not an extension
+  const m = /\.(?=[a-z0-9]*[a-z])([a-z0-9]{1,9})$/i.exec(name.trim());
   if (!m || m.index === 0) return null;
   return m[1]!.toLowerCase();
 }

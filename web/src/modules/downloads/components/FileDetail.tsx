@@ -45,7 +45,7 @@ export function FileDetail({
 }: {
   wide: boolean;
   content: FileDetailContent | null;
-  /** The dialog's name prefix on the phone ("Details"). */
+  /** The dialog's title while it has no content (it closes then), "Details". */
   label: string;
   onClose: () => void;
 }) {
@@ -69,6 +69,8 @@ export function FileDetail({
     <Dialog
       open={content !== null}
       onClose={onClose}
+      // read first, like a preview: the focus starts on the title, not on "Im Ordner zeigen"
+      focusTitle
       title={content?.title ?? label}
       footer={content ? <div className={styles.actions}>{content.actions}</div> : null}
     >

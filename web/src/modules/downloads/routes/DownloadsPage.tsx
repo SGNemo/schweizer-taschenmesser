@@ -129,16 +129,19 @@ export default function DownloadsPage() {
           setVerifying(pickedJob);
         },
         onDeleteData: () => {
-          close();
+          if (!wide) close();
           setDeleting(pickedJob);
         },
       })
     : pickedTorrent
       ? torrentDetail(pickedTorrent, () => {
-          close();
+          if (!wide) close();
           setDeletingTorrent(pickedTorrent);
         })
       : null;
+  // The picked item is gone (removed, or the torrent list went with an engine stop): the pick goes too, so a
+  // torrent that comes back under the same id after a restart does not reopen its detail by itself.
+  if (picked && detail === null) setPicked(null);
   const toggle = (next: Picked) =>
     setPicked((p) => (p && p.kind === next.kind && p.id === next.id ? null : next));
 

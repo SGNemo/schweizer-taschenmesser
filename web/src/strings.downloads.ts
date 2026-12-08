@@ -138,8 +138,7 @@ export const deDownloads = {
     ready: 'Bereit',
     stopped: 'Angehalten',
     failed: 'Startet nicht',
-    offLine:
-      'Für Magnet-Links und .torrent-Dateien, die du selbst hast. Der Schalter gilt nur auf diesem PC.',
+    offLine: 'Für Magnet-Links und .torrent-Dateien, die du selbst hast.',
     down: 'Laden',
     up: 'Teilen',
     count: (n: number) => (n === 1 ? 'Torrent' : 'Torrents'),

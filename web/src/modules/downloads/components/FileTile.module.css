@@ -56,13 +56,13 @@
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: inherit;
+  border-radius: var(--radius-lg);
 }
 .open:focus-visible {
   outline: none;
 }
 .open:focus-visible::after {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .open:hover .name {

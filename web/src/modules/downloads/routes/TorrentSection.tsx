@@ -238,7 +238,7 @@ export function TorrentSection({
           {on ? t.downloads.torrent.hint : tDownloads.torrentTile.offLine}
         </p>
         {incoming && !on ? <p role="status">{t.downloads.torrent.launch.pendingOff}</p> : null}
-        {state === 'ready' ? (
+        {state === 'ready' && list.length > 0 ? (
           <dl className={styles.figures}>
             <div>
               <dt>{tDownloads.torrentTile.down}</dt>
@@ -260,7 +260,12 @@ export function TorrentSection({
             </div>
           </dl>
         ) : null}
-        {state === 'starting' ? <p role="status">{t.downloads.torrent.starting}</p> : null}
+        {/* the chip already says it; the sentence is for the screen reader's announcement */}
+        {state === 'starting' ? (
+          <p role="status" className="sr-only">
+            {t.downloads.torrent.starting}
+          </p>
+        ) : null}
         {state === 'stopped' ? (
           <p role="status" className={styles.hint}>
             {t.downloads.torrent.stopped}
