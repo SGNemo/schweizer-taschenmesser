@@ -26,7 +26,7 @@ const builtin = (reply: string): { deps: LocalDeps; generate: ReturnType<typeof 
       config: async () => ({ v: 2, providers: [] }),
       fetch: vi.fn() as unknown as typeof fetch,
       builtinReady: async () => true,
-      builtinLoad: async () => true,
+      builtinSection: (run) => run(),
       generate,
       builtinTemplate: () => LOCAL_MODELS[0],
     },

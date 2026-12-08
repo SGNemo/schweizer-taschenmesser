@@ -222,3 +222,41 @@ describe('Ollama on the models page', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('ModelsHub: compare', () => {
+  it('picks up to three, compares side by side and asks the installed one the trial question', async () => {
+    const user = userEvent.setup();
+    install({
+      models: [{ file: QWEN.file, bytes: QWEN.bytes }],
+      answer: () => 'Kartons, Ummeldung, Strom, Internet, Schlüssel.',
+    });
+    writeLocalPrefs({ file: QWEN.file, autoLoad: true });
+    renderHub();
+    await user.click(await screen.findByRole('button', { name: m.tabs.find }));
+    const find = await screen.findByTestId('models-find');
+    const cards = within(find).getAllByTestId(/^models-compare-pick-/);
+    await user.click(screen.getByTestId(`models-compare-pick-${QWEN.id}`));
+    expect(screen.getByTestId('models-compare-open')).toBeDisabled();
+    await user.click(screen.getByTestId(`models-compare-pick-${LIGHT.id}`));
+    const third = cards.find(
+      (x) =>
+        !x.getAttribute('data-testid')!.endsWith(QWEN.id) &&
+        !x.getAttribute('data-testid')!.endsWith(LIGHT.id),
+    )!;
+    await user.click(third);
+    // Full: every other box waits.
+    expect(cards.filter((x) => (x as HTMLInputElement).disabled)).toHaveLength(cards.length - 3);
+    await user.click(screen.getByTestId('models-compare-open'));
+
+    const panel = await screen.findByTestId('models-compare');
+    expect(within(panel).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(panel).getAllByText(m.compare.trial.notInstalled)).toHaveLength(2);
+    await user.click(screen.getByTestId('models-trial-ask'));
+    const answer = await screen.findByTestId(`models-compare-answer-builtin:${QWEN.id}`);
+    expect(answer).toHaveTextContent('Kartons, Ummeldung');
+    expect(answer).toHaveTextContent(m.compare.trial.took('').trim());
+
+    await user.click(screen.getByTestId('models-compare-back'));
+    expect(await screen.findByTestId('models-compare-bar')).toBeInTheDocument();
+  });
+});

@@ -191,20 +191,25 @@ async function askEngine(
       const entry = await localModelOf(thread);
       if (!entry) return { ok: false, error: 'local-unavailable' };
       // Load, generate and speed record in one section: another caller cannot swap the model in between.
-      const result = await withLocalModel(entry.file, async () => {
-        if (opts.signal?.aborted) return 'aborted' as const;
-        const generated = await getPlatform().localModel.generate(
-          {
-            prompt: formatChatTurns(entry.template, system, turns),
-            // A module's answer format (a plan over many days) needs more room; the context window still holds it.
-            maxTokens: instructed ? MAX_TOKENS_LOCAL_CONTEXT : MAX_TOKENS_LOCAL,
-          },
-          { signal: opts.signal, onToken: opts.onToken },
-        );
-        if (generated.stop === 'cancelled') return 'aborted' as const;
-        recordLocalSpeed(entry.file, generated);
-        return generated;
-      });
+      const result = await withLocalModel(
+        entry.file,
+        async () => {
+          if (opts.signal?.aborted) return 'aborted' as const;
+          const generated = await getPlatform().localModel.generate(
+            {
+              prompt: formatChatTurns(entry.template, system, turns),
+              // A module's answer format (a plan over many days) needs more room; the context window still holds it.
+              maxTokens: instructed ? MAX_TOKENS_LOCAL_CONTEXT : MAX_TOKENS_LOCAL,
+            },
+            { signal: opts.signal, onToken: opts.onToken },
+          );
+          if (generated.stop === 'cancelled') return 'aborted' as const;
+          recordLocalSpeed(entry.file, generated);
+          return generated;
+        },
+        opts.signal,
+      );
+      if (!result && opts.signal?.aborted) return { ok: false, error: 'aborted' };
       if (!result) return { ok: false, error: 'local-unavailable' };
       if (result === 'aborted') return { ok: false, error: 'aborted' };
       answer = {

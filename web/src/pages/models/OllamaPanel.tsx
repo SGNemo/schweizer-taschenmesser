@@ -5,7 +5,7 @@ import { OLLAMA_DOWNLOAD_URL, addOllamaEntry, ollamaHelp } from '@/core/ai/ollam
 import { DEFAULT_OLLAMA_URL } from '@/core/ai/providers/ollama';
 import { getPlatform } from '@/core/platform';
 import { tAi } from '@/strings.ai';
-import { Badge, Button, Card, Icon } from '@/ui';
+import { Badge, Button, Card, Checkbox, Icon } from '@/ui';
 import styles from './ModelsHub.module.css';
 
 export type OllamaState =
@@ -71,6 +71,7 @@ export function OllamaPanel({
   activeModel,
   useLabel,
   onUse,
+  compare,
 }: {
   entry: ProviderEntry | undefined;
   state: OllamaState;
@@ -79,6 +80,12 @@ export function OllamaPanel({
   activeModel?: string;
   useLabel: string;
   onUse: (entryId: string, model: string) => void;
+  /** "Vergleichen" per model (only with an entry: the trial question goes through it). */
+  compare?: (model: string) => {
+    checked: boolean;
+    disabled: boolean;
+    onChange: (on: boolean) => void;
+  };
 }) {
   const o = tAi.models.ollama;
   const m = tAi.models;
@@ -112,11 +119,22 @@ export function OllamaPanel({
                   </Badge>
                 ) : null}
               </span>
-              {name === activeModel || !entry ? null : (
-                <Button size="sm" onClick={() => onUse(entry.id, name)}>
-                  {useLabel}
-                </Button>
-              )}
+              <span className={styles.rowActions}>
+                {entry && compare ? (
+                  <Checkbox
+                    tone="neutral"
+                    label={m.compare.pick}
+                    checked={compare(name).checked}
+                    disabled={compare(name).disabled}
+                    onChange={(e) => compare(name).onChange(e.currentTarget.checked)}
+                  />
+                ) : null}
+                {name === activeModel || !entry ? null : (
+                  <Button size="sm" onClick={() => onUse(entry.id, name)}>
+                    {useLabel}
+                  </Button>
+                )}
+              </span>
             </li>
           ))}
         </ul>

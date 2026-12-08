@@ -50,7 +50,7 @@ function deps(providers: ProviderEntry[], over: Partial<LocalDeps> = {}) {
     config: async () => ({ v: 2, providers }) as AiConfig,
     fetch: fetchSpy as unknown as typeof fetch,
     builtinReady: async () => false,
-    builtinLoad: async () => true,
+    builtinSection: (run) => run(),
     generate: async () => ' built-in answer ',
     builtinTemplate: () => LOCAL_MODELS[0],
     ...over,
@@ -165,7 +165,7 @@ describe('the built-in route', () => {
   it('a model that cannot be loaded is an error, not a reason to ask a cloud model', async () => {
     const { d, fetchSpy } = deps([cloud('anthropic')], {
       builtinReady: async () => true,
-      builtinLoad: async () => false,
+      builtinSection: async () => undefined,
     });
     const m = (await findLocalMailModel(d))!;
     await expect(m.complete('s', 'u')).rejects.toMatchObject({ code: 'no-model' });

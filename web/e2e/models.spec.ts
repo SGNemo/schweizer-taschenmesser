@@ -118,3 +118,26 @@ test('too little free space: the consent says so and cannot be confirmed', async
   await expect(page.getByTestId('local-consent-short')).toContainText('Zu wenig Platz');
   await expect(page.getByTestId('local-consent-confirm')).toBeDisabled();
 });
+
+test('compare two installed models and ask both the trial question', async ({ page }) => {
+  await pose(page, 'ready');
+  await ready(page, '/models');
+  await expect(page.getByTestId('models-find')).toBeVisible();
+  await download(page, FIRST.id);
+  await download(page, SECOND.id);
+
+  await page.getByTestId(`models-compare-pick-${FIRST.id}`).check();
+  await expect(page.getByTestId('models-compare-open')).toBeDisabled();
+  await page.getByTestId(`models-compare-pick-${SECOND.id}`).check();
+  await page.getByTestId('models-compare-open').click();
+
+  const panel = page.getByTestId('models-compare');
+  await expect(panel.getByRole('listitem')).toHaveCount(2);
+  await page.getByTestId('models-trial-ask').click();
+  // One after another: both answers arrive, each with its time.
+  for (const id of [FIRST.id, SECOND.id]) {
+    await expect(page.getByTestId(`models-compare-answer-builtin:${id}`)).toContainText(' s');
+  }
+  await page.getByTestId('models-compare-back').click();
+  await expect(page.getByTestId('models-compare-bar')).toBeVisible();
+});

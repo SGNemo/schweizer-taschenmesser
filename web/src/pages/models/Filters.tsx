@@ -1,7 +1,8 @@
 import type { CatalogueModel } from '@/core/ai/local/catalogue';
 import type { Fit } from '@/core/ai/local/fit';
 import { tAi } from '@/strings.ai';
-import { Chip, Chips, Switch } from '@/ui';
+import { useState } from 'react';
+import { Chip, Chips, Icon, Switch } from '@/ui';
 import styles from './ModelsHub.module.css';
 
 export type SizeFilter = 'all' | 'small' | 'medium' | 'large';
@@ -67,7 +68,16 @@ function Group<T extends string>({
   );
 }
 
-/** The filters of "Finden": one single choice per group, and the "Nur passende" switch on its own row. */
+/** How many filters differ from `NO_FILTERS`. */
+export function activeFilters(f: ModelFilters): number {
+  return (Object.keys(NO_FILTERS) as (keyof ModelFilters)[]).filter((k) => f[k] !== NO_FILTERS[k])
+    .length;
+}
+
+/**
+ * The filters of "Finden", folded under one summary that counts the active ones (closed at first: nine
+ * models need no filter to be seen). Inside: one single choice per group, "Nur passende" on its own row.
+ */
 export function Filters({
   value,
   onChange,
@@ -77,47 +87,59 @@ export function Filters({
 }) {
   const m = tAi.models;
   const f = m.filter;
+  const [open, setOpen] = useState(false);
+  const active = activeFilters(value);
   return (
-    <div className={styles.filters} data-testid="models-filters">
-      <Group<SizeFilter>
-        label={f.size}
-        value={value.size}
-        options={[
-          { value: 'all', label: f.all },
-          { value: 'small', label: f.sizeSmall },
-          { value: 'medium', label: f.sizeMedium },
-          { value: 'large', label: f.sizeLarge },
-        ]}
-        onChange={(size) => onChange({ ...value, size })}
-      />
-      <Group<PurposeFilter>
-        label={f.purpose}
-        value={value.purpose}
-        options={[
-          { value: 'all', label: f.all },
-          { value: 'chat', label: m.purpose.chat! },
-          { value: 'entry', label: m.purpose.entry! },
-          { value: 'light', label: m.purpose.light! },
-        ]}
-        onChange={(purpose) => onChange({ ...value, purpose })}
-      />
-      <Group<GermanFilter>
-        label={f.german}
-        value={value.german}
-        options={[
-          { value: 'all', label: f.all },
-          { value: 'good', label: m.german.good! },
-          { value: 'ok', label: m.german.ok! },
-        ]}
-        onChange={(german) => onChange({ ...value, german })}
-      />
-      <div className={styles.filterSwitch}>
-        <Switch
-          label={f.fitsOnly}
-          checked={value.fitsOnly}
-          onChange={(fitsOnly) => onChange({ ...value, fitsOnly })}
+    <details
+      className={styles.filterFold}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+      data-testid="models-filters"
+    >
+      <summary aria-expanded={open}>
+        {active > 0 ? f.active(active) : f.title}
+        <Icon name="chevronDown" size={16} />
+      </summary>
+      <div className={styles.filters}>
+        <Group<SizeFilter>
+          label={f.size}
+          value={value.size}
+          options={[
+            { value: 'all', label: f.all },
+            { value: 'small', label: f.sizeSmall },
+            { value: 'medium', label: f.sizeMedium },
+            { value: 'large', label: f.sizeLarge },
+          ]}
+          onChange={(size) => onChange({ ...value, size })}
         />
+        <Group<PurposeFilter>
+          label={f.purpose}
+          value={value.purpose}
+          options={[
+            { value: 'all', label: f.all },
+            { value: 'chat', label: m.purpose.chat! },
+            { value: 'entry', label: m.purpose.entry! },
+            { value: 'light', label: m.purpose.light! },
+          ]}
+          onChange={(purpose) => onChange({ ...value, purpose })}
+        />
+        <Group<GermanFilter>
+          label={f.german}
+          value={value.german}
+          options={[
+            { value: 'all', label: f.all },
+            { value: 'good', label: m.german.good! },
+            { value: 'ok', label: m.german.ok! },
+          ]}
+          onChange={(german) => onChange({ ...value, german })}
+        />
+        <div className={styles.filterSwitch}>
+          <Switch
+            label={f.fitsOnly}
+            checked={value.fitsOnly}
+            onChange={(fitsOnly) => onChange({ ...value, fitsOnly })}
+          />
+        </div>
       </div>
-    </div>
+    </details>
   );
 }

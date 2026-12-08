@@ -85,6 +85,27 @@ describe('download pause and resume', () => {
   });
 });
 
+describe('busy across a download and a load', () => {
+  it('shows the load once a download ends while the load still runs', async () => {
+    await install({ stepMs: 5, models: [{ file: A.file, bytes: A.bytes }] });
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const realLoad = fake.load.bind(fake);
+    fake.load = async (file, opts) => {
+      await gate;
+      return realLoad(file, opts);
+    };
+    const downloading = useLocalModel.getState().download(B);
+    const loading = useLocalModel.getState().load(A.file);
+    expect(useLocalModel.getState().busy).toBe('download');
+    await downloading;
+    expect(useLocalModel.getState().busy).toBe('load');
+    release();
+    expect(await loading).toBe(true);
+    expect(useLocalModel.getState().busy).toBeUndefined();
+  });
+});
+
 describe('ensureLoaded', () => {
   it('loads another file than the one that is loaded', async () => {
     await install({
@@ -114,5 +135,39 @@ describe('ensureLoaded', () => {
     const [seenA, seenB] = await Promise.all([section(A.file), section(B.file)]);
     expect(seenA).toBe(A.file);
     expect(seenB).toBe(B.file);
+  });
+
+  it('withLocalModel with force loads even with "Automatisch laden" off', async () => {
+    await install({ models: [{ file: A.file, bytes: A.bytes }] });
+    writeLocalPrefs({ file: A.file, first: true, autoLoad: false, gpu: true });
+    expect(await withLocalModel(A.file, async () => 'plain')).toBeUndefined();
+    expect(await withLocalModel(A.file, async () => 'forced', undefined, true)).toBe('forced');
+  });
+
+  it('withLocalModel loads nothing for a section cancelled while it waited', async () => {
+    await install({
+      models: [
+        { file: A.file, bytes: A.bytes },
+        { file: B.file, bytes: B.bytes },
+      ],
+    });
+    const stop = new AbortController();
+    const first = withLocalModel(A.file, async () => {
+      stop.abort();
+      return 'a';
+    });
+    let ran = false;
+    const second = withLocalModel(
+      B.file,
+      async () => {
+        ran = true;
+        return 'b';
+      },
+      stop.signal,
+    );
+    expect(await first).toBe('a');
+    expect(await second).toBeUndefined();
+    expect(ran).toBe(false);
+    expect((await fake.status()).loaded?.file).toBe(A.file);
   });
 });
