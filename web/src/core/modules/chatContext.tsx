@@ -18,8 +18,9 @@ import { now } from '@/core/time/now';
 import { lazyComponent } from './lazy';
 import type { ChatContextSource, ChatProposalProps, ModuleManifest } from './types';
 
-/** Never chat context, whatever a manifest says. */
-export const CHAT_CONTEXT_NEVER: readonly string[] = ['accounts'];
+import { CHAT_CONTEXT_NEVER } from './chatContextNever';
+
+export { CHAT_CONTEXT_NEVER };
 
 /** The manifests that offer chat context (never the vault). */
 export function chatContextManifests(manifests: readonly ModuleManifest[]): ModuleManifest[] {

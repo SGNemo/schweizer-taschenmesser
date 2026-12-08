@@ -3,10 +3,10 @@ import type { SystemStrings } from '@/strings.system';
 
 export const system: SystemStrings = {
   title: 'System info',
-  lead: 'What’s inside this computer and how busy is it? The values are only shown: nothing is saved or sent.',
+  lead: 'What’s inside this computer and how busy is it? The values refresh every 3 seconds; the lines show the last 5 minutes. Windows only gives the processor’s temperature with admin rights or extra drivers.',
   loading: 'Reading values …',
   failed: 'The values couldn’t be read.',
-  refresh: 'Updated every 3 seconds.',
+  now: 'Load',
   refreshNow: 'Refresh now',
   system: 'System',
   os: 'Operating system',
@@ -54,8 +54,6 @@ export const system: SystemStrings = {
   audio: 'Audio',
   audioOut: (n: string) => `Output: ${n}`,
   audioIn: (n: string) => `Input: ${n}`,
-  cpuTemp: 'CPU temperature',
-  cpuTempGap: 'not available – Windows only provides it with admin rights or extra drivers',
   adapters: 'Network',
   adapterKind: {
     ethernet: 'Cable',
@@ -84,4 +82,12 @@ export const system: SystemStrings = {
   sparkRam: 'Memory use over the last 5 minutes',
   sparkNet: 'Download rate over the last 5 minutes',
   batteryTile: 'Battery',
+  copyAll: 'Copy all',
+  copied: 'Copied.',
+  copyFailed: 'That couldn’t be copied.',
+  osTile: 'System',
+  displayTile: 'Display',
+  boardValue: (board: string | null, bios: string | null) =>
+    [board, bios && !/bios/i.test(bios) ? `BIOS ${bios}` : bios].filter(Boolean).join(' · '),
+  uptimeLine: (up: string, boot: string) => `${up} · since ${boot}`,
 };

@@ -163,10 +163,17 @@ export function ThreadView({
     [profileId],
   );
   const localStatus = useLocalModel((st) => st.status);
+  const localError = useLocalModel((st) => st.error);
   useEffect(() => {
     if (profileId) void useLocalModel.getState().refresh();
   }, [profileId]);
-  const gate = gateOf(profileId, getPlatform().localModel.supported, localStatus, profileRow);
+  const gate = gateOf(
+    profileId,
+    getPlatform().localModel.supported,
+    localStatus,
+    profileRow,
+    localError,
+  );
 
   useEffect(
     () => () => {
@@ -624,8 +631,8 @@ export function ThreadView({
       ) : null}
 
       {gate.kind === 'missing' || gate.kind === 'no-runtime' ? (
-        <div className={styles.usage} role="status" data-testid="chat-profile-readonly">
-          <p id="chat-profile-readonly">
+        <div className={styles.usage} data-testid="chat-profile-readonly">
+          <p id="chat-profile-readonly" role="status">
             {gate.kind === 'missing' ? tChat.profile.missing : tChat.profile.noRuntime}
           </p>
           {onNewChat ? <Button onClick={onNewChat}>{tChat.profile.newWithout}</Button> : null}
@@ -646,7 +653,9 @@ export function ThreadView({
             value={text}
             rows={2}
             disabled={readOnly}
-            {...(readOnly ? { 'aria-describedby': 'chat-profile-readonly' } : {})}
+            {...(gate.kind === 'missing' || gate.kind === 'no-runtime'
+              ? { 'aria-describedby': 'chat-profile-readonly' }
+              : {})}
             data-chat-composer
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
@@ -1242,7 +1251,7 @@ function EngineChoice({ thread, empty }: { thread: Stored<Thread>; empty: boolea
       engine: 'local',
       profileId: profile.id,
       localModel: profile.baseModel,
-      // The vault is never a choice, whatever a profile holds.
+      // Defence in depth: the profile schema already refuses the vault; a chat never takes it, whatever a row holds.
       contextModules: profile.contextModules.filter((id) => !CHAT_CONTEXT_NEVER.includes(id)),
       contextOptions: profile.contextOptions ? { ...profile.contextOptions } : undefined,
     });

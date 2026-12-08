@@ -34,4 +34,13 @@ describe('toast position', () => {
     expect(MAX_TOASTS).toBe(1);
     expect(block('.toasts')).toContain('z-index: var(--z-toast)');
   });
+
+  it('the page keeps room for a shown toast, so nothing of it stays under one (`--toast-space`)', () => {
+    const shell = readFileSync(new URL('../layout/AppShell.module.css', import.meta.url), 'utf8');
+    // Phone and desktop padding of the scroller, both cockpit variants: at least the toast's room.
+    expect(shell.match(/var\(--toast-space, 0px\)/g)?.length).toBeGreaterThanOrEqual(5);
+    expect(shell).toContain('scroll-padding-bottom: var(--toast-space, 0px)');
+    const global = readFileSync(new URL('./global.css', import.meta.url), 'utf8');
+    expect(global).toContain('scroll-padding-bottom: var(--toast-space, 0px)');
+  });
 });

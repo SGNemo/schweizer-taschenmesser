@@ -24,21 +24,25 @@ export function createLocalStage(): LocalStage {
       const writable = writableModules(ctx.manifests);
       if (!entry || writable.length === 0) return undefined;
       try {
-        return await withLocalModel(undefined, async () => {
-          if (ctx.signal?.aborted) return undefined;
-          const prompt = formatChat(
-            entry.template,
-            systemPrompt(writable),
-            userMessage(text, ctx.today),
-          );
-          const result = await getPlatform().localModel.generate(
-            { prompt, grammar: buildGrammar(writable), maxTokens: MAX_TOKENS },
-            { signal: ctx.signal },
-          );
-          if (result.stop !== 'done') return undefined;
-          recordLocalSpeed(entry.file, result);
-          return parseAnswer(result.text);
-        });
+        return await withLocalModel(
+          undefined,
+          async () => {
+            if (ctx.signal?.aborted) return undefined;
+            const prompt = formatChat(
+              entry.template,
+              systemPrompt(writable),
+              userMessage(text, ctx.today),
+            );
+            const result = await getPlatform().localModel.generate(
+              { prompt, grammar: buildGrammar(writable), maxTokens: MAX_TOKENS },
+              { signal: ctx.signal },
+            );
+            if (result.stop !== 'done') return undefined;
+            recordLocalSpeed(entry.file, result);
+            return parseAnswer(result.text);
+          },
+          ctx.signal,
+        );
       } catch {
         return undefined;
       }

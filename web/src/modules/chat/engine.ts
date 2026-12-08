@@ -383,22 +383,27 @@ async function generateLocal(
   opts: ReplyOptions,
   sampling?: LocalSampling,
 ): Promise<{ ok: true; answer: EngineAnswer } | ReplyFailure> {
-  const result = await withLocalModel(entry.file, async () => {
-    if (opts.signal?.aborted) return 'aborted' as const;
-    const generated = await getPlatform().localModel.generate(
-      {
-        prompt,
-        // A module's answer format (a plan over many days) needs more room; the context window still holds it.
-        maxTokens: instructed ? MAX_TOKENS_LOCAL_CONTEXT : MAX_TOKENS_LOCAL,
-        // „Genau“ and every chat without a profile: no `sampling` key at all (today's greedy answer).
-        ...(sampling ? { sampling } : {}),
-      },
-      { signal: opts.signal, onToken: opts.onToken },
-    );
-    if (generated.stop === 'cancelled') return 'aborted' as const;
-    recordLocalSpeed(entry.file, generated);
-    return generated;
-  });
+  const result = await withLocalModel(
+    entry.file,
+    async () => {
+      if (opts.signal?.aborted) return 'aborted' as const;
+      const generated = await getPlatform().localModel.generate(
+        {
+          prompt,
+          // A module's answer format (a plan over many days) needs more room; the context window still holds it.
+          maxTokens: instructed ? MAX_TOKENS_LOCAL_CONTEXT : MAX_TOKENS_LOCAL,
+          // „Genau“ and every chat without a profile: no `sampling` key at all (today's greedy answer).
+          ...(sampling ? { sampling } : {}),
+        },
+        { signal: opts.signal, onToken: opts.onToken },
+      );
+      if (generated.stop === 'cancelled') return 'aborted' as const;
+      recordLocalSpeed(entry.file, generated);
+      return generated;
+    },
+    opts.signal,
+  );
+  if (!result && opts.signal?.aborted) return { ok: false, error: 'aborted' };
   if (!result) return { ok: false, error: 'local-unavailable' };
   if (result === 'aborted') return { ok: false, error: 'aborted' };
   return {

@@ -144,33 +144,40 @@ describe('LocalModelSection', () => {
     expect(screen.queryByTestId('local-suggestions')).toBeNull();
   });
 
-  it('locks the download of a model without a pinned checksum', async () => {
+  it('never suggests a model without a pinned checksum', async () => {
     install();
-    render(<LocalModelSection models={[unpinned]} />);
-    expect(await screen.findByTestId('local-download-unpinned')).toBeDisabled();
-    expect(screen.getByText(l.noChecksum)).toBeInTheDocument();
+    render(<LocalModelSection models={[unpinned, pinned]} />);
+    expect(await screen.findByTestId('local-next-download-test-model')).toBeInTheDocument();
+    expect(screen.queryByTestId('local-next-download-unpinned')).toBeNull();
+  });
+
+  it('lists no models of its own: the models page does', async () => {
+    install();
+    render(<LocalModelSection models={[pinned]} />);
+    expect(await screen.findByTestId('local-open-models')).toBeInTheDocument();
+    expect(screen.queryByTestId('local-models')).toBeNull();
   });
 
   it('downloads only after consent that shows size, source and checksum', async () => {
     const fake = install();
     const user = userEvent.setup();
     render(<LocalModelSection models={[pinned]} />);
-    await user.click(await screen.findByTestId('local-download-test-model'));
+    await user.click(await screen.findByTestId('local-next-download-test-model'));
     const facts = await screen.findByTestId('local-consent');
     expect(facts).toHaveTextContent(`huggingface.co/${pinned.repo}`);
     expect(facts).toHaveTextContent(pinned.sha256!);
     expect(fake.downloads).toEqual([]); // nothing before the click
     await user.click(screen.getByTestId('local-consent-confirm'));
     await waitFor(() => expect(fake.downloads).toEqual([pinned.file]));
-    expect(await screen.findByRole('button', { name: l.remove })).toBeInTheDocument();
+    expect(await screen.findByText(l.next.ready)).toBeInTheDocument();
   });
 
-  it('uses a downloaded model, loads and unloads it', async () => {
+  it('loads and unloads the chosen model', async () => {
     install({ models: [{ file: pinned.file, bytes: pinned.bytes }] });
+    const { writeLocalPrefs } = await import('@/core/ai/local/prefs');
+    writeLocalPrefs({ file: pinned.file });
     const user = userEvent.setup();
     render(<LocalModelSection models={[pinned]} />);
-    await user.click(await screen.findByRole('button', { name: l.use }));
-    expect(getLocalPrefs().file).toBe(pinned.file);
     await user.click(await screen.findByTestId('local-load'));
     await user.click(await screen.findByRole('button', { name: l.unload }));
     expect(await screen.findByText(l.notLoaded)).toBeInTheDocument();
@@ -180,9 +187,9 @@ describe('LocalModelSection', () => {
     install({ downloadError: 'checksum' });
     const user = userEvent.setup();
     render(<LocalModelSection models={[pinned]} />);
-    await user.click(await screen.findByTestId('local-download-test-model'));
+    await user.click(await screen.findByTestId('local-next-download-test-model'));
     await user.click(await screen.findByTestId('local-consent-confirm'));
     expect(await screen.findByTestId('local-error')).toHaveTextContent(l.errors.checksum!);
-    expect(screen.queryByRole('button', { name: l.remove })).toBeNull();
+    expect(screen.queryByText(l.next.ready)).toBeNull();
   });
 });

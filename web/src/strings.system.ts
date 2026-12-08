@@ -8,10 +8,11 @@ import type { Shape } from '@/core/i18n/shape';
  */
 export const deSystem = {
   title: 'Systeminfo',
-  lead: 'Was steckt in diesem Computer und wie ausgelastet ist er? Die Werte werden nur angezeigt: nichts wird gespeichert oder gesendet.',
+  lead: 'Was steckt in diesem Computer und wie ausgelastet ist er? Die Werte kommen alle 3 Sekunden neu; die Linien zeigen die letzten 5 Minuten. Die Temperatur des Prozessors gibt Windows nur mit Administratorrechten oder Zusatztreibern heraus.',
   loading: 'Werte werden gelesen …',
   failed: 'Die Werte konnten nicht gelesen werden.',
-  refresh: 'Alle 3 Sekunden aktualisiert.',
+  /** D1: the heading over the live tiles. */
+  now: 'Auslastung',
   refreshNow: 'Jetzt aktualisieren',
   system: 'System',
   os: 'Betriebssystem',
@@ -63,9 +64,6 @@ export const deSystem = {
   audio: 'Audio',
   audioOut: (n: string) => `Ausgabe: ${n}`,
   audioIn: (n: string) => `Eingabe: ${n}`,
-  cpuTemp: 'CPU-Temperatur',
-  cpuTempGap:
-    'nicht verfügbar – Windows gibt sie nur mit Administratorrechten oder Zusatztreibern heraus',
   adapters: 'Netzwerk',
   adapterKind: {
     ethernet: 'Kabel',
@@ -94,6 +92,15 @@ export const deSystem = {
   sparkRam: 'Speicherbelegung der letzten 5 Minuten',
   sparkNet: 'Empfangsrate der letzten 5 Minuten',
   batteryTile: 'Akku',
+  /** D1: the hardware as icon tiles, copied as text in one go. */
+  copyAll: 'Alles kopieren',
+  copied: 'Kopiert.',
+  copyFailed: 'Das ließ sich nicht kopieren.',
+  osTile: 'System',
+  displayTile: 'Bildschirm',
+  boardValue: (board: string | null, bios: string | null) =>
+    [board, bios && !/bios/i.test(bios) ? `BIOS ${bios}` : bios].filter(Boolean).join(' · '),
+  uptimeLine: (up: string, boot: string) => `${up} · seit ${boot}`,
 } as const;
 
 /** Shape of these texts in every language. */

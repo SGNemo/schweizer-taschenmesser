@@ -218,3 +218,79 @@
   margin: 0;
   padding-inline-start: var(--space-5);
 }
+
+/* Compare: the choice bar under the tabs, then the chosen models as columns (one column on a phone). */
+.compareBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.compareBar > span {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.backButton {
+  align-self: flex-start;
+}
+.compareGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.compareFacts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+.compareFacts dt {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.compareFacts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: auto;
+}
+.answerText {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Filters fold away under one summary: "Finden" opens on the models, not on twelve chips. */
+.filterFold summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch);
+  cursor: pointer;
+  list-style: none;
+}
+.filterFold summary::-webkit-details-marker {
+  display: none;
+}
+.filterFold summary svg {
+  transition: transform var(--dur) var(--ease);
+}
+.filterFold[open] summary svg {
+  transform: rotate(180deg);
+}
+.filterFold[open] > .filters {
+  margin-top: var(--space-2);
+}
+.rowActions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}

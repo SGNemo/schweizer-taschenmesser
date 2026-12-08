@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { EFFORTS } from '@/core/ai/providers/types';
-import { CHAT_CONTEXT_NEVER } from '@/core/modules/chatContext';
+import { CHAT_CONTEXT_NEVER } from '@/core/modules/chatContextNever';
 
 /** Which engine answers a chat: the built-in local model or the configured providers (router). */
 export const engineSchema = z.enum(['local', 'router']);

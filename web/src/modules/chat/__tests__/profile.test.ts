@@ -15,6 +15,7 @@ import { setNow } from '@/core/time/now';
 import { addQuestion, generateReply } from '../engine';
 import {
   fitProfile,
+  gateOf,
   profileGate,
   profileParamsError,
   samplingOf,
@@ -147,6 +148,15 @@ describe('profile data', () => {
     expect(await profileGate({ profileId: 'other-pc' })).toEqual({ kind: 'missing' });
     setPlatform(createWebPlatform());
     expect(await profileGate({ profileId: p.id })).toEqual({ kind: 'no-runtime' });
+  });
+
+  it('the screen gate: loading until known, an unreadable status counts as no runtime', () => {
+    const status = { models: [], devices: [] };
+    expect(gateOf('p', true, undefined, undefined)).toEqual({ kind: 'loading' });
+    expect(gateOf('p', true, undefined, undefined, 'ipc')).toEqual({ kind: 'no-runtime' });
+    expect(gateOf('p', false, status, null)).toEqual({ kind: 'no-runtime' });
+    expect(gateOf('p', true, status, null)).toEqual({ kind: 'missing' });
+    expect(gateOf(undefined, true, status, null)).toEqual({ kind: 'none' });
   });
 });
 

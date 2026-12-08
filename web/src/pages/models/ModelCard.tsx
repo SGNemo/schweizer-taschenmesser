@@ -3,8 +3,7 @@ import { isVerifiable, modelCardUrl, type CatalogueModel } from '@/core/ai/local
 import { estimatedSpeed, type DeviceFacts, type Fit } from '@/core/ai/local/fit';
 import { numberFormat } from '@/core/i18n/format';
 import { tAi } from '@/strings.ai';
-import { t } from '@/strings';
-import { Badge, Button, Card, Dialog, HelpHint, Icon, Progress, type IconName } from '@/ui';
+import { Badge, Button, Card, Checkbox, Dialog, Icon, Progress, type IconName } from '@/ui';
 import { gbNumber, gib } from './format';
 import styles from './ModelsHub.module.css';
 
@@ -62,6 +61,8 @@ export interface ModelCardProps {
   onDiscard: () => void;
   onUse: () => void;
   onRemove: () => void;
+  /** "Vergleichen": ticked when chosen; `disabled` once the comparison is full. */
+  compare?: { checked: boolean; disabled: boolean; onChange: (on: boolean) => void };
 }
 
 export function ModelCard(p: ModelCardProps) {
@@ -115,10 +116,7 @@ export function ModelCard(p: ModelCardProps) {
         <li>
           {c.size(gib(model.bytes))} · {c.ram(gbNumber(model.ramGb))}
         </li>
-        <li>
-          {m.germanLabel(m.german[model.german] ?? model.german)}{' '}
-          <HelpHint text={m.germanHint} label={t.help.label} />
-        </li>
+        <li>{m.germanLabel(m.german[model.german] ?? model.german)}</li>
         {speed ? <li>{speed}</li> : null}
         {fitHint ? <li>{fitHint}</li> : null}
       </ul>
@@ -143,6 +141,17 @@ export function ModelCard(p: ModelCardProps) {
           huggingface.co/{model.repo} · {model.file}
         </p>
       </details>
+
+      {p.compare ? (
+        <Checkbox
+          tone="neutral"
+          label={m.compare.pick}
+          checked={p.compare.checked}
+          disabled={p.compare.disabled}
+          onChange={(e) => p.compare?.onChange(e.currentTarget.checked)}
+          data-testid={`models-compare-pick-${model.id}`}
+        />
+      ) : null}
 
       {p.errorText ? (
         <p className={styles.error} role="alert" data-testid="models-card-error">

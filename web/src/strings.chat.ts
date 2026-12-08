@@ -58,7 +58,7 @@ export const deChat = {
     missing:
       'Das Profil dieses Chats ist nicht auf diesem Gerät. Du kannst den Chat lesen oder einen neuen ohne Profil beginnen.',
     modelMissing: (model: string) =>
-      `Das Basismodell des Profils (${model}) ist auf diesem PC nicht geladen.`,
+      `Das Basismodell des Profils (${model}) ist auf diesem PC nicht heruntergeladen.`,
     openModels: 'Modelle öffnen',
     modelsLocked: 'Dieser Chat nutzt ein Profil. Für ein anderes Modell beginne einen neuen Chat.',
   },
@@ -268,8 +268,8 @@ export const deChat = {
     'local-unavailable':
       'Das lokale Modell ist nicht bereit. Lade es unter Einstellungen → KI → Lokales Modell.',
     'profile-no-runtime': 'Profile laufen in der PC-App.',
-    'profile-missing': 'Das Profil dieses Chats gibt es auf diesem Gerät nicht.',
-    'profile-model-missing': 'Das Basismodell des Profils ist auf diesem PC nicht geladen.',
+    'profile-missing': 'Das Profil dieses Chats ist nicht auf diesem Gerät.',
+    'profile-model-missing': 'Das Basismodell des Profils ist auf diesem PC nicht heruntergeladen.',
     'profile-params': 'Ein Wert des Profils liegt außerhalb des erlaubten Bereichs.',
     auth: 'Der Anbieter hat den Schlüssel abgelehnt.',
     'rate-limit': 'Der Anbieter bremst gerade. Versuche es gleich noch einmal.',

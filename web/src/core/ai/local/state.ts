@@ -73,7 +73,8 @@ export const useLocalModel = create<LocalModelState>((set, get) => ({
     } finally {
       downloadAbort = undefined;
       pausing = false;
-      set({ busy: undefined, downloadFile: undefined, progress: undefined });
+      // A load that started while the download ran owns `busy` from here on (it left it alone).
+      set({ busy: loading ? 'load' : undefined, downloadFile: undefined, progress: undefined });
       await get().refresh();
     }
   },
@@ -118,10 +119,11 @@ export const useLocalModel = create<LocalModelState>((set, get) => ({
         set({ error: codeOf(e) });
         return false;
       } finally {
-        if (get().busy !== 'download') set({ busy: undefined });
-        await get().refresh();
+        // Cleared before the refresh: a download ending meanwhile must not hand `busy` to a finished load.
         loading = undefined;
         loadingFile = undefined;
+        if (get().busy !== 'download') set({ busy: undefined });
+        await get().refresh();
       }
     })();
     return loading;
@@ -175,22 +177,30 @@ export async function ensureLoaded(file?: string): Promise<boolean> {
 /**
  * Runs `run` with `file` (default: the chosen model) loaded, one section after another: another
  * caller cannot swap the model between this load and this generate. `undefined` without calling
- * `run` when the model cannot be loaded.
+ * `run` when the model cannot be loaded, or when `signal` aborted while the section waited its turn
+ * (then nothing is loaded for it). `force` loads even with "Automatisch laden" off (a click that
+ * asks for exactly this model).
  */
 export function withLocalModel<T>(
   file: string | undefined,
   run: () => Promise<T>,
+  signal?: AbortSignal,
+  force = false,
 ): Promise<T | undefined> {
-  const section = tail.then(async () => ((await loadIfNeeded(file)) ? await run() : undefined));
+  const section = tail.then(async () => {
+    if (signal?.aborted) return undefined;
+    if (!(await loadIfNeeded(file, force)) || signal?.aborted) return undefined;
+    return await run();
+  });
   tail = section.catch(() => undefined);
   return section;
 }
 
-async function loadIfNeeded(file?: string): Promise<boolean> {
+async function loadIfNeeded(file?: string, force = false): Promise<boolean> {
   const prefs = getLocalPrefs();
   const target = file ?? prefs.file;
   const status = await getPlatform().localModel.status();
   if (status.loaded?.file === target) return true;
-  if (!prefs.autoLoad) return false;
+  if (!prefs.autoLoad && !force) return false;
   return useLocalModel.getState().load(target);
 }

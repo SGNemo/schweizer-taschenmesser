@@ -115,9 +115,11 @@ export function gateOf(
   supported: boolean,
   status: LocalModelStatus | undefined,
   profile: Stored<Profile> | null | undefined,
+  /** The store could not read the status: counts as no runtime, as in `hasLocalRuntime`. */
+  statusError?: string,
 ): ProfileGate | { kind: 'loading' } {
   if (!profileId) return { kind: 'none' };
-  if (!supported || status?.unavailable) return { kind: 'no-runtime' };
+  if (!supported || status?.unavailable || (!status && statusError)) return { kind: 'no-runtime' };
   if (!status || profile === undefined) return { kind: 'loading' };
   return profile ? { kind: 'ready', profile } : { kind: 'missing' };
 }

@@ -19,6 +19,8 @@ import { STABLE_RELEASE_PAGE } from '@/core/update/github';
 import { useUiStore } from '@/stores/ui';
 import { tAi } from '@/strings.ai';
 import { Button, Card, EmptyState, Icon, PageHeader, Segmented, SkeletonRows } from '@/ui';
+import { ComparePanel } from './ComparePanel';
+import { builtinKey, MAX_COMPARE, ollamaKey, toggleKey, type CompareItem } from './compare';
 import { ConsentDialog } from './ConsentDialog';
 import { DeviceStrip } from './DeviceStrip';
 import { Filters, NO_FILTERS, passes, type ModelFilters } from './Filters';
@@ -83,6 +85,9 @@ export function ModelsHub({ back, activeChoice, useLabel, onUse }: ModelsHubProp
   const [asking, setAsking] = useState<CatalogueModel & { sha256: string }>();
   /** The file the last action of this page was about: its failure shows on that card. */
   const [actionFile, setActionFile] = useState<string>();
+  /** Models chosen to compare (`compare.ts` keys), in the order they were ticked. */
+  const [picked, setPicked] = useState<string[]>([]);
+  const [comparing, setComparing] = useState(false);
 
   useEffect(() => {
     void refresh();
@@ -176,6 +181,32 @@ export function ModelsHub({ back, activeChoice, useLabel, onUse }: ModelsHubProp
     toast(m.used(model));
   }
 
+  const ollamaModels = ollama.state.phase === 'found' ? ollama.state.models : [];
+  const compareItems: CompareItem[] = picked.flatMap((key): CompareItem[] => {
+    const model = catalogue.find((x) => builtinKey(x.id) === key);
+    if (model) return [{ kind: 'builtin', key, model, installed: installed.has(model.file) }];
+    const name = ollamaModels.find((x) => ollamaKey(x) === key);
+    return name && ollamaEntry ? [{ kind: 'ollama', key, entry: ollamaEntry, model: name }] : [];
+  });
+  const full = compareItems.length >= MAX_COMPARE;
+  // An Ollama model that vanished (Ollama stopped) can leave fewer than two: back to the list, once.
+  if (comparing && compareItems.length < 2) setComparing(false);
+  const pick = (key: string) => {
+    const checked = compareItems.some((x) => x.key === key);
+    return {
+      checked,
+      disabled: !checked && full,
+      onChange: (on: boolean) =>
+        setPicked(
+          toggleKey(
+            compareItems.map((x) => x.key),
+            key,
+            on,
+          ),
+        ),
+    };
+  };
+
   const busyLabel = downloading ? findModelByFile(downloading)?.label : undefined;
 
   const card = (model: CatalogueModel) => {
@@ -214,6 +245,7 @@ export function ModelsHub({ back, activeChoice, useLabel, onUse }: ModelsHubProp
           setActionFile(model.file);
           void remove(model.file);
         }}
+        compare={pick(builtinKey(model.id))}
       />
     );
   };
@@ -248,53 +280,96 @@ export function ModelsHub({ back, activeChoice, useLabel, onUse }: ModelsHubProp
         </p>
       ) : null}
 
-      <Segmented<Tab>
-        label={m.title}
-        value={current}
-        options={[
-          { value: 'find', label: m.tabs.find },
-          { value: 'installed', label: m.tabs.installed(installedCount) },
-        ]}
-        onChange={setTab}
-      />
-
-      {!status ? (
-        <SkeletonRows />
-      ) : current === 'find' ? (
-        <section className={styles.section} aria-label={m.tabs.find} data-testid="models-find">
-          <Filters value={filters} onChange={setFilters} />
-          {shown.length === 0 ? (
-            <EmptyState title={m.filter.none}>
-              <Button onClick={() => setFilters(NO_FILTERS)}>{m.filter.reset}</Button>
-            </EmptyState>
-          ) : (
-            <ul className={styles.cards}>{shown.map(card)}</ul>
-          )}
-        </section>
+      {comparing && compareItems.length >= 2 ? (
+        <ComparePanel
+          items={compareItems}
+          facts={deviceFacts}
+          fitOf={fitOf}
+          measured={prefs.speed}
+          readOnly={readOnly}
+          onBack={() => setComparing(false)}
+        />
       ) : (
-        <div className={styles.section} data-testid="models-installed">
-          <section className={styles.section} aria-labelledby="models-builtin">
-            <h2 id="models-builtin">{m.builtIn}</h2>
-            {mine.length === 0 ? (
-              <EmptyState title={m.installedEmpty.title}>
-                <p>{m.installedEmpty.body}</p>
-                <Button variant="primary" onClick={() => setTab('find')}>
-                  {m.installedEmpty.action}
-                </Button>
-              </EmptyState>
-            ) : (
-              <ul className={styles.cards}>{mine.map(card)}</ul>
-            )}
-          </section>
-          <OllamaPanel
-            entry={ollamaEntry}
-            state={ollama.state}
-            onSearch={() => void ollama.search()}
-            activeModel={activeOllama}
-            useLabel={label}
-            onUse={(entryId, model) => void applyOllama(entryId, model)}
+        <>
+          <Segmented<Tab>
+            label={m.title}
+            value={current}
+            options={[
+              { value: 'find', label: m.tabs.find },
+              { value: 'installed', label: m.tabs.installed(installedCount) },
+            ]}
+            onChange={setTab}
           />
-        </div>
+
+          {compareItems.length > 0 ? (
+            <div
+              className={styles.compareBar}
+              role="group"
+              aria-label={m.compare.title}
+              data-testid="models-compare-bar"
+            >
+              <span role="status">
+                {full
+                  ? m.compare.full(MAX_COMPARE)
+                  : compareItems.length < 2
+                    ? m.compare.needTwo
+                    : m.compare.chosen(compareItems.length, MAX_COMPARE)}
+              </span>
+              <Button
+                variant="primary"
+                disabled={compareItems.length < 2}
+                onClick={() => setComparing(true)}
+                data-testid="models-compare-open"
+              >
+                {m.compare.open}
+              </Button>
+              <Button variant="ghost" onClick={() => setPicked([])}>
+                {m.compare.clear}
+              </Button>
+            </div>
+          ) : null}
+
+          {!status ? (
+            <SkeletonRows />
+          ) : current === 'find' ? (
+            <section className={styles.section} aria-label={m.tabs.find} data-testid="models-find">
+              <Filters value={filters} onChange={setFilters} />
+              <p className={styles.muted}>{m.germanNote}</p>
+              {shown.length === 0 ? (
+                <EmptyState title={m.filter.none}>
+                  <Button onClick={() => setFilters(NO_FILTERS)}>{m.filter.reset}</Button>
+                </EmptyState>
+              ) : (
+                <ul className={styles.cards}>{shown.map(card)}</ul>
+              )}
+            </section>
+          ) : (
+            <div className={styles.section} data-testid="models-installed">
+              <section className={styles.section} aria-labelledby="models-builtin">
+                <h2 id="models-builtin">{m.builtIn}</h2>
+                {mine.length === 0 ? (
+                  <EmptyState title={m.installedEmpty.title}>
+                    <p>{m.installedEmpty.body}</p>
+                    <Button variant="primary" onClick={() => setTab('find')}>
+                      {m.installedEmpty.action}
+                    </Button>
+                  </EmptyState>
+                ) : (
+                  <ul className={styles.cards}>{mine.map(card)}</ul>
+                )}
+              </section>
+              <OllamaPanel
+                entry={ollamaEntry}
+                state={ollama.state}
+                onSearch={() => void ollama.search()}
+                activeModel={activeOllama}
+                useLabel={label}
+                onUse={(entryId, model) => void applyOllama(entryId, model)}
+                compare={(name) => pick(ollamaKey(name))}
+              />
+            </div>
+          )}
+        </>
       )}
 
       {asking ? (
