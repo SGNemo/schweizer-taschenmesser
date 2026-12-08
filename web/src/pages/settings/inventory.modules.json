@@ -50,7 +50,7 @@
       "view": {
         "type": "select",
         "label": "Ansicht",
-        "default": "list"
+        "default": "cards"
       },
       "sort": {
         "type": "select",
