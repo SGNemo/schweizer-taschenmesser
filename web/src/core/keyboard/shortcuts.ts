@@ -6,6 +6,7 @@
  *  J/K or ↓/↑       next / previous row      E                    edit the focused row (`data-row-edit`, else open it)
  *  Space            tick the focused row (`data-row-tick`)         /   focus the list search (`data-list-search`)
  *  ?                shortcut sheet           Ctrl+Z               undo the last action
+ *  Delete           delete the focused row; handled by the row itself in `ui/Patterns.tsx` (ItemRow), not here
  *  T then letter    open a tool (`TOOL_CHORDS` in `map.ts`; only tools that are on)
  *  F2 F3 F6–F10     top actions, rebindable (`map.ts`); work inside text fields too (they type nothing)
  *  F4 (settable)    voice input: hold to talk or tap, tap again to finish; Esc cancels. Works inside
