@@ -2,9 +2,16 @@
 .search {
   margin: 0 0 var(--space-4);
 }
-/* The one line of an empty gift view: on the phone the page's "⋯" menu would lie at its right edge. */
+/* The one line of an empty gift view: on the phone the page's "⋯" menu lies at its right edge (`besideContent`), so
+   the line ends before it and keeps the menu's height. */
 .giftsNone {
   margin: 0 0 var(--space-4);
+}
+@media (max-width: 899px) {
+  .giftsNone {
+    min-height: var(--touch);
+    padding-inline-end: calc(var(--touch) + var(--space-2));
+  }
 }
 /* In the narrow panel a row's actions lie under its text (the text keeps its width). */
 .rowFoot {

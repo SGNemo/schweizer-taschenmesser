@@ -156,10 +156,19 @@ function PeopleTabs({ value, onChange }: { value: PeopleView; onChange: (v: Peop
 
 // comfort-custom-row: people are tiles (ring, name, two chips; P3) and gifts are cards with a step track, not one-line rows.
 
-/** The ways to reach a person: with a birthday they carry the wish, without one they just open the app. */
+/**
+ * The ways to reach a person: with a birthday they carry the wish, without one they just open the app. Without a
+ * birthday and a number, WhatsApp would open with nobody and nothing: it is left out.
+ */
 function reachLinks(person: Person) {
   const b = !!person.birthday;
-  return congratsLinks(person, b ? tPeople.wish(person.name) : '', b ? tPeople.wishSubject : '');
+  const links = congratsLinks(
+    person,
+    b ? tPeople.wish(person.name) : '',
+    b ? tPeople.wishSubject : '',
+  );
+  const number = links.some((l) => l.id === 'tel');
+  return b || number ? links : links.filter((l) => l.id !== 'whatsapp');
 }
 
 /** How the gifts of a person stand, in words for the tile's chip: „2 Ideen“, „1 gekauft“, „1 Idee · 1 gekauft“. */
@@ -261,8 +270,8 @@ function PeopleList({
     });
   };
 
-  const tiles = (list: readonly Stored<Person>[]) => (
-    <ul className={styles.tiles} aria-label={tPeople.title}>
+  const tiles = (list: readonly Stored<Person>[], label: string = tPeople.title) => (
+    <ul className={styles.tiles} aria-label={label}>
       {list.map((p) => (
         <PersonTile
           key={p.id}
@@ -288,11 +297,13 @@ function PeopleList({
       const first = `${current.key}-01`;
       const month = formatDay(first, 'MMMM');
       const list = current.list;
+      const label =
+        current.key.slice(0, 4) === year ? month : `${month} ${current.key.slice(0, 4)}`;
       out.push({
         id: `m-${current.key}`,
-        label: current.key.slice(0, 4) === year ? month : `${month} ${current.key.slice(0, 4)}`,
+        label,
         count: list.length,
-        children: tiles(list),
+        children: tiles(list, label),
       });
     };
     for (const p of shown) {
@@ -313,7 +324,7 @@ function PeopleList({
         id: 'none',
         label: tPeople.noBirthday,
         count: none.length,
-        children: tiles(none),
+        children: tiles(none, tPeople.noBirthday),
       });
     return out;
   })();
@@ -495,9 +506,13 @@ function GiftsByOccasion({
   const pending = openGiftsWithPerson(gifts, people);
   if (pending.length === 0) return <p className={styles.giftsNone}>{tPeople.giftsNoneOpen}</p>;
   // Occasions in the order of their soonest gift (a gift without a day last), then by name; "Ohne Anlass" last.
+  // One group per occasion whatever its case („Weihnachten“, „weihnachten“); its label is the first spelling seen.
   const byOccasion = new Map<string, typeof pending>();
+  const labels = new Map<string, string>();
   for (const entry of pending) {
-    const key = entry.gift.occasion?.trim() ?? '';
+    const typed = entry.gift.occasion?.trim() ?? '';
+    const key = typed.toLocaleLowerCase();
+    if (!labels.has(key)) labels.set(key, typed);
     byOccasion.set(key, [...(byOccasion.get(key) ?? []), entry]);
   }
   const soonest = (list: typeof pending) =>
@@ -508,7 +523,8 @@ function GiftsByOccasion({
       soonest(la).localeCompare(soonest(lb)) ||
       compareText(a, b),
   );
-  const groups: GroupedListGroup[] = occasions.map(([occasion, list]) => {
+  const groups: GroupedListGroup[] = occasions.map(([key, list]) => {
+    const occasion = labels.get(key) ?? key;
     const persons: { person: Stored<Person>; gifts: Stored<Gift>[] }[] = [];
     for (const { gift, person } of list) {
       const block = persons.find((x) => x.person.id === person.id);
@@ -516,8 +532,8 @@ function GiftsByOccasion({
       else persons.push({ person, gifts: [gift] });
     }
     return {
-      // The fold state is kept by occasion: an id-safe form of its name.
-      id: `o-${occasion.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-') || 'none'}`,
+      // The fold state is kept by occasion; encoded, the id holds no space (it is an element id too).
+      id: key ? `o-${encodeURIComponent(key)}` : 'o-none',
       label: occasion || tPeople.giftsNoOccasion,
       count: list.length,
       // Columns (newspaper): the occasions stand side by side on a wide page; the people are the group's items.
