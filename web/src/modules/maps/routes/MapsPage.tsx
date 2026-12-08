@@ -205,9 +205,17 @@ function useStageHeight(min: number) {
       while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY))
         scroller = scroller.parentElement;
       const top = el.getBoundingClientRect().top + (scroller ? scroller.scrollTop : window.scrollY);
+      // The page's own spacing below the stage (the frames' bottom padding and margins), so nothing scrolls.
+      let below = 0;
+      for (let a = el.parentElement; a; a = a.parentElement) {
+        const cs = getComputedStyle(a);
+        below += (parseFloat(cs.paddingBottom) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+        if (a === scroller) break;
+        below += parseFloat(cs.marginBottom) || 0;
+      }
       const bar = document.querySelector('[data-bottom-bar]')?.getBoundingClientRect();
-      const bottom = bar && bar.height > 0 ? bar.height : 0;
-      const room = Math.round(window.innerHeight - top - bottom - 16);
+      const bottom = Math.max(below, bar && bar.height > 0 ? bar.height + 8 : 8);
+      const room = Math.floor(window.innerHeight - top - bottom);
       setHeight(Math.max(min, room));
     };
     measure();
