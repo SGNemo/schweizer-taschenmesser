@@ -30,6 +30,7 @@ export const feeds: Strings['feeds'] & FeedsStrings = {
   exported: 'OPML saved.',
   opmlTitle: 'My feeds',
   rowMenu: (name: string) => `Actions for ${name}`,
+  kinds: { articles: 'Articles', podcast: 'Podcast', video: 'Video' },
   fields: {
     url: 'Feed address',
     urlHint: 'For example example.org/feed.xml',
