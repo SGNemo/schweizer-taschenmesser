@@ -10,7 +10,17 @@ interface Way {
   title: string;
   help: string;
   to?: string;
-  action?: string;
+  action: string;
+}
+
+/** „Zum Schalter“: the BitTorrent tile below the empty state, scrolled to and its switch focused. */
+function toTorrentTile(id: string) {
+  const tile = document.getElementById(id);
+  if (!tile) return;
+  tile.scrollIntoView({ block: 'center' });
+  const toggle =
+    tile.querySelector<HTMLElement>('[role="switch"]') ?? tile.querySelector<HTMLElement>('input');
+  toggle?.focus({ preventScroll: true });
 }
 
 /**
@@ -18,7 +28,13 @@ interface Way {
  * „?“, no paragraph. Browser and phone lead to their module; BitTorrent is switched on in its tile below. Pasting an
  * address is the quiet fourth way, in the head's ⋯ and here as one button.
  */
-export function SourcesEmpty({ onPaste }: { onPaste: () => void }) {
+export function SourcesEmpty({
+  onPaste,
+  torrentTile,
+}: {
+  onPaste: () => void;
+  torrentTile: string;
+}) {
   const s = tDownloads.empty;
   const ways: Way[] = [
     {
@@ -37,7 +53,13 @@ export function SourcesEmpty({ onPaste }: { onPaste: () => void }) {
       to: '/exchange',
       action: s.phone.action,
     },
-    { id: 'torrent', icon: 'network', title: s.torrent.title, help: s.torrent.help },
+    {
+      id: 'torrent',
+      icon: 'network',
+      title: s.torrent.title,
+      help: s.torrent.help,
+      action: s.torrent.action,
+    },
   ];
   return (
     <DownloadsEmpty title={s.title}>
@@ -51,12 +73,21 @@ export function SourcesEmpty({ onPaste }: { onPaste: () => void }) {
               {w.title}
               <HelpHint text={w.help} label={s.help(w.title)} />
             </span>
-            {w.to && w.action ? (
+            {w.to ? (
               <Link className={styles.go} to={w.to}>
                 {w.action}
                 <Icon name="chevronRight" size={16} />
               </Link>
-            ) : null}
+            ) : (
+              <button
+                type="button"
+                className={styles.go}
+                onClick={() => toTorrentTile(torrentTile)}
+              >
+                {w.action}
+                <Icon name="chevronDown" size={16} />
+              </button>
+            )}
           </li>
         ))}
       </ul>

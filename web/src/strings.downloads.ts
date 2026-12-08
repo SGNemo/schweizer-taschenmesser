@@ -178,7 +178,8 @@ export const deDownloads = {
     },
     torrent: {
       title: 'BitTorrent',
-      help: 'Magnet-Links und .torrent-Dateien, die du selbst hast. Einschalten unten in der BitTorrent-Kachel.',
+      help: 'Magnet-Links und .torrent-Dateien, die du selbst hast. Eingeschaltet wird unten in der BitTorrent-Kachel.',
+      action: 'Zum Schalter',
     },
     help: (topic: string) => `Hilfe: ${topic}`,
   },

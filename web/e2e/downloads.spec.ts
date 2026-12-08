@@ -286,10 +286,14 @@ test('the empty Eingang shows the three ways and is accessible', async ({ page }
   for (const way of ['way-browser', 'way-phone', 'way-torrent']) {
     const item = page.getByTestId(way);
     await expect(item).toBeVisible();
-    await expect(item.getByRole('button')).toHaveCount(1);
+    // its help on demand (P8)
+    await expect(item.getByRole('button', { name: /^Hilfe: / })).toHaveCount(1);
   }
   await expect(page.getByRole('button', { name: 'Adresse einfügen …' })).toBeVisible();
   await audit(page, 'empty Eingang');
+  // the BitTorrent way leads to the real switch below instead of repeating it
+  await page.getByRole('button', { name: 'Zum Schalter' }).click();
+  await expect(page.getByRole('switch', { name: 'BitTorrent auf diesem PC' })).toBeFocused();
 });
 
 // ---- BitTorrent part (fake engine: made-up torrents, no peers, no network) ----

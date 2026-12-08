@@ -41,6 +41,7 @@ import { settings, type DownloadsPrefs } from '../settings';
 import { ensureWatching, useJobs } from '../store';
 import { useTorrents } from '../torrentStore';
 import {
+  TORRENT_TILE_ID,
   TorrentSection,
   asTorrentSource,
   torrentDetail,
@@ -265,7 +266,9 @@ export default function DownloadsPage() {
         asideLabel={tDownloads.detail.label}
         aside={<FileDetail wide content={detail} label={tDownloads.detail.label} onClose={close} />}
       >
-        {nothing ? <SourcesEmpty onPaste={() => setAdding('')} /> : null}
+        {nothing ? (
+          <SourcesEmpty onPaste={() => setAdding('')} torrentTile={TORRENT_TILE_ID} />
+        ) : null}
 
         {!nothing && entries.length === 0 && jobs !== undefined ? (
           <p className={styles.hint}>{tDownloads.source.none}</p>

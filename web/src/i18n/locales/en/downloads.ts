@@ -194,6 +194,7 @@ export const downloads: Strings['downloads'] & DownloadsStrings = {
     torrent: {
       title: 'BitTorrent',
       help: 'Magnet links and .torrent files you have yourself. Switch it on in the BitTorrent tile below.',
+      action: 'To the switch',
     },
     help: (topic: string) => `Help: ${topic}`,
   },

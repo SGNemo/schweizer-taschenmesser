@@ -63,3 +63,11 @@
     margin-top: 0;
   }
 }
+button.go {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
