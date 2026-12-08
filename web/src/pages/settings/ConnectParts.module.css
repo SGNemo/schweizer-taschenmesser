@@ -80,3 +80,152 @@
 .choicesFrame > label + label {
   border-top: 1px solid var(--border);
 }
+
+/* The ways to set up (sync, CONCEPT S1): tiles in the quiet tone, the chosen one ringed in the accent with its radio
+   checked (state = mark + ring, never colour alone). Three in a row once the card is wide enough. */
+.paths {
+  container-type: inline-size;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.pathsLegend {
+  padding: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+.pathsLine {
+  margin: var(--space-hair) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.pathList {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.path {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: var(--touch);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  cursor: pointer;
+}
+/* the chosen way: a ring in the accent (as the "Bilder" cards), together with its checked radio – no frame */
+.path:has(.pathInput:checked) {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.path:has(.pathInput:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.pathArt {
+  display: block;
+  flex: none;
+  width: 5rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  overflow: hidden;
+}
+.pathArt > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.pathText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-hair);
+  min-width: 0;
+}
+.pathTitleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.pathInput {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.pathTitle {
+  font-weight: var(--weight-semibold);
+}
+.pathLine {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.pathBadge {
+  display: flex;
+}
+@container (min-width: 30rem) {
+  .pathList {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .path {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--space-3);
+  }
+  .pathText {
+    gap: var(--space-1);
+  }
+  .pathArt {
+    width: 100%;
+  }
+}
+
+/* A field with its "Einfügen" button level with the input (below the label line). */
+.withPaste {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.withPasteField {
+  flex: 1;
+  min-width: 0;
+}
+.withPasteButton {
+  flex: none;
+  margin-top: calc(var(--text-label) * var(--leading) + var(--space-1));
+}
+
+/* The pictures of the sync ways (CONCEPT P2: they encode the way – house, server, one device alone). The link between
+   devices takes the tab's hue; everything else is ink, so "Ruhig" and "Modulfarben: Aus" turn it grey. */
+.artDevice {
+  fill: var(--surface);
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+}
+.artDetail {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.artFrame {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.artLink {
+  fill: none;
+  stroke: var(--tab-color, var(--text-muted));
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.artGhost {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}

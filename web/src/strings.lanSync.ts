@@ -160,7 +160,7 @@ export const tLanSync = defineBundle(
     pairWithOtherPc: 'Mit einem anderen PC koppeln',
     scanHintPc: 'Richte die Webcam auf den QR-Code am anderen PC.',
     noCamera: 'Ohne Kamera geht das Koppeln mit einem anderen PC noch nicht.',
-    noCameraServer: 'Abgleichen geht trotzdem: über „Eigener Server (erweitert)“ weiter unten.',
+    noCameraServer: 'Abgleichen geht trotzdem: über „Eigener Server“ oben.',
     isHubAlready:
       'Dieser PC ist schon der Abgleich-Punkt im Heimnetz. Schalte das zuerst aus, um ihn mit einem anderen PC zu koppeln.',
     clientPaired:
@@ -323,7 +323,7 @@ export const tLanSync = defineBundle(
       pairWithOtherPc: 'Pair with another PC',
       scanHintPc: 'Point the webcam at the QR code on the other PC.',
       noCamera: 'Pairing with another PC needs a camera for now.',
-      noCameraServer: 'You can still sync: use “Own server (advanced)” below.',
+      noCameraServer: 'You can still sync: choose “Own server” above.',
       isHubAlready:
         'This PC already is the sync point on your home network. Turn that off first to pair it with another PC.',
       clientPaired:
