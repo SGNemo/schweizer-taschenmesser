@@ -11,7 +11,9 @@ import { checkPlanPage, type PageRule } from './planArea';
  * skips the filled-button and plus checks of the helper; the plus is checked below).
  */
 const PAGES: PageRule[] = [
-  { path: '/people', colouredMax: 10, tabsMin: 2, figure: true, action: true },
+  // P1 (ui-ideas-2026-12): the year strip's dots in the module's hue (a birthday within 30 days, with the chip „… in
+  // den nächsten 30 Tagen“ as their legend) and the tiles' countdown rings are pictures of data.
+  { path: '/people', colouredMax: 16, tabsMin: 2, figure: true, action: true },
   { path: '/habits', colouredMax: 10, tabsMin: 3, figure: true, action: true },
   // The year grid is a picture of data: a cell per day in the goal's colour, with a legend in words.
   { path: '/habits?view=history', colouredMax: 130, tabsMin: 3, figure: true, action: true },
