@@ -296,7 +296,10 @@ function PhoneView({ ex }: { ex: ExchangeService }) {
         .count(),
     [],
   );
-  if ((problem === 'exchangeOff' || problem === 'notGranted') && any === 0) {
+  const notAllowed = problem === 'exchangeOff' || problem === 'notGranted';
+  // until it is known whether anything was exchanged, only the head (no conversation that would vanish again)
+  if (notAllowed && any === undefined) return <PageHeader title={t.exchange.meta.name} />;
+  if (notAllowed && any === 0) {
     // paired, but not allowed at the PC yet: step 2 is the PC's, the phone only says where
     return (
       <>
